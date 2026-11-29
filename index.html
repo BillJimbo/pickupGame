@@ -4380,6 +4380,7 @@ function rideStep(dt) {
   if (B.oz < T.oz - tr[0]) { B.oz = T.oz - tr[0]; B.zv = Math.max(B.zv, 0); } else if (B.oz > T.oz + tr[1]) { B.oz = T.oz + tr[1]; B.zv = Math.min(B.zv, 0); }
   const lean = tr[1] * 0.8; B.gu = clamp(B.gu, T.gu - lean, T.gu + lean); B.gv = clamp(B.gv, T.gv - lean, T.gv + lean);
 }
+const STEER_OVER = 0.12;   // rad of lock past the tires' grip limit at speed (see the steering in physics)
 function physics(dt) {
   S.t += dt;
   if (CFG.lowRange) lowRangeStep();
@@ -4458,13 +4459,15 @@ function physics(dt) {
   // Three-wheelers have a very short wheelbase, so the same bar angle turns them far harder than a car: at speed the bars
   // turn slower and less far (half by 22 mph), so a tap of the key is a nudge, not a lunge past the tires' grip
   const tk = CFG.trikeTips ? (S.wh > 0.06 ? 0.3 : 1) / (1 + Math.abs(S.v) / 10) : 1;   // (front wheel up: hardly any steering)
-  // Cars: the faster you go, the less lock is any use. Past what the tires can corner at, extra lock only plows the nose,
-  // so the full-lock angle shrinks with speed to what the car's lateral grip can turn (a = v^2 delta / wheelbase, with a
-  // little extra for the slip angle the tires need), and the wheel moves slower too, like a driver easing it over at speed
+  // Cars: the faster you go, the less lock is any use, so the full-lock angle shrinks with speed toward what the car's
+  // lateral grip can turn (a = v^2 delta / wheelbase, plus 0.07 rad for the slip angle the tires need), and the wheel moves
+  // slower too, like a driver easing it over at speed. STEER_OVER is lock beyond that: enough to ask the front tires for
+  // more than they have, so full lock at speed plows the nose (understeer) and there is room to countersteer a slide
+  // (it used to stop right at the grip limit, so a car could never be pushed past it on the wheel)
   let lockMax = 0.5, rateK = 1;
   if (!CFG.trikeTips && !CFG.horse) {
     const v = Math.abs(S.v), mu = Math.min(CFG.muF, CFG.muR) * Math.max(SG, 0.3);
-    lockMax = clamp(1.2 * mu * 9.81 * CFG.wb / Math.max(v * v, 1) + 0.07, 0.07, 0.5);
+    lockMax = clamp(1.2 * mu * 9.81 * CFG.wb / Math.max(v * v, 1) + 0.07 + STEER_OVER, 0.07 + STEER_OVER, 0.5);
     rateK = 1 / (1 + v / 30);
   }
   S.steer = approach(S.steer, stT * lockMax * tk, dt * 1.4 * DS('steerRate') * tk * rateK);
