@@ -4419,6 +4419,14 @@ function landed(hit) {
   if (CFG.trikeTips && (hit > 10 || (hit > 6 && Math.abs(S.vy) > 1.5))) startTip(S.vy < 0 ? -1 : 1);   // a three-wheeler lands badly
 }
 // The body on its springs: stiffer with sport suspension, softer and longer on a car with its own CFG.travel
+// How far a vehicle's body leans in a corner, in radians per g of cornering: more the higher its center of gravity
+// (0.02 + 0.08 x cgH: a low sports car about 3 degrees a g, a sedan 3.4, a tall truck or SUV 4.5-5), or its own
+// bodyRoll (Bill's truck on its leaf springs, 0.1). None for the three-wheelers and bikes (they lean on their own,
+// trikeStep) or the horse and buggy.
+function bodyRollOf(C) {
+  if (!C || C.trikeTips || C.horse || (C.shape && (C.shape.trike || C.shape.bike))) return 0;
+  return C.bodyRoll ?? 0.02 + 0.08 * (C.cgH ?? 0.8);
+}
 function rideStep(dt) {
   const T = groundPlane(CFG.body), tr = CFG.travel || [0.14, 0.2], soft = CFG.travel ? 0.55 : 1, sp = 1 / (CFG.suspPitch || 1);
   if (!S.sb) S.sb = {oz: T.oz, zv: 0, gu: T.gu, pv: 0, gv: T.gv, rv: 0};
@@ -4430,8 +4438,9 @@ function rideStep(dt) {
   const k = 170 * soft * sp, d = 15.5 * Math.sqrt(soft * sp), kA = 210 * soft * sp, dA = 19 * Math.sqrt(soft * sp);
   // Leaf springs (Bill's truck): little damping in pitch, so the body keeps bouncing after a bump and the back end hops
   const dP = CFG.leafHop ? dA * 0.5 : dA;
-  // Body roll in corners (CFG.bodyRoll, radians per g): the body leans to the outside of the turn, on top of the ground's slope
-  const rollT = T.gv + (CFG.bodyRoll || 0) * clamp(S.v * S.r / 9.81, -1.2, 1.2);
+  // Body roll in corners (CFG.bodyRoll, radians per g, from bodyRollOf): the body leans to the outside of the turn, on top
+  // of the ground's slope; stiffer suspension parts hold it flatter (suspPitch 0.7 / 0.5 / 0.35)
+  const rollT = T.gv + (CFG.bodyRoll || 0) * (CFG.suspPitch || 1) * clamp(S.v * S.r / 9.81, -1.2, 1.2);
   // (damped against how fast the ground itself is moving, or a long hill would leave the body riding high or low on it)
   const P = B.T || T, vz = clamp((T.oz - P.oz) / dt, -30, 30), vp = clamp((T.gu - P.gu) / dt, -8, 8), vr = clamp((T.gv - P.gv) / dt, -8, 8);
   B.T = T;
@@ -6365,14 +6374,16 @@ function spinFor(body, x, y, h, r, wb) {
   const now = performance.now();
   let best = null, bd = 4;
   for (const e of WHEEL_SPIN) if (e.body === body) { const d = Math.hypot(e.x - x, e.y - y); if (d < bd) { bd = d; best = e; } }
-  if (!best) { best = {body, x, y, h, a: Math.random() * 6.28, st: 0, t: now}; WHEEL_SPIN.push(best); if (WHEEL_SPIN.length > 80) WHEEL_SPIN.splice(0, 20); }
+  if (!best) { best = {body, x, y, h, a: Math.random() * 6.28, st: 0, v: 0, t: now}; WHEEL_SPIN.push(best); if (WHEEL_SPIN.length > 80) WHEEL_SPIN.splice(0, 20); }
   const dx = x - best.x, dy = y - best.y, ds = dx * Math.cos(h) + dy * Math.sin(h);
   if (Math.abs(ds) > 0.01) {
     best.a += ds / r;
+    const ft = (now - best.t) / 1000;   // its speed, smoothed (for body roll: sideways force = speed^2 x turning)
+    if (ft > 0.001 && ft < 0.5) best.v += (ds / ft - best.v) * 0.3;
     const k = clamp(wrapA(h - best.h) / ds * wb, -0.5, 0.5);   // turning rate over distance x wheelbase: the steering angle
     best.st += (k - best.st) * 0.25;
     best.x = x; best.y = y; best.h = h;
-  } else if (now - best.t > 300) best.st *= 0.9;
+  } else if (now - best.t > 300) { best.st *= 0.9; best.v *= 0.9; }
   best.t = now;
   if (Math.random() < 0.01) for (let i = WHEEL_SPIN.length - 1; i >= 0; i--) if (now - WHEEL_SPIN[i].t > 3000) WHEEL_SPIN.splice(i, 1);
   return best;
@@ -6444,7 +6455,18 @@ function drawWheelNow(cp, u, v, r, hw, spin, steer, W) {
 let RIGID = null;
 let RIDE = null;   // the body's own height and angles, for a vehicle on springs or in the air (S.sb, a ghost's pose)
 function rigidPlane(b) {
-  const C = CARS[b] || {}, c = Math.cos(S.h), s = Math.sin(S.h), P = RIDE || groundPlane(b), gu = P.gu, gv = P.gv, oz0 = P.oz, tv = C.travel || [0.14, 0.2];
+  const C = CARS[b] || {}, c = Math.cos(S.h), s = Math.sin(S.h), P = RIDE || groundPlane(b), gu = P.gu, oz0 = P.oz, tv = C.travel || [0.14, 0.2];
+  let gv = P.gv;
+  // Everything but your own car (which rolls on its springs in rideStep): AI racers, traffic, ghosts, online players and
+  // the title cars lean in corners too, from how hard they are turning (spinFor tracks their speed and turning; the
+  // wheels read the same entry this frame), by the same bodyRollOf, held to the body's travel
+  if (!RIDE && !(DRAW_PLAYER && !SHOWCASE)) {
+    const roll = bodyRollOf(C), sh = C.shape || C.sideShape;
+    if (roll) {
+      const wb = sh && sh.axles ? Math.max(...sh.axles) - Math.min(...sh.axles) : 2.5, e = spinFor(b, S.x, S.y, S.h, C.r || 0.3, wb);
+      gv += clamp(roll * e.v * e.v * e.st / wb / 9.81, -tv[1] * 0.8, tv[1] * 0.8);
+    }
+  }
   // Forward along the slope; right square to it, along the side slope; up square to both
   const fl = Math.hypot(1, gu); let fx = c / fl, fy = s / fl, fz = gu / fl; const d = -s * fx + c * fy + gv * fz;
   let rx = -s - d * fx, ry = c - d * fy, rz = gv - d * fz; const rl = Math.hypot(rx, ry, rz); rx /= rl; ry /= rl; rz /= rl;
@@ -11381,6 +11403,7 @@ function applyCarDefaults(id, eng) {
   Object.assign(CFG, {travel: null, lowRange: null, lowOn: false, partTime: false, bodyRoll: 0, leafHop: false, heavySteer: false, snowBase: null, wade: null, fuel: null, abs: false, tcs: false, rearAssist: null, horse: null, thrusters: null, tank: 0, eff: null, tireWear: 1, wetGrip: 0.72, snowGrip: 0.5, inertia: 3, offBoost: null, cam: null, hybrid: null, eAxle: null, aircooled: false, autoClutch: false, sequential: false, noReverse: false, cvt: null, pizzaCare: 1, nosHp: 0, nosSecs: 0, suspCg: 1, suspPitch: 1, suspDirt: 1, offGrip: null, offDrag: null, ix: null, rider: null, overRev: null, trikeTips: false, tipAccel: null, wheelieA: null, rollMul: 1, auto: false, dct: false, box: 'manual', stallRpm: 2300, electric: false, battery: null, dragMul: 1, awdFront: null, frontDriveShare: undefined, grip: null, stiff: null, cgH: 0.8, twinTurbo: false, bovStock: false, rattle: 0, rust: 0, oilBurn: 0}, C);
   CFG.engineKey = eng && ENGINES[eng] ? eng : id;
   if (!CFG.tank) CFG.tank = tankFor(id);
+  CFG.bodyRoll = bodyRollOf(C);   // how far the body leans in corners (every car now; Bill's truck has its own)
   CFG.redZone = C.redline;   // the tach's red zone: the factory redline, whatever the tune does to the limiter
   if (C !== CARS[id]) CFG.power = `${C.hp} hp`;
   CFG.ratios = Object.assign({}, C.ratios);   // a copy, so transmission tuning never changes the car's own figures
