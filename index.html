@@ -596,7 +596,7 @@ const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 const $ = id => document.getElementById(id);
 // Developer version (true): every car and part is open on the Test Track. The release version (false, built by
 // make-release.py) only opens the cars and parts you have unlocked in the career.
-const DEV = false;
+const DEV = true;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const approach = (v, t, m) => v + clamp(t - v, -m, m);
 const CAM_H = 1.2;   // eye height in the cab when a car does not set its own
