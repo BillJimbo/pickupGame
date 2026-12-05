@@ -4441,9 +4441,15 @@ function rideStep(dt) {
   // The bump stops: it can only sink or lift so far, and only lean so far from the ground
   if (B.oz < T.oz - tr[0]) { B.oz = T.oz - tr[0]; B.zv = Math.max(B.zv, 0); } else if (B.oz > T.oz + tr[1]) { B.oz = T.oz + tr[1]; B.zv = Math.min(B.zv, 0); }
   const lean = tr[1] * 0.8; B.gu = clamp(B.gu, T.gu - lean, T.gu + lean); B.gv = clamp(B.gv, T.gv - lean, T.gv + lean);
-  // The rear axle on its leaves kicks the back of the body up over bumps (a sharp rise under the rear wheels, or the
-  // random knocks of rough ground in physics), which the light pitch damping above lets bounce
-  if (CFG.leafHop) { const rise = (T.oz - P.oz) / dt - (T.gu - P.gu) / dt * (CFG.b || 1.3); if (rise > 0.6) B.pv -= Math.min(rise, 4) * 0.12; }
+  // The rear axle on its leaves kicks the back of the body up over bumps (a sudden jump in how fast the ground under
+  // the rear wheels is rising, or the random knocks of rough ground in physics), which the light pitch damping above
+  // lets bounce. Only the jump counts: a steady climb rises at a steady rate (it used to count the rate itself, so
+  // accelerating up a hill kicked every step and jacked the tail up against its stops)
+  if (CFG.leafHop) {
+    const rise = (T.oz - P.oz) / dt - (T.gu - P.gu) / dt * (CFG.b || 1.3), jump = rise - (B.riseP ?? rise);
+    B.riseP = rise;
+    if (jump > 0.6) B.pv -= Math.min(jump, 4) * 0.12;
+  }
 }
 const STEER_OVER = 0.12;   // rad of lock past the tires' grip limit at speed (see the steering in physics)
 function physics(dt) {
