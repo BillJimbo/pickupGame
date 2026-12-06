@@ -609,7 +609,7 @@ const CAB3D = {pickup: {eye: {u: 0.75, v: -0.38, z: 1.6}, hor: 0.42},
   horse: {eye: {u: -0.08, v: 0, z: 2.6}, hor: 0.32}, buggy: {eye: {u: -0.55, v: -0.25, z: 1.85}, hor: 0.36}};
 const SWAY = {u: 0, v: 0, z: 0};
 // Player settings, saved in this browser (the Settings menu on the title screen)
-const SETTINGS = Object.assign({units: 'mph', cockpit: '3d', quality: 'full', sway: true, terrain: 'normal', renderer: 'gl', volume: 80, music: true, view: 'cockpit', tips: true, pixel: 'off', models: 'retro'},
+const SETTINGS = Object.assign({units: 'mph', cockpit: '3d', quality: 'full', sway: true, terrain: 'normal', renderer: 'gl', volume: 80, music: true, view: 'cockpit', tips: true, pixel: 'off', models: 'retro', engineSound: 'modeled'},
   (() => { try { return JSON.parse(localStorage.getItem('pt-settings')) || {}; } catch (e) { return {}; } })());
 // The career save, and the owned car being driven if any (declared up here: the very first state reads it)
 let CAREER = null, CAREER_CAR = null;   // CAREER_CAR: the owned car being driven, if any
@@ -2766,6 +2766,638 @@ function log(text, cls = '') {
 
 /* ---------- audio: synthesized engine only (starts after first key press) ---------- */
 let AU = null;
+// ---------- Modeled engine sound (from the Engine Sound Lab, engine-lab/engine-lab.html) ----------
+// The engine's voice built from physics: each cylinder's exhaust and intake pulses travel through modeled pipes (header
+// runners, collectors, muffler, tailpipe, intake), with the block, valvetrain, diesel knock and turbo on top. It runs
+// as an AudioWorklet (or a ScriptProcessor where that fails) in 'ext' mode: the game sends revs, load, boost and the
+// limiter every frame (eslTick). makeEngineDSP and the tables below are copied from the lab: change them there first,
+// then copy them here. Settings > Engine sound picks this (Modeled) or the old oscillator voice (Classic).
+function makeEngineDSP() {
+  // A delay line, read with linear interpolation (lengths change smoothly)
+  class Delay {
+    constructor(n) { let s = 8; while (s < n + 8) s <<= 1; this.b = new Float32Array(s); this.m = s - 1; this.w = 0; }
+    push(x) { this.w = (this.w + 1) & this.m; this.b[this.w] = x; }
+    // value pushed d samples ago (d >= 1)
+    read(d) { const p = d - 1, i = p | 0, f = p - i, b = this.b, m = this.m; const a = b[(this.w - i) & m]; return a + (b[(this.w - i - 1) & m] - a) * f; }
+  }
+
+  // A pipe: end A and end B. sA is what end A sends toward B, sB what end B sends toward A.
+  // atA / atB are the waves arriving at each end this sample.
+  class Pipe {
+    constructor(fs, maxLen) {
+      this.fs = fs; this.n = Math.ceil(maxLen / 280 * fs) + 4;
+      this.f = new Delay(this.n); this.r = new Delay(this.n);
+      this.lA = 0; this.lB = 0; this.atA = 0; this.atB = 0; this.sA = 0; this.sB = 0;
+      this.d = 1; this.g = 1; this.a = 1; this.area = 1;
+    }
+    // length m, speed of sound m/s, area (relative), loss per meter, damping corner Hz
+    // cMul: this section's gas temperature as a share of the header's sound speed (the gas cools down the pipe)
+    set(len, c, area, lossPerM, fc, cMul = 1) {
+      this.len = len; this.cMul = cMul;
+      this.d = Math.min(this.n, Math.max(1, len / (c * cMul) * this.fs)); this.dT = this.d;
+      this.area = area; this.g = Math.exp(-lossPerM * len);
+      this.a = 1 - Math.exp(-2 * Math.PI * Math.min(fc, this.fs * 0.45) / this.fs);
+    }
+    // a new sound speed: glide toward the new length sample by sample (stepping it once a block left faint ticks)
+    retune(c) { this.dT = Math.min(this.n, Math.max(1, this.len / (c * this.cMul) * this.fs)); }
+    arrive() {
+      if (this.dT !== undefined) this.d += (this.dT - this.d) * 0.003;
+      const xB = this.f.read(this.d), xA = this.r.read(this.d);
+      this.lB += this.a * (xB - this.lB); this.lA += this.a * (xA - this.lA);
+      this.atB = this.lB * this.g; this.atA = this.lA * this.g;
+    }
+    send() { this.f.push(this.sA); this.r.push(this.sB); }
+  }
+
+  // A junction of pipe ends (each {p, b}: b true for the pipe's B end). Waves split by area.
+  function junction(ends) {
+    let s = 0, sy = 0;
+    for (let k = 0; k < ends.length; k++) { const e = ends[k], x = e.b ? e.p.atB : e.p.atA; s += e.p.area * x; sy += e.p.area; }
+    const pj = 2 * s / sy;
+    for (let k = 0; k < ends.length; k++) { const e = ends[k]; if (e.b) e.p.sB = pj - e.p.atB; else e.p.sA = pj - e.p.atA; }
+  }
+
+  // An open pipe end (B end): reflects the low end back inverted, lets the highs out. Returns the sound radiated.
+  class OpenEnd {
+    constructor(p, refl, fc, fs) { this.p = p; this.refl = refl; this.lp = 0; this.a = 1 - Math.exp(-2 * Math.PI * fc / fs); }
+    step() {
+      const at = this.p.atB; this.lp += this.a * (at - this.lp);
+      const back = -this.refl * this.lp; this.p.sB = back;
+      return at + back;
+    }
+  }
+
+  // A ringing resonator, struck by impulses (rings at about `gain` for an impulse of 1)
+  class Reso {
+    constructor(fs, f, decay, gain) {
+      const w = 2 * Math.PI * f / fs, r = Math.exp(-6.9078 / (decay * fs));
+      this.c1 = 2 * r * Math.cos(w); this.c2 = -r * r; this.g = gain * Math.sin(w); this.y1 = 0; this.y2 = 0;
+    }
+    tick(x) { const y = this.g * x + this.c1 * this.y1 + this.c2 * this.y2; this.y2 = this.y1; this.y1 = y; return y; }
+  }
+
+  const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
+  // a state-variable band-pass filter, its center movable every sample
+  class SVF {
+    constructor() { this.lo = 0; this.bp = 0; }
+    tick(x, fc, q, fs) { const f = 2 * Math.sin(Math.PI * Math.min(fc, fs * 0.2) / fs); this.lo += f * this.bp; const hi = x - this.lo - q * this.bp; this.bp += f * hi; return this.bp; }
+  }
+  // how much of the low end the open tailpipe sends back in (the rest is heard), and the overall output level
+  const OPEN_REFL = 0.6, OUT_GAIN = 30, RISE_MIN = 0.0009, KNOCK_PIPE = 1.6, KNOCK_BLOCK = 1.0;
+
+  return class EngineDSP {
+    constructor(fs) {
+      this.fs = fs; this.key = ''; this.p = null;
+      this.rpm = 800; this.crank = 0; this.mode = 'free'; this.thr = 0; this.rpmT = 2500; this.loadT = 0.6;
+      this.load = 0; this.thrEff = 0; this.boost = 0; this.cut = false; this.seed = 22987;
+      // drivetrain (Free rev only): gear -1 reverse, 0 neutral, 1-6; clutch 1 = pedal down; car speed v in m/s; off = stalled
+      this.gear = 0; this.clutch = 0; this.brake = 0; this.v = 0; this.off = false; this.start = false;
+      this.post = null; this.statN = 0; this.rec = false; this.recL = null; this.recR = null; this.recI = 0;
+      this.mic = 'exhaust'; this.dcxL = 0; this.dcyL = 0; this.dcxR = 0; this.dcyR = 0;
+      this.cabL = [0, 0]; this.cabR = [0, 0]; this.wPh = 0; this.hissLp = 0; this.hissLp2 = 0; this.spoolLp = 0;
+      this.pop = 0; this.popT = 0; this.popAmp = 0; this.popLp = 0; this.popMore = 0; this.liftT = 9; this.limG = 1;
+      // engine block, diesel clatter and valvetrain tick
+      // short, damped knocks: a cast-iron block thuds, it doesn't ring (long rings sounded like a rattle on a V8)
+      this.block = [[110, 0.05, 0.5], [260, 0.035, 0.4], [600, 0.02, 0.22], [1400, 0.012, 0.1]].map(a => new Reso(fs, ...a));
+      // diesel knock: a short burst of filtered noise per combustion (ringing resonators sounded like a bell)
+      // diesel knock through the block: the iron rings briefly in a handful of damped modes, a dull metallic clack
+      this.knockR = [[640, 0.012, 0.35], [1010, 0.01, 0.3], [1480, 0.008, 0.28], [2150, 0.006, 0.22], [2950, 0.005, 0.15], [3900, 0.004, 0.1]].map(a => new Reso(fs, ...a));
+      this.kKnock = 0;
+      this.tickR = [[3600, 0.006, 0.22], [5600, 0.004, 0.12]].map(a => new Reso(fs, ...a));   // short and soft: a louder, ringing tick read as a rattle
+      this.kBlock = 0; this.kTick = 0;
+      this.hold = 0; this.hangT = -1; this.heat = 0.3; this.wn = 0; this.cWob = 0; this.cWobT = 0; this.tn = 0;   // gas heat, idle hunt, a shimmer in the gas, pulse turbulence
+      this.thrHi = 0; this.bovT = -1; this.bovP = 0; this.bovType = 'bov'; this.bovDur = 0;
+      this.bovF = new SVF(); this.bovF2 = new SVF(); this.bovLp = 0; this.bovHp = 0; this.bovPh = 0; this.bovJ = 0.5; this.bovK = 1;
+    }
+
+    rand() { let x = this.seed; x ^= x << 13; x ^= x >>> 17; x ^= x << 5; this.seed = x | 0; return (x >>> 0) / 4294967296; }
+
+    message(m) {
+      if (m.type === 'params') this.setParams(m.p);
+      else if (m.type === 'ctl') { for (const k in m) if (k !== 'type') this[k] = m[k]; }
+      else if (m.type === 'rec') { this.rec = m.on; this.recI = 0; this.recL = new Float32Array(8192); this.recR = new Float32Array(8192); }
+    }
+
+    // Build the pipe network for a layout (only when the layout or exhaust routing changes)
+    build(p) {
+      const L = p.lay, N = L.cyl, fs = this.fs;
+      this.N = N; this.cycle = L.cycle;
+      this.runners = []; this.iruns = [];
+      for (let i = 0; i < N; i++) { this.runners.push(new Pipe(fs, 3)); this.iruns.push(new Pipe(fs, 2)); }
+      this.nb = L.banks;
+      this.dual = L.banks === 2 && p.merge === 'dual';
+      this.coll = [new Pipe(fs, 3), new Pipe(fs, 3)];
+      this.mid = new Pipe(fs, 6);
+      this.cham = [new Pipe(fs, 3), new Pipe(fs, 3)];
+      this.reso = [new Pipe(fs, 3), new Pipe(fs, 3)];   // a second, shorter chamber (resonator), as on most road cars
+      this.tail = [new Pipe(fs, 6), new Pipe(fs, 6)];
+      this.plen = new Pipe(fs, 1); this.inlet = new Pipe(fs, 2);
+      const J = [];
+      // header collectors: each bank's runners into its collector pipe
+      for (let b = 0; b < this.nb; b++) {
+        const ends = [];
+        for (let i = 0; i < N; i++) if (L.bank[i] === b) ends.push({ p: this.runners[i], b: true });
+        ends.push({ p: this.coll[b], b: false });
+        J.push(ends);
+      }
+      this.outs = [];
+      const fsx = fs;
+      if (this.nb === 2 && !this.dual) {
+        // Y-pipe: both collectors into one mid pipe, then one muffler and tailpipe
+        J.push([{ p: this.coll[0], b: true }, { p: this.coll[1], b: true }, { p: this.mid, b: false }]);
+        J.push([{ p: this.mid, b: true }, { p: this.cham[0], b: false }]);
+        J.push([{ p: this.cham[0], b: true }, { p: this.reso[0], b: false }]);
+        J.push([{ p: this.reso[0], b: true }, { p: this.tail[0], b: false }]);
+        this.outs.push(new OpenEnd(this.tail[0], OPEN_REFL, 1800, fsx));
+      } else {
+        for (let b = 0; b < this.nb; b++) {
+          J.push([{ p: this.coll[b], b: true }, { p: this.cham[b], b: false }]);
+          J.push([{ p: this.cham[b], b: true }, { p: this.reso[b], b: false }]);
+          J.push([{ p: this.reso[b], b: true }, { p: this.tail[b], b: false }]);
+          this.outs.push(new OpenEnd(this.tail[b], OPEN_REFL, 1800, fsx));
+        }
+      }
+      // intake: runners into the plenum, then through the throttle into the inlet and out the airbox
+      const ie = this.iruns.map(r => ({ p: r, b: true })); ie.push({ p: this.plen, b: false }); J.push(ie);
+      J.push([{ p: this.plen, b: true }, { p: this.inlet, b: false }]);
+      this.inOut = new OpenEnd(this.inlet, 0.85, 1200, fsx);
+      this.J = J;
+      this.pipes = [...this.runners, ...this.iruns, ...this.coll, this.mid, ...this.cham, ...this.reso, ...this.tail, this.plen, this.inlet];
+      this.hot = [...this.runners, ...this.coll, this.mid, ...this.cham, ...this.reso, ...this.tail];   // pipes whose gas heats with load
+      this.amp = new Float32Array(N); this.iamp = new Float32Array(N);
+      this.jit = new Float32Array(N); this.plenK = new Float32Array(N).fill(1); this.kn = new Float32Array(N);   // this pulse's late start and its length
+      this.prevE = new Float32Array(N).fill(1e9); this.prevI = new Float32Array(N).fill(1e9); this.prevC = new Float32Array(N).fill(1e9);
+      this.evo = new Float32Array(N); this.ivo = new Float32Array(N); this.fire = new Float32Array(N);
+      // each cylinder a little different, fixed for the engine
+      this.cylVar = new Float32Array(N); this.var2 = new Float32Array(N);
+      for (let i = 0; i < N; i++) { const h = ((i * 0.6180339 + 0.31) % 1) * 2 - 1; this.var2[i] = h; this.cylVar[i] = 1 + 0.07 * (((i * 0.4142 + 0.77) % 1) * 2 - 1); }
+      this.crank = 0;
+    }
+
+    setParams(p) {
+      const key = p.layout + '|' + p.merge;
+      if (key !== this.key) { this.key = key; this.build(p); }
+      this.p = p; this.update();
+    }
+
+    // Lengths, areas and losses (safe to change while running)
+    update() {
+      const p = this.p, L = p.lay, c = p.gasC, fcP = 9000 * p.bright;
+      for (let i = 0; i < this.N; i++) {
+        const len = p.runner * (L.runMul ? L.runMul[i] : 1) * (1 + p.spread * this.var2[i]);
+        this.runners[i].set(Math.max(0.05, len), c, 1, 0.05, fcP, 1.1);
+        this.iruns[i].set(p.intakeLen, 345, 1, 0.08, 7000 * p.bright);
+      }
+      for (let b = 0; b < 2; b++) {
+        let n = 0; for (let i = 0; i < this.N; i++) if (L.bank[i] === b) n++;
+        // the turbine sits at the collector: it soaks up pulses and dulls them
+        this.coll[b].set(p.collector, c, 0.8 + 0.45 * Math.max(1, n), 0.05, fcP * (1 - 0.65 * p.turbo), 1.04);
+        this.coll[b].g *= 1 - 0.45 * p.turbo;
+        // muffler: an expansion chamber, wider and more absorbent as the muffler gets quieter
+        this.cham[b].set(p.chamber, c, 1.3 + 8 * p.muffler, 0.1 + 3 * p.muffler, fcP * (1 - 0.85 * p.muffler), 0.9);
+        this.reso[b].set(p.chamber * 0.62, c, 1 + 4.5 * p.muffler, 0.1 + 1.8 * p.muffler, fcP * (1 - 0.6 * p.muffler), 0.85);
+        this.tail[b].set(p.tail, c, 1.6, 0.05, fcP, 0.8);
+      }
+      this.mid.set(p.mid, c, 2.2, 0.05, fcP, 0.96);
+      this.plen.set(0.25, 345, 5, 0.3, 5000);
+      this.inlet.set(0.5, 345, 1, 0.2, 4000);
+      const ts = L.twoStroke;
+      for (let i = 0; i < this.N; i++) {
+        const f = L.fire[i] % this.cycle;
+        this.fire[i] = f;
+        this.evo[i] = (f + (ts ? 95 : 130)) % this.cycle;   // exhaust valve (or port) opens
+        this.ivo[i] = (f + (ts ? 120 : 340)) % this.cycle;  // intake valve (or transfer port) opens
+      }
+      this.openDeg = ts ? 140 : 230; this.iopenDeg = ts ? 120 : 230;
+      this.norm = Math.sqrt(4 / Math.max(2, this.N)) * (ts ? 0.75 : 1);
+      this.mechK = Math.sqrt(4 / Math.max(2, this.N));   // more cylinders strike the block more often, each one softer
+    }
+
+    // rpm, load, limiter and turbo, once per audio block
+    engine(dt) {
+      const p = this.p;
+      let te;
+      if (this.mode === 'free') {
+        const shape = x => 0.7 + 0.9 * x - 0.8 * x * x;
+        // the throttle's push is rev-up plus rev-down, so rev-up is about the net climb flat out
+        const push = p.revUp + p.revDown;
+        const needAt = r => p.revDown * (0.25 + 0.75 * r / p.redline) / (push * shape(r / p.redline));
+        // rev hang: after a lift, a stock emissions engine's dashpot / idle air valve catches the falling revs about a
+        // quarter of the way up the range and lets them down to idle slowly (over about `hang` seconds), so the idle
+        // controller aims for a raised idle that relaxes once the revs have come down to it
+        let target = p.idle;
+        if (p.hang > 0) {
+          const hangRpm = p.idle + 0.25 * (p.redline - p.idle);
+          if (this.thr > 0.1) { this.hold = 0; this.hangT = -1; }                       // on the gas: nothing held
+          else if (this.thr < 0.05) {
+            if (this.hold === 0 && this.rpm > p.idle + 300) { this.hold = Math.min(this.rpm, hangRpm); this.hangT = -1; }   // a lift: catch the revs here
+            if (this.hold > 0) {
+              if (this.hangT < 0 && this.rpm <= this.hold + 60) this.hangT = 0;          // the revs have come down to it
+              if (this.hangT >= 0) this.hangT += dt;
+              target = this.hangT < 0 ? this.hold : p.idle + (this.hold - p.idle) * Math.exp(-this.hangT / p.hang);
+              if (target < p.idle + 15) this.hold = -1;                                   // done until the next blip
+            }
+          }
+        }
+        const idleThr = clamp(needAt(target) + (target - this.rpm) * 0.0015, 0, 0.8);
+        te = Math.max(this.thr, idleThr);
+        if (p.limit === 'cut') {
+          if (this.rpm > p.redline) this.cut = true; else if (this.rpm < p.redline - 180) this.cut = false;
+        } else {
+          this.cut = false;
+          if (p.limit === 'governor') te = Math.min(te, clamp((p.redline - this.rpm) / 120, 0, 1));
+          else te *= clamp(1 - (this.rpm - p.redline - 300) / 450, 0, 1);  // valve float (from redline + 300, as in the game): the power falls away
+        }
+        if (this.start) { this.start = false; if (this.off) { this.off = false; this.rpm = Math.max(this.rpm, 300); } }
+        if (this.off) te = 0;                                                  // stalled: no fuel, no idle control
+        const tq = this.cut ? 0 : te * shape(this.rpm / p.redline);
+        const engNet = tq * push - p.revDown * (0.25 + 0.75 * this.rpm / p.redline) * (this.off ? 2 : 1);
+        // A car behind a clutch and gearbox (about a 1,200 kg car, 0.3 m tires, 4.1 final drive).
+        // The clutch carries at most its clamp force's torque; inside that it locks the engine to the wheels.
+        // Everything is in the engine's units (rpm per second); f is the engine's inertia over the car's, seen
+        // through the gearing, so first gear lets the car drag the revs around far more than fifth.
+        const RAT = { '-1': -3.5, 1: 3.6, 2: 2.15, 3: 1.45, 4: 1.1, 5: 0.88, 6: 0.74 };
+        const Gs = (RAT[this.gear] || 0) * 4.1;
+        const K = Gs * 60 / (2 * Math.PI * 0.3);                              // engine rpm per m/s of road speed
+        const f = 0.15 * Gs * Gs / (750 * 0.09);                               // 750 kg here stands in for a 1,200 kg car (the rev model's friction is generous)
+        const dragA = Math.sign(this.v) * (0.15 + 0.00045 * this.v * this.v) + Math.sign(this.v) * this.brake * 7;  // rolling, air, brakes (m/s/s)
+        const e = Gs ? Math.pow(clamp(1 - this.clutch, 0, 1), 1.5) : 0;
+        let Tc = 0;
+        if (e > 0.001) {
+          const slip = this.rpm - this.v * K;
+          Tc = clamp((slip / dt + engNet + dragA * K) / (1 + f), -e * 2.5 * push, e * 2.5 * push);
+        }
+        this.rpm += (engNet - Tc) * dt;
+        const v0 = this.v, drive = Gs ? Tc * f / K : 0;
+        this.v += (drive - dragA) * dt;
+        if (v0 !== 0 && Math.sign(this.v) !== Math.sign(v0) && Math.abs(drive) < Math.abs(dragA)) this.v = 0;   // drag and brakes stop it, never push it back
+        if (!this.off) {
+          // a slight idle hunt: never quite steady
+          this.wn = this.wn * 0.97 + (this.rand() * 2 - 1) * 0.25;
+          this.rpm += this.wn * 140 * dt * clamp(1.8 - this.rpm / (p.idle * 1.5), 0, 1);
+          if (e > 0.5 && this.rpm < 330) this.off = true;                     // lugged below 330 with the clutch out: stall
+          else if (this.rpm < 250) this.rpm = 250;
+        } else {
+          if (this.rpm < 0) this.rpm = 0;
+          if (e > 0.8 && this.rpm > 600) this.off = false;                    // bump start: rolling in gear, clutch out
+        }
+        const lt = this.cut ? 0 : te;
+        this.load += (lt - this.load) * Math.min(1, dt / 0.04);
+      } else if (this.mode === 'ext') {
+        // driven from outside (the game): its revs, load, limiter and boost are used as they come
+        this.cut = !!this.cutExt;
+        te = this.cut ? 0 : this.loadT;
+        this.rpm += (this.rpmT - this.rpm) * Math.min(1, dt / 0.012);
+        this.load += (te - this.load) * Math.min(1, dt / 0.05);
+      } else {
+        this.cut = false;
+        te = this.loadT;
+        this.rpm += (this.rpmT - this.rpm) * Math.min(1, dt / 0.2);
+        this.load += (te - this.load) * Math.min(1, dt / 0.08);
+      }
+      this.thrEff = te;
+      this.liftT = this.mode === 'ext' ? (this.loadT > 0.05 ? 0 : this.liftT + dt) : this.thr > 0.05 || this.mode !== 'free' ? 0 : this.liftT + dt;
+      // the exhaust gas heats with load and cools off it (sound speed, so every pipe note, follows), with a little shimmer
+      this.heat += (clamp(this.load, 0, 1) - this.heat) * Math.min(1, dt / (this.load > this.heat ? 1.5 : 4));
+      this.cWobT += (this.rand() * 2 - 1) * 0.0002; this.cWobT *= 0.998; this.cWob += (this.cWobT - this.cWob) * 0.02;   // a slow, smooth drift (a jumpy one roughened the sound)
+      const cNow = p.gasC * (0.93 + 0.14 * this.heat) * (1 + this.cWob);
+      for (let q = 0; q < this.hot.length; q++) this.hot[q].retune(cNow);
+      // blow-off: lifting sharply with boost built
+      this.thrHi = Math.max(this.thrHi - dt * 2, te);
+      if (p.turbo > 0 && p.bov !== 'none' && te < this.thrHi - 0.45 && this.boost > 0.12) {
+        this.bovType = p.bov; this.bovP = clamp(this.boost, 0, 1); this.bovT = 0;
+        this.bovDur = (p.bov === 'flutter' ? 0.35 + 0.6 * this.bovP : 0.25 + 0.6 * this.bovP) * this.fs;
+        this.boost *= p.bov === 'flutter' ? 0.6 : 0.3;   // the valve dumps the pressure; flutter bleeds it back through the compressor
+        this.thrHi = te;
+      }
+      // turbo boost builds with load and revs, with lag (from outside, the game's own boost)
+      const bt = this.mode === 'ext' ? clamp(this.boostExt || 0, 0, 1) : clamp(this.load * 1.25 - 0.25, 0, 1) * clamp((this.rpm - p.idle * 1.3) / (p.redline * 0.45), 0, 1);
+      this.boost += (bt - this.boost) * Math.min(1, dt / (this.mode === 'ext' ? 0.05 : bt > this.boost ? 0.9 : 0.35));
+      this.spool = (this.spool || 0) * Math.exp(-dt / 0.4) + Math.max(0, bt - this.boost) * (1 - Math.exp(-dt / 0.4));   // how hard it's spooling now
+      // the throttle plate: the inlet is narrow when the throttle is shut
+      this.inlet.area = 0.08 + 1.6 * clamp(te, 0, 1);
+    }
+
+    // a new exhaust pulse for cylinder i: how strong this one is
+    exhaustEvent(i) {
+      const p = this.p;
+      let a = (0.22 + 0.78 * this.load) * this.cylVar[i] * (this.off ? 0 : 1);   // stalled: no combustion at all
+      const idleK = clamp(1.6 - this.rpm / (p.idle * 2), 0.15, 1);
+      a *= 1 + p.jitter * idleK * idleK * (this.rand() * 2 - 1) * 0.9;     // lumpy cam: uneven combustion at idle, fading out quickly above it
+      a *= 1 + 0.05 * ((this.rand() + this.rand() + this.rand()) * 2 / 3 - 1) * 1.7;   // no two combustions are alike
+      this.jit[i] = this.rand() * (0.4 + 5 * p.jitter * idleK * idleK);   // degrees late (more smears the upper harmonics into hiss)
+      this.plenK[i] = 1 + 0.025 * (this.rand() * 2 - 1);
+      this.kn[i] = p.diesel > 0 && p.knockType !== 'block' ? p.diesel * KNOCK_PIPE * (0.6 + 0.4 * (1 - this.load)) * (0.8 + 0.4 * this.rand()) : 0;
+      let miss = p.misfire * 0.12 * idleK + (this.missExt || 0);   // (missExt: a worn or lugging engine in the game)
+      if (p.limit === 'float') miss += clamp((this.rpm - p.redline - 300) / 500, 0, 0.9);
+      if (this.rand() < miss) a *= 0.08;
+      if (this.cut) a *= 0.25;                                    // fuel cut: only air pumping through
+      // crackle on the overrun: a little unburned fuel going off in the hot exhaust. A few pops a second at most
+      // (crackle 1: about 4), fading as the exhaust cools over a couple of seconds after the lift
+      if (p.crackle > 0 && this.thrEff < 0.05 && this.rpm > p.idle + 500 && this.pop === 0 && this.popT === 0) {
+        const perSec = this.rpm / 60 / (this.cycle / 360) * this.N;
+        if (this.rand() < p.crackle * 4 * Math.exp(-this.liftT / 1.5) / perSec) {
+          this.popT = Math.floor(this.rand() * 0.02 * this.fs) + 1; this.popAmp = 0.35 + 0.35 * this.rand();
+          this.popMore = this.rand() < 0.3 ? 1 + (this.rand() < 0.4 ? 1 : 0) : 0;   // sometimes a quick double or triple bang
+        }
+      }
+      this.amp[i] = a;
+    }
+
+    process(outL, outR, n) {
+      const p = this.p;
+      if (!p) { outL.fill(0); if (outR !== outL) outR.fill(0); return; }
+      const fs = this.fs, N = this.N, cyc = this.cycle;
+      this.engine(n / fs);
+      const dps = this.rpm * 6 / fs;                  // crank degrees per sample
+      const pulseDeg = p.pulse;
+      // the pulse's rise: a share of its length, but never quicker than RISE_MIN seconds (the valve takes time to open
+      // and the gas to get going); without that floor, high-rpm pulses grew razor sharp and buzzed
+      const pulseSec = pulseDeg / (this.rpm * 6), rise = Math.min(0.45, Math.max(0.05 + 0.07 * (1 - p.diesel), RISE_MIN * (1 - 0.6 * p.diesel) / pulseSec));
+      // turbulence riding on each pulse: dark and faint in a gas engine (more of it sounded like static), sharper in a diesel
+      const nz = 0.04 + 0.1 * this.load * this.load + 0.04 * p.diesel;
+      const tnA = 0.035 + 0.025 * p.diesel;
+      const iampNow = (0.15 + 0.85 * clamp(this.thrEff, 0, 1)) * 0.5;
+      const mic = this.mic, mixEx = p.mixEx, mixIn = p.mixIn, mixMe = p.mixMech;
+      let gEx = 1, gIn = 0.12, gMe = 0.1;
+      if (mic === 'bay') { gEx = 0.3; gIn = 0.9; gMe = 1.0; } else if (mic === 'cabin') { gEx = 0.55; gIn = 0.35; gMe = 0.45; }
+      const cabA = 1 - Math.exp(-2 * Math.PI * 650 / fs);
+      // whistle: the shaft speed follows boost and exhaust flow (revs), so it sits around 1-3 kHz under load instead of
+      // racing to 8 kHz whenever boost is held (as it is in gear); loudest while spooling up, quieter once it's steady
+      const wF = 700 + 2300 * this.boost * (0.45 + 0.55 * Math.min(1, this.rpm / p.redline));
+      const wA = p.turbo * 0.06 * (0.45 * Math.pow(this.boost, 1.5) + Math.min(0.6, this.spool * 1.5));
+      const hissA = 0.05 * Math.pow(clamp(this.thrEff, 0, 1), 2) * (0.3 + this.rpm / p.redline);   // air rushing past the throttle, only when it's well open
+      const master = p.master * this.norm * OUT_GAIN;
+      const bovMic = mic === 'bay' ? 1 : mic === 'cabin' ? 0.55 : 0.45;
+      const J = this.J, pipes = this.pipes, outs = this.outs;
+      for (let k = 0; k < n; k++) {
+        this.crank += dps; if (this.crank >= cyc) this.crank -= cyc;
+        const cr = this.crank;
+        for (let q = 0; q < pipes.length; q++) pipes[q].arrive();
+        // cylinders: pulses in at the valves; a shut valve reflects
+        for (let i = 0; i < N; i++) {
+          let c = cr - this.evo[i]; if (c < 0) c += cyc;
+          if (c < this.prevE[i]) this.exhaustEvent(i);
+          this.prevE[i] = c;
+          let inj = 0;
+          const cj = c - this.jit[i], pd = pulseDeg * this.plenK[i];
+          if (cj >= 0 && cj < pd) {
+            const u = cj / pd;
+            const env = u < rise ? 0.5 - 0.5 * Math.cos(u / rise * 3.1416) : Math.exp(-(u - rise) / (1 - rise) * 4.5);
+            this.tn += tnA * ((this.rand() * 2 - 1) - this.tn);
+            inj = this.amp[i] * env * (1 + nz * this.tn * 3);
+            // diesel knock in the exhaust: the sudden combustion pressure rise gives the pulse a sharp front
+            if (this.kn[i] > 0) inj += this.amp[i] * this.kn[i] * Math.exp(-cj / (this.rpm * 6) / 0.00035);
+          }
+          const R = this.runners[i];
+          R.sA = (c < this.openDeg ? 0.25 : 0.92) * R.atA + inj;
+          let ci = cr - this.ivo[i]; if (ci < 0) ci += cyc;
+          if (ci < this.prevI[i]) { this.iamp[i] = iampNow * this.cylVar[i] * (1 + 0.08 * (this.rand() * 2 - 1)); this.kTick += p.tick * (0.75 + 0.5 * this.rand()) * this.mechK; }
+          this.prevI[i] = ci;
+          let ij = 0;
+          if (ci < 80) { const u = ci / 80; ij = -this.iamp[i] * Math.sin(u * Math.PI); }
+          const I = this.iruns[i];
+          I.sA = (ci < this.iopenDeg ? 0.3 : 0.92) * I.atA + ij;
+          let cc = cr - this.fire[i]; if (cc < 0) cc += cyc;
+          if (cc < this.prevC[i]) {
+            const hit = this.cut ? 0.15 : 0.25 + 0.75 * this.load;
+            this.kBlock += hit * this.cylVar[i] * this.mechK;
+            if (p.diesel > 0 && p.knockType !== 'pipe') {   // louder at idle and light load (longer ignition delay)
+              const k = p.diesel * (0.55 + 0.45 * (1 - this.load)) * (0.75 + 0.5 * this.rand());
+              this.kKnock += k * this.mechK; this.kBlock += k * 0.4 * this.mechK;
+            }
+            this.kTick += p.tick * 0.6 * (0.75 + 0.5 * this.rand()) * this.mechK;
+          }
+          this.prevC[i] = cc;
+        }
+        for (let j = 0; j < J.length; j++) junction(J[j]);
+        // overrun crackle: a burst of noise into the collector
+        if (this.popT > 0 && --this.popT === 0) this.pop = Math.floor(0.014 * fs);
+        if (this.pop > 0) {
+          // a "bap": a quick thump of pressure with some dark noise in it, not a burst of static
+          const t = 0.014 - this.pop / fs, env = (t < 0.0007 ? t / 0.0007 : Math.exp(-(t - 0.0007) / 0.003));
+          this.popLp += 0.2 * ((this.rand() * 2 - 1) - this.popLp);
+          const e = this.popAmp * env * (0.7 + 1.4 * this.popLp);
+          this.coll[0].sA += e; if (this.nb === 2) this.coll[1].sA += e * 0.7;
+          if (--this.pop === 0 && this.popMore > 0) { this.popMore--; this.popT = Math.floor((0.025 + 0.03 * this.rand()) * fs); this.popAmp *= 0.6 + 0.5 * this.rand(); }
+        }
+        // intake hiss through the throttle
+        this.hissLp += 0.05 * ((this.rand() * 2 - 1) - this.hissLp); this.hissLp2 += 0.05 * (this.hissLp - this.hissLp2);   // a dark induction whoosh (brighter sounded like static)
+        this.inlet.sA += hissA * this.hissLp2 * 6;
+        // what comes out
+        const e0 = outs[0].step(), e1 = outs.length > 1 ? outs[1].step() : e0;
+        const intake = this.inOut.step();
+        for (let q = 0; q < pipes.length; q++) pipes[q].send();
+        // engine block, diesel clatter, valvetrain
+        let me = 0;
+        const kb = this.kBlock, kt = this.kTick * (0.4 + 0.6 * this.rand());
+        for (let q = 0; q < this.block.length; q++) me += this.block[q].tick(kb);
+        if (this.kKnock > 0 || this.knockR[0].y1 !== 0) {
+          // each mode struck a little differently every time, so no two clacks are the same tone
+          const kk = this.kKnock;
+          for (let q = 0; q < this.knockR.length; q++) me += this.knockR[q].tick(kk > 0 ? kk * (0.6 + 0.8 * this.rand()) : 0) * KNOCK_BLOCK;
+          this.kKnock = 0;
+        }
+        for (let q = 0; q < this.tickR.length; q++) me += this.tickR[q].tick(kt) * Math.pow(this.rpm / 1000, 0.3) * 0.5;
+        this.kBlock = this.kTick = 0;
+        // turbo whistle and spool hiss
+        let tw = 0;
+        if (wA > 0) {
+          this.wPh += wF / fs; if (this.wPh > 1) this.wPh -= 1;
+          this.spoolLp += 0.08 * ((this.rand() * 2 - 1) - this.spoolLp);
+          tw = wA * (Math.sin(this.wPh * 6.2832) + 0.6 * this.spoolLp * 3);
+        }
+        // blow-off valve or compressor flutter
+        let bo = 0;
+        if (this.bovT >= 0) {
+          const t = this.bovT / fs, u = this.bovT / this.bovDur, P = this.bovP, wn = this.rand() * 2 - 1;
+          if (this.bovType === 'bov') {
+            // a puff of air: soft and dull at low boost, sharp and bright with a crack at high boost
+            const env = (t < 0.004 ? t / 0.004 : 1) * Math.exp(-u * 3.2);
+            bo = this.bovF.tick(wn, (600 + 3400 * P) * (1 - 0.4 * u), 0.9, fs) * env * (0.5 + 0.8 * P);
+            this.bovHp += 0.5 * (wn - this.bovHp);
+            if (P > 0.3 && t < 0.02) bo += (wn - this.bovHp) * (P - 0.3) * 1.6 * (1 - t / 0.02);
+            this.bovLp += 0.02 * (wn - this.bovLp);
+            if (t < 0.15) bo += this.bovLp * 5 * (1 - P) * (1 - t / 0.15) * env;   // the low whump of air
+          } else {
+            // compressor surge: air chugging back out through the compressor in puffs ("chu-chu-chu"), slowing as it dies.
+            // Each puff swells and fades (never quite silent between them), is broad rushing air whose pitch drops
+            // through the puff, with a low body under it. (Narrow spikes of narrow noise sounded like ticks.)
+            this.bovPh += (9 + 13 * P) * (1 - 0.5 * u) * (0.92 + 0.16 * this.bovJ) / fs;
+            if (this.bovPh >= 1) { this.bovPh -= 1; this.bovJ = this.rand(); this.bovK = 0.75 + 0.5 * this.rand(); }   // every puff a little different
+            const ph = this.bovPh, sw = 0.5 - 0.5 * Math.cos(ph * 6.2832);
+            const am = 0.18 + 0.82 * Math.pow(sw, 1.6) * this.bovK;
+            const env = (t < 0.012 ? t / 0.012 : 1) * Math.exp(-u * 2.4);
+            const air = this.bovF2.tick(wn, (900 + 1700 * P) * (1.25 - 0.45 * ph), 1.3, fs);   // broad: q 1.3
+            this.bovHp += 0.35 * (wn - this.bovHp);
+            this.bovLp += 0.03 * (wn - this.bovLp);
+            bo = (air * 1.1 + (wn - this.bovHp) * 0.25 + this.bovLp * 3.5) * am * env * (0.6 + 0.7 * P) * 0.7;
+          }
+          bo *= p.bovVol * bovMic * 0.13;
+          if (++this.bovT >= this.bovDur) this.bovT = -1;
+        }
+        const ins = (intake + tw) * gIn * mixIn + bo, mech = me * 0.12 * gMe * mixMe;
+        let l, r;
+        if (outs.length > 1) { l = (e0 + 0.35 * e1) * 0.8; r = (e1 + 0.35 * e0) * 0.8; } else { l = r = e0; }
+        l = l * gEx * mixEx + ins + mech + tw * 0.15;
+        r = r * gEx * mixEx + ins + mech + tw * 0.15;
+        if (mic === 'cabin') {
+          // through the firewall and body: the highs are mostly gone
+          const cl = this.cabL, crr = this.cabR;
+          cl[0] += cabA * (l - cl[0]); cl[1] += cabA * (cl[0] - cl[1]); l = cl[1] * 2.2;
+          crr[0] += cabA * (r - crr[0]); crr[1] += cabA * (crr[0] - crr[1]); r = crr[1] * 2.2;
+        }
+        // remove any DC, set the level, and soft-clip
+        const yl = l - this.dcxL + 0.995 * this.dcyL; this.dcxL = l; this.dcyL = yl;
+        const yr = r - this.dcxR + 0.995 * this.dcyR; this.dcxR = r; this.dcyR = yr;
+        // a limiter: never let anything drive the output into clipping (it crackles on speakers)
+        const xl = yl * master, xr = yr * master, pk = Math.max(Math.abs(xl), Math.abs(xr));
+        if (pk * this.limG > 0.8) this.limG = 0.8 / pk; else this.limG += (1 - this.limG) * 1.5e-4;
+        const ol = Math.tanh(xl * this.limG), or = Math.tanh(xr * this.limG);
+        outL[k] = ol; if (outR !== outL) outR[k] = or;
+        if (this.rec) {
+          this.recL[this.recI] = ol; this.recR[this.recI] = or;
+          if (++this.recI === this.recL.length) {
+            if (this.post) this.post({ type: 'rec', L: this.recL, R: this.recR }, [this.recL.buffer, this.recR.buffer]);
+            this.recL = new Float32Array(8192); this.recR = new Float32Array(8192); this.recI = 0;
+          }
+        }
+      }
+      this.statN += n;
+      if (this.statN > fs / 30 && this.post) {
+        this.statN = 0;
+        this.post({ type: 'stat', rpm: this.rpm, load: this.load, thr: this.thrEff, boost: this.boost, cut: this.cut, v: this.v, off: this.off, gear: this.gear });
+      }
+    }
+  };
+}
+
+const eslOrder = (o, cycle = 720) => { const a = []; o.forEach((c, k) => a[c - 1] = k * cycle / o.length); return a; };
+const ESL_LAYOUTS = {
+  single:   { name: 'Single, four-stroke', cyl: 1, fire: [0], bank: [0] },
+  single2:  { name: 'Single, two-stroke', cyl: 1, cycle: 360, fire: [0], bank: [0], twoStroke: true },
+  vtwin45:  { name: 'V-twin 45°, single crankpin (fires 405° / 315°)', cyl: 2, fire: [0, 405], bank: [0, 0] },
+  i3:       { name: 'Inline-3, 3-into-1', cyl: 3, fire: eslOrder([1, 2, 3]), bank: [0, 0, 0] },
+  i4_41:    { name: 'Inline-4, 4-into-1 header', cyl: 4, fire: eslOrder([1, 3, 4, 2]), bank: [0, 0, 0, 0], order: '1-3-4-2' },
+  i4_421:   { name: 'Inline-4, 4-2-1 header', cyl: 4, fire: eslOrder([1, 3, 4, 2]), bank: [0, 1, 1, 0], banks: 2, order: '1-3-4-2' },
+  boxer4:   { name: 'Flat-4, unequal-length headers', cyl: 4, fire: eslOrder([1, 3, 2, 4]), bank: [0, 1, 0, 1], banks: 2, runMul: [1.5, 1.4, 0.65, 0.6], order: '1-3-2-4' },
+  i5:       { name: 'Inline-5, 5-into-1', cyl: 5, fire: eslOrder([1, 2, 4, 5, 3]), bank: [0, 0, 0, 0, 0], order: '1-2-4-5-3' },
+  i6_61:    { name: 'Inline-6, 6-into-1 manifold', cyl: 6, fire: eslOrder([1, 5, 3, 6, 2, 4]), bank: [0, 0, 0, 0, 0, 0], order: '1-5-3-6-2-4' },
+  i6_621:   { name: 'Inline-6, 6-2-1 header (front three, rear three)', cyl: 6, fire: eslOrder([1, 5, 3, 6, 2, 4]), bank: [0, 0, 0, 1, 1, 1], banks: 2, order: '1-5-3-6-2-4' },
+  v6_60:    { name: 'V6 60°, even fire', cyl: 6, fire: eslOrder([1, 2, 3, 4, 5, 6]), bank: [0, 1, 0, 1, 0, 1], banks: 2, order: '1-2-3-4-5-6' },
+  v8_cross: { name: 'V8 cross-plane (American)', cyl: 8, fire: eslOrder([1, 8, 4, 3, 6, 5, 7, 2]), bank: [0, 1, 0, 1, 0, 1, 0, 1], banks: 2, order: '1-8-4-3-6-5-7-2' },
+  v8_flat:  { name: 'V8 flat-plane (exotic)', cyl: 8, fire: eslOrder([1, 5, 3, 7, 4, 8, 2, 6]), bank: [0, 0, 0, 0, 1, 1, 1, 1], banks: 2, order: '1-5-3-7-4-8-2-6' },
+  v10:      { name: 'V10 even fire', cyl: 10, fire: eslOrder([1, 6, 5, 10, 2, 7, 3, 8, 4, 9]), bank: [0, 0, 0, 0, 0, 1, 1, 1, 1, 1], banks: 2, order: '1-6-5-10-2-7-3-8-4-9' },
+  v12:      { name: 'V12 60°', cyl: 12, fire: eslOrder([1, 7, 5, 11, 3, 9, 6, 12, 2, 8, 4, 10]), bank: [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1], banks: 2, order: '1-7-5-11-3-9-6-12-2-8-4-10' },
+};
+for (const k in ESL_LAYOUTS) { const L = ESL_LAYOUTS[k]; L.cycle = L.cycle || 720; L.banks = L.banks || 1; }
+
+const ESL_DEF = { idle: 800, redline: 6500, limit: 'cut', revUp: 5000, revDown: 3500, hang: 0, pulse: 90, jitter: 0.1, misfire: 0, diesel: 0, knockType: 'pipe', crackle: 0,
+  merge: 'y', runner: 0.5, spread: 0.1, collector: 0.4, mid: 1.2, muffler: 0.6, chamber: 0.5, tail: 1.5, gasC: 480, bright: 1,
+  turbo: 0, bov: 'bov', bovVol: 0.8, intakeLen: 0.35, mixEx: 1, mixIn: 0.6, mixMech: 0.6, tick: 0.3, master: 0.8 };
+
+/* Presets: the kinds of engines in Pickup Trial, and a few classics to compare */
+const ESL_PRESETS = {
+  '22r':     { name: 'Toyota 22R 2.4 four (the pickup)', layout: 'i4_41', idle: 800, redline: 5500, limit: 'float', revUp: 3200, revDown: 2400, runner: 0.3, spread: 0.05, collector: 0.6, mid: 1.4, muffler: 0.7, chamber: 0.55, tail: 1.8, jitter: 0.15, pulse: 100, mixMech: 0.7, tick: 0.5, bright: 0.8 },
+  // the 1991 Celica ST's 1.6 twin-cam 16-valve: a smooth, eager economy four, 103 hp at 6,000, a cast 4-2-1 manifold,
+  // catalytic converter, resonator and muffler; quiet shim-over-bucket valvetrain; ECU limiter at 6,500
+  '4afe':    { name: 'Toyota 4A-FE 1.6 twin-cam four (the Celica)', layout: 'i4_421', master: 1.0, idle: 800, redline: 6500, limit: 'cut', revUp: 5200, revDown: 3800, hang: 1.2, runner: 0.32, spread: 0.06, collector: 0.45, mid: 1.6, muffler: 0.82, chamber: 0.55, tail: 1.4, gasC: 480, pulse: 105, jitter: 0.04, bright: 0.7, mixIn: 0.75, mixMech: 0.55, tick: 0.2 },
+  'k20':     { name: 'Honda K20 2.0 four, 4-2-1', layout: 'i4_421', idle: 850, redline: 8600, revUp: 6500, revDown: 4500, runner: 0.42, collector: 0.4, mid: 1.0, muffler: 0.5, chamber: 0.45, tail: 1.1, jitter: 0.03, bright: 1.2, mixIn: 0.9 },
+  'metro':   { name: 'Geo Metro 1.0 three', layout: 'i3', idle: 850, redline: 5800, revUp: 4500, revDown: 3200, runner: 0.3, muffler: 0.7, tail: 1.6, mixMech: 0.7 },
+  'boxer':   { name: 'Subaru flat-4 turbo, unequal headers', layout: 'boxer4', bov: 'flutter', idle: 800, redline: 7000, revUp: 5500, revDown: 4000, turbo: 0.45, runner: 0.6, muffler: 0.5, tail: 1.6 },
+  'audi5':   { name: 'Inline-5 turbo (rally style)', layout: 'i5', idle: 850, redline: 7000, turbo: 0.4, runner: 0.55, muffler: 0.45, tail: 1.5 },
+  '2jz':     { name: 'Inline-6, 6-2-1 header, turbo (2JZ style)', layout: 'i6_621', idle: 750, redline: 7000, revUp: 5000, turbo: 0.5, runner: 0.5, muffler: 0.5, tail: 1.6 },
+  'i6na':    { name: 'Inline-6 NA, 6-into-1', layout: 'i6_61', idle: 750, redline: 7500, revUp: 5500, runner: 0.7, muffler: 0.45, bright: 1.1 },
+  'v6':      { name: 'V6 60°, Y-pipe', layout: 'v6_60', idle: 750, redline: 6500, runner: 0.5, muffler: 0.55 },
+  'sbc':     { name: 'Small-block V8, cross-plane, dual exhaust', layout: 'v8_cross', merge: 'dual', idle: 700, redline: 6000, revUp: 4200, revDown: 3000, runner: 0.8, spread: 0.15, collector: 0.5, muffler: 0.5, chamber: 0.6, tail: 2.5, gasC: 450, jitter: 0.35, pulse: 130, bright: 0.6, tick: 0.15 },
+  'sbcY':    { name: 'Cross-plane V8, single exhaust (Y-pipe)', layout: 'v8_cross', merge: 'y', idle: 700, redline: 6000, revUp: 4200, revDown: 3000, runner: 0.8, spread: 0.15, collector: 0.5, muffler: 0.55, chamber: 0.6, tail: 2.5, gasC: 450, jitter: 0.35, pulse: 130, bright: 0.6, tick: 0.15 },
+  'lumpy':   { name: 'Big-cam V8, lumpy idle, open pipes', layout: 'v8_cross', merge: 'dual', idle: 950, redline: 6800, revUp: 5000, revDown: 3500, runner: 0.8, spread: 0.2, collector: 0.5, muffler: 0.25, chamber: 0.45, tail: 1.8, gasC: 460, jitter: 0.9, misfire: 0.15, crackle: 0.3, pulse: 125, bright: 0.7, tick: 0.15 },
+  'flat8':   { name: 'Flat-plane V8 (exotic)', layout: 'v8_flat', merge: 'dual', idle: 1000, redline: 8500, revUp: 8000, revDown: 6000, runner: 0.4, muffler: 0.25, chamber: 0.4, tail: 0.9, bright: 1.3, pulse: 80 },
+  'v10':     { name: 'V10 even fire (race)', layout: 'v10', merge: 'dual', idle: 1100, redline: 9500, revUp: 11000, revDown: 8000, runner: 0.45, muffler: 0.15, chamber: 0.3, tail: 0.7, bright: 1.3, pulse: 80 },
+  'v12':     { name: 'V12 60°', layout: 'v12', merge: 'dual', idle: 900, redline: 8500, revUp: 7000, revDown: 5000, runner: 0.5, muffler: 0.3, tail: 1.2, bright: 1.2, pulse: 85 },
+  // the Mk3 Golf / Jetta 1.9 TDI (1Z / AHU): direct-injection turbodiesel four, 90 hp at 3,750, 210 Nm at 1,900, a small
+  // Garrett turbo off a cast 4-into-1 manifold, cat and muffler; the classic TDI clatter at idle; governed at 4,500
+  'tdi':     { name: 'VW 1.9 TDI four (Mk3 Golf / Jetta)', layout: 'i4_41', bov: 'none', idle: 850, redline: 4500, limit: 'governor', revUp: 2600, revDown: 2000, diesel: 0.4, turbo: 0.55, runner: 0.25, spread: 0.05, collector: 0.35, mid: 1.6, muffler: 0.6, chamber: 0.5, tail: 1.6, gasC: 420, pulse: 75, jitter: 0.08, bright: 0.75, mixIn: 0.6, mixMech: 0.85, tick: 0.25 },
+  'cummins': { name: 'Cummins 6.7 turbodiesel six (the Ram)', layout: 'i6_61', bov: 'none', idle: 750, redline: 3200, limit: 'governor', revUp: 1800, revDown: 1300, diesel: 0.4, turbo: 0.75, runner: 0.25, collector: 0.3, muffler: 0.6, chamber: 0.6, tail: 2.6, gasC: 420, pulse: 70, mixMech: 0.9, tick: 0.2, bright: 0.7 },
+  'semi':    { name: 'Cat 3406E 14.6 big-rig diesel, stacks', layout: 'i6_61', bov: 'none', idle: 650, redline: 2100, limit: 'governor', revUp: 900, revDown: 650, diesel: 0.4, turbo: 0.6, runner: 0.35, collector: 0.5, muffler: 0.2, chamber: 0.7, tail: 3.6, gasC: 420, pulse: 75, mixMech: 0.8, bright: 0.7 },
+  'shadow':  { name: 'Honda V-twin 45° (VT1100)', master: 0.4, layout: 'vtwin45', idle: 1000, redline: 5500, revUp: 5000, revDown: 3500, runner: 0.55, collector: 0.3, muffler: 0.5, chamber: 0.4, tail: 0.8, jitter: 0.2 },
+  'atc':     { name: 'Honda 110 single (ATC110)', master: 0.4, layout: 'single', limit: 'float', idle: 1600, redline: 9000, revUp: 9000, revDown: 6000, runner: 0.4, collector: 0.25, muffler: 0.8, chamber: 0.5, tail: 0.45, gasC: 450, pulse: 120, bright: 0.55, mixMech: 0.6, tick: 0.12 },
+  'cr250':   { name: 'Two-stroke single, expansion chamber (CR250)', master: 0.4, layout: 'single2', idle: 1600, redline: 10000, revUp: 15000, revDown: 9000, runner: 0.3, collector: 0.4, muffler: 0.35, chamber: 0.7, tail: 0.25, pulse: 60, bright: 1.3, mixMech: 0.4, tick: 0 },
+};
+// The modeled voice's runtime: started with the rest of the sound in initAudio, then fed by eslTick from updateAudio.
+let ESL = null;
+function eslStart(c, master) {
+  const g = c.createGain(); g.gain.value = 0; g.connect(master);
+  ESL = {g, ready: false, node: null, dsp: null, sig: ''};
+  ESL.post = m => { if (ESL.node) ESL.node.port.postMessage(m); else if (ESL.dsp) ESL.dsp.message(m); };
+  const fallback = () => {   // no AudioWorklet: run the same voice on the page
+    if (ESL.ready) return;
+    const D = makeEngineDSP(); ESL.dsp = new D(c.sampleRate);
+    const sp = c.createScriptProcessor(1024, 0, 2);
+    sp.onaudioprocess = ev => { const b = ev.outputBuffer; ESL.dsp.process(b.getChannelData(0), b.getChannelData(1), b.length); };
+    sp.connect(g); ESL.sp = sp; ESL.ready = true;
+  };
+  try {
+    if (!c.audioWorklet) throw new Error('no worklet');
+    const src = `${makeEngineDSP.toString()}
+const EngineDSP = makeEngineDSP();
+class PTEngine extends AudioWorkletProcessor {
+  constructor() { super(); this.d = new EngineDSP(sampleRate); this.port.onmessage = e => this.d.message(e.data); }
+  process(ins, outs) { const o = outs[0]; this.d.process(o[0], o[1] || o[0], o[0].length); return true; }
+}
+registerProcessor('pt-engine', PTEngine);`;
+    c.audioWorklet.addModule(URL.createObjectURL(new Blob([src], {type: 'application/javascript'}))).then(() => {
+      ESL.node = new AudioWorkletNode(c, 'pt-engine', {numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2]});
+      ESL.node.connect(g); ESL.ready = true;
+    }).catch(fallback);
+  } catch (e) { fallback(); }
+}
+// Which lab preset an engine sounds like: a few by name, the rest by cylinders, fuel, revs and the old voice it used
+const ESL_BY_KEY = {pickup: '22r', pickup4x4: '22r', celica: '4afe', ram: 'cummins', semi379: 'semi', tdi: 'tdi', atc110: 'atc', mazdago: 'atc',
+  ginogo: 'atc', cr250: 'cr250', vtwin: 'shadow', lt7: 'flat8', k20: 'k20', metro90: 'metro', justy90: 'metro', insight00: 'metro',
+  beetle67: 'boxer', nsx91: 'v6', explorer91: 'v6', fc88: 'k20', fd93: 'k20'};   // (the rotaries: a high-revving four is the nearest)
+function eslVoiceOf(P) { for (const k in VOICE) if (VOICE[k] && P && P.pk1 === VOICE[k].pk1) return k; return ''; }   // voices share their arrays with the VOICE they copy
+function eslPresetFor(key) {
+  if (ESL_BY_KEY[key]) return ESL_BY_KEY[key];
+  const n = CFG.cyl || 4, v = eslVoiceOf(SOUND[key] || SOUND[CFG.body]);
+  if (CFG.diesel) return n >= 6 ? 'cummins' : 'tdi';
+  if (n <= 1) return 'atc';
+  if (n === 2) return 'shadow';
+  if (n === 3) return 'metro';
+  if (n === 4) return v === 'boxer' ? 'boxer' : v === 'vtec' || CFG.redline > 7500 ? 'k20' : CFG.fuel === 'carb' ? '22r' : '4afe';
+  if (n === 5) return 'audi5';
+  if (n === 6) return v === 'v6' || v === 'boxer' || v === 'flat6' ? 'v6' : CFG.turbo ? '2jz' : 'i6na';   // (a flat six fires evenly into two banks, like the V6)
+  if (n === 8) return CFG.redline > 7500 ? 'flat8' : 'sbc';
+  return n >= 12 ? 'v12' : 'v10';
+}
+// The parameters for the car being driven: its preset, with the game's own idle, redline, turbo and exhaust on top.
+// The game plays its own blow-off (sfx('bov')), so the voice's is off.
+function eslParams(key) {
+  const pk = eslPresetFor(key), pr = ESL_PRESETS[pk], ex = Number(CFG.exhaust) || 0;
+  const p = Object.assign({}, ESL_DEF, pr);
+  p.lay = ESL_LAYOUTS[p.layout];
+  p.idle = CFG.idle || p.idle; p.redline = CFG.redline || p.redline;
+  p.turbo = CFG.turbo ? Math.max(pr.turbo || 0, CFG.twin ? 0.35 : 0.45) : 0;
+  p.bov = 'none';
+  p.muffler = Math.max(0.05, p.muffler * (1 - 0.2 * ex)); p.bright = p.bright * (1 + 0.08 * ex); p.crackle = (p.crackle || 0) + 0.1 * ex;
+  p.master = (p.master || 0.8) * (1 + 0.12 * ex);
+  if (CFG.fuel === 'carb') p.jitter = Math.max(p.jitter || 0, 0.12);   // carburetors idle a little unevenly
+  return p;
+}
+// Is the modeled voice playing now? (Settings, and only for combustion engines)
+function eslOn() { return SETTINGS.engineSound !== 'classic' && ESL && ESL.ready && !CFG.electric && !CFG.horse; }
+function eslTick(rpm, load, worn, lug, dop, dopv) {
+  if (!ESL || !ESL.ready) return;
+  const on = eslOn(), t = AU.c.currentTime;
+  ESL.g.gain.setTargetAtTime(on ? 1.2 * dopv : 0, t, 0.05);   // about as loud as the old voice under load (quieter at idle, as a real one is)
+  if (!on) { if (ESL.sig) { ESL.post({type: 'ctl', off: true}); ESL.sig = ''; } return; }
+  const key = CFG.engineKey || CFG.body;
+  const sig = [key, CFG.exhaust, CFG.turbo, CFG.twin, CFG.idle, CFG.redline, CFG.cyl].join('|');
+  if (sig !== ESL.sig) { ESL.sig = sig; ESL.post({type: 'params', p: eslParams(key)}); }
+  ESL.post({type: 'ctl', mode: 'ext', rpmT: Math.max(0, rpm) * dop, loadT: S.cut || !S.engineOn ? 0 : clamp(load, 0, 1), cutExt: !!S.cut,
+    boostExt: CFG.turbo ? clamp(S.boost || 0, 0, 1) : 0, off: !S.engineOn, missExt: worn * worn * 0.12 + lug * 0.04,
+    mic: VIEW === 'cockpit' ? 'cabin' : 'exhaust'});
+}
 function initAudio() {
   if (AU) { if (AU.c.state === 'suspended') AU.c.resume(); return; }
   try {
@@ -2886,6 +3518,7 @@ function initAudio() {
     const washG = c.createGain(); washG.gain.value = 0; noise.connect(washBP); washBP.connect(washG); washG.connect(master);
     const sprayHP = c.createBiquadFilter(); sprayHP.type = 'highpass'; sprayHP.frequency.value = 3200;
     const sprayG = c.createGain(); sprayG.gain.value = 0; noise.connect(sprayHP); sprayHP.connect(sprayG); sprayG.connect(master);
+    eslStart(c, master);
     AU = {washBP, washG, sprayG, c, master, lp, eng, saw, sq, sawG, sqG, pk1, pk2, nbp, nG, st, stG, stDepth, stW, stWG, stChug, lfo, lope, lopeG, tickG, tickGate, tickDepth, tickHP, tw, twG, twNG, tw2, tw2G, grind, scO, scO2, scBP, scG, scN, scNG, drive, wet, sub, subG, rtBP, rtG, rtGate, rtDepth, imaO, imaG, firing, nosG, rainG, skid, gravBP, gravG, cutPrev: false, lastPop: -1, lastGrade: 0};
   } catch (err) { AU = null; }
 }
@@ -3024,10 +3657,11 @@ function updateAudio() {
   AU.sq.frequency.setTargetAtTime(fire * rough, t, 0.02);
   // The firing pulses: cross-plane burble for the V8s (not the flat-plane LT7), sharper and more clattery for diesels,
   // rougher at idle with a lumpy cam, and skipped firings on a worn engine
+  const esl = eslOn();   // the modeled voice replaces the old engine voice (firing pulses, oscillators, roar, tick, whistle)
   const FP = AU.firing.p, key = CFG.engineKey || CFG.body, cross = (CFG.cyl || 4) === 8 && key !== 'lt7';
   if (FP.key !== key) { FP.key = key; FP.pattern = firingPattern(key, CFG.cyl || 4, cross); if (P.rumble) FP.pattern = FP.pattern.map((x, i) => x * P.rumble[i % P.rumble.length]); }   // a boxer's throb
   const idleish = clamp((2200 - rpm) / 1400, 0, 1);
-  Object.assign(FP, {on: S.engineOn && !CFG.electric, rpm: rpm * rough * DOP, cyl: CFG.cyl || 4, load: S.cut ? 0 : load,
+  Object.assign(FP, {on: S.engineOn && !CFG.electric && !esl, rpm: rpm * rough * DOP, cyl: CFG.cyl || 4, load: S.cut ? 0 : load,
     jit: 0.03 + idleish * (0.04 + 0.5 * P.lope) + worn * 0.25 + lug * 0.2, miss: worn * worn * 0.12 + lug * 0.04,
     sharp: CFG.diesel ? 0.55 : 1, crack: CFG.diesel ? 0.9 : 0.35, fire: P.fire || null,
     lvl: Math.hypot(0.577 * P.saw, P.sq) / 0.45});   // as loud as the voice's old oscillators were (measured offline)
@@ -3036,7 +3670,7 @@ function updateAudio() {
   // VTEC: on the high cam the intake opens up into a hard, metallic howl: louder, much brighter, and the
   // resonances jump up in pitch. It follows S.camK, so the change over is sudden but not a click.
   const vt = S.camK || 0;
-  const level = S.engineOn ? (0.05 + 0.16 * load + 0.03 * (rpm / 5000)) * (S.cut ? 0.35 : 1) * stutter * P.gain * (1 + 0.25 * ex) * (1 + 0.3 * vt) * (t < (AU.missT || 0) ? 0.6 : 1) * DOPV : 0;
+  const level = S.engineOn ? (0.05 + 0.16 * load + 0.03 * (rpm / 5000)) * (S.cut ? 0.35 : 1) * stutter * P.gain * (1 + 0.25 * ex) * (1 + 0.3 * vt) * (t < (AU.missT || 0) ? 0.6 : 1) * DOPV * (esl ? 0 : 1) : 0;
   AU.eng.gain.setTargetAtTime(level, t, 0.03);
   // The 4A-FE opens up high in the revs: the filter climbs faster above 4,000 rpm, giving it its rasp
   const rasp = P.rasp * clamp((rpm - 4000) / 2000, 0, 1) * 900;
@@ -3047,12 +3681,12 @@ function updateAudio() {
   const bst = CFG.turbo ? (S.boost || 0) : 0;
   const tw = P.tw || [2400, 5200];
   AU.tw.frequency.setTargetAtTime((tw[0] + tw[1] * bst) * DOP, t, 0.05);
-  AU.twG.gain.setTargetAtTime(0.025 * (P.whistle || 1) * bst * (0.4 + 0.6 * load), t, 0.05);
+  AU.twG.gain.setTargetAtTime((esl ? 0 : 0.025) * (P.whistle || 1) * bst * (0.4 + 0.6 * load), t, 0.05);
   AU.tickHP.frequency.setTargetAtTime(P.tickHz || 3200, t, 0.1);
-  AU.twNG.gain.setTargetAtTime(0.07 * bst, t, 0.05);
+  AU.twNG.gain.setTargetAtTime(esl ? 0 : 0.07 * bst, t, 0.05);
   // Twin turbos: a second whistle a little higher, so the two beat against each other
   AU.tw2.frequency.setTargetAtTime((tw[0] + tw[1] * bst) * 1.08 * DOP, t, 0.05);
-  AU.tw2G.gain.setTargetAtTime(CFG.twin ? 0.02 * (P.whistle || 1) * bst * (0.4 + 0.6 * load) : 0, t, 0.05);
+  AU.tw2G.gain.setTargetAtTime(CFG.twin && !esl ? 0.02 * (P.whistle || 1) * bst * (0.4 + 0.6 * load) : 0, t, 0.05);
   // Supercharger whine: pitch follows the revs (about 1.9 kHz at 3,000 rpm), loudness follows how hard the
   // blower is working, so it is faint off the throttle and screams under boost
   const scOn = CFG.sc && S.engineOn, scF = Math.max(200, rpm / 60 * 38) * DOP, scLoad = scOn ? (S.sc || 0) : 0;
@@ -3108,12 +3742,12 @@ function updateAudio() {
   AU.drive.gain.setTargetAtTime((P.drive || 1) * (0.7 + 0.6 * load), t, 0.05);
   AU.wet.gain.setTargetAtTime(P.wet || 0, t, 0.1);
   AU.sub.frequency.setTargetAtTime(Math.max(6, fire / 2) * rough, t, 0.02);
-  AU.subG.gain.setTargetAtTime(S.engineOn ? (P.sub || 0) * (0.7 + 0.5 * load) : 0, t, 0.05);
+  AU.subG.gain.setTargetAtTime(S.engineOn && !esl ? (P.sub || 0) * (0.7 + 0.5 * load) : 0, t, 0.05);
   // Lumpy idle: a wobble at crank speed, strongest at idle and gone by about 2,200 rpm
   AU.lope.frequency.setTargetAtTime(Math.max(4, rpm / 60) * (1 + 0.04 * Math.sin(t * 3)), t, 0.03);
   AU.lopeG.gain.setTargetAtTime(level * P.lope * clamp((2200 - rpm) / 1400, 0, 1), t, 0.05);
   // Valvetrain tick, gated on and off at the firing rate (a square gate around a base level, so it pulses)
-  const tick = S.engineOn ? P.tick * (0.6 + rpm / 6000) : 0;
+  const tick = S.engineOn && !esl ? P.tick * (0.6 + rpm / 6000) : 0;
   AU.tickGate.frequency.setTargetAtTime(Math.max(4, fire), t, 0.02);
   AU.tickG.gain.setTargetAtTime(tick * 0.5, t, 0.03);
   AU.tickDepth.gain.setTargetAtTime(tick * 0.5, t, 0.03);
@@ -3137,6 +3771,7 @@ function updateAudio() {
   if (S.cut && !CFG.diesel && !AU.cutPrev && S.t - (AU.lastClick ?? -9) > 1.5) { AU.lastClick = S.t; burst(0.08, 220, 0.8, 0.6, 'lowpass'); }
   if (S.cut && !CFG.diesel && S.t - AU.lastPop > 0.9) { AU.lastPop = S.t; burst(0.02, 350 + Math.random() * 250, 1.2, 0.35); }
   AU.cutPrev = S.cut;
+  eslTick(rpm, load, worn, lug, DOP, DOPV);
   updateRattles(rpm, load, fire, t);
 }
 // Rattles and creaks from a worn body (CFG.rattle) and rust (CFG.rust), 0 to 1, set when a career car is driven.
@@ -11100,6 +11735,7 @@ const SET_ROWS = [
   ['terrain', 'Graphics', 'Lower is faster on slow machines. Low also draws at a lower resolution, with coarser ground, simpler trees and crowds, a shorter view distance and less rain, snow and falling leaves.', [['high', 'High'], ['normal', 'Normal'], ['low', 'Low']]],
   ['models', 'Car models', 'Realistic swaps in smooth, curved models where a car has one (so far the 1991 Celica, inside and out, on the WebGL renderer). Retro keeps every car built from blocks.', [['retro', 'Retro'], ['real', 'Realistic']]],
   ['pixel', 'Pixel filter', 'SNES draws the game at a 16-bit console\'s 224 lines, with big square pixels and its 15-bit colors. It also runs faster.', [['off', 'Off'], ['snes', 'SNES']]],
+  ['engineSound', 'Engine sound', 'Modeled builds each engine\'s sound from its firing pulses traveling through modeled exhaust and intake pipes. Classic is the older, simpler voice.', [['modeled', 'Modeled'], ['classic', 'Classic']]],
   ['music', 'Title music', '', [['on', 'On'], ['off', 'Off']]],
   ['tips', 'Pop-up tips', 'The hints and notes that pop up while you drive. Off still shows warnings about damage and penalties.', [['on', 'On'], ['off', 'Off']]]
 ];
