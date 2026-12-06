@@ -5439,7 +5439,17 @@ function physics(dt) {
     Fd *= S.tcsK; S.tcsAct = S.tcsK < 0.97;
   } else S.tcsAct = false;
   const Ftyre = clamp(KsE * (S.ww - S.v), -tMax, tMax);
-  S.ww += ((Fd + Fb - Ftyre) / mwE) * dt;
+  // The engine's flywheel and crank turn with the driven wheels through the gears, so a wheel breaking loose has to spin
+  // them up too: their inertia seen at the tire is Ie x (ratio / r)^2, several hundred kg-equivalent in first gear (a
+  // flywheel of about 0.001 kg m^2 per Nm of peak torque, less with a lightweight one). It only resists the wheels
+  // running ahead of (or behind) the car: while the tires grip, the wheels keep pace with the car as before, so grip-
+  // limited acceleration is unchanged, but wheelspin now builds the revs at the rate the engine's momentum allows
+  // instead of the wheels and revs flying up at once. A torque converter mostly decouples it (a quarter), and electric
+  // motors are left as they were.
+  const Ie = (CFG.peakTq || 150) * 0.001 / (CFG.revMul || 1);
+  const engJ = S.engineOn && aR > 0 && !CFG.electric ? (CFG.auto && !CFG.dct ? 0.25 : e) * Ie * (ratio / CFG.r) ** 2 : 0;
+  const aCar = Number.isFinite(S.ax) ? S.ax : 0;
+  S.ww += (aCar + (Fd + Fb - Ftyre - mwE * aCar) / (mwE + engJ)) * dt;
   Fd = Ftyre; Fb = 0;   // from here on, only the tire force reaches the road
   if (CFG.eAxle) Fd += eAxleForce(dt);
   // Greta's rear motor pushes through the rear tires, so it is kept apart from the front drive in the friction circle
