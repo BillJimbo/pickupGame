@@ -6585,7 +6585,7 @@ function drawSky() {
   if (first < sw) ctx.drawImage(TEX, 0, 0, sw - first, SKY_H, first * scale, sTop, (sw - first) * scale, skyH);
   if (sTop > -P) { ctx.drawImage(TEX, src, 0, first, 1, 0, -P, first * scale, sTop + P + 1); if (first < sw) ctx.drawImage(TEX, 0, 0, sw - first, 1, first * scale, -P, (sw - first) * scale, sTop + P + 1); }
   if (P) ctx.translate(P, 0);
-  ctx.fillStyle = !SHOWCASE && isTrailMap() ? '#8f6a48' : !SHOWCASE && isNightMap() ? '#0d0e14' : !SHOWCASE && isPassMap() ? '#5d6450' : '#3f5b2c'; ctx.fillRect(-P, HOR, W2, VH - HOR + P);
+  { const g = groundFillRgb(); ctx.fillStyle = `rgb(${g[0]},${g[1]},${g[2]})`; } ctx.fillRect(-P, HOR, W2, VH - HOR + P);   // (the far WebGL ground fades into this)
   if (S.rain && !SHOWCASE) { ctx.fillStyle = isNightMap() ? `rgba(12,13,22,${0.7 * S.rain})` : snowing() ? `rgba(198,204,212,${0.86 * S.rain})` : `rgba(104,112,122,${0.82 * S.rain})`; ctx.fillRect(-P, -P, W2, HOR + 2 + P); }   // overcast (pale with snow)
 }
 
@@ -8031,6 +8031,57 @@ function drawTerrain() {
 const GLT = {ok: null, gl: null, cv: null, prog: null, tiles: new Map(), key: '', idx: null, pad: 0, w: 0, h: 0, frame: 0};
 const GLT_T = 64, GLT_G = 32, GLT_N = 128, GLT_FAR = 240;
 const glFar = () => isTrailMap() ? 460 : GLT_FAR;   // (Boulder Canyon sees much further: its hills were cut off short against the sky)
+// Ground detail (2026-12-10). Each tile carries a second little texture (aux) beside its colors: the distance from each
+// texel to the road's center line, and how much it is shaded (tree shadows and creases in the ground). On the single-road
+// tracks (GLT_CRISP) the shader draws the asphalt, shoulders and painted lines from that distance, so their edges stay
+// sharp right up to the car instead of showing the road raster's half-meter steps; under the road the color texture holds
+// plain ground, so nothing blurry shows past the edge. A tiling noise texture (glDetailTex) adds grain near the camera
+// (blades and speckle on grass, grain in asphalt, stones in gravel, bits of leaf), scaled per surface by the color
+// texture's alpha (DET_K), plus broad patches at every distance. Baking also works in greener and drier patches of grass,
+// bare earth on steep banks and darker creases, and the far ground fades into the horizon's color (groundFillRgb).
+const GLT_CRISP = {circuit: 1, circuitR: 1, short: 1, shortR: 1, pass: 1, passR: 1, dirt: 2, rally: 2, rallyR: 2, forest: 2, forestR: 2, notch: 3, notchR: 3};
+const DET_K = {0: 1, 1: 0.45, 2: 0.5, 3: 0.12, 4: 0.12, 5: 0.12, 6: 0.85, 7: 0.9, 8: 0.9, 9: 0.45, 10: 0.5, 11: 0.4, 12: 0.45, 13: 0.45, 14: 0.9, 15: 0.9, 16: 0.45, 17: 0.12, 18: 0.12, 19: 0.95, 20: 0.7};
+// The color beyond the end of the ground (the sky's ground fill), which the far ground fades into
+function groundFillRgb() {
+  if (SHOWCASE) return [63, 91, 44];
+  if (isTrailMap()) return [143, 106, 72];
+  if (isNightMap()) return [13, 14, 20];
+  if (snowing()) return [196, 200, 206];
+  if (isPassMap()) return [93, 100, 80];
+  if (isFallMap()) return [104, 76, 42];
+  return [63, 91, 44];
+}
+// The noise texture: R fine grain (about 10 cm), G clumps (about 40 cm), B broad patches (about 6 m at its own scale),
+// each a few octaves of smooth value noise that tiles seamlessly
+function glDetailTex(gl) {
+  const N = 256, px = new Uint8Array(N * N * 4);
+  let seed = 9173;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const lattices = {};
+  const lat = (P, o) => lattices[P + ':' + o] || (lattices[P + ':' + o] = Float32Array.from({length: P * P}, rnd));
+  const noise = (P, o, x, y) => {   // x, y in texels; P lattice cells across the texture
+    const a = lat(P, o), u = x * P / N, v = y * P / N, i = Math.floor(u), j = Math.floor(v), fx = u - i, fy = v - j;
+    const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy), g = (ii, jj) => a[((jj % P + P) % P) * P + ((ii % P + P) % P)];
+    return (g(i, j) * (1 - sx) + g(i + 1, j) * sx) * (1 - sy) + (g(i, j + 1) * (1 - sx) + g(i + 1, j + 1) * sx) * sy;
+  };
+  const fbm = (P, o, x, y) => { let v = 0, amp = 1, tot = 0; for (let k = 0; k < 3; k++) { v += amp * noise(P << k, o + k, x, y); tot += amp; amp *= 0.5; } return v / tot; };
+  const st = v => Math.max(0, Math.min(255, Math.round(((v - 0.5) * 2.3 + 0.5) * 255)));
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const o = (y * N + x) * 4;
+    px[o] = st(0.65 * fbm(32, 0, x, y) + 0.35 * rnd());   // fine grain with a speckle
+    px[o + 1] = st(fbm(8, 10, x, y));
+    px[o + 2] = st(fbm(4, 20, x, y));
+    px[o + 3] = 255;
+  }
+  const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, N, N, 0, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  if (GLT.aniso) gl.texParameterf(gl.TEXTURE_2D, GLT.aniso.TEXTURE_MAX_ANISOTROPY_EXT, GLT.anisoMax);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  GLT.detPx = px;
+  return tex;
+}
 function glInit() {
   try {
     const c = document.createElement('canvas');
@@ -8038,12 +8089,13 @@ function glInit() {
     // 25 ms with them and 17 without at 1440 x 900 x 2. The picture is kept for the frame's slices of scenery.)
     const gl = c.getContext('webgl', {alpha: true, antialias: !LOWG() && !PIXEL() && DPR < 1.5, depth: true, premultipliedAlpha: true, preserveDrawingBuffer: true});
     if (!gl) return false;
+    const deriv = !!gl.getExtension('OES_standard_derivatives');   // (for anti-aliased road lines; nearly every browser has it)
     const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
     const prog = gl.createProgram();
     gl.attachShader(prog, sh(gl.VERTEX_SHADER, `
       attribute vec3 aPos; attribute vec3 aNrm; attribute vec2 aUV;
-      uniform vec3 uCam; uniform vec2 uCS; uniform float uF; uniform vec2 uCtr; uniform vec2 uSize;
-      varying vec2 vUV; varying vec3 vN; varying float vFwd;
+      uniform vec3 uCam; uniform vec2 uCS; uniform float uF; uniform vec2 uCtr; uniform vec2 uSize; uniform vec2 uTO;
+      varying vec2 vUV; varying vec3 vN; varying float vFwd; varying vec2 vD;
       void main() {
         float dx = aPos.x - uCam.x, dy = aPos.y - uCam.y;
         float f = dx * uCS.x + dy * uCS.y, r = dy * uCS.x - dx * uCS.y, u = aPos.z - uCam.z;
@@ -8053,15 +8105,46 @@ function glInit() {
                            (1.0 - 2.0 * uCtr.y / uSize.y) * f + 2.0 * uF * u / uSize.y,
                            (f * (far + near) - 2.0 * far * near) / (far - near), f);
         vUV = aUV; vN = aNrm; vFwd = f;
+        vD = aPos.xy - uTO;   // world position less a multiple of the noise's repeat, so the numbers stay small
       }`));
-    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, `
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, (deriv ? '#extension GL_OES_standard_derivatives : enable\n#define FW(x) fwidth(x)\n' : '#define FW(x) 0.04\n') + `
+      #ifdef GL_FRAGMENT_PRECISION_HIGH
+      precision highp float;
+      #else
       precision mediump float;
-      uniform sampler2D uTex; uniform vec3 uSun; uniform float uWet; uniform float uFar;
-      varying vec2 vUV; varying vec3 vN; varying float vFwd;
+      #endif
+      uniform sampler2D uTex; uniform sampler2D uAux; uniform sampler2D uDet;
+      uniform vec3 uSun; uniform float uWet; uniform float uFar; uniform float uHaze; uniform vec3 uFill;
+      uniform int uMode; uniform float uW; uniform vec3 uAsph; uniform vec3 uLine; uniform vec3 uShou; uniform vec3 uDirt; uniform vec3 uBerm; uniform vec3 uYel;
+      varying vec2 vUV; varying vec3 vN; varying float vFwd; varying vec2 vD;
+      float band(float d, float a, float b, float w) { return smoothstep(a - w, a + w, d) * (1.0 - smoothstep(b - w, b + w, d)); }
       void main() {
         if (vFwd > uFar) discard;   // the ground stops where the ray march stopped; the sky's ground fill lies beyond
-        float b = (0.45 + 0.6 * max(0.0, dot(normalize(vN), uSun))) * uWet;
-        gl_FragColor = vec4(texture2D(uTex, vUV).rgb * b, 1.0);
+        vec4 t = texture2D(uTex, vUV), x = texture2D(uAux, vUV);
+        vec3 col = t.rgb; float k = t.a;
+        if (uMode > 0) {   // the road drawn from the distance to its center line: sharp at any range
+          float d = abs(x.r * 255.0 - 128.0) * 0.06, w = FW(d) * 0.7 + 0.008, outer;
+          vec3 rc; float rk;
+          if (uMode == 2) { outer = uW + 1.2; rc = mix(uDirt, uBerm, smoothstep(uW - 0.8 - w, uW - 0.8 + w, d)); rk = 0.85; }
+          else {
+            outer = uMode == 3 ? uW + 1.1 : uW + 2.2;
+            float asph = 1.0 - smoothstep(uW - w, uW + w, d);
+            rc = mix(uShou, uAsph, asph); rk = mix(0.95, 0.45, asph);
+            float lane = abs(d - uW * 0.5);   // worn wheel tracks, two to a lane, and a darker strip down the lane's middle
+            rc *= 1.0 - asph * (0.08 * (1.0 - smoothstep(0.12, 0.42, abs(lane - 0.8))) + 0.035 * (1.0 - smoothstep(0.1, 0.45, lane)));
+            float edge = uMode == 3 ? band(d, uW - 0.45, uW - 0.3, w) : band(d, uW - 0.25, uW, w);
+            rc = mix(rc, uLine, edge); rk = mix(rk, 0.12, edge);
+            if (uMode == 3) { float y = band(d, 0.05, 0.16, w); rc = mix(rc, uYel, y); rk = mix(rk, 0.12, y); }   // the double yellow
+          }
+          float m = 1.0 - smoothstep(outer - w, outer + w, d);
+          col = mix(col, rc, m); k = mix(k, rk, m);
+        }
+        float near = 1.0 - smoothstep(10.0, 45.0, vFwd);
+        float fine = texture2D(uDet, vD / 6.4).r - 0.5, clump = texture2D(uDet, vD / 6.4).g - 0.5, broad = texture2D(uDet, vD / 96.0).b - 0.5;
+        col *= 1.0 + k * (near * (0.42 * fine + 0.32 * clump) + 0.16 * broad);
+        col *= x.a;   // tree shade and creases
+        col *= (0.45 + 0.6 * max(0.0, dot(normalize(vN), uSun))) * uWet;
+        gl_FragColor = vec4(mix(col, uFill, smoothstep(uFar * 0.55, uFar, vFwd) * uHaze), 1.0);
       }`));
     gl.linkProgram(prog);
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
@@ -8074,16 +8157,19 @@ function glInit() {
     // Anisotropic filtering keeps the road's lines sharp where the ground is seen at a shallow angle (nearly everywhere)
     const aniso = gl.getExtension('EXT_texture_filter_anisotropic') || gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic');
     Object.assign(GLT, {aniso, anisoMax: aniso ? Math.min(16, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)) : 0});
-    Object.assign(GLT, {gl, cv: c, prog, ib, loc: {
+    const U = n => gl.getUniformLocation(prog, n);
+    Object.assign(GLT, {gl, cv: c, prog, ib, det: glDetailTex(gl), loc: {
       pos: gl.getAttribLocation(prog, 'aPos'), nrm: gl.getAttribLocation(prog, 'aNrm'), uv: gl.getAttribLocation(prog, 'aUV'),
-      cam: gl.getUniformLocation(prog, 'uCam'), cs: gl.getUniformLocation(prog, 'uCS'), F: gl.getUniformLocation(prog, 'uF'), ctr: gl.getUniformLocation(prog, 'uCtr'),
-      size: gl.getUniformLocation(prog, 'uSize'), sun: gl.getUniformLocation(prog, 'uSun'), wet: gl.getUniformLocation(prog, 'uWet'), far: gl.getUniformLocation(prog, 'uFar'), tex: gl.getUniformLocation(prog, 'uTex')}});
+      cam: U('uCam'), cs: U('uCS'), F: U('uF'), ctr: U('uCtr'), size: U('uSize'), sun: U('uSun'), wet: U('uWet'), far: U('uFar'), tex: U('uTex'),
+      aux: U('uAux'), detT: U('uDet'), to: U('uTO'), haze: U('uHaze'), fill: U('uFill'), mode: U('uMode'), W: U('uW'),
+      asph: U('uAsph'), line: U('uLine'), shou: U('uShou'), dirt: U('uDirt'), berm: U('uBerm'), yel: U('uYel')}});
     return true;
   } catch (e) { console.warn('WebGL ground unavailable:', e); return false; }
 }
-// The ground color at a point, exactly as the ray march picks it (before the sun shading)
-function groundRgb(wx, wy, flags) {
-  const sf = surfaceAt(wx, wy);
+// The ground color at a point, exactly as the ray march picks it (before the sun shading); sf may be forced (0: the plain
+// ground under a road the shader draws itself)
+function groundRgb(wx, wy, flags, sfo) {
+  const sf = sfo ?? surfaceAt(wx, wy);
   if (isTrailMap()) return trailGround(wx, wy, sf);
   if (isNightMap()) return nightGround(wx, wy, sf);
   if (flags.forest && sf === 0) return forestFloor(wx, wy);
@@ -8091,41 +8177,126 @@ function groundRgb(wx, wy, flags) {
   if (flags.pass) return sf === 0 ? alpineGround(elev(wx, wy), wx, wy) : PASS_PAL[sf] || TERRAIN_PAL[sf];
   return TERRAIN_PAL[sf] || TERRAIN_PAL[0];
 }
-// Bake one tile: its mesh (heights, normals, texture coordinates) and its color texture
+// A road color as the crisp shader should use it (the same palettes as groundRgb), 0-1
+function crispRgb(sf, flags) {
+  const c = flags.snow ? SNOW_PAL[sf] || SNOW_PAL[0] : flags.pass ? PASS_PAL[sf] || TERRAIN_PAL[sf] : TERRAIN_PAL[sf];
+  return c.map(v => v / 255);
+}
+// The road's pieces in 16 m cells, so a texel finds the nearby ones quickly (built once per road)
+function glSegHash() {
+  if (GLT.segFor === RM.d) return GLT.segHash;   // (SEGS is refilled in place for each map; the raster is rebuilt)
+  const H = new Map(), C = 16;
+  for (const g of SEGS) {
+    const bx = g.ax + g.dx * g.len, by = g.ay + g.dy * g.len;
+    for (let i = Math.floor(Math.min(g.ax, bx) / C) - 1; i <= Math.floor(Math.max(g.ax, bx) / C) + 1; i++)
+      for (let j = Math.floor(Math.min(g.ay, by) / C) - 1; j <= Math.floor(Math.max(g.ay, by) / C) + 1; j++) { const k = i * 65536 + j; (H.get(k) || H.set(k, []).get(k)).push(g); }
+  }
+  GLT.segFor = RM.d; GLT.segHash = H;
+  return H;
+}
+// Tree shadows, gathered by tile: each tree's shadow lies away from the sun by the height of its crown (built once per drive)
+function glShadowIndex(SD) {
+  if (GLT.shFor === S.city) return GLT.shIdx;
+  const idx = new Map(), T = GLT_T, kx = -SD[0] / SD[2], ky = -SD[1] / SD[2];
+  for (const t of S.city || []) {
+    if (t.kind !== 'pine' && t.kind !== 'broad') continue;
+    const pine = t.kind === 'pine', hc = pine ? t.h * 0.42 : t.trunk + (t.h - t.trunk) * 0.5;
+    const s = {x: t.cx + kx * hc, y: t.cy + ky * hc, R: t.r * (pine ? 0.85 : 1.05), dark: pine ? 0.5 : 0.44, broad: !pine};
+    const m = s.R * 1.2;
+    for (let i = Math.floor((s.x - m) / T); i <= Math.floor((s.x + m) / T); i++) for (let j = Math.floor((s.y - m) / T); j <= Math.floor((s.y + m) / T); j++) {
+      const k = i + ',' + j; (idx.get(k) || idx.set(k, []).get(k)).push(s);
+    }
+  }
+  GLT.shFor = S.city; GLT.shIdx = idx;
+  return idx;
+}
+// Bake one tile: its mesh (heights, normals, texture coordinates), its color texture and its aux texture (road distance, shade)
 function glBakeTile(tx, ty, flags) {
-  const gl = GLT.gl, G = GLT_G, N = GLT_N, T = GLT_T, x0 = tx * T, y0 = ty * T, step = T / G;
-  const v = new Float32Array((G + 1) * (G + 1) * 8);
+  const gl = GLT.gl, G = GLT_G, N = GLT_N, T = GLT_T, x0 = tx * T, y0 = ty * T, step = T / G, G3 = G + 3;
+  // Heights on the mesh's grid with a border of one, for the normals and the creases
+  const hz = new Float32Array(G3 * G3);
+  for (let j = 0; j < G3; j++) for (let i = 0; i < G3; i++) hz[j * G3 + i] = elev(x0 + (i - 1) * step, y0 + (j - 1) * step);
+  const v = new Float32Array((G + 1) * (G + 1) * 8), nzA = new Float32Array((G + 1) * (G + 1)), aoA = new Float32Array((G + 1) * (G + 1));
   let k = 0;
   for (let j = 0; j <= G; j++) for (let i = 0; i <= G; i++) {
-    const x = x0 + i * step, y = y0 + j * step, z = elev(x, y);
-    const gx = (elev(x + 1, y) - elev(x - 1, y)) / 2, gy = (elev(x, y + 1) - elev(x, y - 1)) / 2, n = Math.hypot(gx, gy, 1);
-    v.set([x, y, z, -gx / n, -gy / n, 1 / n, i / G, j / G], k); k += 8;
+    const c = (j + 1) * G3 + i + 1, z = hz[c];
+    const gx = (hz[c + 1] - hz[c - 1]) / (2 * step), gy = (hz[c + G3] - hz[c - G3]) / (2 * step), n = Math.hypot(gx, gy, 1);
+    v.set([x0 + i * step, y0 + j * step, z, -gx / n, -gy / n, 1 / n, i / G, j / G], k); k += 8;
+    nzA[j * (G + 1) + i] = 1 / n;
+    const lap = (hz[c + 1] + hz[c - 1] + hz[c + G3] + hz[c - G3] - 4 * z) / (step * step);   // positive in a hollow
+    aoA[j * (G + 1) + i] = 1 - Math.min(0.22, Math.max(0, lap) * 0.9);
   }
-  const px = new Uint8Array(N * N * 4), r = T / N;
+  const grid = (A, fx, fy) => { const i = Math.min(G - 1, Math.floor(fx)), j = Math.min(G - 1, Math.floor(fy)), tx2 = fx - i, ty2 = fy - j, W = G + 1;
+    return (A[j * W + i] * (1 - tx2) + A[j * W + i + 1] * tx2) * (1 - ty2) + (A[(j + 1) * W + i] * (1 - tx2) + A[(j + 1) * W + i + 1] * tx2) * ty2; };
+  const px = new Uint8Array(N * N * 4), aux = new Uint8Array(N * N * 2), r = T / N;
+  const crisp = flags.crisp, H = crisp ? glSegHash() : null, det = GLT.detPx;
+  const variety = !flags.snow && !isNightMap() && !isTrailMap();
+  const bank = flags.pass ? [122, 116, 104] : flags.forest ? [98, 74, 48] : [126, 104, 76];
+  const shade = new Float32Array(N * N).fill(1);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-    const c = groundRgb(x0 + (i + 0.5) * r, y0 + (j + 0.5) * r, flags), o = (j * N + i) * 4;
-    px[o] = c[0]; px[o + 1] = c[1]; px[o + 2] = c[2]; px[o + 3] = 255;
+    const wx = x0 + (i + 0.5) * r, wy = y0 + (j + 0.5) * r, o = (j * N + i) * 4, sf = surfaceAt(wx, wy);
+    let dCode = 255;   // (255: far from the road)
+    if (crisp && (sf || surfaceAt(wx + 0.75, wy) || surfaceAt(wx - 0.75, wy) || surfaceAt(wx, wy + 0.75) || surfaceAt(wx, wy - 0.75))) {
+      // The signed offset from the center line (right +), from the nearest piece: signed, so it passes smoothly through zero
+      // between texels and the center line comes out as clean as the edges. 6 cm steps about 128, so +/-7.6 m
+      let b = 1e9, bg = null;
+      const ci = Math.floor(wx / 16), cj = Math.floor(wy / 16);
+      for (const g of H.get(ci * 65536 + cj) || []) { const dd = segDist(wx, wy, g.ax, g.ay, g.ax + g.dx * g.len, g.ay + g.dy * g.len); if (dd < b) { b = dd; bg = g; } }
+      if (bg) { const side = (wx - bg.ax) * -bg.dy + (wy - bg.ay) * bg.dx >= 0 ? 1 : -1; dCode = Math.max(1, Math.min(255, 128 + Math.round(side * b / 0.06))); }
+    }
+    const ground = crisp ? 0 : sf;   // (on the crisp tracks the shader paints the road over plain ground)
+    let c = groundRgb(wx, wy, flags, ground);
+    if (variety && ground === 0) {
+      // Greener and drier patches, and bare earth where the ground is steep
+      const n = det[(((Math.floor(wy / 0.7) & 255) * 256 + (Math.floor(wx / 0.7) & 255)) * 4) + 1] / 255 - 0.5;
+      const steep = Math.max(0, Math.min(1, (0.95 - grid(nzA, i * G / N, j * G / N)) / 0.17)) * 0.6;
+      c = [c[0] * (1 + 0.16 * n) * (1 - steep) + bank[0] * steep, c[1] * (1 + 0.05 * n) * (1 - steep) + bank[1] * steep, c[2] * (1 - 0.12 * n) * (1 - steep) + bank[2] * steep];
+    }
+    px[o] = Math.min(255, c[0]); px[o + 1] = Math.min(255, c[1]); px[o + 2] = Math.min(255, c[2]);
+    px[o + 3] = Math.round(255 * (flags.snow ? 0.3 : isNightMap() ? 0.35 : DET_K[ground] ?? 0.8));
+    aux[(j * N + i) * 2] = dCode;
+    if (variety) shade[j * N + i] = grid(aoA, i * G / N, j * G / N);
   }
+  // Tree shadows: soft discs, dappled under the broadleaf trees, darker where crowns overlap
+  if (flags.shade) {
+    for (const s of glShadowIndex(SUN_DIR_DAY).get(tx + ',' + ty) || []) {
+      const m = s.R * 1.15, i0 = Math.max(0, Math.floor((s.x - m - x0) / r)), i1 = Math.min(N - 1, Math.ceil((s.x + m - x0) / r)), j0 = Math.max(0, Math.floor((s.y - m - y0) / r)), j1 = Math.min(N - 1, Math.ceil((s.y + m - y0) / r));
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+        const wx = x0 + (i + 0.5) * r, wy = y0 + (j + 0.5) * r, q = Math.hypot(wx - s.x, wy - s.y) / s.R;
+        if (q > 1.15) continue;
+        let a = s.dark * (1 - smooth01(0.5, 1.12, q));
+        if (s.broad) a *= 0.7 + 0.6 * det[(((Math.floor(wy / 0.09) & 255) * 256 + (Math.floor(wx / 0.09) & 255)) * 4) + 1] / 255;   // light through the leaves
+        shade[j * N + i] *= 1 - a;
+      }
+    }
+  }
+  for (let p = 0; p < N * N; p++) aux[p * 2 + 1] = Math.round(255 * Math.max(0.4, Math.min(1, shade[p])));
   const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW);
-  const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, N, N, 0, gl.RGBA, gl.UNSIGNED_BYTE, px);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-  if (GLT.aniso) gl.texParameterf(gl.TEXTURE_2D, GLT.aniso.TEXTURE_MAX_ANISOTROPY_EXT, GLT.anisoMax);
-  gl.generateMipmap(gl.TEXTURE_2D);
-  return {vb, tex, used: GLT.frame};
+  const mk = (fmt, data) => {
+    const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, fmt, N, N, 0, fmt, gl.UNSIGNED_BYTE, data);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    if (GLT.aniso) gl.texParameterf(gl.TEXTURE_2D, GLT.aniso.TEXTURE_MAX_ANISOTROPY_EXT, GLT.anisoMax);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    return tex;
+  };
+  return {vb, tex: mk(gl.RGBA, px), aux: mk(gl.LUMINANCE_ALPHA, aux), used: GLT.frame, x0, y0};
 }
-function glDropTiles() { const gl = GLT.gl; for (const t of GLT.tiles.values()) { gl.deleteBuffer(t.vb); gl.deleteTexture(t.tex); } GLT.tiles.clear(); }
+function glDropTiles() { const gl = GLT.gl; for (const t of GLT.tiles.values()) { gl.deleteBuffer(t.vb); gl.deleteTexture(t.tex); gl.deleteTexture(t.aux); } GLT.tiles.clear(); }
 // Draw the ground with WebGL; false means "not available, use the ray march"
 function glTerrain() {
   if (GLT.ok === null) GLT.ok = glInit();
   if (!GLT.ok) return false;
   const gl = GLT.gl, L = GLT.loc;
   GLT.frame++;
-  // What the colors depend on: the map, its road raster, snow, and the title's showcase
-  const flags = {snow: snowing(), pass: !SHOWCASE && isPassMap(), forest: !SHOWCASE && isFallMap()};
-  const key = MAP_KIND + '|' + flags.snow + '|' + flags.pass + '|' + flags.forest;
-  if (key !== GLT.key || GLT.rm !== RM.d) { glDropTiles(); GLT.key = key; GLT.rm = RM.d; }
+  // What the colors depend on: the map, its road raster, snow, the title's showcase, and (for the shade) the trees, rain and night
+  const crispMode = GLT_CRISP[MAP_KIND] || 0;
+  const flags = {snow: snowing(), pass: !SHOWCASE && isPassMap(), forest: !SHOWCASE && isFallMap(), crisp: crispMode > 0,
+    shade: !SHOWCASE && !S.rain && todNow() !== 'night' && !isNightMap() && !isTrailMap()};
+  const key = MAP_KIND + '|' + flags.snow + '|' + flags.pass + '|' + flags.forest + '|' + flags.shade;
+  if (key !== GLT.key || GLT.rm !== RM.d || (flags.shade && GLT.city !== S.city)) { glDropTiles(); GLT.key = key; GLT.rm = RM.d; GLT.city = S.city; }
   // The canvas: the view plus the cockpit roll's padding (grown when needed, shrunk only when it is far too big)
   const pad = VIEW_PAD ? Math.ceil(VIEW_PAD / 64) * 64 : 0;
   if (pad > GLT.pad || pad < GLT.pad - 256) GLT.pad = pad;
@@ -8140,7 +8311,15 @@ function glTerrain() {
   gl.uniform2f(L.ctr, P + VW / 2, P + HOR); gl.uniform2f(L.size, Wc, Hc);
   gl.uniform3f(L.sun, SD[0], SD[1], SD[2]); gl.uniform1f(L.far, glFar());
   gl.uniform1f(L.wet, S.rain && !SHOWCASE && !flags.snow ? 1 - 0.28 * S.rain : 1);
-  gl.uniform1i(L.tex, 0); gl.activeTexture(gl.TEXTURE0);
+  const fill = groundFillRgb();
+  gl.uniform3f(L.fill, fill[0] / 255, fill[1] / 255, fill[2] / 255); gl.uniform1f(L.haze, isNightMap() ? 0.6 : 0.85);
+  gl.uniform1i(L.mode, crispMode); gl.uniform1f(L.W, CFG.RW);
+  if (crispMode) {
+    const set = (l, sf) => { const v = crispRgb(sf, flags); gl.uniform3f(l, v[0], v[1], v[2]); };
+    set(L.asph, 1); set(L.line, 3); set(L.shou, crispMode === 3 ? 19 : 2); set(L.dirt, 6); set(L.berm, 7); set(L.yel, 18);
+  }
+  gl.uniform1i(L.tex, 0); gl.uniform1i(L.aux, 1); gl.uniform1i(L.detT, 2);
+  gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, GLT.det);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, GLT.ib);
   gl.enableVertexAttribArray(L.pos); gl.enableVertexAttribArray(L.nrm); gl.enableVertexAttribArray(L.uv);
   // The tiles in view: within reach and not behind the camera, nearest first (so baking goes where it matters)
@@ -8162,13 +8341,15 @@ function glTerrain() {
     t.used = GLT.frame;
     gl.bindBuffer(gl.ARRAY_BUFFER, t.vb);
     gl.vertexAttribPointer(L.pos, 3, gl.FLOAT, false, 32, 0); gl.vertexAttribPointer(L.nrm, 3, gl.FLOAT, false, 32, 12); gl.vertexAttribPointer(L.uv, 2, gl.FLOAT, false, 32, 24);
-    gl.bindTexture(gl.TEXTURE_2D, t.tex);
+    gl.uniform2f(L.to, Math.floor(t.x0 / 192) * 192, Math.floor(t.y0 / 192) * 192);   // (192 m: a whole number of both noise repeats)
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, t.aux);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.tex);
     gl.drawElements(gl.TRIANGLES, GLT_G * GLT_G * 6, gl.UNSIGNED_SHORT, 0);
   }
   // Too many kept: drop the ones unseen longest
   if (GLT.tiles.size > 220) {
     const old = [...GLT.tiles.entries()].sort((a, b) => a[1].used - b[1].used).slice(0, GLT.tiles.size - 180);
-    for (const [id, t] of old) { gl.deleteBuffer(t.vb); gl.deleteTexture(t.tex); GLT.tiles.delete(id); }
+    for (const [id, t] of old) { gl.deleteBuffer(t.vb); gl.deleteTexture(t.tex); gl.deleteTexture(t.aux); GLT.tiles.delete(id); }
   }
   gl.disableVertexAttribArray(L.pos); gl.disableVertexAttribArray(L.nrm); gl.disableVertexAttribArray(L.uv);
   ctx.drawImage(GLT.cv, -P, -P, Wc, Hc);   // into the 2D picture, where the ground has always gone
