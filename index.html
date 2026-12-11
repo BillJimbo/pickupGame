@@ -482,6 +482,7 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
       <button type="button" data-map="airfield">Airfield</button>
       <button type="button" data-map="pass">Mountain pass</button>
       <button type="button" data-map="forest">Forest stage</button>
+      <button type="button" data-map="notch">Old Notch Road</button>
       <button type="button" data-map="lot">Training lot</button>
       <button type="button" data-map="suburb">Maple Grove</button>
       <button type="button" data-map="city">Downtown</button>
@@ -610,7 +611,7 @@ const CAB3D = {pickup: {eye: {u: 0.75, v: -0.38, z: 1.6}, hor: 0.42},
   horse: {eye: {u: -0.08, v: 0, z: 2.6}, hor: 0.32}, boom: {eye: {u: 0.2, v: 0, z: 1.14}, hor: 0.42}, buggy: {eye: {u: -0.55, v: -0.25, z: 1.85}, hor: 0.36}};
 const SWAY = {u: 0, v: 0, z: 0};
 // Player settings, saved in this browser (the Settings menu on the title screen)
-const SETTINGS = Object.assign({units: 'mph', cockpit: '3d', quality: 'full', sway: true, terrain: 'normal', renderer: 'gl', volume: 80, music: true, view: 'cockpit', tips: true, pixel: 'off', models: 'retro', engineSound: 'modeled'},
+const SETTINGS = Object.assign({units: 'mph', cockpit: '3d', quality: 'full', sway: true, terrain: 'normal', renderer: 'gl', volume: 80, music: true, view: 'cockpit', tips: true, pixel: 'off', models: 'retro', engineSound: 'modeled', line: 'on'},
   (() => { try { return JSON.parse(localStorage.getItem('pt-settings')) || {}; } catch (e) { return {}; } })());
 // The career save, and the owned car being driven if any (declared up here: the very first state reads it)
 let CAREER = null, CAREER_CAR = null;   // CAREER_CAR: the owned car being driven, if any
@@ -2575,6 +2576,68 @@ const FOREST_ROUTE = smoothLoop([[0, 0], [140, 0], [230, -25], [268, -75], [245,
   [770, -200], [730, -160], [700, -110], [735, -70], [765, -20], [745, 25],
   [670, 45], [590, 40], [555, 62], [552, 90], [575, 110], [650, 118], [690, 140], [688, 168], [650, 185], [560, 195],
   [430, 190], [340, 150], [240, 172], [150, 205], [60, 175], [-10, 115], [-28, 45]]);
+// Old Notch Road: a New England back road in the fall, 8.5 km point to point (not a loop). A narrow two-lane country road
+// (6.6 m of pavement, a double yellow line, gravel shoulders) that winds east along a wooded valley, climbs north, winds back
+// west and so on: bends of 26-120 m radius one after another, esses, short straights. Grown offline by a seeded generator
+// (pieces of straight or eased bends, each kept 56 m clear of the road already laid, steered along a zigzag of waypoints
+// so it stays inside about 1.7 by 1.4 km) and stored as points every 6 m, so it is the same road in every browser.
+const NOTCH_ROUTE = (f => { const o = []; for (let i = 0; i < f.length; i += 2) o.push([f[i], f[i + 1]]); return o; })([0,0,6,-0.1,12,-0.8,17.8,-2.3,23.4,-4.5,28.8,-6.9,34.3,-9.5,39.6,-12.2,44.8,-15.1,49.9,-18.3,54.8,-21.8,59.5,-25.5,64.1,-29.4,68.4,-33.6,72.5,-38,76.3,-42.6,80,-47.3,83.4,-52.3,86.6,-57.4,89.6,-62.5,92.8,-67.7,96.1,-72.6,100,-77.2,104.6,-81,109.7,-84.2,115.3,-86.4,121.1,-87.9,127,-88.9,133,-89.6,138.9,-90.2,144.9,-90.4,150.9,-90,156.8,-89.1,162.7,-87.6,168.3,-85.6,173.7,-83,178.9,-80,183.8,-76.5,188.3,-72.6,192.4,-68.2,196.1,-63.5,199.4,-58.4,202.1,-53.1,204.4,-47.6,206.4,-41.9,208.4,-36.3,210.3,-30.6,212.3,-24.9,214.2,-19.2,216.2,-13.6,218.1,-7.9,220.1,-2.2,222,3.5,224,9.2,225.9,14.8,227.9,20.5,229.8,26.2,231.8,31.9,233.7,37.5,235.7,43.2,237.6,48.9,239.6,54.5,241.5,60.2,243.4,65.9,245.4,71.6,247.3,77.3,249.3,82.9,251.2,88.6,253.2,94.3,255.1,100,257.1,105.6,259.3,111.2,261.7,116.7,264.4,122,267.4,127.3,270.6,132.3,274.1,137.2,277.9,141.9,281.9,146.4,286.1,150.7,290.5,154.7,295.1,158.6,299.9,162.2,304.9,165.5,310,168.6,315.3,171.4,320.7,173.9,326.3,176.2,331.9,178.2,337.7,179.9,343.6,181.3,349.4,182.3,355.4,183.1,361.4,183.6,367.4,183.8,373.4,183.7,379.4,183.2,385.3,182.5,391.2,181.5,397.1,180.4,403,179.1,408.6,177,413.8,173.9,418.7,170.5,423.5,167,428.3,163.3,432.9,159.5,437.3,155.4,441.5,151.1,445.4,146.6,449.1,141.8,452.5,136.9,455.7,131.8,458.6,126.6,461.2,121.2,463.5,115.6,465.5,110,467.2,104.2,468.6,98.4,469.7,92.5,470.4,86.5,470.9,80.5,471,74.5,471,68.5,470.9,62.5,470.9,56.5,471.3,50.6,472.4,44.7,474.3,39,476.8,33.5,480,28.5,483.9,23.9,488.2,19.7,493,16.2,498.2,13.1,503.5,10.3,508.8,7.5,514,4.5,519,1.1,523.8,-2.5,528.3,-6.4,532.6,-10.6,536.7,-15,540.6,-19.5,544.6,-24,549,-28.1,554,-31.4,559.5,-33.8,565.1,-35.8,570.8,-37.7,576.4,-40,581.6,-42.8,586.5,-46.2,591,-50.3,595,-54.8,598.4,-59.7,601.5,-64.8,604.6,-70,607.8,-75,611.6,-79.7,616.1,-83.7,621.1,-86.9,626.6,-89.3,632.4,-90.9,638.3,-92.2,644.1,-93.3,650,-94.8,655.7,-96.6,661.1,-99.1,666.4,-102,671.4,-105.3,676.4,-108.7,681.4,-111.9,686.6,-114.8,692.1,-117.3,697.8,-119.2,703.7,-120.5,709.6,-121.2,715.6,-121.3,721.6,-120.9,727.5,-119.9,733.3,-118.4,739.1,-116.7,744.8,-115,750.7,-113.8,756.7,-113.7,762.6,-114.7,768.2,-116.8,773.3,-120,778,-123.7,782.6,-127.6,787.2,-131.4,792.2,-134.8,797.4,-137.6,803,-139.8,808.9,-141.2,814.8,-142,820.8,-142.5,826.8,-143.1,832.7,-144,838.4,-145.9,843.7,-148.7,848.5,-152.3,853,-156.2,857.7,-160,862.8,-163.2,868.4,-165.3,874.2,-166.6,880.1,-167.5,886,-168.5,891.9,-170,897.5,-171.9,902.9,-174.6,908,-177.8,912.6,-181.7,916.7,-186,920.5,-190.7,924,-195.6,927.5,-200.4,931,-205.3,934.8,-209.9,938.9,-214.3,943.1,-218.6,947.7,-222.5,952.4,-226.2,957.3,-229.7,962.4,-232.8,967.7,-235.7,973.1,-238.3,978.6,-240.6,984.3,-242.5,990.1,-244.2,995.9,-245.5,1001.8,-246.5,1007.8,-247.1,1013.8,-247.5,1019.8,-247.5,1025.8,-247.2,1031.7,-246.5,1037.7,-245.5,1043.5,-244.2,1049.3,-242.6,1055,-240.6,1060.5,-238.3,1066,-235.9,1071.5,-233.4,1077,-231.1,1082.7,-229.4,1088.7,-228.5,1094.6,-228.6,1100.5,-229.7,1106.2,-231.7,1111.5,-234.5,1116.6,-237.6,1121.7,-240.8,1126.9,-243.8,1132.3,-246.3,1138,-248.3,1143.8,-249.7,1149.8,-250.7,1155.7,-251.5,1161.7,-252.2,1167.6,-252.7,1173.6,-252.7,1179.6,-252.2,1185.5,-251.2,1191.3,-249.7,1197,-247.7,1202.4,-245.3,1207.7,-242.3,1212.6,-238.9,1217.3,-235.1,1221.5,-230.9,1225.5,-226.4,1229,-221.5,1232,-216.4,1234.8,-211,1237.4,-205.6,1239.9,-200.2,1242.6,-194.8,1245.5,-189.6,1248.7,-184.5,1252.2,-179.6,1256,-174.9,1260,-170.5,1264.3,-166.3,1268.8,-162.4,1273.6,-158.7,1278.5,-155.3,1283.7,-152.3,1289,-149.4,1294.3,-146.7,1299.6,-143.9,1304.9,-141,1310,-137.8,1314.8,-134.3,1319.5,-130.6,1324,-126.6,1328.3,-122.4,1332.3,-118,1336.1,-113.3,1339.7,-108.5,1343.1,-103.6,1346.6,-98.6,1350,-93.7,1353.4,-88.8,1356.7,-83.8,1359.8,-78.7,1362.7,-73.4,1365.2,-67.9,1367.5,-62.4,1369.5,-56.7,1371.2,-51,1372.6,-45.1,1373.7,-39.3,1374.7,-33.3,1375.5,-27.4,1376.6,-21.5,1377.9,-15.6,1379.8,-9.9,1382,-4.4,1384.8,0.9,1388,6,1391.5,10.8,1395.3,15.5,1399.3,20.1,1403.1,24.7,1406.8,29.4,1410.2,34.3,1413.3,39.5,1416.1,44.8,1418.5,50.3,1420.5,55.9,1422.2,61.7,1423.4,67.5,1424.3,73.5,1424.8,79.5,1424.9,85.5,1424.7,91.5,1424,97.4,1422.9,103.3,1421.5,109.1,1419.6,114.8,1417.4,120.4,1414.9,125.8,1412,131.1,1408.8,136.2,1405.5,141.2,1402.1,146.2,1398.8,151.2,1395.4,156.1,1392,161.1,1388.7,166.1,1385.3,171,1382,176,1378.6,181,1375.2,185.9,1371.9,190.9,1368.5,195.9,1365.1,200.8,1361.5,205.6,1357.6,210.2,1353.5,214.5,1349,218.5,1344.3,222.3,1339.4,225.8,1334.3,228.9,1329,231.7,1323.5,234.2,1317.9,236.3,1312.2,238,1306.3,239.4,1300.5,240.4,1294.5,241.3,1288.6,242.2,1282.6,243,1276.7,243.7,1270.7,244.1,1264.7,244,1258.7,243.3,1252.9,242.1,1247.2,240.3,1241.6,237.9,1236.4,235,1231.4,231.6,1226.8,227.8,1222.5,223.6,1218.4,219.2,1214.4,214.8,1210.2,210.5,1205.8,206.4,1201.2,202.6,1196.2,199.3,1190.9,196.4,1185.4,194,1179.7,192.1,1173.9,190.6,1168,189.5,1162.1,188.5,1156.2,187.7,1150.2,187,1144.2,186.6,1138.2,186.6,1132.2,186.9,1126.3,187.5,1120.3,188.5,1114.5,189.8,1108.7,191.5,1103.1,193.5,1097.5,195.8,1092.1,198.4,1086.9,201.3,1081.7,204.4,1076.5,207.3,1071.1,209.9,1065.4,211.8,1059.5,212.8,1053.5,212.9,1047.6,211.9,1041.8,210.1,1036.3,207.9,1030.8,205.5,1025.3,203.2,1019.7,201,1013.9,199.2,1008.1,197.8,1002.2,196.7,996.2,196.1,990.3,195.8,984.3,196,978.3,196.5,972.4,197.4,966.5,198.7,960.7,200.2,954.9,201.8,949.1,203.4,943.3,205.1,937.6,206.7,931.8,208.3,926,209.9,920.2,211.5,914.4,212.9,908.5,214.1,902.6,215,896.6,215.6,890.6,215.8,884.6,215.7,878.6,215.3,872.7,214.7,866.8,213.6,860.9,212.3,855.1,210.7,849.5,208.7,843.9,206.5,838.5,204,833.1,201.2,828,198.1,823,194.7,818.2,191.1,813.6,187.3,809.3,183.2,805.1,178.9,801.2,174.3,797.5,169.6,793.9,164.8,790.4,159.9,786.9,155.1,783.1,150.4,779.1,145.9,774.8,141.8,770.2,137.8,765.4,134.2,760.4,130.9,755.3,127.9,749.9,125.2,744.4,122.8,738.8,120.7,733.1,118.6,727.5,116.6,721.7,114.9,715.9,113.4,710,112.4,704,111.7,698.1,111.5,692.1,111.7,686.1,112.2,680.2,113.1,674.3,114.3,668.4,115.5,662.5,116.8,656.7,118.2,650.9,119.8,645.3,121.8,639.7,124.1,634.3,126.7,629.1,129.6,624,132.8,619.1,136.3,614.4,140,609.8,143.9,605.4,147.9,600.9,151.9,596.7,156.2,592.9,160.8,589.8,165.9,587.2,171.4,585,177,583,182.6,580.9,188.2,578.6,193.8,576.1,199.2,573.3,204.5,570.2,209.7,566.9,214.7,563.3,219.5,559.5,224.1,555.5,228.6,551.3,232.8,546.8,236.8,542.1,240.6,537.3,244.2,532.3,247.5,527.1,250.5,521.8,253.3,516.4,255.8,510.8,258,505.1,260,499.4,261.6,493.5,263,487.6,264.2,481.7,265.3,475.9,266.5,470.1,268.3,464.8,271.1,460.1,274.8,456,279.1,452.3,283.8,448.6,288.6,445,293.4,441.4,298.2,437.7,302.9,433.8,307.5,429.4,311.5,424.5,315,419.3,318,414,320.8,408.7,323.6,403.6,326.8,398.9,330.5,394.8,334.9,391.4,339.8,388.6,345.1,386.5,350.7,384.6,356.4,382.8,362.1,381,367.9,379.2,373.6,377.4,379.3,375.5,385,373.7,390.8,371.9,396.5,370.1,402.2,368.2,407.9,366.2,413.6,363.9,419.1,361.2,424.4,358.1,429.6,354.6,434.4,350.8,439.1,347,443.7,343,448.2,338.8,452.5,334.4,456.5,329.6,460.1,324.5,463.3,319.1,465.9,313.5,468.2,307.8,469.9,301.9,471.1,296,472.2,290.1,473.1,284.1,473.8,278.1,474.3,272.1,474.2,266.2,473.7,260.3,472.6,254.4,471.1,248.8,469.2,243.3,466.7,238,463.9,233,460.6,228.3,456.9,223.8,452.9,219.8,448.4,216.1,443.7,212.8,438.7,209.8,433.5,207.2,428.1,204.7,422.7,201.8,417.4,198.1,412.7,193.8,408.5,189.5,404.4,184.9,400.5,180,397,174.8,394,169.4,391.5,163.7,389.5,158,387.8,152.2,386.1,146.4,384.6,140.5,383.3,134.6,382.3,128.7,381.6,122.7,381.3,116.7,381.3,110.7,381.6,104.7,382.3,98.8,383.3,92.9,384.6,87.2,386.2,81.5,388.2,75.9,390.4,70.5,392.9,65,395.4,59.6,398,54.3,400.8,49.1,403.7,44,407,39.2,410.5,34.5,414.3,30.1,418.4,25.9,422.6,21.9,427.1,18,431.6,14.1,436.3,10.7,441.2,8.3,446.6,7,452.5,6.5,458.5,6.5,464.5,6.6,470.5,6.8,476.5,7.2,482.5,7.9,488.4,9,494.3,10.3,500.2,11.9,505.9,13.8,511.6,16.1,517.2,18.5,522.7,21.3,528,24.3,533.2,27.6,538.2,31.1,543.1,34.8,547.8,38.4,552.6,42.1,557.3,45.8,562.1,49.5,566.8,53.1,571.6,56.8,576.3,60.5,581.1,64.1,585.8,67.8,590.5,71.5,595.3,75.1,600,78.8,604.8,82.5,609.5,86.2,614.3,89.8,619,93.5,623.8,97.2,628.5,100.8,633.3,104.5,638,108.2,642.8,112.1,647.3,116.6,651.2,121.5,654.7,126.4,658.1,131.2,661.7,135.8,665.6,140.2,669.7,144.4,674,148.3,678.5,152,683.3,155.4,688.2,158.5,693.3,161.4,698.6,163.9,704,166.2,709.6,168.2,715.2,169.9,721,171.2,726.8,172.3,732.8,173,738.7,173.4,744.7,173.5,750.7,173.2,756.7,172.7,762.7,171.8,768.6,170.9,774.5,170.1,780.5,169.6,786.5,169.3,792.5,169.5,798.4,170,804.4,170.9,810.4,172.2,816.2,173.8,822,175.8,827.6,178.2,833.2,180.8,838.5,183.8,843.7,187.2,848.7,190.8,853.5,194.6,858.1,198.5,862.7,202.5,867.2,206.6,871.5,211.1,875.5,215.8,879.3,220.8,882.6,226,885.6,231.4,888.2,237,890.3,242.7,892.1,248.6,893.4,254.5,894.3,260.5,894.8,266.5,894.8,272.5,894.4,278.4,893.5,284.3,892.2,290,890.5,295.7,888.5,301.3,886.5,307,884.5,312.7,882.8,318.6,881.4,324.5,880.4,330.4,879.9,336.4,879.8,342.4,880.2,348.4,881,354.3,882.1,360.1,883.8,365.7,885.8,371.2,888.2,376.5,891,381.6,894.2,386.4,897.8,391,901.6,395.3,905.8,399.5,910.1,403.6,914.4,407.8,918.8,411.9,923.1,416.1,927.5,420.2,931.8,424.3,936.2,428.4,940.5,432.6,944.9,436.7,949.2,440.9,953.5,445.1,957.8,449.4,961.9,454.2,965.6,459.3,968.7,464.8,971.2,470.4,973.1,476.3,974.3,482.3,974.8,488.3,974.6,494.3,973.8,500.1,972.6,506,971.2,511.8,969.8,517.5,968.1,523.2,966.1,528.7,963.7,534.1,961,539.2,957.9,544.2,954.6,549,950.9,553.5,947,557.9,942.9,562.3,938.8,566.7,934.7,571,930.6,575.4,926.5,579.8,922.4,584.2,918.3,588.6,914.3,593,910.1,597.4,906.1,601.8,902,606.1,897.9,610.5,893.8,614.9,889.7,619.3,885.6,623.7,881.5,628.1,877.4,632.5,873.3,636.8,869.2,641.2,865.1,645.6,861,650,856.9,654.4,852.8,658.8,848.8,663.2,844.7,667.6,840.6,672.5,837.1,677.9,834.6,683.6,832.7,689.4,831,695,829,700.4,826.5,705.6,823.4,710.3,819.7,714.7,815.6,718.6,811,722,806.1,724.8,800.8,727,795.2,728.7,789.4,729.7,783.5,730.1,777.5,730.1,771.5,730.1,765.5,730.1,759.5,730.1,753.5,730.2,747.5,731.1,741.6,733.2,736,736,730.7,739,725.5,742.4,720.6,746.6,716.3,751.4,712.7,756.5,709.6,761.8,706.6,767.1,704,772.9,702.3,778.8,701.6,784.8,702.1,790.6,703.7,796,706.2,801.3,709.1,806.5,712,811.8,714.8,817.3,717.4,822.8,719.7,828.5,721.7,834.2,723.4,840,724.8,845.9,725.9,851.9,726.7,857.9,727.2,863.9,727.4,869.9,727.2,875.8,726.8,881.8,726,887.7,724.9,893.5,723.5,899.3,721.8,905,720,910.6,717.9,916.3,715.9,922,714.1,927.8,712.6,933.7,711.7,939.7,711.4,945.7,711.7,951.6,712.6,957.5,714.1,963.1,716.2,968.4,718.9,973.5,722.1,978.2,725.8,982.7,729.8,987,733.9,991.3,738.1,995.8,742.1,1000.6,745.7,1005.8,748.7,1011.3,751.1,1017,752.8,1022.9,753.8,1028.9,754.1,1034.9,753.6,1040.8,752.5,1046.6,750.9,1052.3,749,1057.9,747,1063.6,744.9,1069.1,742.5,1074.4,739.8,1079.5,736.7,1084.4,733.2,1089,729.4,1093.4,725.3,1097.5,720.9,1101.2,716.2,1104.7,711.3,1107.7,706.1,1110.4,700.8,1112.7,695.2,1114.7,689.5,1116.2,683.7,1117.3,677.8,1118,671.9,1118.3,665.9,1118.1,659.9,1117.6,653.9,1116.8,648,1115.9,642,1115,636.1,1114.3,630.1,1113.9,624.2,1113.8,618.2,1114.1,612.2,1114.7,606.2,1115.5,600.3,1116.7,594.4,1118.3,588.6,1120.1,582.9,1122.2,577.3,1124.6,571.8,1127.3,566.4,1130.3,561.2,1133.3,556,1136.5,550.9,1140.1,546.1,1144.4,541.9,1149.3,538.6,1154.8,536.1,1160.5,534.2,1166.3,532.6,1172,531,1177.8,529.4,1183.6,527.8,1189.4,526.2,1195.2,524.5,1200.9,523,1206.7,521.3,1212.5,519.7,1218.3,518.1,1224.1,516.5,1229.8,514.9,1235.6,513.3,1241.4,511.7,1247.2,510.1,1253,508.5,1258.8,506.9,1264.5,505.3,1270.3,503.7,1276.1,502.1,1281.9,500.5,1287.7,498.9,1293.5,497.4,1299.3,496.1,1305.3,495.3,1311.3,495,1317.3,495.2,1323.2,495.9,1329.1,497,1334.9,498.7,1340.5,500.7,1346.2,502.8,1351.7,505.1,1357.2,507.5,1362.5,510.2,1367.6,513.5,1372.2,517.3,1376.5,521.5,1380.4,526.1,1383.7,531,1386.7,536.3,1389.3,541.6,1391.8,547.1,1394.5,552.5,1397.5,557.7,1400.9,562.6,1404.7,567.3,1408.8,571.6,1413.3,575.6,1418.1,579.2,1423.2,582.4,1428.5,585.2,1434,587.5,1439.7,589.4,1445.5,590.9,1451.4,592,1457.3,593.1,1463,594.8,1468.3,597.6,1473.4,600.8,1478.2,604.4,1482.3,608.8,1486.2,613.4,1489.9,618.1,1493.3,623,1496.1,628.3,1498.5,633.8,1500.2,639.6,1501.4,645.5,1501.9,651.4,1502,657.4,1501.8,663.4,1501.6,669.4,1501.7,675.4,1502.4,681.4,1503.7,687.2,1505.7,692.9,1508.3,698.3,1511.5,703.4,1515.2,708.1,1519.4,712.3,1524.1,716.1,1529.2,719.3,1534.6,721.9,1540.2,724,1546,725.6,1551.8,727.2,1557.5,728.8,1563.3,730.3,1569.1,731.9,1574.9,733.5,1580.7,735,1586.5,736.6,1592.3,738.2,1598.1,739.8,1603.9,741.4,1609.6,743.2,1615.2,745.3,1620.7,747.8,1625.9,750.7,1630.9,754,1635.7,757.6,1640.2,761.6,1644.4,765.9,1648.2,770.5,1651.7,775.4,1654.9,780.5,1657.8,785.7,1660.5,791,1663.2,796.5,1665,802.1,1666.1,808,1666.8,814,1667.5,820,1667.9,826,1668,832,1667.8,838,1667.3,843.9,1666.4,849.9,1665.2,855.7,1663.7,861.5,1661.8,867.3,1659.7,872.8,1657.2,878.3,1654.5,883.6,1651.4,888.8,1648.1,893.8,1644.6,898.7,1641,903.5,1637.5,908.4,1634.2,913.4,1631.4,918.7,1629.2,924.3,1627.7,930.1,1626.8,936,1626.7,942,1627.2,948,1628.5,953.8,1630.2,959.6,1632.3,965.2,1634.4,970.8,1636.5,976.5,1638.4,982.1,1640,987.9,1641.4,993.8,1642.4,999.6,1643.2,1005.6,1643.6,1011.6,1643.8,1017.6,1643.6,1023.6,1643.2,1029.6,1642.4,1035.5,1641.4,1041.4,1640.3,1047.3,1639.1,1053.2,1637.9,1059.1,1636.4,1064.9,1634.6,1070.6,1632.6,1076.3,1630.2,1081.8,1627.6,1087.2,1624.8,1092.5,1621.6,1097.6,1618.2,1102.5,1614.6,1107.3,1610.7,1111.9,1606.6,1116.3,1602.3,1120.5,1597.8,1124.4,1593.1,1128.1,1588.2,1131.6,1583.2,1134.8,1578,1137.8,1572.6,1140.5,1567.2,1143,1561.7,1145.5,1556.1,1147.7,1550.4,1149.6,1544.5,1150.7,1538.5,1151.1,1532.5,1150.9,1526.6,1150.5,1520.6,1150,1514.6,1149.5,1508.6,1149,1502.6,1148.5,1496.7,1148,1490.7,1147.2,1485,1145.4,1479.7,1142.6,1475.2,1138.7,1471.3,1134.2,1467.7,1129.3,1464.1,1124.5,1460.3,1119.9,1456.3,1115.4,1452,1111.3,1447.3,1107.5,1442.4,1104,1437.3,1100.9,1431.9,1098.3,1426.3,1096,1420.6,1094.2,1414.8,1092.7,1408.9,1091.4,1403.1,1090.2,1397.2,1089.1,1391.2,1088.2,1385.3,1087.6,1379.3,1087.4,1373.3,1087.5,1367.3,1088,1361.3,1088.8,1355.5,1089.9,1349.6,1091.4,1343.9,1093.2,1338.3,1095.3,1332.8,1097.7,1327.5,1100.5,1322.3,1103.5,1317.3,1106.8,1312.5,1110.4,1307.9,1114.3,1303.6,1118.4,1299.4,1122.8,1295.4,1127.2,1291.3,1131.6,1287.1,1135.9,1282.5,1139.7,1277.5,1143,1272.1,1145.6,1266.3,1147.4,1260.5,1148.5,1254.5,1148.7,1248.5,1148.2,1242.6,1147.1,1236.8,1145.7,1231,1144.2,1225.2,1142.4,1219.7,1140.2,1214.4,1137.2,1209.6,1133.7,1205.3,1129.5,1201.5,1124.9,1198.3,1119.8,1195.3,1114.6,1192.5,1109.3,1189.5,1104.1,1186,1099.3,1181.8,1094.9,1177.1,1091.2,1172,1088.1,1166.5,1085.8,1160.7,1084.2,1154.8,1083.1,1148.9,1082.1,1143,1081,1137,1080,1131.1,1079,1125.2,1078,1119.3,1077,1113.4,1076,1107.5,1075,1101.6,1073.9,1095.6,1072.9,1089.7,1071.9,1083.8,1070.9,1077.9,1069.9,1072,1068.9,1066.1,1067.8,1060.2,1066.8,1054.3,1065.8,1048.4,1064.5,1042.6,1062.9,1037,1060.9,1031.4,1058.6,1026,1056,1020.8,1053.1,1015.8,1049.8,1010.9,1046.2,1006.3,1042.4,1001.9,1038.3,997.8,1033.9,994,1029.3,990.4,1024.5,987.2,1019.4,984.2,1014.2,981.6,1008.8,979.3,1003.3,977.2,997.7,975.1,992,973.1,986.4,971,980.8,969,975.1,966.9,969.5,964.8,963.9,962.8,958.2,960.7,952.6,958.7,946.9,956.6,941.3,954.5,935.7,952.5,930,950.4,924.4,948.4,918.8,946.3,913.1,944.3,907.5,942.2,901.9,940,896.3,937.5,890.8,934.3,885.7,930.5,881.1,926.2,877,921.3,873.5,916,870.7,910.4,868.6,904.5,867.2,898.6,866.4,892.6,865.9,886.6,865.5,880.6,865.3,874.6,865.7,868.7,866.7,862.9,868.2,857.3,870.2,851.9,872.8,846.7,875.9,841.9,879.5,837.5,883.5,833.4,887.9,829.7,892.6,826.1,897.5,822.5,902.2,818.4,906.6,813.7,910.3,808.5,913.3,802.9,915.6,797.3,917.8,791.8,920,786.2,922.3,780.8,925,775.6,927.9,770.5,931,765.6,934.4,760.8,938.1,756.3,942,751.9,946.1,747.8,950.5,743.9,955.1,740.2,959.8,736.8,964.8,733.7,969.9,730.8,975.1,728.2,980.5,725.9,986.1,723.9,991.7,722.1,997.5,720.7,1003.3,719.5,1009.2,718.7,1015.1,718.1,1021.1,717.7,1027.1,717.3,1033.1,716.9,1039,716.2,1045,715.2,1050.9,713.8,1056.7,711.9,1062.5,709.6,1068,707,1073.4,703.9,1078.5,700.5,1083.5,696.8,1088.2,692.7,1092.6,688.3,1096.7,683.6,1100.4,678.7,1103.8,673.5,1106.9,668.1,1109.5,662.6,1111.8,656.9,1113.7,651.1,1115.1,645.2,1116.3,639.3,1117.4,633.4,1118.5,627.6,1120.1,622.1,1122.4,616.8,1125.2,611.4,1127.9,606,1130.5,600.4,1132.7,594.7,1134.6,588.9,1136,583,1137.1,577,1137.8,571,1138,565,1137.9,559.1,1137.4,553.1,1136.4,547.3,1135.1,541.6,1133.4,536,1131.3,530.5,1128.8,525.2,1125.9,520.1,1122.7,515.3,1119.2,510.7,1115.3,506.4,1111.2,502.3,1106.8,498.4,1102.2,494.5,1097.7,490.6,1093.1,486.8,1088.5,482.9,1083.9,479.1,1079.3,475.2,1074.7,471.3,1070.1,467.5,1065.5,463.4,1061,459.1,1056.9,454.3,1053.3,449.1,1050.3,443.6,1047.9,437.9,1046.2,431.9,1045.2,426,1044.9,420,1045.2,414,1045.8,408,1046.5,402.1,1046.9,396.1,1047,390.1,1046.5,384.2,1045.4,378.4,1043.7,372.9,1041.5,367.4,1039.1,361.9,1036.6,356.4,1034.2,350.7,1032.3,344.9,1030.9,338.9,1030.1,333,1029.8,327,1029.5,321,1029.3,315,1029.1,309,1028.9,303,1028.7,297,1028.5,291,1028.3,285,1028.1,279,1027.8,273,1027.6,267,1027.4,261,1027.2,255,1027,249,1026.8,243,1026.8,237,1027,231.1,1027.7,225.1,1028.6,219.3,1029.8,213.5,1031.4,207.8,1033.3,202.2,1035.5,196.7,1038,191.4,1040.8,186.3,1043.8,181.3,1047.2,176.5,1050.8,171.9,1054.7,167.6,1058.8,163.4,1063.2,159.6,1067.7,155.9,1072.5,152.6,1077.5,149.5,1082.6,146.7,1087.9,144.2,1093.4,142,1099,140.1,1104.7,138.5,1110.4,137,1116.3]);
+const OPEN_MAPS = ['notch', 'notchR'];
+// Old Notch Road's ground: a back road cut along a wooded hillside, the bank climbing on one side and the slope falling
+// away on the other. The height of any point depends on its distance from the road (d) and which side it is on: the long,
+// gentle hills (7% at most) everywhere, so the road rolls but stays level from side to side; the shorter knolls only past
+// the shoulder, fading in over 14 m; and the hillside itself (see notchTerrain). The distance is
+// found once for a 2 m grid over the whole map (nearest road point, passed cell to cell in two sweeps), then the heights
+// are stored, so elev is a cheap lookup; about 100 ms when the map is first loaded.
+const NOTCH_RW = 3.3;
+let NOTCH_H = null;
+function notchTerrain(x, y, d, s = 0, side = 1) {
+  const lng = 11 * Math.sin(x / 170 + 0.6) * Math.cos(y / 150);
+  const sh = 5 * Math.sin(x / 70 - y / 90 + 1.7) + 2.2 * Math.sin(x / 41 + 1.3) * Math.sin(y / 57 - 0.4);
+  const t = Math.max(0, Math.min(140, d - (NOTCH_RW + 1.2)));
+  // The road is cut into a hillside: the ground climbs on one side and falls away on the other. Which side is uphill
+  // (up, +1 or -1, s being the distance along the road) changes every few hundred meters as the road rounds a spur, and
+  // how steep the hill is wanders too. Uphill: a bank climbing 10-16 m within 30 m; downhill: a slope dropping 10-15 m
+  // toward the valley (the guard rails go along that side)
+  const up = Math.tanh(3 * Math.sin(s / 430 + 0.8) + 0.8 * Math.sin(s / 157)) * side;
+  const k = 1.05 + 0.3 * Math.sin(s / 223 + 0.4) + 0.15 * Math.sin(s / 71);
+  const bank = up > 0 ? k * up * (13 * (1 - Math.exp(-t / 11)) + 0.08 * t) : k * up * (11 * (1 - Math.exp(-t / 15)) + 0.06 * t);
+  return lng + sh * 0.6 * smooth01(0, 14, t) + bank - 0.4 * Math.exp(-((t - 1.2) ** 2));
+}
+function notchHeights() {
+  const R = 2, P = NOTCH_ROUTE, sx = [], sy = [];
+  for (let i = 0; i < P.length - 1; i++) { const [ax, ay] = P[i], [bx, by] = P[i + 1], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay))); for (let k = 0; k < n; k++) { sx.push(ax + (bx - ax) * k / n); sy.push(ay + (by - ay) * k / n); } }
+  sx.push(P[P.length - 1][0]); sy.push(P[P.length - 1][1]);
+  const ox = Math.min(...sx) - 260, oy = Math.min(...sy) - 260, W = Math.ceil((Math.max(...sx) + 260 - ox) / R) + 1, H = Math.ceil((Math.max(...sy) + 260 - oy) / R) + 1;
+  const src = new Int32Array(W * H).fill(-1), dd = new Float32Array(W * H).fill(1e9);
+  for (let s = 0; s < sx.length; s++) { const i = Math.round((sx[s] - ox) / R), j = Math.round((sy[s] - oy) / R), c = j * W + i, d = Math.hypot(ox + i * R - sx[s], oy + j * R - sy[s]); if (d < dd[c]) { dd[c] = d; src[c] = s; } }
+  const tryN = (c, n, cx, cy) => { const s = src[n]; if (s < 0) return; const d = Math.hypot(sx[s] - cx, sy[s] - cy); if (d < dd[c]) { dd[c] = d; src[c] = s; } };
+  for (let j = 0; j < H; j++) {   // down the grid, then back up: each cell takes the nearer of its neighbors' road points
+    const cy = oy + j * R;
+    for (let i = 0; i < W; i++) { const c = j * W + i, cx = ox + i * R; if (i > 0) tryN(c, c - 1, cx, cy); if (j > 0) { tryN(c, c - W, cx, cy); if (i > 0) tryN(c, c - W - 1, cx, cy); if (i < W - 1) tryN(c, c - W + 1, cx, cy); } }
+    for (let i = W - 2; i >= 0; i--) tryN(j * W + i, j * W + i + 1, ox + i * R, cy);
+  }
+  for (let j = H - 1; j >= 0; j--) {
+    const cy = oy + j * R;
+    for (let i = W - 1; i >= 0; i--) { const c = j * W + i, cx = ox + i * R; if (i < W - 1) tryN(c, c + 1, cx, cy); if (j < H - 1) { tryN(c, c + W, cx, cy); if (i < W - 1) tryN(c, c + W + 1, cx, cy); if (i > 0) tryN(c, c + W - 1, cx, cy); } }
+    for (let i = 1; i < W; i++) tryN(j * W + i, j * W + i - 1, ox + i * R, cy);
+  }
+  const Z = new Float32Array(W * H), last = sx.length - 1;
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {   // which side of the road each cell is on, and how far along
+    const c = j * W + i, k = src[c], a = Math.min(k, last - 1), cx = ox + i * R, cy = oy + j * R;
+    const side = (sx[a + 1] - sx[a]) * (cy - sy[k]) - (sy[a + 1] - sy[a]) * (cx - sx[k]) > 0 ? 1 : -1;
+    Z[c] = notchTerrain(cx, cy, dd[c], k, side);
+  }
+  return {ox, oy, R, W, H, Z, D: dd};
+}
+function notchElev(x, y) {
+  const G = NOTCH_H || (NOTCH_H = notchHeights());
+  const fx = (x - G.ox) / G.R, fy = (y - G.oy) / G.R, i = Math.floor(fx), j = Math.floor(fy);
+  if (i < 0 || j < 0 || i >= G.W - 1 || j >= G.H - 1) return notchTerrain(x, y, 300);
+  const tx = fx - i, ty = fy - j, c = j * G.W + i, Z = G.Z;
+  return (Z[c] * (1 - tx) + Z[c + 1] * tx) * (1 - ty) + (Z[c + G.W] * (1 - tx) + Z[c + G.W + 1] * tx) * ty;
+}   // point-to-point roads: a timed run goes from one end to the other
+const isNotchMap = () => MAP_KIND === 'notch' || MAP_KIND === 'notchR';
 // Midnight City's layout. Each corner is [x, y, r, half width, height, wall]: r is the driven line's radius there (0 for a
 // point on a straight, 16 for a city corner, more for the highway's sweeps), half width the road's, height above the
 // street, wall how far past the road's edge the barrier stands (sidewalk in town, a shoulder up on the highway). City
@@ -2666,11 +2729,12 @@ const reversed = r => [r[0]].concat(r.slice(1).reverse());
 const LOT_ROUTE = [[0, 0], [300, 0], [300, 140], [0, 140]];
 const SEGS = [];
 let ROUTE_LEN = 0;
+let ROUTE_OPEN = false;   // a point-to-point road (the New England stage), not a loop
 // Which map is loaded: 'circuit' or 'lot'
 let MAP_KIND = 'circuit';
 function buildRoute(pts) {
   ROUTE = pts; SEGS.length = 0; ROUTE_LEN = 0;
-  for (let i = 0; i < ROUTE.length; i++) {
+  for (let i = 0; i < ROUTE.length - (ROUTE_OPEN ? 1 : 0); i++) {   // (a point-to-point road has no last piece back to the start)
     const [ax, ay] = ROUTE[i], [bx, by] = ROUTE[(i + 1) % ROUTE.length], len = Math.hypot(bx - ax, by - ay);
     SEGS.push({ax, ay, bx, by, len, u0: ROUTE_LEN, dx: (bx - ax) / len, dy: (by - ay) / len});
     ROUTE_LEN += len;
@@ -2717,15 +2781,16 @@ const isPlot = () => MAP_KIND === 'plot' || MAP_KIND === 'plotR';
 function setMap(kind) {
   if (MAP_KIND === kind) return;
   MAP_KIND = kind;
-  CFG.RW = kind === 'trail' ? 3.4 : kind === 'night' || kind === 'nightR' || kind === 'freeway' || kind === 'freewayR' ? 7.5 : kind === 'forest' || kind === 'forestR' ? 3.6 : kind === 'suburb' || kind === 'rally' || kind === 'rallyR' || kind === 'pass' || kind === 'passR' ? 4 : isFlatMap(kind) ? 6 : 5;   // narrow streets and mountain roads, a wide speedway and airfield
+  ROUTE_OPEN = OPEN_MAPS.includes(kind);
+  CFG.RW = kind === 'notch' || kind === 'notchR' ? 3.3 : kind === 'trail' ? 3.4 : kind === 'night' || kind === 'nightR' || kind === 'freeway' || kind === 'freewayR' ? 7.5 : kind === 'forest' || kind === 'forestR' ? 3.6 : kind === 'suburb' || kind === 'rally' || kind === 'rallyR' || kind === 'pass' || kind === 'passR' ? 4 : isFlatMap(kind) ? 6 : 5;   // narrow streets and mountain roads, a wide speedway and airfield
   if (isNightMap()) useNightLayout(kind === 'freeway' || kind === 'freewayR');
   if (kind === 'suburb' || kind === 'city') buildNetwork(kind === 'city' ? CITY_SEGS : SUBURB_SEGS);
-  else buildRoute(kind === 'trail' ? TRAIL_ROUTE : kind === 'night' || kind === 'freeway' ? NIGHT_ROUTE : kind === 'nightR' || kind === 'freewayR' ? reversed(NIGHT_ROUTE) : kind === 'lot' ? LOT_ROUTE : kind === 'strip' ? STRIP_ROUTE
+  else buildRoute(kind === 'notch' ? NOTCH_ROUTE : kind === 'notchR' ? NOTCH_ROUTE.slice().reverse() : kind === 'trail' ? TRAIL_ROUTE : kind === 'night' || kind === 'freeway' ? NIGHT_ROUTE : kind === 'nightR' || kind === 'freewayR' ? reversed(NIGHT_ROUTE) : kind === 'lot' ? LOT_ROUTE : kind === 'strip' ? STRIP_ROUTE
     : kind === 'circuitR' ? reversed(CIRCUIT_ROUTE) : kind === 'short' ? SHORT_ROUTE : kind === 'shortR' ? reversed(SHORT_ROUTE)
     : kind === 'plot' ? PLOT_ROUTE : kind === 'plotR' ? reversed(PLOT_ROUTE) : kind === 'dirt' ? DIRT_ROUTE : kind === 'rally' ? RALLY_ROUTE : kind === 'rallyR' ? reversed(RALLY_ROUTE) : kind === 'forest' ? FOREST_ROUTE : kind === 'forestR' ? reversed(FOREST_ROUTE) : kind === 'oval' ? OVAL_ROUTE : kind === 'ovalR' ? reversed(OVAL_ROUTE)
     : kind === 'airfield' ? AIRFIELD_ROUTE : kind === 'pass' ? PASS_ROUTE : kind === 'passR' ? reversed(PASS_ROUTE) : CIRCUIT_ROUTE);
   DIRT_BALES.length = 0; if (isDirtMap(kind) && kind !== 'forest' && kind !== 'forestR' && kind !== 'trail') placeBales();   // (the forest stage has a crowd instead)
-  FANS = null; AIRF_CONES = null; NIGHT = null; NIGHT_RT = null; NIGHT_H = null; TRAIL_D = null;
+  FANS = null; AIRF_CONES = null; NIGHT = null; NIGHT_RT = null; NIGHT_H = null; TRAIL_D = null; NOTCH_RAILS = null;
   CFG.offMax = kind === 'lot' || isPlot() ? 200 : 40;   // the lot is open pavement, so it is not bogged down near the lines
   RM.d = null;
 }
@@ -2737,6 +2802,7 @@ function elev(x, y) {
   if (MAP_KIND === 'oval' || MAP_KIND === 'ovalR') return ovalElev(x, y);   // the banked speedway
   if (MAP_KIND === 'strip' || isPlot() || isFlatMap(MAP_KIND)) return 0;
   if (MAP_KIND === 'forest' || MAP_KIND === 'forestR') return 1.6 * (9 * Math.sin(x / 170 + 0.6) * Math.cos(y / 150) + 5 * Math.sin(x / 70 - y / 90 + 1.7));   // the wooded hillside
+  if (MAP_KIND === 'notch' || MAP_KIND === 'notchR') return notchElev(x, y);   // a valley road between wooded hillsides (see notchHeights)
   if (MAP_KIND === 'pass' || MAP_KIND === 'passR') return 2.6 * (9 * Math.sin(x / 170 + 0.6) * Math.cos(y / 150) + 5 * Math.sin(x / 70 - y / 90 + 1.7));   // the mountains
   if (MAP_KIND === 'trail') return trailElev(x, y);
   if (isNightMap()) return nightElev(x, y);   // flat but for the raised highway
@@ -2829,6 +2895,49 @@ function makeWoods() {
   }
   return out;
 }
+// Old Notch Road's woods: a thick wall of fall color right at the shoulder, about 12,500 trees: a treeline every 3-5 m
+// on both sides, undergrowth between, and most of the rest planted along the road (from just past the gravel out to 60 m up the banks, thickest near the road, canopies overlapping and reaching
+// out over the shoulder), the rest across the hills; one in six a dark hemlock or pine, one in nine a white birch. Seeded, so the woods are the same every drive (you learn the road by its trees).
+// Placed with two grids (the road in 40 m cells, the trees in 8 m cells) so it takes a few dozen milliseconds.
+function makeNotchWoods() {
+  const out = [], rnd = seeded(1620), L = ROUTE_LEN, G = 40, segs = new Map(), trees = new Map();
+  for (const g of SEGS) {   // each road piece goes into the cells it passes through
+    const i0 = Math.floor(Math.min(g.ax, g.bx) / G), i1 = Math.floor(Math.max(g.ax, g.bx) / G), j0 = Math.floor(Math.min(g.ay, g.by) / G), j1 = Math.floor(Math.max(g.ay, g.by) / G);
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const k = i * 100003 + j; (segs.get(k) || segs.set(k, []).get(k)).push(g); }
+  }
+  const road = (x, y) => { let b = 1e9; const ci = Math.floor(x / G), cj = Math.floor(y / G);
+    for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) for (const g of segs.get(i * 100003 + j) || []) b = Math.min(b, segDist(x, y, g.ax, g.ay, g.bx, g.by));
+    return b; };
+  const ext = ROUTE.reduce((e, [x, y]) => [Math.min(e[0], x), Math.min(e[1], y), Math.max(e[2], x), Math.max(e[3], y)], [1e9, 1e9, -1e9, -1e9]);
+  const put = t => { out.push(t); const k = Math.floor(t.cx / 8) * 100003 + Math.floor(t.cy / 8); (trees.get(k) || trees.set(k, []).get(k)).push(t); };
+  // The treeline: a tall tree every 3-5 m on both sides just past the gravel, so the woods stand like a wall along the road
+  for (const sg of [-1, 1]) for (let u = 4; u < L - 4; u += 3 + rnd() * 2) {
+    const q = roadside(u, sg * (CFG.RW + 2.3 + rnd() * 2.2));
+    if (road(q.x, q.y) < CFG.RW + 2.1) continue;   // (the inside of a tight bend)
+    const pine = rnd() < 0.14;
+    put(makeTree(q.x, q.y, pine, rnd, {h: pine ? 14 + rnd() * 8 : 13 + rnd() * 8, peak: true, birch: !pine && rnd() < 0.12}));
+  }
+  // Undergrowth between them: saplings and shrubs a few meters tall
+  for (let k = 0; k < 2600; k++) {
+    const q = roadside(rnd() * L, (rnd() < 0.5 ? -1 : 1) * (CFG.RW + 2 + rnd() * 9));
+    if (road(q.x, q.y) < CFG.RW + 1.8) continue;
+    out.push(makeTree(q.x, q.y, false, rnd, {h: 2.6 + rnd() * 2.6, peak: true}));
+  }
+  for (let tries = 0; tries < 60000 && out.length < 12500; tries++) {
+    let cx, cy;
+    if (rnd() < 0.85) { const q = roadside(rnd() * L, (rnd() < 0.5 ? -1 : 1) * (CFG.RW + 2.2 + Math.pow(rnd(), 1.5) * 58)); cx = q.x; cy = q.y; }
+    else { cx = ext[0] - 160 + rnd() * (ext[2] - ext[0] + 320); cy = ext[1] - 160 + rnd() * (ext[3] - ext[1] + 320); }
+    const pine = rnd() < 0.17, birch = !pine && rnd() < 0.12, r = pine ? 1.5 : 2.2;
+    if (road(cx, cy) < CFG.RW + 2.1) continue;   // (trunks just past the gravel; the canopies reach out over the shoulder)
+    const ti = Math.floor(cx / 8), tj = Math.floor(cy / 8);
+    let clash = false;
+    for (let i = ti - 1; i <= ti + 1 && !clash; i++) for (let j = tj - 1; j <= tj + 1 && !clash; j++) for (const b of trees.get(i * 100003 + j) || []) if (Math.abs(b.cx - cx) < r * 0.75 + 0.5 && Math.abs(b.cy - cy) < r * 0.75 + 0.5) { clash = true; break; }
+    if (clash) continue;
+    const t = makeTree(cx, cy, pine, rnd, {h: pine ? 13 + rnd() * 9 : 12 + rnd() * 8, peak: true, birch});
+    put(t);
+  }
+  return out;
+}
 function makeCity() {
   const out = [];
   const pine = MAP_KIND === 'pass' || MAP_KIND === 'passR';   // the mountain pass: tall, narrow, dark conifers
@@ -2837,6 +2946,7 @@ function makeCity() {
   // The trees fill a box around the circuit; the club circuit's box is drawn round its own, smaller loop
   const club = MAP_KIND === 'short' || MAP_KIND === 'shortR', lotMap = isPlot(), dirt = isDirt() || isFlatMap(MAP_KIND) || MAP_KIND === 'pass' || MAP_KIND === 'passR';
   if (woods) return makeWoods();   // (dirt: placed round the map's own extent)
+  if (isNotchMap()) return makeNotchWoods();
   // the dirt maps: a box 200 m round the course's own extent
   const ext = dirt ? ROUTE.reduce((e, [x, y]) => [Math.min(e[0], x), Math.min(e[1], y), Math.max(e[2], x), Math.max(e[3], y)], [1e9, 1e9, -1e9, -1e9]) : null;
   const bx0 = dirt ? ext[0] - 200 : lotMap ? -220 : club ? -720 : -700, bw = dirt ? ext[2] - ext[0] + 400 : lotMap ? 800 : club ? 960 : 1400;
@@ -4742,6 +4852,88 @@ function ovalWalls(dt) {
   vx *= k; vy *= k;
   S.v = vx * c + vy * sn; S.vy = -vx * sn + vy * c; S.ww = S.v;
 }
+// Old Notch Road's guard rails: galvanized W-beam rails on wooden posts, 0.75 m past the pavement's edge, along the outside
+// of every bend tighter than about 85 m and wherever the ground falls away beside the road instead of rising (more than
+// 3.2 m down 8 m past the edge). Each 2 m of road says whether it has a rail on either side; runs are stretched 16 m past where they
+// are needed, short gaps are filled and short runs dropped, as a highway crew would. They are solid: a car reaching one is
+// put back on the road, losing the speed going into it (see notchRailStep), with a clang and a dent in a career car.
+let NOTCH_RAILS = null;
+const RAIL_GAP = 0.75;
+function notchRails() {
+  if (NOTCH_RAILS) return NOTCH_RAILS;
+  const L = ROUTE_LEN, n = Math.floor(L / 2) + 1, W = CFG.RW, raw = [new Uint8Array(n), new Uint8Array(n)];   // [the - side, the + side]
+  const head = u => { const p = pointAt(clamp(u, 0, L)); return Math.atan2(p.dy, p.dx); };
+  for (let i = 0; i < n; i++) {
+    const u = i * 2;
+    let dh = head(u + 12) - head(u - 12); dh = Math.atan2(Math.sin(dh), Math.cos(dh));
+    if (Math.abs(dh / 24) > 1 / 85) raw[dh > 0 ? 0 : 1][i] = 1;   // the outside of a bend (bending toward + puts the outside on -)
+    const c = roadside(u, 0), z = elev(c.x, c.y);
+    for (const sd of [0, 1]) { const q = roadside(u, (sd ? 1 : -1) * (W + 8)); if (elev(q.x, q.y) < z - 3.2) raw[sd][i] = 1; }
+  }
+  const on = [new Uint8Array(n), new Uint8Array(n)], pieces = [];
+  for (const sd of [0, 1]) {
+    const a = raw[sd], b = on[sd];
+    for (let i = 0; i < n; i++) if (a[i]) for (let j = Math.max(0, i - 8); j <= Math.min(n - 1, i + 8); j++) b[j] = 1;   // stretched past the need
+    for (let i = 0; i < n; i++) if (!b[i]) { let j = i; while (j < n && !b[j]) j++; if (i > 0 && j < n && j - i < 12) b.fill(1, i, j); i = j; }   // short gaps filled
+    for (let i = 0; i < n; i++) if (b[i]) { let j = i; while (j < n && b[j]) j++; if (j - i < 10) b.fill(0, i, j); i = j; }   // short runs dropped
+    for (let i = 0; i < n; i++) if (i * 2 < 30 || i * 2 > L - 30) b[i] = 0;   // (none by the barricades at the ends)
+    const sg = sd ? 1 : -1;
+    for (let i = 0; i < n; i++) if (b[i]) {   // the rail in 4 m pieces
+      let j = i; while (j < n && b[j]) j++;
+      for (let u = i * 2; u + 4 <= (j - 1) * 2 + 2; u += 4) { const q = roadside(u + 2, sg * (W + RAIL_GAP)); pieces.push({x: q.x, y: q.y, hx: q.dx, hy: q.dy, o: sg}); }
+      i = j;
+    }
+  }
+  return (NOTCH_RAILS = {on, pieces});
+}
+// A car against a guard rail: pushed back to the rail's face, the speed going into it taken away (a little bounce), a
+// scrape along it; a hard hit clangs, spins the car less and dents a career car. Only within 1.6 m of the rail's line, so
+// a car that went round the end of a rail can drive back in. Also tells you when you reach either end of the road.
+function notchRailStep(dt) {
+  const L = ROUTE_LEN, u = nearestArc(S.x, S.y);
+  if (u > L - 70 && !S.endTold) { S.endTold = true; log('The end of Old Notch Road. Turn around and drive it back, or Backspace for the garage.'); }
+  if (S.hz > 1.2) return;   // (flying over it)
+  const R = notchRails(), p = pointAt(u), rx = -p.dy, ry = p.dx, lat = (S.x - p.x) * rx + (S.y - p.y) * ry, sd = lat > 0 ? 1 : 0;
+  if (!R.on[sd][Math.round(u / 2)]) return;
+  const over = Math.abs(lat) - (CFG.RW + RAIL_GAP - 0.9);
+  if (over <= 0 || over > 1.6) return;
+  const nx = rx * (lat > 0 ? 1 : -1), ny = ry * (lat > 0 ? 1 : -1);   // the way into the rail
+  S.x -= nx * over; S.y -= ny * over;
+  const c = Math.cos(S.h), sn = Math.sin(S.h);
+  let vx = S.v * c - S.vy * sn, vy = S.v * sn + S.vy * c;
+  const vn = vx * nx + vy * ny;
+  if (vn > 0) {
+    vx -= 1.2 * vn * nx; vy -= 1.2 * vn * ny;
+    if (vn > 1.5) { sfx('clunk'); damageBody(vn * 0.35); S.r *= 0.6; if (vn > 5) log('Into the guard rail!', 'bad'); }
+  }
+  const k = 1 - Math.min(0.5, 0.8 * dt);   // the scrape
+  vx *= k; vy *= k;
+  S.v = vx * c + vy * sn; S.vy = -vx * sn + vy * c; S.ww = S.v;
+}
+// The rails and the two "road closed" barricades, as items in the far-to-near sort (boxes, so they also go on the
+// graphics chip through glcItem). Rail pieces are drawn within 170 m (110 on Low graphics)
+function addNotchItems(items, dist) {
+  const R = notchRails(), reach = LOWG() ? 110 : 170, c = Math.cos(CAMYAW), s = Math.sin(CAMYAW);
+  for (const q of R.pieces) {
+    const dx = q.x - CAMX, dy = q.y - CAMY;
+    if (Math.abs(dx) > reach || Math.abs(dy) > reach || dx * c + dy * s < -6) continue;
+    const d = Math.hypot(dx, dy);
+    if (d > reach || !GLC.on && d > 40 && hiddenByTerrain(q.x, q.y)) continue;
+    glcItem(items, d, q.x, q.y, () => {
+      drawBox(q, -2.04, 2.04, -0.05, 0.05, 0.5, 0.8, '#a6abaf', '#c8cccf', '#8e9397', null);   // the beam
+      for (const pu of [-1, 1]) drawBox(q, pu - 0.08, pu + 0.08, q.o * 0.13 - 0.08, q.o * 0.13 + 0.08, 0, 0.74, '#5b4532', '#6e5640', '#4e3b2b', null);   // the posts, behind it
+    });
+  }
+  for (const u of [5, ROUTE_LEN - 5]) {   // ROAD CLOSED: a striped board on two legs across the road at each end
+    const q = roadside(u, 0), d = dist(q.x, q.y);
+    if (d > 300) continue;
+    const cp = {x: q.x, y: q.y, hx: q.dx, hy: q.dy}, W = CFG.RW + 0.6;
+    glcItem(items, d, q.x, q.y, () => {
+      for (const v of [-W + 0.4, W - 0.4]) drawBox(cp, -0.06, 0.06, v - 0.06, v + 0.06, 0, 1.2, '#d8d4cc', '#e6e2da', '#c4c0b8', null);
+      for (let k = 0; k < 10; k++) { const v0 = -W + k * 2 * W / 10; drawBox(cp, -0.1, -0.06, v0, v0 + 2 * W / 10, 0.75, 1.1, k % 2 ? '#f2f0ea' : '#e2621e', k % 2 ? '#f2f0ea' : '#e2621e', '#9a4a20', null); }
+    });
+  }
+}
 function thrusterStep(dt) {
   const T = CFG.thrusters;
   if (S.infAir && T) S.airTank = 1;   // the Test Track's infinite air option: the tank never drops
@@ -5732,6 +5924,7 @@ function physics(dt) {
   airStep(dt);   // leaving the ground, flight and landing, and the body on its springs
 
   if (isOvalMap()) ovalWalls(dt);
+  if (isNotchMap()) notchRailStep(dt);   // Old Notch Road's guard rails
   if (isNightMap()) nightWalls(dt);
   // The lot is all pavement, so nothing on it is off the road. The circuit keeps its grass.
   const lotOpen = MAP_KIND === 'lot' || isOvalMap() || isNightMap();   // (the speedway is walled in and paved)
@@ -6371,7 +6564,7 @@ function drawTodGrade() {
 function drawSky() {
   // The view spans VW / F radians of the panorama, which is a full turn across SKY_W pixels
   // The title keeps the sunset; the game modes use the midday sky
-  const TEX = SHOWCASE ? SKY : isNightMap() ? SKY_NIGHT : isTrailMap() && todNow() === 'day' ? SKY_CANYON : todNow() !== 'day' ? TOD[todNow()].sky() : isPassMap() ? SKY_ALPINE : isForestMap() ? SKY_AUTUMN : SKY_DAY;
+  const TEX = SHOWCASE ? SKY : isNightMap() ? SKY_NIGHT : isTrailMap() && todNow() === 'day' ? SKY_CANYON : todNow() !== 'day' ? TOD[todNow()].sky() : isPassMap() ? SKY_ALPINE : isForestMap() ? SKY_AUTUMN : SKY_DAY;   // (Old Notch Road: a clear blue October sky)
   const P = VIEW_PAD, W2 = VW + 2 * P;   // wider than the screen while the cockpit view is rolled, so no corner is left bare
   if (P) ctx.translate(-P, 0);
   const sw = (W2 / F) / (Math.PI * 2) * SKY_W;
@@ -6557,6 +6750,7 @@ const SKY_CANYON = (() => {
   return c;
 })();
 const isForestMap = () => MAP_KIND === 'forest' || MAP_KIND === 'forestR';
+const isFallMap = () => isForestMap() || isNotchMap();   // autumn woods: the forest stage and Old Notch Road (sky, leafy floor, falling leaves)
 const LEAF_FLOOR = [[122, 78, 38], [146, 102, 44], [96, 70, 42], [104, 98, 52], [160, 86, 36]];
 function forestFloor(wx, wy) {   // a speckled carpet of fallen leaves
   const h = Math.sin(Math.floor(wx / 2.5) * 12.9898 + Math.floor(wy / 2.5) * 78.233) * 43758.5453;
@@ -6903,9 +7097,14 @@ function makeTree(cx, cy, pine, rnd, extra) {
   // In autumn the broadleaf trees turn: orange, red, gold, russet and brown, with the odd one still green
   const AUTUMN_RGB = [[204, 104, 36], [178, 56, 32], [218, 164, 46], [150, 72, 36], [122, 60, 34], [206, 132, 42], [188, 84, 30], [86, 108, 50]];
   if (!pine && extra.autumn) LEAF_RGB.splice(0, LEAF_RGB.length, ...AUTUMN_RGB);
-  if (!pine) Object.assign(t, {r: 2 + rnd() * 1.8, h: Math.max(5.5, (extra.h || 8) * (0.85 + rnd() * 0.3)), trunk: 0, tr: 0.22 + rnd() * 0.12,
+  // New England at peak: mostly gold and yellow (birches, beeches, hickories), orange and the odd scarlet maple, some still green
+  const PEAK_RGB = [[236, 186, 44], [244, 204, 64], [228, 168, 36], [248, 214, 82], [222, 150, 30], [240, 140, 28], [232, 108, 26], [214, 128, 34], [206, 62, 30], [176, 176, 52], [118, 140, 50], [92, 116, 46]];
+  if (!pine && extra.peak) LEAF_RGB.splice(0, LEAF_RGB.length, ...PEAK_RGB);
+  const wide = extra.peak && !pine ? 1.3 : 1;   // (tall, spreading hardwoods)
+  if (!pine) Object.assign(t, {r: (2 + rnd() * 1.8) * wide, h: Math.max(5.5, (extra.h || 8) * (0.85 + rnd() * 0.3)), trunk: 0, tr: 0.22 + rnd() * 0.12,
     rgb: LEAF_RGB[Math.floor(rnd() * LEAF_RGB.length)], lump: rnd() < 0.55 ? {a: rnd() * Math.PI * 2, s: 0.5 + rnd() * 0.25} : null});
   if (!pine) t.trunk = t.h * (0.28 + rnd() * 0.1);
+  if (!pine && extra.birch) Object.assign(t, {trunkRgb: [222, 220, 210], rgb: [[238, 196, 60], [244, 210, 74], [226, 176, 44]][Math.floor(rnd() * 3)], r: t.r * 0.75, trunk: t.h * 0.42});   // white bark, gold leaves
   const half = t.r;   // its footprint, for spacing and the town's filters
   return Object.assign(t, {x0: cx - half, x1: cx + half, y0: cy - half, y1: cy + half});
 }
@@ -6938,7 +7137,7 @@ function frustum(cx, cy, z0, z1, r0, r1, n, rot, rgb, lift, cap) {
 function drawTree(t, d) {
   const low = LOWG(), base = elev(t.cx, t.cy), far = low || d > 140;   // (low graphics: every tree drawn as a far one)
   if (snowing()) t = Object.assign({}, t, {rgb: t.snowRgb || (t.snowRgb = t.rgb.map(v => v + (238 - v) * 0.38))});   // dusted with snow
-  frustum(t.cx, t.cy, base, base + t.trunk + (t.kind === 'pine' ? 0.3 : 0.6), t.tr, t.tr * 0.75, 4, t.rot, TRUNK_RGB, 1, false);
+  frustum(t.cx, t.cy, base, base + t.trunk + (t.kind === 'pine' ? 0.3 : 0.6), t.tr, t.tr * 0.75, 4, t.rot, t.trunkRgb || TRUNK_RGB, 1, false);
   if (t.kind === 'pine') {
     // Stacked layers, each narrower and a little lighter, overlapping the one below; the top one comes to a point
     const n = low ? 4 : far ? 5 : 7, L = low ? 2 : t.layers, span = t.h - t.trunk, step = span / L;
@@ -7694,7 +7893,8 @@ function alpineGround(g, wx, wy) {
 }
 const TERRAIN_PAL = {0: [74, 106, 48], 1: [52, 50, 46], 2: [120, 116, 108], 3: [233, 228, 214], 4: [216, 201, 142], 5: [234, 226, 207], 6: [150, 112, 72], 7: [112, 82, 52],
   8: [96, 136, 60], 9: [88, 86, 82], 10: [158, 154, 146], 11: [66, 66, 68],
-  12: [140, 140, 136], 13: [158, 156, 150], 14: [112, 136, 74], 15: [100, 124, 66], 16: [62, 62, 64], 17: [228, 188, 58]};   // 12-17: the airfield's runway, apron, grass stripes, taxiway and its yellow paint   // 8-11: the speedway's light mowing stripes, apron, concrete and parking lot   // 6, 7: the dirt course and its berms
+  12: [140, 140, 136], 13: [158, 156, 150], 14: [112, 136, 74], 15: [100, 124, 66], 16: [62, 62, 64], 17: [228, 188, 58], 18: [226, 184, 54], 19: [122, 114, 100]};   // 18-19: Old Notch Road's double yellow line and gravel shoulders   // 12-17: the airfield's runway, apron, grass stripes, taxiway and its yellow paint   // 8-11: the speedway's light mowing stripes, apron, concrete and parking lot   // 6, 7: the dirt course and its berms
+let NOTCH_PRIO = null;
 function buildRoadMap() {
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   for (const g of SEGS) for (const [x, y] of [[g.ax, g.ay], [g.ax + g.dx * g.len, g.ay + g.dy * g.len]]) {
@@ -7706,12 +7906,14 @@ function buildRoadMap() {
   const put = (x, y, v) => {
     const i = Math.floor((x - RM.ox) / RM.R), j = Math.floor((y - RM.oy) / RM.R);
     if (i < 0 || j < 0 || i >= RM.w || j >= RM.h) return;
+    if (NOTCH_PRIO) { if (NOTCH_PRIO[v] >= NOTCH_PRIO[RM.d[j * RM.w + i]]) RM.d[j * RM.w + i] = v; return; }   // (Old Notch Road never crosses itself: its paint wins over asphalt, asphalt over gravel)
     if (v !== 1 && RM.d[j * RM.w + i] === 1) return;   // asphalt wins: no edge lines or sidewalk across a junction
     if (v === 7 && RM.d[j * RM.w + i] === 6) return;   // and the dirt track wins over a berm on the inside of a tight bend
     RM.d[j * RM.w + i] = v;
   };
   const W = CFG.RW, SW = W + 2.2;
-  const nightMap = isNightMap();
+  const nightMap = isNightMap(), notch = isNotchMap();
+  NOTCH_PRIO = notch ? {0: 0, 19: 1, 1: 2, 3: 3, 18: 4} : null;
   SEGS.forEach((g, idx) => {
     const rx = -g.dy, ry = g.dx;
     const W = nightMap ? nightHw(g.u0) : CFG.RW, SW = W + 2.2;   // (Midnight City's ramps are narrower)
@@ -7722,6 +7924,10 @@ function buildRoadMap() {
         let v = ao > W ? 2 : 1;
         if (ao <= W && ao >= W - 0.25) v = 3;                                   // edge lines
         if (isDirt()) { if (ao > W + 1.2) continue; v = ao > W - 0.8 ? 7 : 6; }   // the dirt course: packed dirt, darker berms, no lines
+        if (notch) {   // a country road: worn fog lines a little in from the edge, a double yellow down the middle, gravel shoulders
+          if (ao > W + 1.1) continue;
+          v = ao > W ? 19 : ao >= W - 0.62 && ao <= W - 0.2 ? 3 : ao <= 0.26 ? 18 : 1;   // (as wide as the 0.5 m raster can show: the double yellow reads as one band)
+        }
         if (CFG.lights.includes(idx + 1) && s >= g.len - 8 && s <= g.len - 7.2 && ao <= W) v = 5; // stop bar
         put(x, y, v);
       }
@@ -7778,7 +7984,7 @@ function drawTerrain() {
   const low = SETTINGS.terrain === 'low', grow = low ? 1.05 : 1.035;   // low: wider columns, longer strides, cheaper shading
   const snow = snowing(), wet = S.rain && !SHOWCASE && !snow ? 1 - 0.28 * S.rain : 1;   // wet ground is darker; snow is not
   const pass = !SHOWCASE && isPassMap();   // the mountain pass has its own ground and road colors
-  const forest = !SHOWCASE && isForestMap();   // the forest stage: a floor of fallen leaves
+  const forest = !SHOWCASE && isFallMap();   // the forest stage and Old Notch Road: a floor of fallen leaves
   const nightG = isNightMap(), trailG = isTrailMap();
   for (let x = -VIEW_PAD; x < VW + VIEW_PAD; x += step) {   // (past the screen's sides while the cockpit view is rolled)
     const k = (x + 2 - VW / 2) / F;              // lateral ratio for this column
@@ -7911,7 +8117,7 @@ function glTerrain() {
   const gl = GLT.gl, L = GLT.loc;
   GLT.frame++;
   // What the colors depend on: the map, its road raster, snow, and the title's showcase
-  const flags = {snow: snowing(), pass: !SHOWCASE && isPassMap(), forest: !SHOWCASE && isForestMap()};
+  const flags = {snow: snowing(), pass: !SHOWCASE && isPassMap(), forest: !SHOWCASE && isFallMap()};
   const key = MAP_KIND + '|' + flags.snow + '|' + flags.pass + '|' + flags.forest;
   if (key !== GLT.key || GLT.rm !== RM.d) { glDropTiles(); GLT.key = key; GLT.rm = RM.d; }
   // The canvas: the view plus the cockpit roll's padding (grown when needed, shrunk only when it is far too big)
@@ -10028,7 +10234,7 @@ function glsFrustum(B, cx, cy, z0, z1, r0, r1, n, rot, rgb, lift, cap) {
 function glsTree(B, t, snow, low) {
   const base = elev(t.cx, t.cy), rgb = snow ? t.rgb.map(v => v + (238 - v) * 0.38) : t.rgb;
   B.obj(t.cx, t.cy, low ? 150 : 260);
-  glsFrustum(B, t.cx, t.cy, base, base + t.trunk + (t.kind === 'pine' ? 0.3 : 0.6), t.tr, t.tr * 0.75, 4, t.rot, TRUNK_RGB, 1, false);
+  glsFrustum(B, t.cx, t.cy, base, base + t.trunk + (t.kind === 'pine' ? 0.3 : 0.6), t.tr, t.tr * 0.75, 4, t.rot, t.trunkRgb || TRUNK_RGB, 1, false);
   if (t.kind === 'pine') {
     const n = low ? 4 : 7, L = low ? 2 : t.layers, span = t.h - t.trunk, step = span / L;
     for (let k = 0; k < L; k++) {
@@ -10464,6 +10670,7 @@ function draw(dt) {
   if (!SHOWCASE && EVT !== null) drawEventMarks();
   if (MAP_KIND === 'suburb') drawSuburbMarks();
   if (isNightMap()) drawNightGround();
+  if (!SHOWCASE && racingLineOn()) drawRacingLine();   // the GT-style driving line
   // Standing objects, far to near
   const items = [];
   const dist = (x, y) => Math.hypot(x - CAMX, y - CAMY);
@@ -10472,6 +10679,7 @@ function draw(dt) {
   if (MAP_KIND === 'lot') addLotItems(items, dist);
   if (isPlot()) addPlotItems(items, dist);
   if (isDirt()) addDirtItems(items, dist);
+  if (isNotchMap()) addNotchItems(items, dist);
   if (isOvalMap() && !glS) addOvalItems(items, dist);
   if (MAP_KIND === 'airfield') addAirfieldItems(items, dist);
   if (isForestMap() && !SHOWCASE && !glS) addFanItems(items, dist, dt);
@@ -10513,7 +10721,7 @@ function draw(dt) {
   // Dust, then a lens vignette
   if (!glS) drawDust();
   if (S.rain && !SHOWCASE && !(isNightMap() && nightCover(CAMX, CAMY) === 2)) drawRain(dt);
-  else if (isForestMap() && !SHOWCASE) drawLeaves(dt);   // autumn leaves drifting down
+  else if (isFallMap() && !SHOWCASE) drawLeaves(dt);   // autumn leaves drifting down
   drawTodGrade();   // time of day: the colored light over everything in the world
   drawNetTags();    // online: names over the other players' cars
   if (rolled) { ctx.restore(); VIEW_PAD = 0; }   // the cab, gauges and overlays are not rolled
@@ -11668,6 +11876,7 @@ function mapIcon(kind) {
   else if (kind === 'dirt') add(DIRT_ROUTE, true);
   else if (kind === 'rally') add(RALLY_ROUTE, true);
   else if (kind === 'forest') add(FOREST_ROUTE, true);
+  else if (kind === 'notch') add(NOTCH_ROUTE, false);
   else if (kind === 'night') add(NIGHT_CITY.route, true);
   else if (kind === 'freeway') add(NIGHT_FREE.route, true);
   else if (kind === 'trail') { add(TRAIL_ROUTE, true); for (const R of TRAIL_RIVERS) add(R.pts, false, true); }
@@ -11693,7 +11902,7 @@ function mapIcon(kind) {
 document.querySelectorAll('#mapPick [data-map]').forEach(b => b.insertAdjacentHTML('afterbegin', mapIcon(b.dataset.map)));
 if (!SCORING) document.querySelectorAll('#stats .score').forEach(r => { r.style.display = 'none'; });
 function showIntro() {
-  const mapName = TT_MAP === 'trail' ? 'Boulder Canyon, a rock trail with river fords' : TT_MAP === 'night' ? 'Midnight City, with traffic' : TT_MAP === 'freeway' ? 'the freeway, with traffic' : TT_MAP === 'lot' ? 'the training lot' : TT_MAP === 'suburb' ? 'Maple Grove' : TT_MAP === 'city' ? 'downtown' : TT_MAP === 'short' ? 'the club circuit' : TT_MAP === 'plot' ? 'the parking lot' : TT_MAP === 'dirt' ? 'the dirt course' : TT_MAP === 'rally' ? 'the rally stage' : TT_MAP === 'forest' ? 'the forest stage' : TT_MAP === 'oval' ? 'the speedway' : TT_MAP === 'airfield' ? 'the airfield' : TT_MAP === 'pass' ? 'the mountain pass' : 'the circuit';
+  const mapName = TT_MAP === 'trail' ? 'Boulder Canyon, a rock trail with river fords' : TT_MAP === 'night' ? 'Midnight City, with traffic' : TT_MAP === 'freeway' ? 'the freeway, with traffic' : TT_MAP === 'lot' ? 'the training lot' : TT_MAP === 'suburb' ? 'Maple Grove' : TT_MAP === 'city' ? 'downtown' : TT_MAP === 'short' ? 'the club circuit' : TT_MAP === 'plot' ? 'the parking lot' : TT_MAP === 'dirt' ? 'the dirt course' : TT_MAP === 'rally' ? 'the rally stage' : TT_MAP === 'forest' ? 'the forest stage' : TT_MAP === 'notch' ? 'Old Notch Road, a New England back road in the fall' : TT_MAP === 'oval' ? 'the speedway' : TT_MAP === 'airfield' ? 'the airfield' : TT_MAP === 'pass' ? 'the mountain pass' : 'the circuit';
   $('overlay').querySelector('.lbl').textContent = 'Test Track';
   showOverlay(CFG.name + ' on ' + mapName,
     `<p>Free drive: no clock, no laps and no penalties. Take it wherever you like.${S.rain ? (isPassMap() ? ' <b>It is snowing.</b>' : ' <b>It is raining.</b>') : ''}</p>${CFG.modNames.length ? '<p>Mods fitted: ' + CFG.modNames.join(', ') + '.</p>' : ''}
@@ -11907,6 +12116,7 @@ function reset() {
   S.rain = TT_RAIN ? 1 : 0;   // the garage's weather
   S.tod = TT_TIME;            // and its time of day
   if (ROUTE && ROUTE[0]) { S.x = ROUTE[0][0]; S.y = ROUTE[0][1]; }   // on the start line (the speedway's is mid-straight)
+  if (ROUTE_OPEN) { const q = roadside(14, 1.6); S.x = q.x; S.y = q.y; S.h = Math.atan2(q.dy, q.dx); }   // Old Notch Road: in the right-hand lane, past the barricade
   if (TT_MAP === 'lot') { S.x = 12; S.y = 8; S.h = 0; }   // free drive on the lot starts on the long south lane
   if (TT_MAP === 'suburb') { S.x = 262; S.y = 202; S.h = 0; }   // Maple Grove: outside Gino's on Elm St
   if (TT_MAP === 'city') { S.x = 312; S.y = 2 * CITY_GAP + 2; S.h = 0; }   // downtown: outside Gino's on Main St
@@ -11963,6 +12173,7 @@ const SET_ROWS = [
   ['pixel', 'Pixel filter', 'SNES draws the game at a 16-bit console\'s 224 lines, with big square pixels and its 15-bit colors. It also runs faster.', [['off', 'Off'], ['snes', 'SNES']]],
   ['engineSound', 'Engine sound', 'Modeled builds each engine\'s sound from its firing pulses traveling through modeled exhaust and intake pipes. Classic is the older, simpler voice.', [['modeled', 'Modeled'], ['classic', 'Classic']]],
   ['music', 'Title music', '', [['on', 'On'], ['off', 'Off']]],
+  ['line', 'Racing line', 'A driving line on the road ahead, like Gran Turismo\'s: green to stay flat out, yellow to lift and coast, red to brake. It follows your car and your speed. {k:line} switches it during a drive.', [['on', 'On'], ['off', 'Off']]],
   ['tips', 'Pop-up tips', 'The hints and notes that pop up while you drive. Off still shows warnings about damage and penalties.', [['on', 'On'], ['off', 'Off']]]
 ];
 // How fast the pedals and the steering move when you press the keys, 50% to 200% of standard
@@ -11985,7 +12196,7 @@ const ACTIONS = [['throttle', 'Throttle', 'KeyW'], ['brake', 'Brake / rein back'
   ['clutch', 'Clutch', 'ShiftLeft'], ['crank', 'Start / stop the engine', 'KeyI'], ['ebrake', 'E-brake / handbrake', 'Space'],
   ...[1, 2, 3, 4, 5, 6, 7, 8].map(n => ['g' + n, 'Gear ' + n, 'Digit' + n]), ['rev', 'Reverse', 'KeyR'], ['neutral', 'Neutral', 'KeyN'],
   ['x', 'Nitrous / thrusters / assist motor', 'KeyX'], ['h', 'Special ability', 'KeyH'], ['holdThr', 'Hold the throttle', 'KeyK'], ['holdClu', 'Hold the clutch', 'KeyJ'],
-  ['lights', 'Headlights (pop-ups)', 'KeyL'], ['view', 'Cockpit / chase camera', 'KeyV'], ['units', 'mph / km/h', 'KeyM'], ['fs', 'Full screen', 'KeyF']];
+  ['lights', 'Headlights (pop-ups)', 'KeyL'], ['view', 'Cockpit / chase camera', 'KeyV'], ['line', 'Racing line on / off', 'KeyG'], ['units', 'mph / km/h', 'KeyM'], ['fs', 'Full screen', 'KeyF']];
 const FIXED_KEYS = ['Escape', 'Backquote', 'Backspace', 'Enter', 'Tab', 'MetaLeft', 'MetaRight'];
 let KEYMAP = null, SET_CAPTURE = null;
 const bindOf = id => (SETTINGS.binds || {})[id] || ACTIONS.find(a => a[0] === id)[2];
@@ -12054,7 +12265,7 @@ function importSave() {
   location.reload();   // start afresh from the loaded save
 }
 function renderSettings() {
-  $('setRows').innerHTML = SET_ROWS.map(([key, label, note, opts]) => `<div class="set-row"><span>${label}${note ? `<small>${note}</small>` : ''}</span>
+  $('setRows').innerHTML = SET_ROWS.map(([key, label, note, opts]) => `<div class="set-row"><span>${label}${note ? `<small>${kt(note)}</small>` : ''}</span>
     <div class="set-chips">${opts.map(([v, name]) => `<button type="button" data-set="${key}:${v}"${settingValue(key) === v ? ' class="on"' : ''}>${name}</button>`).join('')}</div></div>`).join('') +
     `<div class="set-row"><span>Sound volume</span><input type="range" id="setVol" min="0" max="100" step="5" value="${SETTINGS.volume}"></div>` +
     '<div class="lbl" style="margin-top:14px">Driver</div>' +
@@ -12220,6 +12431,7 @@ addEventListener('keydown', e => {
     case 'KeyH': if (e.repeat) break; if (CFG.partTime) transferKey(); else if (CFG.lowRange) lowRangeKey(); else if (CFG.horse && CFG.horse.biped) { /* Boom: held, it curls him into a ball (horseStride) */ } else if (CFG.rearAssist) { S.regenMode = !S.regenMode; log(S.regenMode ? 'Regen mode: the rear motor slows the car and charges the battery. Any throttle ends it.' : 'Regen mode off.', 'ok'); } else hop(); break;
     case 'KeyL': if (!e.repeat) popupKey(); break;   // the Celica's pop-up headlamps
     case 'KeyV': if (S.tip) { S.tipCam = !S.tipCam; break; } VIEW = VIEW === 'cockpit' ? 'chase' : VIEW === 'chase' ? 'cinema' : 'cockpit'; camS = null; break;
+    case 'KeyG': if (!e.repeat) { SETTINGS.line = SETTINGS.line === 'off' ? 'on' : 'off'; saveSettings(); log(SETTINGS.line === 'off' ? 'Racing line off.' : hasRacingLine() ? 'Racing line on: green flat out, yellow lift, red brake.' : 'Racing line on (not on this map).'); } break;
     case 'KeyM': toggleUnits(); break;
     case 'Backspace': if (LESSON !== null) showLessons(); else if ((RACE !== null || EVT !== null) && S.started && !S.finished) askQuitRace('races'); else if (CAREER_CAR) showCareer(RACE !== null || EVT !== null ? 'races' : 'garage'); else showGarage(); break;
   }
@@ -13677,7 +13889,7 @@ function drawRaceMap(free) {
   ctx.fillStyle = 'rgba(22,19,15,.88)'; ctx.strokeStyle = '#3d3528'; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.rect(x0, y0, size, size); ctx.fill(); ctx.stroke();
   ctx.strokeStyle = '#6a6256'; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.beginPath();
-  ROUTE.forEach(([x, y], i) => { const q = P(x, y); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }); ctx.closePath(); ctx.stroke();
+  ROUTE.forEach(([x, y], i) => { const q = P(x, y); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }); if (!ROUTE_OPEN) ctx.closePath(); ctx.stroke();
   const s0 = roadside(0.5, -CFG.RW), s1 = roadside(0.5, CFG.RW), a = P(s0.x, s0.y), b = P(s1.x, s1.y);   // the start line
   ctx.strokeStyle = '#e8e4da'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
   if (!free) RX.cps.forEach((cu, k) => {   // the checkpoints: the next one yellow
@@ -13712,15 +13924,16 @@ function drawRaceMap(free) {
 // on the same map, against a see-through copy of that run, with the gap shown live. Timed runs need a loop map.
 let TT_LAPS = 1, TT_MODE = 'free', TT_RAIN = false, TT_TIME = 'day', GHOST = null, GHOST_RACE = false, TT_USED = null, LAST_RUN = null;
 const GHOST_DT = 0.05;
-const LOOP_MAPS = ['circuit', 'short', 'plot', 'dirt', 'rally', 'forest', 'oval', 'airfield', 'pass', 'night', 'trail'];
+const LOOP_MAPS = ['circuit', 'short', 'plot', 'dirt', 'rally', 'forest', 'notch', 'oval', 'airfield', 'pass', 'night', 'trail'];   // tracks for timed runs (Old Notch Road is point to point)
+const RACE_MAPS = LOOP_MAPS.filter(m => !OPEN_MAPS.includes(m));   // races with other cars need a loop
 const MAP_NAMES = {circuit: 'Circuit', short: 'Club circuit', plot: 'Parking lot', dirt: 'Dirt course', rally: 'Rally stage', forest: 'Forest stage', oval: 'Speedway', airfield: 'Airfield', pass: 'Mountain pass', night: 'Midnight City', freeway: 'Freeway', trail: 'Boulder Canyon'};
 const ttRunOn = () => TT_MODE === 'street' || (TT_MODE === 'timed' && LOOP_MAPS.includes(TT_MAP));
 function ttRunEvent() {
   if (MP_RACE) return {id: 'mprace', mp: true, map: MP_RACE.map, laps: MP_RACE.laps, prize: 0, rain: MP_RACE.rain, tod: MP_RACE.tod, name: 'Online race', series: {name: 'Multiplayer', solo: true}};
   if (TT_MODE === 'street' && !GHOST_RACE) return {id: 'ttstreet', ttStreet: true, map: TT_MAP, laps: TT_LAPS, prize: 0, rain: TT_RAIN ? 1 : 0, tod: TT_TIME, name: 'Race',
     series: {name: 'Test Track', skill: 0.82, pool: (r, me) => r.tier === me.tier && !CARS[r.body].trikeTips}};
-  const laps = GHOST_RACE && GHOST ? GHOST.laps : TT_LAPS, map = GHOST_RACE && GHOST ? GHOST.map : TT_MAP;
-  return {id: 'ttrun', ghostRun: true, map, laps, prize: 0, rain: GHOST_RACE && GHOST ? GHOST.rain || 0 : TT_RAIN ? 1 : 0, tod: GHOST_RACE && GHOST ? GHOST.tod || 'day' : TT_TIME, name: GHOST_RACE ? 'Ghost race' : `Timed run: ${laps} ${laps === 1 ? 'lap' : 'laps'}`,
+  const map = GHOST_RACE && GHOST ? GHOST.map : TT_MAP, laps = OPEN_MAPS.includes(map) ? 1 : GHOST_RACE && GHOST ? GHOST.laps : TT_LAPS;   // (a point-to-point road is one run, end to end)
+  return {id: 'ttrun', ghostRun: true, map, laps, prize: 0, rain: GHOST_RACE && GHOST ? GHOST.rain || 0 : TT_RAIN ? 1 : 0, tod: GHOST_RACE && GHOST ? GHOST.tod || 'day' : TT_TIME, name: GHOST_RACE ? 'Ghost race' : OPEN_MAPS.includes(map) ? 'Timed run: end to end' : `Timed run: ${laps} ${laps === 1 ? 'lap' : 'laps'}`,
     series: {name: 'Test Track', solo: true}};
 }
 const carLabel = id => { const r = ROSTER.find(x => x.body === id); return r ? `${r.year} ${r.name}` : CARS[id].name; };
@@ -13768,7 +13981,7 @@ function finishTimedRun() {
     car: TT_USED.id, mods: TT_USED.mods, paint: CFG.paint, map: ev.map, laps: ev.laps, rain: ev.rain || 0, tod: ev.tod || 'day', time: +RX.done.toFixed(3), lapTimes: laps.map(t => +t.toFixed(3)),
     jump: RX.jump, pen: +(RX.pen || 0).toFixed(2), dt: GHOST_DT, x: RX.rec.x, y: RX.rec.y, h: RX.rec.h, p: RX.rec.p, z: RX.rec.z, a: RX.rec.a, l: RX.rec.l.length ? RX.rec.l : undefined, t: RX.rec.t.length ? RX.rec.t : undefined, w: RX.rec.w.length ? RX.rec.w : undefined};
   const gl = g ? g.lapTimes : null;
-  const rows = laps.map((t, k) => `<tr><td>Lap ${k + 1}</td><td style="text-align:right">${fmtRun(t)}</td>${gl ? `<td style="text-align:right;color:var(--dim)">${gl[k] !== undefined ? fmtRun(gl[k]) : ''}</td><td style="text-align:right;color:${gl[k] !== undefined && t <= gl[k] ? 'var(--ok)' : 'var(--bad)'}">${gl[k] !== undefined ? (t <= gl[k] ? '−' : '+') + Math.abs(t - gl[k]).toFixed(2) : ''}</td>` : ''}</tr>`).join('');
+  const rows = laps.map((t, k) => `<tr><td>${OPEN_MAPS.includes(ev.map) ? 'Start to finish' : 'Lap ' + (k + 1)}</td><td style="text-align:right">${fmtRun(t)}</td>${gl ? `<td style="text-align:right;color:var(--dim)">${gl[k] !== undefined ? fmtRun(gl[k]) : ''}</td><td style="text-align:right;color:${gl[k] !== undefined && t <= gl[k] ? 'var(--ok)' : 'var(--bad)'}">${gl[k] !== undefined ? (t <= gl[k] ? '−' : '+') + Math.abs(t - gl[k]).toFixed(2) : ''}</td>` : ''}</tr>`).join('');
   const verdict = g ? (RX.done < g.time ? `<p style="color:var(--ok)"><b>You beat the ghost by ${(g.time - RX.done).toFixed(2)} s!</b></p>` : `<p style="color:var(--bad)"><b>The ghost wins by ${(RX.done - g.time).toFixed(2)} s.</b></p>`) : '';
   $('overlay').querySelector('.lbl').textContent = 'Test Track';
   showOverlay(`${ev.name}: ${fmtRun(RX.done)}`,
@@ -13843,14 +14056,15 @@ function updateTTSetup() {
   const timed = TT_MODE === 'timed', street = TT_MODE === 'street' || (TT_MODE === 'online' && MP_ROOM && MP_ROOM.kind === 'race');
   // ghost: the ghost picks the track, weather and time; joined to someone else's online room, the host does
   const joined = TT_MODE === 'online' && NET && NET.status === 'on' && !NET.host, ghost = TT_MODE === 'ghost' || joined;
-  if ((timed || street) && !LOOP_MAPS.includes(TT_MAP)) { TT_MAP = 'circuit'; document.querySelectorAll('#mapPick button').forEach(x => x.classList.toggle('on', x.dataset.map === TT_MAP)); }
-  document.querySelectorAll('#mapPick [data-map]').forEach(b => { const off = ((timed || street) && !LOOP_MAPS.includes(b.dataset.map)) || ghost; b.classList.toggle('off', off); b.title = off ? (ghost ? 'The ghost picks the track' : street ? 'Races need a loop track' : 'Timed runs need a loop track') : ''; });
+  const okMaps = street ? RACE_MAPS : LOOP_MAPS;
+  if ((timed || street) && !okMaps.includes(TT_MAP)) { TT_MAP = 'circuit'; document.querySelectorAll('#mapPick button').forEach(x => x.classList.toggle('on', x.dataset.map === TT_MAP)); }
+  document.querySelectorAll('#mapPick [data-map]').forEach(b => { const off = ((timed || street) && !okMaps.includes(b.dataset.map)) || ghost; b.classList.toggle('off', off); b.title = off ? (ghost ? 'The ghost picks the track' : street ? 'Races need a loop track' : 'Timed runs need a loop track') : ''; });
   document.querySelectorAll('#wxPick button').forEach(b => { b.classList.toggle('off', ghost); });
   // Time of day: the ghost picks it too; Midnight City is always night
   const fixedTime = ghost || TT_MAP === 'night' || TT_MAP === 'nightR' || TT_MAP === 'freeway';
   document.querySelectorAll('#todPick [data-tod]').forEach(b => { b.classList.toggle('on', b.dataset.tod === TT_TIME && !fixedTime); b.classList.toggle('off', fixedTime); });
   $('todHint').textContent = joined ? 'The host picks the time of day.' : ghost ? 'The ghost picks the time of day.' : fixedTime ? 'Midnight City and the freeway are always night.' : TOD[TT_TIME].hint;
-  $('mapHint').textContent = joined ? 'The host picks the track.' : ghost ? 'The ghost picks the track.' : street ? 'Races need a loop track: the training lot is the smallest, the towns are free drive only.' : timed ? 'Timed runs and ghosts need a loop track: the training lot and the towns are free drive only.' : '';
+  $('mapHint').textContent = joined ? 'The host picks the track.' : ghost ? 'The ghost picks the track.' : street ? 'Races need a loop track: the towns are free drive only, and Old Notch Road is for timed runs.' : timed ? 'Timed runs and ghosts need a loop track or Old Notch Road (one run, end to end): the training lot and the towns are free drive only.' : '';
   $('mapHint').hidden = !$('mapHint').textContent;
   const pass = TT_MAP === 'pass';
   $('wxHint').textContent = joined ? 'The host picks the weather.' : ghost ? 'The ghost picks the weather.' : TT_RAIN ? (pass ? 'Snow on the mountain pass: about half the grip on road tires. Off-road tires bite best; sport tires and slicks slide.' : 'About a quarter less grip and longer stops. Slicks are treacherous.') : (pass ? 'Rain falls as snow up on the mountain pass.' : 'Clear skies.');
@@ -14183,7 +14397,7 @@ function mpHostStart() {
   netAll('ctl', m); mpStart(m);
 }
 function mpStart(m) {
-  if (!Array.isArray(m.grid) || !document.querySelector(`#mapPick [data-map="${m.map}"]`) || !LOOP_MAPS.includes(m.map)) return;
+  if (!Array.isArray(m.grid) || !document.querySelector(`#mapPick [data-map="${m.map}"]`) || !RACE_MAPS.includes(m.map)) return;
   const grid = m.grid.filter(g => g && g.id && CARS[g.car]).slice(0, NET_MAX).map(g => ({id: String(g.id), name: String(g.name || 'Driver').slice(0, 24), car: g.car}));
   const mine = grid.find(g => g.id === NET.me);
   if (!mine) { netNote('A race started without you: pick a car before the host starts.'); if (!$('garage').hidden) { NET.err2 = 'A race started without you. Pick a car so you are in the next one.'; renderNet(); } return; }
@@ -14750,7 +14964,7 @@ for (const se of SERIES) {
 const EVENTS = SERIES.flatMap(se => se.events.map(ev => Object.assign({series: se}, ev)));
 const mapLabel = ev => (ev.rain ? (ev.map === 'pass' || ev.map === 'passR' ? 'In the snow: ' : 'In the rain: ') : '') + mapLabelDry(ev);
 const mapLabelDry = ev => ev.map === 'strip' ? (ev.dist === HALF ? 'Drag strip, a half mile' : 'Drag strip, a quarter mile')
-  : `${{circuit: 'Circuit', circuitR: 'Circuit, reversed', short: 'Club circuit', shortR: 'Club circuit, reversed', plot: 'Parking lot autocross', plotR: 'Parking lot autocross, reversed', dirt: 'Dirt scramble course', rally: 'Gravel rally stage', rallyR: 'Gravel rally stage, reversed', forest: 'Autumn forest stage', forestR: 'Autumn forest stage, reversed', oval: 'Speedway oval', ovalR: 'Speedway oval, reversed', airfield: 'Airfield circuit', pass: 'Mountain pass', passR: 'Mountain pass, reversed', night: 'Midnight City', nightR: 'Midnight City, reversed', trail: 'Boulder Canyon rock trail'}[ev.map]}, ${ev.laps} ${ev.laps === 1 ? 'lap' : 'laps'}`;
+  : `${{circuit: 'Circuit', circuitR: 'Circuit, reversed', short: 'Club circuit', shortR: 'Club circuit, reversed', plot: 'Parking lot autocross', plotR: 'Parking lot autocross, reversed', dirt: 'Dirt scramble course', rally: 'Gravel rally stage', rallyR: 'Gravel rally stage, reversed', forest: 'Autumn forest stage', forestR: 'Autumn forest stage, reversed', notch: 'Old Notch Road, start to finish', notchR: 'Old Notch Road, finish to start', oval: 'Speedway oval', ovalR: 'Speedway oval, reversed', airfield: 'Airfield circuit', pass: 'Mountain pass', passR: 'Mountain pass, reversed', night: 'Midnight City', nightR: 'Midnight City, reversed', trail: 'Boulder Canyon rock trail'}[ev.map]}, ${ev.laps} ${ev.laps === 1 ? 'lap' : 'laps'}`;
 // Prize shares for 1st, 2nd and 3rd. A drag race is one on one, so second there is just the loser: a small consolation.
 const PAY = [1, 0.5, 0.3];
 const payFor = (ev, place) => (ev.map === 'strip' ? [1, 0.15] : PAY)[place - 1] || 0;
@@ -14855,6 +15069,12 @@ function startEvent(i) {
     const k = ais.length, sp = roadside(L - 9 - 7 * k, k % 2 ? 2.2 : -2.2);
     RX.grid = {x: sp.x, y: sp.y, h: Math.atan2(sp.dy, sp.dx)};
   }
+  if (ROUTE_OPEN) {   // a point-to-point road: on your own, in the right-hand lane behind the start line; the finish near the far end
+    RX.u0 = 25; RX.uEnd = L - 25; RX.target = RX.uEnd - RX.u0; RX.lap = 0;
+    RX.cps = [0.25, 0.5, 0.75].map(f => RX.u0 + f * RX.target);
+    const sp = roadside(13, 1.6);
+    RX.grid = {x: sp.x, y: sp.y, h: Math.atan2(sp.dy, sp.dx)};
+  }
   if (ev.mp) {   // an online race: the grid in the host's order, two by two
     const k = Math.max(0, MP_RACE.grid.findIndex(g => g.id === MP_RACE.me)), sp = roadside(L - 9 - 7 * k, k % 2 ? 2.2 : -2.2);
     RX.grid = {x: sp.x, y: sp.y, h: Math.atan2(sp.dy, sp.dx)};
@@ -14939,6 +15159,16 @@ function eventTick(dt) {
   else bigMsg('');
   // Your progress: distance down the strip, or laps and distance round the circuit
   if (RX.kind === 'strip') { RX.prog = S.x; RX.lat = S.y; }
+  else if (ROUTE_OPEN) {   // a point-to-point road: progress from the start line, counted only as far as the next gate you owe
+    const u = nearestArc(S.x, S.y), p = pointAt(u);
+    RX.lat = (S.x - p.x) * -p.dy + (S.y - p.y) * p.dx;
+    if (RX.cpNext < 3 && Math.abs(u - RX.cps[RX.cpNext]) < 12 && Math.abs(RX.lat) < CFG.RW + 3) {
+      RX.cpNext++; sfx('clunk');
+      log(RX.cpNext < 3 ? `Checkpoint ${RX.cpNext} of 3.` : 'Checkpoint 3 of 3. Bring it home.', 'ok');
+    }
+    RX.prog = Math.max(0, (RX.cpNext < 3 ? Math.min(u, RX.cps[RX.cpNext] + 12) : u) - RX.u0);
+    if (RX.prog >= RX.target && RX.done === null && RX.lapTimes && !RX.lapTimes.length) RX.lapTimes.push(RX.t);
+  }
   else {
     const u = nearestArc(S.x, S.y), L = RX.L, p = pointAt(u);
     RX.lat = (S.x - p.x) * -p.dy + (S.y - p.y) * p.dx;
@@ -15469,6 +15699,157 @@ const STORY_SCENES = {
   }
 };
 // Ground paint: the start and finish line, and on the strip the lane line and the quarter-mile mark
+// ---------- The racing line (Settings > Racing line, or G while driving) ----------
+// A driving line painted on the road ahead like Gran Turismo's: green where you can stay flat out, yellow where you
+// should lift and coast (just before a braking zone, or holding a steady speed through a long bend), red where you
+// need to be braking. The path is worked out once per map: the road's centerline relaxed toward the smoothest line
+// the road allows (least curvature, so it swings wide, clips the apex and runs out wide again), kept a car's width
+// inside the edges. The colors are worked out every frame from your car and your speed: the fastest speed the bend
+// allows at each point (from the car's grip, sqrt(grip x g / curvature)), the braking envelope worked back from each
+// bend (at 80% of the car's braking, so keyboard stops make it), and your own speed carried forward along the line
+// as if you stayed flat out, so the red starts exactly where you would have to brake at the speed you are doing.
+const RL = {key: null, n: 0, ds: 2, x: null, y: null, vk: null, envKey: null, envF: null, envB: null, col: null};
+const hasRacingLine = () => !(MAP_KIND === 'lot' || MAP_KIND === 'suburb' || MAP_KIND === 'city' || MAP_KIND === 'strip' || MAP_KIND === 'trail' || isFreewayMap());
+const racingLineOn = () => SETTINGS.line !== 'off' && hasRacingLine() && LESSON === null && RACE === null;
+function buildRacingLine() {
+  const L = ROUTE_LEN, loop = !ROUTE_OPEN, night = isNightMap();
+  const half = u => Math.max(0.3, (night ? nightHw(u) : CFG.RW) - 1.25);   // how far the line may stray from the center
+  // Solve coarse to fine (40, 20, 10, 5 m between points): each level relaxes the offsets toward the least-curvature
+  // line, (-p[i-2] + 4p[i-1] + 4p[i+1] - p[i+2]) / 6, a step that spreads slowly, so the coarse levels set the big shape
+  let prev = null;
+  for (const D of [40, 20, 10, 5]) {
+    const n = Math.max(8, Math.round(L / D)), d = L / n, m = loop ? n : n + 1;
+    const cx = new Float64Array(m), cy = new Float64Array(m), nx = new Float64Array(m), ny = new Float64Array(m), hw = new Float64Array(m), o = new Float64Array(m);
+    for (let i = 0; i < m; i++) {
+      const p = pointAt(Math.min(L - 0.01, i * d));
+      cx[i] = p.x; cy[i] = p.y; nx[i] = -p.dy; ny[i] = p.dx; hw[i] = half(i * d);
+      if (prev) { const f = i * d / prev.d, k = Math.floor(f), t = f - k, a = prev.o[Math.min(k, prev.o.length - 1) % prev.o.length], b = prev.o[Math.min(k + 1, prev.o.length - 1) % prev.o.length];
+        o[i] = clamp(a + (b - a) * t, -hw[i], hw[i]); }
+    }
+    const at = j => loop ? ((j % m) + m) % m : clamp(j, 0, m - 1);
+    const iters = D === 5 ? 260 : 160;
+    for (let it = 0; it < iters; it++) for (let i = loop ? 0 : 2; i < (loop ? m : m - 2); i++) {
+      const a = at(i - 2), b = at(i - 1), c = at(i + 1), e = at(i + 2);
+      const tx = (-(cx[a] + nx[a] * o[a]) + 4 * (cx[b] + nx[b] * o[b]) + 4 * (cx[c] + nx[c] * o[c]) - (cx[e] + nx[e] * o[e])) / 6;
+      const ty = (-(cy[a] + ny[a] * o[a]) + 4 * (cy[b] + ny[b] * o[b]) + 4 * (cy[c] + ny[c] * o[c]) - (cy[e] + ny[e] * o[e])) / 6;
+      const want = (tx - cx[i]) * nx[i] + (ty - cy[i]) * ny[i];
+      o[i] = clamp(o[i] + 0.5 * (want - o[i]), -hw[i], hw[i]);
+    }
+    prev = {d, o};
+  }
+  // The line every 2 m along the road, and its curvature (from points 6 m either side, so it is smooth)
+  const ds = RL.ds, n = loop ? Math.floor(L / ds) : Math.floor(L / ds) + 1;
+  const X = new Float32Array(n), Y = new Float32Array(n), K = new Float32Array(n), G = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const u = Math.min(L - 0.01, i * ds), f = u / prev.d, k = Math.floor(f), t = f - k, m = prev.o.length;
+    const a = prev.o[loop ? k % m : Math.min(k, m - 1)], b = prev.o[loop ? (k + 1) % m : Math.min(k + 1, m - 1)];
+    const q = roadside(u, a + (b - a) * t); X[i] = q.x; Y[i] = q.y;
+  }
+  const at = j => loop ? ((j % n) + n) % n : clamp(j, 0, n - 1);
+  for (let i = 0; i < n; i++) {
+    const a = at(i - 3), c = at(i + 3), ax = X[i] - X[a], ay = Y[i] - Y[a], bx = X[c] - X[i], by = Y[c] - Y[i];
+    const cr = ax * by - ay * bx, la = Math.hypot(ax, ay), lb = Math.hypot(bx, by), lc = Math.hypot(X[c] - X[a], Y[c] - Y[a]);
+    K[i] = la && lb && lc ? 2 * Math.abs(cr) / (la * lb * lc) : 0;
+    G[i] = Math.hypot(X[at(i + 1)] - X[i], Y[at(i + 1)] - Y[i]) || ds;   // the real distance to the next point (shorter inside a bend)
+  }
+  const K2 = new Float32Array(n);   // smoothed over about 20 m, so a noisy sample does not punch a hole in the speeds
+  for (let i = 0; i < n; i++) { let a = 0, w = 0; for (let j = -5; j <= 5; j++) { const q = 6 - Math.abs(j); a += K[at(i + j)] * q; w += q; } K2[i] = a / w; }
+  // ...then each point takes the tightest of its neighbors within 10 m, so the smoothing never softens a bend's apex
+  const K3 = new Float32Array(n);
+  for (let i = 0; i < n; i++) { let m = 0; for (let j = -5; j <= 5; j++) m = Math.max(m, K2[at(i + j)]); K3[i] = m; }
+  Object.assign(RL, {n, loop, X, Y, K: K3, G, envKey: null, col: new Uint8Array(n)});
+}
+// What the car can do right now: cornering grip, braking, its power and its top speed in top gear
+function racingLimits() {
+  const sg = surfGrip(), bank = MAP_KIND === 'oval' || MAP_KIND === 'ovalR' ? 1.45 : 1;
+  let lat = 9.81 * Math.min(CFG.muF, CFG.muR) * sg * 0.75 * bank;   // (a margin under the limit, for a person on a keyboard: skid pad bots held 0.71-0.97 of it)
+  if (CFG.trikeTips) lat = Math.min(lat, (CFG.tipAccel || 8) * 0.8);   // three-wheelers and the bike lean over long before the tires go
+  const gripB = (CFG.muF + CFG.muR) / (CFG.muBrake0 || CFG.muF + CFG.muR);
+  const brake = 7.5 * gripB * Math.min(1, sg + 0.1) * (CFG.horse ? 0.45 : 1) * (CFG.brakeMul || 1) * 0.8;
+  let vTop = 90;
+  if (CFG.horse) vTop = CFG.horse.vTop;
+  else if (CFG.ratios && CFG.fd && CFG.r) {
+    const rs = Object.keys(CFG.ratios).filter(k => k !== 'R').map(k => CFG.ratios[k]).filter(x => x > 0);
+    if (rs.length) vTop = CFG.redline * 2 * Math.PI / 60 * CFG.r / (Math.min(...rs) * CFG.fd * (S.low ? 1 : 1));
+  }
+  const share = CFG.drive === 'awd' ? 1 : CFG.drive === 'front' ? CFG.b / CFG.wb : 1 - CFG.b / CFG.wb;
+  const P = (CFG.hpEst || 100) * 745.7 * 0.82 * (S.heatMul || 1), m = CFG.mass + (S.trailerKg || 0);
+  return {lat, brake, vTop, trac: 9.81 * Math.min(CFG.muF, CFG.muR) * sg * share * 0.95, P, m, sg};
+}
+// The braking envelopes: the fastest you can be at each point and still make every bend after it, driving forward
+// along the route (envF) and the other way round (envB, for a free drive the wrong way)
+function racingEnvelope(lim) {
+  const key = [MAP_KIND, lim.lat.toFixed(2), lim.brake.toFixed(2), lim.vTop.toFixed(1)].join();
+  if (RL.envKey === key) return;
+  const n = RL.n, F = new Float32Array(n), B = new Float32Array(n), vk = new Float32Array(n);
+  for (let i = 0; i < n; i++) vk[i] = Math.min(lim.vTop, Math.sqrt(lim.lat / Math.max(RL.K[i], 1e-5)));
+  F.set(vk); B.set(vk);
+  const passes = RL.loop ? 2 : 1;   // (a loop: twice round, so the bends just past the line reach back over it)
+  for (let p = 0; p < passes; p++) for (let j = n - 1; j >= 0; j--) {
+    const nx = j + 1 < n ? j + 1 : RL.loop ? 0 : -1;
+    if (nx >= 0) F[j] = Math.min(F[j], Math.sqrt(F[nx] * F[nx] + 2 * lim.brake * RL.G[j]));
+  }
+  for (let p = 0; p < passes; p++) for (let j = 0; j < n; j++) {
+    const pv = j - 1 >= 0 ? j - 1 : RL.loop ? n - 1 : -1;
+    if (pv >= 0) B[j] = Math.min(B[j], Math.sqrt(B[pv] * B[pv] + 2 * lim.brake * RL.G[pv]));
+  }
+  Object.assign(RL, {envKey: key, envF: F, envB: B, vk});
+}
+const RL_COLS = [[60, 214, 76], [244, 208, 52], [238, 62, 46]];   // green, yellow, red
+function drawRacingLine() {
+  const key = MAP_KIND + ':' + CFG.RW + ':' + ROUTE_LEN.toFixed(1);
+  if (RL.key !== key) { RL.key = key; buildRacingLine(); }
+  if (!RL.n) return;
+  const lim = racingLimits(); racingEnvelope(lim);
+  const n = RL.n, u = nearestArc(S.x, S.y), p = pointAt(u);
+  const dir = Math.cos(S.h) * p.dx + Math.sin(S.h) * p.dy >= 0 || Math.abs(S.v) < 0.5 && !RL.back ? 1 : -1;
+  RL.back = dir < 0;
+  const env = dir > 0 ? RL.envF : RL.envB, i0 = Math.round(u / RL.ds);
+  // Carry your speed forward along the line. Green: flat out (speed grows by the car's power, held by traction, less the
+  // drag). Red: over the envelope, so braking (speed falls along it). Yellow: at the limit of a long bend, holding it
+  const N = Math.min(140, Math.round(Math.max(120, Math.abs(S.v) * 7) / RL.ds)), idx = [], st = [];
+  let vp = Math.abs(S.v);
+  for (let j = 0; j <= N; j++) {
+    let i = i0 + dir * j;
+    if (RL.loop) i = ((i % n) + n) % n; else if (i < 0 || i >= n) break;
+    const nx = RL.loop ? ((i + dir) % n + n) % n : i + dir, dd = RL.G[dir > 0 ? i : Math.max(0, i - 1)];
+    const e = env[i], en = nx >= 0 && nx < n ? env[nx] : e;
+    // (in a bend the tires are busy cornering, so there is less grip left to put the power down: the friction circle)
+    const use = Math.min(0.98, vp * vp * RL.K[i] / (lim.lat / 0.75));
+    const a = Math.min(lim.trac * Math.sqrt(1 - use * use), lim.P / (lim.m * Math.max(vp, 3))) - (0.15 + 0.00035 * (CFG.dragMul || 1) * vp * vp);
+    const vAcc = vp >= lim.vTop ? vp : Math.sqrt(Math.max(0, vp * vp + 2 * a * dd));
+    let s;
+    if (vp >= e - 0.3) {   // on (or over) the envelope: braking if a bend ahead is what holds it down, holding if this bend is
+      s = vp > e + 1 || e < RL.vk[i] - 0.5 ? 2 : 1;   // (too fast for this very bend is braking too)
+      vp = Math.min(vAcc, Math.max(en, Math.sqrt(Math.max(0, vp * vp - 2 * lim.brake * dd))));
+    } else {   // below it: flat out, unless the car has more power than the cornering tires can put down (feed it in: yellow)
+      s = use > 0.65 && lim.P / (lim.m * Math.max(vp, 3)) > lim.trac * Math.sqrt(1 - use * use) * 1.35 ? 1 : 0;
+      vp = Math.min(vAcc, en);
+    }
+    idx.push(i); st.push(s);
+  }
+  // Runs shorter than 6 m take the color before them, so the line does not flicker
+  for (let j = 1; j < st.length; j++) if (st[j] !== st[j - 1]) { let k = j; while (k < st.length && st[k] === st[j]) k++; if (k - j < 3 && k < st.length) for (let q = j; q < k; q++) st[q] = st[j - 1]; }
+  // Lift a moment before every braking zone: the half second of road before the red goes yellow
+  for (let j = 1; j < st.length; j++) if (st[j] === 2 && st[j - 1] !== 2) {
+    const back = Math.round(Math.max(4, Math.abs(S.v) * 0.45) / RL.ds);
+    for (let k = j - 1; k >= Math.max(0, j - back) && st[k] === 0; k--) st[k] = 1;
+  }
+  // Paint it: a ribbon about a meter wide on the road, fading out with distance; the color eases between states
+  const W = 0.6, C = RL_COLS;
+  let cr = null;
+  for (let j = 1; j < idx.length - 1; j++) {
+    const i = idx[j], k = idx[j + 1], c = C[st[j]];
+    cr = cr ? cr.map((v, q) => v + (c[q] - v) * 0.45) : c.slice();
+    if (j < 2) continue;   // (starts just ahead of the car)
+    const dx = RL.X[k] - RL.X[i], dy = RL.Y[k] - RL.Y[i], l = Math.hypot(dx, dy) || 1, ox = -dy / l * W, oy = dx / l * W;
+    const pts = [[RL.X[i] + ox, RL.Y[i] + oy], [RL.X[k] + ox, RL.Y[k] + oy], [RL.X[k] - ox, RL.Y[k] - oy], [RL.X[i] - ox, RL.Y[i] - oy]].map(([x, y]) => proj(x, y, 0.04));
+    if (pts.some(q => !q || q[2] < 1.2)) continue;
+    if (j % 4 === 0 && hiddenByTerrain(RL.X[i], RL.Y[i])) continue;
+    const fade = clamp(1 - j / idx.length, 0, 1);
+    polyFill(pts, `rgba(${cr[0] | 0},${cr[1] | 0},${cr[2] | 0},${(0.3 + 0.4 * fade).toFixed(2)})`);
+  }
+}
 function drawEventMarks() {
   if (RX.kind === 'strip') {
     // the start, the finish (a wide line) and, on a half-mile run, a thin mark at the quarter; the center dashes run on past
@@ -15476,8 +15857,10 @@ function drawEventMarks() {
     if (RX.target > QUARTER + 1) lotPaint(QUARTER, -5, QUARTER, 5, 0.3);
     for (let x = 0; x < RX.target + 200; x += 12) if (Math.abs(x - CAMX) < 260) lotPaint(x, 0, x + 6, 0, 0.2);
   } else {
-    const a = roadside(0.5, -CFG.RW), b = roadside(0.5, CFG.RW);
-    lotPaint(a.x, a.y, b.x, b.y, 1.0);
+    for (const u of ROUTE_OPEN ? [RX.u0, RX.uEnd] : [0.5]) {   // the start line (and on a point-to-point road, the finish)
+      const a = roadside(u, -CFG.RW), b = roadside(u, CFG.RW);
+      if (Math.hypot(a.x - CAMX, a.y - CAMY) < 300) lotPaint(a.x, a.y, b.x, b.y, 1.0);
+    }
     // The checkpoint gates: the one you need next painted bright yellow, the others faint
     RX.cps.forEach((cu, k) => {
       const next = RX.lap >= 0 && k === RX.cpNext, c0 = roadside(cu, -CFG.RW), c1 = roadside(cu, CFG.RW);
