@@ -397,6 +397,7 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
     <div class="lbl" style="margin-top:4px">Gear</div>
     <div class="big" id="gear">N</div>
     <div id="loLamp" hidden style="font:700 11px 'IBM Plex Mono',monospace;color:#fff;background:#2f9e5a;border-radius:3px;padding:1px 5px;width:max-content;margin:2px auto 0">4LO</div>
+    <svg id="hlLamp" viewBox="-12 -9 24 18" width="24" height="18" style="display:none" aria-label="Headlights on"><path d="M2-7C12-7 12 7 2 7Z" fill="#3fcf6a"/><path d="M-1-6L-10-4M-1-2L-10 0M-1 2L-10 4M-1 6L-10 8" stroke="#3fcf6a" stroke-width="2.2" stroke-linecap="round"/></svg>
     <svg id="tracLamp" viewBox="-12 -12 24 31" width="26" height="30" style="display:none" aria-label="Traction control or ABS working"><path d="M-9 1L-7-6Q0-9 7-6L9 1V5H-9Z" fill="#ff8a1a"/><rect x="-9" y="5" width="4" height="3" fill="#ff8a1a"/><rect x="5" y="5" width="4" height="3" fill="#ff8a1a"/><rect x="-5.5" y="-5" width="11" height="3.5" fill="#1a1208"/><path d="M-8 10C-4 12-9 14-5 17M4 10C8 12 3 14 7 17" stroke="#ff8a1a" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>
   </div>
 </div>
@@ -4294,16 +4295,25 @@ function hoofbeats() {
 // 0.55 s either way). celPop() is how far up the lamps of the Celica being drawn are, eased: your own follow the switch,
 // any other Celica has them up at night. While they are down there is no headlight glow and no beams on the road.
 const POPUP_TIME = 0.55;
-function popupKey() {
-  if (CFG.body !== 'celica' || SHOWCASE) return;
-  S.popOn = !S.popOn; sfx('popup');
-  log(S.popOn ? 'Headlights up.' : 'Headlights down.');
+// Headlights on every car (L, the 'lights' action): S.lightsOn is the switch. A drive starts with them on in the evening
+// and at night (lightsInit), off by day. On the Celica the pop-ups follow the switch (S.popOn) and the lamps shine once
+// they are up. Other cars have theirs on from the evening (isDusk). The horse and Boom have none.
+const isDark = () => !SHOWCASE && (isNightMap() || todNow() === 'night');
+const isDusk = () => !SHOWCASE && (isDark() || todNow() === 'evening');
+function lightsInit() { S.lightsOn = isDusk() && !CFG.horse; S.popOn = S.lightsOn; S.pop = S.lightsOn ? 1 : 0; }
+const ownLightsLit = () => !!S.lightsOn && !CFG.horse && (CFG.body !== 'celica' || (S.pop || 0) > 0.85);   // (the pop-ups must be up)
+function lightsKey() {
+  if (SHOWCASE || !S) return;
+  if (CFG.horse) { log(CFG.horse.biped ? 'Boom has no headlights.' : 'No headlights on a horse.'); return; }
+  S.lightsOn = !S.lightsOn;
+  if (CFG.body === 'celica') { S.popOn = S.lightsOn; sfx('popup'); } else sfx('switch');
+  log(S.lightsOn ? (CFG.body === 'celica' ? 'Headlights up.' : 'Headlights on.') : CFG.body === 'celica' ? 'Headlights down.' : 'Headlights off.');
 }
 function popupStep(dt) { S.pop = clamp((S.pop || 0) + (S.popOn ? 1 : -1) * dt / POPUP_TIME, 0, 1); }
 const popEase = t => t * t * t * (t * (t * 6 - 15) + 10);   // smootherstep: the motor eases them off the stops and back on
 function celPop() {
   if (DRAW_PLAYER && !SHOWCASE) return popEase(S.pop || 0);
-  return (isNightMap() || S.tod === 'night') && !SHOWCASE ? 1 : 0;
+  return isDusk() ? 1 : 0;
 }
 function sfx(type, amount) {
   if (!AU) return;
@@ -4444,6 +4454,7 @@ function sfx(type, amount) {
     burst(0.05, 1500, 1.2, 0.3, 'bandpass', 0.54); burst(0.09, 150, 0.7, 0.45, 'lowpass', 0.54);
     return;
   }
+  if (type === 'switch') { burst(0.012, 3400, 2.5, 0.5); burst(0.03, 1100, 1.6, 0.3, 'bandpass', 0.008); return; }   // the light switch: a small plastic click
   if (type === 'hop') { burst(0.28, 900, 0.8, 1.0); burst(0.06, 4000, 1.5, 0.7); burst(0.18, 90, 0.7, 1.2, 'lowpass'); return; }   // a pneumatic blast: whoosh, crack and a thump
   if (type === 'clunk') { burst(0.07, 1800, 1.2, 0.6); burst(0.14, 120, 0.7, 0.9, 'lowpass'); }
   // The first crunch: a metal clank that rings, with a thud through the transmission
@@ -6545,27 +6556,14 @@ const TOD = {
 const todNow = () => SHOWCASE || isNightMap() ? 'day' : S.tod || 'day';
 function drawTodGrade() {
   const t = TOD[todNow()];
-  if (!t.mul) return;
+  if (!t.mul) { drawLampQueue(); return; }
   const P = VIEW_PAD + 2;
   ctx.save();
   ctx.globalCompositeOperation = 'multiply';
   ctx.fillStyle = `rgb(${t.mul})`; ctx.fillRect(-P, -P, VW + 2 * P, VH + 2 * P);
-  if (t.lights && !CFG.horse && (CFG.body !== 'celica' || (S.pop || 0) > 0.85)) {   // two headlight beams along the road ahead, brightest near the car
-    ctx.globalCompositeOperation = 'lighter';
-    const c = Math.cos(S.h), s = Math.sin(S.h), rx = -s, ry = c, steps = 40, near = VIEW === 'cockpit' ? 3 : 4.5;   // (in the chase view the beams start past the nose, not over the truck)
-    for (const side of [-0.7, 0.7]) {
-      let prev = null;
-      for (let k = 0; k <= steps; k++) {
-        const d = near + (k / steps) ** 1.6 * 42, hw = 0.5 + d * 0.11;
-        const pl = proj(S.x + c * d + rx * (side * 0.5 + side * d * 0.04 - hw), S.y + s * d + ry * (side * 0.5 + side * d * 0.04 - hw), 0);
-        const pr = proj(S.x + c * d + rx * (side * 0.5 + side * d * 0.04 + hw), S.y + s * d + ry * (side * 0.5 + side * d * 0.04 + hw), 0);
-        const cur = pl && pr ? [pl, pr, d] : null;
-        if (prev && cur) polyFill([prev[0], prev[1], cur[1], cur[0]], `rgba(255,240,200,${0.2 * (1 - prev[2] / 46) ** 1.5})`);
-        prev = cur;
-      }
-    }
-  }
   ctx.restore();
+  if (t.lights) drawHeadBeams(true);   // a warm fill in the beams
+  drawLampQueue();   // the lamps themselves glow over the grade
 }
 function drawSky() {
   // The view spans VW / F radians of the panorama, which is a full turn across SKY_W pixels
@@ -7415,6 +7413,9 @@ function drawShapeModelRaw(car) {
     wc: ['#7e7f7b', '#9a9b97', '#7e7f7b'],   // silver plastic wheel covers
     ...BOOM_LOOK
   };
+  // Lit lamps: the headlamp lenses white-hot, the tail lamps a brighter red
+  if (!SHOWCASE && (DRAW_PLAYER ? ownLightsLit() : isDusk() && (car.body !== 'celica' || celPop() > 0.85))) { look.hl = [blk[0], '#fff8e0', '#ffffff']; look.pl = [blk[0], '#fff8e0', '#ffffff']; look.hlt = ['#fff8e0', '#ffffff', '#ffffff']; look.pu = ['#1d2630', '#2a3440', '#ffffff']; }
+  if (!SHOWCASE && (DRAW_PLAYER ? S.lightsOn || (NIGHT_CAR && NIGHT_CAR.brake) : isDusk())) look.tl = ['#e0301e', '#f04a34', '#ff5a3c'];
   // The rider: helmet or cap, jacket, trousers and gloves (or bare hands), in the machine's own colors
   const R = car.rider || {hat: '#c4161c', top: '#2c4a7a', legs: '#3a4f6e', hands: '#1a1a1a'}, sh3 = c => [c, tint(c, 0.12), tint(c, -0.15)];
   Object.assign(look, {rh: sh3(R.hat), rj: sh3(R.top), rp: sh3(R.legs), rs: sh3(R.hands)});
@@ -7590,6 +7591,7 @@ function drawModelOf(b) {
   else if (CARS[b] && CARS[b].shape) queued(() => drawShapeModelRaw(CARS[b]));
   else drawTruckModel();
   if (night) { NIGHT_K = null; drawCarLights(b); }
+  else if (!SHOWCASE && (DRAW_PLAYER ? S.lightsOn || (NIGHT_CAR && NIGHT_CAR.brake) : isDusk())) drawCarLights(b, true);   // (glowing over the time of day's grade)
   RIGID = null;
 }
 // The player's car from outside, whichever it is
@@ -9059,12 +9061,15 @@ function drawGlow(x, y, z, rad, r, g, b, alpha = 1) {
   const R = Math.max(1.5, rad * F / p[2]);
   ctx.globalAlpha = alpha; ctx.drawImage(glowSprite(r, g, b), p[0] - R, p[1] - R, R * 2, R * 2); ctx.globalAlpha = 1;
 }
-// Where a model's lamps are, from its parts list (cached per car): nose, tail, how far apart, how high
+// Where a model's lamps are, from its parts list (cached per car): the headlamps (hl, hlt, pl parts at the front) and
+// tail lamps (tl parts at the back), each at its own spot, with the old nose / tail / spread figures as a fallback
 const LAMP_SPOTS = new Map();
 function lampSpots(b) {
   let s = LAMP_SPOTS.get(b);
   if (s) return s;
-  const C = CARS[b], sh = C.shape || C.sideShape || C.cab3d, parts = sh && sh.parts ? sh.parts : [];
+  const C = CARS[b], sh = C.shape || C.sideShape || C.cab3d;
+  let parts = sh && sh.parts ? sh.parts : [];
+  if (b === 'celica') parts = parts.concat(CEL_POP_BOXES);   // (its lamps are in the raised pop-ups)
   let fr = 2.1, re = -2.1, wide = 0.85, z = 0.72;
   if (parts.length) {
     fr = Math.max(...parts.map(q => q[2])); re = Math.min(...parts.map(q => q[1]));
@@ -9073,22 +9078,135 @@ function lampSpots(b) {
     const hl = parts.find(q => q[0] === 'pl') || parts.find(q => q[0] === 'hl' || q[0] === 'hlt');
     if (hl) z = (hl[5] + hl[6]) / 2;
   }
-  s = {fr, re, v: sh && sh.trike ? 0.01 : wide * 0.72, z};
+  const trike = sh && (sh.trike || sh.bike), v = trike ? 0.01 : wide * 0.72;
+  // Each lamp: its front (or back) face, the middle of its width and height; a lamp across the whole car counts as two
+  const spots = (kinds, front) => {
+    const out = [];
+    for (const q of parts) {
+      if (!kinds.includes(q[0]) || (front ? q[2] <= 0.3 : q[1] >= -0.3)) continue;
+      const u = front ? q[2] + 0.01 : q[1] - 0.01, zz = (q[5] + q[6]) / 2;
+      const vv = q[3] < 0 && q[4] > 0 && !trike ? [q[3] * 0.8, q[4] * 0.8] : [(q[3] + q[4]) / 2];
+      for (const w of vv) if (!out.some(o => Math.abs(o.v - w) < 0.18 && Math.abs(o.z - zz) < 0.2)) out.push({u, v: w, z: zz});
+    }
+    return out.slice(0, 4);
+  };
+  let fronts = spots(['pl'], true);
+  if (!fronts.length) fronts = spots(['hl', 'hlt'], true);
+  if (!fronts.length) fronts = (trike ? [0] : [-v, v]).map(w => ({u: fr, v: w, z}));
+  let rears = spots(['tl'], false);
+  if (!rears.length) rears = (trike ? [0] : [-v, v]).map(w => ({u: re, v: w, z}));
+  const hv = Math.max(0.3, ...fronts.map(f => Math.abs(f.v)));
+  s = {fr, re, v, z, fronts, rears, hv};
   LAMP_SPOTS.set(b, s);
   return s;
 }
-// The lamps of the car being drawn (posed in S): headlights toward you, tail lights from behind, brightening under braking
-function drawCarLights(b) {
+// The lamps of the car being drawn (posed in S): headlights toward you, tail lights from behind, brightening under braking.
+// In Midnight City they are drawn in the world (depth tested on WebGL); elsewhere (post) they are queued and painted after
+// the time of day's grade, which would otherwise dim them like everything else, with their size and strength set by how
+// dark it is (small and soft by day).
+const LAMP_Q = [];
+function drawCarLights(b, post) {
   const s = lampSpots(b), c = Math.cos(S.h), sn = Math.sin(S.h), o = NIGHT_CAR || {}, dx = CAMX - S.x, dy = CAMY - S.y, d = Math.hypot(dx, dy) || 1, cs = (dx * c + dy * sn) / d;
-  const R = RIGID, at = (u, v) => { if (!R) return [S.x + c * u - sn * v, S.y + sn * u + c * v, 0]; const q = rigidPt(R, u, v, s.z); return [q[0], q[1], q[2] - elev(q[0], q[1]) - s.z]; };   // (the third: how far the body's frame puts it from the ground's height)
-  const prev = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter';
-  const front = b !== 'celica' || celPop() > 0.85;   // (a Celica's lamps only shine while its pop-ups are up)
-  for (const v of s.v < 0.1 ? [0] : [-s.v, s.v]) {
-    if (cs > -0.15 && front) { const q = at(s.fr, v); drawGlow(q[0], q[1], s.z + q[2], 0.35 + 1.2 * Math.max(0, cs), 255, 236, 190, 0.45 + 0.55 * Math.max(0, cs)); }
-    if (cs < 0.15) { const q = at(s.re, v); drawGlow(q[0], q[1], s.z + 0.04 + q[2], o.brake ? 1.05 : 0.5, 255, 44, 36, o.brake ? 1 : 0.8); }
-    if (o.blink && Math.sign(v) === o.blink && Math.floor(performance.now() / 330) % 2) { const q = at(cs > 0 ? s.fr : s.re, v * 1.08); drawGlow(q[0], q[1], s.z + q[2], 0.6, 255, 170, 30); }
+  if (post && !DRAW_PLAYER && hiddenByTerrain(S.x, S.y)) return;
+  const R = RIGID, at = (L) => { if (!R) return [S.x + c * L.u - sn * L.v, S.y + sn * L.u + c * L.v, L.z]; const q = rigidPt(R, L.u, L.v, L.z); return [q[0], q[1], q[2] - elev(q[0], q[1])]; };
+  const front = DRAW_PLAYER ? ownLightsLit() : b !== 'celica' || celPop() > 0.85;   // (a Celica's lamps only shine while its pop-ups are up)
+  const tails = DRAW_PLAYER ? !!S.lightsOn : true, dark = isDark() ? 1 : isDusk() ? 0.6 : 0.3, face = Math.max(0, cs);
+  const glow = (q, rad, r, g, bl, a, flare) => {
+    if (post || flare) LAMP_Q.push({x: q[0], y: q[1], z: q[2], rad: post ? rad : 0, r, g, b: bl, a, flare: flare || 0});
+    if (!post) drawGlow(q[0], q[1], q[2], rad, r, g, bl, a);
+  };
+  const prev = ctx.globalCompositeOperation; if (!post) ctx.globalCompositeOperation = 'lighter';
+  if (cs > -0.15 && front) for (const L of s.fronts) {
+    const q = at(L);
+    glow(q, (0.22 + 1.05 * face) * (0.45 + 0.55 * dark), 255, 238, 200, (0.35 + 0.65 * face) * (0.4 + 0.6 * dark), face > 0.35 && dark > 0.5 ? face * dark : 0);
   }
+  if (cs < 0.15 && (tails || o.brake)) for (const L of s.rears) {
+    const q = at(L), br = o.brake ? 1 : 0;
+    glow(q, (tails ? 0.42 : 0) * (0.5 + 0.5 * dark) + br * 0.55, 255, 40, 30, Math.min(1, (tails ? 0.75 * (0.4 + 0.6 * dark) : 0) + br * 0.6));
+  }
+  if (o.blink && Math.floor(performance.now() / 330) % 2) for (const L of cs > 0 ? s.fronts : s.rears) if (Math.sign(L.v) === o.blink) { const q = at({u: L.u, v: L.v * 1.08, z: L.z}); glow(q, 0.6, 255, 170, 30, 1); }
   ctx.globalCompositeOperation = prev;
+}
+// Glow sprites for lamps: a white-hot core in the lamp's color, and a long thin flare for a headlight looking at you
+const LAMP_SPRITES = new Map();
+function lampSprite(r, g, b) {
+  const key = r + ',' + g + ',' + b;
+  let c = LAMP_SPRITES.get(key);
+  if (!c) {
+    c = document.createElement('canvas'); c.width = c.height = 96;
+    const x = c.getContext('2d'), gr = x.createRadialGradient(48, 48, 0, 48, 48, 48);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.07, `rgba(${Math.min(255, r + 60)},${Math.min(255, g + 60)},${Math.min(255, b + 60)},0.95)`);
+    gr.addColorStop(0.2, `rgba(${r},${g},${b},0.5)`); gr.addColorStop(0.45, `rgba(${r},${g},${b},0.14)`); gr.addColorStop(1, `rgba(${r},${g},${b},0)`);
+    x.fillStyle = gr; x.fillRect(0, 0, 96, 96);
+    LAMP_SPRITES.set(key, c);
+  }
+  return c;
+}
+let FLARE_SPRITE = null;
+function flareSprite() {
+  if (FLARE_SPRITE) return FLARE_SPRITE;
+  const c = document.createElement('canvas'); c.width = 256; c.height = 16;
+  const x = c.getContext('2d'); x.scale(16, 1);
+  const gr = x.createRadialGradient(8, 8, 0, 8, 8, 8);
+  gr.addColorStop(0, 'rgba(255,250,235,0.9)'); gr.addColorStop(0.25, 'rgba(220,230,255,0.35)'); gr.addColorStop(1, 'rgba(200,215,255,0)');
+  x.fillStyle = gr; x.fillRect(0, 0, 16, 16);
+  return (FLARE_SPRITE = c);
+}
+// Paint the queued lamps (after the grade, so they keep their own brightness)
+function drawLampQueue() {
+  if (!LAMP_Q.length) return;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (const L of LAMP_Q) {
+    const p = proj(L.x, L.y, L.z);
+    if (!p || p[2] > 400) continue;
+    if (L.rad) { const R = Math.max(1.5, L.rad * F / p[2]); ctx.globalAlpha = Math.min(1, L.a); ctx.drawImage(lampSprite(L.r, L.g, L.b), p[0] - R, p[1] - R, R * 2, R * 2); }
+    if (L.flare) { const R = Math.max(4, 2.6 * F / p[2]); ctx.globalAlpha = 0.55 * L.flare; ctx.drawImage(flareSprite(), p[0] - R * 2, p[1] - R * 0.09, R * 4, R * 0.18); }
+  }
+  ctx.globalAlpha = 1; ctx.restore();
+  LAMP_Q.length = 0;
+}
+// Headlight beams on the ground: a pool of light from the two lamps, brightest a few meters ahead, spreading wider and
+// fading by about 50 m, reaching a little further on the right (the curb side of a low beam). It is painted in thin
+// slices along its length, each with a soft profile across, so it has no steps. On the ground (before anything stands on
+// it) it brightens what is there by color dodge, so pale paint lights up more than dark asphalt, the way light really
+// falls on things; on Midnight City a faint warm fill is added. After the night grade (post) a faint warm fill again,
+// since the moonlight's blue would otherwise tint the whole pool.
+function drawBeam(x, y, h, front, hv, power, post) {
+  const c = Math.cos(h), s = Math.sin(h), rx = -s, ry = c, N = LOWG() ? 16 : 30, far = 58;
+  const pts = [];
+  for (let k = 0; k <= N; k++) {
+    const d = 0.6 + far * (k / N) ** 1.5, w = hv + 0.6 + 9.5 * (1 - Math.exp(-d / 13)), wl = w * (1 - 0.3 * smooth01(20, 45, d));
+    const bx = x + c * (front + d), by = y + s * (front + d);
+    const L = proj(bx - rx * wl, by - ry * wl, 0.02), Rr = proj(bx + rx * w, by + ry * w, 0.02);
+    const I = smooth01(0, 4, d) / (1 + (d / 24) ** 2) * (1 - smooth01(38, far, d)), lk = 1 - 0.55 * smooth01(24, 48, d);
+    pts.push(L && Rr ? {L, R: Rr, I, lk} : null);
+  }
+  const night = isNightMap();
+  ctx.save();
+  const pass = (op, col, k) => {
+    ctx.globalCompositeOperation = op;
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i];
+      if (!a || !b) continue;
+      const I = (a.I + b.I) / 2 * power * k, lk = (a.lk + b.lk) / 2;
+      if (I < 0.004) continue;
+      const mL = [(a.L[0] + b.L[0]) / 2, (a.L[1] + b.L[1]) / 2], mR = [(a.R[0] + b.R[0]) / 2, (a.R[1] + b.R[1]) / 2];
+      const g = ctx.createLinearGradient(mL[0], mL[1], mR[0], mR[1]), A = v => `rgba(${col},${Math.min(1, v).toFixed(3)})`;
+      g.addColorStop(0, A(0)); g.addColorStop(0.12, A(0.35 * I * lk)); g.addColorStop(0.3, A(0.85 * I * lk)); g.addColorStop(0.42, A(I * lk)); g.addColorStop(0.5, A(0.95 * I)); g.addColorStop(0.6, A(I)); g.addColorStop(0.78, A(0.8 * I)); g.addColorStop(0.9, A(0.38 * I)); g.addColorStop(1, A(0));
+      polyFill([a.L, a.R, b.R, b.L], g);
+    }
+  };
+  if (post) pass('lighter', '255,226,180', 0.07);
+  else { pass('color-dodge', night ? '215,198,150' : '212,196,140', 1.15); if (night) pass('lighter', '255,230,186', 0.08); }
+  ctx.restore();
+}
+// Every lit car's beams, once it is dark: yours (if switched on), Midnight City's traffic and the racers near the camera
+function drawHeadBeams(post) {
+  if (SHOWCASE || !isDark() || (post && isNightMap())) return;
+  const tun = isNightMap() && nightCover(S.x, S.y);
+  if (ownLightsLit()) { const L = lampSpots(CFG.body); drawBeam(S.x, S.y, S.h, L.fr, L.hv, tun ? 1.35 : 1, post); }
+  for (const t of S.ntr || []) if (!t.wreck && t.d < 90 && t.x !== undefined) drawBeam(t.x, t.y, t.h, 2, 0.7, 0.7, post);
+  if (EVT !== null && RX && RX.ais) for (const ai of RX.ais) { const p = aiPose(ai); if (Math.hypot(p.x - CAMX, p.y - CAMY) < 90) drawBeam(p.x, p.y, p.h, 2, 0.7, 0.75, post); }
 }
 // Light thrown on the road: reflections of lamps and neon on the damp road, every car's headlight beams, racers' underglow
 function drawNightGround() {
@@ -9130,24 +9248,10 @@ function drawNightGround() {
     for (const q of D.signs) streak(q.x, q.y, 6, 2.6, q.col[0], q.col[1], q.col[2], 0.34);
   }
   ctx.globalAlpha = 1;
-  const beam = (x, y, h, front, wide, power) => {
-    const cc = Math.cos(h), sn = Math.sin(h), at = (u, v) => proj(x + cc * u - sn * v, y + sn * u + cc * v, 0.02);
-    // Two soft wedges of light, each fading out along its length (flat layers showed as steps)
-    for (const [len, w1, al] of [[26, wide + 3.2, 0.2], [44, wide + 6.5, 0.09]]) {
-      const q = [at(front, -wide), at(front, wide), at(front + len, w1), at(front + len, -w1)];
-      if (q.some(p => !p)) continue;
-      const g = ctx.createLinearGradient(0, (q[0][1] + q[1][1]) / 2, 0, (q[2][1] + q[3][1]) / 2);
-      g.addColorStop(0, `rgba(255,232,186,${al * power})`); g.addColorStop(0.6, `rgba(255,232,186,${al * power * 0.45})`); g.addColorStop(1, 'rgba(255,232,186,0)');
-      polyFill(q, g);
-    }
-  };
   if (!SHOWCASE) {
-    beam(S.x, S.y, S.h, lampSpots(CFG.body).fr, 0.8, nightCover(S.x, S.y) ? 1.9 : 1.15);
-    for (const t of S.ntr || []) if (!t.wreck && t.d < 90 && t.x !== undefined) beam(t.x, t.y, t.h, 2, 0.8, 0.8);
     if (EVT !== null && RX) for (const ai of RX.ais) {
       const p = aiPose(ai), d = Math.hypot(p.x - CAMX, p.y - CAMY);
       if (d > 140) continue;
-      if (d < 90) beam(p.x, p.y, p.h, 2, 0.8, 0.9);
       // The racers' underglow: a pool of color under the car
       const cc = Math.cos(p.h), sn = Math.sin(p.h), ring = k => Array.from({length: 12}, (_, i) => { const a = i / 12 * Math.PI * 2, u = Math.cos(a) * 3.1 * k, v = Math.sin(a) * 1.75 * k; return proj(p.x + cc * u - sn * v, p.y + sn * u + cc * v, 0.03); });
       const [r, g, b] = ai.glow || [47, 230, 255];
@@ -10857,6 +10961,7 @@ function draw(dt) {
   if (!SHOWCASE && EVT !== null) drawEventMarks();
   if (MAP_KIND === 'suburb') drawSuburbMarks();
   if (isNightMap()) drawNightGround();
+  drawHeadBeams();   // headlight beams lighting the ground
   if (!SHOWCASE && racingLineOn()) drawRacingLine();   // the GT-style driving line
   // Standing objects, far to near
   const items = [];
@@ -11061,12 +11166,21 @@ function clusterGear(x, y, size) {
   if (S.low) lamp('4LO', '#2f9e5a', trac ? 1 : 0);   // the transfer case in low range
   else if (S.fwd) lamp('4WD', '#2f9e5a', trac ? 1 : 0);   // a part-time transfer case in 4H
   if (S.regenMode) lamp('REGEN', S.regenOn ? '#2f9e5a' : '#25502f', trac ? 1 : 0);   // Greta's regen mode (bright while it is charging)
+  if (S.lightsOn && !CFG.horse) headlampIcon(x + size * 1.5, y + size * 0.72, size * 0.9);   // the green headlight symbol
   // VTEC light on the other side, lit while the engine is on the high cam
   if (S.vtec) {
     rrect(x - size * 2.25, y - size * 0.32, size * 1.5, size * 0.64, size * 0.12, '#3fa34d');
     ctx.fillStyle = '#fff'; ctx.font = `700 ${Math.round(size * 0.38)}px "IBM Plex Mono", monospace`;
     ctx.fillText('VTEC', x - size * 1.5, y + size * 0.02);
   }
+}
+// The headlight symbol in green: a lens shape with four beams to its left, centered on (x, y), s across
+function headlampIcon(x, y, s) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s / 24, s / 24);
+  ctx.fillStyle = '#3fcf6a'; ctx.strokeStyle = '#3fcf6a'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(2, -7); ctx.bezierCurveTo(12, -7, 12, 7, 2, 7); ctx.closePath(); ctx.fill();
+  for (const yy of [-6, -2, 2, 6]) { ctx.beginPath(); ctx.moveTo(-1, yy); ctx.lineTo(-10, yy + 2); ctx.stroke(); }
+  ctx.restore();
 }
 // Whether the traction light is on: ABS or traction control working now, or within the last 3 seconds
 const tractionLit = () => !!(CFG.abs || CFG.tcs || (CFG.electric && !CFG.horse)) && S.tracT !== undefined && S.t - S.tracT < 3;
@@ -12006,7 +12120,8 @@ function hud() {
   $('rpm').textContent = Math.round(S.rpm) + ' rpm';
   $('gear').textContent = S.gear === 0 ? 'N' : S.gear === -1 ? 'R' : CFG.cvt ? 'D' : CFG.auto ? 'D' + (S.agear || 1) : S.gear;
   $('loLamp').hidden = !S.low && !S.fwd; $('loLamp').textContent = S.low ? '4LO' : '4WD';
-  $('tracLamp').style.display = tractionLit() ? '' : 'none';   // (an SVG ignores the hidden property, so its display is set)
+  $('tracLamp').style.display = tractionLit() ? '' : 'none';
+  $('hlLamp').style.display = S.lightsOn && !CFG.horse ? '' : 'none';   // (an SVG ignores the hidden property, so its display is set)
   $('needle').setAttribute('transform', `rotate(${-135 + clamp(S.rpm / CFG.gaugeMax, 0, 1) * 270} 100 100)`);
   $('pc').style.height = (S.clutch * 100) + '%';
   $('pt').style.height = (S.thr * 100) + '%';
@@ -12302,6 +12417,7 @@ function reset() {
   S.trailerKg = !CAREER_CAR && CFG.semi && !(TT_USED && TT_USED.mods && TT_USED.mods.trailer === false) ? SEMI_TRAILER.kg : 0;   // the semi's trailer: hitched unless its box is unticked
   S.rain = TT_RAIN ? 1 : 0;   // the garage's weather
   S.tod = TT_TIME;            // and its time of day
+  lightsInit();               // (headlights on if it is getting dark)
   if (ROUTE && ROUTE[0]) { S.x = ROUTE[0][0]; S.y = ROUTE[0][1]; }   // on the start line (the speedway's is mid-straight)
   if (ROUTE_OPEN) { const q = roadside(14, 1.6); S.x = q.x; S.y = q.y; S.h = Math.atan2(q.dy, q.dx); }   // Old Notch Road: in the right-hand lane, past the barricade
   if (TT_MAP === 'lot') { S.x = 12; S.y = 8; S.h = 0; }   // free drive on the lot starts on the long south lane
@@ -12383,7 +12499,7 @@ const ACTIONS = [['throttle', 'Throttle', 'KeyW'], ['brake', 'Brake / rein back'
   ['clutch', 'Clutch', 'ShiftLeft'], ['crank', 'Start / stop the engine', 'KeyI'], ['ebrake', 'E-brake / handbrake', 'Space'],
   ...[1, 2, 3, 4, 5, 6, 7, 8].map(n => ['g' + n, 'Gear ' + n, 'Digit' + n]), ['rev', 'Reverse', 'KeyR'], ['neutral', 'Neutral', 'KeyN'],
   ['x', 'Nitrous / thrusters / assist motor', 'KeyX'], ['h', 'Special ability', 'KeyH'], ['holdThr', 'Hold the throttle', 'KeyK'], ['holdClu', 'Hold the clutch', 'KeyJ'],
-  ['lights', 'Headlights (pop-ups)', 'KeyL'], ['view', 'Cockpit / chase camera', 'KeyV'], ['line', 'Racing line on / off', 'KeyG'], ['units', 'mph / km/h', 'KeyM'], ['fs', 'Full screen', 'KeyF']];
+  ['lights', 'Headlights on / off', 'KeyL'], ['view', 'Cockpit / chase camera', 'KeyV'], ['line', 'Racing line on / off', 'KeyG'], ['units', 'mph / km/h', 'KeyM'], ['fs', 'Full screen', 'KeyF']];
 const FIXED_KEYS = ['Escape', 'Backquote', 'Backspace', 'Enter', 'Tab', 'MetaLeft', 'MetaRight'];
 let KEYMAP = null, SET_CAPTURE = null;
 const bindOf = id => (SETTINGS.binds || {})[id] || ACTIONS.find(a => a[0] === id)[2];
@@ -12616,7 +12732,7 @@ addEventListener('keydown', e => {
       break;
     // H: the Tesla's hop; on Greta it switches her regen mode (the rear motor braking hard to charge) on or off
     case 'KeyH': if (e.repeat) break; if (CFG.partTime) transferKey(); else if (CFG.lowRange) lowRangeKey(); else if (CFG.horse && CFG.horse.biped) { /* Boom: held, it curls him into a ball (horseStride) */ } else if (CFG.rearAssist) { S.regenMode = !S.regenMode; log(S.regenMode ? 'Regen mode: the rear motor slows the car and charges the battery. Any throttle ends it.' : 'Regen mode off.', 'ok'); } else hop(); break;
-    case 'KeyL': if (!e.repeat) popupKey(); break;   // the Celica's pop-up headlamps
+    case 'KeyL': if (!e.repeat) lightsKey(); break;   // headlights on and off (the Celica's pop-ups)
     case 'KeyV': if (S.tip) { S.tipCam = !S.tipCam; break; } VIEW = VIEW === 'cockpit' ? 'chase' : VIEW === 'chase' ? 'cinema' : 'cockpit'; camS = null; break;
     case 'KeyG': if (!e.repeat) { SETTINGS.line = SETTINGS.line === 'off' ? 'on' : 'off'; saveSettings(); log(SETTINGS.line === 'off' ? 'Racing line off.' : hasRacingLine() ? 'Racing line on: green flat out, yellow lift, red brake.' : 'Racing line on (not on this map).'); } break;
     case 'KeyM': toggleUnits(); break;
@@ -15243,6 +15359,7 @@ function startEvent(i) {
   S = newState();
   S.engineOn = true; S.rpm = CFG.idle; S.started = true;   // on the grid with the engine running
   S.tod = ev.tod || 'day';   // the time of day (a timed run or ghost race carries the garage's)
+  lightsInit();
   S.rain = ev.rain || 0;   // a wet race: less grip for everyone (see tireGrip), spray and rain on screen
   camS = null; THR_HOLD = null; CLU_HOLD = null; DUST.length = 0; EXHAUST.length = 0;
   $('log').innerHTML = '';
