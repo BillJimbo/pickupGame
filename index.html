@@ -901,6 +901,12 @@ function boomParts(ph, sp, ball, ballA) {
   return P;
 }
 // Boom's colors (beyond the fur, which is the paint): [top, side, front] shades for the 3D model, and flat ones for cards
+// Decals (a rally livery): thin boxes laid a centimeter or so over the panels. dw white, dy yellow, dr red, dk black,
+// dn a number in black on a white panel (drawn after it), mf mud flaps; on the roof rd a white panel and rn its number;
+// db a banner across the top of the rear window. The side ones (DECAL_SIDE) are drawn after the body, near side only
+const DECAL_COLS = {dw: '#f4f4f0', dy: '#f2c230', dr: '#d42a1e', dk: '#151515', dn: '#151515', mf: '#c8241a', rd: '#f4f4f0', rn: '#151515', db: '#f2c230'};
+const DECAL_LOOK = Object.fromEntries(Object.entries(DECAL_COLS).map(([k, c]) => [k, [tint(c, -0.06), c, tint(c, -0.12)]]));
+const DECAL_SIDE = {dw: 1, dy: 1, dr: 1, dk: 1, dn: 1};
 const BOOM_COLS = {qt: '#2f8cff', qb: '#46597a', sn: '#d8b48a', ft: '#3a2a22', bd: '#e0a82a', gl: '#e8902a'};
 const BOOM_LOOK = Object.fromEntries(Object.entries(BOOM_COLS).map(([k, c]) => [k, [tint(c, 0.12), c, tint(c, -0.15)]]));
 const BOOM_SHAPE = () => boomParts(S.gaitPh || 0, Math.abs(S.v), !!S.ball, S.ballA || 0);
@@ -1576,6 +1582,44 @@ Object.assign(CARS, {
       sym('tl', -2.19, -2.17, 0.4, 0.84, 0.62, 0.8), full('k', -2.2, -2.12, 0.82, 0.3, 0.42))},
     ix: {dash: '#1b1b1e', trim: '#26262a', hoodY: 0.655, wheel: 3, cluster: 'pod'}
   }),
+  // The 1999 Impreza WRX STI (GC8, Version VI), in a rally livery of our own: the hand-assembled EJ207 turbo boxer
+  // (280 PS, 353 Nm, revving to 8,000), a close-ratio five-speed with a 4.44 final drive, the driver-controlled center
+  // differential biased to the rear, the tall wing, a roof vent, gold wheels, a four-lamp rally pod, mud flaps, door and
+  // roof numbers and sponsor-style blocks (made-up shapes, no real team's colors or names)
+  sti99: rosterCar('sti99', {
+    short: 'Impreza WRX STI', year: 1999, drive: 'awd', awdFront: 0.36, mass: 1270, r: 0.31, fd: 4.444, gears: [3.083, 2.062, 1.545, 1.151, 0.825], rev: 3.416,
+    hp: 276, hpRpm: 6500, peakTq: 353, tqPeak: 4000, idle: 850, redline: 8000, gaugeMax: 9000, wb: 2.52, front: 0.6, cyl: 4, inertia: 4.5,
+    grip: [0.87, 1.01], eyeH: 1.05, paint: '#1f3f91', lowFrac: 0.64,
+    stockTurbo: true, boostPsi: 16, spoolLo: 2900, spoolHi: 4000, offBoost: 0.55, bovStock: true,
+    engine: 'EJ207 2.0 turbo flat four: 276 hp at 6,500 rpm, 353 Nm at 4,000 rpm, 8,000 rpm redline', note: 'A rally car with plates. Short gears, a rear-biased center diff and a boxer that loves revs',
+    blurb: 'A 1999 Subaru Impreza WRX STI in rally colors: the hand-built EJ207 turbo boxer revving to 8,000, short gears, a rear-biased all-wheel drive, gold wheels, mud flaps and numbers on the doors and roof.',
+    shape: {track: 0.74, tw: 0.12, hub: '#c9a227', axles: [-1.22, 1.3], parts: parts(
+      full('p', -2.17, 1.0, 0.845, 0.3, 0.82), full('p', 1.0, 1.95, 0.845, 0.3, 0.78), nose(1.95, 2.15, 0.82, 0.3, 0.7, 0.5),
+      full('p', 1.12, 1.5, 0.3, 0.78, 0.87), full('k', 1.48, 1.52, 0.26, 0.8, 0.86),                      // the hood scoop
+      sym('hl', 2.15, 2.21, 0.5, 0.8, 0.56, 0.68), full('k', 2.15, 2.21, 0.4, 0.58, 0.68), full('k', 2.12, 2.22, 0.8, 0.3, 0.36),
+      full('k', 2.21, 2.25, 0.46, 0.49, 0.65), sym('hl', 2.25, 2.27, 0.05, 0.19, 0.51, 0.63), sym('hl', 2.25, 2.27, 0.26, 0.4, 0.51, 0.63),   // the rally lamp pod
+      full('g', -1.0, 0.85, 0.8, 0.82, 1.36), full('r', -0.8, 0.5, 0.8, 1.36, 1.405), full('k', 0.22, 0.44, 0.2, 1.405, 1.44),   // the roof vent
+      full('p', -2.17, -1.0, 0.845, 0.82, 0.9), full('g', -1.4, -1.0, 0.78, 0.9, 1.15),
+      sym('k', -2.02, -1.92, 0.5, 0.6, 0.9, 1.12), full('s', -2.17, -1.84, 0.82, 1.12, 1.17),           // the tall wing
+      sym('tl', -2.19, -2.17, 0.4, 0.84, 0.62, 0.8), full('k', -2.2, -2.12, 0.82, 0.3, 0.42), sym('c', -2.23, -2.17, 0.45, 0.6, 0.33, 0.41),
+      // The livery: a yellow band along the sills sweeping up over the rear quarter, a white pinstripe over it
+      sym('dy', -2.1, 1.9, 0.846, 0.854, 0.33, 0.41), sym('dy', -2.08, -1.32, 0.846, 0.854, 0.41, 0.49), sym('dy', -2.02, -1.6, 0.846, 0.854, 0.49, 0.57),
+      sym('dw', -1.3, 1.9, 0.846, 0.854, 0.41, 0.425),
+      // White number panels on the front doors with a black 7 (each side's drawn to read the right way round)
+      sym('dw', 0.15, 0.75, 0.846, 0.855, 0.5, 0.76),
+      [['dn', 0.33, 0.57, 0.855, 0.862, 0.69, 0.72], ['dn', 0.33, 0.43, 0.855, 0.862, 0.64, 0.69], ['dn', 0.38, 0.48, 0.855, 0.862, 0.59, 0.64], ['dn', 0.43, 0.53, 0.855, 0.862, 0.53, 0.59]],
+      [['dn', 0.33, 0.57, -0.862, -0.855, 0.69, 0.72], ['dn', 0.47, 0.57, -0.862, -0.855, 0.64, 0.69], ['dn', 0.42, 0.52, -0.862, -0.855, 0.59, 0.64], ['dn', 0.37, 0.47, -0.862, -0.855, 0.53, 0.59]],
+      // Sponsor-style blocks: red and black on the rear doors, white on the front fenders
+      sym('dr', -0.78, -0.3, 0.846, 0.854, 0.64, 0.72), sym('dk', -0.78, -0.3, 0.846, 0.854, 0.54, 0.62), sym('dw', 1.35, 1.78, 0.846, 0.854, 0.6, 0.67),
+      // The roof number (read from behind) and a yellow banner across the top of the rear window
+      [['rd', -0.72, -0.12, -0.3, 0.3, 1.405, 1.41]],
+      [['rn', -0.28, -0.21, -0.17, 0.17, 1.41, 1.415], ['rn', -0.35, -0.28, 0.05, 0.17, 1.41, 1.415], ['rn', -0.42, -0.35, -0.01, 0.11, 1.41, 1.415],
+       ['rn', -0.49, -0.42, -0.07, 0.05, 1.41, 1.415], ['rn', -0.56, -0.49, -0.12, 0.0, 1.41, 1.415], ['rn', -0.63, -0.56, -0.16, -0.04, 1.41, 1.415]],
+      full('db', -1.006, -1.0, 0.62, 1.26, 1.33),
+      // Mud flaps behind all four wheels
+      sym('mf', 0.88, 0.9, 0.6, 0.84, 0.08, 0.36), sym('mf', -1.64, -1.62, 0.6, 0.84, 0.07, 0.36))},
+    ix: {dash: '#1b1b1e', trim: '#26262a', hoodY: 0.655, wheel: 3, cluster: 'pod'}
+  }),
   // The 2016 WRX (the VA generation, 2015-2021): its own sedan now, no longer an Impreza by name. The FA20DIT 2.0
   // direct-injection turbo boxer with AVCS cam phasing, 268 hp and 350 Nm on a flat plateau from 2,000 rpm, a six-speed
   // manual, viscous-center all-wheel drive, 1,490 kg. Equal-length headers, so less of the old burble. A CVT was optional
@@ -2169,7 +2213,7 @@ const ENGINE_INFO = {
   grandam73: ['Pontiac 400 V8', 290], grandam79: ['Pontiac 301 V8', 230], grandam87: ['GM 2.0 turbo four', 140], grandam93: ['Quad 4 2.3 HO', 145],
   grandam01: ['GM 2.4 Twin Cam', 145], insight00: ['Honda ECA 1.0 three with IMA', 95], ev1: ['EV1 AC induction motor', 70], horse: ['One horse', 0], buggy: ['One horse', 0], boom: ['One porcupine', 0], roadster26: ['Tesla tri-motor', 150], cr250: ['Honda CR250 two-stroke', 40], atc110: ['Honda 105cc single', 25], mazdago: ['Mazda 482cc single', 60], ginogo: ['Mazda 482cc single', 60],
   crv97: ['Honda B20B 2.0', 135], beetle67: ['VW 1500 air-cooled flat four', 115], beetle99: ['VW 1.8T twenty-valve', 145], beetle13: ['VW 2.0 TSI', 145], crv03: ['Honda K24A1 2.4 i-VTEC', 150], odyssey10: ['Honda J35A7 3.5 V6', 175], lesabre98: ['Buick 3800 Series II V6', 175], crv07: ['Honda K24Z1 2.4 i-VTEC', 150], explorer91: ['Ford 4.0 OHV V6', 200], explorer98: ['Ford 4.0 SOHC V6', 195],
-  alltrac91: ['3S-GTE 2.0 turbo (All-Trac)', 160], brat85: ['Subaru EA81 1.8 flat four', 110], justy90: ['Subaru EF12 1.2 three', 80], wrx99: ['Subaru EJ20 2.0 turbo flat four', 140], wrx16: ['Subaru FA20DIT 2.0 turbo flat four', 145], svx92: ['Subaru EG33 3.3 flat six', 190], f15077: ['Ford 351M V8', 300], dmc81: ['PRV 2.85 V6', 150], forester11: ['Subaru EJ253 2.5 flat four', 150], metro90: ['Suzuki G10 1.0 three', 65]
+  alltrac91: ['3S-GTE 2.0 turbo (All-Trac)', 160], brat85: ['Subaru EA81 1.8 flat four', 110], justy90: ['Subaru EF12 1.2 three', 80], wrx99: ['Subaru EJ20 2.0 turbo flat four', 140], sti99: ['Subaru EJ207 2.0 turbo flat four (STI)', 145], wrx16: ['Subaru FA20DIT 2.0 turbo flat four', 145], svx92: ['Subaru EG33 3.3 flat six', 190], f15077: ['Ford 351M V8', 300], dmc81: ['PRV 2.85 V6', 150], forester11: ['Subaru EJ253 2.5 flat four', 150], metro90: ['Suzuki G10 1.0 three', 65]
 };
 // Gino's Mazda-Go: the shop's delivery trike, given to you for gold on all six deliveries (never sold, never raced by
 // the AI: ROSTER special). Gino's red, a rider in the white shop uniform and red cap, and a big insulated pizza box on
@@ -2244,7 +2288,7 @@ const SWAPS = {
   grandam73: ['vette3', 'ls1'], grandam79: ['grandam73', 'ls1'], grandam87: ['grandam93'], grandam93: ['grandam87'], grandam01: ['la1', 'grandam93'],
   insight00: ['k20'], atc110: ['vtwin'], crv97: ['crv03', 'k20'], beetle67: ['c964'], beetle99: ['beetle13', 'cabrio01', 'tdi', 'k20'], beetle13: ['beetle99', 'tdi'], crv03: ['k20', 'crv97'], odyssey10: ['k20', 'ls1'], lesabre98: ['gn87', 'la1', 'ls1'], crv07: ['crv03', 'k20'], explorer91: ['explorer98', 'fox87', 'ls1'], explorer98: ['explorer91', 'fox87', 'ls1'],
   // The Subarus swap among themselves (an EJ20 turbo in a BRAT or a Justy is a classic), the All-Trac takes the Toyota turbo engines
-  billtruck: ['ram', 'tdi', 'ls1'], alltrac91: ['supra4', 'ls1'], brat85: ['wrx99', 'forester11'], f15077: ['fox87', 'ls1'], dmc81: ['ls1', 'c964'], justy90: ['wrx99'], wrx99: ['wrx16', 'svx92', 'ls1'], wrx16: ['wrx99', 'svx92', 'ls1'], svx92: ['wrx99', 'ls1'], forester11: ['wrx99', 'wrx16', 'svx92'], metro90: ['k20']
+  billtruck: ['ram', 'tdi', 'ls1'], alltrac91: ['supra4', 'ls1'], brat85: ['wrx99', 'forester11'], f15077: ['fox87', 'ls1'], dmc81: ['ls1', 'c964'], justy90: ['wrx99'], wrx99: ['sti99', 'wrx16', 'svx92', 'ls1'], sti99: ['wrx99', 'wrx16', 'svx92', 'ls1'], wrx16: ['wrx99', 'sti99', 'svx92', 'ls1'], svx92: ['wrx99', 'ls1'], forester11: ['wrx99', 'wrx16', 'svx92'], metro90: ['k20']
 };
 SWAPS.camaro86.push('vette6'); SWAPS.fox87.push('vette6'); SWAPS.s13.push('vette6');
 // Swap prices: the engine itself, plus Bill's labor to fit it. The engine costs what it is worth, whatever it goes
@@ -2255,12 +2299,12 @@ const ENGINE_COST = {semi379: 18000, billtruck: 3200, pickup: 900, pickup4x4: 24
   gti84: 700, cabrio90: 700, cabrio01: 900, greta: 1400, fc88: 2500, mr291: 4000, supra3: 3800, gn87: 4500, z3290: 5500, r32: 14000, fd93: 7000, supra4: 12000,
   nsx91: 9000, r34: 16000, viper96: 18000, c964: 8000, ls1: 8000, tdi: 2000, k20: 5000, lt7: 60000, vtwin: 1800, la1: 1500,
   vette1: 7000, vette2: 9500, vette3: 9000, vette4: 5000, vette5: 8000, vette6: 10500, vette7: 13500, vette8: 17000, rabbit83: 600, rabbitpu: 1200,
-  caprice66: 3500, caprice85: 1200, caprice94: 4500, grandam73: 3000, grandam79: 1000, grandam87: 1800, grandam93: 1200, grandam01: 1200, insight00: 3000, odyssey10: 2200, lesabre98: 1200, ev1: 6000, horse: 0, boom: 0, buggy: 0, roadster26: 40000, cr250: 900, atc110: 300, mazdago: 1500, ginogo: 1500, crv97: 1500, beetle67: 900, beetle99: 1800, beetle13: 3200, crv03: 2500, crv07: 2800, explorer91: 1200, explorer98: 1800, alltrac91: 3500, brat85: 600, justy90: 500, wrx99: 6000, wrx16: 6500, svx92: 3500, f15077: 1200, dmc81: 2500, forester11: 2000, metro90: 300};
+  caprice66: 3500, caprice85: 1200, caprice94: 4500, grandam73: 3000, grandam79: 1000, grandam87: 1800, grandam93: 1200, grandam01: 1200, insight00: 3000, odyssey10: 2200, lesabre98: 1200, ev1: 6000, horse: 0, boom: 0, buggy: 0, roadster26: 40000, cr250: 900, atc110: 300, mazdago: 1500, ginogo: 1500, crv97: 1500, beetle67: 900, beetle99: 1800, beetle13: 3200, crv03: 2500, crv07: 2800, explorer91: 1200, explorer98: 1800, alltrac91: 3500, brat85: 600, justy90: 500, wrx99: 6000, wrx16: 6500, sti99: 8500, svx92: 3500, f15077: 1200, dmc81: 2500, forester11: 2000, metro90: 300};
 // Maker families, for the labor: GM covers Chevrolet and Buick, Honda covers Acura, Chrysler covers Dodge and Ram
 const MAKER = {semi379: 'paccar', billtruck: 'bill', pickup: 'toyota', pickup4x4: 'toyota', celica: 'toyota', ae86: 'toyota', mr291: 'toyota', supra3: 'toyota', supra4: 'toyota', ram: 'chrysler', viper96: 'chrysler',
   civic88: 'honda', nsx91: 'honda', k20: 'honda', vtwin: 'honda', la1: 'gm', lt7: 'gm', miata90: 'mazda', fc88: 'mazda', fd93: 'mazda', s13: 'nissan', z3290: 'nissan', r32: 'nissan', r34: 'nissan',
   fox87: 'ford', camaro86: 'gm', gn87: 'gm', ls1: 'gm', vette1: 'gm', vette2: 'gm', vette3: 'gm', vette4: 'gm', vette5: 'gm', vette6: 'gm', vette7: 'gm', vette8: 'gm', gti84: 'vw', cabrio90: 'vw', cabrio01: 'vw', greta: 'vw', tdi: 'vw', rabbit83: 'vw', rabbitpu: 'vw',
-  caprice66: 'gm', caprice85: 'gm', caprice94: 'gm', grandam73: 'gm', grandam79: 'gm', grandam87: 'gm', grandam93: 'gm', grandam01: 'gm', insight00: 'honda', odyssey10: 'honda', lesabre98: 'gm', roadster26: 'tesla', ev1: 'gm', horse: 'horse', boom: 'horse', buggy: 'horse', cr250: 'honda', atc110: 'honda', mazdago: 'mazda', ginogo: 'mazda', crv97: 'honda', beetle67: 'vw', beetle99: 'vw', beetle13: 'vw', crv03: 'honda', crv07: 'honda', explorer91: 'ford', explorer98: 'ford', c964: 'porsche', alltrac91: 'toyota', brat85: 'subaru', justy90: 'subaru', wrx99: 'subaru', wrx16: 'subaru', svx92: 'subaru', f15077: 'ford', dmc81: 'delorean', forester11: 'subaru', metro90: 'gm'};
+  caprice66: 'gm', caprice85: 'gm', caprice94: 'gm', grandam73: 'gm', grandam79: 'gm', grandam87: 'gm', grandam93: 'gm', grandam01: 'gm', insight00: 'honda', odyssey10: 'honda', lesabre98: 'gm', roadster26: 'tesla', ev1: 'gm', horse: 'horse', boom: 'horse', buggy: 'horse', cr250: 'honda', atc110: 'honda', mazdago: 'mazda', ginogo: 'mazda', crv97: 'honda', beetle67: 'vw', beetle99: 'vw', beetle13: 'vw', crv03: 'honda', crv07: 'honda', explorer91: 'ford', explorer98: 'ford', c964: 'porsche', alltrac91: 'toyota', brat85: 'subaru', justy90: 'subaru', wrx99: 'subaru', wrx16: 'subaru', sti99: 'subaru', svx92: 'subaru', f15077: 'ford', dmc81: 'delorean', forester11: 'subaru', metro90: 'gm'};
 function swapPrice(body, eng) {
   const r = ROSTER.find(x => x.body === body), E = ENGINES[eng];
   const hard = (MAKER[eng] === MAKER[body] ? 1 : 1.8) + (E.diesel && !CARS[body].diesel ? 0.6 : 0);
@@ -3814,6 +3858,7 @@ SOUND.billtruck = {pk1: [58, 11], pk2: [150, 8], lp: [160, 0.15, 400], saw: 0.6,
 Object.assign(SOUND, {
   alltrac91: Object.assign({}, VOICE.twincam, {tw: [2400, 5000], whistle: 1.3}), brat85: VOICE.boxer, justy90: VOICE.three,
   wrx99: Object.assign({}, VOICE.boxer, {tw: [2300, 5000], whistle: 1.4, rasp: 0.8, gain: 1.05}),
+  sti99: Object.assign({}, VOICE.boxer, {tw: [2600, 5200], whistle: 1.5, rasp: 0.95, gain: 1.08}),   // the unequal-length burble, a harder edge
   wrx16: Object.assign({}, VOICE.boxer, {rumble: [1, 0.9, 0.96, 0.88], lope: 0.07, tw: [1800, 4200], whistle: 1.1, rasp: 0.6, gain: 1.0}),   // equal-length headers: smoother metro90: VOICE.three,
   svx92: Object.assign({}, VOICE.flat6, {tick: 0.02, lope: 0.06, gain: 1.05}), f15077: Object.assign({}, VOICE.v8, {lope: 0.36, pk1: [66, 11], gain: 1.15}), dmc81: Object.assign({}, VOICE.v6, {lope: 0.12, gain: 0.95}), forester11: Object.assign({}, VOICE.boxer, {lope: 0.12}),
   ae86: VOICE.twincam, civic88: VOICE.sohc, miata90: VOICE.twincam, s13: VOICE.sohc, fox87: VOICE.v8, camaro86: VOICE.v8,
@@ -4256,6 +4301,7 @@ const STARTERS = {
   tdi: {hz: 52, chug: 6.5, depth: 0.4, whine: 2200, whineLv: 0.07, time: 1.2, flare: 1.2},
   alltrac91: {hz: 78, chug: 8, depth: 0.2, whine: 3100, whineLv: 0.1, time: 0.55, flare: 1.5}, brat85: {hz: 70, chug: 8, depth: 0.28, whine: 2600, whineLv: 0.08, time: 0.7, flare: 1.4},
   justy90: {hz: 95, chug: 6, depth: 0.22, whine: 3400, whineLv: 0.1, time: 0.45, flare: 1.4}, wrx99: {hz: 80, chug: 8, depth: 0.25, whine: 3000, whineLv: 0.1, time: 0.5, flare: 1.6},
+  sti99: {hz: 80, chug: 8, depth: 0.25, whine: 3000, whineLv: 0.1, time: 0.5, flare: 1.7},
   wrx16: {hz: 90, chug: 7, depth: 0.2, whine: 3300, whineLv: 0.08, time: 0.4, flare: 1.5},
   semi379: {hz: 34, chug: 5, depth: 0.5, whine: 1300, whineLv: 0.06, time: 1.6, flare: 1.1},   // a big starter turning 14.6 liters
   billtruck: {hz: 44, chug: 6, depth: 0.45, whine: 1700, whineLv: 0.06, time: 1.5, flare: 1.15},   // glow plugs, a slow heavy crank
@@ -7411,7 +7457,7 @@ function drawShapeModelRaw(car) {
     pp: [blk[0], P[1], blk[2]], pl: [blk[0], blk[1], '#fff6d6'],   // a raised pop-up: black housing under a painted cover, and its lens
     am: ['#c27a22', '#d68c30', '#e89a3a'], tr: ['#4a1210', '#5a1712', '#6a1a14'], ks: blk,   // amber lamps, a dark red tail panel, side trim
     wc: ['#7e7f7b', '#9a9b97', '#7e7f7b'],   // silver plastic wheel covers
-    ...BOOM_LOOK
+    ...BOOM_LOOK, ...DECAL_LOOK
   };
   // Lit lamps: the headlamp lenses white-hot, the tail lamps a brighter red
   if (!SHOWCASE && (DRAW_PLAYER ? ownLightsLit() : isDusk() && (car.body !== 'celica' || celPop() > 0.85))) { look.hl = [blk[0], '#fff8e0', '#ffffff']; look.pl = [blk[0], '#fff8e0', '#ffffff']; look.hlt = ['#fff8e0', '#ffffff', '#ffffff']; look.pu = ['#1d2630', '#2a3440', '#ffffff']; }
@@ -7419,7 +7465,7 @@ function drawShapeModelRaw(car) {
   // The rider: helmet or cap, jacket, trousers and gloves (or bare hands), in the machine's own colors
   const R = car.rider || {hat: '#c4161c', top: '#2c4a7a', legs: '#3a4f6e', hands: '#1a1a1a'}, sh3 = c => [c, tint(c, 0.12), tint(c, -0.15)];
   Object.assign(look, {rh: sh3(R.hat), rj: sh3(R.top), rp: sh3(R.legs), rs: sh3(R.hands)});
-  const keyOf = {ks: -4.9e8, g: -5e8, i: -5e8, pu: -5e8, pp: -5e8, pl: -5.05e8, s: -6e8, sk: -6e8, r: -1e9, rk: -1e9, rg: -1.05e9, rw: -1.1e9};
+  const keyOf = {dw: -4.9e8, dy: -4.9e8, dr: -4.9e8, dk: -4.9e8, dn: -4.95e8, db: -5.06e8, rd: -1.02e9, rn: -1.03e9, ks: -4.9e8, g: -5e8, i: -5e8, pu: -5e8, pp: -5e8, pl: -5.05e8, s: -6e8, sk: -6e8, r: -1e9, rk: -1e9, rg: -1.05e9, rw: -1.1e9};
   // Wheels: a tire at each corner, sized from the car's rolling radius
   QFIRST = true;
   const tr = CFG.body === car.body ? CFG.r : car.r;
@@ -7439,7 +7485,7 @@ function drawShapeModelRaw(car) {
   parts.forEach((part, idx) => {
     let [k, u0, u1, v0, v1, z0, z1] = part, c = look[k] || P;
     if (k === 'wc') return;   // (the old flat wheel covers: the round wheels' hubs take sh.hub's color)
-    if (k === 'ks' && (v0 + v1) * camV < 0) return;   // side trim lies on the body: only the near side's, drawn after the body
+    if ((k === 'ks' || DECAL_SIDE[k]) && (v0 + v1) * camV < 0) return;   // side trim and decals lie on the body: only the near side's, drawn after the body
     if (k === 'pl' && camU < u1) return;   // a pop-up's lens: drawn after its housing, and only seen from ahead
     const d = plan && plan.mods.get(idx);
     if (plan && plan.mods.has(idx) && d === null) return;   // fallen off
@@ -12942,6 +12988,7 @@ const ROSTER = [
   {id: 'ev1', tier: 2, name: 'Chevrolet EV1', year: 1997, hp: 137, kg: 1350, drive: 'FWD', price: 9000, body: 'ev1', paint: '#9aa7ad', years: [1996, 1999]},
   {id: 'alltrac91', tier: 2, name: 'Toyota Celica All-Trac Turbo', year: 1991, hp: 200, kg: 1490, drive: 'AWD', price: 6500, body: 'alltrac91', paint: '#a3171c', years: [1990, 1993]},
   {id: 'wrx99', tier: 2, name: 'Subaru Impreza WRX', year: 1999, hp: 276, kg: 1260, drive: 'AWD', price: 11000, body: 'wrx99', paint: '#1f3f91', years: [1997, 2000]},
+  {id: 'sti99', tier: 2, name: 'Subaru Impreza WRX STI', year: 1999, hp: 276, kg: 1270, drive: 'AWD', price: 19000, body: 'sti99', paint: '#1f3f91', years: [1998, 2000]},
   {id: 'wrx16', tier: 2, name: 'Subaru WRX', year: 2016, hp: 268, kg: 1490, drive: 'AWD', price: 17000, body: 'wrx16', paint: '#1d4e9e', years: [2015, 2021]},
   {id: 'svx92', tier: 2, name: 'Subaru SVX', year: 1992, hp: 230, kg: 1610, drive: 'AWD', price: 5500, body: 'svx92', paint: '#3a5f7d', years: [1992, 1997]},
   {id: 'dmc81', tier: 2, name: 'DeLorean DMC-12', year: 1981, hp: 130, kg: 1233, drive: 'RWD', price: 9500, body: 'dmc81', paint: '#b9bdc1', years: [1981, 1983]},
@@ -16642,9 +16689,9 @@ function sideSvg(car) {
   const col = {p: paint, bf: paint, s: paint, r: paint, k: '#161413', sk: '#161413', rk: '#161413', i: '#131212', g: '#2a3440', rg: '#2a3440',
     c: '#c9c9c4', hl: '#fff6d6', hlt: '#e8e4d0', tl: '#c23a2a', pu: '#1d2630', w: '#e8e4da', rw: '#e8e4da', wd: '#8a5a32', gn: '#1f6a3a',
     rh: (car.rider || {}).hat || '#c4161c', rj: (car.rider || {}).top || '#2c4a7a', rp: (car.rider || {}).legs || '#3a4f6e', rs: (car.rider || {}).hands || '#1a1a1a',
-    hc: (car.horse && car.horse.coat) || '#7a4a2a', pp: paint, pl: '#fff6d6', am: '#d68c30', tr: '#5a1712', ks: '#161413', wc: '#a9aaa6', ...BOOM_COLS};
-  const order = ['hc', 'p', 's', 'i', 'g', 'rg', 'r', 'rk', 'k', 'sk', 'ks', 'wd', 'c', 'hl', 'hlt', 'tr', 'tl', 'am', 'pu', 'pp', 'pl', 'w', 'rw', 'ft', 'sn', 'bd', 'qb', 'qt', 'gl'];
-  const rects = sh.parts.filter(p => p[4] > 0 && !(car.noRider && riderPart(p, sh))).sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0]))
+    hc: (car.horse && car.horse.coat) || '#7a4a2a', pp: paint, pl: '#fff6d6', am: '#d68c30', tr: '#5a1712', ks: '#161413', wc: '#a9aaa6', ...BOOM_COLS, ...DECAL_COLS};
+  const order = ['hc', 'p', 's', 'i', 'g', 'rg', 'r', 'rd', 'rn', 'rk', 'k', 'sk', 'ks', 'dy', 'dw', 'dr', 'dk', 'dn', 'mf', 'db', 'wd', 'c', 'hl', 'hlt', 'tr', 'tl', 'am', 'pu', 'pp', 'pl', 'w', 'rw', 'ft', 'sn', 'bd', 'qb', 'qt', 'gl'];
+  const rects = sh.parts.filter(p => (p[0] === 'dn' ? p[3] < 0 : p[4] > 0) && !(car.noRider && riderPart(p, sh)))   // (a door number: the side drawn to read this way round).sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0]))
     .map(([k, u0, u1, , , z0, z1]) => `<rect x="${X(u0)}" y="${Y(z1)}" width="${((u1 - u0) * 46).toFixed(1)}" height="${Math.max(1, (z1 - z0) * 46).toFixed(1)}" fill="${col[k]}"/>`).join('');
   const wheels = sh.noWheels ? '' : sh.axles.map(u => `<circle cx="${X(u)}" cy="${Y(car.r)}" r="${(car.r * 46).toFixed(1)}" fill="${sh.wheelCol || '#161413'}"/>`
     + (sh.wheelCol ? `<circle cx="${X(u)}" cy="${Y(car.r)}" r="${(car.r * 46 * 0.82).toFixed(1)}" fill="none" stroke="#2a1a10" stroke-width="2" stroke-dasharray="2 5"/>` : '')
