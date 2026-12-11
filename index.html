@@ -1584,7 +1584,7 @@ Object.assign(CARS, {
   }),
   // The 1999 Impreza WRX STI (GC8, Version VI), in a rally livery of our own: the hand-assembled EJ207 turbo boxer
   // (280 PS, 353 Nm, revving to 8,000), a close-ratio five-speed with a 4.44 final drive, the driver-controlled center
-  // differential biased to the rear, the tall wing, a roof vent, gold wheels, a four-lamp rally pod, mud flaps, door and
+  // differential biased to the rear, the tall wing, the hood scoop, gold wheels, mud flaps, door and
   // roof numbers and sponsor-style blocks (made-up shapes, no real team's colors or names)
   sti99: rosterCar('sti99', {
     short: 'Impreza WRX STI', year: 1999, drive: 'awd', awdFront: 0.36, mass: 1270, r: 0.31, fd: 4.444, gears: [3.083, 2.062, 1.545, 1.151, 0.825], rev: 3.416,
@@ -1593,31 +1593,53 @@ Object.assign(CARS, {
     stockTurbo: true, boostPsi: 16, spoolLo: 2900, spoolHi: 4000, offBoost: 0.55, bovStock: true,
     engine: 'EJ207 2.0 turbo flat four: 276 hp at 6,500 rpm, 353 Nm at 4,000 rpm, 8,000 rpm redline', note: 'A rally car with plates. Short gears, a rear-biased center diff and a boxer that loves revs',
     blurb: 'A 1999 Subaru Impreza WRX STI in rally colors: the hand-built EJ207 turbo boxer revving to 8,000, short gears, a rear-biased all-wheel drive, gold wheels, mud flaps and numbers on the doors and roof.',
-    shape: {track: 0.74, tw: 0.12, hub: '#c9a227', axles: [-1.22, 1.3], parts: parts(
-      full('p', -2.17, 1.0, 0.845, 0.3, 0.82), full('p', 1.0, 1.95, 0.845, 0.3, 0.78), nose(1.95, 2.15, 0.82, 0.3, 0.7, 0.5),
-      full('p', 1.12, 1.5, 0.3, 0.78, 0.87), full('k', 1.48, 1.52, 0.26, 0.8, 0.86),                      // the hood scoop
-      sym('hl', 2.15, 2.21, 0.5, 0.8, 0.56, 0.68), full('k', 2.15, 2.21, 0.4, 0.58, 0.68), full('k', 2.12, 2.22, 0.8, 0.3, 0.36),
-      full('k', 2.21, 2.25, 0.46, 0.49, 0.65), sym('hl', 2.25, 2.27, 0.05, 0.19, 0.51, 0.63), sym('hl', 2.25, 2.27, 0.26, 0.4, 0.51, 0.63),   // the rally lamp pod
-      full('g', -1.0, 0.85, 0.8, 0.82, 1.36), full('r', -0.8, 0.5, 0.8, 1.36, 1.405), full('k', 0.22, 0.44, 0.2, 1.405, 1.44),   // the roof vent
-      full('p', -2.17, -1.0, 0.845, 0.82, 0.9), full('g', -1.4, -1.0, 0.78, 0.9, 1.15),
-      sym('k', -2.02, -1.92, 0.5, 0.6, 0.9, 1.12), full('s', -2.17, -1.84, 0.82, 1.12, 1.17),           // the tall wing
-      sym('tl', -2.19, -2.17, 0.4, 0.84, 0.62, 0.8), full('k', -2.2, -2.12, 0.82, 0.3, 0.42), sym('c', -2.23, -2.17, 0.45, 0.6, 0.33, 0.41),
-      // The livery: a yellow band along the sills sweeping up over the rear quarter, a white pinstripe over it
-      sym('dy', -2.1, 1.9, 0.846, 0.854, 0.33, 0.41), sym('dy', -2.08, -1.32, 0.846, 0.854, 0.41, 0.49), sym('dy', -2.02, -1.6, 0.846, 0.854, 0.49, 0.57),
-      sym('dw', -1.3, 1.9, 0.846, 0.854, 0.41, 0.425),
-      // White number panels on the front doors with a black 7 (each side's drawn to read the right way round)
-      sym('dw', 0.15, 0.75, 0.846, 0.855, 0.5, 0.76),
-      [['dn', 0.33, 0.57, 0.855, 0.862, 0.69, 0.72], ['dn', 0.33, 0.43, 0.855, 0.862, 0.64, 0.69], ['dn', 0.38, 0.48, 0.855, 0.862, 0.59, 0.64], ['dn', 0.43, 0.53, 0.855, 0.862, 0.53, 0.59]],
-      [['dn', 0.33, 0.57, -0.862, -0.855, 0.69, 0.72], ['dn', 0.47, 0.57, -0.862, -0.855, 0.64, 0.69], ['dn', 0.42, 0.52, -0.862, -0.855, 0.59, 0.64], ['dn', 0.37, 0.47, -0.862, -0.855, 0.53, 0.59]],
-      // Sponsor-style blocks: red and black on the rear doors, white on the front fenders
-      sym('dr', -0.78, -0.3, 0.846, 0.854, 0.64, 0.72), sym('dk', -0.78, -0.3, 0.846, 0.854, 0.54, 0.62), sym('dw', 1.35, 1.78, 0.846, 0.854, 0.6, 0.67),
+    // Its real size: 4.35 m long, 1.69 wide, 1.405 high, axles 2.52 m apart, 205/50R16 on gold wheels
+    shape: {track: 0.73, tw: 0.105, hub: '#c9a227', axles: [-1.26, 1.26], parts: parts(
+      // The face: the bumper (a middle and two corners), its black lip, the big intake with a bar across it, the fog
+      // lamps and amber corner lamps; above it the nose with the large headlamps, the narrow grille and the badge
+      nose(2.1, 2.19, 0.8, 0.2, 0.52, 0.42), full('k', 2.1, 2.21, 0.78, 0.17, 0.21),
+      full('k', 2.19, 2.2, 0.42, 0.26, 0.44), full('p', 2.195, 2.205, 0.42, 0.34, 0.36),
+      sym('hlt', 2.18, 2.2, 0.5, 0.7, 0.29, 0.39), sym('am', 2.17, 2.196, 0.6, 0.78, 0.44, 0.5),
+      nose(1.64, 2.1, 0.845, 0.22, 0.66, 0.4),
+      sym('hl', 2.05, 2.112, 0.4, 0.8, 0.53, 0.65), full('k', 2.08, 2.115, 0.38, 0.54, 0.64), full('c', 2.115, 2.12, 0.08, 0.57, 0.61),
+      // The hood over the front wheels, stepping up to the black cowl, the arches left open; the STI scoop on top
+      full('p', 1.3, 1.64, 0.845, 0.56, 0.73), full('p', 0.88, 1.3, 0.845, 0.56, 0.79), full('k', 0.88, 0.98, 0.78, 0.79, 0.85),
+      sym('p', 0.9, 1.62, 0.845, 0.862, 0.56, 0.61),                                                        // the arch's lip
+      full('k', 0.9, 1.62, 0.6, 0.2, 0.56),                                                                 // the wheel wells
+      full('p', 1.12, 1.55, 0.34, 0.73, 0.86), full('k', 1.55, 1.56, 0.3, 0.79, 0.85),                      // the hood scoop
+      // Doors and sills, the rear quarters (the belt rising a little), the high trunk and the tail
+      full('p', -0.9, 0.88, 0.845, 0.22, 0.92), sym('p', -0.9, 0.88, 0.845, 0.858, 0.22, 0.29),
+      full('p', -1.64, -0.9, 0.845, 0.56, 0.95), sym('p', -1.62, -0.92, 0.845, 0.862, 0.56, 0.61), full('k', -1.62, -0.9, 0.6, 0.2, 0.56),
+      full('p', -2.12, -1.64, 0.845, 0.22, 0.98), full('p', -2.12, -1.48, 0.8, 0.95, 1.0),
+      full('p', -2.19, -2.12, 0.82, 0.2, 0.55), full('k', -2.21, -2.1, 0.78, 0.17, 0.21),
+      sym('tl', -2.14, -2.12, 0.42, 0.845, 0.72, 0.92), sym('tl', -2.1, -1.96, 0.845, 0.85, 0.74, 0.9), full('tr', -2.13, -2.12, 0.42, 0.75, 0.9),
+      full('w', -2.195, -2.19, 0.17, 0.3, 0.44), [['c', -2.25, -2.17, -0.62, -0.48, 0.23, 0.32]],
+      // The tall STI wing on its stands, with end plates
+      sym('s', -2.0, -1.9, 0.52, 0.6, 1.0, 1.17), full('s', -2.13, -1.82, 0.78, 1.17, 1.21), sym('s', -2.13, -1.86, 0.76, 0.8, 1.12, 1.25),
+      // Mirrors and door handles
+      sym('k', 0.66, 0.8, 0.845, 0.98, 0.92, 1.02), sym('ks', 0.02, 0.14, 0.845, 0.853, 0.84, 0.87), sym('ks', -0.86, -0.74, 0.845, 0.853, 0.85, 0.88),
+      // The greenhouse, narrower than the body: the windshield raked in steps, the frameless side glass, the roof, then the
+      // sloping rear window between the sail panels
+      full('g', -1.0, 0.95, 0.79, 0.9, 1.05), full('g', -1.0, 0.62, 0.76, 1.05, 1.2), full('g', -1.0, 0.28, 0.72, 1.2, 1.33),
+      full('r', -1.05, 0.0, 0.68, 1.33, 1.405),
+      full('g', -1.25, -1.0, 0.66, 0.95, 1.28), full('g', -1.48, -1.25, 0.63, 0.98, 1.12),
+      sym('r', -1.25, -1.0, 0.66, 0.76, 0.93, 1.28), sym('r', -1.48, -1.25, 0.63, 0.79, 0.95, 1.12),
+      // The livery: a yellow stripe sweeping up from the front bumper along the doors and over the rear quarter, white
+      // number panels on the front doors with a black 7 (each side drawn to read the right way round), red and black
+      // sponsor-style blocks on the rear doors, white blocks on the front fenders
+      sym('dy', 1.64, 2.1, 0.846, 0.854, 0.32, 0.4), sym('dy', 0.2, 0.88, 0.846, 0.854, 0.3, 0.38), sym('dy', -0.3, 0.2, 0.846, 0.854, 0.36, 0.44),
+      sym('dy', -0.9, -0.3, 0.846, 0.854, 0.44, 0.52), sym('dy', -1.64, -0.9, 0.846, 0.854, 0.64, 0.72), sym('dy', -2.12, -1.64, 0.846, 0.854, 0.66, 0.74),
+      sym('dw', 0.18, 0.72, 0.846, 0.855, 0.54, 0.82),
+      [['dn', 0.33, 0.57, 0.855, 0.862, 0.74, 0.77], ['dn', 0.47, 0.57, 0.855, 0.862, 0.69, 0.74], ['dn', 0.42, 0.52, 0.855, 0.862, 0.64, 0.69], ['dn', 0.37, 0.47, 0.855, 0.862, 0.58, 0.64]],
+      [['dn', 0.33, 0.57, -0.862, -0.855, 0.74, 0.77], ['dn', 0.33, 0.43, -0.862, -0.855, 0.69, 0.74], ['dn', 0.38, 0.48, -0.862, -0.855, 0.64, 0.69], ['dn', 0.43, 0.53, -0.862, -0.855, 0.58, 0.64]],
+      sym('dr', -0.8, -0.32, 0.846, 0.854, 0.74, 0.82), sym('dk', -0.8, -0.32, 0.846, 0.854, 0.64, 0.72), sym('dw', 1.3, 1.75, 0.846, 0.854, 0.63, 0.69),
       // The roof number (read from behind) and a yellow banner across the top of the rear window
-      [['rd', -0.72, -0.12, -0.3, 0.3, 1.405, 1.41]],
-      [['rn', -0.28, -0.21, -0.17, 0.17, 1.41, 1.415], ['rn', -0.35, -0.28, 0.05, 0.17, 1.41, 1.415], ['rn', -0.42, -0.35, -0.01, 0.11, 1.41, 1.415],
-       ['rn', -0.49, -0.42, -0.07, 0.05, 1.41, 1.415], ['rn', -0.56, -0.49, -0.12, 0.0, 1.41, 1.415], ['rn', -0.63, -0.56, -0.16, -0.04, 1.41, 1.415]],
-      full('db', -1.006, -1.0, 0.62, 1.26, 1.33),
+      [['rd', -0.8, -0.2, -0.3, 0.3, 1.405, 1.41]],
+      [['rn', -0.36, -0.29, -0.17, 0.17, 1.41, 1.415], ['rn', -0.43, -0.36, 0.05, 0.17, 1.41, 1.415], ['rn', -0.5, -0.43, -0.01, 0.11, 1.41, 1.415],
+       ['rn', -0.57, -0.5, -0.07, 0.05, 1.41, 1.415], ['rn', -0.64, -0.57, -0.12, 0.0, 1.41, 1.415], ['rn', -0.71, -0.64, -0.16, -0.04, 1.41, 1.415]],
+      full('db', -1.256, -1.25, 0.6, 1.19, 1.26),
       // Mud flaps behind all four wheels
-      sym('mf', 0.88, 0.9, 0.6, 0.84, 0.08, 0.36), sym('mf', -1.64, -1.62, 0.6, 0.84, 0.07, 0.36))},
+      sym('mf', 0.86, 0.88, 0.6, 0.84, 0.08, 0.36), sym('mf', -1.66, -1.64, 0.6, 0.84, 0.07, 0.36))},
     ix: {dash: '#1b1b1e', trim: '#26262a', hoodY: 0.655, wheel: 3, cluster: 'pod'}
   }),
   // The 2016 WRX (the VA generation, 2015-2021): its own sedan now, no longer an Impreza by name. The FA20DIT 2.0
@@ -2475,6 +2497,7 @@ CARS.buggy.specs[1] = 'Walk, trot and canter; 1,150 kg with the driver';
 // The 2016 WRX's model steps its greenhouse to show the rake, and the cab reads its windshield from the tallest glass
 // box, so the cockpit gets the same parts with one full-height windshield instead
 CARS.wrx16.cab3d = {parts: CARS.wrx16.shape.parts.filter(p => p[0] !== 'g').concat([['g', -1.55, 1.0, -0.82, 0.82, 0.86, 1.4]])};
+CARS.sti99.cab3d = {parts: CARS.sti99.shape.parts.filter(p => p[0] !== 'g').concat([['g', -1.0, 0.95, -0.79, 0.79, 0.9, 1.33]])};   // (the STI's stepped windshield as one pane for its cab)
 // (the Celica's nose here follows its outside model: the hood stepping down to the low nose, the pop-ups down)
 CARS.celica.cab3d = {paint: '#2f6b6e', ix: {dash: '#3a3c41', trim: '#33353a', wheel: 3, cluster: 'box', style: 't180'}, parts: parts(
   full('k', 0.98, 1.04, 0.78, 0.79, 0.85), full('p', 1.0, 1.12, 0.85, 0.42, 0.79), full('p', 1.12, 1.36, 0.85, 0.42, 0.73),
@@ -16691,7 +16714,7 @@ function sideSvg(car) {
     rh: (car.rider || {}).hat || '#c4161c', rj: (car.rider || {}).top || '#2c4a7a', rp: (car.rider || {}).legs || '#3a4f6e', rs: (car.rider || {}).hands || '#1a1a1a',
     hc: (car.horse && car.horse.coat) || '#7a4a2a', pp: paint, pl: '#fff6d6', am: '#d68c30', tr: '#5a1712', ks: '#161413', wc: '#a9aaa6', ...BOOM_COLS, ...DECAL_COLS};
   const order = ['hc', 'p', 's', 'i', 'g', 'rg', 'r', 'rd', 'rn', 'rk', 'k', 'sk', 'ks', 'dy', 'dw', 'dr', 'dk', 'dn', 'mf', 'db', 'wd', 'c', 'hl', 'hlt', 'tr', 'tl', 'am', 'pu', 'pp', 'pl', 'w', 'rw', 'ft', 'sn', 'bd', 'qb', 'qt', 'gl'];
-  const rects = sh.parts.filter(p => (p[0] === 'dn' ? p[3] < 0 : p[4] > 0) && !(car.noRider && riderPart(p, sh)))   // (a door number: the side drawn to read this way round).sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0]))
+  const rects = sh.parts.filter(p => p[4] > 0 && !(car.noRider && riderPart(p, sh))).sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0]))
     .map(([k, u0, u1, , , z0, z1]) => `<rect x="${X(u0)}" y="${Y(z1)}" width="${((u1 - u0) * 46).toFixed(1)}" height="${Math.max(1, (z1 - z0) * 46).toFixed(1)}" fill="${col[k]}"/>`).join('');
   const wheels = sh.noWheels ? '' : sh.axles.map(u => `<circle cx="${X(u)}" cy="${Y(car.r)}" r="${(car.r * 46).toFixed(1)}" fill="${sh.wheelCol || '#161413'}"/>`
     + (sh.wheelCol ? `<circle cx="${X(u)}" cy="${Y(car.r)}" r="${(car.r * 46 * 0.82).toFixed(1)}" fill="none" stroke="#2a1a10" stroke-width="2" stroke-dasharray="2 5"/>` : '')
