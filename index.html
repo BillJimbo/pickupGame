@@ -338,6 +338,7 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
   <symbol id="ic-nitrous" viewBox="0 0 48 48"><rect x="15" y="14" width="18" height="30" rx="7"/><path d="M20 14v-5h8v5M18 9h12M24 6v3"/><path d="M15 27h18M15 33h18"/></symbol>
   <symbol id="ic-carb" viewBox="0 0 48 48"><rect x="12" y="20" width="24" height="18" rx="2"/><ellipse cx="24" cy="14" rx="10" ry="4"/><path d="M14 14v6M34 14v6M12 29h-6M36 29h6M18 38v5M30 38v5"/><circle cx="24" cy="29" r="4"/></symbol>
   <symbol id="ic-weight" viewBox="0 0 48 48"><path d="M17 16a7 7 0 1 1 14 0"/><path d="M12 16h24l5 26H7z"/><path d="M18 30h12M24 24v12" transform="rotate(45 24 30)"/></symbol>
+  <symbol id="ic-can" viewBox="0 0 48 48"><path d="M16 8h16M15 12h18v28a2 2 0 0 1-2 2H17a2 2 0 0 1-2-2zM15 18h18M15 34h18M21 24l4-4M21 28l6-6"/></symbol>
   <symbol id="ic-syringe" viewBox="0 0 48 48"><path d="M30 6l12 12M36 12l-6 6M33 9L13 29l6 6 20-20M13 29l-4 4 6 6 4-4M9 33l-4 10 10-4M19 23l3 3M23 19l3 3"/></symbol>
   <symbol id="ic-chip" viewBox="0 0 48 48"><rect x="12" y="12" width="24" height="24" rx="2"/><rect x="18" y="18" width="12" height="12"/><path d="M18 12V6M24 12V6M30 12V6M18 42v-6M24 42v-6M30 42v-6M6 18h6M6 24h6M6 30h6M36 18h6M36 24h6M36 30h6"/></symbol>
   <symbol id="ic-wrench" viewBox="0 0 48 48"><path d="M30 6a10 10 0 0 0-9 14L6 35a4 4 0 0 0 6 6l15-15a10 10 0 0 0 14-9l-6 6-6-2-2-6z"/></symbol>
@@ -606,7 +607,7 @@ const CAB3D = {pickup: {eye: {u: 0.75, v: -0.38, z: 1.6}, hor: 0.42},
   // Riders sit on the center line: the eye is the rider's, from each machine's ix.bike
   cr250: {eye: {u: -0.2, v: 0, z: 1.62}, hor: 0.3}, atc110: {eye: {u: -0.18, v: 0, z: 1.35}, hor: 0.3}, mazdago: {eye: {u: -0.28, v: 0, z: 1.58}, hor: 0.32},
   // In the saddle, and on the buggy's bench
-  horse: {eye: {u: -0.08, v: 0, z: 2.6}, hor: 0.32}, buggy: {eye: {u: -0.55, v: -0.25, z: 1.85}, hor: 0.36}};
+  horse: {eye: {u: -0.08, v: 0, z: 2.6}, hor: 0.32}, boom: {eye: {u: 0.2, v: 0, z: 1.14}, hor: 0.42}, buggy: {eye: {u: -0.55, v: -0.25, z: 1.85}, hor: 0.36}};
 const SWAY = {u: 0, v: 0, z: 0};
 // Player settings, saved in this browser (the Settings menu on the title screen)
 const SETTINGS = Object.assign({units: 'mph', cockpit: '3d', quality: 'full', sway: true, terrain: 'normal', renderer: 'gl', volume: 80, music: true, view: 'cockpit', tips: true, pixel: 'off', models: 'retro', engineSound: 'modeled'},
@@ -820,9 +821,107 @@ function buggyParts(ph, sp) {
   ];
   return P.concat(H, riderParts(-0.62, 1.02, 0));
 }
-// The horse's stride: advanced in physics with the gait's stride rate (faster within a gait as it speeds up)
+// Boom the Porcupine (an original character): a stocky porcupine who runs upright on two legs. Fur in the paint ('p',
+// blue-gray), quills in two tones ('qb' dark base, 'qt' bright blue tip) fanning up and back from his back and head,
+// a tan snout, belly and paws ('sn'), dark feet ('ft'), a gold bandana ('bd') whose knot flaps behind him, and goggles
+// pushed up on his forehead ('gl' amber lenses on a black strap). ph is the stride (0-1), sp the speed in m/s: the legs
+// and arms swing further and the feet lift higher the faster he goes, he leans into a sprint, and his quills fan up and
+// rattle. Curled up (ball) he is a spiky ball rolling over (ballA, its angle) instead.
+function boomParts(ph, sp, ball, ballA) {
+  const P = [], b = (k, u0, u1, v0, v1, z0, z1) => P.push([k, u0, u1, v0, v1, z0, z1]);
+  if (ball) {
+    const R = 0.4, cz = R;   // a ball 0.8 m across, its quills turning with the roll
+    b('p', -0.27, 0.27, -0.25, 0.25, cz - 0.27, cz + 0.27); b('p', -0.2, 0.2, -0.3, 0.3, cz - 0.2, cz + 0.2); b('p', -0.33, 0.33, -0.18, 0.18, cz - 0.18, cz + 0.18);
+    for (let k = 0; k < 12; k++) {
+      const a = ballA + k * Math.PI / 6, cu = Math.cos(a), cs = Math.sin(a);
+      for (const v of (k % 2 ? [-0.2, 0, 0.2] : [-0.1, 0.1])) {
+        for (const [r, kind, w] of [[0.32, 'qb', 0.045], [0.42, 'qt', 0.03]]) {
+          const u = cu * r, z = cz + cs * r;
+          if (z - w < 0.01) continue;
+          b(kind, u - w, u + w, v - 0.03, v + 0.03, z - w, z + w);
+        }
+      }
+    }
+    for (const sd of [-1, 1]) for (let k = 0; k < 6; k++) {   // quills out of each side, square to the roll
+      const a = ballA + k * Math.PI / 3 + 0.5, u = Math.cos(a) * 0.17, z = cz + Math.sin(a) * 0.17;
+      b('qt', u - 0.03, u + 0.03, sd > 0 ? 0.3 : -0.4, sd > 0 ? 0.4 : -0.3, z - 0.03, z + 0.03);
+    }
+    return P;
+  }
+  const run = clamp(sp / 18, 0, 1), moving = sp > 0.2;
+  const A = moving ? 0.1 + 0.26 * run : 0, L = moving ? 0.04 + 0.16 * run : 0;
+  const bob = moving ? (0.012 + 0.03 * run) * Math.abs(Math.sin(ph * Math.PI * 2)) : 0;
+  const lean = 0.22 * run;   // he leans into a sprint: everything above the hips moves forward with height
+  const ub = (k, u0, u1, v0, v1, z0, z1) => { const sh = lean * (((z0 + z1) / 2) - 0.45); b(k, u0 + sh, u1 + sh, v0, v1, z0 + bob, z1 + bob); };
+  // Legs and big dark feet: left and right half a stride apart
+  for (const sd of [-1, 1]) {
+    const a = (ph + (sd > 0 ? 0.5 : 0)) * Math.PI * 2, sw = A * Math.sin(a), lift = L * Math.max(0, Math.cos(a)), v = sd * 0.11;
+    b('p', sw * 0.4 - 0.06, sw * 0.4 + 0.06, v - 0.06, v + 0.06, 0.28 + bob, 0.5 + bob);         // thigh
+    b('p', sw * 0.85 - 0.045, sw * 0.85 + 0.045, v - 0.045, v + 0.045, 0.07 + lift, 0.3 + lift * 0.6);   // shin
+    b('ft', sw - 0.07, sw + 0.15, v - 0.065, v + 0.065, lift, 0.075 + lift);                     // foot
+  }
+  // Body: a round barrel with a tan belly, a short tail
+  ub('p', -0.18, 0.17, -0.21, 0.21, 0.45, 0.93); ub('p', -0.14, 0.13, -0.24, 0.24, 0.52, 0.86);
+  ub('sn', 0.17, 0.2, -0.13, 0.13, 0.5, 0.84);
+  ub('p', -0.26, -0.17, -0.06, 0.06, 0.46, 0.56);
+  // Arms swinging against the legs, tan paws
+  for (const sd of [-1, 1]) {
+    const a = (ph + (sd > 0 ? 0 : 0.5)) * Math.PI * 2, sw = (moving ? 0.06 + 0.22 * run : 0) * Math.sin(a), v = sd * 0.27;
+    ub('p', sw * 0.5 - 0.05, sw * 0.5 + 0.05, v - 0.045, v + 0.045, 0.62, 0.86);
+    ub('sn', sw - 0.045, sw + 0.045, v - 0.045, v + 0.045, 0.54 + Math.max(0, sw) * 0.4, 0.63 + Math.max(0, sw) * 0.4);
+  }
+  // The gold bandana round his neck, its knot flapping behind
+  ub('bd', -0.17, 0.19, -0.2, 0.2, 0.88, 0.95);
+  const flap = moving ? 0.03 * Math.sin(ph * Math.PI * 8) : 0;
+  ub('bd', -0.32 - 0.1 * run, -0.17, -0.04, 0.04, 0.86 + flap, 0.92 + flap);
+  // Head: round, with a tan snout, a black nose, dark eyes, small ears, and goggles up on the forehead
+  ub('p', -0.15, 0.19, -0.17, 0.17, 0.94, 1.24); ub('p', -0.11, 0.15, -0.19, 0.19, 0.98, 1.2);
+  ub('sn', 0.19, 0.33, -0.075, 0.075, 0.98, 1.1); ub('k', 0.33, 0.36, -0.03, 0.03, 1.04, 1.09);
+  for (const sd of [-1, 1]) { ub('k', 0.19, 0.2, sd * 0.11 - 0.025, sd * 0.11 + 0.025, 1.1, 1.15); ub('p', -0.02, 0.06, sd * 0.13 - 0.03, sd * 0.13 + 0.03, 1.23, 1.29); }
+  ub('k', -0.16, 0.2, -0.18, 0.18, 1.17, 1.2);   // the goggle strap
+  for (const sd of [-1, 1]) ub('gl', 0.17, 0.215, sd * 0.075 - 0.045, sd * 0.075 + 0.045, 1.18, 1.25);
+  // Quills: rows fanning out from the back of the head and down his back, a dark base and a bright tip, standing up
+  // further and longer at speed and rattling with the stride
+  const fan = 0.3 * run, len = 1 + 0.3 * run;
+  for (let r = 0; r < 7; r++) {
+    // rows from the small of his back (pointing back) up to the crown of his head (raked up and back)
+    const th = 0.1 + r * 0.14 + fan * (0.2 + r / 20), c = Math.cos(th), sn = Math.sin(th);   // 0: straight back, pi/2: straight up
+    const cu = r < 5 ? -0.02 : 0.0, cz = 0.6 + 0.095 * r, r0 = r < 5 ? 0.15 : 0.12;
+    for (const v of (r % 2 ? [-0.16, -0.055, 0.055, 0.16] : [-0.11, 0, 0.11])) {
+      const jit = moving ? 0.012 * Math.sin(ph * 37 + r * 3 + v * 40) : 0;
+      for (const [d, kind, w] of [[0.05, 'qb', 0.045], [0.12 * len, 'qb', 0.04], [0.19 * len, 'qb', 0.034], [0.26 * len, 'qt', 0.03], [0.32 * len, 'qt', 0.022]]) {
+        const u = cu - c * (r0 + d) + jit, z = cz + sn * (r0 + d);
+        ub(kind, u - w, u + w, v - 0.028, v + 0.028, z - w, z + w);
+      }
+    }
+  }
+  return P;
+}
+// Boom's colors (beyond the fur, which is the paint): [top, side, front] shades for the 3D model, and flat ones for cards
+const BOOM_COLS = {qt: '#2f8cff', qb: '#46597a', sn: '#d8b48a', ft: '#3a2a22', bd: '#e0a82a', gl: '#e8902a'};
+const BOOM_LOOK = Object.fromEntries(Object.entries(BOOM_COLS).map(([k, c]) => [k, [tint(c, 0.12), c, tint(c, -0.15)]]));
+const BOOM_SHAPE = () => boomParts(S.gaitPh || 0, Math.abs(S.v), !!S.ball, S.ballA || 0);
+// Boom's gait names by speed, for the readout
+const boomGait = sp => sp < 0.2 ? 'STANDING' : sp < 2.4 ? 'WALK' : sp < 6 ? 'JOG' : sp < 12 ? 'RUN' : 'SPRINT';
+// The horse's stride: advanced in physics with the gait's stride rate (faster within a gait as it speeds up). Boom's
+// short legs turn over much faster (about 5 strides a second flat out), and holding H curls him into a ball
 function horseStride(dt) {
-  const sp = Math.abs(S.v), g = GAITS[gaitOf(sp)];
+  const sp = Math.abs(S.v), H = CFG.horse;
+  if (H.biped) {
+    const want = !!KEYS.KeyH && S.engineOn && !S.finished && !S.dead && S.gear >= 0;
+    if (want !== !!S.ball) {
+      S.ball = want; sfx('quill');
+      if (want && !S.ballTold) { S.ballTold = true; log('Curled up! Downhill the ball picks up speed, and it bounces. Let go of {k:h} to run again.', 'ok'); }
+    }
+    if (S.ball) {
+      S.ballA = ((S.ballA || 0) - S.v / 0.4 * dt) % (Math.PI * 2);
+      // the ball bounces now and then as it rolls, more often and higher on rough ground and at speed
+      if (!S.aloft && S.hz <= 0 && sp > 7 && Math.random() < dt * (onDirt() ? 1.6 : 0.5)) { S.vz = 0.7 + Math.random() * 1.5 * clamp(sp / 20, 0, 1); S.hz = 0.01; }
+    }
+    else if (sp > 0.2) S.gaitPh = ((S.gaitPh || 0) + dt * Math.min(5.4, 0.9 + 0.24 * sp)) % 1;
+    return;
+  }
+  const g = GAITS[gaitOf(sp)];
   if (g) S.gaitPh = ((S.gaitPh || 0) + dt * g.f * (0.85 + 0.25 * clamp(sp / 13, 0, 1))) % 1;
 }
 
@@ -1746,6 +1845,20 @@ Object.assign(CARS, {
     shape: {track: 0.72, tw: 0.04, axles: [-1.0, 0.55], wheelCol: '#5a3a22', anim: () => buggyParts(S.gaitPh || 0, Math.abs(S.v)), parts: buggyParts(0.1, 3.5)},
     ix: {horse: true, buggy: true}
   }),
+  // Boom the Porcupine: an original cartoon porcupine who runs upright, built on the horse's plumbing (CFG.horse with
+  // biped: no engine, no fuel, no clutch, I to get him ready, W to run, S to slow down, a stamina bar). He sprints at
+  // up to 45 mph, grips on any ground, and holding H curls him into a spiky ball (S.ball) that rolls on its own: almost
+  // no drag, so it gathers speed downhill, steers only half as well, and bounces over the ground
+  boom: rosterCar('boom', {
+    short: 'Boom', named: true, year: 2026, drive: 'rear', mass: 85, r: 0.3, fd: 1, gears: [1], rev: 1, gate: 'ev',
+    hp: 16, hpRpm: 300, peakTq: 200, tqPeak: 300, idle: 0, redline: 1000, gaugeMax: 1000, wb: 1.0, front: 0.5, cyl: 0, inertia: 3,
+    grip: [1.0, 1.05], eyeH: 1.1, eyeHor: 0.42, paint: '#5f7590', electric: true, horse: {vTop: 21.5, trot: 6, accel: 10, kW: 12, stamina: 30, biped: true}, idleTq: 0, cgH: 0.6,
+    offGrip: 0.98, offDrag: 0.15, dragMul: 2.0, battery: {kWh: 1, regenNm: 0},
+    engine: 'One porcupine: 45 mph flat out, about 30 seconds of sprinting in him, and a ball to roll in', note: 'Runs anywhere. Hold {k:h} to curl into a ball and roll',
+    blurb: 'Boom the Porcupine: stocky, blue-gray, quills tipped bright blue, goggles up and a gold bandana flying. He runs at car speeds on his own two feet, and curls into a spiky ball to roll downhill.',
+    shape: {track: 0, tw: 0, axles: [], noWheels: true, cardZoom: 1.6, anim: BOOM_SHAPE, parts: boomParts(0.2, 9, false, 0)},
+    ix: {horse: true, boom: true}
+  }),
   // The new Tesla Roadster (2026), from Tesla's announced figures where there are any (three motors, all-wheel drive,
   // about 10,000 Nm at the wheels, 0-60 in 1.9 s, over 250 mph, a 200 kWh battery) and estimates for the rest. It comes
   // with the compressed-air package: cold-gas thrusters behind the plate (hold X) push it along on their own, and a burst
@@ -2051,7 +2164,7 @@ const ENGINE_INFO = {
   rabbit83: ['VW 1.7 eight valve', 115], rabbitpu: ['VW 1.6 diesel', 140],
   caprice66: ['Chevy 396 V8 (L35)', 300], caprice85: ['Chevy 305 V8', 240], caprice94: ['Chevy LT1 5.7 V8 (B-body)', 220],
   grandam73: ['Pontiac 400 V8', 290], grandam79: ['Pontiac 301 V8', 230], grandam87: ['GM 2.0 turbo four', 140], grandam93: ['Quad 4 2.3 HO', 145],
-  grandam01: ['GM 2.4 Twin Cam', 145], insight00: ['Honda ECA 1.0 three with IMA', 95], ev1: ['EV1 AC induction motor', 70], horse: ['One horse', 0], buggy: ['One horse', 0], roadster26: ['Tesla tri-motor', 150], cr250: ['Honda CR250 two-stroke', 40], atc110: ['Honda 105cc single', 25], mazdago: ['Mazda 482cc single', 60], ginogo: ['Mazda 482cc single', 60],
+  grandam01: ['GM 2.4 Twin Cam', 145], insight00: ['Honda ECA 1.0 three with IMA', 95], ev1: ['EV1 AC induction motor', 70], horse: ['One horse', 0], buggy: ['One horse', 0], boom: ['One porcupine', 0], roadster26: ['Tesla tri-motor', 150], cr250: ['Honda CR250 two-stroke', 40], atc110: ['Honda 105cc single', 25], mazdago: ['Mazda 482cc single', 60], ginogo: ['Mazda 482cc single', 60],
   crv97: ['Honda B20B 2.0', 135], beetle67: ['VW 1500 air-cooled flat four', 115], beetle99: ['VW 1.8T twenty-valve', 145], beetle13: ['VW 2.0 TSI', 145], crv03: ['Honda K24A1 2.4 i-VTEC', 150], odyssey10: ['Honda J35A7 3.5 V6', 175], lesabre98: ['Buick 3800 Series II V6', 175], crv07: ['Honda K24Z1 2.4 i-VTEC', 150], explorer91: ['Ford 4.0 OHV V6', 200], explorer98: ['Ford 4.0 SOHC V6', 195],
   alltrac91: ['3S-GTE 2.0 turbo (All-Trac)', 160], brat85: ['Subaru EA81 1.8 flat four', 110], justy90: ['Subaru EF12 1.2 three', 80], wrx99: ['Subaru EJ20 2.0 turbo flat four', 140], wrx16: ['Subaru FA20DIT 2.0 turbo flat four', 145], svx92: ['Subaru EG33 3.3 flat six', 190], f15077: ['Ford 351M V8', 300], dmc81: ['PRV 2.85 V6', 150], forester11: ['Subaru EJ253 2.5 flat four', 150], metro90: ['Suzuki G10 1.0 three', 65]
 };
@@ -2139,12 +2252,12 @@ const ENGINE_COST = {semi379: 18000, billtruck: 3200, pickup: 900, pickup4x4: 24
   gti84: 700, cabrio90: 700, cabrio01: 900, greta: 1400, fc88: 2500, mr291: 4000, supra3: 3800, gn87: 4500, z3290: 5500, r32: 14000, fd93: 7000, supra4: 12000,
   nsx91: 9000, r34: 16000, viper96: 18000, c964: 8000, ls1: 8000, tdi: 2000, k20: 5000, lt7: 60000, vtwin: 1800, la1: 1500,
   vette1: 7000, vette2: 9500, vette3: 9000, vette4: 5000, vette5: 8000, vette6: 10500, vette7: 13500, vette8: 17000, rabbit83: 600, rabbitpu: 1200,
-  caprice66: 3500, caprice85: 1200, caprice94: 4500, grandam73: 3000, grandam79: 1000, grandam87: 1800, grandam93: 1200, grandam01: 1200, insight00: 3000, odyssey10: 2200, lesabre98: 1200, ev1: 6000, horse: 0, buggy: 0, roadster26: 40000, cr250: 900, atc110: 300, mazdago: 1500, ginogo: 1500, crv97: 1500, beetle67: 900, beetle99: 1800, beetle13: 3200, crv03: 2500, crv07: 2800, explorer91: 1200, explorer98: 1800, alltrac91: 3500, brat85: 600, justy90: 500, wrx99: 6000, wrx16: 6500, svx92: 3500, f15077: 1200, dmc81: 2500, forester11: 2000, metro90: 300};
+  caprice66: 3500, caprice85: 1200, caprice94: 4500, grandam73: 3000, grandam79: 1000, grandam87: 1800, grandam93: 1200, grandam01: 1200, insight00: 3000, odyssey10: 2200, lesabre98: 1200, ev1: 6000, horse: 0, boom: 0, buggy: 0, roadster26: 40000, cr250: 900, atc110: 300, mazdago: 1500, ginogo: 1500, crv97: 1500, beetle67: 900, beetle99: 1800, beetle13: 3200, crv03: 2500, crv07: 2800, explorer91: 1200, explorer98: 1800, alltrac91: 3500, brat85: 600, justy90: 500, wrx99: 6000, wrx16: 6500, svx92: 3500, f15077: 1200, dmc81: 2500, forester11: 2000, metro90: 300};
 // Maker families, for the labor: GM covers Chevrolet and Buick, Honda covers Acura, Chrysler covers Dodge and Ram
 const MAKER = {semi379: 'paccar', billtruck: 'bill', pickup: 'toyota', pickup4x4: 'toyota', celica: 'toyota', ae86: 'toyota', mr291: 'toyota', supra3: 'toyota', supra4: 'toyota', ram: 'chrysler', viper96: 'chrysler',
   civic88: 'honda', nsx91: 'honda', k20: 'honda', vtwin: 'honda', la1: 'gm', lt7: 'gm', miata90: 'mazda', fc88: 'mazda', fd93: 'mazda', s13: 'nissan', z3290: 'nissan', r32: 'nissan', r34: 'nissan',
   fox87: 'ford', camaro86: 'gm', gn87: 'gm', ls1: 'gm', vette1: 'gm', vette2: 'gm', vette3: 'gm', vette4: 'gm', vette5: 'gm', vette6: 'gm', vette7: 'gm', vette8: 'gm', gti84: 'vw', cabrio90: 'vw', cabrio01: 'vw', greta: 'vw', tdi: 'vw', rabbit83: 'vw', rabbitpu: 'vw',
-  caprice66: 'gm', caprice85: 'gm', caprice94: 'gm', grandam73: 'gm', grandam79: 'gm', grandam87: 'gm', grandam93: 'gm', grandam01: 'gm', insight00: 'honda', odyssey10: 'honda', lesabre98: 'gm', roadster26: 'tesla', ev1: 'gm', horse: 'horse', buggy: 'horse', cr250: 'honda', atc110: 'honda', mazdago: 'mazda', ginogo: 'mazda', crv97: 'honda', beetle67: 'vw', beetle99: 'vw', beetle13: 'vw', crv03: 'honda', crv07: 'honda', explorer91: 'ford', explorer98: 'ford', c964: 'porsche', alltrac91: 'toyota', brat85: 'subaru', justy90: 'subaru', wrx99: 'subaru', wrx16: 'subaru', svx92: 'subaru', f15077: 'ford', dmc81: 'delorean', forester11: 'subaru', metro90: 'gm'};
+  caprice66: 'gm', caprice85: 'gm', caprice94: 'gm', grandam73: 'gm', grandam79: 'gm', grandam87: 'gm', grandam93: 'gm', grandam01: 'gm', insight00: 'honda', odyssey10: 'honda', lesabre98: 'gm', roadster26: 'tesla', ev1: 'gm', horse: 'horse', boom: 'horse', buggy: 'horse', cr250: 'honda', atc110: 'honda', mazdago: 'mazda', ginogo: 'mazda', crv97: 'honda', beetle67: 'vw', beetle99: 'vw', beetle13: 'vw', crv03: 'honda', crv07: 'honda', explorer91: 'ford', explorer98: 'ford', c964: 'porsche', alltrac91: 'toyota', brat85: 'subaru', justy90: 'subaru', wrx99: 'subaru', wrx16: 'subaru', svx92: 'subaru', f15077: 'ford', dmc81: 'delorean', forester11: 'subaru', metro90: 'gm'};
 function swapPrice(body, eng) {
   const r = ROSTER.find(x => x.body === body), E = ENGINES[eng];
   const hard = (MAKER[eng] === MAKER[body] ? 1 : 1.8) + (E.diesel && !CARS[body].diesel ? 0.6 : 0);
@@ -2310,6 +2423,7 @@ for (const [id, v] of Object.entries(SAFETY)) if (CARS[id]) {
 }
 // The horse and the buggy have gaits, not a gearbox
 CARS.horse.specs[1] = 'Walk, trot, canter and gallop; 620 kg with its rider';
+CARS.boom.specs[1] = 'Walk, jog, run and sprint on two legs, or curled up in a ball; 85 kg';
 CARS.buggy.specs[1] = 'Walk, trot and canter; 1,150 kg with the driver';
 // The 2016 WRX's model steps its greenhouse to show the rake, and the cab reads its windshield from the tallest glass
 // box, so the cockpit gets the same parts with one full-height windshield instead
@@ -3629,6 +3743,7 @@ Object.assign(SOUND, {
   explorer91: Object.assign({}, VOICE.v6, {lope: 0.16, pk1: [90, 8], gain: 1.0}), explorer98: Object.assign({}, VOICE.v6, {lope: 0.1, gain: 1.0}),
   ev1: {pk1: [150, 1], pk2: [400, 1], lp: [300, 0, 0], saw: 0, sq: 0, nbp: [400, 0], noise: [0, 0], lope: 0, tick: 0, gain: 0, rasp: 0},
   horse: {pk1: [150, 1], pk2: [400, 1], lp: [300, 0, 0], saw: 0, sq: 0, nbp: [400, 0], noise: [0, 0], lope: 0, tick: 0, gain: 0, rasp: 0},
+  boom: {pk1: [150, 1], pk2: [400, 1], lp: [300, 0, 0], saw: 0, sq: 0, nbp: [400, 0], noise: [0, 0], lope: 0, tick: 0, gain: 0, rasp: 0},
   buggy: {pk1: [150, 1], pk2: [400, 1], lp: [300, 0, 0], saw: 0, sq: 0, nbp: [400, 0], noise: [0, 0], lope: 0, tick: 0, gain: 0, rasp: 0},
   roadster26: {pk1: [150, 1], pk2: [400, 1], lp: [300, 0, 0], saw: 0, sq: 0, nbp: [400, 0], noise: [0, 0], lope: 0, tick: 0, gain: 0, rasp: 0},
   insight00: {pk1: [150, 5], pk2: [430, 7], lp: [300, 0.32, 500], saw: 0.5, sq: 0.36, nbp: [470, 0.3], noise: [0.04, 0.22], lope: 0.1, tick: 0.03, gain: 0.85, rasp: 0.7}
@@ -4001,7 +4116,7 @@ const STARTERS = {
   explorer91: {hz: 60, chug: 10, depth: 0.3, whine: 2300, whineLv: 0.09, time: 0.7, flare: 1.6},
   explorer98: {hz: 64, chug: 10, depth: 0.26, whine: 2500, whineLv: 0.09, time: 0.6, flare: 1.6},
   ev1: {hz: 0, chug: 0, depth: 0, whine: 0, whineLv: 0, time: 0.01, flare: 0},
-  horse: {hz: 0, chug: 0, depth: 0, whine: 0, whineLv: 0, time: 0.01, flare: 0}, buggy: {hz: 0, chug: 0, depth: 0, whine: 0, whineLv: 0, time: 0.01, flare: 0},
+  horse: {hz: 0, chug: 0, depth: 0, whine: 0, whineLv: 0, time: 0.01, flare: 0}, boom: {hz: 0, chug: 0, depth: 0, whine: 0, whineLv: 0, time: 0.01, flare: 0}, buggy: {hz: 0, chug: 0, depth: 0, whine: 0, whineLv: 0, time: 0.01, flare: 0},
   roadster26: {hz: 0, chug: 0, depth: 0, whine: 0, whineLv: 0, time: 0.01, flare: 0},
   insight00: {hz: 120, chug: 3, depth: 0.06, whine: 700, whineLv: 0.02, time: 0.25, flare: 1.15},
   // The old Corvettes have big direct-drive GM starters; the modern ones a quick gear-reduction whirr and a loud flare
@@ -4053,13 +4168,14 @@ function burst(dur, freq, q, gain, type = 'bandpass', when = 0) {
 // Hoofbeats, in each gait's rhythm (walk four even beats, trot two, canter three and a pause, gallop a fast four), from
 // the stride phase: a beat sounds as each hoof comes down. Pavement rings, dirt and grass thud
 function hoofbeats() {
-  const g = GAITS[gaitOf(Math.abs(S.v))], ph = S.gaitPh || 0;
+  const biped = CFG.horse && CFG.horse.biped, ph = S.gaitPh || 0;
+  const g = biped ? (Math.abs(S.v) > 0.2 && !S.ball && S.hz <= 0.02 ? {offs: [0, 0.5]} : null) : GAITS[gaitOf(Math.abs(S.v))];   // (Boom: two feet, quick light steps)
   if (!g || S.finished || PAUSED) { S.hoofPrev = ph; return; }
   const prev = S.hoofPrev ?? ph;
   for (const o of g.offs) {
     const land = (o + 0.75) % 1;   // a hoof lands as its leg swings back past the middle
     const crossed = prev <= ph ? (prev < land && land <= ph) : (land > prev || land <= ph);
-    if (crossed) sfx('hoof', onDirt() ? 0 : 1);
+    if (crossed) sfx(biped ? 'paw' : 'hoof', onDirt() ? 0 : 1);
   }
   S.hoofPrev = ph;
 }
@@ -4090,6 +4206,19 @@ function sfx(type, amount) {
     burst(0.35 + 0.35 * a, 4200 + Math.random() * 1800, 0.5, 0.18 * a, 'highpass', 0.03);
     const drops = Math.round(6 + a * 22);
     for (let k = 0; k < drops; k++) burst(0.018 + Math.random() * 0.04, 1800 + Math.random() * 4800, 3 + Math.random() * 6, (0.16 + Math.random() * 0.36) * a, 'bandpass', 0.12 + Math.pow(Math.random(), 0.7) * (0.45 + 0.6 * a));
+    return;
+  }
+  // Boom the Porcupine: a footstep (a quick light thud, and a scuff on pavement), and his quills rattling (on the start
+  // and whenever he curls up or uncurls): a quick run of dry clicks
+  if (type === 'paw') {
+    const c = AU.c, t0 = c.currentTime, o = c.createOscillator(), g = c.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(260 + Math.random() * 60, t0); o.frequency.exponentialRampToValueAtTime(110, t0 + 0.05);
+    g.gain.setValueAtTime(0.14, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.07); o.connect(g); g.connect(AU.master); o.start(t0); o.stop(t0 + 0.08);
+    if (amount) burst(0.03, 3000 + Math.random() * 1500, 1.2, 0.12, 'bandpass');
+    return;
+  }
+  if (type === 'quill') {
+    for (let k = 0; k < 10; k++) burst(0.012 + Math.random() * 0.01, 2600 + Math.random() * 3600, 3 + Math.random() * 3, 0.22 + Math.random() * 0.2, 'bandpass', k * 0.022 + Math.random() * 0.012);
     return;
   }
   if (type === 'hoof' || type === 'neigh') {
@@ -4256,7 +4385,8 @@ function damageEngine(amount) {
 }
 function engineDies() {
   S.dead = true; S.engineOn = false; S.rpm = 0; S.cut = false; S.cranking = 0; S.bumpArm = false;
-  if (CFG.horse) log('Your horse is spent and lies down. It needs a long rest and a vet before it will carry you again.', 'bad');
+  if (CFG.horse && CFG.horse.biped) log('Boom is worn out and flops down on his back. He needs a long rest before he will run again.', 'bad');
+  else if (CFG.horse) log('Your horse is spent and lies down. It needs a long rest and a vet before it will carry you again.', 'bad');
   else { sfx('stall'); burst(0.3, 160, 0.8, 1.2, 'lowpass'); log('The engine is finished. It will not run again until it is rebuilt.', 'bad'); }
   if (CAREER_CAR) careerSave();
   setTimeout(engineFinishedPrompt, 1200);
@@ -4290,6 +4420,7 @@ function startEngine() {
   if (S.tip) return;   // (not while it is rolling over or standing back up)
   if (S.engineOn || S.cranking > 0 || S.finished) return;
   // An electric car has nothing to crank: the key just switches it to ready
+  if (CFG.horse && CFG.horse.biped) { S.engineOn = true; S.started = true; sfx('quill'); log('Boom is ready. D ({k:g1}) and {k:throttle} to run, {k:brake} to slow down, hold {k:h} to curl into a ball.', 'ok'); return; }
   if (CFG.horse) { S.engineOn = true; S.started = true; sfx('neigh'); log('Ready to go. D ({k:g1}) and {k:throttle} to urge it on; {k:brake} reins back.', 'ok'); return; }
   if (CFG.electric) { S.engineOn = true; S.started = true; S.rpm = rpmInGear(S.gear || 1) * (S.gear ? 1 : 0); sfx('ding'); log('Ready.', 'ok'); return; }
   if (S.dead) { sfx('starter'); log('It turns over, but nothing. The engine is finished.', 'bad'); return; }
@@ -4487,9 +4618,13 @@ function imaTorque(dt, e) {
 // H.stamina seconds of flat-out galloping), which comes back at a walk or standing
 function horseTorque(dt) {
   const H = CFG.horse, v = S.v, sp = Math.abs(v), m = CFG.mass;
-  if (S.soc < 0.12 && !S.blown) { S.blown = true; log('Your horse is blown: it will only trot until it gets its wind back.', 'warn'); }
+  if (S.soc < 0.12 && !S.blown) { S.blown = true; log(H.biped ? 'Boom is out of breath: he can only jog until he gets it back.' : 'Your horse is blown: it will only trot until it gets its wind back.', 'warn'); }
   if (S.soc > 0.35) S.blown = false;   // it needs a fair breather before it will gallop again
   const blown = S.blown;
+  if (S.ball) {   // Boom curled in a ball: no running, just rolling (physics rolls it with gravity), and he gets his breath back
+    S.pace = sp; S.soc = clamp(S.soc + 0.02 * dt, 0, 1); S.ima = 0; S.tcs = false;
+    return 0;
+  }
   let F = 0;
   if (S.gear === -1) F = S.thr > 0.05 ? -m * 1.2 * clamp(1 - sp / 1.4, 0, 1) * S.thr : 0;   // backing up
   else if (S.gear > 0) {
@@ -5236,7 +5371,7 @@ function physics(dt) {
   if (brT) THR_HOLD = null;
   const thrT = (K.KeyW || K.ArrowUp) ? 1 : (THR_HOLD !== null ? THR_HOLD : 0);
   const clT = (K.ShiftLeft || K.ShiftRight || K.KeyC) ? 1 : (CLU_HOLD !== null ? CLU_HOLD : 0);
-  const stT = ((K.KeyD || K.ArrowRight) ? 1 : 0) - ((K.KeyA || K.ArrowLeft) ? 1 : 0);
+  const stT = (((K.KeyD || K.ArrowRight) ? 1 : 0) - ((K.KeyA || K.ArrowLeft) ? 1 : 0)) * (S.ball ? 0.5 : 1);   // (Boom's ball steers only half as well)
 
   // Pedals travel at fixed speed, so the clutch bite window takes real timing to hit
   const DS = k => (SETTINGS[k] || 100) / 100;   // driver settings: pedal and steering speeds, 100% as standard
@@ -5464,7 +5599,8 @@ function physics(dt) {
   Fd += Fra;
   if (S.ww - S.v > 4 && !S.spin && !air && !CFG.horse) { S.spin = true; log('Wheelspin. Ease off the throttle.', 'warn'); }
   else if (S.ww - S.v < 1) S.spin = false;
-  const rolling = 0.15 + 0.00035 * (CFG.dragMul || 1) * (S.trailerKg ? CFG.mass * 1.35 / (CFG.mass + S.trailerKg) : 1) * S.v * S.v + (onDirt() && !air ? (CFG.dirtDrag ?? 1.2) : 0) + (S.water && !air ? S.water * (2.4 + 0.05 * S.v * S.v) : 0);   // (dragMul: slippery or brick-shaped; water drags hard, and harder the faster you push through it)
+  const rolling = S.ball ? 0.05 + 0.0004 * S.v * S.v + (onDirt() && !air ? 0.3 : 0) + (S.water && !air ? S.water * (2.4 + 0.05 * S.v * S.v) : 0)   // (Boom's ball rolls almost freely)
+    : 0.15 + 0.00035 * (CFG.dragMul || 1) * (S.trailerKg ? CFG.mass * 1.35 / (CFG.mass + S.trailerKg) : 1) * S.v * S.v + (onDirt() && !air ? (CFG.dirtDrag ?? 1.2) : 0) + (S.water && !air ? S.water * (2.4 + 0.05 * S.v * S.v) : 0);   // (dragMul: slippery or brick-shaped; water drags hard, and harder the faster you push through it)
   // The brakes stop the car as hard as the tires let them: 7.5 m/s/s on its stock tires, more with grippier tires or
   // stiffer suspension, less on worse ones (dirt tread on pavement)
   const gripB = (CFG.muF + CFG.muR) / (CFG.muBrake0 || CFG.muF + CFG.muR);
@@ -5938,7 +6074,7 @@ function setCam(dt = 0) {
     // the driver's side going straight; + side is to the left)
     let side = 0;
     if (rig) { const want = 7 * clamp(1 - wrapA(S.h - S.trlH) / 0.25, -1, 1), kSide = dt > 0 ? 1 - Math.exp(-dt / 0.6) : 1; camS.side = camS.side === undefined ? want : camS.side + (want - camS.side) * kSide; side = camS.side; }
-    const back = rig ? 24 : CFG.semi ? 13 : 9, up = rig ? 9 : CFG.semi ? 4.8 : 3.2;
+    const boomCam = CFG.horse && CFG.horse.biped, back = rig ? 24 : CFG.semi ? 13 : boomCam ? 5.5 : 9, up = rig ? 9 : CFG.semi ? 4.8 : boomCam ? 2 : 3.2;   // (Boom is small: closer and lower)
     const ax = rig ? trailerHitch().x : S.x, ay = rig ? trailerHitch().y : S.y;
     const tx = ax - Math.cos(camS.yaw) * back + Math.sin(camS.yaw) * side, ty = ay - Math.sin(camS.yaw) * back - Math.cos(camS.yaw) * side;
     camS.x += (tx - camS.x) * kp; camS.y += (ty - camS.y) * kp;
@@ -7071,7 +7207,8 @@ function drawShapeModelRaw(car) {
     hc: (c => [c, tint(c, 0.1), tint(c, -0.15)])((car.horse && car.horse.coat) || '#7a4a2a'),   // the buggy horse's coat
     pp: [blk[0], P[1], blk[2]], pl: [blk[0], blk[1], '#fff6d6'],   // a raised pop-up: black housing under a painted cover, and its lens
     am: ['#c27a22', '#d68c30', '#e89a3a'], tr: ['#4a1210', '#5a1712', '#6a1a14'], ks: blk,   // amber lamps, a dark red tail panel, side trim
-    wc: ['#7e7f7b', '#9a9b97', '#7e7f7b']   // silver plastic wheel covers
+    wc: ['#7e7f7b', '#9a9b97', '#7e7f7b'],   // silver plastic wheel covers
+    ...BOOM_LOOK
   };
   // The rider: helmet or cap, jacket, trousers and gloves (or bare hands), in the machine's own colors
   const R = car.rider || {hat: '#c4161c', top: '#2c4a7a', legs: '#3a4f6e', hands: '#1a1a1a'}, sh3 = c => [c, tint(c, 0.12), tint(c, -0.15)];
@@ -11358,7 +11495,57 @@ function drawHorseView() {
   dashPedals(14 * u, VH - 150 * u, 120 * u, 120 * u, 'rgba(10,10,10,0.6)');
   gatePlate(VW - 160 * u, VH - 150 * u, 146 * u, 120 * u, 'rgba(10,10,10,0.6)');
 }
+// Boom's own eyes, low to the ground: his arms pumping up from the
+// bottom corners with the stride (fur sleeves and tan paws with dark claws), the tips of his quills flicking in at the
+// top corners at a sprint. Curled up, the world is seen through a ring of quills turning with the roll. The readout
+// shows his gait, the speed and his breath
+function drawBoomView() {
+  const E = eyePos(), H0 = VH * CAB3D.boom.hor, car = CARS.boom, fur = CFG.paint || car.paint, sp = Math.abs(S.v), ph = S.gaitPh || 0, run = clamp(sp / 18, 0, 1);
+  const u = Math.min(VW, VH * 1.6) / 1000;
+  if (S.ball) {
+    // a ring of quills round the edge, turning as the ball rolls
+    const cx = VW / 2, cy = VH / 2, R0 = Math.hypot(VW, VH) * 0.5, n = 28;
+    ctx.fillStyle = 'rgba(20,26,36,0.55)'; ctx.beginPath(); ctx.rect(0, 0, VW, VH); ctx.arc(cx, cy, R0 * 0.72, 0, Math.PI * 2, true); ctx.fill();
+    for (let k = 0; k < n; k++) {
+      const a = (S.ballA || 0) * 0.5 + k * Math.PI * 2 / n, r1 = R0 * (0.56 + 0.07 * (k % 2)), w = 0.06;
+      ctx.fillStyle = k % 2 ? BOOM_COLS.qb : BOOM_COLS.qt;
+      ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+      ctx.lineTo(cx + Math.cos(a - w) * R0 * 1.05, cy + Math.sin(a - w) * R0 * 1.05); ctx.lineTo(cx + Math.cos(a + w) * R0 * 1.05, cy + Math.sin(a + w) * R0 * 1.05); ctx.fill();
+    }
+  } else {
+    // arms pumping: the paw swings forward and up, then back down out of sight
+    ctx.lineCap = 'round';
+    for (const sd of [-1, 1]) {
+      const a = (ph + (sd > 0 ? 0 : 0.5)) * Math.PI * 2, sw = (sp > 0.2 ? 0.06 + 0.22 * run : 0.02) * Math.sin(a);
+      const hand = cabPoint(E, H0, E.u + 0.3 + sw * 0.8, sd * 0.2, E.z - 0.32 + Math.max(0, sw) * 0.8), sh = cabPoint(E, H0, E.u + 0.12, sd * 0.27, E.z - 0.45);
+      if (!hand || !sh) continue;
+      ctx.strokeStyle = fur; ctx.lineWidth = 0.1 * hand.k; ctx.beginPath(); ctx.moveTo(sh.x, sh.y + VH * 0.2); ctx.lineTo(hand.x, hand.y); ctx.stroke();
+      ctx.fillStyle = BOOM_COLS.sn; ctx.beginPath(); ctx.ellipse(hand.x, hand.y, 0.045 * hand.k, 0.037 * hand.k, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#2a201a';
+      for (let c = -1; c <= 1; c++) { ctx.beginPath(); ctx.ellipse(hand.x + c * 0.018 * hand.k, hand.y - 0.034 * hand.k, 0.007 * hand.k, 0.011 * hand.k, 0, 0, Math.PI * 2); ctx.fill(); }
+    }
+    // quill tips flicking in at the top corners as he sprints
+    if (run > 0.4) for (const sd of [-1, 1]) for (let k = 0; k < 4; k++) {
+      const x0 = sd < 0 ? 0 : VW, j = Math.sin(ph * 37 + k * 2) * 6 * u, L = (60 + 40 * run) * u;
+      ctx.fillStyle = k % 2 ? BOOM_COLS.qb : BOOM_COLS.qt;
+      ctx.beginPath(); ctx.moveTo(x0, k * 26 * u); ctx.lineTo(x0 - sd * (L + j), k * 26 * u + 18 * u); ctx.lineTo(x0, k * 26 * u + 22 * u); ctx.fill();
+    }
+  }
+  // The readout: gait, speed and breath
+  const x = VW / 2, y = VH - 70 * u;
+  const gait = S.ball ? 'ROLLING' : S.gear === -1 ? 'BACKING UP' : !S.engineOn ? 'RESTING' : boomGait(sp);
+  rrect(x - 110 * u, y - 34 * u, 220 * u, 62 * u, 6 * u, 'rgba(12,12,12,0.6)');
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#5fb0ff'; ctx.font = `700 ${Math.round(22 * u)}px "Barlow Condensed", Impact, sans-serif`; ctx.fillText(gait, x - 40 * u, y - 12 * u);
+  ctx.fillStyle = '#e8e4da'; ctx.font = `600 ${Math.round(18 * u)}px "IBM Plex Mono", monospace`; ctx.fillText(Math.round(sp * (UNITS === 'mph' ? 2.23694 : 3.6)) + (UNITS === 'mph' ? ' mph' : ' km/h'), x + 55 * u, y - 12 * u);
+  rrect(x - 95 * u, y + 10 * u, 190 * u, 8 * u, 3 * u, '#2a2a2a');
+  rrect(x - 95 * u, y + 10 * u, Math.max(4 * u, 190 * u * clamp(S.soc, 0, 1)), 8 * u, 3 * u, S.soc < 0.15 ? '#c4161c' : '#5fc46a');
+  ctx.fillStyle = '#9a958a'; ctx.font = `${Math.round(10 * u)}px "IBM Plex Mono", monospace`; ctx.fillText('BREATH', x - 112 * u, y + 14 * u);
+  dashPedals(14 * u, VH - 150 * u, 120 * u, 120 * u, 'rgba(10,10,10,0.6)');
+  gatePlate(VW - 160 * u, VH - 150 * u, 146 * u, 120 * u, 'rgba(10,10,10,0.6)');
+}
 function drawInterior() {
+  if (CFG.ix && CFG.ix.boom) { drawBoomView(); return; }
   if (CFG.ix && CFG.ix.horse) { drawHorseView(); return; }
   if (CFG.ix && CFG.ix.bike) { drawBikeView(); return; }
   if (has3dCab()) { if (CFG.body === 'pickup') drawPickupInterior3D(); else if (celCabOn()) drawCelicaCabGL(); else drawCab3D(); return; }
@@ -11511,7 +11698,7 @@ function showIntro() {
   showOverlay(CFG.name + ' on ' + mapName,
     `<p>Free drive: no clock, no laps and no penalties. Take it wherever you like.${S.rain ? (isPassMap() ? ' <b>It is snowing.</b>' : ' <b>It is raining.</b>') : ''}</p>${CFG.modNames.length ? '<p>Mods fitted: ' + CFG.modNames.join(', ') + '.</p>' : ''}
      <p class="keys">{k:throttle} / ↑ throttle · {k:brake} / ↓ brake · {k:left} {k:right} / ← → steer · {k:clutch} or C hold clutch · {k:holdThr} tap to hold the throttle, tap again to release, hold to ease off · {k:holdClu} same for the clutch · ${gearKeys(Object.keys(CFG.ratios).length - 1)} gears, {k:rev} reverse, {k:neutral} neutral · {k:ebrake} e-brake · {k:crank} or Enter crank${CFG.nosHp ? ' · {k:x} nitrous' : ''}${CFG.thrusters ? ' · {k:x} air thrusters · {k:h} hop (hold to fly)' : ''}${CFG.rearAssist ? ' · {k:x} rear motor · {k:h} regen mode' : ''} · {k:units} mph or km/h · Backspace back to the garage · Esc or &#96; home · {k:fs} full screen · {k:view} cockpit or chase camera</p>`,
-    'Begin', () => { $('overlay').hidden = true; log(CFG.horse ? 'Press {k:crank} to gather the reins, then D ({k:g1}) and {k:throttle} to go.' : CFG.electric ? 'Press {k:crank} to switch it on, then D ({k:g1}) and go.' : 'Clutch in, then {k:crank} to crank.', 'warn'); if (CFG.thrusters) log('Compressed air: hold {k:x} for the thrusters, tap {k:h} to hop, hold {k:h} to fly ({k:left} and {k:right} steer). The AIR gauge refills by itself.', 'ok'); if (CFG.nosHp) log(`Nitrous fitted: hold {k:x} at full throttle above ${Math.round(nosArm() / 100) * 100} rpm.`, 'ok'); });
+    'Begin', () => { $('overlay').hidden = true; log(CFG.horse && CFG.horse.biped ? 'Press {k:crank} to get Boom ready, then D ({k:g1}) and {k:throttle} to run.' : CFG.horse ? 'Press {k:crank} to gather the reins, then D ({k:g1}) and {k:throttle} to go.' : CFG.electric ? 'Press {k:crank} to switch it on, then D ({k:g1}) and go.' : 'Clutch in, then {k:crank} to crank.', 'warn'); if (CFG.thrusters) log('Compressed air: hold {k:x} for the thrusters, tap {k:h} to hop, hold {k:h} to fly ({k:left} and {k:right} steer). The AIR gauge refills by itself.', 'ok'); if (CFG.nosHp) log(`Nitrous fitted: hold {k:x} at full throttle above ${Math.round(nosArm() / 100) * 100} rpm.`, 'ok'); });
 }
 function showFinish() {
   const p = penalty();
@@ -12030,7 +12217,7 @@ addEventListener('keydown', e => {
       else { S.hand = !S.hand; S.handPull = false; log(S.hand ? 'E-brake on.' : 'E-brake off.'); }
       break;
     // H: the Tesla's hop; on Greta it switches her regen mode (the rear motor braking hard to charge) on or off
-    case 'KeyH': if (e.repeat) break; if (CFG.partTime) transferKey(); else if (CFG.lowRange) lowRangeKey(); else if (CFG.rearAssist) { S.regenMode = !S.regenMode; log(S.regenMode ? 'Regen mode: the rear motor slows the car and charges the battery. Any throttle ends it.' : 'Regen mode off.', 'ok'); } else hop(); break;
+    case 'KeyH': if (e.repeat) break; if (CFG.partTime) transferKey(); else if (CFG.lowRange) lowRangeKey(); else if (CFG.horse && CFG.horse.biped) { /* Boom: held, it curls him into a ball (horseStride) */ } else if (CFG.rearAssist) { S.regenMode = !S.regenMode; log(S.regenMode ? 'Regen mode: the rear motor slows the car and charges the battery. Any throttle ends it.' : 'Regen mode off.', 'ok'); } else hop(); break;
     case 'KeyL': if (!e.repeat) popupKey(); break;   // the Celica's pop-up headlamps
     case 'KeyV': if (S.tip) { S.tipCam = !S.tipCam; break; } VIEW = VIEW === 'cockpit' ? 'chase' : VIEW === 'chase' ? 'cinema' : 'cockpit'; camS = null; break;
     case 'KeyM': toggleUnits(); break;
@@ -12233,6 +12420,7 @@ const ROSTER = [
   {id: 'caprice94', tier: 2, name: 'Chevrolet Caprice 9C1', year: 1994, hp: 260, kg: 1900, drive: 'RWD', price: 5000, body: 'caprice94', paint: '#151517', years: [1994, 1996]},
   {id: 'roadster26', tier: 3, name: 'Tesla Roadster', year: 2026, hp: 1340, kg: 1900, drive: 'AWD', price: 250000, body: 'roadster26', paint: '#b3121b', years: [2026, 2026], noAI: true},
   {id: 'horse', tier: 1, name: 'Quarter Horse', year: 2016, hp: 15, kg: 620, drive: 'RWD', price: 3500, body: 'horse', paint: '#7a4a2a', years: [2012, 2019], noAI: true},
+  {id: 'boom', tier: 1, name: 'Boom the Porcupine', year: 2026, hp: 16, kg: 85, drive: 'RWD', price: 6000, body: 'boom', paint: '#5f7590', years: [2026, 2026], noAI: true},
   {id: 'buggy', tier: 1, name: 'Studebaker Buggy', year: 1905, hp: 15, kg: 1150, drive: 'RWD', price: 4500, body: 'buggy', paint: '#1d1d1f', years: [1898, 1912], noAI: true},
   {id: 'ev1', tier: 2, name: 'Chevrolet EV1', year: 1997, hp: 137, kg: 1350, drive: 'FWD', price: 9000, body: 'ev1', paint: '#9aa7ad', years: [1996, 1999]},
   {id: 'alltrac91', tier: 2, name: 'Toyota Celica All-Trac Turbo', year: 1991, hp: 200, kg: 1490, drive: 'AWD', price: 6500, body: 'alltrac91', paint: '#a3171c', years: [1990, 1993]},
@@ -12332,6 +12520,7 @@ function ttMods(id) {
 // as it was badged then). Badges are simple drawings in the spirit of each brand's emblem, not the real artwork.
 const MAKE_OF = r => ({Ram: 'Dodge', 'Mazda-Go': 'Mazda', Geo: 'Chevrolet', Quarter: 'Horses'})[r.name.split(' ')[0]] || r.name.split(' ')[0];   // Geo was Chevrolet's import brand
 const MAKE_BADGE = {
+  Boom: '<circle cx="20" cy="20" r="13" fill="#e0a82a" stroke="#5f7590" stroke-width="2"/><g stroke="#2f3d52" stroke-width="2.4" stroke-linecap="round"><path d="M12 27l-4-11M17 25l-2-14M23 25l2-14M28 27l4-11"/></g>',   // Boom the Porcupine: a gold disc and four quills (hand-drawn)
   Peterbilt: '<path d="M4 20c0-6 7-9 16-9s16 3 16 9-7 9-16 9S4 26 4 20z" fill="#b51f24" stroke="#d8d8d8" stroke-width="1.5"/><rect x="5" y="17" width="30" height="6" fill="#d8d8d8"/><text x="20" y="22.3" font-size="5.6" font-weight="700" text-anchor="middle" fill="#b51f24" font-family="Arial,sans-serif">PETE</text>',
   "Bill's": '<circle cx="20" cy="20" r="14" fill="#c4161c" stroke="#d8d8d8" stroke-width="1.5"/><text x="20" y="26" font-size="17" font-weight="700" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif">B</text>',
   DeLorean: '<rect x="5" y="13" width="30" height="14" rx="2" fill="#b9bdc1" stroke="#6a6e72"/><text x="20" y="24" font-size="10" font-weight="700" text-anchor="middle" fill="#2a2c2e" font-family="Arial,sans-serif">DMC</text>',
@@ -15480,6 +15669,12 @@ const STEROIDS = {name: 'Steroids', icon: 'syringe', tiers: [
   {name: 'A little something', stat: '+15% power, +2 mph, +10% wind', note: 'A vet who does not ask questions. Quicker off the mark, and it wears the horse a little at a gallop.', price: 600, tq: 1.15, vAdd: 0.9, stam: 1.1, wear: 0.02},
   {name: 'Anabolic cycle', stat: '+35% power, +4 mph, +25% wind', note: 'A proper course of it. Visibly more horse, and it takes its toll every time you let it run.', price: 1500, tq: 1.35, vAdd: 1.8, stam: 1.25, wear: 0.06},
   {name: 'Racetrack special', stat: '+60% power, +7 mph, +40% wind', note: 'The stuff that gets trainers banned. A rocket of a horse that will not last long.', price: 3500, tq: 1.6, vAdd: 3.1, stam: 1.4, wear: 0.15}]};
+// Boom's version: energy drinks in the same slot. Quicker, faster and longer-winded, and they wear him out at a sprint
+const BOOM_FUEL = {name: 'Energy drinks', icon: 'can', tiers: [
+  {name: 'Water', stat: 'Just water', note: 'A bottle of water and a good night\'s sleep. Boom lasts forever.'},
+  {name: 'Sports drink', stat: '+15% power, +3 mph, +10% breath', note: 'Electrolytes. A little quicker off the mark, and a long sprint tires him a little.', price: 400, tq: 1.15, vAdd: 1.3, stam: 1.1, wear: 0.02},
+  {name: 'Energy drink', stat: '+35% power, +6 mph, +25% breath', note: 'The tall can. He fizzes with it, and it takes its toll every time he flat-out sprints.', price: 1100, tq: 1.35, vAdd: 2.7, stam: 1.25, wear: 0.06},
+  {name: 'Triple espresso', stat: '+60% power, +10 mph, +40% breath', note: 'Three shots and no sleep. A blue blur that will not last long.', price: 2600, tq: 1.6, vAdd: 4.5, stam: 1.4, wear: 0.15}]};
 const OVERCLOCK = {name: 'Motor overclocking', icon: 'chip', tiers: [
   {name: 'Stock controller', stat: 'Factory', note: 'Gentle on the motor and the battery. Governed to 80 mph.'},
   {name: 'Controller reflash', stat: '+25% power, +10 mph', note: 'More current to the motor and a higher governor. The windings run warm and wear slowly.', price: 1200, tq: 1.25, revs: 1600, wear: 0.02},
@@ -15534,7 +15729,7 @@ const isAtc = id => id === 'atc110';
 const partCatsFor = (id, eng) => CARS[id] && CARS[id].horse ? ['ecu'] : isAtc(id) ? Object.keys(ATC_PARTS)
   : isElectric(id, eng) ? PART_CATS.filter(c => c !== 'exhaust' && c !== 'flywheel' && c !== 'cooling' && c !== 'nitrous')
   : CARS[id] && CARS[id].rearAssist ? PART_CATS.filter(c => c !== 'nitrous') : PART_CATS;   // (Greta's X button is her rear motor)
-const partTiersFor = (cat, id, eng) => isAtc(id) && ATC_PARTS[cat] ? ATC_PARTS[cat] : cat === 'ecu' && CARS[id] && CARS[id].horse ? STEROIDS : cat === 'ecu' && isElectric(id, eng) ? OVERCLOCK
+const partTiersFor = (cat, id, eng) => isAtc(id) && ATC_PARTS[cat] ? ATC_PARTS[cat] : cat === 'ecu' && CARS[id] && CARS[id].horse ? (CARS[id].horse.biped ? BOOM_FUEL : STEROIDS) : cat === 'ecu' && isElectric(id, eng) ? OVERCLOCK
   : cat === 'ecu' && fuelOf(id, eng) ? (fuelOf(id, eng) === 'carb' ? CARB_TUNE : MECH_TUNE) : PART_TIERS[cat];
 // The names of the tuning parts fitted, for the garage cards and the trial sheet
 function tierNames(m, id) { return partCatsFor(id, m.engine).filter(c => tierOf(m[c])).map(c => partTiersFor(c, id, m.engine).tiers[tierOf(m[c])].name); }
@@ -15758,8 +15953,8 @@ function sideSvg(car) {
   const col = {p: paint, bf: paint, s: paint, r: paint, k: '#161413', sk: '#161413', rk: '#161413', i: '#131212', g: '#2a3440', rg: '#2a3440',
     c: '#c9c9c4', hl: '#fff6d6', hlt: '#e8e4d0', tl: '#c23a2a', pu: '#1d2630', w: '#e8e4da', rw: '#e8e4da', wd: '#8a5a32', gn: '#1f6a3a',
     rh: (car.rider || {}).hat || '#c4161c', rj: (car.rider || {}).top || '#2c4a7a', rp: (car.rider || {}).legs || '#3a4f6e', rs: (car.rider || {}).hands || '#1a1a1a',
-    hc: (car.horse && car.horse.coat) || '#7a4a2a', pp: paint, pl: '#fff6d6', am: '#d68c30', tr: '#5a1712', ks: '#161413', wc: '#a9aaa6'};
-  const order = ['hc', 'p', 's', 'i', 'g', 'rg', 'r', 'rk', 'k', 'sk', 'ks', 'wd', 'c', 'hl', 'hlt', 'tr', 'tl', 'am', 'pu', 'pp', 'pl', 'w', 'rw'];
+    hc: (car.horse && car.horse.coat) || '#7a4a2a', pp: paint, pl: '#fff6d6', am: '#d68c30', tr: '#5a1712', ks: '#161413', wc: '#a9aaa6', ...BOOM_COLS};
+  const order = ['hc', 'p', 's', 'i', 'g', 'rg', 'r', 'rk', 'k', 'sk', 'ks', 'wd', 'c', 'hl', 'hlt', 'tr', 'tl', 'am', 'pu', 'pp', 'pl', 'w', 'rw', 'ft', 'sn', 'bd', 'qb', 'qt', 'gl'];
   const rects = sh.parts.filter(p => p[4] > 0 && !(car.noRider && riderPart(p, sh))).sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0]))
     .map(([k, u0, u1, , , z0, z1]) => `<rect x="${X(u0)}" y="${Y(z1)}" width="${((u1 - u0) * 46).toFixed(1)}" height="${Math.max(1, (z1 - z0) * 46).toFixed(1)}" fill="${col[k]}"/>`).join('');
   const wheels = sh.noWheels ? '' : sh.axles.map(u => `<circle cx="${X(u)}" cy="${Y(car.r)}" r="${(car.r * 46).toFixed(1)}" fill="${sh.wheelCol || '#161413'}"/>`
@@ -15771,7 +15966,10 @@ function sideSvg(car) {
   // and anything taller than the frame (a horse and rider) raises its top, widening it to keep the shape
   const zTop = Math.max(...sh.parts.map(q => q[6])), need = 110 - (92 - zTop * 46 - 6);
   if (need > h) { const w2 = need * 240 / 110; x0 -= (w2 - w) / 2; w = w2; h = need; }
-  return `<svg viewBox="${x0.toFixed(1)} ${(110 - h).toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}" aria-hidden="true">${rects}${wheels}</svg>`;
+  // and something small (Boom) can ask to be shown closer up (shape.cardZoom), centered, the ground kept near the bottom
+  let y0 = 110 - h;
+  if (sh.cardZoom) { w = 240 / sh.cardZoom; h = 110 / sh.cardZoom; x0 = 120 + (lo + hi) / 2 * 46 - w / 2; y0 = 92 + 12 / sh.cardZoom - h; }
+  return `<svg viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}" aria-hidden="true">${rects}${wheels}</svg>`;
 }
 // Test Track cards for every roster car that has a model, in roster order, with the three hand-drawn cards
 // (pickup, Celica, Ram) moved to the end
@@ -15784,7 +15982,7 @@ function buildRosterCards() {
     html += `<div class="car-card">${sideSvg(car)}<h2>${r.year} ${r.name}</h2><ul id="spec-${r.body}"></ul>
       <details><summary class="lbl" style="cursor:pointer">Forced induction and mods</summary><div class="mods" data-modcar="${r.body}"></div></details>
       ${car.semi ? `<label class="tt-trailer" style="display:flex;gap:8px;align-items:center;margin:4px 0 8px;cursor:pointer"><input type="checkbox" data-trailer="${r.body}"${(MODS[r.body] || {}).trailer === false ? '' : ' checked'}><span><b>Trailer</b> <small style="color:var(--dim)">a loaded 53-foot van, 27,000 kg (free drives)</small></span></label>` : ''}
-      <button data-car="${r.body}">Drive ${/'s /.test(car.short) ? '' : 'the '}${car.short}</button></div>`;   // (no "the" before a possessive name)
+      <button data-car="${r.body}">Drive ${/'s /.test(car.short) || car.named ? '' : 'the '}${car.short}</button></div>`;   // (no "the" before a possessive name)
   }
   box.insertAdjacentHTML('beforeend', html);
   box.append(...handDrawn);
