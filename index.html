@@ -648,7 +648,7 @@ const CARS = {
     title: 'Circuit, five forward gears', power: '103 hp',
     blurb: 'A 1991 Celica ST coupe in aquamarine pearl: the 4A-FE twin cam, a five-speed and front-wheel drive. Sensible, light, and happier than it looks when you rev it out. {k:lights} pops the headlights up.',
     specs: ['4A-FE 1.6: 103 hp at 6,000 rpm, 138 Nm at 3,200 rpm', 'Five-speed manual, front-wheel drive, 1,260 kg', 'Lighter, and it understeers when you push'],
-    mass: 1260, r: 0.31, fd: 4.1,
+    mass: 1260, r: 0.31, fd: 4.1, cgH: 0.52,   // (a low coupe: the hand-built cars' 0.8 default is truck height)
     ratios: {1: 3.2, 2: 1.9, 3: 1.3, 4: 0.98, 5: 0.78, R: 3.4},
     gate: {
       slots: {0: [60, 60], 1: [25, 30], 2: [25, 90], 3: [60, 30], 4: [60, 90], 5: [95, 30], '-1': [95, 90]},
@@ -739,11 +739,12 @@ function rosterCar(id, o) {
   }, o);
   car.ratios = ratios; car.gate = GATES[o.gate || 'r5'];
   // Cornering stiffness grows with the load on each axle (8 N/rad per N, as the Celica has), with the rear 35% stiffer,
-  // like wider rear tires. Front grip is about three quarters of the rear (balance), so the front always lets go first
-  // and a lane change or a lift mid-corner does not spin the car. The light, short cars get a little more margin.
+  // like wider rear tires. Front and rear tires grip the same (they used to be trimmed to about three quarters of the
+  // rear so the front always let go first, which made every car plow; removed 2026-12-10 at the user's request). Only
+  // the three-wheelers keep their lone front tire weaker than the rear pair (balance), so they never swap ends.
   const Fzf = o.mass * 9.81 * front, Fzr = o.mass * 9.81 - Fzf;
   car.stiff = [Math.round(8 * Fzf), Math.round(8 * Fzr * (o.rearStiff || 1.35))];
-  car.grip = [+(o.grip[1] * (o.balance || 0.76)).toFixed(3), o.grip[1]];
+  car.grip = [+(o.grip[1] * (o.trikeTips ? o.balance || 0.76 : 1)).toFixed(3), o.grip[1]];
   return car;
 }
 // Box models. Each part is [kind, u0, u1, v0, v1, z0, z1]: u along the car (front +), v across (right +), z up, meters.
@@ -2443,7 +2444,7 @@ const CFG = Object.assign({
   offMax: 40,            // beyond this distance from the road the truck is bogged down
   Ks: 6000, mw: 60,      // tire slip stiffness (N per m/s) and rear wheel mass-equivalent (kg)
   Cf: 60000, Cr: 60000,  // cornering stiffness per axle, N per radian of slip
-  muF: 0.66, muR: 0.95,  // peak tire friction: the front lets go first, so the truck understeers
+  muF: 0.95, muR: 0.95,  // peak tire friction, the same front and rear
   lights: [],            // no signals on the circuit
   laps: 2
 }, CARS.pickup);
@@ -5491,7 +5492,6 @@ function rideStep(dt) {
 // straight toward the kingpin, staying SEMI_TRAILER.L behind it, so it cuts inside on a turn and swings round when you back
 // up. Past 85 degrees to the tractor it jackknifes against the cab and is held there.
 const SEMI_TRAILER = {kg: 27000, L: 12.45, pinU: -3.15};
-const STEER_OVER = 0.12;   // rad of lock past the tires' grip limit at speed (see the steering in physics)
 function trailerHitch() { return {x: S.x + Math.cos(S.h) * SEMI_TRAILER.pinU, y: S.y + Math.sin(S.h) * SEMI_TRAILER.pinU}; }
 function trailerStep() {
   const H = trailerHitch(), L = SEMI_TRAILER.L;
@@ -5585,20 +5585,13 @@ function physics(dt) {
   // Three-wheelers have a very short wheelbase, so the same bar angle turns them far harder than a car: at speed the bars
   // turn slower and less far (half by 22 mph), so a tap of the key is a nudge, not a lunge past the tires' grip
   const tk = CFG.trikeTips ? (S.wh > 0.06 ? 0.3 : 1) / (1 + Math.abs(S.v) / 10) : 1;   // (front wheel up: hardly any steering)
-  // Cars: the faster you go, the less lock is any use, so the full-lock angle shrinks with speed toward what the car's
-  // lateral grip can turn (a = v^2 delta / wheelbase, plus 0.07 rad for the slip angle the tires need), and the wheel moves
-  // slower too, like a driver easing it over at speed. STEER_OVER is lock beyond that: enough to ask the front tires for
-  // more than they have, so full lock at speed plows the nose (understeer) and there is room to countersteer a slide
-  // (it used to stop right at the grip limit, so a car could never be pushed past it on the wheel)
-  let lockMax = 0.5, rateK = 1;
-  if (!CFG.trikeTips && !CFG.horse) {
-    const v = Math.abs(S.v), mu = Math.min(CFG.muF, CFG.muR) * Math.max(SG, 0.3);
-    lockMax = clamp(1.2 * mu * 9.81 * CFG.wb / Math.max(v * v, 1) + 0.07 + STEER_OVER, 0.07 + STEER_OVER, 0.5);
-    rateK = 1 / (1 + v / 30);
-    // Manual steering (Bill's truck): no power assist, so at a crawl the wheel takes real effort and turns slowly
-    // (40% of the usual speed parked, back to normal by about 25 mph)
-    if (CFG.heavySteer) rateK *= 0.4 + 0.6 * Math.min(1, v / 11);
-  }
+  // Cars: full lock at every speed, at the same rate (the lock used to shrink with speed and the wheel slow down, which
+  // made turning at speed nearly impossible; removed 2026-12-10 at the user's request)
+  const lockMax = 0.5;
+  let rateK = 1;
+  // Manual steering (Bill's truck): no power assist, so at a crawl the wheel takes real effort and turns slowly
+  // (40% of the usual speed parked, back to normal by about 25 mph)
+  if (CFG.heavySteer) rateK *= 0.4 + 0.6 * Math.min(1, Math.abs(S.v) / 11);
   S.steer = approach(S.steer, stT * lockMax * tk, dt * 1.4 * DS('steerRate') * tk * rateK);
   // The wheel in the cab follows S.steer (already limited by speed above), a little slower at speed
   { const k = 1 / (1 + Math.abs(S.v) / 22);
@@ -5870,15 +5863,28 @@ function physics(dt) {
   const Fxf = fS * (Fd - Fra + Fb) + Bf, Fxr = (1 - fS) * (Fd - Fra + Fb) + Fra + Br;
   S.ax = (Fxf + Fxr) / CFG.mass;
   const Fzr = CFG.mass * (9.81 * CFG.a + S.ax * (S.ax < 0 ? cgB : cgH)) / CFG.wb, Fzf = CFG.mass * 9.81 - Fzr;
+  // For cornering grip the weight shift lags (the body takes about a quarter of a second to pitch onto its springs), so a
+  // stab of the brakes or a lift mid-corner moves grip from the rear to the front over a moment, not in one step
+  S.axL = (S.axL ?? S.ax) + (S.ax - (S.axL ?? S.ax)) * Math.min(1, dt / 0.25);
+  const FzrL = CFG.mass * (9.81 * CFG.a + S.axL * (S.axL < 0 ? cgB : cgH)) / CFG.wb, FzfL = CFG.mass * 9.81 - FzrL;
+  // ...and a tire grips a little more per kilo when lightly loaded and a little less when heavily loaded (load
+  // sensitivity), so the axle the weight leaves loses less than its share: grip goes with load to the power 0.8
+  const Fzr0 = CFG.mass * 9.81 * CFG.a / CFG.wb, Fzf0 = CFG.mass * 9.81 - Fzr0;
+  const FzfG = Fzf0 * Math.pow(Math.max(0.05, FzfL / Fzf0), 0.8), FzrG = Fzr0 * Math.pow(Math.max(0.05, FzrL / Fzr0), 0.8);
   // Friction circle: what sideways grip is left after longitudinal force
   // On the front-drive Celica only part of the drive load counts against front grip, so the front can still steer under power
   const FxfC = (FWD ? (Fd - Fra + Fb) / tm * (CFG.frontDriveShare ?? 0.5) : fS * (Fd - Fra + Fb) / tm) + Bf * CFG.muF / muLF, FxrC = (1 - fS) * (Fd - Fra + Fb) / tm + Fra + Br;
-  const FyfMax = Math.sqrt(Math.max(0, (CFG.muF * SG * Fzf) ** 2 - FxfC ** 2));
+  // Load transfer in a corner: the weight moves onto the outside tires, and a tire grips a little less per kilo the more
+  // it carries, so an axle loses some of its total grip; the front, stiffer in roll, loses more. So a car has its full
+  // front grip in ordinary turning and only near the limit does the nose run a little wide (CFG.llt: the share of front
+  // grip lost at 1 g), which is what keeps a real car from swapping ends when you lift or flick the wheel
+  const latG = Math.min(1.2, Math.abs(Vx * Yr) / 9.81), lltF = 1 - (CFG.llt ?? 0) * latG;
+  const FyfMax = Math.sqrt(Math.max(0, (CFG.muF * lltF * SG * FzfG) ** 2 - FxfC ** 2));
   // After a handbrake pull the rear tires are sliding, and a sliding tire grips a little less than one that is just
   // rolling, so for a moment (S.driftT) the rear holds about 10% less while it is still well out of line: the drift carries
   S.driftT = S.lockR ? 0.6 : Math.max(0, (S.driftT || 0) - dt);
   const driftMu = S.driftT > 0 && Math.abs(alphaR) > 0.08 ? 1 - 0.1 * Math.min(1, S.driftT / 0.4) : 1;
-  const FyrMax = Math.sqrt(Math.max(0, (CFG.muR * driftMu * SG * Fzr) ** 2 - (0.92 * FxrC) ** 2));   // spinning wheels still keep a little sideways grip, so a slide can be caught
+  const FyrMax = Math.sqrt(Math.max(0, (CFG.muR * driftMu * SG * FzrG) ** 2 - (0.92 * FxrC) ** 2));   // spinning wheels still keep a little sideways grip, so a slide can be caught
   // A tire can only push back until it stops sliding. Without this limit, at low speed the stiff tire model overshoots
   // every step (most of all on light cars and stiff suspension) and the car wobbles itself slowly round. Each axle may
   // take away at most half of its own sideways slip velocity per step, so the two together never overshoot.
@@ -12555,7 +12561,8 @@ function applyCarDefaults(id, eng) {
   // The car with its engine (a swapped one if fitted). Settings only some cars have go back to their defaults first,
   // so nothing carries over from the last car.
   const C = effCar(id, eng);
-  Object.assign(CFG, {travel: null, lowRange: null, lowOn: false, partTime: false, bodyRoll: 0, leafHop: false, heavySteer: false, brakeMul: 1, semi: false, Ks: 6000, mw: 60, snowBase: null, wade: null, fuel: null, abs: false, tcs: false, rearAssist: null, horse: null, thrusters: null, tank: 0, eff: null, tireWear: 1, wetGrip: 0.72, snowGrip: 0.5, inertia: 3, offBoost: null, cam: null, hybrid: null, eAxle: null, aircooled: false, autoClutch: false, sequential: false, noReverse: false, cvt: null, pizzaCare: 1, nosHp: 0, nosSecs: 0, suspCg: 1, suspPitch: 1, suspDirt: 1, offGrip: null, offDrag: null, ix: null, rider: null, overRev: null, trikeTips: false, tipAccel: null, wheelieA: null, rollMul: 1, auto: false, dct: false, box: 'manual', stallRpm: 2300, electric: false, battery: null, dragMul: 1, awdFront: null, frontDriveShare: undefined, grip: null, stiff: null, cgH: 0.8, twinTurbo: false, bovStock: false, rattle: 0, rust: 0, oilBurn: 0}, C);
+  Object.assign(CFG, {travel: null, lowRange: null, lowOn: false, partTime: false, bodyRoll: 0, leafHop: false, heavySteer: false, brakeMul: 1, semi: false, Ks: 6000, mw: 60, snowBase: null, wade: null, fuel: null, abs: false, tcs: false, rearAssist: null, horse: null, thrusters: null, tank: 0, eff: null, tireWear: 1, wetGrip: 0.72, snowGrip: 0.5, inertia: 3, offBoost: null, cam: null, hybrid: null, eAxle: null, aircooled: false, autoClutch: false, sequential: false, noReverse: false, cvt: null, pizzaCare: 1, nosHp: 0, nosSecs: 0, suspCg: 1, suspPitch: 1, suspDirt: 1, offGrip: null, offDrag: null, ix: null, rider: null, overRev: null, trikeTips: false, tipAccel: null, wheelieA: null, rollMul: 1, auto: false, dct: false, box: 'manual', stallRpm: 2300, electric: false, battery: null, dragMul: 1, awdFront: null, frontDriveShare: undefined, grip: null, stiff: null, cgH: 0.8, twinTurbo: false, bovStock: false, rattle: 0, rust: 0, oilBurn: 0, llt: 0.12}, C);
+  if (C.trikeTips) CFG.llt = 0;   // (the three-wheelers keep their own balance)
   CFG.engineKey = eng && ENGINES[eng] ? eng : id;
   if (!CFG.tank) CFG.tank = tankFor(id);
   CFG.bodyRoll = bodyRollOf(C);   // how far the body leans in corners (every car now; Bill's truck has its own)
@@ -12568,6 +12575,7 @@ function applyCarDefaults(id, eng) {
   Object.assign(CFG, CFG_BASE, {dirtGrip: 0.7, dirtDrag: 1.2, overclockWear: 0, coolDrop: 0, coolTau: 1, tqMul: 1, revMul: 1, turbo: false, exhaust: false, boostPsi: 0, modNames: [], paint: null, bov: false, stockTurbo: false, diesel: false, sc: false, twin: false, boostGain: 0.45, spoolRate: 1.3});
   // A factory turbo (the Cummins) is always fitted
   if (C.grip) { CFG.muF = C.grip[0]; CFG.muR = C.grip[1]; }
+  if (!C.trikeTips) CFG.muF = CFG.muR;   // no front-grip handicap on anything but the three-wheelers
   if (C.stiff) { CFG.Cf = C.stiff[0]; CFG.Cr = C.stiff[1]; }
   CFG.muBrake0 = CFG.muF + CFG.muR;   // the stock tires' grip: braking scales from here as tires and suspension change it
   if (C.stockTurbo) Object.assign(CFG, {turbo: true, stockTurbo: true, boostPsi: C.boostPsi, spoolLo: C.spoolLo, spoolHi: C.spoolHi,
@@ -15030,7 +15038,7 @@ function makeField(ev, me) {
     const skill = Math.min(0.99, se.skill + Math.random() * 0.07);
     const paints = PAINTS.filter(q => q[1]);
     // On the dirt course they keep only their dirt share of grip (an ATC's balloon tires keep nearly all of it)
-    const mu = (C.grip ? C.grip[0] : 0.66) * (isDirtMap(ev.map) ? C.offGrip || 0.7 : 1) * (ev.rain ? 0.74 : 1);   // wet roads: their road tires keep about 74%
+    const mu = (C.grip ? C.grip[0] : 0.95) * (isDirtMap(ev.map) ? C.offGrip || 0.7 : 1) * (ev.rain ? 0.74 : 1);   // wet roads: their road tires keep about 74%
     return {name: names[i], r, skill, glow: NEON[i % NEON.length], body: r.body, paint: Math.random() < 0.5 ? r.paint : paints[Math.floor(Math.random() * paints.length)][1],
       // Average power through the gears is about two thirds of peak; a quicker driver uses more of it
       // (aiPower: a series whose field runs built machines, like the Diesel Drag's tuned Cummins)
@@ -15762,7 +15770,7 @@ function buildRacingLine() {
 // What the car can do right now: cornering grip, braking, its power and its top speed in top gear
 function racingLimits() {
   const sg = surfGrip(), bank = MAP_KIND === 'oval' || MAP_KIND === 'ovalR' ? 1.45 : 1;
-  let lat = 9.81 * Math.min(CFG.muF, CFG.muR) * sg * 0.75 * bank;   // (a margin under the limit, for a person on a keyboard: skid pad bots held 0.71-0.97 of it)
+  let lat = 9.81 * Math.min(CFG.muF, CFG.muR) * sg * 0.68 * bank;   // (0.68 since the front-grip handicap went: cars now hold about 0.9 of their tires' grip)   // (a margin under the limit, for a person on a keyboard: skid pad bots held 0.71-0.97 of it)
   if (CFG.trikeTips) lat = Math.min(lat, (CFG.tipAccel || 8) * 0.8);   // three-wheelers and the bike lean over long before the tires go
   const gripB = (CFG.muF + CFG.muR) / (CFG.muBrake0 || CFG.muF + CFG.muR);
   const brake = 7.5 * gripB * Math.min(1, sg + 0.1) * (CFG.horse ? 0.45 : 1) * (CFG.brakeMul || 1) * 0.8;
