@@ -626,7 +626,7 @@ const CARS = {
     title: 'Circuit, four forward gears', power: 'about 95 hp',
     blurb: 'A 1990 Toyota Pickup: the carbureted 22R, a four-speed and a bed with a few stories in it. It will never be fast, and it will never, ever die.',
     specs: ['22R carbureted: about 95 hp, 165 Nm', 'No rev limiter: floats near 5,800 rpm', 'Four-speed manual, rear-wheel drive, 1,480 kg'],
-    mass: 1480, r: 0.33, fd: 4.1,
+    mass: 1480, r: 0.33, fd: 4.1, grip: [0.795, 0.795],   // (tire grip: a skidpad near 0.70 g, as tested, plus 5%)
     ratios: {1: 3.3, 2: 1.9, 3: 1.3, 4: 0.95, R: 3.4},  // four speeds, kept short so each gear pulls
     gate: {
       slots: {0: [60, 60], 1: [25, 30], 2: [25, 90], 3: [60, 30], 4: [60, 90], '-1': [95, 90]},
@@ -649,7 +649,7 @@ const CARS = {
     title: 'Circuit, five forward gears', power: '103 hp',
     blurb: 'A 1991 Celica ST coupe in aquamarine pearl: the 4A-FE twin cam, a five-speed and front-wheel drive. Sensible, light, and happier than it looks when you rev it out. {k:lights} pops the headlights up.',
     specs: ['4A-FE 1.6: 103 hp at 6,000 rpm, 138 Nm at 3,200 rpm', 'Five-speed manual, front-wheel drive, 1,260 kg', 'Lighter, and it understeers when you push'],
-    mass: 1260, r: 0.31, fd: 4.1, cgH: 0.52,   // (a low coupe: the hand-built cars' 0.8 default is truck height)
+    mass: 1260, r: 0.31, fd: 4.1, cgH: 0.52, grip: [0.94, 0.94],   // (a low coupe: the hand-built cars' 0.8 default is truck height)
     ratios: {1: 3.2, 2: 1.9, 3: 1.3, 4: 0.98, 5: 0.78, R: 3.4},
     gate: {
       slots: {0: [60, 60], 1: [25, 30], 2: [25, 90], 3: [60, 30], 4: [60, 90], 5: [95, 30], '-1': [95, 90]},
@@ -673,7 +673,7 @@ const CARS = {
     title: 'Circuit, six forward gears', power: '350 hp',
     blurb: 'A 2007 Ram 3500 dually: the 6.7 Cummins, the G56 six-speed and 610 lb-ft that arrives just above idle. Seventy-five hundred pounds of truck. Give the turbo a second.',
     specs: ['6.7 Cummins turbodiesel: 350 hp at 3,013 rpm, 827 Nm (610 lb-ft) from 1,500 rpm', 'G56 six-speed manual, rear-wheel drive, dual rear wheels, 3,400 kg', 'Governed at about 3,200 rpm. Give the turbo a moment to spool'],
-    mass: 3400, r: 0.40, fd: 3.73,
+    mass: 3400, r: 0.40, fd: 3.73, grip: [0.76, 0.76],
     ratios: {1: 5.94, 2: 3.28, 3: 1.98, 4: 1.31, 5: 1.00, 6: 0.74, R: 5.42},
     // G56 gate: reverse up and to the left of first, then 1-2, 3-4 and 5-6
     gate: {
@@ -941,7 +941,7 @@ Object.assign(CARS, {
   ae86: rosterCar('ae86', {
     short: 'AE86', year: 1985, drive: 'rear', mass: 970, r: 0.29, fd: 4.3, gears: [3.587, 2.022, 1.384, 1.0, 0.861], rev: 3.484,
     hp: 112, hpRpm: 6600, peakTq: 131, tqPeak: 4800, idle: 850, redline: 7600, gaugeMax: 9000, wb: 2.4, front: 0.53, cyl: 4, inertia: 5,
-    grip: [0.74, 0.95], balance: 0.72, rearStiff: 1.5, eyeH: 1.05, paint: '#d9d4c6',
+    grip: [0.905, 0.905], balance: 0.72, rearStiff: 1.5, eyeH: 1.05, paint: '#d9d4c6',
     engine: '4A-GE 1.6 twin cam: 112 hp at 6,600 rpm, 131 Nm at 4,800 rpm', note: 'Light, eager and happy to slide. Keep it on the boil',
     blurb: 'A 1985 Corolla GT-S hatch with the 4A-GE twin cam, light enough to throw around and revvy enough to love it.',
     shape: {track: 0.72, tw: 0.1, axles: [-1.15, 1.25], parts: parts(
@@ -955,7 +955,7 @@ Object.assign(CARS, {
   civic88: rosterCar('civic88', {
     short: 'Civic Si', year: 1988, drive: 'front', mass: 950, r: 0.28, fd: 4.25, gears: [3.25, 1.894, 1.259, 0.937, 0.771], rev: 3.153,
     hp: 108, hpRpm: 6000, peakTq: 136, tqPeak: 5300, idle: 750, redline: 6800, gaugeMax: 8000, wb: 2.45, front: 0.62, cyl: 4, inertia: 5,
-    grip: [0.78, 0.95], eyeH: 1.05, paint: '#a3221d', frontDriveShare: 0.5,
+    grip: [0.955, 0.955], eyeH: 1.05, paint: '#a3221d', frontDriveShare: 0.5,
     engine: 'D16A6 1.6 single cam: 108 hp at 6,000 rpm, 136 Nm at 5,300 rpm', note: 'Featherweight. It needs revs to get going',
     blurb: 'A 1988 Civic Si hatch: a low hood, a power sunroof and a 1.6 single cam that wants to live at the redline. Light enough to make every horsepower count.',
     shape: {track: 0.72, tw: 0.1, axles: [-1.2, 1.25], parts: parts(
@@ -969,7 +969,7 @@ Object.assign(CARS, {
   miata90: rosterCar('miata90', {
     short: 'Miata', year: 1990, drive: 'rear', mass: 950, r: 0.28, fd: 4.3, gears: [3.136, 1.888, 1.33, 1.0, 0.814], rev: 3.758,
     hp: 116, hpRpm: 6500, peakTq: 136, tqPeak: 5500, idle: 850, redline: 7000, gaugeMax: 8000, wb: 2.27, front: 0.52, cyl: 4, inertia: 5,
-    grip: [0.82, 0.95], balance: 0.74, eyeH: 0.98, paint: '#1f4e8c',
+    grip: [0.975, 0.975], balance: 0.74, eyeH: 0.98, paint: '#1f4e8c',
     engine: 'B6ZE 1.6 twin cam: 116 hp at 6,500 rpm, 136 Nm at 5,500 rpm', note: 'Roof down, balanced, and the sweetest shift on the lot',
     blurb: 'A 1990 MX-5 Miata: pop-up lamps, a roof you fold down with one hand and one of the sweetest gearshifts ever made. Not much power, perfectly balanced.',
     shape: {track: 0.72, tw: 0.1, axles: [-1.1, 1.17], parts: parts(
@@ -982,7 +982,7 @@ Object.assign(CARS, {
   s13: rosterCar('s13', {
     short: '240SX', year: 1989, drive: 'rear', mass: 1200, r: 0.3, fd: 4.083, gears: [3.321, 1.902, 1.308, 1.0, 0.838], rev: 3.382,
     hp: 140, hpRpm: 5600, peakTq: 206, tqPeak: 4400, idle: 750, redline: 6500, gaugeMax: 8000, wb: 2.47, front: 0.55, cyl: 4, inertia: 4,
-    grip: [0.72, 0.9], eyeH: 1.05, paint: '#8e9399',
+    grip: [0.94, 0.94], eyeH: 1.05, paint: '#8e9399',
     engine: 'KA24E 2.4 single cam: 140 hp at 5,600 rpm, 206 Nm at 4,400 rpm', note: 'Torquey, long and tail-happy. Born to drift',
     blurb: 'A 1989 240SX fastback: pop-ups, rear-wheel drive and the torquey KA24 truck engine. A drift car before anyone called it that.',
     shape: {track: 0.74, tw: 0.11, axles: [-1.15, 1.32], parts: parts(
@@ -995,7 +995,7 @@ Object.assign(CARS, {
   fox87: rosterCar('fox87', {
     short: 'Mustang GT', year: 1987, drive: 'rear', mass: 1400, r: 0.31, fd: 2.73, gears: [3.35, 1.93, 1.29, 1.0, 0.68], rev: 3.15,
     hp: 225, hpRpm: 4200, peakTq: 407, tqPeak: 3200, idle: 650, redline: 6000, gaugeMax: 7000, wb: 2.55, front: 0.57, cyl: 8, inertia: 3,
-    grip: [0.7, 0.86], eyeH: 1.1, eyeHor: 0.45, paint: '#1a1a1c', lowFrac: 0.72, idleTq: 0.35,
+    grip: [0.945, 0.945], eyeH: 1.1, eyeHor: 0.45, paint: '#1a1a1c', lowFrac: 0.72, idleTq: 0.35,
     engine: '5.0 V8: 225 hp at 4,200 rpm, 407 Nm at 3,200 rpm', note: 'All torque, not much grip. Easy on the throttle out of corners',
     blurb: 'A 1987 Fox-body Mustang GT with the 5.0 HO. Lots of low-down shove and a live axle that loves to step out.',
     shape: {track: 0.76, tw: 0.12, axles: [-1.2, 1.35], parts: parts(
@@ -1008,7 +1008,7 @@ Object.assign(CARS, {
   camaro86: rosterCar('camaro86', {
     short: 'Camaro Z28', year: 1986, drive: 'rear', mass: 1500, r: 0.32, fd: 3.42, gears: [2.95, 1.94, 1.34, 1.0, 0.73], rev: 2.76,
     hp: 190, hpRpm: 4800, peakTq: 325, tqPeak: 3200, idle: 650, redline: 5200, gaugeMax: 6000, wb: 2.56, front: 0.57, cyl: 8, inertia: 3,
-    grip: [0.7, 0.88], eyeH: 1.05, eyeHor: 0.44, paint: '#7d1518', lowFrac: 0.72, idleTq: 0.35,
+    grip: [1, 1], eyeH: 1.05, eyeHor: 0.44, paint: '#7d1518', lowFrac: 0.72, idleTq: 0.35,
     engine: '5.0 V8: 190 hp at 4,800 rpm, 325 Nm at 3,200 rpm', note: 'Long hood, T-tops and a lazy V8. It runs out of breath early',
     blurb: 'A 1986 Camaro Z28: T-tops, a long low hood and a tuned-port 5.0 V8. Loud, proud and a little loose in the back. Mullet optional.',
     shape: {track: 0.78, tw: 0.12, axles: [-1.15, 1.41], parts: parts(
@@ -1023,7 +1023,7 @@ Object.assign(CARS, {
     fuel: 'mech',   // mechanical injection (Bosch CIS, or the diesel's injection pump): no ECU either
     short: 'Golf GTI', year: 1984, drive: 'front', mass: 850, r: 0.28, fd: 3.67, gears: [3.45, 2.12, 1.44, 1.13, 0.91], rev: 3.17,
     hp: 90, hpRpm: 5500, peakTq: 142, tqPeak: 3250, idle: 850, redline: 6300, gaugeMax: 7000, wb: 2.4, front: 0.62, cyl: 4, inertia: 4.5,
-    grip: [0.78, 0.95], eyeH: 1.15, eyeHor: 0.45, paint: '#e0d9c4', gate: 'l5', frontDriveShare: 0.5,
+    grip: [0.955, 0.955], eyeH: 1.15, eyeHor: 0.45, paint: '#e0d9c4', gate: 'l5', frontDriveShare: 0.5,
     engine: '1.8 eight valve: 90 hp at 5,500 rpm, 142 Nm at 3,250 rpm', note: 'Tiny and light. The original hot hatch',
     blurb: 'A 1984 Golf GTI: the boxy original hot hatch, red trim round the grille and barely 900 kilos to carry. Wring its neck and it will dance.',
     shape: {track: 0.7, tw: 0.1, axles: [-1.2, 1.2], parts: parts(
@@ -1037,7 +1037,7 @@ Object.assign(CARS, {
   fc88: rosterCar('fc88', {
     short: 'RX-7 Turbo II', year: 1988, drive: 'rear', mass: 1300, r: 0.3, fd: 4.1, gears: [3.483, 2.015, 1.391, 1.0, 0.762], rev: 3.288,
     hp: 182, hpRpm: 6500, peakTq: 248, tqPeak: 3500, idle: 800, redline: 7000, gaugeMax: 8000, wb: 2.43, front: 0.5, cyl: 4, inertia: 5,
-    grip: [0.76, 0.94], eyeH: 1.04, paint: '#b51f24', lowFrac: 0.7,
+    grip: [0.985, 0.985], eyeH: 1.04, paint: '#b51f24', lowFrac: 0.7,
     stockTurbo: true, boostPsi: 8, spoolLo: 2400, spoolHi: 3800, offBoost: 0.62, bovStock: true,
     engine: '13B turbo rotary: 182 hp at 6,500 rpm, 248 Nm at 3,500 rpm', note: 'A rotary: smooth, buzzy, and it wants to rev',
     blurb: 'A 1988 RX-7 Turbo II with the turbocharged 13B rotary and a hood scoop to feed its intercooler.',
@@ -1052,7 +1052,7 @@ Object.assign(CARS, {
   mr291: rosterCar('mr291', {
     short: 'MR2 Turbo', year: 1991, drive: 'rear', mid: true, mass: 1250, r: 0.31, fd: 4.285, gears: [3.23, 1.913, 1.258, 0.918, 0.731], rev: 3.545,
     hp: 200, hpRpm: 6000, peakTq: 271, tqPeak: 3200, idle: 800, redline: 7000, gaugeMax: 8000, wb: 2.4, front: 0.42, cyl: 4, inertia: 5,
-    grip: [0.8, 0.9], eyeH: 1.0, paint: '#e8e4da', lowFrac: 0.7,
+    grip: [0.99, 0.99], eyeH: 1.0, paint: '#e8e4da', lowFrac: 0.7,
     stockTurbo: true, boostPsi: 11, spoolLo: 2600, spoolHi: 3800, offBoost: 0.6, bovStock: true,
     engine: '3S-GTE 2.0 turbo: 200 hp at 6,000 rpm, 271 Nm at 3,200 rpm', note: 'Mid-engined. Lift mid-corner and the tail comes round',
     blurb: 'A 1991 MR2 Turbo: the engine sits behind you, and it will bite if you lift off in a corner.',
@@ -1066,7 +1066,7 @@ Object.assign(CARS, {
   supra3: rosterCar('supra3', {
     short: 'Supra Turbo (A70)', year: 1989, drive: 'rear', mass: 1600, r: 0.31, fd: 3.727, gears: [3.251, 1.955, 1.31, 1.0, 0.753], rev: 3.24,
     hp: 232, hpRpm: 5600, peakTq: 344, tqPeak: 3200, idle: 700, redline: 6500, gaugeMax: 8000, wb: 2.6, front: 0.54, cyl: 6, inertia: 4,
-    grip: [0.74, 0.94], eyeH: 1.06, paint: '#9a9fa6', lowFrac: 0.7,
+    grip: [0.98, 0.98], eyeH: 1.06, paint: '#9a9fa6', lowFrac: 0.7,
     stockTurbo: true, boostPsi: 10, spoolLo: 2500, spoolHi: 3800, offBoost: 0.6, bovStock: true,
     engine: '7M-GTE 3.0 turbo straight six: 232 hp at 5,600 rpm, 344 Nm at 3,200 rpm', note: 'A long, heavy grand tourer with a big turbo six',
     blurb: 'A 1989 Supra Turbo with the 7M-GTE straight six. Heavy, fast in a straight line, and the head gasket is probably fine.',
@@ -1081,7 +1081,7 @@ Object.assign(CARS, {
   gn87: rosterCar('gn87', {
     short: 'Grand National', year: 1987, drive: 'rear', mass: 1600, r: 0.32, fd: 3.42, gears: [2.95, 1.94, 1.34, 1.0, 0.73], rev: 2.76,
     hp: 245, hpRpm: 4400, peakTq: 481, tqPeak: 2000, idle: 650, redline: 5000, gaugeMax: 6000, wb: 2.75, front: 0.57, cyl: 6, inertia: 3,
-    grip: [0.66, 0.84], eyeH: 1.15, eyeHor: 0.46, paint: '#111113', lowFrac: 0.7, idleTq: 0.3,
+    grip: [0.89, 0.89], eyeH: 1.15, eyeHor: 0.46, paint: '#111113', lowFrac: 0.7, idleTq: 0.3,
     stockTurbo: true, boostPsi: 15, spoolLo: 1800, spoolHi: 3000, offBoost: 0.55, bovStock: true,
     engine: '3.8 turbo V6: 245 hp at 4,400 rpm, 481 Nm at 2,000 rpm', note: 'Every one left the factory with the 200-4R automatic. Bill can put a five-speed in it',
     blurb: 'A 1987 Buick Grand National: all black, turbocharged, and somebody bolted a manual transmission into it. Expect wheelspin.',
@@ -1095,7 +1095,7 @@ Object.assign(CARS, {
   z3290: rosterCar('z3290', {
     short: '300ZX Twin Turbo', year: 1990, drive: 'rear', mass: 1600, r: 0.32, fd: 3.692, gears: [3.321, 1.902, 1.308, 1.0, 0.759], rev: 3.382,
     hp: 300, hpRpm: 6400, peakTq: 383, tqPeak: 3600, idle: 700, redline: 7000, gaugeMax: 8000, wb: 2.45, front: 0.56, cyl: 6, inertia: 4,
-    grip: [0.8, 0.98], eyeH: 1.03, paint: '#b51f24', lowFrac: 0.7, cam: {kind: 'vvt', name: 'NVCS'},
+    grip: [1.045, 1.045], eyeH: 1.03, paint: '#b51f24', lowFrac: 0.7, cam: {kind: 'vvt', name: 'NVCS'},
     stockTurbo: true, twinTurbo: true, boostPsi: 10, spoolLo: 2200, spoolHi: 3400, offBoost: 0.62, bovStock: true,
     engine: 'VG30DETT 3.0 twin turbo V6: 300 hp at 6,400 rpm, 383 Nm at 3,600 rpm', note: 'Wide, planted, and twin turbos for a quick spool',
     blurb: 'A 1990 300ZX Twin Turbo: wide, low, T-tops and 300 hp. The engine bay is famously cramped. Bill will charge for that.',
@@ -1111,7 +1111,7 @@ Object.assign(CARS, {
   r32: rosterCar('r32', {
     short: 'Skyline GT-R (R32)', year: 1990, drive: 'awd', awdFront: 0.3, mass: 1430, r: 0.31, fd: 4.111, gears: [3.214, 1.925, 1.302, 1.0, 0.752], rev: 3.369,
     hp: 276, hpRpm: 6800, peakTq: 353, tqPeak: 4400, idle: 900, redline: 8000, gaugeMax: 9000, wb: 2.62, front: 0.6, cyl: 6, inertia: 4.5,
-    grip: [0.82, 1.0], eyeH: 1.06, paint: '#3a3f45', lowFrac: 0.68,
+    grip: [1.055, 1.055], eyeH: 1.06, paint: '#3a3f45', lowFrac: 0.68,
     stockTurbo: true, twinTurbo: true, boostPsi: 10, spoolLo: 3000, spoolHi: 4400, offBoost: 0.6, bovStock: true,
     engine: 'RB26DETT 2.6 twin turbo straight six: 276 hp at 6,800 rpm, 353 Nm at 4,400 rpm', note: 'All-wheel drive. It puts the power down anywhere',
     blurb: 'A 1990 Skyline GT-R: twin turbo straight six and all-wheel drive. Godzilla, a bit rusty round the arches.',
@@ -1126,7 +1126,7 @@ Object.assign(CARS, {
   fd93: rosterCar('fd93', {
     short: 'RX-7 (FD)', year: 1993, drive: 'rear', mass: 1280, r: 0.315, fd: 4.1, gears: [3.483, 2.015, 1.391, 1.0, 0.719], rev: 3.288,
     hp: 255, hpRpm: 6500, peakTq: 294, tqPeak: 5000, idle: 750, redline: 8000, gaugeMax: 9000, wb: 2.43, front: 0.5, cyl: 4, inertia: 5.5,
-    grip: [0.85, 1.0], balance: 0.74, eyeH: 0.98, paint: '#c9a227', lowFrac: 0.7,
+    grip: [1.13, 1.13], balance: 0.74, eyeH: 0.98, paint: '#c9a227', lowFrac: 0.7,
     stockTurbo: true, twinTurbo: true, boostPsi: 10, spoolLo: 2400, spoolHi: 3600, offBoost: 0.6, bovStock: true,
     engine: '13B-REW twin turbo rotary: 255 hp at 6,500 rpm, 294 Nm at 5,000 rpm', note: 'Light, balanced and sharp. Rev it to the moon',
     blurb: 'A 1993 RX-7 with sequential twin turbos on the 13B rotary. One of the best-looking cars ever made, with the reliability to match.',
@@ -1141,7 +1141,7 @@ Object.assign(CARS, {
   supra4: rosterCar('supra4', {
     short: 'Supra Turbo (A80)', year: 1994, drive: 'rear', mass: 1570, r: 0.33, fd: 3.27, gears: [3.827, 2.36, 1.685, 1.312, 1.0, 0.793], rev: 3.28,
     hp: 320, hpRpm: 5600, peakTq: 427, tqPeak: 4000, idle: 700, redline: 6800, gaugeMax: 8000, wb: 2.55, front: 0.53, cyl: 6, inertia: 4,
-    grip: [0.84, 1.0], eyeH: 1.02, paint: '#d8d3c6', gate: 'l6', lowFrac: 0.7,
+    grip: [1.11, 1.11], eyeH: 1.02, paint: '#d8d3c6', gate: 'l6', lowFrac: 0.7,
     stockTurbo: true, twinTurbo: true, boostPsi: 12, spoolLo: 2200, spoolHi: 3500, offBoost: 0.58, bovStock: true,
     engine: '2JZ-GTE 3.0 twin turbo straight six: 320 hp at 5,600 rpm, 427 Nm at 4,000 rpm', note: 'The legend. Six speeds and a block that takes any boost you give it',
     blurb: 'A 1994 Supra Turbo with the 2JZ and the Getrag six-speed. The big wing comes standard.',
@@ -1156,7 +1156,7 @@ Object.assign(CARS, {
   nsx91: rosterCar('nsx91', {
     short: 'NSX', year: 1991, drive: 'rear', mid: true, mass: 1370, r: 0.31, fd: 4.062, gears: [3.071, 1.727, 1.23, 0.967, 0.771], rev: 2.9,
     hp: 270, hpRpm: 7100, peakTq: 285, tqPeak: 5300, idle: 800, redline: 8000, gaugeMax: 9000, wb: 2.53, front: 0.42, cyl: 6, inertia: 5.5,
-    grip: [0.88, 0.98], eyeH: 0.98, paint: '#b51f24', lowFrac: 0.62, cam: {kind: 'vtec', rpm: 5800, low: 0.85},
+    grip: [1.045, 1.045], eyeH: 0.98, paint: '#b51f24', lowFrac: 0.62, cam: {kind: 'vtec', rpm: 5800, low: 0.85},
     engine: 'C30A 3.0 V6 with VTEC: 270 hp at 7,100 rpm, 285 Nm at 5,300 rpm', note: 'Mid-engined and razor sharp. Keep it above 6,000 for the good stuff',
     blurb: 'A 1991 NSX: aluminum, mid-engined, a black roof and a cabin with a view like a fighter jet.',
     shape: {track: 0.78, tw: 0.13, axles: [-1.32, 1.21], parts: parts(
@@ -1169,7 +1169,7 @@ Object.assign(CARS, {
   r34: rosterCar('r34', {
     short: 'Skyline GT-R V-Spec (R34)', year: 1999, drive: 'awd', awdFront: 0.3, mass: 1560, r: 0.32, fd: 3.545, gears: [3.827, 2.36, 1.685, 1.312, 1.0, 0.793], rev: 3.28,
     hp: 276, hpRpm: 7000, peakTq: 397, tqPeak: 4400, idle: 900, redline: 8000, gaugeMax: 9000, wb: 2.665, front: 0.56, cyl: 6, inertia: 4.5,
-    grip: [0.86, 1.02], eyeH: 1.05, paint: '#2a4f8c', gate: 'l6', lowFrac: 0.68,
+    grip: [1.135, 1.135], eyeH: 1.05, paint: '#2a4f8c', gate: 'l6', lowFrac: 0.68,
     stockTurbo: true, twinTurbo: true, boostPsi: 14, spoolLo: 2800, spoolHi: 4000, offBoost: 0.6, bovStock: true,
     engine: 'RB26DETT 2.6 twin turbo straight six: 276 hp on paper (more in reality), 397 Nm at 4,400 rpm', note: 'All-wheel drive and six speeds. Brutally fast point to point',
     blurb: 'A 1999 Skyline GT-R V-Spec in Bayside Blue. The 276 hp on the papers is a polite fiction.',
@@ -1184,7 +1184,7 @@ Object.assign(CARS, {
   viper96: rosterCar('viper96', {
     short: 'Viper GTS', year: 1996, drive: 'rear', mass: 1540, r: 0.34, fd: 3.07, gears: [2.66, 1.78, 1.3, 1.0, 0.74, 0.5], rev: 2.9,
     hp: 450, hpRpm: 5200, peakTq: 664, tqPeak: 3700, idle: 750, redline: 6000, gaugeMax: 7000, wb: 2.44, front: 0.49, cyl: 10, inertia: 3,
-    grip: [0.84, 0.92], eyeH: 0.95, eyeHor: 0.42, paint: '#1f4e8c', gate: 'l6', lowFrac: 0.72, idleTq: 0.35,
+    grip: [1.175, 1.175], eyeH: 0.95, eyeHor: 0.42, paint: '#1f4e8c', gate: 'l6', lowFrac: 0.72, idleTq: 0.35,
     engine: '8.0 V10: 450 hp at 5,200 rpm, 664 Nm at 3,700 rpm', note: 'No traction control, no ABS, no mercy',
     blurb: 'A 1996 Viper GTS: an 8-liter V10, white stripes, and no electronic help of any kind.',
     shape: {track: 0.82, tw: 0.15, axles: [-1.25, 1.19], parts: parts(
@@ -1201,7 +1201,7 @@ Object.assign(CARS, {
   c964: rosterCar('c964', {
     short: '911 Carrera 4', year: 1990, drive: 'awd', awdFront: 0.31, rearEngine: true, mass: 1450, r: 0.31, fd: 3.444, gears: [3.5, 2.118, 1.444, 1.086, 0.868], rev: 2.857,
     hp: 247, hpRpm: 6100, peakTq: 310, tqPeak: 4800, idle: 850, redline: 6700, gaugeMax: 8000, wb: 2.27, front: 0.39, cyl: 6, inertia: 4.5,
-    grip: [0.84, 1.0], eyeH: 1.02, eyeHor: 0.44, paint: '#e8e4da', gate: 'l5', lowFrac: 0.66, aircooled: true,
+    grip: [1.02, 1.02], eyeH: 1.02, eyeHor: 0.44, paint: '#e8e4da', gate: 'l5', lowFrac: 0.66, aircooled: true,
     engine: '3.6 air-cooled flat six: 247 hp at 6,100 rpm, 310 Nm at 4,800 rpm', note: 'Engine out back, all four wheels driven. Frog-eye fenders over the hood',
     blurb: 'A 1990 911 Carrera 4 (964) with the air-cooled 3.6 hanging out the back and all-wheel drive to keep it pointed straight.',
     shape: {track: 0.72, tw: 0.12, axles: [-1.13, 1.14], parts: parts(
@@ -1215,7 +1215,7 @@ Object.assign(CARS, {
   cabrio90: rosterCar('cabrio90', {
     short: 'Cabriolet', year: 1990, drive: 'front', mass: 1020, r: 0.28, fd: 3.67, gears: [3.45, 2.12, 1.44, 1.13, 0.89], rev: 3.17,
     hp: 94, hpRpm: 5800, peakTq: 136, tqPeak: 3000, idle: 850, redline: 6300, gaugeMax: 7000, wb: 2.4, front: 0.62, cyl: 4, inertia: 4.5,
-    grip: [0.78, 0.95], eyeH: 1.1, eyeHor: 0.45, paint: '#a8322d', gate: 'l5', frontDriveShare: 0.5,
+    grip: [0.91, 0.91], eyeH: 1.1, eyeHor: 0.45, paint: '#a8322d', gate: 'l5', frontDriveShare: 0.5,
     engine: '1.8 eight valve: 94 hp at 5,800 rpm, 136 Nm at 3,000 rpm', note: 'Roof down, roll bar up. A Golf with a tan',
     blurb: 'A 1990 VW Cabriolet: a Mk1 Golf with the roof cut off, a basket-handle roll bar and a soft top folded on the back.',
     shape: {track: 0.7, tw: 0.1, axles: [-1.2, 1.2], parts: parts(
@@ -1230,7 +1230,7 @@ Object.assign(CARS, {
   cabrio01: rosterCar('cabrio01', {
     short: 'Cabrio', year: 2001, drive: 'front', mass: 1265, r: 0.3, fd: 3.67, gears: [3.78, 2.12, 1.36, 1.03, 0.84], rev: 3.6,
     hp: 115, hpRpm: 5200, peakTq: 165, tqPeak: 2600, idle: 800, redline: 6300, gaugeMax: 7000, wb: 2.47, front: 0.61, cyl: 4, inertia: 3.5,
-    grip: [0.8, 0.95], eyeH: 1.1, eyeHor: 0.45, paint: '#2f5d3a', gate: 'l5', frontDriveShare: 0.5, idleTq: 0.25,
+    grip: [0.945, 0.945], eyeH: 1.1, eyeHor: 0.45, paint: '#2f5d3a', gate: 'l5', frontDriveShare: 0.5, idleTq: 0.25,
     engine: '2.0 eight valve: 115 hp at 5,200 rpm, 165 Nm at 2,600 rpm', note: 'Heavy for a Golf, but torquey and easy to drive. Roof down, always',
     blurb: 'A 2001 VW Cabrio: the Mk3 convertible with the Mk4-style nose, a built-in roll bar and the lazy 2.0 eight-valve.',
     shape: {track: 0.74, tw: 0.11, axles: [-1.25, 1.22], parts: parts(
@@ -1250,7 +1250,7 @@ Object.assign(CARS, {
   greta: rosterCar('greta', {
     short: 'Greta', year: 2001, drive: 'front', mass: 1290, r: 0.3, fd: 3.94, gears: [3.78, 2.12, 1.36, 1.03, 0.84], rev: 3.6,
     hp: 136, hpRpm: 5600, peakTq: 186, tqPeak: 3000, idle: 800, redline: 6600, gaugeMax: 7000, wb: 2.47, front: 0.57, cyl: 4, inertia: 3.2,
-    grip: [0.88, 1.03], eyeH: 1.06, eyeHor: 0.45, paint: '#3d9a3f', gate: 'l5', frontDriveShare: 0.5, idleTq: 0.25, cgH: 0.45,
+    grip: [1.04, 1.04], eyeH: 1.06, eyeHor: 0.45, paint: '#3d9a3f', gate: 'l5', frontDriveShare: 0.5, idleTq: 0.25, cgH: 0.45,
     rearAssist: {kW: 45, wheelNm: 900, kWh: 0.9},   // about a minute of full assist from a full battery
     engine: '2.0 eight valve with a chip, cam, intake and exhaust: 136 hp at 5,600 rpm, 186 Nm at 3,000 rpm, plus a 45 kW rear assist motor',
     note: 'Her own engine, a lot of tuning, and an electric motor on the rear axle: hold {k:x} to wake it up',
@@ -1272,7 +1272,7 @@ Object.assign(CARS, {
     fuel: 'carb',   // carbureted: no ECU, so its tuning is carb tuning
     short: 'Corvette (C1)', year: 1962, drive: 'rear', mass: 1430, r: 0.33, fd: 3.7, gears: [2.54, 1.89, 1.51, 1.0], rev: 2.61, gate: 'p4',
     hp: 300, hpRpm: 5000, peakTq: 488, tqPeak: 3200, idle: 700, redline: 5600, gaugeMax: 7000, wb: 2.59, front: 0.53, cyl: 8, inertia: 3,
-    grip: [0.66, 0.8], eyeH: 1.05, eyeHor: 0.44, paint: '#a51c1c', lowFrac: 0.72, idleTq: 0.35,
+    grip: [0.79, 0.79], eyeH: 1.05, eyeHor: 0.44, paint: '#a51c1c', lowFrac: 0.72, idleTq: 0.35,
     engine: '327 V8: 300 hp at 5,000 rpm, 488 Nm at 3,200 rpm (gross)', note: 'Skinny bias-ply tires and a big V8. Respect it',
     blurb: 'A 1962 Corvette roadster: the last of the solid-axle cars, chrome bumpers, white side coves and a 327 V8.',
     shape: {track: 0.74, tw: 0.12, axles: [-1.3, 1.29], parts: parts(
@@ -1287,7 +1287,7 @@ Object.assign(CARS, {
     fuel: 'carb',   // carbureted: no ECU, so its tuning is carb tuning
     short: 'Sting Ray (C2)', year: 1965, drive: 'rear', mass: 1420, r: 0.33, fd: 3.7, gears: [2.56, 1.91, 1.48, 1.0], rev: 2.64, gate: 'p4',
     hp: 350, hpRpm: 5800, peakTq: 488, tqPeak: 3600, idle: 750, redline: 6200, gaugeMax: 7000, wb: 2.49, front: 0.49, cyl: 8, inertia: 3.5,
-    grip: [0.7, 0.84], eyeH: 1.02, eyeHor: 0.44, paint: '#2b5ea8', lowFrac: 0.7, idleTq: 0.35,
+    grip: [0.845, 0.845], eyeH: 1.02, eyeHor: 0.44, paint: '#2b5ea8', lowFrac: 0.7, idleTq: 0.35,
     engine: 'L79 327 V8: 350 hp at 5,800 rpm, 488 Nm at 3,600 rpm (gross)', note: 'Independent rear suspension at last. The one everyone wants',
     blurb: 'A 1965 Corvette Sting Ray coupe in Nassau Blue: hidden headlights, a boat-tail fastback and the L79.',
     shape: {track: 0.74, tw: 0.12, axles: [-1.25, 1.24], parts: parts(
@@ -1301,7 +1301,7 @@ Object.assign(CARS, {
     fuel: 'carb',   // carbureted: no ECU, so its tuning is carb tuning
     short: 'Corvette (C3)', year: 1970, drive: 'rear', mass: 1500, r: 0.34, fd: 3.7, gears: [2.2, 1.64, 1.27, 1.0], rev: 2.26, gate: 'p4',
     hp: 370, hpRpm: 6000, peakTq: 515, tqPeak: 4000, idle: 850, redline: 6500, gaugeMax: 7000, wb: 2.49, front: 0.5, cyl: 8, inertia: 3.5,
-    grip: [0.72, 0.88], eyeH: 1.0, eyeHor: 0.43, paint: '#e0b521', lowFrac: 0.68, idleTq: 0.35,
+    grip: [0.895, 0.895], eyeH: 1.0, eyeHor: 0.43, paint: '#e0b521', lowFrac: 0.68, idleTq: 0.35,
     engine: 'LT-1 350 V8: 370 hp at 6,000 rpm, 515 Nm at 4,000 rpm (gross)', note: 'The solid-lifter LT-1 and a close-ratio four-speed. Later C3s made far less',
     blurb: 'A 1970 Corvette Stingray: the Coke-bottle shape, T-tops, chrome bumpers and the high-revving LT-1.',
     shape: {track: 0.76, tw: 0.13, axles: [-1.22, 1.27], parts: parts(
@@ -1314,7 +1314,7 @@ Object.assign(CARS, {
   vette4: rosterCar('vette4', {
     short: 'Corvette (C4)', year: 1994, drive: 'rear', mass: 1500, r: 0.33, fd: 3.45, gears: [2.68, 1.8, 1.31, 1.0, 0.75, 0.5], rev: 2.5, gate: 'l6',
     hp: 300, hpRpm: 5000, peakTq: 461, tqPeak: 3600, idle: 650, redline: 5700, gaugeMax: 7000, wb: 2.44, front: 0.51, cyl: 8, inertia: 3,
-    grip: [0.8, 0.94], eyeH: 1.0, eyeHor: 0.43, paint: '#173f2c', lowFrac: 0.72, idleTq: 0.35,
+    grip: [1.03, 1.03], eyeH: 1.0, eyeHor: 0.43, paint: '#173f2c', lowFrac: 0.72, idleTq: 0.35,
     engine: 'LT1 5.7 V8: 300 hp at 5,000 rpm, 461 Nm at 3,600 rpm', note: 'The ZF six-speed, a clamshell hood and a targa roof',
     blurb: 'A 1994 Corvette: the wedge, pop-up headlights, a lift-off roof and the LT1 V8 with the ZF six-speed.',
     shape: {track: 0.78, tw: 0.13, axles: [-1.22, 1.22], parts: parts(
@@ -1327,7 +1327,7 @@ Object.assign(CARS, {
   vette5: rosterCar('vette5', {
     short: 'Corvette (C5)', year: 2001, drive: 'rear', mass: 1465, r: 0.33, fd: 3.42, gears: [2.66, 1.78, 1.3, 1.0, 0.74, 0.5], rev: 2.9, gate: 'l6',
     hp: 350, hpRpm: 5600, peakTq: 508, tqPeak: 4400, idle: 600, redline: 6000, gaugeMax: 7000, wb: 2.65, front: 0.51, cyl: 8, inertia: 3.2,
-    grip: [0.84, 0.98], eyeH: 1.0, eyeHor: 0.43, paint: '#c4161c', lowFrac: 0.74, idleTq: 0.35,
+    grip: [1.07, 1.07], eyeH: 1.0, eyeHor: 0.43, paint: '#c4161c', lowFrac: 0.74, idleTq: 0.35,
     engine: 'LS1 5.7 V8: 350 hp at 5,600 rpm, 508 Nm at 4,400 rpm', note: 'The engine every swap in this game wants. Here it is at home',
     blurb: 'A 2001 Corvette in Torch Red: the LS1, a rear transaxle for perfect balance, and pop-up headlights one last time.',
     shape: {track: 0.79, tw: 0.13, axles: [-1.32, 1.33], parts: parts(
@@ -1341,7 +1341,7 @@ Object.assign(CARS, {
   vette6: rosterCar('vette6', {
     short: 'Corvette (C6)', year: 2008, drive: 'rear', mass: 1460, r: 0.34, fd: 3.42, gears: [2.66, 1.78, 1.3, 1.0, 0.74, 0.5], rev: 2.9, gate: 'l6',
     hp: 430, hpRpm: 5900, peakTq: 575, tqPeak: 4600, idle: 600, redline: 6600, gaugeMax: 7000, wb: 2.69, front: 0.51, cyl: 8, inertia: 3.4,
-    grip: [0.88, 1.0], eyeH: 1.0, eyeHor: 0.43, paint: '#151517', lowFrac: 0.74, idleTq: 0.35,
+    grip: [1.11, 1.11], eyeH: 1.0, eyeHor: 0.43, paint: '#151517', lowFrac: 0.74, idleTq: 0.35,
     engine: 'LS3 6.2 V8: 430 hp at 5,900 rpm, 575 Nm at 4,600 rpm', note: 'Exposed headlights, a six-speed and a lot of torque',
     blurb: 'A 2008 Corvette: the LS3 6.2, a six-speed manual, and headlights you can finally see.',
     shape: {track: 0.79, tw: 0.13, axles: [-1.33, 1.36], parts: parts(
@@ -1355,7 +1355,7 @@ Object.assign(CARS, {
   vette7: rosterCar('vette7', {
     short: 'Stingray (C7)', year: 2014, drive: 'rear', mass: 1500, r: 0.35, fd: 3.42, gears: [2.97, 2.07, 1.43, 1.0, 0.71, 0.57, 0.48], rev: 2.8, gate: 'l7',
     hp: 455, hpRpm: 6000, peakTq: 624, tqPeak: 4600, idle: 600, redline: 6600, gaugeMax: 8000, wb: 2.71, front: 0.5, cyl: 8, inertia: 3.6,
-    grip: [0.92, 1.02], eyeH: 0.98, eyeHor: 0.43, paint: '#2e6aa8', lowFrac: 0.74, idleTq: 0.35, cam: {kind: 'vvt', name: 'VVT'},
+    grip: [1.185, 1.185], eyeH: 0.98, eyeHor: 0.43, paint: '#2e6aa8', lowFrac: 0.74, idleTq: 0.35, cam: {kind: 'vvt', name: 'VVT'},
     engine: 'LT1 6.2 V8: 455 hp at 6,000 rpm, 624 Nm at 4,600 rpm', note: 'A seven-speed manual. Seventh is for cruising at a hundred and fifty',
     blurb: 'A 2014 Corvette Stingray: sharp, angular, the direct-injected LT1 and a seven-speed manual.',
     shape: {track: 0.8, tw: 0.14, axles: [-1.35, 1.36], parts: parts(
@@ -1369,7 +1369,7 @@ Object.assign(CARS, {
   vette8: rosterCar('vette8', {
     short: 'Corvette (C8)', year: 2020, drive: 'rear', mid: true, mass: 1530, r: 0.35, fd: 5.17, gears: [2.91, 1.76, 1.22, 0.88, 0.65, 0.51, 0.4, 0.33], rev: 2.8, gate: 'l8',
     hp: 495, hpRpm: 6450, peakTq: 637, tqPeak: 5150, idle: 700, redline: 6500, gaugeMax: 8000, wb: 2.72, front: 0.4, cyl: 8, inertia: 4,
-    grip: [0.95, 1.05], eyeH: 0.98, eyeHor: 0.43, paint: '#e6c31d', lowFrac: 0.74, idleTq: 0.3, cam: {kind: 'vvt', name: 'VVT'},
+    grip: [1.185, 1.185], eyeH: 0.98, eyeHor: 0.43, paint: '#e6c31d', lowFrac: 0.74, idleTq: 0.3, cam: {kind: 'vvt', name: 'VVT'},
     engine: 'LT2 6.2 V8: 495 hp at 6,450 rpm, 637 Nm at 5,150 rpm', note: 'The eight-speed dual-clutch shifts in a blink. Chevy never built a manual; Bill can',
     blurb: 'A 2020 Corvette with the engine behind you at last: the LT2, eight gears and a Z51 package. Chevy only made it as a dual-clutch.',
     shape: {track: 0.82, tw: 0.15, axles: [-1.4, 1.32], parts: parts(
@@ -1384,7 +1384,7 @@ Object.assign(CARS, {
     fuel: 'carb',   // carbureted: no ECU, so its tuning is carb tuning
     short: 'Caprice', year: 1966, drive: 'rear', mass: 1800, r: 0.36, fd: 3.31, gears: [2.52, 1.88, 1.46, 1.0], rev: 2.59, gate: 'p4',
     hp: 325, hpRpm: 4800, peakTq: 556, tqPeak: 3200, idle: 650, redline: 5200, gaugeMax: 6000, wb: 3.02, front: 0.56, cyl: 8, inertia: 3,
-    grip: [0.66, 0.82], eyeH: 1.15, eyeHor: 0.45, paint: '#2a4f6e', lowFrac: 0.72, idleTq: 0.35, dragMul: 1.15,
+    grip: [0.77, 0.77], eyeH: 1.15, eyeHor: 0.45, paint: '#2a4f6e', lowFrac: 0.72, idleTq: 0.35, dragMul: 1.15,
     engine: '396 V8 (L35): 325 hp at 4,800 rpm, 556 Nm at 3,200 rpm (gross)', note: 'Two tons of sofa with a big-block and a four-speed. Brake early',
     blurb: 'A 1966 Caprice: the top Chevy of its day, a formal roof, acres of chrome and a 396 big-block with a rare floor four-speed.',
     shape: {track: 0.8, tw: 0.13, axles: [-1.45, 1.57], parts: parts(
@@ -1399,7 +1399,7 @@ Object.assign(CARS, {
     fuel: 'carb',   // carbureted: no ECU, so its tuning is carb tuning
     short: 'Caprice Classic', year: 1985, drive: 'rear', mass: 1650, r: 0.35, fd: 2.73, gears: [2.85, 2.02, 1.35, 1.0], rev: 2.85, gate: 'p4',
     hp: 150, hpRpm: 4000, peakTq: 325, tqPeak: 2400, idle: 600, redline: 4800, gaugeMax: 6000, wb: 2.95, front: 0.55, cyl: 8, inertia: 2.8,
-    grip: [0.64, 0.8], eyeH: 1.15, eyeHor: 0.45, paint: '#7a1f24', lowFrac: 0.75, idleTq: 0.4, dragMul: 1.15,
+    grip: [0.81, 0.81], eyeH: 1.15, eyeHor: 0.45, paint: '#7a1f24', lowFrac: 0.75, idleTq: 0.4, dragMul: 1.15,
     engine: '305 V8: 150 hp at 4,000 rpm, 325 Nm at 2,400 rpm', note: 'A 200-4R automatic, as they all were by then. A floor four-speed swap is possible',
     blurb: 'A 1985 Caprice Classic: the box. Landau vinyl roof, a lazy 305 and a ride like a waterbed. Every cop and cab company had one.',
     shape: {track: 0.79, tw: 0.13, axles: [-1.4, 1.55], parts: parts(
@@ -1413,7 +1413,7 @@ Object.assign(CARS, {
   caprice94: rosterCar('caprice94', {
     short: 'Caprice 9C1', year: 1994, drive: 'rear', mass: 1900, r: 0.34, fd: 3.08, gears: [2.97, 2.07, 1.43, 1.0, 0.8, 0.62], rev: 3.28, gate: 'l6',
     hp: 260, hpRpm: 5000, peakTq: 447, tqPeak: 3200, idle: 600, redline: 5500, gaugeMax: 6000, wb: 2.94, front: 0.56, cyl: 8, inertia: 3,
-    grip: [0.74, 0.88], eyeH: 1.12, eyeHor: 0.45, paint: '#151517', lowFrac: 0.74, idleTq: 0.35, dragMul: 1.05,
+    grip: [0.925, 0.925], eyeH: 1.12, eyeHor: 0.45, paint: '#151517', lowFrac: 0.74, idleTq: 0.35, dragMul: 1.05,
     engine: 'LT1 5.7 V8: 260 hp at 5,000 rpm, 447 Nm at 3,200 rpm', note: 'A retired police car with the 4L60E automatic. GM never sold one with a stick; a T56 swap fixes that',
     blurb: 'A 1994 Caprice 9C1: the police package, the Corvette-derived LT1, a 150 mph speedo and the whale-shaped body.',
     shape: {track: 0.8, tw: 0.13, axles: [-1.4, 1.54], parts: parts(
@@ -1429,7 +1429,7 @@ Object.assign(CARS, {
     fuel: 'carb',   // carbureted: no ECU, so its tuning is carb tuning
     short: 'Grand Am 400', year: 1973, drive: 'rear', mass: 1750, r: 0.35, fd: 3.42, gears: [2.52, 1.88, 1.46, 1.0], rev: 2.59, gate: 'p4',
     hp: 230, hpRpm: 4400, peakTq: 441, tqPeak: 3200, idle: 650, redline: 5200, gaugeMax: 6000, wb: 2.84, front: 0.57, cyl: 8, inertia: 3,
-    grip: [0.7, 0.86], eyeH: 1.1, eyeHor: 0.45, paint: '#b8862a', lowFrac: 0.72, idleTq: 0.35, dragMul: 1.1,
+    grip: [0.82, 0.82], eyeH: 1.1, eyeHor: 0.45, paint: '#b8862a', lowFrac: 0.72, idleTq: 0.35, dragMul: 1.1,
     engine: 'Pontiac 400 V8: 230 hp at 4,400 rpm, 441 Nm at 3,200 rpm', note: 'Pontiac\'s answer to the BMW 2002, if the 2002 weighed 1,750 kg',
     blurb: 'A 1973 Grand Am: the colonnade coupe with the rubber Endura nose, a Pontiac 400 and a four-speed. Grand American, apparently.',
     shape: {track: 0.79, tw: 0.13, axles: [-1.3, 1.54], parts: parts(
@@ -1444,7 +1444,7 @@ Object.assign(CARS, {
     fuel: 'carb',   // carbureted: no ECU, so its tuning is carb tuning
     short: 'Grand Am 301', year: 1979, drive: 'rear', mass: 1500, r: 0.34, fd: 3.08, gears: [3.11, 2.2, 1.47, 1.0], rev: 3.11, gate: 'p4',
     hp: 140, hpRpm: 3600, peakTq: 319, tqPeak: 2000, idle: 650, redline: 4800, gaugeMax: 6000, wb: 2.74, front: 0.56, cyl: 8, inertia: 3,
-    grip: [0.68, 0.84], eyeH: 1.08, eyeHor: 0.45, paint: '#5e6a73', lowFrac: 0.78, idleTq: 0.4,
+    grip: [0.83, 0.83], eyeH: 1.08, eyeHor: 0.45, paint: '#5e6a73', lowFrac: 0.78, idleTq: 0.4,
     engine: 'Pontiac 301 V8: 140 hp at 3,600 rpm, 319 Nm at 2,000 rpm', note: 'Malaise era. All the torque is down low and it is gone by 4,000',
     blurb: 'A 1979 Grand Am coupe: downsized, two-tone, a soft nose and the thrifty 301 V8 with a four-speed.',
     shape: {track: 0.77, tw: 0.12, axles: [-1.27, 1.47], parts: parts(
@@ -1457,7 +1457,7 @@ Object.assign(CARS, {
   grandam87: rosterCar('grandam87', {
     short: 'Grand Am Turbo', year: 1987, drive: 'front', mass: 1200, r: 0.3, fd: 3.61, gears: [3.5, 2.05, 1.38, 0.94, 0.72], rev: 3.41,
     hp: 165, hpRpm: 5600, peakTq: 237, tqPeak: 4000, idle: 800, redline: 6000, gaugeMax: 7000, wb: 2.62, front: 0.62, cyl: 4, inertia: 4,
-    grip: [0.74, 0.92], eyeH: 1.05, eyeHor: 0.44, paint: '#9b1c22', frontDriveShare: 0.5, lowFrac: 0.6,
+    grip: [0.95, 0.95], eyeH: 1.05, eyeHor: 0.44, paint: '#9b1c22', frontDriveShare: 0.5, lowFrac: 0.6,
     stockTurbo: true, boostPsi: 9, spoolLo: 2200, spoolHi: 3400, offBoost: 0.65,
     engine: '2.0 turbo four: 165 hp at 5,600 rpm, 237 Nm at 4,000 rpm', note: 'Lag, then a shove and a fistful of torque steer',
     blurb: 'A 1987 Grand Am SE Turbo: body cladding, composite headlamps, a digital-looking dash and a turbocharged 2.0 with a Getrag five-speed.',
@@ -1471,7 +1471,7 @@ Object.assign(CARS, {
   grandam93: rosterCar('grandam93', {
     short: 'Grand Am GT', year: 1993, drive: 'front', mass: 1260, r: 0.31, fd: 3.94, gears: [3.58, 2.02, 1.35, 0.98, 0.69], rev: 3.31,
     hp: 175, hpRpm: 6200, peakTq: 217, tqPeak: 5200, idle: 800, redline: 7000, gaugeMax: 8000, wb: 2.63, front: 0.63, cyl: 4, inertia: 4.5,
-    grip: [0.76, 0.93], eyeH: 1.05, eyeHor: 0.44, paint: '#1f5a3a', frontDriveShare: 0.5, lowFrac: 0.6,
+    grip: [0.95, 0.95], eyeH: 1.05, eyeHor: 0.44, paint: '#1f5a3a', frontDriveShare: 0.5, lowFrac: 0.6,
     engine: 'Quad 4 2.3 HO: 175 hp at 6,200 rpm, 217 Nm at 5,200 rpm', note: 'The buzzy Quad 4 wants every rev. Loud, crude and quick',
     blurb: 'A 1993 Grand Am GT coupe: ribbed cladding, a wing, and the high-output Quad 4 twin cam that sounds like a sewing machine at 7,000.',
     shape: {track: 0.75, tw: 0.11, axles: [-1.15, 1.48], parts: parts(
@@ -1485,7 +1485,7 @@ Object.assign(CARS, {
   grandam01: rosterCar('grandam01', {
     short: 'Grand Am SE', year: 2001, drive: 'front', mass: 1350, r: 0.31, fd: 3.94, gears: [3.58, 2.02, 1.35, 0.98, 0.69], rev: 3.31,
     hp: 150, hpRpm: 5600, peakTq: 210, tqPeak: 4400, idle: 750, redline: 6500, gaugeMax: 7000, wb: 2.72, front: 0.62, cyl: 4, inertia: 4,
-    grip: [0.78, 0.95], eyeH: 1.05, eyeHor: 0.44, paint: '#6a6e74', frontDriveShare: 0.5, lowFrac: 0.65,
+    grip: [0.95, 0.95], eyeH: 1.05, eyeHor: 0.44, paint: '#6a6e74', frontDriveShare: 0.5, lowFrac: 0.65,
     engine: '2.4 Twin Cam: 150 hp at 5,600 rpm, 210 Nm at 4,400 rpm', note: 'The last Grand Am. Cladding, a big wing and a five-speed',
     blurb: 'A 2001 Grand Am SE coupe: the most Pontiac Pontiac, all ribs and cladding, with the 2.4 Twin Cam and a rare manual.',
     shape: {track: 0.76, tw: 0.11, axles: [-1.2, 1.52], parts: parts(
@@ -1501,7 +1501,7 @@ Object.assign(CARS, {
   insight00: rosterCar('insight00', {
     short: 'Insight', year: 2000, drive: 'front', mass: 850, r: 0.29, fd: 3.21, gears: [3.461, 1.75, 1.096, 0.857, 0.71], rev: 3.0,
     hp: 67, hpRpm: 5700, peakTq: 89, tqPeak: 4800, idle: 800, redline: 6000, gaugeMax: 7000, wb: 2.4, front: 0.6, cyl: 3, inertia: 5,
-    grip: [0.7, 0.88], eyeH: 1.05, eyeHor: 0.44, paint: '#b9bcc0', frontDriveShare: 0.5, lowFrac: 0.62, dragMul: 0.6,
+    grip: [0.85, 0.85], eyeH: 1.05, eyeHor: 0.44, paint: '#b9bcc0', frontDriveShare: 0.5, lowFrac: 0.62, dragMul: 0.6,
     hybrid: {motorNm: 49, kW: 10, cap: 600000}, eff: 0.32,   // a lean-burn engine: about the most frugal gas engine of its day
     engine: 'ECA 1.0 three, 67 hp, plus a 10 kW IMA motor: 73 hp and up to 123 Nm together', note: 'A hybrid with a clutch. The motor helps you pull away and charges as you slow',
     blurb: 'A 2000 Honda Insight: the first hybrid sold in America. Aluminum, 850 kg, skirts over the back wheels, 70 mpg, and a five-speed manual.',
@@ -1518,7 +1518,7 @@ Object.assign(CARS, {
   alltrac91: rosterCar('alltrac91', {
     short: 'Celica All-Trac', year: 1991, drive: 'awd', awdFront: 0.5, mass: 1490, r: 0.31, fd: 4.285, gears: [3.285, 1.894, 1.275, 0.951, 0.756], rev: 3.545,
     hp: 200, hpRpm: 6000, peakTq: 271, tqPeak: 3200, idle: 800, redline: 7000, gaugeMax: 8000, wb: 2.525, front: 0.6, cyl: 4, inertia: 5,
-    grip: [0.8, 0.92], eyeH: 1.03, paint: '#a3171c', lowFrac: 0.7,
+    grip: [0.975, 0.975], eyeH: 1.03, paint: '#a3171c', lowFrac: 0.7,
     stockTurbo: true, boostPsi: 11, spoolLo: 2600, spoolHi: 3800, offBoost: 0.6, bovStock: true,
     engine: '3S-GTE 2.0 turbo: 200 hp at 6,000 rpm, 271 Nm at 3,200 rpm', note: 'All-wheel drive and a turbo. Grip everywhere, lag in first',
     blurb: 'A 1991 Celica All-Trac Turbo: the rally homologation Celica, wide arches, a turbo four and all four wheels driven.',
@@ -1538,7 +1538,7 @@ Object.assign(CARS, {
     fuel: 'carb',   // carbureted: no ECU, so its tuning is carb tuning
     short: 'BRAT', year: 1985, drive: 'awd', awdFront: 0.5, mass: 1000, r: 0.3, fd: 3.889, gears: [3.636, 1.95, 1.267, 0.875], rev: 3.67, gate: 'p4',
     hp: 61, hpRpm: 4800, peakTq: 114, tqPeak: 2800, idle: 750, redline: 5800, gaugeMax: 7000, wb: 2.46, front: 0.58, cyl: 4, inertia: 3.5,   // tuned down from 73 hp / 137 Nm: the game runs a little quick, and a real BRAT is slow
-    grip: [0.68, 0.86], eyeH: 1.1, eyeHor: 0.45, paint: '#a8823e', lowFrac: 0.72, cgH: 0.55, dragMul: 1.15,
+    grip: [0.805, 0.805], eyeH: 1.1, eyeHor: 0.45, paint: '#a8823e', lowFrac: 0.72, cgH: 0.55, dragMul: 1.15,
     engine: 'EA81 1.8 flat four: 73 hp at 4,800 rpm, 137 Nm at 2,800 rpm', note: 'Four-wheel drive and seats in the bed. Slow, unstoppable, happy in the dirt',
     blurb: 'A 1985 Subaru BRAT: half car, half pickup, with two plastic seats bolted in the bed facing backwards.',
     shape: {track: 0.68, tw: 0.1, axles: [-1.25, 1.21], parts: parts(
@@ -1556,7 +1556,7 @@ Object.assign(CARS, {
   justy90: rosterCar('justy90', {
     short: 'Justy', year: 1990, drive: 'awd', awdFront: 0.6, mass: 820, r: 0.27, fd: 4.437, gears: [3.071, 1.947, 1.379, 1.03, 0.825], rev: 3.416,
     hp: 58, hpRpm: 5600, peakTq: 77, tqPeak: 2800, idle: 850, redline: 6200, gaugeMax: 7000, wb: 2.29, front: 0.62, cyl: 3, inertia: 5,   // tuned down from 73 hp / 96 Nm, as the BRAT
-    grip: [0.7, 0.88], eyeH: 1.08, eyeHor: 0.44, paint: '#7c8a99', lowFrac: 0.68, dragMul: 1.05,
+    grip: [0.81, 0.81], eyeH: 1.08, eyeHor: 0.44, paint: '#7c8a99', lowFrac: 0.68, dragMul: 1.05,
     engine: 'EF12 1.2 three: 73 hp at 5,600 rpm, 96 Nm at 2,800 rpm', note: 'A tiny three-cylinder with four-wheel drive. Slow, but nothing gets it stuck',
     blurb: 'A 1990 Subaru Justy 4WD: a three-cylinder shoebox with four driven wheels. It goes anywhere, eventually.',
     shape: {track: 0.66, tw: 0.09, axles: [-1.1, 1.19], parts: parts(
@@ -1571,7 +1571,7 @@ Object.assign(CARS, {
   wrx99: rosterCar('wrx99', {
     short: 'Impreza WRX', year: 1999, drive: 'awd', awdFront: 0.5, mass: 1260, r: 0.31, fd: 3.9, gears: [3.454, 2.062, 1.448, 1.088, 0.825], rev: 3.333,
     hp: 276, hpRpm: 6500, peakTq: 338, tqPeak: 4000, idle: 850, redline: 7500, gaugeMax: 9000, wb: 2.52, front: 0.6, cyl: 4, inertia: 5,
-    grip: [0.84, 0.98], eyeH: 1.05, paint: '#1f3f91', lowFrac: 0.66,
+    grip: [1, 1], eyeH: 1.05, paint: '#1f3f91', lowFrac: 0.66,
     stockTurbo: true, boostPsi: 15, spoolLo: 2800, spoolHi: 4000, offBoost: 0.55, bovStock: true,
     engine: 'EJ20 2.0 turbo flat four: 276 hp at 6,500 rpm, 338 Nm at 4,000 rpm', note: 'The rally car for the road. Boxer burble, turbo rush, grip for days',
     blurb: 'A 1999 Subaru Impreza WRX: the EJ20 turbo boxer, all-wheel drive and that unmistakable burble.',
@@ -1595,7 +1595,7 @@ Object.assign(CARS, {
   wrc99: rosterCar('wrc99', {
     short: 'Impreza WRC99', year: 1999, drive: 'awd', awdFront: 0.45, mass: 1230, r: 0.32, fd: 4.3, gears: [2.92, 2.11, 1.67, 1.36, 1.14, 0.98], rev: 3.0, gate: 'seq6',
     hp: 300, hpRpm: 5500, peakTq: 470, tqPeak: 4000, idle: 1100, redline: 7200, gaugeMax: 9000, wb: 2.52, front: 0.58, cyl: 4, inertia: 3.5,
-    grip: [1.12, 1.22], eyeH: 1.0, paint: '#1f3f91', lowFrac: 0.6, cgH: 0.44, dragMul: 1.15, travel: [0.2, 0.26], offGrip: 0.9, offDrag: 0.35,
+    grip: [1.12, 1.22], eyeH: 1.0, paint: '#1f3f91', lowFrac: 0.6, cgH: 0.44, dragMul: 1.15, travel: [0.2, 0.26], offGrip: 0.86, offDrag: 0.35,
     autoClutch: true, shiftTime: 0.07, sequential: true,
     stockTurbo: true, boostPsi: 22, spoolLo: 2600, spoolHi: 3600, offBoost: 0.55, antiLag: 0.8,
     engine: 'EJ20 2.0 turbo flat four through a 34 mm restrictor, with anti-lag: 300 hp at 5,500 rpm, 470 Nm at 4,000 rpm', note: 'A works rally car. Paddle-shifted six-speed, one gear at a time, no clutch pedal once moving; anti-lag keeps the turbo spinning',
@@ -1663,7 +1663,7 @@ Object.assign(CARS, {
   wrx16: rosterCar('wrx16', {
     short: 'WRX', year: 2016, drive: 'awd', awdFront: 0.5, mass: 1490, r: 0.32, fd: 4.111, gears: [3.454, 1.947, 1.296, 0.972, 0.78, 0.666], rev: 3.636, gate: 'l6',
     hp: 268, hpRpm: 5600, peakTq: 350, tqPeak: 2400, idle: 750, redline: 6700, gaugeMax: 8000, wb: 2.65, front: 0.6, cyl: 4, inertia: 4,
-    grip: [0.9, 1.04], eyeH: 1.05, paint: '#1d4e9e', lowFrac: 0.74, cam: {kind: 'vvt', name: 'AVCS'},
+    grip: [1.085, 1.085], eyeH: 1.05, paint: '#1d4e9e', lowFrac: 0.74, cam: {kind: 'vvt', name: 'AVCS'},
     stockTurbo: true, boostPsi: 16, spoolLo: 1800, spoolHi: 2600, offBoost: 0.68, bovStock: true,   // a quick-spooling twin-scroll turbo
     engine: 'FA20DIT 2.0 direct-injection turbo flat four: 268 hp at 5,600 rpm, 350 Nm from 2,000 rpm', note: 'Modern, quick and grippy. Torque everywhere, and a sedan you can live with',
     blurb: 'A 2016 Subaru WRX: a direct-injection turbo boxer, a six-speed, all-wheel drive and the hood scoop, in a sensible four-door.',
@@ -1685,7 +1685,7 @@ Object.assign(CARS, {
   svx92: rosterCar('svx92', {
     short: 'SVX', year: 1992, drive: 'awd', awdFront: 0.36, mass: 1610, r: 0.31, fd: 3.7, gears: [3.454, 2.062, 1.448, 1.088, 0.825], rev: 3.333,
     hp: 230, hpRpm: 5400, peakTq: 309, tqPeak: 4400, idle: 700, redline: 6500, gaugeMax: 8000, wb: 2.61, front: 0.6, cyl: 6, inertia: 4,
-    grip: [0.78, 0.92], eyeH: 1.02, paint: '#3a5f7d', lowFrac: 0.7,
+    grip: [0.95, 0.95], eyeH: 1.02, paint: '#3a5f7d', lowFrac: 0.7,
     engine: 'EG33 3.3 flat six: 230 hp at 5,400 rpm, 309 Nm at 4,400 rpm', note: 'A smooth, heavy grand tourer. Automatic from the factory',
     blurb: 'A 1992 Subaru SVX: a flat six, all-wheel drive and a glass canopy with windows inside the windows.',
     shape: {track: 0.76, tw: 0.11, axles: [-1.25, 1.36], parts: parts(
@@ -1701,7 +1701,7 @@ Object.assign(CARS, {
   forester11: rosterCar('forester11', {
     short: 'Forester', year: 2011, drive: 'awd', awdFront: 0.5, mass: 1480, r: 0.34, fd: 4.111, gears: [3.454, 1.947, 1.296, 0.972, 0.738], rev: 3.333,
     hp: 170, hpRpm: 6000, peakTq: 230, tqPeak: 4400, idle: 700, redline: 6500, gaugeMax: 8000, wb: 2.615, front: 0.58, cyl: 4, inertia: 4,
-    grip: [0.74, 0.9], eyeH: 1.32, eyeHor: 0.46, paint: '#3e5c4a', cgH: 0.68, dragMul: 1.25, lowFrac: 0.7,
+    grip: [0.95, 0.95], eyeH: 1.32, eyeHor: 0.46, paint: '#3e5c4a', cgH: 0.68, dragMul: 1.25, lowFrac: 0.7,
     engine: 'EJ253 2.5 flat four: 170 hp at 6,000 rpm, 230 Nm at 4,400 rpm', note: 'Tall, sure-footed and comfortable. The dirt is its home',
     blurb: 'A 2011 Subaru Forester 2.5X: boxer four, all-wheel drive, a manual transmission and room for the dog.',
     shape: {track: 0.76, tw: 0.11, axles: [-1.25, 1.365], parts: parts(
@@ -1718,7 +1718,7 @@ Object.assign(CARS, {
   metro90: rosterCar('metro90', {
     short: 'Metro', year: 1990, drive: 'front', mass: 740, r: 0.26, fd: 4.39, gears: [3.416, 1.894, 1.28, 0.914, 0.757], rev: 3.272,
     hp: 55, hpRpm: 5700, peakTq: 79, tqPeak: 3300, idle: 850, redline: 6000, gaugeMax: 7000, wb: 2.25, front: 0.62, cyl: 3, inertia: 5,
-    grip: [0.66, 0.84], eyeH: 1.02, eyeHor: 0.44, paint: '#2f6fb0', frontDriveShare: 0.5, lowFrac: 0.66, dragMul: 0.85,
+    grip: [0.83, 0.83], eyeH: 1.02, eyeHor: 0.44, paint: '#2f6fb0', frontDriveShare: 0.5, lowFrac: 0.66, dragMul: 0.85,
     engine: 'G10 1.0 three: 55 hp at 5,700 rpm, 79 Nm at 3,300 rpm', note: 'Featherweight and frugal. Keep it flat out everywhere',
     blurb: 'A 1990 Geo Metro: three cylinders, 740 kg and not a single unnecessary thing. Momentum is everything.',
     shape: {track: 0.66, tw: 0.09, axles: [-1.08, 1.17], parts: parts(
@@ -1738,7 +1738,7 @@ Object.assign(CARS, {
   pickup4x4: rosterCar('pickup4x4', {
     short: 'Pickup 4x4 (built)', year: 1990, drive: 'awd', awdFront: 0.5, mass: 1720, r: 0.42, fd: 4.88, gears: [3.954, 2.141, 1.384, 1.0, 0.85], rev: 4.22, lowRange: 2.28,
     hp: 135, hpRpm: 4800, peakTq: 215, tqPeak: 3200, idle: 750, redline: 5200, gaugeMax: 7000, wb: 2.8, front: 0.54, cyl: 4, inertia: 3, lowFrac: 0.78, idleTq: 0.38,
-    grip: [0.66, 0.82], eyeH: 2.05, eyeHor: 0.47, paint: '#a8362a', cgH: 0.95, dragMul: 1.75, offGrip: 0.98, offDrag: 0.3, snowBase: 0.72, wetGrip: 0.75, wade: 1.9, travel: [0.34, 0.42],
+    grip: [0.79, 0.79], eyeH: 2.05, eyeHor: 0.47, paint: '#a8362a', cgH: 0.95, dragMul: 1.75, offGrip: 0.86, offDrag: 0.3, snowBase: 0.52, wetGrip: 0.75, wade: 1.9, travel: [0.34, 0.42],
     engine: '22R-E 2.4 fuel-injected, built: 135 hp at 4,800 rpm, 215 Nm at 3,200 rpm (116 hp stock)', note: '33s, long travel, 4.88s and low range. Press {k:h} to shift the transfer case, stopped or with the clutch in',
     blurb: 'A 1990 Toyota Pickup 4x4 with the fuel-injected 22R-E and everything bolted to it: long-travel lift, 33s, a winch, a snorkel and a light bar. Press {k:h} for low range. Slow on the road and unstoppable off it.',
     shape: (() => {
@@ -1786,7 +1786,7 @@ Object.assign(CARS, {
     hp: 475, hpRpm: 1800, peakTq: 2237, tqPeak: 1200, idle: 650, redline: 2100, gaugeMax: 2500, wb: 6.1, front: 0.55, cyl: 6, inertia: 3, diesel: true, idleTq: 0.6,
     curve: [[0, 0], [500, 1100], [800, 1700], [1000, 2050], [1200, 2237], [1400, 2200], [1600, 2080], [1800, 1880], [2000, 1650], [2100, 1500], [2300, 500]],
     stockTurbo: true, boostPsi: 30, spoolLo: 900, spoolHi: 1400, offBoost: 0.6,
-    grip: [0.6, 0.8], tractionMul: 1.3, eyeH: 2.65, eyeHor: 0.5, paint: '#8e1b1b', cgH: 1.2, dragMul: 2.6, brakeMul: 0.75, travel: [0.12, 0.16], tank: 600, semi: true, Ks: 50000, mw: 500,   // (eight big drive tires: the slip stiffness grows with the load on them, and the heavy wheels keep the step stable)
+    grip: [0.625, 0.625], tractionMul: 1.3, eyeH: 2.65, eyeHor: 0.5, paint: '#8e1b1b', cgH: 1.2, dragMul: 2.6, brakeMul: 0.75, travel: [0.12, 0.16], tank: 600, semi: true, Ks: 50000, mw: 500,   // (eight big drive tires: the slip stiffness grows with the load on them, and the heavy wheels keep the step stable)
     engine: 'Caterpillar 3406E 14.6 turbodiesel six: 475 hp at 1,800 rpm, 2,237 Nm (1,650 lb-ft) at 1,200 rpm, governed at 2,100',
     note: 'Eight-speed Fuller, air brakes, duals on the tandems. Tick the trailer box to haul a loaded 53-foot van',
     blurb: 'A 1995 Peterbilt 379: the long hood, a sleeper, twin chrome stacks and a Cat under the hood. Tick the box to hitch up a loaded 53-foot trailer and feel every one of its 60,000 pounds.',
@@ -1821,7 +1821,7 @@ Object.assign(CARS, {
     hp: 130, hpRpm: 3500, peakTq: 285, tqPeak: 2000, idle: 700, redline: 4500, gaugeMax: 5000, wb: 2.6, front: 0.56, cyl: 6, inertia: 2.5, diesel: true, idleTq: 0.45,
     // Strongest from 1,600 to 2,400 rpm, still 264 Nm (130 hp) at 3,500, then falling away to the governor
     curve: [[0, 0], [600, 170], [1000, 230], [1400, 272], [1800, 285], [2400, 285], [3000, 275], [3500, 264], [4000, 228], [4500, 170], [4800, 60]],
-    grip: [0.66, 0.84], eyeH: 1.5, eyeHor: 0.47, paint: '#b9a77e', cgH: 0.78, dragMul: 1.45, travel: [0.17, 0.25], bodyRoll: 0.1, leafHop: true, heavySteer: true,
+    grip: [0.83, 0.83], eyeH: 1.5, eyeHor: 0.47, paint: '#b9a77e', cgH: 0.78, dragMul: 1.45, travel: [0.17, 0.25], bodyRoll: 0.1, leafHop: true, heavySteer: true,
     engine: '4.2 inline-six diesel, naturally aspirated: 130 hp at 3,500 rpm, 285 Nm (210 lb-ft) at 1,800-2,400 rpm, governed at 4,500',
     note: 'Rear drive; press {k:h} for 2H, 4H and 4L (low range shifts slow with the clutch in). Manual steering, leaf springs, no ABS',
     blurb: "Bill's project truck: a boxy old regular cab with a 4.2 diesel six, a six-speed, steel wheels and leaf springs at both ends. Press {k:h} to lock in four-wheel drive, again for low range. Heavy to park, happy anywhere.",
@@ -1850,7 +1850,7 @@ Object.assign(CARS, {
     fuel: 'carb',   // carbureted: no rev limiter
     short: 'F-150 Stepside', year: 1977, drive: 'rear', mass: 1950, r: 0.38, fd: 3.5, gears: [6.69, 3.34, 1.66, 1.0], rev: 8.26, gate: 'p4',
     hp: 163, hpRpm: 3800, peakTq: 362, tqPeak: 2200, idle: 650, redline: 4200, gaugeMax: 5000, wb: 2.97, front: 0.56, cyl: 8, inertia: 2.5,
-    grip: [0.66, 0.85], eyeH: 1.55, eyeHor: 0.47, paint: '#7a5a3a', cgH: 0.8, dragMul: 1.3, lowFrac: 0.78, idleTq: 0.35,
+    grip: [0.78, 0.78], eyeH: 1.55, eyeHor: 0.47, paint: '#7a5a3a', cgH: 0.8, dragMul: 1.3, lowFrac: 0.78, idleTq: 0.35,
     engine: '351M V8: 163 hp at 3,800 rpm, 362 Nm at 2,200 rpm', note: 'A stump-pulling first gear and torque everywhere. It steers like a boat',
     blurb: 'A 1977 Ford F-150 Stepside: the 351 V8, a four-speed with a granny first, and fenders you could sit on. Built when trucks were trucks.',
     shape: {track: 0.82, tw: 0.13, axles: [-1.55, 1.42], parts: parts(
@@ -1871,7 +1871,7 @@ Object.assign(CARS, {
     fuel: 'mech',   // K-Jetronic mechanical injection: no ECU, injection tuning
     short: 'DMC-12', year: 1981, drive: 'rear', rearEngine: true, mass: 1233, r: 0.31, fd: 3.44, gears: [3.36, 2.06, 1.38, 1.03, 0.82], rev: 3.18,
     hp: 100, hpRpm: 5500, peakTq: 165, tqPeak: 2750, idle: 800, redline: 6000, gaugeMax: 7000, wb: 2.413, front: 0.35, cyl: 6, inertia: 4,   // tuned down from 130 hp / 208 Nm: the real car took about 10.5 s to 60
-    grip: [0.72, 0.92], eyeH: 0.95, paint: '#b9bdc1', lowFrac: 0.7,
+    grip: [0.85, 0.85], eyeH: 0.95, paint: '#b9bdc1', lowFrac: 0.7,
     engine: 'PRV 2.85 V6: 130 hp at 5,500 rpm, 208 Nm at 2,750 rpm', note: 'Looks like a spaceship, goes like a sedan. Mind the tail',
     blurb: 'A 1981 DeLorean DMC-12: brushed stainless steel, gull-wing doors and a V6 in the back. It needs 88 mph for something, apparently.',
     shape: {track: 0.8, tw: 0.12, axles: [-1.25, 1.16], parts: parts(
@@ -1888,7 +1888,7 @@ Object.assign(CARS, {
   ev1: rosterCar('ev1', {
     short: 'EV1', year: 1997, drive: 'front', mass: 1350, r: 0.29, fd: 1, gears: [10.946], rev: 10.946, gate: 'ev',
     hp: 137, hpRpm: 7000, peakTq: 150, tqPeak: 7000, idle: 0, redline: 12900, gaugeMax: 14000, wb: 2.51, front: 0.6, cyl: 0, inertia: 6,
-    grip: [0.74, 0.9], eyeH: 1.0, eyeHor: 0.44, paint: '#9aa7ad', frontDriveShare: 0.5, dragMul: 0.5, electric: true, idleTq: 0,
+    grip: [0.9, 0.9], eyeH: 1.0, eyeHor: 0.44, paint: '#9aa7ad', frontDriveShare: 0.5, dragMul: 0.5, electric: true, idleTq: 0,
     battery: {kWh: 16.5, regenNm: 40},
     engine: 'AC induction motor: 137 hp, 150 Nm from 0 to 7,000 rpm, 16.5 kWh lead-acid battery', note: 'Silent, instant torque, one gear, no clutch. Governed to 80 mph',
     blurb: 'A 1997 GM EV1: a teardrop with covered rear wheels and a drag coefficient of 0.19. Leased, never sold, and nearly all crushed. This one escaped.',
@@ -1969,7 +1969,7 @@ Object.assign(CARS, {
   crv97: rosterCar('crv97', {
     short: 'CR-V', year: 1999, drive: 'awd', awdFront: 0.85, mass: 1360, r: 0.33, fd: 4.785, gears: [3.285, 1.88, 1.307, 0.966, 0.757], rev: 3.0,
     hp: 146, hpRpm: 6200, peakTq: 180, tqPeak: 4500, idle: 750, redline: 6500, gaugeMax: 8000, wb: 2.62, front: 0.6, cyl: 4, inertia: 4.5,
-    grip: [0.72, 0.88], eyeH: 1.3, eyeHor: 0.46, paint: '#2c5a3c', cgH: 0.68, dragMul: 1.25, lowFrac: 0.62,
+    grip: [0.88, 0.88], eyeH: 1.3, eyeHor: 0.46, paint: '#2c5a3c', cgH: 0.68, dragMul: 1.25, lowFrac: 0.62,
     engine: 'B20B 2.0 twin cam: 146 hp at 6,200 rpm, 180 Nm at 4,500 rpm', note: 'A tall Civic with Real Time 4WD. The rear wheels help when the fronts slip',
     blurb: 'A 1999 CR-V: the original compact SUV, a spare wheel on the tailgate, a fold-out picnic table under the cargo floor and a five-speed.',
     shape: {track: 0.76, tw: 0.13, axles: [-1.2, 1.42], parts: parts(
@@ -1982,7 +1982,7 @@ Object.assign(CARS, {
   crv03: rosterCar('crv03', {
     short: 'CR-V', year: 2003, drive: 'awd', awdFront: 0.85, mass: 1490, r: 0.34, fd: 4.4, gears: [3.53, 1.95, 1.33, 1.03, 0.81], rev: 3.0,
     hp: 160, hpRpm: 6000, peakTq: 220, tqPeak: 3600, idle: 750, redline: 6500, gaugeMax: 8000, wb: 2.62, front: 0.6, cyl: 4, inertia: 4,
-    grip: [0.75, 0.9], eyeH: 1.3, eyeHor: 0.46, paint: '#8c9097', cgH: 0.68, dragMul: 1.2, lowFrac: 0.68, cam: {kind: 'vvt', name: 'i-VTEC'},
+    grip: [0.905, 0.905], eyeH: 1.3, eyeHor: 0.46, paint: '#8c9097', cgH: 0.68, dragMul: 1.2, lowFrac: 0.68, cam: {kind: 'vvt', name: 'i-VTEC'},
     engine: 'K24A1 2.4 i-VTEC: 160 hp at 6,000 rpm, 220 Nm at 3,600 rpm', note: 'The K24 everyone swaps into everything. Here it hauls groceries',
     blurb: 'A 2003 CR-V: rounder, bigger, the 2.4 K-series with i-VTEC, still a spare on the tailgate and still a manual if you looked for one.',
     shape: {track: 0.77, tw: 0.13, axles: [-1.2, 1.42], parts: parts(
@@ -1997,7 +1997,7 @@ Object.assign(CARS, {
   crv07: rosterCar('crv07', {
     short: 'CR-V', year: 2007, drive: 'awd', awdFront: 0.85, mass: 1560, r: 0.35, fd: 4.4, gears: [3.533, 1.947, 1.29, 1.0, 0.81, 0.67], rev: 3.3, gate: 'l6',
     hp: 166, hpRpm: 5800, peakTq: 218, tqPeak: 4200, idle: 700, redline: 6500, gaugeMax: 8000, wb: 2.62, front: 0.6, cyl: 4, inertia: 4,
-    grip: [0.78, 0.92], eyeH: 1.3, eyeHor: 0.46, paint: '#6b1e2a', cgH: 0.66, dragMul: 1.15, lowFrac: 0.7, idleTq: 0.3, cam: {kind: 'vvt', name: 'i-VTEC'},
+    grip: [0.935, 0.935], eyeH: 1.3, eyeHor: 0.46, paint: '#6b1e2a', cgH: 0.66, dragMul: 1.15, lowFrac: 0.7, idleTq: 0.3, cam: {kind: 'vvt', name: 'i-VTEC'},
     stallRpm: 2300,
     engine: 'K24Z1 2.4 i-VTEC: 166 hp at 5,800 rpm, 218 Nm at 4,200 rpm', note: 'No clutch: R, N, D and it shifts itself. Europe got a six-speed manual, and Bill can fit one',
     blurb: 'A 2007 CR-V: rounder again, the spare moved under the floor, a lift-gate, and the five-speed automatic nearly every one of them had.',
@@ -2014,7 +2014,7 @@ Object.assign(CARS, {
   odyssey10: rosterCar('odyssey10', {
     short: 'Odyssey', year: 2010, drive: 'front', mass: 2010, r: 0.34, fd: 4.53, gears: [3.267, 1.88, 1.212, 0.921, 0.738, 0.606], rev: 3.0, gate: 'l6',
     hp: 244, hpRpm: 5750, peakTq: 332, tqPeak: 4500, idle: 650, redline: 6300, gaugeMax: 8000, wb: 3.0, front: 0.58, cyl: 6, inertia: 3,
-    grip: [0.74, 0.88], eyeH: 1.33, eyeHor: 0.46, paint: '#6f8796', cgH: 0.72, dragMul: 1.25, lowFrac: 0.7, idleTq: 0.35, cam: {kind: 'vvt', name: 'i-VTEC'},
+    grip: [0.955, 0.955], eyeH: 1.33, eyeHor: 0.46, paint: '#6f8796', cgH: 0.72, dragMul: 1.25, lowFrac: 0.7, idleTq: 0.35, cam: {kind: 'vvt', name: 'i-VTEC'},
     frontDriveShare: 0.5, stallRpm: 2200,
     engine: 'J35A7 3.5 V6 i-VTEC: 244 hp at 5,750 rpm, 332 Nm at 4,500 rpm', note: 'No clutch: R, N, D and it shifts itself. Big, smooth and quicker than it looks. Bill can graft in an Accord V6 six-speed',
     blurb: 'A 2010 Honda Odyssey EX-L: the soccer-parent minivan with a 244 hp V6, sliding doors, room for eight and the five-speed automatic they all had.',
@@ -2035,7 +2035,7 @@ Object.assign(CARS, {
   lesabre98: rosterCar('lesabre98', {
     short: 'LeSabre', year: 1998, drive: 'front', mass: 1560, r: 0.34, fd: 3.94, gears: [3.5, 2.05, 1.32, 0.97, 0.72], rev: 3.29,
     hp: 205, hpRpm: 5200, peakTq: 312, tqPeak: 4000, idle: 650, redline: 5800, gaugeMax: 7000, wb: 2.81, front: 0.63, cyl: 6, inertia: 3,
-    grip: [0.68, 0.82], eyeH: 1.12, eyeHor: 0.45, paint: '#8e1b22', cgH: 0.6, dragMul: 1.05, lowFrac: 0.7, idleTq: 0.38, bodyRoll: 0.14,
+    grip: [0.875, 0.875], eyeH: 1.12, eyeHor: 0.45, paint: '#8e1b22', cgH: 0.6, dragMul: 1.05, lowFrac: 0.7, idleTq: 0.38, bodyRoll: 0.14,
     stallRpm: 2100,
     engine: '3800 Series II V6: 205 hp at 5,200 rpm, 312 Nm at 4,000 rpm', note: 'No clutch: R, N, D and it shifts itself. Soft and floaty, with plenty of low-down shove. Bill can graft in a Getrag five-speed',
     blurb: 'A 1998 Buick LeSabre Custom: dark cherry red, a velour bench, the bulletproof 3800 V6 and a ride like a waterbed.',
@@ -2055,7 +2055,7 @@ Object.assign(CARS, {
   explorer91: rosterCar('explorer91', {
     short: 'Explorer', year: 1991, drive: 'rear', mass: 1850, r: 0.37, fd: 3.73, gears: [3.97, 2.14, 1.36, 1.0, 0.82], rev: 3.58,
     hp: 155, hpRpm: 4200, peakTq: 298, tqPeak: 2400, idle: 700, redline: 5000, gaugeMax: 6000, wb: 2.84, front: 0.55, cyl: 6, inertia: 3,
-    grip: [0.68, 0.84], eyeH: 1.38, eyeHor: 0.47, paint: '#1f4a32', cgH: 0.8, dragMul: 1.35, lowFrac: 0.76, idleTq: 0.35,
+    grip: [0.815, 0.815], eyeH: 1.38, eyeHor: 0.47, paint: '#1f4a32', cgH: 0.8, dragMul: 1.35, lowFrac: 0.76, idleTq: 0.35,
     engine: '4.0 OHV V6: 155 hp at 4,200 rpm, 298 Nm at 2,400 rpm', note: 'Tall, heavy and top-heavy. Lots of low-down pull and not much else',
     blurb: 'A 1991 Explorer Eddie Bauer: the two-tone four-door that started the SUV boom, with the pushrod 4.0 V6 and a five-speed.',
     shape: {track: 0.78, tw: 0.14, axles: [-1.3, 1.54], parts: parts(
@@ -2069,7 +2069,7 @@ Object.assign(CARS, {
   explorer98: rosterCar('explorer98', {
     short: 'Explorer', year: 1998, drive: 'rear', mass: 1950, r: 0.37, fd: 3.73, gears: [3.97, 2.14, 1.36, 1.0, 0.82], rev: 3.58,
     hp: 205, hpRpm: 5250, peakTq: 312, tqPeak: 3000, idle: 700, redline: 5750, gaugeMax: 7000, wb: 2.84, front: 0.55, cyl: 6, inertia: 3.2,
-    grip: [0.7, 0.86], eyeH: 1.38, eyeHor: 0.47, paint: '#7a1f24', cgH: 0.8, dragMul: 1.3, lowFrac: 0.72, idleTq: 0.35,
+    grip: [0.845, 0.845], eyeH: 1.38, eyeHor: 0.47, paint: '#7a1f24', cgH: 0.8, dragMul: 1.3, lowFrac: 0.72, idleTq: 0.35,
     engine: '4.0 SOHC V6: 205 hp at 5,250 rpm, 312 Nm at 3,000 rpm', note: 'The overhead-cam 4.0 revs out far better than the old pushrod. Still tall',
     blurb: 'A 1998 Explorer XLT: the rounder second generation, gray lower cladding, the 205 hp SOHC V6 and a rare five-speed.',
     shape: {track: 0.78, tw: 0.14, axles: [-1.3, 1.54], parts: parts(
@@ -2085,7 +2085,7 @@ Object.assign(CARS, {
     fuel: 'carb',   // carbureted: no ECU, so its tuning is carb tuning
     short: 'Beetle', year: 1967, drive: 'rear', rearEngine: true, mass: 840, r: 0.3, fd: 4.125, gears: [3.8, 2.06, 1.32, 0.89], rev: 3.88, gate: 'p4',
     hp: 40, hpRpm: 4000, peakTq: 90, tqPeak: 2600, idle: 850, redline: 4500, gaugeMax: 6000, wb: 2.4, front: 0.42, cyl: 4, inertia: 3,
-    grip: [0.62, 0.8], balance: 0.8, rearStiff: 1.2, eyeH: 1.15, eyeHor: 0.46, paint: '#6fa3c7', lowFrac: 0.72, cgH: 0.55, dragMul: 2.0, aircooled: true,
+    grip: [0.77, 0.77], balance: 0.8, rearStiff: 1.2, eyeH: 1.15, eyeHor: 0.46, paint: '#6fa3c7', lowFrac: 0.72, cgH: 0.55, dragMul: 2.0, aircooled: true,
     engine: '1500 air-cooled flat four: 44 hp (53 hp gross) at 4,000 rpm, 98 Nm at 2,600 rpm', note: 'Slow, noisy, tail-heavy and impossible not to love. Lift mid-corner and it bites',
     blurb: 'A 1967 Beetle: the one-year-only 1500 with its 12-volt electrics, the engine clattering behind you and a four-speed on a long wobbly stick.',
     shape: {track: 0.66, tw: 0.1, axles: [-1.25, 1.15], parts: parts(
@@ -2099,7 +2099,7 @@ Object.assign(CARS, {
   beetle99: rosterCar('beetle99', {
     short: 'New Beetle', year: 1999, drive: 'front', mass: 1270, r: 0.31, fd: 3.94, gears: [3.3, 1.94, 1.31, 1.03, 0.84], rev: 3.06,
     hp: 150, hpRpm: 5700, peakTq: 210, tqPeak: 1750, idle: 800, redline: 6500, gaugeMax: 8000, wb: 2.51, front: 0.62, cyl: 4, inertia: 4,
-    grip: [0.76, 0.92], eyeH: 1.15, eyeHor: 0.45, paint: '#f1c232', frontDriveShare: 0.5, lowFrac: 0.8, dragMul: 1.05,
+    grip: [0.935, 0.935], eyeH: 1.15, eyeHor: 0.45, paint: '#f1c232', frontDriveShare: 0.5, lowFrac: 0.8, dragMul: 1.05,
     stockTurbo: true, boostPsi: 10, spoolLo: 1600, spoolHi: 2600, offBoost: 0.7,
     engine: '1.8T twenty-valve turbo four: 150 hp at 5,700 rpm, 210 Nm from 1,750 rpm', note: 'A Golf under a bubble. Torquey, comfortable, and a flower vase on the dash',
     blurb: 'A 1999 New Beetle: the retro bubble on Golf parts, a dome roof, and a dashboard so deep you could park a second car on it.',
@@ -2113,7 +2113,7 @@ Object.assign(CARS, {
   beetle13: rosterCar('beetle13', {
     short: 'Beetle Turbo', year: 2013, drive: 'front', mass: 1400, r: 0.33, fd: 3.65, gears: [3.36, 2.09, 1.47, 1.1, 0.87, 0.73], rev: 3.5, gate: 'l6',
     hp: 200, hpRpm: 5100, peakTq: 280, tqPeak: 1700, idle: 750, redline: 6500, gaugeMax: 8000, wb: 2.54, front: 0.62, cyl: 4, inertia: 4,
-    grip: [0.82, 0.96], eyeH: 1.12, eyeHor: 0.44, paint: '#c4161c', frontDriveShare: 0.5, lowFrac: 0.85,
+    grip: [1.03, 1.03], eyeH: 1.12, eyeHor: 0.44, paint: '#c4161c', frontDriveShare: 0.5, lowFrac: 0.85,
     stockTurbo: true, boostPsi: 14, spoolLo: 1500, spoolHi: 2500, offBoost: 0.65,
     engine: '2.0 TSI turbo four: 200 hp at 5,100 rpm, 280 Nm from 1,700 rpm', note: 'Lower, flatter and meaner. A GTI engine and a rear spoiler',
     blurb: 'A 2013 Beetle Turbo: the A5 shape with a flatter roof, the GTI\'s 2.0 TSI, a spoiler and a six-speed. The DSG was an option.',
@@ -2200,7 +2200,7 @@ Object.assign(CARS, {
     fuel: 'mech',   // mechanical injection (Bosch CIS, or the diesel's injection pump): no ECU either
     short: 'Rabbit', year: 1983, drive: 'front', mass: 840, r: 0.28, fd: 3.89, gears: [3.45, 1.94, 1.29, 0.91, 0.75], rev: 3.17,
     hp: 74, hpRpm: 5000, peakTq: 122, tqPeak: 3000, idle: 850, redline: 6000, gaugeMax: 7000, wb: 2.4, front: 0.62, cyl: 4, inertia: 4,
-    grip: [0.74, 0.95], eyeH: 1.15, eyeHor: 0.45, paint: '#2d4a6e', gate: 'l5', frontDriveShare: 0.5,
+    grip: [0.895, 0.895], eyeH: 1.15, eyeHor: 0.45, paint: '#2d4a6e', gate: 'l5', frontDriveShare: 0.5,
     engine: '1.7 eight valve: 74 hp at 5,000 rpm, 122 Nm at 3,000 rpm', note: 'Built in Pennsylvania, light, simple and slow. Wring it out',
     blurb: 'A 1983 VW Rabbit: the American-built Golf, with square headlights, big five-mile-an-hour bumpers and a 1.7 that needs every rev.',
     shape: {track: 0.7, tw: 0.1, axles: [-1.2, 1.2], parts: parts(
@@ -2215,7 +2215,7 @@ Object.assign(CARS, {
     fuel: 'mech',   // mechanical injection (Bosch CIS, or the diesel's injection pump): no ECU either
     short: 'Rabbit Pickup', year: 1983, drive: 'front', mass: 950, r: 0.29, fd: 3.89, gears: [3.45, 2.12, 1.44, 1.04, 0.8], rev: 3.17,
     hp: 52, hpRpm: 4800, peakTq: 96, tqPeak: 2500, idle: 850, redline: 5000, gaugeMax: 6000, wb: 2.62, front: 0.6, cyl: 4, inertia: 2.5,
-    grip: [0.72, 0.92], eyeH: 1.2, eyeHor: 0.46, paint: '#bfa47a', gate: 'l5', frontDriveShare: 0.5, diesel: true, idleTq: 0.4, lowFrac: 0.7,
+    grip: [0.865, 0.865], eyeH: 1.2, eyeHor: 0.46, paint: '#bfa47a', gate: 'l5', frontDriveShare: 0.5, diesel: true, idleTq: 0.4, lowFrac: 0.7,
     engine: '1.6 diesel: 52 hp at 4,800 rpm, 96 Nm at 2,500 rpm', note: 'Fifty miles to the gallon and zero to sixty some time this week',
     blurb: "A 1983 VW Rabbit Pickup: a Rabbit's nose on a little bed, with the non-turbo 1.6 diesel. It clatters, it smokes, it never dies.",
     shape: {track: 0.71, tw: 0.1, axles: [-1.42, 1.2], parts: parts(
@@ -5251,13 +5251,13 @@ const tempFrac = () => S.temp <= 90 ? clamp(0.5 * (S.temp - 40) / 50, 0, 0.5) : 
 const idleLump = () => { const P = SOUND[CFG.engineKey] || SOUND[CFG.body] || SOUND.pickup; return P.lope || 0; };
 // Off the road (grass and dirt; not the open driving-school lot or the parking lot) the tires keep only part of their
 // grip (CFG.dirtGrip, better with dirt tires), for traction, cornering and braking alike
-const surfGrip = () => (onDirt() ? (CFG.dirtGrip || 0.7) * (CFG.suspDirt || 1) : 1) * tireGrip() * (S.water > 0.1 ? 0.8 : 1);   // stiff suspension skips over rough ground
+const surfGrip = () => (onDirt() ? (CFG.dirtGrip || 0.62) * (CFG.suspDirt || 1) : 1) * tireGrip() * (S.water > 0.1 ? 0.8 : 1);   // stiff suspension skips over rough ground
 // What the tires have left: worn tread loses up to 10% of the grip in the dry. In the rain (S.rain) grip falls to the
 // compound's wet figure (CFG.wetGrip), and worn tread clears much less water: a bald tire keeps 60% of that.
 const snowing = () => !!S.rain && !SHOWCASE && (MAP_KIND === 'pass' || MAP_KIND === 'passR');
 function tireGrip() {
   const t = clamp((S.tread ?? 100) / 100, 0, 1), dry = 0.9 + 0.1 * t, r = S.rain || 0;
-  const wetG = snowing() ? CFG.snowGrip || 0.5 : CFG.wetGrip || 0.72;   // up on the mountain pass it falls as snow: each tire has its own snow figure
+  const wetG = snowing() ? CFG.snowGrip || 0.38 : CFG.wetGrip || 0.74;   // up on the mountain pass it falls as snow: each tire has its own snow figure
   return r ? dry * (1 - r) + wetG * (0.6 + 0.4 * t) * r : dry;
 }
 // Three-wheelers roll, and tip. The body leans outward in a corner (S.roll, degrees, + in a right turn, so leaning left), sprung toward
@@ -5606,6 +5606,24 @@ function trailerStep() {
   }
   S.trl.x = H.x - Math.cos(th) * L; S.trl.y = H.y - Math.sin(th) * L; S.trlH = th;
 }   // rad of lock past the tires' grip limit at speed (see the steering in physics)
+// A sliding tire's grip: 'over' is how far past its peak the slip is (1 at the peak); the grip eases down from 1 to
+// 1 - SLIDE_DROP over the next 'span' times the peak's slip (dirt and snow tread lose less of it, slicks a little more:
+// CFG.slideDrop)
+const SLIDE_DROP = 0.08;
+let SLIDE_NOW = SLIDE_DROP;
+function slideK(over, span) {
+  if (!(over > 1)) return 1;
+  const k = Math.min(1, (over - 1) / span);
+  return 1 - SLIDE_NOW * k * k * (3 - 2 * k);
+}
+// A tire grips about 10% harder along the car (pulling away, braking) than across it (cornering), as real tires do
+const LONG_MU = 1.1;
+// How hard a car brakes on its tires (m/s/s, full pedal, dry): 95% of its tires' grip, so stopping follows the tires,
+// a little harder than the car corners as on real cars (from 60 mph, counting the pedal going down: the old pickup on
+// its skinny tires about 180 ft, an AE86 160, a C8 120)
+const brakeBase = () => 0.95 * 9.81 * (CFG.muF + CFG.muR) / 2;
+// Steering speeds at the road wheels, radians a second: winding on (full lock, 0.5, in about 0.7 s) and unwinding
+const STEER_RATE = 0.72, STEER_UNWIND = 1.5;
 function physics(dt) {
   S.t += dt;
   if (CFG.lowRange) lowRangeStep();
@@ -5624,6 +5642,7 @@ function physics(dt) {
   // Loose ground (dirt, gravel, grass): the grip wanders as the surface changes under the tires (S.gw, a smoothed random
   // swing of about 7% either way), ruts and stones nudge the car about (S.rut, a little yaw), and the body bounces
   const loose = onDirt() && S.hz <= 0.02 && Math.abs(S.v) > 1;
+  SLIDE_NOW = (CFG.slideDrop ?? SLIDE_DROP) * (loose ? 0.5 : 1);   // (loose gravel builds and keeps its grip progressively)
   if (loose) {
     const sp = clamp(Math.abs(S.v) / 18, 0, 1.3), k = Math.min(1, dt * 7);
     S.gw = (S.gw || 0) + ((Math.random() * 2 - 1) * 0.12 - (S.gw || 0)) * k;
@@ -5693,7 +5712,27 @@ function physics(dt) {
   // Manual steering (Bill's truck): no power assist, so at a crawl the wheel takes real effort and turns slowly
   // (40% of the usual speed parked, back to normal by about 25 mph)
   if (CFG.heavySteer) rateK *= 0.4 + 0.6 * Math.min(1, Math.abs(S.v) / 11);
-  S.steer = approach(S.steer, stT * lockMax * tk, dt * 1.4 * DS('steerRate') * tk * rateK);
+  // Steering at a human pace (cars): a hand on a real wheel winds it on at up to about 570 degrees a second, so full
+  // lock takes about 0.7 s (STEER_RATE, at the road wheels). A key press starts gently and speeds up over the first 0.3 s
+  // it is held (S.stHold), so a short tap is a small correction and a long press a full turn. Letting go, or steering
+  // back across the center to catch a slide, the wheel unwinds quickly, helped by the tires' own self-centering.
+  // Three-wheelers, bikes and animals keep their own quick bars and reins.
+  if (CFG.trikeTips || CFG.horse) S.steer = approach(S.steer, stT * lockMax * tk, dt * 1.4 * DS('steerRate') * tk * rateK);
+  else {
+    const dirK = Math.sign(stT);
+    if (dirK !== 0 && dirK === S.stDir) S.stHold = (S.stHold || 0) + dt; else { S.stHold = 0; S.stDir = dirK; }
+    const unwind = dirK === 0 || dirK * S.steer < -0.005;   // (back toward the center)
+    const rate = unwind ? STEER_UNWIND : STEER_RATE * (0.25 + 0.75 * Math.min(1, S.stHold / 0.3));
+    // Hands off the wheel while the tail is sliding, the caster turns the front wheels toward where the front of the car
+    // is actually going (the wheel spins into the slide by itself, as on a real car): a partial countersteer that grows as
+    // the rear slides further past its grip (rear slip angle past about 3.5 degrees)
+    let selfT = 0;
+    if (dirK === 0 && Math.abs(S.v) > 5 && !S.lockF) {
+      const vx = Math.max(Math.abs(S.v), 1), aR = Math.abs(Math.atan2(S.vy - CFG.b * S.r, vx));
+      selfT = clamp(clamp((aR - 0.06) / 0.1, 0, 1) * Math.atan2(S.vy + CFG.a * S.r, vx) * Math.sign(S.v), -lockMax, lockMax);
+    }
+    S.steer = approach(S.steer, dirK ? stT * lockMax : selfT, dt * rate * DS('steerRate') * rateK);
+  }
   // The wheel in the cab follows S.steer (already limited by speed above), a little slower at speed
   { const k = 1 / (1 + Math.abs(S.v) / 22);
     S.swA = approach(S.swA || 0, S.steer * STEER_RATIO, dt * 9 * k); }
@@ -5852,7 +5891,7 @@ function physics(dt) {
                 : AWD ? CFG.mass * 9.81
                       : CFG.mass * (9.81 * CFG.a + Math.max(0, S.ax) * cgH) / CFG.wb + (S.trailerKg || 0) * 9.81 * 0.5;   // (half a semi trailer's weight sits on the fifth wheel, over the drive axles)
   const tm = CFG.tractionMul || 1;           // drive grip multiplier: 1 is normal, 1000 is infinite
-  const tMax = CFG.muR * SG * tm * FzDrive;
+  const tMax = CFG.muR * LONG_MU * SG * tm * FzDrive;
   // A semi's loaded trailer puts several times the weight on its drive tires: they grip stiffer, and the wheels and
   // driveline it turns weigh more (kept in step, so the wheel speed never overshoots in one step)
   const KsE = CFG.Ks * (S.trailerKg ? 2.5 : 1), mwE = CFG.mw * (S.trailerKg ? 2.5 : 1);
@@ -5868,7 +5907,9 @@ function physics(dt) {
     S.tcsK = clamp((S.tcsK ?? 1) + (over ? -3 : 3) * dt, 0.12, 1);
     Fd *= S.tcsK; S.tcsAct = S.tcsK < 0.97;
   } else S.tcsAct = false;
-  const Ftyre = clamp(KsE * (S.ww - S.v), -tMax, tMax);
+  // (spinning well past the slip of their peak, the tires push a little less: the same 8% slide falloff as in cornering)
+  const tPk = tMax * slideK(Math.abs(KsE * (S.ww - S.v)) / Math.max(1, tMax), 3);
+  const Ftyre = clamp(KsE * (S.ww - S.v), -tPk, tPk);
   // The engine's flywheel and crank turn with the driven wheels through the gears, so a wheel breaking loose has to spin
   // them up too: their inertia seen at the tire is Ie x (ratio / r)^2, several hundred kg-equivalent in first gear (a
   // flywheel of about 0.001 kg m^2 per Nm of peak torque, less with a lightweight one). It only resists the wheels
@@ -5889,10 +5930,9 @@ function physics(dt) {
   else if (S.ww - S.v < 1) S.spin = false;
   const rolling = S.ball ? 0.05 + 0.0004 * S.v * S.v + (onDirt() && !air ? 0.3 : 0) + (S.water && !air ? S.water * (2.4 + 0.05 * S.v * S.v) : 0)   // (Boom's ball rolls almost freely)
     : 0.15 + 0.00035 * (CFG.dragMul || 1) * (S.trailerKg ? CFG.mass * 1.35 / (CFG.mass + S.trailerKg) : 1) * S.v * S.v + (onDirt() && !air ? (CFG.dirtDrag ?? 1.2) : 0) + (S.water && !air ? S.water * (2.4 + 0.05 * S.v * S.v) : 0);   // (dragMul: slippery or brick-shaped; water drags hard, and harder the faster you push through it)
-  // The brakes stop the car as hard as the tires let them: 7.5 m/s/s on its stock tires, more with grippier tires or
-  // stiffer suspension, less on worse ones (dirt tread on pavement)
-  const gripB = (CFG.muF + CFG.muR) / (CFG.muBrake0 || CFG.muF + CFG.muR);
-  const brakeDec = S.brake * 7.5 * gripB * (1 - 0.45 * S.fade) * Math.min(1, SG + 0.1) * (CFG.horse ? 0.45 : 1) * (CFG.brakeMul || 1) * (S.trailerKg ? 0.85 : 1);   // (reining a horse back is gentler than brakes; a big truck's air brakes stop it slower, and slower still loaded)
+  // The brakes stop the car as hard as the tires let them (brakeBase: 88% of their grip), so grippier tires or stiffer
+  // suspension stop it shorter and worse ones (dirt tread on pavement) longer
+  const brakeDec = S.brake * brakeBase() * (1 - 0.45 * S.fade) * Math.min(1, SG + 0.1) * (CFG.horse ? 0.45 : 1) * (CFG.brakeMul || 1) * (S.trailerKg ? 0.85 : 1);   // (reining a horse back is gentler than brakes; a big truck's air brakes stop it slower, and slower still loaded)
   // The e-brake holds a parked car; on the move it locks the rear wheels instead (in the tire section below)
   const handLock = S.hand && Math.abs(S.v) > 1.5 && !air && !CFG.horse, handDec = S.hand && !handLock ? 4.5 : 0;
   // A semi's trailer (S.trailerKg): its weight is pushed and pulled along with the tractor, so the drive and the engine
@@ -5943,7 +5983,7 @@ function physics(dt) {
   // for cornering only, so braking is limited by the tire's full grip (capFL, the larger of the two): a friction
   // ellipse, longer along the car than across it
   const FzrE = CFG.mass * (9.81 * CFG.a + S.ax * (S.ax < 0 ? cgB : cgH)) / CFG.wb, FzfE = CFG.mass * 9.81 - FzrE;
-  const muLF = Math.max(CFG.muF, CFG.muR), capF = CFG.muF * SG * FzfE, capFL = muLF * SG * FzfE, capR = CFG.muR * SG * FzrE;
+  const muLF = Math.max(CFG.muF, CFG.muR) * LONG_MU, capF = CFG.muF * SG * FzfE, capFL = muLF * SG * FzfE, capR = CFG.muR * SG * FzrE;
   const latUse = capF > 0 ? Math.min(1, Math.abs(S.fyF || 0) / capF) : 0;
   const availF = capFL * Math.sqrt(1 - latUse * latUse), demF = Math.abs(Bf), Bplan = Bf + Br;
   S.bRatio = capFL > 0 ? demF / capFL : 0;   // (how hard the brakes ask the front tires: about 0.8-0.95 in a straight stop)
@@ -5976,7 +6016,8 @@ function physics(dt) {
   const FzfG = Fzf0 * Math.pow(Math.max(0.05, FzfL / Fzf0), 0.8), FzrG = Fzr0 * Math.pow(Math.max(0.05, FzrL / Fzr0), 0.8);
   // Friction circle: what sideways grip is left after longitudinal force
   // On the front-drive Celica only part of the drive load counts against front grip, so the front can still steer under power
-  const FxfC = (FWD ? (Fd - Fra + Fb) / tm * (CFG.frontDriveShare ?? 0.5) : fS * (Fd - Fra + Fb) / tm) + Bf * CFG.muF / muLF, FxrC = (1 - fS) * (Fd - Fra + Fb) / tm + Fra + Br;
+  // (a friction ellipse: the tires grip LONG_MU times harder along the car, so a force along it counts that much less)
+  const FxfC = ((FWD ? (Fd - Fra + Fb) / tm * (CFG.frontDriveShare ?? 0.5) : fS * (Fd - Fra + Fb) / tm) + Bf) * CFG.muF / muLF, FxrC = ((1 - fS) * (Fd - Fra + Fb) / tm + Fra + Br) / LONG_MU;
   // Load transfer in a corner: the weight moves onto the outside tires, and a tire grips a little less per kilo the more
   // it carries, so an axle loses some of its total grip; the front, stiffer in roll, loses more. So a car has its full
   // front grip in ordinary turning and only near the limit does the nose run a little wide (CFG.llt: the share of front
@@ -5997,9 +6038,13 @@ function physics(dt) {
   // A locked wheel ignores the steering: its sideways force is just the slide's friction against the way it moves
   // On loose ground the tires build their grip over a much bigger slip angle (the gravel rolls and shifts under them):
   // the car slides progressively, nose and tail moving about, instead of gripping crisply. Dirt tread bites sooner
-  const stiffK = loose ? (CFG.trikeTips ? 0.85 : 0.5 + 0.4 * clamp(((CFG.dirtGrip || 0.7) - 0.7) / 0.28, 0, 1)) : 1;
-  const Fyf = S.lockF ? fade * clamp(-0.8 * capFL * vFy / sF, -capFy, capFy) : fade * clamp(-CFG.Cf * stiffK * alphaF, -Math.min(FyfMax, capFy), Math.min(FyfMax, capFy));
-  const Fyr = S.lockR ? fade * clamp(-0.65 * capR * vRy / sR, -capRy, capRy) : fade * clamp(-CFG.Cr * stiffK * alphaR, -Math.min(FyrMax, capRy), Math.min(FyrMax, capRy));
+  const stiffK = loose ? (CFG.trikeTips ? 0.85 : 0.5 + 0.4 * clamp(((CFG.dirtGrip || 0.62) - 0.62) / 0.26, 0, 1)) : 1;
+  // Past the slip angle of its peak a tire slides, and a sliding tire grips less than one at its peak: the force falls
+  // away smoothly to SLIDE_DROP (8%) less by about two and a half times the peak's slip angle, so a slide has to be
+  // caught rather than simply held (slideK: 1 at or under the peak, down to 0.92 well past it)
+  const FyfPk = FyfMax * slideK(CFG.Cf * stiffK * Math.abs(alphaF) / Math.max(1, FyfMax), 1.5), FyrPk = FyrMax * slideK(CFG.Cr * stiffK * Math.abs(alphaR) / Math.max(1, FyrMax), 1.5);
+  const Fyf = S.lockF ? fade * clamp(-0.8 * capFL * vFy / sF, -capFy, capFy) : fade * clamp(-CFG.Cf * stiffK * alphaF, -Math.min(FyfPk, capFy), Math.min(FyfPk, capFy));
+  const Fyr = S.lockR ? fade * clamp(-0.65 * capR * vRy / sR, -capRy, capRy) : fade * clamp(-CFG.Cr * stiffK * alphaR, -Math.min(FyrPk, capRy), Math.min(FyrPk, capRy));
   S.fyF = Fyf; S.fyR = Fyr;
   if (S.absAct || S.tcsAct || (CFG.electric && S.tcs)) S.tracT = S.t;   // the traction light: when ABS or traction control last worked
   // Tire wear (% of tread a second): a little from rolling, much more the harder the tires work near their grip
@@ -13092,7 +13137,13 @@ function applyCarDefaults(id, eng) {
   // The car with its engine (a swapped one if fitted). Settings only some cars have go back to their defaults first,
   // so nothing carries over from the last car.
   const C = effCar(id, eng);
-  Object.assign(CFG, {travel: null, lowRange: null, lowOn: false, partTime: false, bodyRoll: 0, leafHop: false, heavySteer: false, brakeMul: 1, semi: false, Ks: 6000, mw: 60, snowBase: null, wade: null, fuel: null, abs: false, tcs: false, rearAssist: null, horse: null, thrusters: null, tank: 0, eff: null, tireWear: 1, wetGrip: 0.72, snowGrip: 0.5, inertia: 3, offBoost: null, cam: null, hybrid: null, eAxle: null, aircooled: false, autoClutch: false, shiftTime: null, sequential: false, noReverse: false, cvt: null, pizzaCare: 1, nosHp: 0, nosSecs: 0, suspCg: 1, suspPitch: 1, suspDirt: 1, offGrip: null, offDrag: null, ix: null, rider: null, overRev: null, trikeTips: false, tipAccel: null, wheelieA: null, rollMul: 1, auto: false, dct: false, box: 'manual', stallRpm: 2300, electric: false, battery: null, dragMul: 1, awdFront: null, frontDriveShare: undefined, grip: null, stiff: null, cgH: 0.8, twinTurbo: false, bovStock: false, rattle: 0, rust: 0, oilBurn: 0, llt: 0.12}, C);
+  Object.assign(CFG, {travel: null, lowRange: null, lowOn: false, partTime: false, bodyRoll: 0, leafHop: false, heavySteer: false, brakeMul: 1, semi: false, Ks: 6000, mw: 60, snowBase: null, wade: null, fuel: null, abs: false, tcs: false, rearAssist: null, horse: null, thrusters: null, tank: 0, eff: null, tireWear: 1, wetGrip: 0.74, snowGrip: 0.38, slideDrop: null, inertia: 3, offBoost: null, cam: null, hybrid: null, eAxle: null, aircooled: false, autoClutch: false, shiftTime: null, sequential: false, noReverse: false, cvt: null, pizzaCare: 1, nosHp: 0, nosSecs: 0, suspCg: 1, suspPitch: 1, suspDirt: 1, offGrip: null, offDrag: null, ix: null, rider: null, overRev: null, trikeTips: false, tipAccel: null, wheelieA: null, rollMul: 1, auto: false, dct: false, box: 'manual', stallRpm: 2300, electric: false, battery: null, dragMul: 1, awdFront: null, frontDriveShare: undefined, grip: null, stiff: null, cgH: 0.8, twinTurbo: false, bovStock: false, rattle: 0, rust: 0, oilBurn: 0, llt: 0.12}, C);
+  // Handling balance from the car's layout (CFG.llt, the share of front cornering grip lost at 1 g as weight moves to the
+  // outside tires): a nose-heavy front-drive car pushes wide at the limit, rear-drive cars with the engine in front are
+  // in between, mid- and rear-engined cars turn in sharply and can step out on a lift, and tall trucks and SUVs, rolling
+  // onto their outside tires, push the most. (The weight split does its own part: a tail-heavy car's rear needs more
+  // slip to carry its load.) A car may set its own llt.
+  CFG.llt = C.llt ?? ((C.drive === 'front' ? 0.16 : C.mid ? 0.08 : C.rearEngine ? 0.06 : C.drive === 'awd' ? 0.13 : 0.12) + ((C.cgH ?? 0.5) >= 0.65 ? 0.05 : 0));
   if (C.trikeTips) CFG.llt = 0;   // (the three-wheelers keep their own balance)
   CFG.engineKey = eng && ENGINES[eng] ? eng : id;
   if (!CFG.tank) CFG.tank = tankFor(id);
@@ -13103,11 +13154,20 @@ function applyCarDefaults(id, eng) {
   CFG.tractionMul = C.tractionMul || 1;
   CFG.curve = C.curve || null;   // only some engines have a table; never carry one over
   // Start every car stock; the Test Track garage fits mods on top afterwards
-  Object.assign(CFG, CFG_BASE, {dirtGrip: 0.7, dirtDrag: 1.2, overclockWear: 0, coolDrop: 0, coolTau: 1, tqMul: 1, revMul: 1, turbo: false, exhaust: false, boostPsi: 0, modNames: [], paint: null, bov: false, stockTurbo: false, diesel: false, sc: false, twin: false, boostGain: 0.45, spoolRate: 1.3});
+  Object.assign(CFG, CFG_BASE, {dirtGrip: 0.62, dirtDrag: 1.2, overclockWear: 0, coolDrop: 0, coolTau: 1, tqMul: 1, revMul: 1, turbo: false, exhaust: false, boostPsi: 0, modNames: [], paint: null, bov: false, stockTurbo: false, diesel: false, sc: false, twin: false, boostGain: 0.45, spoolRate: 1.3});
   // A factory turbo (the Cummins) is always fitted
   if (C.grip) { CFG.muF = C.grip[0]; CFG.muR = C.grip[1]; }
   if (!C.trikeTips) CFG.muF = CFG.muR;   // no front-grip handicap on anything but the three-wheelers
   if (C.stiff) { CFG.Cf = C.stiff[0]; CFG.Cr = C.stiff[1]; }
+  else if (!C.trikeTips && !C.horse) {
+    // Cornering stiffness (N of sideways force per radian of slip) grows with the weight on the tire: about 14 times the
+    // axle's load at the rear and 10 at the front (softer at the front, as on real cars: roll stiffness, steering
+    // compliance), which gives a mild, real understeer of about 1.6 degrees of extra steering per g; more for a nose-heavy
+    // front-driver or a tall truck, less for a mid- or rear-engined car. (It used to be 60,000 for every car, so heavy
+    // trucks needed two or three times the slip angle of a small car to corner, and felt vague.)
+    const kf = (C.drive === 'front' ? 9.5 : C.mid || C.rearEngine ? 10.5 : 10) * ((C.cgH ?? 0.5) >= 0.65 ? 0.92 : 1);
+    CFG.Cf = kf * C.mass * 9.81 * C.b / C.wb; CFG.Cr = 14 * C.mass * 9.81 * C.a / C.wb;
+  }
   CFG.muBrake0 = CFG.muF + CFG.muR;   // the stock tires' grip: braking scales from here as tires and suspension change it
   if (C.stockTurbo) Object.assign(CFG, {turbo: true, stockTurbo: true, boostPsi: C.boostPsi, spoolLo: C.spoolLo, spoolHi: C.spoolHi,
     twin: !!C.twinTurbo, bov: !!C.bovStock});
@@ -14005,8 +14065,9 @@ function carStats(car) {
       if (acc <= 0.01 && v > 3 && g === n && F > 0) break;   // flat out in top gear (not mid-shift)
     }
     const top = CFG.redline * Math.PI / 30 * CFG.r / (CFG.ratios[n] * CFG.fd);   // the gearing's top speed at redline
-    const brake = 7.5 * (CFG.muF + CFG.muR) / (CFG.muBrake0 || CFG.muF + CFG.muR), stop = 26.82 * 26.82 / (2 * brake);
-    return {hp: Math.round(hp), nos: CFG.nosHp || 0, lat: Math.min(CFG.muF, CFG.muR), t60, top, stop, kg: CFG.mass, kg0: CARS[r.body].mass};
+    // (lat: what the car holds on a skidpad, about 0.93 of its tires, a little less if it pushes wide)
+    const brake = brakeBase(), stop = 26.82 * 26.82 / (2 * brake);
+    return {hp: Math.round(hp), nos: CFG.nosHp || 0, lat: Math.min(CFG.muF, CFG.muR) * 0.93 * (1 - (CFG.llt || 0) * 0.25), t60, top, stop, kg: CFG.mass, kg0: CARS[r.body].mass};
   } finally {
     for (const k of Object.keys(CFG)) if (!(k in snap)) delete CFG[k];
     Object.assign(CFG, snap); $('next').textContent = keepNext;
@@ -15570,11 +15631,12 @@ function makeField(ev, me) {
     const skill = Math.min(0.99, se.skill + Math.random() * 0.07);
     const paints = PAINTS.filter(q => q[1]);
     // On the dirt course they keep only their dirt share of grip (an ATC's balloon tires keep nearly all of it)
-    const mu = (C.grip ? C.grip[0] : 0.95) * (isDirtMap(ev.map) ? C.offGrip || 0.7 : 1) * (ev.rain ? 0.74 : 1);   // wet roads: their road tires keep about 74%
+    const mu = (C.grip ? C.grip[0] : 0.95) * (isDirtMap(ev.map) ? C.offGrip || 0.62 : 1) * (ev.rain ? 0.74 : 1);   // wet roads: their road tires keep about 74%
     return {name: names[i], r, skill, glow: NEON[i % NEON.length], body: r.body, paint: Math.random() < 0.5 ? r.paint : paints[Math.floor(Math.random() * paints.length)][1],
       // Average power through the gears is about two thirds of peak; a quicker driver uses more of it
       // (aiPower: a series whose field runs built machines, like the Diesel Drag's tuned Cummins)
-      P: r.hp * 745.7 * 0.64 * (0.9 + 0.1 * skill) * (se.aiPower || 1), kg: C.mass, latG: aiLatG(C, mu, skill) * (ev.map === 'oval' || ev.map === 'ovalR' ? 1.6 : 1), brk: 6.5 * skill * (ev.rain ? 0.74 : 1),   // (the speedway's banking: much faster through the turns)
+      P: r.hp * 745.7 * 0.64 * (0.9 + 0.1 * skill) * (se.aiPower || 1), kg: C.mass, latG: aiLatG(C, mu, skill) * (ev.map === 'oval' || ev.map === 'ovalR' ? 1.6 : 1), brk: 7 * mu * skill,   // (braking follows the tires' grip, already cut for rain or dirt in mu)
+        // (the speedway's banking: much faster through the turns)
       trac: 9.81 * mu * (C.drive === 'awd' ? 0.9 : C.drive === 'front' ? 0.55 : 0.6),
       react: 0.25 + Math.random() * 0.45 * (1.1 - skill), u: 0, v: 0, lat: 0, lane: 0, latT: 0, fin: null, hit: 0,
       // Air drag as the car's own (a brick or a rider in the wind slows sooner), and its top speed in top gear at redline
@@ -16305,8 +16367,7 @@ function racingLimits() {
   const sg = surfGrip(), bank = MAP_KIND === 'oval' || MAP_KIND === 'ovalR' ? 1.45 : 1;
   let lat = 9.81 * Math.min(CFG.muF, CFG.muR) * sg * 0.68 * bank;   // (0.68 since the front-grip handicap went: cars now hold about 0.9 of their tires' grip)   // (a margin under the limit, for a person on a keyboard: skid pad bots held 0.71-0.97 of it)
   if (CFG.trikeTips) lat = Math.min(lat, (CFG.tipAccel || 8) * 0.8);   // three-wheelers and the bike lean over long before the tires go
-  const gripB = (CFG.muF + CFG.muR) / (CFG.muBrake0 || CFG.muF + CFG.muR);
-  const brake = 7.5 * gripB * Math.min(1, sg + 0.1) * (CFG.horse ? 0.45 : 1) * (CFG.brakeMul || 1) * 0.8;
+  const brake = brakeBase() * Math.min(1, sg + 0.1) * (CFG.horse ? 0.45 : 1) * (CFG.brakeMul || 1) * 0.8;
   let vTop = 90;
   if (CFG.horse) vTop = CFG.horse.vTop;
   else if (CFG.ratios && CFG.fd && CFG.r) {
@@ -16534,12 +16595,12 @@ const PART_TIERS = {
     {name: 'Racing slicks', stat: '+30% grip', note: 'No tread at all. Do not get caught in the rain.', price: 1600, grip: 1.3}]},
   // Dirt tires: how the car copes off the pavement (on grass and dirt). offGrip is the share of its grip it keeps there,
   // offDrag how hard the soft ground holds it back (m/s/s), road the small price paid on pavement. Stock road tread keeps
-  // 70% and drags 1.2.
+  // 62% (a street tire on loose gravel) and drags 1.2.
   dirt: {name: 'Dirt tires', icon: 'dirt', tiers: [
     {name: 'Road tread', stat: 'Factory', note: 'Made for pavement. On grass and dirt it slides about and digs in.'},
-    {name: 'All-terrain', stat: 'Dirt grip +20%, road -3%', note: 'Chunkier tread that still behaves on the road. Bogs down less off it.', price: 400, offGrip: 0.84, offDrag: 0.75, road: 0.97},
-    {name: 'Mud-terrain', stat: 'Dirt grip +35%, road -8%', note: 'Big open lugs that claw through anything. Vague and squirmy on pavement.', price: 750, offGrip: 0.95, offDrag: 0.5, road: 0.92},
-    {name: 'Rally gravel', stat: 'Dirt grip +40%, road -4%', note: 'Narrow, tall and tough, made to drift on loose stuff. The best of both.', price: 1300, offGrip: 0.98, offDrag: 0.4, road: 0.96}]},
+    {name: 'All-terrain', stat: 'Dirt grip +25%, road -3%', note: 'Chunkier tread that still behaves on the road. Bogs down less off it.', price: 400, offGrip: 0.77, offDrag: 0.75, road: 0.97},
+    {name: 'Mud-terrain', stat: 'Dirt grip +35%, road -8%', note: 'Big open lugs that claw through anything. Vague and squirmy on pavement.', price: 750, offGrip: 0.84, offDrag: 0.5, road: 0.92},
+    {name: 'Rally gravel', stat: 'Dirt grip +40%, road -4%', note: 'Narrow, tall and tough, made to drift on loose stuff. The best of both.', price: 1300, offGrip: 0.88, offDrag: 0.4, road: 0.96}]},
   // Suspension: stiff (how quickly the tires build up cornering force: sharper turn-in), grip (the tires kept flat on the
   // road), cg (how much weight shifts forward under braking, so the
   // rear stays planted; power still squats it onto the rear wheels as before), pitch (how far the body dives and squats, as you see it) and dirt (stiff springs skip over rough ground:
@@ -16806,7 +16867,7 @@ function applyMods(id, mm) {
   if (ty.grip && !tierOf(m.dirt)) { CFG.muF *= ty.grip; CFG.muR *= ty.grip; }   // one set of tires: dirt tires replace road ones
   const dt = PART_TIERS.dirt.tiers[tierOf(m.dirt)];
   // A machine built for the dirt (the ATC's balloon tires) starts from its own off-road figures
-  CFG.dirtGrip = Math.max(dt.offGrip || 0.7, CFG.offGrip || 0); CFG.dirtDrag = Math.min(dt.offDrag ?? 1.2, CFG.offDrag ?? 9);
+  CFG.dirtGrip = Math.max(dt.offGrip || 0.62, CFG.offGrip || 0); CFG.dirtDrag = Math.min(dt.offDrag ?? 1.2, CFG.offDrag ?? 9);
   if (dt.road) { CFG.muF *= dt.road; CFG.muR *= dt.road; }
   if (ty.offGrip) { CFG.dirtGrip = ty.offGrip; CFG.dirtDrag = ty.offDrag; }   // the ATC's balloon tires set their own dirt figures
   CFG.rollMul = ty.roll || 1;   // grippier tires hold on instead of sliding, so a three-wheeler leans further
@@ -16814,10 +16875,16 @@ function applyMods(id, mm) {
   // clear the water, so it is treacherous there; dirt tires and a three-wheeler's balloon tires cope best
   const tt = tierOf(m.tyres), dtt = tierOf(m.dirt), trike = !!(CARS[id].shape && CARS[id].shape.trike);
   CFG.tireWear = dtt ? [1, 1.15, 1.4, 1.8][dtt] : [1, 1.25, 1.7, 2.3][tt] * (trike ? 0.8 : 1);
-  CFG.wetGrip = dtt ? [0.72, 0.76, 0.8, 0.72][dtt] : trike ? 0.8 : [0.72, 0.75, 0.6, 0.4][tt];
+  CFG.wetGrip = dtt ? [0.74, 0.76, 0.8, 0.72][dtt] : trike ? 0.8 : [0.74, 0.8, 0.6, 0.4][tt];   // (real wet skidpad tests: a good road tire keeps 75-85% of its dry grip)
   // ...and in snow (the mountain pass), as a share of that tire's own dry grip: chunky off-road tread bites into it best,
   // summer performance rubber goes hard and slides, and a slick is close to hopeless
-  CFG.snowGrip = dtt ? [0.5, 0.62, 0.72, 0.65][dtt] : trike ? 0.6 : CFG.snowBase && !tt ? CFG.snowBase : [0.5, 0.38, 0.27, 0.15][tt];
+  CFG.snowGrip = dtt ? [0.38, 0.5, 0.52, 0.5][dtt] : trike ? 0.45 : CFG.snowBase && !tt ? CFG.snowBase : [0.38, 0.25, 0.18, 0.12][tt];
+  // (a car's own tires are what it came with: an economy car's all-seasons keep about 40% in snow, a sports car's summer
+  // performance tires much less, so on packed snow every stock car ends up near 0.3 g)
+  if (!dtt && !tt && !trike && !CFG.snowBase) { const mu0 = CARS[id].grip ? CARS[id].grip[1] : 0.95; CFG.snowGrip = clamp(0.38 - (mu0 - 0.9) * 0.6, 0.22, 0.42); }   // (packed snow: about 0.3 g for an all-season tire, 0.2 for a summer one)
+  // How much grip a tire loses once it slides well past its peak: harder, grippier rubber drops off more sharply; chunky
+  // dirt tread is more forgiving
+  CFG.slideDrop = dtt ? 0.06 : trike ? 0.06 : [0.08, 0.08, 0.09, 0.1][tt];
   if (su.stiff) { CFG.Cf *= su.stiff; CFG.Cr *= su.stiff; }
   if (su.grip) { CFG.muF *= su.grip; CFG.muR *= su.grip; }
   const wt = partCatsFor(id, m.engine).includes('weight') ? PART_TIERS.weight.tiers[tierOf(m.weight)] : {};
