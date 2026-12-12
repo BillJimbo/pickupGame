@@ -3701,6 +3701,18 @@ function eslPresetFor(key) {
 }
 // The parameters for the car being driven: its preset, with the game's own idle, redline, turbo and exhaust on top.
 // The game plays its own blow-off (sfx('bov')), so the voice's is off.
+// What each exhaust stage does to the modeled pipes (0 stock, 1 sport, 2 racing, 3 straight pipe):
+//   muf / mufMin: the muffler's absorbency (a share of the stock muffler's, never below mufMin); cham: the muffler box's
+//   size (a straight pipe has none); bright: how much high end survives the pipes (no catalytic converter from stage 2);
+//   pulse: the length of each exhaust pulse in crank degrees (freer flow, a sharper crack); runner / spread / coll:
+//   long-tube equal-length headers from stage 2 (longer, matched runners into a bigger collector); tail: a shorter
+//   tailpipe on the straight pipe; mixEx: the exhaust's share against intake and engine noise; crackle: pops on the
+//   overrun; gain: extra loudness, applied after the voice's limiter (eslTick) so it is not flattened away.
+const ESL_EXHAUST = [
+  {muf: 1, mufMin: 0.05, cham: 1, bright: 1, pulse: 1, runner: 1, spread: 1, coll: 1, tail: 1, mixEx: 1, crackle: 0, gain: 1},
+  {muf: 0.8, mufMin: 0.05, cham: 0.9, bright: 1.12, pulse: 0.96, runner: 1, spread: 1, coll: 1, tail: 0.95, mixEx: 1.15, crackle: 0.2, gain: 1.05},
+  {muf: 0.68, mufMin: 0.05, cham: 0.75, bright: 1.28, pulse: 0.92, runner: 1.3, spread: 0.4, coll: 1.25, tail: 0.9, mixEx: 1.3, crackle: 0.45, gain: 1.12},
+  {muf: 0.5, mufMin: 0.05, cham: 0.4, bright: 1.5, pulse: 0.88, runner: 1.3, spread: 0.4, coll: 1.25, tail: 0.6, mixEx: 1.45, crackle: 0.8, gain: 1.2}];
 function eslParams(key) {
   const pk = eslPresetFor(key), pr = ESL_PRESETS[pk], ex = Number(CFG.exhaust) || 0;
   const p = Object.assign({}, ESL_DEF, pr);
@@ -3708,8 +3720,11 @@ function eslParams(key) {
   p.idle = CFG.idle || p.idle; p.redline = CFG.redline || p.redline;
   p.turbo = CFG.turbo ? Math.max(pr.turbo || 0, CFG.twin ? 0.35 : 0.45) : 0;
   p.bov = 'none';
-  p.muffler = Math.max(0.05, p.muffler * (1 - 0.2 * ex)); p.bright = p.bright * (1 + 0.08 * ex); p.crackle = (p.crackle || 0) + 0.1 * ex + 1.2 * (CFG.antiLag || 0);
-  p.master = (p.master || 0.8) * (1 + 0.12 * ex);
+  // the exhaust parts change the pipes the sound travels through (ESL_EXHAUST), not just the volume
+  const X = ESL_EXHAUST[clamp(ex, 0, 3)];
+  p.muffler = Math.max(X.mufMin, p.muffler * X.muf); p.chamber *= X.cham; p.bright *= X.bright; p.pulse *= X.pulse;
+  p.runner *= X.runner; p.spread *= X.spread; p.collector *= X.coll; p.tail *= X.tail; p.mixEx = (p.mixEx ?? 1) * X.mixEx;
+  p.crackle = (p.crackle || 0) + X.crackle + 1.2 * (CFG.antiLag || 0);
   if (CFG.fuel === 'carb') p.jitter = Math.max(p.jitter || 0, 0.12);   // carburetors idle a little unevenly
   return p;
 }
@@ -3718,7 +3733,7 @@ function eslOn() { return SETTINGS.engineSound !== 'classic' && ESL && ESL.ready
 function eslTick(rpm, load, worn, lug, dop, dopv) {
   if (!ESL || !ESL.ready) return;
   const on = eslOn(), t = AU.c.currentTime;
-  ESL.g.gain.setTargetAtTime(on ? 1.2 * dopv : 0, t, 0.05);   // about as loud as the old voice under load (quieter at idle, as a real one is)
+  ESL.g.gain.setTargetAtTime(on ? 1.2 * dopv * ESL_EXHAUST[clamp(Number(CFG.exhaust) || 0, 0, 3)].gain : 0, t, 0.05);   // (louder exhausts get their extra level here, after the limiter)   // about as loud as the old voice under load (quieter at idle, as a real one is)
   if (!on) { if (ESL.sig) { ESL.post({type: 'ctl', off: true}); ESL.sig = ''; } return; }
   const key = CFG.engineKey || CFG.body;
   const sig = [key, CFG.exhaust, CFG.turbo, CFG.twin, CFG.idle, CFG.redline, CFG.cyl].join('|');
@@ -4660,11 +4675,29 @@ function rpmInGear(g) {
   const ratio = g === -1 ? CFG.ratios.R : CFG.ratios[g];
   return Math.abs(S.v) / CFG.r * ratio * CFG.fd * 60 / (2 * Math.PI);
 }
+// The highest forward gear (an automatic, CVT, EV or horse has just D)
+function topGear() { return CFG.auto || CFG.electric ? 1 : Object.keys(CFG.ratios).filter(k => +k > 0).length; }
+// Q and E: one gear down or up on any transmission (R, N, 1, 2 ... top; an automatic R, N, D). The H gate still needs the
+// clutch, as with the number keys. After a missed gear it steps from the gear the lever came out of, so pressing the
+// same key again (with the clutch in this time) tries that gear again.
+function shiftStep(d) {
+  if (S.tip || S.finished) return;
+  const cur = S.gear === 0 && S.grinding ? (S.grindFrom ?? S.grindG - d) : S.gear;
+  const g = clamp(cur + d, -1, topGear());
+  if (g === S.gear && !S.grinding) return;
+  if (g === -1 && CFG.noReverse) return;
+  shift(g);
+}
 function shift(g) {
   if (S.tip) return;
   if (S.finished || (S.gear === g && !S.grinding)) return;
   if (g === -1 && CFG.noReverse) { log('No reverse on this one. Get off and push.', 'warn'); return; }
-  if (CFG.sequential && g >= 0 && Math.abs(g - S.gear) > 1) { log(`One click at a time: ${S.gear === 0 ? 'N' : S.gear} to ${g > S.gear ? (S.gear + 1) : (S.gear - 1 || 'N')} first.`, 'warn'); return; }
+  // A sequential box goes one click at a time: asking for a gear further away (or one it hasn't got) takes the next gear
+  // that way instead
+  if (CFG.sequential && g >= 0) {
+    g = S.gear + Math.sign(Math.min(g, topGear()) - S.gear);   // (from reverse, that is neutral)
+    if (g === S.gear) return;
+  }
   // The ATC's foot shifter: one gear at a time, the automatic clutch opening for the shift, so it never grinds
   if (CFG.autoClutch) {
     if (g > 0 && !CFG.ratios[g]) return;
@@ -4683,12 +4716,12 @@ function shift(g) {
   if (S.clutch >= 0.8) { S.gear = g; S.grinding = false; S.lurchG = g; sfx('clunk'); log(g === -1 ? 'In reverse.' : 'In gear ' + g + '.'); return; }
   // Clutch not fully in: the dogs only mesh if engine speed happens to match the gear, so most tries miss.
   // Reverse while rolling forward (or a forward gear while rolling back) never matches: the shafts turn opposite ways.
-  if (!rollsWith(g)) { S.gear = 0; S.grinding = true; S.grindG = g; grind(g === -1 ? 'Reverse while rolling forward. Stop first.' : 'A forward gear while rolling back. Stop first.'); return; }
+  if (!rollsWith(g)) { S.grindFrom = S.grinding ? S.grindFrom : S.gear; S.gear = 0; S.grinding = true; S.grindG = g; grind(g === -1 ? 'Reverse while rolling forward. Stop first.' : 'A forward gear while rolling back. Stop first.'); return; }
   // Revs within 150 rpm of the wheel speed in the new gear: the dogs always mesh. Otherwise it is a gamble.
   const dRpm = Math.abs(S.rpm - rpmInGear(g));
   const sync = Math.exp(-((dRpm / 250) ** 2));
   if (dRpm < 150 || Math.random() < 0.08 + 0.4 * sync) { S.gear = g; S.grinding = false; S.lurchG = g; sfx('clunk'); log('In gear ' + g + '.'); return; }
-  S.gear = 0; S.grinding = true; S.grindG = g;
+  S.grindFrom = S.grinding ? S.grindFrom : S.gear; S.gear = 0; S.grinding = true; S.grindG = g;
   grind('Missed the gear. Grinding until the clutch is in or you select neutral.');
 }
 // The transfer case (a car with CFG.lowRange): low range multiplies every gear. Like the real thing it only shifts nearly
@@ -12471,7 +12504,7 @@ function showIntro() {
   $('overlay').querySelector('.lbl').textContent = 'Test Track';
   showOverlay(CFG.name + ' on ' + mapName,
     `<p>Free drive: no clock, no laps and no penalties. Take it wherever you like.${S.rain ? (isPassMap() ? ' <b>It is snowing.</b>' : ' <b>It is raining.</b>') : ''}</p>${CFG.modNames.length ? '<p>Mods fitted: ' + CFG.modNames.join(', ') + '.</p>' : ''}
-     <p class="keys">{k:throttle} / ↑ throttle · {k:brake} / ↓ brake · {k:left} {k:right} / ← → steer · {k:clutch} or C hold clutch · {k:holdThr} tap to hold the throttle, tap again to release, hold to ease off · {k:holdClu} same for the clutch · ${gearKeys(Object.keys(CFG.ratios).length - 1)} gears, {k:rev} reverse, {k:neutral} neutral · {k:ebrake} e-brake · {k:crank} or Enter crank${CFG.nosHp ? ' · {k:x} nitrous' : ''}${CFG.thrusters ? ' · {k:x} air thrusters · {k:h} hop (hold to fly)' : ''}${CFG.rearAssist ? ' · {k:x} rear motor · {k:h} regen mode' : ''} · {k:units} mph or km/h · Backspace back to the garage · Esc or &#96; home · {k:fs} full screen · {k:view} tap to change camera (cockpit, bumper, chase), hold for the trackside camera</p>`,
+     <p class="keys">{k:throttle} / ↑ throttle · {k:brake} / ↓ brake · {k:left} {k:right} / ← → steer · {k:clutch} or C hold clutch · {k:holdThr} tap to hold the throttle, tap again to release, hold to ease off · {k:holdClu} same for the clutch · ${gearKeys(Object.keys(CFG.ratios).length - 1)} gears, {k:down} {k:up} shift down / up, {k:rev} reverse, {k:neutral} neutral · {k:ebrake} e-brake · {k:crank} or Enter crank${CFG.nosHp ? ' · {k:x} nitrous' : ''}${CFG.thrusters ? ' · {k:x} air thrusters · {k:h} hop (hold to fly)' : ''}${CFG.rearAssist ? ' · {k:x} rear motor · {k:h} regen mode' : ''} · {k:units} mph or km/h · Backspace back to the garage · Esc or &#96; home · {k:fs} full screen · {k:view} tap to change camera (cockpit, bumper, chase), hold for the trackside camera</p>`,
     'Begin', () => { $('overlay').hidden = true; log(CFG.horse && CFG.horse.biped ? 'Press {k:crank} to get Boom ready, then D ({k:g1}) and {k:throttle} to run.' : CFG.horse ? 'Press {k:crank} to gather the reins, then D ({k:g1}) and {k:throttle} to go.' : CFG.electric ? 'Press {k:crank} to switch it on, then D ({k:g1}) and go.' : 'Clutch in, then {k:crank} to crank.', 'warn'); if (CFG.thrusters) log('Compressed air: hold {k:x} for the thrusters, tap {k:h} to hop, hold {k:h} to fly ({k:left} and {k:right} steer). The AIR gauge refills by itself.', 'ok'); if (CFG.nosHp) log(`Nitrous fitted: hold {k:x} at full throttle above ${Math.round(nosArm() / 100) * 100} rpm.`, 'ok'); });
 }
 function showFinish() {
@@ -12761,6 +12794,7 @@ function settingValue(key) {
 const ACTIONS = [['throttle', 'Throttle', 'KeyW'], ['brake', 'Brake / rein back', 'KeyS'], ['left', 'Steer left', 'KeyA'], ['right', 'Steer right', 'KeyD'],
   ['clutch', 'Clutch', 'ShiftLeft'], ['crank', 'Start / stop the engine', 'KeyI'], ['ebrake', 'E-brake / handbrake', 'Space'],
   ...[1, 2, 3, 4, 5, 6, 7, 8].map(n => ['g' + n, 'Gear ' + n, 'Digit' + n]), ['rev', 'Reverse', 'KeyR'], ['neutral', 'Neutral', 'KeyN'],
+  ['up', 'Shift up', 'KeyE'], ['down', 'Shift down', 'KeyQ'],
   ['x', 'Nitrous / thrusters / assist motor', 'KeyX'], ['h', 'Special ability', 'KeyH'], ['holdThr', 'Hold the throttle', 'KeyK'], ['holdClu', 'Hold the clutch', 'KeyJ'],
   ['lights', 'Headlights on / off', 'KeyL'], ['view', 'Change camera (hold: trackside)', 'KeyV'], ['line', 'Racing line on / off', 'KeyG'], ['units', 'mph / km/h', 'KeyM'], ['fs', 'Full screen', 'KeyF']];
 const FIXED_KEYS = ['Escape', 'Backquote', 'Backspace', 'Enter', 'Tab', 'MetaLeft', 'MetaRight'];
@@ -12986,6 +13020,8 @@ addEventListener('keydown', e => {
     case 'Digit8': shift(8); break;
     case 'KeyR': shift(-1); break;
     case 'KeyN': shift(0); break;
+    case 'KeyE': shiftStep(1); break;
+    case 'KeyQ': shiftStep(-1); break;
     // The e-brake: at a standstill or crawling it is the parking brake (press to set, press again to release); pulled on
     // the move it is a handbrake turn, held only while Space is down (it locks the rear wheels: see physics)
     case 'Space':
