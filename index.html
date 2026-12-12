@@ -701,6 +701,9 @@ const GATES = {
   ev: {slots: {0: [75, 60], '-1': [75, 22], 1: [75, 98]}, lines: 'M75 22V98', labels: {'-1': 'R', 0: 'N', 1: 'D'}},
   // The ATC110's foot shifter: a sequential four-speed, neutral at the bottom, one gear at a time
   seq5: {slots: {0: [75, 112], 1: [75, 92], 2: [75, 72], 3: [75, 52], 4: [75, 32], 5: [75, 12]}, lines: 'M75 12V112', labels: {0: 'N', 1: '1', 2: '2', 3: '3', 4: '4', 5: '5'}},
+  // A rally car's sequential six-speed (the WRC99's paddles): neutral at the bottom, reverse beside it
+  seq6: {slots: {0: [75, 114], 1: [75, 97], 2: [75, 80], 3: [75, 63], 4: [75, 46], 5: [75, 29], 6: [75, 12], '-1': [110, 114]}, lines: 'M75 12V114H110',
+         labels: {0: 'N', 1: '1', 2: '2', 3: '3', 4: '4', 5: '5', 6: '6', '-1': 'R'}},
   seq4: {slots: {0: [75, 108], 1: [75, 86], 2: [75, 64], 3: [75, 42], 4: [75, 20]}, lines: 'M75 20V108', labels: {0: 'N', 1: '1', 2: '2', 3: '3', 4: '4'}},
   // The Mazda-Go's three-speed with reverse
   h3: {slots: {0: [65, 60], '-1': [20, 30], 1: [50, 30], 2: [50, 90], 3: [80, 30]}, lines: 'M20 30V60M50 30V90M80 30V60M20 60H80'},
@@ -1582,51 +1585,63 @@ Object.assign(CARS, {
       sym('tl', -2.19, -2.17, 0.4, 0.84, 0.62, 0.8), full('k', -2.2, -2.12, 0.82, 0.3, 0.42))},
     ix: {dash: '#1b1b1e', trim: '#26262a', hoodY: 0.655, wheel: 3, cluster: 'pod'}
   }),
-  // The Impreza WRC99 (built on the 1999 GC8 WRX STI, Version VI), in a rally livery of our own: the hand-assembled EJ207 turbo boxer
-  // (280 PS, 353 Nm, revving to 8,000), a close-ratio five-speed with a 4.44 final drive, the driver-controlled center
-  // differential biased to the rear, the tall wing, the hood scoop, gold wheels, mud flaps, door and
-  // roof numbers and sponsor-style blocks (made-up shapes, no real team's colors or names)
+  // The 1999 Subaru Impreza WRC99: the works World Rally Car, on the GC8's two-door coupe. The EJ20 turbo boxer breathing
+  // through the rules' 34 mm restrictor (300 hp at 5,500 rpm, 470 Nm at 4,000) with anti-lag, the first paddle-shifted
+  // six-speed in the championship (electro-hydraulic: no clutch pedal once moving, one gear at a time; autoClutch and
+  // sequential, the clutch opening for 0.07 s a shift), active differentials sharing the drive about 45/55, 1,230 kg (the
+  // rules' minimum), 4.34 m long, 1.77 wide over the arches, 1.39 high, 2.52 m between the axles, 1.51 m track, on
+  // tarmac tires and long-travel suspension. In a rally livery of our own (made-up shapes, no real team's colors or names).
+  // The ratios are a tarmac set of our own (top about 128 mph)
   wrc99: rosterCar('wrc99', {
-    short: 'Impreza WRC99', year: 1999, drive: 'awd', awdFront: 0.36, mass: 1270, r: 0.31, fd: 4.444, gears: [3.083, 2.062, 1.545, 1.151, 0.825], rev: 3.416,
-    hp: 276, hpRpm: 6500, peakTq: 353, tqPeak: 4000, idle: 850, redline: 8000, gaugeMax: 9000, wb: 2.52, front: 0.6, cyl: 4, inertia: 4.5,
-    grip: [0.87, 1.01], eyeH: 1.05, paint: '#1f3f91', lowFrac: 0.64,
-    stockTurbo: true, boostPsi: 16, spoolLo: 2900, spoolHi: 4000, offBoost: 0.55, bovStock: true,
-    engine: 'EJ207 2.0 turbo flat four: 276 hp at 6,500 rpm, 353 Nm at 4,000 rpm, 8,000 rpm redline', note: 'A rally car with plates. Short gears, a rear-biased center diff and a boxer that loves revs',
-    blurb: 'The Subaru Impreza WRC99 in rally colors, built on the WRX STI: the hand-built EJ207 turbo boxer revving to 8,000, short gears, a rear-biased all-wheel drive, gold wheels, mud flaps and numbers on the doors and roof.',
-    // Its real size: 4.35 m long, 1.69 wide, 1.405 high, axles 2.52 m apart, 205/50R16 on gold wheels
-    shape: {track: 0.73, tw: 0.105, hub: '#c9a227', axles: [-1.26, 1.26], parts: parts(
+    short: 'Impreza WRC99', year: 1999, drive: 'awd', awdFront: 0.45, mass: 1230, r: 0.32, fd: 4.3, gears: [2.92, 2.11, 1.67, 1.36, 1.14, 0.98], rev: 3.0, gate: 'seq6',
+    hp: 300, hpRpm: 5500, peakTq: 470, tqPeak: 4000, idle: 1100, redline: 7200, gaugeMax: 9000, wb: 2.52, front: 0.58, cyl: 4, inertia: 3.5,
+    grip: [1.12, 1.22], eyeH: 1.0, paint: '#1f3f91', lowFrac: 0.6, cgH: 0.44, dragMul: 1.15, travel: [0.2, 0.26], offGrip: 0.9, offDrag: 0.35,
+    autoClutch: true, shiftTime: 0.07, sequential: true,
+    stockTurbo: true, boostPsi: 22, spoolLo: 2600, spoolHi: 3600, offBoost: 0.55, antiLag: 0.8,
+    engine: 'EJ20 2.0 turbo flat four through a 34 mm restrictor, with anti-lag: 300 hp at 5,500 rpm, 470 Nm at 4,000 rpm', note: 'A works rally car. Paddle-shifted six-speed, one gear at a time, no clutch pedal once moving; anti-lag keeps the turbo spinning',
+    blurb: 'The 1999 Subaru Impreza WRC99, a works World Rally Car on the two-door coupe: the restricted EJ20 turbo boxer with anti-lag, 300 hp and 470 Nm, a paddle-shifted sequential six-speed, active all-wheel drive, 1,230 kg, wide arches, the big wing, gold wheels and a livery of our own.',
+    // Its real size: 4.34 m long, 1.77 wide over the arches (1.69 at the doors), 1.39 high, axles 2.52 m apart, 1.51 m track,
+    // wide tarmac tires on gold wheels
+    shape: {track: 0.755, tw: 0.13, hub: '#c9a227', axles: [-1.26, 1.26], parts: parts(
       // The face: the bumper (a middle and two corners), its black lip, the big intake with a bar across it, the fog
       // lamps and amber corner lamps; above it the nose with the large headlamps, the narrow grille and the badge
-      nose(2.1, 2.19, 0.8, 0.2, 0.52, 0.42), full('k', 2.1, 2.21, 0.78, 0.17, 0.21),
+      nose(2.1, 2.19, 0.8, 0.2, 0.52, 0.42), full('k', 2.1, 2.24, 0.84, 0.15, 0.2),                         // the splitter
       full('k', 2.19, 2.2, 0.42, 0.26, 0.44), full('p', 2.195, 2.205, 0.42, 0.34, 0.36),
       sym('hlt', 2.18, 2.2, 0.5, 0.7, 0.29, 0.39), sym('am', 2.17, 2.196, 0.6, 0.78, 0.44, 0.5),
       nose(1.64, 2.1, 0.845, 0.22, 0.66, 0.4),
       sym('hl', 2.05, 2.112, 0.4, 0.8, 0.53, 0.65), full('k', 2.08, 2.115, 0.38, 0.54, 0.64), full('c', 2.115, 2.12, 0.08, 0.57, 0.61),
       // The hood over the front wheels, stepping up to the black cowl, the arches left open; the STI scoop on top
       full('p', 1.3, 1.64, 0.845, 0.56, 0.73), full('p', 0.88, 1.3, 0.845, 0.56, 0.79), full('k', 0.88, 0.98, 0.78, 0.79, 0.85),
-      sym('p', 0.9, 1.62, 0.845, 0.862, 0.56, 0.61),                                                        // the arch's lip
+      // The wide arches: a flare round each wheel standing out to 1.77 m
+      sym('p', 0.88, 1.64, 0.845, 0.885, 0.55, 0.62), sym('p', 1.6, 1.64, 0.845, 0.885, 0.24, 0.55), sym('p', 0.88, 0.92, 0.845, 0.885, 0.24, 0.55),
       full('k', 0.9, 1.62, 0.6, 0.2, 0.56),                                                                 // the wheel wells
       full('p', 1.12, 1.55, 0.34, 0.73, 0.86), full('k', 1.55, 1.56, 0.3, 0.79, 0.85),                      // the hood scoop
-      // Doors and sills, the rear quarters (the belt rising a little), the high trunk and the tail
-      full('p', -0.9, 0.88, 0.845, 0.22, 0.9), sym('p', -0.9, 0.88, 0.845, 0.858, 0.22, 0.29),
-      full('p', -1.64, -0.9, 0.845, 0.56, 0.9), sym('p', -1.62, -0.92, 0.845, 0.862, 0.56, 0.61), full('k', -1.62, -0.9, 0.6, 0.2, 0.56),
+      sym('k', 1.36, 1.56, 0.44, 0.68, 0.73, 0.736),                                                         // hood louvers
+      // The long coupe doors and the sills, the rear quarters over their flares, the trunk and the tail
+      full('p', -0.9, 0.88, 0.845, 0.22, 0.9), sym('p', -0.9, 0.88, 0.845, 0.87, 0.2, 0.28),
+      full('p', -1.64, -0.9, 0.845, 0.56, 0.9), full('k', -1.62, -0.9, 0.6, 0.2, 0.56),
+      sym('p', -1.64, -0.88, 0.845, 0.885, 0.55, 0.62), sym('p', -0.92, -0.88, 0.845, 0.885, 0.24, 0.55), sym('p', -1.64, -1.6, 0.845, 0.885, 0.24, 0.55),
       full('p', -2.06, -1.64, 0.83, 0.24, 0.9), full('p', -2.06, -1.5, 0.78, 0.9, 0.925),                  // the tail narrows a little
       full('p', -2.13, -2.06, 0.8, 0.22, 0.5), full('k', -2.15, -2.04, 0.76, 0.19, 0.23),
       sym('tl', -2.08, -2.06, 0.42, 0.83, 0.68, 0.84), sym('tl', -2.04, -1.94, 0.83, 0.836, 0.7, 0.82), full('tr', -2.07, -2.06, 0.42, 0.7, 0.82),
       full('w', -2.135, -2.13, 0.17, 0.3, 0.42), [['c', -2.19, -2.11, -0.62, -0.48, 0.24, 0.32]],
-      // The STI wing on its stands, with end plates
-      sym('s', -1.96, -1.88, 0.52, 0.6, 0.925, 1.06), full('s', -2.06, -1.8, 0.76, 1.06, 1.09), sym('s', -2.06, -1.84, 0.74, 0.78, 1.02, 1.11),
-      // Mirrors and door handles
-      sym('k', 0.66, 0.8, 0.845, 0.98, 0.9, 1.0), sym('ks', 0.02, 0.14, 0.845, 0.853, 0.84, 0.87), sym('ks', -0.86, -0.74, 0.845, 0.853, 0.85, 0.88),
+      // The big WRC wing on its stands, as wide as the body, with tall end plates
+      sym('s', -1.98, -1.9, 0.5, 0.58, 0.925, 1.1), full('s', -2.1, -1.8, 0.8, 1.1, 1.14), sym('s', -2.1, -1.82, 0.78, 0.82, 1.0, 1.18),
+      // Mirrors and the door handle, well back on the long door
+      sym('k', 0.66, 0.8, 0.845, 0.98, 0.9, 1.0), sym('ks', -0.52, -0.4, 0.845, 0.853, 0.84, 0.87),
       // The greenhouse, narrower than the body: the windshield raked in steps, the frameless side glass, the roof, then the
       // sloping rear window between the sail panels
       full('g', -1.0, 0.95, 0.79, 0.9, 1.05), full('g', -1.0, 0.62, 0.76, 1.05, 1.2), full('g', -1.0, 0.28, 0.72, 1.2, 1.33),
-      full('r', -1.05, 0.0, 0.68, 1.33, 1.405),
+      full('r', -1.05, 0.0, 0.68, 1.33, 1.39),
+      // The coupe's thin black B-pillar between the door glass and the quarter window, following the glass's steps
+      sym('rk', -0.6, -0.54, 0.785, 0.795, 0.9, 1.05), sym('rk', -0.6, -0.54, 0.755, 0.765, 1.05, 1.2), sym('rk', -0.6, -0.54, 0.715, 0.725, 1.2, 1.33),
+      // The roof vent feeding the cabin, its mouth facing forward
+      full('r', -0.12, 0.15, 0.16, 1.39, 1.43), full('rk', 0.15, 0.16, 0.13, 1.395, 1.425),
       full('g', -1.25, -1.0, 0.66, 0.9, 1.26), full('g', -1.5, -1.25, 0.63, 0.9, 1.07),
       sym('r', -1.25, -1.0, 0.66, 0.76, 0.9, 1.26), sym('r', -1.5, -1.25, 0.63, 0.78, 0.9, 1.07),
       // The livery: a yellow stripe sweeping up from the front bumper along the doors and over the rear quarter, white
       // number panels on the front doors with a black 7 (each side drawn to read the right way round), red and black
-      // sponsor-style blocks on the rear doors, white blocks on the front fenders
+      // sponsor-style blocks behind them, white blocks on the front fenders
       sym('dy', 1.64, 2.1, 0.846, 0.854, 0.32, 0.4), sym('dy', 0.2, 0.88, 0.846, 0.854, 0.3, 0.38), sym('dy', -0.3, 0.2, 0.846, 0.854, 0.36, 0.44),
       sym('dy', -0.9, -0.3, 0.846, 0.854, 0.44, 0.52), sym('dy', -1.64, -0.9, 0.846, 0.854, 0.64, 0.72), sym('dy', -2.06, -1.64, 0.831, 0.839, 0.62, 0.7),
       sym('dw', 0.18, 0.72, 0.846, 0.855, 0.54, 0.82),
@@ -1634,9 +1649,9 @@ Object.assign(CARS, {
       [['dn', 0.33, 0.57, -0.862, -0.855, 0.74, 0.77], ['dn', 0.33, 0.43, -0.862, -0.855, 0.69, 0.74], ['dn', 0.38, 0.48, -0.862, -0.855, 0.64, 0.69], ['dn', 0.43, 0.53, -0.862, -0.855, 0.58, 0.64]],
       sym('dr', -0.8, -0.32, 0.846, 0.854, 0.74, 0.82), sym('dk', -0.8, -0.32, 0.846, 0.854, 0.64, 0.72), sym('dw', 1.3, 1.75, 0.846, 0.854, 0.63, 0.69),
       // The roof number (read from behind) and a yellow banner across the top of the rear window
-      [['rd', -0.8, -0.2, -0.3, 0.3, 1.405, 1.41]],
-      [['rn', -0.36, -0.29, -0.17, 0.17, 1.41, 1.415], ['rn', -0.43, -0.36, 0.05, 0.17, 1.41, 1.415], ['rn', -0.5, -0.43, -0.01, 0.11, 1.41, 1.415],
-       ['rn', -0.57, -0.5, -0.07, 0.05, 1.41, 1.415], ['rn', -0.64, -0.57, -0.12, 0.0, 1.41, 1.415], ['rn', -0.71, -0.64, -0.16, -0.04, 1.41, 1.415]],
+      [['rd', -0.8, -0.2, -0.3, 0.3, 1.39, 1.395]],
+      [['rn', -0.36, -0.29, -0.17, 0.17, 1.395, 1.4], ['rn', -0.43, -0.36, 0.05, 0.17, 1.395, 1.4], ['rn', -0.5, -0.43, -0.01, 0.11, 1.395, 1.4],
+       ['rn', -0.57, -0.5, -0.07, 0.05, 1.395, 1.4], ['rn', -0.64, -0.57, -0.12, 0.0, 1.395, 1.4], ['rn', -0.71, -0.64, -0.16, -0.04, 1.395, 1.4]],
       full('db', -1.256, -1.25, 0.6, 1.17, 1.24),
       // Mud flaps behind all four wheels
       sym('mf', 0.86, 0.88, 0.6, 0.84, 0.08, 0.36), sym('mf', -1.66, -1.64, 0.6, 0.83, 0.07, 0.36))},
@@ -2220,7 +2235,7 @@ Object.assign(CARS, {
 // kg is roughly what the engine weighs, so a swap makes the car heavier or lighter.
 const ENGINE_FIELDS = {hp: 0, peakTq: 0, tqPeak: 0, curve: null, idle: 800, redline: 6000, limiter: true, float: 0, gaugeMax: 7000, cyl: 4,
   inertia: 3, idleTq: 0.2, stockTurbo: false, boostPsi: 0, spoolLo: 2500, spoolHi: 4000, offBoost: null, twinTurbo: false, bovStock: false, diesel: false, cam: null, hybrid: null, electric: false, battery: null, eAxle: null, aircooled: false,
-  fdMul: 1, overRev: null, fuel: null, eff: null};   // eff: thermal efficiency for fuel use, if not the usual for its fuel   // fuel: 'carb' or 'mech' for engines with no ECU (their tuning is carb or injection tuning)   // fdMul: an engine swap that comes with its own gearing (the ATC's V-twin); overRev: the ATC single's toughness
+  fdMul: 1, overRev: null, fuel: null, eff: null, antiLag: 0};   // antiLag: a rally engine's anti-lag, the share of boost it keeps off the throttle   // eff: thermal efficiency for fuel use, if not the usual for its fuel   // fuel: 'carb' or 'mech' for engines with no ECU (their tuning is carb or injection tuning)   // fdMul: an engine swap that comes with its own gearing (the ATC's V-twin); overRev: the ATC single's toughness
 const ENGINE_INFO = {
   semi379: ['Caterpillar 3406E 14.6 turbodiesel', 1300], billtruck: ['4.2 inline-six diesel', 300], pickup: ['22R 2.4 carb', 150], pickup4x4: ['22R-E 2.4 injected (built)', 155], celica: ['4A-FE 1.6', 120], ram: ['6.7 Cummins turbodiesel', 500], ae86: ['4A-GE 1.6 twin cam', 125],
   civic88: ['D16A6 1.6', 110], miata90: ['B6ZE 1.6', 115], s13: ['KA24E 2.4', 160], fox87: ['Ford 5.0 V8', 210], camaro86: ['Chevy 5.0 V8', 230],
@@ -2235,7 +2250,7 @@ const ENGINE_INFO = {
   grandam73: ['Pontiac 400 V8', 290], grandam79: ['Pontiac 301 V8', 230], grandam87: ['GM 2.0 turbo four', 140], grandam93: ['Quad 4 2.3 HO', 145],
   grandam01: ['GM 2.4 Twin Cam', 145], insight00: ['Honda ECA 1.0 three with IMA', 95], ev1: ['EV1 AC induction motor', 70], horse: ['One horse', 0], buggy: ['One horse', 0], boom: ['One porcupine', 0], roadster26: ['Tesla tri-motor', 150], cr250: ['Honda CR250 two-stroke', 40], atc110: ['Honda 105cc single', 25], mazdago: ['Mazda 482cc single', 60], ginogo: ['Mazda 482cc single', 60],
   crv97: ['Honda B20B 2.0', 135], beetle67: ['VW 1500 air-cooled flat four', 115], beetle99: ['VW 1.8T twenty-valve', 145], beetle13: ['VW 2.0 TSI', 145], crv03: ['Honda K24A1 2.4 i-VTEC', 150], odyssey10: ['Honda J35A7 3.5 V6', 175], lesabre98: ['Buick 3800 Series II V6', 175], crv07: ['Honda K24Z1 2.4 i-VTEC', 150], explorer91: ['Ford 4.0 OHV V6', 200], explorer98: ['Ford 4.0 SOHC V6', 195],
-  alltrac91: ['3S-GTE 2.0 turbo (All-Trac)', 160], brat85: ['Subaru EA81 1.8 flat four', 110], justy90: ['Subaru EF12 1.2 three', 80], wrx99: ['Subaru EJ20 2.0 turbo flat four', 140], wrc99: ['Subaru EJ207 2.0 turbo flat four (STI)', 145], wrx16: ['Subaru FA20DIT 2.0 turbo flat four', 145], svx92: ['Subaru EG33 3.3 flat six', 190], f15077: ['Ford 351M V8', 300], dmc81: ['PRV 2.85 V6', 150], forester11: ['Subaru EJ253 2.5 flat four', 150], metro90: ['Suzuki G10 1.0 three', 65]
+  alltrac91: ['3S-GTE 2.0 turbo (All-Trac)', 160], brat85: ['Subaru EA81 1.8 flat four', 110], justy90: ['Subaru EF12 1.2 three', 80], wrx99: ['Subaru EJ20 2.0 turbo flat four', 140], wrc99: ['Subaru EJ20 2.0 turbo flat four (WRC, restricted, anti-lag)', 145], wrx16: ['Subaru FA20DIT 2.0 turbo flat four', 145], svx92: ['Subaru EG33 3.3 flat six', 190], f15077: ['Ford 351M V8', 300], dmc81: ['PRV 2.85 V6', 150], forester11: ['Subaru EJ253 2.5 flat four', 150], metro90: ['Suzuki G10 1.0 three', 65]
 };
 // Gino's Mazda-Go: the shop's delivery trike, given to you for gold on all six deliveries (never sold, never raced by
 // the AI: ROSTER special). Gino's red, a rider in the white shop uniform and red cap, and a big insulated pizza box on
@@ -2321,7 +2336,7 @@ const ENGINE_COST = {semi379: 18000, billtruck: 3200, pickup: 900, pickup4x4: 24
   gti84: 700, cabrio90: 700, cabrio01: 900, greta: 1400, fc88: 2500, mr291: 4000, supra3: 3800, gn87: 4500, z3290: 5500, r32: 14000, fd93: 7000, supra4: 12000,
   nsx91: 9000, r34: 16000, viper96: 18000, c964: 8000, ls1: 8000, tdi: 2000, k20: 5000, lt7: 60000, vtwin: 1800, la1: 1500,
   vette1: 7000, vette2: 9500, vette3: 9000, vette4: 5000, vette5: 8000, vette6: 10500, vette7: 13500, vette8: 17000, rabbit83: 600, rabbitpu: 1200,
-  caprice66: 3500, caprice85: 1200, caprice94: 4500, grandam73: 3000, grandam79: 1000, grandam87: 1800, grandam93: 1200, grandam01: 1200, insight00: 3000, odyssey10: 2200, lesabre98: 1200, ev1: 6000, horse: 0, boom: 0, buggy: 0, roadster26: 40000, cr250: 900, atc110: 300, mazdago: 1500, ginogo: 1500, crv97: 1500, beetle67: 900, beetle99: 1800, beetle13: 3200, crv03: 2500, crv07: 2800, explorer91: 1200, explorer98: 1800, alltrac91: 3500, brat85: 600, justy90: 500, wrx99: 6000, wrx16: 6500, wrc99: 8500, svx92: 3500, f15077: 1200, dmc81: 2500, forester11: 2000, metro90: 300};
+  caprice66: 3500, caprice85: 1200, caprice94: 4500, grandam73: 3000, grandam79: 1000, grandam87: 1800, grandam93: 1200, grandam01: 1200, insight00: 3000, odyssey10: 2200, lesabre98: 1200, ev1: 6000, horse: 0, boom: 0, buggy: 0, roadster26: 40000, cr250: 900, atc110: 300, mazdago: 1500, ginogo: 1500, crv97: 1500, beetle67: 900, beetle99: 1800, beetle13: 3200, crv03: 2500, crv07: 2800, explorer91: 1200, explorer98: 1800, alltrac91: 3500, brat85: 600, justy90: 500, wrx99: 6000, wrx16: 6500, wrc99: 30000, svx92: 3500, f15077: 1200, dmc81: 2500, forester11: 2000, metro90: 300};
 // Maker families, for the labor: GM covers Chevrolet and Buick, Honda covers Acura, Chrysler covers Dodge and Ram
 const MAKER = {semi379: 'paccar', billtruck: 'bill', pickup: 'toyota', pickup4x4: 'toyota', celica: 'toyota', ae86: 'toyota', mr291: 'toyota', supra3: 'toyota', supra4: 'toyota', ram: 'chrysler', viper96: 'chrysler',
   civic88: 'honda', nsx91: 'honda', k20: 'honda', vtwin: 'honda', la1: 'gm', lt7: 'gm', miata90: 'mazda', fc88: 'mazda', fd93: 'mazda', s13: 'nissan', z3290: 'nissan', r32: 'nissan', r34: 'nissan',
@@ -3693,7 +3708,7 @@ function eslParams(key) {
   p.idle = CFG.idle || p.idle; p.redline = CFG.redline || p.redline;
   p.turbo = CFG.turbo ? Math.max(pr.turbo || 0, CFG.twin ? 0.35 : 0.45) : 0;
   p.bov = 'none';
-  p.muffler = Math.max(0.05, p.muffler * (1 - 0.2 * ex)); p.bright = p.bright * (1 + 0.08 * ex); p.crackle = (p.crackle || 0) + 0.1 * ex;
+  p.muffler = Math.max(0.05, p.muffler * (1 - 0.2 * ex)); p.bright = p.bright * (1 + 0.08 * ex); p.crackle = (p.crackle || 0) + 0.1 * ex + 1.2 * (CFG.antiLag || 0);
   p.master = (p.master || 0.8) * (1 + 0.12 * ex);
   if (CFG.fuel === 'carb') p.jitter = Math.max(p.jitter || 0, 0.12);   // carburetors idle a little unevenly
   return p;
@@ -4087,6 +4102,11 @@ function updateAudio() {
   if (S.cut && !CFG.diesel && !AU.cutPrev && S.t - (AU.lastClick ?? -9) > 1.5) { AU.lastClick = S.t; burst(0.08, 220, 0.8, 0.6, 'lowpass'); }
   if (S.cut && !CFG.diesel && S.t - AU.lastPop > 0.9) { AU.lastPop = S.t; burst(0.02, 350 + Math.random() * 250, 1.2, 0.35); }
   AU.cutPrev = S.cut;
+  // Anti-lag off the throttle: a ragged string of bangs from the exhaust while the revs are up
+  if (CFG.antiLag && S.engineOn && CFG.turbo && S.thr < 0.15 && S.rpm > CFG.spoolLo && S.t - (AU.lastAL ?? -9) > (AU.alGap ?? 0.1)) {
+    AU.lastAL = S.t; AU.alGap = 0.05 + Math.random() * 0.22;
+    burst(0.025 + Math.random() * 0.02, 220 + Math.random() * 380, 0.9, 0.3 + Math.random() * 0.35, 'lowpass');
+  }
   eslTick(rpm, load, worn, lug, DOP, DOPV);
   updateRattles(rpm, load, fire, t);
 }
@@ -4648,7 +4668,8 @@ function shift(g) {
   // The ATC's foot shifter: one gear at a time, the automatic clutch opening for the shift, so it never grinds
   if (CFG.autoClutch) {
     if (g > 0 && !CFG.ratios[g]) return;
-    S.gear = g; S.grinding = false; S.lurchG = 0; S.shiftT = 0.25; sfx('clunk'); log(g === 0 ? 'Neutral.' : 'Gear ' + g + '.'); return;
+    if (g === -1 && S.v > 1) { log('Stop first for reverse.', 'warn'); return; }
+    S.gear = g; S.grinding = false; S.lurchG = 0; S.shiftT = CFG.shiftTime || 0.25; sfx('clunk'); log(g === 0 ? 'Neutral.' : 'Gear ' + g + '.'); return;
   }
   // The EV1's selector: drive, neutral or reverse, no clutch and nothing to grind. Reverse spins the motor backwards,
   // so it is refused while rolling forward (and drive while rolling back), as the real car's controller does.
@@ -5720,10 +5741,12 @@ function physics(dt) {
   if ((CFG.turbo || CFG.sc) && S.engineOn) {
     if (CFG.turbo) {
       const spool = clamp((S.rpm - CFG.spoolLo) / (CFG.spoolHi - CFG.spoolLo), 0, 1);
-      const want = S.thr * spool;
+      // Anti-lag (CFG.antiLag, a rally engine's): off the throttle the ignition is retarded and fuel and air keep burning in
+      // the exhaust, so the turbo stays spun up and the boost is there the moment you are back on it
+      const want = CFG.antiLag && S.rpm > CFG.spoolLo ? Math.max(S.thr, CFG.antiLag) * spool : S.thr * spool;
       S.boost = (S.boost || 0) + (want - (S.boost || 0)) * Math.min(1, dt * (want > (S.boost || 0) ? (CFG.spoolRate || 1.3) : 4));
       if (S.boost > 0.35 && S.thr > 0.5) S.bovArm = true;
-      if (S.bovArm && S.thr < 0.25) { S.bovArm = false; if (CFG.bov) sfx('bov', S.boost); S.boost *= CFG.bov ? 0.3 : 0.7; }
+      if (S.bovArm && S.thr < 0.25 && !CFG.antiLag) { S.bovArm = false; if (CFG.bov) sfx('bov', S.boost); S.boost *= CFG.bov ? 0.3 : 0.7; }
     } else S.boost = 0;
     S.sc = CFG.sc ? S.thr * clamp((S.rpm - 600) / (CFG.redline * 0.75 - 600), 0, 1) : 0;
   } else { S.boost = 0; S.sc = 0; S.bovArm = false; }
@@ -12915,7 +12938,9 @@ function buildGate() {
     if (g === '0') continue;
     const up = y < 60;
     s += `<circle class="slot" data-g="${g}" cx="${x}" cy="${y}" r="10"/>`;
-    s += `<text class="slot-t" x="${x}" y="${up ? 20 : 108}">${labels[g] || g}</text>`;
+    // An H gate's numbers sit above or below the gate; a gate that names its own slots (sequential, automatic) has them
+    // beside each slot, since its slots stand in one line
+    s += CFG.gate.labels ? `<text class="slot-t" x="${x + 22}" y="${y + 5}">${labels[g] || g}</text>` : `<text class="slot-t" x="${x}" y="${up ? 20 : 108}">${labels[g] || g}</text>`;
   }
   $('gateG').innerHTML = s;
   $('gateLines').setAttribute('d', CFG.gate.lines);
@@ -12927,7 +12952,7 @@ function applyCarDefaults(id, eng) {
   // The car with its engine (a swapped one if fitted). Settings only some cars have go back to their defaults first,
   // so nothing carries over from the last car.
   const C = effCar(id, eng);
-  Object.assign(CFG, {travel: null, lowRange: null, lowOn: false, partTime: false, bodyRoll: 0, leafHop: false, heavySteer: false, brakeMul: 1, semi: false, Ks: 6000, mw: 60, snowBase: null, wade: null, fuel: null, abs: false, tcs: false, rearAssist: null, horse: null, thrusters: null, tank: 0, eff: null, tireWear: 1, wetGrip: 0.72, snowGrip: 0.5, inertia: 3, offBoost: null, cam: null, hybrid: null, eAxle: null, aircooled: false, autoClutch: false, sequential: false, noReverse: false, cvt: null, pizzaCare: 1, nosHp: 0, nosSecs: 0, suspCg: 1, suspPitch: 1, suspDirt: 1, offGrip: null, offDrag: null, ix: null, rider: null, overRev: null, trikeTips: false, tipAccel: null, wheelieA: null, rollMul: 1, auto: false, dct: false, box: 'manual', stallRpm: 2300, electric: false, battery: null, dragMul: 1, awdFront: null, frontDriveShare: undefined, grip: null, stiff: null, cgH: 0.8, twinTurbo: false, bovStock: false, rattle: 0, rust: 0, oilBurn: 0, llt: 0.12}, C);
+  Object.assign(CFG, {travel: null, lowRange: null, lowOn: false, partTime: false, bodyRoll: 0, leafHop: false, heavySteer: false, brakeMul: 1, semi: false, Ks: 6000, mw: 60, snowBase: null, wade: null, fuel: null, abs: false, tcs: false, rearAssist: null, horse: null, thrusters: null, tank: 0, eff: null, tireWear: 1, wetGrip: 0.72, snowGrip: 0.5, inertia: 3, offBoost: null, cam: null, hybrid: null, eAxle: null, aircooled: false, autoClutch: false, shiftTime: null, sequential: false, noReverse: false, cvt: null, pizzaCare: 1, nosHp: 0, nosSecs: 0, suspCg: 1, suspPitch: 1, suspDirt: 1, offGrip: null, offDrag: null, ix: null, rider: null, overRev: null, trikeTips: false, tipAccel: null, wheelieA: null, rollMul: 1, auto: false, dct: false, box: 'manual', stallRpm: 2300, electric: false, battery: null, dragMul: 1, awdFront: null, frontDriveShare: undefined, grip: null, stiff: null, cgH: 0.8, twinTurbo: false, bovStock: false, rattle: 0, rust: 0, oilBurn: 0, llt: 0.12}, C);
   if (C.trikeTips) CFG.llt = 0;   // (the three-wheelers keep their own balance)
   CFG.engineKey = eng && ENGINES[eng] ? eng : id;
   if (!CFG.tank) CFG.tank = tankFor(id);
@@ -13011,7 +13036,7 @@ const ROSTER = [
   {id: 'ev1', tier: 2, name: 'Chevrolet EV1', year: 1997, hp: 137, kg: 1350, drive: 'FWD', price: 9000, body: 'ev1', paint: '#9aa7ad', years: [1996, 1999]},
   {id: 'alltrac91', tier: 2, name: 'Toyota Celica All-Trac Turbo', year: 1991, hp: 200, kg: 1490, drive: 'AWD', price: 6500, body: 'alltrac91', paint: '#a3171c', years: [1990, 1993]},
   {id: 'wrx99', tier: 2, name: 'Subaru Impreza WRX', year: 1999, hp: 276, kg: 1260, drive: 'AWD', price: 11000, body: 'wrx99', paint: '#1f3f91', years: [1997, 2000]},
-  {id: 'wrc99', tier: 2, name: 'Subaru Impreza WRC99', year: 1999, hp: 276, kg: 1270, drive: 'AWD', price: 19000, body: 'wrc99', paint: '#1f3f91', years: [1999, 1999]},
+  {id: 'wrc99', tier: 3, name: 'Subaru Impreza WRC99', year: 1999, hp: 300, kg: 1230, drive: 'AWD', price: 180000, body: 'wrc99', paint: '#1f3f91', years: [1999, 1999]},
   {id: 'wrx16', tier: 2, name: 'Subaru WRX', year: 2016, hp: 268, kg: 1490, drive: 'AWD', price: 17000, body: 'wrx16', paint: '#1d4e9e', years: [2015, 2021]},
   {id: 'svx92', tier: 2, name: 'Subaru SVX', year: 1992, hp: 230, kg: 1610, drive: 'AWD', price: 5500, body: 'svx92', paint: '#3a5f7d', years: [1992, 1997]},
   {id: 'dmc81', tier: 2, name: 'DeLorean DMC-12', year: 1981, hp: 130, kg: 1233, drive: 'RWD', price: 9500, body: 'dmc81', paint: '#b9bdc1', years: [1981, 1983]},
