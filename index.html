@@ -303,6 +303,22 @@ body.mp #modePick{display:none}
 .car-card .car-blurb{margin:2px 0 0;font-size:12.5px;line-height:1.45;color:var(--dim);font-style:italic}
 .car-card ul{margin:0;padding-left:16px;color:var(--ink);font-size:12.5px}
 .car-card button{align-self:flex-start}
+/* Test Track: the mods button (a <summary>) stands out as a button, with how many parts are fitted on the right */
+.tt-modbtn{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer;padding:9px 12px;border:1px solid var(--accent);border-radius:3px;
+  color:var(--accent);background:rgba(240,169,58,.1);font:600 12.5px/1 "IBM Plex Mono",monospace;letter-spacing:.08em;text-transform:uppercase;user-select:none}
+.tt-modbtn::-webkit-details-marker{display:none}
+.tt-modbtn:hover{background:rgba(240,169,58,.2)}
+.car-card .tt-modbtn .ic{width:18px;height:18px;flex:none;background:none;border-radius:0}
+.tt-modbtn::after{content:'▸';margin-left:6px;font-size:14px}
+details[open]>.tt-modbtn::after{content:'▾'}
+.tt-modn{margin-left:auto;font-weight:500;text-transform:none;letter-spacing:0;color:var(--dim);font-size:12px}
+.tt-modn.on{color:var(--ok)}
+/* Test Track paint swatches */
+.tt-paint{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tt-paint .lbl{margin-right:2px}
+.car-card .tt-paint .sw{width:22px;height:22px;min-width:0;padding:0;margin:0;border-radius:50%;border:2px solid rgba(232,228,218,.3);cursor:pointer;align-self:center}
+.car-card .tt-paint .sw:hover{border-color:#e8e4da}
+.car-card .tt-paint .sw.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
 button{font:500 13px "IBM Plex Mono",monospace;background:var(--accent);color:#1a1200;border:0;padding:9px 16px;cursor:pointer;border-radius:3px;margin-top:6px}
 button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .slot{fill:transparent;stroke:none;cursor:pointer}
@@ -547,7 +563,7 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
         </svg>
         <h2>1990 Toyota Pickup</h2>
         <ul id="spec-pickup"></ul>
-        <details><summary class="lbl" style="cursor:pointer">Forced induction and mods</summary><div class="mods" data-modcar="pickup"></div></details>
+        <details><summary class="tt-modbtn"><svg class="ic"><use href="#ic-wrench"/></svg><span>Mods and tuning</span><span class="tt-modn"></span></summary><div class="mods" data-modcar="pickup"></div></details>
         <button data-car="pickup">Drive the pickup</button>
       </div>
       <div class="car-card">
@@ -558,7 +574,7 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
         </svg>
         <h2>1991 Toyota Celica ST</h2>
         <ul id="spec-celica"></ul>
-        <details><summary class="lbl" style="cursor:pointer">Forced induction and mods</summary><div class="mods" data-modcar="celica"></div></details>
+        <details><summary class="tt-modbtn"><svg class="ic"><use href="#ic-wrench"/></svg><span>Mods and tuning</span><span class="tt-modn"></span></summary><div class="mods" data-modcar="celica"></div></details>
         <button data-car="celica">Drive the Celica</button>
       </div>
       <div class="car-card">
@@ -570,7 +586,7 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
         </svg>
         <h2>2007 Ram 3500</h2>
         <ul id="spec-ram"></ul>
-        <details><summary class="lbl" style="cursor:pointer">Forced induction and mods</summary><div class="mods" data-modcar="ram"></div></details>
+        <details><summary class="tt-modbtn"><svg class="ic"><use href="#ic-wrench"/></svg><span>Mods and tuning</span><span class="tt-modn"></span></summary><div class="mods" data-modcar="ram"></div></details>
         <button data-car="ram">Drive the Ram</button>
       </div>
     </div>
@@ -13484,7 +13500,7 @@ function applyGarageLocks() {
     let note = card.querySelector('.lock-note');
     if (locked && !note) { note = document.createElement('div'); note.className = 'lock-note'; note.textContent = 'Buy one in the career to unlock it.'; btn.before(note); }
     if (note) note.hidden = !locked;
-    card.querySelectorAll('details, .mods, ul, .car-blurb').forEach(x => { x.hidden = locked; });
+    card.querySelectorAll('details, .mods, ul, .car-blurb, .tt-paint').forEach(x => { x.hidden = locked; });
     // A locked car is a mystery: its name is a question mark and its picture a black silhouette
     const h2 = card.querySelector('h2');
     if (h2.dataset.name === undefined) h2.dataset.name = h2.textContent;
@@ -14060,7 +14076,7 @@ function rigCar(car) {
   const r = rosterOf(car), C = CARS[r.body];
   const SH = C.shape || C.sideShape;
   let svg = SH ? sideSvg(Object.assign({}, C, {paint: car.paint || r.paint}))
-    : (document.querySelector(`[data-car="${r.body}"]`) || {closest: () => null}).closest('.car-card')?.querySelector('svg')?.outerHTML || sideSvg(C);
+    : (document.querySelector(`[data-car="${r.body}"]`) || {closest: () => null}).closest('.car-card')?.querySelector(':scope > svg')?.outerHTML || sideSvg(C);
   // A model's picture is cropped to the vehicle itself (sideSvg's frame fits a big car), so a little ATC fills the rig too
   if (SH) {
     const ps = SH.parts.filter(q => q[4] > 0), ends = SH.axles.length ? [Math.min(...SH.axles) - C.r, Math.max(...SH.axles) + C.r] : [];   // (a horse has no wheels)
@@ -16822,7 +16838,50 @@ const fiKindFor = (id, eng) => { const c = effCar(id, eng); return c.horse ? 'ho
 const fiListFor = (id, eng) => ({diesel: FI_DIESEL, dieselNA: FI_DIESEL_NA, factory: FI_FACTORY, petrol: FI_PETROL, electric: FI_ELECTRIC, horse: FI_HORSE})[fiKindFor(id, eng)];
 const fiPricesFor = (id, eng) => ({diesel: PART_PRICES.fiDiesel, dieselNA: PART_PRICES.fiDieselNA, factory: PART_PRICES.fiFactory, petrol: PART_PRICES.fi, electric: {}, horse: {}})[fiKindFor(id, eng)];
 const fiOf = m => m.fi || (m.turbo ? 'turbo' : 'none');   // older saves stored a turbo tick box
-function saveMods() { try { localStorage.setItem('pt-mods', JSON.stringify(MODS)); } catch (e) {} }
+function saveMods() { try { localStorage.setItem('pt-mods', JSON.stringify(MODS)); } catch (e) {} refreshModCounts(); }
+// How many mods a Test Track car has fitted (swaps, forced induction, part stages), shown on its Mods button
+function modCount(id, m) {
+  return (m.engine && m.engine !== id ? 1 : 0) + (m.box && m.box !== factoryBox(id) ? 1 : 0) + (fiOf(m) !== 'none' ? 1 : 0) +
+    partCatsFor(id, m.engine).filter(c => tierOf(m[c])).length;
+}
+function refreshModCounts() {
+  document.querySelectorAll('#garage [data-modcar]').forEach(box => {
+    const n = modCount(box.dataset.modcar, ttMods(box.dataset.modcar)), el = box.parentElement.querySelector('.tt-modn');
+    if (el) { el.textContent = n ? n + ' fitted' : 'stock'; el.classList.toggle('on', n > 0); }
+  });
+}
+// Test Track paint: a row of swatches on each card (PAINTS, the factory color first), kept with the car's mods as
+// MODS[id].paint and put on the car by applyMods. Not for the horse or Boom (a coat and fur, not paint).
+const cardPaint = id => CARS[id].paint || (CARS[id].sideShape || {}).paint || '#888888';
+const paintable = id => !!CARS[id] && id !== 'horse' && id !== 'boom';
+function buildPaintRows() {
+  document.querySelectorAll('#garage .car-card').forEach(card => {
+    const btn = card.querySelector('[data-car]'), det = card.querySelector('details');
+    if (!btn || !det || card.querySelector('.tt-paint') || !paintable(btn.dataset.car)) return;
+    const id = btn.dataset.car, cur = (MODS[id] || {}).paint || null;
+    det.insertAdjacentHTML('beforebegin', `<div class="tt-paint" data-paintcar="${id}"><span class="lbl">Paint</span>` +
+      PAINTS.map(([name, col]) => `<button type="button" class="sw${(col || null) === cur ? ' on' : ''}" data-paint="${col || ''}" title="${name}${col ? '' : ' (' + cardPaint(id) + ')'}" style="background:${col || cardPaint(id)}"></button>`).join('') + '</div>');
+    paintCard(id);
+  });
+}
+// Recolor a card's picture: every card is drawn from its parts list (sideSvg), so it is just drawn again in the new color.
+// data-fill is what a locked card's silhouette puts back.
+function paintCard(id) {
+  const row = document.querySelector(`#garage [data-paintcar="${id}"]`), card = row && row.closest('.car-card');
+  if (!card) return;
+  const col = (MODS[id] || {}).paint || null, svg = card.querySelector(':scope > svg'), locked = card.classList.contains('locked');   // (the picture: the star and wrench are svgs too)
+  svg.outerHTML = sideSvg(Object.assign({}, CARS[id], {paint: col || cardPaint(id)}));
+  if (locked) card.querySelectorAll(':scope > svg [fill]').forEach(el => { el.dataset.fill = el.getAttribute('fill'); el.setAttribute('fill', '#000'); });
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-paint]'), row = b && b.closest('[data-paintcar]');
+  if (!row) return;
+  const id = row.dataset.paintcar, m = modsFor(id);
+  if (b.dataset.paint) m.paint = b.dataset.paint; else delete m.paint;
+  saveMods();
+  row.querySelectorAll('.sw').forEach(x => x.classList.toggle('on', x === b));
+  paintCard(id);
+});
 const TT_INFO = new Set();   // which part rows have their details open ("car:category")
 function buildModLists() {
   document.querySelectorAll('[data-modcar]').forEach(box => {
@@ -16856,6 +16915,7 @@ function buildModLists() {
     if (tierOf(m.transmission)) gearReadouts(id, m, box);
     if (!DEV) box.insertAdjacentHTML('afterbegin', '<div class="sub" style="font-size:11.5px">Parts unlock as you buy them for this model in the career.</div>');
   });
+  refreshModCounts();
 }
 document.addEventListener('change', e => {
   // Test Track engine swap: a different kind of engine takes different forced induction, so that goes back to stock
@@ -16910,6 +16970,7 @@ document.addEventListener('click', e => {
 function applyMods(id, mm) {
   const m = mm || modsFor(id), car = effCar(id, m.engine), EV = !!car.electric;
   let hp = car.hp;
+  if (/^#[0-9a-f]{6}$/i.test(m.paint || '')) CFG.paint = m.paint;   // a Test Track paint color (a career car's own paint goes on after)
   const ex = EV ? 0 : tierOf(m.exhaust);   // an electric car has no exhaust or flywheel to fit
   if (ex) { const t = partTiersFor('exhaust', id, m.engine).tiers[ex]; CFG.tqMul *= t.tq; CFG.exhaust = ex; hp *= t.tq; }
   const fi = fiOf(m);
@@ -17039,7 +17100,7 @@ function buildRosterCards() {
     const car = CARS[r.body];
     if (!car || !car.shape || r.body === 'pickup' || r.body === 'celica') continue;   // the pickup and Celica keep their own cards
     html += `<div class="car-card">${sideSvg(car)}<h2>${r.year} ${r.name}</h2><ul id="spec-${r.body}"></ul>
-      <details><summary class="lbl" style="cursor:pointer">Forced induction and mods</summary><div class="mods" data-modcar="${r.body}"></div></details>
+      <details><summary class="tt-modbtn"><svg class="ic"><use href="#ic-wrench"/></svg><span>Mods and tuning</span><span class="tt-modn"></span></summary><div class="mods" data-modcar="${r.body}"></div></details>
       ${car.semi ? `<label class="tt-trailer" style="display:flex;gap:8px;align-items:center;margin:4px 0 8px;cursor:pointer"><input type="checkbox" data-trailer="${r.body}"${(MODS[r.body] || {}).trailer === false ? '' : ' checked'}><span><b>Trailer</b> <small style="color:var(--dim)">a loaded 53-foot van, 27,000 kg (free drives)</small></span></label>` : ''}
       <button data-car="${r.body}">Drive ${/'s /.test(car.short) || car.named ? '' : 'the '}${car.short}</button></div>`;   // (no "the" before a possessive name)
   }
@@ -17049,7 +17110,8 @@ function buildRosterCards() {
 buildRosterCards();
 // Each card's description, under its name (a locked card hides it, see applyGarageLocks)
 document.querySelectorAll('#garage .car-card').forEach(card => { const C = CARS[card.querySelector('[data-car]').dataset.car]; if (C && C.blurb) card.querySelector('h2').insertAdjacentHTML('afterend', `<p class="car-blurb">${kt(C.blurb)}</p>`); });
-for (const id of ['pickup', 'celica', 'ram']) document.querySelector(`[data-car="${id}"]`).closest('.car-card').querySelector('svg').outerHTML = sideSvg(CARS[id]);   // drawn like the rest
+for (const id of ['pickup', 'celica', 'ram']) document.querySelector(`[data-car="${id}"]`).closest('.car-card').querySelector(':scope > svg').outerHTML = sideSvg(CARS[id]);   // drawn like the rest
+buildPaintRows();   // (after that, so the saved colors go on the final pictures)
 buildMakeFilter();
 showFavStars();
 sortGarage();
