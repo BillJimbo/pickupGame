@@ -5435,7 +5435,7 @@ function startTip(dir) {
   S.vy += dir * sp * 0.25;
   S.aloft = false; S.hz = 0; S.vz = 0; S.rollV = 0;
   Object.assign(S, {engineOn: false, rpm: 0, gear: 0, ww: S.v}); S.crashes++; damageBody(6); sfx('knock');
-  S.tipCam = VIEW === 'cockpit'; if (S.tipCam) { VIEW = 'chase'; camS = null; }   // (watch it from outside; it goes back after)
+  S.tipCam = VIEW === 'cockpit' || VIEW === 'bumper'; if (S.tipCam) { S.tipView = VIEW; VIEW = 'chase'; camS = null; }   // (watch it from outside; it goes back after)
   log('Rolled it!', 'bad');
 }
 // The height of the weight over the ground when the outline's lowest point touches it, at this angle
@@ -5494,7 +5494,7 @@ function tipStep(dt) {
   S.roll = -wrapA(T.a) * 180 / Math.PI;   // (the inclinometer follows it round)
   if (T.phase === 'rise' && T.p >= 1) {
     S.tip = null; S.roll = 0; S.rollV = 0; B.tilt = 0; B.tv = 0; B.dz = 0; B.zv -= 0.5; sfx('clunk');
-    if (S.tipCam) { VIEW = 'cockpit'; camS = null; }
+    if (S.tipCam) { VIEW = S.tipView || 'cockpit'; camS = null; }
     log('Back on its wheels. It is in neutral: press {k:crank} to start it.', 'ok');
   }
 }
@@ -6317,6 +6317,21 @@ function camSpotFree(x, y, refZ) {
   if (S.city) for (const t of S.city) if (t.cx !== undefined && Math.hypot(x - t.cx, y - t.cy) < 3) return false;   // (trees)
   return true;
 }
+// Where the bumper camera sits on a car: just ahead of the front of its model, at about the height of the top of its
+// bumper and nose (from the parts within 25 cm of the front and below 1.2 m), so a low coupe looks out from near the road
+// and a truck from higher up. Worked out once per car.
+const BUMPER_CACHE = {};
+function bumperSpot(body) {
+  if (BUMPER_CACHE[body]) return BUMPER_CACHE[body];
+  const C = CARS[body] || {}, sh = C.shape || C.sideShape, ps = sh && sh.parts ? sh.parts.filter(p => p[5] < 1.2) : [];
+  let out = {u: 2.1, z: 0.55};
+  if (ps.length) {
+    const uF = Math.max(...ps.map(p => p[2])), front = ps.filter(p => p[2] > uF - 0.25);
+    const lo = Math.min(...front.map(p => p[5])), hi = Math.max(...front.map(p => p[6]));
+    out = {u: uF + 0.05, z: clamp(lo + (hi - lo) * 0.7, 0.35, 1.4)};
+  }
+  return (BUMPER_CACHE[body] = out);
+}
 const CAM_TILT = 1.4;   // how much more the view pitches than the slope itself: a hill is felt, not just seen
 function setCam(dt = 0) {
   F = VH * 0.9;
@@ -6385,6 +6400,15 @@ function setCam(dt = 0) {
     camS.z = camS.z === undefined ? gz : camS.z + (gz - camS.z) * kz;
     CAMX = camS.x; CAMY = camS.y; CAMYAW = rig ? Math.atan2(S.y - camS.y, S.x - camS.x) : camS.yaw; CAMZ = camS.z + up - g * 4 + rough * (0.03 * Math.sin(S.t * 2 * Math.PI * 5.3) + 0.02 * (Math.random() - 0.5));
     HOR = VH * (rig ? 0.3 : 0.36) + Math.atan(g * CAM_TILT) * F;   // (looking down over a semi's trailer to the cab)
+  } else if (VIEW === 'bumper') {
+    // The bumper camera (as in Gran Turismo): low on the nose, just ahead of the front bumper and fixed to the body, so it
+    // dips under braking, squats and rolls with the car on its springs; the car itself is not drawn. A slightly wide lens.
+    camS = null; F = VH * 0.8;
+    const b = bumperSpot(CFG.body);
+    RIDE = S.sb || null; DRAW_PLAYER = true; const R = rigidPlane(CFG.body); RIDE = null; DRAW_PLAYER = false;
+    const p = rigidPt(R, b.u, 0, b.z, S.pitch || 0);
+    CAMX = p[0]; CAMY = p[1]; CAMZ = p[2] + (S.sb ? 0 : S.hz || 0); CAMYAW = S.h;
+    HOR = VH * 0.42 + Math.atan(g * CAM_TILT) * F + S.pitch * F + (S.wh > 0 ? Math.tan(Math.min(S.wh, 0.8)) * F : 0);
   } else {
     camS = null;
     if (has3dCab()) {
@@ -6852,18 +6876,64 @@ function forestFloor(wx, wy) {   // a speckled carpet of fallen leaves
   const h = Math.sin(Math.floor(wx / 2.5) * 12.9898 + Math.floor(wy / 2.5) * 78.233) * 43758.5453;
   return LEAF_FLOOR[Math.floor((h - Math.floor(h)) * LEAF_FLOOR.length)];
 }
-const LEAVES = [];
+// Falling leaves (the forest stage and Old Notch Road): each leaf is a real thing in the world, at a place and a height,
+// drifting down on a light breeze with a flutter and a tumble, then lying on the ground a moment before it is gone. They
+// are scattered round the camera, mostly ahead, and a leaf left behind (or too far off) comes back somewhere ahead, so
+// you drive through them and they stream past and shrink away instead of sliding with the view. A car going by throws
+// the ones near it up and along in its wake.
+const LEAVES = [], LEAF_WIND = [0.7, 0.35];   // the breeze, m/s
+function leafSpawn(f, fresh) {
+  const c = Math.cos(CAMYAW), s = Math.sin(CAMYAW);
+  const fwd = fresh ? 1.5 + Math.random() ** 1.6 * 45 : 20 + Math.random() * 30, side = (Math.random() - 0.5) * (8 + fwd * 1.2);   // (more of them near)
+  f.x = CAMX + c * fwd - s * side; f.y = CAMY + s * fwd + c * side;
+  f.z = elev(f.x, f.y) + (fresh ? Math.random() * 10 : 3 + Math.random() * 8);
+  f.vx = LEAF_WIND[0]; f.vy = LEAF_WIND[1]; f.vz = 0; f.lie = 0;
+}
 function drawLeaves(dt) {
-  const sp = clamp(Math.abs(S.v) / 30, 0, 1.4), t = performance.now() / 1000;
-  const nLeaves = LOWG() ? 15 : 45;
+  const nLeaves = LOWG() ? 60 : 170, t = performance.now() / 1000;
   if (LEAVES.length > nLeaves) LEAVES.length = nLeaves;
-  while (LEAVES.length < nLeaves) LEAVES.push({x: Math.random() * VW, y: Math.random() * VH * 0.8, s: 3 + Math.random() * 4, v: 25 + Math.random() * 40, ph: Math.random() * 6, col: ['#c4602b', '#d9a42a', '#a8402a', '#8a5a2a', '#e08a30'][Math.floor(Math.random() * 5)]});
+  while (LEAVES.length < nLeaves) {
+    const f = {s: 0.08 + Math.random() * 0.06,   // (a little bigger than life, so they read on screen)
+      fall: 0.6 + Math.random() * 0.7, ph: Math.random() * 6, spin: 2 + Math.random() * 3,
+      col: ['#c4602b', '#d9a42a', '#a8402a', '#8a5a2a', '#e08a30'][Math.floor(Math.random() * 5)]};
+    leafSpawn(f, true); LEAVES.push(f);
+  }
+  const c = Math.cos(CAMYAW), s = Math.sin(CAMYAW), cc = Math.cos(S.h), sc = Math.sin(S.h), sp = Math.abs(S.v), k = Math.min(1, dt * 1.2);
+  const vis = [];
   for (const f of LEAVES) {
-    const ox = f.x - VW / 2, oy = f.y - HOR;
-    f.y += (f.v + oy * sp * 1.6) * dt; f.x += (Math.sin(t * 1.7 + f.ph) * 30 + ox * sp * 1.6) * dt;
-    if (f.y > VH || f.x < -20 || f.x > VW + 20) { f.x = VW / 2 + (Math.random() - 0.5) * VW * (sp > 0.2 ? 0.7 : 1.2); f.y = sp > 0.2 ? HOR + (Math.random() - 0.7) * VH * 0.25 : -10; }
-    const r = f.s * (1 + sp * Math.hypot(ox, oy) / VW * 1.5), a = t * 3 + f.ph;
-    ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(a); ctx.scale(1, Math.abs(Math.sin(a * 0.7)) * 0.7 + 0.3);
+    const g = elev(f.x, f.y);
+    if (f.lie > 0) {   // on the ground: lying still a moment
+      f.lie += dt; f.z = g + 0.02;
+      if (f.lie > 2.5) { leafSpawn(f, false); continue; }
+    } else {
+      // The breeze carries it (any kick from a car dies away), it flutters side to side and sinks at its own pace
+      f.vx += (LEAF_WIND[0] - f.vx) * k; f.vy += (LEAF_WIND[1] - f.vy) * k; f.vz += (0 - f.vz) * k;
+      const fl = Math.sin(t * 1.7 + f.ph) * 0.6;
+      f.x += (f.vx - s * fl) * dt; f.y += (f.vy + c * fl) * dt;
+      f.z += (f.vz - f.fall * (0.7 + 0.3 * Math.sin(t * 2.3 + f.ph))) * dt;
+      if (f.z <= g + 0.02) { f.z = g + 0.02; f.lie = dt; }
+    }
+    // A car rushing past: the air it shoves aside throws leaves near it up and along
+    if (sp > 6) {
+      const dx = f.x - S.x, dy = f.y - S.y, d = Math.hypot(dx, dy);
+      if (d < 3 && f.z < (S.sb ? S.sb.oz : g) + 2.2) {
+        const push = (1 - d / 3) * sp;
+        f.vx = cc * S.v * 0.5 + dx / (d + 0.1) * push * 0.15; f.vy = sc * S.v * 0.5 + dy / (d + 0.1) * push * 0.15; f.vz = 1 + push * 0.08;
+        if (f.lie) { f.lie = 0; f.z += 0.05; }
+      }
+    }
+    const dx = f.x - CAMX, dy = f.y - CAMY, fwd = dx * c + dy * s, lat = dy * c - dx * s;
+    if (fwd < -2 || fwd > 60 || Math.abs(lat) > 12 + fwd * 1.1) { leafSpawn(f, false); continue; }
+    if (fwd > 0.25) vis.push([fwd, f, lat]);
+  }
+  // Nearest last, each a small tumbling oval
+  vis.sort((a, b) => b[0] - a[0]);
+  for (const [fwd, f, lat] of vis) {
+    const x = VW / 2 + lat * F / fwd, y = HOR + (CAMZ - f.z) * F / fwd, r = Math.min(40, f.s * F / fwd);
+    if (r < 0.5 || x < -50 || x > VW + 50 || y < -50 || y > VH + 50) continue;
+    const a = f.lie ? f.ph : t * f.spin + f.ph;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.scale(1, f.lie ? 0.35 : Math.abs(Math.sin(a * 0.7)) * 0.7 + 0.3);
+    ctx.globalAlpha = clamp(fwd / 1.2, 0, 1) * clamp((60 - fwd) / 15, 0, 1);
     ctx.fillStyle = f.col; ctx.beginPath(); ctx.ellipse(0, 0, r, r * 0.55, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
   }
 }
@@ -11032,13 +11102,13 @@ function draw(dt) {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   setCam(dt);
   let roll = 0;
-  if (VIEW === 'cockpit' && !SHOWCASE && S.hz <= 0.02) {
+  if ((VIEW === 'cockpit' || VIEW === 'bumper') && !SHOWCASE && S.hz <= 0.02) {
     const rx = -Math.sin(S.h) * 0.8, ry = Math.cos(S.h) * 0.8;
     roll = Math.atan((elev(S.x + rx, S.y + ry) - elev(S.x - rx, S.y - ry)) / 1.6);
     if (CFG.trikeTips && S.sb && S.sb.tilt) roll -= S.sb.tilt;   // (leaning with the three-wheeler)
   }
   S.camRoll = (S.camRoll || 0) + (roll - (S.camRoll || 0)) * Math.min(1, dt * 8);
-  const rolled = Math.abs(S.camRoll) > 0.003 && VIEW === 'cockpit' && !SHOWCASE;
+  const rolled = Math.abs(S.camRoll) > 0.003 && (VIEW === 'cockpit' || VIEW === 'bumper') && !SHOWCASE;
   VIEW_PAD = rolled ? Math.ceil((VW + VH) * Math.abs(Math.sin(S.camRoll)) * 0.7) + 8 : 0;
   if (rolled) { ctx.save(); ctx.translate(VW / 2, HOR); ctx.rotate(S.camRoll); ctx.translate(-VW / 2, -HOR); }
   drawSky();
@@ -11071,7 +11141,7 @@ function draw(dt) {
     const p = SHOW_POSE();
     glcItem(items, dist(p.pickup.x, p.pickup.y), p.pickup.x, p.pickup.y, () => drawPosed(drawTruckModel, p.pickup.x, p.pickup.y, p.pickup.h));
     glcItem(items, dist(p.celica.x, p.celica.y), p.celica.x, p.celica.y, () => drawPosed(drawCelicaModel, p.celica.x, p.celica.y, p.celica.h));
-  } else if (VIEW !== 'cockpit') { if (GLC.on) glcItem(items, dist(S.x, S.y), S.x, S.y, drawPlayerCar); else items.push({d: 9, fn: drawPlayerCar}); }
+  } else if (VIEW !== 'cockpit' && VIEW !== 'bumper') { if (GLC.on) glcItem(items, dist(S.x, S.y), S.x, S.y, drawPlayerCar); else items.push({d: 9, fn: drawPlayerCar}); }
   // The semi's trailer, on its kingpin over the fifth wheel, pointing back along S.trlH (sorted by the middle of its box)
   if (S.trailerKg && S.trl && S.trlH !== undefined) {
     const H = trailerHitch(), mx = H.x - Math.cos(S.trlH) * 7.1, my = H.y - Math.sin(S.trlH) * 7.1;
@@ -12300,7 +12370,7 @@ function showIntro() {
   $('overlay').querySelector('.lbl').textContent = 'Test Track';
   showOverlay(CFG.name + ' on ' + mapName,
     `<p>Free drive: no clock, no laps and no penalties. Take it wherever you like.${S.rain ? (isPassMap() ? ' <b>It is snowing.</b>' : ' <b>It is raining.</b>') : ''}</p>${CFG.modNames.length ? '<p>Mods fitted: ' + CFG.modNames.join(', ') + '.</p>' : ''}
-     <p class="keys">{k:throttle} / ↑ throttle · {k:brake} / ↓ brake · {k:left} {k:right} / ← → steer · {k:clutch} or C hold clutch · {k:holdThr} tap to hold the throttle, tap again to release, hold to ease off · {k:holdClu} same for the clutch · ${gearKeys(Object.keys(CFG.ratios).length - 1)} gears, {k:rev} reverse, {k:neutral} neutral · {k:ebrake} e-brake · {k:crank} or Enter crank${CFG.nosHp ? ' · {k:x} nitrous' : ''}${CFG.thrusters ? ' · {k:x} air thrusters · {k:h} hop (hold to fly)' : ''}${CFG.rearAssist ? ' · {k:x} rear motor · {k:h} regen mode' : ''} · {k:units} mph or km/h · Backspace back to the garage · Esc or &#96; home · {k:fs} full screen · {k:view} cockpit or chase camera</p>`,
+     <p class="keys">{k:throttle} / ↑ throttle · {k:brake} / ↓ brake · {k:left} {k:right} / ← → steer · {k:clutch} or C hold clutch · {k:holdThr} tap to hold the throttle, tap again to release, hold to ease off · {k:holdClu} same for the clutch · ${gearKeys(Object.keys(CFG.ratios).length - 1)} gears, {k:rev} reverse, {k:neutral} neutral · {k:ebrake} e-brake · {k:crank} or Enter crank${CFG.nosHp ? ' · {k:x} nitrous' : ''}${CFG.thrusters ? ' · {k:x} air thrusters · {k:h} hop (hold to fly)' : ''}${CFG.rearAssist ? ' · {k:x} rear motor · {k:h} regen mode' : ''} · {k:units} mph or km/h · Backspace back to the garage · Esc or &#96; home · {k:fs} full screen · {k:view} change camera (cockpit, bumper, chase, trackside)</p>`,
     'Begin', () => { $('overlay').hidden = true; log(CFG.horse && CFG.horse.biped ? 'Press {k:crank} to get Boom ready, then D ({k:g1}) and {k:throttle} to run.' : CFG.horse ? 'Press {k:crank} to gather the reins, then D ({k:g1}) and {k:throttle} to go.' : CFG.electric ? 'Press {k:crank} to switch it on, then D ({k:g1}) and go.' : 'Clutch in, then {k:crank} to crank.', 'warn'); if (CFG.thrusters) log('Compressed air: hold {k:x} for the thrusters, tap {k:h} to hop, hold {k:h} to fly ({k:left} and {k:right} steer). The AIR gauge refills by itself.', 'ok'); if (CFG.nosHp) log(`Nitrous fitted: hold {k:x} at full throttle above ${Math.round(nosArm() / 100) * 100} rpm.`, 'ok'); });
 }
 function showFinish() {
@@ -12561,7 +12631,7 @@ const SET_ROWS = [
   ['units', 'Speed units', '', [['mph', 'mph'], ['kph', 'km/h']]],
   ['cockpit', 'Cockpit view', '3D cabs have real depth and move with the car. Simple drops the small details for speed.', [['3d-full', '3D detailed'], ['3d-simple', '3D simple'], ['2d', 'Classic 2D']]],
   ['sway', 'Head movement', 'In 3D cabs, your head leans in corners and tips forward under braking.', [['on', 'On'], ['off', 'Off']]],
-  ['view', 'Start drives in', 'V still switches during a drive.', [['cockpit', 'Cockpit'], ['chase', 'Chase camera']]],
+  ['view', 'Start drives in', 'V still switches during a drive.', [['cockpit', 'Cockpit'], ['bumper', 'Bumper camera'], ['chase', 'Chase camera']]],
   ['renderer', 'Renderer', 'WebGL draws the ground on the graphics chip, which is much faster. Classic is the old way: use it if the ground looks wrong or runs slowly on your computer.', [['gl', 'WebGL'], ['classic', 'Classic']]],
   ['terrain', 'Graphics', 'Lower is faster on slow machines. Low also draws at a lower resolution, with coarser ground, simpler trees and crowds, a shorter view distance and less rain, snow and falling leaves.', [['high', 'High'], ['normal', 'Normal'], ['low', 'Low']]],
   ['models', 'Car models', 'Realistic swaps in smooth, curved models where a car has one (so far the 1991 Celica, inside and out, on the WebGL renderer). Retro keeps every car built from blocks.', [['retro', 'Retro'], ['real', 'Realistic']]],
@@ -12591,7 +12661,7 @@ const ACTIONS = [['throttle', 'Throttle', 'KeyW'], ['brake', 'Brake / rein back'
   ['clutch', 'Clutch', 'ShiftLeft'], ['crank', 'Start / stop the engine', 'KeyI'], ['ebrake', 'E-brake / handbrake', 'Space'],
   ...[1, 2, 3, 4, 5, 6, 7, 8].map(n => ['g' + n, 'Gear ' + n, 'Digit' + n]), ['rev', 'Reverse', 'KeyR'], ['neutral', 'Neutral', 'KeyN'],
   ['x', 'Nitrous / thrusters / assist motor', 'KeyX'], ['h', 'Special ability', 'KeyH'], ['holdThr', 'Hold the throttle', 'KeyK'], ['holdClu', 'Hold the clutch', 'KeyJ'],
-  ['lights', 'Headlights on / off', 'KeyL'], ['view', 'Cockpit / chase camera', 'KeyV'], ['line', 'Racing line on / off', 'KeyG'], ['units', 'mph / km/h', 'KeyM'], ['fs', 'Full screen', 'KeyF']];
+  ['lights', 'Headlights on / off', 'KeyL'], ['view', 'Change camera', 'KeyV'], ['line', 'Racing line on / off', 'KeyG'], ['units', 'mph / km/h', 'KeyM'], ['fs', 'Full screen', 'KeyF']];
 const FIXED_KEYS = ['Escape', 'Backquote', 'Backspace', 'Enter', 'Tab', 'MetaLeft', 'MetaRight'];
 let KEYMAP = null, SET_CAPTURE = null;
 const bindOf = id => (SETTINGS.binds || {})[id] || ACTIONS.find(a => a[0] === id)[2];
@@ -12825,7 +12895,7 @@ addEventListener('keydown', e => {
     // H: the Tesla's hop; on Greta it switches her regen mode (the rear motor braking hard to charge) on or off
     case 'KeyH': if (e.repeat) break; if (CFG.partTime) transferKey(); else if (CFG.lowRange) lowRangeKey(); else if (CFG.horse && CFG.horse.biped) { /* Boom: held, it curls him into a ball (horseStride) */ } else if (CFG.rearAssist) { S.regenMode = !S.regenMode; log(S.regenMode ? 'Regen mode: the rear motor slows the car and charges the battery. Any throttle ends it.' : 'Regen mode off.', 'ok'); } else hop(); break;
     case 'KeyL': if (!e.repeat) lightsKey(); break;   // headlights on and off (the Celica's pop-ups)
-    case 'KeyV': if (S.tip) { S.tipCam = !S.tipCam; break; } VIEW = VIEW === 'cockpit' ? 'chase' : VIEW === 'chase' ? 'cinema' : 'cockpit'; camS = null; break;
+    case 'KeyV': if (S.tip) { S.tipCam = !S.tipCam; break; } VIEW = VIEW === 'cockpit' ? 'bumper' : VIEW === 'bumper' ? 'chase' : VIEW === 'chase' ? 'cinema' : 'cockpit'; camS = null; break;
     case 'KeyG': if (!e.repeat) { SETTINGS.line = SETTINGS.line === 'off' ? 'on' : 'off'; saveSettings(); log(SETTINGS.line === 'off' ? 'Racing line off.' : hasRacingLine() ? 'Racing line on: green flat out, yellow lift, red brake.' : 'Racing line on (not on this map).'); } break;
     case 'KeyM': toggleUnits(); break;
     case 'Backspace': if (LESSON !== null) showLessons(); else if ((RACE !== null || EVT !== null) && S.started && !S.finished) askQuitRace('races'); else if (CAREER_CAR) showCareer(RACE !== null || EVT !== null ? 'races' : 'garage'); else showGarage(); break;
