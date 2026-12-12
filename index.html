@@ -2079,6 +2079,32 @@ Object.assign(CARS, {
       sym('tl', -2.42, -2.4, 0.62, 0.88, 0.85, 1.28))},
     ix: {dash: '#26272a', trim: '#34353a', hoodY: 0.64, wheel: 4, cluster: 'pod', upright: true, long: true}
   }),
+  // The 2003-2005 Lincoln Aviator (here a 2004 with all-wheel drive): the Explorer's luxury cousin, with the Mustang
+  // Mach 1's 32-valve DOHC 4.6 V8 (302 hp), a satin waterfall grille, wood and leather, full-time AWD sending about 35%
+  // forward, and a five-speed automatic (no manual was offered). 4.91 m long, 1.90 wide, 1.84 high with the rails,
+  // axles 2.89 m apart, 245/65R17 tires. The gears below are the Mach 1's TR-3650 five-speed, which Bill can graft in.
+  aviator04: rosterCar('aviator04', {
+    short: 'Aviator', year: 2004, drive: 'awd', awdFront: 0.35, mass: 2250, r: 0.375, fd: 3.73, gears: [3.38, 2.0, 1.32, 1.0, 0.67], rev: 3.53,
+    hp: 302, hpRpm: 5750, peakTq: 407, tqPeak: 3250, idle: 650, redline: 6000, gaugeMax: 7000, wb: 2.89, front: 0.52, cyl: 8, inertia: 3.2,
+    grip: [0.863, 0.863], eyeH: 1.4, eyeHor: 0.47, paint: '#2e4a3c', cgH: 0.78, dragMul: 1.3, lowFrac: 0.72, idleTq: 0.38, stallRpm: 2200,
+    engine: '4.6 DOHC 32-valve V8: 302 hp at 5,750 rpm, 407 Nm at 3,250 rpm', note: 'No clutch: R, N, D and it shifts itself. Heavy and plush, with a proper V8 under the hood. Bill can graft in a Mach 1 five-speed',
+    blurb: 'A 2004 Lincoln Aviator: the Explorer in a tuxedo, with the Mach 1\'s 32-valve V8, a satin waterfall grille, wood and leather, all-wheel drive and a five-speed automatic.',
+    shape: {track: 0.785, tw: 0.13, axles: [-1.27, 1.62], hub: '#c8c8c4', parts: parts(
+      full('p', -2.42, 1.4, 0.92, 0.42, 1.12), full('p', 1.4, 2.2, 0.92, 0.42, 1.06), nose(2.2, 2.44, 0.9, 0.45, 0.98),
+      full('c', 2.43, 2.47, 0.42, 0.56, 0.96), sym('k', 2.468, 2.476, 0.06, 0.17, 0.6, 0.92), sym('k', 2.468, 2.476, 0.24, 0.35, 0.6, 0.92),   // the waterfall grille
+      sym('hl', 2.42, 2.47, 0.48, 0.86, 0.76, 0.95),                                                                         // quad lamps in one housing
+      full('k', 2.44, 2.5, 0.92, 0.42, 0.6), full('c', 2.49, 2.51, 0.86, 0.58, 0.62),                                     // front bumper and its bright strip
+      sym('c', -2.3, 2.2, 0.92, 0.93, 0.6, 0.63),                                                                            // bright side molding
+      full('g', 1.16, 1.4, 0.88, 1.06, 1.34), full('g', 0.93, 1.16, 0.88, 1.06, 1.56), full('g', 0.7, 0.93, 0.88, 1.06, 1.76),   // the raked windshield, in three steps
+      full('g', -2.1, 0.7, 0.89, 1.12, 1.76), full('p', -2.42, -2.1, 0.9, 1.12, 1.76),                                     // side glass, D-pillars
+      sym('rk', -0.36, -0.22, 0.8, 0.897, 1.12, 1.76), sym('rk', -1.46, -1.32, 0.8, 0.897, 1.12, 1.76),                     // black B- and C-pillars
+      sym('ks', 0.18, 0.32, 0.92, 0.935, 0.97, 1.01), sym('ks', -0.98, -0.84, 0.92, 0.935, 0.97, 1.01),                     // door handles
+      full('r', -2.2, 0.85, 0.88, 1.76, 1.82), sym('c', -1.9, 0.6, 0.6, 0.7, 1.82, 1.86),                                  // roof, satin rails
+      sym('k', 0.62, 0.78, 0.92, 1.05, 1.2, 1.32),                                                                           // mirrors
+      full('g', -2.44, -2.42, 0.7, 1.2, 1.68), sym('tl', -2.45, -2.42, 0.62, 0.9, 0.85, 1.3), full('c', -2.45, -2.43, 0.62, 1.0, 1.1),   // liftgate glass, tall lamps, the bright bar between them
+      full('k', -2.5, -2.42, 0.92, 0.42, 0.6))},
+    ix: {dash: '#2b2622', trim: '#5a3d28', hoodY: 0.64, wheel: 4, cluster: 'box', upright: true, long: true}
+  }),
   // Volkswagen Beetle, three generations: the air-cooled original (a 1967 with the 1500), the 1998-2010 New Beetle on
   // Golf parts, and the 2012-2019 A5 Beetle with the 2.0 TSI
   beetle67: rosterCar('beetle67', {
@@ -2249,7 +2275,7 @@ const ENGINE_INFO = {
   caprice66: ['Chevy 396 V8 (L35)', 300], caprice85: ['Chevy 305 V8', 240], caprice94: ['Chevy LT1 5.7 V8 (B-body)', 220],
   grandam73: ['Pontiac 400 V8', 290], grandam79: ['Pontiac 301 V8', 230], grandam87: ['GM 2.0 turbo four', 140], grandam93: ['Quad 4 2.3 HO', 145],
   grandam01: ['GM 2.4 Twin Cam', 145], insight00: ['Honda ECA 1.0 three with IMA', 95], ev1: ['EV1 AC induction motor', 70], horse: ['One horse', 0], buggy: ['One horse', 0], boom: ['One porcupine', 0], roadster26: ['Tesla tri-motor', 150], cr250: ['Honda CR250 two-stroke', 40], atc110: ['Honda 105cc single', 25], mazdago: ['Mazda 482cc single', 60], ginogo: ['Mazda 482cc single', 60],
-  crv97: ['Honda B20B 2.0', 135], beetle67: ['VW 1500 air-cooled flat four', 115], beetle99: ['VW 1.8T twenty-valve', 145], beetle13: ['VW 2.0 TSI', 145], crv03: ['Honda K24A1 2.4 i-VTEC', 150], odyssey10: ['Honda J35A7 3.5 V6', 175], lesabre98: ['Buick 3800 Series II V6', 175], crv07: ['Honda K24Z1 2.4 i-VTEC', 150], explorer91: ['Ford 4.0 OHV V6', 200], explorer98: ['Ford 4.0 SOHC V6', 195],
+  crv97: ['Honda B20B 2.0', 135], beetle67: ['VW 1500 air-cooled flat four', 115], beetle99: ['VW 1.8T twenty-valve', 145], beetle13: ['VW 2.0 TSI', 145], crv03: ['Honda K24A1 2.4 i-VTEC', 150], odyssey10: ['Honda J35A7 3.5 V6', 175], lesabre98: ['Buick 3800 Series II V6', 175], crv07: ['Honda K24Z1 2.4 i-VTEC', 150], explorer91: ['Ford 4.0 OHV V6', 200], explorer98: ['Ford 4.0 SOHC V6', 195], aviator04: ['Ford 4.6 DOHC 32-valve V8', 240],
   alltrac91: ['3S-GTE 2.0 turbo (All-Trac)', 160], brat85: ['Subaru EA81 1.8 flat four', 110], justy90: ['Subaru EF12 1.2 three', 80], wrx99: ['Subaru EJ20 2.0 turbo flat four', 140], wrc99: ['Subaru EJ20 2.0 turbo flat four (WRC, restricted, anti-lag)', 145], wrx16: ['Subaru FA20DIT 2.0 turbo flat four', 145], svx92: ['Subaru EG33 3.3 flat six', 190], f15077: ['Ford 351M V8', 300], dmc81: ['PRV 2.85 V6', 150], forester11: ['Subaru EJ253 2.5 flat four', 150], metro90: ['Suzuki G10 1.0 three', 65]
 };
 // Gino's Mazda-Go: the shop's delivery trike, given to you for gold on all six deliveries (never sold, never raced by
@@ -2323,7 +2349,7 @@ const SWAPS = {
   rabbit83: ['rabbitpu', 'gti84', 'cabrio01', 'tdi', 'k20'], rabbitpu: ['rabbit83', 'cabrio01', 'tdi'],
   caprice66: ['vette2', 'vette3', 'ls1'], caprice85: ['caprice94', 'vette4', 'ls1'], caprice94: ['ls1', 'vette5', 'vette6'],
   grandam73: ['vette3', 'ls1'], grandam79: ['grandam73', 'ls1'], grandam87: ['grandam93'], grandam93: ['grandam87'], grandam01: ['la1', 'grandam93'],
-  insight00: ['k20'], atc110: ['vtwin'], crv97: ['crv03', 'k20'], beetle67: ['c964'], beetle99: ['beetle13', 'cabrio01', 'tdi', 'k20'], beetle13: ['beetle99', 'tdi'], crv03: ['k20', 'crv97'], odyssey10: ['k20', 'ls1'], lesabre98: ['gn87', 'la1', 'ls1'], crv07: ['crv03', 'k20'], explorer91: ['explorer98', 'fox87', 'ls1'], explorer98: ['explorer91', 'fox87', 'ls1'],
+  insight00: ['k20'], atc110: ['vtwin'], crv97: ['crv03', 'k20'], beetle67: ['c964'], beetle99: ['beetle13', 'cabrio01', 'tdi', 'k20'], beetle13: ['beetle99', 'tdi'], crv03: ['k20', 'crv97'], odyssey10: ['k20', 'ls1'], lesabre98: ['gn87', 'la1', 'ls1'], crv07: ['crv03', 'k20'], explorer91: ['explorer98', 'fox87', 'ls1'], explorer98: ['explorer91', 'fox87', 'ls1'], aviator04: ['fox87', 'ls1'],
   // The Subarus swap among themselves (an EJ20 turbo in a BRAT or a Justy is a classic), the All-Trac takes the Toyota turbo engines
   billtruck: ['ram', 'tdi', 'ls1'], alltrac91: ['supra4', 'ls1'], brat85: ['wrx99', 'forester11'], f15077: ['fox87', 'ls1'], dmc81: ['ls1', 'c964'], justy90: ['wrx99'], wrx99: ['wrc99', 'wrx16', 'svx92', 'ls1'], wrc99: ['wrx99', 'wrx16', 'svx92', 'ls1'], wrx16: ['wrx99', 'wrc99', 'svx92', 'ls1'], svx92: ['wrx99', 'ls1'], forester11: ['wrx99', 'wrx16', 'svx92'], metro90: ['k20']
 };
@@ -2336,12 +2362,12 @@ const ENGINE_COST = {semi379: 18000, billtruck: 3200, pickup: 900, pickup4x4: 24
   gti84: 700, cabrio90: 700, cabrio01: 900, greta: 1400, fc88: 2500, mr291: 4000, supra3: 3800, gn87: 4500, z3290: 5500, r32: 14000, fd93: 7000, supra4: 12000,
   nsx91: 9000, r34: 16000, viper96: 18000, c964: 8000, ls1: 8000, tdi: 2000, k20: 5000, lt7: 60000, vtwin: 1800, la1: 1500,
   vette1: 7000, vette2: 9500, vette3: 9000, vette4: 5000, vette5: 8000, vette6: 10500, vette7: 13500, vette8: 17000, rabbit83: 600, rabbitpu: 1200,
-  caprice66: 3500, caprice85: 1200, caprice94: 4500, grandam73: 3000, grandam79: 1000, grandam87: 1800, grandam93: 1200, grandam01: 1200, insight00: 3000, odyssey10: 2200, lesabre98: 1200, ev1: 6000, horse: 0, boom: 0, buggy: 0, roadster26: 40000, cr250: 900, atc110: 300, mazdago: 1500, ginogo: 1500, crv97: 1500, beetle67: 900, beetle99: 1800, beetle13: 3200, crv03: 2500, crv07: 2800, explorer91: 1200, explorer98: 1800, alltrac91: 3500, brat85: 600, justy90: 500, wrx99: 6000, wrx16: 6500, wrc99: 30000, svx92: 3500, f15077: 1200, dmc81: 2500, forester11: 2000, metro90: 300};
+  caprice66: 3500, caprice85: 1200, caprice94: 4500, grandam73: 3000, grandam79: 1000, grandam87: 1800, grandam93: 1200, grandam01: 1200, insight00: 3000, odyssey10: 2200, lesabre98: 1200, ev1: 6000, horse: 0, boom: 0, buggy: 0, roadster26: 40000, cr250: 900, atc110: 300, mazdago: 1500, ginogo: 1500, crv97: 1500, beetle67: 900, beetle99: 1800, beetle13: 3200, crv03: 2500, crv07: 2800, explorer91: 1200, explorer98: 1800, aviator04: 3500, alltrac91: 3500, brat85: 600, justy90: 500, wrx99: 6000, wrx16: 6500, wrc99: 30000, svx92: 3500, f15077: 1200, dmc81: 2500, forester11: 2000, metro90: 300};
 // Maker families, for the labor: GM covers Chevrolet and Buick, Honda covers Acura, Chrysler covers Dodge and Ram
 const MAKER = {semi379: 'paccar', billtruck: 'bill', pickup: 'toyota', pickup4x4: 'toyota', celica: 'toyota', ae86: 'toyota', mr291: 'toyota', supra3: 'toyota', supra4: 'toyota', ram: 'chrysler', viper96: 'chrysler',
   civic88: 'honda', nsx91: 'honda', k20: 'honda', vtwin: 'honda', la1: 'gm', lt7: 'gm', miata90: 'mazda', fc88: 'mazda', fd93: 'mazda', s13: 'nissan', z3290: 'nissan', r32: 'nissan', r34: 'nissan',
   fox87: 'ford', camaro86: 'gm', gn87: 'gm', ls1: 'gm', vette1: 'gm', vette2: 'gm', vette3: 'gm', vette4: 'gm', vette5: 'gm', vette6: 'gm', vette7: 'gm', vette8: 'gm', gti84: 'vw', cabrio90: 'vw', cabrio01: 'vw', greta: 'vw', tdi: 'vw', rabbit83: 'vw', rabbitpu: 'vw',
-  caprice66: 'gm', caprice85: 'gm', caprice94: 'gm', grandam73: 'gm', grandam79: 'gm', grandam87: 'gm', grandam93: 'gm', grandam01: 'gm', insight00: 'honda', odyssey10: 'honda', lesabre98: 'gm', roadster26: 'tesla', ev1: 'gm', horse: 'horse', boom: 'horse', buggy: 'horse', cr250: 'honda', atc110: 'honda', mazdago: 'mazda', ginogo: 'mazda', crv97: 'honda', beetle67: 'vw', beetle99: 'vw', beetle13: 'vw', crv03: 'honda', crv07: 'honda', explorer91: 'ford', explorer98: 'ford', c964: 'porsche', alltrac91: 'toyota', brat85: 'subaru', justy90: 'subaru', wrx99: 'subaru', wrx16: 'subaru', wrc99: 'subaru', svx92: 'subaru', f15077: 'ford', dmc81: 'delorean', forester11: 'subaru', metro90: 'gm'};
+  caprice66: 'gm', caprice85: 'gm', caprice94: 'gm', grandam73: 'gm', grandam79: 'gm', grandam87: 'gm', grandam93: 'gm', grandam01: 'gm', insight00: 'honda', odyssey10: 'honda', lesabre98: 'gm', roadster26: 'tesla', ev1: 'gm', horse: 'horse', boom: 'horse', buggy: 'horse', cr250: 'honda', atc110: 'honda', mazdago: 'mazda', ginogo: 'mazda', crv97: 'honda', beetle67: 'vw', beetle99: 'vw', beetle13: 'vw', crv03: 'honda', crv07: 'honda', explorer91: 'ford', explorer98: 'ford', aviator04: 'ford', c964: 'porsche', alltrac91: 'toyota', brat85: 'subaru', justy90: 'subaru', wrx99: 'subaru', wrx16: 'subaru', wrc99: 'subaru', svx92: 'subaru', f15077: 'ford', dmc81: 'delorean', forester11: 'subaru', metro90: 'gm'};
 function swapPrice(body, eng) {
   const r = ROSTER.find(x => x.body === body), E = ENGINES[eng];
   const hard = (MAKER[eng] === MAKER[body] ? 1 : 1.8) + (E.diesel && !CARS[body].diesel ? 0.6 : 0);
@@ -2354,7 +2380,7 @@ const swapsFor = id => [id].concat(SWAPS[id] || []);
 // that only ever came as an automatic, that is an aftermarket conversion), 'auto' is a torque-converter automatic with
 // its own ratios (a factory option, or the factory fit), and 'dct' is the C8's dual-clutch, which shifts itself through
 // the car's own eight gears. Automatics are a little slower than the manual; the dual-clutch is quicker.
-const FACTORY_BOX = {svx92: 'auto', gn87: 'auto', caprice85: 'auto', caprice94: 'auto', crv07: 'auto', odyssey10: 'auto', lesabre98: 'auto', vette8: 'dct'};
+const FACTORY_BOX = {svx92: 'auto', gn87: 'auto', caprice85: 'auto', caprice94: 'auto', crv07: 'auto', odyssey10: 'auto', lesabre98: 'auto', aviator04: 'auto', vette8: 'dct'};
 const AUTO_BOX = {
   pickup: {gears: [2.45, 1.45, 1.0, 0.69]}, celica: {gears: [2.81, 1.55, 1.0, 0.69]}, ram: {gears: [2.45, 1.45, 1.0, 0.69], fd: 3.42},
   ae86: {gears: [2.45, 1.45, 1.0, 0.69]}, civic88: {gears: [2.53, 1.48, 1.0, 0.73]}, miata90: {gears: [2.84, 1.54, 1.0, 0.7]}, s13: {gears: [2.78, 1.54, 1.0, 0.69]},
@@ -2369,7 +2395,8 @@ const AUTO_BOX = {
   grandam87: {gears: [2.84, 1.6, 1.0]}, grandam93: {gears: [2.84, 1.6, 1.0]}, grandam01: {gears: [2.92, 1.57, 1.0, 0.71]},
   crv97: {gears: [2.72, 1.54, 1.0, 0.71]}, crv03: {gears: [2.72, 1.54, 1.0, 0.71]}, odyssey10: {gears: [2.697, 1.606, 1.071, 0.751, 0.562], fd: 4.31, name: 'five-speed automatic'}, lesabre98: {gears: [2.92, 1.57, 1.0, 0.7], fd: 2.86}, crv07: {gears: [2.652, 1.517, 1.037, 0.738, 0.566], fd: 4.6},
   brat85: {gears: [2.6, 1.55, 1.0], name: 'three-speed automatic'}, f15077: {gears: [2.46, 1.46, 1.0], name: 'Cruise-O-Matic three-speed automatic'}, dmc81: {gears: [2.5, 1.5, 1.0], name: 'three-speed automatic'}, svx92: {gears: [2.785, 1.545, 1.0, 0.694]}, forester11: {gears: [2.785, 1.545, 1.0, 0.694], fd: 4.444}, metro90: {gears: [2.733, 1.473, 1.0], name: 'three-speed automatic'},
-  explorer91: {gears: [2.47, 1.47, 1.0, 0.75]}, beetle99: {gears: [2.71, 1.44, 1.0, 0.74]}, explorer98: {gears: [2.47, 1.87, 1.47, 1.0, 0.75]}
+  explorer91: {gears: [2.47, 1.47, 1.0, 0.75]}, beetle99: {gears: [2.71, 1.44, 1.0, 0.74]}, explorer98: {gears: [2.47, 1.87, 1.47, 1.0, 0.75]},
+  aviator04: {gears: [3.22, 2.29, 1.55, 1.0, 0.71], name: 'five-speed automatic'}
 };
 const factoryBox = id => FACTORY_BOX[id] || 'manual';
 // Manual cars with a factory dual-clutch option (shifting through the car's own gears): the A5 Beetle's DSG
@@ -2496,7 +2523,7 @@ CARS.ram.sideShape = {paint: '#9e1b1f', track: 0.86, tw: 0.15, axles: [-1.9, 2.1
 // ABS and traction control, on the cars that had them as standard (optional extras are left off). The EV1 and the
 // Tesla keep their own traction control (in evTorque) and get ABS. The card's spec line says so
 const SAFETY = {
-  odyssey10: 'abs tcs', crv07: 'abs tcs', forester11: 'abs tcs', wrx16: 'abs tcs', beetle13: 'abs tcs', grandam01: 'abs tcs', supra4: 'abs tcs',
+  odyssey10: 'abs tcs', aviator04: 'abs tcs', crv07: 'abs tcs', forester11: 'abs tcs', wrx16: 'abs tcs', beetle13: 'abs tcs', grandam01: 'abs tcs', supra4: 'abs tcs',
   nsx91: 'abs tcs', vette4: 'abs tcs', vette5: 'abs tcs', vette6: 'abs tcs', vette7: 'abs tcs', vette8: 'abs tcs',
   crv97: 'abs', crv03: 'abs', lesabre98: 'abs', explorer98: 'abs', insight00: 'abs', caprice94: 'abs', svx92: 'abs', beetle99: 'abs', cabrio01: 'abs', grandam93: 'abs',
   z3290: 'abs', r32: 'abs', greta: 'abs', r34: 'abs', fd93: 'abs', c964: 'abs', ram: 'abs', ev1: 'abs', roadster26: 'abs'
@@ -3951,6 +3978,7 @@ Object.assign(SOUND, {
   beetle67: Object.assign({}, VOICE.flat6, {pk1: [95, 9], pk2: [260, 7], lope: 0.18, tick: 0.09, tickHz: 2600, gain: 0.9, rasp: 0.4}),
   beetle99: Object.assign({}, VOICE.twincam, {rasp: 0.7, tw: [2300, 4800], whistle: 1.1}), beetle13: Object.assign({}, VOICE.twincam, {rasp: 0.9, tw: [2400, 5000], whistle: 1.2, gain: 0.95}),
   explorer91: Object.assign({}, VOICE.v6, {lope: 0.16, pk1: [90, 8], gain: 1.0}), explorer98: Object.assign({}, VOICE.v6, {lope: 0.1, gain: 1.0}),
+  aviator04: Object.assign({}, VOICE.v8, {lope: 0.1, gain: 1.05, sub: 0.22}),   // the smooth four-cam 4.6
   ev1: {pk1: [150, 1], pk2: [400, 1], lp: [300, 0, 0], saw: 0, sq: 0, nbp: [400, 0], noise: [0, 0], lope: 0, tick: 0, gain: 0, rasp: 0},
   horse: {pk1: [150, 1], pk2: [400, 1], lp: [300, 0, 0], saw: 0, sq: 0, nbp: [400, 0], noise: [0, 0], lope: 0, tick: 0, gain: 0, rasp: 0},
   boom: {pk1: [150, 1], pk2: [400, 1], lp: [300, 0, 0], saw: 0, sq: 0, nbp: [400, 0], noise: [0, 0], lope: 0, tick: 0, gain: 0, rasp: 0},
@@ -4330,6 +4358,7 @@ const STARTERS = {
   lesabre98: {hz: 74, chug: 7, depth: 0.16, whine: 2800, whineLv: 0.09, time: 0.5, flare: 1.3},
   explorer91: {hz: 60, chug: 10, depth: 0.3, whine: 2300, whineLv: 0.09, time: 0.7, flare: 1.6},
   explorer98: {hz: 64, chug: 10, depth: 0.26, whine: 2500, whineLv: 0.09, time: 0.6, flare: 1.6},
+  aviator04: {hz: 66, chug: 13, depth: 0.22, whine: 2700, whineLv: 0.09, time: 0.55, flare: 1.7},
   ev1: {hz: 0, chug: 0, depth: 0, whine: 0, whineLv: 0, time: 0.01, flare: 0},
   horse: {hz: 0, chug: 0, depth: 0, whine: 0, whineLv: 0, time: 0.01, flare: 0}, boom: {hz: 0, chug: 0, depth: 0, whine: 0, whineLv: 0, time: 0.01, flare: 0}, buggy: {hz: 0, chug: 0, depth: 0, whine: 0, whineLv: 0, time: 0.01, flare: 0},
   roadster26: {hz: 0, chug: 0, depth: 0, whine: 0, whineLv: 0, time: 0.01, flare: 0},
@@ -9623,7 +9652,7 @@ function nightViaLights(cb) {
    right in front of them: they change lanes when they feel like it (with a late blinker, none, or the wrong one), crawl
    for no reason, stop dead, speed up, wobble in their lane, and now and then wander over the center line. You and the
    racers have to get round them. Hit one and it spins off, and you lose the speed you shared with it. */
-const NIGHT_TRAFFIC_CARS = ['metro90', 'caprice85', 'explorer91', 'explorer98', 'odyssey10', 'lesabre98', 'crv97', 'crv03', 'rabbit83', 'forester11', 'beetle99', 'grandam93', 'grandam87', 'pickup', 'ram', 'justy90'];
+const NIGHT_TRAFFIC_CARS = ['metro90', 'caprice85', 'explorer91', 'explorer98', 'aviator04', 'odyssey10', 'lesabre98', 'crv97', 'crv03', 'rabbit83', 'forester11', 'beetle99', 'grandam93', 'grandam87', 'pickup', 'ram', 'justy90'];
 const NIGHT_LANES = [-5.6, -1.9, 1.9, 5.6];
 function makeNightTraffic() {
   const n = LOWG() ? 40 : 64, L = ROUTE_LEN, bodies = NIGHT_TRAFFIC_CARS.filter(b => CARS[b]), cars = [];
@@ -13252,6 +13281,7 @@ const ROSTER = [
   {id: 'crv07', tier: 1, name: 'Honda CR-V (3rd generation)', year: 2007, hp: 166, kg: 1560, drive: 'AWD', price: 4500, body: 'crv07', paint: '#6b1e2a', years: [2007, 2011]},
   {id: 'explorer91', tier: 1, name: 'Ford Explorer Eddie Bauer', year: 1991, hp: 155, kg: 1850, drive: 'RWD', price: 1500, body: 'explorer91', paint: '#1f4a32', years: [1991, 1994]},
   {id: 'explorer98', tier: 1, name: 'Ford Explorer XLT', year: 1998, hp: 205, kg: 1950, drive: 'RWD', price: 1900, body: 'explorer98', paint: '#7a1f24', years: [1995, 2001]},
+  {id: 'aviator04', tier: 1, name: 'Lincoln Aviator', year: 2004, hp: 302, kg: 2250, drive: 'AWD', price: 4800, body: 'aviator04', paint: '#2e4a3c', years: [2003, 2005]},
   {id: 'brat85', tier: 1, name: 'Subaru BRAT', year: 1985, hp: 73, kg: 1000, drive: 'AWD', price: 1800, body: 'brat85', paint: '#a8823e', years: [1978, 1987]},
   {id: 'justy90', tier: 1, name: 'Subaru Justy 4WD', year: 1990, hp: 73, kg: 820, drive: 'AWD', price: 1100, body: 'justy90', paint: '#7c8a99', years: [1987, 1994]},
   {id: 'metro90', tier: 1, name: 'Geo Metro', year: 1990, hp: 55, kg: 740, drive: 'FWD', price: 700, body: 'metro90', paint: '#2f6fb0', years: [1989, 1994]},
@@ -13381,6 +13411,8 @@ const MAKE_BADGE = {
   Ford: '<ellipse cx="20" cy="20" rx="16" ry="10" fill="#1f3e8c" stroke="#d8d8d8" stroke-width="1.5"/><text x="20" y="23.5" font-size="10" font-style="italic" font-weight="700" text-anchor="middle" fill="#fff" font-family="Georgia,serif">Ford</text>',
   Chevrolet: '<path d="M4 16h11l2-4h6l-2 4h15l-4 8H22l-2 4h-6l2-4H4z" fill="#d9a420" stroke="#9a9a95" stroke-width="1"/>',
   Volkswagen: '<circle cx="20" cy="20" r="14" fill="#1f3e8c" stroke="#d8d8d8" stroke-width="2"/><path d="M13 11l7 13 7-13M10 18l5 11 5-8 5 8 5-11" fill="none" stroke="#fff" stroke-width="2"/>',
+  // a four-pointed star in a framed shield
+  Lincoln: '<rect x="10" y="6" width="20" height="28" rx="3" fill="none" stroke="#d8d8d8" stroke-width="1.6"/><path d="M20 9L22 20 20 31 18 20zM12.5 20L20 18 27.5 20 20 22z" fill="#d8d8d8"/>',
   Buick: '<g stroke="#d8d8d8" stroke-width="1"><path d="M8 10h7v8c0 3-3.5 5-3.5 5S8 21 8 18z" fill="#b51f24"/><path d="M16.5 14h7v8c0 3-3.5 5-3.5 5s-3.5-2-3.5-5z" fill="#e8e4da"/><path d="M25 18h7v8c0 3-3.5 5-3.5 5S25 29 25 26z" fill="#1f3e8c"/></g>',
   Dodge: '<path d="M8 27l6-14h5l-6 14zM19 27l6-14h5l-6 14z" fill="#c4161c"/><text x="20" y="35" font-size="5.5" font-weight="700" text-anchor="middle" fill="#d8d8d8" font-family="Arial,sans-serif">DODGE</text>',
   Pontiac: '<path d="M20 6l11 26-11-6-11 6z" fill="#c4161c" stroke="#d8d8d8" stroke-width="1.2"/><path d="M20 7v19" stroke="#d8d8d8" stroke-width="1.2"/>',
@@ -15408,7 +15440,7 @@ function addRaceItems(items, dist) {
 const DRIVERS = ['Dale', 'Rita', 'Kenji', 'Marco', 'Big Steve', 'Yuki', 'Darnell', 'Ingrid', 'Tommy', 'Lupe', 'Hank', 'Mei', 'Rusty', 'Priya', 'Vince', 'Sol', 'Dot', 'Nobu'];
 // For the championship rules: makes, sport-utilities, where the engine sits
 const JAPAN = ['Toyota', 'Honda', 'Mazda', 'Nissan', 'Subaru', 'Acura'];
-const SUVS = ['crv97', 'crv03', 'crv07', 'explorer91', 'explorer98', 'forester11'];
+const SUVS = ['crv97', 'crv03', 'crv07', 'explorer91', 'explorer98', 'aviator04', 'forester11'];
 const isTrucky = r => isTruck(r) || SUVS.includes(r.body);
 const midOrRear = r => !!(CARS[r.body] && (CARS[r.body].mid || CARS[r.body].rearEngine));
 // Trucks, for the Diesel Drag: the Toyota pickup, the Ram, the Rabbit Pickup and the Subaru BRAT
