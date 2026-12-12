@@ -8196,7 +8196,8 @@ const GLT = {ok: null, gl: null, cv: null, prog: null, tiles: new Map(), key: ''
 const GLT_T = 64, GLT_G = 32, GLT_N = 128, GLT_FAR = 240;
 const glFar = () => isTrailMap() ? 460 : GLT_FAR;   // (Boulder Canyon sees much further: its hills were cut off short against the sky)
 // Ground detail (2026-12-10). Each tile carries a second little texture (aux) beside its colors: the distance from each
-// texel to the road's center line, and how much it is shaded (tree shadows and creases in the ground). On the single-road
+// texel to the road's center line (R, signed, with G marking the texels near the road where it was worked out), and how
+// much it is shaded (A: tree shadows and creases in the ground). On the single-road
 // tracks (GLT_CRISP) the shader draws the asphalt, shoulders and painted lines from that distance, so their edges stay
 // sharp right up to the car instead of showing the road raster's half-meter steps; under the road the color texture holds
 // plain ground, so nothing blurry shows past the edge. A tiling noise texture (glDetailTex) adds grain near the camera
@@ -8300,7 +8301,10 @@ function glInit() {
             rc = mix(rc, uLine, edge); rk = mix(rk, 0.12, edge);
             if (uMode == 3) { float y = band(d, 0.05, 0.16, w); rc = mix(rc, uYel, y); rk = mix(rk, 0.12, y); }   // the double yellow
           }
-          float m = 1.0 - smoothstep(outer - w, outer + w, d);
+          // Only where the offset was worked out (x.g): the texture blends neighboring texels, and between the last one left of
+          // the road (offset code near 0) and the first far one (255) it passes through 128, the center line, which drew a
+          // thin ghost of the road out in the grass beside every road
+          float m = (1.0 - smoothstep(outer - w, outer + w, d)) * smoothstep(0.85, 0.99, x.g);
           col = mix(col, rc, m); k = mix(k, rk, m);
         }
         float near = 1.0 - smoothstep(10.0, 45.0, vFwd);
@@ -8392,21 +8396,21 @@ function glBakeTile(tx, ty, flags) {
   }
   const grid = (A, fx, fy) => { const i = Math.min(G - 1, Math.floor(fx)), j = Math.min(G - 1, Math.floor(fy)), tx2 = fx - i, ty2 = fy - j, W = G + 1;
     return (A[j * W + i] * (1 - tx2) + A[j * W + i + 1] * tx2) * (1 - ty2) + (A[(j + 1) * W + i] * (1 - tx2) + A[(j + 1) * W + i + 1] * tx2) * ty2; };
-  const px = new Uint8Array(N * N * 4), aux = new Uint8Array(N * N * 2), r = T / N;
+  const px = new Uint8Array(N * N * 4), aux = new Uint8Array(N * N * 4), r = T / N;
   const crisp = flags.crisp, H = crisp ? glSegHash() : null, det = GLT.detPx;
   const variety = !flags.snow && !isNightMap() && !isTrailMap();
   const bank = flags.pass ? [122, 116, 104] : flags.forest ? [98, 74, 48] : [126, 104, 76];
   const shade = new Float32Array(N * N).fill(1);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const wx = x0 + (i + 0.5) * r, wy = y0 + (j + 0.5) * r, o = (j * N + i) * 4, sf = surfaceAt(wx, wy);
-    let dCode = 255;   // (255: far from the road)
+    let dCode = 255, near = 0;   // (255: far from the road; near: this texel's offset was worked out)
     if (crisp && (sf || surfaceAt(wx + 0.75, wy) || surfaceAt(wx - 0.75, wy) || surfaceAt(wx, wy + 0.75) || surfaceAt(wx, wy - 0.75))) {
       // The signed offset from the center line (right +), from the nearest piece: signed, so it passes smoothly through zero
       // between texels and the center line comes out as clean as the edges. 6 cm steps about 128, so +/-7.6 m
       let b = 1e9, bg = null;
       const ci = Math.floor(wx / 16), cj = Math.floor(wy / 16);
       for (const g of H.get(ci * 65536 + cj) || []) { const dd = segDist(wx, wy, g.ax, g.ay, g.ax + g.dx * g.len, g.ay + g.dy * g.len); if (dd < b) { b = dd; bg = g; } }
-      if (bg) { const side = (wx - bg.ax) * -bg.dy + (wy - bg.ay) * bg.dx >= 0 ? 1 : -1; dCode = Math.max(1, Math.min(255, 128 + Math.round(side * b / 0.06))); }
+      if (bg) { const side = (wx - bg.ax) * -bg.dy + (wy - bg.ay) * bg.dx >= 0 ? 1 : -1; dCode = Math.max(1, Math.min(255, 128 + Math.round(side * b / 0.06))); near = 255; }
     }
     const ground = crisp ? 0 : sf;   // (on the crisp tracks the shader paints the road over plain ground)
     let c = groundRgb(wx, wy, flags, ground);
@@ -8418,7 +8422,7 @@ function glBakeTile(tx, ty, flags) {
     }
     px[o] = Math.min(255, c[0]); px[o + 1] = Math.min(255, c[1]); px[o + 2] = Math.min(255, c[2]);
     px[o + 3] = Math.round(255 * (flags.snow ? 0.3 : isNightMap() ? 0.35 : DET_K[ground] ?? 0.8));
-    aux[(j * N + i) * 2] = dCode;
+    aux[(j * N + i) * 4] = dCode; aux[(j * N + i) * 4 + 1] = near;
     if (variety) shade[j * N + i] = grid(aoA, i * G / N, j * G / N);
   }
   // Tree shadows: soft discs, dappled under the broadleaf trees, darker where crowns overlap
@@ -8434,7 +8438,7 @@ function glBakeTile(tx, ty, flags) {
       }
     }
   }
-  for (let p = 0; p < N * N; p++) aux[p * 2 + 1] = Math.round(255 * Math.max(0.4, Math.min(1, shade[p])));
+  for (let p = 0; p < N * N; p++) aux[p * 4 + 3] = Math.round(255 * Math.max(0.4, Math.min(1, shade[p])));
   const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW);
   const mk = (fmt, data) => {
     const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -8446,7 +8450,7 @@ function glBakeTile(tx, ty, flags) {
     gl.generateMipmap(gl.TEXTURE_2D);
     return tex;
   };
-  return {vb, tex: mk(gl.RGBA, px), aux: mk(gl.LUMINANCE_ALPHA, aux), used: GLT.frame, x0, y0};
+  return {vb, tex: mk(gl.RGBA, px), aux: mk(gl.RGBA, aux), used: GLT.frame, x0, y0};
 }
 function glDropTiles() { const gl = GLT.gl; for (const t of GLT.tiles.values()) { gl.deleteBuffer(t.vb); gl.deleteTexture(t.tex); gl.deleteTexture(t.aux); } GLT.tiles.clear(); }
 // Draw the ground with WebGL; false means "not available, use the ray march"
