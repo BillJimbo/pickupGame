@@ -8120,20 +8120,28 @@ function drawSnow(dt) {
   for (let k = 0; k < 3; k++) { ctx.lineWidth = widths[k]; ctx.stroke(paths[k]); }
   ctx.lineCap = 'butt';
 }
-// Tire smoke: puffs from both rear wheels while they spin, drifting back and up
+// Tire smoke: puffs from the driven wheels while they spin (the rears, the fronts on a front-drive car, all four with
+// all-wheel drive), drifting back and up, and from locked wheels. Placed at the model's own wheels (its axles and track).
 const TYRE_SMOKE = [];
+function smokeWheels(front) {
+  const sh = CARS[CFG.body] && (CARS[CFG.body].shape || CARS[CFG.body].sideShape) || {}, ax = sh.axles && sh.axles.length ? sh.axles : null;
+  const u = ax ? (front ? Math.max(...ax) : Math.min(...ax)) : front ? CFG.a : -CFG.b;
+  const v = sh.bike || (front && sh.trike) ? 0 : (sh.track || 0.8) + (sh.duals && !front ? (sh.tw || 0.12) : 0);
+  return v ? [[u, -v], [u, v]] : [[u, 0]];
+}
 function updateTyreSmoke(dt) {
   const c = Math.cos(S.h), s = Math.sin(S.h);
-  if (S.spin && S.engineOn) for (const side of [-1, 1]) {
-    if (Math.random() < 0.5) TYRE_SMOKE.push({
-      x: S.x - c * 1.6 - s * side * 0.95, y: S.y - s * 1.6 + c * side * 0.95, z: 0.35,
+  if (S.spin && S.engineOn) {
+    const spots = CFG.drive === 'awd' ? smokeWheels(true).concat(smokeWheels(false)) : smokeWheels(CFG.drive === 'front');
+    for (const [u, v] of spots) if (Math.random() < 0.5) TYRE_SMOKE.push({
+      x: S.x + c * u - s * v, y: S.y + s * u + c * v, z: 0.35,
       vx: -c * 2 + (Math.random() - 0.5) * 2, vy: -s * 2 + (Math.random() - 0.5) * 2,
       vz: 1 + Math.random() * 1.5, age: 0
     });
   }
   // Locked wheels on pavement smoke too: the fronts when the brakes lock them, the rears on a handbrake pull
-  if ((S.lockF || S.lockR) && !onDirt() && Math.abs(S.v) > 3) for (const [on, u] of [[S.lockF, CFG.a], [S.lockR, -CFG.b]]) if (on) for (const side of [-1, 1]) {
-    if (Math.random() < 0.35) TYRE_SMOKE.push({x: S.x + c * u - s * side * 0.8, y: S.y + s * u + c * side * 0.8, z: 0.3,
+  if ((S.lockF || S.lockR) && !onDirt() && Math.abs(S.v) > 3) for (const [on, front] of [[S.lockF, true], [S.lockR, false]]) if (on) for (const [u, v] of smokeWheels(front)) {
+    if (Math.random() < 0.35) TYRE_SMOKE.push({x: S.x + c * u - s * v, y: S.y + s * u + c * v, z: 0.3,
       vx: (Math.random() - 0.5) * 1.5, vy: (Math.random() - 0.5) * 1.5, vz: 0.6 + Math.random(), age: 0});
   }
   for (let i = TYRE_SMOKE.length - 1; i >= 0; i--) {
