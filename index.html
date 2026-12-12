@@ -7871,47 +7871,99 @@ function drawDust() {
   }
 }
 
-// Rain (S.rain, a wet race): a gray haze that thickens toward the horizon, then streaks falling across the screen,
-// leaning back with your speed. In the cockpit the dash is drawn over them, so they only show through the glass.
-const RAIN = [];
+// Rain and snow are real drops and flakes in the world, like the leaves: each has a place and a height and falls (rain
+// fast and straight, snow slowly, weaving), in a box round the camera that is thickest near it. One that reaches the
+// ground or is left behind comes back somewhere else in the box, so you drive into them and they rush past and away
+// instead of sliding with the view. Each is drawn as the streak it makes in a short exposure (WX_EXPO): its own fall plus
+// the camera's movement, so at speed the near ones streak toward you and the sides, standing still they fall straight.
+const RAIN = [], FLAKES = [], WX_EXPO = 0.035, WX_CAM = {x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0};
+// The camera's own speed, from how it moved since the last frame (a cut to a new spot is not a speed)
+function wxCamStep(dt) {
+  const C = WX_CAM;
+  if (dt > 0) {
+    const vx = (CAMX - C.x) / dt, vy = (CAMY - C.y) / dt, vz = (CAMZ - C.z) / dt;
+    if (Math.hypot(vx, vy, vz) < 150) { const k = Math.min(1, dt * 12); C.vx += (vx - C.vx) * k; C.vy += (vy - C.vy) * k; C.vz += (vz - C.vz) * k; }
+    else { C.vx = C.vy = C.vz = 0; }
+  }
+  C.x = CAMX; C.y = CAMY; C.z = CAMZ;
+}
+// A place in the box round the camera: fwd meters ahead (more of them near), spread wider further out, at a height
+// between the ground and above the top of the view
+// (top: a drop that reached the ground starts again at the top, so they stay spread evenly up and down)
+function wxSpawn(p, far, topUp, top) {
+  const c = Math.cos(CAMYAW), s = Math.sin(CAMYAW), fwd = 0.4 + Math.random() ** 1.5 * far, side = (Math.random() - 0.5) * (4 + fwd * 1.8);
+  p.x = CAMX + c * fwd - s * side; p.y = CAMY + s * fwd + c * side;
+  const g = elev(p.x, p.y), hi = Math.max(0.5, CAMZ - g + topUp + fwd * 0.5); p.z = g + (top ? hi * (0.9 + Math.random() * 0.1) : Math.random() * hi);
+}
+// Where a world point lands on the screen ([x, y, forward]), with a near plane close to the lens; null behind it
+function wxProj(x, y, z, near) {
+  const dx = x - CAMX, dy = y - CAMY, c = Math.cos(CAMYAW), s = Math.sin(CAMYAW), fwd = dx * c + dy * s;
+  if (fwd < near) return null;
+  return [VW / 2 + (dy * c - dx * s) * F / fwd, HOR + (CAMZ - z) * F / fwd, fwd];
+}
+// Inside your own car in the cockpit view nothing falls: drops nearer than the windshield are not drawn there
+const wxNear = () => VIEW === 'cockpit' ? 1.6 : 0.3;
 function drawRain(dt) {
   if (snowing()) return drawSnow(dt);
   const haze = ctx.createLinearGradient(0, HOR - VH * 0.25, 0, VH);
   const hz = isNightMap() ? [30, 28, 44] : [150, 158, 168];   // (at night the rain's haze is dark, with a little city glow)
   haze.addColorStop(0, `rgba(${hz},${0.5 * S.rain})`); haze.addColorStop(0.35, `rgba(${hz.map(v => v - 10)},${0.28 * S.rain})`); haze.addColorStop(1, `rgba(${hz.map(v => v - 22)},${0.12 * S.rain})`);
   ctx.fillStyle = haze; ctx.fillRect(0, 0, VW, VH);
-  const n = Math.round((LOWG() ? 100 : 260) * S.rain), lean = clamp(Math.abs(S.v) / 40, 0, 1) * 0.5;
+  wxCamStep(dt);
+  const n = Math.round((LOWG() ? 300 : 800) * S.rain), far = 28, near = wxNear(), C = WX_CAM, c = Math.cos(CAMYAW), s = Math.sin(CAMYAW);
   if (RAIN.length > n) RAIN.length = n;
-  while (RAIN.length < n) RAIN.push({x: Math.random() * VW, y: Math.random() * VH, l: 12 + Math.random() * 22, s: 0.8 + Math.random() * 0.6});
-  ctx.strokeStyle = 'rgba(205,215,228,0.38)'; ctx.lineWidth = 1; ctx.beginPath();
+  while (RAIN.length < n) { const d = {fall: 8 + Math.random() * 2.5}; wxSpawn(d, far, 6); RAIN.push(d); }
+  const wind = [0.8, 0.4];
+  // Two strokes: the far drops faint and thin, the near ones a little brighter
+  const paths = [new Path2D(), new Path2D()];
   for (const d of RAIN) {
-    d.y += 1100 * d.s * dt; d.x += (d.x - VW / 2) / VW * 600 * lean * dt;   // with speed the drops stream outward
-    if (d.y > VH || d.x < 0 || d.x > VW) { d.y = -d.l; d.x = Math.random() * VW; }
-    const lx = (d.x - VW / 2) / VW * d.l * lean * 2;
-    ctx.moveTo(d.x, d.y); ctx.lineTo(d.x + lx, d.y + d.l);
+    d.x += wind[0] * dt; d.y += wind[1] * dt; d.z -= d.fall * dt;
+    const dx = d.x - CAMX, dy = d.y - CAMY, fwd = dx * c + dy * s, lat = dy * c - dx * s;
+    if (fwd < -1 || fwd > far + 4 || Math.abs(lat) > 3 + fwd * 1.0) { wxSpawn(d, far, 6); continue; }
+    if (d.z < elev(d.x, d.y)) { wxSpawn(d, far, 6, true); continue; }
+    // The streak: where the drop is, and where it was against the camera a moment ago
+    const a = wxProj(d.x, d.y, d.z, near);
+    if (!a) continue;
+    const b = wxProj(d.x - (wind[0] - C.vx) * WX_EXPO, d.y - (wind[1] - C.vy) * WX_EXPO, d.z + (d.fall + C.vz) * WX_EXPO, near);
+    if (!b || a[0] < -50 || a[0] > VW + 50 || a[1] < -50 || a[1] > VH + 50) continue;
+    const P = paths[fwd < 6 ? 1 : 0];
+    P.moveTo(b[0], b[1]); P.lineTo(a[0], a[1]);
   }
-  ctx.stroke();
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(205,215,228,0.3)'; ctx.lineWidth = 1; ctx.stroke(paths[0]);
+  ctx.strokeStyle = 'rgba(215,224,236,0.42)'; ctx.lineWidth = 1.6; ctx.stroke(paths[1]);
+  ctx.lineCap = 'butt';
 }
-// Snow (rain on the mountain pass): a pale haze and flakes drifting down, weaving side to side, streaming outward and
-// growing as they rush past at speed
-const FLAKES = [];
+// Snow (rain on the mountain pass): a pale haze and flakes drifting down slowly, weaving side to side; they stream past
+// and streak at speed
 function drawSnow(dt) {
   const haze = ctx.createLinearGradient(0, HOR - VH * 0.3, 0, VH);
   haze.addColorStop(0, 'rgba(225,230,236,0.55)'); haze.addColorStop(0.4, 'rgba(215,220,228,0.25)'); haze.addColorStop(1, 'rgba(210,215,222,0.08)');
   ctx.fillStyle = haze; ctx.fillRect(0, 0, VW, VH);
-  const n = LOWG() ? 120 : 320, sp = clamp(Math.abs(S.v) / 30, 0, 1.4), t = performance.now() / 1000;
+  wxCamStep(dt);
+  const n = LOWG() ? 350 : 950, far = 34, EX = 0.015,   // (a shorter exposure than rain: a slow flake is a dot, a passing one a streak)
+    near = wxNear(), C = WX_CAM, t = performance.now() / 1000, c = Math.cos(CAMYAW), s = Math.sin(CAMYAW);
   if (FLAKES.length > n) FLAKES.length = n;
-  while (FLAKES.length < n) FLAKES.push({x: Math.random() * VW, y: Math.random() * VH, r: 0.8 + Math.random() * 2.2, s: 40 + Math.random() * 70, ph: Math.random() * 6});
-  ctx.fillStyle = 'rgba(250,252,255,0.85)'; ctx.beginPath();
+  while (FLAKES.length < n) { const f = {r: 0.012 + Math.random() * 0.02, fall: 0.8 + Math.random() * 0.7, ph: Math.random() * 6}; wxSpawn(f, far, 4); FLAKES.push(f); }
+  const wind = [0.6, 0.3];
+  ctx.strokeStyle = 'rgba(250,252,255,0.85)'; ctx.lineCap = 'round';
+  // Flakes in three sizes on screen, each size one stroke (a dot when still, a streak at speed)
+  const paths = [new Path2D(), new Path2D(), new Path2D()], widths = [1.4, 2.6, 4.4];
   for (const f of FLAKES) {
-    const ox = f.x - VW / 2, oy = f.y - HOR;
-    f.y += (f.s * (0.6 + f.r / 3) + oy * sp * 1.8) * dt;               // falling, and streaming outward with speed
-    f.x += (Math.sin(t * 1.3 + f.ph) * 18 + ox * sp * 1.8) * dt;      // weaving
-    if (f.y > VH || f.x < -10 || f.x > VW + 10) { f.x = VW / 2 + (Math.random() - 0.5) * VW * (sp > 0.2 ? 0.6 : 1.1); f.y = sp > 0.2 ? HOR + (Math.random() - 0.6) * VH * 0.3 : -5; }
-    const r = f.r * (1 + sp * Math.hypot(ox, oy) / VW * 1.5);
-    ctx.moveTo(f.x + r, f.y); ctx.arc(f.x, f.y, r, 0, Math.PI * 2);
+    const wx = Math.sin(t * 1.3 + f.ph) * 0.5, wy = Math.cos(t * 0.9 + f.ph * 1.7) * 0.3;   // weaving
+    f.x += (wind[0] + wx) * dt; f.y += (wind[1] + wy) * dt; f.z -= f.fall * dt;
+    const dx = f.x - CAMX, dy = f.y - CAMY, fwd = dx * c + dy * s, lat = dy * c - dx * s;
+    if (fwd < -1 || fwd > far + 4 || Math.abs(lat) > 3 + fwd * 1.0) { wxSpawn(f, far, 4); continue; }
+    if (f.z < elev(f.x, f.y)) { wxSpawn(f, far, 4, true); continue; }
+    const a = wxProj(f.x, f.y, f.z, near);
+    if (!a || a[0] < -50 || a[0] > VW + 50 || a[1] < -50 || a[1] > VH + 50) continue;
+    const b = wxProj(f.x - (wind[0] + wx - C.vx) * EX, f.y - (wind[1] + wy - C.vy) * EX, f.z + (f.fall + C.vz) * EX, near) || a;
+    const px = f.r * 2 * F / a[2], k = px < 1.8 ? 0 : px < 3.5 ? 1 : 2;
+    if (px < 0.6) continue;
+    paths[k].moveTo(b[0], b[1]); paths[k].lineTo(a[0] + 0.01, a[1]);
   }
-  ctx.fill();
+  for (let k = 0; k < 3; k++) { ctx.lineWidth = widths[k]; ctx.stroke(paths[k]); }
+  ctx.lineCap = 'butt';
 }
 // Tire smoke: puffs from both rear wheels while they spin, drifting back and up
 const TYRE_SMOKE = [];
@@ -12374,7 +12426,7 @@ function showIntro() {
   $('overlay').querySelector('.lbl').textContent = 'Test Track';
   showOverlay(CFG.name + ' on ' + mapName,
     `<p>Free drive: no clock, no laps and no penalties. Take it wherever you like.${S.rain ? (isPassMap() ? ' <b>It is snowing.</b>' : ' <b>It is raining.</b>') : ''}</p>${CFG.modNames.length ? '<p>Mods fitted: ' + CFG.modNames.join(', ') + '.</p>' : ''}
-     <p class="keys">{k:throttle} / ↑ throttle · {k:brake} / ↓ brake · {k:left} {k:right} / ← → steer · {k:clutch} or C hold clutch · {k:holdThr} tap to hold the throttle, tap again to release, hold to ease off · {k:holdClu} same for the clutch · ${gearKeys(Object.keys(CFG.ratios).length - 1)} gears, {k:rev} reverse, {k:neutral} neutral · {k:ebrake} e-brake · {k:crank} or Enter crank${CFG.nosHp ? ' · {k:x} nitrous' : ''}${CFG.thrusters ? ' · {k:x} air thrusters · {k:h} hop (hold to fly)' : ''}${CFG.rearAssist ? ' · {k:x} rear motor · {k:h} regen mode' : ''} · {k:units} mph or km/h · Backspace back to the garage · Esc or &#96; home · {k:fs} full screen · {k:view} change camera (cockpit, bumper, chase, trackside)</p>`,
+     <p class="keys">{k:throttle} / ↑ throttle · {k:brake} / ↓ brake · {k:left} {k:right} / ← → steer · {k:clutch} or C hold clutch · {k:holdThr} tap to hold the throttle, tap again to release, hold to ease off · {k:holdClu} same for the clutch · ${gearKeys(Object.keys(CFG.ratios).length - 1)} gears, {k:rev} reverse, {k:neutral} neutral · {k:ebrake} e-brake · {k:crank} or Enter crank${CFG.nosHp ? ' · {k:x} nitrous' : ''}${CFG.thrusters ? ' · {k:x} air thrusters · {k:h} hop (hold to fly)' : ''}${CFG.rearAssist ? ' · {k:x} rear motor · {k:h} regen mode' : ''} · {k:units} mph or km/h · Backspace back to the garage · Esc or &#96; home · {k:fs} full screen · {k:view} tap to change camera (cockpit, bumper, chase), hold for the trackside camera</p>`,
     'Begin', () => { $('overlay').hidden = true; log(CFG.horse && CFG.horse.biped ? 'Press {k:crank} to get Boom ready, then D ({k:g1}) and {k:throttle} to run.' : CFG.horse ? 'Press {k:crank} to gather the reins, then D ({k:g1}) and {k:throttle} to go.' : CFG.electric ? 'Press {k:crank} to switch it on, then D ({k:g1}) and go.' : 'Clutch in, then {k:crank} to crank.', 'warn'); if (CFG.thrusters) log('Compressed air: hold {k:x} for the thrusters, tap {k:h} to hop, hold {k:h} to fly ({k:left} and {k:right} steer). The AIR gauge refills by itself.', 'ok'); if (CFG.nosHp) log(`Nitrous fitted: hold {k:x} at full throttle above ${Math.round(nosArm() / 100) * 100} rpm.`, 'ok'); });
 }
 function showFinish() {
@@ -12665,7 +12717,7 @@ const ACTIONS = [['throttle', 'Throttle', 'KeyW'], ['brake', 'Brake / rein back'
   ['clutch', 'Clutch', 'ShiftLeft'], ['crank', 'Start / stop the engine', 'KeyI'], ['ebrake', 'E-brake / handbrake', 'Space'],
   ...[1, 2, 3, 4, 5, 6, 7, 8].map(n => ['g' + n, 'Gear ' + n, 'Digit' + n]), ['rev', 'Reverse', 'KeyR'], ['neutral', 'Neutral', 'KeyN'],
   ['x', 'Nitrous / thrusters / assist motor', 'KeyX'], ['h', 'Special ability', 'KeyH'], ['holdThr', 'Hold the throttle', 'KeyK'], ['holdClu', 'Hold the clutch', 'KeyJ'],
-  ['lights', 'Headlights on / off', 'KeyL'], ['view', 'Change camera', 'KeyV'], ['line', 'Racing line on / off', 'KeyG'], ['units', 'mph / km/h', 'KeyM'], ['fs', 'Full screen', 'KeyF']];
+  ['lights', 'Headlights on / off', 'KeyL'], ['view', 'Change camera (hold: trackside)', 'KeyV'], ['line', 'Racing line on / off', 'KeyG'], ['units', 'mph / km/h', 'KeyM'], ['fs', 'Full screen', 'KeyF']];
 const FIXED_KEYS = ['Escape', 'Backquote', 'Backspace', 'Enter', 'Tab', 'MetaLeft', 'MetaRight'];
 let KEYMAP = null, SET_CAPTURE = null;
 const bindOf = id => (SETTINGS.binds || {})[id] || ACTIONS.find(a => a[0] === id)[2];
@@ -12899,7 +12951,7 @@ addEventListener('keydown', e => {
     // H: the Tesla's hop; on Greta it switches her regen mode (the rear motor braking hard to charge) on or off
     case 'KeyH': if (e.repeat) break; if (CFG.partTime) transferKey(); else if (CFG.lowRange) lowRangeKey(); else if (CFG.horse && CFG.horse.biped) { /* Boom: held, it curls him into a ball (horseStride) */ } else if (CFG.rearAssist) { S.regenMode = !S.regenMode; log(S.regenMode ? 'Regen mode: the rear motor slows the car and charges the battery. Any throttle ends it.' : 'Regen mode off.', 'ok'); } else hop(); break;
     case 'KeyL': if (!e.repeat) lightsKey(); break;   // headlights on and off (the Celica's pop-ups)
-    case 'KeyV': if (S.tip) { S.tipCam = !S.tipCam; break; } VIEW = VIEW === 'cockpit' ? 'bumper' : VIEW === 'bumper' ? 'chase' : VIEW === 'chase' ? 'cinema' : 'cockpit'; camS = null; break;
+    case 'KeyV': if (S.tip) { S.tipCam = !S.tipCam; break; } VHOLD = {t0: performance.now(), on: false};   // (a tap switches, a hold shows the trackside camera: see vHoldStep) break;
     case 'KeyG': if (!e.repeat) { SETTINGS.line = SETTINGS.line === 'off' ? 'on' : 'off'; saveSettings(); log(SETTINGS.line === 'off' ? 'Racing line off.' : hasRacingLine() ? 'Racing line on: green flat out, yellow lift, red brake.' : 'Racing line on (not on this map).'); } break;
     case 'KeyM': toggleUnits(); break;
     case 'Backspace': if (LESSON !== null) showLessons(); else if ((RACE !== null || EVT !== null) && S.started && !S.finished) askQuitRace('races'); else if (CAREER_CAR) showCareer(RACE !== null || EVT !== null ? 'races' : 'garage'); else showGarage(); break;
@@ -12943,9 +12995,23 @@ function quitRace(dest) { PAUSED = false; if (EVT === -1) showGarage(); else if 
 
 /* ---------- main loop ---------- */
 let last = performance.now();
+// The camera key: a tap steps through cockpit, bumper and chase; held (over 0.35 s) it shows the cinematic trackside
+// camera for as long as it is down, then goes back to the view you were in
+let VHOLD = null;
+function vHoldStep(now) {
+  if (!VHOLD) return;
+  if (KEYS.KeyV) {
+    if (!VHOLD.on && now - VHOLD.t0 > 350) { VHOLD.on = true; VHOLD.prev = VIEW; VIEW = 'cinema'; camS = null; }
+    return;
+  }
+  if (VHOLD.on) VIEW = VHOLD.prev || 'cockpit';
+  else VIEW = VIEW === 'cockpit' ? 'bumper' : VIEW === 'bumper' ? 'chase' : 'cockpit';
+  camS = null; VHOLD = null;
+}
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
+  vHoldStep(performance.now());
   if (!S.finished && !PAUSED) {
     const n = Math.max(1, Math.ceil(dt / (1 / 120)));
     for (let i = 0; i < n; i++) physics(dt / n);
