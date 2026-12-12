@@ -12589,7 +12589,7 @@ function showIntro() {
   $('overlay').querySelector('.lbl').textContent = 'Test Track';
   showOverlay(CFG.name + ' on ' + mapName,
     `<p>Free drive: no clock, no laps and no penalties. Take it wherever you like.${S.rain ? (isPassMap() ? ' <b>It is snowing.</b>' : ' <b>It is raining.</b>') : ''}</p>${CFG.modNames.length ? '<p>Mods fitted: ' + CFG.modNames.join(', ') + '.</p>' : ''}
-     <p class="keys">{k:throttle} / ↑ throttle · {k:brake} / ↓ brake · {k:left} {k:right} / ← → steer · {k:clutch} or C hold clutch · {k:holdThr} tap to hold the throttle, tap again to release, hold to ease off · {k:holdClu} same for the clutch · ${gearKeys(Object.keys(CFG.ratios).length - 1)} gears, {k:down} {k:up} shift down / up, {k:rev} reverse, {k:neutral} neutral · {k:ebrake} e-brake · {k:crank} or Enter crank${CFG.nosHp ? ' · {k:x} nitrous' : ''}${CFG.thrusters ? ' · {k:x} air thrusters · {k:h} hop (hold to fly)' : ''}${CFG.rearAssist ? ' · {k:x} rear motor · {k:h} regen mode' : ''} · {k:units} mph or km/h · Backspace back to the garage · Esc or &#96; home · {k:fs} full screen · {k:view} tap to change camera (cockpit, bumper, chase), hold for the trackside camera</p>`,
+     <p class="keys">{k:throttle} / ↑ throttle · {k:brake} / ↓ brake · {k:left} {k:right} / ← → steer · {k:clutch} or C hold clutch · {k:holdThr} tap to hold the throttle, tap again to release, hold to ease off · {k:holdClu} same for the clutch · ${gearKeys(Object.keys(CFG.ratios).length - 1)} gears, {k:down} {k:up} shift down / up, {k:rev} reverse, {k:neutral} neutral · {k:ebrake} e-brake · {k:crank} or Enter crank${CFG.nosHp ? ' · {k:x} nitrous' : ''}${CFG.thrusters ? ' · {k:x} air thrusters · {k:h} hop (hold to fly)' : ''}${CFG.rearAssist ? ' · {k:x} rear motor · {k:h} regen mode' : ''} · {k:units} mph or km/h · Backspace back to the garage · Esc or &#96; home · {k:fs} full screen · {k:view} tap to change camera (cockpit, bumper, chase), hold to switch the trackside camera on or off</p>`,
     'Begin', () => { $('overlay').hidden = true; log(CFG.horse && CFG.horse.biped ? 'Press {k:crank} to get Boom ready, then D ({k:g1}) and {k:throttle} to run.' : CFG.horse ? 'Press {k:crank} to gather the reins, then D ({k:g1}) and {k:throttle} to go.' : CFG.electric ? 'Press {k:crank} to switch it on, then D ({k:g1}) and go.' : 'Clutch in, then {k:crank} to crank.', 'warn'); if (CFG.thrusters) log('Compressed air: hold {k:x} for the thrusters, tap {k:h} to hop, hold {k:h} to fly ({k:left} and {k:right} steer). The AIR gauge refills by itself.', 'ok'); if (CFG.nosHp) log(`Nitrous fitted: hold {k:x} at full throttle above ${Math.round(nosArm() / 100) * 100} rpm.`, 'ok'); });
 }
 function showFinish() {
@@ -12881,7 +12881,7 @@ const ACTIONS = [['throttle', 'Throttle', 'KeyW'], ['brake', 'Brake / rein back'
   ...[1, 2, 3, 4, 5, 6, 7, 8].map(n => ['g' + n, 'Gear ' + n, 'Digit' + n]), ['rev', 'Reverse', 'KeyR'], ['neutral', 'Neutral', 'KeyN'],
   ['up', 'Shift up', 'KeyE'], ['down', 'Shift down', 'KeyQ'],
   ['x', 'Nitrous / thrusters / assist motor', 'KeyX'], ['h', 'Special ability', 'KeyH'], ['holdThr', 'Hold the throttle', 'KeyK'], ['holdClu', 'Hold the clutch', 'KeyJ'],
-  ['lights', 'Headlights on / off', 'KeyL'], ['view', 'Change camera (hold: trackside)', 'KeyV'], ['line', 'Racing line on / off', 'KeyG'], ['units', 'mph / km/h', 'KeyM'], ['fs', 'Full screen', 'KeyF']];
+  ['lights', 'Headlights on / off', 'KeyL'], ['view', 'Change camera (hold: trackside on / off)', 'KeyV'], ['line', 'Racing line on / off', 'KeyG'], ['units', 'mph / km/h', 'KeyM'], ['fs', 'Full screen', 'KeyF']];
 const FIXED_KEYS = ['Escape', 'Backquote', 'Backspace', 'Enter', 'Tab', 'MetaLeft', 'MetaRight'];
 let KEYMAP = null, SET_CAPTURE = null;
 const bindOf = id => (SETTINGS.binds || {})[id] || ACTIONS.find(a => a[0] === id)[2];
@@ -13117,7 +13117,7 @@ addEventListener('keydown', e => {
     // H: the Tesla's hop; on Greta it switches her regen mode (the rear motor braking hard to charge) on or off
     case 'KeyH': if (e.repeat) break; if (CFG.partTime) transferKey(); else if (CFG.lowRange) lowRangeKey(); else if (CFG.horse && CFG.horse.biped) { /* Boom: held, it curls him into a ball (horseStride) */ } else if (CFG.rearAssist) { S.regenMode = !S.regenMode; log(S.regenMode ? 'Regen mode: the rear motor slows the car and charges the battery. Any throttle ends it.' : 'Regen mode off.', 'ok'); } else hop(); break;
     case 'KeyL': if (!e.repeat) lightsKey(); break;   // headlights on and off (the Celica's pop-ups)
-    case 'KeyV': if (S.tip) { S.tipCam = !S.tipCam; break; } VHOLD = {t0: performance.now(), on: false}; break;   // (a tap switches, a hold shows the trackside camera: see vHoldStep)
+    case 'KeyV': if (S.tip) { S.tipCam = !S.tipCam; break; } VHOLD = {t0: performance.now(), on: false}; break;   // (a tap switches, a hold turns the trackside camera on or off: see vHoldStep)
     case 'KeyG': if (!e.repeat) { SETTINGS.line = SETTINGS.line === 'off' ? 'on' : 'off'; saveSettings(); log(SETTINGS.line === 'off' ? 'Racing line off.' : hasRacingLine() ? 'Racing line on: green flat out, yellow lift, red brake.' : 'Racing line on (not on this map).'); } break;
     case 'KeyM': toggleUnits(); break;
     case 'Backspace': if (LESSON !== null) showLessons(); else if ((RACE !== null || EVT !== null) && S.started && !S.finished) askQuitRace('races'); else if (CAREER_CAR) showCareer(RACE !== null || EVT !== null ? 'races' : 'garage'); else showGarage(); break;
@@ -13161,17 +13161,20 @@ function quitRace(dest) { PAUSED = false; if (EVT === -1) showGarage(); else if 
 
 /* ---------- main loop ---------- */
 let last = performance.now();
-// The camera key: a tap steps through cockpit, bumper and chase; held (over 0.35 s) it shows the cinematic trackside
-// camera for as long as it is down, then goes back to the view you were in
-let VHOLD = null;
+// The camera key: a tap steps through cockpit, bumper and chase; a hold (over 0.35 s) switches the cinematic trackside
+// camera on, and it stays on after the key comes up. Holding it again (or a tap) goes back to the view you were in.
+let VHOLD = null, CINE_PREV = 'cockpit';
 function vHoldStep(now) {
   if (!VHOLD) return;
   if (KEYS.KeyV) {
-    if (!VHOLD.on && now - VHOLD.t0 > 350) { VHOLD.on = true; VHOLD.prev = VIEW; VIEW = 'cinema'; camS = null; }
+    if (!VHOLD.on && now - VHOLD.t0 > 350) {
+      VHOLD.on = true;
+      if (VIEW === 'cinema') VIEW = CINE_PREV; else { CINE_PREV = VIEW; VIEW = 'cinema'; }
+      camS = null;
+    }
     return;
   }
-  if (VHOLD.on) VIEW = VHOLD.prev || 'cockpit';
-  else VIEW = VIEW === 'cockpit' ? 'bumper' : VIEW === 'bumper' ? 'chase' : 'cockpit';
+  if (!VHOLD.on) VIEW = VIEW === 'cinema' ? CINE_PREV : VIEW === 'cockpit' ? 'bumper' : VIEW === 'bumper' ? 'chase' : 'cockpit';
   camS = null; VHOLD = null;
 }
 function frame(now) {
