@@ -2718,7 +2718,20 @@ const ovalBank = x => {   // tan of the banking at this x: full in the turns, ea
   const t = clamp(1 - Math.min(x, 400 - x) / 60, 0, 1);
   return Sx + (T - Sx) * t * t * (3 - 2 * t);
 };
+// The open world's way in (OVAL_GATE, only while the world is up): a gap in the outer wall halfway down the back straight
+// (y 200, x 200), and a road out through a cut under the stands, walled both sides (OVG.half from its middle), falling
+// gently from the track's edge to the parking lot at o 110. The plain Speedway map has no gate.
+let OVAL_GATE = false;
+const OVG = {x: 200, half: 6.5};
+const ovalGateRoadZ = (x, o) => 2 * OV_TRACK * ovalBank(x) * (1 - smooth01(7.3, 110, o));
 function ovalElev(x, y) {
+  if (OVAL_GATE && y > 206 && Math.abs(x - OVG.x) < OVG.half + 2) {   // the cut: the road, then a steep bank behind its walls
+    const zr = ovalGateRoadZ(x, y - 200), n = ovalElev0(x, y);
+    return zr + (n - zr) * smooth01(OVG.half, OVG.half + 2, Math.abs(x - OVG.x));
+  }
+  return ovalElev0(x, y);
+}
+function ovalElev0(x, y) {
   const o = ovalO(x, y).o;
   if (o <= -OV_TRACK) return 0;
   const tb = ovalBank(x), top = 2 * OV_TRACK * tb;
@@ -2727,6 +2740,7 @@ function ovalElev(x, y) {
   return o < 110 ? OV_BASE * (1 - smooth01(60, 110, o)) : 0;
 }
 function ovalSurface(x, y) {
+  if (OVAL_GATE && y > 206 && Math.abs(x - OVG.x) < OVG.half) { const d = Math.abs(x - OVG.x); return d < 3.7 ? 1 : d < 3.95 ? 3 : d < 4.2 ? 1 : 10; }   // the road out
   const o = ovalO(x, y).o;
   if (o < OV_INNER - 0.4) return o > -60 && o < -52 ? 9 : Math.floor((x + 600) / 14) % 2 ? 0 : 8;   // mown stripes, and the pit road
   if (o < OV_INNER) return 10;
@@ -2746,6 +2760,14 @@ function ovalPt(s, o) {
   else if (s < c) { cx = 400 - (s - b); cy = 200; nx = 0; ny = 1; }
   else { const t = Math.PI / 2 + (s - c) / R; nx = Math.cos(t); ny = Math.sin(t); cx = R * nx; cy = 100 + R * ny; }
   return [cx + nx * o, cy + ny * o];
+}
+// The arc length of the point on the oval's center line nearest (x, y) (ovalPt's inverse)
+function ovalS(x, y) {
+  const R = 100, a = 400, b = 400 + Math.PI * R, c = 800 + Math.PI * R;
+  if (x >= 0 && x <= 400) return y < 100 ? x : b + 400 - x;
+  if (x > 400) return a + (Math.atan2(y - 100, x - 400) + Math.PI / 2) * R;
+  let t = Math.atan2(y - 100, x); if (t < 0) t += 2 * Math.PI;
+  return c + (t - Math.PI / 2) * R;
 }
 // The airfield: a 2.4 km circuit marked out on an old airfield's runway and taxiways, flat and wide (12 m), with
 // long straights, a fast kink, a chicane in the middle, a hairpin at the east end and a long sweeper at the west
@@ -5155,9 +5177,26 @@ function nosTorque() {
 // 25%), it scrapes along losing speed, its spin is damped, and a real hit thumps and dents a career car's body.
 function ovalWalls(dt) {
   if (S.hz > 1.2 && CFG.thrusters) return;   // a flying Roadster clears them
-  const half = 0.95, w = ovalO(S.x, S.y), lim = w.o > 0 ? OV_OUTER - half : OV_INNER + half, over = w.o > 0 ? w.o - lim : lim - w.o;
+  const half = 0.95, w = ovalO(S.x, S.y);
+  let nx, ny, over;   // the way into the wall, and how far in
+  if (w.o <= 0) { over = OV_INNER + half - w.o; nx = -w.nx; ny = -w.ny; }
+  else if (!OVAL_GATE) { over = w.o - (OV_OUTER - half); nx = w.nx; ny = w.ny; }
+  else {
+    // In the open world the outer wall and the stands behind it are one solid band (to each stand's back wall), open only
+    // at the gate, whose cut is walled on both sides; a car is put back out of whichever face is nearest
+    const lo = OV_OUTER - half;
+    if (w.o <= lo) return;
+    const hi = ovalBack(ovalS(S.x, S.y)) + half, gh = OVG.half - half;
+    const gd = S.y > 200 && Math.abs(S.x - OVG.x) < 30 ? Math.abs(S.x - OVG.x) : 1e9;
+    if (gd < gh) return;   // in the cut
+    const inStands = w.o < hi, side = gd < gh + 3 && w.o < 112;
+    if (!inStands && !side) return;
+    const dIn = inStands ? w.o - lo : 1e9, dOut = inStands ? hi - w.o : 1e9, dSide = side ? gd - gh : 1e9;
+    if (dSide <= dIn && dSide <= dOut) { over = dSide; nx = Math.sign(S.x - OVG.x); ny = 0; }
+    else if (dIn <= dOut) { over = dIn; nx = w.nx; ny = w.ny; }
+    else { over = dOut; nx = -w.nx; ny = -w.ny; }
+  }
   if (over <= 0) return;
-  const nx = w.nx * (w.o > 0 ? 1 : -1), ny = w.ny * (w.o > 0 ? 1 : -1);   // the way into the wall
   S.x -= nx * over; S.y -= ny * over;
   const c = Math.cos(S.h), sn = Math.sin(S.h);
   let vx = S.v * c - S.vy * sn, vy = S.v * sn + S.vy * c;
@@ -7419,9 +7458,44 @@ function buildStadium() {
     if (gap > 10) towers.push(s1 + gap / 2);
     s = s1 + gap;
   }
+  if (OVAL_GATE) {   // the open world's gate: no stands over the cut, and no light tower beside it
+    const sg = ovalS(OVG.x, 260), g0 = sg - OVG.half - 1.5, g1 = sg + OVG.half + 1.5;
+    for (const sec of sections.splice(0)) {
+      if (sec.s1 <= g0 || sec.s0 >= g1) { sections.push(sec); continue; }
+      for (const [a, b] of [[sec.s0, g0], [g1, sec.s1]]) if (b - a > 8) sections.push(Object.assign({}, sec, {s0: a, s1: b, crowd: sec.crowd.filter(q => q[0] >= a && q[0] < b), tunnels: sec.tunnels.filter(t => t > a + 3 && t < b - 3)}));
+    }
+    for (let i = towers.length - 1; i >= 0; i--) if (Math.abs(towers[i] - sg) < OVG.half + 12) towers.splice(i, 1);
+  }
   const chunks = [];
   for (const sec of sections) for (let a = sec.s0; a < sec.s1 - 0.5; a += 20) chunks.push({sec, a, b: Math.min(sec.s1, a + 20), first: a === sec.s0, last: a + 20 >= sec.s1});
-  return {sections, chunks, towers};
+  return {sections, chunks, towers, gate: OVAL_GATE};
+}
+const stadium = () => (STADIUM && STADIUM.gate === OVAL_GATE) ? STADIUM : (STADIUM = buildStadium());
+// How far out the stands reach at arc length s (their back wall), or the outer wall where there is no stand
+function ovalBack(s) {
+  s = ((s % OVAL_L) + OVAL_L) % OVAL_L;
+  for (const sec of stadium().sections) if ((s >= sec.s0 && s < sec.s1) || (s + OVAL_L >= sec.s0 && s + OVAL_L < sec.s1)) return OV_STAND + sec.depth;
+  return OV_OUTER;
+}
+// The outer wall in pieces of about 6 m, leaving the gate open in the open world
+function ovalWallPieces() {
+  const out = [], sg = ovalS(OVG.x, 260), g0 = sg - OVG.half, g1 = sg + OVG.half;
+  for (let s = 0; s < OVAL_L; s += 6) {
+    const e = Math.min(s + 6, OVAL_L);
+    if (!OVAL_GATE || e <= g0 || s >= g1) out.push([s, e]);
+    else { if (s < g0) out.push([s, g0]); if (e > g1) out.push([g1, e]); }
+  }
+  return out;
+}
+// The gate's cut: its two concrete retaining walls, each face toward the road, from the road up to the stadium's level
+// (a meter over it beside the outer wall) or the ground behind, in 6 m pieces; each(x, y, pts, lit)
+function ovalGateWalls(each) {
+  if (!OVAL_GATE) return;
+  for (const sd of [-1, 1]) for (let o = 7; o < 110; o += 6) {
+    const o1 = Math.min(o + 6, 110), x = OVG.x + sd * OVG.half, top = q => q < 13 ? OV_BASE + 1.1 : ovalElev0(x + sd * 2.5, 200 + q) + 0.4;
+    const lit = 0.62 + 0.4 * Math.max(0, -sd * SUN_V[0]);
+    each(x, 200 + (o + o1) / 2, [[x, 200 + o, ovalGateRoadZ(x, o) - 0.2], [x, 200 + o1, ovalGateRoadZ(x, o1) - 0.2], [x, 200 + o1, top(o1)], [x, 200 + o, top(o)]], lit);
+  }
 }
 const shadeCol = (hex, l) => { const n = parseInt(hex.slice(1), 16); return `rgb(${Math.min(255, (n >> 16 & 255) * l) | 0},${Math.min(255, (n >> 8 & 255) * l) | 0},${Math.min(255, (n & 255) * l) | 0})`; };
 // A vertical quad on the oval from s0 to s1 at offset o, z0 to z1 above the ground there, lit by how it faces the sun
@@ -7509,11 +7583,10 @@ function drawPylon() {
   if (t) { const k = F / t[2]; ctx.fillStyle = '#f0c040'; for (let i = 0; i < 6; i++) ctx.fillRect(t[0] - 1.2 * k, t[1] + i * 2.6 * k, 2.4 * k, 1.4 * k); }
 }
 function addOvalItems(items, dist) {
-  if (!STADIUM) STADIUM = buildStadium();
-  for (let s = 0; s < OVAL_L; s += 6) for (const outer of [true, false]) {
-    const q = ovalPt(s + 3, outer ? OV_OUTER : OV_INNER), d = dist(q[0], q[1]);
-    if (d < 420) items.push({d, fn: () => drawWallSeg(s, s + 6, outer)});
-  }
+  stadium();
+  for (const [s0, s1] of ovalWallPieces()) { const q = ovalPt((s0 + s1) / 2, OV_OUTER), d = dist(q[0], q[1]); if (d < 420) items.push({d, fn: () => drawWallSeg(s0, s1, true)}); }
+  for (let s = 0; s < OVAL_L; s += 6) { const q = ovalPt(s + 3, OV_INNER), d = dist(q[0], q[1]); if (d < 420) items.push({d, fn: () => drawWallSeg(s, s + 6, false)}); }
+  ovalGateWalls((x, y, pts, lit) => { const d = dist(x, y); if (d < 420) items.push({d, fn: () => polyFill(pts.map(p => projZ(p[0], p[1], p[2])), shadeCol('#cfcabf', lit))}); });
   for (const ch of STADIUM.chunks) {
     const q = ovalPt((ch.a + ch.b) / 2, OV_STAND + ch.sec.depth * 0.4), d = dist(q[0], q[1]);
     // Always behind the walls, fence and cars (they are always outside the wall): on the curved ends a stand chunk can be
@@ -11079,12 +11152,12 @@ function glsTree(B, t, snow, low) {
 }
 // The speedway: its walls and fence (6 m pieces), then the stands, crowd and light towers, as the 2D drawing laid them out
 function glsStadium(B, low) {
-  if (!STADIUM) STADIUM = buildStadium();
+  stadium();
   const lit = (nx, ny) => 0.62 + 0.4 * Math.max(0, nx * SUN_V[0] + ny * SUN_V[1]);
   const shade = (c, l) => glsCol(c).map(v => v * l);
-  for (let s = 0; s < OVAL_L; s += 6) {
+  for (const [s, s6] of ovalWallPieces()) {
     // The outer wall, its blue band, the see-through catch fence, a post and the top rail
-    const a = ovalPt(s, OV_OUTER), b = ovalPt(s + 6, OV_OUTER), m = ovalPt(s + 3, OV_OUTER), top = OV_BASE + 1.1;
+    const a = ovalPt(s, OV_OUTER), b = ovalPt(s6, OV_OUTER), m = ovalPt((s + s6) / 2, OV_OUTER), top = OV_BASE + 1.1;
     const ea = 2 * OV_TRACK * ovalBank(a[0]), eb = 2 * OV_TRACK * ovalBank(b[0]), w = ovalO((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), l = lit(-w.nx, -w.ny);
     const face = (z0a, z0b, z1a, z1b) => [[a[0], a[1], z0a], [b[0], b[1], z0b], [b[0], b[1], z1b], [a[0], a[1], z1a]];
     B.obj(m[0], m[1], 420);
@@ -11092,9 +11165,12 @@ function glsStadium(B, low) {
     const inx = -w.nx * 0.03, iny = -w.ny * 0.03;   // (the band a little proud of the wall, toward the track)
     B.poly([[a[0] + inx, a[1] + iny, top - 0.25], [b[0] + inx, b[1] + iny, top - 0.25], [b[0] + inx, b[1] + iny, top - 0.05], [a[0] + inx, a[1] + iny, top - 0.05]], shade('#1d4f9c', l));
     B.poly(face(top, top, top + 3.5, top + 3.5), [200, 206, 214], 56);
-    const tx = (b[0] - a[0]) / 6, ty = (b[1] - a[1]) / 6;
+    const sl = Math.max(0.5, s6 - s), tx = (b[0] - a[0]) / sl, ty = (b[1] - a[1]) / sl;
     for (const [px, py] of [[tx * 0.05, ty * 0.05], [w.nx * 0.05, w.ny * 0.05]]) B.poly([[a[0] - px, a[1] - py, top], [a[0] + px, a[1] + py, top], [a[0] + px, a[1] + py, top + 3.5], [a[0] - px, a[1] - py, top + 3.5]], [154, 157, 162]);
     B.poly(face(top + 3.46, top + 3.46, top + 3.54, top + 3.54), [154, 157, 162]);
+  }
+  ovalGateWalls((x, y, pts, l) => { B.obj(x, y, 420); B.poly(pts, shade('#cfcabf', l)); });
+  for (let s = 0; s < OVAL_L; s += 6) {
     // The inner wall and its red band
     const c = ovalPt(s, OV_INNER), d = ovalPt(s + 6, OV_INNER), mi = ovalPt(s + 3, OV_INNER), wi = ovalO(mi[0], mi[1]), li = lit(wi.nx, wi.ny);
     const zc = elev(c[0], c[1]), zd = elev(d[0], d[1]);
@@ -15228,6 +15304,7 @@ const WORLD_SPECS = [
   {kind: 'airfield', name: 'Airfield', c: [10000, 4400], pad: 20, blend: 150, bounds: () => AIRF.bounds},
   {kind: 'strip', name: 'Drag strip', c: [10000, 5450], pad: 60, blend: 120},
   {kind: 'short', name: 'Motorsport park', c: [10600, 6550], pad: 60, blend: 150},
+  {kind: 'oval', name: 'Speedway', c: [8800, 6500], pad: 20, blend: 160, bounds: () => [-250, -160, 650, 360]},   // (with its gate, OVAL_GATE)
   {kind: 'trail', name: 'Boulder Canyon', c: [7600, 9300], pad: 80, blend: 300},
 ];
 // The Beltway: a four-lane ring road round the town, a rounded rectangle with gentle wanders (ringPts)
@@ -15265,6 +15342,7 @@ const WORLD_LINKS = [
   [{r: 'ring'}, {r: 'forest'}],   // up the valley from town
   [{r: 'ring'}, {r: 'trail'}],   // south over the river to the canyon
   [{r: 'short'}, {r: 'trail'}],
+  [{r: 'ring'}, {r: 'oval', at: [OVG.x, 330], dir: [0, 1]}],   // east to the speedway's gate (its road comes out through the back-straight stands)
 ];
 { const b = document.querySelector('#mapPick [data-map=world]'); if (b) b.insertAdjacentHTML('afterbegin', mapIcon('world')); }   // (Multiplayer's track button)
 // The land between the places: which kind of country is where (0-1 each), and its height
@@ -15584,6 +15662,7 @@ function ringPts() {
 // Build the world once: each region exactly as setMap leaves it for the Test Track, then the river, the Beltway and the
 // connecting roads
 function worldBuild() {
+  OVAL_GATE = true;   // (the speedway's gate, cut while the world is built and up)
   const t0 = performance.now(), W = {regions: [], dirt: false, ctx: null, trees: null, links: [], banner: null, rg: null};
   WORLD = W;
   MAP_KIND = '';   // (so setMap builds every map afresh)
@@ -15728,6 +15807,7 @@ function worldBuild() {
 // Entering the world (setMap('world')): build it the first time, then make the things the Test Track's maps clear
 // (setMap empties them) again in their regions: the canyon's boulders (none on the connecting roads), the rails, the cones
 function worldEnter() {
+  OVAL_GATE = true;
   if (!WORLD) worldBuild();
   ctxApply(WORLD.top);
   const T = WORLD.regions.find(R => R.kind === 'trail');
@@ -15740,7 +15820,7 @@ function worldEnter() {
   NOTCH_RAILS = null; AIRF_CONES = null; FANS = null;
 }
 // Leaving it (setMap to any other map): fresh arrays, so the next map's setup never empties a region's own
-function worldExit() { SEGS = []; DIRT_BALES = []; RM.d = null; LOC = null; GOX = GOY = 0; }
+function worldExit() { OVAL_GATE = false; SEGS = []; DIRT_BALES = []; RM.d = null; LOC = null; GOX = GOY = 0; }
 // The world's trees: each region's own (made in its own frame, moved into the world, kept to its own ground and off the
 // connecting roads), then the land's: dense fall woods to the northeast, pines climbing the mountains (none on the bare
 // rock), hedgerow trees between the farm fields, a few on the dry plains, almost none in the badlands, and a line of them
@@ -15852,6 +15932,7 @@ function worldItems(items, dist, glS) {
       if (k === 'lot') addLotItems(items, dist);
       if (k === 'dirt' || k === 'rally') addDirtItems(items, dist);
       if (k === 'notch') addNotchItems(items, dist);
+      if (k === 'oval' && !glS) addOvalItems(items, dist);
       if (k === 'airfield') addAirfieldItems(items, dist);
       if (k === 'willow') addWillowItems(items, dist, glS);
       if (k === 'trail') addTrailItems(items, dist, glS);
@@ -15869,6 +15950,7 @@ function worldItems(items, dist, glS) {
 // and its bridges
 function worldBake(B, low) {
   for (const R of WORLD.regions) withRegion(R, () => {
+    if (R.kind === 'oval') glsStadium(B, low);
     if (R.kind === 'willow') {
       const D = willowData();
       for (const h of D.houses) { B.obj(h.x, h.y, low ? 150 : 320); drawWillowHouse(h); }
