@@ -6125,9 +6125,10 @@ function physics(dt) {
   const Fzr0 = CFG.mass * 9.81 * CFG.a / CFG.wb, Fzf0 = CFG.mass * 9.81 - Fzr0;
   const FzfG = Fzf0 * Math.pow(Math.max(0.05, FzfL / Fzf0), 0.8), FzrG = Fzr0 * Math.pow(Math.max(0.05, FzrL / Fzr0), 0.8);
   // Friction circle: what sideways grip is left after longitudinal force
-  // On the front-drive Celica only part of the drive load counts against front grip, so the front can still steer under power
   // (a friction ellipse: the tires grip LONG_MU times harder along the car, so a force along it counts that much less)
-  const FxfC = ((FWD ? (Fd - Fra + Fb) / tm * (CFG.frontDriveShare ?? 0.5) : fS * (Fd - Fra + Fb) / tm) + Bf) * CFG.muF / muLF, FxrC = ((1 - fS) * (Fd - Fra + Fb) / tm + Fra + Br) / LONG_MU;
+  // (the whole of the front wheels' pull counts against their grip, as on a real tire: front-drive cars used to count only
+  // half of it so they could steer under power, but now the pull itself turns with the wheels, below)
+  const FxfC = (fS * (Fd - Fra + Fb) / tm + Bf) * CFG.muF / muLF, FxrC = ((1 - fS) * (Fd - Fra + Fb) / tm + Fra + Br) / LONG_MU;
   // Load transfer in a corner: the weight moves onto the outside tires, and a tire grips a little less per kilo the more
   // it carries, so an axle loses some of its total grip; the front, stiffer in roll, loses more. So a car has its full
   // front grip in ordinary turning and only near the limit does the nose run a little wide (CFG.llt: the share of front
@@ -6165,8 +6166,15 @@ function physics(dt) {
     S.tireUse = use;
     S.tread = Math.max(0, S.tread - (CFG.tireWear || 1) * (0.0045 * sp + 0.18 * Math.max(0, use - 0.55) ** 2 * sp + 0.06 * Math.min(Math.abs(S.ww - S.v), 15)) * dt * (S.rain ? 0.6 : 1));
   }
-  S.r += ((CFG.a * Fyf - CFG.b * Fyr) / CFG.Iz) * dt;
-  S.vy += ((Fyf + Fyr) / CFG.mass - Yr * Vx + bankLat) * dt;
+  // Driven front wheels push the way they point: turned into a bend, part of their pull is sideways and drags the nose
+  // round (how a front- or all-wheel-drive car claws through a corner on the throttle), and a little less of it is
+  // forward. Without it, flat out with the fronts spinning they only plowed straight on. The front's sideways total is
+  // still held to what its tires can carry (it gives back the grip the pull took, it never adds to it).
+  const FdrvF = !S.lockF && fS > 0 && Vx > 0.5 ? fade * fS * Math.max(0, Fd - Fra) : 0, FyCapF = CFG.muF * lltF * SG * FzfG;
+  const FyDrv = FdrvF ? clamp(Fyf + FdrvF * Math.sin(stF), -FyCapF, FyCapF) - clamp(Fyf, -FyCapF, FyCapF) : 0;
+  if (FdrvF) S.v -= FdrvF * (1 - Math.cos(stF)) / CFG.mass * dt;
+  S.r += ((CFG.a * (Fyf + FyDrv) - CFG.b * Fyr) / CFG.Iz) * dt;
+  S.vy += ((Fyf + FyDrv + Fyr) / CFG.mass - Yr * Vx + bankLat) * dt;
   S.r = clamp(S.r, -3, 3);
   S.vy = clamp(S.vy, -30, 30);
   S.h += S.r * dt;
