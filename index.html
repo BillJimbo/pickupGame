@@ -724,6 +724,9 @@ const GATES = {
   seq4: {slots: {0: [75, 108], 1: [75, 86], 2: [75, 64], 3: [75, 42], 4: [75, 20]}, lines: 'M75 20V108', labels: {0: 'N', 1: '1', 2: '2', 3: '3', 4: '4'}},
   // The Mazda-Go's three-speed with reverse
   h3: {slots: {0: [65, 60], '-1': [20, 30], 1: [50, 30], 2: [50, 90], 3: [80, 30]}, lines: 'M20 30V60M50 30V90M80 30V60M20 60H80'},
+  // Three on the tree: a column shift seen as an H with no fourth gear: reverse toward you and up, first toward you and
+  // down, second away and up, third away and down
+  col3: {slots: {0: [65, 60], '-1': [35, 30], 1: [35, 90], 2: [95, 30], 3: [95, 90]}, lines: 'M35 30V90M95 30V90M35 60H95'},
   // An automatic's selector: the same straight line (key 1 is drive)
   auto: {slots: {0: [75, 60], '-1': [75, 22], 1: [75, 98]}, lines: 'M75 22V98', labels: {'-1': 'R', 0: 'N', 1: 'D'}},
   r5: CARS.celica.gate,
@@ -1402,11 +1405,11 @@ Object.assign(CARS, {
   // Bill can fit the 427 FE "R-code" with two four-barrels, the engine that won Daytona in 1963.
   galaxie63: rosterCar('galaxie63', {
     fuel: 'carb',   // carbureted: no ECU, so its tuning is carb tuning
-    short: 'Galaxie', year: 1963, drive: 'rear', mass: 1760, r: 0.353, fd: 3.5, gears: [2.36, 1.78, 1.41, 1.0], rev: 2.41, gate: 'p4',
+    short: 'Galaxie', year: 1963, drive: 'rear', mass: 1760, r: 0.353, fd: 3.5, gears: [2.42, 1.61, 1.0], rev: 2.33, gate: 'col3', manualName: 'three-speed manual (on the column)',
     hp: 300, hpRpm: 4600, peakTq: 579, tqPeak: 2800, idle: 600, redline: 5000, gaugeMax: 6000, wb: 3.02, front: 0.56, cyl: 8, inertia: 3,
     grip: [0.737, 0.737], eyeH: 1.12, eyeHor: 0.45, paint: '#a3202a', lowFrac: 0.75, idleTq: 0.38, dragMul: 1.15,
-    engine: '390 FE V8 (Thunderbird Special, four-barrel): 300 hp at 4,600 rpm, 579 Nm at 2,800 rpm (gross)', note: 'A full-size Ford with a big FE and a floor four-speed. Long, soft, and quicker than it has any right to be. Brake early',
-    blurb: 'A 1963½ Galaxie 500 XL fastback: the sloped hardtop roof Ford built for NASCAR, red buckets and a console, a 390 V8 and a Borg-Warner four-speed.',
+    engine: '390 FE V8 (Thunderbird Special, four-barrel): 300 hp at 4,600 rpm, 579 Nm at 2,800 rpm (gross)', note: 'A full-size Ford with a big FE and three on the tree: first and reverse toward you, second and third away. Long, soft, and quicker than it has any right to be. Brake early',
+    blurb: 'A 1963½ Galaxie 500 XL fastback: the sloped hardtop roof Ford built for NASCAR, red buckets, a 390 V8 and a three-speed shifted on the column.',
     shape: {track: 0.76, tw: 0.12, axles: [-1.3, 1.72], hub: '#d8d8d2', parts: parts(
       full('p', -2.62, 1.0, 1.0, 0.3, 0.92), full('p', 1.0, 2.45, 1.0, 0.3, 0.9), nose(2.45, 2.6, 1.0, 0.3, 0.88, 0.5),
       full('c', 2.6, 2.64, 0.56, 0.5, 0.82), full('k', 2.64, 2.65, 0.52, 0.58, 0.62), full('k', 2.64, 2.65, 0.52, 0.69, 0.73),   // the wide grille, its slots
@@ -2458,10 +2461,25 @@ const CVT_OPTION = {
   justy90: {name: 'ECVT (continuously variable)', lo: 3.1, hi: 0.78, launch: 4600},
   wrx16: {name: 'CVT (Sport Lineartronic)', lo: 3.4, hi: 0.56, launch: 3200}
 };
+// Aftermarket manual swaps (box 'alt'): a different manual with its own ratios and shift gate, in place of the factory one.
+// The Galaxie's three on the tree can make way for a modern six-speed (a Tremec T-56 Magnum kit's ratios) on a floor
+// shifter, with a new crossmember, driveshaft and hydraulic clutch.
+const ALT_MANUAL = {
+  galaxie63: {gears: [2.66, 1.78, 1.3, 1.0, 0.8, 0.63], rev: 2.9, gate: 'l6', price: 3200, name: 'six-speed manual swap (Tremec)',
+    note: 'A modern six-speed on a floor shifter: a closer first, two overdrives for the highway, and a new crossmember, driveshaft and hydraulic clutch to fit it.'}
+};
+// The gears a transmission runs before any gearing parts: an aftermarket manual's own, or the car's
+function baseRatios(id, box) {
+  const A = box === 'alt' && ALT_MANUAL[id];
+  if (!A) return CARS[id].ratios;
+  const r = {}; A.gears.forEach((g, i) => { r[i + 1] = g; }); r.R = A.rev; return r;
+}
+const isManualBox = box => box === 'manual' || box === 'alt';
 // The transmissions a car can have: its factory one first, then the factory automatic option, or a manual conversion
 function boxesFor(id) {
   const f = factoryBox(id), out = [f];
   if (f !== 'manual') out.push('manual');
+  if (ALT_MANUAL[id]) out.push('alt');
   if (f === 'manual' && AUTO_BOX[id]) out.push('auto');
   if (f === 'manual' && DCT_OPTION[id]) out.push('dct');
   if (f === 'manual' && CVT_OPTION[id]) out.push('cvt');
@@ -2474,14 +2492,16 @@ function boxName(id, box) {
   if (box === 'auto') return AUTO_BOX[id].name || `${N}-speed automatic`;
   if (box === 'dct') return `${N}-speed dual-clutch`;
   if (box === 'cvt') return CVT_OPTION[id].name;
-  return factoryBox(id) === 'manual' ? `${N}-speed manual` : `${N}-speed manual conversion`;
+  if (box === 'alt') return ALT_MANUAL[id].name;
+  return factoryBox(id) === 'manual' ? CARS[id].manualName || `${N}-speed manual` : `${N}-speed manual conversion`;
 }
 // Fitting a different transmission: a factory automatic option is a straightforward swap; a manual into a car that never had
 // one needs a bellhousing, a clutch pedal, a shifter hole and a custom driveshaft
-const boxPrice = (id, box) => box === 'manual' ? 1800 : box === 'dct' ? 1500 : 900;   // a CVT: as an automatic option
+const boxPrice = (id, box) => box === 'alt' ? ALT_MANUAL[id].price : box === 'manual' ? 1800 : box === 'dct' ? 1500 : 900;   // a CVT: as an automatic option
 // What a transmission swap does to the live settings (after the parts): the gears, the selector, and how it drives
 function applyBox(id, box) {
-  CFG.box = box; CFG.dct = box === 'dct'; CFG.auto = box !== 'manual'; CFG.cvt = box === 'cvt' ? CVT_OPTION[id] : null;
+  CFG.box = box; CFG.dct = box === 'dct'; CFG.auto = !isManualBox(box); CFG.cvt = box === 'cvt' ? CVT_OPTION[id] : null;
+  if (box === 'alt') { CFG.ratios = Object.assign({}, baseRatios(id, box)); CFG.gate = GATES[ALT_MANUAL[id].gate]; return; }
   if (box === 'manual') return;
   CFG.gate = GATES.auto;
   if (box === 'auto') {
@@ -14224,10 +14244,10 @@ function fiStat(body, eng, key) {
 // drive adjustable; the racing transmission (stage 3) makes every gear adjustable too. Each gear shows its top speed at the
 // redline. resetAttr is the attribute the Reset button carries (Bill's Shop and Test Track handle it differently).
 function gearPanel(body, m, resetAttr) {
-  const gs = gearSet(body, m), C = CARS[body], all = PART_TIERS.transmission.tiers[tierOf(m.transmission)].custom;
+  const gs = gearSet(body, m), C = CARS[body], B = baseRatios(body, boxOf(body, m)), all = PART_TIERS.transmission.tiers[tierOf(m.transmission)].custom;
   const slider = (key, val, lo, hi) => `<input type="range" data-gear="${key}" min="${lo.toFixed(2)}" max="${hi.toFixed(2)}" step="0.01" value="${val}">`;
   let rows = `<div class="gr-row"><span>Final drive</span>${slider('fd', gs.fd, C.fd * 0.6, C.fd * 1.6)}<b data-gv="fd">${gs.fd.toFixed(2)}</b><div class="gr-bar" style="visibility:hidden"></div><span></span></div>`;
-  for (let g = 1; g <= gs.n; g++) rows += `<div class="gr-row"><span>Gear ${g}</span>${all ? slider(g, gs.ratios[g], C.ratios[g] * 0.7, C.ratios[g] * 1.35) : '<span></span>'}
+  for (let g = 1; g <= gs.n; g++) rows += `<div class="gr-row"><span>Gear ${g}</span>${all ? slider(g, gs.ratios[g], B[g] * 0.7, B[g] * 1.35) : '<span></span>'}
     <b data-gv="${g}">${gs.ratios[g].toFixed(2)}</b><div class="gr-bar"><i data-gb="${g}"></i></div><span data-gs="${g}"></span></div>`;
   return `<div class="bs-gears"><div class="cr-row"><b>Gearing</b><button type="button" class="cr-btn ghost" ${resetAttr}>Reset</button></div>
     <div class="sub">${all ? 'Every gear and the final drive are yours to set.' : 'The final drive is yours to set. The racing transmission (stage 3) opens up every gear.'}
@@ -14398,8 +14418,8 @@ function crBill() {
         note: ENGINES[k].spec + '.' + (n ? ` Engine ${fmt$(swapPrice(r.body, k).engine)}, fitting ${fmt$(swapPrice(r.body, k).labor)}.` : ''), fitted: eng === k, label: n ? 'SWAP' : 'ORIGINAL'}))
     : CR_PART_CAT === 'box'
     ? boxes.map((k, n) => ({key: k, n: n ? 3 : 0, name: boxName(r.body, k) + (n ? '' : ' (factory)'), icon: 'gearbox', price: n ? boxPrice(r.body, k) * tm : 0,
-        stat: k === 'dct' ? 'Shifts itself, quicker than you' : k === 'auto' ? 'Shifts itself, a little slower' : 'You shift: quicker, more fun',
-        note: k === 'manual' ? (n ? 'An aftermarket manual conversion: a clutch pedal, a shifter and a lot of fabrication.' : 'Three pedals, as it left the factory.')
+        stat: k === 'dct' ? 'Shifts itself, quicker than you' : k === 'auto' ? 'Shifts itself, a little slower' : k === 'alt' ? 'You shift: six gears, two overdrives' : 'You shift: quicker, more fun',
+        note: k === 'alt' ? ALT_MANUAL[r.body].note : k === 'manual' ? (n ? 'An aftermarket manual conversion: a clutch pedal, a shifter and a lot of fabrication.' : 'Three pedals, as it left the factory.')
           : k === 'auto' ? (n ? 'The factory automatic option: no clutch, R, N and D, and a torque converter that blunts the pull a little.' : 'As it left the factory: no clutch, R, N and D.')
           : 'The factory dual-clutch: shifts in a tenth of a second.', fitted: boxCur === k, label: n ? 'SWAP' : 'FACTORY'}))
     : CR_PART_CAT === 'fi'
@@ -18062,9 +18082,9 @@ const PART_TIERS = {
 // top gear: ratio' = top x (ratio / top)^close). A hand-set final drive (m.gearTune.fd) counts from stage 1, hand-set
 // gears (m.gearTune.r) only with the racing transmission.
 function gearSet(id, m) {
-  const C = CARS[id], t = PART_TIERS.transmission.tiers[tierOf(m && m.transmission)], n = Object.keys(C.ratios).length - 1;
-  const top = C.ratios[n], ratios = {};
-  for (let g = 1; g <= n; g++) ratios[g] = +(top * Math.pow(C.ratios[g] / top, t.close || 1)).toFixed(3);
+  const C = CARS[id], t = PART_TIERS.transmission.tiers[tierOf(m && m.transmission)], B = baseRatios(id, boxOf(id, m)), n = Object.keys(B).length - 1;
+  const top = B[n], ratios = {};
+  for (let g = 1; g <= n; g++) ratios[g] = +(top * Math.pow(B[g] / top, t.close || 1)).toFixed(3);
   let fd = +(C.fd * (t.fd || 1)).toFixed(3);
   const tune = m && m.gearTune;
   if (tune && tierOf(m.transmission) && tune.fd) fd = tune.fd;
@@ -18369,8 +18389,8 @@ function applyMods(id, mm) {
   if (wt.mass) { CFG.mass *= wt.mass; CFG.Iz *= wt.mass; }   // lighter: quicker, stops shorter, turns in quicker
   CFG.suspCg = su.cg || 1; CFG.suspPitch = su.pitch || 1; CFG.suspDirt = su.dirt || 1;
   const box = boxOf(id, m);
+  applyBox(id, box);   // (first, so the gearing parts work on an aftermarket manual's own gears)
   if (tierOf(m.transmission) && box !== 'auto') { const gs = gearSet(id, m); CFG.fd = gs.fd; Object.assign(CFG.ratios, gs.ratios); }   // a torque-converter automatic keeps its own gears
-  applyBox(id, box);
   // ECU tuning: more power and a higher limit. An engine with no limiter (the 22R) instead revs higher before its valves
   // float with most upgrades: freer breathing (exhaust), a lighter flywheel, the tune (timing and valve springs), and
   // any forced induction (the kits come with stronger valve springs)
