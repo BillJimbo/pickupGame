@@ -2,7 +2,8 @@
 // The houses, trees, fences, parked cars and mailboxes, built the first time the map is used
 let WILLOW = null;
 const WB_STYLES = ['ranch', 'colonial', 'cape', 'split', 'bungalow', 'modern'];
-const WB_PARKED = ['lesabre98', 'odyssey10', 'crv03', 'crv97', 'explorer98', 'aviator04', 'forester11', 'civic88', 'grandam01', 'cabrio01', 'beetle99', 'wrx16', 'caprice85', 'insight00', 'pickup', 'f15077', 'miata90', 'vette5', 'camaro86'];
+const WB_PARKED = ['lesabre98', 'odyssey10', 'crv03', 'crv97', 'explorer98', 'aviator04', 'forester11', 'civic88', 'grandam01', 'cabrio01', 'beetle99', 'wrx16', 'caprice85', 'insight00', 'pickup', 'f15077', 'miata90', 'vette5', 'camaro86']
+  .concat(carDefsWith('parked'));   // (+ defineCar's parked: true)
 function willowData() {
   if (WILLOW) return WILLOW;
   const rnd = seeded(5150), pick = a => a[Math.floor(rnd() * a.length)];

@@ -88,7 +88,9 @@ body.snes canvas{image-rendering:crisp-edges;image-rendering:pixelated}
 .cr-empty{color:var(--dim);font-size:13px;padding:20px 0}
 /* Bill's Shop: icon tiles for the workshop, a row of tuning categories, then the chosen category's tiers side by side */
 .ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:middle}
-.t0{--tc:#8c8170}.t1{--tc:#95c46e}.t2{--tc:#4fa3d9}.t3{--tc:#e2552f}.t4{--tc:#c08ad8}
+.t0{--tc:#8c8170}.t1{--tc:#95c46e}.t2{--tc:#4fa3d9}.t3{--tc:#e2552f}.t4{--tc:#c08ad8}.t5{--tc:#e8c547}
+/* Cosmetic mods (405-cosmetics.js): their Test Track panel under the tuning one, and the shop rig's summary line */
+.tt-cosm{margin-top:6px}.tt-csum{font-size:11.5px;color:var(--dim);margin:2px 0 6px}.bs-csum{margin:0 0 8px}
 .bs-h{font:700 22px/1.1 "Barlow Condensed",Impact,sans-serif;margin:18px 0 10px;display:flex;align-items:center;gap:8px;letter-spacing:.02em}
 .bs-h .ic{color:var(--accent)}
 .bs-svc{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
@@ -317,6 +319,46 @@ details[open]>.tt-modbtn::after{content:'▾'}
 .car-card .tt-paint .sw{width:22px;height:22px;min-width:0;padding:0;margin:0;border-radius:50%;border:2px solid rgba(232,228,218,.3);cursor:pointer;align-self:center}
 .car-card .tt-paint .sw:hover{border-color:#e8e4da}
 .car-card .tt-paint .sw.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+/* Car browser families (395-car-browser.js): a stacked card per model family that opens full width onto its models */
+.car-fam{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0;position:relative;
+  margin:0 10px 10px 0;box-shadow:5px 5px 0 -1px #18140f,5px 5px 0 0 var(--line),10px 10px 0 -1px #120f0b,10px 10px 0 0 var(--line)}
+.car-fam:hover{border-color:#5a4d38}
+.fam-head{display:flex;flex-direction:column;align-items:stretch;gap:8px;width:100%;margin:0;padding:0;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.fam-pic svg{width:100%;height:auto;display:block;background:#1d1812;border-radius:3px}
+.fam-txt{display:flex;flex-direction:column;gap:3px;min-width:0}
+.fam-name{font:700 24px/1.1 "Barlow Condensed",Impact,sans-serif}
+.fam-figs{font-size:12.5px;color:var(--dim)}
+.fam-tog{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--accent);border-radius:3px;color:var(--accent);
+  background:rgba(240,169,58,.1);font:600 12px/1 "IBM Plex Mono",monospace;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.fam-tog::after{content:'▸';font-size:14px}
+.fam-head:hover .fam-tog{background:rgba(240,169,58,.2)}
+.fam-gens{display:flex;flex-wrap:wrap;gap:4px}
+.fam-gens button{display:inline-flex;align-items:baseline;gap:5px;margin:0;padding:3px 8px;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:3px;font-size:11.5px}
+.fam-gens button small{color:var(--dim);font-size:10.5px}
+.fam-gens button:hover{border-color:var(--accent);color:var(--accent)}
+.fam-gens button.fav::before{content:'★';color:#f0c040}
+.fam-gens button.locked{opacity:.45}
+.fam-star{position:absolute;top:20px;right:20px;z-index:1;width:16px;height:16px;color:#f0c040;display:none;pointer-events:none}
+.fam-star svg{width:16px;height:16px;display:block}
+.car-fam.fav .fam-star{display:block}
+.car-fam.locked .fam-name{font-size:40px;color:var(--dim)}
+.car-fam.locked .fam-pic svg{background:#2a241d}
+.car-fam.locked .fam-tog{border-color:var(--line);color:var(--dim);background:transparent}
+.car-fam.open{grid-column:1/-1;margin:0;box-shadow:none;border-color:var(--accent)}
+.car-fam.open .fam-head{flex-direction:row;align-items:center;gap:16px}
+.car-fam.open .fam-pic{width:180px;flex:none}
+.car-fam.open .fam-txt{flex:1}
+.car-fam.open .fam-tog{align-self:center}
+.car-fam.open .fam-tog::after{content:'▾'}
+.car-fam.open .fam-star{top:14px;right:14px}
+.fam-cars{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;padding-top:12px;border-top:1px solid var(--line)}
+.fam-cars .car-card{background:rgba(10,8,6,.45)}
+.car-gen{font:500 11px/1.2 "IBM Plex Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);display:flex;gap:8px;margin-top:2px}
+.car-gen span{color:var(--dim)}
+.car-card:focus{outline:none}
+.car-card:focus-visible,.car-card.flash{animation:cbflash 1.6s ease-out}
+@keyframes cbflash{0%,40%{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}100%{border-color:var(--line);box-shadow:none}}
+@media (max-width:560px){.car-fam.open .fam-head{flex-direction:column;align-items:stretch}.car-fam.open .fam-pic{width:auto}}
 button{font:500 13px "IBM Plex Mono",monospace;background:var(--accent);color:#1a1200;border:0;padding:9px 16px;cursor:pointer;border-radius:3px;margin-top:6px}
 button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .slot{fill:transparent;stroke:none;cursor:pointer}
@@ -326,3 +368,33 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
   #pedals{transform-origin:right bottom}
   #stats{width:180px}
 }
+/* The dyno panel (406-dyno.js): tabs, charts drawn on canvas, their legends and the figures under them */
+.dyno{display:flex;flex-direction:column;gap:8px;margin:10px 0 12px;padding-top:10px;border-top:1px solid var(--line);min-width:0}
+.dyno.dyno-shop{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:12px;margin:0 0 8px}
+.tt-dyno{margin-top:6px}
+.dyno .dy-tabs{display:flex;gap:3px;flex-wrap:wrap}
+.dyno .dy-tabs button,.dyno .dy-ax button{margin:0;padding:5px 10px;background:transparent;color:var(--dim);border:1px solid var(--line);border-radius:3px;font:500 11px/1 "IBM Plex Mono",monospace;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;box-shadow:none;align-self:auto}
+.dyno .dy-ax button{padding:3px 7px;font-size:10px}
+.dyno .dy-tabs button:hover,.dyno .dy-ax button:hover{border-color:var(--accent);color:var(--accent)}
+.dyno .dy-tabs button[aria-selected="true"],.dyno .dy-ax button[aria-pressed="true"]{background:var(--accent);color:#1a1200;border-color:var(--accent)}
+.dyno button:focus-visible,.dy-cv:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.dy-ax{display:inline-flex;gap:3px}
+.dy-body{display:flex;flex-direction:column;gap:8px;min-width:0}
+.dy-body:focus{outline:none}
+.dy-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.car-card .dy-grid{grid-template-columns:minmax(0,1fr)}
+.dy-fig{margin:0;display:flex;flex-direction:column;gap:4px;min-width:0}
+.dy-fig figcaption{font:500 11px/1.2 "IBM Plex Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:20px}
+canvas.dy-cv{position:static;inset:auto;image-rendering:auto;width:100%;height:210px;display:block;background:#1a1611;border-radius:3px;cursor:crosshair;touch-action:pan-y}
+.dyno-shop canvas.dy-cv{height:270px}
+.dy-leg{display:flex;flex-wrap:wrap;gap:3px 10px;font-size:11px;color:var(--dim)}
+.dy-leg span{display:inline-flex;align-items:center;gap:5px}
+.dy-leg i{display:inline-block;width:16px;height:0}
+.dy-tab{width:100%;border-collapse:collapse;font-size:11.5px;font-variant-numeric:tabular-nums}
+.dy-tab th,.dy-tab td{padding:3px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.dy-tab th:first-child,.dy-tab td:first-child{text-align:left;color:var(--dim);font-weight:400;white-space:normal}
+.dy-tab th{font:500 9.5px/1.2 "IBM Plex Mono",monospace;letter-spacing:.1em;color:var(--dim)}
+.dy-tab td.up{color:var(--ok)}
+.dy-tab td.dn{color:var(--bad)}
+.dy-note{font-size:11px;line-height:1.4;color:var(--dim);margin:0}
+.dyno-shop .dy-body>.dy-tab{max-width:640px}

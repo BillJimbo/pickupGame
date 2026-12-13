@@ -6,11 +6,12 @@
 const DRIVERS = ['Dale', 'Rita', 'Kenji', 'Marco', 'Big Steve', 'Yuki', 'Darnell', 'Ingrid', 'Tommy', 'Lupe', 'Hank', 'Mei', 'Rusty', 'Priya', 'Vince', 'Sol', 'Dot', 'Nobu'];
 // For the championship rules: makes, sport-utilities, where the engine sits
 const JAPAN = ['Toyota', 'Honda', 'Mazda', 'Nissan', 'Subaru', 'Acura'];
-const SUVS = ['crv97', 'crv03', 'crv07', 'explorer91', 'explorer98', 'aviator04', 'forester11'];
+const SUVS = ['crv97', 'crv03', 'crv07', 'explorer91', 'explorer98', 'aviator04', 'forester11'].concat(carDefsWith('suv'));   // (+ defineCar's suv: true)
 const isTrucky = r => isTruck(r) || SUVS.includes(r.body);
 const midOrRear = r => !!(CARS[r.body] && (CARS[r.body].mid || CARS[r.body].rearEngine));
 // Trucks, for the Diesel Drag: the Toyota pickup, the Ram, the Rabbit Pickup and the Subaru BRAT
-const isTruck = r => r.body === 'pickup' || r.body === 'pickup4x4' || r.body === 'ram' || r.body === 'rabbitpu' || r.body === 'brat85' || r.body === 'f15077' || r.body === 'billtruck' || r.body === 'semi379';
+const isTruck = r => r.body === 'pickup' || r.body === 'pickup4x4' || r.body === 'ram' || r.body === 'rabbitpu' || r.body === 'brat85' || r.body === 'f15077' || r.body === 'billtruck' || r.body === 'semi379' ||
+  !!(CAR_DEFS[r.body] && CAR_DEFS[r.body].truck);   // (defineCar's truck: true)
 const carYear = c => c.year || rosterOf(c).year;
 // Rough power of a career car as it stands: its engine (swapped or not), forced induction, exhaust and condition
 function carHp(c) {

@@ -1,6 +1,7 @@
+<!doctype html>
 <meta charset="utf-8">
 <title>1990 Toyota Pickup Trial</title>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 /* @build:css */
 </style>
@@ -33,6 +34,19 @@
   <symbol id="ic-syringe" viewBox="0 0 48 48"><path d="M30 6l12 12M36 12l-6 6M33 9L13 29l6 6 20-20M13 29l-4 4 6 6 4-4M9 33l-4 10 10-4M19 23l3 3M23 19l3 3"/></symbol>
   <symbol id="ic-chip" viewBox="0 0 48 48"><rect x="12" y="12" width="24" height="24" rx="2"/><rect x="18" y="18" width="12" height="12"/><path d="M18 12V6M24 12V6M30 12V6M18 42v-6M24 42v-6M30 42v-6M6 18h6M6 24h6M6 30h6M36 18h6M36 24h6M36 30h6"/></symbol>
   <symbol id="ic-wrench" viewBox="0 0 48 48"><path d="M30 6a10 10 0 0 0-9 14L6 35a4 4 0 0 0 6 6l15-15a10 10 0 0 0 14-9l-6 6-6-2-2-6z"/></symbol>
+  <!-- Cosmetic mods (405-cosmetics.js) -->
+  <symbol id="ic-wing" viewBox="0 0 48 48"><path d="M4 14h40l-4 6H8z"/><path d="M14 20v14M34 20v14"/><path d="M6 38h36"/></symbol>
+  <symbol id="ic-splitter" viewBox="0 0 48 48"><path d="M6 14c10-4 26-4 36 4v12H6z"/><path d="M2 36h40l4-6"/><path d="M14 30v6M30 30v6"/></symbol>
+  <symbol id="ic-skirt" viewBox="0 0 48 48"><path d="M4 22l8-10h18l8 10h6v10H4z"/><path d="M10 38h28"/><circle cx="12" cy="32" r="4"/><circle cx="36" cy="32" r="4"/></symbol>
+  <symbol id="ic-flare" viewBox="0 0 48 48"><circle cx="24" cy="32" r="10"/><path d="M8 32a16 16 0 0 1 32 0"/><path d="M4 32h4M40 32h4"/></symbol>
+  <symbol id="ic-height" viewBox="0 0 48 48"><path d="M6 28l6-10h16l6 10h6v8H6z"/><circle cx="13" cy="40" r="4"/><circle cx="33" cy="40" r="4"/><path d="M44 4v14M40 8l4-4 4 4M40 14l4 4 4-4"/></symbol>
+  <symbol id="ic-rim" viewBox="0 0 48 48"><circle cx="24" cy="24" r="20"/><circle cx="24" cy="24" r="14"/><circle cx="24" cy="24" r="3"/><path d="M24 21V10M26.9 23.1l10.5-3.4M25.8 26.4l6.5 8.9M22.2 26.4l-6.5 8.9M21.1 23.1l-10.5-3.4"/></symbol>
+  <symbol id="ic-rack" viewBox="0 0 48 48"><path d="M4 34l8-12h22l8 12h4v6H4z"/><path d="M10 14h28M14 14v8M34 14v8M10 10h28"/></symbol>
+  <symbol id="ic-scoop" viewBox="0 0 48 48"><path d="M4 32c6-6 16-8 40-8v8z"/><path d="M18 26l4-8h12l2 6"/><path d="M24 22h8"/></symbol>
+  <symbol id="ic-bullbar" viewBox="0 0 48 48"><path d="M10 40V12a4 4 0 0 1 4-4h20a4 4 0 0 1 4 4v28"/><path d="M10 22h28M10 32h28M18 8v32M30 8v32"/></symbol>
+  <symbol id="ic-flap" viewBox="0 0 48 48"><circle cx="18" cy="20" r="12"/><path d="M34 14h8v26h-8z"/><path d="M34 22h8M34 30h8"/></symbol>
+  <symbol id="ic-tint" viewBox="0 0 48 48"><path d="M8 34l6-20h22l6 20z"/><path d="M14 34l12-20M22 34l10-16"/></symbol>
+  <symbol id="ic-dyno" viewBox="0 0 48 48"><path d="M6 6v36h36"/><path d="M10 36c6-2 10-14 16-18s10 2 14-4"/><path d="M10 26c6 0 10-8 16-8s8 6 12 10" stroke-dasharray="3 3"/></symbol>
 </svg>
 
 <div id="stats" class="panel">
@@ -110,7 +124,7 @@
 
 <div id="title">
   <div class="title-ui">
-    <div class="title-btns"><button type="button" id="modeDrive" class="fs-btn">Driving School</button><button type="button" id="setBtn" class="fs-btn">Settings</button><button type="button" id="fsBtn" class="fs-btn">Full screen (F)</button><button type="button" id="dlBtn" class="fs-btn" style="display:none">Download the game</button></div>
+    <div class="title-btns"><button type="button" id="modeDrive" class="fs-btn">Driving School</button><button type="button" id="setBtn" class="fs-btn">Settings</button><button type="button" id="gfxBtn" class="fs-btn" title="Low is faster on slow computers: a lower resolution, a shorter view and simpler detail. Click to switch.">Graphics: Full</button><button type="button" id="fsBtn" class="fs-btn">Full screen (F)</button><button type="button" id="dlBtn" class="fs-btn" style="display:none">Download the game</button></div>
     <input type="file" id="saveFile" accept=".json,application/json" hidden>
     <div class="lbl">Pickup Trial</div>
     <h1>Where to?</h1>
@@ -226,45 +240,10 @@
       <button type="button" data-sort="year">Year</button>
       <button type="button" data-sort="hp">Power</button>
       <button type="button" data-sort="kg">Weight</button>
+      <button type="button" data-sort="name">Name</button>
     </div>
     </div>
-    <div class="cars">
-      <div class="car-card">
-        <svg viewBox="0 0 240 110" aria-hidden="true">
-          <rect x="10" y="50" width="215" height="27" rx="3" fill="#e8e4da"/>
-          <path d="M14 52 L60 49 L95 24 L165 24 L186 49 L222 52 Z" fill="#e8e4da"/>
-          <path d="M100 30 L160 30 L178 48 L100 48 Z" fill="#2a3440"/>
-          <rect x="160" y="30" width="8" height="18" fill="#e8e4da"/>
-          <circle cx="55" cy="80" r="14" fill="#161413"/><circle cx="190" cy="80" r="14" fill="#161413"/>
-        </svg>
-        <h2>1990 Toyota Pickup</h2>
-        <ul id="spec-pickup"></ul>
-        <details><summary class="tt-modbtn"><svg class="ic"><use href="#ic-wrench"/></svg><span>Mods and tuning</span><span class="tt-modn"></span></summary><div class="mods" data-modcar="pickup"></div></details>
-        <button data-car="pickup">Drive the pickup</button>
-      </div>
-      <div class="car-card">
-        <svg viewBox="0 0 240 110" aria-hidden="true">
-          <path d="M10 76 L12 58 L56 50 L96 28 L150 25 L200 46 L228 52 L230 78 Z" fill="#2f6b6e"/>
-          <path d="M100 32 L146 30 L184 48 L100 48 Z" fill="#2a3440"/>
-          <circle cx="50" cy="80" r="13" fill="#161413"/><circle cx="190" cy="80" r="13" fill="#161413"/>
-        </svg>
-        <h2>1991 Toyota Celica ST</h2>
-        <ul id="spec-celica"></ul>
-        <details><summary class="tt-modbtn"><svg class="ic"><use href="#ic-wrench"/></svg><span>Mods and tuning</span><span class="tt-modn"></span></summary><div class="mods" data-modcar="celica"></div></details>
-        <button data-car="celica">Drive the Celica</button>
-      </div>
-      <div class="car-card">
-        <svg viewBox="0 0 240 110" aria-hidden="true">
-          <path d="M6 82 L6 50 L120 50 L126 24 L176 24 L190 46 L232 50 L234 82 Z" fill="#9e1b1f"/>
-          <path d="M131 30 L172 30 L184 46 L131 46 Z" fill="#2a3440"/>
-          <rect x="228" y="52" width="8" height="18" fill="#c9c9c4"/>
-          <circle cx="44" cy="84" r="14" fill="#161413"/><circle cx="62" cy="84" r="14" fill="#161413"/><circle cx="200" cy="84" r="14" fill="#161413"/>
-        </svg>
-        <h2>2007 Ram 3500</h2>
-        <ul id="spec-ram"></ul>
-        <details><summary class="tt-modbtn"><svg class="ic"><use href="#ic-wrench"/></svg><span>Mods and tuning</span><span class="tt-modn"></span></summary><div class="mods" data-modcar="ram"></div></details>
-        <button data-car="ram">Drive the Ram</button>
-      </div>
+    <div class="cars"><!-- the car browser: built by buildRosterCards (395-car-browser.js) -->
     </div>
     <p class="keys" style="color:var(--dim);font-size:12px;margin-top:12px">Esc or ` goes to the home screen at any time. <span class="k-fs">F</span> toggles full screen.</p>
   </div>

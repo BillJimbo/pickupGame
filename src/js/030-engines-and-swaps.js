@@ -21,19 +21,7 @@ const ENGINE_INFO = {
   crv97: ['Honda B20B 2.0', 135], beetle67: ['VW 1500 air-cooled flat four', 115], beetle99: ['VW 1.8T twenty-valve', 145], beetle13: ['VW 2.0 TSI', 145], crv03: ['Honda K24A1 2.4 i-VTEC', 150], odyssey10: ['Honda J35A7 3.5 V6', 175], lesabre98: ['Buick 3800 Series II V6', 175], crv07: ['Honda K24Z1 2.4 i-VTEC', 150], explorer91: ['Ford 4.0 OHV V6', 200], explorer98: ['Ford 4.0 SOHC V6', 195], aviator04: ['Ford 4.6 DOHC 32-valve V8', 240],
   alltrac91: ['3S-GTE 2.0 turbo (All-Trac)', 160], brat85: ['Subaru EA81 1.8 flat four', 110], justy90: ['Subaru EF12 1.2 three', 80], wrx99: ['Subaru EJ20 2.0 turbo flat four', 140], wrc99: ['Subaru EJ20 2.0 turbo flat four (WRC, restricted, anti-lag)', 145], wrx16: ['Subaru FA20DIT 2.0 turbo flat four', 145], svx92: ['Subaru EG33 3.3 flat six', 190], f15077: ['Ford 351M V8', 300], galaxie63: ['Ford 390 FE V8', 290], dmc81: ['PRV 2.85 V6', 150], forester11: ['Subaru EJ253 2.5 flat four', 150], metro90: ['Suzuki G10 1.0 three', 65]
 };
-// Gino's Mazda-Go: the shop's delivery trike, given to you for gold on all six deliveries (never sold, never raced by
-// the AI: ROSTER special). Gino's red, a rider in the white shop uniform and red cap, and a big insulated pizza box on
-// the bed in red, white and green that halves the pizzas' wear (pizzaCare).
-CARS.ginogo = Object.assign({}, CARS.mazdago, {body: 'ginogo', name: "Gino's Go", label: "Gino's Go", short: "Gino's Go", paint: '#b8231f', pizzaCare: 0.5,
-  specs: ['482cc single, air-cooled: 10 hp at 3,200 rpm, 26 Nm at 2,000 rpm', 'Three-speed, rear-wheel drive, 540 kg with the pizza box',
-    'The insulated box halves the pizzas\' wear. Gino\'s best driver rides this'],
-  note: 'Gino\'s own delivery trike. The pizzas ride in a padded box',
-  blurb: "Gino's Pizza's 1931 Mazda-Go: shop red, a white uniform for the rider, and an insulated box on the back that keeps every pie in one piece. Gino only lends it to his best.",
-  rider: {hat: '#b8231f', top: '#eae6dc', legs: '#2e2a26', hands: '#c9a27a'}, mass: 540,
-  shape: Object.assign({}, CARS.mazdago.shape, {parts: CARS.mazdago.shape.parts.concat(parts(
-    full('w', -1.4, -0.6, 0.48, 0.66, 1.28), full('gn', -1.42, -0.58, 0.51, 0.97, 1.03),       // the box: white, with a green band just above the bed's sides
-    full('p', -1.43, -0.57, 0.51, 1.28, 1.34), full('p', -0.62, -0.58, 0.3, 0.95, 1.18)))})});   // its red lid, and a red sign on the front
-CAB3D.ginogo = CAB3D.mazdago;
+mergeCarDefs(ENGINE_INFO, d => d.engine);   // the cars added with defineCar (see 020-roster-cars.js)
 // Carbureted engines have no rev limiter: nothing cuts the fuel or the spark, so like the pickup's 22R they rev until the
 // valves float, 300 rpm past the redline (the tach's red still starts at the redline). Engines with an ECU keep their
 // limiters, diesels their governors, and the CIS-injected Volkswagens their rev-limiting distributor rotors.
@@ -102,6 +90,15 @@ const SWAPS = {
   billtruck: ['ram', 'tdi', 'ls1'], alltrac91: ['supra4', 'ls1'], brat85: ['wrx99', 'forester11'], f15077: ['fox87', 'fe427', 'ls1'], galaxie63: ['fe427', 'fox87', 'ls1'], dmc81: ['ls1', 'c964'], justy90: ['wrx99'], wrx99: ['wrc99', 'wrx16', 'svx92', 'ls1'], wrc99: ['wrx99', 'wrx16', 'svx92', 'ls1'], wrx16: ['wrx99', 'wrc99', 'svx92', 'ls1'], svx92: ['wrx99', 'ls1'], forester11: ['wrx99', 'wrx16', 'svx92'], metro90: ['k20']
 };
 SWAPS.camaro86.push('vette6'); SWAPS.fox87.push('vette6'); SWAPS.s13.push('vette6');
+// The defineCar cars: the engines that fit each one (swaps), and the cars its own engine goes into (swapInto)
+mergeCarDefs(SWAPS, (d, id) => {
+  for (const e of d.swaps) if (!ENGINES[e]) throw new Error(`defineCar('${id}'): swaps lists '${e}', which is not an engine (a car id or a swap-only engine)`);
+  for (const c of d.swapInto) {
+    if (!CARS[c]) throw new Error(`defineCar('${id}'): swapInto lists '${c}', which is not a car`);
+    if (!(SWAPS[c] = SWAPS[c] || []).includes(id)) SWAPS[c].push(id);
+  }
+  return d.swaps.length ? d.swaps.slice() : undefined;
+});
 // Swap prices: the engine itself, plus Bill's labor to fit it. The engine costs what it is worth, whatever it goes
 // into (the 2JZ and the RB26 carry a legend premium). Labor depends on how hard the job is: a swap within the same
 // maker family is straightforward, a cross-brand swap needs mounts, wiring and a custom tune, and putting a diesel into
@@ -111,11 +108,13 @@ const ENGINE_COST = {semi379: 18000, billtruck: 3200, pickup: 900, pickup4x4: 24
   nsx91: 9000, r34: 16000, viper96: 18000, c964: 8000, ls1: 8000, tdi: 2000, k20: 5000, lt7: 60000, vtwin: 1800, la1: 1500,
   vette1: 7000, vette2: 9500, vette3: 9000, vette4: 5000, vette5: 8000, vette6: 10500, vette7: 13500, vette8: 17000, rabbit83: 600, rabbitpu: 1200,
   caprice66: 3500, galaxie63: 2500, fe427: 9000, caprice85: 1200, caprice94: 4500, grandam73: 3000, grandam79: 1000, grandam87: 1800, grandam93: 1200, grandam01: 1200, insight00: 3000, odyssey10: 2200, lesabre98: 1200, ev1: 6000, horse: 0, boom: 0, buggy: 0, roadster26: 40000, cr250: 900, atc110: 300, mazdago: 1500, ginogo: 1500, crv97: 1500, beetle67: 900, beetle99: 1800, beetle13: 3200, crv03: 2500, crv07: 2800, explorer91: 1200, explorer98: 1800, aviator04: 3500, alltrac91: 3500, brat85: 600, justy90: 500, wrx99: 6000, wrx16: 6500, wrc99: 30000, svx92: 3500, f15077: 1200, dmc81: 2500, forester11: 2000, metro90: 300};
+mergeCarDefs(ENGINE_COST, d => d.engineCost);
 // Maker families, for the labor: GM covers Chevrolet and Buick, Honda covers Acura, Chrysler covers Dodge and Ram
 const MAKER = {semi379: 'paccar', billtruck: 'bill', pickup: 'toyota', pickup4x4: 'toyota', celica: 'toyota', ae86: 'toyota', mr291: 'toyota', supra3: 'toyota', supra4: 'toyota', ram: 'chrysler', viper96: 'chrysler',
   civic88: 'honda', nsx91: 'honda', k20: 'honda', vtwin: 'honda', la1: 'gm', lt7: 'gm', miata90: 'mazda', fc88: 'mazda', fd93: 'mazda', s13: 'nissan', z3290: 'nissan', r32: 'nissan', r34: 'nissan',
   fox87: 'ford', galaxie63: 'ford', fe427: 'ford', camaro86: 'gm', gn87: 'gm', ls1: 'gm', vette1: 'gm', vette2: 'gm', vette3: 'gm', vette4: 'gm', vette5: 'gm', vette6: 'gm', vette7: 'gm', vette8: 'gm', gti84: 'vw', cabrio90: 'vw', cabrio01: 'vw', greta: 'vw', tdi: 'vw', rabbit83: 'vw', rabbitpu: 'vw',
   caprice66: 'gm', caprice85: 'gm', caprice94: 'gm', grandam73: 'gm', grandam79: 'gm', grandam87: 'gm', grandam93: 'gm', grandam01: 'gm', insight00: 'honda', odyssey10: 'honda', lesabre98: 'gm', roadster26: 'tesla', ev1: 'gm', horse: 'horse', boom: 'horse', buggy: 'horse', cr250: 'honda', atc110: 'honda', mazdago: 'mazda', ginogo: 'mazda', crv97: 'honda', beetle67: 'vw', beetle99: 'vw', beetle13: 'vw', crv03: 'honda', crv07: 'honda', explorer91: 'ford', explorer98: 'ford', aviator04: 'ford', c964: 'porsche', alltrac91: 'toyota', brat85: 'subaru', justy90: 'subaru', wrx99: 'subaru', wrx16: 'subaru', wrc99: 'subaru', svx92: 'subaru', f15077: 'ford', dmc81: 'delorean', forester11: 'subaru', metro90: 'gm'};
+mergeCarDefs(MAKER, d => d.maker);
 function swapPrice(body, eng) {
   const r = ROSTER.find(x => x.body === body), E = ENGINES[eng];
   const hard = (MAKER[eng] === MAKER[body] ? 1 : 1.8) + (E.diesel && !CARS[body].diesel ? 0.6 : 0);

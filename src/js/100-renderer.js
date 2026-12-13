@@ -327,7 +327,7 @@ function setCam(dt = 0) {
     camS = null; F = VH * 0.8;
     const b = bumperSpot(CFG.body);
     RIDE = S.sb || null; DRAW_PLAYER = true; const R = rigidPlane(CFG.body); RIDE = null; DRAW_PLAYER = false;
-    const p = rigidPt(R, b.u, 0, b.z, S.pitch || 0);
+    const p = rigidPt(R, b.u, 0, b.z + (CFG.rideDz || 0), S.pitch || 0);   // (rideDz: a cosmetic ride height, 405-cosmetics.js)
     CAMX = p[0]; CAMY = p[1]; CAMZ = p[2] + (S.sb ? 0 : S.hz || 0); CAMYAW = S.h;
     HOR = VH * 0.42 + Math.atan(g * CAM_TILT) * F + S.pitch * F + (S.wh > 0 ? Math.tan(Math.min(S.wh, 0.8)) * F : 0);
   } else {
@@ -358,7 +358,7 @@ function setCam(dt = 0) {
       SWAY.vb = on && rough ? (S.bl || 0) : 0;   // (kept apart from SWAY.v, which eases toward its own target)
       const e = eyePos(), c = Math.cos(S.h), sn = Math.sin(S.h);
       CAMX = S.x + c * e.u - sn * e.v; CAMY = S.y + sn * e.u + c * e.v; CAMYAW = S.h;
-      CAMZ = (S.sb ? S.sb.oz : elev(S.x, S.y) + (S.hz || 0)) + e.z;   // (the eye rides in the body)
+      CAMZ = (S.sb ? S.sb.oz : elev(S.x, S.y) + (S.hz || 0)) + e.z + (CFG.rideDz || 0);   // (the eye rides in the body, raised or lowered with it by a cosmetic ride height; the cab is drawn from the eye)
       HOR = VH * cabSpec(CFG.body).hor + Math.atan(g * CAM_TILT) * F + S.pitch * F;
       if (S.wh > 0) {   // a wheelie: the eye swings up and back about the rear wheels, and the view looks at the sky
         const W = S.wh, sh0 = CARS[CFG.body].shape || CARS[CFG.body].sideShape, du = e.u - axleSpan(sh0)[0], back = du * (1 - Math.cos(W)) + e.z * Math.sin(W);
@@ -373,15 +373,21 @@ function setCam(dt = 0) {
     HOR = VH * (CFG.eyeHor || 0.46) + Math.atan(g * CAM_TILT) * F + S.pitch * F + (S.wh > 0 ? Math.tan(Math.min(S.wh, 0.8)) * F : 0);
   }
 }
-// Low graphics: draw at one canvas pixel per screen point (on a high-density screen that is a quarter of the pixels)
-const LOWG = () => SETTINGS.terrain === 'low';
+// Graphics: Full or Low (SETTINGS.gfx; Settings and the title screen's Graphics button, setGraphics). Low draws at 80%
+// of a screen point a canvas pixel (on a high-density screen under a sixth of the pixels), with no smoothed edges,
+// fewer slices of scenery, a shorter view, simpler trees and crowds, fewer smooth bodies and closer parked cars, and
+// less rain, snow and falling leaves. (It used to be the Low step of SETTINGS.terrain, now only the Classic ground's
+// column width: a save from then carries over.)
+if (SETTINGS.gfx !== 'full' && SETTINGS.gfx !== 'low') { SETTINGS.gfx = SETTINGS.terrain === 'low' ? 'low' : 'full'; if (SETTINGS.terrain === 'low') SETTINGS.terrain = 'normal'; }
+const LOWG = () => SETTINGS.gfx === 'low';
+const LOW_DPR = 0.8;
 // The SNES pixel filter (Settings > Pixel filter): the whole game is drawn at the console's 224 lines (as wide as the
 // window's shape needs), blown up with hard square pixels, and its colors cut to the console's 15 bits (32 levels a
 // channel) with a little ordered dithering, so gradients band and shimmer like a 16-bit game
 const PIXEL = () => SETTINGS.pixel === 'snes';
 const SNES_LINES = 224;
 function resize() {
-  VW = innerWidth; VH = innerHeight; DPR = PIXEL() ? SNES_LINES / VH : LOWG() ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+  VW = innerWidth; VH = innerHeight; DPR = PIXEL() ? SNES_LINES / VH : LOWG() ? LOW_DPR : Math.min(window.devicePixelRatio || 1, 2);
   cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR);
   document.body.classList.toggle('snes', PIXEL());
   setCam();

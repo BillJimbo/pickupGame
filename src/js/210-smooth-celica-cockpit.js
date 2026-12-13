@@ -219,7 +219,7 @@ function celCabMesh() {
   push(lever, cabLathe(v3.add(top, [0, 0, -0.012]), v3.add(top, [0, 0, 0.046]), t => 0.026 * Math.sqrt(Math.max(0, Math.sin(t * Math.PI))) + 0.004, M.black, 8));
   return {out, wheel, lever};
 }
-// The cab's buffers (built with the body's, in celgInit)
+// The cab's buffers (built with the smooth bodies' shader, in smInit)
 function celgCabBuffers(gl, quadsOf, send) {
   const m = celCabMesh(), pack = list => { const arr = []; for (const g of list) quadsOf(g, q => g.M[q], arr); return arr; };
   const a = pack(m.out), b = pack(m.wheel), c = pack(m.lever);
@@ -237,7 +237,7 @@ function celgMatArrays(list, extra) {
 // Draw the cockpit: the body beyond the dash, then the cab, the wheel and the lever, all from the eye; copy it over the
 // world; then the 2D instruments in their places
 function drawCelicaCabGL() {
-  const gl = GLT.gl, T = GLT, P = T.pad, Wc = VW + 2 * P, Hc = VH + 2 * P, E = eyePos(), H0 = VH * CEL_CAB.hor, L = CELG.loc;
+  const gl = GLT.gl, E = eyePos(), H0 = VH * CEL_CAB.hor, L = CELG.loc;
   const c = Math.cos(S.h), s = Math.sin(S.h), Lx = Math.cos(SUN_AZ) * 0.68, Ly = Math.sin(SUN_AZ) * 0.68;
   const night = isNightMap() ? (nightCover(S.x, S.y) === 2 ? [0.2, 0.2, 0.22] : [0.36, 0.34, 0.4]) : [1, 1, 1];
   gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -245,26 +245,14 @@ function drawCelicaCabGL() {
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   gl.useProgram(CELG.prog);
   // cab mode: the car's frame is the world, the eye the camera
-  gl.uniform3f(L.uCam, E.u, E.v, E.z); gl.uniform2f(L.uCS, 1, 0); gl.uniform1f(L.uF, F); gl.uniform2f(L.uCtr, P + VW / 2, P + H0); gl.uniform2f(L.uSize, Wc, Hc);
+  gl.uniform3f(L.uCam, E.u, E.v, E.z); gl.uniform2f(L.uCS, 1, 0); gl.uniform1f(L.uF, F); gl.uniform2f(L.uCtr, VW / 2, H0); gl.uniform2f(L.uSize, VW, VH); gl.uniform2f(L.uRoll, 1, 0);
   gl.uniform2f(L.uNF, 0.03, 80); gl.uniform3f(L.uO, 0, 0, 0); gl.uniform3f(L.uFx, 1, 0, 0); gl.uniform3f(L.uRx, 0, 1, 0); gl.uniform3f(L.uUx, 0, 0, 1); gl.uniform1f(L.uPt, 0);
   gl.uniform3f(L.uSun, Lx * c + Ly * s, -Lx * s + Ly * c, 0.73); gl.uniform1f(L.uAlpha, 1); gl.uniform1f(L.uTr, CFG.r);
   const attr = () => { gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 28, 12); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 28, 24); };
   gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1); gl.enableVertexAttribArray(2);
-  // The body beyond the glass (cut away inside the cabin)
-  const paint = CFG.paint || CARS.celica.paint, pc = glsCol(paint);
-  const [emc, emp] = celgMatArrays(CEL_FIXED, (mc, mp) => {
-    mc.set([pc[0] / 255, pc[1] / 255, pc[2] / 255, 0], 0); mp.set([0.07, 0.5, 0.55, 60], 0);
-    mc.set([pc[0] * 0.42 / 255, pc[1] * 0.42 / 255, pc[2] * 0.42 / 255, 0], 16); mp.set([0.02, 0.1, 0.05, 10], 16);
-    for (let k = 0; k < 4; k++) { const Mx = CEL_FIXED[CEL_MATS.lens]; mc.set([Mx.c[0] / 255, Mx.c[1] / 255, Mx.c[2] / 255, Mx.em], (CEL_LENS0 + k) * 4); mp.set([Mx.rb, Mx.rg, Mx.ks, Mx.sh], (CEL_LENS0 + k) * 4); }
-  });
-  gl.uniform4fv(L.uMc, emc); gl.uniform4fv(L.uMp, emp); gl.uniform3fv(L.uNight, night); gl.uniform1f(L.uSunK, 1); gl.uniform2f(L.uAmb, 0.46, 0.16); gl.uniform3f(L.uClip, 1, 0.93, 0.77);
-  gl.uniform1f(L.uWheel, 0); gl.bindBuffer(gl.ARRAY_BUFFER, CELG.body); attr(); gl.drawArrays(gl.TRIANGLES, 0, CELG.nBody);
-  const pop = popEase(S.pop || 0);
-  if (pop > 0.001) {
-    gl.bindBuffer(gl.ARRAY_BUFFER, CELG.pocket); attr(); gl.drawArrays(gl.TRIANGLES, 0, CELG.nPocket);
-    gl.uniform1f(L.uWheel, 2); gl.uniform3f(L.uPod, CEL_POP.hu, CEL_POP.hz, -CEL_POP.down * (1 - pop));
-    gl.bindBuffer(gl.ARRAY_BUFFER, CELG.pod); attr(); gl.drawArrays(gl.TRIANGLES, 0, CELG.nPod);
-  }
+  // The body beyond the glass (cut away inside the cabin): the smooth body's full mesh, with the pop-ups as they are
+  gl.uniform3fv(L.uNight, night); gl.uniform1f(L.uSunK, 1); gl.uniform2f(L.uAmb, 0.46, 0.16); gl.uniform3f(L.uClip, 1, 0.93, 0.77);
+  smoothCabBody(CFG.body, CFG.paint || CARS[CFG.body].paint, popEase(S.pop || 0));
   // The cab, lit more softly (the roof shades it)
   const [cmc, cmp] = celgMatArrays(CAB_MATS);
   gl.uniform4fv(L.uMc, cmc); gl.uniform4fv(L.uMp, cmp); gl.uniform1f(L.uSunK, 0.5); gl.uniform2f(L.uAmb, 0.66, 0.06); gl.uniform3f(L.uClip, 0, 0, 0);
@@ -282,7 +270,7 @@ function drawCelicaCabGL() {
   gl.bindBuffer(gl.ARRAY_BUFFER, CELG.cabLever); attr(); gl.drawArrays(gl.TRIANGLES, 0, CELG.nCabLever);
   gl.uniform1f(L.uWheel, 0); gl.uniform2f(L.uNF, 0.5, 2000); gl.uniform1f(L.uSunK, 1); gl.uniform2f(L.uAmb, 0.46, 0.16);
   gl.disable(gl.BLEND);
-  ctx.drawImage(T.cv, -P, -P, Wc, Hc);
+  glBlit();
   // The instruments, as crisp 2D widgets in their places on the dash
   const G = CEL_GAUGE, CX = {E, H0, ix: {style: 't180'}, bu: G.bu, D: G.D, driverV: G.dv, full: SETTINGS.quality === 'full'};
   cabDialsStyled(CX);

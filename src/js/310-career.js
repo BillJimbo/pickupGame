@@ -91,6 +91,11 @@ const ROSTER = [
   {id: 'vette7', tier: 3, name: 'Chevrolet Corvette Stingray (C7)', year: 2014, hp: 455, kg: 1500, drive: 'RWD', price: 44000, body: 'vette7', paint: '#2e6aa8', years: [2014, 2019]},
   {id: 'vette8', tier: 3, name: 'Chevrolet Corvette (C8)', year: 2020, hp: 495, kg: 1530, drive: 'MR', price: 66000, body: 'vette8', paint: '#e6c31d', years: [2020, 2026]}
 ];
+// The cars added with defineCar, after the rest in the order they were defined (see 020-roster-cars.js)
+for (const d of Object.values(CAR_DEFS)) {
+  for (const f of d.roster.factory || []) if (!ENGINES[f[0]]) throw new Error(`defineCar('${d.id}'): roster.factory lists '${f[0]}', which is not an engine`);
+  ROSTER.push(d.roster);
+}
 const PAINTS = [['Factory', null], ['Super White', '#e8e4da'], ['Black', '#151517'], ['Super Red', '#b51f24'], ['Royal Blue', '#1f4e8c'],
   ['Aquamarine', '#2f6b6e'], ['Silver', '#9a9fa6'], ['Sunburst Yellow', '#d9a420'], ['Racing Green', '#1f4a32'], ['Midnight Purple', '#3a2850'], ['Orange', '#d4621e']];
 const SELLER_NOTES = ['Runs, mostly. Smells like coolant.', 'Grandpa\'s car. He drove it like he stole it.', 'Needs a battery and a prayer.',
@@ -132,7 +137,7 @@ function noteUnlocks() {
   for (const c of CAREER.cars) {
     const body = rosterOf(c).body;
     if (!U.cars.includes(body)) U.cars.push(body);
-    ['engine', 'box', 'fi'].concat(PART_CATS).forEach(cat => ownedOf(c, cat));   // makes sure fitted parts count as owned
+    ['engine', 'box', 'fi'].concat(PART_CATS, COSM_CATS).forEach(cat => ownedOf(c, cat));   // makes sure fitted parts count as owned (cosmetic ones too: 405-cosmetics.js)
     const P = U.parts[body] || (U.parts[body] = {});
     for (const [k, list] of Object.entries(c.owned || {})) { P[k] = P[k] || []; for (const v of list) if (!P[k].includes(v)) P[k].push(v); }
   }
@@ -152,6 +157,7 @@ function ttMods(id) {
   if (!partUnlocked(id, 'box', m.box)) delete m.box;
   if (!partUnlocked(id, 'fi:' + fiKindFor(id, m.engine), fiOf(m))) { m.fi = 'none'; delete m.turbo; }
   for (const c of PART_CATS) if (!partUnlocked(id, c, tierOf(m[c]))) m[c] = 0;
+  for (const c of COSM_CATS) if (!partUnlocked(id, c, tierOf(m[c]))) delete m[c];   // (the cosmetic parts)
   return m;
 }
 // Makes for the Test Track filter. The make is the first word of the roster name (the 2007 Ram 3500 counts as a Dodge,
@@ -198,65 +204,52 @@ $('garage').addEventListener('click', e => {
   showFavStars(); sortGarage(); applyMakeFilter();
 });
 function buildMakeFilter() {
-  const cards = [...document.querySelectorAll('#garage .car-card')];
-  // Each card carries what the sorting needs: make, year, power and weight from its roster entry
-  for (const c of cards) {
-    const id = c.querySelector('[data-car]').dataset.car, r = ROSTER.find(x => x.body === id);
-    c.dataset.tt = id;   // (not data-car: every [data-car] element is a Drive button)
-    if (!c.querySelector('.tt-fav')) c.insertAdjacentHTML('afterbegin', `<button type="button" class="tt-fav" data-fav="${id}" title="Add to favorites" aria-pressed="false">${starIcon(false)}</button>`);
-    Object.assign(c.dataset, {make: r ? MAKE_OF(r) : 'Other', year: r ? r.year : 0, hp: r ? r.hp : 0, kg: r ? r.kg : 0, name: r ? r.name : ''});
-  }
-  const counts = {};
-  for (const c of cards) counts[c.dataset.make] = (counts[c.dataset.make] || 0) + 1;
+  // Counted per car, from the car browser's list (395-car-browser.js: a closed family's cards are not built yet)
+  const rows = Object.values(CB.row), counts = {};
+  for (const r of rows) counts[MAKE_OF(r)] = (counts[MAKE_OF(r)] || 0) + 1;
   const makes = Object.keys(counts).sort();
-  $('makePick').innerHTML = `<button type="button" data-make="all" class="on"><svg viewBox="0 0 40 40"><text x="20" y="25" font-size="12" font-weight="700" text-anchor="middle" fill="#d8d8d8" font-family="Arial,sans-serif">ALL</text></svg>All <small>${cards.length}</small></button>` +
+  $('makePick').innerHTML = `<button type="button" data-make="all" class="on"><svg viewBox="0 0 40 40"><text x="20" y="25" font-size="12" font-weight="700" text-anchor="middle" fill="#d8d8d8" font-family="Arial,sans-serif">ALL</text></svg>All <small>${rows.length}</small></button>` +
     `<button type="button" data-make="fav"><svg viewBox="0 0 40 40"><path d="M20 8l3.6 7.4 8.1 1-5.9 5.6 1.5 8.1L20 26.2l-7.3 3.9 1.5-8.1-5.9-5.6 8.1-1z" fill="#f0c040"/></svg>Favorites <small id="ttFavN">${TT_FAVS.size}</small></button>` +
     makes.map(m => `<button type="button" data-make="${m}"><svg viewBox="0 0 40 40">${MAKE_BADGE[m] || ''}</svg>${m} <small>${counts[m]}</small></button>`).join('');
 }
 function applyMakeFilter() {
-  document.querySelectorAll('#garage .car-card').forEach(c => { c.style.display = MAKE_FILTER === 'all' || c.dataset.make === MAKE_FILTER || (MAKE_FILTER === 'fav' && TT_FAVS.has(c.dataset.tt)) ? '' : 'none'; });
+  filterCarBrowser();   // (a family shows if any of its models does)
   document.querySelectorAll('#makePick [data-make]').forEach(b => b.classList.toggle('on', b.dataset.make === MAKE_FILTER));
 }
 $('makePick').addEventListener('click', e => { const b = e.target.closest('[data-make]'); if (b) { MAKE_FILTER = b.dataset.make; applyMakeFilter(); } });
-// Card order: by make (then year), or by year, power (most first) or weight (lightest first). In the release,
-// unlocked cars stay at the top either way.
+// Card order: by make (then year), or by year, power (most first), weight (lightest first) or name, families by their
+// models (see sortCarBrowser in 395-car-browser.js). In the release, unlocked cars stay at the top either way.
 let GARAGE_SORT = 'make';
 function sortGarage() {
-  const box = document.querySelector('#garage .cars'), cards = [...box.children], d = c => c.dataset;
-  const key = {
-    make: (a, b) => d(a).make.localeCompare(d(b).make) || d(a).year - d(b).year || d(a).name.localeCompare(d(b).name),
-    year: (a, b) => d(a).year - d(b).year || d(a).name.localeCompare(d(b).name),
-    hp: (a, b) => d(b).hp - d(a).hp,
-    kg: (a, b) => d(a).kg - d(b).kg
-  }[GARAGE_SORT];
-  cards.sort((a, b) => a.classList.contains('locked') - b.classList.contains('locked') || TT_FAVS.has(d(b).tt) - TT_FAVS.has(d(a).tt) || key(a, b));
-  box.append(...cards);
+  sortCarBrowser();
   document.querySelectorAll('#sortPick [data-sort]').forEach(b => b.classList.toggle('on', b.dataset.sort === GARAGE_SORT));
 }
 $('sortPick').addEventListener('click', e => { const b = e.target.closest('[data-sort]'); if (b) { GARAGE_SORT = b.dataset.sort; sortGarage(); } });
-// Grays out the Test Track cards you have not unlocked yet
+// Grays out the Test Track cards you have not unlocked yet (a family's card follows its models: see famRefresh)
 function applyGarageLocks() {
-  document.querySelectorAll('#garage .car-card').forEach(card => {
-    const btn = card.querySelector('[data-car]');
-    if (!btn) return;
-    const locked = !carUnlocked(btn.dataset.car);
-    card.classList.toggle('locked', locked); btn.disabled = locked;
-    let note = card.querySelector('.lock-note');
-    if (locked && !note) { note = document.createElement('div'); note.className = 'lock-note'; note.textContent = 'Buy one in the career to unlock it.'; btn.before(note); }
-    if (note) note.hidden = !locked;
-    card.querySelectorAll('details, .mods, ul, .car-blurb, .tt-paint').forEach(x => { x.hidden = locked; });
-    // A locked car is a mystery: its name is a question mark and its picture a black silhouette
-    const h2 = card.querySelector('h2');
-    if (h2.dataset.name === undefined) h2.dataset.name = h2.textContent;
-    h2.textContent = locked ? '?' : h2.dataset.name;
-    card.querySelectorAll('svg [fill]').forEach(el => {
-      if (el.dataset.fill === undefined) el.dataset.fill = el.getAttribute('fill');
-      el.setAttribute('fill', locked ? '#000' : el.dataset.fill);
-    });
-    if (btn.dataset.label === undefined) btn.dataset.label = btn.textContent;
-    btn.textContent = locked ? 'Locked' : btn.dataset.label;
-  });
+  document.querySelectorAll('#garage .car-card').forEach(lockCard);
   sortGarage();   // unlocked cars go to the top of the list
+}
+// One card: also used on a car browser family's cards when they are first built
+function lockCard(card) {
+  const btn = card.querySelector('[data-car]');
+  if (!btn) return;
+  const locked = !carUnlocked(btn.dataset.car);
+  card.classList.toggle('locked', locked); btn.disabled = locked;
+  let note = card.querySelector('.lock-note');
+  if (locked && !note) { note = document.createElement('div'); note.className = 'lock-note'; note.textContent = 'Buy one in the career to unlock it.'; btn.before(note); }
+  if (note) note.hidden = !locked;
+  card.querySelectorAll('details, .mods, ul, .car-blurb, .tt-paint').forEach(x => { x.hidden = locked; });
+  // A locked car is a mystery: its name is a question mark and its picture a black silhouette
+  const h2 = card.querySelector('h2');
+  if (h2.dataset.name === undefined) h2.dataset.name = h2.textContent;
+  h2.textContent = locked ? '?' : h2.dataset.name;
+  card.querySelectorAll('svg [fill]').forEach(el => {
+    if (el.dataset.fill === undefined) el.dataset.fill = el.getAttribute('fill');
+    el.setAttribute('fill', locked ? '#000' : el.dataset.fill);
+  });
+  if (btn.dataset.label === undefined) btn.dataset.label = btn.textContent;
+  btn.textContent = locked ? 'Locked' : btn.dataset.label;
 }
 // The day's used cars: mostly cheap tier 1 junk, a couple of tier 2s, one tier 3, all in some state of disrepair
 function makeMarket(day) {

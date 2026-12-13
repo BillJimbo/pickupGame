@@ -429,7 +429,7 @@ function partsList(car) {
   if (p.engine && p.engine !== body && p.engine !== car.factoryEngine && ENGINES[p.engine]) out.push(ENGINES[p.engine].name + ' swap');
   if (p.box && p.box !== (car.factoryBox || factoryBox(body))) out.push(boxName(body, p.box) + ' swap');   // (factoryBox: the box this car left the factory with)
   if (fiName) out.push(fiName[1]);
-  out.push(...tierNames(p, body));
+  out.push(...tierNames(p, body), ...cosmNames(body, p));   // (and the cosmetic parts, 405-cosmetics.js)
   return out;
 }
 // Parts a car owns, so a tier bought once can be fitted again for free (in older saves, whatever is fitted counts as owned)
@@ -469,8 +469,8 @@ function gearPanel(body, m, resetAttr) {
 }
 // Fills in the top speed in each gear and its bar, inside root, after the panel is drawn and as a slider moves
 function gearReadouts(body, m, root) {
-  const gs = gearSet(body, m), E = effCar(body, m.engine);
-  const mph = g => E.redline * 2 * Math.PI / 60 * CARS[body].r / (gs.ratios[g] * gs.fd) * 2.23694;
+  const gs = gearSet(body, m), E = effCar(body, m.engine), r = (cosmBuild(body, m) || {}).r1 || CARS[body].r;   // (r: on its cosmetic wheels' rolling radius, 405-cosmetics.js)
+  const mph = g => E.redline * 2 * Math.PI / 60 * r / (gs.ratios[g] * gs.fd) * 2.23694;
   const top = Math.max(...Array.from({length: gs.n}, (_, i) => mph(i + 1)));
   for (let g = 1; g <= gs.n; g++) {
     const bar = root.querySelector(`[data-gb="${g}"]`), sp = root.querySelector(`[data-gs="${g}"]`);
@@ -494,10 +494,12 @@ let CR_PART_CAT = 'fi';
 // each part sits on it, in the picture's 240 x 110 frame: worked out from the wheels (circles in the drawing), the
 // wheel radius for scale, and whether the engine is in the front, the middle or the back.
 function rigCar(car) {
-  const r = rosterOf(car), C = CARS[r.body];
+  const r = rosterOf(car), C0 = CARS[r.body];
+  // (a car with a model is drawn with its cosmetic parts on, 405-cosmetics.js: its body raised or lowered, its wheels)
+  const C = C0.shape ? cosmView(r.body, car.parts, car.paint || r.paint) : Object.assign({}, C0, {paint: car.paint || r.paint});
   const SH = C.shape || C.sideShape;
-  let svg = SH ? sideSvg(Object.assign({}, C, {paint: car.paint || r.paint}))
-    : (document.querySelector(`[data-car="${r.body}"]`) || {closest: () => null}).closest('.car-card')?.querySelector(':scope > svg')?.outerHTML || sideSvg(C);
+  let svg = SH ? sideSvg(C)
+    : (document.querySelector(`[data-car="${r.body}"]`) || {closest: () => null}).closest('.car-card')?.querySelector(':scope > svg')?.outerHTML || sideSvg(C0);
   // A model's picture is cropped to the vehicle itself (sideSvg's frame fits a big car), so a little ATC fills the rig too
   if (SH) {
     const ps = SH.parts.filter(q => q[4] > 0), ends = SH.axles.length ? [Math.min(...SH.axles) - C.r, Math.max(...SH.axles) + C.r] : [];   // (a horse has no wheels)
@@ -526,8 +528,8 @@ function rigCar(car) {
 }
 // Draws the rig's arrows once the page is laid out (and again when the window changes size): from the side of each
 // category tile that faces the car to its part, the chosen category's in the accent color
-function layoutRig() {
-  const rig = $('bsRig'); if (!rig) return;
+function layoutRig() { document.querySelectorAll('#career .bs-rig').forEach(layoutRigOne); }   // (the tuning rig and the cosmetic one)
+function layoutRigOne(rig) {
   const svgOut = rig.querySelector('svg.arrows'), car = rig.querySelector('.car svg'), R = rig.getBoundingClientRect(), cr = car.getBoundingClientRect();
   const vb = car.viewBox.baseVal, sc = Math.min(cr.width / vb.width, cr.height / vb.height);
   const ox = cr.left - R.left + (cr.width - vb.width * sc) / 2 - vb.x * sc, oy = cr.top - R.top + (cr.height - vb.height * sc) / 2 - vb.y * sc;
@@ -555,24 +557,33 @@ function carStats(car) {
     const n = Object.keys(CFG.ratios).length - 1, m = CFG.mass, wb = CFG.wb, cgH = CFG.cgH ?? 0.8;
     const share = CFG.drive === 'awd' ? 1 : CFG.drive === 'front' ? CFG.b / wb : CFG.a / wb;
     const shiftT = CFG.cvt ? 0 : CFG.dct ? 0.1 : CFG.auto ? 0.5 : 0.3, eff = CFG.cvt ? 0.83 : CFG.auto && !CFG.dct ? 0.8 : 0.92;
+    // (cosmetic parts, 405-cosmetics.js: downforce on the driven wheels grows with speed, heavier wheels take more to spin up)
+    const dfD = CFG.drive === 'awd' ? (CFG.dfF || 0) + (CFG.dfR || 0) : CFG.drive === 'front' ? CFG.dfF || 0 : CFG.dfR || 0, mEff = m + (CFG.mRot || 0);
+    // The run carries on past 60 to the top speed: where the drag (or the rev limit in top gear) stops it
     let v = 0, t = 0, g = 1, pause = 0, acc = 0, t60 = null;
-    for (let i = 0; i < 6000 && t60 === null; i++) {
+    for (let i = 0; i < 12000; i++) {
       const dt = 0.01, ratio = CFG.ratios[g] * CFG.fd, wheel = v / CFG.r * ratio * 30 / Math.PI;
       const rpm = CFG.electric ? Math.max(wheel, 1) : Math.max(wheel, Math.min(CFG.tqPeak || 3500, CFG.redline * 0.6));   // the clutch slips off the line
       const T = CFG.electric ? CFG.peakTq * (CFG.tqMul || 1) * cond * Math.min(1, (CFG.tqPeak || 7000) / rpm) : CFG.peakTq * torqueCurve(rpm) * tqK;
-      const Fz = CFG.drive === 'awd' ? m * 9.81 : m * (9.81 * share + (CFG.drive === 'front' ? -1 : 1) * Math.max(0, acc) * cgH / wb);
+      const Fz = (CFG.drive === 'awd' ? m * 9.81 : m * (9.81 * share + (CFG.drive === 'front' ? -1 : 1) * Math.max(0, acc) * cgH / wb)) + dfD * v * v;
       const F = pause > 0 ? 0 : Math.min(T * ratio * eff / CFG.r, CFG.muR * Fz * (CFG.tractionMul || 1));
-      acc = F / m - (0.15 + 0.00035 * (CFG.dragMul || 1) * v * v);
+      acc = F / mEff - (0.15 + 0.00035 * (CFG.dragMul || 1) * v * v);
       v = Math.max(0, v + acc * dt); t += dt; pause -= dt;
-      if (v >= 26.82) t60 = t;
+      if (v >= 26.82 && t60 === null) t60 = t;
       if (!CFG.electric && wheel > CFG.redline - 150 && g < n) { g++; pause = shiftT; }
-      if (g === n && wheel > CFG.redline - 150 && acc < 0.05) break;   // tops out before 60
+      if (g === n && wheel > CFG.redline - 150 && acc < 0.05) break;   // tops out on the rev limit
       if (acc <= 0.01 && v > 3 && g === n && F > 0) break;   // flat out in top gear (not mid-shift)
     }
-    const top = CFG.redline * Math.PI / 30 * CFG.r / (CFG.ratios[n] * CFG.fd);   // the gearing's top speed at redline
-    // (lat: what the car holds on a skidpad, about 0.93 of its tires, a little less if it pushes wide)
-    const brake = brakeBase(), stop = 26.82 * 26.82 / (2 * brake);
-    return {hp: Math.round(hp), nos: CFG.nosHp || 0, lat: Math.min(CFG.muF, CFG.muR) * 0.93 * (1 - (CFG.llt || 0) * 0.25), t60, top, stop, kg: CFG.mass, kg0: CARS[r.body].mass};
+    const top = Math.min(v, CFG.redline * Math.PI / 30 * CFG.r / (CFG.ratios[n] * CFG.fd));   // (never past the gearing's top speed at redline)
+    // (lat: what the car holds on a skidpad, about 0.93 of its tires, a little less if it pushes wide; lat100, the same
+    // at 100 mph with any downforce, each axle's grip going with its load to the power 0.8 as in the game, the weaker
+    // axle setting the limit)
+    const lat = Math.min(CFG.muF, CFG.muR) * 0.93 * (1 - (CFG.llt || 0) * 0.25), V2 = 44.704 ** 2;
+    const lat100 = lat * Math.min(Math.max(0.05, 1 + (CFG.dfF || 0) * V2 / (m * 9.81 * CFG.b / wb)) ** 0.8, Math.max(0.05, 1 + (CFG.dfR || 0) * V2 / (m * 9.81 * CFG.a / wb)) ** 0.8);
+    // (the stop: the brakes work harder as downforce adds load, b(v) = brake x (1 + c v^2), so the distance from 60 is
+    // ln(1 + c V^2) / (2 brake c))
+    const brake = brakeBase(), c = ((CFG.dfF || 0) + (CFG.dfR || 0)) / (m * 9.81), stop = c > 1e-7 ? Math.log(1 + c * 26.82 ** 2) / (2 * brake * c) : 26.82 * 26.82 / (2 * brake);
+    return {hp: Math.round(hp), nos: CFG.nosHp || 0, lat, lat100, t60, top, stop, kg: CFG.mass, kg0: CARS[r.body].mass};
   } finally {
     for (const k of Object.keys(CFG)) if (!(k in snap)) delete CFG[k];
     Object.assign(CFG, snap); $('next').textContent = keepNext;
@@ -583,8 +594,8 @@ function statsStrip(car) {
   const tile = (lv, val, sub) => `<div class="bs-stat"><span class="lv">${lv}</span><b>${val}</b><span class="sub">${sub}</span></div>`;
   return `<div class="bs-stats">
     ${tile('POWER', st.hp + ' hp', st.nos ? `+${st.nos} hp on nitrous` : 'with its parts and condition')}
-    ${tile('HANDLING', st.lat.toFixed(2) + ' g', 'cornering grip')}
-    ${tile(kph ? '0-100 KM/H' : '0-60 MPH', st.t60 ? st.t60.toFixed(1) + ' s' : '—', st.t60 ? 'from a standing start' : `tops out at ${Math.round(st.top * (kph ? 3.6 : 2.237))} ${kph ? 'km/h' : 'mph'}`)}
+    ${tile('HANDLING', st.lat.toFixed(2) + ' g', Math.abs(st.lat100 - st.lat) > 0.004 ? `cornering grip, ${st.lat100.toFixed(2)} g at ${kph ? '160 km/h' : '100 mph'}` : 'cornering grip')}
+    ${tile(kph ? '0-100 KM/H' : '0-60 MPH', st.t60 ? st.t60.toFixed(1) + ' s' : '—', `${st.t60 ? 'top speed' : 'tops out at'} ${Math.round(st.top * (kph ? 3.6 : 2.237))} ${kph ? 'km/h' : 'mph'}`)}
     ${tile(kph ? '100-0 KM/H' : '60-0 MPH', kph ? Math.round(st.stop) + ' m' : Math.round(st.stop * 3.281) + ' ft', 'braking distance')}
     ${tile('WEIGHT', Math.round(st.kg).toLocaleString('en-US') + ' kg', Math.round(st.kg * 2.20462).toLocaleString('en-US') + ' lb' + (Math.abs(st.kg - st.kg0) > 1 ? ` (${st.kg < st.kg0 ? '' : '+'}${Math.round(st.kg - st.kg0)} kg from stock)` : ''))}
   </div>`;
@@ -672,7 +683,9 @@ function crBill() {
   </div>
   <h4 class="bs-h">${ic('turbo')}Tuning parts</h4>
   ${catTiles}
-  <div class="bs-tiers">${tierCards}</div>${gears}`;
+  <div class="bs-tiers">${tierCards}</div>${gears}
+  ${cosmShopHtml(car)}
+  ${dynoShopHtml(car)}`;   // (the cosmetic mods rig, 405-cosmetics.js; the dyno and charts, 406-dyno.js)
 }
 // The Races tab: your reputation on top, then a sub-menu: Gino's Pizza (the deliveries) and one page per race
 // category (Beginner, Amateur, Professional), each showing how many medals you hold there. The page you picked is

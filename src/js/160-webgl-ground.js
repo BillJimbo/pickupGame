@@ -5,12 +5,13 @@
 // ray march uses (surfaceAt and the palettes, the alpine ground, the forest floor, snow). Each frame the tiles in view
 // are drawn with the game's own camera (the vertex shader is proj() itself: screen x = center + F x lateral / forward,
 // screen y = HOR - F x height / forward), so the cars, trees and painted marks drawn over it in 2D sit exactly on it,
-// and the picture is copied into the 2D canvas where the ground has always been drawn (so the cockpit roll, the order
-// of everything else and the overlays are untouched). Tiles are baked a few at a time (nearest first) so driving never
-// stalls, and kept until there are too many. If WebGL is missing or fails, the classic ray march draws the ground.
+// and the picture is copied 1:1 into the 2D canvas where the ground has always been drawn (so the order of everything
+// else and the overlays are untouched; the cockpit roll is turned in the vertex shader). Tiles are baked a few at a time
+// (nearest first, then a ring round the camera) so driving never stalls, and kept until there are too many. If WebGL is missing or fails, the classic ray march draws the ground.
 const GLT = {ok: null, gl: null, cv: null, prog: null, tiles: new Map(), key: '', idx: null, pad: 0, w: 0, h: 0, frame: 0};
-const GLT_T = 64, GLT_G = 32, GLT_N = 128, GLT_FAR = 240;
-const glFar = () => isTrailMap() ? 460 : GLT_FAR;   // (Boulder Canyon sees much further: its hills were cut off short against the sky)
+const GLT_T = 64, GLT_G = 32, GLT_N = 128, GLT_FAR = 240, GLT_RING = 160;
+// (Boulder Canyon sees much further: its hills were cut off short against the sky. Low graphics: 70% as far)
+const glFar = () => (isTrailMap() ? 460 : GLT_FAR) * (LOWG() ? 0.7 : 1);
 // Ground detail (2026-12-10). Each tile carries a second little texture (aux) beside its colors: the distance from each
 // texel to the road's center line (R, signed, with G marking the texels near the road where it was worked out), and how
 // much it is shaded (A: tree shadows and creases in the ground). On the single-road
@@ -34,26 +35,33 @@ function groundFillRgb() {
 }
 // The noise texture: R fine grain (about 10 cm), G clumps (about 40 cm), B broad patches (about 6 m at its own scale),
 // each a few octaves of smooth value noise that tiles seamlessly
-function glDetailTex(gl) {
+// (Its texels, 256 x 256: made at the first frame, so it is written for speed, about a tenth of the time it took with a
+// closure and a string-keyed lattice lookup per sample. The lattices are drawn from the generator in the order the
+// first texel used to ask for them, the speckle's first draw falling between, so the bytes are the same as ever.)
+function glDetailPx() {
   const N = 256, px = new Uint8Array(N * N * 4);
   let seed = 9173;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const lattices = {};
-  const lat = (P, o) => lattices[P + ':' + o] || (lattices[P + ':' + o] = Float32Array.from({length: P * P}, rnd));
-  const noise = (P, o, x, y) => {   // x, y in texels; P lattice cells across the texture
-    const a = lat(P, o), u = x * P / N, v = y * P / N, i = Math.floor(u), j = Math.floor(v), fx = u - i, fy = v - j;
-    const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy), g = (ii, jj) => a[((jj % P + P) % P) * P + ((ii % P + P) % P)];
-    return (g(i, j) * (1 - sx) + g(i + 1, j) * sx) * (1 - sy) + (g(i, j + 1) * (1 - sx) + g(i + 1, j + 1) * sx) * sy;
+  const lat = P => { const a = new Float32Array(P * P); for (let i = 0; i < a.length; i++) a[i] = rnd(); return a; };
+  const A0 = lat(32), A1 = lat(64), A2 = lat(128), first = rnd(), B0 = lat(8), B1 = lat(16), B2 = lat(32), C0 = lat(4), C1 = lat(8), C2 = lat(16);
+  const noise = (a, P, x, y) => {   // x, y in texels; P lattice cells across the texture (x, y >= 0, so only i + 1 wraps)
+    const u = x * P / N, v = y * P / N, i = Math.floor(u), j = Math.floor(v), fx = u - i, fy = v - j;
+    const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy), i1 = (i + 1) % P, j0 = j * P, j1 = ((j + 1) % P) * P;
+    return (a[j0 + i] * (1 - sx) + a[j0 + i1] * sx) * (1 - sy) + (a[j1 + i] * (1 - sx) + a[j1 + i1] * sx) * sy;
   };
-  const fbm = (P, o, x, y) => { let v = 0, amp = 1, tot = 0; for (let k = 0; k < 3; k++) { v += amp * noise(P << k, o + k, x, y); tot += amp; amp *= 0.5; } return v / tot; };
+  const fbm = (a, b, c, P, x, y) => { let v = 0; v += 1 * noise(a, P, x, y); v += 0.5 * noise(b, P << 1, x, y); v += 0.25 * noise(c, P << 2, x, y); return v / 1.75; };
   const st = v => Math.max(0, Math.min(255, Math.round(((v - 0.5) * 2.3 + 0.5) * 255)));
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const o = (y * N + x) * 4;
-    px[o] = st(0.65 * fbm(32, 0, x, y) + 0.35 * rnd());   // fine grain with a speckle
-    px[o + 1] = st(fbm(8, 10, x, y));
-    px[o + 2] = st(fbm(4, 20, x, y));
+    px[o] = st(0.65 * fbm(A0, A1, A2, 32, x, y) + 0.35 * (o ? rnd() : first));   // fine grain with a speckle
+    px[o + 1] = st(fbm(B0, B1, B2, 8, x, y));
+    px[o + 2] = st(fbm(C0, C1, C2, 4, x, y));
     px[o + 3] = 255;
   }
+  return px;
+}
+function glDetailTex(gl) {
+  const N = 256, px = glDetailPx();
   const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, N, N, 0, gl.RGBA, gl.UNSIGNED_BYTE, px);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
@@ -75,15 +83,16 @@ function glInit() {
     const prog = gl.createProgram();
     gl.attachShader(prog, sh(gl.VERTEX_SHADER, `
       attribute vec3 aPos; attribute vec3 aNrm; attribute vec2 aUV;
-      uniform vec3 uCam; uniform vec2 uCS; uniform float uF; uniform vec2 uCtr; uniform vec2 uSize; uniform vec2 uTO;
+      uniform vec3 uCam; uniform vec2 uCS; uniform float uF; uniform vec2 uCtr; uniform vec2 uSize; uniform vec2 uTO; uniform vec2 uRoll;
       varying vec2 vUV; varying vec3 vN; varying float vFwd; varying vec2 vD;
       void main() {
         float dx = aPos.x - uCam.x, dy = aPos.y - uCam.y;
         float f = dx * uCS.x + dy * uCS.y, r = dy * uCS.x - dx * uCS.y, u = aPos.z - uCam.z;
-        // proj(): x = ctr.x + F r / f, y = ctr.y - F u / f, as clip coordinates with w = f (so it is perspective-correct)
+        // proj(): x = ctr.x + F r / f, y = ctr.y - F u / f, as clip coordinates with w = f (so it is perspective-correct);
+        // the offset from ctr turned by the cockpit roll (uRoll: its cos and sin), as the 2D canvas turns its painting
         float near = 0.5, far = 2000.0;
-        gl_Position = vec4((2.0 * uCtr.x / uSize.x - 1.0) * f + 2.0 * uF * r / uSize.x,
-                           (1.0 - 2.0 * uCtr.y / uSize.y) * f + 2.0 * uF * u / uSize.y,
+        gl_Position = vec4((2.0 * uCtr.x / uSize.x - 1.0) * f + 2.0 * uF * (r * uRoll.x + u * uRoll.y) / uSize.x,
+                           (1.0 - 2.0 * uCtr.y / uSize.y) * f + 2.0 * uF * (u * uRoll.x - r * uRoll.y) / uSize.y,
                            (f * (far + near) - 2.0 * far * near) / (far - near), f);
         vUV = aUV; vN = aNrm; vFwd = f;
         vD = aPos.xy - uTO;   // world position less a multiple of the noise's repeat, so the numbers stay small
@@ -137,18 +146,35 @@ function glInit() {
     let k = 0;
     for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) { const a = j * (G + 1) + i, b = a + 1, c2 = a + G + 1, d = c2 + 1; idx.set([a, c2, b, b, c2, d], k); k += 6; }
     const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
-    c.addEventListener('webglcontextlost', e => { e.preventDefault(); GLT.ok = false; log('The graphics chip dropped the WebGL ground; switching to the classic renderer.', 'warn'); });
+    c.addEventListener('webglcontextlost', e => { if (c !== GLT.cv) return; e.preventDefault(); GLT.ok = false; log('The graphics chip dropped the WebGL ground; switching to the classic renderer.', 'warn'); });   // (one given up by glReset says nothing)
     // Anisotropic filtering keeps the road's lines sharp where the ground is seen at a shallow angle (nearly everywhere)
     const aniso = gl.getExtension('EXT_texture_filter_anisotropic') || gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic');
     Object.assign(GLT, {aniso, anisoMax: aniso ? Math.min(16, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)) : 0});
     const U = n => gl.getUniformLocation(prog, n);
     Object.assign(GLT, {gl, cv: c, prog, ib, det: glDetailTex(gl), loc: {
       pos: gl.getAttribLocation(prog, 'aPos'), nrm: gl.getAttribLocation(prog, 'aNrm'), uv: gl.getAttribLocation(prog, 'aUV'),
-      cam: U('uCam'), cs: U('uCS'), F: U('uF'), ctr: U('uCtr'), size: U('uSize'), sun: U('uSun'), wet: U('uWet'), far: U('uFar'), tex: U('uTex'),
+      cam: U('uCam'), cs: U('uCS'), F: U('uF'), ctr: U('uCtr'), size: U('uSize'), roll: U('uRoll'), sun: U('uSun'), wet: U('uWet'), far: U('uFar'), tex: U('uTex'),
       aux: U('uAux'), detT: U('uDet'), to: U('uTO'), haze: U('uHaze'), fill: U('uFill'), mode: U('uMode'), W: U('uW'),
       asph: U('uAsph'), line: U('uLine'), shou: U('uShou'), dirt: U('uDirt'), berm: U('uBerm'), yel: U('uYel')}});
     return true;
   } catch (e) { console.warn('WebGL ground unavailable:', e); return false; }
+}
+// Start the WebGL side afresh (Graphics changed: smoothed edges can only be chosen when a context is made). The old
+// context is given up and everything made on it forgotten, to be made again on the new one as it is next needed: the
+// ground's tiles and shader (glInit), the scenery (glsInit, glsBuild), the vehicles' lists (glcBegin), the smooth
+// bodies, wheels and cockpit (smInit, smIdle) and Midnight City's glows
+function glReset() {
+  if (!GLT.gl) return;
+  const lose = GLT.gl.getExtension('WEBGL_lose_context');
+  GLT.cv = null;   // (first, so its context-lost handler knows this one was given up)
+  if (lose) lose.loseContext();
+  Object.assign(GLT, {ok: null, gl: null, prog: null, key: '', det: null, ib: null, loc: null, bake: null});
+  GLT.tiles.clear();
+  Object.assign(GLS, {prog: null, loc: null, key: '', city: null, parts: [], chunks: [], dyn: null, glow: null, fail: false});
+  GLC.o = null;
+  Object.assign(CELG, {ok: null, prog: null, loc: null});
+  SMG.bodies.clear(); SMG.wheels.clear(); SMG.extra.clear(); SMG.extraW = new WeakMap(); SMG.dmg.clear();
+  SMG.queue.length = 0; SMG.queued.clear(); SMG.building = null;
 }
 // The ground color at a point, exactly as the ray march picks it (before the sun shading); sf may be forced (0: the plain
 // ground under a road the shader draws itself)
@@ -195,12 +221,17 @@ function glShadowIndex(SD) {
   GLT.shFor = S.city; GLT.shIdx = idx;
   return idx;
 }
-// Bake one tile: its mesh (heights, normals, texture coordinates), its color texture and its aux texture (road distance, shade)
-function glBakeTile(tx, ty, flags) {
+// Bake one tile: its mesh (heights, normals, texture coordinates), its color texture and its aux texture (road distance, shade).
+// glBakeTileGen does it a piece at a time (it yields every few rows of texels: a tile takes 2-5 ms on most maps but 16 ms
+// in the open world, where every texel asks which region and road it is near), so glTerrain can spread a far tile over
+// several frames; glBakeTile runs it straight through
+function glBakeTile(tx, ty, flags) { const g = glBakeTileGen(tx, ty, flags); let r; while (!(r = g.next()).done); return r.value; }
+function* glBakeTileGen(tx, ty, flags) {
   const gl = GLT.gl, G = GLT_G, N = GLT_N, T = GLT_T, x0 = tx * T, y0 = ty * T, step = T / G, G3 = G + 3;
   // Heights on the mesh's grid with a border of one, for the normals and the creases
   const hz = new Float32Array(G3 * G3);
   for (let j = 0; j < G3; j++) for (let i = 0; i < G3; i++) hz[j * G3 + i] = elev(x0 + (i - 1) * step, y0 + (j - 1) * step);
+  yield;
   const v = new Float32Array((G + 1) * (G + 1) * 8), nzA = new Float32Array((G + 1) * (G + 1)), aoA = new Float32Array((G + 1) * (G + 1));
   let k = 0;
   for (let j = 0; j <= G; j++) for (let i = 0; i <= G; i++) {
@@ -220,6 +251,7 @@ function glBakeTile(tx, ty, flags) {
   const bank = flags.pass ? [122, 116, 104] : flags.forest ? [98, 74, 48] : [126, 104, 76];
   const shade = new Float32Array(N * N).fill(1);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    if (i === 0 && j && !(j & 3)) yield;   // (a piece: four rows of texels)
     const wx = x0 + (i + 0.5) * r, wy = y0 + (j + 0.5) * r, o = (j * N + i) * 4, sf = surfaceAt(wx, wy);
     let dCode = 255, near = 0;   // (255: far from the road; near: this texel's offset was worked out)
     if (crisp && (sf || surfaceAt(wx + 0.75, wy) || surfaceAt(wx - 0.75, wy) || surfaceAt(wx, wy + 0.75) || surfaceAt(wx, wy - 0.75))) {
@@ -279,7 +311,15 @@ function glBakeTile(tx, ty, flags) {
   };
   return {vb, tex: mk(gl.RGBA, px), aux: mk(gl.RGBA, aux), used: GLT.frame, x0, y0};
 }
-function glDropTiles() { const gl = GLT.gl; for (const t of GLT.tiles.values()) { gl.deleteBuffer(t.vb); gl.deleteTexture(t.tex); gl.deleteTexture(t.aux); } GLT.tiles.clear(); }
+function glDropTiles() { const gl = GLT.gl; for (const t of GLT.tiles.values()) { gl.deleteBuffer(t.vb); gl.deleteTexture(t.tex); gl.deleteTexture(t.aux); } GLT.tiles.clear(); GLT.bake = null; }
+// A tile needed now: the one under way finished if it is that one, else baked straight through
+function glBakeNow(tx, ty, id, flags) {
+  const B = GLT.bake;
+  if (!B || B.id !== id) return glBakeTile(tx, ty, flags);
+  let r; while (!(r = B.gen.next()).done);
+  GLT.bake = null;
+  return r.value;
+}
 // Draw the ground with WebGL; false means "not available, use the ray march"
 function glTerrain() {
   if (GLT.ok === null) GLT.ok = glInit();
@@ -292,10 +332,9 @@ function glTerrain() {
     shade: !SHOWCASE && !S.rain && todNow() !== 'night' && !isNightMap() && !isTrailMap()};
   const key = MAP_KIND + '|' + flags.snow + '|' + flags.pass + '|' + flags.forest + '|' + flags.shade;
   if (key !== GLT.key || GLT.rm !== RM.d || (flags.shade && GLT.city !== S.city)) { glDropTiles(); GLT.key = key; GLT.rm = RM.d; GLT.city = S.city; }
-  // The canvas: the view plus the cockpit roll's padding (grown when needed, shrunk only when it is far too big)
-  const pad = VIEW_PAD ? Math.ceil(VIEW_PAD / 64) * 64 : 0;
-  if (pad > GLT.pad || pad < GLT.pad - 256) GLT.pad = pad;
-  const P = GLT.pad, Wc = VW + 2 * P, Hc = VH + 2 * P, pw = Math.round(Wc * DPR), ph = Math.round(Hc * DPR);
+  // The canvas: exactly the screen's pixels (the cockpit roll is turned in the shaders, uRoll, so it never grows; resized
+  // only when the window or the resolution changes)
+  const pw = Math.round(VW * DPR), ph = Math.round(VH * DPR);
   if (GLT.cv.width !== pw || GLT.cv.height !== ph) { GLT.cv.width = pw; GLT.cv.height = ph; }
   gl.viewport(0, 0, pw, ph);
   gl.clearColor(0, 0, 0, 0); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -303,7 +342,7 @@ function glTerrain() {
   gl.useProgram(GLT.prog);
   const c = Math.cos(CAMYAW), s = Math.sin(CAMYAW), SD = SHOWCASE ? SUN_DIR_SUNSET : SUN_DIR_DAY;
   gl.uniform3f(L.cam, CAMX, CAMY, CAMZ); gl.uniform2f(L.cs, c, s); gl.uniform1f(L.F, F);
-  gl.uniform2f(L.ctr, P + VW / 2, P + HOR); gl.uniform2f(L.size, Wc, Hc);
+  gl.uniform2f(L.ctr, VW / 2, HOR); gl.uniform2f(L.size, VW, VH); gl.uniform2f(L.roll, Math.cos(VIEW_ROLL), Math.sin(VIEW_ROLL));
   gl.uniform3f(L.sun, SD[0], SD[1], SD[2]); gl.uniform1f(L.far, glFar());
   gl.uniform1f(L.wet, S.rain && !SHOWCASE && !flags.snow ? 1 - 0.28 * S.rain : 1);
   const fill = groundFillRgb();
@@ -317,22 +356,46 @@ function glTerrain() {
   gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, GLT.det);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, GLT.ib);
   gl.enableVertexAttribArray(L.pos); gl.enableVertexAttribArray(L.nrm); gl.enableVertexAttribArray(L.uv);
-  // The tiles in view: within reach and not behind the camera, nearest first (so baking goes where it matters)
+  // The tiles in view (within reach and not wholly behind the lens) and the ring round the camera in every direction (to
+  // GLT_RING m), nearest first. A missing tile in view is baked at once only within 90 m (within 140 m on the first frame
+  // of a map, so nothing pops in up close); the rest are baked a piece at a time in a few milliseconds a frame (GLT.bake:
+  // the one under way), the nearest missing in view first, then the ring, so turning round, a spin or a change of camera
+  // finds its tiles ready instead of baking several in one frame. Kept in typed arrays and keyed by number, so a frame
+  // makes no garbage.
   const T = GLT_T, R = glFar() + T, tx0 = Math.floor((CAMX - R) / T), tx1 = Math.floor((CAMX + R) / T), ty0 = Math.floor((CAMY - R) / T), ty1 = Math.floor((CAMY + R) / T);
-  const want = [];
+  const nMax = (tx1 - tx0 + 1) * (ty1 - ty0 + 1);
+  if (!GLT.wD || GLT.wD.length < nMax) { GLT.wD = new Float64Array(nMax); GLT.wT = new Int32Array(nMax * 3); GLT.wI = new Uint16Array(nMax); }
+  const D = GLT.wD, W = GLT.wT;
+  let nw = 0;
   for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
     const cx = (tx + 0.5) * T - CAMX, cy = (ty + 0.5) * T - CAMY, d = Math.hypot(cx, cy);
     if (d > R) continue;
-    if (cx * c + cy * s < -T * 0.75) continue;   // wholly behind the lens
-    want.push([d, tx, ty]);
+    const front = cx * c + cy * s >= -T * 0.75;
+    if (!front && d > GLT_RING) continue;
+    D[nw] = d; W[nw * 3] = tx; W[nw * 3 + 1] = ty; W[nw * 3 + 2] = front ? 1 : 0; GLT.wI[nw] = nw; nw++;
   }
-  want.sort((a, b) => a[0] - b[0]);
-  const t0 = performance.now();
-  for (const [d, tx, ty] of want) {
-    const id = tx + ',' + ty;
-    let t = GLT.tiles.get(id);
-    // Bake new tiles within a few milliseconds a frame (all of the near ones at once, so nothing pops in up close)
-    if (!t) { if (d > 140 && performance.now() - t0 > 4) continue; t = glBakeTile(tx, ty, flags); GLT.tiles.set(id, t); }
+  const order = GLT.wI.subarray(0, nw).sort((a, b) => D[a] - D[b]);
+  const t0 = performance.now(), budget = LOWG() ? 2 : 4, syncR = GLT.tiles.size ? 90 : 140, idOf = i => (W[i * 3] + 32768) * 65536 + W[i * 3 + 1] + 32768;
+  for (let k = 0; k < nw; k++) {   // (the near ones, now)
+    const i = order[k], id = idOf(i);
+    if (D[i] > syncR) break;
+    if (W[i * 3 + 2] && !GLT.tiles.has(id)) GLT.tiles.set(id, glBakeNow(W[i * 3], W[i * 3 + 1], id, flags));
+  }
+  while (performance.now() - t0 < budget) {   // (the rest, a piece at a time)
+    if (!GLT.bake) {
+      let pick = -1;
+      for (let pass = 1; pass >= 0 && pick < 0; pass--) for (let k = 0; k < nw; k++) { const i = order[k]; if (W[i * 3 + 2] === pass && !GLT.tiles.has(idOf(i))) { pick = i; break; } }
+      if (pick < 0) break;
+      GLT.bake = {id: idOf(pick), gen: glBakeTileGen(W[pick * 3], W[pick * 3 + 1], flags)};
+    }
+    const r = GLT.bake.gen.next();
+    if (r.done) { r.value.used = GLT.frame; GLT.tiles.set(GLT.bake.id, r.value); GLT.bake = null; }
+  }
+  for (let k = 0; k < nw; k++) {
+    const i = order[k];
+    if (!W[i * 3 + 2]) continue;
+    const t = GLT.tiles.get(idOf(i));
+    if (!t) continue;
     t.used = GLT.frame;
     gl.bindBuffer(gl.ARRAY_BUFFER, t.vb);
     gl.vertexAttribPointer(L.pos, 3, gl.FLOAT, false, 32, 0); gl.vertexAttribPointer(L.nrm, 3, gl.FLOAT, false, 32, 12); gl.vertexAttribPointer(L.uv, 2, gl.FLOAT, false, 32, 24);
@@ -341,12 +404,21 @@ function glTerrain() {
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.tex);
     gl.drawElements(gl.TRIANGLES, GLT_G * GLT_G * 6, gl.UNSIGNED_SHORT, 0);
   }
+  // The ring out of view: kept from being dropped
+  for (let k = 0; k < nw; k++) { const i = order[k]; if (W[i * 3 + 2]) continue; const t = GLT.tiles.get(idOf(i)); if (t) t.used = GLT.frame; }
   // Too many kept: drop the ones unseen longest
   if (GLT.tiles.size > 220) {
     const old = [...GLT.tiles.entries()].sort((a, b) => a[1].used - b[1].used).slice(0, GLT.tiles.size - 180);
     for (const [id, t] of old) { gl.deleteBuffer(t.vb); gl.deleteTexture(t.tex); gl.deleteTexture(t.aux); GLT.tiles.delete(id); }
   }
   gl.disableVertexAttribArray(L.pos); gl.disableVertexAttribArray(L.nrm); gl.disableVertexAttribArray(L.uv);
-  ctx.drawImage(GLT.cv, -P, -P, Wc, Hc);   // into the 2D picture, where the ground has always gone
+  glBlit();   // into the 2D picture, where the ground has always gone
   return true;
+}
+// Copy the WebGL canvas into the 2D picture pixel for pixel, whatever the 2D transform (DPR, the cockpit roll): the
+// shaders already drew it rolled, at the screen's resolution
+function glBlit() {
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(GLT.cv, 0, 0);
+  ctx.restore();
 }

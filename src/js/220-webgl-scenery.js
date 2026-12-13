@@ -17,7 +17,7 @@ function glsInit() {
   const prog = gl.createProgram();
   gl.attachShader(prog, sh(gl.VERTEX_SHADER, `
     attribute vec3 aPos; attribute vec4 aCol; attribute vec3 aC;
-    uniform vec3 uCam; uniform vec2 uCS; uniform float uF; uniform vec2 uCtr; uniform vec2 uSize; uniform vec2 uSlice;
+    uniform vec3 uCam; uniform vec2 uCS; uniform float uF; uniform vec2 uCtr; uniform vec2 uSize; uniform vec2 uSlice; uniform vec2 uRoll;
     varying vec4 vCol;
     void main() {
       float d = length(aC.xy - uCam.xy), sd = aC.z > 400.0 ? d + 1000000.0 : d;
@@ -25,8 +25,8 @@ function glsInit() {
       float dx = aPos.x - uCam.x, dy = aPos.y - uCam.y;
       float f = dx * uCS.x + dy * uCS.y, r = dy * uCS.x - dx * uCS.y, u = aPos.z - uCam.z;
       float near = 0.5, far = 2000.0;   // (the same camera and depth as the ground's shader)
-      gl_Position = vec4((2.0 * uCtr.x / uSize.x - 1.0) * f + 2.0 * uF * r / uSize.x,
-                         (1.0 - 2.0 * uCtr.y / uSize.y) * f + 2.0 * uF * u / uSize.y,
+      gl_Position = vec4((2.0 * uCtr.x / uSize.x - 1.0) * f + 2.0 * uF * (r * uRoll.x + u * uRoll.y) / uSize.x,
+                         (1.0 - 2.0 * uCtr.y / uSize.y) * f + 2.0 * uF * (u * uRoll.x - r * uRoll.y) / uSize.y,
                          (f * (far + near) - 2.0 * far * near) / (far - near), f);
       vCol = aCol;
     }`));
@@ -38,7 +38,7 @@ function glsInit() {
   GLS.prog = prog;
   const U = n => gl.getUniformLocation(prog, n);
   GLS.loc = {pos: gl.getAttribLocation(prog, 'aPos'), col: gl.getAttribLocation(prog, 'aCol'), c: gl.getAttribLocation(prog, 'aC'),
-    cam: U('uCam'), cs: U('uCS'), F: U('uF'), ctr: U('uCtr'), size: U('uSize'), slice: U('uSlice')};
+    cam: U('uCam'), cs: U('uCS'), F: U('uF'), ctr: U('uCtr'), size: U('uSize'), slice: U('uSlice'), roll: U('uRoll')};
   GLS.dyn = gl.createBuffer();
 }
 // A color as [r, g, b]: from [r, g, b], '#rrggbb' or 'rgb(r,g,b)' (the 2D code's shadeCol and tint make these)
@@ -76,6 +76,15 @@ function glsBuilder() {
       for (let i = 1; i < pts.length - 1; i++) L.push(n0, n0 + i, n0 + i + 1);
       P.n += pts.length;
     },
+    // poly() for a tree's faces, solid, without arrays: n corners from xyz (x, y, z each), the color as r, g, b numbers
+    polyN(xyz, n, r, g, b) {
+      if (cur.parts[cur.parts.length - 1].n + n > 65000) cur.parts.push(part());
+      const P = cur.parts[cur.parts.length - 1], n0 = P.n, v = P.v;
+      const packed = (255 << 24 | (Math.min(255, b) & 255) << 16 | (Math.min(255, g) & 255) << 8 | (Math.min(255, r) & 255)) >>> 0;
+      for (let k = 0; k < n; k++) v.push(xyz[k * 3] + GOX, xyz[k * 3 + 1] + GOY, xyz[k * 3 + 2], packed, cx, cy, reach);
+      for (let i = 1; i < n - 1; i++) P.o.push(n0, n0 + i, n0 + i + 1);
+      P.n += n;
+    },
     // The 2D code's own box, in a car-style frame: its corners stand on the ground under each (as proj() does)
     box(cp, u0, u1, v0, v1, z0, z1, side, top, end) {
       const rx = -cp.hy, ry = cp.hx;
@@ -91,15 +100,23 @@ function glsBuilder() {
   };
   return B;
 }
-// A tapered cylinder, as frustum(), every side lit by the sun the same way
+// A tapered cylinder, as frustum(), every side lit by the sun the same way. (Written into scratch arrays, GLS_FR the two
+// rings and GLS_FQ a face, and handed to B.polyN: the same corners, colors and order as when each was an array.)
+const GLS_FR = new Float64Array(64), GLS_FQ = new Float64Array(48);
 function glsFrustum(B, cx, cy, z0, z1, r0, r1, n, rot, rgb, lift, cap) {
-  const ring = (r, z) => Array.from({length: n}, (_, i) => { const a = rot + i / n * Math.PI * 2; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r, z]; });
-  const P0 = ring(r0, z0), P1 = ring(r1, z1), L = (c, l) => c.map(v => v * l);
+  const R = GLS_FR, Q = GLS_FQ;
+  for (let i = 0; i < n; i++) { const a = rot + i / n * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a); R[i * 4] = cx + ca * r0; R[i * 4 + 1] = cy + sa * r0; R[i * 4 + 2] = cx + ca * r1; R[i * 4 + 3] = cy + sa * r1; }
   for (let i = 0; i < n; i++) {
-    const j = (i + 1) % n, a = rot + (i + 0.5) / n * Math.PI * 2;
-    B.poly([P0[i], P0[j], P1[j], P1[i]], L(rgb, (0.6 + 0.42 * Math.max(0, Math.cos(a) * SUN_V[0] + Math.sin(a) * SUN_V[1])) * lift));
+    const j = (i + 1) % n, a = rot + (i + 0.5) / n * Math.PI * 2, l = (0.6 + 0.42 * Math.max(0, Math.cos(a) * SUN_V[0] + Math.sin(a) * SUN_V[1])) * lift;
+    Q[0] = R[i * 4]; Q[1] = R[i * 4 + 1]; Q[2] = z0; Q[3] = R[j * 4]; Q[4] = R[j * 4 + 1]; Q[5] = z0;
+    Q[6] = R[j * 4 + 2]; Q[7] = R[j * 4 + 3]; Q[8] = z1; Q[9] = R[i * 4 + 2]; Q[10] = R[i * 4 + 3]; Q[11] = z1;
+    B.polyN(Q, 4, rgb[0] * l, rgb[1] * l, rgb[2] * l);
   }
-  if (cap) B.poly(P1, L(rgb, 1.12 * lift));
+  if (cap) {
+    const l = 1.12 * lift;
+    for (let i = 0; i < n; i++) { Q[i * 3] = R[i * 4 + 2]; Q[i * 3 + 1] = R[i * 4 + 3]; Q[i * 3 + 2] = z1; }
+    B.polyN(Q, n, rgb[0] * l, rgb[1] * l, rgb[2] * l);
+  }
 }
 // One tree, the same shapes as drawTree at its near detail (Low: its far detail, two pine layers, no second lump)
 function glsTree(B, t, snow, low) {
@@ -203,13 +220,21 @@ function glsStadium(B, low) {
   const pz = elev(pq[0], pq[1]);
   for (const side of [-1.03, 1.03]) for (let i = 0; i < 6; i++) { const z = pz + 22 - i * 2.6, y = pq[1] + side; B.poly([[pq[0] - 1.2, y, z - 1.4], [pq[0] + 1.2, y, z - 1.4], [pq[0] + 1.2, y, z], [pq[0] - 1.2, y, z]], '#f0c040'); }
 }
-// Bake the map's scenery into buffers
+// Bake the map's scenery into buffers. The trees (S.city's with a kind) are only sorted into their chunk's cell here and
+// baked when the camera comes near (glsTreeCells): the open world has 44,000, which took 2.4 s and 160 MB to bake at once
 function glsBuild(snow, low) {
   const gl = GLT.gl;
   for (const c of GLS.chunks) for (const p of c.parts) { gl.deleteBuffer(p.vb); gl.deleteBuffer(p.ib); }
-  const B = glsBuilder();
+  const B = glsBuilder(), cells = new Map();
+  GLS.cells = [];
   for (const b of S.city) {
-    if (b.kind) { glsTree(B, b, snow, low); continue; }
+    if (b.kind) {
+      const x = b.cx + GOX, y = b.cy + GOY, k = Math.floor(x / GLS_CHUNK) + ',' + Math.floor(y / GLS_CHUNK);   // (as B.obj files it)
+      let cell = cells.get(k);
+      if (!cell) { cell = {x: (Math.floor(x / GLS_CHUNK) + 0.5) * GLS_CHUNK, y: (Math.floor(y / GLS_CHUNK) + 0.5) * GLS_CHUNK, reach: low ? 150 : 260, d: 0, trees: [], ch: null}; cells.set(k, cell); GLS.cells.push(cell); }
+      cell.trees.push(b);
+      continue;
+    }
     // The plain block buildings: four walls standing on the ground
     B.obj(b.cx, b.cy, low ? 150 : 260);
     const cs = [[b.x0, b.y0], [b.x1, b.y0], [b.x1, b.y1], [b.x0, b.y1]];
@@ -236,16 +261,53 @@ function glsBuild(snow, low) {
   }
   GLS_REC = null;
   GLS.chunks = [...B.chunks.values()];
-  for (const c of GLS.chunks) {
-    c.objs = new Float32Array(c.objs);
-    for (const p of c.parts) {
-      const buf = new ArrayBuffer(p.n * 28), f = new Float32Array(buf), u = new Uint32Array(buf);
-      for (let i = 0, n = p.v.length; i < n; i += 7) { f[i] = p.v[i]; f[i + 1] = p.v[i + 1]; f[i + 2] = p.v[i + 2]; u[i + 3] = p.v[i + 3]; f[i + 4] = p.v[i + 4]; f[i + 5] = p.v[i + 5]; f[i + 6] = p.v[i + 6]; }
-      p.vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, p.vb); gl.bufferData(gl.ARRAY_BUFFER, buf, gl.STATIC_DRAW);
-      p.ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, p.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(p.o.concat(p.t)), gl.STATIC_DRAW);
-      p.nO = p.o.length; p.nT = p.t.length; p.v = p.o = p.t = null;
-    }
+  for (const c of GLS.chunks) glsUpload(c);
+}
+// A chunk's parts onto the chip (their arrays then let go)
+function glsUpload(c) {
+  const gl = GLT.gl;
+  c.objs = new Float32Array(c.objs);
+  for (const p of c.parts) {
+    const buf = new ArrayBuffer(p.n * 28), f = new Float32Array(buf), u = new Uint32Array(buf);
+    for (let i = 0, n = p.v.length; i < n; i += 7) { f[i] = p.v[i]; f[i + 1] = p.v[i + 1]; f[i + 2] = p.v[i + 2]; u[i + 3] = p.v[i + 3]; f[i + 4] = p.v[i + 4]; f[i + 5] = p.v[i + 5]; f[i + 6] = p.v[i + 6]; }
+    p.vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, p.vb); gl.bufferData(gl.ARRAY_BUFFER, buf, gl.STATIC_DRAW);
+    p.ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, p.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(p.o.concat(p.t)), gl.STATIC_DRAW);
+    p.nO = p.o.length; p.nT = p.t.length; p.v = p.o = p.t = null;
   }
+}
+// The trees' cells, each frame: a cell whose chunk would be drawn this frame (glsRender's own test: in its reach, not
+// wholly behind the lens) is baked now; the rest within GLS_TREE_AHEAD m more of their reach, in any direction, a few
+// milliseconds a frame, nearest first (so turning round or switching the camera finds them ready); those beyond
+// GLS_TREE_DROP m more are let go again. A cell's trees go in a chunk of their own.
+const GLS_TREE_AHEAD = 250, GLS_TREE_DROP = 450, GLS_WANT = [];
+function glsTreeCells(snow, low) {
+  const cells = GLS.cells;
+  if (!cells || !cells.length) return;
+  const c = Math.cos(CAMYAW), s = Math.sin(CAMYAW), want = GLS_WANT;
+  want.length = 0;
+  for (const cell of cells) {
+    const dx = cell.x - CAMX, dy = cell.y - CAMY, d = Math.hypot(dx, dy), r = cell.reach + 91;
+    cell.d = d;
+    if (cell.ch) { if (d > r + GLS_TREE_DROP) glsTreeDrop(cell); continue; }
+    if (d <= r && dx * c + dy * s >= -91) glsTreeBake(cell, snow, low);
+    else if (d <= r + GLS_TREE_AHEAD) want.push(cell);
+  }
+  if (!want.length) return;
+  want.sort((a, b) => a.d - b.d);
+  const t0 = performance.now(), budget = low ? 1.5 : 3;
+  for (const cell of want) { if (performance.now() - t0 > budget) break; glsTreeBake(cell, snow, low); }
+  want.length = 0;
+}
+function glsTreeBake(cell, snow, low) {
+  const B = glsBuilder();
+  for (const t of cell.trees) glsTree(B, t, snow, low);
+  for (const ch of B.chunks.values()) { glsUpload(ch); GLS.chunks.push(ch); cell.ch = ch; }
+}
+function glsTreeDrop(cell) {
+  const gl = GLT.gl, ch = cell.ch, i = GLS.chunks.indexOf(ch);
+  if (i >= 0) GLS.chunks.splice(i, 1);
+  for (const p of ch.parts) { gl.deleteBuffer(p.vb); gl.deleteBuffer(p.ib); }
+  cell.ch = null;
 }
 // The forest's fans move every frame, so they are written fresh: flat figures turned to face the camera, as they were
 // drawn in 2D (legs, jacket, head, hat, and near a car their raised arms and waving flags)
@@ -298,6 +360,7 @@ function glsRender(items, dt) {
   const gl = GLT.gl, L = GLS.loc, T = GLT, low = LOWG(), snow = snowing();
   const key = MAP_KIND + '|' + snow + '|' + low;
   if (key !== GLS.key || (GLS.city !== S.city && !isNightMap())) { glsBuild(snow, low); GLS.key = key; GLS.city = S.city; }
+  glsTreeCells(snow, low);
   if (isForestMap() && !SHOWCASE) glsFans(dt); else { GLS.dynN = 0; GLS.fanDs = null; }
   if (isNightMap()) glsNightGlows(); else GLS.glowN = 0;
   // The chunks in reach, and how far every object in them is (to know where a slice is needed)
@@ -317,14 +380,15 @@ function glsRender(items, dt) {
   const sorted = ds.subarray(0, nd).sort();
   const below = v => { let a = 0, b = nd; while (a < b) { const m = (a + b) >> 1; if (sorted[m] < v) a = m + 1; else b = m; } return a; };
   // One slice: only the scenery whose center lies in [near, far); the depth stays, so it still sorts with what went before
-  const P = T.pad, Wc = VW + 2 * P, Hc = VH + 2 * P;
+  // (the canvas is the screen's size; the cockpit roll is turned in the shader, VIEW_ROLL, so the copy is 1:1)
   gl.useProgram(GLS.prog);
-  gl.uniform3f(L.cam, CAMX, CAMY, CAMZ); gl.uniform2f(L.cs, c, s); gl.uniform1f(L.F, F); gl.uniform2f(L.ctr, P + VW / 2, P + HOR); gl.uniform2f(L.size, Wc, Hc);
+  gl.uniform3f(L.cam, CAMX, CAMY, CAMZ); gl.uniform2f(L.cs, c, s); gl.uniform1f(L.F, F); gl.uniform2f(L.ctr, VW / 2, HOR); gl.uniform2f(L.size, VW, VH);
+  gl.uniform2f(L.roll, Math.cos(VIEW_ROLL), Math.sin(VIEW_ROLL));
   gl.enableVertexAttribArray(L.pos); gl.enableVertexAttribArray(L.col); gl.enableVertexAttribArray(L.c);
   const attribs = () => { gl.vertexAttribPointer(L.pos, 3, gl.FLOAT, false, 28, 0); gl.vertexAttribPointer(L.col, 4, gl.UNSIGNED_BYTE, true, 28, 12); gl.vertexAttribPointer(L.c, 3, gl.FLOAT, false, 28, 16); };
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.CULL_FACE);
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-  const CELG_CAM = {c, s, cx: P + VW / 2, cy: P + HOR, w: Wc, h: Hc};
+  const CELG_CAM = {c, s, cx: VW / 2, cy: HOR, w: VW, h: VH, roll: VIEW_ROLL};
   const slice = (near, far) => {
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.uniform2f(L.slice, near, far);
@@ -336,7 +400,7 @@ function glsRender(items, dt) {
     }
     if (GLS.dynN) { gl.bindBuffer(gl.ARRAY_BUFFER, GLS.dyn); attribs(); gl.drawArrays(gl.TRIANGLES, 0, GLS.dynN); }
     if (GLC.n) { gl.bindBuffer(gl.ARRAY_BUFFER, GLC.vbo); attribs(); gl.drawArrays(gl.TRIANGLES, 0, GLC.n); }
-    if (CELG.list.length) celgDraw(near, far, CELG_CAM);   // the smooth Celicas, with their own shader
+    if (SMG.n) smoothDraw(near, far, CELG_CAM);   // the smooth bodies (Realistic), with their own shader
     gl.depthMask(false);   // the see-through faces (the catch fence, the seat rows) after the solid ones
     for (const ch of vis) for (const p of ch.parts) {
       if (!p.nT) continue;
@@ -347,14 +411,14 @@ function glsRender(items, dt) {
     if (GLC.nT) { gl.bindBuffer(gl.ARRAY_BUFFER, GLC.tbo); attribs(); gl.drawArrays(gl.TRIANGLES, 0, GLC.nT); }
     if (GLC.nG) { gl.bindBuffer(gl.ARRAY_BUFFER, GLC.gbo); attribs(); gl.drawArrays(gl.TRIANGLES, 0, GLC.nG); }
     gl.depthMask(true);
-    ctx.drawImage(T.cv, -P, -P, Wc, Hc);
+    glBlit();
   };
-  // Where to cut: wherever scenery lies between two neighboring 2D items, keeping at most GLS_SLICES cuts
-  const n = items.length;
+  // Where to cut: wherever scenery lies between two neighboring 2D items, keeping at most GLS_SLICES cuts (Low graphics: 3)
+  const n = items.length, maxCuts = low ? 3 : GLS_SLICES;
   const between = (a, b) => below(b) - below(a);
   let thresh = 1;
   { const counts = []; let up = 1e9; for (let i = 0; i < n; i++) { const k = between(items[i].d, up); if (k) counts.push(k); up = items[i].d; }
-    if (counts.length > GLS_SLICES) { counts.sort((a, b) => b - a); thresh = counts[GLS_SLICES - 1]; } }
+    if (counts.length > maxCuts) { counts.sort((a, b) => b - a); thresh = counts[maxCuts - 1]; } }
   let far = 1e9, lastD = 1e9;
   for (let i = 0; i < n; i++) {
     const d = items[i].d;
@@ -524,7 +588,22 @@ function addPlotItems(items, dist) {
 }
 // The cockpit camera rolls with the ground under the car (a banked turn, a cambered road), so the horizon tilts and the
 // cab stays square to the driver; the cab itself is drawn afterwards, unrotated. Smoothed, so bumps do not jitter it.
-let VIEW_PAD = 0;
+// The 2D painting is turned by the canvas transform (VIEW_PAD: how far past the screen's edges a fill must reach so no
+// corner is left bare); the WebGL passes turn their vertices by VIEW_ROLL in the shaders instead, so their canvas stays
+// the screen's size and is copied 1:1 (glBlit). (It used to grow the WebGL canvas by the pad on every side, up to five
+// times the pixels on a steep side slope, reallocated in steps as the roll eased in: the lag-out when turning sideways
+// on a hill or changing camera there.)
+let VIEW_PAD = 0, VIEW_ROLL = 0;
+// The pad for a roll of a: the screen's corners turned back about the pivot (VW / 2, HOR), past the screen's edges
+function rollPad(a) {
+  const c = Math.cos(a), s = Math.sin(a), cx = VW / 2, lo = VH - HOR;
+  let p = 0;
+  for (let i = 0; i < 4; i++) {
+    const dx = i & 1 ? cx : -cx, dy = i & 2 ? lo : -HOR, x = dx * c + dy * s, y = dy * c - dx * s;
+    p = Math.max(p, -cx - x, x - cx, -HOR - y, y - lo);
+  }
+  return Math.ceil(p) + 2;
+}
 function draw(dt) {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   setCam(dt);
@@ -536,7 +615,7 @@ function draw(dt) {
   }
   S.camRoll = (S.camRoll || 0) + (roll - (S.camRoll || 0)) * Math.min(1, dt * 8);
   const rolled = Math.abs(S.camRoll) > 0.003 && (VIEW === 'cockpit' || VIEW === 'bumper') && !SHOWCASE;
-  VIEW_PAD = rolled ? Math.ceil((VW + VH) * Math.abs(Math.sin(S.camRoll)) * 0.7) + 8 : 0;
+  VIEW_PAD = rolled ? rollPad(S.camRoll) : 0; VIEW_ROLL = rolled ? S.camRoll : 0;
   if (rolled) { ctx.save(); ctx.translate(VW / 2, HOR); ctx.rotate(S.camRoll); ctx.translate(-VW / 2, -HOR); }
   drawSky();
   updateTyreSmoke(dt); updateExhaust(dt);
@@ -609,7 +688,7 @@ function draw(dt) {
   else if (isFallMap() && !SHOWCASE) drawLeaves(dt);   // autumn leaves drifting down
   drawTodGrade();   // time of day: the colored light over everything in the world
   drawNetTags();    // online: names over the other players' cars
-  if (rolled) { ctx.restore(); VIEW_PAD = 0; }   // the cab, gauges and overlays are not rolled
+  if (rolled) { ctx.restore(); VIEW_PAD = 0; VIEW_ROLL = 0; }   // the cab, gauges and overlays are not rolled
   const vig = ctx.createRadialGradient(VW / 2, VH * 0.5, VH * 0.3, VW / 2, VH * 0.5, VW * 0.7);
   vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(0,0,0,0.45)');
   ctx.fillStyle = vig; ctx.fillRect(0, 0, VW, VH);

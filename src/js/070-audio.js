@@ -590,6 +590,10 @@ registerProcessor('pt-engine', PTEngine);`;
 const ESL_BY_KEY = {pickup: '22r', pickup4x4: '22r', celica: '4afe', ram: 'cummins', semi379: 'semi', tdi: 'tdi', atc110: 'atc', mazdago: 'atc',
   ginogo: 'atc', cr250: 'cr250', fe427: 'lumpy', vtwin: 'shadow', lt7: 'flat8', k20: 'k20', metro90: 'metro', justy90: 'metro', insight00: 'metro',
   beetle67: 'boxer', nsx91: 'v6', explorer91: 'v6', fc88: 'k20', fd93: 'k20'};   // (the rotaries: a high-revving four is the nearest)
+mergeCarDefs(ESL_BY_KEY, (d, id) => {   // the cars added with defineCar (see 020-roster-cars.js)
+  if (d.esl && !ESL_PRESETS[d.esl]) throw new Error(`defineCar('${id}'): esl '${d.esl}' is not one of the ESL_PRESETS: ${Object.keys(ESL_PRESETS).join(' ')}`);
+  return d.esl;
+});
 function eslVoiceOf(P) { for (const k in VOICE) if (VOICE[k] && P && P.pk1 === VOICE[k].pk1) return k; return ''; }   // voices share their arrays with the VOICE they copy
 function eslPresetFor(key) {
   if (ESL_BY_KEY[key]) return ESL_BY_KEY[key];
@@ -817,7 +821,8 @@ Object.assign(SOUND, {
   alltrac91: Object.assign({}, VOICE.twincam, {tw: [2400, 5000], whistle: 1.3}), brat85: VOICE.boxer, justy90: VOICE.three,
   wrx99: Object.assign({}, VOICE.boxer, {tw: [2300, 5000], whistle: 1.4, rasp: 0.8, gain: 1.05}),
   wrc99: Object.assign({}, VOICE.boxer, {tw: [2600, 5200], whistle: 1.5, rasp: 0.95, gain: 1.08}),   // the unequal-length burble, a harder edge
-  wrx16: Object.assign({}, VOICE.boxer, {rumble: [1, 0.9, 0.96, 0.88], lope: 0.07, tw: [1800, 4200], whistle: 1.1, rasp: 0.6, gain: 1.0}),   // equal-length headers: smoother metro90: VOICE.three,
+  wrx16: Object.assign({}, VOICE.boxer, {rumble: [1, 0.9, 0.96, 0.88], lope: 0.07, tw: [1800, 4200], whistle: 1.1, rasp: 0.6, gain: 1.0}),   // equal-length headers: smoother
+  metro90: VOICE.three,
   svx92: Object.assign({}, VOICE.flat6, {tick: 0.02, lope: 0.06, gain: 1.05}), f15077: Object.assign({}, VOICE.v8, {lope: 0.36, pk1: [66, 11], gain: 1.15}), dmc81: Object.assign({}, VOICE.v6, {lope: 0.12, gain: 0.95}), forester11: Object.assign({}, VOICE.boxer, {lope: 0.12}),
   ae86: VOICE.twincam, civic88: VOICE.sohc, miata90: VOICE.twincam, s13: VOICE.sohc, fox87: VOICE.v8, camaro86: VOICE.v8,
   gti84: VOICE.sohc, fc88: VOICE.rotary, mr291: VOICE.twincam, supra3: VOICE.i6, gn87: Object.assign({}, VOICE.v6, {whistle: 1.5}),
@@ -837,7 +842,8 @@ Object.assign(SOUND, {
   rabbitpu: {pk1: [80, 9], pk2: [210, 7], lp: [180, 0.18, 380], saw: 0.55, sq: 0.55, nbp: [240, 0.16], noise: [0.07, 0.2], lope: 0.22, tick: 0.2, tickHz: 2500,
         gain: 1.0, rasp: 0, drive: 4, wet: 0.35},
   caprice66: Object.assign({}, VOICE.v8, {lope: 0.32, gain: 1.15, pk1: [64, 11]}),
-  galaxie63: Object.assign({}, VOICE.v8, {lope: 0.28, gain: 1.15, pk1: [62, 11]}), fe427: Object.assign({}, VOICE.v8, {lope: 0.42, gain: 1.25, pk1: [66, 12], sub: 0.3}),   // the 390, and the 427's solid-lifter cam caprice85: Object.assign({}, VOICE.v8, {lope: 0.18, gain: 0.95}),
+  galaxie63: Object.assign({}, VOICE.v8, {lope: 0.28, gain: 1.15, pk1: [62, 11]}), fe427: Object.assign({}, VOICE.v8, {lope: 0.42, gain: 1.25, pk1: [66, 12], sub: 0.3}),   // the 390, and the 427's solid-lifter cam
+  caprice85: Object.assign({}, VOICE.v8, {lope: 0.18, gain: 0.95}),
   caprice94: Object.assign({}, VOICE.v8, {lope: 0.18, gain: 1.1, sub: 0.28}),
   grandam73: Object.assign({}, VOICE.v8, {lope: 0.36, gain: 1.15, pk1: [66, 11]}), grandam79: Object.assign({}, VOICE.v8, {lope: 0.22, gain: 0.95}),
   grandam87: Object.assign({}, VOICE.sohc, {tw: [2400, 5000], whistle: 1.3, rasp: 0.6}), grandam93: Object.assign({}, VOICE.twincam, {rasp: 1.3, tick: 0.04}),
@@ -864,6 +870,20 @@ Object.assign(SOUND, {
   buggy: {pk1: [150, 1], pk2: [400, 1], lp: [300, 0, 0], saw: 0, sq: 0, nbp: [400, 0], noise: [0, 0], lope: 0, tick: 0, gain: 0, rasp: 0},
   roadster26: {pk1: [150, 1], pk2: [400, 1], lp: [300, 0, 0], saw: 0, sq: 0, nbp: [400, 0], noise: [0, 0], lope: 0, tick: 0, gain: 0, rasp: 0},
   insight00: {pk1: [150, 5], pk2: [430, 7], lp: [300, 0.32, 500], saw: 0.5, sq: 0.36, nbp: [470, 0.3], noise: [0.04, 0.22], lope: 0.1, tick: 0.03, gain: 0.85, rasp: 0.7}
+});
+// The built 22R-E: the same big four, cleaner on injection, a little louder through its header
+SOUND.pickup4x4 = Object.assign({}, SOUND.pickup, {lope: 0.2, tick: 0.035, gain: 1.15});
+// The cars added with defineCar: a voice by name (a VOICE, or another engine's SOUND), a name with overrides, or a
+// whole voice. With none given, one is picked from the engine: electric, diesel, then by cylinders and fuel.
+mergeCarDefs(SOUND, (d, id) => {
+  const c = d.car, s = d.sound, n = c.cyl || 4;
+  const named = k => VOICE[k] || SOUND[k] || (() => { throw new Error(`defineCar('${id}'): sound '${k}' is not a VOICE or SOUND name`); })();
+  if (typeof s === 'string') return named(s);
+  if (Array.isArray(s)) return Object.assign({}, named(s[0]), s[1]);
+  if (s) return s;
+  if (c.electric || c.horse) return SOUND.ev1;
+  if (c.diesel) return n >= 6 ? (c.stockTurbo ? SOUND.ram : SOUND.billtruck) : c.stockTurbo ? SOUND.tdi : SOUND.rabbitpu;
+  return n <= 2 ? SOUND.atc110 : n === 3 ? VOICE.three : n <= 5 ? (c.fuel === 'carb' ? VOICE.sohc : VOICE.twincam) : n === 6 ? VOICE.v6 : n === 8 ? VOICE.v8 : VOICE.v10;
 });
 // Doppler shift for the trackside camera: the engine's pitch rises as the car comes toward the camera and drops as it goes
 // away, by the car's speed along the line between them (an exaggerated 140 m/s stands in for the speed of sound, so it is
@@ -1193,8 +1213,6 @@ function makeSkid(c) {
 // cylinders, faster chug); depth: how hard each pulse drags the motor; whine: the pinion gear's whine and whineLv its
 // level (the 90s Japanese gear-reduction starters whine high, old Detroit direct-drive ones growl low); time: seconds of
 // cranking before it catches (carbs and big diesels take longer); flare: how high the revs bark on catching, times idle.
-// The built 22R-E: the same big four, cleaner on injection, a little louder through its header
-SOUND.pickup4x4 = Object.assign({}, SOUND.pickup, {lope: 0.2, tick: 0.035, gain: 1.15});
 const STARTERS = {
   pickup4x4: {hz: 62, chug: 7, depth: 0.22, whine: 2500, whineLv: 0.08, time: 0.75, flare: 1.35},
   pickup: {hz: 58, chug: 7, depth: 0.25, whine: 2400, whineLv: 0.08, time: 0.9, flare: 1.3},
@@ -1279,6 +1297,7 @@ const STARTERS = {
   k20: {hz: 86, chug: 9, depth: 0.16, whine: 3600, whineLv: 0.12, time: 0.45, flare: 1.7},
   lt7: {hz: 72, chug: 13, depth: 0.2, whine: 3100, whineLv: 0.1, time: 0.5, flare: 2.4}
 };
+mergeCarDefs(STARTERS, d => d.starter);   // the cars added with defineCar (their own, or defaultStarter's)
 const starterOf = () => STARTERS[CFG.engineKey] || STARTERS[CFG.body] || STARTERS.pickup;
 // Short noise bursts for mechanical events
 function burst(dur, freq, q, gain, type = 'bandpass', when = 0) {

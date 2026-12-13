@@ -28,6 +28,7 @@ function modsText(id, m) {
   if (m.box && m.box !== factoryBox(id)) out.push(boxName(id, m.box));
   if (fiOf(m) && fiOf(m) !== 'none') out.push(fiOf(m).replace(/^\w/, c => c.toUpperCase()));
   for (const c of partCatsFor(id, m.engine)) { const t = tierOf(m[c]); if (t) out.push(partTiersFor(c, id, m.engine).tiers[t].name); }
+  out.push(...cosmNames(id, m));   // (the cosmetic parts, 405-cosmetics.js)
   return out.length ? out.join(', ') : 'Stock';
 }
 // Where the ghost was at time t, between its samples

@@ -117,26 +117,41 @@ let GLS_REC = null;   // set while the WebGL scenery is being baked: boxes go to
 let QFIRST = false;   // set while drawing the wheels: they always go down before the body, whatever the camera angle
 // A fixed sort key for parts that must go at a set point: glass after the body, spoiler after the glass, roof last
 let QKEY = null;
+// The queue's entries are reused from a pool (MQ_POOL), each holding a box's or a wheel's arguments, so a model with a
+// hundred boxes makes no closures or argument arrays a frame (every box of every car goes through here each frame)
+const MQ_POOL = [];
+let MQ_USED = 0;
 function queued(fn) {
-  const prev = MODEL_Q, q = [];
-  MODEL_Q = q; fn(); MODEL_Q = prev;
+  const prev = MODEL_Q, q = [], base = MQ_USED;
+  MQ_CP = null; MODEL_Q = q; fn(); MODEL_Q = prev;
   q.sort((a, b) => b.d - a.d);
-  for (const it of q) it.run();
+  for (const e of q) {
+    if (e.wh) { CUR_PITCH = 0; CUR_WHEEL = true; drawWheelNow(e.cp, e.u0, e.u1, e.v0, e.v1, e.z0, e.z1, e.side); CUR_WHEEL = false; }
+    else { CUR_PITCH = e.pz; CUR_WHEEL = e.wheel; drawBoxNow(e.cp, e.u0, e.u1, e.v0, e.v1, e.z0, e.z1, e.side, e.top, e.end, e.lamps); CUR_PITCH = 0; CUR_WHEEL = false; }
+  }
+  MQ_USED = base;   // (a queue drawn inside fn has already given its entries back)
 }
-function drawBox(...a) {
-  if (GLS_REC) return GLS_REC(...a);
-  if (!MODEL_Q) return drawBoxNow(...a);
+function mqEntry(d) {
+  const e = MQ_POOL[MQ_USED] || (MQ_POOL[MQ_USED] = {d: 0, wh: false, cp: null, u0: 0, u1: 0, v0: 0, v1: 0, z0: 0, z1: 0, side: null, top: null, end: null, lamps: null, pz: 0, wheel: false});
+  MQ_USED++; e.d = d; MODEL_Q.push(e);
+  return e;
+}
+// The ground under a model's frame, for the boxes' sort: one elev() per model, not per box (forgotten by each queued())
+let MQ_CP = null, MQ_X = 0, MQ_Y = 0, MQ_Z = 0;
+function drawBox(cp, u0, u1, v0, v1, z0, z1, side, top, end, lamps) {
+  if (GLS_REC) return GLS_REC(cp, u0, u1, v0, v1, z0, z1, side, top, end, lamps);
+  if (!MODEL_Q) return drawBoxNow(cp, u0, u1, v0, v1, z0, z1, side, top, end, lamps);
   // Sort by the box's nearest point to the camera, so a big box is judged by the face that is actually in front
-  const [cp, u0, u1, v0, v1, z0, z1] = a;
   const rx = -cp.hy, ry = cp.hx;
   const lu = (CAMX - cp.x) * cp.hx + (CAMY - cp.y) * cp.hy, lv = (CAMX - cp.x) * rx + (CAMY - cp.y) * ry;
-  const camZ = CAMZ - elev(cp.x, cp.y);
+  if (cp !== MQ_CP || cp.x !== MQ_X || cp.y !== MQ_Y) { MQ_CP = cp; MQ_X = cp.x; MQ_Y = cp.y; MQ_Z = elev(cp.x, cp.y); }
+  const camZ = CAMZ - MQ_Z;
   // Parts given a fixed key keep their place in the order; parts that share a key sort among themselves by distance
   const near = Math.hypot(lu - clamp(lu, u0, u1), lv - clamp(lv, v0, v1), camZ - clamp(camZ, z0, z1));
-  const d = QFIRST ? 1e9 : QKEY !== null ? QKEY + near : near;
-  const pz = QFIRST ? 0 : BODY_PITCH;   // wheels stay put; the body pitches over them
-  const wheel = QFIRST;
-  MODEL_Q.push({d, run: () => { CUR_PITCH = pz; CUR_WHEEL = wheel; drawBoxNow(...a); CUR_PITCH = 0; CUR_WHEEL = false; }});
+  const e = mqEntry(QFIRST ? 1e9 : QKEY !== null ? QKEY + near : near);
+  e.wh = false; e.cp = cp; e.u0 = u0; e.u1 = u1; e.v0 = v0; e.v1 = v1; e.z0 = z0; e.z1 = z1; e.side = side; e.top = top; e.end = end; e.lamps = lamps;
+  e.pz = QFIRST ? 0 : BODY_PITCH;   // wheels stay put; the body pitches over them
+  e.wheel = QFIRST;
 }
 let CUR_WHEEL = false;   // a wheel is being drawn: it stays on the ground within its travel while the body moves on its springs
 const wheelDz = (R, u0, u1, v0, v1) => { const q = rigidPt(R, (u0 + u1) / 2, (v0 + v1) / 2, 0); return clamp(elev(q[0], q[1]) - q[2], -R.td, R.tb); };
@@ -303,16 +318,22 @@ function drawDamagePatches(cp, plan) {
 // The hand-built Ram: its damage is laid out from its side-view parts list (sideShape, the same boxes)
 const handDamage = (id, paint) => DRAW_PLAYER && !SHOWCASE && CAREER_CAR && CAREER_CAR.body < 85
   ? damagePlan({body: id, shape: CARS[id].sideShape}, CAREER_CAR.uid, CAREER_CAR.body, paint) : null;
-function drawShapeModelRaw(car) {
-  const sh = car.shape, cp = {x: S.x, y: S.y, hx: Math.cos(S.h), hy: Math.sin(S.h)};
-  let parts = sh.anim && CFG.body === car.body ? sh.anim() : sh.parts;   // a horse's legs move with its stride
-  if (car.body === 'celica' && celPop() > 0.5) parts = parts.concat(CEL_POP_BOXES);   // (Classic: the pop-ups snap up half way)
-  const len = Math.max(...parts.map(p => p[2])) - Math.min(...parts.map(p => p[1]));
-  if (!SHOWCASE) shadowUnder(sh.shadowU ? {x: cp.x + cp.hx * sh.shadowU, y: cp.y + cp.hy * sh.shadowU, hx: cp.hx, hy: cp.hy} : cp, len / 2 + 0.1, 1.0);   // (a trailer's body sits behind its origin, the kingpin)
-  const paint = (!SHOWCASE && CFG.body === car.body && CFG.paint) || car.paint;
+// A box model's colors by part kind: [side, top, end] for each. Built once per car, paint, window tint (gt) and lamp
+// state (lit: headlamps, tail: tail lamps) and kept (SHAPE_LOOKS), not rebuilt for every car every frame; never changed
+// once made. SHAPE_LEN: a parts list's length, for the shadow.
+const SHAPE_LOOKS = new WeakMap(), SHAPE_LEN = new WeakMap();
+// The fixed sort keys of the parts that must go at a set point (see QKEY)
+const SHAPE_KEY_OF = {dw: -4.9e8, dy: -4.9e8, dr: -4.9e8, dk: -4.9e8, dn: -4.95e8, db: -5.06e8, rd: -1.02e9, rn: -1.03e9, ks: -4.9e8, g: -5e8, i: -5e8, pu: -5e8, pp: -5e8, pl: -5.05e8, s: -6e8, sk: -6e8, r: -1e9, rk: -1e9, rg: -1.05e9, rw: -1.1e9};
+function shapeLook(car, paint, gt, lit, tail) {
+  let m = SHAPE_LOOKS.get(car);
+  if (!m) SHAPE_LOOKS.set(car, m = new Map());
+  const key = paint + '|' + (gt || '') + '|' + (lit ? 1 : 0) + (tail ? 1 : 0);
+  let look = m.get(key);
+  if (look) return look;
+  if (m.size > 32) m.clear();
   const P = [paint, tint(paint, 0.1), tint(paint, -0.15)], blk = ['#161413', '#1f1c1a', '#121010'];
-  const glass = ['#141b23', '#1c2630', '#141b23'];
-  const look = {
+  const glass = gt ? [gt, tint(gt, 0.07), gt] : ['#141b23', '#1c2630', '#141b23'];   // (gt: a window tint)
+  look = {
     p: P, s: P, r: P, k: blk, sk: blk, rk: blk, i: ['#131212', '#1a1817', '#131212'], c: ['#c9c9c4', '#e2e2dc', '#9a9a95'],
     g: glass, rg: glass, hl: [blk[0], blk[1], '#fff6d6'], hlt: [blk[0], '#e8e4d0', '#e8e4d0'], tl: ['#a8261c', '#c23a2a', '#d8402c'],
     pu: ['#1d2630', '#2a3440', '#fff6d6'], w: ['#e8e4da', '#f2eee4', '#d8d3c6'], rw: ['#e8e4da', '#f2eee4', '#d8d3c6'],
@@ -325,24 +346,40 @@ function drawShapeModelRaw(car) {
     wc: ['#7e7f7b', '#9a9b97', '#7e7f7b'],   // silver plastic wheel covers
     ...BOOM_LOOK, ...DECAL_LOOK
   };
-  // Lit lamps: the headlamp lenses white-hot, the tail lamps a brighter red
-  if (!SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? ownLightsLit() : isDusk() && (car.body !== 'celica' || celPop() > 0.85))) { look.hl = [blk[0], '#fff8e0', '#ffffff']; look.pl = [blk[0], '#fff8e0', '#ffffff']; look.hlt = ['#fff8e0', '#ffffff', '#ffffff']; look.pu = ['#1d2630', '#2a3440', '#ffffff']; }
-  if (!SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? S.lightsOn || (NIGHT_CAR && NIGHT_CAR.brake) : isDusk())) look.tl = ['#e0301e', '#f04a34', '#ff5a3c'];
+  if (lit) { look.hl = [blk[0], '#fff8e0', '#ffffff']; look.pl = [blk[0], '#fff8e0', '#ffffff']; look.hlt = ['#fff8e0', '#ffffff', '#ffffff']; look.pu = ['#1d2630', '#2a3440', '#ffffff']; }
+  if (tail) look.tl = ['#e0301e', '#f04a34', '#ff5a3c'];
   // The rider: helmet or cap, jacket, trousers and gloves (or bare hands), in the machine's own colors
   const R = car.rider || {hat: '#c4161c', top: '#2c4a7a', legs: '#3a4f6e', hands: '#1a1a1a'}, sh3 = c => [c, tint(c, 0.12), tint(c, -0.15)];
   Object.assign(look, {rh: sh3(R.hat), rj: sh3(R.top), rp: sh3(R.legs), rs: sh3(R.hands)});
-  const keyOf = {dw: -4.9e8, dy: -4.9e8, dr: -4.9e8, dk: -4.9e8, dn: -4.95e8, db: -5.06e8, rd: -1.02e9, rn: -1.03e9, ks: -4.9e8, g: -5e8, i: -5e8, pu: -5e8, pp: -5e8, pl: -5.05e8, s: -6e8, sk: -6e8, r: -1e9, rk: -1e9, rg: -1.05e9, rw: -1.1e9};
+  m.set(key, look);
+  return look;
+}
+function drawShapeModelRaw(car) {
+  const sh = car.shape, cp = {x: S.x, y: S.y, hx: Math.cos(S.h), hy: Math.sin(S.h)};
+  // Cosmetic mods (COSM_DRAW, set by drawModelOf; 405-cosmetics.js): the body moved by the ride height, the extra parts
+  // after the car's own (so a damage plan's indexes still hold), and other wheels
+  const X = COSM_DRAW && (COSM_DRAW.cosmParts || COSM_DRAW.rideDz) ? COSM_DRAW : null, cdz = X ? X.rideDz || 0 : 0, ws = COSM_DRAW && COSM_DRAW.wheelStyle;
+  let parts = sh.anim && CFG.body === car.body ? sh.anim() : X ? cosmBoxParts(sh.parts, X) : sh.parts;   // a horse's legs move with its stride
+  if (car.body === 'celica' && celPop() > 0.5) parts = parts.concat(cdz ? CEL_POP_BOXES.map(p => [p[0], p[1], p[2], p[3], p[4], p[5] + cdz, p[6] + cdz]) : CEL_POP_BOXES);   // (Classic: the pop-ups snap up half way)
+  let len = parts === sh.parts ? SHAPE_LEN.get(parts) : undefined;
+  if (len === undefined) { len = Math.max(...parts.map(p => p[2])) - Math.min(...parts.map(p => p[1])); if (parts === sh.parts) SHAPE_LEN.set(parts, len); }
+  if (!SHOWCASE) shadowUnder(sh.shadowU ? {x: cp.x + cp.hx * sh.shadowU, y: cp.y + cp.hy * sh.shadowU, hx: cp.hx, hy: cp.hy} : cp, len / 2 + 0.1, 1.0);   // (a trailer's body sits behind its origin, the kingpin)
+  const paint = (!SHOWCASE && CFG.body === car.body && CFG.paint) || car.paint;
+  // Lit lamps: the headlamp lenses white-hot, the tail lamps a brighter red
+  const lit = !SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? ownLightsLit() : isDusk() && (car.body !== 'celica' || celPop() > 0.85));
+  const tail = !SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? S.lightsOn || (NIGHT_CAR && NIGHT_CAR.brake) : isDusk());
+  const look = shapeLook(car, paint, COSM_DRAW && COSM_DRAW.glass, lit, tail), P = look.p, keyOf = SHAPE_KEY_OF;
   // Wheels: a tire at each corner, sized from the car's rolling radius
   QFIRST = true;
-  const tr = CFG.body === car.body ? CFG.r : car.r;
+  const tr = (ws && ws.r) || (CFG.body === car.body ? CFG.r : car.r), wv = (ws && ws.track) || 0, wtw = (ws && ws.w) || sh.tw;   // (cosmetic wheels: their radius, extra track and tire width)
   const frontU = axleSpan(sh)[1];
   const wc = sh.wheelCol ? [sh.wheelCol, tint(sh.wheelCol, 0.12), tint(sh.wheelCol, -0.15)] : ['#161413', '#1f1c1a', '#161413'];   // (the buggy's wheels are wood)
   if (!sh.noWheels) {
-    const W = wheelLook(sh), rearU = Math.min(...sh.axles), [aF, aR, st] = wheelTurns(car.body, tr, frontU - rearU);
+    const W = ws ? cosmWheelLook(sh, ws) : wheelLook(sh), rearU = Math.min(...sh.axles), [aF, aR, st] = wheelTurns(car.body, tr, frontU - rearU);
     for (const u of sh.axles) for (const s of (sh.bike || (sh.trike && u === frontU) ? [0] : [-1, 1])) {
       // Dual tires (a semi's drive axles and its trailer's): two side by side at each end of the axle, with a little gap
       if (sh.duals && (u !== frontU || sh.allDuals)) for (const o of [-1, 1]) drawWheel(cp, u, s * (sh.track + o * (sh.tw + 0.015)), tr, sh.tw, aR, 0, W);
-      else drawWheel(cp, u, s * sh.track, tr, sh.tw, u === frontU ? aF : aR, u === frontU ? clamp(st, -0.6, 0.6) : 0, W);
+      else drawWheel(cp, u, s * (sh.track + wv), tr, wtw, u === frontU ? aF : aR, u === frontU ? clamp(st, -0.6, 0.6) : 0, W);
     }
   }
   QFIRST = false;
@@ -355,12 +392,12 @@ function drawShapeModelRaw(car) {
     if (k === 'pl' && camU < u1) return;   // a pop-up's lens: drawn after its housing, and only seen from ahead
     const d = plan && plan.mods.get(idx);
     if (plan && plan.mods.has(idx) && d === null) return;   // fallen off
-    if (d && d.box) [, u0, u1, v0, v1, z0, z1] = d.box;
+    if (d && d.box) { [, u0, u1, v0, v1, z0, z1] = d.box; z0 += cdz; z1 += cdz; }   // (a loose part, moved with the body)
     if (d && d.broken) c = [c[0], c[1], '#3a3630'];   // the lamp lens smashed: dark
     QKEY = keyOf[k] ?? null;
     drawBox(cp, u0, u1, v0, v1, z0, z1, c[0], c[1], c[2], null);
   });
   QKEY = null;
-  if (plan) drawDamagePatches(cp, plan);
+  if (plan) drawDamagePatches(cp, cdz ? cosmShiftPlan(plan, cdz) : plan);
 }
 

@@ -7,8 +7,9 @@ const SET_ROWS = [
   ['sway', 'Head movement', 'In 3D cabs, your head leans in corners and tips forward under braking.', [['on', 'On'], ['off', 'Off']]],
   ['view', 'Start drives in', 'V still switches during a drive.', [['cockpit', 'Cockpit'], ['bumper', 'Bumper camera'], ['chase', 'Chase camera']]],
   ['renderer', 'Renderer', 'WebGL draws the ground on the graphics chip, which is much faster. Classic is the old way: use it if the ground looks wrong or runs slowly on your computer.', [['gl', 'WebGL'], ['classic', 'Classic']]],
-  ['terrain', 'Graphics', 'Lower is faster on slow machines. Low also draws at a lower resolution, with coarser ground, simpler trees and crowds, a shorter view distance and less rain, snow and falling leaves.', [['high', 'High'], ['normal', 'Normal'], ['low', 'Low']]],
-  ['models', 'Car models', 'Realistic swaps in smooth, curved models where a car has one (so far the 1991 Celica, inside and out, on the WebGL renderer). Retro keeps every car built from blocks.', [['retro', 'Retro'], ['real', 'Realistic']]],
+  ['gfx', 'Graphics', 'Low is faster on slow machines: it draws at a lower resolution without smoothed edges, with coarser ground, simpler trees and crowds, a shorter view distance, fewer smooth car bodies and less rain, snow and falling leaves. Also on the title screen.', [['full', 'Full'], ['low', 'Low']]],
+  ['terrain', 'Classic ground detail', 'Only for the Classic renderer: High draws its ground in finer columns, which is slower.', [['high', 'High'], ['normal', 'Normal']]],
+  ['models', 'Car models', 'Realistic draws every car as a smooth, curved, lit body on the WebGL renderer (yours, rivals, traffic, parked cars, ghosts and online players; the nearest dozen or so, farther ones stay blocks), and the 1991 Celica inside too. Retro keeps every car built from blocks.', [['retro', 'Retro'], ['real', 'Realistic']]],
   ['pixel', 'Pixel filter', 'SNES draws the game at a 16-bit console\'s 224 lines, with big square pixels and its 15-bit colors. It also runs faster.', [['off', 'Off'], ['snes', 'SNES']]],
   ['engineSound', 'Engine sound', 'Modeled builds each engine\'s sound from its firing pulses traveling through modeled exhaust and intake pipes. Classic is the older, simpler voice.', [['modeled', 'Modeled'], ['classic', 'Classic']]],
   ['music', 'Title music', '', [['on', 'On'], ['off', 'Off']]],
@@ -137,10 +138,22 @@ function applySetting(key, v) {
   else if (key === 'cockpit') { SETTINGS.cockpit = v === '2d' ? '2d' : '3d'; if (v !== '2d') SETTINGS.quality = v.slice(3); }
   else if (key === 'sway' || key === 'tips') SETTINGS[key] = v === 'on';
   else if (key === 'music') { SETTINGS.music = v === 'on'; setMusic(SETTINGS.music ? musicHere() : null); }
+  else if (key === 'gfx') { setGraphics(v); renderSettings(); return; }
   else SETTINGS[key] = v;
-  if (key === 'terrain' || key === 'pixel') resize();   // low graphics and the pixel filter change the drawing resolution
+  if (key === 'pixel') resize();   // the pixel filter changes the drawing resolution
   saveSettings(); renderSettings();
 }
+// Graphics, Full or Low (LOWG): applied at once. The resolution changes, and the WebGL context is made again, since
+// whether its edges are smoothed can only be chosen when it is made (glReset); everything else reads LOWG() as it draws
+function setGraphics(v) {
+  const was = SETTINGS.gfx;
+  SETTINGS.gfx = v === 'low' ? 'low' : 'full';
+  if (SETTINGS.gfx !== was) { resize(); glReset(); }
+  saveSettings(); gfxLabel();
+}
+const gfxLabel = () => { $('gfxBtn').textContent = 'Graphics: ' + (LOWG() ? 'Low' : 'Full'); };
+$('gfxBtn').addEventListener('click', () => { setGraphics(LOWG() ? 'full' : 'low'); if (!$('settings').hidden) renderSettings(); });
+gfxLabel();
 function openSettings() { renderSettings(); $('settings').hidden = false; }
 function closeSettings() { $('settings').hidden = true; SET_RESET = false; SET_CAPTURE = null; SET_IMPORT = null; refreshKeyTexts(); }
 // Labels and card texts already on the page that name keys, brought up to date with the controls
@@ -150,7 +163,8 @@ function refreshKeyTexts() {
   if (!FS_BLOCKED) $('fsBtn').textContent = document.fullscreenElement ? `Exit full screen (${keyLabel('fs')})` : `Full screen (${keyLabel('fs')})`;
   for (const [id, car] of Object.entries(CARS)) { const ul = $('spec-' + id); if (ul) ul.innerHTML = car.specs.map(s => `<li>${kt(s)}</li>`).join(''); }
   document.querySelectorAll('#garage .car-card').forEach(card => { const b = card.querySelector('.car-blurb'), C = CARS[(card.querySelector('[data-car]') || {}).dataset?.car]; if (b && C && C.blurb) b.textContent = kt(C.blurb); });
-  if (typeof buildModLists === 'function') buildModLists();
+  // (the mods panels only while the garage is up: showGarage builds them every time it opens, so at load they wait)
+  if (typeof buildModLists === 'function' && !$('garage').hidden) buildModLists();
 }
 $('setBtn').addEventListener('click', openSettings);
 // "Download the game" on the title screen, wherever the game is on a website: the whole game as one HTML file.

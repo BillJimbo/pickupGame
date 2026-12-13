@@ -4,6 +4,7 @@
 // its own ratios (a factory option, or the factory fit), and 'dct' is the C8's dual-clutch, which shifts itself through
 // the car's own eight gears. Automatics are a little slower than the manual; the dual-clutch is quicker.
 const FACTORY_BOX = {svx92: 'auto', gn87: 'auto', caprice85: 'auto', caprice94: 'auto', crv07: 'auto', odyssey10: 'auto', lesabre98: 'auto', aviator04: 'auto', vette8: 'dct'};
+mergeCarDefs(FACTORY_BOX, d => d.factoryBox === 'manual' ? undefined : d.factoryBox);   // the cars added with defineCar (see 020-roster-cars.js)
 const AUTO_BOX = {
   pickup: {gears: [2.45, 1.45, 1.0, 0.69]}, celica: {gears: [2.81, 1.55, 1.0, 0.69]}, ram: {gears: [2.45, 1.45, 1.0, 0.69], fd: 3.42},
   ae86: {gears: [2.45, 1.45, 1.0, 0.69]}, civic88: {gears: [2.53, 1.48, 1.0, 0.73]}, miata90: {gears: [2.84, 1.54, 1.0, 0.7]}, s13: {gears: [2.78, 1.54, 1.0, 0.69]},
@@ -21,9 +22,11 @@ const AUTO_BOX = {
   explorer91: {gears: [2.47, 1.47, 1.0, 0.75]}, beetle99: {gears: [2.71, 1.44, 1.0, 0.74]}, explorer98: {gears: [2.47, 1.87, 1.47, 1.0, 0.75]},
   aviator04: {gears: [3.22, 2.29, 1.55, 1.0, 0.71], name: 'five-speed automatic'}
 };
+mergeCarDefs(AUTO_BOX, d => d.autoBox);
 const factoryBox = id => FACTORY_BOX[id] || 'manual';
 // Manual cars with a factory dual-clutch option (shifting through the car's own gears): the A5 Beetle's DSG
 const DCT_OPTION = {beetle13: true};
+mergeCarDefs(DCT_OPTION, d => d.dct || undefined);
 // Manual cars with a factory CVT option (checked against the roster: only these two offered one in their generation;
 // the CR-V and Forester got CVTs only in later generations). lo and hi are the belt's lowest and tallest ratios, in the
 // same terms as the car's gears (times its final drive); launch is the revs its start clutch holds pulling away.
@@ -34,6 +37,7 @@ const CVT_OPTION = {
   justy90: {name: 'ECVT (continuously variable)', lo: 3.1, hi: 0.78, launch: 4600},
   wrx16: {name: 'CVT (Sport Lineartronic)', lo: 3.4, hi: 0.56, launch: 3200}
 };
+mergeCarDefs(CVT_OPTION, d => d.cvt);
 // Aftermarket manual swaps (box 'alt'): a different manual with its own ratios and shift gate, in place of the factory one.
 // The Galaxie's three on the tree can make way for a modern six-speed (a Tremec T-56 Magnum kit's ratios) on a floor
 // shifter, with a new crossmember, driveshaft and hydraulic clutch.
@@ -92,74 +96,6 @@ function effCar(id, eng) {
   c.fd = CARS[id].fd * (E.fdMul || 1);   // a swap kit with its own sprockets or final drive
   return c;
 }
-// The 1990 Toyota Pickup from outside (the fourth-generation Hilux): a regular cab with a six-foot bed, a long flat hood
-// and a squared-off nose with a black grille between rectangular headlamps, chrome bumpers, an upright cab with thin
-// pillars, a bed with black rail caps and a tailgate, tall tail lamps and chrome hub caps. Its wheels sit 2.8 m apart,
-// the physics' wheelbase. Built like the roster cars (drawShapeModelRaw, and sideSvg for its garage card).
-CARS.pickup.paint = '#e8e4da';
-CARS.pickup.shape = {track: 0.7, tw: 0.11, axles: [-1.45, 1.35], parts: parts(
-  // nose and fenders, the hood on top. The front 45 cm is split into a middle and two corners, so each headlamp only
-  // has its own corner behind it in the depth sort (one box across the whole face hid the far lamp)
-  full('p', 0.95, 1.6, 0.83, 0.46, 0.98), full('p', 1.6, 2.04, 0.5, 0.46, 0.98), sym('p', 1.6, 2.04, 0.5, 0.83, 0.46, 0.98),
-  full('p', 0.95, 2.02, 0.79, 0.98, 1.0),
-  // grille, lamps and turn signals stand 9 cm proud of the nose, so they always sort in front of it
-  full('k', 2.04, 2.13, 0.5, 0.6, 0.92), sym('hl', 2.04, 2.13, 0.52, 0.8, 0.66, 0.88), sym('hlt', 2.04, 2.13, 0.52, 0.8, 0.58, 0.64),
-  full('c', 2.04, 2.2, 0.84, 0.36, 0.54),                                                               // front bumper
-  full('p', -0.35, 0.95, 0.83, 0.46, 1.08),                                                             // cab, up to the window line
-  full('g', 0.75, 1.0, 0.79, 1.08, 1.3), full('g', -0.3, 0.75, 0.79, 1.08, 1.5),                        // windshield foot, then the glasshouse
-  sym('p', 0.7, 0.8, 0.79, 0.82, 1.08, 1.5), sym('p', -0.35, -0.22, 0.79, 0.82, 1.08, 1.5),             // A and B pillars
-  full('r', -0.35, 0.75, 0.8, 1.5, 1.56), sym('k', 0.78, 0.9, 0.83, 0.97, 1.1, 1.24),                    // roof, mirrors
-  // the bed: one box painted on its sides with a dark top for the floor (a separate floor box, as 'i' interior, was
-  // drawn late with the glass and painted over the near wall), then the sides, front wall and tailgate standing on it
-  full('bf', -2.3, -0.4, 0.83, 0.46, 0.75),
-  sym('p', -2.3, -0.4, 0.73, 0.83, 0.75, 1.06), full('p', -0.48, -0.4, 0.73, 0.75, 1.06), full('p', -2.3, -2.22, 0.73, 0.75, 1.06),   // bed sides, front wall, tailgate
-  sym('k', -2.3, -0.4, 0.73, 0.84, 1.06, 1.08), sym('tl', -2.33, -2.29, 0.6, 0.83, 0.7, 0.98),           // rail caps, tail lamps
-  full('c', -2.42, -2.28, 0.84, 0.38, 0.52),                                                             // rear bumper
-  sym('c', 1.18, 1.52, 0.81, 0.83, 0.17, 0.49), sym('c', -1.62, -1.28, 0.81, 0.83, 0.17, 0.49))};        // chrome hub caps
-// The 1991 Celica ST coupe from outside (the fifth-generation T180 notchback, not the liftback), at its real size:
-// 4.42 m long, 1.70 m wide, 1.30 m high, axles 2.52 m apart, 185/70R13 tires on a 1.46 m track. A low wedge nose
-// with the pop-up headlamps raised (body-color covers on black housings, two lamps in each), parking lamps wrapping
-// round the corners of the body-color bumper, a slim slot and a lower intake; a hood rising in steps to a black cowl,
-// a steeply raked windshield, frameless door glass, body-color C-pillars (sail panels) beside a sloping rear window,
-// a separate trunk with a high deck, wraparound tail lamps joined by a dark red panel, the plate on the rear bumper
-// and a single tailpipe. The wheel arches are left open over the tires, which wear the ST's silver wheel covers.
-// The sail panels are kind 'r' so they draw after the glass beside them (as the roof does).
-CARS.celica.paint = '#2f6b6e';
-// The raised pop-ups for the box model (Classic), added while the lamps are up
-const CEL_POP_BOXES = parts(sym('pp', 1.86, 2.085, 0.42, 0.72, 0.6, 0.77), sym('pl', 2.085, 2.1, 0.44, 0.57, 0.63, 0.75), sym('pl', 2.085, 2.1, 0.59, 0.7, 0.63, 0.75));
-CARS.celica.shape = {track: 0.73, tw: 0.095, axles: [-1.26, 1.26], hub: '#a9aaa6', parts: parts(
-  // the bumper and nose, each split into a middle and two corners for the depth sort
-  nose(2.12, 2.22, 0.8, 0.22, 0.48, 0.42), full('k', 2.22, 2.235, 0.46, 0.26, 0.37),                    // bumper and its lower intake
-  nose(1.62, 2.12, 0.85, 0.22, 0.62, 0.42), full('k', 2.12, 2.15, 0.34, 0.5, 0.56),                     // nose and the slot between the lamps
-  sym('am', 2.12, 2.2, 0.56, 0.84, 0.48, 0.56),                                                          // parking and turn lamps on the corners
-  // the hood over the front wheels, rising in steps to the cowl, with the arch left open below for the tire
-  full('p', 1.36, 1.62, 0.85, 0.42, 0.67), full('p', 1.12, 1.36, 0.85, 0.42, 0.73), full('p', 0.9, 1.12, 0.85, 0.42, 0.79),
-  full('k', 0.9, 1.0, 0.78, 0.79, 0.84),                                                                 // the black cowl panel
-  // (the pop-up headlamps are down, flush with the hood)
-  // doors and sills, the rear quarters over the back wheels, the trunk and the tail
-  full('p', -0.9, 0.9, 0.85, 0.22, 0.86), full('p', -1.62, -0.9, 0.85, 0.42, 0.89),
-  full('p', -2.1, -1.62, 0.85, 0.22, 0.93), full('p', -1.62, -1.5, 0.85, 0.42, 0.93),
-  full('p', -2.19, -2.1, 0.8, 0.22, 0.5),                                                                // rear bumper
-  sym('tl', -2.14, -2.02, 0.33, 0.855, 0.66, 0.86), full('tr', -2.13, -2.1, 0.33, 0.68, 0.84),          // tail lamps and the panel between
-  full('w', -2.2, -2.19, 0.16, 0.28, 0.42), [['c', -2.25, -2.17, -0.6, -0.52, 0.24, 0.29]],              // plate and tailpipe
-  full('s', -2.09, -1.86, 0.7, 0.995, 1.035), sym('s', -2.03, -1.92, 0.5, 0.58, 0.93, 1.0),              // the rear spoiler on its stands
-  // the side molding and door handles (drawn after the body, on the side facing you), mirrors, wheel covers
-  sym('ks', -0.88, 0.88, 0.85, 0.858, 0.48, 0.53), sym('ks', -0.42, -0.3, 0.85, 0.856, 0.76, 0.79),
-  sym('k', 0.62, 0.78, 0.85, 0.98, 0.9, 1.0),
-  sym('wc', 1.13, 1.39, 0.825, 0.835, 0.18, 0.44), sym('wc', -1.39, -1.13, 0.825, 0.835, 0.18, 0.44),
-  // the greenhouse: the windshield raked in steps, the side glass, the roof, then the rear window between the sail panels
-  full('g', -0.95, 0.9, 0.78, 0.86, 1.06), full('g', -0.95, 0.44, 0.75, 1.06, 1.235), full('r', -0.95, 0.06, 0.71, 1.235, 1.295),
-  full('g', -1.22, -0.95, 0.62, 0.86, 1.235), full('g', -1.52, -1.22, 0.6, 0.88, 1.07),
-  sym('r', -1.22, -0.95, 0.62, 0.75, 0.86, 1.235), sym('r', -1.52, -1.22, 0.6, 0.79, 0.88, 1.07))};
-// The Ram's side view, the same way: the boxes of its hand-built 3D model (drawRamModelRaw), with the duals at the back
-CARS.ram.sideShape = {paint: '#9e1b1f', track: 0.86, tw: 0.15, axles: [-1.9, 2.15], parts: parts(
-  full('p', -3.2, 3.2, 1.0, 0.55, 1.1), sym('p', -2.7, -1.1, 1.0, 1.34, 0.6, 1.12),            // body and the dually flares
-  full('p', 1.4, 3.2, 0.98, 1.1, 1.52), sym('hlt', 3.18, 3.23, 0.64, 0.97, 1.12, 1.4), full('c', 3.2, 3.38, 1.0, 0.5, 0.78),
-  sym('p', -3.2, -0.65, 0.88, 1.0, 1.1, 1.48), full('p', -3.2, -3.08, 0.88, 1.1, 1.48), sym('tl', -3.24, -3.2, 0.78, 1.0, 1.1, 1.45),
-  full('p', -0.6, 1.4, 0.98, 1.1, 1.55), full('g', -0.5, 1.25, 0.95, 1.55, 1.92), full('r', -0.55, 1.18, 0.93, 1.92, 2.0),
-  sym('k', 1.0, 1.18, 1.0, 1.38, 1.5, 1.82))};
-// The Celica and the Ram are drawn by hand from outside, so their 3D cabs get a short parts list of their own
-// (the same format as a roster car's shape): the glass, the roof, and the nose seen over the dash.
 // ABS and traction control, on the cars that had them as standard (optional extras are left off). The EV1 and the
 // Tesla keep their own traction control (in evTorque) and get ABS. The card's spec line says so
 const SAFETY = {
@@ -168,26 +104,11 @@ const SAFETY = {
   crv97: 'abs', crv03: 'abs', lesabre98: 'abs', explorer98: 'abs', insight00: 'abs', caprice94: 'abs', svx92: 'abs', beetle99: 'abs', cabrio01: 'abs', grandam93: 'abs',
   z3290: 'abs', r32: 'abs', greta: 'abs', r34: 'abs', fd93: 'abs', c964: 'abs', ram: 'abs', ev1: 'abs', roadster26: 'abs'
 };
+mergeCarDefs(SAFETY, d => d.safety);
 for (const [id, v] of Object.entries(SAFETY)) if (CARS[id]) {
   CARS[id].abs = v.includes('abs'); CARS[id].tcs = v.includes('tcs');
   if (CARS[id].specs) CARS[id].specs[1] += CARS[id].tcs ? ', ABS and traction control' : ', ABS';
 }
-// The horse and the buggy have gaits, not a gearbox
-CARS.horse.specs[1] = 'Walk, trot, canter and gallop; 620 kg with its rider';
-CARS.boom.specs[1] = 'Walk, jog, run and sprint on two legs, or curled up in a ball; 85 kg';
-CARS.buggy.specs[1] = 'Walk, trot and canter; 1,150 kg with the driver';
-// The 2016 WRX's model steps its greenhouse to show the rake, and the cab reads its windshield from the tallest glass
-// box, so the cockpit gets the same parts with one full-height windshield instead
-CARS.wrx16.cab3d = {parts: CARS.wrx16.shape.parts.filter(p => p[0] !== 'g').concat([['g', -1.55, 1.0, -0.82, 0.82, 0.86, 1.4]])};
-CARS.wrc99.cab3d = {parts: CARS.wrc99.shape.parts.filter(p => p[0] !== 'g').concat([['g', -1.0, 0.95, -0.79, 0.79, 0.9, 1.33]])};   // (the STI's stepped windshield as one pane for its cab)
-// (the Celica's nose here follows its outside model: the hood stepping down to the low nose, the pop-ups down)
-CARS.celica.cab3d = {paint: '#2f6b6e', ix: {dash: '#3a3c41', trim: '#33353a', wheel: 3, cluster: 'box', style: 't180'}, parts: parts(
-  full('k', 0.98, 1.04, 0.78, 0.79, 0.85), full('p', 1.0, 1.12, 0.85, 0.42, 0.79), full('p', 1.12, 1.36, 0.85, 0.42, 0.73),
-  full('p', 1.36, 1.62, 0.85, 0.42, 0.67), full('p', 1.62, 2.12, 0.85, 0.3, 0.62),
-  full('g', -0.8, 1.0, 0.82, 0.9, 1.27), full('r', -0.8, 1.0, 0.84, 1.27, 1.33))};
-CARS.ram.cab3d = {paint: '#9e1b1f', ix: {dash: '#3b3e44', trim: '#2a2c30', wheel: 4, cluster: 'box'}, parts: parts(
-  full('p', 1.25, 1.4, 0.98, 1.1, 1.47), full('p', 1.4, 3.2, 0.98, 1.1, 1.45), full('c', 3.2, 3.24, 0.62, 1.06, 1.14), full('c', 3.2, 3.24, 0.07, 0.7, 1.43),
-  full('g', -0.5, 1.25, 0.95, 1.48, 2.0), full('r', -0.55, 1.18, 0.93, 2.0, 2.06))};
 // Settings shared by both cars, then the pickup's own figures until a car is chosen
 const CFG = Object.assign({
   RW: 5,                 // road half-width (one lane each way)

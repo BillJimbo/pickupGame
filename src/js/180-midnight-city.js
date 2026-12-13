@@ -461,7 +461,8 @@ const LAMP_Q = [];
 function drawCarLights(b, post) {
   const s = lampSpots(b), c = Math.cos(S.h), sn = Math.sin(S.h), o = NIGHT_CAR || {}, dx = CAMX - S.x, dy = CAMY - S.y, d = Math.hypot(dx, dy) || 1, cs = (dx * c + dy * sn) / d;
   if (post && !DRAW_PLAYER && hiddenByTerrain(S.x, S.y)) return;
-  const R = RIGID, at = (L) => { if (!R) return [S.x + c * L.u - sn * L.v, S.y + sn * L.u + c * L.v, L.z]; const q = rigidPt(R, L.u, L.v, L.z); return [q[0], q[1], q[2] - elev(q[0], q[1])]; };
+  const R = RIGID, cdz = (COSM_DRAW && COSM_DRAW.rideDz) || 0;   // (cdz: a cosmetic ride height moves the lamps with the body)
+  const at = (L) => { if (!R) return [S.x + c * L.u - sn * L.v, S.y + sn * L.u + c * L.v, L.z + cdz]; const q = rigidPt(R, L.u, L.v, L.z + cdz); return [q[0], q[1], q[2] - elev(q[0], q[1])]; };
   const front = DRAW_PLAYER ? ownLightsLit() : b !== 'celica' || celPop() > 0.85;   // (a Celica's lamps only shine while its pop-ups are up)
   const tails = DRAW_PLAYER ? !!S.lightsOn : true, dark = isDark() ? 1 : isDusk() ? 0.6 : 0.3, face = Math.max(0, cs);
   const glow = (q, rad, r, g, bl, a, flare) => {
@@ -680,7 +681,8 @@ function nightViaLights(cb) {
    right in front of them: they change lanes when they feel like it (with a late blinker, none, or the wrong one), crawl
    for no reason, stop dead, speed up, wobble in their lane, and now and then wander over the center line. You and the
    racers have to get round them. Hit one and it spins off, and you lose the speed you shared with it. */
-const NIGHT_TRAFFIC_CARS = ['metro90', 'caprice85', 'explorer91', 'explorer98', 'aviator04', 'odyssey10', 'lesabre98', 'crv97', 'crv03', 'rabbit83', 'forester11', 'beetle99', 'grandam93', 'grandam87', 'pickup', 'ram', 'justy90'];
+const NIGHT_TRAFFIC_CARS = ['metro90', 'caprice85', 'explorer91', 'explorer98', 'aviator04', 'odyssey10', 'lesabre98', 'crv97', 'crv03', 'rabbit83', 'forester11', 'beetle99', 'grandam93', 'grandam87', 'pickup', 'ram', 'justy90']
+  .concat(carDefsWith('traffic'));   // (+ defineCar's traffic: true)
 const NIGHT_LANES = [-5.6, -1.9, 1.9, 5.6];
 function makeNightTraffic() {
   const n = LOWG() ? 40 : 64, L = ROUTE_LEN, bodies = NIGHT_TRAFFIC_CARS.filter(b => CARS[b]), cars = [];

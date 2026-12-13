@@ -724,9 +724,12 @@ function physics(dt) {
   const FWD = CFG.drive === 'front', AWD = CFG.drive === 'awd', fS = FWD ? 1 : AWD ? (CFG.awdFront ?? 0.35) : 0;
   const cgH = CFG.cgH ?? 0.8;                // center of gravity height, meters: how far weight shifts as the car speeds up or brakes
   const cgB = cgH * (CFG.suspCg || 1);      // under braking, stiffer suspension holds the nose up: less weight leaves the rear
-  const FzDrive = FWD ? Math.max(0, CFG.mass * (9.81 * CFG.b - Math.max(0, S.ax) * cgH) / CFG.wb)
-                : AWD ? CFG.mass * 9.81
-                      : CFG.mass * (9.81 * CFG.a + Math.max(0, S.ax) * cgH) / CFG.wb + (S.trailerKg || 0) * 9.81 * 0.5;   // (half a semi trailer's weight sits on the fifth wheel, over the drive axles)
+  // Aero downforce from cosmetic parts (405-cosmetics.js): N per (m/s)^2 on each axle (CFG.dfF, dfR), so it grows with the
+  // square of the speed. It loads the tires (drive, braking, cornering) but not the car's mass. None in the air, none stock.
+  const q2 = air ? 0 : S.v * S.v, DFf = (CFG.dfF || 0) * q2, DFr = (CFG.dfR || 0) * q2;
+  const FzDrive = FWD ? Math.max(0, CFG.mass * (9.81 * CFG.b - Math.max(0, S.ax) * cgH) / CFG.wb + DFf)
+                : AWD ? CFG.mass * 9.81 + DFf + DFr
+                      : CFG.mass * (9.81 * CFG.a + Math.max(0, S.ax) * cgH) / CFG.wb + DFr + (S.trailerKg || 0) * 9.81 * 0.5;   // (half a semi trailer's weight sits on the fifth wheel, over the drive axles)
   const tm = CFG.tractionMul || 1;           // drive grip multiplier: 1 is normal, 1000 is infinite
   const tMax = CFG.muR * LONG_MU * SG * tm * FzDrive;
   // A semi's loaded trailer puts several times the weight on its drive tires: they grip stiffer, and the wheels and
@@ -761,7 +764,7 @@ function physics(dt) {
   Fd = Ftyre; Fb = 0;   // from here on, only the tire force reaches the road
   if (CFG.eAxle) Fd += eAxleForce(dt);
   // Greta's rear motor pushes through the rear tires, so it is kept apart from the front drive in the friction circle
-  const Fra = CFG.rearAssist ? rearAssistForce(dt, CFG.mass * (9.81 * CFG.a + Math.max(0, S.ax) * (CFG.cgH ?? 0.8)) / CFG.wb, SG) : 0;
+  const Fra = CFG.rearAssist ? rearAssistForce(dt, CFG.mass * (9.81 * CFG.a + Math.max(0, S.ax) * (CFG.cgH ?? 0.8)) / CFG.wb + DFr, SG) : 0;
   Fd += Fra;
   if (S.ww - S.v > 4 && !S.spin && !air && !CFG.horse) { S.spin = true; log('Wheelspin. Ease off the throttle.', 'warn'); }
   else if (S.ww - S.v < 1) S.spin = false;
@@ -769,12 +772,14 @@ function physics(dt) {
     : 0.15 + 0.00035 * (CFG.dragMul || 1) * (S.trailerKg ? CFG.mass * 1.35 / (CFG.mass + S.trailerKg) : 1) * S.v * S.v + (onDirt() && !air ? (CFG.dirtDrag ?? 1.2) : 0) + (S.water && !air ? S.water * (2.4 + 0.05 * S.v * S.v) : 0);   // (dragMul: slippery or brick-shaped; water drags hard, and harder the faster you push through it)
   // The brakes stop the car as hard as the tires let them (brakeBase: 88% of their grip), so grippier tires or stiffer
   // suspension stop it shorter and worse ones (dirt tread on pavement) longer
-  const brakeDec = S.brake * brakeBase() * (1 - 0.45 * S.fade) * Math.min(1, SG + 0.1) * (CFG.horse ? 0.45 : 1) * (CFG.brakeMul || 1) * (S.trailerKg ? 0.85 : 1);   // (reining a horse back is gentler than brakes; a big truck's air brakes stop it slower, and slower still loaded)
+  const brakeDec = S.brake * brakeBase() * (1 - 0.45 * S.fade) * Math.min(1, SG + 0.1) * (CFG.horse ? 0.45 : 1) * (CFG.brakeMul || 1) * (S.trailerKg ? 0.85 : 1)
+    * (1 + (DFf + DFr) / (CFG.mass * 9.81));   // (reining a horse back is gentler than brakes; a big truck's air brakes stop it slower, and slower still loaded; downforce presses the tires on harder)
   // The e-brake holds a parked car; on the move it locks the rear wheels instead (in the tire section below)
   const handLock = S.hand && Math.abs(S.v) > 1.5 && !air && !CFG.horse, handDec = S.hand && !handLock ? 4.5 : 0;
   // A semi's trailer (S.trailerKg): its weight is pushed and pulled along with the tractor, so the drive and the engine
   // braking move it all; its air drag adds about a third to the tractor's, spread over the whole weight
-  const mTot = CFG.mass + (S.trailerKg || 0), airK = S.trailerKg ? CFG.mass * 1.35 / mTot : 1;
+  // (CFG.mRot: heavier cosmetic wheels and tires, as mass that has to be spun up as well as moved)
+  const mTot = CFG.mass + (S.trailerKg || 0) + (CFG.mRot || 0), airK = S.trailerKg ? CFG.mass * 1.35 / mTot : 1;
   const net = (Fd + Fb + thrusterStep(dt)) / mTot - 9.81 * gradeAhead(S.x, S.y, S.h);
   const holdCap = brakeDec + (S.hand ? 4.5 : 0);
   const sv = Math.sign(S.v);
@@ -801,7 +806,7 @@ function physics(dt) {
   // Brake balance: up to 40% goes to the rear, but a proportioning valve holds the rear brakes to about 70% of what
   // the rear tires can carry once the weight has shifted forward (less any engine braking already on them), so the rear
   // keeps some sideways grip and the car does not swap ends under hard braking. The rest goes to the front.
-  const FzrBrake = CFG.mass * (9.81 * CFG.a + Math.min(0, S.ax) * cgB) / CFG.wb;
+  const FzrBrake = CFG.mass * (9.81 * CFG.a + Math.min(0, S.ax) * cgB) / CFG.wb + DFr;
   const engRear = Math.max(0, -sv * (1 - fS) * (Fd + Fb));
   // (a rear-heavy car, engine in the back or the middle, has its brakes biased to suit: up to 80% of its rear weight share)
   const rearShare = CFG.trikeTips ? 0.4 : Math.max(0.4, 0.8 * CFG.a / CFG.wb);
@@ -819,7 +824,7 @@ function physics(dt) {
   // The front tires' cornering grip (muF) is trimmed below the rears' on purpose, so cars understeer gently; that trim is
   // for cornering only, so braking is limited by the tire's full grip (capFL, the larger of the two): a friction
   // ellipse, longer along the car than across it
-  const FzrE = CFG.mass * (9.81 * CFG.a + S.ax * (S.ax < 0 ? cgB : cgH)) / CFG.wb, FzfE = CFG.mass * 9.81 - FzrE;
+  const FzrE = CFG.mass * (9.81 * CFG.a + S.ax * (S.ax < 0 ? cgB : cgH)) / CFG.wb + DFr, FzfE = CFG.mass * 9.81 + DFf + DFr - FzrE;
   const muLF = Math.max(CFG.muF, CFG.muR) * LONG_MU, capF = CFG.muF * SG * FzfE, capFL = muLF * SG * FzfE, capR = CFG.muR * SG * FzrE;
   const latUse = capF > 0 ? Math.min(1, Math.abs(S.fyF || 0) / capF) : 0;
   const availF = capFL * Math.sqrt(1 - latUse * latUse), demF = Math.abs(Bf), Bplan = Bf + Br;
@@ -842,13 +847,14 @@ function physics(dt) {
   if (S.lockF || S.lockR || S.absAct) S.v += (Bf + Br - Bplan) / CFG.mass * dt;
   const Fxf = fS * (Fd - Fra + Fb) + Bf, Fxr = (1 - fS) * (Fd - Fra + Fb) + Fra + Br;
   S.ax = (Fxf + Fxr) / CFG.mass;
-  const Fzr = CFG.mass * (9.81 * CFG.a + S.ax * (S.ax < 0 ? cgB : cgH)) / CFG.wb, Fzf = CFG.mass * 9.81 - Fzr;
+  const Fzr = CFG.mass * (9.81 * CFG.a + S.ax * (S.ax < 0 ? cgB : cgH)) / CFG.wb + DFr, Fzf = CFG.mass * 9.81 + DFf + DFr - Fzr;
   // For cornering grip the weight shift lags (the body takes about a quarter of a second to pitch onto its springs), so a
   // stab of the brakes or a lift mid-corner moves grip from the rear to the front over a moment, not in one step
   S.axL = (S.axL ?? S.ax) + (S.ax - (S.axL ?? S.ax)) * Math.min(1, dt / 0.25);
-  const FzrL = CFG.mass * (9.81 * CFG.a + S.axL * (S.axL < 0 ? cgB : cgH)) / CFG.wb, FzfL = CFG.mass * 9.81 - FzrL;
+  const FzrL = CFG.mass * (9.81 * CFG.a + S.axL * (S.axL < 0 ? cgB : cgH)) / CFG.wb + DFr, FzfL = CFG.mass * 9.81 + DFf + DFr - FzrL;
   // ...and a tire grips a little more per kilo when lightly loaded and a little less when heavily loaded (load
   // sensitivity), so the axle the weight leaves loses less than its share: grip goes with load to the power 0.8
+  // (downforce counts as load here too, against the static loads below: so it adds grip a little less than in proportion)
   const Fzr0 = CFG.mass * 9.81 * CFG.a / CFG.wb, Fzf0 = CFG.mass * 9.81 - Fzr0;
   const FzfG = Fzf0 * Math.pow(Math.max(0.05, FzfL / Fzf0), 0.8), FzrG = Fzr0 * Math.pow(Math.max(0.05, FzrL / Fzr0), 0.8);
   // Friction circle: what sideways grip is left after longitudinal force

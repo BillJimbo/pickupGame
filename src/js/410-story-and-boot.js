@@ -507,7 +507,7 @@ function addEventItems(items, dist) {
   // The ghost: the recorded car, see-through, where it was at this moment of its run
   if (RX.ghost) {
     const g = ghostPose(RX.ghost, Math.max(0, RX.t)), d = dist(g.x, g.y);
-    if (d < 350 && d > 1.5 && !hiddenByTerrain(g.x, g.y)) glcItem(items, d, g.x, g.y, () => { const a = ctx.globalAlpha; ctx.globalAlpha = 0.42; RIDE = g.tilt || g.wh ? {oz: elev(g.x, g.y) + g.hz, gu: g.gu || 0, gv: 0, tilt: g.tilt || 0, tv: g.tv || 0, wh: g.wh || 0} : g.hz > 0.02 ? {oz: elev(g.x, g.y) + Math.max(0, g.hz), gu: g.gu, gv: 0} : null; drawOther(RX.ghost.car, g.x, g.y, g.h, RX.ghost.paint || CARS[RX.ghost.car].paint); RIDE = null; ctx.globalAlpha = a; });
+    if (d < 350 && d > 1.5 && !hiddenByTerrain(g.x, g.y)) glcItem(items, d, g.x, g.y, () => { const a = ctx.globalAlpha; ctx.globalAlpha = 0.42; RIDE = g.tilt || g.wh ? {oz: elev(g.x, g.y) + g.hz, gu: g.gu || 0, gv: 0, tilt: g.tilt || 0, tv: g.tv || 0, wh: g.wh || 0} : g.hz > 0.02 ? {oz: elev(g.x, g.y) + Math.max(0, g.hz), gu: g.gu, gv: 0} : null; drawOther(RX.ghost.car, g.x, g.y, g.h, RX.ghost.paint || CARS[RX.ghost.car].paint, cosmOpt(RX.ghost.car, RX.ghost.mods)); RIDE = null; ctx.globalAlpha = a; });
   }
   // Gate posts either side of each checkpoint, with a flag on top: yellow for the next one, gray for the rest
   if (RX.cps) RX.cps.forEach((cu, k) => {
@@ -807,9 +807,8 @@ function buildPaintRows() {
   document.querySelectorAll('#garage .car-card').forEach(card => {
     const btn = card.querySelector('[data-car]'), det = card.querySelector('details');
     if (!btn || !det || card.querySelector('.tt-paint') || !paintable(btn.dataset.car)) return;
-    const id = btn.dataset.car, cur = (MODS[id] || {}).paint || null;
-    det.insertAdjacentHTML('beforebegin', `<div class="tt-paint" data-paintcar="${id}"><span class="lbl">Paint</span>` +
-      PAINTS.map(([name, col]) => `<button type="button" class="sw${(col || null) === cur ? ' on' : ''}" data-paint="${col || ''}" title="${name}${col ? '' : ' (' + cardPaint(id) + ')'}" style="background:${col || cardPaint(id)}"></button>`).join('') + '</div>');
+    const id = btn.dataset.car;
+    det.insertAdjacentHTML('beforebegin', paintRowHtml(id));   // (395-car-browser.js; the browser's cards come with theirs)
     paintCard(id);
   });
 }
@@ -819,7 +818,7 @@ function paintCard(id) {
   const row = document.querySelector(`#garage [data-paintcar="${id}"]`), card = row && row.closest('.car-card');
   if (!card) return;
   const col = (MODS[id] || {}).paint || null, svg = card.querySelector(':scope > svg'), locked = card.classList.contains('locked');   // (the picture: the star and wrench are svgs too)
-  svg.outerHTML = sideSvg(Object.assign({}, CARS[id], {paint: col || cardPaint(id)}));
+  svg.outerHTML = sideSvg(cosmView(id, ttMods(id), col || cardPaint(id)));   // (with its cosmetic parts on)
   if (locked) card.querySelectorAll(':scope > svg [fill]').forEach(el => { el.dataset.fill = el.getAttribute('fill'); el.setAttribute('fill', '#000'); });
 }
 document.addEventListener('click', e => {
@@ -832,8 +831,8 @@ document.addEventListener('click', e => {
   paintCard(id);
 });
 const TT_INFO = new Set();   // which part rows have their details open ("car:category")
-function buildModLists() {
-  document.querySelectorAll('[data-modcar]').forEach(box => {
+function buildModLists(root = document) {   // (root: just the cards inside it, such as a car-browser family just opened)
+  root.querySelectorAll('[data-modcar]').forEach(box => {
     const m = ttMods(box.dataset.modcar);
     const car = CARS[box.dataset.modcar];
     const id = box.dataset.modcar, fi = fiOf(m), opts = fiListFor(id, m.engine), grp = 'fi-' + id;
@@ -864,6 +863,7 @@ function buildModLists() {
     if (tierOf(m.transmission)) gearReadouts(id, m, box);
     if (!DEV) box.insertAdjacentHTML('afterbegin', '<div class="sub" style="font-size:11.5px">Parts unlock as you buy them for this model in the career.</div>');
   });
+  buildCosmLists(root);   // and the cosmetic mods panels (405-cosmetics.js)
   refreshModCounts();
 }
 document.addEventListener('change', e => {
@@ -992,6 +992,7 @@ function applyMods(id, mm) {
   CFG.modNames = (fiName ? [fiName[1]] : []).concat(tierNames(m, id));
   if (m.engine && m.engine !== id && ENGINES[m.engine]) CFG.modNames.unshift(ENGINES[m.engine].name + ' swap');
   if (box !== factoryBox(id)) CFG.modNames.unshift(boxName(id, box) + ' swap');
+  applyCosmetics(id, m);   // the cosmetic parts: aero, stance, wheels, roof and trim (405-cosmetics.js)
   CFG.hpEst = hp;   // rough power with the parts fitted
   if (CFG.modNames.length) CFG.power = `about ${Math.round(hp)} hp`;
 }
@@ -1019,7 +1020,7 @@ const riderPart = (q, sh) => ['rh', 'rj', 'rp', 'rs'].includes(q[0]) || (sh.trik
 function sideSvg(car) {
   const sh = car.shape || car.sideShape, paint = car.paint || sh.paint;   // sideShape: a side view only (the Ram)
   const X = u => (120 + u * 46).toFixed(1), Y = z => (92 - z * 46).toFixed(1);
-  const col = {p: paint, bf: paint, s: paint, r: paint, k: '#161413', sk: '#161413', rk: '#161413', i: '#131212', g: '#2a3440', rg: '#2a3440',
+  const col = {p: paint, bf: paint, s: paint, r: paint, k: '#161413', sk: '#161413', rk: '#161413', i: '#131212', g: car.glass || '#2a3440', rg: car.glass || '#2a3440',   // (glass: a window tint, cosmView)
     c: '#c9c9c4', hl: '#fff6d6', hlt: '#e8e4d0', tl: '#c23a2a', pu: '#1d2630', w: '#e8e4da', rw: '#e8e4da', wd: '#8a5a32', gn: '#1f6a3a',
     rh: (car.rider || {}).hat || '#c4161c', rj: (car.rider || {}).top || '#2c4a7a', rp: (car.rider || {}).legs || '#3a4f6e', rs: (car.rider || {}).hands || '#1a1a1a',
     hc: (car.horse && car.horse.coat) || '#7a4a2a', pp: paint, pl: '#fff6d6', am: '#d68c30', tr: '#5a1712', ks: '#161413', wc: '#a9aaa6', ...BOOM_COLS, ...DECAL_COLS};
@@ -1028,7 +1029,7 @@ function sideSvg(car) {
     .map(([k, u0, u1, , , z0, z1]) => `<rect x="${X(u0)}" y="${Y(z1)}" width="${((u1 - u0) * 46).toFixed(1)}" height="${Math.max(1, (z1 - z0) * 46).toFixed(1)}" fill="${col[k]}"/>`).join('');
   const wheels = sh.noWheels ? '' : sh.axles.map(u => `<circle cx="${X(u)}" cy="${Y(car.r)}" r="${(car.r * 46).toFixed(1)}" fill="${sh.wheelCol || '#161413'}"/>`
     + (sh.wheelCol ? `<circle cx="${X(u)}" cy="${Y(car.r)}" r="${(car.r * 46 * 0.82).toFixed(1)}" fill="none" stroke="#2a1a10" stroke-width="2" stroke-dasharray="2 5"/>` : '')
-    + (sh.hub ? `<circle fill="${sh.hub}" r="${(car.r * 46 * 0.55).toFixed(1)}" cx="${X(u)}" cy="${Y(car.r)}"/>` : '')).join('');   // wheel covers (written r first, so rigCar's wheel finder skips them)
+    + (sh.rimSvg ? sh.rimSvg(X(u), Y(car.r), car.r * 46) : sh.hub ? `<circle fill="${sh.hub}" r="${(car.r * 46 * 0.55).toFixed(1)}" cx="${X(u)}" cy="${Y(car.r)}"/>` : '')).join('');   // wheel covers (written r first, so rigCar's wheel finder skips them); rimSvg: a cosmetic rim's face (cosmView)
   // A vehicle longer than the frame (the Ram) widens it, keeping the card's 240 x 110 shape and the ground in place
   const lo = Math.min(...sh.parts.map(q => q[1])), hi = Math.max(...sh.parts.map(q => q[2]));
   let x0 = Math.min(0, 120 + lo * 46 - 6), w = Math.max(240, 120 + hi * 46 + 6) - x0, h = 110 * w / 240;
@@ -1040,36 +1041,17 @@ function sideSvg(car) {
   if (sh.cardZoom) { w = 240 / sh.cardZoom; h = 110 / sh.cardZoom; x0 = 120 + (lo + hi) / 2 * 46 - w / 2; y0 = 92 + 12 / sh.cardZoom - h; }
   return `<svg viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}" aria-hidden="true">${rects}${wheels}</svg>`;
 }
-// Test Track cards for every roster car that has a model, in roster order, with the three hand-drawn cards
-// (pickup, Celica, Ram) moved to the end
-function buildRosterCards() {
-  const box = document.querySelector('#garage .cars'), handDrawn = [...box.children];
-  let html = '';
-  for (const r of ROSTER) {
-    const car = CARS[r.body];
-    if (!car || !car.shape || r.body === 'pickup' || r.body === 'celica') continue;   // the pickup and Celica keep their own cards
-    html += `<div class="car-card">${sideSvg(car)}<h2>${r.year} ${r.name}</h2><ul id="spec-${r.body}"></ul>
-      <details><summary class="tt-modbtn"><svg class="ic"><use href="#ic-wrench"/></svg><span>Mods and tuning</span><span class="tt-modn"></span></summary><div class="mods" data-modcar="${r.body}"></div></details>
-      ${car.semi ? `<label class="tt-trailer" style="display:flex;gap:8px;align-items:center;margin:4px 0 8px;cursor:pointer"><input type="checkbox" data-trailer="${r.body}"${(MODS[r.body] || {}).trailer === false ? '' : ' checked'}><span><b>Trailer</b> <small style="color:var(--dim)">a loaded 53-foot van, 27,000 kg (free drives)</small></span></label>` : ''}
-      <button data-car="${r.body}">Drive ${/'s /.test(car.short) || car.named ? '' : 'the '}${car.short}</button></div>`;   // (no "the" before a possessive name)
-  }
-  box.insertAdjacentHTML('beforeend', html);
-  box.append(...handDrawn);
-}
+// The Test Track / Open World car browser: every roster car with a model, grouped by family (395-car-browser.js
+// builds the cards with their stars, paint rows, blurbs and specs)
 buildRosterCards();
-// Each card's description, under its name (a locked card hides it, see applyGarageLocks)
-document.querySelectorAll('#garage .car-card').forEach(card => { const C = CARS[card.querySelector('[data-car]').dataset.car]; if (C && C.blurb) card.querySelector('h2').insertAdjacentHTML('afterend', `<p class="car-blurb">${kt(C.blurb)}</p>`); });
-for (const id of ['pickup', 'celica', 'ram']) document.querySelector(`[data-car="${id}"]`).closest('.car-card').querySelector(':scope > svg').outerHTML = sideSvg(CARS[id]);   // drawn like the rest
-buildPaintRows();   // (after that, so the saved colors go on the final pictures)
 buildMakeFilter();
-showFavStars();
 sortGarage();
 if (!DEV) {
   $('modeTest').querySelector('span').textContent = 'Drive the cars you have unlocked in the career, with the parts you have bought for them. No clock, no penalties.';
   $('garage').querySelector('h1').insertAdjacentHTML('afterend', '<p class="keys" style="color:var(--dim);font-size:12.5px;margin:-6px 0 12px">Cars and parts unlock as you buy them in the career. The pickup is always here.</p>');
 }
-for (const [id, car] of Object.entries(CARS)) {
-  $('spec-' + id).innerHTML = car.specs.map(s => `<li>${kt(s)}</li>`).join('');
+for (const [id, car] of Object.entries(CARS)) {   // (a car inside a closed family has no card yet: it gets its specs when built)
+  const ul = $('spec-' + id); if (ul) ul.innerHTML = car.specs.map(s => `<li>${kt(s)}</li>`).join('');
 }
 // The Peterbilt's trailer: a loaded 53-foot dry van, drawn as a car model of its own (added to CARS only after the cards
 // are filled in above, so it never gets a card). Its origin is the kingpin, which sits on the tractor's fifth wheel; the
@@ -1085,12 +1067,16 @@ CARS.trailer53 = {body: 'trailer53', name: 'Trailer', r: 0.5, paint: '#e9e8e2', 
     sym('k', -14.42, -14.37, 0.84, 1.24, 0.3, 0.9),                                                    // mud flaps
     sym('am', -7.7, -7.5, 1.29, 1.31, 1.3, 1.42), sym('am', 0.6, 0.8, 1.29, 1.31, 1.3, 1.42),           // side marker lamps
     sym('tl', -15.2, 1.0, 1.29, 1.3, 1.32, 1.42))}};                                                   // a red conspicuity stripe
-document.querySelectorAll('[data-car]').forEach(b => b.addEventListener('click', () => {
+// The Drive buttons: one listener for them all, as the car browser builds a family's cards when it first opens
+$('garage').addEventListener('click', e => {
+  const b = e.target.closest('[data-car]');
+  if (!b || b.disabled) return;
   if (MP && netOn() && MP_ROOM.kind === 'race') { mpPick(b.dataset.car); return; }
   GHOST_RACE = TT_MODE === 'ghost' && !!GHOST;   // in ghost mode, a car from the list races the loaded ghost
   EVT = GHOST_RACE || (ttRunOn() && TT_MODE !== 'online') ? -1 : null; chooseCar(b.dataset.car);   // (online is a free drive)
-}));
-buildModLists();
+});
+// (no buildModLists() here: the mods panels are filled when the garage opens, showGarage, 41 ms and 10,000 elements
+// saved from the load)
 applyCarDefaults('pickup');
 buildGate();
 buildTach();

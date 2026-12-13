@@ -7,7 +7,8 @@ function keyLabel(id) {
 }
 function kt(str) { return typeof str === 'string' && str.indexOf('{k:') >= 0 ? str.replace(/\{k:(\w+)\}/g, (m, id) => ACTIONS.some(a => a[0] === id) ? keyLabel(id) : m) : str; }
 // The gear keys for a hint: "1–6" while they are the defaults, otherwise each one
-function gearKeys(n) { const ks = Array.from({length: n}, (_, i) => keyLabel('g' + (i + 1))); return ks.every((k, i) => k === String(i + 1)) ? `1–${n}` : ks.join(' '); }
+// Only gears 1-8 have keys (ACTIONS), so a 9- or 10-speed automatic lists those eight.
+function gearKeys(n) { n = Math.min(n, 8); const ks = Array.from({length: n}, (_, i) => keyLabel('g' + (i + 1))); return ks.every((k, i) => k === String(i + 1)) ? `1–${n}` : ks.join(' '); }
 function log(text, cls = '') {
   if (!SETTINGS.tips && cls !== 'bad') return;   // tips turned off in Settings: only the warnings about damage and penalties
   const d = document.createElement('div');

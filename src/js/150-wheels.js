@@ -47,7 +47,8 @@ function drawWheel(cp, u, v, r, hw, spin, steer, W) {
   if (GLS_REC) return;
   if (!MODEL_Q) { drawWheelNow(cp, u, v, r, hw, spin, steer, W); return; }
   const rx = -cp.hy, ry = cp.hx, lu = (CAMX - cp.x) * cp.hx + (CAMY - cp.y) * cp.hy, lv = (CAMX - cp.x) * rx + (CAMY - cp.y) * ry;
-  MODEL_Q.push({d: 1e9 + Math.hypot(lu - u, lv - v), run: () => { CUR_PITCH = 0; CUR_WHEEL = true; drawWheelNow(cp, u, v, r, hw, spin, steer, W); CUR_WHEEL = false; }});
+  const e = mqEntry(1e9 + Math.hypot(lu - u, lv - v));   // (a pooled queue entry: queued() draws it with drawWheelNow)
+  e.wh = true; e.cp = cp; e.u0 = u; e.u1 = v; e.v0 = r; e.v1 = hw; e.z0 = spin; e.z1 = steer; e.side = W;
 }
 function drawWheelNow(cp, u, v, r, hw, spin, steer, W) {
   const R = RIGID, rx = -cp.hy, ry = cp.hx;
@@ -72,7 +73,7 @@ function drawWheelNow(cp, u, v, r, hw, spin, steer, W) {
     if (!sees(n, c0)) continue;
     const ring = (rr, off, a0) => Array.from({length: N}, (_, i) => { const a = a0 + i / N * 6.2832 - spin; return L(Math.cos(a) * rr, sd * (hw + off), r + Math.sin(a) * rr); });
     polys.push([ring(r, 0, 0), W.side]);
-    const K = W.n, rr = r * 0.62, o = 0.006;
+    const K = W.n, rr = r * (W.face || 0.62), o = 0.006;   // (face: a cosmetic rim's share of the radius, bigger for a plus-size wheel)
     for (let k = 0; k < K; k++) {
       const a0 = k / K * 6.2832 - spin, a1 = (k + 1) / K * 6.2832 - spin, pts = [L(0, sd * (hw + o), r)];
       for (let j = 0; j <= 2; j++) { const a = a0 + (a1 - a0) * j / 2; pts.push(L(Math.cos(a) * rr, sd * (hw + o), r + Math.sin(a) * rr)); }
@@ -91,6 +92,7 @@ function drawWheelNow(cp, u, v, r, hw, spin, steer, W) {
 // its uprights lean with the body and nothing stretches. Read by glcBox, drawBoxNow and drawCarLights through rigidPt.
 let RIGID = null;
 let RIDE = null;   // the body's own height and angles, for a vehicle on springs or in the air (S.sb, a ghost's pose)
+let COSM_DRAW = null;   // the cosmetic mods of the car being drawn (CFG for yours, a ghost's or online player's opt), set by drawModelOf
 function rigidPlane(b) {
   const C = CARS[b] || {}, c = Math.cos(S.h), s = Math.sin(S.h), P = RIDE || groundPlane(b), gu = P.gu, oz0 = P.oz, tv = C.travel || [0.14, 0.2];
   let gv = P.gv;
@@ -128,34 +130,47 @@ function rigidPt(R, u, v, z, pt = 0) {
   const U = u - z * pt, Z = z + u * pt;
   return [R.ox + R.fx * U + R.rx * v + R.ux * Z, R.oy + R.fy * U + R.ry * v + R.uy * Z, R.oz + R.fz * U + R.rz * v + R.uz * Z + LIFT];
 }
-function drawModelOf(b) {
-  const night = isNightMap() && !SHOWCASE;
+// On Realistic (WebGL) any car that can take one is drawn as a smooth body (smoothDrawCar, 203-smooth-gl.js), unless it
+// is too far or over the cap; otherwise its boxes. opt: another car's mods for the smooth body (see smoothDrawCar).
+function drawModelOf(b, opt) {
+  const night = isNightMap() && !SHOWCASE, C = CARS[b];
   RIGID = rigidPlane(b);
+  COSM_DRAW = opt || (DRAW_PLAYER && !SHOWCASE ? CFG : null);   // (cosmetic mods: read by the box model and the lamps)
   if (night) NIGHT_K = nightCarLevel(S.x, S.y);   // (Midnight City: the parts darken, and its lamps come on)
-  if (b === 'celica') drawCelicaModel();
+  if (SETTINGS.models === 'real' && GLC.rec && smoothDrawCar(b, opt)) { /* recorded: drawn by glsRender with the scenery */ }
+  else if (C && C.shape) queued(() => drawShapeModelRaw(C));
   else if (b === 'ram') drawRamModel();
-  else if (CARS[b] && CARS[b].shape) queued(() => drawShapeModelRaw(CARS[b]));
   else drawTruckModel();
   if (night) { NIGHT_K = null; drawCarLights(b); }
   else if (!SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? S.lightsOn || (NIGHT_CAR && NIGHT_CAR.brake) : isDusk())) drawCarLights(b, true);   // (glowing over the time of day's grade)
-  RIGID = null;
+  RIGID = null; COSM_DRAW = null;
 }
 // The player's car from outside, whichever it is
 function drawPlayerCar() { BODY_PITCH = S.pitch; DRAW_PLAYER = true; LIFT = S.sb ? 0 : S.hz || 0; RIDE = S.sb || null; NIGHT_CAR = {brake: S.brake > 0.1}; drawModelOf(CFG.body); RIDE = null; NIGHT_CAR = null; LIFT = 0; DRAW_PLAYER = false; BODY_PITCH = 0; }
 let LIFT = 0;   // how high a hop has the player's car off the ground, while it is drawn
 // Another car (an AI racer) at a spot, in its own paint. The models read the paint and wheel size from the live
 // settings, so those are swapped in for the moment it is drawn.
-function drawOther(body, x, y, h, paint) {
+function drawOther(body, x, y, h, paint, opt) {
   const keep = [CFG.paint, CFG.body, CFG.r];
   CFG.paint = paint; CFG.body = body; CFG.r = CARS[body].r;
-  drawPosed(() => drawModelOf(body), x, y, h);
+  drawPosed(() => drawModelOf(body, opt), x, y, h);
   [CFG.paint, CFG.body, CFG.r] = keep;
 }
-// Shift a hex color toward white (t > 0) or black (t < 0)
+// Shift a hex color toward white (t > 0) or black (t < 0). Remembered (per color, then per t), since the models ask for
+// the same few shades of their paint every frame. (The memo hangs on the function: tint runs at load in 020, before a
+// const here would exist)
 function tint(hex, t) {
-  const n = parseInt(hex.slice(1), 16);
-  const f = c => Math.round(t >= 0 ? c + (255 - c) * t : c * (1 + t));
-  return `rgb(${f(n >> 16 & 255)},${f(n >> 8 & 255)},${f(n & 255)})`;
+  const M = tint.memo || (tint.memo = new Map());
+  let m = M.get(hex);
+  if (!m) { if (M.size > 2000) M.clear(); M.set(hex, m = new Map()); }
+  let s = m.get(t);
+  if (s === undefined) {
+    const n = parseInt(hex.slice(1), 16);
+    const f = c => Math.round(t >= 0 ? c + (255 - c) * t : c * (1 + t));
+    s = `rgb(${f(n >> 16 & 255)},${f(n >> 8 & 255)},${f(n & 255)})`;
+    m.set(t, s);
+  }
+  return s;
 }
 // Pickup-sized sedan: four wheels, a body box, and a glass cabin box on top
 function drawCar(car) {
@@ -609,8 +624,8 @@ function drawTerrain() {
   if (SETTINGS.renderer !== 'classic' && glTerrain()) return;   // WebGL draws the ground on the graphics chip (see GLT)
   const SD = SHOWCASE ? SUN_DIR_SUNSET : SUN_DIR_DAY;
   const c = Math.cos(CAMYAW), s = Math.sin(CAMYAW);
-  const step = {high: 3, normal: 4, low: 8}[SETTINGS.terrain] || 4;   // column width in pixels: the Settings' graphics detail
-  const low = SETTINGS.terrain === 'low', grow = low ? 1.05 : 1.035;   // low: wider columns, longer strides, cheaper shading
+  const low = LOWG(), step = low ? 8 : SETTINGS.terrain === 'high' ? 3 : 4;   // column width in pixels: Low graphics, or the Settings' Classic ground detail
+  const grow = low ? 1.05 : 1.035;   // low: wider columns, longer strides, cheaper shading
   const snow = snowing(), wet = S.rain && !SHOWCASE && !snow ? 1 - 0.28 * S.rain : 1;   // wet ground is darker; snow is not
   const pass = !SHOWCASE && isPassMap();   // the mountain pass has its own ground and road colors
   const forest = !SHOWCASE && isFallMap();   // the forest stage and Old Notch Road: a floor of fallen leaves

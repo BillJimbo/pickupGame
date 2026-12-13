@@ -10,7 +10,7 @@ const GLC = {on: false, rec: false, cx: 0, cy: 0, seq: 0, reach: 399, ds: [], n:
 const GLC_V = 180000;   // vertices kept for each list (a car is about 700)
 function glcList() { const b = new ArrayBuffer(GLC_V * 28); return {f: new Float32Array(b), u: new Uint32Array(b)}; }
 function glcBegin(on) {
-  GLC.on = on; GLC.rec = false; GLC.ds.length = 0; GLC.n = GLC.nT = GLC.nG = 0; CELG.list.length = 0;
+  GLC.on = on; GLC.rec = false; GLC.ds.length = 0; GLC.n = GLC.nT = GLC.nG = 0; smFrame(on);   // (smFrame: the smooth bodies' records, cap and idle building)
   if (on && !GLC.o) { const gl = GLT.gl; GLC.o = glcList(); GLC.t = glcList(); GLC.g = glcList(); GLC.vbo = gl.createBuffer(); GLC.tbo = gl.createBuffer(); GLC.gbo = gl.createBuffer(); }
 }
 // A vehicle (or anything else made of boxes) for this frame: recorded now on WebGL, or left to the painter on Classic
@@ -20,30 +20,44 @@ function glcItem(items, d, x, y, fn, reach = 399) {
   fn();
   GLC.rec = false; GLC.reach = 399; GLC.ds.push(reach > 400 ? d + 1e6 : d);   // (as with scenery: over 400 m of reach sorts first)
 }
+// A box's faces, as two triangles each. Every box of every vehicle comes through here each frame (a car is about a
+// hundred), so it makes no closures or arrays: the box's frame is held in GQ_* while its faces are written by glcQuad,
+// which works out each corner once (the two corners the triangles share are copied). The corners, the faces and their
+// order are as they always were.
+let GQ_R = null, GQ_cp = null, GQ_rx = 0, GQ_ry = 0, GQ_pt = 0, GQ_wdz = 0, GQ_k = 1, GQ_a = 255, GQ_f = null, GQ_u = null, GQ_n = 0;
+function glcPut(U, V, Z, c) {
+  const R = GQ_R, pt = GQ_pt;
+  let x, y, z;
+  if (R) {
+    const Ur = U - Z * pt, Zr = Z + U * pt;   // (rigidPt, written out)
+    x = R.ox + R.fx * Ur + R.rx * V + R.ux * Zr; y = R.oy + R.fy * Ur + R.ry * V + R.uy * Zr; z = R.oz + R.fz * Ur + R.rz * V + R.uz * Zr + LIFT + GQ_wdz;
+  } else { const cp = GQ_cp; x = cp.x + cp.hx * U + GQ_rx * V; y = cp.y + cp.hy * U + GQ_ry * V; z = elev(x, y) + Z + U * pt + LIFT; }
+  const o = GQ_n * 7, f = GQ_f, k = GQ_k;
+  f[o] = CAMX + (x - CAMX) * k + GOX; f[o + 1] = CAMY + (y - CAMY) * k + GOY; f[o + 2] = CAMZ + (z - CAMZ) * k; GQ_u[o + 3] = c; f[o + 4] = GLC.cx; f[o + 5] = GLC.cy; f[o + 6] = GLC.reach; GQ_n++;
+}
+function glcQuad(col, au, av, az, bu, bv, bz, cu, cv, cz, du, dv, dz) {
+  if (GQ_n > GLC_V - 6) return;
+  const q = glsCol(NIGHT_K !== null ? nightTint(col, NIGHT_K) : col), p = (GQ_a << 24 | Math.min(255, q[2]) << 16 | Math.min(255, q[1]) << 8 | Math.min(255, q[0])) >>> 0;
+  const o = GQ_n * 7, u = GQ_u;
+  glcPut(au, av, az, p); glcPut(bu, bv, bz, p); glcPut(cu, cv, cz, p);
+  for (let j = 0; j < 7; j++) { u[o + 21 + j] = u[o + j]; u[o + 28 + j] = u[o + 14 + j]; }   // (a and c again, bit for bit)
+  GQ_n += 2;
+  glcPut(du, dv, dz, p);
+}
 function glcBox(cp, u0, u1, v0, v1, z0, z1, side, top, end) {
-  const R = RIGID, wdz = R && CUR_WHEEL ? wheelDz(R, u0, u1, v0, v1) : 0, rx = -cp.hy, ry = cp.hx, pt = CUR_PITCH, ex = CAMX - (R ? R.ox : cp.x), ey = CAMY - (R ? R.oy : cp.y), ez = CAMZ - (R ? R.oz : elev(cp.x, cp.y));
+  const R = RIGID, wdz = R && CUR_WHEEL ? wheelDz(R, u0, u1, v0, v1) : 0, rx = -cp.hy, ry = cp.hx, ex = CAMX - (R ? R.ox : cp.x), ey = CAMY - (R ? R.oy : cp.y), ez = CAMZ - (R ? R.oz : elev(cp.x, cp.y));
   // (which faces turn toward the eye, measured in the vehicle's own frame)
   const cu = R ? ex * R.fx + ey * R.fy + ez * R.fz : ex * cp.hx + ey * cp.hy, cv = R ? ex * R.rx + ey * R.ry + ez * R.rz : ex * rx + ey * ry, camZ = R ? ex * R.ux + ey * R.uy + ez * R.uz : ez;
-  const alpha = Math.round(ctx.globalAlpha * 255), L = alpha < 255 ? GLC.t : GLC.o, f = L.f, u = L.u, k = 1 - GLC.seq++ * 1.5e-5, cx = GLC.cx, cy = GLC.cy;
-  let n = alpha < 255 ? GLC.nT : GLC.n;
-  const put = (U, V, Z, c) => {
-    let x, y, z;
-    if (R) { [x, y, z] = rigidPt(R, U, V, Z, pt); z += wdz; } else { x = cp.x + cp.hx * U + rx * V; y = cp.y + cp.hy * U + ry * V; z = elev(x, y) + Z + U * pt + LIFT; }
-    const o = n * 7;
-    f[o] = CAMX + (x - CAMX) * k + GOX; f[o + 1] = CAMY + (y - CAMY) * k + GOY; f[o + 2] = CAMZ + (z - CAMZ) * k; u[o + 3] = c; f[o + 4] = cx; f[o + 5] = cy; f[o + 6] = GLC.reach; n++;
-  };
-  const quad = (a, b, c, d, col) => {
-    if (n > GLC_V - 6) return;
-    const q = glsCol(NIGHT_K !== null ? nightTint(col, NIGHT_K) : col), p = (alpha << 24 | Math.min(255, q[2]) << 16 | Math.min(255, q[1]) << 8 | Math.min(255, q[0])) >>> 0;
-    put(...a, p); put(...b, p); put(...c, p); put(...a, p); put(...c, p); put(...d, p);
-  };
-  if (cu > u1) quad([u1, v0, z0], [u1, v1, z0], [u1, v1, z1], [u1, v0, z1], end);
-  if (cu < u0) quad([u0, v0, z0], [u0, v1, z0], [u0, v1, z1], [u0, v0, z1], end);
-  if (cv > v1) quad([u0, v1, z0], [u1, v1, z0], [u1, v1, z1], [u0, v1, z1], side);
-  if (cv < v0) quad([u0, v0, z0], [u1, v0, z0], [u1, v0, z1], [u0, v0, z1], side);
-  if (R && R.under && camZ < z0) quad([u0, v0, z0], [u1, v0, z0], [u1, v1, z0], [u0, v1, z0], end);   // (its underside, on a machine rolled over)
-  if (camZ > z1) quad([u0, v0, z1], [u1, v0, z1], [u1, v1, z1], [u0, v1, z1], top);
-  if (alpha < 255) GLC.nT = n; else GLC.n = n;
+  const alpha = Math.round(ctx.globalAlpha * 255), L = alpha < 255 ? GLC.t : GLC.o;
+  GQ_R = R; GQ_cp = cp; GQ_rx = rx; GQ_ry = ry; GQ_pt = CUR_PITCH; GQ_wdz = wdz; GQ_k = 1 - GLC.seq++ * 1.5e-5; GQ_a = alpha; GQ_f = L.f; GQ_u = L.u;
+  GQ_n = alpha < 255 ? GLC.nT : GLC.n;
+  if (cu > u1) glcQuad(end, u1, v0, z0, u1, v1, z0, u1, v1, z1, u1, v0, z1);
+  if (cu < u0) glcQuad(end, u0, v0, z0, u0, v1, z0, u0, v1, z1, u0, v0, z1);
+  if (cv > v1) glcQuad(side, u0, v1, z0, u1, v1, z0, u1, v1, z1, u0, v1, z1);
+  if (cv < v0) glcQuad(side, u0, v0, z0, u1, v0, z0, u1, v0, z1, u0, v0, z1);
+  if (R && R.under && camZ < z0) glcQuad(end, u0, v0, z0, u1, v0, z0, u1, v1, z0, u0, v1, z0);   // (its underside, on a machine rolled over)
+  if (camZ > z1) glcQuad(top, u0, v0, z1, u1, v0, z1, u1, v1, z1, u0, v1, z1);
+  if (alpha < 255) GLC.nT = GQ_n; else GLC.n = GQ_n;
 }
 // Flat polygons in a vehicle's own frame ([u, v, z] corners, already culled), into the same list as glcBox: the round wheels
 function glcFaces(cp, wdz, polys) {

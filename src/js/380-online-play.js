@@ -211,6 +211,8 @@ function netPoseIn(id, m) {
   const now = netNow(), lag = now - m.t;
   P.off = P.off === null || lag < P.off ? lag : P.off + Math.min(0.02, lag - P.off) * 0.05;   // the clocks' difference, tracking the quickest arrival
   P.last = now; P.car = m.car; P.map = String(m.map); P.paint = /^#[0-9a-f]{6}$/i.test(m.paint) ? m.paint : CARS[m.car].paint;
+  const ck = m.car + '|' + m.cm;
+  if (P.cmk !== ck) { P.cmk = ck; P.cosm = cosmUnpack(m.car, m.cm); }   // (their cosmetic parts: a string of tier digits, checked; 405-cosmetics.js)
   if (num(m.p)) P.prog = m.p;   // (in a race: how far round, for the positions)
   P.buf.push({t: m.t, x: m.x, y: m.y, h: m.h, v: num(m.v) ? m.v : 0, z: num(m.z) ? m.z : 0, a: num(m.a) ? m.a : 0});
   if (P.buf.length > 40) P.buf.shift();
@@ -240,7 +242,7 @@ function netTick() {
   NET.sendT = now;
   const r2 = v => Math.round(v * 100) / 100;
   const m = {k: 'p', t: +now.toFixed(3), x: r2(S.x), y: r2(S.y), h: +S.h.toFixed(3), v: r2(S.v), z: S.aloft ? r2(S.hz) : 0, a: S.aloft ? +S.airGu.toFixed(3) : 0,
-    car: TT_USED ? TT_USED.id : CFG.body, paint: CFG.paint, map: MAP_KIND};
+    car: TT_USED ? TT_USED.id : CFG.body, paint: CFG.paint, map: MAP_KIND, cm: TT_USED ? cosmPack(TT_USED.id, TT_USED.mods) : ''};
   if (mpRacing()) m.p = Math.round(RX.done !== null ? RX.target + 1 : RX.prog);
   if (NET.host) { m.id = 'h'; netAll('pose', m); } else for (const L of Object.values(NET.links)) netSendTo(L, 'pose', m);
 }
@@ -260,7 +262,7 @@ function addNetItems(items, dist) {
     const d = dist(q.x, q.y);
     if (d < 400 && !(GLC.on ? false : hiddenByTerrain(q.x, q.y))) glcItem(items, d, q.x, q.y, () => {
       RIDE = q.z > 0.02 ? {oz: elev(q.x, q.y) + q.z, gu: q.a, gv: 0} : null;
-      drawOther(P.car, q.x, q.y, q.h, P.paint); RIDE = null;
+      drawOther(P.car, q.x, q.y, q.h, P.paint, P.cosm); RIDE = null;
     });
   }
 }
