@@ -740,6 +740,14 @@ const GATES = {
   l8: {slots: {0: [80, 60], '-1': [12, 30], 1: [38, 30], 2: [38, 90], 3: [66, 30], 4: [66, 90], 5: [94, 30], 6: [94, 90], 7: [122, 30], 8: [122, 90]},
        lines: 'M12 30V60M38 30V90M66 30V90M94 30V90M122 30V90M12 60H122'}
 };
+// A column shift (three on the tree): the cockpits draw a lever on the steering column instead of a floor stick
+const isColumnShift = () => CFG.gate === GATES.col3;
+// Where a column lever's knob sits for the gear in the gate: toward you (-1) or away (+1), and up (+1) or down (-1)
+function columnLeverPos() {
+  const g = S.grinding ? S.grindG : S.gear, slots = CFG.gate.slots, [gx, gy] = slots[String(g)] || slots['0'], [nx, ny] = slots['0'];
+  const half = S.grinding ? 0.5 : 1;
+  return {pull: (gx - nx) / 30 * half, up: -(gy - ny) / 30 * half};
+}
 // A torque table from a few published figures: peak torque and where it comes, peak power and where it comes.
 // It rises from idle to the torque peak, eases down to the power peak, then falls away past the redline.
 function makeCurve(o) {
@@ -12004,12 +12012,22 @@ function drawSportInterior(ix) {
     ctx.fillStyle = '#0f0f11'; ctx.beginPath(); ctx.arc(W * kx, dashY + H * 0.15, m * 0.017, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#e2552f'; ctx.fillRect(W * kx - 1, dashY + H * 0.15 - m * 0.015, 2, m * 0.008);
   }
+  if (isColumnShift()) {
+    // Three on the tree: a chrome lever from the column's right side, past the wheel's rim; it swings up and down for the
+    // gear and comes toward you (bigger, lower on the screen) for R and 1
+    const L = columnLeverPos(), px = W * 0.5 + m * 0.04, py = H * 0.9, ex = W * 0.5 + m * (0.3 - L.pull * 0.012), ey = H * 0.885 - L.up * m * 0.035 + L.pull * m * 0.008;
+    ctx.lineCap = 'round'; ctx.strokeStyle = '#8f8f8a'; ctx.lineWidth = Math.max(3, m * 0.011);
+    ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(ex, ey); ctx.stroke();
+    ctx.strokeStyle = '#d6d6d0'; ctx.lineWidth = Math.max(1, m * 0.004); ctx.beginPath(); ctx.moveTo(px, py - m * 0.003); ctx.lineTo(ex, ey - m * 0.003); ctx.stroke();
+    ctx.fillStyle = '#0f0f11'; ctx.beginPath(); ctx.arc(ex, ey, m * (0.02 - L.pull * 0.002), 0, Math.PI * 2); ctx.fill();
+  } else {
   const [ox, oy] = shiftOffset(W * 0.022, H * 0.03);
   const bx = W * 0.79, by = H * 0.95, kx = bx + ox, ky = H * 0.87 + oy;
   ipoly([[bx - W * 0.04, by + H * 0.05], [bx - W * 0.015, ky + H * 0.02], [bx + W * 0.015, ky + H * 0.02], [bx + W * 0.04, by + H * 0.05]], '#0d0d0f');
   ctx.strokeStyle = '#2a2a2e'; ctx.lineWidth = Math.max(3, m * 0.012); ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(kx, ky); ctx.stroke();
   ctx.fillStyle = '#0f0f11'; ctx.beginPath(); ctx.arc(kx, ky, m * 0.024, 0, Math.PI * 2); ctx.fill();
+  }
   gatePlate(W * 0.87, dashY + H * 0.12, W * 0.12, H * 0.17, tint(ix.dash, -0.1));
   dashPedals(W * 0.16, dashY + H * 0.06, W * 0.11, H * 0.17, tint(ix.dash, -0.1));
   const gr = m * 0.072;
@@ -12282,7 +12300,7 @@ function drawCab3D() {
   const g = S.grinding ? S.grindG : S.gear, slots = CFG.gate.slots, [gx, gy] = slots[String(g)] || slots['0'], [nx, ny] = slots['0'];
   const half = S.grinding ? 0.5 : 1, base = cabPoint(E, H0, ws - 0.55, 0.06, D - 0.65);
   const knob = cabPoint(E, H0, ws - 0.62 - (gy - ny) / 30 * 0.05 * half, 0.06 + (gx - nx) / 35 * 0.045, D - 0.2);
-  if (base && knob) {
+  if (base && knob && !isColumnShift()) {
     ctx.strokeStyle = '#2a2a2e'; ctx.lineCap = 'round'; ctx.lineWidth = 0.014 * knob.k;
     ctx.beginPath(); ctx.moveTo(base.x, base.y); ctx.lineTo(knob.x, knob.y); ctx.stroke();
     ctx.fillStyle = '#0f0f11'; ctx.beginPath(); ctx.arc(knob.x, knob.y, 0.026 * knob.k, 0, Math.PI * 2); ctx.fill();
@@ -12294,6 +12312,20 @@ function drawCab3D() {
   const hub = cabPoint(E, H0, C.u, C.v, C.z), colm = cabPoint(E, H0, C.u + 0.16, C.v, C.z - 0.08);
   ctx.strokeStyle = '#141416'; ctx.lineCap = 'round';
   if (colm && hub) { ctx.lineWidth = 0.05 * hub.k; ctx.beginPath(); ctx.moveTo(colm.x, colm.y); ctx.lineTo(hub.x, hub.y); ctx.stroke(); }
+  // Three on the tree: a chrome lever out of the column's right side just behind the wheel, angled up so its black knob
+  // shows past the rim. Toward you or away picks the plane (R and 1, or 2 and 3), up or down the gear.
+  if (isColumnShift()) {
+    const L = columnLeverPos(), pv = cabPoint(E, H0, C.u + 0.09, C.v + 0.03, C.z - 0.045);
+    const mid = cabPoint(E, H0, C.u + 0.05 + L.pull * 0.015, C.v + 0.17, C.z + 0.04 + L.up * 0.02);
+    const end = cabPoint(E, H0, C.u + 0.01 + L.pull * 0.035, C.v + 0.3, C.z + 0.105 + L.up * 0.035);
+    if (pv && mid && end) {
+      ctx.fillStyle = '#1a1a1c'; ctx.beginPath(); ctx.arc(pv.x, pv.y, 0.024 * pv.k, 0, Math.PI * 2); ctx.fill();   // the collar
+      ctx.strokeStyle = '#8f8f8a'; ctx.lineWidth = 0.016 * pv.k; ctx.beginPath(); ctx.moveTo(pv.x, pv.y); ctx.lineTo(mid.x, mid.y); ctx.lineTo(end.x, end.y); ctx.stroke();
+      ctx.strokeStyle = '#d6d6d0'; ctx.lineWidth = 0.006 * pv.k; ctx.beginPath(); ctx.moveTo(pv.x, pv.y - 0.004 * pv.k); ctx.lineTo(mid.x, mid.y - 0.004 * mid.k); ctx.lineTo(end.x, end.y - 0.003 * end.k); ctx.stroke();   // its shine
+      ctx.fillStyle = '#0e0e10'; ctx.beginPath(); ctx.arc(end.x, end.y, 0.022 * end.k, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.beginPath(); ctx.arc(end.x - 0.007 * end.k, end.y - 0.007 * end.k, 0.007 * end.k, 0, Math.PI * 2); ctx.fill();
+    }
+  }
   const spokes = ix.style === 'vw' ? [-0.12, Math.PI + 0.12, Math.PI * 1.36, Math.PI * 1.64] : ix.wheel === 3 ? [0, Math.PI, Math.PI * 1.5] : [0, Math.PI, Math.PI * 1.38, Math.PI * 1.62];
   for (const a of spokes) { const p = rimPt(a); if (!p || !hub) continue; ctx.lineWidth = 0.026 * hub.k; ctx.beginPath(); ctx.moveTo(hub.x, hub.y); ctx.lineTo(p.x, p.y); ctx.stroke(); }
   const pts = []; for (let i = 0; i <= 40; i++) pts.push(rimPt(i / 40 * Math.PI * 2));
