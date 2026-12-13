@@ -5843,9 +5843,9 @@ function physics(dt) {
     }
     S.steer = approach(S.steer, dirK ? stT * lockMax : selfT, dt * rate * DS('steerRate') * rateK);
   }
-  // The wheel in the cab follows S.steer (already limited by speed above), a little slower at speed
-  { const k = 1 / (1 + Math.abs(S.v) / 22);
-    S.swA = approach(S.swA || 0, S.steer * STEER_RATIO, dt * 9 * k); }
+  // The wheel in the cab is geared straight to the front wheels (STEER_RATIO turns of the rim per turn of the wheels), so
+  // it always shows exactly where they point (it used to chase them at a rate that slowed with speed and fell far behind)
+  S.swA = S.steer * STEER_RATIO;
   S.fade = clamp(S.fade + dt * (S.brake * 0.15 - 0.05), 0, 1);
 
   if (S.cranking > 0) {
