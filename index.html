@@ -230,6 +230,7 @@ body.on-title #stats,body.on-title #dash,body.on-title #pedals,body.on-title #lo
 #ghostInfo{margin-top:10px}
 #netBox{margin-top:10px}
 body.mp #modePick{display:none}
+#mapPick [data-map=world]{display:none}body.mp #mapPick [data-map=world]{display:inline-flex}
 /* The open world uses the Test Track garage without its track and mode steps */
 body.ow #ttTrackStep,body.ow #ttModeBox{display:none}
 .net-kind{margin:8px 0 2px}
@@ -507,6 +508,7 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
       <button type="button" data-map="night">Midnight City</button>
       <button type="button" data-map="freeway">Freeway</button>
       <button type="button" data-map="trail">Boulder Canyon</button>
+      <button type="button" data-map="world">Open World</button>
     </div>
     <p class="tt-hint" id="mapHint"></p>
     </section>
@@ -4802,7 +4804,7 @@ function engineDies() {
 function engineFinishedPrompt() {
   if (!S.dead || !$('title').hidden) return;
   S.finished = true; PAUSED = false;
-  const lbl = EVT !== null ? RX.ev.series.name : RACE !== null ? "Gino's Pizza" : LESSON !== null ? 'Driving School' : CAREER_CAR ? 'Career' : OW ? 'Open World' : 'Test Track';
+  const lbl = EVT !== null ? RX.ev.series.name : RACE !== null ? "Gino's Pizza" : LESSON !== null ? 'Driving School' : CAREER_CAR ? 'Career' : OW || TT_MAP === 'world' ? 'Open World' : 'Test Track';
   $('overlay').querySelector('.lbl').textContent = lbl;
   const run = RACE !== null || EVT !== null;
   if (CAREER_CAR) showOverlay('Engine finished', `<p>${run ? (EVT !== null ? "That's a DNF. " : 'The order goes to another driver. ') : ''}The engine is done, and the car goes on the back of Bill's tow truck.</p>
@@ -12750,6 +12752,19 @@ function mapIcon(kind) {
   else if (kind === 'oval') add(OVAL_ROUTE, true);
   else if (kind === 'airfield') add(AIRFIELD_ROUTE, true);
   else if (kind === 'pass') add(PASS_ROUTE, true);
+  else if (kind === 'world') {   // the county: the Beltway, the river, and each place as a little box (y flipped, so north up)
+    const f = ([x, y]) => [x, -y], Rg = WORLD_RING;
+    add([[Rg.x0, Rg.y0], [Rg.x1, Rg.y0], [Rg.x1, Rg.y1], [Rg.x0, Rg.y1]].map(f), true);
+    add(WORLD_RIVER.pts.map(f), false, true);
+    const cOf = e => e.r === 'ring' ? null : WORLD_SPECS.find(R => R.kind === e.r).c;
+    for (const [a, b] of WORLD_LINKS) {   // the county roads, straight from place to place (or to the Beltway's edge)
+      let p = cOf(a), q = cOf(b);
+      if (!p) p = [clamp(q[0], Rg.x0, Rg.x1), clamp(q[1], Rg.y0, Rg.y1)];
+      if (!q) q = [clamp(p[0], Rg.x0, Rg.x1), clamp(p[1], Rg.y0, Rg.y1)];
+      add([p, q].map(f), false, true);
+    }
+    for (const R of WORLD_SPECS) { const [cx, cy] = R.c; add([[cx - 300, cy - 300], [cx + 300, cy - 300], [cx + 300, cy + 300], [cx - 300, cy + 300]].map(f), true); }
+  }
   else if (kind === 'plot') {
     rect(0, 0, PLOT.W, PLOT.H, true);
     for (const y0 of PLOT.rows) rect(PLOT.rowX[0], y0, PLOT.rowX[1], y0 + PLOT.rowD, true);
@@ -12767,11 +12782,11 @@ function mapIcon(kind) {
   return `<svg class="mapic" viewBox="0 0 ${W} ${H}" aria-hidden="true">` + paths.map(q =>
     `<path d="M${q.pts.map(P).join('L')}${q.closed ? 'Z' : ''}" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="${q.faint ? 0.8 : 2}" opacity="${q.faint ? 0.4 : 1}"/>`).join('') + '</svg>';
 }
-document.querySelectorAll('#mapPick [data-map]').forEach(b => b.insertAdjacentHTML('afterbegin', mapIcon(b.dataset.map)));
+document.querySelectorAll('#mapPick [data-map]:not([data-map=world])').forEach(b => b.insertAdjacentHTML('afterbegin', mapIcon(b.dataset.map)));   // (the open world's icon is added after its layout, see WORLD_SPECS)
 if (!SCORING) document.querySelectorAll('#stats .score').forEach(r => { r.style.display = 'none'; });
 function showIntro() {
   const mapName = TT_MAP === 'world' ? 'the open world (Willow Bend first: follow the country roads out)' : TT_MAP === 'willow' ? 'Willow Bend, a winding subdivision' : TT_MAP === 'trail' ? 'Boulder Canyon, a rock trail with river fords' : TT_MAP === 'night' ? 'Midnight City, with traffic' : TT_MAP === 'freeway' ? 'the freeway, with traffic' : TT_MAP === 'lot' ? 'the training lot' : TT_MAP === 'suburb' ? 'Maple Grove' : TT_MAP === 'city' ? 'downtown' : TT_MAP === 'short' ? 'the club circuit' : TT_MAP === 'plot' ? 'the parking lot' : TT_MAP === 'dirt' ? 'the dirt course' : TT_MAP === 'rally' ? 'the rally stage' : TT_MAP === 'forest' ? 'the forest stage' : TT_MAP === 'notch' ? 'Old Notch Road, a New England back road in the fall' : TT_MAP === 'oval' ? 'the speedway' : TT_MAP === 'airfield' ? 'the airfield' : TT_MAP === 'pass' ? 'the mountain pass' : 'the circuit';
-  $('overlay').querySelector('.lbl').textContent = OW ? 'Open World' : 'Test Track';
+  $('overlay').querySelector('.lbl').textContent = MP ? 'Multiplayer' : OW ? 'Open World' : 'Test Track';
   showOverlay(CFG.name + ' on ' + mapName,
     `<p>Free drive: no clock, no laps and no penalties. Take it wherever you like.${S.rain ? (isPassMap() ? ' <b>It is snowing.</b>' : ' <b>It is raining.</b>') : ''}</p>${CFG.modNames.length ? '<p>Mods fitted: ' + CFG.modNames.join(', ') + '.</p>' : ''}
      <p class="keys">{k:throttle} / ↑ throttle · {k:brake} / ↓ brake · {k:left} {k:right} / ← → steer · {k:clutch} or C hold clutch · {k:holdThr} tap to hold the throttle, tap again to release, hold to ease off · {k:holdClu} same for the clutch · ${gearKeys(Object.keys(CFG.ratios).length - 1)} gears, {k:down} {k:up} shift down / up, {k:rev} reverse, {k:neutral} neutral · {k:ebrake} e-brake · {k:crank} or Enter crank${CFG.nosHp ? ' · {k:x} nitrous' : ''}${CFG.thrusters ? ' · {k:x} air thrusters · {k:h} hop (hold to fly)' : ''}${CFG.rearAssist ? ' · {k:x} rear motor · {k:h} regen mode' : ''}${OW ? ' · {k:map} world map' : ''} · Backspace back to the garage · Esc or &#96; home · {k:fs} full screen · {k:view} tap to change camera (cockpit, bumper, chase), hold to switch the trackside camera on or off</p>`,
@@ -13338,7 +13353,7 @@ function askQuitRace(dest) {
   THR_HOLD = null; CLU_HOLD = null;
   const run = RACE !== null || EVT !== null, again = dest === 'title' ? 'Esc or ` again' : 'Backspace again';
   $('overlay').querySelector('.lbl').textContent = EVT !== null ? RX.ev.series.name : RACE !== null ? "Gino's Pizza"
-    : LESSON !== null ? 'Driving School' : CAREER_CAR ? 'Career' : OW ? 'Open World' : 'Test Track';
+    : LESSON !== null ? 'Driving School' : CAREER_CAR ? 'Career' : OW || TT_MAP === 'world' ? 'Open World' : 'Test Track';
   showOverlay(run ? 'Quit the race?' : 'Leave this drive?',
     `<p>${run ? `Are you sure you want to quit the race? ${EVT === -1 ? 'This run will not be recorded.' : EVT !== null ? "You'll retire and win nothing." : "The order goes to another driver and Gino won't pay for this run."}`
       : 'Are you sure you want to stop driving and go back to the title screen?'}</p>
@@ -15251,6 +15266,7 @@ const WORLD_LINKS = [
   [{r: 'ring'}, {r: 'trail'}],   // south over the river to the canyon
   [{r: 'short'}, {r: 'trail'}],
 ];
+{ const b = document.querySelector('#mapPick [data-map=world]'); if (b) b.insertAdjacentHTML('afterbegin', mapIcon('world')); }   // (Multiplayer's track button)
 // The land between the places: which kind of country is where (0-1 each), and its height
 const ZN = {m: 0, b: 0, f: 0, p: 0, fl: 0};
 function worldZones(x, y) {
@@ -15927,6 +15943,11 @@ function drawWorldBigMap() {
     ctx.fillRect(cx - tw / 2 - 5, cy - 11, tw + 10, 17);
     ctx.fillStyle = here ? '#ffc94a' : 'rgba(255,236,170,0.95)'; ctx.fillText(R.name, cx, cy + 2);
   }
+  for (const [N, q] of netVisible()) {   // online: the other players, a dot in their paint with their name
+    const [nx, ny] = P(q.x, q.y);
+    ctx.fillStyle = N.paint || '#e8e4da'; ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(nx, ny, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#f4efe4'; ctx.font = '500 11px system-ui, sans-serif'; ctx.fillText(N.name, nx, ny - 9);
+  }
   // you: a bigger arrow with a ring, so it is easy to find
   const [px, py] = P(S.x, S.y);
   ctx.strokeStyle = 'rgba(255,154,46,0.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px, py, 12 + 3 * Math.sin(performance.now() / 200), 0, Math.PI * 2); ctx.stroke();
@@ -15961,6 +15982,10 @@ function drawWorldHud(dt) {
     const w = ctx.measureText(L.R.name).width / 2 + 3;
     if (done.some(o => Math.abs(o.x - L.x) < w + o.w && Math.abs(o.y - L.y) < 12)) continue;
     done.push({x: L.x, y: L.y, w}); ctx.fillText(L.R.name, L.x, L.y);
+  }
+  for (const [N, q] of netVisible()) {   // online: the other players (held to the edge when out of range)
+    const nx = clamp(x0 + size / 2 + (q.x - S.x) * k, x0 + 4, x0 + size - 4), ny = clamp(y0 + size / 2 + (q.y - S.y) * k, y0 + 4, y0 + size - 4);
+    ctx.fillStyle = N.paint || '#e8e4da'; ctx.strokeStyle = '#111'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(nx, ny, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   }
   // you: an arrow, pointing your way
   ctx.translate(x0 + size / 2, y0 + size / 2); ctx.rotate(S.h);
