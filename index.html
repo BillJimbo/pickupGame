@@ -502,6 +502,7 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
       <button type="button" data-map="notch">Old Notch Road</button>
       <button type="button" data-map="lot">Training lot</button>
       <button type="button" data-map="suburb">Maple Grove</button>
+      <button type="button" data-map="willow">Willow Bend</button>
       <button type="button" data-map="city">Downtown</button>
       <button type="button" data-map="night">Midnight City</button>
       <button type="button" data-map="freeway">Freeway</button>
@@ -2932,6 +2933,62 @@ const CITY_SEGS = (() => {
   for (let k = 0; k < CITY_N; k++) { out.push([0, k * CITY_GAP, end, k * CITY_GAP]); out.push([k * CITY_GAP, 0, k * CITY_GAP, end]); }
   return out;
 })();
+/* ---------- Willow Bend: a winding subdivision ---------- */
+// A newer suburb, laid out the way real subdivisions are: a loop road (Willow Bend Dr) with a street across the middle
+// (Heron Way), a connector (Quail Run), cul-de-sacs off them each ending in a turning circle round a planted island, and an
+// entrance (Willow Bend Entrance, between two stone walls) off a county road along the south edge (Old Mill Rd). The
+// streets are smooth curves (Catmull-Rom through hand-placed points) cut into 4 m pieces for SEGS, like a town's network.
+// Houses line both sides, set back the same distance from the curb and turned to face it, in six styles (ranch, colonial,
+// cape cod with dormers, split-level, craftsman bungalow with a porch, modern flat-roofed boxes), each with its own
+// colors, garage, door, windows and mailbox; some have a picket fence or a car in the driveway. Houses, fences, trees,
+// parked cars and the walls are solid (willowStep); mailboxes get knocked flat. Built once, from a fixed seed.
+const WB_RW = 4, WB_BULB = 13, WB_SET = 20, WB_WALK = 3;   // road half width, turning circle's outer radius, house center back from the road's center, the sidewalk's far edge from the road's edge
+const WB_STREETS = [   // [name, control points, closed loop, turning circle at the end, no houses]
+  ['Willow Bend Dr', [[80, 120], [250, 60], [450, 80], [620, 150], [690, 310], [630, 470], [460, 545], [270, 535], [110, 460], [45, 290]], true],
+  ['Heron Way', [[45, 290], [180, 250], [320, 320], [470, 270], [580, 300], [690, 310]]],
+  ['Quail Run', [[320, 320], [300, 410], [370, 470], [460, 545]]],
+  ['Fox Hollow Ct', [[250, 60], [270, 130], [235, 185]], false, true],
+  ['Aspen Ct', [[620, 150], [545, 175], [500, 215]], false, true],
+  ['Birch Hollow Ct', [[110, 460], [170, 400], [215, 405]], false, true],
+  ['Sparrow Ct', [[630, 470], [550, 420], [520, 370]], false, true],
+  ['Lark Ct', [[450, 80], [470, 15], [430, -35]], false, true],
+  ['Cedar Knoll Ct', [[45, 290], [-20, 330], [-60, 385]], false, true],
+  ['Meadow Ct', [[690, 310], [760, 340], [790, 400]], false, true],
+  ['Willow Bend Entrance', [[270, 535], [276, 590], [272, 640]], false, false, true],
+  ['Old Mill Rd', [[-160, 660], [40, 648], [272, 640], [500, 650], [760, 668]], false, false, true],
+];
+// The street center lines (every 4 m) and turning circles: cheap, built at load (the map picker's outline uses them)
+const WB_LINES = (() => {
+  const cr = (p0, p1, p2, p3, t) => { const t2 = t * t, t3 = t2 * t, f = k => 0.5 * (2 * p1[k] + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2 + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3); return [f(0), f(1)]; };
+  return WB_STREETS.map(([name, pts, closed, bulb, bare]) => {
+    const n = pts.length, pl = [];
+    const P = i => closed ? pts[(i + n) % n] : i < 0 ? [2 * pts[0][0] - pts[1][0], 2 * pts[0][1] - pts[1][1]] : i >= n ? [2 * pts[n - 1][0] - pts[n - 2][0], 2 * pts[n - 1][1] - pts[n - 2][1]] : pts[i];
+    for (let i = 0; i < (closed ? n : n - 1); i++) {
+      const b = P(i), c = P(i + 1), k = Math.max(2, Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) / 4));
+      for (let j = 0; j < k; j++) pl.push(cr(P(i - 1), b, c, P(i + 2), j / k));
+    }
+    pl.push(closed ? pl[0] : pts[n - 1]);
+    let ring = null;
+    if (bulb) {   // the turning circle: a ring of road round an island, its center line passing through the street's end
+      const p = pl[pl.length - 1], q = pl[pl.length - 3], dx = p[0] - q[0], dy = p[1] - q[1], d = Math.hypot(dx, dy), R = WB_BULB - WB_RW;
+      const cx = p[0] + dx / d * R, cy = p[1] + dy / d * R, a0 = Math.atan2(-dy, -dx);
+      ring = {cx, cy, R, a0, dx: dx / d, dy: dy / d, pts: []};
+      for (let k = 0; k <= 32; k++) { const a = a0 + k / 32 * Math.PI * 2; ring.pts.push([cx + Math.cos(a) * R, cy + Math.sin(a) * R]); }
+    }
+    return {name, pl, closed: !!closed, ring, bare: !!bare};
+  });
+})();
+const WB_SEGS = (() => {
+  const out = [];
+  for (const L of WB_LINES) {
+    for (let i = 0; i + 1 < L.pl.length; i++) out.push([...L.pl[i], ...L.pl[i + 1]]);
+    if (L.ring) for (let i = 0; i + 1 < L.ring.pts.length; i++) out.push([...L.ring.pts[i], ...L.ring.pts[i + 1]]);
+  }
+  return out;
+})();
+const isWillow = () => MAP_KIND === 'willow';
+// Rolling ground, a little hillier than Maple Grove (grades up to about 5%)
+const willowElev = (x, y) => 3.5 * Math.sin(x / 160 + 0.4) * Math.cos(y / 190) + 1.5 * Math.sin((x + y) / 85);
 // Maps: 'circuit', 'circuitR' (the same circuit driven the other way round), 'short' and 'shortR' (the club circuit),
 // 'lot', 'strip', 'suburb', 'plot'/'plotR' (the parking lot), 'dirt' (the dirt scramble course) and 'rally'/'rallyR'
 const isPlot = () => MAP_KIND === 'plot' || MAP_KIND === 'plotR';
@@ -2939,9 +2996,9 @@ function setMap(kind) {
   if (MAP_KIND === kind) return;
   MAP_KIND = kind;
   ROUTE_OPEN = OPEN_MAPS.includes(kind);
-  CFG.RW = kind === 'notch' || kind === 'notchR' ? 3.3 : kind === 'trail' ? 3.4 : kind === 'night' || kind === 'nightR' || kind === 'freeway' || kind === 'freewayR' ? 7.5 : kind === 'forest' || kind === 'forestR' ? 3.6 : kind === 'suburb' || kind === 'rally' || kind === 'rallyR' || kind === 'pass' || kind === 'passR' ? 4 : isFlatMap(kind) ? 6 : 5;   // narrow streets and mountain roads, a wide speedway and airfield
+  CFG.RW = kind === 'notch' || kind === 'notchR' ? 3.3 : kind === 'trail' ? 3.4 : kind === 'night' || kind === 'nightR' || kind === 'freeway' || kind === 'freewayR' ? 7.5 : kind === 'forest' || kind === 'forestR' ? 3.6 : kind === 'suburb' || kind === 'willow' || kind === 'rally' || kind === 'rallyR' || kind === 'pass' || kind === 'passR' ? 4 : isFlatMap(kind) ? 6 : 5;   // narrow streets and mountain roads, a wide speedway and airfield
   if (isNightMap()) useNightLayout(kind === 'freeway' || kind === 'freewayR');
-  if (kind === 'suburb' || kind === 'city') buildNetwork(kind === 'city' ? CITY_SEGS : SUBURB_SEGS);
+  if (kind === 'suburb' || kind === 'city' || kind === 'willow') buildNetwork(kind === 'city' ? CITY_SEGS : kind === 'willow' ? WB_SEGS : SUBURB_SEGS);
   else buildRoute(kind === 'notch' ? NOTCH_ROUTE : kind === 'notchR' ? NOTCH_ROUTE.slice().reverse() : kind === 'trail' ? TRAIL_ROUTE : kind === 'night' || kind === 'freeway' ? NIGHT_ROUTE : kind === 'nightR' || kind === 'freewayR' ? reversed(NIGHT_ROUTE) : kind === 'lot' ? LOT_ROUTE : kind === 'strip' ? STRIP_ROUTE
     : kind === 'circuitR' ? reversed(CIRCUIT_ROUTE) : kind === 'short' ? SHORT_ROUTE : kind === 'shortR' ? reversed(SHORT_ROUTE)
     : kind === 'plot' ? PLOT_ROUTE : kind === 'plotR' ? reversed(PLOT_ROUTE) : kind === 'dirt' ? DIRT_ROUTE : kind === 'rally' ? RALLY_ROUTE : kind === 'rallyR' ? reversed(RALLY_ROUTE) : kind === 'forest' ? FOREST_ROUTE : kind === 'forestR' ? reversed(FOREST_ROUTE) : kind === 'oval' ? OVAL_ROUTE : kind === 'ovalR' ? reversed(OVAL_ROUTE)
@@ -2964,6 +3021,7 @@ function elev(x, y) {
   if (MAP_KIND === 'trail') return trailElev(x, y);
   if (isNightMap()) return nightElev(x, y);   // flat but for the raised highway
   if (MAP_KIND === 'city') return 0;   // downtown is flat
+  if (MAP_KIND === 'willow') return willowElev(x, y);   // Willow Bend's rolling ground
   if (MAP_KIND === 'suburb') return 2.5 * Math.sin(x / 130 + 0.4) * Math.cos(y / 160) + 1.2 * Math.sin((x + y) / 70);   // gentle rises
   if (MAP_KIND === 'lot') {
     // A smooth 5 m mound on the hill lane (y = 75). It eases up from 175 m to 235 m, steepest (about 12%)
@@ -3138,7 +3196,7 @@ function newState() {
     elapsed: 0, lap: 0, lapStart: 0, best: null, lastU: 0, reds: 0, corners: 0, crashes: 0, stalls: 0, grinds: 0, offT: 0, grinding: false, grindT: 0,
     cornerDone: ROUTE.map(() => false),
     traffic: makeTraffic(0),
-    city: MAP_KIND === 'lot' || MAP_KIND === 'city' || isNightMap() ? [] : MAP_KIND === 'suburb' ? suburbTrees() : makeCity()
+    city: MAP_KIND === 'lot' || MAP_KIND === 'city' || isNightMap() ? [] : MAP_KIND === 'suburb' ? suburbTrees() : MAP_KIND === 'willow' ? willowTrees() : makeCity()
   };
 }
 let S = newState();
@@ -6197,6 +6255,7 @@ function physics(dt) {
 
   if (isOvalMap()) ovalWalls(dt);
   if (isNotchMap()) notchRailStep(dt);   // Old Notch Road's guard rails
+  if (isWillow()) willowStep(dt);   // Willow Bend's houses, fences, trees and parked cars
   if (isNightMap()) nightWalls(dt);
   // The lot is all pavement, so nothing on it is off the road. The circuit keeps its grass.
   const lotOpen = MAP_KIND === 'lot' || isOvalMap() || isNightMap();   // (the speedway is walled in and paved)
@@ -6471,6 +6530,8 @@ function camSpotFree(x, y, refZ) {
   } else if (MAP_KIND === 'suburb') {
     for (const h of SUBURB.houses) if (Math.hypot(x - h.x, y - h.y) < 11) return false;
     if (Math.hypot(x - SUBURB.shop.x, y - SUBURB.shop.y) < 22) return false;
+  } else if (MAP_KIND === 'willow') {
+    for (const h of willowData().houses) if (Math.hypot(x - h.x, y - h.y) < h.rad + 2) return false;
   } else if (isNightMap() && NIGHT) {
     for (const b of NIGHT.buildings) {   // each block is a box: w along its heading, d across it
       const dx = x - b.x, dy = y - b.y;
@@ -7654,7 +7715,7 @@ function drawCelicaModel() { if (SETTINGS.models === 'real' && GLC.rec && Math.h
 // sagging front bumper below 70%, a dent and a smashed headlight below 55%, the rear bumper gone and a door in another
 // color below 40%, and more of the same below 25%. Painted damage goes on as thin patches laid on the body's side (the
 // biggest painted box), standing a couple of centimeters proud so the depth sort shows them on the near side only.
-let DRAW_PLAYER = false, DMG_CACHE = null;
+let DRAW_PLAYER = false, DMG_CACHE = null, PARKED_CAR = false;   // (PARKED_CAR: a parked car in Willow Bend, its lamps off)
 function damagePlan(car, uid, body, paint) {
   const step = body < 25 ? 5 : body < 40 ? 4 : body < 55 ? 3 : body < 70 ? 2 : body < 85 ? 1 : 0;
   const key = car.body + ':' + uid + ':' + step + ':' + paint;
@@ -7739,8 +7800,8 @@ function drawShapeModelRaw(car) {
     ...BOOM_LOOK, ...DECAL_LOOK
   };
   // Lit lamps: the headlamp lenses white-hot, the tail lamps a brighter red
-  if (!SHOWCASE && (DRAW_PLAYER ? ownLightsLit() : isDusk() && (car.body !== 'celica' || celPop() > 0.85))) { look.hl = [blk[0], '#fff8e0', '#ffffff']; look.pl = [blk[0], '#fff8e0', '#ffffff']; look.hlt = ['#fff8e0', '#ffffff', '#ffffff']; look.pu = ['#1d2630', '#2a3440', '#ffffff']; }
-  if (!SHOWCASE && (DRAW_PLAYER ? S.lightsOn || (NIGHT_CAR && NIGHT_CAR.brake) : isDusk())) look.tl = ['#e0301e', '#f04a34', '#ff5a3c'];
+  if (!SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? ownLightsLit() : isDusk() && (car.body !== 'celica' || celPop() > 0.85))) { look.hl = [blk[0], '#fff8e0', '#ffffff']; look.pl = [blk[0], '#fff8e0', '#ffffff']; look.hlt = ['#fff8e0', '#ffffff', '#ffffff']; look.pu = ['#1d2630', '#2a3440', '#ffffff']; }
+  if (!SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? S.lightsOn || (NIGHT_CAR && NIGHT_CAR.brake) : isDusk())) look.tl = ['#e0301e', '#f04a34', '#ff5a3c'];
   // The rider: helmet or cap, jacket, trousers and gloves (or bare hands), in the machine's own colors
   const R = car.rider || {hat: '#c4161c', top: '#2c4a7a', legs: '#3a4f6e', hands: '#1a1a1a'}, sh3 = c => [c, tint(c, 0.12), tint(c, -0.15)];
   Object.assign(look, {rh: sh3(R.hat), rj: sh3(R.top), rp: sh3(R.legs), rs: sh3(R.hands)});
@@ -7916,7 +7977,7 @@ function drawModelOf(b) {
   else if (CARS[b] && CARS[b].shape) queued(() => drawShapeModelRaw(CARS[b]));
   else drawTruckModel();
   if (night) { NIGHT_K = null; drawCarLights(b); }
-  else if (!SHOWCASE && (DRAW_PLAYER ? S.lightsOn || (NIGHT_CAR && NIGHT_CAR.brake) : isDusk())) drawCarLights(b, true);   // (glowing over the time of day's grade)
+  else if (!SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? S.lightsOn || (NIGHT_CAR && NIGHT_CAR.brake) : isDusk())) drawCarLights(b, true);   // (glowing over the time of day's grade)
   RIGID = null;
 }
 // The player's car from outside, whichever it is
@@ -8304,6 +8365,20 @@ function buildRoadMap() {
     if (v === 7 && RM.d[j * RM.w + i] === 6) return;   // and the dirt track wins over a berm on the inside of a tight bend
     RM.d[j * RM.w + i] = v;
   };
+  if (isWillow()) {   // Willow Bend: each cell by its distance to the nearest street, so curves and junctions come out clean:
+    // asphalt, a concrete curb, a strip of grass, the sidewalk (no painted lines on these streets)
+    const W = CFG.RW, M = W + WB_WALK + 0.5, D = new Float32Array(RM.w * RM.h).fill(99), R = RM.R;
+    for (const g of SEGS) {
+      const i0 = Math.max(0, Math.floor((Math.min(g.ax, g.bx) - M - RM.ox) / R)), i1 = Math.min(RM.w - 1, Math.floor((Math.max(g.ax, g.bx) + M - RM.ox) / R));
+      const j0 = Math.max(0, Math.floor((Math.min(g.ay, g.by) - M - RM.oy) / R)), j1 = Math.min(RM.h - 1, Math.floor((Math.max(g.ay, g.by) + M - RM.oy) / R));
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+        const d = segDist(RM.ox + (i + 0.5) * R, RM.oy + (j + 0.5) * R, g.ax, g.ay, g.bx, g.by), k = j * RM.w + i;
+        if (d < D[k]) D[k] = d;
+      }
+    }
+    for (let k = 0; k < D.length; k++) { const d = D[k]; RM.d[k] = d < W ? 1 : d < W + 0.5 ? 2 : d < W + WB_WALK - 1.5 ? 0 : d < W + WB_WALK ? 2 : 0; }
+    return;
+  }
   const W = CFG.RW, SW = W + 2.2;
   const nightMap = isNightMap(), notch = isNotchMap();
   NOTCH_PRIO = notch ? {0: 0, 19: 1, 1: 2, 3: 3, 18: 4} : null;
@@ -11030,6 +11105,11 @@ function glsBuild(snow, low) {
     for (const h of SUBURB.houses) { B.obj(h.x, h.y, low ? 140 : 300); drawHouse(h, h.col, h.roof, h.garage); }
     B.obj(SUBURB.shop.x, SUBURB.shop.y, 399); drawShop(SUBURB.shop);
   }
+  if (MAP_KIND === 'willow') {
+    const D = willowData();
+    for (const h of D.houses) { B.obj(h.x, h.y, low ? 150 : 320); drawWillowHouse(h); }
+    for (const e of D.extras) { B.obj(e.x, e.y, 300); drawWillowExtra(e); }
+  }
   if (MAP_KIND === 'city') {
     for (const b of CITY.buildings) { B.obj(b.x, b.y, low ? 200 : 399); drawOffice(b); }
     B.obj(CITY.shop.x, CITY.shop.y, 399); drawShop(CITY.shop);
@@ -11349,6 +11429,7 @@ function draw(dt) {
   if (!SHOWCASE && RACE !== null) drawRaceMarks();
   if (!SHOWCASE && EVT !== null) drawEventMarks();
   if (MAP_KIND === 'suburb') drawSuburbMarks();
+  if (MAP_KIND === 'willow') drawWillowMarks();
   if (isNightMap()) drawNightGround();
   drawHeadBeams();   // headlight beams lighting the ground
   if (!SHOWCASE && racingLineOn()) drawRacingLine();   // the GT-style driving line
@@ -11380,6 +11461,7 @@ function draw(dt) {
   if (!SHOWCASE) addNetItems(items, dist);   // online: the other players' cars
   if (!SHOWCASE) addExhaustItems(items, dist);
   if (MAP_KIND === 'suburb' && !glS) addSuburbItems(items, dist);
+  if (MAP_KIND === 'willow') addWillowItems(items, dist, glS);
   if (MAP_KIND === 'city' && !glS) addCityItems(items, dist);
   if (isNightMap()) addNightItems(items, dist, glS);
   if (isTrailMap()) addTrailItems(items, dist, glS);
@@ -11412,7 +11494,7 @@ function draw(dt) {
   if (VIEW === 'cockpit' && !SHOWCASE) drawInterior();
   drawRollGauge();   // three-wheelers: the roll inclinometer, in either camera
   drawNosGauge();    // nitrous: what is left in the bottle
-  if ((MAP_KIND === 'suburb' || MAP_KIND === 'city') && !SHOWCASE) drawMinimap();
+  if ((MAP_KIND === 'suburb' || MAP_KIND === 'city' || MAP_KIND === 'willow') && !SHOWCASE) drawMinimap();
   else if (EVT !== null && !SHOWCASE) drawRaceMap();   // races: the course with you and the field
   else if (!SHOWCASE && LESSON === null && RACE === null && LOOP_MAPS.includes(MAP_KIND)) drawRaceMap(true);   // a free drive on a course: where you are
 }
@@ -12583,6 +12665,7 @@ function mapIcon(kind) {
     add([[0, 8], [300, 8]]); add([[140, 75], [300, 75]]); add([[0, 110], [100, 110]]);
   } else if (kind === 'suburb') for (const [ax, ay, bx, by] of SUBURB_SEGS) add([[ax, ay], [bx, by]]);
   else if (kind === 'city') for (const [ax, ay, bx, by] of CITY_SEGS) add([[ax, ay], [bx, by]]);
+  else if (kind === 'willow') for (const L of WB_LINES) { add(L.pl.filter((q, i) => i % 4 === 0 || i === L.pl.length - 1), L.closed, L.name === 'Old Mill Rd'); if (L.ring) add(L.ring.pts.filter((q, i) => i % 4 === 0), true); }
   const all = paths.flatMap(q => q.pts), xs = all.map(q => q[0]), ys = all.map(q => q[1]);
   const x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0 || 1, h = Math.max(...ys) - y0 || 1;
   const k = Math.min((W - pad * 2) / w, (H - pad * 2) / h), ox = (W - w * k) / 2, oy = (H - h * k) / 2;
@@ -12593,7 +12676,7 @@ function mapIcon(kind) {
 document.querySelectorAll('#mapPick [data-map]').forEach(b => b.insertAdjacentHTML('afterbegin', mapIcon(b.dataset.map)));
 if (!SCORING) document.querySelectorAll('#stats .score').forEach(r => { r.style.display = 'none'; });
 function showIntro() {
-  const mapName = TT_MAP === 'trail' ? 'Boulder Canyon, a rock trail with river fords' : TT_MAP === 'night' ? 'Midnight City, with traffic' : TT_MAP === 'freeway' ? 'the freeway, with traffic' : TT_MAP === 'lot' ? 'the training lot' : TT_MAP === 'suburb' ? 'Maple Grove' : TT_MAP === 'city' ? 'downtown' : TT_MAP === 'short' ? 'the club circuit' : TT_MAP === 'plot' ? 'the parking lot' : TT_MAP === 'dirt' ? 'the dirt course' : TT_MAP === 'rally' ? 'the rally stage' : TT_MAP === 'forest' ? 'the forest stage' : TT_MAP === 'notch' ? 'Old Notch Road, a New England back road in the fall' : TT_MAP === 'oval' ? 'the speedway' : TT_MAP === 'airfield' ? 'the airfield' : TT_MAP === 'pass' ? 'the mountain pass' : 'the circuit';
+  const mapName = TT_MAP === 'willow' ? 'Willow Bend, a winding subdivision' : TT_MAP === 'trail' ? 'Boulder Canyon, a rock trail with river fords' : TT_MAP === 'night' ? 'Midnight City, with traffic' : TT_MAP === 'freeway' ? 'the freeway, with traffic' : TT_MAP === 'lot' ? 'the training lot' : TT_MAP === 'suburb' ? 'Maple Grove' : TT_MAP === 'city' ? 'downtown' : TT_MAP === 'short' ? 'the club circuit' : TT_MAP === 'plot' ? 'the parking lot' : TT_MAP === 'dirt' ? 'the dirt course' : TT_MAP === 'rally' ? 'the rally stage' : TT_MAP === 'forest' ? 'the forest stage' : TT_MAP === 'notch' ? 'Old Notch Road, a New England back road in the fall' : TT_MAP === 'oval' ? 'the speedway' : TT_MAP === 'airfield' ? 'the airfield' : TT_MAP === 'pass' ? 'the mountain pass' : 'the circuit';
   $('overlay').querySelector('.lbl').textContent = 'Test Track';
   showOverlay(CFG.name + ' on ' + mapName,
     `<p>Free drive: no clock, no laps and no penalties. Take it wherever you like.${S.rain ? (isPassMap() ? ' <b>It is snowing.</b>' : ' <b>It is raining.</b>') : ''}</p>${CFG.modNames.length ? '<p>Mods fitted: ' + CFG.modNames.join(', ') + '.</p>' : ''}
@@ -12811,6 +12894,11 @@ function reset() {
   if (ROUTE_OPEN) { const q = roadside(14, 1.6); S.x = q.x; S.y = q.y; S.h = Math.atan2(q.dy, q.dx); }   // Old Notch Road: in the right-hand lane, past the barricade
   if (TT_MAP === 'lot') { S.x = 12; S.y = 8; S.h = 0; }   // free drive on the lot starts on the long south lane
   if (TT_MAP === 'suburb') { S.x = 262; S.y = 202; S.h = 0; }   // Maple Grove: outside Gino's on Elm St
+  if (TT_MAP === 'willow') {   // Willow Bend: on the entrance, just in from Old Mill Rd, heading in; the mailboxes stood back up
+    const E = WB_LINES.find(L => L.name === 'Willow Bend Entrance').pl, a = E[E.length - 5], b = E[E.length - 7], h = Math.atan2(b[1] - a[1], b[0] - a[0]);
+    S.h = h; S.x = a[0] - Math.sin(h) * 1.8; S.y = a[1] + Math.cos(h) * 1.8;
+    for (const q of willowData().mail) { if (q.x0 === undefined) { q.x0 = q.x; q.y0 = q.y; } q.x = q.x0; q.y = q.y0; q.down = false; }
+  }
   if (TT_MAP === 'city') { S.x = 312; S.y = 2 * CITY_GAP + 2; S.h = 0; }   // downtown: outside Gino's on Main St
   if (netOn() && NET.me && NET.me !== 'h') {   // online: each joiner starts a few car lengths behind the host, staggered
     const k = Number(NET.me.slice(1)) || 1, back = 8 * k, side = k % 2 ? -2 : 2;
@@ -14595,14 +14683,16 @@ function addSuburbItems(items, dist) {
 function drawMinimap() {
   const size = Math.min(170, VW * 0.2), chk = $('check');
   const x0 = VW - size - 12, y0 = chk.hidden ? 12 : chk.offsetTop + chk.offsetHeight + 8;
-  const T = townFor(MAP_KIND) || SUBURB, end = (T.n - 1) * T.gap, pad = 14, k = (size - pad * 2) / end;
-  const P = (x, y) => [x0 + pad + x * k, y0 + pad + y * k];
+  const T = isWillow() ? willowData() : townFor(MAP_KIND) || SUBURB, pad = 14;
+  const [bx0, by0, bx1, by1] = T.bounds || [0, 0, (T.n - 1) * T.gap, (T.n - 1) * T.gap], k = (size - pad * 2) / Math.max(bx1 - bx0, by1 - by0);
+  const ox = x0 + pad + ((size - pad * 2) - (bx1 - bx0) * k) / 2, oy = y0 + pad + ((size - pad * 2) - (by1 - by0) * k) / 2;
+  const P = (x, y) => [ox + (x - bx0) * k, oy + (y - by0) * k];
   ctx.fillStyle = 'rgba(22,19,15,.88)'; ctx.strokeStyle = '#3d3528'; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.rect(x0, y0, size, size); ctx.fill(); ctx.stroke();
   ctx.strokeStyle = '#6a6256'; ctx.lineWidth = 3; ctx.lineCap = 'round';
   for (const g of SEGS) { const a = P(g.ax, g.ay), b = P(g.bx, g.by); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
   const dot = (x, y, r, col) => { const p = P(x, y); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, Math.PI * 2); ctx.fill(); };
-  dot(T.shop.x, T.shop.y, 4, '#95c46e');
+  if (T.shop) dot(T.shop.x, T.shop.y, 4, '#95c46e');
   if (RACE !== null && RS && !S.finished && RS.spots[RS.drop]) {
     const h = RS.spots[RS.drop].house, pulse = 4 + 2 * Math.sin(performance.now() / 180);
     dot(h.x, h.y, pulse, '#f0a93a');
@@ -14611,6 +14701,380 @@ function drawMinimap() {
   ctx.fillStyle = '#eae2cf'; ctx.beginPath();
   ctx.moveTo(p[0] + c * 7, p[1] + sn * 7); ctx.lineTo(p[0] - c * 4 - sn * 4, p[1] - sn * 4 + c * 4); ctx.lineTo(p[0] - c * 4 + sn * 4, p[1] - sn * 4 - c * 4);
   ctx.closePath(); ctx.fill();
+}
+/* ---------- Willow Bend's houses, trees and collisions (its streets are defined with the other maps) ---------- */
+// The houses, trees, fences, parked cars and mailboxes, built the first time the map is used
+let WILLOW = null;
+const WB_STYLES = ['ranch', 'colonial', 'cape', 'split', 'bungalow', 'modern'];
+const WB_PARKED = ['lesabre98', 'odyssey10', 'crv03', 'crv97', 'explorer98', 'aviator04', 'forester11', 'civic88', 'grandam01', 'cabrio01', 'beetle99', 'wrx16', 'caprice85', 'insight00', 'pickup', 'f15077', 'miata90', 'vette5', 'camaro86'];
+function willowData() {
+  if (WILLOW) return WILLOW;
+  const rnd = seeded(5150), pick = a => a[Math.floor(rnd() * a.length)];
+  const segs = WB_SEGS.map(([ax, ay, bx, by]) => [ax, ay, bx, by]);
+  // Distance to the nearest road edge's center line, through a 20 m hash of the street pieces (built once, used thousands of times)
+  const SG = new Map(), key = (i, j) => i + ',' + j;
+  for (const s of segs) for (let i = Math.floor((Math.min(s[0], s[2]) - 30) / 20); i <= Math.floor((Math.max(s[0], s[2]) + 30) / 20); i++)
+    for (let j = Math.floor((Math.min(s[1], s[3]) - 30) / 20); j <= Math.floor((Math.max(s[1], s[3]) + 30) / 20); j++) { const k = key(i, j); if (!SG.has(k)) SG.set(k, []); SG.get(k).push(s); }
+  const near = (x, y) => { const l = SG.get(key(Math.floor(x / 20), Math.floor(y / 20))); let b = 40; if (l) for (const s of l) b = Math.min(b, segDist(x, y, s[0], s[1], s[2], s[3])); return b; };
+  const walls = {
+    ranch:    ['#d8cdb4', '#c9b79a', '#e8e4da', '#b9c4cc', '#a9b98e', '#cdb79e'],
+    colonial: ['#e8e4da', '#f0ece2', '#9fb3c8', '#c99a9a', '#d8cdb4', '#b5a27e', '#8a3b32'],
+    cape:     ['#e8e4da', '#b9c4cc', '#9fb3c8', '#c9d3c0', '#e3d7b5'],
+    split:    ['#c9b79a', '#a9b98e', '#d6b8a8', '#bfae88', '#cfc3a0', '#9a8e7a'],
+    bungalow: ['#6f7f5c', '#8a6b4a', '#5e7286', '#a3873e', '#7d5a4f', '#c2b28a'],
+    modern:   ['#e9e7e2', '#3a3d42', '#d8d6d0', '#5d6066', '#cfc8bb']};
+  const roofs = ['#5a3d33', '#3e3e44', '#6b5440', '#4a3a2e', '#36383c', '#55402f', '#2f3a44', '#6a4b3a'];
+  const doors = ['#7a1f1f', '#1f3d5a', '#2d4a2f', '#e8e4da', '#3a2a1e', '#b3862a', '#1b1b1b', '#5a2f5f'];
+  const trims = ['#f2eee4', '#e8e4da', '#3a3631', '#f6f3ea', '#d8d3c6'];
+  const shutters = ['#1f2e3d', '#2d4a2f', '#5a1f1f', '#1b1b1b', '#3c4f5e'];
+  const houses = [], trees = [], extras = [], mail = [], cars = [];
+  // Footprints (house frame: u along the street, v back from it, the front at v = -d) by style; m mirrors left and right
+  const plan = (st, m, gar) => {
+    const U = (a, b) => m > 0 ? [a, b] : [-b, -a];
+    const r = [];
+    if (st === 'ranch') { r.push([...U(-7, 5), -4, 4]); if (gar) r.push([...U(5, 11), -4.5, 3.5]); }
+    else if (st === 'colonial') { r.push([...U(-5, 5), -4, 4]); r.push([...U(-1.3, 1.3), -5.8, -4]); if (gar) r.push([...U(5, 10.5), -3.5, 4]); }
+    else if (st === 'cape') { r.push([...U(-5, 5), -3.8, 3.8]); if (gar) r.push([...U(6.5, 12), -3, 3.5]); }
+    else if (st === 'split') { r.push([...U(-6, 0.4), -4, 4]); r.push([...U(0, 6), -4.4, 4]); }
+    else if (st === 'bungalow') { r.push([...U(-5, 5), -4, 5]); r.push([...U(-5, 3), -6.5, -4]); if (gar) r.push([...U(7, 12.5), 2, 8]); }
+    else { r.push([...U(-6, 2), -4, 4]); r.push([...U(-1, 6), -2, 5.5]); }
+    return r;
+  };
+  const radiusOf = rects => Math.max(...rects.map(([u0, u1, v0, v1]) => Math.max(Math.hypot(u0, v0), Math.hypot(u1, v0), Math.hypot(u0, v1), Math.hypot(u1, v1))));
+  const clearOfRoad = (x, y, dx, dy, rects, pad) => {
+    const rx = -dy, ry = dx;
+    for (const [u0, u1, v0, v1] of rects) for (let u = u0; u <= u1 + 0.01; u += Math.max(0.5, (u1 - u0) / 4)) for (let v = v0; v <= v1 + 0.01; v += Math.max(0.5, (v1 - v0) / 4))
+      if (near(x + dx * u + rx * v, y + dy * u + ry * v) < WB_RW + WB_WALK + pad) return false;
+    return true;
+  };
+  const tryHouse = (L, num, x, y, dx, dy, cx, cy) => {
+    const st = pick(WB_STYLES), m = rnd() < 0.5 ? 1 : -1, gar = st === 'split' || st === 'modern' || rnd() < 0.75;
+    const rects = plan(st, m, gar), rad = radiusOf(rects);
+    for (const h of houses) if (Math.hypot(h.x - x, h.y - y) < h.rad + rad + 1.5) return;
+    if (!clearOfRoad(x, y, dx, dy, rects, 4)) return;
+    const rx = -dy, ry = dx;
+    // Where the garage door and the front door are, along the street (u)
+    const gu = st === 'ranch' ? 8 * m : st === 'colonial' ? (gar ? 7.75 * m : 0) : st === 'cape' ? (gar ? 9.25 * m : 0) : st === 'split' ? -3 * m : st === 'bungalow' ? (gar ? 9.75 * m : 0) : -3.5 * m;
+    const du = st === 'ranch' ? -2 * m : st === 'colonial' ? 0 : st === 'cape' ? 0 : st === 'split' ? 3 * m : st === 'bungalow' ? -1 * m : 2.5 * m;
+    const hasGarageDoor = gar && st !== 'bungalow';
+    const h = {x, y, dx, dy, style: st, m, gar, gu, du, rects, rad, addr: `${num} ${L.name}`,
+      col: pick(walls[st]), roof: pick(roofs), door: pick(doors), trim: st === 'modern' ? '#2a2a2a' : pick(trims), shut: pick(shutters),
+      stories: st === 'colonial' ? 2 : 1, chimney: st !== 'modern' && rnd() < 0.45, road: {cx, cy, dx, dy, rx, ry}, fence: null, garageDoor: hasGarageDoor};
+    if (st === 'modern') { h.roof = '#2a2a2a'; h.wood = pick(['#8a5a3a', '#a06a40', '#6e4a32']); }
+    houses.push(h);
+    // Sometimes a car on the driveway, nose to the garage
+    if (rnd() < 0.38 && Math.abs(gu) > 0.1 || rnd() < 0.15) {
+      const cu = Math.abs(gu) > 0.1 ? gu : (m > 0 ? 7.5 : -7.5), front = st === 'bungalow' ? -4 : Math.min(...rects.map(r => r[2]));
+      const cv = front - 3.4, bx = x + dx * cu + rx * cv, by = y + dy * cu + ry * cv;
+      if (near(bx, by) > WB_RW + WB_WALK + 2.6) cars.push({x: bx, y: by, h: Math.atan2(ry, rx), body: pick(WB_PARKED), paint: pick(['#b8232b', '#e8e4da', '#3b4a5e', '#8a8f96', '#2f6b6e', '#d8c690', '#151517', '#1f4e8c', '#5a5f3a', '#7a2f2f']), u: cu, hu: rx, hv: ry});
+      h.driveU = cu;
+    }
+    if (h.driveU === undefined) h.driveU = Math.abs(gu) > 0.1 ? gu : (m > 0 ? 7.5 : -7.5);
+    // A mailbox at the curb beside the driveway
+    const mu = h.driveU + (h.driveU >= 0 ? -2.6 : 2.6), mv = -(WB_SET - WB_RW - 0.6);
+    mail.push({x: x + dx * mu + rx * mv, y: y + dy * mu + ry * mv, hx: dx, hy: dy, down: false, a: 0, col: pick(['#1b1b1b', '#1b1b1b', '#e8e4da', '#2d4a2f', '#7a1f1f'])});
+    // A white picket fence along the front of the yard on a third of them, with gaps for the driveway and the walk
+    if (rnd() < 0.33) {
+      const fv = -(WB_SET - WB_RW - WB_WALK - 0.8), pieces = [], gaps = [[h.driveU - 2.2, h.driveU + 2.2], [du - 0.9, du + 0.9]];
+      let a = -11;
+      for (const [g0, g1] of gaps.sort((p, q) => p[0] - q[0])) { if (g0 > a + 1) pieces.push([a, g0]); a = Math.max(a, g1); }
+      if (a < 10) pieces.push([a, 11]);
+      const ok = pieces.every(([u0, u1]) => { for (let u = u0; u <= u1; u += 1) if (near(x + dx * u + rx * fv, y + dy * u + ry * fv) < WB_RW + WB_WALK + 0.3) return false; return true; });
+      if (ok && pieces.length) h.fence = {v: fv, pieces};
+    }
+    // Trees in the yard: one or two behind the house, sometimes one in front
+    for (let k = 0, nt = 1 + Math.floor(rnd() * 2); k < nt; k++) trees.push({x: x + dx * (rnd() - 0.5) * 16 + rx * (7 + rnd() * 8), y: y + dy * (rnd() - 0.5) * 16 + ry * (7 + rnd() * 8), yard: true});
+    if (rnd() < 0.45) { const tu = (h.driveU > 0 ? -1 : 1) * (5 + rnd() * 4), tv = -(WB_SET - WB_RW - WB_WALK - 3); trees.push({x: x + dx * tu + rx * tv, y: y + dy * tu + ry * tv, yard: true, front: true}); }
+  };
+  // Along each street, both sides; house numbers count up along it, odd on one side, even on the other
+  for (const L of WB_LINES) {
+    if (L.bare) continue;
+    const pl = L.pl, cum = [0];
+    for (let i = 1; i < pl.length; i++) cum.push(cum[i - 1] + Math.hypot(pl[i][0] - pl[i - 1][0], pl[i][1] - pl[i - 1][1]));
+    const total = cum[cum.length - 1];
+    for (let s = 18; s < total - (L.ring ? 4 : 18); s += 22 + rnd() * 6) {
+      let i = 1; while (i < pl.length - 1 && cum[i] < s) i++;
+      const t = (s - cum[i - 1]) / (cum[i] - cum[i - 1]), px = pl[i - 1][0] + (pl[i][0] - pl[i - 1][0]) * t, py = pl[i - 1][1] + (pl[i][1] - pl[i - 1][1]) * t;
+      const tx = (pl[i][0] - pl[i - 1][0]) / (cum[i] - cum[i - 1]), ty = (pl[i][1] - pl[i - 1][1]) / (cum[i] - cum[i - 1]);
+      const num = 100 + Math.round(s / 2) * 2;
+      for (const side of [1, -1]) {   // the house's frame: u along the street, the front facing the road (rx, ry points from the road to the house)
+        const dx = tx * side, dy = ty * side;
+        tryHouse(L, num + (side > 0 ? 1 : 0), px - dy * WB_SET, py + dx * WB_SET, dx, dy, px, py);
+      }
+    }
+    if (L.ring) {   // round the turning circle, facing its center
+      const R = L.ring;
+      for (let k = -2; k <= 2; k++) {
+        const a = Math.atan2(R.dy, R.dx) + k * 0.92, ox = Math.cos(a), oy = Math.sin(a), r = WB_BULB + WB_SET - WB_RW;
+        tryHouse(L, 900 + (k + 2) * 2 + 1, R.cx + ox * r, R.cy + oy * r, oy, -ox, R.cx + ox * R.R, R.cy + oy * R.R);
+      }
+      trees.push({x: R.cx, y: R.cy, island: true});   // a tree on the island
+    }
+  }
+  // Street trees in the grass strip along Willow Bend Dr (the street the place is named for), clear of the junctions,
+  // driveways and mailboxes
+  {
+    const pl = WB_LINES[0].pl;
+    let acc = 0;
+    for (let i = 1; i < pl.length; i++) {
+      const sx = pl[i][0] - pl[i - 1][0], sy = pl[i][1] - pl[i - 1][1], len = Math.hypot(sx, sy);
+      acc += len; if (acc < 24) continue; acc = rnd() * 5;
+      for (const side of [1, -1]) {
+        const o = side * (WB_RW + 1.0), x = pl[i][0] - sy / len * o, y = pl[i][1] + sx / len * o;
+        if (near(x, y) < WB_RW + 0.7) continue;   // (another street's asphalt is closer: a junction)
+        if (mail.some(q => Math.hypot(q.x - x, q.y - y) < 2)) continue;
+        if (houses.some(h => { if (Math.hypot(h.x - x, h.y - y) > 40) return false;
+          const rx = -h.dy, ry = h.dx, a = [h.x + h.dx * h.driveU - rx * (WB_SET - WB_RW), h.y + h.dy * h.driveU - ry * (WB_SET - WB_RW)], b = [h.x + h.dx * h.driveU - rx * 4, h.y + h.dy * h.driveU - ry * 4];
+          return segDist(x, y, a[0], a[1], b[0], b[1]) < 3.4; })) continue;
+        trees.push({x, y, street: true});
+      }
+    }
+  }
+  // The entrance: a low stone wall either side of the street where it leaves Old Mill Rd, a lamp on each
+  {
+    const E = WB_LINES.find(L => L.name === 'Willow Bend Entrance').pl, p = E[E.length - 4], q = E[E.length - 6];
+    const dx = (q[0] - p[0]) / Math.hypot(q[0] - p[0], q[1] - p[1]), dy = (q[1] - p[1]) / Math.hypot(q[0] - p[0], q[1] - p[1]);
+    for (const side of [-1, 1]) {
+      const o = side * (WB_RW + WB_WALK + 3.4), x = p[0] - dy * o, y = p[1] + dx * o;
+      extras.push({kind: 'gate', x, y, dx, dy, side, rects: [[-0.4, 0.4, -3, 3]]});
+    }
+  }
+  // The county road's ends: road closed
+  {
+    const O = WB_LINES.find(L => L.name === 'Old Mill Rd').pl;
+    for (const [a, b] of [[O[1], O[0]], [O[O.length - 2], O[O.length - 1]]]) {
+      const d = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / d, dy = (b[1] - a[1]) / d;
+      extras.push({kind: 'closed', x: b[0] - dx * 3, y: b[1] - dy * 3, dx, dy, rects: [[-0.15, 0.15, -WB_RW - 0.6, WB_RW + 0.6]]});
+    }
+  }
+  // Woods round the outside and between the backs of the lots, kept off the roads and out of the houses
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const s of segs) { x0 = Math.min(x0, s[0], s[2]); x1 = Math.max(x1, s[0], s[2]); y0 = Math.min(y0, s[1], s[3]); y1 = Math.max(y1, s[1], s[3]); }
+  for (let k = 0; k < 2600; k++) {
+    const x = x0 - 160 + rnd() * (x1 - x0 + 320), y = y0 - 160 + rnd() * (y1 - y0 + 320), dr = near(x, y);
+    if (dr < 30 || (dr < 40 && rnd() < 0.6)) continue;
+    trees.push({x, y, woods: true});
+  }
+  // Drop any tree too close to a road, a house or another tree
+  const TG = new Map(), kept = [];
+  for (const t of trees) {
+    if (!t.island && !t.street && near(t.x, t.y) < WB_RW + WB_WALK + (t.front ? 1.2 : 2)) continue;
+    if (houses.some(h => Math.hypot(h.x - t.x, h.y - t.y) < h.rad + 1.5 && insideRects(h, t.x, t.y, 2))) continue;
+    const i = Math.floor(t.x / 6), j = Math.floor(t.y / 6); let clash = false;
+    for (let a = -1; a <= 1 && !clash; a++) for (let b = -1; b <= 1 && !clash; b++) for (const o of TG.get(key(i + a, j + b)) || []) if (Math.hypot(o.x - t.x, o.y - t.y) < (t.woods ? 4.5 : 3.5)) { clash = true; break; }
+    if (clash) continue;
+    if (!TG.has(key(i, j))) TG.set(key(i, j), []); TG.get(key(i, j)).push(t); kept.push(t);
+  }
+  // The solid things, in a 16 m hash: houses, fences, gates and barricades as rectangles in their own frames; trees as trunks
+  const grid = new Map();
+  const put = (o, r) => { for (let i = Math.floor((o.x - r) / 16); i <= Math.floor((o.x + r) / 16); i++) for (let j = Math.floor((o.y - r) / 16); j <= Math.floor((o.y + r) / 16); j++) { const k = key(i, j); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(o); } };
+  for (const h of houses) {
+    put({x: h.x, y: h.y, hx: h.dx, hy: h.dy, rects: h.rects, what: 'house'}, h.rad + 1);
+    if (h.fence) put({x: h.x, y: h.y, hx: h.dx, hy: h.dy, rects: h.fence.pieces.map(([u0, u1]) => [u0, u1, h.fence.v - 0.08, h.fence.v + 0.08]), what: 'fence'}, 16);
+  }
+  for (const e of extras) put({x: e.x, y: e.y, hx: e.dx, hy: e.dy, rects: e.rects, what: e.kind === 'gate' ? 'wall' : 'barricade'}, 6);
+  for (const c of cars) put({x: c.x, y: c.y, hx: Math.cos(c.h), hy: Math.sin(c.h), rects: [[-2.25, 2.25, -0.88, 0.88]], what: 'car'}, 3);
+  for (const t of kept) put({x: t.x, y: t.y, r: 0.32, what: 'tree'}, 1.5);
+  const mgrid = new Map();
+  for (const q of mail) { const k = key(Math.floor(q.x / 16), Math.floor(q.y / 16)); if (!mgrid.has(k)) mgrid.set(k, []); mgrid.get(k).push(q); }
+  WILLOW = {houses, trees: kept, extras, mail, cars, grid, mgrid, bounds: [x0 - 20, y0 - 20, x1 + 20, y1 + 20]};
+  return WILLOW;
+}
+// Is a point inside one of a house's footprint rectangles (grown by pad)?
+function insideRects(h, x, y, pad) {
+  const ex = x - h.x, ey = y - h.y, u = ex * h.dx + ey * h.dy, v = -ex * h.dy + ey * h.dx;
+  return h.rects.some(([u0, u1, v0, v1]) => u > u0 - pad && u < u1 + pad && v > v0 - pad && v < v1 + pad);
+}
+// The trees as the game's tree models (S.city): the yards' broadleaf trees, a few pines and birches, woods round the outside
+function willowTrees() {
+  const rnd = seeded(91), out = [];
+  for (const t of willowData().trees) {
+    const pine = t.street || t.island ? false : t.woods ? rnd() < 0.35 : rnd() < 0.15, w = t.island ? 3.2 : t.street ? 4 + rnd() * 1.5 : 3 + rnd() * (t.woods ? 3.5 : 2.5);
+    const g = pick3(rnd, ['#3f6b34', '#4c7d3c', '#2f5a2a', '#5a7f3a']);
+    out.push(makeTree(t.x, t.y, pine, rnd, {x0: t.x - w / 2, x1: t.x + w / 2, y0: t.y - w / 2, y1: t.y + w / 2, h: (t.island ? 5 : t.woods ? 8 : 6) + rnd() * (t.woods ? 9 : 6), c1: g, c2: tint(g, -0.15)}));
+  }
+  return out;
+}
+const pick3 = (rnd, a) => a[Math.floor(rnd() * a.length)];
+// The car against the solid things: two circles (nose and tail), like the boulders in Boulder Canyon. A hit takes away the
+// speed going in, turns the car a little, thumps and dents a career car; the mailboxes just fall over.
+function willowStep(dt) {
+  if ((S.hz || 0) > 1.2) return;   // (flying over)
+  const D = willowData(), c = Math.cos(S.h), s = Math.sin(S.h);
+  const ml = D.mgrid.get(Math.floor(S.x / 16) + ',' + Math.floor(S.y / 16));
+  if (ml) for (const q of ml) if (!q.down && Math.abs(S.v) > 1.5 && Math.hypot(q.x - S.x, q.y - S.y) < 1.5) {
+    q.down = true; q.a = S.h + (Math.random() - 0.5) * 1.2; const fl = Math.min(5, Math.abs(S.v) * 0.15);
+    q.x += Math.cos(S.h) * fl; q.y += Math.sin(S.h) * fl; sfx('knock');
+    if (!S.mailTold) { S.mailTold = true; log('Took out a mailbox!'); }
+  }
+  for (const end of [1.55, -1.55]) {
+    const px = S.x + c * end, py = S.y + s * end, list = D.grid.get(Math.floor(px / 16) + ',' + Math.floor(py / 16));
+    if (!list) continue;
+    for (const o of list) {
+      let nx, ny, over;
+      if (o.r !== undefined) {   // a tree trunk
+        const dx = px - o.x, dy = py - o.y, d = Math.hypot(dx, dy) || 0.01;
+        over = o.r + 0.95 - d; if (over <= 0) continue;
+        nx = dx / d; ny = dy / d;
+      } else {   // rectangles: the nearest point of each, in the thing's own frame
+        const ex = px - o.x, ey = py - o.y, u = ex * o.hx + ey * o.hy, v = -ex * o.hy + ey * o.hx;
+        let best = null;
+        for (const [u0, u1, v0, v1] of o.rects) {
+          if (u < u0 - 1 || u > u1 + 1 || v < v0 - 1 || v > v1 + 1) continue;
+          const cu = clamp(u, u0, u1), cv = clamp(v, v0, v1);
+          let lu, lv, ov;
+          if (cu === u && cv === v) {   // the circle's center is inside: out by the nearest side
+            const sides = [[u - u0, -1, 0], [u1 - u, 1, 0], [v - v0, 0, -1], [v1 - v, 0, 1]].sort((p, q) => p[0] - q[0])[0];
+            lu = sides[1]; lv = sides[2]; ov = sides[0] + 0.95;
+          } else {
+            const d = Math.hypot(u - cu, v - cv); ov = 0.95 - d; if (ov <= 0) continue;
+            lu = (u - cu) / d; lv = (v - cv) / d;
+          }
+          if (!best || ov > best[2]) best = [lu, lv, ov];
+        }
+        if (!best) continue;
+        nx = best[0] * o.hx - best[1] * o.hy; ny = best[0] * o.hy + best[1] * o.hx; over = best[2];
+      }
+      S.x += nx * over; S.y += ny * over;
+      let vx = S.v * c - S.vy * s, vy = S.v * s + S.vy * c;
+      const vn = vx * nx + vy * ny;
+      if (vn < 0) {
+        vx -= 1.2 * vn * nx; vy -= 1.2 * vn * ny;
+        S.r += clamp(end * (nx * s - ny * c) * vn * 0.12, -1.5, 1.5);
+        if (vn < -1.5) { sfx('clunk'); damageBody(-vn * 0.5); if (vn < -6) log(o.what === 'house' ? 'Into the house!' : o.what === 'tree' ? 'Into a tree!' : o.what === 'car' ? 'Into a parked car!' : o.what === 'fence' ? 'Into the fence!' : 'Into the wall!', 'bad'); }
+      }
+      S.v = vx * c + vy * s; S.vy = -vx * s + vy * c; S.ww = S.v;
+    }
+  }
+}
+// A house, by its style. Boxes in the house's frame (u along the street, v back from it, the front at v = -d), so they go
+// on the graphics chip through drawBox like Maple Grove's. Roofs are stepped boxes; windows and doors stand 4 cm proud.
+function drawWillowHouse(h) {
+  queued(() => {
+    const cp = {x: h.x, y: h.y, hx: h.dx, hy: h.dy}, m = h.m, col = h.col, wl = tint(col, 0.1), wd = tint(col, -0.15);
+    const roof = h.roof, rt = tint(roof, 0.12), rb = tint(roof, -0.15), trim = h.trim, glass = '#1c2630', glassT = '#2a3440';
+    const U = (a, b) => m > 0 ? [a, b] : [-b, -a];
+    const box = (u0, u1, v0, v1, z0, z1, s, t, e) => { const [a, b] = U(u0, u1); drawBox(cp, a, b, v0, v1, z0, z1, s, t, e, null); };
+    const wall = (u0, u1, v0, v1, z0, z1) => box(u0, u1, v0, v1, z0, z1, col, wl, wd);
+    // A gable roof with its ridge along u: layers stepping in toward the ridge (a hip roof steps in at the ends too)
+    const gable = (u0, u1, v0, v1, z, rise, hip = 0, n = 4) => {
+      const vc = (v0 + v1) / 2, hv = (v1 - v0) / 2 + 0.35;
+      for (let k = 0; k < n; k++) { const f = 1 - k / n, hu = hip * k / n; box(u0 - 0.35 + hu, u1 + 0.35 - hu, vc - hv * f, vc + hv * f, z + rise * k / n, z + rise * (k + 1) / n, roof, rt, rb); }
+    };
+    const win = (u, v, z0, z1, w = 1.6, sh = false) => {   // a window on the front (v), with a trim frame and maybe shutters
+      box(u - w / 2 - 0.1, u + w / 2 + 0.1, v - 0.03, v, z0 - 0.1, z1 + 0.1, trim, trim, trim);
+      box(u - w / 2, u + w / 2, v - 0.05, v - 0.03, z0, z1, glass, glass, glassT);
+      if (sh) for (const su of [u - w / 2 - 0.55, u + w / 2 + 0.1]) box(su, su + 0.45, v - 0.06, v, z0, z1, h.shut, h.shut, h.shut);
+    };
+    const door = (u, v, w = 1) => { box(u - w / 2 - 0.12, u + w / 2 + 0.12, v - 0.03, v, 0, 2.25, trim, trim, trim); box(u - w / 2, u + w / 2, v - 0.06, v - 0.03, 0, 2.1, h.door, h.door, tint(h.door, -0.2)); };
+    const garageDoor = (u, v, w = 4.6) => { box(u - w / 2, u + w / 2, v - 0.04, v, 0, 2.2, '#e4e0d6', '#e4e0d6', '#cfcabd'); for (const z of [0.55, 1.1, 1.65]) box(u - w / 2, u + w / 2, v - 0.06, v - 0.04, z - 0.03, z, '#c4bfb2', '#c4bfb2', '#c4bfb2'); };
+    const chimney = (u, v, top) => box(u - 0.5, u + 0.5, v - 0.5, v + 0.5, 0, top, '#8a4a3a', '#9a5a4a', '#7a3d30');
+    const st = h.style;
+    if (st === 'ranch') {
+      wall(-7, 5, -4, 4, 0, 2.7); gable(-7, 5, -4, 4, 2.7, 1.6, 1.4);
+      win(-5, -4, 1, 2.1, 1.8, true); win(1.6, -4, 0.9, 2.1, 2.8); door(-2, -4);
+      if (h.gar) { wall(5, 11, -4.5, 3.5, 0, 2.6); gable(5, 11, -4.5, 3.5, 2.6, 1.3, 1.2); garageDoor(8, -4.5, 4.6); }
+      if (h.chimney) chimney(-6, 1.5, 4.6);
+    } else if (st === 'colonial') {
+      wall(-5, 5, -4, 4, 0, 5.6); gable(-5, 5, -4, 4, 5.6, 2.1);
+      for (const u of [-3, 3]) { win(u, -4, 0.9, 2.1, 1.3, true); win(u, -4, 3.7, 4.9, 1.3, true); }
+      win(0, -4, 3.7, 4.9, 1.1, true); door(0, -4, 1.1);
+      box(-1.2, 1.2, -5.6, -4, 2.6, 2.8, trim, trim, trim);   // the portico: a little roof on two columns over the door
+      for (const pu of [-1.05, 0.85]) box(pu, pu + 0.2, -5.5, -5.3, 0, 2.6, trim, trim, trim);
+      box(-1.3, 1.3, -5.8, -4, 0, 0.18, '#b9b4a8', '#cfcabd', '#a19c90');   // the step
+      if (h.gar) { wall(5, 10.5, -3.5, 4, 0, 2.8); gable(5, 10.5, -3.5, 4, 2.8, 1.2); garageDoor(7.75, -3.5, 4.2); }
+      if (h.chimney) chimney(-5.3, 0, 8.3);
+    } else if (st === 'cape') {
+      wall(-5, 5, -3.8, 3.8, 0, 2.8); gable(-5, 5, -3.8, 3.8, 2.8, 3.4, 0, 6);
+      for (const u of [-2.4, 2.4]) {   // dormers on the front slope
+        box(u - 0.9, u + 0.9, -2.6, -0.6, 2.8, 4.6, col, wl, wd); box(u - 1.05, u + 1.05, -2.75, -0.4, 4.6, 4.85, roof, rt, rb); box(u - 1.05, u + 1.05, -2.3, -0.4, 4.85, 5.1, roof, rt, rb);
+        box(u - 0.5, u + 0.5, -2.65, -2.6, 3.2, 4.3, glass, glass, glassT);
+      }
+      for (const u of [-3, 3]) win(u, -3.8, 0.9, 2.1, 1.3, true); door(0, -3.8);
+      if (h.gar) { wall(6.5, 12, -3, 3.5, 0, 2.6); gable(6.5, 12, -3, 3.5, 2.6, 1.4); garageDoor(9.25, -3, 4.2); box(5, 6.5, -2, 2, 0, 2.5, col, wl, wd); }
+      if (h.chimney) chimney(5.2, 0, 7);
+    } else if (st === 'split') {
+      wall(-6, 0.4, -4, 4, 0, 2.7); gable(-6, 0.4, -4, 4, 2.7, 1.3, 1);   // the low side, with the garage
+      garageDoor(-3, -4, 4.4);
+      wall(0, 6, -4.4, 4, 0, 4.4); box(0, 6, -4.45, 4.05, 1.25, 1.35, trim, trim, trim);   // the high side: two levels, half a floor up
+      gable(0, 6, -4.4, 4, 4.4, 1.5, 1.2);
+      win(3, -4.4, 2.3, 3.7, 2.6); win(1.6, -4.4, 0.25, 1.05, 1.4); door(4.6, -4.4, 0.95);
+      if (h.chimney) chimney(5.6, 1, 6.6);
+    } else if (st === 'bungalow') {
+      wall(-5, 5, -4, 5, 0, 3); gable(-5, 5, -4, 5, 3, 1.5, 0, 3);
+      box(-5.3, 3.3, -6.8, -4, 2.7, 3, roof, rt, rb); box(-5.1, 3.1, -6.6, -4.3, 3, 3.25, roof, rt, rb);   // the porch roof
+      for (const pu of [-4.9, -1.1, 2.6]) { box(pu, pu + 0.4, -6.5, -6.1, 0.5, 2.7, trim, trim, trim); box(pu - 0.1, pu + 0.5, -6.6, -6, 0, 0.5, '#8a7a66', '#9a8a76', '#7a6a56'); }   // tapered columns on stone piers
+      box(-5, 3, -6.5, -4, 0, 0.4, '#9a9488', '#b3ad9f', '#8a8478');   // the porch floor
+      win(-3.2, -4, 1, 2.2, 1.8); win(1.4, -4, 1, 2.2, 1.8); door(-1, -4);
+      if (h.gar) { wall(7, 12.5, 2, 8, 0, 2.7); gable(7, 12.5, 2, 8, 2.7, 1.2); box(7.3, 12.2, 1.96, 2, 0, 2.2, '#d8d3c6', '#d8d3c6', '#c4bfb2'); }
+      if (h.chimney) chimney(-5.3, 2, 5.6);
+    } else {   // modern: two flat-roofed boxes, one on top of the other at a slant, big glass, a wood panel
+      wall(-6, 2, -4, 4, 0, 3.2); box(-6.1, 2.1, -4.1, 4.1, 3.2, 3.45, '#2a2a2a', '#3a3a3a', '#222');
+      wall(-1, 6, -2, 5.5, 0, 6.2); box(-1.1, 6.1, -2.1, 5.6, 6.2, 6.45, '#2a2a2a', '#3a3a3a', '#222');
+      box(-1, 1.6, -2.06, -2, 3.4, 6, h.wood, h.wood, tint(h.wood, -0.2));   // the wood panel
+      box(2, 5.6, -2.07, -2, 3.6, 5.8, glass, glass, glassT); box(2.4, 5.6, -2.07, -2, 0.1, 2.9, glass, glass, glassT);   // floor-to-ceiling glass
+      win(-0.2, -4, 1.2, 2.6, 2.2); garageDoor(-3.5, -4, 4.4); door(1.2, -4, 1.0);
+      box(-6, -1, -4.06, -4, 2.6, 2.75, h.wood, h.wood, h.wood);
+    }
+    if (h.fence) for (const [u0, u1] of h.fence.pieces) {   // a picket fence: a white panel with posts every 2.4 m
+      const a = u0, b = u1, v = h.fence.v;   // (the pieces are already in the house's own u, mirrored or not)
+      drawBox(cp, a, b, v - 0.03, v + 0.03, 0.12, 0.95, '#f2eee4', '#f6f3ea', '#dedad0', null);
+      for (let u = a; u <= b + 0.01; u += Math.max(1, (b - a) / Math.max(1, Math.round((b - a) / 2.4)))) drawBox(cp, u - 0.06, u + 0.06, v - 0.06, v + 0.06, 0, 1.08, '#f2eee4', '#f6f3ea', '#dedad0', null);
+    }
+  });
+}
+// The entrance walls and the county road's barricades
+function drawWillowExtra(e) {
+  queued(() => {
+    const cp = {x: e.x, y: e.y, hx: e.dx, hy: e.dy};
+    if (e.kind === 'gate') {
+      drawBox(cp, -0.4, 0.4, -3, 3, 0, 1.3, '#9a8e7a', '#ada18c', '#8a7e6a', null);   // fieldstone
+      drawBox(cp, -0.5, 0.5, -3.1, 3.1, 1.3, 1.45, '#c9c2b2', '#d8d1c1', '#b9b2a2', null);   // the cap
+      drawBox(cp, -0.46, 0.46, -1.5, 1.5, 0.45, 1.1, '#2d3a2b', '#2d3a2b', '#3a4a38', null);   // the name plaque
+      const pv = e.side > 0 ? -3.2 : 3.2;   // (at the street's end of the wall)
+      drawBox(cp, -0.45, 0.45, pv - 0.45, pv + 0.45, 0, 1.9, '#9a8e7a', '#ada18c', '#8a7e6a', null);   // the pier with its lamp
+      drawBox(cp, -0.2, 0.2, pv - 0.2, pv + 0.2, 1.9, 2.4, '#f2e2b0', '#fff1c8', '#e8d49a', null);
+      drawBox(cp, -0.25, 0.25, pv - 0.25, pv + 0.25, 2.4, 2.5, '#1b1b1b', '#2a2a2a', '#1b1b1b', null);
+      // A bed of shrubs in front
+      for (const v of [-2.2, 0, 2.2]) drawBox(cp, -1.5, -0.45, v - 0.8, v + 0.8, 0, 0.7, '#3f6b34', '#4c7d3c', '#2f5a2a', null);
+    } else {
+      const W = WB_RW + 0.6;
+      for (const v of [-W + 0.4, W - 0.4]) drawBox(cp, -0.06, 0.06, v - 0.06, v + 0.06, 0, 1.2, '#d8d4cc', '#e6e2da', '#c4c0b8', null);
+      for (let k = 0; k < 8; k++) { const v0 = -W + k * W / 4; drawBox(cp, -0.08, 0.08, v0, v0 + W / 4, 0.8, 1.15, k % 2 ? '#e8e4da' : '#d24a1c', k % 2 ? '#f2eee4' : '#e05a2a', '#c43c12', null); }
+    }
+  });
+}
+// A mailbox on its post (or lying knocked over)
+function drawMailbox(q) {
+  const cp = {x: q.x, y: q.y, hx: q.down ? Math.cos(q.a) : q.hx, hy: q.down ? Math.sin(q.a) : q.hy};
+  queued(() => {
+    if (q.down) { drawBox(cp, -0.6, 0.6, -0.05, 0.05, 0, 0.1, '#6b5440', '#7b6450', '#5b4430', null); drawBox(cp, 0.6, 1.05, -0.12, 0.12, 0, 0.24, q.col, tint(q.col, 0.15), tint(q.col, -0.2), null); return; }
+    drawBox(cp, -0.05, 0.05, -0.05, 0.05, 0, 1.0, '#6b5440', '#7b6450', '#5b4430', null);
+    drawBox(cp, -0.12, 0.12, -0.24, 0.22, 1.0, 1.24, q.col, tint(q.col, 0.15), tint(q.col, -0.2), null);
+    drawBox(cp, 0.12, 0.13, -0.05, 0.1, 1.1, 1.3, '#c4302b', '#c4302b', '#c4302b', null);   // the flag
+  });
+}
+// Ground: a driveway from the curb to every nearby garage, and a walk to the front door
+function drawWillowMarks() {
+  for (const h of willowData().houses) {
+    if (Math.abs(h.x - CAMX) > 120 || Math.abs(h.y - CAMY) > 120) continue;
+    const rx = -h.dy, ry = h.dx, at = (u, v) => [h.x + h.dx * u + rx * v, h.y + h.dy * u + ry * v];
+    const toGarage = h.gar && Math.abs(h.driveU - h.gu) < 0.1, front = Math.min(...h.rects.map(r => r[2]));
+    const a = at(h.driveU, -(WB_SET - WB_RW) + 0.1), b = at(h.driveU, toGarage ? (h.style === 'bungalow' ? 2 : front) : front - 1.5);   // (the bungalow's garage stands out back)
+    lotPaint(a[0], a[1], b[0], b[1], toGarage ? 4.4 : 3, '#8d8a83');
+    const fr = Math.min(...h.rects.map(r => r[2])), c = at(h.du, -(WB_SET - WB_RW - WB_WALK)), d = at(h.du, fr);
+    lotPaint(c[0], c[1], d[0], d[1], 1.2, '#a9a59c');
+  }
+}
+// Mailboxes and parked cars (both renderers: they move or are cars), and on Classic the houses and walls too
+function addWillowItems(items, dist, glS) {
+  const D = willowData(), cfx = Math.cos(CAMYAW), cfy = Math.sin(CAMYAW), low = LOWG();
+  const ahead = (x, y, r) => (x - CAMX) * cfx + (y - CAMY) * cfy > -r;
+  for (const q of D.mail) { if (!ahead(q.x, q.y, 3)) continue; const d = dist(q.x, q.y); if (d < (low ? 70 : 110)) glcItem(items, d, q.x, q.y, () => drawMailbox(q)); }
+  for (const c of D.cars) { if (!ahead(c.x, c.y, 5)) continue; const d = dist(c.x, c.y); if (d < (low ? 80 : 140) && (glS || !hiddenByTerrain(c.x, c.y))) glcItem(items, d, c.x, c.y, () => { PARKED_CAR = true; drawOther(c.body, c.x, c.y, c.h, c.paint); PARKED_CAR = false; }); }
+  if (glS) return;
+  for (const h of D.houses) { if (!ahead(h.x, h.y, 16)) continue; const d = dist(h.x, h.y); if (d < 150 && !hiddenByTerrain(h.x, h.y)) items.push({d, fn: () => drawWillowHouse(h)}); }
+  for (const e of D.extras) { const d = dist(e.x, e.y); if (d < 200) items.push({d, fn: () => drawWillowExtra(e)}); }
 }
 // The race map: the course in outline in the top right corner (under the race panel), the start line, every
 // opponent as a dot in its own paint, and you as the bright arrow. Same frame and scale rule as the town map.
@@ -16448,7 +16912,7 @@ const STORY_SCENES = {
 // bend (at 80% of the car's braking, so keyboard stops make it), and your own speed carried forward along the line
 // as if you stayed flat out, so the red starts exactly where you would have to brake at the speed you are doing.
 const RL = {key: null, n: 0, ds: 2, x: null, y: null, vk: null, envKey: null, envF: null, envB: null, col: null};
-const hasRacingLine = () => !(MAP_KIND === 'lot' || MAP_KIND === 'suburb' || MAP_KIND === 'city' || MAP_KIND === 'strip' || MAP_KIND === 'trail' || isFreewayMap());
+const hasRacingLine = () => !(MAP_KIND === 'lot' || MAP_KIND === 'suburb' || MAP_KIND === 'willow' || MAP_KIND === 'city' || MAP_KIND === 'strip' || MAP_KIND === 'trail' || isFreewayMap());
 const racingLineOn = () => SETTINGS.line !== 'off' && hasRacingLine() && LESSON === null && RACE === null;
 function buildRacingLine() {
   const L = ROUTE_LEN, loop = !ROUTE_OPEN, night = isNightMap();
