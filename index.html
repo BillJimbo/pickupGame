@@ -14,7 +14,6 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 body.snes canvas{image-rendering:crisp-edges;image-rendering:pixelated}
 .panel{position:fixed;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:10px 12px;min-width:0}
 .lbl{font:500 11px/1.2 "IBM Plex Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
-.unit-sw{cursor:pointer;text-decoration:underline dotted;user-select:none}
 .big{font:700 34px/1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.02em;font-variant-numeric:tabular-nums}
 #stats{top:12px;left:12px;width:220px}
 #stats summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}
@@ -373,7 +372,6 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
       <div class="row score"><span>Current lap</span><span id="crash">0.0 s</span></div>
       <div class="row"><span>Stalls</span><span id="stalls">0</span></div>
       <div class="row"><span>Gear crunches</span><span id="grinds">0</span></div>
-      <div class="row"><span>Speed units (<span class="k-units">M</span>)</span><span id="unitSw" class="unit-sw" role="button" tabindex="0" title="Switch units">mph</span></div>
       <div class="row score"><span>Off the road</span><span id="off">0.0 s</span></div>
       <div class="row"><span>Output</span><span id="next">120 hp</span></div>
       <div class="row" id="boostRow" style="display:none"><span>Boost</span><span id="boost">0.0 psi</span></div>
@@ -12649,14 +12647,11 @@ function fmtSpeed() {
   if (UNITS === 'mph') { const mph = kph / 1.609344; return (mph < 10 ? mph.toFixed(1) : Math.round(mph)) + ' mph'; }
   return (kph < 10 ? kph.toFixed(1) : Math.round(kph)) + ' km/h';
 }
+// mph or km/h: only in Settings now (M is the open world's map)
 function toggleUnits() {
   UNITS = UNITS === 'kph' ? 'mph' : 'kph';
   SETTINGS.units = UNITS; saveSettings();
-  $('unitSw').textContent = UNITS === 'kph' ? 'km/h' : 'mph';
 }
-$('unitSw').textContent = UNITS === 'kph' ? 'km/h' : 'mph';   // the saved choice
-$('unitSw').addEventListener('click', toggleUnits);
-$('unitSw').addEventListener('keydown', e => { if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); toggleUnits(); } });
 
 /* ---------- overlay and flow ---------- */
 function showOverlay(title, html, btn, onBtn) {
@@ -12718,7 +12713,7 @@ function showIntro() {
   $('overlay').querySelector('.lbl').textContent = OW ? 'Open World' : 'Test Track';
   showOverlay(CFG.name + ' on ' + mapName,
     `<p>Free drive: no clock, no laps and no penalties. Take it wherever you like.${S.rain ? (isPassMap() ? ' <b>It is snowing.</b>' : ' <b>It is raining.</b>') : ''}</p>${CFG.modNames.length ? '<p>Mods fitted: ' + CFG.modNames.join(', ') + '.</p>' : ''}
-     <p class="keys">{k:throttle} / ↑ throttle · {k:brake} / ↓ brake · {k:left} {k:right} / ← → steer · {k:clutch} or C hold clutch · {k:holdThr} tap to hold the throttle, tap again to release, hold to ease off · {k:holdClu} same for the clutch · ${gearKeys(Object.keys(CFG.ratios).length - 1)} gears, {k:down} {k:up} shift down / up, {k:rev} reverse, {k:neutral} neutral · {k:ebrake} e-brake · {k:crank} or Enter crank${CFG.nosHp ? ' · {k:x} nitrous' : ''}${CFG.thrusters ? ' · {k:x} air thrusters · {k:h} hop (hold to fly)' : ''}${CFG.rearAssist ? ' · {k:x} rear motor · {k:h} regen mode' : ''} · {k:units} mph or km/h · Backspace back to the garage · Esc or &#96; home · {k:fs} full screen · {k:view} tap to change camera (cockpit, bumper, chase), hold to switch the trackside camera on or off</p>`,
+     <p class="keys">{k:throttle} / ↑ throttle · {k:brake} / ↓ brake · {k:left} {k:right} / ← → steer · {k:clutch} or C hold clutch · {k:holdThr} tap to hold the throttle, tap again to release, hold to ease off · {k:holdClu} same for the clutch · ${gearKeys(Object.keys(CFG.ratios).length - 1)} gears, {k:down} {k:up} shift down / up, {k:rev} reverse, {k:neutral} neutral · {k:ebrake} e-brake · {k:crank} or Enter crank${CFG.nosHp ? ' · {k:x} nitrous' : ''}${CFG.thrusters ? ' · {k:x} air thrusters · {k:h} hop (hold to fly)' : ''}${CFG.rearAssist ? ' · {k:x} rear motor · {k:h} regen mode' : ''}${OW ? ' · {k:map} world map' : ''} · Backspace back to the garage · Esc or &#96; home · {k:fs} full screen · {k:view} tap to change camera (cockpit, bumper, chase), hold to switch the trackside camera on or off</p>`,
     'Begin', () => { $('overlay').hidden = true; log(CFG.horse && CFG.horse.biped ? 'Press {k:crank} to get Boom ready, then D ({k:g1}) and {k:throttle} to run.' : CFG.horse ? 'Press {k:crank} to gather the reins, then D ({k:g1}) and {k:throttle} to go.' : CFG.electric ? 'Press {k:crank} to switch it on, then D ({k:g1}) and go.' : 'Clutch in, then {k:crank} to crank.', 'warn'); if (CFG.thrusters) log('Compressed air: hold {k:x} for the thrusters, tap {k:h} to hop, hold {k:h} to fly ({k:left} and {k:right} steer). The AIR gauge refills by itself.', 'ok'); if (CFG.nosHp) log(`Nitrous fitted: hold {k:x} at full throttle above ${Math.round(nosArm() / 100) * 100} rpm.`, 'ok'); });
 }
 function showFinish() {
@@ -13016,7 +13011,7 @@ const ACTIONS = [['throttle', 'Throttle', 'KeyW'], ['brake', 'Brake / rein back'
   ...[1, 2, 3, 4, 5, 6, 7, 8].map(n => ['g' + n, 'Gear ' + n, 'Digit' + n]), ['rev', 'Reverse', 'KeyR'], ['neutral', 'Neutral', 'KeyN'],
   ['up', 'Shift up', 'KeyE'], ['down', 'Shift down', 'KeyQ'],
   ['x', 'Nitrous / thrusters / assist motor', 'KeyX'], ['h', 'Special ability', 'KeyH'], ['holdThr', 'Hold the throttle', 'KeyK'], ['holdClu', 'Hold the clutch', 'KeyJ'],
-  ['lights', 'Headlights on / off', 'KeyL'], ['view', 'Change camera (hold: trackside on / off)', 'KeyV'], ['line', 'Racing line on / off', 'KeyG'], ['units', 'mph / km/h', 'KeyM'], ['fs', 'Full screen', 'KeyF']];
+  ['lights', 'Headlights on / off', 'KeyL'], ['view', 'Change camera (hold: trackside on / off)', 'KeyV'], ['line', 'Racing line on / off', 'KeyG'], ['map', 'World map (open world)', 'KeyM'], ['fs', 'Full screen', 'KeyF']];
 const FIXED_KEYS = ['Escape', 'Backquote', 'Backspace', 'Enter', 'Tab', 'MetaLeft', 'MetaRight'];
 let KEYMAP = null, SET_CAPTURE = null;
 const bindOf = id => (SETTINGS.binds || {})[id] || ACTIONS.find(a => a[0] === id)[2];
@@ -13126,7 +13121,6 @@ function closeSettings() { $('settings').hidden = true; SET_RESET = false; SET_C
 // Labels and card texts already on the page that name keys, brought up to date with the controls
 function refreshKeyTexts() {
   document.querySelectorAll('.k-fs').forEach(x => { x.textContent = keyLabel('fs'); });
-  document.querySelectorAll('.k-units').forEach(x => { x.textContent = keyLabel('units'); });
   document.querySelectorAll('.k-x').forEach(x => { x.textContent = keyLabel('x'); });
   if (!FS_BLOCKED) $('fsBtn').textContent = document.fullscreenElement ? `Exit full screen (${keyLabel('fs')})` : `Full screen (${keyLabel('fs')})`;
   for (const [id, car] of Object.entries(CARS)) { const ul = $('spec-' + id); if (ul) ul.innerHTML = car.specs.map(s => `<li>${kt(s)}</li>`).join(''); }
@@ -13254,7 +13248,7 @@ addEventListener('keydown', e => {
     case 'KeyL': if (!e.repeat) lightsKey(); break;   // headlights on and off (the Celica's pop-ups)
     case 'KeyV': if (S.tip) { S.tipCam = !S.tipCam; break; } VHOLD = {t0: performance.now(), on: false}; break;   // (a tap switches, a hold turns the trackside camera on or off: see vHoldStep)
     case 'KeyG': if (!e.repeat) { SETTINGS.line = SETTINGS.line === 'off' ? 'on' : 'off'; saveSettings(); log(SETTINGS.line === 'off' ? 'Racing line off.' : hasRacingLine() ? 'Racing line on: green flat out, yellow lift, red brake.' : 'Racing line on (not on this map).'); } break;
-    case 'KeyM': toggleUnits(); break;
+    case 'KeyM': if (!e.repeat && MAP_KIND === 'world' && WORLD) { WORLD.big = !WORLD.big; sfx('switch'); } break;   // the open world's map, open or closed
     case 'Backspace': if (LESSON !== null) showLessons(); else if ((RACE !== null || EVT !== null) && S.started && !S.finished) askQuitRace('races'); else if (CAREER_CAR) showCareer(RACE !== null || EVT !== null ? 'races' : 'garage'); else showGarage(); break;
   }
 });
@@ -15538,6 +15532,7 @@ function worldBake(B, low) {
 // The start: on Willow Bend's entrance, as on the Test Track, with the mailboxes stood back up
 function worldSpawn() {
   const W = WORLD, R = W.regions.find(Q => Q.kind === 'willow');
+  W.big = false;   // (the big map closed)
   const E = WB_LINES.find(L => L.name === 'Willow Bend Entrance').pl, a = E[E.length - 5], b = E[E.length - 7], h = Math.atan2(b[1] - a[1], b[0] - a[0]);
   S.h = h; S.x = a[0] - Math.sin(h) * 1.8 + R.ox; S.y = a[1] + Math.cos(h) * 1.8 + R.oy;
   for (const q of willowData().mail) { if (q.x0 === undefined) { q.x0 = q.x; q.y0 = q.y; } q.x = q.x0; q.y = q.y0; q.down = false; }
@@ -15557,7 +15552,38 @@ function worldMapCanvas() {
   for (const R of W.regions) line(R.segs, R.ox, R.oy, '#f2efe6', R.kind === 'willow' ? 1.4 : 2);
   return (W.mapCv = cv);
 }
+// The whole world's map over the screen (M): every road, the region names, you, and the key to close it
+function drawWorldBigMap() {
+  const W = WORLD, cv = worldMapCanvas(), B = W.bounds, K = 0.25;
+  const sc = Math.min((VW - 80) / cv.width, (VH - 110) / cv.height), w = cv.width * sc, h = cv.height * sc, x0 = (VW - w) / 2, y0 = (VH - h) / 2 + 10;
+  const P = (x, y) => [x0 + (x - B[0]) * K * sc, y0 + (y - B[1]) * K * sc];
+  ctx.save();
+  ctx.fillStyle = 'rgba(10,12,14,0.86)'; ctx.fillRect(0, 0, VW, VH);
+  ctx.fillStyle = 'rgba(40,52,38,0.55)'; ctx.fillRect(x0, y0, w, h);
+  ctx.imageSmoothingEnabled = true; ctx.drawImage(cv, x0, y0, w, h);
+  ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 1; ctx.strokeRect(x0 + 0.5, y0 + 0.5, w - 1, h - 1);
+  ctx.textAlign = 'center'; ctx.font = '600 13px system-ui, sans-serif';
+  for (const R of W.regions) {
+    const [cx, cy] = P((R.box[0] + R.box[2]) / 2, (R.box[1] + R.box[3]) / 2), here = W.ctx === R;
+    ctx.fillStyle = 'rgba(0,0,0,0.55)'; const tw = ctx.measureText(R.name).width;
+    ctx.fillRect(cx - tw / 2 - 5, cy - 11, tw + 10, 17);
+    ctx.fillStyle = here ? '#ffc94a' : 'rgba(255,236,170,0.95)'; ctx.fillText(R.name, cx, cy + 2);
+  }
+  // you: a bigger arrow with a ring, so it is easy to find
+  const [px, py] = P(S.x, S.y);
+  ctx.strokeStyle = 'rgba(255,154,46,0.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px, py, 12 + 3 * Math.sin(performance.now() / 200), 0, Math.PI * 2); ctx.stroke();
+  ctx.save(); ctx.translate(px, py); ctx.rotate(S.h);
+  ctx.fillStyle = '#ff9a2e'; ctx.strokeStyle = '#1a1206'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-7, -6.5); ctx.lineTo(-4, 0); ctx.lineTo(-7, 6.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.restore();
+  ctx.textAlign = 'center'; ctx.fillStyle = '#fff4d8'; ctx.font = '700 20px system-ui, sans-serif';
+  ctx.fillText('World map', VW / 2, y0 - 14);
+  ctx.font = '500 13px system-ui, sans-serif'; ctx.fillStyle = 'rgba(255,244,216,0.75)';
+  ctx.fillText(kt('{k:map} to close'), VW / 2, y0 + h + 22);
+  ctx.restore();
+}
 function drawWorldHud(dt) {
+  if (WORLD.big) return drawWorldBigMap();
   const W = WORLD, cv = worldMapCanvas(), K = 0.25, size = Math.min(200, VW * 0.22), x0 = VW - size - 12, y0 = 12, span = 1100, k = size / span;
   ctx.save();
   ctx.fillStyle = 'rgba(12,14,16,0.72)'; ctx.fillRect(x0, y0, size, size);
