@@ -512,7 +512,7 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
     </section>
     <section class="tt-step tt-row2">
       <div><h3 class="tt-h" id="wxHead"><b>2</b>Weather</h3>
-        <div class="seg" id="wxPick" role="group" aria-label="Weather"><button type="button" data-wx="dry" class="on">Dry</button><button type="button" data-wx="rain">Rain</button></div>
+        <div class="seg" id="wxPick" role="group" aria-label="Weather"><button type="button" data-wx="dry" class="on">Dry</button><button type="button" data-wx="rain">Rain</button><button type="button" data-wx="snow">Snow</button></div>
         <p class="tt-hint" id="wxHint"></p>
         <div class="seg" id="todPick" role="group" aria-label="Time of day" style="margin-top:10px"><span>Time</span><button type="button" data-tod="morning">Morning</button><button type="button" data-tod="day" class="on">Day</button><button type="button" data-tod="evening">Evening</button><button type="button" data-tod="night">Night</button></div>
         <p class="tt-hint" id="todHint"></p></div>
@@ -5468,7 +5468,9 @@ const idleLump = () => { const P = SOUND[CFG.engineKey] || SOUND[CFG.body] || SO
 const surfGrip = () => (onDirt() ? (CFG.dirtGrip || 0.62) * (CFG.suspDirt || 1) : 1) * tireGrip() * (S.water > 0.1 ? 0.8 : 1);   // stiff suspension skips over rough ground
 // What the tires have left: worn tread loses up to 10% of the grip in the dry. In the rain (S.rain) grip falls to the
 // compound's wet figure (CFG.wetGrip), and worn tread clears much less water: a bald tire keeps 60% of that.
-const snowing = () => !!S.rain && !SHOWCASE && (MAP_KIND === 'pass' || MAP_KIND === 'passR');
+// Snow: the Test Track's and open world's Snow weather on any map (S.snow), or rain up on the mountain pass
+const snowing = () => !!S.rain && !SHOWCASE && (!!S.snow || MAP_KIND === 'pass' || MAP_KIND === 'passR');
+const isSnowEv = ev => !!ev.rain && (!!ev.snow || ev.map === 'pass' || ev.map === 'passR');
 function tireGrip() {
   const t = clamp((S.tread ?? 100) / 100, 0, 1), dry = 0.9 + 0.1 * t, r = S.rain || 0;
   const wetG = snowing() ? CFG.snowGrip || 0.38 : CFG.wetGrip || 0.74;   // up on the mountain pass it falls as snow: each tire has its own snow figure
@@ -11501,7 +11503,7 @@ function draw(dt) {
   if (MAP_KIND === 'world') worldEach(380, R => { if (R.kind === 'plot') drawPlotMarks(); if (R.kind === 'willow') drawWillowMarks(); if (R.kind === 'suburb') drawSuburbMarks(); if (R.kind === 'lot') drawLotMarks(); });   // the open world: each nearby region's own
   if (isNightMap()) drawNightGround();
   drawHeadBeams();   // headlight beams lighting the ground
-  if (!SHOWCASE && racingLineOn()) drawRacingLine();   // the GT-style driving line
+  if (!SHOWCASE && racingLineOn()) { if (MAP_KIND === 'world') withRegion(worldLineRegion(), drawRacingLine); else drawRacingLine(); }   // the GT-style driving line (in the open world, the track you are on)
   // Standing objects, far to near
   const items = [];
   const dist = (x, y) => Math.hypot(x - CAMX, y - CAMY);
@@ -12980,6 +12982,7 @@ function reset() {
   S.infAir = !CAREER_CAR && !!CFG.thrusters && !!(TT_USED && TT_USED.mods && TT_USED.mods.infAir);   // the Roadster's Test Track free-drive option
   S.trailerKg = !CAREER_CAR && CFG.semi && !(TT_USED && TT_USED.mods && TT_USED.mods.trailer === false) ? SEMI_TRAILER.kg : 0;   // the semi's trailer: hitched unless its box is unticked
   S.rain = TT_RAIN ? 1 : 0;   // the garage's weather
+  S.snow = TT_RAIN && TT_SNOW;   // (snow: falling snow and snow grip on any map)
   S.tod = TT_TIME;            // and its time of day
   lightsInit();               // (headlights on if it is getting dark)
   if (ROUTE && ROUTE[0]) { S.x = ROUTE[0][0]; S.y = ROUTE[0][1]; }   // on the start line (the speedway's is mid-straight)
@@ -15476,6 +15479,16 @@ function worldCountryRgb(x, y) {
 function worldGroundRgb(x, y, sf) {
   if (WS.x !== x || WS.y !== y) sf = worldSurface(x, y);
   const R = WS.R;
+  if (snowing()) {   // snow: white ground, the roads plowed (dark asphalt, white and yellow lines, snowy shoulders), the river open
+    const s0 = R && !WS.conn ? WS.sf : sf;   // (a county road's paint, or the region's own surface)
+    if (s0 === 1 || s0 === 3 || s0 === 4) return SNOW_PAL[s0];
+    if (s0 === 18) return SNOW_PAL[4];
+    if (s0 === 19) return [204, 206, 210];
+    const r = WORLD.rg && riverNear(x, y);
+    if (r && r.d < WORLD.river.w) return [64, 72, 70];
+    if (R && (R.kind === 'trail' || R.kind === 'city')) return regionCall(R, () => groundRgb(x - R.ox, y - R.oy, R.flags, WS.sf)).map(v => v + (236 - v) * 0.55);
+    return SNOW_PAL[0];
+  }
   if (WS.conn) return TERRAIN_PAL[sf] || TERRAIN_PAL[0];
   if (!R) return sf ? TERRAIN_PAL[sf] || TERRAIN_PAL[0] : worldCountryRgb(x, y);
   const c = regionCall(R, () => groundRgb(x - R.ox, y - R.oy, R.flags, WS.sf));
@@ -16008,7 +16021,8 @@ function drawRaceMap(free) {
 // saved as a ghost file: the car, its exact parts and setup (the mods the drive used), its paint, the map, the laps,
 // the times and the recording. Loading one in the garage (GHOST) offers a ghost race: the same car with the same parts
 // on the same map, against a see-through copy of that run, with the gap shown live. Timed runs need a loop map.
-let TT_LAPS = 1, TT_MODE = 'free', TT_RAIN = false, TT_TIME = 'day', GHOST = null, GHOST_RACE = false, TT_USED = null, LAST_RUN = null;
+const wxNow = () => !TT_RAIN ? 'dry' : TT_SNOW ? 'snow' : 'rain';
+let TT_LAPS = 1, TT_MODE = 'free', TT_RAIN = false, TT_SNOW = false, TT_TIME = 'day', GHOST = null, GHOST_RACE = false, TT_USED = null, LAST_RUN = null;
 const GHOST_DT = 0.05;
 const LOOP_MAPS = ['circuit', 'short', 'plot', 'dirt', 'rally', 'forest', 'notch', 'oval', 'airfield', 'pass', 'night', 'trail'];   // tracks for timed runs (Old Notch Road is point to point)
 const RACE_MAPS = LOOP_MAPS.filter(m => !OPEN_MAPS.includes(m));   // races with other cars need a loop
@@ -16016,10 +16030,10 @@ const MAP_NAMES = {circuit: 'Circuit', short: 'Club circuit', plot: 'Parking lot
 const ttRunOn = () => TT_MODE === 'street' || (TT_MODE === 'timed' && LOOP_MAPS.includes(TT_MAP));
 function ttRunEvent() {
   if (MP_RACE) return {id: 'mprace', mp: true, map: MP_RACE.map, laps: MP_RACE.laps, prize: 0, rain: MP_RACE.rain, tod: MP_RACE.tod, name: 'Online race', series: {name: 'Multiplayer', solo: true}};
-  if (TT_MODE === 'street' && !GHOST_RACE) return {id: 'ttstreet', ttStreet: true, map: TT_MAP, laps: TT_LAPS, prize: 0, rain: TT_RAIN ? 1 : 0, tod: TT_TIME, name: 'Race',
+  if (TT_MODE === 'street' && !GHOST_RACE) return {id: 'ttstreet', ttStreet: true, map: TT_MAP, laps: TT_LAPS, prize: 0, rain: TT_RAIN ? 1 : 0, snow: TT_SNOW, tod: TT_TIME, name: 'Race',
     series: {name: 'Test Track', skill: 0.82, pool: (r, me) => r.tier === me.tier && !CARS[r.body].trikeTips}};
   const map = GHOST_RACE && GHOST ? GHOST.map : TT_MAP, laps = OPEN_MAPS.includes(map) ? 1 : GHOST_RACE && GHOST ? GHOST.laps : TT_LAPS;   // (a point-to-point road is one run, end to end)
-  return {id: 'ttrun', ghostRun: true, map, laps, prize: 0, rain: GHOST_RACE && GHOST ? GHOST.rain || 0 : TT_RAIN ? 1 : 0, tod: GHOST_RACE && GHOST ? GHOST.tod || 'day' : TT_TIME, name: GHOST_RACE ? 'Ghost race' : OPEN_MAPS.includes(map) ? 'Timed run: end to end' : `Timed run: ${laps} ${laps === 1 ? 'lap' : 'laps'}`,
+  return {id: 'ttrun', ghostRun: true, map, laps, prize: 0, rain: GHOST_RACE && GHOST ? GHOST.rain || 0 : TT_RAIN ? 1 : 0, snow: GHOST_RACE && GHOST ? !!GHOST.snow : TT_SNOW, tod: GHOST_RACE && GHOST ? GHOST.tod || 'day' : TT_TIME, name: GHOST_RACE ? 'Ghost race' : OPEN_MAPS.includes(map) ? 'Timed run: end to end' : `Timed run: ${laps} ${laps === 1 ? 'lap' : 'laps'}`,
     series: {name: 'Test Track', solo: true}};
 }
 const carLabel = id => { const r = ROSTER.find(x => x.body === id); return r ? `${r.year} ${r.name}` : CARS[id].name; };
@@ -16054,7 +16068,7 @@ function ghostGap() {
 }
 function ghostBriefing(ev) {
   const g = RX.ghost;
-  return `<p>${mapLabel(ev)}, on your own against the clock. Standing start on green: moving off early costs 3 seconds.${ev.rain ? (ev.map === 'pass' ? ' <b>It is snowing.</b>' : ' <b>It is raining.</b>') : ''}</p>
+  return `<p>${mapLabel(ev)}, on your own against the clock. Standing start on green: moving off early costs 3 seconds.${ev.rain ? (isSnowEv(ev) ? ' <b>It is snowing.</b>' : ' <b>It is raining.</b>') : ''}</p>
     ${g ? `<p><b>The ghost:</b> ${g.driver ? g.driver + ', ' : ''}${fmtRun(g.time)} in the ${carLabel(g.car)} (${modsText(g.car, g.mods)}). It is the see-through car; the white ring on the map. Same car, same parts.</p>`
         : '<p>Your line is recorded. At the finish you can save it as a ghost file and send it to someone to race.</p>'}
     <p>Pass the three checkpoints each lap. Backspace back to the garage.</p>`;
@@ -16064,7 +16078,7 @@ function finishTimedRun() {
   S.nos = false; S.finished = true; RX.done = RX.t + RX.jump + (RX.pen || 0); bigMsg('');
   const ev = RX.ev, laps = RX.lapTimes.map((t, k) => t - (k ? RX.lapTimes[k - 1] : 0)), g = RX.ghost;
   LAST_RUN = {format: 'pickup-trial-ghost', v: 1, date: new Date().toISOString().slice(0, 10), driver: (SETTINGS.driverName || '').slice(0, 24),
-    car: TT_USED.id, mods: TT_USED.mods, paint: CFG.paint, map: ev.map, laps: ev.laps, rain: ev.rain || 0, tod: ev.tod || 'day', time: +RX.done.toFixed(3), lapTimes: laps.map(t => +t.toFixed(3)),
+    car: TT_USED.id, mods: TT_USED.mods, paint: CFG.paint, map: ev.map, laps: ev.laps, rain: ev.rain || 0, snow: !!(ev.rain && ev.snow), tod: ev.tod || 'day', time: +RX.done.toFixed(3), lapTimes: laps.map(t => +t.toFixed(3)),
     jump: RX.jump, pen: +(RX.pen || 0).toFixed(2), dt: GHOST_DT, x: RX.rec.x, y: RX.rec.y, h: RX.rec.h, p: RX.rec.p, z: RX.rec.z, a: RX.rec.a, l: RX.rec.l.length ? RX.rec.l : undefined, t: RX.rec.t.length ? RX.rec.t : undefined, w: RX.rec.w.length ? RX.rec.w : undefined};
   const gl = g ? g.lapTimes : null;
   const rows = laps.map((t, k) => `<tr><td>${OPEN_MAPS.includes(ev.map) ? 'Start to finish' : 'Lap ' + (k + 1)}</td><td style="text-align:right">${fmtRun(t)}</td>${gl ? `<td style="text-align:right;color:var(--dim)">${gl[k] !== undefined ? fmtRun(gl[k]) : ''}</td><td style="text-align:right;color:${gl[k] !== undefined && t <= gl[k] ? 'var(--ok)' : 'var(--bad)'}">${gl[k] !== undefined ? (t <= gl[k] ? '−' : '+') + Math.abs(t - gl[k]).toFixed(2) : ''}</td>` : ''}</tr>`).join('');
@@ -16111,7 +16125,7 @@ function readGhost(text) {
     else if (v && typeof v === 'object') mods[k] = JSON.parse(JSON.stringify(v));
   }
   if (mods.engine && !swapsFor(o.car).includes(mods.engine)) delete mods.engine;
-  return {format: o.format, rain: o.rain ? 1 : 0, tod: ['morning', 'day', 'evening', 'night'].includes(o.tod) ? o.tod : 'day', car: o.car, mods, paint: /^#[0-9a-f]{6}$/i.test(o.paint) ? o.paint : null, map: o.map, laps: Math.round(o.laps), time: +o.time,
+  return {format: o.format, rain: o.rain ? 1 : 0, snow: !!(o.rain && o.snow), tod: ['morning', 'day', 'evening', 'night'].includes(o.tod) ? o.tod : 'day', car: o.car, mods, paint: /^#[0-9a-f]{6}$/i.test(o.paint) ? o.paint : null, map: o.map, laps: Math.round(o.laps), time: +o.time,
     lapTimes: (o.lapTimes || []).filter(t => typeof t === 'number'), driver: typeof o.driver === 'string' ? o.driver.slice(0, 24) : '', date: typeof o.date === 'string' ? o.date.slice(0, 10) : '',
     dt: o.dt > 0.01 && o.dt < 1 ? o.dt : GHOST_DT, x: o.x, y: o.y, h: o.h, p: o.p,
     z: num(o.z) && o.z.length === o.x.length ? o.z : null, a: num(o.a) && o.a.length === o.x.length ? o.a : null,
@@ -16123,7 +16137,7 @@ function renderGhostInfo(err) {
   updateTTSetup();
   if (!GHOST) { box.innerHTML = ''; return; }
   const g = GHOST;
-  box.innerHTML = `<div class="row"><span><b>Ghost loaded:</b> ${g.driver ? g.driver + ' · ' : ''}${fmtRun(g.time)} · ${MAP_NAMES[g.map]}, ${g.laps} ${g.laps === 1 ? 'lap' : 'laps'}${g.rain ? (g.map === 'pass' ? ', snow' : ', rain') : ''}<br>
+  box.innerHTML = `<div class="row"><span><b>Ghost loaded:</b> ${g.driver ? g.driver + ' · ' : ''}${fmtRun(g.time)} · ${MAP_NAMES[g.map]}, ${g.laps} ${g.laps === 1 ? 'lap' : 'laps'}${g.rain ? (g.snow || g.map === 'pass' ? ', snow' : ', rain') : ''}<br>
     <small style="color:var(--dim)">${carLabel(g.car)} · ${modsText(g.car, g.mods)}${g.date ? ' · ' + g.date : ''}</small></span>
     <span style="display:flex;gap:8px"><button type="button" class="go" data-gh="race">Race the ghost</button><button type="button" data-gh="clear">Clear</button></span></div>
     <small style="color:var(--dim)">Race the ghost uses its own car and parts. To race it in something else, pick a car below.</small>`;
@@ -16138,7 +16152,7 @@ $('streetPick').addEventListener('click', e => { const b = e.target.closest('[da
 function updateTTSetup() {
   document.querySelectorAll('#modePick [data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === TT_MODE));
   document.querySelectorAll('.tt-mode').forEach(d => { d.hidden = d.dataset.for !== TT_MODE; });
-  document.querySelectorAll('#wxPick [data-wx]').forEach(b => b.classList.toggle('on', (b.dataset.wx === 'rain') === TT_RAIN));
+  document.querySelectorAll('#wxPick [data-wx]').forEach(b => b.classList.toggle('on', b.dataset.wx === wxNow()));
   const timed = TT_MODE === 'timed', street = TT_MODE === 'street' || (TT_MODE === 'online' && MP_ROOM && MP_ROOM.kind === 'race');
   // ghost: the ghost picks the track, weather and time; joined to someone else's online room, the host does
   const joined = TT_MODE === 'online' && NET && NET.status === 'on' && !NET.host, ghost = TT_MODE === 'ghost' || joined;
@@ -16153,7 +16167,7 @@ function updateTTSetup() {
   $('mapHint').textContent = joined ? 'The host picks the track.' : ghost ? 'The ghost picks the track.' : street ? 'Races need a loop track: the towns are free drive only, and Old Notch Road is for timed runs.' : timed ? 'Timed runs and ghosts need a loop track or Old Notch Road (one run, end to end): the training lot and the towns are free drive only.' : '';
   $('mapHint').hidden = !$('mapHint').textContent;
   const pass = TT_MAP === 'pass';
-  $('wxHint').textContent = joined ? 'The host picks the weather.' : ghost ? 'The ghost picks the weather.' : TT_RAIN ? (pass ? 'Snow on the mountain pass: about half the grip on road tires. Off-road tires bite best; sport tires and slicks slide.' : 'About a quarter less grip and longer stops. Slicks are treacherous.') : (pass ? 'Rain falls as snow up on the mountain pass.' : 'Clear skies.');
+  $('wxHint').textContent = joined ? 'The host picks the weather.' : ghost ? 'The ghost picks the weather.' : TT_RAIN && (TT_SNOW || pass) ? (TT_SNOW ? 'Snow everywhere: roughly a third of the grip on road tires. Off-road tires bite best; sport tires and slicks slide.' : 'Snow on the mountain pass: about half the grip on road tires. Off-road tires bite best; sport tires and slicks slide.') : TT_RAIN ? 'About a quarter less grip and longer stops. Slicks are treacherous.' : (pass ? 'Rain falls as snow up on the mountain pass.' : 'Clear skies.');
   // In a ghost race the car list stays: by default you race in the ghost's own car (the Race the ghost button), but any
   // car below can race it instead, with your own Test Track setup. Hidden until a ghost is loaded.
   const noCars = TT_MODE === 'ghost' && !GHOST;
@@ -16162,7 +16176,7 @@ function updateTTSetup() {
   document.querySelector('#garage .cars').hidden = noCars;
 }
 $('modePick').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (b) { TT_MODE = b.dataset.mode; updateTTSetup(); } });
-$('wxPick').addEventListener('click', e => { const b = e.target.closest('[data-wx]'); if (b && !b.classList.contains('off')) { TT_RAIN = b.dataset.wx === 'rain'; updateTTSetup(); } });
+$('wxPick').addEventListener('click', e => { const b = e.target.closest('[data-wx]'); if (b && !b.classList.contains('off')) { TT_RAIN = b.dataset.wx !== 'dry'; TT_SNOW = b.dataset.wx === 'snow'; updateTTSetup(); } });
 $('todPick').addEventListener('click', e => { const b = e.target.closest('[data-tod]'); if (b && !b.classList.contains('off')) { TT_TIME = b.dataset.tod; updateTTSetup(); } });
 $('ghostLoadBtn').addEventListener('click', () => $('ghostFile').click());
 $('drvName').value = SETTINGS.driverName || '';
@@ -16360,7 +16374,7 @@ function netCtl(L, m) {
   else if (m.k === 'fin' && m.id && typeof m.time === 'number' && isFinite(m.time)) mpFin(String(m.id), m.time);
 }
 // The room: the host's track, weather and time of day
-const netRoom = () => ({map: TT_MAP, rain: TT_RAIN ? 1 : 0, tod: TT_TIME, kind: MP_ROOM.kind, laps: MP_ROOM.laps});
+const netRoom = () => ({map: TT_MAP, rain: TT_RAIN ? 1 : 0, snow: TT_SNOW, tod: TT_TIME, kind: MP_ROOM.kind, laps: MP_ROOM.laps});
 function netRoomSend() {
   if (!netOn() || !NET.host) return;
   const r = netRoom(), key = JSON.stringify(r);
@@ -16372,7 +16386,7 @@ function netRoomApply(r) {
   const moved = NET.room && NET.room.map !== r.map;
   NET.room = {map: r.map, rain: r.rain ? 1 : 0, tod: TOD[r.tod] ? r.tod : 'day'};
   MP_ROOM = {kind: r.kind === 'race' ? 'race' : 'free', laps: [1, 2, 3, 5].includes(r.laps) ? r.laps : 2};
-  TT_MAP = NET.room.map; TT_RAIN = !!NET.room.rain; TT_TIME = NET.room.tod;
+  TT_MAP = NET.room.map; TT_RAIN = !!NET.room.rain; TT_SNOW = !!NET.room.snow; TT_TIME = NET.room.tod;
   document.querySelectorAll('#mapPick button').forEach(x => x.classList.toggle('on', x.dataset.map === TT_MAP));
   if (moved) netNote(`The host moved the room to ${netMapName(TT_MAP)}. Back to the garage to follow.`);
   renderNet();
@@ -16479,7 +16493,7 @@ function mpPick(id) {
 function mpHostStart() {
   if (!netOn() || !NET.host || !NET.myCar || MP_ROOM.kind !== 'race') return;
   const grid = [{id: 'h', name: netName(), car: NET.myCar}].concat(Object.values(NET.peers).filter(P => P.pick).map(P => ({id: P.id, name: P.name, car: P.pick})));
-  const m = {k: 'start', goAt: netNow() + 6, grid, map: TT_MAP, laps: MP_ROOM.laps, rain: TT_RAIN ? 1 : 0, tod: TT_TIME};
+  const m = {k: 'start', goAt: netNow() + 6, grid, map: TT_MAP, laps: MP_ROOM.laps, rain: TT_RAIN ? 1 : 0, snow: TT_SNOW, tod: TT_TIME};
   netAll('ctl', m); mpStart(m);
 }
 function mpStart(m) {
@@ -16488,7 +16502,7 @@ function mpStart(m) {
   const mine = grid.find(g => g.id === NET.me);
   if (!mine) { netNote('A race started without you: pick a car before the host starts.'); if (!$('garage').hidden) { NET.err2 = 'A race started without you. Pick a car so you are in the next one.'; renderNet(); } return; }
   MP_RACE = {grid, map: m.map, laps: [1, 2, 3, 5].includes(m.laps) ? m.laps : 2, rain: m.rain ? 1 : 0, tod: TOD[m.tod] ? m.tod : 'day', goAt: +m.goAt - (NET.host ? 0 : NET.clockOff || 0), fin: {}, me: NET.me};
-  TT_MAP = MP_RACE.map; TT_RAIN = !!MP_RACE.rain; TT_TIME = MP_RACE.tod;
+  TT_MAP = MP_RACE.map; TT_RAIN = !!MP_RACE.rain; TT_SNOW = !!MP_RACE.snow; TT_TIME = MP_RACE.tod;
   LESSON = null; CAREER_CAR = null; RACE = null; GHOST_RACE = false; EVT = -1;
   const keep = MP_RACE; chooseCar(mine.car); MP_RACE = keep;
 }
@@ -16564,8 +16578,8 @@ function renderNet() {
   const racers = 1 + others.filter(P => P.pick).length, waitFor = others.filter(P => !P.pick).length;
   const what = race
     ? (NET.myCar ? `Your car: <b>${netEsc(carLabel(NET.myCar))}</b>. Pick another below to change it.` : '<b>Pick your car below</b> to be on the grid.')
-      + (NET.host ? '' : ` The host starts the race: ${netEsc(netMapName(TT_MAP))}, ${MP_ROOM.laps} ${MP_ROOM.laps === 1 ? 'lap' : 'laps'}${TT_RAIN ? ', rain' : ''}.`)
-    : (NET.host ? 'Everyone picks a car below and drives on your track, wherever they like.' : `Free roam on <b>${netEsc(netMapName(TT_MAP))}</b>${TT_RAIN ? ', rain' : ''}: pick a car below and drive.`);
+      + (NET.host ? '' : ` The host starts the race: ${netEsc(netMapName(TT_MAP))}, ${MP_ROOM.laps} ${MP_ROOM.laps === 1 ? 'lap' : 'laps'}${TT_RAIN ? (TT_SNOW ? ', snow' : ', rain') : ''}.`)
+    : (NET.host ? 'Everyone picks a car below and drives on your track, wherever they like.' : `Free roam on <b>${netEsc(netMapName(TT_MAP))}</b>${TT_RAIN ? (TT_SNOW ? ', snow' : ', rain') : ''}: pick a car below and drive.`);
   const start = NET.host && race ? `<div class="net-start"><button type="button" class="tt-btn" data-net="start" ${NET.myCar ? '' : 'disabled'}>Start race (${racers} ${racers === 1 ? 'car' : 'cars'})</button>
       ${!NET.myCar ? '<span class="tt-hint"> Pick your own car first.</span>' : waitFor ? `<span class="tt-hint"> ${waitFor} still choosing: they sit this one out if you start now.</span>` : ''}</div>` : '';
   box.innerHTML = `<div class="net-room"><div class="net-row"><span>Room code <b class="net-code">${netEsc(NET.code)}</b></span><button type="button" class="tt-btn" data-net="leave">Leave</button></div>
@@ -17048,7 +17062,7 @@ for (const se of SERIES) {
   if (se.reward && se.reward.cash) se.reward.cash = Math.round(se.reward.cash * PRIZE_SCALE / 50) * 50;
 }
 const EVENTS = SERIES.flatMap(se => se.events.map(ev => Object.assign({series: se}, ev)));
-const mapLabel = ev => (ev.rain ? (ev.map === 'pass' || ev.map === 'passR' ? 'In the snow: ' : 'In the rain: ') : '') + mapLabelDry(ev);
+const mapLabel = ev => (ev.rain ? (isSnowEv(ev) ? 'In the snow: ' : 'In the rain: ') : '') + mapLabelDry(ev);
 const mapLabelDry = ev => ev.map === 'strip' ? (ev.dist === HALF ? 'Drag strip, a half mile' : 'Drag strip, a quarter mile')
   : `${{circuit: 'Circuit', circuitR: 'Circuit, reversed', short: 'Club circuit', shortR: 'Club circuit, reversed', plot: 'Parking lot autocross', plotR: 'Parking lot autocross, reversed', dirt: 'Dirt scramble course', rally: 'Gravel rally stage', rallyR: 'Gravel rally stage, reversed', forest: 'Autumn forest stage', forestR: 'Autumn forest stage, reversed', notch: 'Old Notch Road, start to finish', notchR: 'Old Notch Road, finish to start', oval: 'Speedway oval', ovalR: 'Speedway oval, reversed', airfield: 'Airfield circuit', pass: 'Mountain pass', passR: 'Mountain pass, reversed', night: 'Midnight City', nightR: 'Midnight City, reversed', trail: 'Boulder Canyon rock trail'}[ev.map]}, ${ev.laps} ${ev.laps === 1 ? 'lap' : 'laps'}`;
 // Prize shares for 1st, 2nd and 3rd. A drag race is one on one, so second there is just the loser: a small consolation.
@@ -17116,7 +17130,7 @@ function makeField(ev, me) {
     const skill = Math.min(0.99, se.skill + Math.random() * 0.07);
     const paints = PAINTS.filter(q => q[1]);
     // On the dirt course they keep only their dirt share of grip (an ATC's balloon tires keep nearly all of it)
-    const mu = (C.grip ? C.grip[0] : 0.95) * (isDirtMap(ev.map) ? C.offGrip || 0.62 : 1) * (ev.rain ? 0.74 : 1);   // wet roads: their road tires keep about 74%
+    const mu = (C.grip ? C.grip[0] : 0.95) * (isDirtMap(ev.map) ? C.offGrip || 0.62 : 1) * (ev.rain ? (isSnowEv(ev) ? 0.42 : 0.74) : 1);   // wet roads (snow: about 42%): their road tires keep about 74%
     return {name: names[i], r, skill, glow: NEON[i % NEON.length], body: r.body, paint: Math.random() < 0.5 ? r.paint : paints[Math.floor(Math.random() * paints.length)][1],
       // Average power through the gears is about two thirds of peak; a quicker driver uses more of it
       // (aiPower: a series whose field runs built machines, like the Diesel Drag's tuned Cummins)
@@ -17142,6 +17156,7 @@ function startEvent(i) {
   S.engineOn = true; S.rpm = CFG.idle; S.started = true;   // on the grid with the engine running
   S.tod = ev.tod || 'day';   // the time of day (a timed run or ghost race carries the garage's)
   lightsInit();
+  S.snow = !!(ev.rain && ev.snow);
   S.rain = ev.rain || 0;   // a wet race: less grip for everyone (see tireGrip), spray and rain on screen
   camS = null; THR_HOLD = null; CLU_HOLD = null; DUST.length = 0; EXHAUST.length = 0;
   $('log').innerHTML = '';
@@ -17797,7 +17812,10 @@ const STORY_SCENES = {
 // bend (at 80% of the car's braking, so keyboard stops make it), and your own speed carried forward along the line
 // as if you stayed flat out, so the red starts exactly where you would have to brake at the speed you are doing.
 const RL = {key: null, n: 0, ds: 2, x: null, y: null, vk: null, envKey: null, envF: null, envB: null, col: null};
-const hasRacingLine = () => !(isWorld() || MAP_KIND === 'lot' || MAP_KIND === 'suburb' || MAP_KIND === 'willow' || MAP_KIND === 'city' || MAP_KIND === 'strip' || MAP_KIND === 'trail' || isFreewayMap());
+const lineless = k => k === 'lot' || k === 'suburb' || k === 'willow' || k === 'city' || k === 'strip' || k === 'trail' || k === 'freeway';
+// In the open world: the line of the track region the car is in (none on the county roads or in the towns)
+const worldLineRegion = () => { const C = WORLD && WORLD.ctx; return C && C !== WORLD.link && C.kind && !lineless(C.kind) ? C : null; };
+const hasRacingLine = () => isWorld() ? !!worldLineRegion() : !(lineless(MAP_KIND) || isFreewayMap());
 const racingLineOn = () => SETTINGS.line !== 'off' && hasRacingLine() && LESSON === null && RACE === null;
 function buildRacingLine() {
   const L = ROUTE_LEN, loop = !ROUTE_OPEN, night = isNightMap();
@@ -17882,10 +17900,16 @@ function racingEnvelope(lim) {
   }
   Object.assign(RL, {envKey: key, envF: F, envB: B, vk});
 }
+const RL_CACHE = new Map();
 const RL_COLS = [[60, 214, 76], [244, 208, 52], [238, 62, 46]];   // green, yellow, red
 function drawRacingLine() {
   const key = MAP_KIND + ':' + CFG.RW + ':' + ROUTE_LEN.toFixed(1);
-  if (RL.key !== key) { RL.key = key; buildRacingLine(); }
+  if (RL.key !== key) {   // (each track's line is kept, so driving between the open world's tracks never rebuilds one)
+    if (RL.key) RL_CACHE.set(RL.key, Object.assign({}, RL));
+    const c = RL_CACHE.get(key);
+    if (c) Object.assign(RL, c); else { RL.key = key; buildRacingLine(); }
+    RL.key = key;
+  }
   if (!RL.n) return;
   const lim = racingLimits(); racingEnvelope(lim);
   const n = RL.n, u = nearestArc(S.x, S.y), p = pointAt(u);
