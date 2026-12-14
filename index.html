@@ -17093,7 +17093,7 @@ function makeEngineDSP() {
   // resisting as the piston rises, springing back after the top at 72% (the rest leaks past the rings and heats the walls)
   const compG = x => Math.sin(Math.PI * x) * Math.exp(-(x / 0.38) * (x / 0.38)) * (x > 0 ? 0.72 : 1) * 1.6;
   const CMP_K = 1.2;     // a compression's size against the engine's friction (comp 1, four cylinders)
-  const ST_GAIN = 0.014;  // the starter motor's level against the engine's pulses (real cranking is about as loud as idle)
+  const ST_GAIN = 0.037;  // the starter motor's level against the engine's pulses (real cranking is about as loud as idle)
 
   return class EngineDSP {
     constructor(fs) {
@@ -17643,10 +17643,11 @@ function makeEngineDSP() {
           this.phC += comHz / fs; if (this.phC > 1) this.phC -= 1;
           this.phM += toothHz / fs; this.phS += sunHz / fs;
           const wn = this.rand() * 2 - 1;
+          // (teeth never land evenly, being worn and loose; evenly spaced knocks made a sliding pitch, which squeaked)
           // each ring-gear tooth: a burst of noise of random strength and length (no two alike, so no pitch whistles)
-          if (this.phM >= 1) { this.phM -= 1 + 0.08 * (this.rand() - 0.5); this.mHit = 0.4 + 1.2 * this.rand(); this.mDec = Math.exp(-1 / (fs * (0.00035 + 0.0006 * this.rand()))); }
+          if (this.phM >= 1) { this.phM -= 1 + 0.3 * (this.rand() - 0.5); this.mHit = 0.4 + 1.2 * this.rand(); this.mDec = Math.exp(-1 / (fs * (0.00035 + 0.0006 * this.rand()))); }
           if (this.phS >= 1) { this.phS -= 1 + 0.1 * (this.rand() - 0.5); this.sHit = 0.3 + 0.5 * this.rand(); }
-          const strike = this.mDec !== this.mDecWas ? this.mHit * 7 : 0; this.mDecWas = this.mDec;   // the knock itself, at the moment of each tooth
+          const strike = this.mDec !== this.mDecWas ? this.mHit * 2 : 0; this.mDecWas = this.mDec;   // the knock itself, at the moment of each tooth
           const hit = strike + wn * this.mHit * 0.6 + 0.35 * wn * this.sHit;
           this.mHit *= this.mDec; this.sHit *= 0.93;
           let ring = 0.3 * hit;
@@ -17657,7 +17658,7 @@ function makeEngineDSP() {
           // the solenoid: a hard metallic click as the plunger slams in (and a lighter one as it drops out)
           if (this.solS >= 0) {
             const t = this.solS / fs;
-            st += this.solA * 1.4 * wn * Math.exp(-t / 0.0012) + this.solA * 0.8 * Math.sin(t * 2 * Math.PI * 1900) * Math.exp(-t / 0.005);
+            st += this.solA * 0.53 * wn * Math.exp(-t / 0.0012) + this.solA * 0.3 * Math.sin(t * 2 * Math.PI * 1900) * Math.exp(-t / 0.005);   // (scaled to the starter's level)
             if (++this.solS > 0.04 * fs) this.solS = -1;
           }
           // nothing much under 300 Hz
