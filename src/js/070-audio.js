@@ -320,10 +320,12 @@ function makeEngineDSP() {
         // driven from outside (the game): its revs, load, limiter and boost are used as they come
         this.cut = !!this.cutExt;
         te = this.cut ? 0 : this.loadT;
+        // the starter runs every block, so it hears the key let go and its pinion drops out of the ring gear even once
+        // the engine is running (skipping it then left the gear rattling at the engine's revs)
+        const net = this.crankStep(dt);
         if (this.off) {
           // the game's engine is off: the voice turns the crank itself (the starter while keyOn, the compressions, and
           // running down after a switch-off), so the chug lines up with its own cylinders; the game decides the catch
-          const net = this.crankStep(dt);
           this.rpm = Math.max(0, this.rpm + (net - p.revDown * (0.25 + 0.75 * this.rpm / p.redline) * 2 * (1 + 0.6 * p.cold)) * dt);
           this.catchK = 1;
         } else {
@@ -514,8 +516,8 @@ function makeEngineDSP() {
       // loud as the motor labors into each compression, quiet as it is let off (real starters swell 6-16 dB a pulse)
       const swell = clamp(1 + 3 * (curK - this.stCurS) / Math.max(0.1, this.stCurS), 0.3, 2);
       const ampT = this.pinIn ? (0.04 + this.stCurS) ** 1.6 * swell * Math.min(1, spdK * 3) * (this.over ? 0.4 : 1) : 0;
-      const resF = red ? [620, 1080, 1750, 2700] : [500, 880, 1450, 2300], resW = [1.1, 0.75, 0.4, 0.2];
-      const hpA = Math.exp(-2 * Math.PI * 300 / fs), lpA = 1 - Math.exp(-2 * Math.PI * 3800 / fs), ampK = 1 - Math.exp(-1 / (0.006 * fs));
+      const resF = red ? [540, 880, 1350, 2100] : [450, 740, 1150, 1800], resW = [1.2, 0.95, 0.4, 0.12];
+      const hpA = Math.exp(-2 * Math.PI * 300 / fs), lpA = 1 - Math.exp(-2 * Math.PI * 2800 / fs), ampK = 1 - Math.exp(-1 / (0.006 * fs));
       const stG = ST_GAIN * p.stVol * (mic === 'bay' ? 1 : mic === 'cabin' ? 1.8 : 0.8);   // (the cabin's filter takes most of its edge, so it starts louder there)
       for (let k = 0; k < n; k++) {
         this.crank += dps; if (this.crank >= cyc) this.crank -= cyc;
@@ -637,9 +639,9 @@ function makeEngineDSP() {
           const hit = strike + wn * this.mHit * 0.6 + 0.35 * wn * this.sHit;
           this.mHit *= this.mDec; this.sHit *= 0.93;
           let ring = 0.3 * hit;
-          for (let j = 0; j < 4; j++) ring += resW[j] * this.stRes[j].tick(hit, resF[j], 0.45, fs);
+          for (let j = 0; j < 4; j++) ring += resW[j] * this.stRes[j].tick(hit, resF[j], 0.8, fs);   // (wide: a gear's clatter, not a ringing tone)
           // the brushes on the commutator: scraping noise, sharper as each bar passes
-          const brush = this.brushF.tick(wn * (this.phC < 0.3 ? 1 : 0.35), red ? 2100 : 1800, 0.9, fs) * 0.7;
+          const brush = this.brushF.tick(wn * (this.phC < 0.3 ? 1 : 0.35), red ? 1500 : 1300, 1.1, fs) * 0.5;
           st = (ring * 1.6 + brush) * this.stAmp;
           // the solenoid: a hard metallic click as the plunger slams in (and a lighter one as it drops out)
           if (this.solS >= 0) {
