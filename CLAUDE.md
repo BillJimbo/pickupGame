@@ -386,6 +386,9 @@ built at the end of `worldBuild`) hook into 360: `padElev` (in `worldElev`), `pa
 Driving: `s3Drive(car, place)` (a career drive on the world map, starting at the place); T (action `enter`) in a
 place's yellow box goes in; Backspace goes home (290); a dead engine is towed home (080); no overlay at the start (260).
 New room shader patterns in 407: 15/16 corrugated steel along x/y, 17 polished tile, 18 lit screen.
+Races: RaceDay on the computer (`S3_RACES`, `CAREER.signup`); the sign-in tent at the Fairground (`s3Fair`, cached
+on `WORLD.fair`); a story race is `EVT === -2` with `SM3.race` as its event (400's `startEvent`/`finishEvent`, 290's
+Backspace and `quitRace`), run on the standalone dirt map, then `s3AfterRace` drives you back out at the Fairground.
 
 ## Performance
 
