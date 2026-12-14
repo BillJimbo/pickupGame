@@ -265,6 +265,7 @@ tiers fit (`cosmFits`; unfitting tiers show dimmed). No cosmetics: bikes, trikes
 | Bumper (`bumper`) | bull bar 25 kg (push bar 15 kg on a car); steel bumper and winch 70 kg (trucks) | weight on the nose |
 | Mud flaps (`flaps`) | mud flaps 2 kg; rally flaps 3 kg | tiny drag |
 | Window tint (`tint`) | light / dark / limo | the glass color in every renderer and the card |
+| Top (`top`, last in `COSM_CATS`) | free, looks only, each car its own list (`COSM_TOPS`, `404-tops.js`): soft top up (VW Cabriolet, Cabrio, Greta, Miata, C1), hardtop (Miata, C1 in white), T-tops out (300ZX, Camaro, MR2, BRAT, C3), roof off (C4-C7), top off (first 4Runner), soft top / topless (FJ40), topless (FJ25) | each option is a hidden copy of the car (`<id>_t<n>`, a non-enumerable `CARS` key) with its box parts and smooth profile changed; `cosmBuild` gives its `topId`, `drawModelOf` draws it (standing in as `CFG.body` for the draw), and the cards, photos and shop use it. `noRack` options drop the roof rack. The cockpit stays the car's own |
 
 Physics (`applyCosmetics`, called at the end of `applyMods`, so the career's `applyCarDefaults` -> `applyMods` ->
 `applyCareerCar` order and `carStats`' snapshot both see it): each part's mass at its own place moves `CFG.mass`, `a`/`b`

@@ -319,7 +319,7 @@ function marketPhoto(l, r, opt = {}) {
   const room = opt.garage ? 220 : 192, k = Math.min(room / (vx1 - vx0), 82 / (vy1 - vy0), 2.4), W = (vx1 - vx0) * k, H = (vy1 - vy0) * k, gy = 116, cx = (opt.garage ? 10 : 8) + (room - W) / 2;
   // With Car models: Realistic, the smooth body's side view goes over the box drawing (396-card-shots.js), framed to the
   // same box, so the marks land on it as before; until it is rendered the box drawing shows under it
-  const smTag = mktShotTag(r.body, paint, vx0, vy0, vx1 - vx0, vy1 - vy0), smReady = / href="/.test(smTag);
+  const smTop = car.parts && r.body && cosmCapable(r.body) ? cosmBuild(r.body, car.parts) : null, smTag = mktShotTag((smTop && smTop.topId) || r.body, paint, vx0, vy0, vx1 - vx0, vy1 - vy0), smReady = / href="/.test(smTag);
   if (smTag) car = car.replace(/(<svg[^>]*>)([\s\S]*)<\/svg>$/, (_, open, body) => smReady ? open + '</svg>' : `${open}<g class="sm-box">${body}</g></svg>`);
   car = car.replace(/viewBox="[^"]*"/, `viewBox="${vx0.toFixed(1)} ${vy0.toFixed(1)} ${(vx1 - vx0).toFixed(1)} ${(vy1 - vy0).toFixed(1)}"`)
     .replace('<svg ', `<svg x="${cx.toFixed(1)}" y="${(gy - (92 - vy0) * k).toFixed(1)}" width="${W.toFixed(1)}" height="${H.toFixed(1)}" `).replace(/<\/svg>$/, smTag + marks.join('') + '</svg>');

@@ -146,7 +146,7 @@ function noteUnlocks() {
 function ttUnlocks() { if (!CAREER) careerLoad(); return CAREER.unlocks; }
 const carUnlocked = id => DEV || id === 'pickup' || ttUnlocks().cars.includes(id);
 function partUnlocked(id, key, val) {
-  if (DEV || !val || val === 'none' || val === id || (key === 'box' && val === factoryBox(id))) return true;   // stock is always there
+  if (DEV || !val || val === 'none' || val === id || key === 'top' || (key === 'box' && val === factoryBox(id))) return true;   // stock is always there (and the free tops)
   return ((ttUnlocks().parts[id] || {})[key] || []).includes(val);
 }
 // The Test Track mods for a car, with anything not unlocked put back to stock

@@ -98,7 +98,10 @@ const COSM_TIERS = {
     {name: 'Clear glass', stat: 'Factory', note: 'Plain factory glass.'},
     {name: 'Light tint', stat: 'Looks only', note: 'A light film: a cooler cabin and less glare.', price: 120, kg: 0.5, glass: '#0c1116', svg: '#1d252e'},
     {name: 'Dark tint', stat: 'Looks only', note: 'A dark film. Hard to see in.', price: 200, kg: 0.5, glass: '#070a0d', svg: '#141a20'},
-    {name: 'Limo tint', stat: 'Looks only', note: 'Five percent film. Nobody sees in, and at night you can barely see out.', price: 260, kg: 0.5, glass: '#030405', svg: '#0b0d10'}]}
+    {name: 'Limo tint', stat: 'Looks only', note: 'Five percent film. Nobody sees in, and at night you can barely see out.', price: 260, kg: 0.5, glass: '#030405', svg: '#0b0d10'}]},
+  // The top: only for cars that came with one to put up or take off (COSM_TOPS, 404-tops.js), each with its own list
+  // of options, all free and looks only. These entries are placeholders; cosmTierOf gives the car's own.
+  top: {name: 'Top', icon: 'top', tiers: [{name: 'As modeled'}, {name: 'Option 1'}, {name: 'Option 2'}, {name: 'Option 3'}]}
 };
 const COSM_CATS = Object.keys(COSM_TIERS);
 const COSM_GEOM = new Map(), COSM_BODY = new Map(), COSM_BUILT = new Map();
@@ -180,17 +183,21 @@ function cosmFits(id, cat, n) {
     case 'rack': return G.roof && !G.rackTop && (n < 4 || tr);
     case 'hood': return B.front && G.hoodLen >= 0.6;
     case 'bumper': return n === 2 ? tr : tr || B.kind === 'car';
+    case 'top': return !!COSM_TOPS[id] && n < COSM_TOPS[id].length;
   }
   return true;
 }
 const cosmCatsFor = id => cosmCapable(id) ? COSM_CATS.filter(c => COSM_TIERS[c].tiers.some((t, n) => n && cosmFits(id, c, n))) : [];
 // A tier as it suits this car (its alt for the body type, if it has one)
 function cosmTierOf(id, cat, n) {
+  if (cat === 'top') { const o = (COSM_TOPS[id] || [])[n]; return o ? {name: o.name, stat: 'Free, looks only', note: o.note, price: 0} : COSM_TIERS.top.tiers[n]; }
   const t = COSM_TIERS[cat].tiers[n], B = cosmBody(id);
   if (!t || !t.alt || !B) return t;
   const a = t.alt[B.kind] || (B.truck && t.alt.truck) || (cosmGeom(id).hatch && t.alt.hatch);
   return a ? Object.assign({}, t, a) : t;
 }
+// The tiers a category shows for a car (a top lists only the car's own options)
+const cosmTierCount = (id, cat) => cat === 'top' ? (COSM_TOPS[id] || [0]).length : COSM_TIERS[cat].tiers.length;
 // The tier fitted in a mod set (0 if none, or if it does not fit this car)
 const cosmTier = (id, m, cat) => { const n = tierOf(m && m[cat]); return n > 0 && cosmFits(id, cat, n) ? n : 0; };
 // The tiers fitted as a string of digits in COSM_CATS order ('' when stock): the build's key and the online packet
@@ -212,6 +219,7 @@ function cosmBuild(id, m) {
   if (X) return X;
   const G = cosmGeom(id), B = cosmBody(id), r0 = G.r, t = {}, tn = {};
   COSM_CATS.forEach((c, i) => { tn[c] = +sig[i]; t[c] = tn[c] ? cosmTierOf(id, c, tn[c]) : null; });
+  if (tn.top && COSM_TOPS[id][tn.top].noRack) { tn.rack = 0; t.rack = null; }   // (nothing to bolt a rack to with the top off)
   const rim = t.rims || {}, fl = t.flares || {}, rd = t.ride || {};
   const rr = rim.rr || 1, r1 = r0 * rr, dzS = rd.dz || 0, rideDz = dzS + r1 - r0, R = Math.max(r0, r1);
   const dv = (fl.track || 0) + (rim.track || 0), dtw = (fl.tw || 0) + (rim.tw || 0);
@@ -343,7 +351,8 @@ function cosmBuild(id, m) {
     ws = {r: r1, w: dtw ? G.tw + dtw : 0, track: dv};
     if (rim.style) Object.assign(ws, {style: rim.style, spokes: rim.spokes || 5, hub: rim.hub, n: rim.n || 8, face: rim.face || 0.62});
   }
-  X = {key, sig, t, tn, G, B, items, r1, rr, dzS, dv, dtw, cosmKey: key, cosmParts: parts.length ? parts : null, rideDz, wheelStyle: ws,
+  const topId = tn.top && COSM_TOPS[id] && COSM_TOPS[id][tn.top] ? COSM_TOPS[id][tn.top].id : null;   // (the car drawn with its top changed)
+  X = {key, sig, t, tn, G, B, items, r1, rr, dzS, dv, dtw, topId, cosmKey: key, cosmParts: parts.length ? parts : null, rideDz, wheelStyle: ws,
     glass: t.tint ? t.tint.glass : null, glassSvg: t.tint ? t.tint.svg : null};
   if (COSM_BUILT.size > 300) COSM_BUILT.clear();
   COSM_BUILT.set(key, X);
@@ -400,7 +409,7 @@ function applyCosmetics(id, m) {
   // The eye and the wading depth go up and down with the body
   if (X.rideDz) { CFG.eyeH = (CARS[id].eyeH || CAM_H) + X.rideDz; if (CFG.wade) CFG.wade += X.rideDz; }
   if (t.hood && t.hood.cool && !CFG.electric) CFG.coolDrop = (CFG.coolDrop || 0) + t.hood.cool;
-  Object.assign(CFG, {cosmParts: X.cosmParts, cosmKey: X.cosmKey, rideDz: X.rideDz, wheelStyle: X.wheelStyle, glass: X.glass});
+  Object.assign(CFG, {cosmParts: X.cosmParts, cosmKey: X.cosmKey, rideDz: X.rideDz, wheelStyle: X.wheelStyle, glass: X.glass, topId: X.topId});
   CFG.modNames = (CFG.modNames || []).concat(cosmNames(id, m));
 }
 // Another car's look (a ghost's, an online player's): the drawing fields, or null
@@ -416,7 +425,8 @@ function cosmUnpack(id, s) {
 // A copy of a car for sideSvg with its cosmetic parts on (the body moved by the ride height, the extra parts, the
 // wheels and the glass); just the car in its paint when nothing is fitted
 function cosmView(id, m, paint) {
-  const car = CARS[id], base = paint ? Object.assign({}, car, {paint}) : car, X = car && car.shape && cosmBuild(id, m);
+  const car0 = CARS[id], X0 = car0 && car0.shape && cosmBuild(id, m), car = X0 && X0.topId ? CARS[X0.topId] : car0;   // (a top changed: its copy)
+  const base = paint ? Object.assign({}, car, {paint}) : car, X = X0;
   if (!X) return base;
   const sh = car.shape, dz = X.rideDz, up = p => [p[0], p[1], p[2], p[3], p[4], p[5] + dz, p[6] + dz];
   const parts = sh.parts.map(p => p[0] === 'wc' ? p : up(p)).concat(X.cosmParts ? X.cosmParts.map(up) : []), ws = X.wheelStyle;
@@ -491,7 +501,7 @@ function cosmBox(box) {
   const id = box.dataset.cosmcar, m = ttMods(id), kind = COSM_KIND_NAME[cosmBody(id).kind];
   const rows = cosmCatsFor(id).map(cat => {
     const T = COSM_TIERS[cat], cur = cosmTier(id, m, cat), shown = TT_CINFO.has(id + ':' + cat);
-    const tiers = T.tiers.map((_, n) => ({n, tv: cosmTierOf(id, cat, n), fits: cosmFits(id, cat, n), open: partUnlocked(id, cat, n)}));
+    const tiers = T.tiers.slice(0, cosmTierCount(id, cat)).map((_, n) => ({n, tv: cosmTierOf(id, cat, n), fits: cosmFits(id, cat, n), open: partUnlocked(id, cat, n)}));
     return `<div class="tt-part"><svg class="ic"><use href="#ic-${T.icon}"/></svg><span>${T.name}</span><div class="tt-chips">` +
       tiers.map(o => `<button type="button" class="t${o.n}${o.n === cur ? ' on' : ''}" data-ctier="${cat}:${o.n}" title="${cbEsc(o.tv.name + ': ' + (!o.fits ? 'does not fit a ' + kind : !o.open ? 'locked, buy it in the career' : o.tv.stat))}"${o.fits && o.open ? '' : ' disabled'}>${o.n || 'S'}</button>`).join('') +
       `<button type="button" class="tt-more${shown ? ' on' : ''}" data-cmore="${cat}" title="What each one does" aria-expanded="${shown}">i</button></div></div>` +
@@ -546,8 +556,8 @@ function cosmShopHtml(car) {
   const wingAt = B.kind === 'pickup' && G.bed ? A(G.uBack + 0.05, G.bed.top + 0.02) : B.truck || G.hatch ? A(G.ru0, G.roofZ) : A(G.uBack + 0.15, G.deckZ + 0.05);
   const anc = {wing: wingAt, splitter: A(G.uMax, G.lowF), skirts: A(G.mid + 0.3, G.sill), flares: A(G.uF + G.r * 0.6, 2 * G.r + 0.03), ride: A(G.mid - 0.3, G.sill),
     rims: A(G.uR, r1, true), rack: A((G.ru0 + G.ru1) / 2, G.roofZ + 0.05), hood: A(G.wsU + 0.4, G.hoodAt(G.wsU + 0.4)), bumper: A(G.uMax, (G.lowF + G.noseTop) / 2),
-    flaps: A(G.uR - r1 * 1.1, G.r * 0.9), tint: A(G.wsU - 0.45, G.roof ? G.roofZ - 0.2 : G.H - 0.15)};
-  const tile = c => { const T = COSM_TIERS[c], lv = cosmTier(id, p, c), max = T.tiers.length - 1;
+    flaps: A(G.uR - r1 * 1.1, G.r * 0.9), tint: A(G.wsU - 0.45, G.roof ? G.roofZ - 0.2 : G.H - 0.15), top: A(G.wsU - 0.8, G.roof ? G.roofZ : G.H - 0.1)};
+  const tile = c => { const T = COSM_TIERS[c], lv = cosmTier(id, p, c), max = cosmTierCount(id, c) - 1;
     return `<button type="button" class="bs-cat t${lv}${c === CR_COSM_CAT ? ' on' : ''}" data-act="ccat" data-cat="${c}" data-anchor="${anc[c].map(v => v.toFixed(1)).join(',')}">
       ${ic(T.icon)}<span class="txt"><b>${T.name}</b><span class="sub">${cosmTierOf(id, c, lv).name}</span>${pips(lv, max)}</span></button>`; };
   const side = cats.map(c => ({c, x: anc[c][0], y: anc[c][1]})).sort((a, b) => a.x - b.x), half = Math.ceil(side.length / 2);
@@ -556,13 +566,13 @@ function cosmShopHtml(car) {
     <div class="car">${svg}<div class="lift"></div></div><div class="col r">${colR.map(o => tile(o.c)).join('')}</div><svg class="arrows"></svg></div>`;
   // The chosen category's tiers: stock and anything owned go on free, the rest is bought (and kept)
   const cat = CR_COSM_CAT, T = COSM_TIERS[cat], owned = ownedOf(car, cat), cur = cosmTier(id, p, cat);
-  const cards = T.tiers.map((_, n) => {
+  const cards = T.tiers.slice(0, cosmTierCount(id, cat)).map((_, n) => {
     const tv = cosmTierOf(id, cat, n), fits = cosmFits(id, cat, n), have = !n || owned.includes(n), price = (tv.price || 0) * tm, fitted = cur === n;
     const action = fitted ? '<span class="bs-fitted">Fitted</span>' : !fits ? `<span class="sub">Does not fit a ${COSM_KIND_NAME[B.kind]}</span>`
       : have ? `<button class="cr-btn ghost" data-act="cosm" data-key="${cat}:${n}">${n ? 'Fit (owned)' : 'Refit stock'}</button>`
       : `<button class="cr-btn" data-act="cosm" data-key="${cat}:${n}"${CAREER.money >= price ? '' : ' disabled'}>${fmt$(price)}</button>`;
     return `<div class="bs-tier t${n}${fitted ? ' fit' : ''}"${fits ? '' : ' style="opacity:0.45"'}>
-      <div class="cr-row"><span class="lv">${n ? 'OPTION ' + n : 'STOCK'}</span>${n ? pips(n, T.tiers.length - 1) : ''}</div>
+      <div class="cr-row"><span class="lv">${n ? 'OPTION ' + n : 'STOCK'}</span>${n ? pips(n, cosmTierCount(id, cat) - 1) : ''}</div>
       ${ic(T.icon, 'big')}<b>${tv.name}</b><span class="stat">${tv.stat || ''}</span><span class="sub">${tv.note || ''}</span>
       <div class="cr-row" style="margin-top:auto">${action}</div></div>`;
   }).join('');

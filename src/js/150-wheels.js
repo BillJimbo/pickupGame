@@ -133,9 +133,12 @@ function rigidPt(R, u, v, z, pt = 0) {
 // On Realistic (WebGL) any car that can take one is drawn as a smooth body (smoothDrawCar, 203-smooth-gl.js), unless it
 // is too far or over the cap; otherwise its boxes. opt: another car's mods for the smooth body (see smoothDrawCar).
 function drawModelOf(b, opt) {
+  COSM_DRAW = opt || (DRAW_PLAYER && !SHOWCASE ? CFG : null);   // (cosmetic mods: read by the box model and the lamps)
+  // A top put up or taken off (404-tops.js): draw its copy of the car, standing in as the body for the moment
+  const top = COSM_DRAW && COSM_DRAW.topId, keepBody = CFG.body;
+  if (top && CARS[top] && CARS[top].topOf === b) { if (CFG.body === b) CFG.body = top; b = top; }
   const night = isNightMap() && !SHOWCASE, C = CARS[b];
   RIGID = rigidPlane(b);
-  COSM_DRAW = opt || (DRAW_PLAYER && !SHOWCASE ? CFG : null);   // (cosmetic mods: read by the box model and the lamps)
   if (night) NIGHT_K = nightCarLevel(S.x, S.y);   // (Midnight City: the parts darken, and its lamps come on)
   if (SETTINGS.models === 'real' && GLC.rec && smoothDrawCar(b, opt)) { /* recorded: drawn by glsRender with the scenery */ }
   else if (C && C.shape) queued(() => drawShapeModelRaw(C));
@@ -143,7 +146,7 @@ function drawModelOf(b, opt) {
   else drawTruckModel();
   if (night) { NIGHT_K = null; drawCarLights(b); }
   else if (!SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? S.lightsOn || (NIGHT_CAR && NIGHT_CAR.brake) : isDusk())) drawCarLights(b, true);   // (glowing over the time of day's grade)
-  RIGID = null; COSM_DRAW = null;
+  RIGID = null; COSM_DRAW = null; CFG.body = keepBody;
 }
 // The player's car from outside, whichever it is
 function drawPlayerCar() { BODY_PITCH = S.pitch; DRAW_PLAYER = true; LIFT = S.sb ? 0 : S.hz || 0; RIDE = S.sb || null; NIGHT_CAR = {brake: S.brake > 0.1}; drawModelOf(CFG.body); RIDE = null; NIGHT_CAR = null; LIFT = 0; DRAW_PLAYER = false; BODY_PITCH = 0; }

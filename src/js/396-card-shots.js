@@ -125,7 +125,7 @@ function shotWork() {
     const t = shotTargets().find(q => q.id === id && q.svg), vb = t && t.svg.viewBox && t.svg.viewBox.baseVal;
     const w = Math.round(((vb && vb.width) || 240) * 2), h = Math.round(((vb && vb.height) || 110) * 2);
     let url = null;
-    try { url = smShot(id, paint, w, h, cosmBuild(id, m)); } catch (e) { console.warn('Card picture for ' + id + ' failed:', e && e.message); }
+    try { { const X = cosmBuild(id, m); url = smShot((X && X.topId) || id, paint, w, h, X); } } catch (e) { console.warn('Card picture for ' + id + ' failed:', e && e.message); }
     if (!url) { SHOT.queue.length = 0; return; }   // (no WebGL: the box pictures stay)
     if (SHOT.cache.size > 300) SHOT.cache.clear();
     SHOT.cache.set(key, url);

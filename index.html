@@ -448,6 +448,7 @@ canvas.dy-cv{position:static;inset:auto;image-rendering:auto;width:100%;height:2
   <symbol id="ic-scoop" viewBox="0 0 48 48"><path d="M4 32c6-6 16-8 40-8v8z"/><path d="M18 26l4-8h12l2 6"/><path d="M24 22h8"/></symbol>
   <symbol id="ic-bullbar" viewBox="0 0 48 48"><path d="M10 40V12a4 4 0 0 1 4-4h20a4 4 0 0 1 4 4v28"/><path d="M10 22h28M10 32h28M18 8v32M30 8v32"/></symbol>
   <symbol id="ic-flap" viewBox="0 0 48 48"><circle cx="18" cy="20" r="12"/><path d="M34 14h8v26h-8z"/><path d="M34 22h8M34 30h8"/></symbol>
+  <symbol id="ic-top" viewBox="0 0 48 48"><path d="M4 36v-8l8-2 6-10h14l8 10 4 2v8z"/><path d="M18 16l-2 10M32 16l2 10"/></symbol>
   <symbol id="ic-tint" viewBox="0 0 48 48"><path d="M8 34l6-20h22l6 20z"/><path d="M14 34l12-20M22 34l10-16"/></symbol>
   <symbol id="ic-dyno" viewBox="0 0 48 48"><path d="M6 6v36h36"/><path d="M10 36c6-2 10-14 16-18s10 2 14-4"/><path d="M10 26c6 0 10-8 16-8s8 6 12 10" stroke-dasharray="3 3"/></symbol>
 </svg>
@@ -21841,9 +21842,12 @@ function rigidPt(R, u, v, z, pt = 0) {
 // On Realistic (WebGL) any car that can take one is drawn as a smooth body (smoothDrawCar, 203-smooth-gl.js), unless it
 // is too far or over the cap; otherwise its boxes. opt: another car's mods for the smooth body (see smoothDrawCar).
 function drawModelOf(b, opt) {
+  COSM_DRAW = opt || (DRAW_PLAYER && !SHOWCASE ? CFG : null);   // (cosmetic mods: read by the box model and the lamps)
+  // A top put up or taken off (404-tops.js): draw its copy of the car, standing in as the body for the moment
+  const top = COSM_DRAW && COSM_DRAW.topId, keepBody = CFG.body;
+  if (top && CARS[top] && CARS[top].topOf === b) { if (CFG.body === b) CFG.body = top; b = top; }
   const night = isNightMap() && !SHOWCASE, C = CARS[b];
   RIGID = rigidPlane(b);
-  COSM_DRAW = opt || (DRAW_PLAYER && !SHOWCASE ? CFG : null);   // (cosmetic mods: read by the box model and the lamps)
   if (night) NIGHT_K = nightCarLevel(S.x, S.y);   // (Midnight City: the parts darken, and its lamps come on)
   if (SETTINGS.models === 'real' && GLC.rec && smoothDrawCar(b, opt)) { /* recorded: drawn by glsRender with the scenery */ }
   else if (C && C.shape) queued(() => drawShapeModelRaw(C));
@@ -21851,7 +21855,7 @@ function drawModelOf(b, opt) {
   else drawTruckModel();
   if (night) { NIGHT_K = null; drawCarLights(b); }
   else if (!SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? S.lightsOn || (NIGHT_CAR && NIGHT_CAR.brake) : isDusk())) drawCarLights(b, true);   // (glowing over the time of day's grade)
-  RIGID = null; COSM_DRAW = null;
+  RIGID = null; COSM_DRAW = null; CFG.body = keepBody;
 }
 // The player's car from outside, whichever it is
 function drawPlayerCar() { BODY_PITCH = S.pitch; DRAW_PLAYER = true; LIFT = S.sb ? 0 : S.hz || 0; RIDE = S.sb || null; NIGHT_CAR = {brake: S.brake > 0.1}; drawModelOf(CFG.body); RIDE = null; NIGHT_CAR = null; LIFT = 0; DRAW_PLAYER = false; BODY_PITCH = 0; }
@@ -24186,6 +24190,7 @@ function glcUpload() {
 //               glass left between two pillars is quarter glass).
 //               mat: the roof's and pillars' material ('paint'; 'cloth' for a soft top). sealMat: 'trim'.
 //               roofGlass: [u0, u1, tbar]: glass in the roof (a sunroof, T-tops; tbar keeps a bar down the middle).
+//               rgMat: the roof glass's material instead ('cabin': the panels lifted out, the cabin seen through).
 //               back / front: {win: [z0, z1], inset}: a flat wall closing that end (a van's, wagon's or pickup cab's
 //               upright back), glass between heights z0 and z1 and inset meters in from its edges.
 //               edge: top-band strips beside the rear window kept as roof (1). belt: the share of the greenhouse's
@@ -24565,7 +24570,7 @@ function* smGen(id, lod) {
       if (q < qP) return gm;
       if (uc > ws[0]) return M.glass;
       if (uc > ws[1]) return sealM;
-      if (uc >= rw[0]) return rg && uc >= rg[0] && uc <= rg[1] && !(rg[2] && hq >= HN - 3) ? M.glass : gm;
+      if (uc >= rw[0]) return rg && uc >= rg[0] && uc <= rg[1] && !(rg[2] && hq >= HN - 3) ? (g.rgMat ? mi(g.rgMat) : M.glass) : gm;
       if (uc >= rw[1]) return sealM;
       return q >= qP + edge ? M.glass : gm;
     }));
@@ -28292,7 +28297,7 @@ function applyCarDefaults(id, eng) {
   // The car with its engine (a swapped one if fitted). Settings only some cars have go back to their defaults first,
   // so nothing carries over from the last car.
   const C = effCar(id, eng);
-  Object.assign(CFG, {travel: null, lowRange: null, lowOn: false, partTime: false, bodyRoll: 0, leafHop: false, heavySteer: false, brakeMul: 1, semi: false, Ks: 6000, mw: 60, snowBase: null, wade: null, fuel: null, abs: false, tcs: false, rearAssist: null, horse: null, thrusters: null, tank: 0, eff: null, tireWear: 1, wetGrip: 0.74, snowGrip: 0.38, slideDrop: null, inertia: 3, offBoost: null, cam: null, hybrid: null, eAxle: null, aircooled: false, autoClutch: false, shiftTime: null, sequential: false, noReverse: false, cvt: null, pizzaCare: 1, nosHp: 0, nosSecs: 0, suspCg: 1, suspPitch: 1, suspDirt: 1, offGrip: null, offDrag: null, ix: null, rider: null, overRev: null, trikeTips: false, tipAccel: null, wheelieA: null, rollMul: 1, auto: false, dct: false, box: 'manual', stallRpm: 2300, electric: false, battery: null, dragMul: 1, awdFront: null, frontDriveShare: undefined, grip: null, stiff: null, cgH: 0.8, twinTurbo: false, bovStock: false, rattle: 0, rust: 0, oilBurn: 0, llt: 0.12, dfF: 0, dfR: 0, mRot: 0, rideDz: 0, cosmParts: null, cosmKey: null, wheelStyle: null, glass: null}, C);   // (dfF ... glass: the cosmetic parts, 405-cosmetics.js)
+  Object.assign(CFG, {travel: null, lowRange: null, lowOn: false, partTime: false, bodyRoll: 0, leafHop: false, heavySteer: false, brakeMul: 1, semi: false, Ks: 6000, mw: 60, snowBase: null, wade: null, fuel: null, abs: false, tcs: false, rearAssist: null, horse: null, thrusters: null, tank: 0, eff: null, tireWear: 1, wetGrip: 0.74, snowGrip: 0.38, slideDrop: null, inertia: 3, offBoost: null, cam: null, hybrid: null, eAxle: null, aircooled: false, autoClutch: false, shiftTime: null, sequential: false, noReverse: false, cvt: null, pizzaCare: 1, nosHp: 0, nosSecs: 0, suspCg: 1, suspPitch: 1, suspDirt: 1, offGrip: null, offDrag: null, ix: null, rider: null, overRev: null, trikeTips: false, tipAccel: null, wheelieA: null, rollMul: 1, auto: false, dct: false, box: 'manual', stallRpm: 2300, electric: false, battery: null, dragMul: 1, awdFront: null, frontDriveShare: undefined, grip: null, stiff: null, cgH: 0.8, twinTurbo: false, bovStock: false, rattle: 0, rust: 0, oilBurn: 0, llt: 0.12, dfF: 0, dfR: 0, mRot: 0, rideDz: 0, cosmParts: null, cosmKey: null, topId: null, wheelStyle: null, glass: null}, C);   // (dfF ... glass: the cosmetic parts, 405-cosmetics.js)
   // Handling balance from the car's layout (CFG.llt, the share of front cornering grip lost at 1 g as weight moves to the
   // outside tires): a nose-heavy front-drive car pushes wide at the limit, rear-drive cars with the engine in front are
   // in between, mid- and rear-engined cars turn in sharply and can step out on a lift, and tall trucks and SUVs, rolling
@@ -28477,7 +28482,7 @@ function noteUnlocks() {
 function ttUnlocks() { if (!CAREER) careerLoad(); return CAREER.unlocks; }
 const carUnlocked = id => DEV || id === 'pickup' || ttUnlocks().cars.includes(id);
 function partUnlocked(id, key, val) {
-  if (DEV || !val || val === 'none' || val === id || (key === 'box' && val === factoryBox(id))) return true;   // stock is always there
+  if (DEV || !val || val === 'none' || val === id || key === 'top' || (key === 'box' && val === factoryBox(id))) return true;   // stock is always there (and the free tops)
   return ((ttUnlocks().parts[id] || {})[key] || []).includes(val);
 }
 // The Test Track mods for a car, with anything not unlocked put back to stock
@@ -28966,7 +28971,7 @@ function marketPhoto(l, r, opt = {}) {
   const room = opt.garage ? 220 : 192, k = Math.min(room / (vx1 - vx0), 82 / (vy1 - vy0), 2.4), W = (vx1 - vx0) * k, H = (vy1 - vy0) * k, gy = 116, cx = (opt.garage ? 10 : 8) + (room - W) / 2;
   // With Car models: Realistic, the smooth body's side view goes over the box drawing (396-card-shots.js), framed to the
   // same box, so the marks land on it as before; until it is rendered the box drawing shows under it
-  const smTag = mktShotTag(r.body, paint, vx0, vy0, vx1 - vx0, vy1 - vy0), smReady = / href="/.test(smTag);
+  const smTop = car.parts && r.body && cosmCapable(r.body) ? cosmBuild(r.body, car.parts) : null, smTag = mktShotTag((smTop && smTop.topId) || r.body, paint, vx0, vy0, vx1 - vx0, vy1 - vy0), smReady = / href="/.test(smTag);
   if (smTag) car = car.replace(/(<svg[^>]*>)([\s\S]*)<\/svg>$/, (_, open, body) => smReady ? open + '</svg>' : `${open}<g class="sm-box">${body}</g></svg>`);
   car = car.replace(/viewBox="[^"]*"/, `viewBox="${vx0.toFixed(1)} ${vy0.toFixed(1)} ${(vx1 - vx0).toFixed(1)} ${(vy1 - vy0).toFixed(1)}"`)
     .replace('<svg ', `<svg x="${cx.toFixed(1)}" y="${(gy - (92 - vy0) * k).toFixed(1)}" width="${W.toFixed(1)}" height="${H.toFixed(1)}" `).replace(/<\/svg>$/, smTag + marks.join('') + '</svg>');
@@ -32020,7 +32025,7 @@ function shotWork() {
     const t = shotTargets().find(q => q.id === id && q.svg), vb = t && t.svg.viewBox && t.svg.viewBox.baseVal;
     const w = Math.round(((vb && vb.width) || 240) * 2), h = Math.round(((vb && vb.height) || 110) * 2);
     let url = null;
-    try { url = smShot(id, paint, w, h, cosmBuild(id, m)); } catch (e) { console.warn('Card picture for ' + id + ' failed:', e && e.message); }
+    try { { const X = cosmBuild(id, m); url = smShot((X && X.topId) || id, paint, w, h, X); } } catch (e) { console.warn('Card picture for ' + id + ' failed:', e && e.message); }
     if (!url) { SHOT.queue.length = 0; return; }   // (no WebGL: the box pictures stay)
     if (SHOT.cache.size > 300) SHOT.cache.clear();
     SHOT.cache.set(key, url);
@@ -32680,6 +32685,186 @@ function giveCelica() {
     parts: {fi: 'none', exhaust: 1, tyres: 1}, owned: {exhaust: [1], tyres: [1]}, partsSpent: 0};
   CAREER.cars.push(c); CAREER.current = c.uid; careerSave();
 }
+/* ---------- tops: the cosmetic "Top" options (soft tops, hardtops, T-tops, targa roofs, topless) ---------- */
+// Cars that really came with a top you could put up, lift off or leave at home get a free "Top" category among the
+// cosmetic mods (405-cosmetics.js, key `top`, a tier number like the other categories: 0 is the car as modeled).
+// Each option is a hidden copy of the car with its box model (shape.parts) and smooth body (car.smooth) changed, kept
+// in CARS under `<id>_t<n>` but not enumerable, so no roster, garage or table loop ever sees it; drawModelOf draws that
+// copy in place of the car when the option is fitted (cosmBuild's topId), and the card pictures and photos use it.
+// Looks only: no weight or drag (the folded top is in the car either way). The cockpit view is the car's own.
+const COSM_TOPS = {};
+// A part is the one meant: its kind and its u span (and its bottom, where that is needed to tell twins apart)
+const topIs = (p, k, u0, u1, z0) => p[0] === k && Math.abs(p[1] - u0) < 1e-6 && Math.abs(p[2] - u1) < 1e-6 && (z0 === undefined || Math.abs(p[5] - z0) < 1e-6);
+// defineTops(id, stock, options): stock {name, note} names the car as modeled; each option {name, note, box(parts) ->
+// parts, smooth(sm) -> sm, noRack: no roof rack with it} gets a copy of the car's parts (each part an array of its own) and of its smooth profile
+function defineTops(id, stock, opts) {
+  const C = CARS[id];
+  if (!C || !C.shape) return;
+  COSM_TOPS[id] = [stock].concat(opts.map((o, i) => {
+    const vid = id + '_t' + (i + 1), sm = C.smooth ? JSON.parse(JSON.stringify(C.smooth)) : null;
+    const car = Object.assign({}, C, {topOf: id, shape: Object.assign({}, C.shape, {parts: o.box(C.shape.parts.map(p => p.slice()))}),
+      smooth: sm && o.smooth ? o.smooth(sm) || sm : sm});
+    Object.defineProperty(CARS, vid, {value: car, enumerable: false, configurable: true, writable: true});
+    return {name: o.name, note: o.note, id: vid, noRack: !!o.noRack};
+  }));
+}
+// A top over an open car, for both models. o: uH the windshield header, zT the top's height, uR where the top's roof
+// ends and its back starts down, uD where the back meets the deck, uS the side glass's rear edge, zB the belt, hw and
+// hwT the half widths at the belt and the roof; hard: a hardtop (kinds kRoof / kSide and smooth material smMat, a
+// real rear window) rather than black canvas; drop / dropSm: the folded top's boxes and smooth parts to take away
+function topOver(o) {
+  const hard = !!o.hard, K = hard ? o.kRoof || 'r' : 'rk', S = hard ? o.kSide || 'p' : 'k';
+  return {
+    box(P) {
+      P = P.filter(p => !(o.drop && o.drop(p)));
+      const zD = o.zD;
+      P.push([K, o.uR, o.uH, -o.hwT, o.hwT, o.zT - 0.045, o.zT]);
+      // the back, falling to the deck in three steps that narrow toward the top
+      for (let i = 0; i < 3; i++) {
+        const ub = o.uR + (o.uD - o.uR) * i / 3, ua = o.uR + (o.uD - o.uR) * (i + 1) / 3, w = o.hwT + (o.hw - o.hwT) * (i + 1) / 3;
+        P.push([S, ua, ub, -w, w, zD - 0.02, o.zT - 0.045 - (o.zT - 0.045 - zD) * Math.pow((i + 0.5) / 3, 1.2)]);
+      }
+      // the side glass from the windshield back, and a blind quarter behind it
+      P.push(['g', o.uS, o.uH - 0.01, -o.hw + 0.01, o.hw - 0.01, o.zB, o.zT - 0.045]);
+      if (o.uS > o.uR + 0.02) P.push([S, o.uR, o.uS, -o.hw + 0.005, o.hw - 0.005, o.zB, o.zT - 0.045]);
+      return P;
+    },
+    smooth(sm) {
+      const zs = smK(sm.zs, 0.9), zD = zs(o.uD), zW = zs(o.uW), um = o.uR + (o.uD - o.uR) * 0.5;
+      delete sm.wsFrame;
+      sm.parts = (sm.parts || []).filter(q => !(o.dropSm && o.dropSm(q)));
+      sm.gh = {zr: [[o.uD, zD + 0.004], [um, o.zT - (o.zT - zD) * (hard ? 0.5 : 0.42)], [o.uR, o.zT], [o.uH - 0.03, o.zT - 0.004], [o.uW, zW + 0.004]],
+        Wb: o.hw, Wt: o.hwT, mat: hard ? o.smMat || 'paint' : 'cloth', ws: [o.uH + 0.01, o.uH - 0.02],
+        rw: hard ? [o.uR - 0.03, o.uR - 0.06] : [o.uR - 0.22, o.uR - 0.25], side: [o.uW - 0.03, o.uS, 0.25, zW], belt: 0.55, seal: 0.03};
+      return sm;
+    }
+  };
+}
+// An open car's smooth body for a top taken off: the greenhouse goes, the windshield stands in its frame, the cabin opens
+function smTopless(sm, open, frame, dropSm, extra) {
+  delete sm.gh;
+  sm.open = (sm.open || []).concat(open);
+  sm.wsFrame = frame;
+  sm.parts = (sm.parts || []).filter(q => !dropSm(q)).concat(extra || []);
+  return sm;
+}
+// T-tops or a targa panel lifted out: the box model's roof glass (or that part of the roof) turns into the dark cabin
+// seen through the hole, the smooth greenhouse's roof glass into the cabin's material
+const tTopsOut = {name: 'T-tops out', note: 'Both glass panels lifted out and stowed in the back. Sun on your head, the wind in your ears.'};
+function tTopsOff(extraBox, roofGlass) {
+  return Object.assign({}, tTopsOut, {
+    box: P => (extraBox ? extraBox(P) : P).map(p => p[0] === 'rg' ? ['i', p[1], p[2], p[3], p[4], p[5], p[6] + 0.002] : p),
+    smooth: sm => { if (roofGlass) sm.gh.roofGlass = roofGlass; sm.gh.rgMat = 'cabin'; return sm; }
+  });
+}
+// A targa: the roof part `roof` (kind r, its u span) keeps its rear piece behind uCut, the rest is the opening
+function targaOff(r, uCut, roofGlass) {
+  return {name: 'Roof off', note: 'The roof panel unbolted and stowed under the hatch: a targa, open above the seats.',
+    box: P => {
+      const i = P.findIndex(p => topIs(p, 'r', r[0], r[1]));
+      if (i < 0) return P;
+      const p = P[i];
+      P.splice(i, 1, ['r', p[1], uCut, p[3], p[4], p[5], p[6]], ['i', uCut, p[2], p[3] + 0.02, p[4] - 0.02, p[5] - 0.006, p[6] - 0.004]);
+      return P;
+    },
+    smooth: sm => { sm.gh.roofGlass = roofGlass; sm.gh.rgMat = 'cabin'; return sm; }};
+}
+
+// ---- The convertibles: their tops folded as modeled, or up ----
+const CABRIO_DOWN = {name: 'Top down', note: 'The soft top folded in its boot behind the roll bar.'};
+const MK3_TOP = {name: 'Soft top up', note: 'The power top raised and latched to the header: a snug coupe with a small rear window.'};
+defineTops('cabrio90', {name: 'Top down', note: 'The soft top folded in its tall stack on the back, as every Mk1 Cabriolet wore it.'},
+  [Object.assign({name: 'Soft top up', note: 'The padded top raised over the roll bar and latched to the header, its little rear window upright behind.'},
+    topOver({uH: 0.42, uW: 0.84, zT: 1.395, uR: -0.75, uD: -1.5, zD: 0.91, uS: -0.25, zB: 0.88, hw: 0.74, hwT: 0.66,
+      drop: p => p[0] === 'k' && p[1] >= -1.63 && p[2] <= -0.99 && p[5] >= 0.88, dropSm: q => q[7] === 'cloth'}))]);
+defineTops('cabrio01', CABRIO_DOWN,
+  [Object.assign({}, MK3_TOP, topOver({uH: 0.37, uW: 0.88, zT: 1.42, uR: -0.66, uD: -1.56, zD: 0.96, uS: -0.33, zB: 0.92, hw: 0.77, hwT: 0.68,
+    drop: p => p[0] === 'k' && p[1] >= -1.57 && p[2] <= -0.99 && p[5] >= 0.94, dropSm: q => q[7] === 'cloth'}))]);
+defineTops('greta', CABRIO_DOWN,
+  [Object.assign({}, MK3_TOP, topOver({uH: 0.37, uW: 0.88, zT: 1.38, uR: -0.66, uD: -1.56, zD: 0.92, uS: -0.33, zB: 0.88, hw: 0.77, hwT: 0.68,
+    drop: p => p[0] === 'k' && p[1] >= -1.57 && p[2] <= -0.99 && p[5] >= 0.9, dropSm: q => q[7] === 'cloth'}))]);
+defineTops('miata90', {name: 'Top down', note: 'The top folded into its well behind the seats, the way it was meant to be driven.'}, [
+  Object.assign({name: 'Soft top up', note: 'The vinyl top pulled up and latched with one hand, its zip-out plastic rear window behind.'},
+    topOver({uH: 0.02, uW: 0.38, zT: 1.225, uR: -0.74, uD: -1.2, zD: 0.81, uS: -0.6, zB: 0.79, hw: 0.69, hwT: 0.6,
+      drop: p => topIs(p, 'k', -1.1, -0.95), dropSm: q => q[7] === 'cloth'})),
+  Object.assign({name: 'Hardtop', note: 'The factory removable hardtop in body color, with a glass rear window and a defroster.'},
+    topOver({hard: true, uH: 0.02, uW: 0.38, zT: 1.215, uR: -0.6, uD: -1.22, zD: 0.81, uS: -0.6, zB: 0.79, hw: 0.69, hwT: 0.6,
+      drop: p => topIs(p, 'k', -1.1, -0.95), dropSm: q => q[7] === 'cloth'}))]);
+defineTops('vette1', {name: 'Top down', note: 'The soft top folded away under its lid behind the seats.'}, [
+  Object.assign({name: 'Soft top', note: 'The black canvas top raised on its bows, latched to the chrome windshield frame.'},
+    topOver({uH: 0.32, uW: 0.58, zT: 1.31, uR: -0.56, uD: -1.24, zD: 0.868, uS: -0.56, zB: 0.86, hw: 0.78, hwT: 0.68})),
+  Object.assign({name: 'Hardtop', note: 'The factory removable hardtop in white, with its wraparound rear window.'},
+    topOver({hard: true, kRoof: 'rw', kSide: 'w', smMat: 'white', uH: 0.32, uW: 0.58, zT: 1.3, uR: -0.62, uD: -1.24, zD: 0.868, uS: -0.56, zB: 0.86, hw: 0.78, hwT: 0.7}))]);
+
+// ---- T-tops and targa roofs ----
+const TTOPS_IN = {name: 'T-tops in', note: 'Both glass roof panels in place.'};
+defineTops('z3290', TTOPS_IN, [tTopsOff()]);
+defineTops('camaro86', TTOPS_IN, [tTopsOff()]);
+defineTops('mr291', TTOPS_IN, [tTopsOff()]);
+defineTops('brat85', TTOPS_IN, [tTopsOff()]);
+// The C3's T-tops are painted panels either side of the bar (no roof glass in its models): the box roof becomes the bar
+// and two openings, and the smooth roof gets openings
+defineTops('vette3', {name: 'T-tops in', note: 'Both painted roof panels latched in place.'}, [tTopsOff(P => {
+  const i = P.findIndex(p => topIs(p, 'r', -0.72, -0.04, 1.19));
+  if (i >= 0) P.splice(i, 1, ['r', -0.72, -0.04, -0.05, 0.05, 1.19, 1.214], ['r', -0.72, -0.04, -0.62, -0.58, 1.19, 1.214], ['r', -0.72, -0.04, 0.58, 0.62, 1.19, 1.214],
+    ['i', -0.7, -0.06, -0.58, -0.05, 1.2, 1.21], ['i', -0.7, -0.06, 0.05, 0.58, 1.2, 1.21]);
+  return P;
+}, [-0.7, -0.08, 1])]);
+const TARGA_ON = {name: 'Roof on', note: 'The lift-off roof panel bolted in place.'};
+defineTops('vette4', TARGA_ON, [targaOff([-0.74, 0.12], -0.64, [-0.64, 0.07, 0])]);
+defineTops('vette5', TARGA_ON, [targaOff([-0.8, 0.05], -0.66, [-0.66, 0.01, 0])]);
+defineTops('vette6', TARGA_ON, [targaOff([-0.82, 0.12], -0.68, [-0.68, 0.09, 0])]);
+defineTops('vette7', TARGA_ON, [targaOff([-0.95, 0.14], -0.56, [-0.56, 0.07, 0])]);
+
+// ---- The first 4Runner: its fiberglass top bolted over the back, or off ----
+defineTops('runner86', {name: 'Top on', note: 'The fiberglass top bolted over the back seat and the load space.'}, [{
+  name: 'Top off', noRack: true, note: 'The fiberglass top unbolted and left in the garage: an open back like a pickup bed with seats in it.',
+  box: P => {
+    P = P.filter(p => !(p[2] <= -0.49 && p[5] >= 1.239 && ['r', 'g', 'rk'].includes(p[0]) && !topIs(p, 'r', -0.64, -0.5)));
+    for (const p of P) {
+      if (p[0] === 'g' && Math.abs(p[1] + 2.15) < 1e-6) p[1] = -0.5;   // (the side glass now stops at the cab)
+      if (p[0] === 'p' && p[6] === 1.24 && p[2] <= -0.62 && p[3] < 0) p[0] = 'bf';   // (the open back's rails, dark inside)
+    }
+    // the cab's back pillars carried across as a roll bar, and the rear seat's back
+    P.push(['k', -0.66, -0.6, -0.77, 0.77, 1.62, 1.69], ['k', -1.32, -1.18, -0.72, 0.72, 1.18, 1.48]);
+    return P;
+  },
+  smooth: sm => {
+    const g = sm.gh;
+    g.zr = [[-0.62, 1.725]].concat(g.zr.slice(2));
+    g.Wt = [[-0.62, 0.745], [0.6, 0.74]];
+    g.side = [0.52, -0.5, 0, 1.3]; g.pillars = [[-0.62, -0.5, 'paint']]; g.back = {win: [1.3, 1.64], inset: 0.12};
+    sm.open = (sm.open || []).concat([{u: [-2.15, -0.64], floor: 0.8, wall: 0.05, mat: 'cabin'}]);
+    sm.parts.push(['round', -1.32, -1.16, -0.72, 0.72, 0.8, 1.48, 'cabin', {rr: 0.04}]);
+    return sm;
+  }}]);
+
+// ---- Land Cruisers: hardtop, canvas or nothing over the tub ----
+const LC_OPEN = {name: 'Topless', noRack: true, note: 'No top at all: just the windshield, the roll-up door glass and the sky.'};
+defineTops('lc40', {name: 'Hardtop', note: 'The white fiberglass hardtop with its sliding side glass and wrapped corner windows.'}, [
+  {name: 'Soft top', note: 'A black canvas top over bows in place of the hardtop, with clear side and corner windows.',
+    box: P => P.filter(p => !(p[0] === 'rw' && p[5] >= 1.93)).map(p => p[5] >= 1.16 && (p[0] === 'w' || p[0] === 'rw') ? [p[0] === 'w' ? 'k' : 'rk', ...p.slice(1)] : p),
+    smooth: sm => {
+      sm.gh.mat = 'cloth';
+      sm.gh.pillars = sm.gh.pillars.map(q => q[2] === 'white' ? [q[0], q[1], 'cloth'] : q);
+      sm.parts = sm.parts.filter(q => !(q[7] === 'white' && q[5] >= 1.9)).map(q => q[7] === 'white' && q[5] >= 1.16 ? [...q.slice(0, 7), 'cloth', ...q.slice(8)] : q);
+      return sm;
+    }},
+  Object.assign({}, LC_OPEN, {
+    box: P => P.filter(p => !(((p[0] === 'w' || p[0] === 'rw') && p[5] >= 1.16) || topIs(p, 'r', -1.785, 0.44) || (p[0] === 'g' && p[2] <= -0.49)))
+      .map(p => (p[0] === 'p' && p[6] === 1.17 && p[3] < 0 && p[2] <= 0.5) ? ['bf', ...p.slice(1)] : p[2] <= -1.7 && p[6] > 1.2 && p[5] < 1.17 ? [...p.slice(0, 6), 1.17] : p),
+    smooth: sm => smTopless(sm, [{u: [-1.74, 0.42], floor: 0.78, wall: 0.05, mat: 'cabin'}],
+      {u: [0.49, 0.485], z: [1.17, 1.78], w: [0.77, 0.77], bow: 0.01, t: 0.02, mat: 'paint'},
+      q => q[7] === 'white' && q[5] >= 1.16,
+      [['round', -0.38, -0.2, 0.15, 0.62, 0.78, 1.5, 'cabin', {rr: 0.04}], ['round', -1.55, -1.4, -0.65, 0.65, 0.78, 1.4, 'cabin', {rr: 0.04}]])})]);
+defineTops('lc25', {name: 'Soft top', note: 'The canvas top over its bows, with side curtains and a back curtain.'}, [
+  Object.assign({}, LC_OPEN, {note: 'Canvas and bows left at home: just the windshield frame and the sky.',
+    box: P => P.filter(p => !((p[0] === 'rk' && p[5] >= 1.16 && p[2] <= 0.47) || (p[0] === 'g' && p[2] <= -0.6)))
+      .map(p => p[0] === 'g' && Math.abs(p[1] + 0.4) < 1e-6 ? ['g', 0.44, ...p.slice(2)] : (p[0] === 'p' && p[6] === 1.16 && p[3] < 0 && p[2] <= 0.5) ? ['bf', ...p.slice(1)] : p),
+    smooth: sm => smTopless(sm, [{u: [-1.74, 0.42], floor: 0.78, wall: 0.05, mat: 'cabin'}],
+      {u: [0.505, 0.5], z: [1.16, 1.68], w: [0.76, 0.76], bow: 0.01, t: 0.02, mat: 'paint'},
+      q => q[7] === 'cloth' && q[5] >= 1.16,
+      [['round', -0.36, -0.18, 0.15, 0.62, 0.78, 1.48, 'cabin', {rr: 0.04}]])})]);
 /* ---------- cosmetic mods: aero, stance, wheels, roof and trim ---------- */
 // Parts that change how a car looks and how it drives, fitted like the tuning parts: in the Test Track from each car
 // card's "Cosmetic mods" panel (kept in MODS[id]), in the career from Bill's Shop (car.parts, bought tiers in
@@ -32780,7 +32965,10 @@ const COSM_TIERS = {
     {name: 'Clear glass', stat: 'Factory', note: 'Plain factory glass.'},
     {name: 'Light tint', stat: 'Looks only', note: 'A light film: a cooler cabin and less glare.', price: 120, kg: 0.5, glass: '#0c1116', svg: '#1d252e'},
     {name: 'Dark tint', stat: 'Looks only', note: 'A dark film. Hard to see in.', price: 200, kg: 0.5, glass: '#070a0d', svg: '#141a20'},
-    {name: 'Limo tint', stat: 'Looks only', note: 'Five percent film. Nobody sees in, and at night you can barely see out.', price: 260, kg: 0.5, glass: '#030405', svg: '#0b0d10'}]}
+    {name: 'Limo tint', stat: 'Looks only', note: 'Five percent film. Nobody sees in, and at night you can barely see out.', price: 260, kg: 0.5, glass: '#030405', svg: '#0b0d10'}]},
+  // The top: only for cars that came with one to put up or take off (COSM_TOPS, 404-tops.js), each with its own list
+  // of options, all free and looks only. These entries are placeholders; cosmTierOf gives the car's own.
+  top: {name: 'Top', icon: 'top', tiers: [{name: 'As modeled'}, {name: 'Option 1'}, {name: 'Option 2'}, {name: 'Option 3'}]}
 };
 const COSM_CATS = Object.keys(COSM_TIERS);
 const COSM_GEOM = new Map(), COSM_BODY = new Map(), COSM_BUILT = new Map();
@@ -32862,17 +33050,21 @@ function cosmFits(id, cat, n) {
     case 'rack': return G.roof && !G.rackTop && (n < 4 || tr);
     case 'hood': return B.front && G.hoodLen >= 0.6;
     case 'bumper': return n === 2 ? tr : tr || B.kind === 'car';
+    case 'top': return !!COSM_TOPS[id] && n < COSM_TOPS[id].length;
   }
   return true;
 }
 const cosmCatsFor = id => cosmCapable(id) ? COSM_CATS.filter(c => COSM_TIERS[c].tiers.some((t, n) => n && cosmFits(id, c, n))) : [];
 // A tier as it suits this car (its alt for the body type, if it has one)
 function cosmTierOf(id, cat, n) {
+  if (cat === 'top') { const o = (COSM_TOPS[id] || [])[n]; return o ? {name: o.name, stat: 'Free, looks only', note: o.note, price: 0} : COSM_TIERS.top.tiers[n]; }
   const t = COSM_TIERS[cat].tiers[n], B = cosmBody(id);
   if (!t || !t.alt || !B) return t;
   const a = t.alt[B.kind] || (B.truck && t.alt.truck) || (cosmGeom(id).hatch && t.alt.hatch);
   return a ? Object.assign({}, t, a) : t;
 }
+// The tiers a category shows for a car (a top lists only the car's own options)
+const cosmTierCount = (id, cat) => cat === 'top' ? (COSM_TOPS[id] || [0]).length : COSM_TIERS[cat].tiers.length;
 // The tier fitted in a mod set (0 if none, or if it does not fit this car)
 const cosmTier = (id, m, cat) => { const n = tierOf(m && m[cat]); return n > 0 && cosmFits(id, cat, n) ? n : 0; };
 // The tiers fitted as a string of digits in COSM_CATS order ('' when stock): the build's key and the online packet
@@ -32894,6 +33086,7 @@ function cosmBuild(id, m) {
   if (X) return X;
   const G = cosmGeom(id), B = cosmBody(id), r0 = G.r, t = {}, tn = {};
   COSM_CATS.forEach((c, i) => { tn[c] = +sig[i]; t[c] = tn[c] ? cosmTierOf(id, c, tn[c]) : null; });
+  if (tn.top && COSM_TOPS[id][tn.top].noRack) { tn.rack = 0; t.rack = null; }   // (nothing to bolt a rack to with the top off)
   const rim = t.rims || {}, fl = t.flares || {}, rd = t.ride || {};
   const rr = rim.rr || 1, r1 = r0 * rr, dzS = rd.dz || 0, rideDz = dzS + r1 - r0, R = Math.max(r0, r1);
   const dv = (fl.track || 0) + (rim.track || 0), dtw = (fl.tw || 0) + (rim.tw || 0);
@@ -33025,7 +33218,8 @@ function cosmBuild(id, m) {
     ws = {r: r1, w: dtw ? G.tw + dtw : 0, track: dv};
     if (rim.style) Object.assign(ws, {style: rim.style, spokes: rim.spokes || 5, hub: rim.hub, n: rim.n || 8, face: rim.face || 0.62});
   }
-  X = {key, sig, t, tn, G, B, items, r1, rr, dzS, dv, dtw, cosmKey: key, cosmParts: parts.length ? parts : null, rideDz, wheelStyle: ws,
+  const topId = tn.top && COSM_TOPS[id] && COSM_TOPS[id][tn.top] ? COSM_TOPS[id][tn.top].id : null;   // (the car drawn with its top changed)
+  X = {key, sig, t, tn, G, B, items, r1, rr, dzS, dv, dtw, topId, cosmKey: key, cosmParts: parts.length ? parts : null, rideDz, wheelStyle: ws,
     glass: t.tint ? t.tint.glass : null, glassSvg: t.tint ? t.tint.svg : null};
   if (COSM_BUILT.size > 300) COSM_BUILT.clear();
   COSM_BUILT.set(key, X);
@@ -33082,7 +33276,7 @@ function applyCosmetics(id, m) {
   // The eye and the wading depth go up and down with the body
   if (X.rideDz) { CFG.eyeH = (CARS[id].eyeH || CAM_H) + X.rideDz; if (CFG.wade) CFG.wade += X.rideDz; }
   if (t.hood && t.hood.cool && !CFG.electric) CFG.coolDrop = (CFG.coolDrop || 0) + t.hood.cool;
-  Object.assign(CFG, {cosmParts: X.cosmParts, cosmKey: X.cosmKey, rideDz: X.rideDz, wheelStyle: X.wheelStyle, glass: X.glass});
+  Object.assign(CFG, {cosmParts: X.cosmParts, cosmKey: X.cosmKey, rideDz: X.rideDz, wheelStyle: X.wheelStyle, glass: X.glass, topId: X.topId});
   CFG.modNames = (CFG.modNames || []).concat(cosmNames(id, m));
 }
 // Another car's look (a ghost's, an online player's): the drawing fields, or null
@@ -33098,7 +33292,8 @@ function cosmUnpack(id, s) {
 // A copy of a car for sideSvg with its cosmetic parts on (the body moved by the ride height, the extra parts, the
 // wheels and the glass); just the car in its paint when nothing is fitted
 function cosmView(id, m, paint) {
-  const car = CARS[id], base = paint ? Object.assign({}, car, {paint}) : car, X = car && car.shape && cosmBuild(id, m);
+  const car0 = CARS[id], X0 = car0 && car0.shape && cosmBuild(id, m), car = X0 && X0.topId ? CARS[X0.topId] : car0;   // (a top changed: its copy)
+  const base = paint ? Object.assign({}, car, {paint}) : car, X = X0;
   if (!X) return base;
   const sh = car.shape, dz = X.rideDz, up = p => [p[0], p[1], p[2], p[3], p[4], p[5] + dz, p[6] + dz];
   const parts = sh.parts.map(p => p[0] === 'wc' ? p : up(p)).concat(X.cosmParts ? X.cosmParts.map(up) : []), ws = X.wheelStyle;
@@ -33173,7 +33368,7 @@ function cosmBox(box) {
   const id = box.dataset.cosmcar, m = ttMods(id), kind = COSM_KIND_NAME[cosmBody(id).kind];
   const rows = cosmCatsFor(id).map(cat => {
     const T = COSM_TIERS[cat], cur = cosmTier(id, m, cat), shown = TT_CINFO.has(id + ':' + cat);
-    const tiers = T.tiers.map((_, n) => ({n, tv: cosmTierOf(id, cat, n), fits: cosmFits(id, cat, n), open: partUnlocked(id, cat, n)}));
+    const tiers = T.tiers.slice(0, cosmTierCount(id, cat)).map((_, n) => ({n, tv: cosmTierOf(id, cat, n), fits: cosmFits(id, cat, n), open: partUnlocked(id, cat, n)}));
     return `<div class="tt-part"><svg class="ic"><use href="#ic-${T.icon}"/></svg><span>${T.name}</span><div class="tt-chips">` +
       tiers.map(o => `<button type="button" class="t${o.n}${o.n === cur ? ' on' : ''}" data-ctier="${cat}:${o.n}" title="${cbEsc(o.tv.name + ': ' + (!o.fits ? 'does not fit a ' + kind : !o.open ? 'locked, buy it in the career' : o.tv.stat))}"${o.fits && o.open ? '' : ' disabled'}>${o.n || 'S'}</button>`).join('') +
       `<button type="button" class="tt-more${shown ? ' on' : ''}" data-cmore="${cat}" title="What each one does" aria-expanded="${shown}">i</button></div></div>` +
@@ -33228,8 +33423,8 @@ function cosmShopHtml(car) {
   const wingAt = B.kind === 'pickup' && G.bed ? A(G.uBack + 0.05, G.bed.top + 0.02) : B.truck || G.hatch ? A(G.ru0, G.roofZ) : A(G.uBack + 0.15, G.deckZ + 0.05);
   const anc = {wing: wingAt, splitter: A(G.uMax, G.lowF), skirts: A(G.mid + 0.3, G.sill), flares: A(G.uF + G.r * 0.6, 2 * G.r + 0.03), ride: A(G.mid - 0.3, G.sill),
     rims: A(G.uR, r1, true), rack: A((G.ru0 + G.ru1) / 2, G.roofZ + 0.05), hood: A(G.wsU + 0.4, G.hoodAt(G.wsU + 0.4)), bumper: A(G.uMax, (G.lowF + G.noseTop) / 2),
-    flaps: A(G.uR - r1 * 1.1, G.r * 0.9), tint: A(G.wsU - 0.45, G.roof ? G.roofZ - 0.2 : G.H - 0.15)};
-  const tile = c => { const T = COSM_TIERS[c], lv = cosmTier(id, p, c), max = T.tiers.length - 1;
+    flaps: A(G.uR - r1 * 1.1, G.r * 0.9), tint: A(G.wsU - 0.45, G.roof ? G.roofZ - 0.2 : G.H - 0.15), top: A(G.wsU - 0.8, G.roof ? G.roofZ : G.H - 0.1)};
+  const tile = c => { const T = COSM_TIERS[c], lv = cosmTier(id, p, c), max = cosmTierCount(id, c) - 1;
     return `<button type="button" class="bs-cat t${lv}${c === CR_COSM_CAT ? ' on' : ''}" data-act="ccat" data-cat="${c}" data-anchor="${anc[c].map(v => v.toFixed(1)).join(',')}">
       ${ic(T.icon)}<span class="txt"><b>${T.name}</b><span class="sub">${cosmTierOf(id, c, lv).name}</span>${pips(lv, max)}</span></button>`; };
   const side = cats.map(c => ({c, x: anc[c][0], y: anc[c][1]})).sort((a, b) => a.x - b.x), half = Math.ceil(side.length / 2);
@@ -33238,13 +33433,13 @@ function cosmShopHtml(car) {
     <div class="car">${svg}<div class="lift"></div></div><div class="col r">${colR.map(o => tile(o.c)).join('')}</div><svg class="arrows"></svg></div>`;
   // The chosen category's tiers: stock and anything owned go on free, the rest is bought (and kept)
   const cat = CR_COSM_CAT, T = COSM_TIERS[cat], owned = ownedOf(car, cat), cur = cosmTier(id, p, cat);
-  const cards = T.tiers.map((_, n) => {
+  const cards = T.tiers.slice(0, cosmTierCount(id, cat)).map((_, n) => {
     const tv = cosmTierOf(id, cat, n), fits = cosmFits(id, cat, n), have = !n || owned.includes(n), price = (tv.price || 0) * tm, fitted = cur === n;
     const action = fitted ? '<span class="bs-fitted">Fitted</span>' : !fits ? `<span class="sub">Does not fit a ${COSM_KIND_NAME[B.kind]}</span>`
       : have ? `<button class="cr-btn ghost" data-act="cosm" data-key="${cat}:${n}">${n ? 'Fit (owned)' : 'Refit stock'}</button>`
       : `<button class="cr-btn" data-act="cosm" data-key="${cat}:${n}"${CAREER.money >= price ? '' : ' disabled'}>${fmt$(price)}</button>`;
     return `<div class="bs-tier t${n}${fitted ? ' fit' : ''}"${fits ? '' : ' style="opacity:0.45"'}>
-      <div class="cr-row"><span class="lv">${n ? 'OPTION ' + n : 'STOCK'}</span>${n ? pips(n, T.tiers.length - 1) : ''}</div>
+      <div class="cr-row"><span class="lv">${n ? 'OPTION ' + n : 'STOCK'}</span>${n ? pips(n, cosmTierCount(id, cat) - 1) : ''}</div>
       ${ic(T.icon, 'big')}<b>${tv.name}</b><span class="stat">${tv.stat || ''}</span><span class="sub">${tv.note || ''}</span>
       <div class="cr-row" style="margin-top:auto">${action}</div></div>`;
   }).join('');

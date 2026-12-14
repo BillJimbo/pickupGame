@@ -37,6 +37,7 @@
 //               glass left between two pillars is quarter glass).
 //               mat: the roof's and pillars' material ('paint'; 'cloth' for a soft top). sealMat: 'trim'.
 //               roofGlass: [u0, u1, tbar]: glass in the roof (a sunroof, T-tops; tbar keeps a bar down the middle).
+//               rgMat: the roof glass's material instead ('cabin': the panels lifted out, the cabin seen through).
 //               back / front: {win: [z0, z1], inset}: a flat wall closing that end (a van's, wagon's or pickup cab's
 //               upright back), glass between heights z0 and z1 and inset meters in from its edges.
 //               edge: top-band strips beside the rear window kept as roof (1). belt: the share of the greenhouse's
@@ -416,7 +417,7 @@ function* smGen(id, lod) {
       if (q < qP) return gm;
       if (uc > ws[0]) return M.glass;
       if (uc > ws[1]) return sealM;
-      if (uc >= rw[0]) return rg && uc >= rg[0] && uc <= rg[1] && !(rg[2] && hq >= HN - 3) ? M.glass : gm;
+      if (uc >= rw[0]) return rg && uc >= rg[0] && uc <= rg[1] && !(rg[2] && hq >= HN - 3) ? (g.rgMat ? mi(g.rgMat) : M.glass) : gm;
       if (uc >= rw[1]) return sealM;
       return q >= qP + edge ? M.glass : gm;
     }));
