@@ -288,7 +288,7 @@ addEventListener('keydown', e => {
     case 'KeyV': if (S.tip) { S.tipCam = !S.tipCam; break; } VHOLD = {t0: performance.now(), on: false}; break;   // (a tap switches, a hold turns the trackside camera on or off: see vHoldStep)
     case 'KeyG': if (!e.repeat) { SETTINGS.line = SETTINGS.line === 'off' ? 'on' : 'off'; saveSettings(); log(SETTINGS.line === 'off' ? 'Racing line off.' : hasRacingLine() ? 'Racing line on: green flat out, yellow lift, red brake.' : 'Racing line on (not on this map).'); } break;
     case 'KeyM': if (!e.repeat && MAP_KIND === 'world' && WORLD) { WORLD.big = !WORLD.big; sfx('switch'); } break;   // the open world's map, open or closed
-    case 'Backspace': if (SM3.on && CAREER_CAR) { s3Home(); break; } if (LESSON !== null) showLessons(); else if ((RACE !== null || EVT !== null) && S.started && !S.finished) askQuitRace('races'); else if (CAREER_CAR) showCareer(RACE !== null || EVT !== null ? 'races' : 'garage'); else showGarage(); break;
+    case 'Backspace': if (SM3.on && CAREER_CAR && EVT === null) { s3Home(); break; } if (LESSON !== null) showLessons(); else if ((RACE !== null || EVT !== null) && S.started && !S.finished) askQuitRace('races'); else if (CAREER_CAR) showCareer(RACE !== null || EVT !== null ? 'races' : 'garage'); else showGarage(); break;
   }
 });
 addEventListener('keyup', e => {
@@ -325,5 +325,5 @@ function askQuitRace(dest) {
   $('ovKeep').onclick = resumeRace;
 }
 function resumeRace() { PAUSED = false; $('overlay').hidden = true; }
-function quitRace(dest) { PAUSED = false; if (EVT === -1) showGarage(); else if (RACE !== null || EVT !== null) showCareer('races'); if (dest === 'title') showTitle(); }
+function quitRace(dest) { PAUSED = false; if (EVT === -2) { s3RaceQuit(dest); if (dest === 'title') showTitle(); return; } if (EVT === -1) showGarage(); else if (RACE !== null || EVT !== null) showCareer('races'); if (dest === 'title') showTitle(); }
 

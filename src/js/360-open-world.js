@@ -14,7 +14,7 @@ const LINK_RW = 4, RING_RW = 7.5, LINK_RWMAX = 7.5;   // the two-lane county roa
 // The county, laid out like a real place (x east, y south, meters): mountains along the north (the pass, the forest stage,
 // the rally stage in the western foothills), Old Notch Road in the fall woods to the northeast, the town in the middle
 // ringed by the Beltway (Maple Grove, Downtown, the driving school; Willow Bend just west across the river), farmland to
-// the west (the country road circuit, the fairground), flat plains to the east (the airfield with the drag strip on its
+// the west (the country road circuit), the fairground by the river north of the Beltway, flat plains to the east (the airfield with the drag strip on its
 // old runway, the mall, the motorsport park), and red badlands to the south (Boulder Canyon). c: where the middle of
 // each region's box (its roads plus pad) sits.
 const WORLD_SPECS = [
@@ -24,7 +24,7 @@ const WORLD_SPECS = [
   {kind: 'lot', name: 'Driving school', c: [5250, 6050], pad: 60, blend: 100, bounds: () => [0, 0, 300, 140]},
   {kind: 'plot', name: 'Mall parking lot', c: [7950, 5200], pad: 60, blend: 120, bounds: () => [0, 0, PLOT.W, PLOT.H]},
   {kind: 'circuit', name: 'Country road circuit', c: [1600, 6300], pad: 60, blend: 200},
-  {kind: 'dirt', name: 'Fairground', c: [2250, 7500], pad: 60, blend: 150},
+  {kind: 'dirt', name: 'Fairground', c: [4520, 4080], pad: 60, blend: 150},   // (by the river north of the Beltway, a short ride from the story's storage unit)
   {kind: 'rally', name: 'Rally stage', c: [1500, 3000], pad: 60, blend: 220},
   {kind: 'pass', name: 'Mountain pass', c: [3000, 1600], pad: 60, blend: 450},
   {kind: 'forest', name: 'Forest stage', c: [5400, 2000], pad: 60, blend: 260},
@@ -51,8 +51,7 @@ const WORLD_LINKS = [
   [{r: 'pass'}, {r: 'rally'}],
   [{r: 'rally'}, {r: 'circuit'}],   // down the western foothills to the farms
   [{r: 'willow', street: 'Old Mill Rd', end: 0}, {r: 'circuit'}],
-  [{r: 'circuit'}, {r: 'dirt'}],
-  [{r: 'dirt'}, {r: 'ring'}],
+  [{r: 'dirt'}, {r: 'ring'}],   // the fairground, just off the Beltway's northwest corner
   [{r: 'willow', street: 'Mill Pond Rd', end: 1}, {r: 'ring'}],   // across the river into town
   [{r: 'willow', street: 'Old Mill Rd', end: 1}, {r: 'ring'}],
   [{r: 'ring'}, {r: 'suburb'}],

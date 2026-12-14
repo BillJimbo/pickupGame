@@ -286,7 +286,7 @@ function aiPose(ai) {
 }
 function startEvent(i) {
   EVT = i;
-  const ev = i === -1 ? ttRunEvent() : EVENTS[i];
+  const ev = i === -1 ? ttRunEvent() : i === -2 ? SM3.race : EVENTS[i];   // (-2: a story race, 408)
   setMap(ev.map);
   S = newState();
   S.engineOn = true; S.rpm = CFG.idle; S.started = true;   // on the grid with the engine running
@@ -555,6 +555,7 @@ function finishEvent() {
   if (RX.ev.ghostRun) return finishTimedRun();
   if (RX.ev.eco) return finishEco();
   if (RX.ev.ttStreet) return finishStreetRun();
+  if (RX.ev.s3) return s3FinishRace();
   S.nos = false;   // the hiss stops at the line
   S.finished = true; RX.done = RX.t + RX.jump + (RX.pen || 0); bigMsg('');
   const ev = RX.ev, target = RX.target;
