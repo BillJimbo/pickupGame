@@ -82,7 +82,11 @@ function makeEngineDSP() {
   // resisting as the piston rises, springing back after the top at 72% (the rest leaks past the rings and heats the walls)
   const compG = x => Math.sin(Math.PI * x) * Math.exp(-(x / 0.38) * (x / 0.38)) * (x > 0 ? 0.72 : 1) * 1.6;
   const CMP_K = 1.2;     // a compression's size against the engine's friction (comp 1, four cylinders)
-  const ST_GAIN = 0.037;  // the starter motor's level against the engine's pulses (real cranking is about as loud as idle)
+  const ST_GAIN = 0.037;
+  // the starter's layers, set against a recording from the driver's seat of a 1991 Celica ST (in dB under its loudest
+  // octave: 31 Hz -8, 63 Hz 0, 125 -5, 250 -13, 500 -15, 1k -17, 2k -18, 4k -22, 8k -34): the rattle heard in the cabin
+  // and outside, the engine's heave, the body's buzz and the motor's rumble against its hum
+  const RAT_C = 5.2, RAT_X = 0.45, SUB_K = 10, BODY_K = 2.6, RUM_K = 2;  // the starter motor's level against the engine's pulses (real cranking is about as loud as idle)
 
   return class EngineDSP {
     constructor(fs) {
@@ -111,7 +115,7 @@ function makeEngineDSP() {
       // engine rpm (mRpm) and current (stCur), compressions since the key went on (compN), firings in a row (fires)
       this.keyOn = false; this.keyWas = false; this.engaged = false; this.pinIn = false; this.engT = 0; this.mRpm = 0; this.stCur = 0;
       this.compN = 0; this.fires = 0; this.flareT = -1; this.kickT = -9; this.chatAcc = -1; this.clashT = 0; this.unload = false; this.over = false;
-      this.solS = -1; this.solA = 0; this.mHit = 0; this.mDec = 0.9; this.sHit = 0; this.stAmp = 0; this.stCurS = 0; this.stRes = [new SVF(), new SVF(), new SVF(), new SVF()]; this.stHp = 0; this.stLp = 0; this.brushF = new SVF(); this.phS = 0; this.phR = 0; this.phC = 0; this.phM = 0; this.brushF = new SVF(); this.meshF = new SVF(); this.meshF2 = new SVF(); this.stL1 = 0; this.stL2 = 0; this.toothLp = 0;
+      this.solS = -1; this.solA = 0; this.mHit = 0; this.mDec = 0.9; this.sHit = 0; this.stAmp = 0; this.stCurS = 0; this.hmS = 0; this.hmA = 0; this.hmPh = [0, 0, 0, 0]; this.hmJ = [1, 1, 1, 1]; this.rumF = new SVF(); this.rumF2 = new SVF(); this.subF = new SVF(); this.subF2 = new SVF(); this.rumF3 = new SVF(); this.ratLp = 0; this.stRes = [new SVF(), new SVF(), new SVF(), new SVF()]; this.stHp = 0; this.stLp = 0; this.brushF = new SVF(); this.phS = 0; this.phR = 0; this.phC = 0; this.phM = 0; this.brushF = new SVF(); this.meshF = new SVF(); this.meshF2 = new SVF(); this.stL1 = 0; this.stL2 = 0; this.toothLp = 0;
     }
 
     rand() { let x = this.seed; x ^= x << 13; x ^= x >>> 17; x ^= x << 5; this.seed = x | 0; return (x >>> 0) / 4294967296; }
@@ -500,9 +504,10 @@ function makeEngineDSP() {
       const master = p.master * this.norm * OUT_GAIN;
       const bovMic = mic === 'bay' ? 1 : mic === 'cabin' ? 0.55 : 0.45;
       const J = this.J, pipes = this.pipes, outs = this.outs;
-      // The starter's sound this block, matched to recordings of real starters cranking (VW Beetle, Toyota 1G-FE, Volvo,
-      // V8s, Ford trucks): almost nothing under 250 Hz, most of it from 500 Hz to 2 kHz, rough rather than tonal, and
-      // swelling 6-16 dB with each compression as the motor labors and the revs dip. So the heart of it is the pinion
+      // The starter's sound this block, in two layers. The rattle (below) was matched to recordings of starters cranking
+      // made outside the car, by the engine (VW Beetle, Toyota 1G-FE, Volvo, V8s, Ford trucks): most of it from 500 Hz
+      // to 2 kHz, rough rather than tonal, swelling 6-16 dB with each compression. From inside the car that is only a
+      // faint layer over a low drone and rumble (further down). In the rattle the heart of it is the pinion
       // rattling tooth by tooth into the flywheel's ring gear (ring teeth x crank revs, about 250-550 Hz, the pitch that
       // sweeps down and up with every compression), each tooth a short burst of noise ringing the starter's housing and
       // the ring gear (wide bands from about 0.7 to 3 kHz), plus the brushes scraping on the commutator (noise chopped as
@@ -518,7 +523,21 @@ function makeEngineDSP() {
       const ampT = this.pinIn ? (0.04 + this.stCurS) ** 1.6 * swell * Math.min(1, spdK * 3) * (this.over ? 0.4 : 1) : 0;
       const resF = red ? [540, 880, 1350, 2100] : [450, 740, 1150, 1800], resW = [1.2, 0.95, 0.4, 0.12];
       const hpA = Math.exp(-2 * Math.PI * 300 / fs), lpA = 1 - Math.exp(-2 * Math.PI * 2800 / fs), ampK = 1 - Math.exp(-1 / (0.006 * fs));
-      const stG = ST_GAIN * p.stVol * (mic === 'bay' ? 1 : mic === 'cabin' ? 1.8 : 0.8);   // (the cabin's filter takes most of its edge, so it starts louder there)
+      const stG = ST_GAIN * p.stVol * (mic === 'bay' ? 0.09 : mic === 'cabin' ? 0.034 : 0.07);   // (inside, the Celica cranks about 6 dB under its idle)
+      // ...but from the driver's seat that rattle is only a faint layer. Recorded inside a warm 1991 Celica ST (the user's
+      // own car, a 4A-FE with a gear-reduction starter), 93% of the cranking's energy is under 250 Hz: a drone at about
+      // 64 Hz with weaker lines near 105, 146 and 176 Hz (the motor and its gears turning the engine over, heard through
+      // the body), and a low rumble that swells some 20 dB on each compression as the motor labors and slows. The rattle
+      // sits 15-20 dB under it. So the drone follows the motor's speed (its lines sit at fixed ratios of it, dipping as
+      // each compression slows the motor), and both it and the rumble swell with the motor's current.
+      this.hmS += (motHz - this.hmS) * Math.min(1, n / fs / 0.04);
+      const f0 = clamp(this.hmS * (red ? 0.39 : 1.5), 28, 110);
+      const hmF0 = f0, hmF1 = f0 * 1.64, hmF2 = f0 * 2.28, hmF3 = f0 * 2.75;
+      for (let j = 0; j < 4; j++) this.hmJ[j] += (0.6 + 0.8 * this.rand() - this.hmJ[j]) * Math.min(1, n / fs / 0.08);   // each line wavers
+      const swL = clamp(1 + 10 * (curK - this.stCurS) / Math.max(0.1, this.stCurS), 0.04, 2.8);
+      const hmT = this.pinIn ? (0.04 + this.stCurS) ** 1.3 * swL * Math.min(1, spdK * 3) * (this.over ? 0.3 : 1) : 0;
+      const hmK = 1 - Math.exp(-1 / (0.012 * fs)), rumFc = clamp(f0 * 1.9, 60, 200), bodyFc = clamp(f0 * 5.5, 220, 480), ratA = 1 - Math.exp(-2 * Math.PI * 4000 / fs);
+      const rattleK = mic === 'cabin' ? RAT_C : mic === 'bay' ? 0.7 : RAT_X, humK = mic === 'cabin' ? 1 : mic === 'bay' ? 0.8 : 0.6;
       for (let k = 0; k < n; k++) {
         this.crank += dps; if (this.crank >= cyc) this.crank -= cyc;
         const cr = this.crank;
@@ -626,7 +645,7 @@ function makeEngineDSP() {
           if (++this.bovT >= this.bovDur) this.bovT = -1;
         }
         // the starter motor
-        let st = 0;
+        let st = 0, stR = 0;
         if (stOn) {
           this.stAmp += ampK * (ampT - this.stAmp);
           this.phC += comHz / fs; if (this.phC > 1) this.phC -= 1;
@@ -651,7 +670,19 @@ function makeEngineDSP() {
             if (++this.solS > 0.04 * fs) this.solS = -1;
           }
           // nothing much under 300 Hz
-          this.stHp = hpA * this.stHp + (1 - hpA) * st; this.stLp += lpA * (st - this.stHp - this.stLp); st = this.stLp * stG;
+          this.stHp = hpA * this.stHp + (1 - hpA) * st; this.stLp += lpA * (st - this.stHp - this.stLp); stR = this.stLp * stG * rattleK; st = 0;
+          // the drone and the rumble (not high-passed: they are the low end)
+          this.hmA += hmK * (hmT - this.hmA);
+          const ph = this.hmPh, TAU = 6.283185307;
+          ph[0] += hmF0 / fs; ph[1] += hmF1 / fs; ph[2] += hmF2 / fs; ph[3] += hmF3 / fs;
+          for (let j = 0; j < 4; j++) if (ph[j] >= 1) ph[j] -= 1;
+          const hum = Math.sin(TAU * ph[0]) * this.hmJ[0] + 0.34 * Math.sin(TAU * ph[1]) * this.hmJ[1] + 0.45 * Math.sin(TAU * ph[2]) * this.hmJ[2] + 0.24 * Math.sin(TAU * ph[3]) * this.hmJ[3];
+          const rum = this.rumF2.tick(this.rumF.tick(wn, rumFc, 1.0, fs), rumFc, 1.0, fs);
+          const sub = this.subF2.tick(this.subF.tick(wn, 34, 0.9, fs), 34, 0.9, fs);   // the engine heaving on its mounts
+          const body = this.rumF3.tick(wn, bodyFc, 1.4, fs);   // the body panels buzzing along (yours has energy at 250-500 Hz)
+          st += (hum * 0.55 + rum * RUM_K + sub * SUB_K + body * BODY_K) * this.hmA * stG * humK * 3.5;
+          // the rattle reaches the cabin through the floor and firewall, not only the air, so it skips the cabin's muffling
+          if (mic !== 'cabin') { st += stR; stR = 0; } else { this.ratLp += ratA * (stR - this.ratLp); stR = this.ratLp; }
         }
         const ins = (intake + tw) * gIn * mixIn + bo + st, mech = me * 0.12 * gMe * mixMe;
         let l, r;
@@ -663,6 +694,7 @@ function makeEngineDSP() {
           const cl = this.cabL, crr = this.cabR;
           cl[0] += cabA * (l - cl[0]); cl[1] += cabA * (cl[0] - cl[1]); l = cl[1] * 2.2;
           crr[0] += cabA * (r - crr[0]); crr[1] += cabA * (crr[0] - crr[1]); r = crr[1] * 2.2;
+          l += stR; r += stR;
         }
         // remove any DC, set the level, and soft-clip
         const yl = l - this.dcxL + 0.995 * this.dcyL; this.dcxL = l; this.dcyL = yl;
