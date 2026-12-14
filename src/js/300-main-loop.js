@@ -19,6 +19,7 @@ function vHoldStep(now) {
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
+  if (GW.on) { gwFrame(dt); requestAnimationFrame(frame); return; }   // the walk-around garage (407) has the screen
   vHoldStep(performance.now());
   if (!S.finished && !PAUSED) {
     const n = Math.max(1, Math.ceil(dt / (1 / 120)));

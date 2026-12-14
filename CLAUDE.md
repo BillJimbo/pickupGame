@@ -350,6 +350,27 @@ switch; the EV1's constant-power motor makes 147 hp against a stated 137; the 22
 - Hard-coded checks by id still exist (`body === 'celica'`, `id === 'atc110'`, `r.body.startsWith('vette')` in the
   race series...): grep for the id before reusing or renaming one.
 
+### Walk-around garage (`407-garage-walk.js`)
+
+The first piece of a 3D story mode (2026-12-14): the career's garage as a room you walk round in first person, opened
+from the career Home page's **Walk into your garage** button (`data-act="walk3d"` -> `gwEnter`). While `GW.on` the main
+loop hands its frames to `gwFrame` (top of `frame` in 300) and `body.gw` hides every panel but the canvas and
+`#gwHelp`. Keys are taken in a capture-phase listener before the game's (WASD walk, Shift run, arrows or the mouse to
+look, a click captures the pointer, E drives the car looked at through `careerDrive`, C makes it current, E at the side
+door or Esc goes back to `showCareer`). Layout (`gwLayout`): a workshop end (x 0-9) with the current car between the
+posts of a two-post lift, a bench, pegboard, tool chest, shelves, tires, compressor; then two rows of bays, `GW_BAY`
+3.4 m, half the cars a side, enough bays for `garageMax()` (so buying garage room lengthens the building); row A
+against the roll-up doors (y 0, noses to the aisle), row B against the back wall's windows (noses to the wall); long
+trucks stand out into the aisle. Drawing: on `GLT.cv`, copied with `glBlit`. The room is one static mesh (`gwBuild`:
+`gwBox`, `gwCyl`, `gwQuad`, 11 floats a vertex) in its own shader, with per-pixel patterns by number (1 concrete, 2/3
+block along x/y, 4/5 pegboard, 6 lit, 7 roll-up door, 8 wood, 9 painted metal, 10 daylight glass, 11 rubber, 12 floor
+shadow, 13 ceiling, 14 grate) and the 16 nearest lights (fixtures and windows, `GW.lights`). Cars: the smooth body
+through the smooth shader with the same camera (`gwDrawSmooth`, built one a frame, with damage, cosmetics, a changed
+top and rust-tinted paint), or its boxes (`gwCarBoxes`, `shapeLook` colors, riders left off) on Retro and until the
+smooth body is ready. The camera is the game's (no true pitch: looking up and down shifts `uCtr`), so both shaders
+share one depth buffer. Collision: the walker is a 0.28 m circle against axis-aligned boxes (`GW.obst`, the cars'
+footprints too). Needs WebGL (an alert otherwise).
+
 ## Performance
 
 The game has to hold 60 fps on low-end laptops. Time any change to the draw path before and after it: the open world

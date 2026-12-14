@@ -259,7 +259,8 @@ function renderCareer(tab = CR_TAB) {
 }
 function crHome() {
   const cur = CAREER.cars.find(c => c.uid === CAREER.current);
-  return `<div class="cr-tiles">
+  return `<button class="cr-walk" data-act="walk3d"><b>Walk into your garage</b><span>New: your place in 3D. Walk round your cars, check them over and take one out.</span></button>
+  <div class="cr-tiles">
     <button class="cr-tile" data-go="market"><b>Used Car Market</b><span>${CAREER.market.list.filter(l => !l.sold).length} cars on the lot today. Mostly rust, some potential.</span></button>
     <button class="cr-tile" data-go="bill"><b>Bill's Shop</b><span>Repairs, oil changes, paint and parts. Bill has opinions.</span></button>
     <button class="cr-tile" data-go="garage"><b>My Garage</b><span>${CAREER.cars.length ? CAREER.cars.length + (CAREER.cars.length === 1 ? ' car' : ' cars') : 'Empty. Go and buy something cheap.'}</span></button>
@@ -753,6 +754,7 @@ $('career').addEventListener('click', e => {
   if (go) return renderCareer(go.dataset.go);
   const b = e.target.closest('[data-act]');
   if (!b || b.disabled) return;
+  if (b.dataset.act === 'walk3d') return gwEnter();
   const act = b.dataset.act, uid = Number(b.dataset.uid), car = CAREER.cars.find(c => c.uid === uid);
   // Selling asks first: Sell shows the question on that car's card; anything else clicked puts it away
   if (act === 'sellask') { CR_SELL_ASK = uid; return renderCareer('garage'); }
