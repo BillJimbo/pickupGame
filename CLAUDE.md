@@ -236,6 +236,10 @@ three-quarter view into the top-left of `GLT.cv`, copied out as a data URL, GL s
 and cosmetic set (`SHOT.cache`), one per timer tick. The `<svg>` stays in the page with class `sm-hid`, so `paintCard`,
 `famRefresh` and anything reading `:scope > svg` work unchanged; a MutationObserver on `#garage` re-scans. Family
 pictures carry their car as `.fam-pic[data-face]`.
+The market's and My Garage's photos (`marketPhoto`, 320) do the same through `mktShotTag`: a flat side view
+(`smShot` with `side` = the photo's crop box in meters, a 60 m long lens) framed exactly as the box drawing, so the
+condition marks (rust, primer, dent, grime) still land in place; the box drawing waits under it in `g.sm-box` until
+`mktShotWork` fills the `<image class="sm-mkt">`.
 
 ### Cosmetic mods (`405-cosmetics.js`)
 

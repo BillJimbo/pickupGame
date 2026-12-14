@@ -8,8 +8,9 @@
 // the pictures are rendered one at a time on a timer so opening a big family never stalls.
 const SHOT = {cache: new Map(), queue: [], timer: 0, obs: null, scanT: 0};
 const shotOn = () => SETTINGS.models === 'real' && SETTINGS.renderer !== 'classic';
-// Render a car's smooth body into a w x h picture; null if WebGL or the mesh is not available
-function smShot(id, paint, w, h, X) {
+// Render a car's smooth body into a w x h picture (a front three-quarter view, or with side a flat side view framed to
+// that box); null if WebGL or the mesh is not available
+function smShot(id, paint, w, h, X, side) {
   if (GLT.ok === null) GLT.ok = glInit();
   if (!GLT.ok || !GLT.gl || !smInit()) return null;
   const g = smSafe(id + ':shot', () => smBody(id, 0, true));
@@ -17,20 +18,29 @@ function smShot(id, paint, w, h, X) {
   const gl = GLT.gl, cv = GLT.cv, L = CELG.loc, m = g.m, sp = m.spec, car = CARS[id];
   if (cv.width < w || cv.height < h) { cv.width = Math.max(cv.width, w); cv.height = Math.max(cv.height, h); }
   const ws = (X && X.wheelStyle) || null, W = sp.wheel, tr = (ws && ws.r) || car.r || 0.3, dz = (X && X.rideDz) || 0;
+  let cx, cy, cz, c, s, Fp, ctrX, ctrY;
+  if (side) {
+    // A flat side view framed to a box in the car's frame (side: [u0, u1, z0, z1], filling w x h): a long lens from far
+    // off the right-hand side, so the picture lines up with the box model's side view and the marks drawn on it
+    const [su0, su1, sz0, sz1] = side, D = 60, f0 = D - Math.max(Math.abs(m.bbox[2]), Math.abs(m.bbox[3]));
+    cx = (su0 + su1) / 2; cy = D; cz = (sz0 + sz1) / 2; c = 0; s = -1;
+    Fp = w * f0 / (su1 - su0); ctrX = w / 2; ctrY = h / 2;
+  } else {
   // The body's box (with the wheels and the ground), and a camera off the right-hand side toward the front, so the
   // front is on the right as on the box pictures, a little above the roof line
   const [u0, u1, , , , z1] = m.bbox;
   const vMax = Math.max(Math.abs(m.bbox[2]), Math.abs(m.bbox[3]), ...m.wheels.map(q => Math.abs(q.v) + 0.15));
   const uc = (u0 + u1) / 2, len = Math.max(1, u1 - u0), D = len * 2.3, a = 0.5;
-  const cx = uc + D * Math.sin(a), cy = D * Math.cos(a), cz = z1 * 0.5 + D * 0.2;
-  const yaw = Math.atan2(-cy, uc - cx), c = Math.cos(yaw), s = Math.sin(yaw);
+  cx = uc + D * Math.sin(a); cy = D * Math.cos(a); cz = z1 * 0.5 + D * 0.2;
+  const yaw = Math.atan2(-cy, uc - cx); c = Math.cos(yaw); s = Math.sin(yaw);
   // Fit: project the box's corners with F = 1, then scale and center them in the picture
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
   for (const pu of [u0, u1]) for (const pv of [-vMax, vMax]) for (const pz of [0, z1 + dz]) {
     const dx = pu - cx, dy = pv - cy, f = dx * c + dy * s, r = dy * c - dx * s, sx = r / f, sy = -(pz - cz) / f;
     x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy);
   }
-  const Fp = Math.min(w * 0.9 / (x1 - x0), h * 0.84 / (y1 - y0)), ctrX = w / 2 - Fp * (x0 + x1) / 2, ctrY = h * 0.52 - Fp * (y0 + y1) / 2;
+  Fp = Math.min(w * 0.9 / (x1 - x0), h * 0.84 / (y1 - y0)); ctrX = w / 2 - Fp * (x0 + x1) / 2; ctrY = h * 0.52 - Fp * (y0 + y1) / 2;
+  }
   // GL state this borrows, put back after
   const keep = {vp: gl.getParameter(gl.VIEWPORT), prog: gl.getParameter(gl.CURRENT_PROGRAM), blend: gl.isEnabled(gl.BLEND), depth: gl.isEnabled(gl.DEPTH_TEST),
     cull: gl.isEnabled(gl.CULL_FACE), scis: gl.isEnabled(gl.SCISSOR_TEST), cc: gl.getParameter(gl.COLOR_CLEAR_VALUE)};
@@ -129,3 +139,37 @@ function shotSoon() { clearTimeout(SHOT.scanT); SHOT.scanT = setTimeout(shotScan
   SHOT.obs = new MutationObserver(shotSoon);
   SHOT.obs.observe(g, {subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'class', 'data-face']});
 })();
+
+/* The market's seller photos and My Garage's photos (marketPhoto, 320): with the same setting, the car in the photo is
+   its smooth body, in a flat side view framed exactly as the box drawing was, so the rust spots, primer fender, dent
+   and grime are still painted on it in the same places. marketPhoto writes an <image class="sm-mkt"> over the box
+   drawing (data-sm: car, paint, and the side view's box in meters); one already rendered comes with its picture, and
+   the others are rendered here a few at a time after the page is drawn (the box drawing shows until then). */
+const MKT_SHOT = {cache: new Map(), timer: 0};
+// For marketPhoto: the <image> for this car and paint over the given side-view box, or '' to keep the box drawing
+function mktShotTag(id, paint, vx0, vy0, vw, vh) {
+  if (!shotOn() || !smoothCapable(id)) return '';
+  const u0 = (vx0 - 120) / 46, u1 = (vx0 + vw - 120) / 46, z1 = (92 - vy0) / 46, z0 = (92 - vy0 - vh) / 46;
+  const data = [id, paint, u0.toFixed(3), u1.toFixed(3), z0.toFixed(3), z1.toFixed(3), vw.toFixed(1), vh.toFixed(1)].join(' ');
+  const url = MKT_SHOT.cache.get(data);
+  if (!url && !MKT_SHOT.timer) MKT_SHOT.timer = setTimeout(mktShotWork, 30);
+  return `<image class="sm-mkt" data-sm="${data}" x="${vx0.toFixed(1)}" y="${vy0.toFixed(1)}" width="${vw.toFixed(1)}" height="${vh.toFixed(1)}" preserveAspectRatio="none"${url ? ` href="${url}"` : ''}/>`;
+}
+// Render the next photo still missing (one per tick), and put it in every photo of that car, paint and framing
+function mktShotWork() {
+  MKT_SHOT.timer = 0;
+  const img = [...document.querySelectorAll('image.sm-mkt:not([href])')].find(e => e.isConnected);
+  if (!img || !shotOn()) return;
+  const data = img.dataset.sm, [id, paint, u0, u1, z0, z1, vw, vh] = data.split(' ');
+  let url = MKT_SHOT.cache.get(data);
+  if (!url) {
+    try { url = smShot(id, paint, Math.round(+vw * 4), Math.round(+vh * 4), null, [+u0, +u1, +z0, +z1]); } catch (e) { console.warn('Photo of ' + id + ' failed:', e && e.message); }
+    if (!url) { document.querySelectorAll('image.sm-mkt:not([href])').forEach(e => e.remove()); return; }   // (no WebGL: the box drawings stay)
+    if (MKT_SHOT.cache.size > 200) MKT_SHOT.cache.clear();
+    MKT_SHOT.cache.set(data, url);
+  }
+  document.querySelectorAll('image.sm-mkt:not([href])').forEach(e => { if (e.dataset.sm === data) { e.setAttribute('href', url); mktHideBox(e); } });
+  MKT_SHOT.timer = setTimeout(mktShotWork, 30);
+}
+// Once its picture is in, the box drawing under it is hidden (it sits in the same <svg>, before the image)
+function mktHideBox(img) { const g = img.previousElementSibling; if (g && g.classList.contains('sm-box')) g.style.display = 'none'; }
