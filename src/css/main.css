@@ -1,0 +1,400 @@
+/* Driver's-eye view through a town. Route, traffic signals, cross traffic and buildings. Instrument panels pinned to the corners. */
+:root{
+  --bg:#0f0d0a; --panel:rgba(22,19,15,.9); --ink:#eae2cf; --dim:#8c8170;
+  --accent:#f0a93a; --bad:#e2552f; --ok:#95c46e; --line:#3d3528;
+  color-scheme:dark;
+}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);overflow:hidden;
+  font:400 13px/1.45 "IBM Plex Mono",ui-monospace,Menlo,monospace}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+body.snes canvas{image-rendering:crisp-edges;image-rendering:pixelated}
+.panel{position:fixed;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:10px 12px;min-width:0}
+.lbl{font:500 11px/1.2 "IBM Plex Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.big{font:700 34px/1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+#stats{top:12px;left:12px;width:220px}
+#stats summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}
+#stats summary::-webkit-details-marker{display:none}
+#stats summary::after{content:"▾";color:var(--dim)}
+#stats details:not([open]) summary::after{content:"▸"}
+#stats .row{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+#bigMsg{position:fixed;top:18%;left:50%;transform:translateX(-50%);font:700 110px/1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.04em;text-shadow:0 4px 18px rgba(0,0,0,.6);pointer-events:none;z-index:4}
+#log{position:fixed;top:12px;left:50%;transform:translateX(-50%);width:min(460px,90vw);display:flex;flex-direction:column;gap:4px;pointer-events:none}
+#log div{background:var(--panel);border-left:3px solid var(--accent);padding:6px 10px;font-size:12px;animation:fade 4.2s forwards}
+#log .bad{border-color:var(--bad)} #log .ok{border-color:var(--ok)} #log .warn{border-color:var(--accent)}
+@keyframes fade{0%,75%{opacity:1}100%{opacity:0}}
+#dash{left:12px;bottom:12px;display:flex;gap:14px;align-items:center}
+#tach{width:170px;height:170px}
+.col{display:flex;flex-direction:column;align-items:center;gap:6px}
+#pedals{right:12px;bottom:12px;display:flex;gap:14px;align-items:flex-end}
+.pedal{width:40px;height:150px;position:relative;background:#16130f;border:1px solid var(--line);border-radius:3px;overflow:hidden}
+.pedal i{position:absolute;left:0;right:0;bottom:0;height:0;background:var(--accent)}
+.bite{position:absolute;left:0;right:0;bottom:55%;height:30%;background:rgba(149,196,110,.2);border-top:1px dashed var(--ok);border-bottom:1px dashed var(--ok)}
+#overlay{left:50%;top:50%;transform:translate(-50%,-50%);width:min(480px,92vw);z-index:5;padding:18px 20px}
+#overlay h2{font:700 30px/1.1 "Barlow Condensed",Impact,sans-serif;margin:6px 0 10px;letter-spacing:.02em}
+#overlay p{margin:0 0 10px;font-size:12.5px;color:var(--ink)}
+#overlay .keys{color:var(--dim);font-size:12px}
+#garage,#lessons{position:fixed;inset:0;z-index:20;background:rgba(10,8,6,.88);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
+#garage[hidden],#lessons[hidden]{display:none}
+#intro{position:fixed;inset:0;z-index:60;background:#000;cursor:pointer}
+#intro canvas{width:100%;height:100%;display:block}
+#career{position:fixed;inset:0;z-index:20;background:rgba(10,8,6,.92);overflow-y:auto;padding:16px;box-sizing:border-box}
+#career[hidden]{display:none}
+.career-inner{max-width:1080px;margin:0 auto}
+.cr-top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:10px}
+.cr-top h1{font:700 40px/1.05 "Barlow Condensed",Impact,sans-serif;margin:4px 0 0;letter-spacing:.02em}
+.cr-stats{display:flex;gap:18px;align-items:baseline}
+.cr-money{font:700 30px/1 "Barlow Condensed",Impact,sans-serif;color:var(--accent);font-variant-numeric:tabular-nums}
+.cr-nav{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 16px}
+.cr-nav button{background:var(--panel);border:1px solid var(--line);color:inherit;font:inherit;padding:7px 14px;border-radius:3px;cursor:pointer}
+.cr-nav button.on{border-color:var(--accent);color:var(--accent)}
+.cr-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.cr-tile{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:16px;text-align:left;color:inherit;font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:6px;min-height:120px}
+.cr-tile b{font:700 26px/1.1 "Barlow Condensed",Impact,sans-serif}
+.cr-tile span{font-size:12.5px;color:var(--ink)}
+.cr-tile:hover,.cr-nav button:hover{border-color:var(--accent)}
+.cr-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.cr-sort{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
+.cr-sort button{background:var(--panel);border:1px solid var(--line);color:inherit;font:inherit;padding:5px 12px;border-radius:3px;cursor:pointer}
+.cr-sort button.on{border-color:var(--accent);color:var(--accent)}
+.cr-sort button.fav.on{color:#f0c040;border-color:#f0c040}
+.cr-photo{position:relative}
+.cr-fav{position:absolute;top:6px;right:6px}
+.mkt-photo{display:block;width:100%;height:auto;border-radius:3px;border:1px solid var(--line);background:#222}
+.cr-card{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:14px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.cr-card h3{font:700 22px/1.1 "Barlow Condensed",Impact,sans-serif;margin:0}
+.cr-card .sub{font-size:12px;color:var(--dim)}
+.cr-card .note{font-size:12.5px;color:var(--ink);font-style:italic}
+.cr-row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.cr-price{font:700 24px/1 "Barlow Condensed",Impact,sans-serif;color:var(--accent);font-variant-numeric:tabular-nums}
+.cr-btn{background:var(--accent);color:#1a140c;border:0;border-radius:3px;padding:7px 14px;font:inherit;font-weight:600;cursor:pointer}
+.cr-btn.ghost{background:transparent;color:inherit;border:1px solid var(--line)}
+.cr-btn:disabled{opacity:.4;cursor:not-allowed}
+.cr-bars{display:grid;grid-template-columns:auto 1fr auto;gap:4px 8px;align-items:center;font-size:12px;font-variant-numeric:tabular-nums}
+.cr-bar{height:7px;background:#16130f;border-radius:4px;overflow:hidden}
+.cr-bar i{display:block;height:100%}
+.tier{font:600 11px/1 "IBM Plex Mono",monospace;letter-spacing:.08em;padding:3px 6px;border-radius:3px;border:1px solid var(--line);color:var(--dim)}
+.swatch{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid var(--line);vertical-align:middle}
+.cr-shop{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.cr-shop .item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
+.cr-shop .item small{display:block;color:var(--dim);font-size:11.5px}
+.cr-paints{display:flex;gap:8px;flex-wrap:wrap}
+.cr-paints button{width:34px;height:34px;border-radius:4px;border:2px solid var(--line);cursor:pointer}
+.cr-paints button.on{border-color:var(--accent)}
+.cr-bill{font-size:13px;color:var(--ink);font-style:italic;margin:0 0 12px}
+.cr-table{width:100%;border-collapse:collapse;font-size:13px}
+.cr-table th,.cr-table td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+.cr-table th{font:500 11px/1.2 "IBM Plex Mono",monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.cr-wrap{overflow-x:auto}
+.cr-empty{color:var(--dim);font-size:13px;padding:20px 0}
+/* Bill's Shop: icon tiles for the workshop, a row of tuning categories, then the chosen category's tiers side by side */
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:middle}
+.t0{--tc:#8c8170}.t1{--tc:#95c46e}.t2{--tc:#4fa3d9}.t3{--tc:#e2552f}.t4{--tc:#c08ad8}.t5{--tc:#e8c547}
+/* Cosmetic mods (405-cosmetics.js): their Test Track panel under the tuning one, and the shop rig's summary line */
+.tt-cosm{margin-top:6px}.tt-csum{font-size:11.5px;color:var(--dim);margin:2px 0 6px}.bs-csum{margin:0 0 8px}
+.bs-h{font:700 22px/1.1 "Barlow Condensed",Impact,sans-serif;margin:18px 0 10px;display:flex;align-items:center;gap:8px;letter-spacing:.02em}
+.bs-h .ic{color:var(--accent)}
+.bs-svc{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.bs-tile{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.bs-tile .top{display:flex;align-items:flex-start;gap:10px}
+.bs-tile .top .ic{width:36px;height:36px;color:var(--accent)}
+.bs-tile b{font:700 19px/1.1 "Barlow Condensed",Impact,sans-serif}
+.bs-cats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.bs-cat{background:var(--panel);color:inherit;border:1px solid var(--line);border-radius:4px;margin:0;padding:14px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font:inherit;cursor:pointer;min-width:0}
+.bs-cat .ic{width:46px;height:46px;color:var(--tc)}
+.bs-cat b{font:700 18px/1.1 "Barlow Condensed",Impact,sans-serif}
+.bs-cat .sub{font-size:11.5px;color:var(--dim)}
+.bs-cat:hover{border-color:var(--accent)}
+.bs-cat.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:rgba(240,169,58,.07)}
+.pips{display:inline-flex;gap:4px}
+.pips i{width:9px;height:9px;border-radius:50%;background:#1a1611;border:1px solid var(--line)}
+.pips i.f{background:var(--tc);border-color:var(--tc)}
+.bs-rig{position:relative;display:grid;grid-template-columns:minmax(170px,1fr) minmax(280px,2.3fr) minmax(170px,1fr);gap:0 34px;align-items:center;margin-top:4px}
+.bs-rig .col{display:flex;flex-direction:column;gap:8px;position:relative;z-index:1}
+.bs-rig .bs-cat{flex-direction:row;align-items:center;text-align:left;gap:10px;padding:8px 10px;width:100%;justify-content:flex-start}
+.bs-rig .bs-cat .ic{width:34px;height:34px;flex:none}
+.bs-rig .bs-cat .txt{display:flex;flex-direction:column;gap:3px;min-width:0}
+.bs-rig .bs-cat b{font-size:16px}
+.bs-rig .bs-cat .sub{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bs-rig .car{position:relative;padding:18px 0 26px}
+.bs-rig .car svg{width:100%;height:auto;max-height:230px;display:block;position:relative}
+.bs-rig .car circle{stroke:#5a5348;stroke-width:1.6}
+.bs-rig .car::after{content:'';position:absolute;left:6%;right:6%;bottom:18px;height:12px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(0,0,0,.55),rgba(0,0,0,0) 70%)}
+.bs-rig .car .lift{position:absolute;left:14%;right:14%;bottom:12px;height:6px;background:#3a332a;border-radius:2px}
+.bs-rig svg.arrows{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:2}
+@media (max-width:760px){.bs-rig{grid-template-columns:1fr 1fr;gap:8px}.bs-rig .car{grid-column:1/-1;order:-1}.bs-rig svg.arrows{display:none}}
+.bs-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:4px 0 14px}
+.bs-stat{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.bs-stat .lv{font:600 11px/1 "IBM Plex Mono",monospace;letter-spacing:.12em;color:var(--dim)}
+.bs-stat b{font:700 30px/1.05 "Barlow Condensed",Impact,sans-serif;color:var(--accent)}
+.bs-stat .sub{font-size:11.5px;color:var(--dim)}
+@media (max-width:760px){.bs-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cr-subnav{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 14px}
+.cr-subnav button{background:var(--panel);color:inherit;border:1px solid var(--line);border-radius:4px;padding:8px 16px;font:inherit;cursor:pointer;text-align:left;min-width:130px}
+.cr-subnav button b{display:block;font:700 18px/1.1 "Barlow Condensed",Impact,sans-serif}
+.cr-subnav button small{color:var(--dim);font-size:11px}
+.cr-subnav button:hover{border-color:var(--accent)}
+.cr-subnav button.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:rgba(240,169,58,.07)}
+.cr-subnav button.locked{opacity:.55}
+.cr-times{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--dim)}
+.cr-times span{display:inline-flex;align-items:center}
+.cr-times .medal{width:13px;height:17px;margin-right:4px}
+.medal{width:17px;height:22px;vertical-align:-5px;margin-right:6px;flex:none}
+.bs-tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:12px}
+.bs-tier{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--tc);border-radius:4px;padding:12px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.bs-tier .lv{font:600 11px/1 "IBM Plex Mono",monospace;letter-spacing:.12em;color:var(--tc)}
+.bs-tier .ic.big{width:64px;height:64px;color:var(--tc);align-self:center;margin:6px 0}
+.bs-tier b{font:700 20px/1.1 "Barlow Condensed",Impact,sans-serif}
+.bs-tier .stat{font-weight:600;color:var(--tc)}
+.bs-tier .sub{font-size:12px;color:var(--dim)}
+.bs-tier.fit{border-color:var(--tc);background:rgba(240,169,58,.06)}
+.bs-fitted{font:600 12px/1 "IBM Plex Mono",monospace;letter-spacing:.1em;color:var(--tc);border:1px solid var(--tc);border-radius:3px;padding:6px 10px}
+/* The racing transmission: a slider per gear, with its top speed as a bar */
+.bs-gears{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--tc,#e2552f);border-radius:4px;padding:14px;margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.bs-gears b{font:700 20px/1.1 "Barlow Condensed",Impact,sans-serif}
+.gr-row{display:grid;grid-template-columns:90px minmax(120px,1fr) 52px minmax(80px,1.2fr) 70px;gap:10px;align-items:center;font-size:12.5px;font-variant-numeric:tabular-nums}
+.gr-row b{font:600 13px "IBM Plex Mono",monospace}
+.gr-row input{accent-color:var(--accent);width:100%}
+.gr-bar{height:8px;background:#1a1611;border-radius:4px;overflow:hidden}
+.gr-bar i{display:block;height:100%;background:var(--accent)}
+.tt-gears .bs-gears{padding:10px;margin-top:4px}
+.tt-gears .gr-row{grid-template-columns:62px minmax(0,1fr) 38px 54px;gap:6px;font-size:11.5px}
+.tt-gears .gr-bar{display:none}
+.tt-gears .bs-gears b{font-size:16px}
+/* Release Test Track: cars and parts not unlocked yet */
+.car-card.locked h2{font-size:40px;color:var(--dim)}
+.car-card.locked svg{background:#2a241d}
+.car-card.locked button{background:transparent;color:var(--dim);border:1px solid var(--line);cursor:not-allowed}
+.lock-note{font-size:12px;color:var(--dim);font-style:italic}
+.mods label.locked{opacity:.4;cursor:not-allowed}
+.tt-chips button:disabled{opacity:.3;cursor:not-allowed}
+/* Test Track parts: a row of tier chips per part */
+.tt-part{display:flex;align-items:center;gap:8px;font-size:12.5px}
+.tt-part .ic{width:20px;height:20px;color:var(--dim)}
+.tt-part span{flex:1}
+.tt-chips{display:flex;gap:3px}
+.tt-chips button{margin:0;padding:3px 8px;background:transparent;color:var(--dim);border:1px solid var(--line);font-size:11px;border-radius:3px}
+.tt-chips button.on{background:var(--tc);color:#1a1200;border-color:var(--tc)}
+#title{position:fixed;inset:0;z-index:20;background:linear-gradient(rgba(12,10,8,0) 25%,rgba(12,10,8,.85) 75%);display:flex;align-items:flex-end;justify-content:center;padding:16px;box-sizing:border-box;overflow:hidden}
+body.on-title #stats,body.on-title #dash,body.on-title #pedals,body.on-title #log,body.on-title #check{visibility:hidden}
+#check{top:12px;right:12px;width:240px}
+#garage{align-items:flex-start;overflow-y:auto}
+#garage .garage-inner{margin:auto;width:100%;max-width:1180px}
+.mods{display:flex;flex-direction:column;gap:6px;margin:10px 0 12px;padding-top:10px;border-top:1px solid var(--line)}
+.mods label{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;cursor:pointer}
+.mods input{margin-top:2px;accent-color:var(--accent)}
+.mods small{display:block;color:var(--dim);font-size:11.5px}
+.tt-chips .tt-more{width:22px;height:22px;margin-left:4px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--dim);font:italic 700 12px Georgia,serif;cursor:pointer;padding:0;box-shadow:none}
+.tt-chips .tt-more:hover,.tt-chips .tt-more.on{border-color:var(--accent);color:var(--accent);background:transparent}   /* (beats the chips' own selected style) */
+.tt-info{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin:2px 0 6px}
+.tt-tier{display:flex;flex-direction:column;gap:2px;text-align:left;background:var(--bg,#1a1611);border:1px solid var(--line);border-radius:3px;padding:7px 8px;color:inherit;font:inherit;cursor:pointer}
+.tt-tier:hover:not(:disabled){border-color:var(--accent)}
+.tt-tier.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.tt-tier:disabled{opacity:.45;cursor:not-allowed}
+.tt-tier .lv{font:500 9.5px/1.2 "IBM Plex Mono",monospace;letter-spacing:.1em;color:var(--dim)}
+.tt-tier.on .lv{color:var(--accent)}
+.tt-tier b{font-size:12.5px}
+.tt-tier .stat{font-size:11.5px;color:var(--ok)}
+.tt-tier small{font-size:11px;color:var(--dim);line-height:1.35}
+.tt-spec{display:block;color:var(--dim);font-size:11.5px;margin:-2px 0 6px}
+.mapPick{display:flex;gap:8px;align-items:center;margin:0 0 14px;flex-wrap:wrap}
+.mapPick button{background:var(--panel);border:1px solid var(--line);color:inherit;font:inherit;padding:6px 14px;border-radius:3px;cursor:pointer}
+.mapPick button.on{border-color:var(--accent);color:var(--accent)}
+#mapPick button{display:inline-flex;flex-direction:column;align-items:center;gap:4px;padding:8px 12px 6px}
+#mapPick svg.mapic{width:58px;height:36px;display:block}
+#mapPick{margin:0}
+#mapPick button{font-size:12px;padding:6px 8px 4px}
+#mapPick button.off{opacity:.3;cursor:not-allowed}
+#garage [hidden]{display:none!important}   /* the car list and bars have their own display, which would beat [hidden] */
+.tt-steps{display:grid;gap:12px;margin:0 0 20px}
+.tt-step{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:12px 14px}
+.tt-row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:22px}
+@media (max-width:720px){.tt-row2{grid-template-columns:1fr}}
+.tt-h{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:15px}
+.tt-h b{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#1a1611;font-size:12px}
+.tt-hint{color:var(--dim);font-size:12.5px;line-height:1.45;margin:8px 0 0}
+.tt-hint b{color:var(--ink)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:4px;overflow:hidden;flex-wrap:wrap}
+.seg button{background:transparent;border:0;border-right:1px solid var(--line);color:inherit;font:inherit;font-size:13px;padding:7px 14px;cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--accent);color:#1a1611}
+.seg span{padding:7px 10px;color:var(--dim);font-size:12px;border-right:1px solid var(--line)}
+.tt-name{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:12.5px;color:var(--dim)}
+.tt-btn{background:var(--panel);border:1px solid var(--accent);color:var(--accent);font:inherit;padding:7px 14px;border-radius:3px;cursor:pointer;margin-top:10px}
+.tt-carbar{display:flex;flex-direction:column;gap:6px;margin:0 0 14px}
+.tt-carbar .makePick,.tt-carbar .mapPick{margin:0}
+.tt-carbar .makePick{gap:6px}
+.tt-carbar .makePick button{padding:3px 10px 3px 4px;font-size:12px;gap:6px}
+.tt-carbar .makePick button svg{width:22px;height:22px}
+#ghostInfo{margin-top:10px}
+#netBox{margin-top:10px}
+body.mp #modePick{display:none}
+#mapPick [data-map=world]{display:none}body.mp #mapPick [data-map=world]{display:inline-flex}
+/* The open world uses the Test Track garage without its track and mode steps */
+body.ow #ttTrackStep,body.ow #ttModeBox{display:none}
+.net-kind{margin:8px 0 2px}
+.net-start{margin-top:8px}
+.net-start button{border-color:var(--accent);color:var(--accent)}
+.net-start button:disabled{opacity:.45;cursor:default}
+.net-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.net-row .net-or{color:var(--dim);font-size:12.5px}
+#netCode{width:6.5em;text-transform:uppercase;letter-spacing:.2em;font:inherit;font-weight:700;padding:6px 8px;background:var(--panel);color:inherit;border:1px solid var(--line);border-radius:3px}
+.net-room{border:1px solid var(--accent);border-radius:3px;padding:10px 12px;background:rgba(240,169,58,.06)}
+.net-code{font-size:20px;letter-spacing:.18em;color:var(--accent)}
+.net-list{list-style:none;margin:6px 0 0;padding:0;font-size:13px}
+.net-list li{padding:3px 0;border-top:1px solid var(--line)}
+.net-list li span{color:var(--dim);font-size:12px}
+#ghostInfo:empty{display:none}
+#drvName{background:var(--bg,#1a1611);border:1px solid var(--line);color:var(--ink);font:inherit;padding:6px 10px;border-radius:3px;width:180px}
+#ghostInfo{border:1px solid var(--accent);border-radius:3px;padding:10px 12px;margin:0 0 14px;background:rgba(240,169,58,.06)}
+#ghostInfo .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+#ghostInfo button{background:var(--panel);border:1px solid var(--line);color:inherit;font:inherit;padding:6px 14px;border-radius:3px;cursor:pointer}
+#ghostInfo button.go{border-color:var(--accent);color:var(--accent)}
+/* Make filter: a badge button per brand */
+.makePick{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.makePick button{display:flex;align-items:center;gap:8px;margin:0;padding:6px 12px 6px 8px;background:var(--panel);color:inherit;border:1px solid var(--line);border-radius:22px;font:inherit;font-size:12.5px;cursor:pointer}
+.makePick button svg{width:30px;height:30px;flex:none;border-radius:50%;background:#1a1611}
+.makePick button small{color:var(--dim);font-size:11px}
+.makePick button:hover{border-color:var(--accent)}
+.makePick button.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);color:var(--accent)}
+#check ol{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:12.5px}
+#check li{display:flex;gap:8px;color:var(--dim)}
+#check li .m{width:12px;flex:none;text-align:center}
+#check li.now{color:var(--ink);font-weight:600}
+#check li.done{color:var(--ok)}
+#check li.done span:last-child{text-decoration:line-through;opacity:.75}
+.title-ui{position:relative;width:100%;max-width:920px;background:rgba(12,10,8,.88);border:1px solid var(--line);border-radius:4px;padding:16px;box-sizing:border-box}
+#title[hidden]{display:none}
+.title-btns{position:absolute;top:12px;right:14px;display:flex;gap:8px}
+.fs-btn{margin:0;padding:6px 12px;background:transparent;color:var(--dim);border:1px solid var(--line);font-size:12px}
+/* Settings: a card of rows, each a label and a row of choice chips */
+#settings{position:fixed;inset:0;z-index:30;background:rgba(10,8,6,.9);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
+#settings[hidden]{display:none}
+.set-card{width:min(560px,100%);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:18px 20px;max-height:100%;overflow-y:auto}
+.set-card h1{font:700 34px/1.05 "Barlow Condensed",Impact,sans-serif;margin:4px 0 12px}
+.set-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.set-row small{display:block;color:var(--dim);font-size:11.5px;max-width:240px}
+.set-chips{display:flex;gap:6px;flex-wrap:wrap}
+.set-chips button{margin:0;padding:5px 10px;background:transparent;color:var(--dim);border:1px solid var(--line);font-size:12px}
+.set-chips button.on{border-color:var(--accent);color:var(--accent)}
+.set-binds{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:2px 18px;padding:6px 0 4px}
+.set-bind{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0;font-size:12.5px}
+.set-bind button{margin:0;padding:4px 10px;min-width:104px;background:transparent;color:inherit;border:1px solid var(--line);font-size:12px}
+.set-bind button.on{border-color:var(--accent);color:var(--accent)}
+.set-row input[type=range]{accent-color:var(--accent);width:180px}
+.fs-btn:hover{color:var(--ink);border-color:var(--accent)}
+#title h1{font:700 40px/1.05 "Barlow Condensed",Impact,sans-serif;margin:6px 0 14px;letter-spacing:.02em}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.mode{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:18px;text-align:left;display:flex;flex-direction:column;gap:8px;color:inherit;font:inherit;cursor:pointer;min-width:0}
+.mode b{font:700 26px/1.1 "Barlow Condensed",Impact,sans-serif}
+.mode span{font-size:12.5px;color:var(--ink)}
+.mode:disabled{opacity:.45;cursor:not-allowed}
+.garage-inner{width:min(760px,100%);min-width:0}
+#garage h1{font:700 40px/1.05 "Barlow Condensed",Impact,sans-serif;margin:6px 0 14px;letter-spacing:.02em}
+.cars{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.car-card{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:14px;display:flex;flex-direction:column;gap:8px;min-width:0;position:relative}
+.tt-fav,.cr-fav{display:flex;align-items:center;justify-content:center;padding:0;width:28px;height:28px;border-radius:50%;border:1px solid rgba(232,228,218,.25);background:rgba(20,18,15,.65);color:#d8d4c8;cursor:pointer}
+.tt-fav svg,.cr-fav svg{width:16px;height:16px;display:block}
+.tt-fav:hover,.cr-fav:hover{color:#f0c040}
+.tt-fav.on,.cr-fav.on{color:#f0c040;border-color:rgba(240,192,64,.6)}
+.tt-fav{position:absolute;top:20px;right:20px;z-index:1}
+.car-card.locked .tt-fav{display:none}
+.car-card svg{width:100%;height:auto;display:block;background:#1d1812;border-radius:3px}
+.car-card h2{font:700 24px/1.1 "Barlow Condensed",Impact,sans-serif;margin:4px 0 0}
+.car-card .car-blurb{margin:2px 0 0;font-size:12.5px;line-height:1.45;color:var(--dim);font-style:italic}
+.car-card ul{margin:0;padding-left:16px;color:var(--ink);font-size:12.5px}
+.car-card button{align-self:flex-start}
+/* Test Track: the mods button (a <summary>) stands out as a button, with how many parts are fitted on the right */
+.tt-modbtn{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer;padding:9px 12px;border:1px solid var(--accent);border-radius:3px;
+  color:var(--accent);background:rgba(240,169,58,.1);font:600 12.5px/1 "IBM Plex Mono",monospace;letter-spacing:.08em;text-transform:uppercase;user-select:none}
+.tt-modbtn::-webkit-details-marker{display:none}
+.tt-modbtn:hover{background:rgba(240,169,58,.2)}
+.car-card .tt-modbtn .ic{width:18px;height:18px;flex:none;background:none;border-radius:0}
+.tt-modbtn::after{content:'▸';margin-left:6px;font-size:14px}
+details[open]>.tt-modbtn::after{content:'▾'}
+.tt-modn{margin-left:auto;font-weight:500;text-transform:none;letter-spacing:0;color:var(--dim);font-size:12px}
+.tt-modn.on{color:var(--ok)}
+/* Test Track paint swatches */
+.tt-paint{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tt-paint .lbl{margin-right:2px}
+.car-card .tt-paint .sw{width:22px;height:22px;min-width:0;padding:0;margin:0;border-radius:50%;border:2px solid rgba(232,228,218,.3);cursor:pointer;align-self:center}
+.car-card .tt-paint .sw:hover{border-color:#e8e4da}
+.car-card .tt-paint .sw.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+/* Car browser families (395-car-browser.js): a stacked card per model family that opens full width onto its models */
+.car-fam{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0;position:relative;
+  margin:0 10px 10px 0;box-shadow:5px 5px 0 -1px #18140f,5px 5px 0 0 var(--line),10px 10px 0 -1px #120f0b,10px 10px 0 0 var(--line)}
+.car-fam:hover{border-color:#5a4d38}
+.fam-head{display:flex;flex-direction:column;align-items:stretch;gap:8px;width:100%;margin:0;padding:0;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.fam-pic svg{width:100%;height:auto;display:block;background:#1d1812;border-radius:3px}
+.fam-txt{display:flex;flex-direction:column;gap:3px;min-width:0}
+.fam-name{font:700 24px/1.1 "Barlow Condensed",Impact,sans-serif}
+.fam-figs{font-size:12.5px;color:var(--dim)}
+.fam-tog{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--accent);border-radius:3px;color:var(--accent);
+  background:rgba(240,169,58,.1);font:600 12px/1 "IBM Plex Mono",monospace;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.fam-tog::after{content:'▸';font-size:14px}
+.fam-head:hover .fam-tog{background:rgba(240,169,58,.2)}
+.fam-gens{display:flex;flex-wrap:wrap;gap:4px}
+.fam-gens button{display:inline-flex;align-items:baseline;gap:5px;margin:0;padding:3px 8px;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:3px;font-size:11.5px}
+.fam-gens button small{color:var(--dim);font-size:10.5px}
+.fam-gens button:hover{border-color:var(--accent);color:var(--accent)}
+.fam-gens button.fav::before{content:'★';color:#f0c040}
+.fam-gens button.locked{opacity:.45}
+.fam-star{position:absolute;top:20px;right:20px;z-index:1;width:16px;height:16px;color:#f0c040;display:none;pointer-events:none}
+.fam-star svg{width:16px;height:16px;display:block}
+.car-fam.fav .fam-star{display:block}
+.car-fam.locked .fam-name{font-size:40px;color:var(--dim)}
+.car-fam.locked .fam-pic svg{background:#2a241d}
+.car-fam.locked .fam-tog{border-color:var(--line);color:var(--dim);background:transparent}
+.car-fam.open{grid-column:1/-1;margin:0;box-shadow:none;border-color:var(--accent)}
+.car-fam.open .fam-head{flex-direction:row;align-items:center;gap:16px}
+.car-fam.open .fam-pic{width:180px;flex:none}
+.car-fam.open .fam-txt{flex:1}
+.car-fam.open .fam-tog{align-self:center}
+.car-fam.open .fam-tog::after{content:'▾'}
+.car-fam.open .fam-star{top:14px;right:14px}
+.fam-cars{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;padding-top:12px;border-top:1px solid var(--line)}
+.fam-cars .car-card{background:rgba(10,8,6,.45)}
+.car-gen{font:500 11px/1.2 "IBM Plex Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);display:flex;gap:8px;margin-top:2px}
+.car-gen span{color:var(--dim)}
+.car-card:focus{outline:none}
+.car-card:focus-visible,.car-card.flash{animation:cbflash 1.6s ease-out}
+@keyframes cbflash{0%,40%{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}100%{border-color:var(--line);box-shadow:none}}
+@media (max-width:560px){.car-fam.open .fam-head{flex-direction:column;align-items:stretch}.car-fam.open .fam-pic{width:auto}}
+button{font:500 13px "IBM Plex Mono",monospace;background:var(--accent);color:#1a1200;border:0;padding:9px 16px;cursor:pointer;border-radius:3px;margin-top:6px}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.slot{fill:transparent;stroke:none;cursor:pointer}
+.slot-t{fill:var(--dim);font:500 11px "IBM Plex Mono",monospace;pointer-events:none;text-anchor:middle}
+@media (max-width:760px){
+  #dash,#pedals{transform:scale(.78);transform-origin:left bottom}
+  #pedals{transform-origin:right bottom}
+  #stats{width:180px}
+}
+/* The dyno panel (406-dyno.js): tabs, charts drawn on canvas, their legends and the figures under them */
+.dyno{display:flex;flex-direction:column;gap:8px;margin:10px 0 12px;padding-top:10px;border-top:1px solid var(--line);min-width:0}
+.dyno.dyno-shop{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:12px;margin:0 0 8px}
+.tt-dyno{margin-top:6px}
+.dyno .dy-tabs{display:flex;gap:3px;flex-wrap:wrap}
+.dyno .dy-tabs button,.dyno .dy-ax button{margin:0;padding:5px 10px;background:transparent;color:var(--dim);border:1px solid var(--line);border-radius:3px;font:500 11px/1 "IBM Plex Mono",monospace;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;box-shadow:none;align-self:auto}
+.dyno .dy-ax button{padding:3px 7px;font-size:10px}
+.dyno .dy-tabs button:hover,.dyno .dy-ax button:hover{border-color:var(--accent);color:var(--accent)}
+.dyno .dy-tabs button[aria-selected="true"],.dyno .dy-ax button[aria-pressed="true"]{background:var(--accent);color:#1a1200;border-color:var(--accent)}
+.dyno button:focus-visible,.dy-cv:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.dy-ax{display:inline-flex;gap:3px}
+.dy-body{display:flex;flex-direction:column;gap:8px;min-width:0}
+.dy-body:focus{outline:none}
+.dy-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.car-card .dy-grid{grid-template-columns:minmax(0,1fr)}
+.dy-fig{margin:0;display:flex;flex-direction:column;gap:4px;min-width:0}
+.dy-fig figcaption{font:500 11px/1.2 "IBM Plex Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:20px}
+canvas.dy-cv{position:static;inset:auto;image-rendering:auto;width:100%;height:210px;display:block;background:#1a1611;border-radius:3px;cursor:crosshair;touch-action:pan-y}
+.dyno-shop canvas.dy-cv{height:270px}
+.dy-leg{display:flex;flex-wrap:wrap;gap:3px 10px;font-size:11px;color:var(--dim)}
+.dy-leg span{display:inline-flex;align-items:center;gap:5px}
+.dy-leg i{display:inline-block;width:16px;height:0}
+.dy-tab{width:100%;border-collapse:collapse;font-size:11.5px;font-variant-numeric:tabular-nums}
+.dy-tab th,.dy-tab td{padding:3px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.dy-tab th:first-child,.dy-tab td:first-child{text-align:left;color:var(--dim);font-weight:400;white-space:normal}
+.dy-tab th{font:500 9.5px/1.2 "IBM Plex Mono",monospace;letter-spacing:.1em;color:var(--dim)}
+.dy-tab td.up{color:var(--ok)}
+.dy-tab td.dn{color:var(--bad)}
+.dy-note{font-size:11px;line-height:1.4;color:var(--dim);margin:0}
+.dyno-shop .dy-body>.dy-tab{max-width:640px}

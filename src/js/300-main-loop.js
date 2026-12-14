@@ -1,0 +1,146 @@
+/* ---------- main loop ---------- */
+let last = performance.now();
+// The camera key: a tap steps through cockpit, bumper and chase; a hold (over 0.35 s) switches the cinematic trackside
+// camera on, and it stays on after the key comes up. Holding it again (or a tap) goes back to the view you were in.
+let VHOLD = null, CINE_PREV = 'cockpit';
+function vHoldStep(now) {
+  if (!VHOLD) return;
+  if (KEYS.KeyV) {
+    if (!VHOLD.on && now - VHOLD.t0 > 350) {
+      VHOLD.on = true;
+      if (VIEW === 'cinema') VIEW = CINE_PREV; else { CINE_PREV = VIEW; VIEW = 'cinema'; }
+      camS = null;
+    }
+    return;
+  }
+  if (!VHOLD.on) VIEW = VIEW === 'cinema' ? CINE_PREV : VIEW === 'cockpit' ? 'bumper' : VIEW === 'bumper' ? 'chase' : 'cockpit';
+  camS = null; VHOLD = null;
+}
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  vHoldStep(performance.now());
+  if (!S.finished && !PAUSED) {
+    const n = Math.max(1, Math.ceil(dt / (1 / 120)));
+    for (let i = 0; i < n; i++) physics(dt / n);
+    if (LESSON !== null && S.started && !S.finished) lessonTick();
+    if (RACE !== null && !S.finished) raceTick(dt);
+    if (isNightMap() && !S.finished && $('overlay').hidden) trafficStep(dt);
+    if (EVT !== null && !S.finished) eventTick(dt);
+    if (CAREER_CAR) careerTick(dt);
+    wheelStep(dt);
+  }
+  netTick();   // online: send where you are
+  draw(dt); if (PIXEL()) pixelPass();
+  hud(); updateAudio();
+  requestAnimationFrame(frame);
+}
+// Leaving a drive for any menu: the engine goes off, the car stops and every running noise (grinding, boost, a held
+// throttle) is cleared, so nothing keeps sounding behind the menus. Any new drive starts from a fresh state.
+function endDrive() {
+  Object.assign(S, {engineOn: false, rpm: 0, cranking: 0, grinding: false, cut: false, v: 0, ww: 0, vy: 0, r: 0, thr: 0, brake: 0,
+    boost: 0, sc: 0, spin: false, nos: false, finished: true});
+  for (const k in KEYS) KEYS[k] = false;
+  THR_HOLD = null; CLU_HOLD = null; PAUSED = false;
+  EXHAUST.length = 0; TYRE_SMOKE.length = 0;
+  if (AU) { AU.grind.level = 0; AU.grind.kick = 0; }
+}
+function showGarage() {
+  endDrive();
+  if (EVT === -1) EVT = null;   // a Test Track timed run ends here
+  SHOWCASE = false; document.body.classList.remove('on-title'); setMusic('menu');
+  $('overlay').hidden = true;
+  $('title').hidden = true;
+  $('lessons').hidden = true;
+  $('check').hidden = true;
+  $('career').hidden = true;
+  buildModLists(); applyGarageLocks();   // the career may have unlocked more since last time
+  MP_RACE = null;   // (an online race ends here, finished or not)
+  document.body.classList.toggle('mp', MP);
+  document.body.classList.toggle('ow', OW);
+  $('garageLbl').textContent = MP ? 'Multiplayer' : OW ? 'Open World' : 'Test Track';
+  $('garageH1').textContent = MP ? 'Race or drive with friends' : OW ? 'Pick a car and go anywhere' : 'Set up your drive';
+  $('wxHead').innerHTML = OW ? '<b>1</b>Weather' : '<b>2</b>Weather'; $('carHead').innerHTML = OW ? '<b>2</b>Car' : '<b>4</b>Car';
+  $('modeHead').innerHTML = MP ? '<b>3</b>Room' : '<b>3</b>Mode';
+  renderGhostInfo(); renderNet(); updateTTSetup();
+  $('garage').hidden = false;
+}
+function showTitle() {
+  endDrive();
+  // The title scene is set on the circuit, so coming back from the driving school puts the circuit back
+  if (MAP_KIND !== 'circuit') { setMap('circuit'); S = newState(); camS = null; }
+  bigMsg('');
+  SHOWCASE = true; document.body.classList.add('on-title'); if (MUS) setMusic('title');
+  $('overlay').hidden = true;
+  $('garage').hidden = true;
+  $('lessons').hidden = true;
+  $('check').hidden = true;
+  $('career').hidden = true;
+  $('title').hidden = false;
+}
+// The open world is the Test Track garage too, its track always 'world' and always a free drive (body.ow hides the track
+// and mode steps); the Test Track gets back the track it had
+let OW = false, OW_PREV = 'circuit';
+const leaveOW = () => { OW = false; if (TT_MAP === 'world') TT_MAP = OW_PREV; };
+$('modeTest').addEventListener('click', () => { LESSON = null; CAREER_CAR = null; RACE = null; EVT = null; MP = false; leaveOW(); if (TT_MODE === 'online') TT_MODE = 'free'; showGarage(); });
+$('modeWorld').addEventListener('click', () => { LESSON = null; CAREER_CAR = null; RACE = null; EVT = null; MP = false; if (!OW && TT_MAP !== 'world') OW_PREV = TT_MAP; OW = true; TT_MAP = 'world'; TT_MODE = 'free'; showGarage(); });
+// Multiplayer is the Test Track garage with its Mode step replaced by the online room (body.mp hides the mode buttons)
+$('modeMulti').addEventListener('click', () => { LESSON = null; CAREER_CAR = null; RACE = null; EVT = null; MP = true; leaveOW(); TT_MODE = 'online'; showGarage(); });
+function buildGate() {
+  const labels = CFG.gate.labels || {'-1': 'R'}, ty = {};
+  let s = '';
+  for (const [g, [x, y]] of Object.entries(CFG.gate.slots)) {
+    if (g === '0') continue;
+    const up = y < 60;
+    s += `<circle class="slot" data-g="${g}" cx="${x}" cy="${y}" r="10"/>`;
+    // An H gate's numbers sit above or below the gate; a gate that names its own slots (sequential, automatic) has them
+    // beside each slot, since its slots stand in one line
+    s += CFG.gate.labels ? `<text class="slot-t" x="${x + 22}" y="${y + 5}">${labels[g] || g}</text>` : `<text class="slot-t" x="${x}" y="${up ? 20 : 108}">${labels[g] || g}</text>`;
+  }
+  $('gateG').innerHTML = s;
+  $('gateLines').setAttribute('d', CFG.gate.lines);
+}
+// Copies a car's figures into the live settings
+// Fuel tank, liters: the car's own, or from its mass (about 40 for a small car, 130 for the Ram)
+const tankFor = id => CARS[id].tank || Math.round(clamp(CARS[id].mass / 24, 35, 130));
+function applyCarDefaults(id, eng) {
+  // The car with its engine (a swapped one if fitted). Settings only some cars have go back to their defaults first,
+  // so nothing carries over from the last car.
+  const C = effCar(id, eng);
+  Object.assign(CFG, {travel: null, lowRange: null, lowOn: false, partTime: false, bodyRoll: 0, leafHop: false, heavySteer: false, brakeMul: 1, semi: false, Ks: 6000, mw: 60, snowBase: null, wade: null, fuel: null, abs: false, tcs: false, rearAssist: null, horse: null, thrusters: null, tank: 0, eff: null, tireWear: 1, wetGrip: 0.74, snowGrip: 0.38, slideDrop: null, inertia: 3, offBoost: null, cam: null, hybrid: null, eAxle: null, aircooled: false, autoClutch: false, shiftTime: null, sequential: false, noReverse: false, cvt: null, pizzaCare: 1, nosHp: 0, nosSecs: 0, suspCg: 1, suspPitch: 1, suspDirt: 1, offGrip: null, offDrag: null, ix: null, rider: null, overRev: null, trikeTips: false, tipAccel: null, wheelieA: null, rollMul: 1, auto: false, dct: false, box: 'manual', stallRpm: 2300, electric: false, battery: null, dragMul: 1, awdFront: null, frontDriveShare: undefined, grip: null, stiff: null, cgH: 0.8, twinTurbo: false, bovStock: false, rattle: 0, rust: 0, oilBurn: 0, llt: 0.12, dfF: 0, dfR: 0, mRot: 0, rideDz: 0, cosmParts: null, cosmKey: null, wheelStyle: null, glass: null}, C);   // (dfF ... glass: the cosmetic parts, 405-cosmetics.js)
+  // Handling balance from the car's layout (CFG.llt, the share of front cornering grip lost at 1 g as weight moves to the
+  // outside tires): a nose-heavy front-drive car pushes wide at the limit, rear-drive cars with the engine in front are
+  // in between, mid- and rear-engined cars turn in sharply and can step out on a lift, and tall trucks and SUVs, rolling
+  // onto their outside tires, push the most. (The weight split does its own part: a tail-heavy car's rear needs more
+  // slip to carry its load.) A car may set its own llt.
+  CFG.llt = C.llt ?? ((C.drive === 'front' ? 0.16 : C.mid ? 0.08 : C.rearEngine ? 0.06 : C.drive === 'awd' ? 0.13 : 0.12) + ((C.cgH ?? 0.5) >= 0.65 ? 0.05 : 0));
+  if (C.trikeTips) CFG.llt = 0;   // (the three-wheelers keep their own balance)
+  CFG.engineKey = eng && ENGINES[eng] ? eng : id;
+  if (!CFG.tank) CFG.tank = tankFor(id);
+  CFG.bodyRoll = bodyRollOf(C);   // how far the body leans in corners (every car now; Bill's truck has its own)
+  CFG.redZone = C.redline;   // the tach's red zone: the factory redline, whatever the tune does to the limiter
+  if (C !== CARS[id]) CFG.power = `${C.hp} hp`;
+  CFG.ratios = Object.assign({}, C.ratios);   // a copy, so transmission tuning never changes the car's own figures
+  CFG.tractionMul = C.tractionMul || 1;
+  CFG.curve = C.curve || null;   // only some engines have a table; never carry one over
+  // Start every car stock; the Test Track garage fits mods on top afterwards
+  Object.assign(CFG, CFG_BASE, {dirtGrip: 0.62, dirtDrag: 1.2, overclockWear: 0, coolDrop: 0, coolTau: 1, tqMul: 1, revMul: 1, turbo: false, exhaust: false, boostPsi: 0, modNames: [], paint: null, bov: false, stockTurbo: false, diesel: false, sc: false, twin: false, boostGain: 0.45, spoolRate: 1.3});
+  // A factory turbo (the Cummins) is always fitted
+  if (C.grip) { CFG.muF = C.grip[0]; CFG.muR = C.grip[1]; }
+  if (!C.trikeTips) CFG.muF = CFG.muR;   // no front-grip handicap on anything but the three-wheelers
+  if (C.stiff) { CFG.Cf = C.stiff[0]; CFG.Cr = C.stiff[1]; }
+  else if (!C.trikeTips && !C.horse) {
+    // Cornering stiffness (N of sideways force per radian of slip) grows with the weight on the tire: about 14 times the
+    // axle's load at the rear and 10 at the front (softer at the front, as on real cars: roll stiffness, steering
+    // compliance), which gives a mild, real understeer of about 1.6 degrees of extra steering per g; more for a nose-heavy
+    // front-driver or a tall truck, less for a mid- or rear-engined car. (It used to be 60,000 for every car, so heavy
+    // trucks needed two or three times the slip angle of a small car to corner, and felt vague.)
+    const kf = (C.drive === 'front' ? 9.5 : C.mid || C.rearEngine ? 10.5 : 10) * ((C.cgH ?? 0.5) >= 0.65 ? 0.92 : 1);
+    CFG.Cf = kf * C.mass * 9.81 * C.b / C.wb; CFG.Cr = 14 * C.mass * 9.81 * C.a / C.wb;
+  }
+  CFG.muBrake0 = CFG.muF + CFG.muR;   // the stock tires' grip: braking scales from here as tires and suspension change it
+  if (C.stockTurbo) Object.assign(CFG, {turbo: true, stockTurbo: true, boostPsi: C.boostPsi, spoolLo: C.spoolLo, spoolHi: C.spoolHi,
+    twin: !!C.twinTurbo, bov: !!C.bovStock});
+  CFG.diesel = !!C.diesel;
+  $('next').textContent = CFG.power;
+}
