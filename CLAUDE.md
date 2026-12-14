@@ -371,6 +371,22 @@ smooth body is ready. The camera is the game's (no true pitch: looking up and do
 share one depth buffer. Collision: the walker is a 0.28 m circle against axis-aligned boxes (`GW.obst`, the cars'
 footprints too). Needs WebGL (an alert otherwise).
 
+### Story mode (`408-story-mode.js`)
+
+The new first-person, open-world story (2026-12-14). Its own save `pt-story3d` in the career's format: while `SM3.on`,
+`CAREER` is that save (`careerSave` writes `S3_KEY`, `garageMax` returns `s3Spaces()`), and `showTitle` calls `s3Off`.
+Rooms are 407 room specs (`gwEnter(spec)`: `layout`, `build` returning `{M, S, obst, lights, W, spots, spawn, msg}`,
+`title`, `status`, `lines(T)`, `use(T, key)`, `leave`, `keyFirst`, `help`; spots are things to look at by position).
+The 407 key listener ignores the key press that opened a room (`GW.t0`). The storage unit (`S3_UNIT_SPEC`) has the
+computer page `#s3pc` (Marketplace, BidRun auctions) and the cot (next day); the dealers' showrooms (`s3DealerSpec`)
+sell their stock (`s3DealerStock`, kept in `CAREER.dealers`). The places in the world (`S3_PLACES` -> `WORLD.pads`,
+built at the end of `worldBuild`) hook into 360: `padElev` (in `worldElev`), `padSurface` (in `worldSurface`),
+`padNear` (trees), `s3Spawn` (in `worldSpawn`), `s3WorldItems`/`s3Bake` (drawing), `s3WorldStep` (collision, in
+`worldPhysics`), `s3MiniMarks`/`s3BigMarks`/`s3Hud` (maps and prompt); and `padAt` in 090 (no grass drag on a pad).
+Driving: `s3Drive(car, place)` (a career drive on the world map, starting at the place); T (action `enter`) in a
+place's yellow box goes in; Backspace goes home (290); a dead engine is towed home (080); no overlay at the start (260).
+New room shader patterns in 407: 15/16 corrugated steel along x/y, 17 polished tile, 18 lit screen.
+
 ## Performance
 
 The game has to hold 60 fps on low-end laptops. Time any change to the draw path before and after it: the open world

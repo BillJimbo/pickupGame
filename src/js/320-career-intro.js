@@ -361,7 +361,7 @@ function marketPhoto(l, r, opt = {}) {
 // The garage holds at most this many cars; the market says so (and why a Buy button is off) instead of just graying it
 // It starts with room for 10 and can be extended in My Garage, five spaces at a time, up to 30 (CAREER.garageSize)
 const GARAGE_BASE = 10, GARAGE_TOP = 30;
-const garageMax = () => CAREER.garageSize || GARAGE_BASE;
+const garageMax = () => SM3.on ? s3Spaces() : CAREER.garageSize || GARAGE_BASE;   // (the story: the storage unit's spaces)
 const garageNextPrice = () => { const n = (garageMax() - GARAGE_BASE) / 5; return garageMax() >= GARAGE_TOP ? 0 : [5000, 12000, 25000, 45000][n] || 45000; };
 function crMarket() {
   const full = CAREER.cars.length >= garageMax();

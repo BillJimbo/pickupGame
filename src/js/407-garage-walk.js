@@ -14,7 +14,7 @@
 // looking up and down shifts the picture (uCtr), so both shaders share one depth buffer exactly.
 // The main loop hands its frames here while GW.on (frame, 300-main-loop.js).
 const GW = {on: false, x: 0, y: 0, yaw: 0, pitch: 0, bob: 0, step: 0, keys: {}, drag: null, L: 20, prog: null, loc: null, room: null, shade: null,
-  cars: [], obst: [], lights: [], door: null, target: null, msg: '', msgT: 0, fail: false, last: 0};
+  cars: [], obst: [], lights: [], door: null, spots: [], target: null, msg: '', msgT: 0, fail: false, last: 0, W: 15, spec: null};
 const GW_WD = 15, GW_H = 4.6, GW_BAY = 3.4, GW_SHOP = 9, GW_EYE = 1.66, GW_R = 0.28;
 // Colors as 0-1 numbers, from '#rrggbb'
 const gwRgb = h => {
@@ -388,6 +388,14 @@ function gwInitGL() {
         else if (k == 11) { col *= 0.9 + 0.1 * noise(vec2(atan(vP.y, vP.x), vP.z) * 20.0); spec = 0.08; shine = 12.0; }   // rubber
         else if (k == 13) { col *= 0.9 + 0.1 * step(0.5, fract((vP.x + vP.y * 0.0) / 0.2)); }   // the ribbed steel ceiling
         else if (k == 14) { vec2 q = fract(vP.xy / 0.05); col *= mix(0.25, 1.0, step(0.35, min(q.x, q.y))); }   // a drain grate
+        else if (k == 15 || k == 16) {   // corrugated steel (a storage unit's walls): ribs every 7.6 cm, along x or y
+          float a = k == 15 ? vP.x : vP.y, w = sin(a / 0.076 * 6.2832);
+          col *= 0.86 + 0.14 * w; spec = 0.25; shine = 18.0;
+        } else if (k == 17) {   // polished showroom tile, 60 cm squares with thin grout, glossy
+          vec2 q = abs(fract(vP.xy / 0.6 + 0.5) - 0.5) * 0.6;
+          col *= mix(0.78, 1.0, smoothstep(0.002, 0.006, min(q.x, q.y))) * (0.96 + 0.05 * noise(floor(vP.xy / 0.6) * 3.1));
+          spec = 0.9; shine = 120.0;
+        } else if (k == 18) { gl_FragColor = vec4(col, 1.0); return; }   // a screen or a sign lit from inside
         // light: the fixtures and windows (each a point with its own color), soft wrap, falling off with distance
         vec3 dif = vec3(0.0), spc = vec3(0.0);
         for (int i = 0; i < 16; i++) {
@@ -429,13 +437,19 @@ function gwFree() {
 }
 
 // ---- Entering and leaving
-function gwEnter() {
+// A room is a spec: layout() places the cars, build(slots) makes the mesh (and may give the room's width W, its door,
+// other things to look at as spots [{x, y, z, r, kind, ...}] and where you stand on coming in, spawn), and title(),
+// status(), lines(T), use(T, key) and leave() run its readouts and keys. The career garage is the default.
+const GW_GARAGE = {kind: 'garage', layout: () => gwLayout(), build: s => gwBuild(s)};
+function gwEnter(spec = GW_GARAGE) {
   if (!CAREER) careerLoad();
-  if (!gwInitGL()) { alert('The walk-around garage needs WebGL, which this browser has turned off.'); return; }
+  if (!gwInitGL()) { alert('The walk-around garage needs WebGL, which this browser has turned off.'); return false; }
   endDrive();
   gwFree();
-  const slots = gwLayout();
-  const B = gwBuild(slots);
+  GW.spec = spec;
+  const slots = spec.layout();
+  const B = spec.build(slots);
+  GW.W = B.W || GW_WD; GW.spots = B.spots || [];
   GW.cars = slots.map(gwCarEntry).filter(Boolean);
   // the cars: shadows, footprints to bump into, and their box models (until a smooth body is ready, or for good)
   for (const e of GW.cars) {
@@ -448,20 +462,24 @@ function gwEnter() {
   GW.obst = B.obst; GW.lights = B.lights;
   GW.real = SETTINGS.models === 'real' && smInit();
   // in by the side door, looking toward the lift
-  GW.x = GW.door.x; GW.y = GW_WD - 1.0; GW.yaw = Math.atan2(GW_WD / 2 - GW.y, 4.9 - GW.x) + 0.15; GW.pitch = -0.08;
-  GW.keys = {}; GW.target = null; GW.msg = CAREER.cars.length ? '' : 'Nothing in here yet. The market has cheap cars.'; GW.msgT = 5;
-  GW.on = true; GW.last = performance.now();
+  if (B.spawn) { GW.x = B.spawn.x; GW.y = B.spawn.y; GW.yaw = B.spawn.yaw; GW.pitch = B.spawn.pitch ?? -0.08; }
+  else { GW.x = GW.door.x; GW.y = GW_WD - 1.0; GW.yaw = Math.atan2(GW_WD / 2 - GW.y, 4.9 - GW.x) + 0.15; GW.pitch = -0.08; }
+  GW.keys = {}; GW.target = null; GW.msg = B.msg !== undefined ? B.msg : CAREER.cars.length ? '' : 'Nothing in here yet. The market has cheap cars.'; GW.msgT = 5;
+  GW.on = true; GW.last = GW.t0 = performance.now();
   for (const id of ['overlay', 'title', 'garage', 'lessons', 'check', 'career']) $(id).hidden = true;
   document.body.classList.add('gw'); setMusic(null);
   $('gwHelp').hidden = false;
+  if (spec.help) $('gwHelp').innerHTML = spec.help; else $('gwHelp').innerHTML = GW_HELP;
+  return true;
 }
+const GW_HELP = $('gwHelp').innerHTML;
 function gwExit(to = 'home') {
   if (!GW.on) return;
   GW.on = false;
   if (document.pointerLockElement) document.exitPointerLock();
   document.body.classList.remove('gw'); $('gwHelp').hidden = true;
   gwFree();
-  if (to === 'drive') return;
+  if (to === 'drive' || to === 'none') return;
   showCareer(to);
 }
 
@@ -491,8 +509,8 @@ function gwMove(dt) {
 }
 function gwCollide() {
   const r = GW_R;
-  GW.x = clamp(GW.x, 0.15 + r, GW.L - 0.15 - r); GW.y = clamp(GW.y, 0.2 + r, GW_WD - 0.15 - r);
-  if (GW.x < 0.8 + r && GW.y > 2.2 && GW.y < 7.4) GW.x = 0.75 + r;   // (the bench, as an edge, so the corner is not sticky)
+  GW.x = clamp(GW.x, 0.15 + r, GW.L - 0.15 - r); GW.y = clamp(GW.y, 0.2 + r, GW.W - 0.15 - r);
+  if (GW.spec.kind === 'garage' && GW.x < 0.8 + r && GW.y > 2.2 && GW.y < 7.4) GW.x = 0.75 + r;   // (the bench, as an edge, so the corner is not sticky)
   for (const o of GW.obst) {
     const x0 = o[0] - r, x1 = o[1] + r, y0 = o[2] - r, y1 = o[3] + r;
     if (GW.x <= x0 || GW.x >= x1 || GW.y <= y0 || GW.y >= y1) continue;
@@ -517,7 +535,7 @@ function gwDraw() {
   const L = GW.loc;
   gl.uniform3f(L.uCam, cam.x, cam.y, cam.z); gl.uniform2f(L.uCS, cam.c, cam.s); gl.uniform1f(L.uF, cam.F);
   gl.uniform2f(L.uCtr, cam.cx, cam.cy); gl.uniform2f(L.uSize, cam.w, cam.h); gl.uniform2f(L.uNF, 0.06, 150);
-  gl.uniform2f(L.uRoom, GW.L, GW_WD);
+  gl.uniform2f(L.uRoom, GW.L, GW.W);
   // the 16 lights nearest the eye
   const near = GW.lights.map(l => [Math.hypot(l[0] - cam.x, l[1] - cam.y), l]).sort((a, b) => a[0] - b[0]).slice(0, 16);
   const LP = new Float32Array(64), LC = new Float32Array(48);
@@ -592,9 +610,20 @@ function gwAim() {
     const za = ez + tz * t0, zb = ez + tz * t1;
     if (t0 <= t1 && Math.min(za, zb) <= z1 && Math.max(za, zb) >= 0 && t0 < bt) { bt = t0; best = {car: e}; }
   }
-  if (!best && Math.hypot(GW.door.x - GW.x, GW.door.y - GW.y) < 2.2) {
+  if (!best && GW.door && Math.hypot(GW.door.x - GW.x, GW.door.y - GW.y) < 2.2) {
     const a = Math.atan2(GW.door.y - GW.y, GW.door.x - GW.x), d = Math.abs(((a - GW.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
     if (d < 0.6) best = {door: true};
+  }
+  // the room's other things (a computer, a desk, a cot): within reach and roughly where you look, the nearest
+  if (!best) {
+    let bd = 9;
+    for (const sp of GW.spots) {
+      const dd = Math.hypot(sp.x - GW.x, sp.y - GW.y);
+      if (dd > (sp.r || 2.2) || dd > bd) continue;
+      const a = Math.atan2(sp.y - GW.y, sp.x - GW.x), d = Math.abs(((a - GW.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+      const el = Math.atan2((sp.z ?? 1) - ez, Math.max(0.3, dd)), de = Math.abs(el - GW.pitch);
+      if (d < (sp.ang || 0.5) && de < 0.75) { bd = dd; best = {spot: sp}; }
+    }
   }
   return best;
 }
@@ -606,13 +635,17 @@ function gwHud(dt) {
   ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.beginPath(); ctx.arc(VW / 2, VH / 2, T ? 3.5 : 2, 0, Math.PI * 2); ctx.fill();
   ctx.font = '600 15px "Barlow Condensed", system-ui, sans-serif'; ctx.textBaseline = 'top';
   // top left: where you are
-  ctx.fillStyle = 'rgba(12,14,16,0.62)'; ctx.fillRect(14, 14, 250, 50);
-  ctx.fillStyle = '#e0b72a'; ctx.fillText('YOUR GARAGE', 24, 20);
+  const sp = GW.spec, title = sp.title ? sp.title() : 'YOUR GARAGE', status = sp.status ? sp.status() : `Day ${CAREER.day}  ·  ${fmt$(CAREER.money)}  ·  ${CAREER.cars.length}/${garageMax()} cars`;
+  ctx.font = '500 14px "IBM Plex Mono", monospace'; const pw = Math.max(250, ctx.measureText(status).width + 22);
+  ctx.fillStyle = 'rgba(12,14,16,0.62)'; ctx.fillRect(14, 14, pw, 50);
+  ctx.font = '600 15px "Barlow Condensed", system-ui, sans-serif';
+  ctx.fillStyle = '#e0b72a'; ctx.fillText(title, 24, 20);
   ctx.fillStyle = '#e8e6e0'; ctx.font = '500 14px "IBM Plex Mono", monospace';
-  ctx.fillText(`Day ${CAREER.day}  ·  ${fmt$(CAREER.money)}  ·  ${CAREER.cars.length}/${garageMax()} cars`, 24, 40);
+  ctx.fillText(status, 24, 40);
   if (T) {
-    const lines = [];
-    if (T.door) lines.push(['Side door', '#e8e6e0', 18], ['E: back to the career menus', '#b8b4aa', 14]);
+    let lines = sp.lines ? sp.lines(T) : null;
+    if (lines) {}
+    else if (lines = [], T.door) lines.push(['Side door', '#e8e6e0', 18], ['E: back to the career menus', '#b8b4aa', 14]);
     else {
       const e = T.car, car = e.car, cur = car.uid === CAREER.current;
       lines.push([carTitle(car) + (cur ? '   IN USE' : ''), cur ? '#e0b72a' : '#e8e6e0', 18]);
@@ -637,6 +670,7 @@ function gwHud(dt) {
 // E on what you are looking at
 function gwUse(key) {
   const T = GW.target;
+  if (GW.spec.use) return GW.spec.use(T, key);
   if (!T) return;
   if (T.door && key === 'E') return gwExit('home');
   if (!T.car) return;
@@ -653,16 +687,18 @@ function gwUse(key) {
 }
 // Keys and the mouse, taken before the game's own handlers while the garage is open
 addEventListener('keydown', e => {
-  if (!GW.on) return;
+  if (!GW.on || e.timeStamp < GW.t0) return;   // (not the key press that brought you in: Backspace from a drive)
   if (!$('settings').hidden) return;
   const code = keyMap(e.code);
   e.stopImmediatePropagation();
   if (code === 'KeyF' && !e.repeat) { toggleFullscreen(); return; }
-  if (e.code === 'Escape' || e.code === 'Backquote' || e.code === 'Backspace') { e.preventDefault(); gwExit('home'); return; }
+  if (GW.spec.keyFirst && GW.spec.keyFirst(e)) return;   // (a room's own window, the computer, takes the keys while open)
+  if (e.code === 'Escape' || e.code === 'Backquote' || e.code === 'Backspace') { e.preventDefault(); if (GW.spec.leave) GW.spec.leave(); else gwExit('home'); return; }
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
   GW.keys[e.code] = true; GW.keys[code] = true;
   if (!e.repeat && (e.code === 'KeyE' || e.code === 'Enter')) gwUse('E');
   if (!e.repeat && e.code === 'KeyC') gwUse('C');
+  if (!e.repeat && e.code === 'KeyX') gwUse('X');
 }, true);
 addEventListener('keyup', e => { if (!GW.on) return; e.stopImmediatePropagation(); GW.keys[e.code] = false; GW.keys[keyMap(e.code)] = false; }, true);
 addEventListener('blur', () => { GW.keys = {}; });

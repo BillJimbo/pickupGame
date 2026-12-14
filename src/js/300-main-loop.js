@@ -67,6 +67,7 @@ function showGarage() {
   $('garage').hidden = false;
 }
 function showTitle() {
+  s3Off();   // (leaving the story mode, if in it: saved, and the career's own save back next time)
   endDrive();
   // The title scene is set on the circuit, so coming back from the driving school puts the circuit back
   if (MAP_KIND !== 'circuit') { setMap('circuit'); S = newState(); camS = null; }

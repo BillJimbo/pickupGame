@@ -934,7 +934,7 @@ function physics(dt) {
   if (isNightMap()) nightWalls(dt);
   // The lot is all pavement, so nothing on it is off the road. The circuit keeps its grass.
   const lotOpen = MAP_KIND === 'lot' || isOvalMap() || isNightMap();   // (the speedway is walled in and paved)
-  const d = lotOpen ? 0 : distToRoad(S.x, S.y);
+  const d = lotOpen || (MAP_KIND === 'link' || MAP_KIND === 'world') && padAt(S.x + GOX, S.y + GOY) ? 0 : distToRoad(S.x, S.y);   // (the story's paved lots, 408)
   S.off = !lotOpen && d > CFG.RW && !(MAP_KIND === 'airfield' && airfieldPaved(S.x, S.y));   // the airfield's runway, taxiways and aprons are pavement
   if (S.off && S.started) S.offT += dt;
   if (d > CFG.offMax && !CFG.horse) S.v *= 1 - 0.6 * dt; // bogged down in the grass (hooves are not)

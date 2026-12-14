@@ -143,7 +143,7 @@ function riverCarve(x, y, h) {
 // The ground: the connecting roads level their own strip and blend back into the land up to 20 m out (less near their
 // ends, so they never flatten the road they join)
 function worldElev(x, y) {
-  const n = worldNatural(x, y), c = linkNear(x, y, LINK_RWMAX + 22);
+  const n = padElev(x, y, worldNatural(x, y)), c = linkNear(x, y, LINK_RWMAX + 22);
   if (!c || c.s <= 0) return n;
   const f = c.s * (1 - smooth01(c.rw + 1.5, c.rw + 1.5 + c.b, c.d));
   return n + (c.z - n) * f;
@@ -253,6 +253,8 @@ const WS = {x: NaN, y: NaN, R: null, w: 0, sf: 0, conn: false};
 function worldSurface(x, y) {
   const W = WORLD;
   WS.x = x; WS.y = y; WS.R = null; WS.w = 0; WS.sf = 0; WS.conn = false;
+  const ps = padSurface(x, y);   // (the story's places: paved lots, 408)
+  if (ps) { WS.conn = true; return ps; }
   const csf = linkPaint(x, y);
   for (const R of W.regions) { const w = regionW(R, x, y); if (w > WS.w) { WS.w = w; WS.R = R; } }
   if (WS.R) {
@@ -530,6 +532,7 @@ function worldBuild() {
     }
     console.log(`world built in ${(performance.now() - t0).toFixed(0)} ms: ${W.links.length} roads, ${(uAll / 1000).toFixed(1)} km, ${W.bridges.length} bridges`);
   }
+  W.pads = s3Pads(W);   // the story's places beside the county roads (408): leveled, paved, built on
   return W;
 }
 // Entering the world (setMap('world')): build it the first time, then make the things the Test Track's maps clear
@@ -564,7 +567,7 @@ function worldTrees() {
     for (const t of list) {
       const wx = t.cx + R.ox, wy = t.cy + R.oy, w = regionW(R, wx, wy);
       if (w < 0.3 || W.regions.some(Q => Q !== R && regionW(Q, wx, wy) > w)) continue;
-      if (nearLink(wx, wy, 2.5 + (t.r || 2))) continue;
+      if (nearLink(wx, wy, 2.5 + (t.r || 2)) || padNear(wx, wy, 4)) continue;
       out.push(mv(t, R.ox, R.oy));
     }
   }
@@ -584,7 +587,7 @@ function worldTrees() {
     if (Z.fl > 0.1) p = Math.max(p, Z.fl * 0.8);
     if (r && r.d < rw + 22) p = Math.max(p, 0.35);   // the riverbank
     if (rnd() > p) continue;
-    if (nearLink(x, y, 5)) continue;
+    if (nearLink(x, y, 5) || padNear(x, y, 6)) continue;
     const pine = rnd() < (Z.m > 0.3 ? 0.85 : Z.fl > 0.3 ? 0.12 : 0.22);
     out.push(makeTree(x, y, pine, rnd, {h: pine ? 9 + rnd() * 8 : 6 + rnd() * 8, peak: Z.fl > 0.4})); n++;
   }
@@ -626,6 +629,7 @@ function worldPhysics(dt) {
     S.water = S.hz > depth ? 0 : depth;
     waterStep(dt, depth, 'Into the river! It is deep: back out before the water reaches the intake.');
   }
+  s3WorldStep(dt);   // the places' buildings are solid
 }
 // Run fn in each region within reach of the camera (their ground marks, items, ripples)
 function worldEach(reach, fn) { for (const R of WORLD.regions) if (boxDist(R, CAMX, CAMY) < reach) withRegion(R, () => fn(R)); }
@@ -651,6 +655,7 @@ function worldBridges(each) {
 // Each nearby region's own things (cones, rails, mailboxes, parked cars, rocks, bales, the lot's islands). On Classic,
 // items painted later are wrapped so they paint in their region's frame.
 function worldItems(items, dist, glS) {
+  s3WorldItems(items, dist, glS);   // the story's places: buildings (Classic), customer cars
   for (const R of WORLD.regions) {
     if (boxDist(R, CAMX, CAMY) > (R.kind === 'airfield' || R.kind === 'trail' ? 900 : 400)) continue;
     const n0 = items.length;
@@ -694,6 +699,7 @@ function worldBake(B, low) {
     }
     if (R.kind === 'trail') glsTrail(B);
   });
+  s3Bake(B);
   worldWater((x, y, pts) => { B.obj(x, y, 399); B.poly(pts, [58, 108, 124], 165); });
   worldBridges((x, y, fn) => { B.obj(x, y, 300); fn(); });
 }
@@ -705,6 +711,7 @@ function worldSpawn() {
   S.h = h; S.x = a[0] - Math.sin(h) * 1.8 + R.ox; S.y = a[1] + Math.cos(h) * 1.8 + R.oy;
   for (const q of willowData().mail) { if (q.x0 === undefined) { q.x0 = q.x; q.y0 = q.y; } q.x = q.x0; q.y = q.y0; q.down = false; }
   W.ctx = null; W.lastRegion = R; W.banner = {text: 'Willow Bend', t: 0};
+  s3Spawn();   // (the story mode starts you at a place instead, 408)
 }
 // The map in the corner: every road within about a kilometer, north up and centered on you, each region named; the
 // region's name fades in big at the top as you arrive
@@ -758,6 +765,7 @@ function drawWorldBigMap() {
     ctx.fillStyle = N.paint || '#e8e4da'; ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(nx, ny, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#f4efe4'; ctx.font = '500 11px system-ui, sans-serif'; ctx.fillText(N.name, nx, ny - 9);
   }
+  s3BigMarks(P);
   // you: a bigger arrow with a ring, so it is easy to find
   const [px, py] = P(S.x, S.y);
   ctx.strokeStyle = 'rgba(255,154,46,0.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px, py, 12 + 3 * Math.sin(performance.now() / 200), 0, Math.PI * 2); ctx.stroke();
@@ -797,11 +805,13 @@ function drawWorldHud(dt) {
     const nx = clamp(x0 + size / 2 + (q.x - S.x) * k, x0 + 4, x0 + size - 4), ny = clamp(y0 + size / 2 + (q.y - S.y) * k, y0 + 4, y0 + size - 4);
     ctx.fillStyle = N.paint || '#e8e4da'; ctx.strokeStyle = '#111'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(nx, ny, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   }
+  s3MiniMarks(x0, y0, size, k);   // the story's places
   // you: an arrow, pointing your way
   ctx.translate(x0 + size / 2, y0 + size / 2); ctx.rotate(S.h);
   ctx.fillStyle = '#ff9a2e'; ctx.beginPath(); ctx.moveTo(7, 0); ctx.lineTo(-5, -4.5); ctx.lineTo(-3, 0); ctx.lineTo(-5, 4.5); ctx.closePath(); ctx.fill();
   ctx.restore();
   ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 1; ctx.strokeRect(x0 + 0.5, y0 + 0.5, size - 1, size - 1);
+  s3Hud();   // the story's prompt and money
   if (W.banner) {   // the region's name as you arrive
     const b = W.banner; b.t += dt;
     const a = b.t < 0.5 ? b.t / 0.5 : b.t > 2.6 ? Math.max(0, 1 - (b.t - 2.6) / 0.8) : 1;

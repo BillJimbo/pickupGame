@@ -35,7 +35,8 @@ function engineFinishedPrompt() {
   const lbl = EVT !== null ? RX.ev.series.name : RACE !== null ? "Gino's Pizza" : LESSON !== null ? 'Driving School' : CAREER_CAR ? 'Career' : OW || TT_MAP === 'world' ? 'Open World' : 'Test Track';
   $('overlay').querySelector('.lbl').textContent = lbl;
   const run = RACE !== null || EVT !== null;
-  if (CAREER_CAR) showOverlay('Engine finished', `<p>${run ? (EVT !== null ? "That's a DNF. " : 'The order goes to another driver. ') : ''}The engine is done, and the car goes on the back of Bill's tow truck.</p>
+  if (SM3.on && CAREER_CAR) showOverlay('Engine finished', '<p>The engine is done. A tow truck takes the car back to your storage unit.</p>', 'To your unit', () => s3Home('The tow truck dropped it off.'));
+  else if (CAREER_CAR) showOverlay('Engine finished', `<p>${run ? (EVT !== null ? "That's a DNF. " : 'The order goes to another driver. ') : ''}The engine is done, and the car goes on the back of Bill's tow truck.</p>
     <p style="font-style:italic">Bill: "I can rebuild it. You can pay me."</p>`, "To Bill's Shop", () => showCareer('bill'));
   else if (LESSON !== null) showOverlay('Engine finished', '<p>You broke the school\'s truck. They have another one.</p>', 'Try again', () => startLesson(LESSON));
   else showOverlay('Engine finished', '<p>The engine is done. The next drive gets a fresh one.</p>', 'Back to the garage', showGarage);

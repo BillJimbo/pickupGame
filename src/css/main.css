@@ -406,7 +406,29 @@ canvas.dy-cv{position:static;inset:auto;image-rendering:auto;width:100%;height:2
 .cr-walk{display:flex;flex-direction:column;gap:6px;width:100%;margin-bottom:12px;padding:18px 20px;text-align:left;font:inherit;color:inherit;cursor:pointer;border-radius:4px;border:1px solid var(--accent);background:linear-gradient(100deg,rgba(224,183,42,.18),var(--panel) 60%)}
 .cr-walk b{font:700 26px/1.1 "Barlow Condensed",Impact,sans-serif;color:var(--accent)}
 .cr-walk:hover{background:linear-gradient(100deg,rgba(224,183,42,.3),var(--panel) 60%)}
-body.gw>*:not(#cv):not(#gwHelp):not(script):not(svg){display:none!important}
+body.gw>*:not(#cv):not(#gwHelp):not(#s3pc):not(script):not(svg){display:none!important}
 body.gw #cv{cursor:crosshair}
 #gwHelp{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);background:rgba(12,14,16,.66);color:#d8d5ce;font:500 13px "IBM Plex Mono",monospace;padding:7px 14px;border-radius:4px;white-space:nowrap;pointer-events:none;z-index:5}
 #gwHelp b{color:#e0b72a;font-weight:500}
+
+/* Story mode (408): the title card, and the computer in the storage unit */
+.mode-story{border-color:var(--accent)!important}
+.mode-story b i{font:600 12px/1 "IBM Plex Mono",monospace;color:#1a140c;background:var(--accent);padding:2px 6px;border-radius:3px;margin-left:6px;vertical-align:middle;font-style:normal}
+#s3pc{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:rgba(6,8,10,.55)}
+#s3pc[hidden]{display:none}
+body.s3pc #gwHelp{display:none}
+#s3pc .pc-win{width:min(1180px,94vw);height:min(820px,90vh);display:flex;flex-direction:column;background:#14181c;border:10px solid #2b2d30;border-radius:8px;box-shadow:0 20px 60px rgba(0,0,0,.6);overflow:hidden}
+#s3pc .pc-bar{display:flex;align-items:center;gap:12px;padding:8px 12px;background:#1f2a36;border-bottom:1px solid #31404f;color:#e8e6e0}
+#s3pc .pc-bar b{font:700 20px "Barlow Condensed",Impact,sans-serif}
+#s3pc .pc-bar span{flex:1;font:500 13px "IBM Plex Mono",monospace;color:#b8c4d0}
+#s3pc .pc-bar button{background:#31404f;color:#e8e6e0;border:0;border-radius:3px;padding:6px 12px;font:inherit;cursor:pointer}
+#s3pc .pc-bar button:hover{background:#3d5063}
+#s3pc .pc-note{padding:9px 14px;background:#24402a;color:#d6f0c8;font-size:14px}
+#s3pc .pc-body{flex:1;overflow:auto;padding:16px;background:linear-gradient(160deg,#1b2a3a,#121820)}
+#s3pc .pc-tip{color:#b8c4d0;font-size:13.5px;margin:0 0 12px}
+#s3pc .pc-icons{display:flex;gap:18px;flex-wrap:wrap;margin:10px 0 24px}
+#s3pc .pc-icons button{width:250px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:6px;color:#e8e6e0;font:inherit;text-align:left;cursor:pointer}
+#s3pc .pc-icons button:hover{background:rgba(255,255,255,.12)}
+#s3pc .pc-icons i{width:54px;height:54px;border-radius:12px;display:flex;align-items:center;justify-content:center;font:700 28px "Barlow Condensed",sans-serif;font-style:normal;color:#fff}
+#s3pc .pc-icons b{font:700 22px "Barlow Condensed",sans-serif}
+#s3pc .pc-icons span{font-size:13px;color:#b8c4d0}

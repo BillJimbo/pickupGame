@@ -129,7 +129,7 @@ function careerLoad() {
   if (!CAREER.market || CAREER.market.day !== CAREER.day) CAREER.market = {day: CAREER.day, list: makeMarket(CAREER.day)};
   noteUnlocks();
 }
-function careerSave() { noteUnlocks(); try { localStorage.setItem('pt-career', JSON.stringify(CAREER)); } catch (e) {} }
+function careerSave() { noteUnlocks(); try { localStorage.setItem(SM3.on ? S3_KEY : 'pt-career', JSON.stringify(CAREER)); } catch (e) {} }   // (the story mode keeps its own save, 408)
 // What the career has unlocked for the release Test Track: every model you have owned, and every part, forced
 // induction option and engine you have bought for that model. Kept in the save, so selling a car keeps its unlocks.
 function noteUnlocks() {
