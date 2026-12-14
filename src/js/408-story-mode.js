@@ -19,6 +19,7 @@ const S3_KEY = 'pt-story3d', S3_START_MONEY = 3500;
 const S3_PLACES = [
   {id: 'storage', name: 'Cedar Self Storage', from: [3820, 4739], t: 0.76, side: 1, w: 74, d: 40},
   {id: 'used', name: 'Beltway Auto Sales', from: [7244, 5200], t: 0.3, side: 1, w: 56, d: 44},
+  {id: 'bills', name: "Bill's Garage", from: [3820, 4739], t: 0.88, side: -1, w: 40, d: 30},
   {id: 'new', name: 'County Motors', from: [7244, 5200], t: 0.62, side: -1, w: 62, d: 48}
 ];
 const S3_UNIT_U = 6;   // where along the storage building your unit's door is
@@ -146,6 +147,9 @@ function s3Buildings(P) {
   if (P.id === 'storage') {
     B.push([-30, 32, v1 - 12, v1 - 2, 3.2, '#d9d3c3', '#8c8f93', 'units']);
     B.push([-35, -27, P.v0 + 6, P.v0 + 13, 3.4, '#c9b48e', '#6b4f3a', 'office']);
+  } else if (P.id === 'bills') {   // a block garage with one big door, and a lean-to
+    B.push([-8, 8, v1 - 14, v1 - 2, 5.0, '#c9c3b6', '#5a5048', 'garage']);
+    B.push([10, 16, v1 - 10, v1 - 2, 3.0, '#9c8f7a', '#4a4038', 'shop']);
   } else if (P.id === 'used') {
     B.push([-13, 13, v1 - 16, v1 - 2, 5.2, '#e8e4da', '#555a60', 'showroom']);
     B.push([20, 26, v1 - 12, v1 - 2, 4.2, '#bdb7aa', '#5a5f64', 'shop']);
@@ -159,6 +163,7 @@ function s3Buildings(P) {
 function s3Zone(P) {
   const b = P.blds[0], v = b[2];
   if (P.id === 'storage') return {u0: S3_UNIT_U - 3.2, u1: S3_UNIT_U + 3.2, v0: v - 7.5, v1: v - 0.6};
+  if (P.id === 'bills') return {u0: -2.6, u1: 2.6, v0: v - 7.5, v1: v - 0.6};
   return {u0: -3.6, u1: 3.6, v0: v - 7.6, v1: v - 1.6};
 }
 // Drawing a place: its buildings, doors, windows and signs as drawBox boxes in the pad's frame (the same code bakes
@@ -193,6 +198,16 @@ function s3DrawPlace(P) {
       box(u0, u1, v0 - 0.12, v0, h - 1.3, h - 0.2, band, band, band);
       box(-1.4, 1.4, v0 - 0.14, v0, 0, 2.4, '#1c2a34');
       box(-1.6, 1.6, v0 - 1.6, v0, 2.5, 2.7, '#cfd2d4');   // a canopy over the door
+    } else if (kind === 'garage') {   // Bill's: a big off-white roll-up door, a red sign band with BILL'S in white blocks, a lamp over the door
+      box(-2.5, 2.5, v0 - 0.08, v0, 0, 3.2, '#d9d6cc', '#d9d6cc', '#bdbab0');
+      box(-2.7, 2.7, v0 - 0.12, v0, 3.2, 3.35, '#8f9296');
+      box(-6, 6, v0 - 0.14, v0, 3.7, 4.7, '#b3261e');
+      const L5 = [[[0, 0, 1, 5], [1, 0, 2, 1], [1, 2, 2, 3], [1, 4, 2, 5], [2, 1, 2.6, 2], [2, 3, 2.6, 4]], [[0, 0, 1, 5]], [[0, 0, 1, 5], [1, 0, 2.4, 1]], [[0, 0, 1, 5], [1, 0, 2.4, 1]], [[0, 3.6, 0.8, 5]], [[0, 0, 2.6, 1], [0, 1, 1, 2.5], [0, 2, 2.6, 3], [1.6, 3, 2.6, 4], [0, 4, 2.6, 5]]];   // B I L L ' S, on a 5-high grid
+      const ws = [2.6, 1, 2.4, 2.4, 0.8, 2.6], k = 0.16, tot = ws.reduce((a, w) => a + w + 0.9, -0.9) * k;
+      let u = -tot / 2;
+      L5.forEach((rs, i) => { for (const [a, b, c, d] of rs) box(-(u + c * k), -(u + a * k), v0 - 0.18, v0 - 0.14, 4.6 - d * k, 4.6 - b * k, '#f4f1e8'); u += (ws[i] + 0.9) * k; });   // (u runs the other way seen from the road)
+      box(-0.3, 0.3, v0 - 0.5, v0, 3.45, 3.55, '#2a2a2a'); box(-0.2, 0.2, v0 - 0.48, v0 - 0.4, 3.35, 3.45, '#fff3cf');
+      box(4, 6, v0 - 0.06, v0, 1.0, 2.2, '#2c3c4c'); box(-6.2, -5.2, v0 - 0.08, v0, 0, 2.2, '#5a3d2b');
     } else if (kind === 'shop') {
       box(u0 + 0.8, u1 - 0.8, v0 - 0.06, v0, 0, 3.2, '#9fa3a6', '#9fa3a6', '#8a8e91');
     }
@@ -202,7 +217,7 @@ function s3DrawPlace(P) {
   box(Z.u0, Z.u1, Z.v0, Z.v0 + t, 0, 0.03, y); box(Z.u0, Z.u1, Z.v1 - t, Z.v1, 0, 0.03, y);
   box(Z.u0, Z.u0 + t, Z.v0, Z.v1, 0, 0.03, y); box(Z.u1 - t, Z.u1, Z.v0, Z.v1, 0, 0.03, y);
   // pennants on the dealers' lots: poles at the corners with strings of colored flags along the road
-  if (P.id !== 'storage') {
+  if (P.id === 'used' || P.id === 'new') {
     const cols = ['#d22b2b', '#2b6fd2', '#f2f2ee', '#e0b72a'], vv = P.v0 + 1.2;
     for (const u of [-P.w / 2 + 1, P.w / 2 - 1]) box(u - 0.06, u + 0.06, vv - 0.06, vv + 0.06, 0, 5, '#9aa0a6');
     box(-P.w / 2 + 1, P.w / 2 - 1, vv - 0.008, vv + 0.008, 4.83, 4.85, '#3a3a3a');
@@ -213,6 +228,10 @@ function s3DrawPlace(P) {
 function s3LotCars(P) {
   if (P.lot) return P.lot;
   const rnd = seeded(P.link * 131 + 7), pool = ROSTER.filter(r => !r.special && CARS[r.body] && CARS[r.body].shape && !CARS[r.body].horse && !(CARS[r.body].shape || {}).trike && !(CARS[r.body].shape || {}).bike);
+  if (P.id === 'bills') {   // Bill's own white pickup by the lean-to, and a project car waiting
+    const pk = s3World(P, 13, P.v0 + 8), pr = s3World(P, -12, P.v0 + 9);
+    return (P.lot = [{body: 'pickup', x: pk[0], y: pk[1], h: Math.atan2(-P.hx, P.hy) + Math.PI, paint: '#f2f2ee'}, {body: 'gti84', x: pr[0], y: pr[1], h: Math.atan2(-P.hx, P.hy) + Math.PI, paint: '#6b4226'}]);
+  }
   const out = [], n = P.id === 'storage' ? 2 : 4;
   for (let i = 0; i < n; i++) {
     const r = pool[Math.floor(rnd() * pool.length)], u = P.id === 'storage' ? -20 + i * 13 : -P.w / 2 + 6 + i * 2.8 * 3 + (rnd() < 0.5 ? 0 : 2.8);
@@ -297,7 +316,7 @@ function s3Flag(x, y, r) {
   for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) { ctx.fillStyle = (i + j) % 2 ? '#111' : '#fff'; ctx.fillRect(x - r + 1.5 + j * r / 2, y - r + i * r / 2, r / 2, r / 2); }
 }
 function s3Mark(x, y, P, r) {
-  ctx.fillStyle = P.id === 'storage' ? '#e0b72a' : P.id === 'new' ? '#4f8fe0' : '#e05a4a'; ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5;
+  ctx.fillStyle = P.id === 'storage' ? '#e0b72a' : P.id === 'new' ? '#4f8fe0' : P.id === 'bills' ? '#f2f2ee' : '#e05a4a'; ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.rect(x - r, y - r, r * 2, r * 2); ctx.fill(); ctx.stroke();
 }
 // The prompt while driving: in a yellow box, or the way home
@@ -353,6 +372,7 @@ function s3TryEnter() {
   if (Math.abs(S.v) > 1.5) { log('Stop in the box first.'); return true; }
   careerSave();
   if (P.id === 'storage') s3EnterUnit('You park it in your unit.');
+  else if (P.id === 'bills') { SM3.out = {car: CAREER_CAR, at: P.id}; s3EnterBills(); }
   else { SM3.out = {car: CAREER_CAR, at: P.id}; s3EnterDealer(P.id); }
   return true;
 }
@@ -589,7 +609,7 @@ function s3PcRender(note = '') {
     body = `<div class="pc-icons"><button data-pc="market"><i style="background:#2f7ad8">M</i><b>Marketplace</b><span>Used cars from private sellers. A new lot every day.</span></button>
       <button data-pc="auction"><i style="background:#d8692a">B</i><b>BidRun Auctions</b><span>Older cars in like-new condition. Bid over a few days.</span></button>
       <button data-pc="races"><i style="background:#3a9a4a">R</i><b>RaceDay</b><span>Races at the Fairground. Sign up, pay the entry, ride there.</span></button></div>
-      <p class="pc-tip">Bill's note on the desk: "Sleep on the cot to end the day. New listings come in each morning. Dealers are east of the Beltway, by the mall."</p>`;
+      <p class="pc-tip">Bill's note on the desk: "Sleep on the cot to end the day. New listings come in each morning. Dealers are east of the Beltway, by the mall. My garage is just across the road from you: bring anything that needs work."</p>`;
   } else if (app === 'market') {
     const full = s3Free() <= 0;
     body = `<p class="pc-tip">Private sellers. Buy one and the seller drops it off at your unit.${full ? ' <b style="color:#e2552f">Your unit is full.</b>' : ''}</p><div class="cr-list">` +
@@ -760,6 +780,174 @@ function s3BuildShowroom(slots, nw) {
   const n = slots.length;
   return {M, S: Sh, obst, lights, spots, W, door: null, spawn: {x: L / 2, y: 1.3, yaw: Math.PI / 2, pitch: -0.05},
     msg: n ? (nw ? 'Welcome to County Motors. Every car here is new.' : 'Welcome to Beltway Auto Sales!') : 'Sold out. Come back in a few days.'};
+}
+
+// ---- Bill's Garage: drive in, walk round your car on the lift, and work on it with Bill (the career's Bill's Shop pages)
+// The shop: 11 m wide (x), 9.5 m deep (y), block walls, a roll-up door in the front wall (y 0), your car nose in on a
+// two-post lift in the middle, the bench and pegboard down the left wall, Bill standing by it, shelves and tires on the right
+const S3_BILLS_L = 11, S3_BILLS_W = 9.5, S3_BILLS_H = 4.3;
+function s3EnterBills() {
+  endDrive();
+  for (const id of ['overlay', 'title', 'garage', 'lessons', 'check', 'career']) $(id).hidden = true;
+  SM3.confirm = null;
+  if (!gwEnter(S3_BILLS_SPEC)) { s3Off(); showTitle(); }
+}
+function s3LeaveBills() { s3ShopClose(); s3LeaveDealer(); }
+const S3_BILL_SAYS = ['"Pull it up on the lift and let\'s have a look."', '"Rust never sleeps, kid. Neither did I, at your age."', '"Change the oil. Then change it again."',
+  '"Every part on that bench has a story. Most of them end badly."', '"You want fast, you pay. You want cheap, you wait. You want both, you learn to weld."',
+  '"That noise? That\'s money leaving. Bring it here before it leaves for good."', '"Tires first. Power is nothing if it all goes up in smoke."'];
+const S3_BILLS_SPEC = {
+  kind: 'bills',
+  help: '<b>WASD</b> walk · <b>click</b>, then the mouse to look · <b>E</b> work on the car / talk to Bill · <b>Esc</b> back to your car',
+  title: () => "BILL'S GARAGE",
+  status: () => `Day ${CAREER.day}  ·  ${fmt$(CAREER.money)}`,
+  layout() {
+    const car = SM3.out && SM3.out.car;
+    return car ? [{car, x: S3_BILLS_L / 2 + 0.6, y: 5.0, h: Math.PI / 2, lift: true}] : [];
+  },
+  build: s3BuildBills,
+  lines(T) {
+    if (T.spot) {
+      if (T.spot.kind === 'door') return [['Roll-up door', '#e8e6e0', 18], ['E: back out to your car', '#9fd08a', 14]];
+      if (T.spot.kind === 'bill') return [['Uncle Bill', '#e8e6e0', 18], [SM3.billSay || 'E: talk', SM3.billSay ? '#e8dcc0' : '#9fd08a', 14]];
+    }
+    if (!T.car) return [];
+    const car = T.car.car;
+    return [[carTitle(car), '#e0b72a', 18],
+      [`Engine ${Math.round(car.engine)}%  ·  Oil ${Math.round(car.oil)}%  ·  Body ${Math.round(car.body)}%  ·  Rust ${Math.round(car.rust || 0)}%  ·  Tires ${Math.round(treadOf(car))}%  ·  Fuel ${Math.round(tankLeft(car) / tankFor(rosterOf(car).body) * 100)}%`, '#b8b4aa', 14],
+      ['E: work on it (repairs, fuel, parts, paint, tuning)', '#9fd08a', 14]];
+  },
+  use(T, key) {
+    if (!T || key !== 'E') return;
+    if (T.spot) {
+      if (T.spot.kind === 'door') return s3LeaveBills();
+      if (T.spot.kind === 'bill') { SM3.billI = ((SM3.billI ?? Math.floor(Math.random() * 7)) + 1) % S3_BILL_SAYS.length; SM3.billSay = S3_BILL_SAYS[SM3.billI]; return; }
+      return;
+    }
+    if (T.car) s3ShopOpen(T.car.car);
+  },
+  keyFirst: e => s3ShopKey(e),
+  leave() { s3LeaveBills(); }
+};
+// The shop pages: the career's Bill's Shop for this one car, over the room. Changes show on the car on the lift when closed.
+function s3ShopOpen(car) {
+  CR_BILL_CAR = car.uid; GW.keys = {};
+  if (document.pointerLockElement) document.exitPointerLock();
+  SM3.shop = car; document.body.classList.add('s3shop');
+  const lbl = document.querySelector('#career .cr-top .lbl'); if (lbl) lbl.textContent = "Bill's Garage";
+  $('career').hidden = false; renderCareer('bill'); $('career').scrollTop = 0;
+}
+function s3ShopClose() {
+  if (!SM3.shop) return;
+  SM3.shop = null; document.body.classList.remove('s3shop'); $('career').hidden = true;
+  const lbl = document.querySelector('#career .cr-top .lbl'); if (lbl) lbl.textContent = 'Career';
+  careerSave();
+  if (GW.on && GW.spec === S3_BILLS_SPEC) { const p = {x: GW.x, y: GW.y, yaw: GW.yaw, pitch: GW.pitch}; gwEnter(S3_BILLS_SPEC); Object.assign(GW, p); GW.msg = 'Bill wipes his hands on a rag.'; GW.msgT = 3; }   // (rebuilt: new paint, parts and ride height on the lift)
+}
+function s3ShopKey(e) {
+  if (!SM3.shop) return false;
+  if (e.type === 'keydown' && (e.code === 'Escape' || e.code === 'Backquote')) { e.preventDefault(); s3ShopClose(); }
+  return true;   // (everything else goes to the page: the gear sliders and selects)
+}
+document.addEventListener('click', e => { if (e.target.closest('#s3ShopDone')) s3ShopClose(); });
+function s3BuildBills(slots) {
+  const M = gwMesh(), Sh = gwMesh(), L = S3_BILLS_L, W = S3_BILLS_W, H = S3_BILLS_H, obst = [], lights = [], spots = [];
+  const solid = (x0, x1, y0, y1) => obst.push([x0, x1, y0, y1]);
+  GW.L = L;
+  const block = '#c9c3b6', steel = '#5b6066', cx = L / 2 + 0.6;
+  gwQuad(M, [0, 0, 0], [L, 0, 0], [L, W, 0], [0, W, 0], [0, 0, 1], gwRgb('#7f7b74'), 1);
+  gwQuad(M, [0, 0, H], [0, W, H], [L, W, H], [L, 0, H], [0, 0, -1], gwRgb('#8e9296'), 13);
+  // block walls (2: courses along x, 3: along y), a painted band at waist height
+  gwQuad(M, [L, W, 0], [0, W, 0], [0, W, H], [L, W, H], [0, -1, 0], gwRgb(block), 2);
+  gwQuad(M, [0, W, 0], [0, 0, 0], [0, 0, H], [0, W, H], [1, 0, 0], gwRgb(block), 3);
+  gwQuad(M, [L, 0, 0], [L, W, 0], [L, W, H], [L, 0, H], [-1, 0, 0], gwRgb(block), 3);
+  gwBox(M, 0.0, L, W - 0.02, W, 1.0, 1.15, '#8e2a22', 9); gwBox(M, L - 0.02, L, 0, W, 1.0, 1.15, '#8e2a22', 9);
+  // the front: a wide roll-up door before the lift, a small window to its right
+  const d0 = cx - 1.9, d1 = cx + 1.9, dh = 3.0;
+  gwQuad(M, [0, 0, 0], [d0, 0, 0], [d0, 0, H], [0, 0, H], [0, 1, 0], gwRgb(block), 2);
+  gwQuad(M, [d1, 0, 0], [L, 0, 0], [L, 0, H], [d1, 0, H], [0, 1, 0], gwRgb(block), 2);
+  gwQuad(M, [d0, 0, dh], [d1, 0, dh], [d1, 0, H], [d0, 0, H], [0, 1, 0], gwRgb(block), 2);
+  gwQuad(M, [d0, 0.05, 0.03], [d1, 0.05, 0.03], [d1, 0.05, dh], [d0, 0.05, dh], [0, 1, 0], gwRgb('#d9d6cc'), 7);
+  gwQuad(M, [d0, 0.06, 0], [d1, 0.06, 0], [d1, 0.06, 0.03], [d0, 0.06, 0.03], [0, 1, 0], gwRgb('#fff4d6'), 10);
+  gwBox(M, d0 - 0.12, d0, 0, 0.14, 0, dh + 0.1, steel, 9); gwBox(M, d1, d1 + 0.12, 0, 0.14, 0, dh + 0.1, steel, 9);
+  gwBox(M, d0 - 0.12, d1 + 0.12, 0, 0.45, dh + 0.05, dh + 0.45, '#8f9296', 9, 'y');
+  gwQuad(M, [d1 + 1.2, 0.02, 1.2], [d1 + 2.6, 0.02, 1.2], [d1 + 2.6, 0.02, 2.2], [d1 + 1.2, 0.02, 2.2], [0, 1, 0], gwRgb('#dfe9f2'), 10);
+  gwBox(M, d1 + 1.15, d1 + 2.65, 0, 0.08, 1.15, 1.2, '#ddd', 9);
+  lights.push([cx, 0.5, 0.4, 0.45, [1.0, 0.92, 0.75]], [d1 + 1.9, 0.6, 1.7, 0.6, [0.9, 0.95, 1.0]]);
+  spots.push({x: cx, y: 0.3, z: 1.4, r: 3, ang: 0.6, kind: 'door'});
+  // the lights: two long fixtures over the lift, a work light on a stand
+  for (const fy of [3.4, 6.6]) { gwBox(M, cx - 1.6, cx + 1.6, fy - 0.15, fy + 0.15, H - 0.08, H, '#e9e8e2', 9); gwBox(M, cx - 1.55, cx + 1.55, fy - 0.1, fy + 0.1, H - 0.11, H - 0.08, '#ffffff', 6); lights.push([cx, fy, H - 0.4, 1.3, [1.0, 0.98, 0.93]]); }
+  lights.push([2.2, 5, H - 0.5, 0.8, [1.0, 0.96, 0.88]]);
+  gwBox(M, 2.2 - 1.2, 2.2 + 1.2, 4.85, 5.15, H - 0.08, H, '#e9e8e2', 9); gwBox(M, 2.2 - 1.15, 2.2 + 1.15, 4.9, 5.1, H - 0.11, H - 0.08, '#ffffff', 6);
+  // the two-post lift, its posts either side of the car, the beam overhead
+  for (const px of [cx - 1.75, cx + 1.75]) {
+    gwBox(M, px - 0.22, px + 0.22, 4.7, 5.3, 0, 0.02, '#4c4f52', 9);
+    gwBox(M, px - 0.16, px + 0.16, 4.82, 5.18, 0, 3.6, {side: '#c8201f', top: '#a51a19'}, 9);
+    gwBox(M, px + (px < cx ? 0.16 : -0.2), px + (px < cx ? 0.2 : -0.16), 4.88, 5.12, 0.3, 3.3, '#9a9da1', 9);
+    gwBox(M, px - 0.1, px + 0.1, 5.18, 5.38, 0.2, 0.7, '#202224', 9);
+    solid(px - 0.22, px + 0.22, 4.7, 5.3);
+    gwBox(M, px + (px < cx ? 0.02 : -0.1), px + (px < cx ? 0.1 : -0.02), 3.5, 4.85, 0.08, 0.14, '#d8b62a', 9);
+    gwBox(M, px + (px < cx ? 0.02 : -0.1), px + (px < cx ? 0.1 : -0.02), 5.15, 6.5, 0.08, 0.14, '#d8b62a', 9);
+  }
+  gwBox(M, cx - 1.91, cx + 1.91, 4.82, 5.18, 3.6, 3.75, '#c8201f', 9);
+  // the bench and pegboard down the left wall
+  gwBox(M, 0.02, 0.78, 3.2, 8.4, 0.88, 0.94, {side: '#6e4a2c', top: '#a77a4e'}, 8, 'y');
+  for (const ly of [3.25, 5.8, 8.3]) for (const lx of [0.06, 0.68]) gwBox(M, lx, lx + 0.05, ly - 0.025, ly + 0.025, 0, 0.88, steel, 9);
+  gwBox(M, 0.05, 0.75, 3.25, 8.35, 0.15, 0.18, '#7a5434', 8);
+  solid(0, 0.8, 3.2, 8.4);
+  gwBox(M, 0.5, 0.72, 7.7, 7.95, 0.94, 1.02, '#25507a', 9); gwBox(M, 0.42, 0.62, 7.75, 7.9, 1.02, 1.14, '#25507a', 9);   // a vise
+  gwBox(M, 0.12, 0.34, 3.6, 3.95, 0.94, 1.12, {side: '#2b2b2b', xp: '#3d3d3d'}, 9);   // the radio
+  gwBox(M, 0.3, 0.55, 5.6, 6.0, 0.945, 1.1, {side: '#5b5f63', top: '#7a7f84'}, 9);   // a cylinder head on a rag
+  gwCyl(M, 'z', 0.4, 4.6, 0, 0.06, 0.94, 1.1, '#e8e4da', '#5a3a1a', 9, 10);   // Bill's coffee
+  gwBox(M, 0.0, 0.03, 3.3, 8.3, 1.15, 2.4, {side: '#b08a5a', xp: '#b9925f'}, {side: 8, xp: 5}, 'x');
+  const tool = (y, z0, len, w, c) => gwBox(M, 0.03, 0.06, y - w / 2, y + w / 2, z0 - len, z0, c, 9);
+  for (let i = 0; i < 10; i++) tool(3.6 + i * 0.1, 2.1, 0.14 + i * 0.025, 0.025, '#b9bcbf');
+  for (let i = 0; i < 6; i++) { tool(4.8 + i * 0.16, 2.15, 0.22, 0.03, '#d22b2b'); tool(4.8 + i * 0.16, 1.91, 0.06, 0.05, '#e7e4dc'); }
+  tool(6.0, 2.25, 0.32, 0.05, '#6a4a2a'); tool(6.3, 2.25, 0.3, 0.04, '#2b2b2b'); tool(6.55, 2.2, 0.26, 0.05, '#2b6fd2');
+  gwBox(M, 0.03, 0.08, 7.4, 7.9, 1.45, 1.9, '#c4c4bc', 9); gwBox(M, 0.08, 0.081, 7.45, 7.85, 1.65, 1.85, '#b8312a', 0);   // a calendar
+  gwBox(M, 0.03, 0.09, 8.6, 9.3, 1.6, 2.5, '#2a2a2a', 9); gwBox(M, 0.09, 0.1, 8.65, 9.25, 1.65, 2.45, '#e0b72a', 0);   // the 1978 hillclimb photo
+  // the red tool chest and Bill's stool
+  gwBox(M, 0.05, 0.75, 1.6, 2.8, 0.1, 1.05, {side: '#b31b1b', xp: '#c42222', top: '#2a2a2a'}, 9, 'y');
+  gwBox(M, 0.05, 0.7, 1.65, 2.75, 1.05, 1.55, {side: '#b31b1b', xp: '#c42222', top: '#9a1616'}, 9, 'y');
+  for (const dz of [0.25, 0.45, 0.62, 0.77, 0.9, 1.15, 1.3, 1.43]) gwBox(M, dz > 1 ? 0.7 : 0.75, (dz > 1 ? 0.7 : 0.75) + 0.02, 1.75, 2.65, dz, dz + 0.02, '#d8dadc', 9);
+  solid(0.05, 0.75, 1.6, 2.8);
+  gwCyl(M, 'z', 1.35, 7.0, 0, 0.18, 0.6, 0.65, '#2a2a2a', '#3a3a3a', 9, 12); gwCyl(M, 'z', 1.35, 7.0, 0, 0.03, 0, 0.6, steel, steel, 9, 8);
+  // Bill: boots, overalls, a gray work shirt, his red B cap, a gray mustache, a rag in his back pocket; by the bench, facing the lift
+  const bx = 1.55, by = 5.6, skin = '#d9a88a', ov = '#2f4a6e';
+  gwBox(M, bx - 0.14, bx + 0.12, by - 0.2, by - 0.04, 0, 0.1, '#3a2a1e', 9); gwBox(M, bx - 0.14, bx + 0.12, by + 0.04, by + 0.2, 0, 0.1, '#3a2a1e', 9);
+  gwBox(M, bx - 0.1, bx + 0.08, by - 0.19, by - 0.03, 0.1, 0.88, ov, 8); gwBox(M, bx - 0.1, bx + 0.08, by + 0.03, by + 0.19, 0.1, 0.88, ov, 8);
+  gwBox(M, bx - 0.13, bx + 0.12, by - 0.22, by + 0.22, 0.86, 1.45, '#7d8288', 8);   // the shirt
+  gwBox(M, bx + 0.12, bx + 0.135, by - 0.17, by + 0.17, 0.86, 1.3, ov, 8);   // the bib
+  gwBox(M, bx + 0.135, bx + 0.14, by - 0.12, by - 0.02, 1.15, 1.22, '#f2f2ee', 0);   // his name patch
+  gwBox(M, bx - 0.15, bx + 0.12, by - 0.23, by + 0.23, 0.86, 1.02, ov, 8);
+  gwBox(M, bx - 0.17, bx - 0.13, by + 0.05, by + 0.17, 0.75, 0.95, '#c43a2a', 0);   // the rag
+  for (const s of [-1, 1]) { gwBox(M, bx - 0.06, bx + 0.08, by + s * 0.22 - 0.06, by + s * 0.22 + 0.06, 0.92, 1.42, '#7d8288', 8); gwBox(M, bx - 0.04, bx + 0.07, by + s * 0.22 - 0.05, by + s * 0.22 + 0.05, 0.82, 0.92, skin, 0); }
+  gwBox(M, bx - 0.05, bx + 0.05, by - 0.05, by + 0.05, 1.45, 1.52, skin, 0);
+  gwBox(M, bx - 0.11, bx + 0.11, by - 0.1, by + 0.1, 1.52, 1.76, skin, 0);   // the head
+  gwBox(M, bx + 0.11, bx + 0.125, by - 0.07, by + 0.07, 1.57, 1.6, '#c9c6c0', 0);   // the mustache
+  gwBox(M, bx + 0.11, bx + 0.115, by - 0.06, by - 0.03, 1.66, 1.68, '#222', 0); gwBox(M, bx + 0.11, bx + 0.115, by + 0.03, by + 0.06, 1.66, 1.68, '#222', 0);
+  gwBox(M, bx - 0.12, bx + 0.12, by - 0.115, by + 0.115, 1.74, 1.84, '#c4161c', 9); gwBox(M, bx + 0.08, bx + 0.26, by - 0.1, by + 0.1, 1.74, 1.76, '#a31216', 9);   // the cap
+  gwBox(M, bx + 0.12, bx + 0.125, by - 0.04, by + 0.04, 1.77, 1.82, '#f2f2ee', 0);   // its B, as a white patch
+  solid(bx - 0.25, bx + 0.25, by - 0.3, by + 0.3);
+  spots.push({x: bx, y: by, z: 1.4, r: 3.6, ang: 0.4, kind: 'bill'});
+  // shelves and tires along the right wall, an air compressor in the back corner, a drain pan under the lift
+  const sx0 = L - 0.6;
+  for (const sy of [2.0, 5.5]) for (const xx of [sx0, L - 0.08]) gwBox(M, xx, xx + 0.04, sy, sy + 0.05, 0, 2.2, '#3a5a8a', 9);
+  for (const sz of [0.15, 0.8, 1.45, 2.1]) {
+    gwBox(M, sx0, L - 0.04, 2.0, 5.55, sz, sz + 0.03, '#8a8c8e', 9);
+    for (let y = 2.1, i = 0; y < 5.2; y += 0.6, i++) {
+      if (i % 3 === 1) for (let j = 0; j < 3; j++) gwBox(M, sx0 + 0.15, sx0 + 0.27, y + j * 0.13, y + j * 0.13 + 0.1, sz + 0.03, sz + 0.3, ['#e3b51f', '#1d4f9c', '#c62b23'][j], 9);
+      else gwBox(M, sx0 + 0.05, L - 0.1, y, y + 0.45, sz + 0.03, sz + 0.2 + (i % 2) * 0.15, i % 2 ? '#a8865a' : '#9a7a4e', 8);
+    }
+  }
+  solid(sx0, L, 2.0, 5.55);
+  for (const [ty, n] of [[6.6, 4], [7.5, 3]]) for (let i = 0; i < n; i++) gwCyl(M, 'z', L - 0.5, ty, 0, 0.34, 0.02 + i * 0.22, 0.22 + i * 0.22, '#1d1c1b', '#2a2928', 11, 18);
+  solid(L - 0.9, L, 6.2, 7.9);
+  gwCyl(M, 'z', L - 0.5, W - 0.5, 0, 0.3, 0.1, 1.5, '#b21e1e', '#a01a1a', 9, 18); solid(L - 0.85, L, W - 0.85, W);
+  gwCyl(M, 'z', cx, 5, 0, 0.35, 0, 0.06, '#1a1a1a', '#111', 9, 16);
+  gwQuad(M, [cx - 2.4, 1.2, 0.003], [cx + 2.4, 1.2, 0.003], [cx + 2.4, 1.3, 0.003], [cx - 2.4, 1.3, 0.003], [0, 0, 1], gwRgb('#e0b72a'), 1);
+  return {M, S: Sh, obst, lights, spots, W, door: null, spawn: {x: cx - 2.6, y: 1.6, yaw: Math.PI * 0.35, pitch: -0.08},
+    msg: slots.length ? 'Bill looks up from the bench. "What have you brought me?"' : 'Bill\'s Garage.'};
 }
 
 // ---- Races: found on the computer (RaceDay), signed up for with an entry fee, run at the Fairground the same day.
