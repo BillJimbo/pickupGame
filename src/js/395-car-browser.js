@@ -100,6 +100,7 @@ function famRefresh(f) {
     f.faceKey = key;
     const svg = sideSvg(cosmView(face, fm, paint));   // (with its cosmetic parts on)
     el.querySelector('.fam-pic').innerHTML = dark ? svg.replace(/fill="(?!none")[^"]*"/g, 'fill="#000"') : svg;   // a locked family is a silhouette
+    el.querySelector('.fam-pic').dataset.face = face;   // (which car the picture is: 396-card-shots.js renders its smooth body)
   }
   const rows = (dark ? f.ids : unlocked).map(R), hp = rows.map(r => r.hp), drives = [...new Set(rows.map(r => r.drive))];
   el.classList.toggle('locked', dark);

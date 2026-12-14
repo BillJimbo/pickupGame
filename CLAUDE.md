@@ -230,6 +230,13 @@ favorite, and is locked only when all its models are. `FAMILY_FACE` (top of 395)
 newest model is not the iconic one. Known: an open family spans the full row, so the cell after the card before it can
 stay empty (dense packing would reorder cards).
 
+**Smooth card pictures** (`396-card-shots.js`): with Car models: Realistic on the WebGL renderer, each card's and
+family face's box picture is covered by a still of its smooth body (`smShot`: the smooth shader rendered from a front
+three-quarter view into the top-left of `GLT.cv`, copied out as a data URL, GL state put back), cached by car, paint
+and cosmetic set (`SHOT.cache`), one per timer tick. The `<svg>` stays in the page with class `sm-hid`, so `paintCard`,
+`famRefresh` and anything reading `:scope > svg` work unchanged; a MutationObserver on `#garage` re-scans. Family
+pictures carry their car as `.fam-pic[data-face]`.
+
 ### Cosmetic mods (`405-cosmetics.js`)
 
 Parts that change how a car looks and drives. Test Track: each card's "Cosmetic mods" panel (`cosmCardHtml`, filled by
