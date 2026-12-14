@@ -20845,23 +20845,22 @@ function skyKind(name) {
   return S2;
 }
 // Draw a full-turn picture spanning tangents t1 (top) to t0 (bottom), turned so azimuth az sits at the screen's center
-function skyLayer(img, az, t1, t0, W2) {
+function skyLayer(g, img, az, t1, t0, W2) {
   const turn = Math.PI * 2 * F, sw = W2 / turn * img.width, sc = W2 / sw;
   let src = (az / (Math.PI * 2) * img.width - sw / 2) % img.width;
   if (src < 0) src += img.width;
   const y = HOR - F * t1, h = F * (t1 - t0), first = Math.min(sw, img.width - src);
-  ctx.drawImage(img, src, 0, first, img.height, 0, y, first * sc, h);
-  if (first < sw) ctx.drawImage(img, 0, 0, sw - first, img.height, first * sc - 0.5, y, (sw - first) * sc + 0.5, h);
+  g.drawImage(img, src, 0, first, img.height, 0, y, first * sc, h);
+  if (first < sw) g.drawImage(img, 0, 0, sw - first, img.height, first * sc - 0.5, y, (sw - first) * sc + 0.5, h);
 }
 const skyWrap = a => a - Math.round(a / (Math.PI * 2)) * Math.PI * 2;
-function drawSky() {
-  const name = skyKindNow(), Q = skyKind(name), K = Q.K;
-  const P = VIEW_PAD, W2 = VW + 2 * P;   // wider than the screen while the cockpit view is rolled, so no corner is left bare
-  if (P) ctx.translate(-P, 0);
+// One kind of sky, onto context g (already moved left by the padding)
+function drawSkyKind(g, name, W2, P, sun) {
+  const Q = skyKind(name), K = Q.K;
   // The sky, and its zenith color above the picture's top
   const yTop = HOR - F * SKY_T1;
-  if (yTop > -P) { ctx.fillStyle = skyCss(skyColor(K, SKY_T1, 1.5)); ctx.fillRect(0, -P, W2, yTop + P + 1); }
-  skyLayer(Q.bg, CAMYAW, SKY_T1, SKY_T0, W2);
+  if (yTop > -P) { g.fillStyle = skyCss(skyColor(K, SKY_T1, 1.5)); g.fillRect(0, -P, W2, yTop + P + 1); }
+  skyLayer(g, Q.bg, CAMYAW, SKY_T1, SKY_T0, W2);
   const cx = W2 / 2, now = performance.now() / 1000;
   // Stars, twinkling a little
   if (Q.stars) {
@@ -20870,31 +20869,62 @@ function drawSky() {
       if (dx < -cx || dx > cx) continue;
       const y = HOR - F * s.t;
       if (y < -P || y > HOR) continue;
-      ctx.globalAlpha = s.al * (0.8 + 0.2 * Math.sin(now * 2.3 + s.tw)) * clamp(s.t / 0.12, 0, 1);
-      ctx.fillStyle = s.c; ctx.fillRect(cx + dx, y, s.sz, s.sz);
+      g.globalAlpha = s.al * (0.8 + 0.2 * Math.sin(now * 2.3 + s.tw)) * clamp(s.t / 0.12, 0, 1);
+      g.fillStyle = s.c; g.fillRect(cx + dx, y, s.sz, s.sz);
     }
-    ctx.globalAlpha = 1;
+    g.globalAlpha = 1;
   }
-  // The sun or the moon: a crisp disc with a glow round it
-  { const dx = skyWrap(skySunAz(K) - CAMYAW) * F, r = K.sunR * F;
+  // The sun or the moon: a crisp disc with a glow round it (only the leading sky's, while two are blended)
+  if (sun) { const dx = skyWrap(skySunAz(K) - CAMYAW) * F, r = K.sunR * F;
     if (Math.abs(dx) < cx + r * 12) {
-      const x = cx + dx, y = HOR - F * K.sunT, gl = ctx.createRadialGradient(x, y, r * 0.6, x, y, r * (K.moon ? 6 : 11));
+      const x = cx + dx, y = HOR - F * K.sunT, gl = g.createRadialGradient(x, y, r * 0.6, x, y, r * (K.moon ? 6 : 11));
       gl.addColorStop(0, skyCss(K.sun, K.moon ? 0.3 : 0.75)); gl.addColorStop(0.35, skyCss(K.glow, K.moon ? 0.08 : 0.22)); gl.addColorStop(1, skyCss(K.glow, 0));
-      ctx.fillStyle = gl; ctx.fillRect(x - r * 12, y - r * 12, r * 24, r * 24);
-      ctx.fillStyle = skyCss(K.sun); ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+      g.fillStyle = gl; g.fillRect(x - r * 12, y - r * 12, r * 24, r * 24);
+      g.fillStyle = skyCss(K.sun); g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
       if (K.moon) {   // the moon's seas
-        ctx.fillStyle = 'rgba(150,158,178,0.45)';
-        ctx.beginPath(); ctx.arc(x - r * 0.3, y - r * 0.2, r * 0.28, 0, 7); ctx.arc(x + r * 0.28, y + r * 0.25, r * 0.22, 0, 7); ctx.arc(x + r * 0.1, y - r * 0.45, r * 0.14, 0, 7); ctx.fill();
+        g.fillStyle = 'rgba(150,158,178,0.45)';
+        g.beginPath(); g.arc(x - r * 0.3, y - r * 0.2, r * 0.28, 0, 7); g.arc(x + r * 0.28, y + r * 0.25, r * 0.22, 0, 7); g.arc(x + r * 0.1, y - r * 0.45, r * 0.14, 0, 7); g.fill();
       }
     } }
   // The clouds, drifting slowly round (a turn in about 40 minutes), faded in once baked
   if (Q.cl && Q.cl.done) {
     Q.fade = Math.min(1, Q.fade + 0.03);
-    ctx.globalAlpha = Q.fade;
-    skyLayer(Q.cl.c, skyWrap(CAMYAW - now * 0.0026), SKY_CT, 0, W2);
-    ctx.globalAlpha = 1;
+    g.globalAlpha = Q.fade;
+    skyLayer(g, Q.cl.c, skyWrap(CAMYAW - now * 0.0026), SKY_CT, 0, W2);
+    g.globalAlpha = 1;
   }
-  if (Q.rg) skyLayer(Q.rg, CAMYAW, SKY_RT, SKY_T0, W2);
+  if (Q.rg) skyLayer(g, Q.rg, CAMYAW, SKY_RT, SKY_T0, W2);
+}
+// In the open world the sky follows the country round the car: the pass's peaks in the mountains, autumn over the fall
+// woods and the forest stage, the canyon's mesas in the badlands, the plain day sky elsewhere (by day; mornings, evenings
+// and nights keep their own). The two strongest are blended by their weights (the land's zone weights, which ease over
+// hundreds of meters, and nearness to the forest stage), so the sky changes gradually as you drive.
+function skyBlendNow() {
+  const k = skyKindNow();
+  if (MAP_KIND !== 'world' || SHOWCASE || todNow() !== 'day') return [k, null, 0];
+  const Z = worldZones(CAMX, CAMY), F0 = WORLD_SPECS.find(r => r.kind === 'forest').c;
+  const fl = Math.max(Z.fl, smooth01(1500, 800, Math.hypot(CAMX - F0[0], CAMY - F0[1])));
+  const w = [['autumn', fl], ['alpine', Z.m * (1 - fl)], ['canyon', Z.b]];
+  w.push(['day', Math.max(0, 1 - w[0][1] - w[1][1] - w[2][1])]);
+  w.sort((a, b) => b[1] - a[1]);
+  const s = w[0][1] + w[1][1];
+  return s > 0 ? [w[0][0], w[1][0], w[1][1] / s] : ['day', null, 0];
+}
+let SKY_OFF = null;   // the second sky while two are blended (screen sized, made when first needed)
+function drawSky() {
+  const [k1, k2, w2] = skyBlendNow();
+  const P = VIEW_PAD, W2 = VW + 2 * P;   // wider than the screen while the cockpit view is rolled, so no corner is left bare
+  if (P) ctx.translate(-P, 0);
+  drawSkyKind(ctx, k1, W2, P, true);
+  if (k2 && w2 > 0.01) {
+    if (!SKY_OFF) SKY_OFF = document.createElement('canvas');
+    if (SKY_OFF.width !== cv.width || SKY_OFF.height !== cv.height) { SKY_OFF.width = cv.width; SKY_OFF.height = cv.height; }
+    const g = SKY_OFF.getContext('2d');
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, SKY_OFF.width, SKY_OFF.height);
+    g.setTransform(ctx.getTransform());   // (the same scale, roll and padding as the picture)
+    drawSkyKind(g, k2, W2, P, false);
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = w2; ctx.drawImage(SKY_OFF, 0, 0); ctx.restore();
+  }
   if (P) ctx.translate(P, 0);
   { const g = groundFillRgb(); ctx.fillStyle = `rgb(${g[0]},${g[1]},${g[2]})`; } ctx.fillRect(-P, HOR, W2, VH - HOR + P);   // (the far WebGL ground fades into this)
   if (S.rain && !SHOWCASE) {   // overcast: a gray deck, darker overhead and paler at the horizon (pale with snow)
