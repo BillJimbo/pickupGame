@@ -22753,6 +22753,10 @@ function glTerrain() {
     const r = GLT.bake.gen.next();
     if (r.done) { r.value.used = GLT.frame; GLT.tiles.set(GLT.bake.id, r.value); GLT.bake = null; }
   }
+  // (Baking binds each new texture on whichever unit is active, TEXTURE2 here, which knocked the detail noise off it:
+  // every frame a tile finished, the whole ground drew with that tile's aux texture as its grain, and flickered. So the
+  // detail texture is bound again after the baking, just before the tiles are drawn)
+  gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, GLT.det);
   for (let k = 0; k < nw; k++) {
     const i = order[k];
     if (!W[i * 3 + 2]) continue;
