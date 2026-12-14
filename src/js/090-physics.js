@@ -134,6 +134,13 @@ function wheelieStep(dt) {
     S.wh = 0; S.whV = 0;
   }
   if (S.wh > 0.12 && !S.whTold) { S.whTold = true; log('Wheelie! Feather the throttle: too much and it goes over backward.', 'warn'); }
+  // With Bill's training you may catch it just short of going over: weight forward, off the gas, a dab of rear brake
+  if (S.wh < 0.5) S.whCaught = false;
+  else if (!S.whCaught && S.whV > 0 && S.wh > WH_LOOP * 0.85) {
+    S.whCaught = true;
+    if (Math.random() < (CFG.whSave || 0)) { S.whCatchT = 0.5; log('Caught it! Weight forward, a dab of brake, just like Bill showed you.', 'ok'); }
+  }
+  if (S.whCatchT > 0) { S.whCatchT -= dt; S.whV = Math.min(S.whV, -0.7); }   // (for half a second the front comes down, whatever the throttle)
   if (S.sb) S.sb.wh = S.wh;
   if (S.wh > WH_LOOP && !S.aloft) {
     S.whV = 0; startTip(Math.random() < 0.5 ? -1 : 1);
@@ -174,15 +181,16 @@ function trikeStep(dt) {
     if (S.slideT > (onDirt() ? 1.2 : 0.7) && !S.aloft) { S.slideT = 0; startTip(Math.sign(S.roll)); }
     return;
   }
-  const v = Math.abs(S.v), target = S.aloft ? 0 : clamp(S.v * S.r / (CFG.tipAccel || 5.6) * ROLL_TIP * (CFG.rollMul || 1) * rollSpeedMul(v), -60, 60);
+  const v = Math.abs(S.v), target = S.aloft ? 0 : clamp(S.v * S.r / (CFG.tipAccel || 5.6) * ROLL_TIP * (CFG.rollMul || 1) / (CFG.rollStab || 1) * rollSpeedMul(v), -60, 60);   // (rollStab: Bill's stability training)
   S.rollV = (S.rollV || 0) + ((target - (S.roll || 0)) * 40 - (S.rollV || 0) * 12.6) * dt;   // critically damped: a flick does not overshoot
   S.roll = (S.roll || 0) + S.rollV * dt;
   if (S.sb) {   // the lean pivots on the outside wheels
     const a = leanOf(S.roll), sh = CARS[CFG.body].shape, pv = Math.sign(a) * (sh.track + sh.tw);
     S.sb.tilt = a; S.sb.tv = pv * (1 - Math.cos(a)); S.sb.dz = pv * Math.sin(a);
   }
-  if (Math.abs(S.roll) > ROLL_WARN && v > 4 && S.t - (S.tipWarnAt ?? -9) > 3) { S.tipWarnAt = S.t; log('Up on two wheels! Lean into the turn and ease off.', 'warn'); }
-  if (Math.abs(S.roll) > ROLL_TIP && !S.aloft) startTip(-Math.sign(S.roll));
+  const tipAt = CFG.tipAt || ROLL_TIP;   // (training moves the point it goes over further out)
+  if (Math.abs(S.roll) > tipAt - 10 && v > 4 && S.t - (S.tipWarnAt ?? -9) > 3) { S.tipWarnAt = S.t; log('Up on two wheels! Lean into the turn and ease off.', 'warn'); }
+  if (Math.abs(S.roll) > tipAt && !S.aloft) startTip(-Math.sign(S.roll));
   if (CFG.body !== 'atc110') return;
   if (onDirt() && v > 3 && !S.dirtTold) { S.dirtTold = true; log('Off the road: the balloon tires love it out here.', 'ok'); }
 }
@@ -313,8 +321,9 @@ function tipStep(dt) {
     if (T.phase === 'rest' && T.t > 0.6) {
       T.phase = 'rise'; T.t = 0; T.p = 0; T.tell = 0; T.from = T.a; T.to = Math.round(T.a / (2 * Math.PI)) * 2 * Math.PI;
       T.dur = clamp(1.5 + Math.abs(T.to - T.from) / 0.4, 2.5, 7);
+      if (Math.abs(T.to - T.from) < 0.35) { T.p = 1; T.a = T.to; T.landed = true; }   // it came to rest on its wheels (a full roll round, or it never got past its side): nothing to pick up
     }
-    if (T.phase === 'rise') {   // hold either steering key to heave it up; let go and it sinks back to where it lay
+    if (T.phase === 'rise' && !T.landed) {   // hold either steering key to heave it up; let go and it sinks back to where it lay
       const held = KEYS.KeyA || KEYS.KeyD || KEYS.ArrowLeft || KEYS.ArrowRight;
       T.p = clamp(T.p + (held ? dt / T.dur : -dt / (T.dur * 0.5)), 0, 1);
       T.tell -= dt; if (!held && T.p === 0 && T.tell <= 0) { T.tell = 6; log('Hold {k:left} or {k:right} to stand it back up.', 'bad'); }
@@ -331,7 +340,7 @@ function tipStep(dt) {
   if (T.phase === 'rise' && T.p >= 1) {
     S.tip = null; S.roll = 0; S.rollV = 0; B.tilt = 0; B.tv = 0; B.dz = 0; B.zv -= 0.5; sfx('clunk');
     if (S.tipCam) { VIEW = S.tipView || 'cockpit'; camS = null; }
-    log('Back on its wheels. It is in neutral: press {k:crank} to start it.', 'ok');
+    log(T.landed ? 'Rolled right over and landed on its wheels! It stalled: press {k:crank} to start it.' : 'Back on its wheels. It is in neutral: press {k:crank} to start it.', 'ok');
   }
 }
 // Air time and suspension. The ground is only a height under the car, so leaving it is a matter of looking ahead: if a tenth

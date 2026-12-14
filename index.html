@@ -19525,6 +19525,13 @@ function wheelieStep(dt) {
     S.wh = 0; S.whV = 0;
   }
   if (S.wh > 0.12 && !S.whTold) { S.whTold = true; log('Wheelie! Feather the throttle: too much and it goes over backward.', 'warn'); }
+  // With Bill's training you may catch it just short of going over: weight forward, off the gas, a dab of rear brake
+  if (S.wh < 0.5) S.whCaught = false;
+  else if (!S.whCaught && S.whV > 0 && S.wh > WH_LOOP * 0.85) {
+    S.whCaught = true;
+    if (Math.random() < (CFG.whSave || 0)) { S.whCatchT = 0.5; log('Caught it! Weight forward, a dab of brake, just like Bill showed you.', 'ok'); }
+  }
+  if (S.whCatchT > 0) { S.whCatchT -= dt; S.whV = Math.min(S.whV, -0.7); }   // (for half a second the front comes down, whatever the throttle)
   if (S.sb) S.sb.wh = S.wh;
   if (S.wh > WH_LOOP && !S.aloft) {
     S.whV = 0; startTip(Math.random() < 0.5 ? -1 : 1);
@@ -19565,15 +19572,16 @@ function trikeStep(dt) {
     if (S.slideT > (onDirt() ? 1.2 : 0.7) && !S.aloft) { S.slideT = 0; startTip(Math.sign(S.roll)); }
     return;
   }
-  const v = Math.abs(S.v), target = S.aloft ? 0 : clamp(S.v * S.r / (CFG.tipAccel || 5.6) * ROLL_TIP * (CFG.rollMul || 1) * rollSpeedMul(v), -60, 60);
+  const v = Math.abs(S.v), target = S.aloft ? 0 : clamp(S.v * S.r / (CFG.tipAccel || 5.6) * ROLL_TIP * (CFG.rollMul || 1) / (CFG.rollStab || 1) * rollSpeedMul(v), -60, 60);   // (rollStab: Bill's stability training)
   S.rollV = (S.rollV || 0) + ((target - (S.roll || 0)) * 40 - (S.rollV || 0) * 12.6) * dt;   // critically damped: a flick does not overshoot
   S.roll = (S.roll || 0) + S.rollV * dt;
   if (S.sb) {   // the lean pivots on the outside wheels
     const a = leanOf(S.roll), sh = CARS[CFG.body].shape, pv = Math.sign(a) * (sh.track + sh.tw);
     S.sb.tilt = a; S.sb.tv = pv * (1 - Math.cos(a)); S.sb.dz = pv * Math.sin(a);
   }
-  if (Math.abs(S.roll) > ROLL_WARN && v > 4 && S.t - (S.tipWarnAt ?? -9) > 3) { S.tipWarnAt = S.t; log('Up on two wheels! Lean into the turn and ease off.', 'warn'); }
-  if (Math.abs(S.roll) > ROLL_TIP && !S.aloft) startTip(-Math.sign(S.roll));
+  const tipAt = CFG.tipAt || ROLL_TIP;   // (training moves the point it goes over further out)
+  if (Math.abs(S.roll) > tipAt - 10 && v > 4 && S.t - (S.tipWarnAt ?? -9) > 3) { S.tipWarnAt = S.t; log('Up on two wheels! Lean into the turn and ease off.', 'warn'); }
+  if (Math.abs(S.roll) > tipAt && !S.aloft) startTip(-Math.sign(S.roll));
   if (CFG.body !== 'atc110') return;
   if (onDirt() && v > 3 && !S.dirtTold) { S.dirtTold = true; log('Off the road: the balloon tires love it out here.', 'ok'); }
 }
@@ -19704,8 +19712,9 @@ function tipStep(dt) {
     if (T.phase === 'rest' && T.t > 0.6) {
       T.phase = 'rise'; T.t = 0; T.p = 0; T.tell = 0; T.from = T.a; T.to = Math.round(T.a / (2 * Math.PI)) * 2 * Math.PI;
       T.dur = clamp(1.5 + Math.abs(T.to - T.from) / 0.4, 2.5, 7);
+      if (Math.abs(T.to - T.from) < 0.35) { T.p = 1; T.a = T.to; T.landed = true; }   // it came to rest on its wheels (a full roll round, or it never got past its side): nothing to pick up
     }
-    if (T.phase === 'rise') {   // hold either steering key to heave it up; let go and it sinks back to where it lay
+    if (T.phase === 'rise' && !T.landed) {   // hold either steering key to heave it up; let go and it sinks back to where it lay
       const held = KEYS.KeyA || KEYS.KeyD || KEYS.ArrowLeft || KEYS.ArrowRight;
       T.p = clamp(T.p + (held ? dt / T.dur : -dt / (T.dur * 0.5)), 0, 1);
       T.tell -= dt; if (!held && T.p === 0 && T.tell <= 0) { T.tell = 6; log('Hold {k:left} or {k:right} to stand it back up.', 'bad'); }
@@ -19722,7 +19731,7 @@ function tipStep(dt) {
   if (T.phase === 'rise' && T.p >= 1) {
     S.tip = null; S.roll = 0; S.rollV = 0; B.tilt = 0; B.tv = 0; B.dz = 0; B.zv -= 0.5; sfx('clunk');
     if (S.tipCam) { VIEW = S.tipView || 'cockpit'; camS = null; }
-    log('Back on its wheels. It is in neutral: press {k:crank} to start it.', 'ok');
+    log(T.landed ? 'Rolled right over and landed on its wheels! It stalled: press {k:crank} to start it.' : 'Back on its wheels. It is in neutral: press {k:crank} to start it.', 'ok');
   }
 }
 // Air time and suspension. The ground is only a height under the car, so leaving it is a matter of looking ahead: if a tenth
@@ -29561,7 +29570,7 @@ function rigCar(car) {
     nitrous: lay === 'front' ? P(ra[0] - M(0.35), 0.78) : P(fa[0] + M(0.3), 0.72),
     flywheel: P((engX + boxX) / 2, lowZ), box: P(boxX, lowZ - 0.12), transmission: P(boxX - M(0.12), lowZ - 0.05),
     exhaust: P(ra[0] - M(trike ? 0.45 : 0.95), 0.28), tyres: P(fa[0], fa[2] / k), dirt: P(ra[0], ra[2] / k),
-    suspension: P(fa[0], 2 * fa[2] / k + 0.08), weight: P((ra[0] + fa[0]) / 2, trike ? 0.5 : 0.75)}};
+    suspension: P(fa[0], 2 * fa[2] / k + 0.08), weight: P((ra[0] + fa[0]) / 2, trike ? 0.5 : 0.75), stability: P((ra[0] + fa[0]) / 2 - M(0.1), 1.1)}};
 }
 // Draws the rig's arrows once the page is laid out (and again when the window changes size): from the side of each
 // category tile that faces the car to its part, the chosen category's in the accent color
@@ -36946,7 +36955,14 @@ const ATC_PARTS = {
     {name: 'Stock sprockets', stat: 'Factory gearing', note: 'Low enough to climb a barn ramp in first.'},
     {name: 'Adjustable rear sprocket', stat: 'Set the final drive', note: 'Swap the rear sprocket: shorter for pulling, taller for speed.', price: 40, fd: 1.12},
     {name: 'Close-ratio gear set', stat: 'Gears 15% closer', note: 'Closer steps through the four speeds.', price: 150, close: 0.85, fd: 1.06},
-    {name: 'Full gear tune', stat: 'Fully adjustable', note: 'Every gear set by hand, Gran Turismo style.', price: 300, close: 0.85, fd: 1.08, custom: true}]}
+    {name: 'Full gear tune', stat: 'Fully adjustable', note: 'Every gear set by hand, Gran Turismo style.', price: 300, close: 0.85, fd: 1.08, custom: true}]},
+  // Not a part: Uncle Bill showing you how to ride it. stab divides the lean a turn puts on it, tip moves the rollover point
+  // (degrees on the roll gauge) further out, wh is the chance you catch a wheelie just before it loops. Maxed, it almost never goes over.
+  stability: {name: 'Stability training', icon: 'wrench', tiers: [
+    {name: 'Self-taught', stat: 'No training', note: 'You ride it the way you figured out in the yard.'},
+    {name: 'Lean into it', stat: 'Leans 11% less, tips 2 degrees later', note: 'Bill shows you how to hang your weight off the inside in a turn.', price: 60, stab: 1.12, tip: 2},
+    {name: 'Bill\'s back forty', stat: 'Leans 20% less, tips 5 degrees later, saves some wheelies', note: 'An afternoon in Bill\'s field: shift your weight, feather the throttle, dab the brake to bring the front down.', price: 150, stab: 1.25, tip: 5, wh: 0.5},
+    {name: 'Old hillclimber\'s tricks', stat: 'Leans 31% less, tips 10 degrees later, catches wheelies', note: 'The stuff Bill learned the hard way in \'78. It almost never goes over now.', price: 300, stab: 1.45, tip: 10, wh: 1}]}
 };
 const isAtc = id => id === 'atc110';
 const partCatsFor = (id, eng) => CARS[id] && CARS[id].horse ? ['ecu'] : isAtc(id) ? Object.keys(ATC_PARTS)
@@ -37154,6 +37170,8 @@ function applyMods(id, mm) {
   if (dt.road) { CFG.muF *= dt.road; CFG.muR *= dt.road; }
   if (ty.offGrip) { CFG.dirtGrip = ty.offGrip; CFG.dirtDrag = ty.offDrag; }   // the ATC's balloon tires set their own dirt figures
   CFG.rollMul = ty.roll || 1;   // grippier tires hold on instead of sliding, so a three-wheeler leans further
+  const sbt = isAtc(id) ? ATC_PARTS.stability.tiers[tierOf(m.stability)] : {};   // Bill's stability training (the ATC)
+  CFG.rollStab = sbt.stab || 1; CFG.tipAt = ROLL_TIP + (sbt.tip || 0); CFG.whSave = sbt.wh || 0;
   // How fast the tread wears (softer compounds faster) and how much grip is left in the rain: a slick has no tread to
   // clear the water, so it is treacherous there; dirt tires and a three-wheeler's balloon tires cope best
   const tt = tierOf(m.tyres), dtt = tierOf(m.dirt), trike = !!(CARS[id].shape && CARS[id].shape.trike);

@@ -741,7 +741,14 @@ const ATC_PARTS = {
     {name: 'Stock sprockets', stat: 'Factory gearing', note: 'Low enough to climb a barn ramp in first.'},
     {name: 'Adjustable rear sprocket', stat: 'Set the final drive', note: 'Swap the rear sprocket: shorter for pulling, taller for speed.', price: 40, fd: 1.12},
     {name: 'Close-ratio gear set', stat: 'Gears 15% closer', note: 'Closer steps through the four speeds.', price: 150, close: 0.85, fd: 1.06},
-    {name: 'Full gear tune', stat: 'Fully adjustable', note: 'Every gear set by hand, Gran Turismo style.', price: 300, close: 0.85, fd: 1.08, custom: true}]}
+    {name: 'Full gear tune', stat: 'Fully adjustable', note: 'Every gear set by hand, Gran Turismo style.', price: 300, close: 0.85, fd: 1.08, custom: true}]},
+  // Not a part: Uncle Bill showing you how to ride it. stab divides the lean a turn puts on it, tip moves the rollover point
+  // (degrees on the roll gauge) further out, wh is the chance you catch a wheelie just before it loops. Maxed, it almost never goes over.
+  stability: {name: 'Stability training', icon: 'wrench', tiers: [
+    {name: 'Self-taught', stat: 'No training', note: 'You ride it the way you figured out in the yard.'},
+    {name: 'Lean into it', stat: 'Leans 11% less, tips 2 degrees later', note: 'Bill shows you how to hang your weight off the inside in a turn.', price: 60, stab: 1.12, tip: 2},
+    {name: 'Bill\'s back forty', stat: 'Leans 20% less, tips 5 degrees later, saves some wheelies', note: 'An afternoon in Bill\'s field: shift your weight, feather the throttle, dab the brake to bring the front down.', price: 150, stab: 1.25, tip: 5, wh: 0.5},
+    {name: 'Old hillclimber\'s tricks', stat: 'Leans 31% less, tips 10 degrees later, catches wheelies', note: 'The stuff Bill learned the hard way in \'78. It almost never goes over now.', price: 300, stab: 1.45, tip: 10, wh: 1}]}
 };
 const isAtc = id => id === 'atc110';
 const partCatsFor = (id, eng) => CARS[id] && CARS[id].horse ? ['ecu'] : isAtc(id) ? Object.keys(ATC_PARTS)
@@ -949,6 +956,8 @@ function applyMods(id, mm) {
   if (dt.road) { CFG.muF *= dt.road; CFG.muR *= dt.road; }
   if (ty.offGrip) { CFG.dirtGrip = ty.offGrip; CFG.dirtDrag = ty.offDrag; }   // the ATC's balloon tires set their own dirt figures
   CFG.rollMul = ty.roll || 1;   // grippier tires hold on instead of sliding, so a three-wheeler leans further
+  const sbt = isAtc(id) ? ATC_PARTS.stability.tiers[tierOf(m.stability)] : {};   // Bill's stability training (the ATC)
+  CFG.rollStab = sbt.stab || 1; CFG.tipAt = ROLL_TIP + (sbt.tip || 0); CFG.whSave = sbt.wh || 0;
   // How fast the tread wears (softer compounds faster) and how much grip is left in the rain: a slick has no tread to
   // clear the water, so it is treacherous there; dirt tires and a three-wheeler's balloon tires cope best
   const tt = tierOf(m.tyres), dtt = tierOf(m.dirt), trike = !!(CARS[id].shape && CARS[id].shape.trike);
