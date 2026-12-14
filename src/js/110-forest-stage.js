@@ -55,83 +55,8 @@ function addFanItems(items, dist, dt) {
     if (d < (LOWG() ? 100 : 200) && !hiddenByTerrain(p.x, p.y)) items.push({d, fn: () => drawFans(cl, dt)});
   }
 }
-// Autumn: a warm low-sun sky over a ridge of turning woods, a forest floor carpeted in fallen leaves, and leaves drifting
+// Autumn: a warm low-sun sky (SKY_KINDS.autumn), a forest floor carpeted in fallen leaves, and leaves drifting
 // down past the car (screen-space, like the snow, swirling outward with speed)
-const SKY_AUTUMN = (() => {
-  const c = document.createElement('canvas');
-  c.width = SKY_W; c.height = SKY_H;
-  const g = c.getContext('2d');
-  const grad = g.createLinearGradient(0, 0, 0, SKY_H);
-  grad.addColorStop(0, '#4f7bb0'); grad.addColorStop(0.55, '#a9bfd4'); grad.addColorStop(0.85, '#e9cfa2'); grad.addColorStop(1, '#f2d3a0');
-  g.fillStyle = grad; g.fillRect(0, 0, SKY_W, SKY_H);
-  const wrap = (x, fn) => [-SKY_W, 0, SKY_W].forEach(o => fn(x + o));
-  const sx = SUN_AZ / (Math.PI * 2) * SKY_W, sy = SKY_H * 0.42;
-  wrap(sx, x => {
-    const glow = g.createRadialGradient(x, sy, 4, x, sy, 260);
-    glow.addColorStop(0, 'rgba(255,226,170,0.95)'); glow.addColorStop(1, 'rgba(255,226,170,0)');
-    g.fillStyle = glow; g.fillRect(x - 260, sy - 260, 520, 520);
-    g.fillStyle = '#fff1d0'; g.beginPath(); g.arc(x, sy, 22, 0, Math.PI * 2); g.fill();
-  });
-  for (let i = 0; i < 30; i++) {
-    const cx = Math.random() * SKY_W, cy = 40 + Math.random() * SKY_H * 0.45, rx = 70 + Math.random() * 130, ry = 10 + Math.random() * 14;
-    wrap(cx, x => { g.fillStyle = 'rgba(255,240,220,0.5)'; g.beginPath(); g.ellipse(x, cy, rx, ry, 0, 0, Math.PI * 2); g.fill(); });
-  }
-  // Two ridges of woods: far and hazy, then nearer and russet
-  for (const [base, amp, col] of [[95, 40, '#9c8a78'], [55, 22, '#8a5a34']]) {
-    g.fillStyle = col; g.beginPath(); g.moveTo(0, SKY_H);
-    for (let x = 0; x <= SKY_W; x += 4) { const u = 2 * Math.PI * x / SKY_W; g.lineTo(x, SKY_H - (base + amp * Math.sin(3 * u + base) + amp * 0.5 * Math.sin(7 * u + 1.3) + 4 * Math.sin(53 * u))); }
-    g.lineTo(SKY_W, SKY_H); g.closePath(); g.fill();
-  }
-  return c;
-})();
-// The night sky over Midnight City: deep blue, stars, a moon, and a far skyline of lit towers with an orange city glow
-const SKY_NIGHT = (() => {
-  const c = document.createElement('canvas');
-  c.width = SKY_W; c.height = SKY_H;
-  const g = c.getContext('2d'), rnd = seeded(404);
-  const grad = g.createLinearGradient(0, 0, 0, SKY_H);
-  grad.addColorStop(0, '#04060f'); grad.addColorStop(0.55, '#0b1026'); grad.addColorStop(0.82, '#2a1c3c'); grad.addColorStop(0.95, '#5a2f46'); grad.addColorStop(1, '#7a4238');
-  g.fillStyle = grad; g.fillRect(0, 0, SKY_W, SKY_H);
-  for (let i = 0; i < 420; i++) {
-    const y = rnd() * SKY_H * 0.72;
-    g.fillStyle = `rgba(${215 + rnd() * 40 | 0},${215 + rnd() * 40 | 0},255,${0.25 + rnd() * 0.65})`;
-    g.fillRect(rnd() * SKY_W, y, rnd() < 0.08 ? 2 : 1, rnd() < 0.08 ? 2 : 1);
-  }
-  const mx = SKY_W * 0.31, my = SKY_H * 0.26, mr = SKY_H * 0.05, halo = g.createRadialGradient(mx, my, mr * 0.5, mx, my, mr * 4);
-  halo.addColorStop(0, 'rgba(190,205,240,0.28)'); halo.addColorStop(1, 'rgba(190,205,240,0)');
-  g.fillStyle = halo; g.fillRect(mx - mr * 4, my - mr * 4, mr * 8, mr * 8);
-  g.fillStyle = '#e4e7ee'; g.beginPath(); g.arc(mx, my, mr, 0, Math.PI * 2); g.fill();
-  g.fillStyle = 'rgba(160,168,186,0.5)'; g.beginPath(); g.arc(mx - mr * 0.3, my - mr * 0.15, mr * 0.2, 0, 7); g.arc(mx + mr * 0.25, my + mr * 0.3, mr * 0.28, 0, 7); g.fill();
-  // Two rows of far towers: the farther bluer, each with its windows lit at random
-  for (const [col, lo, hi, lit] of [['#141328', 0.1, 0.26, 0.2], ['#0a0a16', 0.04, 0.17, 0.32]]) {
-    for (let x = 0; x < SKY_W;) {
-      const w = 8 + rnd() * 22, h = SKY_H * (lo + rnd() * rnd() * hi), y = SKY_H - h;
-      g.fillStyle = col; g.fillRect(x, y, w + 1, h);
-      for (let wy = y + 2; wy < SKY_H - 2; wy += 3) for (let wx = x + 2; wx < x + w - 2; wx += 3) {
-        if (rnd() > lit) continue;
-        g.fillStyle = rnd() < 0.7 ? 'rgba(255,208,130,0.8)' : 'rgba(170,205,255,0.7)'; g.fillRect(wx, wy, 1, 1);
-      }
-      x += w + rnd() * 3;
-    }
-  }
-  return c;
-})();
-// Boulder Canyon's sky: the day's, over a far line of flat-topped red mesas
-const SKY_CANYON = (() => {
-  const c = document.createElement('canvas');
-  c.width = SKY_W; c.height = SKY_H;
-  const g = c.getContext('2d'), rnd = seeded(77);
-  g.drawImage(SKY_DAY, 0, 0);
-  for (const [col, lo, hi] of [['#b8876a', 0.08, 0.22], ['#94573c', 0.04, 0.15]]) {
-    g.fillStyle = col;
-    for (let x = 0; x < SKY_W;) {
-      const w = 30 + rnd() * 110, h = SKY_H * (lo + rnd() * hi), s = 6 + rnd() * 10;
-      g.beginPath(); g.moveTo(x, SKY_H); g.lineTo(x + s, SKY_H - h); g.lineTo(x + w - s, SKY_H - h); g.lineTo(x + w, SKY_H); g.fill();
-      x += w * (0.5 + rnd() * 0.9);
-    }
-  }
-  return c;
-})();
 const isForestMap = () => MAP_KIND === 'forest' || MAP_KIND === 'forestR';
 const isFallMap = () => isForestMap() || isNotchMap();   // autumn woods: the forest stage and Old Notch Road (sky, leafy floor, falling leaves)
 const LEAF_FLOOR = [[122, 78, 38], [146, 102, 44], [96, 70, 42], [104, 98, 52], [160, 86, 36]];

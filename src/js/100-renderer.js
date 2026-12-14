@@ -465,135 +465,16 @@ function strokeLine(a, col, w) {
   ctx.stroke();
 }
 
-// Skybox: a 360-degree panorama drawn once. The view slides across it as the heading changes,
-// so the sun swings past the windshield when you turn.
-const SKY_W = 2048, SKY_H = 512, SUN_AZ = 1.1;   // the texture spans a full turn; SUN_AZ is the sun's bearing
-const SKY = (() => {
-  const c = document.createElement('canvas');
-  c.width = SKY_W; c.height = SKY_H;
-  const g = c.getContext('2d');
-  const grad = g.createLinearGradient(0, 0, 0, SKY_H);
-  // Sunset: deep violet overhead, mauve and orange toward a warm horizon
-  grad.addColorStop(0, '#3b2f63'); grad.addColorStop(0.45, '#9a5a7a'); grad.addColorStop(0.75, '#e1795a'); grad.addColorStop(1, '#f6b77a');
-  g.fillStyle = grad; g.fillRect(0, 0, SKY_W, SKY_H);
-  // Draw each element three times so it wraps cleanly across the seam
-  const wrap = (x, fn) => [-SKY_W, 0, SKY_W].forEach(o => fn(x + o));
-  const sx = SUN_AZ / (Math.PI * 2) * SKY_W, sy = SKY_H * 0.74;   // low sun, sitting on the ridge line
-  wrap(sx, x => {
-    const glow = g.createRadialGradient(x, sy, 4, x, sy, 230);
-    glow.addColorStop(0, 'rgba(255,200,120,0.95)'); glow.addColorStop(1, 'rgba(255,200,120,0)');
-    g.fillStyle = glow; g.fillRect(x - 230, sy - 230, 460, 460);
-    g.fillStyle = '#ffd9a0'; g.beginPath(); g.arc(x, sy, 28, 0, Math.PI * 2); g.fill();
-  });
-  for (let i = 0; i < 46; i++) {
-    const cx = Math.random() * SKY_W, cy = 50 + Math.random() * SKY_H * 0.5;
-    const rx = 60 + Math.random() * 120, ry = 12 + Math.random() * 16;
-    wrap(cx, x => { g.fillStyle = 'rgba(255,190,150,0.3)'; g.beginPath(); g.ellipse(x, cy, rx, ry, 0, 0, Math.PI * 2); g.fill(); });
-  }
-  // Distant mountains: harmonics of a full turn, so the ridge line repeats seamlessly
-  g.fillStyle = '#4a3450'; g.beginPath(); g.moveTo(0, SKY_H);
-  for (let x = 0; x <= SKY_W; x += 4) {
-    const u = 2 * Math.PI * x / SKY_W;
-    g.lineTo(x, SKY_H - (70 + 34 * Math.sin(3 * u) + 20 * Math.sin(7 * u + 1.3) + 10 * Math.sin(13 * u)));
-  }
-  g.lineTo(SKY_W, SKY_H); g.closePath(); g.fill();
-  return c;
-})();
-// Midday sky for the game modes: blue overhead, pale at the horizon, the sun high
-const SKY_DAY = (() => {
-  const c = document.createElement('canvas');
-  c.width = SKY_W; c.height = SKY_H;
-  const g = c.getContext('2d');
-  const grad = g.createLinearGradient(0, 0, 0, SKY_H);
-  grad.addColorStop(0, '#3d7fc8'); grad.addColorStop(0.6, '#9ccbeb'); grad.addColorStop(1, '#dcecf5');
-  g.fillStyle = grad; g.fillRect(0, 0, SKY_W, SKY_H);
-  const wrap = (x, fn) => [-SKY_W, 0, SKY_W].forEach(o => fn(x + o));
-  const sx = SUN_AZ / (Math.PI * 2) * SKY_W, sy = SKY_H * 0.18;
-  wrap(sx, x => {
-    const glow = g.createRadialGradient(x, sy, 4, x, sy, 200);
-    glow.addColorStop(0, 'rgba(255,255,240,0.9)'); glow.addColorStop(1, 'rgba(255,255,240,0)');
-    g.fillStyle = glow; g.fillRect(x - 200, sy - 200, 400, 400);
-    g.fillStyle = '#fffdf0'; g.beginPath(); g.arc(x, sy, 24, 0, Math.PI * 2); g.fill();
-  });
-  for (let i = 0; i < 46; i++) {
-    const cx = Math.random() * SKY_W, cy = 50 + Math.random() * SKY_H * 0.5;
-    const rx = 60 + Math.random() * 120, ry = 12 + Math.random() * 16;
-    wrap(cx, x => { g.fillStyle = 'rgba(255,255,255,0.6)'; g.beginPath(); g.ellipse(x, cy, rx, ry, 0, 0, Math.PI * 2); g.fill(); });
-  }
-  g.fillStyle = '#6f8497'; g.beginPath(); g.moveTo(0, SKY_H);
-  for (let x = 0; x <= SKY_W; x += 4) {
-    const u = 2 * Math.PI * x / SKY_W;
-    g.lineTo(x, SKY_H - (70 + 34 * Math.sin(3 * u) + 20 * Math.sin(7 * u + 1.3) + 10 * Math.sin(13 * u)));
-  }
-  g.lineTo(SKY_W, SKY_H); g.closePath(); g.fill();
-  return c;
-})();
-// The mountain pass's sky: a deeper, clearer blue over a range of jagged, snow-capped peaks, with a nearer dark ridge
-// of pine forest in front of them. Like the others, every shape repeats seamlessly across the panorama's seam.
-const SKY_ALPINE = (() => {
-  const c = document.createElement('canvas');
-  c.width = SKY_W; c.height = SKY_H;
-  const g = c.getContext('2d');
-  const grad = g.createLinearGradient(0, 0, 0, SKY_H);
-  grad.addColorStop(0, '#2a62b0'); grad.addColorStop(0.55, '#86b6df'); grad.addColorStop(1, '#d4e4ee');
-  g.fillStyle = grad; g.fillRect(0, 0, SKY_W, SKY_H);
-  const wrap = (x, fn) => [-SKY_W, 0, SKY_W].forEach(o => fn(x + o));
-  const sx = SUN_AZ / (Math.PI * 2) * SKY_W, sy = SKY_H * 0.16;
-  wrap(sx, x => {
-    const glow = g.createRadialGradient(x, sy, 4, x, sy, 220);
-    glow.addColorStop(0, 'rgba(255,255,245,0.95)'); glow.addColorStop(1, 'rgba(255,255,245,0)');
-    g.fillStyle = glow; g.fillRect(x - 220, sy - 220, 440, 440);
-    g.fillStyle = '#fffef6'; g.beginPath(); g.arc(x, sy, 24, 0, Math.PI * 2); g.fill();
-  });
-  for (let i = 0; i < 18; i++) {   // a few high wisps
-    const cx = Math.random() * SKY_W, cy = 40 + Math.random() * SKY_H * 0.35, rx = 80 + Math.random() * 140, ry = 6 + Math.random() * 8;
-    wrap(cx, x => { g.fillStyle = 'rgba(255,255,255,0.45)'; g.beginPath(); g.ellipse(x, cy, rx, ry, 0, 0, Math.PI * 2); g.fill(); });
-  }
-  const tri = x => 2 / Math.PI * Math.asin(Math.sin(x));   // a sharp-cornered wave: ridges and peaks
-  const peaks = x => { const u = 2 * Math.PI * x / SKY_W; return 185 + 75 * tri(4 * u + 0.4) + 38 * tri(9 * u + 1.1) + 18 * tri(19 * u + 2.3) + 7 * Math.sin(41 * u); };
-  const range = () => { g.beginPath(); g.moveTo(0, SKY_H); for (let x = 0; x <= SKY_W; x += 3) g.lineTo(x, SKY_H - peaks(x)); g.lineTo(SKY_W, SKY_H); g.closePath(); };
-  // The far range in hazy blue-gray, its shaded faces darker, and snow on everything above the snow line
-  range(); g.fillStyle = '#7f90a6'; g.fill();
-  g.save(); range(); g.clip();
-  for (let x = 0; x < SKY_W; x += 3) { const d = peaks(x + 3) - peaks(x); if (d < 0) { g.fillStyle = 'rgba(40,52,70,0.28)'; g.fillRect(x, SKY_H - peaks(x), 3, peaks(x)); } }
-  g.fillStyle = '#eef3f7'; g.fillRect(0, 0, SKY_W, SKY_H - 200);
-  g.fillStyle = 'rgba(190,205,222,0.6)'; for (let x = 0; x < SKY_W; x += 3) { const d = peaks(x + 3) - peaks(x); if (d < 0) g.fillRect(x, 0, 3, SKY_H - 200); }   // shaded snow
-  g.restore();
-  // A nearer forested ridge, dark green-gray, softly rounded
-  g.fillStyle = '#3c5046'; g.beginPath(); g.moveTo(0, SKY_H);
-  for (let x = 0; x <= SKY_W; x += 4) { const u = 2 * Math.PI * x / SKY_W; g.lineTo(x, SKY_H - (58 + 20 * Math.sin(3 * u + 0.7) + 12 * Math.sin(8 * u + 2.1) + 5 * Math.sin(23 * u))); }
-  g.lineTo(SKY_W, SKY_H); g.closePath(); g.fill();
-  return c;
-})();
+// The sun's bearing (the sky in 105-sky.js, the tree and ground shading)
+const SUN_AZ = 1.1;
 const isPassMap = () => MAP_KIND === 'pass' || MAP_KIND === 'passR';
-// A starry night for the country maps: the night sky without the city's towers, a moon over the hills
-const SKY_STARS = (() => {
-  const c = document.createElement('canvas');
-  c.width = SKY_W; c.height = SKY_H;
-  const g = c.getContext('2d'), rnd = seeded(505);
-  const grad = g.createLinearGradient(0, 0, 0, SKY_H);
-  grad.addColorStop(0, '#05081a'); grad.addColorStop(0.6, '#0e1634'); grad.addColorStop(1, '#27304f');
-  g.fillStyle = grad; g.fillRect(0, 0, SKY_W, SKY_H);
-  for (let i = 0; i < 520; i++) {
-    g.fillStyle = `rgba(${220 + rnd() * 35 | 0},${220 + rnd() * 35 | 0},255,${0.3 + rnd() * 0.7})`;
-    g.fillRect(rnd() * SKY_W, rnd() * SKY_H * 0.8, rnd() < 0.1 ? 2 : 1, rnd() < 0.1 ? 2 : 1);
-  }
-  const mx = SUN_AZ / (Math.PI * 2) * SKY_W, my = SKY_H * 0.2, mr = SKY_H * 0.05, halo = g.createRadialGradient(mx, my, mr * 0.5, mx, my, mr * 5);
-  halo.addColorStop(0, 'rgba(200,215,255,0.35)'); halo.addColorStop(1, 'rgba(200,215,255,0)');
-  g.fillStyle = halo; g.fillRect(mx - mr * 5, my - mr * 5, mr * 10, mr * 10);
-  g.fillStyle = '#f2f4fa'; g.beginPath(); g.arc(mx, my, mr, 0, Math.PI * 2); g.fill();
-  g.fillStyle = '#0c1020'; g.beginPath(); g.moveTo(0, SKY_H);   // the far hills, a dark ridge
-  for (let x = 0; x <= SKY_W; x += 4) { const u = 2 * Math.PI * x / SKY_W; g.lineTo(x, SKY_H - (60 + 30 * Math.sin(3 * u) + 18 * Math.sin(7 * u + 1.3) + 9 * Math.sin(13 * u))); }
-  g.lineTo(SKY_W, SKY_H); g.closePath(); g.fill();
-  return c;
-})();
 // Time of day in a Test Track drive (S.tod): which sky, a color the whole picture is multiplied by, and at night the
-// car's headlight beams. The sunset sky is the title screen's; morning is the midday sky under a warm, pale wash.
+// car's headlight beams. sky names a kind in SKY_KINDS (105-sky.js).
 const TOD = {
-  morning: {sky: () => SKY_DAY, mul: [255, 234, 205], hint: 'Low, warm light.'},
-  day: {sky: () => SKY_DAY, mul: null, hint: 'Midday sun.'},
-  evening: {sky: () => SKY, mul: [255, 170, 125], hint: 'A low orange sun and long shadows of color.'},
-  night: {sky: () => SKY_STARS, mul: [78, 92, 150], lights: true, hint: 'Moonlit, with your headlights on.'}
+  morning: {sky: 'morning', mul: [255, 234, 205], hint: 'Low, warm light.'},
+  day: {sky: 'day', mul: null, hint: 'Midday sun.'},
+  evening: {sky: 'sunset', mul: [255, 170, 125], hint: 'A low orange sun and long shadows of color.'},
+  night: {sky: 'night', mul: [78, 92, 150], lights: true, hint: 'Moonlit, with your headlights on.'}
 };
 // The drive's time of day (the showcase and Midnight City keep their own light)
 const todNow = () => SHOWCASE || isNightMap() ? 'day' : S.tod || 'day';
@@ -608,28 +489,6 @@ function drawTodGrade() {
   if (t.lights) drawHeadBeams(true);   // a warm fill in the beams
   drawLampQueue();   // the lamps themselves glow over the grade
 }
-function drawSky() {
-  // The view spans VW / F radians of the panorama, which is a full turn across SKY_W pixels
-  // The title keeps the sunset; the game modes use the midday sky
-  const TEX = SHOWCASE ? SKY : isNightMap() ? SKY_NIGHT : isTrailMap() && todNow() === 'day' ? SKY_CANYON : todNow() !== 'day' ? TOD[todNow()].sky() : isPassMap() ? SKY_ALPINE : isForestMap() ? SKY_AUTUMN : SKY_DAY;   // (Old Notch Road: a clear blue October sky)
-  const P = VIEW_PAD, W2 = VW + 2 * P;   // wider than the screen while the cockpit view is rolled, so no corner is left bare
-  if (P) ctx.translate(-P, 0);
-  const sw = (W2 / F) / (Math.PI * 2) * SKY_W;
-  const yaw = CAMYAW;   // the camera's heading, so in the chase view the sky stays put while the car swings round
-  let src = ((yaw / (Math.PI * 2)) * SKY_W - sw / 2) % SKY_W;
-  if (src < 0) src += SKY_W;
-  const first = Math.min(sw, SKY_W - src), scale = W2 / sw;
-  // The panorama keeps one size, sitting on the horizon: it used to be stretched to fill the space above it, so its
-  // mountains and clouds swelled and shrank as the view tilted. Above its top, its top row carries on.
-  const skyH = VH * 0.42, sTop = HOR + 2 - skyH;
-  ctx.drawImage(TEX, src, 0, first, SKY_H, 0, sTop, first * scale, skyH);
-  if (first < sw) ctx.drawImage(TEX, 0, 0, sw - first, SKY_H, first * scale, sTop, (sw - first) * scale, skyH);
-  if (sTop > -P) { ctx.drawImage(TEX, src, 0, first, 1, 0, -P, first * scale, sTop + P + 1); if (first < sw) ctx.drawImage(TEX, 0, 0, sw - first, 1, first * scale, -P, (sw - first) * scale, sTop + P + 1); }
-  if (P) ctx.translate(P, 0);
-  { const g = groundFillRgb(); ctx.fillStyle = `rgb(${g[0]},${g[1]},${g[2]})`; } ctx.fillRect(-P, HOR, W2, VH - HOR + P);   // (the far WebGL ground fades into this)
-  if (S.rain && !SHOWCASE) { ctx.fillStyle = isNightMap() ? `rgba(12,13,22,${0.7 * S.rain})` : snowing() ? `rgba(198,204,212,${0.86 * S.rain})` : `rgba(104,112,122,${0.82 * S.rain})`; ctx.fillRect(-P, -P, W2, HOR + 2 + P); }   // overcast (pale with snow)
-}
-
 // One straight piece of road: sidewalks, asphalt, curb lines, center dashes and a stop bar at the next signal.
 // Drawn first, so every building, car and signal sits on top of it.
 function drawSegment(sg, idx) {
