@@ -671,6 +671,7 @@ function physics(dt) {
     if (aR > 0 && e > 0.25 && S.rpm < 100) stall();
   } else {
     S.rpm = Math.max(0, S.rpm - dt * 2500);
+    if (S.cranking > 0 && eslOn() && ESL.stat) S.rpm = ESL.stat.rpm;   // cranking: the tach follows the modeled voice's crank
     S.cut = false;
     S.lugW = 0;
   }

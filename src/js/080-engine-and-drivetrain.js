@@ -66,7 +66,7 @@ function startEngine() {
   // In gear with the clutch out, the starter only turns the wheels, and the engine rarely catches
   S.crankLimp = S.gear !== 0 && S.clutch < 0.8;
   S.crankCatch = !S.crankLimp || Math.random() < 0.1;
-  S.cranking = starterOf().time; S.started = true; sfx('starter'); log(S.crankLimp ? 'Starter turns the wheels. Clutch in or neutral to start.' : 'Cranking…');
+  S.cranking = starterOf().time; S.started = true; if (!eslOn()) sfx('starter');   // (the modeled voice clicks its own solenoid) log(S.crankLimp ? 'Starter turns the wheels. Clutch in or neutral to start.' : 'Cranking…');
 }
 function grind(msg) { S.grinds++; log(msg, 'bad'); sfx('grind'); }
 // Speed the current revs would match in gear g, and the truck is pulled half way there (clamped)

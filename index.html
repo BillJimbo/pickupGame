@@ -17084,6 +17084,11 @@ function makeEngineDSP() {
   }
   // how much of the low end the open tailpipe sends back in (the rest is heard), and the overall output level
   const OPEN_REFL = 0.6, OUT_GAIN = 30, RISE_MIN = 0.0009, KNOCK_PIPE = 1.6, KNOCK_BLOCK = 1.0;
+  // One cylinder's compression torque against crank angle, x from -1 (180 degrees before its top dead center) to 1:
+  // resisting as the piston rises, springing back after the top at 72% (the rest leaks past the rings and heats the walls)
+  const compG = x => Math.sin(Math.PI * x) * Math.exp(-(x / 0.38) * (x / 0.38)) * (x > 0 ? 0.72 : 1) * 1.6;
+  const CMP_K = 0.5;     // a compression's size against the engine's friction (comp 1, four cylinders)
+  const ST_GAIN = 0.0045;  // the starter motor's level against the engine's pulses
 
   return class EngineDSP {
     constructor(fs) {
@@ -17108,6 +17113,11 @@ function makeEngineDSP() {
       this.hold = 0; this.hangT = -1; this.heat = 0.3; this.wn = 0; this.cWob = 0; this.cWobT = 0; this.tn = 0;   // gas heat, idle hunt, a shimmer in the gas, pulse turbulence
       this.thrHi = 0; this.bovT = -1; this.bovP = 0; this.bovType = 'bov'; this.bovDur = 0;
       this.bovF = new SVF(); this.bovF2 = new SVF(); this.bovLp = 0; this.bovHp = 0; this.bovPh = 0; this.bovJ = 0.5; this.bovK = 1;
+      // the starter (see crankStep): the key held (keyOn), the solenoid and pinion (engaged, pinIn), the motor's speed in
+      // engine rpm (mRpm) and current (stCur), compressions since the key went on (compN), firings in a row (fires)
+      this.keyOn = false; this.keyWas = false; this.engaged = false; this.pinIn = false; this.engT = 0; this.mRpm = 0; this.stCur = 0;
+      this.compN = 0; this.fires = 0; this.flareT = -1; this.kickT = -9; this.chatAcc = -1; this.clashT = 0; this.unload = false; this.over = false;
+      this.solS = -1; this.solA = 0; this.phR = 0; this.phC = 0; this.phM = 0; this.brushF = new SVF(); this.meshF = new SVF(); this.meshF2 = new SVF(); this.stL1 = 0; this.stL2 = 0; this.toothLp = 0;
     }
 
     rand() { let x = this.seed; x ^= x << 13; x ^= x >>> 17; x ^= x << 5; this.seed = x | 0; return (x >>> 0) / 4294967296; }
@@ -17171,6 +17181,7 @@ function makeEngineDSP() {
       // each cylinder a little different, fixed for the engine
       this.cylVar = new Float32Array(N); this.var2 = new Float32Array(N);
       for (let i = 0; i < N; i++) { const h = ((i * 0.6180339 + 0.31) % 1) * 2 - 1; this.var2[i] = h; this.cylVar[i] = 1 + 0.07 * (((i * 0.4142 + 0.77) % 1) * 2 - 1); }
+      this.burnt = new Uint8Array(N);   // this cylinder fired on its last compression while cranking
       this.crank = 0;
     }
 
@@ -17211,6 +17222,26 @@ function makeEngineDSP() {
       this.openDeg = ts ? 140 : 230; this.iopenDeg = ts ? 120 : 230;
       this.norm = Math.sqrt(4 / Math.max(2, this.N)) * (ts ? 0.75 : 1);
       this.mechK = Math.sqrt(4 / Math.max(2, this.N));   // more cylinders strike the block more often, each one softer
+      // Starter. Each cylinder's compression stroke pushes back on the crank (compG: negative before top dead center,
+      // positive after, where the squeezed air springs back, minus what leaked and heated away). Its size comes from the
+      // engine (a share of its friction at cranking speed), bigger per cylinder on engines with fewer, larger cylinders.
+      // The motor is a series-wound DC motor: torque falls in a straight line from stall (stS) to its free-running speed
+      // (stF). Its stall torque is twice what the worst compression plus friction need from a standstill (or more, if
+      // that's what holding crankRpm takes), and its free speed is then set so it cranks at crankRpm, warm, on a good battery.
+      const cs = this.cycle === 360 ? 1 : 0.5;   // share of the cycle each cylinder's compression window takes
+      let gm = 0; for (let k = 0; k < 400; k++) gm += compG(-1 + (k + 0.5) / 200); gm /= 400;   // mean over the window
+      const fr = p.revDown * (0.25 + 0.75 * p.crankRpm / p.redline) * 2, fr0 = p.revDown * 0.25 * 2;
+      this.cmpAbs = CMP_K * p.comp * Math.pow(4 / this.N, 0.6) * 2.2 * fr;    // rpm/s at compG 1
+      let pk = 0;   // the biggest push back the compressions make together (they overlap on six cylinders and more)
+      for (let a = 0; a < this.cycle; a += 2) {
+        let sum = 0;
+        for (let i = 0; i < this.N; i++) { let d = a - L.fire[i]; d = ((d % this.cycle) + this.cycle) % this.cycle; if (d > this.cycle / 2) d -= this.cycle; if (d > -180 && d < 180) sum += compG(d / 180); }
+        pk = Math.max(pk, -sum);
+      }
+      const need = fr - gm * this.cmpAbs * this.N * cs;   // friction plus the compressions' net loss at crankRpm
+      this.stS = Math.max(need / (1 - 1 / 2.2), 2 * (fr0 + pk * this.cmpAbs));
+      this.stF = p.crankRpm / Math.max(0.2, 1 - need / this.stS);
+      this.stRatio = p.ringTeeth / 10 * (p.stType === 'reduction' ? 3.6 : 1);   // motor turns per engine turn
     }
 
     // rpm, load, limiter and turbo, once per audio block
@@ -17225,7 +17256,13 @@ function makeEngineDSP() {
         // rev hang: after a lift, a stock emissions engine's dashpot / idle air valve catches the falling revs about a
         // quarter of the way up the range and lets them down to idle slowly (over about `hang` seconds), so the idle
         // controller aims for a raised idle that relaxes once the revs have come down to it
-        let target = p.idle;
+        // just caught: the revs flare up past idle and settle (over about a second); a cold engine idles fast
+        let target = p.idle * (1 + 0.25 * p.cold);
+        if (this.flareT >= 0) {
+          this.flareT += dt;
+          target *= 1 + (p.flare - 1) * Math.min(1, this.flareT / 0.15) * Math.exp(-Math.max(0, this.flareT - 0.15) / 0.7);
+          if (this.flareT > 5) this.flareT = -1;
+        }
         if (p.hang > 0) {
           const hangRpm = p.idle + 0.25 * (p.redline - p.idle);
           if (this.thr > 0.1) { this.hold = 0; this.hangT = -1; }                       // on the gas: nothing held
@@ -17248,10 +17285,12 @@ function makeEngineDSP() {
           if (p.limit === 'governor') te = Math.min(te, clamp((p.redline - this.rpm) / 120, 0, 1));
           else te *= clamp(1 - (this.rpm - p.redline - 300) / 450, 0, 1);  // valve float (from redline + 300, as in the game): the power falls away
         }
-        if (this.start) { this.start = false; if (this.off) { this.off = false; this.rpm = Math.max(this.rpm, 300); } }
+        if (this.kill) { this.kill = false; this.off = true; this.flareT = -1; }   // key off
+        const crankNet = this.crankStep(dt);                                   // the starter and the compressions
         if (this.off) te = 0;                                                  // stalled: no fuel, no idle control
         const tq = this.cut ? 0 : te * shape(this.rpm / p.redline);
-        const engNet = tq * push - p.revDown * (0.25 + 0.75 * this.rpm / p.redline) * (this.off ? 2 : 1);
+        // stopped, the engine's friction is doubled (no combustion to carry it), and a cold engine's thick oil drags more
+        const engNet = tq * push - p.revDown * (0.25 + 0.75 * this.rpm / p.redline) * (this.off ? 2 * (1 + 0.6 * p.cold) : 1) + crankNet;
         // A car behind a clutch and gearbox (about a 1,200 kg car, 0.3 m tires, 4.1 final drive).
         // The clutch carries at most its clamp force's torque; inside that it locks the engine to the wheels.
         // Everything is in the engine's units (rpm per second); f is the engine's inertia over the car's, seen
@@ -17287,7 +17326,18 @@ function makeEngineDSP() {
         // driven from outside (the game): its revs, load, limiter and boost are used as they come
         this.cut = !!this.cutExt;
         te = this.cut ? 0 : this.loadT;
-        this.rpm += (this.rpmT - this.rpm) * Math.min(1, dt / 0.012);
+        if (this.off) {
+          // the game's engine is off: the voice turns the crank itself (the starter while keyOn, the compressions, and
+          // running down after a switch-off), so the chug lines up with its own cylinders; the game decides the catch
+          const net = this.crankStep(dt);
+          this.rpm = Math.max(0, this.rpm + (net - p.revDown * (0.25 + 0.75 * this.rpm / p.redline) * 2 * (1 + 0.6 * p.cold)) * dt);
+          this.catchK = 1;
+        } else {
+          // just caught: the revs climb to the game's over a moment rather than in one jump
+          const tau = this.catchK > 0 ? 0.1 : 0.012;
+          this.catchK = Math.max(0, (this.catchK || 0) - dt / 0.35);
+          this.rpm += (this.rpmT - this.rpm) * Math.min(1, dt / tau);
+        }
         this.load += (te - this.load) * Math.min(1, dt / 0.05);
       } else {
         this.cut = false;
@@ -17318,10 +17368,94 @@ function makeEngineDSP() {
       this.inlet.area = 0.08 + 1.6 * clamp(te, 0, 1);
     }
 
+    // The starter, once per audio block (Free rev only). Returns the starter's and the compressions' push on the crank
+    // (rpm/s) while the engine is not running, and starts it running when it catches.
+    crankStep(dt) {
+      const p = this.p, N = this.N, cyc = this.cycle, kick = p.stType === 'kick';
+      const bat = 0.35 + 0.65 * clamp(p.battery, 0, 1);   // the battery's voltage under load, from its charge
+      // the key going on and off
+      if (this.keyOn && !this.keyWas) {
+        if (!this.off) this.clashT = 0.3;                                       // already running: the pinion clashes with the spinning ring gear
+        else if (kick) { this.kickT = 0.22; this.kKnock += 0.08; this.solS = 0; this.solA = 0.35; }              // a kick (or a pull): the ratchet catches
+        else if (p.battery < 0.22) this.chatAcc = 0;                                  // a flat battery: the solenoid only chatters
+        else { this.engaged = true; this.pinIn = false; this.engT = 0.03; this.solS = 0; this.solA = 1; this.kBlock += 0.22; }   // the solenoid throws the pinion in
+        if (this.off) { this.fires = 0; this.compN = 0; }   // counting from this turn of the key
+      }
+      if (!this.keyOn && this.keyWas) {
+        if (this.engaged) { this.engaged = false; this.pinIn = false; this.solS = 0; this.solA = 0.45; this.kKnock += 0.05; this.kBlock += 0.25; }   // the pinion springs back out
+        this.chatAcc = -1;
+      }
+      this.keyWas = this.keyOn;
+      // a flat battery: the solenoid clicks on and drops out again about twelve times a second
+      if (this.chatAcc >= 0 && this.keyOn) {
+        this.chatAcc += dt;
+        if (this.chatAcc > 0.08) { this.chatAcc -= 0.06 + 0.04 * this.rand(); this.solS = 0; this.solA = 0.6; this.kBlock += 0.3; }
+      }
+      // engaging the starter on a running engine: teeth grinding on teeth for a moment
+      if (this.clashT > 0) { this.clashT -= dt; if (this.rand() < 0.6) this.kKnock += 0.04 + 0.08 * this.rand(); }
+      // the pinion meets the ring gear about 30 ms after the solenoid clicks, then the motor's contacts close
+      if (this.engaged && !this.pinIn) { this.engT -= dt; if (this.engT <= 0) { this.pinIn = true; this.kKnock += 0.12; } }
+      const driving = this.off && this.pinIn, F = this.stF * bat, S = this.stS * bat;
+      // the motor: on the ring gear it turns with the engine (unless the engine outruns it: the one-way clutch lets go),
+      // out of it it runs down
+      if (this.pinIn) {
+        this.over = this.rpm > F;
+        this.mRpm = this.over ? this.mRpm + (F - this.mRpm) * Math.min(1, dt / 0.08) : this.rpm;
+      } else this.mRpm *= Math.exp(-dt / 0.3);
+      if (!this.off) { this.compN = 0; this.stCur += (0 - this.stCur) * Math.min(1, dt / 0.05); return 0; }
+      // the crank through this block, in small steps: the starter's torque and each cylinder's compression
+      const H = 4, h = dt / H, ts = cyc === 360 ? 180 : 360;   // degrees from a cylinder's compression TDC to its next
+      let r = this.rpm, th = this.crank, cur = 0;
+      for (let k = 0; k < H; k++) {
+        let td = 0;
+        if (driving) td = Math.max(0, S * (1 - r / F));
+        if (kick && this.kickT > 0) td = Math.max(0, this.stS * 1.5 * (1 - r / (this.stF * 0.9)));   // a leg (or an arm) through the ratchet
+        let cmp = 0;
+        for (let i = 0; i < N; i++) {
+          let d = th - this.fire[i]; d = ((d % cyc) + cyc) % cyc; if (d > cyc / 2) d -= cyc;   // degrees from TDC, -cyc/2..cyc/2
+          const x = d / 180;
+          if (x > -1 && x < 1) cmp += compG(x);
+          // passing top dead center: a compression done, and once primed it may fire
+          const d1 = d + r * 6 * h;
+          if (d < 0 && d1 >= 0 && r > 5) {
+            this.compN++;
+            const primed = this.compN - p.catchN;
+            // fuel and spark: the key held, or just kicked; in the game (ext) only when it says so (fireOk), just before it catches
+            const ext = this.mode === 'ext', may = ext ? !!this.fireOk : primed > 0;
+            if ((this.keyOn || this.kickT > -0.8) && may && r > 50) {
+              const q = (ext ? 0.55 : Math.min(0.95, 0.3 + 0.2 * primed)) * (1 - 0.35 * p.cold) * (p.diesel > 0 ? clamp(r / (0.8 * p.crankRpm), 0, 1) : 1);
+              if (this.rand() < q) {
+                this.burnt[i] = 1; this.fires++;
+                r += p.idle * 0.28 * Math.pow(4 / N, 0.5) * (0.8 + 0.4 * this.rand());   // the first bang throws the crank on
+              } else this.fires = Math.max(0, this.fires - 1);
+            }
+          }
+        }
+        cmp *= this.cmpAbs;
+        if (this.crankLoad && driving) cmp -= this.crankLoad * 0.5 * this.stS;   // (in the game: in gear, the starter also drags the car)
+        // backlash: when the springing-back air overtakes the motor, the pinion's teeth rattle across to the other side
+        if (driving) { const un = cmp > td * 0.9 && td > 0; if (un && !this.unload) this.kKnock += 0.02 + 0.02 * this.rand(); this.unload = un; }
+        r = Math.max(0, r + (td + cmp) * h);
+        th += r * 6 * h;
+        cur += td / Math.max(1, this.stS) / H;
+      }
+      this.stCur += (cur - this.stCur) * Math.min(1, dt / 0.01);
+      if (this.kickT > -9) this.kickT -= dt;
+      const net = (r - this.rpm) / dt;
+      // caught: a couple of firings in a row and the revs on their way up (a single catches on its first)
+      if (this.mode === 'free' && this.fires >= (N <= 2 ? 1 : 2) && r > Math.min(0.45 * p.idle, 2 * p.crankRpm)) {
+        this.off = false; this.flareT = 0; this.fires = 0;
+      }
+      return net;
+    }
+
     // a new exhaust pulse for cylinder i: how strong this one is
     exhaustEvent(i) {
       const p = this.p;
-      let a = (0.22 + 0.78 * this.load) * this.cylVar[i] * (this.off ? 0 : 1);   // stalled: no combustion at all
+      // stopped or cranking: only air pumped through (a little more with more compression), unless it fired
+      let a = (0.22 + 0.78 * this.load) * this.cylVar[i];
+      if (this.off) a = this.burnt[i] ? (0.5 + 0.3 * this.rand()) * this.cylVar[i] : 0.05 * clamp(p.comp, 0, 2) * clamp(this.rpm / 150, 0, 1);
+      this.burnt[i] = 0;
       const idleK = clamp(1.6 - this.rpm / (p.idle * 2), 0.15, 1);
       a *= 1 + p.jitter * idleK * idleK * (this.rand() * 2 - 1) * 0.9;     // lumpy cam: uneven combustion at idle, fading out quickly above it
       a *= 1 + 0.05 * ((this.rand() + this.rand() + this.rand()) * 2 / 3 - 1) * 1.7;   // no two combustions are alike
@@ -17350,7 +17484,7 @@ function makeEngineDSP() {
       const fs = this.fs, N = this.N, cyc = this.cycle;
       this.engine(n / fs);
       const dps = this.rpm * 6 / fs;                  // crank degrees per sample
-      const pulseDeg = p.pulse;
+      const pulseDeg = this.off ? clamp(this.rpm * 6 * 0.018, 4, p.pulse) : p.pulse;   // cranking: a blowdown still lasts milliseconds
       // the pulse's rise: a share of its length, but never quicker than RISE_MIN seconds (the valve takes time to open
       // and the gas to get going); without that floor, high-rpm pulses grew razor sharp and buzzed
       const pulseSec = pulseDeg / (this.rpm * 6), rise = Math.min(0.45, Math.max(0.05 + 0.07 * (1 - p.diesel), RISE_MIN * (1 - 0.6 * p.diesel) / pulseSec));
@@ -17370,6 +17504,18 @@ function makeEngineDSP() {
       const master = p.master * this.norm * OUT_GAIN;
       const bovMic = mic === 'bay' ? 1 : mic === 'cabin' ? 0.55 : 0.45;
       const J = this.J, pipes = this.pipes, outs = this.outs;
+      // The starter's sound this block. Mostly a low, gritty growl (pure tones whistled): the motor's hum at its rotation,
+      // the commutator as a buzz (brush noise chopped at the bar rate, not a sine), each pinion tooth knocking into the
+      // ring gear as a short dull knock, then all of it darkened (the motor sits low on the block, behind the engine).
+      const red = p.stType === 'reduction', stOn = this.mRpm > 3 || this.solS >= 0;
+      const motHz = this.mRpm * this.stRatio / 60, comHz = motHz * (red ? 20 : 28);
+      const toothHz = this.pinIn ? p.ringTeeth * this.rpm / 60 : 0;
+      const spdK = clamp(this.mRpm / Math.max(1, this.stF), 0, 1.2), curK = clamp(this.stCur, 0, 1.2);
+      const humA = (red ? 0.8 : 1.1) * (0.3 + curK) * spdK ** 0.5;
+      const buzA = (red ? 0.35 : 0.25) * (0.25 + curK) * spdK ** 0.5;
+      const meA = this.pinIn ? (0.35 + 0.9 * curK) * (this.over ? 0.5 : 1) : 0;
+      const meshFc = red ? 520 : 420, stLpA = 1 - Math.exp(-2 * Math.PI * (red ? 1100 : 850) / fs);
+      const stG = ST_GAIN * p.stVol * (mic === 'bay' ? 1 : mic === 'cabin' ? 0.75 : 0.3);
       for (let k = 0; k < n; k++) {
         this.crank += dps; if (this.crank >= cyc) this.crank -= cyc;
         const cr = this.crank;
@@ -17377,7 +17523,7 @@ function makeEngineDSP() {
         // cylinders: pulses in at the valves; a shut valve reflects
         for (let i = 0; i < N; i++) {
           let c = cr - this.evo[i]; if (c < 0) c += cyc;
-          if (c < this.prevE[i]) this.exhaustEvent(i);
+          if (c < this.prevE[i] - 1) this.exhaustEvent(i);   // wrapped round (- 1: the stored angle is rounded, and at rest it must not count)
           this.prevE[i] = c;
           let inj = 0;
           const cj = c - this.jit[i], pd = pulseDeg * this.plenK[i];
@@ -17392,15 +17538,15 @@ function makeEngineDSP() {
           const R = this.runners[i];
           R.sA = (c < this.openDeg ? 0.25 : 0.92) * R.atA + inj;
           let ci = cr - this.ivo[i]; if (ci < 0) ci += cyc;
-          if (ci < this.prevI[i]) { this.iamp[i] = iampNow * this.cylVar[i] * (1 + 0.08 * (this.rand() * 2 - 1)); this.kTick += p.tick * (0.75 + 0.5 * this.rand()) * this.mechK; }
+          if (ci < this.prevI[i] - 1) { this.iamp[i] = iampNow * this.cylVar[i] * (1 + 0.08 * (this.rand() * 2 - 1)); this.kTick += p.tick * (0.75 + 0.5 * this.rand()) * this.mechK; }
           this.prevI[i] = ci;
           let ij = 0;
           if (ci < 80) { const u = ci / 80; ij = -this.iamp[i] * Math.sin(u * Math.PI); }
           const I = this.iruns[i];
           I.sA = (ci < this.iopenDeg ? 0.3 : 0.92) * I.atA + ij;
           let cc = cr - this.fire[i]; if (cc < 0) cc += cyc;
-          if (cc < this.prevC[i]) {
-            const hit = this.cut ? 0.15 : 0.25 + 0.75 * this.load;
+          if (cc < this.prevC[i] - 1) {
+            const hit = this.off ? (this.burnt[i] ? 0.9 : 0.15 * p.comp) : this.cut ? 0.15 : 0.25 + 0.75 * this.load;   // cranking: a dull thud per compression
             this.kBlock += hit * this.cylVar[i] * this.mechK;
             if (p.diesel > 0 && p.knockType !== 'pipe') {   // louder at idle and light load (longer ignition delay)
               const k = p.diesel * (0.55 + 0.45 * (1 - this.load)) * (0.75 + 0.5 * this.rand());
@@ -17476,7 +17622,34 @@ function makeEngineDSP() {
           bo *= p.bovVol * bovMic * 0.13;
           if (++this.bovT >= this.bovDur) this.bovT = -1;
         }
-        const ins = (intake + tw) * gIn * mixIn + bo, mech = me * 0.12 * gMe * mixMe;
+        // the starter motor
+        let st = 0;
+        if (stOn) {
+          this.phR += motHz / fs; if (this.phR > 1) this.phR -= 1;
+          this.phC += comHz / fs; if (this.phC > 1) this.phC -= 1;
+          this.phM += toothHz / fs;
+          const a = this.phR * 6.2832, wn = this.rand() * 2 - 1;
+          // the armature's hum, a little uneven turn to turn
+          st += humA * (Math.sin(a) + 0.55 * Math.sin(2 * a) + 0.3 * Math.sin(3 * a) + 0.15 * Math.sin(4 * a)) * (0.92 + 0.16 * this.toothLp);
+          // commutator: brush noise pulsed as each bar passes, through a low band
+          const bar = this.phC < 0.3 ? 1 : 0.25;
+          st += buzA * this.brushF.tick(wn * bar, red ? 700 : 450, 0.9, fs) * 3;
+          // the pinion's teeth: each one a knock of random strength, rung in a dull, wide band (a grinding rumble)
+          if (this.phM >= 1) { this.phM -= 1; this.toothLp = 0.55 + 0.9 * this.rand(); }
+          let tooth = this.phM < 0.18 ? this.toothLp * (1 - this.phM / 0.18) : 0;
+          tooth += 0.25 * wn * (this.phM < 0.4 ? 1 : 0.3);
+          if (meA > 0) st += meA * (this.meshF.tick(tooth, meshFc, 0.7, fs) + 0.6 * this.meshF2.tick(tooth, meshFc * 0.45, 0.9, fs)) * 2.2;
+          // the solenoid: a hard metallic click as the plunger slams in (and a lighter one as it drops out)
+          if (this.solS >= 0) {
+            const t = this.solS / fs;
+            st += this.solA * 1.4 * wn * Math.exp(-t / 0.0012) + this.solA * 0.8 * Math.sin(t * 2 * Math.PI * 1900) * Math.exp(-t / 0.005);
+            if (++this.solS > 0.04 * fs) this.solS = -1;
+          }
+          // darken: two poles near 1 kHz (the click keeps a little of its edge through the first)
+          this.stL1 += stLpA * (st - this.stL1); this.stL2 += stLpA * (this.stL1 - this.stL2);
+          st = (this.stL2 + (this.solS >= 0 ? 0.3 * (st - this.stL2) : 0)) * stG;
+        }
+        const ins = (intake + tw) * gIn * mixIn + bo + st, mech = me * 0.12 * gMe * mixMe;
         let l, r;
         if (outs.length > 1) { l = (e0 + 0.35 * e1) * 0.8; r = (e1 + 0.35 * e0) * 0.8; } else { l = r = e0; }
         l = l * gEx * mixEx + ins + mech + tw * 0.15;
@@ -17506,7 +17679,7 @@ function makeEngineDSP() {
       this.statN += n;
       if (this.statN > fs / 30 && this.post) {
         this.statN = 0;
-        this.post({ type: 'stat', rpm: this.rpm, load: this.load, thr: this.thrEff, boost: this.boost, cut: this.cut, v: this.v, off: this.off, gear: this.gear });
+        this.post({ type: 'stat', rpm: this.rpm, load: this.load, thr: this.thrEff, boost: this.boost, cut: this.cut, v: this.v, off: this.off, gear: this.gear, crank: this.pinIn || this.kickT > 0, mRpm: this.mRpm });
       }
     }
   };
@@ -17534,35 +17707,36 @@ for (const k in ESL_LAYOUTS) { const L = ESL_LAYOUTS[k]; L.cycle = L.cycle || 72
 
 const ESL_DEF = { idle: 800, redline: 6500, limit: 'cut', revUp: 5000, revDown: 3500, hang: 0, pulse: 90, jitter: 0.1, misfire: 0, diesel: 0, knockType: 'pipe', crackle: 0,
   merge: 'y', runner: 0.5, spread: 0.1, collector: 0.4, mid: 1.2, muffler: 0.6, chamber: 0.5, tail: 1.5, gasC: 480, bright: 1,
-  turbo: 0, bov: 'bov', bovVol: 0.8, intakeLen: 0.35, mixEx: 1, mixIn: 0.6, mixMech: 0.6, tick: 0.3, master: 0.8 };
+  turbo: 0, bov: 'bov', bovVol: 0.8, intakeLen: 0.35, mixEx: 1, mixIn: 0.6, mixMech: 0.6, tick: 0.3, master: 0.8,
+  stType: 'reduction', crankRpm: 220, comp: 1, ringTeeth: 130, catchN: 4, flare: 1.35, battery: 1, cold: 0, stVol: 1 };
 
 /* Presets: the kinds of engines in Pickup Trial, and a few classics to compare */
 const ESL_PRESETS = {
-  '22r':     { name: 'Toyota 22R 2.4 four (the pickup)', layout: 'i4_41', idle: 800, redline: 5500, limit: 'float', revUp: 3200, revDown: 2400, runner: 0.3, spread: 0.05, collector: 0.6, mid: 1.4, muffler: 0.7, chamber: 0.55, tail: 1.8, jitter: 0.15, pulse: 100, mixMech: 0.7, tick: 0.5, bright: 0.8 },
+  '22r':     { name: 'Toyota 22R 2.4 four (the pickup)', stType: 'reduction', crankRpm: 200, comp: 1.0, ringTeeth: 110, catchN: 5, flare: 1.3, layout: 'i4_41', idle: 800, redline: 5500, limit: 'float', revUp: 3200, revDown: 2400, runner: 0.3, spread: 0.05, collector: 0.6, mid: 1.4, muffler: 0.7, chamber: 0.55, tail: 1.8, jitter: 0.15, pulse: 100, mixMech: 0.7, tick: 0.5, bright: 0.8 },
   // the 1991 Celica ST's 1.6 twin-cam 16-valve: a smooth, eager economy four, 103 hp at 6,000, a cast 4-2-1 manifold,
   // catalytic converter, resonator and muffler; quiet shim-over-bucket valvetrain; ECU limiter at 6,500
-  '4afe':    { name: 'Toyota 4A-FE 1.6 twin-cam four (the Celica)', layout: 'i4_421', master: 1.0, idle: 800, redline: 6500, limit: 'cut', revUp: 5200, revDown: 3800, hang: 1.2, runner: 0.32, spread: 0.06, collector: 0.45, mid: 1.6, muffler: 0.82, chamber: 0.55, tail: 1.4, gasC: 480, pulse: 105, jitter: 0.04, bright: 0.7, mixIn: 0.75, mixMech: 0.55, tick: 0.2 },
-  'k20':     { name: 'Honda K20 2.0 four, 4-2-1', layout: 'i4_421', idle: 850, redline: 8600, revUp: 6500, revDown: 4500, runner: 0.42, collector: 0.4, mid: 1.0, muffler: 0.5, chamber: 0.45, tail: 1.1, jitter: 0.03, bright: 1.2, mixIn: 0.9 },
-  'metro':   { name: 'Geo Metro 1.0 three', layout: 'i3', idle: 850, redline: 5800, revUp: 4500, revDown: 3200, runner: 0.3, muffler: 0.7, tail: 1.6, mixMech: 0.7 },
-  'boxer':   { name: 'Subaru flat-4 turbo, unequal headers', layout: 'boxer4', bov: 'flutter', idle: 800, redline: 7000, revUp: 5500, revDown: 4000, turbo: 0.45, runner: 0.6, muffler: 0.5, tail: 1.6 },
-  'audi5':   { name: 'Inline-5 turbo (rally style)', layout: 'i5', idle: 850, redline: 7000, turbo: 0.4, runner: 0.55, muffler: 0.45, tail: 1.5 },
-  '2jz':     { name: 'Inline-6, 6-2-1 header, turbo (2JZ style)', layout: 'i6_621', idle: 750, redline: 7000, revUp: 5000, turbo: 0.5, runner: 0.5, muffler: 0.5, tail: 1.6 },
-  'i6na':    { name: 'Inline-6 NA, 6-into-1', layout: 'i6_61', idle: 750, redline: 7500, revUp: 5500, runner: 0.7, muffler: 0.45, bright: 1.1 },
-  'v6':      { name: 'V6 60°, Y-pipe', layout: 'v6_60', idle: 750, redline: 6500, runner: 0.5, muffler: 0.55 },
-  'sbc':     { name: 'Small-block V8, cross-plane, dual exhaust', layout: 'v8_cross', merge: 'dual', idle: 700, redline: 6000, revUp: 4200, revDown: 3000, runner: 0.8, spread: 0.15, collector: 0.5, muffler: 0.5, chamber: 0.6, tail: 2.5, gasC: 450, jitter: 0.35, pulse: 130, bright: 0.6, tick: 0.15 },
-  'sbcY':    { name: 'Cross-plane V8, single exhaust (Y-pipe)', layout: 'v8_cross', merge: 'y', idle: 700, redline: 6000, revUp: 4200, revDown: 3000, runner: 0.8, spread: 0.15, collector: 0.5, muffler: 0.55, chamber: 0.6, tail: 2.5, gasC: 450, jitter: 0.35, pulse: 130, bright: 0.6, tick: 0.15 },
-  'lumpy':   { name: 'Big-cam V8, lumpy idle, open pipes', layout: 'v8_cross', merge: 'dual', idle: 950, redline: 6800, revUp: 5000, revDown: 3500, runner: 0.8, spread: 0.2, collector: 0.5, muffler: 0.25, chamber: 0.45, tail: 1.8, gasC: 460, jitter: 0.9, misfire: 0.15, crackle: 0.3, pulse: 125, bright: 0.7, tick: 0.15 },
-  'flat8':   { name: 'Flat-plane V8 (exotic)', layout: 'v8_flat', merge: 'dual', idle: 1000, redline: 8500, revUp: 8000, revDown: 6000, runner: 0.4, muffler: 0.25, chamber: 0.4, tail: 0.9, bright: 1.3, pulse: 80 },
+  '4afe':    { name: 'Toyota 4A-FE 1.6 twin-cam four (the Celica)', stType: 'reduction', crankRpm: 260, comp: 0.9, ringTeeth: 110, catchN: 3, flare: 1.5, layout: 'i4_421', master: 1.0, idle: 800, redline: 6500, limit: 'cut', revUp: 5200, revDown: 3800, hang: 1.2, runner: 0.32, spread: 0.06, collector: 0.45, mid: 1.6, muffler: 0.82, chamber: 0.55, tail: 1.4, gasC: 480, pulse: 105, jitter: 0.04, bright: 0.7, mixIn: 0.75, mixMech: 0.55, tick: 0.2 },
+  'k20':     { name: 'Honda K20 2.0 four, 4-2-1', stType: 'reduction', crankRpm: 280, comp: 1.0, ringTeeth: 120, catchN: 2, flare: 1.5, layout: 'i4_421', idle: 850, redline: 8600, revUp: 6500, revDown: 4500, runner: 0.42, collector: 0.4, mid: 1.0, muffler: 0.5, chamber: 0.45, tail: 1.1, jitter: 0.03, bright: 1.2, mixIn: 0.9 },
+  'metro':   { name: 'Geo Metro 1.0 three', stType: 'reduction', crankRpm: 250, comp: 0.9, ringTeeth: 100, catchN: 3, flare: 1.4, layout: 'i3', idle: 850, redline: 5800, revUp: 4500, revDown: 3200, runner: 0.3, muffler: 0.7, tail: 1.6, mixMech: 0.7 },
+  'boxer':   { name: 'Subaru flat-4 turbo, unequal headers', stType: 'reduction', crankRpm: 230, comp: 1.0, ringTeeth: 120, catchN: 3, flare: 1.4, layout: 'boxer4', bov: 'flutter', idle: 800, redline: 7000, revUp: 5500, revDown: 4000, turbo: 0.45, runner: 0.6, muffler: 0.5, tail: 1.6 },
+  'audi5':   { name: 'Inline-5 turbo (rally style)', stType: 'reduction', crankRpm: 230, comp: 1.0, ringTeeth: 130, catchN: 3, flare: 1.4, layout: 'i5', idle: 850, redline: 7000, turbo: 0.4, runner: 0.55, muffler: 0.45, tail: 1.5 },
+  '2jz':     { name: 'Inline-6, 6-2-1 header, turbo (2JZ style)', stType: 'reduction', crankRpm: 220, comp: 1.0, ringTeeth: 130, catchN: 3, flare: 1.35, layout: 'i6_621', idle: 750, redline: 7000, revUp: 5000, turbo: 0.5, runner: 0.5, muffler: 0.5, tail: 1.6 },
+  'i6na':    { name: 'Inline-6 NA, 6-into-1', stType: 'reduction', crankRpm: 220, comp: 1.0, ringTeeth: 130, catchN: 3, flare: 1.4, layout: 'i6_61', idle: 750, redline: 7500, revUp: 5500, runner: 0.7, muffler: 0.45, bright: 1.1 },
+  'v6':      { name: 'V6 60°, Y-pipe', stType: 'reduction', crankRpm: 220, comp: 1.0, ringTeeth: 130, catchN: 3, flare: 1.4, layout: 'v6_60', idle: 750, redline: 6500, runner: 0.5, muffler: 0.55 },
+  'sbc':     { name: 'Small-block V8, cross-plane, dual exhaust', stType: 'direct', crankRpm: 170, comp: 1.2, ringTeeth: 153, catchN: 4, flare: 1.6, layout: 'v8_cross', merge: 'dual', idle: 700, redline: 6000, revUp: 4200, revDown: 3000, runner: 0.8, spread: 0.15, collector: 0.5, muffler: 0.5, chamber: 0.6, tail: 2.5, gasC: 450, jitter: 0.35, pulse: 130, bright: 0.6, tick: 0.15 },
+  'sbcY':    { name: 'Cross-plane V8, single exhaust (Y-pipe)', stType: 'direct', crankRpm: 170, comp: 1.2, ringTeeth: 153, catchN: 4, flare: 1.6, layout: 'v8_cross', merge: 'y', idle: 700, redline: 6000, revUp: 4200, revDown: 3000, runner: 0.8, spread: 0.15, collector: 0.5, muffler: 0.55, chamber: 0.6, tail: 2.5, gasC: 450, jitter: 0.35, pulse: 130, bright: 0.6, tick: 0.15 },
+  'lumpy':   { name: 'Big-cam V8, lumpy idle, open pipes', stType: 'direct', crankRpm: 160, comp: 1.4, ringTeeth: 168, catchN: 5, flare: 1.7, layout: 'v8_cross', merge: 'dual', idle: 950, redline: 6800, revUp: 5000, revDown: 3500, runner: 0.8, spread: 0.2, collector: 0.5, muffler: 0.25, chamber: 0.45, tail: 1.8, gasC: 460, jitter: 0.9, misfire: 0.15, crackle: 0.3, pulse: 125, bright: 0.7, tick: 0.15 },
+  'flat8':   { name: 'Flat-plane V8 (exotic)', stType: 'reduction', crankRpm: 260, comp: 1.0, ringTeeth: 140, catchN: 2, flare: 1.6, layout: 'v8_flat', merge: 'dual', idle: 1000, redline: 8500, revUp: 8000, revDown: 6000, runner: 0.4, muffler: 0.25, chamber: 0.4, tail: 0.9, bright: 1.3, pulse: 80 },
   'v10':     { name: 'V10 even fire (race)', layout: 'v10', merge: 'dual', idle: 1100, redline: 9500, revUp: 11000, revDown: 8000, runner: 0.45, muffler: 0.15, chamber: 0.3, tail: 0.7, bright: 1.3, pulse: 80 },
   'v12':     { name: 'V12 60°', layout: 'v12', merge: 'dual', idle: 900, redline: 8500, revUp: 7000, revDown: 5000, runner: 0.5, muffler: 0.3, tail: 1.2, bright: 1.2, pulse: 85 },
   // the Mk3 Golf / Jetta 1.9 TDI (1Z / AHU): direct-injection turbodiesel four, 90 hp at 3,750, 210 Nm at 1,900, a small
   // Garrett turbo off a cast 4-into-1 manifold, cat and muffler; the classic TDI clatter at idle; governed at 4,500
-  'tdi':     { name: 'VW 1.9 TDI four (Mk3 Golf / Jetta)', layout: 'i4_41', bov: 'none', idle: 850, redline: 4500, limit: 'governor', revUp: 2600, revDown: 2000, diesel: 0.4, turbo: 0.55, runner: 0.25, spread: 0.05, collector: 0.35, mid: 1.6, muffler: 0.6, chamber: 0.5, tail: 1.6, gasC: 420, pulse: 75, jitter: 0.08, bright: 0.75, mixIn: 0.6, mixMech: 0.85, tick: 0.25 },
-  'cummins': { name: 'Cummins 6.7 turbodiesel six (the Ram)', layout: 'i6_61', bov: 'none', idle: 750, redline: 3200, limit: 'governor', revUp: 1800, revDown: 1300, diesel: 0.4, turbo: 0.75, runner: 0.25, collector: 0.3, muffler: 0.6, chamber: 0.6, tail: 2.6, gasC: 420, pulse: 70, mixMech: 0.9, tick: 0.2, bright: 0.7 },
-  'semi':    { name: 'Cat 3406E 14.6 big-rig diesel, stacks', layout: 'i6_61', bov: 'none', idle: 650, redline: 2100, limit: 'governor', revUp: 900, revDown: 650, diesel: 0.4, turbo: 0.6, runner: 0.35, collector: 0.5, muffler: 0.2, chamber: 0.7, tail: 3.6, gasC: 420, pulse: 75, mixMech: 0.8, bright: 0.7 },
-  'shadow':  { name: 'Honda V-twin 45° (VT1100)', master: 0.4, layout: 'vtwin45', idle: 1000, redline: 5500, revUp: 5000, revDown: 3500, runner: 0.55, collector: 0.3, muffler: 0.5, chamber: 0.4, tail: 0.8, jitter: 0.2 },
-  'atc':     { name: 'Honda 110 single (ATC110)', master: 0.4, layout: 'single', limit: 'float', idle: 1600, redline: 9000, revUp: 9000, revDown: 6000, runner: 0.4, collector: 0.25, muffler: 0.8, chamber: 0.5, tail: 0.45, gasC: 450, pulse: 120, bright: 0.55, mixMech: 0.6, tick: 0.12 },
-  'cr250':   { name: 'Two-stroke single, expansion chamber (CR250)', master: 0.4, layout: 'single2', idle: 1600, redline: 10000, revUp: 15000, revDown: 9000, runner: 0.3, collector: 0.4, muffler: 0.35, chamber: 0.7, tail: 0.25, pulse: 60, bright: 1.3, mixMech: 0.4, tick: 0 },
+  'tdi':     { name: 'VW 1.9 TDI four (Mk3 Golf / Jetta)', stType: 'reduction', crankRpm: 220, comp: 1.6, ringTeeth: 130, catchN: 6, flare: 1.2, layout: 'i4_41', bov: 'none', idle: 850, redline: 4500, limit: 'governor', revUp: 2600, revDown: 2000, diesel: 0.4, turbo: 0.55, runner: 0.25, spread: 0.05, collector: 0.35, mid: 1.6, muffler: 0.6, chamber: 0.5, tail: 1.6, gasC: 420, pulse: 75, jitter: 0.08, bright: 0.75, mixIn: 0.6, mixMech: 0.85, tick: 0.25 },
+  'cummins': { name: 'Cummins 6.7 turbodiesel six (the Ram)', stType: 'reduction', crankRpm: 180, comp: 1.8, ringTeeth: 159, catchN: 6, flare: 1.15, layout: 'i6_61', bov: 'none', idle: 750, redline: 3200, limit: 'governor', revUp: 1800, revDown: 1300, diesel: 0.4, turbo: 0.75, runner: 0.25, collector: 0.3, muffler: 0.6, chamber: 0.6, tail: 2.6, gasC: 420, pulse: 70, mixMech: 0.9, tick: 0.2, bright: 0.7 },
+  'semi':    { name: 'Cat 3406E 14.6 big-rig diesel, stacks', stType: 'reduction', crankRpm: 150, comp: 1.9, ringTeeth: 172, catchN: 7, flare: 1.1, layout: 'i6_61', bov: 'none', idle: 650, redline: 2100, limit: 'governor', revUp: 900, revDown: 650, diesel: 0.4, turbo: 0.6, runner: 0.35, collector: 0.5, muffler: 0.2, chamber: 0.7, tail: 3.6, gasC: 420, pulse: 75, mixMech: 0.8, bright: 0.7 },
+  'shadow':  { name: 'Honda V-twin 45° (VT1100)', stType: 'reduction', crankRpm: 350, comp: 1.3, ringTeeth: 90, catchN: 3, flare: 1.4, master: 0.4, layout: 'vtwin45', idle: 1000, redline: 5500, revUp: 5000, revDown: 3500, runner: 0.55, collector: 0.3, muffler: 0.5, chamber: 0.4, tail: 0.8, jitter: 0.2 },
+  'atc':     { name: 'Honda 110 single (ATC110)', stType: 'kick', crankRpm: 400, comp: 1.4, ringTeeth: 90, catchN: 0, flare: 1.3, master: 0.4, layout: 'single', limit: 'float', idle: 1600, redline: 9000, revUp: 9000, revDown: 6000, runner: 0.4, collector: 0.25, muffler: 0.8, chamber: 0.5, tail: 0.45, gasC: 450, pulse: 120, bright: 0.55, mixMech: 0.6, tick: 0.12 },
+  'cr250':   { name: 'Two-stroke single, expansion chamber (CR250)', stType: 'kick', crankRpm: 450, comp: 1.2, ringTeeth: 90, catchN: 0, flare: 1.2, master: 0.4, layout: 'single2', idle: 1600, redline: 10000, revUp: 15000, revDown: 9000, runner: 0.3, collector: 0.4, muffler: 0.35, chamber: 0.7, tail: 0.25, pulse: 60, bright: 1.3, mixMech: 0.4, tick: 0 },
 };
 // The modeled voice's runtime: started with the rest of the sound in initAudio, then fed by eslTick from updateAudio.
 let ESL = null;
@@ -17572,7 +17746,7 @@ function eslStart(c, master) {
   ESL.post = m => { if (ESL.node) ESL.node.port.postMessage(m); else if (ESL.dsp) ESL.dsp.message(m); };
   const fallback = () => {   // no AudioWorklet: run the same voice on the page
     if (ESL.ready) return;
-    const D = makeEngineDSP(); ESL.dsp = new D(c.sampleRate);
+    const D = makeEngineDSP(); ESL.dsp = new D(c.sampleRate); ESL.dsp.post = m => { if (m.type === 'stat') ESL.stat = m; };
     const sp = c.createScriptProcessor(1024, 0, 2);
     sp.onaudioprocess = ev => { const b = ev.outputBuffer; ESL.dsp.process(b.getChannelData(0), b.getChannelData(1), b.length); };
     sp.connect(g); ESL.sp = sp; ESL.ready = true;
@@ -17582,12 +17756,13 @@ function eslStart(c, master) {
     const src = `${makeEngineDSP.toString()}
 const EngineDSP = makeEngineDSP();
 class PTEngine extends AudioWorkletProcessor {
-  constructor() { super(); this.d = new EngineDSP(sampleRate); this.port.onmessage = e => this.d.message(e.data); }
+  constructor() { super(); this.d = new EngineDSP(sampleRate); this.d.post = m => { if (m.type === 'stat') this.port.postMessage(m); }; this.port.onmessage = e => this.d.message(e.data); }
   process(ins, outs) { const o = outs[0]; this.d.process(o[0], o[1] || o[0], o[0].length); return true; }
 }
 registerProcessor('pt-engine', PTEngine);`;
     c.audioWorklet.addModule(URL.createObjectURL(new Blob([src], {type: 'application/javascript'}))).then(() => {
       ESL.node = new AudioWorkletNode(c, 'pt-engine', {numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2]});
+      ESL.node.port.onmessage = e => { ESL.stat = e.data; };   // its revs (the tach follows them while cranking)
       ESL.node.connect(g); ESL.ready = true;
     }).catch(fallback);
   } catch (e) { fallback(); }
@@ -17641,7 +17816,20 @@ function eslParams(key) {
   p.runner *= X.runner; p.spread *= X.spread; p.collector *= X.coll; p.tail *= X.tail; p.mixEx = (p.mixEx ?? 1) * X.mixEx;
   p.crackle = (p.crackle || 0) + X.crackle + 1.2 * (CFG.antiLag || 0);
   if (CFG.fuel === 'carb') p.jitter = Math.max(p.jitter || 0, 0.12);   // carburetors idle a little unevenly
+  Object.assign(p, eslStarter());
   return p;
+}
+// The voice's starter for this engine, from its STARTERS entry: a kick or pull for the singles with no motor whine, a
+// gear-reduction motor for a high whine (most from the 80s on) or a direct-drive one; the cranking speed from the chug
+// (compressions a second: half the cylinders each turn), how hard each compression fights from depth, a bigger flywheel
+// ring gear on bigger engines. The Insight's motor spins it up fast and nearly silently.
+function eslStarter() {
+  const st = starterOf(), n = CFG.cyl || 4;
+  if (CFG.hybrid) return {stType: 'reduction', crankRpm: 600, comp: 0.5, ringTeeth: 110, stVol: 0.12};
+  const kick = !st.whine || st.whineLv < 0.03;
+  return {stType: kick ? 'kick' : st.whine >= 2200 ? 'reduction' : 'direct',
+    crankRpm: clamp(Math.round(st.chug * 120 / n), 120, 450), comp: clamp(st.depth * 4, 0.4, 2),
+    ringTeeth: n <= 2 ? 90 : n === 3 ? 100 : n === 4 ? 115 : n <= 6 ? 132 : n === 8 ? 153 : 162, stVol: 1, battery: 1, cold: 0};
 }
 // Is the modeled voice playing now? (Settings, and only for combustion engines)
 function eslOn() { return SETTINGS.engineSound !== 'classic' && ESL && ESL.ready && !CFG.electric && !CFG.horse; }
@@ -17655,6 +17843,9 @@ function eslTick(rpm, load, worn, lug, dop, dopv) {
   if (sig !== ESL.sig) { ESL.sig = sig; ESL.post({type: 'params', p: eslParams(key)}); }
   ESL.post({type: 'ctl', mode: 'ext', rpmT: Math.max(0, rpm) * dop, loadT: S.cut || !S.engineOn ? 0 : clamp(load, 0, 1), cutExt: !!S.cut,
     boostExt: CFG.turbo ? clamp(S.boost || 0, 0, 1) : 0, off: !S.engineOn, missExt: worn * worn * 0.12 + lug * 0.04,
+    // the starter: the key held while cranking; a few sputters in the last moments before a catch; the car dragging on it in gear
+    keyOn: S.cranking > 0, fireOk: S.cranking > 0 && S.cranking < 0.35 && !!S.crankCatch && S.fuel > 0,
+    crankLoad: S.cranking > 0 && S.crankLimp ? clamp(creepLoad(), 0, 1) : 0,
     mic: VIEW === 'cockpit' ? 'cabin' : 'exhaust'});
 }
 function initAudio() {
@@ -18031,10 +18222,12 @@ function updateAudio() {
   AU.tickG.gain.setTargetAtTime(tick * 0.5, t, 0.03);
   AU.tickDepth.gain.setTargetAtTime(tick * 0.5, t, 0.03);
   if (lug > 0.4 && Math.random() < 0.08 * lug) burst(0.04, 180 + Math.random() * 120, 1.5, 0.3 * lug, 'lowpass'); // laboring knock
-  AU.stG.gain.setTargetAtTime(S.cranking > 0 ? 0.3 : 0, t, 0.02);
+  // (the old starter's drone, chug and whine, only when the modeled voice is off: it has its own starter)
+  const oldSt = S.cranking > 0 && !esl;
+  AU.stG.gain.setTargetAtTime(oldSt ? 0.3 : 0, t, 0.02);
   const ST = starterOf();
-  AU.stDepth.gain.setTargetAtTime(S.cranking > 0 ? ST.depth : 0, t, 0.02);
-  AU.stWG.gain.setTargetAtTime(S.cranking > 0 ? ST.whineLv : 0, t, 0.02);
+  AU.stDepth.gain.setTargetAtTime(oldSt ? ST.depth : 0, t, 0.02);
+  AU.stWG.gain.setTargetAtTime(oldSt ? ST.whineLv : 0, t, 0.02);
   AU.stW.frequency.setTargetAtTime(ST.whine, t, 0.05);
   const sl = creepLoad();   // a laboring starter drops in pitch and chugs more slowly
   AU.st.frequency.setTargetAtTime(ST.hz * (1 - 0.35 * sl), t, 0.1);
@@ -18589,7 +18782,7 @@ function startEngine() {
   // In gear with the clutch out, the starter only turns the wheels, and the engine rarely catches
   S.crankLimp = S.gear !== 0 && S.clutch < 0.8;
   S.crankCatch = !S.crankLimp || Math.random() < 0.1;
-  S.cranking = starterOf().time; S.started = true; sfx('starter'); log(S.crankLimp ? 'Starter turns the wheels. Clutch in or neutral to start.' : 'Cranking…');
+  S.cranking = starterOf().time; S.started = true; if (!eslOn()) sfx('starter');   // (the modeled voice clicks its own solenoid) log(S.crankLimp ? 'Starter turns the wheels. Clutch in or neutral to start.' : 'Cranking…');
 }
 function grind(msg) { S.grinds++; log(msg, 'bad'); sfx('grind'); }
 // Speed the current revs would match in gear g, and the truck is pulled half way there (clamped)
@@ -19822,6 +20015,7 @@ function physics(dt) {
     if (aR > 0 && e > 0.25 && S.rpm < 100) stall();
   } else {
     S.rpm = Math.max(0, S.rpm - dt * 2500);
+    if (S.cranking > 0 && eslOn() && ESL.stat) S.rpm = ESL.stat.rpm;   // cranking: the tach follows the modeled voice's crank
     S.cut = false;
     S.lugW = 0;
   }
