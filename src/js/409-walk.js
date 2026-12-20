@@ -34,7 +34,39 @@ function wkPushRect(x, y, ox, oy, fx, fy, u0, u1, v0, v1) {
   }
   return [ox + nu * fx - nv * fy, oy + nu * fy + nv * fx];
 }
-// Solid things outside: your car and the places' buildings
+// Everything else solid on foot, across the world: Willow Bend's houses, fences, walls and parked cars, Maple Grove's
+// and Downtown's buildings and Gino's shops, and every tree trunk. One hash of 16 m cells (rectangles in their own
+// frames, trunks as circles), built the first time you get out (about 44,000 trees: a few tens of ms)
+function wkWorldGrid() {
+  if (!WORLD) return null;
+  if (WORLD.wkGrid) return WORLD.wkGrid;
+  const G = new Map(), put = (o, r) => {
+    for (let i = Math.floor((o.x - r) / 16); i <= Math.floor((o.x + r) / 16); i++) for (let j = Math.floor((o.y - r) / 16); j <= Math.floor((o.y + r) / 16); j++) {
+      const k = i + ',' + j; let L = G.get(k); if (!L) G.set(k, L = []); L.push(o);
+    }
+  };
+  for (const R of WORLD.regions) {
+    const ox = R.ox, oy = R.oy;
+    if (R.kind === 'willow') {
+      const seen = new Set();
+      for (const L of willowData().grid.values()) for (const o of L) {
+        if (seen.has(o) || o.what === 'barricade') continue; seen.add(o);
+        if (o.r !== undefined) continue;   // (its trees come with the world's own, below)
+        const rad = Math.max(...o.rects.map(([u0, u1, v0, v1]) => Math.max(Math.hypot(u0, v0), Math.hypot(u1, v1), Math.hypot(u0, v1), Math.hypot(u1, v0))));
+        put({x: o.x + ox, y: o.y + oy, hx: o.hx, hy: o.hy, rects: o.rects}, rad + 1);
+      }
+    } else if (R.kind === 'suburb') {
+      for (const h of SUBURB.houses) put({x: h.x + ox, y: h.y + oy, hx: h.dx, hy: h.dy, rects: h.garage ? [[-4.3, 4.3, -3.8, 3.8], [3.9, 7.8, -3.2, 3.2]] : [[-4.3, 4.3, -3.8, 3.8]]}, 10);
+      const sh = SUBURB.shop; put({x: sh.x + ox, y: sh.y + oy, hx: sh.dx, hy: sh.dy, rects: [[-6, 6, -4.5, 4.5]]}, 9);
+    } else if (R.kind === 'city') {
+      for (const b of CITY.buildings) put({x: b.x + ox, y: b.y + oy, hx: b.dx, hy: b.dy, rects: [[-b.w / 2, b.w / 2, -b.d / 2 - 0.2, b.d / 2]]}, Math.hypot(b.w, b.d) / 2 + 1);
+      const sh = CITY.shop; put({x: sh.x + ox, y: sh.y + oy, hx: sh.dx, hy: sh.dy, rects: [[-6, 6, -4.5, 4.5]]}, 9);
+    }
+  }
+  for (const t of worldTrees()) put({x: t.cx, y: t.cy, r: Math.max(0.25, (t.tr || 0.3) + 0.05)}, 1);
+  return (WORLD.wkGrid = G);
+}
+// Solid things outside: your car, the places' buildings and everything in the grid above
 function wkCollide(x, y) {
   const f = wkFoot(CFG.body);
   let p = wkPushRect(x, y, S.x, S.y, Math.cos(S.h), Math.sin(S.h), f.u0, f.u1, -f.w, f.w);
@@ -43,6 +75,15 @@ function wkCollide(x, y) {
     if (x < P.bb[0] - 5 || x > P.bb[2] + 5 || y < P.bb[1] - 5 || y > P.bb[3] + 5) continue;
     // the pad's frame: u along (P.hx, P.hy), v along (-P.hy, P.hx)
     for (const b of P.blds) { p = wkPushRect(x, y, P.cx, P.cy, P.hx, P.hy, b[0], b[1], b[2], b[3]); if (p) [x, y] = p; }
+  }
+  const L = (wkWorldGrid() || new Map()).get(Math.floor(x / 16) + ',' + Math.floor(y / 16));
+  if (L) for (const o of L) {
+    if (o.r !== undefined) {   // a trunk
+      const ex = x - o.x, ey = y - o.y, d = Math.hypot(ex, ey), m = o.r + WK_R;
+      if (d < m && d > 1e-4) { x = o.x + ex / d * m; y = o.y + ey / d * m; }
+      continue;
+    }
+    for (const r of o.rects) { p = wkPushRect(x, y, o.x, o.y, o.hx, o.hy, r[0], r[1], r[2], r[3]); if (p) [x, y] = p; }
   }
   return [x, y];
 }

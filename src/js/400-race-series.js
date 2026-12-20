@@ -443,6 +443,7 @@ function eventTick(dt) {
   // On the airfield the runway and aprons are paved far wider than the course, so outside the cones counts, paved or not
   if (MAP_KIND === 'airfield' && distToRoad(S.x, S.y) > CFG.RW + 1.5 && RX.t > 0 && RX.done === null) { if (!RX.pen) log('Outside the cones: time penalty.', 'warn'); RX.pen = (RX.pen || 0) + dt; }
   for (const ai of RX.ais) aiStep(ai, dt);
+  if (RX.kind !== 'strip' && !isNightMap()) aiHitEachOther();   // (the racers knock each other too)
   // A timed run records where you are 20 times a second from the green light: the ghost
   if (RX.rec && RX.t >= 0 && RX.done === null) while (RX.rec.x.length * GHOST_DT <= RX.t) {
     RX.rec.x.push(+S.x.toFixed(2)); RX.rec.y.push(+S.y.toFixed(2)); RX.rec.h.push(+S.h.toFixed(3)); RX.rec.p.push(+RX.prog.toFixed(1));
@@ -468,25 +469,128 @@ function aiStep(ai, dt) {
   let a = Math.min(ai.P * (nightMap ? nightBand(ai) : 1) / (ai.kg * Math.max(v, 3)), ai.trac) - (0.15 + (ai.soft || 0) + 0.00035 * (ai.drag || 1) * v * v) - 9.81 * gradeAhead(pose.x, pose.y, pose.h);
   if (ai.vTop && v > ai.vTop) a = Math.min(a, 0);
   if (v > vAllow) a = -Math.min(ai.brk, (v - vAllow) * 3 + 1); else if (v > vAllow - 0.5) a = Math.min(a, 0);
-  // You, just ahead in its line: it pulls out to pass, and does not drive through you while it can't
-  const dp = RX.prog - ai.u, inLine = Math.abs(RX.lat - ai.lat) < 2.2;
+  // Room ahead: it picks the lane with the most room in front (you and the other racers), pulls out to pass a slower
+  // car where a lane is clear, never swerves into a car alongside, and follows close behind when it can't get by
   if (nightMap) { nightAi(ai, v, dt); if (ai.panic) a = -ai.brk; }
-  else if (RX.kind !== 'strip') {
-    ai.latT = dp > -3 && dp < 16 && Math.abs(RX.lat - ai.lane) < 2.8 ? clamp(RX.lat > ai.lane ? RX.lat - 3.4 : RX.lat + 3.4, -4, 4) : ai.lane;
-    ai.lat = approach(ai.lat, ai.latT, 1.8 * dt);
-  }
+  else if (RX.kind !== 'strip') aiLane(ai, dt);
+  ai.lat += (ai.lv || 0) * dt; ai.lv = (ai.lv || 0) * Math.exp(-3 * dt);   // (sideways after a knock, dying away)
+  if (!nightMap && ai.yaw) ai.yaw *= Math.exp(-3 * dt);   // (a twitch from a hit, straightening out)
   ai.v = Math.max(0, v + a * dt);
-  if (dp > 0 && dp < 6 && inLine && RX.done === null) ai.v = Math.min(ai.v, Math.max(0, S.v));
+  const ah = aiAhead(ai);
+  if (ah && RX.done === null) {   // right behind someone in its lane: no faster than they go, easing off as the gap closes
+    const room = ah.gap - 0.6 - ai.v * 0.12;
+    if (room < 0) ai.v = Math.min(ai.v, Math.max(0, ah.v + room * 2));
+  }
   ai.u += ai.v * dt;
   if (ai.fin === null && ai.u >= RX.target) ai.fin = RX.t - (ai.u - RX.target) / Math.max(ai.v, 1);
-  // Contact: a box test in the AI car's frame. The faster car gives up speed, and you are nudged apart.
   ai.hit = Math.max(0, ai.hit - dt);
-  const along = (S.x - pose.x) * pose.dx + (S.y - pose.y) * pose.dy, side = -(S.x - pose.x) * pose.dy + (S.y - pose.y) * pose.dx;
-  if (ai.hit <= 0 && S.hz < 0.6 && Math.abs(along) < 4.1 && Math.abs(side) < 1.85) {   // (hopping clears it)
-    ai.hit = 0.8;
-    const vm = (S.v + ai.v) / 2; damageBody(0.8 + Math.abs(S.v - ai.v) * 0.5); S.v = vm * 0.9; S.ww = S.v; ai.v = vm * 0.9;
-    const push = side >= 0 ? 0.35 : -0.35; S.x += -pose.dy * push; S.y += pose.dx * push;
-    sfx('clunk'); log('Contact with ' + ai.name + '.', 'bad');
+  aiHitPlayer(ai, aiPose(ai));
+}
+// A racer's footprint: half its length either side of its middle and half its width, from its box model (409's wkFoot)
+function aiDims(ai) {
+  if (!ai.dim) { const f = wkFoot(ai.body); ai.dim = {L: f.u1 - f.u0, uc: (f.u0 + f.u1) / 2, w: f.w}; }
+  return ai.dim;
+}
+// Everyone in the race as {u, lat, v, L, w}: the racers and you (your progress and your place across the road)
+function raceBodies() {
+  const f = wkFoot(CFG.body), out = RX.ais.map(o => { const d = aiDims(o); return {o, u: o.u, lat: o.lat, v: o.v, L: d.L, w: d.w}; });
+  out.push({o: null, u: RX.prog, lat: RX.lat, v: S.v, L: f.u1 - f.u0, w: f.w});
+  return out;
+}
+// The nearest car ahead overlapping this one's line, and the gap between bumpers
+function aiAhead(ai) {
+  const d = aiDims(ai); let best = null;
+  for (const b of raceBodies()) {
+    if (b.o === ai) continue;
+    const du = b.u - ai.u, gap = du - (d.L + b.L) / 2;
+    if (du <= 0 || gap > 30 || Math.abs(b.lat - ai.lat) > d.w + b.w + 0.25) continue;
+    if (!best || gap < best.gap) best = {gap, v: b.v};
+  }
+  return best;
+}
+// The lane: every 0.15 s it scores a few places across the road by the room ahead in each, keeping to where it is
+// unless another is clearly better; a lane with a car alongside is shut. Then it eases across.
+function aiLane(ai, dt) {
+  const d = aiDims(ai), half = Math.max(0.5, CFG.RW - d.w - 0.35);
+  ai.laneT = (ai.laneT || 0) - dt;
+  if (ai.laneT <= 0) {
+    ai.laneT = 0.15;
+    const bodies = raceBodies(), cands = [ai.lat, ai.lane, -half, -half / 2, 0, half / 2, half];
+    let best = null;
+    for (const c0 of cands) {
+      const c = clamp(c0, -half, half);
+      let room = 60;
+      for (const b of bodies) {
+        if (b.o === ai) continue;
+        const du = b.u - ai.u, side = d.w + b.w + 0.4;
+        // anything between here and there (sweeping across): a car alongside shuts every lane past it
+        const lo = Math.min(ai.lat, c) - side, hi = Math.max(ai.lat, c) + side;
+        if (Math.abs(du) < (d.L + b.L) / 2 - 0.2 && b.lat > lo && b.lat < hi && Math.abs(b.lat - ai.lat) > 0.3) room = -1;
+        else if (du > 0 && Math.abs(b.lat - c) < side && b.v < ai.v + 2) room = Math.min(room, du - (d.L + b.L) / 2 - Math.max(0, b.v - ai.v) * 2);
+      }
+      const score = room + (Math.abs(c - ai.lat) < 0.3 ? 6 : 0) + (Math.abs(c - ai.lane) < 0.3 ? 2 : 0);
+      if (!best || score > best.score) best = {c, score};
+    }
+    ai.latT = best.c;
+  }
+  ai.lat = approach(ai.lat, ai.latT, (1.2 + ai.v * 0.06) * dt);
+  ai.lat = clamp(ai.lat, -half - 0.6, half + 0.6);
+}
+// Racers knocking each other: overlapping footprints along the road are pushed apart, sideways if they are mostly side
+// by side, else the one behind is held back and loses its extra speed (from eventTick, after every racer has moved)
+function aiHitEachOther() {
+  const A = RX.ais;
+  for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) {
+    const p = A[i], q = A[j], dp = aiDims(p), dq = aiDims(q), du = q.u - p.u, dl = q.lat - p.lat;
+    const penU = (dp.L + dq.L) / 2 - Math.abs(du), penL = dp.w + dq.w - Math.abs(dl);
+    if (penU <= 0 || penL <= 0) continue;
+    if (penL < penU * 0.5) {   // side by side: shoved apart, a little speed lost to the scrape
+      const s = dl >= 0 ? 1 : -1; p.lat -= s * penL / 2; q.lat += s * penL / 2; p.lv = -s * 0.8; q.lv = s * 0.8; p.v *= 0.99; q.v *= 0.99;
+    } else {   // nose to tail: the one behind drops back and gives up its extra speed, the one in front is nudged on
+      const [back, front] = du >= 0 ? [p, q] : [q, p];
+      back.u -= penU; const dv = Math.max(0, back.v - front.v); back.v -= dv * 0.7; front.v += dv * 0.25;
+    }
+  }
+}
+// You and a racer: each car is two circles along its length (half its width round), so a glancing hit slides off and a
+// hit on a corner turns you. Pushed out of each other every step, with a momentum trade by weight along the line between
+// them (a little bounce); an off-center blow spins you, and the racer twitches and drifts sideways.
+function aiHitPlayer(ai, pose) {
+  if (S.hz >= 0.6 || RX.done !== null) return;   // (hopping clears it)
+  const dx = S.x - pose.x, dy = S.y - pose.y;
+  if (dx * dx + dy * dy > 100) return;
+  const fP = wkFoot(CFG.body), dA = aiDims(ai), cP = Math.cos(S.h), sP = Math.sin(S.h), cA = Math.cos(pose.h), sA = Math.sin(pose.h);
+  const rP = fP.w, rA = dA.w, ucP = (fP.u0 + fP.u1) / 2, eP = Math.max(0, (fP.u1 - fP.u0) / 2 - rP), eA = Math.max(0, dA.L / 2 - rA);
+  let hit = null;
+  for (const kp of [-1, 1]) for (const ka of [-1, 1]) {
+    const px = S.x + cP * (ucP + kp * eP), py = S.y + sP * (ucP + kp * eP), ax = pose.x + cA * (dA.uc + ka * eA), ay = pose.y + sA * (dA.uc + ka * eA);
+    const ex = px - ax, ey = py - ay, dd = Math.hypot(ex, ey), pen = rP + rA - dd;
+    if (pen > 0 && (!hit || pen > hit.pen)) hit = {pen, nx: dd > 1e-4 ? ex / dd : -sA, ny: dd > 1e-4 ? ey / dd : cA, px, py};
+  }
+  if (!hit) return;
+  const mP = CFG.mass + (S.trailerKg || 0), mA = ai.kg, kP = mA / (mP + mA), kA = mP / (mP + mA), tx = pose.dx, ty = pose.dy, lx = -ty, ly = tx;
+  // apart: each by its share (the lighter car moves more)
+  S.x += hit.nx * hit.pen * kP; S.y += hit.ny * hit.pen * kP;
+  ai.u -= (hit.nx * tx + hit.ny * ty) * hit.pen * kA; ai.lat -= (hit.nx * lx + hit.ny * ly) * hit.pen * kA;
+  // the trade along the normal (only while closing)
+  const vPx = S.v * cP - S.vy * sP, vPy = S.v * sP + S.vy * cP, vAx = ai.v * tx + (ai.lv || 0) * lx, vAy = ai.v * ty + (ai.lv || 0) * ly;
+  const vn = (vPx - vAx) * hit.nx + (vPy - vAy) * hit.ny;
+  if (vn >= 0) return;
+  const J = -(1 + 0.15) * vn / (1 / mP + 1 / mA), jx = J * hit.nx, jy = J * hit.ny;
+  // a little scraping friction along the contact as well, so a side-swipe slows the faster car
+  const tvx = (vPx - vAx) - vn * hit.nx, tvy = (vPy - vAy) - vn * hit.ny, tv = Math.hypot(tvx, tvy), fr = tv > 0.1 ? Math.min(0.25 * J, tv / (1 / mP + 1 / mA) * 0.5) / tv : 0;
+  const Fx = jx - tvx * fr, Fy = jy - tvy * fr;
+  const nPx = vPx + Fx / mP, nPy = vPy + Fy / mP, nAx = vAx - Fx / mA, nAy = vAy - Fy / mA;
+  S.v = nPx * cP + nPy * sP; S.vy = -nPx * sP + nPy * cP; S.ww = S.v;
+  ai.v = Math.max(0, nAx * tx + nAy * ty); ai.lv = clamp(nAx * lx + nAy * ly, -6, 6);
+  // the spin: the blow's turning effect about your middle (eased for playability)
+  const Iz = CFG.Iz || mP * 1.2, armX = hit.px - hit.nx * rP - S.x, armY = hit.py - hit.ny * rP - S.y;
+  S.r = clamp(S.r + clamp((armX * Fy - armY * Fx) / Iz * 0.35, -0.9, 0.9), -3, 3);
+  if (!isNightMap()) ai.yaw = clamp((ai.yaw || 0) + clamp(-(armX * Fy - armY * Fx) / (mA * 1.2) * 0.3, -0.25, 0.25), -0.35, 0.35);
+  const closing = -vn;
+  if (closing > 0.8 && ai.hit <= 0) {
+    ai.hit = 0.5; damageBody(0.5 + closing * 0.5); sfx('clunk');
+    if (closing > 2) log('Contact with ' + ai.name + '.', 'bad');
   }
 }
 // The Economy Run's sums: miles per gallon from miles and liters, and the time limit from the distance and average speed
