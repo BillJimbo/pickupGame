@@ -31702,6 +31702,7 @@ function townLifeStep(dt) {
   if (TL.s !== S) { TL.s = S; TL.cars = []; TL.peds = []; }
   const me = wlMe(), T = tlTown(me);
   if (!T) { TL.cars.length = 0; TL.peds.length = 0; return; }
+  if (T.R.kind === 'city' || T.R.kind === 'suburb') { if (me.foot) tlParkedWalker(); else tlParkedStep(); }
   const city = T.R.kind === 'city', NC = LOWG() ? 5 : city ? 12 : 10, NP = LOWG() ? (city ? 16 : 10) : city ? 36 : 22;   // (downtown is busier)
   if (TL.cars.length && TL.cars[0].town !== T) { TL.cars = []; TL.peds = []; }   // (another town: start over)
   while (TL.cars.length < NC) { const c = {}; tlSpawnCar(c, T, me); TL.cars.push(c); }
@@ -31796,9 +31797,100 @@ function drawPed(p) {
 }
 function townLifeItems(items, dist) {
   if (TL.s !== S) return;
+  tlParkedItems(items, dist);
   for (const c of TL.cars) { if (c.li < 0) continue; const d = dist(c.x, c.y); if (d < 400) glcItem(items, d, c.x, c.y, () => drawOther(c.body, c.x, c.y, c.h, c.paint)); }
   const far = LOWG() ? 70 : 130;
   for (const p of TL.peds) { if (p.x === undefined) continue; const d = dist(p.x, p.y); if (d < far) glcItem(items, d, p.x, p.y, () => drawPed(p)); }
+}
+
+/* ---------- Parked cars: along Downtown's curbs, and in Maple Grove's driveways ---------- */
+// Laid out once per world (seeded, so the same cars stand in the same places every drive): Downtown, a parking lane on
+// both sides of every street (a spot every 6.5 m, 30% taken, none within 14 m of a junction), facing the way that
+// side's traffic goes; Maple Grove, a car in about 40% of the driveways, nose to the house. They are solid: your car is
+// pushed out of them like out of Willow Bend's (a clunk and body damage over 1.5 m/s), and on foot you walk round them.
+function tlParked() {
+  const T = townLines();
+  if (T.parked) return T.parked;
+  const rnd = seeded(7171), list = [], grid = new Map();
+  const bodies = NIGHT_TRAFFIC_CARS.filter(b => CARS[b]), paints = PAINTS.filter(q => q[1]);
+  const put = (x, y, h) => {
+    const body = bodies[Math.floor(rnd() * bodies.length)], R = ROSTER.find(r => r.body === body), f = wkFoot(body);
+    const o = {x, y, h, hx: Math.cos(h), hy: Math.sin(h), body, paint: rnd() < 0.5 && R ? R.paint : paints[Math.floor(rnd() * paints.length)][1],
+      u0: f.u0, u1: f.u1, w: f.w};
+    list.push(o);
+    const k = Math.floor(x / 16) + ',' + Math.floor(y / 16); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(o);
+  };
+  for (const Tn of T.towns) {
+    const R = Tn.R;
+    if (R.kind === 'city') for (const a of Tn.lines) {
+      const len = TL_LEN(a), off = a.rw - 1.05;
+      for (let u = 8; u < len - 8; u += 6.5) {
+        if (a.nodes.some(n => Math.abs(n.u - u) < 14)) continue;
+        for (const side of [1, -1]) {
+          if (rnd() > 0.3) continue;
+          const p = wlAt(a, u), dx = p.dx * side, dy = p.dy * side;
+          put(p.x - dy * off, p.y + dx * off, Math.atan2(dy, dx) + (rnd() - 0.5) * 0.04);
+        }
+      }
+    }
+    if (R.kind === 'suburb') for (const h of SUBURB.houses) {
+      if (rnd() > 0.4) continue;
+      const rd = h.road, m = 8.9 + rnd() * 0.6, x = R.ox + rd.cx + rd.rx * m, y = R.oy + rd.cy + rd.ry * m;
+      put(x, y, Math.atan2(rd.ry, rd.rx) + (rnd() < 0.3 ? Math.PI : 0) + (rnd() - 0.5) * 0.05);   // (most nose in, some backed in)
+    }
+  }
+  T.parked = {list, grid};
+  return T.parked;
+}
+// Your car against the parked cars near it: two circles along your car, each pushed out of any parked car's box
+function tlParkedStep() {
+  if ((S.hz || 0) > 1.2) return;
+  const P = tlParked(), c = Math.cos(S.h), s = Math.sin(S.h);
+  for (const end of [1.55, -1.55]) {
+    const px = S.x + c * end, py = S.y + s * end, list = P.grid.get(Math.floor(px / 16) + ',' + Math.floor(py / 16));
+    if (!list) continue;
+    for (const o of list) {
+      const ex = px - o.x, ey = py - o.y, u = ex * o.hx + ey * o.hy, v = -ex * o.hy + ey * o.hx, R0 = 0.95;
+      if (u < o.u0 - R0 || u > o.u1 + R0 || v < -o.w - R0 || v > o.w + R0) continue;
+      const cu = clamp(u, o.u0, o.u1), cv = clamp(v, -o.w, o.w);
+      let lu, lv, ov;
+      if (cu === u && cv === v) {   // (inside: out by the nearest side)
+        const a = u - o.u0, b = o.u1 - u, d = v + o.w, e = o.w - v, m = Math.min(a, b, d, e);
+        [lu, lv] = m === a ? [-1, 0] : m === b ? [1, 0] : m === d ? [0, -1] : [0, 1]; ov = m + R0;
+      } else { const d = Math.hypot(u - cu, v - cv); ov = R0 - d; if (ov <= 0) continue; lu = (u - cu) / d; lv = (v - cv) / d; }
+      const nx = lu * o.hx - lv * o.hy, ny = lu * o.hy + lv * o.hx;
+      S.x += nx * ov; S.y += ny * ov;
+      let vx = S.v * c - S.vy * s, vy = S.v * s + S.vy * c;
+      const vn = vx * nx + vy * ny;
+      if (vn < 0) {
+        vx -= 1.2 * vn * nx; vy -= 1.2 * vn * ny;
+        S.r += clamp(end * (nx * s - ny * c) * vn * 0.12, -1.5, 1.5);
+        if (vn < -1.5) { sfx('clunk'); damageBody(-vn * 0.5); if (vn < -6) log('Into a parked car!', 'bad'); if (vn < -3) wlHorn(o.x, o.y, 0.5); }
+      }
+      S.v = vx * c + vy * s; S.vy = -vx * s + vy * c; S.ww = S.v;
+    }
+  }
+}
+function tlParkedWalker() {
+  const P = tlParked();
+  for (let gx = -1; gx <= 1; gx++) for (let gy = -1; gy <= 1; gy++) {
+    const list = P.grid.get((Math.floor(WK.x / 16) + gx) + ',' + (Math.floor(WK.y / 16) + gy)); if (!list) continue;
+    for (const o of list) { const q = wkPushRect(WK.x, WK.y, o.x, o.y, o.hx, o.hy, o.u0, o.u1, -o.w, o.w); if (q) [WK.x, WK.y] = q; }
+  }
+}
+const TL_NEAR = [];
+function tlParkedItems(items, dist) {
+  const P = TL.parked; if (!P) return;
+  // only the nearest few are drawn (a parked car is about a hundred boxes, and Downtown has hundreds of them)
+  const far = LOWG() ? 120 : 200, N = LOWG() ? 14 : 36, near = TL_NEAR;
+  near.length = 0;
+  for (const o of P.list) {
+    if (Math.abs(o.x - CAMX) > far || Math.abs(o.y - CAMY) > far) continue;
+    const d = dist(o.x, o.y); if (d > far) continue;
+    o.d = d; near.push(o);
+  }
+  if (near.length > N) { near.sort((a, b) => a.d - b.d); near.length = N; }
+  for (const o of near) glcItem(items, o.d, o.x, o.y, () => { PARKED_CAR = true; drawOther(o.body, o.x, o.y, o.h, o.paint); PARKED_CAR = false; });
 }
 /* ---------- Birds and the sound of the place ---------- */
 // Birds: little flocks pecking about in the fields beside the road, which burst up and fly off when you come near (or
