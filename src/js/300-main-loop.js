@@ -16,10 +16,22 @@ function vHoldStep(now) {
   if (!VHOLD.on) VIEW = VIEW === 'cinema' ? CINE_PREV : VIEW === 'cockpit' ? 'bumper' : VIEW === 'bumper' ? 'chase' : 'cockpit';
   camS = null; VHOLD = null;
 }
+// The main loop. The next frame is asked for first, and an error inside one frame is caught and reported (once per
+// message, to the console) instead of stopping the game: before this, any one bad frame froze everything for good.
+const FRAME_ERRS = new Set();
 function frame(now) {
+  requestAnimationFrame(frame);
+  try { frameBody(now); }
+  catch (e) {
+    const k = String(e && e.message);
+    if (!FRAME_ERRS.has(k)) { FRAME_ERRS.add(k); console.error('frame error (the game carries on):', e); }
+    try { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; } catch (e2) {}
+  }
+}
+function frameBody(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
-  if (GW.on) { gwFrame(dt); updateAudio(); requestAnimationFrame(frame); return; }   // (audio too, so a drive's engine winds down behind a room)   // the walk-around garage (407) has the screen
+  if (GW.on) { gwFrame(dt); updateAudio(); return; }   // (audio too, so a drive's engine winds down behind a room)   // the walk-around garage (407) has the screen
   vHoldStep(performance.now());
   if (WK.on) { if (!PAUSED) wkStep(dt); }   // on foot (409-walk.js): the parked car waits
   else if (!S.finished && !PAUSED) {
@@ -35,7 +47,6 @@ function frame(now) {
   netTick();   // online: send where you are
   draw(dt); if (PIXEL()) pixelPass();
   hud(); updateAudio();
-  requestAnimationFrame(frame);
 }
 // Leaving a drive for any menu: the engine goes off, the car stops and every running noise (grinding, boost, a held
 // throttle) is cleared, so nothing keeps sounding behind the menus. Any new drive starts from a fresh state.

@@ -629,6 +629,7 @@ function worldPhysics(dt) {
     waterStep(dt, depth, 'Into the river! It is deep: back out before the water reaches the intake.');
   }
   s3WorldStep(dt);   // the places' buildings are solid
+  worldLifeStep(dt);   // the traffic (365)
 }
 // Run fn in each region within reach of the camera (their ground marks, items, ripples)
 function worldEach(reach, fn) { for (const R of WORLD.regions) if (boxDist(R, CAMX, CAMY) < reach) withRegion(R, () => fn(R)); }
@@ -654,6 +655,7 @@ function worldBridges(each) {
 // Each nearby region's own things (cones, rails, mailboxes, parked cars, rocks, bales, the lot's islands). On Classic,
 // items painted later are wrapped so they paint in their region's frame.
 function worldItems(items, dist, glS) {
+  worldLifeItems(items, dist);   // the traffic (365)
   s3WorldItems(items, dist, glS);   // the story's places: buildings (Classic), customer cars
   for (const R of WORLD.regions) {
     if (boxDist(R, CAMX, CAMY) > (R.kind === 'airfield' || R.kind === 'trail' ? 900 : 400)) continue;

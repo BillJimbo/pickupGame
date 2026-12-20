@@ -468,7 +468,7 @@ const LONG_MU = 1.1;
 // its skinny tires about 180 ft, an AE86 160, a C8 120)
 const brakeBase = () => 0.95 * 9.81 * (CFG.muF + CFG.muR) / 2;
 // Steering speeds at the road wheels, radians a second: winding on (full lock, 0.5, in about 0.7 s) and unwinding
-const STEER_RATE = 0.72, STEER_UNWIND = 1.5;
+const STEER_RATE = 0.72, STEER_UNWIND = 1.5, STEER_COUNTER = 2.4, DRIFT_EXTRA = 0.07;
 function physics(dt) {
   if (isWorld() && !LOC) return worldPhysics(dt);   // the open world: run the step in the car's own region
   S.t += dt;
@@ -568,7 +568,22 @@ function physics(dt) {
     const dirK = Math.sign(stT);
     if (dirK !== 0 && dirK === S.stDir) S.stHold = (S.stHold || 0) + dt; else { S.stHold = 0; S.stDir = dirK; }
     const unwind = dirK === 0 || dirK * S.steer < -0.005;   // (back toward the center)
-    const rate = unwind ? STEER_UNWIND : STEER_RATE * (0.25 + 0.75 * Math.min(1, S.stHold / 0.3));
+    let rate = unwind ? STEER_UNWIND : STEER_RATE * (0.25 + 0.75 * Math.min(1, S.stHold / 0.3));
+    // Drifting: while the tail is out (rear slip past about 4 degrees), a key steering toward where the front of the car
+    // is going is a countersteer, and a driver's hands flick the wheel that way far quicker than they wind it into a
+    // bend (STEER_COUNTER, at once, no slow start). A key is all or nothing, so holding it does not go to full lock,
+    // which would throw the car into a slide the other way: the wheels aim where the front axle is travelling plus a few
+    // degrees (DRIFT_EXTRA), and that aim follows the slide as it grows or dies away. (2026-12-20, from "make drifting
+    // better": the countersteer used to start at a quarter of the steering speed and arrive after the car had spun)
+    let tgt = dirK ? stT * lockMax : 0;
+    if (dirK !== 0 && Math.abs(S.v) > 4 && !S.lockF) {
+      const vx = Math.max(Math.abs(S.v), 1), aR = Math.atan2(S.vy - CFG.b * S.r, vx) * Math.sign(S.v), fT = Math.atan2(S.vy + CFG.a * S.r, vx) * Math.sign(S.v);
+      if (Math.abs(aR) > 0.07 && dirK * fT > 0.02 && Math.sign(aR) === Math.sign(fT)) {
+        const k = clamp((Math.abs(aR) - 0.07) / 0.08, 0, 1);
+        rate = Math.max(rate, STEER_RATE + (STEER_COUNTER - STEER_RATE) * k);
+        tgt = dirK * Math.min(lockMax, Math.abs(fT) + DRIFT_EXTRA) * (Math.abs(stT) || 1);
+      }
+    }
     // Hands off the wheel while the tail is sliding, the caster turns the front wheels toward where the front of the car
     // is actually going (the wheel spins into the slide by itself, as on a real car): a partial countersteer that grows as
     // the rear slides further past its grip (rear slip angle past about 3.5 degrees)
@@ -577,7 +592,7 @@ function physics(dt) {
       const vx = Math.max(Math.abs(S.v), 1), aR = Math.abs(Math.atan2(S.vy - CFG.b * S.r, vx));
       selfT = clamp(clamp((aR - 0.06) / 0.1, 0, 1) * Math.atan2(S.vy + CFG.a * S.r, vx) * Math.sign(S.v), -lockMax, lockMax);
     }
-    S.steer = approach(S.steer, dirK ? stT * lockMax : selfT, dt * rate * DS('steerRate') * rateK);
+    S.steer = approach(S.steer, dirK ? tgt : selfT, dt * rate * DS('steerRate') * rateK);
   }
   // The wheel in the cab is geared straight to the front wheels (STEER_RATIO turns of the rim per turn of the wheels), so
   // it always shows exactly where they point (it used to chase them at a rate that slowed with speed and fell far behind)
@@ -741,7 +756,18 @@ function physics(dt) {
                 : AWD ? CFG.mass * 9.81 + DFf + DFr
                       : CFG.mass * (9.81 * CFG.a + Math.max(0, S.ax) * cgH) / CFG.wb + DFr + (S.trailerKg || 0) * 9.81 * 0.5;   // (half a semi trailer's weight sits on the fifth wheel, over the drive axles)
   const tm = CFG.tractionMul || 1;           // drive grip multiplier: 1 is normal, 1000 is infinite
-  const tMax = CFG.muR * LONG_MU * SG * tm * FzDrive;
+  // Combined slip (2026-12-20, "make drifting better"): a sliding tire's grip points against the way it slides over the
+  // road. With the tail out the driven rear tires slide sideways (S.vsR, their sideways slip speed last step) as well as
+  // spinning (S.ww - S.v), so only the spinning's share of their grip can drive the car: the rest holds it sideways. Hold
+  // the throttle in a drift and the wheels spin up until the two balance, as a real drift runs on wheelspin. (Before
+  // this the drive took the whole friction circle and left the rear tires no sideways grip at all on the throttle, so
+  // any power in a slide spun the car.) Straight-line launches are untouched: there is no sideways slide to share with.
+  let slipShare = 1;
+  if (!FWD && !CFG.trikeTips && !CFG.horse) {
+    const lat = (S.vsR || 0) * (AWD ? 0.5 : 1), sx = Math.abs(S.ww - S.v) + 0.4;
+    slipShare = Math.max(0.12, sx / Math.hypot(sx, lat));
+  }
+  const tMax = CFG.muR * LONG_MU * SG * tm * FzDrive * slipShare;
   // A semi's loaded trailer puts several times the weight on its drive tires: they grip stiffer, and the wheels and
   // driveline it turns weigh more (kept in step, so the wheel speed never overshoots in one step)
   const KsE = CFG.Ks * (S.trailerKg ? 2.5 : 1), mwE = CFG.mw * (S.trailerKg ? 2.5 : 1);
@@ -882,12 +908,22 @@ function physics(dt) {
   // rolling, so for a moment (S.driftT) the rear holds about 10% less while it is still well out of line: the drift carries
   S.driftT = S.lockR ? 0.6 : Math.max(0, (S.driftT || 0) - dt);
   const driftMu = S.driftT > 0 && Math.abs(alphaR) > 0.08 ? 1 - 0.1 * Math.min(1, S.driftT / 0.4) : 1;
-  const FyrMax = Math.sqrt(Math.max(0, (CFG.muR * driftMu * SG * FzrG) ** 2 - (0.92 * FxrC) ** 2));   // spinning wheels still keep a little sideways grip, so a slide can be caught
+  let FyrMax = Math.sqrt(Math.max(0, (CFG.muR * driftMu * SG * FzrG) ** 2 - (0.92 * FxrC) ** 2));   // spinning wheels still keep a little sideways grip, so a slide can be caught
   // A tire can only push back until it stops sliding. Without this limit, at low speed the stiff tire model overshoots
   // every step (most of all on light cars and stiff suspension) and the car wobbles itself slowly round. Each axle may
   // take away at most half of its own sideways slip velocity per step, so the two together never overshoot.
   const stF = S.steer * dirS;
   const vSideF = (S.vy + CFG.a * Yr) * Math.cos(stF) - Vx * Math.sin(stF), vSideR = S.vy - CFG.b * Yr;
+  // (combined slip, see slipShare: sliding sideways the rear tires keep the sideways share of their grip whatever the
+  // drive asks, measured by how fast they slide each way over the road; S.vsR is kept for the traction next step)
+  // Only the sliding past the tire's peak counts (its peak slip angle, grip over cornering stiffness, with a fifth to
+  // spare): in ordinary hard cornering the tires are not sliding and keep their whole grip for the drive out of the bend
+  const aPk = CFG.muR * SG * FzrG / Math.max(1, CFG.Cr * (loose ? 0.5 : 1)) * 1.2;
+  S.vsR = Math.max(0, Math.abs(vSideR) - Math.abs(Vx) * Math.tan(Math.min(1.2, aPk)));
+  if (!FWD && !S.lockR && !CFG.trikeTips && !CFG.horse && S.vsR > 0) {
+    const sx = Math.abs(S.ww - Vx) + 0.4, lat = S.vsR;
+    FyrMax = Math.max(FyrMax, CFG.muR * driftMu * SG * FzrG * 0.95 * lat / Math.hypot(sx, lat));
+  }
   const capFy = 0.5 * Math.abs(vSideF) / dt / (1 / CFG.mass + CFG.a * CFG.a / CFG.Iz), capRy = 0.5 * Math.abs(vSideR) / dt / (1 / CFG.mass + CFG.b * CFG.b / CFG.Iz);
   // A locked wheel ignores the steering: its sideways force is just the slide's friction against the way it moves
   // On loose ground the tires build their grip over a much bigger slip angle (the gravel rolls and shifts under them):

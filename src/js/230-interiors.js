@@ -7,6 +7,11 @@ function ipoly(pts, col) {
   ctx.closePath(); ctx.fill();
 }
 function rrect(x, y, w, h, r, col) {
+  // (a box given with a negative width or height, as a turned head can make one, is turned the right way round, and the
+  // corner radius is held inside it: a negative radius makes arcTo throw, which used to stop the whole game)
+  if (w < 0) { x += w; w = -w; } if (h < 0) { y += h; h = -h; }
+  if (!(w > 0 && h > 0) || !isFinite(x + y + w + h)) return;
+  r = clamp(r || 0, 0, Math.min(w, h) / 2);
   ctx.fillStyle = col; ctx.beginPath();
   ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
   ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); ctx.fill();

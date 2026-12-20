@@ -125,6 +125,7 @@ function wkStep(dt) {
     if (WK.step > (run ? 1.3 : 0.75)) { WK.step = 0; sfx('paw', padAt(WK.x, WK.y) || !onDirt() ? 1 : 0); }
   }
   S.t += dt;
+  worldLifeStep(dt);   // the traffic keeps moving while you walk (365)
 }
 // The camera while walking (from setCam): a person's eye, bobbing a little with each step
 function wkCam() {

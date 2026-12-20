@@ -41,6 +41,30 @@ function cabBox(E, H0, u0, u1, v0, v1, z0, z1, cols) {
   if (E.z < z0) P([[u0, v0, z0], [u1, v0, z0], [u1, v1, z0], [u0, v1, z0]], cols.bottom || cols.back);
 }
 // A point in the car's frame on screen, with how many pixels a meter is there (for sizing gauges and knobs)
+// The flat 2D instruments (dials, the pedal readout, the gate plate, the boost gauge) on a turned head (mouse look): fn
+// draws them as if you looked straight ahead, and a canvas transform maps that picture onto where the dash now is round
+// (u, v, z), the patch of dash face they sit on, so they stay fixed to the dash and foreshorten as you look away. Out of
+// view behind you, or seen edge on, they are not drawn at all.
+function cabFlat(E, H0, u, v, z, fn) {
+  if (!LOOK.on) return fn();
+  const pts = [[u, v, z], [u, v + 0.15, z], [u, v, z - 0.15]], A = pts.map(p => cabPoint(E, H0, ...p));
+  if (A.some(p => !p)) return;
+  const keep = [LOOK.on, LOOK.dy]; LOOK.on = false; LOOK.dy = 0;
+  const B = pts.map(p => cabPoint(E, H0, ...p));
+  LOOK.on = keep[0]; LOOK.dy = keep[1];
+  if (B.some(p => !p)) return;
+  // the affine map taking the straight-ahead picture (B) to the turned one (A)
+  const b1x = B[1].x - B[0].x, b1y = B[1].y - B[0].y, b2x = B[2].x - B[0].x, b2y = B[2].y - B[0].y;
+  const a1x = A[1].x - A[0].x, a1y = A[1].y - A[0].y, a2x = A[2].x - A[0].x, a2y = A[2].y - A[0].y;
+  const dB = b1x * b2y - b2x * b1y, dA = a1x * a2y - a2x * a1y;
+  if (Math.abs(dB) < 1e-6 || dA * dB <= 0 || Math.abs(dA / dB) < 0.03) return;   // (flipped or edge on)
+  const i00 = b2y / dB, i01 = -b2x / dB, i10 = -b1y / dB, i11 = b1x / dB;   // B's inverse
+  const m00 = a1x * i00 + a2x * i10, m01 = a1x * i01 + a2x * i11, m10 = a1y * i00 + a2y * i10, m11 = a1y * i01 + a2y * i11;
+  const tx = A[0].x - (m00 * B[0].x + m01 * B[0].y), ty = A[0].y - (m10 * B[0].x + m11 * B[0].y);
+  ctx.save(); ctx.transform(m00, m10, m01, m11, tx, ty);
+  LOOK.on = false; LOOK.dy = 0;
+  try { fn(); } finally { LOOK.on = keep[0]; LOOK.dy = keep[1]; ctx.restore(); }
+}
 function cabPoint(E, H0, u, v, z) {
   const c = cabCam(E, u, v, z);
   if (c[2] < 0.05) return null;
@@ -90,6 +114,7 @@ function drawPickupInterior3D() {
   }
   B(0.3, 1.3, -0.16, 0.16, 0.5, 0.66, {top: '#1e1b18', side: '#1a1714', back: '#1a1714'});
   // Dials in the binnacle: speedo and tach, the gear letter and fuel
+  cabFlat(E, H0, 1.33, -0.38, 1.37, () => {
   const sp = cabPoint(E, H0, 1.33, -0.5, 1.37), tc = cabPoint(E, H0, 1.33, -0.26, 1.37), mid = cabPoint(E, H0, 1.33, -0.38, 1.37);
   if (sp && tc && mid) {
     const r = 0.045 * mid.k;
@@ -97,12 +122,13 @@ function drawPickupInterior3D() {
     clusterGear(mid.x, mid.y - r * 0.5, r * 0.45);
     miniGauge(mid.x, mid.y + r * 0.45, r * 0.3, fuelFrac(), 'FUEL');
   }
+  });
   // The pedal readout low on the dash, the gate plate by the radio, and the boost gauge on the pillar if fitted
-  const pd0 = cabPoint(E, H0, 1.39, -0.86, 1.3), pd1 = cabPoint(E, H0, 1.39, -0.67, 1.12);
-  if (pd0 && pd1) dashPedals(pd0.x, pd0.y, pd1.x - pd0.x, pd1.y - pd0.y, '#1a1714');
-  const gp0 = cabPoint(E, H0, 1.39, -0.06, 1.3), gp1 = cabPoint(E, H0, 1.39, 0.24, 1.1);
-  if (gp0 && gp1) gatePlate(gp0.x, gp0.y, gp1.x - gp0.x, gp1.y - gp0.y, '#1a1714');
-  if (CFG.turbo || CFG.sc) { const pb = cabPoint(E, H0, 1.55, -0.78, 1.5); if (pb) pillarBoost(pb.x, pb.y, 0.03 * pb.k); }
+  cabFlat(E, H0, 1.39, -0.76, 1.21, () => { const pd0 = cabPoint(E, H0, 1.39, -0.86, 1.3), pd1 = cabPoint(E, H0, 1.39, -0.67, 1.12);
+  if (pd0 && pd1) dashPedals(pd0.x, pd0.y, pd1.x - pd0.x, pd1.y - pd0.y, '#1a1714'); });
+  cabFlat(E, H0, 1.39, 0.09, 1.2, () => { const gp0 = cabPoint(E, H0, 1.39, -0.06, 1.3), gp1 = cabPoint(E, H0, 1.39, 0.24, 1.1);
+  if (gp0 && gp1) gatePlate(gp0.x, gp0.y, gp1.x - gp0.x, gp1.y - gp0.y, '#1a1714'); });
+  if (CFG.turbo || CFG.sc) cabFlat(E, H0, 1.55, -0.78, 1.5, () => { const pb = cabPoint(E, H0, 1.55, -0.78, 1.5); if (pb) pillarBoost(pb.x, pb.y, 0.03 * pb.k); });
   // The long floor stick: its knob moves through the gate (sideways across the gate, forward and back along it)
   const g = S.grinding ? S.grindG : S.gear, slots = CFG.gate.slots, [gx, gy] = slots[String(g)] || slots['0'], [nx, ny] = slots['0'];
   const half = S.grinding ? 0.5 : 1, base = cabPoint(E, H0, 1.45, 0.2, 0.55);
@@ -220,6 +246,7 @@ function drawCab3D() {
     B(E.u - 0.5, E.u - 0.36, 0.1, hw - 0.12, belt - 0.32, belt + 0.3, {front: tint(trim, 0.05), top: tint(trim, 0.08), side: deep, back: deep});
   }
   // Dials, gear letter, fuel and temperature in the binnacle
+  cabFlat(E, H0, bu - 0.006, driverV, D + 0.055, () => {
   const sp = cabPoint(E, H0, bu - 0.006, driverV - 0.11, D + 0.055), tc = cabPoint(E, H0, bu - 0.006, driverV + 0.11, D + 0.055), mid = cabPoint(E, H0, bu - 0.006, driverV, D + 0.055);
   if (ix.style) cabDialsStyled(CX);
   else if (sp && tc && mid) {
@@ -231,14 +258,15 @@ function drawCab3D() {
     if (full) { miniGauge(sp.x - r * 1.55, mid.y + r * 0.15, r * 0.5, fuelFrac(), 'FUEL'); miniGauge(tc.x + r * 1.55, mid.y + r * 0.15, r * 0.5, tempFrac(), 'TEMP'); }
     }
   }
+  });
   // The pedal readout at the left of the dash face, the gate plate right of the dials, and the extras
-  const pd0 = cabPoint(E, H0, ws - 0.425, -hw + 0.05, D + 0.08), pd1 = cabPoint(E, H0, ws - 0.425, -hw + 0.2, D - 0.04);
-  if (pd0 && pd1) dashPedals(pd0.x, pd0.y, pd1.x - pd0.x, pd1.y - pd0.y, deep);
+  cabFlat(E, H0, ws - 0.425, -hw + 0.12, D + 0.02, () => { const pd0 = cabPoint(E, H0, ws - 0.425, -hw + 0.05, D + 0.08), pd1 = cabPoint(E, H0, ws - 0.425, -hw + 0.2, D - 0.04);
+  if (pd0 && pd1) dashPedals(pd0.x, pd0.y, pd1.x - pd0.x, pd1.y - pd0.y, deep); });
   // (on the cars with their own center stack the plate goes over by the passenger, clear of the stack)
   const gv = ix.style ? 0.17 : driverV + 0.26;
-  const gp0 = cabPoint(E, H0, ws - 0.425, gv, D + 0.08), gp1 = cabPoint(E, H0, ws - 0.425, gv + 0.22, D - 0.05);
-  if (gp0 && gp1) gatePlate(gp0.x, gp0.y, gp1.x - gp0.x, gp1.y - gp0.y, deep);
-  if (CFG.turbo || CFG.sc) { const pb = cabPoint(E, H0, ws - 0.05, -hw + 0.12, belt + 0.12); if (pb) pillarBoost(pb.x, pb.y, 0.028 * pb.k); }
+  cabFlat(E, H0, ws - 0.425, gv + 0.11, D + 0.015, () => { const gp0 = cabPoint(E, H0, ws - 0.425, gv, D + 0.08), gp1 = cabPoint(E, H0, ws - 0.425, gv + 0.22, D - 0.05);
+  if (gp0 && gp1) gatePlate(gp0.x, gp0.y, gp1.x - gp0.x, gp1.y - gp0.y, deep); });
+  if (CFG.turbo || CFG.sc) cabFlat(E, H0, ws - 0.05, -hw + 0.12, belt + 0.12, () => { const pb = cabPoint(E, H0, ws - 0.05, -hw + 0.12, belt + 0.12); if (pb) pillarBoost(pb.x, pb.y, 0.028 * pb.k); });
   if (ix.screen) {
     const a = cabPoint(E, H0, ws - 0.3, 0.12, belt + 0.12), b = cabPoint(E, H0, ws - 0.3, 0.36, belt + 0.04);
     if (a && b) { rrect(a.x, a.y, b.x - a.x, b.y - a.y, 3, '#0b0d10'); ctx.fillStyle = '#7fd4ff'; ctx.font = `${Math.round((b.y - a.y) * 0.45)}px "IBM Plex Mono", monospace`;
