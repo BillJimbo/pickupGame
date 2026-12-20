@@ -31559,6 +31559,7 @@ function worldLifeStep(dt) {
   if (me.foot) wlPushWalker();
   townLifeStep(dt);   // and the towns' own streets and sidewalks
   cowsStep(dt);       // and the cows in the fields
+  lapsStep(dt);       // and drivers lapping the tracks
 }
 // You and a traffic car, as 400's aiHitPlayer does for a racer: two circles each, pushed apart by weight, a momentum
 // trade along the contact (a little bounce); a hard hit spins it off the road
@@ -31604,6 +31605,7 @@ function wlPushWalker() {
 function worldLifeItems(items, dist) {
   townLifeItems(items, dist);
   cowsItems(items, dist);
+  lapsItems(items, dist);
   if (WL.s !== S) return;
   for (const c of WL.cars) {
     if (c.li < 0) continue;
@@ -31903,6 +31905,88 @@ function tlParkedItems(items, dist) {
   }
   if (near.length > N) { near.sort((a, b) => a.d - b.d); near.length = N; }
   for (const o of near) glcItem(items, o.d, o.x, o.y, () => { PARKED_CAR = true; drawOther(o.body, o.x, o.y, o.h, o.paint); PARKED_CAR = false; });
+}
+
+/* ---------- Drivers out practicing on the tracks ---------- */
+// While you are within 700 m of the country road circuit, the Motorsport park, the speedway or the airfield, two or three
+// cars lap it (out of view when they appear). Each follows the track's own route at its own line across the road, at
+// the speed a speed table allows: the corner limit from the curvature over 20 m at 0.85 g (x 1.45 on the speedway's
+// banking), braking at 7 m/s/s into the bends and pulling out of them at 3.5, times the driver's own pace (82-97%), never
+// over its car's top speed. They queue behind a slower car on a similar line, lift for you when you are on the track in
+// front of them, and can be hit like the traffic (`wlHit`): knocked off, a car slides and spins to a stop and is
+// replaced once you are 150 m away.
+const LAPS = {tracks: new Map(), s: null};
+const LAP_KINDS = {circuit: 1, short: 1, oval: 1.45, airfield: 1};
+function lapTrack(R) {
+  let T = LAPS.tracks.get(R);
+  if (T) return T;
+  const pts = R.route.map(p => [p[0] + R.ox, p[1] + R.oy]), Lk = {pts, closed: true};
+  const L = wlCum(Lk)[wlCum(Lk).length - 1], n = Math.ceil(L / 5), v = new Float32Array(n), bank = LAP_KINDS[R.kind];
+  for (let i = 0; i < n; i++) {   // the corner limit
+    const a = wlAt(Lk, i * 5 - 10), h0 = Math.atan2(a.dy, a.dx), b = wlAt(Lk, i * 5 + 10), h1 = Math.atan2(b.dy, b.dx), k = Math.abs(wrapA(h1 - h0)) / 20;
+    v[i] = Math.min(70, Math.sqrt(0.85 * 9.81 * bank / Math.max(k, 1e-4)));
+  }
+  for (let pass = 0; pass < 2; pass++) {   // braking into the bends (backward), pulling out of them (forward), round the loop twice
+    for (let i = n - 1; i >= 0; i--) { const j = (i + 1) % n; v[i] = Math.min(v[i], Math.sqrt(v[j] * v[j] + 2 * 7 * 5)); }
+    for (let i = 0; i < n; i++) { const j = (i + n - 1) % n; v[i] = Math.min(v[i], Math.sqrt(v[j] * v[j] + 2 * 3.5 * 5)); }
+  }
+  T = {R, Lk, L, v, n, rw: R.rw, cars: []};
+  LAPS.tracks.set(R, T);
+  return T;
+}
+const LAP_BODIES = () => LAP_BODIES.list || (LAP_BODIES.list = ROSTER.filter(r => r.tier >= 2 && !r.noAI && !r.special && CARS[r.body] && CARS[r.body].shape && !CARS[r.body].trikeTips && !CARS[r.body].horse && !CARS[r.body].electric && CARS[r.body].mass < 2000 && !isTrucky(r)).map(r => r.body));   // (sports cars and sedans: no trucks or SUVs)
+function lapSpawn(T, c, me) {
+  const list = LAP_BODIES(), body = list[Math.floor(Math.random() * list.length)], R = ROSTER.find(r => r.body === body), f = wkFoot(body);
+  let u = Math.random() * T.L;
+  for (let k = 0; k < 12; k++) { const p = wlAt(T.Lk, u); if (Math.hypot(p.x - me.x, p.y - me.y) > 160 && !T.cars.some(o => o !== c && Math.abs(o.u - u) < 40)) break; u = Math.random() * T.L; }
+  Object.assign(c, {u, off: (Math.random() - 0.5) * Math.min(3, T.rw), pace: 0.82 + Math.random() * 0.15, v: 15, body, paint: R ? R.paint : '#c0c0c0',
+    kg: CARS[body].mass || 1300, w: f.w, Lh: (f.u1 - f.u0) / 2, top: Math.min(75, (CARS[body].hp || 200) * 0.12 + 30), wreck: null, hit: 0, fx: 1, fy: 0, li: 0});
+  lapPose(T, c);
+}
+function lapPose(T, c) {
+  const p = wlAt(T.Lk, c.u);
+  c.x = p.x - p.dy * c.off; c.y = p.y + p.dx * c.off; c.h = Math.atan2(p.dy, p.dx); c.fx = p.dx; c.fy = p.dy;
+}
+function lapsStep(dt) {
+  if (MAP_KIND !== 'world' || !WORLD || !WORLD.regions) return;
+  if (LAPS.s !== S) { LAPS.s = S; for (const T of LAPS.tracks.values()) T.cars.length = 0; }
+  const me = wlMe(), N = LOWG() ? 2 : 3;
+  for (const R of WORLD.regions) {
+    if (!LAP_KINDS[R.kind] || !R.route || R.route.length < 3) continue;
+    const near = boxDist(R, me.x, me.y) < 700;
+    let T = LAPS.tracks.get(R);
+    if (!near) { if (T) T.cars.length = 0; continue; }
+    T = lapTrack(R);
+    while (T.cars.length < N) { const c = {}; lapSpawn(T, c, me); T.cars.push(c); }
+    for (const c of T.cars) {
+      c.hit = Math.max(0, c.hit - dt);
+      const dMe = Math.hypot(c.x - me.x, c.y - me.y);
+      if (c.wreck) { const w = c.wreck, k = Math.exp(-1.4 * dt); c.x += w.vx * dt; c.y += w.vy * dt; c.h += w.spin * dt; c.fx = Math.cos(c.h); c.fy = Math.sin(c.h); w.vx *= k; w.vy *= k; w.spin *= k; w.t -= dt; if (w.t <= 0 && dMe > 150) lapSpawn(T, c, me); continue; }
+      const i = Math.floor((((c.u % T.L) + T.L) % T.L) / 5) % T.n;
+      let want = Math.min(c.top, T.v[i] * c.pace);
+      for (const o of T.cars) {   // queue behind a slower car on a similar line
+        if (o === c || o.wreck || Math.abs(o.off - c.off) > 2.2) continue;
+        let g = o.u - c.u; g = ((g % T.L) + T.L) % T.L;
+        const gap = g - c.Lh - o.Lh;
+        if (gap < 25) want = Math.min(want, gap < 3 ? o.v * 0.8 : o.v + (gap - 8) * 0.4);
+      }
+      // you, on the track ahead of it: it lifts (and stops if you are stopped in its way)
+      const ex = me.x - c.x, ey = me.y - c.y, al = ex * c.fx + ey * c.fy, sd = -ex * c.fy + ey * c.fx;
+      if (al > 0 && al < 45 && Math.abs(sd) < c.w + 1.4) { const myV = me.foot ? 0 : Math.max(0, me.v * Math.cos(S.h - c.h)); want = Math.min(want, al < c.Lh + 4 ? 0 : myV + (al - c.Lh - 6) * 0.5); }
+      c.v = approach(c.v, want, (want < c.v ? 7 : 3.5) * dt);
+      c.u = (c.u + c.v * dt) % T.L;
+      lapPose(T, c);
+      if (!me.foot && dMe < 8) wlHit(c);
+      else if (me.foot) { const q = wkPushRect(WK.x, WK.y, c.x, c.y, c.fx, c.fy, -c.Lh, c.Lh, -c.w, c.w); if (q) [WK.x, WK.y] = q; }
+    }
+  }
+}
+function lapsItems(items, dist) {
+  if (LAPS.s !== S) return;
+  for (const T of LAPS.tracks.values()) for (const c of T.cars) {
+    if (c.x === undefined) continue;
+    const d = dist(c.x, c.y); if (d < 450) glcItem(items, d, c.x, c.y, () => drawOther(c.body, c.x, c.y, c.h, c.paint));
+  }
 }
 /* ---------- Birds and the sound of the place ---------- */
 // Birds: little flocks pecking about in the fields beside the road, which burst up and fly off when you come near (or
