@@ -24089,6 +24089,15 @@ function drawHeadBeams(post) {
   if (ownLightsLit()) { const L = lampSpots(CFG.body); drawBeam(S.x, S.y, S.h, L.fr, L.hv, tun ? 1.35 : 1, post); }
   for (const t of S.ntr || []) if (!t.wreck && t.d < 90 && t.x !== undefined) drawBeam(t.x, t.y, t.h, 2, 0.7, 0.7, post);
   if (EVT !== null && RX && RX.ais) for (const ai of RX.ais) { const p = aiPose(ai); if (Math.hypot(p.x - CAMX, p.y - CAMY) < 90) drawBeam(p.x, p.y, p.h, 2, 0.7, 0.75, post); }
+  // the open world's traffic, on the county roads and in the towns (365), the nearest few
+  if (MAP_KIND === 'world' && typeof WL !== 'undefined') {
+    let n = 0;
+    for (const L of [WL.cars, TL.cars]) for (const t of L) {
+      if (n >= (LOWG() ? 3 : 6) || t.li < 0 || t.wreck || t.x === undefined) continue;
+      if (Math.abs(t.x - CAMX) > 90 || Math.abs(t.y - CAMY) > 90 || Math.hypot(t.x - CAMX, t.y - CAMY) > 90) continue;
+      drawBeam(t.x, t.y, t.h, 2, 0.7, 0.7, post); n++;
+    }
+  }
 }
 // Light thrown on the road: reflections of lamps and neon on the damp road, every car's headlight beams, racers' underglow
 function drawNightGround() {
