@@ -20913,6 +20913,7 @@ function drawTodGrade() {
   ctx.fillStyle = `rgb(${t.mul})`; ctx.fillRect(-P, -P, VW + 2 * P, VH + 2 * P);
   ctx.restore();
   if (t.lights) drawHeadBeams(true);   // a warm fill in the beams
+  drawWindowLights();   // lit windows in the towns (366)
   drawLampQueue();   // the lamps themselves glow over the grade
 }
 // One straight piece of road: sidewalks, asphalt, curb lines, center dashes and a stop bar at the next signal.
@@ -32257,6 +32258,108 @@ function cowsItems(items, dist) {
     const H = cell.herd; if (!H || Math.abs(H.x - CAMX) > far + 20 || Math.abs(H.y - CAMY) > far + 20) continue;
     for (const c of H.cows) { const d = dist(c.x, c.y); if (d < far) glcItem(items, d, c.x, c.y, () => drawCow(c)); }
   }
+}
+
+/* ---------- Lit windows in the evening and at night ---------- */
+// The houses of Maple Grove and Willow Bend show lit windows once it gets dark: about 55% of the windows on each
+// house's front (warm lamplight, now and then the blue of a television), painted over the time of day's grade like the
+// car lamps so they stay bright: a pane with its cross bars and a soft glow round it. Only windows facing the camera
+// within 110 m, and only when nothing stands between: the line of sight is stepped every 2.5 m against the houses'
+// footprints (Willow Bend's collision grid, a grid of Maple Grove's own), so a house never shows through another.
+const WINL = {key: null, houses: [], grid: null};
+function winBuild() {
+  const key = MAP_KIND === 'world' ? WORLD : MAP_KIND;
+  if (WINL.key === key) return WINL;
+  WINL.key = key; WINL.houses = []; WINL.grid = new Map();
+  const off = kind => { if (MAP_KIND === kind) return [0, 0]; if (MAP_KIND !== 'world' || !WORLD || !WORLD.regions) return null; const R = WORLD.regions.find(r => r.kind === kind); return R ? [R.ox, R.oy] : null; };
+  const rnd = seeded(2468);
+  const addRect = (H, rects) => {
+    for (const r of rects) H.rects.push(r);
+    const k0 = Math.floor((H.x - 12) / 16), k1 = Math.floor((H.x + 12) / 16), j0 = Math.floor((H.y - 12) / 16), j1 = Math.floor((H.y + 12) / 16);
+    for (let i = k0; i <= k1; i++) for (let j = j0; j <= j1; j++) { const k = i + ',' + j; if (!WINL.grid.has(k)) WINL.grid.set(k, []); const L = WINL.grid.get(k); if (!L.includes(H)) L.push(H); }
+  };
+  const lit = () => rnd() < 0.55 ? (rnd() < 0.12 ? [140, 170, 255] : [255, 196 + Math.floor(rnd() * 30), 110 + Math.floor(rnd() * 40)]) : null;
+  const o1 = off('suburb');
+  if (o1 && typeof SUBURB !== 'undefined') for (const h of SUBURB.houses) {
+    const H = {x: h.x + o1[0], y: h.y + o1[1], hx: h.dx, hy: h.dy, rects: [], wins: []};
+    H.base = elev(H.x, H.y);
+    for (const u of [-2.6, 2.6]) { const c = lit(); if (c) H.wins.push({u0: u - 0.8, u1: u + 0.8, v: -3.56, z0: 1.2, z1: 2.2, c}); }
+    addRect(H, h.garage ? [[-4, 4, -3.5, 3.5], [4, 7.6, -3, 3]] : [[-4, 4, -3.5, 3.5]]);
+    WINL.houses.push(H);
+  }
+  const o2 = off('willow');
+  if (o2 && typeof willowData === 'function') for (const h of willowData().houses) {
+    const H = {x: h.x + o2[0], y: h.y + o2[1], hx: h.dx, hy: h.dy, rects: [], wins: []};
+    H.base = elev(H.x, H.y);
+    let main = h.rects[0];
+    for (const r of h.rects) if ((r[1] - r[0]) * (r[3] - r[2]) > (main[1] - main[0]) * (main[3] - main[2])) main = r;
+    for (let u = main[0] + 1.6; u <= main[1] - 1.5; u += 3.2) {
+      if (h.gar && Math.abs(u - h.gu) < 2.6) continue;   // (not on the garage door)
+      for (const [z0, z1] of h.stories > 1 ? [[1.0, 2.0], [3.8, 4.8]] : [[1.0, 2.0]]) { const c = lit(); if (c) H.wins.push({u0: u - 0.65, u1: u + 0.65, v: main[2] - 0.06, z0, z1, c}); }
+    }
+    addRect(H, h.rects);
+    WINL.houses.push(H);
+  }
+  return WINL;
+}
+// Is anything between the camera and this point? Another house, or a car (yours in the chase views, a parked car, town
+// traffic) where the line of sight passes lower than its roof (the line's height at each step from the window's to the eye's)
+function winBlocked(px, py, pz, own) {
+  const dx = CAMX - px, dy = CAMY - py, d = Math.hypot(dx, dy), ux = dx / d, uy = dy / d;
+  const me = VIEW !== 'cockpit' && !WK.on, cs = Math.cos(S.h), sn = Math.sin(S.h), P = TL.parked && TL.s === S ? TL.parked.grid : null;
+  for (let t = 1.2; t < d - 0.5; t += 1.25) {
+    const x = px + ux * t, y = py + uy * t, z = pz + (CAMZ - pz) * t / d, k = Math.floor(x / 16) + ',' + Math.floor(y / 16), L = WINL.grid.get(k);
+    if (L && t % 2.5 < 1.25) for (const H of L) {
+      const ex = x - H.x, ey = y - H.y, u = ex * H.hx + ey * H.hy, v = -ex * H.hy + ey * H.hx;
+      for (const r of H.rects) if (u > r[0] && u < r[1] && v > r[2] && v < r[3]) { if (H !== own || t > 2) return true; }
+    }
+    const gz = z - elev(x, y);
+    if (gz > 2.2) continue;   // (high enough to pass over any car)
+    if (me) { const ex = x - S.x, ey = y - S.y, u = ex * cs + ey * sn, v = -ex * sn + ey * cs; if (Math.abs(u) < 2.3 && Math.abs(v) < 0.95 && gz < 1.5) return true; }
+    const Q = P && P.get(k);
+    if (Q) for (const o of Q) { const ex = x - o.x, ey = y - o.y, u = ex * o.hx + ey * o.hy, v = -ex * o.hy + ey * o.hx; if (u > o.u0 && u < o.u1 && Math.abs(v) < o.w && gz < 1.5) return true; }
+    for (const c of TL.cars) if (c.li >= 0 && Math.abs(c.x - x) < 2.3 && Math.abs(c.y - y) < 2.3 && gz < 1.5) return true;
+  }
+  return false;
+}
+function drawWindowLights() {
+  const tod = todNow();
+  if (SHOWCASE || !(tod === 'night' || tod === 'evening') || isNightMap()) return;
+  if (MAP_KIND !== 'world' && MAP_KIND !== 'suburb' && MAP_KIND !== 'willow') return;
+  const W = winBuild(); if (!W.houses.length) return;
+  const c = Math.cos(CAMYAW), s = Math.sin(CAMYAW), far = LOWG() ? 70 : 110, a = tod === 'night' ? 1 : 0.6;
+  const P = (x, y, z) => { const dx = x - CAMX, dy = y - CAMY, f = dx * c + dy * s; if (f < 0.5) return null; return [VW / 2 + (dy * c - dx * s) * F / f, HOR + (CAMZ - z) * F / f, f]; };
+  ctx.save();
+  for (const H of W.houses) {
+    if (Math.abs(H.x - CAMX) > far || Math.abs(H.y - CAMY) > far) continue;
+    const ex = CAMX - H.x, ey = CAMY - H.y;
+    if (-ex * H.hy + ey * H.hx > -2) continue;   // (the camera must be out in front of the house)
+    const fwd = -ex * c - ey * s; if (fwd < -5) continue;   // (behind the camera)
+    for (const w of H.wins) {
+      const um = (w.u0 + w.u1) / 2, wx = H.x + H.hx * um - H.hy * w.v, wy = H.y + H.hy * um + H.hx * w.v;
+      if (Math.hypot(wx - CAMX, wy - CAMY) > far) continue;
+      const p0 = P(H.x + H.hx * w.u0 - H.hy * w.v, H.y + H.hy * w.u0 + H.hx * w.v, H.base + w.z0), p1 = P(H.x + H.hx * w.u1 - H.hy * w.v, H.y + H.hy * w.u1 + H.hx * w.v, H.base + w.z0);
+      const p2 = P(H.x + H.hx * w.u1 - H.hy * w.v, H.y + H.hy * w.u1 + H.hx * w.v, H.base + w.z1), p3 = P(H.x + H.hx * w.u0 - H.hy * w.v, H.y + H.hy * w.u0 + H.hx * w.v, H.base + w.z1);
+      if (!p0 || !p1 || !p2 || !p3) continue;
+      if (Math.max(p0[0], p1[0]) < -20 || Math.min(p0[0], p1[0]) > VW + 20) continue;
+      if (winBlocked(wx, wy, H.base + (w.z0 + w.z1) / 2, H)) continue;
+      const [r, g, b] = w.c;
+      // the pane, then its cross bars, then a soft glow round it
+      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 0.9 * a;
+      ctx.fillStyle = `rgb(${r},${g},${b})`;
+      ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.lineTo(p3[0], p3[1]); ctx.closePath(); ctx.fill();
+      const ww = Math.abs(p1[0] - p0[0]);
+      if (ww > 6) {
+        ctx.strokeStyle = 'rgba(40,30,20,0.8)'; ctx.lineWidth = Math.max(1, ww * 0.06);
+        ctx.beginPath(); ctx.moveTo((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2); ctx.lineTo((p2[0] + p3[0]) / 2, (p2[1] + p3[1]) / 2);
+        ctx.moveTo((p0[0] + p3[0]) / 2, (p0[1] + p3[1]) / 2); ctx.lineTo((p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2); ctx.stroke();
+      }
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35 * a;
+      const cx = (p0[0] + p2[0]) / 2, cy = (p0[1] + p2[1]) / 2, R = Math.max(4, ww * 1.4);
+      ctx.drawImage(lampSprite(r, g, b), cx - R, cy - R, R * 2, R * 2);
+    }
+  }
+  ctx.restore();
 }
 /* ---------- Test Track timed runs and ghosts ---------- */
 // Pick a number of laps in the Test Track garage and the drive becomes a timed run on that map: a standing start with

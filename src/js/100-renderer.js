@@ -491,6 +491,7 @@ function drawTodGrade() {
   ctx.fillStyle = `rgb(${t.mul})`; ctx.fillRect(-P, -P, VW + 2 * P, VH + 2 * P);
   ctx.restore();
   if (t.lights) drawHeadBeams(true);   // a warm fill in the beams
+  drawWindowLights();   // lit windows in the towns (366)
   drawLampQueue();   // the lamps themselves glow over the grade
 }
 // One straight piece of road: sidewalks, asphalt, curb lines, center dashes and a stop bar at the next signal.
