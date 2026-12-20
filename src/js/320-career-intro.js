@@ -233,6 +233,7 @@ function drawIntroScene(g, W, H, scene, t) {
   }
 }
 function showCareer(tab = 'home') {
+  if (document.pointerLockElement) document.exitPointerLock();   // (a menu: the mouse is needed)
   endDrive();
   if (!CAREER) careerLoad();
   SHOWCASE = false; document.body.classList.remove('on-title'); setMusic('menu');

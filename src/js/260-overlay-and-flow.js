@@ -1,5 +1,6 @@
 /* ---------- overlay and flow ---------- */
 function showOverlay(title, html, btn, onBtn) {
+  if (document.pointerLockElement) document.exitPointerLock();   // (a menu: the mouse is needed)
   $('ovT').textContent = kt(title);
   $('ovB').innerHTML = kt(html);
   $('ovBtn').textContent = btn;

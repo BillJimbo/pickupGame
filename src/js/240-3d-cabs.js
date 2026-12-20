@@ -8,7 +8,10 @@ function has3dCab() { return !SHOWCASE && ((CFG.ix && (CFG.ix.bike || CFG.ix.hor
 function eyePos() { const e = cabSpec(CFG.body).eye; return {u: e.u + SWAY.u, v: e.v + SWAY.v + (SWAY.vb || 0), z: e.z + SWAY.z}; }
 // Where the cab is in a car: the hand-built pickup's figures, or worked out from the car's 3D model (see cabGeom)
 function cabSpec(body) { return body === 'celica' && celCabOn() ? CEL_CAB : CAB3D[body] || cabGeom(body); }   // (the smooth Celica cockpit has its own eye)// The eye's view of a point in the car's frame: [right, up, forward], in meters
-function cabCam(E, u, v, z) { return [v - E.v, z - E.z, u - E.u]; }
+function cabCam(E, u, v, z) {
+  const x = v - E.v, f = u - E.u;
+  return LOOK.on ? [x * LOOK.c - f * LOOK.s, z - E.z, x * LOOK.s + f * LOOK.c] : [x, z - E.z, f];   // (mouse look: the head turned by LOOK.yaw, 409-walk.js)
+}
 // Clips a polygon (in eye space) to what is in front of the near plane
 function clipNear(pts, near = 0.04) {
   const out = [];
@@ -19,7 +22,7 @@ function clipNear(pts, near = 0.04) {
   }
   return out;
 }
-function cabScreen(H0, c) { return [VW / 2 + c[0] * F / c[2], H0 - c[1] * F / c[2]]; }
+function cabScreen(H0, c) { return [VW / 2 + c[0] * F / c[2], H0 + LOOK.dy - c[1] * F / c[2]]; }
 // A flat polygon in the car's frame, filled
 function cabPoly(E, H0, pts, col) {
   const c = clipNear(pts.map(p => cabCam(E, ...p)));

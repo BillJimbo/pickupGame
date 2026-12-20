@@ -4,6 +4,7 @@ let VW = innerWidth, VH = innerHeight, DPR = Math.min(window.devicePixelRatio ||
 let F = 0, HOR = 0;
 // Camera: 'cockpit' sits in the cab, 'chase' sits 9 m behind the truck and 3.2 m up, 'cinema' stands trackside ahead of it and cuts to a new spot after each pass. V cycles them.
 let VIEW = 'cockpit';
+const LOOK = {yaw: 0, pitch: 0, idle: 9, on: false, c: 1, s: 0, dy: 0};   // mouse look while driving (409-walk.js)
 let CAMX = 0, CAMY = 0, CAMZ = 0, CAMYAW = 0;
 let camS = null;   // smoothed chase camera: position and heading follow the truck with a short lag
 const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -258,6 +259,7 @@ function setCam(dt = 0) {
   F = VH * 0.9;
   if (SHOWCASE) { showcaseCam(dt); return; }
   if (VIEW === 'walk' && WK.on) { wkCam(); return; }   // on foot in the story (409-walk.js)
+  lookStep(dt);   // mouse look while driving (409-walk.js): LOOK.yaw / LOOK.pitch, eased back to the front
   // The view tilts with the slope (CAM_TILT times it, and the chase camera sinks on a climb and rises on a drop): the grade over the length of the car, eased and limited, so the whole
   // picture does not leap up and down at every ledge and bump. (Tilting is only a shift of the picture, which starts to
   // look warped at big angles.) The cockpit follows sooner than the chase camera.
@@ -315,13 +317,14 @@ function setCam(dt = 0) {
     if (rig) { const want = 7 * clamp(1 - wrapA(S.h - S.trlH) / 0.25, -1, 1), kSide = dt > 0 ? 1 - Math.exp(-dt / 0.6) : 1; camS.side = camS.side === undefined ? want : camS.side + (want - camS.side) * kSide; side = camS.side; }
     const boomCam = CFG.horse && CFG.horse.biped, back = rig ? 24 : CFG.semi ? 13 : boomCam ? 5.5 : 9, up = rig ? 9 : CFG.semi ? 4.8 : boomCam ? 2 : 3.2;   // (Boom is small: closer and lower)
     const ax = rig ? trailerHitch().x : S.x, ay = rig ? trailerHitch().y : S.y;
-    const tx = ax - Math.cos(camS.yaw) * back + Math.sin(camS.yaw) * side, ty = ay - Math.sin(camS.yaw) * back - Math.cos(camS.yaw) * side;
+    const cy = camS.yaw + LOOK.yaw;   // (swung round the car by the mouse)
+    const tx = ax - Math.cos(cy) * back + Math.sin(cy) * side, ty = ay - Math.sin(cy) * back - Math.cos(cy) * side;
     camS.x += (tx - camS.x) * kp; camS.y += (ty - camS.y) * kp;
     const rough = onDirt() && !S.hz ? clamp(Math.abs(S.v) / 16, 0, 1.3) : 0;   // a little bounce over rough ground
     const kz = dt > 0 ? 1 - Math.exp(-dt / 0.14) : 1, gz = S.sb ? S.sb.oz : elev(S.x, S.y);   // (its height eases too, over a ledge, and rises with a jump)
     camS.z = camS.z === undefined ? gz : camS.z + (gz - camS.z) * kz;
-    CAMX = camS.x; CAMY = camS.y; CAMYAW = rig ? Math.atan2(S.y - camS.y, S.x - camS.x) : camS.yaw; CAMZ = camS.z + up - g * 4 + rough * (0.03 * Math.sin(S.t * 2 * Math.PI * 5.3) + 0.02 * (Math.random() - 0.5));
-    HOR = VH * (rig ? 0.3 : 0.36) + Math.atan(g * CAM_TILT) * F;   // (looking down over a semi's trailer to the cab)
+    CAMX = camS.x; CAMY = camS.y; CAMYAW = rig ? Math.atan2(S.y - camS.y, S.x - camS.x) : camS.yaw + LOOK.yaw; CAMZ = camS.z + up - g * 4 + rough * (0.03 * Math.sin(S.t * 2 * Math.PI * 5.3) + 0.02 * (Math.random() - 0.5));
+    HOR = VH * (rig ? 0.3 : 0.36) + Math.atan(g * CAM_TILT) * F + LOOK.dy;   // (looking down over a semi's trailer to the cab)
   } else if (VIEW === 'bumper') {
     // The bumper camera (as in Gran Turismo): low on the nose, just ahead of the front bumper and fixed to the body, so it
     // dips under braking, squats and rolls with the car on its springs; the car itself is not drawn. A slightly wide lens.
@@ -329,8 +332,8 @@ function setCam(dt = 0) {
     const b = bumperSpot(CFG.body);
     RIDE = S.sb || null; DRAW_PLAYER = true; const R = rigidPlane(CFG.body); RIDE = null; DRAW_PLAYER = false;
     const p = rigidPt(R, b.u, 0, b.z + (CFG.rideDz || 0), S.pitch || 0);   // (rideDz: a cosmetic ride height, 405-cosmetics.js)
-    CAMX = p[0]; CAMY = p[1]; CAMZ = p[2] + (S.sb ? 0 : S.hz || 0); CAMYAW = S.h;
-    HOR = VH * 0.42 + Math.atan(g * CAM_TILT) * F + S.pitch * F + (S.wh > 0 ? Math.tan(Math.min(S.wh, 0.8)) * F : 0);
+    CAMX = p[0]; CAMY = p[1]; CAMZ = p[2] + (S.sb ? 0 : S.hz || 0); CAMYAW = S.h + LOOK.yaw;
+    HOR = VH * 0.42 + LOOK.dy + Math.atan(g * CAM_TILT) * F + S.pitch * F + (S.wh > 0 ? Math.tan(Math.min(S.wh, 0.8)) * F : 0);
   } else {
     camS = null;
     if (has3dCab()) {
@@ -358,9 +361,9 @@ function setCam(dt = 0) {
       SWAY.z = on * shake + jolt;
       SWAY.vb = on && rough ? (S.bl || 0) : 0;   // (kept apart from SWAY.v, which eases toward its own target)
       const e = eyePos(), c = Math.cos(S.h), sn = Math.sin(S.h);
-      CAMX = S.x + c * e.u - sn * e.v; CAMY = S.y + sn * e.u + c * e.v; CAMYAW = S.h;
+      CAMX = S.x + c * e.u - sn * e.v; CAMY = S.y + sn * e.u + c * e.v; CAMYAW = S.h + (LOOK.on ? LOOK.yaw : 0);
       CAMZ = (S.sb ? S.sb.oz : elev(S.x, S.y) + (S.hz || 0)) + e.z + (CFG.rideDz || 0);   // (the eye rides in the body, raised or lowered with it by a cosmetic ride height; the cab is drawn from the eye)
-      HOR = VH * cabSpec(CFG.body).hor + Math.atan(g * CAM_TILT) * F + S.pitch * F;
+      HOR = VH * cabSpec(CFG.body).hor + Math.atan(g * CAM_TILT) * F + S.pitch * F + LOOK.dy;
       if (S.wh > 0) {   // a wheelie: the eye swings up and back about the rear wheels, and the view looks at the sky
         const W = S.wh, sh0 = CARS[CFG.body].shape || CARS[CFG.body].sideShape, du = e.u - axleSpan(sh0)[0], back = du * (1 - Math.cos(W)) + e.z * Math.sin(W);
         CAMX -= c * back; CAMY -= sn * back; CAMZ += du * Math.sin(W) + e.z * (Math.cos(W) - 1);

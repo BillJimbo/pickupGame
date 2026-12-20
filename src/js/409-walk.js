@@ -63,8 +63,8 @@ function wkStart(at) {
 }
 function wkStop() {
   if (!WK.on) return;
-  WK.on = false; WK.keys = {}; if (VIEW === 'walk') VIEW = WK.prev || 'cockpit';
-  if (document.pointerLockElement) document.exitPointerLock();
+  WK.on = false; WK.keys = {}; if (VIEW === 'walk') VIEW = WK.prev || 'cockpit';   // (the mouse stays captured: it looks around from the seat)
+  lookReset();
 }
 // A frame on foot: look, walk, footsteps (the car's physics waits)
 function wkStep(dt) {
@@ -171,4 +171,33 @@ addEventListener('mousemove', e => {
   else if (WK.drag) { mx = e.clientX - WK.drag.x; my = e.clientY - WK.drag.y; WK.drag = {x: e.clientX, y: e.clientY}; }
   else return;
   WK.yaw += mx * 0.0024; WK.pitch = clamp(WK.pitch - my * 0.0024, -0.7, 0.7);
+});
+
+// ---- Mouse look while driving: with the mouse captured (in the story it stays captured from walking and the rooms, so
+// the browser's "pointer hidden" notice shows once; anywhere a click on the picture captures it), moving it turns your
+// head in the cockpit (the cab and the world together) or swings the chase and bumper cameras round. A second after
+// the mouse goes still the view eases back to the front. Not in the Classic 2D cockpit or the smooth Celica cockpit
+// (drawn on their own, they cannot turn).
+// (LOOK itself is declared in 100-renderer.js, beside VIEW: setCam runs at load)
+function lookReset() { LOOK.yaw = 0; LOOK.pitch = 0; LOOK.idle = 9; LOOK.on = false; LOOK.c = 1; LOOK.s = 0; LOOK.dy = 0; }
+function lookOk() { return VIEW === 'chase' || VIEW === 'bumper' || (VIEW === 'cockpit' && has3dCab() && !(CFG.body === 'celica' && celCabOn())); }
+function lookStep(dt) {
+  if (SHOWCASE || !lookOk()) { lookReset(); return; }
+  LOOK.idle += dt;
+  if (LOOK.idle > 1) { const k = 1 - Math.exp(-dt / 0.25); LOOK.yaw -= LOOK.yaw * k; LOOK.pitch -= LOOK.pitch * k; }
+  if (Math.abs(LOOK.yaw) < 1e-4 && Math.abs(LOOK.pitch) < 1e-4) { LOOK.yaw = 0; LOOK.pitch = 0; }
+  LOOK.on = VIEW === 'cockpit' && (LOOK.yaw !== 0 || LOOK.pitch !== 0);
+  LOOK.c = Math.cos(LOOK.yaw); LOOK.s = Math.sin(LOOK.yaw);
+  LOOK.dy = Math.tan(LOOK.pitch) * F;
+}
+function lookDriving() { return !GW.on && !WK.on && !SHOWCASE && $('title').hidden && $('overlay').hidden && !PAUSED && !S.finished; }
+cv.addEventListener('mousedown', () => {
+  if (!lookDriving() || document.pointerLockElement || !cv.requestPointerLock) return;
+  try { const p = cv.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (err) {}
+});
+addEventListener('mousemove', e => {
+  if (!lookDriving() || document.pointerLockElement !== cv || !lookOk()) return;
+  const lim = VIEW === 'cockpit' ? 2.2 : Math.PI;
+  LOOK.yaw = clamp(LOOK.yaw + e.movementX * 0.0024, -lim, lim); LOOK.pitch = clamp(LOOK.pitch - e.movementY * 0.0024, -0.5, 0.45);
+  LOOK.idle = 0;
 });

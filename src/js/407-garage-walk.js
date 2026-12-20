@@ -476,7 +476,7 @@ const GW_HELP = $('gwHelp').innerHTML;
 function gwExit(to = 'home') {
   if (!GW.on) return;
   GW.on = false;
-  if (document.pointerLockElement) document.exitPointerLock();
+  if (document.pointerLockElement && !(SM3.on && to === 'none')) document.exitPointerLock();   // (into a story drive: kept, for mouse look, so the browser's notice does not come back)
   document.body.classList.remove('gw'); $('gwHelp').hidden = true;
   gwFree();
   if (to === 'drive' || to === 'none') return;

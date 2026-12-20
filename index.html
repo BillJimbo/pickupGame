@@ -20389,6 +20389,7 @@ let VW = innerWidth, VH = innerHeight, DPR = Math.min(window.devicePixelRatio ||
 let F = 0, HOR = 0;
 // Camera: 'cockpit' sits in the cab, 'chase' sits 9 m behind the truck and 3.2 m up, 'cinema' stands trackside ahead of it and cuts to a new spot after each pass. V cycles them.
 let VIEW = 'cockpit';
+const LOOK = {yaw: 0, pitch: 0, idle: 9, on: false, c: 1, s: 0, dy: 0};   // mouse look while driving (409-walk.js)
 let CAMX = 0, CAMY = 0, CAMZ = 0, CAMYAW = 0;
 let camS = null;   // smoothed chase camera: position and heading follow the truck with a short lag
 const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -20643,6 +20644,7 @@ function setCam(dt = 0) {
   F = VH * 0.9;
   if (SHOWCASE) { showcaseCam(dt); return; }
   if (VIEW === 'walk' && WK.on) { wkCam(); return; }   // on foot in the story (409-walk.js)
+  lookStep(dt);   // mouse look while driving (409-walk.js): LOOK.yaw / LOOK.pitch, eased back to the front
   // The view tilts with the slope (CAM_TILT times it, and the chase camera sinks on a climb and rises on a drop): the grade over the length of the car, eased and limited, so the whole
   // picture does not leap up and down at every ledge and bump. (Tilting is only a shift of the picture, which starts to
   // look warped at big angles.) The cockpit follows sooner than the chase camera.
@@ -20700,13 +20702,14 @@ function setCam(dt = 0) {
     if (rig) { const want = 7 * clamp(1 - wrapA(S.h - S.trlH) / 0.25, -1, 1), kSide = dt > 0 ? 1 - Math.exp(-dt / 0.6) : 1; camS.side = camS.side === undefined ? want : camS.side + (want - camS.side) * kSide; side = camS.side; }
     const boomCam = CFG.horse && CFG.horse.biped, back = rig ? 24 : CFG.semi ? 13 : boomCam ? 5.5 : 9, up = rig ? 9 : CFG.semi ? 4.8 : boomCam ? 2 : 3.2;   // (Boom is small: closer and lower)
     const ax = rig ? trailerHitch().x : S.x, ay = rig ? trailerHitch().y : S.y;
-    const tx = ax - Math.cos(camS.yaw) * back + Math.sin(camS.yaw) * side, ty = ay - Math.sin(camS.yaw) * back - Math.cos(camS.yaw) * side;
+    const cy = camS.yaw + LOOK.yaw;   // (swung round the car by the mouse)
+    const tx = ax - Math.cos(cy) * back + Math.sin(cy) * side, ty = ay - Math.sin(cy) * back - Math.cos(cy) * side;
     camS.x += (tx - camS.x) * kp; camS.y += (ty - camS.y) * kp;
     const rough = onDirt() && !S.hz ? clamp(Math.abs(S.v) / 16, 0, 1.3) : 0;   // a little bounce over rough ground
     const kz = dt > 0 ? 1 - Math.exp(-dt / 0.14) : 1, gz = S.sb ? S.sb.oz : elev(S.x, S.y);   // (its height eases too, over a ledge, and rises with a jump)
     camS.z = camS.z === undefined ? gz : camS.z + (gz - camS.z) * kz;
-    CAMX = camS.x; CAMY = camS.y; CAMYAW = rig ? Math.atan2(S.y - camS.y, S.x - camS.x) : camS.yaw; CAMZ = camS.z + up - g * 4 + rough * (0.03 * Math.sin(S.t * 2 * Math.PI * 5.3) + 0.02 * (Math.random() - 0.5));
-    HOR = VH * (rig ? 0.3 : 0.36) + Math.atan(g * CAM_TILT) * F;   // (looking down over a semi's trailer to the cab)
+    CAMX = camS.x; CAMY = camS.y; CAMYAW = rig ? Math.atan2(S.y - camS.y, S.x - camS.x) : camS.yaw + LOOK.yaw; CAMZ = camS.z + up - g * 4 + rough * (0.03 * Math.sin(S.t * 2 * Math.PI * 5.3) + 0.02 * (Math.random() - 0.5));
+    HOR = VH * (rig ? 0.3 : 0.36) + Math.atan(g * CAM_TILT) * F + LOOK.dy;   // (looking down over a semi's trailer to the cab)
   } else if (VIEW === 'bumper') {
     // The bumper camera (as in Gran Turismo): low on the nose, just ahead of the front bumper and fixed to the body, so it
     // dips under braking, squats and rolls with the car on its springs; the car itself is not drawn. A slightly wide lens.
@@ -20714,8 +20717,8 @@ function setCam(dt = 0) {
     const b = bumperSpot(CFG.body);
     RIDE = S.sb || null; DRAW_PLAYER = true; const R = rigidPlane(CFG.body); RIDE = null; DRAW_PLAYER = false;
     const p = rigidPt(R, b.u, 0, b.z + (CFG.rideDz || 0), S.pitch || 0);   // (rideDz: a cosmetic ride height, 405-cosmetics.js)
-    CAMX = p[0]; CAMY = p[1]; CAMZ = p[2] + (S.sb ? 0 : S.hz || 0); CAMYAW = S.h;
-    HOR = VH * 0.42 + Math.atan(g * CAM_TILT) * F + S.pitch * F + (S.wh > 0 ? Math.tan(Math.min(S.wh, 0.8)) * F : 0);
+    CAMX = p[0]; CAMY = p[1]; CAMZ = p[2] + (S.sb ? 0 : S.hz || 0); CAMYAW = S.h + LOOK.yaw;
+    HOR = VH * 0.42 + LOOK.dy + Math.atan(g * CAM_TILT) * F + S.pitch * F + (S.wh > 0 ? Math.tan(Math.min(S.wh, 0.8)) * F : 0);
   } else {
     camS = null;
     if (has3dCab()) {
@@ -20743,9 +20746,9 @@ function setCam(dt = 0) {
       SWAY.z = on * shake + jolt;
       SWAY.vb = on && rough ? (S.bl || 0) : 0;   // (kept apart from SWAY.v, which eases toward its own target)
       const e = eyePos(), c = Math.cos(S.h), sn = Math.sin(S.h);
-      CAMX = S.x + c * e.u - sn * e.v; CAMY = S.y + sn * e.u + c * e.v; CAMYAW = S.h;
+      CAMX = S.x + c * e.u - sn * e.v; CAMY = S.y + sn * e.u + c * e.v; CAMYAW = S.h + (LOOK.on ? LOOK.yaw : 0);
       CAMZ = (S.sb ? S.sb.oz : elev(S.x, S.y) + (S.hz || 0)) + e.z + (CFG.rideDz || 0);   // (the eye rides in the body, raised or lowered with it by a cosmetic ride height; the cab is drawn from the eye)
-      HOR = VH * cabSpec(CFG.body).hor + Math.atan(g * CAM_TILT) * F + S.pitch * F;
+      HOR = VH * cabSpec(CFG.body).hor + Math.atan(g * CAM_TILT) * F + S.pitch * F + LOOK.dy;
       if (S.wh > 0) {   // a wheelie: the eye swings up and back about the rear wheels, and the view looks at the sky
         const W = S.wh, sh0 = CARS[CFG.body].shape || CARS[CFG.body].sideShape, du = e.u - axleSpan(sh0)[0], back = du * (1 - Math.cos(W)) + e.z * Math.sin(W);
         CAMX -= c * back; CAMY -= sn * back; CAMZ += du * Math.sin(W) + e.z * (Math.cos(W) - 1);
@@ -27270,7 +27273,10 @@ function has3dCab() { return !SHOWCASE && ((CFG.ix && (CFG.ix.bike || CFG.ix.hor
 function eyePos() { const e = cabSpec(CFG.body).eye; return {u: e.u + SWAY.u, v: e.v + SWAY.v + (SWAY.vb || 0), z: e.z + SWAY.z}; }
 // Where the cab is in a car: the hand-built pickup's figures, or worked out from the car's 3D model (see cabGeom)
 function cabSpec(body) { return body === 'celica' && celCabOn() ? CEL_CAB : CAB3D[body] || cabGeom(body); }   // (the smooth Celica cockpit has its own eye)// The eye's view of a point in the car's frame: [right, up, forward], in meters
-function cabCam(E, u, v, z) { return [v - E.v, z - E.z, u - E.u]; }
+function cabCam(E, u, v, z) {
+  const x = v - E.v, f = u - E.u;
+  return LOOK.on ? [x * LOOK.c - f * LOOK.s, z - E.z, x * LOOK.s + f * LOOK.c] : [x, z - E.z, f];   // (mouse look: the head turned by LOOK.yaw, 409-walk.js)
+}
 // Clips a polygon (in eye space) to what is in front of the near plane
 function clipNear(pts, near = 0.04) {
   const out = [];
@@ -27281,7 +27287,7 @@ function clipNear(pts, near = 0.04) {
   }
   return out;
 }
-function cabScreen(H0, c) { return [VW / 2 + c[0] * F / c[2], H0 - c[1] * F / c[2]]; }
+function cabScreen(H0, c) { return [VW / 2 + c[0] * F / c[2], H0 + LOOK.dy - c[1] * F / c[2]]; }
 // A flat polygon in the car's frame, filled
 function cabPoly(E, H0, pts, col) {
   const c = clipNear(pts.map(p => cabCam(E, ...p)));
@@ -27921,6 +27927,7 @@ function toggleUnits() {
 
 /* ---------- overlay and flow ---------- */
 function showOverlay(title, html, btn, onBtn) {
+  if (document.pointerLockElement) document.exitPointerLock();   // (a menu: the mouse is needed)
   $('ovT').textContent = kt(title);
   $('ovB').innerHTML = kt(html);
   $('ovBtn').textContent = btn;
@@ -28625,7 +28632,7 @@ function frame(now) {
 // Leaving a drive for any menu: the engine goes off, the car stops and every running noise (grinding, boost, a held
 // throttle) is cleared, so nothing keeps sounding behind the menus. Any new drive starts from a fresh state.
 function endDrive() {
-  wkStop();   // (out of walking, if you were)
+  wkStop(); lookReset();   // (out of walking, if you were; the view to the front)
   Object.assign(S, {engineOn: false, rpm: 0, cranking: 0, grinding: false, cut: false, v: 0, ww: 0, vy: 0, r: 0, thr: 0, brake: 0,
     boost: 0, sc: 0, spin: false, nos: false, finished: true});
   for (const k in KEYS) KEYS[k] = false;
@@ -28634,6 +28641,7 @@ function endDrive() {
   if (AU) { AU.grind.level = 0; AU.grind.kick = 0; }
 }
 function showGarage() {
+  if (document.pointerLockElement) document.exitPointerLock();   // (a menu: the mouse is needed)
   endDrive();
   if (EVT === -1) EVT = null;   // a Test Track timed run ends here
   SHOWCASE = false; document.body.classList.remove('on-title'); setMusic('menu');
@@ -28654,6 +28662,7 @@ function showGarage() {
   $('garage').hidden = false;
 }
 function showTitle() {
+  if (document.pointerLockElement) document.exitPointerLock();   // (a menu: the mouse is needed)
   s3Off();   // (leaving the story mode, if in it: saved, and the career's own save back next time)
   endDrive();
   // The title scene is set on the circuit, so coming back from the driving school puts the circuit back
@@ -29284,6 +29293,7 @@ function drawIntroScene(g, W, H, scene, t) {
   }
 }
 function showCareer(tab = 'home') {
+  if (document.pointerLockElement) document.exitPointerLock();   // (a menu: the mouse is needed)
   endDrive();
   if (!CAREER) careerLoad();
   SHOWCASE = false; document.body.classList.remove('on-title'); setMusic('menu');
@@ -34927,7 +34937,7 @@ const GW_HELP = $('gwHelp').innerHTML;
 function gwExit(to = 'home') {
   if (!GW.on) return;
   GW.on = false;
-  if (document.pointerLockElement) document.exitPointerLock();
+  if (document.pointerLockElement && !(SM3.on && to === 'none')) document.exitPointerLock();   // (into a story drive: kept, for mouse look, so the browser's notice does not come back)
   document.body.classList.remove('gw'); $('gwHelp').hidden = true;
   gwFree();
   if (to === 'drive' || to === 'none') return;
@@ -36610,8 +36620,8 @@ function wkStart(at) {
 }
 function wkStop() {
   if (!WK.on) return;
-  WK.on = false; WK.keys = {}; if (VIEW === 'walk') VIEW = WK.prev || 'cockpit';
-  if (document.pointerLockElement) document.exitPointerLock();
+  WK.on = false; WK.keys = {}; if (VIEW === 'walk') VIEW = WK.prev || 'cockpit';   // (the mouse stays captured: it looks around from the seat)
+  lookReset();
 }
 // A frame on foot: look, walk, footsteps (the car's physics waits)
 function wkStep(dt) {
@@ -36718,6 +36728,35 @@ addEventListener('mousemove', e => {
   else if (WK.drag) { mx = e.clientX - WK.drag.x; my = e.clientY - WK.drag.y; WK.drag = {x: e.clientX, y: e.clientY}; }
   else return;
   WK.yaw += mx * 0.0024; WK.pitch = clamp(WK.pitch - my * 0.0024, -0.7, 0.7);
+});
+
+// ---- Mouse look while driving: with the mouse captured (in the story it stays captured from walking and the rooms, so
+// the browser's "pointer hidden" notice shows once; anywhere a click on the picture captures it), moving it turns your
+// head in the cockpit (the cab and the world together) or swings the chase and bumper cameras round. A second after
+// the mouse goes still the view eases back to the front. Not in the Classic 2D cockpit or the smooth Celica cockpit
+// (drawn on their own, they cannot turn).
+// (LOOK itself is declared in 100-renderer.js, beside VIEW: setCam runs at load)
+function lookReset() { LOOK.yaw = 0; LOOK.pitch = 0; LOOK.idle = 9; LOOK.on = false; LOOK.c = 1; LOOK.s = 0; LOOK.dy = 0; }
+function lookOk() { return VIEW === 'chase' || VIEW === 'bumper' || (VIEW === 'cockpit' && has3dCab() && !(CFG.body === 'celica' && celCabOn())); }
+function lookStep(dt) {
+  if (SHOWCASE || !lookOk()) { lookReset(); return; }
+  LOOK.idle += dt;
+  if (LOOK.idle > 1) { const k = 1 - Math.exp(-dt / 0.25); LOOK.yaw -= LOOK.yaw * k; LOOK.pitch -= LOOK.pitch * k; }
+  if (Math.abs(LOOK.yaw) < 1e-4 && Math.abs(LOOK.pitch) < 1e-4) { LOOK.yaw = 0; LOOK.pitch = 0; }
+  LOOK.on = VIEW === 'cockpit' && (LOOK.yaw !== 0 || LOOK.pitch !== 0);
+  LOOK.c = Math.cos(LOOK.yaw); LOOK.s = Math.sin(LOOK.yaw);
+  LOOK.dy = Math.tan(LOOK.pitch) * F;
+}
+function lookDriving() { return !GW.on && !WK.on && !SHOWCASE && $('title').hidden && $('overlay').hidden && !PAUSED && !S.finished; }
+cv.addEventListener('mousedown', () => {
+  if (!lookDriving() || document.pointerLockElement || !cv.requestPointerLock) return;
+  try { const p = cv.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (err) {}
+});
+addEventListener('mousemove', e => {
+  if (!lookDriving() || document.pointerLockElement !== cv || !lookOk()) return;
+  const lim = VIEW === 'cockpit' ? 2.2 : Math.PI;
+  LOOK.yaw = clamp(LOOK.yaw + e.movementX * 0.0024, -lim, lim); LOOK.pitch = clamp(LOOK.pitch - e.movementY * 0.0024, -0.5, 0.45);
+  LOOK.idle = 0;
 });
 /* ---------- the story ---------- */
 // Story beats: short cutscenes (played by playIntro) at milestones in the career. Each beat has a trigger (due), its

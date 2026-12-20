@@ -40,7 +40,7 @@ function frame(now) {
 // Leaving a drive for any menu: the engine goes off, the car stops and every running noise (grinding, boost, a held
 // throttle) is cleared, so nothing keeps sounding behind the menus. Any new drive starts from a fresh state.
 function endDrive() {
-  wkStop();   // (out of walking, if you were)
+  wkStop(); lookReset();   // (out of walking, if you were; the view to the front)
   Object.assign(S, {engineOn: false, rpm: 0, cranking: 0, grinding: false, cut: false, v: 0, ww: 0, vy: 0, r: 0, thr: 0, brake: 0,
     boost: 0, sc: 0, spin: false, nos: false, finished: true});
   for (const k in KEYS) KEYS[k] = false;
@@ -49,6 +49,7 @@ function endDrive() {
   if (AU) { AU.grind.level = 0; AU.grind.kick = 0; }
 }
 function showGarage() {
+  if (document.pointerLockElement) document.exitPointerLock();   // (a menu: the mouse is needed)
   endDrive();
   if (EVT === -1) EVT = null;   // a Test Track timed run ends here
   SHOWCASE = false; document.body.classList.remove('on-title'); setMusic('menu');
@@ -69,6 +70,7 @@ function showGarage() {
   $('garage').hidden = false;
 }
 function showTitle() {
+  if (document.pointerLockElement) document.exitPointerLock();   // (a menu: the mouse is needed)
   s3Off();   // (leaving the story mode, if in it: saved, and the career's own save back next time)
   endDrive();
   // The title scene is set on the circuit, so coming back from the driving school puts the circuit back
