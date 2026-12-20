@@ -1212,6 +1212,7 @@ function updateAudio() {
     AU.sprayG.gain.setTargetAtTime(0.045 * w * clamp(Math.abs(S.v) / 14, 0.2, 1.2), t, 0.08);
   }
   AU.rainG.gain.setTargetAtTime(S.rain && !SHOWCASE && !PAUSED && !S.finished ? (snowing() ? 0.008 : 0.035) * S.rain : 0, t, 0.3);   // rain (snow: just a hush)
+  ambStep(t);   // birdsong, crickets, the city's hum, the wind
   {
     // (a horse and a buggy have no tires to squeal, and no gravel crunch under them: their hooves make the sound)
     const live = !SHOWCASE && !PAUSED && !S.finished && S.hz < 0.05 && !CFG.horse, sp = Math.abs(S.v), dirt = onDirt() && !isPlot();

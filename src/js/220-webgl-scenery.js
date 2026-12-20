@@ -686,6 +686,7 @@ function draw(dt) {
   if (!glS) drawDust();
   if (S.rain && !SHOWCASE && !(isNightMap() && nightCover(CAMX, CAMY) === 2)) drawRain(dt);
   else if (isFallMap() && !SHOWCASE) drawLeaves(dt);   // autumn leaves drifting down
+  drawBirds(dt);   // birds in the fields and overhead
   drawTodGrade();   // time of day: the colored light over everything in the world
   drawNetTags();    // online: names over the other players' cars
   if (rolled) { ctx.restore(); VIEW_PAD = 0; VIEW_ROLL = 0; }   // the cab, gauges and overlays are not rolled
