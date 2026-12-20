@@ -31548,6 +31548,7 @@ function worldLifeStep(dt) {
   }
   if (me.foot) wlPushWalker();
   townLifeStep(dt);   // and the towns' own streets and sidewalks
+  cowsStep(dt);       // and the cows in the fields
 }
 // You and a traffic car, as 400's aiHitPlayer does for a racer: two circles each, pushed apart by weight, a momentum
 // trade along the contact (a little bounce); a hard hit spins it off the road
@@ -31592,6 +31593,7 @@ function wlPushWalker() {
 // Drawing: each car through glcItem (WebGL) or the painter (Classic)
 function worldLifeItems(items, dist) {
   townLifeItems(items, dist);
+  cowsItems(items, dist);
   if (WL.s !== S) return;
   for (const c of WL.cars) {
     if (c.li < 0) continue;
@@ -32126,6 +32128,134 @@ function ambStep(t) {
       const r = Math.random();
       birdCall(r < 0.3 ? 'whistle' : r < 0.5 ? 'feebee' : r < 0.7 ? 'trill' : r < 0.95 ? 'warble' : 'caw', 25 + Math.random() * 80);
     }
+  }
+}
+
+/* ---------- Cows in the fields ---------- */
+// Herds of 3-8 cows graze the open world's farmland (and a few on the plains), on ground at least 20 m from any road.
+// Where they are is fixed by a 250 m grid (each cell seeded by its number, so a herd is always found in the same field),
+// and a herd is only made while you are within 450 m of it. Each cow wanders to a new spot near the herd's middle, grazes
+// with its head down a while, looks up, sometimes moos; a car or you on foot coming close moves it on at a trot. Three
+// coats: black and white, red with a white face, all black. Solid for your car and on foot.
+const COWS = {cells: new Map(), s: null};
+const COW_CELL = 250;
+function cowCell(i, j) {
+  const rnd = seeded(91000 + i * 7919 + j * 104729), cx = (i + 0.5) * COW_CELL, cy = (j + 0.5) * COW_CELL;
+  const z = worldZones(cx, cy), chance = z.f * 0.55 + z.p * 0.15;
+  const cell = {herd: null};
+  if (rnd() > chance || z.m > 0.3 || z.b > 0.3 || z.fl > 0.5) return cell;
+  for (let k = 0; k < 6; k++) {
+    const x = cx + (rnd() - 0.5) * COW_CELL * 0.7, y = cy + (rnd() - 0.5) * COW_CELL * 0.7;
+    if (distToRoad(x, y) < 20 || WORLD.regions.some(R => boxDist(R, x, y) < 30) || (typeof riverNear === 'function' && riverNear(x, y) && riverNear(x, y).d < 25)) continue;
+    const coat = Math.floor(rnd() * 3), n = 3 + Math.floor(rnd() * 6), cows = [];
+    for (let c = 0; c < n; c++) {
+      const a = rnd() * 6.28, r = 2 + rnd() * 9, ox = x + Math.cos(a) * r, oy = y + Math.sin(a) * r;
+      cows.push({x: ox, y: oy, h: rnd() * 6.28, tx: ox, ty: oy, st: 'graze', t: rnd() * 8, head: 1, step: 0, coat: rnd() < 0.75 ? coat : Math.floor(rnd() * 3), size: 0.9 + rnd() * 0.18});
+    }
+    cell.herd = {x, y, cows};
+    break;
+  }
+  return cell;
+}
+function cowsStep(dt) {
+  if (MAP_KIND !== 'world' || !WORLD || !WORLD.regions) return;
+  if (COWS.s !== WORLD) { COWS.s = WORLD; COWS.cells.clear(); }
+  const me = WK.on ? {x: WK.x, y: WK.y, v: 1.2, foot: true} : {x: S.x, y: S.y, v: Math.abs(S.v), foot: false};
+  // make the herds within reach, drop the far ones
+  const I = Math.floor(me.x / COW_CELL), J = Math.floor(me.y / COW_CELL);
+  let made = 0;   // (at most three new cells a step: finding open ground costs about 0.7 ms a cell)
+  for (let r = 0; r <= 2 && made < 3; r++) for (let i = I - r; i <= I + r && made < 3; i++) for (let j = J - r; j <= J + r && made < 3; j++) { const k = i + ',' + j; if (!COWS.cells.has(k)) { COWS.cells.set(k, cowCell(i, j)); made++; } }
+  for (const [k, c] of COWS.cells) { const [i, j] = k.split(',').map(Number); if (Math.abs(i - I) > 3 || Math.abs(j - J) > 3) COWS.cells.delete(k); }
+  for (const cell of COWS.cells.values()) {
+    const H = cell.herd; if (!H) continue;
+    if (Math.abs(H.x - me.x) > 600 || Math.abs(H.y - me.y) > 600) continue;
+    for (const c of H.cows) {
+      const dx = c.x - me.x, dy = c.y - me.y, d = Math.hypot(dx, dy);
+      // startled: something coming close moves it off, away, at a trot
+      if (d < (me.foot ? 3.5 : 9 + me.v * 0.4) && c.st !== 'flee' && (me.foot || me.v > 1)) {
+        c.st = 'flee'; c.t = 2.5 + Math.random() * 2; c.tx = c.x + dx / (d || 1) * 14; c.ty = c.y + dy / (d || 1) * 14;
+        if (Math.random() < 0.3) cowMoo(c, d);
+      }
+      c.t -= dt;
+      if (c.st === 'graze') {
+        c.head = approach(c.head, 1, dt * 1.5);
+        if (c.t < 0) {   // done grazing here: look up a moment, then off to a new spot near the herd's middle
+          if (Math.random() < 0.5) { c.st = 'look'; c.t = 1.5 + Math.random() * 3; if (Math.random() < 0.12) cowMoo(c, d); }
+          else { const a = Math.random() * 6.28, r = Math.random() * 12; c.tx = H.x + Math.cos(a) * r; c.ty = H.y + Math.sin(a) * r; c.st = 'walk'; }
+        }
+      } else if (c.st === 'look') {
+        c.head = approach(c.head, 0, dt * 1.5);
+        if (c.t < 0) { c.st = 'graze'; c.t = 6 + Math.random() * 14; }
+      } else {   // walking to a spot (or trotting away)
+        c.head = approach(c.head, c.st === 'flee' ? 0 : 0.2, dt * 2);
+        const ex = c.tx - c.x, ey = c.ty - c.y, e = Math.hypot(ex, ey), sp = c.st === 'flee' ? 2.6 : 0.7;
+        const want = Math.atan2(ey, ex); c.h += clamp(wrapA(want - c.h), -1.4 * dt, 1.4 * dt);
+        if (Math.abs(wrapA(want - c.h)) < 0.9) { c.x += Math.cos(c.h) * sp * dt; c.y += Math.sin(c.h) * sp * dt; c.step += sp * dt * 2.2; }
+        if (e < 0.6 || (c.st === 'flee' && c.t < 0)) { c.st = 'graze'; c.t = 5 + Math.random() * 12; }
+      }
+      // keep off each other a little (they stand close, but not inside one another)
+      for (const o of H.cows) { if (o === c) continue; const ox = c.x - o.x, oy = c.y - o.y, od = Math.hypot(ox, oy); if (od < 1.6 && od > 0.01) { c.x += ox / od * (1.6 - od) * 0.5; c.y += oy / od * (1.6 - od) * 0.5; } }
+      // solid: you on foot, or your car (pushed out as from a parked car, a softer clunk)
+      if (me.foot) { const q = wkPushRect(WK.x, WK.y, c.x, c.y, Math.cos(c.h), Math.sin(c.h), -1.15 * c.size, 1.3 * c.size, -0.38, 0.38); if (q) [WK.x, WK.y] = q; }
+      else if (d < 5 && (S.hz || 0) < 1) cowHitCar(c);
+    }
+  }
+}
+function cowHitCar(c) {
+  const cs = Math.cos(S.h), sn = Math.sin(S.h);
+  for (const end of [1.55, -1.55]) {
+    const px = S.x + cs * end, py = S.y + sn * end, dx = px - c.x, dy = py - c.y, d = Math.hypot(dx, dy), R0 = 0.95 + 0.6 * c.size;
+    if (d >= R0 || d < 0.01) continue;
+    const nx = dx / d, ny = dy / d, ov = R0 - d;
+    // the cow gives a little (it is pushed half the overlap), the car the rest
+    S.x += nx * ov * 0.6; S.y += ny * ov * 0.6; c.x -= nx * ov * 0.4; c.y -= ny * ov * 0.4;
+    let vx = S.v * cs - S.vy * sn, vy = S.v * sn + S.vy * cs;
+    const vn = vx * nx + vy * ny;
+    if (vn < 0) {
+      vx -= 1.15 * vn * nx; vy -= 1.15 * vn * ny;
+      if (vn < -1.5) { sfx('clunk'); damageBody(-vn * 0.3); cowMoo(c, 0); c.st = 'flee'; c.t = 3; c.tx = c.x - nx * 15; c.ty = c.y - ny * 15; if (vn < -5 && !S.cowTold) { S.cowTold = true; log('You hit a cow! It seems fine. Your car, less so.', 'bad'); } }
+    }
+    S.v = vx * cs + vy * sn; S.vy = -vx * sn + vy * cs; S.ww = S.v;
+  }
+}
+// A moo: a low buzzy tone that swells and sags, through two vowel-like resonances that open from "mm" to "oo"
+function cowMoo(c, d) {
+  if (!AU || !AMB.on || d > 160) return;
+  const ac = AU.c, t0 = ac.currentTime + 0.05, len = 0.9 + Math.random() * 0.7, f = (105 + Math.random() * 40) / c.size, v = 0.06 * clamp(30 / Math.max(10, d), 0.12, 1.2);
+  const o = ac.createOscillator(), f1 = ac.createBiquadFilter(), f2 = ac.createBiquadFilter(), g = ac.createGain(), mix = ac.createGain();
+  o.type = 'sawtooth';
+  o.frequency.setValueAtTime(f * 0.92, t0); o.frequency.linearRampToValueAtTime(f * 1.06, t0 + len * 0.35); o.frequency.linearRampToValueAtTime(f * 0.82, t0 + len);
+  f1.type = 'bandpass'; f1.Q.value = 3; f1.frequency.setValueAtTime(260, t0); f1.frequency.linearRampToValueAtTime(420, t0 + len * 0.4); f1.frequency.linearRampToValueAtTime(330, t0 + len);
+  f2.type = 'bandpass'; f2.Q.value = 4; f2.frequency.setValueAtTime(700, t0); f2.frequency.linearRampToValueAtTime(820, t0 + len * 0.4);
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(v, t0 + 0.18); g.gain.setValueAtTime(v, t0 + len * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t0 + len);
+  o.connect(f1); o.connect(f2); f1.connect(mix); f2.connect(mix); mix.gain.value = 1; mix.connect(g); g.connect(AMB.g);
+  o.start(t0); o.stop(t0 + len + 0.05);
+}
+const COW_COATS = [['#e8e4da', '#1b1b1b', '#e8e4da'], ['#7a3a22', '#7a3a22', '#e8e4da'], ['#1d1b1a', '#1d1b1a', '#1d1b1a']];   // body, patches, face
+function drawCow(c) {
+  const cp = {x: c.x, y: c.y, hx: Math.cos(c.h), hy: Math.sin(c.h)}, k = c.size, [bc, pc, fc] = COW_COATS[c.coat];
+  const sw = Math.sin(c.step) * 0.18, hd = c.head;   // (legs swing as it walks; the head comes down to graze)
+  queued(() => {
+    const B = (u0, u1, v0, v1, z0, z1, col) => drawBox(cp, u0 * k, u1 * k, v0 * k, v1 * k, z0 * k, z1 * k, col, tint(col, 0.08), tint(col, -0.18), null);
+    for (const [u, v, s] of [[0.75, -0.22, sw], [0.75, 0.22, -sw], [-0.75, -0.22, -sw], [-0.75, 0.22, sw]]) B(u - 0.08 + s, u + 0.08 + s, v - 0.08, v + 0.08, 0, 0.78, bc === '#e8e4da' ? '#d8d2c6' : bc);
+    B(-0.95, 0.95, -0.36, 0.36, 0.72, 1.38, bc);   // the barrel
+    if (pc !== bc) { B(-0.5, 0.1, -0.37, 0.37, 0.95, 1.36, pc); B(0.35, 0.8, -0.37, 0.37, 0.8, 1.2, pc); B(-0.9, -0.62, -0.37, 0.2, 0.9, 1.3, pc); }
+    B(-0.2, 0.2, -0.16, 0.16, 0.62, 0.74, '#e0b0a8');   // the udder
+    B(-1.02, -0.95, -0.04, 0.04, 0.55, 1.34, bc); B(-1.03, -0.96, -0.06, 0.06, 0.45, 0.6, '#2a2420');   // the tail and its tuft
+    // neck and head: level and forward looking up, down at the grass grazing
+    const hz = 1.25 - hd * 0.85, hu = 1.05 + hd * 0.25;
+    B(0.85, 1.12, -0.18, 0.18, Math.min(hz + 0.05, 1.1), 1.32, bc);
+    B(hu, hu + 0.48, -0.17, 0.17, hz - 0.12, hz + 0.24, fc);
+    B(hu + 0.38, hu + 0.52, -0.15, 0.15, hz - 0.12, hz + 0.04, '#d8a89a');   // the muzzle
+    B(hu + 0.02, hu + 0.12, -0.3, 0.3, hz + 0.14, hz + 0.22, bc === '#1d1b1a' ? '#1d1b1a' : pc);   // the ears
+  });
+}
+function cowsItems(items, dist) {
+  if (MAP_KIND !== 'world' || COWS.s !== WORLD) return;
+  const far = LOWG() ? 120 : 220;
+  for (const cell of COWS.cells.values()) {
+    const H = cell.herd; if (!H || Math.abs(H.x - CAMX) > far + 20 || Math.abs(H.y - CAMY) > far + 20) continue;
+    for (const c of H.cows) { const d = dist(c.x, c.y); if (d < far) glcItem(items, d, c.x, c.y, () => drawCow(c)); }
   }
 }
 /* ---------- Test Track timed runs and ghosts ---------- */

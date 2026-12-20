@@ -156,6 +156,7 @@ function worldLifeStep(dt) {
   }
   if (me.foot) wlPushWalker();
   townLifeStep(dt);   // and the towns' own streets and sidewalks
+  cowsStep(dt);       // and the cows in the fields
 }
 // You and a traffic car, as 400's aiHitPlayer does for a racer: two circles each, pushed apart by weight, a momentum
 // trade along the contact (a little bounce); a hard hit spins it off the road
@@ -200,6 +201,7 @@ function wlPushWalker() {
 // Drawing: each car through glcItem (WebGL) or the painter (Classic)
 function worldLifeItems(items, dist) {
   townLifeItems(items, dist);
+  cowsItems(items, dist);
   if (WL.s !== S) return;
   for (const c of WL.cars) {
     if (c.li < 0) continue;
