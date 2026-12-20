@@ -506,3 +506,148 @@ function drawWindowLights() {
   ctx.restore();
 }
 const WIN_PATH = {warm: [], cool: []};
+
+/* ---------- Street lamps in the open world's towns ---------- */
+// Cobra-head lamps on 6.6 m poles along the streets of Maple Grove (every 42 m, sides taking turns), Willow Bend (46 m)
+// and Downtown (30 m, both sides). By day they just stand there; in the evening and at night the head glows (a glow
+// sprite after the time-of-day grade, hidden when a building stands in the way) and throws a warm pool of light on the
+// road (painted with the headlight beams, under everything standing on the ground). One lamp in 25 is out, one in 40
+// flickers. Poles are solid, for your car and on foot.
+const SLAMP = {W: null, list: [], grid: new Map(), f: 0};
+function slampBuild() {
+  if (SLAMP.W === WORLD) return SLAMP;
+  SLAMP.W = WORLD; SLAMP.list = []; SLAMP.grid = new Map();
+  const T = townLines(), rnd = seeded(8282);
+  for (const town of T.towns) {
+    const kind = town.R.kind, sp = kind === 'city' ? 30 : kind === 'suburb' ? 42 : 46, both = kind === 'city';
+    for (const line of town.lines) {
+      const L = line.cum[line.cum.length - 1];
+      let k = 0;
+      for (let u = sp / 2; u < L - 4; u += sp, k++) {
+        if (line.nodes.some(n => Math.abs(n.u - u) < 9)) continue;   // (none in a junction)
+        const p = wlAt(line, u), o = line.rw + 0.55;
+        for (const side of both ? [1, -1] : [k % 2 ? 1 : -1]) {
+          const nx = -p.dy * side, ny = p.dx * side, x = p.x + nx * o, y = p.y + ny * o;
+          if (SLAMP.list.some(q => Math.abs(q.x - x) < 6 && Math.abs(q.y - y) < 6)) continue;   // (where two streets' lamps meet)
+          const r = rnd(), Lm = {x, y, ax: -nx, ay: -ny, z: elev(x, y), out: r < 0.04, flick: r > 0.975, vis: true, f: -9};
+          SLAMP.list.push(Lm);
+          const key = Math.floor(x / 32) + ',' + Math.floor(y / 32);
+          (SLAMP.grid.get(key) || SLAMP.grid.set(key, []).get(key)).push(Lm);
+        }
+      }
+    }
+  }
+  return SLAMP;
+}
+const slampLit = () => !SHOWCASE && (isDark() || isDusk());
+function slampOn(L) { return !L.out && (!L.flick || Math.sin(performance.now() * 0.013 + L.x) + Math.sin(performance.now() * 0.031 + L.y) > -0.9); }
+function drawLampPost(L) {
+  const cp = {x: L.x, y: L.y, hx: L.ax, hy: L.ay}, lit = slampLit() && slampOn(L), head = lit ? '#fff4d0' : '#c8c8c0';
+  queued(() => {
+    drawBox(cp, -0.16, 0.16, -0.16, 0.16, 0, 0.5, '#8a8a86', '#9a9a96', '#767672', null);   // the base
+    drawBox(cp, -0.07, 0.07, -0.07, 0.07, 0.5, 6.6, '#7c8084', '#8e9296', '#686c70', null);   // the pole
+    drawBox(cp, 0, 1.75, -0.05, 0.05, 6.5, 6.62, '#7c8084', '#8e9296', '#686c70', null);   // the arm
+    drawBox(cp, 1.3, 2.05, -0.17, 0.17, 6.42, 6.6, '#6e7276', '#80848a', '#5c6064', null);   // the head
+    drawBox(cp, 1.38, 1.98, -0.13, 0.13, 6.36, 6.42, head, head, head, null);   // its lens, underneath
+  });
+}
+function slampItems(items, dist) {
+  if (MAP_KIND !== 'world' || !WORLD || !WORLD.regions) return;
+  const W = slampBuild(), far = LOWG() ? 140 : 260, c0 = Math.floor((CAMX - far) / 32), c1 = Math.floor((CAMX + far) / 32), r0 = Math.floor((CAMY - far) / 32), r1 = Math.floor((CAMY + far) / 32);
+  for (let i = c0; i <= c1; i++) for (let j = r0; j <= r1; j++) {
+    const list = W.grid.get(i + ',' + j); if (!list) continue;
+    for (const L of list) { const d = dist(L.x, L.y); if (d < far) glcItem(items, d, L.x, L.y, () => drawLampPost(L)); }
+  }
+}
+// The pools of light on the road (from drawHeadBeams: before anything is drawn on the ground, and again after the grade)
+function slampPools(post) {
+  if (MAP_KIND !== 'world' || !WORLD || !WORLD.regions || !isDark()) return;
+  const W = slampBuild(), far = LOWG() ? 45 : 75, c = Math.cos(CAMYAW), s = Math.sin(CAMYAW), N = LOWG() ? 12 : 20;
+  ctx.save();
+  ctx.globalCompositeOperation = post ? 'lighter' : 'color-dodge';
+  for (let i = Math.floor((CAMX - far) / 32); i <= Math.floor((CAMX + far) / 32); i++) for (let j = Math.floor((CAMY - far) / 32); j <= Math.floor((CAMY + far) / 32); j++) {
+    const list = W.grid.get(i + ',' + j); if (!list) continue;
+    for (const L of list) {
+      if (!slampOn(L)) continue;
+      const cx = L.x + L.ax * 1.7, cy = L.y + L.ay * 1.7, d = Math.hypot(cx - CAMX, cy - CAMY);
+      if (d > far || (cx - CAMX) * c + (cy - CAMY) * s < -12) continue;
+      const fade = 1 - smooth01(far * 0.6, far, d), rad = 10;
+      // the outline is the true circle on the ground; the falloff inside it is a radial gradient laid on the ground
+      // through the projection's local slope at the middle (so it never shows as rings)
+      const C = proj(cx, cy, 0.02), X = proj(cx + 2, cy, 0.02), Y = proj(cx, cy + 2, 0.02);
+      if (!C || !X || !Y) continue;
+      ctx.beginPath();
+      let ok = true;
+      for (let k = 0; k < N; k++) {
+        const t = k / N * 6.2832, q = proj(cx + Math.cos(t) * rad, cy + Math.sin(t) * rad, 0.02);
+        if (!q) { ok = false; break; }
+        if (k) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]);
+      }
+      if (!ok) continue;
+      ctx.closePath();
+      ctx.save();
+      ctx.transform((X[0] - C[0]) / 2, (X[1] - C[1]) / 2, (Y[0] - C[0]) / 2, (Y[1] - C[1]) / 2, C[0], C[1]);
+      ctx.globalAlpha = (post ? 0.1 : 0.55) * fade;
+      ctx.fillStyle = post ? slampGrad(1) : slampGrad(0);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+}
+// The pool's falloff, in meters from the lamp (made once per drawing context)
+function slampGrad(post) {
+  const key = post ? 'gp' : 'g0';
+  if (SLAMP[key] && SLAMP[key].ctx === ctx) return SLAMP[key].g;
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 10), col = post ? '255,214,150' : '214,190,128';
+  g.addColorStop(0, `rgba(${col},1)`); g.addColorStop(0.3, `rgba(${col},0.75)`); g.addColorStop(0.6, `rgba(${col},0.32)`); g.addColorStop(0.85, `rgba(${col},0.08)`); g.addColorStop(1, `rgba(${col},0)`);
+  SLAMP[key] = {ctx, g};
+  return g;
+}
+// The heads' glow, queued for drawLampQueue (from drawTodGrade, after the grade)
+function slampGlows() {
+  if (MAP_KIND !== 'world' || !WORLD || !WORLD.regions || !slampLit()) return;
+  const W = slampBuild(), far = LOWG() ? 140 : 240, a = isDark() ? 1 : 0.55;
+  W.f++;
+  for (let i = Math.floor((CAMX - far) / 32); i <= Math.floor((CAMX + far) / 32); i++) for (let j = Math.floor((CAMY - far) / 32); j <= Math.floor((CAMY + far) / 32); j++) {
+    const list = W.grid.get(i + ',' + j); if (!list) continue;
+    for (const L of list) {
+      if (!slampOn(L)) continue;
+      const hx = L.x + L.ax * 1.68, hy = L.y + L.ay * 1.68, d = Math.hypot(hx - CAMX, hy - CAMY);
+      if (d > far) continue;
+      if (W.f - L.f > 5 || (W.f & 3) === (L.out ? 0 : Math.floor(L.x) & 3)) { L.vis = !winBlocked(hx, hy, L.z + 6.38, null); L.f = W.f; }
+      if (!L.vis) continue;
+      LAMP_Q.push({x: hx, y: hy, z: 6.36, rad: 1.6, r: 255, g: 196, b: 120, a: 0.85 * a});
+    }
+  }
+}
+// Solid poles: your car's two circles against each one, as Willow Bend's tree trunks; and on foot
+function slampStep() {
+  if (MAP_KIND !== 'world' || !WORLD || !WORLD.regions) return;
+  const W = slampBuild();
+  if (WK.on) {
+    const list = W.grid.get(Math.floor(WK.x / 32) + ',' + Math.floor(WK.y / 32));
+    if (list) for (const L of list) { const q = wkPushRect(WK.x, WK.y, L.x, L.y, L.ax, L.ay, -0.12, 0.12, -0.12, 0.12); if (q) [WK.x, WK.y] = q; }
+    return;
+  }
+  if (S.hz > 1) return;
+  const c = Math.cos(S.h), s = Math.sin(S.h);
+  for (const end of [1.55, -1.55]) {
+    const px = S.x + c * end, py = S.y + s * end, list = W.grid.get(Math.floor(px / 32) + ',' + Math.floor(py / 32));
+    if (!list) continue;
+    for (const L of list) {
+      const dx = px - L.x, dy = py - L.y, d = Math.hypot(dx, dy) || 0.01, over = 0.12 + 0.95 - d;
+      if (over <= 0) continue;
+      const nx = dx / d, ny = dy / d;
+      S.x += nx * over; S.y += ny * over;
+      let vx = S.v * c - S.vy * s, vy = S.v * s + S.vy * c;
+      const vn = vx * nx + vy * ny;
+      if (vn < 0) {
+        vx -= 1.2 * vn * nx; vy -= 1.2 * vn * ny;
+        S.r += clamp(end * (nx * s - ny * c) * vn * 0.12, -1.5, 1.5);
+        if (vn < -1.5) { sfx('clunk'); damageBody(-vn * 0.5); if (vn < -6) log('Into a lamp post!', 'bad'); }
+      }
+      S.v = vx * c + vy * s; S.vy = -vx * s + vy * c; S.ww = S.v;
+    }
+  }
+}

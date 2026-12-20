@@ -560,6 +560,7 @@ function drawHeadBeams(post) {
   const tun = isNightMap() && nightCover(S.x, S.y);
   if (ownLightsLit()) { const L = lampSpots(CFG.body); drawBeam(S.x, S.y, S.h, L.fr, L.hv, tun ? 1.35 : 1, post); }
   for (const t of S.ntr || []) if (!t.wreck && t.d < 90 && t.x !== undefined) drawBeam(t.x, t.y, t.h, 2, 0.7, 0.7, post);
+  slampPools(post);   // (the open world's street lamps, 366)
   if (EVT !== null && RX && RX.ais) for (const ai of RX.ais) { const p = aiPose(ai); if (Math.hypot(p.x - CAMX, p.y - CAMY) < 90) drawBeam(p.x, p.y, p.h, 2, 0.7, 0.75, post); }
   // the open world's traffic, on the county roads and in the towns (365), the nearest few
   if (MAP_KIND === 'world' && typeof WL !== 'undefined') {
