@@ -364,7 +364,7 @@ function cowsItems(items, dist) {
 }
 
 /* ---------- Lit windows in the evening and at night ---------- */
-// The houses of Maple Grove and Willow Bend show lit windows once it gets dark: about 55% of the windows on each
+// The houses of Maple Grove and Willow Bend (and Downtown's offices, below) show lit windows once it gets dark: about 55% of the windows on each
 // house's front (warm lamplight, now and then the blue of a television), painted over the time of day's grade like the
 // car lamps so they stay bright: a pane with its cross bars and a soft glow round it. Only windows facing the camera
 // within 110 m, and only when nothing stands between: the line of sight is stepped every 2.5 m against the houses'
@@ -377,22 +377,40 @@ function winBuild() {
   const off = kind => { if (MAP_KIND === kind) return [0, 0]; if (MAP_KIND !== 'world' || !WORLD || !WORLD.regions) return null; const R = WORLD.regions.find(r => r.kind === kind); return R ? [R.ox, R.oy] : null; };
   const rnd = seeded(2468);
   const addRect = (H, rects) => {
-    for (const r of rects) H.rects.push(r);
-    const k0 = Math.floor((H.x - 12) / 16), k1 = Math.floor((H.x + 12) / 16), j0 = Math.floor((H.y - 12) / 16), j1 = Math.floor((H.y + 12) / 16);
+    let R = 0;   // (filed in every grid cell its footprint can reach: offices run to 50 m wide)
+    for (const r of rects) { H.rects.push(r); R = Math.max(R, Math.hypot(Math.max(-r[0], r[1]), Math.max(-r[2], r[3]))); }
+    const k0 = Math.floor((H.x - R) / 16), k1 = Math.floor((H.x + R) / 16), j0 = Math.floor((H.y - R) / 16), j1 = Math.floor((H.y + R) / 16);
     for (let i = k0; i <= k1; i++) for (let j = j0; j <= j1; j++) { const k = i + ',' + j; if (!WINL.grid.has(k)) WINL.grid.set(k, []); const L = WINL.grid.get(k); if (!L.includes(H)) L.push(H); }
   };
   const lit = () => rnd() < 0.55 ? (rnd() < 0.12 ? [140, 170, 255] : [255, 196 + Math.floor(rnd() * 30), 110 + Math.floor(rnd() * 40)]) : null;
   const o1 = off('suburb');
   if (o1 && typeof SUBURB !== 'undefined') for (const h of SUBURB.houses) {
-    const H = {x: h.x + o1[0], y: h.y + o1[1], hx: h.dx, hy: h.dy, rects: [], wins: []};
+    const H = {x: h.x + o1[0], y: h.y + o1[1], hx: h.dx, hy: h.dy, rects: [], wins: [], cols: []};
     H.base = elev(H.x, H.y);
     for (const u of [-2.6, 2.6]) { const c = lit(); if (c) H.wins.push({u0: u - 0.8, u1: u + 0.8, v: -3.56, z0: 1.2, z1: 2.2, c}); }
     addRect(H, h.garage ? [[-4, 4, -3.5, 3.5], [4, 7.6, -3, 3]] : [[-4, 4, -3.5, 3.5]]);
     WINL.houses.push(H);
   }
+  // Downtown's offices: the shopfront lit at street level, and the window bands cut into bays 2.6 m wide, each floor's
+  // bay lit or not (a building's own share, 20-60%; a few cooler office whites among the warm ones)
+  const o3 = off('city');
+  if (o3 && typeof CITY !== 'undefined') for (const b of CITY.buildings) {
+    const hw = b.w / 2, hd = b.d / 2, H = {x: b.x + o3[0], y: b.y + o3[1], hx: b.dx, hy: b.dy, rects: [], wins: [], cols: [], v: -hd - 0.22};
+    H.base = elev(H.x, H.y);
+    const share = 0.2 + rnd() * 0.4, cool = rnd() < 0.5;
+    const n = Math.max(1, Math.round(b.w / 2.6)), bw = b.w / n;
+    for (let i = 0; i < n; i++) {
+      const u0 = -hw + i * bw + 0.25, u1 = -hw + (i + 1) * bw - 0.25, ws = [];
+      for (let z = 5.5; z < b.h - 1.5; z += 3.5) if (rnd() < share) ws.push(z);
+      H.cols.push({u0, u1, ws, cool: cool && rnd() < 0.6, k: i & 3, vis: false, f: -9});
+    }
+    if (rnd() < 0.75) H.wins.push({u0: -hw + 0.3, u1: hw - 0.3, v: -hd - 0.22, z0: 0.4, z1: 3.3, c: [255, 225, 170], shop: true});
+    addRect(H, [[-hw, hw, -hd, hd]]);
+    WINL.houses.push(H);
+  }
   const o2 = off('willow');
   if (o2 && typeof willowData === 'function') for (const h of willowData().houses) {
-    const H = {x: h.x + o2[0], y: h.y + o2[1], hx: h.dx, hy: h.dy, rects: [], wins: []};
+    const H = {x: h.x + o2[0], y: h.y + o2[1], hx: h.dx, hy: h.dy, rects: [], wins: [], cols: []};
     H.base = elev(H.x, H.y);
     let main = h.rects[0];
     for (const r of h.rects) if ((r[1] - r[0]) * (r[3] - r[2]) > (main[1] - main[0]) * (main[3] - main[2])) main = r;
@@ -410,9 +428,9 @@ function winBuild() {
 function winBlocked(px, py, pz, own) {
   const dx = CAMX - px, dy = CAMY - py, d = Math.hypot(dx, dy), ux = dx / d, uy = dy / d;
   const me = VIEW !== 'cockpit' && !WK.on, cs = Math.cos(S.h), sn = Math.sin(S.h), P = TL.parked && TL.s === S ? TL.parked.grid : null;
-  for (let t = 1.2; t < d - 0.5; t += 1.25) {
+  for (let t = 1.2; t < d - 0.5; t += Math.max(1.25, Math.min(4, (d - t) * 0.08))) {   // (finer near the eye, where cars stand in the way)
     const x = px + ux * t, y = py + uy * t, z = pz + (CAMZ - pz) * t / d, k = Math.floor(x / 16) + ',' + Math.floor(y / 16), L = WINL.grid.get(k);
-    if (L && t % 2.5 < 1.25) for (const H of L) {
+    if (L) for (const H of L) {
       const ex = x - H.x, ey = y - H.y, u = ex * H.hx + ey * H.hy, v = -ex * H.hy + ey * H.hx;
       for (const r of H.rects) if (u > r[0] && u < r[1] && v > r[2] && v < r[3]) { if (H !== own || t > 2) return true; }
     }
@@ -428,16 +446,31 @@ function winBlocked(px, py, pz, own) {
 function drawWindowLights() {
   const tod = todNow();
   if (SHOWCASE || !(tod === 'night' || tod === 'evening') || isNightMap()) return;
-  if (MAP_KIND !== 'world' && MAP_KIND !== 'suburb' && MAP_KIND !== 'willow') return;
+  if (MAP_KIND !== 'world' && MAP_KIND !== 'suburb' && MAP_KIND !== 'willow' && MAP_KIND !== 'city') return;
   const W = winBuild(); if (!W.houses.length) return;
-  const c = Math.cos(CAMYAW), s = Math.sin(CAMYAW), far = LOWG() ? 70 : 110, a = tod === 'night' ? 1 : 0.6;
+  W.f = (W.f || 0) + 1;
+  const c = Math.cos(CAMYAW), s = Math.sin(CAMYAW), far = LOWG() ? 70 : 110, farO = LOWG() ? 140 : 240, a = tod === 'night' ? 1 : 0.6;
+  const warm = WIN_PATH.warm, cool = WIN_PATH.cool; warm.length = 0; cool.length = 0;
   const P = (x, y, z) => { const dx = x - CAMX, dy = y - CAMY, f = dx * c + dy * s; if (f < 0.5) return null; return [VW / 2 + (dy * c - dx * s) * F / f, HOR + (CAMZ - z) * F / f, f]; };
   ctx.save();
   for (const H of W.houses) {
-    if (Math.abs(H.x - CAMX) > far || Math.abs(H.y - CAMY) > far) continue;
+    const reach = H.cols.length ? farO : far;
+    if (Math.abs(H.x - CAMX) > reach || Math.abs(H.y - CAMY) > reach) continue;
     const ex = CAMX - H.x, ey = CAMY - H.y;
     if (-ex * H.hy + ey * H.hx > -2) continue;   // (the camera must be out in front of the house)
-    const fwd = -ex * c - ey * s; if (fwd < -5) continue;   // (behind the camera)
+    const fwd = -ex * c - ey * s; if (fwd < -5 - (H.cols.length ? 30 : 0)) continue;   // (behind the camera)
+    // an office's window columns: one sight test per column (at its first floor), the panes gathered by color
+    for (const col of H.cols) {
+      if (!col.ws.length) continue;
+      const um = (col.u0 + col.u1) / 2, wx = H.x + H.hx * um - H.hy * H.v, wy = H.y + H.hy * um + H.hx * H.v;
+      const q0 = P(H.x + H.hx * col.u0 - H.hy * H.v, H.y + H.hy * col.u0 + H.hx * H.v, H.base), q1 = P(H.x + H.hx * col.u1 - H.hy * H.v, H.y + H.hy * col.u1 + H.hx * H.v, H.base);
+      if (!q0 || !q1 || Math.max(q0[0], q1[0]) < -10 || Math.min(q0[0], q1[0]) > VW + 10) continue;
+      // (the sight test is kept four frames, each column on its own frame of the four, so the work is spread out)
+      if (WINL.f - col.f > 3 || (WINL.f & 3) === col.k) { col.vis = !winBlocked(wx, wy, H.base + col.ws[0] + 0.7, H); col.f = WINL.f; }
+      if (!col.vis) continue;
+      const L = col.cool ? cool : warm, k0 = F / q0[2], k1 = F / q1[2], y0 = HOR + (CAMZ - H.base) * k0, y1 = HOR + (CAMZ - H.base) * k1;
+      for (const z of col.ws) L.push(q0[0], y0 - z * k0, q1[0], y1 - z * k1, q1[0], y1 - (z + 1.4) * k1, q0[0], y0 - (z + 1.4) * k0);
+    }
     for (const w of H.wins) {
       const um = (w.u0 + w.u1) / 2, wx = H.x + H.hx * um - H.hy * w.v, wy = H.y + H.hy * um + H.hx * w.v;
       if (Math.hypot(wx - CAMX, wy - CAMY) > far) continue;
@@ -462,5 +495,14 @@ function drawWindowLights() {
       ctx.drawImage(lampSprite(r, g, b), cx - R, cy - R, R * 2, R * 2);
     }
   }
+  // the offices' panes, one fill per color
+  ctx.globalCompositeOperation = 'source-over';
+  for (const [L, col] of [[warm, '#ffd890'], [cool, '#cfe0ff']]) {
+    if (!L.length) continue;
+    ctx.globalAlpha = 0.85 * a; ctx.fillStyle = col; ctx.beginPath();
+    for (let i = 0; i < L.length; i += 8) { ctx.moveTo(L[i], L[i + 1]); ctx.lineTo(L[i + 2], L[i + 3]); ctx.lineTo(L[i + 4], L[i + 5]); ctx.lineTo(L[i + 6], L[i + 7]); ctx.closePath(); }
+    ctx.fill();
+  }
   ctx.restore();
 }
+const WIN_PATH = {warm: [], cool: []};
