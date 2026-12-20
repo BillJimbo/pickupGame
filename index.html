@@ -31545,6 +31545,7 @@ function worldLifeStep(dt) {
     if (!me.foot && dMe < 8) wlHit(c);
   }
   if (me.foot) wlPushWalker();
+  townLifeStep(dt);   // and the towns' own streets and sidewalks
 }
 // You and a traffic car, as 400's aiHitPlayer does for a racer: two circles each, pushed apart by weight, a momentum
 // trade along the contact (a little bounce); a hard hit spins it off the road
@@ -31588,6 +31589,7 @@ function wlPushWalker() {
 }
 // Drawing: each car through glcItem (WebGL) or the painter (Classic)
 function worldLifeItems(items, dist) {
+  townLifeItems(items, dist);
   if (WL.s !== S) return;
   for (const c of WL.cars) {
     if (c.li < 0) continue;
@@ -31595,6 +31597,206 @@ function worldLifeItems(items, dist) {
     if (d > 420) continue;
     glcItem(items, d, c.x, c.y, () => drawOther(c.body, c.x, c.y, c.h, c.paint));
   }
+}
+
+/* ---------- Town life: cars in the towns' own streets, and people on the sidewalks ---------- */
+// Maple Grove, Downtown and Willow Bend get their own traffic and pedestrians while you are near them. Each town's streets
+// become polylines in world coordinates (`TL.lines`: Maple Grove's and Downtown's straight grid streets, Willow Bend's
+// curving ones), with junctions where two lines cross or one ends on another (`nodes`). A car passing a junction turns
+// onto the other street now and then (always at a T, since its own street ends there), turns round at a dead end or a
+// cul-de-sac, gives way when another car is already in the junction, and otherwise drives like the county traffic. People
+// walk the sidewalks at a stroll, stop now and then, turn back at the ends, and step out of the way of a car.
+const TL = {W: null, lines: [], towns: [], cars: [], peds: [], s: null};
+function townLines() {
+  if (TL.W === WORLD) return TL;
+  TL.W = WORLD; TL.lines = []; TL.towns = []; TL.cars = []; TL.peds = [];
+  for (const R of WORLD.regions) {
+    if (R.kind !== 'suburb' && R.kind !== 'city' && R.kind !== 'willow') continue;
+    const first = TL.lines.length, side = R.kind === 'suburb' ? R.rw + 1.6 : R.kind === 'city' ? R.rw + 2 : R.rw + 2.2;
+    const polys = R.kind === 'willow' ? WB_LINES.filter(L => !L.bare).map(L => L.pl) : (R.kind === 'city' ? CITY_SEGS : SUBURB_SEGS).map(([ax, ay, bx, by]) => [[ax, ay], [bx, by]]);
+    for (const pl of polys) {
+      const pts = pl.map(([x, y]) => [x + R.ox, y + R.oy]);
+      TL.lines.push({pts, closed: false, rw: R.rw, walk: side, town: TL.towns.length, nodes: []});
+    }
+    TL.towns.push({R, box: R.box, lines: TL.lines.slice(first)});
+  }
+  // the junctions: line pieces that cross, and a line's end lying on another line
+  const L = TL.lines;
+  L.forEach(a => wlCum(a));
+  const near = (P, b) => {   // the nearest point of line b to P: {d, u}
+    let best = {d: 1e9, u: 0}; const c = b.cum;
+    for (let k = 0; k + 1 < b.pts.length; k++) {
+      const [ax, ay] = b.pts[k], [bx, by] = b.pts[k + 1], len = c[k + 1] - c[k] || 0.01, dx = (bx - ax) / len, dy = (by - ay) / len;
+      const t = clamp((P[0] - ax) * dx + (P[1] - ay) * dy, 0, len), d = Math.hypot(ax + dx * t - P[0], ay + dy * t - P[1]);
+      if (d < best.d) best = {d, u: c[k] + t};
+    }
+    return best;
+  };
+  for (let i = 0; i < L.length; i++) for (let j = 0; j < L.length; j++) {
+    if (i === j || L[i].town !== L[j].town) continue;
+    const a = L[i], b = L[j];
+    // ends of a on b (a T, or a grid street's end at the corner)
+    for (const [P, u] of [[a.pts[0], 0], [a.pts[a.pts.length - 1], a.cum[a.cum.length - 1]]]) {
+      const n = near(P, b); if (n.d < 7) a.nodes.push({u, li: j, u2: n.u, x: P[0], y: P[1]});
+    }
+    // crossings in the middle (straight grid streets): every piece of a against every piece of b
+    if (i < j) for (let k = 0; k + 1 < a.pts.length; k++) for (let m = 0; m + 1 < b.pts.length; m++) {
+      const [p, q] = [a.pts[k], a.pts[k + 1]], [r, s] = [b.pts[m], b.pts[m + 1]];
+      const d = (q[0] - p[0]) * (s[1] - r[1]) - (q[1] - p[1]) * (s[0] - r[0]); if (Math.abs(d) < 1e-6) continue;
+      const t = ((r[0] - p[0]) * (s[1] - r[1]) - (r[1] - p[1]) * (s[0] - r[0])) / d, w = ((r[0] - p[0]) * (q[1] - p[1]) - (r[1] - p[1]) * (q[0] - p[0])) / d;
+      if (t < 0.001 || t > 0.999 || w < 0.001 || w > 0.999) continue;
+      const x = p[0] + (q[0] - p[0]) * t, y = p[1] + (q[1] - p[1]) * t, ua = a.cum[k] + (a.cum[k + 1] - a.cum[k]) * t, ub = b.cum[m] + (b.cum[m + 1] - b.cum[m]) * w;
+      a.nodes.push({u: ua, li: j, u2: ub, x, y}); b.nodes.push({u: ub, li: i, u2: ua, x, y});
+    }
+  }
+  for (const a of L) a.nodes.sort((p, q) => p.u - q.u);
+  return TL;
+}
+const TL_LEN = a => a.cum[a.cum.length - 1];
+function tlPose(c) {
+  const a = TL.lines[c.li], p = wlAt(a, c.u), dx = p.dx * c.dir, dy = p.dy * c.dir;
+  c.x = p.x - dy * c.lane; c.y = p.y + dx * c.lane; c.h = Math.atan2(dy, dx); c.fx = dx; c.fy = dy;
+  const T = c.turn;
+  if (T) { const k = Math.min(1, T.t / T.dur), e = k * k * (3 - 2 * k); c.x = T.x + (c.x - T.x) * e; c.y = T.y + (c.y - T.y) * e; c.h = T.h + wrapA(c.h - T.h) * e; c.fx = Math.cos(c.h); c.fy = Math.sin(c.h); }
+}
+const PED_SHIRTS = ['#c4302b', '#2f6fd0', '#e8e4da', '#3a7a3c', '#e0a43a', '#6b3fa0', '#1b1b1b', '#d86a9a', '#7a8a96', '#b85a2a'];
+const PED_PANTS = ['#2a3550', '#1b1b1b', '#5a4a3a', '#7a7468', '#3a4a5a', '#c8b89a'];
+const PED_SKIN = ['#f0c8a0', '#d9a77a', '#b07a50', '#7a4f30', '#5a3820', '#e8b890'];
+const PED_HAIR = ['#2a1d14', '#5a3a1e', '#c8a060', '#1b1b1b', '#8a8a8a', '#7a3018'];
+const tlPick = A => A[Math.floor(Math.random() * A.length)];
+// A town to fill: the nearest within 700 m of you (its box), or null
+function tlTown(me) { let best = null, bd = 700; for (const T of TL.towns) { const d = boxDist(T.R, me.x, me.y); if (d < bd) { bd = d; best = T; } } return best; }
+function tlSpawnCar(c, T, me) {
+  for (let tries = 0; tries < 30; tries++) {
+    const a = T.lines[Math.floor(Math.random() * T.lines.length)], li = TL.lines.indexOf(a), u = Math.random() * TL_LEN(a), p = wlAt(a, u);
+    const d = Math.hypot(p.x - me.x, p.y - me.y);
+    if (d < 70 && tries < 25) continue;
+    const body = tlPick(NIGHT_TRAFFIC_CARS.filter(b => CARS[b])), R = ROSTER.find(r => r.body === body), paints = PAINTS.filter(q => q[1]);
+    Object.assign(c, {li, u, dir: Math.random() < 0.5 ? 1 : -1, lane: Math.min(1.9, a.rw * 0.47), v: 8, cruise: 10 + Math.random() * 3.5, wreck: null, wait: 0, hit: 0, turn: null, town: T,
+      body, paint: Math.random() < 0.5 && R ? R.paint : tlPick(paints)[1], kg: CARS[body].mass || 1400, w: wkFoot(body).w, Lh: (f => (f.u1 - f.u0) / 2)(wkFoot(body))});
+    tlPose(c); return;
+  }
+  c.li = -1;
+}
+function tlSpawnPed(p, T, me, first) {
+  // somewhere on a street 40-180 m from you (anywhere in that ring on the first fill, else out of view where it can),
+  // so the sidewalks round you stay busy however big the town is
+  let a = null, u = 0;
+  for (let k = 0; k < 40; k++) {
+    const b = T.lines[Math.floor(Math.random() * T.lines.length)], w = Math.random() * TL_LEN(b), q = wlAt(b, w), d = Math.hypot(q.x - me.x, q.y - me.y);
+    if (d < 40 || d > 180) continue;
+    if (!first && k < 30 && ((q.x - me.x) * Math.cos(S.h) + (q.y - me.y) * Math.sin(S.h)) / d > 0.5 && d < 120) continue;   // (not popping up right in view)
+    a = b; u = w; break;
+  }
+  if (!a) { a = T.lines[Math.floor(Math.random() * T.lines.length)]; u = Math.random() * TL_LEN(a); }
+  Object.assign(p, {li: TL.lines.indexOf(a), u, dir: Math.random() < 0.5 ? 1 : -1, side: Math.random() < 0.5 ? 1 : -1, off: 0,
+    v: 1.05 + Math.random() * 0.55, ph: Math.random() * 6.28, stop: 0, town: T, tall: 1.6 + Math.random() * 0.25,
+    shirt: tlPick(PED_SHIRTS), pants: tlPick(PED_PANTS), skin: tlPick(PED_SKIN), hair: tlPick(PED_HAIR), hat: Math.random() < 0.2 ? tlPick(['#c4302b', '#2a3550', '#e8e4da', '#1b1b1b']) : null});
+  p.walk = TL.lines[p.li].walk; p.x = undefined;
+}
+function townLifeStep(dt) {
+  if (MAP_KIND !== 'world' || !WORLD || !WORLD.regions) return;
+  townLines();
+  if (TL.s !== S) { TL.s = S; TL.cars = []; TL.peds = []; }
+  const me = wlMe(), T = tlTown(me);
+  if (!T) { TL.cars.length = 0; TL.peds.length = 0; return; }
+  const city = T.R.kind === 'city', NC = LOWG() ? 5 : city ? 12 : 10, NP = LOWG() ? (city ? 16 : 10) : city ? 36 : 22;   // (downtown is busier)
+  if (TL.cars.length && TL.cars[0].town !== T) { TL.cars = []; TL.peds = []; }   // (another town: start over)
+  while (TL.cars.length < NC) { const c = {}; tlSpawnCar(c, T, me); TL.cars.push(c); }
+  while (TL.peds.length < NP) { const p = {}; tlSpawnPed(p, T, me, true); TL.peds.push(p); }
+  for (const c of TL.cars) {
+    if (c.li < 0) { tlSpawnCar(c, T, me); continue; }
+    const dMe = Math.hypot(c.x - me.x, c.y - me.y);
+    c.hit = Math.max(0, c.hit - dt);
+    if (c.wreck) { const w = c.wreck, k = Math.exp(-1.4 * dt); c.x += w.vx * dt; c.y += w.vy * dt; c.h += w.spin * dt; w.vx *= k; w.vy *= k; w.spin *= k; w.t -= dt; if (w.t <= 0 && dMe > 80) tlSpawnCar(c, T, me); continue; }
+    const a = TL.lines[c.li], len = TL_LEN(a);
+    const k = wlBendT(c);
+    let want = k > 1e-4 ? Math.min(c.cruise, Math.sqrt(2.5 / k)) : c.cruise;
+    for (const o of TL.cars) {   // the car ahead in its lane
+      if (o === c || o.li !== c.li || o.wreck || o.dir !== c.dir) continue;
+      const gap = (o.u - c.u) * c.dir - c.Lh - o.Lh;
+      if (gap > -c.Lh && gap < 30) want = Math.min(want, gap < 2.5 ? 0 : o.v + (gap - 6) * 0.5);
+    }
+    const ex = me.x - c.x, ey = me.y - c.y, al = ex * c.fx + ey * c.fy, sd = -ex * c.fy + ey * c.fx;
+    if (al > 0 && al < 35 && Math.abs(sd) < c.w + (me.foot ? 0.6 : 1.1)) {
+      const myV = me.foot ? 0 : Math.max(0, me.v * Math.cos(S.h - c.h));
+      want = Math.min(want, al < c.Lh + 3.5 ? 0 : myV + (al - c.Lh - 5) * 0.6);
+      if (c.v < 1 && al < 12) { c.wait += dt; if (c.wait > 2) { wlHorn(c.x, c.y, 0.3 + Math.random() * 0.4); c.wait = -3 - Math.random() * 3; } }
+    } else c.wait = 0;
+    // pedestrians crossing in front: it waits for them
+    for (const p of TL.peds) { const px = p.x - c.x, py = p.y - c.y, pa = px * c.fx + py * c.fy; if (pa > 0 && pa < 9 && Math.abs(-px * c.fy + py * c.fx) < c.w + 0.5) want = 0; }
+    // the next junction ahead: slow for it, give way to a car already in it, and maybe turn there
+    let nx = null;
+    for (const n of a.nodes) { const g = (n.u - c.u) * c.dir; if (g > -0.01 && (!nx || g < (nx.u - c.u) * c.dir)) nx = n; }
+    if (nx) {
+      const g = (nx.u - c.u) * c.dir;
+      if (g < 25) want = Math.min(want, 4 + g * 0.35);
+      if (g < 14 && g > 3 && TL.cars.some(o => o !== c && o.li !== c.li && !o.wreck && Math.hypot(o.x - nx.x, o.y - nx.y) < 8 && o.v > 0.5)) want = 0;
+      const atEnd = c.dir > 0 ? nx.u > len - 1 : nx.u < 1;
+      if (g < 0.6 && c.nodeAt !== nx && !c.turn) {
+        c.nodeAt = nx;
+        const b = TL.lines[nx.li], blen = TL_LEN(b), dir = nx.u2 < 1 ? 1 : nx.u2 > blen - 1 ? -1 : Math.random() < 0.5 ? 1 : -1;
+        const busy = TL.cars.some(o => o !== c && o.li === nx.li && !o.wreck && Math.abs(o.u - nx.u2) < 11);   // (room to turn in)
+        if (atEnd && busy) { c.nodeAt = null; c.v = 0; tlPose(c); continue; }   // (a T: it waits for a gap)
+        if (!busy && (atEnd || Math.random() < 0.35)) {
+          c.turn = {x: c.x, y: c.y, h: c.h, t: 0, dur: 1.3};
+          c.li = nx.li; c.u = nx.u2 + dir * 4; c.dir = dir; c.lane = Math.min(1.9, b.rw * 0.47); c.nodeAt = null;
+          tlPose(c); continue;
+        }
+      }
+    }
+    if ((c.dir > 0 ? c.u > len - 1.5 : c.u < 1.5) && !c.turn) { c.turn = {x: c.x, y: c.y, h: c.h, t: 0, dur: 1.8}; c.dir = -c.dir; c.v = 2.5; c.nodeAt = null; }   // a dead end or cul-de-sac: round and back
+    if (c.turn) { c.turn.t += dt; want = Math.min(want, 4.5); if (c.turn.t >= c.turn.dur) c.turn = null; }
+    c.v = approach(c.v, want, (want < c.v ? 6 : 2) * dt);
+    c.u += c.v * c.dir * dt;
+    tlPose(c);
+    if (!me.foot && dMe < 8) wlHit(c);
+  }
+  // People: strolling, stopping now and then, round at the ends, out of the way of a moving car
+  for (const p of TL.peds) {
+    const a = TL.lines[p.li], len = TL_LEN(a);
+    if (p.stop > 0) p.stop -= dt;
+    else {
+      p.u += p.v * p.dir * dt; p.ph += p.v * dt * 3.4;
+      if (p.u < 0.5 || p.u > len - 0.5) { p.dir = -p.dir; p.u = clamp(p.u, 0.5, len - 0.5); }
+      if (Math.random() < dt / 25) p.stop = 2 + Math.random() * 6;   // (a pause: looking at a house, a phone, a chat)
+    }
+    const q = wlAt(a, p.u), dx = q.dx * p.dir, dy = q.dy * p.dir, o = p.side * p.dir * (p.walk + p.off);
+    p.x = q.x - dy * o; p.y = q.y + dx * o; p.h = Math.atan2(dy, dx);
+    // a car (yours or another) coming close: step back off the curb
+    let away = 0;
+    const cars = me.foot ? TL.cars : TL.cars.concat([{x: S.x, y: S.y, v: S.v}]);
+    for (const c of cars) if (Math.abs(c.v) > 1.5 && Math.hypot(c.x - p.x, c.y - p.y) < 5) away = 1.6;
+    p.off = approach(p.off, away, 3 * dt);
+    if (me.foot) { const ex = p.x - WK.x, ey = p.y - WK.y, d = Math.hypot(ex, ey); if (d < 0.6 && d > 1e-3) { WK.x = p.x - ex / d * 0.6; WK.y = p.y - ey / d * 0.6; } }
+    if (Math.hypot(p.x - me.x, p.y - me.y) > 230) tlSpawnPed(p, T, me);
+  }
+  if (me.foot) for (const c of TL.cars) { if (c.li < 0 || Math.abs(c.x - WK.x) > 6 || Math.abs(c.y - WK.y) > 6) continue; const q = wkPushRect(WK.x, WK.y, c.x, c.y, Math.cos(c.h), Math.sin(c.h), -c.Lh, c.Lh, -c.w, c.w); if (q) [WK.x, WK.y] = q; }
+}
+function wlBendT(c) {
+  const a = TL.lines[c.li], p = wlAt(a, c.u), h0 = Math.atan2(p.dy, p.dx), q = wlAt(a, c.u + c.dir * 25), h1 = Math.atan2(q.dy, q.dx);
+  return Math.abs(wrapA(h1 - h0)) / 25;
+}
+// A person: legs and arms swinging with the stride, a shirt, a head, hair or a cap
+function drawPed(p) {
+  const cp = {x: p.x, y: p.y, hx: Math.cos(p.h), hy: Math.sin(p.h)}, H = p.tall / 1.75, sw = p.stop > 0 ? 0 : Math.sin(p.ph) * 0.22;
+  queued(() => {
+    const leg = (v, s) => drawBox(cp, -0.07 + s, 0.07 + s, v - 0.07, v + 0.07, 0, 0.86 * H, p.pants, p.pants, tint(p.pants, -0.15), null);
+    leg(-0.1, sw); leg(0.1, -sw);
+    drawBox(cp, -0.12, 0.12, -0.21, 0.21, 0.84 * H, 1.42 * H, p.shirt, tint(p.shirt, 0.1), tint(p.shirt, -0.15), null);
+    const arm = (v, s) => drawBox(cp, -0.05 + s, 0.05 + s, v - 0.05, v + 0.05, 0.9 * H, 1.4 * H, p.shirt, p.shirt, tint(p.shirt, -0.2), null);
+    arm(-0.27, -sw * 0.8); arm(0.27, sw * 0.8);
+    drawBox(cp, -0.03, 0.03, -0.05, 0.05, 1.42 * H, 1.5 * H, p.skin, p.skin, tint(p.skin, -0.15), null);
+    drawBox(cp, -0.1, 0.11, -0.09, 0.09, 1.5 * H, 1.74 * H, p.skin, p.skin, tint(p.skin, -0.12), null);
+    if (p.hat) { drawBox(cp, -0.11, 0.12, -0.1, 0.1, 1.68 * H, 1.78 * H, p.hat, p.hat, tint(p.hat, -0.2), null); drawBox(cp, 0.1, 0.22, -0.09, 0.09, 1.68 * H, 1.7 * H, p.hat, p.hat, p.hat, null); }
+    else drawBox(cp, -0.12, 0.08, -0.1, 0.1, 1.62 * H, 1.77 * H, p.hair, p.hair, tint(p.hair, -0.15), null);
+  });
+}
+function townLifeItems(items, dist) {
+  if (TL.s !== S) return;
+  for (const c of TL.cars) { if (c.li < 0) continue; const d = dist(c.x, c.y); if (d < 400) glcItem(items, d, c.x, c.y, () => drawOther(c.body, c.x, c.y, c.h, c.paint)); }
+  const far = LOWG() ? 70 : 130;
+  for (const p of TL.peds) { if (p.x === undefined) continue; const d = dist(p.x, p.y); if (d < far) glcItem(items, d, p.x, p.y, () => drawPed(p)); }
 }
 /* ---------- Test Track timed runs and ghosts ---------- */
 // Pick a number of laps in the Test Track garage and the drive becomes a timed run on that map: a standing start with
