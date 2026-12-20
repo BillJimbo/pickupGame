@@ -14,8 +14,8 @@ function buildTach() {
 }
 
 function hud() {
-  $('dash').style.display = VIEW === 'cockpit' ? 'none' : 'flex';
-  $('pedals').style.display = VIEW === 'cockpit' ? 'none' : 'flex';   // in the cab the pedals and gate are on the dash
+  $('dash').style.display = VIEW === 'cockpit' || VIEW === 'walk' ? 'none' : 'flex';
+  $('pedals').style.display = VIEW === 'cockpit' || VIEW === 'walk' ? 'none' : 'flex';   // in the cab the pedals and gate are on the dash
   $('boostRow').style.display = (CFG.turbo || CFG.sc) ? '' : 'none';
   if (CFG.turbo || CFG.sc) $('boost').textContent = (boostNow() * CFG.boostPsi).toFixed(1) + ' psi';
   $('t').textContent = S.elapsed.toFixed(1) + ' s';

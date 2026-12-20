@@ -257,6 +257,7 @@ const CAM_TILT = 1.4;   // how much more the view pitches than the slope itself:
 function setCam(dt = 0) {
   F = VH * 0.9;
   if (SHOWCASE) { showcaseCam(dt); return; }
+  if (VIEW === 'walk' && WK.on) { wkCam(); return; }   // on foot in the story (409-walk.js)
   // The view tilts with the slope (CAM_TILT times it, and the chase camera sinks on a climb and rises on a drop): the grade over the length of the car, eased and limited, so the whole
   // picture does not leap up and down at every ledge and bump. (Tilting is only a shift of the picture, which starts to
   // look warped at big angles.) The cockpit follows sooner than the chase camera.

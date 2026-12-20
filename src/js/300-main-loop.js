@@ -19,9 +19,10 @@ function vHoldStep(now) {
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
-  if (GW.on) { gwFrame(dt); requestAnimationFrame(frame); return; }   // the walk-around garage (407) has the screen
+  if (GW.on) { gwFrame(dt); updateAudio(); requestAnimationFrame(frame); return; }   // (audio too, so a drive's engine winds down behind a room)   // the walk-around garage (407) has the screen
   vHoldStep(performance.now());
-  if (!S.finished && !PAUSED) {
+  if (WK.on) { if (!PAUSED) wkStep(dt); }   // on foot (409-walk.js): the parked car waits
+  else if (!S.finished && !PAUSED) {
     const n = Math.max(1, Math.ceil(dt / (1 / 120)));
     for (let i = 0; i < n; i++) physics(dt / n);
     if (LESSON !== null && S.started && !S.finished) lessonTick();
@@ -39,6 +40,7 @@ function frame(now) {
 // Leaving a drive for any menu: the engine goes off, the car stops and every running noise (grinding, boost, a held
 // throttle) is cleared, so nothing keeps sounding behind the menus. Any new drive starts from a fresh state.
 function endDrive() {
+  wkStop();   // (out of walking, if you were)
   Object.assign(S, {engineOn: false, rpm: 0, cranking: 0, grinding: false, cut: false, v: 0, ww: 0, vy: 0, r: 0, thr: 0, brake: 0,
     boost: 0, sc: 0, spin: false, nos: false, finished: true});
   for (const k in KEYS) KEYS[k] = false;

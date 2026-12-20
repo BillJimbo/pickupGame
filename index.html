@@ -20642,6 +20642,7 @@ const CAM_TILT = 1.4;   // how much more the view pitches than the slope itself:
 function setCam(dt = 0) {
   F = VH * 0.9;
   if (SHOWCASE) { showcaseCam(dt); return; }
+  if (VIEW === 'walk' && WK.on) { wkCam(); return; }   // on foot in the story (409-walk.js)
   // The view tilts with the slope (CAM_TILT times it, and the chase camera sinks on a climb and rises on a drop): the grade over the length of the car, eased and limited, so the whole
   // picture does not leap up and down at every ledge and bump. (Tilting is only a shift of the picture, which starts to
   // look warped at big angles.) The cockpit follows sooner than the chase camera.
@@ -22059,6 +22060,7 @@ function drawShapeModelRaw(car) {
   const X = COSM_DRAW && (COSM_DRAW.cosmParts || COSM_DRAW.rideDz) ? COSM_DRAW : null, cdz = X ? X.rideDz || 0 : 0, ws = COSM_DRAW && COSM_DRAW.wheelStyle;
   let parts = sh.anim && CFG.body === car.body ? sh.anim() : X ? cosmBoxParts(sh.parts, X) : sh.parts;   // a horse's legs move with its stride
   if (car.body === 'celica' && celPop() > 0.5) parts = parts.concat(cdz ? CEL_POP_BOXES.map(p => [p[0], p[1], p[2], p[3], p[4], p[5] + cdz, p[6] + cdz]) : CEL_POP_BOXES);   // (Classic: the pop-ups snap up half way)
+  if (WK.on && DRAW_PLAYER) parts = parts.filter(q => !riderPart(q, sh));   // (you got off and are walking: an empty seat; 409-walk.js)
   let len = parts === sh.parts ? SHAPE_LEN.get(parts) : undefined;
   if (len === undefined) { len = Math.max(...parts.map(p => p[2])) - Math.min(...parts.map(p => p[1])); if (parts === sh.parts) SHAPE_LEN.set(parts, len); }
   if (!SHOWCASE) shadowUnder(sh.shadowU ? {x: cp.x + cp.hx * sh.shadowU, y: cp.y + cp.hy * sh.shadowU, hx: cp.hx, hy: cp.hy} : cp, len / 2 + 0.1, 1.0);   // (a trailer's body sits behind its origin, the kingpin)
@@ -26767,10 +26769,10 @@ function draw(dt) {
   vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(0,0,0,0.45)');
   ctx.fillStyle = vig; ctx.fillRect(0, 0, VW, VH);
   if (VIEW === 'cockpit' && !SHOWCASE) drawInterior();
-  drawRollGauge();   // three-wheelers: the roll inclinometer, in either camera
+  if (!WK.on) drawRollGauge();   // three-wheelers: the roll inclinometer, in either camera
   drawNosGauge();    // nitrous: what is left in the bottle
   if ((MAP_KIND === 'suburb' || MAP_KIND === 'city' || MAP_KIND === 'willow') && !SHOWCASE) drawMinimap();
-  if (MAP_KIND === 'world' && !SHOWCASE) drawWorldHud(dt);   // the open world's map and region names
+  if (MAP_KIND === 'world' && !SHOWCASE) wkAsS(() => drawWorldHud(dt));   // (on foot, the map follows you)   // the open world's map and region names
   else if (EVT !== null && !SHOWCASE) drawRaceMap();   // races: the course with you and the field
   else if (!SHOWCASE && LESSON === null && RACE === null && LOOP_MAPS.includes(MAP_KIND)) drawRaceMap(true);   // a free drive on a course: where you are
 }
@@ -27849,8 +27851,8 @@ function buildTach() {
 }
 
 function hud() {
-  $('dash').style.display = VIEW === 'cockpit' ? 'none' : 'flex';
-  $('pedals').style.display = VIEW === 'cockpit' ? 'none' : 'flex';   // in the cab the pedals and gate are on the dash
+  $('dash').style.display = VIEW === 'cockpit' || VIEW === 'walk' ? 'none' : 'flex';
+  $('pedals').style.display = VIEW === 'cockpit' || VIEW === 'walk' ? 'none' : 'flex';   // in the cab the pedals and gate are on the dash
   $('boostRow').style.display = (CFG.turbo || CFG.sc) ? '' : 'none';
   if (CFG.turbo || CFG.sc) $('boost').textContent = (boostNow() * CFG.boostPsi).toFixed(1) + ' psi';
   $('t').textContent = S.elapsed.toFixed(1) + ' s';
@@ -28602,9 +28604,10 @@ function vHoldStep(now) {
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
-  if (GW.on) { gwFrame(dt); requestAnimationFrame(frame); return; }   // the walk-around garage (407) has the screen
+  if (GW.on) { gwFrame(dt); updateAudio(); requestAnimationFrame(frame); return; }   // (audio too, so a drive's engine winds down behind a room)   // the walk-around garage (407) has the screen
   vHoldStep(performance.now());
-  if (!S.finished && !PAUSED) {
+  if (WK.on) { if (!PAUSED) wkStep(dt); }   // on foot (409-walk.js): the parked car waits
+  else if (!S.finished && !PAUSED) {
     const n = Math.max(1, Math.ceil(dt / (1 / 120)));
     for (let i = 0; i < n; i++) physics(dt / n);
     if (LESSON !== null && S.started && !S.finished) lessonTick();
@@ -28622,6 +28625,7 @@ function frame(now) {
 // Leaving a drive for any menu: the engine goes off, the car stops and every running noise (grinding, boost, a held
 // throttle) is cleared, so nothing keeps sounding behind the menus. Any new drive starts from a fresh state.
 function endDrive() {
+  wkStop();   // (out of walking, if you were)
   Object.assign(S, {engineOn: false, rpm: 0, cranking: 0, grinding: false, cut: false, v: 0, ww: 0, vy: 0, r: 0, thr: 0, brake: 0,
     boost: 0, sc: 0, spin: false, nos: false, finished: true});
   for (const k in KEYS) KEYS[k] = false;
@@ -35218,7 +35222,7 @@ function s3Start() {
 function s3Off() {
   if (!SM3.on) return;
   if (CAREER) careerSave();
-  SM3.on = false; SM3.out = null; SM3.spawn = null; s3PcClose();
+  SM3.on = false; SM3.out = null; SM3.foot = null; SM3.spawn = null; s3PcClose();
   CAREER = null; CAREER_CAR = null;
 }
 const S3_INTRO = [
@@ -35369,7 +35373,8 @@ function s3DrawPlace(P) {
       box(-2.5, 2.5, v0 - 0.08, v0, 0, 3.2, '#d9d6cc', '#d9d6cc', '#bdbab0');
       box(-2.7, 2.7, v0 - 0.12, v0, 3.2, 3.35, '#8f9296');
       box(-6, 6, v0 - 0.14, v0, 3.7, 4.7, '#b3261e');
-      const L5 = [[[0, 0, 1, 5], [1, 0, 2, 1], [1, 2, 2, 3], [1, 4, 2, 5], [2, 1, 2.6, 2], [2, 3, 2.6, 4]], [[0, 0, 1, 5]], [[0, 0, 1, 5], [1, 0, 2.4, 1]], [[0, 0, 1, 5], [1, 0, 2.4, 1]], [[0, 3.6, 0.8, 5]], [[0, 0, 2.6, 1], [0, 1, 1, 2.5], [0, 2, 2.6, 3], [1.6, 3, 2.6, 4], [0, 4, 2.6, 5]]];   // B I L L ' S, on a 5-high grid
+      const L5 = [   // (each letter's rows count down from its top)
+        [[0, 0, 1, 5], [1, 0, 2, 1], [1, 2, 2, 3], [1, 4, 2, 5], [2, 1, 2.6, 2], [2, 3, 2.6, 4]], [[0, 0, 1, 5]], [[0, 0, 1, 5], [1, 4, 2.4, 5]], [[0, 0, 1, 5], [1, 4, 2.4, 5]], [[0, 0, 0.8, 1.4]], [[0, 0, 2.6, 1], [0, 1, 1, 2.5], [0, 2, 2.6, 3], [1.6, 3, 2.6, 4], [0, 4, 2.6, 5]]];   // B I L L ' S, on a 5-high grid
       const ws = [2.6, 1, 2.4, 2.4, 0.8, 2.6], k = 0.16, tot = ws.reduce((a, w) => a + w + 0.9, -0.9) * k;
       let u = -tot / 2;
       L5.forEach((rs, i) => { for (const [a, b, c, d] of rs) box(-(u + c * k), -(u + a * k), v0 - 0.18, v0 - 0.14, 4.6 - d * k, 4.6 - b * k, '#f4f1e8'); u += (ws[i] + 0.9) * k; });   // (u runs the other way seen from the road)
@@ -35463,6 +35468,7 @@ function s3ZoneHere() {
 // The minimap and the big map: a mark at each place (yours, the storage, in gold)
 function s3MiniMarks(x0, y0, size, k) {
   const PS = s3PadsOf(); if (!PS || !SM3.on) return;
+  if (WK.on && WK.car) wkCarMark(clamp(x0 + size / 2 + (WK.car.x - S.x) * k, x0 + 5, x0 + size - 5), clamp(y0 + size / 2 + (WK.car.y - S.y) * k, y0 + 5, y0 + size - 5));   // (on foot: where the car is)
   const F = s3Fair(); if (F) s3Flag(clamp(x0 + size / 2 + (F.x - S.x) * k, x0 + 5, x0 + size - 5), clamp(y0 + size / 2 + (F.y - S.y) * k, y0 + 5, y0 + size - 5), 6);
   for (const P of PS) {
     const nx = clamp(x0 + size / 2 + (P.cx - S.x) * k, x0 + 5, x0 + size - 5), ny = clamp(y0 + size / 2 + (P.cy - S.y) * k, y0 + 5, y0 + size - 5);
@@ -35490,7 +35496,7 @@ function s3Mark(x, y, P, r) {
 function s3Hud() {
   if (!SM3.on) return;
   const P = s3ZoneHere(), F = s3AtFair(), sig = F && s3Signed();
-  const t = F ? (sig ? (Math.abs(S.v) < 1.5 ? kt(`{k:enter}: sign in for the ${sig.name}`) : 'Stop at the tent to sign in') : 'Fairground races: sign up on the computer in your unit') : P ? (Math.abs(S.v) < 1.5 ? kt(`{k:enter}: ${P.id === 'storage' ? 'park in your unit' : 'go inside ' + P.name}`) : 'Stop in the box to go inside') : null;
+  const t = WK.on ? wkPrompt() : F ? (Math.abs(S.v) < 1.5 ? kt('{k:enter}: race entries') : 'Stop at the tent to enter a race') : P ? (Math.abs(S.v) < 1.5 ? kt(`{k:enter}: ${P.id === 'storage' ? 'park in your unit' : 'go inside ' + P.name}`) : 'Stop in the box to go inside') : null;
   ctx.save(); ctx.textAlign = 'center'; ctx.font = '600 20px "Barlow Condensed", system-ui, sans-serif';
   if (t) { const w = ctx.measureText(t).width + 36; ctx.fillStyle = 'rgba(12,14,16,0.72)'; ctx.fillRect(VW / 2 - w / 2, VH * 0.24 - 18, w, 36); ctx.fillStyle = '#ffe48a'; ctx.fillText(t, VW / 2, VH * 0.24 + 7); }
   // money, day and the way home, under the minimap
@@ -35523,12 +35529,14 @@ function s3Spawn() {
   if (!SM3.on || !SM3.spawn) return;
   const p = s3PoseAt(SM3.spawn);
   if (!p) return;
-  S.x = p.x; S.y = p.y; S.h = p.h; S.rain = 0; S.snow = false; S.tod = 'day'; lightsInit();
+  S.x = p.x; S.y = p.y; S.h = p.h; wkSpawnCar(); S.rain = 0;   // (walked in: the car is still where you parked it)
+  S.snow = false; S.tod = 'day'; lightsInit();
   WORLD.banner = null; SM3.lastPad = padAt(S.x, S.y);
 }
 // The drive's start in the story: no overlay, a line of help
 function s3IntroLog() {
   $('overlay').hidden = true;
+  if (wkSpawnDone()) return;
   if (SM3.spawn === 'fair') return;
   log(SM3.spawn === 'storage' ? 'Out of the unit. Press {k:crank} to start. The map ({k:map}) shows the dealers by the mall, east of the Beltway.' : 'Back in the car. Press {k:crank} to start.');
 }
@@ -35550,7 +35558,7 @@ function s3Home(msg = 'Back at your unit.') { careerSave(); s3EnterUnit(msg); }
 // The storage unit: 7.2 m wide, 10 m deep, corrugated steel, a wide roll-up door at the front (y 0); two spaces, the
 // cars nose to the back wall; a desk with the computer and a cot in the front corners
 function s3EnterUnit(msg) {
-  endDrive(); CAREER_CAR = null; SM3.out = null;
+  endDrive(); CAREER_CAR = null; SM3.out = null; SM3.foot = null;
   for (const id of ['overlay', 'title', 'garage', 'lessons', 'check', 'career']) $(id).hidden = true;
   const ok = gwEnter(S3_UNIT_SPEC);
   if (ok && msg) { GW.msg = msg; GW.msgT = 4; }
@@ -35683,7 +35691,7 @@ function s3Sleep() {
   CAREER.day++;
   CAREER.market = {day: CAREER.day, list: makeMarket(CAREER.day)};
   const notes = s3SettleAuctions(CAREER);
-  if (CAREER.signup && CAREER.signup.day < CAREER.day) { const e = s3RaceById(CAREER.signup.id); CAREER.signup = null; if (e) notes.unshift(`You missed the ${e.name}; the entry fee is gone.`); }
+  CAREER.signup = null;   // (from older saves: sign-ups are gone)
   notes.push(...s3Deliver());   // (parts and tools ordered yesterday)
   s3TopUpAuctions(CAREER);
   careerSave();
@@ -35778,7 +35786,7 @@ function s3PcRender(note = '') {
   if (app === 'home') {
     body = `<div class="pc-icons"><button data-pc="market"><i style="background:#2f7ad8">M</i><b>Marketplace</b><span>Used cars from private sellers. A new lot every day.</span></button>
       <button data-pc="auction"><i style="background:#d8692a">B</i><b>BidRun Auctions</b><span>Older cars in like-new condition. Bid over a few days.</span></button>
-      <button data-pc="races"><i style="background:#3a9a4a">R</i><b>RaceDay</b><span>Races at the Fairground. Sign up, pay the entry, ride there.</span></button>
+      <button data-pc="races"><i style="background:#3a9a4a">R</i><b>RaceDay</b><span>What's racing at the Fairground. Enter at the tent.</span></button>
       <button data-pc="parts"><i style="background:#b8322a">C</i><b>CrankCase Parts</b><span>Parts, repair kits and tools for your cars. Delivered to your unit the next morning.</span></button></div>
       <p class="pc-tip">Bill's note on the desk: "Sleep on the cot to end the day. New listings come in each morning. Dealers are east of the Beltway, by the mall. My garage is just across the road from you: come over and I'll teach you to wrench. Order parts and tools on CrankCase, and use my bay for the big jobs."</p>`;
   } else if (app === 'market') {
@@ -35812,7 +35820,6 @@ document.addEventListener('click', e => {
   if (!b || b.disabled) return;
   const k = b.dataset.pc;
   if (k === 'close') { s3PcClose(); return; }
-  if (k === 'signup') { s3PcRender(s3SignUp(b.dataset.id)); return; }
   if (k === 'home' || k === 'market' || k === 'auction' || k === 'races' || k === 'parts') { SM3.pc = k; s3PcRender(); return; }
   if (k === 'buy') {
     const l = CAREER.market.list[Number(b.dataset.i)];
@@ -36123,7 +36130,7 @@ function s3BuildBills(slots) {
     msg: slots.length ? 'Bill looks up from the bench. "What have you brought me?"' : 'Bill\'s Garage.'};
 }
 
-// ---- Races: found on the computer (RaceDay), signed up for with an entry fee, run at the Fairground the same day.
+// ---- Races: listed on the computer (RaceDay), entered at the Fairground's sign-in tent, where they start at once.
 // So far only three-wheeler races. Ride there, stop at the sign-in tent by the start line and press T: the race runs on
 // the fairground's dirt course (its own map, EVT -2), and afterwards you are back on the course in the world.
 const s3Trike = body => !!(CARS[body] && CARS[body].shape && CARS[body].shape.trike && !CARS[body].shape.bike);   // (not the CR250R: three wheels)
@@ -36136,7 +36143,7 @@ const S3_RACES = [
 const s3RaceById = id => S3_RACES.find(e => e.id === id);
 const s3RaceRec = id => (CAREER.events || {})[id] || null;
 const s3RaceOpen = e => !e.need || ((r => r && r.best && r.best <= 3)(s3RaceRec(e.need)));
-const s3Signed = () => CAREER.signup && CAREER.signup.day === CAREER.day ? s3RaceById(CAREER.signup.id) : null;
+const s3Signed = () => null;   // (sign-ups are gone: entries are bought at the tent; kept so older callers stay quiet)
 // The sign-in tent: beside the dirt course, 25 m before its start line (where the race's grid is)
 function s3Fair() {
   if (!WORLD) return null;
@@ -36164,38 +36171,45 @@ function s3DrawFair(F) {
 }
 function s3FairItems(items, dist, glS) { const F = s3Fair(); if (!F || glS) return; const d = dist(F.x, F.y); if (d < 420) items.push({d: d + 6, fn: () => s3DrawFair(F)}); }
 function s3FairBake(B) { const F = s3Fair(); if (F) { B.obj(F.x, F.y, 399); s3DrawFair(F); } }
-// RaceDay: the computer's race listings
+// RaceDay: the computer's race listings (only to find them: you enter at the Fairground's tent)
 function s3RacesPage() {
-  const sig = s3Signed(), trikes = CAREER.cars.filter(c => s3Trike(rosterOf(c).body));
-  return `<p class="pc-tip">Races at the <b>Fairground</b>, by the river just north of the Beltway (on the map). Sign up, pay the entry fee, then ride there today and stop at the sign-in tent by the start line. Three-wheelers only for now${trikes.length ? '' : ': <b style="color:#e2552f">you have none.</b>'}. A sign-up lasts the day it is made.</p>
-    ${sig ? `<p class="pc-tip" style="color:#9fd08a"><b>Signed up today: ${sig.name}.</b></p>` : ''}<div class="cr-list">` +
+  const trikes = CAREER.cars.filter(c => s3Trike(rosterOf(c).body));
+  return `<p class="pc-tip">Races at the <b>Fairground</b>, by the river just north of the Beltway (the checkered flag on the map). Ride there, stop at the sign-in tent by the start line, pay the entry and you are on the grid. Three-wheelers only for now${trikes.length ? '' : ': <b style="color:#e2552f">you have no three-wheeler</b>'}.</p><div class="cr-list">` +
     S3_RACES.map(e => {
-      const rec = s3RaceRec(e.id), open = s3RaceOpen(e), mine = sig === e, can = open && !sig && trikes.length && CAREER.money >= e.fee;
+      const rec = s3RaceRec(e.id), open = s3RaceOpen(e), need = e.need && s3RaceById(e.need);
       return `<div class="cr-card"><h3>${rec && rec.best ? medalIcon(rec.best) : ''}${e.name}</h3>
         <div class="sub">Fairground dirt course · ${e.laps} laps · ${e.series.rule}</div>
         <div class="note">${e.blurb}</div>
         <div class="sub">Prize ${fmt$(e.prize)} for the win, ${fmt$(Math.round(e.prize * 0.5))} for second, ${fmt$(Math.round(e.prize * 0.3))} for third.${rec ? ` Best: ${ordinal(rec.best)} (${rec.runs} ${rec.runs === 1 ? 'race' : 'races'}).` : ''}</div>
-        <div class="cr-row"><span class="cr-price">Entry ${fmt$(e.fee)}</span>
-        <button class="cr-btn" data-pc="signup" data-id="${e.id}"${can ? '' : ' disabled'}>${mine ? 'Signed up' : !open ? 'Locked' : sig ? 'One a day' : !trikes.length ? 'No three-wheeler' : CAREER.money < e.fee ? 'Not enough money' : 'Sign up'}</button></div></div>`;
+        <div class="cr-row"><span class="cr-price">Entry ${fmt$(e.fee)} at the tent</span><span class="sub">${open ? 'Open' : `Locked: a podium in the ${need.name} first`}</span></div></div>`;
     }).join('') + '</div>';
 }
-function s3SignUp(id) {
-  const e = s3RaceById(id);
-  if (!e || s3Signed() || !s3RaceOpen(e) || CAREER.money < e.fee) return '';
-  CAREER.money -= e.fee; CAREER.signup = {id, day: CAREER.day}; careerSave();
-  return `Signed up for the ${e.name} (${fmt$(e.fee)}). Ride a three-wheeler to the Fairground today and stop at the sign-in tent.`;
-}
-// T at the tent: the race starts (on its own map)
+// T at the tent: the entry board. Pay for a race and it starts at once (on its own map)
 function s3TryRace() {
-  const e = s3Signed();
-  if (!e) { log('No race today. Sign up for one on the computer in your unit.'); return; }
-  if (!s3Trike(CFG.body)) { log(`The ${e.name} is for three-wheelers only. Bring your ATC.`, 'bad'); return; }
   if (Math.abs(S.v) > 1.5) { log('Stop at the tent first.'); return; }
-  careerSave();
+  const trike = s3Trike(CFG.body);
+  const cards = S3_RACES.map(e => {
+    const rec = s3RaceRec(e.id), open = s3RaceOpen(e), need = e.need && s3RaceById(e.need), ok = open && trike && CAREER.money >= e.fee;
+    const why = !open ? `Locked: a podium in the ${need.name} first` : !trike ? 'Three-wheelers only' : CAREER.money < e.fee ? 'Not enough money' : '';
+    return `<div class="cr-card" style="margin:6px 0;text-align:left"><h3>${rec && rec.best ? medalIcon(rec.best) : ''}${e.name}</h3>
+      <div class="sub">${e.laps} laps · prize ${fmt$(e.prize)} / ${fmt$(Math.round(e.prize * 0.5))} / ${fmt$(Math.round(e.prize * 0.3))}${rec ? ` · best ${ordinal(rec.best)}` : ''}</div>
+      <div class="cr-row"><span class="cr-price">Entry ${fmt$(e.fee)}</span><button class="cr-btn" data-s3race="${e.id}"${ok ? '' : ' disabled'}>${why || 'Pay and race'}</button></div></div>`;
+  }).join('');
+  $('overlay').querySelector('.lbl').textContent = 'Fairground Racing';
+  showOverlay('Sign-in tent', `<p>${trike ? 'Pick a race. You pay the entry here and line up on the grid straight away.' : `Today's races are for three-wheelers only. Bring one and come back.`} You have ${fmt$(CAREER.money)}.</p>${cards}`,
+    'Not now', () => { $('overlay').hidden = true; });
+}
+$('ovB').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-s3race]');
+  if (!b || b.disabled || !SM3.on) return;
+  const e = s3RaceById(b.dataset.s3race);
+  if (!e || !s3RaceOpen(e) || CAREER.money < e.fee || !s3Trike(CFG.body)) return;
+  CAREER.money -= e.fee; careerSave();
+  $('overlay').hidden = true;
   const car = CAREER_CAR;
   SM3.race = e; EVT = -2; TT_MAP = 'dirt';
   chooseCar(rosterOf(car).body);
-}
+});
 // The results, the prize, and back out onto the course in the world
 function s3FinishRace() {
   S.nos = false; S.finished = true; RX.done = RX.t + RX.jump + (RX.pen || 0); bigMsg('');
@@ -36215,7 +36229,7 @@ function s3FinishRace() {
   showOverlay(pos === 1 ? `${ev.name}: you win!` : `${ev.name}: ${ordinal(pos)}`,
     `<table class="cr-table" style="margin-bottom:10px">${table}</table>
      <p>${prize ? `Prize money: <b>${fmt$(prize)}</b>.` : 'No prize money this time.'}${RX.jump ? ' Includes 3 seconds for the jump start.' : ''}${RX.pen ? ` Includes ${RX.pen.toFixed(1)} s off the course.` : ''}</p>
-     ${opened ? `<p style="color:var(--ok)"><b>${next.name}</b> is open on RaceDay.</p>` : ''}${fuelP}`,
+     ${opened ? `<p style="color:var(--ok)"><b>${next.name}</b> is open now: enter it at the tent.</p>` : ''}${fuelP}`,
     'Ride back out', () => s3AfterRace());
 }
 function s3AfterRace() { const car = CAREER_CAR; SM3.race = null; s3Drive(car, 'fair'); }
@@ -36230,7 +36244,7 @@ function s3RaceQuit(dest) {
 addEventListener('keydown', e => {
   if (!SM3.on || GW.on || e.repeat) return;
   if (!$('overlay').hidden || PAUSED) return;
-  if (keyMap(e.code) === 'KeyT' && CAREER_CAR && !S.finished && EVT === null) { if (s3AtFair() && Math.abs(S.v) < 3) s3TryRace(); else s3TryEnter(); }
+  if (keyMap(e.code) === 'KeyT' && CAREER_CAR && !S.finished && EVT === null) { if (s3AtFair() && Math.abs(S.v) < 3) s3TryRace(); else if (!s3TryEnter()) wkStart(); }   // (anywhere else: get out and walk, 409-walk.js)
 });
 $('modeStory').addEventListener('click', () => s3Start());
 /* ---------- Story mode: doing the work yourself ----------
@@ -36530,6 +36544,180 @@ document.addEventListener('click', e => {
   if (!k || s3HasSkill(k.id) || k.price > CAREER.money || CAREER.lessonDay === CAREER.day || k.need.some(n => !s3HasSkill(n))) return;
   CAREER.money -= k.price; CAREER.skills.push(k.id); CAREER.lessonDay = CAREER.day; careerSave();
   s3LessonsOpen(`You learned ${k.name.toLowerCase()}. Bill: ${k.say}`);
+});
+/* ---------- Walking around outside (story mode) ---------- */
+// Stopped anywhere out in the world, T gets you out of the car: you stand by the driver's door and walk in first
+// person (WASD, Shift to run, the mouse or the arrows to look; a click captures the mouse). The car stays parked where
+// you left it, engine off. E (or T) beside it gets you back in; in a place's yellow box it takes you inside on foot,
+// and coming back out puts you on foot at the door with the car still where you parked it.
+const WK = {on: false, x: 0, y: 0, yaw: 0, pitch: 0, keys: {}, step: 0, bob: 0, prev: 'cockpit', drag: null, t0: 0};
+const WK_EYE = 1.65, WK_R = 0.3;
+
+// The parked car's footprint in its own frame (u along it, v across), from its box model
+const WK_FOOT = {};
+function wkFoot(body) {
+  if (WK_FOOT[body]) return WK_FOOT[body];
+  const C = CARS[body] || {}, sh = C.shape || C.sideShape, ps = sh && sh.parts ? sh.parts : null;
+  let f = {u0: -2.2, u1: 2.2, w: 0.9};
+  if (ps && ps.length) f = {u0: Math.min(...ps.map(p => p[1])), u1: Math.max(...ps.map(p => p[2])), w: Math.max(...ps.map(p => Math.max(Math.abs(p[3]), Math.abs(p[4]))))};
+  return (WK_FOOT[body] = f);
+}
+// How far the walker is from the car's outline (0 or less: touching it)
+function wkCarGap(x, y) {
+  const f = wkFoot(CFG.body), c = Math.cos(S.h), s = Math.sin(S.h), dx = x - S.x, dy = y - S.y;
+  const u = dx * c + dy * s, v = -dx * s + dy * c;
+  return Math.hypot(Math.max(f.u0 - u, 0, u - f.u1), Math.max(Math.abs(v) - f.w, 0));
+}
+// Push a point out of a rectangle given in a frame at (ox, oy) with forward (fx, fy); returns the moved point
+function wkPushRect(x, y, ox, oy, fx, fy, u0, u1, v0, v1) {
+  const dx = x - ox, dy = y - oy, u = dx * fx + dy * fy, v = -dx * fy + dy * fx;
+  if (u < u0 - WK_R || u > u1 + WK_R || v < v0 - WK_R || v > v1 + WK_R) return null;
+  const pu = clamp(u, u0, u1), pv = clamp(v, v0, v1), du = u - pu, dv = v - pv, dd = Math.hypot(du, dv);
+  let nu, nv;
+  if (dd > 1e-4) { if (dd >= WK_R) return null; nu = pu + du / dd * WK_R; nv = pv + dv / dd * WK_R; }
+  else {   // inside: out through the nearest face
+    const m = Math.min(u - u0, u1 - u, v - v0, v1 - v);
+    nu = m === u - u0 ? u0 - WK_R : m === u1 - u ? u1 + WK_R : u; nv = m === v - v0 ? v0 - WK_R : m === v1 - v ? v1 + WK_R : v;
+  }
+  return [ox + nu * fx - nv * fy, oy + nu * fy + nv * fx];
+}
+// Solid things outside: your car and the places' buildings
+function wkCollide(x, y) {
+  const f = wkFoot(CFG.body);
+  let p = wkPushRect(x, y, S.x, S.y, Math.cos(S.h), Math.sin(S.h), f.u0, f.u1, -f.w, f.w);
+  if (p) [x, y] = p;
+  for (const P of s3PadsOf() || []) {
+    if (x < P.bb[0] - 5 || x > P.bb[2] + 5 || y < P.bb[1] - 5 || y > P.bb[3] + 5) continue;
+    // the pad's frame: u along (P.hx, P.hy), v along (-P.hy, P.hx)
+    for (const b of P.blds) { p = wkPushRect(x, y, P.cx, P.cy, P.hx, P.hy, b[0], b[1], b[2], b[3]); if (p) [x, y] = p; }
+  }
+  return [x, y];
+}
+
+// Out of the car, at the driver's door (the left side)
+function wkStart(at) {
+  if (Math.abs(S.v) > 0.6) { log('Stop first to get out.'); return; }
+  if (S.engineOn) { S.engineOn = false; S.rpm = 0; }
+  S.cranking = 0; S.v = 0; S.vy = 0; S.r = 0; S.thr = 0; S.brake = 0;
+  for (const k in KEYS) KEYS[k] = false;
+  const f = wkFoot(CFG.body), lx = Math.sin(S.h), ly = -Math.cos(S.h);   // (the driver's side, as the cockpit camera has it)
+  if (at) { WK.x = at.x; WK.y = at.y; WK.yaw = at.h; }
+  else { WK.x = S.x + lx * (f.w + 0.55); WK.y = S.y + ly * (f.w + 0.55); WK.yaw = S.h; }   // (facing the way the car points)
+  [WK.x, WK.y] = wkCollide(WK.x, WK.y);
+  WK.pitch = -0.05; WK.keys = {}; WK.step = 0; WK.bob = 0; WK.t0 = performance.now();
+  WK.prev = VIEW === 'walk' ? WK.prev : VIEW; VIEW = 'walk'; WK.on = true; camS = null;
+  if (!at) { sfx('switch'); log('You get out. Walk with {k:throttle}{k:left}{k:brake}{k:right}, Shift to run; E by the car to get back in.'); }
+}
+function wkStop() {
+  if (!WK.on) return;
+  WK.on = false; WK.keys = {}; if (VIEW === 'walk') VIEW = WK.prev || 'cockpit';
+  if (document.pointerLockElement) document.exitPointerLock();
+}
+// A frame on foot: look, walk, footsteps (the car's physics waits)
+function wkStep(dt) {
+  const K = WK.keys, k = c => !!K[c];
+  WK.yaw += ((k('ArrowRight') ? 1 : 0) - (k('ArrowLeft') ? 1 : 0)) * 1.9 * dt;
+  WK.pitch = clamp(WK.pitch + ((k('ArrowUp') ? 1 : 0) - (k('ArrowDown') ? 1 : 0)) * 1.2 * dt, -0.7, 0.7);
+  const fwd = (k('KeyW') ? 1 : 0) - (k('KeyS') ? 1 : 0), side = (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0);
+  const run = k('ShiftLeft') || k('ShiftRight'), sp = run ? 4.5 : 1.7, len = Math.hypot(fwd, side) || 1;
+  const c = Math.cos(WK.yaw), s = Math.sin(WK.yaw);
+  // (+side is to the right: the right of a heading h is (-sin h, cos h) here, as the cameras have it)
+  const dx = (fwd * c - side * s) / len * sp * dt, dy = (fwd * s + side * c) / len * sp * dt;
+  const n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 0.1));
+  for (let i = 0; i < n; i++) [WK.x, WK.y] = wkCollide(WK.x + dx / n, WK.y + dy / n);
+  if (WORLD && WORLD.bounds) { const B = WORLD.bounds; WK.x = clamp(WK.x, B[0] + 20, B[2] - 20); WK.y = clamp(WK.y, B[1] + 20, B[3] - 20); }
+  if (fwd || side) {
+    const d = Math.hypot(dx, dy); WK.step += d; WK.bob += d * (run ? 2.4 : 3.2);
+    if (WK.step > (run ? 1.3 : 0.75)) { WK.step = 0; sfx('paw', padAt(WK.x, WK.y) || !onDirt() ? 1 : 0); }
+  }
+  S.t += dt;
+}
+// The camera while walking (from setCam): a person's eye, bobbing a little with each step
+function wkCam() {
+  F = VH * 0.85;
+  CAMX = WK.x; CAMY = WK.y; CAMYAW = WK.yaw;
+  CAMZ = elev(WK.x, WK.y) + WK_EYE + Math.abs(Math.sin(WK.bob)) * 0.035;
+  HOR = VH * 0.5 + Math.tan(WK.pitch) * F;
+}
+// Which place's yellow box the walker stands in
+function wkZone() {
+  const P = padAt(WK.x, WK.y);
+  if (!P) return null;
+  const q = s3Local(P, WK.x, WK.y), Z = s3Zone(P);
+  return q.u > Z.u0 - 1 && q.u < Z.u1 + 1 && q.v > Z.v0 - 1 && q.v < Z.v1 + 1 ? P : null;
+}
+const wkNearCar = () => wkCarGap(WK.x, WK.y) < 1.4;
+// E (or T) on foot: get back in, or go inside a place
+function wkUse() {
+  if (wkNearCar()) { wkStop(); sfx('switch'); log('Back in the car. Press {k:crank} to start.'); return; }
+  const P = wkZone();
+  if (!P) { log('Nothing here. Walk back to your car to get in.'); return; }
+  if (P.id === 'storage') {
+    if (padAt(S.x, S.y) !== P) { log('Park your car here first: the unit is where it lives.'); return; }
+    careerSave(); wkStop(); s3EnterUnit('You walk in. The car is in its space.'); return;
+  }
+  careerSave();
+  SM3.foot = {x: S.x, y: S.y, h: S.h};   // (where the car is parked: it stays there while you are inside)
+  SM3.out = {car: CAREER_CAR, at: P.id}; wkStop();
+  if (P.id === 'bills') s3EnterBills(); else s3EnterDealer(P.id);
+}
+// Coming back out of a place you walked into: the car where you parked it, you at the door (from s3Spawn and s3IntroLog)
+function wkSpawnCar() {
+  const f = SM3.foot; if (!f) return false;
+  S.x = f.x; S.y = f.y; S.h = f.h; return true;
+}
+function wkSpawnDone() {
+  const f = SM3.foot; if (!f) return false;
+  SM3.foot = null;
+  const p = s3PoseAt(SM3.spawn);   // the door, facing the road
+  if (!p) return false;
+  wkStart({x: p.x, y: p.y, h: p.h});
+  log('Back outside. Your car is where you left it.');
+  return true;
+}
+// The minimap and the big map follow the walker, with a mark where the car is
+function wkAsS(fn) {
+  if (!WK.on) return fn();
+  const k = [S.x, S.y, S.h]; S.x = WK.x; S.y = WK.y; S.h = WK.yaw;
+  WK.car = {x: k[0], y: k[1]};
+  try { fn(); } finally { [S.x, S.y, S.h] = k; }
+}
+function wkCarMark(x, y) {
+  ctx.fillStyle = '#ffe48a'; ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+}
+// The prompt on foot (from s3Hud)
+function wkPrompt() {
+  if (wkNearCar()) return kt('E: get in');
+  const P = wkZone();
+  return P ? kt(`E: go into ${P.name}`) : null;
+}
+
+// Keys and the mouse while walking, before the game's own handlers (Esc, Backspace, the map and full screen still go through)
+addEventListener('keydown', e => {
+  if (!WK.on || GW.on || PAUSED || !$('settings').hidden) return;
+  const code = keyMap(e.code);
+  if (['Escape', 'Backquote', 'Backspace'].includes(e.code) || code === 'KeyM' || code === 'KeyF') return;
+  e.stopImmediatePropagation();
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+  WK.keys[e.code] = true; WK.keys[code] = true;
+  if (!e.repeat && (e.code === 'KeyE' || code === 'KeyT' || e.code === 'Enter') && performance.now() - WK.t0 > 150) wkUse();
+}, true);
+addEventListener('keyup', e => { if (!WK.on) return; e.stopImmediatePropagation(); WK.keys[e.code] = false; WK.keys[keyMap(e.code)] = false; }, true);
+addEventListener('blur', () => { WK.keys = {}; });
+cv.addEventListener('mousedown', e => {
+  if (!WK.on || GW.on) return;
+  WK.drag = {x: e.clientX, y: e.clientY};
+  if (cv.requestPointerLock && !document.pointerLockElement) { try { const p = cv.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (err) {} }
+});
+addEventListener('mouseup', () => { WK.drag = null; });
+addEventListener('mousemove', e => {
+  if (!WK.on || GW.on) return;
+  let mx = 0, my = 0;
+  if (document.pointerLockElement === cv) { mx = e.movementX; my = e.movementY; }
+  else if (WK.drag) { mx = e.clientX - WK.drag.x; my = e.clientY - WK.drag.y; WK.drag = {x: e.clientX, y: e.clientY}; }
+  else return;
+  WK.yaw += mx * 0.0024; WK.pitch = clamp(WK.pitch - my * 0.0024, -0.7, 0.7);
 });
 /* ---------- the story ---------- */
 // Story beats: short cutscenes (played by playIntro) at milestones in the career. Each beat has a trigger (due), its

@@ -1,0 +1,174 @@
+/* ---------- Walking around outside (story mode) ---------- */
+// Stopped anywhere out in the world, T gets you out of the car: you stand by the driver's door and walk in first
+// person (WASD, Shift to run, the mouse or the arrows to look; a click captures the mouse). The car stays parked where
+// you left it, engine off. E (or T) beside it gets you back in; in a place's yellow box it takes you inside on foot,
+// and coming back out puts you on foot at the door with the car still where you parked it.
+const WK = {on: false, x: 0, y: 0, yaw: 0, pitch: 0, keys: {}, step: 0, bob: 0, prev: 'cockpit', drag: null, t0: 0};
+const WK_EYE = 1.65, WK_R = 0.3;
+
+// The parked car's footprint in its own frame (u along it, v across), from its box model
+const WK_FOOT = {};
+function wkFoot(body) {
+  if (WK_FOOT[body]) return WK_FOOT[body];
+  const C = CARS[body] || {}, sh = C.shape || C.sideShape, ps = sh && sh.parts ? sh.parts : null;
+  let f = {u0: -2.2, u1: 2.2, w: 0.9};
+  if (ps && ps.length) f = {u0: Math.min(...ps.map(p => p[1])), u1: Math.max(...ps.map(p => p[2])), w: Math.max(...ps.map(p => Math.max(Math.abs(p[3]), Math.abs(p[4]))))};
+  return (WK_FOOT[body] = f);
+}
+// How far the walker is from the car's outline (0 or less: touching it)
+function wkCarGap(x, y) {
+  const f = wkFoot(CFG.body), c = Math.cos(S.h), s = Math.sin(S.h), dx = x - S.x, dy = y - S.y;
+  const u = dx * c + dy * s, v = -dx * s + dy * c;
+  return Math.hypot(Math.max(f.u0 - u, 0, u - f.u1), Math.max(Math.abs(v) - f.w, 0));
+}
+// Push a point out of a rectangle given in a frame at (ox, oy) with forward (fx, fy); returns the moved point
+function wkPushRect(x, y, ox, oy, fx, fy, u0, u1, v0, v1) {
+  const dx = x - ox, dy = y - oy, u = dx * fx + dy * fy, v = -dx * fy + dy * fx;
+  if (u < u0 - WK_R || u > u1 + WK_R || v < v0 - WK_R || v > v1 + WK_R) return null;
+  const pu = clamp(u, u0, u1), pv = clamp(v, v0, v1), du = u - pu, dv = v - pv, dd = Math.hypot(du, dv);
+  let nu, nv;
+  if (dd > 1e-4) { if (dd >= WK_R) return null; nu = pu + du / dd * WK_R; nv = pv + dv / dd * WK_R; }
+  else {   // inside: out through the nearest face
+    const m = Math.min(u - u0, u1 - u, v - v0, v1 - v);
+    nu = m === u - u0 ? u0 - WK_R : m === u1 - u ? u1 + WK_R : u; nv = m === v - v0 ? v0 - WK_R : m === v1 - v ? v1 + WK_R : v;
+  }
+  return [ox + nu * fx - nv * fy, oy + nu * fy + nv * fx];
+}
+// Solid things outside: your car and the places' buildings
+function wkCollide(x, y) {
+  const f = wkFoot(CFG.body);
+  let p = wkPushRect(x, y, S.x, S.y, Math.cos(S.h), Math.sin(S.h), f.u0, f.u1, -f.w, f.w);
+  if (p) [x, y] = p;
+  for (const P of s3PadsOf() || []) {
+    if (x < P.bb[0] - 5 || x > P.bb[2] + 5 || y < P.bb[1] - 5 || y > P.bb[3] + 5) continue;
+    // the pad's frame: u along (P.hx, P.hy), v along (-P.hy, P.hx)
+    for (const b of P.blds) { p = wkPushRect(x, y, P.cx, P.cy, P.hx, P.hy, b[0], b[1], b[2], b[3]); if (p) [x, y] = p; }
+  }
+  return [x, y];
+}
+
+// Out of the car, at the driver's door (the left side)
+function wkStart(at) {
+  if (Math.abs(S.v) > 0.6) { log('Stop first to get out.'); return; }
+  if (S.engineOn) { S.engineOn = false; S.rpm = 0; }
+  S.cranking = 0; S.v = 0; S.vy = 0; S.r = 0; S.thr = 0; S.brake = 0;
+  for (const k in KEYS) KEYS[k] = false;
+  const f = wkFoot(CFG.body), lx = Math.sin(S.h), ly = -Math.cos(S.h);   // (the driver's side, as the cockpit camera has it)
+  if (at) { WK.x = at.x; WK.y = at.y; WK.yaw = at.h; }
+  else { WK.x = S.x + lx * (f.w + 0.55); WK.y = S.y + ly * (f.w + 0.55); WK.yaw = S.h; }   // (facing the way the car points)
+  [WK.x, WK.y] = wkCollide(WK.x, WK.y);
+  WK.pitch = -0.05; WK.keys = {}; WK.step = 0; WK.bob = 0; WK.t0 = performance.now();
+  WK.prev = VIEW === 'walk' ? WK.prev : VIEW; VIEW = 'walk'; WK.on = true; camS = null;
+  if (!at) { sfx('switch'); log('You get out. Walk with {k:throttle}{k:left}{k:brake}{k:right}, Shift to run; E by the car to get back in.'); }
+}
+function wkStop() {
+  if (!WK.on) return;
+  WK.on = false; WK.keys = {}; if (VIEW === 'walk') VIEW = WK.prev || 'cockpit';
+  if (document.pointerLockElement) document.exitPointerLock();
+}
+// A frame on foot: look, walk, footsteps (the car's physics waits)
+function wkStep(dt) {
+  const K = WK.keys, k = c => !!K[c];
+  WK.yaw += ((k('ArrowRight') ? 1 : 0) - (k('ArrowLeft') ? 1 : 0)) * 1.9 * dt;
+  WK.pitch = clamp(WK.pitch + ((k('ArrowUp') ? 1 : 0) - (k('ArrowDown') ? 1 : 0)) * 1.2 * dt, -0.7, 0.7);
+  const fwd = (k('KeyW') ? 1 : 0) - (k('KeyS') ? 1 : 0), side = (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0);
+  const run = k('ShiftLeft') || k('ShiftRight'), sp = run ? 4.5 : 1.7, len = Math.hypot(fwd, side) || 1;
+  const c = Math.cos(WK.yaw), s = Math.sin(WK.yaw);
+  // (+side is to the right: the right of a heading h is (-sin h, cos h) here, as the cameras have it)
+  const dx = (fwd * c - side * s) / len * sp * dt, dy = (fwd * s + side * c) / len * sp * dt;
+  const n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 0.1));
+  for (let i = 0; i < n; i++) [WK.x, WK.y] = wkCollide(WK.x + dx / n, WK.y + dy / n);
+  if (WORLD && WORLD.bounds) { const B = WORLD.bounds; WK.x = clamp(WK.x, B[0] + 20, B[2] - 20); WK.y = clamp(WK.y, B[1] + 20, B[3] - 20); }
+  if (fwd || side) {
+    const d = Math.hypot(dx, dy); WK.step += d; WK.bob += d * (run ? 2.4 : 3.2);
+    if (WK.step > (run ? 1.3 : 0.75)) { WK.step = 0; sfx('paw', padAt(WK.x, WK.y) || !onDirt() ? 1 : 0); }
+  }
+  S.t += dt;
+}
+// The camera while walking (from setCam): a person's eye, bobbing a little with each step
+function wkCam() {
+  F = VH * 0.85;
+  CAMX = WK.x; CAMY = WK.y; CAMYAW = WK.yaw;
+  CAMZ = elev(WK.x, WK.y) + WK_EYE + Math.abs(Math.sin(WK.bob)) * 0.035;
+  HOR = VH * 0.5 + Math.tan(WK.pitch) * F;
+}
+// Which place's yellow box the walker stands in
+function wkZone() {
+  const P = padAt(WK.x, WK.y);
+  if (!P) return null;
+  const q = s3Local(P, WK.x, WK.y), Z = s3Zone(P);
+  return q.u > Z.u0 - 1 && q.u < Z.u1 + 1 && q.v > Z.v0 - 1 && q.v < Z.v1 + 1 ? P : null;
+}
+const wkNearCar = () => wkCarGap(WK.x, WK.y) < 1.4;
+// E (or T) on foot: get back in, or go inside a place
+function wkUse() {
+  if (wkNearCar()) { wkStop(); sfx('switch'); log('Back in the car. Press {k:crank} to start.'); return; }
+  const P = wkZone();
+  if (!P) { log('Nothing here. Walk back to your car to get in.'); return; }
+  if (P.id === 'storage') {
+    if (padAt(S.x, S.y) !== P) { log('Park your car here first: the unit is where it lives.'); return; }
+    careerSave(); wkStop(); s3EnterUnit('You walk in. The car is in its space.'); return;
+  }
+  careerSave();
+  SM3.foot = {x: S.x, y: S.y, h: S.h};   // (where the car is parked: it stays there while you are inside)
+  SM3.out = {car: CAREER_CAR, at: P.id}; wkStop();
+  if (P.id === 'bills') s3EnterBills(); else s3EnterDealer(P.id);
+}
+// Coming back out of a place you walked into: the car where you parked it, you at the door (from s3Spawn and s3IntroLog)
+function wkSpawnCar() {
+  const f = SM3.foot; if (!f) return false;
+  S.x = f.x; S.y = f.y; S.h = f.h; return true;
+}
+function wkSpawnDone() {
+  const f = SM3.foot; if (!f) return false;
+  SM3.foot = null;
+  const p = s3PoseAt(SM3.spawn);   // the door, facing the road
+  if (!p) return false;
+  wkStart({x: p.x, y: p.y, h: p.h});
+  log('Back outside. Your car is where you left it.');
+  return true;
+}
+// The minimap and the big map follow the walker, with a mark where the car is
+function wkAsS(fn) {
+  if (!WK.on) return fn();
+  const k = [S.x, S.y, S.h]; S.x = WK.x; S.y = WK.y; S.h = WK.yaw;
+  WK.car = {x: k[0], y: k[1]};
+  try { fn(); } finally { [S.x, S.y, S.h] = k; }
+}
+function wkCarMark(x, y) {
+  ctx.fillStyle = '#ffe48a'; ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+}
+// The prompt on foot (from s3Hud)
+function wkPrompt() {
+  if (wkNearCar()) return kt('E: get in');
+  const P = wkZone();
+  return P ? kt(`E: go into ${P.name}`) : null;
+}
+
+// Keys and the mouse while walking, before the game's own handlers (Esc, Backspace, the map and full screen still go through)
+addEventListener('keydown', e => {
+  if (!WK.on || GW.on || PAUSED || !$('settings').hidden) return;
+  const code = keyMap(e.code);
+  if (['Escape', 'Backquote', 'Backspace'].includes(e.code) || code === 'KeyM' || code === 'KeyF') return;
+  e.stopImmediatePropagation();
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+  WK.keys[e.code] = true; WK.keys[code] = true;
+  if (!e.repeat && (e.code === 'KeyE' || code === 'KeyT' || e.code === 'Enter') && performance.now() - WK.t0 > 150) wkUse();
+}, true);
+addEventListener('keyup', e => { if (!WK.on) return; e.stopImmediatePropagation(); WK.keys[e.code] = false; WK.keys[keyMap(e.code)] = false; }, true);
+addEventListener('blur', () => { WK.keys = {}; });
+cv.addEventListener('mousedown', e => {
+  if (!WK.on || GW.on) return;
+  WK.drag = {x: e.clientX, y: e.clientY};
+  if (cv.requestPointerLock && !document.pointerLockElement) { try { const p = cv.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (err) {} }
+});
+addEventListener('mouseup', () => { WK.drag = null; });
+addEventListener('mousemove', e => {
+  if (!WK.on || GW.on) return;
+  let mx = 0, my = 0;
+  if (document.pointerLockElement === cv) { mx = e.movementX; my = e.movementY; }
+  else if (WK.drag) { mx = e.clientX - WK.drag.x; my = e.clientY - WK.drag.y; WK.drag = {x: e.clientX, y: e.clientY}; }
+  else return;
+  WK.yaw += mx * 0.0024; WK.pitch = clamp(WK.pitch - my * 0.0024, -0.7, 0.7);
+});

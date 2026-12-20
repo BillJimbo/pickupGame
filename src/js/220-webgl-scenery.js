@@ -693,10 +693,10 @@ function draw(dt) {
   vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(0,0,0,0.45)');
   ctx.fillStyle = vig; ctx.fillRect(0, 0, VW, VH);
   if (VIEW === 'cockpit' && !SHOWCASE) drawInterior();
-  drawRollGauge();   // three-wheelers: the roll inclinometer, in either camera
+  if (!WK.on) drawRollGauge();   // three-wheelers: the roll inclinometer, in either camera
   drawNosGauge();    // nitrous: what is left in the bottle
   if ((MAP_KIND === 'suburb' || MAP_KIND === 'city' || MAP_KIND === 'willow') && !SHOWCASE) drawMinimap();
-  if (MAP_KIND === 'world' && !SHOWCASE) drawWorldHud(dt);   // the open world's map and region names
+  if (MAP_KIND === 'world' && !SHOWCASE) wkAsS(() => drawWorldHud(dt));   // (on foot, the map follows you)   // the open world's map and region names
   else if (EVT !== null && !SHOWCASE) drawRaceMap();   // races: the course with you and the field
   else if (!SHOWCASE && LESSON === null && RACE === null && LOOP_MAPS.includes(MAP_KIND)) drawRaceMap(true);   // a free drive on a course: where you are
 }

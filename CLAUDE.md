@@ -394,8 +394,10 @@ Doing the work yourself (`409-diy.js`): skills from Bill (`S3_SKILLS`, lessons),
 computer (`S3_TOOLS`, `CAREER.inv`, delivered by `s3Deliver` overnight); `crBill` asks `s3Gate` for every job button
 while `SM3.on`, and a picked job is done by holding E on the car (`GW.work`, the room spec's `hud` hook), which then runs
 `crApplyJob(..., free)`. Change what a job needs in `S3_SVC` / `S3_PART` / `s3Job`.
-Races: RaceDay on the computer (`S3_RACES`, `CAREER.signup`); the sign-in tent at the Fairground (`s3Fair`, cached
-on `WORLD.fair`); a story race is `EVT === -2` with `SM3.race` as its event (400's `startEvent`/`finishEvent`, 290's
+Walking outside (`409-walk.js`, `WK`): T out of the car anywhere; `wkStep` stands in for physics in `frame`, `wkCam` for
+the camera (`VIEW` 'walk'), its own capture key listener; `SM3.foot` keeps the parked car when you walk into a place.
+Races: RaceDay on the computer only lists them (`S3_RACES`); the sign-in tent at the Fairground (`s3Fair`, cached
+on `WORLD.fair`) sells the entry and starts it (`s3TryRace`, `[data-s3race]` on the overlay); a story race is `EVT === -2` with `SM3.race` as its event (400's `startEvent`/`finishEvent`, 290's
 Backspace and `quitRace`), run on the standalone dirt map, then `s3AfterRace` drives you back out at the Fairground.
 
 ## Performance

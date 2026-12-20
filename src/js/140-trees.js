@@ -361,6 +361,7 @@ function drawShapeModelRaw(car) {
   const X = COSM_DRAW && (COSM_DRAW.cosmParts || COSM_DRAW.rideDz) ? COSM_DRAW : null, cdz = X ? X.rideDz || 0 : 0, ws = COSM_DRAW && COSM_DRAW.wheelStyle;
   let parts = sh.anim && CFG.body === car.body ? sh.anim() : X ? cosmBoxParts(sh.parts, X) : sh.parts;   // a horse's legs move with its stride
   if (car.body === 'celica' && celPop() > 0.5) parts = parts.concat(cdz ? CEL_POP_BOXES.map(p => [p[0], p[1], p[2], p[3], p[4], p[5] + cdz, p[6] + cdz]) : CEL_POP_BOXES);   // (Classic: the pop-ups snap up half way)
+  if (WK.on && DRAW_PLAYER) parts = parts.filter(q => !riderPart(q, sh));   // (you got off and are walking: an empty seat; 409-walk.js)
   let len = parts === sh.parts ? SHAPE_LEN.get(parts) : undefined;
   if (len === undefined) { len = Math.max(...parts.map(p => p[2])) - Math.min(...parts.map(p => p[1])); if (parts === sh.parts) SHAPE_LEN.set(parts, len); }
   if (!SHOWCASE) shadowUnder(sh.shadowU ? {x: cp.x + cp.hx * sh.shadowU, y: cp.y + cp.hy * sh.shadowU, hx: cp.hx, hy: cp.hy} : cp, len / 2 + 0.1, 1.0);   // (a trailer's body sits behind its origin, the kingpin)
