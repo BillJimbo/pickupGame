@@ -437,3 +437,9 @@ body.s3pc #gwHelp{display:none}
 html body.gw.s3shop>#career:not(#cv):not(#gwHelp):not(#s3pc){display:block!important}
 html body.gw.s3shop>#career[hidden]:not(#cv):not(#gwHelp):not(#s3pc){display:none!important}
 body.s3shop #crNav,body.s3shop .cr-stats .lbl:nth-child(2),body.s3shop #gwHelp{display:none!important}
+
+/* Story mode: doing the work yourself (409): what a job still needs, and CrankCase's rows */
+.s3why{color:#e2a04f}
+#s3pc .pp-row{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;padding:8px 10px;border-bottom:1px solid #26313c}
+#s3pc .pp-row b{color:#e8e6e0}
+#s3pc .pp-row .cr-price{min-width:70px;text-align:right}

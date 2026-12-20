@@ -392,7 +392,7 @@ function s3EnterUnit(msg) {
 const S3_UNIT_W = 7.2, S3_UNIT_D = 10, S3_UNIT_H = 3.1;
 const S3_UNIT_SPEC = {
   kind: 'unit',
-  help: '<b>WASD</b> walk · <b>click</b>, then the mouse or arrows to look · <b>E</b> drive / use · <b>C</b> make current · <b>X</b> sell · <b>Esc</b> save and quit',
+  help: '<b>WASD</b> walk · <b>click</b>, then the mouse or arrows to look · <b>E</b> drive / use · <b>R</b> work on a car · <b>C</b> make current · <b>X</b> sell · <b>Esc</b> save and quit',
   title: () => 'STORAGE UNIT 14  ·  CEDAR SELF STORAGE',
   status: () => `Day ${CAREER.day}  ·  ${fmt$(CAREER.money)}  ·  ${CAREER.cars.length}/${s3Spaces()} spaces`,
   layout() {
@@ -406,7 +406,7 @@ const S3_UNIT_SPEC = {
   lines(T) {
     if (T.spot) {
       const k = T.spot.kind;
-      if (k === 'pc') return [['Computer', '#e8e6e0', 18], ['E: Marketplace and BidRun auctions', '#9fd08a', 14]];
+      if (k === 'pc') return [['Computer', '#e8e6e0', 18], ['E: cars, auctions, races and parts', '#9fd08a', 14]];
       if (k === 'cot') return [['Cot', '#e8e6e0', 18], [`E: sleep (end day ${CAREER.day})`, '#9fd08a', 14]];
       if (k === 'door') return [['Roll-up door', '#e8e6e0', 18], ['Pick a car and press E to drive it out.  Esc: save and quit', '#b8b4aa', 14]];
     }
@@ -414,7 +414,7 @@ const S3_UNIT_SPEC = {
     const car = T.car.car, cur = car.uid === CAREER.current;
     return [[carTitle(car), cur ? '#e0b72a' : '#e8e6e0', 18],
       [`Engine ${Math.round(car.engine)}%  ·  Body ${Math.round(car.body)}%  ·  Rust ${Math.round(car.rust || 0)}%  ·  ${Math.round(car.miles).toLocaleString('en-US')} mi  ·  worth about ${fmt$(carValue(car))}`, '#b8b4aa', 14],
-      ['E: drive it out' + (cur ? '' : '   C: make it the current car'), '#9fd08a', 14],
+      GW.work && GW.work.car === car ? ['Hold E: ' + GW.work.name, '#e0b72a', 14] : ['E: drive it out   R: work on it' + (cur ? '' : '   C: make it the current car'), '#9fd08a', 14],
       SM3.confirm === car.uid ? [`Press X again to sell it to a dealer for ${fmt$(s3SellPrice(car))}`, '#e2774f', 14] : [`X: sell it (about ${fmt$(s3SellPrice(car))})`, '#b8b4aa', 13]];
   },
   use(T, key) {
@@ -428,6 +428,8 @@ const S3_UNIT_SPEC = {
     const car = T.car && T.car.car;
     if (!car) return;
     if (key === 'C' && car.uid !== CAREER.current) { CAREER.current = car.uid; careerSave(); GW.msg = carTitle(car) + ' is your current car now'; GW.msgT = 3; }
+    if (key === 'R') return s3ShopOpen(car);
+    if (GW.work && GW.work.car === car) return;   // (E is held to do the job)
     if (key === 'E') s3Drive(car, 'storage');
     if (key === 'X') {   // selling, to a dealer who sends a truck: press twice
       if (SM3.confirm !== car.uid) { SM3.confirm = car.uid; return; }
@@ -515,6 +517,7 @@ function s3Sleep() {
   CAREER.market = {day: CAREER.day, list: makeMarket(CAREER.day)};
   const notes = s3SettleAuctions(CAREER);
   if (CAREER.signup && CAREER.signup.day < CAREER.day) { const e = s3RaceById(CAREER.signup.id); CAREER.signup = null; if (e) notes.unshift(`You missed the ${e.name}; the entry fee is gone.`); }
+  notes.push(...s3Deliver());   // (parts and tools ordered yesterday)
   s3TopUpAuctions(CAREER);
   careerSave();
   gwEnter(S3_UNIT_SPEC);   // (rebuilt: an auction won overnight is parked in it)
@@ -602,14 +605,15 @@ function s3PcKey(e) {
 }
 function s3PcRender(note = '') {
   const el = $('s3pc'), app = SM3.pc;
-  const bar = `<div class="pc-bar"><b>${app === 'market' ? 'Marketplace' : app === 'auction' ? 'BidRun Auctions' : app === 'races' ? 'RaceDay' : 'Desktop'}</b><span>${fmt$(CAREER.money)} · ${CAREER.cars.length}/${s3Spaces()} spaces · day ${CAREER.day}</span>
+  const bar = `<div class="pc-bar"><b>${app === 'market' ? 'Marketplace' : app === 'auction' ? 'BidRun Auctions' : app === 'races' ? 'RaceDay' : app === 'parts' ? 'CrankCase Parts' : 'Desktop'}</b><span>${fmt$(CAREER.money)} · ${CAREER.cars.length}/${s3Spaces()} spaces · day ${CAREER.day}</span>
     ${app !== 'home' ? '<button data-pc="home">Back</button>' : ''}<button data-pc="close">Close (Esc)</button></div>`;
   let body = '';
   if (app === 'home') {
     body = `<div class="pc-icons"><button data-pc="market"><i style="background:#2f7ad8">M</i><b>Marketplace</b><span>Used cars from private sellers. A new lot every day.</span></button>
       <button data-pc="auction"><i style="background:#d8692a">B</i><b>BidRun Auctions</b><span>Older cars in like-new condition. Bid over a few days.</span></button>
-      <button data-pc="races"><i style="background:#3a9a4a">R</i><b>RaceDay</b><span>Races at the Fairground. Sign up, pay the entry, ride there.</span></button></div>
-      <p class="pc-tip">Bill's note on the desk: "Sleep on the cot to end the day. New listings come in each morning. Dealers are east of the Beltway, by the mall. My garage is just across the road from you: bring anything that needs work."</p>`;
+      <button data-pc="races"><i style="background:#3a9a4a">R</i><b>RaceDay</b><span>Races at the Fairground. Sign up, pay the entry, ride there.</span></button>
+      <button data-pc="parts"><i style="background:#b8322a">C</i><b>CrankCase Parts</b><span>Parts, repair kits and tools for your cars. Delivered to your unit the next morning.</span></button></div>
+      <p class="pc-tip">Bill's note on the desk: "Sleep on the cot to end the day. New listings come in each morning. Dealers are east of the Beltway, by the mall. My garage is just across the road from you: come over and I'll teach you to wrench. Order parts and tools on CrankCase, and use my bay for the big jobs."</p>`;
   } else if (app === 'market') {
     const full = s3Free() <= 0;
     body = `<p class="pc-tip">Private sellers. Buy one and the seller drops it off at your unit.${full ? ' <b style="color:#e2552f">Your unit is full.</b>' : ''}</p><div class="cr-list">` +
@@ -633,6 +637,7 @@ function s3PcRender(note = '') {
       }).join('') + '</div>';
   }
   else if (app === 'races') body = s3RacesPage();
+  else if (app === 'parts') body = s3PartsPage();
   el.innerHTML = `<div class="pc-win">${bar}${note ? `<div class="pc-note">${note}</div>` : ''}<div class="pc-body">${body}</div></div>`;
 }
 document.addEventListener('click', e => {
@@ -641,7 +646,7 @@ document.addEventListener('click', e => {
   const k = b.dataset.pc;
   if (k === 'close') { s3PcClose(); return; }
   if (k === 'signup') { s3PcRender(s3SignUp(b.dataset.id)); return; }
-  if (k === 'home' || k === 'market' || k === 'auction' || k === 'races') { SM3.pc = k; s3PcRender(); return; }
+  if (k === 'home' || k === 'market' || k === 'auction' || k === 'races' || k === 'parts') { SM3.pc = k; s3PcRender(); return; }
   if (k === 'buy') {
     const l = CAREER.market.list[Number(b.dataset.i)];
     if (l.sold || CAREER.money < l.price || s3Free() <= 0) return;
@@ -798,7 +803,7 @@ const S3_BILL_SAYS = ['"Pull it up on the lift and let\'s have a look."', '"Rust
   '"That noise? That\'s money leaving. Bring it here before it leaves for good."', '"Tires first. Power is nothing if it all goes up in smoke."'];
 const S3_BILLS_SPEC = {
   kind: 'bills',
-  help: '<b>WASD</b> walk · <b>click</b>, then the mouse to look · <b>E</b> work on the car / talk to Bill · <b>Esc</b> back to your car',
+  help: '<b>WASD</b> walk · <b>click</b>, then the mouse to look · <b>E</b> work on the car / lessons with Bill · <b>Esc</b> back to your car',
   title: () => "BILL'S GARAGE",
   status: () => `Day ${CAREER.day}  ·  ${fmt$(CAREER.money)}`,
   layout() {
@@ -809,21 +814,22 @@ const S3_BILLS_SPEC = {
   lines(T) {
     if (T.spot) {
       if (T.spot.kind === 'door') return [['Roll-up door', '#e8e6e0', 18], ['E: back out to your car', '#9fd08a', 14]];
-      if (T.spot.kind === 'bill') return [['Uncle Bill', '#e8e6e0', 18], [SM3.billSay || 'E: talk', SM3.billSay ? '#e8dcc0' : '#9fd08a', 14]];
+      if (T.spot.kind === 'bill') return [['Uncle Bill', '#e8e6e0', 18], ['E: lessons (he teaches you to do the work)', '#9fd08a', 14]];
     }
     if (!T.car) return [];
     const car = T.car.car;
     return [[carTitle(car), '#e0b72a', 18],
       [`Engine ${Math.round(car.engine)}%  ·  Oil ${Math.round(car.oil)}%  ·  Body ${Math.round(car.body)}%  ·  Rust ${Math.round(car.rust || 0)}%  ·  Tires ${Math.round(treadOf(car))}%  ·  Fuel ${Math.round(tankLeft(car) / tankFor(rosterOf(car).body) * 100)}%`, '#b8b4aa', 14],
-      ['E: work on it (repairs, fuel, parts, paint, tuning)', '#9fd08a', 14]];
+      GW.work && GW.work.car === car ? ['Hold E: ' + GW.work.name, '#e0b72a', 14] : [`E: work on it in Bill's bay (${fmt$(S3_BAY_FEE)} a job, his tools)`, '#9fd08a', 14]];
   },
   use(T, key) {
     if (!T || key !== 'E') return;
     if (T.spot) {
       if (T.spot.kind === 'door') return s3LeaveBills();
-      if (T.spot.kind === 'bill') { SM3.billI = ((SM3.billI ?? Math.floor(Math.random() * 7)) + 1) % S3_BILL_SAYS.length; SM3.billSay = S3_BILL_SAYS[SM3.billI]; return; }
+      if (T.spot.kind === 'bill') { SM3.billI = ((SM3.billI ?? Math.floor(Math.random() * 7)) + 1) % S3_BILL_SAYS.length; SM3.billSay = S3_BILL_SAYS[SM3.billI]; return s3LessonsOpen(); }
       return;
     }
+    if (T.car && GW.work && GW.work.car === T.car.car) return;   // (E is held to do the job)
     if (T.car) s3ShopOpen(T.car.car);
   },
   keyFirst: e => s3ShopKey(e),
@@ -831,18 +837,18 @@ const S3_BILLS_SPEC = {
 };
 // The shop pages: the career's Bill's Shop for this one car, over the room. Changes show on the car on the lift when closed.
 function s3ShopOpen(car) {
-  CR_BILL_CAR = car.uid; GW.keys = {};
+  CR_BILL_CAR = car.uid; GW.keys = {}; GW.work = null;   // (opening the bench puts down any job you were holding E for)
   if (document.pointerLockElement) document.exitPointerLock();
   SM3.shop = car; document.body.classList.add('s3shop');
-  const lbl = document.querySelector('#career .cr-top .lbl'); if (lbl) lbl.textContent = "Bill's Garage";
-  $('career').hidden = false; renderCareer('bill'); $('career').scrollTop = 0;
+  const lbl = document.querySelector('#career .cr-top .lbl'); if (lbl) lbl.textContent = s3Place() === 'bills' ? "Bill's Garage" : 'Your unit';
+  $('career').hidden = false; renderCareer('bill'); $('crTitle').textContent = 'Workbench'; $('career').scrollTop = 0;
 }
 function s3ShopClose() {
   if (!SM3.shop) return;
   SM3.shop = null; document.body.classList.remove('s3shop'); $('career').hidden = true;
   const lbl = document.querySelector('#career .cr-top .lbl'); if (lbl) lbl.textContent = 'Career';
   careerSave();
-  if (GW.on && GW.spec === S3_BILLS_SPEC) { const p = {x: GW.x, y: GW.y, yaw: GW.yaw, pitch: GW.pitch}; gwEnter(S3_BILLS_SPEC); Object.assign(GW, p); GW.msg = 'Bill wipes his hands on a rag.'; GW.msgT = 3; }   // (rebuilt: new paint, parts and ride height on the lift)
+  if (GW.on && (GW.spec === S3_BILLS_SPEC || GW.spec === S3_UNIT_SPEC)) { const sp = GW.spec, p = {x: GW.x, y: GW.y, yaw: GW.yaw, pitch: GW.pitch}; gwEnter(sp); Object.assign(GW, p); if (!GW.work) { GW.msg = sp === S3_BILLS_SPEC ? 'Bill wipes his hands on a rag.' : ''; GW.msgT = 3; } }   // (rebuilt: new paint, parts and ride height on the lift)
 }
 function s3ShopKey(e) {
   if (!SM3.shop) return false;

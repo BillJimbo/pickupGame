@@ -1,0 +1,298 @@
+/* ---------- Story mode: doing the work yourself ----------
+   In the story you fix and build your own cars. Uncle Bill teaches you how (lessons at his garage, one a day), the parts
+   and tools come from CrankCase Parts (an app on the unit's computer, delivered the next morning), and the work needs the
+   right tools in the place you do it. The storage unit has whatever tools you have bought, except a lift (the roof is too
+   low); Bill's bay has all of his for a fee a job. The bench is the career's Bill's Shop page (crBill) with every button
+   checked here (s3Gate): skill, tools, part. Pick a job, close the bench, then hold E on the car until it is done.
+   Saved in the story save: CAREER.skills, CAREER.tools, CAREER.inv (parts and kits, on order until their day). */
+
+const S3_BAY_FEE = 20;   // Bill's bay, his tools and his coffee, a job
+const S3_SKILLS = [
+  {id: 'basics', name: 'Basics', price: 0, need: [], what: 'Oil and filters, tires, stripping weight out.',
+    say: "\"Righty-tighty. Drain plug, filter, five quarts. And never, ever get under a car on just the jack.\""},
+  {id: 'bolt', name: 'Bolt-ons', price: 120, need: ['basics'], what: 'Exhausts, intakes and carb jets, ECU tunes, radiators, nitrous.',
+    say: "\"Penetrating oil the night before. Rusty exhaust bolts are a test of character.\""},
+  {id: 'chassis', name: 'Suspension and tires', price: 200, need: ['basics'], what: 'Springs, shocks and coilovers; mounting and balancing tires.',
+    say: "\"A spring compressor will take your face off if you let it. Respect it.\""},
+  {id: 'body', name: 'Bodywork and paint', price: 300, need: ['basics'], what: 'Dents and filler, welding in new metal, laying down paint.',
+    say: "\"Ninety percent of a paint job is sanding. The other ten is more sanding.\""},
+  {id: 'drive', name: 'Drivetrain', price: 400, need: ['bolt', 'chassis'], what: 'Clutches and flywheels, gear sets, swapping transmissions.',
+    say: "\"Support the engine before you drop the transmission. Ask me how I know.\""},
+  {id: 'engine', name: 'Engine building', price: 700, need: ['drive'], what: 'Rebuilds, turbos and superchargers, engine swaps.',
+    say: "\"Torque to spec, in order, in steps. A head gasket doesn't care how strong you are.\""}
+];
+const S3_TOOLS = [
+  {id: 'hand', name: 'Hand tool set', price: 120, what: 'Sockets, wrenches, screwdrivers, a hammer. You start with Bill\'s old set.'},
+  {id: 'jack', name: 'Floor jack and stands', price: 180, what: 'Anything under the car: exhausts, suspension, gearboxes, tires.'},
+  {id: 'tire', name: 'Tire changer and balancer', price: 650, what: 'Mounting and balancing new tires.'},
+  {id: 'air', name: 'Air compressor and impact gun', price: 350, what: 'Suspension bolts, body tools, and air for the spray gun.'},
+  {id: 'laptop', name: 'Tuning laptop and cables', price: 250, what: 'Flashing an ECU, overclocking a motor controller.'},
+  {id: 'weld', name: 'MIG welder', price: 550, what: 'Cutting out rust and welding in new metal.'},
+  {id: 'spray', name: 'Spray gun and paint tent', price: 300, what: 'A respray (needs the compressor too).'},
+  {id: 'hoist', name: 'Engine hoist and stand', price: 450, what: 'Pulling an engine to rebuild or swap it.'},
+  {id: 'lift', name: 'Two-post lift', price: 3200, what: 'Transmission and engine swaps. Needs a garage with a tall ceiling: not the storage unit.', big: true}
+];
+const s3Skill = id => S3_SKILLS.find(k => k.id === id), s3Tool = id => S3_TOOLS.find(t => t.id === id);
+function s3DiyInit() {
+  if (!CAREER.skills) CAREER.skills = [];
+  if (!CAREER.tools) CAREER.tools = ['hand'];   // (Bill's old socket set came with the unit)
+  if (!CAREER.inv) CAREER.inv = [];
+}
+const s3Place = () => GW.on && GW.spec === S3_BILLS_SPEC ? 'bills' : 'unit';
+const s3HasSkill = id => (CAREER.skills || []).includes(id);
+const s3ToolHere = id => s3Place() === 'bills' || (id !== 'lift' && (CAREER.tools || []).includes(id));   // (no lift fits in the unit)
+
+// What a job takes: the skill, the tools, how long you hold E, and the part it uses up (null: a stock or owned part)
+const S3_SVC = {
+  oil: {skill: 'basics', tools: ['hand'], secs: 5, name: 'Oil change', k: 0.6, min: 15},
+  tires: {skill: 'basics', tools: ['jack', 'tire'], secs: 8, name: 'New tires', k: 0.85, min: 40},
+  engine: {skill: 'engine', tools: ['hand', 'hoist'], secs: 16, name: 'Engine rebuild', k: 0.45, min: 60},
+  rust: {skill: 'body', tools: ['weld'], secs: 12, name: 'Rust repair', k: 0.35, min: 25},
+  body: {skill: 'body', tools: ['hand', 'air'], secs: 10, name: 'Bodywork', k: 0.4, min: 30}
+};
+const S3_PART = {
+  engine: {skill: 'engine', tools: ['hoist', 'lift'], secs: 20}, box: {skill: 'drive', tools: ['jack', 'lift'], secs: 16},
+  fi: {skill: 'engine', tools: ['hand', 'jack'], secs: 12}, exhaust: {skill: 'bolt', tools: ['jack'], secs: 6},
+  flywheel: {skill: 'drive', tools: ['jack'], secs: 10}, transmission: {skill: 'drive', tools: ['jack'], secs: 10},
+  suspension: {skill: 'chassis', tools: ['jack', 'air'], secs: 8}, tyres: {skill: 'chassis', tools: ['jack', 'tire'], secs: 6},
+  dirt: {skill: 'chassis', tools: ['jack', 'tire'], secs: 6}, cooling: {skill: 'bolt', tools: ['hand'], secs: 6},
+  nitrous: {skill: 'bolt', tools: ['hand'], secs: 5}, weight: {skill: 'basics', tools: ['hand'], secs: 8}
+};
+const s3Val = (cat, raw) => cat === 'fi' || cat === 'engine' || cat === 'box' ? String(raw) : Number(raw);
+function s3PartName(body, cat, val, eng) {
+  if (cat === 'engine') return ENGINES[val].name;
+  if (cat === 'box') return boxName(body, val);
+  if (cat === 'fi') { const o = fiListFor(body, eng).find(x => x[0] === val); return o ? o[1] + ' kit' : val; }
+  const T = partTiersFor(cat, body, eng); return T.tiers[val].name + ` (${T.name.toLowerCase()})`;
+}
+function s3Job(car, act, cat, raw) {
+  const r = rosterOf(car), body = r.body, p = car.parts || {};
+  if (act === 'svc') { const J = S3_SVC[cat]; return J ? Object.assign({}, J, {item: 'svc:' + cat}) : null; }   // (fuel: just the gas can)
+  if (act === 'paint') return {skill: 'body', tools: ['air', 'spray'], secs: 14, name: 'Respray', item: 'paint'};
+  const val = s3Val(cat, raw);
+  if (cat === 'stability') return {lesson: true};   // (the ATC's training is Bill teaching you, not a part)
+  const stock = val === 'none' || val === 0 || val === body || (cat === 'box' && val === factoryBox(body));
+  const owned = ownedOf(car, cat).includes(val);
+  let J = S3_PART[cat] || {skill: 'bolt', tools: ['hand'], secs: 6};
+  if (cat === 'ecu') {   // tuning: a laptop for an ECU or a motor controller, hand tools for carbs and injection pumps
+    const T = partTiersFor('ecu', body, p.engine);
+    J = CARS[body].horse ? {skill: 'basics', tools: [], secs: 3} : {skill: 'bolt', tools: [T === PART_TIERS.ecu || T === OVERCLOCK ? 'laptop' : 'hand'], secs: T === PART_TIERS.ecu || T === OVERCLOCK ? 4 : 7};
+  }
+  const name = stock ? 'Refit the stock ' + (cat === 'fi' ? 'setup' : cat === 'engine' ? 'engine' : cat === 'box' ? 'transmission' : partTiersFor(cat, body, p.engine)?.name.toLowerCase() || cat)
+    : (owned ? 'Refit ' : 'Fit ') + s3PartName(body, cat, val, p.engine);
+  return Object.assign({}, J, {name, item: stock || owned ? null : `part:${cat}:${val}`, stock});
+}
+// A part's price on CrankCase: what Bill charged, less his labor. Kits are sized to the car's wear when ordered.
+function s3ItemPrice(car, key) {
+  const r = rosterOf(car), tm = tierMul(r.tier), p = car.parts || {};
+  if (key.startsWith('svc:')) { const kind = key.slice(4), J = S3_SVC[kind]; return Math.max(Math.round(J.min * tm), Math.round(repairCost(car, kind) * J.k)); }
+  if (key === 'paint') return Math.max(Math.round(60 * tm), Math.round(repairCost(car, 'paint') * 0.4));
+  const [, cat, raw] = key.split(':'), val = s3Val(cat, raw);
+  if (cat === 'engine') return swapPrice(r.body, val).engine;
+  if (cat === 'box') return Math.round(boxPrice(r.body, val) * tm * 0.6);
+  if (cat === 'fi') return Math.round(fiPricesFor(r.body, p.engine)[val] * tm * 0.7);
+  return Math.round(partTiersFor(cat, r.body, p.engine).tiers[val].price * tm * 0.7);
+}
+// The part for this job in your stock: kits go with the car they were ordered for, parts with its model
+function s3FindItem(car, key, pending = false) {
+  const body = rosterOf(car).body;
+  return (CAREER.inv || []).find(it => it.key === key && (key.startsWith('svc:') || key === 'paint' ? it.uid === car.uid : it.body === body) && (pending ? it.arrive > CAREER.day : it.arrive <= CAREER.day));
+}
+// Can it be done here and now? {ok, why, label, J, item, fee}; null for what is not gated (fuel)
+function s3Gate(car, act, cat, raw) {
+  s3DiyInit();
+  const J = s3Job(car, act, cat, raw);
+  if (!J) return null;
+  const at = s3Place();
+  if (J.lesson) return at === 'bills' ? {ok: true, lesson: true} : {ok: false, lesson: true, why: 'Bill teaches this at his garage'};
+  const why = [];
+  if (!s3HasSkill(J.skill)) why.push(`Learn ${s3Skill(J.skill).name.toLowerCase()} from Bill`);
+  for (const t of J.tools) if (!s3ToolHere(t)) why.push(t === 'lift' ? 'Needs a lift: do it in Bill\'s bay' : `Needs ${/^[aeiou]/i.test(s3Tool(t).name) ? 'an' : 'a'} ${s3Tool(t).name.toLowerCase()}`);
+  let item = null;
+  if (J.item) {
+    item = s3FindItem(car, J.item);
+    if (!item) why.push(s3FindItem(car, J.item, true) ? 'Part on order: here tomorrow' : `Order it on CrankCase (${fmt$(s3ItemPrice(car, J.item))})`);
+  }
+  const fee = at === 'bills' ? S3_BAY_FEE : 0;
+  if (!why.length && fee > CAREER.money) why.push(`The bay is ${fmt$(fee)}`);
+  const label = (act === 'svc' || act === 'paint' ? 'Do it' : J.stock ? 'Refit stock' : item ? 'Install' : 'Fit (owned)') + (fee ? ` · ${fmt$(fee)}` : '');
+  return {ok: !why.length, why: why.join(' · '), label, J, item, fee};
+}
+function s3GateHtml(g, attrs) {
+  return g.ok ? `<button class="cr-btn" ${attrs}>${g.label}</button>` : `<span class="sub s3why">${g.why}</span>`;
+}
+function s3BenchLine(car) {
+  s3DiyInit();
+  const at = s3Place(), n = (CAREER.inv || []).filter(it => it.arrive <= CAREER.day && !it.key.startsWith('tool:')).length;
+  return (at === 'bills' ? `Bill's bay: all his tools, ${fmt$(S3_BAY_FEE)} a job. ` : 'Your unit: your own tools, no lift. ')
+    + `Skills: ${CAREER.skills.length ? CAREER.skills.map(id => s3Skill(id).name).join(', ') : 'none yet (Bill teaches you)'}. `
+    + `${n} part${n === 1 ? '' : 's'} waiting. Pick a job, then hold E on the car to do it.`;
+}
+
+// Picking a job on the bench: the click is taken before the career's own handler (unless it is a lesson, which Bill
+// charges for there); the bench closes and you hold E on the car
+$('career').addEventListener('click', e => {
+  if (!SM3.on || !SM3.shop || SM3.shop === 'lessons') return;
+  const b = e.target.closest('[data-act]');
+  if (!b || b.disabled) return;
+  const act = b.dataset.act;
+  if (act !== 'svc' && act !== 'part' && act !== 'paint') return;
+  const car = SM3.shop, ds = Object.assign({}, b.dataset);
+  const [cat, raw] = act === 'part' ? ds.key.split(':') : [ds.kind];
+  const g = s3Gate(car, act, cat, raw);
+  if (!g || (g.lesson && g.ok)) return;   // (fuel, and Bill's lessons at his garage: the career pays for them as before)
+  e.stopImmediatePropagation();
+  if (!g.ok) return;
+  if (act === 'paint' && (car.paint || null) === (ds.col || null)) return;
+  GW.work = {car, act, ds, name: g.J.name + (act === 'paint' ? ' ' + ((PAINTS.find(p => (p[1] || null) === (ds.col || null)) || ['its color'])[0]) : ''), secs: g.J.secs, t: 0, spec: GW.spec, tick: 0};
+  s3ShopClose();
+  GW.msg = `Hold E on the ${carTitle(car)}: ${GW.work.name}`; GW.msgT = 4;
+}, true);
+
+// The work: hold E looking at the car. A ratchet clicking, a bar filling; done, the part goes on.
+function s3WorkHud(dt, T) {
+  const W = GW.work;
+  if (!W) return;
+  if (W.spec !== GW.spec || !CAREER.cars.includes(W.car)) { GW.work = null; return; }
+  const on = GW.keys.KeyE && T && T.car && T.car.car === W.car;
+  if (on) {
+    W.t += dt; W.tick -= dt;
+    if (W.tick <= 0 && AU) { W.tick = 0.16 + Math.random() * 0.14; for (let i = 0; i < 3; i++) burst(0.012, 2400 + Math.random() * 1800, 5, 0.22, 'highpass', i * 0.035); }
+  }
+  const k = clamp(W.t / W.secs, 0, 1), w = 320, x = VW / 2 - w / 2, y = VH - 130;
+  ctx.fillStyle = 'rgba(12,14,16,0.72)'; ctx.fillRect(x - 12, y - 30, w + 24, 56);
+  ctx.font = '600 16px "Barlow Condensed", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = on ? '#e0b72a' : '#e8e6e0';
+  ctx.fillText((on ? 'Working: ' : 'Look at the car and hold E: ') + W.name, VW / 2, y - 24);
+  ctx.fillStyle = '#2b2d30'; ctx.fillRect(x, y, w, 12); ctx.fillStyle = '#e0b72a'; ctx.fillRect(x, y, w * k, 12);
+  ctx.textAlign = 'left';
+  if (k >= 1) s3FinishJob(W);
+}
+function s3FinishJob(W) {
+  GW.work = null;
+  const car = W.car, [cat, raw] = W.act === 'part' ? W.ds.key.split(':') : [W.ds.kind];
+  const g = s3Gate(car, W.act, cat, raw);
+  if (!g || !g.ok) { GW.msg = 'Could not finish: ' + (g ? g.why : 'nothing to do'); GW.msgT = 4; return; }
+  if (crApplyJob(car, W.act, W.ds, true) === false) { GW.msg = 'Nothing to do there.'; GW.msgT = 3; return; }
+  if (g.item) { CAREER.inv.splice(CAREER.inv.indexOf(g.item), 1); if (W.act === 'part') car.partsSpent = (car.partsSpent || 0) + g.item.price; }
+  CAREER.money -= g.fee;
+  careerSave();
+  const sp = GW.spec, p = {x: GW.x, y: GW.y, yaw: GW.yaw, pitch: GW.pitch};
+  gwEnter(sp); Object.assign(GW, p);   // (rebuilt: new paint and ride height show)
+  if (typeof sfx === 'function') sfx('clunk');
+  GW.msg = `Done: ${W.name}.` + (g.fee ? ` Bill takes ${fmt$(g.fee)} for the bay.` : ''); GW.msgT = 4;
+}
+S3_UNIT_SPEC.hud = s3WorkHud; S3_BILLS_SPEC.hud = s3WorkHud;
+
+// Deliveries, each morning: tools go on the shelf, parts and kits into your stock
+function s3Deliver() {
+  s3DiyInit();
+  const got = CAREER.inv.filter(it => it.arrive === CAREER.day);
+  for (const it of got.filter(i => i.key.startsWith('tool:'))) { CAREER.tools.push(it.key.slice(5)); CAREER.inv.splice(CAREER.inv.indexOf(it), 1); }
+  return got.length ? [`CrankCase dropped off ${got.length === 1 ? got[0].name : got.length + ' boxes'}.`] : [];
+}
+
+// ---- CrankCase Parts: the parts site on the unit's computer
+function s3PartsPage() {
+  s3DiyInit();
+  if (!SM3.ppTab) SM3.ppTab = 'kits';
+  if (!CAREER.cars.find(c => c.uid === SM3.ppCar)) SM3.ppCar = CAREER.current || (CAREER.cars[0] && CAREER.cars[0].uid);
+  const car = CAREER.cars.find(c => c.uid === SM3.ppCar), tab = SM3.ppTab;
+  const tabs = [['kits', 'Repair kits'], ['perf', 'Performance'], ['swap', 'Engines and transmissions'], ['tools', 'Tools'], ['orders', 'Orders']]
+    .map(([k, n]) => `<button class="cr-btn${tab === k ? '' : ' ghost'}" data-pc="pp-tab" data-t="${k}">${n}</button>`).join(' ');
+  const carSel = car && tab !== 'tools' && tab !== 'orders' ? `<label class="sub">For your <select id="ppCar" style="font:inherit;background:#1f2a36;color:#e8e6e0;border:1px solid #31404f;padding:3px">
+    ${CAREER.cars.map(c => `<option value="${c.uid}"${c === car ? ' selected' : ''}>${carTitle(c)}</option>`).join('')}</select></label>` : '';
+  const needs = J => J ? `Needs ${s3Skill(J.skill).name.toLowerCase()}${J.tools.length ? ' · ' + J.tools.map(t => s3Tool(t).name.toLowerCase()).join(', ') : ''}` : '';
+  const row = (key, name, sub, J) => {
+    const price = s3ItemPrice(car, key), have = s3FindItem(car, key), pend = s3FindItem(car, key, true), short = price > CAREER.money;
+    return `<div class="pp-row"><div><b>${name}</b><div class="sub">${sub}</div><div class="sub" style="color:#8fa3b8">${needs(J)}</div></div>
+      <span class="cr-price">${fmt$(price)}</span>
+      <button class="cr-btn" data-pc="pp-buy" data-key="${key}"${have || pend || short ? ' disabled' : ''}>${have ? 'In your stock' : pend ? 'Arrives tomorrow' : short ? 'Not enough cash' : 'Order'}</button></div>`;
+  };
+  let body = '';
+  if (!car && tab !== 'tools' && tab !== 'orders') body = '<p class="pc-tip">No car to buy parts for.</p>';
+  else if (tab === 'kits') {
+    const r = rosterOf(car);
+    body = `<p class="pc-tip">Repair kits sized for this car as it is now: everything a job needs, with the instructions.</p>` +
+      Object.entries(S3_SVC).map(([kind, J]) => row('svc:' + kind, J.name + ' kit', kind === 'tires' ? 'A set of what is fitted, mounted and balanced by you.' : kind === 'engine' ? 'Gaskets, rings, bearings, a timing set.' : kind === 'rust' ? 'Patch panels, wire wheels, seam sealer.' : kind === 'body' ? 'Filler, sandpaper, clips and trim.' : 'Oil and a filter.', J)).join('')
+      + row('paint', 'Paint kit', 'Primer, base and clear in any color.', {skill: 'body', tools: ['air', 'spray']});
+  } else if (tab === 'perf' || tab === 'swap') {
+    const r = rosterOf(car), p = car.parts || {}, out = [];
+    const cats = tab === 'perf' ? partCatsFor(r.body, p.engine).filter(c => c !== 'stability').concat(fiListFor(r.body, p.engine).length > 1 ? ['fi'] : []) : ['engine', 'box'];
+    for (const cat of cats) {
+      const vals = cat === 'engine' ? swapsFor(r.body).slice(1) : cat === 'box' ? boxesFor(r.body).filter(k => k !== factoryBox(r.body)) : cat === 'fi' ? fiListFor(r.body, p.engine).map(o => o[0]).filter(v => v !== 'none') : [1, 2, 3];
+      const list = vals.filter(v => !ownedOf(car, cat).includes(v));
+      if (!list.length) continue;
+      const T = cat === 'engine' ? {name: 'Engine swaps'} : cat === 'box' ? {name: 'Transmissions'} : cat === 'fi' ? {name: 'Forced induction'} : partTiersFor(cat, r.body, p.engine);
+      out.push(`<h4 class="bs-h" style="margin:10px 0 4px">${T.name}</h4>`);
+      for (const v of list) {
+        const J = s3Job(car, 'part', cat, v), sub = cat === 'engine' ? ENGINES[v].spec : cat === 'box' ? '' : cat === 'fi' ? fiStat(r.body, p.engine, v) : T.tiers[v].stat;
+        out.push(row(`part:${cat}:${v}`, s3PartName(r.body, cat, v, p.engine), sub || '', J));
+      }
+    }
+    body = `<p class="pc-tip">Parts that fit the ${r.name}. Parts you already own aren't listed.${tab === 'swap' ? ' The big jobs need a lift: Bill\'s bay has one.' : ''}</p>` + (out.join('') || '<p class="sub">Nothing more for this one.</p>');
+  } else if (tab === 'tools') {
+    body = `<p class="pc-tip">Tools stay in your unit. Bill's bay has all of them.</p>` + S3_TOOLS.map(t => {
+      const own = CAREER.tools.includes(t.id), pend = CAREER.inv.find(it => it.key === 'tool:' + t.id), short = t.price > CAREER.money;
+      return `<div class="pp-row"><div><b>${t.name}</b><div class="sub">${t.what}</div></div><span class="cr-price">${fmt$(t.price)}</span>
+        <button class="cr-btn" data-pc="pp-tool" data-id="${t.id}"${own || pend || short || t.big ? ' disabled' : ''}>${own ? 'Owned' : pend ? 'Arrives tomorrow' : t.big ? 'No room for it yet' : short ? 'Not enough cash' : 'Order'}</button></div>`;
+    }).join('');
+  } else {
+    const it = CAREER.inv.slice().sort((a, b) => a.arrive - b.arrive);
+    body = `<p class="pc-tip">Orders arrive at your unit the next morning.</p>` + (it.length ? it.map(i => `<div class="pp-row"><div><b>${i.name}</b><div class="sub">${i.arrive > CAREER.day ? 'On the truck: arrives tomorrow' : 'In your stock'}</div></div><span class="cr-price">${fmt$(i.price)}</span><span></span></div>`).join('') : '<p class="sub">Nothing on order and nothing in stock.</p>');
+  }
+  return `<div class="cr-row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">${tabs}<span style="flex:1"></span>${carSel}</div>${body}`;
+}
+function s3Order(car, key) {
+  const price = s3ItemPrice(car, key), r = rosterOf(car);
+  if (price > CAREER.money || s3FindItem(car, key) || s3FindItem(car, key, true)) return '';
+  const name = key.startsWith('svc:') ? `${S3_SVC[key.slice(4)].name} kit for your ${carTitle(car)}` : key === 'paint' ? `Paint kit for your ${carTitle(car)}`
+    : (() => { const [, cat, raw] = key.split(':'); return `${s3PartName(r.body, cat, s3Val(cat, raw), (car.parts || {}).engine)} for the ${r.name}`; })();
+  CAREER.money -= price;
+  CAREER.inv.push({key, body: r.body, uid: car.uid, name, price, arrive: CAREER.day + 1});
+  careerSave();
+  return `Ordered: ${name}, ${fmt$(price)}. It arrives at your unit tomorrow morning.`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('#s3pc [data-pc^="pp-"]');
+  if (!b || b.disabled) return;
+  const k = b.dataset.pc, car = CAREER.cars.find(c => c.uid === SM3.ppCar);
+  if (k === 'pp-tab') { SM3.ppTab = b.dataset.t; return s3PcRender(); }
+  if (k === 'pp-buy' && car) return s3PcRender(s3Order(car, b.dataset.key));
+  if (k === 'pp-tool') {
+    const t = s3Tool(b.dataset.id);
+    if (!t || t.big || CAREER.tools.includes(t.id) || t.price > CAREER.money || CAREER.inv.find(it => it.key === 'tool:' + t.id)) return;
+    CAREER.money -= t.price; CAREER.inv.push({key: 'tool:' + t.id, name: t.name, price: t.price, arrive: CAREER.day + 1}); careerSave();
+    return s3PcRender(`Ordered: ${t.name}, ${fmt$(t.price)}. It arrives tomorrow morning.`);
+  }
+});
+document.addEventListener('change', e => { if (e.target.id === 'ppCar') { SM3.ppCar = Number(e.target.value); s3PcRender(); } });
+
+// ---- Lessons with Bill: one a day, in order
+function s3LessonsOpen(note = '') {
+  s3DiyInit();
+  GW.keys = {};
+  if (document.pointerLockElement) document.exitPointerLock();
+  SM3.shop = 'lessons'; document.body.classList.add('s3shop');
+  const lbl = document.querySelector('#career .cr-top .lbl'); if (lbl) lbl.textContent = "Bill's Garage";
+  $('career').hidden = false; $('crTitle').textContent = 'Lessons with Bill';
+  const today = CAREER.lessonDay === CAREER.day;
+  const cards = S3_SKILLS.map(k => {
+    const have = s3HasSkill(k.id), missing = k.need.filter(n => !s3HasSkill(n)), short = k.price > CAREER.money;
+    const btn = have ? '<span class="bs-fitted">Learned</span>' : missing.length ? `<span class="sub s3why">First: ${missing.map(n => s3Skill(n).name.toLowerCase()).join(', ')}</span>`
+      : today ? '<span class="sub s3why">One lesson a day</span>' : `<button class="cr-btn" data-s3l="${k.id}"${short ? ' disabled' : ''}>${short ? 'Need ' + fmt$(k.price) : k.price ? 'Learn · ' + fmt$(k.price) : 'Learn · free'}</button>`;
+    return `<div class="bs-tile"><div class="top"><svg class="ic"><use href="#ic-wrench"/></svg><div><b>${k.name}</b><div class="sub">${k.what}</div></div></div>
+      ${have ? `<div class="sub" style="font-style:italic">${k.say}</div>` : ''}<div class="cr-row"><span></span>${btn}</div></div>`;
+  }).join('');
+  $('crBody').innerHTML = `<p class="cr-bill">${note || (CAREER.skills.length ? '"What do you want to learn today, kid?"' : '"I\'m not doing your work for you. But I\'ll show you how. Start with the basics."')}</p>
+    <div class="cr-row" style="margin-bottom:8px"><span class="sub">Lessons are one a day. The work needs the tools too: order them on CrankCase, or use my bay (${fmt$(S3_BAY_FEE)} a job).</span><button class="cr-btn" id="s3ShopDone" type="button">Done (Esc)</button></div>
+    <div class="bs-svc">${cards}</div>`;
+  $('career').scrollTop = 0;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-s3l]');
+  if (!b || b.disabled || SM3.shop !== 'lessons') return;
+  const k = s3Skill(b.dataset.s3l);
+  if (!k || s3HasSkill(k.id) || k.price > CAREER.money || CAREER.lessonDay === CAREER.day || k.need.some(n => !s3HasSkill(n))) return;
+  CAREER.money -= k.price; CAREER.skills.push(k.id); CAREER.lessonDay = CAREER.day; careerSave();
+  s3LessonsOpen(`You learned ${k.name.toLowerCase()}. Bill: ${k.say}`);
+});

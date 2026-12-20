@@ -390,6 +390,10 @@ Bill's Garage: `S3_BILLS_SPEC` (the room), `s3ShopOpen`/`s3ShopClose` (the caree
 the room with `body.s3shop`; the CSS lets `#career` past `body.gw`'s hide rule only then). Testing trap: send test key
 presses to `document.body` with `bubbles: true`; dispatched on `window` itself, the game's handlers can run before the
 walker's capture listener and send you to the title.
+Doing the work yourself (`409-diy.js`): skills from Bill (`S3_SKILLS`, lessons), tools and parts from CrankCase on the
+computer (`S3_TOOLS`, `CAREER.inv`, delivered by `s3Deliver` overnight); `crBill` asks `s3Gate` for every job button
+while `SM3.on`, and a picked job is done by holding E on the car (`GW.work`, the room spec's `hud` hook), which then runs
+`crApplyJob(..., free)`. Change what a job needs in `S3_SVC` / `S3_PART` / `s3Job`.
 Races: RaceDay on the computer (`S3_RACES`, `CAREER.signup`); the sign-in tent at the Fairground (`s3Fair`, cached
 on `WORLD.fair`); a story race is `EVT === -2` with `SM3.race` as its event (400's `startEvent`/`finishEvent`, 290's
 Backspace and `quitRace`), run on the standalone dirt map, then `s3AfterRace` drives you back out at the Fairground.

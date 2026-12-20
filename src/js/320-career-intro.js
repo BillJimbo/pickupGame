@@ -613,13 +613,14 @@ function crBill() {
   const ic = (name, cls = '') => `<svg class="ic ${cls}"><use href="#ic-${name}"/></svg>`;
   // Workshop services: one tile each, with its condition bar
   const svc = (kind, icon, label, note, val, invert, done) => {
-    const cost = repairCost(car, kind), good = invert ? 100 - val : val;
+    const cost = repairCost(car, kind), good = invert ? 100 - val : val, g = SM3.on ? s3Gate(car, 'svc', kind) : null;   // (the story: you do it yourself)
     return `<div class="bs-tile"><div class="top">${ic(icon)}<div><b>${label}</b><div class="sub">${note}</div></div></div>
       <div class="cr-bars"><span></span><div class="cr-bar"><i style="width:${val}%;background:${condColor(good)}"></i></div><span>${Math.round(val)}%</span></div>
-      <div class="cr-row"><span></span>${done ? '<span class="sub">Nothing to do</span>' :
+      <div class="cr-row"><span></span>${done ? '<span class="sub">Nothing to do</span>' : g ? s3GateHtml(g, `data-act="svc" data-kind="${kind}"`) :
         `<button class="cr-btn" data-act="svc" data-kind="${kind}"${CAREER.money >= cost ? '' : ' disabled'}>${cost ? fmt$(cost) : 'Free'}</button>`}</div></div>`;
   };
-  const paints = PAINTS.map(([name, col]) => `<button title="${name}" data-act="paint" data-col="${col || ''}" style="background:${col || r.paint}"${(car.paint || null) === col ? ' class="on"' : ''}></button>`).join('');
+  const gp = SM3.on ? s3Gate(car, 'paint') : null;
+  const paints = PAINTS.map(([name, col]) => `<button title="${name}" data-act="paint" data-col="${col || ''}" style="background:${col || r.paint}"${(car.paint || null) === col ? ' class="on"' : ''}${gp && !gp.ok ? ' disabled' : ''}></button>`).join('');
   // Tuning: each category as a tile showing what is fitted, then the chosen category's options side by side
   const eng = p.engine && p.engine !== r.body ? p.engine : r.body, engines = swapsFor(r.body);
   const fiOpts = fiListFor(r.body, p.engine), fiPrices = fiPricesFor(r.body, p.engine), fiCur = fiOpts.find(o => o[0] === p.fi) ? p.fi : 'none';
@@ -658,8 +659,10 @@ function crBill() {
   const clashCat = PART_CLASH[CR_PART_CAT], clash = clashBlocked(CR_PART_CAT, p);
   const tierCards = opts.map(o => {
     const have = o.n === 0 || owned.includes(o.key), blocked = clash && o.n > 0 && !o.fitted;
+    const g = SM3.on && !o.fitted && !blocked ? s3Gate(car, 'part', CR_PART_CAT, o.key) : null;   // (the story: you fit it yourself)
     const action = o.fitted ? '<span class="bs-fitted">Fitted</span>'
       : blocked ? `<span class="sub">Refit stock ${PART_TIERS[clashCat].name.toLowerCase()} first</span>`
+      : g && !(g.lesson && g.ok) ? s3GateHtml(g, `data-act="part" data-key="${CR_PART_CAT}:${o.key}"`)
       : have ? `<button class="cr-btn ghost" data-act="part" data-key="${CR_PART_CAT}:${o.key}">${o.n === 0 ? 'Refit stock' : 'Fit (owned)'}</button>`
       : `<button class="cr-btn" data-act="part" data-key="${CR_PART_CAT}:${o.key}"${CAREER.money >= o.price ? '' : ' disabled'}>${fmt$(o.price)}</button>`;
     const label = o.label || (o.n === 0 ? 'STOCK' : CR_PART_CAT === 'fi' ? 'OPTION ' + o.n : 'STAGE ' + o.n);
@@ -669,8 +672,8 @@ function crBill() {
       <div class="cr-row" style="margin-top:auto">${action}</div></div>`;
   }).join('');
   const gears = CR_PART_CAT === 'transmission' && tierOf(p.transmission) ? gearPanel(r.body, p, 'data-act="gearreset"') : '';
-  return `<p class="cr-bill">${line}</p>
-  <div class="cr-row" style="margin-bottom:6px">${SM3.on ? `<span class="sub" style="color:var(--ink)">On the lift: <b>${carTitle(car)}</b></span><button class="cr-btn" id="s3ShopDone" type="button">Done (Esc)</button>` : `<label class="sub" style="color:var(--ink)">Car on the lift:
+  return `<p class="cr-bill">${SM3.on ? s3BenchLine(car) : line}</p>
+  <div class="cr-row" style="margin-bottom:6px">${SM3.on ? `<span class="sub" style="color:var(--ink)">${s3Place() === 'bills' ? 'On the lift' : 'Working on'}: <b>${carTitle(car)}</b></span><button class="cr-btn" id="s3ShopDone" type="button">Done (Esc)</button>` : `<label class="sub" style="color:var(--ink)">Car on the lift:
     <select id="crBillCar" style="margin-left:6px;font:inherit;background:var(--panel);color:inherit;border:1px solid var(--line);padding:4px">
       ${CAREER.cars.map(c => `<option value="${c.uid}"${c.uid === car.uid ? ' selected' : ''}>${carTitle(c)}</option>`).join('')}</select></label>`}
     <span class="sub">${partsList(car).length ? 'Fitted: ' + partsList(car).join(', ') : 'Bone stock'}</span></div>
@@ -683,7 +686,7 @@ function crBill() {
     ${svc('engine', 'engine', 'Engine rebuild', 'Back to full compression and full power.', car.engine, false, car.engine >= 100)}
     ${svc('rust', 'rust', 'Rust repair', 'Cut out the rot and weld in new metal. Stops the creaks.', car.rust, true, car.rust <= 0)}
     ${svc('body', 'body', 'Bodywork', 'Dents, cracked panels and loose trim. Stops the rattles.', car.body, false, car.body >= 100)}
-    <div class="bs-tile"><div class="top">${ic('paint')}<div><b>Paint</b><div class="sub">A full respray, ${fmt$(repairCost(car, 'paint'))}. Rust shows through until it is repaired.</div></div></div>
+    <div class="bs-tile"><div class="top">${ic('paint')}<div><b>Paint</b><div class="sub">${gp ? (gp.ok ? 'Pick a color to spray it.' : `<span class="s3why">${gp.why}</span>`) : `A full respray, ${fmt$(repairCost(car, 'paint'))}.`} Rust shows through until it is repaired.</div></div></div>
       <div class="cr-paints">${paints}</div></div>
   </div>
   <h4 class="bs-h">${ic('turbo')}Tuning parts</h4>
@@ -747,6 +750,43 @@ function categoryPage(cat, cur, recs) {
   return `<p class="cr-bill">${cat.blurb}${open ? '' : ` <b style="color:var(--bad)">Reputation level ${cat.level} needed.</b>`}</p>${scramble}
     <div class="cr-list"${open ? '' : ' style="opacity:0.55"'}>${SERIES.filter(se => se.cat === cat.id).map(se => seriesCard(se, cur, recs, seriesOpen(se))).join('')}</div>`;
 }
+// A job on a car in Bill's Shop: a service, a respray, or fitting a part (stock and owned parts go on free). Paid for
+// unless free (the story's do-it-yourself work, where the part was bought on its own); false if it can't be afforded.
+function crApplyJob(c, act, ds, free = false) {
+    const r = rosterOf(c), tm = tierMul(r.tier), b = {dataset: ds};
+    const pay = cost => { if (free) return true; if (CAREER.money < cost) return false; CAREER.money -= cost; return true; };
+    if (act === 'svc') {
+      const kind = b.dataset.kind, cost = repairCost(c, kind);
+      if (!pay(cost)) return false;
+      if (kind === 'oil') c.oil = 100; else if (kind === 'engine') c.engine = 100; else if (kind === 'body') c.body = 100; else if (kind === 'rust') c.rust = 0;
+      else if (kind === 'fuel') c.fuel = tankFor(r.body); else if (kind === 'tires') c.tread = 100;
+    } else if (act === 'paint') {
+      const cost = repairCost(c, 'paint'), col = b.dataset.col || null;
+      if ((c.paint || null) === col || !pay(cost)) return false;
+      c.paint = col;
+    } else {
+      // Stock and parts already owned go on for free; anything else is bought, kept, and fitted
+      const [cat, raw] = b.dataset.key.split(':'), val = cat === 'fi' || cat === 'engine' || cat === 'box' ? raw : Number(raw);
+      c.parts = c.parts || {};
+      const owned = ownedOf(c, cat), stock = val === 'none' || val === 0 || val === r.body || (cat === 'box' && val === factoryBox(r.body));
+      if (!stock && clashBlocked(cat, c.parts)) return false;   // sport tires and dirt tires: one set at a time
+      if (!stock && !owned.includes(val)) {
+        const price = cat === 'engine' ? swapPrice(r.body, val).total : cat === 'box' ? boxPrice(r.body, val) * tm : (cat === 'fi' ? fiPricesFor(r.body, c.parts.engine)[val] : partTiersFor(cat, r.body, c.parts.engine).tiers[val].price) * tm;
+        if (!pay(price)) return false;
+        if (!free) c.partsSpent = (c.partsSpent || 0) + price;
+        owned.push(val);
+      }
+      if (cat === 'engine') {
+        // A different kind of engine (diesel, factory turbo, plain gas) takes different forced induction
+        const before = fiKindFor(r.body, c.parts.engine);
+        if (val === r.body) delete c.parts.engine; else c.parts.engine = val;
+        if (fiKindFor(r.body, c.parts.engine) !== before) c.parts.fi = 'none';
+      } else if (cat === 'box') { if (val === factoryBox(r.body)) delete c.parts.box; else c.parts.box = val; }
+      else c.parts[cat] = val;
+      if (cat === 'tyres' || cat === 'dirt') c.tread = 100;   // a different set of tires goes on new
+    }
+    return true;
+}
 // One click handler for everything on the career screens
 $('career').addEventListener('click', e => {
   const tabBtn = e.target.closest('[data-tab]'), go = e.target.closest('[data-go]');
@@ -790,40 +830,7 @@ $('career').addEventListener('click', e => {
   else if (act === 'event') { careerSave(); return careerEvent(Number(b.dataset.i)); }
   else if (act === 'cat') { CR_PART_CAT = b.dataset.cat; return renderCareer('bill'); }
   else if (act === 'gearreset') { const c = CAREER.cars.find(x => x.uid === CR_BILL_CAR); if (c.parts) delete c.parts.gearTune; }
-  else if (act === 'svc' || act === 'part' || act === 'paint') {
-    const c = CAREER.cars.find(x => x.uid === CR_BILL_CAR), r = rosterOf(c), tm = tierMul(r.tier);
-    if (act === 'svc') {
-      const kind = b.dataset.kind, cost = repairCost(c, kind);
-      if (CAREER.money < cost) return;
-      CAREER.money -= cost;
-      if (kind === 'oil') c.oil = 100; else if (kind === 'engine') c.engine = 100; else if (kind === 'body') c.body = 100; else if (kind === 'rust') c.rust = 0;
-      else if (kind === 'fuel') c.fuel = tankFor(r.body); else if (kind === 'tires') c.tread = 100;
-    } else if (act === 'paint') {
-      const cost = repairCost(c, 'paint'), col = b.dataset.col || null;
-      if ((c.paint || null) === col || CAREER.money < cost) return;
-      CAREER.money -= cost; c.paint = col;
-    } else {
-      // Stock and parts already owned go on for free; anything else is bought, kept, and fitted
-      const [cat, raw] = b.dataset.key.split(':'), val = cat === 'fi' || cat === 'engine' || cat === 'box' ? raw : Number(raw);
-      c.parts = c.parts || {};
-      const owned = ownedOf(c, cat), stock = val === 'none' || val === 0 || val === r.body || (cat === 'box' && val === factoryBox(r.body));
-      if (!stock && clashBlocked(cat, c.parts)) return;   // sport tires and dirt tires: one set at a time
-      if (!stock && !owned.includes(val)) {
-        const price = cat === 'engine' ? swapPrice(r.body, val).total : cat === 'box' ? boxPrice(r.body, val) * tm : (cat === 'fi' ? fiPricesFor(r.body, c.parts.engine)[val] : partTiersFor(cat, r.body, c.parts.engine).tiers[val].price) * tm;
-        if (CAREER.money < price) return;
-        CAREER.money -= price; c.partsSpent = (c.partsSpent || 0) + price;
-        owned.push(val);
-      }
-      if (cat === 'engine') {
-        // A different kind of engine (diesel, factory turbo, plain gas) takes different forced induction
-        const before = fiKindFor(r.body, c.parts.engine);
-        if (val === r.body) delete c.parts.engine; else c.parts.engine = val;
-        if (fiKindFor(r.body, c.parts.engine) !== before) c.parts.fi = 'none';
-      } else if (cat === 'box') { if (val === factoryBox(r.body)) delete c.parts.box; else c.parts.box = val; }
-      else c.parts[cat] = val;
-      if (cat === 'tyres' || cat === 'dirt') c.tread = 100;   // a different set of tires goes on new
-    }
-  }
+  else if (act === 'svc' || act === 'part' || act === 'paint') { if (crApplyJob(CAREER.cars.find(x => x.uid === CR_BILL_CAR), act, b.dataset) === false) return; }
   careerSave(); renderCareer();
 });
 $('career').addEventListener('change', e => {

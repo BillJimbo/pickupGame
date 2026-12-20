@@ -659,6 +659,7 @@ function gwHud(dt) {
     for (const [t, col, sz] of lines) { ctx.font = `600 ${sz}px "Barlow Condensed", system-ui, sans-serif`; ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.fillText(t, VW / 2, yy); yy += sz + 6; }
     ctx.textAlign = 'left';
   }
+  if (sp.hud) sp.hud(dt, T);   // (a room's own readouts: the story's work in progress)
   if (GW.msgT > 0 && GW.msg) {
     GW.msgT -= dt;
     ctx.globalAlpha = Math.min(1, GW.msgT); ctx.font = '600 18px "Barlow Condensed", system-ui, sans-serif'; ctx.textAlign = 'center';
@@ -699,6 +700,7 @@ addEventListener('keydown', e => {
   if (!e.repeat && (e.code === 'KeyE' || e.code === 'Enter')) gwUse('E');
   if (!e.repeat && e.code === 'KeyC') gwUse('C');
   if (!e.repeat && e.code === 'KeyX') gwUse('X');
+  if (!e.repeat && e.code === 'KeyR') gwUse('R');
 }, true);
 addEventListener('keyup', e => { if (!GW.on) return; e.stopImmediatePropagation(); GW.keys[e.code] = false; GW.keys[keyMap(e.code)] = false; }, true);
 addEventListener('blur', () => { GW.keys = {}; });
