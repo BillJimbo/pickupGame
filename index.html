@@ -21187,21 +21187,24 @@ function skyColor(K, t, th) {
   return [Math.min(255, c[0] + K.glow[0] * g * 0.55), Math.min(255, c[1] + K.glow[1] * g * 0.55), Math.min(255, c[2] + K.glow[2] * g * 0.55)];
 }
 // The angle between a view direction (azimuth a, tangent t) and the sun
-function skyAngle(K, a, t) {
-  const el = Math.atan(t), es = Math.atan(K.sunT), da = a - skySunAz(K);
+// (sa, st: the sun's azimuth and tangent when it is not the kind's own: the story clock's sun, SUN in 225)
+function skyAngle(K, a, t, sa, st) {
+  const el = Math.atan(t), es = Math.atan(st === undefined ? K.sunT : st), da = a - (sa === undefined ? skySunAz(K) : sa);
   return Math.acos(clamp(Math.cos(el) * Math.cos(es) * Math.cos(da) + Math.sin(el) * Math.sin(es), -1, 1));
 }
 function skyCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
 // The sky picture: small, since it is smooth (512 columns a turn, about 0.7 degrees a pixel)
-function skyBuildBg(K) {
-  const W = 512, H = 136, c = skyCanvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
-  for (let y = 0; y < H; y++) {
+function skyBuildBg(K, sa, st, J) {
+  const W = 512, H = 136, c = J ? J.c : skyCanvas(W, H), g = c.getContext('2d'), im = J ? J.im : g.createImageData(W, H), d = im.data;
+  const y0 = J ? J.y : 0, y1 = J ? Math.min(H, y0 + J.rows) : H;   // (J: a job baking a few rows a frame, skyBgStep)
+  for (let y = y0; y < y1; y++) {
     const t = SKY_T1 - (y + 0.5) / H * (SKY_T1 - SKY_T0);
     for (let x = 0; x < W; x++) {
-      const a = (x + 0.5) / W * Math.PI * 2, col = skyColor(K, Math.max(t, 0), skyAngle(K, a, Math.max(t, 0))), i = (y * W + x) * 4;
+      const a = (x + 0.5) / W * Math.PI * 2, col = skyColor(K, Math.max(t, 0), skyAngle(K, a, Math.max(t, 0), sa, st)), i = (y * W + x) * 4;
       d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255;
     }
   }
+  if (J) { J.y = y1; if (y1 < H) return null; }
   if (K.milky) {   // a faint band of the Milky Way across the night sky
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const a = x / W * Math.PI * 2, t = SKY_T1 - y / H * (SKY_T1 - SKY_T0), band = Math.exp(-Math.pow((t - 0.55 - 0.35 * Math.sin(a + 0.8)) / 0.12, 2));
@@ -21310,6 +21313,7 @@ function skyKind(name) {
     S2 = SKYS.kinds[name] = {K, bg: skyBuildBg(K), rg: K.ranges.length || K.skyline ? skyBuildRanges(K) : null, cl: K.cloud ? skyCloudJob(K) : null, stars: K.stars ? skyBuildStars(K) : null, fade: 0};
   }
   if (S2.cl && !S2.cl.done) skyCloudStep(S2.K, S2.cl, LOWG() ? 2 : 4);
+  skyBgStep(S2);
   return S2;
 }
 // Draw a full-turn picture spanning tangents t1 (top) to t0 (bottom), turned so azimuth az sits at the screen's center
@@ -21343,9 +21347,9 @@ function drawSkyKind(g, name, W2, P, sun) {
     g.globalAlpha = 1;
   }
   // The sun or the moon: a crisp disc with a glow round it (only the leading sky's, while two are blended)
-  if (sun) { const dx = skyWrap(skySunAz(K) - CAMYAW) * F, r = K.sunR * F;
+  if (sun) { const dx = skyWrap(skySunAzNow(K) - CAMYAW) * F, r = K.sunR * F;
     if (Math.abs(dx) < cx + r * 12) {
-      const x = cx + dx, y = HOR - F * K.sunT, gl = g.createRadialGradient(x, y, r * 0.6, x, y, r * (K.moon ? 6 : 11));
+      const x = cx + dx, y = HOR - F * skySunTNow(K), gl = g.createRadialGradient(x, y, r * 0.6, x, y, r * (K.moon ? 6 : 11));
       gl.addColorStop(0, skyCss(K.sun, K.moon ? 0.3 : 0.75)); gl.addColorStop(0.35, skyCss(K.glow, K.moon ? 0.08 : 0.22)); gl.addColorStop(1, skyCss(K.glow, 0));
       g.fillStyle = gl; g.fillRect(x - r * 12, y - r * 12, r * 24, r * 24);
       g.fillStyle = skyCss(K.sun); g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
@@ -21396,7 +21400,26 @@ function skyDayHere() {
   return best;
 }
 let SKY_OFF = null;   // the second sky while two are blended (screen sized, made when first needed)
+// The sun where the story's clock puts it (SUN, 225), else the kind's own place; the moon keeps its own
+const skySunAzNow = K => SUN.live && !K.moon ? SUN.az : skySunAz(K);
+const skySunTNow = K => SUN.live && !K.moon ? SUN.t : K.sunT;
+// The sky picture's glow follows the sun: when the sun has moved on, the picture is baked again for its new place, 24
+// rows a frame into a second canvas (about 1.5 ms), then swapped in. The kind's own place when the clock is not running.
+function skyBgStep(Q) {
+  const K = Q.K;
+  if (K.moon) return;
+  const key = SUN.live ? Math.round(SUN.az / 0.012) + ':' + Math.round(SUN.t / 0.008) : '';
+  if (!Q.job && key === (Q.bgKey || '')) return;
+  if (!Q.job || Q.job.key !== key && Q.job.y === 0) {
+    if (!key) { Q.bg = skyBuildBg(K); Q.bgKey = ''; Q.job = null; return; }   // (back to the fixed sun: at once)
+    Q.job = {key, sa: SUN.az, st: SUN.t, y: 0, rows: LOWG() ? 12 : 24, c: skyCanvas(512, 136)};
+    Q.job.im = Q.job.c.getContext('2d').createImageData(512, 136);
+  }
+  const J = Q.job, c = skyBuildBg(K, J.sa, J.st, J);
+  if (c) { Q.bg = c; Q.bgKey = J.key; Q.job = null; }
+}
 function drawSky() {
+  sunUpdate();   // (where the sun is this frame: 225)
   const [k1, k2, w2, sun2] = skyBlendNow();
   const P = VIEW_PAD, W2 = VW + 2 * P;   // wider than the screen while the cockpit view is rolled, so no corner is left bare
   if (P) ctx.translate(-P, 0);
@@ -22089,7 +22112,8 @@ function shadowUnder(cp, len, wid) {
   const q = proj(cp.x, cp.y, 0.02);
   if (!q) return;
   const k = F / q[2];
-  ctx.fillStyle = GSH.on ? 'rgba(0,0,0,0.2)' : 'rgba(0,0,0,0.35)';   // (with real shadows (225) only the soft dark right under the car)
+  if (shadowQ() !== 'off') return;   // (with Shadows on, the cars' real shadows (225) stand in for it, even at night)
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
   ctx.beginPath(); ctx.ellipse(q[0], q[1], len * k, wid * k * 0.35, 0, 0, Math.PI * 2); ctx.fill();
 }
 // The truck seen from outside: wheels, a white body and cab, and a dark windshield
@@ -22996,7 +23020,7 @@ function drawTerrain() {
   if (!RM.d) buildRoadMap();
   if (SETTINGS.renderer !== 'classic' && glTerrain()) return;   // WebGL draws the ground on the graphics chip (see GLT)
   GSH.on = false;   // (no sun shadows on the Classic ground: 225)
-  const SD = SHOWCASE ? SUN_DIR_SUNSET : SUN_DIR_DAY;
+  const SD = SUN.shade;
   const c = Math.cos(CAMYAW), s = Math.sin(CAMYAW);
   const low = LOWG(), step = low ? 8 : SETTINGS.terrain === 'high' ? 3 : 4;   // column width in pixels: Low graphics, or the Settings' Classic ground detail
   const grow = low ? 1.05 : 1.035;   // low: wider columns, longer strides, cheaper shading
@@ -23394,7 +23418,7 @@ function glTerrain() {
   // What the colors depend on: the map, its road raster, snow, the title's showcase, and (for the shade) the trees, rain and night
   const crispMode = GLT_CRISP[MAP_KIND] || (MAP_KIND === 'world' ? 4 : 0);   // (the open world: its roads from 360's glWorldRoadAt, mode 4)
   const flags = {snow: snowing(), pass: !SHOWCASE && isPassMap(), forest: !SHOWCASE && isFallMap(), crisp: crispMode > 0 && crispMode < 4,
-    shade: !SHOWCASE && !S.rain && todNow() !== 'night' && !isNightMap() && !isTrailMap()};
+    shade: !SHOWCASE && !S.rain && todNow() !== 'night' && !isNightMap() && !isTrailMap() && !SUN.live};   // (the baked tree shadows point one fixed way: none while the story's sun moves)
   const key = MAP_KIND + '|' + flags.snow + '|' + flags.pass + '|' + flags.forest + '|' + flags.shade;
   if (key !== GLT.key || GLT.rm !== RM.d || (flags.shade && GLT.city !== S.city)) { glDropTiles(); GLT.key = key; GLT.rm = RM.d; GLT.city = S.city; }
   // The canvas: exactly the screen's pixels (the cockpit roll is turned in the shaders, uRoll, so it never grows; resized
@@ -23405,7 +23429,7 @@ function glTerrain() {
   gl.clearColor(0, 0, 0, 0); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.CULL_FACE);
   gl.useProgram(GLT.prog);
-  const c = Math.cos(CAMYAW), s = Math.sin(CAMYAW), SD = SHOWCASE ? SUN_DIR_SUNSET : SUN_DIR_DAY;
+  const c = Math.cos(CAMYAW), s = Math.sin(CAMYAW), SD = SUN.shade;
   gl.uniform3f(L.cam, CAMX, CAMY, CAMZ); gl.uniform2f(L.cs, c, s); gl.uniform1f(L.F, F);
   gl.uniform2f(L.ctr, VW / 2, HOR); gl.uniform2f(L.size, VW, VH); gl.uniform2f(L.roll, Math.cos(VIEW_ROLL), Math.sin(VIEW_ROLL));
   gl.uniform3f(L.sun, SD[0], SD[1], SD[2]); gl.uniform1f(L.far, glFar());
@@ -26049,7 +26073,7 @@ function smoothDraw(near, far, cam, shadow) {
   gl.useProgram(CELG.prog);
   gl.uniform3f(L.uCam, CAMX, CAMY, CAMZ); gl.uniform2f(L.uCS, cam.c, cam.s); gl.uniform1f(L.uF, F); gl.uniform2f(L.uCtr, cam.cx, cam.cy); gl.uniform2f(L.uSize, cam.w, cam.h);
   gl.uniform2f(L.uRoll, Math.cos(cam.roll || 0), Math.sin(cam.roll || 0));
-  gl.uniform3f(L.uSun, Math.cos(SUN_AZ) * 0.68, Math.sin(SUN_AZ) * 0.68, 0.73);
+  gl.uniform3f(L.uSun, Math.cos(SUN.saz) * 0.68, Math.sin(SUN.saz) * 0.68, 0.73);   // (the sun's bearing, following the story's clock: 225)
   gl.uniform2f(L.uNF, 0.5, 2000); gl.uniform3f(L.uClip, 0, 0, 0); gl.uniform1f(L.uSunK, 1); gl.uniform2f(L.uAmb, 0.46, 0.16);
   // the sun's shadows (225): drawn into the map (shadow), or read from it
   gl.uniform1f(L.uShP, shadow ? 1 : 0);
@@ -26353,7 +26377,7 @@ function celgMatArrays(list, extra) {
 // world; then the 2D instruments in their places
 function drawCelicaCabGL() {
   const gl = GLT.gl, E = eyePos(), H0 = VH * CEL_CAB.hor, L = CELG.loc;
-  const c = Math.cos(S.h), s = Math.sin(S.h), Lx = Math.cos(SUN_AZ) * 0.68, Ly = Math.sin(SUN_AZ) * 0.68;
+  const c = Math.cos(S.h), s = Math.sin(S.h), Lx = Math.cos(SUN.saz) * 0.68, Ly = Math.sin(SUN.saz) * 0.68;
   const night = isNightMap() ? (nightCover(S.x, S.y) === 2 ? [0.2, 0.2, 0.22] : [0.36, 0.34, 0.4]) : [1, 1, 1];
   gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.CULL_FACE);
@@ -27145,6 +27169,27 @@ function draw(dt) {
 // slice of glsRender lays the ground's shadows over the ground picture (shadowOverlay: a dark, see-through copy of the
 // ground tiles, which also shades the marks painted on the ground); the scenery's shader (220) and the smooth bodies'
 // (203) darken their own sunlit faces. Classic draws none.
+// The sun's place (2026-12-20): with the story's clock running, it rises in the east-northeast at 5:45, crosses the south
+// at 52 degrees up at half past noon and sets in the west-northwest at 19:15 (the world's x is east and y south, so an
+// azimuth of 0 is east, pi/2 south). Elsewhere it stands where it always has (SUN_DIR_DAY, or the title's low sunset).
+// dir: toward the sun, for shadows; shade: the same bearing but never lower than the old day sun, for the ground's and
+// bodies' shading, since the time of day's grade already darkens the morning and evening; az, t: the sky's disc and glow.
+const SUN_RISE = 5.75, SUN_SET = 19.25, SUN_TOP = 0.9;
+const SUN = {live: false, az: SUN_AZ, t: 0.62, saz: SUN_AZ, el: 0.95, dir: SUN_DIR_DAY, shade: SUN_DIR_DAY, d3: [0, 0, 1], s3: [0, 0, 1]};
+function sunUpdate() {
+  SUN.live = !SHOWCASE && typeof SM3 !== 'undefined' && SM3.on && !!S.todMix && !isNightMap();
+  if (!SUN.live) {
+    const D = SHOWCASE ? SUN_DIR_SUNSET : SUN_DIR_DAY;
+    Object.assign(SUN, {saz: SUN_AZ, el: Math.asin(D[2]), dir: D, shade: SHOWCASE ? SUN_DIR_SUNSET : SUN_DIR_DAY});
+    return;
+  }
+  const f = (s3Hour() - SUN_RISE) / (SUN_SET - SUN_RISE);
+  const az = -0.45 + f * (Math.PI + 0.9), el = f > 0 && f < 1 ? SUN_TOP * Math.sin(Math.PI * f) : -0.1;
+  const es = Math.max(el, 0.95), ce = Math.cos(el), cs = Math.cos(es);
+  SUN.az = az; SUN.saz = az; SUN.el = el; SUN.t = clamp(Math.tan(el), -0.2, 1.45);
+  SUN.d3[0] = ce * Math.cos(az); SUN.d3[1] = ce * Math.sin(az); SUN.d3[2] = Math.sin(el); SUN.dir = SUN.d3;
+  SUN.s3[0] = cs * Math.cos(az); SUN.s3[1] = cs * Math.sin(az); SUN.s3[2] = Math.sin(es); SUN.shade = SUN.s3;
+}
 const SHADOW_Q = {
   low: {size: 1024, R: 40, q: 1, ground: false},
   high: {size: 2048, R: 70, q: 2, ground: true},
@@ -27152,7 +27197,7 @@ const SHADOW_Q = {
 };
 const SH_D = 250;   // half the depth range of the sun's box, m
 const SH_TAN = 0.016;   // how fast a shadow's edge widens with the caster's height (Ultra): the sun's width and some haze
-const GSH = {gl: null, ok: null, on: false, k: 0, q: 'off', size: 0, R: 40, tex: null, fbo: null, prog: null, loc: null, over: null, oloc: null,
+const GSH = {gl: null, ok: null, on: false, k: 0, q: 'off', size: 0, R: 40, Ry: 40, reach: 40, tex: null, fbo: null, prog: null, loc: null, over: null, oloc: null,
   sd: [0, 0, 1], sx: [1, 0, 0], sy: [0, 1, 0], sc: [0, 0, 0], pend: false, hp: false, deriv: false};
 const shadowQ = () => SETTINGS.renderer === 'classic' ? 'off' : (SETTINGS.shadows || (LOWG() ? 'low' : 'high'));
 // How strong the sun's shadows are now: none in rain, at night or on the night maps; fainter low in the sky
@@ -27162,7 +27207,7 @@ function shadowStrength() {
   if (S.rain || isNightMap() || isFreewayMap()) return 0;
   const M = todMixNow();
   const k = M ? SH_TOD[M.k1] + (SH_TOD[M.k2] - SH_TOD[M.k1]) * M.w : SH_TOD[todNow()];
-  return (k || 0) * (snowing() ? 0.85 : 1);
+  return (k || 0) * (snowing() ? 0.85 : 1) * (SUN.live ? smooth01(0.03, 0.14, SUN.dir[2]) : 1);   // (fading out as the sun nears the horizon)
 }
 // The functions every receiving shader includes (fragment side). ls: the point in the sun's box, [-1, 1] each way;
 // n: the surface's normal (world), ndl: how squarely it faces the sun
@@ -27219,11 +27264,17 @@ function shadowSetup() {
   if (k <= 0.01) return;
   const P = SHADOW_Q[q];
   if (!shadowMap(Math.min(P.size, GSH.max))) return;
-  const SD = SHOWCASE ? SUN_DIR_SUNSET : SUN_DIR_DAY, h = Math.hypot(SD[0], SD[1]) || 1;
+  // Toward the sun (never lower than 7 degrees here: the strength has faded out by then)
+  let SD = SUN.dir;
+  if (SD[2] < 0.12) { const hh = Math.hypot(SD[0], SD[1]) || 1, k = Math.sqrt(1 - 0.0144) / hh; SD = [SD[0] * k, SD[1] * k, 0.12]; }
+  const h = Math.hypot(SD[0], SD[1]) || 1;
   const sx = [-SD[1] / h, SD[0] / h, 0], sy = [SD[1] * sx[2] - SD[2] * sx[1], SD[2] * sx[0] - SD[0] * sx[2], SD[0] * sx[1] - SD[1] * sx[0]];
-  const R = P.R, ahead = R * 0.5, c = [CAMX + Math.cos(CAMYAW) * ahead, CAMY + Math.sin(CAMYAW) * ahead, CAMZ - 2];
-  const tx = 2 * R / GSH.size, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  const a = Math.round(dot(c, sx) / tx) * tx, b = Math.round(dot(c, sy) / tx) * tx, d = dot(c, SD);
+  // Across the rays along the sun's bearing the ground is foreshortened by the sun's height, so the box is that much
+  // narrower that way (plus room for tall casters): a low sun's long shadows keep their detail
+  const R = P.R, Ry = Math.min(R, R * SD[2] + 15 * h), ahead = R * 0.5, c = [CAMX + Math.cos(CAMYAW) * ahead, CAMY + Math.sin(CAMYAW) * ahead, CAMZ - 2];
+  const tx = 2 * R / GSH.size, ty = 2 * Ry / GSH.size, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const a = Math.round(dot(c, sx) / tx) * tx, b = Math.round(dot(c, sy) / ty) * ty, d = dot(c, SD);
+  GSH.Ry = Ry; GSH.reach = Math.max(R, Ry / Math.max(SD[2], 0.12));
   for (let i = 0; i < 3; i++) GSH.sc[i] = sx[i] * a + sy[i] * b + SD[i] * d;
   Object.assign(GSH, {on: true, k, R, sd: SD, sx, sy, ground: P.ground, qn: P.q, pend: true});
 }
@@ -27256,18 +27307,18 @@ function shadowInit() {
                            (f * (far + near) - 2.0 * far * near) / (far - near), f);
         vec3 q = aPos - uSC; vL = vec3(dot(q, uSX), dot(q, uSY), dot(q, uSZ)); vN = aNrm;
       }`, `precision highp float; ${SHADOW_GLSL}
-      uniform vec3 uSun; varying vec3 vL; varying vec3 vN;
+      uniform vec3 uSun; uniform vec3 uSunL; varying vec3 vL; varying vec3 vN;
       void main() {
-        vec3 n = normalize(vN); float ndl = dot(n, uSun);
-        if (ndl <= 0.0) discard;
-        float lost = (1.0 - shadowVis(vL, n, ndl)) * uShK * 0.6 * ndl / (0.45 + 0.6 * ndl);   // (the ground's own sun term: 0.45 + 0.6 ndl)
+        vec3 n = normalize(vN); float ndl = dot(n, uSun), nl = max(0.0, dot(n, uSunL));
+        if (ndl <= 0.0 || nl <= 0.0) discard;
+        float lost = (1.0 - shadowVis(vL, n, ndl)) * uShK * 0.6 * nl / (0.45 + 0.6 * nl);   // (the ground's own sun term: 0.45 + 0.6 ndl)
         if (lost < 0.004) discard;
         gl_FragColor = vec4(vec3(0.015, 0.03, 0.065) * lost, lost);   // (a touch of the sky's blue in the shade)
       }`, ['aPos', 'aNrm']);
     const U = (p, n) => gl.getUniformLocation(p, n);
     GSH.loc = {sc: U(GSH.prog, 'uSC'), sx: U(GSH.prog, 'uSX'), sy: U(GSH.prog, 'uSY'), sz: U(GSH.prog, 'uSZ')};
     GSH.oloc = {};
-    for (const n of ['uSC', 'uSX', 'uSY', 'uSZ', 'uCam', 'uCS', 'uF', 'uCtr', 'uSize', 'uRoll', 'uSun']) GSH.oloc[n] = U(GSH.over, n);
+    for (const n of ['uSC', 'uSX', 'uSY', 'uSZ', 'uCam', 'uCS', 'uF', 'uCtr', 'uSize', 'uRoll', 'uSun', 'uSunL']) GSH.oloc[n] = U(GSH.over, n);
     GSH.oloc.f = shadowLocs(gl, GSH.over);
     GSH.ok = true;
   } catch (e) { console.warn('Shadows unavailable:', e.message || e); GSH.ok = false; }
@@ -27308,12 +27359,12 @@ function shadowLocs(gl, p) {
 function shadowUniforms(gl, f) {
   if (!f) return;
   if (!GSH.on) { gl.uniform1f(f.uShK, 0); return; }
-  const R = GSH.R, D = SH_D, sx = GSH.sx, sy = GSH.sy, sd = GSH.sd, tex = 2 * R / GSH.size;
+  const R = GSH.R, Ry = GSH.Ry, D = SH_D, sx = GSH.sx, sy = GSH.sy, sd = GSH.sd, tex = 2 * R / GSH.size;
   gl.uniform1i(f.uShM, 5);
   gl.uniform4f(f.uShT, 1 / GSH.size, GSH.size, GSH.qn, 0.04 / (2 * D));   // (texel, size, quality, a 4 cm depth bias)
   gl.uniform2f(f.uShS, 2 * D * SH_TAN / (2 * R), Math.min(0.5 / (2 * R), 14 / GSH.size));   // (edge widening per unit of depth; the search radius)
   gl.uniform1f(f.uShK, GSH.k); gl.uniform1f(f.uShN, tex * 1.5);
-  gl.uniform3f(f.uFX, sx[0] / R, sx[1] / R, sx[2] / R); gl.uniform3f(f.uFY, sy[0] / R, sy[1] / R, sy[2] / R);
+  gl.uniform3f(f.uFX, sx[0] / R, sx[1] / R, sx[2] / R); gl.uniform3f(f.uFY, sy[0] / Ry, sy[1] / Ry, sy[2] / Ry);
   gl.uniform3f(f.uFZ, -sd[0] / D, -sd[1] / D, -sd[2] / D);
 }
 // The vertex side: the sun's box as four vectors (center, and the axes scaled to [-1, 1])
@@ -27321,11 +27372,11 @@ function shadowBox(gl, sc, sx, sy, sz) {
   const R = GSH.R, D = SH_D;
   gl.uniform3f(sc, GSH.sc[0], GSH.sc[1], GSH.sc[2]);
   gl.uniform3f(sx, GSH.sx[0] / R, GSH.sx[1] / R, GSH.sx[2] / R);
-  gl.uniform3f(sy, GSH.sy[0] / R, GSH.sy[1] / R, GSH.sy[2] / R);
+  gl.uniform3f(sy, GSH.sy[0] / GSH.Ry, GSH.sy[1] / GSH.Ry, GSH.sy[2] / GSH.Ry);
   gl.uniform3f(sz, -GSH.sd[0] / D, -GSH.sd[1] / D, -GSH.sd[2] / D);
 }
 // Is a chunk or tile at (x, y), reaching r, near enough to the sun's box to matter?
-const shNear = (x, y, r) => Math.hypot(x - GSH.sc[0], y - GSH.sc[1]) < GSH.R * 1.45 + r;
+const shNear = (x, y, r) => Math.hypot(x - GSH.sc[0], y - GSH.sc[1]) < GSH.reach * 1.45 + r;
 // Draw the sun's view: every caster's depth (the scenery's solid faces, the cars, the smooth bodies, and the ground on
 // High and Ultra, so hills shade what lies behind them)
 function shadowPass() {
@@ -27377,7 +27428,7 @@ function shadowOverlay() {
   shadowUniforms(gl, O.f);
   gl.uniform3f(O.uCam, CAMX, CAMY, CAMZ); gl.uniform2f(O.uCS, c, s); gl.uniform1f(O.uF, F);
   gl.uniform2f(O.uCtr, VW / 2, HOR); gl.uniform2f(O.uSize, VW, VH); gl.uniform2f(O.uRoll, Math.cos(VIEW_ROLL), Math.sin(VIEW_ROLL));
-  gl.uniform3f(O.uSun, GSH.sd[0], GSH.sd[1], GSH.sd[2]);
+  gl.uniform3f(O.uSun, GSH.sd[0], GSH.sd[1], GSH.sd[2]); gl.uniform3f(O.uSunL, SUN.shade[0], SUN.shade[1], SUN.shade[2]);
   gl.depthMask(false); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1);
@@ -27394,7 +27445,7 @@ function shadowOverlay() {
 // The ground pass's part (160): whether to drop the baked tree-shadow discs, and where the shadow map lies
 function shadowGround(gl, L) {
   gl.uniform1f(L.shOn, GSH.on ? 1 : 0);
-  if (GSH.on) { gl.uniform3f(L.shC, GSH.sc[0], GSH.sc[1], GSH.sc[2]); gl.uniform3f(L.shX, GSH.sx[0] / GSH.R, GSH.sx[1] / GSH.R, GSH.sx[2] / GSH.R); gl.uniform3f(L.shY, GSH.sy[0] / GSH.R, GSH.sy[1] / GSH.R, GSH.sy[2] / GSH.R); }
+  if (GSH.on) { gl.uniform3f(L.shC, GSH.sc[0], GSH.sc[1], GSH.sc[2]); gl.uniform3f(L.shX, GSH.sx[0] / GSH.R, GSH.sx[1] / GSH.R, GSH.sx[2] / GSH.R); gl.uniform3f(L.shY, GSH.sy[0] / GSH.Ry, GSH.sy[1] / GSH.Ry, GSH.sy[2] / GSH.Ry); }
 }
 /* ---------- interiors ---------- */
 // The cab view's foreground, drawn over the scene in screen space. The camera sits in the driver's (left) seat,

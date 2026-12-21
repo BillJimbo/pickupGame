@@ -238,7 +238,7 @@ function celgMatArrays(list, extra) {
 // world; then the 2D instruments in their places
 function drawCelicaCabGL() {
   const gl = GLT.gl, E = eyePos(), H0 = VH * CEL_CAB.hor, L = CELG.loc;
-  const c = Math.cos(S.h), s = Math.sin(S.h), Lx = Math.cos(SUN_AZ) * 0.68, Ly = Math.sin(SUN_AZ) * 0.68;
+  const c = Math.cos(S.h), s = Math.sin(S.h), Lx = Math.cos(SUN.saz) * 0.68, Ly = Math.sin(SUN.saz) * 0.68;
   const night = isNightMap() ? (nightCover(S.x, S.y) === 2 ? [0.2, 0.2, 0.22] : [0.36, 0.34, 0.4]) : [1, 1, 1];
   gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.CULL_FACE);

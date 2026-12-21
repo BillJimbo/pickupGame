@@ -101,21 +101,24 @@ function skyColor(K, t, th) {
   return [Math.min(255, c[0] + K.glow[0] * g * 0.55), Math.min(255, c[1] + K.glow[1] * g * 0.55), Math.min(255, c[2] + K.glow[2] * g * 0.55)];
 }
 // The angle between a view direction (azimuth a, tangent t) and the sun
-function skyAngle(K, a, t) {
-  const el = Math.atan(t), es = Math.atan(K.sunT), da = a - skySunAz(K);
+// (sa, st: the sun's azimuth and tangent when it is not the kind's own: the story clock's sun, SUN in 225)
+function skyAngle(K, a, t, sa, st) {
+  const el = Math.atan(t), es = Math.atan(st === undefined ? K.sunT : st), da = a - (sa === undefined ? skySunAz(K) : sa);
   return Math.acos(clamp(Math.cos(el) * Math.cos(es) * Math.cos(da) + Math.sin(el) * Math.sin(es), -1, 1));
 }
 function skyCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
 // The sky picture: small, since it is smooth (512 columns a turn, about 0.7 degrees a pixel)
-function skyBuildBg(K) {
-  const W = 512, H = 136, c = skyCanvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
-  for (let y = 0; y < H; y++) {
+function skyBuildBg(K, sa, st, J) {
+  const W = 512, H = 136, c = J ? J.c : skyCanvas(W, H), g = c.getContext('2d'), im = J ? J.im : g.createImageData(W, H), d = im.data;
+  const y0 = J ? J.y : 0, y1 = J ? Math.min(H, y0 + J.rows) : H;   // (J: a job baking a few rows a frame, skyBgStep)
+  for (let y = y0; y < y1; y++) {
     const t = SKY_T1 - (y + 0.5) / H * (SKY_T1 - SKY_T0);
     for (let x = 0; x < W; x++) {
-      const a = (x + 0.5) / W * Math.PI * 2, col = skyColor(K, Math.max(t, 0), skyAngle(K, a, Math.max(t, 0))), i = (y * W + x) * 4;
+      const a = (x + 0.5) / W * Math.PI * 2, col = skyColor(K, Math.max(t, 0), skyAngle(K, a, Math.max(t, 0), sa, st)), i = (y * W + x) * 4;
       d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255;
     }
   }
+  if (J) { J.y = y1; if (y1 < H) return null; }
   if (K.milky) {   // a faint band of the Milky Way across the night sky
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const a = x / W * Math.PI * 2, t = SKY_T1 - y / H * (SKY_T1 - SKY_T0), band = Math.exp(-Math.pow((t - 0.55 - 0.35 * Math.sin(a + 0.8)) / 0.12, 2));
@@ -224,6 +227,7 @@ function skyKind(name) {
     S2 = SKYS.kinds[name] = {K, bg: skyBuildBg(K), rg: K.ranges.length || K.skyline ? skyBuildRanges(K) : null, cl: K.cloud ? skyCloudJob(K) : null, stars: K.stars ? skyBuildStars(K) : null, fade: 0};
   }
   if (S2.cl && !S2.cl.done) skyCloudStep(S2.K, S2.cl, LOWG() ? 2 : 4);
+  skyBgStep(S2);
   return S2;
 }
 // Draw a full-turn picture spanning tangents t1 (top) to t0 (bottom), turned so azimuth az sits at the screen's center
@@ -257,9 +261,9 @@ function drawSkyKind(g, name, W2, P, sun) {
     g.globalAlpha = 1;
   }
   // The sun or the moon: a crisp disc with a glow round it (only the leading sky's, while two are blended)
-  if (sun) { const dx = skyWrap(skySunAz(K) - CAMYAW) * F, r = K.sunR * F;
+  if (sun) { const dx = skyWrap(skySunAzNow(K) - CAMYAW) * F, r = K.sunR * F;
     if (Math.abs(dx) < cx + r * 12) {
-      const x = cx + dx, y = HOR - F * K.sunT, gl = g.createRadialGradient(x, y, r * 0.6, x, y, r * (K.moon ? 6 : 11));
+      const x = cx + dx, y = HOR - F * skySunTNow(K), gl = g.createRadialGradient(x, y, r * 0.6, x, y, r * (K.moon ? 6 : 11));
       gl.addColorStop(0, skyCss(K.sun, K.moon ? 0.3 : 0.75)); gl.addColorStop(0.35, skyCss(K.glow, K.moon ? 0.08 : 0.22)); gl.addColorStop(1, skyCss(K.glow, 0));
       g.fillStyle = gl; g.fillRect(x - r * 12, y - r * 12, r * 24, r * 24);
       g.fillStyle = skyCss(K.sun); g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
@@ -310,7 +314,26 @@ function skyDayHere() {
   return best;
 }
 let SKY_OFF = null;   // the second sky while two are blended (screen sized, made when first needed)
+// The sun where the story's clock puts it (SUN, 225), else the kind's own place; the moon keeps its own
+const skySunAzNow = K => SUN.live && !K.moon ? SUN.az : skySunAz(K);
+const skySunTNow = K => SUN.live && !K.moon ? SUN.t : K.sunT;
+// The sky picture's glow follows the sun: when the sun has moved on, the picture is baked again for its new place, 24
+// rows a frame into a second canvas (about 1.5 ms), then swapped in. The kind's own place when the clock is not running.
+function skyBgStep(Q) {
+  const K = Q.K;
+  if (K.moon) return;
+  const key = SUN.live ? Math.round(SUN.az / 0.012) + ':' + Math.round(SUN.t / 0.008) : '';
+  if (!Q.job && key === (Q.bgKey || '')) return;
+  if (!Q.job || Q.job.key !== key && Q.job.y === 0) {
+    if (!key) { Q.bg = skyBuildBg(K); Q.bgKey = ''; Q.job = null; return; }   // (back to the fixed sun: at once)
+    Q.job = {key, sa: SUN.az, st: SUN.t, y: 0, rows: LOWG() ? 12 : 24, c: skyCanvas(512, 136)};
+    Q.job.im = Q.job.c.getContext('2d').createImageData(512, 136);
+  }
+  const J = Q.job, c = skyBuildBg(K, J.sa, J.st, J);
+  if (c) { Q.bg = c; Q.bgKey = J.key; Q.job = null; }
+}
 function drawSky() {
+  sunUpdate();   // (where the sun is this frame: 225)
   const [k1, k2, w2, sun2] = skyBlendNow();
   const P = VIEW_PAD, W2 = VW + 2 * P;   // wider than the screen while the cockpit view is rolled, so no corner is left bare
   if (P) ctx.translate(-P, 0);

@@ -14,6 +14,27 @@
 // slice of glsRender lays the ground's shadows over the ground picture (shadowOverlay: a dark, see-through copy of the
 // ground tiles, which also shades the marks painted on the ground); the scenery's shader (220) and the smooth bodies'
 // (203) darken their own sunlit faces. Classic draws none.
+// The sun's place (2026-12-20): with the story's clock running, it rises in the east-northeast at 5:45, crosses the south
+// at 52 degrees up at half past noon and sets in the west-northwest at 19:15 (the world's x is east and y south, so an
+// azimuth of 0 is east, pi/2 south). Elsewhere it stands where it always has (SUN_DIR_DAY, or the title's low sunset).
+// dir: toward the sun, for shadows; shade: the same bearing but never lower than the old day sun, for the ground's and
+// bodies' shading, since the time of day's grade already darkens the morning and evening; az, t: the sky's disc and glow.
+const SUN_RISE = 5.75, SUN_SET = 19.25, SUN_TOP = 0.9;
+const SUN = {live: false, az: SUN_AZ, t: 0.62, saz: SUN_AZ, el: 0.95, dir: SUN_DIR_DAY, shade: SUN_DIR_DAY, d3: [0, 0, 1], s3: [0, 0, 1]};
+function sunUpdate() {
+  SUN.live = !SHOWCASE && typeof SM3 !== 'undefined' && SM3.on && !!S.todMix && !isNightMap();
+  if (!SUN.live) {
+    const D = SHOWCASE ? SUN_DIR_SUNSET : SUN_DIR_DAY;
+    Object.assign(SUN, {saz: SUN_AZ, el: Math.asin(D[2]), dir: D, shade: SHOWCASE ? SUN_DIR_SUNSET : SUN_DIR_DAY});
+    return;
+  }
+  const f = (s3Hour() - SUN_RISE) / (SUN_SET - SUN_RISE);
+  const az = -0.45 + f * (Math.PI + 0.9), el = f > 0 && f < 1 ? SUN_TOP * Math.sin(Math.PI * f) : -0.1;
+  const es = Math.max(el, 0.95), ce = Math.cos(el), cs = Math.cos(es);
+  SUN.az = az; SUN.saz = az; SUN.el = el; SUN.t = clamp(Math.tan(el), -0.2, 1.45);
+  SUN.d3[0] = ce * Math.cos(az); SUN.d3[1] = ce * Math.sin(az); SUN.d3[2] = Math.sin(el); SUN.dir = SUN.d3;
+  SUN.s3[0] = cs * Math.cos(az); SUN.s3[1] = cs * Math.sin(az); SUN.s3[2] = Math.sin(es); SUN.shade = SUN.s3;
+}
 const SHADOW_Q = {
   low: {size: 1024, R: 40, q: 1, ground: false},
   high: {size: 2048, R: 70, q: 2, ground: true},
@@ -21,7 +42,7 @@ const SHADOW_Q = {
 };
 const SH_D = 250;   // half the depth range of the sun's box, m
 const SH_TAN = 0.016;   // how fast a shadow's edge widens with the caster's height (Ultra): the sun's width and some haze
-const GSH = {gl: null, ok: null, on: false, k: 0, q: 'off', size: 0, R: 40, tex: null, fbo: null, prog: null, loc: null, over: null, oloc: null,
+const GSH = {gl: null, ok: null, on: false, k: 0, q: 'off', size: 0, R: 40, Ry: 40, reach: 40, tex: null, fbo: null, prog: null, loc: null, over: null, oloc: null,
   sd: [0, 0, 1], sx: [1, 0, 0], sy: [0, 1, 0], sc: [0, 0, 0], pend: false, hp: false, deriv: false};
 const shadowQ = () => SETTINGS.renderer === 'classic' ? 'off' : (SETTINGS.shadows || (LOWG() ? 'low' : 'high'));
 // How strong the sun's shadows are now: none in rain, at night or on the night maps; fainter low in the sky
@@ -31,7 +52,7 @@ function shadowStrength() {
   if (S.rain || isNightMap() || isFreewayMap()) return 0;
   const M = todMixNow();
   const k = M ? SH_TOD[M.k1] + (SH_TOD[M.k2] - SH_TOD[M.k1]) * M.w : SH_TOD[todNow()];
-  return (k || 0) * (snowing() ? 0.85 : 1);
+  return (k || 0) * (snowing() ? 0.85 : 1) * (SUN.live ? smooth01(0.03, 0.14, SUN.dir[2]) : 1);   // (fading out as the sun nears the horizon)
 }
 // The functions every receiving shader includes (fragment side). ls: the point in the sun's box, [-1, 1] each way;
 // n: the surface's normal (world), ndl: how squarely it faces the sun
@@ -88,11 +109,17 @@ function shadowSetup() {
   if (k <= 0.01) return;
   const P = SHADOW_Q[q];
   if (!shadowMap(Math.min(P.size, GSH.max))) return;
-  const SD = SHOWCASE ? SUN_DIR_SUNSET : SUN_DIR_DAY, h = Math.hypot(SD[0], SD[1]) || 1;
+  // Toward the sun (never lower than 7 degrees here: the strength has faded out by then)
+  let SD = SUN.dir;
+  if (SD[2] < 0.12) { const hh = Math.hypot(SD[0], SD[1]) || 1, k = Math.sqrt(1 - 0.0144) / hh; SD = [SD[0] * k, SD[1] * k, 0.12]; }
+  const h = Math.hypot(SD[0], SD[1]) || 1;
   const sx = [-SD[1] / h, SD[0] / h, 0], sy = [SD[1] * sx[2] - SD[2] * sx[1], SD[2] * sx[0] - SD[0] * sx[2], SD[0] * sx[1] - SD[1] * sx[0]];
-  const R = P.R, ahead = R * 0.5, c = [CAMX + Math.cos(CAMYAW) * ahead, CAMY + Math.sin(CAMYAW) * ahead, CAMZ - 2];
-  const tx = 2 * R / GSH.size, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  const a = Math.round(dot(c, sx) / tx) * tx, b = Math.round(dot(c, sy) / tx) * tx, d = dot(c, SD);
+  // Across the rays along the sun's bearing the ground is foreshortened by the sun's height, so the box is that much
+  // narrower that way (plus room for tall casters): a low sun's long shadows keep their detail
+  const R = P.R, Ry = Math.min(R, R * SD[2] + 15 * h), ahead = R * 0.5, c = [CAMX + Math.cos(CAMYAW) * ahead, CAMY + Math.sin(CAMYAW) * ahead, CAMZ - 2];
+  const tx = 2 * R / GSH.size, ty = 2 * Ry / GSH.size, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const a = Math.round(dot(c, sx) / tx) * tx, b = Math.round(dot(c, sy) / ty) * ty, d = dot(c, SD);
+  GSH.Ry = Ry; GSH.reach = Math.max(R, Ry / Math.max(SD[2], 0.12));
   for (let i = 0; i < 3; i++) GSH.sc[i] = sx[i] * a + sy[i] * b + SD[i] * d;
   Object.assign(GSH, {on: true, k, R, sd: SD, sx, sy, ground: P.ground, qn: P.q, pend: true});
 }
@@ -125,18 +152,18 @@ function shadowInit() {
                            (f * (far + near) - 2.0 * far * near) / (far - near), f);
         vec3 q = aPos - uSC; vL = vec3(dot(q, uSX), dot(q, uSY), dot(q, uSZ)); vN = aNrm;
       }`, `precision highp float; ${SHADOW_GLSL}
-      uniform vec3 uSun; varying vec3 vL; varying vec3 vN;
+      uniform vec3 uSun; uniform vec3 uSunL; varying vec3 vL; varying vec3 vN;
       void main() {
-        vec3 n = normalize(vN); float ndl = dot(n, uSun);
-        if (ndl <= 0.0) discard;
-        float lost = (1.0 - shadowVis(vL, n, ndl)) * uShK * 0.6 * ndl / (0.45 + 0.6 * ndl);   // (the ground's own sun term: 0.45 + 0.6 ndl)
+        vec3 n = normalize(vN); float ndl = dot(n, uSun), nl = max(0.0, dot(n, uSunL));
+        if (ndl <= 0.0 || nl <= 0.0) discard;
+        float lost = (1.0 - shadowVis(vL, n, ndl)) * uShK * 0.6 * nl / (0.45 + 0.6 * nl);   // (the ground's own sun term: 0.45 + 0.6 ndl)
         if (lost < 0.004) discard;
         gl_FragColor = vec4(vec3(0.015, 0.03, 0.065) * lost, lost);   // (a touch of the sky's blue in the shade)
       }`, ['aPos', 'aNrm']);
     const U = (p, n) => gl.getUniformLocation(p, n);
     GSH.loc = {sc: U(GSH.prog, 'uSC'), sx: U(GSH.prog, 'uSX'), sy: U(GSH.prog, 'uSY'), sz: U(GSH.prog, 'uSZ')};
     GSH.oloc = {};
-    for (const n of ['uSC', 'uSX', 'uSY', 'uSZ', 'uCam', 'uCS', 'uF', 'uCtr', 'uSize', 'uRoll', 'uSun']) GSH.oloc[n] = U(GSH.over, n);
+    for (const n of ['uSC', 'uSX', 'uSY', 'uSZ', 'uCam', 'uCS', 'uF', 'uCtr', 'uSize', 'uRoll', 'uSun', 'uSunL']) GSH.oloc[n] = U(GSH.over, n);
     GSH.oloc.f = shadowLocs(gl, GSH.over);
     GSH.ok = true;
   } catch (e) { console.warn('Shadows unavailable:', e.message || e); GSH.ok = false; }
@@ -177,12 +204,12 @@ function shadowLocs(gl, p) {
 function shadowUniforms(gl, f) {
   if (!f) return;
   if (!GSH.on) { gl.uniform1f(f.uShK, 0); return; }
-  const R = GSH.R, D = SH_D, sx = GSH.sx, sy = GSH.sy, sd = GSH.sd, tex = 2 * R / GSH.size;
+  const R = GSH.R, Ry = GSH.Ry, D = SH_D, sx = GSH.sx, sy = GSH.sy, sd = GSH.sd, tex = 2 * R / GSH.size;
   gl.uniform1i(f.uShM, 5);
   gl.uniform4f(f.uShT, 1 / GSH.size, GSH.size, GSH.qn, 0.04 / (2 * D));   // (texel, size, quality, a 4 cm depth bias)
   gl.uniform2f(f.uShS, 2 * D * SH_TAN / (2 * R), Math.min(0.5 / (2 * R), 14 / GSH.size));   // (edge widening per unit of depth; the search radius)
   gl.uniform1f(f.uShK, GSH.k); gl.uniform1f(f.uShN, tex * 1.5);
-  gl.uniform3f(f.uFX, sx[0] / R, sx[1] / R, sx[2] / R); gl.uniform3f(f.uFY, sy[0] / R, sy[1] / R, sy[2] / R);
+  gl.uniform3f(f.uFX, sx[0] / R, sx[1] / R, sx[2] / R); gl.uniform3f(f.uFY, sy[0] / Ry, sy[1] / Ry, sy[2] / Ry);
   gl.uniform3f(f.uFZ, -sd[0] / D, -sd[1] / D, -sd[2] / D);
 }
 // The vertex side: the sun's box as four vectors (center, and the axes scaled to [-1, 1])
@@ -190,11 +217,11 @@ function shadowBox(gl, sc, sx, sy, sz) {
   const R = GSH.R, D = SH_D;
   gl.uniform3f(sc, GSH.sc[0], GSH.sc[1], GSH.sc[2]);
   gl.uniform3f(sx, GSH.sx[0] / R, GSH.sx[1] / R, GSH.sx[2] / R);
-  gl.uniform3f(sy, GSH.sy[0] / R, GSH.sy[1] / R, GSH.sy[2] / R);
+  gl.uniform3f(sy, GSH.sy[0] / GSH.Ry, GSH.sy[1] / GSH.Ry, GSH.sy[2] / GSH.Ry);
   gl.uniform3f(sz, -GSH.sd[0] / D, -GSH.sd[1] / D, -GSH.sd[2] / D);
 }
 // Is a chunk or tile at (x, y), reaching r, near enough to the sun's box to matter?
-const shNear = (x, y, r) => Math.hypot(x - GSH.sc[0], y - GSH.sc[1]) < GSH.R * 1.45 + r;
+const shNear = (x, y, r) => Math.hypot(x - GSH.sc[0], y - GSH.sc[1]) < GSH.reach * 1.45 + r;
 // Draw the sun's view: every caster's depth (the scenery's solid faces, the cars, the smooth bodies, and the ground on
 // High and Ultra, so hills shade what lies behind them)
 function shadowPass() {
@@ -246,7 +273,7 @@ function shadowOverlay() {
   shadowUniforms(gl, O.f);
   gl.uniform3f(O.uCam, CAMX, CAMY, CAMZ); gl.uniform2f(O.uCS, c, s); gl.uniform1f(O.uF, F);
   gl.uniform2f(O.uCtr, VW / 2, HOR); gl.uniform2f(O.uSize, VW, VH); gl.uniform2f(O.uRoll, Math.cos(VIEW_ROLL), Math.sin(VIEW_ROLL));
-  gl.uniform3f(O.uSun, GSH.sd[0], GSH.sd[1], GSH.sd[2]);
+  gl.uniform3f(O.uSun, GSH.sd[0], GSH.sd[1], GSH.sd[2]); gl.uniform3f(O.uSunL, SUN.shade[0], SUN.shade[1], SUN.shade[2]);
   gl.depthMask(false); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1);
@@ -263,5 +290,5 @@ function shadowOverlay() {
 // The ground pass's part (160): whether to drop the baked tree-shadow discs, and where the shadow map lies
 function shadowGround(gl, L) {
   gl.uniform1f(L.shOn, GSH.on ? 1 : 0);
-  if (GSH.on) { gl.uniform3f(L.shC, GSH.sc[0], GSH.sc[1], GSH.sc[2]); gl.uniform3f(L.shX, GSH.sx[0] / GSH.R, GSH.sx[1] / GSH.R, GSH.sx[2] / GSH.R); gl.uniform3f(L.shY, GSH.sy[0] / GSH.R, GSH.sy[1] / GSH.R, GSH.sy[2] / GSH.R); }
+  if (GSH.on) { gl.uniform3f(L.shC, GSH.sc[0], GSH.sc[1], GSH.sc[2]); gl.uniform3f(L.shX, GSH.sx[0] / GSH.R, GSH.sx[1] / GSH.R, GSH.sx[2] / GSH.R); gl.uniform3f(L.shY, GSH.sy[0] / GSH.Ry, GSH.sy[1] / GSH.Ry, GSH.sy[2] / GSH.Ry); }
 }

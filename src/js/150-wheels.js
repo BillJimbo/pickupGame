@@ -699,7 +699,7 @@ function drawTerrain() {
   if (!RM.d) buildRoadMap();
   if (SETTINGS.renderer !== 'classic' && glTerrain()) return;   // WebGL draws the ground on the graphics chip (see GLT)
   GSH.on = false;   // (no sun shadows on the Classic ground: 225)
-  const SD = SHOWCASE ? SUN_DIR_SUNSET : SUN_DIR_DAY;
+  const SD = SUN.shade;
   const c = Math.cos(CAMYAW), s = Math.sin(CAMYAW);
   const low = LOWG(), step = low ? 8 : SETTINGS.terrain === 'high' ? 3 : 4;   // column width in pixels: Low graphics, or the Settings' Classic ground detail
   const grow = low ? 1.05 : 1.035;   // low: wider columns, longer strides, cheaper shading

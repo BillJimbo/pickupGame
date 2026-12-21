@@ -286,7 +286,7 @@ function smoothDraw(near, far, cam, shadow) {
   gl.useProgram(CELG.prog);
   gl.uniform3f(L.uCam, CAMX, CAMY, CAMZ); gl.uniform2f(L.uCS, cam.c, cam.s); gl.uniform1f(L.uF, F); gl.uniform2f(L.uCtr, cam.cx, cam.cy); gl.uniform2f(L.uSize, cam.w, cam.h);
   gl.uniform2f(L.uRoll, Math.cos(cam.roll || 0), Math.sin(cam.roll || 0));
-  gl.uniform3f(L.uSun, Math.cos(SUN_AZ) * 0.68, Math.sin(SUN_AZ) * 0.68, 0.73);
+  gl.uniform3f(L.uSun, Math.cos(SUN.saz) * 0.68, Math.sin(SUN.saz) * 0.68, 0.73);   // (the sun's bearing, following the story's clock: 225)
   gl.uniform2f(L.uNF, 0.5, 2000); gl.uniform3f(L.uClip, 0, 0, 0); gl.uniform1f(L.uSunK, 1); gl.uniform2f(L.uAmb, 0.46, 0.16);
   // the sun's shadows (225): drawn into the map (shadow), or read from it
   gl.uniform1f(L.uShP, shadow ? 1 : 0);
