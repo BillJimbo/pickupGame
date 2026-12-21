@@ -70,8 +70,8 @@ explorer corvette caprice grand-am gto g8 rabbit cabrio beetle impreza`, plus `m
 `misc-chevrolet`, `misc-dodge`, `misc-horse`...) for one-offs. Put a new generation in its family's folder (create the
 folder for a new family).
 
-The roster: 129 drivable cars (`ROSTER` rows) plus `trailer53` (defined in the boot file, towed only, no roster row).
-79 are the original cars; 50 are `defineCar` cars: Toyota Pickup `hilux69 hilux75 hilux81 hilux86` (with `pickup`,
+The roster: 130 drivable cars (`ROSTER` rows) plus `trailer53` (defined in the boot file, towed only, no roster row).
+79 are the original cars; 51 are `defineCar` cars (the Ford Escape `escape04`, in `misc-ford/`, besides these): Toyota Pickup `hilux69 hilux75 hilux81 hilux86` (with `pickup`,
 `pickup4x4`), Tacoma `tacoma98 tacoma09 tacoma18 tacoma24`, Tundra `t100 tundra03 tundra10 tundra22`, 4Runner `runner86
 runner92 runner99 runner06 runner14 runner25`, Corolla `corolla68 corolla72 corolla77 corolla81 corolla85 corolla90
 corolla95 corolla00 corolla05 corolla10 corolla16 corolla20 grcorolla23` (with `ae86`), Land Cruiser `lc25 lc40 lc55
