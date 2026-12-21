@@ -22,7 +22,7 @@ for (const [family, gens] of [
   ['Nissan 240SX', {s13: 'S13'}],
   ['Nissan 300ZX', {z3290: 'Z32 Twin Turbo'}],
   ['Nissan Skyline GT-R', {r32: 'R32', r34: 'R34 V-Spec'}],
-  ['Ford Mustang', {fox87: 'Fox GT 5.0'}],
+  ['Ford Mustang', {fox87: '3rd gen Fox (1979-93)'}],
   ['Ford Galaxie', {galaxie63: '500 XL'}],
   ['Ford F-150', {f15077: '6th generation Stepside'}],
   ['Ford Explorer', {explorer91: '1st generation Eddie Bauer', explorer98: '2nd generation XLT'}],
