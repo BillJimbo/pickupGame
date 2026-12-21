@@ -39520,7 +39520,7 @@ function s3PizzaHud(x1, y) {
 // (STUDIO itself is declared in 100-renderer.js, since setCam reads it while the page loads)
 let STUDIO_G = null;        // the ghost loaded in the Studio menu
 let STUDIO_VIDEO = null;    // the last recording: {blob, ext}
-const STUDIO_OPT = {music: 'title', engine: true, shots: 'mix'};
+const STUDIO_OPT = {music: 'title', engine: true, shots: 'mix', len: 'full', slow: 'moments'};
 const studioEsc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 
 // ---- Saving a file the player made (a video or a photo): the website's own save prompt, else a plain download
@@ -39558,6 +39558,7 @@ function studioMenu(msg) {
       <p class="st-row"><button type="button" id="stLoad">Load ghost file</button>${g ? `<span><b>${studioEsc(carLabel(g.car))}</b> · ${studioEsc(MAP_NAMES[g.map] || g.map)} · ${g.laps} ${g.laps === 1 ? 'lap' : 'laps'} · ${fmtRun(g.time)}${g.driver ? ' · ' + studioEsc(g.driver) : ''}</span>` : '<span class="st-dim">No ghost loaded</span>'}</p>
       <p class="st-row"><span class="st-k">Music</span>${seg('music', STUDIO_OPT.music, [['title', 'Rock'], ['menu', 'Lounge'], ['off', 'Off']])}</p>
       <p class="st-row"><span class="st-k">Engine</span>${seg('engine', STUDIO_OPT.engine ? 'on' : 'off', [['on', 'On'], ['off', 'Off']])}<span class="st-k">Cameras</span>${seg('shots', STUDIO_OPT.shots, [['mix', 'Director'], ['track', 'Trackside'], ['chase', 'Chase']])}</p>
+      <p class="st-row"><span class="st-k">Length</span>${seg('len', STUDIO_OPT.len, [['full', 'Full run'], ['high', 'Highlights']])}<span class="st-k">Slow-mo</span>${seg('slow', STUDIO_OPT.slow, [['off', 'Off'], ['moments', 'Big moments'], ['half', 'Half speed']])}</p>
       <p class="st-row"><button type="button" class="go" id="stWatch"${g ? '' : ' disabled'}>Watch</button><button type="button" class="go" id="stRec"${g ? '' : ' disabled'}>Record video</button><span class="st-dim">${studioVideoType() ? 'Saves as ' + studioVideoType().ext.toUpperCase() : 'This browser cannot record video'}. Esc stops.</span></p>
     </section>
     <section><h3>Photo shoot</h3>
@@ -39585,9 +39586,9 @@ $('studio').addEventListener('click', e => {
   if (t.id === 'stRec' && STUDIO_G) return studioReplay(true);
   if (t.id === 'stShoot') { P.car = $('stCar').value; P.map = $('stMap').value; return studioShoot(P); }
   const b = t.closest('button'); if (!b) return;
-  for (const k of ['music', 'engine', 'shots', 'tod', 'wx']) if (b.dataset['st' + k[0].toUpperCase() + k.slice(1)] !== undefined) {
+  for (const k of ['music', 'engine', 'shots', 'len', 'slow', 'tod', 'wx']) if (b.dataset['st' + k[0].toUpperCase() + k.slice(1)] !== undefined) {
     const v = b.dataset['st' + k[0].toUpperCase() + k.slice(1)];
-    if (k === 'music') STUDIO_OPT.music = v; else if (k === 'engine') STUDIO_OPT.engine = v === 'on'; else if (k === 'shots') STUDIO_OPT.shots = v; else P[k] = v;
+    if (k === 'music') STUDIO_OPT.music = v; else if (k === 'engine') STUDIO_OPT.engine = v === 'on'; else if (k === 'shots' || k === 'len' || k === 'slow') STUDIO_OPT[k] = v; else P[k] = v;
     b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
   }
 });
@@ -39640,7 +39641,9 @@ function studioReplay(record) {
   S.trailerKg = 0; S.hand = false;
   const p0 = ghostPose(g, 0);
   Object.assign(S, {x: p0.x, y: p0.y, h: p0.h, v: 0, engineOn: STUDIO_OPT.engine && !CFG.electric && !CFG.horse, rpm: CFG.idle || 800, gear: 1});
-  STUDIO = {kind: 'replay', g, t: -2.5, end: g.time + 4, gear: 1, prev: p0, shot: null, shotT: 0, shotN: 0, pitch: 0, rec: null};
+  const plan = studioPlan(g);
+  STUDIO = {kind: 'replay', g, t: -2.5, end: g.time + 4, gear: 1, prev: p0, shot: null, shotT: 0, shotN: 0, pitch: 0, rec: null,
+    spd: STUDIO_OPT.slow === 'half' ? 0.5 : 1, clips: STUDIO_OPT.len === 'high' ? plan.clips : null, clip: 0, moments: STUDIO_OPT.slow === 'moments' ? plan.moments : [], inMoment: -1, fade: 0};
   VIEW = 'cinema'; camS = null;
   document.body.classList.add('studio');
   if (STUDIO_OPT.music !== 'off' && SETTINGS.music) { MUS_KIND = null; setMusic(STUDIO_OPT.music); }
@@ -39680,36 +39683,114 @@ function studioReplayEnd() {
 }
 // One frame of the replay: the car put where the ghost was, its speed, revs, steering and lean worked out from the
 // recording, so the wheels turn, the body pitches and rolls, the brake lights come on and the engine sounds right
+// Reading the run for its best bits. Each sample gets a score: cornering force (speed x turning rate, smoothed over a
+// second), speed against the run's top speed, and air time. Big moments (for slow motion) are the strongest peaks of
+// cornering or air, at least 12 s apart; highlights are the launch, the finish and clips of about 7 s round the best
+// peaks, kept apart, up to about a minute (or half the run, if shorter) in their order on the track.
+function studioPlan(g) {
+  const n = g.x.length, dt = g.dt, v = new Float32Array(n), lat = new Float32Array(n), sc = new Float32Array(n);
+  for (let i = 1; i < n; i++) {
+    v[i] = Math.hypot(g.x[i] - g.x[i - 1], g.y[i] - g.y[i - 1]) / dt;
+    lat[i] = Math.abs(v[i] * wrapA(g.h[i] - g.h[i - 1]) / dt);
+  }
+  const w = Math.max(1, Math.round(0.5 / dt)), latS = new Float32Array(n);
+  let vmax = 1; for (let i = 0; i < n; i++) vmax = Math.max(vmax, v[i]);
+  for (let i = 0; i < n; i++) {
+    let a = 0, c = 0; for (let j = Math.max(1, i - w); j <= Math.min(n - 1, i + w); j++) { a += Math.min(lat[j], 25); c++; }
+    latS[i] = c ? a / c : 0;
+    const air = g.z && g.z[i] > 0.25 ? 1.5 + Math.min(2, g.z[i]) : 0;
+    sc[i] = latS[i] / 9.81 * (0.4 + 0.6 * v[i] / vmax) + 0.35 * v[i] / vmax + air;
+  }
+  // peaks: the best sample, then the best one far enough from those already taken
+  const peaks = (minGap, ok, max) => {
+    const out = [], order = [...sc.keys()].sort((a, b) => sc[b] - sc[a]);
+    for (const i of order) {
+      if (out.length >= max) break;
+      const t = i * dt;
+      if (t < 4 || t > g.time - 3 || !ok(i)) continue;
+      if (out.every(o => Math.abs(o - t) > minGap)) out.push(t);
+    }
+    return out.sort((a, b) => a - b);
+  };
+  const moments = peaks(12, i => latS[i] > 6 || (g.z && g.z[i] > 0.4), 8);
+  const want = Math.min(60, Math.max(20, g.time * 0.5));
+  const clips = [[-2.5, 6]], fin = [Math.max(6.5, g.time - 6), g.time + 4];
+  // the middle of the run cut into as many stretches as there is room for clips, the best moment of each stretch taken,
+  // so the reel covers the whole run instead of piling up wherever the best bends happen to be
+  const lo = 7, hi = fin[0] - 1, N = Math.max(0, Math.min(Math.floor((want - 8.5 - (fin[1] - fin[0])) / 7), Math.floor((hi - lo) / 8)));
+  for (let k = 0; k < N; k++) {
+    const w0 = lo + (hi - lo) * k / N, w1 = lo + (hi - lo) * (k + 1) / N;
+    let best = -1, bt = 0;
+    for (let i = Math.ceil((w0 + 4) / dt); i <= Math.floor((w1 - 3) / dt) && i < n; i++) if (sc[i] > best) { best = sc[i]; bt = i * dt; }
+    if (best < 0) continue;
+    clips.push([bt - 4, bt + 3]);
+    if (!moments.some(m => Math.abs(m - bt) < 2) && (latS[Math.round(bt / dt)] > 6 || (g.z && g.z[Math.round(bt / dt)] > 0.4))) moments.push(bt);   // (each clip's own big moment gets its slow motion)
+  }
+  clips.push(fin);
+  clips.sort((a, b) => a[0] - b[0]); moments.sort((a, b) => a - b);
+  return {clips, moments};
+}
+// One frame of the replay: the car put where the ghost was, its speed, revs, steering and lean worked out from the
+// recording, so the wheels turn, the body pitches and rolls, the brake lights come on and the engine sounds right.
+// R.spd is the playback speed (slow motion eases it down round a big moment); R.clips, in highlights, jump the clock
+// from the end of one clip to the start of the next, behind a quick fade through black.
 function studioReplayStep(dt) {
   const R = STUDIO, g = R.g;
-  R.t += dt;
+  // slow motion: down to 0.3 x for the 2.4 s of the run round each big moment, eased in and out
+  const mi = R.moments.findIndex(m => R.t > m - 1.4 && R.t < m + 1.0);
+  const base = STUDIO_OPT.slow === 'half' ? 0.5 : 1, aim = mi >= 0 ? 0.3 : base;
+  R.spd += (aim - R.spd) * Math.min(1, dt * (aim < R.spd ? 5 : 2.5));
+  if (mi >= 0 && mi !== R.inMoment && STUDIO_OPT.shots === 'mix') {   // a big moment: a fresh low shot to watch it in
+    R.shot = Math.random() < 0.5 ? 'side' : 'front'; R.shotT = 9; R.cam = null; camS = null; R.side = Math.random() < 0.5 ? 1 : -1;
+  }
+  if (mi < 0 && R.inMoment >= 0 && STUDIO_OPT.shots === 'mix') R.shotT = Math.min(R.shotT, 0.6);   // (and a cut soon after it)
+  R.inMoment = mi;
+  const gt = dt * R.spd;   // run time passing this frame
+  R.t += gt;
+  let jumped = false;
+  if (R.clips) {
+    const c = R.clips[R.clip];
+    if (c && R.t > c[1]) {
+      R.clip++;
+      const nx = R.clips[R.clip];
+      if (!nx) return studioReplayEnd();
+      R.t = nx[0]; jumped = true; R.fade = 0.45;
+      R.shot = null; R.shotT = 0; R.cam = null; camS = null;
+    }
+  }
   if (R.t > R.end) return studioReplayEnd();
-  const p = ghostPose(g, clamp(R.t, 0, g.time)), q = R.prev;
+  R.fade = Math.max(0, R.fade - dt);
+  const p = ghostPose(g, clamp(R.t, 0, g.time));
+  if (jumped) R.prev = ghostPose(g, clamp(R.t - 0.05, 0, g.time));
+  const q = R.prev, gs = jumped ? 0.05 : gt;
   const ds = Math.hypot(p.x - q.x, p.y - q.y), fwd = (p.x - q.x) * Math.cos(p.h) + (p.y - q.y) * Math.sin(p.h);
-  const v = dt > 0 ? Math.sign(fwd || 1) * ds / dt : 0, vS = S.v + (v - S.v) * Math.min(1, dt * 8);
-  const ax = dt > 0 ? (vS - S.v) / dt : 0, r = dt > 0 ? wrapA(p.h - q.h) / dt : 0;
+  const v = gs > 0 ? Math.sign(fwd || 1) * ds / gs : 0, vS = jumped ? v : S.v + (v - S.v) * Math.min(1, gt * 8);
+  const ax = gt > 0 && !jumped ? (vS - S.v) / gt : 0, r = gs > 0 ? wrapA(p.h - q.h) / gs : 0;
   R.prev = p;
-  S.ax = S.ax === undefined ? ax : S.ax + (ax - S.ax) * Math.min(1, dt * 5);
-  Object.assign(S, {x: p.x, y: p.y, h: p.h, v: vS, ww: vS, r: S.r + (r - S.r) * Math.min(1, dt * 8), vy: 0});
+  S.ax = S.ax === undefined || jumped ? ax : S.ax + (ax - S.ax) * Math.min(1, gt * 5);
+  Object.assign(S, {x: p.x, y: p.y, h: p.h, v: vS, ww: vS, r: jumped ? r : S.r + (r - S.r) * Math.min(1, gt * 8), vy: 0});
   S.ay = S.v * S.r;
   S.steer = clamp(Math.abs(S.v) > 1 ? Math.atan(S.r * (CFG.wb || 2.5) / S.v) : 0, -0.5, 0.5); S.swA = S.steer * STEER_RATIO;
   S.brake = S.ax < -2.5 ? 1 : 0;
-  S.pitch = (S.pitch || 0) + (clamp(-S.ax * 0.004, -0.04, 0.04) - (S.pitch || 0)) * Math.min(1, dt * 6);
+  S.pitch = (S.pitch || 0) + (clamp(-S.ax * 0.004, -0.04, 0.04) - (S.pitch || 0)) * Math.min(1, gt * 6);
   // revs: a gear held until near the limiter, then the next; down again when the revs sag
   const top = Object.keys(CFG.ratios).length - 1, rpmIn = n => Math.abs(S.v) / CFG.r * CFG.ratios[n] * CFG.fd * 30 / Math.PI;
-  if (!CFG.electric && top > 1) {
+  if (jumped) { R.gear = 1; while (R.gear < top && rpmIn(R.gear) > CFG.redline * 0.8) R.gear++; }
+  else if (!CFG.electric && top > 1) {
     if (rpmIn(R.gear) > CFG.redline * 0.93 && R.gear < top) R.gear++;
     else if (R.gear > 1 && rpmIn(R.gear - 1) < CFG.redline * 0.7 && rpmIn(R.gear) < CFG.redline * 0.42) R.gear--;
   }
-  S.gear = R.gear; S.rpm = Math.max(CFG.idle || 800, rpmIn(R.gear));
+  // in slow motion the engine drops to a deep drawn-out growl, as the sound in a slowed film does
+  S.gear = R.gear; S.rpm = Math.max((CFG.idle || 800) * 0.6, rpmIn(R.gear) * (0.45 + 0.55 * R.spd));
   S.thr = R.t < 0 ? 0.08 : S.ax > 0.4 ? clamp(0.5 + S.ax / 6, 0, 1) : S.ax < -1 ? 0 : 0.25;
   S.cut = false; S.clutch = 0;
   // air time and three-wheelers' lean, from the recording
   S.aloft = (p.hz || 0) > 0.05; S.hz = p.hz || 0; S.zc = elev(S.x, S.y) + S.hz; S.airGu = p.gu || 0; S.airRate = 0;
-  rideStep(dt);
+  if (jumped) S.sb = null;   // (the body settles on the ground where the new clip starts)
+  rideStep(Math.max(gt, 1e-4));
   if (S.sb) { S.sb.tilt = p.tilt || 0; S.sb.tv = p.tv || 0; S.sb.dz = 0; S.sb.wh = p.wh || 0; }
-  wheelStep(dt);
-  if (typeof updateTyreSmoke === 'function') updateTyreSmoke(dt);
+  wheelStep(gt);
+  if (typeof updateTyreSmoke === 'function') updateTyreSmoke(gt);
 }
 // The director: which shot, and for how long. Trackside (the game's own cinema camera) most of the time, cut with a low
 // chase, a helicopter circling, a tracking shot from ahead looking back, and a low one beside the wheels
@@ -39905,6 +39986,15 @@ function studioTitles(W, H) {
     const laps = (g.lapTimes || []).map((t, k) => `Lap ${k + 1}   ${fmtRun(t)}`);
     card(fade(g.time, R.end + 1, R.t), fmtRun(g.time), laps.length > 1 ? laps.slice(0, 5) : [`${MAP_NAMES[g.map] || g.map}`], H * 0.42);
   }
+  if (R.spd < 0.8) {   // slow motion: a small mark in the corner
+    ctx.globalAlpha = clamp((0.8 - R.spd) / 0.3, 0, 1) * 0.85; ctx.fillStyle = '#f4efe2'; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
+    ctx.font = `${Math.round(16 * u)}px "IBM Plex Mono", monospace`; ctx.fillText(`SLOW MOTION  ${R.spd.toFixed(1)}x`, W * 0.95, H - Math.max(0, (H - W / 2.39) / 2) - 18 * u); ctx.globalAlpha = 1;
+  }
+  if (R.clips && R.t < 6 && R.t > -2.5) {   // highlights: say so under the title card
+    ctx.globalAlpha = clamp(Math.min((R.t + 2.3) / 0.8, (6 - R.t) / 0.8), 0, 1) * 0.85; ctx.fillStyle = '#f4efe2'; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
+    ctx.font = `${Math.round(16 * u)}px "IBM Plex Mono", monospace`; ctx.fillText('HIGHLIGHTS', W * 0.95, H - Math.max(0, (H - W / 2.39) / 2) - 18 * u); ctx.globalAlpha = 1;
+  }
+  if (R.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${clamp(R.fade / 0.45, 0, 1)})`; ctx.fillRect(0, 0, W, H); }   // the cut between highlight clips
   if (R.rec) { ctx.fillStyle = '#c4161c'; ctx.beginPath(); ctx.arc(W - 30 * u, 30 * u, 8 * u, 0, Math.PI * 2); ctx.fill(); }   // (a red dot while recording; it is in the video too, small)
 }
 // Snap: the picture as it is now, effects and all, saved as a PNG
