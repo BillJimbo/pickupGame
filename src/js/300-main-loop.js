@@ -31,6 +31,7 @@ function frame(now) {
 function frameBody(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
+  s3ClockTick(dt);   // the story's clock (408): the time of day moves on
   if (GW.on) { gwFrame(dt); updateAudio(); return; }   // (audio too, so a drive's engine winds down behind a room)   // the walk-around garage (407) has the screen
   vHoldStep(performance.now());
   if (WK.on) { if (!PAUSED) wkStep(dt); }   // on foot (409-walk.js): the parked car waits

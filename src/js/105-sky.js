@@ -59,7 +59,7 @@ const SKY_DAY_RANGES = [
 const SKY_KINDS = {
   day: {zen: [40, 104, 196], mid: [110, 166, 222], hor: [214, 230, 240], sunT: 0.62, sun: [255, 253, 236], sunR: 0.012, glow: [255, 246, 220], glowK: 0.55,
     cloud: {cover: 0.44, h: 1600, size: 1300, lit: [255, 255, 255], shade: [150, 166, 188], alpha: 0.96, seed: 1}, ranges: SKY_DAY_RANGES},
-  morning: {zen: [62, 112, 186], mid: [150, 180, 214], hor: [246, 214, 176], sunT: 0.1, sun: [255, 240, 200], sunR: 0.014, glow: [255, 200, 140], glowK: 0.9,
+  morning: {zen: [62, 112, 186], mid: [150, 180, 214], hor: [246, 214, 176], sunT: 0.1, sunAz: -2.7, sun: [255, 240, 200], sunR: 0.014, glow: [255, 200, 140], glowK: 0.9,
     cloud: {cover: 0.32, h: 2000, size: 1500, lit: [255, 226, 196], shade: [150, 150, 176], alpha: 0.9, seed: 2},
     ranges: [{shape: 'hills', base: 0.05, amp: 0.07, R: 2.2, seed: 11, col: [196, 190, 196]}, {shape: 'hills', base: 0.025, amp: 0.045, R: 3.5, seed: 29, col: [120, 124, 130], trees: 0.003}]},
   sunset: {zen: [40, 36, 84], mid: [146, 88, 126], hor: [250, 168, 108], sunT: 0.085, sun: [255, 222, 160], sunR: 0.017, glow: [255, 140, 70], glowK: 1.25,
@@ -92,7 +92,7 @@ function skyKindNow() {
   if (tod !== 'day') return TOD[tod].sky;
   return isPassMap() ? 'alpine' : isForestMap() ? 'autumn' : 'day';
 }
-const skySunAz = K => SUN_AZ + (K.moonAz || 0);
+const skySunAz = K => SUN_AZ + (K.moonAz || K.sunAz || 0);   // (the morning sun rises across the sky from where it sets)
 // The sky's color looking at elevation t, at an angle th from the sun
 function skyColor(K, t, th) {
   const f = Math.pow(clamp(t / 0.95, 0, 1), 0.55);
@@ -282,6 +282,13 @@ function drawSkyKind(g, name, W2, P, sun) {
 // and nights keep their own). The two strongest are blended by their weights (the land's zone weights, which ease over
 // hundreds of meters, and nearness to the forest stage), so the sky changes gradually as you drive.
 function skyBlendNow() {
+  // The story's clock between two times of day: the two skies mixed (each with its own sun or moon, so one fades out
+  // as the other fades in); the day's share uses the sky the country round you would have by day
+  const M = todMixNow();
+  if (M) {
+    const sk = t => t === 'day' ? skyDayHere() : TOD[t].sky;
+    return [sk(M.k1), sk(M.k2), M.w, true];
+  }
   const k = skyKindNow();
   if (MAP_KIND !== 'world' || SHOWCASE || todNow() !== 'day') return [k, null, 0];
   const Z = worldZones(CAMX, CAMY), F0 = WORLD_SPECS.find(r => r.kind === 'forest').c;
@@ -292,9 +299,19 @@ function skyBlendNow() {
   const s = w[0][1] + w[1][1];
   return s > 0 ? [w[0][0], w[1][0], w[1][1] / s] : ['day', null, 0];
 }
+// The leading day sky here (for the clock's mixes): the country's strongest by day, or the map's own
+function skyDayHere() {
+  if (MAP_KIND !== 'world') return isTrailMap() ? 'canyon' : isPassMap() ? 'alpine' : isForestMap() ? 'autumn' : 'day';
+  const Z = worldZones(CAMX, CAMY), F0 = WORLD_SPECS.find(r => r.kind === 'forest').c;
+  const fl = Math.max(Z.fl, smooth01(1500, 800, Math.hypot(CAMX - F0[0], CAMY - F0[1])));
+  const w = [['autumn', fl], ['alpine', Z.m * (1 - fl)], ['canyon', Z.b]];
+  let best = 'day', bw = Math.max(0, 1 - fl - Z.m * (1 - fl) - Z.b);
+  for (const [k, v] of w) if (v > bw) { best = k; bw = v; }
+  return best;
+}
 let SKY_OFF = null;   // the second sky while two are blended (screen sized, made when first needed)
 function drawSky() {
-  const [k1, k2, w2] = skyBlendNow();
+  const [k1, k2, w2, sun2] = skyBlendNow();
   const P = VIEW_PAD, W2 = VW + 2 * P;   // wider than the screen while the cockpit view is rolled, so no corner is left bare
   if (P) ctx.translate(-P, 0);
   drawSkyKind(ctx, k1, W2, P, true);
@@ -304,7 +321,7 @@ function drawSky() {
     const g = SKY_OFF.getContext('2d');
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, SKY_OFF.width, SKY_OFF.height);
     g.setTransform(ctx.getTransform());   // (the same scale, roll and padding as the picture)
-    drawSkyKind(g, k2, W2, P, false);
+    drawSkyKind(g, k2, W2, P, !!sun2);
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = w2; ctx.drawImage(SKY_OFF, 0, 0); ctx.restore();
   }
   if (P) ctx.translate(P, 0);

@@ -26,7 +26,7 @@ const S3_UNIT_U = 6;   // where along the storage building your unit's door is
 
 // ---- The save
 function s3New() {
-  return {story3d: 1, money: S3_START_MONEY, day: 1, current: 1, nextUid: 2, introSeen: false, story: {}, unit: {spaces: 2},
+  return {story3d: 1, money: S3_START_MONEY, day: 1, clock: S3_WAKE, current: 1, nextUid: 2, introSeen: false, story: {}, unit: {spaces: 2},
     market: null, auctions: [], dealers: {}, log: [],
     cars: [{uid: 1, id: 'atc110', year: 1981, engine: 72, body: 65, rust: 0, oil: 40, miles: 6400, paint: null, parts: {fi: 'none'}, partsSpent: 0}]};
 }
@@ -34,7 +34,7 @@ function s3Load() {
   let D = null;
   try { D = JSON.parse(localStorage.getItem(S3_KEY)); } catch (e) {}
   if (!D || !D.story3d) D = s3New();
-  D.unit = D.unit || {spaces: 2}; D.auctions = D.auctions || []; D.dealers = D.dealers || {}; D.story = D.story || {};
+  D.unit = D.unit || {spaces: 2}; if (!(D.clock >= 0)) D.clock = S3_WAKE; D.auctions = D.auctions || []; D.dealers = D.dealers || {}; D.story = D.story || {};
   if (!D.market || D.market.day !== D.day) D.market = {day: D.day, list: makeMarket(D.day)};
   s3TopUpAuctions(D);
   return D;
@@ -52,6 +52,7 @@ function s3Off() {
   if (!SM3.on) return;
   if (CAREER) careerSave();
   SM3.on = false; SM3.out = null; SM3.foot = null; SM3.spawn = null; s3PcClose();
+  if (S) { S.todMix = null; S.tod = 'day'; }   // (the clock's light goes with the story)
   CAREER = null; CAREER_CAR = null;
 }
 const S3_INTRO = [
@@ -329,7 +330,7 @@ function s3Hud() {
   ctx.save(); ctx.textAlign = 'center'; ctx.font = '600 20px "Barlow Condensed", system-ui, sans-serif';
   if (t) { const w = ctx.measureText(t).width + 36; ctx.fillStyle = 'rgba(12,14,16,0.72)'; ctx.fillRect(VW / 2 - w / 2, VH * 0.24 - 18, w, 36); ctx.fillStyle = '#ffe48a'; ctx.fillText(t, VW / 2, VH * 0.24 + 7); }
   // money, day and the way home, under the minimap
-  const size = Math.min(200, VW * 0.22), s = `${fmt$(CAREER.money)}  ·  day ${CAREER.day}`, h = 'Backspace: back to your unit';
+  const size = Math.min(200, VW * 0.22), s = `${fmt$(CAREER.money)}  ·  day ${CAREER.day}  ·  ${s3TimeText()}`, h = 'Backspace: back to your unit';
   ctx.font = '500 12px "IBM Plex Mono", monospace'; ctx.textAlign = 'right';
   ctx.fillStyle = 'rgba(12,14,16,0.6)'; ctx.fillRect(VW - size - 12, 12 + size, size, 34);
   ctx.fillStyle = '#e0b72a'; ctx.fillText(s, VW - 18, 12 + size + 15); ctx.fillStyle = 'rgba(232,230,224,0.75)'; ctx.fillText(h, VW - 18, 12 + size + 29);
@@ -359,7 +360,7 @@ function s3Spawn() {
   const p = s3PoseAt(SM3.spawn);
   if (!p) return;
   S.x = p.x; S.y = p.y; S.h = p.h; wkSpawnCar(); S.rain = 0;   // (walked in: the car is still where you parked it)
-  S.snow = false; S.tod = 'day'; lightsInit();
+  S.snow = false; s3TodApply(); lightsInit();   // (the clock's time of day: lights on if it is dark)
   WORLD.banner = null; SM3.lastPad = padAt(S.x, S.y);
 }
 // The drive's start in the story: no overlay, a line of help
@@ -374,6 +375,7 @@ function s3TryEnter() {
   const P = s3ZoneHere();
   if (!P) return false;
   if (Math.abs(S.v) > 1.5) { log('Stop in the box first.'); return true; }
+  const shut = s3Closed(P.id); if (shut) { log(shut); return true; }
   careerSave();
   if (P.id === 'storage') s3EnterUnit('You park it in your unit.');
   else if (P.id === 'bills') { SM3.out = {car: CAREER_CAR, at: P.id}; s3EnterBills(); }
@@ -398,7 +400,7 @@ const S3_UNIT_SPEC = {
   kind: 'unit',
   help: '<b>WASD</b> walk · <b>click</b>, then the mouse or arrows to look · <b>E</b> drive / use · <b>R</b> work on a car · <b>C</b> make current · <b>X</b> sell · <b>Esc</b> save and quit',
   title: () => 'STORAGE UNIT 14  ·  CEDAR SELF STORAGE',
-  status: () => `Day ${CAREER.day}  ·  ${fmt$(CAREER.money)}  ·  ${CAREER.cars.length}/${s3Spaces()} spaces`,
+  status: () => `Day ${CAREER.day}  ·  ${s3TimeText()}  ·  ${fmt$(CAREER.money)}  ·  ${CAREER.cars.length}/${s3Spaces()} spaces`,
   layout() {
     const xs = [S3_UNIT_W * 0.25 + 0.05, S3_UNIT_W * 0.75 - 0.05];
     return CAREER.cars.slice(0, 2).map((car, i) => {
@@ -411,7 +413,7 @@ const S3_UNIT_SPEC = {
     if (T.spot) {
       const k = T.spot.kind;
       if (k === 'pc') return [['Computer', '#e8e6e0', 18], ['E: cars, auctions, races and parts', '#9fd08a', 14]];
-      if (k === 'cot') return [['Cot', '#e8e6e0', 18], [`E: sleep (end day ${CAREER.day})`, '#9fd08a', 14]];
+      if (k === 'cot') return [['Cot', '#e8e6e0', 18], [`E: sleep until 7 am (end day ${CAREER.day})`, '#9fd08a', 14]];
       if (k === 'door') return [['Roll-up door', '#e8e6e0', 18], ['Pick a car and press E to drive it out.  Esc: save and quit', '#b8b4aa', 14]];
     }
     if (!T.car) return [];
@@ -465,12 +467,12 @@ function s3BuildUnit(slots) {
   gwQuad(M, [d1, 0, 0], [L, 0, 0], [L, 0, H], [d1, 0, H], [0, 1, 0], gwRgb(wallC), 15);
   gwQuad(M, [d0, 0, dh], [d1, 0, dh], [d1, 0, H], [d0, 0, H], [0, 1, 0], gwRgb(wallC), 15);
   gwQuad(M, [d0, 0.05, 0.03], [d1, 0.05, 0.03], [d1, 0.05, dh], [d0, 0.05, dh], [0, 1, 0], gwRgb('#d8692a'), 7);
-  gwQuad(M, [d0, 0.06, 0], [d1, 0.06, 0], [d1, 0.06, 0.03], [d0, 0.06, 0.03], [0, 1, 0], gwRgb('#fff4d6'), 10);   // daylight under the door
+  gwQuad(M, [d0, 0.06, 0], [d1, 0.06, 0], [d1, 0.06, 0.03], [d0, 0.06, 0.03], [0, 1, 0], gwRgb(s3Glass('#fff4d6', '#3a3326')), 10);   // daylight under the door (lamplight at night)
   gwBox(M, d0, d1, 0.05, 0.1, 0.02, 0.06, '#2a2a2a', 0);
   gwBox(M, d0 - 0.1, d0, 0, 0.12, 0, dh + 0.1, steel, 9); gwBox(M, d1, d1 + 0.1, 0, 0.12, 0, dh + 0.1, steel, 9);
   gwBox(M, d0 - 0.1, d1 + 0.1, 0, 0.4, dh + 0.05, dh + 0.42, '#8f9296', 9, 'y');
   gwBox(M, L / 2 - 0.25, L / 2 + 0.25, 0.06, 0.12, 0.25, 0.32, '#2a2a2a', 9);   // the pull handle
-  lights.push([L / 2, 0.5, 0.4, 0.45, [1.0, 0.92, 0.75]]);
+  lights.push([L / 2, 0.5, 0.4, s3Glass(0.45, 0.12), [1.0, 0.92, 0.75]]);
   spots.push({x: L / 2, y: 0.3, z: 1.3, r: 2.6, ang: 0.6, kind: 'door'});
   // the light: one fluorescent fixture and a bare bulb over the desk
   gwBox(M, L / 2 - 1.2, L / 2 + 1.2, W / 2 - 0.15, W / 2 + 0.15, H - 0.08, H, '#e9e8e2', 9);
@@ -516,17 +518,22 @@ function s3BuildUnit(slots) {
   return {M, S: Sh, obst, lights, spots, W, door: null, spawn: {x: L / 2, y: 1.6, yaw: Math.PI / 2, pitch: -0.06}, msg};
 }
 // The end of a day: a new lot on the Marketplace, auctions closing, dealers restocking every three days
-function s3Sleep() {
+function s3EndDay() {
   CAREER.day++;
   CAREER.market = {day: CAREER.day, list: makeMarket(CAREER.day)};
   const notes = s3SettleAuctions(CAREER);
   CAREER.signup = null;   // (from older saves: sign-ups are gone)
   notes.push(...s3Deliver());   // (parts and tools ordered yesterday)
   s3TopUpAuctions(CAREER);
+  return notes;
+}
+function s3Sleep() {
+  const notes = s3EndDay();
+  CAREER.clock = S3_WAKE;   // (up at 7 the next morning, whenever you lay down)
   careerSave();
   gwEnter(S3_UNIT_SPEC);   // (rebuilt: an auction won overnight is parked in it)
   GW.x = S3_UNIT_W - 1.4; GW.y = 1.8; GW.yaw = Math.PI * 0.6;   // (up off the cot)
-  GW.msg = `Day ${CAREER.day}. ` + (notes.length ? notes.join(' ') : 'New listings on the computer.'); GW.msgT = 7;
+  GW.msg = `Day ${CAREER.day}, ${s3TimeText()}. ` + (notes.length ? notes.join(' ') : 'New listings on the computer.'); GW.msgT = 7;
 }
 
 // ---- Buying: a car into the unit
@@ -697,7 +704,7 @@ function s3DealerSpec(kind) {
     kind: 'dealer',
     help: '<b>WASD</b> walk · <b>click</b>, then the mouse or arrows to look · <b>E</b> buy (press twice) · <b>E</b> at the doors or <b>Esc</b> back to your car',
     title: () => name + (nw ? '  ·  NEW CARS' : '  ·  QUALITY USED CARS'),
-    status: () => `${fmt$(CAREER.money)}  ·  your unit ${CAREER.cars.length}/${s3Spaces()} spaces`,
+    status: () => `${s3TimeText()}  ·  closes ${s3HourText(S3_HOURS[kind][1])}  ·  ${fmt$(CAREER.money)}  ·  your unit ${CAREER.cars.length}/${s3Spaces()} spaces`,
     layout() {
       const stock = s3DealerStock(kind), out = [];
       const L = nw ? 28 : 24, xs = nw ? [3.8, 9.3, 18.7, 24.2] : [3.5, 8.8, 15.2, 20.5], rows = nw ? [5.4, 11.6] : [5.0, 10.4];   // (an aisle down the middle from the doors)
@@ -759,13 +766,13 @@ function s3BuildShowroom(slots, nw) {
   // the glass front: daylight panes between mullions, the doors in the middle
   for (let x = 0; x < L - 0.01; x += 2) {
     const x1 = Math.min(L, x + 2), door = Math.abs((x + x1) / 2 - L / 2) < 1.1;
-    gwQuad(M, [x, 0.04, 0], [x1, 0.04, 0], [x1, 0.04, H - 0.6], [x, 0.04, H - 0.6], [0, 1, 0], gwRgb(door ? '#a9c2d8' : '#c8dcf0'), 10);
+    gwQuad(M, [x, 0.04, 0], [x1, 0.04, 0], [x1, 0.04, H - 0.6], [x, 0.04, H - 0.6], [0, 1, 0], gwRgb(s3Glass(door ? '#a9c2d8' : '#c8dcf0', door ? '#1c2434' : '#18202e')), 10);
     gwBox(M, x - 0.05, x + 0.05, 0, 0.1, 0, H, steel, 9);
   }
   gwBox(M, 0, L, 0, 0.1, H - 0.6, H, band, 9);
   gwBox(M, L / 2 - 0.05, L / 2 + 0.05, 0.05, 0.12, 0.9, 1.4, '#c9c9c4', 9);   // the door handles
   spots.push({x: L / 2, y: 0.3, z: 1.3, r: 3, ang: 0.6, kind: 'exit'});
-  for (let x = 1.5; x < L; x += 4) lights.push([x, 0.8, 2.2, 0.85, [0.85, 0.92, 1.0]]);   // daylight through the glass
+  if (!s3Night()) for (let x = 1.5; x < L; x += 4) lights.push([x, 0.8, 2.2, 0.85, [0.85, 0.92, 1.0]]);   // daylight through the glass (none after dark)
   // ceiling lights in a grid: square panels
   for (let x = 3; x < L - 1; x += 5) for (let y = 3; y < W - 1; y += 5) {
     gwBox(M, x - 0.6, x + 0.6, y - 0.6, y + 0.6, H - 0.06, H, '#ffffff', 6);
@@ -808,7 +815,7 @@ const S3_BILLS_SPEC = {
   kind: 'bills',
   help: '<b>WASD</b> walk · <b>click</b>, then the mouse to look · <b>E</b> work on the car / lessons with Bill · <b>Esc</b> back to your car',
   title: () => "BILL'S GARAGE",
-  status: () => `Day ${CAREER.day}  ·  ${fmt$(CAREER.money)}`,
+  status: () => `Day ${CAREER.day}  ·  ${s3TimeText()}  ·  closes ${s3HourText(S3_HOURS.bills[1])}  ·  ${fmt$(CAREER.money)}`,
   layout() {
     const car = SM3.out && SM3.out.car;
     return car ? [{car, x: S3_BILLS_L / 2 + 0.6, y: 5.0, h: Math.PI / 2, lift: true}] : [];
@@ -877,12 +884,12 @@ function s3BuildBills(slots) {
   gwQuad(M, [d1, 0, 0], [L, 0, 0], [L, 0, H], [d1, 0, H], [0, 1, 0], gwRgb(block), 2);
   gwQuad(M, [d0, 0, dh], [d1, 0, dh], [d1, 0, H], [d0, 0, H], [0, 1, 0], gwRgb(block), 2);
   gwQuad(M, [d0, 0.05, 0.03], [d1, 0.05, 0.03], [d1, 0.05, dh], [d0, 0.05, dh], [0, 1, 0], gwRgb('#d9d6cc'), 7);
-  gwQuad(M, [d0, 0.06, 0], [d1, 0.06, 0], [d1, 0.06, 0.03], [d0, 0.06, 0.03], [0, 1, 0], gwRgb('#fff4d6'), 10);
+  gwQuad(M, [d0, 0.06, 0], [d1, 0.06, 0], [d1, 0.06, 0.03], [d0, 0.06, 0.03], [0, 1, 0], gwRgb(s3Glass('#fff4d6', '#3a3326')), 10);
   gwBox(M, d0 - 0.12, d0, 0, 0.14, 0, dh + 0.1, steel, 9); gwBox(M, d1, d1 + 0.12, 0, 0.14, 0, dh + 0.1, steel, 9);
   gwBox(M, d0 - 0.12, d1 + 0.12, 0, 0.45, dh + 0.05, dh + 0.45, '#8f9296', 9, 'y');
-  gwQuad(M, [d1 + 1.2, 0.02, 1.2], [d1 + 2.6, 0.02, 1.2], [d1 + 2.6, 0.02, 2.2], [d1 + 1.2, 0.02, 2.2], [0, 1, 0], gwRgb('#dfe9f2'), 10);
+  gwQuad(M, [d1 + 1.2, 0.02, 1.2], [d1 + 2.6, 0.02, 1.2], [d1 + 2.6, 0.02, 2.2], [d1 + 1.2, 0.02, 2.2], [0, 1, 0], gwRgb(s3Glass('#dfe9f2', '#1a2130')), 10);
   gwBox(M, d1 + 1.15, d1 + 2.65, 0, 0.08, 1.15, 1.2, '#ddd', 9);
-  lights.push([cx, 0.5, 0.4, 0.45, [1.0, 0.92, 0.75]], [d1 + 1.9, 0.6, 1.7, 0.6, [0.9, 0.95, 1.0]]);
+  lights.push([cx, 0.5, 0.4, s3Glass(0.45, 0.12), [1.0, 0.92, 0.75]], [d1 + 1.9, 0.6, 1.7, s3Glass(0.6, 0.05), [0.9, 0.95, 1.0]]);
   spots.push({x: cx, y: 0.3, z: 1.4, r: 3, ang: 0.6, kind: 'door'});
   // the lights: two long fixtures over the lift, a work light on a stand
   for (const fy of [3.4, 6.6]) { gwBox(M, cx - 1.6, cx + 1.6, fy - 0.15, fy + 0.15, H - 0.08, H, '#e9e8e2', 9); gwBox(M, cx - 1.55, cx + 1.55, fy - 0.1, fy + 0.1, H - 0.11, H - 0.08, '#ffffff', 6); lights.push([cx, fy, H - 0.4, 1.3, [1.0, 0.98, 0.93]]); }
@@ -1016,6 +1023,7 @@ function s3RacesPage() {
 // T at the tent: the entry board. Pay for a race and it starts at once (on its own map)
 function s3TryRace() {
   if (Math.abs(S.v) > 1.5) { log('Stop at the tent first.'); return; }
+  { const shut = s3Closed('fair'); if (shut) { log(shut); return; } }
   const trike = s3Trike(CFG.body);
   const cards = S3_RACES.map(e => {
     const rec = s3RaceRec(e.id), open = s3RaceOpen(e), need = e.need && s3RaceById(e.need), ok = open && trike && CAREER.money >= e.fee;
@@ -1036,7 +1044,7 @@ $('ovB').addEventListener('click', ev => {
   CAREER.money -= e.fee; careerSave();
   $('overlay').hidden = true;
   const car = CAREER_CAR;
-  SM3.race = e; EVT = -2; TT_MAP = 'dirt';
+  SM3.race = e; e.tod = s3TodKey(); EVT = -2; TT_MAP = 'dirt';   // (raced at the clock's time of day)
   chooseCar(rosterOf(car).body);
 });
 // The results, the prize, and back out onto the course in the world
@@ -1076,3 +1084,62 @@ addEventListener('keydown', e => {
   if (keyMap(e.code) === 'KeyT' && CAREER_CAR && !S.finished && EVT === null) { if (s3AtFair() && Math.abs(S.v) < 3) s3TryRace(); else if (!s3TryEnter()) wkStart(); }   // (anywhere else: get out and walk, 409-walk.js)
 });
 $('modeStory').addEventListener('click', () => s3Start());
+
+// ---- The clock (2026-12-20): the story's day runs from 7 am, a game minute every real second (24 minutes a day), and
+// the world's light follows it (todFromHour in 100: dawn, day, dusk and night fading into each other). It stops while a
+// page or menu covers the game. Places keep hours; the storage unit never closes. Past midnight it is still the same
+// day until you sleep on the cot (up at 7 am); stay up until 6 am and the day turns over without you.
+const S3_WAKE = 7 * 60;            // minutes after midnight a story day starts
+const S3_MIN_PER_SEC = 1;          // game minutes a real second
+const S3_HOURS = {used: [8, 20], new: [8, 20], bills: [7, 19], fair: [9, 21]};   // opening hours
+const s3Clock = () => CAREER && CAREER.clock >= 0 ? CAREER.clock : S3_WAKE;
+const s3Hour = () => (s3Clock() / 60) % 24;
+const s3HourText = h => `${(h + 11) % 12 + 1} ${h % 24 < 12 ? 'am' : 'pm'}`;
+function s3TimeText(m = s3Clock()) {
+  const h = Math.floor(m / 60) % 24, mm = Math.floor(m % 60);
+  return `${(h + 11) % 12 + 1}:${mm < 10 ? '0' : ''}${mm} ${h < 12 ? 'am' : 'pm'}`;
+}
+// Dark enough for the room windows to go black and lamps to show (the rooms are built when you walk in)
+const s3Night = () => { const h = s3Hour(); return h < 6 || h >= 19.25; };
+const s3Glass = (day, night) => SM3.on && s3Night() ? night : day;
+// Why a place won't let you in now (null: open)
+function s3Closed(id) {
+  const o = S3_HOURS[id]; if (!o) return null;
+  const m = s3Clock(); if (m >= o[0] * 60 && m < o[1] * 60) return null;
+  const hrs = `${s3HourText(o[0])} to ${s3HourText(o[1])}`;
+  if (id === 'bills') return `Bill's gone home for the night. The garage opens at ${s3HourText(o[0])}.`;
+  if (id === 'fair') return `The sign-in tent is shut. Races run from ${hrs}.`;
+  const P = S3_PLACES.find(q => q.id === id);
+  return `${P ? P.name : 'It'} is closed. Open ${hrs}.`;
+}
+// The time of day the clock gives, onto the drive's state (S.todMix for the mixes, S.tod for whichever leads)
+function s3TodApply() {
+  const M = todFromHour(s3Hour());
+  S.todMix = M; S.tod = M.w < 0.5 ? M.k1 : M.k2;
+}
+const s3TodKey = () => { const M = todFromHour(s3Hour()); return M.w < 0.5 ? M.k1 : M.k2; };
+// Each frame (from frameBody): the clock moves on while you are out in the world, in a race or walking round a room
+function s3ClockTick(dt) {
+  if (!SM3.on || !CAREER) return;
+  const covered = PAUSED || !$('overlay').hidden || !$('career').hidden || SM3.pc || !$('intro').hidden;
+  const busy = GW.on || WK.on || (S && !S.finished);
+  if (!covered && busy && dt > 0) {
+    const m0 = s3Clock(), m1 = m0 + dt * S3_MIN_PER_SEC;
+    CAREER.clock = m1;
+    if (Math.floor(m1 / 60) !== Math.floor(m0 / 60)) careerSave();   // (kept every game hour)
+    // a place closing while you are in it: told, not thrown out
+    const at = GW.on && SM3.out && S3_HOURS[SM3.out.at];
+    if (at && m0 < at[1] * 60 && m1 >= at[1] * 60) { GW.msg = SM3.out.at === 'bills' ? 'Bill: "I\'m locking up after this one, kid."' : '"We\'re closing up. Take your time, but we\'re done for the day."'; GW.msgT = 5; }
+    if (m1 >= 1440 + 6 * 60) {   // up all night: the day turns over anyway
+      const notes = s3EndDay(); CAREER.clock -= 1440; careerSave();
+      const t = `You stayed up all night. Day ${CAREER.day}. ` + notes.join(' ');
+      if (GW.on) { GW.msg = t; GW.msgT = 7; } else log(t);
+    }
+  }
+  if (!S || GW.on) return;
+  s3TodApply();
+  // nightfall with the lamps off: a reminder, once an evening
+  if (!WK.on && !S.finished && EVT === null && isDusk() && !S.lightsOn && !CFG.horse) {
+    if (!SM3.duskTold) { SM3.duskTold = true; log("It's getting dark. {k:lights} turns on your headlights."); }
+  } else if (!isDusk()) SM3.duskTold = false;
+}

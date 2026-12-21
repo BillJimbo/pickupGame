@@ -6,6 +6,14 @@
 // are gone. Hitting one trades momentum by weight like a racer (400's aiHitPlayer), and a hard hit spins it off.
 const WL = {cars: [], s: null, ends: null, hornT: 0};
 const WL_N = () => LOWG() ? 14 : 26;
+// Fewer out at night: the share of the day's traffic (and of the people on the sidewalks) by the time of day
+const lifeBusy = () => { const t = todNow(); return t === 'night' ? 0.4 : t === 'evening' ? 0.75 : 1; };
+const pedBusy = () => { const t = todNow(); return t === 'night' ? 0.25 : t === 'evening' ? 0.7 : 1; };
+// Over the number wanted (night falling): only those far from you or gone are taken away, so none vanish in view
+function lifeTrim(a, N, me, far) {
+  if (a.length <= N) return a;
+  return a.filter((c, i) => i < N || (c.li !== -1 && Math.hypot(c.x - me.x, c.y - me.y) < far));
+}
 // The road's polyline as cumulative distances, worked out once per link
 function wlCum(Lk) {
   if (Lk.cum) return Lk.cum;
@@ -98,10 +106,10 @@ function wlHorn(x, y, len) {
 function worldLifeStep(dt) {
   if (MAP_KIND !== 'world' || !WORLD || !WORLD.linkSegs) return;
   if (WL.s !== S) { WL.s = S; WL.cars = []; }   // (a new drive: a fresh lot of traffic)
-  const me = wlMe(), N = WL_N();
+  const me = wlMe(), N = Math.round(WL_N() * lifeBusy());
   WL.hornT = Math.max(0, WL.hornT - dt);
   while (WL.cars.length < N) { const c = {}; wlSpawn(c, me); WL.cars.push(c); }
-  WL.cars.length = N;
+  WL.cars = lifeTrim(WL.cars, N, me, 400);
   const ends = wlEnds();
   for (const c of WL.cars) {
     if (c.li < 0) { wlSpawn(c, me); continue; }
@@ -317,10 +325,11 @@ function townLifeStep(dt) {
   const me = wlMe(), T = tlTown(me);
   if (!T) { TL.cars.length = 0; TL.peds.length = 0; return; }
   if (T.R.kind === 'city' || T.R.kind === 'suburb') { if (me.foot) tlParkedWalker(); else tlParkedStep(); }
-  const city = T.R.kind === 'city', NC = LOWG() ? 5 : city ? 12 : 10, NP = LOWG() ? (city ? 16 : 10) : city ? 36 : 22;   // (downtown is busier)
+  const city = T.R.kind === 'city', NC = Math.round((LOWG() ? 5 : city ? 12 : 10) * lifeBusy()), NP = Math.round((LOWG() ? (city ? 16 : 10) : city ? 36 : 22) * pedBusy());   // (downtown is busier; fewer at night)
   if (TL.cars.length && TL.cars[0].town !== T) { TL.cars = []; TL.peds = []; }   // (another town: start over)
   while (TL.cars.length < NC) { const c = {}; tlSpawnCar(c, T, me); TL.cars.push(c); }
   while (TL.peds.length < NP) { const p = {}; tlSpawnPed(p, T, me, true); TL.peds.push(p); }
+  TL.cars = lifeTrim(TL.cars, NC, me, 250); TL.peds = lifeTrim(TL.peds, NP, me, 110);
   for (const c of TL.cars) {
     if (c.li < 0) { tlSpawnCar(c, T, me); continue; }
     const dMe = Math.hypot(c.x - me.x, c.y - me.y);

@@ -482,15 +482,38 @@ const TOD = {
 };
 // The drive's time of day (the showcase and Midnight City keep their own light)
 const todNow = () => SHOWCASE || isNightMap() ? 'day' : S.tod || 'day';
+// The story's day-night cycle (408's clock): the hour of the day gives two neighboring times of day and how far it is
+// from one to the next, so the sky and the grade fade through dawn and dusk. Keyframes in hours; between two the look
+// is a smooth mix of both. S.todMix holds the mix while a clock runs (S.tod is then whichever of the two leads).
+const TOD_KEYS = [[0, 'night'], [4.75, 'night'], [6.25, 'morning'], [8.5, 'day'], [16.75, 'day'], [18.75, 'evening'], [20.25, 'night'], [24, 'night']];
+const TOD_MIX = {k1: 'day', k2: 'day', w: 0};
+function todFromHour(h) {
+  h = ((h % 24) + 24) % 24;
+  let i = 0; while (i < TOD_KEYS.length - 2 && h >= TOD_KEYS[i + 1][0]) i++;
+  const a = TOD_KEYS[i], b = TOD_KEYS[i + 1], t = clamp((h - a[0]) / (b[0] - a[0]), 0, 1);
+  TOD_MIX.k1 = a[1]; TOD_MIX.k2 = b[1]; TOD_MIX.w = a[1] === b[1] ? 0 : t * t * (3 - 2 * t);
+  return TOD_MIX;
+}
+const todMixNow = () => !SHOWCASE && !isNightMap() && S.todMix && S.todMix.k1 !== S.todMix.k2 ? S.todMix : null;
+// The color the picture is multiplied by now (null: none), mixed while the clock moves from one time of day to the next
+const TOD_MULC = [255, 255, 255];
+function todMulNow() {
+  const M = todMixNow();
+  if (!M) return TOD[todNow()].mul;
+  const a = TOD[M.k1].mul || TOD_MULC, b = TOD[M.k2].mul || TOD_MULC, w = M.w, o = TODM_OUT;
+  for (let i = 0; i < 3; i++) o[i] = Math.round(a[i] + (b[i] - a[i]) * w);
+  return o[0] > 252 && o[1] > 252 && o[2] > 252 ? null : o;
+}
+const TODM_OUT = [255, 255, 255];
 function drawTodGrade() {
-  const t = TOD[todNow()];
-  if (!t.mul) { drawLampQueue(); return; }
+  const mul = todMulNow();
+  if (!mul) { drawLampQueue(); return; }
   const P = VIEW_PAD + 2;
   ctx.save();
   ctx.globalCompositeOperation = 'multiply';
-  ctx.fillStyle = `rgb(${t.mul})`; ctx.fillRect(-P, -P, VW + 2 * P, VH + 2 * P);
+  ctx.fillStyle = `rgb(${mul})`; ctx.fillRect(-P, -P, VW + 2 * P, VH + 2 * P);
   ctx.restore();
-  if (t.lights) drawHeadBeams(true);   // a warm fill in the beams
+  if (isDark()) drawHeadBeams(true);   // a warm fill in the beams
   drawWindowLights();   // lit windows in the towns (366)
   slampGlows();         // and the street lamps' heads
   drawLampQueue();   // the lamps themselves glow over the grade

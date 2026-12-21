@@ -151,6 +151,7 @@ function wkUse() {
     if (padAt(S.x, S.y) !== P) { log('Park your car here first: the unit is where it lives.'); return; }
     careerSave(); wkStop(); s3EnterUnit('You walk in. The car is in its space.'); return;
   }
+  { const shut = s3Closed(P.id); if (shut) { log(shut); return; } }   // (opening hours, 408's clock)
   careerSave();
   SM3.foot = {x: S.x, y: S.y, h: S.h};   // (where the car is parked: it stays there while you are inside)
   SM3.out = {car: CAREER_CAR, at: P.id}; wkStop();
