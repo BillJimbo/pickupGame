@@ -20,7 +20,7 @@
 // dir: toward the sun, for shadows; shade: the same bearing but never lower than the old day sun, for the ground's and
 // bodies' shading, since the time of day's grade already darkens the morning and evening; az, t: the sky's disc and glow.
 const SUN_RISE = 5.75, SUN_SET = 19.25, SUN_TOP = 0.9;
-const SUN = {live: false, az: SUN_AZ, t: 0.62, saz: SUN_AZ, el: 0.95, dir: SUN_DIR_DAY, shade: SUN_DIR_DAY, d3: [0, 0, 1], s3: [0, 0, 1]};
+const SUN = {live: false, az: SUN_AZ, t: 0.62, maz: SUN_AZ, mt: 0.33, saz: SUN_AZ, el: 0.95, dir: SUN_DIR_DAY, shade: SUN_DIR_DAY, d3: [0, 0, 1], s3: [0, 0, 1]};
 function sunUpdate() {
   SUN.live = !SHOWCASE && typeof SM3 !== 'undefined' && SM3.on && !!S.todMix && !isNightMap();
   if (!SUN.live) {
@@ -33,6 +33,11 @@ function sunUpdate() {
   const es = Math.max(el, 0.95), ce = Math.cos(el), cs = Math.cos(es);
   SUN.az = az; SUN.saz = az; SUN.el = el; SUN.t = clamp(Math.tan(el), -0.2, 1.45);
   SUN.d3[0] = ce * Math.cos(az); SUN.d3[1] = ce * Math.sin(az); SUN.d3[2] = Math.sin(el); SUN.dir = SUN.d3;
+  // The moon, taken as full, so it runs opposite the sun: up in the east-northeast at 6:45 pm, high in the south a little
+  // before 1 am, down in the west-northwest at 6:45 am, on the same kind of arc
+  const hm = s3Hour() < 12 ? s3Hour() + 24 : s3Hour(), fm = (hm - 18.75) / 12;
+  SUN.maz = -0.45 + fm * (Math.PI + 0.9);
+  SUN.mt = clamp(Math.tan(fm > 0 && fm < 1 ? 0.85 * Math.sin(Math.PI * fm) : -0.1), -0.2, 1.45);
   SUN.s3[0] = cs * Math.cos(az); SUN.s3[1] = cs * Math.sin(az); SUN.s3[2] = Math.sin(es); SUN.shade = SUN.s3;
 }
 const SHADOW_Q = {

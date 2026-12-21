@@ -19980,6 +19980,8 @@ const LONG_MU = 1.1;
 // its skinny tires about 180 ft, an AE86 160, a C8 120)
 const brakeBase = () => 0.95 * 9.81 * (CFG.muF + CFG.muR) / 2;
 // Steering speeds at the road wheels, radians a second: winding on (full lock, 0.5, in about 0.7 s) and unwinding
+// Tire wear scale: 0.4 makes tires last 2.5 times as long as the raw formula gives (they were going bad too fast).
+const TIRE_LIFE = 0.4;
 const STEER_RATE = 0.72, STEER_UNWIND = 1.5, STEER_COUNTER = 2.4, DRIFT_EXTRA = 0.07;
 function physics(dt) {
   if (isWorld() && !LOC) return worldPhysics(dt);   // the open world: run the step in the car's own region
@@ -20455,7 +20457,7 @@ function physics(dt) {
     const useF = Math.hypot(Fyf, FxfC) / Math.max(1, CFG.muF * SG * Fzf), useR = Math.hypot(Fyr, FxrC) / Math.max(1, CFG.muR * SG * Fzr);
     const use = Math.max(useF, useR), sp = Math.min(Math.abs(S.v), 40) / 20;
     S.tireUse = use;
-    S.tread = Math.max(0, S.tread - (CFG.tireWear || 1) * (0.0045 * sp + 0.18 * Math.max(0, use - 0.55) ** 2 * sp + 0.06 * Math.min(Math.abs(S.ww - S.v), 15)) * dt * (S.rain ? 0.6 : 1));
+    S.tread = Math.max(0, S.tread - TIRE_LIFE * (CFG.tireWear || 1) * (0.0045 * sp + 0.18 * Math.max(0, use - 0.55) ** 2 * sp + 0.06 * Math.min(Math.abs(S.ww - S.v), 15)) * dt * (S.rain ? 0.6 : 1));
   }
   // Driven front wheels push the way they point: turned into a bend, part of their pull is sideways and drags the nose
   // round (how a front- or all-wheel-drive car claws through a corner on the throttle), and a little less of it is
@@ -21203,15 +21205,15 @@ function skyBuildBg(K, sa, st, J) {
       const a = (x + 0.5) / W * Math.PI * 2, col = skyColor(K, Math.max(t, 0), skyAngle(K, a, Math.max(t, 0), sa, st)), i = (y * W + x) * 4;
       d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255;
     }
-  }
-  if (J) { J.y = y1; if (y1 < H) return null; }
-  if (K.milky) {   // a faint band of the Milky Way across the night sky
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const a = x / W * Math.PI * 2, t = SKY_T1 - y / H * (SKY_T1 - SKY_T0), band = Math.exp(-Math.pow((t - 0.55 - 0.35 * Math.sin(a + 0.8)) / 0.12, 2));
-      const k = band * (0.5 + skyFbm(x / 18, y / 18, 3, 0)) * 26 * clamp(t / 0.15, 0, 1), i = (y * W + x) * 4;
-      d[i] += k * 0.8; d[i + 1] += k * 0.85; d[i + 2] += k;
+    if (K.milky) {   // a faint band of the Milky Way across the night sky (row by row, so a job can bake it in pieces too)
+      for (let x = 0; x < W; x++) {
+        const a = x / W * Math.PI * 2, t = SKY_T1 - y / H * (SKY_T1 - SKY_T0), band = Math.exp(-Math.pow((t - 0.55 - 0.35 * Math.sin(a + 0.8)) / 0.12, 2));
+        const k = band * (0.5 + skyFbm(x / 18, y / 18, 3, 0)) * 26 * clamp(t / 0.15, 0, 1), i = (y * W + x) * 4;
+        d[i] += k * 0.8; d[i + 1] += k * 0.85; d[i + 2] += k;
+      }
     }
   }
+  if (J) { J.y = y1; if (y1 < H) return null; }
   g.putImageData(im, 0, 0);
   return c;
 }
@@ -21400,19 +21402,18 @@ function skyDayHere() {
   return best;
 }
 let SKY_OFF = null;   // the second sky while two are blended (screen sized, made when first needed)
-// The sun where the story's clock puts it (SUN, 225), else the kind's own place; the moon keeps its own
-const skySunAzNow = K => SUN.live && !K.moon ? SUN.az : skySunAz(K);
-const skySunTNow = K => SUN.live && !K.moon ? SUN.t : K.sunT;
+// The sun or the moon where the story's clock puts it (SUN, 225), else the kind's own place
+const skySunAzNow = K => SUN.live ? (K.moon ? SUN.maz : SUN.az) : skySunAz(K);
+const skySunTNow = K => SUN.live ? (K.moon ? SUN.mt : SUN.t) : K.sunT;
 // The sky picture's glow follows the sun: when the sun has moved on, the picture is baked again for its new place, 24
 // rows a frame into a second canvas (about 1.5 ms), then swapped in. The kind's own place when the clock is not running.
 function skyBgStep(Q) {
-  const K = Q.K;
-  if (K.moon) return;
-  const key = SUN.live ? Math.round(SUN.az / 0.012) + ':' + Math.round(SUN.t / 0.008) : '';
+  const K = Q.K, sa = skySunAzNow(K), st = skySunTNow(K);
+  const key = SUN.live ? Math.round(sa / 0.012) + ':' + Math.round(st / 0.008) : '';
   if (!Q.job && key === (Q.bgKey || '')) return;
   if (!Q.job || Q.job.key !== key && Q.job.y === 0) {
     if (!key) { Q.bg = skyBuildBg(K); Q.bgKey = ''; Q.job = null; return; }   // (back to the fixed sun: at once)
-    Q.job = {key, sa: SUN.az, st: SUN.t, y: 0, rows: LOWG() ? 12 : 24, c: skyCanvas(512, 136)};
+    Q.job = {key, sa, st, y: 0, rows: LOWG() ? 12 : 24, c: skyCanvas(512, 136)};
     Q.job.im = Q.job.c.getContext('2d').createImageData(512, 136);
   }
   const J = Q.job, c = skyBuildBg(K, J.sa, J.st, J);
@@ -27175,7 +27176,7 @@ function draw(dt) {
 // dir: toward the sun, for shadows; shade: the same bearing but never lower than the old day sun, for the ground's and
 // bodies' shading, since the time of day's grade already darkens the morning and evening; az, t: the sky's disc and glow.
 const SUN_RISE = 5.75, SUN_SET = 19.25, SUN_TOP = 0.9;
-const SUN = {live: false, az: SUN_AZ, t: 0.62, saz: SUN_AZ, el: 0.95, dir: SUN_DIR_DAY, shade: SUN_DIR_DAY, d3: [0, 0, 1], s3: [0, 0, 1]};
+const SUN = {live: false, az: SUN_AZ, t: 0.62, maz: SUN_AZ, mt: 0.33, saz: SUN_AZ, el: 0.95, dir: SUN_DIR_DAY, shade: SUN_DIR_DAY, d3: [0, 0, 1], s3: [0, 0, 1]};
 function sunUpdate() {
   SUN.live = !SHOWCASE && typeof SM3 !== 'undefined' && SM3.on && !!S.todMix && !isNightMap();
   if (!SUN.live) {
@@ -27188,6 +27189,11 @@ function sunUpdate() {
   const es = Math.max(el, 0.95), ce = Math.cos(el), cs = Math.cos(es);
   SUN.az = az; SUN.saz = az; SUN.el = el; SUN.t = clamp(Math.tan(el), -0.2, 1.45);
   SUN.d3[0] = ce * Math.cos(az); SUN.d3[1] = ce * Math.sin(az); SUN.d3[2] = Math.sin(el); SUN.dir = SUN.d3;
+  // The moon, taken as full, so it runs opposite the sun: up in the east-northeast at 6:45 pm, high in the south a little
+  // before 1 am, down in the west-northwest at 6:45 am, on the same kind of arc
+  const hm = s3Hour() < 12 ? s3Hour() + 24 : s3Hour(), fm = (hm - 18.75) / 12;
+  SUN.maz = -0.45 + fm * (Math.PI + 0.9);
+  SUN.mt = clamp(Math.tan(fm > 0 && fm < 1 ? 0.85 * Math.sin(Math.PI * fm) : -0.1), -0.2, 1.45);
   SUN.s3[0] = cs * Math.cos(az); SUN.s3[1] = cs * Math.sin(az); SUN.s3[2] = Math.sin(es); SUN.shade = SUN.s3;
 }
 const SHADOW_Q = {

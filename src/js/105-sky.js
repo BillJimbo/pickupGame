@@ -117,15 +117,15 @@ function skyBuildBg(K, sa, st, J) {
       const a = (x + 0.5) / W * Math.PI * 2, col = skyColor(K, Math.max(t, 0), skyAngle(K, a, Math.max(t, 0), sa, st)), i = (y * W + x) * 4;
       d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255;
     }
-  }
-  if (J) { J.y = y1; if (y1 < H) return null; }
-  if (K.milky) {   // a faint band of the Milky Way across the night sky
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const a = x / W * Math.PI * 2, t = SKY_T1 - y / H * (SKY_T1 - SKY_T0), band = Math.exp(-Math.pow((t - 0.55 - 0.35 * Math.sin(a + 0.8)) / 0.12, 2));
-      const k = band * (0.5 + skyFbm(x / 18, y / 18, 3, 0)) * 26 * clamp(t / 0.15, 0, 1), i = (y * W + x) * 4;
-      d[i] += k * 0.8; d[i + 1] += k * 0.85; d[i + 2] += k;
+    if (K.milky) {   // a faint band of the Milky Way across the night sky (row by row, so a job can bake it in pieces too)
+      for (let x = 0; x < W; x++) {
+        const a = x / W * Math.PI * 2, t = SKY_T1 - y / H * (SKY_T1 - SKY_T0), band = Math.exp(-Math.pow((t - 0.55 - 0.35 * Math.sin(a + 0.8)) / 0.12, 2));
+        const k = band * (0.5 + skyFbm(x / 18, y / 18, 3, 0)) * 26 * clamp(t / 0.15, 0, 1), i = (y * W + x) * 4;
+        d[i] += k * 0.8; d[i + 1] += k * 0.85; d[i + 2] += k;
+      }
     }
   }
+  if (J) { J.y = y1; if (y1 < H) return null; }
   g.putImageData(im, 0, 0);
   return c;
 }
@@ -314,19 +314,18 @@ function skyDayHere() {
   return best;
 }
 let SKY_OFF = null;   // the second sky while two are blended (screen sized, made when first needed)
-// The sun where the story's clock puts it (SUN, 225), else the kind's own place; the moon keeps its own
-const skySunAzNow = K => SUN.live && !K.moon ? SUN.az : skySunAz(K);
-const skySunTNow = K => SUN.live && !K.moon ? SUN.t : K.sunT;
+// The sun or the moon where the story's clock puts it (SUN, 225), else the kind's own place
+const skySunAzNow = K => SUN.live ? (K.moon ? SUN.maz : SUN.az) : skySunAz(K);
+const skySunTNow = K => SUN.live ? (K.moon ? SUN.mt : SUN.t) : K.sunT;
 // The sky picture's glow follows the sun: when the sun has moved on, the picture is baked again for its new place, 24
 // rows a frame into a second canvas (about 1.5 ms), then swapped in. The kind's own place when the clock is not running.
 function skyBgStep(Q) {
-  const K = Q.K;
-  if (K.moon) return;
-  const key = SUN.live ? Math.round(SUN.az / 0.012) + ':' + Math.round(SUN.t / 0.008) : '';
+  const K = Q.K, sa = skySunAzNow(K), st = skySunTNow(K);
+  const key = SUN.live ? Math.round(sa / 0.012) + ':' + Math.round(st / 0.008) : '';
   if (!Q.job && key === (Q.bgKey || '')) return;
   if (!Q.job || Q.job.key !== key && Q.job.y === 0) {
     if (!key) { Q.bg = skyBuildBg(K); Q.bgKey = ''; Q.job = null; return; }   // (back to the fixed sun: at once)
-    Q.job = {key, sa: SUN.az, st: SUN.t, y: 0, rows: LOWG() ? 12 : 24, c: skyCanvas(512, 136)};
+    Q.job = {key, sa, st, y: 0, rows: LOWG() ? 12 : 24, c: skyCanvas(512, 136)};
     Q.job.im = Q.job.c.getContext('2d').createImageData(512, 136);
   }
   const J = Q.job, c = skyBuildBg(K, J.sa, J.st, J);

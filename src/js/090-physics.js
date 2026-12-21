@@ -499,6 +499,8 @@ const LONG_MU = 1.1;
 // its skinny tires about 180 ft, an AE86 160, a C8 120)
 const brakeBase = () => 0.95 * 9.81 * (CFG.muF + CFG.muR) / 2;
 // Steering speeds at the road wheels, radians a second: winding on (full lock, 0.5, in about 0.7 s) and unwinding
+// Tire wear scale: 0.4 makes tires last 2.5 times as long as the raw formula gives (they were going bad too fast).
+const TIRE_LIFE = 0.4;
 const STEER_RATE = 0.72, STEER_UNWIND = 1.5, STEER_COUNTER = 2.4, DRIFT_EXTRA = 0.07;
 function physics(dt) {
   if (isWorld() && !LOC) return worldPhysics(dt);   // the open world: run the step in the car's own region
@@ -974,7 +976,7 @@ function physics(dt) {
     const useF = Math.hypot(Fyf, FxfC) / Math.max(1, CFG.muF * SG * Fzf), useR = Math.hypot(Fyr, FxrC) / Math.max(1, CFG.muR * SG * Fzr);
     const use = Math.max(useF, useR), sp = Math.min(Math.abs(S.v), 40) / 20;
     S.tireUse = use;
-    S.tread = Math.max(0, S.tread - (CFG.tireWear || 1) * (0.0045 * sp + 0.18 * Math.max(0, use - 0.55) ** 2 * sp + 0.06 * Math.min(Math.abs(S.ww - S.v), 15)) * dt * (S.rain ? 0.6 : 1));
+    S.tread = Math.max(0, S.tread - TIRE_LIFE * (CFG.tireWear || 1) * (0.0045 * sp + 0.18 * Math.max(0, use - 0.55) ** 2 * sp + 0.06 * Math.min(Math.abs(S.ww - S.v), 15)) * dt * (S.rain ? 0.6 : 1));
   }
   // Driven front wheels push the way they point: turned into a bend, part of their pull is sideways and drags the nose
   // round (how a front- or all-wheel-drive car claws through a corner on the throttle), and a little less of it is
