@@ -443,3 +443,27 @@ body.s3shop #crNav,body.s3shop .cr-stats .lbl:nth-child(2),body.s3shop #gwHelp{d
 #s3pc .pp-row{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;padding:8px 10px;border-bottom:1px solid #26313c}
 #s3pc .pp-row b{color:#e8e6e0}
 #s3pc .pp-row .cr-price{min-width:70px;text-align:right}
+
+/* The Studio (409-studio.js): its menu over the title, and the photo mode panel */
+#studio{left:50%;top:50%;transform:translate(-50%,-50%);width:min(660px,94vw);max-height:92vh;overflow:auto;z-index:6;padding:18px 20px}
+#studio h2{font:700 30px/1.1 "Barlow Condensed",Impact,sans-serif;margin:6px 0 10px}
+#studio h3{font:700 19px/1.1 "Barlow Condensed",Impact,sans-serif;margin:14px 0 6px;letter-spacing:.03em;text-transform:uppercase;color:var(--accent,#d9a420)}
+#studio section{border-top:1px solid var(--line);padding-top:4px}
+#studio p{margin:0 0 9px;font-size:12.5px}
+.st-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.st-dim{color:var(--dim)}
+.st-msg{color:var(--ok,#8fd18f)}
+.st-k{color:var(--dim);font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;min-width:56px}
+.st-seg{display:inline-flex;gap:0}
+.st-seg button,#studioUi button{background:transparent;color:inherit;border:1px solid var(--line);padding:5px 10px;font-size:12px;cursor:pointer}
+.st-seg button.on,#studioUi button.on{background:var(--ink);color:var(--bg,#111)}
+#studio select,#studioUi select{background:#1b1a18;color:inherit;border:1px solid var(--line);padding:5px 8px;font-size:12.5px;max-width:100%}
+#studio button:disabled{opacity:.4;cursor:default}
+#studioUi{left:14px;bottom:14px;width:min(380px,92vw);z-index:6;padding:12px 14px;max-height:88vh;overflow:auto}
+.ph-row{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin:0 0 7px;font-size:12px}
+.ph-row>span{color:var(--dim);min-width:52px;font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+.ph-row input[type=range]{flex:1}
+.ph-help{color:var(--dim);font-size:11px;margin:4px 0 0}
+.ph-note{color:var(--ok,#8fd18f);font-size:11.5px;margin:4px 0 0}
+body.studio>*:not(#cv):not(#studioUi):not(script):not(svg):not(#studio){display:none!important}
+body.studio #cv{cursor:grab}

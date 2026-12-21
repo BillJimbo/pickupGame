@@ -688,6 +688,7 @@ function draw(dt) {
   const vig = ctx.createRadialGradient(VW / 2, VH * 0.5, VH * 0.3, VW / 2, VH * 0.5, VW * 0.7);
   vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(0,0,0,0.45)');
   ctx.fillStyle = vig; ctx.fillRect(0, 0, VW, VH);
+  if (STUDIO) return;   // (the Studio: no cockpit or HUD in a replay or a photo)
   if (VIEW === 'cockpit' && !SHOWCASE) drawInterior();
   if (!WK.on) drawRollGauge();   // three-wheelers: the roll inclinometer, in either camera
   drawNosGauge();    // nitrous: what is left in the bottle

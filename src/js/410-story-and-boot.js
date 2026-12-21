@@ -340,7 +340,7 @@ const lineless = k => k === 'lot' || k === 'suburb' || k === 'willow' || k === '
 // In the open world: the line of the track region the car is in (none on the county roads or in the towns)
 const worldLineRegion = () => { const C = WORLD && WORLD.ctx; return C && C !== WORLD.link && C.kind && !lineless(C.kind) ? C : null; };
 const hasRacingLine = () => isWorld() ? !!worldLineRegion() : !(lineless(MAP_KIND) || isFreewayMap());
-const racingLineOn = () => SETTINGS.line !== 'off' && hasRacingLine() && LESSON === null && RACE === null;
+const racingLineOn = () => SETTINGS.line !== 'off' && hasRacingLine() && LESSON === null && RACE === null && !STUDIO;   // (not in a Studio replay or photo)
 function buildRacingLine() {
   const L = ROUTE_LEN, loop = !ROUTE_OPEN, night = isNightMap();
   const half = u => Math.max(0.3, (night ? nightHw(u) : CFG.RW) - 1.25);   // how far the line may stray from the center

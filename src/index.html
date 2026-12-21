@@ -126,7 +126,7 @@
 
 <div id="title">
   <div class="title-ui">
-    <div class="title-btns"><button type="button" id="modeDrive" class="fs-btn">Driving School</button><button type="button" id="setBtn" class="fs-btn">Settings</button><button type="button" id="gfxBtn" class="fs-btn" title="Low is faster on slow computers: a lower resolution, a shorter view and simpler detail. Click to switch.">Graphics: Full</button><button type="button" id="fsBtn" class="fs-btn">Full screen (F)</button><button type="button" id="dlBtn" class="fs-btn" style="display:none">Download the game</button></div>
+    <div class="title-btns"><button type="button" id="modeDrive" class="fs-btn">Driving School</button><button type="button" id="studioBtn" class="fs-btn">Studio</button><button type="button" id="setBtn" class="fs-btn">Settings</button><button type="button" id="gfxBtn" class="fs-btn" title="Low is faster on slow computers: a lower resolution, a shorter view and simpler detail. Click to switch.">Graphics: Full</button><button type="button" id="fsBtn" class="fs-btn">Full screen (F)</button><button type="button" id="dlBtn" class="fs-btn" style="display:none">Download the game</button></div>
     <input type="file" id="saveFile" accept=".json,application/json" hidden>
     <div class="lbl">Pickup Trial</div>
     <h1>Where to?</h1>
@@ -254,6 +254,9 @@
   </div>
 </div>
 
+<div id="studio" class="panel" hidden></div>
+<div id="studioUi" class="panel" hidden></div>
+<input type="file" id="studioFile" accept=".json,application/json" hidden>
 <div id="overlay" class="panel" hidden>
   <div class="lbl">Pickup trial</div>
   <h2 id="ovT"></h2>

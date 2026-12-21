@@ -34,6 +34,7 @@ function frameBody(now) {
   s3ClockTick(dt);   // the story's clock (408): the time of day moves on
   if (!PAUSED) SIG.t += dt;   // Downtown's traffic lights (330)
   if (GW.on) { gwFrame(dt); updateAudio(); return; }   // (audio too, so a drive's engine winds down behind a room)   // the walk-around garage (407) has the screen
+  if (STUDIO) { studioFrame(dt); return; }   // a Studio replay or photo mode (409-studio.js) has the screen
   vHoldStep(performance.now());
   if (WK.on) { if (!PAUSED) wkStep(dt); }   // on foot (409-walk.js): the parked car waits
   else if (!S.finished && !PAUSED) {
@@ -95,6 +96,7 @@ function showTitle() {
   $('lessons').hidden = true;
   $('check').hidden = true;
   $('career').hidden = true;
+  $('studio').hidden = true;
   $('title').hidden = false;
 }
 // The open world is the Test Track garage too, its track always 'world' and always a free drive (body.ow hides the track

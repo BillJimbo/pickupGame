@@ -6,6 +6,7 @@ let F = 0, HOR = 0;
 let VIEW = 'cockpit';
 const LOOK = {yaw: 0, pitch: 0, idle: 9, on: false, c: 1, s: 0, dy: 0};   // mouse look while driving (409-walk.js)
 let CAMX = 0, CAMY = 0, CAMZ = 0, CAMYAW = 0;
+let STUDIO = null;   // the Studio's replay or photo mode while one runs (409-studio.js): {kind: 'replay' | 'photo', ...}
 let camS = null;   // smoothed chase camera: position and heading follow the truck with a short lag
 const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
 // Title music: a synthesized 2000s-style rock loop, chugging power chords over a driving kick and snare
@@ -252,6 +253,7 @@ const CAM_TILT = 1.4;   // how much more the view pitches than the slope itself:
 function setCam(dt = 0) {
   F = VH * 0.9;
   if (SHOWCASE) { showcaseCam(dt); return; }
+  if (STUDIO && studioCam(dt)) return;   // the Studio's own cameras (409-studio.js)
   if (VIEW === 'walk' && WK.on) { wkCam(); return; }   // on foot in the story (409-walk.js)
   lookStep(dt);   // mouse look while driving (409-walk.js): LOOK.yaw / LOOK.pitch, eased back to the front
   // The view tilts with the slope (CAM_TILT times it, and the chase camera sinks on a climb and rises on a drop): the grade over the length of the car, eased and limited, so the whole
