@@ -39,10 +39,11 @@ function miniGauge(cx, cy, r, frac, label) {
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, cx, cy + r * 0.6);
 }
 // Tach and speedo, using the car's gauge range and the chosen speed units
-function clusterGauges(tx, sx, y, r) {
-  dashGauge(tx, y, r, S.rpm / CFG.gaugeMax, CFG.gaugeMax / 1000, k => String(k), 'RPM x1000', CFG.redZone / CFG.gaugeMax);
-  if (UNITS === 'mph') dashGauge(sx, y, r, Math.abs(S.v) * 2.23694 / 125, 5, k => String(k * 25), 'MPH');
-  else dashGauge(sx, y, r, Math.abs(S.v) * 3.6 / 200, 5, k => String(k * 40), 'KM/H');
+// (st: the dial colors, for the 3D cabs' era-styled faces; none gives the usual ones)
+function clusterGauges(tx, sx, y, r, st) {
+  dashGauge(tx, y, r, S.rpm / CFG.gaugeMax, CFG.gaugeMax / 1000, k => String(k), 'RPM x1000', CFG.redZone / CFG.gaugeMax, st);
+  if (UNITS === 'mph') dashGauge(sx, y, r, Math.abs(S.v) * 2.23694 / 125, 5, k => String(k * 25), 'MPH', undefined, st);
+  else dashGauge(sx, y, r, Math.abs(S.v) * 3.6 / 200, 5, k => String(k * 40), 'KM/H', undefined, st);
 }
 // Digital clusters for the cars that had them, drawn in a dark panel centered on (cx, cy), w by h pixels.
 // 'insight': the first Insight's blue display. A big digital speedometer under an arc of tach segments; on the left

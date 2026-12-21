@@ -350,6 +350,15 @@ switch; the EV1's constant-power motor makes 147 hp against a stated 137; the 22
 - Hard-coded checks by id still exist (`body === 'celica'`, `id === 'atc110'`, `r.body.startsWith('vette')` in the
   race series...): grep for the id before reusing or renaming one.
 
+### Cabin kit (`241-cabin-kit.js`)
+
+Every 3D cockpit's interior (seats, doors, pillars, headliner, the back of the cabin, the dash's details, the cluster,
+shifter, parking brake and wheel) is built per car by `cabinKit(body)` from its model and `cabinStyle(body)` (era
+defaults `CK_ERA`, then the car's line in `CABIN`; the key list is in the comment above `CABIN`). Give a new car a
+`CABIN` line for anything its era's defaults get wrong (seat type and colors, rear seats, roof, wheel, cluster, extras).
+`drawCab3D` (240) draws its groups in order; the faces are built once and cached. Use `ckT`, not `tint`, on colors that
+may already be `rgb(...)`.
+
 ### Sun shadows (`225-shadows.js`)
 
 Settings > Shadows (Off / Low / High / Ultra). A shadow map drawn each frame from the sun (`shadowPass`, in `glsRender`

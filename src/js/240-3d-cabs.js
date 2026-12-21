@@ -23,11 +23,11 @@ function clipNear(pts, near = 0.04) {
   return out;
 }
 function cabScreen(H0, c) { return [VW / 2 + c[0] * F / c[2], H0 + LOOK.dy - c[1] * F / c[2]]; }
-// A flat polygon in the car's frame, filled
-function cabPoly(E, H0, pts, col) {
+// A flat polygon in the car's frame, filled; darkened with the time of day (`cabShade`, 241) unless lit (a display, a lamp)
+function cabPoly(E, H0, pts, col, lit) {
   const c = clipNear(pts.map(p => cabCam(E, ...p)));
   if (c.length < 3) return;
-  seamFill(c.map(q => cabScreen(H0, q)), isNightMap() && !SHOWCASE ? nightTint(col, nightCover(S.x, S.y) === 2 ? -1 : 0) : col);
+  seamFill(c.map(q => cabScreen(H0, q)), lit ? col : isNightMap() && !SHOWCASE ? nightTint(col, nightCover(S.x, S.y) === 2 ? -1 : 0) : cabShade(col));
 }
 // A box in the car's frame: only the faces turned toward the eye are drawn (at most three, so they never overlap).
 // cols: top, bottom, back (the face toward the rear, u0), front (u1), side.
@@ -76,11 +76,16 @@ function cabPoint(E, H0, u, v, z) {
 function drawPickupInterior3D() {
   const E = eyePos(), H0 = VH * CAB3D.pickup.hor, B = (...a) => cabBox(E, H0, ...a), Q = pts => col => cabPoly(E, H0, pts, col), full = SETTINGS.quality === 'full';
   const paint = CFG.paint || '#e8e4da', vinyl = '#2c2823', vinylTop = '#3a352e', dark = '#1c1916', trim = '#24201c';
+  // The cabin around you from the cabin kit (241): the bed through the back window, the doors, the headliner, the back
+  // wall with its sliding window, the bench seat
+  const K = cabinKit('pickup');
+  if (K) { ckDraw(K.far, E, H0, full); }
   // The hood and the cowl in front of the glass
   B(1.75, 2.62, -0.92, 0.92, 0.42, 1.26, {top: tint(paint, -0.04), back: tint(paint, -0.2), side: tint(paint, -0.12)});
   B(1.62, 1.75, -0.92, 0.92, 0.42, 1.28, {top: tint(paint, -0.28), back: tint(paint, -0.3)});
   // Outside mirrors, seen past the pillars
   if (full) for (const s of [-1, 1]) B(1.42, 1.5, s > 0 ? 0.95 : -1.08, s > 0 ? 1.08 : -0.95, 1.4, 1.5, {back: '#5e7083', top: '#151310', side: '#151310', front: '#151310'});
+  if (K) { ckDraw(K.shell, E, H0, full); ckDraw(K.rear, E, H0, full); }
   // The dash: a tall flat top and a square face, with a knee panel below
   B(1.4, 1.66, -0.88, 0.88, 0.92, 1.32, {top: vinylTop, back: vinyl});
   B(1.3, 1.4, -0.88, 0.88, 0.5, 0.92, {top: trim, back: trim});
@@ -90,29 +95,11 @@ function drawPickupInterior3D() {
   // The binnacle: a square hood over the dials in front of the driver
   B(1.34, 1.48, -0.64, -0.12, 1.3, 1.44, {top: trim, back: dark, side: trim});
   B(1.335, 1.34, -0.6, -0.16, 1.31, 1.42, {back: '#0e0c0a'});
-  // Pillars, the header over the glass, and the headliner
+  // Pillars and the header over the glass
   for (const [a, b] of [[-0.92, -0.8], [0.8, 0.92]]) Q([[1.66, a, 1.32], [1.66, b, 1.32], [1.32, b, 1.86], [1.32, a, 1.86]])('#1d1a17');
   Q([[1.36, -0.92, 1.8], [1.36, 0.92, 1.8], [1.28, 0.92, 1.87], [1.28, -0.92, 1.87]])('#2b2722');
-  B(0.2, 1.3, -0.92, 0.92, 1.87, 1.95, {bottom: '#3a352e'});
-  // Doors: the flat door card up to the dash, a thin sill cap along the window line, and a padded armrest
-  for (const s of [-1, 1]) {
-    const wall = s * 0.9;
-    Q([[0.05, wall, 1.3], [1.4, wall, 1.3], [1.4, wall, 0.5], [0.05, wall, 0.5]], '#2a2622');
-    B(0.05, 1.64, s < 0 ? -0.95 : 0.89, s < 0 ? -0.89 : 0.95, 1.3, 1.33, {top: '#332f29', side: '#2a2622', back: '#2a2622'});
-    B(0.45, 0.95, s < 0 ? -0.9 : 0.82, s < 0 ? -0.82 : 0.9, 0.98, 1.04, {top: '#3a352e', side: '#24201c', back: '#24201c'});
-  }
-  // Sun visors folded up, and the rear-view mirror
-  if (full) for (const [a, b] of [[-0.86, -0.12], [0.12, 0.86]]) B(1.08, 1.26, a, b, 1.8, 1.84, {bottom: '#8a7f6c', back: '#7a705e'});
-  B(1.3, 1.33, 0.0, 0.22, 1.72, 1.78, {back: '#1b1815', top: '#1b1815', side: '#1b1815', bottom: '#1b1815'});
-  B(1.295, 1.3, 0.01, 0.21, 1.725, 1.775, {back: '#5e7083'});
-  B(1.31, 1.33, 0.1, 0.12, 1.78, 1.87, {back: '#1b1815', side: '#1b1815'});
-  // The passenger seat and the floor tunnel
-  if (full) {
-    B(0.25, 0.8, 0.12, 0.76, 0.5, 0.95, {top: '#3a3530', front: '#2e2a25', side: '#2e2a25', back: '#2e2a25'});
-    B(0.25, 0.4, 0.12, 0.76, 0.95, 1.58, {front: '#33302b', top: '#3a3530', side: '#2a2622', back: '#2a2622'});
-    B(0.27, 0.38, 0.3, 0.58, 1.58, 1.76, {front: '#33302b', top: '#3a3530', side: '#2a2622', back: '#2a2622'});
-  }
-  B(0.3, 1.3, -0.16, 0.16, 0.5, 0.66, {top: '#1e1b18', side: '#1a1714', back: '#1a1714'});
+  // The bench seat and the console-less floor (the cabin's walls, headliner and back wall were drawn first, from the kit)
+  if (K) ckDraw(K.mid, E, H0, full);
   // Dials in the binnacle: speedo and tach, the gear letter and fuel
   cabFlat(E, H0, 1.33, -0.38, 1.37, () => {
   const sp = cabPoint(E, H0, 1.33, -0.5, 1.37), tc = cabPoint(E, H0, 1.33, -0.26, 1.37), mid = cabPoint(E, H0, 1.33, -0.38, 1.37);
@@ -193,57 +180,55 @@ function cabPartCols(k, paint) {
 function drawCab3D() {
   const G = cabGeom(CFG.body), ix = G.ix, E = eyePos(), H0 = VH * G.hor, full = SETTINGS.quality === 'full';
   const B = (...a) => cabBox(E, H0, ...a), Q = (pts, col) => cabPoly(E, H0, pts, col);
-  const paint = CFG.paint || G.paint || '#888888', dash = ix.dash, dashTop = tint(dash, 0.12), trim = ix.trim, deep = tint(dash, -0.25);
+  // The cabin itself (seats, doors, pillars, headliner, the back of the car, the dash's details): the car's own, from the
+  // cabin kit (241); null only if its model has no glass
+  const K = cabinKit(CFG.body);
+  const paint = CFG.paint || G.paint || '#888888', dash = K ? K.dashCol : ix.dash, dashTop = ckT(dash, 0.12), trim = ix.trim, deep = tint(ix.dash, -0.25);
   const {ws, belt, top, hw} = G, rf = G.open ? ws - 0.25 : G.roofFront, driverV = G.eye.v;
   // The instruments are laid out from the eye, not the window line, so every dial, the pedal readout and the gear
   // gate land on screen whatever the car's shape: D is 30 cm below the eye
   const D = G.eye.z - 0.3;
+  // Behind you, through the rear glass: the trunk lid, the bed, a wing
+  if (K) ckDraw(K.far, E, H0, full);
   // The nose through the glass, far parts first
   const fr = G.front.slice().sort((a, b) => (b[1] + b[2]) - (a[1] + a[2]));
   for (const [k, u0, u1, v0, v1, z0, z1] of fr) B(u0, u1, v0, v1, z0, z1, cabPartCols(k, paint));
   // Outside mirrors on the doors
   if (full) for (const s of [-1, 1]) B(ws - 0.08, ws, s > 0 ? hw : -hw - 0.13, s > 0 ? hw + 0.13 : -hw, belt + 0.04, belt + 0.13,
     {back: '#5e7083', top: '#151310', side: '#151310', front: '#151310'});
+  // The cabin's walls and floor, then the back seats (or cargo area, sleeper, cage)
+  if (K) { ckDraw(K.shell, E, H0, full); ckDraw(K.rear, E, H0, full); }
   // The dash: a top that meets the glass, and its face, with a lower panel for the knees
   B(ws - 0.42, ws + 0.02, -hw, hw, belt - 0.42, belt + 0.03, {top: dashTop, back: dash});
   B(ws - 0.52, ws - 0.42, -hw, hw, belt - 0.75, belt - 0.42, {top: deep, back: deep});
   // A cockpit-style console angles toward the driver: a raised block in the middle of the dash
-  if (ix.wrap) B(ws - 0.5, ws - 0.42, -0.02, 0.24, belt - 0.5, belt - 0.02, {back: tint(dash, -0.12), side: tint(dash, -0.2), top: dashTop});
+  if (ix.wrap) B(ws - 0.5, ws - 0.42, -0.02, 0.24, belt - 0.5, belt - 0.02, {back: ckT(dash, -0.12), side: ckT(dash, -0.2), top: dashTop});
   const bu = ws - 0.48, bz = D - 0.03;
   // Some cars have their own dashboard (ix.style): the Mk3 VW Cabrio's and the 1991 Celica's, drawn by cabDashVW and
-  // cabDashT180; the rest share the generic one
+  // cabDashT180; the rest share the generic binnacle, with their own details from the cabin kit
   const CX = {B, Q, E, H0, G, ix, ws, belt, top, hw, D, bu, bz, driverV, dash, dashTop, trim, deep, full, paint};
   if (ix.style === 'vw') cabDashVW(CX);
   else if (ix.style === 't180') cabDashT180(CX);
   else {
-  if (full) {
+  if (K) ckDraw(K.dash, E, H0, full);
+  else if (full) {
     for (const v of [0.3, 0.5]) { B(ws - 0.425, ws - 0.42, v, v + 0.16, belt - 0.1, belt - 0.02, {back: '#101012'}); for (let k = 1; k < 3; k++) B(ws - 0.428, ws - 0.425, v, v + 0.16, belt - 0.1 + k * 0.027, belt - 0.097 + k * 0.027, {back: '#2c2c30'}); }
     B(ws - 0.425, ws - 0.42, 0.3, 0.66, belt - 0.22, belt - 0.13, {back: '#101012'}); B(ws - 0.428, ws - 0.425, 0.36, 0.6, belt - 0.19, belt - 0.165, {back: '#4f8fbf'});
   }
-  // The binnacle over the dials: a square hood, or a curved pod (a narrower second step on top)
-  B(bu, ws - 0.3, driverV - 0.24, driverV + 0.24, bz, D + 0.14, {top: deep, back: tint(dash, -0.35), side: deep});
-  if (ix.cluster === 'pod') B(bu + 0.02, ws - 0.3, driverV - 0.19, driverV + 0.19, D + 0.14, D + 0.17, {top: deep, back: deep, side: deep});
-  B(bu - 0.005, bu, driverV - 0.21, driverV + 0.21, bz + 0.01, D + 0.12, {back: '#0b0b0c'});
+  // The binnacle over the dials: a square hood, or a curved pod (a narrower second step on top); a chrome-ringed one on
+  // the old cars with a painted metal dash
+  const bw = K && (K.S.cluster === 'semi' || K.S.cluster === 'tft') ? 0.3 : 0.24;
+  B(bu, ws - 0.3, driverV - bw, driverV + bw, bz, D + 0.14, {top: deep, back: tint(ix.dash, -0.35), side: deep});
+  if (ix.cluster === 'pod') B(bu + 0.02, ws - 0.3, driverV - bw + 0.05, driverV + bw - 0.05, D + 0.14, D + 0.17, {top: deep, back: deep, side: deep});
+  B(bu - 0.005, bu, driverV - bw + 0.03, driverV + bw - 0.03, bz + 0.01, D + 0.12, {back: '#0b0b0c'});
   }
-  // Pillars from the dash to the roof (or to the top of the windshield frame on an open car), the header and headliner
-  for (const [a, b] of [[-hw, -hw + 0.1], [hw - 0.1, hw]]) Q([[ws, a, belt + 0.02], [ws, b, belt + 0.02], [rf, b, top], [rf, a, top]], trim);
-  Q([[rf + 0.05, -hw, top - 0.05], [rf + 0.05, hw, top - 0.05], [rf, hw, top + 0.01], [rf, -hw, top + 0.01]], G.open ? trim : tint(trim, -0.1));
-  if (!G.open) B(E.u - 0.8, rf, -hw, hw, top + 0.01, top + 0.08, {bottom: tint(trim, 0.15)});
-  // Doors: a thin sill cap along the window line, the flat door card below it (it stops where the dash starts),
-  // and a padded armrest beside the seat
-  for (const s of [-1, 1]) {
-    const wall = s * (hw - 0.02), u0 = E.u - 0.7, u1 = ws - 0.42;
-    Q([[u0, wall, belt - 0.03], [u1, wall, belt - 0.03], [u1, wall, belt - 0.6], [u0, wall, belt - 0.6]], tint(trim, -0.04));
-    B(u0, ws - 0.02, s < 0 ? -hw - 0.02 : hw - 0.03, s < 0 ? -hw + 0.03 : hw + 0.02, belt - 0.025, belt + 0.005, {top: tint(trim, 0.1), side: tint(trim, 0.03), back: tint(trim, 0.03)});
-    if (full) B(E.u - 0.25, E.u + 0.3, s < 0 ? -hw + 0.02 : hw - 0.1, s < 0 ? -hw + 0.1 : hw - 0.02, belt - 0.26, belt - 0.2, {top: tint(trim, 0.12), side: tint(trim, -0.08), back: tint(trim, -0.08)});
-  }
-  // The rear-view mirror, on the roof or the windshield frame
-  B(rf - 0.04, rf - 0.01, 0.0, 0.2, top - 0.09, top - 0.03, {back: '#1b1815', top: '#1b1815', side: '#1b1815', bottom: '#1b1815'});
-  B(rf - 0.045, rf - 0.04, 0.01, 0.19, top - 0.085, top - 0.035, {back: '#5e7083'});
-  // The passenger seat beside you
-  if (full) {
-    B(E.u - 0.5, E.u + 0.05, 0.1, hw - 0.12, belt - 0.5, belt - 0.32, {top: tint(trim, 0.08), front: trim, side: deep, back: deep});
-    B(E.u - 0.5, E.u - 0.36, 0.1, hw - 0.12, belt - 0.32, belt + 0.3, {front: tint(trim, 0.05), top: tint(trim, 0.08), side: deep, back: deep});
+  if (K && ix.style) ckDraw(K.dash, E, H0, full);   // (the styled dashes draw their own stack: the kit adds only its extras there)
+  // The passenger's seat and the console between the seats
+  if (K) ckDraw(K.mid, E, H0, full);
+  else {
+    // (no cabin kit: the old plain cabin)
+    for (const [a, b] of [[-hw, -hw + 0.1], [hw - 0.1, hw]]) Q([[ws, a, belt + 0.02], [ws, b, belt + 0.02], [rf, b, top], [rf, a, top]], trim);
+    if (!G.open) B(E.u - 0.8, rf, -hw, hw, top + 0.01, top + 0.08, {bottom: tint(trim, 0.15)});
   }
   // Dials, gear letter, fuel and temperature in the binnacle
   cabFlat(E, H0, bu - 0.006, driverV, D + 0.055, () => {
@@ -252,6 +237,7 @@ function drawCab3D() {
   else if (sp && tc && mid) {
     const r = 0.048 * mid.k;
     if (ix.digital) digitalCluster(ix.digital, mid.x, mid.y, tc.x - sp.x + 3.3 * r, 2.4 * r);
+    else if (K) ckCluster(K, sp, tc, mid, full);
     else {
     clusterGauges(tc.x, sp.x, mid.y, r);
     clusterGear(mid.x, mid.y - r * 0.55, r * 0.42);
@@ -259,11 +245,13 @@ function drawCab3D() {
     }
   }
   });
+  // Live extras: screens, a clock, a dash-top tach, gauges in the stack
+  if (K && full) ckWidgets(K, E, H0);
   // The pedal readout at the left of the dash face, the gate plate right of the dials, and the extras
   cabFlat(E, H0, ws - 0.425, -hw + 0.12, D + 0.02, () => { const pd0 = cabPoint(E, H0, ws - 0.425, -hw + 0.05, D + 0.08), pd1 = cabPoint(E, H0, ws - 0.425, -hw + 0.2, D - 0.04);
   if (pd0 && pd1) dashPedals(pd0.x, pd0.y, pd1.x - pd0.x, pd1.y - pd0.y, deep); });
   // (on the cars with their own center stack the plate goes over by the passenger, clear of the stack)
-  const gv = ix.style ? 0.17 : driverV + 0.26;
+  const gv = ix.style ? 0.17 : driverV + 0.26 + (K && (K.S.cluster === 'semi' || K.S.cluster === 'tft') ? 0.06 : 0);
   cabFlat(E, H0, ws - 0.425, gv + 0.11, D + 0.015, () => { const gp0 = cabPoint(E, H0, ws - 0.425, gv, D + 0.08), gp1 = cabPoint(E, H0, ws - 0.425, gv + 0.22, D - 0.05);
   if (gp0 && gp1) gatePlate(gp0.x, gp0.y, gp1.x - gp0.x, gp1.y - gp0.y, deep); });
   if (CFG.turbo || CFG.sc) cabFlat(E, H0, ws - 0.05, -hw + 0.12, belt + 0.12, () => { const pb = cabPoint(E, H0, ws - 0.05, -hw + 0.12, belt + 0.12); if (pb) pillarBoost(pb.x, pb.y, 0.028 * pb.k); });
@@ -272,22 +260,26 @@ function drawCab3D() {
     if (a && b) { rrect(a.x, a.y, b.x - a.x, b.y - a.y, 3, '#0b0d10'); ctx.fillStyle = '#7fd4ff'; ctx.font = `${Math.round((b.y - a.y) * 0.45)}px "IBM Plex Mono", monospace`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('BOOST ' + (boostNow() * CFG.boostPsi).toFixed(1), (a.x + b.x) / 2, (a.y + b.y) / 2); }
   }
-  // The stick: through its gate, knob moving with the gear
-  const g = S.grinding ? S.grindG : S.gear, slots = CFG.gate.slots, [gx, gy] = slots[String(g)] || slots['0'], [nx, ny] = slots['0'];
-  const half = S.grinding ? 0.5 : 1, base = cabPoint(E, H0, ws - 0.55, 0.06, D - 0.65);
-  const knob = cabPoint(E, H0, ws - 0.62 - (gy - ny) / 30 * 0.05 * half, 0.06 + (gx - nx) / 35 * 0.045, D - 0.2);
-  if (base && knob && !isColumnShift()) {
-    ctx.strokeStyle = '#2a2a2e'; ctx.lineCap = 'round'; ctx.lineWidth = 0.014 * knob.k;
-    ctx.beginPath(); ctx.moveTo(base.x, base.y); ctx.lineTo(knob.x, knob.y); ctx.stroke();
-    ctx.fillStyle = '#0f0f11'; ctx.beginPath(); ctx.arc(knob.x, knob.y, 0.026 * knob.k, 0, Math.PI * 2); ctx.fill();
+  // The stick (or the automatic's lever) and the parking brake
+  if (K) ckShifter(K, E, H0, G, D);
+  else if (!isColumnShift()) {
+    const g = S.grinding ? S.grindG : S.gear, slots = CFG.gate.slots, [gx, gy] = slots[String(g)] || slots['0'], [nx, ny] = slots['0'];
+    const half = S.grinding ? 0.5 : 1, base = cabPoint(E, H0, ws - 0.55, 0.06, D - 0.65);
+    const knob = cabPoint(E, H0, ws - 0.62 - (gy - ny) / 30 * 0.05 * half, 0.06 + (gx - nx) / 35 * 0.045, D - 0.2);
+    if (base && knob) {
+      ctx.strokeStyle = '#2a2a2e'; ctx.lineCap = 'round'; ctx.lineWidth = 0.014 * knob.k;
+      ctx.beginPath(); ctx.moveTo(base.x, base.y); ctx.lineTo(knob.x, knob.y); ctx.stroke();
+      ctx.fillStyle = '#0f0f11'; ctx.beginPath(); ctx.arc(knob.x, knob.y, 0.026 * knob.k, 0, Math.PI * 2); ctx.fill();
+    }
   }
-  // The wheel: three spokes on the sporty ones, four on the rest
-  // Set low enough that its rim passes under the dials rather than across them
+  // The wheel: set low enough that its rim passes under the dials rather than across them
   const C = {u: E.u + 0.5, v: driverV, z: G.eye.z - 0.45}, R = ix.wheel === 3 ? 0.175 : 0.185, tilt = 0.38, rot = -(S.swA || 0);
   const rimPt = a => { const x = Math.cos(a + rot), y = Math.sin(a + rot); return cabPoint(E, H0, C.u - y * R * Math.sin(tilt), C.v + x * R, C.z + y * R * Math.cos(tilt)); };
   const hub = cabPoint(E, H0, C.u, C.v, C.z), colm = cabPoint(E, H0, C.u + 0.16, C.v, C.z - 0.08);
+  // (the cars without their own styled dash take the wheel of their era and kind from the kit; a big truck wheel is wider)
+  if (K && !ix.style) ckWheel(K, E, H0, C, K.S.wheel === 'big' ? 0.24 : K.S.wheel === 'horn' || K.S.wheel === 'wood' ? 0.2 : K.S.wheel === 'race' ? 0.165 : R, tilt);
   ctx.strokeStyle = '#141416'; ctx.lineCap = 'round';
-  if (colm && hub) { ctx.lineWidth = 0.05 * hub.k; ctx.beginPath(); ctx.moveTo(colm.x, colm.y); ctx.lineTo(hub.x, hub.y); ctx.stroke(); }
+  if (!(K && !ix.style) && colm && hub) { ctx.lineWidth = 0.05 * hub.k; ctx.beginPath(); ctx.moveTo(colm.x, colm.y); ctx.lineTo(hub.x, hub.y); ctx.stroke(); }
   // Three on the tree: a chrome lever out of the column's right side just behind the wheel, angled up so its black knob
   // shows past the rim. Toward you or away picks the plane (R and 1, or 2 and 3), up or down the gear.
   if (isColumnShift()) {
@@ -302,6 +294,8 @@ function drawCab3D() {
       ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.beginPath(); ctx.arc(end.x - 0.007 * end.k, end.y - 0.007 * end.k, 0.007 * end.k, 0, Math.PI * 2); ctx.fill();
     }
   }
+  if (K && !ix.style) return;
+  ctx.strokeStyle = '#141416';
   const spokes = ix.style === 'vw' ? [-0.12, Math.PI + 0.12, Math.PI * 1.36, Math.PI * 1.64] : ix.wheel === 3 ? [0, Math.PI, Math.PI * 1.5] : [0, Math.PI, Math.PI * 1.38, Math.PI * 1.62];
   for (const a of spokes) { const p = rimPt(a); if (!p || !hub) continue; ctx.lineWidth = 0.026 * hub.k; ctx.beginPath(); ctx.moveTo(hub.x, hub.y); ctx.lineTo(p.x, p.y); ctx.stroke(); }
   const pts = []; for (let i = 0; i <= 40; i++) pts.push(rimPt(i / 40 * Math.PI * 2));
