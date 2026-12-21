@@ -56,7 +56,8 @@ const S3_PART = {
   flywheel: {skill: 'drive', tools: ['jack'], secs: 10}, transmission: {skill: 'drive', tools: ['jack'], secs: 10},
   suspension: {skill: 'chassis', tools: ['jack', 'air'], secs: 8}, tyres: {skill: 'chassis', tools: ['jack', 'tire'], secs: 6},
   dirt: {skill: 'chassis', tools: ['jack', 'tire'], secs: 6}, cooling: {skill: 'bolt', tools: ['hand'], secs: 6},
-  nitrous: {skill: 'bolt', tools: ['hand'], secs: 5}, weight: {skill: 'basics', tools: ['hand'], secs: 8}
+  nitrous: {skill: 'bolt', tools: ['hand'], secs: 5}, weight: {skill: 'basics', tools: ['hand'], secs: 8},
+  wheelie: {skill: 'bolt', tools: ['hand'], secs: 6}
 };
 const s3Val = (cat, raw) => cat === 'fi' || cat === 'engine' || cat === 'box' ? String(raw) : Number(raw);
 function s3PartName(body, cat, val, eng) {

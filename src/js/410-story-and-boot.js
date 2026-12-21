@@ -742,6 +742,14 @@ const ATC_PARTS = {
     {name: 'Adjustable rear sprocket', stat: 'Set the final drive', note: 'Swap the rear sprocket: shorter for pulling, taller for speed.', price: 40, fd: 1.12},
     {name: 'Close-ratio gear set', stat: 'Gears 15% closer', note: 'Closer steps through the four speeds.', price: 150, close: 0.85, fd: 1.06},
     {name: 'Full gear tune', stat: 'Fully adjustable', note: 'Every gear set by hand, Gran Turismo style.', price: 300, close: 0.85, fd: 1.08, custom: true}]},
+  // A wheelie bar: tubes off the rear carrier back to a pair of little casters, set so they touch the ground just as the
+  // nose reaches ang (radians); then it rides on them (wheelieStep), so it can never loop. ang 50 degrees is a tall hoop
+  // that still lets big wheelies happen, 28 a proper bar, 10 a long drag bar that only lets the front skim up.
+  wheelie: {name: 'Wheelie bar', icon: 'wbar', tiers: [
+    {name: 'No bar', stat: 'Factory', note: 'Nothing behind the rear fender. Too much throttle in first and it goes over backward.'},
+    {name: 'Anti-flip hoop', stat: 'Stops wheelies at 50 degrees', note: 'A tall chrome hoop off the carrier. Wheelie all you like: past 50 degrees it rides on its casters and never loops.', price: 45, ang: 0.87, du: -0.55},
+    {name: 'Wheelie bar', stat: 'Stops wheelies at 28 degrees', note: 'A proper bar with two casters behind the fender. The front still comes up, but not far.', price: 90, ang: 0.49, du: -0.85},
+    {name: 'Long drag bar', stat: 'Stops wheelies at 10 degrees', note: 'A long bar off the back for the county fair drags: the front only skims up, so it launches flat.', price: 150, ang: 0.17, du: -1.25}]},
   // Not a part: Uncle Bill showing you how to ride it. stab divides the lean a turn puts on it, tip moves the rollover point
   // (degrees on the roll gauge) further out, wh is the chance you catch a wheelie just before it loops. Maxed, it almost never goes over.
   stability: {name: 'Stability training', icon: 'wrench', tiers: [
@@ -751,6 +759,21 @@ const ATC_PARTS = {
     {name: 'Old hillclimber\'s tricks', stat: 'Leans 31% less, tips 10 degrees later, catches wheelies', note: 'The stuff Bill learned the hard way in \'78. It almost never goes over now.', price: 300, stab: 1.45, tip: 10, wh: 1}]}
 };
 const isAtc = id => id === 'atc110';
+// The wheelie bar's boxes in the ATC's own frame: two chrome tubes from the carrier's back bar (u -0.74, 0.5 m up)
+// narrowing back to an axle with a black caster on each end. The frame lifts about the rear tires' contact (u -0.51 on the
+// ground), so a caster du behind it at height z touches the ground when z cos(a) + du sin(a) = its radius.
+function wheelieBarParts(ang, du) {
+  const rb = 0.05, uE = -0.51 + du, zE = (rb - du * Math.sin(ang)) / Math.cos(ang), u0 = -0.74, z0 = 0.5, n = 6, P = [];
+  for (let i = 0; i < n; i++) {
+    const t0 = i / n, t1 = (i + 1) / n, ua = u0 + (uE - u0) * t0, ub = u0 + (uE - u0) * t1, za = z0 + (zE - z0) * t0, zb = z0 + (zE - z0) * t1;
+    const v = 0.22 - 0.09 * (t0 + t1) / 2, ul = Math.min(ua, ub) - 0.01, uh = Math.max(ua, ub) + 0.01, zl = Math.min(za, zb) - 0.016, zh = Math.max(za, zb) + 0.016;
+    for (const s of [-1, 1]) P.push(['c', ul, uh, s * v - 0.016, s * v + 0.016, zl, zh]);
+  }
+  P.push(['c', uE - 0.018, uE + 0.018, -0.15, 0.15, zE - 0.018, zE + 0.018]);   // the axle across
+  for (const s of [-1, 1]) P.push(['k', uE - rb, uE + rb, s * 0.15 - (s > 0 ? 0 : 0.035), s * 0.15 + (s > 0 ? 0.035 : 0), zE - rb, zE + rb]);   // the casters
+  return P;
+}
+for (const t of ATC_PARTS.wheelie.tiers) if (t.ang) t.parts = wheelieBarParts(t.ang, t.du);
 const partCatsFor = (id, eng) => CARS[id] && CARS[id].horse ? ['ecu'] : isAtc(id) ? Object.keys(ATC_PARTS)
   : isElectric(id, eng) ? PART_CATS.filter(c => c !== 'exhaust' && c !== 'flywheel' && c !== 'cooling' && c !== 'nitrous')
   : CARS[id] && CARS[id].rearAssist ? PART_CATS.filter(c => c !== 'nitrous') : PART_CATS;   // (Greta's X button is her rear motor)
@@ -1001,6 +1024,8 @@ function applyMods(id, mm) {
   CFG.modNames = (fiName ? [fiName[1]] : []).concat(tierNames(m, id));
   if (m.engine && m.engine !== id && ENGINES[m.engine]) CFG.modNames.unshift(ENGINES[m.engine].name + ' swap');
   if (box !== factoryBox(id)) CFG.modNames.unshift(boxName(id, box) + ' swap');
+  // the ATC's wheelie bar: the angle it stops at, and its boxes drawn after the machine's own (as cosmetic parts are)
+  { const wb = isAtc(id) ? ATC_PARTS.wheelie.tiers[tierOf(m.wheelie)] : null; CFG.whMax = wb && wb.ang || 0; if (CFG.whMax) { CFG.cosmParts = wb.parts; CFG.cosmKey = 'whbar' + tierOf(m.wheelie); } }
   applyCosmetics(id, m);   // the cosmetic parts: aero, stance, wheels, roof and trim (405-cosmetics.js)
   CFG.hpEst = hp;   // rough power with the parts fitted
   if (CFG.modNames.length) CFG.power = `about ${Math.round(hp)} hp`;

@@ -130,11 +130,15 @@ function wheelieStep(dt) {
     if (S.wh > 0 || M > 1) S.whV += (8 * (M - G) - 3 * S.whV) * dt;
   }
   S.wh += S.whV * dt;
+  if (CFG.whMax && S.wh > CFG.whMax) {   // a wheelie bar's casters on the ground: it rides on them, and can never go over
+    if (S.whV > 0.6) { sfx('clunk'); if (!S.whBarTold) { S.whBarTold = true; log('The wheelie bar catches it.', 'ok'); } }
+    S.wh = CFG.whMax; if (S.whV > 0) S.whV *= -0.15;
+  }
   if (S.wh <= 0) {
     if (S.whV < -1.2 && !S.aloft) { sfx('clunk'); if (S.sb) S.sb.pv = (S.sb.pv || 0) + S.whV * 0.25; }   // the front wheel comes down
     S.wh = 0; S.whV = 0;
   }
-  if (S.wh > 0.12 && !S.whTold) { S.whTold = true; log('Wheelie! Feather the throttle: too much and it goes over backward.', 'warn'); }
+  if (S.wh > 0.12 && !S.whTold && !(CFG.whMax && CFG.whMax < 0.3)) { S.whTold = true; log(CFG.whMax ? 'Wheelie! The bar will catch it.' : 'Wheelie! Feather the throttle: too much and it goes over backward.', CFG.whMax ? 'ok' : 'warn'); }
   // With Bill's training you may catch it just short of going over: weight forward, off the gas, a dab of rear brake
   if (S.wh < 0.5) S.whCaught = false;
   else if (!S.whCaught && S.whV > 0 && S.wh > WH_LOOP * 0.85) {
