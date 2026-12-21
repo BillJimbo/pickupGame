@@ -117,7 +117,7 @@ function rigidPlane(b) {
     [fx, fy, fz] = f2; [ux, uy, uz] = u2;
   }
   if (P.tilt) {   // rolled about its length (a three-wheeler leaning or going over): any angle, all the way round. The wheels stop following the ground.
-    const A = P.tilt, ca = Math.cos(A), sa = Math.sin(A), t = P.tv || 0, k = clamp((0.16 - Math.abs(A)) / 0.12, 0, 1);   // (past a few degrees the inside wheel leaves the ground with the body)
+    const A = P.tilt, ca = Math.cos(A), sa = Math.sin(A), t = P.tv || 0, k = clamp((0.11 - Math.abs(A)) / 0.045, 0, 1);   // (the balloon tires squash to about 4 degrees with every wheel down; past that the inside wheel leaves the ground with the body)
     ox += rx * t; oy += ry * t; oz += P.dz || 0; tb *= k; td *= k; under = under || Math.abs(A) > 0.35;
     const r2 = [ca * rx - sa * ux, ca * ry - sa * uy, ca * rz - sa * uz], u2 = [sa * rx + ca * ux, sa * ry + ca * uy, sa * rz + ca * uz];
     [rx, ry, rz] = r2; [ux, uy, uz] = u2;

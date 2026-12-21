@@ -97,25 +97,10 @@ function tireGrip() {
   const wetG = snowing() ? CFG.snowGrip || 0.38 : CFG.wetGrip || 0.74;   // up on the mountain pass it falls as snow: each tire has its own snow figure
   return r ? dry * (1 - r) + wetG * (0.6 + 0.4 * t) * r : dry;
 }
-// Three-wheelers roll, and tip. The body leans outward in a corner (S.roll, degrees, + in a right turn, so leaning left), sprung toward
-// an angle set by the sideways force: the machine's tipping force (tipAccel, m/s/s) puts it at the 30 degree red line.
-// The spring is critically damped, so a sudden flick leans it no further than holding the turn would. Past
-// 20 degrees it warns; past 30 it really rolls over (startTip, tipStep), engine off, and slowly stands back up. The inclinometer
-// (drawRollGauge) shows it live. The ATC also warns about a light front end when floored in first, and says so the
-// first time it hits the dirt.
-const ROLL_WARN = 20, ROLL_TIP = 30;
-// How much a three-wheeler leans for its speed, against its own top speed (top gear at redline). At first-gear speeds
-// (up to about a third of top speed) the rider easily holds it down: under half the lean, so it cannot roll. Through
-// second gear it comes up to full lean, so only a turn at the very limit near the top of second tips it. In third and
-// fourth it leans a little more again: any turn that uses all the grip rolls it, so you have to be careful.
-function rollSpeedMul(v) {
-  const top = Object.keys(CFG.ratios).length - 1, vmax = CFG.redline * Math.PI / 30 * CFG.r / (CFG.ratios[top] * CFG.fd);
-  const f = v / vmax, lerp = (a, b, t) => a + (b - a) * clamp(t, 0, 1);
-  return f <= 0.34 ? 0.45 : f <= 0.5 ? lerp(0.45, 1.06, (f - 0.34) / 0.16) : lerp(1.06, 1.15, (f - 0.5) / 0.3);
-}
-// The angle the body really shows (radians, + rolled to the right) for a gauge reading: on its tires to 10 degrees at the
-// amber line, then quickly up on two wheels to 30 at the red line
-function leanOf(roll) { const g = Math.abs(roll); return -Math.sign(roll) * (g <= ROLL_WARN ? g * 0.5 : 10 + (g - ROLL_WARN) * 2) * Math.PI / 180; }
+// Three-wheelers roll, and tip: see rollStepPhys below. ROLL_WARN / ROLL_TIP are only the gauge's zones before a
+// machine's own figures are known. Past the balance point it really rolls over (startTip, tipStep), engine off, and
+// stands back up when you hold a steering key. The ATC also says so the first time it hits the dirt.
+const ROLL_WARN = 4, ROLL_TIP = 35;
 // Wheelies. S.wh is the body's angle up off its rear wheels (radians). Acceleration past the machine's CFG.wheelieA lifts the
 // nose against gravity, whose pull shrinks the higher it gets and is gone at WH_BALANCE. So it never settles: held wide open
 // it keeps climbing, and you hold a wheelie by feathering the throttle. Lifting off brings it down until near the balance
@@ -172,6 +157,51 @@ function carLiftStep(dt) {
   if (S.wh > 0.05 && !S.whTold) { S.whTold = true; log('Front wheels up!', 'ok'); }
   S.sb.wh = S.wh;
 }
+// Three-wheelers roll as a rigid body (2026-12-20; it was a spring toward an angle set by the sideways force). The
+// machine can only tip over the line through an outside rear tire's contact and the front tire's (a delta trike tips
+// diagonally), so what pushes it over is the inertial force across that line: cornering, and braking too, since braking
+// throws the weight forward toward the lone front wheel (accelerating does the opposite and steadies it). Against it,
+// gravity on the weight (CFG.cgH up, d in from the line; the rider hangs off the inside by CFG.rollHang at full
+// cornering, more with Bill's training). Until the inside wheel lifts, the balloon tires squash and carry the rest: their
+// support falls off linearly to nothing at G.lift of lean, damped, so a flick swings it further than a steady turn. Past
+// that it is an inverted pendulum on two wheels: it comes back if the force drops in time, and once the weight is past
+// the line (tipShow) it goes over. S.rollP is the lean in radians (+ left: outward in a right turn), S.rollW its rate.
+function trikeGeom() {
+  const C = CARS[CFG.body], key = CFG.body + ':' + CFG.a + ':' + CFG.cgH;
+  if (CFG._tg && CFG._tg.key === key) return CFG._tg;
+  const sh = C.shape, ur = Math.min(...sh.axles), uf = Math.max(...sh.axles), T = sh.track + sh.tw * 0.5, du = uf - ur, L = Math.hypot(du, T);
+  const uc = uf - (CFG.a || du * 0.6);   // the weight, along the machine
+  const d0 = T * (uf - uc) / du * du / L;   // ...and its distance in from either tipping line, on the ground
+  const lift = CFG.body === 'atc110' ? 0.065 : 0.045;   // (fat balloon tires at 2-3 psi squash a long way before a wheel leaves the ground)
+  return (CFG._tg = {key, T, du, L, d0, h: CFG.cgH || 0.45, lift, tipShow: 0.6});
+}
+// Lean, signed by side: the pushes over the left and the right line, the side it is on, and one step of the body's roll
+function rollStepPhys(dt) {
+  const G = trikeGeom(), g = 9.81, h = G.h;
+  const ax = S.aloft ? 0 : S.ax || 0, av = S.aloft ? 0 : S.v * S.r;   // (av: the cornering acceleration toward the right)
+  // (braking in a straight line loads both diagonals alike, so it noses the machine down rather than picking a side:
+  // its push across a line counts in full only once the turn has chosen which line, by about 0.3 g)
+  const bk = -ax * G.T * clamp(Math.abs(av) / 3, 0, 1);
+  const aL = (av > 0 ? bk : 0) + av * G.du / G.L, aR = (av < 0 ? bk : 0) - av * G.du / G.L;
+  let phi = S.rollP || 0, w = S.rollW || 0;
+  const n = 2, d = dt / n, J0 = 0.05;   // (J0: the body's own roll inertia over its mass, besides the weight's swing round the line)
+  for (let i = 0; i < n; i++) {
+    const side = Math.abs(phi) > 1e-5 ? Math.sign(phi) : aL >= aR ? 1 : -1, an = side > 0 ? aL : aR, pa = side * phi;
+    const hang = (CFG.rollHang || 0.035) * clamp(an / g, 0, 1), dd = G.d0 + hang, R = Math.hypot(dd, h), beta = Math.atan2(dd, h), J = R * R + J0;
+    const sup = g * R * Math.sin(beta) * Math.max(0, 1 - pa / G.lift);   // the inside tire's support, gone once it lifts
+    const tq = R * an * Math.cos(beta - pa) - g * R * Math.sin(beta - pa) + sup;
+    const k = g * R * (Math.sin(beta) / G.lift - Math.cos(beta)), c = pa < G.lift ? 2 * 0.32 * Math.sqrt(Math.max(1, k) * J) : 0.25;   // (on the tires: damped like a squashy tire; up on two wheels: hardly)
+    w += (side * tq - c * w) / J * d;
+    phi += w * d;
+  }
+  // the weight's own angle past the line at full cornering: where the gauge goes red
+  const dF = G.d0 + (CFG.rollHang || 0.035); G.tipShow = Math.atan2(dF, h);
+  S.rollP = phi; S.rollW = w; S.roll = phi * 180 / Math.PI;
+  if (S.sb) {   // the lean pivots on the outside wheels
+    const a = -phi, sh = CARS[CFG.body].shape, pv = Math.sign(a) * (sh.track + sh.tw);
+    S.sb.tilt = a; S.sb.tv = pv * (1 - Math.cos(a)); S.sb.dz = pv * Math.sin(a);
+  }
+}
 const BIKE_LEAN = 0.65;   // share of the true lean angle a bike shows (the slide-off threshold scales with it)
 function trikeStep(dt) {
   if (!CFG.trikeTips || S.tip) return;   // (tipStep has it during a rollover)
@@ -186,16 +216,11 @@ function trikeStep(dt) {
     if (S.slideT > (onDirt() ? 1.2 : 0.7) && !S.aloft) { S.slideT = 0; startTip(Math.sign(S.roll)); }
     return;
   }
-  const v = Math.abs(S.v), target = S.aloft ? 0 : clamp(S.v * S.r / (CFG.tipAccel || 5.6) * ROLL_TIP * (CFG.rollMul || 1) / (CFG.rollStab || 1) * rollSpeedMul(v), -60, 60);   // (rollStab: Bill's stability training)
-  S.rollV = (S.rollV || 0) + ((target - (S.roll || 0)) * 40 - (S.rollV || 0) * 12.6) * dt;   // critically damped: a flick does not overshoot
-  S.roll = (S.roll || 0) + S.rollV * dt;
-  if (S.sb) {   // the lean pivots on the outside wheels
-    const a = leanOf(S.roll), sh = CARS[CFG.body].shape, pv = Math.sign(a) * (sh.track + sh.tw);
-    S.sb.tilt = a; S.sb.tv = pv * (1 - Math.cos(a)); S.sb.dz = pv * Math.sin(a);
-  }
-  const tipAt = CFG.tipAt || ROLL_TIP;   // (training moves the point it goes over further out)
-  if (Math.abs(S.roll) > tipAt - 10 && v > 4 && S.t - (S.tipWarnAt ?? -9) > 3) { S.tipWarnAt = S.t; log('Up on two wheels! Lean into the turn and ease off.', 'warn'); }
-  if (Math.abs(S.roll) > tipAt && !S.aloft) startTip(-Math.sign(S.roll));
+  const v = Math.abs(S.v);
+  rollStepPhys(dt);
+  const p = Math.abs(S.rollP), G = CFG._tg;
+  if (p > G.lift + 0.05 && v > 4 && S.t - (S.tipWarnAt ?? -9) > 3) { S.tipWarnAt = S.t; log('Up on two wheels! Ease off and lean into the turn.', 'warn'); }
+  if (p > G.tipShow + 0.05 && !S.aloft) startTip(-Math.sign(S.rollP));   // (past the balance point: it is going over)
   if (CFG.body !== 'atc110') return;
   if (onDirt() && v > 3 && !S.dirtTold) { S.dirtTold = true; log('Off the road: the balloon tires love it out here.', 'ok'); }
 }
@@ -233,8 +258,9 @@ function drawRollGauge() {
   ctx.strokeStyle = '#3a3630'; ctx.lineWidth = Math.max(1, r * 0.04); ctx.stroke();
   // The zones round the top of the dial (0 straight up)
   const arc = (a0, a1, col) => { ctx.strokeStyle = col; ctx.lineWidth = r * 0.14; ctx.beginPath(); ctx.arc(cx, cy, r * 0.95, (-90 + a0) * deg, (-90 + a1) * deg); ctx.stroke(); };
-  arc(-ROLL_WARN, ROLL_WARN, '#3f8f4a'); arc(ROLL_WARN, ROLL_TIP, '#d9a420'); arc(-ROLL_TIP, -ROLL_WARN, '#d9a420');
-  arc(ROLL_TIP, 60, '#c4161c'); arc(-60, -ROLL_TIP, '#c4161c');
+  const G = CFG._tg, WN = G ? G.lift * 180 / Math.PI : ROLL_WARN, TP = G ? G.tipShow * 180 / Math.PI : ROLL_TIP;   // (amber: up on two wheels; red: past the balance point)
+  arc(-WN, WN, '#3f8f4a'); arc(WN, TP, '#d9a420'); arc(-TP, -WN, '#d9a420');
+  arc(TP, 60, '#c4161c'); arc(-60, -TP, '#c4161c');
   ctx.strokeStyle = '#d8d4c8'; ctx.lineWidth = Math.max(1, r * 0.03);
   for (let a = -60; a <= 60; a += 10) {
     const t = (-90 + a) * deg, r0 = r * (a % 30 === 0 ? 0.74 : 0.8);
@@ -250,10 +276,10 @@ function drawRollGauge() {
   ctx.fillStyle = R.hat; ctx.beginPath(); ctx.arc(0, -62 * k, 13 * k, 0, Math.PI * 2); ctx.fill();                      // helmet
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   // The needle, and the reading
-  const t = (-90 - clamp(roll, -60, 60)) * deg, over = Math.abs(roll) > ROLL_WARN;
+  const t = (-90 - clamp(roll, -60, 60)) * deg, over = Math.abs(roll) > WN;
   ctx.strokeStyle = over ? '#ffb02e' : '#f2eee4'; ctx.lineWidth = Math.max(1.5, r * 0.05); ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(cx + Math.cos(t) * r * 0.55, cy + Math.sin(t) * r * 0.55); ctx.lineTo(cx + Math.cos(t) * r * 0.92, cy + Math.sin(t) * r * 0.92); ctx.stroke();
-  ctx.fillStyle = Math.abs(roll) > ROLL_WARN ? '#ffb02e' : '#d8d4c8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = over ? '#ffb02e' : '#d8d4c8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.font = `700 ${Math.round(r * 0.26)}px "Barlow Condensed", Impact, sans-serif`;
   ctx.fillText(`${Math.round(Math.abs(roll))}°${Math.abs(roll) >= 1 ? (roll > 0 ? ' L' : ' R') : ''}`, cx, cy + r * 0.82);
   ctx.font = `${Math.round(r * 0.14)}px "IBM Plex Mono", monospace`; ctx.fillStyle = '#8c8170'; ctx.fillText('ROLL', cx, cy - r * 0.42);
@@ -282,7 +308,7 @@ function startTip(dir) {
   S.x -= Math.sin(S.h) * rv; S.y += Math.cos(S.h) * rv;
   S.tip = {phase: 'tumble', a, w: dir * clamp(1.2 + sp * 0.12, 1.5, 9), h: up + cg * Math.cos(a), vz: 0, t: 0, still: 0, thump: 0, hull: tipHull(), cg};
   S.vy += dir * sp * 0.25;
-  S.aloft = false; S.hz = 0; S.vz = 0; S.rollV = 0;
+  S.aloft = false; S.hz = 0; S.vz = 0; S.rollV = 0; S.rollW = 0;
   Object.assign(S, {engineOn: false, rpm: 0, gear: 0, ww: S.v}); S.crashes++; damageBody(6); sfx('knock');
   S.tipCam = VIEW === 'cockpit' || VIEW === 'bumper'; if (S.tipCam) { S.tipView = VIEW; VIEW = 'chase'; camS = null; }   // (watch it from outside; it goes back after)
   log('Rolled it!', 'bad');
@@ -343,7 +369,7 @@ function tipStep(dt) {
   B.tilt = T.a; B.tv = -T.cg * Math.sin(T.a); B.dz = gz + T.h - T.cg * Math.cos(T.a) - B.oz;
   S.roll = -wrapA(T.a) * 180 / Math.PI;   // (the inclinometer follows it round)
   if (T.phase === 'rise' && T.p >= 1) {
-    S.tip = null; S.roll = 0; S.rollV = 0; B.tilt = 0; B.tv = 0; B.dz = 0; B.zv -= 0.5; sfx('clunk');
+    S.tip = null; S.roll = 0; S.rollV = 0; S.rollP = 0; S.rollW = 0; B.tilt = 0; B.tv = 0; B.dz = 0; B.zv -= 0.5; sfx('clunk');
     if (S.tipCam) { VIEW = S.tipView || 'cockpit'; camS = null; }
     log(T.landed ? 'Rolled right over and landed on its wheels! It stalled: press {k:crank} to start it.' : 'Back on its wheels. It is in neutral: press {k:crank} to start it.', 'ok');
   }

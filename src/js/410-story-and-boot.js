@@ -734,9 +734,9 @@ const ATC_PARTS = {
     {name: 'Racing flywheel', stat: 'Revs twice as quick', note: 'For the drag strip at the county fair.', price: 220, rev: 2.1, idle: 0.55}]},
   tyres: {name: 'Balloon tires', icon: 'dirt', tiers: [
     {name: 'Stock balloons', stat: 'Factory', note: 'Fat, soft and low pressure. Float over grass and dirt.'},
-    {name: 'Street turf tires', stat: 'Pavement grip +12%, leans 15% more', note: 'Shallow tread for pavement. They grip instead of sliding, so it leans harder in turns. Worse in the dirt.', price: 70, grip: 1.12, offGrip: 0.85, offDrag: 0.35, roll: 1.15},
-    {name: 'ITP knobbies', stat: 'Dirt grip +5%, leans 8% more', note: 'Big knobs that dig in and hold it over in turns. A touch squirmy on the road.', price: 110, grip: 0.97, offGrip: 1.0, offDrag: 0.25, roll: 1.08},
-    {name: 'Paddle tires', stat: 'Dirt grip +10%, road -10%, leans 12% more', note: 'Scoops on the rear for sand and mud. They bite and tip it over. Hilarious on pavement.', price: 160, grip: 0.9, offGrip: 1.05, offDrag: 0.18, roll: 1.12}]},
+    {name: 'Street turf tires', stat: 'Pavement grip +12%', note: 'Shallow tread for pavement. They grip instead of sliding, and that grip is enough to lift a wheel and roll it in a hard turn. Worse in the dirt.', price: 70, grip: 1.12, offGrip: 0.85, offDrag: 0.35, roll: 1.15},
+    {name: 'ITP knobbies', stat: 'Dirt grip +5%', note: 'Big knobs that dig in and hold it over in turns. A touch squirmy on the road.', price: 110, grip: 0.97, offGrip: 1.0, offDrag: 0.25, roll: 1.08},
+    {name: 'Paddle tires', stat: 'Dirt grip +10%, road -10%', note: 'Scoops on the rear for sand and mud. They bite hard enough in the dirt to tip it over. Hilarious on pavement.', price: 160, grip: 0.9, offGrip: 1.05, offDrag: 0.18, roll: 1.12}]},
   transmission: {name: 'Sprockets and gears', icon: 'gearbox', tiers: [
     {name: 'Stock sprockets', stat: 'Factory gearing', note: 'Low enough to climb a barn ramp in first.'},
     {name: 'Adjustable rear sprocket', stat: 'Set the final drive', note: 'Swap the rear sprocket: shorter for pulling, taller for speed.', price: 40, fd: 1.12},
@@ -754,7 +754,7 @@ const ATC_PARTS = {
   // (degrees on the roll gauge) further out, wh is the chance you catch a wheelie just before it loops. Maxed, it almost never goes over.
   stability: {name: 'Stability training', icon: 'wrench', tiers: [
     {name: 'Self-taught', stat: 'No training', note: 'You ride it the way you figured out in the yard.'},
-    {name: 'Lean into it', stat: 'Leans 11% less, tips 2 degrees later', note: 'Bill shows you how to hang your weight off the inside in a turn.', price: 60, stab: 1.12, tip: 2},
+    {name: 'Lean into it', stat: 'Hang off the inside: 2.4% more cornering before it lifts', note: 'Bill shows you how to hang your weight off the inside in a turn.', price: 60, stab: 1.12, tip: 2},
     {name: 'Bill\'s back forty', stat: 'Leans 20% less, tips 5 degrees later, saves some wheelies', note: 'An afternoon in Bill\'s field: shift your weight, feather the throttle, dab the brake to bring the front down.', price: 150, stab: 1.25, tip: 5, wh: 0.5},
     {name: 'Old hillclimber\'s tricks', stat: 'Leans 31% less, tips 10 degrees later, catches wheelies', note: 'The stuff Bill learned the hard way in \'78. It almost never goes over now.', price: 300, stab: 1.45, tip: 10, wh: 1}]}
 };
@@ -981,6 +981,7 @@ function applyMods(id, mm) {
   CFG.rollMul = ty.roll || 1;   // grippier tires hold on instead of sliding, so a three-wheeler leans further
   const sbt = isAtc(id) ? ATC_PARTS.stability.tiers[tierOf(m.stability)] : {};   // Bill's stability training (the ATC)
   CFG.rollStab = sbt.stab || 1; CFG.tipAt = ROLL_TIP + (sbt.tip || 0); CFG.whSave = sbt.wh || 0;
+  CFG.rollHang = 0.035 + ((sbt.stab || 1) - 1) * 0.2 + (sbt.tip || 0) * 0.003;   // how far the rider hangs off the inside (the weight's shift, m): 3.5 cm self-taught, 15.5 with all of Bill's tricks
   // How fast the tread wears (softer compounds faster) and how much grip is left in the rain: a slick has no tread to
   // clear the water, so it is treacherous there; dirt tires and a three-wheeler's balloon tires cope best
   const tt = tierOf(m.tyres), dtt = tierOf(m.dirt), trike = !!(CARS[id].shape && CARS[id].shape.trike);
