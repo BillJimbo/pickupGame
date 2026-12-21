@@ -698,6 +698,7 @@ const SUN_DIR_DAY = (() => { const a = 1.1, v = [Math.cos(a), Math.sin(a), 1.4],
 function drawTerrain() {
   if (!RM.d) buildRoadMap();
   if (SETTINGS.renderer !== 'classic' && glTerrain()) return;   // WebGL draws the ground on the graphics chip (see GLT)
+  GSH.on = false;   // (no sun shadows on the Classic ground: 225)
   const SD = SHOWCASE ? SUN_DIR_SUNSET : SUN_DIR_DAY;
   const c = Math.cos(CAMYAW), s = Math.sin(CAMYAW);
   const low = LOWG(), step = low ? 8 : SETTINGS.terrain === 'high' ? 3 : 4;   // column width in pixels: Low graphics, or the Settings' Classic ground detail

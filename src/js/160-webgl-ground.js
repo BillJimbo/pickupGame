@@ -84,7 +84,8 @@ function glInit() {
     gl.attachShader(prog, sh(gl.VERTEX_SHADER, `
       attribute vec3 aPos; attribute vec3 aNrm; attribute vec2 aUV;
       uniform vec3 uCam; uniform vec2 uCS; uniform float uF; uniform vec2 uCtr; uniform vec2 uSize; uniform vec2 uTO; uniform vec2 uRoll;
-      varying vec2 vUV; varying vec3 vN; varying float vFwd; varying vec2 vD;
+      uniform vec3 uShC; uniform vec3 uShX; uniform vec3 uShY;
+      varying vec2 vUV; varying vec3 vN; varying float vFwd; varying vec2 vD; varying vec2 vShL;
       void main() {
         float dx = aPos.x - uCam.x, dy = aPos.y - uCam.y;
         float f = dx * uCS.x + dy * uCS.y, r = dy * uCS.x - dx * uCS.y, u = aPos.z - uCam.z;
@@ -96,6 +97,7 @@ function glInit() {
                            (f * (far + near) - 2.0 * far * near) / (far - near), f);
         vUV = aUV; vN = aNrm; vFwd = f;
         vD = aPos.xy - uTO;   // world position less a multiple of the noise's repeat, so the numbers stay small
+        vec3 sq = aPos - uShC; vShL = vec2(dot(sq, uShX), dot(sq, uShY));   // (where it lies in the sun's shadow map, 225)
       }`));
     gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, (deriv ? '#extension GL_OES_standard_derivatives : enable\n#define FW(x) fwidth(x)\n' : '#define FW(x) 0.04\n') + `
       #ifdef GL_FRAGMENT_PRECISION_HIGH
@@ -106,7 +108,8 @@ function glInit() {
       uniform sampler2D uTex; uniform sampler2D uAux; uniform sampler2D uDet; uniform sampler2D uAux2;
       uniform vec3 uSun; uniform float uWet; uniform float uFar; uniform float uHaze; uniform vec3 uFill;
       uniform int uMode; uniform float uW; uniform vec3 uAsph; uniform vec3 uLine; uniform vec3 uShou; uniform vec3 uDirt; uniform vec3 uBerm; uniform vec3 uYel; uniform vec3 uGrav;
-      varying vec2 vUV; varying vec3 vN; varying float vFwd; varying vec2 vD;
+      uniform float uShOn;
+      varying vec2 vUV; varying vec3 vN; varying float vFwd; varying vec2 vD; varying vec2 vShL;
       float band(float d, float a, float b, float w) { return smoothstep(a - w, a + w, d) * (1.0 - smoothstep(b - w, b + w, d)); }
       // A road from the distance d to its center line: mode 1 paved track (white edge lines, gray shoulders), 2 dirt with
       // berms, 3 a country road with a double yellow and gravel; 4 a county road (dashed yellow center, white edges,
@@ -151,7 +154,8 @@ function glInit() {
         float near = 1.0 - smoothstep(10.0, 45.0, vFwd);
         float fine = texture2D(uDet, vD / 6.4).r - 0.5, clump = texture2D(uDet, vD / 6.4).g - 0.5, broad = texture2D(uDet, vD / 96.0).b - 0.5;
         col *= 1.0 + k * (near * (0.42 * fine + 0.32 * clump) + 0.16 * broad);
-        col *= x.a;   // tree shade and creases
+        // the baked tree shadows (A), except inside the sun's shadow map, where the real ones are laid over the ground (225)
+        col *= mix(x.a, 1.0, uShOn * (1.0 - smoothstep(0.8, 0.98, max(abs(vShL.x), abs(vShL.y)))));
         col *= (0.45 + 0.6 * max(0.0, dot(normalize(vN), uSun))) * uWet;
         gl_FragColor = vec4(mix(col, uFill, smoothstep(uFar * 0.55, uFar, vFwd) * uHaze), 1.0);
       }`));
@@ -171,7 +175,7 @@ function glInit() {
       pos: gl.getAttribLocation(prog, 'aPos'), nrm: gl.getAttribLocation(prog, 'aNrm'), uv: gl.getAttribLocation(prog, 'aUV'),
       cam: U('uCam'), cs: U('uCS'), F: U('uF'), ctr: U('uCtr'), size: U('uSize'), roll: U('uRoll'), sun: U('uSun'), wet: U('uWet'), far: U('uFar'), tex: U('uTex'),
       aux: U('uAux'), detT: U('uDet'), to: U('uTO'), haze: U('uHaze'), fill: U('uFill'), mode: U('uMode'), W: U('uW'),
-      asph: U('uAsph'), line: U('uLine'), shou: U('uShou'), dirt: U('uDirt'), berm: U('uBerm'), yel: U('uYel'), grav: U('uGrav'), aux2: U('uAux2')}});
+      asph: U('uAsph'), line: U('uLine'), shou: U('uShou'), dirt: U('uDirt'), berm: U('uBerm'), yel: U('uYel'), grav: U('uGrav'), aux2: U('uAux2'), shOn: U('uShOn'), shC: U('uShC'), shX: U('uShX'), shY: U('uShY')}});
     return true;
   } catch (e) { console.warn('WebGL ground unavailable:', e); return false; }
 }
@@ -308,10 +312,10 @@ function* glBakeTileGen(tx, ty, flags) {
       const steep = Math.max(0, Math.min(1, (0.95 - grid(nzA, i * G / N, j * G / N)) / 0.17)) * 0.6;
       c = [c[0] * (1 + 0.16 * n) * (1 - steep) + bank[0] * steep, c[1] * (1 + 0.05 * n) * (1 - steep) + bank[1] * steep, c[2] * (1 - 0.12 * n) * (1 - steep) + bank[2] * steep];
     }
-    px[o] = Math.min(255, c[0]); px[o + 1] = Math.min(255, c[1]); px[o + 2] = Math.min(255, c[2]);
+    const ao = variety ? grid(aoA, i * G / N, j * G / N) : 1;   // (the creases go in the color; A keeps only the tree shadows, which real shadows replace near the camera)
+    px[o] = Math.min(255, c[0] * ao); px[o + 1] = Math.min(255, c[1] * ao); px[o + 2] = Math.min(255, c[2] * ao);
     px[o + 3] = Math.round(255 * (flags.snow ? 0.3 : isNightMap() ? 0.35 : DET_K[ground] ?? 0.8));
     aux[(j * N + i) * 4] = dCode; aux[(j * N + i) * 4 + 1] = near;
-    if (variety) shade[j * N + i] = grid(aoA, i * G / N, j * G / N);
   }
   // Tree shadows: soft discs, dappled under the broadleaf trees, darker where crowns overlap
   if (flags.shade) {
@@ -377,6 +381,7 @@ function glTerrain() {
   const fill = groundFillRgb();
   gl.uniform3f(L.fill, fill[0] / 255, fill[1] / 255, fill[2] / 255); gl.uniform1f(L.haze, isNightMap() ? 0.6 : 0.85);
   gl.uniform1i(L.mode, crispMode); gl.uniform1f(L.W, CFG.RW);
+  shadowSetup(); gl.useProgram(GLT.prog); shadowGround(gl, L);   // (the sun's shadow map for this frame, 225)
   if (crispMode) {
     const set = (l, sf) => { const v = crispRgb(sf, flags); gl.uniform3f(l, v[0], v[1], v[2]); };
     set(L.asph, 1); set(L.line, 3); set(L.shou, crispMode === 3 ? 19 : 2); set(L.dirt, 6); set(L.berm, 7); set(L.yel, 18); set(L.grav, 19);

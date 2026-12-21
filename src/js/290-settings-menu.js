@@ -9,6 +9,7 @@ const SET_ROWS = [
   ['renderer', 'Renderer', 'WebGL draws the ground on the graphics chip, which is much faster. Classic is the old way: use it if the ground looks wrong or runs slowly on your computer.', [['gl', 'WebGL'], ['classic', 'Classic']]],
   ['gfx', 'Graphics', 'Low is faster on slow machines: it draws at a lower resolution without smoothed edges, with coarser ground, simpler trees and crowds, a shorter view distance, fewer smooth car bodies and less rain, snow and falling leaves. Also on the title screen.', [['full', 'Full'], ['low', 'Low']]],
   ['terrain', 'Classic ground detail', 'Only for the Classic renderer: High draws its ground in finer columns, which is slower.', [['high', 'High'], ['normal', 'Normal']]],
+  ['shadows', 'Shadows', 'Real shadows from the sun on the WebGL renderer: trees, buildings, hills and cars cast onto the ground and onto each other, and every car\'s shadow moves with it. Low is cheapest and only near you, for slow machines. Ultra reaches farthest and softens each shadow\'s edge by how high its caster is, sharp where a post meets the ground, soft under a tree.', [['off', 'Off'], ['low', 'Low'], ['high', 'High'], ['ultra', 'Ultra']]],
   ['models', 'Car models', 'Realistic draws every car as a smooth, curved, lit body on the WebGL renderer (yours, rivals, traffic, parked cars, ghosts and online players; the nearest dozen or so, farther ones stay blocks), and the 1991 Celica inside too. Retro keeps every car built from blocks.', [['retro', 'Retro'], ['real', 'Realistic']]],
   ['pixel', 'Pixel filter', 'SNES draws the game at a 16-bit console\'s 224 lines, with big square pixels and its 15-bit colors. It also runs faster.', [['off', 'Off'], ['snes', 'SNES']]],
   ['engineSound', 'Engine sound', 'Modeled builds each engine\'s sound from its firing pulses traveling through modeled exhaust and intake pipes. Classic is the older, simpler voice.', [['modeled', 'Modeled'], ['classic', 'Classic']]],
@@ -26,6 +27,7 @@ const DRIVER_SLIDERS = [
 function settingValue(key) {
   if (key === 'cockpit') return SETTINGS.cockpit === '2d' ? '2d' : '3d-' + SETTINGS.quality;
   if (key === 'sway' || key === 'music' || key === 'tips') return SETTINGS[key] ? 'on' : 'off';
+  if (key === 'shadows') return SETTINGS.shadows || (LOWG() ? 'low' : 'high');
   return SETTINGS[key];
 }
 // Controls: every action's key can be changed in Settings (SETTINGS.binds, action -> key code). The game itself still

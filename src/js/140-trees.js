@@ -196,7 +196,7 @@ function shadowUnder(cp, len, wid) {
   const q = proj(cp.x, cp.y, 0.02);
   if (!q) return;
   const k = F / q[2];
-  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.fillStyle = GSH.on ? 'rgba(0,0,0,0.2)' : 'rgba(0,0,0,0.35)';   // (with real shadows (225) only the soft dark right under the car)
   ctx.beginPath(); ctx.ellipse(q[0], q[1], len * k, wid * k * 0.35, 0, 0, Math.PI * 2); ctx.fill();
 }
 // The truck seen from outside: wheels, a white body and cab, and a dark windshield

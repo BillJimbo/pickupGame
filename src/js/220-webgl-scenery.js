@@ -18,7 +18,8 @@ function glsInit() {
   gl.attachShader(prog, sh(gl.VERTEX_SHADER, `
     attribute vec3 aPos; attribute vec4 aCol; attribute vec3 aC;
     uniform vec3 uCam; uniform vec2 uCS; uniform float uF; uniform vec2 uCtr; uniform vec2 uSize; uniform vec2 uSlice; uniform vec2 uRoll;
-    varying vec4 vCol;
+    uniform vec3 uSC; uniform vec3 uSX; uniform vec3 uSY; uniform vec3 uSZ;
+    varying vec4 vCol; varying vec3 vL; varying vec3 vW;
     void main() {
       float d = length(aC.xy - uCam.xy), sd = aC.z > 400.0 ? d + 1000000.0 : d;
       if (d > aC.z || sd < uSlice.x || sd >= uSlice.y) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vCol = vec4(0.0); return; }
@@ -29,16 +30,32 @@ function glsInit() {
                          (1.0 - 2.0 * uCtr.y / uSize.y) * f + 2.0 * uF * (u * uRoll.x - r * uRoll.y) / uSize.y,
                          (f * (far + near) - 2.0 * far * near) / (far - near), f);
       vCol = aCol;
+      vec3 q = aPos - uSC; vL = vec3(dot(q, uSX), dot(q, uSY), dot(q, uSZ)); vW = aPos - uCam;   // (the sun's shadow map, 225)
     }`));
-  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, `
-    precision mediump float; varying vec4 vCol;
-    void main() { gl_FragColor = vec4(vCol.rgb * vCol.a, vCol.a); }`));
+  // The fragments: the color as built, darkened where a face that looks toward the sun is in another thing's shadow (225).
+  // The face's normal comes from how its position changes across the screen (the boxes and polygons are flat)
+  const hp = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT).precision > 0, dv = !!gl.getExtension('OES_standard_derivatives');
+  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, (dv ? '#extension GL_OES_standard_derivatives : enable\n' : '') + `
+    precision ${hp ? 'highp' : 'mediump'} float; varying vec4 vCol; varying vec3 vL; varying vec3 vW;
+    uniform vec3 uSun;
+    ${SHADOW_GLSL}
+    void main() {
+      vec3 c = vCol.rgb;
+      ${dv ? `if (uShK > 0.0 && vCol.a > 0.5) {
+        vec3 n = normalize(cross(dFdx(vW), dFdy(vW)));
+        if (dot(n, vW) > 0.0) n = -n;
+        float ndl = dot(n, uSun);
+        if (ndl > 0.0) c *= 1.0 - uShK * (1.0 - shadowVis(vL, n, ndl)) * 0.45 * min(1.0, ndl * 1.6);
+      }` : ''}
+      gl_FragColor = vec4(c * vCol.a, vCol.a);
+    }`));
   gl.linkProgram(prog);
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
   GLS.prog = prog;
   const U = n => gl.getUniformLocation(prog, n);
   GLS.loc = {pos: gl.getAttribLocation(prog, 'aPos'), col: gl.getAttribLocation(prog, 'aCol'), c: gl.getAttribLocation(prog, 'aC'),
-    cam: U('uCam'), cs: U('uCS'), F: U('uF'), ctr: U('uCtr'), size: U('uSize'), slice: U('uSlice'), roll: U('uRoll')};
+    cam: U('uCam'), cs: U('uCS'), F: U('uF'), ctr: U('uCtr'), size: U('uSize'), slice: U('uSlice'), roll: U('uRoll'),
+    sc: U('uSC'), sx: U('uSX'), sy: U('uSY'), sz: U('uSZ'), sun: U('uSun'), sh: shadowLocs(gl, prog)};
   GLS.dyn = gl.createBuffer();
 }
 // A color as [r, g, b]: from [r, g, b], '#rrggbb' or 'rgb(r,g,b)' (the 2D code's shadeCol and tint make these)
@@ -371,6 +388,7 @@ function glsRender(items, dt) {
   if (GLS.fanDs) { for (const d of GLS.fanDs) { if (nd >= ds.length) break; ds[nd++] = d; } }
   for (const d of GLC.ds) { if (nd >= ds.length) break; ds[nd++] = d; }
   glcUpload();
+  shadowPass();   // the sun's view of everything recorded so far: the shadow map (225)
   const sorted = ds.subarray(0, nd).sort();
   const below = v => { let a = 0, b = nd; while (a < b) { const m = (a + b) >> 1; if (sorted[m] < v) a = m + 1; else b = m; } return a; };
   // One slice: only the scenery whose center lies in [near, far); the depth stays, so it still sorts with what went before
@@ -378,6 +396,8 @@ function glsRender(items, dt) {
   gl.useProgram(GLS.prog);
   gl.uniform3f(L.cam, CAMX, CAMY, CAMZ); gl.uniform2f(L.cs, c, s); gl.uniform1f(L.F, F); gl.uniform2f(L.ctr, VW / 2, HOR); gl.uniform2f(L.size, VW, VH);
   gl.uniform2f(L.roll, Math.cos(VIEW_ROLL), Math.sin(VIEW_ROLL));
+  if (GSH.on) { shadowBox(gl, L.sc, L.sx, L.sy, L.sz); gl.uniform3f(L.sun, GSH.sd[0], GSH.sd[1], GSH.sd[2]); }
+  shadowUniforms(gl, L.sh);
   gl.enableVertexAttribArray(L.pos); gl.enableVertexAttribArray(L.col); gl.enableVertexAttribArray(L.c);
   const attribs = () => { gl.vertexAttribPointer(L.pos, 3, gl.FLOAT, false, 28, 0); gl.vertexAttribPointer(L.col, 4, gl.UNSIGNED_BYTE, true, 28, 12); gl.vertexAttribPointer(L.c, 3, gl.FLOAT, false, 28, 16); };
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.CULL_FACE);
@@ -385,6 +405,7 @@ function glsRender(items, dt) {
   const CELG_CAM = {c, s, cx: VW / 2, cy: HOR, w: VW, h: VH, roll: VIEW_ROLL};
   const slice = (near, far) => {
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    if (GSH.pend) { shadowOverlay(); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); }   // (the first slice: the ground's shadows go down first)
     gl.uniform2f(L.slice, near, far);
     gl.depthMask(true);
     for (const ch of vis) for (const p of ch.parts) {
@@ -417,12 +438,22 @@ function glsRender(items, dt) {
   for (let i = 0; i < n; i++) {
     const d = items[i].d;
     if (between(d, lastD) >= thresh && between(d, far) > 0) { slice(d, far); far = d; }
+    if (GSH.pend) shadowGroundOnly();   // (no slice came first: the ground's shadows on their own, before anything stands on them)
     items[i].fn();
     lastD = d;
   }
-  if ((nd && between(0, far) > 0) || (!n && (GLC.nG || GLC.nT))) slice(0, far);   // (with nothing left in 2D, the whole world in one go)
+  if ((nd && between(0, far) > 0) || (!n && (GLC.nG || GLC.nT))) slice(0, far);
+  if (GSH.pend) shadowGroundOnly();   // (with nothing left in 2D, the whole world in one go)
   gl.disableVertexAttribArray(L.pos); gl.disableVertexAttribArray(L.col); gl.disableVertexAttribArray(L.c);
   gl.disable(gl.BLEND);
+}
+// The ground's shadows as a layer of their own, copied over the ground picture
+function shadowGroundOnly() {
+  const gl = GLT.gl;
+  gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+  shadowOverlay();
+  glBlit();
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 }
 // True when a hill between the camera and (x, y) hides the ground there, so objects standing on it are not drawn
 function hiddenByTerrain(x, y) {

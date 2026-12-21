@@ -28,6 +28,7 @@ function smInit() {
       uniform float uWheel; uniform vec4 uW; uniform float uSide; uniform float uTr; uniform float uWdz; uniform vec3 uPod;
       uniform vec2 uNF; uniform mat3 uRot; uniform vec3 uPiv;
       uniform vec4 uMc[${SM_NMAT}]; uniform vec4 uMp[${SM_NMAT}];
+      uniform float uShP; uniform vec3 uSC; uniform vec3 uSX; uniform vec3 uSY; uniform vec3 uSZ;
       varying vec3 vN; varying vec3 vP; varying vec4 vMc; varying vec4 vMp;
       void main() {
         vec3 p = aP, n = aN; float pt = uPt;
@@ -60,18 +61,23 @@ function smInit() {
         gl_Position = vec4((2.0 * uCtr.x / uSize.x - 1.0) * f + 2.0 * uF * (r * uRoll.x + u * uRoll.y) / uSize.x,
                            (1.0 - 2.0 * uCtr.y / uSize.y) * f + 2.0 * uF * (u * uRoll.x - r * uRoll.y) / uSize.y,
                            (f * (far + near) - 2.0 * far * near) / (far - near), f);   // (uRoll: the cockpit roll, as the ground's)
+        if (uShP > 0.5) { vec3 q = w - uSC; gl_Position = vec4(dot(q, uSX), dot(q, uSY), dot(q, uSZ), 1.0); }   // (drawn as the sun sees it, into the shadow map: 225)
       }`));
     gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, `
       precision ${hp} float;
       varying vec3 vN; varying vec3 vP; varying vec4 vMc; varying vec4 vMp;
       uniform vec3 uCam; uniform vec3 uSun; uniform vec3 uNight; uniform float uAlpha; uniform vec3 uClip; uniform float uSunK; uniform vec2 uAmb;
+      uniform vec3 uFC;
+      ${hp === 'highp' ? SHADOW_GLSL : 'uniform float uShK; float shadowVis(vec3 l, vec3 n, float d) { return 1.0; }'}
       void main() {
         if (uClip.x > 0.5 && vP.x < uClip.y && abs(vP.y) < uClip.z) discard;   // (the cockpit: the body is cut away inside the cabin)
         vec3 N = normalize(vN), V = normalize(uCam - vP);
         float nv = dot(N, V);
         if (nv < 0.0) { N = -N; nv = -nv; }
         float dif = max(0.0, dot(N, uSun));
-        float sp = pow(max(0.0, dot(N, normalize(uSun + V))), vMp.w);
+        float vis = 1.0;
+        if (uShK > 0.0 && dif > 0.0) { vec3 q = vP - uFC; vis = shadowVis(vec3(dot(q, uFX), dot(q, uFY), dot(q, uFZ)), N, dif); dif *= vis; }   // (another thing's shadow: 225)
+        float sp = pow(max(0.0, dot(N, normalize(uSun + V))), vMp.w) * vis;
         float g = 1.0 - nv; g = g * g * g;
         vec3 R = reflect(-V, N);
         vec3 env = R.z > 0.0 ? mix(vec3(0.816, 0.847, 0.878), vec3(0.463, 0.62, 0.831), clamp(R.z * 1.6, 0.0, 1.0)) : vec3(0.275, 0.282, 0.251);
@@ -86,7 +92,8 @@ function smInit() {
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
     const U = k => gl.getUniformLocation(prog, k);
     CELG.loc = {};
-    for (const k of ['uCam', 'uCS', 'uF', 'uCtr', 'uSize', 'uRoll', 'uO', 'uFx', 'uRx', 'uUx', 'uPt', 'uWheel', 'uW', 'uSide', 'uTr', 'uWdz', 'uPod', 'uNF', 'uRot', 'uPiv', 'uClip', 'uSunK', 'uAmb', 'uMc', 'uMp', 'uSun', 'uNight', 'uAlpha']) CELG.loc[k] = U(k);
+    for (const k of ['uCam', 'uCS', 'uF', 'uCtr', 'uSize', 'uRoll', 'uO', 'uFx', 'uRx', 'uUx', 'uPt', 'uWheel', 'uW', 'uSide', 'uTr', 'uWdz', 'uPod', 'uNF', 'uRot', 'uPiv', 'uClip', 'uSunK', 'uAmb', 'uMc', 'uMp', 'uSun', 'uNight', 'uAlpha', 'uShP', 'uSC', 'uSX', 'uSY', 'uSZ', 'uFC']) CELG.loc[k] = U(k)
+    CELG.loc.sh = hp === 'highp' ? shadowLocs(gl, prog) : {uShK: U('uShK')};
     CELG.prog = prog;
     SMG.uint = (typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext) || !!gl.getExtension('OES_element_index_uint');
     // The cockpit's buffers (unindexed: every quad of every grid as two triangles, 7 numbers a vertex)
@@ -265,7 +272,7 @@ function drawCelicaSmooth() { if (!smoothDrawCar('celica')) queued(() => drawSha
 function celgDraw(near, far, cam) { smoothDraw(near, far, cam); }
 // Draw the recorded cars whose distance falls in this slice (from glsRender's slice, between its own draws): the
 // bodies grouped by mesh, then the wheels grouped by style
-function smoothDraw(near, far, cam) {
+function smoothDraw(near, far, cam, shadow) {
   const n = SMG.n, R = SMG.recs;
   if (!n) return;
   let any = false;
@@ -281,6 +288,10 @@ function smoothDraw(near, far, cam) {
   gl.uniform2f(L.uRoll, Math.cos(cam.roll || 0), Math.sin(cam.roll || 0));
   gl.uniform3f(L.uSun, Math.cos(SUN_AZ) * 0.68, Math.sin(SUN_AZ) * 0.68, 0.73);
   gl.uniform2f(L.uNF, 0.5, 2000); gl.uniform3f(L.uClip, 0, 0, 0); gl.uniform1f(L.uSunK, 1); gl.uniform2f(L.uAmb, 0.46, 0.16);
+  // the sun's shadows (225): drawn into the map (shadow), or read from it
+  gl.uniform1f(L.uShP, shadow ? 1 : 0);
+  if (shadow) shadowBox(gl, L.uSC, L.uSX, L.uSY, L.uSZ);
+  else { shadowUniforms(gl, L.sh); if (GSH.on) gl.uniform3f(L.uFC, GSH.sc[0], GSH.sc[1], GSH.sc[2]); }
   const attr = () => { gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 28, 12); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 28, 24); };
   const bind = g => { gl.bindBuffer(gl.ARRAY_BUFFER, g.vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.ib); attr(); };
   const range = (g, grp) => { if (grp[1]) gl.drawElements(gl.TRIANGLES, grp[1], g.type, grp[0] * g.sz); };
@@ -319,7 +330,7 @@ function smoothDraw(near, far, cam) {
       range(g, g.m.groups.wheel);
     }
   }
-  gl.uniform1f(L.uWheel, 0);
+  gl.uniform1f(L.uWheel, 0); gl.uniform1f(L.uShP, 0); gl.uniform1f(L.sh.uShK, 0);   // (the cockpit and the card pictures use this program too: no shadows there)
   gl.useProgram(GLS.prog);   // (back to the scenery's program; its draws set their own attribute pointers)
 }
 const smGpuId = g => { let id = SMG.ids.get(g); if (id === undefined) { id = SMG.ids.size; SMG.ids.set(g, id); } return id; };

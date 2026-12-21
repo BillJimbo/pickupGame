@@ -350,6 +350,15 @@ switch; the EV1's constant-power motor makes 147 hp against a stated 137; the 22
 - Hard-coded checks by id still exist (`body === 'celica'`, `id === 'atc110'`, `r.body.startsWith('vette')` in the
   race series...): grep for the id before reusing or renaming one.
 
+### Sun shadows (`225-shadows.js`)
+
+Settings > Shadows (Off / Low / High / Ultra). A shadow map drawn each frame from the sun (`shadowPass`, in `glsRender`
+after `glcUpload`), read by the ground (a layer laid over it in the first slice, `shadowOverlay`), the scenery and box
+cars (220's fragment shader) and the smooth bodies (203), all through `SHADOW_GLSL`. **A new WebGL shader that draws
+something standing in the sun should include `SHADOW_GLSL` and call `shadowVis`, and a new caster buffer needs a draw in
+`shadowPass`.** Texture unit 5 holds the map; it is unbound while the map is drawn (a sampler reading it then would be a
+feedback loop).
+
 ### Walk-around garage (`407-garage-walk.js`)
 
 The first piece of a 3D story mode (2026-12-14): the career's garage as a room you walk round in first person, opened
