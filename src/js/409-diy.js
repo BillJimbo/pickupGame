@@ -1,5 +1,5 @@
 /* ---------- Story mode: doing the work yourself ----------
-   In the story you fix and build your own cars. Uncle Bill teaches you how (lessons at his garage, one a day), the parts
+   In the story you fix and build your own cars. Uncle Bill teaches you how (lessons at his garage), the parts
    and tools come from CrankCase Parts (an app on the unit's computer, delivered the next morning), and the work needs the
    right tools in the place you do it. The storage unit has whatever tools you have bought, except a lift (the roof is too
    low); Bill's bay has all of his for a fee a job. The bench is the career's Bill's Shop page (crBill) with every button
@@ -268,7 +268,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => { if (e.target.id === 'ppCar') { SM3.ppCar = Number(e.target.value); s3PcRender(); } });
 
-// ---- Lessons with Bill: one a day, in order
+// ---- Lessons with Bill: in order, as many as you can pay for (the one-a-day limit was dropped 2026-12-21)
 function s3LessonsOpen(note = '') {
   s3DiyInit();
   GW.keys = {};
@@ -276,16 +276,15 @@ function s3LessonsOpen(note = '') {
   SM3.shop = 'lessons'; document.body.classList.add('s3shop');
   const lbl = document.querySelector('#career .cr-top .lbl'); if (lbl) lbl.textContent = "Bill's Garage";
   $('career').hidden = false; $('crTitle').textContent = 'Lessons with Bill';
-  const today = CAREER.lessonDay === CAREER.day;
   const cards = S3_SKILLS.map(k => {
     const have = s3HasSkill(k.id), missing = k.need.filter(n => !s3HasSkill(n)), short = k.price > CAREER.money;
     const btn = have ? '<span class="bs-fitted">Learned</span>' : missing.length ? `<span class="sub s3why">First: ${missing.map(n => s3Skill(n).name.toLowerCase()).join(', ')}</span>`
-      : today ? '<span class="sub s3why">One lesson a day</span>' : `<button class="cr-btn" data-s3l="${k.id}"${short ? ' disabled' : ''}>${short ? 'Need ' + fmt$(k.price) : k.price ? 'Learn · ' + fmt$(k.price) : 'Learn · free'}</button>`;
+      : `<button class="cr-btn" data-s3l="${k.id}"${short ? ' disabled' : ''}>${short ? 'Need ' + fmt$(k.price) : k.price ? 'Learn · ' + fmt$(k.price) : 'Learn · free'}</button>`;
     return `<div class="bs-tile"><div class="top"><svg class="ic"><use href="#ic-wrench"/></svg><div><b>${k.name}</b><div class="sub">${k.what}</div></div></div>
       ${have ? `<div class="sub" style="font-style:italic">${k.say}</div>` : ''}<div class="cr-row"><span></span>${btn}</div></div>`;
   }).join('');
   $('crBody').innerHTML = `<p class="cr-bill">${note || (CAREER.skills.length ? '"What do you want to learn today, kid?"' : '"I\'m not doing your work for you. But I\'ll show you how. Start with the basics."')}</p>
-    <div class="cr-row" style="margin-bottom:8px"><span class="sub">Lessons are one a day. The work needs the tools too: order them on CrankCase, or use my bay (${fmt$(S3_BAY_FEE)} a job).</span><button class="cr-btn" id="s3ShopDone" type="button">Done (Esc)</button></div>
+    <div class="cr-row" style="margin-bottom:8px"><span class="sub">Lessons go in order. The work needs the tools too: order them on CrankCase, or use my bay (${fmt$(S3_BAY_FEE)} a job).</span><button class="cr-btn" id="s3ShopDone" type="button">Done (Esc)</button></div>
     <div class="bs-svc">${cards}</div>`;
   $('career').scrollTop = 0;
 }
@@ -293,7 +292,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-s3l]');
   if (!b || b.disabled || SM3.shop !== 'lessons') return;
   const k = s3Skill(b.dataset.s3l);
-  if (!k || s3HasSkill(k.id) || k.price > CAREER.money || CAREER.lessonDay === CAREER.day || k.need.some(n => !s3HasSkill(n))) return;
-  CAREER.money -= k.price; CAREER.skills.push(k.id); CAREER.lessonDay = CAREER.day; careerSave();
+  if (!k || s3HasSkill(k.id) || k.price > CAREER.money || k.need.some(n => !s3HasSkill(n))) return;
+  CAREER.money -= k.price; CAREER.skills.push(k.id); careerSave();
   s3LessonsOpen(`You learned ${k.name.toLowerCase()}. Bill: ${k.say}`);
 });
