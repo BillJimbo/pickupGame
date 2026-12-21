@@ -329,6 +329,77 @@ function worldGrid(segs, C, B) {
   }
   return G;
 }
+// ---- Sharp road lines in the open world (2026-12-20). The ground's color texture is half a meter a texel, so lines
+// painted into it came out as soft blobs. Instead each tile's aux texture (160) carries, near a county road, the Beltway
+// or one of the crisp tracks (GLT_CRISP: the circuit, club circuit, pass, dirt course, rally and forest stages, Old Notch
+// Road), the signed offset from that road's center line (R), and in B either where the spot is in the dash pattern
+// (county roads 0-63, the Beltway 64-127: the signed distance to the nearest dash end, so the dash ends are sharp too) or,
+// on a track, its mode and half width; G marks the texels the shader paints (mode 4 in 160). Junctions, town streets
+// and the story's paved lots are left to the color texture, as before.
+const GWR = {near: false, r: 128, b: 0, o: 0, paint: -1};
+// The road pieces within reach of a tile (null: none), split into 4 m blocks of texels (16 x 16 a tile)
+function glWorldBlocks(x0, y0, T) {
+  const W = WORLD; if (!W || !W.ag16) return null;
+  const G = W.ag16, C = 16, M = 12;
+  const i0 = Math.max(0, Math.floor((x0 - M - G.x0) / C)), i1 = Math.min(G.nx - 1, Math.floor((x0 + T + M - G.x0) / C));
+  const j0 = Math.max(0, Math.floor((y0 - M - G.y0) / C)), j1 = Math.min(G.ny - 1, Math.floor((y0 + T + M - G.y0) / C));
+  const set = new Set();
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const L = G.c[j * G.nx + i]; if (L) for (const g of L) set.add(g); }
+  if (!set.size) return null;
+  const all = [...set], B = 16, bs = T / B, out = new Array(B * B);
+  for (let bj = 0; bj < B; bj++) for (let bi = 0; bi < B; bi++) {
+    const cx = x0 + (bi + 0.5) * bs, cy = y0 + (bj + 0.5) * bs, reach = M + bs * 0.75;
+    out[bj * B + bi] = all.filter(g => segDist(cx, cy, g.ax, g.ay, g.bx, g.by) < reach);
+  }
+  return out;
+}
+// The road at a spot for the shader (GWR), or null if no road is within reach
+function glWorldRoadAt(x, y, list) {
+  const W = WORLD, NR = W.regions.length;
+  let be = 1e9, bg = null, bd = 0, bt = 0;
+  for (let k = 0; k < list.length; k++) {
+    const g = list[k], t = clamp((x - g.ax) * g.dx + (y - g.ay) * g.dy, 0, g.len), ex = g.ax + g.dx * t - x, ey = g.ay + g.dy * t - y, d = Math.sqrt(ex * ex + ey * ey);
+    const rw = g.r < NR ? W.regions[g.r].rw : g.rw;
+    if (d - rw < be) { be = d - rw; bg = g; bd = d; bt = t; }
+  }
+  if (!bg || be > 4) return null;   // (out past the painted part, so its neighbors always have a true offset)
+  const R = bg.r < NR ? W.regions[bg.r] : null, mode = R ? GLT_CRISP[R.kind] || 0 : bg.ring ? 5 : 4;
+  const rw = R ? R.rw : bg.rw, key = R ? -1 - bg.r : bg.link;
+  const side = (x - bg.ax) * -bg.dy + (y - bg.ay) * bg.dx >= 0 ? 1 : -1;
+  // what the shader paints out to (the end of the shoulder), and whether another road is close: a junction, left as it was
+  const outer = mode === 1 ? rw + 2.2 : mode === 3 ? rw + 1.1 : rw + 1.2;
+  let near = mode > 0 && bd < outer + 0.6, junc = false, town = false;
+  if (near) for (let k = 0; k < list.length; k++) {
+    const g = list[k], gk = g.r < NR ? -1 - g.r : g.link;
+    if (gk === key) continue;
+    const rw2 = g.r < NR ? W.regions[g.r].rw : g.rw;
+    if (segDist(x, y, g.ax, g.ay, g.bx, g.by) < rw2 + 3.2) { near = false; junc = true; if (g.r < NR && !GLT_CRISP[W.regions[g.r].kind]) town = true; }
+  }
+  // (the story's paved lots, and a town's own surface: WS is this spot's, worked out just before by surfaceAt)
+  if ((near || junc) && (padSurface(x, y) || (WS.x === x && WS.y === y && WS.R && !GLT_CRISP[WS.R.kind] && WS.sf))) { near = false; town = true; }
+  // What the color texture holds here: under a road the shader paints, and at a junction of two such roads, the road's
+  // plain surface with no lines (so nothing blurry shows, and the two meet asphalt to asphalt); -1 keeps the old paint
+  // (a town's streets, a story lot)
+  GWR.paint = -1;
+  if (mode > 0 && (near || junc) && !town) {
+    const sh = outer - rw - 0.4;
+    GWR.paint = mode === 2 ? (be < -0.8 ? 6 : be < sh ? 7 : 0) : be < 0 ? 1 : be < sh ? (mode === 1 ? 2 : 19) : 0;
+  }
+  let step = 0.05;
+  if (mode === 4 || mode === 5) {   // where along the dash pattern: county center line dashes 5 m in 12, the Beltway's lane lines 4.5
+    const u = bg.cu + bt, L = mode === 5 ? 4.5 : 5, p = ((u % 12) + 12) % 12;
+    const f = clamp(p < L ? Math.min(p, L - p) : -Math.min(p - L, 12 - p), -1.55, 1.55);
+    GWR.b = Math.round((mode === 5 ? 96 : 32) + f / 0.05);
+    if (mode === 5) step = 0.075;
+  } else if (mode) {
+    GWR.b = 128 + (mode - 1) * 42 + Math.round(rw * 8);
+    step = (rw + 2.6) / 127;
+  } else GWR.b = 0;
+  GWR.r = Math.max(1, Math.min(255, Math.round(128 + side * bd / step)));
+  GWR.o = side * bd;   // (the exact signed offset, sent as 16 bits in the tile's second aux texture)
+  GWR.near = near;
+  return GWR;
+}
 const segBounds = segs => segs.reduce((e, g) => [Math.min(e[0], g.ax, g.bx), Math.min(e[1], g.ay, g.by), Math.max(e[2], g.ax, g.bx), Math.max(e[3], g.ay, g.by)], [1e9, 1e9, -1e9, -1e9]);
 // The shortest path from one place and heading to another made of arcs of radius r and straights (a Dubins path: the
 // six ways of turning left or right, going straight, and turning again), as points about every 4 m pushed onto out

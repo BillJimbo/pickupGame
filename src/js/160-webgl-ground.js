@@ -103,29 +103,45 @@ function glInit() {
       #else
       precision mediump float;
       #endif
-      uniform sampler2D uTex; uniform sampler2D uAux; uniform sampler2D uDet;
+      uniform sampler2D uTex; uniform sampler2D uAux; uniform sampler2D uDet; uniform sampler2D uAux2;
       uniform vec3 uSun; uniform float uWet; uniform float uFar; uniform float uHaze; uniform vec3 uFill;
-      uniform int uMode; uniform float uW; uniform vec3 uAsph; uniform vec3 uLine; uniform vec3 uShou; uniform vec3 uDirt; uniform vec3 uBerm; uniform vec3 uYel;
+      uniform int uMode; uniform float uW; uniform vec3 uAsph; uniform vec3 uLine; uniform vec3 uShou; uniform vec3 uDirt; uniform vec3 uBerm; uniform vec3 uYel; uniform vec3 uGrav;
       varying vec2 vUV; varying vec3 vN; varying float vFwd; varying vec2 vD;
       float band(float d, float a, float b, float w) { return smoothstep(a - w, a + w, d) * (1.0 - smoothstep(b - w, b + w, d)); }
+      // A road from the distance d to its center line: mode 1 paved track (white edge lines, gray shoulders), 2 dirt with
+      // berms, 3 a country road with a double yellow and gravel; 4 a county road (dashed yellow center, white edges,
+      // gravel), 5 the Beltway (a double yellow, dashed lane lines); f: where along the dashes (> 0 on a dash)
+      void road(int md, float W, float d, float w, float f, out vec3 rc, out float rk, out float outer) {
+        if (md == 2) { outer = W + 1.2; rc = mix(uDirt, uBerm, smoothstep(W - 0.8 - w, W - 0.8 + w, d)); rk = 0.85; return; }
+        outer = md == 1 ? W + 2.2 : md == 3 ? W + 1.1 : W + 1.2;
+        float asph = 1.0 - smoothstep(W - w, W + w, d);
+        rc = mix(md == 1 ? uShou : uGrav, uAsph, asph); rk = mix(0.95, 0.45, asph);
+        float lane = md == 5 ? min(abs(d - 1.875), abs(d - 5.625)) : abs(d - W * 0.5);   // worn wheel tracks, two to a lane
+        rc *= 1.0 - asph * (0.08 * (1.0 - smoothstep(0.12, 0.42, abs(lane - 0.8))) + 0.035 * (1.0 - smoothstep(0.1, 0.45, lane)));
+        float edge = md == 1 ? band(d, W - 0.25, W, w) : band(d, W - 0.45, W - 0.3, w);
+        rc = mix(rc, uLine, edge); rk = mix(rk, 0.12, edge);
+        float wf = FW(f) * 0.7 + 0.01, dash = smoothstep(-wf, wf, f);
+        float y = md == 3 || md == 5 ? band(d, 0.05, 0.16, w) : md == 4 ? (1.0 - smoothstep(0.08 - w, 0.08 + w, d)) * dash : 0.0;
+        rc = mix(rc, uYel, y); rk = mix(rk, 0.12, y);
+        if (md == 5) { float l = (1.0 - smoothstep(0.075 - w, 0.075 + w, abs(d - 3.75))) * dash; rc = mix(rc, uLine, l); rk = mix(rk, 0.12, l); }
+      }
       void main() {
         if (vFwd > uFar) discard;   // the ground stops where the ray march stopped; the sky's ground fill lies beyond
         vec4 t = texture2D(uTex, vUV), x = texture2D(uAux, vUV);
         vec3 col = t.rgb; float k = t.a;
         if (uMode > 0) {   // the road drawn from the distance to its center line: sharp at any range
-          float d = abs(x.r * 255.0 - 128.0) * 0.06, w = FW(d) * 0.7 + 0.008, outer;
-          vec3 rc; float rk;
-          if (uMode == 2) { outer = uW + 1.2; rc = mix(uDirt, uBerm, smoothstep(uW - 0.8 - w, uW - 0.8 + w, d)); rk = 0.85; }
-          else {
-            outer = uMode == 3 ? uW + 1.1 : uW + 2.2;
-            float asph = 1.0 - smoothstep(uW - w, uW + w, d);
-            rc = mix(uShou, uAsph, asph); rk = mix(0.95, 0.45, asph);
-            float lane = abs(d - uW * 0.5);   // worn wheel tracks, two to a lane, and a darker strip down the lane's middle
-            rc *= 1.0 - asph * (0.08 * (1.0 - smoothstep(0.12, 0.42, abs(lane - 0.8))) + 0.035 * (1.0 - smoothstep(0.1, 0.45, lane)));
-            float edge = uMode == 3 ? band(d, uW - 0.45, uW - 0.3, w) : band(d, uW - 0.25, uW, w);
-            rc = mix(rc, uLine, edge); rk = mix(rk, 0.12, edge);
-            if (uMode == 3) { float y = band(d, 0.05, 0.16, w); rc = mix(rc, uYel, y); rk = mix(rk, 0.12, y); }   // the double yellow
+          int md = uMode; float W = uW, sc = 0.06, f = 0.0;
+          if (uMode == 4) {   // the open world: which road from B (360's glWorldRoadAt)
+            float bc = x.b * 255.0;
+            if (bc < 63.5) { md = 4; W = 4.0; sc = 0.05; f = (bc - 32.0) * 0.05; }
+            else if (bc < 127.5) { md = 5; W = 7.5; sc = 0.075; f = (bc - 96.0) * 0.05; }
+            else { float c = bc - 128.0, mm = floor(c / 42.0 + 0.01); md = int(mm) + 1; W = (c - mm * 42.0) / 8.0; sc = (W + 2.6) / 127.0; }
           }
+          float d = abs(x.r * 255.0 - 128.0) * sc;
+          if (uMode == 4) { vec4 x2 = texture2D(uAux2, vUV); d = abs((x2.r * 65280.0 + x2.g * 255.0 - 32768.0) / 2048.0); }
+          float w = FW(d) * 0.7 + 0.008, outer;
+          vec3 rc; float rk;
+          road(md, W, d, w, f, rc, rk, outer);
           // Only where the offset was worked out (x.g): the texture blends neighboring texels, and between the last one left of
           // the road (offset code near 0) and the first far one (255) it passes through 128, the center line, which drew a
           // thin ghost of the road out in the grass beside every road
@@ -155,7 +171,7 @@ function glInit() {
       pos: gl.getAttribLocation(prog, 'aPos'), nrm: gl.getAttribLocation(prog, 'aNrm'), uv: gl.getAttribLocation(prog, 'aUV'),
       cam: U('uCam'), cs: U('uCS'), F: U('uF'), ctr: U('uCtr'), size: U('uSize'), roll: U('uRoll'), sun: U('uSun'), wet: U('uWet'), far: U('uFar'), tex: U('uTex'),
       aux: U('uAux'), detT: U('uDet'), to: U('uTO'), haze: U('uHaze'), fill: U('uFill'), mode: U('uMode'), W: U('uW'),
-      asph: U('uAsph'), line: U('uLine'), shou: U('uShou'), dirt: U('uDirt'), berm: U('uBerm'), yel: U('uYel')}});
+      asph: U('uAsph'), line: U('uLine'), shou: U('uShou'), dirt: U('uDirt'), berm: U('uBerm'), yel: U('uYel'), grav: U('uGrav'), aux2: U('uAux2')}});
     return true;
   } catch (e) { console.warn('WebGL ground unavailable:', e); return false; }
 }
@@ -247,6 +263,9 @@ function* glBakeTileGen(tx, ty, flags) {
   const px = new Uint8Array(N * N * 4), aux = new Uint8Array(N * N * 4), r = T / N;
   const crisp = flags.crisp, H = crisp ? glSegHash() : null, det = GLT.detPx;
   const ow = isWorld();
+  const WB = ow ? glWorldBlocks(x0, y0, T) : null;   // (the open world's roads near this tile, for sharp lines: 360)
+  // (and their signed offsets in 16 bits, R high and G low, 0.5 mm a step: 8 bits made the lines wobble up close)
+  const aux2 = WB ? new Uint8Array(N * N * 4).fill(128) : null;
   const variety = !flags.snow && !isNightMap() && !isTrailMap();
   const bank = flags.pass ? [122, 116, 104] : flags.forest ? [98, 74, 48] : [126, 104, 76];
   const shade = new Float32Array(N * N).fill(1);
@@ -263,8 +282,18 @@ function* glBakeTileGen(tx, ty, flags) {
       if (bg) { const side = (wx - bg.ax) * -bg.dy + (wy - bg.ay) * bg.dx >= 0 ? 1 : -1; dCode = Math.max(1, Math.min(255, 128 + Math.round(side * b / 0.06))); near = 255; }
     }
     const ground = crisp ? 0 : sf;   // (on the crisp tracks the shader paints the road over plain ground)
-    let c = groundRgb(wx, wy, flags, ground);
-    if (ow && (sf || roadNear(wx, wy, 8) < 8)) {
+    let wr = null;
+    if (WB) { const L = WB[(j >> 3) * 16 + (i >> 3)]; if (L.length) wr = glWorldRoadAt(wx, wy, L); }
+    let c;
+    if (wr) {
+      dCode = wr.r; near = wr.near ? 255 : 0; aux[(j * N + i) * 4 + 2] = wr.b;
+      const oc = Math.max(0, Math.min(65535, Math.round(32768 + wr.o * 2048)));
+      aux2[o] = oc >> 8; aux2[o + 1] = oc & 255;
+    }
+    if (wr && wr.paint >= 0) {   // under a road the shader paints (or a junction of two): its plain surface, no lines (360)
+      if (wr.paint) { WS.conn = true; c = worldGroundRgb(wx, wy, wr.paint); } else { WS.conn = false; WS.sf = 0; c = worldGroundRgb(wx, wy, 0); }
+    } else c = groundRgb(wx, wy, flags, ground);
+    if (ow && !(wr && wr.paint >= 0) && (sf || roadNear(wx, wy, 8) < 8)) {
       // In the open world no road is painted by the shader, so a line thinner than a texel would be hit or missed at
       // random (a checkerboard): near a road, where the texel's quarters disagree, average their four colors instead
       const q = r / 4, s1 = surfaceAt(wx - q, wy - q), s2 = surfaceAt(wx + q, wy - q), s3 = surfaceAt(wx - q, wy + q), s4 = surfaceAt(wx + q, wy + q);
@@ -309,9 +338,9 @@ function* glBakeTileGen(tx, ty, flags) {
     gl.generateMipmap(gl.TEXTURE_2D);
     return tex;
   };
-  return {vb, tex: mk(gl.RGBA, px), aux: mk(gl.RGBA, aux), used: GLT.frame, x0, y0};
+  return {vb, tex: mk(gl.RGBA, px), aux: mk(gl.RGBA, aux), aux2: aux2 ? mk(gl.RGBA, aux2) : null, used: GLT.frame, x0, y0};
 }
-function glDropTiles() { const gl = GLT.gl; for (const t of GLT.tiles.values()) { gl.deleteBuffer(t.vb); gl.deleteTexture(t.tex); gl.deleteTexture(t.aux); } GLT.tiles.clear(); GLT.bake = null; }
+function glDropTiles() { const gl = GLT.gl; for (const t of GLT.tiles.values()) { gl.deleteBuffer(t.vb); gl.deleteTexture(t.tex); gl.deleteTexture(t.aux); if (t.aux2) gl.deleteTexture(t.aux2); } GLT.tiles.clear(); GLT.bake = null; }
 // A tile needed now: the one under way finished if it is that one, else baked straight through
 function glBakeNow(tx, ty, id, flags) {
   const B = GLT.bake;
@@ -327,8 +356,8 @@ function glTerrain() {
   const gl = GLT.gl, L = GLT.loc;
   GLT.frame++;
   // What the colors depend on: the map, its road raster, snow, the title's showcase, and (for the shade) the trees, rain and night
-  const crispMode = GLT_CRISP[MAP_KIND] || 0;   // (none in the open world: 'world' has no entry)
-  const flags = {snow: snowing(), pass: !SHOWCASE && isPassMap(), forest: !SHOWCASE && isFallMap(), crisp: crispMode > 0,
+  const crispMode = GLT_CRISP[MAP_KIND] || (MAP_KIND === 'world' ? 4 : 0);   // (the open world: its roads from 360's glWorldRoadAt, mode 4)
+  const flags = {snow: snowing(), pass: !SHOWCASE && isPassMap(), forest: !SHOWCASE && isFallMap(), crisp: crispMode > 0 && crispMode < 4,
     shade: !SHOWCASE && !S.rain && todNow() !== 'night' && !isNightMap() && !isTrailMap()};
   const key = MAP_KIND + '|' + flags.snow + '|' + flags.pass + '|' + flags.forest + '|' + flags.shade;
   if (key !== GLT.key || GLT.rm !== RM.d || (flags.shade && GLT.city !== S.city)) { glDropTiles(); GLT.key = key; GLT.rm = RM.d; GLT.city = S.city; }
@@ -350,9 +379,9 @@ function glTerrain() {
   gl.uniform1i(L.mode, crispMode); gl.uniform1f(L.W, CFG.RW);
   if (crispMode) {
     const set = (l, sf) => { const v = crispRgb(sf, flags); gl.uniform3f(l, v[0], v[1], v[2]); };
-    set(L.asph, 1); set(L.line, 3); set(L.shou, crispMode === 3 ? 19 : 2); set(L.dirt, 6); set(L.berm, 7); set(L.yel, 18);
+    set(L.asph, 1); set(L.line, 3); set(L.shou, crispMode === 3 ? 19 : 2); set(L.dirt, 6); set(L.berm, 7); set(L.yel, 18); set(L.grav, 19);
   }
-  gl.uniform1i(L.tex, 0); gl.uniform1i(L.aux, 1); gl.uniform1i(L.detT, 2);
+  gl.uniform1i(L.tex, 0); gl.uniform1i(L.aux, 1); gl.uniform1i(L.detT, 2); gl.uniform1i(L.aux2, 3);
   gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, GLT.det);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, GLT.ib);
   gl.enableVertexAttribArray(L.pos); gl.enableVertexAttribArray(L.nrm); gl.enableVertexAttribArray(L.uv);
@@ -404,6 +433,7 @@ function glTerrain() {
     gl.bindBuffer(gl.ARRAY_BUFFER, t.vb);
     gl.vertexAttribPointer(L.pos, 3, gl.FLOAT, false, 32, 0); gl.vertexAttribPointer(L.nrm, 3, gl.FLOAT, false, 32, 12); gl.vertexAttribPointer(L.uv, 2, gl.FLOAT, false, 32, 24);
     gl.uniform2f(L.to, Math.floor(t.x0 / 192) * 192, Math.floor(t.y0 / 192) * 192);   // (192 m: a whole number of both noise repeats)
+    gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, t.aux2 || t.aux);   // (the open world's 16-bit offsets; read only in mode 4)
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, t.aux);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.tex);
     gl.drawElements(gl.TRIANGLES, GLT_G * GLT_G * 6, gl.UNSIGNED_SHORT, 0);
@@ -413,7 +443,7 @@ function glTerrain() {
   // Too many kept: drop the ones unseen longest
   if (GLT.tiles.size > 220) {
     const old = [...GLT.tiles.entries()].sort((a, b) => a[1].used - b[1].used).slice(0, GLT.tiles.size - 180);
-    for (const [id, t] of old) { gl.deleteBuffer(t.vb); gl.deleteTexture(t.tex); gl.deleteTexture(t.aux); GLT.tiles.delete(id); }
+    for (const [id, t] of old) { gl.deleteBuffer(t.vb); gl.deleteTexture(t.tex); gl.deleteTexture(t.aux); if (t.aux2) gl.deleteTexture(t.aux2); GLT.tiles.delete(id); }
   }
   gl.disableVertexAttribArray(L.pos); gl.disableVertexAttribArray(L.nrm); gl.disableVertexAttribArray(L.uv);
   glBlit();   // into the 2D picture, where the ground has always gone
