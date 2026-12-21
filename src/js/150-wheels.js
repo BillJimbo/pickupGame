@@ -523,7 +523,7 @@ function alpineGround(g, wx, wy) {
   const h = g + 2.5 * (Math.sin(wx * 0.11 + 2 * Math.sin(wy * 0.07)) + Math.sin(wy * 0.13 - wx * 0.05));
   return h > 21 ? ALP[9] : ALP[Math.round(clamp((h - 3) / 13, 0, 1) * 8)];   // (the hills here run from about -36 to +36 m)
 }
-const TERRAIN_PAL = {0: [74, 106, 48], 1: [52, 50, 46], 2: [120, 116, 108], 3: [233, 228, 214], 4: [216, 201, 142], 5: [234, 226, 207], 6: [150, 112, 72], 7: [112, 82, 52],
+const TERRAIN_PAL = {25: [74, 106, 48], 21: [52, 86, 98], 22: [186, 156, 112], 23: [148, 138, 126], 24: [168, 158, 138], 0: [74, 106, 48], 1: [52, 50, 46], 2: [120, 116, 108], 3: [233, 228, 214], 4: [216, 201, 142], 5: [234, 226, 207], 6: [150, 112, 72], 7: [112, 82, 52],
   8: [96, 136, 60], 9: [88, 86, 82], 10: [158, 154, 146], 11: [66, 66, 68],
   12: [140, 140, 136], 13: [158, 156, 150], 14: [112, 136, 74], 15: [100, 124, 66], 16: [62, 62, 64], 17: [228, 188, 58], 18: [226, 184, 54], 19: [122, 114, 100]};   // 18-19: Old Notch Road's double yellow line and gravel shoulders   // 12-17: the airfield's runway, apron, grass stripes, taxiway and its yellow paint   // 8-11: the speedway's light mowing stripes, apron, concrete and parking lot   // 6, 7: the dirt course and its berms
 let NOTCH_PRIO = null;
@@ -557,6 +557,7 @@ function buildRoadMap() {
     for (let k = 0; k < D.length; k++) { const d = D[k]; RM.d[k] = d < W ? 1 : d < W + 0.5 ? 2 : d < W + WB_WALK - 1.5 ? 0 : d < W + WB_WALK ? 2 : 0; }
     return;
   }
+  if (MAP_KIND === 'suburb' || MAP_KIND === 'city') { townRoadMap(); return; }
   const W = CFG.RW, SW = W + 2.2;
   const nightMap = isNightMap(), notch = isNotchMap();
   NOTCH_PRIO = notch ? {0: 0, 19: 1, 1: 2, 3: 3, 18: 4} : null;
@@ -597,6 +598,72 @@ function buildRoadMap() {
       if (i >= 0 && j >= 0 && i < RM.w && j < RM.h && RM.d[j * RM.w + i] !== 1) RM.d[j * RM.w + i] = Math.abs(o) > q.hw - 0.25 ? 3 : 1;
     }
   }
+}
+// Maple Grove and Downtown (2026-12-20): each cell by its distance to the nearest street, with the two nearest streets'
+// distances blended where they meet (a smooth minimum), so every corner has a rounded curb; asphalt, a white edge line,
+// the sidewalk (Downtown is paved right to the buildings; Union Square is grass), and Downtown's crosswalks and stop
+// bars at the junctions with traffic lights
+function townRoadMap() {
+  const W = CFG.RW, city = MAP_KIND === 'city', M = W + 8, R = RM.R, n = RM.w * RM.h;
+  const D1 = new Float32Array(n).fill(99), D2 = new Float32Array(n).fill(99), L1 = new Int16Array(n).fill(-2);
+  for (const g of SEGS) {
+    const i0 = Math.max(0, Math.floor((Math.min(g.ax, g.bx) - M - RM.ox) / R)), i1 = Math.min(RM.w - 1, Math.floor((Math.max(g.ax, g.bx) + M - RM.ox) / R));
+    const j0 = Math.max(0, Math.floor((Math.min(g.ay, g.by) - M - RM.oy) / R)), j1 = Math.min(RM.h - 1, Math.floor((Math.max(g.ay, g.by) + M - RM.oy) / R));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const d = segDist(RM.ox + (i + 0.5) * R, RM.oy + (j + 0.5) * R, g.ax, g.ay, g.bx, g.by), k = j * RM.w + i;
+      if (g.li === L1[k]) { if (d < D1[k]) D1[k] = d; }
+      else if (d < D1[k]) { if (L1[k] !== -2) D2[k] = D1[k]; D1[k] = d; L1[k] = g.li; }
+      else if (d < D2[k]) D2[k] = d;
+    }
+  }
+  const K = city ? 7 : 6, P = city ? CITY_PARK : null;
+  for (let k = 0; k < n; k++) {
+    const a = D1[k], b = D2[k], h = Math.max(K - Math.abs(a - b), 0) / K, d = Math.min(a, b) - h * h * K * 0.25;
+    let v = d < W - 0.25 ? 1 : d < W ? 3 : city ? 2 : d < W + 2.2 ? 2 : 0;
+    if (d > W + (city ? 4 : 2.4)) {   // off the street: a town's own grounds
+      const x = RM.ox + (k % RM.w + 0.5) * R, y = RM.oy + (Math.floor(k / RM.w) + 0.5) * R;
+      if (city) {   // Union Square's lawn with paths in from the corners and round the monument; City Hall's plaza in pavers
+        if (inRect(P, x, y)) {
+          const cx = x - 420, cy = y - 420, r = Math.hypot(cx, cy);
+          v = r < 4 || Math.abs(r - 13) < 1.6 || Math.abs(Math.abs(cx) - Math.abs(cy)) < 1.4 || Math.abs(r - 26) < 1 ? 24 : 25;   // (25: grass that Downtown's paved default leaves alone)
+        } else if (inRect(CITY_PLAZA, x, y) && y < 64) v = 23;
+      } else v = mgGround(x, y, v);
+    }
+    RM.d[k] = v;
+  }
+  if (city) for (const q of CITY_SIGNALS) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    // each approach: a zebra crosswalk just outside the junction, and a stop bar across the lane coming in
+    for (let a = W + 1; a <= W + 6; a += R) for (let c = -W; c <= W; c += R / 2) {
+      const x = q.x + dx * a + dy * c, y = q.y + dy * a - dx * c, i = Math.floor((x - RM.ox) / R), j = Math.floor((y - RM.oy) / R);
+      if (i < 0 || j < 0 || i >= RM.w || j >= RM.h) continue;
+      const k = j * RM.w + i;
+      if (a <= W + 4.2 && Math.abs(c) < W - 0.5 && Math.floor((c + 20) / 0.75) % 2 === 0 && RM.d[k] === 1) RM.d[k] = 3;
+      if (a >= W + 5 && a <= W + 5.5 && c > 0.2 && c < W - 0.3) RM.d[k] = 3;
+    }
+  }
+}
+// Maple Grove's grounds off the streets (palette 21 water, 22 sand and infield, 24 gravel path, 3 white lines, 1 asphalt)
+function mgGround(x, y, v) {
+  if (inRect(MG_PARK, x, y)) {
+    const pr = Math.hypot(x - MG_POND.x, y - MG_POND.y), a = Math.atan2(y - MG_POND.y, x - MG_POND.x), edge = MG_POND.r + 2.2 * Math.sin(a * 3 + 1) + 1.2 * Math.sin(a * 5);
+    if (pr < edge) return 21;
+    if (pr < edge + 1.2) return 2;   // the stone rim
+    if (Math.abs(pr - MG_POND.r - 6) < 1.1) return 24;   // the path round the pond
+    for (const [a, b] of MG_PATHS) if (segDist(x, y, a[0], a[1], b[0], b[1]) < 1.2) return 24;
+    if (Math.hypot(x - MG_PLAY.x, y - MG_PLAY.y) < MG_PLAY.r) return 22;
+    const dx = x - MG_DIAMOND.x, dy = y - MG_DIAMOND.y, m = Math.abs(dx) + Math.abs(dy);   // (home plate at the south corner)
+    if ((m > 10.5 && m < 14 && dy > -14) || Math.hypot(dx, dy) < 2.2 || Math.hypot(dx, dy - 14) < 3) return 22;
+    return v;
+  }
+  if (inRect(MG_FIELD, x, y, 0.3)) {   // the soccer field's lines: the touchlines, halfway line, center circle and boxes
+    const F = MG_FIELD, cx = (F.x0 + F.x1) / 2, cy = (F.y0 + F.y1) / 2, L = 0.28;
+    const near = (a, b) => Math.abs(a - b) < L;
+    if (near(x, F.x0) || near(x, F.x1) || near(y, F.y0) || near(y, F.y1) || near(x, cx) || Math.abs(Math.hypot(x - cx, y - cy) - 7) < L) return 3;
+    for (const gx of [F.x0, F.x1]) { const ux = Math.abs(x - gx); if ((near(ux, 14) && Math.abs(y - cy) < 12) || (ux < 14 && near(Math.abs(y - cy), 12))) return 3; }
+    return v;
+  }
+  if (inRect(MG_CHURCH_LOT, x, y)) return Math.abs(((y - MG_CHURCH_LOT.y0) % 5.2) - 0.1) < 0.2 && x > MG_CHURCH_LOT.x0 + 1 && x < MG_CHURCH_LOT.x1 - 6 ? 3 : 1;
+  return v;
 }
 function surfaceAt(x, y) {
   if (MAP_KIND === 'world' || MAP_KIND === 'link') return worldSurface(x, y);

@@ -204,46 +204,7 @@ function willowStep(dt) {
     q.x += Math.cos(S.h) * fl; q.y += Math.sin(S.h) * fl; sfx('knock');
     if (!S.mailTold) { S.mailTold = true; log('Took out a mailbox!'); }
   }
-  for (const end of [1.55, -1.55]) {
-    const px = S.x + c * end, py = S.y + s * end, list = D.grid.get(Math.floor(px / 16) + ',' + Math.floor(py / 16));
-    if (!list) continue;
-    for (const o of list) {
-      if (LOC && o.what === 'barricade') continue;   // (in the open world the county roads go on)
-      let nx, ny, over;
-      if (o.r !== undefined) {   // a tree trunk
-        const dx = px - o.x, dy = py - o.y, d = Math.hypot(dx, dy) || 0.01;
-        over = o.r + 0.95 - d; if (over <= 0) continue;
-        nx = dx / d; ny = dy / d;
-      } else {   // rectangles: the nearest point of each, in the thing's own frame
-        const ex = px - o.x, ey = py - o.y, u = ex * o.hx + ey * o.hy, v = -ex * o.hy + ey * o.hx;
-        let best = null;
-        for (const [u0, u1, v0, v1] of o.rects) {
-          if (u < u0 - 1 || u > u1 + 1 || v < v0 - 1 || v > v1 + 1) continue;
-          const cu = clamp(u, u0, u1), cv = clamp(v, v0, v1);
-          let lu, lv, ov;
-          if (cu === u && cv === v) {   // the circle's center is inside: out by the nearest side
-            const sides = [[u - u0, -1, 0], [u1 - u, 1, 0], [v - v0, 0, -1], [v1 - v, 0, 1]].sort((p, q) => p[0] - q[0])[0];
-            lu = sides[1]; lv = sides[2]; ov = sides[0] + 0.95;
-          } else {
-            const d = Math.hypot(u - cu, v - cv); ov = 0.95 - d; if (ov <= 0) continue;
-            lu = (u - cu) / d; lv = (v - cv) / d;
-          }
-          if (!best || ov > best[2]) best = [lu, lv, ov];
-        }
-        if (!best) continue;
-        nx = best[0] * o.hx - best[1] * o.hy; ny = best[0] * o.hy + best[1] * o.hx; over = best[2];
-      }
-      S.x += nx * over; S.y += ny * over;
-      let vx = S.v * c - S.vy * s, vy = S.v * s + S.vy * c;
-      const vn = vx * nx + vy * ny;
-      if (vn < 0) {
-        vx -= 1.2 * vn * nx; vy -= 1.2 * vn * ny;
-        S.r += clamp(end * (nx * s - ny * c) * vn * 0.12, -1.5, 1.5);
-        if (vn < -1.5) { sfx('clunk'); damageBody(-vn * 0.5); if (vn < -6) log(o.what === 'house' ? 'Into the house!' : o.what === 'tree' ? 'Into a tree!' : o.what === 'car' ? 'Into a parked car!' : o.what === 'fence' ? 'Into the fence!' : 'Into the wall!', 'bad'); }
-      }
-      S.v = vx * c + vy * s; S.vy = -vx * s + vy * c; S.ww = S.v;
-    }
-  }
+  solidStep(D.grid);   // (330: shared with the towns)
 }
 // A house, by its style. Boxes in the house's frame (u along the street, v back from it, the front at v = -d), so they go
 // on the graphics chip through drawBox like Maple Grove's. Roofs are stepped boxes; windows and doors stand 4 cm proud.

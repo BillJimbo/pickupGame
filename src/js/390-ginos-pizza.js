@@ -17,25 +17,26 @@ const PIZZA_JOBS = [
   // Gino's second shop, in Maple Grove. Drops are given as a spot on the map; the nearest house there gets the order.
   {id: 'mg1', map: 'suburb', name: 'Maple Grove Lunch',
    blurb: "Gino's opened a second shop out in Maple Grove. Two lunch orders across town. Watch the corners: it's all junctions out here.",
-   drops: [{at: [330, 315], who: 'the Nguyens'}, {at: [115, 150], who: 'the Kowalskis'}], base: 260, tip: 160, care: 1},
+   drops: [{at: [330, 285], who: 'the Nguyens'}, {at: [115, 150], who: 'the Kowalskis'}], base: 260, tip: 160, care: 1},
   {id: 'mg2', map: 'suburb', name: 'School Night', req: 'mg1',
    blurb: 'Three families, one homework deadline, nobody wants to cook. The far corners of town.',
-   drops: [{at: [470, 85], who: 'the Patels'}, {at: [385, 430], who: 'the Johnsons'}, {at: [50, 485], who: 'the Okonkwos'}], base: 380, tip: 240, care: 1.1},
+   drops: [{at: [470, 85], who: 'the Patels'}, {at: [515, 440], who: 'the Johnsons'}, {at: [50, 485], who: 'the Okonkwos'}], base: 380, tip: 240, care: 1.1},
   {id: 'mg3', map: 'suburb', name: 'Block Party', req: 'mg2',
    blurb: 'Twelve pizzas for the Maple Grove block party, spread over four houses on the edge of town. Stacked high, so drive smooth.',
    drops: [{at: [15, 30], who: 'the Garcias'}, {at: [270, -15], who: 'the Andersens'}, {at: [515, 250], who: 'the soccer team'}, {at: [330, 515], who: 'the Hoffmans'}],
    base: 520, tip: 360, care: 1.3},
+  // (Downtown's landmark drops stand on the landmarks themselves, 330, so the order goes to their door.)
   // Gino's third shop, downtown, opened for you once you have gold on all six deliveries (needGold). Buildings take the
   // orders: the drop is the door of the one nearest the spot.
   {id: 'dt1', map: 'city', name: 'Office Lunch Rush', needGold: true,
-   blurb: "Gino's new downtown shop, and the lunch rush is on. Two office towers, two receptionists who want it hot. One-way traffic is the least of your worries.",
+   blurb: "Gino's new downtown shop, and the lunch rush is on. Two office towers, two receptionists who want it hot. The red lights are the least of your worries.",
    drops: [{at: [430, 125], who: 'Hartley & Sons, 9th floor'}, {at: [130, 365], who: 'the city newsroom'}], base: 450, tip: 300, care: 1.1},
   {id: 'dt2', map: 'city', name: 'Theater Night', req: 'dt1',
    blurb: 'Curtain at eight. Three stops: the box office, the cast at the stage door and the critics at the hotel bar. Nobody wants a cold slice at intermission.',
-   drops: [{at: [520, 5], who: 'the Grand Theater box office'}, {at: [210, 485], who: 'the stage door'}, {at: [370, 245], who: 'the Hotel Royale'}], base: 650, tip: 420, care: 1.2},
+   drops: [{at: [530, 26], who: 'the Grand Theater box office'}, {at: [210, 485], who: 'the stage door'}, {at: [380, 263], who: 'the Hotel Royale'}], base: 650, tip: 420, care: 1.2},
   {id: 'dt3', map: 'city', name: 'City Hall Banquet', req: 'dt2',
    blurb: 'The mayor ordered forty pizzas for the city council, plus the firehouse, the hospital night shift and a very hungry radio station. Four stops, all across downtown.',
-   drops: [{at: [70, 15], who: 'City Hall'}, {at: [560, 130], who: 'Firehouse No. 3'}, {at: [300, 600], who: 'Mercy Hospital'}, {at: [490, 365], who: 'WKRP radio'}], base: 900, tip: 600, care: 1.35}
+   drops: [{at: [60, 82], who: 'City Hall'}, {at: [548, 142], who: 'Firehouse No. 3'}, {at: [300, 569], who: 'Mercy Hospital'}, {at: [522, 381], who: 'WKRP radio'}], base: 900, tip: 600, care: 1.35}
 ];
 PIZZA_JOBS[1].req = 'lunch';
 // A Maple Grove drop's house: the one nearest the spot given in the job
@@ -205,22 +206,33 @@ function drawRaceMarks() {
   const c = (du, off) => atRoad(s.road, du, off), A = c(-7, 0.3), B = c(7, 0.3), C = c(7, CFG.RW - 0.3), D = c(-7, CFG.RW - 0.3);
   for (const [p, q] of [[A, B], [B, C], [C, D], [D, A], [A, C], [B, D]]) lotPaint(p.x, p.y, q.x, q.y, 0.35, Y);
 }
-// A house set back from the road, facing it: walls, a stepped roof, a door, two windows and a mailbox at the curb,
-// and sometimes a garage on the side
+// A house set back from the road, facing it: walls, a stepped roof, a door, windows and a mailbox at the curb, and
+// sometimes a garage on the side. Maple Grove's houses also have a style (h.st): 0 a ranch, 1 a two-story, 2 a ranch with
+// a front porch, 3 a two-story with a porch; shutters by the windows in the house's own color (h.shut)
 function drawHouse(h, col, roofCol = '#5a3d33', garage = false) {
   queued(() => {
     const cp = {x: h.x, y: h.y, hx: h.dx, hy: h.dy}, roof = roofCol, rt = tint(roofCol, 0.12), rb = tint(roofCol, -0.15);
+    const st = h.st || 0, two = st === 1 || st === 3, top = two ? 5.8 : 3, dz = top - 3, trim = h.trim || '#e8e4da';
     if (garage) {
       drawBox(cp, 4, 7.6, -3, 3, 0, 2.6, col, tint(col, 0.1), tint(col, -0.15), null);
       drawBox(cp, 4.3, 7.3, -3.04, -3, 0, 2.2, '#d8d3c6', '#d8d3c6', '#d8d3c6', null);
       drawBox(cp, 3.9, 7.8, -3.2, 3.2, 2.6, 2.85, roof, rt, rb, null);
     }
-    drawBox(cp, -4, 4, -3.5, 3.5, 0, 3, col, tint(col, 0.1), tint(col, -0.15), null);
-    drawBox(cp, -4.3, 4.3, -3.8, 3.8, 3, 3.4, roof, rt, rb, null);
-    drawBox(cp, -4.3, 4.3, -2.4, 2.4, 3.4, 3.8, roof, rt, rb, null);
-    drawBox(cp, -4.3, 4.3, -1, 1, 3.8, 4.2, roof, rt, rb, null);
+    drawBox(cp, -4, 4, -3.5, 3.5, 0, top, col, tint(col, 0.1), tint(col, -0.15), null);
+    drawBox(cp, -4.3, 4.3, -3.8, 3.8, 3 + dz, 3.4 + dz, roof, rt, rb, null);
+    drawBox(cp, -4.3, 4.3, -2.4, 2.4, 3.4 + dz, 3.8 + dz, roof, rt, rb, null);
+    drawBox(cp, -4.3, 4.3, -1, 1, 3.8 + dz, 4.2 + dz, roof, rt, rb, null);
     drawBox(cp, -0.5, 0.5, -3.56, -3.5, 0, 2.1, '#6b4a2e', '#6b4a2e', '#6b4a2e', null);
-    for (const u of [-2.6, 2.6]) drawBox(cp, u - 0.8, u + 0.8, -3.54, -3.5, 1.2, 2.2, '#1c2630', '#1c2630', '#2a3440', null);
+    const wins = two ? [[-2.6, 1.2], [2.6, 1.2], [-2.6, 4.0], [0, 4.0], [2.6, 4.0]] : [[-2.6, 1.2], [2.6, 1.2]];
+    for (const [u, z] of wins) {
+      drawBox(cp, u - 0.8, u + 0.8, -3.54, -3.5, z, z + 1.0, '#1c2630', '#1c2630', '#2a3440', null);
+      if (h.shut) for (const s of [-1.15, 1.15]) drawBox(cp, u + s - 0.28, u + s + 0.28, -3.58, -3.5, z - 0.05, z + 1.05, h.shut, h.shut, tint(h.shut, -0.2), null);
+    }
+    if (st >= 2) {   // the front porch: a deck, four posts, a little roof
+      drawBox(cp, -4.1, 4.1, -5.7, -3.5, 0, 0.35, '#b8b2a4', '#c8c2b4', '#a29c8e', null);
+      for (const u of [-3.85, -1.3, 1.3, 3.85]) drawBox(cp, u - 0.09, u + 0.09, -5.55, -5.37, 0.35, 2.7, trim, trim, tint(trim, -0.15), null);
+      drawBox(cp, -4.3, 4.3, -5.9, -3.5, 2.7, 2.95, roof, rt, rb, null);
+    }
     drawBox(cp, -2.1, -1.95, -9.1, -8.95, 0, 1.0, '#4a4844', '#5a5853', '#3c3a36', null);
     drawBox(cp, -2.25, -1.8, -9.2, -8.85, 1.0, 1.3, '#e8e4da', '#f2eee4', '#d8d3c6', null);
   });

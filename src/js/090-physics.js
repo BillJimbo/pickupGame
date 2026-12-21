@@ -977,9 +977,10 @@ function physics(dt) {
   if (isOvalMap()) ovalWalls(dt);
   if (isNotchMap()) notchRailStep(dt);   // Old Notch Road's guard rails
   if (isWillow()) willowStep(dt);   // Willow Bend's houses, fences, trees and parked cars
+  if (MAP_KIND === 'suburb' || MAP_KIND === 'city') solidStep(townSolids(MAP_KIND).grid);   // the towns' houses, buildings, trees and the pond (330)
   if (isNightMap()) nightWalls(dt);
   // The lot is all pavement, so nothing on it is off the road. The circuit keeps its grass.
-  const lotOpen = MAP_KIND === 'lot' || isOvalMap() || isNightMap();   // (the speedway is walled in and paved)
+  const lotOpen = MAP_KIND === 'lot' || MAP_KIND === 'city' || isOvalMap() || isNightMap();   // (the speedway is walled in and paved; Downtown is paved to the walls)
   const d = lotOpen || (MAP_KIND === 'link' || MAP_KIND === 'world') && padAt(S.x + GOX, S.y + GOY) ? 0 : distToRoad(S.x, S.y);   // (the story's paved lots, 408)
   S.off = !lotOpen && d > CFG.RW && !(MAP_KIND === 'airfield' && airfieldPaved(S.x, S.y));   // the airfield's runway, taxiways and aprons are pavement
   if (S.off && S.started) S.offT += dt;

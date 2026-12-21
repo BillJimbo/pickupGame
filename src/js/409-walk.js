@@ -55,12 +55,12 @@ function wkWorldGrid() {
         const rad = Math.max(...o.rects.map(([u0, u1, v0, v1]) => Math.max(Math.hypot(u0, v0), Math.hypot(u1, v1), Math.hypot(u0, v1), Math.hypot(u1, v0))));
         put({x: o.x + ox, y: o.y + oy, hx: o.hx, hy: o.hy, rects: o.rects}, rad + 1);
       }
-    } else if (R.kind === 'suburb') {
-      for (const h of SUBURB.houses) put({x: h.x + ox, y: h.y + oy, hx: h.dx, hy: h.dy, rects: h.garage ? [[-4.3, 4.3, -3.8, 3.8], [3.9, 7.8, -3.2, 3.2]] : [[-4.3, 4.3, -3.8, 3.8]]}, 10);
-      const sh = SUBURB.shop; put({x: sh.x + ox, y: sh.y + oy, hx: sh.dx, hy: sh.dy, rects: [[-6, 6, -4.5, 4.5]]}, 9);
-    } else if (R.kind === 'city') {
-      for (const b of CITY.buildings) put({x: b.x + ox, y: b.y + oy, hx: b.dx, hy: b.dy, rects: [[-b.w / 2, b.w / 2, -b.d / 2 - 0.2, b.d / 2]]}, Math.hypot(b.w, b.d) / 2 + 1);
-      const sh = CITY.shop; put({x: sh.x + ox, y: sh.y + oy, hx: sh.dx, hy: sh.dy, rects: [[-6, 6, -4.5, 4.5]]}, 9);
+    } else if (R.kind === 'suburb' || R.kind === 'city') {   // houses, buildings, the landmarks and the pond (330's townSolids; trees come below)
+      for (const o of townSolids(R.kind).list) {
+        if (o.what === 'tree') continue;
+        if (o.r !== undefined) put({x: o.x + ox, y: o.y + oy, r: o.r}, o.r + 1);
+        else put({x: o.x + ox, y: o.y + oy, hx: o.hx, hy: o.hy, rects: o.rects}, o.rad);
+      }
     }
   }
   for (const t of worldTrees()) put({x: t.cx, y: t.cy, r: Math.max(0.25, (t.tr || 0.3) + 0.05)}, 1);

@@ -245,20 +245,14 @@ function glsBuild(snow, low) {
   if (isTrailMap()) glsTrail(B);
   // The towns reuse their own box drawing: drawBox and drawBoxNow hand their boxes to the builder while GLS_REC is set
   GLS_REC = B.box;
-  if (MAP_KIND === 'suburb') {
-    for (const h of SUBURB.houses) { B.obj(h.x, h.y, low ? 140 : 300); drawHouse(h, h.col, h.roof, h.garage); }
-    B.obj(SUBURB.shop.x, SUBURB.shop.y, 399); drawShop(SUBURB.shop);
-  }
+  if (MAP_KIND === 'suburb') suburbBake(B, low);
   if (MAP_KIND === 'willow') {
     const D = willowData();
     for (const h of D.houses) { B.obj(h.x, h.y, low ? 150 : 320); drawWillowHouse(h); }
     for (const e of D.extras) { if (LOC && e.kind === 'closed') continue; B.obj(e.x, e.y, 300); drawWillowExtra(e); }
   }
   if (MAP_KIND === 'world') worldBake(B, low);   // the open world: each region's houses and rocks
-  if (MAP_KIND === 'city') {
-    for (const b of CITY.buildings) { B.obj(b.x, b.y, low ? 200 : 399); drawOffice(b); }
-    B.obj(CITY.shop.x, CITY.shop.y, 399); drawShop(CITY.shop);
-  }
+  if (MAP_KIND === 'city') cityBake(B, low);
   GLS_REC = null;
   GLS.chunks = [...B.chunks.values()];
   for (const c of GLS.chunks) glsUpload(c);
@@ -664,6 +658,7 @@ function draw(dt) {
   if (MAP_KIND === 'suburb' && !glS) addSuburbItems(items, dist);
   if (MAP_KIND === 'willow') addWillowItems(items, dist, glS);
   if (MAP_KIND === 'city' && !glS) addCityItems(items, dist);
+  if (MAP_KIND === 'city' && !SHOWCASE) citySignalItems(items, dist);   // the traffic lights change, so they are drawn each frame
   if (isNightMap()) addNightItems(items, dist, glS);
   if (isTrailMap()) addTrailItems(items, dist, glS);
   const treeFar = LOWG() ? 150 : 260, cfx = Math.cos(CAMYAW), cfy = Math.sin(CAMYAW);

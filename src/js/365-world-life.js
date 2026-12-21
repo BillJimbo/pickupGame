@@ -237,7 +237,7 @@ function townLines() {
   for (const R of WORLD.regions) {
     if (R.kind !== 'suburb' && R.kind !== 'city' && R.kind !== 'willow') continue;
     const first = TL.lines.length, side = R.kind === 'suburb' ? R.rw + 1.6 : R.kind === 'city' ? R.rw + 2 : R.rw + 2.2;
-    const polys = R.kind === 'willow' ? WB_LINES.filter(L => !L.bare).map(L => L.pl) : (R.kind === 'city' ? CITY_SEGS : SUBURB_SEGS).map(([ax, ay, bx, by]) => [[ax, ay], [bx, by]]);
+    const polys = R.kind === 'willow' ? WB_LINES.filter(L => !L.bare).map(L => L.pl) : (R.kind === 'city' ? CITY_LINES : MG_LINES).map(L => L.pl);   // (the streets' own polylines, curves included; turning circles left out: cars turn round at the end)
     for (const pl of polys) {
       const pts = pl.map(([x, y]) => [x + R.ox, y + R.oy]);
       TL.lines.push({pts, closed: false, rw: R.rw, walk: side, town: TL.towns.length, nodes: []});
@@ -274,6 +274,9 @@ function townLines() {
     }
   }
   for (const a of L) a.nodes.sort((p, q) => p.u - q.u);
+  // Downtown's traffic lights (330): each junction that has one carries it
+  for (const T of TL.towns) if (T.R.kind === 'city') for (const a of T.lines) for (const n of a.nodes)
+    n.sig = CITY_SIGNALS.find(q => Math.abs(q.x + T.R.ox - n.x) < 2 && Math.abs(q.y + T.R.oy - n.y) < 2) || null;
   return TL;
 }
 const TL_LEN = a => a.cum[a.cum.length - 1];
@@ -356,8 +359,13 @@ function townLifeStep(dt) {
     for (const n of a.nodes) { const g = (n.u - c.u) * c.dir; if (g > -0.01 && (!nx || g < (nx.u - c.u) * c.dir)) nx = n; }
     if (nx) {
       const g = (nx.u - c.u) * c.dir;
-      if (g < 25) want = Math.min(want, 4 + g * 0.35);
-      if (g < 14 && g > 3 && TL.cars.some(o => o !== c && o.li !== c.li && !o.wreck && Math.hypot(o.x - nx.x, o.y - nx.y) < 8 && o.v > 0.5)) want = 0;
+      if (g < 25 && !nx.sig) want = Math.min(want, 4 + g * 0.35);
+      if (nx.sig) {   // a traffic light: through on green at speed; on red, or yellow with room to stop, it stops at the stop bar
+        const st = sigState(nx.sig, Math.abs(c.fx) > Math.abs(c.fy)), stop = CFG_TOWN_RW_CITY + 5.4 + c.Lh, left = g - stop;
+        if (g < 25 && st !== 'g') want = Math.min(want, 4 + g * 0.35);
+        if (left > -0.5 && (st === 'r' || (st === 'y' && left > c.v * c.v / 8))) want = Math.min(want, left < 0.3 ? 0 : Math.sqrt(2 * 3.5 * left));
+      }
+      if (g < 14 && g > 3 && !(nx.sig && sigState(nx.sig, Math.abs(c.fx) > Math.abs(c.fy)) === 'g') && TL.cars.some(o => o !== c && o.li !== c.li && !o.wreck && Math.hypot(o.x - nx.x, o.y - nx.y) < 8 && o.v > 0.5)) want = 0;
       const atEnd = c.dir > 0 ? nx.u > len - 1 : nx.u < 1;
       if (g < 0.6 && c.nodeAt !== nx && !c.turn) {
         c.nodeAt = nx;
@@ -381,8 +389,11 @@ function townLifeStep(dt) {
   // People: strolling, stopping now and then, round at the ends, out of the way of a moving car
   for (const p of TL.peds) {
     const a = TL.lines[p.li], len = TL_LEN(a);
+    // Downtown: at a corner with a traffic light, wait at the curb unless the traffic going their way has the green
+    let hold = false;
+    for (const n of a.nodes) { if (!n.sig) continue; const g = (n.u - p.u) * p.dir; if (g > CFG_TOWN_RW_CITY + 0.2 && g < CFG_TOWN_RW_CITY + 1.4 && sigState(n.sig, Math.abs(wlAt(a, p.u).dx) > 0.7) !== 'g') hold = true; }
     if (p.stop > 0) p.stop -= dt;
-    else {
+    else if (!hold) {
       p.u += p.v * p.dir * dt; p.ph += p.v * dt * 3.4;
       if (p.u < 0.5 || p.u > len - 0.5) { p.dir = -p.dir; p.u = clamp(p.u, 0.5, len - 0.5); }
       if (Math.random() < dt / 25) p.stop = 2 + Math.random() * 6;   // (a pause: looking at a house, a phone, a chat)
@@ -458,7 +469,7 @@ function tlParked() {
     }
     if (R.kind === 'suburb') for (const h of SUBURB.houses) {
       if (rnd() > 0.4) continue;
-      const rd = h.road, m = 8.9 + rnd() * 0.6, x = R.ox + rd.cx + rd.rx * m, y = R.oy + rd.cy + rd.ry * m;
+      const rd = h.road, m = 8.9 + rnd() * 0.6, du = h.du || 0, x = R.ox + rd.cx + rd.dx * du + rd.rx * m, y = R.oy + rd.cy + rd.dy * du + rd.ry * m;
       put(x, y, Math.atan2(rd.ry, rd.rx) + (rnd() < 0.3 ? Math.PI : 0) + (rnd() - 0.5) * 0.05);   // (most nose in, some backed in)
     }
   }

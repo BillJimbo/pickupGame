@@ -444,33 +444,88 @@ buildRoute(CIRCUIT_ROUTE);
 // mile at 805 m, with room to stop after either. A drag event's dist says which (the quarter mile if it has none).
 const STRIP_ROUTE = [[-200, 0], [1600, 0]];
 const QUARTER = 402.3, HALF = 804.7;
-// Maple Grove, a suburb: a 6 by 6 grid of streets 100 m apart (Maple to Pine Street running east-west, 1st to 6th
-// Avenue north-south), with narrower roads, sidewalks and houses. Its roads are a network, not a loop, so it fills SEGS
-// directly; anything that needs a distance along a route (laps, the AI) is not used here.
+// The towns' streets (2026-12-20, "make them more complex and lively than just a grid"): each street is a polyline,
+// a straight one by its two ends, a curving one by control points smoothed with Catmull-Rom (`curve`), a cul-de-sac
+// ending in a turning circle (`bulb`: a ring of road round a grass island, like Willow Bend's). `townStreets` turns the
+// list into lines ({name, pl, ring}); `townSegs` into the [ax, ay, bx, by] pieces buildNetwork wants. Town life (365)
+// drives the lines, the road raster (150) paints from the pieces by distance, so curves and junctions come out clean.
+function crPoints(pts, step) {   // a Catmull-Rom curve through the points, a point every `step` meters or so
+  const n = pts.length, pl = [];
+  const P = i => i < 0 ? [2 * pts[0][0] - pts[1][0], 2 * pts[0][1] - pts[1][1]] : i >= n ? [2 * pts[n - 1][0] - pts[n - 2][0], 2 * pts[n - 1][1] - pts[n - 2][1]] : pts[i];
+  const cr = (p0, p1, p2, p3, t) => { const t2 = t * t, t3 = t2 * t, f = k => 0.5 * (2 * p1[k] + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2 + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3); return [f(0), f(1)]; };
+  for (let i = 0; i < n - 1; i++) {
+    const b = P(i), c = P(i + 1), k = Math.max(2, Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) / step));
+    for (let j = 0; j < k; j++) pl.push(cr(P(i - 1), b, c, P(i + 2), j / k));
+  }
+  pl.push(pts[n - 1]);
+  return pl;
+}
+function townStreets(defs, rw) {
+  return defs.map(([name, pts, o = {}]) => {
+    const pl = o.curve ? crPoints(pts, 5) : pts.map(p => p.slice());
+    let ring = null;
+    if (o.bulb) {   // the turning circle: its center line a ring through the street's end, the road reaching rw + 8 m out
+      const p = pl[pl.length - 1], q = pl[pl.length - 2], dx = p[0] - q[0], dy = p[1] - q[1], d = Math.hypot(dx, dy), R = 8;
+      const cx = p[0] + dx / d * R, cy = p[1] + dy / d * R, a0 = Math.atan2(-dy, -dx);
+      ring = {cx, cy, R, pts: []};
+      for (let k = 0; k <= 24; k++) { const a = a0 + k / 24 * Math.PI * 2; ring.pts.push([cx + Math.cos(a) * R, cy + Math.sin(a) * R]); }
+    }
+    return {name, pl, ring, rw};
+  });
+}
+const townSegs = lines => {
+  const out = [];
+  lines.forEach((L, li) => {   // (the fifth number: which street a piece belongs to, for the road raster's rounded corners)
+    for (let i = 0; i + 1 < L.pl.length; i++) out.push([...L.pl[i], ...L.pl[i + 1], li]);
+    if (L.ring) for (let i = 0; i + 1 < L.ring.pts.length; i++) out.push([...L.ring.pts[i], ...L.ring.pts[i + 1], li]);
+  });
+  return out;
+};
+// Maple Grove, a suburb: the old grid of streets 100 m apart (Maple to Pine Street east-west, 1st to 6th Avenue
+// north-south) broken up: Grove Lane curves where 3rd Avenue's north end was, 2nd Avenue stops at the school's block,
+// 5th Avenue and Cedar Street stop at Maple Grove Park (a 200 m square with a pond), Orchard Crescent swings out east
+// of 6th Avenue past the soccer field, and three cul-de-sacs (Finch, Robin and Wren Court) run off the edges. Narrow
+// roads with sidewalks and houses. A network, not a loop: it fills SEGS directly.
 const SUBURB_N = 6, SUBURB_GAP = 100;
 const H_STREETS = ['Maple St', 'Oak St', 'Elm St', 'Birch St', 'Cedar St', 'Pine St'];
 const V_STREETS = ['1st Ave', '2nd Ave', '3rd Ave', '4th Ave', '5th Ave', '6th Ave'];
 function buildNetwork(segs) {
   SEGS.length = 0; ROUTE_LEN = 0;
-  for (const [ax, ay, bx, by] of segs) {
+  for (const [ax, ay, bx, by, li] of segs) {
     const len = Math.hypot(bx - ax, by - ay);
-    SEGS.push({ax, ay, bx, by, len, u0: ROUTE_LEN, dx: (bx - ax) / len, dy: (by - ay) / len});
+    SEGS.push({ax, ay, bx, by, len, u0: ROUTE_LEN, dx: (bx - ax) / len, dy: (by - ay) / len, li: li === undefined ? -1 : li});
     ROUTE_LEN += len;
   }
   ROUTE = [[segs[0][0], segs[0][1]], [segs[0][2], segs[0][3]]];   // the first street, for the starting heading
 }
-const SUBURB_SEGS = (() => {
-  const out = [], end = (SUBURB_N - 1) * SUBURB_GAP;
-  for (let k = 0; k < SUBURB_N; k++) { out.push([0, k * SUBURB_GAP, end, k * SUBURB_GAP]); out.push([k * SUBURB_GAP, 0, k * SUBURB_GAP, end]); }
-  return out;
-})();
-// Downtown: a 6 by 6 grid of city streets 120 m apart (Main St and the rest east-west, Broadway and the rest
-// north-south), flat, lined with office blocks and storefronts. Gino's third shop is on Main St. Built like Maple Grove.
+const MG_PARK = {x0: 300, y0: 300, x1: 500, y1: 500}, MG_SCHOOL = {x0: 0, y0: 300, x1: 200, y1: 400};
+// In the park: the pond (solid: a low stone rim), the gravel paths in to it and round it, the playground's sand, the
+// ball field's infield; behind the school, its soccer field (lines painted on the grass); the church's parking lot
+const MG_POND = {x: 432, y: 438, r: 30}, MG_PLAY = {x: 345, y: 345, r: 11}, MG_DIAMOND = {x: 458, y: 350};
+const MG_PATHS = [[[300, 352], [404, 410]], [[402, 300], [414, 404]], [[300, 470], [398, 452]], [[500, 392], [462, 424]], [[468, 500], [450, 470]]];
+const MG_FIELD = {x0: 34, y0: 352, x1: 166, y1: 394}, MG_CHURCH_LOT = {x0: 362, y0: 110, x1: 392, y1: 152};
+const MG_LINES = townStreets([
+  ['Maple St', [[0, 0], [500, 0]]], ['Oak St', [[0, 100], [500, 100]]], ['Elm St', [[0, 200], [500, 200]]],
+  ['Birch St', [[0, 300], [500, 300]]], ['Cedar St', [[0, 400], [300, 400]]], ['Pine St', [[0, 500], [500, 500]]],
+  ['1st Ave', [[0, 0], [0, 500]]], ['2nd Ave', [[100, 0], [100, 300]]], ['2nd Ave', [[100, 400], [100, 500]]],
+  ['Grove Ln', [[200, 0], [218, 40], [236, 100], [230, 152], [200, 200]], {curve: true}], ['3rd Ave', [[200, 200], [200, 500]]],
+  ['4th Ave', [[300, 0], [300, 500]]], ['5th Ave', [[400, 0], [400, 300]]], ['6th Ave', [[500, 0], [500, 500]]],
+  ['Orchard Cres', [[500, 35], [538, 58], [566, 120], [560, 200], [530, 262], [500, 285]], {curve: true}],
+  ['Finch Ct', [[350, 0], [346, -36], [356, -64]], {curve: true, bulb: true}],
+  ['Robin Ct', [[150, 500], [154, 536], [146, 562]], {curve: true, bulb: true}],
+  ['Wren Ct', [[0, 350], [-36, 354], [-64, 344]], {curve: true, bulb: true}],
+], 4);
+const SUBURB_SEGS = townSegs(MG_LINES);
+// Downtown: a grid of city streets 120 m apart (Water St to King St east-west, Broadway to Bridge St north-south),
+// flat, with Commerce Ave cutting across it on the diagonal from Union St and Broadway to King St and Bank St. City Hall
+// stands on its plaza on Water St, Union Square is a park, and traffic lights work the four-way junctions. Built like
+// Maple Grove.
 const CITY_N = 6, CITY_GAP = 120;
 const CITY_H = ['Water St', 'Market St', 'Main St', 'Union St', 'Grand St', 'King St'];
 const CITY_V = ['Broadway', 'Park Ave', 'Bank St', 'Court St', 'Mill St', 'Bridge St'];
-const CITY_SEGS = (() => {
-  const out = [], end = (CITY_N - 1) * CITY_GAP;
-  for (let k = 0; k < CITY_N; k++) { out.push([0, k * CITY_GAP, end, k * CITY_GAP]); out.push([k * CITY_GAP, 0, k * CITY_GAP, end]); }
-  return out;
-})();
+const CITY_LINES = townStreets([
+  ...CITY_H.map((n, k) => [n, [[0, k * CITY_GAP], [600, k * CITY_GAP]]]), ...CITY_V.map((n, k) => [n, [[k * CITY_GAP, 0], [k * CITY_GAP, 600]]]),
+  ['Commerce Ave', [[0, 360], [120, 480], [240, 600]]],
+], 5);
+const CITY_SEGS = townSegs(CITY_LINES);
+const CITY_PLAZA = {x0: 0, y0: 0, x1: 120, y1: 120}, CITY_PARK = {x0: 360, y0: 360, x1: 480, y1: 480};

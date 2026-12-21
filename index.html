@@ -16680,36 +16680,91 @@ buildRoute(CIRCUIT_ROUTE);
 // mile at 805 m, with room to stop after either. A drag event's dist says which (the quarter mile if it has none).
 const STRIP_ROUTE = [[-200, 0], [1600, 0]];
 const QUARTER = 402.3, HALF = 804.7;
-// Maple Grove, a suburb: a 6 by 6 grid of streets 100 m apart (Maple to Pine Street running east-west, 1st to 6th
-// Avenue north-south), with narrower roads, sidewalks and houses. Its roads are a network, not a loop, so it fills SEGS
-// directly; anything that needs a distance along a route (laps, the AI) is not used here.
+// The towns' streets (2026-12-20, "make them more complex and lively than just a grid"): each street is a polyline,
+// a straight one by its two ends, a curving one by control points smoothed with Catmull-Rom (`curve`), a cul-de-sac
+// ending in a turning circle (`bulb`: a ring of road round a grass island, like Willow Bend's). `townStreets` turns the
+// list into lines ({name, pl, ring}); `townSegs` into the [ax, ay, bx, by] pieces buildNetwork wants. Town life (365)
+// drives the lines, the road raster (150) paints from the pieces by distance, so curves and junctions come out clean.
+function crPoints(pts, step) {   // a Catmull-Rom curve through the points, a point every `step` meters or so
+  const n = pts.length, pl = [];
+  const P = i => i < 0 ? [2 * pts[0][0] - pts[1][0], 2 * pts[0][1] - pts[1][1]] : i >= n ? [2 * pts[n - 1][0] - pts[n - 2][0], 2 * pts[n - 1][1] - pts[n - 2][1]] : pts[i];
+  const cr = (p0, p1, p2, p3, t) => { const t2 = t * t, t3 = t2 * t, f = k => 0.5 * (2 * p1[k] + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2 + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3); return [f(0), f(1)]; };
+  for (let i = 0; i < n - 1; i++) {
+    const b = P(i), c = P(i + 1), k = Math.max(2, Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) / step));
+    for (let j = 0; j < k; j++) pl.push(cr(P(i - 1), b, c, P(i + 2), j / k));
+  }
+  pl.push(pts[n - 1]);
+  return pl;
+}
+function townStreets(defs, rw) {
+  return defs.map(([name, pts, o = {}]) => {
+    const pl = o.curve ? crPoints(pts, 5) : pts.map(p => p.slice());
+    let ring = null;
+    if (o.bulb) {   // the turning circle: its center line a ring through the street's end, the road reaching rw + 8 m out
+      const p = pl[pl.length - 1], q = pl[pl.length - 2], dx = p[0] - q[0], dy = p[1] - q[1], d = Math.hypot(dx, dy), R = 8;
+      const cx = p[0] + dx / d * R, cy = p[1] + dy / d * R, a0 = Math.atan2(-dy, -dx);
+      ring = {cx, cy, R, pts: []};
+      for (let k = 0; k <= 24; k++) { const a = a0 + k / 24 * Math.PI * 2; ring.pts.push([cx + Math.cos(a) * R, cy + Math.sin(a) * R]); }
+    }
+    return {name, pl, ring, rw};
+  });
+}
+const townSegs = lines => {
+  const out = [];
+  lines.forEach((L, li) => {   // (the fifth number: which street a piece belongs to, for the road raster's rounded corners)
+    for (let i = 0; i + 1 < L.pl.length; i++) out.push([...L.pl[i], ...L.pl[i + 1], li]);
+    if (L.ring) for (let i = 0; i + 1 < L.ring.pts.length; i++) out.push([...L.ring.pts[i], ...L.ring.pts[i + 1], li]);
+  });
+  return out;
+};
+// Maple Grove, a suburb: the old grid of streets 100 m apart (Maple to Pine Street east-west, 1st to 6th Avenue
+// north-south) broken up: Grove Lane curves where 3rd Avenue's north end was, 2nd Avenue stops at the school's block,
+// 5th Avenue and Cedar Street stop at Maple Grove Park (a 200 m square with a pond), Orchard Crescent swings out east
+// of 6th Avenue past the soccer field, and three cul-de-sacs (Finch, Robin and Wren Court) run off the edges. Narrow
+// roads with sidewalks and houses. A network, not a loop: it fills SEGS directly.
 const SUBURB_N = 6, SUBURB_GAP = 100;
 const H_STREETS = ['Maple St', 'Oak St', 'Elm St', 'Birch St', 'Cedar St', 'Pine St'];
 const V_STREETS = ['1st Ave', '2nd Ave', '3rd Ave', '4th Ave', '5th Ave', '6th Ave'];
 function buildNetwork(segs) {
   SEGS.length = 0; ROUTE_LEN = 0;
-  for (const [ax, ay, bx, by] of segs) {
+  for (const [ax, ay, bx, by, li] of segs) {
     const len = Math.hypot(bx - ax, by - ay);
-    SEGS.push({ax, ay, bx, by, len, u0: ROUTE_LEN, dx: (bx - ax) / len, dy: (by - ay) / len});
+    SEGS.push({ax, ay, bx, by, len, u0: ROUTE_LEN, dx: (bx - ax) / len, dy: (by - ay) / len, li: li === undefined ? -1 : li});
     ROUTE_LEN += len;
   }
   ROUTE = [[segs[0][0], segs[0][1]], [segs[0][2], segs[0][3]]];   // the first street, for the starting heading
 }
-const SUBURB_SEGS = (() => {
-  const out = [], end = (SUBURB_N - 1) * SUBURB_GAP;
-  for (let k = 0; k < SUBURB_N; k++) { out.push([0, k * SUBURB_GAP, end, k * SUBURB_GAP]); out.push([k * SUBURB_GAP, 0, k * SUBURB_GAP, end]); }
-  return out;
-})();
-// Downtown: a 6 by 6 grid of city streets 120 m apart (Main St and the rest east-west, Broadway and the rest
-// north-south), flat, lined with office blocks and storefronts. Gino's third shop is on Main St. Built like Maple Grove.
+const MG_PARK = {x0: 300, y0: 300, x1: 500, y1: 500}, MG_SCHOOL = {x0: 0, y0: 300, x1: 200, y1: 400};
+// In the park: the pond (solid: a low stone rim), the gravel paths in to it and round it, the playground's sand, the
+// ball field's infield; behind the school, its soccer field (lines painted on the grass); the church's parking lot
+const MG_POND = {x: 432, y: 438, r: 30}, MG_PLAY = {x: 345, y: 345, r: 11}, MG_DIAMOND = {x: 458, y: 350};
+const MG_PATHS = [[[300, 352], [404, 410]], [[402, 300], [414, 404]], [[300, 470], [398, 452]], [[500, 392], [462, 424]], [[468, 500], [450, 470]]];
+const MG_FIELD = {x0: 34, y0: 352, x1: 166, y1: 394}, MG_CHURCH_LOT = {x0: 362, y0: 110, x1: 392, y1: 152};
+const MG_LINES = townStreets([
+  ['Maple St', [[0, 0], [500, 0]]], ['Oak St', [[0, 100], [500, 100]]], ['Elm St', [[0, 200], [500, 200]]],
+  ['Birch St', [[0, 300], [500, 300]]], ['Cedar St', [[0, 400], [300, 400]]], ['Pine St', [[0, 500], [500, 500]]],
+  ['1st Ave', [[0, 0], [0, 500]]], ['2nd Ave', [[100, 0], [100, 300]]], ['2nd Ave', [[100, 400], [100, 500]]],
+  ['Grove Ln', [[200, 0], [218, 40], [236, 100], [230, 152], [200, 200]], {curve: true}], ['3rd Ave', [[200, 200], [200, 500]]],
+  ['4th Ave', [[300, 0], [300, 500]]], ['5th Ave', [[400, 0], [400, 300]]], ['6th Ave', [[500, 0], [500, 500]]],
+  ['Orchard Cres', [[500, 35], [538, 58], [566, 120], [560, 200], [530, 262], [500, 285]], {curve: true}],
+  ['Finch Ct', [[350, 0], [346, -36], [356, -64]], {curve: true, bulb: true}],
+  ['Robin Ct', [[150, 500], [154, 536], [146, 562]], {curve: true, bulb: true}],
+  ['Wren Ct', [[0, 350], [-36, 354], [-64, 344]], {curve: true, bulb: true}],
+], 4);
+const SUBURB_SEGS = townSegs(MG_LINES);
+// Downtown: a grid of city streets 120 m apart (Water St to King St east-west, Broadway to Bridge St north-south),
+// flat, with Commerce Ave cutting across it on the diagonal from Union St and Broadway to King St and Bank St. City Hall
+// stands on its plaza on Water St, Union Square is a park, and traffic lights work the four-way junctions. Built like
+// Maple Grove.
 const CITY_N = 6, CITY_GAP = 120;
 const CITY_H = ['Water St', 'Market St', 'Main St', 'Union St', 'Grand St', 'King St'];
 const CITY_V = ['Broadway', 'Park Ave', 'Bank St', 'Court St', 'Mill St', 'Bridge St'];
-const CITY_SEGS = (() => {
-  const out = [], end = (CITY_N - 1) * CITY_GAP;
-  for (let k = 0; k < CITY_N; k++) { out.push([0, k * CITY_GAP, end, k * CITY_GAP]); out.push([k * CITY_GAP, 0, k * CITY_GAP, end]); }
-  return out;
-})();
+const CITY_LINES = townStreets([
+  ...CITY_H.map((n, k) => [n, [[0, k * CITY_GAP], [600, k * CITY_GAP]]]), ...CITY_V.map((n, k) => [n, [[k * CITY_GAP, 0], [k * CITY_GAP, 600]]]),
+  ['Commerce Ave', [[0, 360], [120, 480], [240, 600]]],
+], 5);
+const CITY_SEGS = townSegs(CITY_LINES);
+const CITY_PLAZA = {x0: 0, y0: 0, x1: 120, y1: 120}, CITY_PARK = {x0: 360, y0: 360, x1: 480, y1: 480};
 /* ---------- Willow Bend: a winding subdivision ---------- */
 // A newer suburb, laid out the way real subdivisions are: a loop road (Willow Bend Dr) with a street across the middle
 // (Heron Way), a connector (Quail Run), cul-de-sacs off them each ending in a turning circle round a planted island, and an
@@ -16986,7 +17041,7 @@ function newState() {
     elapsed: 0, lap: 0, lapStart: 0, best: null, lastU: 0, reds: 0, corners: 0, crashes: 0, stalls: 0, grinds: 0, offT: 0, grinding: false, grindT: 0,
     cornerDone: ROUTE.map(() => false),
     traffic: makeTraffic(0),
-    city: MAP_KIND === 'lot' || MAP_KIND === 'city' || isNightMap() ? [] : MAP_KIND === 'world' ? worldTrees() : MAP_KIND === 'suburb' ? suburbTrees() : MAP_KIND === 'willow' ? willowTrees() : makeCity()
+    city: MAP_KIND === 'lot' || isNightMap() ? [] : MAP_KIND === 'city' ? cityTrees() : MAP_KIND === 'world' ? worldTrees() : MAP_KIND === 'suburb' ? suburbTrees() : MAP_KIND === 'willow' ? willowTrees() : makeCity()
   };
 }
 let S = newState();
@@ -20375,9 +20430,10 @@ function physics(dt) {
   if (isOvalMap()) ovalWalls(dt);
   if (isNotchMap()) notchRailStep(dt);   // Old Notch Road's guard rails
   if (isWillow()) willowStep(dt);   // Willow Bend's houses, fences, trees and parked cars
+  if (MAP_KIND === 'suburb' || MAP_KIND === 'city') solidStep(townSolids(MAP_KIND).grid);   // the towns' houses, buildings, trees and the pond (330)
   if (isNightMap()) nightWalls(dt);
   // The lot is all pavement, so nothing on it is off the road. The circuit keeps its grass.
-  const lotOpen = MAP_KIND === 'lot' || isOvalMap() || isNightMap();   // (the speedway is walled in and paved)
+  const lotOpen = MAP_KIND === 'lot' || MAP_KIND === 'city' || isOvalMap() || isNightMap();   // (the speedway is walled in and paved; Downtown is paved to the walls)
   const d = lotOpen || (MAP_KIND === 'link' || MAP_KIND === 'world') && padAt(S.x + GOX, S.y + GOY) ? 0 : distToRoad(S.x, S.y);   // (the story's paved lots, 408)
   S.off = !lotOpen && d > CFG.RW && !(MAP_KIND === 'airfield' && airfieldPaved(S.x, S.y));   // the airfield's runway, taxiways and aprons are pavement
   if (S.off && S.started) S.offT += dt;
@@ -20644,13 +20700,7 @@ function camSpotFree(x, y, refZ) {
     // on the road's own level, never down below a raised road or out behind a barrier
     if (nightClear(x, y) > -1.2 || Math.abs(elev(x, y) - refZ) > 1.5) return false;
   } else if (distToRoad(x, y) <= CFG.RW + 1) return false;
-  if (MAP_KIND === 'city') {
-    for (const b of CITY.buildings) if (Math.abs(x - b.x) < b.w / 2 + 2 && Math.abs(y - b.y) < b.d / 2 + 2) return false;
-    if (Math.hypot(x - CITY.shop.x, y - CITY.shop.y) < 24) return false;
-  } else if (MAP_KIND === 'suburb') {
-    for (const h of SUBURB.houses) if (Math.hypot(x - h.x, y - h.y) < 11) return false;
-    if (Math.hypot(x - SUBURB.shop.x, y - SUBURB.shop.y) < 22) return false;
-  } else if (MAP_KIND === 'willow') {
+  if (MAP_KIND === 'city' || MAP_KIND === 'suburb') { if (townBlocked(MAP_KIND, x, y, 2)) return false; } else if (MAP_KIND === 'willow') {
     for (const h of willowData().houses) if (Math.hypot(x - h.x, y - h.y) < h.rad + 2) return false;
   } else if (isNightMap() && NIGHT) {
     for (const b of NIGHT.buildings) {   // each block is a box: w along its heading, d across it
@@ -20938,6 +20988,7 @@ function drawTodGrade() {
   if (isDark()) drawHeadBeams(true);   // a warm fill in the beams
   drawWindowLights();   // lit windows in the towns (366)
   slampGlows();         // and the street lamps' heads
+  townSignalGlows();    // and Downtown's traffic lights (330)
   drawLampQueue();   // the lamps themselves glow over the grade
 }
 // One straight piece of road: sidewalks, asphalt, curb lines, center dashes and a stop bar at the next signal.
@@ -22708,7 +22759,7 @@ function alpineGround(g, wx, wy) {
   const h = g + 2.5 * (Math.sin(wx * 0.11 + 2 * Math.sin(wy * 0.07)) + Math.sin(wy * 0.13 - wx * 0.05));
   return h > 21 ? ALP[9] : ALP[Math.round(clamp((h - 3) / 13, 0, 1) * 8)];   // (the hills here run from about -36 to +36 m)
 }
-const TERRAIN_PAL = {0: [74, 106, 48], 1: [52, 50, 46], 2: [120, 116, 108], 3: [233, 228, 214], 4: [216, 201, 142], 5: [234, 226, 207], 6: [150, 112, 72], 7: [112, 82, 52],
+const TERRAIN_PAL = {25: [74, 106, 48], 21: [52, 86, 98], 22: [186, 156, 112], 23: [148, 138, 126], 24: [168, 158, 138], 0: [74, 106, 48], 1: [52, 50, 46], 2: [120, 116, 108], 3: [233, 228, 214], 4: [216, 201, 142], 5: [234, 226, 207], 6: [150, 112, 72], 7: [112, 82, 52],
   8: [96, 136, 60], 9: [88, 86, 82], 10: [158, 154, 146], 11: [66, 66, 68],
   12: [140, 140, 136], 13: [158, 156, 150], 14: [112, 136, 74], 15: [100, 124, 66], 16: [62, 62, 64], 17: [228, 188, 58], 18: [226, 184, 54], 19: [122, 114, 100]};   // 18-19: Old Notch Road's double yellow line and gravel shoulders   // 12-17: the airfield's runway, apron, grass stripes, taxiway and its yellow paint   // 8-11: the speedway's light mowing stripes, apron, concrete and parking lot   // 6, 7: the dirt course and its berms
 let NOTCH_PRIO = null;
@@ -22742,6 +22793,7 @@ function buildRoadMap() {
     for (let k = 0; k < D.length; k++) { const d = D[k]; RM.d[k] = d < W ? 1 : d < W + 0.5 ? 2 : d < W + WB_WALK - 1.5 ? 0 : d < W + WB_WALK ? 2 : 0; }
     return;
   }
+  if (MAP_KIND === 'suburb' || MAP_KIND === 'city') { townRoadMap(); return; }
   const W = CFG.RW, SW = W + 2.2;
   const nightMap = isNightMap(), notch = isNotchMap();
   NOTCH_PRIO = notch ? {0: 0, 19: 1, 1: 2, 3: 3, 18: 4} : null;
@@ -22782,6 +22834,72 @@ function buildRoadMap() {
       if (i >= 0 && j >= 0 && i < RM.w && j < RM.h && RM.d[j * RM.w + i] !== 1) RM.d[j * RM.w + i] = Math.abs(o) > q.hw - 0.25 ? 3 : 1;
     }
   }
+}
+// Maple Grove and Downtown (2026-12-20): each cell by its distance to the nearest street, with the two nearest streets'
+// distances blended where they meet (a smooth minimum), so every corner has a rounded curb; asphalt, a white edge line,
+// the sidewalk (Downtown is paved right to the buildings; Union Square is grass), and Downtown's crosswalks and stop
+// bars at the junctions with traffic lights
+function townRoadMap() {
+  const W = CFG.RW, city = MAP_KIND === 'city', M = W + 8, R = RM.R, n = RM.w * RM.h;
+  const D1 = new Float32Array(n).fill(99), D2 = new Float32Array(n).fill(99), L1 = new Int16Array(n).fill(-2);
+  for (const g of SEGS) {
+    const i0 = Math.max(0, Math.floor((Math.min(g.ax, g.bx) - M - RM.ox) / R)), i1 = Math.min(RM.w - 1, Math.floor((Math.max(g.ax, g.bx) + M - RM.ox) / R));
+    const j0 = Math.max(0, Math.floor((Math.min(g.ay, g.by) - M - RM.oy) / R)), j1 = Math.min(RM.h - 1, Math.floor((Math.max(g.ay, g.by) + M - RM.oy) / R));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const d = segDist(RM.ox + (i + 0.5) * R, RM.oy + (j + 0.5) * R, g.ax, g.ay, g.bx, g.by), k = j * RM.w + i;
+      if (g.li === L1[k]) { if (d < D1[k]) D1[k] = d; }
+      else if (d < D1[k]) { if (L1[k] !== -2) D2[k] = D1[k]; D1[k] = d; L1[k] = g.li; }
+      else if (d < D2[k]) D2[k] = d;
+    }
+  }
+  const K = city ? 7 : 6, P = city ? CITY_PARK : null;
+  for (let k = 0; k < n; k++) {
+    const a = D1[k], b = D2[k], h = Math.max(K - Math.abs(a - b), 0) / K, d = Math.min(a, b) - h * h * K * 0.25;
+    let v = d < W - 0.25 ? 1 : d < W ? 3 : city ? 2 : d < W + 2.2 ? 2 : 0;
+    if (d > W + (city ? 4 : 2.4)) {   // off the street: a town's own grounds
+      const x = RM.ox + (k % RM.w + 0.5) * R, y = RM.oy + (Math.floor(k / RM.w) + 0.5) * R;
+      if (city) {   // Union Square's lawn with paths in from the corners and round the monument; City Hall's plaza in pavers
+        if (inRect(P, x, y)) {
+          const cx = x - 420, cy = y - 420, r = Math.hypot(cx, cy);
+          v = r < 4 || Math.abs(r - 13) < 1.6 || Math.abs(Math.abs(cx) - Math.abs(cy)) < 1.4 || Math.abs(r - 26) < 1 ? 24 : 25;   // (25: grass that Downtown's paved default leaves alone)
+        } else if (inRect(CITY_PLAZA, x, y) && y < 64) v = 23;
+      } else v = mgGround(x, y, v);
+    }
+    RM.d[k] = v;
+  }
+  if (city) for (const q of CITY_SIGNALS) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    // each approach: a zebra crosswalk just outside the junction, and a stop bar across the lane coming in
+    for (let a = W + 1; a <= W + 6; a += R) for (let c = -W; c <= W; c += R / 2) {
+      const x = q.x + dx * a + dy * c, y = q.y + dy * a - dx * c, i = Math.floor((x - RM.ox) / R), j = Math.floor((y - RM.oy) / R);
+      if (i < 0 || j < 0 || i >= RM.w || j >= RM.h) continue;
+      const k = j * RM.w + i;
+      if (a <= W + 4.2 && Math.abs(c) < W - 0.5 && Math.floor((c + 20) / 0.75) % 2 === 0 && RM.d[k] === 1) RM.d[k] = 3;
+      if (a >= W + 5 && a <= W + 5.5 && c > 0.2 && c < W - 0.3) RM.d[k] = 3;
+    }
+  }
+}
+// Maple Grove's grounds off the streets (palette 21 water, 22 sand and infield, 24 gravel path, 3 white lines, 1 asphalt)
+function mgGround(x, y, v) {
+  if (inRect(MG_PARK, x, y)) {
+    const pr = Math.hypot(x - MG_POND.x, y - MG_POND.y), a = Math.atan2(y - MG_POND.y, x - MG_POND.x), edge = MG_POND.r + 2.2 * Math.sin(a * 3 + 1) + 1.2 * Math.sin(a * 5);
+    if (pr < edge) return 21;
+    if (pr < edge + 1.2) return 2;   // the stone rim
+    if (Math.abs(pr - MG_POND.r - 6) < 1.1) return 24;   // the path round the pond
+    for (const [a, b] of MG_PATHS) if (segDist(x, y, a[0], a[1], b[0], b[1]) < 1.2) return 24;
+    if (Math.hypot(x - MG_PLAY.x, y - MG_PLAY.y) < MG_PLAY.r) return 22;
+    const dx = x - MG_DIAMOND.x, dy = y - MG_DIAMOND.y, m = Math.abs(dx) + Math.abs(dy);   // (home plate at the south corner)
+    if ((m > 10.5 && m < 14 && dy > -14) || Math.hypot(dx, dy) < 2.2 || Math.hypot(dx, dy - 14) < 3) return 22;
+    return v;
+  }
+  if (inRect(MG_FIELD, x, y, 0.3)) {   // the soccer field's lines: the touchlines, halfway line, center circle and boxes
+    const F = MG_FIELD, cx = (F.x0 + F.x1) / 2, cy = (F.y0 + F.y1) / 2, L = 0.28;
+    const near = (a, b) => Math.abs(a - b) < L;
+    if (near(x, F.x0) || near(x, F.x1) || near(y, F.y0) || near(y, F.y1) || near(x, cx) || Math.abs(Math.hypot(x - cx, y - cy) - 7) < L) return 3;
+    for (const gx of [F.x0, F.x1]) { const ux = Math.abs(x - gx); if ((near(ux, 14) && Math.abs(y - cy) < 12) || (ux < 14 && near(Math.abs(y - cy), 12))) return 3; }
+    return v;
+  }
+  if (inRect(MG_CHURCH_LOT, x, y)) return Math.abs(((y - MG_CHURCH_LOT.y0) % 5.2) - 0.1) < 0.2 && x > MG_CHURCH_LOT.x0 + 1 && x < MG_CHURCH_LOT.x1 - 6 ? 3 : 1;
+  return v;
 }
 function surfaceAt(x, y) {
   if (MAP_KIND === 'world' || MAP_KIND === 'link') return worldSurface(x, y);
@@ -26443,20 +26561,14 @@ function glsBuild(snow, low) {
   if (isTrailMap()) glsTrail(B);
   // The towns reuse their own box drawing: drawBox and drawBoxNow hand their boxes to the builder while GLS_REC is set
   GLS_REC = B.box;
-  if (MAP_KIND === 'suburb') {
-    for (const h of SUBURB.houses) { B.obj(h.x, h.y, low ? 140 : 300); drawHouse(h, h.col, h.roof, h.garage); }
-    B.obj(SUBURB.shop.x, SUBURB.shop.y, 399); drawShop(SUBURB.shop);
-  }
+  if (MAP_KIND === 'suburb') suburbBake(B, low);
   if (MAP_KIND === 'willow') {
     const D = willowData();
     for (const h of D.houses) { B.obj(h.x, h.y, low ? 150 : 320); drawWillowHouse(h); }
     for (const e of D.extras) { if (LOC && e.kind === 'closed') continue; B.obj(e.x, e.y, 300); drawWillowExtra(e); }
   }
   if (MAP_KIND === 'world') worldBake(B, low);   // the open world: each region's houses and rocks
-  if (MAP_KIND === 'city') {
-    for (const b of CITY.buildings) { B.obj(b.x, b.y, low ? 200 : 399); drawOffice(b); }
-    B.obj(CITY.shop.x, CITY.shop.y, 399); drawShop(CITY.shop);
-  }
+  if (MAP_KIND === 'city') cityBake(B, low);
   GLS_REC = null;
   GLS.chunks = [...B.chunks.values()];
   for (const c of GLS.chunks) glsUpload(c);
@@ -26862,6 +26974,7 @@ function draw(dt) {
   if (MAP_KIND === 'suburb' && !glS) addSuburbItems(items, dist);
   if (MAP_KIND === 'willow') addWillowItems(items, dist, glS);
   if (MAP_KIND === 'city' && !glS) addCityItems(items, dist);
+  if (MAP_KIND === 'city' && !SHOWCASE) citySignalItems(items, dist);   // the traffic lights change, so they are drawn each frame
   if (isNightMap()) addNightItems(items, dist, glS);
   if (isTrailMap()) addTrailItems(items, dist, glS);
   const treeFar = LOWG() ? 150 : 260, cfx = Math.cos(CAMYAW), cfy = Math.sin(CAMYAW);
@@ -28777,6 +28890,7 @@ function frameBody(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   s3ClockTick(dt);   // the story's clock (408): the time of day moves on
+  if (!PAUSED) SIG.t += dt;   // Downtown's traffic lights (330)
   if (GW.on) { gwFrame(dt); updateAudio(); return; }   // (audio too, so a drive's engine winds down behind a room)   // the walk-around garage (407) has the screen
   vHoldStep(performance.now());
   if (WK.on) { if (!PAUSED) wkStep(dt); }   // on foot (409-walk.js): the parked car waits
@@ -30119,96 +30233,692 @@ function mixHex(a, b, t) {
   return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join('');
 }
 
-/* ---------- Downtown: office blocks, storefronts and Gino's third shop ---------- */
-// Buildings stand along the east-west streets, two to each side of every block, set back behind the sidewalk (front
-// face 9 m from the middle of the street), 10 to 52 m tall with a dark shopfront at street level and window bands up
-// the front. Each carries a road frame like a Maple Grove house (see atRoad), so deliveries can find its door.
-const CITY = (() => {
-  const rnd = seeded(9191), walls = ['#8a8f96', '#b9b4a8', '#6e7782', '#a89a86', '#c9c4b8', '#7a6a5a', '#9fa9b4', '#5e6670', '#b0a48e', '#d8d3c6'];
-  const shopC = {x: 300, y: 2 * CITY_GAP}, buildings = [];
-  for (let k = 0; k < CITY_N; k++) for (let b = 0; b < CITY_N - 1; b++) for (const [u0, u1] of [[12, 58], [62, 108]]) for (const side of [1, -1]) {
-    const line = k * CITY_GAP, a = b * CITY_GAP + (u0 + u1) / 2, w = u1 - u0;
-    const dx = side, dy = 0, rx = -dy, ry = dx;   // facing the street: the frame runs so the building is on the +r side
-    const depth = 24 + rnd() * 14, off = 9 + depth / 2, cx = side > 0 ? a : a, x = cx + rx * off, y = line + ry * off;
-    if (Math.abs(a - shopC.x) < 40 && Math.abs(line - shopC.y) < 1 && side > 0) continue;   // Gino's lot
-    if (y < -60 || y > (CITY_N - 1) * CITY_GAP + 60) continue;
-    const num = Math.round(a / 2) * 2 + (side > 0 ? 1 : 0);
-    buildings.push({x, y, dx, dy, w, d: depth, h: 10 + Math.floor(rnd() * 15) * 3, col: walls[Math.floor(rnd() * walls.length)],
-      addr: `${num} ${CITY_H[k]}`, road: {cx: a, cy: line, dx, dy, rx, ry}});
+/* ---------- Downtown: office blocks, storefronts, landmarks, Union Square, the traffic lights; town helpers ---------- */
+// Rebuilt 2026-12-20 ("make them more complex and lively than just a grid"). The streets are in 040 (CITY_LINES, with
+// Commerce Ave on the diagonal). Buildings now front every street, not only the east-west ones, and come in kinds:
+// glass towers with a setback crown, offices with window bands, brick walk-ups with a cornice (some with a water tank or
+// a fire escape), two- and three-story shop rows with awnings and signs, and parking garages. Landmarks stand where the
+// pizza jobs always sent you: City Hall on its plaza (Water St), the Grand Theater, Firehouse No. 3, Mercy Hospital,
+// WKRP's studio and mast, the Hotel Royale. Each building carries a road frame like a Maple Grove house (see atRoad),
+// so deliveries find its door.
+
+// ---- Shared by the towns (Maple Grove's file uses these too)
+// A point along a street line, by distance along it: {x, y, dx, dy}
+function tlinePt(L, u) {
+  const pl = L.pl;
+  if (!L.cum) { L.cum = [0]; for (let i = 1; i < pl.length; i++) L.cum.push(L.cum[i - 1] + Math.hypot(pl[i][0] - pl[i - 1][0], pl[i][1] - pl[i - 1][1])); L.len = L.cum[L.cum.length - 1]; }
+  let i = 0; while (i < pl.length - 2 && L.cum[i + 1] < u) i++;
+  const a = pl[i], b = pl[i + 1], l = L.cum[i + 1] - L.cum[i] || 1, t = clamp((u - L.cum[i]) / l, 0, 1);
+  return {x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t, dx: (b[0] - a[0]) / l, dy: (b[1] - a[1]) / l};
+}
+const tlineLen = L => (tlinePt(L, 0), L.len);
+// The nearest street piece's distance from a point
+function townClear(segs, x, y) { let d = 1e9; for (const s of segs) { const e = segDist(x, y, s[0], s[1], s[2], s[3]); if (e < d) d = e; } return d; }
+// Do two footprints overlap (with a margin)? Each {x, y, dx, dy, hw (along d), hd (across)}: separating axes
+function footHit(a, b, m) {
+  const ax = [[a.dx, a.dy], [-a.dy, a.dx]], bx = [[b.dx, b.dy], [-b.dy, b.dx]], tx = b.x - a.x, ty = b.y - a.y;
+  for (const [nx, ny] of ax.concat(bx)) {
+    const ra = (a.hw + m) * Math.abs(nx * a.dx + ny * a.dy) + (a.hd + m) * Math.abs(-nx * a.dy + ny * a.dx);
+    const rb = (b.hw + m) * Math.abs(nx * b.dx + ny * b.dy) + (b.hd + m) * Math.abs(-nx * b.dy + ny * b.dx);
+    if (Math.abs(tx * nx + ty * ny) > ra + rb) return false;
   }
-  const shop = {x: shopC.x, y: shopC.y + 17.5, dx: 1, dy: 0, road: {cx: shopC.x, cy: shopC.y, dx: 1, dy: 0, rx: 0, ry: 1}};
-  return {buildings, shop, n: CITY_N, gap: CITY_GAP};
+  return true;
+}
+// A footprint's corners and edge middles, for the clearance test against the streets
+function footPts(f) {
+  const out = [];
+  for (const su of [-1, 0, 1]) for (const sv of [-1, 0, 1]) out.push([f.x + f.dx * su * f.hw - f.dy * sv * f.hd, f.y + f.dy * su * f.hw + f.dx * sv * f.hd]);
+  return out;
+}
+const inRect = (r, x, y, m = 0) => x > r.x0 - m && x < r.x1 + m && y > r.y0 - m && y < r.y1 + m;
+// Solid things in a town, in the town's own frame (houses, buildings, landmarks, tree trunks), filed in 16 m cells: for
+// driving (`solidStep`, from physics), walking (409) and the trackside camera. Each is {x, y, hx, hy, rects, what} or a
+// trunk {x, y, r, what: 'tree'}.
+const TOWN_SOLID = {};
+function townSolids(kind) {
+  if (TOWN_SOLID[kind]) return TOWN_SOLID[kind];
+  const list = [], grid = new Map();
+  const put = o => {
+    const R = o.r !== undefined ? o.r + 1 : Math.max(...o.rects.map(([u0, u1, v0, v1]) => Math.max(Math.hypot(u0, v0), Math.hypot(u1, v1), Math.hypot(u0, v1), Math.hypot(u1, v0)))) + 1;
+    o.rad = R; list.push(o);
+    for (let i = Math.floor((o.x - R) / 16); i <= Math.floor((o.x + R) / 16); i++) for (let j = Math.floor((o.y - R) / 16); j <= Math.floor((o.y + R) / 16); j++) {
+      const k = i + ',' + j; let L = grid.get(k); if (!L) grid.set(k, L = []); L.push(o);
+    }
+  };
+  if (kind === 'city') {
+    for (const b of CITY.buildings) put({x: b.x, y: b.y, hx: b.dx, hy: b.dy, rects: [[-b.w / 2, b.w / 2, -b.d / 2 - 0.2, b.d / 2]], what: 'house'});
+    for (const s of CITY.sites) if (s.rects) put({x: s.x, y: s.y, hx: s.dx, hy: s.dy, rects: s.rects, what: s.what || 'house'});
+    for (const t of CITY_TREES) put({x: t[0], y: t[1], r: 0.3, what: 'tree'});
+    const sh = CITY.shop; put({x: sh.x, y: sh.y, hx: sh.dx, hy: sh.dy, rects: [[-6, 6, -4.5, 4.5]], what: 'house'});
+  } else {
+    for (const h of SUBURB.houses) put({x: h.x, y: h.y, hx: h.dx, hy: h.dy, rects: houseRects(h), what: 'house'});
+    for (const s of SUBURB.sites) if (s.rects) put({x: s.x, y: s.y, hx: s.dx, hy: s.dy, rects: s.rects, what: s.what || 'house'}); else if (s.r) put({x: s.x, y: s.y, r: s.r, what: s.what});
+    for (const t of mgTreeSpots()) put({x: t[0], y: t[1], r: 0.3, what: 'tree'});
+    const sh = SUBURB.shop; put({x: sh.x, y: sh.y, hx: sh.dx, hy: sh.dy, rects: [[-6, 6, -4.5, 4.5]], what: 'house'});
+  }
+  return (TOWN_SOLID[kind] = {list, grid});
+}
+// Your car against solid things in a cell grid (Willow Bend's and the towns'): two circles along the car, each pushed
+// out of a trunk or the nearest side of a rectangle; the speed going in is taken away with a little bounce, a yaw kick,
+// a clunk and body damage over 1.5 m/s
+function solidStep(grid) {
+  if ((S.hz || 0) > 1.2) return;   // (flying over)
+  const c = Math.cos(S.h), s = Math.sin(S.h);
+  for (const end of [1.55, -1.55]) {
+    const px = S.x + c * end, py = S.y + s * end, list = grid.get(Math.floor(px / 16) + ',' + Math.floor(py / 16));
+    if (!list) continue;
+    for (const o of list) {
+      if (LOC && o.what === 'barricade') continue;   // (in the open world the county roads go on)
+      let nx, ny, over;
+      if (o.r !== undefined) {   // a tree trunk
+        const dx = px - o.x, dy = py - o.y, d = Math.hypot(dx, dy) || 0.01;
+        over = o.r + 0.95 - d; if (over <= 0) continue;
+        nx = dx / d; ny = dy / d;
+      } else {   // rectangles: the nearest point of each, in the thing's own frame
+        const ex = px - o.x, ey = py - o.y, u = ex * o.hx + ey * o.hy, v = -ex * o.hy + ey * o.hx;
+        let bu = 0, bv = 0, bo = -1;
+        for (const r of o.rects) {
+          const u0 = r[0], u1 = r[1], v0 = r[2], v1 = r[3];
+          if (u < u0 - 1 || u > u1 + 1 || v < v0 - 1 || v > v1 + 1) continue;
+          const cu = clamp(u, u0, u1), cv = clamp(v, v0, v1);
+          let lu, lv, ov;
+          if (cu === u && cv === v) {   // the circle's center is inside: out by the nearest side
+            const a = u - u0, b = u1 - u, e = v - v0, f = v1 - v, m = Math.min(a, b, e, f);
+            lu = m === a ? -1 : m === b ? 1 : 0; lv = lu ? 0 : m === e ? -1 : 1; ov = m + 0.95;
+          } else {
+            const d = Math.hypot(u - cu, v - cv); ov = 0.95 - d; if (ov <= 0) continue;
+            lu = (u - cu) / d; lv = (v - cv) / d;
+          }
+          if (ov > bo) { bu = lu; bv = lv; bo = ov; }
+        }
+        if (bo < 0) continue;
+        nx = bu * o.hx - bv * o.hy; ny = bu * o.hy + bv * o.hx; over = bo;
+      }
+      S.x += nx * over; S.y += ny * over;
+      let vx = S.v * c - S.vy * s, vy = S.v * s + S.vy * c;
+      const vn = vx * nx + vy * ny;
+      if (vn < 0) {
+        vx -= 1.2 * vn * nx; vy -= 1.2 * vn * ny;
+        S.r += clamp(end * (nx * s - ny * c) * vn * 0.12, -1.5, 1.5);
+        if (vn < -1.5) { sfx('clunk'); damageBody(-vn * 0.5); if (vn < -6) log(o.what === 'house' ? 'Into the house!' : o.what === 'tree' ? 'Into a tree!' : o.what === 'car' ? 'Into a parked car!' : o.what === 'fence' ? 'Into the fence!' : o.what === 'wall' ? 'Into the wall!' : o.what === 'pond' ? 'Up on the pond\'s stone rim!' : 'Crash!', 'bad'); }
+      }
+      S.v = vx * c + vy * s; S.vy = -vx * s + vy * c; S.ww = S.v;
+    }
+  }
+}
+// Is a spot inside any of a town's solid things (with a margin)? For the trackside camera
+function townBlocked(kind, x, y, m) {
+  const L = townSolids(kind).grid.get(Math.floor(x / 16) + ',' + Math.floor(y / 16));
+  if (L) for (const o of L) {
+    if (o.r !== undefined) { if (Math.hypot(x - o.x, y - o.y) < o.r + m) return true; continue; }
+    const ex = x - o.x, ey = y - o.y, u = ex * o.hx + ey * o.hy, v = -ex * o.hy + ey * o.hx;
+    for (const r of o.rects) if (u > r[0] - m && u < r[1] + m && v > r[2] - m && v < r[3] + m) return true;
+  }
+  return false;
+}
+
+// ---- Downtown
+// The traffic lights: every four-way junction of the grid (not where Commerce Ave crosses). East-west and north-south
+// take turns: green 14 s, yellow 3 s, all red 1 s, offset junction by junction so a car keeping the speed limit meets a
+// green wave down the long streets. SIG.t runs in frameBody.
+const SIG = {t: 0}, CFG_TOWN_RW_CITY = 5;   // (Downtown's street half width, CFG.RW there)
+const CITY_SIGNALS = (() => {
+  const out = [];
+  for (let i = 1; i <= 4; i++) for (let j = 1; j <= 4; j++) { if (i === 1 && j === 4) continue; out.push({x: i * CITY_GAP, y: j * CITY_GAP, off: (i * 4.5 + j * 4.5) % 36}); }
+  return out;
 })();
+// 'g', 'y' or 'r' for a junction's east-west (ew true) or north-south traffic
+function sigState(q, ew) {
+  const t = ((SIG.t + q.off) % 36 + 36) % 36, p = ew ? t : (t + 18) % 36;
+  return p < 14 ? 'g' : p < 17 ? 'y' : 'r';
+}
+const CITY_WALLS = ['#8a8f96', '#b9b4a8', '#6e7782', '#a89a86', '#c9c4b8', '#7a6a5a', '#9fa9b4', '#5e6670', '#b0a48e', '#d8d3c6'];
+const CITY_BRICK = ['#8a4a36', '#9b5a3f', '#7a3e2e', '#a8664a', '#6e4a3a', '#b07a5a', '#8c6a52', '#c9b79a', '#a89a86'];
+const CITY_AWN = ['#2f6b4a', '#a3302a', '#2c4f7a', '#c08a2a', '#6a3a6a', '#3a7a7a', '#7a2a2a', '#2a2a2a'];
+const CITY = (() => {
+  const rnd = seeded(9191), segs = CITY_SEGS, FRONT = 9, buildings = [], sites = [];
+  const shopC = {x: 300, y: 2 * CITY_GAP};
+  const shop = {x: shopC.x, y: shopC.y + 17.5, dx: 1, dy: 0, road: {cx: shopC.x, cy: shopC.y, dx: 1, dy: 0, rx: 0, ry: 1}};
+  const taken = [{x: shop.x, y: shop.y, dx: 1, dy: 0, hw: 14, hd: 9}];   // Gino's lot
+  const keepOut = [CITY_PLAZA, CITY_PARK];
+  // Window rows: bands 1.4 m tall every 3.5 m on glass buildings, every 3.2 m on the brick ones, above the street floor
+  const rows = (z0, dz, h) => { const r = []; for (let z = z0; z < h - 1.5; z += dz) r.push(z); return r; };
+  const add = (b, road, name, u, side) => {
+    b.road = road; b.addr = b.addr || `${Math.round(u / 2) * 2 + (side > 0 ? 1 : 0) + 100} ${name}`;
+    if (!b.rows) b.rows = b.type === 'brick' || b.type === 'shops' ? rows(b.type === 'shops' ? 5.4 : 4.8, 3.2, b.h) : b.type === 'garage' ? [] : rows(5.5, 3.5, b.h);
+    if (b.bays === undefined) b.bays = Math.max(1, Math.round(b.w / 2.6));
+    buildings.push(b); taken.push({x: b.x, y: b.y, dx: b.dx, dy: b.dy, hw: b.w / 2, hd: b.d / 2});
+  };
+  const frame = (cx, cy, dx, dy) => ({cx, cy, dx, dy, rx: -dy, ry: dx});
+  // The landmarks, placed first (x, y the building's center, d its u axis along the street, the street on its -v side)
+  const mark = (type, x, y, dx, dy, w, d, h, col, extra) => {
+    const b = Object.assign({type, x, y, dx, dy, w, d, h, col, land: true}, extra);
+    const rx = -dy, ry = dx, off = d / 2 + FRONT;
+    add(b, frame(x - rx * off, y - ry * off, dx, dy), '', 0, 1);
+  };
+  mark('hall', 60, 82, 1, 0, 64, 38, 16, '#d9d3c3', {addr: 'City Hall, 1 Water St', rows: [4.6, 9.4], bays: 18, pane: 0.55, shopLit: false});
+  mark('theater', 530, 26, 1, 0, 50, 34, 19, '#a8584a', {addr: 'The Grand Theater, 520 Water St', rows: [8, 12, 15.5], bays: 12, pane: 0.5});
+  mark('firehouse', 548, 142, 1, 0, 32, 26, 11, '#8e3a2e', {addr: 'Firehouse No. 3, 548 Market St', rows: [6.6], bays: 8, pane: 0.55, shopLit: false});
+  mark('hospital', 300, 569, -1, 0, 84, 44, 30, '#e6e3da', {addr: 'Mercy Hospital, 300 King St'});
+  mark('radio', 522, 381, 1, 0, 30, 24, 14, '#c9c4b8', {addr: 'WKRP, 522 Union St'});
+  mark('hotel', 380, 263, 1, 0, 34, 28, 42, '#b9a27e', {addr: 'The Hotel Royale, 380 Main St'});
+  // Union Square: a lawn with paths, a monument in the middle, benches round it (its trees are in CITY_TREES)
+  sites.push({kind: 'square', x: 420, y: 420, dx: 1, dy: 0, rects: [[-3, 3, -3, 3]], what: 'wall'});
+  // City Hall's plaza: a fountain and two flagpoles out front (the fountain's basin is solid)
+  sites.push({kind: 'fountain', x: 60, y: 36, dx: 1, dy: 0, rects: [[-5, 5, -5, 5]], what: 'wall'});
+  // The rest: down every street, both sides, buildings of the kind the neighborhood calls for (towers in the middle of
+  // town, brick and shop rows toward the edges), each as wide as the lot allows, never into a cross street
+  const kindAt = (x, y) => {
+    const c = Math.hypot(x - 300, y - 300) / 300, r = rnd();
+    if (c < 0.45) return r < 0.4 ? 'tower' : r < 0.85 ? 'office' : r < 0.93 ? 'brick' : 'garage';
+    if (c < 0.75) return r < 0.12 ? 'tower' : r < 0.45 ? 'office' : r < 0.72 ? 'brick' : r < 0.94 ? 'shops' : 'garage';
+    return r < 0.12 ? 'office' : r < 0.6 ? 'brick' : 'shops';
+  };
+  const sizes = {tower: [26, 42, 22, 32], office: [20, 38, 20, 30], brick: [14, 26, 16, 26], shops: [12, 22, 14, 20], garage: [30, 40, 24, 30]};
+  const fits = f => {
+    for (const p of footPts(f)) { if (townClear(segs, p[0], p[1]) < FRONT - 0.4) return false; for (const r of keepOut) if (inRect(r, p[0], p[1], 2)) return false; }
+    for (const t of taken) if (Math.abs(t.x - f.x) < 80 && Math.abs(t.y - f.y) < 80 && footHit(t, f, 0.3)) return false;
+    return true;
+  };
+  const order = CITY_LINES.map((L, i) => i).sort((a, b) => (CITY_LINES[a].pl[0][1] === CITY_LINES[a].pl[1][1] ? 0 : 1) - (CITY_LINES[b].pl[0][1] === CITY_LINES[b].pl[1][1] ? 0 : 1));
+  for (const li of order) {
+    const L = CITY_LINES[li], len = tlineLen(L);
+    for (const side of [1, -1]) {
+      let u = 2;
+      while (u < len - 8) {
+        const p0 = tlinePt(L, u), type = kindAt(p0.x, p0.y), [w0, w1, d0, d1] = sizes[type];
+        let w = w0 + rnd() * (w1 - w0), d = d0 + rnd() * (d1 - d0), ok = false;
+        for (let k = 0; k < 4 && w >= 10; k++, w *= 0.72) {
+          const p = tlinePt(L, u + w / 2), dx = p.dx * side, dy = p.dy * side, rx = -dy, ry = dx, off = FRONT + d / 2;
+          const f = {x: p.x + rx * off, y: p.y + ry * off, dx, dy, hw: w / 2, hd: d / 2};
+          if (!fits(f)) continue;
+          const h = type === 'tower' ? 48 + Math.floor(rnd() * 12) * 3.5 : type === 'office' ? 17 + Math.floor(rnd() * 9) * 3.5
+            : type === 'brick' ? 11 + Math.floor(rnd() * 5) * 3.2 : type === 'shops' ? (rnd() < 0.5 ? 7.6 : 10.8) : 12;
+          const col = type === 'brick' || type === 'shops' ? CITY_BRICK[Math.floor(rnd() * CITY_BRICK.length)] : CITY_WALLS[Math.floor(rnd() * CITY_WALLS.length)];
+          const b = {type, x: f.x, y: f.y, dx, dy, w, d, h, col,
+            crown: type === 'tower' ? 5 + rnd() * 8 : 0, ant: type === 'tower' && rnd() < 0.35 ? 8 + rnd() * 14 : 0,
+            tank: type === 'brick' && rnd() < 0.4, fire: type === 'brick' && rnd() < 0.35, sign: CITY_AWN[Math.floor(rnd() * CITY_AWN.length)],
+            awn: [CITY_AWN[Math.floor(rnd() * CITY_AWN.length)], CITY_AWN[Math.floor(rnd() * CITY_AWN.length)]], pane: type === 'brick' || type === 'shops' ? 0.55 : 0};
+          add(b, frame(p.x, p.y, dx, dy), L.name, u + w / 2, side);
+          u += w + 0.4 + rnd() * 1.2; ok = true; break;
+        }
+        if (!ok) u += 3;
+      }
+    }
+  }
+  return {buildings, shop, sites, n: CITY_N, gap: CITY_GAP, bounds: [-40, -40, 640, 640]};
+})();
+// Downtown's trees: round City Hall's plaza, in rings and rows round Union Square, and in pits along Main St and Grand St
+const CITY_TREES = (() => {
+  const out = [], rnd = seeded(5353), P = CITY_PARK;
+  for (const x of [18, 102]) for (let y = 16; y <= 56; y += 13) out.push([x, y]);
+  for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2 + 0.2; out.push([420 + Math.cos(a) * 38, 420 + Math.sin(a) * 38]); }
+  for (let t = 14; t <= 106; t += 15) for (const [x, y] of [[P.x0 + t, P.y0 + 12], [P.x0 + t, P.y1 - 12], [P.x0 + 12, P.y0 + t], [P.x1 - 12, P.y0 + t]])
+    if (!out.some(q => Math.hypot(q[0] - x, q[1] - y) < 9)) out.push([x, y]);
+  for (const y of [240, 480]) for (const side of [1, -1]) for (let x = 14; x < 600; x += 17 + rnd() * 4) {
+    const px = x, py = y + side * (CFG_TOWN_RW_CITY + 3.2);
+    if (Math.abs(((px + 60) % 120) - 60) < 16) continue;   // (clear of the junctions)
+    if (CITY_SIGNALS.some(q => Math.hypot(q.x - px, q.y - py) < 18)) continue;
+    if (Math.hypot(px - 300, py - 240) < 16 || Math.hypot(px - 380, py - 245) < 10) continue;   // (Gino's door, the hotel's canopy)
+    if (townClear(CITY_SEGS, px, py) < CFG_TOWN_RW_CITY + 2.4) continue;   // (not where Commerce Ave crosses)
+    out.push([px, py]);
+  }
+  return out;
+})();
+// The towns' trees for the map's tree list (S.city): Downtown's are broadleaf, kept small
+function cityTrees() {
+  const rnd = seeded(818), out = [];
+  for (const [x, y] of CITY_TREES) {
+    const w = 3 + rnd() * 1.5, g = ['#3f6b34', '#4c7d3c', '#2f5a2a'][Math.floor(rnd() * 3)];
+    out.push(makeTree(x, y, false, rnd, {x0: x - w / 2, x1: x + w / 2, y0: y - w / 2, y1: y + w / 2, h: 6 + rnd() * 3, c1: g, c2: tint(g, -0.15)}));
+  }
+  return out;
+}
+// A building, by its kind. Boxes in its frame (u along the street, v back from it, the front at v = -d/2), on the graphics
+// chip through drawBox. Window rows and bays match what the lit windows (366) light at night.
 function drawOffice(b) {
   queued(() => {
-    const cp = {x: b.x, y: b.y, hx: b.dx, hy: b.dy}, hw = b.w / 2, hd = b.d / 2;
-    drawBox(cp, -hw, hw, -hd, hd, 0, b.h, b.col, tint(b.col, 0.12), tint(b.col, -0.12), null);
-    // The shopfront and the window bands run the full width and stand 20 cm proud, so they always sort in front of the wall
-    drawBox(cp, -hw, hw, -hd - 0.2, -hd, 0.2, 3.6, '#1c2630', '#1c2630', '#2a3440', null);   // the shopfront glass
-    for (let z = 5.5; z < b.h - 1.5; z += 3.5) drawBox(cp, -hw, hw, -hd - 0.2, -hd, z, z + 1.4, '#26313c', '#26313c', '#34424f', null);   // window bands
-    drawBox(cp, -hw - 0.2, hw + 0.2, -hd - 0.2, hd + 0.2, b.h, b.h + 0.6, tint(b.col, -0.25), tint(b.col, -0.15), tint(b.col, -0.3), null);   // the parapet
+    const cp = {x: b.x, y: b.y, hx: b.dx, hy: b.dy}, hw = b.w / 2, hd = b.d / 2, h = b.h, col = b.col;
+    const B = (u0, u1, v0, v1, z0, z1, c) => drawBox(cp, u0, u1, v0, v1, z0, z1, c, tint(c, 0.12), tint(c, -0.12), null);
+    const glass = (u0, u1, v0, v1, z0, z1) => drawBox(cp, u0, u1, v0, v1, z0, z1, '#1c2630', '#1c2630', '#2a3440', null);
+    const fr = -hd - 0.2;
+    // window rows: bands across the front, and on brick and shop buildings piers of wall between the panes
+    const windows = (z1max) => {
+      for (const z of b.rows) if (z < z1max) glass(-hw, hw, fr, -hd, z, z + 1.4);
+      if (b.pane && b.rows.length) {
+        const n = b.bays, bw = b.w / n, top = Math.min(z1max, b.rows[b.rows.length - 1] + 1.6);
+        for (let i = 0; i <= n; i++) {
+          const um = -hw + i * bw, a = i === 0 ? -hw - 0.05 : um - (bw / 2 - b.pane), c = i === n ? hw + 0.05 : um + (bw / 2 - b.pane);
+          drawBox(cp, a, c, fr - 0.1, -hd, b.rows[0] - 0.2, top, col, tint(col, 0.12), tint(col, -0.1), null);
+        }
+      }
+    };
+    switch (b.type) {
+      case 'hall': {   // City Hall: a podium, steps, a portico of eight columns under a pediment, a clock tower and a copper dome
+        const st = col, lt = tint(col, 0.1);
+        B(-hw - 1, hw + 1, -hd - 1, hd + 1, 0, 1.2, tint(st, -0.08));
+        for (let k = 0; k < 3; k++) B(-13, 13, -hd - 6 + k * 1.5, -hd - 1, k * 0.4, k * 0.4 + 0.4, tint(st, -0.05));
+        B(-hw, hw, -hd, hd, 1.2, h, st);
+        windows(h - 1);
+        for (let k = 0; k < 8; k++) { const u = -11.2 + k * 3.2; B(u - 0.55, u + 0.55, -hd - 3.4, -hd - 2.3, 1.2, 12.4, '#efeadc'); }
+        B(-13, 13, -hd - 3.9, -hd, 12.4, 13.9, lt);
+        B(-13, 13, -hd - 3.9, -hd, 13.9, 14.9, st); B(-9, 9, -hd - 3.9, -hd, 14.9, 15.9, st); B(-5, 5, -hd - 3.9, -hd, 15.9, 16.8, st);
+        drawBox(cp, -1.4, 1.4, -hd - 0.25, -hd, 1.2, 4.4, '#4a3424', '#4a3424', '#3a2a1c', null);   // the doors
+        B(-hw - 0.5, hw + 0.5, -hd - 0.5, hd + 0.5, h - 0.6, h + 0.2, lt);
+        B(-6, 6, -6, 6, h, h + 8, st);
+        for (const [a, c] of [[-6.08, -6], [6, 6.08]]) drawBox(cp, -2, 2, a, c, h + 3.4, h + 6.6, '#f2ecd8', '#f2ecd8', '#e2dcc8', null);   // clock faces
+        B(-5, 5, -5, 5, h + 8, h + 10, tint(st, -0.12));
+        B(-4, 4, -4, 4, h + 10, h + 12, '#5f8a7a'); B(-3, 3, -3, 3, h + 12, h + 13.5, '#6a9886'); B(-1.6, 1.6, -1.6, 1.6, h + 13.5, h + 15, '#76a690');
+        B(-0.2, 0.2, -0.2, 0.2, h + 15, h + 19, '#3a3a3a');
+        // two flagpoles on the plaza
+        for (const u of [-14, 14]) {
+          B(u - 0.1, u + 0.1, -hd - 14.1, -hd - 13.9, 0, 12, '#d8d8d8');
+          drawBox(cp, u + 0.1, u + 2.9, -hd - 14.03, -hd - 13.97, 10.4, 12, '#b8202a', '#b8202a', '#9a1a22', null);
+          drawBox(cp, u + 0.1, u + 1.3, -hd - 14.05, -hd - 13.95, 11.2, 12, '#24386a', '#24386a', '#1a2a50', null);
+        }
+        return;
+      }
+      case 'theater': {   // the Grand Theater: terracotta, a marquee over the sidewalk ringed with bulbs, a tall blade sign
+        B(-hw, hw, -hd, hd, 0, h, col);
+        glass(-12, 12, fr, -hd, 0.2, 3.6);
+        windows(h - 1);
+        drawBox(cp, -14, 14, -hd - 4.6, -hd, 4.0, 6.4, '#1d1a18', '#2a2622', '#141210', null);
+        drawBox(cp, -13.4, 13.4, -hd - 4.7, -hd - 4.6, 4.5, 5.9, '#f4ecd2', '#f4ecd2', '#f4ecd2', null);
+        for (const z of [4.1, 6.2]) drawBox(cp, -14.05, 14.05, -hd - 4.75, -hd - 4.55, z, z + 0.16, '#ffe39a', '#ffe39a', '#ffe39a', null);
+        drawBox(cp, -1.1, 1.1, -hd - 2.6, -hd, 7, h + 4, '#b8242a', '#c8343a', '#8a1a20', null);
+        for (const v of [-hd - 2.65, -hd - 0.05]) drawBox(cp, -1.15, 1.15, v - 0.06, v + 0.06, 7, h + 4, '#ffe39a', '#ffe39a', '#ffe39a', null);
+        B(-hw - 0.4, hw + 0.4, -hd - 0.5, hd + 0.4, h - 0.8, h, tint(col, -0.25));
+        return;
+      }
+      case 'firehouse': {   // three red doors, a row of windows, a plaque with the company's number
+        B(-hw, hw, -hd, hd, 0, h, col);
+        for (const u of [-10, 0, 10]) {
+          drawBox(cp, u - 3.8, u + 3.8, fr, -hd, 0, 4.8, '#b52a22', '#c8343a', '#8a1a14', null);
+          drawBox(cp, u - 3.6, u + 3.6, fr - 0.04, fr, 3.4, 4.0, '#2a3440', '#2a3440', '#2a3440', null);
+        }
+        windows(h - 1);
+        drawBox(cp, -1.3, 1.3, fr - 0.1, fr, 8.7, 10.2, '#efe6c8', '#efe6c8', '#d8cfb0', null);
+        B(-hw - 0.4, hw + 0.4, -hd - 0.5, hd + 0.4, h - 0.7, h, tint(col, -0.25));
+        return;
+      }
+      case 'hospital': {   // white, glass bands, a blue entrance canopy on posts, a red cross high on the front, a taller wing
+        B(-hw, hw, -hd, hd, 0, h, col);
+        glass(-hw, hw, fr, -hd, 0.2, 3.6);
+        windows(h - 1);
+        drawBox(cp, -11, 11, -hd - 7, -hd, 3.8, 4.3, '#2c5a8a', '#3a6a9a', '#1e4470', null);
+        for (const u of [-10.5, 10.5]) B(u - 0.15, u + 0.15, -hd - 6.8, -hd - 6.5, 0, 3.8, '#d8d8d8');
+        B(-hw * 0.45, hw * 0.45, -hd * 0.1, hd, h, h + 14, col);
+        for (let z = h + 2; z < h + 13; z += 3.5) glass(-hw * 0.45, hw * 0.45, -hd * 0.1 - 0.2, -hd * 0.1, z, z + 1.4);
+        drawBox(cp, -0.9, 0.9, -hd * 0.1 - 0.35, -hd * 0.1 - 0.2, h + 7, h + 12, '#d0202a', '#d0202a', '#a01820', null);
+        drawBox(cp, -2.5, 2.5, -hd * 0.1 - 0.35, -hd * 0.1 - 0.2, h + 8.6, h + 10.4, '#d0202a', '#d0202a', '#a01820', null);
+        B(-hw - 0.3, hw + 0.3, -hd - 0.3, hd + 0.3, h - 0.5, h, tint(col, -0.15));
+        return;
+      }
+      case 'radio': {   // a low studio with a red and white lattice mast on the roof, a red lamp at the top
+        B(-hw, hw, -hd, hd, 0, h, col);
+        glass(-hw, hw, fr, -hd, 0.2, 3.6);
+        windows(h - 1);
+        drawBox(cp, -6, 6, fr - 0.1, fr, 4.2, 5.4, '#c8202a', '#c8202a', '#a01820', null);
+        for (let k = 0; k < 8; k++) { const z = h + k * 5, s = 1.1 - k * 0.12; B(-s, s, 4 - s, 4 + s, z, z + 5, k & 1 ? '#e8e4da' : '#c8302a'); }
+        B(-0.25, 0.25, 3.75, 4.25, h + 40, h + 41, '#ff3a2a');
+        return;
+      }
+      case 'hotel': {   // a tall hotel: glass bands, a maroon canopy on brass posts, a vertical sign trimmed in gold
+        B(-hw, hw, -hd, hd, 0, h, col);
+        glass(-hw, hw, fr, -hd, 0.2, 3.6);
+        windows(h - 1);
+        drawBox(cp, -6, 6, -hd - 6, -hd, 3.8, 4.3, '#5a1a22', '#6a2430', '#40121a', null);
+        for (const u of [-5.7, 5.7]) B(u - 0.12, u + 0.12, -hd - 5.8, -hd - 5.5, 0, 3.8, '#c8a050');
+        drawBox(cp, hw - 4.4, hw - 2.6, -hd - 2.8, -hd, 9, 32, '#5a1a22', '#6a2430', '#40121a', null);
+        for (const v of [-hd - 2.85, -hd - 0.05]) drawBox(cp, hw - 4.45, hw - 2.55, v - 0.05, v + 0.05, 9, 32, '#e8c060', '#e8c060', '#e8c060', null);
+        B(-hw - 0.4, hw + 0.4, -hd - 0.4, hd + 0.4, h - 0.7, h, tint(col, -0.22));
+        B(-hw * 0.3, hw * 0.3, -hd * 0.3, hd * 0.3, h, h + 4, tint(col, -0.1));
+        return;
+      }
+      case 'garage': {   // a parking garage: open decks on dark bays, a blue P sign
+        B(-hw, hw, -hd, hd, 0, h, '#2c2c2e');
+        for (let z = 0; z <= h; z += 3) drawBox(cp, -hw - 0.15, hw + 0.15, -hd - 0.2, hd + 0.15, z, z + 0.55, '#b8b4aa', '#c8c4ba', '#a29e94', null);
+        for (let u = -hw; u <= hw + 0.01; u += b.w / 4) B(u - 0.3, u + 0.3, -hd - 0.15, -hd + 0.4, 0, h, '#b0aca2');
+        drawBox(cp, hw - 3, hw - 1, fr - 0.1, fr, h - 3.6, h - 0.8, '#2a5aa8', '#2a5aa8', '#1e4a90', null);
+        drawBox(cp, hw - 2.4, hw - 1.6, fr - 0.14, fr - 0.1, h - 3.2, h - 1.2, '#f2f2f2', '#f2f2f2', '#f2f2f2', null);
+        return;
+      }
+      case 'shops': {   // a row of one or two shops: glass fronts, an awning and a sign over each, flats above
+        B(-hw, hw, -hd, hd, 0, h, col);
+        const two = b.w > 16, cuts = two ? [-hw, 0, hw] : [-hw, hw];
+        for (let k = 0; k + 1 < cuts.length; k++) {
+          const a = cuts[k], c = cuts[k + 1], aw = b.awn[k];
+          glass(a + 0.5, c - 0.5, fr, -hd, 0.2, 3.1);
+          drawBox(cp, a + 0.3, c - 0.3, -hd - 1.7, -hd, 3.3, 3.6, aw, tint(aw, 0.15), tint(aw, -0.2), null);
+          drawBox(cp, a + 0.3, c - 0.3, -hd - 1.0, -hd, 3.6, 3.9, aw, tint(aw, 0.15), tint(aw, -0.2), null);
+          drawBox(cp, a + 0.3, c - 0.3, -hd - 1.75, -hd - 1.6, 2.9, 3.6, tint(aw, -0.1), tint(aw, 0.1), tint(aw, -0.25), null);
+          drawBox(cp, a + 1, c - 1, fr - 0.06, fr, 4.1, 4.9, k ? b.sign : tint(b.sign, 0.2), '#ddd', '#888', null);
+        }
+        windows(h - 0.8);
+        B(-hw - 0.3, hw + 0.3, -hd - 0.4, hd + 0.3, h - 0.6, h, tint(col, -0.25));
+        return;
+      }
+      case 'brick': {   // a brick walk-up: shopfront and sign band, windows between piers, a cornice, maybe a fire escape or a water tank
+        B(-hw, hw, -hd, hd, 0, h, col);
+        glass(-hw + 0.4, hw - 0.4, fr, -hd, 0.2, 3.4);
+        drawBox(cp, -hw + 0.4, hw - 0.4, fr - 0.1, fr, 3.5, 4.3, b.sign, tint(b.sign, 0.15), tint(b.sign, -0.2), null);
+        windows(h - 1);
+        B(-hw - 0.35, hw + 0.35, -hd - 0.55, hd + 0.3, h - 0.7, h, tint(col, -0.28));
+        if (b.fire && b.rows.length > 1) {   // landings and rails on the front, across three bays at one end
+          const u0 = hw - Math.min(b.w - 1, 3 * b.w / b.bays) - 0.2, u1 = hw - 0.4;
+          for (const z of b.rows.slice(1)) {
+            drawBox(cp, u0, u1, -hd - 1.3, fr, z - 0.25, z - 0.1, '#262626', '#303030', '#1c1c1c', null);
+            drawBox(cp, u0, u1, -hd - 1.34, -hd - 1.26, z + 0.7, z + 0.82, '#262626', '#303030', '#1c1c1c', null);
+          }
+        }
+        if (b.tank) {   // a wooden water tank on steel legs, at the back of the roof
+          const tu = -hw * 0.4, tv = hd * 0.45;
+          for (const [a, c] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) B(tu + a * 1.1 - 0.1, tu + a * 1.1 + 0.1, tv + c * 1.1 - 0.1, tv + c * 1.1 + 0.1, h, h + 2.4, '#2a2a2a');
+          B(tu - 1.5, tu + 1.5, tv - 1.5, tv + 1.5, h + 2.4, h + 5.2, '#6b5440');
+          B(tu - 1.1, tu + 1.1, tv - 1.1, tv + 1.1, h + 5.2, h + 5.9, '#3e3e44'); B(tu - 0.5, tu + 0.5, tv - 0.5, tv + 0.5, h + 5.9, h + 6.4, '#3e3e44');
+        }
+        return;
+      }
+      default: {   // 'office' and 'tower': the shopfront and the window bands stand 20 cm proud, so they sort in front of the wall
+        B(-hw, hw, -hd, hd, 0, h, col);
+        glass(-hw, hw, fr, -hd, 0.2, 3.6);
+        windows(h);
+        drawBox(cp, -hw - 0.2, hw + 0.2, -hd - 0.2, hd + 0.2, h, h + 0.6, tint(col, -0.25), tint(col, -0.15), tint(col, -0.3), null);   // the parapet
+        if (b.type === 'tower') {   // a setback crown and sometimes an antenna
+          const c2 = tint(col, -0.12), t = h + 0.6;
+          B(-hw + 3, hw - 3, -hd + 3, hd - 3, t, t + b.crown, c2);
+          for (let z = t + 1.2; z < t + b.crown - 1; z += 3.5) glass(-hw + 3, hw - 3, -hd + 2.8, -hd + 3, z, z + 1.4);
+          B(-hw + 5, hw - 5, -hd + 5, hd - 5, t + b.crown, t + b.crown + 1.6, tint(col, -0.2));
+          if (b.ant) B(-0.25, 0.25, -0.25, 0.25, t + b.crown + 1.6, t + b.crown + 1.6 + b.ant, '#4a4a4a');
+        } else B(-hw * 0.4, hw * 0.15, hd * 0.1, hd * 0.7, h + 0.6, h + 2.6, '#8d8f90');   // the air handler on the roof
+      }
+    }
   });
+}
+// Union Square's monument and benches, and City Hall's fountain
+function drawCitySite(s) {
+  queued(() => {
+    const cp = {x: s.x, y: s.y, hx: s.dx, hy: s.dy};
+    const B = (u0, u1, v0, v1, z0, z1, c) => drawBox(cp, u0, u1, v0, v1, z0, z1, c, tint(c, 0.12), tint(c, -0.12), null);
+    if (s.kind === 'square') {
+      B(-3, 3, -3, 3, 0, 1.3, '#9a968c'); B(-1.6, 1.6, -1.6, 1.6, 1.3, 5, '#b8b4aa');
+      B(-0.7, 0.7, -0.5, 0.5, 5, 6.2, '#5f7a6a'); B(-0.45, 0.45, -0.35, 0.35, 6.2, 7.6, '#5f7a6a'); B(-0.25, 0.25, -0.25, 0.25, 7.6, 8.1, '#5f7a6a');
+      for (let k = 0; k < 8; k++) {   // benches round the monument, facing it
+        const a = k / 8 * Math.PI * 2 + Math.PI / 8, r = 13, c = Math.cos(a), sn = Math.sin(a);
+        const bp = {x: s.x + c * r, y: s.y + sn * r, hx: -sn, hy: c};
+        drawBox(bp, -1, 1, -0.25, 0.25, 0.42, 0.5, '#6b4a2e', '#7a5636', '#5a3c24', null);
+        drawBox(bp, -1, 1, 0.2, 0.28, 0.5, 0.95, '#6b4a2e', '#7a5636', '#5a3c24', null);
+        for (const u of [-0.85, 0.85]) drawBox(bp, u - 0.05, u + 0.05, -0.22, 0.22, 0, 0.42, '#2a2a2a', '#333', '#222', null);
+      }
+    } else if (s.kind === 'fountain') {
+      for (const [a, c, e, f] of [[-5, 5, -5, -4.5], [-5, 5, 4.5, 5], [-5, -4.5, -4.5, 4.5], [4.5, 5, -4.5, 4.5]]) B(a, c, e, f, 0, 0.7, '#c8c2b2');
+      drawBox(cp, -4.5, 4.5, -4.5, 4.5, 0, 0.5, '#4a7a92', '#5e92aa', '#3a6a82', null);
+      B(-1.2, 1.2, -1.2, 1.2, 0, 1.8, '#c8c2b2'); B(-2.2, 2.2, -2.2, 2.2, 1.8, 2.1, '#c8c2b2'); B(-0.4, 0.4, -0.4, 0.4, 2.1, 3.0, '#c8c2b2');
+      drawBox(cp, -0.25, 0.25, -0.25, 0.25, 3.0, 4.2, '#cfe4ee', '#e4f2f8', '#b8d4e0', null);   // the jet
+    }
+  });
+}
+// Everything standing in Downtown, for the graphics chip's baked scenery (220 for the map, 360 for the open world) or the
+// Classic painter's item list
+function cityBake(B, low) {
+  for (const b of CITY.buildings) { B.obj(b.x, b.y, low ? 200 : 399); drawOffice(b); }
+  for (const s of CITY.sites) { B.obj(s.x, s.y, 250); drawCitySite(s); }
+  B.obj(CITY.shop.x, CITY.shop.y, 399); drawShop(CITY.shop);
 }
 function addCityItems(items, dist) {
   for (const b of CITY.buildings) { const d = dist(b.x, b.y); if (d < 260) items.push({d, fn: () => drawOffice(b)}); }
+  for (const s of CITY.sites) { const d = dist(s.x, s.y); if (d < 200) items.push({d, fn: () => drawCitySite(s)}); }
   const sh = CITY.shop, ds = dist(sh.x, sh.y);
   if (ds < 300) items.push({d: ds, fn: () => drawShop(sh)});
 }
-/* ---------- Maple Grove: the suburb's houses, trees and minimap ---------- */
-// Houses line both sides of every street, three to a block, 15 m back from the middle of the road, each facing it with a
-// driveway and a mailbox. A house carries its own little road frame (center point, along-street and toward-house
-// directions) so deliveries can find the box out front. Gino's second shop takes three lots on Elm St.
-const SUBURB = (() => {
-  const rnd = seeded(4242), walls = ['#d8cdb4', '#b9c4cc', '#c9b79a', '#a9b98e', '#d6b8a8', '#e8e4da', '#9fb3c8', '#c99a9a', '#bfae88', '#cfc3a0'];
-  const roofs = ['#5a3d33', '#3e3e44', '#6b5440', '#4a3a2e', '#55402f', '#36383c'];
-  const shopC = {x: 250, y: 200}, houses = [];
-  const add = (cx, cy, dx, dy, addr) => {
-    const rx = -dy, ry = dx, x = cx + rx * 15, y = cy + ry * 15;
-    if (Math.hypot(x - shopC.x, y - (shopC.y + 16)) < 24) return;   // Gino's lot
-    houses.push({x, y, dx, dy, addr, col: walls[Math.floor(rnd() * walls.length)], roof: roofs[Math.floor(rnd() * roofs.length)],
-      garage: rnd() < 0.5, road: {cx, cy, dx, dy, rx, ry}});
-  };
-  for (let k = 0; k < SUBURB_N; k++) for (let b = 0; b < SUBURB_N - 1; b++) for (const off of [30, 50, 70]) {
-    const a = b * SUBURB_GAP + off, line = k * SUBURB_GAP;
-    // East-west street: houses on both sides (odd numbers on the south side, even on the north)
-    add(a, line, 1, 0, `${a + 1} ${H_STREETS[k]}`); add(a, line, -1, 0, `${a} ${H_STREETS[k]}`);
-    // North-south avenue: the same, along the avenue
-    add(line, a, 0, -1, `${a + 1} ${V_STREETS[k]}`); add(line, a, 0, 1, `${a} ${V_STREETS[k]}`);
+// The traffic lights: a pole at the near right-hand corner of each approach, a mast arm out over the lane coming in and
+// a head facing that traffic, its lamp lit by sigState; drawn each frame (they change), within 160 m. In the pole's frame
+// u runs across the street from the curb toward the middle and -v faces the traffic coming in.
+const SIG_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+function sigPole(q, k, ox, oy) {
+  const W = CFG_TOWN_RW_CITY, [dx, dy] = SIG_DIRS[k];   // (dx, dy) points out along the approach; its traffic heads (-dx, -dy)
+  return {x: q.x + ox + dx * (W + 1.4) + dy * (W + 1.2), y: q.y + oy + dy * (W + 1.4) - dx * (W + 1.2), hx: -dy, hy: dx, dx, dy};
+}
+function drawSignal(q, k, ox, oy) {
+  const P = sigPole(q, k, ox, oy), cp = {x: P.x, y: P.y, hx: P.hx, hy: P.hy}, hv = CFG_TOWN_RW_CITY * 0.55, st = sigState(q, P.dx !== 0);
+  queued(() => {
+    drawBox(cp, -0.09, 0.09, -0.09, 0.09, 0, 5.6, '#3a3c3e', '#44474a', '#2a2c2e', null);
+    drawBox(cp, -0.06, hv + 0.3, -0.06, 0.06, 5.3, 5.45, '#3a3c3e', '#44474a', '#2a2c2e', null);
+    drawBox(cp, hv - 0.2, hv + 0.2, -0.18, 0.18, 4.0, 5.3, '#1e1f20', '#2a2b2c', '#141516', null);
+    for (let i = 0; i < 3; i++) {
+      const s = 'ryg'[i], z = 4.95 - i * 0.3, c = st === s ? ['#ff3a2a', '#ffc02a', '#3aff8a'][i] : ['#4a1410', '#4a3a10', '#10402a'][i];
+      drawBox(cp, hv - 0.12, hv + 0.12, -0.23, -0.18, z - 0.12, z + 0.12, c, c, c, null);
+    }
+  });
+}
+function citySignalItems(items, dist, ox = 0, oy = 0) {
+  const far = LOWG() ? 110 : 160;
+  for (const q of CITY_SIGNALS) {
+    if (dist(q.x + ox, q.y + oy) > far) continue;
+    for (let k = 0; k < 4; k++) { const P = sigPole(q, k, ox, oy); glcItem(items, dist(P.x, P.y), P.x, P.y, () => drawSignal(q, k, ox, oy)); }
   }
+}
+// The lit lamps' glow in the evening and at night (from drawTodGrade, onto the lamp queue): only seen from in front
+function citySignalGlows(ox = 0, oy = 0) {
+  const far = LOWG() ? 90 : 140, hv = CFG_TOWN_RW_CITY * 0.55, a = isDark() ? 0.9 : 0.5;
+  for (const q of CITY_SIGNALS) {
+    if (Math.abs(q.x + ox - CAMX) > far || Math.abs(q.y + oy - CAMY) > far) continue;
+    for (let k = 0; k < 4; k++) {
+      const P = sigPole(q, k, ox, oy), st = sigState(q, P.dx !== 0), i = 'ryg'.indexOf(st);
+      const x = P.x + P.hx * hv + P.dx * 0.25, y = P.y + P.hy * hv + P.dy * 0.25;
+      if ((CAMX - x) * P.dx + (CAMY - y) * P.dy < 1) continue;
+      LAMP_Q.push({x, y, z: 4.95 - i * 0.3, rad: 0.9, r: [255, 255, 70][i], g: [70, 190, 255][i], b: [50, 50, 140][i], a});
+    }
+  }
+}
+// The traffic lights' glows on Downtown's own map, or in the open world when the camera is near Downtown
+function townSignalGlows() {
+  const tod = todNow();
+  if (SHOWCASE || !(tod === 'evening' || tod === 'night') || isNightMap()) return;
+  if (MAP_KIND === 'city') return citySignalGlows();
+  if (MAP_KIND !== 'world' || !WORLD || !WORLD.regions) return;
+  const R = WORLD.regions.find(r => r.kind === 'city');
+  if (R && boxDist(R, CAMX, CAMY) < 200) citySignalGlows(R.ox, R.oy);
+}
+/* ---------- Maple Grove: the suburb's houses, park, school, church, trees and minimap ---------- */
+// Rebuilt 2026-12-20 (the streets are in 040, MG_LINES). Houses line both sides of every street, curving ones and the
+// cul-de-sacs' turning circles too, 15 m back from the middle of the road, each facing it with a driveway and a mailbox,
+// spaced by their footprint and kept clear of the cross streets. Four styles (`st`): a ranch, a two-story colonial, a
+// ranch with a front porch, a two-story with a porch; half have a garage. A house carries its own road frame (center
+// point, along-street and toward-house directions) so deliveries find the box out front. Gino's second shop takes three
+// lots on Elm St. Maple Grove Park (the pond, paths, playground, ball field, a gazebo), Maple Grove Elementary with its
+// soccer field and school bus, and Grove Community Church with its lot.
+const MG_WALLS = ['#d8cdb4', '#b9c4cc', '#c9b79a', '#a9b98e', '#d6b8a8', '#e8e4da', '#9fb3c8', '#c99a9a', '#bfae88', '#cfc3a0', '#f0ece0', '#8fa6a0'];
+const MG_ROOFS = ['#5a3d33', '#3e3e44', '#6b5440', '#4a3a2e', '#55402f', '#36383c', '#2e3a4a', '#5a4a3a'];
+// The footprint pieces of a house in its own frame (u along the street, v back from it), as drawHouse builds it
+const houseRects = h => {
+  const r = [[-4.3, 4.3, -3.8, 3.8]];
+  if (h.garage) r.push([3.9, 7.8, -3.2, 3.2]);
+  if (h.st === 2 || h.st === 3) r.push([-4.1, 4.1, -5.7, -3.8]);
+  return r;
+};
+const SUBURB = (() => {
+  const rnd = seeded(4242), segs = SUBURB_SEGS, SET = 15, houses = [], sites = [];
+  const shopC = {x: 250, y: 200};
   const shop = {x: shopC.x, y: shopC.y + 16.5, dx: 1, dy: 0, road: {cx: shopC.x, cy: shopC.y, dx: 1, dy: 0, rx: 0, ry: 1}};
-  return {houses, shop, n: SUBURB_N, gap: SUBURB_GAP};
+  const taken = [{x: shop.x, y: shop.y, dx: 1, dy: 0, hw: 16, hd: 8}];
+  // the church, facing Oak St, and the school, facing Birch St at the head of 2nd Ave
+  sites.push({kind: 'church', x: 345, y: 124, dx: 1, dy: 0, rects: [[-7.2, 7.2, -17.5, 15]]});
+  sites.push({kind: 'school', x: 100, y: 325, dx: 1, dy: 0, rects: [[-42, 42, -12, 12], [-8, 8, -15.5, -12]]});
+  sites.push({kind: 'park', x: 400, y: 400, dx: 1, dy: 0, rects: [[-53.2, -46.8, 51.8, 58.2], [52, 64, -34.5, -30.5]]});   // (the gazebo, the backstop)
+  sites.push({kind: 'pond', x: MG_POND.x, y: MG_POND.y, r: MG_POND.r - 0.5, what: 'pond'});
+  for (const S of sites) if (S.rects) taken.push({x: S.x, y: S.y, dx: S.dx, dy: S.dy, hw: S.kind === 'school' ? 44 : 9, hd: S.kind === 'school' ? 16 : 18});
+  const keepOut = [MG_PARK, MG_SCHOOL, MG_CHURCH_LOT];
+  const fits = f => {
+    for (const p of footPts(f)) { if (townClear(segs, p[0], p[1]) < 8.6) return false; for (const r of keepOut) if (inRect(r, p[0], p[1], 1.5)) return false; }
+    for (const t of taken) if (Math.abs(t.x - f.x) < 60 && Math.abs(t.y - f.y) < 60 && footHit(t, f, 0.8)) return false;
+    return true;
+  };
+  const house = (x, y, dx, dy, road, addr) => {
+    const st = rnd() < 0.42 ? 0 : rnd() < 0.5 ? 1 : rnd() < 0.6 ? 2 : 3, garage = rnd() < 0.55;
+    const f = {x: x + dx * 1.7, y: y + dy * 1.7, dx, dy, hw: 6.4, hd: 5};   // (the garage side makes it off-center)
+    if (!fits(f)) return false;
+    houses.push({x, y, dx, dy, addr, st, garage, du: 5.8, col: MG_WALLS[Math.floor(rnd() * MG_WALLS.length)], roof: MG_ROOFS[Math.floor(rnd() * MG_ROOFS.length)],
+      trim: rnd() < 0.5 ? '#f2eee4' : '#ffffff', shut: ['#2e3a4a', '#3a4a32', '#5a2a2a', '#2a2a2a', '#4a3a2a'][Math.floor(rnd() * 5)], road});
+    taken.push(f);
+    return true;
+  };
+  for (const L of MG_LINES) {
+    const len = tlineLen(L);
+    for (const side of [1, -1]) {
+      let u = 9, n = 0;
+      while (u < len - 9) {
+        const p = tlinePt(L, u), dx = p.dx * side, dy = p.dy * side, rx = -dy, ry = dx;
+        const num = Math.round((u * 1.1 + 100) / 2) * 2 + (side > 0 ? 1 : 0);
+        if (house(p.x + rx * SET, p.y + ry * SET, dx, dy, {cx: p.x, cy: p.y, dx, dy, rx, ry}, `${num} ${L.name}`)) { u += 19 + rnd() * 5; n++; } else u += 2.5;
+      }
+    }
+    if (L.ring) {   // round the turning circle, each facing its middle
+      const Rg = L.ring; let n = 1;
+      for (let a = 0; a < Math.PI * 2; a += 0.42) {
+        const cx = Math.cos(a), cy = Math.sin(a), dx = cy, dy = -cx;   // (the house's v axis, (-dy, dx), points out from the middle)
+        const road = {cx: Rg.cx + cx * Rg.R, cy: Rg.cy + cy * Rg.R, dx, dy, rx: cx, ry: cy};
+        if (house(Rg.cx + cx * (Rg.R + SET), Rg.cy + cy * (Rg.R + SET), dx, dy, road, `${n * 2 + 1} ${L.name}`)) n++;
+      }
+    }
+  }
+  return {houses, shop, sites, n: SUBURB_N, gap: SUBURB_GAP, bounds: [-90, -90, 590, 590]};
 })();
 // The town a map or a delivery belongs to (Maple Grove or Downtown), and the house or building nearest a spot in it
 const townFor = map => map === 'city' ? CITY : map === 'suburb' ? SUBURB : null;
 const townHouse = (T, at) => (T.houses || T.buildings).reduce((b, h) => Math.hypot(h.x - at[0], h.y - at[1]) < Math.hypot(b.x - at[0], b.y - at[1]) ? h : b);
-// Trees: a few in every back yard, and a scatter round the edge of town. Same shape as the circuit's (city boxes).
-function suburbTrees() {
-  const rnd = seeded(77), out = [], end = (SUBURB_N - 1) * SUBURB_GAP;
-  const tree = (cx, cy) => { const w = 3 + rnd() * 2.5, g = ['#3f6b34', '#4c7d3c', '#2f5a2a'][Math.floor(rnd() * 3)];
-    out.push(makeTree(cx, cy, rnd() < 0.25, rnd, {x0: cx - w / 2, x1: cx + w / 2, y0: cy - w / 2, y1: cy + w / 2, h: 6 + rnd() * 6, c1: g, c2: tint(g, -0.15)})); };
-  for (let bx = 0; bx < SUBURB_N - 1; bx++) for (let by = 0; by < SUBURB_N - 1; by++)
-    for (let k = 0; k < 3; k++) tree(bx * SUBURB_GAP + 50 + (rnd() - 0.5) * 40, by * SUBURB_GAP + 50 + (rnd() - 0.5) * 40);
-  for (let k = 0; k < 70; k++) {
-    const a = rnd() * Math.PI * 2, r = end * 0.75 + 40 + rnd() * 120;
-    tree(end / 2 + Math.cos(a) * r, end / 2 + Math.sin(a) * r);
+// Tree spots: one or two in most yards (behind the house, sometimes one out front), the park's, a row round the school's
+// field, and a scatter round the edge of town. [x, y, pine]
+let MG_TREES = null;
+function mgTreeSpots() {
+  if (MG_TREES) return MG_TREES;
+  const rnd = seeded(77), out = [], segs = SUBURB_SEGS;
+  const ok = (x, y, m) => {
+    if (townClear(segs, x, y) < 7.5) return false;
+    if (Math.hypot(x - MG_POND.x, y - MG_POND.y) < MG_POND.r + 9) return false;
+    for (const [a, b] of MG_PATHS) if (segDist(x, y, a[0], a[1], b[0], b[1]) < 3.5) return false;
+    if (Math.hypot(x - MG_PLAY.x, y - MG_PLAY.y) < MG_PLAY.r + 5 || Math.hypot(x - MG_DIAMOND.x, y - MG_DIAMOND.y) < 26) return false;
+    if (inRect(MG_FIELD, x, y, 3) || inRect(MG_CHURCH_LOT, x, y, 2) || inRect({x0: 52, y0: 305, x1: 148, y1: 345}, x, y)) return false;
+    for (const h of SUBURB.houses) if (Math.abs(h.x - x) < 12 && Math.abs(h.y - y) < 12) { const ex = x - h.x, ey = y - h.y, u = ex * h.dx + ey * h.dy, v = -ex * h.dy + ey * h.dx; if (u > -5.5 && u < 9 && v > -7 && v < 5) return false; }
+    for (const s of SUBURB.sites) if (s.rects && Math.hypot(s.x - x, s.y - y) < 60) { const ex = x - s.x, ey = y - s.y, u = ex * s.dx + ey * s.dy, v = -ex * s.dy + ey * s.dx; for (const r of s.rects) if (u > r[0] - 3 && u < r[1] + 3 && v > r[2] - 3 && v < r[3] + 3) return false; }
+    if (Math.hypot(x - SUBURB.shop.x, y - SUBURB.shop.y) < 14) return false;
+    for (const t of out) if (Math.abs(t[0] - x) < m && Math.abs(t[1] - y) < m) return false;
+    return true;
+  };
+  const put = (x, y, m = 5, pine = rnd() < 0.22) => { if (ok(x, y, m)) out.push([x, y, pine]); };
+  for (const h of SUBURB.houses) {
+    const at = (u, v) => [h.x + h.dx * u - h.dy * v, h.y + h.dy * u + h.dx * v];
+    if (rnd() < 0.85) put(...at(-6 + rnd() * 12, 10 + rnd() * 4));
+    if (rnd() < 0.4) put(...at(-4 + rnd() * 8, 13 + rnd() * 3));
+    if (rnd() < 0.35) put(...at(-7, -6.5));
   }
-  return out;
+  for (let k = 0; k < 140; k++) put(MG_PARK.x0 + 6 + rnd() * 188, MG_PARK.y0 + 6 + rnd() * 188, 9);
+  for (let x = 30; x <= 170; x += 12) put(x, 399 - rnd() * 1.5, 6, false);
+  for (let k = 0; k < 90; k++) { const a = rnd() * Math.PI * 2, r = 330 + rnd() * 120; put(250 + Math.cos(a) * r, 250 + Math.sin(a) * r, 6); }
+  return (MG_TREES = out);
+}
+function suburbTrees() {
+  const rnd = seeded(91);
+  return mgTreeSpots().map(([x, y, pine]) => {
+    const w = 3 + rnd() * 2.5, g = ['#3f6b34', '#4c7d3c', '#2f5a2a', '#58823a'][Math.floor(rnd() * 4)];
+    return makeTree(x, y, pine, rnd, {x0: x - w / 2, x1: x + w / 2, y0: y - w / 2, y1: y + w / 2, h: 6 + rnd() * 6, c1: g, c2: tint(g, -0.15)});
+  });
 }
 // A point in a road frame: du along the street, off toward the house side
 const atRoad = (rd, du, off) => ({x: rd.cx + rd.dx * du + rd.rx * off, y: rd.cy + rd.dy * du + rd.ry * off});
-// Ground layer: a driveway up to every nearby house, and to Gino's
+// Ground layer: a driveway up to every nearby house (beside it, to the garage), and to Gino's
 function drawSuburbMarks() {
   for (const h of SUBURB.houses.concat([SUBURB.shop])) {
     if (Math.hypot(h.x - CAMX, h.y - CAMY) > 110) continue;
-    const a = atRoad(h.road, 0, CFG.RW + 2.2), b = atRoad(h.road, 0, Math.hypot(h.x - h.road.cx, h.y - h.road.cy) - 3.5);
+    const du = h.du || 0, a = atRoad(h.road, du, CFG.RW + 2.2), b = atRoad(h.road, du, Math.hypot(h.x - h.road.cx, h.y - h.road.cy) - 3.2);
     lotPaint(a.x, a.y, b.x, b.y, 3, '#7d7a74');
   }
+}
+// The park, the school and the church: boxes in each one's frame, like the houses
+function drawMGSite(s) {
+  queued(() => {
+    const cp = {x: s.x, y: s.y, hx: s.dx, hy: s.dy};
+    const B = (u0, u1, v0, v1, z0, z1, c) => drawBox(cp, u0, u1, v0, v1, z0, z1, c, tint(c, 0.12), tint(c, -0.12), null);
+    const G = (u0, u1, v0, v1, z0, z1) => drawBox(cp, u0, u1, v0, v1, z0, z1, '#1c2630', '#1c2630', '#2a3440', null);
+    if (s.kind === 'church') {   // a white clapboard church: the nave under a stepped roof, tall windows, the tower and its spire
+      const w = '#ece6d8', rf = '#3e3e44';
+      B(-6.5, 6.5, -11, 15, 0, 7, w);
+      for (let k = 0; k < 4; k++) B(-6.9 + k * 1.6, 6.9 - k * 1.6, -11.3, 15.3, 7 + k * 0.9, 7.9 + k * 0.9, rf);
+      for (const v of [-6, -1, 4, 9]) for (const u of [-6.56, 6.5]) drawBox(cp, u, u + 0.06, v - 0.6, v + 0.6, 2, 5.4, '#3a4a6a', '#3a4a6a', '#2a3a5a', null);
+      B(-2.6, 2.6, -16.8, -11, 0, 12.5, w);
+      drawBox(cp, -1.1, 1.1, -16.86, -16.8, 0, 3.2, '#6b3a24', '#6b3a24', '#5a2e1c', null);
+      drawBox(cp, -0.7, 0.7, -16.86, -16.8, 8.6, 10.4, '#2a2a2a', '#2a2a2a', '#2a2a2a', null);   // the belfry's opening
+      B(-2.9, 2.9, -17.1, -10.7, 12.5, 13.1, rf);
+      for (let k = 0; k < 5; k++) { const s2 = 2.2 - k * 0.45; B(-s2, s2, -13.9 - s2, -13.9 + s2, 13.1 + k * 2.2, 15.3 + k * 2.2, rf); }
+      B(-0.06, 0.06, -13.96, -13.84, 24, 25.8, '#d8c070'); B(-0.5, 0.5, -13.96, -13.84, 25, 25.14, '#d8c070');   // the cross
+    } else if (s.kind === 'school') {   // a long one-story brick school with window bands, an entrance canopy, the flagpole, a bus
+      const br = '#9b5a3f';
+      B(-42, 42, -12, 12, 0, 6, br);
+      for (const [a, b] of [[-40, -9], [9, 40]]) G(a, b, -12.2, -12, 2.2, 4.4);
+      B(-42.3, 42.3, -12.3, 12.3, 6, 6.8, '#d8d3c6');
+      B(-8, 8, -12, 12, 0, 8.4, tint(br, -0.06)); B(-8.3, 8.3, -12.3, 12.3, 8.4, 9.2, '#d8d3c6');
+      G(-2.4, 2.4, -12.2, -12, 0, 2.8);
+      drawBox(cp, -5, 5, -15.5, -12, 3.0, 3.35, '#2c4f7a', '#3a5f8a', '#1e3a60', null);
+      for (const u of [-4.7, 4.7]) B(u - 0.1, u + 0.1, -15.4, -15.2, 0, 3.0, '#d8d8d8');
+      drawBox(cp, -6, 6, -12.3, -12.2, 6.9, 8.1, '#2c4f7a', '#2c4f7a', '#1e3a60', null);   // the name board
+      B(-14.1, -13.9, -20.1, -19.9, 0, 10, '#d8d8d8');
+      drawBox(cp, -13.9, -11.3, -20.03, -19.97, 8.4, 10, '#b8202a', '#b8202a', '#9a1a22', null);
+      drawBox(cp, -13.9, -12.7, -20.05, -19.95, 9.2, 10, '#24386a', '#24386a', '#1a2a50', null);
+      // the school bus, parked beside the building
+      const bu = 50, bv = -4;
+      drawBox(cp, bu - 5.6, bu + 5.6, bv - 1.25, bv + 1.25, 0.5, 3.1, '#f2b81c', '#f8c838', '#d89c10', null);
+      G(bu - 4.8, bu + 3.6, bv - 1.3, bv + 1.3, 1.9, 2.7);
+      drawBox(cp, bu - 5.6, bu + 5.6, bv - 1.3, bv + 1.3, 1.3, 1.45, '#1a1a1a', '#1a1a1a', '#1a1a1a', null);
+      for (const u of [bu - 3.8, bu + 3.6]) for (const v of [bv - 1.15, bv + 1.15]) B(u - 0.5, u + 0.5, v - 0.15, v + 0.15, 0, 0.95, '#1e1e1e');
+      // soccer goals at the field's ends, and swings by the building
+      for (const gu of [-66, 66]) {
+        const gx = gu > 0 ? 0.6 : -0.6;
+        for (const v of [43 - 3.6, 43 + 3.6]) B(gu - 0.06, gu + 0.06, v - 0.06, v + 0.06, 0, 2.4, '#f4f4f4');
+        B(gu - 0.06, gu + 0.06, 43 - 3.6, 43 + 3.6, 2.34, 2.46, '#f4f4f4');
+        B(Math.min(gu, gu + gx * 2), Math.max(gu, gu + gx * 2), 43 - 3.6, 43 + 3.6, 0, 0.06, '#e8e8e8');
+      }
+      for (const v of [22, 26]) B(-30.1, -29.9, v - 0.1, v + 0.1, 0, 2.6, '#c84a2a');
+      B(-30.1, -29.9, 22, 26, 2.5, 2.65, '#c84a2a');
+      for (const v of [23.2, 24.8]) B(-30.3, -29.7, v - 0.25, v + 0.25, 0.5, 0.58, '#2a2a2a');
+    } else if (s.kind === 'park') {   // the playground, the ball field's backstop and benches, a white gazebo by the pond
+      const pu = MG_PLAY.x - s.x, pv = MG_PLAY.y - s.y;
+      for (const u of [pu - 4.5, pu - 1]) B(u - 0.08, u + 0.08, pv - 0.08, pv + 0.08, 0, 2.6, '#c84a2a');   // swings
+      B(pu - 4.6, pu - 0.9, pv - 0.08, pv + 0.08, 2.5, 2.66, '#c84a2a');
+      for (const u of [pu - 3.6, pu - 1.9]) B(u - 0.25, u + 0.25, pv - 0.15, pv + 0.15, 0.5, 0.58, '#2a2a2a');
+      B(pu + 1.5, pu + 4.5, pv - 1.5, pv + 1.5, 0, 0.12, '#8a5a2a');   // the climbing frame and the slide
+      for (const [a, c] of [[1.5, -1.5], [4.5, -1.5], [1.5, 1.5], [4.5, 1.5]]) B(pu + a - 0.08, pu + a + 0.08, pv + c - 0.08, pv + c + 0.08, 0, 2.2, '#2c5a9a');
+      B(pu + 1.4, pu + 4.6, pv - 1.6, pv + 1.6, 1.4, 1.55, '#d8b040'); B(pu + 1.4, pu + 4.6, pv - 1.6, pv + 1.6, 2.2, 2.4, '#c84a2a');
+      for (let k = 0; k < 5; k++) B(pu + 1.8, pu + 2.6, pv + 1.6 + k * 0.7, pv + 2.3 + k * 0.7, 1.4 - k * 0.3, 1.55 - k * 0.3, '#e8c040');
+      const du = MG_DIAMOND.x - s.x, dv = MG_DIAMOND.y - s.y + 18;   // the backstop behind home plate
+      for (let k = -2; k <= 2; k++) B(du + k * 2.4 - 0.06, du + k * 2.4 + 0.06, dv - 0.06 + Math.abs(k) * -0.8, dv + 0.06 + Math.abs(k) * -0.8, 0, 3.6, '#7a7a7a');
+      for (let k = -2; k < 2; k++) drawBox(cp, du + k * 2.4, du + k * 2.4 + 2.4, dv - 0.04 - Math.abs(k + 0.5) * 0.8, dv + 0.04 - Math.abs(k + 0.5) * 0.8, 0.3, 3.5, '#9a9a9a', '#9a9a9a', '#8a8a8a', null);
+      // the gazebo: a white octagon on a deck, posts, a roof in steps
+      const gu = -50, gv = 55;
+      B(gu - 3.2, gu + 3.2, gv - 3.2, gv + 3.2, 0, 0.45, '#e8e4da');
+      for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2, x = gu + Math.cos(a) * 2.9, y = gv + Math.sin(a) * 2.9; B(x - 0.09, x + 0.09, y - 0.09, y + 0.09, 0.45, 3, '#f4f2ec'); }
+      for (let k = 0; k < 4; k++) { const r = 3.6 - k * 0.85; B(gu - r, gu + r, gv - r, gv + r, 3 + k * 0.45, 3.45 + k * 0.45, k ? '#4a5a4a' : '#f4f2ec'); }
+      // benches along the paths, facing the pond
+      for (const [x, y] of [[384, 397], [407, 360], [380, 456], [470, 410], [455, 478], [398, 476]]) {
+        const a = Math.atan2(MG_POND.y - y, MG_POND.x - x), bp = {x, y, hx: Math.sin(a), hy: -Math.cos(a)};
+        drawBox(bp, -1, 1, -0.25, 0.25, 0.42, 0.5, '#6b4a2e', '#7a5636', '#5a3c24', null);
+        drawBox(bp, -1, 1, 0.2, 0.28, 0.5, 0.95, '#6b4a2e', '#7a5636', '#5a3c24', null);
+        for (const u of [-0.85, 0.85]) drawBox(bp, u - 0.05, u + 0.05, -0.22, 0.22, 0, 0.42, '#2a2a2a', '#333', '#222', null);
+      }
+    }
+  });
+}
+// Everything standing in Maple Grove, for the graphics chip's baked scenery or the Classic painter
+function suburbBake(B, low) {
+  for (const h of SUBURB.houses) { B.obj(h.x, h.y, low ? 140 : 300); drawHouse(h, h.col, h.roof, h.garage); }
+  for (const s of SUBURB.sites) if (s.kind !== 'pond') { B.obj(s.x, s.y, s.kind === 'church' ? 399 : 300); drawMGSite(s); }
+  B.obj(SUBURB.shop.x, SUBURB.shop.y, 399); drawShop(SUBURB.shop);
 }
 function addSuburbItems(items, dist) {
   for (const h of SUBURB.houses) {
     const d = dist(h.x, h.y);
     if (d < 140 && !hiddenByTerrain(h.x, h.y)) items.push({d, fn: () => drawHouse(h, h.col, h.roof, h.garage)});
   }
+  for (const s of SUBURB.sites) { if (s.kind === 'pond') continue; const d = dist(s.x, s.y); if (d < 220) items.push({d, fn: () => drawMGSite(s)}); }
   const sh = SUBURB.shop, ds = dist(sh.x, sh.y);
   if (ds < 300) items.push({d: ds, fn: () => drawShop(sh)});
 }
@@ -30441,46 +31151,7 @@ function willowStep(dt) {
     q.x += Math.cos(S.h) * fl; q.y += Math.sin(S.h) * fl; sfx('knock');
     if (!S.mailTold) { S.mailTold = true; log('Took out a mailbox!'); }
   }
-  for (const end of [1.55, -1.55]) {
-    const px = S.x + c * end, py = S.y + s * end, list = D.grid.get(Math.floor(px / 16) + ',' + Math.floor(py / 16));
-    if (!list) continue;
-    for (const o of list) {
-      if (LOC && o.what === 'barricade') continue;   // (in the open world the county roads go on)
-      let nx, ny, over;
-      if (o.r !== undefined) {   // a tree trunk
-        const dx = px - o.x, dy = py - o.y, d = Math.hypot(dx, dy) || 0.01;
-        over = o.r + 0.95 - d; if (over <= 0) continue;
-        nx = dx / d; ny = dy / d;
-      } else {   // rectangles: the nearest point of each, in the thing's own frame
-        const ex = px - o.x, ey = py - o.y, u = ex * o.hx + ey * o.hy, v = -ex * o.hy + ey * o.hx;
-        let best = null;
-        for (const [u0, u1, v0, v1] of o.rects) {
-          if (u < u0 - 1 || u > u1 + 1 || v < v0 - 1 || v > v1 + 1) continue;
-          const cu = clamp(u, u0, u1), cv = clamp(v, v0, v1);
-          let lu, lv, ov;
-          if (cu === u && cv === v) {   // the circle's center is inside: out by the nearest side
-            const sides = [[u - u0, -1, 0], [u1 - u, 1, 0], [v - v0, 0, -1], [v1 - v, 0, 1]].sort((p, q) => p[0] - q[0])[0];
-            lu = sides[1]; lv = sides[2]; ov = sides[0] + 0.95;
-          } else {
-            const d = Math.hypot(u - cu, v - cv); ov = 0.95 - d; if (ov <= 0) continue;
-            lu = (u - cu) / d; lv = (v - cv) / d;
-          }
-          if (!best || ov > best[2]) best = [lu, lv, ov];
-        }
-        if (!best) continue;
-        nx = best[0] * o.hx - best[1] * o.hy; ny = best[0] * o.hy + best[1] * o.hx; over = best[2];
-      }
-      S.x += nx * over; S.y += ny * over;
-      let vx = S.v * c - S.vy * s, vy = S.v * s + S.vy * c;
-      const vn = vx * nx + vy * ny;
-      if (vn < 0) {
-        vx -= 1.2 * vn * nx; vy -= 1.2 * vn * ny;
-        S.r += clamp(end * (nx * s - ny * c) * vn * 0.12, -1.5, 1.5);
-        if (vn < -1.5) { sfx('clunk'); damageBody(-vn * 0.5); if (vn < -6) log(o.what === 'house' ? 'Into the house!' : o.what === 'tree' ? 'Into a tree!' : o.what === 'car' ? 'Into a parked car!' : o.what === 'fence' ? 'Into the fence!' : 'Into the wall!', 'bad'); }
-      }
-      S.v = vx * c + vy * s; S.vy = -vx * s + vy * c; S.ww = S.v;
-    }
-  }
+  solidStep(D.grid);   // (330: shared with the towns)
 }
 // A house, by its style. Boxes in the house's frame (u along the street, v back from it, the front at v = -d), so they go
 // on the graphics chip through drawBox like Maple Grove's. Roofs are stepped boxes; windows and doors stand 4 cm proud.
@@ -31245,8 +31916,8 @@ function worldTrees() {
   const out = [], mv = (t, ox, oy) => Object.assign({}, t, {cx: t.cx + ox, cy: t.cy + oy, x0: t.x0 + ox, x1: t.x1 + ox, y0: t.y0 + oy, y1: t.y1 + oy});
   for (const R of W.regions) {
     const k = R.kind;
-    if (k === 'lot' || k === 'city') continue;
-    const list = withRegion(R, () => k === 'willow' ? willowTrees() : k === 'suburb' ? suburbTrees() : makeCity());
+    if (k === 'lot') continue;
+    const list = withRegion(R, () => k === 'willow' ? willowTrees() : k === 'suburb' ? suburbTrees() : k === 'city' ? cityTrees() : makeCity());
     for (const t of list) {
       const wx = t.cx + R.ox, wy = t.cy + R.oy, w = regionW(R, wx, wy);
       if (w < 0.3 || W.regions.some(Q => Q !== R && regionW(Q, wx, wy) > w)) continue;
@@ -31356,6 +32027,7 @@ function worldItems(items, dist, glS) {
       if (k === 'trail') addTrailItems(items, dist, glS);
       if (k === 'suburb' && !glS) addSuburbItems(items, dist);
       if (k === 'city' && !glS) addCityItems(items, dist);
+      if (k === 'city') citySignalItems(items, dist);
     });
     for (let i = n0; i < items.length; i++) { const f = items[i].fn; items[i].fn = () => withRegion(R, f); }
   }
@@ -31374,14 +32046,8 @@ function worldBake(B, low) {
       for (const h of D.houses) { B.obj(h.x, h.y, low ? 150 : 320); drawWillowHouse(h); }
       for (const e of D.extras) { if (e.kind === 'closed') continue; B.obj(e.x, e.y, 300); drawWillowExtra(e); }
     }
-    if (R.kind === 'suburb') {
-      for (const h of SUBURB.houses) { B.obj(h.x, h.y, low ? 140 : 300); drawHouse(h, h.col, h.roof, h.garage); }
-      B.obj(SUBURB.shop.x, SUBURB.shop.y, 399); drawShop(SUBURB.shop);
-    }
-    if (R.kind === 'city') {
-      for (const b of CITY.buildings) { B.obj(b.x, b.y, low ? 200 : 399); drawOffice(b); }
-      B.obj(CITY.shop.x, CITY.shop.y, 399); drawShop(CITY.shop);
-    }
+    if (R.kind === 'suburb') suburbBake(B, low);
+    if (R.kind === 'city') cityBake(B, low);
     if (R.kind === 'trail') glsTrail(B);
   });
   s3Bake(B);
@@ -31783,7 +32449,7 @@ function townLines() {
   for (const R of WORLD.regions) {
     if (R.kind !== 'suburb' && R.kind !== 'city' && R.kind !== 'willow') continue;
     const first = TL.lines.length, side = R.kind === 'suburb' ? R.rw + 1.6 : R.kind === 'city' ? R.rw + 2 : R.rw + 2.2;
-    const polys = R.kind === 'willow' ? WB_LINES.filter(L => !L.bare).map(L => L.pl) : (R.kind === 'city' ? CITY_SEGS : SUBURB_SEGS).map(([ax, ay, bx, by]) => [[ax, ay], [bx, by]]);
+    const polys = R.kind === 'willow' ? WB_LINES.filter(L => !L.bare).map(L => L.pl) : (R.kind === 'city' ? CITY_LINES : MG_LINES).map(L => L.pl);   // (the streets' own polylines, curves included; turning circles left out: cars turn round at the end)
     for (const pl of polys) {
       const pts = pl.map(([x, y]) => [x + R.ox, y + R.oy]);
       TL.lines.push({pts, closed: false, rw: R.rw, walk: side, town: TL.towns.length, nodes: []});
@@ -31820,6 +32486,9 @@ function townLines() {
     }
   }
   for (const a of L) a.nodes.sort((p, q) => p.u - q.u);
+  // Downtown's traffic lights (330): each junction that has one carries it
+  for (const T of TL.towns) if (T.R.kind === 'city') for (const a of T.lines) for (const n of a.nodes)
+    n.sig = CITY_SIGNALS.find(q => Math.abs(q.x + T.R.ox - n.x) < 2 && Math.abs(q.y + T.R.oy - n.y) < 2) || null;
   return TL;
 }
 const TL_LEN = a => a.cum[a.cum.length - 1];
@@ -31902,8 +32571,13 @@ function townLifeStep(dt) {
     for (const n of a.nodes) { const g = (n.u - c.u) * c.dir; if (g > -0.01 && (!nx || g < (nx.u - c.u) * c.dir)) nx = n; }
     if (nx) {
       const g = (nx.u - c.u) * c.dir;
-      if (g < 25) want = Math.min(want, 4 + g * 0.35);
-      if (g < 14 && g > 3 && TL.cars.some(o => o !== c && o.li !== c.li && !o.wreck && Math.hypot(o.x - nx.x, o.y - nx.y) < 8 && o.v > 0.5)) want = 0;
+      if (g < 25 && !nx.sig) want = Math.min(want, 4 + g * 0.35);
+      if (nx.sig) {   // a traffic light: through on green at speed; on red, or yellow with room to stop, it stops at the stop bar
+        const st = sigState(nx.sig, Math.abs(c.fx) > Math.abs(c.fy)), stop = CFG_TOWN_RW_CITY + 5.4 + c.Lh, left = g - stop;
+        if (g < 25 && st !== 'g') want = Math.min(want, 4 + g * 0.35);
+        if (left > -0.5 && (st === 'r' || (st === 'y' && left > c.v * c.v / 8))) want = Math.min(want, left < 0.3 ? 0 : Math.sqrt(2 * 3.5 * left));
+      }
+      if (g < 14 && g > 3 && !(nx.sig && sigState(nx.sig, Math.abs(c.fx) > Math.abs(c.fy)) === 'g') && TL.cars.some(o => o !== c && o.li !== c.li && !o.wreck && Math.hypot(o.x - nx.x, o.y - nx.y) < 8 && o.v > 0.5)) want = 0;
       const atEnd = c.dir > 0 ? nx.u > len - 1 : nx.u < 1;
       if (g < 0.6 && c.nodeAt !== nx && !c.turn) {
         c.nodeAt = nx;
@@ -31927,8 +32601,11 @@ function townLifeStep(dt) {
   // People: strolling, stopping now and then, round at the ends, out of the way of a moving car
   for (const p of TL.peds) {
     const a = TL.lines[p.li], len = TL_LEN(a);
+    // Downtown: at a corner with a traffic light, wait at the curb unless the traffic going their way has the green
+    let hold = false;
+    for (const n of a.nodes) { if (!n.sig) continue; const g = (n.u - p.u) * p.dir; if (g > CFG_TOWN_RW_CITY + 0.2 && g < CFG_TOWN_RW_CITY + 1.4 && sigState(n.sig, Math.abs(wlAt(a, p.u).dx) > 0.7) !== 'g') hold = true; }
     if (p.stop > 0) p.stop -= dt;
-    else {
+    else if (!hold) {
       p.u += p.v * p.dir * dt; p.ph += p.v * dt * 3.4;
       if (p.u < 0.5 || p.u > len - 0.5) { p.dir = -p.dir; p.u = clamp(p.u, 0.5, len - 0.5); }
       if (Math.random() < dt / 25) p.stop = 2 + Math.random() * 6;   // (a pause: looking at a house, a phone, a chat)
@@ -32004,7 +32681,7 @@ function tlParked() {
     }
     if (R.kind === 'suburb') for (const h of SUBURB.houses) {
       if (rnd() > 0.4) continue;
-      const rd = h.road, m = 8.9 + rnd() * 0.6, x = R.ox + rd.cx + rd.rx * m, y = R.oy + rd.cy + rd.ry * m;
+      const rd = h.road, m = 8.9 + rnd() * 0.6, du = h.du || 0, x = R.ox + rd.cx + rd.dx * du + rd.rx * m, y = R.oy + rd.cy + rd.dy * du + rd.ry * m;
       put(x, y, Math.atan2(rd.ry, rd.rx) + (rnd() < 0.3 ? Math.PI : 0) + (rnd() - 0.5) * 0.05);   // (most nose in, some backed in)
     }
   }
@@ -32532,8 +33209,9 @@ function winBuild() {
   if (o1 && typeof SUBURB !== 'undefined') for (const h of SUBURB.houses) {
     const H = {x: h.x + o1[0], y: h.y + o1[1], hx: h.dx, hy: h.dy, rects: [], wins: [], cols: []};
     H.base = elev(H.x, H.y);
-    for (const u of [-2.6, 2.6]) { const c = lit(); if (c) H.wins.push({u0: u - 0.8, u1: u + 0.8, v: -3.56, z0: 1.2, z1: 2.2, c}); }
-    addRect(H, h.garage ? [[-4, 4, -3.5, 3.5], [4, 7.6, -3, 3]] : [[-4, 4, -3.5, 3.5]]);
+    const two = h.st === 1 || h.st === 3;   // (the windows drawHouse draws: two downstairs, three more upstairs on a two-story)
+    for (const [u, z] of two ? [[-2.6, 1.2], [2.6, 1.2], [-2.6, 4.0], [0, 4.0], [2.6, 4.0]] : [[-2.6, 1.2], [2.6, 1.2]]) { const c = lit(); if (c) H.wins.push({u0: u - 0.8, u1: u + 0.8, v: -3.56, z0: z, z1: z + 1.0, c}); }
+    addRect(H, houseRects(h).map(r => [Math.max(r[0], -4), Math.min(r[1], 7.6), r[2], Math.min(r[3], 3.5)]));
     WINL.houses.push(H);
   }
   // Downtown's offices: the shopfront lit at street level, and the window bands cut into bays 2.6 m wide, each floor's
@@ -32542,14 +33220,16 @@ function winBuild() {
   if (o3 && typeof CITY !== 'undefined') for (const b of CITY.buildings) {
     const hw = b.w / 2, hd = b.d / 2, H = {x: b.x + o3[0], y: b.y + o3[1], hx: b.dx, hy: b.dy, rects: [], wins: [], cols: [], v: -hd - 0.22};
     H.base = elev(H.x, H.y);
-    const share = 0.2 + rnd() * 0.4, cool = rnd() < 0.5;
-    const n = Math.max(1, Math.round(b.w / 2.6)), bw = b.w / n;
-    for (let i = 0; i < n; i++) {
-      const u0 = -hw + i * bw + 0.25, u1 = -hw + (i + 1) * bw - 0.25, ws = [];
-      for (let z = 5.5; z < b.h - 1.5; z += 3.5) if (rnd() < share) ws.push(z);
+    // (each building's own window rows and bays, as drawOffice draws them: bands cut into bays, or panes between piers)
+    const share = 0.2 + rnd() * 0.4, cool = b.type !== 'brick' && b.type !== 'shops' && rnd() < 0.5;
+    const rows = b.rows || [], n = b.bays || Math.max(1, Math.round(b.w / 2.6)), bw = b.w / n;
+    for (let i = 0; i < n && rows.length; i++) {
+      const um = -hw + (i + 0.5) * bw, u0 = b.pane ? um - b.pane : um - bw / 2 + 0.25, u1 = b.pane ? um + b.pane : um + bw / 2 - 0.25, ws = [];
+      for (const z of rows) if (rnd() < share) ws.push(z);
       H.cols.push({u0, u1, ws, cool: cool && rnd() < 0.6, k: i & 3, vis: false, f: -9});
     }
-    if (rnd() < 0.75) H.wins.push({u0: -hw + 0.3, u1: hw - 0.3, v: -hd - 0.22, z0: 0.4, z1: 3.3, c: [255, 225, 170], shop: true});
+    const sw = b.type === 'theater' ? 11.7 : hw - 0.3, top = b.type === 'shops' ? 3.0 : 3.3;
+    if (b.shopLit !== false && b.type !== 'garage' && b.type !== 'firehouse' && rnd() < 0.75) H.wins.push({u0: -sw, u1: sw, v: -hd - 0.22, z0: 0.4, z1: top, c: [255, 225, 170], shop: true});
     addRect(H, [[-hw, hw, -hd, hd]]);
     WINL.houses.push(H);
   }
@@ -33410,25 +34090,26 @@ const PIZZA_JOBS = [
   // Gino's second shop, in Maple Grove. Drops are given as a spot on the map; the nearest house there gets the order.
   {id: 'mg1', map: 'suburb', name: 'Maple Grove Lunch',
    blurb: "Gino's opened a second shop out in Maple Grove. Two lunch orders across town. Watch the corners: it's all junctions out here.",
-   drops: [{at: [330, 315], who: 'the Nguyens'}, {at: [115, 150], who: 'the Kowalskis'}], base: 260, tip: 160, care: 1},
+   drops: [{at: [330, 285], who: 'the Nguyens'}, {at: [115, 150], who: 'the Kowalskis'}], base: 260, tip: 160, care: 1},
   {id: 'mg2', map: 'suburb', name: 'School Night', req: 'mg1',
    blurb: 'Three families, one homework deadline, nobody wants to cook. The far corners of town.',
-   drops: [{at: [470, 85], who: 'the Patels'}, {at: [385, 430], who: 'the Johnsons'}, {at: [50, 485], who: 'the Okonkwos'}], base: 380, tip: 240, care: 1.1},
+   drops: [{at: [470, 85], who: 'the Patels'}, {at: [515, 440], who: 'the Johnsons'}, {at: [50, 485], who: 'the Okonkwos'}], base: 380, tip: 240, care: 1.1},
   {id: 'mg3', map: 'suburb', name: 'Block Party', req: 'mg2',
    blurb: 'Twelve pizzas for the Maple Grove block party, spread over four houses on the edge of town. Stacked high, so drive smooth.',
    drops: [{at: [15, 30], who: 'the Garcias'}, {at: [270, -15], who: 'the Andersens'}, {at: [515, 250], who: 'the soccer team'}, {at: [330, 515], who: 'the Hoffmans'}],
    base: 520, tip: 360, care: 1.3},
+  // (Downtown's landmark drops stand on the landmarks themselves, 330, so the order goes to their door.)
   // Gino's third shop, downtown, opened for you once you have gold on all six deliveries (needGold). Buildings take the
   // orders: the drop is the door of the one nearest the spot.
   {id: 'dt1', map: 'city', name: 'Office Lunch Rush', needGold: true,
-   blurb: "Gino's new downtown shop, and the lunch rush is on. Two office towers, two receptionists who want it hot. One-way traffic is the least of your worries.",
+   blurb: "Gino's new downtown shop, and the lunch rush is on. Two office towers, two receptionists who want it hot. The red lights are the least of your worries.",
    drops: [{at: [430, 125], who: 'Hartley & Sons, 9th floor'}, {at: [130, 365], who: 'the city newsroom'}], base: 450, tip: 300, care: 1.1},
   {id: 'dt2', map: 'city', name: 'Theater Night', req: 'dt1',
    blurb: 'Curtain at eight. Three stops: the box office, the cast at the stage door and the critics at the hotel bar. Nobody wants a cold slice at intermission.',
-   drops: [{at: [520, 5], who: 'the Grand Theater box office'}, {at: [210, 485], who: 'the stage door'}, {at: [370, 245], who: 'the Hotel Royale'}], base: 650, tip: 420, care: 1.2},
+   drops: [{at: [530, 26], who: 'the Grand Theater box office'}, {at: [210, 485], who: 'the stage door'}, {at: [380, 263], who: 'the Hotel Royale'}], base: 650, tip: 420, care: 1.2},
   {id: 'dt3', map: 'city', name: 'City Hall Banquet', req: 'dt2',
    blurb: 'The mayor ordered forty pizzas for the city council, plus the firehouse, the hospital night shift and a very hungry radio station. Four stops, all across downtown.',
-   drops: [{at: [70, 15], who: 'City Hall'}, {at: [560, 130], who: 'Firehouse No. 3'}, {at: [300, 600], who: 'Mercy Hospital'}, {at: [490, 365], who: 'WKRP radio'}], base: 900, tip: 600, care: 1.35}
+   drops: [{at: [60, 82], who: 'City Hall'}, {at: [548, 142], who: 'Firehouse No. 3'}, {at: [300, 569], who: 'Mercy Hospital'}, {at: [522, 381], who: 'WKRP radio'}], base: 900, tip: 600, care: 1.35}
 ];
 PIZZA_JOBS[1].req = 'lunch';
 // A Maple Grove drop's house: the one nearest the spot given in the job
@@ -33598,22 +34279,33 @@ function drawRaceMarks() {
   const c = (du, off) => atRoad(s.road, du, off), A = c(-7, 0.3), B = c(7, 0.3), C = c(7, CFG.RW - 0.3), D = c(-7, CFG.RW - 0.3);
   for (const [p, q] of [[A, B], [B, C], [C, D], [D, A], [A, C], [B, D]]) lotPaint(p.x, p.y, q.x, q.y, 0.35, Y);
 }
-// A house set back from the road, facing it: walls, a stepped roof, a door, two windows and a mailbox at the curb,
-// and sometimes a garage on the side
+// A house set back from the road, facing it: walls, a stepped roof, a door, windows and a mailbox at the curb, and
+// sometimes a garage on the side. Maple Grove's houses also have a style (h.st): 0 a ranch, 1 a two-story, 2 a ranch with
+// a front porch, 3 a two-story with a porch; shutters by the windows in the house's own color (h.shut)
 function drawHouse(h, col, roofCol = '#5a3d33', garage = false) {
   queued(() => {
     const cp = {x: h.x, y: h.y, hx: h.dx, hy: h.dy}, roof = roofCol, rt = tint(roofCol, 0.12), rb = tint(roofCol, -0.15);
+    const st = h.st || 0, two = st === 1 || st === 3, top = two ? 5.8 : 3, dz = top - 3, trim = h.trim || '#e8e4da';
     if (garage) {
       drawBox(cp, 4, 7.6, -3, 3, 0, 2.6, col, tint(col, 0.1), tint(col, -0.15), null);
       drawBox(cp, 4.3, 7.3, -3.04, -3, 0, 2.2, '#d8d3c6', '#d8d3c6', '#d8d3c6', null);
       drawBox(cp, 3.9, 7.8, -3.2, 3.2, 2.6, 2.85, roof, rt, rb, null);
     }
-    drawBox(cp, -4, 4, -3.5, 3.5, 0, 3, col, tint(col, 0.1), tint(col, -0.15), null);
-    drawBox(cp, -4.3, 4.3, -3.8, 3.8, 3, 3.4, roof, rt, rb, null);
-    drawBox(cp, -4.3, 4.3, -2.4, 2.4, 3.4, 3.8, roof, rt, rb, null);
-    drawBox(cp, -4.3, 4.3, -1, 1, 3.8, 4.2, roof, rt, rb, null);
+    drawBox(cp, -4, 4, -3.5, 3.5, 0, top, col, tint(col, 0.1), tint(col, -0.15), null);
+    drawBox(cp, -4.3, 4.3, -3.8, 3.8, 3 + dz, 3.4 + dz, roof, rt, rb, null);
+    drawBox(cp, -4.3, 4.3, -2.4, 2.4, 3.4 + dz, 3.8 + dz, roof, rt, rb, null);
+    drawBox(cp, -4.3, 4.3, -1, 1, 3.8 + dz, 4.2 + dz, roof, rt, rb, null);
     drawBox(cp, -0.5, 0.5, -3.56, -3.5, 0, 2.1, '#6b4a2e', '#6b4a2e', '#6b4a2e', null);
-    for (const u of [-2.6, 2.6]) drawBox(cp, u - 0.8, u + 0.8, -3.54, -3.5, 1.2, 2.2, '#1c2630', '#1c2630', '#2a3440', null);
+    const wins = two ? [[-2.6, 1.2], [2.6, 1.2], [-2.6, 4.0], [0, 4.0], [2.6, 4.0]] : [[-2.6, 1.2], [2.6, 1.2]];
+    for (const [u, z] of wins) {
+      drawBox(cp, u - 0.8, u + 0.8, -3.54, -3.5, z, z + 1.0, '#1c2630', '#1c2630', '#2a3440', null);
+      if (h.shut) for (const s of [-1.15, 1.15]) drawBox(cp, u + s - 0.28, u + s + 0.28, -3.58, -3.5, z - 0.05, z + 1.05, h.shut, h.shut, tint(h.shut, -0.2), null);
+    }
+    if (st >= 2) {   // the front porch: a deck, four posts, a little roof
+      drawBox(cp, -4.1, 4.1, -5.7, -3.5, 0, 0.35, '#b8b2a4', '#c8c2b4', '#a29c8e', null);
+      for (const u of [-3.85, -1.3, 1.3, 3.85]) drawBox(cp, u - 0.09, u + 0.09, -5.55, -5.37, 0.35, 2.7, trim, trim, tint(trim, -0.15), null);
+      drawBox(cp, -4.3, 4.3, -5.9, -3.5, 2.7, 2.95, roof, rt, rb, null);
+    }
     drawBox(cp, -2.1, -1.95, -9.1, -8.95, 0, 1.0, '#4a4844', '#5a5853', '#3c3a36', null);
     drawBox(cp, -2.25, -1.8, -9.2, -8.85, 1.0, 1.3, '#e8e4da', '#f2eee4', '#d8d3c6', null);
   });
@@ -38273,12 +38965,12 @@ function wkWorldGrid() {
         const rad = Math.max(...o.rects.map(([u0, u1, v0, v1]) => Math.max(Math.hypot(u0, v0), Math.hypot(u1, v1), Math.hypot(u0, v1), Math.hypot(u1, v0))));
         put({x: o.x + ox, y: o.y + oy, hx: o.hx, hy: o.hy, rects: o.rects}, rad + 1);
       }
-    } else if (R.kind === 'suburb') {
-      for (const h of SUBURB.houses) put({x: h.x + ox, y: h.y + oy, hx: h.dx, hy: h.dy, rects: h.garage ? [[-4.3, 4.3, -3.8, 3.8], [3.9, 7.8, -3.2, 3.2]] : [[-4.3, 4.3, -3.8, 3.8]]}, 10);
-      const sh = SUBURB.shop; put({x: sh.x + ox, y: sh.y + oy, hx: sh.dx, hy: sh.dy, rects: [[-6, 6, -4.5, 4.5]]}, 9);
-    } else if (R.kind === 'city') {
-      for (const b of CITY.buildings) put({x: b.x + ox, y: b.y + oy, hx: b.dx, hy: b.dy, rects: [[-b.w / 2, b.w / 2, -b.d / 2 - 0.2, b.d / 2]]}, Math.hypot(b.w, b.d) / 2 + 1);
-      const sh = CITY.shop; put({x: sh.x + ox, y: sh.y + oy, hx: sh.dx, hy: sh.dy, rects: [[-6, 6, -4.5, 4.5]]}, 9);
+    } else if (R.kind === 'suburb' || R.kind === 'city') {   // houses, buildings, the landmarks and the pond (330's townSolids; trees come below)
+      for (const o of townSolids(R.kind).list) {
+        if (o.what === 'tree') continue;
+        if (o.r !== undefined) put({x: o.x + ox, y: o.y + oy, r: o.r}, o.r + 1);
+        else put({x: o.x + ox, y: o.y + oy, hx: o.hx, hy: o.hy, rects: o.rects}, o.rad);
+      }
     }
   }
   for (const t of worldTrees()) put({x: t.cx, y: t.cy, r: Math.max(0.25, (t.tr || 0.3) + 0.05)}, 1);

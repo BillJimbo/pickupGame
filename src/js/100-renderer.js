@@ -222,13 +222,7 @@ function camSpotFree(x, y, refZ) {
     // on the road's own level, never down below a raised road or out behind a barrier
     if (nightClear(x, y) > -1.2 || Math.abs(elev(x, y) - refZ) > 1.5) return false;
   } else if (distToRoad(x, y) <= CFG.RW + 1) return false;
-  if (MAP_KIND === 'city') {
-    for (const b of CITY.buildings) if (Math.abs(x - b.x) < b.w / 2 + 2 && Math.abs(y - b.y) < b.d / 2 + 2) return false;
-    if (Math.hypot(x - CITY.shop.x, y - CITY.shop.y) < 24) return false;
-  } else if (MAP_KIND === 'suburb') {
-    for (const h of SUBURB.houses) if (Math.hypot(x - h.x, y - h.y) < 11) return false;
-    if (Math.hypot(x - SUBURB.shop.x, y - SUBURB.shop.y) < 22) return false;
-  } else if (MAP_KIND === 'willow') {
+  if (MAP_KIND === 'city' || MAP_KIND === 'suburb') { if (townBlocked(MAP_KIND, x, y, 2)) return false; } else if (MAP_KIND === 'willow') {
     for (const h of willowData().houses) if (Math.hypot(x - h.x, y - h.y) < h.rad + 2) return false;
   } else if (isNightMap() && NIGHT) {
     for (const b of NIGHT.buildings) {   // each block is a box: w along its heading, d across it
@@ -516,6 +510,7 @@ function drawTodGrade() {
   if (isDark()) drawHeadBeams(true);   // a warm fill in the beams
   drawWindowLights();   // lit windows in the towns (366)
   slampGlows();         // and the street lamps' heads
+  townSignalGlows();    // and Downtown's traffic lights (330)
   drawLampQueue();   // the lamps themselves glow over the grade
 }
 // One straight piece of road: sidewalks, asphalt, curb lines, center dashes and a stop bar at the next signal.

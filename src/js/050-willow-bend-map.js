@@ -274,7 +274,7 @@ function newState() {
     elapsed: 0, lap: 0, lapStart: 0, best: null, lastU: 0, reds: 0, corners: 0, crashes: 0, stalls: 0, grinds: 0, offT: 0, grinding: false, grindT: 0,
     cornerDone: ROUTE.map(() => false),
     traffic: makeTraffic(0),
-    city: MAP_KIND === 'lot' || MAP_KIND === 'city' || isNightMap() ? [] : MAP_KIND === 'world' ? worldTrees() : MAP_KIND === 'suburb' ? suburbTrees() : MAP_KIND === 'willow' ? willowTrees() : makeCity()
+    city: MAP_KIND === 'lot' || isNightMap() ? [] : MAP_KIND === 'city' ? cityTrees() : MAP_KIND === 'world' ? worldTrees() : MAP_KIND === 'suburb' ? suburbTrees() : MAP_KIND === 'willow' ? willowTrees() : makeCity()
   };
 }
 let S = newState();

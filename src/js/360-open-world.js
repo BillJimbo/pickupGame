@@ -632,8 +632,8 @@ function worldTrees() {
   const out = [], mv = (t, ox, oy) => Object.assign({}, t, {cx: t.cx + ox, cy: t.cy + oy, x0: t.x0 + ox, x1: t.x1 + ox, y0: t.y0 + oy, y1: t.y1 + oy});
   for (const R of W.regions) {
     const k = R.kind;
-    if (k === 'lot' || k === 'city') continue;
-    const list = withRegion(R, () => k === 'willow' ? willowTrees() : k === 'suburb' ? suburbTrees() : makeCity());
+    if (k === 'lot') continue;
+    const list = withRegion(R, () => k === 'willow' ? willowTrees() : k === 'suburb' ? suburbTrees() : k === 'city' ? cityTrees() : makeCity());
     for (const t of list) {
       const wx = t.cx + R.ox, wy = t.cy + R.oy, w = regionW(R, wx, wy);
       if (w < 0.3 || W.regions.some(Q => Q !== R && regionW(Q, wx, wy) > w)) continue;
@@ -743,6 +743,7 @@ function worldItems(items, dist, glS) {
       if (k === 'trail') addTrailItems(items, dist, glS);
       if (k === 'suburb' && !glS) addSuburbItems(items, dist);
       if (k === 'city' && !glS) addCityItems(items, dist);
+      if (k === 'city') citySignalItems(items, dist);
     });
     for (let i = n0; i < items.length; i++) { const f = items[i].fn; items[i].fn = () => withRegion(R, f); }
   }
@@ -761,14 +762,8 @@ function worldBake(B, low) {
       for (const h of D.houses) { B.obj(h.x, h.y, low ? 150 : 320); drawWillowHouse(h); }
       for (const e of D.extras) { if (e.kind === 'closed') continue; B.obj(e.x, e.y, 300); drawWillowExtra(e); }
     }
-    if (R.kind === 'suburb') {
-      for (const h of SUBURB.houses) { B.obj(h.x, h.y, low ? 140 : 300); drawHouse(h, h.col, h.roof, h.garage); }
-      B.obj(SUBURB.shop.x, SUBURB.shop.y, 399); drawShop(SUBURB.shop);
-    }
-    if (R.kind === 'city') {
-      for (const b of CITY.buildings) { B.obj(b.x, b.y, low ? 200 : 399); drawOffice(b); }
-      B.obj(CITY.shop.x, CITY.shop.y, 399); drawShop(CITY.shop);
-    }
+    if (R.kind === 'suburb') suburbBake(B, low);
+    if (R.kind === 'city') cityBake(B, low);
     if (R.kind === 'trail') glsTrail(B);
   });
   s3Bake(B);

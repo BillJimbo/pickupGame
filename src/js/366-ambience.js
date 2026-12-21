@@ -387,8 +387,9 @@ function winBuild() {
   if (o1 && typeof SUBURB !== 'undefined') for (const h of SUBURB.houses) {
     const H = {x: h.x + o1[0], y: h.y + o1[1], hx: h.dx, hy: h.dy, rects: [], wins: [], cols: []};
     H.base = elev(H.x, H.y);
-    for (const u of [-2.6, 2.6]) { const c = lit(); if (c) H.wins.push({u0: u - 0.8, u1: u + 0.8, v: -3.56, z0: 1.2, z1: 2.2, c}); }
-    addRect(H, h.garage ? [[-4, 4, -3.5, 3.5], [4, 7.6, -3, 3]] : [[-4, 4, -3.5, 3.5]]);
+    const two = h.st === 1 || h.st === 3;   // (the windows drawHouse draws: two downstairs, three more upstairs on a two-story)
+    for (const [u, z] of two ? [[-2.6, 1.2], [2.6, 1.2], [-2.6, 4.0], [0, 4.0], [2.6, 4.0]] : [[-2.6, 1.2], [2.6, 1.2]]) { const c = lit(); if (c) H.wins.push({u0: u - 0.8, u1: u + 0.8, v: -3.56, z0: z, z1: z + 1.0, c}); }
+    addRect(H, houseRects(h).map(r => [Math.max(r[0], -4), Math.min(r[1], 7.6), r[2], Math.min(r[3], 3.5)]));
     WINL.houses.push(H);
   }
   // Downtown's offices: the shopfront lit at street level, and the window bands cut into bays 2.6 m wide, each floor's
@@ -397,14 +398,16 @@ function winBuild() {
   if (o3 && typeof CITY !== 'undefined') for (const b of CITY.buildings) {
     const hw = b.w / 2, hd = b.d / 2, H = {x: b.x + o3[0], y: b.y + o3[1], hx: b.dx, hy: b.dy, rects: [], wins: [], cols: [], v: -hd - 0.22};
     H.base = elev(H.x, H.y);
-    const share = 0.2 + rnd() * 0.4, cool = rnd() < 0.5;
-    const n = Math.max(1, Math.round(b.w / 2.6)), bw = b.w / n;
-    for (let i = 0; i < n; i++) {
-      const u0 = -hw + i * bw + 0.25, u1 = -hw + (i + 1) * bw - 0.25, ws = [];
-      for (let z = 5.5; z < b.h - 1.5; z += 3.5) if (rnd() < share) ws.push(z);
+    // (each building's own window rows and bays, as drawOffice draws them: bands cut into bays, or panes between piers)
+    const share = 0.2 + rnd() * 0.4, cool = b.type !== 'brick' && b.type !== 'shops' && rnd() < 0.5;
+    const rows = b.rows || [], n = b.bays || Math.max(1, Math.round(b.w / 2.6)), bw = b.w / n;
+    for (let i = 0; i < n && rows.length; i++) {
+      const um = -hw + (i + 0.5) * bw, u0 = b.pane ? um - b.pane : um - bw / 2 + 0.25, u1 = b.pane ? um + b.pane : um + bw / 2 - 0.25, ws = [];
+      for (const z of rows) if (rnd() < share) ws.push(z);
       H.cols.push({u0, u1, ws, cool: cool && rnd() < 0.6, k: i & 3, vis: false, f: -9});
     }
-    if (rnd() < 0.75) H.wins.push({u0: -hw + 0.3, u1: hw - 0.3, v: -hd - 0.22, z0: 0.4, z1: 3.3, c: [255, 225, 170], shop: true});
+    const sw = b.type === 'theater' ? 11.7 : hw - 0.3, top = b.type === 'shops' ? 3.0 : 3.3;
+    if (b.shopLit !== false && b.type !== 'garage' && b.type !== 'firehouse' && rnd() < 0.75) H.wins.push({u0: -sw, u1: sw, v: -hd - 0.22, z0: 0.4, z1: top, c: [255, 225, 170], shop: true});
     addRect(H, [[-hw, hw, -hd, hd]]);
     WINL.houses.push(H);
   }
