@@ -7,7 +7,9 @@ const SOURCE_HTML = (() => {
     return '<!doctype html>\n' + d.outerHTML;
   } catch (e) { return ''; }
 })();
-const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const cv = document.getElementById('cv');
+// (a let, not a const: the cockpit's dash instruments are drawn into a canvas of their own for a moment, cabFlat in 240)
+let ctx = cv.getContext('2d');
 const $ = id => document.getElementById(id);
 // Developer version (true): every car and part is open on the Test Track. The release version (false, built by
 // make-release.py) only opens the cars and parts you have unlocked in the career.

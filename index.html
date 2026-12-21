@@ -742,7 +742,9 @@ const SOURCE_HTML = (() => {
     return '<!doctype html>\n' + d.outerHTML;
   } catch (e) { return ''; }
 })();
-const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const cv = document.getElementById('cv');
+// (a let, not a const: the cockpit's dash instruments are drawn into a canvas of their own for a moment, cabFlat in 240)
+let ctx = cv.getContext('2d');
 const $ = id => document.getElementById(id);
 // Developer version (true): every car and part is open on the Test Track. The release version (false, built by
 // make-release.py) only opens the cars and parts you have unlocked in the career.
@@ -27245,8 +27247,6 @@ function drawCelicaCabGL() {
   cabDialsStyled(CX);
   const pd0 = cabPoint(E, H0, 0.448, -0.83, 0.82), pd1 = cabPoint(E, H0, 0.448, -0.67, 0.7);
   if (pd0 && pd1) dashPedals(pd0.x, pd0.y, pd1.x - pd0.x, pd1.y - pd0.y, 'rgba(18,18,20,0.85)');
-  const gp0 = cabPoint(E, H0, 0.448, 0.32, 0.83), gp1 = cabPoint(E, H0, 0.448, 0.56, 0.69);
-  if (gp0 && gp1) gatePlate(gp0.x, gp0.y, gp1.x - gp0.x, gp1.y - gp0.y, 'rgba(18,18,20,0.85)');
   if (CFG.turbo || CFG.sc) { const pb = cabPoint(E, H0, 0.86, -0.72, 0.97); if (pb) pillarBoost(pb.x, pb.y, 0.028 * pb.k); }
 }
 const colMajor = m => [m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]];
@@ -28813,30 +28813,64 @@ function cabBox(E, H0, u0, u1, v0, v1, z0, z1, cols) {
   if (E.z > z1) P([[u0, v0, z1], [u1, v0, z1], [u1, v1, z1], [u0, v1, z1]], cols.top || cols.back);
   if (E.z < z0) P([[u0, v0, z0], [u1, v0, z0], [u1, v1, z0], [u0, v1, z0]], cols.bottom || cols.back);
 }
-// A point in the car's frame on screen, with how many pixels a meter is there (for sizing gauges and knobs)
-// The flat 2D instruments (dials, the pedal readout, the gate plate, the boost gauge) on a turned head (mouse look): fn
-// draws them as if you looked straight ahead, and a canvas transform maps that picture onto where the dash now is round
-// (u, v, z), the patch of dash face they sit on, so they stay fixed to the dash and foreshorten as you look away. Out of
-// view behind you, or seen edge on, they are not drawn at all.
-function cabFlat(E, H0, u, v, z, fn) {
+// The dash's instruments are flat 2D widgets drawn as if the head faced forward. Looking round, they are drawn into a
+// canvas of their own just as they would be looking ahead, then laid onto the dash a patch at a time: a grid of small
+// triangles over the instrument's area (hv by hz meters either side of u, v, z, a plane facing back down the car), each
+// with its own exact mapping from the straight-ahead picture to the turned one. One mapping for the whole widget (as
+// before) could not follow the perspective, so at wide angles the dials ballooned; per patch it follows it closely.
+const FLAT = {cv: null, x: null, A: [], B: []};
+function cabFlat(E, H0, u, v, z, fn, hv = 0.2, hz = 0.13) {
   if (!LOOK.on) return fn();
-  const pts = [[u, v, z], [u, v + 0.15, z], [u, v, z - 0.15]], A = pts.map(p => cabPoint(E, H0, ...p));
-  if (A.some(p => !p)) return;
-  const keep = [LOOK.on, LOOK.dy]; LOOK.on = false; LOOK.dy = 0;
-  const B = pts.map(p => cabPoint(E, H0, ...p));
+  const nv = Math.max(2, Math.ceil(2 * hv / 0.09)), nz = Math.max(2, Math.ceil(2 * hz / 0.09)), A = FLAT.A, B = FLAT.B;
+  // the grid's corners in the turned picture (A) and the straight-ahead one (B)
+  const keep = [LOOK.on, LOOK.dy];
+  let n = 0, any = false, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (let j = 0; j <= nz; j++) for (let i = 0; i <= nv; i++, n++) {
+    const pv = v - hv + 2 * hv * i / nv, pz = z + hz - 2 * hz * j / nz;
+    LOOK.on = keep[0]; LOOK.dy = keep[1]; A[n] = cabPoint(E, H0, u, pv, pz);
+    LOOK.on = false; LOOK.dy = 0; const b = B[n] = cabPoint(E, H0, u, pv, pz);
+    if (b) { x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x); y1 = Math.max(y1, b.y); }
+    if (A[n]) any = true;
+  }
   LOOK.on = keep[0]; LOOK.dy = keep[1];
-  if (B.some(p => !p)) return;
-  // the affine map taking the straight-ahead picture (B) to the turned one (A)
-  const b1x = B[1].x - B[0].x, b1y = B[1].y - B[0].y, b2x = B[2].x - B[0].x, b2y = B[2].y - B[0].y;
-  const a1x = A[1].x - A[0].x, a1y = A[1].y - A[0].y, a2x = A[2].x - A[0].x, a2y = A[2].y - A[0].y;
-  const dB = b1x * b2y - b2x * b1y, dA = a1x * a2y - a2x * a1y;
-  if (Math.abs(dB) < 1e-6 || dA * dB <= 0 || Math.abs(dA / dB) < 0.03) return;   // (flipped or edge on)
-  const i00 = b2y / dB, i01 = -b2x / dB, i10 = -b1y / dB, i11 = b1x / dB;   // B's inverse
-  const m00 = a1x * i00 + a2x * i10, m01 = a1x * i01 + a2x * i11, m10 = a1y * i00 + a2y * i10, m11 = a1y * i01 + a2y * i11;
-  const tx = A[0].x - (m00 * B[0].x + m01 * B[0].y), ty = A[0].y - (m10 * B[0].x + m11 * B[0].y);
-  ctx.save(); ctx.transform(m00, m10, m01, m11, tx, ty);
-  LOOK.on = false; LOOK.dy = 0;
-  try { fn(); } finally { LOOK.on = keep[0]; LOOK.dy = keep[1]; ctx.restore(); }
+  if (!any || x1 < x0) return;
+  // the widget, drawn straight ahead into the scratch canvas (the same size and transform as the screen)
+  if (!FLAT.cv) { FLAT.cv = document.createElement('canvas'); FLAT.x = FLAT.cv.getContext('2d'); }
+  const fc = FLAT.cv, fx = FLAT.x, main = ctx, m = main.getTransform();
+  if (fc.width !== cv.width || fc.height !== cv.height) { fc.width = cv.width; fc.height = cv.height; }
+  const sx = Math.max(0, Math.floor(x0 * m.a + m.e) - 2), sy = Math.max(0, Math.floor(y0 * m.d + m.f) - 2);
+  const sw = Math.min(fc.width, Math.ceil(x1 * m.a + m.e) + 2) - sx, sh = Math.min(fc.height, Math.ceil(y1 * m.d + m.f) + 2) - sy;
+  if (sw <= 0 || sh <= 0) return;
+  fx.setTransform(1, 0, 0, 1, 0, 0); fx.clearRect(sx, sy, sw, sh);
+  fx.save(); fx.setTransform(m);
+  ctx = fx; LOOK.on = false; LOOK.dy = 0;
+  try { fn(); } finally { ctx = main; LOOK.on = keep[0]; LOOK.dy = keep[1]; fx.restore(); }
+  // each triangle of the grid copied onto the screen with the mapping its three corners give
+  const tri = (a0, a1, a2, b0, b1, b2) => {
+    if (!a0 || !a1 || !a2 || !b0 || !b1 || !b2) return;
+    const b1x = b1.x - b0.x, b1y = b1.y - b0.y, b2x = b2.x - b0.x, b2y = b2.y - b0.y;
+    const a1x = a1.x - a0.x, a1y = a1.y - a0.y, a2x = a2.x - a0.x, a2y = a2.y - a0.y;
+    const dB = b1x * b2y - b2x * b1y, dA = a1x * a2y - a2x * a1y;
+    if (Math.abs(dB) < 1e-6 || dA * dB <= 0) return;   // (seen from behind, or edge on)
+    const i00 = b2y / dB, i01 = -b2x / dB, i10 = -b1y / dB, i11 = b1x / dB;
+    const m00 = a1x * i00 + a2x * i10, m01 = a1x * i01 + a2x * i11, m10 = a1y * i00 + a2y * i10, m11 = a1y * i01 + a2y * i11;
+    const tx = a0.x - (m00 * b0.x + m01 * b0.y), ty = a0.y - (m10 * b0.x + m11 * b0.y);
+    // the clip grown half a pixel round its middle, so no hairline seams show between neighbors
+    const cx = (a0.x + a1.x + a2.x) / 3, cy = (a0.y + a1.y + a2.y) / 3, g = p => { const dx = p.x - cx, dy = p.y - cy, l = Math.hypot(dx, dy) || 1; return [p.x + dx / l * 0.6, p.y + dy / l * 0.6]; };
+    const p0 = g(a0), p1 = g(a1), p2 = g(a2);
+    // the source: this triangle's corner box in the scratch canvas's pixels
+    const qx0 = Math.max(sx, Math.floor(Math.min(b0.x, b1.x, b2.x) * m.a + m.e) - 2), qy0 = Math.max(sy, Math.floor(Math.min(b0.y, b1.y, b2.y) * m.d + m.f) - 2);
+    const qx1 = Math.min(sx + sw, Math.ceil(Math.max(b0.x, b1.x, b2.x) * m.a + m.e) + 2), qy1 = Math.min(sy + sh, Math.ceil(Math.max(b0.y, b1.y, b2.y) * m.d + m.f) + 2);
+    if (qx1 <= qx0 || qy1 <= qy0) return;
+    main.save(); main.beginPath(); main.moveTo(p0[0], p0[1]); main.lineTo(p1[0], p1[1]); main.lineTo(p2[0], p2[1]); main.closePath(); main.clip();
+    main.transform(m00, m10, m01, m11, tx, ty);
+    main.drawImage(fc, qx0, qy0, qx1 - qx0, qy1 - qy0, (qx0 - m.e) / m.a, (qy0 - m.f) / m.d, (qx1 - qx0) / m.a, (qy1 - qy0) / m.d);
+    main.restore();
+  };
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nv; i++) {
+    const k = j * (nv + 1) + i, k1 = k + 1, k2 = k + nv + 1, k3 = k2 + 1;
+    tri(A[k], A[k1], A[k3], B[k], B[k1], B[k3]); tri(A[k], A[k3], A[k2], B[k], B[k3], B[k2]);
+  }
 }
 function cabPoint(E, H0, u, v, z) {
   const c = cabCam(E, u, v, z);
@@ -28882,13 +28916,11 @@ function drawPickupInterior3D() {
     clusterGear(mid.x, mid.y - r * 0.5, r * 0.45);
     miniGauge(mid.x, mid.y + r * 0.45, r * 0.3, fuelFrac(), 'FUEL');
   }
-  });
-  // The pedal readout low on the dash, the gate plate by the radio, and the boost gauge on the pillar if fitted
+  }, 0.26, 0.1);
+  // The pedal readout low on the dash, and the boost gauge on the pillar if fitted
   cabFlat(E, H0, 1.39, -0.76, 1.21, () => { const pd0 = cabPoint(E, H0, 1.39, -0.86, 1.3), pd1 = cabPoint(E, H0, 1.39, -0.67, 1.12);
-  if (pd0 && pd1) dashPedals(pd0.x, pd0.y, pd1.x - pd0.x, pd1.y - pd0.y, '#1a1714'); });
-  cabFlat(E, H0, 1.39, 0.09, 1.2, () => { const gp0 = cabPoint(E, H0, 1.39, -0.06, 1.3), gp1 = cabPoint(E, H0, 1.39, 0.24, 1.1);
-  if (gp0 && gp1) gatePlate(gp0.x, gp0.y, gp1.x - gp0.x, gp1.y - gp0.y, '#1a1714'); });
-  if (CFG.turbo || CFG.sc) cabFlat(E, H0, 1.55, -0.78, 1.5, () => { const pb = cabPoint(E, H0, 1.55, -0.78, 1.5); if (pb) pillarBoost(pb.x, pb.y, 0.03 * pb.k); });
+  if (pd0 && pd1) dashPedals(pd0.x, pd0.y, pd1.x - pd0.x, pd1.y - pd0.y, '#1a1714'); }, 0.1, 0.09);
+  if (CFG.turbo || CFG.sc) cabFlat(E, H0, 1.55, -0.78, 1.5, () => { const pb = cabPoint(E, H0, 1.55, -0.78, 1.5); if (pb) pillarBoost(pb.x, pb.y, 0.03 * pb.k); }, 0.07, 0.07);
   // The long floor stick: its knob moves through the gate (sideways across the gate, forward and back along it)
   const g = S.grinding ? S.grindG : S.gear, slots = CFG.gate.slots, [gx, gy] = slots[String(g)] || slots['0'], [nx, ny] = slots['0'];
   const half = S.grinding ? 0.5 : 1, base = cabPoint(E, H0, 1.45, 0.2, 0.55);
@@ -29017,17 +29049,13 @@ function drawCab3D() {
     if (full) { miniGauge(sp.x - r * 1.55, mid.y + r * 0.15, r * 0.5, fuelFrac(), 'FUEL'); miniGauge(tc.x + r * 1.55, mid.y + r * 0.15, r * 0.5, tempFrac(), 'TEMP'); }
     }
   }
-  });
+  }, 0.36, 0.16);
   // Live extras: screens, a clock, a dash-top tach, gauges in the stack
   if (K && full) ckWidgets(K, E, H0);
-  // The pedal readout at the left of the dash face, the gate plate right of the dials, and the extras
+  // The pedal readout at the left of the dash face (the shift lever itself shows the gear; no gate diagram)
   cabFlat(E, H0, ws - 0.425, -hw + 0.12, D + 0.02, () => { const pd0 = cabPoint(E, H0, ws - 0.425, -hw + 0.05, D + 0.08), pd1 = cabPoint(E, H0, ws - 0.425, -hw + 0.2, D - 0.04);
-  if (pd0 && pd1) dashPedals(pd0.x, pd0.y, pd1.x - pd0.x, pd1.y - pd0.y, deep); });
-  // (on the cars with their own center stack the plate goes over by the passenger, clear of the stack)
-  const gv = ix.style ? 0.17 : driverV + 0.26 + (K && (K.S.cluster === 'semi' || K.S.cluster === 'tft') ? 0.06 : 0);
-  cabFlat(E, H0, ws - 0.425, gv + 0.11, D + 0.015, () => { const gp0 = cabPoint(E, H0, ws - 0.425, gv, D + 0.08), gp1 = cabPoint(E, H0, ws - 0.425, gv + 0.22, D - 0.05);
-  if (gp0 && gp1) gatePlate(gp0.x, gp0.y, gp1.x - gp0.x, gp1.y - gp0.y, deep); });
-  if (CFG.turbo || CFG.sc) cabFlat(E, H0, ws - 0.05, -hw + 0.12, belt + 0.12, () => { const pb = cabPoint(E, H0, ws - 0.05, -hw + 0.12, belt + 0.12); if (pb) pillarBoost(pb.x, pb.y, 0.028 * pb.k); });
+  if (pd0 && pd1) dashPedals(pd0.x, pd0.y, pd1.x - pd0.x, pd1.y - pd0.y, deep); }, 0.1, 0.09);
+  if (CFG.turbo || CFG.sc) cabFlat(E, H0, ws - 0.05, -hw + 0.12, belt + 0.12, () => { const pb = cabPoint(E, H0, ws - 0.05, -hw + 0.12, belt + 0.12); if (pb) pillarBoost(pb.x, pb.y, 0.028 * pb.k); }, 0.07, 0.07);
   if (ix.screen) {
     const a = cabPoint(E, H0, ws - 0.3, 0.12, belt + 0.12), b = cabPoint(E, H0, ws - 0.3, 0.36, belt + 0.04);
     if (a && b) { rrect(a.x, a.y, b.x - a.x, b.y - a.y, 3, '#0b0d10'); ctx.fillStyle = '#7fd4ff'; ctx.font = `${Math.round((b.y - a.y) * 0.45)}px "IBM Plex Mono", monospace`;
@@ -29274,10 +29302,9 @@ function drawBikeView() {
     ctx.fillStyle = R.hands; ctx.beginPath(); ctx.ellipse(grip.x, grip.y + 0.008 * grip.k, 0.048 * grip.k, 0.042 * grip.k, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = tint(R.hands, 0.15); ctx.beginPath(); ctx.ellipse(grip.x - s * 0.015 * grip.k, grip.y - 0.006 * grip.k, 0.022 * grip.k, 0.016 * grip.k, 0, 0, Math.PI * 2); ctx.fill();
   }
-  // The pedal readout and the shift diagram in the corners: there is no dash to put them on
+  // The pedal readout in the corner: there is no dash to put it on
   const u = Math.min(VW, VH * 1.6) / 1000;
   dashPedals(14 * u, VH - 150 * u, 120 * u, 120 * u, 'rgba(10,10,10,0.6)');
-  gatePlate(VW - 160 * u, VH - 150 * u, 146 * u, 120 * u, 'rgba(10,10,10,0.6)');
 }
 // The view from the saddle (or the buggy's seat): the horse ahead of you, its neck and head bobbing with the stride and
 // its ears up, drawn from the same moving model as outside; your gloved hands and the reins; and a small readout of
@@ -29311,7 +29338,6 @@ function drawHorseView() {
   rrect(x - 95 * u, y + 10 * u, Math.max(4 * u, 190 * u * clamp(S.soc, 0, 1)), 8 * u, 3 * u, S.soc < 0.15 ? '#c4161c' : '#5fc46a');
   ctx.fillStyle = '#9a958a'; ctx.font = `${Math.round(10 * u)}px "IBM Plex Mono", monospace`; ctx.fillText('WIND', x - 108 * u, y + 14 * u);
   dashPedals(14 * u, VH - 150 * u, 120 * u, 120 * u, 'rgba(10,10,10,0.6)');
-  gatePlate(VW - 160 * u, VH - 150 * u, 146 * u, 120 * u, 'rgba(10,10,10,0.6)');
 }
 // Boom's own eyes, low to the ground: his arms pumping up from the
 // bottom corners with the stride (fur sleeves and tan paws with dark claws), the tips of his quills flicking in at the
@@ -29360,7 +29386,6 @@ function drawBoomView() {
   rrect(x - 95 * u, y + 10 * u, Math.max(4 * u, 190 * u * clamp(S.soc, 0, 1)), 8 * u, 3 * u, S.soc < 0.15 ? '#c4161c' : '#5fc46a');
   ctx.fillStyle = '#9a958a'; ctx.font = `${Math.round(10 * u)}px "IBM Plex Mono", monospace`; ctx.fillText('BREATH', x - 112 * u, y + 14 * u);
   dashPedals(14 * u, VH - 150 * u, 120 * u, 120 * u, 'rgba(10,10,10,0.6)');
-  gatePlate(VW - 160 * u, VH - 150 * u, 146 * u, 120 * u, 'rgba(10,10,10,0.6)');
 }
 function drawInterior() {
   if (CFG.ix && CFG.ix.boom) { drawBoomView(); return; }
@@ -30076,7 +30101,7 @@ function ckWidgets(K, E, H0) {
       cabFlat(E, H0, w.u, (w.v0 + w.v1) / 2, (w.z0 + w.z1) / 2, () => {
         const A = cabPoint(E, H0, w.u, w.v0, w.z1), B2 = cabPoint(E, H0, w.u, w.v1, w.z0);
         if (A && B2) ckScreen(A.x, A.y, B2.x - A.x, B2.y - A.y, w.nav);
-      });
+      }, (w.v1 - w.v0) / 2 + 0.02, (w.z1 - w.z0) / 2 + 0.02);
     } else if (w.k === 'ambient') {
       const a = cabPoint(E, H0, w.u, w.v0, w.z), b = cabPoint(E, H0, w.u, w.v1, w.z);
       if (a && b && isDusk()) { ctx.strokeStyle = 'rgba(120,170,255,0.75)'; ctx.lineWidth = Math.max(1, 0.004 * a.k); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
@@ -30086,7 +30111,7 @@ function ckWidgets(K, E, H0) {
         rrect(a.x, a.y, b.x - a.x, b.y - a.y, 2, '#0b1a0e');
         ctx.fillStyle = '#7dff8a'; ctx.font = `${Math.max(6, Math.round((b.y - a.y) * 0.55))}px "IBM Plex Mono", monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText(((S.odo || 0) / 1000).toFixed(2) + ' km', (a.x + b.x) / 2, (a.y + b.y) / 2);
-      });
+      }, (w.v1 - w.v0) / 2 + 0.02, (w.z1 - w.z0) / 2 + 0.02);
     } else {
       cabFlat(E, H0, w.u, w.v, w.z, () => {
         const p = cabPoint(E, H0, w.u, w.v, w.z); if (!p) return;
@@ -30099,7 +30124,7 @@ function ckWidgets(K, E, H0) {
           else { const f = w.what === 'oil' ? clamp(0.25 + S.rpm / CFG.redline * 0.55, 0, 1) * (S.engineOn ? 1 : 0) : w.what === 'volt' ? (S.engineOn ? 0.62 : 0.48) : clamp((S.boost || 0) * (CFG.turbo || CFG.sc ? 1 : 0), 0, 1);
             dashGauge(p.x, p.y, r, f, 4, () => '', w.what === 'oil' ? 'OIL' : w.what === 'volt' ? 'VOLTS' : 'BOOST', undefined, K.S.gauge); }
         }
-      });
+      }, w.r * 1.5, w.r * 1.5);
     }
   }
 }

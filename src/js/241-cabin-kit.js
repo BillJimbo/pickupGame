@@ -703,7 +703,7 @@ function ckWidgets(K, E, H0) {
       cabFlat(E, H0, w.u, (w.v0 + w.v1) / 2, (w.z0 + w.z1) / 2, () => {
         const A = cabPoint(E, H0, w.u, w.v0, w.z1), B2 = cabPoint(E, H0, w.u, w.v1, w.z0);
         if (A && B2) ckScreen(A.x, A.y, B2.x - A.x, B2.y - A.y, w.nav);
-      });
+      }, (w.v1 - w.v0) / 2 + 0.02, (w.z1 - w.z0) / 2 + 0.02);
     } else if (w.k === 'ambient') {
       const a = cabPoint(E, H0, w.u, w.v0, w.z), b = cabPoint(E, H0, w.u, w.v1, w.z);
       if (a && b && isDusk()) { ctx.strokeStyle = 'rgba(120,170,255,0.75)'; ctx.lineWidth = Math.max(1, 0.004 * a.k); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
@@ -713,7 +713,7 @@ function ckWidgets(K, E, H0) {
         rrect(a.x, a.y, b.x - a.x, b.y - a.y, 2, '#0b1a0e');
         ctx.fillStyle = '#7dff8a'; ctx.font = `${Math.max(6, Math.round((b.y - a.y) * 0.55))}px "IBM Plex Mono", monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText(((S.odo || 0) / 1000).toFixed(2) + ' km', (a.x + b.x) / 2, (a.y + b.y) / 2);
-      });
+      }, (w.v1 - w.v0) / 2 + 0.02, (w.z1 - w.z0) / 2 + 0.02);
     } else {
       cabFlat(E, H0, w.u, w.v, w.z, () => {
         const p = cabPoint(E, H0, w.u, w.v, w.z); if (!p) return;
@@ -726,7 +726,7 @@ function ckWidgets(K, E, H0) {
           else { const f = w.what === 'oil' ? clamp(0.25 + S.rpm / CFG.redline * 0.55, 0, 1) * (S.engineOn ? 1 : 0) : w.what === 'volt' ? (S.engineOn ? 0.62 : 0.48) : clamp((S.boost || 0) * (CFG.turbo || CFG.sc ? 1 : 0), 0, 1);
             dashGauge(p.x, p.y, r, f, 4, () => '', w.what === 'oil' ? 'OIL' : w.what === 'volt' ? 'VOLTS' : 'BOOST', undefined, K.S.gauge); }
         }
-      });
+      }, w.r * 1.5, w.r * 1.5);
     }
   }
 }

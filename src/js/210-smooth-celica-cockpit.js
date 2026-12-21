@@ -276,8 +276,6 @@ function drawCelicaCabGL() {
   cabDialsStyled(CX);
   const pd0 = cabPoint(E, H0, 0.448, -0.83, 0.82), pd1 = cabPoint(E, H0, 0.448, -0.67, 0.7);
   if (pd0 && pd1) dashPedals(pd0.x, pd0.y, pd1.x - pd0.x, pd1.y - pd0.y, 'rgba(18,18,20,0.85)');
-  const gp0 = cabPoint(E, H0, 0.448, 0.32, 0.83), gp1 = cabPoint(E, H0, 0.448, 0.56, 0.69);
-  if (gp0 && gp1) gatePlate(gp0.x, gp0.y, gp1.x - gp0.x, gp1.y - gp0.y, 'rgba(18,18,20,0.85)');
   if (CFG.turbo || CFG.sc) { const pb = cabPoint(E, H0, 0.86, -0.72, 0.97); if (pb) pillarBoost(pb.x, pb.y, 0.028 * pb.k); }
 }
 const colMajor = m => [m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]];
