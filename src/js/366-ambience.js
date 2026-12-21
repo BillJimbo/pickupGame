@@ -654,3 +654,109 @@ function slampStep() {
     }
   }
 }
+
+/* ---------- Park life: people in the parks and the plaza, kids at the playground, dogs, ducks on the pond ---------- */
+// In the open world, while you are within 300 m of one: Maple Grove Park (walkers round the pond path and along the
+// paths in, someone on a bench now and then, kids running about the playground, a dog or two on a lead, ducks paddling
+// on the pond) and Downtown's Union Square and City Hall's plaza (walkers round the square's rings and across the
+// plaza). Everyone is put down once (once each time you come near) and moves in the
+// town's own frame; drawn with 365's `drawPed`, a dog and a duck of their own. Fewer at night (`pedBusy`).
+const PARK = {key: null, list: []};
+function parkSpots(kind) {
+  if (kind === 'suburb') {
+    const P = MG_POND, ring = P.r + 6;
+    return [
+      {n: 8, make: r => ({mode: 'ring', cx: P.x, cy: P.y, r: ring + (r() - 0.5) * 1.2, a: r() * 6.28, dir: r() < 0.5 ? 1 : -1})},
+      {n: 4, make: r => { const [a, b] = MG_PATHS[Math.floor(r() * MG_PATHS.length)]; return {mode: 'line', a, b, t: r(), dir: r() < 0.5 ? 1 : -1}; }},
+      {n: 5, make: r => ({mode: 'kid', cx: MG_PLAY.x, cy: MG_PLAY.y, r: MG_PLAY.r + 3})},
+      {n: 2, make: r => ({mode: 'kid', cx: MG_DIAMOND.x, cy: MG_DIAMOND.y + 6, r: 12})},
+      {n: 6, make: r => ({mode: 'duck', cx: P.x, cy: P.y, r: P.r - 5})}
+    ];
+  }
+  const sq = [420, 420];
+  return [
+    {n: 6, make: r => ({mode: 'ring', cx: sq[0], cy: sq[1], r: (r() < 0.5 ? 13 : 26) + (r() - 0.5) * 0.8, a: r() * 6.28, dir: r() < 0.5 ? 1 : -1})},
+    {n: 4, make: r => { const s = r() < 0.5 ? 1 : -1, t = r(); return {mode: 'line', a: [sq[0] - 55 * s, sq[1] - 55], b: [sq[0] + 55 * s, sq[1] + 55], t, dir: r() < 0.5 ? 1 : -1}; }},
+    {n: 8, make: r => ({mode: 'area', x0: 10, y0: 14, x1: 110, y1: 55, avoid: [60, 36, 7]})}
+  ];
+}
+function parkLifeStep(dt) {
+  if (MAP_KIND !== 'world' || !WORLD || !WORLD.regions || typeof TL === 'undefined' || !TL.towns) return;
+  const me = wlMe(), T = tlTown(me), kind = T && T.R.kind, sp = kind === 'suburb' || kind === 'city';
+  const key = sp ? T.R.kind : null;
+  if (!sp || boxDist(T.R, me.x, me.y) > 300) { PARK.list.length = 0; PARK.key = null; return; }
+  if (PARK.key !== key || PARK.s !== S) {   // put everyone down
+    PARK.key = key; PARK.s = S; PARK.R = T.R; PARK.list = [];
+    const r = seeded(7000 + (key.length * 131 + Math.floor(Math.random() * 1000))), busy = pedBusy(), dark = isDark();
+    for (const g of parkSpots(kind)) {
+      const n = g.make(r).mode === 'duck' ? g.n : Math.round(g.n * busy * (dark ? 0.4 : 1));
+      for (let i = 0; i < n; i++) {
+        const p = g.make(r);
+        if (p.mode === 'kid' && dark) continue;   // (the kids are home by dark)
+        Object.assign(p, {x: p.cx || 0, y: p.cy || 0, h: 0, ph: r() * 6.28, v: p.mode === 'kid' ? 2 + r() * 1.5 : p.mode === 'duck' ? 0.35 : 1 + r() * 0.5, stop: r() * 3,
+          tall: p.mode === 'kid' ? 1.05 + r() * 0.3 : 1.6 + r() * 0.25, shirt: tlPick(PED_SHIRTS), pants: tlPick(PED_PANTS), skin: tlPick(PED_SKIN), hair: tlPick(PED_HAIR),
+          hat: r() < 0.15 ? tlPick(['#c4302b', '#2a3550', '#e8e4da']) : null, dog: (p.mode === 'ring' || p.mode === 'line') && r() < 0.25 ? tlPick(['#6b4a2e', '#e8dcc0', '#1b1b1b', '#c89a5a']) : null,
+          duck: p.mode === 'duck' ? (r() < 0.5 ? 'm' : 'f') : null, tx: null, ty: null});
+        PARK.list.push(p);
+      }
+    }
+  }
+  for (const p of PARK.list) {
+    if (p.stop > 0) { p.stop -= dt; }
+    if (p.mode === 'ring') {
+      if (p.stop <= 0) { p.a += p.dir * p.v * dt / p.r; p.ph += p.v * dt * 3.4; if (Math.random() < dt / 30) p.stop = 2 + Math.random() * 5; }
+      p.x = p.cx + Math.cos(p.a) * p.r; p.y = p.cy + Math.sin(p.a) * p.r; p.h = p.a + p.dir * Math.PI / 2;
+    } else if (p.mode === 'line') {
+      const L = Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]);
+      if (p.stop <= 0) { p.t += p.dir * p.v * dt / L; p.ph += p.v * dt * 3.4; if (p.t > 1 || p.t < 0) { p.dir = -p.dir; p.t = clamp(p.t, 0, 1); p.stop = 1 + Math.random() * 3; } }
+      p.x = p.a[0] + (p.b[0] - p.a[0]) * p.t; p.y = p.a[1] + (p.b[1] - p.a[1]) * p.t; p.h = Math.atan2((p.b[1] - p.a[1]) * p.dir, (p.b[0] - p.a[0]) * p.dir);
+    } else {   // wander to random spots: kids run about, ducks paddle, people cross the plaza
+      if (p.tx === null || (p.stop <= 0 && Math.hypot(p.tx - p.x, p.ty - p.y) < 0.3)) {
+        if (p.tx !== null) p.stop = p.mode === 'kid' ? Math.random() * 1.5 : p.mode === 'duck' ? 1 + Math.random() * 4 : 1 + Math.random() * 6;
+        for (let k = 0; k < 10; k++) {
+          if (p.mode === 'area') { p.tx = p.x0 + Math.random() * (p.x1 - p.x0); p.ty = p.y0 + Math.random() * (p.y1 - p.y0); }
+          else { const a = Math.random() * 6.28, rr = Math.sqrt(Math.random()) * p.r; p.tx = p.cx + Math.cos(a) * rr; p.ty = p.cy + Math.sin(a) * rr; }
+          if (!p.avoid || Math.hypot(p.tx - p.avoid[0], p.ty - p.avoid[1]) > p.avoid[2]) break;
+        }
+        if (p.x === 0 && p.y === 0 || p.mode === 'area' && p.x === 0) { p.x = p.tx; p.y = p.ty; }
+      }
+      if (p.stop <= 0) {
+        const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy), s = Math.min(d, p.v * dt);
+        if (d > 1e-3) { p.x += dx / d * s; p.y += dy / d * s; p.h = Math.atan2(dy, dx); p.ph += p.v * dt * 3.4; }
+      }
+    }
+  }
+}
+// A dog on a lead: a body, legs trotting, a head and a wagging tail, a pace to the walker's right and a little ahead
+function drawDog(p, wx, wy) {
+  const c = Math.cos(p.h), s = Math.sin(p.h), x = wx + c * 0.9 - s * 0.55, y = wy + s * 0.9 + c * 0.55, cp = {x, y, hx: c, hy: s};
+  const col = p.dog, dk = tint(col, -0.25), sw = p.stop > 0 ? 0 : Math.sin(p.ph * 1.6) * 0.08, wag = Math.sin(performance.now() / 90) * 0.06;
+  queued(() => {
+    for (const [u, v, k] of [[0.22, -0.08, 1], [0.22, 0.08, -1], [-0.2, -0.08, -1], [-0.2, 0.08, 1]]) drawBox(cp, u - 0.03 + sw * k, u + 0.03 + sw * k, v - 0.03, v + 0.03, 0, 0.26, dk, dk, dk, null);
+    drawBox(cp, -0.28, 0.28, -0.1, 0.1, 0.24, 0.42, col, tint(col, 0.1), dk, null);
+    drawBox(cp, 0.26, 0.42, -0.07, 0.07, 0.36, 0.52, col, tint(col, 0.1), dk, null);
+    drawBox(cp, 0.4, 0.48, -0.04, 0.04, 0.38, 0.44, dk, dk, dk, null);
+    drawBox(cp, -0.38, -0.27, -0.02 + wag, 0.02 + wag, 0.38, 0.48, col, col, dk, null);
+  });
+}
+// A mallard or a hen paddling: body, tail up, neck and head (green on the drake), an orange bill
+function drawDuck(p, z) {
+  const cp = {x: p.x, y: p.y, hx: Math.cos(p.h), hy: Math.sin(p.h)}, m = p.duck === 'm', body = m ? '#8a8478' : '#7a5e40', bob = Math.sin(p.ph) * 0.01;
+  queued(() => {
+    const B = (u0, u1, v0, v1, z0, z1, col) => drawBox(cp, u0, u1, v0, v1, z + z0 + bob, z + z1 + bob, col, tint(col, 0.1), tint(col, -0.2), null);
+    B(-0.17, 0.15, -0.09, 0.09, 0, 0.13, body); B(-0.24, -0.15, -0.05, 0.05, 0.07, 0.16, m ? '#2a2a2a' : body);
+    B(0.09, 0.15, -0.035, 0.035, 0.12, 0.24, m ? '#2f6b3a' : body); B(0.07, 0.17, -0.045, 0.045, 0.22, 0.3, m ? '#2f6b3a' : tint(body, -0.1));
+    B(0.17, 0.24, -0.02, 0.02, 0.24, 0.27, '#e89a2a');
+  });
+}
+function parkLifeItems(items, dist) {
+  if (!PARK.list.length || !PARK.R) return;
+  const R = PARK.R, far = LOWG() ? 70 : 120;
+  for (const p of PARK.list) {
+    const x = p.x + R.ox, y = p.y + R.oy, d = dist(x, y);
+    if (d > far) continue;
+    if (p.mode === 'duck') { const q = {x, y, h: p.h, ph: p.ph, duck: p.duck}; glcItem(items, d, x, y, () => drawDuck(q, 0)); continue; }   // (z over the ground: the pond is painted on it)
+    const q = {x, y, h: p.h, ph: p.ph, stop: p.stop, tall: p.tall, shirt: p.shirt, pants: p.pants, skin: p.skin, hair: p.hair, hat: p.hat, dog: p.dog};
+    glcItem(items, d, x, y, () => { drawPed(q); if (q.dog) drawDog(q, x, y); });
+  }
+}

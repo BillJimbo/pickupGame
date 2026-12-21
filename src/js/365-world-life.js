@@ -167,6 +167,7 @@ function worldLifeStep(dt) {
   cowsStep(dt);       // and the cows in the fields
   lapsStep(dt);       // and drivers lapping the tracks
   slampStep();        // and the street lamps' poles (366)
+  parkLifeStep(dt);   // and the people in the parks (366)
 }
 // You and a traffic car, as 400's aiHitPlayer does for a racer: two circles each, pushed apart by weight, a momentum
 // trade along the contact (a little bounce); a hard hit spins it off the road
@@ -214,6 +215,7 @@ function worldLifeItems(items, dist) {
   cowsItems(items, dist);
   lapsItems(items, dist);
   slampItems(items, dist);
+  parkLifeItems(items, dist);
   if (WL.s !== S) return;
   for (const c of WL.cars) {
     if (c.li < 0) continue;
@@ -360,6 +362,14 @@ function townLifeStep(dt) {
     if (nx) {
       const g = (nx.u - c.u) * c.dir;
       if (g < 25 && !nx.sig) want = Math.min(want, 4 + g * 0.35);
+      if (T.R.kind === 'suburb' && c.stopAt !== nx) {   // Maple Grove's all-way stops: a full stop at the line, a breath, then on
+        const left = g - (a.rw + 1.3 + c.Lh);
+        if (left < -1.5) c.stopAt = nx;   // (put down past the line: carry on)
+        else {
+          want = Math.min(want, left < 0.4 ? 0 : Math.sqrt(2 * 3 * left));
+          if (c.v < 0.4 && left < 1.2) { c.stopT = (c.stopT || 0) + dt; if (c.stopT > 0.9 + Math.random() * 0.02) { c.stopAt = nx; c.stopT = 0; } }
+        }
+      }
       if (nx.sig) {   // a traffic light: through on green at speed; on red, or yellow with room to stop, it stops at the stop bar
         const st = sigState(nx.sig, Math.abs(c.fx) > Math.abs(c.fy)), stop = CFG_TOWN_RW_CITY + 5.4 + c.Lh, left = g - stop;
         if (g < 25 && st !== 'g') want = Math.min(want, 4 + g * 0.35);

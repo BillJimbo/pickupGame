@@ -631,6 +631,12 @@ function townRoadMap() {
     }
     RM.d[k] = v;
   }
+  if (!city) for (const A of mgStops().arms) for (let a = W + 1.0; a <= W + 1.5; a += R / 2) for (let c = 0.3; c < W - 0.3; c += R / 2) {
+    // Maple Grove's stop lines: across the lane coming in, just short of the junction
+    const x = A.x + A.dx * a + A.dy * c, y = A.y + A.dy * a - A.dx * c, i = Math.floor((x - RM.ox) / R), j = Math.floor((y - RM.oy) / R);
+    if (i < 0 || j < 0 || i >= RM.w || j >= RM.h) continue;
+    const k = j * RM.w + i; if (RM.d[k] === 1) RM.d[k] = 3;
+  }
   if (city) for (const q of CITY_SIGNALS) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
     // each approach: a zebra crosswalk just outside the junction, and a stop bar across the lane coming in
     for (let a = W + 1; a <= W + 6; a += R) for (let c = -W; c <= W; c += R / 2) {

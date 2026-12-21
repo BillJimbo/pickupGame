@@ -190,6 +190,7 @@ function suburbBake(B, low) {
   for (const h of SUBURB.houses) { B.obj(h.x, h.y, low ? 140 : 300); drawHouse(h, h.col, h.roof, h.garage); }
   for (const s of SUBURB.sites) if (s.kind !== 'pond') { B.obj(s.x, s.y, s.kind === 'church' ? 399 : 300); drawMGSite(s); }
   B.obj(SUBURB.shop.x, SUBURB.shop.y, 399); drawShop(SUBURB.shop);
+  for (const A of mgStops().arms) { B.obj(A.sx, A.sy, low ? 90 : 160); drawStopSign(A); }
 }
 function addSuburbItems(items, dist) {
   for (const h of SUBURB.houses) {
@@ -197,6 +198,7 @@ function addSuburbItems(items, dist) {
     if (d < 140 && !hiddenByTerrain(h.x, h.y)) items.push({d, fn: () => drawHouse(h, h.col, h.roof, h.garage)});
   }
   for (const s of SUBURB.sites) { if (s.kind === 'pond') continue; const d = dist(s.x, s.y); if (d < 220) items.push({d, fn: () => drawMGSite(s)}); }
+  for (const A of mgStops().arms) { const d = dist(A.sx, A.sy); if (d < 120) items.push({d, fn: () => drawStopSign(A)}); }
   const sh = SUBURB.shop, ds = dist(sh.x, sh.y);
   if (ds < 300) items.push({d: ds, fn: () => drawShop(sh)});
 }
@@ -222,4 +224,56 @@ function drawMinimap() {
   ctx.fillStyle = '#eae2cf'; ctx.beginPath();
   ctx.moveTo(p[0] + c * 7, p[1] + sn * 7); ctx.lineTo(p[0] - c * 4 - sn * 4, p[1] - sn * 4 + c * 4); ctx.lineTo(p[0] - c * 4 + sn * 4, p[1] - sn * 4 - c * 4);
   ctx.closePath(); ctx.fill();
+}
+// Maple Grove's junctions and a stop sign on every street coming into each (all-way stops, as in most American
+// suburbs). Worked out once from MG_LINES: crossings, and a street's end on another; then for each street through a
+// junction, an arm each way it carries on for 12 m or more. Each arm: the junction (x, y), its direction away from the
+// junction (dx, dy, taken 6 m out so curves aim right), and the sign at the right-hand curb of the traffic coming in.
+let MG_STOPS = null;
+function mgStops() {
+  if (MG_STOPS) return MG_STOPS;
+  const nodes = [], W = 4;
+  const add = (x, y) => { if (!nodes.some(n => Math.hypot(n.x - x, n.y - y) < 6)) nodes.push({x, y}); };
+  const near = (L, x, y) => {   // the nearest point of a street to (x, y): distance and distance along
+    let best = {d: 1e9, u: 0}, cu = 0;
+    for (let i = 0; i + 1 < L.pl.length; i++) {
+      const [ax, ay] = L.pl[i], [bx, by] = L.pl[i + 1], l = Math.hypot(bx - ax, by - ay) || 0.01, dx = (bx - ax) / l, dy = (by - ay) / l;
+      const t = clamp((x - ax) * dx + (y - ay) * dy, 0, l), d = Math.hypot(ax + dx * t - x, ay + dy * t - y);
+      if (d < best.d) best = {d, u: cu + t};
+      cu += l;
+    }
+    return best;
+  };
+  MG_LINES.forEach((A, i) => MG_LINES.forEach((B, j) => {
+    if (i === j) return;
+    for (const P of [A.pl[0], A.pl[A.pl.length - 1]]) if (near(B, P[0], P[1]).d < 3) add(P[0], P[1]);
+    if (i < j) for (let k = 0; k + 1 < A.pl.length; k++) for (let m = 0; m + 1 < B.pl.length; m++) {
+      const p = A.pl[k], q = A.pl[k + 1], r = B.pl[m], s = B.pl[m + 1];
+      const d = (q[0] - p[0]) * (s[1] - r[1]) - (q[1] - p[1]) * (s[0] - r[0]); if (Math.abs(d) < 1e-6) continue;
+      const t = ((r[0] - p[0]) * (s[1] - r[1]) - (r[1] - p[1]) * (s[0] - r[0])) / d, w = ((r[0] - p[0]) * (q[1] - p[1]) - (r[1] - p[1]) * (q[0] - p[0])) / d;
+      if (t >= 0 && t <= 1 && w >= 0 && w <= 1) add(p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t);
+    }
+  }));
+  const arms = [];
+  for (const n of nodes) for (const L of MG_LINES) {
+    const q = near(L, n.x, n.y), len = tlineLen(L);
+    if (q.d > 3) continue;
+    for (const sg of [1, -1]) {
+      if (sg > 0 ? len - q.u < 12 : q.u < 12) continue;
+      const p = tlinePt(L, q.u + sg * 6), dx = (p.x - n.x) / 6, dy = (p.y - n.y) / 6, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l;
+      // (the traffic coming in heads (-ux, -uy); its right-hand curb is +(uy, -ux))
+      arms.push({x: n.x, y: n.y, dx: ux, dy: uy, sx: n.x + ux * (W + 2.2) + uy * (W + 1.1), sy: n.y + uy * (W + 2.2) - ux * (W + 1.1)});
+    }
+  }
+  return (MG_STOPS = {nodes, arms});
+}
+// A stop sign: a gray post and a red sign with a white band, facing the traffic coming in
+function drawStopSign(A, ox = 0, oy = 0) {
+  queued(() => {
+    const cp = {x: A.sx + ox, y: A.sy + oy, hx: -A.dy, hy: A.dx};   // (its -v side faces along +d, toward the cars coming in)
+    drawBox(cp, -0.035, 0.035, -0.035, 0.035, 0, 2.15, '#9a9ea2', '#aeb2b6', '#7e8286', null);
+    drawBox(cp, -0.3, 0.3, -0.09, -0.065, 1.75, 2.35, '#c41e24', '#d42a30', '#9a161a', null);
+    drawBox(cp, -0.3, 0.3, -0.065, -0.04, 1.75, 2.35, '#8e9296', '#8e9296', '#7a7e82', null);   // (its gray back)
+    drawBox(cp, -0.2, 0.2, -0.1, -0.09, 1.99, 2.11, '#f4f2ec', '#f4f2ec', '#f4f2ec', null);
+  });
 }

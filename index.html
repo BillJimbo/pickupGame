@@ -22867,6 +22867,12 @@ function townRoadMap() {
     }
     RM.d[k] = v;
   }
+  if (!city) for (const A of mgStops().arms) for (let a = W + 1.0; a <= W + 1.5; a += R / 2) for (let c = 0.3; c < W - 0.3; c += R / 2) {
+    // Maple Grove's stop lines: across the lane coming in, just short of the junction
+    const x = A.x + A.dx * a + A.dy * c, y = A.y + A.dy * a - A.dx * c, i = Math.floor((x - RM.ox) / R), j = Math.floor((y - RM.oy) / R);
+    if (i < 0 || j < 0 || i >= RM.w || j >= RM.h) continue;
+    const k = j * RM.w + i; if (RM.d[k] === 1) RM.d[k] = 3;
+  }
   if (city) for (const q of CITY_SIGNALS) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
     // each approach: a zebra crosswalk just outside the junction, and a stop bar across the lane coming in
     for (let a = W + 1; a <= W + 6; a += R) for (let c = -W; c <= W; c += R / 2) {
@@ -30912,6 +30918,7 @@ function suburbBake(B, low) {
   for (const h of SUBURB.houses) { B.obj(h.x, h.y, low ? 140 : 300); drawHouse(h, h.col, h.roof, h.garage); }
   for (const s of SUBURB.sites) if (s.kind !== 'pond') { B.obj(s.x, s.y, s.kind === 'church' ? 399 : 300); drawMGSite(s); }
   B.obj(SUBURB.shop.x, SUBURB.shop.y, 399); drawShop(SUBURB.shop);
+  for (const A of mgStops().arms) { B.obj(A.sx, A.sy, low ? 90 : 160); drawStopSign(A); }
 }
 function addSuburbItems(items, dist) {
   for (const h of SUBURB.houses) {
@@ -30919,6 +30926,7 @@ function addSuburbItems(items, dist) {
     if (d < 140 && !hiddenByTerrain(h.x, h.y)) items.push({d, fn: () => drawHouse(h, h.col, h.roof, h.garage)});
   }
   for (const s of SUBURB.sites) { if (s.kind === 'pond') continue; const d = dist(s.x, s.y); if (d < 220) items.push({d, fn: () => drawMGSite(s)}); }
+  for (const A of mgStops().arms) { const d = dist(A.sx, A.sy); if (d < 120) items.push({d, fn: () => drawStopSign(A)}); }
   const sh = SUBURB.shop, ds = dist(sh.x, sh.y);
   if (ds < 300) items.push({d: ds, fn: () => drawShop(sh)});
 }
@@ -30944,6 +30952,58 @@ function drawMinimap() {
   ctx.fillStyle = '#eae2cf'; ctx.beginPath();
   ctx.moveTo(p[0] + c * 7, p[1] + sn * 7); ctx.lineTo(p[0] - c * 4 - sn * 4, p[1] - sn * 4 + c * 4); ctx.lineTo(p[0] - c * 4 + sn * 4, p[1] - sn * 4 - c * 4);
   ctx.closePath(); ctx.fill();
+}
+// Maple Grove's junctions and a stop sign on every street coming into each (all-way stops, as in most American
+// suburbs). Worked out once from MG_LINES: crossings, and a street's end on another; then for each street through a
+// junction, an arm each way it carries on for 12 m or more. Each arm: the junction (x, y), its direction away from the
+// junction (dx, dy, taken 6 m out so curves aim right), and the sign at the right-hand curb of the traffic coming in.
+let MG_STOPS = null;
+function mgStops() {
+  if (MG_STOPS) return MG_STOPS;
+  const nodes = [], W = 4;
+  const add = (x, y) => { if (!nodes.some(n => Math.hypot(n.x - x, n.y - y) < 6)) nodes.push({x, y}); };
+  const near = (L, x, y) => {   // the nearest point of a street to (x, y): distance and distance along
+    let best = {d: 1e9, u: 0}, cu = 0;
+    for (let i = 0; i + 1 < L.pl.length; i++) {
+      const [ax, ay] = L.pl[i], [bx, by] = L.pl[i + 1], l = Math.hypot(bx - ax, by - ay) || 0.01, dx = (bx - ax) / l, dy = (by - ay) / l;
+      const t = clamp((x - ax) * dx + (y - ay) * dy, 0, l), d = Math.hypot(ax + dx * t - x, ay + dy * t - y);
+      if (d < best.d) best = {d, u: cu + t};
+      cu += l;
+    }
+    return best;
+  };
+  MG_LINES.forEach((A, i) => MG_LINES.forEach((B, j) => {
+    if (i === j) return;
+    for (const P of [A.pl[0], A.pl[A.pl.length - 1]]) if (near(B, P[0], P[1]).d < 3) add(P[0], P[1]);
+    if (i < j) for (let k = 0; k + 1 < A.pl.length; k++) for (let m = 0; m + 1 < B.pl.length; m++) {
+      const p = A.pl[k], q = A.pl[k + 1], r = B.pl[m], s = B.pl[m + 1];
+      const d = (q[0] - p[0]) * (s[1] - r[1]) - (q[1] - p[1]) * (s[0] - r[0]); if (Math.abs(d) < 1e-6) continue;
+      const t = ((r[0] - p[0]) * (s[1] - r[1]) - (r[1] - p[1]) * (s[0] - r[0])) / d, w = ((r[0] - p[0]) * (q[1] - p[1]) - (r[1] - p[1]) * (q[0] - p[0])) / d;
+      if (t >= 0 && t <= 1 && w >= 0 && w <= 1) add(p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t);
+    }
+  }));
+  const arms = [];
+  for (const n of nodes) for (const L of MG_LINES) {
+    const q = near(L, n.x, n.y), len = tlineLen(L);
+    if (q.d > 3) continue;
+    for (const sg of [1, -1]) {
+      if (sg > 0 ? len - q.u < 12 : q.u < 12) continue;
+      const p = tlinePt(L, q.u + sg * 6), dx = (p.x - n.x) / 6, dy = (p.y - n.y) / 6, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l;
+      // (the traffic coming in heads (-ux, -uy); its right-hand curb is +(uy, -ux))
+      arms.push({x: n.x, y: n.y, dx: ux, dy: uy, sx: n.x + ux * (W + 2.2) + uy * (W + 1.1), sy: n.y + uy * (W + 2.2) - ux * (W + 1.1)});
+    }
+  }
+  return (MG_STOPS = {nodes, arms});
+}
+// A stop sign: a gray post and a red sign with a white band, facing the traffic coming in
+function drawStopSign(A, ox = 0, oy = 0) {
+  queued(() => {
+    const cp = {x: A.sx + ox, y: A.sy + oy, hx: -A.dy, hy: A.dx};   // (its -v side faces along +d, toward the cars coming in)
+    drawBox(cp, -0.035, 0.035, -0.035, 0.035, 0, 2.15, '#9a9ea2', '#aeb2b6', '#7e8286', null);
+    drawBox(cp, -0.3, 0.3, -0.09, -0.065, 1.75, 2.35, '#c41e24', '#d42a30', '#9a161a', null);
+    drawBox(cp, -0.3, 0.3, -0.065, -0.04, 1.75, 2.35, '#8e9296', '#8e9296', '#7a7e82', null);   // (its gray back)
+    drawBox(cp, -0.2, 0.2, -0.1, -0.09, 1.99, 2.11, '#f4f2ec', '#f4f2ec', '#f4f2ec', null);
+  });
 }
 /* ---------- Willow Bend's houses, trees and collisions (its streets are defined with the other maps) ---------- */
 // The houses, trees, fences, parked cars and mailboxes, built the first time the map is used
@@ -32379,6 +32439,7 @@ function worldLifeStep(dt) {
   cowsStep(dt);       // and the cows in the fields
   lapsStep(dt);       // and drivers lapping the tracks
   slampStep();        // and the street lamps' poles (366)
+  parkLifeStep(dt);   // and the people in the parks (366)
 }
 // You and a traffic car, as 400's aiHitPlayer does for a racer: two circles each, pushed apart by weight, a momentum
 // trade along the contact (a little bounce); a hard hit spins it off the road
@@ -32426,6 +32487,7 @@ function worldLifeItems(items, dist) {
   cowsItems(items, dist);
   lapsItems(items, dist);
   slampItems(items, dist);
+  parkLifeItems(items, dist);
   if (WL.s !== S) return;
   for (const c of WL.cars) {
     if (c.li < 0) continue;
@@ -32572,6 +32634,14 @@ function townLifeStep(dt) {
     if (nx) {
       const g = (nx.u - c.u) * c.dir;
       if (g < 25 && !nx.sig) want = Math.min(want, 4 + g * 0.35);
+      if (T.R.kind === 'suburb' && c.stopAt !== nx) {   // Maple Grove's all-way stops: a full stop at the line, a breath, then on
+        const left = g - (a.rw + 1.3 + c.Lh);
+        if (left < -1.5) c.stopAt = nx;   // (put down past the line: carry on)
+        else {
+          want = Math.min(want, left < 0.4 ? 0 : Math.sqrt(2 * 3 * left));
+          if (c.v < 0.4 && left < 1.2) { c.stopT = (c.stopT || 0) + dt; if (c.stopT > 0.9 + Math.random() * 0.02) { c.stopAt = nx; c.stopT = 0; } }
+        }
+      }
       if (nx.sig) {   // a traffic light: through on green at speed; on red, or yellow with room to stop, it stops at the stop bar
         const st = sigState(nx.sig, Math.abs(c.fx) > Math.abs(c.fy)), stop = CFG_TOWN_RW_CITY + 5.4 + c.Lh, left = g - stop;
         if (g < 25 && st !== 'g') want = Math.min(want, 4 + g * 0.35);
@@ -33474,6 +33544,112 @@ function slampStep() {
       }
       S.v = vx * c + vy * s; S.vy = -vx * s + vy * c; S.ww = S.v;
     }
+  }
+}
+
+/* ---------- Park life: people in the parks and the plaza, kids at the playground, dogs, ducks on the pond ---------- */
+// In the open world, while you are within 300 m of one: Maple Grove Park (walkers round the pond path and along the
+// paths in, someone on a bench now and then, kids running about the playground, a dog or two on a lead, ducks paddling
+// on the pond) and Downtown's Union Square and City Hall's plaza (walkers round the square's rings and across the
+// plaza). Everyone is put down once (once each time you come near) and moves in the
+// town's own frame; drawn with 365's `drawPed`, a dog and a duck of their own. Fewer at night (`pedBusy`).
+const PARK = {key: null, list: []};
+function parkSpots(kind) {
+  if (kind === 'suburb') {
+    const P = MG_POND, ring = P.r + 6;
+    return [
+      {n: 8, make: r => ({mode: 'ring', cx: P.x, cy: P.y, r: ring + (r() - 0.5) * 1.2, a: r() * 6.28, dir: r() < 0.5 ? 1 : -1})},
+      {n: 4, make: r => { const [a, b] = MG_PATHS[Math.floor(r() * MG_PATHS.length)]; return {mode: 'line', a, b, t: r(), dir: r() < 0.5 ? 1 : -1}; }},
+      {n: 5, make: r => ({mode: 'kid', cx: MG_PLAY.x, cy: MG_PLAY.y, r: MG_PLAY.r + 3})},
+      {n: 2, make: r => ({mode: 'kid', cx: MG_DIAMOND.x, cy: MG_DIAMOND.y + 6, r: 12})},
+      {n: 6, make: r => ({mode: 'duck', cx: P.x, cy: P.y, r: P.r - 5})}
+    ];
+  }
+  const sq = [420, 420];
+  return [
+    {n: 6, make: r => ({mode: 'ring', cx: sq[0], cy: sq[1], r: (r() < 0.5 ? 13 : 26) + (r() - 0.5) * 0.8, a: r() * 6.28, dir: r() < 0.5 ? 1 : -1})},
+    {n: 4, make: r => { const s = r() < 0.5 ? 1 : -1, t = r(); return {mode: 'line', a: [sq[0] - 55 * s, sq[1] - 55], b: [sq[0] + 55 * s, sq[1] + 55], t, dir: r() < 0.5 ? 1 : -1}; }},
+    {n: 8, make: r => ({mode: 'area', x0: 10, y0: 14, x1: 110, y1: 55, avoid: [60, 36, 7]})}
+  ];
+}
+function parkLifeStep(dt) {
+  if (MAP_KIND !== 'world' || !WORLD || !WORLD.regions || typeof TL === 'undefined' || !TL.towns) return;
+  const me = wlMe(), T = tlTown(me), kind = T && T.R.kind, sp = kind === 'suburb' || kind === 'city';
+  const key = sp ? T.R.kind : null;
+  if (!sp || boxDist(T.R, me.x, me.y) > 300) { PARK.list.length = 0; PARK.key = null; return; }
+  if (PARK.key !== key || PARK.s !== S) {   // put everyone down
+    PARK.key = key; PARK.s = S; PARK.R = T.R; PARK.list = [];
+    const r = seeded(7000 + (key.length * 131 + Math.floor(Math.random() * 1000))), busy = pedBusy(), dark = isDark();
+    for (const g of parkSpots(kind)) {
+      const n = g.make(r).mode === 'duck' ? g.n : Math.round(g.n * busy * (dark ? 0.4 : 1));
+      for (let i = 0; i < n; i++) {
+        const p = g.make(r);
+        if (p.mode === 'kid' && dark) continue;   // (the kids are home by dark)
+        Object.assign(p, {x: p.cx || 0, y: p.cy || 0, h: 0, ph: r() * 6.28, v: p.mode === 'kid' ? 2 + r() * 1.5 : p.mode === 'duck' ? 0.35 : 1 + r() * 0.5, stop: r() * 3,
+          tall: p.mode === 'kid' ? 1.05 + r() * 0.3 : 1.6 + r() * 0.25, shirt: tlPick(PED_SHIRTS), pants: tlPick(PED_PANTS), skin: tlPick(PED_SKIN), hair: tlPick(PED_HAIR),
+          hat: r() < 0.15 ? tlPick(['#c4302b', '#2a3550', '#e8e4da']) : null, dog: (p.mode === 'ring' || p.mode === 'line') && r() < 0.25 ? tlPick(['#6b4a2e', '#e8dcc0', '#1b1b1b', '#c89a5a']) : null,
+          duck: p.mode === 'duck' ? (r() < 0.5 ? 'm' : 'f') : null, tx: null, ty: null});
+        PARK.list.push(p);
+      }
+    }
+  }
+  for (const p of PARK.list) {
+    if (p.stop > 0) { p.stop -= dt; }
+    if (p.mode === 'ring') {
+      if (p.stop <= 0) { p.a += p.dir * p.v * dt / p.r; p.ph += p.v * dt * 3.4; if (Math.random() < dt / 30) p.stop = 2 + Math.random() * 5; }
+      p.x = p.cx + Math.cos(p.a) * p.r; p.y = p.cy + Math.sin(p.a) * p.r; p.h = p.a + p.dir * Math.PI / 2;
+    } else if (p.mode === 'line') {
+      const L = Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]);
+      if (p.stop <= 0) { p.t += p.dir * p.v * dt / L; p.ph += p.v * dt * 3.4; if (p.t > 1 || p.t < 0) { p.dir = -p.dir; p.t = clamp(p.t, 0, 1); p.stop = 1 + Math.random() * 3; } }
+      p.x = p.a[0] + (p.b[0] - p.a[0]) * p.t; p.y = p.a[1] + (p.b[1] - p.a[1]) * p.t; p.h = Math.atan2((p.b[1] - p.a[1]) * p.dir, (p.b[0] - p.a[0]) * p.dir);
+    } else {   // wander to random spots: kids run about, ducks paddle, people cross the plaza
+      if (p.tx === null || (p.stop <= 0 && Math.hypot(p.tx - p.x, p.ty - p.y) < 0.3)) {
+        if (p.tx !== null) p.stop = p.mode === 'kid' ? Math.random() * 1.5 : p.mode === 'duck' ? 1 + Math.random() * 4 : 1 + Math.random() * 6;
+        for (let k = 0; k < 10; k++) {
+          if (p.mode === 'area') { p.tx = p.x0 + Math.random() * (p.x1 - p.x0); p.ty = p.y0 + Math.random() * (p.y1 - p.y0); }
+          else { const a = Math.random() * 6.28, rr = Math.sqrt(Math.random()) * p.r; p.tx = p.cx + Math.cos(a) * rr; p.ty = p.cy + Math.sin(a) * rr; }
+          if (!p.avoid || Math.hypot(p.tx - p.avoid[0], p.ty - p.avoid[1]) > p.avoid[2]) break;
+        }
+        if (p.x === 0 && p.y === 0 || p.mode === 'area' && p.x === 0) { p.x = p.tx; p.y = p.ty; }
+      }
+      if (p.stop <= 0) {
+        const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy), s = Math.min(d, p.v * dt);
+        if (d > 1e-3) { p.x += dx / d * s; p.y += dy / d * s; p.h = Math.atan2(dy, dx); p.ph += p.v * dt * 3.4; }
+      }
+    }
+  }
+}
+// A dog on a lead: a body, legs trotting, a head and a wagging tail, a pace to the walker's right and a little ahead
+function drawDog(p, wx, wy) {
+  const c = Math.cos(p.h), s = Math.sin(p.h), x = wx + c * 0.9 - s * 0.55, y = wy + s * 0.9 + c * 0.55, cp = {x, y, hx: c, hy: s};
+  const col = p.dog, dk = tint(col, -0.25), sw = p.stop > 0 ? 0 : Math.sin(p.ph * 1.6) * 0.08, wag = Math.sin(performance.now() / 90) * 0.06;
+  queued(() => {
+    for (const [u, v, k] of [[0.22, -0.08, 1], [0.22, 0.08, -1], [-0.2, -0.08, -1], [-0.2, 0.08, 1]]) drawBox(cp, u - 0.03 + sw * k, u + 0.03 + sw * k, v - 0.03, v + 0.03, 0, 0.26, dk, dk, dk, null);
+    drawBox(cp, -0.28, 0.28, -0.1, 0.1, 0.24, 0.42, col, tint(col, 0.1), dk, null);
+    drawBox(cp, 0.26, 0.42, -0.07, 0.07, 0.36, 0.52, col, tint(col, 0.1), dk, null);
+    drawBox(cp, 0.4, 0.48, -0.04, 0.04, 0.38, 0.44, dk, dk, dk, null);
+    drawBox(cp, -0.38, -0.27, -0.02 + wag, 0.02 + wag, 0.38, 0.48, col, col, dk, null);
+  });
+}
+// A mallard or a hen paddling: body, tail up, neck and head (green on the drake), an orange bill
+function drawDuck(p, z) {
+  const cp = {x: p.x, y: p.y, hx: Math.cos(p.h), hy: Math.sin(p.h)}, m = p.duck === 'm', body = m ? '#8a8478' : '#7a5e40', bob = Math.sin(p.ph) * 0.01;
+  queued(() => {
+    const B = (u0, u1, v0, v1, z0, z1, col) => drawBox(cp, u0, u1, v0, v1, z + z0 + bob, z + z1 + bob, col, tint(col, 0.1), tint(col, -0.2), null);
+    B(-0.17, 0.15, -0.09, 0.09, 0, 0.13, body); B(-0.24, -0.15, -0.05, 0.05, 0.07, 0.16, m ? '#2a2a2a' : body);
+    B(0.09, 0.15, -0.035, 0.035, 0.12, 0.24, m ? '#2f6b3a' : body); B(0.07, 0.17, -0.045, 0.045, 0.22, 0.3, m ? '#2f6b3a' : tint(body, -0.1));
+    B(0.17, 0.24, -0.02, 0.02, 0.24, 0.27, '#e89a2a');
+  });
+}
+function parkLifeItems(items, dist) {
+  if (!PARK.list.length || !PARK.R) return;
+  const R = PARK.R, far = LOWG() ? 70 : 120;
+  for (const p of PARK.list) {
+    const x = p.x + R.ox, y = p.y + R.oy, d = dist(x, y);
+    if (d > far) continue;
+    if (p.mode === 'duck') { const q = {x, y, h: p.h, ph: p.ph, duck: p.duck}; glcItem(items, d, x, y, () => drawDuck(q, 0)); continue; }   // (z over the ground: the pond is painted on it)
+    const q = {x, y, h: p.h, ph: p.ph, stop: p.stop, tall: p.tall, shirt: p.shirt, pants: p.pants, skin: p.skin, hair: p.hair, hat: p.hat, dog: p.dog};
+    glcItem(items, d, x, y, () => { drawPed(q); if (q.dog) drawDog(q, x, y); });
   }
 }
 /* ---------- Test Track timed runs and ghosts ---------- */
