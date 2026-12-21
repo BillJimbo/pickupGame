@@ -67,7 +67,8 @@ function engineWear(dt, ratio) {
   const age = clamp((2008 - (CAREER_CAR ? carYear(CAREER_CAR) : (CFG.year || 1995))) / 30, 0, 1);
   const worn = 1 - S.health / 100, revs = S.engineOn ? S.rpm / CFG.redZone : 0;
   const rv = Math.min(revs, 1.05);   // floating past the redline (the 22R) heats it no faster than the redline
-  const teq = S.engineOn ? 84 - (CFG.coolDrop || 0) + 10 * age + 24 * worn * (0.3 + 0.7 * rv) + 40 * rv * rv * (0.3 + 0.7 * S.thr) - 18 * clamp(Math.abs(S.v) / 25, 0, 1) + (S.nos ? 14 : 0) : 25;   // nitrous burns hotter
+  const lite = CFG.trikeTips ? 0.35 : 1;   // a small air-cooled single in open air: the three-wheelers run far cooler under load
+  const teq = S.engineOn ? 84 - (CFG.coolDrop || 0) - (CFG.trikeTips ? 6 : 0) + 10 * age * lite + 24 * worn * (0.3 + 0.7 * rv) * lite + 40 * rv * rv * (0.3 + 0.7 * S.thr) * lite - 18 * clamp(Math.abs(S.v) / 25, 0, 1) + (S.nos ? 14 : 0) : 25;   // nitrous burns hotter
   S.temp += (teq - S.temp) * Math.min(1, dt / (!S.engineOn ? 150 : teq > S.temp ? 16 : 35 * (CFG.coolTau || 1)));
   const hot = S.temp > 110;
   if (hot && !S.hot) log('Engine overheating! Ease off and get some air through the radiator.', 'bad');

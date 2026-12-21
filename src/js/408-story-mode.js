@@ -51,7 +51,7 @@ function s3Start() {
 function s3Off() {
   if (!SM3.on) return;
   if (CAREER) careerSave();
-  SM3.on = false; SM3.out = null; SM3.foot = null; SM3.spawn = null; s3PcClose();
+  SP = null; SM3.on = false; SM3.out = null; SM3.foot = null; SM3.spawn = null; s3PcClose();
   if (S) { S.todMix = null; S.tod = 'day'; }   // (the clock's light goes with the story)
   CAREER = null; CAREER_CAR = null;
 }
@@ -250,7 +250,7 @@ function s3Bake(B) {
 }
 function s3WorldItems(items, dist, glS) {
   const PS = s3PadsOf(); if (!PS) return;
-  s3FairItems(items, dist, glS);
+  s3FairItems(items, dist, glS); s3PizzaItems(items, dist);
   for (const P of PS) {
     const d = dist(P.cx, P.cy);
     if (d > 420) continue;
@@ -260,6 +260,7 @@ function s3WorldItems(items, dist, glS) {
 }
 // The car against the buildings: two circles along it (as in Boulder Canyon), pushed out of each box in its frame
 function s3WorldStep(dt) {
+  s3PizzaStep(dt);   // a Gino's delivery run (409-pizza.js)
   const PS = s3PadsOf(); if (!PS || S.hz > 1) return;
   for (const P of PS) {
     if (S.x < P.bb[0] - 10 || S.x > P.bb[2] + 10 || S.y < P.bb[1] - 10 || S.y > P.bb[3] + 10) continue;
@@ -300,6 +301,7 @@ function s3MiniMarks(x0, y0, size, k) {
   const PS = s3PadsOf(); if (!PS || !SM3.on) return;
   if (WK.on && WK.car) wkCarMark(clamp(x0 + size / 2 + (WK.car.x - S.x) * k, x0 + 5, x0 + size - 5), clamp(y0 + size / 2 + (WK.car.y - S.y) * k, y0 + 5, y0 + size - 5));   // (on foot: where the car is)
   const F = s3Fair(); if (F) s3Flag(clamp(x0 + size / 2 + (F.x - S.x) * k, x0 + 5, x0 + size - 5), clamp(y0 + size / 2 + (F.y - S.y) * k, y0 + 5, y0 + size - 5), 6);
+  s3PizzaMini(x0, y0, size, k);   // Gino's shops and the next delivery
   for (const P of PS) {
     const nx = clamp(x0 + size / 2 + (P.cx - S.x) * k, x0 + 5, x0 + size - 5), ny = clamp(y0 + size / 2 + (P.cy - S.y) * k, y0 + 5, y0 + size - 5);
     s3Mark(nx, ny, P, 5);
@@ -310,6 +312,7 @@ function s3BigMarks(Pf) {
   ctx.font = '600 12px system-ui, sans-serif'; ctx.textAlign = 'left';
   const F = s3Fair(); if (F) { const [x, y] = Pf(F.x, F.y); s3Flag(x, y, 8); if (s3Signed()) { ctx.fillStyle = '#9fe09a'; ctx.fillText('Your race today', x + 10, y + 18); } }
   for (const P of PS) { const [x, y] = Pf(P.cx, P.cy); s3Mark(x, y, P, 7); ctx.fillStyle = '#fff4d8'; ctx.fillText(P.name, x + 10, y + 4); }
+  s3PizzaBig(Pf);
   ctx.textAlign = 'center';
 }
 // The fairground on the maps: a checkered flag on a pole (green ring while a race is on today)
@@ -325,8 +328,8 @@ function s3Mark(x, y, P, r) {
 // The prompt while driving: in a yellow box, or the way home
 function s3Hud() {
   if (!SM3.on) return;
-  const P = s3ZoneHere(), F = s3AtFair(), sig = F && s3Signed();
-  const t = WK.on ? wkPrompt() : F ? (Math.abs(S.v) < 1.5 ? kt('{k:enter}: race entries') : 'Stop at the tent to enter a race') : P ? (Math.abs(S.v) < 1.5 ? kt(`{k:enter}: ${P.id === 'storage' ? 'park in your unit' : 'go inside ' + P.name}`) : 'Stop in the box to go inside') : null;
+  const P = s3ZoneHere(), F = s3AtFair(), sig = F && s3Signed(), G = !F && s3AtGinos();
+  const t = WK.on ? wkPrompt() : G ? (Math.abs(S.v) < 1.5 ? kt("{k:enter}: Gino's order board") : "Stop in the box for Gino's orders") : F ? (Math.abs(S.v) < 1.5 ? kt('{k:enter}: race entries') : 'Stop at the tent to enter a race') : P ? (Math.abs(S.v) < 1.5 ? kt(`{k:enter}: ${P.id === 'storage' ? 'park in your unit' : 'go inside ' + P.name}`) : 'Stop in the box to go inside') : null;
   ctx.save(); ctx.textAlign = 'center'; ctx.font = '600 20px "Barlow Condensed", system-ui, sans-serif';
   if (t) { const w = ctx.measureText(t).width + 36; ctx.fillStyle = 'rgba(12,14,16,0.72)'; ctx.fillRect(VW / 2 - w / 2, VH * 0.24 - 18, w, 36); ctx.fillStyle = '#ffe48a'; ctx.fillText(t, VW / 2, VH * 0.24 + 7); }
   // money, day and the way home, under the minimap
@@ -335,6 +338,7 @@ function s3Hud() {
   ctx.fillStyle = 'rgba(12,14,16,0.6)'; ctx.fillRect(VW - size - 12, 12 + size, size, 34);
   ctx.fillStyle = '#e0b72a'; ctx.fillText(s, VW - 18, 12 + size + 15); ctx.fillStyle = 'rgba(232,230,224,0.75)'; ctx.fillText(h, VW - 18, 12 + size + 29);
   ctx.restore();
+  s3PizzaHud(VW - 12, 12 + size + 42);   // a delivery run's stops, clock and pizzas
 }
 
 // ---- Driving out into the world, and coming back
@@ -389,6 +393,7 @@ function s3Home(msg = 'Back at your unit.') { careerSave(); s3EnterUnit(msg); }
 // The storage unit: 7.2 m wide, 10 m deep, corrugated steel, a wide roll-up door at the front (y 0); two spaces, the
 // cars nose to the back wall; a desk with the computer and a cot in the front corners
 function s3EnterUnit(msg) {
+  s3PizzaAbandon('The pizzas went back to Gino: he sent someone else.');   // (a delivery run ends with the drive)
   endDrive(); CAREER_CAR = null; SM3.out = null; SM3.foot = null;
   for (const id of ['overlay', 'title', 'garage', 'lessons', 'check', 'career']) $(id).hidden = true;
   const ok = gwEnter(S3_UNIT_SPEC);
@@ -1022,6 +1027,7 @@ function s3RacesPage() {
 }
 // T at the tent: the entry board. Pay for a race and it starts at once (on its own map)
 function s3TryRace() {
+  if (SP) { log('Deliver the pizzas first.'); return; }
   if (Math.abs(S.v) > 1.5) { log('Stop at the tent first.'); return; }
   { const shut = s3Closed('fair'); if (shut) { log(shut); return; } }
   const trike = s3Trike(CFG.body);
@@ -1081,7 +1087,7 @@ function s3RaceQuit(dest) {
 addEventListener('keydown', e => {
   if (!SM3.on || GW.on || e.repeat) return;
   if (!$('overlay').hidden || PAUSED) return;
-  if (keyMap(e.code) === 'KeyT' && CAREER_CAR && !S.finished && EVT === null) { if (s3AtFair() && Math.abs(S.v) < 3) s3TryRace(); else if (!s3TryEnter()) wkStart(); }   // (anywhere else: get out and walk, 409-walk.js)
+  if (keyMap(e.code) === 'KeyT' && CAREER_CAR && !S.finished && EVT === null) { if (s3AtFair() && Math.abs(S.v) < 3) s3TryRace(); else if (s3AtGinos() && Math.abs(S.v) < 3) s3GinoBoard(s3AtGinos()); else if (!s3TryEnter()) wkStart(); }   // (anywhere else: get out and walk, 409-walk.js)
 });
 $('modeStory').addEventListener('click', () => s3Start());
 

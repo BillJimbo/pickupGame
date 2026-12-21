@@ -75,7 +75,7 @@ function startRace(i) {
   const spots = job.drops.map(d => {
     if (!town) return Object.assign({house: roadside(d.u, CFG.RW + 12), road: roadside(d.u, 0)}, d);
     const h = townHouse(T, d.at);
-    return {house: h, road: h.road, who: `${d.who}, ${h.addr}`, col: h.col};
+    return {house: h, road: h.road, who: h.addr.startsWith(d.who) ? h.addr : `${d.who}, ${h.addr}`, col: h.col};
   });
   // Parked on the right-hand side of the road outside the shop, facing along the road
   const sp = atRoad(shop.road, 0, town ? 2 : 2.5);
