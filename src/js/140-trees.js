@@ -368,7 +368,7 @@ function drawShapeModelRaw(car) {
   const paint = (!SHOWCASE && CFG.body === car.body && CFG.paint) || car.paint;
   // Lit lamps: the headlamp lenses white-hot, the tail lamps a brighter red
   const lit = !SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? ownLightsLit() : isDusk() && (car.body !== 'celica' || celPop() > 0.85));
-  const tail = !SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? S.lightsOn || (NIGHT_CAR && NIGHT_CAR.brake) : isDusk());
+  const tail = !SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? S.lightsOn || (NIGHT_CAR && NIGHT_CAR.brake) : isDusk() || !!(NIGHT_CAR && NIGHT_CAR.brake));
   const look = shapeLook(car, paint, COSM_DRAW && COSM_DRAW.glass, lit, tail), P = look.p, keyOf = SHAPE_KEY_OF;
   // Wheels: a tire at each corner, sized from the car's rolling radius
   QFIRST = true;

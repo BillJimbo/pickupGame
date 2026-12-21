@@ -145,7 +145,7 @@ function drawModelOf(b, opt) {
   else if (b === 'ram') drawRamModel();
   else drawTruckModel();
   if (night) { NIGHT_K = null; drawCarLights(b); }
-  else if (!SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? S.lightsOn || (NIGHT_CAR && NIGHT_CAR.brake) : isDusk())) drawCarLights(b, true);   // (glowing over the time of day's grade)
+  else if (!SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? S.lightsOn || (NIGHT_CAR && NIGHT_CAR.brake) : isDusk() || (NIGHT_CAR && NIGHT_CAR.brake))) drawCarLights(b, true);   // (glowing over the time of day's grade)
   RIGID = null; COSM_DRAW = null; CFG.body = keepBody;
 }
 // The player's car from outside, whichever it is

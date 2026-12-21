@@ -223,7 +223,7 @@ function worldLifeItems(items, dist) {
     if (c.li < 0) continue;
     const d = dist(c.x, c.y);
     if (d > 420) continue;
-    glcItem(items, d, c.x, c.y, () => drawOther(c.body, c.x, c.y, c.h, c.paint));
+    glcItem(items, d, c.x, c.y, () => { NIGHT_CAR = {brake: wlBraking(c)}; drawOther(c.body, c.x, c.y, c.h, c.paint); NIGHT_CAR = null; });
   }
 }
 
@@ -453,7 +453,7 @@ function drawPed(p) {
 function townLifeItems(items, dist) {
   if (TL.s !== S) return;
   tlParkedItems(items, dist);
-  for (const c of TL.cars) { if (c.li < 0) continue; const d = dist(c.x, c.y); if (d < 400) glcItem(items, d, c.x, c.y, () => drawOther(c.body, c.x, c.y, c.h, c.paint)); }
+  for (const c of TL.cars) { if (c.li < 0) continue; const d = dist(c.x, c.y); if (d < 400) glcItem(items, d, c.x, c.y, () => { NIGHT_CAR = {brake: wlBraking(c)}; drawOther(c.body, c.x, c.y, c.h, c.paint); NIGHT_CAR = null; }); }
   const far = LOWG() ? 70 : 130;
   for (const p of TL.peds) { if (p.x === undefined) continue; const d = dist(p.x, p.y); if (d < far) { p.lod = d > 45; glcItem(items, d, p.x, p.y, () => drawPed(p)); } }
 }
@@ -626,6 +626,17 @@ function lapsItems(items, dist) {
   if (LAPS.s !== S) return;
   for (const T of LAPS.tracks.values()) for (const c of T.cars) {
     if (c.x === undefined) continue;
-    const d = dist(c.x, c.y); if (d < 450) glcItem(items, d, c.x, c.y, () => drawOther(c.body, c.x, c.y, c.h, c.paint));
+    const d = dist(c.x, c.y); if (d < 450) glcItem(items, d, c.x, c.y, () => { NIGHT_CAR = {brake: wlBraking(c)}; drawOther(c.body, c.x, c.y, c.h, c.paint); NIGHT_CAR = null; });
   }
+}
+
+// Brake lights for the world's cars (county traffic, town cars, the drivers lapping the tracks): lit while a car slows
+// harder than coasting (about 0.9 m/s/s, judged from its speed frame to frame) or stands waiting, held 0.35 s so they
+// never flicker; a wrecked car's are out. NIGHT_CAR carries it to the lamp code, as Midnight City's traffic does.
+function wlBraking(c) {
+  if (c.wreck) return false;
+  const now = performance.now();
+  if (c.bv !== undefined && (c.v < c.bv - 0.015 || Math.abs(c.v) < 0.3)) c.bkT = now;
+  c.bv = c.v;
+  return now - (c.bkT || -1e9) < 350;
 }

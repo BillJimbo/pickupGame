@@ -463,8 +463,8 @@ function drawCarLights(b, post) {
   if (post && !DRAW_PLAYER && hiddenByTerrain(S.x, S.y)) return;
   const R = RIGID, cdz = (COSM_DRAW && COSM_DRAW.rideDz) || 0;   // (cdz: a cosmetic ride height moves the lamps with the body)
   const at = (L) => { if (!R) return [S.x + c * L.u - sn * L.v, S.y + sn * L.u + c * L.v, L.z + cdz]; const q = rigidPt(R, L.u, L.v, L.z + cdz); return [q[0], q[1], q[2] - elev(q[0], q[1])]; };
-  const front = DRAW_PLAYER ? ownLightsLit() : b !== 'celica' || celPop() > 0.85;   // (a Celica's lamps only shine while its pop-ups are up)
-  const tails = DRAW_PLAYER ? !!S.lightsOn : true, dark = isDark() ? 1 : isDusk() ? 0.6 : 0.3, face = Math.max(0, cs);
+  const front = DRAW_PLAYER ? ownLightsLit() : isDusk() && (b !== 'celica' || celPop() > 0.85);   // (others' lamps from the evening; a Celica's only while its pop-ups are up)
+  const tails = DRAW_PLAYER ? !!S.lightsOn : isDusk(), dark = isDark() ? 1 : isDusk() ? 0.6 : 0.3, face = Math.max(0, cs);
   const glow = (q, rad, r, g, bl, a, flare) => {
     if (post || flare) LAMP_Q.push({x: q[0], y: q[1], z: q[2], rad: post ? rad : 0, r, g, b: bl, a, flare: flare || 0});
     if (!post) drawGlow(q[0], q[1], q[2], rad, r, g, bl, a);

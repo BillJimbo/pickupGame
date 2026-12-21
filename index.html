@@ -22200,7 +22200,7 @@ function drawShapeModelRaw(car) {
   const paint = (!SHOWCASE && CFG.body === car.body && CFG.paint) || car.paint;
   // Lit lamps: the headlamp lenses white-hot, the tail lamps a brighter red
   const lit = !SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? ownLightsLit() : isDusk() && (car.body !== 'celica' || celPop() > 0.85));
-  const tail = !SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? S.lightsOn || (NIGHT_CAR && NIGHT_CAR.brake) : isDusk());
+  const tail = !SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? S.lightsOn || (NIGHT_CAR && NIGHT_CAR.brake) : isDusk() || !!(NIGHT_CAR && NIGHT_CAR.brake));
   const look = shapeLook(car, paint, COSM_DRAW && COSM_DRAW.glass, lit, tail), P = look.p, keyOf = SHAPE_KEY_OF;
   // Wheels: a tire at each corner, sized from the car's rolling radius
   QFIRST = true;
@@ -22381,7 +22381,7 @@ function drawModelOf(b, opt) {
   else if (b === 'ram') drawRamModel();
   else drawTruckModel();
   if (night) { NIGHT_K = null; drawCarLights(b); }
-  else if (!SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? S.lightsOn || (NIGHT_CAR && NIGHT_CAR.brake) : isDusk())) drawCarLights(b, true);   // (glowing over the time of day's grade)
+  else if (!SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? S.lightsOn || (NIGHT_CAR && NIGHT_CAR.brake) : isDusk() || (NIGHT_CAR && NIGHT_CAR.brake))) drawCarLights(b, true);   // (glowing over the time of day's grade)
   RIGID = null; COSM_DRAW = null; CFG.body = keepBody;
 }
 // The player's car from outside, whichever it is
@@ -24186,8 +24186,8 @@ function drawCarLights(b, post) {
   if (post && !DRAW_PLAYER && hiddenByTerrain(S.x, S.y)) return;
   const R = RIGID, cdz = (COSM_DRAW && COSM_DRAW.rideDz) || 0;   // (cdz: a cosmetic ride height moves the lamps with the body)
   const at = (L) => { if (!R) return [S.x + c * L.u - sn * L.v, S.y + sn * L.u + c * L.v, L.z + cdz]; const q = rigidPt(R, L.u, L.v, L.z + cdz); return [q[0], q[1], q[2] - elev(q[0], q[1])]; };
-  const front = DRAW_PLAYER ? ownLightsLit() : b !== 'celica' || celPop() > 0.85;   // (a Celica's lamps only shine while its pop-ups are up)
-  const tails = DRAW_PLAYER ? !!S.lightsOn : true, dark = isDark() ? 1 : isDusk() ? 0.6 : 0.3, face = Math.max(0, cs);
+  const front = DRAW_PLAYER ? ownLightsLit() : isDusk() && (b !== 'celica' || celPop() > 0.85);   // (others' lamps from the evening; a Celica's only while its pop-ups are up)
+  const tails = DRAW_PLAYER ? !!S.lightsOn : isDusk(), dark = isDark() ? 1 : isDusk() ? 0.6 : 0.3, face = Math.max(0, cs);
   const glow = (q, rad, r, g, bl, a, flare) => {
     if (post || flare) LAMP_Q.push({x: q[0], y: q[1], z: q[2], rad: post ? rad : 0, r, g, b: bl, a, flare: flare || 0});
     if (!post) drawGlow(q[0], q[1], q[2], rad, r, g, bl, a);
@@ -25928,7 +25928,7 @@ function smoothDrawCar(b, opt) {
   const dmg = plan && plan.patches.length ? smDmgGpu(b, plan) : null;
   const pop = m.pop ? smPop() : 0;
   const lit = !SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? ownLightsLit() : isDusk() && (!m.pop || pop > 0.85));
-  const tail = !SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? !!S.lightsOn || !!(NIGHT_CAR && NIGHT_CAR.brake) : isDusk());
+  const tail = !SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? !!S.lightsOn || !!(NIGHT_CAR && NIGHT_CAR.brake) : isDusk() || !!(NIGHT_CAR && NIGHT_CAR.brake));
   // the record (reused frame to frame)
   let c = SMG.recs[SMG.n];
   if (!c) c = SMG.recs[SMG.n] = {o: new Float32Array(3), ob: new Float32Array(3), f: new Float32Array(3), r: new Float32Array(3), u: new Float32Array(3), night: new Float32Array(3), wh: new Float32Array(16 * 6)};
@@ -32495,7 +32495,7 @@ function worldLifeItems(items, dist) {
     if (c.li < 0) continue;
     const d = dist(c.x, c.y);
     if (d > 420) continue;
-    glcItem(items, d, c.x, c.y, () => drawOther(c.body, c.x, c.y, c.h, c.paint));
+    glcItem(items, d, c.x, c.y, () => { NIGHT_CAR = {brake: wlBraking(c)}; drawOther(c.body, c.x, c.y, c.h, c.paint); NIGHT_CAR = null; });
   }
 }
 
@@ -32725,7 +32725,7 @@ function drawPed(p) {
 function townLifeItems(items, dist) {
   if (TL.s !== S) return;
   tlParkedItems(items, dist);
-  for (const c of TL.cars) { if (c.li < 0) continue; const d = dist(c.x, c.y); if (d < 400) glcItem(items, d, c.x, c.y, () => drawOther(c.body, c.x, c.y, c.h, c.paint)); }
+  for (const c of TL.cars) { if (c.li < 0) continue; const d = dist(c.x, c.y); if (d < 400) glcItem(items, d, c.x, c.y, () => { NIGHT_CAR = {brake: wlBraking(c)}; drawOther(c.body, c.x, c.y, c.h, c.paint); NIGHT_CAR = null; }); }
   const far = LOWG() ? 70 : 130;
   for (const p of TL.peds) { if (p.x === undefined) continue; const d = dist(p.x, p.y); if (d < far) { p.lod = d > 45; glcItem(items, d, p.x, p.y, () => drawPed(p)); } }
 }
@@ -32898,8 +32898,19 @@ function lapsItems(items, dist) {
   if (LAPS.s !== S) return;
   for (const T of LAPS.tracks.values()) for (const c of T.cars) {
     if (c.x === undefined) continue;
-    const d = dist(c.x, c.y); if (d < 450) glcItem(items, d, c.x, c.y, () => drawOther(c.body, c.x, c.y, c.h, c.paint));
+    const d = dist(c.x, c.y); if (d < 450) glcItem(items, d, c.x, c.y, () => { NIGHT_CAR = {brake: wlBraking(c)}; drawOther(c.body, c.x, c.y, c.h, c.paint); NIGHT_CAR = null; });
   }
+}
+
+// Brake lights for the world's cars (county traffic, town cars, the drivers lapping the tracks): lit while a car slows
+// harder than coasting (about 0.9 m/s/s, judged from its speed frame to frame) or stands waiting, held 0.35 s so they
+// never flicker; a wrecked car's are out. NIGHT_CAR carries it to the lamp code, as Midnight City's traffic does.
+function wlBraking(c) {
+  if (c.wreck) return false;
+  const now = performance.now();
+  if (c.bv !== undefined && (c.v < c.bv - 0.015 || Math.abs(c.v) < 0.3)) c.bkT = now;
+  c.bv = c.v;
+  return now - (c.bkT || -1e9) < 350;
 }
 /* ---------- Birds and the sound of the place ---------- */
 // Birds: little flocks pecking about in the fields beside the road, which burst up and fly off when you come near (or
