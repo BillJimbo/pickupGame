@@ -168,6 +168,7 @@ function worldLifeStep(dt) {
   lapsStep(dt);       // and drivers lapping the tracks
   slampStep();        // and the street lamps' poles (366)
   parkLifeStep(dt);   // and the people in the parks (366)
+  fairCrowdStep(dt);  // and the Fairground's crowd (366)
 }
 // You and a traffic car, as 400's aiHitPlayer does for a racer: two circles each, pushed apart by weight, a momentum
 // trade along the contact (a little bounce); a hard hit spins it off the road
@@ -216,6 +217,7 @@ function worldLifeItems(items, dist) {
   lapsItems(items, dist);
   slampItems(items, dist);
   parkLifeItems(items, dist);
+  fairCrowdItems(items, dist);
   if (WL.s !== S) return;
   for (const c of WL.cars) {
     if (c.li < 0) continue;
@@ -427,12 +429,21 @@ function wlBendT(c) {
 // A person: legs and arms swinging with the stride, a shirt, a head, hair or a cap
 function drawPed(p) {
   const cp = {x: p.x, y: p.y, hx: Math.cos(p.h), hy: Math.sin(p.h)}, H = p.tall / 1.75, sw = p.stop > 0 ? 0 : Math.sin(p.ph) * 0.22;
+  if (p.lod) {   // far off (past 45 m): three boxes, legs, body and head, which is all that shows at that size
+    queued(() => {
+      drawBox(cp, -0.08, 0.08, -0.17, 0.17, 0, 0.86 * H, p.pants, p.pants, tint(p.pants, -0.15), null);
+      drawBox(cp, -0.12, 0.12, -0.24, 0.24, 0.84 * H, 1.42 * H, p.shirt, tint(p.shirt, 0.1), tint(p.shirt, -0.15), null);
+      drawBox(cp, -0.1, 0.11, -0.09, 0.09, 1.42 * H, 1.76 * H, p.skin, p.hat || p.hair, tint(p.skin, -0.12), null);
+    });
+    return;
+  }
   queued(() => {
     const leg = (v, s) => drawBox(cp, -0.07 + s, 0.07 + s, v - 0.07, v + 0.07, 0, 0.86 * H, p.pants, p.pants, tint(p.pants, -0.15), null);
     leg(-0.1, sw); leg(0.1, -sw);
     drawBox(cp, -0.12, 0.12, -0.21, 0.21, 0.84 * H, 1.42 * H, p.shirt, tint(p.shirt, 0.1), tint(p.shirt, -0.15), null);
     const arm = (v, s) => drawBox(cp, -0.05 + s, 0.05 + s, v - 0.05, v + 0.05, 0.9 * H, 1.4 * H, p.shirt, p.shirt, tint(p.shirt, -0.2), null);
-    arm(-0.27, -sw * 0.8); arm(0.27, sw * 0.8);
+    if (p.cheer > 0) for (const v of [-0.27, 0.27]) drawBox(cp, -0.05, 0.05, v - 0.05, v + 0.05, (1.36 + p.cheer * 0.02) * H, (1.92 + p.cheer * 0.05) * H, p.shirt, p.shirt, tint(p.shirt, -0.2), null);   // (arms up: cheering)
+    else { arm(-0.27, -sw * 0.8); arm(0.27, sw * 0.8); }
     drawBox(cp, -0.03, 0.03, -0.05, 0.05, 1.42 * H, 1.5 * H, p.skin, p.skin, tint(p.skin, -0.15), null);
     drawBox(cp, -0.1, 0.11, -0.09, 0.09, 1.5 * H, 1.74 * H, p.skin, p.skin, tint(p.skin, -0.12), null);
     if (p.hat) { drawBox(cp, -0.11, 0.12, -0.1, 0.1, 1.68 * H, 1.78 * H, p.hat, p.hat, tint(p.hat, -0.2), null); drawBox(cp, 0.1, 0.22, -0.09, 0.09, 1.68 * H, 1.7 * H, p.hat, p.hat, p.hat, null); }
@@ -444,7 +455,7 @@ function townLifeItems(items, dist) {
   tlParkedItems(items, dist);
   for (const c of TL.cars) { if (c.li < 0) continue; const d = dist(c.x, c.y); if (d < 400) glcItem(items, d, c.x, c.y, () => drawOther(c.body, c.x, c.y, c.h, c.paint)); }
   const far = LOWG() ? 70 : 130;
-  for (const p of TL.peds) { if (p.x === undefined) continue; const d = dist(p.x, p.y); if (d < far) glcItem(items, d, p.x, p.y, () => drawPed(p)); }
+  for (const p of TL.peds) { if (p.x === undefined) continue; const d = dist(p.x, p.y); if (d < far) { p.lod = d > 45; glcItem(items, d, p.x, p.y, () => drawPed(p)); } }
 }
 
 /* ---------- Parked cars: along Downtown's curbs, and in Maple Grove's driveways ---------- */

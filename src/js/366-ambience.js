@@ -756,7 +756,77 @@ function parkLifeItems(items, dist) {
     const x = p.x + R.ox, y = p.y + R.oy, d = dist(x, y);
     if (d > far) continue;
     if (p.mode === 'duck') { const q = {x, y, h: p.h, ph: p.ph, duck: p.duck}; glcItem(items, d, x, y, () => drawDuck(q, 0)); continue; }   // (z over the ground: the pond is painted on it)
-    const q = {x, y, h: p.h, ph: p.ph, stop: p.stop, tall: p.tall, shirt: p.shirt, pants: p.pants, skin: p.skin, hair: p.hair, hat: p.hat, dog: p.dog};
+    const q = {x, y, h: p.h, ph: p.ph, stop: p.stop, tall: p.tall, shirt: p.shirt, pants: p.pants, skin: p.skin, hair: p.hair, hat: p.hat, dog: d < 60 && p.dog, lod: d > 45};
     glcItem(items, d, x, y, () => { drawPed(q); if (q.dog) drawDog(q, x, y); });
+  }
+}
+
+/* ---------- The Fairground's crowd ---------- */
+// In the open world, within 350 m of the Fairground (the dirt course): spectators in little groups behind the hay
+// bales on the outside of the bends and lining both sides of the start straight, facing the course, and a few people
+// round the sign-in tent. Laid out once per world (seeded). They stand, shift about, and throw their arms up and bob
+// as a car comes past within 22 m (yours, or the racers' in a story race on the standalone map, which has its own).
+// Thinner in the evening, a handful at night.
+function fairCrowd() {
+  if (!WORLD || !WORLD.regions) return null;
+  if (WORLD.crowd) return WORLD.crowd;
+  const R = WORLD.regions.find(q => q.kind === 'dirt'); if (!R) return null;
+  const rnd = seeded(4711), list = [], F = s3Fair();
+  withRegion(R, () => {
+    const W = CFG.RW, head = u => { const a = pointAt(((u % ROUTE_LEN) + ROUTE_LEN) % ROUTE_LEN); return Math.atan2(a.dy, a.dx); };
+    const person = (x, y, h) => list.push({x: x + R.ox, y: y + R.oy, h, ph: rnd() * 6.28, tall: 1.55 + rnd() * 0.3, cheer: 0, bob: rnd() * 6.28, k: rnd(),
+      shirt: PED_SHIRTS[Math.floor(rnd() * PED_SHIRTS.length)], pants: PED_PANTS[Math.floor(rnd() * PED_PANTS.length)], skin: PED_SKIN[Math.floor(rnd() * PED_SKIN.length)],
+      hair: PED_HAIR[Math.floor(rnd() * PED_HAIR.length)], hat: rnd() < 0.35 ? ['#c4302b', '#2a3550', '#e8e4da', '#3a7a3c', '#e0a43a'][Math.floor(rnd() * 5)] : null, stop: 1});
+    for (let u = 0; u < ROUTE_LEN; u += 4) {
+      const turn = wrapA(head(u + 8) - head(u - 8)) / 16, start = u > ROUTE_LEN - 70 || u < 25;
+      const sides = start ? [1, -1] : Math.abs(turn) < 0.018 ? [] : [turn > 0 ? -1 : 1];
+      for (const side of sides) {
+        if (rnd() > (start ? 0.75 : 0.45)) continue;
+        const n = 1 + Math.floor(rnd() * 3);
+        for (let i = 0; i < n; i++) {
+          const p = roadside(u + (rnd() - 0.5) * 3.5, side * (W + 4.2 + rnd() * 2.2));
+          if (distToRoad(p.x, p.y) < W + 3.6) continue;
+          if (F && Math.hypot(p.x + R.ox - F.x, p.y + R.oy - F.y) < 9) continue;   // (clear of the tent)
+          if (list.some(q => Math.hypot(q.x - R.ox - p.x, q.y - R.oy - p.y) < 0.8)) continue;
+          const c = roadside(u, 0); person(p.x, p.y, Math.atan2(c.y - p.y, c.x - p.x) + (rnd() - 0.5) * 0.6);
+        }
+      }
+    }
+  });
+  if (F) {   // at the tent: an official behind the table, and riders waiting to sign up
+    const at = (u, v) => [F.x + F.hx * u - F.hy * v, F.y + F.hy * u + F.hx * v], v = F.rw + 2.5;
+    for (const [u, w, back] of [[0, v + 2.4, 1], [-0.8, v + 0.4, 0], [0.7, v - 0.3, 0], [3.2, v + 0.6, 0]]) {
+      const [x, y] = at(u, w), h = Math.atan2(F.hy, F.hx) + (back ? -Math.PI / 2 : Math.PI / 2);
+      list.push({x, y, h, ph: rnd() * 6.28, tall: 1.6 + rnd() * 0.25, cheer: 0, bob: 0, k: rnd(), tent: true, shirt: back ? '#c6262e' : PED_SHIRTS[Math.floor(rnd() * PED_SHIRTS.length)],
+        pants: PED_PANTS[Math.floor(rnd() * PED_PANTS.length)], skin: PED_SKIN[Math.floor(rnd() * PED_SKIN.length)], hair: PED_HAIR[Math.floor(rnd() * PED_HAIR.length)], hat: back ? '#e8c21e' : null, stop: 1});
+    }
+  }
+  return (WORLD.crowd = {R, list});
+}
+function fairCrowdStep(dt) {
+  if (MAP_KIND !== 'world' || !WORLD || !WORLD.regions) return;
+  const C = fairCrowd(); if (!C) return;
+  const me = wlMe();
+  if (boxDist(C.R, me.x, me.y) > 350) return;
+  const share = isDark() ? 0.12 : isDusk() ? 0.5 : 1;
+  for (const p of C.list) {
+    p.on = p.tent || p.k < share;
+    if (!p.on) continue;
+    const d = Math.hypot(S.x - p.x, S.y - p.y), fast = !me.foot && Math.abs(S.v) > 6 && d < 22;
+    p.cheer = approach(p.cheer, fast ? 1 : 0, (fast ? 4 : 0.8) * dt);
+    if (!me.foot && d < 4 && d > 0.01 && Math.abs(S.v) > 2) { const k = Math.min(4 - d, 6 * dt) / d; p.x += (p.x - S.x) * k; p.y += (p.y - S.y) * k; }   // (a car off the course: they jump out of its way)
+    p.bob += dt * (p.cheer > 0.3 ? 9 : 1.5);
+  }
+}
+function fairCrowdItems(items, dist) {
+  const C = WORLD && WORLD.crowd; if (!C) return;
+  const far = LOWG() ? 70 : 120, cf = Math.cos(CAMYAW), sf = Math.sin(CAMYAW);
+  for (const p of C.list) {
+    if (!p.on) continue;
+    if ((p.x - CAMX) * cf + (p.y - CAMY) * sf < -2) continue;   // (behind the camera)
+    const d = dist(p.x, p.y); if (d > far) continue;
+    const q = {x: p.x, y: p.y, h: p.h, ph: 0, stop: 1, tall: p.tall * (1 + Math.max(0, Math.sin(p.bob)) * 0.03 * (0.3 + p.cheer)), cheer: p.cheer > 0.3 ? p.cheer : 0,
+      shirt: p.shirt, pants: p.pants, skin: p.skin, hair: p.hair, hat: p.hat, lod: d > 30 && p.cheer < 0.3};
+    glcItem(items, d, p.x, p.y, () => drawPed(q));
   }
 }
