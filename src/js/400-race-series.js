@@ -256,18 +256,19 @@ function aiLatG(C, mu, skill) {
 }
 // The AI field: drivers in cars from the series' pool, a little faster or slower each
 function makeField(ev, me) {
-  const n = ev.map === 'strip' ? 1 : 5, se = ev.series, mine = rosterOf(me) || ROSTER.find(r => r.body === me.body) || {tier: 1};   // (a Test Track street race passes its car by body)
+  const n = ev.map === 'strip' ? 1 : ev.series.field || 5, se = ev.series, cast = se.cast || [], mine = rosterOf(me) || ROSTER.find(r => r.body === me.body) || {tier: 1};   // (a Test Track street race passes its car by body)
   let pool = ROSTER.filter(r => CARS[r.body] && !r.special && !r.noAI && se.pool(r, mine));
   if (!pool.length) pool = ROSTER.filter(r => CARS[r.body] && !r.special && !r.noAI && r.tier === mine.tier);
-  const names = DRIVERS.slice().sort(() => Math.random() - 0.5);
+  const names = DRIVERS.filter(q => !ev.s3 || q !== 'Hank').sort(() => Math.random() - 0.5);
   if (se.id === 'drags' && CAREER && CAREER.story && CAREER.story.dex) names[0] = 'Dex';   // once you've met him, the drags are against Dex
   return Array.from({length: n}, (_, i) => {
-    const r = pool[Math.floor(Math.random() * pool.length)], C = CARS[r.body];
-    const skill = Math.min(0.99, se.skill + Math.random() * 0.07);
+    // (the story's named rivals come first, each in their own car: 409-season.js)
+    const who = cast[i], r = who ? ROSTER.find(q => q.body === who.body) : pool[Math.floor(Math.random() * pool.length)], C = CARS[r.body];
+    const skill = Math.min(0.99, se.skill + (who ? 0.05 + (who.skill || 0) : Math.random() * 0.07));
     const paints = PAINTS.filter(q => q[1]);
     // On the dirt course they keep only their dirt share of grip (an ATC's balloon tires keep nearly all of it)
     const mu = (C.grip ? C.grip[0] : 0.95) * (isDirtMap(ev.map) ? C.offGrip || 0.62 : 1) * (ev.rain ? (isSnowEv(ev) ? 0.42 : 0.74) : 1);   // wet roads (snow: about 42%): their road tires keep about 74%
-    return {name: names[i], r, skill, glow: NEON[i % NEON.length], body: r.body, paint: Math.random() < 0.5 ? r.paint : paints[Math.floor(Math.random() * paints.length)][1],
+    return {name: who ? who.name : names[i], cast: who ? who.key : null, r, skill, glow: NEON[i % NEON.length], body: r.body, paint: who ? who.paint || r.paint : Math.random() < 0.5 ? r.paint : paints[Math.floor(Math.random() * paints.length)][1],
       // Average power through the gears is about two thirds of peak; a quicker driver uses more of it
       // (aiPower: a series whose field runs built machines, like the Diesel Drag's tuned Cummins)
       P: r.hp * 745.7 * 0.64 * (0.9 + 0.1 * skill) * (se.aiPower || 1), kg: C.mass, latG: aiLatG(C, mu, skill) * (ev.map === 'oval' || ev.map === 'ovalR' ? 1.6 : 1), brk: 7 * mu * skill,   // (braking follows the tires' grip, already cut for rain or dirt in mu)
@@ -330,6 +331,7 @@ function startEvent(i) {
   if (ev.ttStreet) return showOverlay(ev.name, `<p>${mapLabel(ev)}, against ${ais.map(a => `${a.name} (${a.r.year} ${a.r.name})`).join(', ')}.</p>
     ${ev.map === 'night' || ev.map === 'nightR' ? '<p><b>The traffic is real and it is not paying attention.</b> It runs both ways, changes lanes when it likes and stops for no reason. Stay out of the oncoming lanes unless they are clear.</p>' : ''}
     <p class="keys">The engine's running: clutch in, first gear, and go on green. Backspace, Esc or &#96; to quit.</p>`, 'Line up', go);
+  if (ev.s3) return showOverlay(ev.name, s3Briefing(ev, ais), 'Line up', go);   // (a story race: who is in it, and what they have to say)
   if (ev.eco) return showOverlay(ev.name, `${fuelWarn(RX.target)}<p>${mapLabel(ev)}, ${(RX.target / 1609.34).toFixed(1)} miles, on your own.</p>
     <p>Finish inside <b>${fmtClock(ecoLimit(ev))}</b> (an average of ${ev.ecoMph} mph) and the medal goes by the fuel you burn: gold at <b>${ev.eco[0]} mpg</b> or better, silver ${ev.eco[1]}, bronze ${ev.eco[2]}. Over the time limit, no medal at all.</p>
     <p><b>Tips:</b> short-shift and cruise in a high gear at part throttle. Off the throttle in gear, fuel injection (and a diesel) cuts the fuel completely, while a carburetor keeps dribbling, so lift early and coast down to the corners instead of braking late. Hard acceleration and high revs burn it fastest.</p>
@@ -452,6 +454,7 @@ function eventTick(dt) {
     if (CFG.drive !== 'front') RX.rec.w.push(+(S.wh || 0).toFixed(3));   // (a three-wheeler's lean and rollovers)
     RX.rec.z.push(S.aloft ? +S.hz.toFixed(2) : tl ? +(S.sb.oz + S.sb.dz - elev(S.x, S.y)).toFixed(3) : 0); RX.rec.a.push(S.aloft ? +S.airGu.toFixed(3) : 0);   // (its air time: height over the ground and the body's slope)
   }
+  if (RX.ev.s3) s3RaceChat(dt);   // the rivals' chatter (409-season.js)
   if (RX.done === null && RX.prog >= RX.target) return finishEvent();
   if (RX.t - RX.uiAt > 0.2) { RX.uiAt = RX.t; renderEventHud(); }
 }
@@ -589,6 +592,8 @@ function aiHitPlayer(ai, pose) {
   if (!isNightMap()) ai.yaw = clamp((ai.yaw || 0) + clamp(-(armX * Fy - armY * Fx) / (mA * 1.2) * 0.3, -0.25, 0.25), -0.35, 0.35);
   const closing = -vn;
   if (closing > 0.8 && ai.hit <= 0) {
+    if (ai.u > RX.prog - 1.5) RX.hits = (RX.hits || 0) + 1;   // (a clean race pays a bonus in the story; being run into from behind is not your doing)
+    RX.hitBy = ai;
     ai.hit = 0.5; damageBody(0.5 + closing * 0.5); sfx('clunk');
     if (closing > 2) log('Contact with ' + ai.name + '.', 'bad');
   }

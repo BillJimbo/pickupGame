@@ -99,6 +99,7 @@ function introWrap(g, text, x, y, maxW, lh) {
 // The three scenes, drawn flat in the style of the garage cards: 'work' (Bill bent into the pickup's engine bay),
 // 'bill' (Bill standing, wiping his hands) and 'atc' (the ATC110 under a work light)
 function drawIntroScene(g, W, H, scene, t) {
+  if (S3_SCENES[scene]) return S3_SCENES[scene](g, W, H, t);   // the story mode's own scenes (409-season.js)
   if (STORY_SCENES[scene]) return STORY_SCENES[scene](g, W, H, t);   // the story's own scenes (Gino's shop, Dex, the phone call...)
   const u = H / 720, cx = W / 2, R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
   const rr = (x, y, w, h, r, c) => { g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };

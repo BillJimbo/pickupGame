@@ -420,9 +420,13 @@ Birds, cows, lit windows at night (`drawWindowLights`, from `drawTodGrade`), str
 The clock (end of 408): `CAREER.clock` (minutes after midnight) runs in `s3ClockTick` from `frameBody`; `s3TodApply` puts the time of day on `S.todMix`/`S.tod`, which 100's `todFromHour`, `todMulNow` and 105's `skyBlendNow` mix continuously; opening hours in `S3_HOURS` / `s3Closed`; `s3EndDay` turns a day over (from the cot, or at 6 am with no sleep); `lifeBusy`/`pedBusy` (365) thin the traffic at night.
 Gino's Pizza in the story (`409-pizza.js`, `SP`): the town delivery jobs in the open world, ordered at the towns' own Gino's shops (T in the yellow box), stepped from `s3WorldStep`, drawn through `s3WorldItems`, the maps' story marks and `s3Hud`.
 The Studio (`409-studio.js`, title screen button): ghost replays as a film (`studioReplayStep`, `studioDirect`, recorded by MediaRecorder to MP4 or WebM) and photo mode (P in any drive, `studioPhotoOn`, `studioPost` effects, PNG snaps); while `STUDIO` is set it owns `frameBody`, `setCam` and the end of `draw`.
-Races: RaceDay on the computer only lists them (`S3_RACES`); the sign-in tent at the Fairground (`s3Fair`, cached
-on `WORLD.fair`) sells the entry and starts it (`s3TryRace`, `[data-s3race]` on the overlay); a story race is `EVT === -2` with `SM3.race` as its event (400's `startEvent`/`finishEvent`, 290's
-Backspace and `quitRace`), run on the standalone dirt map, then `s3AfterRace` drives you back out at the Fairground.
+The season (`409-season.js`): the plot, the race ladder and the rivals. `S3_CHAPTERS`, `S3_RACES` (id, chapter, map, laps, fee,
+prize, `cls` in `S3_CLASS`, `need`/`needWin`, `cast` of named rivals), `S3_CAST` (their lines), `S3_VENUES`/`s3Venue(kind)`
+(a sign-in tent on each track; spawn ids `'v:' + kind`), `s3Goal()` (what comes next: HUD card, map star, unit line),
+`S3_BEATS` (story scenes with a `due` test, played by `s3StoryThen(fn)`) and `S3_SCENES` (their pictures, looked up in
+`drawIntroScene`). A story race is `EVT === -2` with `SM3.race` as its event (400's `startEvent`/`finishEvent`, 290's Backspace
+and `quitRace`): `s3TryRace` -> `s3EnterRace` -> `s3FinishRace` -> `s3AfterRace`. Race records are `CAREER.events[id]`
+{best, wins, runs, miss}; keep race ids stable, saves hold them. `makeField` reads `series.cast` and `series.field`.
 
 ## Performance
 

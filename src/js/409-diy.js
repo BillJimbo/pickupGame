@@ -7,6 +7,7 @@
    Saved in the story save: CAREER.skills, CAREER.tools, CAREER.inv (parts and kits, on order until their day). */
 
 const S3_BAY_FEE = 20;   // Bill's bay, his tools and his coffee, a job
+const s3BayFee = () => CAREER && CAREER.cupWon ? 0 : S3_BAY_FEE;   // (nothing once the garage is his: 409-season.js)
 const S3_SKILLS = [
   {id: 'basics', name: 'Basics', price: 0, need: [], what: 'Oil and filters, tires, stripping weight out.',
     say: "\"Righty-tighty. Drain plug, filter, five quarts. And never, ever get under a car on just the jack.\""},
@@ -114,7 +115,7 @@ function s3Gate(car, act, cat, raw) {
     item = s3FindItem(car, J.item);
     if (!item) why.push(s3FindItem(car, J.item, true) ? 'Part on order: here tomorrow' : `Order it on CrankCase (${fmt$(s3ItemPrice(car, J.item))})`);
   }
-  const fee = at === 'bills' ? S3_BAY_FEE : 0;
+  const fee = at === 'bills' ? s3BayFee() : 0;
   if (!why.length && fee > CAREER.money) why.push(`The bay is ${fmt$(fee)}`);
   const label = (act === 'svc' || act === 'paint' ? 'Do it' : J.stock ? 'Refit stock' : item ? 'Install' : 'Fit (owned)') + (fee ? ` · ${fmt$(fee)}` : '');
   return {ok: !why.length, why: why.join(' · '), label, J, item, fee};
@@ -125,7 +126,7 @@ function s3GateHtml(g, attrs) {
 function s3BenchLine(car) {
   s3DiyInit();
   const at = s3Place(), n = (CAREER.inv || []).filter(it => it.arrive <= CAREER.day && !it.key.startsWith('tool:')).length;
-  return (at === 'bills' ? `Bill's bay: all his tools, ${fmt$(S3_BAY_FEE)} a job. ` : 'Your unit: your own tools, no lift. ')
+  return (at === 'bills' ? `Bill's bay: all his tools, ${s3BayFee() ? fmt$(s3BayFee()) + ' a job' : 'free for family'}. ` : 'Your unit: your own tools, no lift. ')
     + `Skills: ${CAREER.skills.length ? CAREER.skills.map(id => s3Skill(id).name).join(', ') : 'none yet (Bill teaches you)'}. `
     + `${n} part${n === 1 ? '' : 's'} waiting. Pick a job, then hold E on the car to do it.`;
 }
@@ -283,8 +284,8 @@ function s3LessonsOpen(note = '') {
     return `<div class="bs-tile"><div class="top"><svg class="ic"><use href="#ic-wrench"/></svg><div><b>${k.name}</b><div class="sub">${k.what}</div></div></div>
       ${have ? `<div class="sub" style="font-style:italic">${k.say}</div>` : ''}<div class="cr-row"><span></span>${btn}</div></div>`;
   }).join('');
-  $('crBody').innerHTML = `<p class="cr-bill">${note || (CAREER.skills.length ? '"What do you want to learn today, kid?"' : '"I\'m not doing your work for you. But I\'ll show you how. Start with the basics."')}</p>
-    <div class="cr-row" style="margin-bottom:8px"><span class="sub">Lessons go in order. The work needs the tools too: order them on CrankCase, or use my bay (${fmt$(S3_BAY_FEE)} a job).</span><button class="cr-btn" id="s3ShopDone" type="button">Done (Esc)</button></div>
+  $('crBody').innerHTML = `<p class="cr-bill">${note || s3BillAdvice() || (CAREER.skills.length ? '"What do you want to learn today, kid?"' : '"I\'m not doing your work for you. But I\'ll show you how. Start with the basics."')}</p>
+    <div class="cr-row" style="margin-bottom:8px"><span class="sub">Lessons go in order. The work needs the tools too: order them on CrankCase, or use my bay (${s3BayFee() ? fmt$(s3BayFee()) + ' a job' : 'free'}).</span><button class="cr-btn" id="s3ShopDone" type="button">Done (Esc)</button></div>
     <div class="bs-svc">${cards}</div>`;
   $('career').scrollTop = 0;
 }

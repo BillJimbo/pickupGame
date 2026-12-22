@@ -637,7 +637,7 @@ function worldTrees() {
     for (const t of list) {
       const wx = t.cx + R.ox, wy = t.cy + R.oy, w = regionW(R, wx, wy);
       if (w < 0.3 || W.regions.some(Q => Q !== R && regionW(Q, wx, wy) > w)) continue;
-      if (nearLink(wx, wy, 2.5 + (t.r || 2)) || padNear(wx, wy, 4)) continue;
+      if (nearLink(wx, wy, 2.5 + (t.r || 2)) || padNear(wx, wy, 4) || s3VenueNear(wx, wy, 7)) continue;
       out.push(mv(t, R.ox, R.oy));
     }
   }
@@ -657,7 +657,7 @@ function worldTrees() {
     if (Z.fl > 0.1) p = Math.max(p, Z.fl * 0.8);
     if (r && r.d < rw + 22) p = Math.max(p, 0.35);   // the riverbank
     if (rnd() > p) continue;
-    if (nearLink(x, y, 5) || padNear(x, y, 6)) continue;
+    if (nearLink(x, y, 5) || padNear(x, y, 6) || s3VenueNear(x, y, 7)) continue;
     const pine = rnd() < (Z.m > 0.3 ? 0.85 : Z.fl > 0.3 ? 0.12 : 0.22);
     out.push(makeTree(x, y, pine, rnd, {h: pine ? 9 + rnd() * 8 : 6 + rnd() * 8, peak: Z.fl > 0.4})); n++;
   }

@@ -296,7 +296,7 @@ const STORY_SCENES = {
     trophyAt(W * 0.52, 0.72 * u, '#9a968a', 'rgba(255,255,255,0.18)', '1978 HILLCLIMB 2ND');
     if (mine) { const k = 1.15 * u, gl = 0.5 + 0.3 * Math.sin(t * 2);
       const halo = g.createRadialGradient(W * 0.7, sy - 160 * k, 10 * u, W * 0.7, sy - 160 * k, 260 * u); halo.addColorStop(0, `rgba(255,220,100,${gl * 0.45})`); halo.addColorStop(1, 'rgba(255,220,100,0)'); R(0, 0, W, H, halo);
-      trophyAt(W * 0.7, k, '#e0b030', 'rgba(255,250,210,0.55)', 'PRO CHAMPION'); }
+      trophyAt(W * 0.7, k, '#e0b030', 'rgba(255,250,210,0.55)', typeof mine === 'string' ? mine : 'PRO CHAMPION'); }
   },
   trophy2(g, W, H, t) { STORY_SCENES.trophy(g, W, H, t, true); },
   // Gino's Mazda-Go under the spotlight: red three-wheeler with the white pizza box, red lid, green band
