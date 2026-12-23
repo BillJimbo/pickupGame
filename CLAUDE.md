@@ -515,3 +515,10 @@ while driving, a race with the AI, and the cockpit view on a side slope while pr
 Match the surrounding code: dense modern JS, two-space indent, single quotes, explanatory `//` comments written
 as plain sentences. Real-world figures (dimensions, power, gearing) should be accurate to the actual vehicle.
 Liveries and brand marks are our own designs, not copies of real teams' or makers' artwork.
+
+## The Settings menu
+`290-settings-menu.js` draws it from `SET_TABS`: tabs, then groups, then rows. A new setting is one row object
+(`{key, name, note, opts}` or `{key, name, note, slide: [min, max, step]}`) plus its default in `SETTINGS` (010).
+Keep notes to two lines, list choices from less to more (Off first), and give `needs()` a reason when another setting
+rules it out, which grays the row out. A new `localStorage` key that holds progress goes in `SAVE_KEYS`, or exported
+saves leave it behind. A new entry in `ACTIONS` goes in one of the `BIND_GROUPS`.

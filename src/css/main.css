@@ -273,21 +273,47 @@ body.ow #ttTrackStep,body.ow #ttModeBox{display:none}
 #title[hidden]{display:none}
 .title-btns{position:absolute;top:12px;right:14px;display:flex;gap:8px}
 .fs-btn{margin:0;padding:6px 12px;background:transparent;color:var(--dim);border:1px solid var(--line);font-size:12px}
-/* Settings: a card of rows, each a label and a row of choice chips */
+/* Settings: tabs over groups of rows, every row a name and note beside one control column of the same width */
 #settings{position:fixed;inset:0;z-index:30;background:rgba(10,8,6,.9);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
 #settings[hidden]{display:none}
-.set-card{width:min(560px,100%);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:18px 20px;max-height:100%;overflow-y:auto}
-.set-card h1{font:700 34px/1.05 "Barlow Condensed",Impact,sans-serif;margin:4px 0 12px}
-.set-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
-.set-row small{display:block;color:var(--dim);font-size:11.5px;max-width:240px}
+.set-card{width:min(780px,100%);height:min(752px,100%);box-sizing:border-box;background:#14110d;border:1px solid var(--line);border-radius:4px;padding:18px 20px;display:flex;flex-direction:column}
+.set-card h1{font:700 40px/1.05 "Barlow Condensed",Impact,sans-serif;margin:4px 0 0;letter-spacing:.02em}
+#setNav{margin:12px 0 0;padding-bottom:12px;border-bottom:1px solid var(--line)}
+#setNav button{margin:0}
+#setRows{flex:1;min-height:0;overflow-y:auto;margin-right:-12px;padding-right:12px;scrollbar-gutter:stable}
+#setRows section{padding:16px 0 4px}
+.set-h{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:30px}
+.set-h h2{font:700 22px/1.1 "Barlow Condensed",Impact,sans-serif;margin:0;letter-spacing:.02em}
+.set-row{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:8px 24px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+#setRows section .set-row:last-child{border-bottom:0}
+.set-row>div>b{font-weight:500}
+.set-row small,.set-note{display:block;color:var(--dim);font-size:12px;line-height:1.45}
+.set-row.off b{color:var(--dim)}
+.set-row.ask b,.set-row.ask small{color:var(--bad)}
+.set-ctl{display:flex;gap:8px;align-items:center}
+.set-ctl .seg{display:flex;flex:1;flex-wrap:nowrap}
+.set-ctl .seg button{flex:1 1 0;margin:0;padding:7px 4px;border-radius:0;font-size:12px;white-space:nowrap}
+.set-ctl .seg button:hover:not(.on):not(:disabled){background:rgba(240,169,58,.1)}
+.set-ctl .seg button:focus-visible{outline-offset:-3px}
+.set-ctl .seg button:disabled{color:var(--dim);cursor:not-allowed}
+.set-ctl .seg button.on:disabled{background:var(--line);color:var(--dim)}
+.set-ctl input[type=range]{flex:1;min-width:0;margin:0;accent-color:var(--accent)}
+.set-ctl>b{width:46px;text-align:right;font-weight:500;font-variant-numeric:tabular-nums}
+.set-btn{margin:0;padding:6px 12px;background:transparent;color:inherit;border:1px solid var(--line);font-size:12px}
+.set-btn:hover,.set-btn.on{border-color:var(--accent);color:var(--accent)}
+.set-btn.danger{background:#b8231f;border-color:#b8231f;color:#fff}
+.set-ctl .set-btn{flex:1}
+.set-note{margin:4px 0 0}
+#setRows section>.lbl{margin:16px 0 4px}
+.set-binds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}
+.set-bind{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:12.5px}
+.set-bind .set-btn{flex:none;width:112px;padding:5px 4px}
+.set-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--line);padding-top:12px;color:var(--dim);font-size:12px}
+.set-foot button{margin:0;flex:none}
+/* A row of small buttons (the career's story chapters) */
 .set-chips{display:flex;gap:6px;flex-wrap:wrap}
 .set-chips button{margin:0;padding:5px 10px;background:transparent;color:var(--dim);border:1px solid var(--line);font-size:12px}
-.set-chips button.on{border-color:var(--accent);color:var(--accent)}
-.set-binds{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:2px 18px;padding:6px 0 4px}
-.set-bind{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0;font-size:12.5px}
-.set-bind button{margin:0;padding:4px 10px;min-width:104px;background:transparent;color:inherit;border:1px solid var(--line);font-size:12px}
-.set-bind button.on{border-color:var(--accent);color:var(--accent)}
-.set-row input[type=range]{accent-color:var(--accent);width:180px}
+@media (max-width:640px){.set-row,.set-binds{grid-template-columns:minmax(0,1fr)}}
 .fs-btn:hover{color:var(--ink);border-color:var(--accent)}
 #title h1{font:700 40px/1.05 "Barlow Condensed",Impact,sans-serif;margin:6px 0 14px;letter-spacing:.02em}
 .modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}

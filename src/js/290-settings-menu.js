@@ -1,33 +1,52 @@
 /* ---------- the Settings menu ---------- */
-// Each row is a label and a few choice chips (data-set="key:value"); the volume is a slider. Changes apply at once
-// and are saved. The cockpit row sets two settings: 3D or 2D, and how detailed the 3D cab is.
-const SET_ROWS = [
-  ['units', 'Speed units', '', [['mph', 'mph'], ['kph', 'km/h']]],
-  ['cockpit', 'Cockpit view', '3D cabs have real depth and move with the car. Simple drops the small details for speed.', [['3d-full', '3D detailed'], ['3d-simple', '3D simple'], ['2d', 'Classic 2D']]],
-  ['sway', 'Head movement', 'In 3D cabs, your head leans in corners and tips forward under braking.', [['on', 'On'], ['off', 'Off']]],
-  ['view', 'Start drives in', 'V still switches during a drive.', [['cockpit', 'Cockpit'], ['bumper', 'Bumper camera'], ['chase', 'Chase camera']]],
-  ['renderer', 'Renderer', 'WebGL draws the ground on the graphics chip, which is much faster. Classic is the old way: use it if the ground looks wrong or runs slowly on your computer.', [['gl', 'WebGL'], ['classic', 'Classic']]],
-  ['gfx', 'Graphics', 'Low is faster on slow machines: it draws at a lower resolution without smoothed edges, with coarser ground, simpler trees and crowds, a shorter view distance, fewer smooth car bodies and less rain, snow and falling leaves. Also on the title screen.', [['full', 'Full'], ['low', 'Low']]],
-  ['terrain', 'Classic ground detail', 'Only for the Classic renderer: High draws its ground in finer columns, which is slower.', [['high', 'High'], ['normal', 'Normal']]],
-  ['shadows', 'Shadows', 'Real shadows from the sun on the WebGL renderer: trees, buildings, hills and cars cast onto the ground and onto each other, and every car\'s shadow moves with it. Low is cheapest and only near you, for slow machines. Ultra reaches farthest and softens each shadow\'s edge by how high its caster is, sharp where a post meets the ground, soft under a tree.', [['off', 'Off'], ['low', 'Low'], ['high', 'High'], ['ultra', 'Ultra']]],
-  ['models', 'Car models', 'Realistic draws every car as a smooth, curved, lit body on the WebGL renderer (yours, rivals, traffic, parked cars, ghosts and online players; the nearest dozen or so, farther ones stay blocks), and the 1991 Celica inside too. Retro keeps every car built from blocks.', [['retro', 'Retro'], ['real', 'Realistic']]],
-  ['pixel', 'Pixel filter', 'SNES draws the game at a 16-bit console\'s 224 lines, with big square pixels and its 15-bit colors. It also runs faster.', [['off', 'Off'], ['snes', 'SNES']]],
-  ['engineSound', 'Engine sound', 'Modeled builds each engine\'s sound from its firing pulses traveling through modeled exhaust and intake pipes. Classic is the older, simpler voice.', [['modeled', 'Modeled'], ['classic', 'Classic']]],
-  ['music', 'Title music', '', [['on', 'On'], ['off', 'Off']]],
-  ['line', 'Racing line', 'A driving line on the road ahead, like Gran Turismo\'s: green to stay flat out, yellow to lift and coast, red to brake. It follows your car and your speed. {k:line} switches it during a drive.', [['on', 'On'], ['off', 'Off']]],
-  ['tips', 'Pop-up tips', 'The hints and notes that pop up while you drive. Off still shows warnings about damage and penalties.', [['on', 'On'], ['off', 'Off']]]
+// Five tabs (SET_TABS), each a few groups of rows, every row the same shape: a name and a short note on the left, its
+// control on the right in one fixed column. Three kinds of control: a set of choices (data-set="key:value"), a slider,
+// or a button. Choices always run from less to more (Off before On, Low before High). Changes apply at once and are
+// saved. A row is {key, name, note, opts: [[value, label], ...]} or {key, name, note, slide: [min, max, step]}; needs()
+// gives the reason a setting does nothing right now (another one rules it out), and grays it out.
+const ON_OFF = [['off', 'Off'], ['on', 'On']], needsGL = () => SETTINGS.renderer === 'classic' ? 'Needs the WebGL renderer.' : '';
+const SET_TABS = [
+  {id: 'graphics', name: 'Graphics', groups: [
+    ['Quality', [
+      {key: 'gfx', name: 'Graphics', note: 'Low is much faster on slow computers: a lower resolution, a shorter view and simpler detail.', opts: [['low', 'Low'], ['full', 'Full']]},
+      {key: 'shadows', name: 'Shadows', note: 'Real sun shadows. Low only reaches near you; Ultra reaches farthest, with the softest edges.', opts: [['off', 'Off'], ['low', 'Low'], ['high', 'High'], ['ultra', 'Ultra']], needs: needsGL},
+      {key: 'models', name: 'Car models', note: 'Retro builds every car from blocks. Realistic gives the nearest ones smooth, curved bodies.', opts: [['retro', 'Retro'], ['real', 'Realistic']], needs: needsGL},
+      {key: 'pixel', name: 'Pixel filter', note: 'SNES draws the game like a 16-bit console: big square pixels and fewer colors. Also faster.', opts: [['off', 'Off'], ['snes', 'SNES']]}]],
+    ['Renderer', [
+      {key: 'renderer', name: 'Renderer', note: 'WebGL uses the graphics chip and is much faster. Try Classic only if the ground looks wrong.', opts: [['classic', 'Classic'], ['gl', 'WebGL']]},
+      {key: 'terrain', name: 'Ground detail', note: 'How finely the Classic renderer draws the ground. High is slower.', opts: [['normal', 'Normal'], ['high', 'High']],
+        needs: () => SETTINGS.renderer !== 'classic' ? 'Only for the Classic renderer.' : LOWG() ? 'Set by Low graphics.' : ''}]]]},
+  {id: 'driving', name: 'Driving', groups: [
+    ['Camera', [
+      {key: 'view', name: 'Start drives in', note: '{k:view} changes the camera during a drive.', opts: [['cockpit', 'Cockpit'], ['bumper', 'Bumper'], ['chase', 'Chase']]},
+      {key: 'cockpit', name: 'Cockpit', note: 'The 3D cabs have real depth. Simple leaves out the small details for speed.', opts: [['2d', 'Classic 2D'], ['3d-simple', '3D simple'], ['3d-full', '3D detailed']]},
+      {key: 'sway', name: 'Head movement', note: 'Your head leans in corners and tips forward under braking.', opts: ON_OFF, needs: () => SETTINGS.cockpit === '2d' ? 'Only in the 3D cockpits.' : ''}]],
+    ['On screen', [
+      {key: 'units', name: 'Speed units', note: 'Miles or kilometers, everywhere in the game.', opts: [['mph', 'mph'], ['kph', 'km/h']]},
+      {key: 'line', name: 'Racing line', note: 'Painted on the road ahead: green flat out, yellow lift, red brake. {k:line} switches it during a drive.', opts: ON_OFF},
+      {key: 'tips', name: 'Pop-up tips', note: 'Hints while you drive. Warnings about damage and penalties always show.', opts: ON_OFF}]]]},
+  {id: 'sound', name: 'Sound', groups: [
+    ['Sound', [
+      {key: 'volume', name: 'Volume', note: 'Everything: engines, effects and music.', slide: [0, 100, 5]},
+      {key: 'music', name: 'Menu music', note: 'On the title screen, in the garage and in the other menus.', opts: ON_OFF},
+      {key: 'engineSound', name: 'Engine sound', note: 'Modeled sends each engine\'s firing pulses through its own intake and exhaust. Classic is simpler.', opts: [['classic', 'Classic'], ['modeled', 'Modeled']]}]]]},
+  {id: 'controls', name: 'Controls', groups: [
+    // How fast the pedals and the steering move when you press the keys, 50% to 200% of standard (DS(k))
+    ['Pedals and steering', [
+      {key: 'thrRate', name: 'Throttle speed', note: 'How quickly it opens and closes when you press the key.', slide: [50, 200, 10]},
+      {key: 'brakeRate', name: 'Brake speed', note: 'How quickly the brake goes on and comes off.', slide: [50, 200, 10]},
+      {key: 'clutchRate', name: 'Clutch speed', note: 'How quickly the clutch pedal travels.', slide: [50, 200, 10]},
+      {key: 'steerRate', name: 'Steering speed', note: 'How quickly the wheel turns.', slide: [50, 200, 10]}], 'speeds'],
+    ['Keys', null, 'keys']]},
+  {id: 'data', name: 'Save data', groups: []}
 ];
-// How fast the pedals and the steering move when you press the keys, 50% to 200% of standard
-const DRIVER_SLIDERS = [
-  ['thrRate', 'Throttle speed', 'How quickly the throttle opens and closes.'],
-  ['brakeRate', 'Brake speed', 'How quickly the brake goes on and comes off.'],
-  ['clutchRate', 'Clutch speed', 'How quickly the clutch pedal travels.'],
-  ['steerRate', 'Steering speed', 'How quickly the wheel turns.']
-];
+const SET_ROW = {};   // each row by its key
+for (const T of SET_TABS) for (const [, rows] of T.groups) for (const r of rows || []) SET_ROW[r.key] = r;
 function settingValue(key) {
   if (key === 'cockpit') return SETTINGS.cockpit === '2d' ? '2d' : '3d-' + SETTINGS.quality;
   if (key === 'sway' || key === 'music' || key === 'tips') return SETTINGS[key] ? 'on' : 'off';
   if (key === 'shadows') return SETTINGS.shadows || (LOWG() ? 'low' : 'high');
+  if (SET_ROW[key].slide) return SETTINGS[key] ?? 100;
   return SETTINGS[key];
 }
 // Controls: every action's key can be changed in Settings (SETTINGS.binds, action -> key code). The game itself still
@@ -39,7 +58,12 @@ const ACTIONS = [['throttle', 'Throttle', 'KeyW'], ['brake', 'Brake / rein back'
   ...[1, 2, 3, 4, 5, 6, 7, 8].map(n => ['g' + n, 'Gear ' + n, 'Digit' + n]), ['rev', 'Reverse', 'KeyR'], ['neutral', 'Neutral', 'KeyN'],
   ['up', 'Shift up', 'KeyE'], ['down', 'Shift down', 'KeyQ'],
   ['x', 'Nitrous / thrusters / assist motor', 'KeyX'], ['h', 'Special ability', 'KeyH'], ['holdThr', 'Hold the throttle', 'KeyK'], ['holdClu', 'Hold the clutch', 'KeyJ'],
-  ['lights', 'Headlights on / off', 'KeyL'], ['view', 'Change camera (hold: trackside on / off)', 'KeyV'], ['line', 'Racing line on / off', 'KeyG'], ['map', 'World map (open world)', 'KeyM'], ['enter', 'Go inside (story)', 'KeyT'], ['fs', 'Full screen', 'KeyF'], ['photo', 'Photo mode', 'KeyP']];
+  ['lights', 'Headlights on / off', 'KeyL'], ['view', 'Change camera (hold: trackside)', 'KeyV'], ['line', 'Racing line on / off', 'KeyG'], ['map', 'World map (open world)', 'KeyM'], ['enter', 'Go inside (story)', 'KeyT'], ['fs', 'Full screen', 'KeyF'], ['photo', 'Photo mode', 'KeyP']];
+// The Controls tab lists them in these groups (an action left out of all of them joins the last)
+const BIND_GROUPS = [['Driving', ['throttle', 'brake', 'left', 'right', 'clutch', 'ebrake', 'crank', 'lights']],
+  ['Gears', ['up', 'down', 'neutral', 'rev', 'g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7', 'g8']],
+  ['Extras', ['x', 'h', 'holdThr', 'holdClu']], ['Camera and screen', ['view', 'photo', 'line', 'map', 'enter', 'fs']]];
+for (const [id] of ACTIONS) if (!BIND_GROUPS.some(g => g[1].includes(id))) BIND_GROUPS[BIND_GROUPS.length - 1][1].push(id);
 const FIXED_KEYS = ['Escape', 'Backquote', 'Backspace', 'Enter', 'Tab', 'MetaLeft', 'MetaRight'];
 let KEYMAP = null, SET_CAPTURE = null;
 const bindOf = id => (SETTINGS.binds || {})[id] || ACTIONS.find(a => a[0] === id)[2];
@@ -78,12 +102,12 @@ async function offerFile(name, text, btn, done) {
   if (btn) btn.textContent = done || 'Saved';
 }
 // Save data: everything the game keeps in this browser, as one file to keep or carry to another browser or computer
-const SAVE_KEYS = ['pt-career', 'pt-settings', 'pt-lessons', 'pt-mods', 'pt-ttfav'];
+const SAVE_KEYS = ['pt-career', 'pt-story3d', 'pt-settings', 'pt-lessons', 'pt-mods', 'pt-ttfav'];
 function exportSave(btn) {
   const keys = {};
   for (const k of SAVE_KEYS) { try { const v = localStorage.getItem(k); if (v !== null) keys[k] = v; } catch (e) {} }
   if (!keys['pt-settings']) keys['pt-settings'] = JSON.stringify(SETTINGS);
-  offerFile(`pickup-trial-save-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({format: 'pickup-trial-save', v: 1, date: new Date().toISOString(), keys}), btn, 'Save exported');
+  offerFile(`pickup-trial-save-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({format: 'pickup-trial-save', v: 2, date: new Date().toISOString(), keys}), btn, 'Save exported');
 }
 // Reading one back: it has to be ours, with only our keys, each a string that parses (the lesson count a number)
 let SET_IMPORT = null;   // a checked save waiting for the player to confirm
@@ -100,39 +124,54 @@ function readSave(text) {
   }
   if (!Object.keys(keys).length) throw new Error('This save file is empty.');
   let money = null; try { money = keys['pt-career'] ? JSON.parse(keys['pt-career']).money : null; } catch (e) {}
-  return {keys, date: typeof o.date === 'string' ? o.date.slice(0, 10) : '', money};
+  // (files from before version 2 never held the story: loading one leaves the story here alone)
+  return {keys, story: 'pt-story3d' in keys || o.v >= 2, date: typeof o.date === 'string' ? o.date.slice(0, 10) : '', money};
 }
 function importSave() {
-  try { for (const k of SAVE_KEYS) localStorage.removeItem(k); for (const [k, v] of Object.entries(SET_IMPORT.keys)) localStorage.setItem(k, v); }
+  try { for (const k of SAVE_KEYS) if (k !== 'pt-story3d' || SET_IMPORT.story) localStorage.removeItem(k); for (const [k, v] of Object.entries(SET_IMPORT.keys)) localStorage.setItem(k, v); }
   catch (e) { SET_IMPORT = {error: 'This browser would not store the save (storage may be blocked here).'}; renderSettings(); return; }
   location.reload();   // start afresh from the loaded save
 }
+let SET_TAB = 'graphics';
+const setRow = (name, note, ctl, cls = '') => `<div class="set-row${cls}"><div><b>${name}</b><small>${note}</small></div><div class="set-ctl">${ctl}</div></div>`;
+const setGroup = (name, body, btn = '') => `<section><div class="set-h"><h2>${name}</h2>${btn}</div>${body}</section>`;
+const setButton = (attr, label, cls = '') => `<button type="button" class="set-btn${cls}" ${attr}>${label}</button>`;
+function settingRow(r) {
+  const v = settingValue(r.key), why = r.needs ? r.needs() : '', dis = why ? ' disabled' : '';
+  return setRow(r.name, why || kt(r.note), r.slide
+    ? `<input type="range" data-slide="${r.key}" aria-label="${r.name}" min="${r.slide[0]}" max="${r.slide[1]}" step="${r.slide[2]}" value="${v}"><b data-slidev="${r.key}">${v}%</b>`
+    : `<div class="seg" role="group" aria-label="${r.name}">${r.opts.map(([o, name]) => `<button type="button" data-set="${r.key}:${o}" aria-pressed="${v === o}"${v === o ? ' class="on"' : ''}${dis}>${name}</button>`).join('')}</div>`, why ? ' off' : '');
+}
+// The keys: click one, then press the new key for it
+function bindGroups() {
+  const row = id => {
+    const [, label, def] = ACTIONS.find(a => a[0] === id), on = SET_CAPTURE === id, moved = bindOf(id) !== def;
+    return `<div class="set-bind"><span>${label}</span><button type="button" data-bind="${id}" class="set-btn${on ? ' on' : ''}">${on ? 'Press a key…' : keyName(bindOf(id)) + (moved ? ' *' : '')}</button></div>`;
+  };
+  return `<p class="set-note">Click a key, then press the one you want instead (Esc cancels). If it is already in use, the two swap. A * marks a key you changed.
+      The arrow keys, C (clutch) and Enter (start) also work; Esc, \` and Backspace are fixed.</p>` +
+    BIND_GROUPS.map(([name, ids]) => `<div class="lbl">${name}</div><div class="set-binds">${ids.map(row).join('')}</div>`).join('');
+}
+// Save data: export to a file, import from one, start the career over; the last two ask once more before they replace anything
+function dataGroups() {
+  const I = SET_IMPORT, ask = I && I.keys, err = I && I.error;
+  return setGroup('Backup',
+    setRow('Export your save', 'Your story, career, lessons, settings and Test Track setups in one file.', setButton('data-save="export"', 'Export save')) +
+    (ask ? setRow(`Load this save${I.date ? ' from ' + I.date : ''}?`, `${I.money !== null && I.money !== undefined ? 'Its career has ' + fmt$(I.money) + ' in the bank. ' : ''}It replaces what is saved here, and the game restarts.`,
+        setButton('data-save="no"', 'Cancel') + setButton('data-save="yes"', 'Yes, load it', ' danger'), ' ask')
+      : setRow('Import a save', err ? err : 'Load a file exported from this game, here or on another computer.', setButton('data-save="pick"', 'Import save…'), err ? ' ask' : ''))) +
+    setGroup('Career', SET_RESET
+      ? setRow('Start the career over?', 'Your money, cars, parts, race results and unlocks will all be gone, and the intro plays again.', setButton('data-reset="no"', 'Cancel') + setButton('data-reset="yes"', 'Yes, start over', ' danger'), ' ask')
+      : setRow('New career', 'Wipe the career and begin again with $0 and the ATC. Story mode keeps its own save.', setButton('data-reset="ask"', 'Start over…')));
+}
 function renderSettings() {
-  $('setRows').innerHTML = SET_ROWS.map(([key, label, note, opts]) => `<div class="set-row"><span>${label}${note ? `<small>${kt(note)}</small>` : ''}</span>
-    <div class="set-chips">${opts.map(([v, name]) => `<button type="button" data-set="${key}:${v}"${settingValue(key) === v ? ' class="on"' : ''}>${name}</button>`).join('')}</div></div>`).join('') +
-    `<div class="set-row"><span>Sound volume</span><input type="range" id="setVol" min="0" max="100" step="5" value="${SETTINGS.volume}"></div>` +
-    '<div class="lbl" style="margin-top:14px">Driver</div>' +
-    DRIVER_SLIDERS.map(([key, label, note]) => `<div class="set-row"><span>${label}<small>${note}</small></span>
-      <span><input type="range" data-slide="${key}" min="50" max="200" step="10" value="${SETTINGS[key] || 100}"> <b data-slidev="${key}">${SETTINGS[key] || 100}%</b></span></div>`).join('') +
-    // Career: start over, asked twice
-    '<div class="lbl" style="margin-top:14px">Career</div>' +
-    (SET_RESET ? `<div class="set-row"><span style="color:#e2552f">Start over? Your money, cars, parts, race results and unlocks will all be gone, and the intro plays again.</span>
-        <div class="set-chips"><button type="button" data-reset="yes" style="background:#b8231f;color:#fff">Yes, start over</button><button type="button" data-reset="no">Cancel</button></div></div>`
-      : `<div class="set-row"><span>New career<small>Wipe the career save and begin again with $0 and the ATC.</small></span>
-        <div class="set-chips"><button type="button" data-reset="ask">Start a new career</button></div></div>`) +
-    // Save data: export to a file, import from one (asked once more before it replaces anything)
-    '<div class="lbl" style="margin-top:14px">Save data</div>' +
-    `<div class="set-row"><span>Export your save<small>Your career, lessons, settings and Test Track setups, as one file. Keep it as a backup, or import it on another browser or computer.</small></span>
-      <div class="set-chips"><button type="button" data-save="export">Export save</button></div></div>` +
-    (SET_IMPORT && SET_IMPORT.keys ? `<div class="set-row"><span style="color:#e2552f">Load this save${SET_IMPORT.date ? ' from ' + SET_IMPORT.date : ''}${SET_IMPORT.money !== null && SET_IMPORT.money !== undefined ? ' (' + fmt$(SET_IMPORT.money) + ' in the bank)' : ''}? It replaces everything saved here, and the game restarts.</span>
-        <div class="set-chips"><button type="button" data-save="yes" style="background:#b8231f;color:#fff">Yes, load it</button><button type="button" data-save="no">Cancel</button></div></div>`
-      : `<div class="set-row"><span>Import a save${SET_IMPORT && SET_IMPORT.error ? `<small style="color:#e2552f">${SET_IMPORT.error}</small>` : '<small>Load a save file exported from this game.</small>'}</span>
-        <div class="set-chips"><button type="button" data-save="pick">Import save…</button></div></div>`) +
-    // Controls: click an action, then press its new key
-    '<div class="lbl" style="margin-top:14px">Controls</div>' +
-    '<div class="set-row"><span><small>Click an action, then press the key you want for it (Esc cancels). A key already in use swaps over. The arrow keys, C for the clutch and Enter to start still work too; Esc, ` and Backspace are fixed.</small></span>' +
-    `<div class="set-chips"><button type="button" data-bind="reset">Reset controls</button></div></div>` +
-    '<div class="set-binds">' + ACTIONS.map(([id, label, def]) => `<div class="set-bind"><span>${label}</span><button type="button" data-bind="${id}"${SET_CAPTURE === id ? ' class="on"' : ''}>${SET_CAPTURE === id ? 'Press a key…' : keyName(bindOf(id))}${bindOf(id) !== def && SET_CAPTURE !== id ? ' *' : ''}</button></div>`).join('') + '</div>';
+  // The rows are written afresh, so the button that had the keyboard's focus gets it back
+  const was = document.activeElement, at = was && was.closest('#settings') && ['set', 'bind', 'save', 'reset', 'tab'].find(k => was.dataset[k]);
+  const sel = at && `[data-${at}="${was.dataset[at]}"]`, T = SET_TABS.find(x => x.id === SET_TAB);
+  $('setNav').innerHTML = SET_TABS.map(x => `<button type="button" data-tab="${x.id}" aria-pressed="${x === T}"${x === T ? ' class="on"' : ''}>${x.name}</button>`).join('');
+  $('setRows').innerHTML = T.id === 'data' ? dataGroups() : T.groups.map(([name, rows, reset]) =>
+    setGroup(name, rows ? rows.map(settingRow).join('') : bindGroups(), reset ? setButton(`data-bind="reset-${reset}"`, 'Reset') : '')).join('');
+  if (sel) { const b = $('settings').querySelector(sel); if (b) b.focus({preventScroll: true}); }
 }
 let SET_RESET = false;
 function applySetting(key, v) {
@@ -156,7 +195,7 @@ function setGraphics(v) {
 const gfxLabel = () => { $('gfxBtn').textContent = 'Graphics: ' + (LOWG() ? 'Low' : 'Full'); };
 $('gfxBtn').addEventListener('click', () => { setGraphics(LOWG() ? 'full' : 'low'); if (!$('settings').hidden) renderSettings(); });
 gfxLabel();
-function openSettings() { renderSettings(); $('settings').hidden = false; }
+function openSettings() { renderSettings(); $('settings').hidden = false; $('setRows').scrollTop = 0; }
 function closeSettings() { $('settings').hidden = true; SET_RESET = false; SET_CAPTURE = null; SET_IMPORT = null; refreshKeyTexts(); }
 // Labels and card texts already on the page that name keys, brought up to date with the controls
 function refreshKeyTexts() {
@@ -204,6 +243,8 @@ $('saveFile').addEventListener('change', e => {
     .catch(err => { SET_IMPORT = {error: err instanceof SyntaxError ? 'That file could not be read as a save.' : err.message}; renderSettings(); });
 });
 $('settings').addEventListener('click', e => {
+  const tb = e.target.closest('[data-tab]');
+  if (tb) { SET_TAB = tb.dataset.tab; SET_RESET = false; SET_CAPTURE = null; SET_IMPORT = null; renderSettings(); $('setRows').scrollTop = 0; return; }
   const sv = e.target.closest('[data-save]');
   if (sv) {
     const v = sv.dataset.save;
@@ -214,16 +255,23 @@ $('settings').addEventListener('click', e => {
     return;
   }
   const bd = e.target.closest('[data-bind]');
-  if (bd) { const id = bd.dataset.bind; if (id === 'reset') { SETTINGS.binds = {}; KEYMAP = null; saveSettings(); SET_CAPTURE = null; } else SET_CAPTURE = SET_CAPTURE === id ? null : id; renderSettings(); return; }
+  if (bd) {
+    const id = bd.dataset.bind;
+    if (id === 'reset-keys') { SETTINGS.binds = {}; KEYMAP = null; saveSettings(); SET_CAPTURE = null; }
+    else if (id === 'reset-speeds') { for (const k of ['thrRate', 'brakeRate', 'clutchRate', 'steerRate']) SETTINGS[k] = 100; saveSettings(); }
+    else SET_CAPTURE = SET_CAPTURE === id ? null : id;
+    renderSettings(); return;
+  }
   const r = e.target.closest('[data-reset]');
   if (r) { const v = r.dataset.reset; SET_RESET = v === 'ask'; if (v === 'yes') { closeSettings(); newCareer(); } else renderSettings(); return; }
   const b = e.target.closest('[data-set]'); if (b) { const [k, v] = b.dataset.set.split(':'); applySetting(k, v); }
 });
 $('settings').addEventListener('input', e => {
   const sk = e.target.dataset.slide;
-  if (sk) { SETTINGS[sk] = Number(e.target.value); saveSettings(); $('settings').querySelector(`[data-slidev="${sk}"]`).textContent = SETTINGS[sk] + '%'; return; }
-  if (e.target.id !== 'setVol') return;
-  SETTINGS.volume = Number(e.target.value); saveSettings();
+  if (!sk) return;
+  SETTINGS[sk] = Number(e.target.value); saveSettings();
+  $('settings').querySelector(`[data-slidev="${sk}"]`).textContent = SETTINGS[sk] + '%';
+  if (sk !== 'volume') return;
   if (AU) AU.master.gain.value = 0.8 * SETTINGS.volume / 100;
   if (MUS_BUS) MUS_BUS.m.gain.value = 0.22 * SETTINGS.volume / 100 * (MUS_KIND ? MUS_TRACKS[MUS_KIND].gain : 1);
 });
