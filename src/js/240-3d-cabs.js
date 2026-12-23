@@ -176,7 +176,7 @@ function drawPickupInterior3D() {
     const a = pts[i], b = pts[i + 1]; if (!a || !b) continue;
     ctx.lineWidth = 0.02 * (a.k + b.k) / 2; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
   }
-  if (hub) { ctx.fillStyle = '#24201c'; ctx.beginPath(); ctx.ellipse(hub.x, hub.y, 0.07 * hub.k, 0.055 * hub.k, 0, 0, Math.PI * 2); ctx.fill(); }
+  onWheel(E, H0, C, tilt, rot, k => { ctx.fillStyle = '#24201c'; ctx.beginPath(); ctx.ellipse(0, 0, 0.07 * k, 0.055 * k, 0, 0, Math.PI * 2); ctx.fill(); });
 }
 // Every other car shares one 3D cab, shaped by its own 3D model and tuned by its cockpit settings (ix). From the
 // model come the windshield line (the front of the main glass), the belt line (where the glass starts), the roof
@@ -337,15 +337,27 @@ function drawCab3D() {
   if (m0 && m1) { ctx.strokeStyle = ix.wheel === 3 ? '#c9c4b8' : '#5a5a60'; ctx.lineWidth = (ix.wheel === 3 ? 0.03 : 0.024) * m0.k; ctx.beginPath(); ctx.moveTo(m0.x, m0.y); ctx.lineTo(m1.x, m1.y); ctx.stroke(); }
   if (hub && ix.style === 'vw') {
     // The 2001 Cabrio's wheel: a big padded airbag hub, a rounded square, with the VW roundel in the middle
-    const w = 0.115 * hub.k, h = 0.085 * hub.k;
-    ctx.fillStyle = '#18181a'; ctx.beginPath(); ctx.ellipse(hub.x, hub.y, w, h, -rot * 0.35, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#2a2a2e'; ctx.lineWidth = Math.max(1, 0.006 * hub.k); ctx.stroke();
-    vwRoundel(hub.x, hub.y, 0.024 * hub.k, rot);
+    onWheel(E, H0, C, tilt, rot, k => {
+      ctx.fillStyle = '#18181a'; ctx.beginPath(); ctx.ellipse(0, 0, 0.115 * k, 0.085 * k, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#2a2a2e'; ctx.lineWidth = Math.max(1, 0.006 * k); ctx.stroke();
+      vwRoundel(0, 0, 0.024 * k, 0);
+    });
   } else if (hub && ix.style === 't180') {
     // The Celica's three-spoke wheel: a wide padded center with the Toyota emblem
-    ctx.fillStyle = '#26272b'; ctx.beginPath(); ctx.ellipse(hub.x, hub.y, 0.075 * hub.k, 0.055 * hub.k, -rot * 0.35, 0, Math.PI * 2); ctx.fill();
-    toyotaEmblem(hub.x, hub.y, 0.016 * hub.k, rot);
-  } else if (hub) { ctx.fillStyle = '#1f1f22'; ctx.beginPath(); ctx.ellipse(hub.x, hub.y, 0.055 * hub.k, 0.045 * hub.k, 0, 0, Math.PI * 2); ctx.fill(); }
+    onWheel(E, H0, C, tilt, rot, k => { ctx.fillStyle = '#26272b'; ctx.beginPath(); ctx.ellipse(0, 0, 0.075 * k, 0.055 * k, 0, 0, Math.PI * 2); ctx.fill(); toyotaEmblem(0, 0, 0.016 * k, 0); });
+  } else onWheel(E, H0, C, tilt, rot, k => { ctx.fillStyle = '#1f1f22'; ctx.beginPath(); ctx.ellipse(0, 0, 0.055 * k, 0.045 * k, 0, 0, Math.PI * 2); ctx.fill(); });
+}
+// Draws the middle of a 3D steering wheel (its pad, badge and buttons) as one piece with the rim: the canvas is laid onto
+// the wheel's own plane, tilted and turned exactly as the rim's points are, so fn can draw round (0, 0) as if looking
+// straight at a wheel held straight (y down, in pixels at the hub's distance). C, tilt, rot: as for the rim.
+function onWheel(E, H0, C, tilt, rot, fn) {
+  const c = Math.cos(rot), s = Math.sin(rot), e = 0.05;
+  const at = (lx, ly) => { const x = lx * c + ly * s, y = lx * s - ly * c; return cabPoint(E, H0, C.u - y * Math.sin(tilt), C.v + x, C.z + y * Math.cos(tilt)); };
+  const o = at(0, 0), a = at(e, 0), b = at(-e, 0), d = at(0, e), f = at(0, -e);
+  if (!o || !a || !b || !d || !f) return;
+  const k = 2 * e * o.k;
+  ctx.save(); ctx.transform((a.x - b.x) / k, (a.y - b.y) / k, (d.x - f.x) / k, (d.y - f.y) / k, o.x, o.y);
+  fn(o.k); ctx.restore();
 }
 // Badges on the wheel hubs
 function vwRoundel(x, y, r, rot) {

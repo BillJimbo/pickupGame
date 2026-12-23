@@ -381,6 +381,10 @@ defaults `CK_ERA`, then the car's line in `CABIN`; the key list is in the commen
 `drawCab3D` (240) draws its groups in order; the faces are built once and cached. Use `ckT`, not `tint`, on colors that
 may already be `rgb(...)`.
 
+**Steering wheels**: the rim and spokes come from points on the wheel's plane (`rimPt`); everything in the middle (pad, badge,
+buttons) must be drawn inside `onWheel(E, H0, C, tilt, rot, k => ...)` (240), which lays the canvas on that same plane, turned
+with the rim. Never `ctx.rotate(rot)` by hand: the canvas's y runs down, so that turns the pad backward (it did until 2026-12-23).
+
 ### Crash damage (`143-dents.js`, `252-damage-diagram.js`)
 
 Your own car only. Any new thing to crash into calls `damageBody(amount, nx, ny, sp, kind, ou)` (080): (nx, ny) is the way the

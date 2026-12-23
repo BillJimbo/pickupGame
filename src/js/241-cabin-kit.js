@@ -841,27 +841,23 @@ function ckWheel(K, E, H0, C, R, tilt) {
   // the stripe at the top of a race wheel (or a hint of one on the rest), so you see the wheel turn
   const m0 = rimPt(Math.PI / 2 - 0.07), m1 = rimPt(Math.PI / 2 + 0.07);
   if (m0 && m1) { ctx.strokeStyle = st === 'race' ? '#e8c21c' : st === 'wood' ? '#4a2a14' : '#5a5a60'; ctx.lineWidth = rw * 1.05 * m0.k; ctx.beginPath(); ctx.moveTo(m0.x, m0.y); ctx.lineTo(m1.x, m1.y); ctx.stroke(); }
-  // the middle
+  // the middle: laid on the wheel's plane and turned with the rim (onWheel, 240), so the wheel moves as one piece
   if (st === 'horn') {
     ctx.strokeStyle = '#d8d8d2'; ctx.lineWidth = 0.006 * hub.k; ctx.beginPath();
     for (let i = 0; i <= 24; i++) { const p = rimPt(Math.PI * (1.15 + 0.7 * i / 24) + Math.PI, R * 0.62); if (!p) continue; i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); }
     ctx.stroke();
-    ctx.fillStyle = '#d8d8d2'; ctx.beginPath(); ctx.arc(hub.x, hub.y, 0.03 * hub.k, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#8a2424'; ctx.beginPath(); ctx.arc(hub.x, hub.y, 0.018 * hub.k, 0, Math.PI * 2); ctx.fill();
-  } else if (st === 'bag' || st === 'bag3' || st === 'modern' || st === 'flat' || st === 'squircle') {
-    const w = (st === 'bag' ? 0.1 : 0.085) * hub.k, h = (st === 'bag' ? 0.08 : 0.065) * hub.k;
-    ctx.save(); ctx.translate(hub.x, hub.y); ctx.rotate(rot * 0.9);
-    rrect(-w, -h, 2 * w, 2 * h, h * 0.5, '#18181a');
-    ctx.fillStyle = '#8a8e94'; ctx.fillRect(-w * 0.18, -h * 0.12, w * 0.36, h * 0.24);
-    if (st !== 'bag') { ctx.fillStyle = '#2a2a2e'; for (const sx of [-1, 1]) for (let k = 0; k < 3; k++) ctx.fillRect(sx * w * 1.25 - w * 0.12, -h * 0.4 + k * h * 0.35, w * 0.24, h * 0.22); }
-    ctx.restore();
-  } else if (st === 'race') {
-    ctx.fillStyle = '#2a2a2c'; ctx.beginPath(); ctx.arc(hub.x, hub.y, 0.04 * hub.k, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#c9cbcd'; ctx.beginPath(); ctx.arc(hub.x, hub.y, 0.02 * hub.k, 0, Math.PI * 2); ctx.fill();
-  } else {
-    ctx.fillStyle = st === 'wood' ? '#1a1a1c' : '#1f1f22'; ctx.beginPath(); ctx.ellipse(hub.x, hub.y, 0.055 * hub.k, 0.045 * hub.k, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#8a8e94'; ctx.beginPath(); ctx.arc(hub.x, hub.y, 0.012 * hub.k, 0, Math.PI * 2); ctx.fill();
   }
+  onWheel(E, H0, C, tilt, rot, k => {
+    const disc = (r, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(0, 0, r * k, 0, Math.PI * 2); ctx.fill(); };
+    if (st === 'horn') { disc(0.03, '#d8d8d2'); disc(0.018, '#8a2424'); }
+    else if (st === 'bag' || st === 'bag3' || st === 'modern' || st === 'flat' || st === 'squircle') {
+      const w = (st === 'bag' ? 0.1 : 0.085) * k, h = (st === 'bag' ? 0.08 : 0.065) * k;
+      rrect(-w, -h, 2 * w, 2 * h, h * 0.5, '#18181a');
+      ctx.fillStyle = '#8a8e94'; ctx.fillRect(-w * 0.18, -h * 0.12, w * 0.36, h * 0.24);
+      if (st !== 'bag') { ctx.fillStyle = '#2a2a2e'; for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) ctx.fillRect(sx * w * 1.25 - w * 0.12, -h * 0.4 + i * h * 0.35, w * 0.24, h * 0.22); }
+    } else if (st === 'race') { disc(0.04, '#2a2a2c'); disc(0.02, '#c9cbcd'); }
+    else { ctx.fillStyle = st === 'wood' ? '#1a1a1c' : '#1f1f22'; ctx.beginPath(); ctx.ellipse(0, 0, 0.055 * k, 0.045 * k, 0, 0, Math.PI * 2); ctx.fill(); disc(0.012, '#8a8e94'); }
+  });
 }
 const S0 = () => S;
 // The shifter: a stick through its gate with the car's knob, or an automatic's lever (on the console, the column or the
