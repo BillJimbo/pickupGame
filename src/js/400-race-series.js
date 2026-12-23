@@ -586,7 +586,7 @@ function aiHitPlayer(ai, pose) {
   for (const kp of [-1, 1]) for (const ka of [-1, 1]) {
     const px = S.x + cP * (ucP + kp * eP), py = S.y + sP * (ucP + kp * eP), ax = pose.x + cA * (dA.uc + ka * eA), ay = pose.y + sA * (dA.uc + ka * eA);
     const ex = px - ax, ey = py - ay, dd = Math.hypot(ex, ey), pen = rP + rA - dd;
-    if (pen > 0 && (!hit || pen > hit.pen)) hit = {pen, nx: dd > 1e-4 ? ex / dd : -sA, ny: dd > 1e-4 ? ey / dd : cA, px, py};
+    if (pen > 0 && (!hit || pen > hit.pen)) hit = {pen, nx: dd > 1e-4 ? ex / dd : -sA, ny: dd > 1e-4 ? ey / dd : cA, px, py, u: ucP + kp * eP};
   }
   if (!hit) return;
   const mP = CFG.mass + (S.trailerKg || 0), mA = ai.kg, kP = mA / (mP + mA), kA = mP / (mP + mA), tx = pose.dx, ty = pose.dy, lx = -ty, ly = tx;
@@ -612,7 +612,7 @@ function aiHitPlayer(ai, pose) {
   if (closing > 0.8 && ai.hit <= 0) {
     if (ai.u > RX.prog - 1.5) RX.hits = (RX.hits || 0) + 1;   // (a clean race pays a bonus in the story; being run into from behind is not your doing)
     RX.hitBy = ai;
-    ai.hit = 0.5; damageBody(0.5 + closing * 0.5); sfx('clunk');
+    ai.hit = 0.5; damageBody(0.5 + closing * 0.5, hit.nx, hit.ny, closing * 0.75, 'car', hit.u); sfx('clunk');
     if (closing > 2) log('Contact with ' + ai.name + '.', 'bad');
   }
 }

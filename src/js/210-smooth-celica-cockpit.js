@@ -273,6 +273,7 @@ function drawCelicaCabGL() {
   glBlit();
   // The instruments, as crisp 2D widgets in their places on the dash
   const G = CEL_GAUGE, CX = {E, H0, ix: {style: 't180'}, bu: G.bu, D: G.D, driverV: G.dv, full: SETTINGS.quality === 'full'};
+  cabCracks(E, H0, 0.93, 0.93, 0.25, 1.24, 0.66);   // (143-dents.js)
   cabDialsStyled(CX);
   const pd0 = cabPoint(E, H0, 0.448, -0.83, 0.82), pd1 = cabPoint(E, H0, 0.448, -0.67, 0.7);
   if (pd0 && pd1) dashPedals(pd0.x, pd0.y, pd1.x - pd0.x, pd1.y - pd0.y, 'rgba(18,18,20,0.85)');

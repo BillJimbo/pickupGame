@@ -53,28 +53,10 @@
 
 <div id="stats" class="panel">
   <details open>
-    <summary class="lbl">Trial sheet</summary>
-    <div style="margin-top:6px">
-      <div class="row score"><span>Clock</span><span id="t">0.0 s</span></div>
-      <div class="row score"><span>Penalty total</span><span id="pen">0.0</span></div>
-      <div class="row score"><span>Laps done</span><span id="reds">0 / 2</span></div>
-      <div class="row score"><span>Best lap</span><span id="corn">—</span></div>
-      <div class="row score"><span>Current lap</span><span id="crash">0.0 s</span></div>
-      <div class="row"><span>Stalls</span><span id="stalls">0</span></div>
-      <div class="row"><span>Gear crunches</span><span id="grinds">0</span></div>
-      <div class="row score"><span>Off the road</span><span id="off">0.0 s</span></div>
-      <div class="row"><span>Output</span><span id="next">120 hp</span></div>
-      <div class="row" id="boostRow" style="display:none"><span>Boost</span><span id="boost">0.0 psi</span></div>
-      <div class="row" id="nosRow" style="display:none"><span>Nitrous (<span class="k-x">X</span>)</span><span id="nosV">100%</span></div>
-      <div class="row" id="batRow" style="display:none"><span>Battery</span><span id="batV">—</span></div>
-      <div class="row"><span>Engine</span><span id="eng">OFF</span></div>
-      <div class="row"><span>Engine temp</span><span id="tempV">—</span></div>
-      <div class="row" id="fuelRow"><span>Fuel used</span><span id="fuelV">—</span></div>
-      <div class="row"><span>Tires</span><span id="treadV">100%</span></div>
-      <div class="row"><span>Engine health</span><span id="healthV">100%</span></div>
-      <div class="row"><span>E-brake</span><span id="hb">OFF</span></div>
-    </div>
+    <summary class="lbl">Damage</summary>
+    <div class="dmg"><canvas id="dmgCar" width="104" height="196" aria-label="Your car from above, its damaged panels colored"></canvas><div id="dmgFigs"></div></div>
   </details>
+  <span id="next" hidden></span>
 </div>
 
 <div id="log"></div>

@@ -44,6 +44,15 @@ function glcQuad(col, au, av, az, bu, bv, bz, cu, cv, cz, du, dv, dz) {
   GQ_n += 2;
   glcPut(du, dv, dz, p);
 }
+// A tile of a dented face, in the color dentQuad worked out (DQ_R, DQ_G, DQ_B)
+function glcDentTile(au, av, az, bu, bv, bz, cu, cv, cz, du, dv, dz) {
+  if (GQ_n > GLC_V - 6) return;
+  const p = (GQ_a << 24 | DQ_B << 16 | DQ_G << 8 | DQ_R) >>> 0, o = GQ_n * 7, u = GQ_u;
+  glcPut(au, av, az, p); glcPut(bu, bv, bz, p); glcPut(cu, cv, cz, p);
+  for (let j = 0; j < 7; j++) { u[o + 21 + j] = u[o + j]; u[o + 28 + j] = u[o + 14 + j]; }
+  GQ_n += 2;
+  glcPut(du, dv, dz, p);
+}
 function glcBox(cp, u0, u1, v0, v1, z0, z1, side, top, end) {
   const R = RIGID, wdz = R && CUR_WHEEL ? wheelDz(R, u0, u1, v0, v1) : 0, rx = -cp.hy, ry = cp.hx, ex = CAMX - (R ? R.ox : cp.x), ey = CAMY - (R ? R.oy : cp.y), ez = CAMZ - (R ? R.oz : elev(cp.x, cp.y));
   // (which faces turn toward the eye, measured in the vehicle's own frame)
@@ -51,6 +60,16 @@ function glcBox(cp, u0, u1, v0, v1, z0, z1, side, top, end) {
   const alpha = Math.round(ctx.globalAlpha * 255), L = alpha < 255 ? GLC.t : GLC.o;
   GQ_R = R; GQ_cp = cp; GQ_rx = rx; GQ_ry = ry; GQ_pt = CUR_PITCH; GQ_wdz = wdz; GQ_k = 1 - GLC.seq++ * 1.5e-5; GQ_a = alpha; GQ_f = L.f; GQ_u = L.u;
   GQ_n = alpha < 255 ? GLC.nT : GLC.n;
+  if (DENT_ON && !CUR_WHEEL && R && dentReaches(DENT_ON, u0, u1, v0, v1, z0 - DENT_DZ, z1 - DENT_DZ)) {   // (your own car, pushed in here: 143-dents.js)
+    const st = DENT_ON, dz = DENT_DZ, T = glcDentTile, tint1 = c => NIGHT_K !== null ? nightTint(c, NIGHT_K) : c;
+    if (cu > u1) dentQuad(st, dz, tint1(end), u1, v0, z0, u1, v1, z0, u1, v1, z1, u1, v0, z1, T);
+    if (cu < u0) dentQuad(st, dz, tint1(end), u0, v0, z0, u0, v1, z0, u0, v1, z1, u0, v0, z1, T);
+    if (cv > v1) dentQuad(st, dz, tint1(side), u0, v1, z0, u1, v1, z0, u1, v1, z1, u0, v1, z1, T);
+    if (cv < v0) dentQuad(st, dz, tint1(side), u0, v0, z0, u1, v0, z0, u1, v0, z1, u0, v0, z1, T);
+    if (camZ > z1) dentQuad(st, dz, tint1(top), u0, v0, z1, u1, v0, z1, u1, v1, z1, u0, v1, z1, T);
+    if (alpha < 255) GLC.nT = GQ_n; else GLC.n = GQ_n;
+    return;
+  }
   if (cu > u1) glcQuad(end, u1, v0, z0, u1, v1, z0, u1, v1, z1, u1, v0, z1);
   if (cu < u0) glcQuad(end, u0, v0, z0, u0, v1, z0, u0, v1, z1, u0, v0, z1);
   if (cv > v1) glcQuad(side, u0, v1, z0, u1, v1, z0, u1, v1, z1, u0, v1, z1);

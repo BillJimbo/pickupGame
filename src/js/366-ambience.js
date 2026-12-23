@@ -317,7 +317,7 @@ function cowHitCar(c) {
     const vn = vx * nx + vy * ny;
     if (vn < 0) {
       vx -= 1.15 * vn * nx; vy -= 1.15 * vn * ny;
-      if (vn < -1.5) { sfx('clunk'); damageBody(-vn * 0.3); cowMoo(c, 0); c.st = 'flee'; c.t = 3; c.tx = c.x - nx * 15; c.ty = c.y - ny * 15; if (vn < -5 && !S.cowTold) { S.cowTold = true; log('You hit a cow! It seems fine. Your car, less so.', 'bad'); } }
+      if (vn < -1.5) { sfx('clunk'); damageBody(-vn * 0.3, nx, ny, -vn, 'soft', end); cowMoo(c, 0); c.st = 'flee'; c.t = 3; c.tx = c.x - nx * 15; c.ty = c.y - ny * 15; if (vn < -5 && !S.cowTold) { S.cowTold = true; log('You hit a cow! It seems fine. Your car, less so.', 'bad'); } }
     }
     S.v = vx * cs + vy * sn; S.vy = -vx * sn + vy * cs; S.ww = S.v;
   }
@@ -649,7 +649,7 @@ function slampStep() {
       if (vn < 0) {
         vx -= 1.2 * vn * nx; vy -= 1.2 * vn * ny;
         S.r += clamp(end * (nx * s - ny * c) * vn * 0.12, -1.5, 1.5);
-        if (vn < -1.5) { sfx('clunk'); damageBody(-vn * 0.5); if (vn < -6) log('Into a lamp post!', 'bad'); }
+        if (vn < -1.5) { sfx('clunk'); damageBody(-vn * 0.5, nx, ny, -vn, 'post', end); if (vn < -6) log('Into a lamp post!', 'bad'); }
       }
       S.v = vx * c + vy * s; S.vy = -vx * s + vy * c; S.ww = S.v;
     }

@@ -40,6 +40,7 @@ function frameBody(now) {
   else if (!S.finished && !PAUSED) {
     const n = Math.max(1, Math.ceil(dt / (1 / 120)));
     for (let i = 0; i < n; i++) physics(dt / n);
+    debrisStep(dt);
     if (LESSON !== null && S.started && !S.finished) lessonTick();
     if (RACE !== null && !S.finished) raceTick(dt);
     if (isNightMap() && !S.finished && $('overlay').hidden) trafficStep(dt);

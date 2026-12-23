@@ -1066,7 +1066,7 @@ function physics(dt) {
     // Box test in the car's frame: lanes are 5 m apart, so passing side by side is not a hit
     const ca = (S.x - cp.x) * cp.hx + (S.y - cp.y) * cp.hy, cs = -(S.x - cp.x) * cp.hy + (S.y - cp.y) * cp.hx;
     if (car.hit <= 0 && S.hz < 0.6 && Math.abs(ca) < 3.0 && Math.abs(cs) < 1.9) {
-      car.hit = 1.5; S.crashes++; damageBody(3 + Math.abs(S.v) * 0.25); S.v *= 0.4;
+      car.hit = 1.5; S.crashes++; dentFromBox(cp.x, cp.y, Math.atan2(cp.hy, cp.hx), 2.1, 0.85); damageBody(3 + Math.abs(S.v) * 0.25, DN_X, DN_Y, Math.abs(S.v) * 0.7, 'car', DN_U); S.v *= 0.4;
       log('Collision with traffic. +5 s.', 'bad');
       BOOMS.push({x: cp.x, y: cp.y, age: 0, parts: Array.from({length: 45}, () => ({a: Math.random() * Math.PI * 2, s: 4 + Math.random() * 14, r: Math.random()}))});
       sfx('boom');

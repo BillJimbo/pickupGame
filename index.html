@@ -16,12 +16,19 @@ body.snes canvas{image-rendering:crisp-edges;image-rendering:pixelated}
 .panel{position:fixed;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:10px 12px;min-width:0}
 .lbl{font:500 11px/1.2 "IBM Plex Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
 .big{font:700 34px/1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.02em;font-variant-numeric:tabular-nums}
-#stats{top:12px;left:12px;width:220px}
+#stats{top:12px;left:12px;width:184px}
 #stats summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}
 #stats summary::-webkit-details-marker{display:none}
 #stats summary::after{content:"▾";color:var(--dim)}
 #stats details:not([open]) summary::after{content:"▸"}
-#stats .row{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+#stats .dmg{display:flex;gap:10px;margin-top:6px;align-items:center}
+#stats canvas{position:static;inset:auto;width:104px;height:196px;flex:none;image-rendering:auto}
+#dmgFigs{flex:1;display:flex;flex-direction:column;gap:7px;font-variant-numeric:tabular-nums}
+#dmgFigs div{display:flex;flex-direction:column;border-bottom:1px solid var(--line);padding-bottom:3px}
+#dmgFigs span{font-size:10.5px;color:var(--dim)} #dmgFigs b{font:700 19px/1.1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.02em}
+#dmgFigs .f1{color:var(--accent)} #dmgFigs .f2{color:var(--bad)} #dmgFigs .f3{color:#7fd88a} #dmgFigs .f4{color:#7fc4ff}
+#stats.hit{animation:dmghit .7s}
+@keyframes dmghit{0%{border-color:var(--bad);box-shadow:0 0 0 3px rgba(226,85,47,.6)}100%{border-color:var(--line);box-shadow:0 0 0 0 rgba(226,85,47,0)}}
 #bigMsg{position:fixed;top:18%;left:50%;transform:translateX(-50%);font:700 110px/1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.04em;text-shadow:0 4px 18px rgba(0,0,0,.6);pointer-events:none;z-index:4}
 #log{position:fixed;top:12px;left:50%;transform:translateX(-50%);width:min(460px,90vw);display:flex;flex-direction:column;gap:4px;pointer-events:none}
 #log div{background:var(--panel);border-left:3px solid var(--accent);padding:6px 10px;font-size:12px;animation:fade 4.2s forwards}
@@ -371,7 +378,6 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 @media (max-width:760px){
   #dash,#pedals{transform:scale(.78);transform-origin:left bottom}
   #pedals{transform-origin:right bottom}
-  #stats{width:180px}
 }
 /* The dyno panel (406-dyno.js): tabs, charts drawn on canvas, their legends and the figures under them */
 .dyno{display:flex;flex-direction:column;gap:8px;margin:10px 0 12px;padding-top:10px;border-top:1px solid var(--line);min-width:0}
@@ -521,28 +527,10 @@ body.studio #cv{cursor:grab}
 
 <div id="stats" class="panel">
   <details open>
-    <summary class="lbl">Trial sheet</summary>
-    <div style="margin-top:6px">
-      <div class="row score"><span>Clock</span><span id="t">0.0 s</span></div>
-      <div class="row score"><span>Penalty total</span><span id="pen">0.0</span></div>
-      <div class="row score"><span>Laps done</span><span id="reds">0 / 2</span></div>
-      <div class="row score"><span>Best lap</span><span id="corn">—</span></div>
-      <div class="row score"><span>Current lap</span><span id="crash">0.0 s</span></div>
-      <div class="row"><span>Stalls</span><span id="stalls">0</span></div>
-      <div class="row"><span>Gear crunches</span><span id="grinds">0</span></div>
-      <div class="row score"><span>Off the road</span><span id="off">0.0 s</span></div>
-      <div class="row"><span>Output</span><span id="next">120 hp</span></div>
-      <div class="row" id="boostRow" style="display:none"><span>Boost</span><span id="boost">0.0 psi</span></div>
-      <div class="row" id="nosRow" style="display:none"><span>Nitrous (<span class="k-x">X</span>)</span><span id="nosV">100%</span></div>
-      <div class="row" id="batRow" style="display:none"><span>Battery</span><span id="batV">—</span></div>
-      <div class="row"><span>Engine</span><span id="eng">OFF</span></div>
-      <div class="row"><span>Engine temp</span><span id="tempV">—</span></div>
-      <div class="row" id="fuelRow"><span>Fuel used</span><span id="fuelV">—</span></div>
-      <div class="row"><span>Tires</span><span id="treadV">100%</span></div>
-      <div class="row"><span>Engine health</span><span id="healthV">100%</span></div>
-      <div class="row"><span>E-brake</span><span id="hb">OFF</span></div>
-    </div>
+    <summary class="lbl">Damage</summary>
+    <div class="dmg"><canvas id="dmgCar" width="104" height="196" aria-label="Your car from above, its damaged panels colored"></canvas><div id="dmgFigs"></div></div>
   </details>
+  <span id="next" hidden></span>
 </div>
 
 <div id="log"></div>
@@ -20735,12 +20723,16 @@ function stall() {
 // Engine damage. Health is shared by everything that hurts an engine: over-revving (a money shift), running hot,
 // old oil, and dropping the clutch in reverse while rolling forward. In the career it is the car's engine condition.
 // At zero the engine is finished: it stops and will not restart.
-// Body damage from contact (career cars): the panels, and so the model and the handling's flex, take the hit
-function damageBody(amount) {
-  if (!CAREER_CAR || amount <= 0) return;
-  const before = CAREER_CAR.body;
-  CAREER_CAR.body = Math.max(0, CAREER_CAR.body - amount);
-  if (Math.floor(before / 10) !== Math.floor(CAREER_CAR.body / 10)) log(`Body damage: ${Math.round(CAREER_CAR.body)}% left.`, 'bad');
+// Body damage from contact: the panels, and so the model and the handling's flex, take the hit. A career car keeps it;
+// any other drive starts straight (S.shell). With a direction (nx, ny: the way the car was pushed, in the world), the
+// closing speed sp, what it hit (kind) and which end of the car touched (ou), the body is dented there (143-dents.js).
+function damageBody(amount, nx, ny, sp, kind, ou) {
+  if (amount <= 0 || SHOWCASE) return;
+  if (sp > 4) amount *= 1 + (sp - 4) / 9;   // (a hard crash costs much more than a few taps: the energy in it)
+  const bends = dentable(CFG.body), before = CAREER_CAR ? CAREER_CAR.body : S.shell ?? 100, now = Math.max(0, before - amount);
+  if (CAREER_CAR) { CAREER_CAR.body = now; if (bends) CAREER_CAR.dentLoss = (CAREER_CAR.dentLoss || 0) + before - now; } else S.shell = now;
+  if (!bends && Math.floor(before / 10) !== Math.floor(now / 10)) log(`Body damage: ${Math.round(now)}% left.`, 'bad');
+  if (bends && nx !== undefined && sp > 1.2) addDent(nx, ny, sp, kind, ou);
 }
 function damageEngine(amount) {
   if (S.dead || amount <= 0) return;
@@ -21142,7 +21134,7 @@ function ovalWalls(dt) {
   const vn = vx * nx + vy * ny;
   if (vn > 0) {
     vx -= 1.25 * vn * nx; vy -= 1.25 * vn * ny;
-    if (vn > 2) { sfx('clunk'); damageBody(vn * 0.35); S.r *= 0.6; if (vn > 6) log('Into the wall!', 'bad'); }
+    if (vn > 2) { sfx('clunk'); damageBody(vn * 0.35, -nx, -ny, vn, 'wall'); S.r *= 0.6; if (vn > 6) log('Into the wall!', 'bad'); }
   }
   const k = 1 - Math.min(0.5, 0.9 * dt);   // the scrape
   vx *= k; vy *= k;
@@ -21200,7 +21192,7 @@ function notchRailStep(dt) {
   const vn = vx * nx + vy * ny;
   if (vn > 0) {
     vx -= 1.2 * vn * nx; vy -= 1.2 * vn * ny;
-    if (vn > 1.5) { sfx('clunk'); damageBody(vn * 0.35); S.r *= 0.6; if (vn > 5) log('Into the guard rail!', 'bad'); }
+    if (vn > 1.5) { sfx('clunk'); damageBody(vn * 0.35, -nx, -ny, vn, 'rail'); S.r *= 0.6; if (vn > 5) log('Into the guard rail!', 'bad'); }
   }
   const k = 1 - Math.min(0.5, 0.8 * dt);   // the scrape
   vx *= k; vy *= k;
@@ -22426,7 +22418,7 @@ function physics(dt) {
     // Box test in the car's frame: lanes are 5 m apart, so passing side by side is not a hit
     const ca = (S.x - cp.x) * cp.hx + (S.y - cp.y) * cp.hy, cs = -(S.x - cp.x) * cp.hy + (S.y - cp.y) * cp.hx;
     if (car.hit <= 0 && S.hz < 0.6 && Math.abs(ca) < 3.0 && Math.abs(cs) < 1.9) {
-      car.hit = 1.5; S.crashes++; damageBody(3 + Math.abs(S.v) * 0.25); S.v *= 0.4;
+      car.hit = 1.5; S.crashes++; dentFromBox(cp.x, cp.y, Math.atan2(cp.hy, cp.hx), 2.1, 0.85); damageBody(3 + Math.abs(S.v) * 0.25, DN_X, DN_Y, Math.abs(S.v) * 0.7, 'car', DN_U); S.v *= 0.4;
       log('Collision with traffic. +5 s.', 'bad');
       BOOMS.push({x: cp.x, y: cp.y, age: 0, parts: Array.from({length: 45}, () => ({a: Math.random() * Math.PI * 2, s: 4 + Math.random() * 14, r: Math.random()}))});
       sfx('boom');
@@ -23999,6 +23991,15 @@ function drawBoxNow(cp, u0, u1, v0, v1, z0, z1, side, top, end, lamps) {
     if (!p) return;
     ctx.fillStyle = col; ctx.beginPath(); ctx.arc(p[0], p[1], 0.14 * F / p[2], 0, Math.PI * 2); ctx.fill();
   };
+  if (DENT_ON && !CUR_WHEEL && R && dentReaches(DENT_ON, u0, u1, v0, v1, z0 - DENT_DZ, z1 - DENT_DZ)) {   // (your own car, pushed in here: 143-dents.js)
+    const T = (a, b, c, d, e, f, g, h, i, j, k, l) => seamFill([P(a, b, c), P(d, e, f), P(g, h, i), P(j, k, l)], `rgb(${DQ_R | 0},${DQ_G | 0},${DQ_B | 0})`), t = c => NIGHT_K !== null ? nightTint(c, NIGHT_K) : c, st = DENT_ON, dz = DENT_DZ;
+    if (cu > u1) dentQuad(st, dz, t(end), u1, v0, z0, u1, v1, z0, u1, v1, z1, u1, v0, z1, T, 0.24);
+    if (cu < u0) dentQuad(st, dz, t(end), u0, v0, z0, u0, v1, z0, u0, v1, z1, u0, v0, z1, T, 0.24);
+    if (cv > v1) dentQuad(st, dz, t(side), u0, v1, z0, u1, v1, z0, u1, v1, z1, u0, v1, z1, T, 0.24);
+    if (cv < v0) dentQuad(st, dz, t(side), u0, v0, z0, u1, v0, z0, u1, v0, z1, u0, v0, z1, T, 0.24);
+    if (camZ > z1) dentQuad(st, dz, t(top), u0, v0, z1, u1, v0, z1, u1, v1, z1, u0, v1, z1, T, 0.24);
+    return;
+  }
   if (cu > u1) {
     quad([u1, v0, z0], [u1, v1, z0], [u1, v1, z1], [u1, v0, z1], end);
     if (lamps) { dot(u1, -0.6, 0.6, lamps[0]); dot(u1, 0.6, 0.6, lamps[0]); }
@@ -24039,7 +24040,7 @@ function drawRamModelRaw() {
   if (!SHOWCASE) shadowUnder(cp, 3.4, 1.45);
   const red = (!SHOWCASE && CFG.paint) || '#9e1b1f', rt = tint(red, 0.1), rb = tint(red, -0.15), chrome = '#c9c9c4', chT = '#e2e2dc', chD = '#9a9a95';
   const tire = ['#2a2724', '#36322e', '#201e1b'];
-  const dmg = handDamage('ram', red), st = dmg ? dmg.step : 0, sag = st >= 2 ? 0.07 : 0;   // a sagging bumper from 70% body
+  const dmg = handDamage('ram', red), st = dmg ? dmg.step : 0, sag = st >= 2 ? 0.07 : 0, D = DENT_ON;   // a sagging bumper from 70% body
   // Tires: singles at the front, duals at the back
   QFIRST = true;
   const W = wheelLook({hub: '#b9b9b4'}), [aF, aR, wst] = wheelTurns('ram', 0.4, 4.05);
@@ -24057,9 +24058,9 @@ function drawRamModelRaw() {
   drawBox(cp, 3.2, 3.24, -0.07, 0.07, 0.7, 1.5, red, rt, red, null);
   drawBox(cp, 3.2, 3.24, -0.62, 0.62, 1.06, 1.14, red, rt, red, null);
   // Headlamps either side of the grille, and the chrome bumper below
-  for (const s of [-1, 1]) { const smashed = st >= 5 || (st >= 3 && s > 0);   // smashed lamps go dark: the right one first
+  for (const s of [-1, 1]) { const smashed = st >= 5 || (st >= 3 && s > 0) || (D && D.lampF.some((x, i) => x && Math.sign(lampSpots('ram').fronts[i].v) === s));   // smashed lamps go dark: the right one first
     drawBox(cp, 3.18, 3.23, s > 0 ? 0.64 : -0.97, s > 0 ? 0.97 : -0.64, 1.12, 1.4, smashed ? '#2a2724' : '#d9d6cc', smashed ? '#36322e' : '#d9d6cc', smashed ? '#3a3630' : '#fff6d6', null); }
-  if (st < 4) drawBox(cp, 3.2, 3.38, -1.0, 1.0, 0.5 - sag, 0.78 - sag, chrome, chT, chD, null);   // below 40% the front bumper is gone
+  if (st < 4 && !(D && D.bf > 1)) drawBox(cp, 3.2, 3.38, -1.0, 1.0, 0.5 - sag, 0.78 - sag, chrome, chT, chD, null);   // below 40% the front bumper is gone
   // Bed: dark floor, walls and tailgate, with red tail lamps on the back corners
   drawBox(cp, -3.15, -0.65, -0.88, 0.88, 1.1, 1.14, '#2d2a27', '#3a3631', '#2d2a27', null);
   const wall = tint(red, -0.06);
@@ -24145,8 +24146,8 @@ function drawDamagePatches(cp, plan) {
   QKEY = null;
 }
 // The hand-built Ram: its damage is laid out from its side-view parts list (sideShape, the same boxes)
-const handDamage = (id, paint) => DRAW_PLAYER && !SHOWCASE && CAREER_CAR && CAREER_CAR.body < 85
-  ? damagePlan({body: id, shape: CARS[id].sideShape}, CAREER_CAR.uid, CAREER_CAR.body, paint) : null;
+const handDamage = (id, paint) => DRAW_PLAYER && !SHOWCASE && CAREER_CAR && wearBody(CAREER_CAR) < 85
+  ? damagePlan({body: id, shape: CARS[id].sideShape}, CAREER_CAR.uid, wearBody(CAREER_CAR), paint) : null;
 // A box model's colors by part kind: [side, top, end] for each. Built once per car, paint, window tint (gt) and lamp
 // state (lit: headlamps, tail: tail lamps) and kept (SHAPE_LOOKS), not rebuilt for every car every frame; never changed
 // once made. SHAPE_LEN: a parts list's length, for the shadow.
@@ -24216,17 +24217,18 @@ function drawShapeModelRaw(car) {
     }
   }
   QFIRST = false;
-  const plan = DRAW_PLAYER && !SHOWCASE && CAREER_CAR && CAREER_CAR.body < 85 && !sh.anim ? damagePlan(car, CAREER_CAR.uid, CAREER_CAR.body, paint) : null;
+  const plan = DRAW_PLAYER && !SHOWCASE && CAREER_CAR && wearBody(CAREER_CAR) < 85 && !sh.anim ? damagePlan(car, CAREER_CAR.uid, wearBody(CAREER_CAR), paint) : null, D = DENT_ON;
   const camV = -(CAMX - cp.x) * cp.hy + (CAMY - cp.y) * cp.hx, camU = (CAMX - cp.x) * cp.hx + (CAMY - cp.y) * cp.hy;   // where the camera is, in the car's frame
   parts.forEach((part, idx) => {
     let [k, u0, u1, v0, v1, z0, z1] = part, c = look[k] || P;
     if (k === 'wc') return;   // (the old flat wheel covers: the round wheels' hubs take sh.hub's color)
     if ((k === 'ks' || DECAL_SIDE[k]) && (v0 + v1) * camV < 0) return;   // side trim and decals lie on the body: only the near side's, drawn after the body
     if (k === 'pl' && camU < u1) return;   // a pop-up's lens: drawn after its housing, and only seen from ahead
+    if (D && D.mods.has(idx) && D.mods.get(idx) === null) return;   // knocked off in a crash (143-dents.js)
     const d = plan && plan.mods.get(idx);
     if (plan && plan.mods.has(idx) && d === null) return;   // fallen off
     if (d && d.box) { [, u0, u1, v0, v1, z0, z1] = d.box; z0 += cdz; z1 += cdz; }   // (a loose part, moved with the body)
-    if (d && d.broken) c = [c[0], c[1], '#3a3630'];   // the lamp lens smashed: dark
+    if ((d && d.broken) || (D && D.mods.has(idx))) c = [c[0], c[1], '#3a3630'];   // the lamp lens smashed: dark
     QKEY = keyOf[k] ?? null;
     drawBox(cp, u0, u1, v0, v1, z0, z1, c[0], c[1], c[2], null);
   });
@@ -24234,6 +24236,302 @@ function drawShapeModelRaw(car) {
   if (plan) drawDamagePatches(cp, cdz ? cosmShiftPlan(plan, cdz) : plan);
 }
 
+/* ---------- dents ---------- */
+// Real damage to your own car. Every crash (damageBody, 080) says which way it pushed the car, how fast it was closing
+// and what it hit; addDent turns that into a dent in the car's own frame (u forward, v right, z up), kept in a short list:
+// on a career or story car in the car itself (car.dents, saved), on any other drive in S.dents, gone with the next drive.
+// A dent is [u, v, z, du, dv, depth, ru, rv, rz, scrape]: where, the way it was pushed in (a unit vector), how deep, how
+// far it reaches each way, and how much paint it took off (0-1).
+// The body is then pushed in by the same sum everywhere (dentAt): the smooth bodies' shader does it to every vertex
+// (203), the box models have their faces cut into small tiles whose corners are moved (dentQuad), and so does the nose
+// seen through the windshield. What breaks (dentState) follows from where the body is pushed in: lamps, the bumpers
+// (hanging, then gone), a buckled hood or trunk lid, cracked glass.
+const DENT_MAX = 10, DENT_SLOTS = 12;   // (dents kept; slots in the shader: the last two are a buckled hood and trunk)
+const DENT_STATES = new WeakMap(), DENT_SHAPES = new Map();
+// What can be hit: how wide a dent it leaves, how tall, how high up it lands, and how deep for the same speed
+const DENT_KINDS = {
+  wall: {r: 0.8, rz: 0.95, z: 0.6, k: 1}, car: {r: 0.62, rz: 0.5, z: 0.58, k: 0.9}, post: {r: 0.36, rz: 1.1, z: 0.7, k: 1.25},
+  rail: {r: 0.7, rz: 0.32, z: 0.6, k: 0.9}, rock: {r: 0.5, rz: 0.42, z: 0.5, k: 1.1}, soft: {r: 0.6, rz: 0.5, z: 0.75, k: 0.45}
+};
+// Which cars bend: anything with a body (not the bikes, three-wheelers, horses or Boom, which only lose condition)
+function dentable(id) {
+  const C = CARS[id], sh = C && (C.shape || C.sideShape);
+  return !!(sh && sh.parts && sh.parts.length && !C.horse && !sh.bike && !sh.trike && !sh.anim && !sh.noWheels);
+}
+// The measurements dents need, from the car's box model: its ends, width, the nose's and tail's height, the glass
+function dentShape(id) {
+  let s = DENT_SHAPES.get(id);
+  if (s) return s;
+  const C = CARS[id], sh = C.shape || C.sideShape, ps = sh.parts;
+  const u0 = Math.min(...ps.map(q => q[1])), u1 = Math.max(...ps.map(q => q[2])), body = ps.filter(q => q[0] === 'p' || q[0] === 's');
+  const main = body.length ? body.reduce((m, q) => (q[2] - q[1]) * (q[6] - q[5]) > (m[2] - m[1]) * (m[6] - m[5]) ? q : m) : ps[0];
+  const glass = ps.filter(q => q[0] === 'g'), [ra, fa] = axleSpan(sh);
+  const ws = glass.length ? Math.max(...glass.map(q => q[2])) : fa - 0.5, rg = glass.length ? Math.min(...glass.map(q => q[1])) : ra + 0.4;
+  const belt = glass.length ? Math.min(...glass.map(q => q[5])) : main[6], top = glass.length ? Math.max(...glass.map(q => q[6])) : main[6] + 0.4;
+  const high = (a, b) => { const l = body.filter(q => q[2] > a && q[1] < b && q[6] <= belt + 0.12 && q[4] - q[3] > 0.3); return l.length ? Math.max(...l.map(q => q[6])) : main[6]; };
+  const zn = high(u1 - 0.55, u1), zt = high(u0, u0 + 0.55);
+  s = {u0, u1, w: Math.max(main[4], -main[3]), ws, rg, belt, top, zn, zt, zf: zn * 0.72, zr: zt * 0.68, ra, fa, hood: u1 - ws, tail: rg - u0};
+  DENT_SHAPES.set(id, s);
+  return s;
+}
+const playerDents = () => CAREER_CAR ? Array.isArray(CAREER_CAR.dents) ? CAREER_CAR.dents : (CAREER_CAR.dents = []) : S.dents || (S.dents = []);
+// The body condition left once the dents recorded on it are set aside: what the old, seeded wear (damagePlan) shows, so
+// a used car keeps the tired look it was bought with and a crash adds only its own dent
+const wearBody = car => Math.min(100, car.body + (car.dentLoss || 0));
+// A new dent. (nx, ny): the way the car was pushed, in the world (a unit vector, away from what it hit); sp: the closing
+// speed in m/s; kind: a DENT_KINDS name; ou: how far up the car the part that touched is (the front or back circle)
+function addDent(nx, ny, sp, kind, ou) {
+  const K = DENT_KINDS[kind] || DENT_KINDS.car, B = dentShape(CFG.body), c = Math.cos(S.h), s = Math.sin(S.h);
+  let fu = nx * c + ny * s, fv = -nx * s + ny * c;
+  const fl = Math.hypot(fu, fv) || 1; fu /= fl; fv /= fl;
+  const flat = kind === 'wall' || kind === 'rail', mid = (B.u0 + B.u1) / 2, half = (B.u1 - B.u0) / 2;
+  let u, v;
+  if (flat) {   // a long flat thing meets the corner that sticks out toward it, or the whole of an end or a side when square on
+    const su = clamp(-fu * 4, -1, 1), sv = clamp(-fv * 4, -1, 1);
+    u = (ou || 0) * 0.55 * (1 - Math.abs(su)) + (mid + su * half) * Math.abs(su); v = sv * B.w;
+  } else {      // a smaller one: where the line from the middle of that end of the car toward it leaves the body
+    const o = clamp(ou || 0, B.u0 + 0.4, B.u1 - 0.4), tu = fu < -1e-3 ? (B.u1 - o) / -fu : fu > 1e-3 ? (o - B.u0) / fu : 1e9, tv = Math.abs(fv) > 1e-3 ? B.w / Math.abs(fv) : 1e9, t = Math.min(tu, tv);
+    u = o - fu * t; v = -fv * t;
+  }
+  const end = Math.abs(fu) > Math.abs(fv), along = Math.sqrt(Math.max(0, S.v * S.v + S.vy * S.vy - sp * sp));
+  const grow = 0.8 + Math.min(0.5, sp / 30);
+  let d = clamp((sp - 1) * 0.0235 * K.k, 0.012, end ? 0.36 : 0.21);
+  let across = K.r * grow; const inward = Math.max(0.42, d * 1.95);
+  if (flat && Math.min(Math.abs(fu), Math.abs(fv)) < 0.2) across = end ? 1.35 : 1.25;   // (square on: the whole end)
+  if (!end && along > 4) { across *= 1 + Math.min(1.6, along / 12); d *= 0.6; }   // a side-swipe: long and shallow
+  const mix = Math.min(Math.abs(fu), Math.abs(fv)) > 0.45;   // (a corner: as far one way as the other)
+  const ru = mix ? Math.max(across, inward) * 0.9 : end ? inward : across, rv = mix ? ru : end ? across : inward;
+  const z = clamp(K.z * (B.zn > 0.95 ? 1.35 : 1), 0.3, B.zn), rz = K.rz * (B.zn > 0.95 ? 1.25 : 1), scr = kind === 'soft' ? 0.1 : clamp(sp / 11 + (end ? 0 : along / 40), 0.15, 1);
+  const L = playerDents(), r3 = x => Math.round(x * 1000) / 1000;
+  // Near an old one pushed the same way: it goes deeper and wider instead of adding another. A full list folds the new
+  // one into whichever is nearest.
+  let best = null, bd = 1e9;
+  for (const q of L) { const e = Math.hypot((q[0] - u) / 0.45, (q[1] - v) / 0.4, (q[2] - z) / 0.5) + (q[3] * fu + q[4] * fv < 0.5 ? 1.5 : 0); if (e < bd) { bd = e; best = q; } }
+  if (best && (bd < 1 || L.length >= DENT_MAX)) {
+    const cap = end ? 0.38 : 0.23, k = d / (best[5] + d) * 0.6;
+    best[5] = r3(Math.min(cap, Math.hypot(best[5], d) + 0.25 * Math.min(best[5], d)));
+    if (bd < 1) { best[0] = r3(best[0] + (u - best[0]) * k); best[1] = r3(best[1] + (v - best[1]) * k); }
+    best[6] = r3(Math.min(2.4, Math.max(best[6], ru, best[5] * 1.8 * Math.abs(best[3])))); best[7] = r3(Math.min(1.6, Math.max(best[7], rv, best[5] * 1.8 * Math.abs(best[4])))); best[8] = r3(Math.max(best[8], rz));
+    best[9] = r3(Math.min(1, best[9] + scr * 0.4));
+  } else L.push([u, v, z, fu, fv, d, ru, rv, rz, scr].map(r3));
+  const wm = DENT_STATES.get(L), was = wm && wm.get(CFG.body); DENT_STATES.delete(L);
+  dentBreak(was, dentState(L, CFG.body), B, fu, fv, sp);
+}
+// The nearest side of another car's box (its middle, heading, half length and half width) to yours, for the crashes that
+// only know the two cars overlap: fills DN_X, DN_Y (the way you are pushed) and DN_U (which end of your car it is)
+let DN_X = 0, DN_Y = 0, DN_U = 0;
+function dentFromBox(ox, oy, oh, L, W) {
+  const c = Math.cos(S.h), s = Math.sin(S.h), co = Math.cos(oh), so = Math.sin(oh); let bd = 1e9;
+  for (const e of [1.35, 0, -1.35]) {
+    const px = S.x + c * e - ox, py = S.y + s * e - oy, a = px * co + py * so, b = -px * so + py * co;
+    const qa = clamp(a, -L, L), qb = clamp(b, -W, W), d = Math.hypot(a - qa, b - qb);
+    if (d < bd) { bd = d; DN_U = e; const l = d > 0.05 ? d : Math.hypot(px, py) || 1, na = d > 0.05 ? a - qa : a, nb = d > 0.05 ? b - qb : b; DN_X = (na * co - nb * so) / l; DN_Y = (na * so + nb * co) / l; }
+  }
+}
+// How far the body is pushed in at a spot in the car's frame. dentAt moves it (DT_U, DT_V, DT_Z), with the depth there in
+// DT_M and the paint lost in DT_S; dentDepth gives only the depth, without the crumple's unevenness. The shader in 203
+// has the same sum: change both together.
+let DT_U = 0, DT_V = 0, DT_Z = 0, DT_M = 0, DT_S = 0;
+function dentAt(st, u, v, z) {
+  const A = st.a, B = st.b, C = st.c, wob = 1 + 0.24 * Math.sin(u * 9 + z * 7) * Math.sin(v * 8 + z * 5);
+  let U = u, V = v, Z = z, m = 0, sc = 0;
+  for (let i = 0, o = 0; i < st.n; i++, o += 4) {
+    const a = (u - A[o]) * C[o], b = (v - A[o + 1]) * C[o + 1], c = (z - A[o + 2]) * C[o + 2], q = a * a + b * b + c * c;
+    if (q >= 1) continue;
+    const w = (1 - q) * (1 - q) * wob;
+    U += B[o] * w; V += B[o + 1] * w; Z += B[o + 2] * w; m += B[o + 3] * w; if (A[o + 3] * w > sc) sc = A[o + 3] * w;
+  }
+  // a hanging bumper drops at its loose end; a missing one leaves the panel behind it, set back
+  if (st.bf && u > st.B.u1 - 0.24 && z < st.B.zf) { if (st.bf > 1) U -= 0.07; else Z -= 0.13 * clamp(0.5 + 0.5 * v * st.sf / st.B.w, 0, 1); }
+  if (st.br && u < st.B.u0 + 0.24 && z < st.B.zr) { if (st.br > 1) U += 0.07; else Z -= 0.13 * clamp(0.5 + 0.5 * v * st.sr / st.B.w, 0, 1); }
+  DT_U = U; DT_V = V; DT_Z = Z; DT_M = m; DT_S = sc;
+}
+function dentDepth(st, u, v, z) {
+  let m = 0;
+  for (let i = 0, o = 0; i < st.nd; i++, o += 4) {
+    const a = (u - st.a[o]) * st.c[o], b = (v - st.a[o + 1]) * st.c[o + 1], c = (z - st.a[o + 2]) * st.c[o + 2], q = a * a + b * b + c * c;
+    if (q < 1) m += (1 - q) * (1 - q) * st.b[o + 3];
+  }
+  return m;
+}
+// Everything that follows from a list of dents, worked out once and kept until it changes: the numbers for the shader
+// (a: place and scrape; b: push and depth; c: one over the reach), what is broken, and each panel's damage for the diagram
+function dentState(L, id) {
+  if (!Array.isArray(L) || !L.length || !dentable(id)) return null;
+  let m = DENT_STATES.get(L), st;
+  if (!m) DENT_STATES.set(L, m = new Map());   // (by body: a car with its top down is drawn as a copy of itself)
+  if ((st = m.get(id))) return st;
+  const B = dentShape(id);
+  st = {id, B, n: 0, nd: 0, a: new Float32Array(DENT_SLOTS * 4), b: new Float32Array(DENT_SLOTS * 4), c: new Float32Array(DENT_SLOTS * 4), bf: 0, sf: 1, br: 0, sr: 1, glass: new Float32Array(4), lampF: [], lampR: [], mods: new Map(), panel: {}};
+  const put = (u, v, z, du, dv, dz, d, ru, rv, rz, s) => { const o = st.n++ * 4; st.a.set([u, v, z, s], o); st.b.set([du * d, dv * d, dz * d, d], o); st.c.set([1 / ru, 1 / rv, 1 / rz, 0], o); };
+  for (const q of L.slice(0, DENT_MAX)) if (Array.isArray(q) && q.length >= 10 && q.every(Number.isFinite)) put(q[0], q[1], q[2], q[3], q[4], 0, q[5], Math.max(0.1, q[6]), Math.max(0.1, q[7]), Math.max(0.1, q[8]), q[9]);
+  st.nd = st.n;
+  m.set(id, st);
+  if (!st.n) return st;
+  const at = (u, v, z) => dentDepth(st, u, v, z), most = (u, z) => Math.max(at(u, -B.w * 0.75, z), at(u, 0, z), at(u, B.w * 0.75, z));
+  const f = most(B.u1 - 0.04, B.zf * 0.75), r = most(B.u0 + 0.04, B.zr * 0.75);
+  // Bumpers: hanging from one end past 10 cm, on the ground past 19
+  st.bf = f > 0.19 ? 2 : f > 0.1 ? 1 : 0; st.sf = at(B.u1 - 0.1, B.w * 0.7, B.zf * 0.75) >= at(B.u1 - 0.1, -B.w * 0.7, B.zf * 0.75) ? 1 : -1;
+  st.br = r > 0.19 ? 2 : r > 0.1 ? 1 : 0; st.sr = at(B.u0 + 0.1, B.w * 0.7, B.zr * 0.75) >= at(B.u0 + 0.1, -B.w * 0.7, B.zr * 0.75) ? 1 : -1;
+  // A hard knock on an end folds the hood (or the trunk lid) up in the middle
+  const hf = most(B.u1 - 0.12, B.zn), hr = most(B.u0 + 0.12, B.zt);
+  if (hf > 0.09 && B.hood > 0.6) put(B.u1 - B.hood * 0.55, 0, B.zn + 0.08, 0, 0, 1, clamp((hf - 0.06) * 0.62, 0.03, 0.17), B.hood * 0.42, B.w * 0.95, 0.34, 0);
+  if (hr > 0.09 && B.tail > 0.5) put(B.u0 + B.tail * 0.55, 0, B.zt + 0.08, 0, 0, 1, clamp((hr - 0.06) * 0.5, 0.03, 0.13), B.tail * 0.42, B.w * 0.95, 0.34, 0);
+  // Lamps: smashed where the body is pushed in more than about 4 cm
+  const spots = lampSpots(id), dead = q => at(q.u, q.v, q.z) > 0.042;
+  st.lampF = spots.fronts.map(dead); st.lampR = spots.rears.map(dead);
+  // Glass: cracked by a hard hit on that end or side (front, rear, left, right; 0-1)
+  const door = s => Math.max(at(B.ws - 0.4, s * B.w, B.belt - 0.12), at((B.ws + B.rg) / 2, s * B.w, B.belt - 0.12), at(B.rg + 0.3, s * B.w, B.belt - 0.12));
+  st.glass.set([clamp((hf - 0.13) / 0.16, 0, 1), clamp((hr - 0.12) / 0.14, 0, 1), clamp((door(-1) - 0.06) / 0.08, 0, 1), clamp((door(1) - 0.06) / 0.08, 0, 1)]);
+  // The box model's parts: lamps smashed, bumpers dropped or gone
+  const C = CARS[id], ps = (C.shape || C.sideShape).parts;
+  ps.forEach((q, i) => {
+    if (['hl', 'hlt', 'pl', 'tl', 'am'].includes(q[0])) { const e = q[1] > 0 ? q[2] : q[1]; if (at(e, (q[3] + q[4]) / 2, (q[5] + q[6]) / 2) > 0.042) st.mods.set(i, {broken: true}); return; }
+    if (!['c', 'k'].includes(q[0]) || q[6] > 0.95 || q[2] - q[1] > 0.7 || q[4] - q[3] < 0.5) return;
+    if ((st.bf > 1 && q[2] > B.u1 - 0.3) || (st.br > 1 && q[1] < B.u0 + 0.3)) st.mods.set(i, null);
+  });
+  // The panels, 0 (straight) to 1 (wrecked), for the diagram
+  const P = st.panel, w = B.w, side = (a, b, s) => { let m = 0; for (let k = 0; k <= 3; k++) m = Math.max(m, at(a + (b - a) * k / 3, s * w, B.zn * 0.75)); return clamp(m / 0.17, 0, 1); }, lim = x => clamp(x, 0, 1);
+  P.bumperF = lim(f / 0.24); P.bumperR = lim(r / 0.24); P.hood = lim(hf / 0.26); P.trunk = lim(hr / 0.24);
+  for (const [k, s] of [['L', -1], ['R', 1]]) { P['fender' + k] = side(B.ws, B.u1 - 0.12, s); P['door' + k] = side(B.rg + 0.35, B.ws - 0.15, s); P['quarter' + k] = side(B.u0 + 0.12, B.rg + 0.2, s); }
+  P.glassF = st.glass[0]; P.glassR = st.glass[1];
+  return st;
+}
+// The player's car's own state, or null while it is straight
+const playerDentState = () => { const L = CAREER_CAR ? CAREER_CAR.dents : S.dents; return L && L.length ? dentState(L, CFG.body) : null; };
+let DENT_ON = null, DENT_DZ = 0;   // the state of the car being drawn, and how far a cosmetic ride height moves its boxes
+// Does a dent (or a loose bumper) reach this box? (z in the car's own frame)
+function dentReaches(st, u0, u1, v0, v1, z0, z1) {
+  const A = st.a, C = st.c;
+  if ((st.bf && u1 > st.B.u1 - 0.24 && z0 < st.B.zf) || (st.br && u0 < st.B.u0 + 0.24 && z0 < st.B.zr)) return true;
+  for (let i = 0, o = 0; i < st.n; i++, o += 4) {
+    const a = (clamp(A[o], u0, u1) - A[o]) * C[o], b = (clamp(A[o + 1], v0, v1) - A[o + 1]) * C[o + 1], c = (clamp(A[o + 2], z0, z1) - A[o + 2]) * C[o + 2];
+    if (a * a + b * b + c * c < 1) return true;
+  }
+  return false;
+}
+// One face of a box (its four corners in order round it, as glcQuad takes them) cut into tiles of about 16 cm with their
+// corners pushed in, each tile a flat facet lit by the way it now faces, scraped to primer and bare metal here and there.
+// emit(tile's rgb, its four corners) is glcDentTile on the graphics chip, a 2D fill on Classic, or the cockpit's.
+const DQ_P = new Float32Array(3 * 24 * 24), DQ_M = new Float32Array(24 * 24), DQ_S = new Float32Array(24 * 24);
+let DQ_R = 0, DQ_G = 0, DQ_B = 0;
+function dentQuad(st, dz, col, au, av, az, bu, bv, bz, cu, cv, cz, du, dv, dzz, emit, big) {
+  const e1 = Math.hypot(bu - au, bv - av, bz - az), e2 = Math.hypot(du - au, dv - av, dzz - az), cell = big || 0.16;
+  const n = clamp(Math.ceil(e1 / cell), 1, 22), m = clamp(Math.ceil(e2 / cell), 1, 22), B = st.B;
+  for (let j = 0, k = 0; j <= m; j++) for (let i = 0; i <= n; i++, k++) {
+    const s = i / n, t = j / m;
+    dentAt(st, au + (bu - au) * s + (du - au) * t, av + (bv - av) * s + (dv - av) * t, az + (bz - az) * s + (dzz - az) * t - dz);
+    DQ_P[k * 3] = DT_U; DQ_P[k * 3 + 1] = DT_V; DQ_P[k * 3 + 2] = DT_Z + dz; DQ_M[k] = DT_M; DQ_S[k] = DT_S;
+  }
+  // the face's own direction, and each tile's (the light from ahead, the right and above)
+  let nx = (bv - av) * (dzz - az) - (bz - az) * (dv - av), ny = (bz - az) * (du - au) - (bu - au) * (dzz - az), nz = (bu - au) * (dv - av) - (bv - av) * (du - au);
+  const nl = Math.hypot(nx, ny, nz) || 1, l0 = Math.abs(nx * 0.4 + ny * 0.3) / nl + Math.abs(nz) / nl * 0.85, rgb = glsCol(col);
+  for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) {
+    const a = j * (n + 1) + i, b = a + 1, d = a + n + 1, c = d + 1, P = DQ_P, A = a * 3, D = c * 3, E = b * 3, G = d * 3;
+    const x1 = P[D] - P[A], y1 = P[D + 1] - P[A + 1], z1 = P[D + 2] - P[A + 2], x2 = P[G] - P[E], y2 = P[G + 1] - P[E + 1], z2 = P[G + 2] - P[E + 2];
+    const tx = y1 * z2 - z1 * y2, ty = z1 * x2 - x1 * z2, tz = x1 * y2 - y1 * x2, tl = Math.hypot(tx, ty, tz) || 1;
+    const dm = (DQ_M[a] + DQ_M[b] + DQ_M[c] + DQ_M[d]) / 4, sc = (DQ_S[a] + DQ_S[b] + DQ_S[c] + DQ_S[d]) / 4;
+    const l1 = Math.abs(tx * 0.4 + ty * 0.3) / tl + Math.abs(tz) / tl * 0.85, k = clamp(1 + 1.15 * (l1 - l0) - Math.min(0.32, dm * 1.3), 0.42, 1.5);
+    let R = rgb[0], GR = rgb[1], BL = rgb[2];
+    const h = Math.abs(Math.sin(P[A] * 91.7 + P[A + 1] * 37.3 + P[A + 2] * 53.9 + i * 12.9 + j * 78.2) * 43758.5) % 1;
+    if (h < sc * 0.95) { const w = h < sc * 0.3 ? 158 : 98, q = 0.45 + 0.4 * sc; R += (w - R) * q; GR += (w - 2 - GR) * q; BL += (w - 6 - BL) * q; }
+    const uu = (P[A] + P[D]) / 2, zz = (P[A + 2] + P[D + 2]) / 2 - dz;
+    if ((st.bf > 1 && uu > B.u1 - 0.55 && zz < B.zf && Math.abs(nx) > 0.6 * nl) || (st.br > 1 && uu < B.u0 + 0.55 && zz < B.zr && Math.abs(nx) > 0.6 * nl)) R = GR = BL = zz > B.zf * 0.5 && zz < B.zf * 0.78 ? 112 : 34;   // (no bumper: the steel beam behind it, in the dark)
+    DQ_R = Math.min(255, R * k); DQ_G = Math.min(255, GR * k); DQ_B = Math.min(255, BL * k);
+    emit(P[A], P[A + 1], P[A + 2], P[E], P[E + 1], P[E + 2], P[D], P[D + 1], P[D + 2], P[G], P[G + 1], P[G + 2]);
+  }
+}
+// What breaks off: a bumper that has just let go tumbles away and stays on the road for the rest of the drive, with a
+// sprinkle of lamp glass and trim from any hard hit. S.debris, in the world's own frame; stepped from the main loop.
+function dentBreak(was, st, B, fu, fv, sp) {
+  if (!st) return;
+  const c = Math.cos(S.h), s = Math.sin(S.h), W = S.debris || (S.debris = []), wx = S.x + GOX, wy = S.y + GOY;
+  const vx = S.v * c - S.vy * s, vy = S.v * s + S.vy * c, C = CARS[CFG.body], ps = (C.shape || C.sideShape).parts;
+  const drop = (front, side) => {
+    const u = front ? B.u1 : B.u0, bar = ps.find(q => (q[0] === 'c' || q[0] === 'k') && q[4] - q[3] > 0.9 && (front ? q[2] > B.u1 - 0.3 : q[1] < B.u0 + 0.3) && q[6] < 0.95);
+    W.push({x: wx + c * u, y: wy + s * u, z: 0.4, vx: vx * 0.55 + fu * c * 2, vy: vy * 0.55 + fu * s * 2, vz: 1.6, h: S.h + Math.PI / 2, wh: side * (1 + Math.random() * 2), L: B.w * 0.94, W: 0.05, H: 0.06, col: bar ? (bar[0] === 'c' ? '#c9c9c4' : '#1c1a19') : CFG.paint || C.paint || '#888888', big: true});
+    sfx('clunk'); log(front ? 'The front bumper came off!' : 'The rear bumper came off!', 'bad');
+  };
+  if (st.bf > 1 && (!was || was.bf < 2)) drop(true, st.sf);
+  if (st.br > 1 && (!was || was.br < 2)) drop(false, st.sr);
+  const lamps = (a, b) => a.some((x, i) => x && !(b && b[i])), lf = lamps(st.lampF, was && was.lampF), lr = lamps(st.lampR, was && was.lampR);
+  if (lf || lr) { if (typeof burst === 'function' && AU) burst(0.12, 5200, 0.5, 0.35, 'highpass'); if (sp > 3 && !(st.bf > 1 && (!was || was.bf < 2)) && !(st.br > 1 && (!was || was.br < 2))) log(lf ? 'Smashed a headlight.' : 'Smashed a tail light.', 'bad'); }
+  if (st.glass[0] > 0.05 && !(was && was.glass[0] > 0.05)) log('The windshield cracked.', 'bad');
+  if (sp < 3) return;
+  const du = fu < -0.5 ? B.u1 : fu > 0.5 ? B.u0 : 0, dv = Math.abs(fv) > 0.5 ? -Math.sign(fv) * B.w : 0;
+  for (let k = 0; k < Math.min(LOWG() ? 5 : 12, Math.round(sp * 0.8)); k++) {
+    const a = Math.random() * 6.28, q = 0.6 + Math.random() * 2.4, r = Math.random();
+    W.push({x: wx + c * du - s * dv, y: wy + s * du + c * dv, z: 0.45, vx: vx * 0.4 + Math.cos(a) * q, vy: vy * 0.4 + Math.sin(a) * q, vz: 1 + Math.random() * 2.2, h: a, wh: (Math.random() - 0.5) * 14, L: 0.03 + r * 0.05, W: 0.02 + r * 0.03, H: 0.008, col: r < 0.35 ? '#dfe6ea' : r < 0.65 ? (CFG.paint || '#888888') : '#1c1a19'});
+  }
+  while (W.length > 60) W.splice(W.findIndex(q => !q.big) >= 0 ? W.findIndex(q => !q.big) : 0, 1);
+}
+function debrisStep(dt) {
+  const W = S.debris;
+  if (!W || !W.length) return;
+  for (const q of W) {
+    if (q.still) continue;
+    q.vz -= 9.81 * dt; q.z += q.vz * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.h += q.wh * dt;
+    if (q.z <= q.H) {
+      q.z = q.H; q.vz = q.vz < -1.2 ? -q.vz * 0.3 : 0;
+      const k = Math.exp(-dt * (q.big ? 3.2 : 4)); q.vx *= k; q.vy *= k; q.wh *= k;
+      if (q.vz === 0 && Math.hypot(q.vx, q.vy) < 0.08) q.still = true;
+    }
+  }
+}
+function addDebrisItems(items, dist) {
+  const W = S.debris;
+  if (!W || SHOWCASE) return;
+  for (const q of W) {
+    const d = dist(q.x, q.y);
+    if (d > (q.big ? 140 : 35)) continue;
+    glcItem(items, d, q.x, q.y, () => drawBox({x: q.x, y: q.y, hx: Math.cos(q.h), hy: Math.sin(q.h)}, -q.L, q.L, -q.W, q.W, q.z - q.H, q.z + q.H, q.col, tint(q.col[0] === '#' ? q.col : '#888888', 0.15), q.col, null));
+  }
+}
+// The cockpit: a box of the nose that a dent reaches, drawn through the windshield in tiles as from outside
+function cabDentBox(st, E, H0, u0, u1, v0, v1, z0, z1, cols) {
+  const T = (a, b, c, d, e, f, g, h, i, j, k, l) => cabPoly(E, H0, [[a, b, c], [d, e, f], [g, h, i], [j, k, l]], `rgb(${DQ_R | 0},${DQ_G | 0},${DQ_B | 0})`), side = cols.side || cols.back;
+  if (E.v < v0) dentQuad(st, 0, side, u0, v0, z0, u1, v0, z0, u1, v0, z1, u0, v0, z1, T, 0.26);
+  if (E.v > v1) dentQuad(st, 0, side, u0, v1, z0, u1, v1, z0, u1, v1, z1, u0, v1, z1, T, 0.26);
+  if (E.z > z1) {   // the top from the far end toward you, a strip at a time, so a buckle hides what is behind it
+    const n = Math.max(1, Math.ceil((u1 - u0) / 0.26));
+    for (let i = n - 1; i >= 0; i--) { const a = u0 + (u1 - u0) * i / n, b = u0 + (u1 - u0) * (i + 1) / n; dentQuad(st, 0, cols.top || cols.back, a, v0, z1, b, v0, z1, b, v1, z1, a, v1, z1, T, 0.26); }
+  }
+  if (E.u < u0) dentQuad(st, 0, cols.back, u0, v0, z0, u0, v1, z0, u0, v1, z1, u0, v0, z1, T, 0.26);
+}
+// A cracked windshield from the driver's seat: a star of jagged lines and broken rings over the glass, longer the harder
+// the hit, a second star past half way. wsU, belt: the bottom of the glass; topU, top: its top; hw: half its width
+function cabCracks(E, H0, wsU, belt, topU, top, hw) {
+  const D = playerDentState(), lv = D ? D.glass[0] : 0;
+  if (lv < 0.03) return;
+  if (!D.cracks) {   // (worked out once: lines of [across, up] in the glass, 0-1 up and -1 to 1 across)
+    const L = D.cracks = [], rnd = seeded(77);
+    const star = (cx, cy, k, n) => {
+      const rays = [];
+      for (let i = 0; i < n; i++) {
+        let a = (i + rnd() * 0.7) / n * Math.PI * 2, x = cx, y = cy; const pts = [[x, y]], len = k * (0.45 + rnd() * 0.75), m = 7;
+        for (let j = 0; j < m; j++) { a += (rnd() - 0.5) * 0.55; x += Math.cos(a) * len / m; y += Math.sin(a) * len / m * 1.7; pts.push([x, y]); }
+        rays.push(pts); L.push(pts);
+      }
+      for (let j = 1; j < 5; j++) for (let i = 0; i < n; i++) if (rnd() < 0.72) L.push([rays[i][j], rays[(i + 1) % n][j]]);
+    };
+    star(0.32, 0.42, 0.25 + lv * 0.75, 11); if (lv > 0.5) star(-0.55, 0.62, 0.15 + (lv - 0.5) * 0.9, 9);
+  }
+  const x = ctx, w = Math.max(1, VH / 700);
+  x.save(); x.lineJoin = 'round'; x.lineCap = 'round';
+  for (const [dx, col, lw] of [[w, 'rgba(10,14,18,0.35)', w * 1.4], [0, isDark() ? 'rgba(170,185,200,0.4)' : 'rgba(236,243,248,0.72)', w]]) {
+    x.strokeStyle = col; x.lineWidth = lw; x.beginPath();
+    for (const pts of D.cracks) {
+      let on = false;
+      for (const [a, b] of pts) {
+        const p = Math.abs(a) <= 1 && b >= 0 && b <= 1 ? cabPoint(E, H0, wsU + (topU - wsU) * b, a * hw, belt + (top - belt) * b) : null;
+        if (!p) { on = false; continue; }
+        if (on) x.lineTo(p.x + dx, p.y + dx); else x.moveTo(p.x + dx, p.y + dx); on = true;
+      }
+    }
+    x.stroke();
+  }
+  x.restore();
+}
 /* ---------- Round wheels ---------- */
 // Every vehicle's wheels are short many-sided drums (a tire with a tread band and two flat sides), turning with the
 // road: on each visible side a hub of alternating light and dark sectors (the spokes or hubcap) and a dark center cap,
@@ -24380,6 +24678,7 @@ function drawModelOf(b, opt) {
   if (top && CARS[top] && CARS[top].topOf === b) { if (CFG.body === b) CFG.body = top; b = top; }
   const night = isNightMap() && !SHOWCASE, C = CARS[b], tun = !night && NIGHT_WORLD && nightTunnelAt(S.x, S.y);
   RIGID = rigidPlane(b);
+  DENT_ON = DRAW_PLAYER && !SHOWCASE ? playerDentState() : null; DENT_DZ = (COSM_DRAW && COSM_DRAW.rideDz) || 0;   // (your own car's crash damage: 143-dents.js)
   if (tun) NIGHT_K = 1;   // (by day in the open world's tunnel: dimmer than out in the sun)
   if (night) NIGHT_K = nightCarLevel(S.x, S.y);   // (Midnight City: the parts darken, and its lamps come on)
   if (SETTINGS.models === 'real' && GLC.rec && smoothDrawCar(b, opt)) { /* recorded: drawn by glsRender with the scenery */ }
@@ -24389,7 +24688,7 @@ function drawModelOf(b, opt) {
   if (tun) NIGHT_K = null;
   if (night) { NIGHT_K = null; drawCarLights(b); }
   else if (!SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? S.lightsOn || (NIGHT_CAR && NIGHT_CAR.brake) : isDusk() || (NIGHT_CAR && (NIGHT_CAR.brake || NIGHT_CAR.blink)))) drawCarLights(b, true);   // (glowing over the time of day's grade)
-  RIGID = null; COSM_DRAW = null; CFG.body = keepBody;
+  RIGID = null; COSM_DRAW = null; CFG.body = keepBody; DENT_ON = null;
 }
 // The player's car from outside, whichever it is
 function drawPlayerCar() { BODY_PITCH = S.pitch; DRAW_PLAYER = true; LIFT = S.sb ? 0 : S.hz || 0; RIDE = S.sb || null; NIGHT_CAR = {brake: S.brake > 0.1}; drawModelOf(CFG.body); RIDE = null; NIGHT_CAR = null; LIFT = 0; DRAW_PLAYER = false; BODY_PITCH = 0; }
@@ -25702,7 +26001,7 @@ function trailRocks(D) {
       if (vn < 0) {
         vx -= 1.2 * vn * nx; vy -= 1.2 * vn * ny;
         S.r += clamp(end * (nx * s - ny * c) * vn * 0.12, -1.5, 1.5);
-        if (vn < -1.5) { sfx('clunk'); damageBody(-vn * 0.5); if (vn < -7) log('Into the rocks!', 'bad'); }
+        if (vn < -1.5) { sfx('clunk'); damageBody(-vn * 0.5, nx, ny, -vn, 'rock', end); if (vn < -7) log('Into the rocks!', 'bad'); }
       }
       S.v = vx * c + vy * s; S.vy = -vx * s + vy * c; S.ww = S.v;
     }
@@ -26220,10 +26519,12 @@ function drawCarLights(b, post) {
   };
   const prev = ctx.globalCompositeOperation; if (!post) ctx.globalCompositeOperation = 'lighter';
   if (cs > -0.15 && front) for (const L of s.fronts) {
+    if (DENT_ON && DENT_ON.lampF[s.fronts.indexOf(L)]) continue;   // (smashed)
     const q = at(L);
     glow(q, (0.22 + 1.05 * face) * (0.45 + 0.55 * dark), 255, 238, 200, (0.35 + 0.65 * face) * (0.4 + 0.6 * dark), face > 0.35 && dark > 0.5 ? face * dark : 0);
   }
   if (cs < 0.15 && (tails || o.brake)) for (const L of s.rears) {
+    if (DENT_ON && DENT_ON.lampR[s.rears.indexOf(L)]) continue;
     const q = at(L), br = o.brake ? 1 : 0;
     glow(q, (tails ? 0.42 : 0) * (0.5 + 0.5 * dark) + br * 0.55, 255, 40, 30, Math.min(1, (tails ? 0.75 * (0.4 + 0.6 * dark) : 0) + br * 0.6));
   }
@@ -26307,7 +26608,9 @@ function drawBeam(x, y, h, front, hv, power, post) {
 function drawHeadBeams(post) {
   if (SHOWCASE || !isDark() || (post && isNightMap())) return;
   const tun = isNightMap() && nightCover(S.x, S.y);
-  if (ownLightsLit()) { const L = lampSpots(CFG.body); drawBeam(S.x, S.y, S.h, L.fr, L.hv, tun ? 1.35 : 1, post); }
+  // (your own beams: thrown from the lamps still working, half as bright with one side smashed, none with both)
+  const D = playerDentState(), out = D ? D.lampF.filter(Boolean).length / D.lampF.length : 0;
+  if (ownLightsLit() && out < 1) { const L = lampSpots(CFG.body); drawBeam(S.x, S.y, S.h, L.fr, L.hv, (tun ? 1.35 : 1) * (1 - 0.6 * out), post); }
   const ntr = () => { for (const t of S.ntr || []) if (!t.wreck && t.d < 90 && t.x !== undefined) drawBeam(t.x, t.y, t.h, 2, 0.7, 0.7, post); };
   if (NIGHT_WORLD) { const R = S.ntr && nightRegion(); if (R) withRegion(R, ntr); } else ntr();   // (in the open world they are in the city's own frame)
   slampPools(post);   // (the open world's street lamps, 366)
@@ -26536,13 +26839,15 @@ function trafficStep(dt) {
       const c = Math.cos(t.h), sn = Math.sin(t.h), al = dx * c + dy * sn, si = -dx * sn + dy * c;
       if (Math.abs(al) < 4 && Math.abs(si) < 1.9) {
         const tvx = c * t.v, tvy = sn * t.v, rel = Math.hypot(pvx - tvx, pvy - tvy), mp = CFG.mass, mt = 1450, share = mt / (mp + mt);
+        dentFromBox(t.x, t.y, t.h, 2.2, 0.9);
+        const hitN = Math.max(0, -((pvx - tvx) * DN_X + (pvy - tvy) * DN_Y));   // (the closing speed into its side, for the dent)
         // Momentum: your speed goes toward its speed by its share of the weight; a big truck hardly slows
         const along = tvx * pc + tvy * ps;
         S.v += (along - S.v) * Math.min(1, share * 1.15); S.v = Math.max(S.v, -3); S.ww = S.v;
         S.r += clamp((si > 0 ? 1 : -1) * rel * 0.035, -1.3, 1.3);
         S.vy += (si > 0 ? 1 : -1) * Math.min(5, rel * 0.1);
         S.x += (si > 0 ? -sn : sn) * 0.25; S.y += (si > 0 ? c : -c) * 0.25;
-        damageBody(1.5 + rel * 0.28);
+        damageBody(1.5 + rel * 0.28, DN_X, DN_Y, Math.max(hitN, rel * 0.25) * 0.75, 'car', DN_U);
         sfx(rel > 14 ? 'boom' : 'clunk');
         log(rel > 14 ? 'Smashed into traffic!' : 'Clipped traffic.', 'bad');
         const push = (1 - share) * 1.2;
@@ -26631,7 +26936,7 @@ function nightWalls(dt) {
   const vn = vx * nx + vy * ny;
   if (vn > 0) {
     vx -= 1.25 * vn * nx; vy -= 1.25 * vn * ny;
-    if (vn > 2) { sfx('clunk'); damageBody(vn * 0.3); S.r *= 0.6; if (vn > 6) log('Into the barrier!', 'bad'); }
+    if (vn > 2) { sfx('clunk'); damageBody(vn * 0.3, -nx, -ny, vn, 'wall'); S.r *= 0.6; if (vn > 6) log('Into the barrier!', 'bad'); }
   }
   const k = 1 - Math.min(0.5, 0.9 * dt);
   vx *= k; vy *= k;
@@ -27087,6 +27392,15 @@ function glcQuad(col, au, av, az, bu, bv, bz, cu, cv, cz, du, dv, dz) {
   GQ_n += 2;
   glcPut(du, dv, dz, p);
 }
+// A tile of a dented face, in the color dentQuad worked out (DQ_R, DQ_G, DQ_B)
+function glcDentTile(au, av, az, bu, bv, bz, cu, cv, cz, du, dv, dz) {
+  if (GQ_n > GLC_V - 6) return;
+  const p = (GQ_a << 24 | DQ_B << 16 | DQ_G << 8 | DQ_R) >>> 0, o = GQ_n * 7, u = GQ_u;
+  glcPut(au, av, az, p); glcPut(bu, bv, bz, p); glcPut(cu, cv, cz, p);
+  for (let j = 0; j < 7; j++) { u[o + 21 + j] = u[o + j]; u[o + 28 + j] = u[o + 14 + j]; }
+  GQ_n += 2;
+  glcPut(du, dv, dz, p);
+}
 function glcBox(cp, u0, u1, v0, v1, z0, z1, side, top, end) {
   const R = RIGID, wdz = R && CUR_WHEEL ? wheelDz(R, u0, u1, v0, v1) : 0, rx = -cp.hy, ry = cp.hx, ex = CAMX - (R ? R.ox : cp.x), ey = CAMY - (R ? R.oy : cp.y), ez = CAMZ - (R ? R.oz : elev(cp.x, cp.y));
   // (which faces turn toward the eye, measured in the vehicle's own frame)
@@ -27094,6 +27408,16 @@ function glcBox(cp, u0, u1, v0, v1, z0, z1, side, top, end) {
   const alpha = Math.round(ctx.globalAlpha * 255), L = alpha < 255 ? GLC.t : GLC.o;
   GQ_R = R; GQ_cp = cp; GQ_rx = rx; GQ_ry = ry; GQ_pt = CUR_PITCH; GQ_wdz = wdz; GQ_k = 1 - GLC.seq++ * 1.5e-5; GQ_a = alpha; GQ_f = L.f; GQ_u = L.u;
   GQ_n = alpha < 255 ? GLC.nT : GLC.n;
+  if (DENT_ON && !CUR_WHEEL && R && dentReaches(DENT_ON, u0, u1, v0, v1, z0 - DENT_DZ, z1 - DENT_DZ)) {   // (your own car, pushed in here: 143-dents.js)
+    const st = DENT_ON, dz = DENT_DZ, T = glcDentTile, tint1 = c => NIGHT_K !== null ? nightTint(c, NIGHT_K) : c;
+    if (cu > u1) dentQuad(st, dz, tint1(end), u1, v0, z0, u1, v1, z0, u1, v1, z1, u1, v0, z1, T);
+    if (cu < u0) dentQuad(st, dz, tint1(end), u0, v0, z0, u0, v1, z0, u0, v1, z1, u0, v0, z1, T);
+    if (cv > v1) dentQuad(st, dz, tint1(side), u0, v1, z0, u1, v1, z0, u1, v1, z1, u0, v1, z1, T);
+    if (cv < v0) dentQuad(st, dz, tint1(side), u0, v0, z0, u1, v0, z0, u1, v0, z1, u0, v0, z1, T);
+    if (camZ > z1) dentQuad(st, dz, tint1(top), u0, v0, z1, u1, v0, z1, u1, v1, z1, u0, v1, z1, T);
+    if (alpha < 255) GLC.nT = GQ_n; else GLC.n = GQ_n;
+    return;
+  }
   if (cu > u1) glcQuad(end, u1, v0, z0, u1, v1, z0, u1, v1, z1, u1, v0, z1);
   if (cu < u0) glcQuad(end, u0, v0, z0, u0, v1, z0, u0, v1, z1, u0, v0, z1);
   if (cv > v1) glcQuad(side, u0, v1, z0, u1, v1, z0, u1, v1, z1, u0, v1, z1);
@@ -28103,6 +28427,8 @@ function smInit() {
   try {
     const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
     const hp = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT).precision > 0 ? 'highp' : 'mediump';
+    // Dents (143-dents.js): their slots in the shader, none on a chip with too little room for them
+    const ND = hp === 'highp' && gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS) >= 200 && gl.getParameter(gl.MAX_FRAGMENT_UNIFORM_VECTORS) >= 100 ? DENT_SLOTS : 0;
     const prog = gl.createProgram();
     gl.attachShader(prog, sh(gl.VERTEX_SHADER, `
       attribute vec3 aP; attribute vec3 aN; attribute float aM;
@@ -28113,6 +28439,7 @@ function smInit() {
       uniform vec4 uMc[${SM_NMAT}]; uniform vec4 uMp[${SM_NMAT}];
       uniform float uShP; uniform vec3 uSC; uniform vec3 uSX; uniform vec3 uSY; uniform vec3 uSZ;
       varying vec3 vN; varying vec3 vP; varying vec4 vMc; varying vec4 vMp;
+      ${ND ? `uniform vec4 uD0[${ND}]; uniform vec4 uD1[${ND}]; uniform vec4 uD2[${ND}]; uniform float uDn; uniform vec4 uDB; uniform vec4 uDZ; varying vec4 vB;` : ''}
       void main() {
         vec3 p = aP, n = aN; float pt = uPt;
         if (uWheel > 2.5) {
@@ -28133,6 +28460,19 @@ function smInit() {
           n = vec3(m.x * c2 - m.y * s2, m.x * s2 + m.y * c2, m.z);
           pt = 0.0;
         }
+        ${ND ? `vB = vec4(p, uWheel > 0.5 && (uWheel < 1.5 || uWheel > 2.5) ? -1.0 : aM);
+        if (uDn > 0.5 && vB.w > -0.5) {   // the body pushed in by each dent (dentAt in 143 is the same sum)
+          float wob = 1.0 + 0.24 * sin(p.x * 9.0 + p.z * 7.0) * sin(p.y * 8.0 + p.z * 5.0); vec3 q0 = p;
+          for (int i = 0; i < ${ND}; i++) {
+            if (float(i) >= uDn) break;
+            vec3 q = (q0 - uD0[i].xyz) * uD2[i].xyz; float k = 1.0 - dot(q, q);
+            if (k > 0.0) p += uD1[i].xyz * (k * k * wob);
+          }
+          // a bumper hanging from one end, or gone (the panel behind it, set back)
+          float f = smoothstep(uDZ.x - 0.3, uDZ.x - 0.2, q0.x) * (1.0 - smoothstep(uDZ.z - 0.03, uDZ.z + 0.03, q0.z)), r = smoothstep(-uDZ.y - 0.3, -uDZ.y - 0.2, -q0.x) * (1.0 - smoothstep(uDZ.w - 0.03, uDZ.w + 0.03, q0.z));
+          if (uDB.x > 1.5) p.x -= 0.07 * f; else if (uDB.x > 0.5) p.z -= 0.13 * f * clamp(0.5 + 0.6 * q0.y * uDB.y, 0.0, 1.0);
+          if (uDB.z > 1.5) p.x += 0.07 * r; else if (uDB.z > 0.5) p.z -= 0.13 * r * clamp(0.5 + 0.6 * q0.y * uDB.w, 0.0, 1.0);
+        }` : ''}
         float U = p.x - p.z * pt, Z = p.z + p.x * pt;
         vec3 w = uO + uFx * U + uRx * p.y + uUx * Z;
         if (uWheel > 0.5 && uWheel < 1.5) w.z += uWdz;
@@ -28151,23 +28491,66 @@ function smInit() {
       varying vec3 vN; varying vec3 vP; varying vec4 vMc; varying vec4 vMp;
       uniform vec3 uCam; uniform vec3 uSun; uniform vec3 uNight; uniform float uAlpha; uniform vec3 uClip; uniform float uSunK; uniform vec2 uAmb;
       uniform vec3 uFC;
+      ${ND ? `uniform vec4 uD0[${ND}]; uniform vec4 uD1[${ND}]; uniform vec4 uD2[${ND}]; uniform float uDn; uniform vec4 uDB; uniform vec4 uDZ; uniform vec4 uDG; uniform vec4 uDW; uniform vec3 uFx; uniform vec3 uRx; uniform vec3 uUx; varying vec4 vB;
+      float dH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float dNo(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(dH(i), dH(i + vec2(1.0, 0.0)), f.x), mix(dH(i + vec2(0.0, 1.0)), dH(i + 1.0), f.x), f.y); }
+      // cracks in a pane: a star of jagged lines and broken rings round a point, spreading as lv goes to 1
+      float dCrack(vec2 g, float lv) {
+        float r = length(g), a = atan(g.y, g.x) / 6.2832 + 0.5, ai = a * 13.0 + 0.5 * dNo(g * 9.0) + 0.25 * dNo(g * 31.0);
+        float l = abs(fract(ai) - 0.5) * r * 0.483, rr = r * 8.0 + 0.7 * dNo(vec2(floor(ai + 0.5) * 3.7, r * 3.0)), g2 = abs(fract(rr) - 0.5) / 8.0;
+        float c = (1.0 - smoothstep(0.0015, 0.0055, l)) + (1.0 - smoothstep(0.0015, 0.0045, g2)) * step(0.4, dH(vec2(floor(ai + 0.5), floor(rr)))) * (1.0 - smoothstep(0.1, 0.55, r));
+        return clamp(c, 0.0, 1.0) * (1.0 - smoothstep(0.25 + lv * 0.6, 0.45 + lv * 1.1, r));
+      }` : ''}
       ${hp === 'highp' ? SHADOW_GLSL : 'uniform float uShK; float shadowVis(vec3 l, vec3 n, float d) { return 1.0; }'}
       void main() {
         if (uClip.x > 0.5 && vP.x < uClip.y && abs(vP.y) < uClip.z) discard;   // (the cockpit: the body is cut away inside the cabin)
         vec3 N = normalize(vN), V = normalize(uCam - vP);
         float nv = dot(N, V);
+        vec4 mc = vMc, mp = vMp;
+        ${ND ? `if (uDn > 0.5 && vB.w > -0.5) {
+          vec3 b = vB.xyz, nC = vec3(dot(N, uFx), dot(N, uRx), dot(N, uUx)), n0 = nC, gr = vec3(0.0); float dm = 0.0, sc = 0.0;
+          for (int i = 0; i < ${ND}; i++) {
+            if (float(i) >= uDn) break;
+            vec3 q = (b - uD0[i].xyz) * uD2[i].xyz; float k = 1.0 - dot(q, q);
+            if (k > 0.0) { gr -= 4.0 * k * q * uD2[i].xyz * dot(n0, uD1[i].xyz); dm += k * k * uD1[i].w; sc = max(sc, k * k * uD0[i].w); }
+          }
+          float mi = floor(vB.w + 0.5); bool lamp = (mi > 5.5 && mi < 9.5) || (mi > 10.5 && mi < 12.5) || mi > 37.5 && mi < 45.5, glass = mi > 1.5 && mi < 2.5;
+          // the metal's folds and creases
+          vec3 c1 = cos(b * vec3(23.0, 19.0, 27.0) + sin(b.zxy * vec3(13.0, 9.0, 11.0)) * 2.2), c2 = cos(b.yzx * 41.0 + sin(b * 17.0) * 2.0);
+          nC += -gr + (c1 * 0.75 + c2 * 0.5) * min(0.26, dm * 1.5);
+          N = normalize(uFx * nC.x + uRx * nC.y + uUx * nC.z); nv = dot(N, V);
+          if (lamp && dm > 0.042) { float s = dNo(vec2(b.y * 70.0 + b.x * 95.0 + b.z * 30.0, b.z * 110.0 - b.y * 25.0)); mc = vec4(vec3(0.045) + smoothstep(0.76, 0.84, s) * vec3(0.5, 0.52, 0.55), 0.0); mp = vec4(0.03, 0.2, 0.2, 30.0); }
+          else if (glass) {
+            bool sd = abs(n0.y) > 0.62; float lv = sd ? (b.y < 0.0 ? uDG.z : uDG.w) : b.x > uDW.x ? uDG.x : uDG.y;
+            if (lv > 0.02) {
+              vec2 g = sd ? vec2(b.x - uDW.x + 0.1, (b.z - uDW.z) * 1.2) : vec2(b.y - (b.x > uDW.x ? -0.28 : 0.2) * uDW.w, (b.z - uDW.z) * 1.3);
+              float k = max(dCrack(g, lv), dCrack(g + vec2(0.62, 0.1), max(0.0, lv - 0.45) * 1.4) * step(0.45, lv));
+              mc.rgb = mix(mc.rgb, vec3(0.78, 0.82, 0.85), k * 0.85) + 0.05 * lv; mc.w = mix(mc.w, 0.35, k); mp.xy *= 1.0 - 0.6 * k;
+            }
+          } else {
+            // paint scraped to primer, and to bare metal in the middle of it, in streaks along the car
+            float st = dNo(vec2(b.x * 3.0 + b.y * 4.0, b.z * 46.0)) * 0.6 + dNo(vec2(b.x * 14.0 + b.y * 17.0, b.z * 90.0)) * 0.4, m = smoothstep(0.8 - 0.55 * sc, 0.88 - 0.5 * sc, st) * smoothstep(0.03, 0.12, sc);
+            vec3 to = mix(vec3(0.4, 0.39, 0.37), vec3(0.66, 0.66, 0.65), smoothstep(0.62, 0.8, st) * sc);
+            mc.rgb = mix(mc.rgb, to, m * 0.9); mp = mix(mp, vec4(0.05, 0.2, 0.25, 18.0), m); mc.rgb *= 1.0 - min(0.4, dm * 1.5);
+          }
+          // no bumper: the steel beam behind it, and the dark
+          if ((uDB.x > 1.5 && b.x > uDZ.x - 0.26 && b.z < uDZ.z) || (uDB.z > 1.5 && b.x < uDZ.y + 0.26 && b.z < uDZ.w)) {
+            float h = b.z / (b.x > 0.0 ? uDZ.z : uDZ.w), bar = step(0.55, h) * step(h, 0.8) * step(abs(b.y), 0.72 * uDW.w);
+            mc = vec4(mix(vec3(0.07), vec3(0.42, 0.43, 0.43), bar) * (0.8 + 0.4 * dNo(b.yz * 20.0)), 0.0); mp = vec4(0.02, 0.1, 0.1 + 0.3 * bar, 14.0);
+          }
+        }` : ''}
         if (nv < 0.0) { N = -N; nv = -nv; }
         float dif = max(0.0, dot(N, uSun));
         float vis = 1.0;
         if (uShK > 0.0 && dif > 0.0) { vec3 q = vP - uFC; vis = shadowVis(vec3(dot(q, uFX), dot(q, uFY), dot(q, uFZ)), N, dif); dif *= vis; }   // (another thing's shadow: 225)
-        float sp = pow(max(0.0, dot(N, normalize(uSun + V))), vMp.w) * vis;
+        float sp = pow(max(0.0, dot(N, normalize(uSun + V))), mp.w) * vis;
         float g = 1.0 - nv; g = g * g * g;
         vec3 R = reflect(-V, N);
         vec3 env = R.z > 0.0 ? mix(vec3(0.816, 0.847, 0.878), vec3(0.463, 0.62, 0.831), clamp(R.z * 1.6, 0.0, 1.0)) : vec3(0.275, 0.282, 0.251);
-        float shd = vMc.w + (1.0 - vMc.w) * (uAmb.x + uAmb.y * N.z + 0.52 * dif * uSunK);   // (ambient: outside 0.46 + 0.16 up; in the cab, light from all the windows, more even)
-        float rf = min(0.95, vMp.x + vMp.y * g);
-        vec3 c = vMc.rgb * shd * (1.0 - rf) + env * rf + vMp.z * sp;
-        if (vMc.w < 0.7) c *= uNight;
+        float shd = mc.w + (1.0 - mc.w) * (uAmb.x + uAmb.y * N.z + 0.52 * dif * uSunK);   // (ambient: outside 0.46 + 0.16 up; in the cab, light from all the windows, more even)
+        float rf = min(0.95, mp.x + mp.y * g);
+        vec3 c = mc.rgb * shd * (1.0 - rf) + env * rf + mp.z * sp;
+        if (mc.w < 0.7) c *= uNight;
         gl_FragColor = vec4(c * uAlpha, uAlpha);
       }`));
     gl.bindAttribLocation(prog, 0, 'aP'); gl.bindAttribLocation(prog, 1, 'aN'); gl.bindAttribLocation(prog, 2, 'aM');
@@ -28175,7 +28558,7 @@ function smInit() {
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
     const U = k => gl.getUniformLocation(prog, k);
     CELG.loc = {};
-    for (const k of ['uCam', 'uCS', 'uF', 'uCtr', 'uSize', 'uRoll', 'uO', 'uFx', 'uRx', 'uUx', 'uPt', 'uWheel', 'uW', 'uSide', 'uTr', 'uWdz', 'uPod', 'uNF', 'uRot', 'uPiv', 'uClip', 'uSunK', 'uAmb', 'uMc', 'uMp', 'uSun', 'uNight', 'uAlpha', 'uShP', 'uSC', 'uSX', 'uSY', 'uSZ', 'uFC']) CELG.loc[k] = U(k)
+    for (const k of ['uCam', 'uCS', 'uF', 'uCtr', 'uSize', 'uRoll', 'uO', 'uFx', 'uRx', 'uUx', 'uPt', 'uWheel', 'uW', 'uSide', 'uTr', 'uWdz', 'uPod', 'uNF', 'uRot', 'uPiv', 'uClip', 'uSunK', 'uAmb', 'uMc', 'uMp', 'uSun', 'uNight', 'uAlpha', 'uShP', 'uSC', 'uSX', 'uSY', 'uSZ', 'uFC', 'uDn', 'uDB', 'uDZ', 'uDG', 'uDW', 'uD0', 'uD1', 'uD2']) CELG.loc[k] = U(k)
     CELG.loc.sh = hp === 'highp' ? shadowLocs(gl, prog) : {uShK: U('uShK')};
     CELG.prog = prog;
     SMG.uint = (typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext) || !!gl.getExtension('OES_element_index_uint');
@@ -28318,7 +28701,7 @@ function smoothDrawCar(b, opt) {
   if (!SHOWCASE) shadowUnder(cp, m.len / 2 + 0.1, 1.0);
   const paint = (!SHOWCASE && CFG.body === b && CFG.paint) || car.paint;
   const R = RIGID || rigidPlane(b), tr0 = CFG.body === b ? CFG.r : car.r, tr = (ws && ws.r) || tr0;
-  const plan = player && CAREER_CAR && CAREER_CAR.body < 85 && car.shape ? damagePlan(car, CAREER_CAR.uid, CAREER_CAR.body, paint) : null;
+  const plan = player && CAREER_CAR && wearBody(CAREER_CAR) < 85 && car.shape ? damagePlan(car, CAREER_CAR.uid, wearBody(CAREER_CAR), paint) : null;
   const dmg = plan && plan.patches.length ? smDmgGpu(b, plan) : null;
   const pop = m.pop ? smPop() : 0;
   const lit = !SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? ownLightsLit() : isDusk() && (!m.pop || pop > 0.85));
@@ -28327,6 +28710,7 @@ function smoothDrawCar(b, opt) {
   let c = SMG.recs[SMG.n];
   if (!c) c = SMG.recs[SMG.n] = {o: new Float32Array(3), ob: new Float32Array(3), f: new Float32Array(3), r: new Float32Array(3), u: new Float32Array(3), night: new Float32Array(3), wh: new Float32Array(16 * 6)};
   SMG.n++;
+  c.dent = player ? DENT_ON : null;   // (crash damage, on your own car only: 143-dents.js)
   c.gpu = body; c.d = d; c.pt = BODY_PITCH; c.tr = tr; c.alpha = ctx.globalAlpha; c.pop = pop; c.popInfo = m.pop; c.dmg = dmg;
   c.mt = smMatFor(sp, m, paint, lit, tail, plan, dmg, ws && ws.hub, X && X.glass);
   c.o[0] = R.ox + GOX; c.o[1] = R.oy + GOY; c.o[2] = R.oz + LIFT;   // (into the world's frame from a region's)
@@ -28379,9 +28763,11 @@ function smoothDraw(near, far, cam, shadow) {
   const bind = g => { gl.bindBuffer(gl.ARRAY_BUFFER, g.vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.ib); attr(); };
   const range = (g, grp) => { if (grp[1]) gl.drawElements(gl.TRIANGLES, grp[1], g.type, grp[0] * g.sz); };
   gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1); gl.enableVertexAttribArray(2);
-  let bound = null, mt = null;
+  let bound = null, mt = null, dent = null;
+  smDent(gl, L, null);
   const frame = (c, o) => { gl.uniform3fv(L.uO, o); gl.uniform3fv(L.uFx, c.f); gl.uniform3fv(L.uRx, c.r); gl.uniform3fv(L.uUx, c.u); gl.uniform1f(L.uPt, c.pt);
     if (c.mt !== mt) { mt = c.mt; gl.uniform4fv(L.uMc, mt.mc); gl.uniform4fv(L.uMp, mt.mp); }
+    if (c.dent !== dent) smDent(gl, L, dent = c.dent);
     gl.uniform3fv(L.uNight, c.night); gl.uniform1f(L.uAlpha, c.alpha); gl.uniform1f(L.uTr, c.tr); };
   gl.uniform1f(L.uWheel, 0);
   for (let i = 0; i < n; i++) {
@@ -28413,8 +28799,20 @@ function smoothDraw(near, far, cam, shadow) {
       range(g, g.m.groups.wheel);
     }
   }
+  if (dent) smDent(gl, L, null);
   gl.uniform1f(L.uWheel, 0); gl.uniform1f(L.uShP, 0); gl.uniform1f(L.sh.uShK, 0);   // (the cockpit and the card pictures use this program too: no shadows there)
   gl.useProgram(GLS.prog);   // (back to the scenery's program; its draws set their own attribute pointers)
+}
+// A car's dents into the shader (null: none). Whoever sets some puts them away again after, since the cockpit, the card
+// pictures and the walk-around garage draw with this program too
+function smDent(gl, L, st) {
+  if (!L.uDn) return;
+  gl.uniform1f(L.uDn, st ? Math.max(1, st.n) : 0);
+  if (!st) return;
+  const B = st.B;
+  gl.uniform4fv(L.uD0, st.a); gl.uniform4fv(L.uD1, st.b); gl.uniform4fv(L.uD2, st.c);
+  gl.uniform4f(L.uDB, st.bf, st.sf / B.w, st.br, st.sr / B.w); gl.uniform4f(L.uDZ, B.u1, B.u0, B.zf, B.zr);
+  gl.uniform4fv(L.uDG, st.glass); gl.uniform4f(L.uDW, (B.ws + B.rg) / 2, 0, (B.belt + B.top) / 2, B.w);
 }
 const smGpuId = g => { let id = SMG.ids.get(g); if (id === undefined) { id = SMG.ids.size; SMG.ids.set(g, id); } return id; };
 // The body beyond the glass for a smooth cockpit (its shader already set up from the eye, cut away inside the cabin)
@@ -28423,6 +28821,7 @@ function smoothCabBody(id, paint, pop) {
   if (!g) return;
   const gl = GLT.gl, L = CELG.loc, m = g.m, mt = smMatFor(m.spec, m, paint, false, false, null, null, null), G = m.groups;
   gl.uniform4fv(L.uMc, mt.mc); gl.uniform4fv(L.uMp, mt.mp); gl.uniform1f(L.uWheel, 0);
+  smDent(gl, L, playerDentState());   // (your crumpled hood, through the windshield)
   gl.bindBuffer(gl.ARRAY_BUFFER, g.vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.ib);
   gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 28, 12); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 28, 24);
   gl.drawElements(gl.TRIANGLES, G.body[1], g.type, G.body[0] * g.sz);
@@ -28432,6 +28831,7 @@ function smoothCabBody(id, paint, pop) {
     gl.drawElements(gl.TRIANGLES, G.pods[1], g.type, G.pods[0] * g.sz);
     gl.uniform1f(L.uWheel, 0);
   }
+  smDent(gl, L, null);
 }
 /* ---------- the smooth Celica's cockpit (WebGL) ---------- */
 // On WebGL (and the 3D cockpit settings) the Celica's cockpit is a smooth, lit interior instead of flat polygons: the
@@ -28708,6 +29108,7 @@ function drawCelicaCabGL() {
   glBlit();
   // The instruments, as crisp 2D widgets in their places on the dash
   const G = CEL_GAUGE, CX = {E, H0, ix: {style: 't180'}, bu: G.bu, D: G.D, driverV: G.dv, full: SETTINGS.quality === 'full'};
+  cabCracks(E, H0, 0.93, 0.93, 0.25, 1.24, 0.66);   // (143-dents.js)
   cabDialsStyled(CX);
   const pd0 = cabPoint(E, H0, 0.448, -0.83, 0.82), pd1 = cabPoint(E, H0, 0.448, -0.67, 0.7);
   if (pd0 && pd1) dashPedals(pd0.x, pd0.y, pd1.x - pd0.x, pd1.y - pd0.y, 'rgba(18,18,20,0.85)');
@@ -29415,6 +29816,7 @@ function draw(dt) {
   }
   if (!SHOWCASE && RACE !== null) addRaceItems(items, dist);
   if (!SHOWCASE && EVT !== null) addEventItems(items, dist);
+  addDebrisItems(items, dist);   // what your car has shed (143)
   if (!SHOWCASE) addNetItems(items, dist);   // online: the other players' cars
   if (!SHOWCASE) addExhaustItems(items, dist);
   if (MAP_KIND === 'suburb' && !glS) addSuburbItems(items, dist);
@@ -30365,8 +30767,10 @@ function drawPickupInterior3D() {
   const K = cabinKit('pickup');
   if (K) { ckDraw(K.far, E, H0, full); }
   // The hood and the cowl in front of the glass
-  B(1.75, 2.62, -0.92, 0.92, 0.42, 1.26, {top: tint(paint, -0.04), back: tint(paint, -0.2), side: tint(paint, -0.12)});
+  const hoodC = {top: tint(paint, -0.04), back: tint(paint, -0.2), side: tint(paint, -0.12)}, dst = playerDentState();
+  if (dst) cabDentBox(dst, E, H0, 1.75, 2.62, -0.92, 0.92, 0.42, 1.26, hoodC); else B(1.75, 2.62, -0.92, 0.92, 0.42, 1.26, hoodC);
   B(1.62, 1.75, -0.92, 0.92, 0.42, 1.28, {top: tint(paint, -0.28), back: tint(paint, -0.3)});
+  if (dst) cabCracks(E, H0, 1.66, 1.32, 1.32, 1.84, 0.84);
   // Outside mirrors, seen past the pillars
   if (full) for (const s of [-1, 1]) B(1.42, 1.5, s > 0 ? 0.95 : -1.08, s > 0 ? 1.08 : -0.95, 1.4, 1.5, {back: '#5e7083', top: '#151310', side: '#151310', front: '#151310'});
   if (K) { ckDraw(K.shell, E, H0, full); ckDraw(K.rear, E, H0, full); }
@@ -30474,7 +30878,9 @@ function drawCab3D() {
   if (K) ckDraw(K.far, E, H0, full);
   // The nose through the glass, far parts first
   const fr = G.front.slice().sort((a, b) => (b[1] + b[2]) - (a[1] + a[2]));
-  for (const [k, u0, u1, v0, v1, z0, z1] of fr) B(u0, u1, v0, v1, z0, z1, cabPartCols(k, paint));
+  const dst = playerDentState();   // (crumpled in a crash: 143-dents.js)
+  for (const [k, u0, u1, v0, v1, z0, z1] of fr) if (dst && dentReaches(dst, u0, u1, v0, v1, z0, z1)) cabDentBox(dst, E, H0, u0, u1, v0, v1, z0, z1, cabPartCols(k, paint)); else B(u0, u1, v0, v1, z0, z1, cabPartCols(k, paint));
+  if (dst) cabCracks(E, H0, ws, belt + 0.03, rf, top, hw);
   // Outside mirrors on the doors
   if (full) for (const s of [-1, 1]) B(ws - 0.08, ws, s > 0 ? hw : -hw - 0.13, s > 0 ? hw + 0.13 : -hw, belt + 0.04, belt + 0.13,
     {back: '#5e7083', top: '#151310', side: '#151310', front: '#151310'});
@@ -31903,42 +32309,7 @@ function buildTach() {
 function hud() {
   $('dash').style.display = VIEW === 'cockpit' || VIEW === 'walk' ? 'none' : 'flex';
   $('pedals').style.display = VIEW === 'cockpit' || VIEW === 'walk' ? 'none' : 'flex';   // in the cab the pedals and gate are on the dash
-  $('boostRow').style.display = (CFG.turbo || CFG.sc) ? '' : 'none';
-  if (CFG.turbo || CFG.sc) $('boost').textContent = (boostNow() * CFG.boostPsi).toFixed(1) + ' psi';
-  $('t').textContent = S.elapsed.toFixed(1) + ' s';
-  $('pen').textContent = penalty().toFixed(1);
-  $('reds').textContent = S.lap + ' / ' + CFG.laps;
-  $('corn').textContent = S.best === null ? '—' : S.best.toFixed(1) + ' s';
-  $('crash').textContent = (S.started ? S.elapsed - S.lapStart : 0).toFixed(1) + ' s';
-  $('stalls').textContent = S.stalls;
-  $('grinds').textContent = S.grinds;
-  $('off').textContent = S.offT.toFixed(1) + ' s';
-  $('eng').textContent = S.dead ? 'FINISHED' : S.engineOn ? (S.cut ? 'LIMITER' : 'RUNNING') : S.cranking > 0 ? 'CRANKING' : 'OFF';
-  $('tempV').textContent = UNITS === 'mph' ? Math.round(S.temp * 9 / 5 + 32) + ' °F' : Math.round(S.temp) + ' °C';
-  $('tempV').style.color = S.hot ? 'var(--bad)' : '';
-  // Battery: any car with one (Greta's rear motor, the Insight's IMA, the ZR1X's e-axle, the EV1 and the Tesla), as a share
-  // and in kWh left, and what it is doing (green while it drives, blue while it charges)
-  const batK = CFG.horse ? 0 : CFG.rearAssist ? CFG.rearAssist.kWh : CFG.eAxle ? CFG.eAxle.kWh : CFG.hybrid ? CFG.hybrid.cap / 3.6e6 : CFG.battery ? CFG.battery.kWh : 0;
-  $('batRow').style.display = batK ? '' : 'none';
-  if (batK) {
-    const doing = S.regenOn ? ' · regen' : S.assist ? ' · assist' : (S.ima || 0) > 0.02 ? ' · driving' : (S.ima || 0) < -0.02 ? ' · charging' : '';
-    const kwh = x => batK < 2 ? x.toFixed(2) : batK < 50 ? x.toFixed(1).replace(/\.0$/, '') : String(Math.round(x));
-    $('batV').textContent = `${Math.round(S.soc * 100)}% · ${kwh(S.soc * batK)} of ${kwh(batK)} kWh${doing}`;
-    $('batV').style.color = S.soc < 0.2 ? '#ff6a5a' : (S.ima || 0) > 0.02 ? '#7fd88a' : (S.ima || 0) < -0.02 || S.regenOn ? '#7fc4ff' : '';
-  }
-  $('nosRow').style.display = CFG.nosHp ? '' : 'none';
-  if (CFG.nosHp) { $('nosV').textContent = Math.round(S.nosLeft * 100) + '%'; $('nosV').style.color = S.nos ? '#7fd0ff' : ''; }
-  // Fuel this drive, and the average economy over the distance driven
-  $('fuelRow').style.display = CFG.electric ? 'none' : '';
-  if (!CFG.electric) {
-    const L = S.fuelUsed || 0, km = (S.odo || 0) / 1000, avg = km > 0.2 && L > 0.001 ? (UNITS === 'mph' ? ` · ${Math.round(km / 1.609 / (L / 3.785))} mpg` : ` · ${(L / km * 100).toFixed(1)} L/100km`) : '';
-    $('fuelV').textContent = (UNITS === 'mph' ? (L / 3.785).toFixed(2) + ' gal' : L.toFixed(2) + ' L') + avg;
-  }
-  $('treadV').textContent = Math.round(S.tread) + '%';
-  $('treadV').style.color = S.tread < 30 ? 'var(--bad)' : S.tread < 60 ? 'var(--accent)' : '';
-  $('healthV').textContent = Math.round(S.health) + '%';
-  $('healthV').style.color = S.health < 40 ? 'var(--bad)' : S.health < 70 ? 'var(--accent)' : '';
-  $('hb').textContent = S.hand ? 'ON' : 'OFF';
+  dmgHud();   // the damage diagram, top left (252)
   $('spd').textContent = fmtSpeed();
   $('rpm').textContent = Math.round(S.rpm) + ' rpm';
   $('gear').textContent = S.gear === 0 ? 'N' : S.gear === -1 ? 'R' : CFG.cvt ? 'D' : CFG.auto ? 'D' + (S.agear || 1) : S.gear;
@@ -31969,6 +32340,86 @@ function toggleUnits() {
   SETTINGS.units = UNITS; saveSettings();
 }
 
+/* ---------- the damage diagram ---------- */
+// Top left while you drive (#stats, where the trial sheet used to be): your car from above, nose up, its panels going from
+// gray through yellow and orange to red as they are pushed in, the outline itself bent where the body is; lamps (dark red
+// once smashed), tires by their tread, the engine by its health. Beside it the figures that go with it. Redrawn only when
+// something in it changes (dmgHud, from hud()).
+const DMG_HUD = {sig: '', n: 0, st: null};
+const DMG_OK = [74, 84, 76], DMG_RAMP = [[0, DMG_OK], [0.08, [150, 146, 70]], [0.3, [226, 178, 58]], [0.6, [226, 112, 40]], [1, [206, 44, 32]]];
+function dmgCol(t) {
+  for (let i = 1; i < DMG_RAMP.length; i++) if (t <= DMG_RAMP[i][0]) { const [a, A] = DMG_RAMP[i - 1], [b, B] = DMG_RAMP[i], k = (t - a) / (b - a); return `rgb(${A.map((x, j) => Math.round(x + (B[j] - x) * k)).join(',')})`; }
+  return 'rgb(206,44,32)';
+}
+const bodyNow = () => CAREER_CAR ? CAREER_CAR.body : S.shell ?? 100;
+function dmgHud() {
+  if (DMG_HUD.n++ % 8 && DMG_HUD.sig) return;   // (a few times a second is plenty)
+  const st = playerDentState(), body = bodyNow(), blink = S.hot ? Math.floor(performance.now() / 350) % 2 : 0;
+  const figs = [['Body', Math.ceil(body) + '%', body < 40 ? 2 : body < 75 ? 1 : 0]];
+  if (CFG.horse) figs.push(['Health', Math.round(S.health) + '%', S.health < 40 ? 2 : S.health < 70 ? 1 : 0], [CFG.horse.biped ? 'Breath' : 'Wind', Math.round(S.soc * 100) + '%', S.soc < 0.2 ? 2 : 0]);
+  else {
+    figs.push([CFG.electric ? 'Motor' : 'Engine', S.hot ? 'HOT' : Math.round(S.health) + '%', S.hot || S.health < 40 ? 2 : S.health < 70 ? 1 : 0], ['Tires', Math.round(S.tread) + '%', S.tread < 30 ? 2 : S.tread < 60 ? 1 : 0]);
+    if (!CFG.electric) { const f = clamp((S.fuel || 0) / (CFG.tank || 50), 0, 1); figs.push(['Fuel', Math.round(f * 100) + '%', f < 0.12 ? 2 : f < 0.25 ? 1 : 0]); }
+    if (CFG.electric || CFG.rearAssist || CFG.eAxle || CFG.hybrid) figs.push(['Battery', Math.round(S.soc * 100) + '%', S.soc < 0.2 ? 2 : (S.ima || 0) > 0.02 ? 3 : (S.ima || 0) < -0.02 || S.regenOn ? 4 : 0]);   // (green while it drives, blue while it charges)
+    if (CFG.nosHp) figs.push(['Nitrous', Math.round(S.nosLeft * 100) + '%', S.nos ? 4 : 0]);
+  }
+  const sig = CFG.body + '|' + figs.join() + '|' + blink + (S.lightsOn ? 'L' : '') + '|' + VW + (st ? '|' + st.n : '');
+  if (sig === DMG_HUD.sig && st === DMG_HUD.st) return;
+  if (st && st !== DMG_HUD.st && DMG_HUD.sig.startsWith(CFG.body + '|')) { const p = $('stats'); p.classList.remove('hit'); void p.offsetWidth; p.classList.add('hit'); }   // (a flash on a new hit)
+  DMG_HUD.sig = sig; DMG_HUD.st = st;
+  $('dmgFigs').innerHTML = figs.map(([k, v, c]) => `<div><span>${k}</span><b class="f${c}">${v}</b></div>`).join('');
+  dmgDraw($('dmgCar'), st, blink);
+}
+function dmgDraw(cv, st, blink) {
+  const W = 104, H = 196, dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (cv.width !== W * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
+  const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H); x.lineJoin = 'round';
+  const id = CFG.body, C = CARS[id], sh = C.shape || C.sideShape || {}, tire = S.tread < 60 ? dmgCol(1 - S.tread / 70) : '#23211e';
+  if (!dentable(id)) return dmgSmall(x, W, H, sh, tire);
+  const B = dentShape(id), k = Math.min((H - 12) / (B.u1 - B.u0), (W - 14) / (2 * B.w)), mid = (B.u0 + B.u1) / 2, zs = B.zn * 0.72, P = st ? st.panel : null;
+  const X = v => W / 2 + v * k, Y = u => H / 2 - (u - mid) * k;
+  // The outline from above: a little narrower at the ends, the corners rounded
+  const half = u => { const a = (B.u1 - u), b = (u - B.u0), n = Math.min(a, b), e = clamp(n / 0.5, 0, 1); return B.w * (0.9 + 0.1 * clamp(n / 1.1, 0, 1)) * (0.8 + 0.2 * Math.sqrt(1 - (1 - e) * (1 - e))); };
+  const at = (u, v) => { if (st) { dentAt(st, u, v, zs); return [X(DT_V), Y(DT_U)]; } return [X(v), Y(u)]; };
+  // a panel between two places along the car and two shares of its half width, its edges in short steps so they can bend
+  const panel = (ua, ub, fa, fb, col, line) => {
+    x.beginPath(); const n = 8; let first = true;
+    const to = (u, f) => { const q = at(u, half(u) * f); if (first) x.moveTo(q[0], q[1]); else x.lineTo(q[0], q[1]); first = false; };
+    for (let i = 0; i <= n; i++) to(ua, fa + (fb - fa) * i / n);
+    for (let i = 1; i <= n; i++) to(ua + (ub - ua) * i / n, fb);
+    for (let i = 1; i <= n; i++) to(ub, fb + (fa - fb) * i / n);
+    for (let i = 1; i < n; i++) to(ub + (ua - ub) * i / n, fa);
+    x.closePath(); x.fillStyle = col; x.fill(); x.strokeStyle = line || '#15120e'; x.lineWidth = 1.2; x.stroke();
+  };
+  // Tires first, showing past the body; the front pair turned with the wheel
+  const r = (CFG.r || 0.31) * k, tw = Math.max(3, (sh.tw || 0.1) * 1.9 * k), tr = sh.track || B.w - 0.12;
+  for (const u of sh.axles || [B.ra, B.fa]) for (const s of [-1, 1]) { x.fillStyle = tire; x.beginPath(); x.roundRect(X(s * (tr + 0.07)) - tw / 2, Y(u) - r, tw, 2 * r, 2); x.fill(); x.strokeStyle = '#6b6455'; x.lineWidth = 0.8; x.stroke(); }
+  const c = n => dmgCol(P ? P[n] : 0), bf = B.u1 - 0.2, br = B.u0 + 0.2, ws = Math.min(B.ws, bf - 0.25), rg = Math.max(B.rg, br + 0.1), cab = ws - rg, a1 = ws - Math.min(0.55, cab * 0.28), a2 = rg + Math.min(0.45, cab * 0.22);
+  for (const [n, s] of [['L', -1], ['R', 1]]) { panel(ws, bf, 0.66 * s, s, c('fender' + n)); panel(rg + cab * 0.12, ws, 0.72 * s, s, c('door' + n)); panel(br, rg + cab * 0.12, 0.66 * s, s, c('quarter' + n)); }
+  panel(ws, bf, -0.66, 0.66, c('hood')); if (rg - br > 0.15) panel(br, rg, -0.66, 0.66, c('trunk'));
+  panel(rg, ws, -0.72, 0.72, '#4a544c');
+  const glass = t => t > 0.03 ? dmgCol(0.25 + t * 0.75) : '#26323c';
+  panel(a1, ws - 0.03, -0.64, 0.64, glass(P ? P.glassF : 0)); panel(rg + 0.03, a2, -0.62, 0.62, glass(P ? P.glassR : 0));
+  // Bumpers: an empty outline once they are gone
+  for (const [n, a, b, gone] of [['bumperF', bf, B.u1, st && st.bf > 1], ['bumperR', B.u0, br, st && st.br > 1]]) { if (gone) x.setLineDash([3, 3]); panel(a, b, -1, 1, gone ? 'rgba(206,44,32,0.18)' : c(n), gone ? '#ce2c20' : null); x.setLineDash([]); }
+  // Lamps
+  const L = lampSpots(id), lamp = (q, dead, on, off) => { const p = at(clamp(q.u, B.u0 + 0.1, B.u1 - 0.1), clamp(q.v, -B.w * 0.82, B.w * 0.82)); x.fillStyle = dead ? '#5a120c' : S.lightsOn ? on : off; x.fillRect(p[0] - 5, p[1] - 2.2, 10, 4.4);
+    if (dead) { x.strokeStyle = '#ff6a50'; x.lineWidth = 1.3; x.beginPath(); x.moveTo(p[0] - 4, p[1] - 3); x.lineTo(p[0] + 4, p[1] + 3); x.moveTo(p[0] + 4, p[1] - 3); x.lineTo(p[0] - 4, p[1] + 3); x.stroke(); } };
+  L.fronts.slice(0, 2).forEach((q, i) => lamp(q, st && st.lampF[i], '#fff2c0', '#b9b49f')); L.rears.slice(0, 2).forEach((q, i) => lamp(q, st && st.lampR[i], '#ff5a3c', '#8a2a20'));
+  // The engine where it sits: green, amber or red by its health, blinking when it runs hot
+  const e = CFG.mid ? (rg + B.ra) / 2 : CFG.rearEngine ? (br + rg) / 2 : (ws + bf) / 2, p = at(e, 0), hp = S.health;
+  x.save(); x.translate(p[0], p[1]); x.strokeStyle = blink ? '#15120e' : S.hot || hp < 40 ? '#ff7a5c' : hp < 70 ? '#f0b13a' : '#a8c89a'; x.lineWidth = 1.5;
+  x.strokeRect(-6, -4.5, 12, 9); x.beginPath(); x.moveTo(-9, -2); x.lineTo(-9, 2.5); x.moveTo(-9, 0); x.lineTo(-6, 0); x.moveTo(6, 0); x.lineTo(9, 0); x.moveTo(9, -2.5); x.lineTo(9, 2.5); x.moveTo(-3, -7); x.lineTo(3, -7); x.moveTo(0, -7); x.lineTo(0, -4.5); x.stroke(); x.restore();
+}
+// Bikes, three-wheelers and anything on legs: the wheels and one body, colored by its condition
+function dmgSmall(x, W, H, sh, tire) {
+  const ax = sh.axles || [], span = ax.length ? Math.max(...ax) - Math.min(...ax) : 1.2, k = Math.min(62, 120 / Math.max(0.8, span)), col = dmgCol(1 - bodyNow() / 100);
+  const Y = u => H / 2 - (u - (ax.length ? (Math.max(...ax) + Math.min(...ax)) / 2 : 0)) * k, r = Math.min(26, (CFG.r || 0.3) * k);
+  if (!sh.noWheels) for (const u of ax) for (const v of sh.bike || (sh.trike && u === Math.max(...ax)) ? [0] : [-1, 1]) { x.fillStyle = tire; x.beginPath(); x.roundRect(W / 2 + v * (sh.track || 0.4) * k - 4.5, Y(u) - r, 9, 2 * r, 4); x.fill(); x.strokeStyle = '#6b6455'; x.lineWidth = 0.8; x.stroke(); }
+  x.fillStyle = col; x.strokeStyle = '#15120e'; x.lineWidth = 1.2;
+  x.beginPath(); x.ellipse(W / 2, H / 2 + 4, 11, span * k * 0.42, 0, 0, Math.PI * 2); x.fill(); x.stroke();
+  x.beginPath(); x.roundRect(W / 2 - 24, H / 2 - span * k * 0.3, 48, 5, 2.5); x.fill(); x.stroke();   // (handlebars, or shoulders)
+}
 /* ---------- overlay and flow ---------- */
 function showOverlay(title, html, btn, onBtn) {
   if (document.pointerLockElement) document.exitPointerLock();   // (a menu: the mouse is needed)
@@ -32039,7 +32490,6 @@ function mapIcon(kind) {
     `<path d="M${q.pts.map(P).join('L')}${q.closed ? 'Z' : ''}" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="${q.faint ? 0.8 : 2}" opacity="${q.faint ? 0.4 : 1}"/>`).join('') + '</svg>';
 }
 document.querySelectorAll('#mapPick [data-map]:not([data-map=world])').forEach(b => b.insertAdjacentHTML('afterbegin', mapIcon(b.dataset.map)));   // (the open world's icon is added after its layout, see WORLD_SPECS)
-if (!SCORING) document.querySelectorAll('#stats .score').forEach(r => { r.style.display = 'none'; });
 function showIntro() {
   if (SM3.on) return s3IntroLog();   // (the story mode: no overlay)
   const mapName = TT_MAP === 'world' ? 'the open world (Willow Bend first: follow the country roads out)' : TT_MAP === 'willow' ? 'Willow Bend, a winding subdivision' : TT_MAP === 'mx' ? 'Quarry Hill, the motocross track' : TT_MAP === 'coyote' ? 'Coyote Hills, the dirt bike park' : TT_MAP === 'trail' ? 'Boulder Canyon, a rock trail with river fords' : TT_MAP === 'night' ? 'Midnight City, with traffic' : TT_MAP === 'freeway' ? 'the freeway, with traffic' : TT_MAP === 'lot' ? 'the training lot' : TT_MAP === 'suburb' ? 'Maple Grove' : TT_MAP === 'city' ? 'downtown' : TT_MAP === 'short' ? 'the club circuit' : TT_MAP === 'plot' ? 'the parking lot' : TT_MAP === 'dirt' ? 'the dirt course' : TT_MAP === 'rally' ? 'the rally stage' : TT_MAP === 'forest' ? 'the forest stage' : TT_MAP === 'notch' ? 'Old Notch Road, a New England back road in the fall' : TT_MAP === 'oval' ? 'the speedway' : TT_MAP === 'airfield' ? 'the airfield' : TT_MAP === 'pass' ? 'the mountain pass' : 'the circuit';
@@ -32680,6 +33130,7 @@ function frameBody(now) {
   else if (!S.finished && !PAUSED) {
     const n = Math.max(1, Math.ceil(dt / (1 / 120)));
     for (let i = 0; i < n; i++) physics(dt / n);
+    debrisStep(dt);
     if (LESSON !== null && S.started && !S.finished) lessonTick();
     if (RACE !== null && !S.finished) raceTick(dt);
     if (isNightMap() && !S.finished && $('overlay').hidden) trafficStep(dt);
@@ -33901,7 +34352,8 @@ function crApplyJob(c, act, ds, free = false) {
     if (act === 'svc') {
       const kind = b.dataset.kind, cost = repairCost(c, kind);
       if (!pay(cost)) return false;
-      if (kind === 'oil') c.oil = 100; else if (kind === 'engine') c.engine = 100; else if (kind === 'body') c.body = 100; else if (kind === 'rust') c.rust = 0;
+      if (kind === 'oil') c.oil = 100; else if (kind === 'engine') c.engine = 100; else if (kind === 'body') { c.body = 100; c.dents = []; c.dentLoss = 0; }   // (beaten out straight)
+      else if (kind === 'rust') c.rust = 0;
       else if (kind === 'fuel') c.fuel = tankFor(r.body); else if (kind === 'tires') c.tread = 100;
     } else if (act === 'paint') {
       const cost = repairCost(c, 'paint'), col = b.dataset.col || null;
@@ -34145,7 +34597,7 @@ function solidStep(grid) {
       if (vn < 0) {
         vx -= 1.2 * vn * nx; vy -= 1.2 * vn * ny;
         S.r += clamp(end * (nx * s - ny * c) * vn * 0.12, -1.5, 1.5);
-        if (vn < -1.5) { sfx('clunk'); damageBody(-vn * 0.5); if (vn < -6) log(o.what === 'house' ? 'Into the house!' : o.what === 'building' ? 'Into the building!' : o.what === 'barrier' ? 'Into the barrier!' : o.what === 'tree' ? 'Into a tree!' : o.what === 'car' ? 'Into a parked car!' : o.what === 'fence' ? 'Into the fence!' : o.what === 'wall' ? 'Into the wall!' : o.what === 'pond' ? 'Up on the pond\'s stone rim!' : 'Crash!', 'bad'); }
+        if (vn < -1.5) { sfx('clunk'); damageBody(-vn * 0.5, nx, ny, -vn, o.what === 'tree' ? 'post' : o.what === 'car' ? 'car' : o.what === 'fence' ? 'rail' : 'wall', end); if (vn < -6) log(o.what === 'house' ? 'Into the house!' : o.what === 'building' ? 'Into the building!' : o.what === 'barrier' ? 'Into the barrier!' : o.what === 'tree' ? 'Into a tree!' : o.what === 'car' ? 'Into a parked car!' : o.what === 'fence' ? 'Into the fence!' : o.what === 'wall' ? 'Into the wall!' : o.what === 'pond' ? 'Up on the pond\'s stone rim!' : 'Crash!', 'bad'); }
       }
       S.v = vx * c + vy * s; S.vy = -vx * s + vy * c; S.ww = S.v;
     }
@@ -36268,7 +36720,7 @@ function wlHit(c) {
   for (const kp of [-1, 1]) for (const ka of [-1, 1]) {
     const px = S.x + cP * (ucP + kp * eP), py = S.y + sP * (ucP + kp * eP), ax = c.x + cA * ka * eA, ay = c.y + sA * ka * eA;
     const ex = px - ax, ey = py - ay, dd = Math.hypot(ex, ey), pen = rP + rA - dd;
-    if (pen > 0 && (!hit || pen > hit.pen)) hit = {pen, nx: dd > 1e-4 ? ex / dd : -sA, ny: dd > 1e-4 ? ey / dd : cA, px, py};
+    if (pen > 0 && (!hit || pen > hit.pen)) hit = {pen, nx: dd > 1e-4 ? ex / dd : -sA, ny: dd > 1e-4 ? ey / dd : cA, px, py, u: ucP + kp * eP};
   }
   if (!hit) return;
   const mP = CFG.mass + (S.trailerKg || 0), mA = c.kg, kP = mA / (mP + mA), kA = mP / (mP + mA);
@@ -36286,7 +36738,7 @@ function wlHit(c) {
     c.wreck = {vx: nAx, vy: nAy, spin: (c.wreck ? c.wreck.spin : 0) + clamp(-tq / (mA * 1.5) * 0.5, -2.5, 2.5) + (Math.random() - 0.5), t: 6};
   } else c.v = Math.max(0, nAx * c.fx + nAy * c.fy);
   if (closing > 0.8 && c.hit <= 0) {
-    c.hit = 0.6; sfx('clunk'); damageBody(0.6 + closing * 0.4);
+    c.hit = 0.6; sfx('clunk'); damageBody(0.6 + closing * 0.4, hit.nx, hit.ny, closing * 0.75, 'car', hit.u);
     if (closing > 3) { log('You hit another driver.', 'bad'); if (Math.random() < 0.7) setTimeout(() => wlHorn(c.x, c.y, 0.9), 600); }
   }
 }
@@ -36620,7 +37072,7 @@ function tlParkedStep() {
       if (vn < 0) {
         vx -= 1.2 * vn * nx; vy -= 1.2 * vn * ny;
         S.r += clamp(end * (nx * s - ny * c) * vn * 0.12, -1.5, 1.5);
-        if (vn < -1.5) { sfx('clunk'); damageBody(-vn * 0.5); if (vn < -6) log('Into a parked car!', 'bad'); if (vn < -3) wlHorn(o.x, o.y, 0.5); }
+        if (vn < -1.5) { sfx('clunk'); damageBody(-vn * 0.5, nx, ny, -vn, 'car', end); if (vn < -6) log('Into a parked car!', 'bad'); if (vn < -3) wlHorn(o.x, o.y, 0.5); }
       }
       S.v = vx * c + vy * s; S.vy = -vx * s + vy * c; S.ww = S.v;
     }
@@ -37065,7 +37517,7 @@ function cowHitCar(c) {
     const vn = vx * nx + vy * ny;
     if (vn < 0) {
       vx -= 1.15 * vn * nx; vy -= 1.15 * vn * ny;
-      if (vn < -1.5) { sfx('clunk'); damageBody(-vn * 0.3); cowMoo(c, 0); c.st = 'flee'; c.t = 3; c.tx = c.x - nx * 15; c.ty = c.y - ny * 15; if (vn < -5 && !S.cowTold) { S.cowTold = true; log('You hit a cow! It seems fine. Your car, less so.', 'bad'); } }
+      if (vn < -1.5) { sfx('clunk'); damageBody(-vn * 0.3, nx, ny, -vn, 'soft', end); cowMoo(c, 0); c.st = 'flee'; c.t = 3; c.tx = c.x - nx * 15; c.ty = c.y - ny * 15; if (vn < -5 && !S.cowTold) { S.cowTold = true; log('You hit a cow! It seems fine. Your car, less so.', 'bad'); } }
     }
     S.v = vx * cs + vy * sn; S.vy = -vx * sn + vy * cs; S.ww = S.v;
   }
@@ -37397,7 +37849,7 @@ function slampStep() {
       if (vn < 0) {
         vx -= 1.2 * vn * nx; vy -= 1.2 * vn * ny;
         S.r += clamp(end * (nx * s - ny * c) * vn * 0.12, -1.5, 1.5);
-        if (vn < -1.5) { sfx('clunk'); damageBody(-vn * 0.5); if (vn < -6) log('Into a lamp post!', 'bad'); }
+        if (vn < -1.5) { sfx('clunk'); damageBody(-vn * 0.5, nx, ny, -vn, 'post', end); if (vn < -6) log('Into a lamp post!', 'bad'); }
       }
       S.v = vx * c + vy * s; S.vy = -vx * s + vy * c; S.ww = S.v;
     }
@@ -39373,7 +39825,7 @@ function aiHitPlayer(ai, pose) {
   for (const kp of [-1, 1]) for (const ka of [-1, 1]) {
     const px = S.x + cP * (ucP + kp * eP), py = S.y + sP * (ucP + kp * eP), ax = pose.x + cA * (dA.uc + ka * eA), ay = pose.y + sA * (dA.uc + ka * eA);
     const ex = px - ax, ey = py - ay, dd = Math.hypot(ex, ey), pen = rP + rA - dd;
-    if (pen > 0 && (!hit || pen > hit.pen)) hit = {pen, nx: dd > 1e-4 ? ex / dd : -sA, ny: dd > 1e-4 ? ey / dd : cA, px, py};
+    if (pen > 0 && (!hit || pen > hit.pen)) hit = {pen, nx: dd > 1e-4 ? ex / dd : -sA, ny: dd > 1e-4 ? ey / dd : cA, px, py, u: ucP + kp * eP};
   }
   if (!hit) return;
   const mP = CFG.mass + (S.trailerKg || 0), mA = ai.kg, kP = mA / (mP + mA), kA = mP / (mP + mA), tx = pose.dx, ty = pose.dy, lx = -ty, ly = tx;
@@ -39399,7 +39851,7 @@ function aiHitPlayer(ai, pose) {
   if (closing > 0.8 && ai.hit <= 0) {
     if (ai.u > RX.prog - 1.5) RX.hits = (RX.hits || 0) + 1;   // (a clean race pays a bonus in the story; being run into from behind is not your doing)
     RX.hitBy = ai;
-    ai.hit = 0.5; damageBody(0.5 + closing * 0.5); sfx('clunk');
+    ai.hit = 0.5; damageBody(0.5 + closing * 0.5, hit.nx, hit.ny, closing * 0.75, 'car', hit.u); sfx('clunk');
     if (closing > 2) log('Contact with ' + ai.name + '.', 'bad');
   }
 }
@@ -41447,13 +41899,14 @@ function gwDrawSmooth(cam) {
     const g = e.smooth;
     if (!g) continue;
     const m = g.m, sp = m.spec, X = e.X, ws = (X && X.wheelStyle) || null, C = CARS[e.id];
-    const car = e.car, plan = car.body < 85 && C.shape ? damagePlan(C, car.uid, car.body, e.paint) : null;
+    const car = e.car, plan = wearBody(car) < 85 && C.shape ? damagePlan(C, car.uid, wearBody(car), e.paint) : null;
     const dmg = plan && plan.patches.length ? smDmgGpu(e.id, plan) : null;
     const mt = smMatFor(sp, m, e.paint, false, false, plan, dmg, ws && ws.hub, X && X.glass);
     gl.uniform4fv(L.uMc, mt.mc); gl.uniform4fv(L.uMp, mt.mp);
     gl.uniform3f(L.uFx, e.fx, e.fy, 0); gl.uniform3f(L.uRx, -e.fy, e.fx, 0); gl.uniform3f(L.uUx, 0, 0, 1);
     const dz = (X && X.rideDz) || 0, tr = (ws && ws.r) || C.r || 0.3;
     gl.uniform1f(L.uTr, tr);
+    smDent(gl, L, dentState(car.dents, e.id));   // (its crash damage: 143-dents.js)
     gl.uniform1f(L.uWheel, 0); gl.uniform3f(L.uO, e.ox, e.oy, dz);
     bind(g); range(g, m.groups.body);
     if (dmg) { bind(dmg); range(dmg, dmg.m.groups.body); }
@@ -41467,6 +41920,7 @@ function gwDrawSmooth(cam) {
       gl.uniform1f(L.uWheel, 0);
     }
   }
+  smDent(gl, L, null);
 }
 // What the eye is on: a car within 4.5 m (a ray against its footprint and height), or the side door within 2.2 m
 function gwAim() {
@@ -41878,7 +42332,7 @@ function s3WorldStep(dt) {
         const into = -(S.v * (fx * wx + fy * wy));   // speed going into the wall
         if (into > 0) {
           S.v *= Math.max(0, 1 - 1.2 * Math.abs(fx * wx + fy * wy));
-          if (into > 1.5) { sfx('knock'); if (into > 3) damageBody(1 + into * 0.6); }
+          if (into > 1.5) { sfx('knock'); if (into > 1.5) damageBody(into * 0.6, wx, wy, into, 'wall', off); }
           if (into > 6) log('Crunch. That was a building.', 'bad');
         }
       }

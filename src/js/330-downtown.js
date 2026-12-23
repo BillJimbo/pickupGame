@@ -107,7 +107,7 @@ function solidStep(grid) {
       if (vn < 0) {
         vx -= 1.2 * vn * nx; vy -= 1.2 * vn * ny;
         S.r += clamp(end * (nx * s - ny * c) * vn * 0.12, -1.5, 1.5);
-        if (vn < -1.5) { sfx('clunk'); damageBody(-vn * 0.5); if (vn < -6) log(o.what === 'house' ? 'Into the house!' : o.what === 'building' ? 'Into the building!' : o.what === 'barrier' ? 'Into the barrier!' : o.what === 'tree' ? 'Into a tree!' : o.what === 'car' ? 'Into a parked car!' : o.what === 'fence' ? 'Into the fence!' : o.what === 'wall' ? 'Into the wall!' : o.what === 'pond' ? 'Up on the pond\'s stone rim!' : 'Crash!', 'bad'); }
+        if (vn < -1.5) { sfx('clunk'); damageBody(-vn * 0.5, nx, ny, -vn, o.what === 'tree' ? 'post' : o.what === 'car' ? 'car' : o.what === 'fence' ? 'rail' : 'wall', end); if (vn < -6) log(o.what === 'house' ? 'Into the house!' : o.what === 'building' ? 'Into the building!' : o.what === 'barrier' ? 'Into the barrier!' : o.what === 'tree' ? 'Into a tree!' : o.what === 'car' ? 'Into a parked car!' : o.what === 'fence' ? 'Into the fence!' : o.what === 'wall' ? 'Into the wall!' : o.what === 'pond' ? 'Up on the pond\'s stone rim!' : 'Crash!', 'bad'); }
       }
       S.v = vx * c + vy * s; S.vy = -vx * s + vy * c; S.ww = S.v;
     }

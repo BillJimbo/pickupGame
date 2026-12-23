@@ -284,7 +284,7 @@ function s3WorldStep(dt) {
         const into = -(S.v * (fx * wx + fy * wy));   // speed going into the wall
         if (into > 0) {
           S.v *= Math.max(0, 1 - 1.2 * Math.abs(fx * wx + fy * wy));
-          if (into > 1.5) { sfx('knock'); if (into > 3) damageBody(1 + into * 0.6); }
+          if (into > 1.5) { sfx('knock'); if (into > 1.5) damageBody(into * 0.6, wx, wy, into, 'wall', off); }
           if (into > 6) log('Crunch. That was a building.', 'bad');
         }
       }

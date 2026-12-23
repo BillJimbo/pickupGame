@@ -7,12 +7,16 @@ function stall() {
 // Engine damage. Health is shared by everything that hurts an engine: over-revving (a money shift), running hot,
 // old oil, and dropping the clutch in reverse while rolling forward. In the career it is the car's engine condition.
 // At zero the engine is finished: it stops and will not restart.
-// Body damage from contact (career cars): the panels, and so the model and the handling's flex, take the hit
-function damageBody(amount) {
-  if (!CAREER_CAR || amount <= 0) return;
-  const before = CAREER_CAR.body;
-  CAREER_CAR.body = Math.max(0, CAREER_CAR.body - amount);
-  if (Math.floor(before / 10) !== Math.floor(CAREER_CAR.body / 10)) log(`Body damage: ${Math.round(CAREER_CAR.body)}% left.`, 'bad');
+// Body damage from contact: the panels, and so the model and the handling's flex, take the hit. A career car keeps it;
+// any other drive starts straight (S.shell). With a direction (nx, ny: the way the car was pushed, in the world), the
+// closing speed sp, what it hit (kind) and which end of the car touched (ou), the body is dented there (143-dents.js).
+function damageBody(amount, nx, ny, sp, kind, ou) {
+  if (amount <= 0 || SHOWCASE) return;
+  if (sp > 4) amount *= 1 + (sp - 4) / 9;   // (a hard crash costs much more than a few taps: the energy in it)
+  const bends = dentable(CFG.body), before = CAREER_CAR ? CAREER_CAR.body : S.shell ?? 100, now = Math.max(0, before - amount);
+  if (CAREER_CAR) { CAREER_CAR.body = now; if (bends) CAREER_CAR.dentLoss = (CAREER_CAR.dentLoss || 0) + before - now; } else S.shell = now;
+  if (!bends && Math.floor(before / 10) !== Math.floor(now / 10)) log(`Body damage: ${Math.round(now)}% left.`, 'bad');
+  if (bends && nx !== undefined && sp > 1.2) addDent(nx, ny, sp, kind, ou);
 }
 function damageEngine(amount) {
   if (S.dead || amount <= 0) return;
@@ -414,7 +418,7 @@ function ovalWalls(dt) {
   const vn = vx * nx + vy * ny;
   if (vn > 0) {
     vx -= 1.25 * vn * nx; vy -= 1.25 * vn * ny;
-    if (vn > 2) { sfx('clunk'); damageBody(vn * 0.35); S.r *= 0.6; if (vn > 6) log('Into the wall!', 'bad'); }
+    if (vn > 2) { sfx('clunk'); damageBody(vn * 0.35, -nx, -ny, vn, 'wall'); S.r *= 0.6; if (vn > 6) log('Into the wall!', 'bad'); }
   }
   const k = 1 - Math.min(0.5, 0.9 * dt);   // the scrape
   vx *= k; vy *= k;
@@ -472,7 +476,7 @@ function notchRailStep(dt) {
   const vn = vx * nx + vy * ny;
   if (vn > 0) {
     vx -= 1.2 * vn * nx; vy -= 1.2 * vn * ny;
-    if (vn > 1.5) { sfx('clunk'); damageBody(vn * 0.35); S.r *= 0.6; if (vn > 5) log('Into the guard rail!', 'bad'); }
+    if (vn > 1.5) { sfx('clunk'); damageBody(vn * 0.35, -nx, -ny, vn, 'rail'); S.r *= 0.6; if (vn > 5) log('Into the guard rail!', 'bad'); }
   }
   const k = 1 - Math.min(0.5, 0.8 * dt);   // the scrape
   vx *= k; vy *= k;

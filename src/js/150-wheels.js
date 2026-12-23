@@ -144,6 +144,7 @@ function drawModelOf(b, opt) {
   if (top && CARS[top] && CARS[top].topOf === b) { if (CFG.body === b) CFG.body = top; b = top; }
   const night = isNightMap() && !SHOWCASE, C = CARS[b], tun = !night && NIGHT_WORLD && nightTunnelAt(S.x, S.y);
   RIGID = rigidPlane(b);
+  DENT_ON = DRAW_PLAYER && !SHOWCASE ? playerDentState() : null; DENT_DZ = (COSM_DRAW && COSM_DRAW.rideDz) || 0;   // (your own car's crash damage: 143-dents.js)
   if (tun) NIGHT_K = 1;   // (by day in the open world's tunnel: dimmer than out in the sun)
   if (night) NIGHT_K = nightCarLevel(S.x, S.y);   // (Midnight City: the parts darken, and its lamps come on)
   if (SETTINGS.models === 'real' && GLC.rec && smoothDrawCar(b, opt)) { /* recorded: drawn by glsRender with the scenery */ }
@@ -153,7 +154,7 @@ function drawModelOf(b, opt) {
   if (tun) NIGHT_K = null;
   if (night) { NIGHT_K = null; drawCarLights(b); }
   else if (!SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? S.lightsOn || (NIGHT_CAR && NIGHT_CAR.brake) : isDusk() || (NIGHT_CAR && (NIGHT_CAR.brake || NIGHT_CAR.blink)))) drawCarLights(b, true);   // (glowing over the time of day's grade)
-  RIGID = null; COSM_DRAW = null; CFG.body = keepBody;
+  RIGID = null; COSM_DRAW = null; CFG.body = keepBody; DENT_ON = null;
 }
 // The player's car from outside, whichever it is
 function drawPlayerCar() { BODY_PITCH = S.pitch; DRAW_PLAYER = true; LIFT = S.sb ? 0 : S.hz || 0; RIDE = S.sb || null; NIGHT_CAR = {brake: S.brake > 0.1}; drawModelOf(CFG.body); RIDE = null; NIGHT_CAR = null; LIFT = 0; DRAW_PLAYER = false; BODY_PITCH = 0; }

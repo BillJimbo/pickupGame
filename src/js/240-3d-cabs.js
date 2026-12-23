@@ -115,8 +115,10 @@ function drawPickupInterior3D() {
   const K = cabinKit('pickup');
   if (K) { ckDraw(K.far, E, H0, full); }
   // The hood and the cowl in front of the glass
-  B(1.75, 2.62, -0.92, 0.92, 0.42, 1.26, {top: tint(paint, -0.04), back: tint(paint, -0.2), side: tint(paint, -0.12)});
+  const hoodC = {top: tint(paint, -0.04), back: tint(paint, -0.2), side: tint(paint, -0.12)}, dst = playerDentState();
+  if (dst) cabDentBox(dst, E, H0, 1.75, 2.62, -0.92, 0.92, 0.42, 1.26, hoodC); else B(1.75, 2.62, -0.92, 0.92, 0.42, 1.26, hoodC);
   B(1.62, 1.75, -0.92, 0.92, 0.42, 1.28, {top: tint(paint, -0.28), back: tint(paint, -0.3)});
+  if (dst) cabCracks(E, H0, 1.66, 1.32, 1.32, 1.84, 0.84);
   // Outside mirrors, seen past the pillars
   if (full) for (const s of [-1, 1]) B(1.42, 1.5, s > 0 ? 0.95 : -1.08, s > 0 ? 1.08 : -0.95, 1.4, 1.5, {back: '#5e7083', top: '#151310', side: '#151310', front: '#151310'});
   if (K) { ckDraw(K.shell, E, H0, full); ckDraw(K.rear, E, H0, full); }
@@ -224,7 +226,9 @@ function drawCab3D() {
   if (K) ckDraw(K.far, E, H0, full);
   // The nose through the glass, far parts first
   const fr = G.front.slice().sort((a, b) => (b[1] + b[2]) - (a[1] + a[2]));
-  for (const [k, u0, u1, v0, v1, z0, z1] of fr) B(u0, u1, v0, v1, z0, z1, cabPartCols(k, paint));
+  const dst = playerDentState();   // (crumpled in a crash: 143-dents.js)
+  for (const [k, u0, u1, v0, v1, z0, z1] of fr) if (dst && dentReaches(dst, u0, u1, v0, v1, z0, z1)) cabDentBox(dst, E, H0, u0, u1, v0, v1, z0, z1, cabPartCols(k, paint)); else B(u0, u1, v0, v1, z0, z1, cabPartCols(k, paint));
+  if (dst) cabCracks(E, H0, ws, belt + 0.03, rf, top, hw);
   // Outside mirrors on the doors
   if (full) for (const s of [-1, 1]) B(ws - 0.08, ws, s > 0 ? hw : -hw - 0.13, s > 0 ? hw + 0.13 : -hw, belt + 0.04, belt + 0.13,
     {back: '#5e7083', top: '#151310', side: '#151310', front: '#151310'});

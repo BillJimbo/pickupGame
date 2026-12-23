@@ -697,6 +697,7 @@ function draw(dt) {
   }
   if (!SHOWCASE && RACE !== null) addRaceItems(items, dist);
   if (!SHOWCASE && EVT !== null) addEventItems(items, dist);
+  addDebrisItems(items, dist);   // what your car has shed (143)
   if (!SHOWCASE) addNetItems(items, dist);   // online: the other players' cars
   if (!SHOWCASE) addExhaustItems(items, dist);
   if (MAP_KIND === 'suburb' && !glS) addSuburbItems(items, dist);

@@ -763,7 +763,8 @@ function crApplyJob(c, act, ds, free = false) {
     if (act === 'svc') {
       const kind = b.dataset.kind, cost = repairCost(c, kind);
       if (!pay(cost)) return false;
-      if (kind === 'oil') c.oil = 100; else if (kind === 'engine') c.engine = 100; else if (kind === 'body') c.body = 100; else if (kind === 'rust') c.rust = 0;
+      if (kind === 'oil') c.oil = 100; else if (kind === 'engine') c.engine = 100; else if (kind === 'body') { c.body = 100; c.dents = []; c.dentLoss = 0; }   // (beaten out straight)
+      else if (kind === 'rust') c.rust = 0;
       else if (kind === 'fuel') c.fuel = tankFor(r.body); else if (kind === 'tires') c.tread = 100;
     } else if (act === 'paint') {
       const cost = repairCost(c, 'paint'), col = b.dataset.col || null;

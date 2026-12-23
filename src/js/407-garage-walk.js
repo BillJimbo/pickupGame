@@ -573,13 +573,14 @@ function gwDrawSmooth(cam) {
     const g = e.smooth;
     if (!g) continue;
     const m = g.m, sp = m.spec, X = e.X, ws = (X && X.wheelStyle) || null, C = CARS[e.id];
-    const car = e.car, plan = car.body < 85 && C.shape ? damagePlan(C, car.uid, car.body, e.paint) : null;
+    const car = e.car, plan = wearBody(car) < 85 && C.shape ? damagePlan(C, car.uid, wearBody(car), e.paint) : null;
     const dmg = plan && plan.patches.length ? smDmgGpu(e.id, plan) : null;
     const mt = smMatFor(sp, m, e.paint, false, false, plan, dmg, ws && ws.hub, X && X.glass);
     gl.uniform4fv(L.uMc, mt.mc); gl.uniform4fv(L.uMp, mt.mp);
     gl.uniform3f(L.uFx, e.fx, e.fy, 0); gl.uniform3f(L.uRx, -e.fy, e.fx, 0); gl.uniform3f(L.uUx, 0, 0, 1);
     const dz = (X && X.rideDz) || 0, tr = (ws && ws.r) || C.r || 0.3;
     gl.uniform1f(L.uTr, tr);
+    smDent(gl, L, dentState(car.dents, e.id));   // (its crash damage: 143-dents.js)
     gl.uniform1f(L.uWheel, 0); gl.uniform3f(L.uO, e.ox, e.oy, dz);
     bind(g); range(g, m.groups.body);
     if (dmg) { bind(dmg); range(dmg, dmg.m.groups.body); }
@@ -593,6 +594,7 @@ function gwDrawSmooth(cam) {
       gl.uniform1f(L.uWheel, 0);
     }
   }
+  smDent(gl, L, null);
 }
 // What the eye is on: a car within 4.5 m (a ray against its footprint and height), or the side door within 2.2 m
 function gwAim() {

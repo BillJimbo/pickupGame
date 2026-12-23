@@ -181,7 +181,7 @@ function wlHit(c) {
   for (const kp of [-1, 1]) for (const ka of [-1, 1]) {
     const px = S.x + cP * (ucP + kp * eP), py = S.y + sP * (ucP + kp * eP), ax = c.x + cA * ka * eA, ay = c.y + sA * ka * eA;
     const ex = px - ax, ey = py - ay, dd = Math.hypot(ex, ey), pen = rP + rA - dd;
-    if (pen > 0 && (!hit || pen > hit.pen)) hit = {pen, nx: dd > 1e-4 ? ex / dd : -sA, ny: dd > 1e-4 ? ey / dd : cA, px, py};
+    if (pen > 0 && (!hit || pen > hit.pen)) hit = {pen, nx: dd > 1e-4 ? ex / dd : -sA, ny: dd > 1e-4 ? ey / dd : cA, px, py, u: ucP + kp * eP};
   }
   if (!hit) return;
   const mP = CFG.mass + (S.trailerKg || 0), mA = c.kg, kP = mA / (mP + mA), kA = mP / (mP + mA);
@@ -199,7 +199,7 @@ function wlHit(c) {
     c.wreck = {vx: nAx, vy: nAy, spin: (c.wreck ? c.wreck.spin : 0) + clamp(-tq / (mA * 1.5) * 0.5, -2.5, 2.5) + (Math.random() - 0.5), t: 6};
   } else c.v = Math.max(0, nAx * c.fx + nAy * c.fy);
   if (closing > 0.8 && c.hit <= 0) {
-    c.hit = 0.6; sfx('clunk'); damageBody(0.6 + closing * 0.4);
+    c.hit = 0.6; sfx('clunk'); damageBody(0.6 + closing * 0.4, hit.nx, hit.ny, closing * 0.75, 'car', hit.u);
     if (closing > 3) { log('You hit another driver.', 'bad'); if (Math.random() < 0.7) setTimeout(() => wlHorn(c.x, c.y, 0.9), 600); }
   }
 }
@@ -533,7 +533,7 @@ function tlParkedStep() {
       if (vn < 0) {
         vx -= 1.2 * vn * nx; vy -= 1.2 * vn * ny;
         S.r += clamp(end * (nx * s - ny * c) * vn * 0.12, -1.5, 1.5);
-        if (vn < -1.5) { sfx('clunk'); damageBody(-vn * 0.5); if (vn < -6) log('Into a parked car!', 'bad'); if (vn < -3) wlHorn(o.x, o.y, 0.5); }
+        if (vn < -1.5) { sfx('clunk'); damageBody(-vn * 0.5, nx, ny, -vn, 'car', end); if (vn < -6) log('Into a parked car!', 'bad'); if (vn < -3) wlHorn(o.x, o.y, 0.5); }
       }
       S.v = vx * c + vy * s; S.vy = -vx * s + vy * c; S.ww = S.v;
     }

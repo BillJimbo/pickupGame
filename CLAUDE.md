@@ -381,6 +381,17 @@ defaults `CK_ERA`, then the car's line in `CABIN`; the key list is in the commen
 `drawCab3D` (240) draws its groups in order; the faces are built once and cached. Use `ckT`, not `tint`, on colors that
 may already be `rgb(...)`.
 
+### Crash damage (`143-dents.js`, `252-damage-diagram.js`)
+
+Your own car only. Any new thing to crash into calls `damageBody(amount, nx, ny, sp, kind, ou)` (080): (nx, ny) is the way the
+car was pushed in the frame `S` is in, `sp` the closing speed in m/s, `kind` a `DENT_KINDS` name, `ou` which end touched
+(1.55 / -1.55); without a direction it only costs condition. Dents are `[u, v, z, du, dv, depth, ru, rv, rz, scrape]` in the car's
+frame, in `car.dents` (career, story) or `S.dents`. `dentState(list, body)` works out everything else once (shader numbers, broken
+lamps and bumpers, glass, panels) and is cached by the list: after changing a list by hand, `DENT_STATES.delete(list)`.
+**The displacement is written twice and must match**: `dentAt` in JS (boxes, cockpit nose, diagram) and the vertex shader in 203.
+Uniforms go up through `smDent(gl, L, state)`; whoever sets a state must set `null` after, since card pictures, the cockpit and
+the walk-around garage share the program. `damagePlan` (140) is only the wear a car was bought with: pass it `wearBody(car)`.
+
 ### Sun shadows (`225-shadows.js`)
 
 Settings > Shadows (Off / Low / High / Ultra). A shadow map drawn each frame from the sun (`shadowPass`, in `glsRender`

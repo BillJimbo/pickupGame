@@ -479,10 +479,12 @@ function drawCarLights(b, post) {
   };
   const prev = ctx.globalCompositeOperation; if (!post) ctx.globalCompositeOperation = 'lighter';
   if (cs > -0.15 && front) for (const L of s.fronts) {
+    if (DENT_ON && DENT_ON.lampF[s.fronts.indexOf(L)]) continue;   // (smashed)
     const q = at(L);
     glow(q, (0.22 + 1.05 * face) * (0.45 + 0.55 * dark), 255, 238, 200, (0.35 + 0.65 * face) * (0.4 + 0.6 * dark), face > 0.35 && dark > 0.5 ? face * dark : 0);
   }
   if (cs < 0.15 && (tails || o.brake)) for (const L of s.rears) {
+    if (DENT_ON && DENT_ON.lampR[s.rears.indexOf(L)]) continue;
     const q = at(L), br = o.brake ? 1 : 0;
     glow(q, (tails ? 0.42 : 0) * (0.5 + 0.5 * dark) + br * 0.55, 255, 40, 30, Math.min(1, (tails ? 0.75 * (0.4 + 0.6 * dark) : 0) + br * 0.6));
   }
@@ -566,7 +568,9 @@ function drawBeam(x, y, h, front, hv, power, post) {
 function drawHeadBeams(post) {
   if (SHOWCASE || !isDark() || (post && isNightMap())) return;
   const tun = isNightMap() && nightCover(S.x, S.y);
-  if (ownLightsLit()) { const L = lampSpots(CFG.body); drawBeam(S.x, S.y, S.h, L.fr, L.hv, tun ? 1.35 : 1, post); }
+  // (your own beams: thrown from the lamps still working, half as bright with one side smashed, none with both)
+  const D = playerDentState(), out = D ? D.lampF.filter(Boolean).length / D.lampF.length : 0;
+  if (ownLightsLit() && out < 1) { const L = lampSpots(CFG.body); drawBeam(S.x, S.y, S.h, L.fr, L.hv, (tun ? 1.35 : 1) * (1 - 0.6 * out), post); }
   const ntr = () => { for (const t of S.ntr || []) if (!t.wreck && t.d < 90 && t.x !== undefined) drawBeam(t.x, t.y, t.h, 2, 0.7, 0.7, post); };
   if (NIGHT_WORLD) { const R = S.ntr && nightRegion(); if (R) withRegion(R, ntr); } else ntr();   // (in the open world they are in the city's own frame)
   slampPools(post);   // (the open world's street lamps, 366)
@@ -795,13 +799,15 @@ function trafficStep(dt) {
       const c = Math.cos(t.h), sn = Math.sin(t.h), al = dx * c + dy * sn, si = -dx * sn + dy * c;
       if (Math.abs(al) < 4 && Math.abs(si) < 1.9) {
         const tvx = c * t.v, tvy = sn * t.v, rel = Math.hypot(pvx - tvx, pvy - tvy), mp = CFG.mass, mt = 1450, share = mt / (mp + mt);
+        dentFromBox(t.x, t.y, t.h, 2.2, 0.9);
+        const hitN = Math.max(0, -((pvx - tvx) * DN_X + (pvy - tvy) * DN_Y));   // (the closing speed into its side, for the dent)
         // Momentum: your speed goes toward its speed by its share of the weight; a big truck hardly slows
         const along = tvx * pc + tvy * ps;
         S.v += (along - S.v) * Math.min(1, share * 1.15); S.v = Math.max(S.v, -3); S.ww = S.v;
         S.r += clamp((si > 0 ? 1 : -1) * rel * 0.035, -1.3, 1.3);
         S.vy += (si > 0 ? 1 : -1) * Math.min(5, rel * 0.1);
         S.x += (si > 0 ? -sn : sn) * 0.25; S.y += (si > 0 ? c : -c) * 0.25;
-        damageBody(1.5 + rel * 0.28);
+        damageBody(1.5 + rel * 0.28, DN_X, DN_Y, Math.max(hitN, rel * 0.25) * 0.75, 'car', DN_U);
         sfx(rel > 14 ? 'boom' : 'clunk');
         log(rel > 14 ? 'Smashed into traffic!' : 'Clipped traffic.', 'bad');
         const push = (1 - share) * 1.2;
@@ -890,7 +896,7 @@ function nightWalls(dt) {
   const vn = vx * nx + vy * ny;
   if (vn > 0) {
     vx -= 1.25 * vn * nx; vy -= 1.25 * vn * ny;
-    if (vn > 2) { sfx('clunk'); damageBody(vn * 0.3); S.r *= 0.6; if (vn > 6) log('Into the barrier!', 'bad'); }
+    if (vn > 2) { sfx('clunk'); damageBody(vn * 0.3, -nx, -ny, vn, 'wall'); S.r *= 0.6; if (vn > 6) log('Into the barrier!', 'bad'); }
   }
   const k = 1 - Math.min(0.5, 0.9 * dt);
   vx *= k; vy *= k;

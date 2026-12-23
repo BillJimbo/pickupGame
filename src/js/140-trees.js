@@ -171,6 +171,15 @@ function drawBoxNow(cp, u0, u1, v0, v1, z0, z1, side, top, end, lamps) {
     if (!p) return;
     ctx.fillStyle = col; ctx.beginPath(); ctx.arc(p[0], p[1], 0.14 * F / p[2], 0, Math.PI * 2); ctx.fill();
   };
+  if (DENT_ON && !CUR_WHEEL && R && dentReaches(DENT_ON, u0, u1, v0, v1, z0 - DENT_DZ, z1 - DENT_DZ)) {   // (your own car, pushed in here: 143-dents.js)
+    const T = (a, b, c, d, e, f, g, h, i, j, k, l) => seamFill([P(a, b, c), P(d, e, f), P(g, h, i), P(j, k, l)], `rgb(${DQ_R | 0},${DQ_G | 0},${DQ_B | 0})`), t = c => NIGHT_K !== null ? nightTint(c, NIGHT_K) : c, st = DENT_ON, dz = DENT_DZ;
+    if (cu > u1) dentQuad(st, dz, t(end), u1, v0, z0, u1, v1, z0, u1, v1, z1, u1, v0, z1, T, 0.24);
+    if (cu < u0) dentQuad(st, dz, t(end), u0, v0, z0, u0, v1, z0, u0, v1, z1, u0, v0, z1, T, 0.24);
+    if (cv > v1) dentQuad(st, dz, t(side), u0, v1, z0, u1, v1, z0, u1, v1, z1, u0, v1, z1, T, 0.24);
+    if (cv < v0) dentQuad(st, dz, t(side), u0, v0, z0, u1, v0, z0, u1, v0, z1, u0, v0, z1, T, 0.24);
+    if (camZ > z1) dentQuad(st, dz, t(top), u0, v0, z1, u1, v0, z1, u1, v1, z1, u0, v1, z1, T, 0.24);
+    return;
+  }
   if (cu > u1) {
     quad([u1, v0, z0], [u1, v1, z0], [u1, v1, z1], [u1, v0, z1], end);
     if (lamps) { dot(u1, -0.6, 0.6, lamps[0]); dot(u1, 0.6, 0.6, lamps[0]); }
@@ -211,7 +220,7 @@ function drawRamModelRaw() {
   if (!SHOWCASE) shadowUnder(cp, 3.4, 1.45);
   const red = (!SHOWCASE && CFG.paint) || '#9e1b1f', rt = tint(red, 0.1), rb = tint(red, -0.15), chrome = '#c9c9c4', chT = '#e2e2dc', chD = '#9a9a95';
   const tire = ['#2a2724', '#36322e', '#201e1b'];
-  const dmg = handDamage('ram', red), st = dmg ? dmg.step : 0, sag = st >= 2 ? 0.07 : 0;   // a sagging bumper from 70% body
+  const dmg = handDamage('ram', red), st = dmg ? dmg.step : 0, sag = st >= 2 ? 0.07 : 0, D = DENT_ON;   // a sagging bumper from 70% body
   // Tires: singles at the front, duals at the back
   QFIRST = true;
   const W = wheelLook({hub: '#b9b9b4'}), [aF, aR, wst] = wheelTurns('ram', 0.4, 4.05);
@@ -229,9 +238,9 @@ function drawRamModelRaw() {
   drawBox(cp, 3.2, 3.24, -0.07, 0.07, 0.7, 1.5, red, rt, red, null);
   drawBox(cp, 3.2, 3.24, -0.62, 0.62, 1.06, 1.14, red, rt, red, null);
   // Headlamps either side of the grille, and the chrome bumper below
-  for (const s of [-1, 1]) { const smashed = st >= 5 || (st >= 3 && s > 0);   // smashed lamps go dark: the right one first
+  for (const s of [-1, 1]) { const smashed = st >= 5 || (st >= 3 && s > 0) || (D && D.lampF.some((x, i) => x && Math.sign(lampSpots('ram').fronts[i].v) === s));   // smashed lamps go dark: the right one first
     drawBox(cp, 3.18, 3.23, s > 0 ? 0.64 : -0.97, s > 0 ? 0.97 : -0.64, 1.12, 1.4, smashed ? '#2a2724' : '#d9d6cc', smashed ? '#36322e' : '#d9d6cc', smashed ? '#3a3630' : '#fff6d6', null); }
-  if (st < 4) drawBox(cp, 3.2, 3.38, -1.0, 1.0, 0.5 - sag, 0.78 - sag, chrome, chT, chD, null);   // below 40% the front bumper is gone
+  if (st < 4 && !(D && D.bf > 1)) drawBox(cp, 3.2, 3.38, -1.0, 1.0, 0.5 - sag, 0.78 - sag, chrome, chT, chD, null);   // below 40% the front bumper is gone
   // Bed: dark floor, walls and tailgate, with red tail lamps on the back corners
   drawBox(cp, -3.15, -0.65, -0.88, 0.88, 1.1, 1.14, '#2d2a27', '#3a3631', '#2d2a27', null);
   const wall = tint(red, -0.06);
@@ -317,8 +326,8 @@ function drawDamagePatches(cp, plan) {
   QKEY = null;
 }
 // The hand-built Ram: its damage is laid out from its side-view parts list (sideShape, the same boxes)
-const handDamage = (id, paint) => DRAW_PLAYER && !SHOWCASE && CAREER_CAR && CAREER_CAR.body < 85
-  ? damagePlan({body: id, shape: CARS[id].sideShape}, CAREER_CAR.uid, CAREER_CAR.body, paint) : null;
+const handDamage = (id, paint) => DRAW_PLAYER && !SHOWCASE && CAREER_CAR && wearBody(CAREER_CAR) < 85
+  ? damagePlan({body: id, shape: CARS[id].sideShape}, CAREER_CAR.uid, wearBody(CAREER_CAR), paint) : null;
 // A box model's colors by part kind: [side, top, end] for each. Built once per car, paint, window tint (gt) and lamp
 // state (lit: headlamps, tail: tail lamps) and kept (SHAPE_LOOKS), not rebuilt for every car every frame; never changed
 // once made. SHAPE_LEN: a parts list's length, for the shadow.
@@ -388,17 +397,18 @@ function drawShapeModelRaw(car) {
     }
   }
   QFIRST = false;
-  const plan = DRAW_PLAYER && !SHOWCASE && CAREER_CAR && CAREER_CAR.body < 85 && !sh.anim ? damagePlan(car, CAREER_CAR.uid, CAREER_CAR.body, paint) : null;
+  const plan = DRAW_PLAYER && !SHOWCASE && CAREER_CAR && wearBody(CAREER_CAR) < 85 && !sh.anim ? damagePlan(car, CAREER_CAR.uid, wearBody(CAREER_CAR), paint) : null, D = DENT_ON;
   const camV = -(CAMX - cp.x) * cp.hy + (CAMY - cp.y) * cp.hx, camU = (CAMX - cp.x) * cp.hx + (CAMY - cp.y) * cp.hy;   // where the camera is, in the car's frame
   parts.forEach((part, idx) => {
     let [k, u0, u1, v0, v1, z0, z1] = part, c = look[k] || P;
     if (k === 'wc') return;   // (the old flat wheel covers: the round wheels' hubs take sh.hub's color)
     if ((k === 'ks' || DECAL_SIDE[k]) && (v0 + v1) * camV < 0) return;   // side trim and decals lie on the body: only the near side's, drawn after the body
     if (k === 'pl' && camU < u1) return;   // a pop-up's lens: drawn after its housing, and only seen from ahead
+    if (D && D.mods.has(idx) && D.mods.get(idx) === null) return;   // knocked off in a crash (143-dents.js)
     const d = plan && plan.mods.get(idx);
     if (plan && plan.mods.has(idx) && d === null) return;   // fallen off
     if (d && d.box) { [, u0, u1, v0, v1, z0, z1] = d.box; z0 += cdz; z1 += cdz; }   // (a loose part, moved with the body)
-    if (d && d.broken) c = [c[0], c[1], '#3a3630'];   // the lamp lens smashed: dark
+    if ((d && d.broken) || (D && D.mods.has(idx))) c = [c[0], c[1], '#3a3630'];   // the lamp lens smashed: dark
     QKEY = keyOf[k] ?? null;
     drawBox(cp, u0, u1, v0, v1, z0, z1, c[0], c[1], c[2], null);
   });
