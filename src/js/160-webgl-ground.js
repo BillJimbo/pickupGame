@@ -21,7 +21,7 @@ const glFar = () => (isTrailMap() ? 460 : GLT_FAR) * (LOWG() ? 0.7 : 1);
 // (blades and speckle on grass, grain in asphalt, stones in gravel, bits of leaf), scaled per surface by the color
 // texture's alpha (DET_K), plus broad patches at every distance. Baking also works in greener and drier patches of grass,
 // bare earth on steep banks and darker creases, and the far ground fades into the horizon's color (groundFillRgb).
-const GLT_CRISP = {circuit: 1, circuitR: 1, short: 1, shortR: 1, pass: 1, passR: 1, dirt: 2, mx: 2, rally: 2, rallyR: 2, forest: 2, forestR: 2, notch: 3, notchR: 3};
+const GLT_CRISP = {circuit: 1, circuitR: 1, short: 1, shortR: 1, pass: 1, passR: 1, dirt: 2, mx: 2, coyote: 2, rally: 2, rallyR: 2, forest: 2, forestR: 2, notch: 3, notchR: 3};
 const DET_K = {0: 1, 1: 0.45, 2: 0.5, 3: 0.12, 4: 0.12, 5: 0.12, 6: 0.85, 7: 0.9, 8: 0.9, 9: 0.45, 10: 0.5, 11: 0.4, 12: 0.45, 13: 0.45, 14: 0.9, 15: 0.9, 16: 0.45, 17: 0.12, 18: 0.12, 19: 0.95, 20: 0.7};
 // The color beyond the end of the ground (the sky's ground fill), which the far ground fades into
 function groundFillRgb() {
@@ -30,6 +30,7 @@ function groundFillRgb() {
   if (isNightMap()) return [13, 14, 20];
   if (snowing()) return [196, 200, 206];
   if (isPassMap()) return [93, 100, 80];
+  if (MAP_KIND === 'coyote') return [122, 100, 62];
   if (isFallMap()) return [104, 76, 42];
   return [63, 91, 44];
 }
@@ -205,6 +206,7 @@ function groundRgb(wx, wy, flags, sfo) {
   if (isNightMap()) return nightGround(wx, wy, sf);
   if (flags.forest && sf === 0) return forestFloor(wx, wy);
   if (flags.snow) return SNOW_PAL[sf] || SNOW_PAL[0];
+  if (MAP_KIND === 'coyote' && sf === 0) return coyoteGround(wx, wy);
   if (flags.pass) return sf === 0 ? alpineGround(elev(wx, wy), wx, wy) : PASS_PAL[sf] || TERRAIN_PAL[sf];
   return TERRAIN_PAL[sf] || TERRAIN_PAL[0];
 }

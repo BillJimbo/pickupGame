@@ -26,6 +26,7 @@ const WORLD_SPECS = [
   {kind: 'circuit', name: 'Country road circuit', c: [1600, 6300], pad: 60, blend: 200},
   {kind: 'dirt', name: 'Fairground', c: [4520, 4080], pad: 60, blend: 150},   // (by the river north of the Beltway, a short ride from the story's storage unit)
   {kind: 'mx', name: 'Quarry Hill motocross', c: [2700, 3860], pad: 40, blend: 140},   // (across the river from the Fairground)
+  {kind: 'coyote', name: 'Coyote Hills bike park', c: [2600, 7850], pad: 40, blend: 160},   // (where the farms run out into the badlands)
   {kind: 'rally', name: 'Rally stage', c: [1500, 3000], pad: 60, blend: 220},
   {kind: 'pass', name: 'Mountain pass', c: [3000, 1600], pad: 60, blend: 450},
   {kind: 'forest', name: 'Forest stage', c: [5400, 2000], pad: 60, blend: 260},
@@ -73,6 +74,9 @@ const WORLD_LINKS = [
   [{r: 'dirt'}, {r: 'mx'}],   // west over the river from the Fairground
   [{r: 'mx'}, {r: 'rally'}],
   [{r: 'ring'}, {r: 'oval', at: [OVG.x, 330], dir: [0, 1]}],   // east to the speedway's gate (its road comes out through the back-straight stands)
+  [{r: 'circuit'}, {r: 'coyote', at: [30, -4.4], dir: [0, -1]}],   // south from the farms to the bike park
+  [{r: 'coyote', at: [442.4, 211], dir: [1, 0]}, {r: 'trail'}],   // and on through the badlands to the canyon
+  [{r: 'ring'}, {r: 'coyote', at: [342, -4.4], dir: [0, -1]}],   // or over the river from the Beltway's southwest corner
 ];
 { const b = document.querySelector('#mapPick [data-map=world]'); if (b) b.insertAdjacentHTML('afterbegin', mapIcon('world')); }   // (Multiplayer's track button)
 // The land between the places: which kind of country is where (0-1 each), and its height
@@ -473,7 +477,7 @@ function worldBuild() {
     setMap(sp.kind);
     if (!RM.d) buildRoadMap();
     const b = sp.bounds ? sp.bounds() : segBounds(SEGS), box = [b[0] - sp.pad, b[1] - sp.pad, b[2] + sp.pad, b[3] + sp.pad];
-    const rd = sp.kind === 'mx' ? v => 2 * Math.round(v / 2) : Math.round, ox = rd(sp.c[0] - (box[0] + box[2]) / 2), oy = rd(sp.c[1] - (box[1] + box[3]) / 2);   // (the motocross track's 2 m height grid stays on the ground mesh's)
+    const rd = MX_TRACKS[sp.kind] ? v => 2 * Math.round(v / 2) : Math.round, ox = rd(sp.c[0] - (box[0] + box[2]) / 2), oy = rd(sp.c[1] - (box[1] + box[3]) / 2);   // (a motocross track's 2 m height grid stays on the ground mesh's)
     W.regions.push(Object.assign({}, sp, {ox, oy, box: [box[0] + ox, box[1] + oy, box[2] + ox, box[3] + oy], idx: W.regions.length,
       segs: SEGS, route: ROUTE, routeLen: ROUTE_LEN, open: ROUTE_OPEN, rw: CFG.RW, rm: {ox: RM.ox, oy: RM.oy, w: RM.w, h: RM.h, d: RM.d, R: RM.R}, bales: DIRT_BALES,
       flags: {snow: false, pass: sp.kind === 'pass', forest: sp.kind === 'forest' || sp.kind === 'notch', crisp: false, shade: true}}));
@@ -738,8 +742,8 @@ function worldItems(items, dist, glS) {
       const k = R.kind;
       if (k === 'plot') addPlotItems(items, dist);
       if (k === 'lot') addLotItems(items, dist);
-      if (k === 'dirt' || k === 'rally' || k === 'mx') addDirtItems(items, dist);
-      if (k === 'mx') addMxItems(items, dist);
+      if (k === 'dirt' || k === 'rally' || isMxMap(k)) addDirtItems(items, dist);
+      if (isMxMap(k)) addMxItems(items, dist);
       if (k === 'notch') addNotchItems(items, dist);
       if (k === 'oval' && !glS) addOvalItems(items, dist);
       if (k === 'airfield') addAirfieldItems(items, dist);

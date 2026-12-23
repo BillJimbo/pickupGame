@@ -656,6 +656,7 @@ body.studio #cv{cursor:grab}
       <button type="button" data-map="plot">Parking lot</button>
       <button type="button" data-map="dirt">Dirt course</button>
       <button type="button" data-map="mx">Motocross</button>
+      <button type="button" data-map="coyote">Bike park</button>
       <button type="button" data-map="rally">Rally stage</button>
       <button type="button" data-map="oval">Speedway</button>
       <button type="button" data-map="airfield">Airfield</button>
@@ -18308,7 +18309,7 @@ const TRAIL_RIVERS = [
   {w: 8, pts: [[-300, 180], [-60, 180], [60, 160], [200, 180], [330, 130], [450, 150]]}];
 const TRAIL_ZW = 2, TRAIL_FORD = 0.42, TRAIL_RW = 3.4;
 const isTrailMap = () => MAP_KIND === 'trail';
-const isDirtMap = k => k === 'dirt' || k === 'rally' || k === 'rallyR' || k === 'forest' || k === 'forestR' || k === 'trail' || k === 'mx';
+const isDirtMap = k => k === 'dirt' || k === 'rally' || k === 'rallyR' || k === 'forest' || k === 'forestR' || k === 'trail' || k === 'mx' || k === 'coyote';
 const isDirt = () => isDirtMap(MAP_KIND);
 // On loose ground: off the road anywhere but the open lots, or anywhere on the dirt course
 const onDirt = () => MAP_KIND === 'world' && WORLD ? WORLD.dirt : isDirt() || (S.off && !isPlot());   // (the open world remembers it from the last step in the car's region)
@@ -18424,110 +18425,216 @@ const CITY_LINES = townStreets([
 ], 5);
 const CITY_SEGS = townSegs(CITY_LINES);
 const CITY_PLAZA = {x0: 0, y0: 0, x1: 120, y1: 120}, CITY_PARK = {x0: 360, y0: 360, x1: 480, y1: 480};
-/* ---------- Quarry Hill, the motocross track ---------- */
-// A kilometer of packed dirt folded back and forth across a field, built for dirt bikes: tabletops, two doubles, a run of
-// rollers and a bermed turn at the end of every straight. The hills are made of the ground itself: the track is a height
-// grid (2 m, the same spacing as the WebGL ground's mesh, so what you see is what you ride), worked out once from the
-// route. Everything the dirt maps have applies (loose ground, bales, the off-course penalty in races).
+/* ---------- The two motocross tracks: Quarry Hill and Coyote Hills ---------- */
+// Quarry Hill ('mx'): a kilometer of packed dirt folded back and forth across a field, built for dirt bikes: tabletops, two
+// doubles, a run of rollers and a bermed turn at the end of every straight.
+// Coyote Hills ('coyote'): a bike park where the farms run out into the badlands. A 2.1 km course climbs over a ridge three
+// times, with a triple, whoops and jumps twice Quarry Hill's size, round a freeride ground of packed dirt: rows of
+// jumps from small to huge that you can hit in any order and either way, a bowl to carve and a steep hill to climb.
+// The hills are made of the ground itself: each track is a height grid (2 m, the same spacing as the WebGL ground's mesh, so
+// what you see is what you ride), worked out once from the route. Everything the dirt maps have applies (loose ground,
+// bales, the off-course penalty in races).
 const MX_ROUTE = smoothLoop([[50, 0], [100, 0], [150, 0], [190, 8], [208, 32], [196, 58], [165, 66], [110, 64], [60, 62], [34, 72], [28, 94], [44, 112], [80, 114],
   [130, 108], [175, 104], [215, 112], [232, 140], [222, 170], [190, 182], [140, 180], [95, 176], [50, 182], [5, 184], [-32, 172], [-46, 142], [-36, 112], [-44, 80],
   [-62, 50], [-60, 18], [-35, 2], [0, 0]]);
+const COYOTE_ROUTE = smoothLoop([[60, 0], [130, 0], [200, 0], [270, 0], [340, 0], [395, 6], [428, 30], [436, 66], [420, 98], [388, 112], [374, 136], [388, 160], [420, 172], [438, 196], [438, 226],
+  [418, 252], [376, 264], [300, 262], [236, 262], [196, 270], [178, 295], [192, 321], [230, 330], [300, 330], [360, 330], [408, 337], [430, 364], [414, 393], [370, 401], [300, 401],
+  [230, 401], [160, 401], [110, 391], [84, 362], [80, 322], [64, 286], [32, 262], [10, 236], [16, 206], [46, 186], [60, 158], [46, 130], [12, 112], [-16, 88], [-28, 52], [-20, 18], [8, 1]]);
 const MX_RW = 4.6;
-const isMxMap = () => MAP_KIND === 'mx';
-// The jumps, each placed by a spot on the track (its middle). table: up, a flat top, down. double: a lip, a gap and a
-// landing; come up short and you drop into the gap. rollers: n low humps. h: height, up: the ramp's length, top: the flat
-// (or the gap), down: the landing
-const MX_JUMPS = [
-  {at: [112, 0], kind: 'table', h: 1.7, up: 9, top: 9, down: 12},
-  {at: [112, 64], kind: 'double', h: 1.8, up: 9, top: 11, down: 12},
-  {at: [88, 114], kind: 'rollers', h: 0.75, n: 5, len: 9},
-  {at: [160, 105], kind: 'table', h: 1.5, up: 8, top: 5, down: 11},
-  {at: [146, 180], kind: 'table', h: 2.5, up: 10, top: 14, down: 15},
-  {at: [48, 182], kind: 'double', h: 2.0, up: 10, top: 12, down: 13},
-  {at: [-40, 98], kind: 'rollers', h: 0.6, n: 3, len: 10}
-];
-let MX_H = null;
-const mxBase = (x, y) => 1.6 * Math.sin(x / 95 + 0.5) * Math.cos(y / 80) + 0.8 * Math.sin((x + y) / 60);
+// The jumps on the courses, each placed by a spot on the track (its middle). table: up, a flat top, down. double: a lip, a
+// gap and a landing; come up short and you drop into the gap. triple: a lip, a peak in the middle and a landing. rollers:
+// n low humps, each len long. h: height, up: the ramp's length, top: the flat (or the gap), down: the landing
+const MX_TRACKS = {
+  mx: {route: MX_ROUTE, base: (x, y) => 1.6 * Math.sin(x / 95 + 0.5) * Math.cos(y / 80) + 0.8 * Math.sin((x + y) / 60), arch: '#c6262e', jumps: [
+    {at: [112, 0], kind: 'table', h: 1.7, up: 9, top: 9, down: 12},
+    {at: [112, 64], kind: 'double', h: 1.8, up: 9, top: 11, down: 12},
+    {at: [88, 114], kind: 'rollers', h: 0.75, n: 5, len: 9},
+    {at: [160, 105], kind: 'table', h: 1.5, up: 8, top: 5, down: 11},
+    {at: [146, 180], kind: 'table', h: 2.5, up: 10, top: 14, down: 15},
+    {at: [48, 182], kind: 'double', h: 2.0, up: 10, top: 12, down: 13},
+    {at: [-40, 98], kind: 'rollers', h: 0.6, n: 3, len: 10}]},
+  // (the ridge runs north to south down x 300, 10 m high where the course's middle leg goes over it)
+  coyote: {route: COYOTE_ROUTE, arch: '#d8862a', base: (x, y) => {
+    const e = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+    return 1.5 * Math.sin(x / 110) * Math.cos(y / 95) + 10 * Math.exp(-(((x - 300) / 54) ** 2)) * e(228, 322, y) * (1 - e(345, 470, y));
+  }, jumps: [
+    {at: [146, 0], kind: 'table', h: 2.2, up: 11, top: 14, down: 20},
+    {at: [240, 0], kind: 'triple', h: 2.3, up: 12, top: 30, down: 21},
+    {at: [246, 262], kind: 'double', h: 2.0, up: 11, top: 17, down: 18},
+    {at: [372, 331], kind: 'rollers', h: 0.5, n: 5, len: 7},
+    {at: [362, 401], kind: 'table', h: 1.8, up: 10, top: 8, down: 12},
+    {at: [196, 401], kind: 'table', h: 3.4, up: 15, top: 23, down: 26},
+    {at: [82, 340], kind: 'rollers', h: 0.7, n: 4, len: 9}],
+    // The freeride ground: its edge, and its rows of jumps, each a strip along x at y, 2 x hw wide. The same ramp faces both
+    // ways, so every row can be ridden in either direction
+    park: {x0: 104, x1: 344, y0: 52, y1: 226}, rows: [
+      {y: 68, hw: 3.6, J: [140, 172, 204, 236, 268, 300].map(x => ({x, kind: 'both', h: 0.9, up: 6, top: 4}))},
+      {y: 90, hw: 3.8, J: [150, 198, 246, 294].map((x, i) => i % 2 ? {x, kind: 'pair', h: 1.8, up: 9, top: 10} : {x, kind: 'both', h: 1.8, up: 9, top: 8})},
+      {y: 114, hw: 4.2, J: [{x: 166, kind: 'both', h: 3, up: 13, top: 14}, {x: 256, kind: 'pair', h: 3, up: 13, top: 16}]},
+      {y: 142, hw: 5, J: [{x: 222, kind: 'pair', h: 4.4, up: 18, top: 26}]}],
+    bowl: {x: 160, y: 192, r: 23, d: 2.6, rim: 1.4}, hill: {x: 286, y: 188, r: 25, h: 9, flat: 4}}
+};
+const isMxMap = k => !!MX_TRACKS[k || MAP_KIND];
+// Is a spot on Coyote Hills' freeride ground (in the track's own coordinates)? Packed dirt, never off the course
+const coyotePark = (x, y, m = 0) => { const P = MX_TRACKS.coyote.park; return x > P.x0 - m && x < P.x1 + m && y > P.y0 - m && y < P.y1 + m; };
+const mxSm = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
 // One jump's height at d meters from its middle along the track
 function mxJumpZ(J, d) {
-  const e = t => t * t * (3 - 2 * t);
   if (J.kind === 'rollers') { const W = J.n * J.len, p = d + W / 2; return p < 0 || p > W ? 0 : J.h * (0.5 - 0.5 * Math.cos(p / J.len * 2 * Math.PI)); }
+  const lip = t => J.h * (0.45 * t + 0.55 * t * t);   // (the ramp steepens toward the lip like a dug one, so it throws you)
+  if (J.kind === 'both' || J.kind === 'pair') {   // the same from either side: a tabletop, or two ramps with a gap between
+    const a = Math.abs(d) - J.top / 2;
+    if (a >= J.up) return 0;
+    if (a > 0) return lip(1 - a / J.up);
+    return J.kind === 'pair' ? J.h * (1 - 0.8 * Math.cos(Math.PI * d / J.top)) : J.h;
+  }
   const p = d + J.top / 2;   // from the lip
   if (p < -J.up || p > J.top + J.down) return 0;
-  // (the ramp steepens toward the lip like a dug one, so it throws you; the landing falls away evenly)
-  if (p < 0) { const t = 1 + p / J.up; return J.h * (0.45 * t + 0.55 * t * t); }
-  if (p > J.top) return J.h * (1 - e((p - J.top) / J.down) * 0.4 - (p - J.top) / J.down * 0.6);
-  return J.kind === 'double' ? J.h * (1 - 0.72 * Math.sin(Math.PI * p / J.top)) : J.h;
+  if (p < 0) return lip(1 + p / J.up);
+  // (the landing falls away evenly)
+  if (p > J.top) return J.h * (1 - mxSm((p - J.top) / J.down) * 0.4 - (p - J.top) / J.down * 0.6);
+  return J.kind === 'double' ? J.h * (1 - 0.72 * Math.sin(Math.PI * p / J.top)) : J.kind === 'triple' ? J.h * (1 - 0.62 * Math.sin(2 * Math.PI * p / J.top) ** 2) : J.h;
 }
-function mxBuild() {
-  const P = MX_ROUTE, n = P.length, seg = []; let L = 0;
+// The freeride ground's shape at a spot, over the land
+function mxParkZ(T, x, y) {
+  let z = 0;
+  for (const R of T.rows) {
+    const o = Math.abs(y - R.y) - R.hw; if (o > 4) continue;
+    const side = 1 - mxSm(o / 4);
+    for (const J of R.J) z = Math.max(z, mxJumpZ(J, x - J.x) * side);
+  }
+  const B = T.bowl, rb = Math.hypot(x - B.x, y - B.y), H = T.hill, rh = Math.hypot(x - H.x, y - H.y);
+  if (rb < B.r + 7) z += rb < B.r ? (B.d + B.rim) * (rb / B.r) ** 3 - B.d : B.rim * (1 - mxSm((rb - B.r) / 7));   // (steeper toward its raised rim)
+  if (rh < H.r) z += H.h * (rh < H.flat ? 1 : 1 - mxSm((rh - H.flat) / (H.r - H.flat)));
+  return z;
+}
+function mxBuild(T) {
+  const P = T.route, n = P.length, seg = []; let L = 0;
   for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n], len = Math.hypot(b[0] - a[0], b[1] - a[1]); seg.push({ax: a[0], ay: a[1], dx: (b[0] - a[0]) / len, dy: (b[1] - a[1]) / len, len, u: L}); L += len; }
   const near = (x, y) => {
-    let best = null;
-    for (const g of seg) {
-      const t = Math.max(0, Math.min(g.len, (x - g.ax) * g.dx + (y - g.ay) * g.dy)), px = x - g.ax - g.dx * t, py = y - g.ay - g.dy * t, d = Math.hypot(px, py);
-      if (!best || d < best.d) best = {d, u: g.u + t, o: Math.sign(-px * g.dy + py * g.dx) * d};   // (o: + to the right of the way you ride)
-    }
-    return best;
+    let bd = 1e9, bu = 0;
+    for (const g of seg) { const t = Math.max(0, Math.min(g.len, (x - g.ax) * g.dx + (y - g.ay) * g.dy)), d = Math.hypot(x - g.ax - g.dx * t, y - g.ay - g.dy * t); if (d < bd) { bd = d; bu = g.u + t; } }
+    return bu;
   };
   const wrap = d => ((d + L / 2) % L + L) % L - L / 2;
-  const js = MX_JUMPS.map(J => Object.assign({u0: near(J.at[0], J.at[1]).u}, J));
+  const js = T.jumps.map(J => Object.assign({u0: near(J.at[0], J.at[1])}, J));
   // How hard the track bends (+ right) every 2 m, over 16 m and smoothed, for the berms
   const nk = Math.ceil(L / 2), head = u => { u = (u % L + L) % L; const g = seg.find(q => u < q.u + q.len) || seg[n - 1]; return Math.atan2(g.dy, g.dx); };
-  let k = new Float32Array(nk);
+  const k = new Float32Array(nk);
   for (let i = 0; i < nk; i++) { let d = head(i * 2 + 8) - head(i * 2 - 8); while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; k[i] = d / 16; }
   const ks = k.map((_, i) => { let s = 0; for (let j = -3; j <= 3; j++) s += k[(i + j + nk) % nk]; return s / 7; });
   const xs = P.map(p => p[0]), ys = P.map(p => p[1]), m = 18, S2 = 2;
   const x0 = Math.floor((Math.min(...xs) - m) / S2) * S2, y0 = Math.floor((Math.min(...ys) - m) / S2) * S2, w = Math.ceil((Math.max(...xs) + m - x0) / S2) + 1, h = Math.ceil((Math.max(...ys) + m - y0) / S2) + 1;
-  const z = new Float32Array(w * h), berm = new Float32Array(w * h), sm = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    const x = x0 + i * S2, y = y0 + j * S2, q = near(x, y);
-    let v = mxBase(x, y);
-    if (q.d < 16) {
-      const side = 1 - sm((q.d - MX_RW - 0.6) / 6);   // full height across the track, banked down over 6 m beside it
-      let jz = 0; for (const J of js) jz = Math.max(jz, mxJumpZ(J, wrap(q.u - J.u0)));
-      const kk = ks[Math.floor(q.u / 2) % nk], b = sm((Math.abs(kk) - 0.012) / 0.028), out = -Math.sign(kk) * q.o;   // (out: meters toward the outside of the bend)
-      const bz = b * 1.25 * sm((out - 0.4) / (MX_RW - 0.2)) * (1 - sm((out - MX_RW - 1.2) / 5));
-      v += jz * side + bz; berm[j * w + i] = b * sm((out - 0.2) / 3) * side;
+  const z = new Float32Array(w * h), berm = new Float32Array(w * h), sm = mxSm;
+  // Each cell's nearest spot on the track, if within 16 m: its distance, how far along, and its side (+ to the right of the way you ride)
+  const D = new Float32Array(w * h).fill(1e9), U = new Float32Array(w * h), O = new Float32Array(w * h);
+  for (const g of seg) {
+    const bx = g.ax + g.dx * g.len, by = g.ay + g.dy * g.len;
+    const i0 = Math.max(0, Math.floor((Math.min(g.ax, bx) - 16 - x0) / S2)), i1 = Math.min(w - 1, Math.ceil((Math.max(g.ax, bx) + 16 - x0) / S2)), j0 = Math.max(0, Math.floor((Math.min(g.ay, by) - 16 - y0) / S2)), j1 = Math.min(h - 1, Math.ceil((Math.max(g.ay, by) + 16 - y0) / S2));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const x = x0 + i * S2 - g.ax, y = y0 + j * S2 - g.ay, t = Math.max(0, Math.min(g.len, x * g.dx + y * g.dy)), px = x - g.dx * t, py = y - g.dy * t, d = Math.hypot(px, py), c = j * w + i;
+      if (d < D[c]) { D[c] = d; U[c] = g.u + t; O[c] = Math.sign(-px * g.dy + py * g.dx) * d; }
     }
-    z[j * w + i] = v;
   }
-  return (MX_H = {x0, y0, w, h, z, berm, L, jumps: js, seg});
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const x = x0 + i * S2, y = y0 + j * S2, c = j * w + i, d = D[c];
+    let v = T.base(x, y);
+    if (T.park) v += mxParkZ(T, x, y);
+    if (d < 16) {
+      const side = 1 - sm((d - MX_RW - 0.6) / 6);   // full height across the track, banked down over 6 m beside it
+      let jz = 0; for (const J of js) jz = Math.max(jz, mxJumpZ(J, wrap(U[c] - J.u0)));
+      const kk = ks[Math.floor(U[c] / 2) % nk], b = sm((Math.abs(kk) - 0.012) / 0.028), out = -Math.sign(kk) * O[c];   // (out: meters toward the outside of the bend)
+      const bz = b * 1.25 * sm((out - 0.4) / (MX_RW - 0.2)) * (1 - sm((out - MX_RW - 1.2) / 5));
+      v += jz * side + bz; berm[c] = b * sm((out - 0.2) / 3) * side;
+    }
+    z[c] = v;
+  }
+  return (T.H = {x0, y0, w, h, z, berm, L, jumps: js, seg});
 }
-function mxGrid(A, x, y, off) {
-  const G = MX_H, fx = (x - G.x0) / 2, fy = (y - G.y0) / 2;
+function mxGrid(G, A, x, y, off) {
+  const fx = (x - G.x0) / 2, fy = (y - G.y0) / 2;
   if (!(fx >= 0 && fy >= 0 && fx < G.w - 1 && fy < G.h - 1)) return off;
   const i = fx | 0, j = fy | 0, tx = fx - i, ty = fy - j, k = j * G.w + i;
   return (A[k] * (1 - tx) + A[k + 1] * tx) * (1 - ty) + (A[k + G.w] * (1 - tx) + A[k + G.w + 1] * tx) * ty;
 }
-function mxElev(x, y) {
-  if (!MX_H) mxBuild();
-  const v = mxGrid(MX_H.z, x, y, NaN);
-  return v === v ? v : mxBase(x, y);
+function mxElev(x, y, K) {
+  const T = MX_TRACKS[K], G = T.H || mxBuild(T), v = mxGrid(G, G.z, x, y, NaN);
+  return v === v ? v : T.base(x, y);
 }
 // How far up a berm you are (0-1): it leans the ground into the bend, so the tires hold more
-const mxBerm = (x, y) => { if (!MX_H) mxBuild(); return mxGrid(MX_H.berm, x, y, 0); };
-// What stands round it: a finish arch over the line, a start gate's rail behind it, flags at every lip and banners along
-// the start straight (colors only, no names of anything real)
+const mxBerm = (x, y) => { const T = MX_TRACKS[MAP_KIND], G = T.H || mxBuild(T); return mxGrid(G, G.berm, x, y, 0); };
+// Coyote Hills' ground: dry farm grass at its north end going to red badland dirt at the south, worn down to packed dirt all
+// over the freeride ground, darker on the jumps' faces where the bikes dig in
+function coyoteGround(x, y) {
+  const n = 0.5 + 0.28 * Math.sin(x / 23 + y / 41) + 0.22 * Math.sin(x / 9 - y / 13 + 2), k = mxSm((y + 60 + 70 * n) / 420);
+  let r = 118 + (166 - 118) * k + 14 * (n - 0.5), g = 116 + (118 - 116) * k + 14 * (n - 0.5), b = 62 + (80 - 62) * k + 8 * (n - 0.5);
+  const P = MX_TRACKS.coyote.park, e = Math.min(x - P.x0, P.x1 - x, y - P.y0, P.y1 - y) + 5 * (n - 0.5);
+  if (e > -3) {
+    const t = mxSm((e + 3) / 6), z = mxParkZ(MX_TRACKS.coyote, x, y), v = 1 - 0.1 * Math.min(1, Math.abs(z) / 1.5) + 0.07 * Math.sin(x / 7 + 2 * Math.sin(y / 11)) * Math.sin(y / 9 + 1);
+    r += (158 * v - r) * t; g += (116 * v - g) * t; b += (78 * v - b) * t;
+  }
+  return [r, g, b];
+}
+// What stands round Coyote Hills, in the track's coordinates: the riders' trucks and canopies along the start straight, two
+// stands and the scoring tower, all solid (330's townSolids). A truck: the car, its paint, and a bike on a stand beside it
+const COYOTE_PITS = [['f15077', '#3b5a78', 'cr500'], ['hilux81', '#c9b48a', 'yz250'], ['hilux86', null, 'kx250'], ['pickup', '#8a2a24', 'elsinore'], ['tacoma98', '#2f5a3a', 'ktm450']]
+  .map(([body, paint, bike], i) => ({body, paint, bike, x: 92 + i * 15, y: -23, h: 1.75 + (i % 2) * 0.14, tent: ['#c6262e', '#2a5aa8', '#e8c21e', '#3fae2a', '#ee6a12'][i]}));
+const COYOTE_BLDS = [{kind: 'stand', x: 196, y: -17, w: 26}, {kind: 'stand', x: 232, y: -17, w: 26}, {kind: 'tower', x: 60, y: -14}];
+function coyoteSolids(put) {
+  for (const q of COYOTE_PITS) {
+    put({x: q.x, y: q.y, hx: Math.cos(q.h), hy: Math.sin(q.h), rects: [[-2.4, 2.4, -0.95, 0.95]], what: 'car'});
+    for (const s of [-1, 1]) for (const t of [-1, 1]) put({x: q.x + 6.8 + s * 1.7, y: q.y + t * 1.7, r: 0.06, what: 'post'});
+  }
+  for (const b of COYOTE_BLDS) put({x: b.x, y: b.y, hx: 1, hy: 0, rects: [b.kind === 'stand' ? [-b.w / 2, b.w / 2, -3, 2.4] : [-1.6, 1.6, -1.6, 1.6]], what: 'stand'});
+}
+// What stands round either track: a finish arch over the line, a start gate's rail behind it, flags at every lip and
+// banners along the start straight (colors only, no names of anything real)
 function addMxItems(items, dist) {
-  if (!MX_H) mxBuild();
-  const L = ROUTE_LEN, put = (u, o, reach, fn) => {
-    const p = roadside(((u % L) + L) % L, o), d = dist(p.x, p.y);
-    if (d < reach && !hiddenByTerrain(p.x, p.y)) glcItem(items, d, p.x, p.y, () => fn({x: p.x, y: p.y, hx: p.dx, hy: p.dy}));
+  const T = MX_TRACKS[MAP_KIND], G = T.H || mxBuild(T), coyote = MAP_KIND === 'coyote';
+  const L = ROUTE_LEN, at = (x, y, h, reach, fn) => {
+    const d = dist(x, y);
+    if (d < reach && !hiddenByTerrain(x, y)) glcItem(items, d, x, y, () => fn({x, y, hx: Math.cos(h), hy: Math.sin(h)}));
   };
+  const put = (u, o, reach, fn) => { const p = roadside(((u % L) + L) % L, o); at(p.x, p.y, Math.atan2(p.dy, p.dx), reach, fn); };
   const box = (b, u0, u1, v0, v1, z0, z1, c) => drawBox(b, u0, u1, v0, v1, z0, z1, c, tint(c, 0.12), tint(c, -0.14), null);
   put(0, 0, 260, b => {
     const w = MX_RW + 0.9;
-    for (const s of [-1, 1]) box(b, -0.25, 0.25, s * w - 0.25, s * w + 0.25, 0, 4.6, '#c6262e');
-    box(b, -0.2, 0.2, -w - 0.25, w + 0.25, 4.6, 5.7, '#c6262e');
+    for (const s of [-1, 1]) box(b, -0.25, 0.25, s * w - 0.25, s * w + 0.25, 0, 4.6, T.arch);
+    box(b, -0.2, 0.2, -w - 0.25, w + 0.25, 4.6, 5.7, T.arch);
     for (let k = 0; k < 10; k++) for (let r = 0; r < 2; r++) { const v0 = -w + 0.4 + k * (2 * w - 0.8) / 10; box(b, -0.24, 0.24, v0, v0 + (2 * w - 0.8) / 10, 4.75 + r * 0.4, 5.15 + r * 0.4, (k + r) % 2 ? '#161616' : '#f0f0ea'); }
   });
-  for (const J of MX_H.jumps) {
+  const flag = (b, c) => { box(b, -0.03, 0.03, -0.03, 0.03, 0, 2.6, '#e8e4da'); box(b, -0.7, -0.03, -0.02, 0.02, 1.8, 2.55, c); };
+  for (const J of G.jumps) {
     if (J.kind === 'rollers') continue;
-    for (const s of [-1, 1]) put(J.u0 - J.top / 2, s * (MX_RW + 1), 170, b => { box(b, -0.03, 0.03, -0.03, 0.03, 0, 2.6, '#e8e4da'); box(b, -0.7, -0.03, -0.02, 0.02, 1.8, 2.55, s > 0 ? '#e8c21e' : '#ee6a12'); });
+    for (const s of [-1, 1]) put(J.u0 - J.top / 2, s * (MX_RW + 1), 170, b => flag(b, s > 0 ? '#e8c21e' : '#ee6a12'));
   }
   const cols = ['#2a5aa8', '#e8c21e', '#c6262e', '#f0f0ea', '#3fae2a'];
   for (let k = 0; k < 14; k++) for (const s of [-1, 1]) put(14 + k * 4.2, s * (MX_RW + 1.9), 150, b => { box(b, -2, 2, -0.04, 0.04, 0.1, 0.95, cols[(k + (s > 0 ? 2 : 0)) % 5]); box(b, -1.2, 1.2, -0.06, 0.06, 0.42, 0.62, (k + (s > 0 ? 2 : 0)) % 5 === 3 ? '#161616' : '#f0f0ea'); });
+  if (!coyote) return;
+  // The freeride rows: a flag each side of both lips, green for the small row up to black for the huge one
+  T.rows.forEach((R, i) => { for (const J of R.J) for (const s of [-1, 1]) for (const e of [-1, 1]) at(J.x + s * J.top / 2, R.y + e * (R.hw + 0.7), 0, 150, b => flag(b, ['#3fae2a', '#2a5aa8', '#c6262e', '#161616'][i])); });
+  at(T.hill.x, T.hill.y, 0, 260, b => { box(b, -0.05, 0.05, -0.05, 0.05, 0, 5, '#e8e4da'); box(b, -1.5, -0.05, -0.03, 0.03, 3.9, 4.9, T.arch); });   // (a flag to climb to)
+  for (const q of COYOTE_PITS) {
+    at(q.x, q.y, q.h, 170, () => { PARKED_CAR = true; drawOther(q.body, q.x, q.y, q.h, q.paint || CARS[q.body].paint || ROSTER.find(r => r.body === q.body).paint); PARKED_CAR = false; });
+    at(q.x + 6.8, q.y, 0, 170, b => {   // the canopy, with the tool bench under it
+      for (const u of [-1.7, 1.7]) for (const v of [-1.7, 1.7]) box(b, u - 0.03, u + 0.03, v - 0.03, v + 0.03, 0, 2.3, '#c9ccd0');
+      box(b, -1.8, 1.8, -1.8, 1.8, 2.3, 2.45, q.tent); box(b, -1.1, 1.1, -1.1, 1.1, 2.45, 2.75, q.tent); box(b, -1.2, 1.2, -1.6, -1.1, 0, 0.8, '#6b6e72');
+    });
+    at(q.x + 6.8, q.y + 0.5, 0.5, 110, () => { PARKED_CAR = 'empty'; drawOther(q.bike, q.x + 6.8, q.y + 0.5, 0.5, CARS[q.bike].paint || ROSTER.find(r => r.body === q.bike).paint); PARKED_CAR = false; });
+  }
+  for (const q of COYOTE_BLDS) at(q.x, q.y, 0, 260, b => {
+    if (q.kind === 'tower') {   // the scoring tower: four legs, a box with a window band, a roof
+      for (const u of [-1.4, 1.4]) for (const v of [-1.4, 1.4]) box(b, u - 0.1, u + 0.1, v - 0.1, v + 0.1, 0, 3.4, '#8a5a32');
+      box(b, -1.6, 1.6, -1.6, 1.6, 3.4, 4.3, '#d8862a'); box(b, -1.5, 1.5, -1.5, 1.5, 4.3, 5.2, '#28323c'); box(b, -1.9, 1.9, -1.9, 1.9, 5.2, 5.4, '#f0f0ea');
+      return;
+    }
+    for (let r = 0; r < 5; r++) box(b, -q.w / 2, q.w / 2, 2.4 - (r + 1) * 1.05, 2.4 - r * 1.05, 0, 0.45 + r * 0.42, r % 2 ? '#a8acb0' : '#b8bcc0');   // five aluminum rows
+    if (LOWG() || isDark() || dist(q.x, q.y) > 130) return;
+    for (let k = 0; k < 34; k++) {   // people on them, about one seat in three (the same ones every time)
+      const r = k % 5, u = -q.w / 2 + 0.8 + (k * 7.31 + q.x) % (q.w - 1.6), v = 1.9 - r * 1.05, z = 0.45 + r * 0.42;
+      box(b, u - 0.2, u + 0.2, v - 0.15, v + 0.15, z, z + 0.62, cols[(k * 3 + r) % 5]); box(b, u - 0.1, u + 0.1, v - 0.1, v + 0.1, z + 0.62, z + 0.86, k % 3 ? '#d9a88a' : '#8a5a3e');
+    }
+  });
 }
 /* ---------- Willow Bend: a winding subdivision ---------- */
 // A newer suburb, laid out the way real subdivisions are: a loop road (Willow Bend Dr) with a street across the middle
@@ -18598,10 +18705,10 @@ function setMap(kind) {
   if (kind === 'world') { worldEnter(); return; }
   MAP_KIND = kind;
   ROUTE_OPEN = OPEN_MAPS.includes(kind);
-  CFG.RW = kind === 'notch' || kind === 'notchR' ? 3.3 : kind === 'trail' ? 3.4 : kind === 'mx' ? MX_RW : kind === 'night' || kind === 'nightR' || kind === 'freeway' || kind === 'freewayR' ? 7.5 : kind === 'forest' || kind === 'forestR' ? 3.6 : kind === 'suburb' || kind === 'willow' || kind === 'rally' || kind === 'rallyR' || kind === 'pass' || kind === 'passR' ? 4 : isFlatMap(kind) ? 6 : 5;   // narrow streets and mountain roads, a wide speedway and airfield
+  CFG.RW = kind === 'notch' || kind === 'notchR' ? 3.3 : kind === 'trail' ? 3.4 : isMxMap(kind) ? MX_RW : kind === 'night' || kind === 'nightR' || kind === 'freeway' || kind === 'freewayR' ? 7.5 : kind === 'forest' || kind === 'forestR' ? 3.6 : kind === 'suburb' || kind === 'willow' || kind === 'rally' || kind === 'rallyR' || kind === 'pass' || kind === 'passR' ? 4 : isFlatMap(kind) ? 6 : 5;   // narrow streets and mountain roads, a wide speedway and airfield
   if (isNightMap()) useNightLayout(kind === 'freeway' || kind === 'freewayR');
   if (kind === 'suburb' || kind === 'city' || kind === 'willow') buildNetwork(kind === 'city' ? CITY_SEGS : kind === 'willow' ? WB_SEGS : SUBURB_SEGS);
-  else buildRoute(kind === 'notch' ? NOTCH_ROUTE : kind === 'notchR' ? NOTCH_ROUTE.slice().reverse() : kind === 'trail' ? TRAIL_ROUTE : kind === 'mx' ? MX_ROUTE : kind === 'night' || kind === 'freeway' ? NIGHT_ROUTE : kind === 'nightR' || kind === 'freewayR' ? reversed(NIGHT_ROUTE) : kind === 'lot' ? LOT_ROUTE : kind === 'strip' ? STRIP_ROUTE
+  else buildRoute(kind === 'notch' ? NOTCH_ROUTE : kind === 'notchR' ? NOTCH_ROUTE.slice().reverse() : kind === 'trail' ? TRAIL_ROUTE : isMxMap(kind) ? MX_TRACKS[kind].route : kind === 'night' || kind === 'freeway' ? NIGHT_ROUTE : kind === 'nightR' || kind === 'freewayR' ? reversed(NIGHT_ROUTE) : kind === 'lot' ? LOT_ROUTE : kind === 'strip' ? STRIP_ROUTE
     : kind === 'circuitR' ? reversed(CIRCUIT_ROUTE) : kind === 'short' ? SHORT_ROUTE : kind === 'shortR' ? reversed(SHORT_ROUTE)
     : kind === 'plot' ? PLOT_ROUTE : kind === 'plotR' ? reversed(PLOT_ROUTE) : kind === 'dirt' ? DIRT_ROUTE : kind === 'rally' ? RALLY_ROUTE : kind === 'rallyR' ? reversed(RALLY_ROUTE) : kind === 'forest' ? FOREST_ROUTE : kind === 'forestR' ? reversed(FOREST_ROUTE) : kind === 'oval' ? OVAL_ROUTE : kind === 'ovalR' ? reversed(OVAL_ROUTE)
     : kind === 'airfield' ? AIRFIELD_ROUTE : kind === 'pass' ? PASS_ROUTE : kind === 'passR' ? reversed(PASS_ROUTE) : CIRCUIT_ROUTE);
@@ -18627,7 +18734,7 @@ function elevKind(K, x, y) {
   if (K === 'notch' || K === 'notchR') return notchElev(x, y);   // a valley road between wooded hillsides (see notchHeights)
   if (K === 'pass' || K === 'passR') return 2.6 * (9 * Math.sin(x / 170 + 0.6) * Math.cos(y / 150) + 5 * Math.sin(x / 70 - y / 90 + 1.7));   // the mountains
   if (K === 'trail') return trailElev(x, y);
-  if (K === 'mx') return mxElev(x, y);   // Quarry Hill's jumps and berms (045)
+  if (MX_TRACKS[K]) return mxElev(x, y, K);   // Quarry Hill's and Coyote Hills' jumps and berms (045)
   if (K === 'night' || K === 'nightR' || K === 'freeway' || K === 'freewayR') return nightElev(x, y);   // flat but for the raised highway
   if (K === 'city') return 0;   // downtown is flat
   if (K === 'willow') return willowElev(x, y);   // Willow Bend's rolling ground
@@ -18784,6 +18891,7 @@ function makeCity() {
     if (MAP_KIND === 'airfield' && cx > AIRF.bounds[0] && cx < AIRF.bounds[2] && cy > AIRF.bounds[1] && cy < AIRF.bounds[3]) continue;   // the airfield is open   // the speedway: none inside the stadium or its parking
     if (distToRoad(cx, cy) < CFG.RW + Math.max(w, d) / 2 + 3) continue;
     if (isPlot() && cx > -15 && cx < PLOT.W + 15 && cy > -15 && cy < PLOT.H + 15) continue;   // nothing inside the parking lot
+    if (MAP_KIND === 'coyote' && (out.length > 110 || coyotePark(cx, cy, 8) || cy < 10 && cy > -45 && cx > 30 && cx < 270)) continue;   // Coyote Hills: few trees, none on the freeride ground or in the pits
     if (isTrailMap() && elev(cx, cy) < TRAIL_ZW + 1) continue;   // nor in Boulder Canyon's rivers
     const x0 = cx - w / 2, x1 = cx + w / 2, y0 = cy - d / 2, y1 = cy + d / 2;
     if (out.some(b => x0 < b.x1 + 2 && x1 > b.x0 - 2 && y0 < b.y1 + 2 && y1 > b.y0 - 2)) continue;
@@ -21767,7 +21875,7 @@ function physics(dt) {
     bankLat = -9.81 * right * cs;
     bankGrip = clamp(cs + Math.abs(S.v * S.r) / 9.81 * tn * cs, 0.8, 1.6);
   }
-  if (MAP_KIND === 'mx' && !(S.hz > 0.02)) bankGrip = 1 + 0.3 * mxBerm(S.x, S.y);   // up on a motocross berm the ground leans into the bend with you
+  if (isMxMap() && !(S.hz > 0.02)) bankGrip = 1 + 0.3 * mxBerm(S.x, S.y);   // up on a motocross berm the ground leans into the bend with you
   // Loose ground (dirt, gravel, grass): the grip wanders as the surface changes under the tires (S.gw, a smoothed random
   // swing of about 7% either way), ruts and stones nudge the car about (S.rut, a little yaw), and the body bounces
   const loose = onDirt() && S.hz <= 0.02 && Math.abs(S.v) > 1;
@@ -22283,11 +22391,11 @@ function physics(dt) {
   if (isOvalMap()) ovalWalls(dt);
   if (isNotchMap()) notchRailStep(dt);   // Old Notch Road's guard rails
   if (isWillow()) willowStep(dt);   // Willow Bend's houses, fences, trees and parked cars
-  if (MAP_KIND === 'suburb' || MAP_KIND === 'city') solidStep(townSolids(MAP_KIND).grid);   // the towns' houses, buildings, trees and the pond (330)
+  if (MAP_KIND === 'suburb' || MAP_KIND === 'city' || MAP_KIND === 'coyote') solidStep(townSolids(MAP_KIND).grid);   // the towns' houses, buildings, trees and the pond (330)
   if (isNightMap()) nightWalls(dt);
   // The lot is all pavement, so nothing on it is off the road. The circuit keeps its grass.
   const lotOpen = MAP_KIND === 'lot' || MAP_KIND === 'city' || isOvalMap() || isNightMap();   // (the speedway is walled in and paved; Downtown is paved to the walls)
-  const d = lotOpen || (MAP_KIND === 'link' || MAP_KIND === 'world') && padAt(S.x + GOX, S.y + GOY) ? 0 : distToRoad(S.x, S.y);   // (the story's paved lots, 408)
+  const d = lotOpen || (MAP_KIND === 'link' || MAP_KIND === 'world') && padAt(S.x + GOX, S.y + GOY) || MAP_KIND === 'coyote' && EVT === null && coyotePark(S.x, S.y) ? 0 : distToRoad(S.x, S.y);   // (the story's paved lots, 408; Coyote Hills' freeride ground, but not as a short cut in a race)
   S.off = !lotOpen && d > CFG.RW && !(MAP_KIND === 'airfield' && airfieldPaved(S.x, S.y));   // the airfield's runway, taxiways and aprons are pavement
   if (S.off && S.started) S.offT += dt;
   if (d > CFG.offMax && !CFG.horse) S.v *= 1 - 0.6 * dt; // bogged down in the grass (hooves are not)
@@ -22968,7 +23076,7 @@ function skyKindNow() {
   if (SHOWCASE) return 'sunset';
   if (isNightMap()) return 'city';
   const tod = todNow();
-  if (isTrailMap() && tod === 'day') return 'canyon';
+  if ((isTrailMap() || MAP_KIND === 'coyote') && tod === 'day') return 'canyon';
   if (tod !== 'day') return TOD[tod].sky;
   return isPassMap() ? 'alpine' : isForestMap() ? 'autumn' : 'day';
 }
@@ -23185,7 +23293,7 @@ function skyBlendNow() {
 }
 // The leading day sky here (for the clock's mixes): the country's strongest by day, or the map's own
 function skyDayHere() {
-  if (MAP_KIND !== 'world') return isTrailMap() ? 'canyon' : isPassMap() ? 'alpine' : isForestMap() ? 'autumn' : 'day';
+  if (MAP_KIND !== 'world') return isTrailMap() || MAP_KIND === 'coyote' ? 'canyon' : isPassMap() ? 'alpine' : isForestMap() ? 'autumn' : 'day';
   const Z = worldZones(CAMX, CAMY), F0 = WORLD_SPECS.find(r => r.kind === 'forest').c;
   const fl = Math.max(Z.fl, smooth01(1500, 800, Math.hypot(CAMX - F0[0], CAMY - F0[1])));
   const w = [['autumn', fl], ['alpine', Z.m * (1 - fl)], ['canyon', Z.b]];
@@ -24072,6 +24180,7 @@ function drawShapeModelRaw(car) {
   const X = COSM_DRAW && (COSM_DRAW.cosmParts || COSM_DRAW.rideDz) ? COSM_DRAW : null, cdz = X ? X.rideDz || 0 : 0, ws = COSM_DRAW && COSM_DRAW.wheelStyle;
   let parts = sh.anim && CFG.body === car.body ? sh.anim() : X ? cosmBoxParts(sh.parts, X) : sh.parts;   // a horse's legs move with its stride
   if (car.body === 'celica' && celPop() > 0.5) parts = parts.concat(cdz ? CEL_POP_BOXES.map(p => [p[0], p[1], p[2], p[3], p[4], p[5] + cdz, p[6] + cdz]) : CEL_POP_BOXES);   // (Classic: the pop-ups snap up half way)
+  if (PARKED_CAR === 'empty' && parts === sh.parts) parts = sh.empty || (sh.empty = sh.parts.filter(q => !riderPart(q, sh)));   // (a bike on its stand: nobody aboard)
   if (WK.on && DRAW_PLAYER) parts = parts.filter(q => !riderPart(q, sh));   // (you got off and are walking: an empty seat; 409-walk.js)
   let len = parts === sh.parts ? SHAPE_LEN.get(parts) : undefined;
   if (len === undefined) { len = Math.max(...parts.map(p => p[2])) - Math.min(...parts.map(p => p[1])); if (parts === sh.parts) SHAPE_LEN.set(parts, len); }
@@ -24877,7 +24986,7 @@ const glFar = () => (isTrailMap() ? 460 : GLT_FAR) * (LOWG() ? 0.7 : 1);
 // (blades and speckle on grass, grain in asphalt, stones in gravel, bits of leaf), scaled per surface by the color
 // texture's alpha (DET_K), plus broad patches at every distance. Baking also works in greener and drier patches of grass,
 // bare earth on steep banks and darker creases, and the far ground fades into the horizon's color (groundFillRgb).
-const GLT_CRISP = {circuit: 1, circuitR: 1, short: 1, shortR: 1, pass: 1, passR: 1, dirt: 2, mx: 2, rally: 2, rallyR: 2, forest: 2, forestR: 2, notch: 3, notchR: 3};
+const GLT_CRISP = {circuit: 1, circuitR: 1, short: 1, shortR: 1, pass: 1, passR: 1, dirt: 2, mx: 2, coyote: 2, rally: 2, rallyR: 2, forest: 2, forestR: 2, notch: 3, notchR: 3};
 const DET_K = {0: 1, 1: 0.45, 2: 0.5, 3: 0.12, 4: 0.12, 5: 0.12, 6: 0.85, 7: 0.9, 8: 0.9, 9: 0.45, 10: 0.5, 11: 0.4, 12: 0.45, 13: 0.45, 14: 0.9, 15: 0.9, 16: 0.45, 17: 0.12, 18: 0.12, 19: 0.95, 20: 0.7};
 // The color beyond the end of the ground (the sky's ground fill), which the far ground fades into
 function groundFillRgb() {
@@ -24886,6 +24995,7 @@ function groundFillRgb() {
   if (isNightMap()) return [13, 14, 20];
   if (snowing()) return [196, 200, 206];
   if (isPassMap()) return [93, 100, 80];
+  if (MAP_KIND === 'coyote') return [122, 100, 62];
   if (isFallMap()) return [104, 76, 42];
   return [63, 91, 44];
 }
@@ -25061,6 +25171,7 @@ function groundRgb(wx, wy, flags, sfo) {
   if (isNightMap()) return nightGround(wx, wy, sf);
   if (flags.forest && sf === 0) return forestFloor(wx, wy);
   if (flags.snow) return SNOW_PAL[sf] || SNOW_PAL[0];
+  if (MAP_KIND === 'coyote' && sf === 0) return coyoteGround(wx, wy);
   if (flags.pass) return sf === 0 ? alpineGround(elev(wx, wy), wx, wy) : PASS_PAL[sf] || TERRAIN_PAL[sf];
   return TERRAIN_PAL[sf] || TERRAIN_PAL[0];
 }
@@ -31495,6 +31606,7 @@ function mapIcon(kind) {
   else if (kind === 'short') add(SHORT_ROUTE, true);
   else if (kind === 'dirt') add(DIRT_ROUTE, true);
   else if (kind === 'mx') add(MX_ROUTE, true);
+  else if (kind === 'coyote') { add(COYOTE_ROUTE, true); for (const R of MX_TRACKS.coyote.rows) add([[R.J[0].x - 20, R.y], [R.J[R.J.length - 1].x + 20, R.y]], false, true); }
   else if (kind === 'rally') add(RALLY_ROUTE, true);
   else if (kind === 'forest') add(FOREST_ROUTE, true);
   else if (kind === 'notch') add(NOTCH_ROUTE, false);
@@ -31538,7 +31650,7 @@ document.querySelectorAll('#mapPick [data-map]:not([data-map=world])').forEach(b
 if (!SCORING) document.querySelectorAll('#stats .score').forEach(r => { r.style.display = 'none'; });
 function showIntro() {
   if (SM3.on) return s3IntroLog();   // (the story mode: no overlay)
-  const mapName = TT_MAP === 'world' ? 'the open world (Willow Bend first: follow the country roads out)' : TT_MAP === 'willow' ? 'Willow Bend, a winding subdivision' : TT_MAP === 'mx' ? 'Quarry Hill, the motocross track' : TT_MAP === 'trail' ? 'Boulder Canyon, a rock trail with river fords' : TT_MAP === 'night' ? 'Midnight City, with traffic' : TT_MAP === 'freeway' ? 'the freeway, with traffic' : TT_MAP === 'lot' ? 'the training lot' : TT_MAP === 'suburb' ? 'Maple Grove' : TT_MAP === 'city' ? 'downtown' : TT_MAP === 'short' ? 'the club circuit' : TT_MAP === 'plot' ? 'the parking lot' : TT_MAP === 'dirt' ? 'the dirt course' : TT_MAP === 'rally' ? 'the rally stage' : TT_MAP === 'forest' ? 'the forest stage' : TT_MAP === 'notch' ? 'Old Notch Road, a New England back road in the fall' : TT_MAP === 'oval' ? 'the speedway' : TT_MAP === 'airfield' ? 'the airfield' : TT_MAP === 'pass' ? 'the mountain pass' : 'the circuit';
+  const mapName = TT_MAP === 'world' ? 'the open world (Willow Bend first: follow the country roads out)' : TT_MAP === 'willow' ? 'Willow Bend, a winding subdivision' : TT_MAP === 'mx' ? 'Quarry Hill, the motocross track' : TT_MAP === 'coyote' ? 'Coyote Hills, the dirt bike park' : TT_MAP === 'trail' ? 'Boulder Canyon, a rock trail with river fords' : TT_MAP === 'night' ? 'Midnight City, with traffic' : TT_MAP === 'freeway' ? 'the freeway, with traffic' : TT_MAP === 'lot' ? 'the training lot' : TT_MAP === 'suburb' ? 'Maple Grove' : TT_MAP === 'city' ? 'downtown' : TT_MAP === 'short' ? 'the club circuit' : TT_MAP === 'plot' ? 'the parking lot' : TT_MAP === 'dirt' ? 'the dirt course' : TT_MAP === 'rally' ? 'the rally stage' : TT_MAP === 'forest' ? 'the forest stage' : TT_MAP === 'notch' ? 'Old Notch Road, a New England back road in the fall' : TT_MAP === 'oval' ? 'the speedway' : TT_MAP === 'airfield' ? 'the airfield' : TT_MAP === 'pass' ? 'the mountain pass' : 'the circuit';
   $('overlay').querySelector('.lbl').textContent = MP ? 'Multiplayer' : OW ? 'Open World' : 'Test Track';
   showOverlay(CFG.name + ' on ' + mapName,
     `<p>Free drive: no clock, no laps and no penalties. Take it wherever you like.${S.rain ? (isPassMap() ? ' <b>It is snowing.</b>' : ' <b>It is raining.</b>') : ''}</p>${CFG.modNames.length ? '<p>Mods fitted: ' + CFG.modNames.join(', ') + '.</p>' : ''}
@@ -33589,7 +33701,8 @@ function townSolids(kind) {
     for (const s of CITY.sites) if (s.rects) put({x: s.x, y: s.y, hx: s.dx, hy: s.dy, rects: s.rects, what: s.what || 'house'});
     for (const t of CITY_TREES) put({x: t[0], y: t[1], r: 0.3, what: 'tree'});
     const sh = CITY.shop; put({x: sh.x, y: sh.y, hx: sh.dx, hy: sh.dy, rects: [[-6, 6, -4.5, 4.5]], what: 'house'});
-  } else {
+  } else if (kind === 'coyote') coyoteSolids(put);   // (the dirt bike park's trucks, stands and tower, 045)
+  else {
     for (const h of SUBURB.houses) put({x: h.x, y: h.y, hx: h.dx, hy: h.dy, rects: houseRects(h), what: 'house'});
     for (const s of SUBURB.sites) if (s.rects) put({x: s.x, y: s.y, hx: s.dx, hy: s.dy, rects: s.rects, what: s.what || 'house'}); else if (s.r) put({x: s.x, y: s.y, r: s.r, what: s.what});
     for (const t of mgTreeSpots()) put({x: t[0], y: t[1], r: 0.3, what: 'tree'});
@@ -34663,6 +34776,7 @@ const WORLD_SPECS = [
   {kind: 'circuit', name: 'Country road circuit', c: [1600, 6300], pad: 60, blend: 200},
   {kind: 'dirt', name: 'Fairground', c: [4520, 4080], pad: 60, blend: 150},   // (by the river north of the Beltway, a short ride from the story's storage unit)
   {kind: 'mx', name: 'Quarry Hill motocross', c: [2700, 3860], pad: 40, blend: 140},   // (across the river from the Fairground)
+  {kind: 'coyote', name: 'Coyote Hills bike park', c: [2600, 7850], pad: 40, blend: 160},   // (where the farms run out into the badlands)
   {kind: 'rally', name: 'Rally stage', c: [1500, 3000], pad: 60, blend: 220},
   {kind: 'pass', name: 'Mountain pass', c: [3000, 1600], pad: 60, blend: 450},
   {kind: 'forest', name: 'Forest stage', c: [5400, 2000], pad: 60, blend: 260},
@@ -34710,6 +34824,9 @@ const WORLD_LINKS = [
   [{r: 'dirt'}, {r: 'mx'}],   // west over the river from the Fairground
   [{r: 'mx'}, {r: 'rally'}],
   [{r: 'ring'}, {r: 'oval', at: [OVG.x, 330], dir: [0, 1]}],   // east to the speedway's gate (its road comes out through the back-straight stands)
+  [{r: 'circuit'}, {r: 'coyote', at: [30, -4.4], dir: [0, -1]}],   // south from the farms to the bike park
+  [{r: 'coyote', at: [442.4, 211], dir: [1, 0]}, {r: 'trail'}],   // and on through the badlands to the canyon
+  [{r: 'ring'}, {r: 'coyote', at: [342, -4.4], dir: [0, -1]}],   // or over the river from the Beltway's southwest corner
 ];
 { const b = document.querySelector('#mapPick [data-map=world]'); if (b) b.insertAdjacentHTML('afterbegin', mapIcon('world')); }   // (Multiplayer's track button)
 // The land between the places: which kind of country is where (0-1 each), and its height
@@ -35110,7 +35227,7 @@ function worldBuild() {
     setMap(sp.kind);
     if (!RM.d) buildRoadMap();
     const b = sp.bounds ? sp.bounds() : segBounds(SEGS), box = [b[0] - sp.pad, b[1] - sp.pad, b[2] + sp.pad, b[3] + sp.pad];
-    const rd = sp.kind === 'mx' ? v => 2 * Math.round(v / 2) : Math.round, ox = rd(sp.c[0] - (box[0] + box[2]) / 2), oy = rd(sp.c[1] - (box[1] + box[3]) / 2);   // (the motocross track's 2 m height grid stays on the ground mesh's)
+    const rd = MX_TRACKS[sp.kind] ? v => 2 * Math.round(v / 2) : Math.round, ox = rd(sp.c[0] - (box[0] + box[2]) / 2), oy = rd(sp.c[1] - (box[1] + box[3]) / 2);   // (a motocross track's 2 m height grid stays on the ground mesh's)
     W.regions.push(Object.assign({}, sp, {ox, oy, box: [box[0] + ox, box[1] + oy, box[2] + ox, box[3] + oy], idx: W.regions.length,
       segs: SEGS, route: ROUTE, routeLen: ROUTE_LEN, open: ROUTE_OPEN, rw: CFG.RW, rm: {ox: RM.ox, oy: RM.oy, w: RM.w, h: RM.h, d: RM.d, R: RM.R}, bales: DIRT_BALES,
       flags: {snow: false, pass: sp.kind === 'pass', forest: sp.kind === 'forest' || sp.kind === 'notch', crisp: false, shade: true}}));
@@ -35375,8 +35492,8 @@ function worldItems(items, dist, glS) {
       const k = R.kind;
       if (k === 'plot') addPlotItems(items, dist);
       if (k === 'lot') addLotItems(items, dist);
-      if (k === 'dirt' || k === 'rally' || k === 'mx') addDirtItems(items, dist);
-      if (k === 'mx') addMxItems(items, dist);
+      if (k === 'dirt' || k === 'rally' || isMxMap(k)) addDirtItems(items, dist);
+      if (isMxMap(k)) addMxItems(items, dist);
       if (k === 'notch') addNotchItems(items, dist);
       if (k === 'oval' && !glS) addOvalItems(items, dist);
       if (k === 'airfield') addAirfieldItems(items, dist);
@@ -37062,9 +37179,9 @@ function fairCrowdItems(items, dist) {
 const wxNow = () => !TT_RAIN ? 'dry' : TT_SNOW ? 'snow' : 'rain';
 let TT_LAPS = 1, TT_MODE = 'free', TT_RAIN = false, TT_SNOW = false, TT_TIME = 'day', GHOST = null, GHOST_RACE = false, TT_USED = null, LAST_RUN = null;
 const GHOST_DT = 0.05;
-const LOOP_MAPS = ['circuit', 'short', 'plot', 'dirt', 'mx', 'rally', 'forest', 'notch', 'oval', 'airfield', 'pass', 'night', 'trail'];   // tracks for timed runs (Old Notch Road is point to point)
+const LOOP_MAPS = ['circuit', 'short', 'plot', 'dirt', 'mx', 'coyote', 'rally', 'forest', 'notch', 'oval', 'airfield', 'pass', 'night', 'trail'];   // tracks for timed runs (Old Notch Road is point to point)
 const RACE_MAPS = LOOP_MAPS.filter(m => !OPEN_MAPS.includes(m));   // races with other cars need a loop
-const MAP_NAMES = {circuit: 'Circuit', short: 'Club circuit', plot: 'Parking lot', dirt: 'Dirt course', mx: 'Motocross track', rally: 'Rally stage', forest: 'Forest stage', oval: 'Speedway', airfield: 'Airfield', pass: 'Mountain pass', night: 'Midnight City', freeway: 'Freeway', trail: 'Boulder Canyon'};
+const MAP_NAMES = {circuit: 'Circuit', short: 'Club circuit', plot: 'Parking lot', dirt: 'Dirt course', mx: 'Motocross track', coyote: 'Coyote Hills bike park', rally: 'Rally stage', forest: 'Forest stage', oval: 'Speedway', airfield: 'Airfield', pass: 'Mountain pass', night: 'Midnight City', freeway: 'Freeway', trail: 'Boulder Canyon'};
 const ttRunOn = () => TT_MODE === 'street' || (TT_MODE === 'timed' && LOOP_MAPS.includes(TT_MAP));
 function ttRunEvent() {
   if (MP_RACE) return {id: 'mprace', mp: true, map: MP_RACE.map, laps: MP_RACE.laps, prize: 0, rain: MP_RACE.rain, tod: MP_RACE.tod, name: 'Online race', series: {name: 'Multiplayer', solo: true}};
@@ -38739,7 +38856,7 @@ function aiStep(ai, dt) {
   else if (RX.kind !== 'strip') aiLane(ai, dt);
   ai.lat += (ai.lv || 0) * dt; ai.lv = (ai.lv || 0) * Math.exp(-3 * dt);   // (sideways after a knock, dying away)
   if (!nightMap && ai.yaw) ai.yaw *= Math.exp(-3 * dt);   // (a twitch from a hit, straightening out)
-  if (MAP_KIND === 'mx') a = aiAir(ai, pose, a, dt);
+  if (isMxMap()) a = aiAir(ai, pose, a, dt);
   ai.v = Math.max(0, v + a * dt);
   const ah = aiAhead(ai);
   if (ah && RX.done === null) {   // right behind someone in its lane: no faster than they go, easing off as the gap closes
@@ -44090,7 +44207,7 @@ function wkWorldGrid() {
         const rad = Math.max(...o.rects.map(([u0, u1, v0, v1]) => Math.max(Math.hypot(u0, v0), Math.hypot(u1, v1), Math.hypot(u0, v1), Math.hypot(u1, v0))));
         put({x: o.x + ox, y: o.y + oy, hx: o.hx, hy: o.hy, rects: o.rects}, rad + 1);
       }
-    } else if (R.kind === 'suburb' || R.kind === 'city') {   // houses, buildings, the landmarks and the pond (330's townSolids; trees come below)
+    } else if (R.kind === 'suburb' || R.kind === 'city' || R.kind === 'coyote') {   // houses, buildings, the landmarks and the pond (330's townSolids; trees come below)
       for (const o of townSolids(R.kind).list) {
         if (o.what === 'tree') continue;
         if (o.r !== undefined) put({x: o.x + ox, y: o.y + oy, r: o.r}, o.r + 1);

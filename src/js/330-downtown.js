@@ -55,7 +55,8 @@ function townSolids(kind) {
     for (const s of CITY.sites) if (s.rects) put({x: s.x, y: s.y, hx: s.dx, hy: s.dy, rects: s.rects, what: s.what || 'house'});
     for (const t of CITY_TREES) put({x: t[0], y: t[1], r: 0.3, what: 'tree'});
     const sh = CITY.shop; put({x: sh.x, y: sh.y, hx: sh.dx, hy: sh.dy, rects: [[-6, 6, -4.5, 4.5]], what: 'house'});
-  } else {
+  } else if (kind === 'coyote') coyoteSolids(put);   // (the dirt bike park's trucks, stands and tower, 045)
+  else {
     for (const h of SUBURB.houses) put({x: h.x, y: h.y, hx: h.dx, hy: h.dy, rects: houseRects(h), what: 'house'});
     for (const s of SUBURB.sites) if (s.rects) put({x: s.x, y: s.y, hx: s.dx, hy: s.dy, rects: s.rects, what: s.what || 'house'}); else if (s.r) put({x: s.x, y: s.y, r: s.r, what: s.what});
     for (const t of mgTreeSpots()) put({x: t[0], y: t[1], r: 0.3, what: 'tree'});

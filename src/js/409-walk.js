@@ -55,7 +55,7 @@ function wkWorldGrid() {
         const rad = Math.max(...o.rects.map(([u0, u1, v0, v1]) => Math.max(Math.hypot(u0, v0), Math.hypot(u1, v1), Math.hypot(u0, v1), Math.hypot(u1, v0))));
         put({x: o.x + ox, y: o.y + oy, hx: o.hx, hy: o.hy, rects: o.rects}, rad + 1);
       }
-    } else if (R.kind === 'suburb' || R.kind === 'city') {   // houses, buildings, the landmarks and the pond (330's townSolids; trees come below)
+    } else if (R.kind === 'suburb' || R.kind === 'city' || R.kind === 'coyote') {   // houses, buildings, the landmarks and the pond (330's townSolids; trees come below)
       for (const o of townSolids(R.kind).list) {
         if (o.what === 'tree') continue;
         if (o.r !== undefined) put({x: o.x + ox, y: o.y + oy, r: o.r}, o.r + 1);

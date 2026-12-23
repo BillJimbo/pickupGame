@@ -184,11 +184,14 @@ the rear step out and saves it, a crash only after hanging on the limit, wheelie
 the gas lifts the nose and the brake drops it. AI riders: 400 (`aiAir` for the jumps; `makeField` leaves bikes out unless
 `series.bikes`; bikes corner at 0.8 of a car's `aiLatG`). `car-check` warns about single lamps on every bike: expected.
 
-### Motocross track (`045-motocross.js`, map kind `mx`)
+### Motocross tracks (`045-motocross.js`, map kinds `mx` and `coyote`)
 
-Quarry Hill, a 1.2 km dirt loop with tabletops, doubles, rollers and banked turns (`MX_JUMPS`, `mxElev`, `mxBerm`), on a 2 m
-height grid built once. On the Test Track picker, and in the open world west of the Fairground (keep its region offset even,
-so the grid lines up with the ground mesh).
+Quarry Hill (`mx`, 1.2 km) and Coyote Hills (`coyote`, a 2.1 km course round a freeride ground). Each is an entry in
+`MX_TRACKS`: its route, the land's `base` height, and its `jumps` (table, double, triple, rollers), each placed by a spot on
+the track; Coyote Hills adds `rows` of free-standing jumps, a `bowl` and a `hill` (`mxParkZ`). `mxBuild` makes one 2 m height
+grid per track, with berms, once; `mxElev(x, y, kind)`, `mxBerm`. Test for either with `isMxMap()`. In the open world keep a
+track's region offset even, so the grid lines up with the ground mesh. A new `WORLD_LINKS` road goes at the end of the list
+(the roads' bends come from one seeded generator, in order).
 
 ### Authoring a car: see it and check it (`tools/car-check.mjs`)
 

@@ -67,10 +67,10 @@ function setMap(kind) {
   if (kind === 'world') { worldEnter(); return; }
   MAP_KIND = kind;
   ROUTE_OPEN = OPEN_MAPS.includes(kind);
-  CFG.RW = kind === 'notch' || kind === 'notchR' ? 3.3 : kind === 'trail' ? 3.4 : kind === 'mx' ? MX_RW : kind === 'night' || kind === 'nightR' || kind === 'freeway' || kind === 'freewayR' ? 7.5 : kind === 'forest' || kind === 'forestR' ? 3.6 : kind === 'suburb' || kind === 'willow' || kind === 'rally' || kind === 'rallyR' || kind === 'pass' || kind === 'passR' ? 4 : isFlatMap(kind) ? 6 : 5;   // narrow streets and mountain roads, a wide speedway and airfield
+  CFG.RW = kind === 'notch' || kind === 'notchR' ? 3.3 : kind === 'trail' ? 3.4 : isMxMap(kind) ? MX_RW : kind === 'night' || kind === 'nightR' || kind === 'freeway' || kind === 'freewayR' ? 7.5 : kind === 'forest' || kind === 'forestR' ? 3.6 : kind === 'suburb' || kind === 'willow' || kind === 'rally' || kind === 'rallyR' || kind === 'pass' || kind === 'passR' ? 4 : isFlatMap(kind) ? 6 : 5;   // narrow streets and mountain roads, a wide speedway and airfield
   if (isNightMap()) useNightLayout(kind === 'freeway' || kind === 'freewayR');
   if (kind === 'suburb' || kind === 'city' || kind === 'willow') buildNetwork(kind === 'city' ? CITY_SEGS : kind === 'willow' ? WB_SEGS : SUBURB_SEGS);
-  else buildRoute(kind === 'notch' ? NOTCH_ROUTE : kind === 'notchR' ? NOTCH_ROUTE.slice().reverse() : kind === 'trail' ? TRAIL_ROUTE : kind === 'mx' ? MX_ROUTE : kind === 'night' || kind === 'freeway' ? NIGHT_ROUTE : kind === 'nightR' || kind === 'freewayR' ? reversed(NIGHT_ROUTE) : kind === 'lot' ? LOT_ROUTE : kind === 'strip' ? STRIP_ROUTE
+  else buildRoute(kind === 'notch' ? NOTCH_ROUTE : kind === 'notchR' ? NOTCH_ROUTE.slice().reverse() : kind === 'trail' ? TRAIL_ROUTE : isMxMap(kind) ? MX_TRACKS[kind].route : kind === 'night' || kind === 'freeway' ? NIGHT_ROUTE : kind === 'nightR' || kind === 'freewayR' ? reversed(NIGHT_ROUTE) : kind === 'lot' ? LOT_ROUTE : kind === 'strip' ? STRIP_ROUTE
     : kind === 'circuitR' ? reversed(CIRCUIT_ROUTE) : kind === 'short' ? SHORT_ROUTE : kind === 'shortR' ? reversed(SHORT_ROUTE)
     : kind === 'plot' ? PLOT_ROUTE : kind === 'plotR' ? reversed(PLOT_ROUTE) : kind === 'dirt' ? DIRT_ROUTE : kind === 'rally' ? RALLY_ROUTE : kind === 'rallyR' ? reversed(RALLY_ROUTE) : kind === 'forest' ? FOREST_ROUTE : kind === 'forestR' ? reversed(FOREST_ROUTE) : kind === 'oval' ? OVAL_ROUTE : kind === 'ovalR' ? reversed(OVAL_ROUTE)
     : kind === 'airfield' ? AIRFIELD_ROUTE : kind === 'pass' ? PASS_ROUTE : kind === 'passR' ? reversed(PASS_ROUTE) : CIRCUIT_ROUTE);
@@ -96,7 +96,7 @@ function elevKind(K, x, y) {
   if (K === 'notch' || K === 'notchR') return notchElev(x, y);   // a valley road between wooded hillsides (see notchHeights)
   if (K === 'pass' || K === 'passR') return 2.6 * (9 * Math.sin(x / 170 + 0.6) * Math.cos(y / 150) + 5 * Math.sin(x / 70 - y / 90 + 1.7));   // the mountains
   if (K === 'trail') return trailElev(x, y);
-  if (K === 'mx') return mxElev(x, y);   // Quarry Hill's jumps and berms (045)
+  if (MX_TRACKS[K]) return mxElev(x, y, K);   // Quarry Hill's and Coyote Hills' jumps and berms (045)
   if (K === 'night' || K === 'nightR' || K === 'freeway' || K === 'freewayR') return nightElev(x, y);   // flat but for the raised highway
   if (K === 'city') return 0;   // downtown is flat
   if (K === 'willow') return willowElev(x, y);   // Willow Bend's rolling ground
@@ -253,6 +253,7 @@ function makeCity() {
     if (MAP_KIND === 'airfield' && cx > AIRF.bounds[0] && cx < AIRF.bounds[2] && cy > AIRF.bounds[1] && cy < AIRF.bounds[3]) continue;   // the airfield is open   // the speedway: none inside the stadium or its parking
     if (distToRoad(cx, cy) < CFG.RW + Math.max(w, d) / 2 + 3) continue;
     if (isPlot() && cx > -15 && cx < PLOT.W + 15 && cy > -15 && cy < PLOT.H + 15) continue;   // nothing inside the parking lot
+    if (MAP_KIND === 'coyote' && (out.length > 110 || coyotePark(cx, cy, 8) || cy < 10 && cy > -45 && cx > 30 && cx < 270)) continue;   // Coyote Hills: few trees, none on the freeride ground or in the pits
     if (isTrailMap() && elev(cx, cy) < TRAIL_ZW + 1) continue;   // nor in Boulder Canyon's rivers
     const x0 = cx - w / 2, x1 = cx + w / 2, y0 = cy - d / 2, y1 = cy + d / 2;
     if (out.some(b => x0 < b.x1 + 2 && x1 > b.x0 - 2 && y0 < b.y1 + 2 && y1 > b.y0 - 2)) continue;

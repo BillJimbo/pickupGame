@@ -479,7 +479,7 @@ function aiStep(ai, dt) {
   else if (RX.kind !== 'strip') aiLane(ai, dt);
   ai.lat += (ai.lv || 0) * dt; ai.lv = (ai.lv || 0) * Math.exp(-3 * dt);   // (sideways after a knock, dying away)
   if (!nightMap && ai.yaw) ai.yaw *= Math.exp(-3 * dt);   // (a twitch from a hit, straightening out)
-  if (MAP_KIND === 'mx') a = aiAir(ai, pose, a, dt);
+  if (isMxMap()) a = aiAir(ai, pose, a, dt);
   ai.v = Math.max(0, v + a * dt);
   const ah = aiAhead(ai);
   if (ah && RX.done === null) {   // right behind someone in its lane: no faster than they go, easing off as the gap closes

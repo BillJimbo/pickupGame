@@ -88,7 +88,7 @@ function skyKindNow() {
   if (SHOWCASE) return 'sunset';
   if (isNightMap()) return 'city';
   const tod = todNow();
-  if (isTrailMap() && tod === 'day') return 'canyon';
+  if ((isTrailMap() || MAP_KIND === 'coyote') && tod === 'day') return 'canyon';
   if (tod !== 'day') return TOD[tod].sky;
   return isPassMap() ? 'alpine' : isForestMap() ? 'autumn' : 'day';
 }
@@ -305,7 +305,7 @@ function skyBlendNow() {
 }
 // The leading day sky here (for the clock's mixes): the country's strongest by day, or the map's own
 function skyDayHere() {
-  if (MAP_KIND !== 'world') return isTrailMap() ? 'canyon' : isPassMap() ? 'alpine' : isForestMap() ? 'autumn' : 'day';
+  if (MAP_KIND !== 'world') return isTrailMap() || MAP_KIND === 'coyote' ? 'canyon' : isPassMap() ? 'alpine' : isForestMap() ? 'autumn' : 'day';
   const Z = worldZones(CAMX, CAMY), F0 = WORLD_SPECS.find(r => r.kind === 'forest').c;
   const fl = Math.max(Z.fl, smooth01(1500, 800, Math.hypot(CAMX - F0[0], CAMY - F0[1])));
   const w = [['autumn', fl], ['alpine', Z.m * (1 - fl)], ['canyon', Z.b]];

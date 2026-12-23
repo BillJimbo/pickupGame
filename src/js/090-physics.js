@@ -523,7 +523,7 @@ function physics(dt) {
     bankLat = -9.81 * right * cs;
     bankGrip = clamp(cs + Math.abs(S.v * S.r) / 9.81 * tn * cs, 0.8, 1.6);
   }
-  if (MAP_KIND === 'mx' && !(S.hz > 0.02)) bankGrip = 1 + 0.3 * mxBerm(S.x, S.y);   // up on a motocross berm the ground leans into the bend with you
+  if (isMxMap() && !(S.hz > 0.02)) bankGrip = 1 + 0.3 * mxBerm(S.x, S.y);   // up on a motocross berm the ground leans into the bend with you
   // Loose ground (dirt, gravel, grass): the grip wanders as the surface changes under the tires (S.gw, a smoothed random
   // swing of about 7% either way), ruts and stones nudge the car about (S.rut, a little yaw), and the body bounces
   const loose = onDirt() && S.hz <= 0.02 && Math.abs(S.v) > 1;
@@ -1039,11 +1039,11 @@ function physics(dt) {
   if (isOvalMap()) ovalWalls(dt);
   if (isNotchMap()) notchRailStep(dt);   // Old Notch Road's guard rails
   if (isWillow()) willowStep(dt);   // Willow Bend's houses, fences, trees and parked cars
-  if (MAP_KIND === 'suburb' || MAP_KIND === 'city') solidStep(townSolids(MAP_KIND).grid);   // the towns' houses, buildings, trees and the pond (330)
+  if (MAP_KIND === 'suburb' || MAP_KIND === 'city' || MAP_KIND === 'coyote') solidStep(townSolids(MAP_KIND).grid);   // the towns' houses, buildings, trees and the pond (330)
   if (isNightMap()) nightWalls(dt);
   // The lot is all pavement, so nothing on it is off the road. The circuit keeps its grass.
   const lotOpen = MAP_KIND === 'lot' || MAP_KIND === 'city' || isOvalMap() || isNightMap();   // (the speedway is walled in and paved; Downtown is paved to the walls)
-  const d = lotOpen || (MAP_KIND === 'link' || MAP_KIND === 'world') && padAt(S.x + GOX, S.y + GOY) ? 0 : distToRoad(S.x, S.y);   // (the story's paved lots, 408)
+  const d = lotOpen || (MAP_KIND === 'link' || MAP_KIND === 'world') && padAt(S.x + GOX, S.y + GOY) || MAP_KIND === 'coyote' && EVT === null && coyotePark(S.x, S.y) ? 0 : distToRoad(S.x, S.y);   // (the story's paved lots, 408; Coyote Hills' freeride ground, but not as a short cut in a race)
   S.off = !lotOpen && d > CFG.RW && !(MAP_KIND === 'airfield' && airfieldPaved(S.x, S.y));   // the airfield's runway, taxiways and aprons are pavement
   if (S.off && S.started) S.offT += dt;
   if (d > CFG.offMax && !CFG.horse) S.v *= 1 - 0.6 * dt; // bogged down in the grass (hooves are not)
