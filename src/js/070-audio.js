@@ -891,7 +891,7 @@ function eslOn() { return SETTINGS.engineSound !== 'classic' && ESL && ESL.ready
 function eslTick(rpm, load, worn, lug, dop, dopv) {
   if (!ESL || !ESL.ready) return;
   const on = eslOn(), t = AU.c.currentTime;
-  ESL.g.gain.setTargetAtTime(on ? 1.2 * dopv * ESL_EXHAUST[clamp(Number(CFG.exhaust) || 0, 0, 3)].gain : 0, t, 0.05);   // (louder exhausts get their extra level here, after the limiter)   // about as loud as the old voice under load (quieter at idle, as a real one is)
+  ESL.g.gain.setTargetAtTime(on ? 1.2 * dopv * Math.min(1.25, ESL_EXHAUST[clamp(Number(CFG.exhaust) || 0, 0, 3)].gain * dentFx().loud) : 0, t, 0.05);   // (louder exhausts get their extra level here, after the limiter)   // about as loud as the old voice under load (quieter at idle, as a real one is)
   if (!on) { if (ESL.sig) { ESL.post({type: 'ctl', off: true}); ESL.sig = ''; } return; }
   const key = CFG.engineKey || CFG.body;
   const sig = [key, CFG.exhaust, CFG.turbo, CFG.twin, CFG.idle, CFG.redline, CFG.cyl].join('|');
@@ -1312,7 +1312,7 @@ function updateAudio() {
 // A loose panel buzzes when the engine shakes at the body's resonance (worst around 2,000 rpm and at a rough idle);
 // trim and loose bits clatter over bumps, on the grass and through hard corners; rusty metal creaks when the body flexes.
 function updateRattles(rpm, load, fire, t) {
-  const rat = CFG.rattle || 0, rust = CFG.rust || 0;
+  const rat = Math.max(CFG.rattle || 0, dentFx().rattle), rust = CFG.rust || 0;
   const res = Math.exp(-(((rpm - 2000) / 450) ** 2)), idle = S.engineOn ? clamp((1100 - rpm) / 300, 0, 1) : 0;
   const shake = S.engineOn ? rat * (res * (0.4 + 0.6 * load) + 0.5 * idle + 0.6 * (S.lugW || 0)) : 0;
   AU.rtGate.frequency.setTargetAtTime(Math.max(4, fire), t, 0.03);

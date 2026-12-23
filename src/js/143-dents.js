@@ -157,9 +157,21 @@ function dentState(L, id) {
   P.bumperF = lim(f / 0.24); P.bumperR = lim(r / 0.24); P.hood = lim(hf / 0.26); P.trunk = lim(hr / 0.24);
   for (const [k, s] of [['L', -1], ['R', 1]]) { P['fender' + k] = side(B.ws, B.u1 - 0.12, s); P['door' + k] = side(B.rg + 0.35, B.ws - 0.15, s); P['quarter' + k] = side(B.u0 + 0.12, B.rg + 0.2, s); }
   P.glassF = st.glass[0]; P.glassR = st.glass[1];
+  // What it does to the driving. Small on purpose, and never a pull to one side: a keyboard can't hold a little steering
+  // on, so with no key down a bent car still goes straight, and only the wheel in the cab sits crooked.
+  //   fL, fR: how bent each front corner is; that wheel gives up to 6% less cornering grip, felt when it carries the
+  //     weight (a bent left corner in right turns)      bent: which way, and how far, the steering wheel sits off center
+  //   drag: air drag, up to about 15% more (a few mph off the top)      heat: up to 8 C hotter, from a crushed radiator
+  //   brake: up to 3% less braking      loud: a knocked-about tailpipe      rattle: loose panels
+  st.fx = {fL: P.fenderL, fR: P.fenderR, bent: P.fenderR - P.fenderL,
+    drag: 1 + 0.08 * Math.max(P.bumperF, P.hood) + 0.03 * P.bumperR + 0.02 * (P.doorL + P.doorR) / 2 + (st.bf === 1 || st.br === 1 ? 0.03 : 0),
+    heat: 8 * lim((P.bumperF - 0.5) / 0.5), brake: 1 - 0.03 * Math.max(P.fenderL, P.fenderR),
+    loud: 1 + 0.15 * lim((P.bumperR - 0.4) / 0.6), rattle: 0.35 * Math.max(...Object.values(P))};
   return st;
 }
 // The player's car's own state, or null while it is straight
+const DENT_NOFX = {fL: 0, fR: 0, bent: 0, drag: 1, heat: 0, brake: 1, loud: 1, rattle: 0};
+const dentFx = () => { const st = SHOWCASE ? null : playerDentState(); return st && st.fx || DENT_NOFX; };   // (how your car's dents change its driving)
 const playerDentState = () => { const L = CAREER_CAR ? CAREER_CAR.dents : S.dents; return L && L.length ? dentState(L, CFG.body) : null; };
 let DENT_ON = null, DENT_DZ = 0;   // the state of the car being drawn, and how far a cosmetic ride height moves its boxes
 // Does a dent (or a loose bumper) reach this box? (z in the car's own frame)
@@ -219,6 +231,8 @@ function dentBreak(was, st, B, fu, fv, sp) {
   const lamps = (a, b) => a.some((x, i) => x && !(b && b[i])), lf = lamps(st.lampF, was && was.lampF), lr = lamps(st.lampR, was && was.lampR);
   if (lf || lr) { if (typeof burst === 'function' && AU) burst(0.12, 5200, 0.5, 0.35, 'highpass'); if (sp > 3 && !(st.bf > 1 && (!was || was.bf < 2)) && !(st.br > 1 && (!was || was.br < 2))) log(lf ? 'Smashed a headlight.' : 'Smashed a tail light.', 'bad'); }
   if (st.glass[0] > 0.05 && !(was && was.glass[0] > 0.05)) log('The windshield cracked.', 'bad');
+  if (st.fx && st.fx.heat > 1 && !(was && was.fx && was.fx.heat > 1) && !CFG.electric && !CFG.aircooled) log('The radiator took a hit: it will run a little hotter.', 'bad');
+  if (st.fx && Math.max(st.fx.fL, st.fx.fR) > 0.5 && !(was && was.fx && Math.max(was.fx.fL, was.fx.fR) > 0.5)) log('Bent a front corner: it will corner a little worse.', 'bad');
   if (sp < 3) return;
   const du = fu < -0.5 ? B.u1 : fu > 0.5 ? B.u0 : 0, dv = Math.abs(fv) > 0.5 ? -Math.sign(fv) * B.w : 0;
   for (let k = 0; k < Math.min(LOWG() ? 5 : 12, Math.round(sp * 0.8)); k++) {

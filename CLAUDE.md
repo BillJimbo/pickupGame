@@ -392,6 +392,9 @@ lamps and bumpers, glass, panels) and is cached by the list: after changing a li
 Uniforms go up through `smDent(gl, L, state)`; whoever sets a state must set `null` after, since card pictures, the cockpit and
 the walk-around garage share the program. `damagePlan` (140) is only the wear a car was bought with: pass it `wearBody(car)`.
 
+`dentFx()` is what the dents do to the driving (grip, braking, drag, heat, noise, the crooked wheel in the cab). Keep it small,
+and never let it steer: with no key held a bent car must go exactly straight, since a keyboard can't hold a small correction.
+
 ### Sun shadows (`225-shadows.js`)
 
 Settings > Shadows (Off / Low / High / Ultra). A shadow map drawn each frame from the sun (`shadowPass`, in `glsRender`

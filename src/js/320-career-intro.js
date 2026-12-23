@@ -690,7 +690,7 @@ function crBill() {
     ${svc('tires', 'tyre', 'New tires', 'A fresh set of what is fitted. Worn tires slide sooner, and in the rain much sooner.', treadOf(car), false, treadOf(car) >= 99)}
     ${svc('engine', 'engine', 'Engine rebuild', 'Back to full compression and full power.', car.engine, false, car.engine >= 100)}
     ${svc('rust', 'rust', 'Rust repair', 'Cut out the rot and weld in new metal. Stops the creaks.', car.rust, true, car.rust <= 0)}
-    ${svc('body', 'body', 'Bodywork', 'Dents, cracked panels and loose trim. Stops the rattles.', car.body, false, car.body >= 100)}
+    ${svc('body', 'body', 'Bodywork', 'Dents, cracked panels and loose trim. Stops the rattles, and puts right what a crash did to its cooling, cornering and top speed.', car.body, false, car.body >= 100)}
     <div class="bs-tile"><div class="top">${ic('paint')}<div><b>Paint</b><div class="sub">${gp ? (gp.ok ? 'Pick a color to spray it.' : `<span class="s3why">${gp.why}</span>`) : `A full respray, ${fmt$(repairCost(car, 'paint'))}.`} Rust shows through until it is repaired.</div></div></div>
       <div class="cr-paints">${paints}</div></div>
   </div>

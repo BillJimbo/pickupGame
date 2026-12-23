@@ -68,7 +68,7 @@ function engineWear(dt, ratio) {
   const worn = 1 - S.health / 100, revs = S.engineOn ? S.rpm / CFG.redZone : 0;
   const rv = Math.min(revs, 1.05);   // floating past the redline (the 22R) heats it no faster than the redline
   const lite = CFG.trikeTips ? 0.35 : 1;   // a small air-cooled single in open air: the three-wheelers run far cooler under load
-  const teq = S.engineOn ? 84 - (CFG.coolDrop || 0) - (CFG.trikeTips ? 6 : 0) + 10 * age * lite + 24 * worn * (0.3 + 0.7 * rv) * lite + 40 * rv * rv * (0.3 + 0.7 * S.thr) * lite - 18 * clamp(Math.abs(S.v) / 25, 0, 1) + (S.nos ? 14 : 0) : 25;   // nitrous burns hotter
+  const teq = S.engineOn ? 84 + (CFG.aircooled ? 0 : dentFx().heat) - (CFG.coolDrop || 0) - (CFG.trikeTips ? 6 : 0) + 10 * age * lite + 24 * worn * (0.3 + 0.7 * rv) * lite + 40 * rv * rv * (0.3 + 0.7 * S.thr) * lite - 18 * clamp(Math.abs(S.v) / 25, 0, 1) + (S.nos ? 14 : 0) : 25;   // nitrous burns hotter
   S.temp += (teq - S.temp) * Math.min(1, dt / (!S.engineOn ? 150 : teq > S.temp ? 16 : 35 * (CFG.coolTau || 1)));
   const hot = S.temp > 110;
   if (hot && !S.hot) log('Engine overheating! Ease off and get some air through the radiator.', 'bad');
@@ -643,7 +643,10 @@ function physics(dt) {
   }
   // The wheel in the cab is geared straight to the front wheels (STEER_RATIO turns of the rim per turn of the wheels), so
   // it always shows exactly where they point (it used to chase them at a rate that slowed with speed and fell far behind)
-  S.swA = S.steer * STEER_RATIO;
+  // (A bent front corner leaves the wheel sitting up to 13 degrees off center and trembling a little at speed; the car
+  // itself still goes straight: dentState, 143)
+  const FX = dentFx();
+  S.swA = S.steer * STEER_RATIO + FX.bent * (0.23 + 0.02 * clamp(Math.abs(S.v) / 25, 0, 1) * Math.sin(S.t * 41));
   S.fade = clamp(S.fade + dt * (S.brake * 0.15 - 0.05), 0, 1);
 
   if (S.cranking > 0) {
@@ -856,10 +859,10 @@ function physics(dt) {
   if (S.ww - S.v > 4 && !S.spin && !air && !CFG.horse) { S.spin = true; log('Wheelspin. Ease off the throttle.', 'warn'); }
   else if (S.ww - S.v < 1) S.spin = false;
   const rolling = S.ball ? 0.05 + 0.0004 * S.v * S.v + (onDirt() && !air ? 0.3 : 0) + (S.water && !air ? S.water * (2.4 + 0.05 * S.v * S.v) : 0)   // (Boom's ball rolls almost freely)
-    : 0.15 + 0.00035 * (CFG.dragMul || 1) * (S.trailerKg ? CFG.mass * 1.35 / (CFG.mass + S.trailerKg) : 1) * S.v * S.v + (onDirt() && !air ? (CFG.dirtDrag ?? 1.2) : 0) + (S.water && !air ? S.water * (2.4 + 0.05 * S.v * S.v) : 0);   // (dragMul: slippery or brick-shaped; water drags hard, and harder the faster you push through it)
+    : 0.15 + 0.00035 * (CFG.dragMul || 1) * FX.drag * (S.trailerKg ? CFG.mass * 1.35 / (CFG.mass + S.trailerKg) : 1) * S.v * S.v + (onDirt() && !air ? (CFG.dirtDrag ?? 1.2) : 0) + (S.water && !air ? S.water * (2.4 + 0.05 * S.v * S.v) : 0);   // (dragMul: slippery or brick-shaped; water drags hard, and harder the faster you push through it)
   // The brakes stop the car as hard as the tires let them (brakeBase: 88% of their grip), so grippier tires or stiffer
   // suspension stop it shorter and worse ones (dirt tread on pavement) longer
-  const brakeDec = S.brake * brakeBase() * (1 - 0.45 * S.fade) * Math.min(1, SG + 0.1) * (CFG.horse ? 0.45 : 1) * (CFG.brakeMul || 1) * (S.trailerKg ? 0.85 : 1)
+  const brakeDec = S.brake * brakeBase() * (1 - 0.45 * S.fade) * Math.min(1, SG + 0.1) * FX.brake * (CFG.horse ? 0.45 : 1) * (CFG.brakeMul || 1) * (S.trailerKg ? 0.85 : 1)
     * (1 + (DFf + DFr) / (CFG.mass * 9.81));   // (reining a horse back is gentler than brakes; a big truck's air brakes stop it slower, and slower still loaded; downforce presses the tires on harder)
   // The e-brake holds a parked car; on the move it locks the rear wheels instead (in the tire section below)
   const handLock = S.hand && Math.abs(S.v) > 1.5 && !air && !CFG.horse, handDec = S.hand && !handLock ? 4.5 : 0;
@@ -953,7 +956,8 @@ function physics(dt) {
   // it carries, so an axle loses some of its total grip; the front, stiffer in roll, loses more. So a car has its full
   // front grip in ordinary turning and only near the limit does the nose run a little wide (CFG.llt: the share of front
   // grip lost at 1 g), which is what keeps a real car from swapping ends when you lift or flick the wheel
-  const latG = Math.min(1.2, Math.abs(Vx * Yr) / 9.81), lltF = 1 - (CFG.llt ?? 0) * latG;
+  const latG = Math.min(1.2, Math.abs(Vx * Yr) / 9.81), tn = clamp(S.steer / 0.08, -1, 1),
+    lltF = (1 - (CFG.llt ?? 0) * latG) * (1 - 0.03 * (FX.fL * (1 + tn) + FX.fR * (1 - tn)));   // (a bent front corner: the outside wheel counts most)
   const FyfMax = Math.sqrt(Math.max(0, (CFG.muF * lltF * SG * FzfG) ** 2 - FxfC ** 2));
   // After a handbrake pull the rear tires are sliding, and a sliding tire grips a little less than one that is just
   // rolling, so for a moment (S.driftT) the rear holds about 10% less while it is still well out of line: the drift carries
