@@ -299,21 +299,24 @@ function marketPhoto(l, r, opt = {}) {
   const X = u => 120 + u * 46, Y = z => 92 - z * 46, rr = C.r, ax = sh.axles.length ? sh.axles : [-0.7, 0.62], marks = [];   // (a horse: its legs)
   const front = Math.max(...ax), back = Math.min(...ax);
   const nRust = Math.round(l.rust / 9);
+  // On a lifted truck the body stands well above its tires: the marks go up with it (0 on anything of an ordinary height)
+  const sills = sh.parts.filter(q => q[0] === 'p' && q[4] > 0.6 && q[1] < (front + back) / 2 && q[2] > (front + back) / 2).map(q => q[5]);
+  const lift = sills.length && !sh.noWheels && Math.min(...sills) - rr * 1.15 > 0.25 ? Math.min(...sills) - rr * 1.15 : 0, grow = lift ? 0.1 : 0;
   // Rust round the arches sits just outside the tire (an angle over the wheel, a little beyond its radius); along the
   // sills it stays between the wheels, clear of both
   const clear = (u, z) => ax.every(a => Math.hypot(u - a, z - rr) > rr + 5.5 / 46);   // a spot is at most 4 px across its middle
   for (let k = 0, tries = 0; k < nRust && tries < 60; tries++) {
     const arch = rnd() < 0.5, a = ax[Math.floor(rnd() * ax.length)], th = Math.PI * (0.12 + rnd() * 0.76), R = rr + (6 + rnd() * 4) / 46;
-    const u = arch ? a + Math.cos(th) * R : back + rnd() * (front - back), z = arch ? rr + Math.sin(th) * R : rr * (0.9 + rnd() * 0.5);
+    const u = arch ? a + Math.cos(th) * R : back + rnd() * (front - back), z = arch ? rr + lift * 0.45 + Math.sin(th) * R : rr * (0.9 + rnd() * 0.5) + lift;
     if (!clear(u, z)) continue;
     k++;
     marks.push(`<ellipse cx="${X(u).toFixed(1)}" cy="${Y(z).toFixed(1)}" rx="${(1.6 + rnd() * 2.4).toFixed(1)}" ry="${(1.2 + rnd() * 1.6).toFixed(1)}" fill="${rnd() < 0.5 ? '#6e3f1c' : '#94592a'}" opacity="${(0.55 + rnd() * 0.35).toFixed(2)}"/>`);
   }
   if (l.body < 55 && !sh.noWheels) {   // a fender in gray primer, and a dent in the door (not on a horse)
-    marks.push(`<rect x="${X(front - rr * 1.1).toFixed(1)}" y="${Y(rr * 2.1).toFixed(1)}" width="${(rr * 2.1 * 46).toFixed(1)}" height="${(rr * 0.85 * 46).toFixed(1)}" fill="#8f8e88" opacity="0.8"/>`);
-    marks.push(`<ellipse cx="${X((front + back) / 2 + (rnd() - 0.5) * 0.6).toFixed(1)}" cy="${Y(rr * 1.6).toFixed(1)}" rx="7" ry="3.5" fill="#000" opacity="0.18"/>`);
+    marks.push(`<rect x="${X(front - rr * 1.1).toFixed(1)}" y="${Y(rr * 2.1 + lift + grow).toFixed(1)}" width="${(rr * 2.1 * 46).toFixed(1)}" height="${(rr * (lift ? 0.6 : 0.85) * 46).toFixed(1)}" fill="#8f8e88" opacity="0.8"/>`);
+    marks.push(`<ellipse cx="${X((front + back) / 2 + (rnd() - 0.5) * 0.6).toFixed(1)}" cy="${Y(rr * 1.6 + lift).toFixed(1)}" rx="7" ry="3.5" fill="#000" opacity="0.18"/>`);
   }
-  if (l.body < 75 && !sh.noWheels) marks.push(`<rect x="${X(back - rr * 1.6).toFixed(1)}" y="${Y(rr * 1.25).toFixed(1)}" width="${((front - back + rr * 3.2) * 46).toFixed(1)}" height="${(rr * 0.6 * 46).toFixed(1)}" fill="#5a4630" opacity="${((75 - l.body) / 75 * 0.35).toFixed(2)}"/>`);
+  if (l.body < 75 && !sh.noWheels) marks.push(`<rect x="${X(back - rr * 1.6).toFixed(1)}" y="${Y(rr * 1.25 + lift + grow).toFixed(1)}" width="${((front - back + rr * 3.2) * 46).toFixed(1)}" height="${(rr * 0.6 * 46).toFixed(1)}" fill="#5a4630" opacity="${((75 - l.body) / 75 * 0.35).toFixed(2)}"/>`);
   let car = sideSvg(Object.assign({}, C, {paint, noRider: true}));   // parked: nobody on the three-wheelers
   // Framed like a photo: cropped to the vehicle and scaled to fill the space left of the sign (a small three-wheeler
   // is shot close up), never taller than the frame allows

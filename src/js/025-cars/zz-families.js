@@ -4,7 +4,7 @@
 // family name exactly (e.g. 'Toyota Corolla', 'Pontiac Grand Am', 'Toyota Pickup').
 const CAR_FAMILY = {};
 for (const [family, gens] of [
-  ['Toyota Pickup', {pickup: 'N80 2WD', pickup4x4: 'N80 4x4 (built)'}],
+  ['Toyota Pickup', {pickup: 'N80 2WD', pickup4x4: 'N60 4x4 (built)'}],
   ['Toyota Celica', {celica: 'ST', alltrac91: 'All-Trac Turbo'}],
   ['Toyota Corolla', {ae86: 'AE86 GT-S'}],
   ['Toyota Supra', {supra3: 'A70 Turbo', supra4: 'A80 Turbo'}],

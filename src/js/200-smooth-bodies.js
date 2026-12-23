@@ -54,7 +54,7 @@
 //   parts     [[type, u0, u1, v0, v1, z0, z1, mat, opts], ...]: solid add-ons. 'round': a block with rounded edges
 //             (opts.rr the radius, opts.face the front face's material, opts.zf the top's height at the front end,
 //             for a tailfin or a wedge); 'box': flat faces (opts.top / side / front / back materials); 'cyl': a
-//             cylinder along opts.axis 'u' | 'v' | 'z' filling the box. Mirrored like decals (v0 >= 0) unless opts.one.
+//             cylinder along opts.axis 'u' | 'v' | 'z' filling the box (opts.rise: a 'u' one slanting up by this much from u0 to u1). Mirrored like decals (v0 >= 0) unless opts.one.
 //   liner     {v: [v0, v1], z: [z0, z1]} for the dark wheel-well liners (default from track and tw), 0 for none.
 //   popups    {u: [uB, uL], vIn, front, rise, vMid, lenses}: pop-up headlamps in the hood corners from the hinge at
 //             uB to the lip at uL, inboard edge vIn; raised, the cover's front stands at `front`, rise above the hood.
@@ -500,7 +500,11 @@ function* smGen(id, lod) {
     for (const s of smMirror(v0, v1, o)) {
       const V0 = s > 0 ? v0 : -v1, V1 = s > 0 ? v1 : -v0;
       if (type === 'box') out.push(...celBox(u0, u1, V0, V1, z0, z1, {top: o.top ? mi(o.top) : m, side: o.side ? mi(o.side) : m, front: o.front ? mi(o.front) : m, back: o.back ? mi(o.back) : m}));
-      else if (type === 'cyl') out.push(smCyl(u0, u1, V0, V1, z0, z1, m, o.axis || 'u', L1 ? 8 : 16));
+      else if (type === 'cyl') {
+        const g = smCyl(u0, u1, V0, V1, z0, z1, m, o.axis || 'u', L1 ? 8 : 16);
+        if (o.rise) for (let q = 0; q < g.P.length; q += 3) g.P[q + 2] += o.rise * (g.P[q] - u0) / (u1 - u0);   // (a slanted tube: a roll bar's brace)
+        out.push(g);
+      }
       else out.push(celRound(u0, u1, V0, V1, z0, z1, m, fm, Math.min(o.rr ?? 0.02, (u1 - u0) / 2.01, (V1 - V0) * 0.495, (z1 - z0) * 0.495), NR, nk, o.zf ?? null));
     }
   }

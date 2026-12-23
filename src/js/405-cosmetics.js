@@ -122,6 +122,7 @@ function cosmGeom(id) {
   const roofZ = mx(roofs, p => p[6], 0), top = roofs.filter(p => p[6] > roofZ - 0.06);
   const ru0 = mn(top, p => p[1], mid), ru1 = mx(top, p => p[2], mid), rhw = mn(top, p => p[4], 0), roof = ru1 - ru0 >= 0.5;
   // (something already up there, such as the lifted pickup's rack: no room for another)
+  const bedBar = !!sh.bedBar;   // (a roll bar standing in the bed: no room for a bed rack)
   const rackTop = roof && P.some(p => !['r', 'rk', 'rg', 'g'].includes(p[0]) && p[5] >= roofZ - 0.02 && p[6] > roofZ + 0.03 && p[4] - p[3] > 0.5 && p[1] < ru1 && p[2] > ru0);
   const zCap = roof ? roofZ - 0.15 : 9;
   // A pickup's bed: its length, width and the tops of its sides
@@ -144,7 +145,7 @@ function cosmGeom(id) {
   // The sills between the wheels, and the body's width beside a wheel
   const sill = mn(P.filter(p => (p[0] === 'p' || p[0] === 's') && covers(p, mid) && p[4] >= hw - 0.08), p => p[5], r + 0.1);
   const hwAt = u => mx(paint.filter(p => covers(p, u) && p[6] > r * 1.2), p => p[4], hw);
-  G = {uR, uF, mid, r, track: sh.track, tw: sh.tw, axles: sh.axles.slice(), uMin, uMax, uBack, uNose, hw, roof, roofZ, ru0, ru1, rhw, rackTop,
+  G = {uR, uF, mid, r, track: sh.track, tw: sh.tw, axles: sh.axles.slice(), uMin, uMax, uBack, uNose, hw, roof, roofZ, ru0, ru1, rhw, rackTop, bedBar,
     hatch: roof && ru0 - uBack < 0.65, bed, deckZ, deckHW, lowF, noseTop, hwF, wsU, hoodLen: uNose - wsU, hoodAt, sill, hwMid: hwAt(mid), hwAt, H: mx(P, p => p[6], 1.4)};
   COSM_GEOM.set(id, G);
   return G;
@@ -180,7 +181,7 @@ function cosmFits(id, cat, n) {
     case 'splitter': return !(tr && n === 3);
     case 'ride': return n === 4 ? tr : n === 3 ? B.kind !== 'super' : true;   // (a big lift for trucks; no lift on a supercar)
     case 'rims': return n === 5 ? tr || CARS[id].drive === 'awd' : true;
-    case 'rack': return G.roof && !G.rackTop && (n < 4 || tr);
+    case 'rack': return G.roof && !G.rackTop && (n < 4 || tr) && !(n > 2 && G.bedBar);
     case 'hood': return B.front && G.hoodLen >= 0.6;
     case 'bumper': return n === 2 ? tr : tr || B.kind === 'car';
     case 'top': return !!COSM_TOPS[id] && n < COSM_TOPS[id].length;

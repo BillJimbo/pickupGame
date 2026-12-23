@@ -184,7 +184,7 @@ const CABIN = {
   justy90: {seatCol: '#3a3a3e', ins: '#4c4c52', rear: 'cargo', win: 'crank'},
   metro90: {seatCol: '#3a3a3e', ins: '#4a4a50', rear: 'cargo', win: 'crank', cluster: 'single', atach: true, radio: 'cass'},
   forester11: {seatCol: '#2c2c30', rear: 'cargo', doors: 4, radio: 'cd', dash: 'aughts', wheel: 'bag3'},
-  pickup4x4: {seat: 'bucket', seatCol: '#3a3a3c', rear: 'wall', floor: 'rubber', tcase: true, cb: true, incline: true, slider: true},
+  pickup4x4: {seat: 'bucket', seatCol: '#383a3e', ins: '#5a3a2e', pat: 'stripe', rear: 'wall', floor: 'rubber', win: 'crank', tcase: true, cb: true, incline: true, slider: true, hb: 'pull', knob: 'ball'},
   semi379: {dash: 'semi', cluster: 'semi', seat: 'bucket', seatCol: '#3a2a22', ins: '#4a362a', pat: 'pleat', rear: 'sleeper', wheel: 'big', cb: true, horn: true, accent: '#8a6a3a', liner: '#7a6a58', hb: 'yellow', knob: 'tall', console: 'none', win: 'power', overhead: true},
   billtruck: {seat: 'bench', seatCol: '#3a3632', pat: 'pleat', rear: 'wall', floor: 'rubber', win: 'crank', rag: true, photo: true, knob: 'tall', hb: 'pull'},
   f15077: {seat: 'bench', seatCol: '#4a3c30', ins: '#5a4a3a', pat: 'plaid', rear: 'wall', floor: 'rubber', cluster: 'strip', atach: true, wing: true, hb: 'pedal', knob: 'tall', accent: '#5a3a22', dash: 'truck'},

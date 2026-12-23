@@ -230,7 +230,7 @@ FAIL (must fix) / WARN (fix, or say in a comment why not) / INFO (report):
 
 Expected results over the whole roster (all ids, `--no-png --brief`): every car PASSes with 0 FAIL. The only WARNs are
 lamp spots on the horse, buggy and Boom (no lamps) and the bikes/trikes (`atc110`, `cr250`, `mazdago`, `ginogo`: one
-headlamp, one tail lamp). `trailer53` is not a roster car (no physics, tables or cockpit) and FAILs those checks by
+headlamp, one tail lamp), and `pickup4x4` (its 33s stand outside the body on purpose, under the flares). `trailer53` is not a roster car (no physics, tables or cockpit) and FAILs those checks by
 design; leave it out of sweeps.
 
 ### Car browser (`395-car-browser.js`)
@@ -268,7 +268,8 @@ Each category is a flat key of the same mod set holding a tier number (0 / absen
 unchanged. Every part is placed from the car's own box model (`cosmGeom`: axles, tail deck, roof, bed, nose, hood,
 sills), and `cosmBody` sorts it into pickup / suv / roadster / super / sports / car (`truck` = pickup or SUV) for which
 tiers fit (`cosmFits`; unfitting tiers show dimmed). No cosmetics: bikes, trikes, the horse, buggy, Boom, the semi
-(duals), the Ram (no shape), the trailer. A car that already has a roof rack (pickup4x4) gets no Roof category.
+(duals), the Ram (no shape), the trailer. A car whose own model has a rack on the roof gets no Roof category; one with a
+roll bar in its bed (`shape.bedBar`, pickup4x4) gets the roof racks but not the bed-rack box and tent.
 
 | Category (key) | Tiers: kg, downforce at 100 mph, drag area | Other effects |
 | --- | --- | --- |

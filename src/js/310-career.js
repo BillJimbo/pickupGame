@@ -45,7 +45,7 @@ const ROSTER = [
   {id: 'justy90', tier: 1, name: 'Subaru Justy 4WD', year: 1990, hp: 73, kg: 820, drive: 'AWD', price: 1100, body: 'justy90', paint: '#7c8a99', years: [1987, 1994]},
   {id: 'metro90', tier: 1, name: 'Geo Metro', year: 1990, hp: 55, kg: 740, drive: 'FWD', price: 700, body: 'metro90', paint: '#2f6fb0', years: [1989, 1994]},
   {id: 'forester11', tier: 1, name: 'Subaru Forester', year: 2011, hp: 170, kg: 1480, drive: 'AWD', price: 5200, body: 'forester11', paint: '#3e5c4a', years: [2009, 2013]},
-  {id: 'pickup4x4', tier: 1, name: 'Toyota Pickup 4x4 (built)', year: 1990, hp: 135, kg: 1720, drive: 'AWD', price: 7500, body: 'pickup4x4', paint: '#a8362a', years: [1989, 1995], noAI: true},
+  {id: 'pickup4x4', tier: 1, name: 'Toyota Pickup 4x4 (built)', year: 1985, hp: 135, kg: 1680, drive: 'AWD', price: 7500, body: 'pickup4x4', paint: '#b5281e', years: [1985, 1985], noAI: true},
   {id: 'semi379', tier: 2, name: 'Peterbilt 379', year: 1995, hp: 475, kg: 8600, drive: 'RWD', price: 38000, body: 'semi379', paint: '#8e1b1b', years: [1987, 2007], noAI: true},
   {id: 'billtruck', tier: 1, name: "Bill's Project Truck", year: 1990, hp: 130, kg: 1315, drive: 'RWD', price: 6500, body: 'billtruck', paint: '#b9a77e', years: [1990, 1990], noAI: true},
   {id: 'f15077', tier: 1, name: 'Ford F-150 Stepside', year: 1977, hp: 163, kg: 1950, drive: 'RWD', price: 1600, body: 'f15077', paint: '#7a5a3a', years: [1973, 1979]},
@@ -120,12 +120,17 @@ const rosterOf = car => ROSTER.find(r => r.id === car.id);
 function seeded(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 // Save state: money, day, the day's market listings and your cars
+// The built 4x4 was a 1990 truck (sold as a 1989 to 1995) until it became a 1985: one in an older save takes its year
+function fix4x4Year(C) {
+  for (const c of [...(C.cars || []), ...((C.market && C.market.list) || []), ...(C.auctions || []), ...Object.values(C.dealers || {}).flatMap(d => (d && d.list) || [])]) if (c && c.id === 'pickup4x4' && c.year !== 1985) c.year = 1985;
+}
 function careerLoad() {
   try { CAREER = JSON.parse(localStorage.getItem('pt-career')); } catch (e) { CAREER = null; }
   // A new career: no money, Uncle Bill's old ATC110, and the intro still to watch (saves from before have no flag, so
   // they never see it)
   if (!CAREER) CAREER = {money: 0, day: 1, current: 1, market: null, nextUid: 2, introSeen: false, story: {},
     cars: [{uid: 1, id: 'atc110', year: 1981, engine: 72, body: 65, rust: 0, oil: 40, miles: 6400, paint: null, parts: {fi: 'none'}, partsSpent: 0}]};
+  fix4x4Year(CAREER);
   if (!CAREER.market || CAREER.market.day !== CAREER.day) CAREER.market = {day: CAREER.day, list: makeMarket(CAREER.day)};
   noteUnlocks();
 }
