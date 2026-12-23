@@ -218,6 +218,7 @@ function showcaseCam(dt = 0) {
 function drawPosed(fn, x, y, h) { const sx = S.x, sy = S.y, sh = S.h; S.x = x; S.y = y; S.h = h; fn(); S.x = sx; S.y = sy; S.h = sh; }
 // Is this a place a trackside camera may stand: off the road and not inside a building, house or tree?
 function camSpotFree(x, y, refZ) {
+  if (isNightCity() && !isNightMap()) return nightClear(x, y) < -1.2 && Math.abs(elev(x, y) - refZ) < 1.5 && !townBlocked('night', x, y, 1);   // (in the open world)
   if (isNightMap()) {
     // Midnight City and the freeway: the road is walled in (and raised on the highway), so the camera stands inside the walls
     // on the road's own level, never down below a raised road or out behind a barrier
@@ -283,7 +284,7 @@ function setCam(dt = 0) {
         let px = S.x, py = S.y, hh = S.h + (mv < 0 ? Math.PI : 0);
         for (let i = 0; i < n; i++) { hh += clamp(turn * D * sc / n, -0.11, 0.11); px += Math.cos(hh) * D * sc / n; py += Math.sin(hh) * D * sc / n; }
         for (let i = 0; i < 20 && !found; i++) {   // beside its path, beyond the road's edge, a little nearer or farther along; in a town the sidewalk's curb is tried last, since the buildings begin just past it
-          const curb = cs.close ? i < 12 : i >= 12, lat = isNightMap() ? (i < 16 ? 3.6 + Math.random() * (i < 10 ? 3 : 5.5) : 1.6 + Math.random() * 1.8) : curb ? CFG.RW + (cs.close ? 0.9 + Math.random() * 1.6 : 1.6 + Math.random() * 1.2) : 7 + (i >> 1) * 3 + Math.random() * 4, side = (i & 1 ? -1 : 1) * sd0, al = (Math.random() - 0.5) * (curb ? (cs.close ? 12 : 30) : 16) * sc;
+          const curb = cs.close ? i < 12 : i >= 12, lat = isNightCity() ? (i < 16 ? 3.6 + Math.random() * (i < 10 ? 3 : 5.5) : 1.6 + Math.random() * 1.8) : curb ? CFG.RW + (cs.close ? 0.9 + Math.random() * 1.6 : 1.6 + Math.random() * 1.2) : 7 + (i >> 1) * 3 + Math.random() * 4, side = (i & 1 ? -1 : 1) * sd0, al = (Math.random() - 0.5) * (curb ? (cs.close ? 12 : 30) : 16) * sc;
           cx = px - Math.sin(hh) * side * lat + Math.cos(hh) * al; cy = py + Math.cos(hh) * side * lat + Math.sin(hh) * al;
           found = camSpotFree(cx, cy, elev(px, py));
         }
@@ -510,6 +511,7 @@ function drawTodGrade() {
   ctx.fillStyle = `rgb(${mul})`; ctx.fillRect(-P, -P, VW + 2 * P, VH + 2 * P);
   ctx.restore();
   if (isDark()) drawHeadBeams(true);   // a warm fill in the beams
+  if (NIGHT_WORLD) nightEmissive();   // Midnight City's windows, neon and lamps in the open world (185)
   drawWindowLights();   // lit windows in the towns (366)
   slampGlows();         // and the street lamps' heads
   townSignalGlows();    // and Downtown's traffic lights (330)

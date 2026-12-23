@@ -68,7 +68,7 @@ function setMap(kind) {
   MAP_KIND = kind;
   ROUTE_OPEN = OPEN_MAPS.includes(kind);
   CFG.RW = kind === 'notch' || kind === 'notchR' ? 3.3 : kind === 'trail' ? 3.4 : isMxMap(kind) ? MX_RW : kind === 'night' || kind === 'nightR' || kind === 'freeway' || kind === 'freewayR' ? 7.5 : kind === 'forest' || kind === 'forestR' ? 3.6 : kind === 'suburb' || kind === 'willow' || kind === 'rally' || kind === 'rallyR' || kind === 'pass' || kind === 'passR' ? 4 : isFlatMap(kind) ? 6 : 5;   // narrow streets and mountain roads, a wide speedway and airfield
-  if (isNightMap()) useNightLayout(kind === 'freeway' || kind === 'freewayR');
+  if (isNightCity()) useNightLayout(kind === 'freeway' || kind === 'freewayR');
   if (kind === 'suburb' || kind === 'city' || kind === 'willow') buildNetwork(kind === 'city' ? CITY_SEGS : kind === 'willow' ? WB_SEGS : SUBURB_SEGS);
   else buildRoute(kind === 'notch' ? NOTCH_ROUTE : kind === 'notchR' ? NOTCH_ROUTE.slice().reverse() : kind === 'trail' ? TRAIL_ROUTE : isMxMap(kind) ? MX_TRACKS[kind].route : kind === 'night' || kind === 'freeway' ? NIGHT_ROUTE : kind === 'nightR' || kind === 'freewayR' ? reversed(NIGHT_ROUTE) : kind === 'lot' ? LOT_ROUTE : kind === 'strip' ? STRIP_ROUTE
     : kind === 'circuitR' ? reversed(CIRCUIT_ROUTE) : kind === 'short' ? SHORT_ROUTE : kind === 'shortR' ? reversed(SHORT_ROUTE)

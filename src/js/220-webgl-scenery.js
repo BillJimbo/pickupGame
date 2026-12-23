@@ -102,6 +102,17 @@ function glsBuilder() {
       for (let i = 1; i < n - 1; i++) P.o.push(n0, n0 + i, n0 + i + 1);
       P.n += n;
     },
+    // A pool of light on the ground: a disc fading from the middle (alpha a) to nothing at its rim, in the see-through list
+    pool(x, y, r, col, a) {
+      const n = 14;
+      if (cur.parts[cur.parts.length - 1].n + n * 2 + 1 > 65000) cur.parts.push(part());
+      const P = cur.parts[cur.parts.length - 1], c = glsCol(col), n0 = P.n, rgb = (c[2] & 255) << 16 | (c[1] & 255) << 8 | (c[0] & 255);
+      const put = (px, py, al) => P.v.push(px + GOX, py + GOY, elev(px, py) + 0.05, (Math.round(al) << 24 | rgb) >>> 0, cx, cy, reach);
+      put(x, y, a);
+      for (const [k, al] of [[0.45, a * 0.34], [1, 0]]) for (let i = 0; i < n; i++) { const t = i / n * Math.PI * 2; put(x + Math.cos(t) * r * k, y + Math.sin(t) * r * k, al); }
+      for (let i = 0; i < n; i++) { const j = (i + 1) % n, p = n0 + 1 + i, q = n0 + 1 + j; P.t.push(n0, p, q, p, p + n, q + n, p, q + n, q); }
+      P.n += n * 2 + 1;
+    },
     // The 2D code's own box, in a car-style frame: its corners stand on the ground under each (as proj() does)
     box(cp, u0, u1, v0, v1, z0, z1, side, top, end) {
       const rx = -cp.hy, ry = cp.hx;
@@ -372,6 +383,7 @@ function glsRender(items, dt) {
   const key = MAP_KIND + '|' + snow + '|' + low;
   if (key !== GLS.key || (GLS.city !== S.city && !isNightMap())) { glsBuild(snow, low); GLS.key = key; GLS.city = S.city; }
   glsTreeCells(snow, low);
+  if (NIGHT_WORLD) nightCellsStep(low);   // (Midnight City in the open world, baked as you come near: 185)
   if (isForestMap() && !SHOWCASE) glsFans(dt); else { GLS.dynN = 0; GLS.fanDs = null; }
   if (isNightMap()) glsNightGlows(); else GLS.glowN = 0;
   // The chunks in reach, and how far every object in them is (to know where a slice is needed)
@@ -654,7 +666,7 @@ function draw(dt) {
   if (!SHOWCASE && EVT !== null) drawEventMarks();
   if (MAP_KIND === 'suburb') drawSuburbMarks();
   if (MAP_KIND === 'willow') drawWillowMarks();
-  if (MAP_KIND === 'world') worldEach(380, R => { if (R.kind === 'plot') drawPlotMarks(); if (R.kind === 'willow') drawWillowMarks(); if (R.kind === 'suburb') drawSuburbMarks(); if (R.kind === 'lot') drawLotMarks(); }); if (MAP_KIND === 'world') s3PizzaMarks();   // the story's Gino's boxes (409-pizza.js)   // the open world: each nearby region's own
+  if (MAP_KIND === 'world') worldEach(380, R => { if (R.kind === 'plot') drawPlotMarks(); if (R.kind === 'willow') drawWillowMarks(); if (R.kind === 'suburb') drawSuburbMarks(); if (R.kind === 'lot') drawLotMarks(); if (R.kind === 'night') drawNightGround(); }); if (MAP_KIND === 'world') s3PizzaMarks();   // the story's Gino's boxes (409-pizza.js)   // the open world: each nearby region's own
   if (isNightMap()) drawNightGround();
   drawHeadBeams();   // headlight beams lighting the ground
   if (!SHOWCASE && racingLineOn()) { if (MAP_KIND === 'world') withRegion(worldLineRegion(), drawRacingLine); else drawRacingLine(); }   // the GT-style driving line (in the open world, the track you are on)

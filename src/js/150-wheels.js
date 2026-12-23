@@ -142,13 +142,15 @@ function drawModelOf(b, opt) {
   // A top put up or taken off (404-tops.js): draw its copy of the car, standing in as the body for the moment
   const top = COSM_DRAW && COSM_DRAW.topId, keepBody = CFG.body;
   if (top && CARS[top] && CARS[top].topOf === b) { if (CFG.body === b) CFG.body = top; b = top; }
-  const night = isNightMap() && !SHOWCASE, C = CARS[b];
+  const night = isNightMap() && !SHOWCASE, C = CARS[b], tun = !night && NIGHT_WORLD && nightTunnelAt(S.x, S.y);
   RIGID = rigidPlane(b);
+  if (tun) NIGHT_K = 1;   // (by day in the open world's tunnel: dimmer than out in the sun)
   if (night) NIGHT_K = nightCarLevel(S.x, S.y);   // (Midnight City: the parts darken, and its lamps come on)
   if (SETTINGS.models === 'real' && GLC.rec && smoothDrawCar(b, opt)) { /* recorded: drawn by glsRender with the scenery */ }
   else if (C && C.shape) queued(() => drawShapeModelRaw(C));
   else if (b === 'ram') drawRamModel();
   else drawTruckModel();
+  if (tun) NIGHT_K = null;
   if (night) { NIGHT_K = null; drawCarLights(b); }
   else if (!SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? S.lightsOn || (NIGHT_CAR && NIGHT_CAR.brake) : isDusk() || (NIGHT_CAR && (NIGHT_CAR.brake || NIGHT_CAR.blink)))) drawCarLights(b, true);   // (glowing over the time of day's grade)
   RIGID = null; COSM_DRAW = null; CFG.body = keepBody;
@@ -537,8 +539,9 @@ function buildRoadMap() {
   for (const g of SEGS) for (const [x, y] of [[g.ax, g.ay], [g.ax + g.dx * g.len, g.ay + g.dy * g.len]]) {
     x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
   }
-  RM.ox = x0 - 40; RM.oy = y0 - 40;
-  RM.w = Math.ceil((x1 - x0 + 80) / RM.R); RM.h = Math.ceil((y1 - y0 + 80) / RM.R);
+  const pad = NIGHT_WORLD && isNightCity() ? 95 : 40;   // (in the open world the city's side streets run on out of it)
+  RM.ox = x0 - pad; RM.oy = y0 - pad;
+  RM.w = Math.ceil((x1 - x0 + pad * 2) / RM.R); RM.h = Math.ceil((y1 - y0 + pad * 2) / RM.R);
   RM.d = new Uint8Array(RM.w * RM.h);
   const put = (x, y, v) => {
     const i = Math.floor((x - RM.ox) / RM.R), j = Math.floor((y - RM.oy) / RM.R);
@@ -564,7 +567,7 @@ function buildRoadMap() {
   }
   if (MAP_KIND === 'suburb' || MAP_KIND === 'city') { townRoadMap(); return; }
   const W = CFG.RW, SW = W + 2.2;
-  const nightMap = isNightMap(), notch = isNotchMap();
+  const nightMap = isNightCity(), notch = isNotchMap();
   NOTCH_PRIO = notch ? {0: 0, 19: 1, 1: 2, 3: 3, 18: 4} : null;
   SEGS.forEach((g, idx) => {
     const rx = -g.dy, ry = g.dx;
@@ -596,7 +599,7 @@ function buildRoadMap() {
       }
     }
   }
-  if (nightMap) for (const q of (nightData(), NIGHT.stubs)) {   // the streets that carry on past the walls
+  if (nightMap) for (const q of NIGHT_WORLD ? nightData(true).stubs : (nightData(), NIGHT.stubs)) {   // the streets that carry on past the walls
     const rx = -q.dy, ry = q.dx;
     for (let s = 2; s <= q.wall + q.len; s += 0.2) for (let o = -q.hw; o <= q.hw; o += 0.2) {
       const x = q.x + q.dx * s + rx * o, y = q.y + q.dy * s + ry * o, i = Math.floor((x - RM.ox) / RM.R), j = Math.floor((y - RM.oy) / RM.R);
@@ -695,6 +698,7 @@ function surfaceAt(x, y) {
   }
   const i = Math.floor((x - RM.ox) / RM.R), j = Math.floor((y - RM.oy) / RM.R);
   const v = (i >= 0 && j >= 0 && i < RM.w && j < RM.h) ? RM.d[j * RM.w + i] : 0;
+  if (!v && NIGHT_WORLD && isNightCity()) return nightApron(x, y) < 0 ? 2 : 0;   // (paved to the edge of the city, then the country: 185)
   return v || (MAP_KIND === 'city' || isNightMap() ? 2 : 0);   // downtown is paved: concrete wherever there is no road
 }
 // The sun's direction: low at sunset on the title, high at midday in the game modes

@@ -36,13 +36,14 @@ const WORLD_SPECS = [
   {kind: 'short', name: 'Motorsport park', c: [10600, 6550], pad: 60, blend: 150},
   {kind: 'oval', name: 'Speedway', c: [8800, 6500], pad: 20, blend: 160, bounds: () => [-250, -160, 650, 360]},   // (with its gate, OVAL_GATE)
   {kind: 'trail', name: 'Boulder Canyon', c: [7600, 9300], pad: 80, blend: 300},
+  {kind: 'night', name: 'Midnight City', c: [12080, 5600], pad: 20, blend: 160, bounds: () => NIGHT_EDGE},   // (the big city out on the eastern plains, its sides open: 185)
 ];
 // The Beltway: a four-lane ring road round the town, a rounded rectangle with gentle wanders (ringPts)
 const WORLD_RING = {x0: 4500, y0: 4500, x1: 7250, y1: 7350, r: 450};
 // The river (Cedar River): down from the mountains between Willow Bend and the town, then east along the south of the
 // Beltway and out past the motorsport park. w: half the water's width. Smoothed through these points (crSmooth).
 const WORLD_RIVER = {w: 9, pts: [[4350, 2300], [4230, 3300], [4140, 4300], [4180, 5300], [4230, 6300], [4300, 7200], [4700, 7750], [5600, 7900],
-  [6700, 8000], [7800, 7920], [8800, 7700], [9800, 7650], [10700, 7950], [11600, 8350]]};
+  [6700, 8000], [7800, 7920], [8800, 7700], [9800, 7650], [10700, 7950], [11600, 8350], [12500, 8600], [13300, 8780]]};
 const RIVER_REACH = 60;   // how far from the river's middle its banks can cut into the land
 // The roads between them, each from one place's road to another's. An end is a road's own end that carries straight on
 // (end 0 or 1: the drag strip, Old Notch Road, Willow Bend's county roads by street name), a point on the parking lot's
@@ -77,6 +78,8 @@ const WORLD_LINKS = [
   [{r: 'circuit'}, {r: 'coyote', at: [30, -4.4], dir: [0, -1]}],   // south from the farms to the bike park
   [{r: 'coyote', at: [442.4, 211], dir: [1, 0]}, {r: 'trail'}],   // and on through the badlands to the canyon
   [{r: 'ring'}, {r: 'coyote', at: [342, -4.4], dir: [0, -1]}],   // or over the river from the Beltway's southwest corner
+  [{r: 'short'}, {r: 'night', at: [-131, 0], dir: [-1, 0]}],   // east from the motorsport park into Midnight City
+  [{r: 'airfield'}, {r: 'night', at: [750, -81], dir: [0, -1]}],   // and from the airfield, in from the north
 ];
 { const b = document.querySelector('#mapPick [data-map=world]'); if (b) b.insertAdjacentHTML('afterbegin', mapIcon('world')); }   // (Multiplayer's track button)
 // The land between the places: which kind of country is where (0-1 each), and its height
@@ -316,10 +319,11 @@ function worldGroundRgb(x, y, sf) {
     if (s0 === 19) return [204, 206, 210];
     const r = WORLD.rg && riverNear(x, y);
     if (r && r.d < WORLD.river.w) return [64, 72, 70];
-    if (R && (R.kind === 'trail' || R.kind === 'city')) return regionCall(R, () => groundRgb(x - R.ox, y - R.oy, R.flags, WS.sf)).map(v => v + (236 - v) * 0.55);
+    if (R && (R.kind === 'trail' || R.kind === 'city' || R.kind === 'night')) return regionCall(R, () => groundRgb(x - R.ox, y - R.oy, R.flags, WS.sf)).map(v => v + (236 - v) * 0.55);
     return SNOW_PAL[0];
   }
   if (WS.conn) return TERRAIN_PAL[sf] || TERRAIN_PAL[0];
+  if (R && R.kind === 'night' && WS.sf === 0) return worldCountryRgb(x, y);   // (past the edge of the city: the plains)
   if (!R) return sf ? TERRAIN_PAL[sf] || TERRAIN_PAL[0] : worldCountryRgb(x, y);
   const c = regionCall(R, () => groundRgb(x - R.ox, y - R.oy, R.flags, WS.sf));
   if (WS.sf === 0 && WS.w < 1) return mixRgb(worldCountryRgb(x, y), c, WS.w);
@@ -469,6 +473,7 @@ function ringPts() {
 // Build the world once: each region exactly as setMap leaves it for the Test Track, then the river, the Beltway and the
 // connecting roads
 function worldBuild() {
+  NIGHT_WORLD = true;   // (Midnight City follows the clock here)
   OVAL_GATE = true;   // (the speedway's gate, cut while the world is built and up)
   const t0 = performance.now(), W = {regions: [], dirt: false, ctx: null, trees: null, links: [], banner: null, rg: null};
   WORLD = W;
@@ -615,7 +620,7 @@ function worldBuild() {
 // Entering the world (setMap('world')): build it the first time, then make the things the Test Track's maps clear
 // (setMap empties them) again in their regions: the canyon's boulders (none on the connecting roads), the rails, the cones
 function worldEnter() {
-  OVAL_GATE = true;
+  OVAL_GATE = true; NIGHT_WORLD = true;
   if (!WORLD) worldBuild();
   ctxApply(WORLD.top);
   const T = WORLD.regions.find(R => R.kind === 'trail');
@@ -626,9 +631,10 @@ function worldEnter() {
     for (const [k, L] of D.grid) D.grid.set(k, L.filter(R => !gone.has(R)));
   });
   NOTCH_RAILS = null; AIRF_CONES = null; FANS = null;
+  nightWorldEnter();   // (Midnight City's blocks, kept from the last visit: 185)
 }
 // Leaving it (setMap to any other map): fresh arrays, so the next map's setup never empties a region's own
-function worldExit() { OVAL_GATE = false; SEGS = []; DIRT_BALES = []; RM.d = null; LOC = null; GOX = GOY = 0; }
+function worldExit() { OVAL_GATE = false; NIGHT_WORLD = false; SEGS = []; DIRT_BALES = []; RM.d = null; LOC = null; GOX = GOY = 0; }
 // The world's trees: each region's own (made in its own frame, moved into the world, kept to its own ground and off the
 // connecting roads), then the land's: dense fall woods to the northeast, pines climbing the mountains (none on the bare
 // rock), hedgerow trees between the farm fields, a few on the dry plains, almost none in the badlands, and a line of them
@@ -640,7 +646,7 @@ function worldTrees() {
   for (const R of W.regions) {
     const k = R.kind;
     if (k === 'lot') continue;
-    const list = withRegion(R, () => k === 'willow' ? willowTrees() : k === 'suburb' ? suburbTrees() : k === 'city' ? cityTrees() : makeCity());
+    const list = withRegion(R, () => k === 'willow' ? willowTrees() : k === 'suburb' ? suburbTrees() : k === 'city' ? cityTrees() : k === 'night' ? nightTrees() : makeCity());
     for (const t of list) {
       const wx = t.cx + R.ox, wy = t.cy + R.oy, w = regionW(R, wx, wy);
       if (w < 0.3 || W.regions.some(Q => Q !== R && regionW(Q, wx, wy) > w)) continue;
@@ -752,6 +758,7 @@ function worldItems(items, dist, glS) {
       if (k === 'suburb' && !glS) addSuburbItems(items, dist);
       if (k === 'city' && !glS) addCityItems(items, dist);
       if (k === 'city') citySignalItems(items, dist);
+      if (k === 'night') addNightItems(items, dist, glS);
     });
     for (let i = n0; i < items.length; i++) { const f = items[i].fn; items[i].fn = () => withRegion(R, f); }
   }
@@ -773,6 +780,7 @@ function worldBake(B, low) {
     if (R.kind === 'suburb') suburbBake(B, low);
     if (R.kind === 'city') cityBake(B, low);
     if (R.kind === 'trail') glsTrail(B);
+    if (R.kind === 'night') nightBakeFar(B);   // (its skyline from afar; the city itself is baked near you, nightCellsStep)
   });
   s3Bake(B);
   worldWater((x, y, pts) => { B.obj(x, y, 399); B.poly(pts, [58, 108, 124], 165); });
@@ -802,7 +810,7 @@ function worldMapCanvas() {
   for (let j = 0; j < lh; j++) for (let i = 0; i < lw; i++) {
     const x = B[0] + (i + 0.5) * S16, y = B[1] + (j + 0.5) * S16;
     let c = worldCountryRgb(x, y);
-    for (const R of W.regions) { const w = regionW(R, x, y); if (w > 0.5) { c = mixRgb(c, R.kind === 'trail' ? [176, 112, 76] : R.kind === 'city' || R.kind === 'lot' || R.kind === 'plot' ? [150, 148, 140] : R.kind === 'pass' ? [150, 150, 136] : c, 0.8); break; } }
+    for (const R of W.regions) { const w = regionW(R, x, y); if (w > 0.5) { c = mixRgb(c, R.kind === 'trail' ? [176, 112, 76] : R.kind === 'city' || R.kind === 'night' || R.kind === 'lot' || R.kind === 'plot' ? [150, 148, 140] : R.kind === 'pass' ? [150, 150, 136] : c, 0.8); break; } }
     const o = (j * lw + i) * 4;
     im.data[o] = c[0] * 0.5; im.data[o + 1] = c[1] * 0.5; im.data[o + 2] = c[2] * 0.5; im.data[o + 3] = 255;
   }

@@ -27,7 +27,7 @@ function cabScreen(H0, c) { return [VW / 2 + c[0] * F / c[2], H0 + LOOK.dy - c[1
 function cabPoly(E, H0, pts, col, lit) {
   const c = clipNear(pts.map(p => cabCam(E, ...p)));
   if (c.length < 3) return;
-  seamFill(c.map(q => cabScreen(H0, q)), lit ? col : isNightMap() && !SHOWCASE ? nightTint(col, nightCover(S.x, S.y) === 2 ? -1 : 0) : cabShade(col));
+  seamFill(c.map(q => cabScreen(H0, q)), lit ? col : isNightMap() && !SHOWCASE ? nightTint(col, nightCover(S.x, S.y) === 2 ? -1 : 0) : NIGHT_WORLD && NIGHT_TUNNEL ? nightTint(cabShade(col), 1) : cabShade(col));
 }
 // A box in the car's frame: only the faces turned toward the eye are drawn (at most three, so they never overlap).
 // cols: top, bottom, back (the face toward the rear, u0), front (u1), side.

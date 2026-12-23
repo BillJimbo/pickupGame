@@ -163,6 +163,7 @@ function worldLifeStep(dt) {
     if (!me.foot && dMe < 8) wlHit(c);
   }
   if (me.foot) wlPushWalker();
+  nightWorldStep(dt);   // and Midnight City's traffic (185)
   townLifeStep(dt);   // and the towns' own streets and sidewalks
   cowsStep(dt);       // and the cows in the fields
   lapsStep(dt);       // and drivers lapping the tracks
@@ -239,6 +240,12 @@ function townLines() {
   if (TL.W === WORLD) return TL;
   TL.W = WORLD; TL.lines = []; TL.towns = []; TL.cars = []; TL.peds = [];
   for (const R of WORLD.regions) {
+    if (R.kind === 'night') {   // Midnight City: people on its sidewalks only (its cars are its own, 185)
+      const first = TL.lines.length;
+      for (const pl of nightWalks()) TL.lines.push({pts: pl.map(([x, y]) => [x + R.ox, y + R.oy]), closed: false, rw: 7.5, walk: 9.6, town: TL.towns.length, nodes: []});
+      TL.towns.push({R, box: R.box, lines: TL.lines.slice(first)});
+      continue;
+    }
     if (R.kind !== 'suburb' && R.kind !== 'city' && R.kind !== 'willow') continue;
     const first = TL.lines.length, side = R.kind === 'suburb' ? R.rw + 1.6 : R.kind === 'city' ? R.rw + 2 : R.rw + 2.2;
     const polys = R.kind === 'willow' ? WB_LINES.filter(L => !L.bare).map(L => L.pl) : (R.kind === 'city' ? CITY_LINES : MG_LINES).map(L => L.pl);   // (the streets' own polylines, curves included; turning circles left out: cars turn round at the end)
@@ -332,8 +339,9 @@ function townLifeStep(dt) {
   const me = wlMe(), T = tlTown(me);
   if (!T) { TL.cars.length = 0; TL.peds.length = 0; return; }
   if (T.R.kind === 'city' || T.R.kind === 'suburb') { if (me.foot) tlParkedWalker(); else tlParkedStep(); }
-  const city = T.R.kind === 'city', NC = Math.round((LOWG() ? 5 : city ? 12 : 10) * lifeBusy()), NP = Math.round((LOWG() ? (city ? 16 : 10) : city ? 36 : 22) * pedBusy());   // (downtown is busier; fewer at night)
-  if (TL.cars.length && TL.cars[0].town !== T) { TL.cars = []; TL.peds = []; }   // (another town: start over)
+  const big = T.R.kind === 'night', city = T.R.kind === 'city' || big, NC = big ? 0 : Math.round((LOWG() ? 5 : city ? 12 : 10) * lifeBusy()), NP = Math.round((LOWG() ? (city ? 16 : 10) : city ? 36 : 22) * (big ? Math.max(0.7, pedBusy()) : pedBusy()));   // (downtown is busier; fewer at night)
+  const was = TL.cars[0] || TL.peds[0];
+  if (was && was.town !== T) { TL.cars = []; TL.peds = []; }   // (another town: start over)
   while (TL.cars.length < NC) { const c = {}; tlSpawnCar(c, T, me); TL.cars.push(c); }
   while (TL.peds.length < NP) { const p = {}; tlSpawnPed(p, T, me, true); TL.peds.push(p); }
   TL.cars = lifeTrim(TL.cars, NC, me, 250); TL.peds = lifeTrim(TL.peds, NP, me, 110);

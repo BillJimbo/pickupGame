@@ -89,7 +89,8 @@ function nightRouteInfo() {
 }
 const nightHw = u => { const R = NIGHT_RT || nightRouteInfo(); return R.hw[Math.floor((((u % ROUTE_LEN) + ROUTE_LEN) % ROUTE_LEN) / 2)] || 7.5; };
 const nightOneWay = u => { const R = NIGHT_RT || nightRouteInfo(); return !!R.ow[Math.floor((((u % ROUTE_LEN) + ROUTE_LEN) % ROUTE_LEN) / 2)]; };
-function nightData() {
+// only: just the side streets, for the road raster (the open world lays the blocks out later, round its county roads)
+function nightData(only) {
   if (NIGHT) return NIGHT;
   const rnd = seeded(1977), L = ROUTE_LEN, buildings = [], lamps = [], signs = [], barrier = [], stubs = [], crossings = [], blinkers = [], rwalls = [], props = [];
   // The streets that carry on past the walls: straight on at every city corner, and side streets along the long straights
@@ -110,6 +111,7 @@ function nightData() {
       }
     }
   }
+  if (only) return {stubs, crossings};
   const keepOut = (NIGHT_TUN ? [{x: NIGHT_TUN.ax, y: NIGHT_TUN.ay, dx: NIGHT_TUN.dx, dy: NIGHT_TUN.dy, hw: NIGHT_TUN.a.hw + NIGHT_TUN.a.wall + 3, len: NIGHT_TUN.len, wall: 0}] : []).concat(NIGHT_VIA.map(v => ({x: v.ax, y: v.ay, dx: v.dx, dy: v.dy, hw: v.w + 1.5, len: v.len, wall: 0})));
   const inKeep = (x, y) => keepOut.some(q => { const t = (x - q.x) * q.dx + (y - q.y) * q.dy; return t > -3 && t < q.len + 3 && Math.abs((x - q.x) * -q.dy + (y - q.y) * q.dx) < q.hw; });
   const inStub = (x, y, m) => stubs.some(q => { const t = (x - q.x) * q.dx + (y - q.y) * q.dy, o = (x - q.x) * -q.dy + (y - q.y) * q.dx; return t > 0 && t < q.wall + q.len + m && Math.abs(o) < q.hw + m; });
@@ -117,7 +119,7 @@ function nightData() {
   const free = (x, y, hx, hy, w, d, far) => {
     for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, -1], [0, 1], [-1, 0], [1, 0], [0, 0]]) {
       const qx = x + hx * a * w / 2 - hy * b * d / 2, qy = y + hy * a * w / 2 + hx * b * d / 2;
-      if (nightClear(qx, qy) < (nightElev(qx, qy) > 0 || far ? 7 : 1.6) || inStub(qx, qy, 2.5) || inKeep(qx, qy)) return false;
+      if (nightClear(qx, qy) < (nightElev(qx, qy) > 0 || far ? 7 : 1.6) || inStub(qx, qy, 2.5) || inKeep(qx, qy) || (NIGHT_WORLD && !nightWorldFree(qx, qy))) return false;
     }
     const r = Math.hypot(w, d) / 2 * 0.85;
     return !buildings.some(o => Math.hypot(o.x - x, o.y - y) < r + o.r);
@@ -246,6 +248,7 @@ function nightData() {
       if (i % 4 === 0) { const sd = i % 8 === 0 ? 1 : -1; halos.push({x: mx + nx * sd * (W - 0.6), y: my + ny * sd * (W - 0.6), z: (z0 + z1) / 2 + 6.4, r: 1.5, c: [255, 206, 140], a: 180, reach: 399}); const lz = (z0 + z1) / 2 + 6.4, lx = mx + nx * sd * (W - 0.2), ly = my + ny * sd * (W - 0.2); polys.push({pts: [[lx - v.dx * 0.07, ly - v.dy * 0.07, (z0 + z1) / 2 + 1.1], [lx + v.dx * 0.07, ly + v.dy * 0.07, (z0 + z1) / 2 + 1.1], [lx + v.dx * 0.07, ly + v.dy * 0.07, lz], [lx - v.dx * 0.07, ly - v.dy * 0.07, lz]], col: 'rgb(44,46,52)'}); }
     }
   }
+  if (NIGHT_WORLD) nightGarages(buildings, decorate);   // (the parking garages the overpasses end in)
   // The front rows along both sides of the road, then taller towers behind, and more filling the big block in the middle
   for (const side of [-1, 1]) {
     for (let u = 0; u < L;) {
@@ -287,6 +290,7 @@ function nightData() {
         const f = (k + 0.5) / n, x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f;
         if (nightInside(x, y, 0.6)) continue;   // (inside another leg's road: a corner's inner end)
         const hazard = inStub(x - nx, y - ny, 1.5) || inStub(x + nx * 2, y + ny * 2, 1);
+        if (hazard && NIGHT_WORLD) continue;   // (in the open world the side streets are open)
         barrier.push({x, y, hx: dx, hy: dy, half: len / n / 2 + 0.05, hazard, dark: nightCover(x, y) === 2});
         if (hazard && k % 2 === 0) blinkers.push({x, y, ph: rnd() * 2});
         if (high) {   // the retaining wall under the barrier, down to the street
@@ -352,6 +356,7 @@ function nightData() {
   for (const l of lamps) pool(l.lx, l.ly, 17, 1.05, 0.74, 0.42);
   for (const s of signs) pool(s.x, s.y, 7 + s.r, s.col[0] / 255 * 0.7, s.col[1] / 255 * 0.7, s.col[2] / 255 * 0.7);
   NIGHT = {buildings, lamps, signs, barrier, G, stubs, crossings, blinkers, rwalls, props, halos};
+  if (NIGHT_WORLD) nightDaylight(NIGHT);   // its daytime colors (185)
   return NIGHT;
 }
 // The light on the ground at a point, bilinear on the grid, into NL
@@ -458,7 +463,7 @@ function lampSpots(b) {
 // In Midnight City they are drawn in the world (depth tested on WebGL); elsewhere (post) they are queued and painted after
 // the time of day's grade, which would otherwise dim them like everything else, with their size and strength set by how
 // dark it is (small and soft by day).
-const LAMP_Q = [];
+const LAMP_Q = [], NIGHT_LAMPS = [];
 function drawCarLights(b, post) {
   const s = lampSpots(b), c = Math.cos(S.h), sn = Math.sin(S.h), o = NIGHT_CAR || {}, dx = CAMX - S.x, dy = CAMY - S.y, d = Math.hypot(dx, dy) || 1, cs = (dx * c + dy * sn) / d;
   if (post && !DRAW_PLAYER && hiddenByTerrain(S.x, S.y)) return;
@@ -466,8 +471,10 @@ function drawCarLights(b, post) {
   const at = (L) => { if (!R) return [S.x + c * L.u - sn * L.v, S.y + sn * L.u + c * L.v, L.z + cdz]; const q = rigidPt(R, L.u, L.v, L.z + cdz); return [q[0], q[1], q[2] - elev(q[0], q[1])]; };
   const front = DRAW_PLAYER ? ownLightsLit() : isDusk() && (b !== 'celica' || celPop() > 0.85);   // (others' lamps from the evening; a Celica's only while its pop-ups are up)
   const tails = DRAW_PLAYER ? !!S.lightsOn : isDusk(), dark = isDark() ? 1 : isDusk() ? 0.6 : 0.3, face = Math.max(0, cs);
+  const inCity = LOC && LOC.kind === 'night' && nightDark() > 0.02;   // (the open world's Midnight City after dark: with its other lights, hidden by whatever stands in front)
   const glow = (q, rad, r, g, bl, a, flare) => {
-    if (post || flare) LAMP_Q.push({x: q[0], y: q[1], z: q[2], rad: post ? rad : 0, r, g, b: bl, a, flare: flare || 0});
+    if (inCity) { NIGHT_LAMPS.push(q[0], q[1], q[2] + elev(q[0], q[1]), rad, r, g, bl, a); return; }
+    if (post || flare) LAMP_Q.push({x: q[0] + GOX, y: q[1] + GOY, z: q[2], rad: post ? rad : 0, r, g, b: bl, a, flare: flare || 0});
     if (!post) drawGlow(q[0], q[1], q[2], rad, r, g, bl, a);
   };
   const prev = ctx.globalCompositeOperation; if (!post) ctx.globalCompositeOperation = 'lighter';
@@ -560,7 +567,8 @@ function drawHeadBeams(post) {
   if (SHOWCASE || !isDark() || (post && isNightMap())) return;
   const tun = isNightMap() && nightCover(S.x, S.y);
   if (ownLightsLit()) { const L = lampSpots(CFG.body); drawBeam(S.x, S.y, S.h, L.fr, L.hv, tun ? 1.35 : 1, post); }
-  for (const t of S.ntr || []) if (!t.wreck && t.d < 90 && t.x !== undefined) drawBeam(t.x, t.y, t.h, 2, 0.7, 0.7, post);
+  const ntr = () => { for (const t of S.ntr || []) if (!t.wreck && t.d < 90 && t.x !== undefined) drawBeam(t.x, t.y, t.h, 2, 0.7, 0.7, post); };
+  if (NIGHT_WORLD) { const R = S.ntr && nightRegion(); if (R) withRegion(R, ntr); } else ntr();   // (in the open world they are in the city's own frame)
   slampPools(post);   // (the open world's street lamps, 366)
   if (EVT !== null && RX && RX.ais) for (const ai of RX.ais) { const p = aiPose(ai); if (Math.hypot(p.x - CAMX, p.y - CAMY) < 90) drawBeam(p.x, p.y, p.h, 2, 0.7, 0.75, post); }
   // the open world's traffic, on the county roads and in the towns (365), the nearest few
@@ -576,24 +584,26 @@ function drawHeadBeams(post) {
 // Light thrown on the road: reflections of lamps and neon on the damp road, every car's headlight beams, racers' underglow
 function drawNightGround() {
   const D = nightData(), c = Math.cos(CAMYAW), s = Math.sin(CAMYAW), wetK = S.rain ? 1.5 : 1, far = LOWG() ? 70 : 130;
+  const wd = NIGHT_WORLD, colY = wd ? 'rgb(222,176,58)' : 'rgb(150,118,40)', colW = wd ? 'rgb(226,224,216)' : 'rgb(112,112,118)', colX = wd ? 'rgb(228,226,220)' : 'rgb(118,118,122)';   // (paint in daylight)
   // The lanes, painted crisply near the camera: a double yellow line down the middle, white dashes between the lanes each way
   const reach = LOWG() ? 70 : 150, u0 = Math.floor(nearestArc(CAMX, CAMY) / 3) * 3, L = ROUTE_LEN, pt = (u, o) => { const q = roadside(((u % L) + L) % L, o); return proj(q.x, q.y, 0.01); };
   for (let u = u0 - reach; u < u0 + reach; u += 3) {
     const q = roadside(((u % L) + L) % L, 0);
     if ((q.x - CAMX) * c + (q.y - CAMY) * s < -6) continue;
     const oneWay = nightOneWay(u), hw = nightHw(u);
-    if (!oneWay) for (const o of [-0.2, 0.2]) polyFill([pt(u, o - 0.06), pt(u, o + 0.06), pt(u + 3.1, o + 0.06), pt(u + 3.1, o - 0.06)], 'rgb(150,118,40)');
-    else if (hw > 6 && (((u % 12) + 12) % 12) === 0) polyFill([pt(u, -0.07), pt(u, 0.07), pt(u + 4, 0.07), pt(u + 4, -0.07)], 'rgb(112,112,118)');
-    if ((((u % 12) + 12) % 12) === 0 && hw > 6) for (const o of [-3.75, 3.75]) polyFill([pt(u, o - 0.07), pt(u, o + 0.07), pt(u + 4, o + 0.07), pt(u + 4, o - 0.07)], 'rgb(112,112,118)');
+    if (!oneWay) for (const o of [-0.2, 0.2]) polyFill([pt(u, o - 0.06), pt(u, o + 0.06), pt(u + 3.1, o + 0.06), pt(u + 3.1, o - 0.06)], colY);
+    else if (hw > 6 && (((u % 12) + 12) % 12) === 0) polyFill([pt(u, -0.07), pt(u, 0.07), pt(u + 4, 0.07), pt(u + 4, -0.07)], colW);
+    if ((((u % 12) + 12) % 12) === 0 && hw > 6) for (const o of [-3.75, 3.75]) polyFill([pt(u, o - 0.07), pt(u, o + 0.07), pt(u + 4, o + 0.07), pt(u + 4, o - 0.07)], colW);
   }
   // Crosswalks where the streets meet
   for (const q of D.crossings) {
     const mx = q.x - q.dx * q.back, my = q.y - q.dy * q.back;
     if (Math.hypot(mx - CAMX, my - CAMY) > 110 || (mx - CAMX) * c + (my - CAMY) * s < -8) continue;
     const rx = -q.dy, ry = q.dx, Z = (al, o) => proj(mx + q.dx * al + rx * o, my + q.dy * al + ry * o, 0.015);
-    for (let o = -q.hw + 0.6; o < q.hw - 0.8; o += 1.9) polyFill([Z(-1.5, o), Z(-1.5, o + 0.9), Z(1.5, o + 0.9), Z(1.5, o)], 'rgb(118,118,122)');
+    for (let o = -q.hw + 0.6; o < q.hw - 0.8; o += 1.9) polyFill([Z(-1.5, o), Z(-1.5, o + 0.9), Z(1.5, o + 0.9), Z(1.5, o)], colX);
   }
-  const inTunnel = nightCover(CAMX, CAMY) === 2;
+  const inTunnel = nightCover(CAMX, CAMY) === 2, lit = wd ? nightDark() : 1;
+  if (lit <= 0) return;   // (by day no light is thrown on the road)
   // (Classic can't clip a roof right over the camera: paint out the sky in the tunnel)
   if (inTunnel && SETTINGS.renderer === 'classic') { ctx.fillStyle = '#08080a'; ctx.fillRect(-VIEW_PAD, -VIEW_PAD, VW + 2 * VIEW_PAD, HOR + VIEW_PAD); }
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -604,7 +614,7 @@ function drawNightGround() {
     if (!p) return;
     const k = F / p[2], w = rad * k, len = Math.min(VH - p[1] + 8, h * 1.5 * k);
     if (p[0] < -w || p[0] > VW + w || len < 2) return;
-    ctx.globalAlpha = Math.min(1, alpha * wetK * Math.min(1, (far - f) / 30));
+    ctx.globalAlpha = Math.min(1, alpha * wetK * lit * Math.min(1, (far - f) / 30));
     ctx.drawImage(glowSprite(r, g, b), p[0] - w, p[1] - len * 0.1, w * 2, len);
   };
   if (inTunnel) { for (const h of D.halos) if (h.reach === 170) streak(h.x, h.y, 6, 1.1, 255, 170, 90, 0.3); }
@@ -613,7 +623,7 @@ function drawNightGround() {
     for (const q of D.signs) streak(q.x, q.y, 6, 2.6, q.col[0], q.col[1], q.col[2], 0.34);
   }
   ctx.globalAlpha = 1;
-  if (!SHOWCASE) {
+  if (!SHOWCASE && !wd) {
     if (EVT !== null && RX) for (const ai of RX.ais) {
       const p = aiPose(ai), d = Math.hypot(p.x - CAMX, p.y - CAMY);
       if (d > 140) continue;
@@ -634,16 +644,17 @@ function addNightItems(items, dist, glS) {
     if (t.d > (low ? 130 : 240) || !front(t.x, t.y, 8)) continue;
     glcItem(items, t.d, t.x, t.y, () => { NIGHT_CAR = {brake: t.v < t.vPrev - 0.01 || t.v < 2, blink: t.blinkT > 0 ? t.blink : 0}; drawOther(t.body, t.x, t.y, t.h, t.paint); NIGHT_CAR = null; });
   }
+  if (NIGHT_WORLD && !SHOWCASE) nightViaCars(items, dist);   // (the cars up on the overpasses, by day too)
   if (glS) return;
-  const D = nightData();
+  const D = nightData(), dk = NIGHT_WORLD ? nightDark() : 1, wk = NIGHT_WORLD ? -0.55 * dk : 0, lampsOn = dk > 0.05;   // (in the open world: walls sink into the dark as the windows come on, since Classic can't light them after the grade)
   for (const b of D.buildings) {
     if (!front(b.x, b.y, b.r + 4)) continue;
     const d = dist(b.x, b.y);
     if (d > 260) continue;
     items.push({d, fn: () => {
-      queued(() => drawBox({x: b.x, y: b.y, hx: b.hx, hy: b.hy}, -b.w / 2, b.w / 2, -b.d / 2, b.d / 2, b.z0 || 0, b.h, b.side, b.top, b.end, null));
+      queued(() => drawBox({x: b.x, y: b.y, hx: b.hx, hy: b.hy}, -b.w / 2, b.w / 2, -b.d / 2, b.d / 2, b.z0 || 0, b.h, wk ? ckT(b.side, wk) : b.side, wk ? ckT(b.top, wk) : b.top, wk ? ckT(b.end, wk) : b.end, null));
       if (d > 70) return;   // (windows and signs only close by: painting them all took half a second a frame)
-      for (const q of b.decor) if ((CAMX - q.pts[0][0]) * q.nx + (CAMY - q.pts[0][1]) * q.ny > 0 && (!q.fine || d < 30)) polyFill(q.pts.map(p => proj(p[0], p[1], p[2])), q.col);
+      for (const q of b.decor) if ((CAMX - q.pts[0][0]) * q.nx + (CAMY - q.pts[0][1]) * q.ny > 0 && (!q.fine || q.band || d < 30)) polyFill(q.pts.map(p => proj(p[0], p[1], p[2])), NIGHT_WORLD && lampsOn ? (q.em && dk > 0.4 ? q.em : ckT(q.col, wk)) : q.col);
     }});
   }
   for (const q of D.barrier) {
@@ -652,17 +663,18 @@ function addNightItems(items, dist, glS) {
   }
   for (const l of D.lamps) {
     const d = dist(l.x, l.y);
-    if (d < 190 && front(l.x, l.y, 6)) items.push({d, fn: () => { nightLamp(l, drawBox); const p = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter'; drawGlow(l.lx, l.ly, 9.0 + l.z - 9 - elev(l.lx, l.ly), 2.4, 255, 206, 140); ctx.globalCompositeOperation = p; }});
+    if (d < 190 && front(l.x, l.y, 6)) items.push({d, fn: () => { nightLamp(l, drawBox); if (!lampsOn) return; const p = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter'; drawGlow(l.lx, l.ly, 9.0 + l.z - 9 - elev(l.lx, l.ly), 2.4, 255, 206, 140); ctx.globalCompositeOperation = p; }});
   }
   for (const w of D.rwalls) {
     const d = dist(w.x, w.y);
-    if (d < 200 && front(w.x, w.y, 8)) items.push({d: d + 2, fn: () => polyFill(w.p.map(p => projZ(p[0], p[1], p[2])), 'rgb(44,44,52)')});
+    if (d < 200 && front(w.x, w.y, 8)) items.push({d: d + 2, fn: () => polyFill(w.p.map(p => projZ(p[0], p[1], p[2])), NIGHT_WORLD ? 'rgb(158,154,146)' : 'rgb(44,44,52)')});
   }
   for (const g of D.props) {
     const d = dist(g.x, g.y);
     if (d < 240 && front(g.x, g.y, 8)) items.push({d, fn: () => { for (const b of g.boxes) drawBox(...b, null); for (const q of g.polys) if (q.nx === undefined || (CAMX - q.pts[0][0]) * q.nx + (CAMY - q.pts[0][1]) * q.ny > 0) polyFill(q.pts.map(p => projZ(p[0], p[1], p[2])), q.col); }});
   }
   const lit = (x, y, z, r, c, a) => { const p = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter'; drawGlow(x, y, z - elev(x, y), r, c[0], c[1], c[2], a / 255); ctx.globalCompositeOperation = p; };
+  if (!lampsOn) return;
   for (const h of D.halos) { const d = dist(h.x, h.y); if (d < Math.min(240, h.reach) && front(h.x, h.y, 4)) items.push({d: d - 0.5, fn: () => lit(h.x, h.y, h.z, h.r * 1.4, h.c, h.a)}); }
   nightViaLights((x, y, z, c) => { const d = dist(x, y); if (d < 300 && front(x, y, 4)) items.push({d: d - 0.5, fn: () => lit(x, y, z, 0.8, c, 255)}); });
   const flash = Math.floor(performance.now() / 500);
@@ -670,13 +682,14 @@ function addNightItems(items, dist, glS) {
 }
 function nightBarrier(q, box = drawBox) {
   const cp = {x: q.x, y: q.y, hx: q.hx, hy: q.hy};
+  if (NIGHT_WORLD) return box(cp, -q.half, q.half, -0.28, 0.28, 0, 1.05, q.dark ? 'rgb(74,72,68)' : 'rgb(176,172,164)', q.dark ? 'rgb(84,82,78)' : 'rgb(196,192,184)', q.dark ? 'rgb(60,58,55)' : 'rgb(150,146,138)', null);   // (concrete in daylight)
   box(cp, -q.half, q.half, -0.28, 0.28, 0, 1.05, q.dark ? 'rgb(26,26,27)' : q.hazard ? 'rgb(150,124,40)' : 'rgb(60,60,66)', q.dark ? 'rgb(33,33,34)' : q.hazard ? 'rgb(180,150,50)' : 'rgb(78,78,84)', q.dark ? 'rgb(20,20,21)' : 'rgb(44,44,50)', null);
 }
 function nightLamp(l, box = drawBox) {
-  const cp = {x: l.x, y: l.y, hx: l.hx, hy: l.hy}, s = l.side, dz = l.z - 9 - elev(l.x, l.y), m = -s * l.reach;   // (the arm reaches back over the road; up on the highway the pole stands on the wall)
-  box(cp, -0.1, 0.1, -0.1, 0.1, 0, 9.3 + dz, 'rgb(40,42,50)', 'rgb(40,42,50)', 'rgb(30,32,40)', null);
-  box(cp, -0.06, 0.06, Math.min(0, m * 1.08), Math.max(0, m * 1.08), 9.2 + dz, 9.32 + dz, 'rgb(40,42,50)', 'rgb(40,42,50)', 'rgb(30,32,40)', null);
-  box(cp, -0.3, 0.3, m - 0.2, m + 0.2, 9.02 + dz, 9.2 + dz, 'rgb(255,226,170)', 'rgb(48,48,54)', 'rgb(255,226,170)', null);
+  const cp = {x: l.x, y: l.y, hx: l.hx, hy: l.hy}, s = l.side, dz = l.z - 9 - elev(l.x, l.y), m = -s * l.reach, side = NIGHT_WORLD ? 'rgb(128,132,138)' : 'rgb(40,42,50)', end = NIGHT_WORLD ? 'rgb(108,112,118)' : 'rgb(30,32,40)', lens = NIGHT_WORLD ? 'rgb(226,222,206)' : 'rgb(255,226,170)';   // (the arm reaches back over the road; up on the highway the pole stands on the wall)
+  box(cp, -0.1, 0.1, -0.1, 0.1, 0, 9.3 + dz, side, side, end, null);
+  box(cp, -0.06, 0.06, Math.min(0, m * 1.08), Math.max(0, m * 1.08), 9.2 + dz, 9.32 + dz, side, side, end, null);
+  box(cp, -0.3, 0.3, m - 0.2, m + 0.2, 9.02 + dz, 9.2 + dz, lens, side, lens, null);
 }
 // The cars up on the overpasses, seen as their lamps above the parapets: white coming toward you, red going away
 function nightViaLights(cb) {
@@ -709,6 +722,7 @@ function makeNightTraffic() {
 }
 const wrapGap = (a, L) => { const g = ((a % L) + L) % L; return g > L / 2 ? g - L : g; };
 function trafficWhim(t) {
+  if (NIGHT_WORLD) return nightCalmWhim(t);
   const r = Math.random(), other = t.dir * (Math.abs(t.laneT) < 3 ? 5.6 : 1.9), ow = nightOneWay(t.u);
   if (r < 0.42) {   // a lane change, with hardly any warning
     t.laneT = ow ? NIGHT_LANES[Math.floor(Math.random() * 4)] : Math.random() < 0.14 ? -t.dir * 1.9 : other;   // (in town, sometimes straight over the center line)
@@ -733,6 +747,7 @@ function trafficStep(dt) {
   if (!S.ntr) S.ntr = makeNightTraffic();
   const L = ROUTE_LEN, held = EVT !== null && RX && (!RX.armed || RX.t < 0);   // the street is clear and still until the green light
   const pc = Math.cos(S.h), ps = Math.sin(S.h), pvx = S.v * pc - S.vy * ps, pvy = S.v * ps + S.vy * pc;
+  const cityMe = NIGHT_WORLD && (WK.on ? {x: WK.x - GOX, y: WK.y - GOY, v: 0, foot: true} : {x: S.x, y: S.y, v: S.v, foot: false});
   for (const t of S.ntr) {
     t.vPrev = t.v;
     if (t.wreck) {   // spinning off, then gone; another driver takes its place far from you
@@ -766,6 +781,7 @@ function trafficStep(dt) {
       if (Math.hypot(t.x - S.x, t.y - S.y) > 110) { t.u = (NIGHT_RT.ow0 - 8 + L) % L; t.lat = t.laneT = t.home; t.v = t.cruise; trafficPose(t); continue; }
     }
     if (!ow && t.dir > 0 && t.laneT < 0 && t.modeT <= 0) t.laneT = t.home > 0 ? t.home : 1.9;
+    if (cityMe) want = nightManners(t, want, cityMe, dt);   // (in the open world: slowing for corners, and for you)
     t.v = approach(t.v, want, (want < t.v ? 7 : 2.6) * dt);
     t.wob += dt;
     const target = clamp(t.laneT, -hwNow + 1.6, hwNow - 1.6) + Math.sin(t.wob * 0.7) * 0.35, lv = clamp((target - t.lat) * 1.3, -2.8, 2.8);
@@ -898,7 +914,7 @@ function glsNightGlows() {
   const D = nightData(), c = Math.cos(CAMYAW), s = Math.sin(CAMYAW), rx = -s, ry = c;
   const out = GLS.glowD || (GLS.glowD = new ArrayBuffer(1024 * 1024)), f = new Float32Array(out), u = new Uint32Array(out), maxV = f.length / 7 - 60;
   let n = 0;
-  const put = (x, y, z, col, ax, ay) => { const o = n * 7; f[o] = x; f[o + 1] = y; f[o + 2] = z; u[o + 3] = col; f[o + 4] = ax; f[o + 5] = ay; f[o + 6] = 399; n++; };
+  const put = (x, y, z, col, ax, ay) => { const o = n * 7; f[o] = x + GOX; f[o + 1] = y + GOY; f[o + 2] = z; u[o + 3] = col; f[o + 4] = ax + GOX; f[o + 5] = ay + GOY; f[o + 6] = 399; n++; };
   const halo = (x, y, z, R, r, g, b, alpha, ax, ay) => {
     const mid = (alpha << 24 | b << 16 | g << 8 | r) >>> 0, rim = (b << 16 | g << 8 | r) >>> 0;
     for (let i = 0; i < 10; i++) {
@@ -929,6 +945,12 @@ function glsNightGlows() {
     const dx = b.x - CAMX, dy = b.y - CAMY;
     if ((flash + Math.floor(b.ph)) % 2 === 0 || dx * dx + dy * dy > 160 * 160 || dx * c + dy * s < -6 || n > maxV) continue;
     halo(b.x, b.y, elev(b.x, b.y) + (b.z || 1.25), b.big ? 1.5 : 0.85, 255, 170, 30, 220, b.x, b.y);
+  }
+  // (in the open world: the lamps of the city's cars, a soft glow round a hot middle, a little toward you from the lens)
+  for (let i = 0; i < NIGHT_LAMPS.length && n <= maxV; i += 8) {
+    const x = NIGHT_LAMPS[i], y = NIGHT_LAMPS[i + 1], dx = CAMX - x, dy = CAMY - y, d = Math.hypot(dx, dy) || 1, k = Math.min(0.5, d / 4), R = Math.max(NIGHT_LAMPS[i + 3], d * 0.004), al = Math.round(NIGHT_LAMPS[i + 7] * 255), z = NIGHT_LAMPS[i + 2];
+    halo(x + dx / d * k, y + dy / d * k, z, R, NIGHT_LAMPS[i + 4], NIGHT_LAMPS[i + 5], NIGHT_LAMPS[i + 6], Math.round(al * 0.6), x, y);
+    halo(x + dx / d * k, y + dy / d * k, z, R * 0.3, 255, Math.min(255, NIGHT_LAMPS[i + 5] + 60), Math.min(255, NIGHT_LAMPS[i + 6] + 60), al, x, y);
   }
   GLS.glowN = n;
   const gl = GLT.gl;

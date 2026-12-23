@@ -1041,8 +1041,9 @@ function physics(dt) {
   if (isWillow()) willowStep(dt);   // Willow Bend's houses, fences, trees and parked cars
   if (MAP_KIND === 'suburb' || MAP_KIND === 'city' || MAP_KIND === 'coyote') solidStep(townSolids(MAP_KIND).grid);   // the towns' houses, buildings, trees and the pond (330)
   if (isNightMap()) nightWalls(dt);
+  else if (isNightCity()) solidStep(townSolids('night').grid);   // (in the open world its side streets are open and everything standing is solid, 185)
   // The lot is all pavement, so nothing on it is off the road. The circuit keeps its grass.
-  const lotOpen = MAP_KIND === 'lot' || MAP_KIND === 'city' || isOvalMap() || isNightMap();   // (the speedway is walled in and paved; Downtown is paved to the walls)
+  const lotOpen = MAP_KIND === 'lot' || MAP_KIND === 'city' || isOvalMap() || isNightCity();   // (the speedway is walled in and paved; Downtown is paved to the walls)
   const d = lotOpen || (MAP_KIND === 'link' || MAP_KIND === 'world') && padAt(S.x + GOX, S.y + GOY) || MAP_KIND === 'coyote' && EVT === null && coyotePark(S.x, S.y) ? 0 : distToRoad(S.x, S.y);   // (the story's paved lots, 408; Coyote Hills' freeride ground, but not as a short cut in a race)
   S.off = !lotOpen && d > CFG.RW && !(MAP_KIND === 'airfield' && airfieldPaved(S.x, S.y));   // the airfield's runway, taxiways and aprons are pavement
   if (S.off && S.started) S.offT += dt;

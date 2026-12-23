@@ -16,7 +16,7 @@ function birdGroundSpot(near, far) {
     const rd = distToRoad(x, y);
     if (!(rd > CFG.RW + 4 && rd < 60)) continue;
     if (MAP_KIND === 'suburb' || MAP_KIND === 'willow') return null;   // (houses would hide them, and birds are drawn over the picture)
-    if (MAP_KIND === 'world' && WORLD && WORLD.regions && WORLD.regions.some(R => (R.kind === 'city' || R.kind === 'suburb' || R.kind === 'willow') && boxDist(R, x, y) < 10)) continue;
+    if (MAP_KIND === 'world' && WORLD && WORLD.regions && WORLD.regions.some(R => (R.kind === 'city' || R.kind === 'suburb' || R.kind === 'willow' || R.kind === 'night') && boxDist(R, x, y) < 10)) continue;
     return [x, y];
   }
   return null;
@@ -208,7 +208,7 @@ function ambStep(t) {
     AMB.whereT = 0.5;
     let city = MAP_KIND === 'city' || isNightMap(), hills = isPassMap() ? 1 : MAP_KIND === 'forest' || MAP_KIND === 'forestR' ? 0.5 : 0, open = 1;
     if (MAP_KIND === 'world' && WORLD && WORLD.regions) {
-      const x = WK.on ? WK.x : S.x, y = WK.on ? WK.y : S.y, R = WORLD.regions.find(r => r.kind === 'city' && boxDist(r, x, y) < 150);
+      const x = WK.on ? WK.x : S.x, y = WK.on ? WK.y : S.y, R = WORLD.regions.find(r => (r.kind === 'city' || r.kind === 'night') && boxDist(r, x, y) < 150);
       city = !!R; hills = worldZones(x, y).m; open = 1 - ZN.b * 0.6;
     }
     if (MAP_KIND === 'strip' || isOvalMap()) open = 0.4;
@@ -522,6 +522,7 @@ function slampBuild() {
   SLAMP.W = WORLD; SLAMP.list = []; SLAMP.grid = new Map();
   const T = townLines(), rnd = seeded(8282);
   for (const town of T.towns) {
+    if (town.R.kind === 'night') continue;   // (Midnight City has its own lamps)
     const kind = town.R.kind, sp = kind === 'city' ? 30 : kind === 'suburb' ? 42 : 46, both = kind === 'city';
     for (const line of town.lines) {
       const L = line.cum[line.cum.length - 1];

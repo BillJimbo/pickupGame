@@ -204,6 +204,7 @@ function groundRgb(wx, wy, flags, sfo) {
   const sf = sfo ?? surfaceAt(wx, wy);
   if (isTrailMap()) return trailGround(wx, wy, sf);
   if (isNightMap()) return nightGround(wx, wy, sf);
+  if (isNightCity()) return nightDayGround(wx, wy, sf);   // (in the open world, 185)
   if (flags.forest && sf === 0) return forestFloor(wx, wy);
   if (flags.snow) return SNOW_PAL[sf] || SNOW_PAL[0];
   if (MAP_KIND === 'coyote' && sf === 0) return coyoteGround(wx, wy);

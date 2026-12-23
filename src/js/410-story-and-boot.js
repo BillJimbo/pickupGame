@@ -336,7 +336,7 @@ const STORY_SCENES = {
 // bend (at 80% of the car's braking, so keyboard stops make it), and your own speed carried forward along the line
 // as if you stayed flat out, so the red starts exactly where you would have to brake at the speed you are doing.
 const RL = {key: null, n: 0, ds: 2, x: null, y: null, vk: null, envKey: null, envF: null, envB: null, col: null};
-const lineless = k => k === 'lot' || k === 'suburb' || k === 'willow' || k === 'city' || k === 'strip' || k === 'trail' || k === 'freeway';
+const lineless = k => k === 'lot' || k === 'suburb' || k === 'willow' || k === 'city' || k === 'strip' || k === 'trail' || k === 'freeway' || (NIGHT_WORLD && k === 'night');
 // In the open world: the line of the track region the car is in (none on the county roads or in the towns)
 const worldLineRegion = () => { const C = WORLD && WORLD.ctx; return C && C !== WORLD.link && C.kind && !lineless(C.kind) ? C : null; };
 const hasRacingLine = () => isWorld() ? !!worldLineRegion() : !(lineless(MAP_KIND) || isFreewayMap());

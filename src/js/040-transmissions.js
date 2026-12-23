@@ -392,15 +392,23 @@ const NIGHT_CITY = nightLayout(NIGHT_PTS), NIGHT_FREE = nightLayout(NIGHT_FREE_P
 let NIGHT_ROUTE = NIGHT_CITY.route, NIGHT_LEGS = NIGHT_CITY.legs;
 // The tunnel (the leg with both ends marked: a seventh number in NIGHT_PTS) and the overpasses: raised roads that cross
 // over the streets you drive, purely scenery with lights moving along them. [x0, y0, x1, y1, height at each end]
-const NIGHT_VIAS = [[450, 769, 450, -300, 10, 7.2], [459, 110, 1250, 110, 7.6, 7.4]].map(([ax, ay, bx, by, z0, z1]) => { const len = Math.hypot(bx - ax, by - ay); return {ax, ay, bx, by, z0, z1, len, dx: (bx - ax) / len, dy: (by - ay) / len, w: 9}; });
+const viaOf = ([ax, ay, bx, by, z0, z1]) => { const len = Math.hypot(bx - ax, by - ay); return {ax, ay, bx, by, z0, z1, len, dx: (bx - ax) / len, dy: (by - ay) / len, w: 9}; };
+const NIGHT_VIAS = [[450, 769, 450, -300, 10, 7.2], [459, 110, 1250, 110, 7.6, 7.4]].map(viaOf);
+// (in the open world they can't run off into the fields: each ends in a parking garage at the edge of the city)
+const NIGHT_VIAS_WORLD = [[450, 769, 450, -58, 10, 7.8], [459, 110, 1052, 110, 7.6, 7.5]].map(viaOf);
 let NIGHT_TUN = NIGHT_CITY.legs.find(g => g.a.tun && g.b.tun), NIGHT_VIA = NIGHT_VIAS;   // (the freeway has neither)
-const isNightMap = () => MAP_KIND === 'night' || MAP_KIND === 'nightR' || MAP_KIND === 'freeway' || MAP_KIND === 'freewayR';
+// In the open world (NIGHT_WORLD, true while the world is being built and up) the city keeps its streets, highway and tunnel
+// but follows the clock like everywhere else: isNightCity() asks for its layout, isNightMap() for its own maps, where it is
+// always midnight. 185 has its daytime look and what lights up after dark.
+let NIGHT_WORLD = false;
+const isNightCity = () => MAP_KIND === 'night' || MAP_KIND === 'nightR' || MAP_KIND === 'freeway' || MAP_KIND === 'freewayR';
+const isNightMap = () => !NIGHT_WORLD && isNightCity();
 const isFreewayMap = () => MAP_KIND === 'freeway' || MAP_KIND === 'freewayR';
 // Switch the night code over to the city's or the freeway's layout (before the route is built)
 function useNightLayout(free) {
   const L = free ? NIGHT_FREE : NIGHT_CITY;
   NIGHT_ROUTE = L.route; NIGHT_LEGS = L.legs;
-  NIGHT_TUN = free ? null : NIGHT_CITY.legs.find(g => g.a.tun && g.b.tun); NIGHT_VIA = free ? [] : NIGHT_VIAS;
+  NIGHT_TUN = free ? null : NIGHT_CITY.legs.find(g => g.a.tun && g.b.tun); NIGHT_VIA = free ? [] : NIGHT_WORLD ? NIGHT_VIAS_WORLD : NIGHT_VIAS;
 }
 const isFlatMap = k => k === 'oval' || k === 'ovalR' || k === 'airfield';
 // The loose-surface maps: the dirt scramble course and the rally stage, both ways
