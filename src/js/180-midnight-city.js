@@ -421,6 +421,7 @@ function lampSpots(b) {
   let s = LAMP_SPOTS.get(b);
   if (s) return s;
   const C = CARS[b], sh = C.shape || C.sideShape || C.cab3d;
+  if (C.noLights) { LAMP_SPOTS.set(b, s = {fr: 1, re: -1, v: 0, z: 0.9, fronts: [], rears: [], hv: 0.3}); return s; }   // (a race bike has none)
   let parts = sh && sh.parts ? sh.parts : [];
   if (b === 'celica') parts = parts.concat(CEL_POP_BOXES);   // (its lamps are in the raised pop-ups)
   let fr = 2.1, re = -2.1, wide = 0.85, z = 0.72;

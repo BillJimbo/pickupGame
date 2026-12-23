@@ -88,8 +88,12 @@ const S3_RACES = [
   {id: 'du_rosa', duel: 'rosa', name: 'Rosa on the gravel', map: 'rally', laps: 2, fee: 1200, cls: 'open', skill: 0.85, need: 'ds3', needWin: true, cast: [s3Who('rosa', 'wrx99')], blurb: '"You want my car? Come and take it. On MY road."'},
   {id: 'du_lyle', duel: 'lyle', name: 'The Professor\'s wager', map: 'airfield', laps: 2, fee: 1500, cls: 'open', skill: 0.88, need: 'hl3', needWin: true, cast: [s3Who('lyle', 'z3290')], blurb: '"I propose an experiment. If my hypothesis fails, the car is yours."'},
   {id: 'du_dex', duel: 'dex', name: 'Dex, for real', map: 'passR', laps: 2, fee: 5000, cls: 'open', skill: 0.94, champ: true, cast: [s3Who('dex', 'mustang24')], blurb: '"No dads, no deeds. My car against five grand, down the mountain the wrong way."'}
-].map(e => Object.assign(e, {s3: true, cast: e.cast || [], venue: e.map.replace(/R$/, ''), series: {id: 'season', name: e.duel ? 'Pink slips' : e.side ? 'The drags' : S3_CHAPTERS[e.ch].title, rule: S3_CLASS[e.cls].rule, skill: e.skill,
-  pool: S3_POOL[e.pool || e.cls], cast: e.cast || [], field: e.duel ? 1 : 5, events: []}}));
+].map(s3MakeRace);
+// (a function, so the two-wheel races can use it: 409-twowheels.js)
+function s3MakeRace(e) {
+  return Object.assign(e, {s3: true, cast: e.cast || [], venue: e.map.replace(/R$/, ''), series: {id: 'season', bikes: e.cls === 'trail' || e.cls === 'moto', name: e.duel ? 'Pink slips' : e.mx ? 'Two wheels' : e.side ? 'The drags' : S3_CHAPTERS[e.ch].title, rule: S3_CLASS[e.cls].rule, skill: e.skill,
+    pool: S3_POOL[e.pool || e.cls], cast: e.cast || [], field: e.duel ? 1 : 5, events: []}});
+}
 const s3RaceById = id => S3_RACES.find(e => e.id === id);
 const s3RaceRec = id => (CAREER.events || {})[id] || null;
 const s3Won = id => ((r => !!r && r.wins > 0)(s3RaceRec(id)));
@@ -180,7 +184,7 @@ function s3VenueItems(items, dist, glS) {
   }
 }
 function s3VenuePeople(F) {
-  const G = s3Goal(), e = G && G.race && G.race.venue === F.k ? G.race : null, key = e ? e.id : '-';
+  const G = s3Goal(), m = s3MxNext(), e = G && G.race && G.race.venue === F.k ? G.race : m && m.venue === F.k ? m : null, key = e ? e.id : '-';
   if (F.key === key) return F.people;
   F.key = key; F.people = []; F.cars = [];
   const at = (u, v) => [F.x + F.hx * u - F.hy * v * F.side, F.y + F.hy * u + F.hx * v * F.side], v0 = F.rw + 2.5, base = Math.atan2(F.hy, F.hx);
@@ -189,8 +193,8 @@ function s3VenuePeople(F) {
   const looks = {dex: {shirt: '#1a1a1c', hair: '#efe0a0'}, june: {shirt: '#2f6b4a', hair: '#1c1a1a', tall: 1.62}, hank: {shirt: '#8a7a56', hat: '#5a4a30', tall: 1.85}, rosa: {shirt: '#1f4fa3', hat: '#d8b62a', skin: '#b98560', tall: 1.66}, lyle: {shirt: '#7a2a30', hair: '#dcd8d0', tall: 1.8}};
   // (their cars behind the tent, off the track; not at the strip or the speedway, where there is no room)
   if (e) e.cast.slice(0, 2).forEach((w, i) => {
-    add(-6.5 - i * 6, v0 + 0.6, -Math.PI / 2 + 0.3 * (i ? 1 : -1), looks[w.key]);
-    if (['short', 'plot', 'dirt', 'airfield', 'circuit'].includes(F.k)) { const [x, y] = at(-7.5 - i * 6, v0 + 3.6); F.cars.push({x, y, h: base, body: w.body, paint: w.paint}); }
+    if (!isBike(w.body)) add(-6.5 - i * 6, v0 + 0.6, -Math.PI / 2 + 0.3 * (i ? 1 : -1), looks[w.key]);
+    if (isBike(w.body) || ['short', 'plot', 'dirt', 'airfield', 'circuit'].includes(F.k)) { const [x, y] = at(-7.5 - i * 6, v0 + (isBike(w.body) ? 0.8 : 3.6)); F.cars.push({x, y, h: base, body: w.body, paint: w.paint}); }
   });
   return F.people;
 }
@@ -276,7 +280,7 @@ const s3LapText = e => e.map === 'strip' ? 'a quarter mile' : `${e.laps} ${e.lap
 const s3CastText = e => e.cast.length ? `With ${e.cast.map(w => `<b>${w.name}</b>${s3Versus(w.key)}`).join(', ')}.` : '';
 const s3Versus = k => { const v = (CAREER.rivals || {})[k]; return v ? ` (you ${v.beat || 0}, them ${v.lost || 0})` : ''; };
 function s3RaceCard(e, foot) {
-  const rec = s3RaceRec(e.id), trophy = S3_CHAPTERS.some(c => c.trophy === e.id);
+  const rec = s3RaceRec(e.id), trophy = e.mx === 5 || S3_CHAPTERS.some(c => c.trophy === e.id);
   return `<div class="cr-card" style="margin:6px 0;text-align:left"><h3>${rec && rec.best && !e.duel ? medalIcon(rec.best) : ''}${e.name}${trophy && !e.cup ? ' <span class="tier">TROPHY</span>' : ''}</h3>
     <div class="sub">${s3VenueName(e.venue)} · ${s3LapText(e)} · ${e.series.rule}</div><div class="note">${e.blurb}</div>
     <div class="sub">${s3PrizeText(e)}. ${s3CastText(e)}</div>${foot}</div>`;
@@ -293,7 +297,7 @@ function s3TryRace() {
     return s3RaceCard(e, `<div class="cr-row"><span class="cr-price">${e.fee ? (e.duel ? 'Stake ' : 'Entry ') + fmt$(e.fee) : 'Free entry'}</span><button class="cr-btn" data-s3race="${e.id}"${ok ? '' : ' disabled'}>${why || 'Line up'}</button></div>`);
   }).join('');
   $('overlay').querySelector('.lbl').textContent = s3VenueName(F.k);
-  showOverlay('Sign-in tent', `<p>${list.length ? `You're in the ${carTitle(CAREER_CAR)}, ${carHp(CAREER_CAR)} hp. Pay here and you're on the grid.` : 'Nothing for you here yet. RaceDay on your computer has every race and what opens it.'} You have ${fmt$(CAREER.money)}.</p>${cards}`,
+  showOverlay('Sign-in tent', `<p>${list.length ? `You're ${isBike(rosterOf(CAREER_CAR).body) || s3Trike(rosterOf(CAREER_CAR).body) ? 'on' : 'in'} the ${carTitle(CAREER_CAR)}, ${carHp(CAREER_CAR)} hp. Pay here and you're on the grid.` : 'Nothing for you here yet. RaceDay on your computer has every race and what opens it.'} You have ${fmt$(CAREER.money)}.</p>${cards}`,
     'Not now', () => { $('overlay').hidden = true; });
 }
 $('ovB').addEventListener('click', ev => {
@@ -349,7 +353,7 @@ function s3FinishRace() {
   CAREER.events = CAREER.events || {};
   const rec = CAREER.events[ev.id] || (CAREER.events[ev.id] = {best: null, wins: 0, runs: 0}), firstWin = pos === 1 && !rec.wins;
   rec.runs++; if (pos === 1) rec.wins++; if (rec.best === null || pos < rec.best) rec.best = pos;
-  rec.miss = pos <= (S3_CHAPTERS.some(c => c.trophy === ev.id) || ev.duel ? 1 : 3) ? 0 : (rec.miss || 0) + 1;
+  rec.miss = pos <= (S3_CHAPTERS.some(c => c.trophy === ev.id) || ev.duel || ev.mx === 5 ? 1 : 3) ? 0 : (rec.miss || 0) + 1;
   CAREER.rivals = CAREER.rivals || {};
   for (const r of rows) if (r.cast) { const v = CAREER.rivals[r.cast] || (CAREER.rivals[r.cast] = {beat: 0, lost: 0}); if (r.t > RX.done) v.beat++; else v.lost++; }
   // the money
@@ -361,7 +365,7 @@ function s3FinishRace() {
   if (ev.duel) {
     const r = s3DuelRow(ev), w = ev.cast[0];
     if (pos === 1) {
-      if (s3Free() > 0) { s3AddCar({id: r.id, year: r.year, engine: 90, body: 88, rust: 5, oil: 85, miles: 61000, paint: w.paint, tread: 75}, 'duel'); extra = `<p style="color:var(--ok)">${w.name} hands you the keys. The <b>${r.year} ${r.name}</b> is in your unit.</p>`; }
+      if (s3Free(r.id) > 0) { s3AddCar({id: r.id, year: r.year, engine: 90, body: 88, rust: 5, oil: 85, miles: isBike(r.body) ? 1900 : 61000, paint: w.paint, tread: 75}, 'duel'); extra = `<p style="color:var(--ok)">${w.name} hands you the keys. The <b>${r.year} ${r.name}</b> is in your unit.</p>`; }
       else { CAREER.money += s3DuelCash(ev); extra = `<p style="color:var(--ok)">Your unit is full, so ${w.name} buys the ${r.name} back from you for <b>${fmt$(s3DuelCash(ev))}</b>.</p>`; }
       CAREER.money += ev.fee;   // (and your stake back)
     } else extra = `<p>${w.name} keeps the car, and your ${fmt$(ev.fee)}. The offer stands.</p>`;
@@ -378,7 +382,7 @@ function s3FinishRace() {
   if (firstWin) sfx('ding');
   showOverlay(pos === 1 ? `${ev.name}: you win!` : `${ev.name}: ${ordinal(pos)}`,
     `<table class="cr-table" style="margin-bottom:10px">${table}</table>
-     ${firstWin && trophy >= 0 && trophy < 4 ? `<p style="color:var(--ok)"><b>You won the ${S3_CHAPTERS[trophy].name} trophy.</b> ${s3Trophies()} of the 4 the County Cup asks for.</p>` : ''}
+     ${firstWin && trophy >= 0 && trophy < 4 ? `<p style="color:var(--ok)"><b>You won the ${S3_CHAPTERS[trophy].name} trophy.</b> ${s3Trophies()} of the 4 the County Cup asks for.</p>` : firstWin && ev.mx === 5 ? '<p style="color:var(--ok)"><b>You won the Quarry Hill National.</b> It is a boot, in brass, and it goes on your desk.</p>' : ''}
      ${ev.duel ? '' : `<p>${prize ? `Prize money <b>${fmt$(prize)}</b>.` : 'No prize money this time.'}${hole ? ` Led lap one <b>+${fmt$(hole)}</b>.` : ''}${clean ? ` Clean race <b>+${fmt$(clean)}</b>.` : field ? ` No clean-race bonus: contact ${RX.hits} ${RX.hits === 1 ? 'time' : 'times'}.` : ''}</p>`}
      ${RX.jump || RX.pen ? `<p>${RX.jump ? 'Includes 3 seconds for the jump start. ' : ''}${RX.pen ? `Includes ${RX.pen.toFixed(1)} s off the course.` : ''}</p>` : ''}
      ${extra}${word}${opened.length ? `<p style="color:var(--ok)">Open now: ${opened.map(e => `<b>${e.name}</b> (${s3VenueName(e.venue)})`).join(', ')}.</p>` : trophy >= 0 && trophy < 4 && !s3Won(ev.id) ? '<p>It takes a win to get the trophy.</p>' : ''}${fuelP}
@@ -428,7 +432,9 @@ function s3RacesPage() {
   const G = s3Goal(), shown = S3_CHAPTERS.map((c, i) => i > now ? '' : `<details${i === now ? ' open' : ''} style="margin-bottom:12px"><summary style="cursor:pointer;color:#ffe48a;font:700 20px 'Barlow Condensed',sans-serif">${i + 1}. ${c.title}${s3Won(c.trophy) && i < 4 || (i === 4 && CAREER.cupWon) ? ' · trophy won' : ''}</summary>
     <p class="pc-tip">${c.text}${i === 4 ? ' ' + s3CupTable() : ''}</p><div class="cr-list">${S3_RACES.filter(e => e.ch === i).map(card).join('')}</div></details>`).reverse().join('');
   const side = S3_RACES.filter(e => (e.side && s3RaceOpen(e)) || (e.duel && (s3RaceOpen(e) || s3Won(e.id))));
-  return `<p class="pc-tip">${G ? `<b style="color:#ffe48a">${G.head}</b> · ${G.place} · ${G.sub}. ` : ''}Drive to a track and stop at its tent, or pay for a tow (half an hour). You enter there either way. Races run ${s3HourText(S3_HOURS.fair[0])} to ${s3HourText(S3_HOURS.fair[1])}.</p>${shown}
+  const bikes = s3MxOpen() ? `<details${s3Won('mx5') ? '' : ' open'} style="margin-bottom:12px"><summary style="cursor:pointer;color:#ffe48a;font:700 20px 'Barlow Condensed',sans-serif">Two wheels${s3Won('mx5') ? ' · trophy won' : ''}</summary>
+    <p class="pc-tip">Dirt bikes, on the side. Trail bikes up to 20 hp have the Fairground scramble; everything after that takes a proper dirt bike. The Marketplace always has one.</p><div class="cr-list">${S3_MX.filter(e => e.mx).map(card).join('')}</div></details>` : '';
+  return `<p class="pc-tip">${G ? `<b style="color:#ffe48a">${G.head}</b> · ${G.place} · ${G.sub}. ` : ''}Drive to a track and stop at its tent, or pay for a tow (half an hour). You enter there either way. Races run ${s3HourText(S3_HOURS.fair[0])} to ${s3HourText(S3_HOURS.fair[1])}.</p>${shown}${bikes}
     ${side.length ? `<h4 class="bs-h" style="margin:6px 0;color:#ffe48a">On the side</h4><div class="cr-list">${side.map(card).join('')}</div>` : ''}`;
 }
 document.addEventListener('click', ev => {
@@ -448,7 +454,7 @@ function s3JournalPage() {
   const cups = S3_CHAPTERS.slice(0, 4).map(c => `<div class="cr-card" style="opacity:${s3Won(c.trophy) ? 1 : 0.5}"><h3>${s3Won(c.trophy) ? medalIcon(1) : ''}${c.name}</h3><div class="sub">${s3Won(c.trophy) ? 'Won' : 'Not yet'}</div></div>`).join('');
   const folk = Object.keys(S3_CAST).filter(k => R[k]).map(k => `<div class="pp-row"><div><b>${S3_CAST[k].name}</b><div class="sub">${S3_CAST[k].who}</div></div><span class="cr-price">${R[k].beat} : ${R[k].lost}</span><span class="sub">you : them</span></div>`).join('');
   return `<p class="pc-tip">${bet}</p><h4 class="bs-h" style="color:#ffe48a">${now > 4 ? 'After the Cup' : `Chapter ${now + 1}: ${S3_CHAPTERS[now].title}`}</h4><p class="pc-tip">${now > 4 ? 'Duels, drags and whatever you feel like driving.' : S3_CHAPTERS[now].text}</p>
-    <div class="cr-list">${cups}</div>${folk ? `<h4 class="bs-h" style="color:#ffe48a;margin-top:14px">The regulars</h4>${folk}` : ''}
+    <div class="cr-list">${cups}${s3MxOpen() ? `<div class="cr-card" style="opacity:${s3Won('mx5') ? 1 : 0.5}"><h3>${s3Won('mx5') ? medalIcon(1) : ''}Quarry Hill National</h3><div class="sub">${s3Won('mx5') ? 'Won' : 'Two wheels, on the side'}</div></div>` : ''}</div>${folk ? `<h4 class="bs-h" style="color:#ffe48a;margin-top:14px">The regulars</h4>${folk}` : ''}
     <h4 class="bs-h" style="color:#ffe48a;margin-top:14px">Watch again</h4><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="cr-btn ghost" data-pc="rd-play" data-id="intro">The unit</button>${seen.map(b => `<button class="cr-btn ghost" data-pc="rd-play" data-id="${b.id}">${b.title}</button>`).join('')}</div>`;
 }
 
@@ -524,6 +530,7 @@ function s3VetteDue() {
 const s3TarpSay = () => CAREER.vette === 'due' ? '"She\'s yours to race. Make room in that unit and I\'ll bring her over."' : CAREER.story.vic ? '"Hands off. That\'s what we\'re playing for."' : s3Pick(['"Leave it be, kid."', '"That\'s nothing. That\'s a... lawn mower."', '"One day. Not today."']);
 // Bill's word on where you are in the season (over his lessons)
 function s3BillAdvice() {
+  if (CAREER.elsinore === 'due') return '"That Elsinore\'s waiting. Clear a bike spot and I\'ll wheel it over."';
   const e = (s3Goal() || {}).race, rec = e && s3RaceRec(e.id);
   if (!CAREER.skills.length) return '';   // (his usual opening line)
   if (rec && rec.miss >= 2) return `"${e.name} giving you trouble? ${e.cls === 'dirt' ? 'Dirt tires, kid. And brake before the corner, not in it.' : e.cls === 'trike' ? 'Lift before you turn. She tips when you\'re greedy.' : 'Tires first, then suspension. Then your right foot.'}"`;
@@ -557,7 +564,9 @@ function s3GwCup(M, x, y, z, h, gold = '#e0b030') {
   for (const s of [-1, 1]) gwBox(M, x - 0.008, x + 0.008, y + s * h * 0.33 - 0.01, y + s * h * 0.33 + 0.01, z + h * 0.55, z + h * 0.85, gold, 9);
 }
 // On the desk in your unit: a little cup for each trophy
-function s3UnitTrophies(M) { S3_CHAPTERS.slice(0, 4).forEach((c, i) => { if (s3Won(c.trophy)) s3GwCup(M, 0.17, 1.12 + i * 0.12, 1.2 - 0.44, 0.2); }); }
+function s3UnitTrophies(M) { S3_CHAPTERS.slice(0, 4).forEach((c, i) => { if (s3Won(c.trophy)) s3GwCup(M, 0.17, 1.12 + i * 0.12, 1.2 - 0.44, 0.2); });
+  if (s3Won('mx5')) { gwBox(M, 0.12, 0.3, 1.3, 1.42, 0.76, 0.79, '#3a2616', 8); gwBox(M, 0.13, 0.29, 1.32, 1.4, 0.79, 0.84, '#b98a2a', 9); gwBox(M, 0.13, 0.2, 1.32, 1.4, 0.84, 0.99, '#d8a83a', 9); }   // (a boot, in brass)
+}
 // The room readouts: what comes next, under the unit's title box
 S3_UNIT_SPEC.hud = (dt, T) => {
   const G = s3Goal();

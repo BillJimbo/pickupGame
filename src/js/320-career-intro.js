@@ -363,7 +363,7 @@ function marketPhoto(l, r, opt = {}) {
 // The garage holds at most this many cars; the market says so (and why a Buy button is off) instead of just graying it
 // It starts with room for 10 and can be extended in My Garage, five spaces at a time, up to 30 (CAREER.garageSize)
 const GARAGE_BASE = 10, GARAGE_TOP = 30;
-const garageMax = () => SM3.on ? s3Spaces() : CAREER.garageSize || GARAGE_BASE;   // (the story: the storage unit's spaces)
+const garageMax = () => SM3.on ? s3Spaces() + S3_BIKES : CAREER.garageSize || GARAGE_BASE;   // (the story: the storage unit's spaces)
 const garageNextPrice = () => { const n = (garageMax() - GARAGE_BASE) / 5; return garageMax() >= GARAGE_TOP ? 0 : [5000, 12000, 25000, 45000][n] || 45000; };
 function crMarket() {
   const full = CAREER.cars.length >= garageMax();
@@ -573,7 +573,7 @@ function carStats(car) {
       const rpm = CFG.electric ? Math.max(wheel, 1) : Math.max(wheel, Math.min(CFG.tqPeak || 3500, CFG.redline * 0.6));   // the clutch slips off the line
       const T = CFG.electric ? CFG.peakTq * (CFG.tqMul || 1) * cond * Math.min(1, (CFG.tqPeak || 7000) / rpm) : CFG.peakTq * torqueCurve(rpm) * tqK;
       const Fz = (CFG.drive === 'awd' ? m * 9.81 : m * (9.81 * share + (CFG.drive === 'front' ? -1 : 1) * Math.max(0, acc) * cgH / wb)) + dfD * v * v;
-      const F = pause > 0 ? 0 : Math.min(T * ratio * eff / CFG.r, CFG.muR * Fz * (CFG.tractionMul || 1));
+      const F = pause > 0 ? 0 : Math.min(T * ratio * eff / CFG.r, CFG.muR * Fz * (CFG.tractionMul || 1), CFG.wheelieA && isBike(CFG.body) ? CFG.mass * CFG.wheelieA * 1.05 : 1e9);   // (a bike: only as hard as keeps the front wheel near the ground)
       acc = F / mEff - (0.15 + 0.00035 * (CFG.dragMul || 1) * v * v);
       v = Math.max(0, v + acc * dt); t += dt; pause -= dt;
       if (v >= 26.82 && t60 === null) t60 = t;

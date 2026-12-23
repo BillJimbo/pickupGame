@@ -13,7 +13,7 @@ for (const [family, gens] of [
   ['Honda Civic', {civic88: 'EF Si'}],
   ['Honda Insight', {insight00: '1st generation'}],
   ['Honda Odyssey', {odyssey10: '3rd generation EX-L'}],
-  ['Honda CR250R', {cr250: '2002'}],
+  ['Honda motocross', {cr250: 'CR250R (2002)'}],
   ['Honda ATC110', {atc110: '1981'}],
   ['Acura NSX', {nsx91: 'NA1'}],
   ['Mazda MX-5 Miata', {miata90: 'NA'}],

@@ -14,7 +14,7 @@
 // ghost or an online player, read by the box model (140-trees.js through COSM_DRAW), the smooth body (203-smooth-gl.js)
 // and the card pictures (sideSvg, through cosmView). The part table and the model are written up in CLAUDE.md.
 const COSM_VREF = 44.704;   // 100 mph in m/s: every part's downforce is quoted at this speed and grows with its square
-const COSM_RIDER = ['rh', 'rj', 'rp', 'rs'];
+const COSM_RIDER = ['rh', 'rj', 'rp', 'rs', 'rb', 'rv'];
 // The tiers. price: a tier 1 car's (the career multiplies it like the tuning parts); kg: mass added (on the body unless
 // said); df: downforce in N at 100 mph, at the part (split over the axles by where it sits), dfF / dfR: straight onto an
 // axle; cda: drag area added, m^2 (0.6125 x cda x v^2 newtons). alt: the same tier as it suits a body (pickup, suv,

@@ -413,7 +413,7 @@ const TRAIL_RIVERS = [
   {w: 8, pts: [[-300, 180], [-60, 180], [60, 160], [200, 180], [330, 130], [450, 150]]}];
 const TRAIL_ZW = 2, TRAIL_FORD = 0.42, TRAIL_RW = 3.4;
 const isTrailMap = () => MAP_KIND === 'trail';
-const isDirtMap = k => k === 'dirt' || k === 'rally' || k === 'rallyR' || k === 'forest' || k === 'forestR' || k === 'trail';
+const isDirtMap = k => k === 'dirt' || k === 'rally' || k === 'rallyR' || k === 'forest' || k === 'forestR' || k === 'trail' || k === 'mx';
 const isDirt = () => isDirtMap(MAP_KIND);
 // On loose ground: off the road anywhere but the open lots, or anywhere on the dirt course
 const onDirt = () => MAP_KIND === 'world' && WORLD ? WORLD.dirt : isDirt() || (S.off && !isPlot());   // (the open world remembers it from the last step in the car's region)

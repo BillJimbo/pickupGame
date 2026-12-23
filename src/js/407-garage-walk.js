@@ -126,7 +126,7 @@ function gwCarBoxes(M, e) {
     const one = sh.bike || (sh.trike && i === axles.length - 1 && u === Math.max(...axles));
     for (const v of one ? [0] : [-tr, tr]) {
       const w = W(u, v), ax = along ? 'y' : 'x', c0 = (along ? w[1] : w[0]) - tw, c1 = (along ? w[1] : w[0]) + tw;
-      gwCyl(M, ax, w[0], w[1], r, r, c0, c1, '#1c1b1a', hub, 11, 14);
+      gwCyl(M, ax, w[0], w[1], one && sh.rF && u > 0 ? sh.rF : r, one && sh.rF && u > 0 ? sh.rF : r, c0, c1, '#1c1b1a', hub, 11, 14);
     }
   });
 }

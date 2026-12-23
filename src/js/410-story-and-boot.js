@@ -522,7 +522,7 @@ function addEventItems(items, dist) {
   });
   for (const ai of RX.ais) {
     const p = aiPose(ai), d = dist(p.x, p.y);
-    if (d < 350 && !(GLC.on ? false : hiddenByTerrain(p.x, p.y))) glcItem(items, d, p.x, p.y, () => drawOther(ai.body, p.x, p.y, p.h, ai.paint));
+    if (d < 350 && !(GLC.on ? false : hiddenByTerrain(p.x, p.y))) glcItem(items, d, p.x, p.y, () => { if (ai.hz > 0.02) RIDE = {oz: elev(p.x, p.y) + ai.hz, gu: ai.gu || 0, gv: 0}; drawOther(ai.body, p.x, p.y, p.h, ai.paint); RIDE = null; });
   }
 }
 // Racing in the current car
@@ -774,10 +774,22 @@ function wheelieBarParts(ang, du) {
   return P;
 }
 for (const t of ATC_PARTS.wheelie.tiers) if (t.ang) t.parts = wheelieBarParts(t.ang, t.du);
+// A motorcycle has no carpet to strip and no coilovers off a car's shelf: the same gains under the names and prices of the
+// bike shop, and no "dirt tires" category for a motocrosser, which comes on knobbies.
+const isBike = id => !!(CARS[id] && CARS[id].shape && CARS[id].shape.bike);
+const bikeTiers = (cat, name, rows) => ({name, icon: PART_TIERS[cat].icon, tiers: PART_TIERS[cat].tiers.map((t, i) => Object.assign({}, t, {name: rows[i][0], note: rows[i][1]}, t.price ? {price: rows[i][2]} : {}))});
+const BIKE_PARTS = {
+  exhaust: bikeTiers('exhaust', 'Exhaust', [['Stock exhaust', 'Quiet, heavy and approved by somebody.'], ['Slip-on muffler', 'A lighter can on the stock header. Twenty minutes with an Allen key.', 140], ['Full system', 'Header and can, tuned for the top end, and the carbs or the computer set up to match.', 380], ['Open race pipe', 'A header and a megaphone. The neighbors will know when you leave and when you get back.', 620]]),
+  weight: bikeTiers('weight', 'Weight reduction', [['Stock weight', 'Every bracket, guard and reflector it left the factory with.'], ['Stripped', 'Passenger pegs, reflectors, tool kit, plate hanger and stands off.', 60], ['Light parts', 'A lithium battery, aluminum bars and sprockets, titanium bolts.', 450], ['Works bike', 'Magnesium covers, a carbon subframe and a very small seat.', 1400]]),
+  transmission: bikeTiers('transmission', 'Gearing', [['Stock sprockets', 'Factory gearing.'], ['Sprocket set', 'A tooth off the front or three on the back: shorter for pulling, taller for speed. Starts 12% shorter.', 70], ['Close-ratio gears', 'Smaller drops in revs between gears, and any sprockets you like.', 480], ['Race gear cluster', 'Every gear and the final drive set by hand.', 1100]]),
+  suspension: bikeTiers('suspension', 'Suspension', [['Stock suspension', 'Set up for somebody lighter who rides slower.'], ['Springs and oil', 'Springs for your weight and fresh fork oil. Sharper turn-in, less dive.', 160], ['Revalved', 'New valving front and rear, set up at the track.', 420], ['Race fork and shock', 'The good stuff, with more clickers than you have fingers.', 1200]]),
+  tyres: bikeTiers('tyres', 'Tires', [['Stock tires', 'Whatever came on it, squared off in the middle.'], ['Sport tires', 'Rounder, softer, stickier.', 180], ['Track-day tires', 'Barely grooved. They want to be warm.', 320], ['Race slicks', 'No tread at all. Do not get caught in the rain.', 480]]),
+  dirt: bikeTiers('dirt', 'Dirt tires', [['Stock tires', 'Made for the ground it was made for.'], ['Dual-sport tires', 'Blocks that still behave on the road.', 110], ['Knobbies', 'Tall soft knobs that dig in and hook up.', 160], ['Desert race tires', 'Stiff sidewalls and spaced-out knobs. The best of both.', 260]])
+};
 const partCatsFor = (id, eng) => CARS[id] && CARS[id].horse ? ['ecu'] : isAtc(id) ? Object.keys(ATC_PARTS)
   : isElectric(id, eng) ? PART_CATS.filter(c => c !== 'exhaust' && c !== 'flywheel' && c !== 'cooling' && c !== 'nitrous')
   : CARS[id] && CARS[id].rearAssist ? PART_CATS.filter(c => c !== 'nitrous') : PART_CATS;   // (Greta's X button is her rear motor)
-const partTiersFor = (cat, id, eng) => isAtc(id) && ATC_PARTS[cat] ? ATC_PARTS[cat] : cat === 'ecu' && CARS[id] && CARS[id].horse ? (CARS[id].horse.biped ? BOOM_FUEL : STEROIDS) : cat === 'ecu' && isElectric(id, eng) ? OVERCLOCK
+const partTiersFor = (cat, id, eng) => isAtc(id) && ATC_PARTS[cat] ? ATC_PARTS[cat] : isBike(id) && BIKE_PARTS[cat] ? BIKE_PARTS[cat] : cat === 'ecu' && CARS[id] && CARS[id].horse ? (CARS[id].horse.biped ? BOOM_FUEL : STEROIDS) : cat === 'ecu' && isElectric(id, eng) ? OVERCLOCK
   : cat === 'ecu' && fuelOf(id, eng) ? (fuelOf(id, eng) === 'carb' ? CARB_TUNE : MECH_TUNE) : PART_TIERS[cat];
 // The names of the tuning parts fitted, for the garage cards and the trial sheet
 function tierNames(m, id) { return partCatsFor(id, m.engine).filter(c => tierOf(m[c])).map(c => partTiersFor(c, id, m.engine).tiers[tierOf(m[c])].name); }
@@ -980,7 +992,7 @@ function applyMods(id, mm) {
   if (ty.offGrip) { CFG.dirtGrip = ty.offGrip; CFG.dirtDrag = ty.offDrag; }   // the ATC's balloon tires set their own dirt figures
   CFG.rollMul = ty.roll || 1;   // grippier tires hold on instead of sliding, so a three-wheeler leans further
   const sbt = isAtc(id) ? ATC_PARTS.stability.tiers[tierOf(m.stability)] : {};   // Bill's stability training (the ATC)
-  CFG.rollStab = sbt.stab || 1; CFG.tipAt = ROLL_TIP + (sbt.tip || 0); CFG.whSave = sbt.wh || 0;
+  CFG.rollStab = sbt.stab || 1; CFG.tipAt = ROLL_TIP + (sbt.tip || 0); CFG.whSave = sbt.wh || CARS[id].whSave || 0; CFG.whTrim = CARS[id].whTrim || 0;
   CFG.rollHang = 0.035 + ((sbt.stab || 1) - 1) * 0.2 + (sbt.tip || 0) * 0.003;   // how far the rider hangs off the inside (the weight's shift, m): 3.5 cm self-taught, 15.5 with all of Bill's tricks
   // How fast the tread wears (softer compounds faster) and how much grip is left in the rain: a slick has no tread to
   // clear the water, so it is treacherous there; dirt tires and a three-wheeler's balloon tires cope best
@@ -1051,20 +1063,20 @@ function chooseCar(id) {
 }
 // A side view of a roster car for its garage card, drawn from the same parts as the 3D model (front to the right)
 // A three-wheeler's rider in its parts list: helmet or cap, jacket, trousers, hands, and the helmet's visor
-const riderPart = (q, sh) => ['rh', 'rj', 'rp', 'rs'].includes(q[0]) || (sh.trike && q[0] === 'g' && q[5] > 1.2);
+const riderPart = (q, sh) => ['rh', 'rj', 'rp', 'rs', 'rb', 'rv'].includes(q[0]) || (sh.trike && q[0] === 'g' && q[5] > (sh.gz || 1.2));
 function sideSvg(car) {
   const sh = car.shape || car.sideShape, paint = car.paint || sh.paint;   // sideShape: a side view only (the Ram)
   const X = u => (120 + u * 46).toFixed(1), Y = z => (92 - z * 46).toFixed(1);
   const col = {p: paint, bf: paint, s: paint, r: paint, k: '#161413', sk: '#161413', rk: '#161413', i: '#131212', g: car.glass || '#2a3440', rg: car.glass || '#2a3440',   // (glass: a window tint, cosmView)
     c: '#c9c9c4', hl: '#fff6d6', hlt: '#e8e4d0', tl: '#c23a2a', pu: '#1d2630', w: '#e8e4da', rw: '#e8e4da', wd: '#8a5a32', gn: '#1f6a3a',
     rh: (car.rider || {}).hat || '#c4161c', rj: (car.rider || {}).top || '#2c4a7a', rp: (car.rider || {}).legs || '#3a4f6e', rs: (car.rider || {}).hands || '#1a1a1a',
-    hc: (car.horse && car.horse.coat) || '#7a4a2a', pp: paint, pl: '#fff6d6', am: '#d68c30', tr: '#5a1712', ks: '#161413', wc: '#a9aaa6', ...BOOM_COLS, ...DECAL_COLS};
-  const order = ['hc', 'p', 's', 'i', 'g', 'rg', 'r', 'rd', 'rn', 'rk', 'k', 'sk', 'ks', 'dy', 'dw', 'dr', 'dk', 'dn', 'mf', 'db', 'wd', 'c', 'hl', 'hlt', 'tr', 'tl', 'am', 'pu', 'pp', 'pl', 'w', 'rw', 'ft', 'sn', 'bd', 'qb', 'qt', 'gl'];
+    hc: (car.horse && car.horse.coat) || '#7a4a2a', pp: paint, pl: '#fff6d6', am: '#d68c30', tr: '#5a1712', ks: '#161413', wc: '#a9aaa6', ...BOOM_COLS, ...DECAL_COLS, ...(car.cols || {})};
+  const order = ['hc', 'xc', 'p', 'xa', 'xb', 's', 'i', 'g', 'rg', 'r', 'rd', 'rn', 'rk', 'k', 'sk', 'ks', 'dy', 'dw', 'dr', 'dk', 'dn', 'mf', 'db', 'wd', 'c', 'hl', 'hlt', 'tr', 'tl', 'am', 'pu', 'pp', 'pl', 'w', 'rw', 'ft', 'sn', 'bd', 'qb', 'qt', 'gl'];
   const rects = sh.parts.filter(p => p[4] > 0 && !(car.noRider && riderPart(p, sh))).sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0]))
     .map(([k, u0, u1, , , z0, z1]) => `<rect x="${X(u0)}" y="${Y(z1)}" width="${((u1 - u0) * 46).toFixed(1)}" height="${Math.max(1, (z1 - z0) * 46).toFixed(1)}" fill="${col[k]}"/>`).join('');
-  const wheels = sh.noWheels ? '' : sh.axles.map(u => `<circle cx="${X(u)}" cy="${Y(car.r)}" r="${(car.r * 46).toFixed(1)}" fill="${sh.wheelCol || '#161413'}"/>`
-    + (sh.wheelCol ? `<circle cx="${X(u)}" cy="${Y(car.r)}" r="${(car.r * 46 * 0.82).toFixed(1)}" fill="none" stroke="#2a1a10" stroke-width="2" stroke-dasharray="2 5"/>` : '')
-    + (sh.rimSvg ? sh.rimSvg(X(u), Y(car.r), car.r * 46) : sh.hub ? `<circle fill="${sh.hub}" r="${(car.r * 46 * 0.55).toFixed(1)}" cx="${X(u)}" cy="${Y(car.r)}"/>` : '')).join('');   // wheel covers (written r first, so rigCar's wheel finder skips them); rimSvg: a cosmetic rim's face (cosmView)
+  const wheels = sh.noWheels ? '' : sh.axles.map(u => { const wr = sh.rF && u > 0 ? sh.rF : car.r; return `<circle cx="${X(u)}" cy="${Y(wr)}" r="${(wr * 46).toFixed(1)}" fill="${sh.wheelCol || '#161413'}"/>`
+    + (sh.wheelCol ? `<circle cx="${X(u)}" cy="${Y(wr)}" r="${(wr * 46 * 0.82).toFixed(1)}" fill="none" stroke="#2a1a10" stroke-width="2" stroke-dasharray="2 5"/>` : '')
+    + (sh.rimSvg ? sh.rimSvg(X(u), Y(wr), wr * 46) : sh.hub ? `<circle fill="${sh.hub}" r="${(wr * 46 * 0.55).toFixed(1)}" cx="${X(u)}" cy="${Y(wr)}"/>` : ''); }).join('');   // wheel covers (written r first, so rigCar's wheel finder skips them); rimSvg: a cosmetic rim's face (cosmView)
   // A vehicle longer than the frame (the Ram) widens it, keeping the card's 240 x 110 shape and the ground in place
   const lo = Math.min(...sh.parts.map(q => q[1])), hi = Math.max(...sh.parts.map(q => q[2]));
   let x0 = Math.min(0, 120 + lo * 46 - 6), w = Math.max(240, 120 + hi * 46 + 6) - x0, h = 110 * w / 240;
@@ -1073,7 +1085,10 @@ function sideSvg(car) {
   if (need > h) { const w2 = need * 240 / 110; x0 -= (w2 - w) / 2; w = w2; h = need; }
   // and something small (Boom) can ask to be shown closer up (shape.cardZoom), centered, the ground kept near the bottom
   let y0 = 110 - h;
-  if (sh.cardZoom) { w = 240 / sh.cardZoom; h = 110 / sh.cardZoom; x0 = 120 + (lo + hi) / 2 * 46 - w / 2; y0 = 92 + 12 / sh.cardZoom - h; }
+  if (sh.cardZoom) {
+    let zt = 0; for (const p of sh.parts) if (p[6] > zt) zt = p[6];   // (never so close that a rider's head is cut off)
+    const zm = Math.min(sh.cardZoom, 98 / (zt * 46 + 6)); w = 240 / zm; h = 110 / zm; x0 = 120 + (lo + hi) / 2 * 46 - w / 2; y0 = 92 + 12 / zm - h;
+  }
   return `<svg viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}" aria-hidden="true">${rects}${wheels}</svg>`;
 }
 // The Test Track / Open World car browser: every roster car with a model, grouped by family (395-car-browser.js

@@ -100,7 +100,7 @@ function wkStart(at) {
   [WK.x, WK.y] = wkCollide(WK.x, WK.y);
   WK.pitch = -0.05; WK.keys = {}; WK.step = 0; WK.bob = 0; WK.t0 = performance.now();
   WK.prev = VIEW === 'walk' ? WK.prev : VIEW; VIEW = 'walk'; WK.on = true; camS = null;
-  if (!at) { sfx('switch'); log('You get out. Walk with {k:throttle}{k:left}{k:brake}{k:right}, Shift to run; E by the car to get back in.'); }
+  if (!at) { sfx('switch'); log(`You get ${CFG.trikeTips ? 'off' : 'out'}. Walk with {k:throttle}{k:left}{k:brake}{k:right}, Shift to run; E by the ${wkRide()} to get back ${CFG.trikeTips ? 'on' : 'in'}.`); }
 }
 function wkStop() {
   if (!WK.on) return;
@@ -142,11 +142,13 @@ function wkZone() {
   return q.u > Z.u0 - 1 && q.u < Z.u1 + 1 && q.v > Z.v0 - 1 && q.v < Z.v1 + 1 ? P : null;
 }
 const wkNearCar = () => wkCarGap(WK.x, WK.y) < 1.4;
+// (what you left standing there: a car, a motorcycle, a three-wheeler)
+const wkRide = () => isBike(CFG.body) ? 'bike' : CFG.trikeTips ? 'trike' : 'car';
 // E (or T) on foot: get back in, or go inside a place
 function wkUse() {
-  if (wkNearCar()) { wkStop(); sfx('switch'); log('Back in the car. Press {k:crank} to start.'); return; }
+  if (wkNearCar()) { wkStop(); sfx('switch'); log(`Back ${CFG.trikeTips ? 'on' : 'in'} the ${wkRide()}. Press {k:crank} to start.`); return; }
   const P = wkZone();
-  if (!P) { log('Nothing here. Walk back to your car to get in.'); return; }
+  if (!P) { log(`Nothing here. Walk back to your ${wkRide()} to get ${CFG.trikeTips ? 'on' : 'in'}.`); return; }
   if (P.id === 'storage') {
     if (padAt(S.x, S.y) !== P) { log('Park your car here first: the unit is where it lives.'); return; }
     careerSave(); wkStop(); s3EnterUnit('You walk in. The car is in its space.'); return;
@@ -184,7 +186,7 @@ function wkCarMark(x, y) {
 }
 // The prompt on foot (from s3Hud)
 function wkPrompt() {
-  if (wkNearCar()) return kt('E: get in');
+  if (wkNearCar()) return CFG.trikeTips ? 'E: get on' : 'E: get in';
   const P = wkZone();
   return P ? kt(`E: go into ${P.name}`) : null;
 }

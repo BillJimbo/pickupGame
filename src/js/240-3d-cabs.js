@@ -477,6 +477,7 @@ function cabDialsStyled(CX) {
 // hands, the knees and the tank sit below, and the only instrument is a little readout on the headlight (gear, speed).
 // Everything is in the machine's frame from ix.bike, drawn from the rider's eye with the same helpers as the 3D cabs.
 function drawBikeView() {
+  if (CFG.ix.bike.kit) return drawKitBikeView();   // (a kit motorcycle: 242-bike-view.js)
   const bk = CFG.ix.bike, E = eyePos(), H0 = VH * CAB3D[CFG.body].hor, R = CFG.rider;
   const B = (...a) => cabBox(E, H0, ...a), Q = (pts, col) => cabPoly(E, H0, pts, col), paint = CFG.paint || CARS[CFG.body].paint;
   const steer = S.steer * 0.9, cs = Math.cos(steer), sn = Math.sin(steer), piv = bk.pivot;

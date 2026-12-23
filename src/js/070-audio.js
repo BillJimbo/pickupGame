@@ -726,6 +726,11 @@ const ESL_LAYOUTS = {
   single:   { name: 'Single, four-stroke', cyl: 1, fire: [0], bank: [0] },
   single2:  { name: 'Single, two-stroke', cyl: 1, cycle: 360, fire: [0], bank: [0], twoStroke: true },
   vtwin45:  { name: 'V-twin 45°, single crankpin (fires 405° / 315°)', cyl: 2, fire: [0, 405], bank: [0, 0] },
+  ptwin360: { name: 'Parallel twin, 360° crank (British)', cyl: 2, fire: [0, 360], bank: [0, 0] },
+  ptwin180: { name: 'Parallel twin, 180° crank', cyl: 2, fire: [0, 180], bank: [0, 0] },
+  ptwin270: { name: 'Parallel twin, 270° crank', cyl: 2, fire: [0, 270], bank: [0, 0] },
+  vtwin90:  { name: 'V-twin 90° (fires 270° / 450°)', cyl: 2, fire: [0, 270], bank: [0, 1], banks: 2 },
+  boxer2:   { name: 'Boxer twin (fires every 360°)', cyl: 2, fire: [0, 360], bank: [0, 1], banks: 2 },
   i3:       { name: 'Inline-3, 3-into-1', cyl: 3, fire: eslOrder([1, 2, 3]), bank: [0, 0, 0] },
   i4_41:    { name: 'Inline-4, 4-into-1 header', cyl: 4, fire: eslOrder([1, 3, 4, 2]), bank: [0, 0, 0, 0], order: '1-3-4-2' },
   i4_421:   { name: 'Inline-4, 4-2-1 header', cyl: 4, fire: eslOrder([1, 3, 4, 2]), bank: [0, 1, 1, 0], banks: 2, order: '1-3-4-2' },
@@ -773,6 +778,20 @@ const ESL_PRESETS = {
   'shadow':  { name: 'Honda V-twin 45° (VT1100)', stType: 'reduction', crankRpm: 350, comp: 1.3, ringTeeth: 90, catchN: 3, flare: 1.4, master: 0.4, layout: 'vtwin45', idle: 1000, redline: 5500, revUp: 5000, revDown: 3500, runner: 0.55, collector: 0.3, muffler: 0.5, chamber: 0.4, tail: 0.8, jitter: 0.2 },
   'atc':     { name: 'Honda 110 single (ATC110)', stType: 'kick', crankRpm: 400, comp: 1.4, ringTeeth: 90, catchN: 0, flare: 1.3, master: 0.4, layout: 'single', limit: 'float', idle: 1600, redline: 9000, revUp: 9000, revDown: 6000, runner: 0.4, collector: 0.25, muffler: 0.8, chamber: 0.5, tail: 0.45, gasC: 450, pulse: 120, bright: 0.55, mixMech: 0.6, tick: 0.12 },
   'cr250':   { name: 'Two-stroke single, expansion chamber (CR250)', stType: 'kick', crankRpm: 450, comp: 1.2, ringTeeth: 90, catchN: 0, flare: 1.2, master: 0.4, layout: 'single2', idle: 1600, redline: 10000, revUp: 15000, revDown: 9000, runner: 0.3, collector: 0.4, muffler: 0.35, chamber: 0.7, tail: 0.25, pulse: 60, bright: 1.3, mixMech: 0.4, tick: 0 },
+  // the motorcycles: a small quiet step-through single, big four-stroke singles (a motocrosser and a road-legal thumper),
+  // the twins by their cranks, and the fours and the flat six
+  'cub':     { name: 'Honda step-through single (Trail 90, Super Cub)', stType: 'kick', crankRpm: 380, comp: 1.2, ringTeeth: 90, catchN: 0, flare: 1.3, master: 0.4, layout: 'single', limit: 'float', idle: 1400, redline: 9000, revUp: 8000, revDown: 5500, runner: 0.35, collector: 0.3, muffler: 0.88, chamber: 0.55, tail: 0.5, gasC: 420, pulse: 130, bright: 0.5, mixMech: 0.5, tick: 0.12 },
+  'mx4':     { name: 'Motocross 450 four-stroke single', stType: 'reduction', crankRpm: 380, comp: 1.5, ringTeeth: 90, catchN: 2, flare: 1.4, master: 0.4, layout: 'single', idle: 1900, redline: 11000, revUp: 14000, revDown: 10000, runner: 0.55, collector: 0.35, muffler: 0.42, chamber: 0.45, tail: 0.4, pulse: 90, crackle: 0.3, bright: 0.95, mixMech: 0.4, tick: 0.08 },
+  'thumper': { name: 'Dual-sport big single (KLR, DR-Z)', stType: 'reduction', crankRpm: 330, comp: 1.4, ringTeeth: 90, catchN: 3, flare: 1.35, master: 0.4, layout: 'single', idle: 1350, redline: 8000, revUp: 8000, revDown: 5500, runner: 0.5, collector: 0.5, muffler: 0.72, chamber: 0.6, tail: 0.6, pulse: 115, bright: 0.7, mixMech: 0.5, tick: 0.12 },
+  'bonnie':  { name: 'British 650 parallel twin (Bonneville)', stType: 'kick', crankRpm: 350, comp: 1.3, ringTeeth: 90, catchN: 0, flare: 1.4, master: 0.4, layout: 'ptwin360', limit: 'float', idle: 1000, redline: 7000, revUp: 6000, revDown: 4200, runner: 0.6, collector: 0.4, muffler: 0.55, chamber: 0.5, tail: 0.9, jitter: 0.2, pulse: 105, bright: 0.85, mixMech: 0.7, tick: 0.3 },
+  'twin180': { name: 'Sport twin, 180° crank (Ninja 400)', stType: 'reduction', crankRpm: 330, comp: 1.0, ringTeeth: 90, catchN: 2, flare: 1.45, master: 0.4, layout: 'ptwin180', idle: 1300, redline: 12000, revUp: 11000, revDown: 8000, runner: 0.45, collector: 0.4, muffler: 0.68, chamber: 0.5, tail: 0.5, pulse: 95, bright: 0.8, mixMech: 0.45, tick: 0.1 },
+  'cp2':     { name: 'Crossplane twin, 270° crank (MT-07)', stType: 'reduction', crankRpm: 320, comp: 1.1, ringTeeth: 90, catchN: 2, flare: 1.4, master: 0.4, layout: 'ptwin270', idle: 1300, redline: 10000, revUp: 9500, revDown: 7000, runner: 0.48, collector: 0.4, muffler: 0.6, chamber: 0.45, tail: 0.45, pulse: 100, bright: 0.85, mixMech: 0.45, tick: 0.1 },
+  'lducati': { name: 'Italian 90° V-twin, twin mufflers (916)', stType: 'reduction', crankRpm: 300, comp: 1.3, ringTeeth: 90, catchN: 3, flare: 1.4, master: 0.4, layout: 'vtwin90', merge: 'y', idle: 1100, redline: 10000, revUp: 9000, revDown: 6500, runner: 0.7, spread: 0.12, collector: 0.5, muffler: 0.42, chamber: 0.4, tail: 0.8, jitter: 0.15, pulse: 95, crackle: 0.2, bright: 0.95, mixMech: 0.8, tick: 0.35 },
+  'bmwbox':  { name: 'Boxer twin (R 1250 GS)', stType: 'reduction', crankRpm: 280, comp: 1.2, ringTeeth: 100, catchN: 3, flare: 1.35, master: 0.4, layout: 'boxer2', merge: 'y', idle: 1050, redline: 9000, revUp: 8000, revDown: 5500, runner: 0.6, collector: 0.5, muffler: 0.6, chamber: 0.55, tail: 0.7, pulse: 105, bright: 0.75, mixMech: 0.6, tick: 0.2 },
+  'sporty':  { name: 'American 45° V-twin (Sportster)', stType: 'reduction', crankRpm: 300, comp: 1.4, ringTeeth: 100, catchN: 4, flare: 1.4, master: 0.4, layout: 'vtwin45', idle: 950, redline: 6000, revUp: 5200, revDown: 3600, runner: 0.6, collector: 0.3, muffler: 0.45, chamber: 0.4, tail: 0.9, jitter: 0.28, pulse: 110, bright: 0.8, mixMech: 0.75, tick: 0.3 },
+  'cb750':   { name: 'Air-cooled inline four, four pipes (CB750)', stType: 'reduction', crankRpm: 280, comp: 1.0, ringTeeth: 90, catchN: 3, flare: 1.4, master: 0.5, layout: 'i4_421', idle: 1050, redline: 8500, revUp: 7500, revDown: 5000, runner: 0.7, spread: 0.02, collector: 0.4, muffler: 0.62, chamber: 0.5, tail: 0.8, pulse: 100, bright: 0.85, mixMech: 0.55, tick: 0.25 },
+  'sport4':  { name: 'Superbike inline four, 4-into-1', stType: 'reduction', crankRpm: 300, comp: 1.0, ringTeeth: 90, catchN: 2, flare: 1.5, master: 0.5, layout: 'i4_41', idle: 1200, redline: 12500, revUp: 14000, revDown: 10000, runner: 0.4, spread: 0.02, collector: 0.5, muffler: 0.5, chamber: 0.4, tail: 0.5, jitter: 0.03, pulse: 85, bright: 1.1, mixIn: 0.9, mixMech: 0.35, tick: 0.08 },
+  'wing6':   { name: 'Flat six tourer (Gold Wing)', stType: 'reduction', crankRpm: 250, comp: 0.9, ringTeeth: 110, catchN: 3, flare: 1.3, master: 0.5, layout: 'v6_60', idle: 750, redline: 6000, revUp: 5500, revDown: 3800, runner: 0.45, muffler: 0.75, chamber: 0.6, tail: 1.0, pulse: 110, bright: 0.7, mixMech: 0.4, tick: 0.1 },
 };
 // The modeled voice's runtime: started with the rest of the sound in initAudio, then fed by eslTick from updateAudio.
 let ESL = null;
@@ -1116,6 +1135,7 @@ mergeCarDefs(SOUND, (d, id) => {
   if (s) return s;
   if (c.electric || c.horse) return SOUND.ev1;
   if (c.diesel) return n >= 6 ? (c.stockTurbo ? SOUND.ram : SOUND.billtruck) : c.stockTurbo ? SOUND.tdi : SOUND.rabbitpu;
+  if (n === 2 && d.esl && ESL_PRESETS[d.esl]) return Object.assign({}, SOUND.vtwin, {fire: ESL_LAYOUTS[ESL_PRESETS[d.esl].layout].fire.map(x => x / 720), lope: c.redline > 9000 ? 0.12 : 0.3, gain: 1});   // (a motorcycle twin fires where its crank says)
   return n <= 2 ? SOUND.atc110 : n === 3 ? VOICE.three : n <= 5 ? (c.fuel === 'carb' ? VOICE.sohc : VOICE.twincam) : n === 6 ? VOICE.v6 : n === 8 ? VOICE.v8 : VOICE.v10;
 });
 // Doppler shift for the trackside camera: the engine's pitch rises as the car comes toward the camera and drops as it goes
@@ -1569,9 +1589,11 @@ const POPUP_TIME = 0.55;
 const isDark = () => !SHOWCASE && (isNightMap() || todNow() === 'night');
 const isDusk = () => !SHOWCASE && (isDark() || todNow() === 'evening');
 function lightsInit() { S.lightsOn = isDusk() && !CFG.horse; S.popOn = S.lightsOn; S.pop = S.lightsOn ? 1 : 0; }
-const ownLightsLit = () => !!S.lightsOn && !CFG.horse && (CFG.body !== 'celica' || (S.pop || 0) > 0.85);   // (the pop-ups must be up)
+const noLamps = b => !!(CARS[b] && CARS[b].noLights);   // (a motocross bike)
+const ownLightsLit = () => !!S.lightsOn && !noLamps(CFG.body) && !CFG.horse && (CFG.body !== 'celica' || (S.pop || 0) > 0.85);   // (the pop-ups must be up)
 function lightsKey() {
   if (SHOWCASE || !S) return;
+  if (noLamps(CFG.body)) { log('No lights on a race bike.'); return; }
   if (CFG.horse) { log(CFG.horse.biped ? 'Boom has no headlights.' : 'No headlights on a horse.'); return; }
   S.lightsOn = !S.lightsOn;
   if (CFG.body === 'celica') { S.popOn = S.lightsOn; sfx('popup'); } else sfx('switch');

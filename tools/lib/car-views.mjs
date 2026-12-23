@@ -30,6 +30,7 @@ export function boxLook(car, G = {}) {
   for (const T of [G.BOOM_LOOK, G.DECAL_LOOK]) if (T) for (const [k, v] of Object.entries(T)) look[k] = v.map(rgbOf);
   const R = car.rider || {hat: '#c4161c', top: '#2c4a7a', legs: '#3a4f6e', hands: '#1a1a1a'}, sh3 = c => [rgbOf(c), tint(c, 0.12), tint(c, -0.15)];
   Object.assign(look, {rh: sh3(R.hat), rj: sh3(R.top), rp: sh3(R.legs), rs: sh3(R.hands)});
+  for (const [k, v] of Object.entries(car.cols || {})) look[k] = sh3(v);
   return look;
 }
 
@@ -66,7 +67,7 @@ function addBox(sc, u0, u1, v0, v1, z0, z1, look, mat, seq) {
 
 // A box-model wheel: a drum along v at (u, v), the tread, the outer face's side wall, hub sectors and a cap
 function addBoxWheel(sc, u, v, r, hw, W, outward, seq) {
-  const N = 28, tread = rgbOf(W.tread), side = rgbOf(W.side), a = rgbOf(W.a), b = rgbOf(W.b), cap = rgbOf(W.cap), m = [0, 0.05, 8];
+  const N = 28, tread = rgbOf(W.tread), side = rgbOf(W.side), a = rgbOf(W.a), b = rgbOf(W.b), cap = rgbOf(W.cap), m = [0, 0.05, 8], fc = W.face || 0.62;
   const vo = v + outward * hw, vi = v - outward * hw;
   for (let k = 0; k < N; k++) {
     const t0 = k / N * Math.PI * 2, t1 = (k + 1) / N * Math.PI * 2, c0 = Math.cos(t0), s0 = Math.sin(t0), c1 = Math.cos(t1), s1 = Math.sin(t1);
@@ -76,9 +77,9 @@ function addBoxWheel(sc, u, v, r, hw, W, outward, seq) {
     for (const [vv, out] of [[vo, outward], [vi, -outward]]) {   // the side walls
       const ring = (r0, r1, col, dv) => sc.quad(sc.v(u + c0 * r0, vv + dv * out, r + s0 * r0, 0, out, 0, col, m, seq), sc.v(u + c0 * r1, vv + dv * out, r + s0 * r1, 0, out, 0, col, m, seq),
         sc.v(u + c1 * r1, vv + dv * out, r + s1 * r1, 0, out, 0, col, m, seq), sc.v(u + c1 * r0, vv + dv * out, r + s1 * r0, 0, out, 0, col, m, seq));
-      ring(0.62 * r, r, side, 0);
-      if (out === outward) { ring(0.17 * r, 0.62 * r, Math.floor(k * W.n / N) % 2 ? b : a, 0.002); ring(0, 0.17 * r, cap, 0.004); }
-      else ring(0, 0.62 * r, side, 0);
+      ring(fc * r, r, side, 0);
+      if (out === outward) { ring(0.17 * r, fc * r, Math.floor(k * W.n / N) % 2 ? b : a, 0.002); ring(0, 0.17 * r, cap, 0.004); }
+      else ring(0, fc * r, side, 0);
     }
   }
 }
@@ -96,6 +97,7 @@ export function boxScene(car, parts, sh, G = {}) {
     const W = wheelLookOf(sh, G), r = car.r || 0.3, frontU = Math.max(...sh.axles), tw = sh.tw || 0.1;
     for (const u of sh.axles) for (const s of (sh.bike || (sh.trike && u === frontU) ? [0] : [-1, 1])) {
       if (sh.duals && (u !== frontU || sh.allDuals)) for (const o of [-1, 1]) addBoxWheel(sc, u, s * (sh.track + o * (tw + 0.015)), r, tw, W, s || 1, 0);
+      else if (sh.rF && u === frontU) addBoxWheel(sc, u, 0, sh.rF, sh.twF, W, 1, 0);
       else addBoxWheel(sc, u, s * (sh.track || 0), r, tw, W, s || 1, 0);
     }
   }
@@ -105,6 +107,7 @@ function wheelLookOf(sh, G) {
   const tint = (c, t) => typeof G.tint === 'function' ? G.tint(c, t) : `rgb(${tintL(c, t).join(',')})`;
   if (sh && sh.wheelCol) { const c = sh.wheelCol; return {tread: tint(c, -0.1), side: c, a: tint(c, 0.18), b: tint(c, -0.3), cap: tint(c, -0.4), n: 12}; }
   const hub = (sh && sh.hub) || '#8e8f8a';
+  if (sh && sh.rF) return {tread: '#1c1a18', side: '#141210', a: hub, b: sh.cast ? '#262523' : tint(hub, -0.68), cap: '#3a3836', n: sh.cast ? 10 : 18, face: sh.cast ? 0.74 : 0.8};
   return {tread: '#1c1a18', side: '#141210', a: hub, b: tint(hub, -0.42), cap: '#2a2826', n: 8};
 }
 

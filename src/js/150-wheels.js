@@ -41,6 +41,7 @@ function wheelStep(dt) {
 function wheelLook(sh) {
   if (sh && sh.wheelCol) { const c = sh.wheelCol; return {tread: tint(c, -0.1), side: c, a: tint(c, 0.18), b: tint(c, -0.3), cap: tint(c, -0.4), n: 12}; }
   const hub = (sh && sh.hub) || '#8e8f8a';
+  if (sh && sh.rF) return {tread: '#1c1a18', side: '#141210', a: hub, b: sh.cast ? '#262523' : tint(hub, -0.68), cap: '#3a3836', n: sh.cast ? 10 : 18, face: sh.cast ? 0.74 : 0.8};   // (a kit motorcycle: wire spokes, or cast ones)
   return {tread: '#1c1a18', side: '#141210', a: hub, b: tint(hub, -0.42), cap: '#2a2826', n: 8};
 }
 function drawWheel(cp, u, v, r, hw, spin, steer, W) {
@@ -91,10 +92,11 @@ function drawWheelNow(cp, u, v, r, hw, spin, steer, W) {
 // (the height at each axle sets the pitch, at each side the roll): forward, right and up axes square to each other, so
 // its uprights lean with the body and nothing stretches. Read by glcBox, drawBoxNow and drawCarLights through rigidPt.
 let RIGID = null;
+const LEANED = {oz: 0, gu: 0, gv: 0, tilt: 0};   // (another rider's motorcycle, leaned: rigidPlane)
 let RIDE = null;   // the body's own height and angles, for a vehicle on springs or in the air (S.sb, a ghost's pose)
 let COSM_DRAW = null;   // the cosmetic mods of the car being drawn (CFG for yours, a ghost's or online player's opt), set by drawModelOf
 function rigidPlane(b) {
-  const C = CARS[b] || {}, c = Math.cos(S.h), s = Math.sin(S.h), P = RIDE || groundPlane(b), gu = P.gu, oz0 = P.oz, tv = C.travel || [0.14, 0.2];
+  const C = CARS[b] || {}, c = Math.cos(S.h), s = Math.sin(S.h); let P = RIDE || groundPlane(b); const gu = P.gu, oz0 = P.oz, tv = C.travel || [0.14, 0.2];
   let gv = P.gv;
   // Everything but your own car (which rolls on its springs in rideStep): AI racers, traffic, ghosts, online players and
   // the title cars lean in corners too, from how hard they are turning (spinFor tracks their speed and turning; the
@@ -104,6 +106,9 @@ function rigidPlane(b) {
     if (roll) {
       const wb = sh && sh.axles && sh.axles.length ? axleSpan(sh)[1] - axleSpan(sh)[0] : 2.5, e = spinFor(b, S.x, S.y, S.h, C.r || 0.3, wb);
       gv += clamp(roll * e.v * e.v * e.st / wb / 9.81, -tv[1] * 0.8, tv[1] * 0.8);
+    } else if (sh && sh.bike && !P.tilt && !P.wh) {   // a motorcycle leans into the turn instead, by what balances it (as yours does, trikeStep)
+      const wb = axleSpan(sh)[1] - axleSpan(sh)[0], e = spinFor(b, S.x, S.y, S.h, C.r || 0.3, wb), a = Math.atan(e.v * e.v * e.st / wb / 9.81) * BIKE_LEAN;
+      LEANED.oz = P.oz; LEANED.gu = P.gu; LEANED.gv = P.gv; LEANED.tilt = clamp(a, -0.75, 0.75); P = LEANED;
     }
   }
   // Forward along the slope; right square to it, along the side slope; up square to both

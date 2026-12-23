@@ -8,14 +8,14 @@
 const wxNow = () => !TT_RAIN ? 'dry' : TT_SNOW ? 'snow' : 'rain';
 let TT_LAPS = 1, TT_MODE = 'free', TT_RAIN = false, TT_SNOW = false, TT_TIME = 'day', GHOST = null, GHOST_RACE = false, TT_USED = null, LAST_RUN = null;
 const GHOST_DT = 0.05;
-const LOOP_MAPS = ['circuit', 'short', 'plot', 'dirt', 'rally', 'forest', 'notch', 'oval', 'airfield', 'pass', 'night', 'trail'];   // tracks for timed runs (Old Notch Road is point to point)
+const LOOP_MAPS = ['circuit', 'short', 'plot', 'dirt', 'mx', 'rally', 'forest', 'notch', 'oval', 'airfield', 'pass', 'night', 'trail'];   // tracks for timed runs (Old Notch Road is point to point)
 const RACE_MAPS = LOOP_MAPS.filter(m => !OPEN_MAPS.includes(m));   // races with other cars need a loop
-const MAP_NAMES = {circuit: 'Circuit', short: 'Club circuit', plot: 'Parking lot', dirt: 'Dirt course', rally: 'Rally stage', forest: 'Forest stage', oval: 'Speedway', airfield: 'Airfield', pass: 'Mountain pass', night: 'Midnight City', freeway: 'Freeway', trail: 'Boulder Canyon'};
+const MAP_NAMES = {circuit: 'Circuit', short: 'Club circuit', plot: 'Parking lot', dirt: 'Dirt course', mx: 'Motocross track', rally: 'Rally stage', forest: 'Forest stage', oval: 'Speedway', airfield: 'Airfield', pass: 'Mountain pass', night: 'Midnight City', freeway: 'Freeway', trail: 'Boulder Canyon'};
 const ttRunOn = () => TT_MODE === 'street' || (TT_MODE === 'timed' && LOOP_MAPS.includes(TT_MAP));
 function ttRunEvent() {
   if (MP_RACE) return {id: 'mprace', mp: true, map: MP_RACE.map, laps: MP_RACE.laps, prize: 0, rain: MP_RACE.rain, tod: MP_RACE.tod, name: 'Online race', series: {name: 'Multiplayer', solo: true}};
   if (TT_MODE === 'street' && !GHOST_RACE) return {id: 'ttstreet', ttStreet: true, map: TT_MAP, laps: TT_LAPS, prize: 0, rain: TT_RAIN ? 1 : 0, snow: TT_SNOW, tod: TT_TIME, name: 'Race',
-    series: {name: 'Test Track', skill: 0.82, pool: (r, me) => r.tier === me.tier && !CARS[r.body].trikeTips}};
+    series: {name: 'Test Track', skill: 0.82, bikes: isBike(TT_USED && TT_USED.id), pool: (r, me) => isBike(TT_USED && TT_USED.id) ? isBike(r.body) && !!CARS[r.body].dirtBike === !!CARS[TT_USED.id].dirtBike && (h => r.hp > h * 0.6 && r.hp < h * 1.7)(ROSTER.find(q => q.body === TT_USED.id).hp) : r.tier === me.tier && !CARS[r.body].trikeTips}};   // (on a motorcycle you race motorcycles of its size)
   const map = GHOST_RACE && GHOST ? GHOST.map : TT_MAP, laps = OPEN_MAPS.includes(map) ? 1 : GHOST_RACE && GHOST ? GHOST.laps : TT_LAPS;   // (a point-to-point road is one run, end to end)
   return {id: 'ttrun', ghostRun: true, map, laps, prize: 0, rain: GHOST_RACE && GHOST ? GHOST.rain || 0 : TT_RAIN ? 1 : 0, snow: GHOST_RACE && GHOST ? !!GHOST.snow : TT_SNOW, tod: GHOST_RACE && GHOST ? GHOST.tod || 'day' : TT_TIME, name: GHOST_RACE ? 'Ghost race' : OPEN_MAPS.includes(map) ? 'Timed run: end to end' : `Timed run: ${laps} ${laps === 1 ? 'lap' : 'laps'}`,
     series: {name: 'Test Track', solo: true}};

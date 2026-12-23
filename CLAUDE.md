@@ -70,7 +70,7 @@ explorer corvette caprice grand-am gto g8 rabbit cabrio beetle impreza mustang`,
 `misc-chevrolet`, `misc-dodge`, `misc-horse`...) for one-offs. Put a new generation in its family's folder (create the
 folder for a new family).
 
-The roster: 136 drivable cars (`ROSTER` rows) plus `trailer53` (defined in the boot file, towed only, no roster row).
+The roster: 171 drivable machines (`ROSTER` rows; 35 of them are the motorcycles below) plus `trailer53` (defined in the boot file, towed only, no roster row).
 79 are the original cars; 57 are `defineCar` cars (the Ford Escape `escape04`, in `misc-ford/`, and the Mustangs `mustang67 mustang78 mustang03 mustang07 mustang18 mustang24`, in `mustang/` with `fox87` as the third generation, besides these): Toyota Pickup `hilux69 hilux75 hilux81 hilux86` (with `pickup`,
 `pickup4x4`), Tacoma `tacoma98 tacoma09 tacoma18 tacoma24`, Tundra `t100 tundra03 tundra10 tundra22`, 4Runner `runner86
 runner92 runner99 runner06 runner14 runner25`, Corolla `corolla68 corolla72 corolla77 corolla81 corolla85 corolla90
@@ -171,6 +171,24 @@ Patterns the real car files use:
   `tundra22` keeps its real 10-speed automatic.
 To check a new car in the page: the Test Track lists it inside its family (open the family's card), `familyOf('corolla85')`
 gives its family, and every table above has its entry.
+
+### Motorcycles (`022-bike-kit.js`, `defineBike`)
+
+One file per bike like the cars, but written with `defineBike(id, {...})`, which works out the box model (wheels, fork, frame,
+engine, tank, seat, pipes, racks, rider) from a short `model` block (wheelbase, rake, seat height, bar, tank, `ff`/`rf` fenders,
+`pipe`, `lamp`, `lid`, `extra` boxes...) and calls `defineCar`. Folders: `honda-ct/` (the CT series: `ct200 ct90 ct50 ct70 ct125
+ct110 ct250 ct185 motra ct200ag ctx200 trail125`), `honda-mx/`, and `misc-<make>/`. Test for one with `isBike(id)` (410);
+`car.dirtBike` marks the dirt bikes and `noLights` the race bikes. `242-bike-view.js` draws the rider's view. Parts come from
+`BIKE_PARTS` (410), low range (`lowRange`, the CT90/110's sub-transmission) is the 4x4's. Physics (090): a slide model that lets
+the rear step out and saves it, a crash only after hanging on the limit, wheelies trimmed by `whTrim`/`whSave`, and in the air
+the gas lifts the nose and the brake drops it. AI riders: 400 (`aiAir` for the jumps; `makeField` leaves bikes out unless
+`series.bikes`; bikes corner at 0.8 of a car's `aiLatG`). `car-check` warns about single lamps on every bike: expected.
+
+### Motocross track (`045-motocross.js`, map kind `mx`)
+
+Quarry Hill, a 1.2 km dirt loop with tabletops, doubles, rollers and banked turns (`MX_JUMPS`, `mxElev`, `mxBerm`), on a 2 m
+height grid built once. On the Test Track picker, and in the open world west of the Fairground (keep its region offset even,
+so the grid lines up with the ground mesh).
 
 ### Authoring a car: see it and check it (`tools/car-check.mjs`)
 
@@ -427,6 +445,11 @@ prize, `cls` in `S3_CLASS`, `need`/`needWin`, `cast` of named rivals), `S3_CAST`
 `drawIntroScene`). A story race is `EVT === -2` with `SM3.race` as its event (400's `startEvent`/`finishEvent`, 290's Backspace
 and `quitRace`): `s3TryRace` -> `s3EnterRace` -> `s3FinishRace` -> `s3AfterRace`. Race records are `CAREER.events[id]`
 {best, wins, runs, miss}; keep race ids stable, saves hold them. `makeField` reads `series.cast` and `series.field`.
+
+Two wheels (`409-twowheels.js`): the story's dirt bike ladder, added to `S3_RACES` through `s3MakeRace` (ids `mx1`-`mx5`,
+`du_casey`), its classes, pools, cast (Casey, Moose), beats and pictures. On the side: it never gates the County Cup. Bikes have
+two spots of their own in the storage unit (`S3_BIKES`; ask `s3Free(id)`, which counts bikes and cars apart). Rivals' pace is set
+against `racingEnvelope`'s ideal lap: the best one 6-13% off it.
 
 ## Performance
 

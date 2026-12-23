@@ -164,6 +164,14 @@ function ttMods(id) {
 // as it was badged then). Badges are simple drawings in the spirit of each brand's emblem, not the real artwork.
 const MAKE_OF = r => ({Ram: 'Dodge', 'Mazda-Go': 'Mazda', Geo: 'Chevrolet', Quarter: 'Horses'})[r.name.split(' ')[0]] || r.name.split(' ')[0];   // Geo was Chevrolet's import brand
 const MAKE_BADGE = {
+  Yamaha: '<circle cx="20" cy="20" r="13" fill="none" stroke="#d8d8d8" stroke-width="2"/><path d="M20 21V9M20 21l-9 6M20 21l9 6" stroke="#c4161c" stroke-width="3" stroke-linecap="round"/>',
+  Kawasaki: '<rect x="6" y="11" width="28" height="18" rx="3" fill="#3fae2a"/><path d="M14 14v12M24 14l-9 6 9 6" stroke="#f0f0ea" stroke-width="3" fill="none"/>',
+  Suzuki: '<path d="M30 12H15l-5 6 16 6-4 5H8" fill="none" stroke="#c4161c" stroke-width="4" stroke-linejoin="round"/>',
+  KTM: '<rect x="4" y="13" width="32" height="14" fill="#ee6a12"/><text x="20" y="24.2" font-size="11" font-weight="700" text-anchor="middle" fill="#141414" font-family="Arial,sans-serif">KTM</text>',
+  'Harley-Davidson': '<path d="M9 9h22v11c0 7-6 10-11 13C15 30 9 27 9 20z" fill="#161616" stroke="#ee7a1c" stroke-width="2"/><rect x="5" y="16" width="30" height="8" fill="#ee7a1c"/><text x="20" y="22.4" font-size="6.4" font-weight="700" text-anchor="middle" fill="#161616" font-family="Arial,sans-serif">H-D</text>',
+  Triumph: '<path d="M7 14h26M20 14v14" stroke="#d8d8d8" stroke-width="3.4"/><path d="M8 27c8 5 16 5 25-2" fill="none" stroke="#c4a04a" stroke-width="2"/>',
+  Ducati: '<path d="M8 9h24v10c0 8-7 11-12 13C15 30 8 27 8 19z" fill="#c0141a"/><path d="M12 25C17 24 24 19 28 11" fill="none" stroke="#f0f0ea" stroke-width="2.6"/>',
+  BMW: '<circle cx="20" cy="20" r="14" fill="#161616" stroke="#c9c9c4" stroke-width="1.5"/><circle cx="20" cy="20" r="8.5" fill="#e8e8e4"/><path d="M20 11.5V20h8.5A8.5 8.5 0 0 0 20 11.5zM20 28.5V20h-8.5a8.5 8.5 0 0 0 8.5 8.5z" fill="#2f78b8"/>',
   Boom: '<circle cx="20" cy="20" r="13" fill="#e0a82a" stroke="#5f7590" stroke-width="2"/><g stroke="#2f3d52" stroke-width="2.4" stroke-linecap="round"><path d="M12 27l-4-11M17 25l-2-14M23 25l2-14M28 27l4-11"/></g>',   // Boom the Porcupine: a gold disc and four quills (hand-drawn)
   Peterbilt: '<path d="M4 20c0-6 7-9 16-9s16 3 16 9-7 9-16 9S4 26 4 20z" fill="#b51f24" stroke="#d8d8d8" stroke-width="1.5"/><rect x="5" y="17" width="30" height="6" fill="#d8d8d8"/><text x="20" y="22.3" font-size="5.6" font-weight="700" text-anchor="middle" fill="#b51f24" font-family="Arial,sans-serif">PETE</text>',
   "Bill's": '<circle cx="20" cy="20" r="14" fill="#c4161c" stroke="#d8d8d8" stroke-width="1.5"/><text x="20" y="26" font-size="17" font-weight="700" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif">B</text>',
@@ -254,8 +262,10 @@ function lockCard(card) {
 // The day's used cars: mostly cheap tier 1 junk, a couple of tier 2s, one tier 3, all in some state of disrepair
 function makeMarket(day) {
   const rnd = seeded(day * 9973 + 17), pick = arr => arr[Math.floor(rnd() * arr.length)], list = [];
-  for (const [tier, n] of [[1, 4], [2, 2], [3, 1]]) for (let k = 0; k < n; k++) {
-    const r = pick(ROSTER.filter(x => x.tier === tier && !x.special));
+  // (motorcycles have a slot of their own, one a day, two in the story mode with the first always a dirt bike, so they never crowd out the cars)
+  const twoW = x => !!CARS[x.body].shape && !!CARS[x.body].shape.bike;
+  for (const [tier, n, moto] of [[1, 4], [2, 2], [3, 1]].concat(SM3.on ? [[1, 1, 'dirt'], [1, 1, 'any']] : [[1, 1, 'any']])) for (let k = 0; k < n; k++) {
+    const r = pick(ROSTER.filter(x => !x.special && (moto ? twoW(x) && (moto === 'any' || CARS[x.body].dirtBike) : x.tier === tier && !twoW(x))));
     const worn = tier === 1 ? 1 : tier === 2 ? 0.7 : 0.45;   // the cheap stuff is the most worn out
     const engine = Math.round(100 - worn * (25 + rnd() * 60)), body = Math.round(100 - worn * (20 + rnd() * 65));
     const horse = !!(CARS[r.body] && CARS[r.body].horse);   // (horses do not rust; the buggy's wood and iron age, a little)

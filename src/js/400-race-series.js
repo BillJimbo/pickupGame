@@ -252,13 +252,14 @@ function buildKappa() {
 // is careful not to roll it.
 function aiLatG(C, mu, skill) {
   const g = mu * 9.81 * skill * 0.8;
+  if (C.shape && C.shape.bike) return g * 0.8;   // (a rider leaves more in hand than a driver: checked against the racing line's ideal lap, their best is then about 6% off it)
   return C.trikeTips ? Math.min(g, (C.tipAccel || 5.6) * 0.42 / 1.1) : g;
 }
 // The AI field: drivers in cars from the series' pool, a little faster or slower each
 function makeField(ev, me) {
   const n = ev.map === 'strip' ? 1 : ev.series.field || 5, se = ev.series, cast = se.cast || [], mine = rosterOf(me) || ROSTER.find(r => r.body === me.body) || {tier: 1};   // (a Test Track street race passes its car by body)
-  let pool = ROSTER.filter(r => CARS[r.body] && !r.special && !r.noAI && se.pool(r, mine));
-  if (!pool.length) pool = ROSTER.filter(r => CARS[r.body] && !r.special && !r.noAI && r.tier === mine.tier);
+  let pool = ROSTER.filter(r => CARS[r.body] && !r.special && !r.noAI && (se.bikes || !isBike(r.body)) && se.pool(r, mine));   // (motorcycles race motorcycles)
+  if (!pool.length) pool = ROSTER.filter(r => CARS[r.body] && !r.special && !r.noAI && !isBike(r.body) && r.tier === mine.tier);
   const names = DRIVERS.filter(q => !ev.s3 || q !== 'Hank').sort(() => Math.random() - 0.5);
   if (se.id === 'drags' && CAREER && CAREER.story && CAREER.story.dex) names[0] = 'Dex';   // once you've met him, the drags are against Dex
   return Array.from({length: n}, (_, i) => {
@@ -273,7 +274,7 @@ function makeField(ev, me) {
       // (aiPower: a series whose field runs built machines, like the Diesel Drag's tuned Cummins)
       P: r.hp * 745.7 * 0.64 * (0.9 + 0.1 * skill) * (se.aiPower || 1), kg: C.mass, latG: aiLatG(C, mu, skill) * (ev.map === 'oval' || ev.map === 'ovalR' ? 1.6 : 1), brk: 7 * mu * skill,   // (braking follows the tires' grip, already cut for rain or dirt in mu)
         // (the speedway's banking: much faster through the turns)
-      trac: 9.81 * mu * (C.drive === 'awd' ? 0.9 : C.drive === 'front' ? 0.55 : 0.6),
+      trac: isBike(r.body) ? Math.min(9.81 * mu * 0.85, (C.wheelieA || 9) * 0.95) : 9.81 * mu * (C.drive === 'awd' ? 0.9 : C.drive === 'front' ? 0.55 : 0.6),
       react: 0.25 + Math.random() * 0.45 * (1.1 - skill), u: 0, v: 0, lat: 0, lane: 0, latT: 0, fin: null, hit: 0,
       // Air drag as the car's own (a brick or a rider in the wind slows sooner), and its top speed in top gear at redline
       drag: C.dragMul || 1, soft: isDirtMap(ev.map) ? (C.offDrag ?? 1.2) : 0, vTop: C.redline * Math.PI / 30 * C.r / (C.ratios[Object.keys(C.ratios).length - 1] * C.fd)};
@@ -478,6 +479,7 @@ function aiStep(ai, dt) {
   else if (RX.kind !== 'strip') aiLane(ai, dt);
   ai.lat += (ai.lv || 0) * dt; ai.lv = (ai.lv || 0) * Math.exp(-3 * dt);   // (sideways after a knock, dying away)
   if (!nightMap && ai.yaw) ai.yaw *= Math.exp(-3 * dt);   // (a twitch from a hit, straightening out)
+  if (MAP_KIND === 'mx') a = aiAir(ai, pose, a, dt);
   ai.v = Math.max(0, v + a * dt);
   const ah = aiAhead(ai);
   if (ah && RX.done === null) {   // right behind someone in its lane: no faster than they go, easing off as the gap closes
@@ -488,6 +490,22 @@ function aiStep(ai, dt) {
   if (ai.fin === null && ai.u >= RX.target) ai.fin = RX.t - (ai.u - RX.target) / Math.max(ai.v, 1);
   ai.hit = Math.max(0, ai.hit - dt);
   aiHitPlayer(ai, aiPose(ai));
+}
+// The motocross track throws racers in the air as it does you: off a lip they fly under gravity (no drive, no brakes) and
+// come down on the ground they reach. ai.hz: how high over it, ai.gu: the bike's slope in the air.
+function aiAir(ai, p, a, dt) {
+  const gz = elev(p.x, p.y), vg = clamp((gz - (ai.gzP ?? gz)) / dt, -12, 12);
+  ai.gzP = gz; ai.vg = (ai.vg || 0) + (vg - (ai.vg || 0)) * Math.min(1, dt * 30);
+  if (ai.hz > 0) {
+    ai.vz -= 9.81 * dt; ai.zc += ai.vz * dt; ai.hz = ai.zc - gz; ai.gu -= 0.15 * dt;
+    if (ai.hz <= 0) { ai.hz = 0; ai.vg = 0; }
+    return Math.min(0, -0.0004 * ai.v * ai.v);
+  }
+  if (ai.v > 6) {
+    const za = elev(p.x + p.dx * ai.v * 0.1, p.y + p.dy * ai.v * 0.1);
+    if (za < gz + ai.vg * 0.1 - 0.11) { ai.vz = Math.min(8, ai.vg > 0 ? ai.vg * 0.9 : ai.vg); ai.zc = gz + 0.01; ai.hz = 0.01; ai.gu = clamp(ai.vg / ai.v, -0.4, 0.4); }
+  }
+  return a;
 }
 // A racer's footprint: half its length either side of its middle and half its width, from its box model (409's wkFoot)
 function aiDims(ai) {
@@ -559,7 +577,7 @@ function aiHitEachOther() {
 // hit on a corner turns you. Pushed out of each other every step, with a momentum trade by weight along the line between
 // them (a little bounce); an off-center blow spins you, and the racer twitches and drifts sideways.
 function aiHitPlayer(ai, pose) {
-  if (S.hz >= 0.6 || RX.done !== null) return;   // (hopping clears it)
+  if (Math.abs((S.hz || 0) - (ai.hz || 0)) >= 0.6 || RX.done !== null) return;   // (hopping clears it)
   const dx = S.x - pose.x, dy = S.y - pose.y;
   if (dx * dx + dy * dy > 100) return;
   const fP = wkFoot(CFG.body), dA = aiDims(ai), cP = Math.cos(S.h), sP = Math.sin(S.h), cA = Math.cos(pose.h), sA = Math.sin(pose.h);

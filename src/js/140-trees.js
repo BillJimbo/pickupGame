@@ -347,6 +347,7 @@ function shapeLook(car, paint, gt, lit, tail) {
     wc: ['#7e7f7b', '#9a9b97', '#7e7f7b'],   // silver plastic wheel covers
     ...BOOM_LOOK, ...DECAL_LOOK
   };
+  if (car.cols) for (const k in car.cols) look[k] = [car.cols[k], tint(car.cols[k], 0.12), tint(car.cols[k], -0.15)];   // (a motorcycle's own extra colors, xa xb xc: 022-bike-kit.js)
   if (lit) { look.hl = [blk[0], '#fff8e0', '#ffffff']; look.pl = [blk[0], '#fff8e0', '#ffffff']; look.hlt = ['#fff8e0', '#ffffff', '#ffffff']; look.pu = ['#1d2630', '#2a3440', '#ffffff']; }
   if (tail) look.tl = ['#e0301e', '#f04a34', '#ff5a3c'];
   // The rider: helmet or cap, jacket, trousers and gloves (or bare hands), in the machine's own colors
@@ -381,6 +382,7 @@ function drawShapeModelRaw(car) {
     for (const u of sh.axles) for (const s of (sh.bike || (sh.trike && u === frontU) ? [0] : [-1, 1])) {
       // Dual tires (a semi's drive axles and its trailer's): two side by side at each end of the axle, with a little gap
       if (sh.duals && (u !== frontU || sh.allDuals)) for (const o of [-1, 1]) drawWheel(cp, u, s * (sh.track + o * (sh.tw + 0.015)), tr, sh.tw, aR, 0, W);
+      else if (sh.rF && u === frontU) drawWheel(cp, u, 0, sh.rF, sh.twF, aF * tr / sh.rF, clamp(st, -0.6, 0.6), W);   // (a motorcycle's front wheel is its own size)
       else drawWheel(cp, u, s * (sh.track + wv), tr, wtw, u === frontU ? aF : aR, u === frontU ? clamp(st, -0.6, 0.6) : 0, W);
     }
   }

@@ -165,7 +165,9 @@ function checkCar(id) {
   if (!mirrors.length) bodyHW = Math.max(...good.map(p => Math.max(Math.abs(p[3]), Math.abs(p[4]))));
   const r = car.r || 0.3, axles = sh && sh.axles || [], track = sh && sh.track || 0, tw = sh && sh.tw || 0.1, special = !!(sh && (sh.noWheels || sh.bike || sh.trike || sh.anim || sh.wheelCol));
   const wheelHW = axles.length && !special ? track + tw : 0;
-  const L = maxU - minU, Wd = 2 * Math.max(bodyHW, wheelHW), Hh = maxZ;
+  // A kit motorcycle's tires reach past its boxes, and its rider's elbows past its bars: measure the machine
+  const kit = sh && sh.rF, bars = kit ? Math.max(...good.filter(p => !['rh', 'rj', 'rp', 'rs', 'rb', 'rv'].includes(p[0])).map(p => Math.max(Math.abs(p[3]), Math.abs(p[4])))) : 0;
+  const L = kit ? Math.max(maxU, axles[1] + sh.rF) - Math.min(minU, axles[0] - r) : maxU - minU, Wd = kit ? 2 * bars : 2 * Math.max(bodyHW, wheelHW), Hh = maxZ;
   R.dims = { L, W: Wd, H: Hh, Wm: maxV - minV, minU, maxU, bodyHW };
   R.bb = [minU, maxU, Math.min(minV, -wheelHW), Math.max(maxV, wheelHW), Math.min(0, minZ), Math.max(maxZ, axles.length ? 2 * r : 0)];
   out('INFO', 'size', `boxes: length ${f2(L)} (u ${f2(minU)} to ${f2(maxU)}), width ${f2(Wd)}${mirrors.length ? ` (${f2(maxV - minV)} over the mirrors)` : ''}, height ${f2(Hh)}${wheelHW > bodyHW + 0.005 ? ' (width set by the tires)' : ''}`);
@@ -270,7 +272,7 @@ function checkCar(id) {
     out(probs.length ? 'FAIL' : 'PASS', 'cockpit', probs.length ? probs.join('; ') : 'the eye is inside the glasshouse');
     if (!cg.ix.open && cg.open) out('WARN', 'cockpit', `cabGeom finds no roof (an r or rk part reaching ${f2(cg.top - 0.02)} high and forward of u ${f2(cg.ws - 0.6)}): the cockpit is drawn open-topped`);
     if (!cg.open && E.z > cg.top - 0.06) out('WARN', 'cockpit', `only ${f2(cg.top - E.z)} m between the eye and the roof`);
-    const inside = cparts.filter(p => Array.isArray(p) && !['g', 'rg', 'i', 'rh', 'rj', 'rp', 'rs'].includes(p[0]) && E.u > p[1] && E.u < p[2] && E.v > p[3] && E.v < p[4] && E.z > p[5] && E.z < p[6]);
+    const inside = cparts.filter(p => Array.isArray(p) && !['g', 'rg', 'i', 'rh', 'rj', 'rp', 'rs', 'rb', 'rv'].includes(p[0]) && E.u > p[1] && E.u < p[2] && E.v > p[3] && E.v < p[4] && E.z > p[5] && E.z < p[6]);
     if (inside.length) out('WARN', 'cockpit', `the eye is inside ${inside.length} box(es) (the view will be blocked): ${inside.slice(0, 2).map(p => show(p)).join(' ')}`);
     const ahead = cparts.filter(p => p[0] === 'g' && p[2] > cg.ws + 0.05);
     if (ahead.length) out('WARN', 'cockpit', `cabGeom took the tallest glass (front edge u ${f2(cg.ws)}) but ${ahead.length} 'g' part(s) reach further forward (stepped glass?): give the car cab3d with one windshield pane (see impreza/wrc99.js)`);
@@ -311,7 +313,7 @@ function rectHitsCircle(u0, u1, z0, z1, cu, cz, rad) {
 
 // Every kind drawShapeModelRaw knows (look, the rider's, the decals and Boom's)
 function boxKinds() {
-  const k = new Set(['p', 's', 'r', 'k', 'sk', 'rk', 'i', 'c', 'g', 'rg', 'hl', 'hlt', 'tl', 'pu', 'w', 'rw', 'wd', 'gn', 'bf', 'hc', 'pp', 'pl', 'am', 'tr', 'ks', 'wc', 'rh', 'rj', 'rp', 'rs']);
+  const k = new Set(['p', 's', 'r', 'k', 'sk', 'rk', 'i', 'c', 'g', 'rg', 'hl', 'hlt', 'tl', 'pu', 'w', 'rw', 'wd', 'gn', 'bf', 'hc', 'pp', 'pl', 'am', 'tr', 'ks', 'wc', 'rh', 'rj', 'rp', 'rs', 'xa', 'xb', 'xc', 'rb', 'rv']);
   for (const t of ['DECAL_LOOK', 'BOOM_LOOK']) for (const x of Object.keys(get(t) || {})) k.add(x);
   return k;
 }

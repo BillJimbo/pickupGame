@@ -140,6 +140,10 @@ function shift(g) {
 // stopped, or with the clutch in at a crawl. The final drive carries it, so everything that reads CFG.fd follows; physics
 // squares it up at each drive's start, since a new drive starts in high.
 function lowRangeKey() {
+  if (CFG.autoClutch) {   // (a Honda Trail's sub-transmission lever, under the cases: stopped, in any gear)
+    if (Math.abs(S.v) > 1.2) { log('Stop first: the range lever is down by the footpeg.', 'warn'); return; }
+    S.low = !S.low; sfx('clunk'); log(S.low ? `Low range: ${CFG.lowRange}:1 through every gear. Press {k:h} again for high.` : 'High range.', 'ok'); return;
+  }
   if (Math.abs(S.v) > 4.5 || (S.gear !== 0 && S.clutch < 0.7)) { log('Slow down and clutch in to shift the transfer case.', 'warn'); return; }
   S.low = !S.low; sfx('clunk'); log(S.low ? `Low range: ${CFG.lowRange}:1 through every gear. Press {k:h} again for high.` : 'High range.', 'ok');
 }

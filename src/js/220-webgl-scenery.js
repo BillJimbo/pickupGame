@@ -666,6 +666,7 @@ function draw(dt) {
   if (MAP_KIND === 'lot') addLotItems(items, dist);
   if (isPlot()) addPlotItems(items, dist);
   if (isDirt()) addDirtItems(items, dist);
+  if (isMxMap()) addMxItems(items, dist);
   if (isNotchMap()) addNotchItems(items, dist);
   if (isOvalMap() && !glS) addOvalItems(items, dist);
   if (MAP_KIND === 'airfield') addAirfieldItems(items, dist);

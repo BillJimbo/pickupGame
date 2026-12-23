@@ -111,7 +111,7 @@ function wheelieStep(dt) {
   S.whV = S.whV || 0; S.wh = S.wh || 0;
   if (S.aloft) S.whV *= 1 - Math.min(1, dt * 0.5);
   else {
-    const M = clamp(S.ax / CFG.wheelieA, -2, 2.5) - (S.brake || 0) * 1.5, G = Math.cos(Math.min(S.wh, 2) * Math.PI / (2 * WH_BALANCE));
+    const M = clamp(S.ax / CFG.wheelieA, -2, 2.5) - (S.brake || 0) * 1.5 - (CFG.whTrim ? Math.min(1, Math.abs(S.roll || 0) / 40) : 0), G = Math.cos(Math.min(S.wh, 2) * Math.PI / (2 * WH_BALANCE));
     if (S.wh > 0 || M > 1) S.whV += (8 * (M - G) - 3 * S.whV) * dt;
   }
   S.wh += S.whV * dt;
@@ -128,7 +128,7 @@ function wheelieStep(dt) {
   if (S.wh < 0.5) S.whCaught = false;
   else if (!S.whCaught && S.whV > 0 && S.wh > WH_LOOP * 0.85) {
     S.whCaught = true;
-    if (Math.random() < (CFG.whSave || 0)) { S.whCatchT = 0.5; log('Caught it! Weight forward, a dab of brake, just like Bill showed you.', 'ok'); }
+    if (Math.random() < (CFG.whSave || 0)) { S.whCatchT = 0.5; log(CFG.body === 'atc110' ? 'Caught it! Weight forward, a dab of brake, just like Bill showed you.' : 'Caught it! Weight forward, a dab of rear brake.', 'ok'); }
   }
   if (S.whCatchT > 0) { S.whCatchT -= dt; S.whV = Math.min(S.whV, -0.7); }   // (for half a second the front comes down, whatever the throttle)
   if (S.sb) S.sb.wh = S.wh;
@@ -202,6 +202,7 @@ function rollStepPhys(dt) {
     S.sb.tilt = a; S.sb.tv = pv * (1 - Math.cos(a)); S.sb.dz = pv * Math.sin(a);
   }
 }
+const BIKE_TURN = 0.93;   // how much of the tires' grip a held steering key leans a motorcycle to
 const BIKE_LEAN = 0.65;   // share of the true lean angle a bike shows (the slide-off threshold scales with it)
 function trikeStep(dt) {
   if (!CFG.trikeTips || S.tip) return;   // (tipStep has it during a rollover)
@@ -212,8 +213,8 @@ function trikeStep(dt) {
     S.roll = (S.roll || 0) + (lean - (S.roll || 0)) * Math.min(1, dt * 7);
     if (S.sb) { S.sb.tilt = S.roll * Math.PI / 180; S.sb.tv = 0; S.sb.dz = 0; }
     // Past the tires' grip for a moment, leaned over, it goes down on the inside (dirt forgives a slide for longer)
-    S.slideT = (S.tireUse || 0) >= 1 && Math.abs(S.v) > 5 && Math.abs(S.v) > 12 && Math.abs(S.roll) > 30 * BIKE_LEAN ? (S.slideT || 0) + dt : 0;
-    if (S.slideT > (onDirt() ? 1.2 : 0.7) && !S.aloft) { S.slideT = 0; startTip(Math.sign(S.roll)); }
+    S.slideT = S.bikeOver && Math.abs(S.v) > (onDirt() ? 9 : 12) && Math.abs(S.roll) > (onDirt() ? 20 : 30) * BIKE_LEAN ? (S.slideT || 0) + dt : Math.max(0, (S.slideT || 0) - dt * 2);
+    if (S.slideT > (onDirt() ? 1.5 : 0.7) && !S.aloft) { S.slideT = 0; startTip(Math.sign(S.roll)); }
     return;
   }
   const v = Math.abs(S.v);
@@ -398,15 +399,19 @@ function airStep(dt) {
   const c = Math.cos(S.h), sn = Math.sin(S.h), wx = S.v * c - S.vy * sn, wy = S.v * sn + S.vy * c, gz = elev(S.x, S.y);
   const vg = clamp((gz - (S.gzP ?? gz)) / dt, -30, 30);   // how fast the ground under the car is rising, smoothed over a few steps
   S.gzP = gz; S.vgS = (S.vgS ?? vg) + (vg - (S.vgS ?? vg)) * Math.min(1, dt * 40);
+  const mxB = CFG.dirtBike;   // (a dirt bike is made to leave the ground: it keeps nearly all of a jump's kick, and its long legs take the landing)
   if (S.hz > 0 || S.vz > 0) {
     if (!S.aloft) { S.aloft = true; S.zc = gz + S.hz; S.airGu = S.sb ? S.sb.gu : 0; S.airRate = 0; }   // (a Roadster's hop)
-    S.vz -= 9.81 * dt; S.zc += S.vz * dt; S.hz = S.zc - gz; S.airGu += S.airRate * dt;
+    S.vz -= 9.81 * dt; S.zc += S.vz * dt; S.hz = S.zc - gz;
+    // In the air on a dirt bike the back wheel is a gyro: gas brings the nose up, the brake drops it
+    if (mxB) { const aim = (S.thr > 0.5 ? 0.22 : 0) - (S.brake > 0.3 ? 0.75 : 0) - 0.18; S.airRate += (aim - S.airRate) * Math.min(1, dt * 5); if (Math.abs(S.airGu) > 0.55 && S.airRate * S.airGu > 0) S.airRate = 0; }
+    S.airGu += S.airRate * dt;
     if (S.hz <= 0) landed(clamp(S.vgS - S.vz, 0, 30));
   } else if (Math.hypot(wx, wy) > 6 && !S.hover) {
     const za = elev(S.x + wx * 0.1, S.y + wy * 0.1);
     if (za < gz + S.vgS * 0.1 - 0.049 - 0.06) {   // the ground drops away faster than gravity: off it goes
       // (the springs soak up part of the kick, and no lip throws it faster than 6 m/s)
-      S.aloft = true; S.zc = gz + 0.001; S.hz = 0.001; S.vz = Math.min(6, S.vgS > 0 ? S.vgS * 0.75 : S.vgS); S.airGu = S.sb ? S.sb.gu : S.vgS / Math.max(6, Math.hypot(wx, wy));
+      S.aloft = true; S.zc = gz + 0.001; S.hz = 0.001; S.vz = Math.min(mxB ? 8 : 6, S.vgS > 0 ? S.vgS * (mxB ? 0.95 : 0.75) : S.vgS); S.airGu = S.sb ? S.sb.gu : S.vgS / Math.max(6, Math.hypot(wx, wy));
       S.airRate = -clamp(1.8 / Math.hypot(wx, wy), 0.04, 0.45);   // the front wheels leave first, so the nose tips down, slower the faster you go
     }
   }
@@ -418,10 +423,10 @@ function landed(hit) {
   S.bzv = (S.bzv || 0) - hit * 0.05;
   S.pitchV -= hit * 0.03;
   if (hit > 2) { sfx('clunk'); if (AU) burst(0.16, 95, 0.7, Math.min(1.1, hit * 0.1), 'lowpass'); }
-  if (hit > 9) { damageBody((hit - 9) * 1.2); if (hit > 12) log('Hard landing!', 'bad'); }
+  if (hit > (CFG.dirtBike ? 12 : 9)) { damageBody((hit - 9) * 1.2); if (hit > 12) log('Hard landing!', 'bad'); }
   if (isTrailMap() && TRAIL_ZW - elev(S.x, S.y) > 0.05) { S.inWater = true; bigSplash(clamp(hit / 8, 0.35, 1), TRAIL_ZW - elev(S.x, S.y)); }   // down into a river
   else if (onDirt() && hit > 1.5 && !SHOWCASE) for (let k = 0; k < Math.min(24, hit * 3); k++) { const a = Math.random() * 6.28; DUST.push({x: S.x + Math.cos(a) * 1.4, y: S.y + Math.sin(a) * 1.4, z: 0.15, vx: Math.cos(a) * (1 + Math.random() * 3), vy: Math.sin(a) * (1 + Math.random() * 3), vz: 0.5 + Math.random() * 1.5, life: 1}); }
-  if (CFG.trikeTips && (hit > 10 || (hit > 6 && Math.abs(S.vy) > 1.5))) startTip(S.vy < 0 ? -1 : 1);   // a three-wheeler lands badly
+  if (CFG.trikeTips && (CFG.dirtBike ? hit > 12.5 || (hit > 8 && Math.abs(S.vy) > 2.5) : hit > 10 || (hit > 6 && Math.abs(S.vy) > 1.5))) startTip(S.vy < 0 ? -1 : 1);   // a three-wheeler lands badly
 }
 // The body on its springs: stiffer with sport suspension, softer and longer on a car with its own CFG.travel
 // How far a vehicle's body leans in a corner, in radians per g of cornering: more the higher its center of gravity
@@ -518,6 +523,7 @@ function physics(dt) {
     bankLat = -9.81 * right * cs;
     bankGrip = clamp(cs + Math.abs(S.v * S.r) / 9.81 * tn * cs, 0.8, 1.6);
   }
+  if (MAP_KIND === 'mx' && !(S.hz > 0.02)) bankGrip = 1 + 0.3 * mxBerm(S.x, S.y);   // up on a motocross berm the ground leans into the bend with you
   // Loose ground (dirt, gravel, grass): the grip wanders as the surface changes under the tires (S.gw, a smoothed random
   // swing of about 7% either way), ruts and stones nudge the car about (S.rut, a little yaw), and the body bounces
   const loose = onDirt() && S.hz <= 0.02 && Math.abs(S.v) > 1;
@@ -596,7 +602,15 @@ function physics(dt) {
   // it is held (S.stHold), so a short tap is a small correction and a long press a full turn. Letting go, or steering
   // back across the center to catch a slide, the wheel unwinds quickly, helped by the tires' own self-centering.
   // Three-wheelers, bikes and animals keep their own quick bars and reins.
-  if (CFG.trikeTips || CFG.horse) S.steer = approach(S.steer, stT * lockMax * tk, dt * 1.4 * DS('steerRate') * tk * rateK);
+  // A motorcycle steers by leaning, and nobody leans it further than they think the tires will take: a key held down asks
+  // for the hardest turn the grip allows at this speed (BIKE_TURN of it), eased in over about a third of a second, and
+  // the bars go as far as that turn needs (the bike's own geometry, v squared over the corner, plus the tires' slip). So
+  // steering alone never drops it; steering and a fistful of brake or throttle together still can.
+  if (CFG.trikeTips && CARS[CFG.body].shape.bike) {
+    const loose = onDirt(), ay = Math.max(2, 9.81 * CFG.muR * surfGrip() * bankGrip * (loose ? 0.97 : BIKE_TURN)), v2 = Math.max(1, S.v * S.v);
+    const most = Math.min(lockMax, CFG.wb * ay / v2 + 0.034 * ay / 9.81) * (S.wh > 0.06 ? 0.3 : 1), tgt = stT * most, back = stT === 0 || tgt * S.steer < 0;
+    S.steer = approach(S.steer, tgt, dt * Math.max(most, Math.abs(S.steer)) / (back ? 0.22 : 0.36) * DS('steerRate'));
+  } else if (CFG.trikeTips || CFG.horse) S.steer = approach(S.steer, stT * lockMax * tk, dt * 1.4 * DS('steerRate') * tk * rateK);
   else {
     const dirK = Math.sign(stT);
     if (dirK !== 0 && dirK === S.stDir) S.stHold = (S.stHold || 0) + dt; else { S.stHold = 0; S.stDir = dirK; }
@@ -760,7 +774,7 @@ function physics(dt) {
     // clutch that is enough to creep the truck along with no gas, more so in the torquey pickup.
     const idleThr = (CFG.idleTq || 0.2) * clamp((CFG.idle + 200 - S.rpm) / 400, 0, 1);
     const thrEff = Math.max(S.thr, idleThr);
-    const T = engTorque(thrEff, over);   // limiter or governor: no fuel at all by 50 rpm over redline, below the rev ceiling, so it cannot pull past it
+    const T = engTorque(thrEff, over) * (CFG.whTrim && S.wh > 0.1 ? 1 - CFG.whTrim * clamp((S.wh - 0.1) / 0.45 + (S.whV || 0) * 0.5, 0, 1.25) : 1);   // (whTrim: a motorcycle's rider eases the gas as the nose comes up)  // limiter or governor: no fuel at all by 50 rpm over redline, below the rev ceiling, so it cannot pull past it
     Fd = (T + imaTorque(dt, e)) * e * 0.92 * ratio / CFG.r;   // plus the hybrid's electric motor, if it has one
 
     // With fuel cut the engine drags hard, which is what pulls the revs back down
@@ -800,6 +814,10 @@ function physics(dt) {
     const lat = (S.vsR || 0) * (AWD ? 0.5 : 1), sx = Math.abs(S.ww - S.v) + 0.4;
     slipShare = Math.max(0.12, sx / Math.hypot(sx, lat));
   }
+  // Two wheels: leaned over, the back tire is busy cornering, and what is left of its grip is what the throttle gets
+  // (never less than a third: open it wide and the tail comes round, up to the limit a rider can hold, below)
+  const bike = !!(CFG.trikeTips && CARS[CFG.body].shape.bike);
+  if (bike && !air) slipShare = Math.max(0.34, Math.sqrt(Math.max(0, 1 - Math.min(1, Math.abs(S.fyR || 0) / Math.max(1, CFG.muR * SG * FzDrive)) ** 2))) * clamp((loose ? 1.2 : 1.35) - (S.bikeSl || 0), 0.06, 1);   // (S.bikeSl: how near the tail is to that limit; the rider's wrist eases off as it gets there, so a slide settles instead of growing)
   const tMax = CFG.muR * LONG_MU * SG * tm * FzDrive * slipShare;
   // A semi's loaded trailer puts several times the weight on its drive tires: they grip stiffer, and the wheels and
   // driveline it turns weigh more (kept in step, so the wheel speed never overshoots in one step)
@@ -987,6 +1005,17 @@ function physics(dt) {
   if (FdrvF) S.v -= FdrvF * (1 - Math.cos(stF)) / CFG.mass * dt;
   S.r += ((CFG.a * (Fyf + FyDrv) - CFG.b * Fyr) / CFG.Iz) * dt;
   S.vy += ((Fyf + FyDrv + Fyr) / CFG.mass - Yr * Vx + bankLat) * dt;
+  // A motorcycle does not swap ends like a car: its rider's weight, the gyros and the trailing steering hold the back
+  // wheel near its line. So the tail steps out progressively up to a set angle (a few degrees on pavement, a proper
+  // power slide on loose ground) and is held there, and it turns no faster than its tires can bend its path. Hanging on
+  // that limit is what finally puts it down (S.bikeOver, read in trikeStep).
+  if (bike && !air) {
+    const v = Math.max(2, Math.abs(Vx)), lim = (loose ? 0.4 : 0.14) * v, sl = S.vy - CFG.b * S.r, over = Math.abs(sl) - lim;
+    S.bikeOver = over > 0 && Math.abs(Vx) > 5; S.bikeSl = Math.abs(sl) / lim;
+    if (over > 0) S.vy -= Math.sign(sl) * over * Math.min(1, dt * 12);
+    const rMax = 1.05 * CFG.muR * SG * 9.81 / v + 0.1;
+    if (Math.abs(S.r) > rMax) S.r += (Math.sign(S.r) * rMax - S.r) * Math.min(1, dt * 20);
+  }
   S.r = clamp(S.r, -3, 3);
   S.vy = clamp(S.vy, -30, 30);
   S.h += S.r * dt;

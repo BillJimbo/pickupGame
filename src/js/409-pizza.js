@@ -160,7 +160,7 @@ function s3PizzaFinish() {
 // Gino's Go goes to your unit when it has room; until then he keeps it at the shop (said on the board, or with the gift)
 function s3GinoGiftDue(now) {
   if (!CAREER.ginoGoDue) return '';
-  if (s3Free() > 0) {
+  if (s3Free('ginogo') > 0) {
     CAREER.ginoGoDue = false;
     CAREER.cars.push({uid: CAREER.nextUid++, id: 'ginogo', year: 1931, engine: 96, body: 95, rust: 0, oil: 100, miles: 1800, paint: null, parts: {fi: 'none'}, owned: {}, partsSpent: 0, from: 'gift'});
     careerSave();
