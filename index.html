@@ -311,6 +311,16 @@ body.ow #ttTrackStep,body.ow #ttModeBox{display:none}
 .set-note{margin:4px 0 0}
 #setRows section>.lbl{margin:16px 0 4px}
 .set-binds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}
+/* Settings > Radio: the station list and the search (375) */
+.rad-list{display:flex;flex-direction:column}
+.rad-st{display:grid;grid-template-columns:22px minmax(0,1fr) auto auto auto;gap:4px 8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.rad-st>b{color:var(--dim);font-size:12px;text-align:right}
+.rad-st.on>b,.rad-st.on span{color:var(--accent,#f0a93a)}
+.rad-st span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rad-st small{display:block;color:var(--dim);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rad-st .set-btn{padding:5px 10px}
+.rad-find{display:flex;gap:8px;margin:8px 0}
+.rad-find input{flex:1;min-width:0;padding:7px 10px;background:rgba(0,0,0,.3);color:inherit;border:1px solid var(--line);border-radius:6px;font:inherit}
 .set-bind{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:12.5px}
 .set-bind .set-btn{flex:none;width:112px;padding:5px 4px}
 .set-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--line);padding-top:12px;color:var(--dim);font-size:12px}
@@ -777,7 +787,7 @@ const CAB3D = {pickup: {eye: {u: 0.75, v: -0.38, z: 1.6}, hor: 0.42},
   horse: {eye: {u: -0.08, v: 0, z: 2.6}, hor: 0.32}, boom: {eye: {u: 0.2, v: 0, z: 1.14}, hor: 0.42}, buggy: {eye: {u: -0.55, v: -0.25, z: 1.85}, hor: 0.36}};
 const SWAY = {u: 0, v: 0, z: 0};
 // Player settings, saved in this browser (the Settings menu on the title screen)
-const SETTINGS = Object.assign({units: 'mph', cockpit: '3d', quality: 'full', sway: true, terrain: 'normal', renderer: 'gl', volume: 80, music: true, view: 'cockpit', tips: true, pixel: 'off', models: 'retro', engineSound: 'modeled', line: 'on'},
+const SETTINGS = Object.assign({units: 'mph', cockpit: '3d', quality: 'full', sway: true, terrain: 'normal', renderer: 'gl', volume: 80, music: true, view: 'cockpit', tips: true, pixel: 'off', models: 'retro', engineSound: 'modeled', line: 'on', radioVol: 50, radioSt: -1},
   (() => { try { return JSON.parse(localStorage.getItem('pt-settings')) || {}; } catch (e) { return {}; } })());
 // The career save, and the owned car being driven if any (declared up here: the very first state reads it)
 let CAREER = null, CAREER_CAR = null;   // CAREER_CAR: the owned car being driven, if any
@@ -24576,6 +24586,122 @@ function cabCracks(E, H0, wsU, belt, topU, top, hw) {
   }
   x.restore();
 }
+/* ---------- Smooth paths for the other drivers ---------- */
+// Roads are stored as straight pieces, so a car posed straight from the piece it is on snaps round at every joint (10
+// degrees at once on the country circuit, 50 on the parking lot) and, off the middle of the road, jumps sideways too.
+// Every AI driver takes its place from here instead: the road's middle averaged over a few meters either side of it,
+// facing from the point behind to the point ahead, so its heading swings round over the whole window. At a junction or a
+// dead end a town or county car drives a real curve (a turn: Bezier curves sampled every half meter), at its own speed.
+
+// The window for a line: half its usual piece, so there is nearly always a joint inside it, but never so wide that it
+// cuts more than about 0.4 m off its tightest bend. at(u) gives {x, y, dx, dy}; L its length
+function pathWindow(at, L, lens, closed) {
+  const med = lens.slice().sort((a, b) => a - b)[lens.length >> 1] || 5;
+  let k = 0;
+  for (let u = closed ? 0 : 6; u < (closed ? L : L - 6); u += 3) {
+    const w = q => closed ? ((q % L) + L) % L : q, a = at(w(u - 6)), h0 = Math.atan2(a.dy, a.dx), b = at(w(u + 6)), h1 = Math.atan2(b.dy, b.dx);
+    k = Math.max(k, Math.abs(wrapA(h1 - h0)) / 12);
+  }
+  return clamp(Math.min(clamp(med / 2, 6, 12), Math.sqrt(2.4 / Math.max(k, 1e-4))), 4, 12);
+}
+// The averaged point: five samples across the window (the end ones count half)
+const SP = {x: 0, y: 0, dx: 1, dy: 0};
+function smoothAt(at, u, W) {
+  let p = at(u - W), x = p.x / 8, y = p.y / 8;
+  const ax = p.x, ay = p.y;
+  for (let k = -1; k <= 1; k++) { p = at(u + k * W / 2); x += p.x / 4; y += p.y / 4; }
+  p = at(u + W);
+  const ex = p.x - ax, ey = p.y - ay, d = Math.hypot(ex, ey) || 1;
+  SP.x = x + p.x / 8; SP.y = y + p.y / 8; SP.dx = ex / d; SP.dy = ey / d;
+  return SP;
+}
+// The current map's route (SEGS) at u, off meters to the right of its middle
+let ROUTE_WIN = {key: null, W: 6};
+function routePose(u, off) {
+  const L = ROUTE_LEN, closed = !ROUTE_OPEN;
+  if (ROUTE_WIN.key !== ROUTE || ROUTE_WIN.L !== L) ROUTE_WIN = {key: ROUTE, L, W: pathWindow(pointAt, L, SEGS.map(s => s.len), closed)};
+  const at = closed ? q => pointAt(((q % L) + L) % L) : pointAt;
+  const p = smoothAt(at, u, closed ? ROUTE_WIN.W : Math.max(0.5, Math.min(ROUTE_WIN.W, u, L - u)));
+  return {x: p.x - p.dy * off, y: p.y + p.dx * off, dx: p.dx, dy: p.dy};
+}
+// A road of the open world (a link, a street or a track: {pts, closed}, as wlAt takes it) at u: one shared object
+function wlSmooth(Lk, u) {
+  const c = wlCum(Lk), L = c[c.length - 1], at = q => wlAt(Lk, q);
+  if (!Lk.win) { const lens = []; for (let k = 1; k < c.length; k++) lens.push(c[k] - c[k - 1]); Lk.win = pathWindow(at, L, lens, Lk.closed); }
+  if (!Lk.closed) u = clamp(u, 0, L);
+  return smoothAt(at, u, Lk.closed ? Lk.win : Math.max(0.5, Math.min(Lk.win, u, L - u)));
+}
+// A car's place in its lane: u along the road, dir which way it drives, lane meters right of the middle
+function lanePose(Lk, u, dir, lane) {
+  const p = wlSmooth(Lk, u), dx = p.dx * dir, dy = p.dy * dir;
+  return {x: p.x - dy * lane, y: p.y + dx * lane, h: Math.atan2(dy, dx)};
+}
+
+// A turn: a curve through poses ({x, y, h}), sampled every half meter. Each leg is a Bezier whose handles are those of a
+// circular arc, a little longer on a single leg so the steering winds on and off; the headings are then averaged over
+// 2 m so the joints between legs don't show. v: how fast it is driven
+function makeTurn(poses, v) {
+  const X = [], Y = [], H = [], C = [0], long = poses.length === 2 ? 1.18 : 1;
+  for (let i = 0; i + 1 < poses.length; i++) {
+    const a = poses[i], b = poses[i + 1], D = Math.hypot(b.x - a.x, b.y - a.y), q = Math.abs(wrapA(b.h - a.h));
+    const k = (q > 0.1 ? 4 / 3 * Math.tan(q / 4) * D / (2 * Math.sin(q / 2)) : D / 3) * long;
+    const x1 = a.x + Math.cos(a.h) * k, y1 = a.y + Math.sin(a.h) * k, x2 = b.x - Math.cos(b.h) * k, y2 = b.y - Math.sin(b.h) * k;
+    const n = Math.max(4, Math.ceil(D * 1.3 / 0.5));
+    for (let j = i ? 1 : 0; j <= n; j++) {
+      const t = j / n, s = 1 - t, f = (p, q1, q2, r) => s * s * s * p + 3 * s * s * t * q1 + 3 * s * t * t * q2 + t * t * t * r, g = (p, q1, q2, r) => s * s * (q1 - p) + 2 * s * t * (q2 - q1) + t * t * (r - q2);
+      const h = Math.atan2(g(a.y, y1, y2, b.y), g(a.x, x1, x2, b.x));
+      X.push(f(a.x, x1, x2, b.x)); Y.push(f(a.y, y1, y2, b.y));
+      H.push(H.length ? H[H.length - 1] + wrapA(h - H[H.length - 1]) : h);   // (unwrapped, so it never swings the long way)
+    }
+  }
+  for (let i = 1; i < X.length; i++) C.push(C[i - 1] + Math.hypot(X[i] - X[i - 1], Y[i] - Y[i - 1]));
+  const n = H.length, S2 = H.map((h, i) => { const m = Math.min(4, i, n - 1 - i); let s = 0; for (let j = -m; j <= m; j++) s += H[i + j]; return s / (2 * m + 1); });
+  return {X, Y, H: S2, C, L: C[n - 1], s: 0, v};
+}
+// Put a car where it is on its turn
+function turnPose(c) {
+  const T = c.turn, C = T.C, s = clamp(T.s, 0, T.L);
+  let i = 0; while (i < C.length - 2 && C[i + 1] < s) i++;
+  const f = clamp((s - C[i]) / (C[i + 1] - C[i] || 1), 0, 1);
+  c.x = T.X[i] + (T.X[i + 1] - T.X[i]) * f; c.y = T.Y[i] + (T.Y[i + 1] - T.Y[i]) * f; c.h = T.H[i] + (T.H[i + 1] - T.H[i]) * f;
+  c.fx = Math.cos(c.h); c.fy = Math.sin(c.h);
+}
+// Where a turn from one road onto another begins and ends. (A, d1): the end of the first road, or the junction, and the
+// way the car drives it; (N, d2): the junction on the second and the way it will drive that; l1, l2 the lanes; Rr, Rl
+// the radius of a right and a left turn. Gives g, how far short of A it starts, and e, how far past N it is in its new
+// lane: the two lanes' crossing point, less and plus the arc's tangent length
+function turnSpan(A, d1, l1, N, d2, l2, Rr, Rl) {
+  const cross = d1.dx * d2.dy - d1.dy * d2.dx, a = Math.atan2(cross, d1.dx * d2.dx + d1.dy * d2.dy), R = cross > 0 ? Rr : Rl;
+  let al = 0, be = 0, T = 8;
+  if (Math.abs(cross) > 0.35) {
+    const px = N.x - d2.dy * l2 - (A.x - d1.dy * l1), py = N.y + d2.dx * l2 - (A.y + d1.dx * l1);
+    al = (px * d2.dy - py * d2.dx) / cross; be = (px * d1.dy - py * d1.dx) / cross;
+    T = Math.min(16, R * Math.tan(Math.abs(a) / 2));
+  }
+  return {g: clamp(T - al, 1, 24), e: clamp(T + be, 2, 24), v: clamp(Math.sqrt(2.2 * R), 2.8, 5), side: cross > 0 ? 1 : -1};
+}
+// Turning round where a road ends (end: its u there, dir the way the car was going): right round the turning circle if
+// it has one (ring: {cx, cy, R}), else swinging wide to the right and back across the road. Starts from where the car is
+const uturnSpan = ring => ring ? 7 : 13;
+function uturn(Lk, c, end, ring) {
+  const dir = c.dir, back = u => lanePose(Lk, end - dir * u, -dir, c.lane), at = [{x: c.x, y: c.y, h: c.h}];
+  if (ring) {
+    const p = wlAt(Lk, end), a0 = Math.atan2(p.y - ring.cy, p.x - ring.cx), d = 0.9, n = 7;
+    for (let k = 0; k <= n; k++) { const a = a0 - d - (Math.PI * 2 - 2 * d) * k / n; at.push({x: ring.cx + Math.cos(a) * ring.R, y: ring.cy + Math.sin(a) * ring.R, h: a - Math.PI / 2}); }
+    at.push(back(7));
+    return makeTurn(at, 4);
+  }
+  const W = clamp((Lk.rw || 4) - 0.9, 2.4, 4), a = lanePose(Lk, end - dir * 6, dir, W), b = lanePose(Lk, end - dir * 6, dir, -W);
+  at.push(a, {x: (a.x + b.x) / 2 + Math.cos(a.h) * W, y: (a.y + b.y) / 2 + Math.sin(a.h) * W, h: a.h - Math.PI / 2}, {x: b.x, y: b.y, h: a.h - Math.PI}, back(13));
+  return makeTurn(at, 3.4);
+}
+// How far ahead the car o is of c along c's road, or null if it is not on it: a car just starting a turn off this road
+// still counts, until its tail is clear
+function leadGap(c, o) {
+  if (o.li === c.li && o.dir === c.dir) return (o.u - c.u) * c.dir;
+  const T = o.turn;
+  return T && T.li === c.li && T.dir === c.dir && T.s < o.Lh * 2 + 2 ? (T.u + T.s * T.dir - c.u) * c.dir : null;
+}
 /* ---------- Round wheels ---------- */
 // Every vehicle's wheels are short many-sided drums (a tire with a tread band and two flat sides), turning with the
 // road: on each visible side a hub of alternating light and dark sectors (the spokes or hubcap) and a dark center cap,
@@ -26827,7 +26953,7 @@ function trafficWreck(t, vx, vy, spin) {
   t.wreck = {vx, vy, spin, t: 5.5}; t.hit = 2; t.blinkT = 0;
 }
 function trafficPose(t) {
-  const p = roadside(((t.u % ROUTE_LEN) + ROUTE_LEN) % ROUTE_LEN, t.lat), h0 = Math.atan2(p.dy, p.dx);
+  const p = routePose(((t.u % ROUTE_LEN) + ROUTE_LEN) % ROUTE_LEN, t.lat), h0 = Math.atan2(p.dy, p.dx);
   t.x = p.x; t.y = p.y; t.h = (t.dir < 0 ? h0 + Math.PI : h0) + t.dir * Math.atan2(t.latV, Math.max(t.v, 3));
   t.hx = p.dx; t.hy = p.dy;
 }
@@ -26904,7 +27030,7 @@ function trafficStep(dt) {
       if (Math.abs(wrapGap(ai.u - t.u, L)) < 4.2 && Math.abs(ai.lat - t.lat) < 1.95) {
         const p = aiPose(ai), rel = Math.abs(ai.v - t.dir * t.v);
         trafficWreck(t, p.dx * (t.dir * t.v + rel * 0.5), p.dy * (t.dir * t.v + rel * 0.5), (Math.random() < 0.5 ? -1 : 1) * (1 + rel * 0.1));
-        ai.v = Math.max(2, ai.v - rel * 0.55); ai.wob = 1.3;
+        ai.v = Math.max(2, ai.v - rel * 0.55); if (!(ai.wob > 0)) ai.wob = 1.3;
         if (Math.hypot(t.x - S.x, t.y - S.y) < 120) sfx('clunk');
         break;
       }
@@ -26949,11 +27075,12 @@ function nightAi(ai, v, dt) {
     }
   }
   const maxV = 3 + v * 0.2, want = clamp((ai.latT - ai.lat) * 2.6, -maxV, maxV);
-  ai.latV = approach(ai.latV || 0, v > 1 ? want : 0, 15 * dt);
+  ai.latV = approach(ai.latV || 0, v > 1 ? want : 0, 11 * dt);
   ai.lat = approach(ai.lat + ai.latV * dt, clamp(ai.lat + ai.latV * dt, -lim, lim), 6 * dt);   // (squeezed in firmly but not instantly at a ramp)
   ai.wob = Math.max(0, (ai.wob || 0) - dt);
   // Nose into the swerve; a knock sets it wobbling for a moment
-  ai.yaw = Math.atan2(ai.latV, Math.max(v, 5)) + (ai.wob > 0 ? Math.sin(ai.wob * 13) * 0.25 * ai.wob : 0);
+  ai.nose = (ai.nose || 0) + (Math.atan2(ai.latV, Math.max(v, 5)) - (ai.nose || 0)) * Math.min(1, dt * 12);
+  ai.yaw = ai.wob > 0 ? Math.sin((1.3 - ai.wob) * 9) * 0.22 * ai.wob : 0;
 }
 // The racers stay in the fight: a racer far ahead of you eases off a little, one far behind finds a little more
 function nightBand(ai) {
@@ -32849,6 +32976,10 @@ const SET_TABS = [
       {key: 'clutchRate', name: 'Clutch speed', note: 'How quickly the clutch pedal travels.', slide: [50, 200, 10]},
       {key: 'steerRate', name: 'Steering speed', note: 'How quickly the wheel turns.', slide: [50, 200, 10]}], 'speeds'],
     ['Keys', null, 'keys']]},
+  // Radio: the car radio's volume, then the station list and the search (radioGroups, 375), drawn after these rows
+  {id: 'radio', name: 'Radio', groups: [
+    ['Radio', [
+      {key: 'radioVol', name: 'Radio volume', note: 'Live internet radio in the car. {k:radio} tunes to the next station; hold it to switch the radio off.', slide: [0, 100, 5]}]]]},
   {id: 'data', name: 'Save data', groups: []}
 ];
 const SET_ROW = {};   // each row by its key
@@ -32869,11 +33000,11 @@ const ACTIONS = [['throttle', 'Throttle', 'KeyW'], ['brake', 'Brake / rein back'
   ...[1, 2, 3, 4, 5, 6, 7, 8].map(n => ['g' + n, 'Gear ' + n, 'Digit' + n]), ['rev', 'Reverse', 'KeyR'], ['neutral', 'Neutral', 'KeyN'],
   ['up', 'Shift up', 'KeyE'], ['down', 'Shift down', 'KeyQ'],
   ['x', 'Nitrous / thrusters / assist motor', 'KeyX'], ['h', 'Special ability', 'KeyH'], ['holdThr', 'Hold the throttle', 'KeyK'], ['holdClu', 'Hold the clutch', 'KeyJ'],
-  ['lights', 'Headlights on / off', 'KeyL'], ['view', 'Change camera (hold: trackside)', 'KeyV'], ['line', 'Racing line on / off', 'KeyG'], ['map', 'World map (open world)', 'KeyM'], ['enter', 'Go inside (story)', 'KeyT'], ['fs', 'Full screen', 'KeyF'], ['photo', 'Photo mode', 'KeyP']];
+  ['lights', 'Headlights on / off', 'KeyL'], ['view', 'Change camera (hold: trackside)', 'KeyV'], ['line', 'Racing line on / off', 'KeyG'], ['map', 'World map (open world)', 'KeyM'], ['enter', 'Go inside (story)', 'KeyT'], ['fs', 'Full screen', 'KeyF'], ['photo', 'Photo mode', 'KeyP'], ['radio', 'Radio: next station (hold: off)', 'KeyB']];
 // The Controls tab lists them in these groups (an action left out of all of them joins the last)
 const BIND_GROUPS = [['Driving', ['throttle', 'brake', 'left', 'right', 'clutch', 'ebrake', 'crank', 'lights']],
   ['Gears', ['up', 'down', 'neutral', 'rev', 'g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7', 'g8']],
-  ['Extras', ['x', 'h', 'holdThr', 'holdClu']], ['Camera and screen', ['view', 'photo', 'line', 'map', 'enter', 'fs']]];
+  ['Extras', ['x', 'h', 'holdThr', 'holdClu', 'radio']], ['Camera and screen', ['view', 'photo', 'line', 'map', 'enter', 'fs']]];
 for (const [id] of ACTIONS) if (!BIND_GROUPS.some(g => g[1].includes(id))) BIND_GROUPS[BIND_GROUPS.length - 1][1].push(id);
 const FIXED_KEYS = ['Escape', 'Backquote', 'Backspace', 'Enter', 'Tab', 'MetaLeft', 'MetaRight'];
 let KEYMAP = null, SET_CAPTURE = null;
@@ -32981,7 +33112,8 @@ function renderSettings() {
   const sel = at && `[data-${at}="${was.dataset[at]}"]`, T = SET_TABS.find(x => x.id === SET_TAB);
   $('setNav').innerHTML = SET_TABS.map(x => `<button type="button" data-tab="${x.id}" aria-pressed="${x === T}"${x === T ? ' class="on"' : ''}>${x.name}</button>`).join('');
   $('setRows').innerHTML = T.id === 'data' ? dataGroups() : T.groups.map(([name, rows, reset]) =>
-    setGroup(name, rows ? rows.map(settingRow).join('') : bindGroups(), reset ? setButton(`data-bind="reset-${reset}"`, 'Reset') : '')).join('');
+    setGroup(name, rows ? rows.map(settingRow).join('') : bindGroups(), reset ? setButton(`data-bind="reset-${reset}"`, 'Reset') : '')).join('') +
+    (T.id === 'radio' ? radioGroups() : '');
   if (sel) { const b = $('settings').querySelector(sel); if (b) b.focus({preventScroll: true}); }
 }
 let SET_RESET = false;
@@ -33145,7 +33277,8 @@ addEventListener('keydown', e => {
       break;
     // H: the Tesla's hop; on Greta it switches her regen mode (the rear motor braking hard to charge) on or off
     case 'KeyH': if (e.repeat) break; if (CFG.partTime) transferKey(); else if (CFG.lowRange) lowRangeKey(); else if (CFG.horse && CFG.horse.biped) { /* Boom: held, it curls him into a ball (horseStride) */ } else if (CFG.rearAssist) { S.regenMode = !S.regenMode; log(S.regenMode ? 'Regen mode: the rear motor slows the car and charges the battery. Any throttle ends it.' : 'Regen mode off.', 'ok'); } else hop(); break;
-    case 'KeyL': if (!e.repeat) lightsKey(); break;   // headlights on and off (the Celica's pop-ups)
+    case 'KeyL': if (!e.repeat) lightsKey(); break;
+    case 'KeyB': if (!e.repeat) radioKeyDown(); break;   // the radio (375): a tap tunes on, a hold switches it off   // headlights on and off (the Celica's pop-ups)
     case 'KeyV': if (S.tip) { S.tipCam = !S.tipCam; break; } VHOLD = {t0: performance.now(), on: false}; break;   // (a tap switches, a hold turns the trackside camera on or off: see vHoldStep)
     case 'KeyG': if (!e.repeat) { SETTINGS.line = SETTINGS.line === 'off' ? 'on' : 'off'; saveSettings(); log(SETTINGS.line === 'off' ? 'Racing line off.' : hasRacingLine() ? 'Racing line on: green flat out, yellow lift, red brake.' : 'Racing line on (not on this map).'); } break;
     case 'KeyM': if (!e.repeat && MAP_KIND === 'world' && WORLD) { WORLD.big = !WORLD.big; sfx('switch'); } break;   // the open world's map, open or closed
@@ -33155,6 +33288,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => {
   const code = keyMap(e.code);
   KEYS[code] = false;
+  if (code === 'KeyB') radioKeyUp();
   if (code === 'Space' && S.handPull) { S.hand = false; S.handPull = false; }   // a handbrake turn ends when its key comes up
   // A quick tap of K or J that started while the lock was on releases it
   if (code === 'KeyK' || code === 'KeyJ') {
@@ -36692,19 +36826,16 @@ function wlEnds() {
 // A lane for a road: the Beltway has two each way (1.9 and 5.6 m right of the middle), the rest one
 const wlLane = (Lk, fast) => Lk.ring ? (fast ? 1.9 : 5.6) : Math.min(1.9, Lk.rw * 0.47);
 function wlPose(c) {
-  const Lk = WORLD.links[c.li], p = wlAt(Lk, c.u), dx = p.dx * c.dir, dy = p.dy * c.dir;
+  if (c.turn) { turnPose(c); return; }   // (a turn under way: 145)
+  const p = wlSmooth(WORLD.links[c.li], c.u), dx = p.dx * c.dir, dy = p.dy * c.dir;
   c.x = p.x - dy * c.lane; c.y = p.y + dx * c.lane; c.h = Math.atan2(dy, dx); c.fx = dx; c.fy = dy;
-  // a turn under way (a U-turn, or onto another road): eased from where it was over the turn's time, so it swings round
-  // instead of jumping
-  const T = c.turn;
-  if (T) {
-    const k = Math.min(1, T.t / T.dur), e = k * k * (3 - 2 * k);
-    c.x = T.x + (c.x - T.x) * e; c.y = T.y + (c.y - T.y) * e; c.h = T.h + wrapA(c.h - T.h) * e;
-    c.fx = Math.cos(c.h); c.fy = Math.sin(c.h);
-  }
 }
-// The start of a turn: where the car is now, eased away from over 1.6 s (a U-turn) or 1 s (onto another road)
-const wlTurnFrom = c => ({x: c.x, y: c.y, h: c.h, t: 0, dur: 1.4});
+// Set off on a turn (145): T the curve, then the road, place and direction the car has at its end. Its old road is noted, so
+// the car behind waits for its tail to clear
+function wlTurn(c, T, li, u, dir, lane) {
+  T.li = c.li; T.u = c.u; T.dir = c.dir;
+  c.turn = T; c.li = li; c.u = u; c.dir = dir; c.lane = lane; c.next = null;
+}
 // The one you are: the car, or you on foot
 const wlMe = () => WK.on ? {x: WK.x, y: WK.y, v: 0, foot: true} : {x: S.x, y: S.y, v: S.v, foot: false};
 // A new car somewhere on the roads 250-600 m from you, preferably behind you or out of view
@@ -36716,9 +36847,10 @@ function wlSpawn(c, me) {
     if (d < 250 || d > 600) continue;
     if (tries < 30 && ((x - me.x) * cf + (y - me.y) * sf) > 0 && d < 450) continue;   // (not popping up in front of you)
     const Lk = WORLD.links[g.link];
+    if (tries < 30 && WL.cars.some(o => o !== c && o.li >= 0 && Math.hypot(o.x - x, o.y - y) < 25)) continue;   // (nor on top of another car)
     const body = c.body && Math.random() < 0.3 ? c.body : (B => B[Math.floor(Math.random() * B.length)])(NIGHT_TRAFFIC_CARS.filter(b => CARS[b]));
     const paints = PAINTS.filter(q => q[1]), R = ROSTER.find(r => r.body === body);
-    Object.assign(c, {li: g.link, u: g.cu + t, dir: Math.random() < 0.5 ? 1 : -1, fast: Math.random() < 0.5, v: 0, wreck: null, wait: 0, hit: 0, turn: null,
+    Object.assign(c, {li: g.link, u: g.cu + t, dir: Math.random() < 0.5 ? 1 : -1, fast: Math.random() < 0.5, v: 0, wreck: null, wait: 0, hit: 0, turn: null, next: null,
       cruise: (Lk.ring ? 25 : 19) + Math.random() * 6 - (c.fast ? 0 : 2), body, paint: Math.random() < 0.5 && R ? R.paint : paints[Math.floor(Math.random() * paints.length)][1],
       kg: CARS[body].mass || 1400, w: wkFoot(body).w, Lh: (f => (f.u1 - f.u0) / 2)(wkFoot(body))});
     c.lane = wlLane(Lk, c.fast); c.v = c.cruise * 0.9;
@@ -36767,8 +36899,9 @@ function worldLifeStep(dt) {
     let want = k > 1e-4 ? Math.min(c.cruise, Math.sqrt(3 / k)) : c.cruise;
     // the car ahead in its lane, the Beltway's wrap included
     for (const o of WL.cars) {
-      if (o === c || o.li !== c.li || o.wreck || o.dir !== c.dir || Math.abs(o.lane - c.lane) > 1.5) continue;
-      let g = (o.u - c.u) * c.dir; if (Lk.closed) g = ((g % len) + len) % len;
+      if (o === c || o.wreck) continue;
+      let g = leadGap(c, o); if (g === null || (o.li === c.li && Math.abs(o.lane - c.lane) > 1.5)) continue;
+      if (Lk.closed) g = ((g % len) + len) % len;
       const gap = g - c.Lh - o.Lh;   // (bumper to bumper)
       if (g > 0 && gap < 36) want = Math.min(want, gap < 3 ? 0 : o.v + (gap - 7) * 0.5);
     }
@@ -36779,25 +36912,35 @@ function worldLifeStep(dt) {
       want = Math.min(want, al < c.Lh + 4 ? 0 : myV + (al - c.Lh - 6) * 0.6);
       if (c.v < 1 && al < 14) { c.wait += dt; if (c.wait > 2) { wlHorn(c.x, c.y, 0.35 + Math.random() * 0.5); c.wait = -2 - Math.random() * 3; } }
     } else c.wait = 0;
-    // a road's end: on to the road it meets, or (a town street) wait there until you are gone
-    const atEnd = !Lk.closed && (c.dir > 0 ? c.u > len - 2 : c.u < 2);
-    if (atEnd) {
+    // a road's end: round onto the road it meets once there is room, or (a town street) round in the road and back
+    const end = c.dir > 0 ? len : 0, g = Lk.closed || c.turn ? 1e9 : (end - c.u) * c.dir;
+    if (g < 45) {
       const e = (c.dir > 0 ? ends.b : ends.a)[c.li];
       if (e) {
         const M = WORLD.links[e.li], mlen = wlCum(M)[wlCum(M).length - 1];
-        const dir = M.closed || (e.u > 2 && e.u < mlen - 2) ? (Math.random() < 0.5 ? 1 : -1) : e.u < 2 ? 1 : -1;
-        // room to join: nobody in that lane within 14 m of where it comes on (else it waits at the junction)
-        const busy = WL.cars.some(o => o !== c && o.li === e.li && o.dir === dir && !o.wreck && Math.abs(o.u - e.u) < 14);
-        if (!busy) { c.li = e.li; c.u = e.u + dir * 3; c.dir = dir; c.lane = wlLane(M, c.fast); c.turn = wlTurnFrom(c); wlPose(c); continue; }
-        want = 0;
-      } else if (!c.turn) {   // a road ending at a town street: it turns round in the road and heads back
-        c.turn = wlTurnFrom(c); c.dir = -c.dir; c.v = 3; wlPose(c); continue;
+        if (!c.next) {
+          const dir = M.closed || (e.u > 2 && e.u < mlen - 2) ? (Math.random() < 0.5 ? 1 : -1) : e.u < 2 ? 1 : -1, lane = wlLane(M, c.fast);
+          const w = q => ({x: q.x, y: q.y, dx: q.dx, dy: q.dy}), A = w(wlAt(Lk, end)), N = w(wlAt(M, e.u));
+          c.next = Object.assign(turnSpan(A, {dx: A.dx * c.dir, dy: A.dy * c.dir}, c.lane, N, {dx: N.dx * dir, dy: N.dy * dir}, lane, 7, 10), {dir, lane, M});
+        }
+        const q = c.next, left = g - q.g, u = e.u + q.dir * q.e;
+        want = Math.min(want, Math.sqrt(q.v * q.v + 5 * Math.max(0, left)));
+        if (left < 12) {
+          // room to join: nobody in that lane within 14 m of where it comes on (else it waits at the junction)
+          const busy = WL.cars.some(o => o !== c && o.li === e.li && o.dir === q.dir && !o.wreck && Math.abs(o.u - u) < 14);
+          if (busy) { want = Math.min(want, left < 0.4 ? 0 : Math.sqrt(6 * left)); if (c.v < 0.3 && Math.random() < dt / 3) c.next = null; }
+          else if (left <= 0) wlTurn(c, makeTurn([{x: c.x, y: c.y, h: c.h}, lanePose(M, u, q.dir, q.lane)], q.v), e.li, M.closed ? u : clamp(u, 0, mlen), q.dir, q.lane);
+        }
+      } else {
+        want = Math.min(want, Math.sqrt(9 + 5 * Math.max(0, g - uturnSpan())));
+        if (g <= uturnSpan() && dMe > 260) { wlSpawn(c, me); continue; }   // (too far off to see: another driver elsewhere)
+        if (g <= uturnSpan()) wlTurn(c, uturn(Lk, c, end), c.li, end - c.dir * 13, -c.dir, c.lane);
       }
     }
-    if (!Lk.closed && (c.dir > 0 ? len - c.u : c.u) < 30) want = Math.min(want, 6);   // (easing up to the junction)
-    if (c.turn) { c.turn.t += dt; want = Math.min(want, 5); if (c.turn.t >= c.turn.dur) c.turn = null; }
-    c.v = approach(c.v, want, (want < c.v ? 6 : 2) * dt);
-    c.u += c.v * c.dir * dt;
+    if (c.turn) want = Math.min(want, c.turn.v);
+    c.v = approach(c.v, Math.max(0, want), (want < c.v ? 6 : 2) * dt);
+    if (!c.turn) c.u += c.v * c.dir * dt;
+    else if ((c.turn.s += c.v * dt) >= c.turn.L) c.turn = null;
     wlPose(c);
     if (!me.foot && dMe < 8) wlHit(c);
   }
@@ -36887,10 +37030,10 @@ function townLines() {
     }
     if (R.kind !== 'suburb' && R.kind !== 'city' && R.kind !== 'willow') continue;
     const first = TL.lines.length, side = R.kind === 'suburb' ? R.rw + 1.6 : R.kind === 'city' ? R.rw + 2 : R.rw + 2.2;
-    const polys = R.kind === 'willow' ? WB_LINES.filter(L => !L.bare).map(L => L.pl) : (R.kind === 'city' ? CITY_LINES : MG_LINES).map(L => L.pl);   // (the streets' own polylines, curves included; turning circles left out: cars turn round at the end)
-    for (const pl of polys) {
+    const polys = R.kind === 'willow' ? WB_LINES.filter(L => !L.bare) : R.kind === 'city' ? CITY_LINES : MG_LINES;   // (the streets' own polylines, curves included; a turning circle is kept apart, for turning round in)
+    for (const {pl, ring, closed} of polys) {
       const pts = pl.map(([x, y]) => [x + R.ox, y + R.oy]);
-      TL.lines.push({pts, closed: false, rw: R.rw, walk: side, town: TL.towns.length, nodes: []});
+      TL.lines.push({pts, closed: !!closed, loop: !!closed, ring: ring && {cx: ring.cx + R.ox, cy: ring.cy + R.oy, R: ring.R}, rw: R.rw, walk: side, town: TL.towns.length, nodes: []});
     }
     TL.towns.push({R, box: R.box, lines: TL.lines.slice(first)});
   }
@@ -36931,10 +37074,9 @@ function townLines() {
 }
 const TL_LEN = a => a.cum[a.cum.length - 1];
 function tlPose(c) {
-  const a = TL.lines[c.li], p = wlAt(a, c.u), dx = p.dx * c.dir, dy = p.dy * c.dir;
+  if (c.turn) { turnPose(c); return; }
+  const p = wlSmooth(TL.lines[c.li], c.u), dx = p.dx * c.dir, dy = p.dy * c.dir;
   c.x = p.x - dy * c.lane; c.y = p.y + dx * c.lane; c.h = Math.atan2(dy, dx); c.fx = dx; c.fy = dy;
-  const T = c.turn;
-  if (T) { const k = Math.min(1, T.t / T.dur), e = k * k * (3 - 2 * k); c.x = T.x + (c.x - T.x) * e; c.y = T.y + (c.y - T.y) * e; c.h = T.h + wrapA(c.h - T.h) * e; c.fx = Math.cos(c.h); c.fy = Math.sin(c.h); }
 }
 const PED_SHIRTS = ['#c4302b', '#2f6fd0', '#e8e4da', '#3a7a3c', '#e0a43a', '#6b3fa0', '#1b1b1b', '#d86a9a', '#7a8a96', '#b85a2a'];
 const PED_PANTS = ['#2a3550', '#1b1b1b', '#5a4a3a', '#7a7468', '#3a4a5a', '#c8b89a'];
@@ -36945,11 +37087,11 @@ const tlPick = A => A[Math.floor(Math.random() * A.length)];
 function tlTown(me) { let best = null, bd = 700; for (const T of TL.towns) { const d = boxDist(T.R, me.x, me.y); if (d < bd) { bd = d; best = T; } } return best; }
 function tlSpawnCar(c, T, me) {
   for (let tries = 0; tries < 30; tries++) {
-    const a = T.lines[Math.floor(Math.random() * T.lines.length)], li = TL.lines.indexOf(a), u = Math.random() * TL_LEN(a), p = wlAt(a, u);
+    const a = T.lines[Math.floor(Math.random() * T.lines.length)], li = TL.lines.indexOf(a), u = Math.min(14, TL_LEN(a) / 2) + Math.random() * Math.max(0, TL_LEN(a) - 28), p = wlAt(a, u);
     const d = Math.hypot(p.x - me.x, p.y - me.y);
     if (d < 70 && tries < 25) continue;
     const body = tlPick(NIGHT_TRAFFIC_CARS.filter(b => CARS[b])), R = ROSTER.find(r => r.body === body), paints = PAINTS.filter(q => q[1]);
-    Object.assign(c, {li, u, dir: Math.random() < 0.5 ? 1 : -1, lane: Math.min(1.9, a.rw * 0.47), v: 8, cruise: 10 + Math.random() * 3.5, wreck: null, wait: 0, hit: 0, turn: null, town: T,
+    Object.assign(c, {li, u, dir: Math.random() < 0.5 ? 1 : -1, lane: Math.min(1.9, a.rw * 0.47), v: 8, cruise: 10 + Math.random() * 3.5, wreck: null, wait: 0, hit: 0, turn: null, plan: null, nodeAt: null, stopAt: null, town: T,
       body, paint: Math.random() < 0.5 && R ? R.paint : tlPick(paints)[1], kg: CARS[body].mass || 1400, w: wkFoot(body).w, Lh: (f => (f.u1 - f.u0) / 2)(wkFoot(body))});
     tlPose(c); return;
   }
@@ -36993,8 +37135,9 @@ function townLifeStep(dt) {
     const k = wlBendT(c);
     let want = k > 1e-4 ? Math.min(c.cruise, Math.sqrt(2.5 / k)) : c.cruise;
     for (const o of TL.cars) {   // the car ahead in its lane
-      if (o === c || o.li !== c.li || o.wreck || o.dir !== c.dir) continue;
-      const gap = (o.u - c.u) * c.dir - c.Lh - o.Lh;
+      if (o === c || o.wreck) continue;
+      const du = leadGap(c, o); if (du === null) continue;
+      const gap = du - c.Lh - o.Lh;
       if (gap > -c.Lh && gap < 30) want = Math.min(want, gap < 2.5 ? 0 : o.v + (gap - 6) * 0.5);
     }
     const ex = me.x - c.x, ey = me.y - c.y, al = ex * c.fx + ey * c.fy, sd = -ex * c.fy + ey * c.fx;
@@ -37007,7 +37150,7 @@ function townLifeStep(dt) {
     for (const p of TL.peds) { const px = p.x - c.x, py = p.y - c.y, pa = px * c.fx + py * c.fy; if (pa > 0 && pa < 9 && Math.abs(-px * c.fy + py * c.fx) < c.w + 0.5) want = 0; }
     // the next junction ahead: slow for it, give way to a car already in it, and maybe turn there
     let nx = null;
-    for (const n of a.nodes) { const g = (n.u - c.u) * c.dir; if (g > -0.01 && (!nx || g < (nx.u - c.u) * c.dir)) nx = n; }
+    if (!c.turn) for (const n of a.nodes) { const g = (n.u - c.u) * c.dir; if (g > -0.01 && (!nx || g < (nx.u - c.u) * c.dir)) nx = n; }
     if (nx) {
       const g = (nx.u - c.u) * c.dir;
       if (g < 25 && !nx.sig) want = Math.min(want, 4 + g * 0.35);
@@ -37025,28 +37168,48 @@ function townLifeStep(dt) {
         if (left > -0.5 && (st === 'r' || (st === 'y' && left > c.v * c.v / 8))) want = Math.min(want, left < 0.3 ? 0 : Math.sqrt(2 * 3.5 * left));
       }
       if (g < 14 && g > 3 && !(nx.sig && sigState(nx.sig, Math.abs(c.fx) > Math.abs(c.fy)) === 'g') && TL.cars.some(o => o !== c && o.li !== c.li && !o.wreck && Math.hypot(o.x - nx.x, o.y - nx.y) < 8 && o.v > 0.5)) want = 0;
-      const atEnd = c.dir > 0 ? nx.u > len - 1 : nx.u < 1;
+      const atEnd = !a.loop && (c.dir > 0 ? nx.u > len - 1 : nx.u < 1);
       if (g < 40 && (!c.plan || c.plan.nx !== nx)) {   // decide the turn 40 m out, so the blinker can say so
         const b = TL.lines[nx.li], blen = TL_LEN(b), dir = nx.u2 < 1 ? 1 : nx.u2 > blen - 1 ? -1 : Math.random() < 0.5 ? 1 : -1;
-        const go = atEnd || Math.random() < 0.35, q = wlAt(b, nx.u2);
-        c.plan = {nx, dir, go, blink: go ? (q.dx * dir * -c.fy + q.dy * dir * c.fx > 0 ? 1 : -1) : 0};   // (+1 right: the new way points along (-fy, fx))
+        const go = atEnd || Math.random() < 0.35;
+        const lane = Math.min(1.9, b.rw * 0.47), n = wlAt(a, nx.u), d1 = {dx: n.dx * c.dir, dy: n.dy * c.dir}, A = {x: n.x, y: n.y}, N = wlAt(b, nx.u2);
+        // (a right turn as wide as the curb allows, a left one wider)
+        c.plan = Object.assign(turnSpan(A, d1, c.lane, {x: N.x, y: N.y}, {dx: N.dx * dir, dy: N.dy * dir}, lane, a.rw > 4.5 ? 7 : 5, a.rw + 4), {nx, dir, go, lane});
+        c.plan.blink = go ? c.plan.side : 0;
       }
-      if (g < 0.6 && c.nodeAt !== nx && !c.turn) {
-        c.nodeAt = nx;
-        const b = TL.lines[nx.li], dir = c.plan.dir;
-        const busy = TL.cars.some(o => o !== c && o.li === nx.li && !o.wreck && Math.abs(o.u - nx.u2) < 11);   // (room to turn in)
-        if (atEnd && busy) { c.nodeAt = null; c.v = 0; tlPose(c); continue; }   // (a T: it waits for a gap)
-        if (!busy && c.plan.go) {
-          c.turn = {x: c.x, y: c.y, h: c.h, t: 0, dur: 1.3};
-          c.li = nx.li; c.u = nx.u2 + dir * 4; c.dir = dir; c.lane = Math.min(1.9, b.rw * 0.47); c.nodeAt = null; c.blinkT = 1.2;
-          tlPose(c); continue;
+      const P = c.plan;
+      if (P && P.nx === nx && P.go && c.nodeAt !== nx) {   // turning here: slowing for it, then round once there is room
+        const left = g - P.g, b = TL.lines[nx.li], u2 = clamp(nx.u2 + P.dir * P.e, 0, TL_LEN(b));
+        want = Math.min(want, Math.sqrt(P.v * P.v + 5 * Math.max(0, left)));
+        if (left < 6) {
+          // room to turn in: nobody in the lane it is turning into, nor halfway through a turn here (a car waiting at the
+          // corner does not count, or two of them would wait for each other for good)
+          const busy = TL.cars.some(o => o !== c && !o.wreck && ((o.li === nx.li && o.dir === P.dir && Math.abs(o.u - u2) < 10) || (o.turn && Math.hypot(o.x - nx.x, o.y - nx.y) < 9)));
+          if (busy && atEnd) want = Math.min(want, left < 0.4 ? 0 : Math.sqrt(6 * left));   // (a T: it waits for a gap)
+          else if (left <= 0) {
+            c.nodeAt = nx;   // (no room at a crossroads: straight on)
+            if (!busy) {
+              const T = makeTurn([{x: c.x, y: c.y, h: c.h}, lanePose(b, u2, P.dir, P.lane)], P.v);
+              T.blink = P.blink; c.nodeAt = null; c.plan = null;
+              wlTurn(c, T, nx.li, u2, P.dir, P.lane);
+            }
+          }
         }
       }
     }
-    if ((c.dir > 0 ? c.u > len - 1.5 : c.u < 1.5) && !c.turn) { c.turn = {x: c.x, y: c.y, h: c.h, t: 0, dur: 1.8}; c.dir = -c.dir; c.v = 2.5; c.nodeAt = null; }   // a dead end or cul-de-sac: round and back
-    if (c.turn) { c.turn.t += dt; want = Math.min(want, 4.5); if (c.turn.t >= c.turn.dur) c.turn = null; }
-    c.v = approach(c.v, want, (want < c.v ? 6 : 2) * dt);
-    c.u += c.v * c.dir * dt;
+    const end = c.dir > 0 ? len : 0, ge = (end - c.u) * c.dir;
+    if (!c.turn && ge < 40 && (a.loop || !a.nodes.some(n => Math.abs(n.u - end) < 1))) {   // no road on from here
+      if (a.loop) { if (ge <= 0) { c.u = len - end; c.nodeAt = c.plan = c.stopAt = null; } }   // (a loop: round again)
+      else {   // a dead end or cul-de-sac: round and back
+        const span = uturnSpan(a.ring && c.dir > 0);
+        want = Math.min(want, Math.sqrt(9 + 5 * Math.max(0, ge - span)));
+        if (ge <= span) { const T = uturn(a, c, end, c.dir > 0 && a.ring); c.nodeAt = c.plan = null; wlTurn(c, T, c.li, end - c.dir * span, -c.dir, c.lane); }
+      }
+    }
+    if (c.turn) want = Math.min(want, c.turn.v);
+    c.v = approach(c.v, Math.max(0, want), (want < c.v ? 6 : 2) * dt);
+    if (!c.turn) c.u += c.v * c.dir * dt;
+    else if ((c.turn.s += c.v * dt) >= c.turn.L) c.turn = null;
     tlPose(c);
     if (!me.foot && dMe < 8) wlHit(c);
   }
@@ -37237,7 +37400,7 @@ function lapSpawn(T, c, me) {
   lapPose(T, c);
 }
 function lapPose(T, c) {
-  const p = wlAt(T.Lk, c.u);
+  const p = wlSmooth(T.Lk, c.u);
   c.x = p.x - p.dy * c.off; c.y = p.y + p.dx * c.off; c.h = Math.atan2(p.dy, p.dx); c.fx = p.dx; c.fy = p.dy;
 }
 function lapsStep(dt) {
@@ -37293,10 +37456,9 @@ function wlBraking(c) {
   return now - (c.bkT || -1e9) < 350;
 }
 
-// A town car's blinker: on from its plan to turn at the next junction (made 40 m out) until it is a moment round the corner
+// A town car's blinker: on from its plan to turn at the next junction (made 40 m out) until it is round the corner
 function tlBlink(c) {
-  if (c.blinkT > 0) { c.blinkT -= 1 / 60; return c.lastBlink || 0; }
-  return (c.lastBlink = c.plan && c.plan.go && !c.turn ? c.plan.blink : 0);
+  return c.turn ? c.turn.blink || 0 : c.plan && c.plan.go && c.nodeAt !== c.plan.nx ? c.plan.blink : 0;
 }
 /* ---------- Birds and the sound of the place ---------- */
 // Birds: little flocks pecking about in the fields beside the road, which burst up and fly off when you come near (or
@@ -38311,6 +38473,179 @@ $('ghostInfo').addEventListener('click', e => {
   if (b.dataset.gh === 'clear') { GHOST = null; renderGhostInfo(); }
   else if (b.dataset.gh === 'race' && GHOST) { GHOST_RACE = true; EVT = -1; chooseCar(GHOST.car); }
 });
+/* ---------- the radio ---------- */
+// Internet radio in the car (2026-12-23). A tap of B (action 'radio') tunes to the next station, holding it switches
+// the radio off. The stations are live streams played by one <audio> element; nothing goes through the game's own
+// Web Audio graph, since most stations do not allow that (CORS), so the level is set on the element itself, from the
+// radio's volume and the game's sound volume, quieter outside the car. The list is SETTINGS.radioList (unset: the
+// presets below); Settings > Radio adds stations found in the Radio Browser directory (radio-browser.info, a free,
+// open list of the world's stations) and removes them. The station you were on is remembered (SETTINGS.radioSt, -1
+// off) and comes back on at the next drive. A live stream is dropped while it is not heard (src cleared), so coming
+// back to it is live again, not minutes behind.
+// (each one checked to play over https on 2026-12-23; SomaFM's streams refused the test network, so they were left out)
+const RADIO_PRESETS = [
+  {n: 'Radio Paradise', g: 'Eclectic: rock, world, electronic', u: 'https://stream.radioparadise.com/mp3-128'},
+  {n: 'Radio Paradise Rock', g: 'Rock old and new', u: 'https://stream.radioparadise.com/rock-128'},
+  {n: 'RdMix Classic Rock', g: 'Classic rock from the 70s to the 90s', u: 'https://cast1.torontocast.com:4610/stream'},
+  {n: 'Heart 80s', g: '80s hits', u: 'https://media-ssl.musicradio.com/Heart80sMP3'},
+  {n: '100 Greatest Heavy Metal', g: 'Metal', u: 'https://cast1.torontocast.com:4660/stream'},
+  {n: 'KEXP Seattle', g: 'Indie and alternative', u: 'https://kexp.streamguys1.com/kexp160.aac'},
+  {n: 'West Coast', g: '90s G-funk and hip-hop', u: 'https://r.bgp.rodeo/listen/west_coast/radio.mp3'},
+  {n: 'WWOZ New Orleans', g: 'Jazz, blues and funk', u: 'https://wwoz-sc.streamguys1.com/wwoz-hi.mp3'},
+  {n: 'Classic Vinyl HD', g: 'Standards and swing from the 30s to the 50s', u: 'https://icecast.walmradio.com:8443/classic'},
+  {n: 'Smooth Chill', g: 'Chill-out', u: 'https://media-ssl.musicradio.com/ChillMP3'},
+  {n: 'Radio Paradise Mellow', g: 'Easy listening', u: 'https://stream.radioparadise.com/mellow-128'}
+];
+const RADIO_HOSTS = ['de1.api.radio-browser.info', 'nl1.api.radio-browser.info', 'at1.api.radio-browser.info'];
+const RADIO = {el: null, url: null, want: null, warned: null, holdT: 0, held: false, q: '', results: null, busy: false, err: '', preview: null};
+const radioList = () => Array.isArray(SETTINGS.radioList) ? SETTINGS.radioList : RADIO_PRESETS;
+const radioVol = () => (SETTINGS.radioVol ?? 50) / 100;
+// On an https page only https streams can play (a browser blocks the rest as mixed content)
+const radioUrlOk = u => typeof u === 'string' && (/^https:\/\//.test(u) || (location.protocol !== 'https:' && /^http:\/\//.test(u)));
+function radioEl() {
+  if (RADIO.el) return RADIO.el;
+  const a = RADIO.el = new Audio();
+  a.preload = 'none';
+  a.addEventListener('playing', () => { RADIO.warned = null; });
+  a.addEventListener('error', () => {
+    if (!RADIO.url || RADIO.warned === RADIO.url) return;
+    RADIO.warned = RADIO.url;
+    const st = radioList().find(s => s.u === RADIO.url);
+    if (window.claude && typeof window.claude.use === 'function') log(`The radio can't reach the internet on this page. Play at ${PLAY_URL} to listen.`, 'bad');
+    else log(`No signal from ${st ? st.n : 'that station'}. Tap {k:radio} for the next one.`, 'bad');
+  });
+  return a;
+}
+// Tuning: from the B key during a drive
+function radioTune(step) {
+  const L = radioList();
+  if (!L.length) { log('No stations: add some in Settings, Radio.'); return; }
+  let i = SETTINGS.radioSt ?? -1;
+  i = i < 0 ? (step > 0 ? 0 : L.length - 1) : i + step;
+  if (i >= L.length || i < 0) i = -1;   // past the last station: off
+  SETTINGS.radioSt = i; saveSettings();
+  sfx('switch');
+  radioAnnounce();
+  radioStep();
+}
+function radioOff() { if ((SETTINGS.radioSt ?? -1) < 0) return; SETTINGS.radioSt = -1; saveSettings(); sfx('switch'); log('Radio off.'); radioStep(); }
+function radioAnnounce() {
+  const L = radioList(), i = SETTINGS.radioSt ?? -1;
+  if (i < 0 || !L[i]) { log('Radio off.'); return; }
+  log(`Radio ${i + 1}/${L.length}: ${L[i].n}${L[i].g ? ' (' + L[i].g + ')' : ''}. Tap {k:radio} for the next, hold it to switch off.`, 'ok');
+}
+function radioKeyDown() {
+  RADIO.held = true; RADIO.holdUsed = false;
+  clearTimeout(RADIO.holdT);
+  RADIO.holdT = setTimeout(() => { if (RADIO.held) { RADIO.holdUsed = true; radioOff(); } }, 500);
+}
+function radioKeyUp() {
+  if (!RADIO.held) return;
+  RADIO.held = false; clearTimeout(RADIO.holdT);
+  if (!RADIO.holdUsed) radioTune(1);
+}
+// Is the car's radio heard right now, and how loud: full in the cockpit, a little less from the cameras outside, faint
+// on foot beside the parked car, nothing in menus, rooms, the Studio or the title
+function radioLevel() {
+  if (document.hidden) return 0;
+  const menus = !$('title').hidden || !$('garage').hidden || !$('lessons').hidden || !$('career').hidden;
+  if (menus || SHOWCASE || STUDIO || (typeof GW !== 'undefined' && GW.on)) return 0;
+  const intro = $('intro'); if (intro && !intro.hidden) return 0;
+  if (S.finished) return 0.5;
+  if (PAUSED) return 0.3;
+  if (WK.on) return 0.2;
+  return VIEW === 'cockpit' ? 1 : 0.7;
+}
+// Run four times a second on its own clock (the frame loop stops in menus): start, stop and level the stream
+function radioStep() {
+  let url = null, lv = 0;
+  if (RADIO.preview && !$('settings').hidden) { url = RADIO.preview; lv = 1; }
+  else {
+    RADIO.preview = null;
+    const L = radioList(), i = SETTINGS.radioSt ?? -1;
+    lv = radioLevel();
+    if (i >= 0 && L[i] && lv > 0) url = L[i].u;
+  }
+  if (url && !radioUrlOk(url)) url = null;
+  const a = url || RADIO.el ? radioEl() : null;
+  if (!a) return;
+  if (url !== RADIO.url) {
+    RADIO.url = url;
+    if (url) { a.src = url; a.play().catch(() => {}); }
+    else { a.pause(); a.removeAttribute('src'); a.load(); }
+  } else if (url && a.paused && !a.error) a.play().catch(() => {});
+  // a stream sits around 0.2-0.3 RMS at full volume, far louder than the game: 0.55 of it puts the music under the engine
+  a.volume = clamp(0.55 * radioVol() * (SETTINGS.volume / 100) * lv, 0, 1);
+}
+setInterval(radioStep, 250);
+
+// Settings > Radio (its tab in 290 draws the volume row, then these): the station list (listen, move up, remove) and a
+// search of the Radio Browser directory
+const radEsc = s => String(s || '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
+function radioGroups() {
+  const L = radioList(), on = SETTINGS.radioSt ?? -1;
+  const st = (s, i, btns) => `<div class="rad-st${i === on ? ' on' : ''}"><b>${i < 0 ? '' : i + 1}</b><div><span>${radEsc(s.n)}</span><small>${radEsc(s.g)}</small></div>${btns}</div>`;
+  const hear = (u, i, act) => setButton(`data-rad="${act}:${i}"`, RADIO.preview === u ? 'Stop' : 'Listen', RADIO.preview === u ? ' on' : '');
+  const art = window.claude && typeof window.claude.use === 'function';
+  return (art ? `<p class="set-note" style="color:var(--bad)">The radio needs the internet, which this page blocks. Play at <a href="${PLAY_URL}" target="_blank" rel="noopener">${PLAY_URL}</a> to listen.</p>` : '') +
+    setGroup('Your stations', `<p class="set-note">${kt('{k:radio} steps through them in this order, then off. The one playing is marked.')}</p><div class="rad-list">` +
+      (L.map((s, i) => st(s, i, hear(s.u, i, 'listen') + setButton(`data-rad="up:${i}"${i ? '' : ' disabled'}`, 'Up') + setButton(`data-rad="del:${i}"`, 'Remove'))).join('') || '<p class="set-note">No stations yet: find some below.</p>') + '</div>',
+      setButton('data-rad="reset"', 'Reset')) +
+    setGroup('Find a station', '<p class="set-note">Thousands of stations from around the world, by name, genre or place (from radio-browser.info, a free directory). Listen before you add one: not every station plays.</p>' +
+      `<form class="rad-find" id="radFind"><input type="text" id="radQ" placeholder="jazz, country, Tokyo, BBC…" value="${radEsc(RADIO.q)}" maxlength="60" autocomplete="off"><button type="submit" class="set-btn">${RADIO.busy ? 'Searching…' : 'Search'}</button></form>` +
+      (RADIO.err ? `<p class="set-note" style="color:var(--bad)">${radEsc(RADIO.err)}</p>` : '') +
+      (RADIO.results ? '<div class="rad-list">' + (RADIO.results.map((s, i) => { const have = L.some(x => x.u === s.u);
+        return st(s, -1, hear(s.u, i, 'hear') + setButton(`data-rad="add:${i}"${have ? ' disabled' : ''}`, have ? 'Added' : 'Add')); }).join('') || '<p class="set-note">Nothing found that plays here.</p>') + '</div>' : ''));
+}
+function radioRenderSettings() { if (!$('settings').hidden && SET_TAB === 'radio') { const y = $('setRows').scrollTop; renderSettings(); $('setRows').scrollTop = y; } }
+// A change to the list: make it the player's own copy first, and keep the station that is on the same one
+function radioEdit(fn) {
+  const L = radioList().map(s => Object.assign({}, s)), cur = L[SETTINGS.radioSt ?? -1];
+  fn(L);
+  SETTINGS.radioList = L;
+  SETTINGS.radioSt = cur ? L.indexOf(cur) : -1;
+  saveSettings(); radioRenderSettings();
+}
+async function radioSearch(q) {
+  q = q.trim(); RADIO.q = q; if (!q) return;
+  RADIO.busy = true; RADIO.err = ''; radioRenderSettings();
+  const qs = 'limit=40&hidebroken=true&order=clickcount&reverse=true';
+  let found = null;
+  for (const host of RADIO_HOSTS) {
+    try {
+      // by name and by tag (genre), together
+      const get = p => fetch(`https://${host}/json/stations/search?${p}=${encodeURIComponent(q)}&${qs}`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+      const [a, b] = await Promise.all([get('name'), get('tag')]);
+      found = [...a, ...b]; break;
+    } catch (e) {}
+  }
+  RADIO.busy = false;
+  if (!found) { RADIO.err = "Couldn't reach the station directory. Check your connection and try again."; RADIO.results = null; radioRenderSettings(); return; }
+  const seen = new Set();
+  RADIO.results = found.filter(s => {
+    const u = s.url_resolved || s.url;
+    if (!radioUrlOk(u) || /\.m3u8|\.pls|\.m3u(\?|$)/i.test(u) || !/^(MP3|AAC|AAC\+|OGG)$/i.test(s.codec || '') || seen.has(u)) return false;
+    seen.add(u); return true;
+  }).sort((x, y) => (y.clickcount || 0) - (x.clickcount || 0)).slice(0, 25).map(s => ({
+    n: String(s.name || 'Station').trim().slice(0, 60),
+    g: [s.country, String(s.tags || '').split(',').slice(0, 3).join(', '), s.bitrate ? s.bitrate + ' kbps' : ''].filter(Boolean).join(' · ').slice(0, 90),
+    u: s.url_resolved || s.url
+  }));
+  radioRenderSettings();
+}
+$('settings').addEventListener('click', e => {
+  const b = e.target.closest('[data-rad]'); if (!b) return;
+  const [act, n] = b.dataset.rad.split(':'), i = Number(n), L = radioList();
+  const listen = u => { initAudio(); RADIO.preview = RADIO.preview === u ? null : u; radioStep(); radioRenderSettings(); };
+  if (act === 'listen' && L[i]) listen(L[i].u);
+  else if (act === 'hear' && RADIO.results && RADIO.results[i]) listen(RADIO.results[i].u);
+  else if (act === 'add' && RADIO.results && RADIO.results[i]) radioEdit(L2 => L2.push(Object.assign({}, RADIO.results[i])));
+  else if (act === 'del') radioEdit(L2 => L2.splice(i, 1));
+  else if (act === 'up' && i > 0) radioEdit(L2 => L2.splice(i - 1, 0, L2.splice(i, 1)[0]));
+  else if (act === 'reset') { const cur = L[SETTINGS.radioSt ?? -1]; delete SETTINGS.radioList; const j = cur ? RADIO_PRESETS.findIndex(s => s.u === cur.u) : -1; SETTINGS.radioSt = j; saveSettings(); radioRenderSettings(); }
+});
+$('settings').addEventListener('submit', e => { if (e.target.id !== 'radFind') return; e.preventDefault(); radioSearch($('radQ').value); });
+$('settings').addEventListener('input', e => { if (e.target.id === 'radQ') RADIO.q = e.target.value; });
 /* ---------- Online play: drive together, peer to peer ---------- */
 // No server of our own. One player hosts a room and gets a four-letter code; friends type it in to join. The browsers
 // find each other through PeerJS's free public broker (a WebSocket that only passes the connection offers along, by
@@ -39622,8 +39957,8 @@ function makeField(ev, me) {
 // Where an AI car is in the world, and which way it faces
 function aiPose(ai) {
   if (RX.kind === 'strip') return {x: ai.u, y: ai.lat, h: 0, dx: 1, dy: 0};
-  const p = roadside(((ai.u % RX.L) + RX.L) % RX.L, ai.lat);
-  return {x: p.x, y: p.y, h: Math.atan2(p.dy, p.dx) + (ai.yaw || 0), dx: p.dx, dy: p.dy};
+  const p = routePose(((ai.u % RX.L) + RX.L) % RX.L, ai.lat);   // (smoothed over the road's joints: 145)
+  return {x: p.x, y: p.y, h: Math.atan2(p.dy, p.dx) + (ai.nose || 0) + (ai.yaw || 0), dx: p.dx, dy: p.dy};
 }
 function startEvent(i) {
   EVT = i;
@@ -39893,8 +40228,11 @@ function aiLane(ai, dt) {
     }
     ai.latT = best.c;
   }
-  ai.lat = approach(ai.lat, ai.latT, (1.2 + ai.v * 0.06) * dt);
-  ai.lat = clamp(ai.lat, -half - 0.6, half + 0.6);
+  // easing across: the sideways speed builds and dies away, and the nose points the way the car is really going
+  const most = Math.min(1.2 + ai.v * 0.06, 0.5 + ai.v * 0.35);
+  ai.latV = approach(ai.latV || 0, clamp((ai.latT - ai.lat) * 1.8, -most, most), (3 + ai.v * 0.1) * dt);
+  ai.lat = clamp(ai.lat + ai.latV * dt, -half - 0.6, half + 0.6);
+  ai.nose = Math.atan2(ai.latV, Math.max(ai.v, 4));
 }
 // Racers knocking each other: overlapping footprints along the road are pushed apart, sideways if they are mostly side
 // by side, else the one behind is held back and loses its extra speed (from eventTick, after every racer has moved)
@@ -39905,7 +40243,7 @@ function aiHitEachOther() {
     const penU = (dp.L + dq.L) / 2 - Math.abs(du), penL = dp.w + dq.w - Math.abs(dl);
     if (penU <= 0 || penL <= 0) continue;
     if (penL < penU * 0.5) {   // side by side: shoved apart, a little speed lost to the scrape
-      const s = dl >= 0 ? 1 : -1; p.lat -= s * penL / 2; q.lat += s * penL / 2; p.lv = -s * 0.8; q.lv = s * 0.8; p.v *= 0.99; q.v *= 0.99;
+      const s = dl >= 0 ? 1 : -1; p.lat -= s * penL / 2; q.lat += s * penL / 2; if (p.latV * s > 0) p.latV = 0; if (q.latV * s < 0) q.latV = 0; p.lv = -s * 0.8; q.lv = s * 0.8; p.v *= 0.99; q.v *= 0.99;
     } else {   // nose to tail: the one behind drops back and gives up its extra speed, the one in front is nudged on
       const [back, front] = du >= 0 ? [p, q] : [q, p];
       back.u -= penU; const dv = Math.max(0, back.v - front.v); back.v -= dv * 0.7; front.v += dv * 0.25;

@@ -474,6 +474,12 @@ Two wheels (`409-twowheels.js`): the story's dirt bike ladder, added to `S3_RACE
 two spots of their own in the storage unit (`S3_BIKES`; ask `s3Free(id)`, which counts bikes and cars apart). Rivals' pace is set
 against `racingEnvelope`'s ideal lap: the best one 6-13% off it.
 
+### Radio (`375-radio.js`)
+
+Internet radio in the car: B tunes, Settings > Radio manages the stations and searches radio-browser.info. One `<audio>`
+element on its own 250 ms timer (`radioStep`); it is the one feature that loads anything from outside at run time, and
+only when the player turns it on.
+
 ## Performance
 
 The game has to hold 60 fps on low-end laptops. Time any change to the draw path before and after it: the open world
