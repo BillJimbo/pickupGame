@@ -81,6 +81,20 @@ const SKY_KINDS = {
     cloud: {cover: 0.2, h: 2600, size: 1600, lit: [255, 255, 255], shade: [170, 176, 190], alpha: 0.85, seed: 7},
     ranges: [{shape: 'mesas', base: 0.012, amp: 0.085, R: 3, cut: 0.52, seed: 61, col: [196, 150, 126], bands: true},
       {shape: 'mesas', base: 0.006, amp: 0.06, R: 5, cut: 0.55, seed: 73, col: [150, 88, 62], bands: true}]},
+  // The off-road trails: a pale morning over fir ridges, a hot white-blue desert sky over far dunes, a hazy swamp
+  snowfield: {zen: [30, 90, 184], mid: [104, 160, 216], hor: [218, 230, 240], sunT: 0.6, sun: [255, 254, 246], sunR: 0.012, glow: [255, 250, 232], glowK: 0.55,
+    cloud: {cover: 0.34, h: 2300, size: 1200, lit: [255, 255, 255], shade: [166, 182, 204], alpha: 0.9, seed: 14},
+    ranges: [{shape: 'peaks', base: 0.06, amp: 0.2, R: 2.2, seed: 43, col: [132, 150, 176], snow: 0.09, shadeSide: true}, {shape: 'peaks', base: 0.035, amp: 0.13, R: 3.4, seed: 59, col: [104, 120, 144], snow: 0.06, shadeSide: true},
+      {shape: 'hills', base: 0.02, amp: 0.05, R: 4.6, seed: 61, col: [196, 208, 224], trees: 0.006}]},
+  evergreen: {zen: [84, 128, 176], mid: [158, 186, 206], hor: [214, 224, 218], sunT: 0.5, sun: [255, 250, 230], sunR: 0.012, glow: [255, 244, 214], glowK: 0.5,
+    cloud: {cover: 0.5, h: 1500, size: 1500, lit: [250, 250, 246], shade: [156, 168, 176], alpha: 0.9, seed: 9},
+    ranges: [{shape: 'hills', base: 0.07, amp: 0.12, R: 2.4, seed: 17, col: [142, 162, 166], trees: 0.004}, {shape: 'hills', base: 0.045, amp: 0.07, R: 3.4, seed: 37, col: [88, 114, 104], trees: 0.008}, {shape: 'hills', base: 0.02, amp: 0.045, R: 4.4, seed: 53, col: [54, 78, 58], trees: 0.012}]},
+  desert: {zen: [52, 112, 190], mid: [142, 184, 218], hor: [242, 226, 196], sunT: 0.72, sun: [255, 253, 240], sunR: 0.013, glow: [255, 244, 210], glowK: 0.75,
+    cloud: {cover: 0.07, h: 3600, size: 1900, lit: [255, 253, 246], shade: [206, 198, 190], alpha: 0.6, seed: 10},
+    ranges: [{shape: 'peaks', base: 0.012, amp: 0.05, R: 2.2, seed: 83, col: [186, 166, 158]}, {shape: 'hills', base: 0.012, amp: 0.05, R: 3, seed: 67, col: [228, 194, 144]}, {shape: 'hills', base: 0.004, amp: 0.035, R: 5, seed: 71, col: [212, 174, 122]}]},
+  humid: {zen: [104, 138, 160], mid: [170, 184, 180], hor: [222, 216, 184], sunT: 0.4, sun: [255, 246, 212], sunR: 0.014, glow: [255, 236, 186], glowK: 0.8,
+    cloud: {cover: 0.55, h: 1300, size: 1700, lit: [246, 242, 224], shade: [158, 162, 156], alpha: 0.85, seed: 12},
+    ranges: [{shape: 'hills', base: 0.022, amp: 0.02, R: 5, seed: 91, col: [142, 154, 134], trees: 0.012}, {shape: 'hills', base: 0.012, amp: 0.025, R: 7, seed: 97, col: [88, 102, 74], trees: 0.02}]},
   city: {zen: [4, 6, 15], mid: [14, 18, 42], hor: [110, 62, 66], sunT: 0.22, moonAz: -0.55, moon: true, sun: [228, 231, 238], sunR: 0.014, glow: [150, 170, 230], glowK: 0.2, stars: 500,
     cloud: {cover: 0.3, h: 1800, size: 1300, lit: [96, 64, 76], shade: [22, 20, 36], alpha: 0.65, seed: 8}, skyline: true, ranges: []}
 };
@@ -90,6 +104,7 @@ function skyKindNow() {
   const tod = todNow();
   if ((isTrailMap() || MAP_KIND === 'coyote') && tod === 'day') return 'canyon';
   if (tod !== 'day') return TOD[tod].sky;
+  if (isOffMap()) return OFFROAD[MAP_KIND].sky;
   return isPassMap() ? 'alpine' : isForestMap() ? 'autumn' : 'day';
 }
 const skySunAz = K => SUN_AZ + (K.moonAz || K.sunAz || 0);   // (the morning sun rises across the sky from where it sets)
@@ -305,7 +320,7 @@ function skyBlendNow() {
 }
 // The leading day sky here (for the clock's mixes): the country's strongest by day, or the map's own
 function skyDayHere() {
-  if (MAP_KIND !== 'world') return isTrailMap() || MAP_KIND === 'coyote' ? 'canyon' : isPassMap() ? 'alpine' : isForestMap() ? 'autumn' : 'day';
+  if (MAP_KIND !== 'world') return isTrailMap() || MAP_KIND === 'coyote' ? 'canyon' : isOffMap() ? OFFROAD[MAP_KIND].sky : isPassMap() ? 'alpine' : isForestMap() ? 'autumn' : 'day';
   const Z = worldZones(CAMX, CAMY), F0 = WORLD_SPECS.find(r => r.kind === 'forest').c;
   const fl = Math.max(Z.fl, smooth01(1500, 800, Math.hypot(CAMX - F0[0], CAMY - F0[1])));
   const w = [['autumn', fl], ['alpine', Z.m * (1 - fl)], ['canyon', Z.b]];

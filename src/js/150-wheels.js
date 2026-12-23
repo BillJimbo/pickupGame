@@ -246,15 +246,16 @@ function drawDust() {
   // On loose ground: dust from every wheel, thicker while sliding or spinning; and stones and clods flung back from the
   // driven wheels when they spin or the car slides
   const sliding = S.spin || S.lockF || S.lockR || (S.tireUse || 0) > 0.9 || Math.abs(Math.atan2(S.vy, Math.max(1, Math.abs(S.v)))) > 0.15;
-  const dry = !(S.water > 0.05);   // (a river throws up water, not dust)
+  const OD = isOffMap() ? OFFROAD[MAP_KIND] : null, clods = OD ? OD.clod : ['92,78,60', '120,100,74'];   // (the off-road trails throw up their own ground: snow, sand, mud)
+  const dry = !(S.water > 0.05) && !(OD && (S.offK === 'ice' || S.offK === 'planks'));   // (a river throws up water, not dust)
   if (dry && onDirt() && Math.abs(S.v) > 2 && sliding && DUST.length < 380) for (const side of [-0.95, 0.95]) for (let n = 0; n < 2; n++) if (Math.random() < 0.6) {
     const back = S.spin ? Math.max(4, S.ww - S.v) : Math.abs(S.v) * 0.3;
     DUST.push({x: S.x - c * 1.7 - s * side, y: S.y - s * 1.7 + c * side, z: 0.2,
       vx: -c * back * (0.4 + Math.random() * 0.5) + (Math.random() - 0.5) * 3, vy: -s * back * (0.4 + Math.random() * 0.5) + (Math.random() - 0.5) * 3,
-      vz: 1.5 + Math.random() * 3, life: 1, col: Math.random() < 0.5 ? '92,78,60' : '120,100,74', a: 2.5, sz: 0.04 + Math.random() * 0.06, grav: true});
+      vz: 1.5 + Math.random() * 3, life: 1, col: clods[Math.random() < 0.5 ? 0 : 1], a: 2.5, sz: 0.04 + Math.random() * 0.06, grav: true});
   }
   if (dry && onDirt() && Math.abs(S.v) > 2 && DUST.length < 300) for (const u of [-1.7, 1.5]) for (const v of [-0.95, 0.95]) {
-    if (Math.random() < (sliding ? 0.6 : 0.25)) DUST.push({
+    if (Math.random() < (sliding ? 0.6 : 0.25) * (OD ? OD.dusty : 1)) DUST.push({col: OD ? OD.dust : undefined,
       x: S.x + c * u - s * v + (Math.random() - 0.5) * 0.4, y: S.y + s * u + c * v + (Math.random() - 0.5) * 0.4, z: 0.15,
       vx: (Math.random() - 0.5) * 1.2, vy: (Math.random() - 0.5) * 1.2, vz: 0.8 + Math.random() * 1.2, life: 1
     });
@@ -716,7 +717,7 @@ function drawTerrain() {
   const snow = snowing(), wet = S.rain && !SHOWCASE && !snow ? 1 - 0.28 * S.rain : 1;   // wet ground is darker; snow is not
   const pass = !SHOWCASE && isPassMap();   // the mountain pass has its own ground and road colors
   const forest = !SHOWCASE && isFallMap();   // the forest stage and Old Notch Road: a floor of fallen leaves
-  const nightG = isNightMap(), trailG = isTrailMap();
+  const nightG = isNightMap(), trailG = isTrailMap(), offG = isOffMap();
   for (let x = -VIEW_PAD; x < VW + VIEW_PAD; x += step) {   // (past the screen's sides while the cockpit view is rolled)
     const k = (x + 2 - VW / 2) / F;              // lateral ratio for this column
     let top = VH + VIEW_PAD;
@@ -734,7 +735,7 @@ function drawTerrain() {
         const n = Math.hypot(gx, gy, 1);
         const dot = Math.max(0, (-gx * SD[0] - gy * SD[1] + SD[2]) / n);
         const sf = surfaceAt(wx, wy), b = (0.45 + 0.6 * dot) * wet;
-        const base = MAP_KIND === 'world' ? worldGroundRgb(wx, wy, sf) : trailG ? trailGround(wx, wy, sf) : nightG ? nightGround(wx, wy, sf) : forest && sf === 0 ? forestFloor(wx, wy) : snow ? SNOW_PAL[sf] || SNOW_PAL[0] : pass ? (sf === 0 ? alpineGround(g, wx, wy) : PASS_PAL[sf] || TERRAIN_PAL[sf]) : TERRAIN_PAL[sf];
+        const base = MAP_KIND === 'world' ? worldGroundRgb(wx, wy, sf) : trailG ? trailGround(wx, wy, sf) : offG ? offGround(wx, wy) : nightG ? nightGround(wx, wy, sf) : forest && sf === 0 ? forestFloor(wx, wy) : snow ? SNOW_PAL[sf] || SNOW_PAL[0] : pass ? (sf === 0 ? alpineGround(g, wx, wy) : PASS_PAL[sf] || TERRAIN_PAL[sf]) : TERRAIN_PAL[sf];
         ctx.fillStyle = `rgb(${base[0] * b | 0},${base[1] * b | 0},${base[2] * b | 0})`;
         ctx.fillRect(x, Math.floor(y), step, Math.ceil(top - y) + 1);
         top = y;

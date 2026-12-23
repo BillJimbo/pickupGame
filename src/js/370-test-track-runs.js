@@ -8,9 +8,10 @@
 const wxNow = () => !TT_RAIN ? 'dry' : TT_SNOW ? 'snow' : 'rain';
 let TT_LAPS = 1, TT_MODE = 'free', TT_RAIN = false, TT_SNOW = false, TT_TIME = 'day', GHOST = null, GHOST_RACE = false, TT_USED = null, LAST_RUN = null;
 const GHOST_DT = 0.05;
-const LOOP_MAPS = ['circuit', 'short', 'plot', 'dirt', 'mx', 'coyote', 'rally', 'forest', 'notch', 'oval', 'airfield', 'pass', 'night', 'trail'];   // tracks for timed runs (Old Notch Road is point to point)
+const LOOP_MAPS = ['circuit', 'short', 'plot', 'dirt', 'mx', 'coyote', 'rally', 'forest', 'notch', 'oval', 'airfield', 'pass', 'night', 'trail', ...Object.keys(OFFROAD)];   // tracks for timed runs (Old Notch Road is point to point)
 const RACE_MAPS = LOOP_MAPS.filter(m => !OPEN_MAPS.includes(m));   // races with other cars need a loop
 const MAP_NAMES = {circuit: 'Circuit', short: 'Club circuit', plot: 'Parking lot', dirt: 'Dirt course', mx: 'Motocross track', coyote: 'Coyote Hills bike park', rally: 'Rally stage', forest: 'Forest stage', oval: 'Speedway', airfield: 'Airfield', pass: 'Mountain pass', night: 'Midnight City', freeway: 'Freeway', trail: 'Boulder Canyon'};
+for (const k in OFFROAD) MAP_NAMES[k] = OFFROAD[k].name;
 const ttRunOn = () => TT_MODE === 'street' || (TT_MODE === 'timed' && LOOP_MAPS.includes(TT_MAP));
 function ttRunEvent() {
   if (MP_RACE) return {id: 'mprace', mp: true, map: MP_RACE.map, laps: MP_RACE.laps, prize: 0, rain: MP_RACE.rain, tod: MP_RACE.tod, name: 'Online race', series: {name: 'Multiplayer', solo: true}};

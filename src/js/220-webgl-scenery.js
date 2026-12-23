@@ -271,6 +271,7 @@ function glsBuild(snow, low) {
   if (isOvalMap()) glsStadium(B, low);
   if (isNightMap()) glsNight(B, low);
   if (isTrailMap()) glsTrail(B);
+  if (isOffMap()) glsOff(B);
   // The towns reuse their own box drawing: drawBox and drawBoxNow hand their boxes to the builder while GLS_REC is set
   GLS_REC = B.box;
   if (MAP_KIND === 'suburb') suburbBake(B, low);
@@ -706,6 +707,7 @@ function draw(dt) {
   if (MAP_KIND === 'city' && !SHOWCASE) citySignalItems(items, dist);   // the traffic lights change, so they are drawn each frame
   if (isNightMap()) addNightItems(items, dist, glS);
   if (isTrailMap()) addTrailItems(items, dist, glS);
+  if (isOffMap()) addOffItems(items, dist, glS);
   const treeFar = LOWG() ? 150 : 260, cfx = Math.cos(CAMYAW), cfy = Math.sin(CAMYAW);
   if (!glS) for (const b of S.city) {
     if ((b.cx - CAMX) * cfx + (b.cy - CAMY) * cfy < -8) continue;   // behind the camera: never on screen

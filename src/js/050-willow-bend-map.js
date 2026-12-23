@@ -67,16 +67,16 @@ function setMap(kind) {
   if (kind === 'world') { worldEnter(); return; }
   MAP_KIND = kind;
   ROUTE_OPEN = OPEN_MAPS.includes(kind);
-  CFG.RW = kind === 'notch' || kind === 'notchR' ? 3.3 : kind === 'trail' ? 3.4 : isMxMap(kind) ? MX_RW : kind === 'night' || kind === 'nightR' || kind === 'freeway' || kind === 'freewayR' ? 7.5 : kind === 'forest' || kind === 'forestR' ? 3.6 : kind === 'suburb' || kind === 'willow' || kind === 'rally' || kind === 'rallyR' || kind === 'pass' || kind === 'passR' ? 4 : isFlatMap(kind) ? 6 : 5;   // narrow streets and mountain roads, a wide speedway and airfield
+  CFG.RW = kind === 'notch' || kind === 'notchR' ? 3.3 : kind === 'trail' ? 3.4 : isOffMap(kind) ? OFFROAD[kind].rw : isMxMap(kind) ? MX_RW : kind === 'night' || kind === 'nightR' || kind === 'freeway' || kind === 'freewayR' ? 7.5 : kind === 'forest' || kind === 'forestR' ? 3.6 : kind === 'suburb' || kind === 'willow' || kind === 'rally' || kind === 'rallyR' || kind === 'pass' || kind === 'passR' ? 4 : isFlatMap(kind) ? 6 : 5;   // narrow streets and mountain roads, a wide speedway and airfield
   if (isNightCity()) useNightLayout(kind === 'freeway' || kind === 'freewayR');
   if (kind === 'suburb' || kind === 'city' || kind === 'willow') buildNetwork(kind === 'city' ? CITY_SEGS : kind === 'willow' ? WB_SEGS : SUBURB_SEGS);
-  else buildRoute(kind === 'notch' ? NOTCH_ROUTE : kind === 'notchR' ? NOTCH_ROUTE.slice().reverse() : kind === 'trail' ? TRAIL_ROUTE : isMxMap(kind) ? MX_TRACKS[kind].route : kind === 'night' || kind === 'freeway' ? NIGHT_ROUTE : kind === 'nightR' || kind === 'freewayR' ? reversed(NIGHT_ROUTE) : kind === 'lot' ? LOT_ROUTE : kind === 'strip' ? STRIP_ROUTE
+  else buildRoute(kind === 'notch' ? NOTCH_ROUTE : kind === 'notchR' ? NOTCH_ROUTE.slice().reverse() : kind === 'trail' ? TRAIL_ROUTE : isOffMap(kind) ? OFFROAD[kind].route : isMxMap(kind) ? MX_TRACKS[kind].route : kind === 'night' || kind === 'freeway' ? NIGHT_ROUTE : kind === 'nightR' || kind === 'freewayR' ? reversed(NIGHT_ROUTE) : kind === 'lot' ? LOT_ROUTE : kind === 'strip' ? STRIP_ROUTE
     : kind === 'circuitR' ? reversed(CIRCUIT_ROUTE) : kind === 'short' ? SHORT_ROUTE : kind === 'shortR' ? reversed(SHORT_ROUTE)
     : kind === 'plot' ? PLOT_ROUTE : kind === 'plotR' ? reversed(PLOT_ROUTE) : kind === 'dirt' ? DIRT_ROUTE : kind === 'rally' ? RALLY_ROUTE : kind === 'rallyR' ? reversed(RALLY_ROUTE) : kind === 'forest' ? FOREST_ROUTE : kind === 'forestR' ? reversed(FOREST_ROUTE) : kind === 'oval' ? OVAL_ROUTE : kind === 'ovalR' ? reversed(OVAL_ROUTE)
     : kind === 'airfield' ? AIRFIELD_ROUTE : kind === 'pass' ? PASS_ROUTE : kind === 'passR' ? reversed(PASS_ROUTE) : CIRCUIT_ROUTE);
-  DIRT_BALES.length = 0; if (isDirtMap(kind) && kind !== 'forest' && kind !== 'forestR' && kind !== 'trail') placeBales();   // (the forest stage has a crowd instead)
-  FANS = null; AIRF_CONES = null; NIGHT = null; NIGHT_RT = null; NIGHT_H = null; TRAIL_D = null; NOTCH_RAILS = null;
-  CFG.offMax = kind === 'lot' || isPlot() ? 200 : 40;   // the lot is open pavement, so it is not bogged down near the lines
+  DIRT_BALES.length = 0; if (isDirtMap(kind) && kind !== 'forest' && kind !== 'forestR' && kind !== 'trail' && !isOffMap(kind)) placeBales();   // (the forest stage has a crowd instead)
+  FANS = null; AIRF_CONES = null; NIGHT = null; NIGHT_RT = null; NIGHT_H = null; TRAIL_D = null; OFF_D = null; NOTCH_RAILS = null;
+  CFG.offMax = kind === 'lot' || isPlot() ? 200 : OFFROAD[kind] && OFFROAD[kind].open ? 1e9 : 40;   // (the dunes are open country) the lot is open pavement, so it is not bogged down near the lines
   RM.d = null;
 }
 
@@ -96,6 +96,7 @@ function elevKind(K, x, y) {
   if (K === 'notch' || K === 'notchR') return notchElev(x, y);   // a valley road between wooded hillsides (see notchHeights)
   if (K === 'pass' || K === 'passR') return 2.6 * (9 * Math.sin(x / 170 + 0.6) * Math.cos(y / 150) + 5 * Math.sin(x / 70 - y / 90 + 1.7));   // the mountains
   if (K === 'trail') return trailElev(x, y);
+  if (OFFROAD[K]) return offElev(x, y, K);   // the off-road trails (046)
   if (MX_TRACKS[K]) return mxElev(x, y, K);   // Quarry Hill's and Coyote Hills' jumps and berms (045)
   if (K === 'night' || K === 'nightR' || K === 'freeway' || K === 'freewayR') return nightElev(x, y);   // flat but for the raised highway
   if (K === 'city') return 0;   // downtown is flat
@@ -241,6 +242,7 @@ function makeCity() {
   const club = MAP_KIND === 'short' || MAP_KIND === 'shortR', lotMap = isPlot(), dirt = isDirt() || isFlatMap(MAP_KIND) || MAP_KIND === 'pass' || MAP_KIND === 'passR';
   if (woods) return makeWoods();   // (dirt: placed round the map's own extent)
   if (isNotchMap()) return makeNotchWoods();
+  if (isOffMap()) return offWoods();   // (175)
   // the dirt maps: a box 200 m round the course's own extent
   const ext = dirt ? ROUTE.reduce((e, [x, y]) => [Math.min(e[0], x), Math.min(e[1], y), Math.max(e[2], x), Math.max(e[3], y)], [1e9, 1e9, -1e9, -1e9]) : null;
   const bx0 = dirt ? ext[0] - 200 : lotMap ? -220 : club ? -720 : -700, bw = dirt ? ext[2] - ext[0] + 400 : lotMap ? 800 : club ? 960 : 1400;

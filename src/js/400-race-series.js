@@ -200,7 +200,7 @@ for (const se of SERIES) {
 const EVENTS = SERIES.flatMap(se => se.events.map(ev => Object.assign({series: se}, ev)));
 const mapLabel = ev => (ev.rain ? (isSnowEv(ev) ? 'In the snow: ' : 'In the rain: ') : '') + mapLabelDry(ev);
 const mapLabelDry = ev => ev.map === 'strip' ? (ev.dist === HALF ? 'Drag strip, a half mile' : 'Drag strip, a quarter mile')
-  : `${{circuit: 'Circuit', circuitR: 'Circuit, reversed', short: 'Club circuit', shortR: 'Club circuit, reversed', plot: 'Parking lot autocross', plotR: 'Parking lot autocross, reversed', dirt: 'Dirt scramble course', rally: 'Gravel rally stage', rallyR: 'Gravel rally stage, reversed', forest: 'Autumn forest stage', forestR: 'Autumn forest stage, reversed', notch: 'Old Notch Road, start to finish', notchR: 'Old Notch Road, finish to start', oval: 'Speedway oval', ovalR: 'Speedway oval, reversed', airfield: 'Airfield circuit', pass: 'Mountain pass', passR: 'Mountain pass, reversed', night: 'Midnight City', nightR: 'Midnight City, reversed', trail: 'Boulder Canyon rock trail'}[ev.map]}, ${ev.laps} ${ev.laps === 1 ? 'lap' : 'laps'}`;
+  : `${{circuit: 'Circuit', circuitR: 'Circuit, reversed', short: 'Club circuit', shortR: 'Club circuit, reversed', plot: 'Parking lot autocross', plotR: 'Parking lot autocross, reversed', dirt: 'Dirt scramble course', rally: 'Gravel rally stage', rallyR: 'Gravel rally stage, reversed', forest: 'Autumn forest stage', forestR: 'Autumn forest stage, reversed', notch: 'Old Notch Road, start to finish', notchR: 'Old Notch Road, finish to start', oval: 'Speedway oval', ovalR: 'Speedway oval, reversed', airfield: 'Airfield circuit', pass: 'Mountain pass', passR: 'Mountain pass, reversed', night: 'Midnight City', nightR: 'Midnight City, reversed', trail: 'Boulder Canyon rock trail'}[ev.map] || (OFFROAD[ev.map] ? OFFROAD[ev.map].label : ev.map)}, ${ev.laps} ${ev.laps === 1 ? 'lap' : 'laps'}`;
 // Prize shares for 1st, 2nd and 3rd. A drag race is one on one, so second there is just the loser: a small consolation.
 const PAY = [1, 0.5, 0.3];
 const payFor = (ev, place) => (ev.map === 'strip' ? [1, 0.15] : PAY)[place - 1] || 0;
@@ -470,6 +470,7 @@ function aiStep(ai, dt) {
     vAllow = Math.min(vAllow, Math.sqrt(vc * vc + 2 * ai.brk * d));
   }
   const nightMap = isNightMap();
+  if (hasBlocks()) vAllow = Math.min(vAllow, aiTrail(ai));   // (the off-road trails: what stands in the road, bogs, ice)
   let a = Math.min(ai.P * (nightMap ? nightBand(ai) : 1) / (ai.kg * Math.max(v, 3)), ai.trac) - (0.15 + (ai.soft || 0) + 0.00035 * (ai.drag || 1) * v * v) - 9.81 * gradeAhead(pose.x, pose.y, pose.h);
   if (ai.vTop && v > ai.vTop) a = Math.min(a, 0);
   if (v > vAllow) a = -Math.min(ai.brk, (v - vAllow) * 3 + 1); else if (v > vAllow - 0.5) a = Math.min(a, 0);
@@ -537,6 +538,10 @@ function aiLane(ai, dt) {
   if (ai.laneT <= 0) {
     ai.laneT = 0.15;
     const bodies = raceBodies(), cands = [ai.lat, ai.lane, -half, -half / 2, 0, half / 2, half];
+    if (hasBlocks()) for (const [m, b] of blocksAhead(ai.u, 60)) {   // rocks and trees standing in the road: like stopped cars, and just past either side of one is a line worth trying
+      bodies.push({o: null, u: ai.u + m, lat: b.lat, v: 0, L: b.L, w: b.w});
+      const e = d.w + b.w + 0.42; cands.push(b.lat - e, b.lat + e);
+    }
     let best = null;
     for (const c0 of cands) {
       const c = clamp(c0, -half, half);

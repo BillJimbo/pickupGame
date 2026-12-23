@@ -11,7 +11,7 @@
 const GLT = {ok: null, gl: null, cv: null, prog: null, tiles: new Map(), key: '', idx: null, pad: 0, w: 0, h: 0, frame: 0};
 const GLT_T = 64, GLT_G = 32, GLT_N = 128, GLT_FAR = 240, GLT_RING = 160;
 // (Boulder Canyon sees much further: its hills were cut off short against the sky. Low graphics: 70% as far)
-const glFar = () => (isTrailMap() ? 460 : GLT_FAR) * (LOWG() ? 0.7 : 1);
+const glFar = () => (isTrailMap() ? 460 : isOffMap() ? OFFROAD[MAP_KIND].far : GLT_FAR) * (LOWG() ? 0.7 : 1);
 // Ground detail (2026-12-10). Each tile carries a second little texture (aux) beside its colors: the distance from each
 // texel to the road's center line (R, signed, with G marking the texels near the road where it was worked out), and how
 // much it is shaded (A: tree shadows and creases in the ground). On the single-road
@@ -27,6 +27,7 @@ const DET_K = {0: 1, 1: 0.45, 2: 0.5, 3: 0.12, 4: 0.12, 5: 0.12, 6: 0.85, 7: 0.9
 function groundFillRgb() {
   if (SHOWCASE) return [63, 91, 44];
   if (isTrailMap()) return [143, 106, 72];
+  if (isOffMap()) return snowing() ? [196, 200, 206] : OFFROAD[MAP_KIND].fill;
   if (isNightMap()) return [13, 14, 20];
   if (snowing()) return [196, 200, 206];
   if (isPassMap()) return [93, 100, 80];
@@ -203,6 +204,7 @@ function groundRgb(wx, wy, flags, sfo) {
   if (MAP_KIND === 'world') return worldGroundRgb(wx, wy, sfo);
   const sf = sfo ?? surfaceAt(wx, wy);
   if (isTrailMap()) return trailGround(wx, wy, sf);
+  if (isOffMap()) { const c = offGround(wx, wy); return flags.snow && MAP_KIND !== 'frost' && !(offElev(wx, wy) < OFFROAD[MAP_KIND].zw) ? mix3(c, [228, 234, 242], Math.abs(OL.o) < CFG.RW ? 0.45 : 0.8) : c; }   // (snowed on: the track shows through)
   if (isNightMap()) return nightGround(wx, wy, sf);
   if (isNightCity()) return nightDayGround(wx, wy, sf);   // (in the open world, 185)
   if (flags.forest && sf === 0) return forestFloor(wx, wy);
@@ -273,7 +275,7 @@ function* glBakeTileGen(tx, ty, flags) {
   const WB = ow ? glWorldBlocks(x0, y0, T) : null;   // (the open world's roads near this tile, for sharp lines: 360)
   // (and their signed offsets in 16 bits, R high and G low, 0.5 mm a step: 8 bits made the lines wobble up close)
   const aux2 = WB ? new Uint8Array(N * N * 4).fill(128) : null;
-  const variety = !flags.snow && !isNightMap() && !isTrailMap();
+  const variety = !flags.snow && !isNightMap() && !isTrailMap() && !isOffMap();
   const bank = flags.pass ? [122, 116, 104] : flags.forest ? [98, 74, 48] : [126, 104, 76];
   const shade = new Float32Array(N * N).fill(1);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
@@ -317,7 +319,7 @@ function* glBakeTileGen(tx, ty, flags) {
     }
     const ao = variety ? grid(aoA, i * G / N, j * G / N) : 1;   // (the creases go in the color; A keeps only the tree shadows, which real shadows replace near the camera)
     px[o] = Math.min(255, c[0] * ao); px[o + 1] = Math.min(255, c[1] * ao); px[o + 2] = Math.min(255, c[2] * ao);
-    px[o + 3] = Math.round(255 * (flags.snow ? 0.3 : isNightMap() ? 0.35 : DET_K[ground] ?? 0.8));
+    px[o + 3] = Math.round(255 * (isOffMap() ? offDetail() : flags.snow ? 0.3 : isNightMap() ? 0.35 : DET_K[ground] ?? 0.8));
     aux[(j * N + i) * 4] = dCode; aux[(j * N + i) * 4 + 1] = near;
   }
   // Tree shadows: soft discs, dappled under the broadleaf trees, darker where crowns overlap

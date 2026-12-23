@@ -108,7 +108,7 @@ function trailGround(x, y, sf) {
 }
 // A boulder: stacked rings of lumpy sides, lit by the sun, sunk a little into the ground. Kept as polygons for either renderer.
 function trailRockPolys(R, rnd, low) {
-  const n = low ? 5 : 7, base = trailElev(R.x, R.y) - 0.5, rings = [[0, 1], [0.3, 1.02], [0.62, 0.84], [0.86, 0.52], [1, 0.16]], rad = Array.from({length: n}, () => 0.82 + rnd() * 0.36);
+  const n = low ? 5 : 7, base = (isOffMap() ? offElev(R.x, R.y) : trailElev(R.x, R.y)) - 0.5, rings = [[0, 1], [0.3, 1.02], [0.62, 0.84], [0.86, 0.52], [1, 0.16]], rad = Array.from({length: n}, () => 0.82 + rnd() * 0.36);
   const P = (k, i) => { const a = R.rot + i / n * 6.2832, q = rings[k][1] * R.r * rad[(i + k) % n]; return [R.x + Math.cos(a) * q, R.y + Math.sin(a) * q, base + rings[k][0] * (R.h + 0.5)]; };
   const out = [], rgb = R.rgb;
   for (let k = 0; k < rings.length - 1; k++) for (let i = 0; i < n; i++) {
@@ -121,7 +121,7 @@ function trailRockPolys(R, rnd, low) {
 const TRAIL_ROCKS_RGB = [[150, 96, 68], [128, 84, 62], [166, 122, 86], [112, 92, 80], [140, 104, 84]];
 function trailData() {
   if (TRAIL_D) return TRAIL_D;
-  const H = TRAIL_H || (TRAIL_H = trailHeights()), rnd = seeded(4242), L = ROUTE_LEN, W = TRAIL_RW, rocks = [], stakes = [], water = [], grid = new Map(), low = LOWG();
+  const H = TRAIL_H || (TRAIL_H = trailHeights()), rnd = seeded(4242), L = ROUTE_LEN, W = TRAIL_RW, rocks = [], stakes = [], water = [], grid = new Map(), road = [], low = LOWG();
   const onLedge = u => H.steps.concat(H.jumps).some(([a, b]) => { const m = ((u - a) % L + L) % L; return m < ((b - a + L) % L) + 8 || m > L - 8; });
   const inWater = u => { const p = pointAt(((u % L) + L) % L); return trailElev(p.x, p.y) < TRAIL_ZW + 0.05; };
   const add = (x, y, r, h) => {
@@ -132,7 +132,7 @@ function trailData() {
     for (let a = -c; a <= c; a++) for (let b = -c; b <= c; b++) { const k = (Math.floor(x / 16) + a) + ',' + (Math.floor(y / 16) + b); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(R); }
     return R;
   };
-  const at = (u, o, r, h) => { const p = roadside(((u % L) + L) % L, o); return add(p.x, p.y, r, h); };
+  const at = (u, o, r, h) => { const p = roadside(((u % L) + L) % L, o); road.push({u: ((u % L) + L) % L, lat: o, w: r, L: r * 2}); return add(p.x, p.y, r, h); };   // (road: what stands in it, for the racers: 175)
   // The ones in the way. Every so often: one giant from a side leaving a gap, a slalom of two from opposite sides, or a
   // narrows with a rock each side. The gap is never under 3.2 m. None on a ledge, nor just past the start.
   let side = 1, kind = 0;
@@ -182,7 +182,7 @@ function trailData() {
       water.push({x: a[0] + dx * (t0 + t1) / 2, y: a[1] + dy * (t0 + t1) / 2, dx, dy, w, pts: [Q(t0, -w), Q(t1, -w), Q(t1, w), Q(t0, w)]});
     }
   }
-  TRAIL_D = {rocks, stakes, water, grid, crossings: crossed.length};
+  TRAIL_D = {rocks, stakes, water, grid, road, crossings: crossed.length};
   return TRAIL_D;
 }
 // How deep a car can wade before water reaches its intake. A snorkel (a car's own wade figure) goes far deeper.
@@ -256,7 +256,7 @@ function trailRocks(D) {
       if (vn < 0) {
         vx -= 1.2 * vn * nx; vy -= 1.2 * vn * ny;
         S.r += clamp(end * (nx * s - ny * c) * vn * 0.12, -1.5, 1.5);
-        if (vn < -1.5) { sfx('clunk'); damageBody(-vn * 0.5, nx, ny, -vn, 'rock', end); if (vn < -7) log('Into the rocks!', 'bad'); }
+        if (vn < -1.5) { sfx('clunk'); damageBody(-vn * 0.5, nx, ny, -vn, R.msg && R.r < 1.6 ? 'post' : 'rock', end); if (vn < -7) log(R.msg || 'Into the rocks!', 'bad'); }
       }
       S.v = vx * c + vy * s; S.vy = -vx * s + vy * c; S.ww = S.v;
     }

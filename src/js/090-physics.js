@@ -86,12 +86,12 @@ const tempFrac = () => S.temp <= 90 ? clamp(0.5 * (S.temp - 40) / 50, 0, 0.5) : 
 const idleLump = () => { const P = SOUND[CFG.engineKey] || SOUND[CFG.body] || SOUND.pickup; return P.lope || 0; };
 // Off the road (grass and dirt; not the open driving-school lot or the parking lot) the tires keep only part of their
 // grip (CFG.dirtGrip, better with dirt tires), for traction, cornering and braking alike
-const surfGrip = () => (onDirt() ? (CFG.dirtGrip || 0.62) * (CFG.suspDirt || 1) : 1) * tireGrip() * (S.water > 0.1 ? 0.8 : 1);   // stiff suspension skips over rough ground
+const surfGrip = () => (onDirt() ? (CFG.dirtGrip || 0.62) * (CFG.suspDirt || 1) : 1) * (MAP_KIND === 'frost' ? 1 / (CFG.dirtGrip || 0.62) : tireGrip()) * (S.water > 0.1 ? 0.8 : 1) * (isOffMap() ? offGrip() : 1);   // stiff suspension skips over rough ground
 // What the tires have left: worn tread loses up to 10% of the grip in the dry. In the rain (S.rain) grip falls to the
 // compound's wet figure (CFG.wetGrip), and worn tread clears much less water: a bald tire keeps 60% of that.
 // Snow: the Test Track's and open world's Snow weather on any map (S.snow), or rain up on the mountain pass
-const snowing = () => !!S.rain && !SHOWCASE && (!!S.snow || MAP_KIND === 'pass' || MAP_KIND === 'passR');
-const isSnowEv = ev => !!ev.rain && (!!ev.snow || ev.map === 'pass' || ev.map === 'passR');
+const snowing = () => !!S.rain && !SHOWCASE && (!!S.snow || MAP_KIND === 'pass' || MAP_KIND === 'passR' || MAP_KIND === 'frost');
+const isSnowEv = ev => !!ev.rain && (!!ev.snow || ev.map === 'pass' || ev.map === 'passR' || ev.map === 'frost');
 function tireGrip() {
   const t = clamp((S.tread ?? 100) / 100, 0, 1), dry = 0.9 + 0.1 * t, r = S.rain || 0;
   const wetG = snowing() ? CFG.snowGrip || 0.38 : CFG.wetGrip || 0.74;   // up on the mountain pass it falls as snow: each tire has its own snow figure
@@ -425,7 +425,7 @@ function landed(hit) {
   if (hit > 2) { sfx('clunk'); if (AU) burst(0.16, 95, 0.7, Math.min(1.1, hit * 0.1), 'lowpass'); }
   if (hit > (CFG.dirtBike ? 12 : 9)) { damageBody((hit - 9) * 1.2); if (hit > 12) log('Hard landing!', 'bad'); }
   if (isTrailMap() && TRAIL_ZW - elev(S.x, S.y) > 0.05) { S.inWater = true; bigSplash(clamp(hit / 8, 0.35, 1), TRAIL_ZW - elev(S.x, S.y)); }   // down into a river
-  else if (onDirt() && hit > 1.5 && !SHOWCASE) for (let k = 0; k < Math.min(24, hit * 3); k++) { const a = Math.random() * 6.28; DUST.push({x: S.x + Math.cos(a) * 1.4, y: S.y + Math.sin(a) * 1.4, z: 0.15, vx: Math.cos(a) * (1 + Math.random() * 3), vy: Math.sin(a) * (1 + Math.random() * 3), vz: 0.5 + Math.random() * 1.5, life: 1}); }
+  else if (onDirt() && hit > 1.5 && !SHOWCASE) for (let k = 0; k < Math.min(24, hit * 3); k++) { const a = Math.random() * 6.28; DUST.push({col: isOffMap() ? OFFROAD[MAP_KIND].dust : undefined, x: S.x + Math.cos(a) * 1.4, y: S.y + Math.sin(a) * 1.4, z: 0.15, vx: Math.cos(a) * (1 + Math.random() * 3), vy: Math.sin(a) * (1 + Math.random() * 3), vz: 0.5 + Math.random() * 1.5, life: 1}); }
   if (CFG.trikeTips && (CFG.dirtBike ? hit > 12.5 || (hit > 8 && Math.abs(S.vy) > 2.5) : hit > 10 || (hit > 6 && Math.abs(S.vy) > 1.5))) startTip(S.vy < 0 ? -1 : 1);   // a three-wheeler lands badly
 }
 // The body on its springs: stiffer with sport suspension, softer and longer on a car with its own CFG.travel
@@ -512,6 +512,7 @@ function physics(dt) {
   S.t += dt;
   if (CFG.lowRange) lowRangeStep();
   if (isTrailMap() && !S.finished) trailStep(dt);
+  if (isOffMap() && !S.finished) offStep(dt);   // the off-road trails' surfaces, water and obstacles (175)
   carLiftStep(dt);
   trikeStep(dt);
   // On the banked speedway: the slope across the car (tan of its angle, + when the ground rises to the right) pulls it down
@@ -859,7 +860,7 @@ function physics(dt) {
   if (S.ww - S.v > 4 && !S.spin && !air && !CFG.horse) { S.spin = true; log('Wheelspin. Ease off the throttle.', 'warn'); }
   else if (S.ww - S.v < 1) S.spin = false;
   const rolling = S.ball ? 0.05 + 0.0004 * S.v * S.v + (onDirt() && !air ? 0.3 : 0) + (S.water && !air ? S.water * (2.4 + 0.05 * S.v * S.v) : 0)   // (Boom's ball rolls almost freely)
-    : 0.15 + 0.00035 * (CFG.dragMul || 1) * FX.drag * (S.trailerKg ? CFG.mass * 1.35 / (CFG.mass + S.trailerKg) : 1) * S.v * S.v + (onDirt() && !air ? (CFG.dirtDrag ?? 1.2) : 0) + (S.water && !air ? S.water * (2.4 + 0.05 * S.v * S.v) : 0);   // (dragMul: slippery or brick-shaped; water drags hard, and harder the faster you push through it)
+    : 0.15 + 0.00035 * (CFG.dragMul || 1) * FX.drag * (S.trailerKg ? CFG.mass * 1.35 / (CFG.mass + S.trailerKg) : 1) * S.v * S.v + (onDirt() && !air ? Math.max(0.1, (CFG.dirtDrag ?? 1.2) + (isOffMap() ? offDrag() : 0)) : 0) + (S.water && !air ? S.water * (2.4 + 0.05 * S.v * S.v) : 0);   // (dragMul: slippery or brick-shaped; water drags hard, and harder the faster you push through it)
   // The brakes stop the car as hard as the tires let them (brakeBase: 88% of their grip), so grippier tires or stiffer
   // suspension stop it shorter and worse ones (dirt tread on pavement) longer
   const brakeDec = S.brake * brakeBase() * (1 - 0.45 * S.fade) * Math.min(1, SG + 0.1) * FX.brake * (CFG.horse ? 0.45 : 1) * (CFG.brakeMul || 1) * (S.trailerKg ? 0.85 : 1)
