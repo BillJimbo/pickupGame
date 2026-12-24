@@ -316,7 +316,7 @@ function s3MiniMarks(x0, y0, size, k) {
 }
 function s3BigMarks(Pf) {
   const PS = s3PadsOf(); if (!PS || !SM3.on) return;
-  ctx.font = '600 12px system-ui, sans-serif'; ctx.textAlign = 'left';
+  ctx.font = `600 ${touchOn() ? 9 : 12}px system-ui, sans-serif`; ctx.textAlign = 'left';
   s3VenueBig(Pf);   // the race venues
   for (const P of PS) { const [x, y] = Pf(P.cx, P.cy); s3Mark(x, y, P, 7); ctx.fillStyle = '#fff4d8'; ctx.fillText(P.name, x + 10, y + 4); }
   s3PizzaBig(Pf); s3GoalBig(Pf);
@@ -335,15 +335,18 @@ function s3Mark(x, y, P, r) {
 function s3Hud() {
   if (!SM3.on) return;
   const P = s3ZoneHere(), F = s3AtVenue(), G = !F && s3AtGinos();
-  const t = WK.on ? wkPrompt() : G ? (Math.abs(S.v) < 1.5 ? kt("{k:enter}: Gino's order board") : "Stop in the box for Gino's orders") : F ? (Math.abs(S.v) < 1.5 ? kt('{k:enter}: race entries') : 'Stop at the tent to enter a race') : P ? (Math.abs(S.v) < 1.5 ? kt(`{k:enter}: ${P.id === 'storage' ? 'park in your unit' : 'go inside ' + P.name}`) : 'Stop in the box to go inside') : null;
+  let t = WK.on ? wkPrompt() : G ? (Math.abs(S.v) < 1.5 ? kt("{k:enter}: Gino's order board") : "Stop in the box for Gino's orders") : F ? (Math.abs(S.v) < 1.5 ? kt('{k:enter}: race entries') : 'Stop at the tent to enter a race') : P ? (Math.abs(S.v) < 1.5 ? kt(`{k:enter}: ${P.id === 'storage' ? 'park in your unit' : 'go inside ' + P.name}`) : 'Stop in the box to go inside') : null;
+  if (t && touchOn() && /^\w+: /.test(t)) t = null;   // (a button says it on a phone)
   ctx.save(); ctx.textAlign = 'center'; ctx.font = '600 20px "Barlow Condensed", system-ui, sans-serif';
   if (t) { const w = ctx.measureText(t).width + 36; ctx.fillStyle = 'rgba(12,14,16,0.72)'; ctx.fillRect(VW / 2 - w / 2, VH * 0.24 - 18, w, 36); ctx.fillStyle = '#ffe48a'; ctx.fillText(t, VW / 2, VH * 0.24 + 7); }
   // money, day and the way home, under the minimap
-  const size = Math.min(200, VW * 0.22), s = `${fmt$(CAREER.money)}  ·  day ${CAREER.day}  ·  ${s3TimeText()}`, h = 'Backspace: back to your unit';
+  const {size, x0} = mapBox(200, 0.22), xr = x0 + size, s = `${fmt$(CAREER.money)}  ·  day ${CAREER.day}  ·  ${s3TimeText()}`, h = 'Backspace: back to your unit';
   ctx.font = '500 12px "IBM Plex Mono", monospace'; ctx.textAlign = 'right';
-  ctx.fillStyle = 'rgba(12,14,16,0.6)'; ctx.fillRect(VW - size - 12, 12 + size, size, 34);
-  ctx.fillStyle = '#e0b72a'; ctx.fillText(s, VW - 18, 12 + size + 15); ctx.fillStyle = 'rgba(232,230,224,0.75)'; ctx.fillText(h, VW - 18, 12 + size + 29);
+  const tc = touchOn(), bw = tc ? ctx.measureText(s).width + 12 : size, bh = tc ? 20 : 34;   // (on a phone the way home is in the menu)
+  ctx.fillStyle = 'rgba(12,14,16,0.6)'; ctx.fillRect(xr - bw, 12 + size, bw, bh);
+  ctx.fillStyle = '#e0b72a'; ctx.fillText(s, xr - 6, 12 + size + 15); if (!tc) { ctx.fillStyle = 'rgba(232,230,224,0.75)'; ctx.fillText(h, xr - 6, 12 + size + 29); }
   ctx.restore();
+  if (tc) { const gx = x0 - 8; if (SP) s3PizzaHud(gx, 12); else s3GoalHud(gx, 12, 120); return; }   // (beside the map there, clear of the pedals)
   if (!SP) s3GoalHud(VW - 12, 12 + size + 42, size);   // what the story wants next
   s3PizzaHud(VW - 12, 12 + size + 42);   // a delivery run's stops, clock and pizzas
 }

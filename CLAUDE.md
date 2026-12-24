@@ -539,6 +539,14 @@ Match the surrounding code: dense modern JS, two-space indent, single quotes, ex
 as plain sentences. Real-world figures (dimensions, power, gearing) should be accurate to the actual vehicle.
 Liveries and brand marks are our own designs, not copies of real teams' or makers' artwork.
 
+## Phones: touch controls and the auto clutch (`085-auto-clutch.js`, `295-touch-controls.js`, `css/touch.css`)
+`touchOn()` (010) says whether the on-screen controls are in use. Steering and pedals are analog in `TOUCH`; every other button sends the
+key its action is on (`tcKey`), so a new action needs only a button in `tcBuild` or a line in `tcMenu`. `tcMode()` decides what shows:
+drive, walk, room, studio, intro or off; a new full-screen page must be added there. Room buttons come from the room's own `lines(T)`
+("E: drive it out   R: work on it"), so keep that form. Hints: write keys as `{k:action}` and phones get the button's name (`TOUCH_NAMES`).
+The corner maps ask `mapBox` for their place. All phone CSS sits under `body.touch`. `gearAid()`, `footOn()`, `boxOn()`: the driving aid;
+`footStep` replaces the clutch key in `physics`. The build check load-runs the script twice, as a computer and as a phone with a save.
+
 ## The Settings menu
 `290-settings-menu.js` draws it from `SET_TABS`: tabs, then groups, then rows. A new setting is one row object
 (`{key, name, note, opts}` or `{key, name, note, slide: [min, max, step]}`) plus its default in `SETTINGS` (010).

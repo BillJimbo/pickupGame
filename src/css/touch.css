@@ -1,0 +1,99 @@
+/* Touch controls (295-touch-controls.js) and the phone layout. body.touch while they are on */
+#touch{position:fixed;inset:0;z-index:4;pointer-events:none;padding:10px max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#touch[hidden],#touch [hidden]{display:none!important}
+#touch.m-intro{z-index:70}
+#touch>*{display:none}
+#touch button,#touch .tc-ped,#tcSteer,#tcStick{pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent}
+.tc-b{margin:0;min-width:52px;height:46px;padding:0 12px;border:1px solid rgba(234,226,207,.35);border-radius:10px;background:rgba(16,14,11,.55);color:#eae2cf;font:600 12px/1 "IBM Plex Mono",monospace;letter-spacing:.04em}
+.tc-b.dn,.tc-b.on{background:rgba(240,169,58,.8);color:#1a1200;border-color:var(--accent)}
+.tc-b.go{background:rgba(240,169,58,.92);color:#1a1200;border-color:var(--accent);font-size:14px;min-width:96px;height:50px}
+.tc-b.go.dn{background:#fff}
+#tcX{background:linear-gradient(to right,rgba(60,143,208,.75) var(--fill,0%),rgba(16,14,11,.55) var(--fill,0%))}
+#tcX.dn{border-color:#9fe0ff;color:#fff}
+.tc-row{display:flex;gap:8px;align-items:flex-end}
+#touch .big{width:96px;height:96px;font-size:28px}
+#tcMenuB,#tcClose{position:absolute;top:10px;left:max(12px,env(safe-area-inset-left))}
+#tcMenuB{font-size:20px;padding:0}
+#touch.m-room #tcClose,#touch.m-intro #tcClose,#touch.m-studio #tcClose{left:auto;right:max(12px,env(safe-area-inset-right))}
+#touch.m-room #tcClose,#touch.m-intro #tcClose,#touch.m-studio #tcClose,#touch.m-drive #tcMenuB,#touch.m-walk #tcMenuB{display:block}
+#tcL,#tcR,#tcStick,#tcActs{position:absolute;bottom:max(12px,env(safe-area-inset-bottom))}
+#tcL,#tcStick{left:max(14px,env(safe-area-inset-left))}
+#tcR,#tcActs{right:max(14px,env(safe-area-inset-right))}
+#touch.m-drive #tcL{display:flex;flex-direction:column;gap:10px}
+#tcSteer{position:relative;width:min(250px,31vw);height:104px;border:1px solid rgba(234,226,207,.3);border-radius:52px;background:rgba(16,14,11,.4)}
+#tcSteer b{position:absolute;top:50%;transform:translateY(-50%);left:12px;color:rgba(234,226,207,.5);font-size:18px}
+#tcSteer b+b{left:auto;right:12px}
+#tcSteer i{position:absolute;left:50%;top:50%;width:76px;height:76px;margin:-38px;border-radius:50%;background:rgba(234,226,207,.3);border:2px solid rgba(234,226,207,.65);box-sizing:border-box}
+#touch.m-drive #tcR{display:flex;align-items:flex-end;gap:10px}
+.tc-ped{position:relative;width:78px;height:min(150px,40vh);border:1px solid rgba(234,226,207,.35);border-radius:12px;background:rgba(16,14,11,.45);overflow:hidden}
+.tc-ped i{position:absolute;left:0;right:0;bottom:0;height:0;background:rgba(240,169,58,.65)}
+#tcBrk i{background:rgba(226,85,47,.7)}#tcClu i{background:rgba(79,163,217,.65)}
+.tc-ped span{position:absolute;left:0;right:0;bottom:12px;text-align:center;font:600 13px/1 "IBM Plex Mono",monospace;color:#eae2cf}
+#tcThr{width:88px}
+#tcClu{width:86px;height:min(110px,29vh)}#tcClu span{font-size:11px}
+#tcGears{display:flex;flex-direction:column;align-items:center;gap:4px}
+#tcGears .gear{width:62px;height:min(56px,15vh);font-size:20px}
+#tcGear{font:700 26px/1 "Barlow Condensed",Impact,sans-serif;color:#eae2cf;text-shadow:0 1px 3px #000}
+#touch.m-drive #tcMid{display:flex;position:absolute;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);flex-direction:column;align-items:center;gap:8px}
+#tcHud{min-width:104px;padding:5px 10px 7px;border-radius:8px;background:rgba(16,14,11,.55);text-align:center}
+#tcHud b{font:700 26px/1 "Barlow Condensed",Impact,sans-serif;color:#eae2cf;font-variant-numeric:tabular-nums;white-space:nowrap}
+#tcHud u{display:block;height:5px;margin-top:4px;border-radius:3px;background:rgba(0,0,0,.6);overflow:hidden}
+#tcHud i{display:block;height:100%;width:0;background:var(--ok)}
+#touch.m-walk #tcStick,#touch.m-room #tcStick{display:block;width:132px;height:132px;border-radius:50%;border:1px solid rgba(234,226,207,.35);background:rgba(16,14,11,.4)}
+#tcStick i{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px;border-radius:50%;background:rgba(234,226,207,.35);border:2px solid rgba(234,226,207,.6);box-sizing:border-box}
+#touch.m-walk #tcActs,#touch.m-room #tcActs{display:flex;flex-direction:column;gap:8px;align-items:stretch;max-width:44vw}
+#tcMenu{pointer-events:auto;display:grid!important;grid-template-columns:1fr 1fr;gap:6px;left:max(12px,env(safe-area-inset-left));top:62px;width:min(400px,calc(100vw - 48px));max-height:calc(100vh - 84px);overflow:auto;box-sizing:border-box;z-index:2;background:rgba(22,19,15,.97)}
+#touch #tcMenu button{touch-action:pan-y;margin:0;padding:11px 8px;background:transparent;color:inherit;border:1px solid var(--line)}
+#touch #tcMenu button:first-child{background:var(--accent);color:#1a1200}
+#tcTurn{pointer-events:auto;left:50%;top:38%;transform:translate(-50%,-50%);width:min(280px,80vw);display:flex;flex-direction:column;gap:8px;text-align:center;padding:16px;background:rgba(22,19,15,.96)}
+#tcTurn b{font:700 24px/1.1 "Barlow Condensed",Impact,sans-serif}
+
+/* The page around them */
+body.touch{-webkit-text-size-adjust:100%;overscroll-behavior:none;touch-action:manipulation}
+body.touch #cv{touch-action:none}
+body.touch #dash,body.touch #pedals,body.touch .keys,body.touch #gwHelp,body.touch .set-foot span{display:none!important}
+body.touch #stats{left:calc(max(12px,env(safe-area-inset-left)) + 62px);top:10px;width:auto;padding:8px 12px}
+body.touch #stats summary{gap:10px;min-height:28px}
+body.touch #log{left:max(12px,env(safe-area-inset-left));top:64px;transform:none;width:min(300px,40vw)}
+body.touch #log div{padding:5px 8px;font-size:11.5px}
+body.touch #log div:nth-child(n+4){display:none}
+body.touch #check{right:max(12px,env(safe-area-inset-right));top:10px;width:200px;padding:7px 9px;font-size:12px}
+body.touch #check ol{margin-top:4px;gap:3px;font-size:11.5px}
+body.touch #overlay{max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px);overflow:auto;box-sizing:border-box;padding:14px 16px;-webkit-overflow-scrolling:touch}
+body.touch #overlay h2{font-size:25px;margin:2px 0 6px}
+body.touch #overlay button,body.touch .cr-btn,body.touch .car-card [data-car]{min-height:40px}
+body.touch #garage,body.touch #lessons,body.touch #career,body.touch #settings,body.touch #title{padding:12px max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));-webkit-overflow-scrolling:touch}
+body.touch #title,body.touch #lessons{overflow-y:auto}
+body.touch #title{align-items:safe flex-end}
+body.touch #lessons{align-items:safe center}
+body.touch .title-btns{position:static;flex-wrap:wrap;margin:0 0 10px}
+body.touch .fs-btn{padding:9px 12px}
+body.touch #title h1,body.touch #garage h1,body.touch .set-card h1,body.touch .cr-top h1{font-size:28px;margin:2px 0 8px}
+body.touch #title .modes{gap:8px}
+body.touch #title .mode{padding:11px 12px;gap:4px}
+body.touch #title .mode b{font-size:21px}
+body.touch .tt-chips button{padding:7px 10px}
+body.touch .tt-chips .tt-more{width:30px;height:30px;padding:0}
+body.touch .car-card .tt-paint .sw{width:30px;height:30px}
+body.touch .fam-gens button{padding:7px 10px}
+body.touch .tt-fav,body.touch .cr-fav{width:36px;height:36px}
+body.touch input,body.touch select{font-size:16px!important}
+body.touch .set-card{padding:12px 14px}
+body.touch #setNav{margin:6px 0 0;padding-bottom:8px}
+body.touch #s3pc .pc-win{width:100%;height:100%;border-width:4px;box-sizing:border-box}
+body.touch #studioUi{width:min(330px,46vw);max-height:72vh;padding:8px 10px}
+@media (max-width:640px){
+  body.touch #title .modes{grid-template-columns:1fr}
+  body.touch .cars,body.touch .fam-cars,body.touch .cr-list,body.touch .cr-shop{grid-template-columns:minmax(0,1fr)}
+  body.touch .car-fam{margin-right:10px}
+  body.touch #studioUi{width:92vw;max-height:44vh}
+  body.touch .tc-ped{width:58px}body.touch #tcThr{width:66px}
+  body.touch #tcSteer{width:36vw}
+  body.touch #tcMid{bottom:190px!important}
+  body.touch #tcL .tc-row{flex-wrap:wrap;max-width:44vw}
+  body.touch #touch .big{width:66px;height:80px}
+  body.touch #s3pc .pp-row{grid-template-columns:1fr auto}
+  body.touch .gr-row{grid-template-columns:70px 1fr 46px}
+}
+@media (max-height:480px) and (min-width:641px){body.touch #title .modes{grid-template-columns:repeat(5,minmax(0,1fr))}body.touch #title .mode span{font-size:11px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}}

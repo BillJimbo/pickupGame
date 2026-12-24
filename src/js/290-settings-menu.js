@@ -21,6 +21,8 @@ const SET_TABS = [
       {key: 'view', name: 'Start drives in', note: '{k:view} changes the camera during a drive.', opts: [['cockpit', 'Cockpit'], ['bumper', 'Bumper'], ['chase', 'Chase']]},
       {key: 'cockpit', name: 'Cockpit', note: 'The 3D cabs have real depth. Simple leaves out the small details for speed.', opts: [['2d', 'Classic 2D'], ['3d-simple', '3D simple'], ['3d-full', '3D detailed']]},
       {key: 'sway', name: 'Head movement', note: 'Your head leans in corners and tips forward under braking.', opts: ON_OFF, needs: () => SETTINGS.cockpit === '2d' ? 'Only in the 3D cockpits.' : ''}]],
+    ['Gears', [
+      {key: 'gears', name: 'Clutch and gears', note: 'Auto clutch works the pedal for you. Automatic picks the gears too. Driving School always teaches the real thing.', opts: [['manual', 'Manual'], ['clutch', 'Auto clutch'], ['auto', 'Automatic']]}]],
     ['On screen', [
       {key: 'units', name: 'Speed units', note: 'Miles or kilometers, everywhere in the game.', opts: [['mph', 'mph'], ['kph', 'km/h']]},
       {key: 'line', name: 'Racing line', note: 'Painted on the road ahead: green flat out, yellow lift, red brake. {k:line} switches it during a drive.', opts: ON_OFF},
@@ -31,6 +33,9 @@ const SET_TABS = [
       {key: 'music', name: 'Menu music', note: 'On the title screen, in the garage and in the other menus.', opts: ON_OFF},
       {key: 'engineSound', name: 'Engine sound', note: 'Modeled sends each engine\'s firing pulses through its own intake and exhaust. Classic is simpler.', opts: [['classic', 'Classic'], ['modeled', 'Modeled']]}]]]},
   {id: 'controls', name: 'Controls', groups: [
+    ['Touch', [
+      {key: 'touch', name: 'Touch controls', note: 'Pedals, steering and buttons on the screen. Auto shows them on phones and tablets.', opts: [['off', 'Off'], ['auto', 'Auto'], ['on', 'On']]},
+      {key: 'touchSteer', name: 'Touch steering', note: 'Slide your thumb for a little or a lot of steering, or press left and right buttons.', opts: [['slide', 'Slide'], ['buttons', 'Buttons']], needs: () => touchOn() ? '' : 'Only with touch controls.'}]],
     // How fast the pedals and the steering move when you press the keys, 50% to 200% of standard (DS(k))
     ['Pedals and steering', [
       {key: 'thrRate', name: 'Throttle speed', note: 'How quickly it opens and closes when you press the key.', slide: [50, 200, 10]},
@@ -187,6 +192,7 @@ function applySetting(key, v) {
   else if (key === 'music') { SETTINGS.music = v === 'on'; setMusic(SETTINGS.music ? musicHere() : null); }
   else if (key === 'gfx') { setGraphics(v); renderSettings(); return; }
   else SETTINGS[key] = v;
+  if (key === 'touch') { touchApply(); resize(); }
   if (key === 'pixel') resize();   // the pixel filter changes the drawing resolution
   saveSettings(); renderSettings();
 }
@@ -207,7 +213,8 @@ function closeSettings() { $('settings').hidden = true; SET_RESET = false; SET_C
 function refreshKeyTexts() {
   document.querySelectorAll('.k-fs').forEach(x => { x.textContent = keyLabel('fs'); });
   document.querySelectorAll('.k-x').forEach(x => { x.textContent = keyLabel('x'); });
-  if (!FS_BLOCKED) $('fsBtn').textContent = document.fullscreenElement ? `Exit full screen (${keyLabel('fs')})` : `Full screen (${keyLabel('fs')})`;
+  if (touchOn()) $('fsBtn').textContent = 'Full screen';
+  else if (!FS_BLOCKED) $('fsBtn').textContent = document.fullscreenElement ? `Exit full screen (${keyLabel('fs')})` : `Full screen (${keyLabel('fs')})`;
   for (const [id, car] of Object.entries(CARS)) { const ul = $('spec-' + id); if (ul) ul.innerHTML = car.specs.map(s => `<li>${kt(s)}</li>`).join(''); }
   document.querySelectorAll('#garage .car-card').forEach(card => { const b = card.querySelector('.car-blurb'), C = CARS[(card.querySelector('[data-car]') || {}).dataset?.car]; if (b && C && C.blurb) b.textContent = kt(C.blurb); });
   // (the mods panels only while the garage is up: showGarage builds them every time it opens, so at load they wait)

@@ -99,7 +99,8 @@ function topGear() { return CFG.auto || CFG.electric ? 1 : Object.keys(CFG.ratio
 function shiftStep(d) {
   if (S.tip || S.finished) return;
   const cur = S.gear === 0 && S.grinding ? (S.grindFrom ?? S.grindG - d) : S.gear;
-  const g = clamp(cur + d, -1, topGear());
+  // (with automatic shifting the forward gears are one D: down from any of them is neutral)
+  const g = clamp(boxOn() && cur > 0 ? (d < 0 ? 0 : cur) : cur + d, -1, topGear());
   if (g === S.gear && !S.grinding) return;
   if (g === -1 && CFG.noReverse) return;
   shift(g);
@@ -127,6 +128,7 @@ function shift(g) {
     if ((g === -1 && S.v > 1) || (g === 1 && S.v < -1)) { log('Stop first: the motor will not reverse while rolling.', 'warn'); return; }
     S.gear = g; S.grinding = false; S.lurchG = 0; S.agear = 1; S.shiftT = 0; sfx('clunk'); log(g === 0 ? 'Neutral.' : g === -1 ? 'Reverse.' : 'Drive.'); return;
   }
+  if (footOn()) { footShift(g); return; }   // (the auto clutch works the pedal: 085)
   if (g > 0 && !CFG.ratios[g]) { grind('No gear ' + g + ' in this car.'); return; }
   if (g === 0) { S.gear = 0; S.grinding = false; S.lurchG = 0; sfx('clunk'); log('In neutral.'); return; }
   if (S.clutch >= 0.8) { S.gear = g; S.grinding = false; S.lurchG = g; sfx('clunk'); log(g === -1 ? 'In reverse.' : 'In gear ' + g + '.'); return; }

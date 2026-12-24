@@ -21,7 +21,7 @@ function vHoldStep(now) {
 const FRAME_ERRS = new Set();
 function frame(now) {
   requestAnimationFrame(frame);
-  try { frameBody(now); }
+  try { tcFrame(); frameBody(now); }   // (tcFrame: the on-screen controls, 295)
   catch (e) {
     const k = String(e && e.message);
     if (!FRAME_ERRS.has(k)) { FRAME_ERRS.add(k); console.error('frame error (the game carries on):', e); }

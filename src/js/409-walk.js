@@ -103,7 +103,7 @@ function wkStart(at) {
   [WK.x, WK.y] = wkCollide(WK.x, WK.y);
   WK.pitch = -0.05; WK.keys = {}; WK.step = 0; WK.bob = 0; WK.t0 = performance.now();
   WK.prev = VIEW === 'walk' ? WK.prev : VIEW; VIEW = 'walk'; WK.on = true; camS = null;
-  if (!at) { sfx('switch'); log(`You get ${CFG.trikeTips ? 'off' : 'out'}. Walk with {k:throttle}{k:left}{k:brake}{k:right}, Shift to run; E by the ${wkRide()} to get back ${CFG.trikeTips ? 'on' : 'in'}.`); }
+  if (!at) { sfx('switch'); log(touchOn() ? `You get ${CFG.trikeTips ? 'off' : 'out'}. Walk with the stick, push it all the way to run, drag to look round.` : `You get ${CFG.trikeTips ? 'off' : 'out'}. Walk with {k:throttle}{k:left}{k:brake}{k:right}, Shift to run; E by the ${wkRide()} to get back ${CFG.trikeTips ? 'on' : 'in'}.`); }
 }
 function wkStop() {
   if (!WK.on) return;

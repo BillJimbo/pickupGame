@@ -854,18 +854,18 @@ function worldMapCanvas() {
 // The whole world's map over the screen (M): every road, the region names, you, and the key to close it
 function drawWorldBigMap() {
   const W = WORLD, cv = worldMapCanvas(), B = W.bounds, K = 0.25;
-  const sc = Math.min((VW - 80) / cv.width, (VH - 110) / cv.height), w = cv.width * sc, h = cv.height * sc, x0 = (VW - w) / 2, y0 = (VH - h) / 2 + 10;
+  const tc = touchOn(), sc = Math.min((VW - (tc ? 16 : 80)) / cv.width, (VH - (tc ? 44 : 110)) / cv.height), w = cv.width * sc, h = cv.height * sc, x0 = (VW - w) / 2, y0 = (VH - h) / 2 + (tc ? 0 : 10);   // (a phone's: as big as it goes, with smaller names)
   const P = (x, y) => [x0 + (x - B[0]) * K * sc, y0 + (y - B[1]) * K * sc];
   ctx.save();
   ctx.fillStyle = 'rgba(10,12,14,0.86)'; ctx.fillRect(0, 0, VW, VH);
   ctx.fillStyle = 'rgba(40,52,38,0.55)'; ctx.fillRect(x0, y0, w, h);
   ctx.imageSmoothingEnabled = true; ctx.drawImage(cv, x0, y0, w, h);
   ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 1; ctx.strokeRect(x0 + 0.5, y0 + 0.5, w - 1, h - 1);
-  ctx.textAlign = 'center'; ctx.font = '600 13px system-ui, sans-serif';
+  ctx.textAlign = 'center'; ctx.font = `600 ${tc ? 9 : 13}px system-ui, sans-serif`;
   for (const R of W.regions) {
     const [cx, cy] = P((R.box[0] + R.box[2]) / 2, (R.box[1] + R.box[3]) / 2), here = W.ctx === R;
     ctx.fillStyle = 'rgba(0,0,0,0.55)'; const tw = ctx.measureText(R.name).width;
-    ctx.fillRect(cx - tw / 2 - 5, cy - 11, tw + 10, 17);
+    if (tc) ctx.fillRect(cx - tw / 2 - 2, cy - 7, tw + 4, 11); else ctx.fillRect(cx - tw / 2 - 5, cy - 11, tw + 10, 17);
     ctx.fillStyle = here ? '#ffc94a' : 'rgba(255,236,170,0.95)'; ctx.fillText(R.name, cx, cy + 2);
   }
   for (const [N, q] of netVisible()) {   // online: the other players, a dot in their paint with their name
@@ -882,14 +882,14 @@ function drawWorldBigMap() {
   ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-7, -6.5); ctx.lineTo(-4, 0); ctx.lineTo(-7, 6.5); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.restore();
   ctx.textAlign = 'center'; ctx.fillStyle = '#fff4d8'; ctx.font = '700 20px system-ui, sans-serif';
-  ctx.fillText('World map', VW / 2, y0 - 14);
+  if (!tc) ctx.fillText('World map', VW / 2, y0 - 14);
   ctx.font = '500 13px system-ui, sans-serif'; ctx.fillStyle = 'rgba(255,244,216,0.75)';
-  ctx.fillText(kt('{k:map} to close'), VW / 2, y0 + h + 22);
+  ctx.fillText(tc ? 'Tap to close' : kt('{k:map} to close'), VW / 2, y0 + h + (tc ? 16 : 22));
   ctx.restore();
 }
 function drawWorldHud(dt) {
   if (WORLD.big) return drawWorldBigMap();
-  const W = WORLD, cv = worldMapCanvas(), K = 0.25, size = Math.min(200, VW * 0.22), x0 = VW - size - 12, y0 = 12, span = 1100, k = size / span;
+  const W = WORLD, cv = worldMapCanvas(), K = 0.25, {size, x0, y0} = mapBox(200, 0.22), span = 1100, k = size / span;
   ctx.save();
   ctx.fillStyle = 'rgba(12,14,16,0.72)'; ctx.fillRect(x0, y0, size, size);
   ctx.beginPath(); ctx.rect(x0, y0, size, size); ctx.clip();
@@ -932,8 +932,7 @@ function drawWorldHud(dt) {
 // free: a Test Track free drive, with no race: just the course, the start line and you
 function drawRaceMap(free) {
   if (!free && (!RX || RX.kind === 'strip')) return;
-  const size = Math.min(170, VW * 0.2), chk = $('check'), pad = 12;
-  const x0 = VW - size - 12, y0 = chk.hidden ? 12 : chk.offsetTop + chk.offsetHeight + 8;
+  const {size, x0, y0} = mapBox(170, 0.2), pad = 12;
   let ax = 1e9, ay = 1e9, bx = -1e9, by = -1e9;
   for (const [x, y] of ROUTE) { ax = Math.min(ax, x); bx = Math.max(bx, x); ay = Math.min(ay, y); by = Math.max(by, y); }
   const k = (size - pad * 2) / Math.max(bx - ax, by - ay, 1), ox = x0 + (size - (bx - ax) * k) / 2, oy = y0 + (size - (by - ay) * k) / 2;

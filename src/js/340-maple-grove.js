@@ -204,8 +204,7 @@ function addSuburbItems(items, dist) {
 }
 // The minimap, top right under the delivery panel: the streets, Gino's, the next drop and you (an arrow, north up)
 function drawMinimap() {
-  const size = Math.min(170, VW * 0.2), chk = $('check');
-  const x0 = VW - size - 12, y0 = chk.hidden ? 12 : chk.offsetTop + chk.offsetHeight + 8;
+  const {size, x0, y0} = mapBox(170, 0.2);
   const T = isWillow() ? willowData() : townFor(MAP_KIND) || SUBURB, pad = 14;
   const [bx0, by0, bx1, by1] = T.bounds || [0, 0, (T.n - 1) * T.gap, (T.n - 1) * T.gap], k = (size - pad * 2) / Math.max(bx1 - bx0, by1 - by0);
   const ox = x0 + pad + ((size - pad * 2) - (bx1 - bx0) * k) / 2, oy = y0 + pad + ((size - pad * 2) - (by1 - by0) * k) / 2;

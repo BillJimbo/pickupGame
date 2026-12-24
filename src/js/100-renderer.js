@@ -388,7 +388,7 @@ const LOW_DPR = 0.8;
 const PIXEL = () => SETTINGS.pixel === 'snes';
 const SNES_LINES = 224;
 function resize() {
-  VW = innerWidth; VH = innerHeight; DPR = PIXEL() ? SNES_LINES / VH : LOWG() ? LOW_DPR : Math.min(window.devicePixelRatio || 1, 2);
+  VW = innerWidth; VH = innerHeight; DPR = PIXEL() ? SNES_LINES / VH : LOWG() ? (touchOn() ? Math.min(window.devicePixelRatio || 1, 1.25) : LOW_DPR) : Math.min(window.devicePixelRatio || 1, 2);
   cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR);
   document.body.classList.toggle('snes', PIXEL());
   setCam();

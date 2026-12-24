@@ -644,6 +644,7 @@ function gwHud(dt) {
   ctx.fillStyle = '#e0b72a'; ctx.fillText(title, 24, 20);
   ctx.fillStyle = '#e8e6e0'; ctx.font = '500 14px "IBM Plex Mono", monospace';
   ctx.fillText(status, 24, 40);
+  GW.lines = null;
   if (T) {
     let lines = sp.lines ? sp.lines(T) : null;
     if (lines) {}
@@ -654,12 +655,15 @@ function gwHud(dt) {
       lines.push([`Engine ${Math.round(car.engine)}%  ·  Body ${Math.round(car.body)}%  ·  Rust ${Math.round(car.rust || 0)}%  ·  ${Math.round(car.miles).toLocaleString('en-US')} mi`, '#b8b4aa', 14]);
       lines.push(['E: drive it' + (cur ? '' : '   C: make it the current car'), '#9fd08a', 14]);
     }
+    GW.lines = lines;
+    if (touchOn()) lines = lines.filter(([t]) => !/(^|\s)[ECXR]: |^Press [ECXR] /.test(t));   // (those are buttons on a phone: tcRoomActs)
+    if (lines.length) {
     const w = Math.max(...lines.map(([t, , sz]) => { ctx.font = `600 ${sz}px "Barlow Condensed", system-ui, sans-serif`; return ctx.measureText(t).width; })) + 32;
     const h = lines.reduce((a, l) => a + l[2] + 6, 14), x = VW / 2 - w / 2, y = VH / 2 + 34;
     ctx.fillStyle = 'rgba(12,14,16,0.7)'; ctx.fillRect(x, y, w, h);
     let yy = y + 9;
     for (const [t, col, sz] of lines) { ctx.font = `600 ${sz}px "Barlow Condensed", system-ui, sans-serif`; ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.fillText(t, VW / 2, yy); yy += sz + 6; }
-    ctx.textAlign = 'left';
+    ctx.textAlign = 'left'; }
   }
   if (sp.hud) sp.hud(dt, T);   // (a room's own readouts: the story's work in progress)
   if (GW.msgT > 0 && GW.msg) {

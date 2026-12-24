@@ -148,7 +148,7 @@ $('career').addEventListener('click', e => {
   if (act === 'paint' && (car.paint || null) === (ds.col || null)) return;
   GW.work = {car, act, ds, name: g.J.name + (act === 'paint' ? ' ' + ((PAINTS.find(p => (p[1] || null) === (ds.col || null)) || ['its color'])[0]) : ''), secs: g.J.secs, t: 0, spec: GW.spec, tick: 0};
   s3ShopClose();
-  GW.msg = `Hold E on the ${carTitle(car)}: ${GW.work.name}`; GW.msgT = 4;
+  GW.msg = `${touchOn() ? 'Hold the button by' : 'Hold E on'} the ${carTitle(car)}: ${GW.work.name}`; GW.msgT = 4;
 }, true);
 
 // The work: hold E looking at the car. A ratchet clicking, a bar filling; done, the part goes on.

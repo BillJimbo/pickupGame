@@ -16,11 +16,12 @@ function toggleFullscreen() {
   if (document.fullscreenElement || document.webkitFullscreenElement) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
   const req = el.requestFullscreen || el.webkitRequestFullscreen;
   if (!req) return;
-  Promise.resolve(req.call(el)).then(() => { if (navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(['Escape']).catch(() => {}); })
+  Promise.resolve(req.call(el)).then(() => { if (touchOn() && screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); if (navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(['Escape']).catch(() => {}); })
     .catch(() => { if (window.top !== window) { const w = window.open(PLAY_URL, '_blank', 'noopener'); if (!w) log(`Full screen is blocked where this game is embedded. Open ${PLAY_URL} to play full screen.`, 'warn'); } });   // refused in a frame: its own page instead
 }
 document.addEventListener('fullscreenchange', () => {
   if (!document.fullscreenElement && navigator.keyboard && navigator.keyboard.unlock) navigator.keyboard.unlock();
+  if (touchOn()) { $('fsBtn').textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen'; return; }
   $('fsBtn').textContent = document.fullscreenElement ? `Exit full screen (${keyLabel('fs')})` : `Full screen (${keyLabel('fs')})`;
 });
 $('fsBtn').addEventListener('click', toggleFullscreen);

@@ -1,5 +1,7 @@
 <!doctype html>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Pickup Trial"><meta name="theme-color" content="#0f0d0a">
 <title>1990 Toyota Pickup Trial</title>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
@@ -451,7 +453,7 @@ canvas.dy-cv{position:static;inset:auto;image-rendering:auto;width:100%;height:2
 .cr-walk{display:flex;flex-direction:column;gap:6px;width:100%;margin-bottom:12px;padding:18px 20px;text-align:left;font:inherit;color:inherit;cursor:pointer;border-radius:4px;border:1px solid var(--accent);background:linear-gradient(100deg,rgba(224,183,42,.18),var(--panel) 60%)}
 .cr-walk b{font:700 26px/1.1 "Barlow Condensed",Impact,sans-serif;color:var(--accent)}
 .cr-walk:hover{background:linear-gradient(100deg,rgba(224,183,42,.3),var(--panel) 60%)}
-body.gw>*:not(#cv):not(#gwHelp):not(#s3pc):not(script):not(svg){display:none!important}
+body.gw>*:not(#cv):not(#touch):not(#gwHelp):not(#s3pc):not(script):not(svg){display:none!important}
 body.gw #cv{cursor:crosshair}
 #gwHelp{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);background:rgba(12,14,16,.66);color:#d8d5ce;font:500 13px "IBM Plex Mono",monospace;padding:7px 14px;border-radius:4px;white-space:nowrap;pointer-events:none;z-index:5}
 #gwHelp b{color:#e0b72a;font-weight:500}
@@ -510,8 +512,107 @@ body.s3shop #crNav,body.s3shop .cr-stats .lbl:nth-child(2),body.s3shop #gwHelp{d
 .ph-row input[type=range]{flex:1}
 .ph-help{color:var(--dim);font-size:11px;margin:4px 0 0}
 .ph-note{color:var(--ok,#8fd18f);font-size:11.5px;margin:4px 0 0}
-body.studio>*:not(#cv):not(#studioUi):not(script):not(svg):not(#studio){display:none!important}
+body.studio>*:not(#cv):not(#touch):not(#studioUi):not(script):not(svg):not(#studio){display:none!important}
 body.studio #cv{cursor:grab}
+/* Touch controls (295-touch-controls.js) and the phone layout. body.touch while they are on */
+#touch{position:fixed;inset:0;z-index:4;pointer-events:none;padding:10px max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#touch[hidden],#touch [hidden]{display:none!important}
+#touch.m-intro{z-index:70}
+#touch>*{display:none}
+#touch button,#touch .tc-ped,#tcSteer,#tcStick{pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent}
+.tc-b{margin:0;min-width:52px;height:46px;padding:0 12px;border:1px solid rgba(234,226,207,.35);border-radius:10px;background:rgba(16,14,11,.55);color:#eae2cf;font:600 12px/1 "IBM Plex Mono",monospace;letter-spacing:.04em}
+.tc-b.dn,.tc-b.on{background:rgba(240,169,58,.8);color:#1a1200;border-color:var(--accent)}
+.tc-b.go{background:rgba(240,169,58,.92);color:#1a1200;border-color:var(--accent);font-size:14px;min-width:96px;height:50px}
+.tc-b.go.dn{background:#fff}
+#tcX{background:linear-gradient(to right,rgba(60,143,208,.75) var(--fill,0%),rgba(16,14,11,.55) var(--fill,0%))}
+#tcX.dn{border-color:#9fe0ff;color:#fff}
+.tc-row{display:flex;gap:8px;align-items:flex-end}
+#touch .big{width:96px;height:96px;font-size:28px}
+#tcMenuB,#tcClose{position:absolute;top:10px;left:max(12px,env(safe-area-inset-left))}
+#tcMenuB{font-size:20px;padding:0}
+#touch.m-room #tcClose,#touch.m-intro #tcClose,#touch.m-studio #tcClose{left:auto;right:max(12px,env(safe-area-inset-right))}
+#touch.m-room #tcClose,#touch.m-intro #tcClose,#touch.m-studio #tcClose,#touch.m-drive #tcMenuB,#touch.m-walk #tcMenuB{display:block}
+#tcL,#tcR,#tcStick,#tcActs{position:absolute;bottom:max(12px,env(safe-area-inset-bottom))}
+#tcL,#tcStick{left:max(14px,env(safe-area-inset-left))}
+#tcR,#tcActs{right:max(14px,env(safe-area-inset-right))}
+#touch.m-drive #tcL{display:flex;flex-direction:column;gap:10px}
+#tcSteer{position:relative;width:min(250px,31vw);height:104px;border:1px solid rgba(234,226,207,.3);border-radius:52px;background:rgba(16,14,11,.4)}
+#tcSteer b{position:absolute;top:50%;transform:translateY(-50%);left:12px;color:rgba(234,226,207,.5);font-size:18px}
+#tcSteer b+b{left:auto;right:12px}
+#tcSteer i{position:absolute;left:50%;top:50%;width:76px;height:76px;margin:-38px;border-radius:50%;background:rgba(234,226,207,.3);border:2px solid rgba(234,226,207,.65);box-sizing:border-box}
+#touch.m-drive #tcR{display:flex;align-items:flex-end;gap:10px}
+.tc-ped{position:relative;width:78px;height:min(150px,40vh);border:1px solid rgba(234,226,207,.35);border-radius:12px;background:rgba(16,14,11,.45);overflow:hidden}
+.tc-ped i{position:absolute;left:0;right:0;bottom:0;height:0;background:rgba(240,169,58,.65)}
+#tcBrk i{background:rgba(226,85,47,.7)}#tcClu i{background:rgba(79,163,217,.65)}
+.tc-ped span{position:absolute;left:0;right:0;bottom:12px;text-align:center;font:600 13px/1 "IBM Plex Mono",monospace;color:#eae2cf}
+#tcThr{width:88px}
+#tcClu{width:86px;height:min(110px,29vh)}#tcClu span{font-size:11px}
+#tcGears{display:flex;flex-direction:column;align-items:center;gap:4px}
+#tcGears .gear{width:62px;height:min(56px,15vh);font-size:20px}
+#tcGear{font:700 26px/1 "Barlow Condensed",Impact,sans-serif;color:#eae2cf;text-shadow:0 1px 3px #000}
+#touch.m-drive #tcMid{display:flex;position:absolute;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);flex-direction:column;align-items:center;gap:8px}
+#tcHud{min-width:104px;padding:5px 10px 7px;border-radius:8px;background:rgba(16,14,11,.55);text-align:center}
+#tcHud b{font:700 26px/1 "Barlow Condensed",Impact,sans-serif;color:#eae2cf;font-variant-numeric:tabular-nums;white-space:nowrap}
+#tcHud u{display:block;height:5px;margin-top:4px;border-radius:3px;background:rgba(0,0,0,.6);overflow:hidden}
+#tcHud i{display:block;height:100%;width:0;background:var(--ok)}
+#touch.m-walk #tcStick,#touch.m-room #tcStick{display:block;width:132px;height:132px;border-radius:50%;border:1px solid rgba(234,226,207,.35);background:rgba(16,14,11,.4)}
+#tcStick i{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px;border-radius:50%;background:rgba(234,226,207,.35);border:2px solid rgba(234,226,207,.6);box-sizing:border-box}
+#touch.m-walk #tcActs,#touch.m-room #tcActs{display:flex;flex-direction:column;gap:8px;align-items:stretch;max-width:44vw}
+#tcMenu{pointer-events:auto;display:grid!important;grid-template-columns:1fr 1fr;gap:6px;left:max(12px,env(safe-area-inset-left));top:62px;width:min(400px,calc(100vw - 48px));max-height:calc(100vh - 84px);overflow:auto;box-sizing:border-box;z-index:2;background:rgba(22,19,15,.97)}
+#touch #tcMenu button{touch-action:pan-y;margin:0;padding:11px 8px;background:transparent;color:inherit;border:1px solid var(--line)}
+#touch #tcMenu button:first-child{background:var(--accent);color:#1a1200}
+#tcTurn{pointer-events:auto;left:50%;top:38%;transform:translate(-50%,-50%);width:min(280px,80vw);display:flex;flex-direction:column;gap:8px;text-align:center;padding:16px;background:rgba(22,19,15,.96)}
+#tcTurn b{font:700 24px/1.1 "Barlow Condensed",Impact,sans-serif}
+
+/* The page around them */
+body.touch{-webkit-text-size-adjust:100%;overscroll-behavior:none;touch-action:manipulation}
+body.touch #cv{touch-action:none}
+body.touch #dash,body.touch #pedals,body.touch .keys,body.touch #gwHelp,body.touch .set-foot span{display:none!important}
+body.touch #stats{left:calc(max(12px,env(safe-area-inset-left)) + 62px);top:10px;width:auto;padding:8px 12px}
+body.touch #stats summary{gap:10px;min-height:28px}
+body.touch #log{left:max(12px,env(safe-area-inset-left));top:64px;transform:none;width:min(300px,40vw)}
+body.touch #log div{padding:5px 8px;font-size:11.5px}
+body.touch #log div:nth-child(n+4){display:none}
+body.touch #check{right:max(12px,env(safe-area-inset-right));top:10px;width:200px;padding:7px 9px;font-size:12px}
+body.touch #check ol{margin-top:4px;gap:3px;font-size:11.5px}
+body.touch #overlay{max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px);overflow:auto;box-sizing:border-box;padding:14px 16px;-webkit-overflow-scrolling:touch}
+body.touch #overlay h2{font-size:25px;margin:2px 0 6px}
+body.touch #overlay button,body.touch .cr-btn,body.touch .car-card [data-car]{min-height:40px}
+body.touch #garage,body.touch #lessons,body.touch #career,body.touch #settings,body.touch #title{padding:12px max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));-webkit-overflow-scrolling:touch}
+body.touch #title,body.touch #lessons{overflow-y:auto}
+body.touch #title{align-items:safe flex-end}
+body.touch #lessons{align-items:safe center}
+body.touch .title-btns{position:static;flex-wrap:wrap;margin:0 0 10px}
+body.touch .fs-btn{padding:9px 12px}
+body.touch #title h1,body.touch #garage h1,body.touch .set-card h1,body.touch .cr-top h1{font-size:28px;margin:2px 0 8px}
+body.touch #title .modes{gap:8px}
+body.touch #title .mode{padding:11px 12px;gap:4px}
+body.touch #title .mode b{font-size:21px}
+body.touch .tt-chips button{padding:7px 10px}
+body.touch .tt-chips .tt-more{width:30px;height:30px;padding:0}
+body.touch .car-card .tt-paint .sw{width:30px;height:30px}
+body.touch .fam-gens button{padding:7px 10px}
+body.touch .tt-fav,body.touch .cr-fav{width:36px;height:36px}
+body.touch input,body.touch select{font-size:16px!important}
+body.touch .set-card{padding:12px 14px}
+body.touch #setNav{margin:6px 0 0;padding-bottom:8px}
+body.touch #s3pc .pc-win{width:100%;height:100%;border-width:4px;box-sizing:border-box}
+body.touch #studioUi{width:min(330px,46vw);max-height:72vh;padding:8px 10px}
+@media (max-width:640px){
+  body.touch #title .modes{grid-template-columns:1fr}
+  body.touch .cars,body.touch .fam-cars,body.touch .cr-list,body.touch .cr-shop{grid-template-columns:minmax(0,1fr)}
+  body.touch .car-fam{margin-right:10px}
+  body.touch #studioUi{width:92vw;max-height:44vh}
+  body.touch .tc-ped{width:58px}body.touch #tcThr{width:66px}
+  body.touch #tcSteer{width:36vw}
+  body.touch #tcMid{bottom:190px!important}
+  body.touch #tcL .tc-row{flex-wrap:wrap;max-width:44vw}
+  body.touch #touch .big{width:66px;height:80px}
+  body.touch #s3pc .pp-row{grid-template-columns:1fr auto}
+  body.touch .gr-row{grid-template-columns:70px 1fr 46px}
+}
+@media (max-height:480px) and (min-width:641px){body.touch #title .modes{grid-template-columns:repeat(5,minmax(0,1fr))}body.touch #title .mode span{font-size:11px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}}
 </style>
 
 <canvas id="cv"></canvas>
@@ -789,8 +890,14 @@ const CAB3D = {pickup: {eye: {u: 0.75, v: -0.38, z: 1.6}, hor: 0.42},
   horse: {eye: {u: -0.08, v: 0, z: 2.6}, hor: 0.32}, boom: {eye: {u: 0.2, v: 0, z: 1.14}, hor: 0.42}, buggy: {eye: {u: -0.55, v: -0.25, z: 1.85}, hor: 0.36}};
 const SWAY = {u: 0, v: 0, z: 0};
 // Player settings, saved in this browser (the Settings menu on the title screen)
-const SETTINGS = Object.assign({units: 'mph', cockpit: '3d', quality: 'full', sway: true, terrain: 'normal', renderer: 'gl', volume: 80, music: true, view: 'cockpit', tips: true, pixel: 'off', models: 'retro', engineSound: 'modeled', line: 'on', radioVol: 50, radioSt: -1, radioDj: 'on'},
+// A phone or tablet: a finger is its main pointer. It starts with lighter graphics, the chase camera and the auto clutch
+const TOUCH_DEV = matchMedia('(pointer: coarse)').matches === true || (navigator.maxTouchPoints > 0 && /Android|iPhone|iPad|Mobi/.test(navigator.userAgent));
+// What the on-screen controls (295-touch-controls.js) are asking for: steering -1 to 1, the pedals 0 to 1
+const TOUCH = {st: 0, thr: 0, brk: 0, clu: 0};
+const SETTINGS = Object.assign({units: 'mph', cockpit: '3d', quality: 'full', sway: true, terrain: 'normal', renderer: 'gl', volume: 80, music: true, view: 'cockpit', tips: true, pixel: 'off', models: 'retro', engineSound: 'modeled', line: 'on', radioVol: 50, radioSt: -1, radioDj: 'on', gears: 'manual', touch: 'auto', touchSteer: 'slide'}, TOUCH_DEV ? {gfx: 'low', view: 'chase', gears: 'clutch'} : {},
   (() => { try { return JSON.parse(localStorage.getItem('pt-settings')) || {}; } catch (e) { return {}; } })());
+// Are the on-screen controls (295) in use? (Up here: the very first resize asks)
+const touchOn = () => SETTINGS.touch === 'on' || (SETTINGS.touch !== 'off' && TOUCH_DEV);
 // The career save, and the owned car being driven if any (declared up here: the very first state reads it)
 let CAREER = null, CAREER_CAR = null;   // CAREER_CAR: the owned car being driven, if any
 function saveSettings() { try { localStorage.setItem('pt-settings', JSON.stringify(SETTINGS)); } catch (e) {} }
@@ -19172,14 +19279,19 @@ const penalty = () => S.elapsed + S.reds * 10 + S.corners * 3 + S.crashes * 5 + 
 /* ---------- messages ---------- */
 // Hints name keys by action, as {k:action} (see ACTIONS in the Settings code): kt fills in the key the player has for it
 // now, so every hint follows the Controls settings. The clutch on its default reads "Shift" (either Shift works)
+// (With touch controls, the name of the button instead)
+const TOUCH_NAMES = {throttle: 'GAS', brake: 'BRAKE', left: 'steering left', right: 'steering right', clutch: 'CLUTCH', crank: 'START', ebrake: 'E-BRAKE', up: '▲', down: '▼',
+  g1: '▲', g2: '▲', g3: '▲', g4: '▲', g5: '▲', g6: '▲', g7: '▲', g8: '▲', rev: '▼', neutral: '▼', x: 'BOOST', enter: 'USE', holdThr: 'GAS', holdClu: 'CLUTCH'};
 function keyLabel(id) {
+  if (touchOn()) return id === 'x' ? CFG.nosHp ? 'NITROUS' : CFG.thrusters ? 'THRUST' : 'ASSIST' : id === 'h' ? CFG.lowRange || CFG.partTime ? 'the range button' : CFG.rearAssist ? 'REGEN' : CFG.thrusters ? 'HOP' : 'BALL'
+    : TOUCH_NAMES[id] || ({lights: 'Lights', view: 'Camera', line: 'Racing line', map: 'World map', photo: 'Photo mode', radio: 'Radio', fs: 'Full screen'})[id] + ' in the ☰ menu';
   const code = bindOf(id), def = ACTIONS.find(a => a[0] === id)[2];
   return id === 'clutch' && code === def ? 'Shift' : keyName(code);
 }
-function kt(str) { return typeof str === 'string' && str.indexOf('{k:') >= 0 ? str.replace(/\{k:(\w+)\}/g, (m, id) => ACTIONS.some(a => a[0] === id) ? keyLabel(id) : m) : str; }
+function kt(str) { if (touchOn() && typeof str === 'string') str = str.replace(/\bBackspace\b/g, 'the ☰ menu'); return typeof str === 'string' && str.indexOf('{k:') >= 0 ? str.replace(/\{k:(\w+)\}/g, (m, id) => ACTIONS.some(a => a[0] === id) ? keyLabel(id) : m) : str; }
 // The gear keys for a hint: "1–6" while they are the defaults, otherwise each one
 // Only gears 1-8 have keys (ACTIONS), so a 9- or 10-speed automatic lists those eight.
-function gearKeys(n) { n = Math.min(n, 8); const ks = Array.from({length: n}, (_, i) => keyLabel('g' + (i + 1))); return ks.every((k, i) => k === String(i + 1)) ? `1–${n}` : ks.join(' '); }
+function gearKeys(n) { if (touchOn()) return '▲ ▼'; n = Math.min(n, 8); const ks = Array.from({length: n}, (_, i) => keyLabel('g' + (i + 1))); return ks.every((k, i) => k === String(i + 1)) ? `1–${n}` : ks.join(' '); }
 function log(text, cls = '') {
   if (!SETTINGS.tips && cls !== 'bad') return;   // tips turned off in Settings: only the warnings about damage and penalties
   const d = document.createElement('div');
@@ -21066,7 +21178,8 @@ function topGear() { return CFG.auto || CFG.electric ? 1 : Object.keys(CFG.ratio
 function shiftStep(d) {
   if (S.tip || S.finished) return;
   const cur = S.gear === 0 && S.grinding ? (S.grindFrom ?? S.grindG - d) : S.gear;
-  const g = clamp(cur + d, -1, topGear());
+  // (with automatic shifting the forward gears are one D: down from any of them is neutral)
+  const g = clamp(boxOn() && cur > 0 ? (d < 0 ? 0 : cur) : cur + d, -1, topGear());
   if (g === S.gear && !S.grinding) return;
   if (g === -1 && CFG.noReverse) return;
   shift(g);
@@ -21094,6 +21207,7 @@ function shift(g) {
     if ((g === -1 && S.v > 1) || (g === 1 && S.v < -1)) { log('Stop first: the motor will not reverse while rolling.', 'warn'); return; }
     S.gear = g; S.grinding = false; S.lurchG = 0; S.agear = 1; S.shiftT = 0; sfx('clunk'); log(g === 0 ? 'Neutral.' : g === -1 ? 'Reverse.' : 'Drive.'); return;
   }
+  if (footOn()) { footShift(g); return; }   // (the auto clutch works the pedal: 085)
   if (g > 0 && !CFG.ratios[g]) { grind('No gear ' + g + ' in this car.'); return; }
   if (g === 0) { S.gear = 0; S.grinding = false; S.lurchG = 0; sfx('clunk'); log('In neutral.'); return; }
   if (S.clutch >= 0.8) { S.gear = g; S.grinding = false; S.lurchG = g; sfx('clunk'); log(g === -1 ? 'In reverse.' : 'In gear ' + g + '.'); return; }
@@ -21601,6 +21715,71 @@ function torqueCurve(rpm) {
   return clamp(1 - (rpm - p) / 2600 * 0.15, 0.85, 1);
 }
 
+/* ---------- auto clutch and automatic shifting ---------- */
+// A driving aid for any car with a clutch pedal (Settings > Driving > Clutch and gears; phones start with the auto clutch).
+// It is a foot on the real pedal, not a different gearbox: S.clutch still moves, so the engine, the tires, the sound and
+// the pedals on screen all work as they do for a driver. Pulling away it slips the clutch by the revs, dips it for every
+// shift while the revs are matched, and pushes it in before the engine can stall.
+//   'manual' (the default on a computer): the clutch and the gears are yours
+//   'clutch': you pick the gears, the foot works the clutch
+//   'auto': it picks the gears too (forward ones: reverse and neutral stay yours)
+// The driving school always teaches the real thing.
+const gearAid = () => LESSON !== null || SHOWCASE ? 'manual' : SETTINGS.gears || 'manual';
+const footOn = () => gearAid() !== 'manual' && !CFG.electric && !CFG.auto && !CFG.autoClutch;
+const boxOn = () => gearAid() === 'auto';
+// On a race grid before the green light
+const onGrid = () => EVT !== null && !!RX && RX.t < 0;
+
+// Choosing a gear with the foot on the clutch (from shift)
+function footShift(g) {
+  if (g > 0 && !CFG.ratios[g]) return;
+  if (g !== 0 && !rollsWith(g)) { log(g === -1 ? 'Stop first for reverse.' : 'Stop first: it is rolling back.', 'warn'); return; }
+  // It will not make a money shift: a gear that would over-rev the engine is refused
+  if (g > 0 && g < S.gear && rpmInGear(g) > CFG.redline * 1.03) { log(`Too fast for gear ${g}.`, 'warn'); return; }
+  S.gear = g; S.grinding = false; S.lurchG = 0; S.clutch = 1; S.footT = g ? 0.2 : 0; sfx('clunk');
+}
+// How far the clutch is let out (0 in, 1 fully out), from the revs and the road speed
+function footEngage(dt) {
+  const dir = Math.sign(CFG.ratios[S.gear === -1 ? 'R' : S.gear] || 1) * (S.gear === -1 ? -1 : 1);
+  const w = Math.max(0, S.ww * dir) / CFG.r * Math.abs(gearRatio()) * 60 / (2 * Math.PI);   // the engine speed the wheels would give
+  // Rolling fast enough to turn the engine over by itself: all the way out, and in again before it lugs down to a stall
+  const lock = clamp((w - CFG.idle * 0.85) / (CFG.idle * 0.45), 0, 1);
+  // Pulling away: it bites as the revs rise, over a band sized to the engine and the gas, so more gas means a harder
+  // launch and a little gas still pulls away (at higher revs than it can hold, it would sit there slipping)
+  const pull = S.thr > 0.02 ? clamp((S.rpm - CFG.idle * 1.08) / ((CFG.redline - CFG.idle) * (0.03 + 0.42 * S.thr * S.thr)), 0, 1) : 0;
+  // And it keeps easing out for as long as the revs hold up, so it never sits there slipping on a little gas
+  S.footB = S.thr > 0.02 && lock < 1 ? clamp((S.footB || 0) + dt * (S.rpm > CFG.idle * 1.1 ? 0.35 : -1.5), 0, 0.9) : 0;
+  return Math.max(lock, Math.min(1, pull + S.footB));
+}
+// Every physics step, in place of the clutch key
+function footStep(dt) {
+  if (!S.engineOn) { S.clutch = 1; S.footT = 0; return; }   // (in, so it always cranks and never bump starts by surprise)
+  if (onGrid()) { if (S.gear === 0) S.gear = 1; S.clutch = 1; S.footT = 0; return; }   // held in first until the green
+  if (S.gear === 0) { S.clutch = approach(S.clutch, 0, dt * 4); return; }
+  if (S.footT > 0) {   // mid shift: the revs brought to what the new gear wants
+    S.footT -= dt; S.clutch = 1;
+    const want = rpmInGear(S.gear);
+    if (want > CFG.idle) S.rpm += (Math.min(want, CFG.redline) - S.rpm) * Math.min(1, dt * 16);
+    return;
+  }
+  // Braked to a stop in a higher gear: back to first, ready to go
+  if (S.gear > 1 && S.brake > 0.3 && Math.abs(S.v) < 0.5) { footShift(1); return; }
+  const e = footEngage(dt), want = e <= 0 ? 1 : e >= 1 ? 0 : 0.85 - 0.3 * e;
+  S.clutch = approach(S.clutch, want, dt * (want > S.clutch ? 12 : 8));
+}
+// Automatic shifting: up later and down sooner the more gas you give it. The two are far enough apart that it never hunts
+function boxStep(dt) {
+  if (!boxOn() || !S.engineOn || S.finished || S.tip) return;
+  S.boxT = (S.boxT || 0) - dt;
+  if (S.gear === 0) { if (S.thr > 0.12 && S.v > -0.8 && !S.grinding) { if (CFG.electric || CFG.auto || CFG.autoClutch || !footOn()) { if (!onGrid()) shift(1); } else footShift(1); } return; }
+  if (S.gear < 0 || CFG.electric || CFG.auto || S.boxT > 0 || S.aloft) return;
+  const span = CFG.redline - CFG.idle, up = CFG.idle + span * (0.35 + 0.58 * S.thr), down = CFG.idle + span * (0.2 + 0.42 * S.thr), now = rpmInGear(S.gear);
+  // Spinning its wheels against the limiter for a while, it goes up too
+  S.boxLim = S.rpm > CFG.redline - 150 ? (S.boxLim || 0) + dt : 0;
+  const go = g => { S.boxT = 0.55; S.boxLim = 0; if (CFG.autoClutch) shift(g); else footShift(g); };
+  if (S.gear < topGear() && S.thr > 0.05 && (now > up || S.boxLim > 0.7 && rpmInGear(S.gear + 1) > CFG.idle * 1.2)) go(S.gear + 1);
+  else if (S.gear > 1 && rpmInGear(S.gear - 1) < down) go(S.gear - 1);
+}
 /* ---------- physics ---------- */
 // Lap counting: crossing the start line from the end of the circuit back to the beginning
 // Timing, laps, penalties and the finish grade are switched off for now: Test Track is a free drive
@@ -21833,6 +22012,7 @@ function trikeStep(dt) {
 // a needle, and the angle in figures
 // The nitrous bottle, a slim upright bar at the right edge of the screen: blue for what is left, glowing while it sprays
 function drawNosGauge() {
+  if (touchOn()) return;   // (a phone's button shows how much is left: 295)
   if (CFG.thrusters && !SHOWCASE) return drawAirGauge();
   if (!CFG.nosHp || SHOWCASE) return;
   const u = Math.min(VW, VH * 1.6) / 1000, w = 16 * u, h = 130 * u, x = VW - w - 18 * u, y = VH * 0.3;
@@ -21959,7 +22139,7 @@ function tipStep(dt) {
       if (Math.abs(T.to - T.from) < 0.35) { T.p = 1; T.a = T.to; T.landed = true; }   // it came to rest on its wheels (a full roll round, or it never got past its side): nothing to pick up
     }
     if (T.phase === 'rise' && !T.landed) {   // hold either steering key to heave it up; let go and it sinks back to where it lay
-      const held = KEYS.KeyA || KEYS.KeyD || KEYS.ArrowLeft || KEYS.ArrowRight;
+      const held = TOUCH.st || KEYS.KeyA || KEYS.KeyD || KEYS.ArrowLeft || KEYS.ArrowRight;
       T.p = clamp(T.p + (held ? dt / T.dur : -dt / (T.dur * 0.5)), 0, 1);
       T.tell -= dt; if (!held && T.p === 0 && T.tell <= 0) { T.tell = 6; log('Hold {k:left} or {k:right} to stand it back up.', 'bad'); }
       const k = T.p; T.a = T.from + (T.to - T.from) * k * k * (3 - 2 * k);
@@ -22168,11 +22348,11 @@ function physics(dt) {
     if (CLU_HOLD === null) CLU_HOLD = S.clutch;
     CLU_HOLD = Math.max(0, CLU_HOLD - dt * 0.25);
   }
-  const brT = (K.KeyS || K.ArrowDown) ? 1 : 0;
+  const brT = (K.KeyS || K.ArrowDown) ? 1 : TOUCH.brk;
   if (brT) THR_HOLD = null;
-  const thrT = (K.KeyW || K.ArrowUp) ? 1 : (THR_HOLD !== null ? THR_HOLD : 0);
-  const clT = (K.ShiftLeft || K.ShiftRight || K.KeyC) ? 1 : (CLU_HOLD !== null ? CLU_HOLD : 0);
-  const stT = (((K.KeyD || K.ArrowRight) ? 1 : 0) - ((K.KeyA || K.ArrowLeft) ? 1 : 0)) * (S.ball ? 0.5 : 1);   // (Boom's ball steers only half as well)
+  const thrT = (K.KeyW || K.ArrowUp) ? 1 : (THR_HOLD !== null ? THR_HOLD : TOUCH.thr);   // (TOUCH: the on-screen pedals and steering, 295)
+  const clT = (K.ShiftLeft || K.ShiftRight || K.KeyC) ? 1 : (CLU_HOLD !== null ? CLU_HOLD : TOUCH.clu);
+  const stT = (TOUCH.st || (((K.KeyD || K.ArrowRight) ? 1 : 0) - ((K.KeyA || K.ArrowLeft) ? 1 : 0))) * (S.ball ? 0.5 : 1);   // (Boom's ball steers only half as well)
 
   // Pedals travel at fixed speed, so the clutch bite window takes real timing to hit
   const DS = k => (SETTINGS[k] || 100) / 100;   // driver settings: pedal and steering speeds, 100% as standard
@@ -22181,7 +22361,8 @@ function physics(dt) {
   // The clutch is slow and careful at pulling-away speeds, and quicker once you are moving: above 10 mph
   // (4.5 m/s) it travels about three times as fast, eased in over 2 mph so the change is not abrupt
   const cluRate = 1.2 + 2.4 * clamp((Math.abs(S.v) - 4.47) / 0.9, 0, 1);
-  S.clutch = approach(S.clutch, clT, dt * cluRate * DS('clutchRate'));
+  if (footOn()) footStep(dt); else S.clutch = approach(S.clutch, clT, dt * cluRate * DS('clutchRate'));
+  boxStep(dt);
   if (S.grinding) {
     damageEngine(0.3 * dt);   // the teeth chew each other: a little wear on the drivetrain every second it grinds
     const want = S.grindG === -1 ? 'reverse' : 'gear ' + S.grindG;
@@ -22218,7 +22399,7 @@ function physics(dt) {
   else {
     const dirK = Math.sign(stT);
     if (dirK !== 0 && dirK === S.stDir) S.stHold = (S.stHold || 0) + dt; else { S.stHold = 0; S.stDir = dirK; }
-    const unwind = dirK === 0 || dirK * S.steer < -0.005;   // (back toward the center)
+    const unwind = dirK === 0 || dirK * S.steer < -0.005 || (TOUCH.st !== 0 && Math.abs(stT) * lockMax < Math.abs(S.steer));   // (back toward the center)
     let rate = unwind ? STEER_UNWIND : STEER_RATE * (0.25 + 0.75 * Math.min(1, S.stHold / 0.3));
     // Drifting: while the tail is out (rear slip past about 4 degrees), a key steering toward where the front of the car
     // is going is a countersteer, and a driver's hands flick the wheel that way far quicker than they wind it into a
@@ -23084,7 +23265,7 @@ const LOW_DPR = 0.8;
 const PIXEL = () => SETTINGS.pixel === 'snes';
 const SNES_LINES = 224;
 function resize() {
-  VW = innerWidth; VH = innerHeight; DPR = PIXEL() ? SNES_LINES / VH : LOWG() ? LOW_DPR : Math.min(window.devicePixelRatio || 1, 2);
+  VW = innerWidth; VH = innerHeight; DPR = PIXEL() ? SNES_LINES / VH : LOWG() ? (touchOn() ? Math.min(window.devicePixelRatio || 1, 1.25) : LOW_DPR) : Math.min(window.devicePixelRatio || 1, 2);
   cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR);
   document.body.classList.toggle('snes', PIXEL());
   setCam();
@@ -34559,7 +34740,7 @@ function showIntro() {
   showOverlay(CFG.name + ' on ' + mapName,
     `<p>Free drive: no clock, no laps and no penalties. Take it wherever you like.${S.rain ? (snowing() ? ' <b>It is snowing.</b>' : ' <b>It is raining.</b>') : ''}</p>${CFG.modNames.length ? '<p>Mods fitted: ' + CFG.modNames.join(', ') + '.</p>' : ''}
      <p class="keys">{k:throttle} / ↑ throttle · {k:brake} / ↓ brake · {k:left} {k:right} / ← → steer · {k:clutch} or C hold clutch · {k:holdThr} tap to hold the throttle, tap again to release, hold to ease off · {k:holdClu} same for the clutch · ${gearKeys(Object.keys(CFG.ratios).length - 1)} gears, {k:down} {k:up} shift down / up, {k:rev} reverse, {k:neutral} neutral · {k:ebrake} e-brake · {k:crank} or Enter crank${CFG.nosHp ? ' · {k:x} nitrous' : ''}${CFG.thrusters ? ' · {k:x} air thrusters · {k:h} hop (hold to fly)' : ''}${CFG.rearAssist ? ' · {k:x} rear motor · {k:h} regen mode' : ''}${OW ? ' · {k:map} world map' : ''} · Backspace back to the garage · Esc or &#96; home · {k:fs} full screen · {k:view} tap to change camera (cockpit, bumper, chase), hold to switch the trackside camera on or off</p>`,
-    'Begin', () => { $('overlay').hidden = true; log(CFG.horse && CFG.horse.biped ? 'Press {k:crank} to get Boom ready, then D ({k:g1}) and {k:throttle} to run.' : CFG.horse ? 'Press {k:crank} to gather the reins, then D ({k:g1}) and {k:throttle} to go.' : CFG.electric ? 'Press {k:crank} to switch it on, then D ({k:g1}) and go.' : 'Clutch in, then {k:crank} to crank.', 'warn'); if (CFG.thrusters) log('Compressed air: hold {k:x} for the thrusters, tap {k:h} to hop, hold {k:h} to fly ({k:left} and {k:right} steer). The AIR gauge refills by itself.', 'ok'); if (CFG.nosHp) log(`Nitrous fitted: hold {k:x} at full throttle above ${Math.round(nosArm() / 100) * 100} rpm.`, 'ok'); });
+    'Begin', () => { $('overlay').hidden = true; log(CFG.horse && CFG.horse.biped ? 'Press {k:crank} to get Boom ready, then D ({k:g1}) and {k:throttle} to run.' : CFG.horse ? 'Press {k:crank} to gather the reins, then D ({k:g1}) and {k:throttle} to go.' : CFG.electric ? 'Press {k:crank} to switch it on, then D ({k:g1}) and go.' : footOn() ? `{k:crank} to start it, then ${boxOn() ? '{k:throttle} to go' : '{k:up} for first gear and {k:throttle} to go'}.` : 'Clutch in, then {k:crank} to crank.', 'warn'); if (CFG.thrusters) log('Compressed air: hold {k:x} for the thrusters, tap {k:h} to hop, hold {k:h} to fly ({k:left} and {k:right} steer). The AIR gauge refills by itself.', 'ok'); if (CFG.nosHp) log(`Nitrous fitted: hold {k:x} at full throttle above ${Math.round(nosArm() / 100) * 100} rpm.`, 'ok'); });
 }
 function showFinish() {
   const p = penalty();
@@ -34810,11 +34991,12 @@ function toggleFullscreen() {
   if (document.fullscreenElement || document.webkitFullscreenElement) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
   const req = el.requestFullscreen || el.webkitRequestFullscreen;
   if (!req) return;
-  Promise.resolve(req.call(el)).then(() => { if (navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(['Escape']).catch(() => {}); })
+  Promise.resolve(req.call(el)).then(() => { if (touchOn() && screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); if (navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(['Escape']).catch(() => {}); })
     .catch(() => { if (window.top !== window) { const w = window.open(PLAY_URL, '_blank', 'noopener'); if (!w) log(`Full screen is blocked where this game is embedded. Open ${PLAY_URL} to play full screen.`, 'warn'); } });   // refused in a frame: its own page instead
 }
 document.addEventListener('fullscreenchange', () => {
   if (!document.fullscreenElement && navigator.keyboard && navigator.keyboard.unlock) navigator.keyboard.unlock();
+  if (touchOn()) { $('fsBtn').textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen'; return; }
   $('fsBtn').textContent = document.fullscreenElement ? `Exit full screen (${keyLabel('fs')})` : `Full screen (${keyLabel('fs')})`;
 });
 $('fsBtn').addEventListener('click', toggleFullscreen);
@@ -34842,6 +35024,8 @@ const SET_TABS = [
       {key: 'view', name: 'Start drives in', note: '{k:view} changes the camera during a drive.', opts: [['cockpit', 'Cockpit'], ['bumper', 'Bumper'], ['chase', 'Chase']]},
       {key: 'cockpit', name: 'Cockpit', note: 'The 3D cabs have real depth. Simple leaves out the small details for speed.', opts: [['2d', 'Classic 2D'], ['3d-simple', '3D simple'], ['3d-full', '3D detailed']]},
       {key: 'sway', name: 'Head movement', note: 'Your head leans in corners and tips forward under braking.', opts: ON_OFF, needs: () => SETTINGS.cockpit === '2d' ? 'Only in the 3D cockpits.' : ''}]],
+    ['Gears', [
+      {key: 'gears', name: 'Clutch and gears', note: 'Auto clutch works the pedal for you. Automatic picks the gears too. Driving School always teaches the real thing.', opts: [['manual', 'Manual'], ['clutch', 'Auto clutch'], ['auto', 'Automatic']]}]],
     ['On screen', [
       {key: 'units', name: 'Speed units', note: 'Miles or kilometers, everywhere in the game.', opts: [['mph', 'mph'], ['kph', 'km/h']]},
       {key: 'line', name: 'Racing line', note: 'Painted on the road ahead: green flat out, yellow lift, red brake. {k:line} switches it during a drive.', opts: ON_OFF},
@@ -34852,6 +35036,9 @@ const SET_TABS = [
       {key: 'music', name: 'Menu music', note: 'On the title screen, in the garage and in the other menus.', opts: ON_OFF},
       {key: 'engineSound', name: 'Engine sound', note: 'Modeled sends each engine\'s firing pulses through its own intake and exhaust. Classic is simpler.', opts: [['classic', 'Classic'], ['modeled', 'Modeled']]}]]]},
   {id: 'controls', name: 'Controls', groups: [
+    ['Touch', [
+      {key: 'touch', name: 'Touch controls', note: 'Pedals, steering and buttons on the screen. Auto shows them on phones and tablets.', opts: [['off', 'Off'], ['auto', 'Auto'], ['on', 'On']]},
+      {key: 'touchSteer', name: 'Touch steering', note: 'Slide your thumb for a little or a lot of steering, or press left and right buttons.', opts: [['slide', 'Slide'], ['buttons', 'Buttons']], needs: () => touchOn() ? '' : 'Only with touch controls.'}]],
     // How fast the pedals and the steering move when you press the keys, 50% to 200% of standard (DS(k))
     ['Pedals and steering', [
       {key: 'thrRate', name: 'Throttle speed', note: 'How quickly it opens and closes when you press the key.', slide: [50, 200, 10]},
@@ -35008,6 +35195,7 @@ function applySetting(key, v) {
   else if (key === 'music') { SETTINGS.music = v === 'on'; setMusic(SETTINGS.music ? musicHere() : null); }
   else if (key === 'gfx') { setGraphics(v); renderSettings(); return; }
   else SETTINGS[key] = v;
+  if (key === 'touch') { touchApply(); resize(); }
   if (key === 'pixel') resize();   // the pixel filter changes the drawing resolution
   saveSettings(); renderSettings();
 }
@@ -35028,7 +35216,8 @@ function closeSettings() { $('settings').hidden = true; SET_RESET = false; SET_C
 function refreshKeyTexts() {
   document.querySelectorAll('.k-fs').forEach(x => { x.textContent = keyLabel('fs'); });
   document.querySelectorAll('.k-x').forEach(x => { x.textContent = keyLabel('x'); });
-  if (!FS_BLOCKED) $('fsBtn').textContent = document.fullscreenElement ? `Exit full screen (${keyLabel('fs')})` : `Full screen (${keyLabel('fs')})`;
+  if (touchOn()) $('fsBtn').textContent = 'Full screen';
+  else if (!FS_BLOCKED) $('fsBtn').textContent = document.fullscreenElement ? `Exit full screen (${keyLabel('fs')})` : `Full screen (${keyLabel('fs')})`;
   for (const [id, car] of Object.entries(CARS)) { const ul = $('spec-' + id); if (ul) ul.innerHTML = car.specs.map(s => `<li>${kt(s)}</li>`).join(''); }
   document.querySelectorAll('#garage .car-card').forEach(card => { const b = card.querySelector('.car-blurb'), C = CARS[(card.querySelector('[data-car]') || {}).dataset?.car]; if (b && C && C.blurb) b.textContent = kt(C.blurb); });
   // (the mods panels only while the garage is up: showGarage builds them every time it opens, so at load they wait)
@@ -35206,6 +35395,207 @@ function askQuitRace(dest) {
 function resumeRace() { PAUSED = false; $('overlay').hidden = true; }
 function quitRace(dest) { PAUSED = false; if (EVT === -2) { s3RaceQuit(dest); if (dest === 'title') showTitle(); return; } if (EVT === -1) showGarage(); else if (RACE !== null || EVT !== null) showCareer('races'); if (dest === 'title') showTitle(); }
 
+/* ---------- touch controls (phones and tablets) ---------- */
+// The same game with its controls on the screen. Steering and the pedals are analog (TOUCH, read by physics); every
+// other button presses the key its action is on (tcKey), so it goes through the same handlers as a keyboard and follows
+// the Controls settings. What shows depends on where you are (tcMode): driving, on foot or in a room (a thumb stick and
+// named buttons), the Studio, a cutscene, or nothing over a menu.
+const TC = {mode: '', el: null, held: new Set(), menu: false, tall: false, stick: {}, look: null, acts: '', nudge: 0, sr: 0};
+// A key press: an action's own key, or a fixed one ('=KeyE')
+const tcCode = k => k[0] === '=' ? k.slice(1) : bindOf(k);
+function tcKey(k, down) {
+  document.body.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', {code: tcCode(k), key: '', bubbles: true, cancelable: true}));
+  if (down) TC.held.add(k); else TC.held.delete(k);
+}
+const tcTap = k => { tcKey(k, true); tcKey(k, false); };
+// Everything let go (a menu opened, the game changed what is on screen)
+function tcRelease() {
+  for (const k of [...TC.held]) tcKey(k, false);
+  TOUCH.st = TOUCH.thr = TOUCH.brk = TOUCH.clu = 0; TC.stick = {}; TC.look = null;
+  if (TC.el) { TC.el.querySelectorAll('.dn').forEach(b => b.classList.remove('dn')); TC.el.querySelectorAll('.tc-ped i').forEach(i => { i.style.height = 0; }); $('tcKnob').style.transform = $('tcStickK').style.transform = ''; }
+}
+function tcBuild() {
+  const el = TC.el = document.createElement('div'); el.id = 'touch'; el.hidden = true;
+  const ped = (id, name) => `<div class="tc-ped" id="${id}" data-ped><i></i><span>${name}</span></div>`;
+  const btn = (k, name, id = '', cls = '') => `<button type="button" data-k="${k}"${id ? ` id="${id}"` : ''} class="tc-b ${cls}">${name}</button>`;
+  el.innerHTML = `
+    <button type="button" id="tcMenuB" class="tc-b" aria-label="Menu">☰</button><button type="button" id="tcClose" class="tc-b"></button>
+    <div id="tcL"><div class="tc-row">${btn('ebrake', 'E-BRAKE', 'tcHand')}${btn('x', 'BOOST', 'tcX')}${btn('h', 'SPECIAL', 'tcH')}${ped('tcClu', 'CLUTCH')}</div>
+      <div id="tcSteer"><b>◀</b><b>▶</b><i id="tcKnob"></i></div>
+      <div class="tc-row" id="tcLR">${btn('left', '◀', '', 'big')}${btn('right', '▶', '', 'big')}</div></div>
+    <div id="tcMid"><button type="button" class="tc-b go" id="tcStart">START</button>${btn('enter', 'USE', 'tcEnter', 'go')}<div id="tcHud"><b id="tcSpd"></b><u><i id="tcRev"></i></u></div></div>
+    <div id="tcR"><div id="tcGears">${btn('up', '▲', '', 'gear')}<b id="tcGear">N</b>${btn('down', '▼', '', 'gear')}</div>${ped('tcBrk', 'BRAKE')}${ped('tcThr', 'GAS')}</div>
+    <div id="tcStick"><i id="tcStickK"></i></div><div id="tcActs"></div>
+    <div id="tcMenu" class="panel" hidden></div>
+    <div id="tcTurn" class="panel"><b>Turn your phone sideways</b><span>There is much more road to see, and room for both thumbs.</span><button type="button" id="tcTall">Play upright</button></div>`;
+  document.body.appendChild(el);
+  // Each finger belongs to the control it landed on, until it lifts
+  const own = (node, on, off) => {
+    let id = null;
+    node.addEventListener('pointerdown', e => { if (id !== null) return; e.preventDefault(); id = e.pointerId; try { node.setPointerCapture(id); } catch (err) {} on(e, true); });
+    node.addEventListener('pointermove', e => { if (e.pointerId === id) on(e, false); });
+    const up = e => { if (e.pointerId !== id) return; id = null; off(e); };
+    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) node.addEventListener(t, up);
+  };
+  el.addEventListener('contextmenu', e => e.preventDefault());
+  tcOwnKeys = b => own(b, (e, first) => { if (first) { b.classList.add('dn'); tcKey(b.dataset.k, true); } }, () => { if (b.classList.contains('dn')) { b.classList.remove('dn'); tcKey(b.dataset.k, false); } });
+  el.querySelectorAll('[data-k]').forEach(tcOwnKeys);
+  // Pedals: the higher your thumb, the further down it goes; the top half is all the way
+  for (const [id, key] of [['tcThr', 'thr'], ['tcBrk', 'brk'], ['tcClu', 'clu']]) own($(id), (e, first) => {
+    const r = $(id).getBoundingClientRect(), low = key === 'thr' ? 0.35 : 0.2, v = clamp(low + (r.bottom - e.clientY) / (r.height * 0.6) * (1 - low), low, 1);   // (the first third of the gas hardly moves a car)
+    TOUCH[key] = v; $(id).firstChild.style.height = v * 100 + '%'; $(id).classList.add('dn');
+    if (first && key === 'thr') { initAudio(); if (!S.engineOn && S.cranking <= 0 && (S.gear === 0 || footOn())) startEngine(); }   // (the gas starts the engine)
+  }, () => { TOUCH[key] = 0; $(id).firstChild.style.height = 0; $(id).classList.remove('dn'); });
+  // Steering: slide from where the thumb lands. Gentle near the middle, full lock at the end
+  let x0 = 0;
+  own($('tcSteer'), (e, first) => {
+    if (first) x0 = e.clientX;
+    const reach = $('tcSteer').offsetWidth * 0.36, x = clamp((e.clientX - x0) / reach, -1, 1);
+    TOUCH.st = Math.abs(x) < 0.04 ? 0 : Math.sign(x) * Math.pow(Math.abs(x), 1.5); $('tcKnob').style.transform = `translateX(${x * reach}px)`;
+  }, () => { TOUCH.st = 0; $('tcKnob').style.transform = ''; });
+  // The thumb stick on foot: the walking keys, and running when it is pushed right out
+  own($('tcStick'), e => {
+    const r = $('tcStick').getBoundingClientRect(), R = r.width / 2; let x = (e.clientX - r.left) / R - 1, y = (e.clientY - r.top) / R - 1;
+    const d = Math.hypot(x, y); if (d > 1) { x /= d; y /= d; }
+    $('tcStickK').style.transform = `translate(${x * R * 0.6}px,${y * R * 0.6}px)`;
+    tcStickKeys({throttle: y < -0.35, brake: y > 0.35, left: x < -0.35, right: x > 0.35, '=ShiftLeft': d > 0.92});
+  }, () => { $('tcStickK').style.transform = ''; tcStickKeys({}); });
+  $('tcStart').addEventListener('click', () => { initAudio(); startEngine(); });
+  $('tcMenuB').addEventListener('click', () => tcMenu(!TC.menu));
+  $('tcClose').addEventListener('click', () => tcTap('=Escape'));
+  $('tcTall').addEventListener('click', () => { TC.tall = true; });
+  $('tcMenu').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) tcPick(b.dataset.m); });
+}
+let tcOwnKeys = null;
+function tcStickKeys(want) {
+  for (const k of ['throttle', 'brake', 'left', 'right', '=ShiftLeft']) if (!!want[k] !== !!TC.stick[k]) { TC.stick[k] = !!want[k]; tcKey(k, !!want[k]); }
+}
+// The menu behind ☰: everything else a drive has keys for. The game waits while it is open
+function tcMenu(open) {
+  if (open === TC.menu) return;
+  tcRelease(); TC.menu = open; PAUSED = open; $('tcMenu').hidden = !open;
+  if (!open) return;
+  const story = SM3.on && EVT === null, run = RACE !== null || EVT !== null, fs = document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen;
+  const items = [['close', 'Keep driving'], ...(WK.on ? [] : [['view', 'Camera'], ...(CFG.horse || CFG.noLights ? [] : [['lights', S.lightsOn ? 'Lights off' : 'Lights on']]), ['radio', 'Radio: next station'], ['line', SETTINGS.line === 'off' ? 'Racing line on' : 'Racing line off'], ['photo', 'Photo mode']]),
+    ...(MAP_KIND === 'world' ? [['map', 'World map']] : []), ...(fs || FS_BLOCKED ? [['fs', document.fullscreenElement ? 'Leave full screen' : 'Full screen']] : []), ['settings', 'Settings'],
+    ['back', story ? 'Back to your unit' : run ? 'Quit the race' : LESSON !== null ? 'Back to the lessons' : CAREER_CAR ? 'Back to the career' : 'Back to the garage'], ['title', 'Title screen']];
+  $('tcMenu').innerHTML = items.map(([k, n]) => `<button type="button" data-m="${k}">${n}</button>`).join('');
+}
+function tcPick(k) {
+  if (k === 'settings') { openSettings(); return; }
+  tcMenu(false);
+  if (k === 'back') tcTap('=Backspace');
+  else if (k === 'title') tcTap('=Escape');
+  else if (k === 'fs') toggleFullscreen();
+  else if (k === 'view') VIEW = VIEW === 'cinema' ? CINE_PREV : VIEW === 'chase' ? 'cockpit' : VIEW === 'cockpit' ? 'bumper' : 'chase', camS = null;
+  else if (k !== 'close') tcTap(k);
+}
+// Settings > Touch controls switched
+function touchApply() {
+  const on = touchOn();
+  document.body.classList.toggle('touch', on);
+  if (on && !TC.el) tcBuild();
+  if (!on && TC.el) { tcRelease(); TC.el.hidden = true; TC.mode = ''; }
+  if (on) $('stats').querySelector('details').open = false;
+  refreshKeyTexts();
+}
+// What the controls should be showing now
+function tcMode() {
+  if (INTRO) return 'intro';
+  if (MAP_KIND === 'world' && WORLD && WORLD.big && !GW.on) return 'off';   // (the big map: a tap closes it)
+  if (!$('settings').hidden || !$('overlay').hidden || !$('s3pc').hidden || !$('career').hidden) return 'off';
+  if (GW.on) return 'room';
+  if (STUDIO) return STUDIO.kind === 'menu' ? 'off' : 'studio';
+  if (SHOWCASE || !$('title').hidden || !$('garage').hidden || !$('lessons').hidden) return 'off';
+  if (WK.on) return 'walk';
+  return S.finished ? 'off' : 'drive';
+}
+// Every frame: the right controls, and what is written on them
+function tcFrame() {
+  if (!touchOn()) return;
+  if (!TC.el) touchApply();
+  const el = TC.el, m = tcMode();
+  if (m !== TC.mode) {
+    if (TC.menu && m !== 'off') tcMenu(false);
+    if (TC.menu && $('settings').hidden) { TC.menu = false; $('tcMenu').hidden = true; }
+    tcRelease(); TC.mode = m; el.hidden = m === 'off'; el.className = 'm-' + m; TC.acts = '';
+    TC.sr = parseFloat(getComputedStyle(el).paddingRight) || 0;
+    if (m === 'drive' && navigator.wakeLock && !TC.lock) navigator.wakeLock.request('screen').then(l => { TC.lock = l; l.addEventListener('release', () => { TC.lock = null; }); }).catch(() => {});
+  }
+  const show = (id, on) => { const d = on ? '' : 'none', s = $(id).style; if (s.display !== d) s.display = d; };
+  const say = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; };
+  if (m === 'off') return;
+  const play = m === 'drive' || m === 'walk' || m === 'room';
+  show('tcTurn', play && !TC.tall && innerHeight > innerWidth);
+  say('tcClose', m === 'intro' ? 'Skip ▸▸' : m === 'studio' ? '✕' : 'Leave');
+  if (m === 'room' || m === 'walk') tcActs(m === 'room' ? tcRoomActs() : WK.on && wkPrompt() ? [['=KeyE', wkPrompt().replace(/^E: /, '')]] : []);
+  if (m !== 'drive') return;
+  const slide = SETTINGS.touchSteer !== 'buttons', stopped = Math.abs(S.v) < 1.5;
+  show('tcSteer', slide); show('tcLR', !slide);
+  show('tcStart', !S.engineOn && S.cranking <= 0 && !S.dead);
+  show('tcEnter', SM3.on && EVT === null && !!CAREER_CAR && stopped);
+  if (SM3.on) say('tcEnter', s3AtVenue() ? 'RACES' : s3AtGinos() ? 'ORDERS' : s3ZoneHere() ? 'GO IN' : 'GET OUT');
+  const x = CFG.nosHp ? ['NITROUS', S.nosLeft] : CFG.thrusters ? ['THRUST', S.airTank] : CFG.rearAssist ? ['ASSIST', S.soc] : null;
+  show('tcX', !!x);
+  if (x) { say('tcX', x[0]); $('tcX').style.setProperty('--fill', Math.round(clamp(x[1], 0, 1) * 100) + '%'); }
+  const h = CFG.partTime ? (!S.fwd ? '2H' : S.low ? '4L' : '4H') : CFG.lowRange ? (S.low ? 'LOW' : 'HIGH') : CFG.horse && CFG.horse.biped ? 'BALL' : CFG.rearAssist ? 'REGEN' : CFG.thrusters ? 'HOP' : null;
+  show('tcH', !!h); if (h) say('tcH', h);
+  $('tcHand').classList.toggle('on', !!S.hand);
+  // A clutch pedal only when it is yours to work (the driving school, or the aid turned off)
+  show('tcClu', !footOn() && !CFG.auto && !CFG.electric && !CFG.autoClutch);
+  say('tcGear', S.gear === 0 ? 'N' : S.gear === -1 ? 'R' : CFG.electric || CFG.cvt ? 'D' : CFG.auto ? 'D' + (S.agear || 1) : (boxOn() ? 'D' : '') + S.gear);
+  show('tcHud', VIEW !== 'cockpit');
+  say('tcSpd', fmtSpeed());
+  const f = clamp(S.rpm / CFG.gaugeMax, 0, 1); $('tcRev').style.width = f * 100 + '%'; $('tcRev').style.background = S.rpm > (CFG.redZone || CFG.redline) ? 'var(--bad)' : '';
+}
+// In a room, a button for each key the readout offers for what you are looking at ("E: drive it out   R: work on it")
+function tcRoomActs() {
+  const T = GW.target, out = [];
+  for (const [t] of GW.lines || []) {
+    for (const p of t.matchAll(/(?:^|\s)(?:Hold )?([ECXR]): (.+?)(?=\s{2,}|$)/g)) out.push(['=Key' + p[1], p[2]]);
+    const again = /^Press ([ECXR]) again to ([^.]+)/.exec(t); if (again) out.push(['=Key' + again[1], 'Yes, ' + again[2]]);
+  }
+  return T ? out : [];
+}
+function tcActs(list) {
+  list = list.map(([k, n]) => [k, n[0].toUpperCase() + n.slice(1)]);
+  const key = JSON.stringify(list); if (key === TC.acts) return;
+  // A button being held (working on a car) stays the same one while only its words change
+  const box = $('tcActs'), old = [...box.children];
+  if (old.length === list.length && old.every((b, i) => b.dataset.k === list[i][0])) old.forEach((b, i) => { b.textContent = list[i][1]; });
+  else { for (const b of old) if (b.classList.contains('dn')) tcKey(b.dataset.k, false); box.innerHTML = ''; for (const [k, n] of list) { const b = document.createElement('button'); b.type = 'button'; b.className = 'tc-b go'; b.dataset.k = k; b.textContent = n; tcOwnKeys(b); box.appendChild(b); } }
+  TC.acts = key;
+}
+// The corner maps' place: under the race panel on a computer; on a phone smaller, beside the panel, so the pedals stay clear
+function mapBox(most, share) {
+  const chk = $('check');
+  if (!touchOn()) { const size = Math.min(most, VW * share); return {size, x0: VW - size - 12, y0: most === 200 || chk.hidden ? 12 : chk.offsetTop + chk.offsetHeight + 8}; }
+  const size = Math.min(most, VW * 0.3, VH * 0.29);
+  return {size, x0: (most === 200 || chk.hidden ? VW - 12 - TC.sr : chk.getBoundingClientRect().left - 8) - size, y0: 12};
+}
+// A finger on the picture looks around, as the mouse does (and never captures a pointer)
+cv.addEventListener('touchstart', e => { if (touchOn()) e.preventDefault(); }, {passive: false});
+cv.addEventListener('pointerdown', e => {
+  if (!touchOn() || e.pointerType === 'mouse') return;
+  if (MAP_KIND === 'world' && WORLD && WORLD.big && !GW.on) { WORLD.big = false; return; }   // (a tap closes the world map)
+  if (!TC.look) TC.look = {id: e.pointerId, x: e.clientX, y: e.clientY};
+});
+cv.addEventListener('pointermove', e => {
+  const L = TC.look; if (!L || e.pointerId !== L.id) return;
+  const k = 0.0052, dx = (e.clientX - L.x) * k, dy = (e.clientY - L.y) * k; L.x = e.clientX; L.y = e.clientY;
+  if (GW.on) { GW.yaw += dx; GW.pitch = clamp(GW.pitch - dy, -0.62, 0.62); }
+  else if (WK.on) { WK.yaw += dx; WK.pitch = clamp(WK.pitch - dy, -0.7, 0.7); }
+  else if (!STUDIO && lookDriving() && lookOk()) { const lim = VIEW === 'cockpit' ? 2.2 : Math.PI; LOOK.yaw = clamp(LOOK.yaw + dx, -lim, lim); LOOK.pitch = clamp(LOOK.pitch - dy, -0.5, 0.45); LOOK.idle = 0; }
+});
+for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, e => { if (TC.look && TC.look.id === e.pointerId) TC.look = null; });
+// Phones only allow sound once a finger has lifted, and must fall silent when the page is put away
+for (const t of ['pointerup', 'touchend', 'click']) document.addEventListener(t, () => { if (touchOn()) for (const c of [AU && AU.c, MUS]) if (c && c.state !== 'running') c.resume().catch(() => {}); }, true);
+document.addEventListener('visibilitychange', () => {
+  if (!touchOn()) return;
+  if (document.hidden) tcRelease();
+  for (const c of [AU && AU.c, MUS]) if (c) (document.hidden ? c.suspend() : c.resume()).catch(() => {});
+});
+addEventListener('orientationchange', () => { setTimeout(resize, 120); setTimeout(resize, 500); });
 /* ---------- main loop ---------- */
 let last = performance.now();
 // The camera key: a tap steps through cockpit, bumper and chase; a hold (over 0.35 s) switches the cinematic trackside
@@ -35229,7 +35619,7 @@ function vHoldStep(now) {
 const FRAME_ERRS = new Set();
 function frame(now) {
   requestAnimationFrame(frame);
-  try { frameBody(now); }
+  try { tcFrame(); frameBody(now); }   // (tcFrame: the on-screen controls, 295)
   catch (e) {
     const k = String(e && e.message);
     if (!FRAME_ERRS.has(k)) { FRAME_ERRS.add(k); console.error('frame error (the game carries on):', e); }
@@ -35761,6 +36151,7 @@ function introEnd() {
 $('intro').addEventListener('click', introAdvance);
 addEventListener('keydown', e => {
   if (!INTRO) return;
+  e.stopImmediatePropagation();   // (or the key that skips the scene also reaches the game behind it)
   if (e.code === 'Escape' || e.code === 'Backquote') { e.preventDefault(); introEnd(); }
   else if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); introAdvance(); }
 }, true);
@@ -35790,7 +36181,7 @@ function introFrame(now) {
     g.fillStyle = '#f2eee4'; g.font = `500 ${Math.round(24 * u)}px "IBM Plex Mono", monospace`;
     introWrap(g, st.text.slice(0, Math.floor(I.chars)), pad + 22 * u, y0 + (st.who ? 48 : 30) * u, W - pad * 2 - 44 * u, 31 * u);
     g.fillStyle = 'rgba(242,238,228,0.45)'; g.font = `${Math.round(14 * u)}px "IBM Plex Mono", monospace`; g.textAlign = 'right';
-    g.fillText('click or Space to continue · Esc to skip', W - pad - 16 * u, y0 + bh - 24 * u);
+    g.fillText(touchOn() ? 'tap to continue' : 'click or Space to continue · Esc to skip', W - pad - 16 * u, y0 + bh - 24 * u);
   }
   if (I.fade > 0) { g.fillStyle = `rgba(0,0,0,${I.fade})`; g.fillRect(0, 0, W, H); }
   requestAnimationFrame(introFrame);
@@ -37301,8 +37692,7 @@ function addSuburbItems(items, dist) {
 }
 // The minimap, top right under the delivery panel: the streets, Gino's, the next drop and you (an arrow, north up)
 function drawMinimap() {
-  const size = Math.min(170, VW * 0.2), chk = $('check');
-  const x0 = VW - size - 12, y0 = chk.hidden ? 12 : chk.offsetTop + chk.offsetHeight + 8;
+  const {size, x0, y0} = mapBox(170, 0.2);
   const T = isWillow() ? willowData() : townFor(MAP_KIND) || SUBURB, pad = 14;
   const [bx0, by0, bx1, by1] = T.bounds || [0, 0, (T.n - 1) * T.gap, (T.n - 1) * T.gap], k = (size - pad * 2) / Math.max(bx1 - bx0, by1 - by0);
   const ox = x0 + pad + ((size - pad * 2) - (bx1 - bx0) * k) / 2, oy = y0 + pad + ((size - pad * 2) - (by1 - by0) * k) / 2;
@@ -38567,18 +38957,18 @@ function worldMapCanvas() {
 // The whole world's map over the screen (M): every road, the region names, you, and the key to close it
 function drawWorldBigMap() {
   const W = WORLD, cv = worldMapCanvas(), B = W.bounds, K = 0.25;
-  const sc = Math.min((VW - 80) / cv.width, (VH - 110) / cv.height), w = cv.width * sc, h = cv.height * sc, x0 = (VW - w) / 2, y0 = (VH - h) / 2 + 10;
+  const tc = touchOn(), sc = Math.min((VW - (tc ? 16 : 80)) / cv.width, (VH - (tc ? 44 : 110)) / cv.height), w = cv.width * sc, h = cv.height * sc, x0 = (VW - w) / 2, y0 = (VH - h) / 2 + (tc ? 0 : 10);   // (a phone's: as big as it goes, with smaller names)
   const P = (x, y) => [x0 + (x - B[0]) * K * sc, y0 + (y - B[1]) * K * sc];
   ctx.save();
   ctx.fillStyle = 'rgba(10,12,14,0.86)'; ctx.fillRect(0, 0, VW, VH);
   ctx.fillStyle = 'rgba(40,52,38,0.55)'; ctx.fillRect(x0, y0, w, h);
   ctx.imageSmoothingEnabled = true; ctx.drawImage(cv, x0, y0, w, h);
   ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 1; ctx.strokeRect(x0 + 0.5, y0 + 0.5, w - 1, h - 1);
-  ctx.textAlign = 'center'; ctx.font = '600 13px system-ui, sans-serif';
+  ctx.textAlign = 'center'; ctx.font = `600 ${tc ? 9 : 13}px system-ui, sans-serif`;
   for (const R of W.regions) {
     const [cx, cy] = P((R.box[0] + R.box[2]) / 2, (R.box[1] + R.box[3]) / 2), here = W.ctx === R;
     ctx.fillStyle = 'rgba(0,0,0,0.55)'; const tw = ctx.measureText(R.name).width;
-    ctx.fillRect(cx - tw / 2 - 5, cy - 11, tw + 10, 17);
+    if (tc) ctx.fillRect(cx - tw / 2 - 2, cy - 7, tw + 4, 11); else ctx.fillRect(cx - tw / 2 - 5, cy - 11, tw + 10, 17);
     ctx.fillStyle = here ? '#ffc94a' : 'rgba(255,236,170,0.95)'; ctx.fillText(R.name, cx, cy + 2);
   }
   for (const [N, q] of netVisible()) {   // online: the other players, a dot in their paint with their name
@@ -38595,14 +38985,14 @@ function drawWorldBigMap() {
   ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-7, -6.5); ctx.lineTo(-4, 0); ctx.lineTo(-7, 6.5); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.restore();
   ctx.textAlign = 'center'; ctx.fillStyle = '#fff4d8'; ctx.font = '700 20px system-ui, sans-serif';
-  ctx.fillText('World map', VW / 2, y0 - 14);
+  if (!tc) ctx.fillText('World map', VW / 2, y0 - 14);
   ctx.font = '500 13px system-ui, sans-serif'; ctx.fillStyle = 'rgba(255,244,216,0.75)';
-  ctx.fillText(kt('{k:map} to close'), VW / 2, y0 + h + 22);
+  ctx.fillText(tc ? 'Tap to close' : kt('{k:map} to close'), VW / 2, y0 + h + (tc ? 16 : 22));
   ctx.restore();
 }
 function drawWorldHud(dt) {
   if (WORLD.big) return drawWorldBigMap();
-  const W = WORLD, cv = worldMapCanvas(), K = 0.25, size = Math.min(200, VW * 0.22), x0 = VW - size - 12, y0 = 12, span = 1100, k = size / span;
+  const W = WORLD, cv = worldMapCanvas(), K = 0.25, {size, x0, y0} = mapBox(200, 0.22), span = 1100, k = size / span;
   ctx.save();
   ctx.fillStyle = 'rgba(12,14,16,0.72)'; ctx.fillRect(x0, y0, size, size);
   ctx.beginPath(); ctx.rect(x0, y0, size, size); ctx.clip();
@@ -38645,8 +39035,7 @@ function drawWorldHud(dt) {
 // free: a Test Track free drive, with no race: just the course, the start line and you
 function drawRaceMap(free) {
   if (!free && (!RX || RX.kind === 'strip')) return;
-  const size = Math.min(170, VW * 0.2), chk = $('check'), pad = 12;
-  const x0 = VW - size - 12, y0 = chk.hidden ? 12 : chk.offsetTop + chk.offsetHeight + 8;
+  const {size, x0, y0} = mapBox(170, 0.2), pad = 12;
   let ax = 1e9, ay = 1e9, bx = -1e9, by = -1e9;
   for (const [x, y] of ROUTE) { ax = Math.min(ax, x); bx = Math.max(bx, x); ay = Math.min(ay, y); by = Math.max(by, y); }
   const k = (size - pad * 2) / Math.max(bx - ax, by - ay, 1), ox = x0 + (size - (bx - ax) * k) / 2, oy = y0 + (size - (by - ay) * k) / 2;
@@ -42400,7 +42789,7 @@ function startEvent(i) {
     <p class="keys">Same controls as Test Track. Backspace, Esc or &#96; to retire.</p>`, 'Line up', go);
   showOverlay(ev.name, `${fuelWarn(RX.target)}${ev.rain ? `<p style="color:#9fc3e6"><b>It's pouring.</b> About a quarter less grip and longer stops. Treaded road tires cope; semi-slicks struggle and slicks are treacherous (yours: ${Math.round((CFG.wetGrip || 0.72) * 100)}% of their dry grip${S.tread < 70 ? `, less with ${Math.round(S.tread)}% tread left` : ''}). Brake early and keep it smooth.</p>` : ''}<p>${mapLabel(ev)} against ${ais.length === 1 ? 'one opponent' : ais.length + ' opponents'}${strip ? '' : '. You start at the back of the grid'}.</p>
     <p><b>The field:</b> ${ais.map(a => `${a.name} (${a.r.year} ${a.r.name})`).join(', ')}.</p>
-    <p>The engine's running. Clutch in, first gear, and go on green. Moving before green costs 3 seconds.</p>
+    <p>The engine's running. ${footOn() ? 'It waits in first: go on green.' : 'Clutch in, first gear, and go on green. Moving before green costs 3 seconds.'}</p>
     <p><b>Prize:</b> ${fmt$(ev.prize)} for the win, ${fmt$(ev.prize * payFor(ev, 2))} for second${strip ? '' : `, ${fmt$(ev.prize * payFor(ev, 3))} for third`}.</p>
     <p class="keys">Same controls as Test Track. Backspace, Esc or &#96; to retire.</p>`,
     'Line up', () => { $('overlay').hidden = true; Object.assign(S, {x: RX.grid.x, y: RX.grid.y, h: RX.grid.h, v: 0, vy: 0, r: 0, ww: 0}); RX.armed = true; RX.t = -3.6; });
@@ -44807,6 +45196,7 @@ function gwHud(dt) {
   ctx.fillStyle = '#e0b72a'; ctx.fillText(title, 24, 20);
   ctx.fillStyle = '#e8e6e0'; ctx.font = '500 14px "IBM Plex Mono", monospace';
   ctx.fillText(status, 24, 40);
+  GW.lines = null;
   if (T) {
     let lines = sp.lines ? sp.lines(T) : null;
     if (lines) {}
@@ -44817,12 +45207,15 @@ function gwHud(dt) {
       lines.push([`Engine ${Math.round(car.engine)}%  ·  Body ${Math.round(car.body)}%  ·  Rust ${Math.round(car.rust || 0)}%  ·  ${Math.round(car.miles).toLocaleString('en-US')} mi`, '#b8b4aa', 14]);
       lines.push(['E: drive it' + (cur ? '' : '   C: make it the current car'), '#9fd08a', 14]);
     }
+    GW.lines = lines;
+    if (touchOn()) lines = lines.filter(([t]) => !/(^|\s)[ECXR]: |^Press [ECXR] /.test(t));   // (those are buttons on a phone: tcRoomActs)
+    if (lines.length) {
     const w = Math.max(...lines.map(([t, , sz]) => { ctx.font = `600 ${sz}px "Barlow Condensed", system-ui, sans-serif`; return ctx.measureText(t).width; })) + 32;
     const h = lines.reduce((a, l) => a + l[2] + 6, 14), x = VW / 2 - w / 2, y = VH / 2 + 34;
     ctx.fillStyle = 'rgba(12,14,16,0.7)'; ctx.fillRect(x, y, w, h);
     let yy = y + 9;
     for (const [t, col, sz] of lines) { ctx.font = `600 ${sz}px "Barlow Condensed", system-ui, sans-serif`; ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.fillText(t, VW / 2, yy); yy += sz + 6; }
-    ctx.textAlign = 'left';
+    ctx.textAlign = 'left'; }
   }
   if (sp.hud) sp.hud(dt, T);   // (a room's own readouts: the story's work in progress)
   if (GW.msgT > 0 && GW.msg) {
@@ -45201,7 +45594,7 @@ function s3MiniMarks(x0, y0, size, k) {
 }
 function s3BigMarks(Pf) {
   const PS = s3PadsOf(); if (!PS || !SM3.on) return;
-  ctx.font = '600 12px system-ui, sans-serif'; ctx.textAlign = 'left';
+  ctx.font = `600 ${touchOn() ? 9 : 12}px system-ui, sans-serif`; ctx.textAlign = 'left';
   s3VenueBig(Pf);   // the race venues
   for (const P of PS) { const [x, y] = Pf(P.cx, P.cy); s3Mark(x, y, P, 7); ctx.fillStyle = '#fff4d8'; ctx.fillText(P.name, x + 10, y + 4); }
   s3PizzaBig(Pf); s3GoalBig(Pf);
@@ -45220,15 +45613,18 @@ function s3Mark(x, y, P, r) {
 function s3Hud() {
   if (!SM3.on) return;
   const P = s3ZoneHere(), F = s3AtVenue(), G = !F && s3AtGinos();
-  const t = WK.on ? wkPrompt() : G ? (Math.abs(S.v) < 1.5 ? kt("{k:enter}: Gino's order board") : "Stop in the box for Gino's orders") : F ? (Math.abs(S.v) < 1.5 ? kt('{k:enter}: race entries') : 'Stop at the tent to enter a race') : P ? (Math.abs(S.v) < 1.5 ? kt(`{k:enter}: ${P.id === 'storage' ? 'park in your unit' : 'go inside ' + P.name}`) : 'Stop in the box to go inside') : null;
+  let t = WK.on ? wkPrompt() : G ? (Math.abs(S.v) < 1.5 ? kt("{k:enter}: Gino's order board") : "Stop in the box for Gino's orders") : F ? (Math.abs(S.v) < 1.5 ? kt('{k:enter}: race entries') : 'Stop at the tent to enter a race') : P ? (Math.abs(S.v) < 1.5 ? kt(`{k:enter}: ${P.id === 'storage' ? 'park in your unit' : 'go inside ' + P.name}`) : 'Stop in the box to go inside') : null;
+  if (t && touchOn() && /^\w+: /.test(t)) t = null;   // (a button says it on a phone)
   ctx.save(); ctx.textAlign = 'center'; ctx.font = '600 20px "Barlow Condensed", system-ui, sans-serif';
   if (t) { const w = ctx.measureText(t).width + 36; ctx.fillStyle = 'rgba(12,14,16,0.72)'; ctx.fillRect(VW / 2 - w / 2, VH * 0.24 - 18, w, 36); ctx.fillStyle = '#ffe48a'; ctx.fillText(t, VW / 2, VH * 0.24 + 7); }
   // money, day and the way home, under the minimap
-  const size = Math.min(200, VW * 0.22), s = `${fmt$(CAREER.money)}  ·  day ${CAREER.day}  ·  ${s3TimeText()}`, h = 'Backspace: back to your unit';
+  const {size, x0} = mapBox(200, 0.22), xr = x0 + size, s = `${fmt$(CAREER.money)}  ·  day ${CAREER.day}  ·  ${s3TimeText()}`, h = 'Backspace: back to your unit';
   ctx.font = '500 12px "IBM Plex Mono", monospace'; ctx.textAlign = 'right';
-  ctx.fillStyle = 'rgba(12,14,16,0.6)'; ctx.fillRect(VW - size - 12, 12 + size, size, 34);
-  ctx.fillStyle = '#e0b72a'; ctx.fillText(s, VW - 18, 12 + size + 15); ctx.fillStyle = 'rgba(232,230,224,0.75)'; ctx.fillText(h, VW - 18, 12 + size + 29);
+  const tc = touchOn(), bw = tc ? ctx.measureText(s).width + 12 : size, bh = tc ? 20 : 34;   // (on a phone the way home is in the menu)
+  ctx.fillStyle = 'rgba(12,14,16,0.6)'; ctx.fillRect(xr - bw, 12 + size, bw, bh);
+  ctx.fillStyle = '#e0b72a'; ctx.fillText(s, xr - 6, 12 + size + 15); if (!tc) { ctx.fillStyle = 'rgba(232,230,224,0.75)'; ctx.fillText(h, xr - 6, 12 + size + 29); }
   ctx.restore();
+  if (tc) { const gx = x0 - 8; if (SP) s3PizzaHud(gx, 12); else s3GoalHud(gx, 12, 120); return; }   // (beside the map there, clear of the pedals)
   if (!SP) s3GoalHud(VW - 12, 12 + size + 42, size);   // what the story wants next
   s3PizzaHud(VW - 12, 12 + size + 42);   // a delivery run's stops, clock and pizzas
 }
@@ -46093,7 +46489,7 @@ $('career').addEventListener('click', e => {
   if (act === 'paint' && (car.paint || null) === (ds.col || null)) return;
   GW.work = {car, act, ds, name: g.J.name + (act === 'paint' ? ' ' + ((PAINTS.find(p => (p[1] || null) === (ds.col || null)) || ['its color'])[0]) : ''), secs: g.J.secs, t: 0, spec: GW.spec, tick: 0};
   s3ShopClose();
-  GW.msg = `Hold E on the ${carTitle(car)}: ${GW.work.name}`; GW.msgT = 4;
+  GW.msg = `${touchOn() ? 'Hold the button by' : 'Hold E on'} the ${carTitle(car)}: ${GW.work.name}`; GW.msgT = 4;
 }, true);
 
 // The work: hold E looking at the car. A ratchet clicking, a bar filling; done, the part goes on.
@@ -47956,7 +48352,7 @@ function wkStart(at) {
   [WK.x, WK.y] = wkCollide(WK.x, WK.y);
   WK.pitch = -0.05; WK.keys = {}; WK.step = 0; WK.bob = 0; WK.t0 = performance.now();
   WK.prev = VIEW === 'walk' ? WK.prev : VIEW; VIEW = 'walk'; WK.on = true; camS = null;
-  if (!at) { sfx('switch'); log(`You get ${CFG.trikeTips ? 'off' : 'out'}. Walk with {k:throttle}{k:left}{k:brake}{k:right}, Shift to run; E by the ${wkRide()} to get back ${CFG.trikeTips ? 'on' : 'in'}.`); }
+  if (!at) { sfx('switch'); log(touchOn() ? `You get ${CFG.trikeTips ? 'off' : 'out'}. Walk with the stick, push it all the way to run, drag to look round.` : `You get ${CFG.trikeTips ? 'off' : 'out'}. Walk with {k:throttle}{k:left}{k:brake}{k:right}, Shift to run; E by the ${wkRide()} to get back ${CFG.trikeTips ? 'on' : 'in'}.`); }
 }
 function wkStop() {
   if (!WK.on) return;
@@ -49234,6 +49630,7 @@ applyCarDefaults('pickup');
 buildGate();
 buildTach();
 refreshKeyTexts();   // labels that name keys, in the player's own controls
+if (touchOn()) touchApply();
 showTitle();
 requestAnimationFrame(frame);
 </script>

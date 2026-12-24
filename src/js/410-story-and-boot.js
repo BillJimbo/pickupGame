@@ -1131,5 +1131,6 @@ applyCarDefaults('pickup');
 buildGate();
 buildTach();
 refreshKeyTexts();   // labels that name keys, in the player's own controls
+if (touchOn()) touchApply();
 showTitle();
 requestAnimationFrame(frame);

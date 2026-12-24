@@ -39,13 +39,15 @@ if (process.argv.includes('--check')) {
   if (r.status) { console.error(r.stderr); process.exit(1); }
   console.log('script syntax OK');
   runCheck();
+  runCheck(true);
 }
 
 // Runs the whole joined script once in node, with a do-nothing stand-in for everything the browser provides (the
 // document, canvas, audio, storage), to the end of the boot code. Every top-level statement runs, so a car file that
 // breaks defineCar's rules, a table entry naming an unknown car, or any other error at load time fails the check here
 // with the file and line it came from. It proves the page loads, not that it plays: still open it in a browser.
-function runCheck() {
+// The second run is a phone with a save: touch controls on and Realistic cars, whose startup takes other paths.
+function runCheck(phone) {
   const stub = new Proxy(function () {}, {
     get: (t, k) => k === Symbol.toPrimitive ? () => '' : k === Symbol.iterator ? function* () {} : k === 'then' ? undefined : stub,
     apply: () => stub, construct: () => stub, set: () => true
@@ -58,6 +60,7 @@ function runCheck() {
     devicePixelRatio: 1, innerWidth: 1280, innerHeight: 720, TextEncoder, TextDecoder, structuredClone, atob, btoa };
   for (const k of ['Image', 'AudioContext', 'webkitAudioContext', 'URL', 'Blob', 'fetch', 'matchMedia', 'getComputedStyle', 'WebSocket',
     'RTCPeerConnection', 'OffscreenCanvas', 'ImageData', 'Path2D', 'DOMParser', 'XMLSerializer', 'FileReader', 'ResizeObserver']) g[k] = stub;
+  if (phone) { g.matchMedia = () => ({ matches: true }); g.localStorage = { ...g.localStorage, getItem: k => k === 'pt-settings' ? '{"models":"real"}' : null }; }
   g.window = g.self = g.globalThis = g;
   // The first line of each file in the joined script, to name the file an error came from
   const starts = []; let line = 1;
@@ -66,10 +69,10 @@ function runCheck() {
   try {
     const n = runInNewContext(js + '\n;({cars: Object.keys(CARS).length, defs: typeof CAR_DEFS === "object" ? Object.keys(CAR_DEFS).length : 0})', g,
       { filename: 'game.js' });
-    console.log(`load run OK (${n.cars} cars, ${n.defs} added with defineCar)`);
+    console.log(`load run OK${phone ? ' as a phone' : ''} (${n.cars} cars, ${n.defs} added with defineCar)`);
   } catch (e) {
     const frames = String(e && e.stack || '').split('\n').filter(s => /^\s+at .*game\.js:/.test(s)).slice(0, 8).join('\n');
-    console.error(('load run failed: ' + (e && e.message || e) + '\n' + frames).replace(/game\.js:(\d+)/g, (s, n) => where(+n)));
+    console.error((`load run${phone ? ' as a phone' : ''} failed: ` + (e && e.message || e) + '\n' + frames).replace(/game\.js:(\d+)/g, (s, n) => where(+n)));
     process.exit(1);
   }
 }

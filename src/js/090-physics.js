@@ -230,6 +230,7 @@ function trikeStep(dt) {
 // a needle, and the angle in figures
 // The nitrous bottle, a slim upright bar at the right edge of the screen: blue for what is left, glowing while it sprays
 function drawNosGauge() {
+  if (touchOn()) return;   // (a phone's button shows how much is left: 295)
   if (CFG.thrusters && !SHOWCASE) return drawAirGauge();
   if (!CFG.nosHp || SHOWCASE) return;
   const u = Math.min(VW, VH * 1.6) / 1000, w = 16 * u, h = 130 * u, x = VW - w - 18 * u, y = VH * 0.3;
@@ -356,7 +357,7 @@ function tipStep(dt) {
       if (Math.abs(T.to - T.from) < 0.35) { T.p = 1; T.a = T.to; T.landed = true; }   // it came to rest on its wheels (a full roll round, or it never got past its side): nothing to pick up
     }
     if (T.phase === 'rise' && !T.landed) {   // hold either steering key to heave it up; let go and it sinks back to where it lay
-      const held = KEYS.KeyA || KEYS.KeyD || KEYS.ArrowLeft || KEYS.ArrowRight;
+      const held = TOUCH.st || KEYS.KeyA || KEYS.KeyD || KEYS.ArrowLeft || KEYS.ArrowRight;
       T.p = clamp(T.p + (held ? dt / T.dur : -dt / (T.dur * 0.5)), 0, 1);
       T.tell -= dt; if (!held && T.p === 0 && T.tell <= 0) { T.tell = 6; log('Hold {k:left} or {k:right} to stand it back up.', 'bad'); }
       const k = T.p; T.a = T.from + (T.to - T.from) * k * k * (3 - 2 * k);
@@ -565,11 +566,11 @@ function physics(dt) {
     if (CLU_HOLD === null) CLU_HOLD = S.clutch;
     CLU_HOLD = Math.max(0, CLU_HOLD - dt * 0.25);
   }
-  const brT = (K.KeyS || K.ArrowDown) ? 1 : 0;
+  const brT = (K.KeyS || K.ArrowDown) ? 1 : TOUCH.brk;
   if (brT) THR_HOLD = null;
-  const thrT = (K.KeyW || K.ArrowUp) ? 1 : (THR_HOLD !== null ? THR_HOLD : 0);
-  const clT = (K.ShiftLeft || K.ShiftRight || K.KeyC) ? 1 : (CLU_HOLD !== null ? CLU_HOLD : 0);
-  const stT = (((K.KeyD || K.ArrowRight) ? 1 : 0) - ((K.KeyA || K.ArrowLeft) ? 1 : 0)) * (S.ball ? 0.5 : 1);   // (Boom's ball steers only half as well)
+  const thrT = (K.KeyW || K.ArrowUp) ? 1 : (THR_HOLD !== null ? THR_HOLD : TOUCH.thr);   // (TOUCH: the on-screen pedals and steering, 295)
+  const clT = (K.ShiftLeft || K.ShiftRight || K.KeyC) ? 1 : (CLU_HOLD !== null ? CLU_HOLD : TOUCH.clu);
+  const stT = (TOUCH.st || (((K.KeyD || K.ArrowRight) ? 1 : 0) - ((K.KeyA || K.ArrowLeft) ? 1 : 0))) * (S.ball ? 0.5 : 1);   // (Boom's ball steers only half as well)
 
   // Pedals travel at fixed speed, so the clutch bite window takes real timing to hit
   const DS = k => (SETTINGS[k] || 100) / 100;   // driver settings: pedal and steering speeds, 100% as standard
@@ -578,7 +579,8 @@ function physics(dt) {
   // The clutch is slow and careful at pulling-away speeds, and quicker once you are moving: above 10 mph
   // (4.5 m/s) it travels about three times as fast, eased in over 2 mph so the change is not abrupt
   const cluRate = 1.2 + 2.4 * clamp((Math.abs(S.v) - 4.47) / 0.9, 0, 1);
-  S.clutch = approach(S.clutch, clT, dt * cluRate * DS('clutchRate'));
+  if (footOn()) footStep(dt); else S.clutch = approach(S.clutch, clT, dt * cluRate * DS('clutchRate'));
+  boxStep(dt);
   if (S.grinding) {
     damageEngine(0.3 * dt);   // the teeth chew each other: a little wear on the drivetrain every second it grinds
     const want = S.grindG === -1 ? 'reverse' : 'gear ' + S.grindG;
@@ -615,7 +617,7 @@ function physics(dt) {
   else {
     const dirK = Math.sign(stT);
     if (dirK !== 0 && dirK === S.stDir) S.stHold = (S.stHold || 0) + dt; else { S.stHold = 0; S.stDir = dirK; }
-    const unwind = dirK === 0 || dirK * S.steer < -0.005;   // (back toward the center)
+    const unwind = dirK === 0 || dirK * S.steer < -0.005 || (TOUCH.st !== 0 && Math.abs(stT) * lockMax < Math.abs(S.steer));   // (back toward the center)
     let rate = unwind ? STEER_UNWIND : STEER_RATE * (0.25 + 0.75 * Math.min(1, S.stHold / 0.3));
     // Drifting: while the tail is out (rear slip past about 4 degrees), a key steering toward where the front of the car
     // is going is a countersteer, and a driver's hands flick the wheel that way far quicker than they wind it into a
