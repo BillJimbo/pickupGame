@@ -133,22 +133,29 @@ defineTops('vette7', TARGA_ON, [targaOff([-0.95, 0.14], -0.56, [-0.56, 0.07, 0])
 defineTops('runner86', {name: 'Top on', note: 'The fiberglass top bolted over the back seat and the load space.'}, [{
   name: 'Top off', noRack: true, note: 'The fiberglass top unbolted and left in the garage: an open back like a pickup bed with seats in it.',
   box: P => {
-    P = P.filter(p => !(p[2] <= -0.49 && p[5] >= 1.239 && ['r', 'g', 'rk'].includes(p[0]) && !topIs(p, 'r', -0.64, -0.5)));
-    for (const p of P) {
-      if (p[0] === 'g' && Math.abs(p[1] + 2.15) < 1e-6) p[1] = -0.5;   // (the side glass now stops at the cab)
-      if (p[0] === 'p' && p[6] === 1.24 && p[2] <= -0.62 && p[3] < 0) p[0] = 'bf';   // (the open back's rails, dark inside)
-    }
-    // the cab's back pillars carried across as a roll bar, and the rear seat's back
-    P.push(['k', -0.66, -0.6, -0.77, 0.77, 1.62, 1.69], ['k', -1.32, -1.18, -0.72, 0.72, 1.18, 1.48]);
+    // everything white, and whatever else stands over the bed rails, goes; the glass and the roof stop at the cab
+    P = P.filter(p => p[0] !== 'rw' && !(p[2] <= -0.39 && p[5] >= 1.19));
+    for (const p of P) if (p[5] >= 1.19 && p[1] < -0.41) p[1] = -0.4;
+    // (the solid blocks of the bed's sides become two walls, and the wheel wells stop under the floor)
+    P = P.flatMap(p => p[0] === 'p' && p[2] <= -0.41 && p[3] === -0.8 && p[4] === 0.8 ? [[...p.slice(0, 3), 0.72, 0.8, p[5], p[6]], [...p.slice(0, 3), -0.8, -0.72, p[5], p[6]]] : [p])
+      .filter(p => !(p[0] === 'k' && p[2] < -0.8 && p[4] === 0.71 && p[5] === 0.82));
+    for (const p of P) if (p[0] === 'k' && p[2] < -0.8 && p[4] === 0.56 && p[6] === 0.82) p[6] = 0.78;
+    // the open back: a dark floor between the bed's sides, rail caps, the wheel tubs, the roll bar and the rear seat
+    P.push(['bf', -2.14, -0.41, -0.72, 0.72, 0.72, 0.78], ['bf', -1.72, -0.9, 0.54, 0.72, 0.78, 0.95], ['bf', -1.72, -0.9, -0.72, -0.54, 0.78, 0.95], ['k', -2.2, -0.41, 0.71, 0.804, 1.2, 1.212], ['k', -2.2, -0.41, -0.804, -0.71, 1.2, 1.212],
+      ['k', -0.62, -0.56, 0.62, 0.68, 0.78, 1.68], ['k', -0.62, -0.56, -0.68, -0.62, 0.78, 1.68], ['k', -0.62, -0.56, -0.68, 0.68, 1.62, 1.68],
+      ['hc', -1.3, -0.86, -0.52, 0.52, 0.8, 1.0], ['hc', -1.42, -1.27, -0.52, 0.52, 0.95, 1.36], ['hc', -1.4, -1.3, 0.16, 0.4, 1.38, 1.5], ['hc', -1.4, -1.3, -0.4, -0.16, 1.38, 1.5]);
     return P;
   },
   smooth: sm => {
     const g = sm.gh;
-    g.zr = [[-0.62, 1.725]].concat(g.zr.slice(2));
-    g.Wt = [[-0.62, 0.745], [0.6, 0.74]];
-    g.side = [0.52, -0.5, 0, 1.3]; g.pillars = [[-0.62, -0.5, 'paint']]; g.back = {win: [1.3, 1.64], inset: 0.12};
-    sm.open = (sm.open || []).concat([{u: [-2.15, -0.64], floor: 0.8, wall: 0.05, mat: 'cabin'}]);
-    sm.parts.push(['round', -1.32, -1.16, -0.72, 0.72, 0.8, 1.48, 'cabin', {rr: 0.04}]);
+    g.zr = [[-0.4, 1.732]].concat(g.zr.filter(k => k[0] > -0.4));
+    g.Wt = 0.75; delete g.mats;
+    g.side = [0.74, -0.24, 0, 1.2]; g.pillars = [[0.355, 0.375, 'trim']]; g.back = {win: [1.24, 1.66], inset: 0.1};
+    sm.open = [{u: [-2.14, -0.46], floor: 0.78, wall: 0.08, mat: 'cabin'}];
+    sm.parts = sm.parts.filter(q => q[7] !== 'white' && !(q[7] === 'trim' && q[2] < -2.1 && q[5] > 1.2));   // (the raised roof panel and the rear wiper)
+    sm.decals.push(['top', -2.19, -0.42, 0.72, 0.8, 'trim']);
+    sm.parts.push(['cyl', -0.62, -0.565, 0.62, 0.675, 0.78, 1.66, 'trim', {axis: 'z'}], ['cyl', -0.62, -0.565, -0.67, 0.67, 1.62, 1.675, 'trim', {axis: 'v'}], ['box', -1.72, -0.9, 0.54, 0.73, 0.78, 0.95, 'cabin'],
+      ['round', -1.3, -0.86, -0.52, 0.52, 0.8, 1.0, 'cloth', {rr: 0.05}], ['round', -1.42, -1.27, -0.52, 0.52, 0.9, 1.36, 'cloth', {rr: 0.05}], ['round', -1.4, -1.3, 0.16, 0.4, 1.35, 1.5, 'cloth', {rr: 0.03}]);
     return sm;
   }}]);
 

@@ -36,6 +36,8 @@
 //               pillars: [[u0, u1, mat], ...]: pillars across the side glass (B, C; 'trim' black, 'paint' body color;
 //               glass left between two pillars is quarter glass).
 //               mat: the roof's and pillars' material ('paint'; 'cloth' for a soft top). sealMat: 'trim'.
+//               mats: [[u0, u1, mat], ...]: stretches of the greenhouse in another material (a white bolt-on top
+//               behind a painted cab).
 //               roofGlass: [u0, u1, tbar]: glass in the roof (a sunroof, T-tops; tbar keeps a bar down the middle).
 //               rgMat: the roof glass's material instead ('cabin': the panels lifted out, the cabin seen through).
 //               back / front: {win: [z0, z1], inset}: a flat wall closing that end (a van's, wagon's or pickup cab's
@@ -394,6 +396,7 @@ function* smGen(id, lod) {
     if (sd) G.push(sd[0]);
     for (const p of pil) G.push(p[0], p[1]);
     if (rg) G.push(rg[0], rg[1]);
+    for (const p of g.mats || []) G.push(p[0], p[1]);
     G = G.filter(u => u >= g0 - 1e-9 && u <= g1 + 1e-4);
     G.sort((a, b) => a - b); G = G.filter((u, i) => i === 0 || u - G[i - 1] > 0.006);
     const nS = L1 ? 2 : 4, nR = L1 ? 7 : 14, belt = g.belt || 0.55, seal = g.seal ?? 0.035;
@@ -405,10 +408,10 @@ function* smGen(id, lod) {
       return pts.map(([cv, z]) => [cv * (wb + (wt - wb) * clamp((z - zb) / hG, 0, 1)), z]);
     };
     const SEC = G.map(gSec), HN = 3 + nS + nR, gcols = HN * 2 - 1, qG = Math.round(nR * 4 / 14), qP = Math.round(nR * 6 / 14), edge = g.edge ?? 1;
-    const gm = mi(g.mat || 'paint'), sealM = mi(g.sealMat || 'trim');
+    const gm0 = mi(g.mat || 'paint'), gmAt = u => { for (const p of g.mats || []) if (u >= p[0] && u <= p[1]) return mi(p[2]); return gm0; }, sealM = mi(g.sealMat || 'trim');
     const gPt = (i, j) => { const h = j < HN ? j : gcols - 1 - j, [v, z] = SEC[i][h]; return [G[i], j < HN ? v : -v, z]; };
     out.push(celGrid(G.length, gcols, false, gPt, (i, j) => {
-      const hq = j < HN - 1 ? j : gcols - 2 - j, uc = (G[i] + G[i + 1]) / 2, zc = (SEC[i][hq][1] + SEC[i][hq + 1][1] + SEC[i + 1][hq][1] + SEC[i + 1][hq + 1][1]) / 4;
+      const hq = j < HN - 1 ? j : gcols - 2 - j, uc = (G[i] + G[i + 1]) / 2, gm = gmAt(uc), zc = (SEC[i][hq][1] + SEC[i][hq + 1][1] + SEC[i + 1][hq][1] + SEC[i + 1][hq + 1][1]) / 4;
       const sideGlass = !!sd && uc <= sd[0] && uc >= sd[1] + (zc - sd[3]) * sd[2];
       if (hq === 0) return gm;
       if (hq === 1) return sideGlass ? sealM : gm;
@@ -425,7 +428,7 @@ function* smGen(id, lod) {
     for (const [key, i] of [['back', 0], ['front', G.length - 1]]) {
       const b = g[key];
       if (!b) continue;
-      const sec = SEC[i], u = G[i], nc = L1 ? 4 : 8, win = b.win, inset = b.inset ?? 0.08;
+      const sec = SEC[i], u = G[i], nc = L1 ? 4 : 8, gm = gmAt(u), win = b.win, inset = b.inset ?? 0.08;
       out.push(celGrid(HN - 1, nc * 2 + 1, false, (r, c) => { const [v, z] = sec[r + 1]; return [u, v * (c / nc - 1), z]; }, (r, c) => {
         const zc = (sec[r + 1][1] + sec[r + 2][1]) / 2, vw = Math.min(sec[r + 1][0], sec[r + 2][0]), vc = Math.abs((c + 0.5) / nc - 1) * vw;
         return win && zc > win[0] && zc < win[1] && vc < vw - inset ? M.glass : gm;
