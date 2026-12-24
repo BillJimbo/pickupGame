@@ -38,10 +38,11 @@ const SET_TABS = [
       {key: 'clutchRate', name: 'Clutch speed', note: 'How quickly the clutch pedal travels.', slide: [50, 200, 10]},
       {key: 'steerRate', name: 'Steering speed', note: 'How quickly the wheel turns.', slide: [50, 200, 10]}], 'speeds'],
     ['Keys', null, 'keys']]},
-  // Radio: the car radio's volume, then the station list and the search (radioGroups, 375), drawn after these rows
+  // Radio: the car radio's volume and hosts, then the stations (radioGroups, 375), drawn after these rows
   {id: 'radio', name: 'Radio', groups: [
     ['Radio', [
-      {key: 'radioVol', name: 'Radio volume', note: 'Live internet radio in the car. {k:radio} tunes to the next station; hold it to switch the radio off.', slide: [0, 100, 5]}]]]},
+      {key: 'radioVol', name: 'Radio volume', note: 'In the car, {k:radio} tunes to the next station. Hold it to switch the radio off.', slide: [0, 100, 5]},
+      {key: 'radioDj', name: 'Hosts', note: 'A few words from the station\'s host between songs, in your browser\'s own voice.', opts: ON_OFF}]]]},
   {id: 'data', name: 'Save data', groups: []}
 ];
 const SET_ROW = {};   // each row by its key

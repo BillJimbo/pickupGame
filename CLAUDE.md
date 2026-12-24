@@ -489,11 +489,13 @@ Two wheels (`409-twowheels.js`): the story's dirt bike ladder, added to `S3_RACE
 two spots of their own in the storage unit (`S3_BIKES`; ask `s3Free(id)`, which counts bikes and cars apart). Rivals' pace is set
 against `racingEnvelope`'s ideal lap: the best one 6-13% off it.
 
-### Radio (`375-radio.js`)
+### Radio (`373-radio-engine.js`, `374-radio-songs.js`, `375-radio.js`)
 
-Internet radio in the car: B tunes, Settings > Radio manages the stations and searches radio-browser.info. One `<audio>`
-element on its own 250 ms timer (`radioStep`); it is the one feature that loads anything from outside at run time, and
-only when the player turns it on.
+Six stations of original music, synthesized live: no internet, no audio files. 373 is the band (instruments, `rCompile`, which
+turns a song written as text into notes, and `RadioPlayer`), 374 the stations and songs (`R_STATIONS`), 375 the car radio: B
+tunes, `radioStep` runs on its own 100 ms timer, `radioOnAir` says what a station is playing by the clock. Notes are rendered
+in a Web Worker (`rAsk`), whose source is made from the functions' own text (`rWorker`): a function `rSound` calls must be in
+that list. 373 and 374 are developed in a separate test page (`radio-lab/`, outside this repository) and copied here as they are.
 
 ## Performance
 
