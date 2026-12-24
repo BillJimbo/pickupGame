@@ -385,6 +385,21 @@ may already be `rgb(...)`.
 buttons) must be drawn inside `onWheel(E, H0, C, tilt, rot, k => ...)` (240), which lays the canvas on that same plane, turned
 with the rim. Never `ctx.rotate(rot)` by hand: the canvas's y runs down, so that turns the pad backward (it did until 2026-12-23).
 
+### Smooth cabins (`243-smooth-cabins.js`, `244-smooth-cabin-dash.js`, `245-smooth-cabin-gl.js`)
+
+With Car models: Realistic, a 3D cockpit and the WebGL renderer, every car with a cabin (not the bikes, trikes, horse, buggy or
+Boom) gets a smooth, lit interior instead of the kit's flat faces. It reads the same two sources as the kit (`cabinGeo`, `CABIN`),
+so a new car needs nothing extra. 243 builds the shell, doors, roof and seats (`scBuild`, class `ScMesh`), 244 the dash, wheel,
+console and shifters, 245 the shader and the drawing (`drawSmoothCab`, called by `drawInterior` when `cabGLOn()`). The kit's own
+dash extras come through too: while `CK.B` is set, `ckBox` and friends emit into the mesh (`scKit`). The Celica and All-Trac use
+the hand-built T180 dash in 210. Materials are `scM(color, kind)`; a new kind needs a number in `SC_K` and a branch in the shader.
+- One mesh a car, paint and gearbox, built when you first sit in it (60-150 ms, the last five kept). Parts that move are their
+  own ranges (`M.mark('wheel')`...), turned by `turn(pivot, rotation)`. A mesh that fails to build falls back to the flat cab.
+- Order: body beyond the glass (cut by `uClip`/`uClip2` in 203), windshield cracks, a depth-only pass, the cabin, its glass; then
+  the live 2D dials; then the wheel, shifter and brake lever over them. Low graphics uses a lighter mesh and shader (`LITE`).
+- `cabGLOn()` is asked while the script is still loading (`resize` -> `setCam`), so it answers no until `CABS_READY`, the last
+  line of 245. **Test startup with a saved `models: 'real'`**: the build check runs with default settings and misses this.
+
 ### Crash damage (`143-dents.js`, `252-damage-diagram.js`)
 
 Your own car only. Any new thing to crash into calls `damageBody(amount, nx, ny, sp, kind, ou)` (080): (nx, ny) is the way the

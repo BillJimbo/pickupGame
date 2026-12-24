@@ -7,7 +7,8 @@
 function has3dCab() { return !SHOWCASE && ((CFG.ix && (CFG.ix.bike || CFG.ix.horse)) || (SETTINGS.cockpit !== '2d' && !!cabSpec(CFG.body))); }
 function eyePos() { const e = cabSpec(CFG.body).eye; return {u: e.u + SWAY.u, v: e.v + SWAY.v + (SWAY.vb || 0), z: e.z + SWAY.z}; }
 // Where the cab is in a car: the hand-built pickup's figures, or worked out from the car's 3D model (see cabGeom)
-function cabSpec(body) { return body === 'celica' && celCabOn() ? CEL_CAB : CAB3D[body] || cabGeom(body); }   // (the smooth Celica cockpit has its own eye)// The eye's view of a point in the car's frame: [right, up, forward], in meters
+function cabSpec(body) { return body === CFG.body && cabGLOn() ? scGeo(body) : CAB3D[body] || cabGeom(body); }   // (the smooth cabins have their own eye: 243)
+// The eye's view of a point in the car's frame: [right, up, forward], in meters
 function cabCam(E, u, v, z) {
   const x = v - E.v, f = u - E.u;
   return LOOK.on ? [x * LOOK.c - f * LOOK.s, z - E.z, x * LOOK.s + f * LOOK.c] : [x, z - E.z, f];   // (mouse look: the head turned by LOOK.yaw, 409-walk.js)
@@ -379,6 +380,7 @@ function toyotaEmblem(x, y, r, rot) {
 }
 // A disc of a knob on a dash face (u, v, z in the car's frame), with a white pointer at angle a
 function cabKnob(CX, u, v, z, rad, col, a) {
+  if (CX.mesh) { CX.mesh.knob([u + 0.008, v, z], [-1, 0, 0], rad, 0.016, scM(col), a !== undefined ? scM('#e8e8e2') : null); return; }   // (into a smooth cabin: 244)
   const p = cabPoint(CX.E, CX.H0, u, v, z); if (!p) return;
   const r = rad * p.k;
   ctx.fillStyle = col; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
@@ -404,7 +406,7 @@ function cabDashVW(CX) {
     if (full) for (let k = 1; k < 6; k++) B(f - 0.005, f - 0.003, v0 + 0.004, v1 - 0.004, belt - 0.15 + k * 0.02, belt - 0.145 + k * 0.02, {back: slat});
   }
   B(f - 0.004, f, -0.018, 0.018, belt - 0.11, belt - 0.07, {back: '#2a2a2e'});   // the hazard switch, a red triangle on it
-  const hz = cabPoint(CX.E, CX.H0, f - 0.005, 0, belt - 0.09);
+  const hz = !CX.mesh && cabPoint(CX.E, CX.H0, f - 0.005, 0, belt - 0.09);
   if (hz) { const r = 0.011 * hz.k; ctx.strokeStyle = '#d0281c'; ctx.lineWidth = Math.max(1, r * 0.35); ctx.beginPath(); ctx.moveTo(hz.x, hz.y - r); ctx.lineTo(hz.x + r * 0.95, hz.y + r * 0.7); ctx.lineTo(hz.x - r * 0.95, hz.y + r * 0.7); ctx.closePath(); ctx.stroke(); }
   // The radio: a black face, an amber display, two knobs, a cassette slot
   B(f - 0.004, f, -0.1, 0.1, belt - 0.235, belt - 0.165, {back: '#0c0c0e'});
@@ -414,7 +416,7 @@ function cabDashVW(CX) {
   // The heater: three round knobs (the left one's dial runs blue to red), and the buttons under them
   const kz = belt - 0.29;
   B(f - 0.003, f, -0.115, 0.115, belt - 0.335, belt - 0.25, {back: '#151517'});
-  const tp = cabPoint(CX.E, CX.H0, f - 0.004, -0.07, kz);
+  const tp = !CX.mesh && cabPoint(CX.E, CX.H0, f - 0.004, -0.07, kz);
   if (tp) { const r = 0.03 * tp.k; ctx.lineWidth = Math.max(1.5, r * 0.18); ctx.strokeStyle = '#2f6fd0'; ctx.beginPath(); ctx.arc(tp.x, tp.y, r, Math.PI * 0.75, Math.PI * 1.5); ctx.stroke();
     ctx.strokeStyle = '#d0381c'; ctx.beginPath(); ctx.arc(tp.x, tp.y, r, Math.PI * 1.5, Math.PI * 2.25); ctx.stroke(); }
   cabKnob(CX, f - 0.01, -0.07, kz, 0.021, '#2a2a2e', 0.5); cabKnob(CX, f - 0.01, 0, kz, 0.021, '#2a2a2e', -0.9); cabKnob(CX, f - 0.01, 0.07, kz, 0.021, '#2a2a2e', 1.4);
@@ -635,7 +637,7 @@ function drawInterior() {
   if (CFG.ix && CFG.ix.boom) { drawBoomView(); return; }
   if (CFG.ix && CFG.ix.horse) { drawHorseView(); return; }
   if (CFG.ix && CFG.ix.bike) { drawBikeView(); return; }
-  if (has3dCab()) { if (CFG.body === 'pickup') drawPickupInterior3D(); else if (celCabOn()) drawCelicaCabGL(); else drawCab3D(); return; }
+  if (has3dCab()) { if (cabGLOn()) drawSmoothCab(); else if (CFG.body === 'pickup') drawPickupInterior3D(); else drawCab3D(); return; }
   if (CFG.body === 'celica') drawCelicaInterior(); else if (CFG.body === 'ram') drawRamInterior();
   else if (CARS[CFG.body] && CARS[CFG.body].ix) drawSportInterior(CARS[CFG.body].ix); else drawPickupInterior();
 }

@@ -1,31 +1,13 @@
 /* ---------- the smooth Celica's cockpit (WebGL) ---------- */
-// On WebGL (and the 3D cockpit settings) the Celica's cockpit is a smooth, lit interior instead of flat polygons: the
-// T180's gray dashboard swept across the car and wrapping into the doors, the hooded instrument binnacle, the center
-// stack angled toward the driver (two vents, the cassette radio with its green display, the three climate sliders and
-// their buttons), the defroster slot along the glass, door cards with armrests, window cranks and speaker grilles, the
-// A-pillars, header and headliner, folded sun visors, the rear-view mirror, the tunnel console with the shifter boot
-// and the handbrake, a three-spoke wheel with a padded center and the shift lever. All of it is built once in the car's
-// frame (celCabMesh) and drawn by the smooth Celica's shader from the driver's eye (its cab mode: the car's frame is the
-// world, the eye the camera, a near plane of 3 cm), lit by the sun through the glass. The wheel turns about its column
-// and the lever follows the gear (the shader's turn mode, uRot about uPiv). The smooth body is drawn first, cut away
-// inside the cabin (uClip), so the cowl and the pop-ups show beyond the dash. The working instruments stay the crisp 2D
-// widgets: the dials and gear letter in the binnacle, the pedal readout, the gear gate plate, the boost gauge.
-// The eye sits where a driver's would in the real car (further back and lower than the box cab's), only in this cockpit.
+// The 1991 Celica's own dashboard for the smooth cabins (243-245), built by hand rather than from the kit: the T180's gray
+// dash swept across the car and wrapping into the doors, the hooded instrument binnacle, the center stack angled toward
+// the driver (two vents, the cassette radio with its green display, the three climate sliders and their buttons), the
+// defroster slot along the glass, and the three-spoke wheel. celCabMesh builds it in the car's frame; scDashT180 (244)
+// takes the pieces it wants, recolors them, and moves them to fit (the All-Trac shares it). The helpers below (tubes,
+// lofts, lathes, turns) are used by the smooth cabins too. CEL_CAB is where a driver's eye would be in the real car.
 const CEL_CAB = {eye: {u: -0.36, v: -0.37, z: 1.11}, hor: 0.38};
 const CAB_M = {dash: 0, dashTop: 1, deep: 2, black: 3, slat: 4, radio: 5, display: 6, red: 7, white: 8, ledG: 9, ledA: 10, door: 11, cloth: 12,
   headliner: 13, leather: 14, silver: 15, visor: 16, carpet: 17, mirror: 18, recess: 19, seam: 20};
-const CAB_MATS = [
-  {c: [64, 66, 71], em: 0, rb: 0.02, rg: 0.14, ks: 0.07, sh: 10}, {c: [72, 74, 79], em: 0, rb: 0.02, rg: 0.16, ks: 0.08, sh: 10},
-  {c: [46, 47, 51], em: 0, rb: 0.02, rg: 0.12, ks: 0.06, sh: 10}, {c: [20, 21, 24], em: 0, rb: 0.02, rg: 0.12, ks: 0.1, sh: 16},
-  {c: [62, 64, 70], em: 0, rb: 0.02, rg: 0.1, ks: 0.12, sh: 20}, {c: [13, 14, 16], em: 0, rb: 0.05, rg: 0.2, ks: 0.3, sh: 40},
-  {c: [127, 208, 138], em: 0.95, rb: 0.05, rg: 0.2, ks: 0.3, sh: 40}, {c: [196, 74, 42], em: 0.2, rb: 0.02, rg: 0.1, ks: 0.2, sh: 20},
-  {c: [232, 232, 226], em: 0.2, rb: 0.02, rg: 0.1, ks: 0.2, sh: 20}, {c: [95, 196, 106], em: 0.95, rb: 0, rg: 0, ks: 0, sh: 8},
-  {c: [217, 164, 42], em: 0.95, rb: 0, rg: 0, ks: 0, sh: 8}, {c: [70, 72, 77], em: 0, rb: 0.02, rg: 0.12, ks: 0.1, sh: 14},
-  {c: [88, 90, 96], em: 0, rb: 0, rg: 0.05, ks: 0.02, sh: 6}, {c: [150, 148, 140], em: 0, rb: 0, rg: 0.04, ks: 0.02, sh: 6},
-  {c: [26, 26, 28], em: 0, rb: 0.03, rg: 0.18, ks: 0.18, sh: 22}, {c: [182, 184, 188], em: 0.05, rb: 0.35, rg: 0.3, ks: 0.7, sh: 50},
-  {c: [124, 122, 116], em: 0, rb: 0, rg: 0.04, ks: 0.02, sh: 6}, {c: [36, 36, 38], em: 0, rb: 0, rg: 0.03, ks: 0.01, sh: 4},
-  {c: [64, 74, 86], em: 0.1, rb: 0.3, rg: 0.3, ks: 0.6, sh: 80}, {c: [8, 9, 10], em: 0, rb: 0.02, rg: 0.1, ks: 0.05, sh: 10},
-  {c: [30, 31, 34], em: 0, rb: 0, rg: 0.05, ks: 0.02, sh: 6}];
 // Small vector helpers for building the cab
 const v3 = {
   add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mul: (a, k) => [a[0] * k, a[1] * k, a[2] * k],
@@ -163,6 +145,7 @@ function celCabMesh() {
   for (const z of [0.585, 0.745]) push(out, onFace(0.3, 0.64, z, z + 0.004, -0.001, 0.002, M.seam));
   for (const v of [0.3, 0.636]) push(out, onFace(v, v + 0.004, 0.585, 0.749, -0.001, 0.002, M.seam));
   push(out, onFace(0.44, 0.5, 0.71, 0.725, 0.001, 0.008, M.silver));
+  const nDash = out.length;   // (what the smooth cabins take, 244: the dash without the rest)
   // The tunnel console between the seats, the shifter's boot and the handbrake
   push(out, celRound(-0.8, 0.5, -0.11, 0.17, 0.2, 0.45, M.deep, M.deep, 0.04));
   push(out, cabLathe([CEL_LEVER.piv[0], CEL_LEVER.piv[1], 0.445], [CEL_LEVER.piv[0], CEL_LEVER.piv[1], 0.53], t => 0.06 * (1 - t) + 0.012 * t + 0.008 * Math.sin(t * Math.PI * 5) * (1 - t), M.leather));
@@ -217,67 +200,7 @@ function celCabMesh() {
   const L = CEL_LEVER.piv, top = v3.add(L, [-0.025, 0, 0.23]);
   push(lever, cabLathe(L, top, () => 0.0075, M.black, 4));
   push(lever, cabLathe(v3.add(top, [0, 0, -0.012]), v3.add(top, [0, 0, 0.046]), t => 0.026 * Math.sqrt(Math.max(0, Math.sin(t * Math.PI))) + 0.004, M.black, 8));
-  return {out, wheel, lever};
-}
-// The cab's buffers (built with the smooth bodies' shader, in smInit)
-function celgCabBuffers(gl, quadsOf, send) {
-  const m = celCabMesh(), pack = list => { const arr = []; for (const g of list) quadsOf(g, q => g.M[q], arr); return arr; };
-  const a = pack(m.out), b = pack(m.wheel), c = pack(m.lever);
-  CELG.cab = send(a); CELG.nCab = a.length / 7; CELG.cabWheel = send(b); CELG.nCabWheel = b.length / 7; CELG.cabLever = send(c); CELG.nCabLever = c.length / 7;
-}
-// Is the smooth cockpit in use? (the Celica, a 3D cockpit setting, the WebGL renderer working)
-function celCabOn() { return CFG.body === 'celica' && SETTINGS.models === 'real' && !SHOWCASE && SETTINGS.cockpit !== '2d' && glsOn() && celgInit() && !!CELG.cab; }
-// The material tables as the shader wants them
-function celgMatArrays(list, extra) {
-  const mc = new Float32Array(128), mp = new Float32Array(128);
-  list.forEach((M, i) => { if (!M) return; mc.set([M.c[0] / 255, M.c[1] / 255, M.c[2] / 255, M.em], i * 4); mp.set([M.rb, M.rg, M.ks, M.sh], i * 4); });
-  if (extra) extra(mc, mp);
-  return [mc, mp];
-}
-// Draw the cockpit: the body beyond the dash, then the cab, the wheel and the lever, all from the eye; copy it over the
-// world; then the 2D instruments in their places
-function drawCelicaCabGL() {
-  const gl = GLT.gl, E = eyePos(), H0 = VH * CEL_CAB.hor, L = CELG.loc;
-  const c = Math.cos(S.h), s = Math.sin(S.h), Lx = Math.cos(SUN.saz) * 0.68, Ly = Math.sin(SUN.saz) * 0.68;
-  const night = isNightMap() ? (nightCover(S.x, S.y) === 2 ? [0.2, 0.2, 0.22] : [0.36, 0.34, 0.4]) : [1, 1, 1];
-  gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.CULL_FACE);
-  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-  gl.useProgram(CELG.prog);
-  // cab mode: the car's frame is the world, the eye the camera
-  gl.uniform3f(L.uCam, E.u, E.v, E.z); gl.uniform2f(L.uCS, 1, 0); gl.uniform1f(L.uF, F); gl.uniform2f(L.uCtr, VW / 2, H0); gl.uniform2f(L.uSize, VW, VH); gl.uniform2f(L.uRoll, 1, 0);
-  gl.uniform2f(L.uNF, 0.03, 80); gl.uniform3f(L.uO, 0, 0, 0); gl.uniform3f(L.uFx, 1, 0, 0); gl.uniform3f(L.uRx, 0, 1, 0); gl.uniform3f(L.uUx, 0, 0, 1); gl.uniform1f(L.uPt, 0);
-  gl.uniform3f(L.uSun, Lx * c + Ly * s, -Lx * s + Ly * c, 0.73); gl.uniform1f(L.uAlpha, 1); gl.uniform1f(L.uTr, CFG.r);
-  const attr = () => { gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 28, 12); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 28, 24); };
-  gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1); gl.enableVertexAttribArray(2);
-  // The body beyond the glass (cut away inside the cabin): the smooth body's full mesh, with the pop-ups as they are
-  gl.uniform3fv(L.uNight, night); gl.uniform1f(L.uSunK, 1); gl.uniform2f(L.uAmb, 0.46, 0.16); gl.uniform3f(L.uClip, 1, 0.93, 0.77);
-  smoothCabBody(CFG.body, CFG.paint || CARS[CFG.body].paint, popEase(S.pop || 0));
-  // The cab, lit more softly (the roof shades it)
-  const [cmc, cmp] = celgMatArrays(CAB_MATS);
-  gl.uniform4fv(L.uMc, cmc); gl.uniform4fv(L.uMp, cmp); gl.uniform1f(L.uSunK, 0.5); gl.uniform2f(L.uAmb, 0.66, 0.06); gl.uniform3f(L.uClip, 0, 0, 0);
-  gl.uniform3fv(L.uNight, night.map(x => x * 0.92));
-  gl.uniform1f(L.uWheel, 0); gl.bindBuffer(gl.ARRAY_BUFFER, CELG.cab); attr(); gl.drawArrays(gl.TRIANGLES, 0, CELG.nCab);
-  // the wheel, turned about its column (a positive angle about n, which points at the driver, turns the rim clockwise as the driver sees it: a right turn)
-  const W = CEL_WHEEL;
-  gl.uniform1f(L.uWheel, 3); gl.uniform3fv(L.uPiv, W.C); gl.uniformMatrix3fv(L.uRot, false, colMajor(axisRot(W.n, S.swA || 0)));
-  gl.bindBuffer(gl.ARRAY_BUFFER, CELG.cabWheel); attr(); gl.drawArrays(gl.TRIANGLES, 0, CELG.nCabWheel);
-  // the lever, turned about its pivot to where the gear is in the gate
-  const g = S.grinding ? S.grindG : S.gear, slots = CFG.gate.slots, [gx, gy] = slots[String(g)] || slots['0'], [nx, ny] = slots['0'], half = S.grinding ? 0.5 : 1;
-  const fa = (ny - gy) / 30 * 0.2 * half, sa = -(gx - nx) / 35 * 0.16 * half;
-  const Ry = [Math.cos(fa), 0, Math.sin(fa), 0, 1, 0, -Math.sin(fa), 0, Math.cos(fa)], Rx = [1, 0, 0, 0, Math.cos(sa), -Math.sin(sa), 0, Math.sin(sa), Math.cos(sa)];
-  gl.uniform3fv(L.uPiv, CEL_LEVER.piv); gl.uniformMatrix3fv(L.uRot, false, colMajor(mat3mul(Ry, Rx)));
-  gl.bindBuffer(gl.ARRAY_BUFFER, CELG.cabLever); attr(); gl.drawArrays(gl.TRIANGLES, 0, CELG.nCabLever);
-  gl.uniform1f(L.uWheel, 0); gl.uniform2f(L.uNF, 0.5, 2000); gl.uniform1f(L.uSunK, 1); gl.uniform2f(L.uAmb, 0.46, 0.16);
-  gl.disable(gl.BLEND);
-  glBlit();
-  // The instruments, as crisp 2D widgets in their places on the dash
-  const G = CEL_GAUGE, CX = {E, H0, ix: {style: 't180'}, bu: G.bu, D: G.D, driverV: G.dv, full: SETTINGS.quality === 'full'};
-  cabCracks(E, H0, 0.93, 0.93, 0.25, 1.24, 0.66);   // (143-dents.js)
-  cabDialsStyled(CX);
-  const pd0 = cabPoint(E, H0, 0.448, -0.83, 0.82), pd1 = cabPoint(E, H0, 0.448, -0.67, 0.7);
-  if (pd0 && pd1) dashPedals(pd0.x, pd0.y, pd1.x - pd0.x, pd1.y - pd0.y, 'rgba(18,18,20,0.85)');
-  if (CFG.turbo || CFG.sc) { const pb = cabPoint(E, H0, 0.86, -0.72, 0.97); if (pb) pillarBoost(pb.x, pb.y, 0.028 * pb.k); }
+  return {out, wheel, lever, nDash};
 }
 const colMajor = m => [m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]];
 const mat3mul = (a, b) => { const o = []; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) o.push(a[i * 3] * b[j] + a[i * 3 + 1] * b[3 + j] + a[i * 3 + 2] * b[6 + j]); return o; };

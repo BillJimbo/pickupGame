@@ -31,7 +31,7 @@ function smInit() {
       uniform vec2 uNF; uniform mat3 uRot; uniform vec3 uPiv;
       uniform vec4 uMc[${SM_NMAT}]; uniform vec4 uMp[${SM_NMAT}];
       uniform float uShP; uniform vec3 uSC; uniform vec3 uSX; uniform vec3 uSY; uniform vec3 uSZ;
-      varying vec3 vN; varying vec3 vP; varying vec4 vMc; varying vec4 vMp;
+      varying vec3 vN; varying vec3 vP; varying vec4 vMc; varying vec4 vMp; varying float vG;
       ${ND ? `uniform vec4 uD0[${ND}]; uniform vec4 uD1[${ND}]; uniform vec4 uD2[${ND}]; uniform float uDn; uniform vec4 uDB; uniform vec4 uDZ; varying vec4 vB;` : ''}
       void main() {
         vec3 p = aP, n = aN; float pt = uPt;
@@ -70,6 +70,7 @@ function smInit() {
         vec3 w = uO + uFx * U + uRx * p.y + uUx * Z;
         if (uWheel > 0.5 && uWheel < 1.5) w.z += uWdz;
         vN = uFx * n.x + uRx * n.y + uUx * n.z; vP = w;
+        vG = aM > 1.5 && aM < 2.5 ? 1.0 : 0.0;
         int mi = int(aM + 0.5); vMc = uMc[mi]; vMp = uMp[mi];
         float dx = w.x - uCam.x, dy = w.y - uCam.y;
         float f = dx * uCS.x + dy * uCS.y, r = dy * uCS.x - dx * uCS.y, u = w.z - uCam.z;
@@ -81,8 +82,8 @@ function smInit() {
       }`));
     gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, `
       precision ${hp} float;
-      varying vec3 vN; varying vec3 vP; varying vec4 vMc; varying vec4 vMp;
-      uniform vec3 uCam; uniform vec3 uSun; uniform vec3 uNight; uniform float uAlpha; uniform vec3 uClip; uniform float uSunK; uniform vec2 uAmb;
+      varying vec3 vN; varying vec3 vP; varying vec4 vMc; varying vec4 vMp; varying float vG;
+      uniform vec3 uCam; uniform vec3 uSun; uniform vec3 uNight; uniform float uAlpha; uniform vec3 uClip; uniform vec3 uClip2; uniform float uSunK; uniform vec2 uAmb;
       uniform vec3 uFC;
       ${ND ? `uniform vec4 uD0[${ND}]; uniform vec4 uD1[${ND}]; uniform vec4 uD2[${ND}]; uniform float uDn; uniform vec4 uDB; uniform vec4 uDZ; uniform vec4 uDG; uniform vec4 uDW; uniform vec3 uFx; uniform vec3 uRx; uniform vec3 uUx; varying vec4 vB;
       float dH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -96,7 +97,9 @@ function smInit() {
       }` : ''}
       ${hp === 'highp' ? SHADOW_GLSL : 'uniform float uShK; float shadowVis(vec3 l, vec3 n, float d) { return 1.0; }'}
       void main() {
-        if (uClip.x > 0.5 && vP.x < uClip.y && abs(vP.y) < uClip.z) discard;   // (the cockpit: the body is cut away inside the cabin)
+        // (from a smooth cabin's seat, 245: the glass is gone, and so is everything inside the cabin: from its back wall, uClip2.x,
+        // to the foot of the windshield, uClip.y, across to the doors' skins, uClip.z; the windshield's frame ahead of that too)
+        if (uClip.x > 0.5 && ((vG > 0.5 && abs(vP.y) < uClip.z + 0.05) || (abs(vP.y) < uClip.z + (vP.z > uClip2.y + 0.05 ? 0.045 : 0.0) && vP.x > uClip2.x && (vP.x < uClip.y || (vP.x < uClip.y + 0.5 && vP.z > uClip2.y + 0.1))))) discard;
         vec3 N = normalize(vN), V = normalize(uCam - vP);
         float nv = dot(N, V);
         vec4 mc = vMc, mp = vMp;
@@ -151,21 +154,10 @@ function smInit() {
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
     const U = k => gl.getUniformLocation(prog, k);
     CELG.loc = {};
-    for (const k of ['uCam', 'uCS', 'uF', 'uCtr', 'uSize', 'uRoll', 'uO', 'uFx', 'uRx', 'uUx', 'uPt', 'uWheel', 'uW', 'uSide', 'uTr', 'uWdz', 'uPod', 'uNF', 'uRot', 'uPiv', 'uClip', 'uSunK', 'uAmb', 'uMc', 'uMp', 'uSun', 'uNight', 'uAlpha', 'uShP', 'uSC', 'uSX', 'uSY', 'uSZ', 'uFC', 'uDn', 'uDB', 'uDZ', 'uDG', 'uDW', 'uD0', 'uD1', 'uD2']) CELG.loc[k] = U(k)
+    for (const k of ['uCam', 'uCS', 'uF', 'uCtr', 'uSize', 'uRoll', 'uO', 'uFx', 'uRx', 'uUx', 'uPt', 'uWheel', 'uW', 'uSide', 'uTr', 'uWdz', 'uPod', 'uNF', 'uRot', 'uPiv', 'uClip', 'uClip2', 'uSunK', 'uAmb', 'uMc', 'uMp', 'uSun', 'uNight', 'uAlpha', 'uShP', 'uSC', 'uSX', 'uSY', 'uSZ', 'uFC', 'uDn', 'uDB', 'uDZ', 'uDG', 'uDW', 'uD0', 'uD1', 'uD2']) CELG.loc[k] = U(k)
     CELG.loc.sh = hp === 'highp' ? shadowLocs(gl, prog) : {uShK: U('uShK')};
     CELG.prog = prog;
     SMG.uint = (typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext) || !!gl.getExtension('OES_element_index_uint');
-    // The cockpit's buffers (unindexed: every quad of every grid as two triangles, 7 numbers a vertex)
-    const quadsOf = (g, matOf, arr) => {
-      const qc = g.wrap ? g.cols : g.cols - 1, P = g.P, N = g.N;
-      const v = k => { arr.push(P[k * 3], P[k * 3 + 1], P[k * 3 + 2], N[k * 3], N[k * 3 + 1], N[k * 3 + 2]); };
-      for (let i = 0; i < g.rows - 1; i++) for (let j = 0; j < qc; j++) {
-        const j2 = (j + 1) % g.cols, A = i * g.cols + j, B = (i + 1) * g.cols + j, C = (i + 1) * g.cols + j2, D = i * g.cols + j2, m = matOf(i * qc + j);
-        for (const k of [A, B, C, A, C, D]) { v(k); arr.push(m); }
-      }
-    };
-    const send = arr => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW); return b; };
-    celgCabBuffers(gl, quadsOf, send);
     CELG.ok = true;
   } catch (e) { console.warn('Smooth bodies unavailable:', e.message); CELG.ok = false; }
   return CELG.ok;

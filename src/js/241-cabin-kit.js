@@ -10,7 +10,7 @@
 // Each face is shaded once by which way it faces; only the faces turned toward the eye are drawn.
 
 // ---- Faces
-const CK = {eye: [0, 0, 1], cache: {}};
+const CK = {eye: [0, 0, 1], cache: {}, B: null};   // (B: the smooth cabin being built, which takes the pieces instead: 243)
 // tint() takes '#rrggbb' only and gives 'rgb(...)': this one takes either, so the kit's colors can be tinted again
 const CK_HEX_MEMO = new Map();
 function ckHexOf(c) {
@@ -53,13 +53,15 @@ function ckHex(out, P, col, o) {
   }
 }
 function ckBox(out, u0, u1, v0, v1, z0, z1, col, o) {
+  if (CK.B) { scKit.box(u0, u1, v0, v1, z0, z1, col, o); return; }   // (building a smooth cabin: 243-244)
   if (u1 < u0) [u0, u1] = [u1, u0]; if (v1 < v0) [v0, v1] = [v1, v0]; if (z1 < z0) [z0, z1] = [z1, z0];
   ckHex(out, [[u0, v0, z0], [u1, v0, z0], [u1, v1, z0], [u0, v1, z0], [u0, v0, z1], [u1, v0, z1], [u1, v1, z1], [u0, v1, z1]], col, o);
 }
-function ckQuad(out, pts, col, o) { ckPush(out, pts, col, o, null); }
+function ckQuad(out, pts, col, o) { if (CK.B) { scKit.quad(pts, col, o); return; } ckPush(out, pts, col, o, null); }
 // A slab leaning in the u-z plane (a seat back, a windshield-raked panel): its front face runs from (uB, zB) up to (uT,
 // zT), t thick behind it, across v0..v1
 function ckSlab(out, uB, zB, uT, zT, v0, v1, t, col, o) {
+  if (CK.B) { scKit.slab(uB, zB, uT, zT, v0, v1, t, col, o); return; }
   const su = uT - uB, sz = zT - zB, L = Math.hypot(su, sz) || 1, nu = sz / L, nz = -su / L;   // (the front face's normal)
   const bu = -nu * t, bz = -nz * t;
   ckHex(out, [[uB + bu, v0, zB + bz], [uB, v0, zB], [uB, v1, zB], [uB + bu, v1, zB + bz],
@@ -67,6 +69,7 @@ function ckSlab(out, uB, zB, uT, zT, v0, v1, t, col, o) {
 }
 // A square-sectioned bar from a to b, r each side of its center line (roll cage tubes, levers, straps)
 function ckTube(out, a, b, r, col, o) {
+  if (CK.B) { scKit.tube(a, b, r, col, o); return; }
   let d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]; const L = Math.hypot(...d) || 1; d = d.map(x => x / L);
   const up = Math.abs(d[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1];
   let p = [d[1] * up[2] - d[2] * up[1], d[2] * up[0] - d[0] * up[2], d[0] * up[1] - d[1] * up[0]]; const pl = Math.hypot(...p); p = p.map(x => x / pl * r);
@@ -76,6 +79,7 @@ function ckTube(out, a, b, r, col, o) {
 }
 // A flat disc (a speaker, a vent, a knob face, a dial bezel) round c in the plane of e1 and e2
 function ckDisc(out, c, e1, e2, r, n, col, o) {
+  if (CK.B) { scKit.disc(c, e1, e2, r, n, col, o); return; }
   const pts = [];
   for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, x = Math.cos(a) * r, y = Math.sin(a) * r; pts.push([c[0] + x * e1[0] + y * e2[0], c[1] + x * e1[1] + y * e2[1], c[2] + x * e1[2] + y * e2[2]]); }
   ckQuad(out, pts, col, o);
@@ -675,7 +679,11 @@ function ckDashDetails(K, dd, paint, P) {
   // switches left of the wheel, a headlight pull knob on the old ones; an ignition key
   if (S.era <= 2) for (let k = 0; k < 3; k++) ckDisc(dd, [face - 0.015, -hw + 0.22 + k * 0.05, belt - 0.28], CK_V, CK_Z, 0.012, 8, chrome);
   else for (let k = 0; k < 3; k++) ckFace(dd, face - 0.003, -hw + 0.2 + k * 0.035, -hw + 0.225 + k * 0.035, belt - 0.27, belt - 0.24, '#2a2a2e', lod);
-  // extras
+  ckDashExtras(K, dd, paint, Object.assign({sf, sm}, P));
+}
+// The car's own extras on and round the dash (shared with the smooth cabins, 244)
+function ckDashExtras(K, dd, paint, P) {
+  const S = K.S, G = K.G, E = G.eye, {ws, belt, hw, face, D, dv, dc, chrome, lod, lit, sf, sm} = P;
   if (S.grab) ckTube(dd, [face - 0.04, 0.25, belt - 0.06], [face - 0.04, hw - 0.12, belt - 0.06], 0.014, S.era <= 1 ? chrome : '#1c1c1e');
   if (S.vase) { ckBox(dd, face - 0.05, face - 0.02, 0.17, 0.2, belt - 0.16, belt - 0.04, 'rgba(210,230,240,0.55)', {lit: true}); ckTube(dd, [face - 0.035, 0.185, belt - 0.05], [face - 0.04, 0.19, belt + 0.06], 0.003, '#3a7a2a'); ckDisc(dd, [face - 0.04, 0.19, belt + 0.065], CK_V, CK_Z, 0.022, 6, S.vase); ckDisc(dd, [face - 0.042, 0.19, belt + 0.065], CK_V, CK_Z, 0.008, 6, '#f2d04a', lod); }
   if (S.heaterKnob) ckDisc(dd, [E.u + 0.25, 0, G.fz + 0.16], CK_U, CK_V, 0.02, 8, '#1a1a1c');
@@ -688,7 +696,7 @@ function ckDashDetails(K, dd, paint, P) {
   if (S.toggles) for (let k = 0; k < 5; k++) { const v = sm - 0.08 + k * 0.04; ckFace(dd, sf - 0.001, v - 0.012, v + 0.012, belt - 0.42, belt - 0.385, '#2a2a2e'); ckTube(dd, [sf - 0.004, v, belt - 0.4], [sf - 0.03, v, belt - 0.392], 0.004, '#c9cbcd'); }
   if (S.rally) { ckBox(dd, face - 0.06, face, 0.22, 0.5, belt - 0.02, belt + 0.08, '#18181a'); K.w.push({k: 'trip', u: face - 0.061, v0: 0.24, v1: 0.48, z0: belt + 0.0, z1: belt + 0.06}); for (let k = 0; k < 6; k++) { ckFace(dd, sf, sm - 0.1 + k * 0.035, sm - 0.08 + k * 0.035, belt - 0.2, belt - 0.16, '#2a2a2e'); ckTube(dd, [sf - 0.003, sm - 0.09 + k * 0.035, belt - 0.18], [sf - 0.025, sm - 0.09 + k * 0.035, belt - 0.17], 0.003, '#d8d8d4'); } }
   if (S.satPods) for (const v of [dv - 0.3, dv + 0.3]) { ckBox(dd, face - 0.12, face, v - 0.05, v + 0.05, D - 0.06, D + 0.08, ckT(dc, -0.05)); for (let k = 0; k < 3; k++) ckFace(dd, face - 0.121, v - 0.035, v + 0.035, D - 0.04 + k * 0.04, D - 0.015 + k * 0.04, '#2a2a2e', lod); }
-  if (S.clock) K.w.push({k: 'clock', u: sf - 0.003, v: sm, z: belt - 0.08, r: 0.03});
+  if (S.clock) K.w.push({k: 'clock', u: sf - 0.004, v: sm, z: belt - 0.08, r: 0.03});
   if (S.stackG) for (let k = 0; k < 3; k++) K.w.push({k: 'gauge', u: sf - 0.003, v: sm - 0.07 + k * 0.07, z: belt - 0.08, r: 0.026, what: ['oil', 'volt', 'boost'][k]});
   if (S.pod3) { ckSlab(dd, face - 0.08, belt + 0.03, face - 0.1, belt + 0.1, sm - 0.14, sm + 0.14, 0.05, ckT(dc, -0.05)); for (let k = 0; k < 3; k++) K.w.push({k: 'gauge', u: face - 0.082, v: sm - 0.09 + k * 0.09, z: belt + 0.065, r: 0.026, what: ['oil', 'clock', 'boost'][k]}); }
   if (S.atach) { const u = ws - 0.47, v = dv - 0.17, z = D + 0.21; ckBox(dd, u, u + 0.1, v - 0.045, v + 0.045, z - 0.045, z + 0.045, '#141416'); ckTube(dd, [u + 0.05, v, z - 0.045], [u + 0.08, v, D + 0.12], 0.006, '#2a2a2c', lod); K.w.push({k: 'atach', u: u - 0.002, v, z, r: 0.04}); }

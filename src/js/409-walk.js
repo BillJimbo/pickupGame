@@ -221,11 +221,10 @@ addEventListener('mousemove', e => {
 // ---- Mouse look while driving: with the mouse captured (in the story it stays captured from walking and the rooms, so
 // the browser's "pointer hidden" notice shows once; anywhere a click on the picture captures it), moving it turns your
 // head in the cockpit (the cab and the world together) or swings the chase and bumper cameras round. A second after
-// the mouse goes still the view eases back to the front. Not in the Classic 2D cockpit or the smooth Celica cockpit
-// (drawn on their own, they cannot turn).
+// the mouse goes still the view eases back to the front. Not in the Classic 2D cockpit (it cannot turn).
 // (LOOK itself is declared in 100-renderer.js, beside VIEW: setCam runs at load)
 function lookReset() { LOOK.yaw = 0; LOOK.pitch = 0; LOOK.idle = 9; LOOK.on = false; LOOK.c = 1; LOOK.s = 0; LOOK.dy = 0; }
-function lookOk() { return VIEW === 'chase' || VIEW === 'bumper' || (VIEW === 'cockpit' && has3dCab() && !(CFG.body === 'celica' && celCabOn())); }
+function lookOk() { return VIEW === 'chase' || VIEW === 'bumper' || (VIEW === 'cockpit' && has3dCab()); }
 function lookStep(dt) {
   if (SHOWCASE || !lookOk()) { lookReset(); return; }
   LOOK.idle += dt;
