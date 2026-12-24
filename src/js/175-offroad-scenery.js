@@ -291,11 +291,11 @@ function offData() {
 
 /* What the surface does to the car */
 // Grip there, as a share of the plain track's, and extra drag (m/s/s at rest, and per m/s)
-const OFF_FEEL = {mud: [0.72, 1.3, 0.22], ice: [0.4, -0.4, 0], drift: [0.85, 2.2, 0.25], soft: [0.82, 1.5, 0.14], corduroy: [0.92, 0.2, 0], planks: [0.95, 0, 0], rock: [1.3, 0, 0], wade: [1, 0, 0]};
+const OFF_FEEL = {'': [1.1, -0.7, 0], mud: [0.88, -0.6, 0.32], ice: [0.42, -1, 0], drift: [1, 0, 0.35], soft: [0.95, -0.6, 0.24], corduroy: [1, -0.6, 0], planks: [1, -0.8, 0], rock: [1.35, -0.7, 0], whoops: [1.1, -0.7, 0], jump: [1.1, -0.7, 0], wade: [1.25, -0.5, 0]};   // ('' the plain track, packed down by everyone before you). The bogs drag with speed, not at a crawl, so a two-wheel-drive car can always work its way out
 const OFF_TOLD = {mud: 'Mud hole. Keep it rolling in a low gear, and don\'t stop in the middle.', ice: 'Ice! Off the pedals, small movements.', drift: 'A drift across the road. Carry some speed into it.', soft: 'Soft sand. Keep your foot in it.', planks: 'A plank bridge. Line it up: it is only as wide as it looks.', corduroy: 'A log road. It will shake.', wade: 'The road is flooded here. Stay between the posts.', log: 'A log across the trail. Ease the wheels over it.', jump: 'A crest. The far side is steep.'};
 // Grip of the ground itself (surfGrip): snow by the tires' own snow figures, never quite as bad as a snowed-on road since
 // the trail is packed and cold; the other trails are ordinary loose ground
-const offGrip = () => (S.offFeel ? S.offFeel[0] : 1) * (MAP_KIND === 'frost' ? clamp((CFG.snowGrip || 0.38) * 1.25, 0.36, 0.68) * (0.75 + 0.25 * clamp((S.tread ?? 100) / 100, 0, 1)) : 1);
+const offGrip = () => (S.offFeel ? S.offFeel[0] : 1) * (MAP_KIND === 'frost' ? clamp((CFG.snowGrip || 0.38) * 1.3, 0.4, 0.68) * (0.75 + 0.25 * clamp((S.tread ?? 100) / 100, 0, 1)) : 1);
 const offDrag = () => S.offFeel ? S.offFeel[1] + S.offFeel[2] * Math.abs(S.v) : MAP_KIND === 'dunes' && Math.abs(S.offO || 0) > OFFROAD.dunes.rw ? 0.7 : 0;
 function offStep(dt) {
   const K = MAP_KIND, Q = OFFROAD[K], D = offData(), L = offLook(S.x, S.y), kd = OFF_KINDS[L.k], down = !(S.hz > 0.05), v = Math.abs(S.v);
@@ -306,6 +306,9 @@ function offStep(dt) {
   // Said once a drive, as the first of each comes up
   const told = S.offTold || (S.offTold = {}), next = kd && kd !== 'log' ? kd : (OFFROAD[K].H.logs.some(F => { const m = F.u - L.u; return m > 0 && m < 14; }) ? 'log' : '');
   if (next && OFF_TOLD[next] && !told[next] && v > 0.5 && !SHOWCASE) { told[next] = true; log(OFF_TOLD[next], 'warn'); }
+  // Going nowhere with the wheels spinning: what to do about it, now and then
+  S.offStuck = down && v < 0.6 && S.thr > 0.4 && S.gear !== 0 && Math.abs(S.ww) > 1.5 ? (S.offStuck || 0) + dt : Math.min(0, S.offStuck || 0);
+  if (S.offStuck > 3) { S.offStuck = -25; log(CFG.partTime || CFG.lowRange ? 'The wheels are just spinning. Low range ({k:h}) and less throttle.' : 'The wheels are just spinning. Ease off, back up, and take a run at it. Dirt tires help a lot.', 'warn'); }
   // Thrown up by the wheels: mud in clods, snow off a drift, sand
   if (down && v > 1.5 && DUST.length < 420 && (kd === 'mud' || kd === 'drift' || kd === 'soft') && Math.random() < dt * 60) {
     const c = Math.cos(S.h), s = Math.sin(S.h), spin = Math.max(0, Math.abs(S.ww) - v), col = {mud: ['58,44,32', '78,60,44'], drift: ['246,249,253', '226,234,244'], soft: ['232,202,150', '214,180,126']}[kd];
@@ -347,7 +350,11 @@ function aiTrail(ai) {
   const d = aiDims(ai); let v = 99;
   for (const [m, b] of blocksAhead(ai.u, 60)) {
     const over = d.w + b.w + 0.3 - Math.abs(b.lat - ai.lat);   // still this far from clear of it
-    if (over > 0 && m > 0) v = Math.min(v, 2.5 + Math.max(0, m - (d.L + b.L) / 2 - 1) * 0.55 / Math.max(0.35, over));
+    if (over <= 0) continue;
+    const gap = m - (d.L + b.L) / 2;
+    if (gap > 0 && over > 0.3) { ai.v = Math.min(ai.v, Math.sqrt(16 * gap)); if (gap < 1.4) ai.lat += (Math.sign(ai.lat - b.lat) || 1) * 0.012; }   // (it never drives into one: hard on the brakes, then edging round)
+    if (gap > 0) v = Math.min(v, 0.3 + Math.max(0, gap - 1.4) * 0.8 / Math.max(0.35, over));   // no faster than it can ease across in time, down to a stop if a car beside it is in the way
+    else if (m > -(d.L + b.L) / 2 && over > 0.3) { v = Math.min(v, 1.2); ai.lat += (Math.sign(ai.lat - b.lat) || 1) * Math.min(over - 0.3, 0.03); }   // rubbing against it: squeezed off
   }
   if (isOffMap()) {
     const Q = OFFROAD[MAP_KIND], H = Q.H, n = H.kind.length, i = Math.floor((((ai.u % H.len) + H.len) % H.len) / H.len * n);

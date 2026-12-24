@@ -18694,13 +18694,13 @@ const OFFROAD = {
       ['log', 0.075, 6, 0.3], ['log', 0.185, 6, 0.3], ['log', 0.2, 6, 0.34], ['log', 0.31, 6, 0.3], ['log', 0.45, 6, 0.32], ['log', 0.555, 6, 0.36], ['log', 0.69, 6, 0.3], ['log', 0.7, 6, 0.3], ['log', 0.81, 6, 0.34], ['log', 0.965, 6, 0.3],
       ['whoops', 0.235, 40, 0.16, 5], ['whoops', 0.77, 40, 0.18, 5]]},
   frost: {name: 'Frostbite Ridge', on: 'Frostbite Ridge, a snowbound mountain trail', label: 'Frostbite Ridge snow trail',
-    route: smoothLoop([[508, 464], [576, 473], [664, 470], [707, 500], [660, 549], [578, 548], [508, 542], [440, 553], [363, 549], [316, 503], [309, 423], [271, 390], [189, 399], [153, 359], [164, 278], [124, 234], [81, 267], [85, 378], [118, 456], [194, 468], [246, 559], [324, 631], [477, 619], [554, 658], [515, 704], [391, 709], [265, 703], [190, 702], [163, 674], [168, 592], [126, 554], [47, 555], [12, 506], [8, 384], [-3, 275], [-12, 204], [65, 158], [155, 119], [166, 49], [204, 2], [276, 0], [352, 0], [388, 34], [389, 120], [428, 157], [509, 159], [558, 204], [559, 318], [518, 398], [468, 357], [462, 273], [432, 232], [359, 239], [320, 160], [277, 77], [233, 112], [239, 192], [245, 275], [273, 319], [350, 325], [391, 350], [384, 418], [434, 461]]), rw: 3.6, zw: 17, grade: 0.125, band: 12, far: 460, sky: 'snowfield', fill: [196, 206, 220], dust: '238,243,250', clod: ['226,233,242', '206,216,230'], dusty: 0.8, snow: true,
+    route: smoothLoop([[508, 464], [576, 473], [664, 470], [707, 500], [660, 549], [578, 548], [508, 542], [440, 553], [363, 549], [316, 503], [309, 423], [271, 390], [189, 399], [153, 359], [164, 278], [124, 234], [81, 267], [85, 378], [118, 456], [194, 468], [246, 559], [324, 631], [477, 619], [554, 658], [515, 704], [391, 709], [265, 703], [190, 702], [163, 674], [168, 592], [126, 554], [47, 555], [12, 506], [8, 384], [-3, 275], [-12, 204], [65, 158], [155, 119], [166, 49], [204, 2], [276, 0], [352, 0], [388, 34], [389, 120], [428, 157], [509, 159], [558, 204], [559, 318], [518, 398], [468, 357], [462, 273], [432, 232], [359, 239], [320, 160], [277, 77], [233, 112], [239, 192], [245, 275], [273, 319], [350, 325], [391, 350], [384, 418], [434, 461]]), rw: 3.6, zw: 17, grade: 0.11, band: 12, far: 460, sky: 'snowfield', fill: [196, 206, 220], dust: '238,243,250', clod: ['226,233,242', '206,216,230'], dusty: 0.8, snow: true,
     hills: (x, y) => { const dx = x - 350, dy = y - 350, r = Math.hypot(dx, dy * 1.1); return 6 + 78 * Math.exp(-((r / 300) ** 2)) * (1 + 0.12 * smooth01(20, 150, r) * Math.sin(Math.atan2(dy, dx) * 5)) + 4 * Math.sin(x / 70) * Math.cos(y / 62) + 34 * smooth01(480, 800, r); },
     pool: [318, 722, 118, 58], ice: true,
     feats: [['rock', 0.335, 6, 1.4], ['rock', 0.79, 6, 1.5], ['ice', 0.075, 30], ['ice', 0.215, 36], ['ice', 0.36, 30], ['ice', 0.555, 40], ['ice', 0.655, 40], ['ice', 0.765, 30], ['ice', 0.955, 24],
       ['drift', 0.045, 8, 0.4], ['drift', 0.13, 9, 0.5], ['drift', 0.262, 8, 0.45], ['drift', 0.31, 8, 0.4], ['drift', 0.47, 9, 0.5], ['drift', 0.52, 8, 0.4], ['drift', 0.61, 10, 0.55], ['drift', 0.72, 8, 0.45], ['drift', 0.86, 9, 0.5], ['drift', 0.915, 8, 0.4]]},
   dunes: {name: 'Sidewinder Dunes', on: 'Sidewinder Dunes, a run through open sand', label: 'Sidewinder Dunes sand trail',
-    route: smoothLoop([[89, 411], [-8, 466], [58, 522], [171, 526], [282, 515], [382, 510], [429, 565], [365, 622], [245, 614], [206, 673], [274, 725], [371, 715], [457, 727], [506, 688], [516, 585], [520, 483], [518, 384], [562, 334], [614, 421], [683, 504], [744, 359], [676, 202], [576, 187], [520, 144], [517, 59], [471, 19], [418, 68], [421, 208], [410, 353], [353, 415], [312, 373], [317, 267], [320, 147], [322, 35], [263, -16], [201, 46], [199, 169], [204, 313]]), rw: 5, zw: 3.4, grade: 0.2, band: 9, far: 460, sky: 'desert', fill: [214, 180, 132], dust: '222,190,136', clod: ['206,168,112', '226,192,138'], dusty: 1.6, open: true,
+    route: smoothLoop([[89, 411], [-8, 466], [58, 522], [171, 526], [282, 515], [382, 510], [429, 565], [365, 622], [245, 614], [206, 673], [274, 725], [371, 715], [457, 727], [506, 688], [516, 585], [520, 483], [518, 384], [562, 334], [614, 421], [683, 504], [744, 359], [676, 202], [576, 187], [520, 144], [517, 59], [471, 19], [418, 68], [421, 208], [410, 353], [353, 415], [312, 373], [317, 267], [320, 147], [322, 35], [263, -16], [201, 46], [199, 169], [204, 313]]), rw: 5, zw: 3.4, grade: 0.17, band: 9, far: 460, sky: 'desert', fill: [214, 180, 132], dust: '222,190,136', clod: ['206,168,112', '226,192,138'], dusty: 1.6, open: true,
     // (each dune climbs gently from the west and falls away steeply to the east, its crest wandering north and south)
     hills: (x, y) => { const w = 40 * Math.sin(y / 170 + 0.8) + 18 * Math.sin(y / 63), p = ((x + w) / 150 % 1 + 1) % 1; return 4 + 19 * (p < 0.66 ? smooth01(0, 0.66, p) : 1 - smooth01(0.66, 1, p)) * (0.6 + 0.4 * Math.sin(y / 120 + x / 400)) + 0.35 * Math.sin(x / 13 + y / 21); },
     pool: [369, 235, 20, 46],
@@ -18758,10 +18758,12 @@ function offHeights(K) {
   mean(4); mean(4); mean(4);
   // What is on the road. busy marks what is taken: the start (30 m before to 60 m after), the fords, and each thing put down
   const busy = pts.map((p, i) => p[2] < 60 || p[2] > L - 30 || wet[i]);
-  const place = (f, m) => { let i = Math.floor(f * n) % n; for (let t = 0; t < 400; t++) { let ok = i + m + 4 < n; for (let k = -3; ok && k <= m + 3; k++) if (busy[(i + k + n) % n]) ok = false; if (ok) { for (let k = -3; k <= m + 3; k++) busy[i + k] = true; return i; } i = (i + 2) % n; } return -1; };
+  // (steep: the most the road may climb or fall there; soft and slippery ground goes where it is nearly level, or a
+  // two-wheel-drive car could never get off it)
+  const base = prof.slice(), place = (f, m, steep = 9) => { let i = Math.floor(f * n) % n; for (let t = 0; t < 400; t++) { let ok = i + m + 4 < n; if (steep < 1) for (let k = -2; ok && k <= m + 1; k += 2) if (Math.abs(base[(i + k + 3) % n] - base[(i + k + n) % n]) > steep * 3 * L / n) ok = false; for (let k = -3; ok && k <= m + 3; k++) if (busy[(i + k + n) % n]) ok = false; if (ok) { for (let k = -3; k <= m + 3; k++) busy[i + k] = true; return i; } i = (i + 2) % n; } return steep < 1 ? place(f, m, steep < 0.09 ? 0.1 : 9) : -1; };
   const logs = [], spans = [];
   for (const [name, f, len, up = 0, wave = 8] of Q.feats) {
-    const m = name === 'rock' ? Math.round(len / 2) + 7 + Math.round(len * 0.35) : name === 'jump' ? 9 : Math.round(len / 2), i0 = place(f, m);
+    const m = name === 'rock' ? Math.round(len / 2) + 7 + Math.round(len * 0.35) : name === 'jump' ? 9 : Math.round(len / 2), i0 = place(f, m, /ice|mud|soft|drift|log/.test(name) ? 0.05 : 9);
     if (i0 < 0) continue;
     const code = OFF_KINDS.indexOf(name), F = {kind: name, i0, i1: i0 + m, a: pts[i0][2], b: pts[i0 + m][2], up};
     const ease = k => smooth01(0, 3, k) * smooth01(0, 3, m - k);   // (in and out over 6 m)
@@ -26567,11 +26569,11 @@ function offData() {
 
 /* What the surface does to the car */
 // Grip there, as a share of the plain track's, and extra drag (m/s/s at rest, and per m/s)
-const OFF_FEEL = {mud: [0.72, 1.3, 0.22], ice: [0.4, -0.4, 0], drift: [0.85, 2.2, 0.25], soft: [0.82, 1.5, 0.14], corduroy: [0.92, 0.2, 0], planks: [0.95, 0, 0], rock: [1.3, 0, 0], wade: [1, 0, 0]};
+const OFF_FEEL = {'': [1.1, -0.7, 0], mud: [0.88, -0.6, 0.32], ice: [0.42, -1, 0], drift: [1, 0, 0.35], soft: [0.95, -0.6, 0.24], corduroy: [1, -0.6, 0], planks: [1, -0.8, 0], rock: [1.35, -0.7, 0], whoops: [1.1, -0.7, 0], jump: [1.1, -0.7, 0], wade: [1.25, -0.5, 0]};   // ('' the plain track, packed down by everyone before you). The bogs drag with speed, not at a crawl, so a two-wheel-drive car can always work its way out
 const OFF_TOLD = {mud: 'Mud hole. Keep it rolling in a low gear, and don\'t stop in the middle.', ice: 'Ice! Off the pedals, small movements.', drift: 'A drift across the road. Carry some speed into it.', soft: 'Soft sand. Keep your foot in it.', planks: 'A plank bridge. Line it up: it is only as wide as it looks.', corduroy: 'A log road. It will shake.', wade: 'The road is flooded here. Stay between the posts.', log: 'A log across the trail. Ease the wheels over it.', jump: 'A crest. The far side is steep.'};
 // Grip of the ground itself (surfGrip): snow by the tires' own snow figures, never quite as bad as a snowed-on road since
 // the trail is packed and cold; the other trails are ordinary loose ground
-const offGrip = () => (S.offFeel ? S.offFeel[0] : 1) * (MAP_KIND === 'frost' ? clamp((CFG.snowGrip || 0.38) * 1.25, 0.36, 0.68) * (0.75 + 0.25 * clamp((S.tread ?? 100) / 100, 0, 1)) : 1);
+const offGrip = () => (S.offFeel ? S.offFeel[0] : 1) * (MAP_KIND === 'frost' ? clamp((CFG.snowGrip || 0.38) * 1.3, 0.4, 0.68) * (0.75 + 0.25 * clamp((S.tread ?? 100) / 100, 0, 1)) : 1);
 const offDrag = () => S.offFeel ? S.offFeel[1] + S.offFeel[2] * Math.abs(S.v) : MAP_KIND === 'dunes' && Math.abs(S.offO || 0) > OFFROAD.dunes.rw ? 0.7 : 0;
 function offStep(dt) {
   const K = MAP_KIND, Q = OFFROAD[K], D = offData(), L = offLook(S.x, S.y), kd = OFF_KINDS[L.k], down = !(S.hz > 0.05), v = Math.abs(S.v);
@@ -26582,6 +26584,9 @@ function offStep(dt) {
   // Said once a drive, as the first of each comes up
   const told = S.offTold || (S.offTold = {}), next = kd && kd !== 'log' ? kd : (OFFROAD[K].H.logs.some(F => { const m = F.u - L.u; return m > 0 && m < 14; }) ? 'log' : '');
   if (next && OFF_TOLD[next] && !told[next] && v > 0.5 && !SHOWCASE) { told[next] = true; log(OFF_TOLD[next], 'warn'); }
+  // Going nowhere with the wheels spinning: what to do about it, now and then
+  S.offStuck = down && v < 0.6 && S.thr > 0.4 && S.gear !== 0 && Math.abs(S.ww) > 1.5 ? (S.offStuck || 0) + dt : Math.min(0, S.offStuck || 0);
+  if (S.offStuck > 3) { S.offStuck = -25; log(CFG.partTime || CFG.lowRange ? 'The wheels are just spinning. Low range ({k:h}) and less throttle.' : 'The wheels are just spinning. Ease off, back up, and take a run at it. Dirt tires help a lot.', 'warn'); }
   // Thrown up by the wheels: mud in clods, snow off a drift, sand
   if (down && v > 1.5 && DUST.length < 420 && (kd === 'mud' || kd === 'drift' || kd === 'soft') && Math.random() < dt * 60) {
     const c = Math.cos(S.h), s = Math.sin(S.h), spin = Math.max(0, Math.abs(S.ww) - v), col = {mud: ['58,44,32', '78,60,44'], drift: ['246,249,253', '226,234,244'], soft: ['232,202,150', '214,180,126']}[kd];
@@ -26623,7 +26628,11 @@ function aiTrail(ai) {
   const d = aiDims(ai); let v = 99;
   for (const [m, b] of blocksAhead(ai.u, 60)) {
     const over = d.w + b.w + 0.3 - Math.abs(b.lat - ai.lat);   // still this far from clear of it
-    if (over > 0 && m > 0) v = Math.min(v, 2.5 + Math.max(0, m - (d.L + b.L) / 2 - 1) * 0.55 / Math.max(0.35, over));
+    if (over <= 0) continue;
+    const gap = m - (d.L + b.L) / 2;
+    if (gap > 0 && over > 0.3) { ai.v = Math.min(ai.v, Math.sqrt(16 * gap)); if (gap < 1.4) ai.lat += (Math.sign(ai.lat - b.lat) || 1) * 0.012; }   // (it never drives into one: hard on the brakes, then edging round)
+    if (gap > 0) v = Math.min(v, 0.3 + Math.max(0, gap - 1.4) * 0.8 / Math.max(0.35, over));   // no faster than it can ease across in time, down to a stop if a car beside it is in the way
+    else if (m > -(d.L + b.L) / 2 && over > 0.3) { v = Math.min(v, 1.2); ai.lat += (Math.sign(ai.lat - b.lat) || 1) * Math.min(over - 0.3, 0.03); }   // rubbing against it: squeezed off
   }
   if (isOffMap()) {
     const Q = OFFROAD[MAP_KIND], H = Q.H, n = H.kind.length, i = Math.floor((((ai.u % H.len) + H.len) % H.len) / H.len * n);
@@ -38709,7 +38718,7 @@ const ttRunOn = () => TT_MODE === 'street' || (TT_MODE === 'timed' && LOOP_MAPS.
 function ttRunEvent() {
   if (MP_RACE) return {id: 'mprace', mp: true, map: MP_RACE.map, laps: MP_RACE.laps, prize: 0, rain: MP_RACE.rain, tod: MP_RACE.tod, name: 'Online race', series: {name: 'Multiplayer', solo: true}};
   if (TT_MODE === 'street' && !GHOST_RACE) return {id: 'ttstreet', ttStreet: true, map: TT_MAP, laps: TT_LAPS, prize: 0, rain: TT_RAIN ? 1 : 0, snow: TT_SNOW, tod: TT_TIME, name: 'Race',
-    series: {name: 'Test Track', skill: 0.82, bikes: isBike(TT_USED && TT_USED.id), pool: (r, me) => isBike(TT_USED && TT_USED.id) ? isBike(r.body) && !!CARS[r.body].dirtBike === !!CARS[TT_USED.id].dirtBike && (h => r.hp > h * 0.6 && r.hp < h * 1.7)(ROSTER.find(q => q.body === TT_USED.id).hp) : r.tier === me.tier && !CARS[r.body].trikeTips}};   // (on a motorcycle you race motorcycles of its size)
+    series: {name: 'Test Track', skill: 0.82, bikes: isBike(TT_USED && TT_USED.id), pool: (r, me) => isBike(TT_USED && TT_USED.id) ? isBike(r.body) && !!CARS[r.body].dirtBike === !!CARS[TT_USED.id].dirtBike && (h => r.hp > h * 0.6 && r.hp < h * 1.7)(ROSTER.find(q => q.body === TT_USED.id).hp) : OFFROAD[TT_MAP] || TT_MAP === 'trail' ? Math.abs(r.tier - me.tier) < 2 && (isTrucky(r) || CARS[r.body].drive === 'awd') && !CARS[r.body].trikeTips : r.tier === me.tier && !CARS[r.body].trikeTips}};   // (the off-road trails: trucks, SUVs and anything with four driven wheels)   // (on a motorcycle you race motorcycles of its size)
   const map = GHOST_RACE && GHOST ? GHOST.map : TT_MAP, laps = OPEN_MAPS.includes(map) ? 1 : GHOST_RACE && GHOST ? GHOST.laps : TT_LAPS;   // (a point-to-point road is one run, end to end)
   return {id: 'ttrun', ghostRun: true, map, laps, prize: 0, rain: GHOST_RACE && GHOST ? GHOST.rain || 0 : TT_RAIN ? 1 : 0, snow: GHOST_RACE && GHOST ? !!GHOST.snow : TT_SNOW, tod: GHOST_RACE && GHOST ? GHOST.tod || 'day' : TT_TIME, name: GHOST_RACE ? 'Ghost race' : OPEN_MAPS.includes(map) ? 'Timed run: end to end' : `Timed run: ${laps} ${laps === 1 ? 'lap' : 'laps'}`,
     series: {name: 'Test Track', solo: true}};
@@ -40606,28 +40615,29 @@ function aiAhead(ai) {
 // The lane: every 0.15 s it scores a few places across the road by the room ahead in each, keeping to where it is
 // unless another is clearly better; a lane with a car alongside is shut. Then it eases across.
 function aiLane(ai, dt) {
-  const d = aiDims(ai), half = Math.max(0.5, CFG.RW - d.w - 0.35);
+  const d = aiDims(ai), half = Math.max(0.5, CFG.RW - d.w + (hasBlocks() ? 0.55 : -0.35));   // (on the rock and forest trails a wheel over the edge is how you get by)
   ai.laneT = (ai.laneT || 0) - dt;
   if (ai.laneT <= 0) {
     ai.laneT = 0.15;
     const bodies = raceBodies(), cands = [ai.lat, ai.lane, -half, -half / 2, 0, half / 2, half];
     if (hasBlocks()) for (const [m, b] of blocksAhead(ai.u, 60)) {   // rocks and trees standing in the road: like stopped cars, and just past either side of one is a line worth trying
-      bodies.push({o: null, u: ai.u + m, lat: b.lat, v: 0, L: b.L, w: b.w});
+      bodies.push({o: null, u: ai.u + m, lat: b.lat, v: 0, L: b.L, w: b.w, rock: true});
       const e = d.w + b.w + 0.42; cands.push(b.lat - e, b.lat + e);
     }
     let best = null;
     for (const c0 of cands) {
       const c = clamp(c0, -half, half);
-      let room = 60;
+      let room = 60, shut = 0;   // (shut: a lane with a rock close ahead is worse than waiting behind a car)
       for (const b of bodies) {
         if (b.o === ai) continue;
         const du = b.u - ai.u, side = d.w + b.w + 0.4;
         // anything between here and there (sweeping across): a car alongside shuts every lane past it
         const lo = Math.min(ai.lat, c) - side, hi = Math.max(ai.lat, c) + side;
+        if (b.rock && du > -(d.L + b.L) / 2 && du < 14 + ai.v * 1.6 && Math.abs(b.lat - c) < d.w + b.w + 0.2) shut = 40;
         if (Math.abs(du) < (d.L + b.L) / 2 - 0.2 && b.lat > lo && b.lat < hi && Math.abs(b.lat - ai.lat) > 0.3) room = -1;
         else if (du > 0 && Math.abs(b.lat - c) < side && b.v < ai.v + 2) room = Math.min(room, du - (d.L + b.L) / 2 - Math.max(0, b.v - ai.v) * 2);
       }
-      const score = room + (Math.abs(c - ai.lat) < 0.3 ? 6 : 0) + (Math.abs(c - ai.lane) < 0.3 ? 2 : 0);
+      const score = room - shut + (Math.abs(c - ai.lat) < 0.3 ? 6 : 0) + (Math.abs(c - ai.lane) < 0.3 ? 2 : 0);
       if (!best || score > best.score) best = {c, score};
     }
     ai.latT = best.c;

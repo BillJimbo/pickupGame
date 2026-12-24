@@ -533,28 +533,29 @@ function aiAhead(ai) {
 // The lane: every 0.15 s it scores a few places across the road by the room ahead in each, keeping to where it is
 // unless another is clearly better; a lane with a car alongside is shut. Then it eases across.
 function aiLane(ai, dt) {
-  const d = aiDims(ai), half = Math.max(0.5, CFG.RW - d.w - 0.35);
+  const d = aiDims(ai), half = Math.max(0.5, CFG.RW - d.w + (hasBlocks() ? 0.55 : -0.35));   // (on the rock and forest trails a wheel over the edge is how you get by)
   ai.laneT = (ai.laneT || 0) - dt;
   if (ai.laneT <= 0) {
     ai.laneT = 0.15;
     const bodies = raceBodies(), cands = [ai.lat, ai.lane, -half, -half / 2, 0, half / 2, half];
     if (hasBlocks()) for (const [m, b] of blocksAhead(ai.u, 60)) {   // rocks and trees standing in the road: like stopped cars, and just past either side of one is a line worth trying
-      bodies.push({o: null, u: ai.u + m, lat: b.lat, v: 0, L: b.L, w: b.w});
+      bodies.push({o: null, u: ai.u + m, lat: b.lat, v: 0, L: b.L, w: b.w, rock: true});
       const e = d.w + b.w + 0.42; cands.push(b.lat - e, b.lat + e);
     }
     let best = null;
     for (const c0 of cands) {
       const c = clamp(c0, -half, half);
-      let room = 60;
+      let room = 60, shut = 0;   // (shut: a lane with a rock close ahead is worse than waiting behind a car)
       for (const b of bodies) {
         if (b.o === ai) continue;
         const du = b.u - ai.u, side = d.w + b.w + 0.4;
         // anything between here and there (sweeping across): a car alongside shuts every lane past it
         const lo = Math.min(ai.lat, c) - side, hi = Math.max(ai.lat, c) + side;
+        if (b.rock && du > -(d.L + b.L) / 2 && du < 14 + ai.v * 1.6 && Math.abs(b.lat - c) < d.w + b.w + 0.2) shut = 40;
         if (Math.abs(du) < (d.L + b.L) / 2 - 0.2 && b.lat > lo && b.lat < hi && Math.abs(b.lat - ai.lat) > 0.3) room = -1;
         else if (du > 0 && Math.abs(b.lat - c) < side && b.v < ai.v + 2) room = Math.min(room, du - (d.L + b.L) / 2 - Math.max(0, b.v - ai.v) * 2);
       }
-      const score = room + (Math.abs(c - ai.lat) < 0.3 ? 6 : 0) + (Math.abs(c - ai.lane) < 0.3 ? 2 : 0);
+      const score = room - shut + (Math.abs(c - ai.lat) < 0.3 ? 6 : 0) + (Math.abs(c - ai.lane) < 0.3 ? 2 : 0);
       if (!best || score > best.score) best = {c, score};
     }
     ai.latT = best.c;
