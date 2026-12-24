@@ -564,7 +564,7 @@ function aiLane(ai, dt) {
   const most = Math.min(1.2 + ai.v * 0.06, 0.5 + ai.v * 0.35);
   ai.latV = approach(ai.latV || 0, clamp((ai.latT - ai.lat) * 1.8, -most, most), (3 + ai.v * 0.1) * dt);
   ai.lat = clamp(ai.lat + ai.latV * dt, -half - 0.6, half + 0.6);
-  ai.nose = Math.atan2(ai.latV, Math.max(ai.v, 4));
+  ai.nose = (ai.nose || 0) + (Math.atan2(ai.latV, Math.max(ai.v, 4)) - (ai.nose || 0)) * Math.min(1, dt * 12);   // (eased: a rock can stop it dead)
 }
 // Racers knocking each other: overlapping footprints along the road are pushed apart, sideways if they are mostly side
 // by side, else the one behind is held back and loses its extra speed (from eventTick, after every racer has moved)

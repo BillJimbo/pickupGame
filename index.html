@@ -311,16 +311,14 @@ body.ow #ttTrackStep,body.ow #ttModeBox{display:none}
 .set-note{margin:4px 0 0}
 #setRows section>.lbl{margin:16px 0 4px}
 .set-binds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}
-/* Settings > Radio: the station list and the search (375) */
+/* Settings > Radio: the stations (375) */
 .rad-list{display:flex;flex-direction:column}
-.rad-st{display:grid;grid-template-columns:22px minmax(0,1fr) auto auto auto;gap:4px 8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.rad-st{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
 .rad-st>b{color:var(--dim);font-size:12px;text-align:right}
 .rad-st.on>b,.rad-st.on span{color:var(--accent,#f0a93a)}
 .rad-st span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rad-st small{display:block;color:var(--dim);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rad-st .set-btn{padding:5px 10px}
-.rad-find{display:flex;gap:8px;margin:8px 0}
-.rad-find input{flex:1;min-width:0;padding:7px 10px;background:rgba(0,0,0,.3);color:inherit;border:1px solid var(--line);border-radius:6px;font:inherit}
 .set-bind{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:12.5px}
 .set-bind .set-btn{flex:none;width:112px;padding:5px 4px}
 .set-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--line);padding-top:12px;color:var(--dim);font-size:12px}
@@ -791,7 +789,7 @@ const CAB3D = {pickup: {eye: {u: 0.75, v: -0.38, z: 1.6}, hor: 0.42},
   horse: {eye: {u: -0.08, v: 0, z: 2.6}, hor: 0.32}, boom: {eye: {u: 0.2, v: 0, z: 1.14}, hor: 0.42}, buggy: {eye: {u: -0.55, v: -0.25, z: 1.85}, hor: 0.36}};
 const SWAY = {u: 0, v: 0, z: 0};
 // Player settings, saved in this browser (the Settings menu on the title screen)
-const SETTINGS = Object.assign({units: 'mph', cockpit: '3d', quality: 'full', sway: true, terrain: 'normal', renderer: 'gl', volume: 80, music: true, view: 'cockpit', tips: true, pixel: 'off', models: 'retro', engineSound: 'modeled', line: 'on', radioVol: 50, radioSt: -1},
+const SETTINGS = Object.assign({units: 'mph', cockpit: '3d', quality: 'full', sway: true, terrain: 'normal', renderer: 'gl', volume: 80, music: true, view: 'cockpit', tips: true, pixel: 'off', models: 'retro', engineSound: 'modeled', line: 'on', radioVol: 50, radioSt: -1, radioDj: 'on'},
   (() => { try { return JSON.parse(localStorage.getItem('pt-settings')) || {}; } catch (e) { return {}; } })());
 // The career save, and the owned car being driven if any (declared up here: the very first state reads it)
 let CAREER = null, CAREER_CAR = null;   // CAREER_CAR: the owned car being driven, if any
@@ -24771,6 +24769,122 @@ function cabCracks(E, H0, wsU, belt, topU, top, hw) {
   }
   x.restore();
 }
+/* ---------- Smooth paths for the other drivers ---------- */
+// Roads are stored as straight pieces, so a car posed straight from the piece it is on snaps round at every joint (10
+// degrees at once on the country circuit, 50 on the parking lot) and, off the middle of the road, jumps sideways too.
+// Every AI driver takes its place from here instead: the road's middle averaged over a few meters either side of it,
+// facing from the point behind to the point ahead, so its heading swings round over the whole window. At a junction or a
+// dead end a town or county car drives a real curve (a turn: Bezier curves sampled every half meter), at its own speed.
+
+// The window for a line: half its usual piece, so there is nearly always a joint inside it, but never so wide that it
+// cuts more than about 0.4 m off its tightest bend. at(u) gives {x, y, dx, dy}; L its length
+function pathWindow(at, L, lens, closed) {
+  const med = lens.slice().sort((a, b) => a - b)[lens.length >> 1] || 5;
+  let k = 0;
+  for (let u = closed ? 0 : 6; u < (closed ? L : L - 6); u += 3) {
+    const w = q => closed ? ((q % L) + L) % L : q, a = at(w(u - 6)), h0 = Math.atan2(a.dy, a.dx), b = at(w(u + 6)), h1 = Math.atan2(b.dy, b.dx);
+    k = Math.max(k, Math.abs(wrapA(h1 - h0)) / 12);
+  }
+  return clamp(Math.min(clamp(med / 2, 6, 12), Math.sqrt(2.4 / Math.max(k, 1e-4))), 4, 12);
+}
+// The averaged point: five samples across the window (the end ones count half)
+const PATH_PT = {x: 0, y: 0, dx: 1, dy: 0};
+function smoothAt(at, u, W) {
+  let p = at(u - W), x = p.x / 8, y = p.y / 8;
+  const ax = p.x, ay = p.y;
+  for (let k = -1; k <= 1; k++) { p = at(u + k * W / 2); x += p.x / 4; y += p.y / 4; }
+  p = at(u + W);
+  const ex = p.x - ax, ey = p.y - ay, d = Math.hypot(ex, ey) || 1;
+  PATH_PT.x = x + p.x / 8; PATH_PT.y = y + p.y / 8; PATH_PT.dx = ex / d; PATH_PT.dy = ey / d;
+  return PATH_PT;
+}
+// The current map's route (SEGS) at u, off meters to the right of its middle
+let ROUTE_WIN = {key: null, W: 6};
+function routePose(u, off) {
+  const L = ROUTE_LEN, closed = !ROUTE_OPEN;
+  if (ROUTE_WIN.key !== ROUTE || ROUTE_WIN.L !== L) ROUTE_WIN = {key: ROUTE, L, W: pathWindow(pointAt, L, SEGS.map(s => s.len), closed)};
+  const at = closed ? q => pointAt(((q % L) + L) % L) : pointAt;
+  const p = smoothAt(at, u, closed ? ROUTE_WIN.W : Math.max(0.5, Math.min(ROUTE_WIN.W, u, L - u)));
+  return {x: p.x - p.dy * off, y: p.y + p.dx * off, dx: p.dx, dy: p.dy};
+}
+// A road of the open world (a link, a street or a track: {pts, closed}, as wlAt takes it) at u: one shared object
+function wlSmooth(Lk, u) {
+  const c = wlCum(Lk), L = c[c.length - 1], at = q => wlAt(Lk, q);
+  if (!Lk.win) { const lens = []; for (let k = 1; k < c.length; k++) lens.push(c[k] - c[k - 1]); Lk.win = pathWindow(at, L, lens, Lk.closed); }
+  if (!Lk.closed) u = clamp(u, 0, L);
+  return smoothAt(at, u, Lk.closed ? Lk.win : Math.max(0.5, Math.min(Lk.win, u, L - u)));
+}
+// A car's place in its lane: u along the road, dir which way it drives, lane meters right of the middle
+function lanePose(Lk, u, dir, lane) {
+  const p = wlSmooth(Lk, u), dx = p.dx * dir, dy = p.dy * dir;
+  return {x: p.x - dy * lane, y: p.y + dx * lane, h: Math.atan2(dy, dx)};
+}
+
+// A turn: a curve through poses ({x, y, h}), sampled every half meter. Each leg is a Bezier whose handles are those of a
+// circular arc, a little longer on a single leg so the steering winds on and off; the headings are then averaged over
+// 2 m so the joints between legs don't show. v: how fast it is driven
+function makeTurn(poses, v) {
+  const X = [], Y = [], H = [], C = [0], long = poses.length === 2 ? 1.18 : 1;
+  for (let i = 0; i + 1 < poses.length; i++) {
+    const a = poses[i], b = poses[i + 1], D = Math.hypot(b.x - a.x, b.y - a.y), q = Math.abs(wrapA(b.h - a.h));
+    const k = (q > 0.1 ? 4 / 3 * Math.tan(q / 4) * D / (2 * Math.sin(q / 2)) : D / 3) * long;
+    const x1 = a.x + Math.cos(a.h) * k, y1 = a.y + Math.sin(a.h) * k, x2 = b.x - Math.cos(b.h) * k, y2 = b.y - Math.sin(b.h) * k;
+    const n = Math.max(4, Math.ceil(D * 1.3 / 0.5));
+    for (let j = i ? 1 : 0; j <= n; j++) {
+      const t = j / n, s = 1 - t, f = (p, q1, q2, r) => s * s * s * p + 3 * s * s * t * q1 + 3 * s * t * t * q2 + t * t * t * r, g = (p, q1, q2, r) => s * s * (q1 - p) + 2 * s * t * (q2 - q1) + t * t * (r - q2);
+      const h = Math.atan2(g(a.y, y1, y2, b.y), g(a.x, x1, x2, b.x));
+      X.push(f(a.x, x1, x2, b.x)); Y.push(f(a.y, y1, y2, b.y));
+      H.push(H.length ? H[H.length - 1] + wrapA(h - H[H.length - 1]) : h);   // (unwrapped, so it never swings the long way)
+    }
+  }
+  for (let i = 1; i < X.length; i++) C.push(C[i - 1] + Math.hypot(X[i] - X[i - 1], Y[i] - Y[i - 1]));
+  const n = H.length, S2 = H.map((h, i) => { const m = Math.min(4, i, n - 1 - i); let s = 0; for (let j = -m; j <= m; j++) s += H[i + j]; return s / (2 * m + 1); });
+  return {X, Y, H: S2, C, L: C[n - 1], s: 0, v};
+}
+// Put a car where it is on its turn
+function turnPose(c) {
+  const T = c.turn, C = T.C, s = clamp(T.s, 0, T.L);
+  let i = 0; while (i < C.length - 2 && C[i + 1] < s) i++;
+  const f = clamp((s - C[i]) / (C[i + 1] - C[i] || 1), 0, 1);
+  c.x = T.X[i] + (T.X[i + 1] - T.X[i]) * f; c.y = T.Y[i] + (T.Y[i + 1] - T.Y[i]) * f; c.h = T.H[i] + (T.H[i + 1] - T.H[i]) * f;
+  c.fx = Math.cos(c.h); c.fy = Math.sin(c.h);
+}
+// Where a turn from one road onto another begins and ends. (A, d1): the end of the first road, or the junction, and the
+// way the car drives it; (N, d2): the junction on the second and the way it will drive that; l1, l2 the lanes; room the
+// pavement to the right of them, which sets how wide a right turn can be and clear the corner; Rl a left turn's radius. Gives g, how far short of A it starts, and e, how far past N it is in its new
+// lane: the two lanes' crossing point, less and plus the arc's tangent length
+function turnSpan(A, d1, l1, N, d2, l2, room, Rl) {
+  const cross = d1.dx * d2.dy - d1.dy * d2.dx, a = Math.atan2(cross, d1.dx * d2.dx + d1.dy * d2.dy), q = Math.cos(a / 2), R = cross > 0 ? clamp((room - 0.95 * q) / (1 - q || 1e-3), 3, 10) : Rl;
+  let al = 0, be = 0, T = 8;
+  if (Math.abs(cross) > 0.35) {
+    const px = N.x - d2.dy * l2 - (A.x - d1.dy * l1), py = N.y + d2.dx * l2 - (A.y + d1.dx * l1);
+    al = (px * d2.dy - py * d2.dx) / cross; be = (px * d1.dy - py * d1.dx) / cross;
+    T = Math.min(16, R * Math.tan(Math.abs(a) / 2));
+  }
+  return {g: clamp(T - al, 1, 24), e: clamp(T + be, 2, 24), v: clamp(Math.sqrt(2.2 * R), 2.8, 5), side: cross > 0 ? 1 : -1};
+}
+// Turning round where a road ends (end: its u there, dir the way the car was going): right round the turning circle if
+// it has one (ring: {cx, cy, R}), else swinging wide to the right and back across the road. Starts from where the car is
+const uturnSpan = ring => ring ? 7 : 13;
+function uturn(Lk, c, end, ring) {
+  const dir = c.dir, back = u => lanePose(Lk, end - dir * u, -dir, c.lane), at = [{x: c.x, y: c.y, h: c.h}];
+  if (ring) {
+    const p = wlAt(Lk, end), a0 = Math.atan2(p.y - ring.cy, p.x - ring.cx), d = 0.9, n = 7;
+    for (let k = 0; k <= n; k++) { const a = a0 - d - (Math.PI * 2 - 2 * d) * k / n; at.push({x: ring.cx + Math.cos(a) * ring.R, y: ring.cy + Math.sin(a) * ring.R, h: a - Math.PI / 2}); }
+    at.push(back(7));
+    return makeTurn(at, 4);
+  }
+  const W = clamp((Lk.rw || 4) - 0.9, 2.4, 4), a = lanePose(Lk, end - dir * 6, dir, W), b = lanePose(Lk, end - dir * 6, dir, -W);
+  at.push(a, {x: (a.x + b.x) / 2 + Math.cos(a.h) * W, y: (a.y + b.y) / 2 + Math.sin(a.h) * W, h: a.h - Math.PI / 2}, {x: b.x, y: b.y, h: a.h - Math.PI}, back(13));
+  return makeTurn(at, 3.4);
+}
+// How far ahead the car o is of c along c's road, or null if it is not on it: a car just starting a turn off this road
+// still counts, until its tail is clear
+function leadGap(c, o) {
+  if (o.li === c.li && o.dir === c.dir) return (o.u - c.u) * c.dir;
+  const T = o.turn;
+  return T && T.li === c.li && T.dir === c.dir && T.s < o.Lh * 2 + 2 ? (T.u + T.s * T.dir - c.u) * c.dir : null;
+}
 /* ---------- Round wheels ---------- */
 // Every vehicle's wheels are short many-sided drums (a tire with a tread band and two flat sides), turning with the
 // road: on each visible side a hub of alternating light and dark sectors (the spokes or hubcap) and a dark center cap,
@@ -27409,7 +27523,7 @@ function trafficWreck(t, vx, vy, spin) {
   t.wreck = {vx, vy, spin, t: 5.5}; t.hit = 2; t.blinkT = 0;
 }
 function trafficPose(t) {
-  const p = roadside(((t.u % ROUTE_LEN) + ROUTE_LEN) % ROUTE_LEN, t.lat), h0 = Math.atan2(p.dy, p.dx);
+  const p = routePose(((t.u % ROUTE_LEN) + ROUTE_LEN) % ROUTE_LEN, t.lat), h0 = Math.atan2(p.dy, p.dx);
   t.x = p.x; t.y = p.y; t.h = (t.dir < 0 ? h0 + Math.PI : h0) + t.dir * Math.atan2(t.latV, Math.max(t.v, 3));
   t.hx = p.dx; t.hy = p.dy;
 }
@@ -27486,7 +27600,7 @@ function trafficStep(dt) {
       if (Math.abs(wrapGap(ai.u - t.u, L)) < 4.2 && Math.abs(ai.lat - t.lat) < 1.95) {
         const p = aiPose(ai), rel = Math.abs(ai.v - t.dir * t.v);
         trafficWreck(t, p.dx * (t.dir * t.v + rel * 0.5), p.dy * (t.dir * t.v + rel * 0.5), (Math.random() < 0.5 ? -1 : 1) * (1 + rel * 0.1));
-        ai.v = Math.max(2, ai.v - rel * 0.55); ai.wob = 1.3;
+        ai.v = Math.max(2, ai.v - rel * 0.55); if (!(ai.wob > 0)) ai.wob = 1.3;
         if (Math.hypot(t.x - S.x, t.y - S.y) < 120) sfx('clunk');
         break;
       }
@@ -27531,11 +27645,12 @@ function nightAi(ai, v, dt) {
     }
   }
   const maxV = 3 + v * 0.2, want = clamp((ai.latT - ai.lat) * 2.6, -maxV, maxV);
-  ai.latV = approach(ai.latV || 0, v > 1 ? want : 0, 15 * dt);
+  ai.latV = approach(ai.latV || 0, v > 1 ? want : 0, 11 * dt);
   ai.lat = approach(ai.lat + ai.latV * dt, clamp(ai.lat + ai.latV * dt, -lim, lim), 6 * dt);   // (squeezed in firmly but not instantly at a ramp)
   ai.wob = Math.max(0, (ai.wob || 0) - dt);
   // Nose into the swerve; a knock sets it wobbling for a moment
-  ai.yaw = Math.atan2(ai.latV, Math.max(v, 5)) + (ai.wob > 0 ? Math.sin(ai.wob * 13) * 0.25 * ai.wob : 0);
+  ai.nose = (ai.nose || 0) + (Math.atan2(ai.latV, Math.max(v, 5)) - (ai.nose || 0)) * Math.min(1, dt * 12);
+  ai.yaw = ai.wob > 0 ? Math.sin((1.3 - ai.wob) * 9) * 0.22 * ai.wob : 0;
 }
 // The racers stay in the fight: a racer far ahead of you eases off a little, one far behind finds a little more
 function nightBand(ai) {
@@ -34678,10 +34793,11 @@ const SET_TABS = [
       {key: 'clutchRate', name: 'Clutch speed', note: 'How quickly the clutch pedal travels.', slide: [50, 200, 10]},
       {key: 'steerRate', name: 'Steering speed', note: 'How quickly the wheel turns.', slide: [50, 200, 10]}], 'speeds'],
     ['Keys', null, 'keys']]},
-  // Radio: the car radio's volume, then the station list and the search (radioGroups, 375), drawn after these rows
+  // Radio: the car radio's volume and hosts, then the stations (radioGroups, 375), drawn after these rows
   {id: 'radio', name: 'Radio', groups: [
     ['Radio', [
-      {key: 'radioVol', name: 'Radio volume', note: 'Live internet radio in the car. {k:radio} tunes to the next station; hold it to switch the radio off.', slide: [0, 100, 5]}]]]},
+      {key: 'radioVol', name: 'Radio volume', note: 'In the car, {k:radio} tunes to the next station. Hold it to switch the radio off.', slide: [0, 100, 5]},
+      {key: 'radioDj', name: 'Hosts', note: 'A few words from the station\'s host between songs, in your browser\'s own voice.', opts: ON_OFF}]]]},
   {id: 'data', name: 'Save data', groups: []}
 ];
 const SET_ROW = {};   // each row by its key
@@ -38553,19 +38669,16 @@ function wlEnds() {
 // A lane for a road: the Beltway has two each way (1.9 and 5.6 m right of the middle), the rest one
 const wlLane = (Lk, fast) => Lk.ring ? (fast ? 1.9 : 5.6) : Math.min(1.9, Lk.rw * 0.47);
 function wlPose(c) {
-  const Lk = WORLD.links[c.li], p = wlAt(Lk, c.u), dx = p.dx * c.dir, dy = p.dy * c.dir;
+  if (c.turn) { turnPose(c); return; }   // (a turn under way: 145)
+  const p = wlSmooth(WORLD.links[c.li], c.u), dx = p.dx * c.dir, dy = p.dy * c.dir;
   c.x = p.x - dy * c.lane; c.y = p.y + dx * c.lane; c.h = Math.atan2(dy, dx); c.fx = dx; c.fy = dy;
-  // a turn under way (a U-turn, or onto another road): eased from where it was over the turn's time, so it swings round
-  // instead of jumping
-  const T = c.turn;
-  if (T) {
-    const k = Math.min(1, T.t / T.dur), e = k * k * (3 - 2 * k);
-    c.x = T.x + (c.x - T.x) * e; c.y = T.y + (c.y - T.y) * e; c.h = T.h + wrapA(c.h - T.h) * e;
-    c.fx = Math.cos(c.h); c.fy = Math.sin(c.h);
-  }
 }
-// The start of a turn: where the car is now, eased away from over 1.6 s (a U-turn) or 1 s (onto another road)
-const wlTurnFrom = c => ({x: c.x, y: c.y, h: c.h, t: 0, dur: 1.4});
+// Set off on a turn (145): T the curve, then the road, place and direction the car has at its end. Its old road is noted, so
+// the car behind waits for its tail to clear
+function wlTurn(c, T, li, u, dir, lane) {
+  T.li = c.li; T.u = c.u; T.dir = c.dir;
+  c.turn = T; c.li = li; c.u = u; c.dir = dir; c.lane = lane; c.next = null;
+}
 // The one you are: the car, or you on foot
 const wlMe = () => WK.on ? {x: WK.x, y: WK.y, v: 0, foot: true} : {x: S.x, y: S.y, v: S.v, foot: false};
 // A new car somewhere on the roads 250-600 m from you, preferably behind you or out of view
@@ -38577,9 +38690,10 @@ function wlSpawn(c, me) {
     if (d < 250 || d > 600) continue;
     if (tries < 30 && ((x - me.x) * cf + (y - me.y) * sf) > 0 && d < 450) continue;   // (not popping up in front of you)
     const Lk = WORLD.links[g.link];
+    if (tries < 30 && WL.cars.some(o => o !== c && o.li >= 0 && Math.hypot(o.x - x, o.y - y) < 25)) continue;   // (nor on top of another car)
     const body = c.body && Math.random() < 0.3 ? c.body : (B => B[Math.floor(Math.random() * B.length)])(NIGHT_TRAFFIC_CARS.filter(b => CARS[b]));
     const paints = PAINTS.filter(q => q[1]), R = ROSTER.find(r => r.body === body);
-    Object.assign(c, {li: g.link, u: g.cu + t, dir: Math.random() < 0.5 ? 1 : -1, fast: Math.random() < 0.5, v: 0, wreck: null, wait: 0, hit: 0, turn: null,
+    Object.assign(c, {li: g.link, u: g.cu + t, dir: Math.random() < 0.5 ? 1 : -1, fast: Math.random() < 0.5, v: 0, wreck: null, wait: 0, hit: 0, turn: null, next: null,
       cruise: (Lk.ring ? 25 : 19) + Math.random() * 6 - (c.fast ? 0 : 2), body, paint: Math.random() < 0.5 && R ? R.paint : paints[Math.floor(Math.random() * paints.length)][1],
       kg: CARS[body].mass || 1400, w: wkFoot(body).w, Lh: (f => (f.u1 - f.u0) / 2)(wkFoot(body))});
     c.lane = wlLane(Lk, c.fast); c.v = c.cruise * 0.9;
@@ -38628,8 +38742,9 @@ function worldLifeStep(dt) {
     let want = k > 1e-4 ? Math.min(c.cruise, Math.sqrt(3 / k)) : c.cruise;
     // the car ahead in its lane, the Beltway's wrap included
     for (const o of WL.cars) {
-      if (o === c || o.li !== c.li || o.wreck || o.dir !== c.dir || Math.abs(o.lane - c.lane) > 1.5) continue;
-      let g = (o.u - c.u) * c.dir; if (Lk.closed) g = ((g % len) + len) % len;
+      if (o === c || o.wreck) continue;
+      let g = leadGap(c, o); if (g === null || (o.li === c.li && Math.abs(o.lane - c.lane) > 1.5)) continue;
+      if (Lk.closed) g = ((g % len) + len) % len;
       const gap = g - c.Lh - o.Lh;   // (bumper to bumper)
       if (g > 0 && gap < 36) want = Math.min(want, gap < 3 ? 0 : o.v + (gap - 7) * 0.5);
     }
@@ -38640,25 +38755,35 @@ function worldLifeStep(dt) {
       want = Math.min(want, al < c.Lh + 4 ? 0 : myV + (al - c.Lh - 6) * 0.6);
       if (c.v < 1 && al < 14) { c.wait += dt; if (c.wait > 2) { wlHorn(c.x, c.y, 0.35 + Math.random() * 0.5); c.wait = -2 - Math.random() * 3; } }
     } else c.wait = 0;
-    // a road's end: on to the road it meets, or (a town street) wait there until you are gone
-    const atEnd = !Lk.closed && (c.dir > 0 ? c.u > len - 2 : c.u < 2);
-    if (atEnd) {
+    // a road's end: round onto the road it meets once there is room, or (a town street) round in the road and back
+    const end = c.dir > 0 ? len : 0, g = Lk.closed || c.turn ? 1e9 : (end - c.u) * c.dir;
+    if (g < 45) {
       const e = (c.dir > 0 ? ends.b : ends.a)[c.li];
       if (e) {
         const M = WORLD.links[e.li], mlen = wlCum(M)[wlCum(M).length - 1];
-        const dir = M.closed || (e.u > 2 && e.u < mlen - 2) ? (Math.random() < 0.5 ? 1 : -1) : e.u < 2 ? 1 : -1;
-        // room to join: nobody in that lane within 14 m of where it comes on (else it waits at the junction)
-        const busy = WL.cars.some(o => o !== c && o.li === e.li && o.dir === dir && !o.wreck && Math.abs(o.u - e.u) < 14);
-        if (!busy) { c.li = e.li; c.u = e.u + dir * 3; c.dir = dir; c.lane = wlLane(M, c.fast); c.turn = wlTurnFrom(c); wlPose(c); continue; }
-        want = 0;
-      } else if (!c.turn) {   // a road ending at a town street: it turns round in the road and heads back
-        c.turn = wlTurnFrom(c); c.dir = -c.dir; c.v = 3; wlPose(c); continue;
+        if (!c.next) {
+          const dir = M.closed || (e.u > 2 && e.u < mlen - 2) ? (Math.random() < 0.5 ? 1 : -1) : e.u < 2 ? 1 : -1, lane = wlLane(M, c.fast);
+          const w = q => ({x: q.x, y: q.y, dx: q.dx, dy: q.dy}), A = w(wlAt(Lk, end)), N = w(wlAt(M, e.u));
+          c.next = Object.assign(turnSpan(A, {dx: A.dx * c.dir, dy: A.dy * c.dir}, c.lane, N, {dx: N.dx * dir, dy: N.dy * dir}, lane, Math.min(Lk.rw - c.lane, M.rw - lane), 10), {dir, lane, M});
+        }
+        const q = c.next, left = g - q.g, u = e.u + q.dir * q.e;
+        want = Math.min(want, Math.sqrt(q.v * q.v + 5 * Math.max(0, left)));
+        if (left < 12) {
+          // room to join: nobody in that lane within 14 m of where it comes on (else it waits at the junction)
+          const busy = WL.cars.some(o => o !== c && o.li === e.li && o.dir === q.dir && !o.wreck && Math.abs(o.u - u) < 14);
+          if (busy) { want = Math.min(want, left < 0.4 ? 0 : Math.sqrt(6 * left)); if (c.v < 0.3 && Math.random() < dt / 3) c.next = null; }
+          else if (left <= 0) wlTurn(c, makeTurn([{x: c.x, y: c.y, h: c.h}, lanePose(M, u, q.dir, q.lane)], q.v), e.li, M.closed ? u : clamp(u, 0, mlen), q.dir, q.lane);
+        }
+      } else {
+        want = Math.min(want, Math.sqrt(9 + 5 * Math.max(0, g - uturnSpan())));
+        if (g <= uturnSpan() && dMe > 260) { wlSpawn(c, me); continue; }   // (too far off to see: another driver elsewhere)
+        if (g <= uturnSpan()) wlTurn(c, uturn(Lk, c, end), c.li, end - c.dir * 13, -c.dir, c.lane);
       }
     }
-    if (!Lk.closed && (c.dir > 0 ? len - c.u : c.u) < 30) want = Math.min(want, 6);   // (easing up to the junction)
-    if (c.turn) { c.turn.t += dt; want = Math.min(want, 5); if (c.turn.t >= c.turn.dur) c.turn = null; }
-    c.v = approach(c.v, want, (want < c.v ? 6 : 2) * dt);
-    c.u += c.v * c.dir * dt;
+    if (c.turn) want = Math.min(want, c.turn.v);
+    c.v = approach(c.v, Math.max(0, want), (want < c.v ? 6 : 2) * dt);
+    if (!c.turn) c.u += c.v * c.dir * dt;
+    else if ((c.turn.s += c.v * dt) >= c.turn.L) c.turn = null;
     wlPose(c);
     if (!me.foot && dMe < 8) wlHit(c);
   }
@@ -38748,10 +38873,10 @@ function townLines() {
     }
     if (R.kind !== 'suburb' && R.kind !== 'city' && R.kind !== 'willow') continue;
     const first = TL.lines.length, side = R.kind === 'suburb' ? R.rw + 1.6 : R.kind === 'city' ? R.rw + 2 : R.rw + 2.2;
-    const polys = R.kind === 'willow' ? WB_LINES.filter(L => !L.bare).map(L => L.pl) : (R.kind === 'city' ? CITY_LINES : MG_LINES).map(L => L.pl);   // (the streets' own polylines, curves included; turning circles left out: cars turn round at the end)
-    for (const pl of polys) {
+    const polys = R.kind === 'willow' ? WB_LINES.filter(L => !L.bare) : R.kind === 'city' ? CITY_LINES : MG_LINES;   // (the streets' own polylines, curves included; a turning circle is kept apart, for turning round in)
+    for (const {pl, ring, closed} of polys) {
       const pts = pl.map(([x, y]) => [x + R.ox, y + R.oy]);
-      TL.lines.push({pts, closed: false, rw: R.rw, walk: side, town: TL.towns.length, nodes: []});
+      TL.lines.push({pts, closed: !!closed, loop: !!closed, ring: ring && {cx: ring.cx + R.ox, cy: ring.cy + R.oy, R: ring.R}, rw: R.rw, walk: side, town: TL.towns.length, nodes: []});
     }
     TL.towns.push({R, box: R.box, lines: TL.lines.slice(first)});
   }
@@ -38792,10 +38917,9 @@ function townLines() {
 }
 const TL_LEN = a => a.cum[a.cum.length - 1];
 function tlPose(c) {
-  const a = TL.lines[c.li], p = wlAt(a, c.u), dx = p.dx * c.dir, dy = p.dy * c.dir;
+  if (c.turn) { turnPose(c); return; }
+  const p = wlSmooth(TL.lines[c.li], c.u), dx = p.dx * c.dir, dy = p.dy * c.dir;
   c.x = p.x - dy * c.lane; c.y = p.y + dx * c.lane; c.h = Math.atan2(dy, dx); c.fx = dx; c.fy = dy;
-  const T = c.turn;
-  if (T) { const k = Math.min(1, T.t / T.dur), e = k * k * (3 - 2 * k); c.x = T.x + (c.x - T.x) * e; c.y = T.y + (c.y - T.y) * e; c.h = T.h + wrapA(c.h - T.h) * e; c.fx = Math.cos(c.h); c.fy = Math.sin(c.h); }
 }
 const PED_SHIRTS = ['#c4302b', '#2f6fd0', '#e8e4da', '#3a7a3c', '#e0a43a', '#6b3fa0', '#1b1b1b', '#d86a9a', '#7a8a96', '#b85a2a'];
 const PED_PANTS = ['#2a3550', '#1b1b1b', '#5a4a3a', '#7a7468', '#3a4a5a', '#c8b89a'];
@@ -38806,11 +38930,11 @@ const tlPick = A => A[Math.floor(Math.random() * A.length)];
 function tlTown(me) { let best = null, bd = 700; for (const T of TL.towns) { const d = boxDist(T.R, me.x, me.y); if (d < bd) { bd = d; best = T; } } return best; }
 function tlSpawnCar(c, T, me) {
   for (let tries = 0; tries < 30; tries++) {
-    const a = T.lines[Math.floor(Math.random() * T.lines.length)], li = TL.lines.indexOf(a), u = Math.random() * TL_LEN(a), p = wlAt(a, u);
+    const a = T.lines[Math.floor(Math.random() * T.lines.length)], li = TL.lines.indexOf(a), u = Math.min(14, TL_LEN(a) / 2) + Math.random() * Math.max(0, TL_LEN(a) - 28), p = wlAt(a, u);
     const d = Math.hypot(p.x - me.x, p.y - me.y);
     if (d < 70 && tries < 25) continue;
     const body = tlPick(NIGHT_TRAFFIC_CARS.filter(b => CARS[b])), R = ROSTER.find(r => r.body === body), paints = PAINTS.filter(q => q[1]);
-    Object.assign(c, {li, u, dir: Math.random() < 0.5 ? 1 : -1, lane: Math.min(1.9, a.rw * 0.47), v: 8, cruise: 10 + Math.random() * 3.5, wreck: null, wait: 0, hit: 0, turn: null, town: T,
+    Object.assign(c, {li, u, dir: Math.random() < 0.5 ? 1 : -1, lane: Math.min(1.9, a.rw * 0.47), v: 8, cruise: 10 + Math.random() * 3.5, wreck: null, wait: 0, hit: 0, turn: null, plan: null, nodeAt: null, stopAt: null, town: T,
       body, paint: Math.random() < 0.5 && R ? R.paint : tlPick(paints)[1], kg: CARS[body].mass || 1400, w: wkFoot(body).w, Lh: (f => (f.u1 - f.u0) / 2)(wkFoot(body))});
     tlPose(c); return;
   }
@@ -38854,8 +38978,9 @@ function townLifeStep(dt) {
     const k = wlBendT(c);
     let want = k > 1e-4 ? Math.min(c.cruise, Math.sqrt(2.5 / k)) : c.cruise;
     for (const o of TL.cars) {   // the car ahead in its lane
-      if (o === c || o.li !== c.li || o.wreck || o.dir !== c.dir) continue;
-      const gap = (o.u - c.u) * c.dir - c.Lh - o.Lh;
+      if (o === c || o.wreck) continue;
+      const du = leadGap(c, o); if (du === null) continue;
+      const gap = du - c.Lh - o.Lh;
       if (gap > -c.Lh && gap < 30) want = Math.min(want, gap < 2.5 ? 0 : o.v + (gap - 6) * 0.5);
     }
     const ex = me.x - c.x, ey = me.y - c.y, al = ex * c.fx + ey * c.fy, sd = -ex * c.fy + ey * c.fx;
@@ -38868,7 +38993,7 @@ function townLifeStep(dt) {
     for (const p of TL.peds) { const px = p.x - c.x, py = p.y - c.y, pa = px * c.fx + py * c.fy; if (pa > 0 && pa < 9 && Math.abs(-px * c.fy + py * c.fx) < c.w + 0.5) want = 0; }
     // the next junction ahead: slow for it, give way to a car already in it, and maybe turn there
     let nx = null;
-    for (const n of a.nodes) { const g = (n.u - c.u) * c.dir; if (g > -0.01 && (!nx || g < (nx.u - c.u) * c.dir)) nx = n; }
+    if (!c.turn) for (const n of a.nodes) { const g = (n.u - c.u) * c.dir; if (g > -0.01 && (!nx || g < (nx.u - c.u) * c.dir)) nx = n; }
     if (nx) {
       const g = (nx.u - c.u) * c.dir;
       if (g < 25 && !nx.sig) want = Math.min(want, 4 + g * 0.35);
@@ -38886,28 +39011,47 @@ function townLifeStep(dt) {
         if (left > -0.5 && (st === 'r' || (st === 'y' && left > c.v * c.v / 8))) want = Math.min(want, left < 0.3 ? 0 : Math.sqrt(2 * 3.5 * left));
       }
       if (g < 14 && g > 3 && !(nx.sig && sigState(nx.sig, Math.abs(c.fx) > Math.abs(c.fy)) === 'g') && TL.cars.some(o => o !== c && o.li !== c.li && !o.wreck && Math.hypot(o.x - nx.x, o.y - nx.y) < 8 && o.v > 0.5)) want = 0;
-      const atEnd = c.dir > 0 ? nx.u > len - 1 : nx.u < 1;
+      const atEnd = !a.loop && (c.dir > 0 ? nx.u > len - 1 : nx.u < 1);
       if (g < 40 && (!c.plan || c.plan.nx !== nx)) {   // decide the turn 40 m out, so the blinker can say so
         const b = TL.lines[nx.li], blen = TL_LEN(b), dir = nx.u2 < 1 ? 1 : nx.u2 > blen - 1 ? -1 : Math.random() < 0.5 ? 1 : -1;
-        const go = atEnd || Math.random() < 0.35, q = wlAt(b, nx.u2);
-        c.plan = {nx, dir, go, blink: go ? (q.dx * dir * -c.fy + q.dy * dir * c.fx > 0 ? 1 : -1) : 0};   // (+1 right: the new way points along (-fy, fx))
+        const go = atEnd || Math.random() < 0.35;
+        const lane = Math.min(1.9, b.rw * 0.47), n = wlAt(a, nx.u), d1 = {dx: n.dx * c.dir, dy: n.dy * c.dir}, A = {x: n.x, y: n.y}, N = wlAt(b, nx.u2);
+        c.plan = Object.assign(turnSpan(A, d1, c.lane, {x: N.x, y: N.y}, {dx: N.dx * dir, dy: N.dy * dir}, lane, a.rw - lane, a.rw + 4), {nx, dir, go, lane});
+        c.plan.blink = go ? c.plan.side : 0;
       }
-      if (g < 0.6 && c.nodeAt !== nx && !c.turn) {
-        c.nodeAt = nx;
-        const b = TL.lines[nx.li], dir = c.plan.dir;
-        const busy = TL.cars.some(o => o !== c && o.li === nx.li && !o.wreck && Math.abs(o.u - nx.u2) < 11);   // (room to turn in)
-        if (atEnd && busy) { c.nodeAt = null; c.v = 0; tlPose(c); continue; }   // (a T: it waits for a gap)
-        if (!busy && c.plan.go) {
-          c.turn = {x: c.x, y: c.y, h: c.h, t: 0, dur: 1.3};
-          c.li = nx.li; c.u = nx.u2 + dir * 4; c.dir = dir; c.lane = Math.min(1.9, b.rw * 0.47); c.nodeAt = null; c.blinkT = 1.2;
-          tlPose(c); continue;
+      const P = c.plan;
+      if (P && P.nx === nx && P.go && c.nodeAt !== nx) {   // turning here: slowing for it, then round once there is room
+        const left = g - P.g, b = TL.lines[nx.li], u2 = clamp(nx.u2 + P.dir * P.e, 0, TL_LEN(b));
+        want = Math.min(want, Math.sqrt(P.v * P.v + 5 * Math.max(0, left)));
+        if (left < 6) {
+          // room to turn in: nobody in the lane it is turning into, nor halfway through a turn here (a car waiting at the
+          // corner does not count, or two of them would wait for each other for good)
+          const busy = TL.cars.some(o => o !== c && !o.wreck && ((o.li === nx.li && o.dir === P.dir && Math.abs(o.u - u2) < 10) || (o.turn && Math.hypot(o.x - nx.x, o.y - nx.y) < 9)));
+          if (busy && atEnd) want = Math.min(want, left < 0.4 ? 0 : Math.sqrt(6 * left));   // (a T: it waits for a gap)
+          else if (left <= 0) {
+            c.nodeAt = nx;   // (no room at a crossroads: straight on)
+            if (!busy) {
+              const T = makeTurn([{x: c.x, y: c.y, h: c.h}, lanePose(b, u2, P.dir, P.lane)], P.v);
+              T.blink = P.blink; c.nodeAt = null; c.plan = null;
+              wlTurn(c, T, nx.li, u2, P.dir, P.lane);
+            }
+          }
         }
       }
     }
-    if ((c.dir > 0 ? c.u > len - 1.5 : c.u < 1.5) && !c.turn) { c.turn = {x: c.x, y: c.y, h: c.h, t: 0, dur: 1.8}; c.dir = -c.dir; c.v = 2.5; c.nodeAt = null; }   // a dead end or cul-de-sac: round and back
-    if (c.turn) { c.turn.t += dt; want = Math.min(want, 4.5); if (c.turn.t >= c.turn.dur) c.turn = null; }
-    c.v = approach(c.v, want, (want < c.v ? 6 : 2) * dt);
-    c.u += c.v * c.dir * dt;
+    const end = c.dir > 0 ? len : 0, ge = (end - c.u) * c.dir;
+    if (!c.turn && ge < 40 && (a.loop || !a.nodes.some(n => Math.abs(n.u - end) < 1))) {   // no road on from here
+      if (a.loop) { if (ge <= 0) { c.u = len - end; c.nodeAt = c.plan = c.stopAt = null; } }   // (a loop: round again)
+      else {   // a dead end or cul-de-sac: round and back
+        const span = uturnSpan(a.ring && c.dir > 0);
+        want = Math.min(want, Math.sqrt(9 + 5 * Math.max(0, ge - span)));
+        if (ge <= span) { const T = uturn(a, c, end, c.dir > 0 && a.ring); c.nodeAt = c.plan = null; wlTurn(c, T, c.li, end - c.dir * span, -c.dir, c.lane); }
+      }
+    }
+    if (c.turn) want = Math.min(want, c.turn.v);
+    c.v = approach(c.v, Math.max(0, want), (want < c.v ? 6 : 2) * dt);
+    if (!c.turn) c.u += c.v * c.dir * dt;
+    else if ((c.turn.s += c.v * dt) >= c.turn.L) c.turn = null;
     tlPose(c);
     if (!me.foot && dMe < 8) wlHit(c);
   }
@@ -39098,7 +39242,7 @@ function lapSpawn(T, c, me) {
   lapPose(T, c);
 }
 function lapPose(T, c) {
-  const p = wlAt(T.Lk, c.u);
+  const p = wlSmooth(T.Lk, c.u);
   c.x = p.x - p.dy * c.off; c.y = p.y + p.dx * c.off; c.h = Math.atan2(p.dy, p.dx); c.fx = p.dx; c.fy = p.dy;
 }
 function lapsStep(dt) {
@@ -39154,10 +39298,9 @@ function wlBraking(c) {
   return now - (c.bkT || -1e9) < 350;
 }
 
-// A town car's blinker: on from its plan to turn at the next junction (made 40 m out) until it is a moment round the corner
+// A town car's blinker: on from its plan to turn at the next junction (made 40 m out) until it is round the corner
 function tlBlink(c) {
-  if (c.blinkT > 0) { c.blinkT -= 1 / 60; return c.lastBlink || 0; }
-  return (c.lastBlink = c.plan && c.plan.go && !c.turn ? c.plan.blink : 0);
+  return c.turn ? c.turn.blink || 0 : c.plan && c.plan.go && c.nodeAt !== c.plan.nx ? c.plan.blink : 0;
 }
 /* ---------- Birds and the sound of the place ---------- */
 // Birds: little flocks pecking about in the fields beside the road, which burst up and fly off when you come near (or
@@ -40173,67 +40316,576 @@ $('ghostInfo').addEventListener('click', e => {
   if (b.dataset.gh === 'clear') { GHOST = null; renderGhostInfo(); }
   else if (b.dataset.gh === 'race' && GHOST) { GHOST_RACE = true; EVT = -1; chooseCar(GHOST.car); }
 });
-/* ---------- the radio ---------- */
-// Internet radio in the car (2026-12-23). A tap of B (action 'radio') tunes to the next station, holding it switches
-// the radio off. The stations are live streams played by one <audio> element; nothing goes through the game's own
-// Web Audio graph, since most stations do not allow that (CORS), so the level is set on the element itself, from the
-// radio's volume and the game's sound volume, quieter outside the car. The list is SETTINGS.radioList (unset: the
-// presets below); Settings > Radio adds stations found in the Radio Browser directory (radio-browser.info, a free,
-// open list of the world's stations) and removes them. The station you were on is remembered (SETTINGS.radioSt, -1
-// off) and comes back on at the next drive. A live stream is dropped while it is not heard (src cleared), so coming
-// back to it is live again, not minutes behind.
-// (each one checked to play over https on 2026-12-23; SomaFM's streams refused the test network, so they were left out)
-const RADIO_PRESETS = [
-  {n: 'Radio Paradise', g: 'Eclectic: rock, world, electronic', u: 'https://stream.radioparadise.com/mp3-128'},
-  {n: 'Radio Paradise Rock', g: 'Rock old and new', u: 'https://stream.radioparadise.com/rock-128'},
-  {n: 'RdMix Classic Rock', g: 'Classic rock from the 70s to the 90s', u: 'https://cast1.torontocast.com:4610/stream'},
-  {n: 'Heart 80s', g: '80s hits', u: 'https://media-ssl.musicradio.com/Heart80sMP3'},
-  {n: '100 Greatest Heavy Metal', g: 'Metal', u: 'https://cast1.torontocast.com:4660/stream'},
-  {n: 'KEXP Seattle', g: 'Indie and alternative', u: 'https://kexp.streamguys1.com/kexp160.aac'},
-  {n: 'West Coast', g: '90s G-funk and hip-hop', u: 'https://r.bgp.rodeo/listen/west_coast/radio.mp3'},
-  {n: 'WWOZ New Orleans', g: 'Jazz, blues and funk', u: 'https://wwoz-sc.streamguys1.com/wwoz-hi.mp3'},
-  {n: 'Classic Vinyl HD', g: 'Standards and swing from the 30s to the 50s', u: 'https://icecast.walmradio.com:8443/classic'},
-  {n: 'Smooth Chill', g: 'Chill-out', u: 'https://media-ssl.musicradio.com/ChillMP3'},
-  {n: 'Radio Paradise Mellow', g: 'Easy listening', u: 'https://stream.radioparadise.com/mellow-128'}
-];
-const RADIO_HOSTS = ['de1.api.radio-browser.info', 'nl1.api.radio-browser.info', 'at1.api.radio-browser.info'];
-const RADIO = {el: null, url: null, want: null, warned: null, holdT: 0, held: false, q: '', results: null, busy: false, err: '', preview: null};
-const radioList = () => Array.isArray(SETTINGS.radioList) ? SETTINGS.radioList : RADIO_PRESETS;
-const radioVol = () => (SETTINGS.radioVol ?? 50) / 100;
-// On an https page only https streams can play (a browser blocks the rest as mixed content)
-const radioUrlOk = u => typeof u === 'string' && (/^https:\/\//.test(u) || (location.protocol !== 'https:' && /^http:\/\//.test(u)));
-function radioEl() {
-  if (RADIO.el) return RADIO.el;
-  const a = RADIO.el = new Audio();
-  a.preload = 'none';
-  a.addEventListener('playing', () => { RADIO.warned = null; });
-  a.addEventListener('error', () => {
-    if (!RADIO.url || RADIO.warned === RADIO.url) return;
-    RADIO.warned = RADIO.url;
-    const st = radioList().find(s => s.u === RADIO.url);
-    if (window.claude && typeof window.claude.use === 'function') log(`The radio can't reach the internet on this page. Play at ${PLAY_URL} to listen.`, 'bad');
-    else log(`No signal from ${st ? st.n : 'that station'}. Tap {k:radio} for the next one.`, 'bad');
-  });
-  return a;
+/* ---------- The radio's band: instruments, song compiler and player ---------- */
+// Everything is synthesized; no audio files. A song (radio-songs.js) is text: chords, drum patterns and melodies.
+// rCompile turns it into a flat, time-sorted list of notes; RadioPlayer schedules that list on any AudioContext, live or
+// offline. Plucked, struck and drum sounds are rendered once per pitch into small buffers (rBuf) and replayed, which is
+// cheap enough to run under a game; held sounds (strings, steel, horns, synths) are live oscillators.
+const R_SR = 44100, R_PC = {C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11};
+const rNote = s => { const m = /^([A-G])([#b]?)(\d)$/.exec(s); if (!m) throw new Error('bad note ' + s); return 12 * (+m[3] + 1) + R_PC[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0); };
+const rHz = m => 440 * Math.pow(2, (m - 69) / 12);
+const R_QUAL = {'': [0, 4, 7], m: [0, 3, 7], 5: [0, 7], 6: [0, 4, 7, 9], m6: [0, 3, 7, 9], 7: [0, 4, 7, 10], maj7: [0, 4, 7, 11], m7: [0, 3, 7, 10], 9: [0, 4, 7, 10, 14],
+  maj9: [0, 4, 7, 11, 14], m9: [0, 3, 7, 10, 14], m11: [0, 3, 7, 10, 14, 17], add9: [0, 4, 7, 14], madd9: [0, 3, 7, 14], sus4: [0, 5, 7], sus2: [0, 2, 7], '7sus4': [0, 5, 7, 10], '9sus4': [0, 5, 7, 10, 14],
+  13: [0, 4, 7, 10, 14, 21], 69: [0, 4, 7, 9, 14], dim: [0, 3, 6], dim7: [0, 3, 6, 9], m7b5: [0, 3, 6, 10], '7b9': [0, 4, 7, 10, 13], '7#9': [0, 4, 7, 10, 15], aug: [0, 4, 8]};
+function rChord(s) {
+  const m = /^([A-G][#b]?)([^/]*)(?:\/([A-G][#b]?))?$/.exec(s), pc = n => (R_PC[n[0]] + (n[1] === '#' ? 1 : n[1] === 'b' ? 11 : 0)) % 12;
+  if (!m || !R_QUAL[m[2]]) throw new Error('bad chord ' + s);
+  const root = pc(m[1]);
+  return {name: s, root, iv: R_QUAL[m[2]], pcs: R_QUAL[m[2]].map(i => (root + i) % 12), bass: m[3] ? pc(m[3]) : root};
 }
-// Tuning: from the B key during a drive
+const rUp = (pc, lo) => lo + (((pc - lo) % 12) + 12) % 12;   // the lowest note of that name at or above lo
+// Close voicing inside the octave above lo, so chords move by the smallest steps on their own. Full chords leave the root
+// (and past five notes the fifth) to the bass
+function rVoice(ch, lo, rootless) {
+  let iv = ch.iv.slice();
+  if (rootless && iv.length >= 4) iv = iv.filter(i => i !== 0);
+  if (iv.length >= 5) iv = iv.filter(i => i !== 7);
+  return [...new Set(iv.map(i => rUp((ch.root + i) % 12, lo)))].sort((a, b) => a - b);
+}
+// The same chord on a guitar: each string at its lowest fret (from cap up) that is in the chord, from the bass note up
+function rGuitar(ch, cap = 0) {
+  const out = []; let on = false;
+  for (const s of [40, 45, 50, 55, 59, 64]) {
+    if (!on) { const b = rUp(ch.bass, s + cap); if (b - s - cap > 4) continue; out.push(b); on = true; continue; }
+    let best = 99; for (const p of ch.pcs) best = Math.min(best, rUp(p, s + cap));
+    if (best > out[out.length - 1]) out.push(best);
+  }
+  return out;
+}
+function rRand(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const rHash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
+
+/* ----- from text to notes ----- */
+// song: {id, title, by, bpm, meter (beats, 4), sw: [unit, amount] (swing: 8 or 16, and how far the off note is pushed),
+//   ch: {channel: {i: instrument, k: kind, g: level, p: pan, r: reverb, d: echo, lo, ...}}, sec: {name: {ch: 'G|C D|...', on: {channel: pattern}, like}}, form: 'I V C ...'}
+// kinds: drums  'k:x...x... s:....x...'   comp / pow / bass / strum  one character a sixteenth (- holds, . rests)
+//        arp    digits pick chord notes   pad  the whole chord held   walk  a jazz bass   mel  'D5:4 B4:2 -:2|...'   harm  a line above another channel's
+function rCompile(song) {
+  if (song._c) return song._c;
+  const spb = (song.meter || 4) * 4, six = 60 / song.bpm / 4, rnd = rRand(rHash(song.id)), ev = [], marks = [], errs = [];
+  const [su, sa] = song.sw || [8, 0];
+  const warp = s => { const u = su === 8 ? 4 : 2, b = Math.floor(s / u) * u, x = s - b, h = u / 2, mid = h * (1 + sa * 1); return b + (x <= h ? x * mid / h : mid + (x - h) * (u - mid) / h); };
+  const hum = song.hum ?? 0.005;
+  const T = (bar, s) => (bar * spb + warp(s)) * six;
+  const secOf = n => { const S = song.sec[n]; if (!S) throw new Error(song.id + ': no section ' + n); if (!S.like) return S; const B = secOf(S.like); return {...B, ...S, on: {...B.on, ...S.on}}; };
+  let bar0 = 0; const form = song.form.split(/\s+/);
+  form.forEach((name, fi) => {
+    const S = secOf(name), bars = S.ch.split('|').map(b => b.trim().split(/\s+/).map(rChord)), n = bars.length;
+    marks.push({t: bar0 * spb * six, name: S.name || name, bars: n});
+    const chordAt = (bar, s) => { const B = bars[Math.min(n - 1, bar)]; return B[Math.min(B.length - 1, Math.floor(s / spb * B.length))]; };
+    const nextRoot = (bar, s) => { const B = bars[bar], i = Math.floor(s / spb * B.length); return i + 1 < B.length ? B[i + 1] : bar + 1 < n ? bars[bar + 1][0] : rChord(secOf(form[(fi + 1) % form.length]).ch.split('|')[0].trim().split(/\s+/)[0]); };
+    const put = (cn, bar, s, m, len, v, x) => { const t = T(bar0 + bar, s); ev.push({t: Math.max(0, t + (rnd() - 0.5) * 2 * hum + (song.ch[cn].late || 0)), ch: cn, m, d: Math.max(0.03, T(bar0 + bar, s + len) - t), v: v * (0.92 + rnd() * 0.16), ...x}); };
+    // a line of text notes: [bar, step, note, length, flags]
+    const line = (txt, cn) => {
+      const out = [], B = txt.trim().split('|'); 
+      for (let b = 0; b < n; b++) {
+        let s = 0;
+        for (const tok of B[b % B.length].trim().split(/\s+/)) {
+          const m = /^([\/>]?)([A-G][#b]?\d|-|~):(\d+)$/.exec(tok); if (!m) { errs.push(`${song.id} ${name} ${cn} bar ${b + 1}: "${tok}"`); continue; }
+          const L = +m[3];
+          if (m[2] === '~') { if (out.length) out[out.length - 1][3] += L; }
+          else if (m[2] !== '-') out.push([b, s, rNote(m[2]), L, m[1]]);
+          s += L;
+        }
+        if (s !== spb) errs.push(`${song.id} ${name} ${cn} bar ${b + 1}: ${s} sixteenths, not ${spb}`);
+      }
+      return out;
+    };
+    for (const [cn, pat] of Object.entries(S.on)) {
+      if (!pat) continue;
+      const C = song.ch[cn]; if (!C) { errs.push(`${song.id} ${name}: no channel ${cn}`); continue; }
+      const k = C.k, lo = C.lo || 55, txt = (song.pat && song.pat[pat]) || pat;
+      if (k === 'drums') {
+        const lanes = p => p.trim().split(/\s+/).map(l => l.split(':')), main = lanes(txt), fill = song.fill && S.fill !== false ? lanes(song.fill) : null;
+        for (let b = 0; b < n; b++) {
+          const L = fill && b === n - 1 && n > 2 ? fill : main;
+          if (b === 0 && S.crash !== false && fi && song.fill) put(cn, b, 0, 'c', 8, 0.75);
+          for (const [d, p] of L) for (let s = 0; s < spb; s++) { const q = p[(L === fill ? s : b * spb + s) % p.length]; if (q !== '.') put(cn, b, s, d, 2, q === 'X' ? 1 : q === 'o' ? 0.38 : 0.72); }
+        }
+        continue;
+      }
+      if (k === 'mel') { let pv = null; for (const [b, s, m, L, f] of line(txt, cn)) { put(cn, b, s, m, L * (C.leg || 0.94), 0.8 + (s % 8 === 0 ? 0.1 : 0), {sl: f === '/' ? (pv !== null ? pv : m - 2) : f === '>' ? m - 2 : null}); pv = m; } continue; }
+      if (k === 'harm') { for (const [b, s, m, L, f] of line((song.pat && song.pat[S.on[pat]]) || S.on[pat], pat)) { const c = chordAt(b, s); let h = m + 3; while (!c.pcs.includes(h % 12)) h++; if (h - m > 9) h = m + 4; put(cn, b, s, h - (C.under ? 12 : 0), L * 0.94, 0.7, {sl: f ? h - 2 : null}); } continue; }
+      if (k === 'walk') {
+        let last = null;
+        for (let b = 0; b < n; b++) for (let q = 0; q < spb; q += 4) {
+          const c = chordAt(b, q), nx = nextRoot(b, q), split = bars[b].length > 1, pos = split ? q % 8 / 4 : q / 4, end = split ? pos === 1 : q === spb - 4;
+          let m;
+          if (pos === 0) m = rUp(c.bass, C.lo || 29);
+          else if (end) { const r = rUp(nx.bass, C.lo || 29); m = r + (last > r ? 1 : -1); if (rnd() < 0.3) m = rUp((nx.bass + 7) % 12, C.lo || 29); }
+          else { const o = c.pcs.slice(1, 4).map(p => rUp(p, (C.lo || 29) + (pos === 1 ? 2 : 4))); m = o[Math.floor(rnd() * o.length)]; if (m === last) m = o[(o.indexOf(m) + 1) % o.length]; }
+          put(cn, b, q, m, 3.8, 0.8); last = m;
+          if (rnd() < 0.12) put(cn, b, q + 2, m, 1.2, 0.35);
+        }
+        continue;
+      }
+      if (k === 'pad') { for (let b = 0; b < n; b++) { const B = bars[b], w = spb / B.length; if (B.length === 1 && b && bars[b - 1].length === 1 && bars[b - 1][0].name === B[0].name && b % 4) continue; B.forEach((c, i) => { let L = w; if (B.length === 1) while (b + L / spb < n && (b + L / spb) % 4 && bars[b + L / spb].length === 1 && bars[b + L / spb][0].name === c.name) L += spb; for (const m of rVoice(c, lo, C.rl)) put(cn, b, i * w, m, L * 0.98, 0.7); }); } continue; }
+      // the step patterns: a character starts a note, - holds it, . is silence
+      const p = txt.replace(/\s+/g, '');
+      if (p.length % spb && spb % p.length) errs.push(`${song.id} ${name} ${cn}: pattern of ${p.length}`);
+      for (let b = 0; b < n; b++) for (let s = 0; s < spb; s++) {
+        const at = b * spb + s, q = p[at % p.length]; if (q === '.' || q === '-') continue;
+        let L = 1; while (p[(at + L) % p.length] === '-' && L < spb * 2) L++;
+        const c = chordAt(b, s), v = /[XDU]/.test(q) ? 0.95 : /[oud]/.test(q) ? 0.55 : 0.75;
+        if (k === 'bass') { const r = rUp(c.bass, C.lo || 28); let m = r; if (q === '5') { m = rUp((c.root + (c.iv.find(i => i >= 6 && i <= 8) || 7)) % 12, r); if (m > r + 7) m -= 12; } else if (q === '3') m = rUp(c.pcs[1], r); else if (q === '7') m = rUp((c.root + 10) % 12, r); else if (q === '6') m = rUp((c.root + 9) % 12, r); else if (q === '8') m = r + 12; else if (q === 'a') { const g = rUp(nextRoot(b, s).bass, C.lo || 28); m = g + (r > g ? 1 : -1); } put(cn, b, s, m, L * 0.96, 0.8); }
+        else if (k === 'boog') { const r = rUp(c.root, C.lo || 40), six = s % 8 >= 4; put(cn, b, s, r, L * 0.8, v); put(cn, b, s, r + (six ? 9 : 7), L * 0.8, v); }
+        else if (k === 'pow') { const r = rUp(c.root, lo); for (const m of q === 'o' ? [r, r + 7] : [r, r + 7, r + 12]) put(cn, b, s, m, q === 'o' ? Math.min(L, 0.9) : L * 0.97, v, {mute: q === 'o'}); }
+        else if (k === 'strum') { const G = rGuitar(c, C.cap || 0), up = /[uU]/.test(q), H = up ? G.slice(-4).reverse() : G; H.forEach((m, i) => { put(cn, b, s, m, L, v * (up ? 0.75 : 1) * (1 - i * 0.03)); ev[ev.length - 1].t += i * (up ? 0.007 : 0.011); }); }
+        else if (k === 'arp') { const V = C.gtr ? rGuitar(c, C.cap || 0) : rVoice(c, lo, C.rl), i = parseInt(q, 36); put(cn, b, s, V[i % V.length] + 12 * Math.floor(i / V.length), L * (C.leg || 1.8), 0.7 + (s % 8 === 0 ? 0.15 : 0)); }
+        else for (const m of rVoice(c, lo, C.rl)) put(cn, b, s, m, L * 0.95, v);
+      }
+    }
+    bar0 += n;
+  });
+  ev.sort((a, b) => a.t - b.t);
+  const len = bar0 * spb * six + (song.tail ?? 2.2);
+  return song._c = {ev, len, marks, errs, bars: bar0};
+}
+
+/* ----- struck and plucked sounds, rendered to buffers ----- */
+function rNorm(a, pk = 0.9) { let m = 1e-9; for (let i = 0; i < a.length; i++) m = Math.max(m, Math.abs(a[i])); const g = pk / m, n = a.length, f = Math.min(400, n >> 2); for (let i = 0; i < n; i++) a[i] *= g; for (let i = 0; i < f; i++) a[n - 1 - i] *= i / f; return a; }
+// A plucked string (Karplus-Strong with a fractional delay): t60 the ring, br how bright the pick, soft how fast the top dies, pk where it is picked
+function rString(m, o) {
+  const f = rHz(m), n = Math.floor(R_SR * o.sec), a = new Float32Array(n), rnd = rRand(m * 7919 + 13), b = o.soft, per = R_SR / f - b, N = Math.floor(per - 0.3), fr = per - N, ap = (1 - fr) / (1 + fr);
+  const g = Math.pow(10, -3 / (f * o.t60 * Math.pow(2, (52 - m) / 30))), D = new Float32Array(N), ex = new Float32Array(N); let lp = 0;
+  for (let i = 0; i < N; i++) { lp += o.br * ((rnd() * 2 - 1) - lp); ex[i] = lp; }
+  const pp = Math.max(1, Math.floor(N * o.pk)); let mean = 0; for (let i = 0; i < N; i++) { D[i] = ex[i] - ex[(i + N - pp) % N]; mean += D[i]; } mean /= N; for (let i = 0; i < N; i++) D[i] -= mean;
+  let p = 0, x1 = 0, ax = 0, ay = 0;
+  for (let i = 0; i < n; i++) { const x = D[p], y = g * ((1 - b) * x + b * x1); x1 = x; const z = ap * (y - ay) + ax; ax = y; ay = z; D[p] = z; a[i] = x; if (++p === N) p = 0; }
+  if (o.body) { let l = 0, h = 0, l2 = 0, h2 = 0; const w1 = 2 * Math.sin(Math.PI * 105 / R_SR), w2 = 2 * Math.sin(Math.PI * 210 / R_SR); for (let i = 0; i < n; i++) { const x = a[i]; h += w1 * (x - l - 0.25 * h); l += w1 * h; h2 += w2 * (x - l2 - 0.3 * h2); l2 += w2 * h2; a[i] = x + o.body * (h * 0.5 + h2 * 0.4); } }
+  return rNorm(a);
+}
+// A sum of decaying partials: [frequency ratio, level, t60]
+function rPartials(m, sec, list, att = 0.002) {
+  const f = rHz(m), n = Math.floor(R_SR * sec), a = new Float32Array(n);
+  for (const [r, g, t] of list) { const w = 2 * Math.PI * f * r / R_SR; if (w > 2.7 || g < 1e-4) continue; const k = 2 * Math.cos(w), d = Math.pow(10, -3 / (t * R_SR)); let y1 = 0, y2 = -Math.sin(w), e = g; for (let i = 0; i < n; i++) { a[i] += y1 * e; const y = k * y1 - y2; y2 = y1; y1 = y; e *= d; } }
+  const A = Math.floor(att * R_SR); for (let i = 0; i < A; i++) a[i] *= i / A;
+  return rNorm(a);
+}
+const R_PLUCK = {
+  ac: m => rString(m, {sec: 2.2, t60: 3.2, br: 0.62, soft: 0.32, pk: 0.17, body: 1}),
+  tele: m => rString(m, {sec: 2.2, t60: 4, br: 0.75, soft: 0.28, pk: 0.09}),
+  clean: m => rString(m, {sec: 2.6, t60: 4.5, br: 0.38, soft: 0.4, pk: 0.22}),
+  jazzgtr: m => rString(m, {sec: 1.8, t60: 3, br: 0.16, soft: 0.48, pk: 0.33}),
+  nylon: m => rString(m, {sec: 1.8, t60: 2.4, br: 0.22, soft: 0.46, pk: 0.27, body: 1.2}),
+  elec: m => rString(m, {sec: 3.2, t60: 9, br: 0.6, soft: 0.3, pk: 0.13}),
+  mute: m => rString(m, {sec: 0.35, t60: 0.35, br: 0.4, soft: 0.45, pk: 0.13}),
+  banjo: m => rString(m, {sec: 0.9, t60: 0.95, br: 0.85, soft: 0.2, pk: 0.08, body: 0.3}),
+  bass: m => rString(m, {sec: 2, t60: 3.4, br: 0.2, soft: 0.42, pk: 0.2}),
+  upright: m => rString(m, {sec: 1.4, t60: 1.5, br: 0.12, soft: 0.48, pk: 0.3, body: 1.4}),
+  harp: m => rString(m, {sec: 2.6, t60: 4, br: 0.3, soft: 0.4, pk: 0.4, body: 0.5}),
+  piano: m => {
+    const L = [], top = Math.max(3, Math.min(26, Math.floor(7500 / rHz(m)))), T = 9 * Math.pow(2, (48 - m) / 18);
+    for (let k = 1; k <= top; k++) { const r = k * Math.sqrt(1 + 0.00035 * k * k), g = Math.pow(k, -1.15) * Math.exp(-k * 0.055 * Math.pow(2, (m - 60) / 24)) * (0.25 + Math.abs(Math.sin(k * Math.PI / 7.6))), t = T / (1 + 0.32 * k); L.push([r * 0.9997, g * 0.6, t], [r * 1.0004, g * 0.42, t * 0.8]); }
+    const a = rPartials(m, 3.2, L, 0.003), rnd = rRand(m); let l = 0; for (let i = 0; i < 1800; i++) { l += 0.12 * (rnd() * 2 - 1 - l); a[i] += l * 0.35 * (1 - i / 1800) ** 2; } return a; },
+  rhodes: m => { const f = rHz(m), n = Math.floor(R_SR * 2.8), a = new Float32Array(n), w = 2 * Math.PI * f / R_SR; for (let i = 0; i < n; i++) { const t = i / R_SR, e = Math.exp(-t * (1.3 + m / 90)), ix = (0.25 + 1.5 * Math.exp(-t * 5)) * Math.pow(2, (55 - m) / 30); a[i] = e * Math.sin(w * i + ix * Math.sin(w * i)) + 0.11 * Math.exp(-t * 14) * Math.sin(w * 14 * i) * (f < 1200 ? 1 : 0) + 0.1 * e * Math.sin(w * 2 * i); } return rNorm(a); },
+  vib: m => rPartials(m, 3, [[1, 1, 5], [3.98, 0.22, 1.1], [9.6, 0.06, 0.3]], 0.002),
+  marimba: m => rPartials(m, 1.2, [[1, 1, 1.1 * Math.pow(2, (60 - m) / 20)], [3.93, 0.3, 0.25], [9.2, 0.12, 0.08]], 0.002),
+  bell: m => rPartials(m, 2.6, [[1, 1, 3], [2.005, 0.5, 2], [3.01, 0.22, 1.2], [4.2, 0.2, 0.8], [6.8, 0.08, 0.4]], 0.002),
+  pluck: m => { const L = []; for (let k = 1; k < Math.min(30, 9000 / rHz(m)); k++) L.push([k * 1.0015, 0.5 / k, 1.6 / (1 + 0.45 * k)], [k * 0.9985, 0.5 / k, 1.6 / (1 + 0.45 * k)]); return rPartials(m, 1.1, L); },
+};
+// Drums: a body that drops in pitch plus shaped noise. {f0 start pitch, f1 end pitch, fk its fall, bt body t60, n noise level, nt its t60, hp / lp its band, len}
+function rDrum(o) {
+  const n = Math.floor(R_SR * o.len), a = new Float32Array(n), rnd = rRand(rHash(JSON.stringify(o))); let ph = 0, l1 = 0, l2 = 0, h = 0, h2 = 0; const kl = 1 - Math.exp(-2 * Math.PI * (o.lp || 16000) / R_SR), kh = 1 - Math.exp(-2 * Math.PI * (o.hp || 200) / R_SR);
+  const met = o.metal ? [2.0, 3.01, 4.17, 5.43, 6.79, 8.21].map(r => r * o.metal) : null;
+  for (let i = 0; i < n; i++) {
+    const t = i / R_SR; let y = 0;
+    if (o.f0) { ph += 2 * Math.PI * (o.f1 + (o.f0 - o.f1) * Math.exp(-t * o.fk)) / R_SR; y += Math.sin(ph) * Math.pow(10, -3 * t / o.bt) * (o.b ?? 1); }
+    if (o.n) { let x = rnd() * 2 - 1; if (met) { let s = 0; for (const f of met) s += Math.sin(2 * Math.PI * f * t) > 0 ? 1 : -1; x = x * 0.55 + s * 0.16; } l1 += kl * (x - l1); l2 += kl * (l1 - l2); h += kh * (l2 - h); h2 += kh * (l2 - h - h2); let e = Math.pow(10, -3 * t / o.nt); if (o.clap) e = t < 0.03 ? Math.pow(10, -3 * (t % 0.011) / 0.03) : Math.pow(10, -3 * (t - 0.03) / o.nt); if (o.sw) e *= Math.min(1, t / o.sw); y += (l2 - h - h2) * e * o.n; }
+    a[i] = o.sat ? Math.tanh(y * o.sat) : y;
+  }
+  return rNorm(a);
+}
+const R_KITS = {
+  rock: {k: {f0: 150, f1: 52, fk: 38, bt: 0.32, n: 0.35, nt: 0.03, hp: 1500, len: 0.4, sat: 1.4}, s: {f0: 260, f1: 185, fk: 40, bt: 0.2, b: 0.7, n: 1.6, nt: 0.26, hp: 900, lp: 9000, len: 0.35, sat: 1.2}},
+  brush: {k: {f0: 110, f1: 55, fk: 30, bt: 0.28, n: 0.1, nt: 0.03, hp: 800, len: 0.35}, s: {f0: 220, f1: 190, fk: 30, bt: 0.08, b: 0.25, n: 1.2, nt: 0.22, sw: 0.012, hp: 1300, lp: 7000, len: 0.3}},
+  jazz: {k: {f0: 95, f1: 58, fk: 25, bt: 0.3, n: 0.06, nt: 0.03, hp: 700, len: 0.35}, s: {f0: 240, f1: 200, fk: 30, bt: 0.1, b: 0.3, n: 1, nt: 0.24, sw: 0.015, hp: 1100, lp: 6500, len: 0.3}},
+  synth: {k: {f0: 190, f1: 46, fk: 34, bt: 0.42, n: 0.3, nt: 0.015, hp: 2000, len: 0.5, sat: 1.6}, s: {f0: 240, f1: 170, fk: 30, bt: 0.24, b: 0.6, n: 2, nt: 0.5, hp: 700, lp: 8500, len: 0.6, sat: 1.3}},
+  hop: {k: {f0: 120, f1: 47, fk: 26, bt: 0.4, n: 0.15, nt: 0.02, hp: 700, lp: 3500, len: 0.5, sat: 1.8}, s: {f0: 230, f1: 175, fk: 35, bt: 0.13, b: 0.5, n: 1.6, nt: 0.2, hp: 800, lp: 5500, len: 0.3, sat: 1.4}},
+};
+const R_DRUMS = {h: {n: 1, nt: 0.07, hp: 6500, metal: 310, len: 0.1}, o: {n: 1, nt: 0.45, hp: 6000, metal: 310, len: 0.45}, r: {n: 1, nt: 1.1, hp: 4800, metal: 420, len: 1.2, f0: 720, f1: 720, fk: 1, bt: 0.35, b: 0.1}, c: {n: 1, nt: 1.9, hp: 3200, metal: 270, len: 2},
+  i: {n: 1, nt: 0.24, sw: 0.02, hp: 5200, len: 0.28}, t: {f0: 210, f1: 140, fk: 14, bt: 0.45, n: 0.12, nt: 0.05, len: 0.5}, m: {f0: 160, f1: 100, fk: 14, bt: 0.5, n: 0.12, nt: 0.05, len: 0.55}, f: {f0: 120, f1: 72, fk: 14, bt: 0.6, n: 0.12, nt: 0.05, len: 0.65},
+  x: {f0: 900, f1: 840, fk: 40, bt: 0.05, n: 0.5, nt: 0.03, hp: 1800, len: 0.08}, p: {n: 1, nt: 0.22, hp: 900, lp: 5200, clap: 1, len: 0.32}, z: {n: 1, nt: 0.06, sw: 0.02, hp: 5500, len: 0.1}, w: {f0: 420, f1: 300, fk: 22, bt: 0.13, n: 0.08, nt: 0.02, len: 0.18}, y: {f0: 300, f1: 205, fk: 18, bt: 0.2, n: 0.08, nt: 0.03, len: 0.25}};
+const R_DLEV = {k: 1, s: 0.75, h: 0.22, o: 0.22, r: 0.24, c: 0.32, i: 0.2, t: 0.6, m: 0.65, f: 0.7, x: 0.4, p: 0.55, z: 0.2, w: 0.45, y: 0.5, '#': 0.6};
+const R_BUFS = new Map();   // every rendered sound, oldest first; the oldest go once there are too many
+function rSound(kind, m) {
+  if (m !== '#') return typeof m === 'string' ? rDrum((R_KITS[kind] || {})[m] || R_DRUMS[m]) : R_PLUCK[kind](m);
+  const a = new Float32Array(R_SR * 4), rnd = rRand(77); let l = 0;   // a record's crackle
+  for (let i = 0; i < a.length; i++) { l += 0.02 * (rnd() * 2 - 1 - l); a[i] = l * 0.5; if (rnd() < 0.0003) { const g = rnd() ** 3; for (let j = 0; j < 40 && i + j < a.length; j++) a[i + j] += (rnd() * 2 - 1) * g * Math.exp(-j / 9); } }
+  return rNorm(a);
+}
+function rKeep(key, a) {
+  const b = new AudioBuffer({length: a.length, sampleRate: R_SR, numberOfChannels: 1}); b.copyToChannel(a, 0);
+  R_BUFS.set(key, b); if (R_BUFS.size > 240) R_BUFS.delete(R_BUFS.keys().next().value);
+  return b;
+}
+function rBuf(kind, m) {
+  const key = kind + m, b = R_BUFS.get(key);
+  if (!b) return rKeep(key, rSound(kind, m));
+  R_BUFS.delete(key); R_BUFS.set(key, b); return b;
+}
+// The same rendering on a thread of its own (a piano note takes about 15 ms, a whole frame of the game): rAsk starts one
+// if it is not there yet and says whether it is. The worker is given these functions as text. Where a page allows no
+// workers R_WORK is null and rAsk renders on the spot
+let R_WORK; const R_ASKED = new Set();
+function rWorker() {
+  try {
+    const src = `const R_SR = ${R_SR}, rHz = ${rHz}, rHash = ${rHash}, R_KITS = ${JSON.stringify(R_KITS)}, R_DRUMS = ${JSON.stringify(R_DRUMS)}, R_PLUCK = {${Object.entries(R_PLUCK).map(([k, f]) => k + ': ' + f).join(',')}};
+${[rRand, rNorm, rString, rPartials, rDrum, rSound].join('\n')}
+onmessage = e => { const a = rSound(...e.data); postMessage([e.data[0] + e.data[1], a], [a.buffer]); };`;
+    const url = URL.createObjectURL(new Blob([src], {type: 'text/javascript'})), w = new Worker(url);
+    w.onmessage = e => { R_ASKED.delete(e.data[0]); if (!R_BUFS.has(e.data[0])) rKeep(...e.data); };
+    w.onerror = () => { R_WORK = null; R_ASKED.clear(); };
+    return w;
+  } catch (e) { return null; }
+}
+function rAsk(kind, m) {
+  const key = kind + m; if (R_BUFS.has(key)) { rBuf(kind, m); return true; }
+  if (R_WORK === undefined) R_WORK = rWorker();
+  if (!R_WORK) { rBuf(kind, m); return true; }
+  if (!R_ASKED.has(key)) { R_ASKED.add(key); R_WORK.postMessage([kind, m]); }
+  return false;
+}
+
+/* ----- held sounds: live oscillators ----- */
+// w waves, det spread (cents), f / fe filter base and envelope reach (times the note), fd its fall, a / r attack and release, s sustain, vib [rate, cents, delay], br breath, gl glide time
+const R_HELD = {
+  steel: {w: ['sawtooth', 'triangle'], det: 3, f: 3.5, fe: 2, fd: 0.5, a: 0.05, r: 0.25, s: 0.85, vib: [5.2, 16, 0.25], gl: 0.09},
+  fiddle: {w: ['sawtooth', 'sawtooth'], det: 5, f: 5, fe: 1.5, fd: 0.3, a: 0.045, r: 0.1, s: 0.9, vib: [5.8, 20, 0.18], gl: 0.05},
+  strings: {w: ['sawtooth', 'sawtooth', 'sawtooth'], det: 14, f: 4, fe: 0, fd: 1, a: 0.35, r: 0.6, s: 1, vib: [4.8, 7, 0.4]},
+  organ: {w: ['organ'], det: 0, f: 14, fe: 0, fd: 1, a: 0.012, r: 0.06, s: 1, vib: [6.4, 9, 0]},
+  sax: {w: ['sawtooth', 'square'], det: 4, f: 3.2, fe: 2.2, fd: 0.35, a: 0.04, r: 0.12, s: 0.85, vib: [5, 22, 0.3], br: 0.09, gl: 0.045},
+  trumpet: {w: ['sawtooth'], det: 0, f: 3, fe: 3.2, fd: 0.25, a: 0.035, r: 0.12, s: 0.85, vib: [5.1, 18, 0.35], br: 0.03, gl: 0.035},
+  flute: {w: ['triangle', 'sine'], det: 3, f: 6, fe: 0, fd: 1, a: 0.06, r: 0.14, s: 0.95, vib: [5, 15, 0.2], br: 0.16, gl: 0.03},
+  lead: {w: ['sawtooth', 'sawtooth', 'square'], det: 11, f: 3.5, fe: 4, fd: 0.35, a: 0.01, r: 0.22, s: 0.8, vib: [5.5, 14, 0.3], gl: 0.05},
+  soft: {w: ['triangle', 'sawtooth'], det: 7, f: 2.6, fe: 1.4, fd: 0.4, a: 0.02, r: 0.25, s: 0.85, vib: [5, 12, 0.3], gl: 0.06},
+  pad: {w: ['sawtooth', 'sawtooth'], det: 17, f: 2.6, fe: 2, fd: 2, a: 0.5, r: 0.9, s: 0.9},
+  warm: {w: ['triangle', 'triangle'], det: 9, f: 5, fe: 0, fd: 1, a: 0.7, r: 1.2, s: 1},
+  brass: {w: ['sawtooth', 'sawtooth'], det: 9, f: 2.5, fe: 5, fd: 0.4, a: 0.03, r: 0.2, s: 0.75},
+  sbass: {w: ['sawtooth', 'square'], det: 5, f: 2.5, fe: 7, fd: 0.13, a: 0.004, r: 0.06, s: 0.7},
+  sub: {w: ['sine', 'triangle'], det: 0, f: 6, fe: 0, fd: 1, a: 0.008, r: 0.08, s: 0.9, gl: 0.04},
+};
+// (levels set from offline measurements, so that a lead sits 4-8 dB over the band)
+const R_HLEV = {strings: 0.13, organ: 0.17, pad: 0.13, warm: 0.18, brass: 0.17, sbass: 0.27, sub: 0.21, steel: 0.18, fiddle: 0.145, sax: 0.135, trumpet: 0.17, flute: 0.19, lead: 0.17, soft: 0.2};
+const R_SLEV = {banjo: 2, tele: 1.5, jazzgtr: 1.7, nylon: 1.5, ac: 1.25, clean: 1.3, bass: 1.6, upright: 1.7, harp: 1.4, piano: 1.35, rhodes: 1.25, vib: 1.3, marimba: 1.3, pluck: 1.4, bell: 1.2};
+// What each instrument goes through on its way to the mix: hp / lp cuts, pk [Hz, Q, dB] body peaks, dist drive, trem [rate, depth], cho chorus
+const R_AMP = {
+  steel: {pk: [[1200, 1.2, 4]], lp: 5200, hp: 150}, fiddle: {pk: [[480, 2, 4], [1250, 2, 4], [2800, 1.5, 3]], hp: 180, lp: 7000}, sax: {pk: [[620, 2, 5], [1500, 2.5, 4]], lp: 5200, hp: 120}, trumpet: {pk: [[1500, 3, 8]], hp: 500, lp: 5200},
+  tele: {pk: [[2200, 1, 4]], hp: 120, lp: 7000}, clean: {cho: 1, hp: 100}, elec: {dist: 1, hp: 85, lp: 4300, pk: [[750, 0.8, -3], [2400, 1.2, 5]]}, crunch: {dist: 0.4, hp: 95, lp: 4800, pk: [[1800, 1, 3]]}, solo: {dist: 1.4, hp: 180, lp: 4200, pk: [[1100, 1, 4]]},
+  surf: {hp: 160, lp: 5500, trem: [5.5, 0.25], pk: [[2600, 1, 4]]}, rhodes: {trem: [4.6, 0.3], hp: 70, lp: 6500}, vib: {trem: [4.8, 0.35]}, pad: {cho: 1, hp: 140}, strings: {hp: 160, lp: 6500}, organ: {cho: 0.7, hp: 110, lp: 5500}, ac: {hp: 95, pk: [[3500, 0.8, 3]]}, nylon: {hp: 90}, bass: {lp: 2600, hp: 32}, upright: {lp: 2200, hp: 34}, dusty: {lp: 2600, hp: 160, trem: [3.9, 0.15]}, sub: {lp: 900}, lead: {hp: 200}, soft: {hp: 150}, brass: {hp: 160},
+};
+const R_SAMPLE = {crunch: 'elec', solo: 'elec', surf: 'clean', dusty: 'rhodes'};   // amps that borrow another instrument's strings
+
+/* ----- the player ----- */
+// Each song's level, measured so that they all sound about as loud
+const R_GAIN = {gravel: 1.14, fairwaltz: 1.38, tailgate: 1.12, badroad: 1, burnlot: 0.94, sodium: 0.97, exit24: 1.05, chrome: 0.92, lotmoon: 1.03, ginos2am: 1.32, rosabossa: 1.1, cornerstore: 1.1, raindelay: 1.2, firstfrost: 1.5, notchair: 1.4, fieldnotes: 1.25,
+  'id-cedar': 1.25, 'id-anvil': 1.2, 'id-midnight': 1.4, 'id-blue': 1.25, 'id-low': 1.6, 'id-foot': 1.8};
+class RadioPlayer {
+  constructor(c, out) {
+    this.c = c; this.out = out; this.song = null; this.live = new Set(); this.lfos = []; this.off = {}; this.lev = {};
+    const sr = c.sampleRate, n = sr * 2.4 | 0, ir = new AudioBuffer({length: n, sampleRate: sr, numberOfChannels: 2});   // (a reverb's sound has to match the context's rate)
+    for (let ch = 0; ch < 2; ch++) { const a = ir.getChannelData(ch), rnd = rRand(5 + ch); let l = 0; for (let i = 0; i < n; i++) { const t = i / sr; l += (0.75 - 0.6 * i / n) * (rnd() * 2 - 1 - l); a[i] = t < 0.012 ? 0 : l * Math.pow(10, -3 * t / 2.1); } }
+    this.ir = ir;
+  }
+  // Start a song at a point in it. Everything it needs hangs off this.bus, so a stop drops the lot
+  play(song, from = 0, at = this.c.currentTime + 0.08) {
+    this.stop(); const c = this.c, S = this.song = song, C = this.comp = rCompile(song);
+    this.t0 = at - from; this.i = 0; while (this.i < C.ev.length && C.ev[this.i].t < from) this.i++;
+    const bus = this.bus = c.createGain(); bus.gain.value = 1; 
+    const mix = c.createGain(); mix.gain.value = (R_GAIN[S.id] || 1) * 0.55; const cmp = c.createDynamicsCompressor(); cmp.threshold.value = -16; cmp.ratio.value = 3; cmp.attack.value = 0.012; cmp.release.value = 0.2; cmp.knee.value = 8;
+    mix.connect(cmp); cmp.connect(bus); bus.connect(this.out);
+    this.duck = c.createGain(); this.duck.connect(mix);
+    const rev = this.rev || this.reverb(); this.rev = null; const rg = c.createGain(); rg.gain.value = S.rev ?? 0.5; rev.connect(rg); rg.connect(mix);
+    const bt = 60 / S.bpm, dl = c.createDelay(2), dg = c.createGain(), fb = c.createGain(), df = c.createBiquadFilter(); dl.delayTime.value = bt * (S.echo || 0.75); fb.gain.value = 0.34; df.frequency.value = 2600; dg.gain.value = 0.6; dl.connect(df); df.connect(fb); fb.connect(dl); df.connect(dg); dg.connect(mix);
+    this.chs = {}; this.lfos = [];
+    for (const [cn, d] of Object.entries(S.ch)) {
+      const inp = c.createGain(); let x = inp; const A = R_AMP[d.amp || d.i] || {}, to = nd => { x.connect(nd); x = nd; };
+      const bq = (type, f, q, g) => { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; if (q) b.Q.value = q; if (g) b.gain.value = g; to(b); };
+      if (A.dist) { const g = c.createGain(); g.gain.value = 1 + A.dist * 5; to(g); const w = c.createWaveShaper(), cv = new Float32Array(1025); for (let i = 0; i < 1025; i++) { const v = (i - 512) / 512 * 4; cv[i] = Math.tanh(v + 0.18) - Math.tanh(0.18); } w.curve = cv; w.oversample = '2x'; const p = c.createGain(); p.gain.value = 0.25; to(p); to(w); const q = c.createGain(); q.gain.value = A.dist < 1 ? 0.45 : 0.32; to(q); }
+      if (A.hp || d.hp) bq('highpass', d.hp || A.hp, 0.7); for (const [f, q, g] of A.pk || []) bq('peaking', f, q, g); if (A.lp || d.lp) bq('lowpass', d.lp || A.lp, 0.7);
+      if (A.trem) { const g = c.createGain(), o = c.createOscillator(), og = c.createGain(); g.gain.value = 1 - A.trem[1] / 2; o.frequency.value = A.trem[0]; og.gain.value = A.trem[1] / 2; o.connect(og); og.connect(g.gain); o.start(); this.lfos.push(o); to(g); }
+      const lev = c.createGain(), pan = c.createStereoPanner(); lev.gain.value = this.level(cn); pan.pan.value = d.p || 0;
+      x.connect(lev); lev.connect(pan);
+      if (A.cho) for (const sgn of [-1, 1]) { const dy = c.createDelay(0.05), o = c.createOscillator(), og = c.createGain(), pn = c.createStereoPanner(), wg = c.createGain(); dy.delayTime.value = 0.011 + sgn * 0.002; o.frequency.value = 0.6 + sgn * 0.13; og.gain.value = 0.0021; o.connect(og); og.connect(dy.delayTime); pn.pan.value = sgn * 0.8; wg.gain.value = 0.45 * A.cho; lev.connect(dy); dy.connect(wg); wg.connect(pn); pn.connect(d.pu ? this.duck : mix); o.start(); this.lfos.push(o); }
+      pan.connect(d.pu ? this.duck : mix);
+      if (d.r) { const g = c.createGain(); g.gain.value = d.r; pan.connect(g); g.connect(rev); }
+      if (d.d) { const g = c.createGain(); g.gain.value = d.d; pan.connect(g); g.connect(dl); }
+      this.chs[cn] = {inp, lev, d};
+    }
+    this.end = this.t0 + C.len;
+    // Coming in part way: notes that are still sounding join in, so a long chord is not missed
+    if (from > 0) for (let j = 0; j < this.i; j++) { const e = C.ev[j], left = e.t + e.d - from; if (left > 0.25 && typeof e.m === 'number') this.note({...e, d: left}, at); }
+    this.tick();
+  }
+  level(cn) { return this.off[cn] ? 0 : (this.song.ch[cn].g ?? 1) * (this.lev[cn] ?? 1); }
+  relevel() { if (this.song) for (const cn in this.chs) this.chs[cn].lev.gain.setTargetAtTime(this.level(cn), this.c.currentTime, 0.02); }
+  stop(fade = 0.04) {
+    if (!this.bus) return; const b = this.bus, t = this.c.currentTime, L = [...this.live, ...this.lfos]; this.bus = null; this.song = null; this.live = new Set();
+    b.gain.setTargetAtTime(0, t, fade / 3); for (const n of L) { try { n.stop(t + fade + 0.02); } catch (e) {} }
+    if (this.c instanceof AudioContext) setTimeout(() => b.disconnect(), fade * 1000 + 100);
+  }
+  get pos() { return this.song ? this.c.currentTime - this.t0 : 0; }
+  // Hand the notes of the next moments to the audio clock, and render the sounds a few seconds ahead, a little at a time
+  tick(ahead = 1.6) {
+    if (!this.song) return; const E = this.comp.ev, now = this.c.currentTime;
+    while (this.i < E.length && this.t0 + E[this.i].t < now + ahead) { const e = E[this.i++], t = this.t0 + e.t; if (t > now - 0.05) this.note(e, Math.max(now, t)); }
+    if (ahead < 5) { const T = performance.now(); for (let j = this.i; j < E.length && this.t0 + E[j].t < now + 9 && performance.now() - T < 5; j++) { const q = this.need(E[j], this.song); if (q) rAsk(q[0], q[1]); } }
+  }
+  // Get ready to play a song from a point in it: its first seconds of sounds and a reverb. True once all are there
+  ready(song, from) {
+    if (!this.rev) { this.rev = this.reverb(); return false; }
+    const T = performance.now(); let all = true;
+    for (const e of rCompile(song).ev) {
+      if (e.t > from + 3) break; if (e.t + e.d < from - 0.1 && e.t < from - 0.1) continue;
+      const q = this.need(e, song); if (q && !rAsk(q[0], q[1])) all = false;
+      if (performance.now() - T > 5) return false;
+    }
+    return all;
+  }
+  reverb() { const r = this.c.createConvolver(); r.buffer = this.ir; return r; }
+  // Which rendered sound a note plays, and how fast (every other key is rendered, the one above it played a little faster)
+  need(e, song) {
+    const d = song.ch[e.ch]; if (typeof e.m === 'string') return [e.m === '#' || !(R_KITS[d.i] || {})[e.m] ? '' : d.i, e.m, 1];
+    const i = R_SAMPLE[d.i] || d.i; if (!R_PLUCK[i]) return null;
+    const m = e.m & ~1; return [e.mute ? 'mute' : i, m, Math.pow(2, (e.m - m) / 12)];
+  }
+  sound(e) { const q = this.need(e, this.song); return q && [rBuf(q[0], q[1]), q[2]]; }
+  note(e, t) {
+    const c = this.c, ch = this.chs[e.ch], d = ch.d, g = c.createGain(), smp = this.sound(e), keep = n => { this.live.add(n); n.onended = () => { this.live.delete(n); }; };
+    g.connect(ch.inp);
+    if (smp) {
+      const s = c.createBufferSource(); s.buffer = smp[0]; s.playbackRate.value = smp[1]; const v = e.v * (typeof e.m === 'string' ? (R_DLEV[e.m] ?? 0.5) : 0.5 * (R_SLEV[R_SAMPLE[d.i] === 'rhodes' ? 'rhodes' : d.i] || 1));
+      if (typeof e.m === 'number' && e.v < 0.65 && !d.dark) { const f = c.createBiquadFilter(); f.frequency.value = 1200 + 5000 * e.v; s.connect(f); f.connect(g); } else s.connect(g);
+      if (e.sl) { s.detune.setValueAtTime(Math.max(-300, Math.min(300, (e.sl - e.m) * 100)), t); s.detune.linearRampToValueAtTime(0, t + 0.09); }
+      g.gain.setValueAtTime(v, t);
+      s.start(t);
+      if (typeof e.m === 'number') { g.gain.setValueAtTime(v, t + e.d); g.gain.setTargetAtTime(0, t + e.d, d.rel || 0.07); s.stop(t + e.d + (d.rel || 0.07) * 6); }
+      keep(s);
+      if (e.m === 'k' && this.song.pump) { const p = this.duck.gain; p.setTargetAtTime(1 - this.song.pump, t, 0.006); p.setTargetAtTime(1, t + 0.07, 0.09); }
+      return;
+    }
+    const I = R_HELD[d.i], f = rHz(e.m), v = e.v * (R_HLEV[d.i] || 0.25), end = t + Math.max(e.d, I.a * 0.8), stop = end + I.r * 5, flt = c.createBiquadFilter(), n = I.w.length;
+    const top = x => Math.min(15000, Math.max(60, x)); flt.Q.value = d.q || 0.8;
+    flt.frequency.setValueAtTime(top(f * (I.f + I.fe * e.v)), t); if (I.fe) flt.frequency.setTargetAtTime(top(f * I.f), t, I.fd);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + I.a); g.gain.setTargetAtTime(v * I.s, t + I.a, 0.2); g.gain.setTargetAtTime(0, end, I.r);
+    flt.connect(g);
+    let vib = null; if (I.vib) { const o = c.createOscillator(); vib = c.createGain(); o.frequency.value = I.vib[0]; vib.gain.setValueAtTime(0, t); vib.gain.setTargetAtTime(I.vib[1], t + I.vib[2], 0.15); o.connect(vib); o.start(t); o.stop(stop); keep(o); }
+    I.w.forEach((w, i) => {
+      const o = c.createOscillator(); if (w === 'organ') o.setPeriodicWave(this.organ || (this.organ = c.createPeriodicWave(new Float32Array(9), new Float32Array([0, 1, 0.8, 0.55, 0.4, 0, 0.18, 0, 0.12])))); else o.type = w;
+      if (e.sl && I.gl) { o.frequency.setValueAtTime(rHz(e.sl), t); o.frequency.setTargetAtTime(f, t + 0.01, I.gl / 2.5); } else o.frequency.setValueAtTime(f, t);
+      o.detune.value = n > 1 ? (i / (n - 1) * 2 - 1) * I.det : 0; if (vib) vib.connect(o.detune); o.connect(flt); o.start(t); o.stop(stop); keep(o);
+    });
+    if (I.br) { const s = c.createBufferSource(), b = c.createBiquadFilter(), bg = c.createGain(); if (!this.air) { const a = new Float32Array(R_SR), rnd = rRand(9); for (let i = 0; i < R_SR; i++) a[i] = rnd() * 2 - 1; this.air = new AudioBuffer({length: R_SR, sampleRate: R_SR, numberOfChannels: 1}); this.air.copyToChannel(a, 0); } s.buffer = this.air; s.loop = true; b.type = 'bandpass'; b.frequency.value = Math.min(6000, f * 3); b.Q.value = 0.8; bg.gain.value = I.br * 3; s.connect(b); b.connect(bg); bg.connect(g); s.start(t, (t * 7.3) % 0.9); s.stop(stop); keep(s); }
+  }
+}
+// A whole song (or a stretch of it) as audio, faster than real time
+async function rRender(song, from = 0, dur = 0) {
+  const C = rCompile(song); dur = Math.min(dur || C.len, C.len - from);
+  const c = new OfflineAudioContext(2, Math.ceil(dur * R_SR), R_SR), P = new RadioPlayer(c, c.destination); P.play(song, from, 0); P.tick(1e9);
+  return c.startRendering();
+}
+/* ---------- The stations and their songs, all original (see rCompile for the notation) ---------- */
+const R_STATIONS = [
+{id: 'cedar', freq: 94.1, name: 'Cedar County', genre: 'Country', tag: 'Three chords and a full tank', dj: {name: 'Loretta Mae', pitch: 1.05, rate: 0.92},
+ lines: ['Cedar County, ninety-four one. If your truck starts, you are having a good day.', 'This is Loretta Mae, keeping you company from the river to the ridge.', 'Watch for deer on the county road, and watch for Hank Boggs too.'],
+ ident: {id: 'id-cedar', title: 'Station ident', by: 'Cedar County', bpm: 112, tail: 2.5, ch: {ac: {i: 'ac', k: 'strum', g: 0.5, r: 0.2}, lead: {i: 'steel', k: 'mel', g: 0.9, r: 0.35}, bass: {i: 'bass', k: 'bass', g: 0.9}},
+  sec: {A: {ch: 'G|C D|G', on: {ac: 'D---D-U-D---D-U-|D---D-U-D---D-U-|D---------------'.replace(/\|/g, ''), bass: 'r-------5-------', lead: 'D5:4 E5:2 G5:2 B5:8|A5:4 G5:4 F#5:4 A5:4|/G5:16'}}}, form: 'A'},
+ songs: [
+ {id: 'gravel', title: 'Gravel and Rain', by: 'The Mill Pond Ramblers', bpm: 112, key: 'G', fill: 'k:x...x...x...x... s:x.xxx.xxx.xxXXXX', rev: 0.45,
+  ch: {drums: {i: 'brush', k: 'drums', g: 0.98, r: 0.12}, bass: {i: 'bass', k: 'bass', g: 0.95}, ac: {i: 'ac', k: 'strum', g: 0.42, p: -0.35, r: 0.12}, tele: {i: 'tele', k: 'arp', gtr: 1, cap: 0, g: 0.4, p: 0.4, r: 0.2, d: 0.15}, steel: {i: 'steel', k: 'mel', g: 0.8, p: 0.12, r: 0.4, d: 0.12}, fid: {i: 'fiddle', k: 'mel', g: 0.75, p: -0.12, r: 0.35}, harm: {i: 'steel', k: 'harm', g: 0.42, p: 0.3, r: 0.4}},
+  pat: {train: 'k:x.......x....... s:oxxoXoxxoxxoXoxo', trainC: 'k:x...x...x...x... s:oxxoXoxxoxxoXoxo z:..x...x...x...x.', two: 'r-------5-------', twoC: 'r---r---5---5-a-', st: 'D---D-U-D---D-U-', stC: 'D-DUD-DUD-DUD-DU', pick: '0-3-2-4-1-4-3-2-',
+   v: 'D5:4 B4:4 A4:2 B4:6|G4:4 A4:2 B4:6 -:4|E5:4 D5:4 C5:4 E5:4|/D5:12 -:4|D5:4 B4:4 A4:2 B4:6|G4:4 B4:4 E5:8|E5:6 D5:2 C5:4 G4:4|/A4:12 -:4',
+   v2: '-:4 B4:2 D5:2 G5:4 F#5:2 D5:2|E5:2 D5:2 B4:8 -:4|C5:2 D5:2 E5:4 G5:4 E5:4|D5:8 B4:4 -:4|-:4 B4:2 D5:2 G5:4 A5:4|B5:6 A5:2 G5:4 E5:4|C5:4 E5:4 G5:4 E5:4|F#5:4 E5:4 D5:4 A4:4',
+   c: 'G5:6 E5:2 G5:4 A5:4|B5:8 G5:4 D5:4|/F#5:6 E5:2 D5:4 A4:4|B4:4 D5:4 E5:8|G5:6 E5:2 G5:4 A5:4|/B5:8 A5:4 G5:4|F#5:4 E5:4 D5:4 F#5:4|/G5:12 -:4',
+   b: '/E5:8 G5:8|/E5:12 D5:4|D5:4 B4:4 G4:4 B4:4|/A4:16|/E5:8 G5:4 B5:4|A5:8 G5:4 E5:4|/F#5:16|A5:4 F#5:4 D5:4 F#5:4'},
+  sec: {I: {name: 'Intro', ch: 'G|C|G|D', on: {ac: 'st', tele: 'pick', bass: 'two', steel: '/B5:8 A5:4 G5:4|/E5:12 G5:4|/D5:8 B4:8|/F#5:12 -:4'}}, V: {name: 'Verse', ch: 'G|G|C|G|G|Em|C|D', on: {drums: 'train', bass: 'two', ac: 'st', tele: 'pick', steel: 'v'}},
+   W: {name: 'Verse 2', like: 'V', on: {steel: null, fid: 'v2'}}, C: {name: 'Chorus', ch: 'C|G|D|Em|C|G|D|G', on: {drums: 'trainC', bass: 'twoC', ac: 'stC', tele: 'pick', fid: 'c', harm: 'fid'}}, B: {name: 'Bridge', ch: 'Em|C|G|D|Em|C|D|D', on: {drums: 'train', bass: 'two', ac: 'st', steel: 'b'}},
+   O: {name: 'Outro', ch: 'C|D|G|G', on: {bass: 'two', ac: 'st', steel: '/E5:8 G5:8|/F#5:8 A5:8|/G5:16|~:12 -:4'}}}, form: 'I V W C V C B C O'},
+ {id: 'fairwaltz', title: 'Last Dance at the Fairground', by: 'Dottie and the Drovers', bpm: 104, meter: 3, key: 'D', rev: 0.6,
+  ch: {drums: {i: 'brush', k: 'drums', g: 0.72, r: 0.15}, bass: {i: 'upright', k: 'bass', g: 1}, ac: {i: 'ac', k: 'strum', g: 0.4, p: -0.35, r: 0.15}, pno: {i: 'piano', k: 'comp', lo: 57, g: 0.32, p: 0.35, r: 0.25}, steel: {i: 'steel', k: 'mel', g: 0.85, p: 0.1, r: 0.5, d: 0.1}, fid: {i: 'fiddle', k: 'mel', g: 0.72, p: -0.15, r: 0.45}, harm: {i: 'fiddle', k: 'harm', g: 0.36, p: -0.4, r: 0.45}},
+  pat: {w: 'k:x........... i:....x...x...', b1: 'r-----------5-----------', b2: 'r-------r---5-------a---', s1: 'D---u---u---', p1: '....o---o---',
+   a: 'F#4:4 A4:4 D5:4|/C#5:4 B4:4 A4:4|/B4:8 D5:4|/A4:10 -:2|F#4:4 B4:4 D5:4|/E5:8 D5:4|/C#5:8 E5:4|/A4:10 -:2', a2: '/F#5:8 E5:4|D5:4 C5:4 A4:4|/B4:8 D5:4|/Bb4:8 G4:4|A4:4 D5:4 F#5:4|/E5:8 C#5:4|/D5:12|~:8 -:4',
+   c: '/B5:8 A5:4|/G5:8 D5:4|/F#5:8 E5:4|D5:8 A4:4|E5:4 F#5:4 G5:4|/A5:8 E5:4|/F#5:8 D5:4|C5:4 D5:4 F#5:4', c2: '/B5:8 A5:4|/G5:8 D5:4|/F#5:8 A5:4|/D5:8 F#5:4|/E5:4 G5:4 B5:4|A5:4 G5:4 C#5:4|/D5:12|~:8 -:4'},
+  sec: {I: {name: 'Intro', ch: 'G|A|D|D', on: {ac: 's1', bass: 'b1', fid: '/B4:4 D5:4 G5:4|/F#5:4 E5:4 C#5:4|/D5:12|~:8 -:4'}}, A: {name: 'Verse', ch: 'D|D|G|D|Bm|Em|A|A', on: {drums: 'w', ac: 's1', bass: 'b1', steel: 'a'}}, D: {name: 'Verse', like: 'A', ch: 'D|D7|G|Gm|D|A|D|D', on: {steel: 'a2', pno: 'p1'}},
+   C: {name: 'Chorus', ch: 'G|G|D|D|A|A|D|D7', on: {drums: 'w', ac: 's1', bass: 'b2', pno: 'p1', fid: 'c', harm: 'fid'}}, E: {name: 'Chorus', like: 'C', ch: 'G|G|D|Bm|Em|A|D|D', on: {fid: 'c2'}}, O: {name: 'Outro', ch: 'G|Gm|D|D', on: {ac: 's1', bass: 'b1', steel: '/B5:8 D5:4|/Bb5:8 D5:4|/A5:12|~:10 -:2'}}}, form: 'I A D C E A D C E O'},
+ {id: 'tailgate', title: 'Tailgate Breakdown', by: 'Hank Boggs Jr. and the Lug Nuts', bpm: 128, key: 'A', rev: 0.3, hum: 0.004,
+  ch: {drums: {i: 'brush', k: 'drums', g: 0.65, r: 0.08}, bass: {i: 'upright', k: 'bass', g: 0.8}, ac: {i: 'ac', k: 'strum', g: 0.45, p: -0.3, r: 0.08}, ban: {i: 'banjo', k: 'arp', lo: 57, g: 0.5, p: 0.35, r: 0.1, leg: 2.5}, bm: {i: 'banjo', k: 'mel', g: 0.75, p: 0.25, r: 0.12}, fid: {i: 'fiddle', k: 'mel', g: 0.8, p: -0.1, r: 0.25}, harm: {i: 'fiddle', k: 'harm', g: 0.4, p: -0.4, r: 0.25}, tele: {i: 'tele', k: 'mel', g: 0.75, p: 0.1, r: 0.2, d: 0.12}},
+  pat: {d: 'k:x...x...x...x... s:o.o.x.o.o.o.x.oo', b: 'r---5---r---5---', s: '....X-u-....X-u-', r: '0213021302130214',
+   a: 'A4:2 B4:2 C#5:2 E5:2 F#5:2 E5:2 C#5:2 E5:2|A5:2 F#5:2 E5:2 C#5:2 B4:2 C#5:2 A4:4|D5:2 E5:2 F#5:2 A5:2 B5:2 A5:2 F#5:2 D5:2|E5:2 C#5:2 A4:2 B4:2 C#5:4 E5:4|A4:2 B4:2 C#5:2 E5:2 F#5:2 E5:2 C#5:2 E5:2|A5:2 F#5:2 E5:2 C#5:2 B4:2 C#5:2 A4:4|G#4:2 B4:2 E5:2 F#5:2 G#5:2 F#5:2 E5:2 B4:2|A4:4 C#5:4 A4:8',
+   b2: 'F#5:4 D5:2 F#5:2 A5:4 F#5:4|E5:2 F#5:2 E5:2 C#5:2 A4:8|G#5:4 E5:2 G#5:2 B5:4 G#5:4|A5:2 G#5:2 F#5:2 E5:2 C#5:8|F#5:4 D5:2 F#5:2 A5:4 F#5:4|E5:2 F#5:2 E5:2 C#5:2 A4:4 C#5:4|B4:2 C#5:2 D5:2 E5:2 G#5:2 F#5:2 E5:2 D5:2|C#5:2 B4:2 A4:4 A4:8',
+   k: 'A3:1 C#4:1 E4:1 A4:1 C#5:1 A4:1 E4:1 C#5:1 E5:1 A4:1 C#5:1 E4:1 A4:1 C#5:1 E5:1 A4:1|F#5:1 A4:1 E5:1 A4:1 C#5:1 A4:1 B4:1 C#5:1 A4:1 E4:1 F#4:1 A4:1 C#5:1 B4:1 A4:2|D4:1 F#4:1 A4:1 D5:1 F#5:1 D5:1 A4:1 F#5:1 A5:1 D5:1 F#5:1 A4:1 D5:1 F#5:1 D5:1 A4:1|E5:1 A4:1 C#5:1 A4:1 E4:1 A4:1 C#5:1 E5:1 C#5:2 A4:2 E4:4',
+   t: 'A4:2 C5:1 C#5:1 E5:2 F#5:2 A5:2 F#5:1 E5:1 C#5:2 A4:2|C5:1 C#5:1 A4:2 F#4:2 E4:2 A4:4 -:4|/F#5:2 A5:2 /F#5:2 D5:2 F5:1 F#5:1 D5:2 B4:2 A4:2|C5:1 C#5:1 E5:2 C#5:2 B4:2 A4:4 E4:4|A4:2 C5:1 C#5:1 E5:2 G5:2 /A5:4 G5:2 E5:2|/F#5:2 E5:2 C#5:2 A4:2 C5:1 C#5:1 A4:2 E4:4|G#4:2 B4:2 D5:2 E5:2 G#5:2 E5:2 D5:2 B4:2|A4:2 C5:1 C#5:1 E5:2 G5:2 /A5:8'},
+  sec: {I: {name: 'Banjo kickoff', ch: 'A|A|D|A', on: {bm: 'k', bass: 'b'}}, A: {name: 'A part', ch: 'A|A|D|A|A|A|E|A', on: {drums: 'd', bass: 'b', ac: 's', ban: 'r', fid: 'a'}}, B: {name: 'B part', ch: 'D|A|E|A|D|A|E|A', on: {drums: 'd', bass: 'b', ac: 's', ban: 'r', fid: 'b2', harm: 'fid'}}, K: {name: 'Banjo break', ch: 'A|A|D|A|A|A|D|A', on: {drums: 'd', bass: 'b', ac: 's', bm: 'k'}}, T: {name: 'Guitar break', like: 'A', on: {fid: null, tele: 't'}},
+   O: {name: 'Tag', ch: 'E|A', on: {bass: 'b', ac: 's', fid: 'G#5:2 F#5:2 E5:2 D5:2 C#5:2 B4:2 G#4:2 B4:2|A4:4 A5:4 A4:8'}}}, form: 'I A B K B T B A B O'}]},
+
+{id: 'anvil', freq: 101.9, name: 'The Anvil', genre: 'Rock', tag: 'Loud enough to hear over the exhaust', dj: {name: 'Rusty Nails', pitch: 0.6, rate: 1.05},
+ lines: ['One oh one point nine, The Anvil. Turn it up, or turn it off.', 'Rusty Nails here. No ballads before midnight.', 'If your neighbors can not hear it, that is on you.'],
+ ident: {id: 'id-anvil', title: 'Station ident', by: 'The Anvil', bpm: 126, tail: 2, ch: {drums: {i: 'rock', k: 'drums', g: 0.9, r: 0.15}, gl: {i: 'elec', k: 'pow', lo: 40, g: 0.6, p: -0.6}, gr: {i: 'crunch', k: 'pow', lo: 40, g: 0.6, p: 0.6}, bass: {i: 'bass', k: 'bass', g: 0.9}},
+  sec: {A: {ch: 'E|G A|E', on: {drums: 'k:x..x..x.x...x...x..x..x.x.x.x...x............... s:....X.......X.......X.......X.xx................ c:x...............................x...............', gl: 'X--X--X-X---X---X--X--X-X-X-X---X---------------', gr: 'X--X--X-X---X---X--X--X-X-X-X---X---------------', bass: 'r--r--r-r---r---r--r--r-r-r-r---r---------------'}}}, form: 'A'},
+ songs: [
+ {id: 'redline', title: 'Redline Heart', by: 'Iron Tractor', bpm: 126, key: 'Em', fill: 'k:x.....x.x.....x. s:....x...xx...... t:..........xx.... m:............xx.. f:..............XX', rev: 0.35, echo: 0.75,
+  ch: {drums: {i: 'rock', k: 'drums', g: 0.95, r: 0.15}, bass: {i: 'bass', k: 'bass', g: 0.95}, gl: {i: 'elec', k: 'pow', lo: 40, g: 0.68, p: -0.75, r: 0.06}, gr: {i: 'crunch', k: 'pow', lo: 40, g: 0.78, p: 0.75, r: 0.06, late: 0.008}, riff: {i: 'elec', k: 'mel', g: 0.75, p: 0.1, r: 0.1}, org: {i: 'organ', k: 'pad', lo: 59, g: 0.4, p: 0.2, r: 0.2}, lead: {i: 'solo', k: 'mel', g: 0.72, r: 0.3, d: 0.25}},
+  pat: {d1: 'k:x..x..x...x.x... s:....X.......X... h:x.x.x.x.x.x.x.x.', d2: 'k:x.x...x.x.x...x. s:....X.......X... o:x...x...x...x...', g1: 'X.oooo..X.oooo..', g2: 'X---X-X-X---X-X-', b1: 'r.rrrr..r.rrrr..', b2: 'r-r-r-r-r-r-r-a-',
+   rf: 'E3:2 -:1 E3:1 G3:2 E3:2 A3:2 G3:2 E3:2 D3:2|E3:2 -:1 E3:1 G3:2 A3:2 Bb3:1 A3:1 G3:2 E3:4',
+   v: 'B4:3 B4:1 D5:4 B4:4 A4:4|G4:3 A4:1 B4:8 -:4|D5:3 D5:1 E5:4 D5:4 A4:4|/B4:12 -:4', v2: 'B4:3 B4:1 D5:4 E5:4 G5:4|F#5:3 E5:1 D5:8 -:4|E5:3 E5:1 D5:4 C5:4 E5:4|/F#5:12 -:4',
+   c: '/G5:6 G5:2 F#5:4 D5:4|/E5:8 D5:4 B4:4|/G5:6 G5:2 A5:4 B5:4|/A5:12 -:4|/B5:6 A5:2 G5:4 D5:4|/E5:8 G5:4 E5:4|/C5:4 E5:4 G5:4 E5:4|/F#5:12 D5:4',
+   s: '/E5:4 G5:2 E5:2 D5:2 B4:2 A4:2 B4:2|/D5:6 B4:2 G4:4 A4:4|B4:1 D5:1 E5:2 G5:2 /A5:4 G5:2 E5:4|/A5:4 F#5:2 D5:2 A4:4 D5:4|E5:1 G5:1 B5:2 E5:1 G5:1 B5:2 E5:1 G5:1 B5:2 A5:2 G5:2|/D6:6 B5:2 G5:4 D5:4|/E6:4 D6:2 C6:2 B5:2 G5:2 E5:2 G5:2|/F#5:4 A5:4 /D6:8'},
+  sec: {I: {name: 'Riff', ch: 'E5|E5|E5|E5', on: {riff: 'rf', drums: 'd1', bass: 'b1'}}, V: {name: 'Verse', ch: 'Em|G|D|Em|Em|G|C|D', on: {drums: 'd1', bass: 'b1', gl: 'g1', gr: 'g1', lead: 'B4:3 B4:1 D5:4 B4:4 A4:4|G4:3 A4:1 B4:8 -:4|D5:3 D5:1 E5:4 D5:4 A4:4|/B4:12 -:4|B4:3 B4:1 D5:4 E5:4 G5:4|D5:3 E5:1 D5:8 -:4|E5:3 E5:1 D5:4 C5:4 E5:4|/F#5:12 -:4'}},
+   C: {name: 'Chorus', ch: 'G|Em|C|D|G|Em|C|D', on: {drums: 'd2', bass: 'b2', gl: 'g2', gr: 'g2', org: '1', lead: 'c'}}, S: {name: 'Solo', ch: 'Em|G|Em|D|Em|G|C|D', on: {drums: 'd2', bass: 'b2', gl: 'g2', gr: 'g2', org: '1', lead: 's'}}, O: {name: 'End', ch: 'E5|E5|E5', on: {riff: 'E3:2 -:1 E3:1 G3:2 E3:2 A3:2 G3:2 E3:2 D3:2|E3:2 -:1 E3:1 G3:2 A3:2 Bb3:1 A3:1 G3:2 E3:4|E3:16', drums: 'd1', bass: 'b1', gl: '................................X---------------'}}}, form: 'I V C I V C S C O'},
+ {id: 'badroad', title: 'Ten Miles of Bad Road', by: 'Diesel Annie', bpm: 116, sw: [8, 0.32], key: 'A', fill: 'k:x...x...x...x... s:....X.x.xxx.X.xX', rev: 0.4,
+  ch: {drums: {i: 'rock', k: 'drums', g: 0.85, r: 0.15}, bass: {i: 'bass', k: 'bass', g: 1}, gtr: {i: 'crunch', k: 'boog', g: 0.55, p: -0.5, r: 0.08}, org: {i: 'organ', k: 'comp', lo: 57, g: 0.45, p: 0.5, r: 0.2}, pno: {i: 'piano', k: 'comp', lo: 64, g: 0.4, p: 0.3, r: 0.15}, lead: {i: 'solo', k: 'mel', g: 0.72, r: 0.3, d: 0.12}, harp: {i: 'sax', k: 'mel', g: 0.7, p: 0.1, r: 0.3}},
+  pat: {d: 'k:x.....x.x.x..... s:....X.......X... h:x.x.x.x.x.x.x.x.', dr: 'k:x.....x.x.x..... s:....X.......X... r:x.x.x.x.x.x.x.x.', b: 'r-r-3-3-5-5-6-5-', bg: 'x-x-X-x-x-x-X-x-', o: '..........X-X---', p: '..x-..x-..x-..x-',
+   h: 'E5:2 G5:2 /A5:6 G5:2 E5:4|C5:2 D5:2 A4:8 -:4|E5:2 G5:2 /A5:6 C6:2 A5:4|/G5:4 E5:4 C#5:4 -:4|F#5:2 A5:2 /C6:6 A5:2 F#5:4|D5:2 F#5:2 A5:8 -:4|E5:2 G5:2 /A5:6 G5:2 E5:4|C5:2 D5:2 A4:8 -:4|/B5:6 G#5:2 E5:4 B4:4|/A5:6 F#5:2 D5:4 C5:4|A4:2 C5:2 D5:2 E5:2 G5:4 E5:4|/B4:4 D5:4 E5:4 -:4',
+   s: '/E5:2 G5:2 A5:2 G5:2 E5:2 D5:2 C5:2 A4:2|/C5:2 A4:2 G4:2 A4:6 -:4|C6:2 A5:2 G5:2 A5:2 C6:2 A5:2 G5:2 E5:2|/G5:4 A5:2 G5:2 E5:4 C#5:4|/C6:6 A5:2 F#5:4 D5:4|A5:2 C6:2 /D6:4 C6:2 A5:2 F#5:4|/E6:4 D6:2 C6:2 A5:4 G5:2 E5:2|D5:2 E5:2 C5:2 A4:6 -:4|/B5:4 D6:2 B5:2 G#5:4 E5:4|/A5:4 C6:2 A5:2 F#5:4 D5:4|C5:2 C#5:2 E5:2 A5:2 G5:2 E5:2 C5:2 A4:2|/B4:4 E5:4 G#5:4 -:4'},
+  sec: {I: {name: 'Intro', ch: 'E7|D7|A7|E7', on: {drums: 'dr', bass: 'b', gtr: 'bg', lead: '/B5:4 D6:2 B5:2 G#5:4 E5:4|/A5:4 C6:2 A5:2 F#5:4 D5:4|C5:2 C#5:2 E5:2 G5:2 A5:4 E5:4|/B4:4 E5:4 G#5:4 -:4'}}, V: {name: 'Twelve bars', ch: 'A7|A7|A7|A7|D7|D7|A7|A7|E7|D7|A7|E7', on: {drums: 'd', bass: 'b', gtr: 'bg', org: 'o', harp: 'h'}}, S: {name: 'Guitar solo', like: 'V', on: {harp: null, drums: 'dr', pno: 'p', lead: 's'}}, W: {name: 'Last twelve', like: 'V', on: {pno: 'p', drums: 'dr'}},
+   O: {name: 'End', ch: 'A7|D7|A7|A', on: {drums: 'dr', bass: 'b', gtr: 'bg', lead: 'E5:2 G5:2 /A5:4 G5:2 E5:2 C5:4|/D5:4 F#5:4 A5:4 C6:4|/A5:2 G5:2 E5:2 D5:2 C5:2 C#5:2 A4:4|A4:16'}}}, form: 'I V S V S W O'},
+ {id: 'burnlot', title: 'Donuts in the Lot', by: 'The Mall Cops', bpm: 168, key: 'E', fill: 'k:x.x.x.x.x.x.x.x. s:xxxxXxxxXxxxXXXX', rev: 0.25,
+  ch: {drums: {i: 'rock', k: 'drums', g: 0.9, r: 0.1}, bass: {i: 'bass', k: 'bass', g: 0.95}, gl: {i: 'elec', k: 'pow', lo: 40, g: 0.52, p: -0.8}, gr: {i: 'elec', k: 'pow', lo: 45, g: 0.45, p: 0.8, late: 0.009}, lead: {i: 'solo', k: 'mel', g: 0.72, r: 0.2, d: 0.08}, oct: {i: 'solo', k: 'harm', g: 0.5, p: 0.3, r: 0.2}},
+  pat: {d1: 'k:x.....x.x.x..... s:....X.......X... h:x.x.x.x.x.x.x.x.', d2: 'k:x...x.x.x...x.x. s:..x...x...x...x. o:x...x...x...x...', d3: 'k:x.......x.x..... s:........X....... r:x...x...x...x...', g1: 'o.o.o.o.o.o.o.o.', g2: 'X-X-X-X-X-X-X-X-', g3: 'X---------------', b: 'r-r-r-r-r-r-r-r-',
+   v: 'G#4:4 B4:4 B4:2 C#5:2 B4:4|A4:4 C#5:4 E5:6 -:2|E5:4 C#5:4 G#4:4 C#5:4|/B4:8 F#4:4 -:4|G#4:4 B4:4 B4:2 C#5:2 E5:4|C#5:4 E5:4 A5:6 -:2|G#5:4 E5:4 C#5:4 E5:4|/F#5:12 -:4',
+   c: '/B5:8 G#5:4 E5:4|/C#6:8 A5:4 E5:4|/B5:4 G#5:4 E5:4 C#5:4|D#5:4 F#5:4 B5:8|/B5:8 G#5:4 E5:4|/A5:8 C#6:4 A5:4|/G#5:4 F#5:4 E5:4 G#5:4|/F#5:16', c2: '/E5:16|~:12 -:4', b2: '/C#5:12 E5:4|/G#5:16|/C#5:12 E5:4|/A5:16|/C#5:12 E5:4|/B5:12 G#5:4|/A5:8 E5:8|/F#5:8 D#5:8'},
+  sec: {I: {name: 'Intro', ch: 'E|A|C#m|B', on: {gl: 'g2', drums: 'k:x...x...x...x...'}}, V: {name: 'Verse', ch: 'E|A|C#m|B|E|A|C#m|B', on: {drums: 'd1', bass: 'b', gl: 'g1', gr: 'g1', lead: 'v'}}, C: {name: 'Chorus', ch: 'E|A|C#m|B|E|A|C#m|B', on: {drums: 'd2', bass: 'b', gl: 'g2', gr: 'g2', lead: 'c', oct: 'lead'}}, B: {name: 'Half time', ch: 'C#m|C#m|A|A|C#m|E|A|B', on: {drums: 'd3', bass: 'r---------------', gl: 'g3', gr: 'g3', lead: 'b2'}}, R: {name: 'Riff', ch: 'E|A|C#m|B', on: {drums: 'd2', bass: 'b', gl: 'g2', gr: 'g2'}}, O: {name: 'End', ch: 'A|B|E|E', on: {drums: 'd3', bass: 'b', gl: 'g3', gr: 'g3', lead: '/C#6:8 A5:8|/B5:8 D#6:8|/E6:16|~:12 -:4'}}}, form: 'I R V C R V C B C C O'}]},
+
+{id: 'midnight', freq: 88.7, name: 'Midnight', genre: 'Synthwave', tag: 'For the long way home', dj: {name: 'Vector', pitch: 0.75, rate: 0.85},
+ lines: ['Eighty-eight seven. Midnight. The city is all yours.', 'You are not lost. You are just taking the long way.', 'Keep your lights on and your windows down.'],
+ ident: {id: 'id-midnight', title: 'Station ident', by: 'Midnight', bpm: 100, tail: 3, rev: 0.8, ch: {pad: {i: 'pad', k: 'pad', lo: 55, g: 0.8, r: 0.5}, bell: {i: 'bell', k: 'mel', g: 0.7, r: 0.5, d: 0.4}, bass: {i: 'sbass', k: 'bass', g: 0.6}}, sec: {A: {ch: 'Am9|Fmaj9|Am9', on: {pad: '1', bass: 'r---------------', bell: 'E5:2 G5:2 B5:4 A5:8|G5:2 E5:2 C5:4 E5:8|A5:16'}}}, form: 'A'},
+ songs: [
+ {id: 'sodium', title: 'Sodium Lights', by: 'Exit Ramp', bpm: 102, key: 'Am', pump: 0.5, rev: 0.6, echo: 0.75, hum: 0.001, fill: 'k:x...x...x...x... s:....X.......XXXX t:........xx...... m:..........xx....',
+  ch: {drums: {i: 'synth', k: 'drums', g: 0.9, r: 0.18}, bass: {i: 'sbass', k: 'bass', lo: 33, g: 0.8, pu: 1}, pad: {i: 'pad', k: 'pad', lo: 55, g: 0.85, r: 0.3, pu: 1}, arp: {i: 'pluck', k: 'arp', lo: 69, g: 0.42, p: 0.3, r: 0.2, d: 0.35, pu: 1}, lead: {i: 'lead', k: 'mel', g: 0.75, r: 0.3, d: 0.35}, harm: {i: 'lead', k: 'harm', g: 0.36, p: -0.3, r: 0.3}, bell: {i: 'bell', k: 'mel', g: 0.45, p: -0.3, r: 0.4, d: 0.4}},
+  pat: {d1: 'k:x...x...x...x... h:..x...x...x...x.', d2: 'k:x...x...x...x... s:....X.......X... h:x.xxx.xxx.xxx.xx', d3: 'k:x.......x....... p:....x.......x...', b: 'r.r8r.r8r.r8r.r8', b2: 'r.rrr.rrr.rrr.r8', a: '0123412301234123', a2: '0.2.1.3.0.2.1.4.',
+   v: '-:4 E5:4 A5:4 G5:2 E5:2|/F5:8 E5:4 C5:4|D5:4 E5:4 G5:4 E5:4|/D5:12 -:4|-:4 E5:4 A5:4 B5:2 C6:2|/A5:8 G5:4 F5:4|/G5:6 F5:2 E5:4 D5:4|/E5:12 -:4',
+   c: '/C6:6 B5:2 A5:8|/G5:6 E5:2 C5:8|/B5:6 A5:2 G5:8|/A5:12 E5:4|/C6:6 D6:2 C6:4 A5:4|/G5:6 A5:2 G5:4 E5:4|/B5:8 D6:8|/C6:4 B5:4 A5:8', bl: 'E6:4 C6:4 B5:8|A5:4 C6:4 G5:8|E6:4 C6:4 D6:8|B5:8 G5:8'},
+  sec: {I: {name: 'Intro', ch: 'Am|F|C|G', on: {arp: 'a', pad: '1', bell: 'bl'}}, J: {name: 'Build', like: 'I', on: {drums: 'd1', bass: 'b', bell: null}}, V: {name: 'Verse', ch: 'Am|F|C|G|Am|F|C|Em', on: {drums: 'd2', bass: 'b', pad: '1', arp: 'a2', lead: 'v'}}, C: {name: 'Chorus', ch: 'F|C|G|Am|F|C|G|Am', on: {drums: 'd2', bass: 'b2', pad: '1', arp: 'a', lead: 'c', harm: 'lead'}}, B: {name: 'Breakdown', ch: 'Dm|Am|F|G|Dm|Am|F|E', on: {drums: 'd3', bass: 'r---------------', pad: '1', bell: 'F5:4 A5:4 D6:8|E6:8 C6:8|A5:4 C6:4 F5:8|G5:8 D6:8|F5:4 A5:4 D6:8|C6:8 E6:8|A5:4 F5:4 C6:8|B5:8 G#5:8', arp: 'a2'}}, O: {name: 'Outro', like: 'I', ch: 'Am|F|C|G|Am', on: {bell: 'E6:4 C6:4 B5:8|A5:4 C6:4 G5:8|E6:4 C6:4 D6:8|B5:8 G5:8|A5:16'}}}, form: 'I J V C V C B C O'},
+ {id: 'exit24', title: 'Exit 24', by: 'Neon Overpass', bpm: 118, key: 'F#m', pump: 0.55, rev: 0.5, hum: 0.001, fill: 'k:x...x...x...x... p:....x.......x... s:x.x.xxxxXXXXXXXX',
+  ch: {drums: {i: 'synth', k: 'drums', g: 0.92, r: 0.15}, bass: {i: 'sbass', k: 'bass', lo: 30, g: 0.85, pu: 1}, stab: {i: 'brass', k: 'comp', lo: 57, g: 0.75, p: -0.15, r: 0.25, d: 0.2, pu: 1}, pad: {i: 'pad', k: 'pad', lo: 54, g: 0.7, r: 0.3, pu: 1}, arp: {i: 'pluck', k: 'arp', lo: 66, g: 0.45, p: 0.35, d: 0.3, r: 0.15, pu: 1}, lead: {i: 'soft', k: 'mel', g: 0.9, r: 0.3, d: 0.3}, oct: {i: 'lead', k: 'mel', g: 0.55, p: 0.1, r: 0.3, d: 0.2}},
+  pat: {d: 'k:x...x...x...x... p:....x.......x... h:..x...x...x...x. z:xxxxxxxxxxxxxxxx', d2: 'k:x...x...x...x... p:....x.......x... s:....x.......x... o:..x...x...x...x. z:xxxxxxxxxxxxxxxx', b: '..r-..r-..r-..r-', b2: 'r.8.r.8.r.8.r.8.', st: 'x..x..x...x.x...', a: '0213021302130214',
+   v: 'C#5:3 C#5:3 E5:2 F#5:6 -:2|E5:3 D5:3 C#5:2 A4:6 -:2|B4:3 B4:3 C#5:2 E5:6 -:2|/G#4:4 B4:4 E5:6 -:2|C#5:3 C#5:3 E5:2 A5:6 -:2|F#5:3 E5:3 D5:2 F#5:6 -:2|E5:3 E5:3 C#5:2 B4:6 -:2|/G#5:4 F#5:4 E5:6 -:2',
+   c: '/F#5:6 A5:6 F#5:4|/E5:6 C#5:6 E5:4|/G#5:6 B5:6 G#5:4|/F#5:8 E5:4 C#5:4|/F#5:6 A5:6 C#6:4|/B5:6 A5:6 E5:4|/G#5:6 A5:2 B5:4 E5:4|/F#5:12 -:4'},
+  sec: {I: {name: 'Intro', ch: 'F#m|D|A|E', on: {drums: 'd', bass: 'b', arp: 'a'}}, S: {name: 'Hook', ch: 'F#m|D|A|E', on: {drums: 'd', bass: 'b2', stab: 'st', arp: 'a'}}, V: {name: 'Verse', ch: 'F#m|D|A|E|F#m|D|A|E', on: {drums: 'd', bass: 'b', pad: '1', lead: 'v'}}, C: {name: 'Chorus', ch: 'D|A|E|F#m|D|A|E|F#m', on: {drums: 'd2', bass: 'b2', stab: 'st', pad: '1', arp: 'a', oct: 'c'}}, B: {name: 'Break', ch: 'Bm|Bm|F#m|F#m|D|D|C#|C#', on: {pad: '1', arp: 'a', lead: '/D5:8 F#5:8|/B5:12 A5:4|/A5:8 F#5:8|/C#5:16|/F#5:8 A5:8|/D5:16|/F5:8 G#5:8|/C#6:16', drums: 'k:x...............'}}, O: {name: 'Outro', ch: 'F#m|D|A|E|F#m', on: {pad: '1', arp: '0213021302130214', drums: 'z:xxxxxxxxxxxxxxxx'}}}, form: 'I S V C S V C B C C O'},
+ {id: 'chrome', title: 'Chrome Horizon', by: 'Exit Ramp', bpm: 84, key: 'Dm', pump: 0.35, rev: 0.8, echo: 0.75, hum: 0.002, fill: 'k:x.....x.x....... s:....X........... t:........x..x.... m:............x.x.',
+  ch: {drums: {i: 'synth', k: 'drums', g: 0.9, r: 0.3}, bass: {i: 'sbass', k: 'bass', lo: 33, g: 0.75, pu: 1}, pad: {i: 'pad', k: 'pad', lo: 53, g: 0.95, r: 0.4, pu: 1}, ep: {i: 'rhodes', k: 'arp', lo: 62, g: 0.6, p: 0.25, r: 0.3, d: 0.35}, lead: {i: 'soft', k: 'mel', g: 0.95, r: 0.4, d: 0.35}, sax: {i: 'sax', k: 'mel', g: 0.75, r: 0.45, d: 0.25}},
+  pat: {d: 'k:x.....x.x....... s:....X.......X... h:x.x.x.x.x.x.x.x.', b: 'r--r--r-r--r--8-', a: '0-1-2-3-2-1-2-1-',
+   v: '/A4:6 D5:2 F5:4 E5:4|/D5:10 -:2 C5:2 D5:2|/F5:6 E5:2 D5:4 C5:4|/E5:12 -:4|/A4:6 D5:2 F5:4 G5:4|/A5:10 -:2 G5:2 F5:2|/G5:6 F5:2 E5:4 D5:4|/E5:4 C#5:4 A4:6 -:2',
+   s: '/F5:6 G5:2 A5:6 C6:2|/A5:4 G5:2 F5:2 D5:8|/C5:4 D5:2 F5:2 A5:6 G5:2|/G5:12 E5:4|/F5:4 A5:2 C6:2 /D6:6 C6:2|/A5:6 F5:2 D5:6 F5:2|/G5:4 Bb5:4 /D6:4 Bb5:4|/A5:8 G5:2 E5:2 C#5:4'},
+  sec: {I: {name: 'Intro', ch: 'Dm9|Bbmaj7|F|C', on: {pad: '1', ep: 'a'}}, V: {name: 'Theme', ch: 'Dm|Bbmaj7|F|C|Dm|Bbmaj7|Gm7|A7', on: {drums: 'd', bass: 'b', pad: '1', ep: 'a', lead: 'v'}}, S: {name: 'Sax', ch: 'Dm|Bbmaj7|F|C|Dm|Bbmaj7|Gm7|A7', on: {drums: 'd', bass: 'b', pad: '1', ep: 'a', sax: 's'}}, B: {name: 'Drift', ch: 'Bbmaj7|C|Am7|Dm9|Bbmaj7|C|Dm9|Dm9', on: {pad: '1', ep: 'a', bass: 'r---------------', drums: 'k:x.......x....... z:x.x.x.x.x.x.x.x.'}}, O: {name: 'Outro', ch: 'Bbmaj7|C|Dm9|Dm9', on: {pad: '1', ep: 'a', lead: '/D5:8 F5:8|/E5:8 G5:8|/A5:16|~:12 -:4'}}}, form: 'I V S B V S O'}]},
+
+{id: 'bluegrove', freq: 91.3, name: 'Blue Grove', genre: 'Jazz', tag: 'Quiet streets, loud thoughts', dj: {name: 'Professor Lyle', pitch: 0.8, rate: 0.85},
+ lines: ['Ninety-one three, Blue Grove. This is the Professor.', 'Listen to the bass player. Nobody ever listens to the bass player.', 'Drive slowly. The song is not in a hurry, and neither are you.'],
+ ident: {id: 'id-blue', title: 'Station ident', by: 'Blue Grove', bpm: 120, sw: [8, 0.33], tail: 3, ch: {pno: {i: 'piano', k: 'comp', lo: 55, rl: 1, g: 0.6, r: 0.3}, vib: {i: 'vib', k: 'mel', g: 0.75, r: 0.35}, bass: {i: 'upright', k: 'walk', g: 1}}, sec: {A: {ch: 'Cm9 F13|Bbmaj9|Bb69', on: {bass: '1', pno: 'x---..x-........x-----x---------X---------------', vib: 'G5:4 F5:2 D5:2 Eb5:4 C5:4|D5:4 F5:4 A5:8|Bb5:16'}}}, form: 'A'},
+ songs: [
+ {id: 'lotmoon', title: 'Parking Lot Moon', by: 'The Lyle Quartet', bpm: 138, sw: [8, 0.33], key: 'Bb', rev: 0.45, hum: 0.008, tail: 3,
+  ch: {drums: {i: 'jazz', k: 'drums', g: 1.02, r: 0.18}, bass: {i: 'upright', k: 'walk', g: 1.1}, pno: {i: 'piano', k: 'comp', lo: 55, rl: 1, g: 0.42, p: -0.3, r: 0.2}, sax: {i: 'sax', k: 'mel', g: 0.85, p: 0.05, r: 0.35}, solo: {i: 'piano', k: 'mel', g: 0.75, p: -0.2, r: 0.25}, vib: {i: 'vib', k: 'mel', g: 0.7, p: 0.3, r: 0.3}},
+  pat: {d: 'r:x...x.x.x...x.x. h:....x.......x... k:o...o...o...o... s:..........o.....', c1: 'x-....x-....x---......x-........', c2: '....x-....x-........x---..x-....',
+   a: 'F4:2 G4:2 Bb4:4 D5:6 C5:2|Bb4:2 G4:6 -:8|G4:2 Bb4:2 C5:4 Eb5:6 D5:2|C5:2 A4:6 -:4 F4:4|D5:4 F5:4 A5:6 G5:2|F5:2 D5:6 B4:4 D5:4|C5:2 Eb5:2 G5:4 F5:4 A4:4|/Bb4:12 -:4',
+   br: '/G5:8 Eb5:4 D5:4|C5:4 Bb4:4 G4:4 -:4|/F5:8 D5:4 C5:4|Bb4:4 A4:4 F4:4 -:4|/E5:8 G5:4 E5:4|/D5:8 C5:4 Bb4:4|/A4:8 C5:4 Eb5:4|/G5:4 F5:4 Eb5:4 C5:4',
+   p1: 'D5:2 F5:2 A5:2 F5:2 D5:2 C5:2 Bb4:2 A4:2|G4:2 B4:2 D5:2 F5:2 Ab5:4 -:4|G5:2 Eb5:2 C5:2 Bb4:2 G4:2 Bb4:2 C5:2 Eb5:2|A5:2 F5:2 Eb5:2 C5:2 A4:4 -:4|-:2 F5:2 D5:2 F5:2 A5:2 C6:2 A5:2 F5:2|Ab5:2 F5:2 D5:2 B4:2 G4:4 Ab4:2 B4:2|C5:2 Eb5:2 G5:2 Bb5:2 A5:2 F5:2 Eb5:2 C5:2|D5:2 Bb4:2 F4:4 -:8',
+   v1: '-:4 F5:2 A5:2 C6:4 Bb5:2 A5:2|G5:2 F5:2 D5:4 B4:2 D5:2 F5:4|Eb5:2 G5:2 Bb5:4 G5:2 Eb5:2 C5:4|A4:2 C5:2 Eb5:2 G5:2 F5:4 -:4|D6:4 A5:2 F5:2 D5:4 -:2 C5:2|B4:2 D5:2 F5:2 Ab5:2 G5:4 F5:4|Eb5:4 C5:2 Eb5:2 A5:2 G5:2 F5:4|D5:4 Bb4:4 -:8'},
+  sec: {A: {name: 'Head', ch: 'Bbmaj7|G7|Cm7|F7|Dm7|G7|Cm7 F7|Bb6', on: {drums: 'd', bass: '1', pno: 'c1', sax: 'a'}}, B: {name: 'Bridge', ch: 'Ebmaj7|Cm7|Bbmaj7|F7|C9|C9|F7|F13', on: {drums: 'd', bass: '1', pno: 'c2', sax: 'br'}}, P: {name: 'Piano solo', like: 'A', on: {sax: null, solo: 'p1', pno: '................................'}}, Q: {name: 'Vibes solo', like: 'A', on: {sax: null, vib: 'v1', pno: 'c2'}}, O: {name: 'Tag', ch: 'Cm7 F7|Dm7 G7|Cm7 F13|Bb69|Bb69', on: {drums: 'd', bass: '1', pno: 'x-....x-....x---......x-........x-....x-....x---X---------------X---------------', sax: 'C5:2 Eb5:2 G5:4 F5:4 A4:4|D5:4 F5:4 F5:4 B4:4|C5:2 Eb5:2 G5:4 F5:4 A4:4|/Bb4:16|~:12 -:4'}}}, form: 'A A B A P Q B A O'},
+ {id: 'ginos2am', title: "Two A.M. at Gino's", by: 'Vera Quill', bpm: 68, sw: [8, 0.3], key: 'Cm', rev: 0.8, hum: 0.012, tail: 4,
+  ch: {drums: {i: 'jazz', k: 'drums', g: 0.85, r: 0.25}, bass: {i: 'upright', k: 'bass', g: 1.05, rel: 0.12}, pno: {i: 'piano', k: 'comp', lo: 53, rl: 1, g: 0.5, p: -0.25, r: 0.3, rel: 0.25}, tpt: {i: 'trumpet', k: 'mel', g: 0.8, p: 0.1, r: 0.5}, solo: {i: 'piano', k: 'mel', g: 0.78, p: -0.15, r: 0.4, rel: 0.3}, str: {i: 'strings', k: 'pad', lo: 58, rl: 1, g: 0.5, r: 0.5}},
+  pat: {d: 'i:x...x.x.x...x.x. s:....o.......o... h:....o.......o... k:o...............', b: 'r-----5-r-----a-', c: 'x-------..x-----', 
+   a: '-:4 G4:2 C5:2 /Eb5:6 D5:2|/C5:10 -:2 Bb4:2 C5:2|/D5:6 Eb5:2 F5:4 Ab4:4|/G4:12 -:4|-:4 G4:2 C5:2 /G5:6 F5:2|/Eb5:8 D5:2 C5:2 Ab4:4|/F4:4 Ab4:4 C5:4 Eb5:4|/D5:8 B4:6 -:2',
+   b2: '/Ab5:8 G5:4 Eb5:4|/F5:6 Eb5:2 D5:6 -:2|/G5:8 F5:4 D5:4|/Eb5:6 D5:2 C5:6 -:2|/F5:8 Eb5:4 C5:4|/Eb5:6 C5:2 Ab4:8|/D5:4 F5:4 /Ab5:4 F5:4|/G5:12 -:4',
+   s: 'Eb5:2 G5:2 C6:4 Bb5:2 G5:2 D5:4|Eb5:2 C5:2 G4:4 -:2 C5:2 D5:2 Eb5:2|F5:2 Ab5:2 C6:4 B5:2 Ab5:2 F5:2 D5:2|Eb5:4 D5:4 C5:8|G5:1 Ab5:1 G5:2 Eb5:4 C5:2 Eb5:2 G5:4|C6:4 G5:2 Eb5:2 Ab5:4 Eb5:4|C5:2 Eb5:2 F5:2 Ab5:2 C6:4 Ab5:4|G5:2 F5:2 D5:2 B4:2 G4:8'},
+  sec: {I: {name: 'Intro', ch: 'Cm9|Abmaj7|Dm7b5|G7b9', on: {pno: 'c', bass: 'r---------------'}}, A: {name: 'Head', ch: 'Cm9|Abmaj7|Dm7b5 G7b9|Cm9|Cm9|Abmaj7|Fm9|G7b9', on: {drums: 'd', bass: 'b', pno: 'c', tpt: 'a'}}, B: {name: 'Bridge', ch: 'Fm9|Bb13|Ebmaj9|Cm9|Fm9|Abmaj7|Dm7b5|G7b9', on: {drums: 'd', bass: 'b', pno: 'c', str: '1', tpt: 'b2'}}, P: {name: 'Piano', like: 'A', on: {tpt: null, solo: 's', pno: null, str: '1'}}, O: {name: 'Last call', ch: 'Fm9|G7b9|Cm9|Cm9', on: {bass: 'r---------------', pno: 'x---------------', tpt: '/Ab4:4 C5:4 Eb5:8|/D5:8 B4:8|/C5:16|~:12 -:4'}}}, form: 'I A B P B A O'},
+ {id: 'rosabossa', title: 'Bossa for Rosa', by: 'Trio Cedro', bpm: 124, key: 'Dm', rev: 0.4, hum: 0.006, tail: 3,
+  ch: {drums: {i: 'jazz', k: 'drums', g: 0.94, r: 0.12}, bass: {i: 'upright', k: 'bass', g: 1.05}, gtr: {i: 'nylon', k: 'comp', lo: 52, rl: 1, g: 0.5, p: -0.25, r: 0.15}, flt: {i: 'flute', k: 'mel', g: 0.75, p: 0.15, r: 0.35}, solo: {i: 'nylon', k: 'mel', g: 1, p: 0, r: 0.25}, str: {i: 'strings', k: 'pad', lo: 60, rl: 1, g: 0.42, r: 0.4}},
+  pat: {d: 'k:x.....xxx.....xx x:x..x..x...x..x.. z:xoxoxoxoxoxoxoxo', b: 'r-----5-5-----r-', g: 'x-.x-.x-..x-.x-.x-..x-.x-.x-..x-',
+   a: '/A5:6 G5:2 F5:4 E5:2 D5:2|/E5:10 -:6|/F5:6 E5:2 D5:4 C5:2 Bb4:2|/C#5:10 -:6|/D5:6 E5:2 F5:4 A5:4|/G5:6 F5:2 D5:6 -:2|/Bb4:4 D5:4 F5:4 E5:4|/A4:12 -:4',
+   b2: '/D5:4 F5:4 A5:4 C6:4|/B5:8 G5:4 D5:4|/G5:6 E5:2 C5:4 E5:4|/G5:12 -:4|/C5:4 Eb5:4 G5:4 Bb5:4|/A5:8 F5:4 C5:4|/F5:6 D5:2 Bb4:4 D5:4|/E5:4 G5:4 C#5:4 -:4',
+   s: 'D5:2 F5:2 A5:2 C6:2 A5:2 F5:2 E5:2 D5:2|E5:2 G5:2 Bb5:2 G5:2 E5:4 -:4|D5:2 F5:2 Bb5:2 D6:2 Bb5:2 F5:2 D5:2 Bb4:2|C#5:2 E5:2 G5:2 Bb5:2 A5:4 -:4|F5:1 E5:1 D5:2 A4:2 D5:2 F5:2 A5:2 F5:4|G5:2 Bb5:2 A5:2 G5:2 F5:2 D5:2 Bb4:4|Bb4:2 D5:2 F5:2 A5:2 G5:2 E5:2 C#5:2 E5:2|D5:4 A4:4 D4:8'},
+  sec: {I: {name: 'Intro', ch: 'Dm9|Em7b5 A7b9|Dm9|A7b9', on: {gtr: 'g', drums: 'd', bass: 'b'}}, A: {name: 'Theme', ch: 'Dm9|Em7b5|Bbmaj7|A7b9|Dm9|Gm9|Bbmaj7 A7|Dm9', on: {drums: 'd', bass: 'b', gtr: 'g', flt: 'a'}}, B: {name: 'Bridge', ch: 'Dm7|G13|Cmaj9|Cmaj9|Cm9|F13|Bbmaj7|A7b9', on: {drums: 'd', bass: 'b', gtr: 'g', flt: 'b2', str: '1'}}, S: {name: 'Guitar', like: 'A', on: {flt: null, solo: 's', gtr: null, str: '1'}}, O: {name: 'Outro', ch: 'Gm9|A7b9|Dm9|Dm9', on: {drums: 'd', bass: 'b', gtr: 'g', flt: '/Bb5:8 A5:4 G5:4|/A5:8 E5:4 C#5:4|/D5:16|~:12 -:4'}}}, form: 'I A A B A S B A O'}]},
+
+{id: 'lowgear', freq: 106.5, name: 'Low Gear', genre: 'Lo-fi beats', tag: 'Idle speed', dj: {name: 'June', pitch: 1.2, rate: 0.9},
+ lines: ['Low Gear, one oh six five. No rush.', 'June here. This one is for sitting in the parking lot a little longer.', 'Windows cracked, wipers slow.'],
+ ident: {id: 'id-low', title: 'Station ident', by: 'Low Gear', bpm: 80, sw: [16, 0.22], tail: 3, ch: {drums: {i: 'hop', k: 'drums', g: 0.7}, ep: {i: 'dusty', k: 'comp', lo: 55, rl: 1, g: 0.9, r: 0.2}, bell: {i: 'vib', k: 'mel', g: 0.5, r: 0.3, d: 0.3}}, sec: {A: {ch: 'Dm9|G13', on: {ep: 'x---------------', bell: 'A5:3 C6:3 E6:10|D6:3 B5:3 A5:10', drums: 'k:x......x..x..... s:....x.......x...'}}}, form: 'A'},
+ songs: [
+ {id: 'idlehands', title: 'Idle Hands', by: 'Spare Change', bpm: 82, sw: [16, 0.24], key: 'Dm', rev: 0.4, hum: 0.009, tail: 3,
+  ch: {drums: {i: 'hop', k: 'drums', g: 0.95, r: 0.06, lp: 9000}, bass: {i: 'sub', k: 'bass', lo: 31, g: 0.8, late: 0.012}, ep: {i: 'dusty', k: 'comp', lo: 55, rl: 1, g: 0.85, p: -0.1, r: 0.2, rel: 0.2}, vib: {i: 'vib', k: 'mel', g: 0.5, p: 0.3, r: 0.3, d: 0.25, lp: 4500}, gtr: {i: 'jazzgtr', k: 'mel', g: 0.75, p: 0.15, r: 0.25, late: 0.015}, crk: {i: 'hop', k: 'drums', g: 0.9}},
+  pat: {d: 'k:x......x..x..... s:....x..o.o..x... h:x.x.x.x.x.x.x.xo', d2: 'k:x..x...x..x...x. s:....x..o.o..x..o h:x.x.x.xxx.x.x.x. ', cr: '#:x...............................', b: 'r------r--5-r-a-', e: 'x-----.x--......', e2: 'x-----.x--..x---',
+   g1: '-:4 A4:2 C5:2 E5:3 D5:3 C5:2|/A4:6 G4:2 A4:4 -:4|-:4 G4:2 B4:2 D5:3 C5:3 B4:2|/G4:8 E4:4 -:4|-:4 A4:2 C5:2 E5:3 F5:3 E5:2|/D5:6 B4:2 G4:4 -:4|-:2 E5:2 D5:2 C5:2 B4:4 G4:4|/A4:12 -:4', v1: 'E6:3 C6:3 A5:2 -:8|D6:3 B5:3 A5:2 -:8|B5:3 G5:3 E5:2 -:8|-:8 C6:3 B5:3 G5:2'},
+  sec: {I: {name: 'Intro', ch: 'Dm9|G13|Cmaj9|Am9', on: {ep: 'e', crk: 'cr'}}, A: {name: 'Loop', ch: 'Dm9|G13|Cmaj9|Am9|Dm9|G13|Cmaj9|Am9', on: {ep: 'e', crk: 'cr', drums: 'd', bass: 'b', vib: 'v1'}}, B: {name: 'Guitar', like: 'A', on: {vib: null, gtr: 'g1', drums: 'd2', ep: 'e2'}}, D: {name: 'Turn', ch: 'Fmaj9|Em7|Dm9|G13|Fmaj9|Em7|Ebmaj7|Ebmaj7', on: {ep: 'e2', crk: 'cr', drums: 'd', bass: 'b', vib: 'C6:3 A5:3 G5:10|B5:3 G5:3 D5:10|A5:3 F5:3 E5:10|-:16|C6:3 A5:3 G5:10|D6:3 B5:3 G5:10|Bb5:3 G5:3 D5:10|-:16'}}, O: {name: 'Outro', ch: 'Dm9|G13|Cmaj9|Cmaj9', on: {ep: 'x---------------', crk: 'cr', vib: 'v1'}}}, form: 'I A B D B A B O'},
+ {id: 'cornerstore', title: 'Corner Store', by: 'MC No Vocals', bpm: 90, sw: [16, 0.18], key: 'Gm', rev: 0.3, hum: 0.007,
+  ch: {drums: {i: 'hop', k: 'drums', g: 1, r: 0.05}, bass: {i: 'bass', k: 'bass', lo: 31, g: 1.05}, pno: {i: 'piano', k: 'comp', lo: 58, g: 0.55, p: -0.2, r: 0.12, lp: 3800}, hn: {i: 'brass', k: 'comp', lo: 60, g: 0.5, p: 0.35, r: 0.2, lp: 3500}, flt: {i: 'flute', k: 'mel', g: 0.6, p: 0.2, r: 0.3, d: 0.2}, crk: {i: 'hop', k: 'drums', g: 0.7}, str: {i: 'strings', k: 'pad', lo: 62, g: 0.4, r: 0.3, lp: 3500}},
+  pat: {d: 'k:x..x......xx.... s:....X.......X..o h:x.x.x.x.x.x.x.x.', d2: 'k:x..x..x...xx.... s:....X..o....X..o h:x.xxx.x.x.xxx.x. o:..............x.', cr: '#:x...............................', b: 'r--r--8-..5-7-a-', p: 'x..x..x...x-....', h: '..............x-x---............',
+   f: 'D5:2 F5:2 G5:4 -:2 F5:2 D5:4|C5:2 D5:2 Bb4:4 -:8|Eb5:2 G5:2 Bb5:4 -:2 G5:2 Eb5:4|D5:3 C5:3 A4:6 -:4|D5:2 F5:2 G5:4 -:2 Bb5:2 G5:4|F5:2 D5:2 C5:4 -:8|Eb5:2 D5:2 C5:2 Bb4:2 G4:4 Bb4:4|/A4:4 C5:4 F#5:6 -:2'},
+  sec: {I: {name: 'Intro', ch: 'Gm7|Gm7|Ebmaj7|D7', on: {pno: 'p', crk: 'cr'}}, A: {name: 'Beat', ch: 'Gm7|Gm7|Ebmaj7|D7|Gm7|Gm7|Ebmaj7|D7', on: {drums: 'd', bass: 'b', pno: 'p', hn: 'h', crk: 'cr'}}, F: {name: 'Flute', like: 'A', on: {flt: 'f', hn: null, drums: 'd2'}}, B: {name: 'Hook', ch: 'Cm7|F7|Bbmaj7|Gm7|Cm7|D7|Gm7|Gm7', on: {drums: 'd2', bass: 'b', pno: 'p', hn: 'x--x--x---......', str: '1', crk: 'cr'}}, D: {name: 'Just drums', ch: 'Gm7|Gm7|Ebmaj7|D7', on: {drums: 'd', bass: 'b', crk: 'cr'}}, O: {name: 'Outro', like: 'I', ch: 'Gm7|Gm7|Ebmaj7|Gm7', on: {pno: 'x---------------'}}}, form: 'I A F B D F B A O'},
+ {id: 'raindelay', title: 'Rain Delay', by: 'Spare Change', bpm: 74, sw: [16, 0.26], key: 'Eb', rev: 0.6, hum: 0.01, tail: 3.5,
+  ch: {drums: {i: 'hop', k: 'drums', g: 0.85, r: 0.08, lp: 7000}, bass: {i: 'sub', k: 'bass', lo: 31, g: 0.8, late: 0.012}, gtr: {i: 'jazzgtr', k: 'arp', lo: 55, rl: 1, g: 0.75, p: -0.2, r: 0.25, d: 0.12, leg: 3}, ep: {i: 'dusty', k: 'comp', lo: 55, rl: 1, g: 0.55, p: 0.2, r: 0.25, rel: 0.3}, pno: {i: 'piano', k: 'mel', g: 0.7, r: 0.4, d: 0.2, lp: 3500, rel: 0.3}, crk: {i: 'hop', k: 'drums', g: 1.1}, pad: {i: 'warm', k: 'pad', lo: 60, rl: 1, g: 0.5, r: 0.4}},
+  pat: {d: 'k:x.........x..... x:....x.......x... h:x.x.x.x.x.x.x.x.', d2: 'k:x..x......x..x.. s:....x.......x... h:x.x.x.x.x.x.x.xo', cr: '#:x.......................', b: 'r---------r-5---', a: '0-2-1-3-2-.-1-2-', e: 'x---------------',
+   p1: 'G5:4 F5:2 Eb5:2 Bb4:8|C5:2 Eb5:2 G5:4 F5:8|Ab5:4 G5:2 Eb5:2 C5:8|D5:4 F5:4 Bb4:8|G5:4 Bb5:2 G5:2 Eb5:8|D5:2 Eb5:2 G5:4 C5:8|Ab4:2 C5:2 Eb5:4 G5:4 F5:4|F5:4 D5:4 Bb4:8'},
+  sec: {I: {name: 'Intro', ch: 'Ebmaj9|Cm9|Abmaj9|Bb13', on: {gtr: 'a', crk: '#:x...............................................'}}, A: {name: 'Loop', ch: 'Ebmaj9|Cm9|Abmaj9|Bb13|Ebmaj9|Cm9|Abmaj9|Bb13', on: {gtr: 'a', drums: 'd', bass: 'b', crk: '#:x...............................................', ep: 'e'}}, P: {name: 'Piano', like: 'A', on: {pno: 'p1', drums: 'd2'}}, B: {name: 'Clouds', ch: 'Fm9|Gm7|Abmaj9|Bb13|Fm9|Gm7|Abm6|Abm6', on: {pad: '1', gtr: 'a', bass: 'b', drums: 'd', crk: '#:x...............................................'}}, O: {name: 'Outro', like: 'I', ch: 'Abmaj9|Abm6|Ebmaj9|Ebmaj9', on: {pad: '1', pno: 'C5:4 Eb5:4 G5:8|F5:4 Eb5:4 B4:8|/Bb4:16|~:12 -:4'}}}, form: 'I A P B P A O'}]},
+
+{id: 'foothill', freq: 89.9, name: 'Foothill Public', genre: 'Piano and strings', tag: 'Supported by listeners like you', dj: {name: 'Margaret', pitch: 0.95, rate: 0.82},
+ lines: ['This is Foothill Public Radio, eighty-nine nine. Please, drive gently.', 'Our pledge drive has ended. We raised forty-one dollars.', 'In tonight\'s program: a piano, and some weather.'],
+ ident: {id: 'id-foot', title: 'Station ident', by: 'Foothill Public', bpm: 76, tail: 4, rev: 0.8, ch: {pno: {i: 'piano', k: 'mel', g: 0.9, r: 0.45, rel: 0.6}, str: {i: 'strings', k: 'pad', lo: 55, g: 0.7, r: 0.5}}, sec: {A: {ch: 'F|C', on: {str: '1', pno: 'A4:2 C5:2 F5:4 G5:8|E5:16'}}}, form: 'A'},
+ songs: [
+ {id: 'firstfrost', title: 'First Frost', by: 'M. Alder, piano', bpm: 72, key: 'C', rev: 0.8, hum: 0.013, tail: 5,
+  ch: {left: {i: 'piano', k: 'arp', gtr: 0, lo: 48, g: 0.55, p: -0.25, r: 0.35, leg: 4, rel: 0.5}, bass: {i: 'piano', k: 'bass', lo: 33, g: 0.6, p: -0.3, r: 0.3, rel: 0.6}, right: {i: 'piano', k: 'mel', g: 1, p: 0.15, r: 0.45, leg: 1.2, rel: 0.6}, str: {i: 'strings', k: 'pad', lo: 60, g: 0.42, r: 0.6}},
+  pat: {l: '0-1-2-3-2-1-2-1-', l2: '0-1-2-1-3-2-1-2-', b: 'r---------------',
+   a: '-:4 E5:4 G5:4 C6:4|B5:6 A5:2 G5:8|A5:4 G5:2 E5:2 C5:4 E5:4|/D5:12 -:4|-:4 E5:4 G5:4 C6:4|D6:6 C6:2 B5:4 G5:4|A5:4 C6:4 B5:2 A5:2 G5:4|G5:12 -:4',
+   b2: 'A5:6 G5:2 F5:4 A5:4|G5:6 F5:2 E5:8|F5:4 E5:2 D5:2 C5:4 F5:4|E5:4 D5:4 B4:8|A5:6 B5:2 C6:4 A5:4|/G5:4 E5:4 C6:8|F5:4 A5:4 C6:4 Ab5:4|G5:8 F5:4 D5:4', c: 'E5:4 -:12|D5:4 -:12|C5:4 E5:4 G5:8|F5:4 D5:4 C5:8|C5:16'},
+  sec: {I: {name: 'Opening', ch: 'Cadd9|G/B|Am7|Fmaj7', on: {left: 'l', bass: 'b'}}, A: {name: 'Theme', ch: 'Cadd9|G/B|Am7|Fmaj7|Cadd9|Em7|Fmaj7|G', on: {left: 'l', bass: 'b', right: 'a'}}, B: {name: 'Second theme', ch: 'Fmaj7|C/E|Dm7|G|Fmaj7|C/E|F Fm6|G7', on: {left: 'l2', bass: 'b', right: 'b2', str: '1'}}, D: {name: 'Theme, with strings', like: 'A', on: {str: '1', left: 'l2'}}, O: {name: 'Closing', ch: 'Am7|G/B|Fmaj7|Fm6|C', on: {left: 'l---------------'.replace('l', '0'), bass: 'b', right: 'c', str: '1'}}}, form: 'I A B A B D O'},
+ {id: 'notchair', title: 'Old Notch Air', by: 'Foothill String Band', bpm: 88, meter: 3, key: 'G', rev: 0.75, hum: 0.01, tail: 4.5,
+  ch: {harp: {i: 'harp', k: 'arp', lo: 55, g: 0.6, p: -0.3, r: 0.35, leg: 5}, bass: {i: 'upright', k: 'bass', g: 0.75, r: 0.2}, fid: {i: 'fiddle', k: 'mel', g: 0.78, r: 0.5}, harm: {i: 'fiddle', k: 'harm', g: 0.34, p: 0.35, r: 0.5}, str: {i: 'strings', k: 'pad', lo: 55, g: 0.6, r: 0.5}, flt: {i: 'flute', k: 'mel', g: 0.62, p: 0.2, r: 0.5}},
+  pat: {h: '0-1-2-3-2-1-', b: 'r-----------', a: 'D5:6 E5:2 D5:4|B4:4 G4:4 A4:4|/B4:8 D5:4|/E5:10 -:2|D5:6 E5:2 G5:4|/F#5:4 E5:4 D5:4|/B4:6 A4:2 G4:4|/A4:10 -:2|D5:6 E5:2 D5:4|B4:4 G4:4 A4:4|/B4:4 D5:4 G5:4|/E5:10 -:2|G5:4 F#5:4 E5:4|D5:4 B4:4 A4:4|/G4:12|~:10 -:2',
+   b2: '/B5:8 A5:4|G5:4 E5:4 G5:4|/A5:8 F#5:4|/D5:10 -:2|/G5:8 F#5:4|E5:4 C5:4 E5:4|/D5:8 B4:4|/A4:10 -:2|/B5:8 A5:4|G5:4 E5:4 G5:4|/A5:6 B5:2 A5:4|/F#5:10 -:2|G5:4 E5:4 C5:4|D5:4 B4:4 A4:4|/G4:12|~:10 -:2'},
+  sec: {I: {name: 'Opening', ch: 'G|C|G|D', on: {harp: 'h', str: '1'}}, A: {name: 'Air', ch: 'G|Em|G|C|G|D|G|D|G|Em|G|C|C|D|G|G', on: {harp: 'h', bass: 'b', fid: 'a'}}, B: {name: 'High part', ch: 'Em|C|D|G|Em|C|G|D|Em|C|D|D|C|D|G|G', on: {harp: 'h', bass: 'b', str: '1', fid: 'b2', harm: 'fid'}}, F: {name: 'Air, on flute', like: 'A', on: {fid: null, flt: 'a', str: '1'}}, O: {name: 'Closing', ch: 'C|Cm6|G|G', on: {harp: '0-1-2-3-2-1-', str: '1', fid: '/E5:8 G5:4|/Eb5:8 C5:4|/D5:12|~:10 -:2'}}}, form: 'I A B F B O'},
+ {id: 'fieldnotes', title: 'Field Notes', by: 'The County Percussion Ensemble', bpm: 116, key: 'D', rev: 0.6, hum: 0.004, tail: 4, echo: 0.5,
+  ch: {m1: {i: 'marimba', k: 'mel', g: 0.75, p: -0.5, r: 0.25}, m2: {i: 'marimba', k: 'mel', g: 0.65, p: 0.5, r: 0.25}, vib: {i: 'vib', k: 'mel', g: 0.55, r: 0.4, d: 0.2}, pno: {i: 'piano', k: 'comp', lo: 50, g: 0.42, r: 0.3, rel: 0.4}, str: {i: 'strings', k: 'pad', lo: 57, g: 0.75, r: 0.45}, bass: {i: 'bass', k: 'bass', lo: 33, g: 0.7, r: 0.1}, sh: {i: 'jazz', k: 'drums', g: 0.45, p: 0.2}},
+  pat: {a: 'D4:2 A4:1 F#4:1 A4:2 D5:2 A4:1 F#4:1 A4:2 E4:2 A4:2|D4:2 B4:1 F#4:1 B4:2 D5:2 B4:1 F#4:1 B4:2 E4:2 B4:2|D4:2 B4:1 G4:1 B4:2 D5:2 B4:1 G4:1 B4:2 E4:2 B4:2|C#4:2 A4:1 E4:1 A4:2 C#5:2 A4:1 E4:1 A4:2 E4:2 A4:2',
+   b: 'F#5:3 D5:3 A4:3 F#5:3 D5:2 A4:2|F#5:3 D5:3 B4:3 F#5:3 D5:2 B4:2|G5:3 D5:3 B4:3 G5:3 D5:2 B4:2|E5:3 C#5:3 A4:3 E5:3 C#5:2 A4:2', v: 'A5:8 F#5:8|B5:8 D5:8|G5:8 D6:8|C#6:8 E5:8', v2: 'D6:4 A5:4 F#5:8|D6:4 B5:4 F#5:8|B5:4 G5:4 D5:8|E5:4 A5:4 C#6:8',
+   g: 'G4:2 B4:1 D5:1 G5:2 D5:2 B4:1 D5:1 G4:2 B4:2 D5:2|A4:2 C#5:1 E5:1 A5:2 E5:2 C#5:1 E5:1 A4:2 C#5:2 E5:2|B4:2 D5:1 F#5:1 B5:2 F#5:2 D5:1 F#5:1 B4:2 D5:2 F#5:2|A4:2 D5:1 F#5:1 A5:2 F#5:2 D5:1 F#5:1 A4:2 D5:2 F#5:2'},
+  sec: {A: {name: 'One pattern', ch: 'D|Bm|G|A', on: {m1: 'a'}}, B: {name: 'Two against three', ch: 'D|Bm|G|A', on: {m1: 'a', m2: 'b'}}, C: {name: 'Open', ch: 'D|Bm|G|A|D|Bm|G|A', on: {m1: 'a', m2: 'b', vib: 'v', bass: 'r-------r-------', str: '1'}}, D: {name: 'Turning', ch: 'G|A|Bm|D/F#|G|A|Bm|D/F#', on: {m1: 'g', vib: 'B5:8 D6:8|C#6:8 E6:8|D6:8 F#6:8|A5:8 F#6:8', bass: 'r---r---r---r---', str: '1', pno: 'x---x---x---x---', sh: 'z:x.xxx.xxx.xxx.xx k:o.......o.......'}}, E: {name: 'Everyone', like: 'C', on: {vib: 'v2', pno: 'x---x---x---x---', bass: 'r---r---r---r---', sh: 'z:x.xxx.xxx.xxx.xx k:o.......o.......'}}, O: {name: 'Last line', ch: 'D|Bm|G|D', on: {m1: 'D4:2 A4:1 F#4:1 A4:2 D5:2 A4:1 F#4:1 A4:2 E4:2 A4:2|D4:2 B4:1 F#4:1 B4:2 D5:2 B4:1 F#4:1 B4:2 E4:2 B4:2|D4:2 B4:1 G4:1 B4:2 D5:2 B4:1 G4:1 B4:2 E4:2 B4:2|D5:16', str: '1'}}}, form: 'A B C D C D E D E O'}]}
+];
+/* ---------- the radio ---------- */
+// The car radio (2026-12-23): six stations of original music, composed for the game and played by its own synthesized
+// band, so it needs no internet and no audio files. The band is 373 (instruments, song compiler, RadioPlayer) and the
+// stations and songs are 374 (R_STATIONS); both are copies of radio-lab/src, so change them there first.
+// A tap of B (action 'radio') tunes to the next station, past the last one is off, and holding it switches the radio
+// off. A station is always on the air: the clock says which song it is on and where in it, so tuning in lands you part
+// way through one, and coming back to it later finds it further along. Between songs comes the station's jingle, with a
+// line from its host (the browser's own voice; Settings > Radio > Hosts). The station you were on is remembered
+// (SETTINGS.radioSt, -1 off) and comes back on at the next drive.
+delete SETTINGS.radioList;   // (the list of internet stations the first version of the radio kept)
+const RADIO = {ac: null, p: null, vol: null, st: -1, song: null, holdT: 0, held: false, preview: -1, dj: null};
+const radioVol = () => (SETTINGS.radioVol ?? 50) / 100;
+const radioName = s => `${s.name} ${s.freq}`;
+const radioSt = () => R_STATIONS[SETTINGS.radioSt] ? SETTINGS.radioSt : -1;
+// What a station is playing right now, and how far into it: its songs in turn, each after a jingle, round and round
+const radioShow = s => s.show || (s.show = s.songs.flatMap(x => [s.ident, x]));
+function radioOnAir(s) {
+  const L = radioShow(s), total = L.reduce((a, x) => a + rCompile(x).len, 0);
+  let t = (Date.now() / 1000 + s.freq * 37) % total;
+  for (let i = 0; i < L.length; i++) { const n = rCompile(L[i]).len; if (t < n) return {i, song: L[i], t}; t -= n; }
+  return {i: 0, song: L[0], t: 0};
+}
+// Its own audio context, made at the first listen and suspended whenever the radio is not heard
+function radioInit() {
+  if (RADIO.ac) return true;
+  const Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return false;
+  const c = RADIO.ac = new Ctx(), lim = c.createDynamicsCompressor();
+  lim.threshold.value = -3; lim.ratio.value = 20; lim.attack.value = 0.002;
+  RADIO.vol = c.createGain(); RADIO.vol.gain.value = 0;
+  RADIO.vol.connect(lim); lim.connect(c.destination);
+  RADIO.p = new RadioPlayer(c, RADIO.vol);
+  return true;
+}
+// The B key during a drive
 function radioTune(step) {
-  const L = radioList();
-  if (!L.length) { log('No stations: add some in Settings, Radio.'); return; }
-  let i = SETTINGS.radioSt ?? -1;
-  i = i < 0 ? (step > 0 ? 0 : L.length - 1) : i + step;
-  if (i >= L.length || i < 0) i = -1;   // past the last station: off
+  let i = radioSt();
+  i = i < 0 ? (step > 0 ? 0 : R_STATIONS.length - 1) : i + step;
+  if (i >= R_STATIONS.length || i < 0) i = -1;   // past the last station: off
   SETTINGS.radioSt = i; saveSettings();
   sfx('switch');
-  radioAnnounce();
+  if (i < 0) log('Radio off.');
+  else {
+    const s = R_STATIONS[i], a = radioOnAir(s);
+    log(`Radio: ${radioName(s)} (${s.genre})${a.song === s.ident ? '' : `, playing "${a.song.title}" by ${a.song.by}`}. Tap {k:radio} for the next, hold it to switch off.`, 'ok');
+  }
   radioStep();
 }
-function radioOff() { if ((SETTINGS.radioSt ?? -1) < 0) return; SETTINGS.radioSt = -1; saveSettings(); sfx('switch'); log('Radio off.'); radioStep(); }
-function radioAnnounce() {
-  const L = radioList(), i = SETTINGS.radioSt ?? -1;
-  if (i < 0 || !L[i]) { log('Radio off.'); return; }
-  log(`Radio ${i + 1}/${L.length}: ${L[i].n}${L[i].g ? ' (' + L[i].g + ')' : ''}. Tap {k:radio} for the next, hold it to switch off.`, 'ok');
-}
+function radioOff() { if (radioSt() < 0) return; SETTINGS.radioSt = -1; saveSettings(); sfx('switch'); log('Radio off.'); radioStep(); }
 function radioKeyDown() {
   RADIO.held = true; RADIO.holdUsed = false;
   clearTimeout(RADIO.holdT);
@@ -40256,96 +40908,64 @@ function radioLevel() {
   if (WK.on) return 0.2;
   return VIEW === 'cockpit' ? 1 : 0.7;
 }
-// Run four times a second on its own clock (the frame loop stops in menus): start, stop and level the stream
+// The host's line over the jingle. Cutscenes speak through the same browser voice, so never cut one of those off
+function radioSpeak(s, lv) {
+  if (SETTINGS.radioDj === 'off' || !window.speechSynthesis || INTRO || speechSynthesis.speaking) return;
+  try {
+    const u = new SpeechSynthesisUtterance(s.lines[Math.floor(Math.random() * s.lines.length)]);
+    u.pitch = s.dj.pitch; u.rate = s.dj.rate; u.volume = clamp(1.6 * radioVol() * SETTINGS.volume / 100 * lv, 0, 1);
+    u.onend = u.onerror = () => { if (RADIO.dj === u) RADIO.dj = null; };
+    RADIO.dj = u; speechSynthesis.speak(u);
+  } catch (e) { RADIO.dj = null; }
+}
+function radioHush() { if (RADIO.dj && !INTRO) speechSynthesis.cancel(); RADIO.dj = null; }
+// Run ten times a second on its own clock (the frame loop stops in menus): start, stop, feed and level the music
 function radioStep() {
-  let url = null, lv = 0;
-  if (RADIO.preview && !$('settings').hidden) { url = RADIO.preview; lv = 1; }
-  else {
-    RADIO.preview = null;
-    const L = radioList(), i = SETTINGS.radioSt ?? -1;
-    lv = radioLevel();
-    if (i >= 0 && L[i] && lv > 0) url = L[i].u;
+  let st = -1, lv = 0;
+  if (RADIO.preview >= 0 && !$('settings').hidden) { st = RADIO.preview; lv = 1; }
+  else { RADIO.preview = -1; lv = radioLevel(); if (lv > 0) st = radioSt(); }
+  if (st < 0) {
+    if (RADIO.st < 0) return;
+    RADIO.st = -1; RADIO.song = null; radioHush();
+    RADIO.p.stop(0.08);
+    clearTimeout(RADIO.sleepT); RADIO.sleepT = setTimeout(() => { if (RADIO.st < 0) RADIO.ac.suspend(); }, 400);
+    return;
   }
-  if (url && !radioUrlOk(url)) url = null;
-  const a = url || RADIO.el ? radioEl() : null;
-  if (!a) return;
-  if (url !== RADIO.url) {
-    RADIO.url = url;
-    if (url) { a.src = url; a.play().catch(() => {}); }
-    else { a.pause(); a.removeAttribute('src'); a.load(); }
-  } else if (url && a.paused && !a.error) a.play().catch(() => {});
-  // a stream sits around 0.2-0.3 RMS at full volume, far louder than the game: 0.55 of it puts the music under the engine
-  a.volume = clamp(0.55 * radioVol() * (SETTINGS.volume / 100) * lv, 0, 1);
+  if (!radioInit()) return;
+  const c = RADIO.ac, p = RADIO.p, s = R_STATIONS[st];
+  if (c.state !== 'running') { c.resume().catch(() => {}); if (RADIO.st === st) return; }
+  if (st !== RADIO.st) { RADIO.st = st; RADIO.song = null; radioHush(); p.stop(); }
+  if (c.state !== 'running') return;
+  // the songs run about 0.11-0.17 RMS; at the default volumes this puts them at about 0.06, under the engine
+  RADIO.vol.gain.setTargetAtTime(radioVol() * (SETTINGS.volume / 100) * lv, c.currentTime, 0.05);
+  if (RADIO.song && p.pos <= p.comp.len) { p.tick(); return; }
+  // Something new to play: what is on the air, or after a song that just ended the next thing in the show
+  let a = radioOnAir(s);
+  if (RADIO.song) {
+    const L = radioShow(s), next = (RADIO.at + 1) % L.length;
+    if (a.i !== next || a.t < 3) a = {i: next, song: L[next], t: 0};
+  }
+  if (!p.ready(a.song, a.t)) return;   // (its first sounds are rendered on another thread; a moment of silence, no dropped frames)
+  RADIO.at = a.i; RADIO.song = a.song;
+  p.play(a.song, a.t);
+  if (a.song === s.ident && a.t < 2) radioSpeak(s, lv);
 }
-setInterval(radioStep, 250);
+setInterval(radioStep, 100);
 
-// Settings > Radio (its tab in 290 draws the volume row, then these): the station list (listen, move up, remove) and a
-// search of the Radio Browser directory
-const radEsc = s => String(s || '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
+// Settings > Radio (its tab in 290 draws the volume and hosts rows, then this): the stations, each with a Listen button
 function radioGroups() {
-  const L = radioList(), on = SETTINGS.radioSt ?? -1;
-  const st = (s, i, btns) => `<div class="rad-st${i === on ? ' on' : ''}"><b>${i < 0 ? '' : i + 1}</b><div><span>${radEsc(s.n)}</span><small>${radEsc(s.g)}</small></div>${btns}</div>`;
-  const hear = (u, i, act) => setButton(`data-rad="${act}:${i}"`, RADIO.preview === u ? 'Stop' : 'Listen', RADIO.preview === u ? ' on' : '');
-  const art = window.claude && typeof window.claude.use === 'function';
-  return (art ? `<p class="set-note" style="color:var(--bad)">The radio needs the internet, which this page blocks. Play at <a href="${PLAY_URL}" target="_blank" rel="noopener">${PLAY_URL}</a> to listen.</p>` : '') +
-    setGroup('Your stations', `<p class="set-note">${kt('{k:radio} steps through them in this order, then off. The one playing is marked.')}</p><div class="rad-list">` +
-      (L.map((s, i) => st(s, i, hear(s.u, i, 'listen') + setButton(`data-rad="up:${i}"${i ? '' : ' disabled'}`, 'Up') + setButton(`data-rad="del:${i}"`, 'Remove'))).join('') || '<p class="set-note">No stations yet: find some below.</p>') + '</div>',
-      setButton('data-rad="reset"', 'Reset')) +
-    setGroup('Find a station', '<p class="set-note">Thousands of stations from around the world, by name, genre or place (from radio-browser.info, a free directory). Listen before you add one: not every station plays.</p>' +
-      `<form class="rad-find" id="radFind"><input type="text" id="radQ" placeholder="jazz, country, Tokyo, BBC…" value="${radEsc(RADIO.q)}" maxlength="60" autocomplete="off"><button type="submit" class="set-btn">${RADIO.busy ? 'Searching…' : 'Search'}</button></form>` +
-      (RADIO.err ? `<p class="set-note" style="color:var(--bad)">${radEsc(RADIO.err)}</p>` : '') +
-      (RADIO.results ? '<div class="rad-list">' + (RADIO.results.map((s, i) => { const have = L.some(x => x.u === s.u);
-        return st(s, -1, hear(s.u, i, 'hear') + setButton(`data-rad="add:${i}"${have ? ' disabled' : ''}`, have ? 'Added' : 'Add')); }).join('') || '<p class="set-note">Nothing found that plays here.</p>') + '</div>' : ''));
-}
-function radioRenderSettings() { if (!$('settings').hidden && SET_TAB === 'radio') { const y = $('setRows').scrollTop; renderSettings(); $('setRows').scrollTop = y; } }
-// A change to the list: make it the player's own copy first, and keep the station that is on the same one
-function radioEdit(fn) {
-  const L = radioList().map(s => Object.assign({}, s)), cur = L[SETTINGS.radioSt ?? -1];
-  fn(L);
-  SETTINGS.radioList = L;
-  SETTINGS.radioSt = cur ? L.indexOf(cur) : -1;
-  saveSettings(); radioRenderSettings();
-}
-async function radioSearch(q) {
-  q = q.trim(); RADIO.q = q; if (!q) return;
-  RADIO.busy = true; RADIO.err = ''; radioRenderSettings();
-  const qs = 'limit=40&hidebroken=true&order=clickcount&reverse=true';
-  let found = null;
-  for (const host of RADIO_HOSTS) {
-    try {
-      // by name and by tag (genre), together
-      const get = p => fetch(`https://${host}/json/stations/search?${p}=${encodeURIComponent(q)}&${qs}`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
-      const [a, b] = await Promise.all([get('name'), get('tag')]);
-      found = [...a, ...b]; break;
-    } catch (e) {}
-  }
-  RADIO.busy = false;
-  if (!found) { RADIO.err = "Couldn't reach the station directory. Check your connection and try again."; RADIO.results = null; radioRenderSettings(); return; }
-  const seen = new Set();
-  RADIO.results = found.filter(s => {
-    const u = s.url_resolved || s.url;
-    if (!radioUrlOk(u) || /\.m3u8|\.pls|\.m3u(\?|$)/i.test(u) || !/^(MP3|AAC|AAC\+|OGG)$/i.test(s.codec || '') || seen.has(u)) return false;
-    seen.add(u); return true;
-  }).sort((x, y) => (y.clickcount || 0) - (x.clickcount || 0)).slice(0, 25).map(s => ({
-    n: String(s.name || 'Station').trim().slice(0, 60),
-    g: [s.country, String(s.tags || '').split(',').slice(0, 3).join(', '), s.bitrate ? s.bitrate + ' kbps' : ''].filter(Boolean).join(' · ').slice(0, 90),
-    u: s.url_resolved || s.url
-  }));
-  radioRenderSettings();
+  const on = radioSt();
+  return setGroup('Stations', `<p class="set-note">${kt('{k:radio} steps through them in this order, then off. The one your car is tuned to is marked.')}</p><div class="rad-list">` +
+    R_STATIONS.map((s, i) => `<div class="rad-st${i === on ? ' on' : ''}"><b>${s.freq}</b><div><span>${s.name}</span><small>${s.genre}. ${s.tag}. Your host: ${s.dj.name}.</small></div>` +
+      setButton(`data-rad="${i}"`, RADIO.preview === i ? 'Stop' : 'Listen', RADIO.preview === i ? ' on' : '') + '</div>').join('') + '</div>');
 }
 $('settings').addEventListener('click', e => {
   const b = e.target.closest('[data-rad]'); if (!b) return;
-  const [act, n] = b.dataset.rad.split(':'), i = Number(n), L = radioList();
-  const listen = u => { initAudio(); RADIO.preview = RADIO.preview === u ? null : u; radioStep(); radioRenderSettings(); };
-  if (act === 'listen' && L[i]) listen(L[i].u);
-  else if (act === 'hear' && RADIO.results && RADIO.results[i]) listen(RADIO.results[i].u);
-  else if (act === 'add' && RADIO.results && RADIO.results[i]) radioEdit(L2 => L2.push(Object.assign({}, RADIO.results[i])));
-  else if (act === 'del') radioEdit(L2 => L2.splice(i, 1));
-  else if (act === 'up' && i > 0) radioEdit(L2 => L2.splice(i - 1, 0, L2.splice(i, 1)[0]));
-  else if (act === 'reset') { const cur = L[SETTINGS.radioSt ?? -1]; delete SETTINGS.radioList; const j = cur ? RADIO_PRESETS.findIndex(s => s.u === cur.u) : -1; SETTINGS.radioSt = j; saveSettings(); radioRenderSettings(); }
+  const i = Number(b.dataset.rad);
+  RADIO.preview = RADIO.preview === i ? -1 : i;
+  radioStep();
+  const y = $('setRows').scrollTop; renderSettings(); $('setRows').scrollTop = y;
 });
-$('settings').addEventListener('submit', e => { if (e.target.id !== 'radFind') return; e.preventDefault(); radioSearch($('radQ').value); });
-$('settings').addEventListener('input', e => { if (e.target.id === 'radQ') RADIO.q = e.target.value; });
 /* ---------- Online play: drive together, peer to peer ---------- */
 // No server of our own. One player hosts a room and gets a four-letter code; friends type it in to join. The browsers
 // find each other through PeerJS's free public broker (a WebSocket that only passes the connection offers along, by
@@ -41657,8 +42277,8 @@ function makeField(ev, me) {
 // Where an AI car is in the world, and which way it faces
 function aiPose(ai) {
   if (RX.kind === 'strip') return {x: ai.u, y: ai.lat, h: 0, dx: 1, dy: 0};
-  const p = roadside(((ai.u % RX.L) + RX.L) % RX.L, ai.lat);
-  return {x: p.x, y: p.y, h: Math.atan2(p.dy, p.dx) + (ai.yaw || 0), dx: p.dx, dy: p.dy};
+  const p = routePose(((ai.u % RX.L) + RX.L) % RX.L, ai.lat);   // (smoothed over the road's joints: 145)
+  return {x: p.x, y: p.y, h: Math.atan2(p.dy, p.dx) + (ai.nose || 0) + (ai.yaw || 0), dx: p.dx, dy: p.dy};
 }
 function startEvent(i) {
   EVT = i;
@@ -41934,8 +42554,11 @@ function aiLane(ai, dt) {
     }
     ai.latT = best.c;
   }
-  ai.lat = approach(ai.lat, ai.latT, (1.2 + ai.v * 0.06) * dt);
-  ai.lat = clamp(ai.lat, -half - 0.6, half + 0.6);
+  // easing across: the sideways speed builds and dies away, and the nose points the way the car is really going
+  const most = Math.min(1.2 + ai.v * 0.06, 0.5 + ai.v * 0.35);
+  ai.latV = approach(ai.latV || 0, clamp((ai.latT - ai.lat) * 1.8, -most, most), (3 + ai.v * 0.1) * dt);
+  ai.lat = clamp(ai.lat + ai.latV * dt, -half - 0.6, half + 0.6);
+  ai.nose = (ai.nose || 0) + (Math.atan2(ai.latV, Math.max(ai.v, 4)) - (ai.nose || 0)) * Math.min(1, dt * 12);   // (eased: a rock can stop it dead)
 }
 // Racers knocking each other: overlapping footprints along the road are pushed apart, sideways if they are mostly side
 // by side, else the one behind is held back and loses its extra speed (from eventTick, after every racer has moved)
@@ -41946,7 +42569,7 @@ function aiHitEachOther() {
     const penU = (dp.L + dq.L) / 2 - Math.abs(du), penL = dp.w + dq.w - Math.abs(dl);
     if (penU <= 0 || penL <= 0) continue;
     if (penL < penU * 0.5) {   // side by side: shoved apart, a little speed lost to the scrape
-      const s = dl >= 0 ? 1 : -1; p.lat -= s * penL / 2; q.lat += s * penL / 2; p.lv = -s * 0.8; q.lv = s * 0.8; p.v *= 0.99; q.v *= 0.99;
+      const s = dl >= 0 ? 1 : -1; p.lat -= s * penL / 2; q.lat += s * penL / 2; if (p.latV * s > 0) p.latV = 0; if (q.latV * s < 0) q.latV = 0; p.lv = -s * 0.8; q.lv = s * 0.8; p.v *= 0.99; q.v *= 0.99;
     } else {   // nose to tail: the one behind drops back and gives up its extra speed, the one in front is nudged on
       const [back, front] = du >= 0 ? [p, q] : [q, p];
       back.u -= penU; const dv = Math.max(0, back.v - front.v); back.v -= dv * 0.7; front.v += dv * 0.25;
