@@ -743,7 +743,7 @@ function trafficWreck(t, vx, vy, spin) {
   t.wreck = {vx, vy, spin, t: 5.5}; t.hit = 2; t.blinkT = 0;
 }
 function trafficPose(t) {
-  const p = roadside(((t.u % ROUTE_LEN) + ROUTE_LEN) % ROUTE_LEN, t.lat), h0 = Math.atan2(p.dy, p.dx);
+  const p = routePose(((t.u % ROUTE_LEN) + ROUTE_LEN) % ROUTE_LEN, t.lat), h0 = Math.atan2(p.dy, p.dx);
   t.x = p.x; t.y = p.y; t.h = (t.dir < 0 ? h0 + Math.PI : h0) + t.dir * Math.atan2(t.latV, Math.max(t.v, 3));
   t.hx = p.dx; t.hy = p.dy;
 }
@@ -820,7 +820,7 @@ function trafficStep(dt) {
       if (Math.abs(wrapGap(ai.u - t.u, L)) < 4.2 && Math.abs(ai.lat - t.lat) < 1.95) {
         const p = aiPose(ai), rel = Math.abs(ai.v - t.dir * t.v);
         trafficWreck(t, p.dx * (t.dir * t.v + rel * 0.5), p.dy * (t.dir * t.v + rel * 0.5), (Math.random() < 0.5 ? -1 : 1) * (1 + rel * 0.1));
-        ai.v = Math.max(2, ai.v - rel * 0.55); ai.wob = 1.3;
+        ai.v = Math.max(2, ai.v - rel * 0.55); if (!(ai.wob > 0)) ai.wob = 1.3;
         if (Math.hypot(t.x - S.x, t.y - S.y) < 120) sfx('clunk');
         break;
       }
@@ -865,11 +865,12 @@ function nightAi(ai, v, dt) {
     }
   }
   const maxV = 3 + v * 0.2, want = clamp((ai.latT - ai.lat) * 2.6, -maxV, maxV);
-  ai.latV = approach(ai.latV || 0, v > 1 ? want : 0, 15 * dt);
+  ai.latV = approach(ai.latV || 0, v > 1 ? want : 0, 11 * dt);
   ai.lat = approach(ai.lat + ai.latV * dt, clamp(ai.lat + ai.latV * dt, -lim, lim), 6 * dt);   // (squeezed in firmly but not instantly at a ramp)
   ai.wob = Math.max(0, (ai.wob || 0) - dt);
   // Nose into the swerve; a knock sets it wobbling for a moment
-  ai.yaw = Math.atan2(ai.latV, Math.max(v, 5)) + (ai.wob > 0 ? Math.sin(ai.wob * 13) * 0.25 * ai.wob : 0);
+  ai.nose = (ai.nose || 0) + (Math.atan2(ai.latV, Math.max(v, 5)) - (ai.nose || 0)) * Math.min(1, dt * 12);
+  ai.yaw = ai.wob > 0 ? Math.sin((1.3 - ai.wob) * 9) * 0.22 * ai.wob : 0;
 }
 // The racers stay in the fight: a racer far ahead of you eases off a little, one far behind finds a little more
 function nightBand(ai) {

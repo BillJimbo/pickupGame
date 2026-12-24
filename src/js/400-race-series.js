@@ -283,8 +283,8 @@ function makeField(ev, me) {
 // Where an AI car is in the world, and which way it faces
 function aiPose(ai) {
   if (RX.kind === 'strip') return {x: ai.u, y: ai.lat, h: 0, dx: 1, dy: 0};
-  const p = roadside(((ai.u % RX.L) + RX.L) % RX.L, ai.lat);
-  return {x: p.x, y: p.y, h: Math.atan2(p.dy, p.dx) + (ai.yaw || 0), dx: p.dx, dy: p.dy};
+  const p = routePose(((ai.u % RX.L) + RX.L) % RX.L, ai.lat);   // (smoothed over the road's joints: 145)
+  return {x: p.x, y: p.y, h: Math.atan2(p.dy, p.dx) + (ai.nose || 0) + (ai.yaw || 0), dx: p.dx, dy: p.dy};
 }
 function startEvent(i) {
   EVT = i;
@@ -560,8 +560,11 @@ function aiLane(ai, dt) {
     }
     ai.latT = best.c;
   }
-  ai.lat = approach(ai.lat, ai.latT, (1.2 + ai.v * 0.06) * dt);
-  ai.lat = clamp(ai.lat, -half - 0.6, half + 0.6);
+  // easing across: the sideways speed builds and dies away, and the nose points the way the car is really going
+  const most = Math.min(1.2 + ai.v * 0.06, 0.5 + ai.v * 0.35);
+  ai.latV = approach(ai.latV || 0, clamp((ai.latT - ai.lat) * 1.8, -most, most), (3 + ai.v * 0.1) * dt);
+  ai.lat = clamp(ai.lat + ai.latV * dt, -half - 0.6, half + 0.6);
+  ai.nose = Math.atan2(ai.latV, Math.max(ai.v, 4));
 }
 // Racers knocking each other: overlapping footprints along the road are pushed apart, sideways if they are mostly side
 // by side, else the one behind is held back and loses its extra speed (from eventTick, after every racer has moved)
@@ -572,7 +575,7 @@ function aiHitEachOther() {
     const penU = (dp.L + dq.L) / 2 - Math.abs(du), penL = dp.w + dq.w - Math.abs(dl);
     if (penU <= 0 || penL <= 0) continue;
     if (penL < penU * 0.5) {   // side by side: shoved apart, a little speed lost to the scrape
-      const s = dl >= 0 ? 1 : -1; p.lat -= s * penL / 2; q.lat += s * penL / 2; p.lv = -s * 0.8; q.lv = s * 0.8; p.v *= 0.99; q.v *= 0.99;
+      const s = dl >= 0 ? 1 : -1; p.lat -= s * penL / 2; q.lat += s * penL / 2; if (p.latV * s > 0) p.latV = 0; if (q.latV * s < 0) q.latV = 0; p.lv = -s * 0.8; q.lv = s * 0.8; p.v *= 0.99; q.v *= 0.99;
     } else {   // nose to tail: the one behind drops back and gives up its extra speed, the one in front is nudged on
       const [back, front] = du >= 0 ? [p, q] : [q, p];
       back.u -= penU; const dv = Math.max(0, back.v - front.v); back.v -= dv * 0.7; front.v += dv * 0.25;
