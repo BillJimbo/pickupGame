@@ -125,7 +125,8 @@ function offWoods() {
 /* What stands on the trail: made on first use, after each setMap */
 const OFF_BARK = [104, 72, 54];
 function offData() {
-  if (OFF_D) return OFF_D;
+  if (LOC && LOC.offD) return LOC.offD;   // (in the open world each trail keeps its own)
+  if (OFF_D && !LOC) return OFF_D;
   const K = MAP_KIND, Q = OFFROAD[K], H = Q.H || offHeights(K), L = ROUTE_LEN, W = Q.rw, rnd = seeded(9100 + K.charCodeAt(0) * 7), low = LOWG();
   const objs = [], stakes = [], water = [], grid = new Map(), road = [];
   const obj = (x, y, reach, R = 4) => { const o = {x, y, reach, R, polys: []}; objs.push(o); return o.polys; };
@@ -285,18 +286,19 @@ function offData() {
     for (let i = 0; i < 4; i++) { offCone(D, ...at(i, 0).slice(0, 2), at(i, 0)[2], t, 0.17, 0.12, 5, 0, [110, 86, 62], 1, ...at(i, 1).slice(0, 2)); for (let k = 0; k < 6; k++) { beam(at(i, k / 6), at((i + 1) % 4, k / 6), 0.1); beam(at(i, k / 6), at((i + 1) % 4, (k + 1) / 6), 0.07); } solid(...at(i, 0).slice(0, 2), 0.35, 15, 'Into the derrick!'); }
     offBox(D, {x: q.x, y: q.y, hx: 1, hy: 0}, -1.3, 1.3, -1.3, 1.3, t, t + 1, [122, 94, 68]);
   }
-  OFF_D = {objs, stakes, water, grid, road: road.sort((a, b) => a.u - b.u)};
-  return OFF_D;
+  const D = {objs, stakes, water, grid, road: road.sort((a, b) => a.u - b.u)};
+  if (LOC) LOC.offD = D; else OFF_D = D;
+  return D;
 }
 
 /* What the surface does to the car */
 // Grip there, as a share of the plain track's, and extra drag (m/s/s at rest, and per m/s)
-const OFF_FEEL = {'': [1.1, -0.7, 0], mud: [0.88, -0.6, 0.32], ice: [0.42, -1, 0], drift: [1, 0, 0.35], soft: [0.95, -0.6, 0.24], corduroy: [1, -0.6, 0], planks: [1, -0.8, 0], rock: [1.35, -0.7, 0], whoops: [1.1, -0.7, 0], jump: [1.1, -0.7, 0], wade: [1.25, -0.5, 0]};   // ('' the plain track, packed down by everyone before you). The bogs drag with speed, not at a crawl, so a two-wheel-drive car can always work its way out
+const OFF_FEEL = {'': [1.1, -0.7, 0], mud: [0.88, -0.6, 0.32], ice: [0.42, -1, 0], drift: [1, -0.6, 0.42], soft: [0.95, -0.6, 0.24], corduroy: [1, -0.6, 0], planks: [1, -0.8, 0], rock: [1.35, -0.7, 0], whoops: [1.1, -0.7, 0], jump: [1.1, -0.7, 0], wade: [1.25, -0.5, 0]};   // ('' the plain track, packed down by everyone before you). The bogs drag with speed, not at a crawl, so a two-wheel-drive car can always work its way out
 const OFF_TOLD = {mud: 'Mud hole. Keep it rolling in a low gear, and don\'t stop in the middle.', ice: 'Ice! Off the pedals, small movements.', drift: 'A drift across the road. Carry some speed into it.', soft: 'Soft sand. Keep your foot in it.', planks: 'A plank bridge. Line it up: it is only as wide as it looks.', corduroy: 'A log road. It will shake.', wade: 'The road is flooded here. Stay between the posts.', log: 'A log across the trail. Ease the wheels over it.', jump: 'A crest. The far side is steep.'};
 // Grip of the ground itself (surfGrip): snow by the tires' own snow figures, never quite as bad as a snowed-on road since
 // the trail is packed and cold; the other trails are ordinary loose ground
-const offGrip = () => (S.offFeel ? S.offFeel[0] : 1) * (MAP_KIND === 'frost' ? clamp((CFG.snowGrip || 0.38) * 1.3, 0.4, 0.68) * (0.75 + 0.25 * clamp((S.tread ?? 100) / 100, 0, 1)) : 1);
-const offDrag = () => S.offFeel ? S.offFeel[1] + S.offFeel[2] * Math.abs(S.v) : MAP_KIND === 'dunes' && Math.abs(S.offO || 0) > OFFROAD.dunes.rw ? 0.7 : 0;
+const offGrip = () => (S.offFeel ? S.offFeel[0] : 1) * (MAP_KIND === 'frost' ? clamp((CFG.snowGrip || 0.38) * 1.4, 0.44, 0.7) * (0.75 + 0.25 * clamp((S.tread ?? 100) / 100, 0, 1)) : 1);
+const offDrag = () => S.offFeel ? S.offFeel[1] + S.offFeel[2] * Math.abs(S.v) - (MAP_KIND === 'frost' ? 0.4 : 0) : MAP_KIND === 'dunes' && Math.abs(S.offO || 0) > OFFROAD.dunes.rw ? 0.7 : 0;
 function offStep(dt) {
   const K = MAP_KIND, Q = OFFROAD[K], D = offData(), L = offLook(S.x, S.y), kd = OFF_KINDS[L.k], down = !(S.hz > 0.05), v = Math.abs(S.v);
   S.offO = L.o; S.offK = down ? kd : ''; S.offFeel = down && Math.abs(L.o) < (kd === 'ice' ? 200 : Q.rw + 0.9) && OFF_FEEL[kd] || null;
@@ -330,7 +332,7 @@ function addOffItems(items, dist, glS) {
 }
 function glsOff(B) {
   const D = offData();
-  for (const o of D.objs) { B.obj(o.x, o.y, o.reach); for (const q of o.polys) B.poly(q.pts, q.col); }
+  for (const o of D.objs) { B.obj(o.x, o.y, LOC ? Math.min(o.reach, 380) : o.reach); for (const q of o.polys) B.poly(q.pts, q.col); }
   for (const w of D.water) { B.obj(w.x, w.y, 399); B.poly(w.pts, w.col, w.al); }
   for (const q of D.stakes) { B.obj(q.x, q.y, 260); offStake(q, B.box); }
 }

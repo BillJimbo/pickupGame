@@ -37,6 +37,12 @@ const WORLD_SPECS = [
   {kind: 'oval', name: 'Speedway', c: [8800, 6500], pad: 20, blend: 160, bounds: () => [-250, -160, 650, 360]},   // (with its gate, OVAL_GATE)
   {kind: 'trail', name: 'Boulder Canyon', c: [7600, 9300], pad: 80, blend: 300},
   {kind: 'night', name: 'Midnight City', c: [12080, 5600], pad: 20, blend: 160, bounds: () => NIGHT_EDGE},   // (the big city out on the eastern plains, its sides open: 185)
+  // The off-road trails (046): the forest in the far northwest, the snowbound ridge in the high mountains between the pass
+  // and the forest stage, the swamp on the low ground west of the river, the dunes past the canyon in the southeast
+  {kind: 'cedar', name: 'Cedar Hollow', c: [1300, 1400], pad: 40, blend: 200},
+  {kind: 'frost', name: 'Frostbite Ridge', c: [4520, 650], pad: 45, blend: 240},
+  {kind: 'bayou', name: 'Blackwater Bayou', c: [3420, 6480], pad: 40, blend: 150},
+  {kind: 'dunes', name: 'Sidewinder Dunes', c: [10300, 9200], pad: 45, blend: 260},
 ];
 // The Beltway: a four-lane ring road round the town, a rounded rectangle with gentle wanders (ringPts)
 const WORLD_RING = {x0: 4500, y0: 4500, x1: 7250, y1: 7350, r: 450};
@@ -80,6 +86,15 @@ const WORLD_LINKS = [
   [{r: 'ring'}, {r: 'coyote', at: [342, -4.4], dir: [0, -1]}],   // or over the river from the Beltway's southwest corner
   [{r: 'short'}, {r: 'night', at: [-131, 0], dir: [-1, 0]}],   // east from the motorsport park into Midnight City
   [{r: 'airfield'}, {r: 'night', at: [750, -81], dir: [0, -1]}],   // and from the airfield, in from the north
+  // (new roads go at the end: the ones above draw their bends from one seed in order)
+  [{r: 'rally'}, {r: 'cedar'}],   // on north from the rally stage into the big trees
+  [{r: 'cedar'}, {r: 'pass'}],
+  [{r: 'pass'}, {r: 'frost'}],   // up into the snow
+  [{r: 'frost'}, {r: 'forest'}],
+  [{r: 'ring'}, {r: 'bayou'}],   // west over the river from the Beltway into the swamp
+  [{r: 'bayou'}, {r: 'circuit'}],
+  [{r: 'trail'}, {r: 'dunes'}],   // out of the canyon into the sand
+  [{r: 'short'}, {r: 'dunes'}],
 ];
 { const b = document.querySelector('#mapPick [data-map=world]'); if (b) b.insertAdjacentHTML('afterbegin', mapIcon('world')); }   // (Multiplayer's track button)
 // The land between the places: which kind of country is where (0-1 each), and its height
@@ -319,7 +334,7 @@ function worldGroundRgb(x, y, sf) {
     if (s0 === 19) return [204, 206, 210];
     const r = WORLD.rg && riverNear(x, y);
     if (r && r.d < WORLD.river.w) return [64, 72, 70];
-    if (R && (R.kind === 'trail' || R.kind === 'city' || R.kind === 'night')) return regionCall(R, () => groundRgb(x - R.ox, y - R.oy, R.flags, WS.sf)).map(v => v + (236 - v) * 0.55);
+    if (R && (R.kind === 'trail' || isOffMap(R.kind) || R.kind === 'city' || R.kind === 'night')) return regionCall(R, () => groundRgb(x - R.ox, y - R.oy, R.flags, WS.sf)).map(v => v + (236 - v) * 0.55);
     return SNOW_PAL[0];
   }
   if (WS.conn) return TERRAIN_PAL[sf] || TERRAIN_PAL[0];
@@ -576,7 +591,8 @@ function worldBuild() {
     }
     // the bridges: never under the water, and the ramps up to them no steeper than 9%
     const need = new Float64Array(n).fill(-1e9), wet = [];
-    for (let k = 0; k < n; k++) { const r = riverNear(P[k][0], P[k][1]); if (r && r.d < w + 12) need[k] = r.z + 1.8; wet.push(!!r && r.d < w + 3); }
+    for (let k = 0; k < n; k++) { const r = riverNear(P[k][0], P[k][1]); if (r && r.d < w + 12) need[k] = r.z + 1.8; wet.push(!!r && r.d < w + 3);
+      for (const R of W.regions) if (OFFROAD[R.kind] && !OFFROAD[R.kind].ice && regionW(R, P[k][0], P[k][1]) > 0.02) need[k] = Math.max(need[k], OFFROAD[R.kind].zw + 0.7); }   // (a causeway across the swamp, never down into its pools)
     if (need.some(v => v > -1e9)) for (let pass = 0; pass < 60; pass++) {
       let moved = false;
       for (let k = k0; k <= k1; k++) { const a = nb(k - 1), b = nb(k + 1), v = Math.max(need[k], z[a] - step(k, a), z[b] - step(k, b)); if (v > z[k] + 1e-6) { z[k] = v; moved = true; } }
@@ -630,6 +646,13 @@ function worldEnter() {
     D.rocks = D.rocks.filter(R => !gone.has(R));
     for (const [k, L] of D.grid) D.grid.set(k, L.filter(R => !gone.has(R)));
   });
+  // The off-road trails: nothing standing on a county road or outside the trail's own ground
+  for (const R of WORLD.regions) if (OFFROAD[R.kind] && !R.offD) withRegion(R, () => {
+    const D = offData(), ok = (x, y, r) => regionW(R, x + R.ox, y + R.oy) > 0.999 && !nearLink(x + R.ox, y + R.oy, r + 2.5);
+    D.objs = D.objs.filter(o => ok(o.x, o.y, Math.min(o.R, 6))); D.stakes = D.stakes.filter(q => ok(q.x, q.y, 0));
+    for (const [k, L] of D.grid) D.grid.set(k, L.filter(o => ok(o.x, o.y, o.r)));
+    D.road = D.road.filter(b => { const p = roadside(b.u, b.lat); return ok(p.x, p.y, b.w); });
+  });
   NOTCH_RAILS = null; AIRF_CONES = null; FANS = null;
   nightWorldEnter();   // (Midnight City's blocks, kept from the last visit: 185)
 }
@@ -655,7 +678,7 @@ function worldTrees() {
     }
   }
   const rnd = seeded(2718), B = W.bounds, rw = W.river.w, patch = (x, y) => 0.5 + 0.3 * Math.sin(x / 210 + 1.3) * Math.cos(y / 170 - 0.4) + 0.2 * Math.sin((x + 2 * y) / 97);
-  for (let k = 0, n = 0; k < 400000 && n < 26000; k++) {
+  for (let k = 0, n = 0; k < 400000 && n < 28000; k++) {
     const x = B[0] + rnd() * (B[2] - B[0]), y = B[1] + rnd() * (B[3] - B[1]);
     if (W.regions.some(R => regionW(R, x, y) > 0.15)) continue;
     const h = worldLand(x, y), Z = ZN, r = riverNear(x, y);
@@ -691,7 +714,7 @@ function worldCtxAt(x, y) {
 function worldPhysics(dt) {
   const W = WORLD, C = worldCtxAt(S.x, S.y);
   if (C !== W.ctx) {
-    if (W.ctx && W.ctx.kind === 'trail') S.water = 0;   // (the canyon's rivers stay in the canyon)
+    if (W.ctx && (W.ctx.kind === 'trail' || isOffMap(W.ctx.kind))) { S.water = 0; S.offFeel = null; S.offK = ''; }   // (the canyon's rivers stay in the canyon)
     W.ctx = C;
     if (C.name && C !== W.lastRegion) { W.lastRegion = C; W.banner = {text: C.name, t: 0}; }
   }
@@ -707,7 +730,7 @@ function worldPhysics(dt) {
   // dust, smoke and sparks made during the step were placed in the region's frame
   if (C.ox || C.oy) [DUST, TYRE_SMOKE, EXHAUST, BOOMS].forEach((A, k) => { for (let i = n[k]; i < A.length; i++) { A[i].x += C.ox; A[i].y += C.oy; } });
   // The river: deep enough to drown most engines (the canyon has its own water)
-  if (C.kind !== 'trail' && !S.finished) {
+  if (C.kind !== 'trail' && !isOffMap(C.kind) && !S.finished) {
     const r = riverNear(S.x, S.y), depth = r ? Math.max(0, r.z - worldElev(S.x, S.y)) : 0;
     S.water = S.hz > depth ? 0 : depth;
     waterStep(dt, depth, 'Into the river! It is deep: back out before the water reaches the intake.');
@@ -755,6 +778,7 @@ function worldItems(items, dist, glS) {
       if (k === 'airfield') addAirfieldItems(items, dist);
       if (k === 'willow') addWillowItems(items, dist, glS);
       if (k === 'trail') addTrailItems(items, dist, glS);
+      if (isOffMap(k)) addOffItems(items, dist, glS);
       if (k === 'suburb' && !glS) addSuburbItems(items, dist);
       if (k === 'city' && !glS) addCityItems(items, dist);
       if (k === 'city') citySignalItems(items, dist);
@@ -780,6 +804,7 @@ function worldBake(B, low) {
     if (R.kind === 'suburb') suburbBake(B, low);
     if (R.kind === 'city') cityBake(B, low);
     if (R.kind === 'trail') glsTrail(B);
+    if (isOffMap(R.kind)) glsOff(B);
     if (R.kind === 'night') nightBakeFar(B);   // (its skyline from afar; the city itself is baked near you, nightCellsStep)
   });
   s3Bake(B);
@@ -810,7 +835,7 @@ function worldMapCanvas() {
   for (let j = 0; j < lh; j++) for (let i = 0; i < lw; i++) {
     const x = B[0] + (i + 0.5) * S16, y = B[1] + (j + 0.5) * S16;
     let c = worldCountryRgb(x, y);
-    for (const R of W.regions) { const w = regionW(R, x, y); if (w > 0.5) { c = mixRgb(c, R.kind === 'trail' ? [176, 112, 76] : R.kind === 'city' || R.kind === 'night' || R.kind === 'lot' || R.kind === 'plot' ? [150, 148, 140] : R.kind === 'pass' ? [150, 150, 136] : c, 0.8); break; } }
+    for (const R of W.regions) { const w = regionW(R, x, y); if (w > 0.5) { c = mixRgb(c, R.kind === 'trail' ? [176, 112, 76] : OFFROAD[R.kind] ? OFFROAD[R.kind].fill : R.kind === 'city' || R.kind === 'night' || R.kind === 'lot' || R.kind === 'plot' ? [150, 148, 140] : R.kind === 'pass' ? [150, 150, 136] : c, 0.8); break; } }
     const o = (j * lw + i) * 4;
     im.data[o] = c[0] * 0.5; im.data[o + 1] = c[1] * 0.5; im.data[o + 2] = c[2] * 0.5; im.data[o + 3] = 255;
   }

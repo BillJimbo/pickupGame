@@ -11,7 +11,20 @@
 const GLT = {ok: null, gl: null, cv: null, prog: null, tiles: new Map(), key: '', idx: null, pad: 0, w: 0, h: 0, frame: 0};
 const GLT_T = 64, GLT_G = 32, GLT_N = 128, GLT_FAR = 240, GLT_RING = 160;
 // (Boulder Canyon sees much further: its hills were cut off short against the sky. Low graphics: 70% as far)
-const glFar = () => (isTrailMap() ? 460 : isOffMap() ? OFFROAD[MAP_KIND].far : GLT_FAR) * (LOWG() ? 0.7 : 1);
+// (In the open world: as far as the nearest trail's own map, coming up to one, or its rocks would hang in the sky)
+const glFar = () => (isTrailMap() ? 460 : isOffMap() ? OFFROAD[MAP_KIND].far : MAP_KIND === 'world' ? worldFar().far : GLT_FAR) * (LOWG() ? 0.7 : 1);
+const WFAR = {far: 240, k: 0, fill: null};
+function worldFar() {
+  WFAR.far = GLT_FAR; WFAR.k = 0; WFAR.fill = null;
+  if (WORLD) for (const R of WORLD.regions) {
+    const O = OFFROAD[R.kind];
+    if (!O && R.kind !== 'trail') continue;
+    const d = boxDist(R, CAMX, CAMY), k = smooth01(540, 380, d), kf = smooth01(300, 40, d);
+    if (k > 0) WFAR.far = Math.max(WFAR.far, GLT_FAR + ((O ? O.far : 460) - GLT_FAR) * k);
+    if (kf > WFAR.k) { WFAR.k = kf; WFAR.fill = O ? O.fill : [143, 106, 72]; }
+  }
+  return WFAR;
+}
 // Ground detail (2026-12-10). Each tile carries a second little texture (aux) beside its colors: the distance from each
 // texel to the road's center line (R, signed, with G marking the texels near the road where it was worked out), and how
 // much it is shaded (A: tree shadows and creases in the ground). On the single-road
@@ -33,6 +46,10 @@ function groundFillRgb() {
   if (isPassMap()) return [93, 100, 80];
   if (MAP_KIND === 'coyote') return [122, 100, 62];
   if (isFallMap()) return [104, 76, 42];
+  if (MAP_KIND === 'world') {   // the red country in the south, and a trail's own ground round it
+    const F = worldFar(), b = worldZones(CAMX, CAMY).b, c = mixRgb([63, 91, 44], [143, 106, 72], b);
+    return (F.fill ? mixRgb(c, F.fill, F.k) : c).map(Math.round);
+  }
   return [63, 91, 44];
 }
 // The noise texture: R fine grain (about 10 cm), G clumps (about 40 cm), B broad patches (about 6 m at its own scale),

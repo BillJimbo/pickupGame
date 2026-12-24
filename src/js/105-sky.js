@@ -300,6 +300,17 @@ function drawSkyKind(g, name, W2, P, sun) {
 // woods and the forest stage, the canyon's mesas in the badlands, the plain day sky elsewhere (by day; mornings, evenings
 // and nights keep their own). The two strongest are blended by their weights (the land's zone weights, which ease over
 // hundreds of meters, and nearness to the forest stage), so the sky changes gradually as you drive.
+// Each sky's share where the camera is: the country's, and an off-road trail's own as you come up to it
+function skyZones() {
+  const Z = worldZones(CAMX, CAMY), F0 = WORLD_SPECS.find(r => r.kind === 'forest').c;
+  const fl = Math.max(Z.fl, smooth01(1500, 800, Math.hypot(CAMX - F0[0], CAMY - F0[1])));
+  let near = 0, sky = null;
+  if (WORLD) for (const R of WORLD.regions) if (OFFROAD[R.kind]) { const k = smooth01(700, 60, boxDist(R, CAMX, CAMY)); if (k > near) { near = k; sky = OFFROAD[R.kind].sky; } }
+  const w = [['autumn', fl], ['alpine', Z.m * (1 - fl)], ['canyon', Z.b]];
+  w.push(['day', Math.max(0, 1 - w[0][1] - w[1][1] - w[2][1])]);
+  if (near > 0) { for (const e of w) e[1] *= 1 - near; w.push([sky, near]); }
+  return w;
+}
 function skyBlendNow() {
   // The story's clock between two times of day: the two skies mixed (each with its own sun or moon, so one fades out
   // as the other fades in); the day's share uses the sky the country round you would have by day
@@ -310,10 +321,7 @@ function skyBlendNow() {
   }
   const k = skyKindNow();
   if (MAP_KIND !== 'world' || SHOWCASE || todNow() !== 'day') return [k, null, 0];
-  const Z = worldZones(CAMX, CAMY), F0 = WORLD_SPECS.find(r => r.kind === 'forest').c;
-  const fl = Math.max(Z.fl, smooth01(1500, 800, Math.hypot(CAMX - F0[0], CAMY - F0[1])));
-  const w = [['autumn', fl], ['alpine', Z.m * (1 - fl)], ['canyon', Z.b]];
-  w.push(['day', Math.max(0, 1 - w[0][1] - w[1][1] - w[2][1])]);
+  const w = skyZones();
   w.sort((a, b) => b[1] - a[1]);
   const s = w[0][1] + w[1][1];
   return s > 0 ? [w[0][0], w[1][0], w[1][1] / s] : ['day', null, 0];
@@ -321,12 +329,7 @@ function skyBlendNow() {
 // The leading day sky here (for the clock's mixes): the country's strongest by day, or the map's own
 function skyDayHere() {
   if (MAP_KIND !== 'world') return isTrailMap() || MAP_KIND === 'coyote' ? 'canyon' : isOffMap() ? OFFROAD[MAP_KIND].sky : isPassMap() ? 'alpine' : isForestMap() ? 'autumn' : 'day';
-  const Z = worldZones(CAMX, CAMY), F0 = WORLD_SPECS.find(r => r.kind === 'forest').c;
-  const fl = Math.max(Z.fl, smooth01(1500, 800, Math.hypot(CAMX - F0[0], CAMY - F0[1])));
-  const w = [['autumn', fl], ['alpine', Z.m * (1 - fl)], ['canyon', Z.b]];
-  let best = 'day', bw = Math.max(0, 1 - fl - Z.m * (1 - fl) - Z.b);
-  for (const [k, v] of w) if (v > bw) { best = k; bw = v; }
-  return best;
+  return skyZones().reduce((a, b) => b[1] > a[1] ? b : a)[0];
 }
 let SKY_OFF = null;   // the second sky while two are blended (screen sized, made when first needed)
 // The sun or the moon where the story's clock puts it (SUN, 225), else the kind's own place

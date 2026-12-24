@@ -64,6 +64,7 @@ function offHeights(K) {
   const land = (x, y, near) => {
     let z = Q.hills(x, y);
     if (C) { z = Math.max(z, zw + 1.2); if (near) { const q = creekQ(x, y); if (q < 4) { const bed = zw - 1.5 * Math.max(0, 1 - q * q) + Math.max(0, q - 1) * 1.6; z += (bed - z) * smooth01(3.6, 1.05, q); } } }
+    if (!Q.ice) { const e = Math.min(x - G.x0, y - G.y0, G.x0 + G.w - x, G.y0 + G.h - y); if (e < 52) z = Math.max(z, z + (Math.max(z, zw + 1) - z) * smooth01(52, 36, e)); }   // (the water stops short of the edge: in the open world other country begins there)
     if (P) { const q = poolQ(x, y); if (q < 2) { const bed = Q.ice ? zw : zw - 1.5 * (1 - Math.min(1, q * q)) + Math.max(0, q - 1) * 3; z += (bed - z) * smooth01(2, 1, q); } }
     return z;
   };
