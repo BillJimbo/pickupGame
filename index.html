@@ -1975,11 +1975,16 @@ const axle = (a, dv) => parts(full('k', a - 0.055, a + 0.055, 0.59, 0.3, 0.41), 
   sym('k', a - 0.6, a - 0.44, 0.44, 0.51, 0.47, 0.54), sym('k', a + 0.44, a + 0.6, 0.44, 0.51, 0.47, 0.54), sym('k', a - 0.14, a - 0.09, 0.53, 0.58, 0.38, 0.8));
 // A wheel well, black, in short slices so the Classic renderer (which paints whole boxes far to near) keeps it behind the sides
 const well = a => [-0.41, -0.21, 0, 0.21].flatMap(d => parts(full('k', f3(a + d), f3(a + d + 0.2), 0.56, 0.54, 0.82), full('k', f3(a + d), f3(a + d + 0.2), 0.71, 0.82, 0.855)));
-// The raked windshield in seven thin steps, with the painted pillar beside each
-const N = 7, ZB = 1.2, ZR = 1.695, glass = [], pillars = [];
+// The raked windshield in seven thin steps, with the painted pillar beside each; the white top's back leans forward the
+// same way (27 degrees): the window between its frame, and the wide corners whose front edges lean with it
+const N = 7, ZB = 1.2, ZR = 1.695, glass = [], pillars = [], back = [];
 for (let k = 0; k < N; k++) {
   const u = f3(0.8 - 0.36 * (k + 0.35) / N), z0 = f3(ZB + (ZR - ZB) * k / N), z1 = f3(ZB + (ZR - ZB) * (k + 1) / N), hw = f3(0.775 - 0.02 * k / N);
-  glass.push(...full('g', -2.15, u, hw, z0, z1));
+  const ub = f3(-2.2 + 0.25 * (k + 0.35) / N);
+  glass.push(...full('g', ub, u, hw, z0, z1));
+  back.push(...sym('rw', f3(ub - 0.008), f3(ub + 0.27), 0.74, 0.792, z0, z1), ...sym('rw', f3(ub - 0.008), f3(ub + 0.05), 0.61, 0.74, z0, z1),
+    ...sym('rk', f3(ub + 0.27), f3(ub + 0.285), 0.77, 0.79, z0, z1), ...sym('rk', f3(ub - 0.01), ub, 0.597, 0.61, z0, z1));
+  if (k === N - 1) back.push(...full('rw', f3(ub - 0.008), f3(ub + 0.05), 0.61, 1.65, z1));
   pillars.push(...sym('r', f3(u - 0.055), f3(u + 0.004), f3(hw - 0.03), f3(hw + 0.006), z0, z1));
 }
 // ---- The smooth body's helpers ----
@@ -2034,7 +2039,7 @@ defineCar('runner86', {
       sym('ks', -0.25, -0.13, 0.8, 0.812, 1.12, 1.147), sym('k', -0.84, 0.84, 0.77, 0.806, 0.575, 0.625),
       // The cab's greenhouse: the roof's inner skin first (the cockpit and the roof rack go by it; the top covers its back),
       // the steel roof's crown and bright drip rails, the windshield, the B-pillars and the vent windows' posts
-      full('r', -2.18, 0.46, 0.755, 1.695, 1.725), full('r', -0.4, 0.38, 0.69, 1.725, 1.736), sym('c', -0.4, 0.45, 0.755, 0.768, 1.685, 1.7),
+      full('r', -1.94, 0.46, 0.755, 1.695, 1.725), full('r', -0.4, 0.38, 0.69, 1.725, 1.736), sym('c', -0.4, 0.45, 0.755, 0.768, 1.685, 1.7),
       glass, pillars, sym('r', -0.4, -0.24, 0.745, 0.785, 1.2, 1.695), sym('k', 0.36, 0.375, 0.76, 0.782, 1.2, 1.64),
       // Black mirrors on their arms
       sym('k', 0.6, 0.66, 0.78, 0.86, 1.24, 1.27), sym('k', 0.58, 0.67, 0.85, 0.965, 1.25, 1.42), sym('c', 0.572, 0.58, 0.86, 0.955, 1.265, 1.405),
@@ -2043,13 +2048,12 @@ defineCar('runner86', {
       [['k', -0.72, -0.714, -0.806, -0.8, 1.085, 1.175], ['k', -0.59, -0.584, -0.806, -0.8, 1.085, 1.175], ['k', -0.72, -0.584, -0.806, -0.8, 1.085, 1.09], ['k', -0.72, -0.584, -0.806, -0.8, 1.17, 1.175]],
       // The white fiberglass top bolted onto the bed rails: a black gasket under it, posts and rails round one long side
       // opening with sliding glass, the wide rear corners, and a roof with a raised panel
-      sym('rk', -2.2, -0.41, 0.74, 0.803, 1.197, 1.212), sym('rw', -0.54, -0.41, 0.74, 0.792, 1.212, 1.695), sym('rw', -2.205, -1.93, 0.74, 0.792, 1.212, 1.695),
-      sym('rw', -1.93, -0.54, 0.74, 0.792, 1.212, 1.255), sym('rw', -1.93, -0.54, 0.74, 0.785, 1.635, 1.695),
-      full('rw', -2.205, -0.41, 0.775, 1.695, 1.732), full('rw', -2.1, -0.5, 0.66, 1.732, 1.745), full('rk', -0.41, -0.4, 0.765, 1.695, 1.733),
-      sym('rk', -1.245, -1.215, 0.77, 0.783, 1.255, 1.635), sym('rk', -1.93, -1.915, 0.77, 0.79, 1.255, 1.635), sym('rk', -0.555, -0.54, 0.77, 0.79, 1.255, 1.635),
-      // The back of the top: its frame round the tailgate's wind-down window, the black seal and the wiper
-      sym('rw', -2.21, -2.14, 0.61, 0.76, 1.212, 1.695), full('rw', -2.21, -2.14, 0.61, 1.63, 1.695), full('g', -2.205, -2.15, 0.61, 1.2, 1.63),
-      full('rk', -2.212, -2.205, 0.61, 1.617, 1.63), sym('rk', -2.212, -2.205, 0.597, 0.61, 1.212, 1.63), [['rk', -2.216, -2.206, -0.3, 0.22, 1.235, 1.25]],
+      sym('rk', -2.2, -0.41, 0.74, 0.803, 1.197, 1.212), sym('rw', -0.54, -0.41, 0.74, 0.792, 1.212, 1.695), back,
+      sym('rw', -1.93, -0.54, 0.74, 0.792, 1.212, 1.255), sym('rw', -1.7, -0.54, 0.74, 0.785, 1.635, 1.695),
+      full('rw', -1.965, -0.41, 0.775, 1.695, 1.732), full('rw', -1.9, -0.5, 0.66, 1.732, 1.745), full('rk', -0.41, -0.4, 0.765, 1.695, 1.733),
+      sym('rk', -1.245, -1.215, 0.77, 0.783, 1.255, 1.635), sym('rk', -0.555, -0.54, 0.77, 0.79, 1.255, 1.635),
+      // The wiper across the foot of the tailgate's wind-down window
+      [['rk', -2.2, -2.19, -0.3, 0.22, 1.225, 1.24]],
       // The tailgate with its pressed panel, shut lines and handle
       full('p', -2.2, -2.14, 0.655, 0.66, 1.2), sym('p', -2.2, -2.14, 0.655, 0.72, 0.64, 1.2), sym('k', -2.203, -2.2, 0.648, 0.656, 0.68, 1.195),
       full('p', -2.208, -2.2, 0.52, 0.76, 1.05), full('k', -2.214, -2.2, 0.09, 1.09, 1.135),
@@ -2077,9 +2081,9 @@ defineCar('runner86', {
       zb: [[-2.205, 0.66], [-2.1, 0.62], [-1.8, 0.6], [1.8, 0.6], [1.9, 0.64], [1.99, 0.64]],
       cr: [[0.8, 0], [0.92, 0.02], [1.8, 0.02], [1.95, 0]], rt: [[-2.205, 0.03], [0.7, 0.03], [0.85, 0.05], [1.99, 0.05]],
       gh: {
-        zr: [[-2.19, 1.735], [-2.1, 1.745], [-0.44, 1.745], [-0.405, 1.732], [0.36, 1.732], [0.45, 1.705], [0.79, 1.23], [0.83, 1.19]],
-        Wb: [[-2.19, 0.755], [-2.13, 0.785], [0.83, 0.788]], Wt: [[-2.19, 0.745], [-2.1, 0.765], [-0.42, 0.765], [-0.38, 0.75], [0.83, 0.75]], mats: [[-2.2, -0.41, 'white']], ws: [0.42, 0.39], side: [0.74, -1.94, 0, 1.2],
-        pillars: [[-1.245, -1.215, 'trim'], [-0.54, -0.41, 'white'], [-0.41, -0.24, 'paint'], [0.355, 0.375, 'trim']], back: {win: [1.22, 1.63], inset: 0.17}, belt: 0.66},
+        zr: [[-2.195, 1.2], [-2.09, 1.44], [-1.99, 1.665], [-1.945, 1.722], [-1.86, 1.745], [-0.44, 1.745], [-0.405, 1.732], [0.36, 1.732], [0.45, 1.705], [0.79, 1.23], [0.83, 1.19]],
+        Wb: [[-2.19, 0.755], [-2.13, 0.785], [0.83, 0.788]], Wt: [[-2.19, 0.745], [-2.1, 0.765], [-0.42, 0.765], [-0.38, 0.75], [0.83, 0.75]], mats: [[-2.2, -0.41, 'white']], ws: [0.42, 0.39], rw: [-1.965, -1.98], edge: 2, side: [0.74, -1.93, 0.48, 1.2], lean: true,
+        pillars: [[-1.245, -1.215, 'trim'], [-0.54, -0.41, 'white'], [-0.41, -0.24, 'paint'], [0.355, 0.375, 'trim']], belt: 0.66},
       decals: [
         // The face: the panel in its chrome frame, square headlamps in bezels, slats, corner lamps
         ['nose', -0.76, 0.76, 0.8, 1.11, 'trim'], ['nose', 0.478, 0.752, 0.825, 1.082, 'chrome', {off: 0.005}], ['nose', 0.495, 0.735, 0.842, 1.065, 'lens', {lens: 1, off: 0.009}],
@@ -2106,7 +2110,7 @@ defineCar('runner86', {
         ['box', 0.785, 0.8, -0.62, -0.04, 1.225, 1.237, 'trim', {one: 1}], ['box', 0.785, 0.8, 0.02, 0.6, 1.225, 1.237, 'trim', {one: 1}],
         ['cyl', 0.92, 0.93, -0.785, -0.775, 1.16, 1.74, 'chrome', {axis: 'z', one: 1}], ['cyl', -0.4, 0.4, 0.748, 0.766, 1.678, 1.696, 'chrome'],
         // The top's raised roof panel, the rear window's wiper, the tailgate handle
-        ['round', -2.08, -0.52, -0.6, 0.6, 1.72, 1.752, 'white', {rr: 0.012}], ['box', -2.2, -2.188, -0.3, 0.22, 1.24, 1.255, 'trim', {one: 1}], ['box', -2.216, -2.2, -0.09, 0.09, 1.09, 1.135, 'trim'],
+        ['round', -1.86, -0.52, -0.6, 0.6, 1.72, 1.752, 'white', {rr: 0.012}], ['box', -2.188, -2.166, -0.3, 0.22, 1.235, 1.25, 'trim', {one: 1}], ['box', -2.216, -2.2, -0.09, 0.09, 1.09, 1.135, 'trim'],
         // The step bumper with its pads, the plate, hitch, tailpipe and mud flaps
         ['round', -2.31, -2.2, 0.24, 0.8, 0.58, 0.73, 'chrome', {rr: 0.025}], ['box', -2.27, -2.2, -0.25, 0.25, 0.57, 0.7, 'chrome'], ['round', -2.27, -1.99, 0.765, 0.835, 0.59, 0.725, 'trim', {rr: 0.03}],
         ['box', -2.3, -2.22, 0.28, 0.76, 0.728, 0.737, 'rubber'], ['box', -2.278, -2.268, -0.152, 0.152, 0.585, 0.69, 'plate'], ['box', -2.29, -2.2, -0.045, 0.045, 0.5, 0.57, 'trim'],
@@ -28321,6 +28325,7 @@ function glcUpload() {
 //               rw: [uRoof, uSeal]: the roof ends at uRoof, a seal to uSeal, the rear window behind it.
 //               side: [uF, uR, rake, zR]: the side glass runs from uF back to a rear edge at uR at height zR, leaning
 //               rake meters back per meter up (0.85 a coupe's sloping C-pillar, 0 a wagon's upright D-pillar).
+//               lean: true makes that rear edge a clean slanted line (the mesh leans with it) instead of small steps.
 //               pillars: [[u0, u1, mat], ...]: pillars across the side glass (B, C; 'trim' black, 'paint' body color;
 //               glass left between two pillars is quarter glass).
 //               mat: the roof's and pillars' material ('paint'; 'cloth' for a soft top). sealMat: 'trim'.
@@ -28682,6 +28687,7 @@ function* smGen(id, lod) {
     for (let u = g0; u <= g1 + 1e-4; u += L1 ? 0.12 : 0.04) G.push(u);
     G.push(g1, ws[0], ws[1], rw[0], rw[1]);
     if (sd) G.push(sd[0]);
+    if (g.lean) G.push(sd[1]);
     for (const p of pil) G.push(p[0], p[1]);
     if (rg) G.push(rg[0], rg[1]);
     for (const p of g.mats || []) G.push(p[0], p[1]);
@@ -28697,10 +28703,20 @@ function* smGen(id, lod) {
     };
     const SEC = G.map(gSec), HN = 3 + nS + nR, gcols = HN * 2 - 1, qG = Math.round(nR * 4 / 14), qP = Math.round(nR * 6 / 14), edge = g.edge ?? 1;
     const gm0 = mi(g.mat || 'paint'), gmAt = u => { for (const p of g.mats || []) if (u >= p[0] && u <= p[1]) return mi(p[2]); return gm0; }, sealM = mi(g.sealMat || 'trim');
-    const gPt = (i, j) => { const h = j < HN ? j : gcols - 1 - j, [v, z] = SEC[i][h]; return [G[i], j < HN ? v : -v, z]; };
+    // (lean: the points round the side glass's rear edge slide along the surface with their height, most at the edge
+    // itself, easing to nothing 0.4 m ahead of it, 0.26 m behind it and across the roof)
+    const leanU = (u, h, z) => {
+      const d = u - sd[1], q = h - 2 - nS, w = clamp(d > 0 ? 1 - d / 0.4 : 1 + d / 0.26, 0, 1) * clamp((qP - q) / Math.max(1, qP - qG), 0, 1);
+      return u + sd[2] * Math.max(0, z - sd[3]) * w;
+    };
+    const PTS = g.lean && G.map((u, i) => SEC[i].map(([v, z], h) => {
+      let u1 = u; for (let k = 0; k < 3; k++) { u1 = leanU(u, h, z); if (u1 === u) break; [v, z] = gSec(u1)[h]; }
+      return [u1, v, z];
+    }));
+    const gPt = (i, j) => { const h = j < HN ? j : gcols - 1 - j; if (PTS) { const [u, v, z] = PTS[i][h]; return [u, j < HN ? v : -v, z]; } const [v, z] = SEC[i][h]; return [G[i], j < HN ? v : -v, z]; };
     out.push(celGrid(G.length, gcols, false, gPt, (i, j) => {
       const hq = j < HN - 1 ? j : gcols - 2 - j, uc = (G[i] + G[i + 1]) / 2, gm = gmAt(uc), zc = (SEC[i][hq][1] + SEC[i][hq + 1][1] + SEC[i + 1][hq][1] + SEC[i + 1][hq + 1][1]) / 4;
-      const sideGlass = !!sd && uc <= sd[0] && uc >= sd[1] + (zc - sd[3]) * sd[2];
+      const sideGlass = !!sd && uc <= sd[0] && uc >= sd[1] + (g.lean ? 0 : (zc - sd[3]) * sd[2]);
       if (hq === 0) return gm;
       if (hq === 1) return sideGlass ? sealM : gm;
       const q = hq - 2 - nS;
@@ -42942,7 +42958,7 @@ defineTops('runner86', {name: 'Top on', note: 'The fiberglass top bolted over th
   smooth: sm => {
     const g = sm.gh;
     g.zr = [[-0.4, 1.732]].concat(g.zr.filter(k => k[0] > -0.4));
-    g.Wt = 0.75; delete g.mats;
+    g.Wt = 0.75; delete g.mats; delete g.rw; delete g.edge; delete g.lean;
     g.side = [0.74, -0.24, 0, 1.2]; g.pillars = [[0.355, 0.375, 'trim']]; g.back = {win: [1.24, 1.66], inset: 0.1};
     sm.open = [{u: [-2.14, -0.46], floor: 0.78, wall: 0.08, mat: 'cabin'}];
     sm.parts = sm.parts.filter(q => q[7] !== 'white' && !(q[7] === 'trim' && q[2] < -2.1 && q[5] > 1.2));   // (the raised roof panel and the rear wiper)

@@ -149,7 +149,7 @@ defineTops('runner86', {name: 'Top on', note: 'The fiberglass top bolted over th
   smooth: sm => {
     const g = sm.gh;
     g.zr = [[-0.4, 1.732]].concat(g.zr.filter(k => k[0] > -0.4));
-    g.Wt = 0.75; delete g.mats;
+    g.Wt = 0.75; delete g.mats; delete g.rw; delete g.edge; delete g.lean;
     g.side = [0.74, -0.24, 0, 1.2]; g.pillars = [[0.355, 0.375, 'trim']]; g.back = {win: [1.24, 1.66], inset: 0.1};
     sm.open = [{u: [-2.14, -0.46], floor: 0.78, wall: 0.08, mat: 'cabin'}];
     sm.parts = sm.parts.filter(q => q[7] !== 'white' && !(q[7] === 'trim' && q[2] < -2.1 && q[5] > 1.2));   // (the raised roof panel and the rear wiper)

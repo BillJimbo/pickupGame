@@ -33,6 +33,7 @@
 //               rw: [uRoof, uSeal]: the roof ends at uRoof, a seal to uSeal, the rear window behind it.
 //               side: [uF, uR, rake, zR]: the side glass runs from uF back to a rear edge at uR at height zR, leaning
 //               rake meters back per meter up (0.85 a coupe's sloping C-pillar, 0 a wagon's upright D-pillar).
+//               lean: true makes that rear edge a clean slanted line (the mesh leans with it) instead of small steps.
 //               pillars: [[u0, u1, mat], ...]: pillars across the side glass (B, C; 'trim' black, 'paint' body color;
 //               glass left between two pillars is quarter glass).
 //               mat: the roof's and pillars' material ('paint'; 'cloth' for a soft top). sealMat: 'trim'.
@@ -394,6 +395,7 @@ function* smGen(id, lod) {
     for (let u = g0; u <= g1 + 1e-4; u += L1 ? 0.12 : 0.04) G.push(u);
     G.push(g1, ws[0], ws[1], rw[0], rw[1]);
     if (sd) G.push(sd[0]);
+    if (g.lean) G.push(sd[1]);
     for (const p of pil) G.push(p[0], p[1]);
     if (rg) G.push(rg[0], rg[1]);
     for (const p of g.mats || []) G.push(p[0], p[1]);
@@ -409,10 +411,20 @@ function* smGen(id, lod) {
     };
     const SEC = G.map(gSec), HN = 3 + nS + nR, gcols = HN * 2 - 1, qG = Math.round(nR * 4 / 14), qP = Math.round(nR * 6 / 14), edge = g.edge ?? 1;
     const gm0 = mi(g.mat || 'paint'), gmAt = u => { for (const p of g.mats || []) if (u >= p[0] && u <= p[1]) return mi(p[2]); return gm0; }, sealM = mi(g.sealMat || 'trim');
-    const gPt = (i, j) => { const h = j < HN ? j : gcols - 1 - j, [v, z] = SEC[i][h]; return [G[i], j < HN ? v : -v, z]; };
+    // (lean: the points round the side glass's rear edge slide along the surface with their height, most at the edge
+    // itself, easing to nothing 0.4 m ahead of it, 0.26 m behind it and across the roof)
+    const leanU = (u, h, z) => {
+      const d = u - sd[1], q = h - 2 - nS, w = clamp(d > 0 ? 1 - d / 0.4 : 1 + d / 0.26, 0, 1) * clamp((qP - q) / Math.max(1, qP - qG), 0, 1);
+      return u + sd[2] * Math.max(0, z - sd[3]) * w;
+    };
+    const PTS = g.lean && G.map((u, i) => SEC[i].map(([v, z], h) => {
+      let u1 = u; for (let k = 0; k < 3; k++) { u1 = leanU(u, h, z); if (u1 === u) break; [v, z] = gSec(u1)[h]; }
+      return [u1, v, z];
+    }));
+    const gPt = (i, j) => { const h = j < HN ? j : gcols - 1 - j; if (PTS) { const [u, v, z] = PTS[i][h]; return [u, j < HN ? v : -v, z]; } const [v, z] = SEC[i][h]; return [G[i], j < HN ? v : -v, z]; };
     out.push(celGrid(G.length, gcols, false, gPt, (i, j) => {
       const hq = j < HN - 1 ? j : gcols - 2 - j, uc = (G[i] + G[i + 1]) / 2, gm = gmAt(uc), zc = (SEC[i][hq][1] + SEC[i][hq + 1][1] + SEC[i + 1][hq][1] + SEC[i + 1][hq + 1][1]) / 4;
-      const sideGlass = !!sd && uc <= sd[0] && uc >= sd[1] + (zc - sd[3]) * sd[2];
+      const sideGlass = !!sd && uc <= sd[0] && uc >= sd[1] + (g.lean ? 0 : (zc - sd[3]) * sd[2]);
       if (hq === 0) return gm;
       if (hq === 1) return sideGlass ? sealM : gm;
       const q = hq - 2 - nS;
