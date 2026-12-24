@@ -514,6 +514,24 @@ body.s3shop #crNav,body.s3shop .cr-stats .lbl:nth-child(2),body.s3shop #gwHelp{d
 .ph-note{color:var(--ok,#8fd18f);font-size:11.5px;margin:4px 0 0}
 body.studio>*:not(#cv):not(#touch):not(#studioUi):not(script):not(svg):not(#studio){display:none!important}
 body.studio #cv{cursor:grab}
+
+/* The pause screen (292-pause-screen.js), over the stopped game and under Settings */
+#pause{position:fixed;inset:0;z-index:25;background:rgba(10,8,6,.62);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
+#pause[hidden]{display:none}
+.pz-card{background:rgba(22,19,15,.97);border:1px solid var(--line);border-radius:4px;padding:20px 24px;width:min(640px,100%);max-height:100%;overflow:auto;box-sizing:border-box}
+.pz-card.pz-ask{width:min(420px,100%)}
+.pz-card h2{font:700 44px/1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.02em;margin:6px 0 4px}
+.pz-card p{margin:0 0 12px} .pz-where{color:var(--dim)} .pz-note{color:var(--accent)}
+.pz-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:26px;margin-top:14px}
+.pz-menu{display:flex;flex-direction:column;gap:6px}
+.pz-menu button{background:transparent;border:1px solid var(--line);border-radius:3px;color:inherit;font:600 19px/1.1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.02em;text-align:left;padding:9px 14px;cursor:pointer}
+.pz-menu button:hover{border-color:var(--accent)}
+.pz-menu button:focus{outline:none;background:var(--accent);border-color:var(--accent);color:#1a1200}
+.pz-menu button.bad:focus{background:var(--bad);border-color:var(--bad);color:#fff}
+.pz-keys{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:0;font-size:12px;align-content:start}
+.pz-keys dt{color:var(--accent);white-space:nowrap} .pz-keys dd{margin:0;color:var(--ink)}
+.pz-card .pz-foot{margin:16px 0 0;color:var(--dim);font-size:12px}
+@media (max-width:620px){.pz-cols{grid-template-columns:1fr}.pz-keys,.pz-foot{display:none}}
 /* Touch controls (295-touch-controls.js) and the phone layout. body.touch while they are on */
 #touch{position:fixed;inset:0;z-index:4;pointer-events:none;padding:10px max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
   user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -749,6 +767,7 @@ body.touch #studioUi{width:min(330px,46vw);max-height:72vh;padding:8px 10px}
   </div>
 </div>
 <div id="s3pc" hidden></div>
+<div id="pause" hidden></div>
 <div id="gwHelp" hidden><b>WASD</b> walk · <b>Shift</b> run · <b>click</b>, then the mouse or arrows to look · <b>E</b> drive · <b>C</b> make current · <b>Esc</b> leave</div>
 <div id="settings" hidden>
   <div class="set-card">
@@ -847,7 +866,7 @@ body.touch #studioUi{width:min(330px,46vw);max-height:72vh;padding:8px 10px}
     </div>
     <div class="cars"><!-- the car browser: built by buildRosterCards (395-car-browser.js) -->
     </div>
-    <p class="keys" style="color:var(--dim);font-size:12px;margin-top:12px">Esc or ` goes to the home screen at any time. <span class="k-fs">F</span> toggles full screen.</p>
+    <p class="keys" style="color:var(--dim);font-size:12px;margin-top:12px">Esc or ` pauses a drive, and goes to the home screen from here. <span class="k-fs">F</span> toggles full screen.</p>
   </div>
 </div>
 
@@ -20466,6 +20485,8 @@ function dopplerOf() {
 }
 function updateAudio() {
   if (!AU) return;
+  // Paused: the engine and everything else fade out, and come back with the game (the radio plays on quietly, 375)
+  if (AU.hush !== PAUSED) { AU.hush = PAUSED; AU.master.gain.setTargetAtTime(PAUSED ? 0 : 0.8 * SETTINGS.volume / 100, AU.c.currentTime, 0.06); }
   const [DOP, DOPV] = dopplerOf();
   const P = SOUND[CFG.engineKey] || SOUND[CFG.body] || SOUND.pickup;
   const t = AU.c.currentTime, rpm = Math.max(0, S.rpm), load = S.thr;
@@ -34740,7 +34761,7 @@ function showIntro() {
   $('overlay').querySelector('.lbl').textContent = MP ? 'Multiplayer' : OW ? 'Open World' : 'Test Track';
   showOverlay(CFG.name + ' on ' + mapName,
     `<p>Free drive: no clock, no laps and no penalties. Take it wherever you like.${S.rain ? (snowing() ? ' <b>It is snowing.</b>' : ' <b>It is raining.</b>') : ''}</p>${CFG.modNames.length ? '<p>Mods fitted: ' + CFG.modNames.join(', ') + '.</p>' : ''}
-     <p class="keys">{k:throttle} / ↑ throttle · {k:brake} / ↓ brake · {k:left} {k:right} / ← → steer · {k:clutch} or C hold clutch · {k:holdThr} tap to hold the throttle, tap again to release, hold to ease off · {k:holdClu} same for the clutch · ${gearKeys(Object.keys(CFG.ratios).length - 1)} gears, {k:down} {k:up} shift down / up, {k:rev} reverse, {k:neutral} neutral · {k:ebrake} e-brake · {k:crank} or Enter crank${CFG.nosHp ? ' · {k:x} nitrous' : ''}${CFG.thrusters ? ' · {k:x} air thrusters · {k:h} hop (hold to fly)' : ''}${CFG.rearAssist ? ' · {k:x} rear motor · {k:h} regen mode' : ''}${OW ? ' · {k:map} world map' : ''} · Backspace back to the garage · Esc or &#96; home · {k:fs} full screen · {k:view} tap to change camera (cockpit, bumper, chase), hold to switch the trackside camera on or off</p>`,
+     <p class="keys">{k:throttle} / ↑ throttle · {k:brake} / ↓ brake · {k:left} {k:right} / ← → steer · {k:clutch} or C hold clutch · {k:holdThr} tap to hold the throttle, tap again to release, hold to ease off · {k:holdClu} same for the clutch · ${gearKeys(Object.keys(CFG.ratios).length - 1)} gears, {k:down} {k:up} shift down / up, {k:rev} reverse, {k:neutral} neutral · {k:ebrake} e-brake · {k:crank} or Enter crank${CFG.nosHp ? ' · {k:x} nitrous' : ''}${CFG.thrusters ? ' · {k:x} air thrusters · {k:h} hop (hold to fly)' : ''}${CFG.rearAssist ? ' · {k:x} rear motor · {k:h} regen mode' : ''}${OW ? ' · {k:map} world map' : ''} · Esc or &#96; pause · Backspace back to the garage · {k:fs} full screen · {k:view} tap to change camera (cockpit, bumper, chase), hold to switch the trackside camera on or off</p>`,
     'Begin', () => { $('overlay').hidden = true; log(CFG.horse && CFG.horse.biped ? 'Press {k:crank} to get Boom ready, then D ({k:g1}) and {k:throttle} to run.' : CFG.horse ? 'Press {k:crank} to gather the reins, then D ({k:g1}) and {k:throttle} to go.' : CFG.electric ? 'Press {k:crank} to switch it on, then D ({k:g1}) and go.' : footOn() ? `{k:crank} to start it, then ${boxOn() ? '{k:throttle} to go' : '{k:up} for first gear and {k:throttle} to go'}.` : 'Clutch in, then {k:crank} to crank.', 'warn'); if (CFG.thrusters) log('Compressed air: hold {k:x} for the thrusters, tap {k:h} to hop, hold {k:h} to fly ({k:left} and {k:right} steer). The AIR gauge refills by itself.', 'ok'); if (CFG.nosHp) log(`Nitrous fitted: hold {k:x} at full throttle above ${Math.round(nosArm() / 100) * 100} rpm.`, 'ok'); });
 }
 function showFinish() {
@@ -34842,7 +34863,7 @@ function startLesson(i) {
   renderChecks(); $('check').hidden = false;
   $('overlay').querySelector('.lbl').textContent = 'Driving School';
   const steps = les.steps.map(s => `<li>${s}</li>`).join('');
-  showOverlay(les.name, `<p>${les.goal}</p><p><b>How to do it</b></p><ol style="text-align:left;padding-left:20px;margin:0 0 10px">${steps}</ol><p><b>You fail if</b></p><ul style="text-align:left;padding-left:20px;margin:0 0 10px">${les.fails.map(s => `<li>${s}</li>`).join("")}</ul><p class="keys">Same controls as Test Track. Backspace goes back to the lesson list, Esc to the title.</p>`,
+  showOverlay(les.name, `<p>${les.goal}</p><p><b>How to do it</b></p><ol style="text-align:left;padding-left:20px;margin:0 0 10px">${steps}</ol><p><b>You fail if</b></p><ul style="text-align:left;padding-left:20px;margin:0 0 10px">${les.fails.map(s => `<li>${s}</li>`).join("")}</ul><p class="keys">Same controls as Test Track. Esc pauses, Backspace goes back to the lesson list.</p>`,
     'Begin', () => { $('overlay').hidden = true; log(i === 0 ? 'Press {k:crank} to crank the engine.' : 'Ready when you are.', 'warn'); });
 }
 // Draws the lesson checklist: ticked steps, the step you are on, and the ones still to come
@@ -35289,7 +35310,7 @@ $('settings').addEventListener('input', e => {
   SETTINGS[sk] = Number(e.target.value); saveSettings();
   $('settings').querySelector(`[data-slidev="${sk}"]`).textContent = SETTINGS[sk] + '%';
   if (sk !== 'volume') return;
-  if (AU) AU.master.gain.value = 0.8 * SETTINGS.volume / 100;
+  if (AU) AU.master.gain.value = PAUSED ? 0 : 0.8 * SETTINGS.volume / 100;
   if (MUS_BUS) MUS_BUS.m.gain.value = 0.22 * SETTINGS.volume / 100 * (MUS_KIND ? MUS_TRACKS[MUS_KIND].gain : 1);
 });
 addEventListener('keydown', e => {
@@ -35305,21 +35326,22 @@ addEventListener('keydown', e => {
   const code = keyMap(e.code);   // the key the player chose, as the default key the game reads
   if (code === 'KeyF' && !e.repeat) { toggleFullscreen(); return; }
   if (!$('title').hidden) return;   // no game keys on the title screen
+  if (PAUSED && !$('pause').hidden) { pauseKey(e); return; }
   initAudio();
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code) || code !== e.code) e.preventDefault();
-  // Esc, or the backtick/tilde key (for browsers where Esc leaves full screen), heads for the title. During a drive it
-  // asks first and pauses; pressing it again while asked leaves. From a menu, or once the drive is over, it just goes.
+  // Esc, or the backtick/tilde key (for browsers where Esc leaves full screen), pauses a drive (292) and
+  // carries on again. From a menu, or once the drive is over, it goes to the title.
   if (e.code === 'Escape' || e.code === 'Backquote' || e.key === '`' || e.key === '~') {
     e.preventDefault();
     const inMenu = !$('garage').hidden || !$('lessons').hidden || !$('career').hidden;
-    if (PAUSED) { quitRace('title'); return; }
-    if (!inMenu && !S.finished && !e.repeat) { askQuitRace('title'); return; }
+    if (e.repeat) return;   // (held to leave full screen: not also out to the title)
+    if (PAUSED) { tcMenu(false); return; }   // (the phone's menu, with a keyboard attached)
+    if (!inMenu && !S.finished) { showPause(); return; }
     showTitle(); return;
   }
   if (!$('garage').hidden || !$('lessons').hidden || !$('career').hidden) return;
   if (e.repeat) return;
-  // While the quit prompt is up: Backspace again quits, Enter keeps driving, nothing else reaches the car
-  if (PAUSED) { if (e.code === 'Backspace') quitRace('races'); else if (e.code === 'Enter') resumeRace(); return; }
+  if (PAUSED) return;   // nothing reaches the car
   KEYS[code] = true;
   if (code === 'KeyK' || code === 'KeyJ') {
     const k = code === 'KeyK' ? 'K' : 'J';
@@ -35356,7 +35378,7 @@ addEventListener('keydown', e => {
     case 'KeyV': if (S.tip) { S.tipCam = !S.tipCam; break; } VHOLD = {t0: performance.now(), on: false}; break;   // (a tap switches, a hold turns the trackside camera on or off: see vHoldStep)
     case 'KeyG': if (!e.repeat) { SETTINGS.line = SETTINGS.line === 'off' ? 'on' : 'off'; saveSettings(); log(SETTINGS.line === 'off' ? 'Racing line off.' : hasRacingLine() ? 'Racing line on: green flat out, yellow lift, red brake.' : 'Racing line on (not on this map).'); } break;
     case 'KeyM': if (!e.repeat && MAP_KIND === 'world' && WORLD) { WORLD.big = !WORLD.big; sfx('switch'); } break;   // the open world's map, open or closed
-    case 'Backspace': if (SM3.on && CAREER_CAR && EVT === null) { s3Home(); break; } if (LESSON !== null) showLessons(); else if ((RACE !== null || EVT !== null) && S.started && !S.finished) askQuitRace('races'); else if (CAREER_CAR) showCareer(RACE !== null || EVT !== null ? 'races' : 'garage'); else showGarage(); break;
+    case 'Backspace': if (pauseRun() && !S.finished) askQuitRace('races'); else leaveDrive('races'); break;
   }
 });
 addEventListener('keyup', e => {
@@ -35374,28 +35396,122 @@ addEventListener('keyup', e => {
 addEventListener('blur', () => { for (const k in KEYS) KEYS[k] = false; });
 $('gate').addEventListener('click', e => { if (e.target.dataset.g !== undefined) { initAudio(); shift(Number(e.target.dataset.g)); } });
 
-// Leaving a drive part way: the game pauses (the clock stops) and asks first. A pizza run or a race says what you
-// lose; any other drive just asks.
+// Paused: by the pause screen (292), a question on it, or the phone's menu (295)
 let PAUSED = false;
-let QUIT_TO = 'races';   // where quitting goes: back to the Races tab (Backspace) or the title (Esc or `)
-function askQuitRace(dest) {
-  PAUSED = true; QUIT_TO = dest;
-  for (const k in KEYS) KEYS[k] = false;
-  THR_HOLD = null; CLU_HOLD = null;
-  const run = RACE !== null || EVT !== null, again = dest === 'title' ? 'Esc or ` again' : 'Backspace again';
-  $('overlay').querySelector('.lbl').textContent = EVT !== null ? RX.ev.series.name : RACE !== null ? "Gino's Pizza"
-    : LESSON !== null ? 'Driving School' : CAREER_CAR ? 'Career' : OW || TT_MAP === 'world' ? 'Open World' : 'Test Track';
-  showOverlay(run ? 'Quit the race?' : 'Leave this drive?',
-    `<p>${run ? `Are you sure you want to quit the race? ${EVT === -1 ? 'This run will not be recorded.' : EVT !== null ? "You'll retire and win nothing." : "The order goes to another driver and Gino won't pay for this run."}`
-      : 'Are you sure you want to stop driving and go back to the title screen?'}</p>
-    <p class="keys">${again} to ${run ? 'quit' : 'leave'}, Enter to keep driving.</p>
-    <button type="button" id="ovKeep" style="background:transparent;color:inherit;border:1px solid var(--line)">Keep driving</button>`,
-    run ? 'Quit the race' : 'Leave', () => quitRace(QUIT_TO));
-  $('ovKeep').onclick = resumeRace;
-}
-function resumeRace() { PAUSED = false; $('overlay').hidden = true; }
 function quitRace(dest) { PAUSED = false; if (EVT === -2) { s3RaceQuit(dest); if (dest === 'title') showTitle(); return; } if (EVT === -1) showGarage(); else if (RACE !== null || EVT !== null) showCareer('races'); if (dest === 'title') showTitle(); }
 
+/* ---------- the pause screen ---------- */
+// Esc (or the backtick key, where Esc leaves full screen) during a drive or on foot stops the game and opens #pause:
+// what you are driving and where, the things you may want (carry on, restart, settings, photo mode, the map, leaving) and
+// the keys that work right now, as the player has set them. Esc again carries on. Quitting a race or a delivery asks first
+// in the same panel (askQuitRace, also from Backspace). On a phone the ☰ menu (295) pauses instead, but the question is
+// this one. PAUSED (290) is what stops the physics, the clocks and, in updateAudio, the engine's sound.
+const PAUSE = {t0: 0, ask: null, lock: false};   // when it opened; where a quit being asked about goes; was the mouse captured
+const pauseUp = () => !$('pause').hidden;
+function canPause() {
+  return !PAUSED && !S.finished && !SHOWCASE && !GW.on && !STUDIO && !INTRO && $('title').hidden && $('garage').hidden && $('lessons').hidden && $('career').hidden && $('settings').hidden;
+}
+function pauseHold() {   // the game held still: nothing stays pressed
+  if (!PAUSED) PAUSE.lock = !!document.pointerLockElement;
+  PAUSED = true; VHOLD = null;
+  for (const k in KEYS) KEYS[k] = false;
+  WK.keys = {}; THR_HOLD = null; CLU_HOLD = null;
+  if (S.handPull) { S.hand = false; S.handPull = false; }
+  if (document.pointerLockElement) document.exitPointerLock();
+}
+const pauseMode = () => EVT !== null ? RX.ev.series.name : RACE !== null || SP ? "Gino's Pizza" : LESSON !== null ? 'Driving School' : SM3.on ? 'Story' : CAREER_CAR ? 'Career'
+  : MP ? 'Multiplayer' : OW || TT_MAP === 'world' ? 'Open World' : 'Test Track';
+const pausePlace = () => ({world: 'Open world', lot: 'Training lot', suburb: 'Maple Grove', city: 'Downtown', willow: 'Willow Bend', notch: 'Old Notch Road', strip: 'Drag strip', freeway: 'Freeway'})[MAP_KIND]
+  || MAP_NAMES[MAP_KIND] || MAP_NAMES[MAP_KIND.replace(/R$/, '')] || '';
+const pauseRun = () => (RACE !== null || EVT !== null) && S.started;   // something is lost by leaving
+const pauseAgain = () => !MP && (LESSON !== null || (!CAREER_CAR && !SM3.on && RACE === null && (EVT === null || EVT === -1)));
+// The keys worth knowing in this drive, by what the car has
+function pauseKeys() {
+  if (WK.on) return [['W A S D', 'Walk'], ['Shift', 'Run'], ['Mouse', 'Look (click first)'], ['E', 'Get in, go inside'], ['{k:map}', 'World map']];
+  const hand = !CFG.auto && !CFG.electric && !CFG.cvt, n = Object.keys(CFG.ratios).filter(g => g > 0).length, h = CFG.horse;
+  return [['{k:throttle} {k:brake}', h ? 'Go, slow down' : 'Throttle, brake'], ['{k:left} {k:right}', 'Steer'],
+    hand && !CFG.autoClutch && !footOn() && ['{k:clutch}', 'Clutch'], ['{k:down} {k:up}', 'Shift down, up'], hand && n && [gearKeys(n), 'Gears'], ['{k:rev} {k:neutral}', 'Reverse, neutral'],
+    ['{k:crank}', h ? 'Get ready' : 'Start or stop'], ['{k:ebrake}', 'E-brake'], !h && !CFG.noLights && ['{k:lights}', 'Headlights'],
+    (CFG.nosHp || CFG.thrusters || CFG.rearAssist) && ['{k:x}', CFG.nosHp ? 'Nitrous (hold)' : CFG.thrusters ? 'Thrusters (hold)' : 'Assist motor (hold)'],
+    (CFG.partTime || CFG.lowRange || CFG.rearAssist || CFG.thrusters || h && h.biped) && ['{k:h}', CFG.partTime ? '2H, 4H, 4L' : CFG.lowRange ? 'Low range' : CFG.rearAssist ? 'Regen mode' : CFG.thrusters ? 'Hop (hold: fly)' : 'Ball (hold)'],
+    ['{k:view}', 'Camera (hold: trackside)'], ['{k:line}', 'Racing line'], ['{k:radio}', 'Radio (hold: off)'], ['{k:photo}', 'Photo mode'],
+    MAP_KIND === 'world' && ['{k:map}', 'World map'], SM3.on && EVT === null && ['{k:enter}', 'Get out, go inside']].filter(Boolean);
+}
+function showPause() {
+  pauseHold(); PAUSE.ask = null; PAUSE.t0 = performance.now();
+  const run = pauseRun(), items = [['go', WK.on ? 'Keep walking' : run ? 'Keep going' : 'Keep driving'],
+    pauseAgain() && ['again', LESSON !== null ? 'Restart the lesson' : EVT !== null ? 'Restart the run' : 'Restart the drive'], ['settings', 'Settings'],
+    !WK.on && ['photo', 'Photo mode'], MAP_KIND === 'world' && ['map', 'World map'],
+    ['back', run ? EVT === -1 ? 'Quit the run' : RACE !== null ? 'Quit the delivery' : 'Quit the race' : SM3.on ? 'Back to your unit' : LESSON !== null ? 'Back to the lessons' : CAREER_CAR ? 'Back to the career' : 'Back to the garage'],
+    ['title', 'Title screen']].filter(Boolean);
+  const where = [WK.on ? 'On foot' : CFG.name, pausePlace(), S.rain ? snowing() ? 'Snow' : 'Rain' : ''].filter(Boolean).join(' · ');
+  $('pause').innerHTML = `<div class="pz-card" role="dialog" aria-label="Paused"><div class="lbl">${netEsc(pauseMode())}</div><h2>Paused</h2><p class="pz-where">${netEsc(where)}</p>
+    ${MP ? `<p class="pz-note">${mpRacing() ? 'The race goes on without you.' : 'Everyone else keeps driving.'}</p>` : ''}
+    <div class="pz-cols"><div class="pz-menu">${items.map(([k, n]) => `<button type="button" data-pz="${k}">${n}</button>`).join('')}</div>
+    <dl class="pz-keys">${pauseKeys().map(([k, n]) => `<dt>${kt(k)}</dt><dd>${n}</dd>`).join('')}</dl></div>
+    <p class="pz-foot">Esc or \` to carry on · ↑ ↓ and Enter to choose</p></div>`;
+  $('pause').hidden = false; $('pause').querySelector('button').focus({preventScroll: true});
+}
+// Quitting part way through something: asked first. dest: 'races' (back where it was started from) or 'title'
+function askQuitRace(dest) {
+  pauseHold(); PAUSE.ask = dest; PAUSE.t0 = performance.now();
+  const what = EVT === -1 ? 'run' : RACE !== null ? 'delivery' : 'race';
+  $('pause').innerHTML = `<div class="pz-card pz-ask" role="dialog" aria-label="Quit?"><div class="lbl">${netEsc(pauseMode())}</div><h2>Quit the ${what}?</h2>
+    <p>${EVT === -1 ? 'This run will not be recorded.' : EVT !== null ? "You'll retire and win nothing." : "The order goes to another driver and Gino won't pay for this run."}</p>
+    <div class="pz-menu"><button type="button" data-pz="go">Keep going</button><button type="button" data-pz="quit" class="bad">Quit the ${what}</button></div></div>`;
+  $('pause').hidden = false; $('pause').querySelector('button').focus({preventScroll: true});
+}
+function resumeRace() {
+  PAUSED = false; $('pause').hidden = true; PAUSE.ask = null;
+  if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+  // The mouse goes back to looking round if it was (a browser may refuse for a second after Esc: then a click does it)
+  if (PAUSE.lock && cv.requestPointerLock) { try { const p = cv.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+  PAUSE.lock = false;
+}
+// Out of a drive, back to wherever it was started from, or to the title
+function leaveDrive(dest) {
+  PAUSED = false; $('pause').hidden = true;
+  if (dest === 'title') showTitle();
+  else if (SM3.on && CAREER_CAR && EVT === null) s3Home();
+  else if (LESSON !== null) showLessons();
+  else if (CAREER_CAR) showCareer(RACE !== null || EVT !== null ? 'races' : 'garage');
+  else showGarage();
+}
+function pausePick(k) {
+  if (k === 'settings') { openSettings(); return; }
+  if (k === 'back' || k === 'title') { const dest = k === 'title' ? 'title' : 'races'; if (pauseRun()) askQuitRace(dest); else leaveDrive(dest); return; }
+  if (k === 'quit') { const dest = PAUSE.ask; $('pause').hidden = true; quitRace(dest); return; }
+  if (k !== 'go') PAUSE.lock = false;
+  resumeRace();
+  if (k === 'again') { $('overlay').hidden = true; reset(); }
+  else if (k === 'photo') { $('overlay').hidden = true; studioPhotoOn(false); }
+  else if (k === 'map' && WORLD) WORLD.big = true;
+}
+$('pause').addEventListener('click', e => { const b = e.target.closest('[data-pz]'); if (b) pausePick(b.dataset.pz); });
+// Its keys, from the game's key handler (290). Enter and Space press the button in focus by themselves
+function pauseKey(e) {
+  const bs = [...$('pause').querySelectorAll('button')], at = bs.indexOf(document.activeElement);
+  const step = e.code === 'ArrowDown' || e.code === 'KeyS' ? 1 : e.code === 'ArrowUp' || e.code === 'KeyW' ? -1 : 0;
+  if (step) { e.preventDefault(); bs[at < 0 ? 0 : (at + step + bs.length) % bs.length].focus(); return; }
+  if (e.repeat) { e.preventDefault(); return; }
+  if (e.code === 'Escape' || e.code === 'Backquote' || e.key === '`' || e.key === '~') {
+    e.preventDefault();
+    if (performance.now() - PAUSE.t0 < 250) return;   // (the same press that opened it, see below)
+    if (PAUSE.ask) showPause(); else resumeRace();
+  } else if (e.code === 'Backspace') { e.preventDefault(); pausePick(PAUSE.ask ? 'quit' : 'back'); }
+  else if ((e.code === 'Enter' || e.code === 'Space') && at < 0) { e.preventDefault(); bs[0].focus(); }
+}
+// With the mouse captured the browser keeps the first Esc for itself, to let the mouse go, so losing the mouse without the
+// game having asked for it (Esc, or switching to another window) pauses too
+if (document.exitPointerLock) {
+  const free = document.exitPointerLock;
+  document.exitPointerLock = function () { PAUSE.free = true; return free.call(document); };
+}
+document.addEventListener('pointerlockchange', () => {
+  const asked = PAUSE.free; PAUSE.free = false;
+  if (document.pointerLockElement || asked || touchOn() || !canPause()) return;
+  showPause(); PAUSE.lock = true;
+});
 /* ---------- touch controls (phones and tablets) ---------- */
 // The same game with its controls on the screen. Steering and the pedals are analog (TOUCH, read by physics); every
 // other button presses the key its action is on (tcKey), so it goes through the same handlers as a keyboard and follows
@@ -35486,7 +35602,7 @@ function tcPick(k) {
   if (k === 'settings') { openSettings(); return; }
   tcMenu(false);
   if (k === 'back') tcTap('=Backspace');
-  else if (k === 'title') tcTap('=Escape');
+  else if (k === 'title') pausePick('title');
   else if (k === 'fs') toggleFullscreen();
   else if (k === 'view') VIEW = VIEW === 'cinema' ? CINE_PREV : VIEW === 'chase' ? 'cockpit' : VIEW === 'cockpit' ? 'bumper' : 'chase', camS = null;
   else if (k !== 'close') tcTap(k);
@@ -35504,7 +35620,7 @@ function touchApply() {
 function tcMode() {
   if (INTRO) return 'intro';
   if (MAP_KIND === 'world' && WORLD && WORLD.big && !GW.on) return 'off';   // (the big map: a tap closes it)
-  if (!$('settings').hidden || !$('overlay').hidden || !$('s3pc').hidden || !$('career').hidden) return 'off';
+  if (!$('settings').hidden || !$('overlay').hidden || !$('pause').hidden || !$('s3pc').hidden || !$('career').hidden) return 'off';
   if (GW.on) return 'room';
   if (STUDIO) return STUDIO.kind === 'menu' ? 'off' : 'studio';
   if (SHOWCASE || !$('title').hidden || !$('garage').hidden || !$('lessons').hidden) return 'off';
@@ -35658,7 +35774,7 @@ function endDrive() {
   Object.assign(S, {engineOn: false, rpm: 0, cranking: 0, grinding: false, cut: false, v: 0, ww: 0, vy: 0, r: 0, thr: 0, brake: 0,
     boost: 0, sc: 0, spin: false, nos: false, finished: true});
   for (const k in KEYS) KEYS[k] = false;
-  THR_HOLD = null; CLU_HOLD = null; PAUSED = false;
+  THR_HOLD = null; CLU_HOLD = null; PAUSED = false; $('pause').hidden = true;
   EXHAUST.length = 0; TYRE_SMOKE.length = 0;
   if (AU) { AU.grind.level = 0; AU.grind.kick = 0; }
 }
@@ -41933,7 +42049,7 @@ function startRace(i) {
     <p>${job.drops.length === 1 ? 'One stop' : job.drops.length + ' stops'}, ${town ? `around ${job.map === 'city' ? 'downtown' : 'Maple Grove'}. The minimap (top right) shows the next one` : 'all along the circuit ahead'}. Each house has a yellow box painted on the road out front and an orange marker over the roof. Stop in the box and hold still to hand the order over.</p>
     <p><b>Gold ${fmtClock(tg.gold)} · Silver ${fmtClock(tg.silver)} · Bronze ${fmtClock(tg.bronze)}</b>. The clock starts when you crank the engine. Later than bronze and the customer doesn't pay.</p>
     <p>Hard cornering, hard braking and the grass slide the pizzas around. Wrecked pizzas, no tips.</p>
-    <p class="keys">Same controls as Test Track. Backspace goes back to the career, Esc or &#96; to the title.</p>`,
+    <p class="keys">Same controls as Test Track. Backspace goes back to the career, Esc or &#96; pauses.</p>`,
     'Start the run', () => { $('overlay').hidden = true; log('The order is on the seat. Crank it (I) and go.', 'warn'); });
 }
 function renderRaceChecks() {
@@ -42781,18 +42897,18 @@ function startEvent(i) {
   if (ev.ghostRun) return showOverlay(ev.name, ghostBriefing(ev), 'Line up', go);
   if (ev.ttStreet) return showOverlay(ev.name, `<p>${mapLabel(ev)}, against ${ais.map(a => `${a.name} (${a.r.year} ${a.r.name})`).join(', ')}.</p>
     ${ev.map === 'night' || ev.map === 'nightR' ? '<p><b>The traffic is real and it is not paying attention.</b> It runs both ways, changes lanes when it likes and stops for no reason. Stay out of the oncoming lanes unless they are clear.</p>' : ''}
-    <p class="keys">The engine's running: clutch in, first gear, and go on green. Backspace, Esc or &#96; to quit.</p>`, 'Line up', go);
+    <p class="keys">The engine's running: clutch in, first gear, and go on green. Esc or &#96; pauses, Backspace to quit.</p>`, 'Line up', go);
   if (ev.s3) return showOverlay(ev.name, s3Briefing(ev, ais), 'Line up', go);   // (a story race: who is in it, and what they have to say)
   if (ev.eco) return showOverlay(ev.name, `${fuelWarn(RX.target)}<p>${mapLabel(ev)}, ${(RX.target / 1609.34).toFixed(1)} miles, on your own.</p>
     <p>Finish inside <b>${fmtClock(ecoLimit(ev))}</b> (an average of ${ev.ecoMph} mph) and the medal goes by the fuel you burn: gold at <b>${ev.eco[0]} mpg</b> or better, silver ${ev.eco[1]}, bronze ${ev.eco[2]}. Over the time limit, no medal at all.</p>
     <p><b>Tips:</b> short-shift and cruise in a high gear at part throttle. Off the throttle in gear, fuel injection (and a diesel) cuts the fuel completely, while a carburetor keeps dribbling, so lift early and coast down to the corners instead of braking late. Hard acceleration and high revs burn it fastest.</p>
     <p><b>Prize:</b> ${fmt$(ev.prize)} for gold, ${fmt$(ev.prize * payFor(ev, 2))} for silver, ${fmt$(ev.prize * payFor(ev, 3))} for bronze.</p>
-    <p class="keys">Same controls as Test Track. Backspace, Esc or &#96; to retire.</p>`, 'Line up', go);
+    <p class="keys">Same controls as Test Track. Esc or &#96; pauses, Backspace to retire.</p>`, 'Line up', go);
   showOverlay(ev.name, `${fuelWarn(RX.target)}${ev.rain ? `<p style="color:#9fc3e6"><b>It's pouring.</b> About a quarter less grip and longer stops. Treaded road tires cope; semi-slicks struggle and slicks are treacherous (yours: ${Math.round((CFG.wetGrip || 0.72) * 100)}% of their dry grip${S.tread < 70 ? `, less with ${Math.round(S.tread)}% tread left` : ''}). Brake early and keep it smooth.</p>` : ''}<p>${mapLabel(ev)} against ${ais.length === 1 ? 'one opponent' : ais.length + ' opponents'}${strip ? '' : '. You start at the back of the grid'}.</p>
     <p><b>The field:</b> ${ais.map(a => `${a.name} (${a.r.year} ${a.r.name})`).join(', ')}.</p>
     <p>The engine's running. ${footOn() ? 'It waits in first: go on green.' : 'Clutch in, first gear, and go on green. Moving before green costs 3 seconds.'}</p>
     <p><b>Prize:</b> ${fmt$(ev.prize)} for the win, ${fmt$(ev.prize * payFor(ev, 2))} for second${strip ? '' : `, ${fmt$(ev.prize * payFor(ev, 3))} for third`}.</p>
-    <p class="keys">Same controls as Test Track. Backspace, Esc or &#96; to retire.</p>`,
+    <p class="keys">Same controls as Test Track. Esc or &#96; pauses, Backspace to retire.</p>`,
     'Line up', () => { $('overlay').hidden = true; Object.assign(S, {x: RX.grid.x, y: RX.grid.y, h: RX.grid.h, v: 0, vy: 0, r: 0, ww: 0}); RX.armed = true; RX.t = -3.6; });
 }
 function playerPos() {
@@ -47214,7 +47330,7 @@ function s3Briefing(ev, ais) {
   return `${fuelWarn(RX.target)}<p>${s3VenueName(ev.venue)}, ${s3LapText(ev)}. ${ais.length === 1 ? `Just you and ${ais[0].name}, in ${ais[0].cast ? 'their' : 'a'} ${ais[0].r.year} ${ais[0].r.name}.` : 'You start at the back of the grid.'}</p>
     ${talk}${ais.length > 1 ? `<p><b>The field:</b> ${ais.map(a => `${a.name} (${a.r.year} ${a.r.name})`).join(', ')}.</p>` : ''}${cup}
     <p>${s3PrizeText(ev)}.${strip || ais.length < 2 ? '' : ` A clean race, with no contact, adds ${fmt$(s3Bonus(ev, 0.2))}; leading at the end of lap one adds ${fmt$(s3Bonus(ev, 0.1))}.`}</p>
-    <p class="keys">The engine's running: clutch in, first gear, and go on green. Moving early costs 3 seconds. Backspace, Esc or &#96; to retire.</p>`;
+    <p class="keys">The engine's running: clutch in, first gear, and go on green. Moving early costs 3 seconds. Esc or &#96; pauses, Backspace to retire.</p>`;
 }
 const s3Bonus = (e, k) => Math.max(10, Math.round(e.prize * k / 10) * 10);
 
@@ -48111,7 +48227,7 @@ window.addEventListener('keydown', e => {
   if (e.target && (e.target.tagName === 'INPUT' && e.target.type !== 'range' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA')) return;
   const R = STUDIO;
   if (!R) {   // P in a drive: photo mode
-    if (e.code === bindOf('photo') && !e.repeat && !SHOWCASE && !GW.on && !WK.on && $('overlay').hidden && $('garage').hidden && $('career').hidden && $('title').hidden && $('studio').hidden) {
+    if (e.code === bindOf('photo') && !e.repeat && !SHOWCASE && !PAUSED && !GW.on && !WK.on && $('overlay').hidden && $('garage').hidden && $('career').hidden && $('title').hidden && $('studio').hidden) {
       e.preventDefault(); e.stopImmediatePropagation(); studioPhotoOn(false);
     }
     return;

@@ -89,7 +89,7 @@ function startLesson(i) {
   renderChecks(); $('check').hidden = false;
   $('overlay').querySelector('.lbl').textContent = 'Driving School';
   const steps = les.steps.map(s => `<li>${s}</li>`).join('');
-  showOverlay(les.name, `<p>${les.goal}</p><p><b>How to do it</b></p><ol style="text-align:left;padding-left:20px;margin:0 0 10px">${steps}</ol><p><b>You fail if</b></p><ul style="text-align:left;padding-left:20px;margin:0 0 10px">${les.fails.map(s => `<li>${s}</li>`).join("")}</ul><p class="keys">Same controls as Test Track. Backspace goes back to the lesson list, Esc to the title.</p>`,
+  showOverlay(les.name, `<p>${les.goal}</p><p><b>How to do it</b></p><ol style="text-align:left;padding-left:20px;margin:0 0 10px">${steps}</ol><p><b>You fail if</b></p><ul style="text-align:left;padding-left:20px;margin:0 0 10px">${les.fails.map(s => `<li>${s}</li>`).join("")}</ul><p class="keys">Same controls as Test Track. Esc pauses, Backspace goes back to the lesson list.</p>`,
     'Begin', () => { $('overlay').hidden = true; log(i === 0 ? 'Press {k:crank} to crank the engine.' : 'Ready when you are.', 'warn'); });
 }
 // Draws the lesson checklist: ticked steps, the step you are on, and the ones still to come

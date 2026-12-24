@@ -331,18 +331,18 @@ function startEvent(i) {
   if (ev.ghostRun) return showOverlay(ev.name, ghostBriefing(ev), 'Line up', go);
   if (ev.ttStreet) return showOverlay(ev.name, `<p>${mapLabel(ev)}, against ${ais.map(a => `${a.name} (${a.r.year} ${a.r.name})`).join(', ')}.</p>
     ${ev.map === 'night' || ev.map === 'nightR' ? '<p><b>The traffic is real and it is not paying attention.</b> It runs both ways, changes lanes when it likes and stops for no reason. Stay out of the oncoming lanes unless they are clear.</p>' : ''}
-    <p class="keys">The engine's running: clutch in, first gear, and go on green. Backspace, Esc or &#96; to quit.</p>`, 'Line up', go);
+    <p class="keys">The engine's running: clutch in, first gear, and go on green. Esc or &#96; pauses, Backspace to quit.</p>`, 'Line up', go);
   if (ev.s3) return showOverlay(ev.name, s3Briefing(ev, ais), 'Line up', go);   // (a story race: who is in it, and what they have to say)
   if (ev.eco) return showOverlay(ev.name, `${fuelWarn(RX.target)}<p>${mapLabel(ev)}, ${(RX.target / 1609.34).toFixed(1)} miles, on your own.</p>
     <p>Finish inside <b>${fmtClock(ecoLimit(ev))}</b> (an average of ${ev.ecoMph} mph) and the medal goes by the fuel you burn: gold at <b>${ev.eco[0]} mpg</b> or better, silver ${ev.eco[1]}, bronze ${ev.eco[2]}. Over the time limit, no medal at all.</p>
     <p><b>Tips:</b> short-shift and cruise in a high gear at part throttle. Off the throttle in gear, fuel injection (and a diesel) cuts the fuel completely, while a carburetor keeps dribbling, so lift early and coast down to the corners instead of braking late. Hard acceleration and high revs burn it fastest.</p>
     <p><b>Prize:</b> ${fmt$(ev.prize)} for gold, ${fmt$(ev.prize * payFor(ev, 2))} for silver, ${fmt$(ev.prize * payFor(ev, 3))} for bronze.</p>
-    <p class="keys">Same controls as Test Track. Backspace, Esc or &#96; to retire.</p>`, 'Line up', go);
+    <p class="keys">Same controls as Test Track. Esc or &#96; pauses, Backspace to retire.</p>`, 'Line up', go);
   showOverlay(ev.name, `${fuelWarn(RX.target)}${ev.rain ? `<p style="color:#9fc3e6"><b>It's pouring.</b> About a quarter less grip and longer stops. Treaded road tires cope; semi-slicks struggle and slicks are treacherous (yours: ${Math.round((CFG.wetGrip || 0.72) * 100)}% of their dry grip${S.tread < 70 ? `, less with ${Math.round(S.tread)}% tread left` : ''}). Brake early and keep it smooth.</p>` : ''}<p>${mapLabel(ev)} against ${ais.length === 1 ? 'one opponent' : ais.length + ' opponents'}${strip ? '' : '. You start at the back of the grid'}.</p>
     <p><b>The field:</b> ${ais.map(a => `${a.name} (${a.r.year} ${a.r.name})`).join(', ')}.</p>
     <p>The engine's running. ${footOn() ? 'It waits in first: go on green.' : 'Clutch in, first gear, and go on green. Moving before green costs 3 seconds.'}</p>
     <p><b>Prize:</b> ${fmt$(ev.prize)} for the win, ${fmt$(ev.prize * payFor(ev, 2))} for second${strip ? '' : `, ${fmt$(ev.prize * payFor(ev, 3))} for third`}.</p>
-    <p class="keys">Same controls as Test Track. Backspace, Esc or &#96; to retire.</p>`,
+    <p class="keys">Same controls as Test Track. Esc or &#96; pauses, Backspace to retire.</p>`,
     'Line up', () => { $('overlay').hidden = true; Object.assign(S, {x: RX.grid.x, y: RX.grid.y, h: RX.grid.h, v: 0, vy: 0, r: 0, ww: 0}); RX.armed = true; RX.t = -3.6; });
 }
 function playerPos() {

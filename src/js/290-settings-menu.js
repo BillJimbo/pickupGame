@@ -285,7 +285,7 @@ $('settings').addEventListener('input', e => {
   SETTINGS[sk] = Number(e.target.value); saveSettings();
   $('settings').querySelector(`[data-slidev="${sk}"]`).textContent = SETTINGS[sk] + '%';
   if (sk !== 'volume') return;
-  if (AU) AU.master.gain.value = 0.8 * SETTINGS.volume / 100;
+  if (AU) AU.master.gain.value = PAUSED ? 0 : 0.8 * SETTINGS.volume / 100;
   if (MUS_BUS) MUS_BUS.m.gain.value = 0.22 * SETTINGS.volume / 100 * (MUS_KIND ? MUS_TRACKS[MUS_KIND].gain : 1);
 });
 addEventListener('keydown', e => {
@@ -301,21 +301,22 @@ addEventListener('keydown', e => {
   const code = keyMap(e.code);   // the key the player chose, as the default key the game reads
   if (code === 'KeyF' && !e.repeat) { toggleFullscreen(); return; }
   if (!$('title').hidden) return;   // no game keys on the title screen
+  if (PAUSED && !$('pause').hidden) { pauseKey(e); return; }
   initAudio();
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code) || code !== e.code) e.preventDefault();
-  // Esc, or the backtick/tilde key (for browsers where Esc leaves full screen), heads for the title. During a drive it
-  // asks first and pauses; pressing it again while asked leaves. From a menu, or once the drive is over, it just goes.
+  // Esc, or the backtick/tilde key (for browsers where Esc leaves full screen), pauses a drive (292) and
+  // carries on again. From a menu, or once the drive is over, it goes to the title.
   if (e.code === 'Escape' || e.code === 'Backquote' || e.key === '`' || e.key === '~') {
     e.preventDefault();
     const inMenu = !$('garage').hidden || !$('lessons').hidden || !$('career').hidden;
-    if (PAUSED) { quitRace('title'); return; }
-    if (!inMenu && !S.finished && !e.repeat) { askQuitRace('title'); return; }
+    if (e.repeat) return;   // (held to leave full screen: not also out to the title)
+    if (PAUSED) { tcMenu(false); return; }   // (the phone's menu, with a keyboard attached)
+    if (!inMenu && !S.finished) { showPause(); return; }
     showTitle(); return;
   }
   if (!$('garage').hidden || !$('lessons').hidden || !$('career').hidden) return;
   if (e.repeat) return;
-  // While the quit prompt is up: Backspace again quits, Enter keeps driving, nothing else reaches the car
-  if (PAUSED) { if (e.code === 'Backspace') quitRace('races'); else if (e.code === 'Enter') resumeRace(); return; }
+  if (PAUSED) return;   // nothing reaches the car
   KEYS[code] = true;
   if (code === 'KeyK' || code === 'KeyJ') {
     const k = code === 'KeyK' ? 'K' : 'J';
@@ -352,7 +353,7 @@ addEventListener('keydown', e => {
     case 'KeyV': if (S.tip) { S.tipCam = !S.tipCam; break; } VHOLD = {t0: performance.now(), on: false}; break;   // (a tap switches, a hold turns the trackside camera on or off: see vHoldStep)
     case 'KeyG': if (!e.repeat) { SETTINGS.line = SETTINGS.line === 'off' ? 'on' : 'off'; saveSettings(); log(SETTINGS.line === 'off' ? 'Racing line off.' : hasRacingLine() ? 'Racing line on: green flat out, yellow lift, red brake.' : 'Racing line on (not on this map).'); } break;
     case 'KeyM': if (!e.repeat && MAP_KIND === 'world' && WORLD) { WORLD.big = !WORLD.big; sfx('switch'); } break;   // the open world's map, open or closed
-    case 'Backspace': if (SM3.on && CAREER_CAR && EVT === null) { s3Home(); break; } if (LESSON !== null) showLessons(); else if ((RACE !== null || EVT !== null) && S.started && !S.finished) askQuitRace('races'); else if (CAREER_CAR) showCareer(RACE !== null || EVT !== null ? 'races' : 'garage'); else showGarage(); break;
+    case 'Backspace': if (pauseRun() && !S.finished) askQuitRace('races'); else leaveDrive('races'); break;
   }
 });
 addEventListener('keyup', e => {
@@ -370,25 +371,7 @@ addEventListener('keyup', e => {
 addEventListener('blur', () => { for (const k in KEYS) KEYS[k] = false; });
 $('gate').addEventListener('click', e => { if (e.target.dataset.g !== undefined) { initAudio(); shift(Number(e.target.dataset.g)); } });
 
-// Leaving a drive part way: the game pauses (the clock stops) and asks first. A pizza run or a race says what you
-// lose; any other drive just asks.
+// Paused: by the pause screen (292), a question on it, or the phone's menu (295)
 let PAUSED = false;
-let QUIT_TO = 'races';   // where quitting goes: back to the Races tab (Backspace) or the title (Esc or `)
-function askQuitRace(dest) {
-  PAUSED = true; QUIT_TO = dest;
-  for (const k in KEYS) KEYS[k] = false;
-  THR_HOLD = null; CLU_HOLD = null;
-  const run = RACE !== null || EVT !== null, again = dest === 'title' ? 'Esc or ` again' : 'Backspace again';
-  $('overlay').querySelector('.lbl').textContent = EVT !== null ? RX.ev.series.name : RACE !== null ? "Gino's Pizza"
-    : LESSON !== null ? 'Driving School' : CAREER_CAR ? 'Career' : OW || TT_MAP === 'world' ? 'Open World' : 'Test Track';
-  showOverlay(run ? 'Quit the race?' : 'Leave this drive?',
-    `<p>${run ? `Are you sure you want to quit the race? ${EVT === -1 ? 'This run will not be recorded.' : EVT !== null ? "You'll retire and win nothing." : "The order goes to another driver and Gino won't pay for this run."}`
-      : 'Are you sure you want to stop driving and go back to the title screen?'}</p>
-    <p class="keys">${again} to ${run ? 'quit' : 'leave'}, Enter to keep driving.</p>
-    <button type="button" id="ovKeep" style="background:transparent;color:inherit;border:1px solid var(--line)">Keep driving</button>`,
-    run ? 'Quit the race' : 'Leave', () => quitRace(QUIT_TO));
-  $('ovKeep').onclick = resumeRace;
-}
-function resumeRace() { PAUSED = false; $('overlay').hidden = true; }
 function quitRace(dest) { PAUSED = false; if (EVT === -2) { s3RaceQuit(dest); if (dest === 'title') showTitle(); return; } if (EVT === -1) showGarage(); else if (RACE !== null || EVT !== null) showCareer('races'); if (dest === 'title') showTitle(); }
 

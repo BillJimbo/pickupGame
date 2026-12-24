@@ -324,7 +324,7 @@ function s3Briefing(ev, ais) {
   return `${fuelWarn(RX.target)}<p>${s3VenueName(ev.venue)}, ${s3LapText(ev)}. ${ais.length === 1 ? `Just you and ${ais[0].name}, in ${ais[0].cast ? 'their' : 'a'} ${ais[0].r.year} ${ais[0].r.name}.` : 'You start at the back of the grid.'}</p>
     ${talk}${ais.length > 1 ? `<p><b>The field:</b> ${ais.map(a => `${a.name} (${a.r.year} ${a.r.name})`).join(', ')}.</p>` : ''}${cup}
     <p>${s3PrizeText(ev)}.${strip || ais.length < 2 ? '' : ` A clean race, with no contact, adds ${fmt$(s3Bonus(ev, 0.2))}; leading at the end of lap one adds ${fmt$(s3Bonus(ev, 0.1))}.`}</p>
-    <p class="keys">The engine's running: clutch in, first gear, and go on green. Moving early costs 3 seconds. Backspace, Esc or &#96; to retire.</p>`;
+    <p class="keys">The engine's running: clutch in, first gear, and go on green. Moving early costs 3 seconds. Esc or &#96; pauses, Backspace to retire.</p>`;
 }
 const s3Bonus = (e, k) => Math.max(10, Math.round(e.prize * k / 10) * 10);
 

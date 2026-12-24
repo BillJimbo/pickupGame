@@ -59,7 +59,7 @@ function endDrive() {
   Object.assign(S, {engineOn: false, rpm: 0, cranking: 0, grinding: false, cut: false, v: 0, ww: 0, vy: 0, r: 0, thr: 0, brake: 0,
     boost: 0, sc: 0, spin: false, nos: false, finished: true});
   for (const k in KEYS) KEYS[k] = false;
-  THR_HOLD = null; CLU_HOLD = null; PAUSED = false;
+  THR_HOLD = null; CLU_HOLD = null; PAUSED = false; $('pause').hidden = true;
   EXHAUST.length = 0; TYRE_SMOKE.length = 0;
   if (AU) { AU.grind.level = 0; AU.grind.kick = 0; }
 }

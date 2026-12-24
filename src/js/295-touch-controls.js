@@ -88,7 +88,7 @@ function tcPick(k) {
   if (k === 'settings') { openSettings(); return; }
   tcMenu(false);
   if (k === 'back') tcTap('=Backspace');
-  else if (k === 'title') tcTap('=Escape');
+  else if (k === 'title') pausePick('title');
   else if (k === 'fs') toggleFullscreen();
   else if (k === 'view') VIEW = VIEW === 'cinema' ? CINE_PREV : VIEW === 'chase' ? 'cockpit' : VIEW === 'cockpit' ? 'bumper' : 'chase', camS = null;
   else if (k !== 'close') tcTap(k);
@@ -106,7 +106,7 @@ function touchApply() {
 function tcMode() {
   if (INTRO) return 'intro';
   if (MAP_KIND === 'world' && WORLD && WORLD.big && !GW.on) return 'off';   // (the big map: a tap closes it)
-  if (!$('settings').hidden || !$('overlay').hidden || !$('s3pc').hidden || !$('career').hidden) return 'off';
+  if (!$('settings').hidden || !$('overlay').hidden || !$('pause').hidden || !$('s3pc').hidden || !$('career').hidden) return 'off';
   if (GW.on) return 'room';
   if (STUDIO) return STUDIO.kind === 'menu' ? 'off' : 'studio';
   if (SHOWCASE || !$('title').hidden || !$('garage').hidden || !$('lessons').hidden) return 'off';

@@ -1161,6 +1161,8 @@ function dopplerOf() {
 }
 function updateAudio() {
   if (!AU) return;
+  // Paused: the engine and everything else fade out, and come back with the game (the radio plays on quietly, 375)
+  if (AU.hush !== PAUSED) { AU.hush = PAUSED; AU.master.gain.setTargetAtTime(PAUSED ? 0 : 0.8 * SETTINGS.volume / 100, AU.c.currentTime, 0.06); }
   const [DOP, DOPV] = dopplerOf();
   const P = SOUND[CFG.engineKey] || SOUND[CFG.body] || SOUND.pickup;
   const t = AU.c.currentTime, rpm = Math.max(0, S.rpm), load = S.thr;

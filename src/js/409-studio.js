@@ -508,7 +508,7 @@ window.addEventListener('keydown', e => {
   if (e.target && (e.target.tagName === 'INPUT' && e.target.type !== 'range' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA')) return;
   const R = STUDIO;
   if (!R) {   // P in a drive: photo mode
-    if (e.code === bindOf('photo') && !e.repeat && !SHOWCASE && !GW.on && !WK.on && $('overlay').hidden && $('garage').hidden && $('career').hidden && $('title').hidden && $('studio').hidden) {
+    if (e.code === bindOf('photo') && !e.repeat && !SHOWCASE && !PAUSED && !GW.on && !WK.on && $('overlay').hidden && $('garage').hidden && $('career').hidden && $('title').hidden && $('studio').hidden) {
       e.preventDefault(); e.stopImmediatePropagation(); studioPhotoOn(false);
     }
     return;

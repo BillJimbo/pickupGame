@@ -547,6 +547,12 @@ drive, walk, room, studio, intro or off; a new full-screen page must be added th
 The corner maps ask `mapBox` for their place. All phone CSS sits under `body.touch`. `gearAid()`, `footOn()`, `boxOn()`: the driving aid;
 `footStep` replaces the clutch key in `physics`. The build check load-runs the script twice, as a computer and as a phone with a save.
 
+## The pause screen (`292-pause-screen.js`)
+Esc in a drive or on foot: `showPause()` (allowed by `canPause()`), `pausePick(k)` for its buttons, `askQuitRace(dest)` for the question before
+losing a race, run or delivery, `leaveDrive(dest)` for every other way out, `resumeRace()`. `PAUSED` stops the physics, the clocks and the sound
+(`updateAudio` fades the master gain). Losing the captured mouse without the game asking (the browser eats that first Esc) pauses too. Rooms, the
+Studio and cutscenes keep their own Esc. A key worth knowing goes in `pauseKeys()`. The phone's ☰ menu shares the quit question.
+
 ## The Settings menu
 `290-settings-menu.js` draws it from `SET_TABS`: tabs, then groups, then rows. A new setting is one row object
 (`{key, name, note, opts}` or `{key, name, note, slide: [min, max, step]}`) plus its default in `SETTINGS` (010).
