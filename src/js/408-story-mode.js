@@ -338,7 +338,7 @@ function s3Hud() {
   ctx.fillStyle = 'rgba(12,14,16,0.6)'; ctx.fillRect(xr - bw, 12 + size, bw, bh);
   ctx.fillStyle = '#e0b72a'; ctx.fillText(s, xr - 6, 12 + size + 15); if (!tc) { ctx.fillStyle = 'rgba(232,230,224,0.75)'; ctx.fillText(h, xr - 6, 12 + size + 29); }
   ctx.restore();
-  if (tc) { const gx = x0 - 8; if (SP) s3PizzaHud(gx, 12); else s3GoalHud(gx, 12, 120); return; }   // (beside the map there, clear of the pedals)
+  if (tc) { const gx = x0 - 8; if (SP) s3PizzaHud(gx, 12); else if (!copsOn()) s3GoalHud(gx, 12, 120); return; }   // (a chase's panel takes its place: 367)   // (beside the map there, clear of the pedals)
   if (!SP) s3GoalHud(VW - 12, 12 + size + 42, size);   // what the story wants next
   s3PizzaHud(VW - 12, 12 + size + 42);   // a delivery run's stops, clock and pizzas
 }
