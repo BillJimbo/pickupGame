@@ -179,6 +179,7 @@ function worldLifeStep(dt) {
   slampStep();        // and the street lamps' poles (366)
   parkLifeStep(dt);   // and the people in the parks (366)
   fairCrowdStep(dt);  // and the Fairground's crowd (366)
+  policeStep(dt);     // and the sheriff's deputies (367)
 }
 // You and a traffic car, as 400's aiHitPlayer does for a racer: two circles each, pushed apart by weight, a momentum
 // trade along the contact (a little bounce); a hard hit spins it off the road
@@ -228,6 +229,7 @@ function worldLifeItems(items, dist) {
   slampItems(items, dist);
   parkLifeItems(items, dist);
   fairCrowdItems(items, dist);
+  policeItems(items, dist);
   if (WL.s !== S) return;
   for (const c of WL.cars) {
     if (c.li < 0) continue;
