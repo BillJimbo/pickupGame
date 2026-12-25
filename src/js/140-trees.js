@@ -399,6 +399,7 @@ function drawShapeModelRaw(car) {
   QFIRST = false;
   const plan = DRAW_PLAYER && !SHOWCASE && CAREER_CAR && wearBody(CAREER_CAR) < 85 && !sh.anim ? damagePlan(car, CAREER_CAR.uid, wearBody(CAREER_CAR), paint) : null, D = DENT_ON;
   const camV = -(CAMX - cp.x) * cp.hy + (CAMY - cp.y) * cp.hx, camU = (CAMX - cp.x) * cp.hx + (CAMY - cp.y) * cp.hy;   // where the camera is, in the car's frame
+  const ord = classicKeys(car, parts, camU, camV, CAMZ - elev(cp.x, cp.y));   // (142: the Classic renderer's true order, for the cars that ask for it)
   parts.forEach((part, idx) => {
     let [k, u0, u1, v0, v1, z0, z1] = part, c = look[k] || P;
     if (k === 'wc') return;   // (the old flat wheel covers: the round wheels' hubs take sh.hub's color)
@@ -409,7 +410,7 @@ function drawShapeModelRaw(car) {
     if (plan && plan.mods.has(idx) && d === null) return;   // fallen off
     if (d && d.box) { [, u0, u1, v0, v1, z0, z1] = d.box; z0 += cdz; z1 += cdz; }   // (a loose part, moved with the body)
     if ((d && d.broken) || (D && D.mods.has(idx))) c = [c[0], c[1], '#3a3630'];   // the lamp lens smashed: dark
-    QKEY = keyOf[k] ?? null;
+    QKEY = ord ? ord[idx] : keyOf[k] ?? null;
     drawBox(cp, u0, u1, v0, v1, z0, z1, c[0], c[1], c[2], null);
   });
   QKEY = null;

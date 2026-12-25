@@ -528,7 +528,7 @@ function scRearArea(M, K) {
   if (S.extinguisher) { M.tube([[E.u - 0.06, 0.03, fz + 0.12], [E.u + 0.2, 0.03, fz + 0.12]], 0.045, scM('#c4161c', 'paint'), {seg: 16}); M.box(E.u + 0.22, E.u + 0.27, 0.015, 0.045, fz + 0.1, fz + 0.15, c.black, 0.008); for (const u of [E.u, E.u + 0.14]) M.box(u, u + 0.02, -0.02, 0.08, fz + 0.07, fz + 0.085, c.alu, 0.003); }
 }
 function scCage(M, K) {
-  const {G, S, m: c} = K, {ws, belt, top, hw, fz} = G, E = G.eye, r = 0.02, cg = scM('#dcdcd8', 'paint'), hu = E.u - 0.42, z1 = top - 0.035, wT = G.hwAt(top) - 0.05, w = hw - 0.07, rf = G.rf, T = (...p) => M.tube(p.length > 2 ? crPath(p, 4) : p, r, cg, {seg: 12});
+  const {G, S, m: c} = K, {ws, belt, top, hw, fz} = G, E = G.eye, r = 0.02, cg = S.cage === true ? scM('#dcdcd8', 'paint') : scM(S.cage, 'plastic'), hu = E.u - 0.42, z1 = top - 0.035, wT = G.hwAt(top) - 0.05, w = hw - 0.07, rf = G.rf, T = (...p) => M.tube(p.length > 2 ? crPath(p, 4) : p, r, cg, {seg: 12});
   T([hu, -w, fz], [hu, -w, belt], [hu, -wT, z1 - 0.06], [hu, -wT + 0.08, z1], [hu, 0, z1], [hu, wT - 0.08, z1], [hu, wT, z1 - 0.06], [hu, w, belt], [hu, w, fz]);
   T([hu, -w, fz + 0.1], [hu, wT, z1 - 0.06]); T([hu, -w, belt - 0.08], [hu, w, belt - 0.08]);
   for (const s of [-1, 1]) {
