@@ -32,14 +32,13 @@ story with a new rival, Kit Calloway.
 - AI alone, 3 cars at 3 skills, 2 laps each: no spins, never off the road, 33-38 degrees average in the zones, sideways 75% of a lap.
 - The player in these tests is a clumsy keyboard bot (taps, 0.12 s late). Final settings, 10 battles: skill 0.15 won 2 of 2;
   0.3 won 3 of 4; 0.45 in rain lost 2 of 2; 0.65 lost 27 to 57; 0.15 in snow lost 6 to 18. No rival spun or left the road.
-- Browser: Test Track, career (`db1`) and story (`kd1`, `kd2` lost twice then won, `kd4`) battles run from start to result, from a
+- Browser: Test Track, career (`db1`) and story (`kd1`, `kd2` lost twice then won, `kd4` with a full unit and with room for the car) battles run from start to result, from a
   career save and a story save made by the build this branch started from. No console errors.
 - Looked at: WebGL Full, Classic on Low, the 3D cab, chase view, an 812 x 375 touch layout, the tent, the scenes.
 - `node tools/build.mjs --check` passes, desktop and phone.
 
 ## Not tested, or worth knowing
 - No person has played it. Difficulty is tuned on the bot only: the numbers are `skill` in `DB_SERIES` and `S3_DRIFT`, and `DB_LEVELS`.
-- Winning Kit's car with room in the unit was not run (with a full unit it pays cash, which was).
 - `db2`-`db4`, `kd3`, the champion's cash and the scenes after the first were not played through. Sound was not listened to.
 - Several messages at once can cover the score at the top of the screen.
 - Hitting walls and the rival damages your own car in the career and the story, as in any race.
