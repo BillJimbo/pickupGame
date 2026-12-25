@@ -303,10 +303,10 @@ function defaultStarter(c) {
 //   dct, cvt             DCT_OPTION (true) / CVT_OPTION ({name, lo, hi, launch}): factory options
 //   safety               SAFETY: 'abs' or 'abs tcs' as standard equipment
 //   cab                  CAB3D: a hand-set cab eye {eye: {u, v, z}, hor} (otherwise worked out from shape and ix)
+//   cabin                CABIN: the car's own interior touches over its era's defaults (seat, seatCol, rear, wheel... see 241)
+//   badge                MAKE_BADGE: [make, svg], a simple drawing of our own for a make the garage does not have yet
 //   truck, suv           true to count as a truck (isTruck) or a sport-utility (SUVS) in the race series
 //   traffic, parked      true to appear in Midnight City traffic (NIGHT_TRAFFIC_CARS) or Willow Bend driveways (WB_PARKED)
-//   cabin                CABIN: the car's interior touches over its era's defaults (see 241-cabin-kit.js)
-//   badge                MAKE_BADGE: the make's emblem, SVG inside a 40 x 40 box (one car per make is enough)
 function defineCar(id, def) {
   const bad = why => { throw new Error(`defineCar('${id}'): ${why}`); };
   if (typeof id !== 'string' || !/^[a-z][a-z0-9]*$/.test(id)) bad('the id must be lower-case letters and digits, starting with a letter');
@@ -370,6 +370,8 @@ function defineCar(id, def) {
   if (def.factoryBox === 'auto' && !def.autoBox) bad("factoryBox 'auto' needs autoBox (the automatic's gears)");
   may(def, '', 'cvt', v => obj(v) && str(v.name) && num(v.lo) && num(v.hi) && num(v.launch), '{name, lo, hi, launch}');
   may(def, '', 'safety', v => v === 'abs' || v === 'abs tcs', "'abs' or 'abs tcs'");
+  may(def, '', 'cabin', obj, 'an object of cabin touches (see CABIN in 241)');
+  may(def, '', 'badge', v => Array.isArray(v) && v.length === 2 && v.every(str), "[make, svg]");
   may(def, '', 'cab', v => obj(v) && obj(v.eye) && num(v.hor), '{eye: {u, v, z}, hor}');
   CAR_DEFS[id] = Object.assign({}, def, {id, roster: row, gen: def.gen || String(year), engineCost: def.engineCost ?? Math.max(500, Math.round(c.hp / 10) * 100),
     swaps: def.swaps || [], swapInto: def.swapInto || [], starter: def.starter || defaultStarter(c)});
