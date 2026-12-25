@@ -36,7 +36,7 @@ const SETTINGS = Object.assign({units: 'mph', cockpit: '3d', quality: 'full', sw
 const touchOn = () => SETTINGS.touch === 'on' || (SETTINGS.touch !== 'off' && TOUCH_DEV);
 // The career save, and the owned car being driven if any (declared up here: the very first state reads it)
 let CAREER = null, CAREER_CAR = null;   // CAREER_CAR: the owned car being driven, if any
-function saveSettings() { try { localStorage.setItem('pt-settings', JSON.stringify(SETTINGS)); } catch (e) {} }
+function saveSettings() { saveWrite('pt-settings', JSON.stringify(SETTINGS)); }   // (012-save-guard.js)
 
 // Truck tuning. Peak torque and clutch travel are set to be unforgiving on purpose.
 // Car data. Celica figures are approximate, from the 5S-FE GT-S specification.

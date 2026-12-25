@@ -510,6 +510,31 @@ body.s3shop #crNav,body.s3shop .cr-stats .lbl:nth-child(2),body.s3shop #gwHelp{d
 .ph-note{color:var(--ok,#8fd18f);font-size:11.5px;margin:4px 0 0}
 body.studio>*:not(#cv):not(#touch):not(#studioUi):not(script):not(svg):not(#studio){display:none!important}
 body.studio #cv{cursor:grab}
+/* The Studio's extras (409-studio-extras.js): the photo panel's tabs, the gallery; and the save guard's strip (012-save-guard.js) */
+.ph-head{display:flex;justify-content:space-between;align-items:center;margin:0 0 7px}
+.ph-tabs{display:grid;grid-template-columns:repeat(4,1fr);margin:0 0 9px}
+.ph-tabs button+button{border-left:0!important}
+.ph-row.ph-foot{border-top:1px solid var(--line);padding:9px 0;margin:0;position:sticky;bottom:-12px;background:#161513;z-index:1}
+#studioUi .ph-foot [data-ph=snap]{background:var(--accent);color:#1a1200;border-color:var(--accent);font-weight:600}
+#studioUi button:disabled{opacity:.4;cursor:default}
+#studioUi select{flex:1;min-width:0}
+#studioUi .ph-sw button{width:24px;height:24px;padding:0;border-radius:50%}
+#studioUi .ph-sw button.on{outline:2px solid var(--ink);outline-offset:1px}
+.ph-note.bad{color:var(--bad)}
+#studioUi .ph-row>span{min-width:66px}
+.gal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:0 0 12px}
+.gal-pic{display:flex;flex-direction:column;gap:2px;padding:0 0 6px;background:transparent;border:1px solid var(--line);color:inherit;text-align:left;cursor:pointer;font-size:12px;min-width:0}
+.gal-pic:hover,.gal-pic:focus-visible{border-color:var(--accent)}
+.gal-pic img{width:100%;aspect-ratio:3/2;object-fit:cover;display:block;margin-bottom:3px}
+.gal-pic span,.gal-pic small{padding:0 7px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gal-pic small{color:var(--dim);font-size:11px}
+.gal-one{display:flex;justify-content:center;background:#0c0b0a;margin:6px 0 10px}
+.gal-one img{max-width:100%;max-height:60vh;object-fit:contain;display:block}
+.gal-ask{color:var(--bad);font-size:12.5px}
+#studio .gal-bad,#studio [data-gal^=ask]{background:transparent;border:1px solid var(--line);color:inherit}
+#studio .gal-bad{border-color:var(--bad);color:var(--bad)}
+#saveStrip{position:fixed;left:0;right:0;top:0;z-index:60;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px 14px;background:#5b1a16;color:#f6ece0;font-size:12.5px}
+#saveStrip button{padding:5px 12px;font-size:12.5px}
 
 /* The pause screen (292-pause-screen.js), over the stopped game and under Settings */
 #pause{position:fixed;inset:0;z-index:25;background:rgba(10,8,6,.62);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}

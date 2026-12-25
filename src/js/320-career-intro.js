@@ -280,7 +280,7 @@ function crHome() {
 }
 // Starting over (from Settings): wipes the career save and plays the intro again
 function newCareer() {
-  try { localStorage.removeItem('pt-career'); } catch (e) {}
+  saveDrop('pt-career');
   CAREER = null; CAREER_CAR = null; careerLoad();
   playIntro(() => { CAREER.introSeen = true; careerSave(); showCareer('home'); });
 }

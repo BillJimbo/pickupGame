@@ -32,7 +32,7 @@ function s3New() {
 }
 function s3Load() {
   let D = null;
-  try { D = JSON.parse(localStorage.getItem(S3_KEY)); } catch (e) {}
+  try { D = JSON.parse(saveRead(S3_KEY)); } catch (e) {}
   if (!D || !D.story3d) D = s3New();
   D.unit = D.unit || {spaces: 2}; if (!(D.clock >= 0)) D.clock = S3_WAKE; D.auctions = D.auctions || []; D.dealers = D.dealers || {}; D.story = D.story || {};
   fix4x4Year(D);

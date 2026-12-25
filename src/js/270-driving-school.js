@@ -48,10 +48,10 @@ const LESSONS = [
 let LESSON = null;                 // index into LESSONS, or null for Test Track
 let L = {stage: 0, stopAt: 0, lastStalls: 0, lastGrinds: 0, coachAt: -99};
 function loadProgress() {
-  try { return Math.min(LESSONS.length, Number(localStorage.getItem('pt-lessons')) || 0); } catch (e) { return 0; }
+  try { return Math.min(LESSONS.length, Number(saveRead('pt-lessons')) || 0); } catch (e) { return 0; }
 }
 function saveProgress(n) {
-  try { localStorage.setItem('pt-lessons', String(n)); } catch (e) {}
+  saveWrite('pt-lessons', String(n));
 }
 function showLessons() {
   endDrive();

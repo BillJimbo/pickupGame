@@ -653,7 +653,8 @@ function draw(dt) {
     if (CFG.trikeTips && S.sb && S.sb.tilt) roll -= S.sb.tilt;   // (leaning with the three-wheeler)
   }
   S.camRoll = (S.camRoll || 0) + (roll - (S.camRoll || 0)) * Math.min(1, dt * 8);
-  const rolled = Math.abs(S.camRoll) > 0.003 && (VIEW === 'cockpit' || VIEW === 'bumper') && !SHOWCASE;
+  if (STUDIO && STUDIO.kind === 'photo') S.camRoll = STUDIO.cam.roll;   // (photo mode's tilt)
+  const rolled = Math.abs(S.camRoll) > 0.003 && (VIEW === 'cockpit' || VIEW === 'bumper' || (STUDIO && STUDIO.kind === 'photo')) && !SHOWCASE;
   VIEW_PAD = rolled ? rollPad(S.camRoll) : 0; VIEW_ROLL = rolled ? S.camRoll : 0;
   if (rolled) { ctx.save(); ctx.translate(VW / 2, HOR); ctx.rotate(S.camRoll); ctx.translate(-VW / 2, -HOR); }
   drawSky();
@@ -702,6 +703,7 @@ function draw(dt) {
   if (!SHOWCASE && EVT !== null) addEventItems(items, dist);
   addDebrisItems(items, dist);   // what your car has shed (143)
   if (!SHOWCASE) addNetItems(items, dist);   // online: the other players' cars
+  if (STUDIO) studioItems(items, dist);   // photo mode's other cars, people and wheel smoke (409-studio-extras.js)
   if (!SHOWCASE) addExhaustItems(items, dist);
   if (MAP_KIND === 'suburb' && !glS) addSuburbItems(items, dist);
   if (MAP_KIND === 'willow') addWillowItems(items, dist, glS);

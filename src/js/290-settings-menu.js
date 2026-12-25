@@ -115,7 +115,7 @@ async function offerFile(name, text, btn, done) {
 const SAVE_KEYS = ['pt-career', 'pt-story3d', 'pt-settings', 'pt-lessons', 'pt-mods', 'pt-ttfav', 'pt-drift'];
 function exportSave(btn) {
   const keys = {};
-  for (const k of SAVE_KEYS) { try { const v = localStorage.getItem(k); if (v !== null) keys[k] = v; } catch (e) {} }
+  for (const k of SAVE_KEYS) { const v = saveRead(k); if (v !== null) keys[k] = v; }
   if (!keys['pt-settings']) keys['pt-settings'] = JSON.stringify(SETTINGS);
   offerFile(`pickup-trial-save-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({format: 'pickup-trial-save', v: 2, date: new Date().toISOString(), keys}), btn, 'Save exported');
 }
@@ -138,7 +138,7 @@ function readSave(text) {
   return {keys, story: 'pt-story3d' in keys || o.v >= 2, date: typeof o.date === 'string' ? o.date.slice(0, 10) : '', money};
 }
 function importSave() {
-  try { for (const k of SAVE_KEYS) if (k !== 'pt-story3d' || SET_IMPORT.story) localStorage.removeItem(k); for (const [k, v] of Object.entries(SET_IMPORT.keys)) localStorage.setItem(k, v); }
+  try { saveReplace(SAVE_KEYS.filter(k => k !== 'pt-story3d' || SET_IMPORT.story), SET_IMPORT.keys); }
   catch (e) { SET_IMPORT = {error: 'This browser would not store the save (storage may be blocked here).'}; renderSettings(); return; }
   location.reload();   // start afresh from the loaded save
 }
