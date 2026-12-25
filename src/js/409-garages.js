@@ -54,6 +54,7 @@ function s3GarDay() {
   return notes;
 }
 const s3GarThe = id => S3_GARAGES[id].name.replace(/^The /, 'the ');
+const s3GarPark = id => id === 'storage' ? 'your unit' : id === 'house' ? 'your garage' : s3GarThe(id);
 const s3GarDark = id => { const G = S3_GARAGES[id], g = (CAREER.garages || {})[id]; return !!(G.rent && g && g.owed >= G.rent * 3); };
 // The tools a place comes with, on top of your own (which travel with you)
 const s3GarTool = id => { const at = s3GarIn(); return S3_GARAGES[at].tools.includes(id) && !s3GarDark(at); };
@@ -99,7 +100,7 @@ const s3GarOf = P => P.gar || (P.id === 'storage' ? 'storage' : null);
 const s3GarPrompt = P => {
   const id = s3GarOf(P);
   if (P.id === 'office') return s3HasGar(id) ? 'the front office' : 'the front office: a unit for rent';
-  return s3HasGar(id) ? `park in ${id === 'storage' ? 'your unit' : s3GarThe(id)}` : `${s3GarThe(id)}, ${S3_GARAGES[id].rent ? 'for rent' : 'for sale'}`;
+  return s3HasGar(id) ? `park in ${s3GarPark(id)}` : `${s3GarThe(id)}, ${S3_GARAGES[id].rent ? 'for rent' : 'for sale'}`;
 };
 
 // ---- Going in. T in the yellow box (or E on foot): the car is parked inside if there is a space, or waits outside
@@ -110,7 +111,7 @@ function s3GarGo(P, foot) {
   const here = !foot || Math.hypot(S.x - zx, S.y - zy) < 45, fits = here && (s3CarAt(car) === id || s3GarFree(id, s3IsBike(car)) > 0);
   const pose = {x: S.x, y: S.y, h: S.h};
   careerSave(); if (foot) wkStop();
-  if (fits) { car.at = id; careerSave(); return s3EnterUnit(foot ? 'You walk in. The car is in its space.' : `You park it in ${id === 'storage' ? 'your unit' : s3GarThe(id)}.`, id); }
+  if (fits) { car.at = id; careerSave(); return s3EnterUnit(foot ? 'You walk in. The car is in its space.' : `You park it in ${s3GarPark(id)}.`, id); }
   SM3.out = {car, at: P.id}; SM3.foot = foot ? pose : null;
   s3EnterUnit(here ? `No space in here: the ${rosterOf(car).name} waits outside.` : '', id, true);
 }
@@ -290,6 +291,7 @@ const S3_GAR_SPECS = {};
 function s3GarRoom(id, o) {
   const G = S3_GARAGES[id];
   S3_GAR_SPECS[id] = Object.assign({}, S3_UNIT_SPEC, {gar: id, title: () => o.title, build: o.build, layout: o.layout, wake: o.wake, hud: (dt, T) => S3_UNIT_SPEC.hud(dt, T)});
+  if (o.sees) Object.assign(S3_GAR_SPECS[id], {lines: T => o.sees(T) ? S3_UNIT_SPEC.lines(T) : [], use: (T, key) => T && o.sees(T) && S3_UNIT_SPEC.use(T, key)});   // (nothing through an inside wall)
 }
 // Cars into their spaces: each space [x, the wall behind it (y), 1 nose to the back wall or -1 to the front one, lift]
 function s3GarSlots(id, spaces, bikes) {
@@ -495,5 +497,74 @@ s3GarRoom('bay', {
     for (const x of [7.6, 10.8, 14, 17.2, 20.3]) s3GarLine(M, x - 0.05, x + 0.05, 7.2, W - 0.3);
     s3GarLine(M, 17.2, 20.3, 5.85, 5.95); s3GarLine(M, 17.15, 17.25, 0.3, 5.9);
     return s3GarDone(R, {x: 7.6, y: 3.2, yaw: Math.PI * 0.4, pitch: -0.06});
+  }
+});
+
+// ---- The house: a real one of Willow Bend's (350), its attached garage's door the way in. Inside, the room you live in
+// on the left and the garage on the right, a doorway between them
+S3_GAR_FIND.push(() => {
+  const R = WORLD.regions.find(r => r.kind === 'willow'), h = R && willowData().houses.find(q => q.addr === '1452 Willow Bend Dr');
+  if (!h) return null;
+  const v = -3.5;   // (a colonial's garage front)
+  return s3GarFrame('house', 'Your house', h.x + R.ox + h.dx * h.gu - h.dy * v, h.y + R.oy + h.dy * h.gu + h.dx * v, h.dx, h.dy, 2.4, 2);
+});
+S3_GAR_SIGN.house = [-6.5, -8.5];
+const S3_HOUSE = {L: 15, W: 9, H: 2.9, in: 5, d0: 3.1, d1: 4.3};
+s3GarRoom('house', {
+  title: '1452 WILLOW BEND DR', wake: {x: 2.8, y: 6.2, yaw: -Math.PI * 0.35},
+  layout: () => s3GarSlots('house', [7.1, 10.1, 13.1].map(x => [x, S3_HOUSE.W, 1]), [[8.6, S3_HOUSE.W - 1.4], [11.6, S3_HOUSE.W - 1.4]]),
+  sees(T) {   // through the doorway, or on your side of the wall
+    const w = S3_HOUSE.in + 0.06, t = T.spot || {x: (T.car.bx[0] + T.car.bx[1]) / 2, y: 0};
+    if ((GW.x < w) === (t.x < w)) return true;
+    const y = T.spot ? GW.y + (t.y - GW.y) * (w - GW.x) / (t.x - GW.x) : GW.y + Math.tan(GW.yaw) * (w - GW.x);
+    return y > S3_HOUSE.d0 && y < S3_HOUSE.d1;
+  },
+  build() {
+    const {L, W, H, in: I, d0, d1} = S3_HOUSE, R = s3GarShell({L, W, H, wall: '#dcd8cc', kx: 0, ky: 0, doors: [[5.9, 10.5, 2.2, '#e4e0d6'], [11.3, 14.3, 2.2, '#e4e0d6']]}), M = R.M;
+    gwQuad(M, [0, 0, H - 0.01], [0, W, H - 0.01], [L, W, H - 0.01], [L, 0, H - 0.01], [0, 0, -1], gwRgb('#e6e3da'), 0);
+    // the wall between, with its doorway
+    const cream = '#e3d9c0', wc = {side: '#dcd8cc', xn: cream, xp: '#dcd8cc'};
+    gwBox(M, I, I + 0.12, 0, d0, 0, H, wc, 0); gwBox(M, I, I + 0.12, d1, W, 0, H, wc, 0); gwBox(M, I, I + 0.12, d0, d1, 2.1, H, wc, 0);
+    for (const y of [d0 - 0.08, d1]) gwBox(M, I - 0.03, I + 0.15, y, y + 0.08, 0, 2.15, '#f2eee4', 0);
+    R.obst.push([I, I + 0.12, 0, d0], [I, I + 0.12, d1, W]);
+    // the living side: a wood floor, warm walls, a front door, windows front and back, a rug
+    gwQuad(M, [0, 0, 0.003], [I, 0, 0.003], [I, W, 0.003], [0, W, 0.003], [0, 0, 1], gwRgb('#8a5f3a'), 8);
+    gwQuad(M, [I, W - 0.01, 0], [0, W - 0.01, 0], [0, W - 0.01, H], [I, W - 0.01, H], [0, -1, 0], gwRgb(cream), 0);
+    gwQuad(M, [0.01, W, 0], [0.01, 0, 0], [0.01, 0, H], [0.01, W, H], [1, 0, 0], gwRgb(cream), 0);
+    gwQuad(M, [0, 0.01, 0], [I, 0.01, 0], [I, 0.01, H], [0, 0.01, H], [0, 1, 0], gwRgb(cream), 0);
+    gwBox(M, 3.3, 4.3, 0.01, 0.06, 0, 2.15, '#f2eee4', 0); gwBox(M, 3.38, 4.22, 0.06, 0.09, 0, 2.08, '#7a1f1f', 9); gwBox(M, 4.08, 4.14, 0.09, 0.14, 0.95, 1.01, '#d8b62a', 9);
+    const win = (x0, x1, back) => {
+      const y = back ? W - 0.03 : 0.03, a = back ? x1 : x0, b = back ? x0 : x1;
+      gwBox(M, x0 - 0.08, x1 + 0.08, back ? W - 0.025 : 0.01, back ? W - 0.01 : 0.025, 0.92, 2.18, '#f2eee4', 0);
+      gwQuad(M, [a, y, 1], [b, y, 1], [b, y, 2.1], [a, y, 2.1], [0, back ? -1 : 1, 0], gwRgb(s3Glass('#c8dcf0', '#18202e')), 10);
+      gwBox(M, (x0 + x1) / 2 - 0.02, (x0 + x1) / 2 + 0.02, back ? W - 0.05 : 0.03, back ? W - 0.03 : 0.05, 1, 2.1, '#f2eee4', 0);
+      if (!s3Night()) R.lights.push([(x0 + x1) / 2, back ? W - 0.7 : 0.7, 1.6, 0.6, [0.85, 0.92, 1.0]]);
+    };
+    win(1.2, 2.8, false); win(2.7, 4.1, true);
+    gwQuad(M, [1.3, 3.4, 0.006], [3.7, 3.4, 0.006], [3.7, 5.4, 0.006], [1.3, 5.4, 0.006], [0, 0, 1], gwRgb('#7a3a34'), 0);
+    gwQuad(M, [1.5, 3.6, 0.008], [3.5, 3.6, 0.008], [3.5, 5.2, 0.008], [1.5, 5.2, 0.008], [0, 0, 1], gwRgb('#b98a5a'), 0);
+    // the bed in the back corner, its head to the left wall, a night table and a lamp
+    gwBox(M, 0.02, 0.1, 6.95, 8.75, 0, 1.15, {side: '#5a3a24', xp: '#6e4a2c'}, 8); gwBox(M, 0.1, 2.15, 7.0, 8.7, 0.12, 0.34, '#5a3a24', 8);
+    gwBox(M, 0.12, 2.12, 7.03, 8.67, 0.34, 0.58, '#f2eee4', 0); gwBox(M, 0.75, 2.14, 7.0, 8.7, 0.36, 0.62, {side: '#2f4f7a', top: '#3a5f8f'}, 0);
+    for (const y of [7.15, 7.95]) gwBox(M, 0.15, 0.6, y, y + 0.62, 0.58, 0.7, '#ffffff', 0);
+    R.obst.push([0, 2.2, 6.95, 8.8]); gwBlob(R.S, 0.1, 2.15, 7.0, 8.7, 0.3, 0.4);
+    R.spots.push({x: 1.3, y: 7.8, z: 0.6, r: 2.6, ang: 0.6, kind: 'cot', name: 'Your bed'});
+    gwBox(M, 0.05, 0.5, 6.35, 6.8, 0, 0.55, {side: '#6e4a2c', top: '#8a6038'}, 8); gwCyl(M, 'z', 0.27, 6.57, 0, 0.03, 0.55, 0.8, '#b98a2a', '#b98a2a', 9, 8); gwCyl(M, 'z', 0.27, 6.57, 0, 0.13, 0.8, 1.02, '#fff0c8', '#fff0c8', 6, 12);
+    R.obst.push([0, 0.52, 6.3, 6.85]); R.lights.push([0.45, 6.57, 1.1, 0.5, [1.0, 0.84, 0.6]]);
+    // a kitchen along the wall between: counter, sink, stove, cabinets, a refrigerator
+    gwBox(M, I - 0.6, I, 5.4, 7.6, 0, 0.88, {side: '#4f6a5a', xn: '#5a7868'}, 9); gwBox(M, I - 0.63, I, 5.38, 7.62, 0.88, 0.93, '#d8d3c6', 0);
+    for (const y of [5.94, 6.49, 7.04]) gwBox(M, I - 0.61, I - 0.6, y, y + 0.015, 0.1, 0.84, '#33463b', 0);
+    gwBox(M, I - 0.5, I - 0.12, 5.6, 6.1, 0.931, 0.935, '#8a8f94', 9); gwBox(M, I - 0.12, I - 0.08, 5.83, 5.87, 0.93, 1.15, '#c9c9c4', 9);
+    gwBox(M, I - 0.55, I - 0.08, 6.95, 7.5, 0.93, 0.945, '#1d1f22', 9); gwBox(M, I - 0.32, I, 5.4, 7.6, 1.5, 2.15, {side: '#4f6a5a', xn: '#5a7868'}, 9);
+    gwBox(M, I - 0.7, I, 7.75, 8.5, 0, 1.75, {side: '#e8e6e0', xn: '#f2f0ea'}, 9); gwBox(M, I - 0.73, I - 0.7, 7.82, 7.85, 0.75, 1.55, '#9a9da1', 9);
+    R.obst.push([I - 0.72, I, 5.38, 8.5]);
+    gwBox(M, 0.01, 0.03, 4.0, 5.4, 1.3, 2.1, '#2a2a2a', 0); gwBox(M, 0.03, 0.035, 4.06, 5.34, 1.36, 2.04, '#c98a4a', 0); gwBox(M, 0.035, 0.04, 4.06, 5.34, 1.36, 1.6, '#3a4a3a', 0);   // a picture of the hills
+    gwCyl(M, 'z', 2.5, 4.4, 0, 0.22, H - 0.1, H - 0.01, '#fff6e0', '#fff6e0', 6, 16); R.lights.push([2.5, 4.4, H - 0.45, 1.25, [1.0, 0.92, 0.78]]);
+    // the garage side
+    for (const x of [8.4, 12.2]) { s3GarLamp(R, x, 2.2, H - 0.1, 1.3); s3GarLamp(R, x, 6, H - 0.1, 1.1); }
+    s3GarDesk(R, '#6a4528', '#94683e'); s3GarRack(R, I + 0.12, 2.3);
+    gwBox(M, I + 0.12, I + 0.55, 5.0, 8.6, 1.6, 1.64, '#8a7558', 8); for (let i = 0; i < 5; i++) gwBox(M, I + 0.15, I + 0.5, 5.1 + i * 0.7, 5.6 + i * 0.7, 1.64, 1.9 + (i % 2) * 0.12, ['#a8865a', '#c42222', '#9a7a4e', '#2b6fd2', '#a8865a'][i], 8);
+    s3GarTires(R, L - 0.45, 1.0, 3);
+    return s3GarDone(R, {x: 5.8, y: 3.6, yaw: 0.35, pitch: -0.05});
   }
 });
