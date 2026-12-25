@@ -132,6 +132,6 @@ const offKit = () => {
   };
   const top = fn => { topOn = true; fn(); topOn = false; };
   // The cab (3D cockpit): the model's parts with one tall windshield pane in place of the stepped glass
-  const finish = (id, pane, keep = () => false) => { const P = CARS[id].shape.parts; CARS[id].cab3d = {parts: P.filter(p => p[0] !== 'g' || keep(p)).concat([['g', ...pane]])}; };
+  const finish = (id, pane, keep = () => false) => { const P = CARS[id].shape.parts; CARS[id].shape.ordered = true; CARS[id].cab3d = {parts: P.filter(p => p[0] !== 'g' || keep(p)).concat([['g', ...pane]])}; };
   return {parts: B, sparts: S, decals: D, topB, topS, box, add, dec, tube, round, arch, ramp, lamp, glass, axle, ifs, frame, spare, top, finish};
 };
