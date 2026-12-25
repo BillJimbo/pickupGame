@@ -399,15 +399,15 @@ function turnArrow(x, y, r, s) {
 // The directions card: under the corner map and whatever the story shows there; on a phone beside the map, under those
 function wayCard() {
   const w = WM.way; if (!w || !w.route || WK.on || S.finished) { WM.card = null; return; }
-  const R = w.route, tc = touchOn(), {size, x0} = mapBox(200, 0.22), left = R.len - w.u, here = lineAt(R, w.u);
+  const R = w.route, tc = touchOn(), {size, x0} = mapBox(200, 0.22), slim = tc && x0 < 390, left = R.len - w.u, here = lineAt(R, w.u);
   const next = w.steps.find(s => s.u > w.u + 4) || w.steps[w.steps.length - 1];
   const wrong = w.d < 20 && Math.cos(S.h - here.h) < -0.5 && left > 40;   // (facing back along it)
-  let head, big, s = next;
+  let head, big, s = next;   // (slim: a phone held upright, where the menu and damage buttons fill the space beside the map: under the map. Sideways in the story, under the goal card, it keeps left of the money and the clock under the map)
   if (w.d > 35) { s = {kind: 'on', w: wrapA(Math.atan2(here.y - S.y, here.x - S.x) - S.h)}; big = distText(w.d); head = 'Head for the road'; }
   else if (wrong) { s = {kind: 'turn round'}; big = 'Turn around'; head = ''; }
   else { big = distText(Math.max(0, next.u - w.u)); head = next.kind === 'end' ? `Arrive: ${w.name}` : stepText(next); }
-  const goal = SM3.on && !SP && !!s3Goal(), stack = SP ? 26 + SP.spots.length * 16 + 36 : goal ? 56 : 0, W = tc ? Math.min(210, x0 - 20) : Math.max(size, 200);   // (the pizza card's and the goal card's heights: 409)
-  const x1 = tc ? x0 - 8 : VW - 12, y = tc ? 12 + (stack ? stack + 6 : 0) : 12 + size + (SM3.on ? 42 : 8) + (stack ? stack + 8 : 0), x = x1 - W;
+  const goal = SM3.on && !SP && !!s3Goal(), stack = SP ? 26 + SP.spots.length * 16 + 36 : goal ? 56 : 0, W = tc ? 210 : Math.max(size, 200);   // (the pizza card's and the goal card's heights: 409)
+  const x1 = tc && !slim ? (stack && SM3.on ? Math.min(x0 - 8, x0 + size - 222) : x0 - 8) : VW - 12, y = slim ? Math.max(12 + size + (SM3.on ? 28 : 8), 12 + (stack ? stack + 6 : 0)) : tc ? 12 + (stack ? stack + 6 : 0) : 12 + size + (SM3.on ? 42 : 8) + (stack ? stack + 8 : 0), x = x1 - W;
   ctx.save(); ctx.textAlign = 'left';
   ctx.font = '600 14px "Barlow Condensed", system-ui, sans-serif';
   const lines = [], room = W - 52; let line = '';   // (the turn's words, on up to two lines)
