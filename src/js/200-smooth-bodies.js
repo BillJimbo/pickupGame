@@ -20,6 +20,8 @@
 //   axles, track, r, tw   default from the car (shape.axles, shape.track, car.r, shape.tw).
 //   arch      [RA, AZ] or one per axle [[RA, AZ], ...]: each wheel opening's radius and its center's height
 //             (default [r + 0.06, r - 0.01]); the sill is lifted into a half circle over every axle.
+//   archProf  instead of arch, wheel openings that are not round: per axle the outline [[distance from the axle, height], ...]
+//             from its back to its front edge, straight between the points (023-offroad-kit.js draws flares along the same).
 //   fender    {z: knots, in: knots}: a second shoulder below the first: the side bulges out to W up to height z, then
 //             steps in by `in` meters (rounded) and rises straight to the shoulder. Pontoon fenders, a semi's or old
 //             truck's fenders beside a narrow hood, a beetle's wings. Where `in` is 0 there is no step.
@@ -57,7 +59,7 @@
 //   parts     [[type, u0, u1, v0, v1, z0, z1, mat, opts], ...]: solid add-ons. 'round': a block with rounded edges
 //             (opts.rr the radius, opts.face the front face's material, opts.zf the top's height at the front end,
 //             for a tailfin or a wedge); 'box': flat faces (opts.top / side / front / back materials); 'cyl': a
-//             cylinder along opts.axis 'u' | 'v' | 'z' filling the box (opts.rise: a 'u' one slanting up by this much from u0 to u1). Mirrored like decals (v0 >= 0) unless opts.one.
+//             cylinder along opts.axis 'u' | 'v' | 'z' filling the box (opts.rise: a 'u' one, or a 'round', slanting up by this much from u0 to u1). Mirrored like decals (v0 >= 0) unless opts.one.
 //   liner     {v: [v0, v1], z: [z0, z1]} for the dark wheel-well liners (default from track and tw), 0 for none.
 //   popups    {u: [uB, uL], vIn, front, rise, vMid, lenses}: pop-up headlamps in the hood corners from the hinge at
 //             uB to the lip at uL, inboard edge vIn; raised, the cover's front stands at `front`, rise above the hood.
@@ -255,13 +257,13 @@ function smoothLoft(sp) {
   const C = {Wmax: sp.W, uN0: sp.nose[0], uN: sp.nose[1], mN: sp.nose[2], uT0: sp.tail[0], uT: sp.tail[1], mT: sp.tail[2], axles: sp.axles, track: sp.track};
   C.zs = smK(sp.zs, 0.8); C.cr = smK(sp.cr, 0); C.zb = smK(sp.zb, 0.3); C.rt = smK(sp.rt, 0.09);
   const rb0 = smK(sp.rb, 0.06), wv = sp.wv ? smK(sp.wv, 1) : null, kc = sp.bulge == null ? 0.95 : 1 - sp.bulge;
-  C.arch = sp.axles.map((a, i) => { const q = sp.arch ? (Array.isArray(sp.arch[0]) ? sp.arch[i] || sp.arch[0] : sp.arch) : [sp.r + 0.06, sp.r - 0.01]; return [a, q[0], q[1]]; });
+  C.arch = sp.axles.map((a, i) => { const Q = sp.archProf && sp.archProf[i]; if (Q) { const R = Math.max(...Q.map(k => Math.abs(k[0]))); return [a, R, Math.max(...Q.map(k => k[1])) - R, Q]; } const q = sp.arch ? (Array.isArray(sp.arch[0]) ? sp.arch[i] || sp.arch[0] : sp.arch) : [sp.r + 0.06, sp.r - 0.01]; return [a, q[0], q[1]]; });
   C.W = u => {
     const w = u > C.uN0 ? C.Wmax * Math.pow(Math.max(0, 1 - Math.pow((u - C.uN0) / (C.uN - C.uN0), C.mN)), 1 / C.mN)
       : u < C.uT0 ? C.Wmax * Math.pow(Math.max(0, 1 - Math.pow((C.uT0 - u) / (C.uT0 - C.uT), C.mT)), 1 / C.mT) : C.Wmax;
     return wv ? w * wv(u) : w;
   };
-  C.z0 = u => { let z = C.zb(u); for (const [a, RA, AZ] of C.arch) { const d = u - a; if (Math.abs(d) < RA) z = Math.max(z, AZ + Math.sqrt(RA * RA - d * d)); } return z; };
+  C.z0 = u => { let z = C.zb(u); for (const [a, RA, AZ, Q] of C.arch) { const d = u - a; if (Q) { for (let i = 1; i < Q.length; i++) if (d >= Q[i - 1][0] && d <= Q[i][0]) z = Math.max(z, Q[i - 1][1] + (Q[i][1] - Q[i - 1][1]) * (d - Q[i - 1][0]) / Math.max(1e-6, Q[i][0] - Q[i - 1][0])); } else if (Math.abs(d) < RA) z = Math.max(z, AZ + Math.sqrt(RA * RA - d * d)); } return z; };
   const fz = sp.fender ? smK(sp.fender.z, 0.6) : null, fin = sp.fender ? smK(sp.fender.in, 0) : null;
   const opens = (sp.open || []).map(o => ({u0: o.u[0], u1: o.u[1], floor: o.floor, wall: o.wall ?? 0.04, m: smMat(sp, o.mat || 'bed')}));
   C.openAt = u => { for (const o of opens) if (u > o.u0 && u < o.u1) return o; return null; };
@@ -359,6 +361,7 @@ function* smGen(id, lod) {
   for (let u = C.uT0 + du; u < C.uN0 - du / 2; u += du) U.push(u);
   const AD = L1 ? [-0.05, -0.012, 0.012, 0.05] : [-0.06, -0.03, -0.012, -0.003, 0.003, 0.012, 0.03, 0.06];
   for (const [a, RA] of C.arch) for (const e of [a - RA, a + RA]) for (const d of AD) U.push(e + d);
+  for (const [a, , , Q] of C.arch) if (Q) for (const k of Q) U.push(a + k[0] - 0.003, a + k[0] + 0.003);
   for (let k = nE; k >= 0; k--) U.push(C.uN0 + (C.uN - C.uN0) * Math.pow(Math.cos(k / nE * Math.PI / 2), 2 / C.mN));
   for (const o of C.opens) for (const e of [o.u0, o.u1]) U.push(e - 0.002, e + 0.002);
   U = U.filter(u => u >= C.uT - 1e-9 && u <= C.uN + 1e-9);
@@ -520,7 +523,11 @@ function* smGen(id, lod) {
         if (o.rise) for (let q = 0; q < g.P.length; q += 3) g.P[q + 2] += o.rise * (g.P[q] - u0) / (u1 - u0);   // (a slanted tube: a roll bar's brace)
         out.push(g);
       }
-      else out.push(celRound(u0, u1, V0, V1, z0, z1, m, fm, Math.min(o.rr ?? 0.02, (u1 - u0) / 2.01, (V1 - V0) * 0.495, (z1 - z0) * 0.495), NR, nk, o.zf ?? null));
+      else {
+        const g = celRound(u0, u1, V0, V1, z0, z1, m, fm, Math.min(o.rr ?? 0.02, (u1 - u0) / 2.01, (V1 - V0) * 0.495, (z1 - z0) * 0.495), NR, nk, o.zf ?? null);
+        if (o.rise) for (let q = 0; q < g.P.length; q += 3) g.P[q + 2] += o.rise * (g.P[q] - u0) / (u1 - u0);   // (a slanted plate: a fender's turned-down end)
+        out.push(g);
+      }
     }
   }
   if (sp.liner !== 0) {
