@@ -216,10 +216,10 @@ function s3GoalNow() {
   else e = S3_RACES.find(q => q.ch === n && s3RaceOpen(q) && (q.id === S3_CHAPTERS[n].trophy ? !s3Won(q.id) : !s3Podium(q.id)));
   if (!e) return null;
   const C = S3_CLASS[e.cls], trophy = n < 4 && e.id === S3_CHAPTERS[n].trophy, head = (trophy || e.duel ? 'Win: ' : e.cup ? '' : 'Next: ') + e.name;
-  const spot = id => { const P = (s3PadsOf() || []).find(q => q.id === id); return P ? {x: P.cx, y: P.cy} : {}; };
+  const spot = id => { const P = (s3PadsOf() || []).find(q => q.id === id) || s3GarPlace(id); return P ? {x: P.cx, y: P.cy} : {}; };
   const own = CAREER.cars.find(c => C.ok(c));
   if (!own) return Object.assign({race: e, head, sub: `Get one for it: ${C.rule.toLowerCase()}`, place: 'Beltway Auto Sales, or the computer'}, spot('used'));
-  if (CAREER_CAR && !C.ok(CAREER_CAR)) return Object.assign({race: e, head, sub: `Take the ${rosterOf(own).name}`, place: 'in your unit'}, spot('storage'));
+  if (CAREER_CAR && !C.ok(CAREER_CAR)) return Object.assign({race: e, head, sub: `Take the ${rosterOf(own).name}`, place: s3CarAt(own) === 'storage' ? 'in your unit' : 'in ' + s3GarThe(s3CarAt(own))}, spot(s3CarAt(own)));
   const F = s3Venue(e.venue), shut = s3Closed('fair');
   return Object.assign({race: e, head, sub: shut ? `Opens at ${s3HourText(S3_HOURS.fair[0])}` : C.rule, place: s3VenueName(e.venue)}, F ? {x: F.x, y: F.y} : {});
 }
@@ -365,7 +365,7 @@ function s3FinishRace() {
   if (ev.duel) {
     const r = s3DuelRow(ev), w = ev.cast[0];
     if (pos === 1) {
-      if (s3Free(r.id) > 0) { s3AddCar({id: r.id, year: r.year, engine: 90, body: 88, rust: 5, oil: 85, miles: isBike(r.body) ? 1900 : 61000, paint: w.paint, tread: 75}, 'duel'); extra = `<p style="color:var(--ok)">${w.name} hands you the keys. The <b>${r.year} ${r.name}</b> is in your unit.</p>`; }
+      if (s3Free(r.id) > 0) { s3AddCar({id: r.id, year: r.year, engine: 90, body: 88, rust: 5, oil: 85, miles: isBike(r.body) ? 1900 : 61000, paint: w.paint, tread: 75}, 'duel'); extra = `<p style="color:var(--ok)">${w.name} hands you the keys. The <b>${r.year} ${r.name}</b> is in ${s3HomeSay('your unit')}.</p>`; }
       else { CAREER.money += s3DuelCash(ev); extra = `<p style="color:var(--ok)">Your unit is full, so ${w.name} buys the ${r.name} back from you for <b>${fmt$(s3DuelCash(ev))}</b>.</p>`; }
       CAREER.money += ev.fee;   // (and your stake back)
     } else extra = `<p>${w.name} keeps the car, and your ${fmt$(ev.fee)}. The offer stands.</p>`;

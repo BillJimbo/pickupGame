@@ -1,0 +1,412 @@
+/* ---------- Story mode: more garages ----------
+   Four places beside Bill's old two-space unit, each a real one you drive to and walk round (rooms by 407's walker):
+   - unit4: a double unit at Cedar Self Storage, 4 cars, rented by the day at the front office
+   - bay:   a rented shop bay behind 192 Main St, Downtown, 6 cars, with a lift, a jack and air of its own
+   - house: a house on Willow Bend Dr, 3 cars and a real bed (up at 6), bought
+   - ware:  a warehouse out on the eastern plains, 12 cars and every tool, bought
+   Every car is kept in one of them (car.at). One garage is home (CAREER.home): you sleep there, and anything you buy or
+   win is delivered there. Cars move by being driven over: stop in the yellow box, go in, and the car lives there now.
+   If the place is full the car waits outside while you look round (SM3.out, as at the dealers).
+   Saved: CAREER.garages {id: {day, owed}}, CAREER.home, car.at. Saves without them have everything in the first unit. */
+
+const S3_GARAGES = {
+  storage: {name: 'Unit 14', word: 'unit', cars: 2, bikes: 2, tools: []},
+  unit4: {name: 'Unit 22', word: 'unit', cars: 4, bikes: 2, rent: 25, down: 150, tools: [], where: 'Cedar Self Storage, rented at the front office',
+    what: 'A double unit a few doors down from yours. Four spaces, two doors, room to swing a wrench. The roof is still too low for a lift.'},
+  bay: {name: 'The Main St bay', word: 'shop', cars: 6, bikes: 2, rent: 60, down: 500, tools: ['lift', 'jack', 'air'], where: 'behind 192 Main St, Downtown',
+    what: 'A block-walled shop bay in the alley behind the stores. Six spaces and a two-post lift, with a floor jack and shop air.'},
+  house: {name: 'The house on Willow Bend', word: 'house', cars: 3, bikes: 2, price: 18000, tools: [], where: '1452 Willow Bend Dr, Willow Bend',
+    what: 'Two floors, a blue front and an attached garage with room for three. A real bed: you are up at 6 instead of 7.'},
+  ware: {name: 'The warehouse', word: 'warehouse', cars: 12, bikes: 4, price: 45000, tools: ['hand', 'jack', 'tire', 'air', 'laptop', 'weld', 'spray', 'hoist', 'lift'], where: 'on the eastern plains, by the road to Midnight City',
+    what: 'Twelve spaces under one steel roof, and a full workshop: the lift, the hoist, the welder, the paint tent, all of it.'}
+};
+const S3_RIDE = 15;   // a cab between your garages
+const s3HasGar = id => id === 'storage' || !!((CAREER.garages || {})[id]);
+const s3HomeId = () => CAREER.home && s3HasGar(CAREER.home) ? CAREER.home : 'storage';
+const s3GarIn = () => SM3.gar || s3HomeId();   // the garage you are in (or home, out of one)
+const s3CarAt = c => c.at && s3HasGar(c.at) ? c.at : s3HomeId();   // (a car just given to you has no place yet: it goes home)
+const s3CarsAt = id => CAREER.cars.filter(c => s3CarAt(c) === id);
+const s3GarFree = (id, bike) => S3_GARAGES[id][bike ? 'bikes' : 'cars'] - s3CarsAt(id).filter(c => s3IsBike(c) === !!bike).length;
+// "your unit" in the story's messages, as the place that is home now
+const s3HomeSay = t => { const w = S3_GARAGES[s3HomeId()].word; return w === 'unit' ? t : t.replace(/\b([Yy])our (?:storage )?unit\b/g, (m, y) => `${y}our ${w}`); };
+// A save from before there were garages: everything stands in the first unit
+function s3GarLoad(D) {
+  if (!D.garages) D.garages = {};
+  for (const id in D.garages) if (!S3_GARAGES[id]) delete D.garages[id];
+  if (!D.home || (D.home !== 'storage' && !D.garages[D.home])) D.home = 'storage';
+  for (const c of D.cars) if (!c.at || (c.at !== 'storage' && !D.garages[c.at])) c.at = D.home;
+}
+function s3GarSettle() { for (const c of CAREER.cars) c.at = s3CarAt(c); }   // (before home changes: gifts already delivered stay put)
+
+// ---- Rent, by the day (from s3EndDay). What you can't pay goes on a tab, at most a week of it; three days behind, the
+// landlord turns off the power: no work there until it is paid. The door always opens, so your cars are never lost.
+function s3GarDay() {
+  const notes = []; let paid = 0;
+  for (const id in CAREER.garages) {
+    const G = S3_GARAGES[id], g = CAREER.garages[id];
+    if (!G.rent) continue;
+    g.owed = Math.min((g.owed || 0) + G.rent, G.rent * 7);
+    const p = Math.min(Math.max(0, CAREER.money), g.owed);
+    CAREER.money -= p; g.owed -= p; paid += p;
+    if (g.owed > 0) notes.push(`You owe ${fmt$(g.owed)} in rent for ${s3GarThe(id)}.${s3GarDark(id) ? ' The power is off there.' : ''}`);
+  }
+  if (paid) notes.unshift(`Rent paid: ${fmt$(paid)}.`);
+  return notes;
+}
+const s3GarThe = id => S3_GARAGES[id].name.replace(/^The /, 'the ');
+const s3GarDark = id => { const G = S3_GARAGES[id], g = (CAREER.garages || {})[id]; return !!(G.rent && g && g.owed >= G.rent * 3); };
+// The tools a place comes with, on top of your own (which travel with you)
+const s3GarTool = id => { const at = s3GarIn(); return S3_GARAGES[at].tools.includes(id) && !s3GarDark(at); };
+function s3GarBenchLine() {
+  const at = s3GarIn(), G = S3_GARAGES[at];
+  if (s3GarDark(at)) return `${G.name}: the power is off until the rent is paid. `;
+  return G.tools.length > 5 ? `${G.name}: every tool there is. ` : G.tools.length ? `${G.name}: a lift, a jack and air, and your own tools. ` : `${at === 'storage' ? 'Your unit' : G.name}: your own tools, no lift. `;
+}
+
+// ---- Where they are. A place is a frame like a pad's (px, py, hx, hy: u along the front, v into the building, the front
+// at v 0 for the ones in town), its yellow box, and gar, the garage it opens. The office only opens the rental board.
+function s3GarPlaces() {
+  if (!WORLD || !WORLD.pads) return [];
+  if (WORLD.garP) return WORLD.garP;
+  const out = [], st = WORLD.pads.find(P => P.id === 'storage');
+  if (st) {
+    const v = st.blds[0][2], sub = (id, gar, name, box) => { const [cx, cy] = s3World(st, (box.u0 + box.u1) / 2, (box.v0 + box.v1) / 2); out.push(Object.assign({}, st, {id, gar, name, box, cx, cy})); };
+    sub('unit4', 'unit4', 'Unit 22', {u0: S3_U4_U - 3.2, u1: S3_U4_U + 3.2, v0: v - 7.5, v1: v - 0.6});
+    sub('office', 'unit4', 'Cedar Self Storage, front office', {u0: -34, u1: -28, v0: st.v0 + 0.5, v1: st.v0 + 5.6});
+  }
+  for (const f of S3_GAR_FIND) { const P = f(); if (P) out.push(P); }
+  return (WORLD.garP = out);
+}
+const S3_U4_U = 18.2;    // where along the storage building Unit 22's door is
+const S3_GAR_FIND = [];  // each place in a town: a function giving its frame, or null
+function s3GarFrame(id, name, px, py, hx, hy, half, out) {
+  const P = {id, gar: id, name, px, py, hx, hy, blds: [], out, box: {u0: -half, u1: half, v0: -7.2, v1: -0.6}, cp: {x: px, y: py, hx, hy}};
+  [P.cx, P.cy] = s3World(P, 0, -4);
+  return P;
+}
+const s3GarZone = P => P.box || {u0: -3.2, u1: 3.2, v0: P.blds[0][2] - 7.8, v1: P.blds[0][2] - 0.8};
+// The place whose yellow box a point is in, with m to spare (driving, 408; on foot, 409-walk)
+function s3ZoneAt(x, y, m = 0) {
+  for (const L of [s3GarPlaces(), s3PadsOf() || []]) for (const P of L) {
+    if (Math.abs(x - P.cx) > 70 || Math.abs(y - P.cy) > 70) continue;
+    const q = s3Local(P, x, y), Z = s3Zone(P);
+    if (q.u > Z.u0 - m && q.u < Z.u1 + m && q.v > Z.v0 - m && q.v < Z.v1 + m) return P;
+  }
+  return null;
+}
+const s3GarPlace = id => s3GarPlaces().find(P => P.id === id) || null;
+const s3GarOf = P => P.gar || (P.id === 'storage' ? 'storage' : null);
+const s3GarPrompt = P => {
+  const id = s3GarOf(P);
+  if (P.id === 'office') return s3HasGar(id) ? 'the front office' : 'the front office: a unit for rent';
+  return s3HasGar(id) ? `park in ${id === 'storage' ? 'your unit' : s3GarThe(id)}` : `${s3GarThe(id)}, ${S3_GARAGES[id].rent ? 'for rent' : 'for sale'}`;
+};
+
+// ---- Going in. T in the yellow box (or E on foot): the car is parked inside if there is a space, or waits outside
+function s3GarGo(P, foot) {
+  const id = s3GarOf(P), car = CAREER_CAR;
+  if (P.id === 'office' || !s3HasGar(id)) return s3GarBoard(P);
+  const Z = s3Zone(P), [zx, zy] = s3World(P, (Z.u0 + Z.u1) / 2, (Z.v0 + Z.v1) / 2);
+  const here = !foot || Math.hypot(S.x - zx, S.y - zy) < 45, fits = here && (s3CarAt(car) === id || s3GarFree(id, s3IsBike(car)) > 0);
+  const pose = {x: S.x, y: S.y, h: S.h};
+  careerSave(); if (foot) wkStop();
+  if (fits) { car.at = id; careerSave(); return s3EnterUnit(foot ? 'You walk in. The car is in its space.' : `You park it in ${id === 'storage' ? 'your unit' : s3GarThe(id)}.`, id); }
+  SM3.out = {car, at: P.id}; SM3.foot = foot ? pose : null;
+  s3EnterUnit(here ? `No space in here: the ${rosterOf(car).name} waits outside.` : '', id, true);
+}
+// Which garage s3EnterUnit opens: the one asked for, the one you are in, or home. A car towed home stays there if there is
+// a space, or goes back to the garage it came from (and you with it).
+function s3GarInto(at) {
+  const car = CAREER_CAR;
+  if (!at) {
+    at = SM3.gar || s3HomeId();
+    if (!SM3.gar && car && CAREER.cars.includes(car)) {
+      if (s3CarAt(car) !== at && s3GarFree(at, s3IsBike(car)) > 0) car.at = at;
+      at = s3CarAt(car);
+    }
+  }
+  return (SM3.gar = at);
+}
+const s3GarSpec = id => id === 'storage' || !S3_GAR_SPECS[id] ? S3_UNIT_SPEC : S3_GAR_SPECS[id];
+const s3GarAgain = () => gwEnter(s3GarSpec(s3GarIn()));   // the room you are in, rebuilt
+// Driving a car out. With another waiting outside the two change places, if each fits where the other was
+function s3GarOut(car) {
+  const here = s3GarIn(), o = SM3.out && SM3.out.car;
+  if (o && o !== car && CAREER.cars.includes(o)) {
+    const back = s3CarAt(o), same = s3IsBike(o) === s3IsBike(car);
+    if (!same && (s3GarFree(here, s3IsBike(o)) <= 0 || s3GarFree(back, s3IsBike(car)) <= 0)) { GW.msg = `The ${rosterOf(o).name} is still outside. Go back out and take it home first.`; GW.msgT = 4; return; }
+    o.at = here; car.at = back;
+  }
+  s3Drive(car, here);
+}
+// Esc with your car outside: back out to it (true), instead of saving and quitting
+function s3GarLeave() {
+  if (!SM3.out) return false;
+  s3LeaveDealer(); return true;
+}
+// A ride between garages: a cab, or your feet when you are broke
+function s3GarRide(id) {
+  const cab = CAREER.money >= S3_RIDE;
+  if (cab) CAREER.money -= S3_RIDE;
+  CAREER.clock = s3Clock() + (cab ? 20 : 90);
+  s3PcClose(); careerSave();
+  s3EnterUnit(cab ? `The cab drops you at ${s3GarThe(id)}.` : `You walk. It is ${s3TimeText()} by the time you get there.`, id);
+}
+
+// ---- In a room: what you are looking at, and E on it (the cars are 408's)
+function s3GarSpotLines(sp) {
+  const at = s3GarIn(), k = sp.kind, home = s3HomeId() === at;
+  if (k === 'pc') return [['Computer', '#e8e6e0', 18], ['E: cars, auctions, races, parts and garages', '#9fd08a', 14]];
+  if (k === 'keys') return [['Key rack', '#e8e6e0', 18], [home ? 'This is home: you sleep here, and new cars come here' : 'Not home: you sleep, and get deliveries, somewhere else', '#b8b4aa', 14], ['E: your garages', '#9fd08a', 14]];
+  if (k === 'cot') return [[sp.name || 'Cot', '#e8e6e0', 18], home ? [`E: sleep until ${s3HourText(s3GarWake() / 60)} (end day ${CAREER.day})`, '#9fd08a', 14] : ['E: make this home, to sleep here', '#9fd08a', 14]];
+  if (k === 'door') return SM3.out ? [['Roll-up door', '#e8e6e0', 18], [`E: back out to the ${rosterOf(SM3.out.car).name}`, '#9fd08a', 14]] : [['Roll-up door', '#e8e6e0', 18], ['Pick a car and press E to drive it out.  Esc: save and quit', '#b8b4aa', 14]];
+  if (k === 'lift') return [['Two-post lift', '#e8e6e0', 18], [s3GarDark(at) ? 'The power is off until the rent is paid' : 'Your current car goes on it. Transmission and engine swaps can be done here', '#b8b4aa', 14]];
+  return sp.lines || [];
+}
+function s3GarSpotUse(sp) {
+  const at = s3GarIn();
+  if (sp.kind === 'pc') return s3PcOpen();
+  if (sp.kind === 'keys') return s3PcOpen('garages');
+  if (sp.kind === 'door' && SM3.out) return void s3GarLeave();
+  if (sp.kind !== 'cot') return;
+  if (s3HomeId() !== at) return s3GarHome(at);
+  s3Sleep();
+}
+function s3GarHome(id) {
+  s3GarSettle(); CAREER.home = id; careerSave(); S3G.t = -1;
+  if (GW.on) { const p = {x: GW.x, y: GW.y, yaw: GW.yaw, pitch: GW.pitch}; s3GarAgain(); Object.assign(GW, p); }   // (your trophies come along)
+  GW.msg = `${S3_GARAGES[id].name} is home now. You sleep here, and new cars come here.`; GW.msgT = 5;
+}
+const s3GarWake = () => s3GarIn() === 'house' ? 6 * 60 : S3_WAKE;
+const s3GarStatus = () => { const at = s3GarIn(), G = S3_GARAGES[at]; return `Day ${CAREER.day}  ·  ${s3TimeText()}  ·  ${fmt$(CAREER.money)}  ·  ${G.cars - s3GarFree(at)}/${G.cars} cars, ${G.bikes - s3GarFree(at, true)}/${G.bikes} bikes${s3HomeId() === at ? '  ·  home' : ''}`; };
+
+// ---- The Garages page on the computer (and the key rack)
+function s3GaragesPage() {
+  const at = s3GarIn(), home = s3HomeId(), out = SM3.out;
+  const rows = Object.keys(S3_GARAGES).map(id => {
+    const G = S3_GARAGES[id], g = CAREER.garages[id], mine = s3HasGar(id), cars = mine ? s3CarsAt(id) : [];
+    if (!mine) return `<div class="pp-row"><div><b>${G.name}</b><div class="sub">${G.what}</div><div class="sub" style="color:#8fa3b8">${G.cars} cars, ${G.bikes} bikes · ${G.where}</div></div>
+      <span class="cr-price">${G.rent ? fmt$(G.rent) + ' a day' : fmt$(G.price)}</span><span class="sub">${G.rent ? `${fmt$(G.down)} to move in.` : 'For sale.'} ${id === 'unit4' ? 'Ask at the office.' : 'Sign there: it is on the map.'}</span></div>`;
+    const b = [];
+    if (id !== home) b.push(`<button class="cr-btn" data-pc="gar-home" data-id="${id}">Make it home</button>`);
+    if (id !== at) b.push(out ? '<span class="sub">Your car is waiting outside</span>' : `<button class="cr-btn ghost" data-pc="gar-ride" data-id="${id}">${CAREER.money >= S3_RIDE ? `Take a cab · ${fmt$(S3_RIDE)}` : 'Walk there · an hour and a half'}</button>`);
+    if (g && g.owed) b.push(`<button class="cr-btn" data-pc="gar-pay" data-id="${id}"${CAREER.money > 0 ? '' : ' disabled'}>Pay the rent you owe · ${fmt$(g.owed)}</button>`);
+    else if (G.rent) b.push(cars.length ? '<span class="sub">Empty it to give it up</span>' : `<button class="cr-btn ghost" data-pc="gar-end" data-id="${id}">${SM3.garEnd === id ? 'Yes, give it up' : 'Give it up'}</button>`);
+    return `<div class="pp-row"><div><b>${G.name}</b>${id === home ? ' <b style="color:#ffe48a">HOME</b>' : ''}${id === at ? ' <span class="sub">(you are here)</span>' : ''}
+      <div class="sub">${cars.length ? cars.map(carTitle).join(', ') : 'No cars here'}</div><div class="sub" style="color:#8fa3b8">${G.cars - s3GarFree(id)}/${G.cars} cars, ${G.bikes - s3GarFree(id, true)}/${G.bikes} bikes${G.rent ? ` · ${fmt$(G.rent)} a day` : ''}</div></div><span></span>
+      <span style="display:flex;flex-direction:column;gap:5px">${b.join('')}</span></div>`;
+  }).join('');
+  return `<p class="pc-tip">Home is where you sleep and where new cars are delivered. To move a car, drive it over and park it in the yellow box.</p>${rows}`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('#s3pc [data-pc^="gar-"]');
+  if (!b || b.disabled || !SM3.on) return;
+  const k = b.dataset.pc, id = b.dataset.id, g = CAREER.garages[id];
+  if (!s3HasGar(id)) return;
+  const sure = SM3.garEnd === id; SM3.garEnd = null;
+  if (k === 'gar-home') { s3GarHome(id); return s3PcRender(`${S3_GARAGES[id].name} is home now.`); }
+  if (k === 'gar-ride' && !SM3.out) return s3GarRide(id);
+  if (k === 'gar-pay' && g) { const p = Math.min(CAREER.money, g.owed); CAREER.money -= p; g.owed -= p; careerSave(); return s3PcRender(g.owed ? `Paid ${fmt$(p)}. You still owe ${fmt$(g.owed)}.` : 'All paid up.'); }
+  if (k === 'gar-end' && g && !g.owed && !s3CarsAt(id).length) {
+    if (!sure) { SM3.garEnd = id; return s3PcRender(`Give up ${s3GarThe(id)}? The ${fmt$(S3_GARAGES[id].down)} is not returned.`); }
+    s3GarSettle(); delete CAREER.garages[id]; if (CAREER.home === id) CAREER.home = 'storage';
+    careerSave();
+    if (SM3.gar === id) { s3PcClose(); const o = SM3.out; if (o) return void s3GarLeave(); return s3EnterUnit(`You hand back the keys to ${s3GarThe(id)}.`, s3HomeId()); }
+    s3PcRender(`You hand back the keys to ${s3GarThe(id)}.`);
+  }
+});
+
+// ---- The board at a place you don't have yet: what it is, what it costs, and signing for it
+function s3GarBoard(P) {
+  const id = s3GarOf(P), G = S3_GARAGES[id], mine = s3HasGar(id), cost = G.rent ? G.down : G.price, short = cost - CAREER.money;
+  if (WK.on) WK.keys = {};
+  const own = Object.keys(CAREER.garages).some(k => CAREER.garages[k].owed > 0);
+  const body = mine ? `<p>The woman at the desk looks up. "Unit 22? You're all set. The door's down the row on the right."</p>`
+    : `<p>${G.what}</p><p>${G.cars} cars and ${G.bikes} bikes · ${G.where}</p>
+      <div class="cr-row"><span class="cr-price">${G.rent ? `${fmt$(G.down)} to move in, then ${fmt$(G.rent)} a day` : fmt$(G.price)}</span>
+      <button class="cr-btn" type="button" data-s3gar="${id}"${short > 0 || own ? ' disabled' : ''}>${own ? 'Pay the rent you owe first' : short > 0 ? `You need ${fmt$(short)} more` : G.rent ? 'Rent it' : 'Buy it'}</button></div>
+      <p class="sub">You have ${fmt$(CAREER.money)}. ${G.rent ? 'Rent comes out each morning. You can give it up any time it is empty.' : 'It is yours for good, with nothing to pay after.'} You keep ${s3HomeSay('your unit') === 'your unit' ? 'your unit' : 'your other garages'} too.</p>`;
+  $('overlay').querySelector('.lbl').textContent = G.rent ? 'For rent' : 'For sale';
+  showOverlay(P.id === 'office' ? 'Cedar Self Storage' : G.name, body, mine ? 'Thanks' : 'Not now', () => { $('overlay').hidden = true; });
+}
+$('ovB').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-s3gar]');
+  if (!b || b.disabled || !SM3.on) return;
+  const id = b.dataset.s3gar, G = S3_GARAGES[id], cost = G && (G.rent ? G.down : G.price);
+  if (!G || s3HasGar(id) || CAREER.money < cost) return;
+  CAREER.money -= cost; CAREER.garages[id] = {day: CAREER.day, owed: 0}; careerSave();
+  $('overlay').hidden = true; sfx('ding');
+  log(`${G.name} is ${G.rent ? 'rented' : 'yours'}. ${id === 'unit4' ? 'Its door is down the row on the right: stop' : 'Stop'} in the yellow box to go in, and use the key rack inside to make it home.`, 'ok');
+});
+
+// ---- Outside: the yellow boxes on the ground, the doors and signs, the marks on the maps
+function s3GarPaint() {
+  if (!SM3.on || MAP_KIND !== 'world') return;
+  for (const P of s3GarPlaces()) {
+    if (Math.hypot(P.cx - CAMX, P.cy - CAMY) > 220) continue;
+    const Z = s3Zone(P), c = [[Z.u0, Z.v0], [Z.u1, Z.v0], [Z.u1, Z.v1], [Z.u0, Z.v1]].map(([u, v]) => s3World(P, u, v));
+    c.forEach((p, i) => { const q = c[(i + 1) % 4]; lotPaint(p[0], p[1], q[0], q[1], 0.16, '#e8c21e'); });
+  }
+}
+// The storage building's second double door and the office's sign (from s3DrawPlace, baked with the rest)
+const s3GarAtDoor = u => Math.abs(u - S3_U4_U) < 4.4;
+function s3GarStorageDoor(box, v0, P) {
+  for (const s of [-1, 1]) box(S3_U4_U + s * 1.4 - 1.3, S3_U4_U + s * 1.4 + 1.3, v0 - 0.08, v0, 0, 2.6, '#d8692a', '#d8692a', '#b9561f');
+  box(S3_U4_U - 0.5, S3_U4_U + 0.5, v0 - 0.1, v0, 2.7, 3.05, '#f4f1e8');
+  box(-34, -28, P.v0 + 5.85, P.v0 + 5.95, 2.55, 3.2, '#d8692a'); box(-33.4, -28.6, P.v0 + 5.8, P.v0 + 5.85, 2.72, 3.03, '#f4f1e8');   // the office's sign
+}
+const S3_GAR_DRAW = {};   // what each place adds to the world: a door, a sign (id: P => draw)
+// A sign on two posts while it is for rent or for sale (drawn each frame: it goes when you sign)
+const S3_GAR_SIGN = {};   // id: [u, v]
+function s3GarSign(P) {
+  const [u, v] = S3_GAR_SIGN[P.id], cp = P.cp, box = (a, b, c, d, z0, z1, col) => drawBox(cp, a, b, c, d, z0, z1, col, col, tint(col, -0.12));
+  box(u - 0.62, u - 0.55, v - 0.04, v + 0.04, 0, 1.75, '#e8e4da'); box(u + 0.55, u + 0.62, v - 0.04, v + 0.04, 0, 1.75, '#e8e4da');
+  box(u - 0.55, u + 0.55, v - 0.03, v + 0.03, 0.85, 1.6, '#b3261e');
+  for (const s of [-1, 1]) { box(u - 0.42, u + 0.42, s > 0 ? v + 0.03 : v - 0.045, s > 0 ? v + 0.045 : v - 0.03, 1.27, 1.45, '#f4f1e8'); box(u - 0.3, u + 0.3, s > 0 ? v + 0.03 : v - 0.045, s > 0 ? v + 0.045 : v - 0.03, 1.0, 1.12, '#f4f1e8'); }
+}
+function s3GarBake(B) { for (const P of s3GarPlaces()) if (S3_GAR_DRAW[P.id]) { B.obj(P.cx, P.cy, 399); S3_GAR_DRAW[P.id](P); } }
+function s3GarItems(items, dist, glS) {
+  for (const P of s3GarPlaces().concat((s3PadsOf() || []).filter(q => q.gar))) {
+    const d = dist(P.cx, P.cy); if (d > 300) continue;
+    if (!glS && P.box && S3_GAR_DRAW[P.id]) items.push({d, fn: () => S3_GAR_DRAW[P.id](P)});
+    if (SM3.on && S3_GAR_SIGN[P.id] && d < 160 && !s3HasGar(P.gar)) { const [x, y] = s3World(P, ...S3_GAR_SIGN[P.id]); glcItem(items, dist(x, y), x, y, () => s3GarSign(P)); }
+  }
+}
+const s3GarMapped = () => s3GarPlaces().filter(P => P.id !== 'office');
+const s3GarCol = P => P.gar || P.id === 'storage' ? (s3HasGar(s3GarOf(P)) ? '#e0b72a' : '#a59a80') : null;
+// The new map (361), if it is there
+if (typeof addMapIcons === 'function') {
+  let key = '', list = [];
+  addMapIcons(() => {
+    if (!SM3.on || !CAREER || !CAREER.garages || !WORLD) return [];
+    const k = Object.keys(CAREER.garages).join() + CAREER.home;
+    if (k !== key || !list.length) { key = k; list = s3GarMapped().concat((s3PadsOf() || []).filter(P => P.gar)).map(P => ({id: 'gar-' + P.id, name: S3_GARAGES[P.gar].name, cat: 'place', x: P.cx, y: P.cy, col: s3GarCol(P), icon: 'G', sub: s3HasGar(P.gar) ? 'Your garage' : S3_GARAGES[P.gar].rent ? 'For rent' : 'For sale'})); }
+    return list;
+  });
+}
+
+// ---- The rooms. Pieces they share: walls and doors, lights, the desk (where 409-season stands the trophies), a rack of keys
+const S3_GAR_SPECS = {};
+function s3GarRoom(id, o) {
+  const G = S3_GARAGES[id];
+  S3_GAR_SPECS[id] = Object.assign({}, S3_UNIT_SPEC, {gar: id, title: () => o.title, build: o.build, layout: o.layout, wake: o.wake, hud: (dt, T) => S3_UNIT_SPEC.hud(dt, T)});
+}
+// Cars into their spaces: each space [x, the wall behind it (y), 1 nose to the back wall or -1 to the front one, lift]
+function s3GarSlots(id, spaces, bikes) {
+  const cars = s3CarsAt(id), out = [], li = spaces.findIndex(s => s[3]);
+  let list = cars.filter(c => !s3IsBike(c)).slice(0, spaces.length);
+  if (li >= 0) {   // the lift takes your current car, or the one there is no other space for
+    const cur = list.find(c => c.uid === CAREER.current) || (list.length === spaces.length ? list[list.length - 1] : null), rest = list.filter(c => c !== cur);
+    list = spaces.map((s, i) => i === li ? cur : rest.shift() || null);
+  }
+  list.forEach((car, i) => {
+    if (!car) return;
+    const [x, wall, dir, lift] = spaces[i], b = rosterOf(car).body, E = CARS[b] ? gwExtent(b) : [-2.2, 2.2], len = E[1] - E[0];
+    out.push({car, x, y: lift ? wall : wall - dir * (0.45 + len / 2), h: dir * Math.PI / 2, lift: !!lift});
+  });
+  cars.filter(s3IsBike).slice(0, bikes.length).forEach((car, i) => out.push({car, x: bikes[i][0], y: bikes[i][1], h: Math.PI / 2}));
+  return out;
+}
+// o: L, W, H, wall color, kx and ky (the wall pattern along x and along y), floor, ceil, doors [[x0, x1, height, color]]
+function s3GarShell(o) {
+  const R = {M: gwMesh(), S: gwMesh(), obst: [], lights: [], spots: [], W: o.W, door: null}, {M, lights, spots} = R, {L, W, H} = o, w = gwRgb(o.wall), steel = '#5b6066';
+  GW.L = L;
+  gwQuad(M, [0, 0, 0], [L, 0, 0], [L, W, 0], [0, W, 0], [0, 0, 1], gwRgb(o.floor || '#8a8781'), 1);
+  gwQuad(M, [0, 0, H], [0, W, H], [L, W, H], [L, 0, H], [0, 0, -1], gwRgb(o.ceil || '#9a9ea2'), 13);
+  gwQuad(M, [L, W, 0], [0, W, 0], [0, W, H], [L, W, H], [0, -1, 0], w, o.kx);
+  gwQuad(M, [0, W, 0], [0, 0, 0], [0, 0, H], [0, W, H], [1, 0, 0], w, o.ky);
+  gwQuad(M, [L, 0, 0], [L, W, 0], [L, W, H], [L, 0, H], [-1, 0, 0], w, o.ky);
+  let x = 0;
+  const wall = (a, b, z0) => { if (b > a) gwQuad(M, [a, 0, z0], [b, 0, z0], [b, 0, H], [a, 0, H], [0, 1, 0], w, o.kx); };
+  for (const [a, b, h, col] of o.doors) {   // each roll-up door shut, a strip of light under it
+    wall(x, a, 0); wall(a, b, h); x = b;
+    gwQuad(M, [a, 0.05, 0.03], [b, 0.05, 0.03], [b, 0.05, h], [a, 0.05, h], [0, 1, 0], gwRgb(col), 7);
+    gwQuad(M, [a, 0.06, 0], [b, 0.06, 0], [b, 0.06, 0.03], [a, 0.06, 0.03], [0, 1, 0], gwRgb(s3Glass('#fff4d6', '#3a3326')), 10);
+    gwBox(M, a - 0.1, a, 0, 0.12, 0, h + 0.1, steel, 9); gwBox(M, b, b + 0.1, 0, 0.12, 0, h + 0.1, steel, 9);
+    if (H - h > 0.5) gwBox(M, a - 0.1, b + 0.1, 0, 0.4, h + 0.05, h + 0.42, '#8f9296', 9, 'y');
+    gwBox(M, (a + b) / 2 - 0.25, (a + b) / 2 + 0.25, 0.06, 0.12, 0.25, 0.32, '#2a2a2a', 9);
+    lights.push([(a + b) / 2, 0.5, 0.4, s3Glass(0.45, 0.12), [1.0, 0.92, 0.75]]);
+    spots.push({x: (a + b) / 2, y: 0.3, z: 1.3, r: 2.6, ang: 0.6, kind: 'door'});
+  }
+  wall(x, L, 0);
+  gwBlob(R.S, 0.1, L - 0.1, W - 0.12, W - 0.1, 0.45, 0.22); gwBlob(R.S, 0.1, 0.12, 0.1, W - 0.1, 0.45, 0.22); gwBlob(R.S, L - 0.12, L - 0.1, 0.1, W - 0.1, 0.45, 0.22);
+  return R;
+}
+// A fluorescent fixture along x, hung at z
+function s3GarLamp(R, x, y, z, k = 1.2) {
+  if (s3GarDark(s3GarIn())) { k *= 0.22; gwBox(R.M, x - 1.15, x + 1.15, y - 0.1, y + 0.1, z - 0.03, z, '#8a8a86', 9); }
+  else gwBox(R.M, x - 1.15, x + 1.15, y - 0.1, y + 0.1, z - 0.03, z, '#ffffff', 6);
+  gwBox(R.M, x - 1.2, x + 1.2, y - 0.15, y + 0.15, z, z + 0.08, '#e9e8e2', 9);
+  R.lights.push([x, y, z - 0.35, k, [1.0, 0.98, 0.93]]);
+}
+// The desk and computer against the left wall, always in the same place in every room, so the trophies stand on it right
+function s3GarDesk(R, wood = '#6e5a42', top = '#8a7558') {
+  const M = R.M, steel = '#5b6066';
+  gwBox(M, 0.05, 0.8, 1.0, 2.7, 0.72, 0.76, {side: wood, top}, 8, 'x');
+  for (const [x, y] of [[0.1, 1.05], [0.72, 1.05], [0.1, 2.62], [0.72, 2.62]]) gwBox(M, x, x + 0.03, y, y + 0.03, 0, 0.72, steel, 9);
+  gwBox(M, 0.12, 0.2, 1.55, 2.05, 0.76, 1.16, '#2b2d30', 9); gwBox(M, 0.2, 0.21, 1.58, 2.02, 0.79, 1.13, '#4fa3e0', 18); gwBox(M, 0.12, 0.3, 1.74, 1.86, 0.76, 0.79, '#2b2d30', 9);
+  gwBox(M, 0.34, 0.5, 1.5, 2.1, 0.76, 0.78, '#1d1f22', 9); gwBox(M, 0.12, 0.5, 2.25, 2.45, 0.76, 1.2, '#1f2124', 9);
+  gwBox(M, 0.95, 1.4, 1.6, 2.05, 0.42, 0.46, '#2a3a5a', 9); gwBox(M, 1.36, 1.4, 1.6, 2.05, 0.46, 0.9, '#2a3a5a', 9);
+  for (const [x, y] of [[0.98, 1.63], [0.98, 2.02], [1.37, 1.63], [1.37, 2.02]]) gwBox(M, x - 0.015, x + 0.015, y - 0.015, y + 0.015, 0, 0.42, steel, 9);
+  R.obst.push([0, 0.82, 1.0, 2.7]); gwBlob(R.S, 0.05, 0.8, 1.0, 2.7, 0.3, 0.3);
+  R.lights.push([0.6, 1.8, 0.95, 0.12, [0.4, 0.65, 1.0]]);
+  R.spots.push({x: 0.4, y: 1.8, z: 0.95, r: 2.4, ang: 0.55, kind: 'pc'});
+  if (s3HomeId() === s3GarIn()) s3UnitTrophies(M);
+}
+// The key rack: a board of hooks on the front wall at x, or on a wall facing +x at (x, y)
+function s3GarRack(R, x, y = 0) {
+  const M = R.M, n = Math.min(6, 1 + Object.keys(CAREER.garages).length);
+  if (y) gwBox(M, x, x + 0.04, y - 0.25, y + 0.25, 1.4, 1.75, '#7a5434', 8); else gwBox(M, x - 0.25, x + 0.25, 0.02, 0.06, 1.4, 1.75, '#7a5434', 8);
+  for (let i = 0; i < n; i++) {   // a key with a colored tag for each garage
+    const o = -0.19 + i * 0.076, c = ['#d8692a', '#e0b72a', '#2b6fd2', '#2f8a4a', '#b3261e', '#f2f2ee'][i];
+    if (y) { gwBox(M, x + 0.04, x + 0.055, y + o - 0.006, y + o + 0.006, 1.5, 1.62, '#c9c9c4', 9); gwBox(M, x + 0.04, x + 0.055, y + o - 0.02, y + o + 0.02, 1.44, 1.51, c, 0); }
+    else { gwBox(M, x + o - 0.006, x + o + 0.006, 0.06, 0.075, 1.5, 1.62, '#c9c9c4', 9); gwBox(M, x + o - 0.02, x + o + 0.02, 0.06, 0.075, 1.44, 1.51, c, 0); }
+  }
+  R.spots.push({x: y ? x : x, y: y || 0.05, z: 1.55, r: 2.0, ang: 0.4, kind: 'keys'});
+}
+// A cot with a sleeping bag along the right wall (x1 its outer edge), its head away from the door
+function s3GarCot(R, x1, y0, blanket = '#2f5d8f') {
+  const M = R.M;
+  gwBox(M, x1 - 0.75, x1, y0, y0 + 1.95, 0.38, 0.44, '#4a5a3a', 0); gwBox(M, x1 - 0.7, x1 - 0.05, y0 + 0.15, y0 + 1.8, 0.44, 0.52, blanket, 8); gwBox(M, x1 - 0.65, x1 - 0.1, y0 + 1.45, y0 + 1.8, 0.52, 0.6, '#e8e4da', 8);
+  for (const x of [x1 - 0.72, x1 - 0.03]) for (const y of [y0 + 0.03, y0 + 1.92]) gwBox(M, x - 0.02, x + 0.02, y - 0.02, y + 0.02, 0, 0.38, '#5b6066', 9);
+  R.obst.push([x1 - 0.78, x1 + 0.02, y0 - 0.02, y0 + 1.97]); gwBlob(R.S, x1 - 0.75, x1, y0, y0 + 1.95, 0.3, 0.3);
+  R.spots.push({x: x1 - 0.35, y: y0 + 1, z: 0.5, r: 2.2, ang: 0.55, kind: 'cot'});
+}
+// Steel shelving along a wall: [x0, x1, y0, y1], with boxes and oil on it
+function s3GarShelf(R, x0, x1, y0, y1, h = 1.9) {
+  const M = R.M, alongX = x1 - x0 > y1 - y0;
+  for (const x of [x0, x1 - 0.04]) for (const y of [y0, y1 - 0.04]) gwBox(M, x, x + 0.04, y, y + 0.04, 0, h, '#3a5a8a', 9);
+  for (let z = 0.15, k = 0; z < h; z += 0.58, k++) {
+    gwBox(M, x0, x1, y0, y1, z, z + 0.03, '#8a8c8e', 9);
+    for (let a = 0.1, i = k; a + 0.42 < (alongX ? x1 - x0 : y1 - y0); a += 0.55, i++) {
+      const c = i % 4 === 2 ? '#c42222' : i % 2 ? '#a8865a' : '#9a7a4e', q = z + 0.2 + (i % 3) * 0.08;
+      if (alongX) gwBox(M, x0 + a, x0 + a + 0.4, y0 + 0.05, y1 - 0.05, z + 0.03, q, c, 8); else gwBox(M, x0 + 0.05, x1 - 0.05, y0 + a, y0 + a + 0.4, z + 0.03, q, c, 8);
+    }
+  }
+  R.obst.push([x0, x1, y0, y1]);
+}
+const s3GarLine = (M, x0, x1, y0, y1, c = '#e0b72a') => gwQuad(M, [x0, y0, 0.002], [x1, y0, 0.002], [x1, y1, 0.002], [x0, y1, 0.002], [0, 0, 1], gwRgb(c), 1);
+const s3GarDone = (R, spawn) => Object.assign(R, {spawn, msg: s3CarsAt(s3GarIn()).length ? '' : 'Empty. Drive a car over and park it here.'});
+// The first unit gets a key rack too, by its door
+function s3GarUnitRack(B) { s3GarRack({M: B.M, spots: B.spots}, 0.42); return B; }
+S3_UNIT_SPEC.wake = {x: S3_UNIT_W - 1.4, y: 1.8, yaw: Math.PI * 0.6};
+
+// ---- Unit 22: two units knocked into one, 14.4 m wide, two doors
+const S3_U4 = {L: 14.4, W: 10, H: 3.1};
+s3GarRoom('unit4', {
+  title: 'UNIT 22  ·  CEDAR SELF STORAGE', wake: {x: S3_U4.L - 1.4, y: 1.8, yaw: Math.PI * 0.6},
+  layout: () => s3GarSlots('unit4', [2.35, 5.75, 9.15, 12.55].map(x => [x, S3_U4.W, 1]), [[4.05, S3_U4.W - 1.5], [10.85, S3_U4.W - 1.5]]),
+  build() {
+    const {L, W, H} = S3_U4, m = L / 2, R = s3GarShell({L, W, H, wall: '#b9bdc0', kx: 15, ky: 16, doors: [[1.2, 6.3, 2.6, '#d8692a'], [8.1, 13.2, 2.6, '#d8692a']]}), M = R.M;
+    for (const y of [0.4, 3.4, W - 0.4]) gwBox(M, m - 0.08, m + 0.08, y - 0.08, y + 0.08, 0, H, '#7c8288', 9);   // posts where the partition stood
+    R.obst.push([m - 0.1, m + 0.1, 0.3, 0.5], [m - 0.1, m + 0.1, 3.3, 3.5]);
+    gwBox(M, m - 0.1, m + 0.1, 0, W, H - 0.22, H, '#7c8288', 9);
+    for (const x of [3.6, 10.8]) { s3GarLamp(R, x, 2.4, H - 0.08, 1.5); s3GarLamp(R, x, 7, H - 0.08, 1.5); }
+    s3GarDesk(R); s3GarRack(R, m - 0.55); s3GarCot(R, L - 0.1, 0.8);
+    // a folding workbench between the doors' lanes, against nothing but the front wall: a vise, a coffee can of bolts
+    gwBox(M, m + 0.2, m + 0.8, 0.1, 0.6, 0.84, 0.9, {side: '#6e4a2c', top: '#a77a4e'}, 8); gwBox(M, m + 0.25, m + 0.75, 0.15, 0.55, 0, 0.84, '#b31b1b', 9);
+    gwCyl(M, 'z', m + 0.35, 0.3, 0, 0.06, 0.9, 1.05, '#25507a', '#8a8c8e', 9, 10); R.obst.push([m + 0.2, m + 0.8, 0, 0.6]);
+    for (const x of [0.65, 4.05, 7.45, 10.85, 14.2]) s3GarLine(M, x - 0.05, x + 0.05, 4.4, W - 0.1);
+    return s3GarDone(R, {x: m - 1.6, y: 1.6, yaw: Math.PI / 2, pitch: -0.06});
+  }
+});
