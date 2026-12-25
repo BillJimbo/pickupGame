@@ -859,7 +859,7 @@ function physics(dt) {
   // Greta's rear motor pushes through the rear tires, so it is kept apart from the front drive in the friction circle
   const Fra = CFG.rearAssist ? rearAssistForce(dt, CFG.mass * (9.81 * CFG.a + Math.max(0, S.ax) * (CFG.cgH ?? 0.8)) / CFG.wb + DFr, SG) : 0;
   Fd += Fra;
-  if (S.ww - S.v > 4 && !S.spin && !air && !CFG.horse) { S.spin = true; log('Wheelspin. Ease off the throttle.', 'warn'); }
+  if (S.ww - S.v > 4 && !S.spin && !air && !CFG.horse) { S.spin = true; if (MAP_KIND !== 'drift' && !driftHere()) log('Wheelspin. Ease off the throttle.', 'warn'); }   // (at the drift park it is the point)
   else if (S.ww - S.v < 1) S.spin = false;
   const rolling = S.ball ? 0.05 + 0.0004 * S.v * S.v + (onDirt() && !air ? 0.3 : 0) + (S.water && !air ? S.water * (2.4 + 0.05 * S.v * S.v) : 0)   // (Boom's ball rolls almost freely)
     : 0.15 + 0.00035 * (CFG.dragMul || 1) * FX.drag * (S.trailerKg ? CFG.mass * 1.35 / (CFG.mass + S.trailerKg) : 1) * S.v * S.v + (onDirt() && !air ? Math.max(0.1, (CFG.dirtDrag ?? 1.2) + (isOffMap() ? offDrag() : 0)) : 0) + (S.water && !air ? S.water * (2.4 + 0.05 * S.v * S.v) : 0);   // (dragMul: slippery or brick-shaped; water drags hard, and harder the faster you push through it)

@@ -28,6 +28,7 @@ function spinFor(body, x, y, h, r, wb) {
 // [front turn, rear turn, steer] for the vehicle being drawn now
 function wheelTurns(body, r, wb) {
   if (DRAW_PLAYER && !SHOWCASE) return [S.waF || 0, S.waR || 0, S.steer || 0];
+  const d = dbWheels(S.x, S.y); if (d) return d;   // (a drift battle's rival: 403-drift-battles.js)
   const e = spinFor(body, S.x, S.y, S.h, r, wb);
   return [e.a, e.a, e.st];
 }

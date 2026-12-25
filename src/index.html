@@ -207,7 +207,7 @@
         <div class="seg" id="todPick" role="group" aria-label="Time of day" style="margin-top:10px"><span>Time</span><button type="button" data-tod="morning">Morning</button><button type="button" data-tod="day" class="on">Day</button><button type="button" data-tod="evening">Evening</button><button type="button" data-tod="night">Night</button></div>
         <p class="tt-hint" id="todHint"></p></div>
       <div id="ttModeBox"><h3 class="tt-h" id="modeHead"><b>3</b>Mode</h3>
-        <div class="seg" id="modePick" role="group" aria-label="Mode"><button type="button" data-mode="free" class="on">Free drive</button><button type="button" data-mode="timed">Timed run</button><button type="button" data-mode="street">Race</button><button type="button" data-mode="ghost">Race a ghost</button></div>
+        <div class="seg" id="modePick" role="group" aria-label="Mode"><button type="button" data-mode="free" class="on">Free drive</button><button type="button" data-mode="timed">Timed run</button><button type="button" data-mode="street">Race</button><button type="button" data-mode="battle">Drift battle</button><button type="button" data-mode="ghost">Race a ghost</button></div>
         <div class="tt-mode" data-for="free"><p class="tt-hint">No clock and no laps: take any car anywhere.</p></div>
         <div class="tt-mode" data-for="timed" hidden>
           <div class="seg" id="runPick" role="group" aria-label="Laps" style="margin-top:10px"><span>Laps</span><button type="button" data-laps="1" class="on">1</button><button type="button" data-laps="2">2</button><button type="button" data-laps="3">3</button><button type="button" data-laps="5">5</button></div>
@@ -217,6 +217,10 @@
         <div class="tt-mode" data-for="street" hidden>
           <div class="seg" id="streetPick" role="group" aria-label="Laps" style="margin-top:10px"><span>Laps</span><button type="button" data-laps="1" class="on">1</button><button type="button" data-laps="2">2</button><button type="button" data-laps="3">3</button></div>
           <p class="tt-hint">Five racers from your car's class on any loop track, with checkpoints and a result at the end. On Midnight City they swerve through the traffic with you.</p>
+        </div>
+        <div class="tt-mode" data-for="battle" hidden>
+          <div class="seg" id="battlePick" role="group" aria-label="Rival" style="margin-top:10px"><span>Rival</span><button type="button" data-rival="0" class="on">Beginner</button><button type="button" data-rival="1">Regular</button><button type="button" data-rival="2">Expert</button></div>
+          <p class="tt-hint">Tandem drifting at Smokehouse Drift Park: one run in front, one run chasing, and judges marking angle, line and closeness. Any car with rear-wheel drive does best.</p>
         </div>
         <div class="tt-mode" data-for="ghost" hidden>
           <p class="tt-hint">Load a ghost file someone sent you (or one of your own). You race it on the same track and in the same weather. Race the ghost puts you in its car with its parts; or pick any car from the list below to race it in that one, with your own setup.</p>

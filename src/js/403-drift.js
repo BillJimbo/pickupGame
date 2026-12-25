@@ -57,6 +57,7 @@ function driftStep(dt) {
 }
 // The score, top center: the drift under way and its multiplier, then the lap's total and your best
 function driftHud() {
+  if (EVT !== null && RX && RX.db) return dbHud($('drift'));   // (a battle: the judges' marks instead)
   const el = $('drift'), on = driftOn() && !!S.dr && !PAUSED && $('overlay').hidden;
   if (el.hidden === on) el.hidden = !on;
   if (!on) return;

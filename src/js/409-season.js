@@ -264,10 +264,10 @@ function s3GoalMini(x0, y0, size, k) {
 function s3PrizeText(e) {
   if (e.duel) { const r = s3DuelRow(e); return `Win and the <b>${r.year} ${r.name}</b> is yours (or ${fmt$(s3DuelCash(e))}, if your unit is full)`; }
   const p = s3Purse(e);
-  return e.map === 'strip' ? `${fmt$(p)} for the win` : `Prize ${fmt$(p)} / ${fmt$(Math.round(p * 0.5))} / ${fmt$(Math.round(p * 0.3))}${s3Repeat(e) && !e.side ? ' (half: you have won it before)' : ''}`;
+  return e.map === 'strip' || e.drift ? `${fmt$(p)} for the win` : `Prize ${fmt$(p)} / ${fmt$(Math.round(p * 0.5))} / ${fmt$(Math.round(p * 0.3))}${s3Repeat(e) && !e.side ? ' (half: you have won it before)' : ''}`;
 }
 const s3DuelCash = e => Math.round(s3DuelRow(e).price * 0.7 / 100) * 100;
-const s3LapText = e => e.map === 'strip' ? 'a quarter mile' : `${e.laps} ${e.laps === 1 ? 'lap' : 'laps'}`;
+const s3LapText = e => e.drift ? 'a run each way' : e.map === 'strip' ? 'a quarter mile' : `${e.laps} ${e.laps === 1 ? 'lap' : 'laps'}`;
 const s3CastText = e => e.cast.length ? `With ${e.cast.map(w => `<b>${w.name}</b>${s3Versus(w.key)}`).join(', ')}.` : '';
 const s3Versus = k => { const v = (CAREER.rivals || {})[k]; return v ? ` (you ${v.beat || 0}, them ${v.lost || 0})` : ''; };
 function s3RaceCard(e, foot) {
