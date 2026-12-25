@@ -647,7 +647,7 @@ function addNightItems(items, dist, glS) {
     if (t.x === undefined) continue;
     t.d = dist(t.x, t.y);
     if (t.d > (low ? 130 : 240) || !front(t.x, t.y, 8)) continue;
-    glcItem(items, t.d, t.x, t.y, () => { NIGHT_CAR = {brake: t.v < t.vPrev - 0.01 || t.v < 2, blink: t.blinkT > 0 ? t.blink : 0}; drawOther(t.body, t.x, t.y, t.h, t.paint); NIGHT_CAR = null; });
+    glcItem(items, t.d, t.x, t.y, () => { NIGHT_CAR = {brake: t.v < t.vPrev - 0.01 || t.v < 2, blink: t.blinkT > 0 ? t.blink : 0}; DENT_CAR = t; drawOther(t.body, t.x, t.y, t.h, t.paint); NIGHT_CAR = null; });
   }
   if (NIGHT_WORLD && !SHOWCASE) nightViaCars(items, dist);   // (the cars up on the overpasses, by day too)
   if (glS) return;
@@ -760,7 +760,7 @@ function trafficStep(dt) {
       if (nightInside(t.x + w.vx * dt, t.y + w.vy * dt, 1)) { t.x += w.vx * dt; t.y += w.vy * dt; } else { w.vx *= -0.3; w.vy *= -0.3; }   // (the barriers stop it)
       t.h += w.spin * dt; w.vx *= k; w.vy *= k; w.spin *= k; w.t -= dt;
       if (w.t <= 0) {
-        t.wreck = null; t.v = t.cruise; t.vT = t.cruise; t.modeT = 0; t.laneT = t.lat = t.home; t.latV = 0;
+        t.wreck = null; t.dents = null; t.v = t.cruise; t.vT = t.cruise; t.modeT = 0; t.laneT = t.lat = t.home; t.latV = 0;
         t.u = (nearestArc(S.x, S.y) + L * (0.3 + Math.random() * 0.4)) % L;
         if (t.dir < 0 && nightOneWay(t.u)) t.u = (NIGHT_RT.ow0 - 40 + L) % L;
         trafficPose(t);
@@ -808,7 +808,7 @@ function trafficStep(dt) {
         S.r += clamp((si > 0 ? 1 : -1) * rel * 0.035, -1.3, 1.3);
         S.vy += (si > 0 ? 1 : -1) * Math.min(5, rel * 0.1);
         S.x += (si > 0 ? -sn : sn) * 0.25; S.y += (si > 0 ? c : -c) * 0.25;
-        damageBody(1.5 + rel * 0.28, DN_X, DN_Y, Math.max(hitN, rel * 0.25) * 0.75, 'car', DN_U);
+        damageBody(1.5 + rel * 0.28, DN_X, DN_Y, Math.max(hitN, rel * 0.25) * 0.75, 'car', DN_U); dentByYou(t, -DN_X, -DN_Y, Math.max(hitN, rel * 0.25) * 0.75, DN_U);
         sfx(rel > 14 ? 'boom' : 'clunk');
         log(rel > 14 ? 'Smashed into traffic!' : 'Clipped traffic.', 'bad');
         const push = (1 - share) * 1.2;
@@ -819,7 +819,8 @@ function trafficStep(dt) {
     // The racers
     if (EVT !== null && RX && RX.armed) for (const ai of RX.ais) {
       if (Math.abs(wrapGap(ai.u - t.u, L)) < 4.2 && Math.abs(ai.lat - t.lat) < 1.95) {
-        const p = aiPose(ai), rel = Math.abs(ai.v - t.dir * t.v);
+        const p = aiPose(ai), rel = Math.abs(ai.v - t.dir * t.v), way = ai.v > t.dir * t.v ? 1 : -1;
+        dentOther(t, p.dx * way, p.dy * way, rel * 0.6, way * t.dir * -1.5); dentOther(ai, -p.dx * way, -p.dy * way, rel * 0.6, way * 1.5, p);   // (nose to tail, or head on)
         trafficWreck(t, p.dx * (t.dir * t.v + rel * 0.5), p.dy * (t.dir * t.v + rel * 0.5), (Math.random() < 0.5 ? -1 : 1) * (1 + rel * 0.1));
         ai.v = Math.max(2, ai.v - rel * 0.55); if (!(ai.wob > 0)) ai.wob = 1.3;
         if (Math.hypot(t.x - S.x, t.y - S.y) < 120) sfx('clunk');

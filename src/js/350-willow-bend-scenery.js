@@ -170,7 +170,7 @@ function willowData() {
     if (h.fence) put({x: h.x, y: h.y, hx: h.dx, hy: h.dy, rects: h.fence.pieces.map(([u0, u1]) => [u0, u1, h.fence.v - 0.08, h.fence.v + 0.08]), what: 'fence'}, 16);
   }
   for (const e of extras) put({x: e.x, y: e.y, hx: e.dx, hy: e.dy, rects: e.rects, what: e.kind === 'gate' ? 'wall' : 'barricade'}, 6);
-  for (const c of cars) put({x: c.x, y: c.y, hx: Math.cos(c.h), hy: Math.sin(c.h), rects: [[-2.25, 2.25, -0.88, 0.88]], what: 'car'}, 3);
+  for (const c of cars) put({x: c.x, y: c.y, hx: Math.cos(c.h), hy: Math.sin(c.h), rects: [[-2.25, 2.25, -0.88, 0.88]], what: 'car', car: c}, 3);
   for (const t of kept) put({x: t.x, y: t.y, r: 0.32, what: 'tree'}, 1.5);
   const mgrid = new Map();
   for (const q of mail) { const k = key(Math.floor(q.x / 16), Math.floor(q.y / 16)); if (!mgrid.has(k)) mgrid.set(k, []); mgrid.get(k).push(q); }
@@ -330,7 +330,7 @@ function addWillowItems(items, dist, glS) {
   const D = willowData(), cfx = Math.cos(CAMYAW), cfy = Math.sin(CAMYAW), low = LOWG();
   const ahead = (x, y, r) => (x - CAMX) * cfx + (y - CAMY) * cfy > -r;
   for (const q of D.mail) { if (!ahead(q.x, q.y, 3)) continue; const d = dist(q.x, q.y); if (d < (low ? 70 : 110)) glcItem(items, d, q.x, q.y, () => drawMailbox(q)); }
-  for (const c of D.cars) { if (!ahead(c.x, c.y, 5)) continue; const d = dist(c.x, c.y); if (d < (low ? 80 : 140) && (glS || !hiddenByTerrain(c.x, c.y))) glcItem(items, d, c.x, c.y, () => { PARKED_CAR = true; drawOther(c.body, c.x, c.y, c.h, c.paint); PARKED_CAR = false; }); }
+  for (const c of D.cars) { if (!ahead(c.x, c.y, 5)) continue; const d = dist(c.x, c.y); if (d < (low ? 80 : 140) && (glS || !hiddenByTerrain(c.x, c.y))) glcItem(items, d, c.x, c.y, () => { PARKED_CAR = true; DENT_CAR = c; drawOther(c.body, c.x, c.y, c.h, c.paint); PARKED_CAR = false; }); }
   if (glS) return;
   for (const h of D.houses) { if (!ahead(h.x, h.y, 16)) continue; const d = dist(h.x, h.y); if (d < 150 && !hiddenByTerrain(h.x, h.y)) items.push({d, fn: () => drawWillowHouse(h)}); }
   for (const e of D.extras) { if (LOC && e.kind === 'closed') continue; const d = dist(e.x, e.y); if (d < 200) items.push({d, fn: () => drawWillowExtra(e)}); }

@@ -522,7 +522,7 @@ function addEventItems(items, dist) {
   });
   for (const ai of RX.ais) {
     const p = aiPose(ai), d = dist(p.x, p.y);
-    if (d < 350 && !(GLC.on ? false : hiddenByTerrain(p.x, p.y))) glcItem(items, d, p.x, p.y, () => { if (ai.hz > 0.02) RIDE = {oz: elev(p.x, p.y) + ai.hz, gu: ai.gu || 0, gv: 0}; drawOther(ai.body, p.x, p.y, p.h, ai.paint); RIDE = null; });
+    if (d < 350 && !(GLC.on ? false : hiddenByTerrain(p.x, p.y))) glcItem(items, d, p.x, p.y, () => { if (ai.hz > 0.02) RIDE = {oz: elev(p.x, p.y) + ai.hz, gu: ai.gu || 0, gv: 0}; DENT_CAR = ai; drawOther(ai.body, p.x, p.y, p.h, ai.paint); RIDE = null; });
   }
 }
 // Racing in the current car

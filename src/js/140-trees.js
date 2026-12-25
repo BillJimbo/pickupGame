@@ -171,13 +171,13 @@ function drawBoxNow(cp, u0, u1, v0, v1, z0, z1, side, top, end, lamps) {
     if (!p) return;
     ctx.fillStyle = col; ctx.beginPath(); ctx.arc(p[0], p[1], 0.14 * F / p[2], 0, Math.PI * 2); ctx.fill();
   };
-  if (DENT_ON && !CUR_WHEEL && R && dentReaches(DENT_ON, u0, u1, v0, v1, z0 - DENT_DZ, z1 - DENT_DZ)) {   // (your own car, pushed in here: 143-dents.js)
-    const T = (a, b, c, d, e, f, g, h, i, j, k, l) => seamFill([P(a, b, c), P(d, e, f), P(g, h, i), P(j, k, l)], `rgb(${DQ_R | 0},${DQ_G | 0},${DQ_B | 0})`), t = c => NIGHT_K !== null ? nightTint(c, NIGHT_K) : c, st = DENT_ON, dz = DENT_DZ;
-    if (cu > u1) dentQuad(st, dz, t(end), u1, v0, z0, u1, v1, z0, u1, v1, z1, u1, v0, z1, T, 0.24);
-    if (cu < u0) dentQuad(st, dz, t(end), u0, v0, z0, u0, v1, z0, u0, v1, z1, u0, v0, z1, T, 0.24);
-    if (cv > v1) dentQuad(st, dz, t(side), u0, v1, z0, u1, v1, z0, u1, v1, z1, u0, v1, z1, T, 0.24);
-    if (cv < v0) dentQuad(st, dz, t(side), u0, v0, z0, u1, v0, z0, u1, v0, z1, u0, v0, z1, T, 0.24);
-    if (camZ > z1) dentQuad(st, dz, t(top), u0, v0, z1, u1, v0, z1, u1, v1, z1, u0, v1, z1, T, 0.24);
+  if (DENT_ON && !CUR_WHEEL && R && dentReaches(DENT_ON, u0, u1, v0, v1, z0 - DENT_DZ, z1 - DENT_DZ)) {   // (pushed in here: 143-dents.js)
+    const T = (a, b, c, d, e, f, g, h, i, j, k, l) => seamFill([P(a, b, c), P(d, e, f), P(g, h, i), P(j, k, l)], `rgb(${DQ_R | 0},${DQ_G | 0},${DQ_B | 0})`), st = DENT_ON, dz = DENT_DZ;
+    if (cu > u1) dentQuad(st, dz, end, u1, v0, z0, u1, v1, z0, u1, v1, z1, u1, v0, z1, T, 0.24);
+    if (cu < u0) dentQuad(st, dz, end, u0, v0, z0, u0, v1, z0, u0, v1, z1, u0, v0, z1, T, 0.24);
+    if (cv > v1) dentQuad(st, dz, side, u0, v1, z0, u1, v1, z0, u1, v1, z1, u0, v1, z1, T, 0.24);
+    if (cv < v0) dentQuad(st, dz, side, u0, v0, z0, u1, v0, z0, u1, v0, z1, u0, v0, z1, T, 0.24);
+    if (camZ > z1) dentQuad(st, dz, top, u0, v0, z1, u1, v0, z1, u1, v1, z1, u0, v1, z1, T, 0.24);
     return;
   }
   if (cu > u1) {

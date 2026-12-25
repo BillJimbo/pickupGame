@@ -70,6 +70,7 @@ function s3PartName(body, cat, val, eng) {
 function s3Job(car, act, cat, raw) {
   const r = rosterOf(car), body = r.body, p = car.parts || {};
   if (act === 'svc') { const J = S3_SVC[cat]; return J ? Object.assign({}, J, {item: 'svc:' + cat}) : null; }   // (fuel: just the gas can)
+  if (act === 'panel') return s3PanelJob(cat);   // (321-panel-repairs.js)
   if (act === 'paint') return {skill: 'body', tools: ['air', 'spray'], secs: 14, name: 'Respray', item: 'paint'};
   const val = s3Val(cat, raw);
   if (cat === 'stability') return {lesson: true};   // (the ATC's training is Bill teaching you, not a part)
@@ -88,6 +89,7 @@ function s3Job(car, act, cat, raw) {
 function s3ItemPrice(car, key) {
   const r = rosterOf(car), tm = tierMul(r.tier), p = car.parts || {};
   if (key.startsWith('svc:')) { const kind = key.slice(4), J = S3_SVC[kind]; return Math.max(Math.round(J.min * tm), Math.round(repairCost(car, kind) * J.k)); }
+  if (key.startsWith('panel:')) return s3PanelPrice(car, key.slice(6));
   if (key === 'paint') return Math.max(Math.round(60 * tm), Math.round(repairCost(car, 'paint') * 0.4));
   const [, cat, raw] = key.split(':'), val = s3Val(cat, raw);
   if (cat === 'engine') return swapPrice(r.body, val).engine;
@@ -98,7 +100,7 @@ function s3ItemPrice(car, key) {
 // The part for this job in your stock: kits go with the car they were ordered for, parts with its model
 function s3FindItem(car, key, pending = false) {
   const body = rosterOf(car).body;
-  return (CAREER.inv || []).find(it => it.key === key && (key.startsWith('svc:') || key === 'paint' ? it.uid === car.uid : it.body === body) && (pending ? it.arrive > CAREER.day : it.arrive <= CAREER.day));
+  return (CAREER.inv || []).find(it => it.key === key && (/^(svc|panel):|^paint$/.test(key) ? it.uid === car.uid : it.body === body) && (pending ? it.arrive > CAREER.day : it.arrive <= CAREER.day));
 }
 // Can it be done here and now? {ok, why, label, J, item, fee}; null for what is not gated (fuel)
 function s3Gate(car, act, cat, raw) {
@@ -117,7 +119,7 @@ function s3Gate(car, act, cat, raw) {
   }
   const fee = at === 'bills' ? s3BayFee() : 0;
   if (!why.length && fee > CAREER.money) why.push(`The bay is ${fmt$(fee)}`);
-  const label = (act === 'svc' || act === 'paint' ? 'Do it' : J.stock ? 'Refit stock' : item ? 'Install' : 'Fit (owned)') + (fee ? ` · ${fmt$(fee)}` : '');
+  const label = (act === 'svc' || act === 'paint' || act === 'panel' ? 'Do it' : J.stock ? 'Refit stock' : item ? 'Install' : 'Fit (owned)') + (fee ? ` · ${fmt$(fee)}` : '');
   return {ok: !why.length, why: why.join(' · '), label, J, item, fee};
 }
 function s3GateHtml(g, attrs) {
@@ -138,7 +140,7 @@ $('career').addEventListener('click', e => {
   const b = e.target.closest('[data-act]');
   if (!b || b.disabled) return;
   const act = b.dataset.act;
-  if (act !== 'svc' && act !== 'part' && act !== 'paint') return;
+  if (act !== 'svc' && act !== 'part' && act !== 'paint' && act !== 'panel') return;
   const car = SM3.shop, ds = Object.assign({}, b.dataset);
   const [cat, raw] = act === 'part' ? ds.key.split(':') : [ds.kind];
   const g = s3Gate(car, act, cat, raw);
@@ -216,7 +218,7 @@ function s3PartsPage() {
     const r = rosterOf(car);
     body = `<p class="pc-tip">Repair kits sized for this car as it is now: everything a job needs, with the instructions.</p>` +
       Object.entries(S3_SVC).map(([kind, J]) => row('svc:' + kind, J.name + ' kit', kind === 'tires' ? 'A set of what is fitted, mounted and balanced by you.' : kind === 'engine' ? 'Gaskets, rings, bearings, a timing set.' : kind === 'rust' ? 'Patch panels, wire wheels, seam sealer.' : kind === 'body' ? 'Filler, sandpaper, clips and trim.' : 'Oil and a filter.', J)).join('')
-      + row('paint', 'Paint kit', 'Primer, base and clear in any color.', {skill: 'body', tools: ['air', 'spray']});
+      + row('paint', 'Paint kit', 'Primer, base and clear in any color.', {skill: 'body', tools: ['air', 'spray']}) + s3PanelRows(car, row);
   } else if (tab === 'perf' || tab === 'swap') {
     const r = rosterOf(car), p = car.parts || {}, out = [];
     const cats = tab === 'perf' ? partCatsFor(r.body, p.engine).filter(c => c !== 'stability').concat(fiListFor(r.body, p.engine).length > 1 ? ['fi'] : []) : ['engine', 'box'];
@@ -247,7 +249,7 @@ function s3PartsPage() {
 function s3Order(car, key) {
   const price = s3ItemPrice(car, key), r = rosterOf(car);
   if (price > CAREER.money || s3FindItem(car, key) || s3FindItem(car, key, true)) return '';
-  const name = key.startsWith('svc:') ? `${S3_SVC[key.slice(4)].name} kit for your ${carTitle(car)}` : key === 'paint' ? `Paint kit for your ${carTitle(car)}`
+  const name = key.startsWith('panel:') ? `${PANEL_JOBS[key.slice(6)].name} for your ${carTitle(car)}` : key.startsWith('svc:') ? `${S3_SVC[key.slice(4)].name} kit for your ${carTitle(car)}` : key === 'paint' ? `Paint kit for your ${carTitle(car)}`
     : (() => { const [, cat, raw] = key.split(':'); return `${s3PartName(r.body, cat, s3Val(cat, raw), (car.parts || {}).engine)} for the ${r.name}`; })();
   CAREER.money -= price;
   CAREER.inv.push({key, body: r.body, uid: car.uid, name, price, arrive: CAREER.day + 1});
