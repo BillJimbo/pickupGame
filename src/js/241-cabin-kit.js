@@ -286,6 +286,7 @@ const CABIN = {
   tundra10: {seatCol: '#3b3c3f', rear: 'crew', doors: 4, hb: 'pedal', overhead: true, dash: 'truck', console: 'high'},
   tundra22: {seatCol: '#36383b', rear: 'crew', doors: 4, radio: 'big', cluster: 'tft', overhead: true, console: 'high'}
 };
+mergeCarDefs(CABIN, d => d.cabin);   // the cars added with defineCar that carry their own line (see 020-roster-cars.js)
 // The cars made in America, for the foot-pedal parking brake and a few other habits
 const CK_US = ['Chevrolet', 'Pontiac', 'Ford', 'Buick', 'Lincoln', 'Dodge', 'Ram', 'Geo', 'Peterbilt', 'Tesla', 'DeLorean'];
 function cabinStyle(body) {

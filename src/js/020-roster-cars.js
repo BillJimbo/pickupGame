@@ -303,6 +303,8 @@ function defaultStarter(c) {
 //   dct, cvt             DCT_OPTION (true) / CVT_OPTION ({name, lo, hi, launch}): factory options
 //   safety               SAFETY: 'abs' or 'abs tcs' as standard equipment
 //   cab                  CAB3D: a hand-set cab eye {eye: {u, v, z}, hor} (otherwise worked out from shape and ix)
+//   cabin                CABIN: the car's own interior touches over its era's defaults (seat, seatCol, rear, wheel... see 241)
+//   badge                MAKE_BADGE: [make, svg], a simple drawing of our own for a make the garage does not have yet
 //   truck, suv           true to count as a truck (isTruck) or a sport-utility (SUVS) in the race series
 //   traffic, parked      true to appear in Midnight City traffic (NIGHT_TRAFFIC_CARS) or Willow Bend driveways (WB_PARKED)
 function defineCar(id, def) {
@@ -311,7 +313,7 @@ function defineCar(id, def) {
   if (CARS[id] || CAR_DEFS[id]) bad('a car with this id already exists');
   if (!def || typeof def !== 'object') bad('the second argument must be the definition object');
   const KEYS = ['car', 'roster', 'family', 'gen', 'engine', 'maker', 'engineCost', 'swaps', 'swapInto', 'sound', 'esl', 'starter', 'autoBox',
-    'factoryBox', 'dct', 'cvt', 'safety', 'cab', 'truck', 'suv', 'traffic', 'parked'];
+    'factoryBox', 'dct', 'cvt', 'safety', 'cab', 'truck', 'suv', 'traffic', 'parked', 'cabin', 'badge'];
   for (const k of Object.keys(def)) if (!KEYS.includes(k)) bad(`unknown field '${k}' (the fields are: ${KEYS.join(' ')})`);
   const num = v => typeof v === 'number' && isFinite(v), str = v => typeof v === 'string' && v.length > 0, obj = v => !!v && typeof v === 'object' && !Array.isArray(v);
   const nums = n => v => Array.isArray(v) && (!n || v.length === n) && v.length > 0 && v.every(num);
@@ -368,6 +370,8 @@ function defineCar(id, def) {
   if (def.factoryBox === 'auto' && !def.autoBox) bad("factoryBox 'auto' needs autoBox (the automatic's gears)");
   may(def, '', 'cvt', v => obj(v) && str(v.name) && num(v.lo) && num(v.hi) && num(v.launch), '{name, lo, hi, launch}');
   may(def, '', 'safety', v => v === 'abs' || v === 'abs tcs', "'abs' or 'abs tcs'");
+  may(def, '', 'cabin', obj, 'an object of cabin touches (see CABIN in 241)');
+  may(def, '', 'badge', v => Array.isArray(v) && v.length === 2 && v.every(str), "[make, svg]");
   may(def, '', 'cab', v => obj(v) && obj(v.eye) && num(v.hor), '{eye: {u, v, z}, hor}');
   CAR_DEFS[id] = Object.assign({}, def, {id, roster: row, gen: def.gen || String(year), engineCost: def.engineCost ?? Math.max(500, Math.round(c.hp / 10) * 100),
     swaps: def.swaps || [], swapInto: def.swapInto || [], starter: def.starter || defaultStarter(c)});
