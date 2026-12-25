@@ -167,7 +167,7 @@ function ttMods(id) {
 }
 // Makes for the Test Track filter. The make is the first word of the roster name (the 2007 Ram 3500 counts as a Dodge,
 // as it was badged then). Badges are simple drawings in the spirit of each brand's emblem, not the real artwork.
-const MAKE_OF = r => ({Ram: 'Dodge', 'Mazda-Go': 'Mazda', Geo: 'Chevrolet', Quarter: 'Horses'})[r.name.split(' ')[0]] || r.name.split(' ')[0];   // Geo was Chevrolet's import brand
+const MAKE_OF = r => ({Ram: 'Dodge', 'Mazda-Go': 'Mazda', Geo: 'Chevrolet', Quarter: 'Horses', Land: 'Land Rover'})[r.name.split(' ')[0]] || r.name.split(' ')[0];   // Geo was Chevrolet's import brand
 const MAKE_BADGE = {
   Yamaha: '<circle cx="20" cy="20" r="13" fill="none" stroke="#d8d8d8" stroke-width="2"/><path d="M20 21V9M20 21l-9 6M20 21l9 6" stroke="#c4161c" stroke-width="3" stroke-linecap="round"/>',
   Kawasaki: '<rect x="6" y="11" width="28" height="18" rx="3" fill="#3fae2a"/><path d="M14 14v12M24 14l-9 6 9 6" stroke="#f0f0ea" stroke-width="3" fill="none"/>',
