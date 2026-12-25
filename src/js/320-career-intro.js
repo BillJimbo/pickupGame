@@ -695,6 +695,7 @@ function crBill() {
     <div class="bs-tile"><div class="top">${ic('paint')}<div><b>Paint</b><div class="sub">${gp ? (gp.ok ? 'Pick a color to spray it.' : `<span class="s3why">${gp.why}</span>`) : `A full respray, ${fmt$(repairCost(car, 'paint'))}.`} Rust shows through until it is repaired.</div></div></div>
       <div class="cr-paints">${paints}</div></div>
   </div>
+  ${panelShopHtml(car)}
   <h4 class="bs-h">${ic('turbo')}Tuning parts</h4>
   ${catTiles}
   <div class="bs-tiers">${tierCards}</div>${gears}
@@ -767,7 +768,8 @@ function crApplyJob(c, act, ds, free = false) {
       if (kind === 'oil') c.oil = 100; else if (kind === 'engine') c.engine = 100; else if (kind === 'body') { c.body = 100; c.dents = []; c.dentLoss = 0; }   // (beaten out straight)
       else if (kind === 'rust') c.rust = 0;
       else if (kind === 'fuel') c.fuel = tankFor(r.body); else if (kind === 'tires') c.tread = 100;
-    } else if (act === 'paint') {
+    } else if (act === 'panel') return panelRepair(c, ds.kind, pay);   // (one bent panel, or all of it roughly: 321-panel-repairs.js)
+    else if (act === 'paint') {
       const cost = repairCost(c, 'paint'), col = b.dataset.col || null;
       if ((c.paint || null) === col || !pay(cost)) return false;
       c.paint = col;
@@ -837,7 +839,7 @@ $('career').addEventListener('click', e => {
   else if (act === 'event') { careerSave(); return careerEvent(Number(b.dataset.i)); }
   else if (act === 'cat') { CR_PART_CAT = b.dataset.cat; return renderCareer('bill'); }
   else if (act === 'gearreset') { const c = CAREER.cars.find(x => x.uid === CR_BILL_CAR); if (c.parts) delete c.parts.gearTune; }
-  else if (act === 'svc' || act === 'part' || act === 'paint') { if (crApplyJob(CAREER.cars.find(x => x.uid === CR_BILL_CAR), act, b.dataset) === false) return; }
+  else if (act === 'svc' || act === 'part' || act === 'paint' || act === 'panel') { if (crApplyJob(CAREER.cars.find(x => x.uid === CR_BILL_CAR), act, b.dataset) === false) return; }
   careerSave(); renderCareer();
 });
 $('career').addEventListener('change', e => {
