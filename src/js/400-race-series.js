@@ -17,12 +17,12 @@ const carYear = c => c.year || rosterOf(c).year;
 function carHp(c) {
   const r = rosterOf(c), p = c.parts || {}, E = effCar(r.body, p.engine);
   const fiMul = ({petrol: {turbo: 1.4, twin: 1.5, sc: 1.3, twincharge: 1.5}, factory: {turbo: 1.25, twin: 1.6, twincharge: 1.3},
-    diesel: {turbo: 1.3, twin: 1.45, twincharge: 1.2}, dieselNA: {turbo: 1.4}, electric: {}, horse: {}})[fiKindFor(r.body, p.engine)][p.fi] || 1;
+    diesel: {turbo: 1.3, twin: 1.45, twincharge: 1.2}, dieselNA: {turbo: 1.4}, blown: {sc: 1.15}, electric: {}, horse: {}})[fiKindFor(r.body, p.engine)][p.fi] || 1;
   const ex = isElectric(r.body, p.engine) ? (partTiersFor('ecu', r.body, p.engine).tiers[tierOf(p.ecu)].tq || 1)
     : (partTiersFor('exhaust', r.body).tiers[tierOf(p.exhaust)].tq || 1) * (partTiersFor('ecu', r.body).tiers[tierOf(p.ecu)].tq || 1);
   return Math.round(E.hp * fiMul * ex * (0.55 + 0.45 * c.engine / 100) * (0.85 + 0.15 * Math.min(1, c.oil / 40)));
 }
-const carBoosted = c => { const r = rosterOf(c), p = c.parts || {}; return effCar(r.body, p.engine).stockTurbo || (p.fi && p.fi !== 'none'); };
+const carBoosted = c => { const r = rosterOf(c), p = c.parts || {}; return effCar(r.body, p.engine).stockTurbo || effCar(r.body, p.engine).stockSC || (p.fi && p.fi !== 'none'); };
 // Race categories. Each needs a reputation level: level 1 comes with Gino's recommendation, the rest from racing.
 const CATS = [
   {id: 'beginner', name: 'Beginner', level: 1, blurb: 'Club races for cheap cars. Gino\'s letter gets you in.'},

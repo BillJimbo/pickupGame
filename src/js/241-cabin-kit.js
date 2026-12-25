@@ -298,7 +298,7 @@ function cabinStyle(body) {
   if (truck) Object.assign(S, {rear: 'wall', floor: era < 4 ? 'rubber' : 'carpet', seat: era < 4 ? 'bench' : 'bucket', dash: era >= 3 && era <= 5 ? 'truck' : S.dash});
   if (suv) S.rear = 'cargo';
   if (ix.wheel === 3 && era >= 2 && era <= 4) S.wheel = 'three';
-  Object.assign(S, CABIN[body] || {});
+  Object.assign(S, CABIN[body] || CARS[body].cabin || {});
   S.dashCol = S.dashCol || ix.dash || '#1c1c1e'; S.trim = S.trim || ix.trim || '#2a2a2c';
   S.seatCol = S.seatCol || ckT(S.trim, 0.06);
   S.ins = S.ins || ckT(S.seatCol, 0.08);

@@ -173,7 +173,7 @@ function smoothMatTable(sp, o = {}) {
   if (o.glass) set(2, Object.assign({}, SMOOTH_FIXED[2], {c: smCol(o.glass)}));   // (a cosmetic window tint, 405-cosmetics.js)
   for (const [k, v] of Object.entries(sp.mats || {})) { const i = smMat(sp, k); const base = SMOOTH_FIXED[i] || SMOOTH_FIXED[3]; set(i, typeof v === 'string' || Array.isArray(v) ? {...base, c: v} : {...base, ...v}); }
   if (sp.acc) for (const [c, i] of sp.acc) set(i, {c, em: 0, rb: 0.05, rg: 0.35, ks: 0.4, sh: 40});
-  for (let k = 0; k < SM_NLENS; k++) set(SM_LENS0 + k, o.broken && o.broken.includes(k) ? SMOOTH_FIXED[12] : o.lit ? SM_LIT.lens : SMOOTH_FIXED[11]);
+  for (let k = 0; k < SM_NLENS; k++) set(SM_LENS0 + k, o.broken && o.broken.includes(k) ? SMOOTH_FIXED[12] : o.lit ? SM_LIT.lens : sp.mats && sp.mats.lens ? {...SMOOTH_FIXED[11], em: 0, c: sp.mats.lens} : SMOOTH_FIXED[11]);   // (mats.lens: unlit lamps behind closed doors)
   if (o.tail) set(7, SM_LIT.red);
   if (o.dmg) for (const [i, c] of o.dmg) set(i, {c, em: 0, rb: 0.03, rg: 0.25, ks: 0.15, sh: 20});
   return {mc, mp};

@@ -198,6 +198,7 @@ const MAKE_BADGE = {
   Acura: '<path d="M20 7c7 0 10 8 12 24h-5l-3-14h-8l-3 14H8C10 15 13 7 20 7z" fill="none" stroke="#d8d8d8" stroke-width="2"/><path d="M17 22h6" stroke="#d8d8d8" stroke-width="2"/>',
   Porsche: '<path d="M10 8h20v12c0 8-10 12-10 12s-10-4-10-12z" fill="#d9a420" stroke="#9a9a95" stroke-width="1"/><path d="M10 15h20M20 8v24" stroke="#151517" stroke-width="1.5"/><rect x="16" y="13" width="8" height="8" fill="#e8e4da" stroke="#151517" stroke-width="1"/>'
 };
+for (const C of Object.values(CARS)) if (C.makeBadge) Object.assign(MAKE_BADGE, C.makeBadge);
 let MAKE_FILTER = 'all';
 // The make buttons: All, then each brand in the garage with its badge and how many cars it has
 // Test Track favorites: a star on each card (saved in this browser, pt-ttfav). Favorites sort to the top, and the
@@ -296,7 +297,7 @@ function carValue(car) {
 }
 // Parts and labor at Bill's, priced by tier
 const PART_PRICES = {fi: {turbo: 2500, twin: 4200, sc: 3200, twincharge: 6000}, fiDiesel: {turbo: 3000, twin: 5500, twincharge: 6500},
-  fiFactory: {turbo: 1200, twin: 4500, twincharge: 5500}, fiDieselNA: {turbo: 1400}};
+  fiFactory: {turbo: 1200, twin: 4500, twincharge: 5500}, fiDieselNA: {turbo: 1400}, fiBlown: {sc: 1500}};
 const repairCost = (car, kind) => {
   if (kind === 'fuel') return Math.max(0, Math.round((tankFor(rosterOf(car).body) - tankLeft(car)) * FUEL_PRICE));   // gas is never free
   if (car.id === 'atc110' && kind !== 'paint') return 0;   // Bill keeps his old ATC running for free

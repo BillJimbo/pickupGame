@@ -188,6 +188,7 @@ function turboMul() {
   const b = boostNow();
   // Off boost, a factory turbo engine makes about half its torque (the diesel) or about 60% (low-compression gas turbos)
   if (CFG.stockTurbo) { const off = CFG.offBoost || 0.5; return off + (1 - off) * b; }
+  if (CFG.stockSC) return 1;   // (a factory supercharger's boost is in the curve: it is there with the revs)
   return (CFG.turbo || CFG.sc) ? 1 + (CFG.boostGain || 0.45) * b : 1;
 }
 // Variable valve timing (CFG.cam). VTEC ('vtec') runs on a mild low-speed cam until the switch point, then with
