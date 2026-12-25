@@ -1310,8 +1310,6 @@ function defaultStarter(c) {
 //   dct, cvt             DCT_OPTION (true) / CVT_OPTION ({name, lo, hi, launch}): factory options
 //   safety               SAFETY: 'abs' or 'abs tcs' as standard equipment
 //   cab                  CAB3D: a hand-set cab eye {eye: {u, v, z}, hor} (otherwise worked out from shape and ix)
-//   cabin                CABIN: the car's own interior touches over its era's defaults (seat, seatCol, rear, wheel... see 241)
-//   badge                MAKE_BADGE: [make, svg], a simple drawing of our own for a make the garage does not have yet
 //   truck, suv           true to count as a truck (isTruck) or a sport-utility (SUVS) in the race series
 //   traffic, parked      true to appear in Midnight City traffic (NIGHT_TRAFFIC_CARS) or Willow Bend driveways (WB_PARKED)
 function defineCar(id, def) {
@@ -1320,7 +1318,7 @@ function defineCar(id, def) {
   if (CARS[id] || CAR_DEFS[id]) bad('a car with this id already exists');
   if (!def || typeof def !== 'object') bad('the second argument must be the definition object');
   const KEYS = ['car', 'roster', 'family', 'gen', 'engine', 'maker', 'engineCost', 'swaps', 'swapInto', 'sound', 'esl', 'starter', 'autoBox',
-    'factoryBox', 'dct', 'cvt', 'safety', 'cab', 'truck', 'suv', 'traffic', 'parked', 'cabin', 'badge'];
+    'factoryBox', 'dct', 'cvt', 'safety', 'cab', 'truck', 'suv', 'traffic', 'parked'];
   for (const k of Object.keys(def)) if (!KEYS.includes(k)) bad(`unknown field '${k}' (the fields are: ${KEYS.join(' ')})`);
   const num = v => typeof v === 'number' && isFinite(v), str = v => typeof v === 'string' && v.length > 0, obj = v => !!v && typeof v === 'object' && !Array.isArray(v);
   const nums = n => v => Array.isArray(v) && (!n || v.length === n) && v.length > 0 && v.every(num);
@@ -1377,8 +1375,6 @@ function defineCar(id, def) {
   if (def.factoryBox === 'auto' && !def.autoBox) bad("factoryBox 'auto' needs autoBox (the automatic's gears)");
   may(def, '', 'cvt', v => obj(v) && str(v.name) && num(v.lo) && num(v.hi) && num(v.launch), '{name, lo, hi, launch}');
   may(def, '', 'safety', v => v === 'abs' || v === 'abs tcs', "'abs' or 'abs tcs'");
-  may(def, '', 'cabin', obj, 'an object of cabin touches (see CABIN in 241)');
-  may(def, '', 'badge', v => Array.isArray(v) && v.length === 2 && v.every(str), "[make, svg]");
   may(def, '', 'cab', v => obj(v) && obj(v.eye) && num(v.hor), '{eye: {u, v, z}, hor}');
   CAR_DEFS[id] = Object.assign({}, def, {id, roster: row, gen: def.gen || String(year), engineCost: def.engineCost ?? Math.max(500, Math.round(c.hp / 10) * 100),
     swaps: def.swaps || [], swapInto: def.swapInto || [], starter: def.starter || defaultStarter(c)});
@@ -1679,143 +1675,6 @@ function defineBike(id, b) {
 }
 // Things several bikes share: the voices (a twin's two firings, where they fall in the 720 degree cycle), the starters
 const BIKE_KICK = {hz: 170, chug: 12, depth: 0.7, whine: 0, whineLv: 0, time: 0.3, flare: 1.8}, BIKE_START = {hz: 110, chug: 10, depth: 0.3, whine: 2600, whineLv: 0.07, time: 0.45, flare: 1.6};
-/* ---------- the off-road kit ---------- */
-// The Jeeps, Broncos, the Blazer, the Defender and the Raptor are flat-sided trucks with a lot bolted on in plain view:
-// fender flares, round lamps, a spare on the tailgate, solid axles on springs. offKit() lets such a part be written once
-// and puts it in both of a car's models: the box model (car.shape.parts) and the smooth body (car.smooth.parts). Each
-// car file still writes its own body, greenhouse and face.
-//
-// const K = offKit();  then (meters; u forward from mid-wheelbase, v right, z up; v0 >= 0 is mirrored to the other side):
-//   K.box(kind, u0, u1, v0, v1, z0, z1)        a box in the box model only (its part kinds: p k c g r rk w ...)
-//   K.add(mat, u0, u1, v0, v1, z0, z1, o)      a solid in both, by smooth material name (paint trim chrome white under
-//                                              tire lens amber red plate cloth acc1 acc2 ...). o: t 'box' | 'round' |
-//                                              'cyl' (its boxes make a rough circle), rr, axis, one, lens, face, zf,
-//                                              k (another box kind), only 'b' | 's' (one model), top (goes with the top off)
-//   K.dec(place, a0, a1, b0, b1, mat, o)       a smooth decal
-//   K.tube(mat, [[u, z], ...], v0, v1, th, o)  a tube along a path in the side view (a flare, a roll bar's leg); o.flat a flat plate
-//   K.arch(a, P, {v, zt, flare})               the body side over a wheel opening at axle a; P is the opening's outline
-//                                              [[distance from the axle, height], ...], also used as smooth.archProf
-//   K.ramp(mat, u0, u1, v0, v1, z0, zB, zF, o) a block whose top runs from zB at the back to zF at the front
-//   K.lamp(u, v, z, R, o)                      a round headlamp in its chrome ring, its face at u
-//   K.glass({...})                             box model only: a raked windshield in thin steps with its pillars
-//   K.axle(a, dv, o), K.ifs(a, o), K.frame(...), K.spare(...)   what shows underneath and behind
-// K.parts, K.sparts and K.decals are the lists; K.finish(id, ...) sets the cab's one-pane glass after defineCar.
-const OFF_KIND = {paint: 'p', white: 'w', trim: 'k', under: 'k', tire: 'k', rubber: 'k', black: 'k', seam: 'k', cloth: 'rk', chrome: 'c', rim: 'c', cover: 'c', amber: 'am', red: 'tl', dred: 'tr',
-  clear: 'w', plate: 'w', lens: 'hl', glass: 'g', acc1: 'hc', acc2: 'wd', slot: 'k'};
-const offKit = () => {
-  const B = [], S = [], D = [], topB = new Set(), topS = new Set(), q = x => +x.toFixed(4);
-  let topOn = false;   // (while set, everything added belongs to the removable top)
-  const box = (k, u0, u1, v0, v1, z0, z1, o = {}) => {
-    const put = (a, b) => { if (topOn || o.top) topB.add(B.length); B.push([k, q(u0), q(u1), q(a), q(b), q(z0), q(z1)]); };
-    put(v0, v1);
-    if (v0 >= 0 && !o.one) put(-v1, -v0);
-  };
-  const smooth = (t, u0, u1, v0, v1, z0, z1, m, o) => { if (topOn || o.top) topS.add(S.length); const {only, k, top, flat, t: _t, ...so} = o; S.push([t, q(u0), q(u1), q(v0), q(v1), q(z0), q(z1), m, so]); };
-  const add = (m, u0, u1, v0, v1, z0, z1, o = {}) => {
-    const t = o.t || 'box', k = o.k || OFF_KIND[m] || 'k';
-    if (o.only !== 's') {
-      const c = [[u0, u1], [v0, v1], [z0, z1]], ax = {u: 0, v: 1, z: 2}[o.axis || 'u'], e = [0, 1, 2].filter(i => i !== ax);
-      if (t === 'cyl' && e.every(i => c[i][1] - c[i][0] > 0.07)) {   // a rough circle: three boxes across each other
-        for (const f of [[1, 0.42], [0.76, 0.76], [0.42, 1]]) {
-          const d = c.map(p => p.slice());
-          e.forEach((i, j) => { const mid = (c[i][0] + c[i][1]) / 2, h = (c[i][1] - c[i][0]) / 2 * f[j]; d[i] = [mid - h, mid + h]; });
-          box(k, ...d.flat(), o);
-        }
-      } else box(k, u0, u1, v0, v1, z0, z1, o);
-    }
-    if (o.only !== 'b') smooth(t, u0, u1, v0, v1, z0, z1, m, o);
-  };
-  const dec = (...a) => D.push(a);
-  const lin = (P, d) => { for (let i = 1; i < P.length; i++) if (d <= P[i][0]) { const [a, za] = P[i - 1], [b, zb] = P[i]; return b === a ? zb : za + (zb - za) * clamp((d - a) / (b - a), 0, 1); } return P[P.length - 1][1]; };
-  const tube = (m, P, v0, v1, th, o = {}) => {
-    const k = o.k || OFF_KIND[m] || 'k', h = th / 2;
-    for (let i = 1; i < P.length; i++) {
-      const [ua, za] = P[i - 1], [ub, zb] = P[i], [u0, z0, u1, z1] = ua <= ub ? [ua, za, ub, zb] : [ub, zb, ua, za], du = u1 - u0, dz = z1 - z0;
-      if (o.only !== 's') {
-        const n = Math.max(1, Math.min(12, Math.ceil(Math.min(Math.abs(dz) / 0.045, du / 0.012 + 0.1))));
-        for (let j = 0; j < n; j++) { const a = z0 + dz * j / n, b = z0 + dz * (j + 1) / n, steep = Math.abs(dz) > du ? h : 0;
-          box(k, u0 + du * j / n - steep, u0 + du * (j + 1) / n + steep, v0, v1, Math.min(a, b) - (steep ? 0 : h), Math.max(a, b) + (steep ? 0 : h), o); }
-      }
-      if (o.only === 'b') continue;
-      const type = o.flat ? 'round' : 'cyl', opt = Object.assign(o.flat ? {rr: 0.012} : {}, o);
-      if (Math.abs(dz) > du) {   // steep: an upright piece leaning by du
-        const hu = h * Math.hypot(1, du / dz), zl = Math.min(z0, z1), ul = dz > 0 ? u0 : u1;
-        smooth(type, ul - hu, ul + hu, v0, v1, zl - 0.004, Math.max(z0, z1) + 0.004, m, Object.assign(opt, {run: q(dz > 0 ? du : -du)}, o.flat ? {} : {axis: 'z'}));
-      } else { const hz = h * Math.hypot(1, dz / du); smooth(type, u0 - 0.004, u1 + 0.004, v0, v1, z0 - hz, z0 + hz, m, Object.assign(opt, {rise: q(dz)})); }
-    }
-  };
-  // A round outline for K.arch: radius R about a center zc up, down to height zs at each side
-  const round = (R, zc, zs, n = 10) => Array.from({length: n + 1}, (_, i) => { const a0 = Math.asin(clamp((zs - zc) / R, -1, 1)), a = Math.PI - a0 - (Math.PI - 2 * a0) * i / n; return [q(R * Math.cos(a)), q(zc + R * Math.sin(a))]; });
-  const arch = (a, P, o) => {
-    const [vi, vo] = o.v, f = o.flare;
-    for (let i = 1; i < P.length; i++) {
-      const [d0, z0] = P[i - 1], [d1, z1] = P[i], n = Math.max(1, Math.ceil(Math.min(Math.abs(z1 - z0) / 0.05, (d1 - d0) / 0.012)));
-      if (d1 - d0 > 0.004) for (let j = 0; j < n; j++) {
-        const x0 = d0 + (d1 - d0) * j / n, x1 = d0 + (d1 - d0) * (j + 1) / n, z = Math.min(lin(P, x0 + 1e-6), lin(P, x1 - 1e-6));
-        if (o.zt > z) box(o.k || 'p', a + x0, a + x1, vi, vo, z, o.zt);
-      }
-    }
-    // (the flare stops at height f.z0 where the opening runs on down to the sill)
-    const cut = f && f.z0 ? P.map((p, i) => { const n = P[i ? i - 1 : 1]; return p[1] >= f.z0 ? p : [p[0] + (n[0] - p[0]) * (f.z0 - p[1]) / (n[1] - p[1]), f.z0]; }) : P;
-    if (f) tube(f.m || 'trim', cut.map(([d, z]) => { const r = Math.hypot(d, z - f.zc) || 1, g = f.out ?? f.th / 2; return [a + d + d / r * g, z + (z - f.zc) / r * g]; }), f.v[0], f.v[1], f.th, {flat: f.flat});
-  };
-  const ramp = (m, u0, u1, v0, v1, z0, zB, zF, o = {}) => {
-    const k = o.k || OFF_KIND[m] || 'k', n = o.n || Math.max(1, Math.ceil(Math.abs(zF - zB) / 0.03));
-    if (o.only !== 's') for (let j = 0; j < n; j++) box(k, u0 + (u1 - u0) * j / n, u0 + (u1 - u0) * (j + 1) / n, v0, v1, z0, zB + (zF - zB) * (j + 0.5) / n, o);
-    if (o.only !== 'b') smooth('round', u0, u1, v0, v1, z0, zB, m, Object.assign({rr: 0.02}, o, {zf: zF}));
-  };
-  const lamp = (u, v, z, R, o = {}) => {
-    add(o.ring || 'chrome', u - 0.03, u - 0.006, v - R - 0.015, v + R + 0.015, z - R - 0.015, z + R + 0.015, {t: 'cyl', one: o.one});
-    add('lens', u - 0.02, u, v - R, v + R, z - R, z + R, {t: 'cyl', lens: 1, one: o.one});
-  };
-  // The windshield from (u0, z0) at its foot to (uT, z1) at the header, hw0 to hw1 wide, the glass running back to uR;
-  // pillars of box kind pk, pw deep, beside it
-  const glass = o => {
-    const n = o.n || 6;
-    for (let k = 0; k < n; k++) {
-      const u = o.u0 + (o.uT - o.u0) * (k + 0.35) / n, z0 = o.z0 + (o.z1 - o.z0) * k / n, z1 = o.z0 + (o.z1 - o.z0) * (k + 1) / n, hw = o.hw0 + (o.hw1 - o.hw0) * k / n;
-      box('g', o.uR, u, -hw, hw, z0, z1, {top: 0});
-      if (o.pk) box(o.pk, u - (o.pw || 0.06), u + 0.006, hw - 0.04, hw + 0.007, z0, z1, {top: 0});
-    }
-  };
-  // Underneath. A solid axle: its tube, the differential (dv off center), and leaf packs or coils with trailing arms
-  const axle = (a, dv, o = {}) => {
-    const w = o.w || 0.56, zc = o.z || 0.36, sv = o.sv || 0.45;
-    add('under', a - 0.05, a + 0.05, -w, w, zc - 0.05, zc + 0.05, {t: 'cyl', axis: 'v', one: 1});
-    add('under', a - 0.14, a + 0.14, dv - 0.14, dv + 0.14, zc - 0.13, zc + 0.12, {t: 'round', rr: 0.09, one: 1});
-    if (o.coil) {
-      add('trim', a - 0.06, a + 0.06, sv - 0.06, sv + 0.06, zc + 0.05, zc + 0.36, {t: 'cyl', axis: 'z'});
-      add('under', ...(a > 0 ? [a - 0.75, a] : [a, a + 0.75]), sv - 0.03, sv + 0.03, zc - 0.03, zc + 0.04);
-    } else for (const [d0, d1, dz] of [[0, 0.24, 0], [0.24, 0.42, 0.035], [0.42, 0.56, 0.075]]) for (const s of [-1, 1]) add('under', a + (s < 0 ? -d1 : d0), a + (s < 0 ? -d0 : d1), sv - 0.035, sv + 0.035, zc + 0.045 + dz, zc + 0.1 + dz);
-    add('trim', a - (a > 0 ? 0.16 : -0.11), a - (a > 0 ? 0.11 : -0.16), w - 0.05, w, zc, zc + 0.4, {t: 'cyl', axis: 'z'});
-  };
-  // Independent front suspension: the differential between the frame rails, half shafts, two arms and a coil-over a side
-  const ifs = (a, o = {}) => {
-    const w = o.w || 0.62, zc = o.z || 0.42;
-    add('under', a - 0.15, a + 0.15, -0.18, 0.18, zc - 0.13, zc + 0.12, {t: 'round', rr: 0.08, one: 1});
-    add('under', a - 0.03, a + 0.03, 0.18, w, zc - 0.03, zc + 0.03);
-    add('under', a - 0.22, a + 0.14, 0.3, w, zc - 0.14, zc - 0.09); add('under', a - 0.12, a + 0.1, 0.42, w, zc + 0.16, zc + 0.2);
-    add('trim', a - 0.05, a + 0.05, w - 0.17, w - 0.07, zc - 0.1, zc + 0.42, {t: 'cyl', axis: 'z'});
-  };
-  // The frame rails from u0 to u1, the transfer case at tc with its shafts to both axles
-  const frame = (u0, u1, vi, vo, z0, z1, o = {}) => {
-    add('under', u0, u1, vi, vo, z0, z1);
-    const tc = o.tc ?? -0.1, dz = o.z || 0.4, dv = o.dv || 0.18;
-    add('under', tc - 0.2, tc + 0.28, -0.18, 0.2, z0 - 0.12, z1 - 0.02, {one: 1});
-    if (o.ax) { add('under', o.ax[0] + 0.1, tc - 0.2, -0.035, 0.035, dz, dz + 0.07, {t: 'cyl'}); add('under', tc + 0.28, o.ax[1] - 0.1, dv - 0.03, dv + 0.03, dz, dz + 0.06, {t: 'cyl', one: 1}); }
-    if (o.tank) add('under', ...o.tank, {one: 1});
-  };
-  // A spare standing on the tailgate: from u0 (its outer face) to u1, centered at v, z
-  const spare = (u0, u1, v, z, R, o = {}) => {
-    const t = {t: 'cyl', one: 1}, disc = (m, a, b, r, x) => add(m, a, b, v - r, v + r, z - r, z + r, Object.assign({}, t, x));
-    disc('tire', u0, u1, R); disc(o.hub || 'rim', u0 - 0.006, u0 + 0.03, R * 0.58, {k: o.hubK}); disc('trim', u0 - 0.012, u0 + 0.03, R * 0.2);
-    if (o.arm !== 0) add('under', u1, u1 + 0.05, v - 0.05, v + 0.05, z - 0.1, z + 0.1, {one: 1});
-  };
-  const top = fn => { topOn = true; fn(); topOn = false; };
-  // The cab (3D cockpit): the model's parts with one tall windshield pane in place of the stepped glass
-  const finish = (id, pane, keep = () => false) => { const P = CARS[id].shape.parts; CARS[id].cab3d = {parts: P.filter(p => p[0] !== 'g' || keep(p)).concat([['g', ...pane]])}; };
-  return {parts: B, sparts: S, decals: D, topB, topS, box, add, dec, tube, round, arch, ramp, lamp, glass, axle, ifs, frame, spare, top, finish};
-};
 // The 2005 Toyota 4Runner SR5 V8 4x4 (the fourth generation, N210, 2003-2009): a body-on-frame SUV on the Land Cruiser
 // Prado's ladder chassis, with double wishbones in front, a four-link coil-sprung live axle behind and the 2UZ-FE 4.7
 // V8, which got VVT-i for 2005: 270 hp at 5,400 rpm and 447 Nm at 3,400 rpm (rerated 260 hp under the new SAE rules
@@ -9246,279 +9105,6 @@ CARS.wrx99 = rosterCar('wrx99', {
 // Its cab: the model's parts with one windshield pane in place of the stepped glass, and the roof carried forward to
 // the header so the cockpit has a lid
 CARS.wrx99.cab3d = {parts: CARS.wrx99.shape.parts.filter(p => p[0] !== 'g').concat([['g', -1.0, 0.86, -0.79, 0.79, 0.88, 1.35], ['r', -0.96, 0.3, -0.69, 0.69, 1.35, 1.405]])};
-// The 1993 Jeep Cherokee Sport 4x4 (XJ, 1984-2001), the four-door: the first of the unibody sport-utilities, with the
-// 4.0 High Output inline six (190 hp at 4,750 rpm, 305 Nm / 225 lb-ft at 4,000), the AX-15 five-speed, the Command-Trac
-// part-time transfer case (2.72 low), 3.07 axles with the manual, a solid front axle on coils and a solid rear one on
-// leaves. 1,440 kg. Its real size: 4.29 m long, 1.72 wide over the flares, 1.62 high, 2.576 m between the axles, 1.473 m
-// track, 225/75R15s on silver ten-hole wheels. Plain and square: a black slotted grille between big single rectangular
-// lamps with amber signals under them, black bumpers with end caps, black trapezoid flares joined by low cladding, a
-// thin C-pillar with a quarter window behind it, black roof rails, tall tail lamps.
-{
-const F = 1.288, AX = [-F, F], K = offKit(), {box, add, dec} = K;
-const P = [[-0.45, 0.42], [-0.4, 0.62], [-0.27, 0.755], [0.27, 0.755], [0.4, 0.62], [0.45, 0.42]], W = 0.82;
-const FL = {m: 'trim', v: [0.78, 0.86], th: 0.06, zc: 0.35, out: 0.02, flat: 1, z0: 0.5};
-// ---- the body: hood and fenders, doors, the rear quarters
-for (const a of AX) { K.arch(a, P, {v: [0.7, W], zt: 0.8, flare: FL}); for (const d of [-0.42, -0.14, 0.14]) box('k', a + d, a + d + 0.28, -0.62, 0.62, 0.36, 0.76); }
-box('p', 0.72, 1.98, -W, W, 0.8, 0.93); box('p', F + 0.44, 1.98, -W, W, 0.5, 0.8); box('p', 0.72, 0.86, -W, W, 0.42, 0.8);
-box('p', 0.72, 1.97, -0.79, 0.79, 0.93, 0.95); box('p', 0.72, 1.9, -0.6, 0.6, 0.95, 0.972); box('k', 0.66, 0.74, -0.76, 0.76, 0.95, 0.99);
-box('p', -0.85, 0.72, -W, W, 0.4, 0.97); box('p', -2.08, -0.85, -W, W, 0.8, 0.97); box('p', -2.08, -F - 0.44, -W, W, 0.5, 0.8);
-// the crease along the shoulder, the side molding, the low black cladding between the flares
-box('ks', -2.05, 1.95, W, W + 0.004, 0.86, 0.865); dec('side', -2.05, 1.92, 0.86, 0.866, 'seam');
-add('trim', -0.82, 0.8, W - 0.02, W + 0.018, 0.38, 0.5); add('trim', -0.8, 0.78, W - 0.02, W + 0.014, 0.62, 0.66); add('trim', F + 0.44, 1.98, W - 0.02, W + 0.012, 0.6, 0.65); add('trim', -2.06, -F - 0.44, W - 0.02, W + 0.012, 0.6, 0.65);
-// ---- the face: black grille with body-color bars between chrome-rimmed rectangular lamps, signals beneath, side markers
-add('paint', 1.97, 2.0, -0.8, 0.8, 0.52, 0.93, {t: 'round', rr: 0.02}); add('black', 1.998, 2.006, -0.42, 0.42, 0.67, 0.89);
-for (let i = 0; i <= 9; i++) add('trim', 2.004, 2.014, -0.4 + i * 0.0889 - 0.012, -0.4 + i * 0.0889 + 0.012, 0.68, 0.88, {one: 1, k: 'sk'});
-add('chrome', 1.998, 2.008, 0.45, 0.77, 0.7, 0.9); add('lens', 2.006, 2.02, 0.465, 0.755, 0.715, 0.885, {t: 'round', rr: 0.006, lens: 1}); add('amber', 1.998, 2.012, 0.46, 0.77, 0.625, 0.685);
-add('amber', 1.86, 1.95, W - 0.01, W + 0.006, 0.72, 0.78);
-add('trim', 2.0, 2.1, -0.72, 0.72, 0.42, 0.555, {t: 'round', rr: 0.02}); add('trim', 1.8, 2.07, 0.7, 0.86, 0.42, 0.555, {t: 'round', rr: 0.03}); add('trim', 1.9, 2.04, -0.66, 0.66, 0.31, 0.41);
-add('plate', 2.1, 2.106, -0.15, 0.15, 0.43, 0.54); 
-// ---- the greenhouse: a raked flat windshield, a long flat roof, black window frames, painted D-pillars
-K.glass({n: 7, u0: 0.72, uT: 0.22, z0: 0.99, z1: 1.53, hw0: 0.755, hw1: 0.67, uR: -1.99, pk: 'r', pw: 0.06});
-box('r', -2.0, 0.24, -0.68, 0.68, 1.53, 1.575); box('r', -1.92, 0.12, -0.6, 0.6, 1.575, 1.59);
-const lean = (k, u0, u1, z0 = 0.97, z1 = 1.54, n = 4) => { for (let i = 0; i < n; i++) { const a = i / n, vo = 0.785 - 0.098 * (a + 0.02); box(k, u0, u1, vo - 0.05, vo, z0 + (z1 - z0) * a, z0 + (z1 - z0) * (i + 1) / n); } };
-lean('rk', -0.32, -0.24); lean('rk', -1.02, -0.94); lean('r', -1.6, -1.52); lean('r', -2.02, -1.86); lean('r', -2.02, 0.66, 0.965, 1.0, 1); box('rk', -1.98, 0.3, 0.665, 0.7, 1.5, 1.54);
-// ---- doors: shut lines and handles; mirrors; roof rails
-for (const u of [0.6, -0.285, -1.02]) { const z0 = u < -1 ? 0.72 : 0.5; box('ks', u, u + 0.007, W, W + 0.005, z0, 0.97); dec('side', u, u + 0.007, z0, 0.965, 'seam'); }
-for (const u of [-0.2, -0.93]) add('trim', u, u + 0.15, W - 0.01, W + 0.014, 0.8, 0.84);
-add('trim', 0.42, 0.56, 0.79, 0.98, 1.0, 1.13, {t: 'round', rr: 0.03});
-add('trim', -1.75, -0.1, 0.55, 0.585, 1.6, 1.625, {t: 'round', rr: 0.01}); for (const u of [-1.72, -0.95, -0.16]) add('trim', u - 0.03, u + 0.03, 0.55, 0.585, 1.575, 1.605); for (const u of [-1.5, -0.4]) add('trim', u, u + 0.04, -0.56, 0.56, 1.605, 1.622);
-add('trim', 0.74, 0.765, -0.55, -0.05, 0.985, 1.0); add('trim', 0.74, 0.765, 0.05, 0.55, 0.985, 1.0, {one: 1}); add('trim', 1.5, 1.51, 0.72, 0.73, 0.93, 1.55, {one: 1});
-// ---- the tail: the liftgate with its window, tall lamps, the plate in the gate, black bumper
-box('p', -2.1, -2.08, -0.79, 0.79, 0.52, 0.97); box('g', -2.035, -1.99, -0.6, 0.6, 1.06, 1.47); box('r', -2.03, -1.99, -0.69, 0.69, 1.47, 1.56); box('r', -2.05, -1.99, -0.76, 0.76, 0.97, 1.06);
-add('red', -2.125, -2.09, 0.64, 0.8, 0.72, 0.93); add('clear', -2.125, -2.09, 0.64, 0.8, 0.66, 0.715); add('amber', -2.127, -2.1, 0.64, 0.8, 0.845, 0.86, {only: 'b'});
-add('trim', -2.112, -2.095, -0.26, 0.26, 0.68, 0.87); add('plate', -2.118, -2.108, -0.153, 0.153, 0.7, 0.85); add('trim', -2.12, -2.1, 0.32, 0.46, 0.82, 0.86, {one: 1});
-box('ks', -2.106, -2.1, 0.61, 0.617, 0.56, 0.97); add('trim', -2.06, -2.045, -0.3, 0.25, 1.04, 1.055);
-add('trim', -2.19, -2.09, -0.72, 0.72, 0.43, 0.565, {t: 'round', rr: 0.02}); add('trim', -2.17, -1.9, 0.7, 0.86, 0.43, 0.565, {t: 'round', rr: 0.03}); add('under', -2.12, -1.8, -0.6, 0.6, 0.36, 0.43);
-// ---- underneath
-K.frame(-2.05, 1.9, 0.38, 0.48, 0.36, 0.44, {tc: -0.1, ax: AX, dv: 0.2, z: 0.31, tank: [-1.95, -1.6, -0.35, 0.4, 0.32, 0.46]}); K.axle(F, 0.2, {coil: 1, w: 0.62, z: 0.35, sv: 0.42}); K.axle(-F, 0, {w: 0.62, z: 0.35, sv: 0.5});
-add('chrome', -2.16, -1.8, 0.5, 0.55, 0.33, 0.38, {t: 'cyl', one: 1});
-defineCar('cherokee93', {
-  car: {
-    short: 'Jeep Cherokee Sport', year: 1993, drive: 'rear', partTime: true, lowRange: 2.72, mass: 1440, r: 0.35, fd: 3.07,
-    gears: [3.83, 2.33, 1.44, 1.0, 0.79], rev: 4.22,
-    hp: 190, hpRpm: 4750, peakTq: 305, tqPeak: 4000, idle: 700, redline: 5200, gaugeMax: 7000, wb: 2.576, front: 0.55, cyl: 6, inertia: 2.8, stallRpm: 2100,
-    // The High Output six: a long flat torque curve, 90% of it from 2,000 rpm
-    curve: [[0, 0], [600, 190], [1200, 250], [2000, 277], [3000, 296], [4000, 305], [4750, 285], [5200, 250], [5600, 150]],
-    grip: [0.85, 0.85], eyeH: 1.35, eyeHor: 0.46, paint: '#8a1f26', lowFrac: 0.8, cgH: 0.66, dragMul: 1.3,
-    travel: [0.17, 0.22], bodyRoll: 0.08, offGrip: 0.76, offDrag: 0.6, wade: 0.55,
-    engine: '4.0 High Output inline six: 190 hp at 4,750 rpm, 305 Nm (225 lb-ft) at 4,000 rpm',
-    note: 'Press {k:h} for 2H, 4H and 4L. Light for a 4x4 and torquey from idle: quicker than it looks',
-    blurb: 'A 1993 Jeep Cherokee Sport: the square one. A 4.0 six that never dies, a five-speed, solid axles and a body light enough to be quick. It invented the family sport-utility, then outlived most of them. Press {k:h} for four-wheel drive and again for low range.',
-    dims: {len: 4.29, wid: 1.72, hgt: 1.62},
-    shape: {track: 0.7365, tw: 0.11, axles: AX, hub: '#bfc1bf', parts: K.parts},
-    ix: {dash: '#2a2b2e', trim: '#46474b', hoodY: 0.64, wheel: 3, cluster: 'box', upright: true},
-    smooth: {
-      W, nose: [1.9, 1.99, 6], tail: [-2.03, -2.1, 7], bulge: 0.012, rb: 0.03, archProf: [P, P],
-      zs: [[-2.1, 0.97], [0.66, 0.97], [0.8, 0.95], [1.99, 0.925]], zb: [[-2.1, 0.5], [-1.7, 0.44], [-0.8, 0.4], [0.85, 0.4], [1.7, 0.46], [1.99, 0.5]],
-      cr: [[0.6, 0], [0.8, 0.025], [1.85, 0.02], [1.99, 0]], rt: [[-2.1, 0.035], [0.7, 0.035], [0.9, 0.045], [1.99, 0.045]],
-      gh: {zr: [[-2.08, 0.97], [-2.035, 1.3], [-2.0, 1.5], [-1.96, 1.56], [-1.85, 1.59], [0.0, 1.59], [0.15, 1.57], [0.24, 1.52], [0.72, 0.98]], Wb: [[-2.08, 0.775], [0.72, 0.775]], Wt: [[-2.08, 0.67], [0.72, 0.67]], ws: [0.215, 0.19], rw: [-1.965, -1.985],
-        side: [0.63, -1.87, 0.02, 1.0], lean: true, pillars: [[-0.32, -0.24, 'trim'], [-1.02, -0.94, 'trim'], [-1.6, -1.52, 'paint']], belt: 0.72, seal: 0.03, edge: 2},
-      decals: K.decals.concat([['tail', 0.61, 0.617, 0.56, 0.96, 'seam'], ['top', 0.7, 1.95, 0.755, 0.762, 'seam'], ['top', 0.68, 0.78, -0.72, 0.72, 'trim']]),
-      parts: K.sparts, wheel: {style: 'alloy', spokes: 10, hub: '#c9cbc9'}}
-  },
-  roster: {tier: 1, name: 'Jeep Cherokee Sport', price: 4800, years: [1991, 1996]},
-  family: 'Jeep Cherokee', gen: 'XJ (1984-2001)',
-  engine: ['Jeep 4.0 High Output six', 235], maker: 'jeep', engineCost: 1500,
-  swaps: ['jeepcj7', 'fox87', 'ls1'], swapInto: ['jeepcj7'],
-  sound: ['i6', {pk1: [104, 8], lope: 0.09, tick: 0.045, rasp: 0.28, gain: 1.02, whistle: 0}], esl: 'i6na',
-  autoBox: {gears: [2.8, 1.53, 1.0, 0.75], rev: 2.39, fd: 3.55, name: 'four-speed automatic'},
-  suv: true, traffic: true, parked: true,
-  cabin: {seatCol: '#4c4e54', ins: '#6a4448', pat: 'stripe', rear: 'cargo', doors: 4, tcase: true, dash: 'eighties', cluster: 'box', wheel: 'three', vents: 'rect', win: 'crank', hb: 'lever', radio: 'cass', console: 'short', liner: '#8c8c8e'}
-});
-K.finish('cherokee93', [-1.99, 0.72, -0.755, 0.755, 0.99, 1.53]);
-}
-// The 1979 Jeep CJ-7 Renegade: the CJ-5's flat-fendered shape on a chassis ten inches longer (1976-86), the first CJ
-// with proper doors and the option of an automatic. AMC's 304 V8 on a two-barrel carburetor (125 hp net at 3,200 rpm,
-// 298 Nm / 220 lb-ft at 2,400), the T-18 truck four-speed with its 6.32 granny first, a Dana 20 part-time transfer case
-// (2.03 low), 3.54 axles, leaf springs and solid axles at both ends, 9.00-15 tires on white spoked wheels. 1,340 kg.
-// Its real size: 3.76 m long with the spare, 1.74 over the flares, 1.77 high under the soft top, 2.121 m between the
-// axles, about 1.32 m track. The narrow hood runs down to an upright panel with seven slots between round headlamps;
-// the front fenders are flat shelves beside it, the tub a plain box with a cut-down rear wheel opening, the spare on a
-// swing-out carrier, a black vinyl top on bows, a roll bar inside.
-{   // (a block, so the helpers stay out of the shared scope)
-const F = 1.0605, AX = [-F, F], K = offKit();
-// The wheel openings: flat across the top with cut corners
-const PF = [[-0.47, 0.52], [-0.4, 0.75], [-0.28, 0.865], [0.36, 0.865], [0.44, 0.8]], PR = [[-0.46, 0.52], [-0.4, 0.72], [-0.27, 0.83], [0.27, 0.83], [0.4, 0.72], [0.46, 0.52]];
-const FL = {m: 'trim', v: [0.74, 0.87], th: 0.045, zc: 0.4};
-// ---- the tub, the narrow hood and the fender shelves (the box model; the smooth body has its own loft below)
-const {box, add, dec} = K;
-box('p', 0.36, 0.52, -0.76, 0.76, 0.5, 1.09); box('p', -0.6, 0.36, -0.755, 0.755, 0.5, 1.07);                 // cowl sides, the doors
-K.arch(-F, PR, {v: [0.68, 0.76], zt: 1.07}); box('p', -1.8, -F - 0.46, -0.76, 0.76, 0.52, 1.07); box('p', -F + 0.455, -0.6, -0.76, 0.76, 0.5, 1.07);
-box('p', -1.55, -0.55, -0.68, 0.68, 0.845, 1.07); for (const d of [-0.44, -0.15, 0.14]) box('k', -F + d, -F + d + 0.3, -0.54, 0.54, 0.5, 0.845);
-box('p', 0.52, 1.48, -0.6, 0.6, 0.865, 1.075); box('p', 0.52, 1.46, -0.57, 0.57, 1.075, 1.095); box('p', 0.55, 1.42, -0.3, 0.3, 1.095, 1.107);   // the hood with its raised middle
-add('under', 0.6, 1.4, -0.5, 0.5, 0.5, 0.87); box('k', 0.515, 0.525, -0.6, 0.6, 1.07, 1.1);
-add('paint', 0.52, 1.5, 0.57, 0.8, 0.865, 0.925, {t: 'round', rr: 0.025});                                    // the flat fenders
-K.tube('paint', [[1.44, 0.895], [1.53, 0.85], [1.555, 0.76]], 0.57, 0.8, 0.05, {flat: 1});                     // ... turned down at the front
-box('p', 0.5, 0.6, 0.6, 0.8, 0.5, 0.75); box('p', 0.5, 0.67, 0.6, 0.8, 0.75, 0.9); K.sparts.push(['box', 0.5, 0.6, 0.58, 0.8, 0.5, 0.78, 'paint', {}], ['box', 0.5, 0.67, 0.58, 0.8, 0.76, 0.9, 'paint', {}]);
-K.tube('trim', PF.map(([d, z]) => [F + d * 1.04, z + 0.02]), 0.77, 0.87, 0.045); K.arch(-F, PR, {v: [0.68, 0.76], zt: 0, flare: FL});
-// ---- the face: an upright panel with seven slots between round lamps, amber signals under them, the bumper on the frame
-add('paint', 1.46, 1.52, -0.6, 0.6, 0.56, 1.075, {t: 'round', rr: 0.03});
-for (let i = -3; i <= 3; i++) add('black', 1.515, 1.524, i * 0.082 - 0.022, i * 0.082 + 0.022, 0.72, 1.0, {one: 1});
-K.lamp(1.55, 0.425, 0.92, 0.09); add('amber', 1.51, 1.532, 0.385, 0.465, 0.725, 0.79, {t: 'cyl'});
-add('trim', 1.59, 1.67, -0.7, 0.7, 0.47, 0.6, {t: 'round', rr: 0.015}); add('under', 1.45, 1.6, 0.34, 0.42, 0.48, 0.58);
-add('plate', 1.67, 1.675, -0.15, 0.15, 0.48, 0.59); add('trim', 1.655, 1.685, 0.36, 0.4, 0.5, 0.56);               // the plate, tow hooks
-add('trim', 1.38, 1.44, 0.57, 0.61, 1.02, 1.09); add('trim', 0.44, 0.5, 0.2, 0.6, 1.1, 1.115);                  // hood catches, wipers
-add('trim', 0.9, 0.93, 0.6, 0.612, 0.95, 1.05);                                                                 // the hood side's bump stop
-// ---- the windshield in its own flat frame, hinged at the cowl
-K.glass({n: 6, u0: 0.5, uT: 0.345, z0: 1.13, z1: 1.64, hw0: 0.715, hw1: 0.7, uR: -1.74, pk: 'p', pw: 0.05});
-box('p', 0.44, 0.52, -0.72, 0.72, 1.08, 1.135); box('k', -1.74, 0.46, -0.71, 0.71, 1.07, 1.14, {top: 1}); box('p', 0.32, 0.37, -0.705, 0.705, 1.635, 1.685);
-K.sparts.push(['box', 0.44, 0.535, -0.72, 0.72, 1.08, 1.13, 'paint', {}], ['box', 0.315, 0.375, -0.71, 0.71, 1.63, 1.69, 'paint', {}]);
-K.tube('paint', [[0.36, 1.64], [0.505, 1.11]], 0.685, 0.735, 0.045, {only: 's'});
-add('black', 0.47, 0.51, 0.72, 0.745, 1.06, 1.15);                                                               // the frame's hinges
-// ---- doors: hinges, handle, shut lines; mirrors on arms; body-side stripes of our own (gold over orange)
-add('trim', 0.3, 0.38, 0.755, 0.775, 0.93, 0.97); add('trim', 0.3, 0.38, 0.755, 0.775, 0.62, 0.66); add('trim', -0.5, -0.38, 0.755, 0.775, 0.985, 1.015);
-box('ks', 0.355, 0.362, 0.76, 0.766, 0.54, 1.07); box('ks', -0.565, -0.558, 0.76, 0.766, 0.54, 1.07); dec('side', 0.355, 0.362, 0.54, 1.06, 'seam'); dec('side', -0.565, -0.558, 0.54, 1.06, 'seam');
-add('trim', 0.4, 0.44, 0.75, 0.88, 1.13, 1.155); add('trim', 0.38, 0.43, 0.84, 0.96, 1.14, 1.3, {t: 'round', rr: 0.015});
-for (const [z, k, m] of [[1.0, 'dy', 'acc1'], [0.965, 'dr', 'acc2']]) { box(k, 0.62, 1.4, 0.6, 0.606, z - 0.012, z + 0.012); dec('side', 0.62, 1.4, z - 0.012, z + 0.012, m); }
-for (const [z, k, m] of [[0.9, 'dy', 'acc1'], [0.865, 'dr', 'acc2']]) { box(k, -1.72, 0.3, 0.76, 0.766, z - 0.012, z + 0.012); dec('side', -1.72, 0.3, z - 0.012, z + 0.012, m); }
-add('trim', -0.56, 0.5, 0.74, 0.785, 0.46, 0.52);                                                                  // the rocker's step bar
-// ---- the tail: tailgate with its latches, small square lamps, bumperettes, the spare on its swing-out arm
-box('ks', -1.806, -1.8, 0.5, 0.506, 0.58, 1.06); add('seam', -1.808, -1.795, 0.496, 0.504, 0.58, 1.06, {only: 's'}); add('trim', -1.815, -1.795, 0.44, 0.5, 0.95, 1.01);
-add('red', -1.83, -1.795, 0.63, 0.74, 0.76, 0.86); add('clear', -1.83, -1.795, 0.63, 0.74, 0.715, 0.755); add('plate', -1.812, -1.8, -0.62, -0.32, 0.64, 0.79);
-add('trim', -1.9, -1.78, 0.42, 0.7, 0.46, 0.57); add('under', -1.83, -1.76, -0.6, 0.6, 0.47, 0.54);
-K.spare(-2.08, -1.86, 0.12, 0.98, 0.365, {hub: 'white'}); add('trim', -1.86, -1.81, 0.1, 0.72, 0.9, 0.95, {one: 1}); add('trim', -1.86, -1.81, 0.1, 0.72, 0.72, 0.77, {one: 1});
-// ---- the black vinyl top: the roof over its bows, the quarters round big clear windows, the back sloping a little
-K.top(() => {
-  box('rk', -1.62, 0.36, -0.7, 0.7, 1.68, 1.745); box('rk', -1.5, 0.2, -0.62, 0.62, 1.745, 1.77);
-  box('rk', -0.68, -0.5, 0.695, 0.735, 1.07, 1.7); box('rk', -1.78, -0.68, 0.7, 0.74, 1.07, 1.17); box('rk', -1.7, 0.34, 0.69, 0.722, 1.6, 1.7);
-  for (let k = 0; k < 5; k++) { const u = -1.785 + 0.03 * k, z0 = 1.07 + 0.122 * k; box('rk', u, u + 0.2, 0.69, 0.738, z0, z0 + 0.122); box('rk', u, u + 0.05, 0.5, 0.7, z0, z0 + 0.122); }
-  box('rk', -1.79, -1.74, -0.5, 0.5, 1.07, 1.17); box('rk', -1.7, -1.62, -0.7, 0.7, 1.6, 1.7);
-});
-// ---- inside the open tub: the roll bar and seats (seen with the top off)
-add('trim', -0.62, -0.56, 0.6, 0.66, 0.8, 1.58, {t: 'cyl', axis: 'z'}); add('trim', -0.62, -0.56, -0.66, 0.66, 1.54, 1.6, {t: 'cyl', axis: 'v'}); K.tube('trim', [[-1.4, 0.95], [-0.6, 1.55]], 0.6, 0.655, 0.05);
-// ---- underneath
-K.frame(-1.78, 1.6, 0.34, 0.42, 0.44, 0.54, {tc: -0.15, ax: AX, dv: 0.2, z: 0.34, tank: [-1.72, -1.4, -0.4, 0.4, 0.42, 0.58]}); K.axle(F, 0.2, {w: 0.55}); K.axle(-F, 0, {w: 0.55});
-add('chrome', -1.84, -1.5, -0.56, -0.5, 0.42, 0.48, {t: 'cyl', one: 1});
-defineCar('jeepcj7', {
-  car: {
-    fuel: 'carb',
-    short: 'Jeep CJ-7 Renegade', year: 1979, drive: 'rear', partTime: true, lowRange: 2.03, mass: 1340, r: 0.365, fd: 3.54,
-    gears: [6.32, 3.09, 1.69, 1.0], rev: 7.44, gate: 'p4',
-    hp: 125, hpRpm: 3200, peakTq: 298, tqPeak: 2400, idle: 650, redline: 4400, gaugeMax: 6000, wb: 2.121, front: 0.53, cyl: 8, inertia: 3,
-    // The rated curve x 0.88: a boxy truck with two driven axles loses more on the way to the road than the 8% the game
-    // takes, and on the full rating this one was well ahead of its road tests (hp and engine text keep the rated figures)
-    curve: [[0, 0], [600, 210], [1500, 251], [2400, 262], [3200, 245], [4400, 151], [5200, 91]],
-    grip: [0.715, 0.715], eyeH: 1.45, eyeHor: 0.47, paint: '#2f5140', lowFrac: 0.8, idleTq: 0.4, cgH: 0.76, dragMul: 1.7,
-    travel: [0.16, 0.22], bodyRoll: 0.11, leafHop: true, offGrip: 0.84, offDrag: 0.4, snowBase: 0.48, wade: 0.65,
-    cols: {dy: '#d9a531', dr: '#c4561e'},
-    engine: 'AMC 304 V8, two-barrel carburetor: 125 hp at 3,200 rpm, 298 Nm (220 lb-ft) at 2,400 rpm',
-    note: 'Press {k:h} for 2H, 4H and 4L (low range shifts slow with the clutch in). First is a 6.32 granny gear: pull away in second on the road',
-    blurb: 'A 1979 Jeep CJ-7 Renegade: AMC 304 V8, a truck four-speed with a crawler first, solid axles on leaf springs, a vinyl top and a stripe kit. Loud, drafty and short, and it will climb a tree. Press {k:h} for four-wheel drive and again for low range.',
-    dims: {len: 3.76, wid: 1.74, hgt: 1.77},
-    shape: {track: 0.665, tw: 0.11, axles: AX, hub: '#e4e2da', parts: K.parts},
-    ix: {dash: '#23211f', trim: '#2c2a28', hoodY: 0.64, wheel: 3, cluster: 'box', upright: true},
-    smooth: {
-      W: 0.76, nose: [1.44, 1.48, 8], tail: [-1.77, -1.802, 10], bulge: 0, rb: 0.02, archProf: [PR, PF],
-      wv: [[-1.802, 1], [0.515, 1], [0.53, 0.82], [1.48, 0.79]], zs: [[-1.802, 1.075], [0.36, 1.075], [0.4, 1.09], [1.48, 1.08]], zb: [[-1.802, 0.52], [0.5, 0.5], [0.56, 0.84], [1.48, 0.84]],
-      cr: [[0.5, 0], [0.6, 0.02], [1.4, 0.015], [1.48, 0]], rt: [[-1.8, 0.02], [0.5, 0.02], [0.55, 0.05], [1.48, 0.05]],
-      gh: {zr: [[-1.785, 1.09], [-1.65, 1.62], [-1.6, 1.72], [-1.45, 1.765], [0.1, 1.77], [0.28, 1.74], [0.345, 1.67], [0.51, 1.1]], Wb: 0.728, Wt: [[-1.78, 0.69], [0.5, 0.695]], ws: [0.335, 0.31], rw: [-1.6, -1.63],
-        side: [0.47, -1.66, 0.27, 1.17], lean: true, pillars: [[-0.68, -0.52, 'cloth']], mat: 'cloth', belt: 0.7, seal: 0.03},
-      mats: {acc1: '#d9a531', acc2: '#c4561e'},
-      decals: K.decals, parts: K.sparts, wheel: {style: 'truck', hub: '#e4e2da'}}
-  },
-  roster: {tier: 1, name: 'Jeep CJ-7 Renegade', price: 9500, years: [1976, 1980]},
-  family: 'Jeep CJ-7', gen: 'CJ-7 (1976-86)',
-  engine: ['AMC 304 V8', 245], maker: 'jeep', engineCost: 1800,
-  swaps: ['fox87', 'caprice85', 'ls1'],
-  sound: ['v8', {lope: 0.34, pk1: [70, 11], rasp: 0.3, gain: 1.1}], esl: 'sbcY',
-  suv: true,
-  cabin: {dash: 'metal', seat: 'bucket', seatCol: '#4a3a2c', ins: '#8a6a44', pat: 'stripe', rear: 'bench', floor: 'rubber', bare: true, doors: 2, tcase: true, grab: true, win: 'crank', wing: false, hb: 'pedal', wheel: 'three', knob: 'ball', radio: 'none', console: 'none', cage: '#1c1c1e'},
-  // Our own drawing: an upright grille's slots between two lamps, seen head on (not the brand's wordmark)
-  badge: ['Jeep', '<rect x="5" y="10" width="30" height="20" rx="4" fill="#4a5a38" stroke="#d8d8d8" stroke-width="1.5"/><circle cx="10" cy="17" r="3" fill="#fff6d6"/><circle cx="30" cy="17" r="3" fill="#fff6d6"/><path d="M15.5 14v12M18.5 14v12M21.5 14v12M24.5 14v12" stroke="#15150f" stroke-width="1.8"/>']
-});
-K.finish('jeepcj7', [-1.74, 0.5, -0.715, 0.715, 1.13, 1.64]);
-}
-// The 2012 Jeep Wrangler Rubicon (JK, 2007-18), the two-door with the hardtop: the year the 3.6 Pentastar V6 replaced
-// the old minivan 3.8 (285 hp at 6,400 rpm, 353 Nm / 260 lb-ft at 4,800). The Rubicon's hardware: solid Dana 44 axles at
-// both ends on coils with 4.10 gears, the Rock-Trac transfer case with its 4.0 low range, 32-inch LT255/75R17 mud
-// tires, rock rails. The NSG370 six-speed manual, or the five-speed automatic. 1,875 kg. Its real size: 3.88 m long with
-// the spare, 1.872 wide over the fenders, 1.84 high, 2.423 m between the axles, 1.572 m track. A narrow slotted face
-// between round lamps, big black trapezoid fender flares standing well out from the tub, outside door hinges, a black
-// hardtop, the spare on the tailgate, black bumpers with fog lamps and red tow hooks.
-{
-const F = 1.2115, AX = [-F, F], K = offKit(), {box, add, dec} = K;
-const PF = [[-0.53, 0.56], [-0.4, 0.93], [0.42, 0.93], [0.5, 0.82]], PR = [[-0.53, 0.56], [-0.42, 0.9], [0.4, 0.9], [0.54, 0.56]];
-// ---- the tub and doors, the hood between the flares
-box('p', 0.5, 0.66, -0.78, 0.78, 0.58, 1.17); box('p', -0.5, 0.5, -0.78, 0.78, 0.58, 1.14);
-K.arch(-F, PR, {v: [0.7, 0.78], zt: 1.14}); box('p', -1.83, -F - 0.52, -0.78, 0.78, 0.6, 1.14); box('p', -F + 0.53, -0.5, -0.78, 0.78, 0.58, 1.14); box('p', -1.74, -0.6, -0.7, 0.7, 0.92, 1.14);
-for (const d of [-0.5, -0.17, 0.16]) box('k', -F + d, -F + d + 0.34, -0.6, 0.6, 0.55, 0.92);
-box('p', 0.66, 1.64, -0.66, 0.66, 0.9, 1.15); box('p', 0.66, 1.62, -0.62, 0.62, 1.15, 1.175); box('p', 0.72, 1.55, -0.36, 0.36, 1.175, 1.195);
-box('k', 0.6, 0.7, -0.66, 0.66, 1.17, 1.2); add('black', 0.6, 0.7, -0.64, 0.64, 1.17, 1.198, {only: 's'}); add('under', 0.67, 1.58, -0.56, 0.56, 0.55, 0.93);
-box('ks', 0.66, 1.62, 0.66, 0.664, 1.03, 1.036); dec('side', 0.68, 1.6, 1.03, 1.036, 'seam');                     // the hood's side shut line
-add('trim', 1.5, 1.56, 0.64, 0.68, 1.04, 1.14); add('trim', 0.76, 0.84, 0.655, 0.672, 1.05, 1.1);                 // hood latches, side vents
-// ---- the flares: flat tops, sloped ends, thick enough to stand on
-const flare = (a, P, out) => { K.tube('trim', P.map(([d, z]) => [a + d * 1.05, z + 0.03]), out, 0.936, 0.065, {flat: 1}); };
-flare(F, PF, 0.62); flare(-F, PR, 0.74);
-add('amber', 1.73, 1.745, 0.8, 0.9, 0.82, 0.87); K.sparts.push(['box', 0.6, 0.69, 0.6, 0.79, 0.58, 0.9, 'paint', {}]);
-// ---- the face: seven slots, round lamps, small round signals low and outboard
-add('paint', 1.6, 1.68, -0.64, 0.64, 0.72, 1.16, {t: 'round', rr: 0.045});
-for (let i = -3; i <= 3; i++) add('black', 1.675, 1.684, i * 0.083 - 0.024, i * 0.083 + 0.024, 0.8, 1.09, {one: 1});
-K.lamp(1.708, 0.435, 1.0, 0.09, {ring: 'trim'}); add('amber', 1.67, 1.69, 0.535, 0.605, 0.83, 0.9, {t: 'cyl'});
-add('trim', 1.68, 1.83, -0.62, 0.62, 0.53, 0.72, {t: 'round', rr: 0.04}); add('trim', 1.6, 1.78, 0.6, 0.86, 0.55, 0.71, {t: 'round', rr: 0.05});
-add('under', 1.45, 1.7, 0.36, 0.44, 0.5, 0.62); add('clear', 1.82, 1.836, 0.43, 0.54, 0.6, 0.69, {t: 'cyl', k: 'w'}); add('red', 1.8, 1.842, 0.28, 0.32, 0.6, 0.65, {k: 'dr'});
-add('plate', 1.828, 1.836, -0.15, 0.15, 0.57, 0.68); add('under', 1.5, 1.72, -0.4, 0.4, 0.42, 0.46);
-// ---- the windshield, nearly flat glass in a painted frame
-K.glass({n: 6, u0: 0.6, uT: 0.36, z0: 1.19, z1: 1.68, hw0: 0.735, hw1: 0.71, uR: -1.77, pk: 'p', pw: 0.07});
-box('p', 0.52, 0.63, -0.74, 0.74, 1.14, 1.195); box('p', 0.32, 0.4, -0.715, 0.715, 1.675, 1.73);
-K.tube('paint', [[0.355, 1.7], [0.615, 1.17]], 0.69, 0.75, 0.07, {only: 's', flat: 1}); add('paint', 0.31, 0.39, -0.715, 0.715, 1.68, 1.735, {only: 's', t: 'round', rr: 0.02});
-add('trim', 0.63, 0.66, -0.55, -0.05, 1.2, 1.215); add('trim', 0.63, 0.66, 0.05, 0.55, 1.2, 1.215, {one: 1});
-// ---- doors: hinges, handles, shut lines, the black window sill; square mirrors; rock rails
-for (const z of [0.68, 0.98]) add('paint', 0.46, 0.56, 0.775, 0.797, z, z + 0.05);
-add('trim', -0.44, -0.3, 0.775, 0.8, 1.03, 1.065);
-for (const u of [0.45, -0.51]) { box('ks', u, u + 0.007, 0.78, 0.786, 0.62, 1.14); dec('side', u, u + 0.007, 0.62, 1.13, 'seam'); }
-box('k', -1.78, 0.56, -0.745, 0.745, 1.14, 1.2, {top: 1});
-add('trim', 0.4, 0.46, 0.76, 0.86, 1.2, 1.24); add('trim', 0.36, 0.45, 0.84, 1.0, 1.19, 1.38, {t: 'round', rr: 0.03});
-add('trim', -0.66, 0.64, 0.74, 0.82, 0.51, 0.58, {t: 'round', rr: 0.02});
-// ---- the tail: tall square lamps standing off the corners, the spare in the middle of the gate with the high lamp over it
-add('trim', -1.88, -1.82, 0.66, 0.8, 0.82, 1.06); add('red', -1.89, -1.87, 0.675, 0.785, 0.9, 1.045); add('clear', -1.89, -1.87, 0.675, 0.785, 0.835, 0.895);
-box('ks', -1.836, -1.83, 0.6, 0.606, 0.68, 1.13); add('seam', -1.838, -1.825, 0.598, 0.606, 0.68, 1.13, {only: 's'}); add('trim', -1.85, -1.825, 0.5, 0.58, 1.0, 1.06, {one: 1});
-add('plate', -1.845, -1.83, -0.62, -0.32, 0.72, 0.87);
-add('trim', -1.95, -1.8, -0.62, 0.62, 0.53, 0.68, {t: 'round', rr: 0.03}); add('trim', -1.9, -1.72, 0.6, 0.84, 0.54, 0.67, {t: 'round', rr: 0.04}); add('under', -2.0, -1.9, -0.05, 0.05, 0.48, 0.55);
-K.spare(-2.07, -1.85, 0, 1.02, 0.4, {hub: 'rim', hubK: 'c'}); add('red', -1.9, -1.86, -0.07, 0.07, 1.46, 1.5); add('trim', -1.9, -1.82, -0.02, 0.02, 1.4, 1.46);
-// ---- the black hardtop
-K.top(() => {
-  box('rk', -1.78, 0.38, -0.715, 0.715, 1.725, 1.8); box('rk', -1.72, 0.26, -0.66, 0.66, 1.8, 1.835);
-  box('rk', -0.66, -0.46, 0.72, 0.758, 1.14, 1.75); box('rk', -1.83, -0.66, 0.725, 0.765, 1.14, 1.22); box('rk', -1.8, 0.36, 0.7, 0.735, 1.64, 1.74);
-  for (let k = 0; k < 4; k++) { const u = -1.83 + 0.014 * k, z0 = 1.14 + 0.15 * k; box('rk', u, u + 0.24, 0.715, 0.76 - 0.005 * k, z0, z0 + 0.15); box('rk', u, u + 0.06, 0.6, 0.72, z0, z0 + 0.15); }
-  box('rk', -1.835, -1.78, -0.6, 0.6, 1.14, 1.2); box('rk', -1.8, -1.74, -0.7, 0.7, 1.64, 1.74);
-});
-// ---- the padded sport bar inside; underneath: coils, the Dana 44s
-add('trim', -0.72, -0.64, 0.6, 0.67, 0.8, 1.64, {t: 'cyl', axis: 'z'}); add('trim', -0.72, -0.64, -0.67, 0.67, 1.6, 1.67, {t: 'cyl', axis: 'v'}); K.tube('trim', [[-1.6, 1.1], [-0.7, 1.62]], 0.6, 0.66, 0.06);
-K.frame(-1.8, 1.7, 0.36, 0.44, 0.48, 0.6, {tc: -0.15, ax: AX, dv: 0.2, z: 0.38, tank: [-0.75, -0.3, -0.5, -0.2, 0.42, 0.6]}); K.axle(F, 0.22, {coil: 1, w: 0.64, z: 0.4, sv: 0.48}); K.axle(-F, 0, {coil: 1, w: 0.64, z: 0.4, sv: 0.48});
-add('chrome', -1.9, -1.5, 0.5, 0.56, 0.46, 0.52, {t: 'cyl', one: 1});
-defineCar('jkrubicon', {
-  car: {
-    short: 'Jeep Wrangler Rubicon', year: 2012, drive: 'rear', partTime: true, lowRange: 4.0, mass: 1875, r: 0.4, fd: 4.1,
-    gears: [4.46, 2.61, 1.72, 1.25, 1.0, 0.84], rev: 4.06, gate: 'l6',
-    hp: 285, hpRpm: 6400, peakTq: 353, tqPeak: 4800, idle: 650, redline: 6600, gaugeMax: 8000, wb: 2.423, front: 0.51, cyl: 6, inertia: 2.4, stallRpm: 2300,
-    grip: [0.75, 0.75], eyeH: 1.6, eyeHor: 0.47, paint: '#5c6040', lowFrac: 0.7, cgH: 0.78, dragMul: 1.75,
-    travel: [0.22, 0.28], bodyRoll: 0.09, offGrip: 0.88, offDrag: 0.25, snowBase: 0.5, wade: 0.8,
-    cols: {dr: '#c22a1e'},
-    engine: 'Pentastar 3.6 twin-cam V6: 285 hp at 6,400 rpm, 353 Nm (260 lb-ft) at 4,800 rpm',
-    note: 'Press {k:h} for 2H, 4H and 4L. Low range is geared 4 to 1, the lowest here: it walks over rocks with no throttle at all',
-    blurb: 'A 2012 Jeep Wrangler Rubicon two-door: the new Pentastar V6, a six-speed, solid Dana 44 axles, 32-inch mud tires and a 4-to-1 low range. The one people buy for the trail and drive to work. Press {k:h} for four-wheel drive and again for low range.',
-    dims: {len: 3.88, wid: 1.872, hgt: 1.84},
-    shape: {track: 0.786, tw: 0.128, axles: AX, hub: '#5a5c5e', parts: K.parts},
-    ix: {dash: '#1d1e20', trim: '#2c2d30', hoodY: 0.64, wheel: 3, cluster: 'pod', upright: true},
-    smooth: {
-      W: 0.78, nose: [1.58, 1.64, 7], tail: [-1.79, -1.832, 10], bulge: 0, rb: 0.03, archProf: [PR, PF],
-      wv: [[-1.832, 1], [0.64, 1], [0.665, 0.85], [1.64, 0.82]], zs: [[-1.832, 1.145], [0.5, 1.145], [0.56, 1.17], [1.64, 1.155]], zb: [[-1.832, 0.6], [0.62, 0.58], [0.7, 0.9], [1.64, 0.9]],
-      cr: [[0.64, 0], [0.75, 0.035], [1.5, 0.03], [1.64, 0]], rt: [[-1.8, 0.03], [0.62, 0.03], [0.7, 0.06], [1.64, 0.06]],
-      gh: {zr: [[-1.822, 1.16], [-1.79, 1.68], [-1.77, 1.75], [-1.7, 1.81], [-1.5, 1.835], [0.1, 1.835], [0.28, 1.8], [0.36, 1.73], [0.61, 1.18]], Wb: 0.753, Wt: [[-1.83, 0.71], [0.6, 0.71]], ws: [0.35, 0.325], rw: [-1.755, -1.775],
-        side: [0.55, -1.6, 0.05, 1.2], lean: true, pillars: [[-0.66, -0.48, 'trim']], mat: 'trim', belt: 0.72, seal: 0.03, edge: 2},
-      decals: K.decals, parts: K.sparts, wheel: {style: 'alloy', spokes: 5, hub: '#77797b'}}
-  },
-  roster: {tier: 2, name: 'Jeep Wrangler Rubicon', price: 24000, years: [2012, 2018]},
-  family: 'Jeep Wrangler', gen: 'JK (2007-18)',
-  engine: ['Chrysler 3.6 Pentastar V6', 150], maker: 'chrysler', engineCost: 3800,
-  swaps: ['jeepcj7', 'cherokee93', 'ls1', 'tdi'], swapInto: ['jeepcj7'],
-  sound: ['v6', {lope: 0.05, rasp: 0.32, gain: 0.95}], esl: 'v6',
-  autoBox: {gears: [3.59, 2.19, 1.41, 1.0, 0.83], rev: 3.16, fd: 4.1, name: 'five-speed automatic'},
-  safety: 'abs tcs', suv: true, traffic: true, parked: true,
-  cabin: {seatCol: '#26272a', ins: '#34363a', pat: 'plain', rear: 'bench', doors: 2, tcase: true, grab: true, vents: 'round', wheel: 'bag3', hb: 'lever', knob: 'ball', radio: 'cd', cage: '#1c1c1e', console: 'long', liner: '#2c2c2e'}
-});
-K.finish('jkrubicon', [-1.77, 0.6, -0.735, 0.735, 1.19, 1.68]);
-}
 // The 2000 Toyota Land Cruiser (the UZJ100, the 100 Series), as sold in the US: the 2UZ-FE 4.7 four-cam V8 (230 hp at
 // 4,800 rpm, 434 Nm / 320 lb-ft at 3,400), the A343F four-speed automatic, full-time four-wheel drive with a lockable
 // center differential and a 2.488 low range, 4.10 axles; independent front suspension on torsion bars now, a coil-sprung
@@ -11585,87 +11171,6 @@ CARS.ev1 = rosterCar('ev1', {
 // Its cab: the model's parts with one windshield pane in place of the stepped glass, and the roof carried forward to the
 // windshield's top so the canopy closes over the cockpit
 CARS.ev1.cab3d = {parts: CARS.ev1.shape.parts.filter(p => p[0] !== 'g').concat([['g', -1.05, 0.74, -0.77, 0.77, 0.82, 1.25], ['r', -0.78, 0.2, -0.56, 0.56, 1.25, 1.283]])};
-// The 1972 Chevrolet K5 Blazer CST (1969-72, the first generation): Chevrolet took its short-bed pickup, cut the cab
-// open behind the seats and bolted a white top over the lot, so it was cheaper to build than a Bronco and a good deal
-// bigger. The 350 four-barrel (175 hp net at 4,000 rpm, 393 Nm / 290 lb-ft at 2,400), the SM465 truck four-speed with a
-// 6.55 granny first, the all-gear NP205 transfer case (1.96 low), 3.73 axles, leaves all round. 1,870 kg. Its real size:
-// 4.51 m long, 2.01 wide, 1.81 high, 2.642 m between the axles, about 1.63 m track. The pickup's wide flat hood and
-// fender crease, the egg-crate grille with single round lamps at its ends, two bright moldings with a white band between
-// them, tall tail lamps, chrome bumpers, a long white removable top.
-{
-const F = 1.321, AX = [-F, F], K = offKit(), {box, add, dec} = K, W = 0.99;
-const PF = K.round(0.48, 0.4, 0.5), PR = [[-0.47, 0.5], [-0.45, 0.66], [-0.37, 0.79], [-0.22, 0.85], [0.22, 0.85], [0.37, 0.79], [0.45, 0.66], [0.47, 0.5]];
-// ---- the pickup's body: sides, the flat wide hood
-K.arch(F, PF, {v: [0.86, W], zt: 0.92, flare: {m: 'paint', v: [W - 0.03, W + 0.013], th: 0.03, zc: 0.4, out: 0.012}}); K.arch(-F, PR, {v: [0.86, W], zt: 0.92, flare: {m: 'paint', v: [W - 0.03, W + 0.013], th: 0.03, zc: 0.4, out: 0.012}});
-for (const a of AX) for (const d of [-0.44, -0.15, 0.14]) box('k', a + d, a + d + 0.3, -0.69, 0.69, 0.46, 0.85);
-box('p', 0.8, 2.04, -W, W, 0.92, 1.1); box('p', F + 0.46, 2.04, -W, W, 0.54, 0.92); box('p', -0.86, 0.855, -W, W, 0.48, 0.92); box('p', -0.86, 0.8, -W, W, 0.92, 1.15); box('p', -2.2, -0.86, -W, W, 0.92, 1.15); box('p', -2.2, -F - 0.46, -W, W, 0.5, 0.92);
-box('p', 0.8, 2.02, -0.95, 0.95, 1.1, 1.13); box('p', 0.86, 1.96, -0.76, 0.76, 1.13, 1.152); box('k', 0.72, 0.84, -0.86, 0.86, 1.13, 1.17); box('k', 1.0, 1.9, 0.752, 0.758, 1.13, 1.154);
-// the crease high along the side, two bright moldings with a white band between, wheel-lip chrome
-box('ks', -2.18, 2.0, W, W + 0.004, 1.02, 1.027); dec('side', -2.18, 1.99, 1.02, 1.028, 'seam');
-for (const [a, b] of [[-2.18, -F - 0.5], [-F + 0.5, F - 0.5], [F + 0.5, 2.0]]) {
-  box('dw', a, b, W, W + 0.006, 0.64, 0.79); dec('side', a, b, 0.64, 0.79, 'white');
-  for (const z of [0.63, 0.79]) add('chrome', a, b, W - 0.01, W + 0.011, z, z + 0.018);
-}
-add('amber', 1.86, 1.94, W - 0.01, W + 0.008, 0.95, 0.99); add('red', -2.12, -2.04, W - 0.01, W + 0.008, 0.95, 0.99, {k: 'tr'});
-// ---- the face: a bright frame the full width, the egg-crate, round lamps in square bezels; signals in the bumper
-add('paint', 2.02, 2.06, -0.965, 0.965, 0.68, 1.1, {t: 'round', rr: 0.025}); add('chrome', 2.055, 2.075, -0.93, 0.93, 0.74, 1.02, {t: 'round', rr: 0.008}); add('black', 2.074, 2.08, -0.62, 0.62, 0.77, 0.99);
-for (let i = 0; i < 4; i++) add('chrome', 2.079, 2.088, -0.62, 0.62, 0.803 + i * 0.044, 0.812 + i * 0.044); for (let i = -7; i <= 7; i++) add('chrome', 2.079, 2.087, i * 0.082 - 0.004, i * 0.082 + 0.004, 0.77, 0.99, {one: 1});
-add('chrome', 2.086, 2.096, -0.14, 0.14, 0.86, 0.9); K.lamp(2.1, 0.775, 0.88, 0.09, {ring: 'black'});
-add('chrome', 2.1, 2.19, -0.97, 0.97, 0.51, 0.65, {t: 'round', rr: 0.025}); add('amber', 2.188, 2.196, 0.6, 0.76, 0.55, 0.61); add('plate', 2.19, 2.196, -0.15, 0.15, 0.52, 0.63); add('under', 1.9, 2.12, 0.42, 0.5, 0.48, 0.6);
-// ---- the windshield in the cab's painted frame, vent windows, chrome mirrors
-K.glass({n: 6, u0: 0.74, uT: 0.46, z0: 1.19, z1: 1.64, hw0: 0.87, hw1: 0.81, uR: -2.16, pk: 'p', pw: 0.06});
-box('p', 0.64, 0.76, -0.89, 0.89, 1.15, 1.195); box('p', 0.43, 0.5, -0.82, 0.82, 1.635, 1.69);
-K.tube('paint', [[0.465, 1.64], [0.755, 1.16]], 0.8, 0.88, 0.065, {only: 's', flat: 1}); add('paint', 0.42, 0.5, -0.82, 0.82, 1.64, 1.7, {only: 's', t: 'round', rr: 0.02});
-add('trim', 0.78, 0.805, -0.6, -0.05, 1.17, 1.185); add('trim', 0.78, 0.805, 0.05, 0.6, 1.17, 1.185, {one: 1}); box('c', 0.3, 0.32, 0.84, 0.862, 1.15, 1.62);
-for (const u of [0.66, -0.5]) { box('ks', u, u + 0.007, W, W + 0.0045, 0.52, 1.15); dec('side', u, u + 0.007, 0.52, 1.14, 'seam'); }
-add('chrome', -0.42, -0.26, W - 0.01, W + 0.024, 0.95, 0.98); box('k', -2.17, 0.66, -0.865, 0.865, 1.15, 1.2, {top: 1});
-add('chrome', 0.5, 0.53, 0.94, 1.08, 1.18, 1.2); add('chrome', 0.47, 0.53, 1.02, 1.16, 1.19, 1.36, {t: 'round', rr: 0.02});
-// ---- the tail: tailgate with its bright panel, tall lamps, chrome bumper
-add('paint', -2.225, -2.19, -0.7, 0.7, 0.58, 1.11, {t: 'round', rr: 0.01}); add('white', -2.232, -2.22, -0.66, 0.66, 0.66, 0.8, {k: 'w'}); add('chrome', -2.236, -2.222, -0.1, 0.1, 1.02, 1.05);
-add('chrome', -2.215, -2.19, 0.79, 0.945, 0.78, 1.08); add('red', -2.23, -2.205, 0.805, 0.93, 0.87, 1.065); add('clear', -2.23, -2.205, 0.805, 0.93, 0.795, 0.86);
-add('chrome', -2.32, -2.24, -0.95, 0.95, 0.5, 0.64, {t: 'round', rr: 0.025}); add('plate', -2.326, -2.32, -0.15, 0.15, 0.51, 0.63); add('under', -2.26, -2.0, 0.42, 0.5, 0.46, 0.58);
-// ---- the white top from the windshield header back
-K.top(() => {
-  box('r', -2.16, 0.42, -0.82, 0.82, 1.64, 1.69); box('rw', -2.16, 0.45, -0.835, 0.835, 1.69, 1.76); box('rw', -2.06, 0.34, -0.76, 0.76, 1.76, 1.8);
-  box('rw', -0.62, -0.48, 0.855, 0.9, 1.15, 1.7); box('rw', -2.18, -0.62, 0.86, 0.905, 1.15, 1.23); box('rw', -2.16, 0.42, 0.82, 0.86, 1.6, 1.7);
-  for (let k = 0; k < 4; k++) { const u = -2.19 + 0.012 * k, z0 = 1.15 + 0.135 * k; box('rw', u, u + 0.24, 0.84, 0.9 - 0.014 * k, z0, z0 + 0.135); box('rw', u, u + 0.05, 0.7, 0.85, z0, z0 + 0.135); }
-  box('rw', -2.195, -2.15, -0.72, 0.72, 1.15, 1.22); box('rw', -2.17, -2.1, -0.82, 0.82, 1.6, 1.7);
-});
-// ---- underneath
-K.frame(-2.18, 2.1, 0.42, 0.5, 0.46, 0.57, {tc: -0.1, ax: AX, dv: 0.22, z: 0.36, tank: [-1.0, -0.4, -0.75, -0.45, 0.4, 0.62]}); K.axle(F, 0.22, {w: 0.7, z: 0.375, sv: 0.46}); K.axle(-F, 0, {w: 0.7, z: 0.375, sv: 0.52});
-add('chrome', -2.28, -1.8, 0.6, 0.66, 0.4, 0.46, {t: 'cyl'});
-defineCar('k5blazer72', {
-  car: {
-    fuel: 'carb',
-    short: 'K5 Blazer CST', year: 1972, drive: 'rear', partTime: true, lowRange: 1.96, mass: 1870, r: 0.375, fd: 3.73,
-    gears: [6.55, 3.58, 1.7, 1.0], rev: 6.09, gate: 'p4',
-    hp: 175, hpRpm: 4000, peakTq: 393, tqPeak: 2400, idle: 650, redline: 4700, gaugeMax: 6000, wb: 2.642, front: 0.55, cyl: 8, inertia: 3.2, stallRpm: 1900,
-    grip: [0.732, 0.732], eyeH: 1.5, eyeHor: 0.47, paint: '#a8541f', lowFrac: 0.8, idleTq: 0.4, cgH: 0.78, dragMul: 1.75,
-    travel: [0.16, 0.21], bodyRoll: 0.11, leafHop: true, offGrip: 0.8, offDrag: 0.55, snowBase: 0.45, wade: 0.7,
-    engine: '350 V8, four-barrel carburetor: 175 hp at 4,000 rpm, 393 Nm (290 lb-ft) at 2,400 rpm',
-    note: 'First is a 6.55 granny gear: pull away in second. Press {k:h} for 2H, 4H and 4L (low range shifts slow with the clutch in)',
-    blurb: 'A 1972 Chevrolet K5 Blazer CST: a short-bed pickup with the back of the cab cut out and a white top bolted over everything. A 350 V8, a truck four-speed, a gear-driven transfer case and room for the whole softball team. Press {k:h} for four-wheel drive and again for low range.',
-    dims: {len: 4.51, wid: 2.007, hgt: 1.8},
-    shape: {track: 0.815, tw: 0.115, axles: AX, hub: '#dcdad0', parts: K.parts},
-    ix: {dash: '#3a2f26', trim: '#4a3c30', hoodY: 0.65, wheel: 4, cluster: 'box', upright: true},
-    smooth: {
-      W, nose: [1.94, 2.045, 7], tail: [-2.15, -2.202, 9], bulge: 0.012, rb: 0.05, archProf: [PR, PF],
-      zs: [[-2.202, 1.15], [0.7, 1.15], [0.9, 1.135], [2.045, 1.105]], zb: [[-2.202, 0.52], [-1.9, 0.48], [1.7, 0.48], [1.9, 0.56], [2.045, 0.68]], cr: [[0.8, 0], [0.95, 0.03], [1.9, 0.025], [2.045, 0]], rt: [[-2.2, 0.04], [0.8, 0.04], [1.0, 0.055], [2.045, 0.055]],
-      gh: {zr: [[-2.19, 1.17], [-2.155, 1.62], [-2.14, 1.7], [-2.05, 1.775], [-1.85, 1.8], [0.15, 1.8], [0.35, 1.775], [0.465, 1.69], [0.745, 1.17]], Wb: 0.89, Wt: [[-2.19, 0.82], [0.74, 0.81]], ws: [0.445, 0.42], rw: [-2.12, -2.14],
-        side: [0.7, -1.98, 0.05, 1.21], lean: true, pillars: [[0.3, 0.32, 'chrome'], [-0.62, -0.49, 'white']], mat: 'white', sealMat: 'white', mats: [[0.38, 0.8, 'paint']], belt: 0.72, seal: 0.03, edge: 2},
-      decals: K.decals.concat([['top', 0.86, 2.0, 0.755, 0.762, 'seam'], ['top', 0.74, 0.87, -0.85, 0.85, 'trim']]), parts: K.sparts, wheel: {style: 'steel', hub: '#dcdad0'}}
-  },
-  roster: {tier: 2, name: 'Chevrolet K5 Blazer', price: 27000, years: [1969, 1972]},
-  family: 'Chevrolet Blazer', gen: 'K5 1st gen (1969-72)',
-  engine: ['Chevrolet 350 four-barrel V8', 250], maker: 'gm', engineCost: 1700,
-  swaps: ['vette3', 'caprice66', 'vette4', 'ls1', 'vette6'], swapInto: ['f15077'],
-  sound: ['v8', {lope: 0.32, pk1: [68, 11], rasp: 0.25, gain: 1.1}], esl: 'sbc',
-  autoBox: {gears: [2.52, 1.52, 1.0], rev: 1.94, name: 'Turbo Hydra-Matic 350 three-speed'},
-  suv: true,
-  cabin: {dash: 'truck', seat: 'bucket', seatCol: '#8a5a34', ins: '#a07048', pat: 'plaid', rear: 'bench', floor: 'rubber', doors: 2, cluster: 'five', wheel: 'horn', win: 'crank', wing: true, tcase: true, hb: 'pedal', knob: 'tall', radio: 'am', console: 'none', vents: 'none'}
-});
-K.finish('k5blazer72', [-2.16, 0.74, -0.87, 0.87, 1.19, 1.64]);
-}
 // The 1990 Geo Metro XFi-style hatch (sold by Chevrolet dealers, filed under Chevrolet): a 1.0 three from Suzuki,
 // 740 kg, 55 hp, and about 50 mpg. The three-door on the second Suzuki Cultus (1989-94): 3.71 m long, 1.59 m wide,
 // 1.33 m high, 2.265 m between the axles, a 1.37 m track in front and 1.35 at the back, 145/80R12 tires on steel
@@ -12279,170 +11784,6 @@ CARS.aviator04 = rosterCar('aviator04', {
 });
 // Its cab: the model's parts with one windshield pane in place of the stepped glass
 CARS.aviator04.cab3d = {parts: CARS.aviator04.shape.parts.filter(p => p[0] !== 'g').concat([['g', -2.42, 0.74, -0.9, 0.9, 1.2, 1.74]])};
-// The 2021 Ford Bronco Badlands two-door (sixth generation, 2021-): the name back after 25 years, on a frame of its own
-// with an independent front end. The 2.3 EcoBoost turbo four is the one that comes with the manual (300 hp at 5,700 rpm,
-// 441 Nm / 325 lb-ft at 3,400 on premium), a Getrag six-speed with an extra crawler gear below first (6.588; here it is
-// gear 1, so on the road you pull away in 2), 4.46 axles, a part-time transfer case with a 3.06 low range, 33-inch tires.
-// 2,000 kg. Its real size: 4.41 m long with the spare, 1.928 wide, 1.87 high, 2.55 m between the axles, 1.651 m track.
-// The first one's face drawn again: round lamps in one dark panel with a light bar through them; flat sides, squared
-// black flares, the little sight blocks on the fender tops, a dark hardtop, the spare on the tailgate.
-{
-const F = 1.275, AX = [-F, F], K = offKit(), {box, add, dec} = K, W = 0.9;
-const PF = [[-0.55, 0.56], [-0.44, 0.88], [-0.32, 0.95], [0.34, 0.95], [0.46, 0.86], [0.53, 0.66]], PR = [[-0.55, 0.62], [-0.46, 0.86], [-0.34, 0.95], [0.34, 0.95], [0.46, 0.86], [0.55, 0.56]];
-const FL = {m: 'trim', v: [0.85, 0.964], th: 0.075, zc: 0.45, out: 0.025, flat: 1, z0: 0.62};
-// ---- the body: flat sides under a clean shoulder, the hood with a raised middle
-K.arch(F, PF, {v: [0.78, W], zt: 1.02, flare: FL}); K.arch(-F, PR, {v: [0.78, W], zt: 1.02, flare: FL});
-for (const a of AX) for (const d of [-0.5, -0.17, 0.16]) box('k', a + d, a + d + 0.34, -0.68, 0.68, 0.5, 0.94);
-box('p', 0.62, 1.88, -W, W, 1.02, 1.17); box('p', F + 0.525, 1.88, -W, W, 0.7, 1.02); box('p', -0.73, 0.73, -W, W, 0.56, 1.19); box('p', -2.0, -0.73, -W, W, 1.02, 1.19); box('p', -2.0, -F - 0.54, -W, W, 0.62, 1.02);
-box('p', 0.68, 1.86, -0.8, 0.8, 1.17, 1.195); box('p', 0.75, 1.8, -0.46, 0.46, 1.195, 1.222); K.ramp('paint', 0.74, 1.82, -0.46, 0.46, 1.15, 1.222, 1.21, {only: 's', rr: 0.02}); box('k', 0.6, 0.7, -0.82, 0.82, 1.185, 1.215);
-add('trim', 1.6, 1.78, 0.83, 0.87, 1.16, 1.215, {t: 'round', rr: 0.012});                                                     // the fender-top sights
-box('ks', 0.66, 1.86, W, W + 0.004, 1.09, 1.096); dec('side', 0.66, 1.84, 1.09, 1.097, 'seam'); add('trim', 0.74, 0.86, W - 0.01, W + 0.01, 1.03, 1.08);
-// ---- the face: one dark panel, the round lamps with the light bar across them
-add('paint', 1.86, 1.9, -0.88, 0.88, 0.8, 1.17, {t: 'round', rr: 0.03}); add('trim', 1.895, 1.915, -0.84, 0.84, 0.84, 1.12, {t: 'round', rr: 0.01});
-for (const z of [0.895, 1.055]) add('black', 1.913, 1.92, -0.5, 0.5, z - 0.03, z + 0.03); add('white', 1.913, 1.924, -0.34, 0.34, 0.955, 1.005, {k: 'w'});
-K.lamp(1.94, 0.655, 0.98, 0.105, {ring: 'black'}); add('amber', 1.9, 1.926, 0.79, 0.84, 0.9, 1.06);
-// the steel bumper: a middle and two angled ends, fog lamps, tow hooks, the skid plate
-add('trim', 1.9, 2.1, -0.52, 0.52, 0.55, 0.79, {t: 'round', rr: 0.03}); add('trim', 1.82, 2.04, 0.5, 0.88, 0.62, 0.79, {t: 'round', rr: 0.04}); add('black', 2.095, 2.104, -0.34, 0.34, 0.64, 0.74);
-add('clear', 2.03, 2.05, 0.6, 0.74, 0.67, 0.74, {k: 'w'}); add('red', 2.08, 2.115, 0.4, 0.45, 0.58, 0.63, {k: 'dr'}); add('plate', 2.102, 2.11, -0.15, 0.15, 0.56, 0.635); add('chrome', 1.7, 1.98, -0.4, 0.4, 0.42, 0.47);
-// ---- windshield and doors: frameless glass, mirrors on the cowl, rock rails
-K.glass({n: 7, u0: 0.62, uT: 0.27, z0: 1.21, z1: 1.725, hw0: 0.825, hw1: 0.755, uR: -1.94, pk: 'k', pw: 0.07});
-box('p', 0.52, 0.64, -0.84, 0.84, 1.17, 1.215); K.tube('trim', [[0.27, 1.73], [0.635, 1.19]], 0.755, 0.825, 0.07, {only: 's', flat: 1});
-add('trim', 0.64, 0.67, -0.6, -0.05, 1.215, 1.23); add('trim', 0.64, 0.67, 0.05, 0.6, 1.215, 1.23, {one: 1});
-for (const u of [0.56, -0.62]) { box('ks', u, u + 0.007, W, W + 0.005, 0.6, 1.19); dec('side', u, u + 0.007, 0.6, 1.18, 'seam'); }
-add('paint', -0.52, -0.34, W - 0.01, W + 0.022, 1.06, 1.1); add('trim', 0.46, 0.62, 0.84, 0.94, 1.2, 1.25); add('trim', 0.42, 0.56, 0.9, 1.08, 1.22, 1.4, {t: 'round', rr: 0.035});
-add('trim', -0.76, 0.74, 0.82, 0.93, 0.48, 0.555, {t: 'round', rr: 0.02}); box('k', -1.95, 0.6, -0.83, 0.83, 1.19, 1.235, {top: 1});
-// ---- the tail: upright lamps on the corners, the spare on the gate, the steel bumper
-add('trim', -2.03, -1.99, 0.7, 0.86, 0.84, 1.16); add('red', -2.045, -2.02, 0.715, 0.845, 0.86, 1.14); add('clear', -2.05, -2.03, 0.75, 0.81, 0.95, 1.05);
-box('ks', -2.006, -2.0, 0.66, 0.667, 0.72, 1.18); add('seam', -2.008, -1.995, 0.66, 0.667, 0.72, 1.18, {only: 's'}); add('trim', -2.03, -1.995, 0.54, 0.63, 0.98, 1.04, {one: 1}); add('plate', -2.015, -2.0, -0.66, -0.36, 0.76, 0.91);
-add('trim', -2.12, -1.97, -0.66, 0.66, 0.56, 0.73, {t: 'round', rr: 0.03}); add('trim', -2.08, -1.86, 0.62, 0.9, 0.58, 0.73, {t: 'round', rr: 0.04}); add('under', -2.16, -2.05, -0.05, 0.05, 0.5, 0.57);
-K.spare(-2.3, -2.04, 0, 1.0, 0.415, {hub: 'black'}); add('red', -2.1, -2.05, -0.08, 0.08, 1.46, 1.5); add('trim', -2.09, -1.99, -0.02, 0.02, 1.4, 1.46);
-// ---- the dark hardtop
-K.top(() => {
-  box('rk', -1.96, 0.3, -0.76, 0.76, 1.765, 1.83); box('rk', -1.88, 0.18, -0.68, 0.68, 1.83, 1.865); box('k', 0.2, 0.32, -0.75, 0.75, 1.72, 1.77);
-  box('rk', -0.8, -0.62, 0.8, 0.845, 1.19, 1.78); box('rk', -2.0, -0.8, 0.81, 0.855, 1.19, 1.26); box('rk', -1.96, 0.26, 0.755, 0.79, 1.69, 1.78);
-  for (let k = 0; k < 4; k++) { const u = -2.0 + 0.012 * k, z0 = 1.19 + 0.145 * k; box('rk', u, u + 0.26, 0.79, 0.85 - 0.018 * k, z0, z0 + 0.145); box('rk', u, u + 0.06, 0.64, 0.8, z0, z0 + 0.145); }
-  box('rk', -2.005, -1.95, -0.66, 0.66, 1.19, 1.25); box('rk', -1.97, -1.9, -0.75, 0.75, 1.69, 1.78);
-});
-add('trim', -0.86, -0.78, 0.66, 0.74, 0.9, 1.7, {t: 'cyl', axis: 'z'}); add('trim', -0.86, -0.78, -0.74, 0.74, 1.66, 1.73, {t: 'cyl', axis: 'v'}); K.tube('trim', [[-1.75, 1.15], [-0.84, 1.69]], 0.66, 0.73, 0.07);
-// ---- underneath: independent in front, a solid axle on coils behind
-K.frame(-1.98, 1.9, 0.4, 0.48, 0.5, 0.62, {tc: -0.15, ax: AX, dv: 0.18, z: 0.4, tank: [-0.85, -0.35, -0.55, -0.24, 0.44, 0.64]}); K.ifs(F, {w: 0.66, z: 0.45}); K.axle(-F, 0, {coil: 1, w: 0.68, z: 0.42, sv: 0.5});
-add('chrome', -2.1, -1.6, 0.54, 0.61, 0.46, 0.53, {t: 'cyl', one: 1});
-defineCar('bronco21', {
-  car: {
-    short: 'Bronco Badlands', year: 2021, drive: 'rear', partTime: true, lowRange: 3.06, mass: 2000, r: 0.415, fd: 4.46,
-    gears: [6.588, 4.283, 2.365, 1.453, 1.0, 0.776, 0.646], rev: 5.625, gate: 'l7',
-    hp: 300, hpRpm: 5700, peakTq: 441, tqPeak: 3400, idle: 700, redline: 6300, gaugeMax: 8000, wb: 2.55, front: 0.53, cyl: 4, inertia: 2.2, stallRpm: 2500,
-    // A direct-injected twin-scroll turbo four: a plateau from 2,500 to past 4,500 rpm
-    curve: [[0, 0], [800, 200], [1500, 300], [2000, 385], [2600, 432], [3400, 441], [4600, 424], [5700, 375], [6300, 318], [6700, 180]],
-    stockTurbo: true, boostPsi: 18, spoolLo: 1500, spoolHi: 2700, offBoost: 0.64,
-    grip: [0.83, 0.83], eyeH: 1.62, eyeHor: 0.47, paint: '#3b6b86', lowFrac: 0.7, cgH: 0.76, dragMul: 1.75,
-    travel: [0.22, 0.27], bodyRoll: 0.07, offGrip: 0.88, offDrag: 0.25, snowBase: 0.5, wade: 0.85,
-    cols: {dr: '#c22a1e'},
-    engine: 'EcoBoost 2.3 turbo four: 300 hp at 5,700 rpm, 441 Nm (325 lb-ft) at 3,400 rpm',
-    note: 'Gear 1 is a 6.59 crawler for the rocks: pull away in 2 on the road. Press {k:h} for 2H, 4H and 4L',
-    blurb: 'A 2021 Ford Bronco Badlands two-door: the old round-eyed face on a new frame, 33-inch tires, a removable roof, and a turbo four because that is the one with the seven-speed manual. Its first gear is slower than walking. Press {k:h} for four-wheel drive and again for low range.',
-    dims: {len: 4.41, wid: 1.928, hgt: 1.865},
-    shape: {track: 0.8255, tw: 0.135, axles: AX, hub: '#4a4c50', parts: K.parts},
-    ix: {dash: '#25272a', trim: '#33363a', hoodY: 0.64, wheel: 4, cluster: 'pod', upright: true},
-    smooth: {
-      W, nose: [1.8, 1.89, 6], tail: [-1.95, -2.002, 9], bulge: 0.006, rb: 0.04, archProf: [PR, PF],
-      zs: [[-2.002, 1.19], [0.56, 1.19], [0.68, 1.185], [1.89, 1.165]], zb: [[-2.002, 0.64], [-1.8, 0.6], [1.5, 0.56], [1.75, 0.66], [1.89, 0.78]],
-      cr: [[0.6, 0], [0.75, 0.02], [1.8, 0.015], [1.89, 0]], rt: [[-2.0, 0.04], [0.6, 0.04], [0.75, 0.05], [1.89, 0.05]],
-      gh: {zr: [[-1.995, 1.21], [-1.955, 1.7], [-1.94, 1.77], [-1.86, 1.84], [-1.7, 1.865], [0.0, 1.865], [0.18, 1.835], [0.28, 1.765], [0.64, 1.2]], Wb: 0.845, Wt: [[-1.99, 0.75], [0.64, 0.75]], ws: [0.265, 0.24], rw: [-1.92, -1.945],
-        side: [0.57, -1.72, 0.04, 1.24], lean: true, pillars: [[-0.8, -0.63, 'trim']], mat: 'trim', belt: 0.72, seal: 0.03, edge: 2},
-      decals: K.decals.concat([['top', 0.7, 1.84, 0.79, 0.797, 'seam'], ['top', 0.62, 0.72, -0.8, 0.8, 'trim']]), parts: K.sparts, wheel: {style: 'alloy', spokes: 8, hub: '#6a6d72'}}
-  },
-  roster: {tier: 3, name: 'Ford Bronco Badlands', price: 38000, years: [2021, 2026]},
-  family: 'Ford Bronco', gen: '6th gen (2021-)',
-  engine: ['Ford 2.3 EcoBoost turbo four', 150], maker: 'ford', engineCost: 5200,
-  swaps: ['mustang18', 'mustang24', 'ls1'], swapInto: ['bronco72'],
-  sound: ['twincam', {pk1: [120, 5], pk2: [360, 6], lope: 0.06, rasp: 0.4, sub: 0.12, tw: [2600, 5600], whistle: 0.9}],
-  autoBox: {gears: [4.714, 2.997, 2.149, 1.769, 1.521, 1.275, 1.0, 0.853, 0.689, 0.636], rev: 4.885, name: 'ten-speed automatic'},
-  safety: 'abs tcs', suv: true, traffic: true,
-  cabin: {seatCol: '#2c2f34', ins: '#4a4f56', pat: 'plain', rear: 'bench', doors: 2, radio: 'big', cluster: 'pod', grab: true, floor: 'rubber', hb: 'button', console: 'high', knob: 'sport', cage: '#1c1c1e'}
-});
-K.finish('bronco21', [-1.94, 0.62, -0.825, 0.825, 1.21, 1.725]);
-}
-// The 1972 Ford Bronco Sport wagon (first generation, 1966-77): Ford's answer to the CJ and the Scout, a small square
-// box on its own frame, with a front axle on coil springs and radius arms when everyone else had leaves. The 302 V8 on
-// a two-barrel (139 hp net at 4,000 rpm, 315 Nm / 232 lb-ft at 2,200), three on the tree (2.99 / 1.75 / 1.00), a Dana 20
-// part-time transfer case (2.34 low), 3.50 axles. 1,590 kg. Its real size: 3.86 m long, 1.748 wide, 1.80 high, 2.337 m
-// between the axles, 1.458 m track. Flat panels all round: a white grille panel between round lamps, chrome bumpers, the
-// front wheel openings round, the rear ones cut low over the tires, a white bolt-on hardtop with long side windows.
-{
-const F = 1.1685, AX = [-F, F], K = offKit(), {box, add, dec} = K, W = 0.85;
-const PF = K.round(0.45, 0.38, 0.5), PR = K.round(0.43, 0.32, 0.5);
-// ---- the slab-sided body, the flat hood
-K.arch(F, PF, {v: [0.72, W], zt: 0.88}); K.arch(-F, PR, {v: [0.72, W], zt: 0.88});
-for (const a of AX) for (const d of [-0.4, -0.13, 0.14]) box('k', a + d, a + d + 0.27, -0.61, 0.61, 0.44, a > 0 ? 0.83 : 0.76);
-box('p', 0.62, 1.82, -W, W, 0.88, 1.08); box('p', F + 0.43, 1.82, -W, W, 0.56, 0.88); box('p', -0.785, 0.735, -W, W, 0.5, 0.88); box('p', -0.76, 0.62, -W, W, 0.88, 1.1); box('p', -1.88, -0.76, -W, W, 0.88, 1.1); box('p', -1.88, -F - 0.385, -W, W, 0.5, 0.88);
-box('p', 0.62, 1.8, -0.82, 0.82, 1.08, 1.1); box('p', 0.7, 1.74, -0.66, 0.66, 1.1, 1.112); box('k', 0.57, 0.64, -0.78, 0.78, 1.095, 1.125);
-// the pressed line along the side and the bright strip of the Sport
-box('ks', -1.86, 1.8, W, W + 0.004, 0.985, 0.991); dec('side', -1.86, 1.78, 0.985, 0.992, 'seam'); add('chrome', -0.72, 0.7, W - 0.01, W + 0.01, 0.53, 0.555);
-add('chrome', 1.7, 1.76, W - 0.01, W + 0.006, 0.92, 0.955, {k: 'am', only: 'b'}); add('amber', 1.7, 1.77, W - 0.01, W + 0.006, 0.9, 0.95, {only: 's'}); add('red', -1.84, -1.78, W - 0.01, W + 0.006, 0.78, 0.84, {k: 'tr'});
-// ---- the face: one white pressed panel the full width, the black mesh with its bars, round lamps at its ends
-add('paint', 1.8, 1.84, -0.83, 0.83, 0.6, 1.075, {t: 'round', rr: 0.02}); add('white', 1.835, 1.852, -0.79, 0.79, 0.74, 1.03, {t: 'round', rr: 0.006}); add('black', 1.85, 1.857, -0.46, 0.46, 0.775, 0.995);
-for (const z of [0.81, 0.852, 0.918, 0.96]) add('white', 1.855, 1.863, -0.46, 0.46, z - 0.007, z + 0.007); add('chrome', 1.855, 1.868, -0.13, 0.13, 0.868, 0.902);
-K.lamp(1.885, 0.645, 0.885, 0.09); add('amber', 1.85, 1.866, 0.47, 0.53, 0.85, 0.92);
-add('chrome', 1.87, 1.945, -0.84, 0.84, 0.5, 0.63, {t: 'round', rr: 0.02}); add('under', 1.7, 1.88, 0.4, 0.48, 0.5, 0.6); add('plate', 1.945, 1.951, -0.15, 0.15, 0.51, 0.61);
-// ---- windshield: upright, in a painted frame, its hinges showing
-K.glass({n: 6, u0: 0.56, uT: 0.385, z0: 1.16, z1: 1.62, hw0: 0.745, hw1: 0.71, uR: -1.85, pk: 'p', pw: 0.05});
-box('p', 0.48, 0.58, -0.76, 0.76, 1.1, 1.165); box('p', 0.36, 0.42, -0.715, 0.715, 1.615, 1.67);
-K.tube('paint', [[0.39, 1.62], [0.575, 1.11]], 0.7, 0.765, 0.055, {only: 's', flat: 1}); add('paint', 0.35, 0.41, -0.72, 0.72, 1.62, 1.68, {only: 's', t: 'round', rr: 0.015}); add('paint', 0.49, 0.585, -0.755, 0.755, 1.09, 1.15, {only: 's'});
-add('trim', 0.6, 0.625, -0.5, -0.05, 1.125, 1.14); add('trim', 0.6, 0.625, 0.05, 0.5, 1.125, 1.14, {one: 1});
-// ---- doors: the framed glass with vent windows, handles, chrome mirrors
-for (const u of [0.55, -0.42]) { box('ks', u, u + 0.007, W, W + 0.005, 0.54, 1.1); dec('side', u, u + 0.007, 0.54, 1.09, 'seam'); }
-add('chrome', -0.36, -0.22, W - 0.01, W + 0.022, 0.93, 0.96); box('p', 0.24, 0.265, 0.735, 0.752, 1.1, 1.62); box('k', -1.86, 0.5, -0.745, 0.745, 1.1, 1.17, {top: 1});
-add('chrome', 0.4, 0.43, 0.8, 0.93, 1.13, 1.155); add('chrome', 0.38, 0.43, 0.88, 1.0, 1.14, 1.29, {t: 'round', rr: 0.02});
-// ---- the tail: the drop tailgate, upright lamps at the corners, chrome bumper
-add('paint', -1.9, -1.87, -0.6, 0.6, 0.62, 1.06, {t: 'round', rr: 0.01}); add('chrome', -1.912, -1.895, -0.12, 0.12, 0.98, 1.01); add('white', -1.908, -1.895, -0.5, 0.5, 0.72, 0.9, {k: 'w'});
-add('chrome', -1.9, -1.875, 0.665, 0.795, 0.735, 0.985); add('red', -1.912, -1.89, 0.68, 0.78, 0.82, 0.97); add('clear', -1.912, -1.89, 0.68, 0.78, 0.75, 0.81);
-add('chrome', -1.955, -1.89, -0.82, 0.82, 0.5, 0.62, {t: 'round', rr: 0.02}); add('under', -1.94, -1.7, 0.4, 0.48, 0.48, 0.58); add('plate', -1.961, -1.955, -0.62, -0.32, 0.51, 0.61);
-// ---- the white hardtop: long side glass, a slim post behind the doors, the liftgate window
-K.top(() => {
-  box('rw', -1.86, 0.38, -0.73, 0.73, 1.665, 1.74); box('rw', -1.78, 0.28, -0.66, 0.66, 1.74, 1.785); box('r', -1.84, 0.34, -0.71, 0.71, 1.62, 1.665);
-  box('rw', -0.52, -0.42, 0.735, 0.775, 1.1, 1.67); box('rw', -1.86, -0.52, 0.74, 0.785, 1.1, 1.17); box('rw', -1.86, 0.36, 0.715, 0.75, 1.59, 1.68);
-  for (let k = 0; k < 4; k++) { const u = -1.88 + 0.01 * k, z0 = 1.1 + 0.14 * k; box('rw', u, u + 0.2, 0.73, 0.78 - 0.008 * k, z0, z0 + 0.14); box('rw', u, u + 0.05, 0.6, 0.74, z0, z0 + 0.14); }
-  box('rw', -1.885, -1.84, -0.62, 0.62, 1.1, 1.17); box('rw', -1.86, -1.8, -0.7, 0.7, 1.58, 1.68);
-});
-// ---- underneath: coils and radius arms in front, leaves behind
-K.frame(-1.85, 1.85, 0.36, 0.44, 0.44, 0.54, {tc: -0.15, ax: AX, dv: 0.2, z: 0.34, tank: [-1.8, -1.45, -0.4, 0.4, 0.4, 0.56]}); K.axle(F, 0.2, {coil: 1, w: 0.6, z: 0.36}); K.axle(-F, 0, {w: 0.6, z: 0.36, sv: 0.48});
-add('chrome', -1.94, -1.6, -0.56, -0.5, 0.4, 0.46, {t: 'cyl', one: 1});
-defineCar('bronco72', {
-  car: {
-    fuel: 'carb',
-    short: 'Bronco Sport', year: 1972, drive: 'rear', partTime: true, lowRange: 2.34, mass: 1590, r: 0.36, fd: 3.5,
-    gears: [2.99, 1.75, 1.0], rev: 3.17, gate: 'col3', manualName: 'three on the tree',
-    hp: 139, hpRpm: 4000, peakTq: 315, tqPeak: 2200, idle: 650, redline: 4600, gaugeMax: 6000, wb: 2.337, front: 0.54, cyl: 8, inertia: 3, stallRpm: 1900,
-    // The rated curve x 0.76: a boxy truck with two driven axles loses more on the way to the road than the 8% the game
-    // takes, and on the full rating this one was well ahead of its road tests (hp and engine text keep the rated figures)
-    curve: [[0, 0], [600, 192], [1400, 229], [2200, 239], [4000, 188], [4600, 154], [5400, 92]],
-    grip: [0.72, 0.72], eyeH: 1.45, eyeHor: 0.47, paint: '#6d9fb5', lowFrac: 0.8, idleTq: 0.4, cgH: 0.76, dragMul: 1.6,
-    travel: [0.17, 0.22], bodyRoll: 0.11, leafHop: true, offGrip: 0.82, offDrag: 0.5, snowBase: 0.46, wade: 0.65,
-    engine: '302 V8, two-barrel carburetor: 139 hp at 4,000 rpm, 315 Nm (232 lb-ft) at 2,200 rpm',
-    note: 'A column-shifted three-speed. Press {k:h} for 2H, 4H and 4L (low range shifts slow with the clutch in)',
-    blurb: 'A 1972 Ford Bronco Sport: a 302 V8, three on the tree, flat glass and a white bolt-on top. Coil springs up front made it ride better than a Jeep, and people have been cutting its rear fenders for bigger tires ever since. Not this one. Press {k:h} for four-wheel drive and again for low range.',
-    dims: {len: 3.86, wid: 1.748, hgt: 1.785},
-    shape: {track: 0.729, tw: 0.105, axles: AX, hub: '#e2e0d6', parts: K.parts},
-    ix: {dash: '#4a6f80', trim: '#3a3c3e', hoodY: 0.65, wheel: 4, cluster: 'box', upright: true},
-    smooth: {
-      W, nose: [1.77, 1.825, 8], tail: [-1.84, -1.882, 9], bulge: 0.006, rb: 0.03, archProf: [PR, PF],
-      zs: [[-1.882, 1.1], [0.6, 1.1], [1.825, 1.09]], zb: [[-1.882, 0.5], [1.5, 0.5], [1.7, 0.58], [1.825, 0.6]], cr: [[0.6, 0], [0.75, 0.018], [1.7, 0.015], [1.825, 0]], rt: 0.03,
-      gh: {zr: [[-1.87, 1.12], [-1.845, 1.6], [-1.83, 1.68], [-1.76, 1.755], [-1.6, 1.785], [0.1, 1.785], [0.29, 1.755], [0.385, 1.675], [0.565, 1.12]], Wb: 0.77, Wt: [[-1.87, 0.72], [0.56, 0.715]], ws: [0.37, 0.345], rw: [-1.81, -1.83],
-        side: [0.52, -1.72, 0.03, 1.16], lean: true, pillars: [[0.24, 0.265, 'paint'], [-0.52, -0.42, 'white']], mat: 'white', sealMat: 'white', mats: [[0.3, 0.6, 'paint']], belt: 0.72, seal: 0.03, edge: 2},
-      decals: K.decals.concat([['top', 0.66, 1.8, 0.775, 0.782, 'seam'], ['top', 0.58, 0.67, -0.76, 0.76, 'trim']]), parts: K.sparts, wheel: {style: 'steel', hub: '#e2e0d6'}}
-  },
-  roster: {tier: 2, name: 'Ford Bronco Sport V8', price: 26000, years: [1969, 1977]},
-  family: 'Ford Bronco', gen: '1st gen (1966-77)',
-  engine: ['Ford 302 two-barrel V8', 215], maker: 'ford', engineCost: 1500,
-  swaps: ['fox87', 'mustang18', 'galaxie63', 'ls1'],
-  sound: ['v8', {lope: 0.3, pk1: [72, 11], rasp: 0.26, gain: 1.05}], esl: 'sbcY',
-  autoBox: {gears: [2.46, 1.46, 1.0], rev: 2.18, name: 'C4 three-speed automatic'},
-  suv: true,
-  cabin: {dash: 'metal', seat: 'bucket', seatCol: '#d8d4c6', ins: '#c8c2b2', pat: 'pleat', rear: 'bench', floor: 'rubber', doors: 2, cluster: 'single', wheel: 'horn', win: 'crank', wing: true, tcase: true, grab: true, hb: 'pull', radio: 'am', console: 'none', vents: 'none'}
-});
-K.finish('bronco72', [-1.85, 0.56, -0.745, 0.745, 1.16, 1.62]);
-}
 // The 2004 Ford Escape XLT V6 4WD (the first generation, 2001-2007, built with Mazda on the Tribute's unibody): the
 // Duratec 30 3.0 V6, 200 hp at 6,000 rpm and 266 Nm (196 lb-ft) at 4,850, which came only with the CD4E four-speed
 // automatic (2.47 / 1.47 / 1.00 / 0.75, R 2.11, 3.91 final drive). Its four-wheel drive (Control Trac II) runs on the
@@ -12932,86 +12273,6 @@ CARS.galaxie63 = rosterCar('galaxie63', {
 });
 // Its cab: the model's parts with one windshield pane in place of the stepped glass
 CARS.galaxie63.cab3d = {parts: CARS.galaxie63.shape.parts.filter(p => p[0] !== 'g').concat([['g', -0.96, 0.52, -0.88, 0.88, 0.9, 1.34]])};
-// The 2011 Ford F-150 SVT Raptor SuperCab (first generation, 2010-14): a pickup widened 18 cm and hung on long control
-// arms and three-inch internal-bypass shocks, so it could cross a desert at highway speed. The 6.2 V8 (411 hp at 5,500
-// rpm, 588 Nm / 434 lb-ft at 4,500), a six-speed automatic, 4.10 axles, a part-time transfer case with a 2.64 low
-// range, 35-inch tires. Ford never sold it with a manual: the six-speed here (Super Duty ratios) is Bill's conversion.
-// 2,700 kg. Its real size: 5.61 m long, 2.19 wide, 1.99 high, 3.386 m between the axles, 1.869 m track. A black grille
-// with no blue oval and three amber marker lamps, swollen fenders over tall arches, vents in the hood and fenders, a
-// silver skid plate under a cut-away bumper, black splashes down the bed (ours, not the factory's graphic).
-{
-const F = 1.693, AX = [-F, F], K = offKit(), {box, add, dec} = K, W = 1.02;
-const PF = [[-0.58, 0.6], [-0.5, 0.86], [-0.32, 1.0], [0.34, 1.0], [0.5, 0.88], [0.58, 0.66]], PR = [[-0.58, 0.64], [-0.5, 0.86], [-0.32, 0.98], [0.32, 0.98], [0.5, 0.86], [0.58, 0.6]];
-const FL = {m: 'paint', v: [0.98, 1.09], th: 0.1, zc: 0.5, out: 0.04, flat: 1}, FL2 = {m: 'trim', v: [0.98, 1.096], th: 0.03, zc: 0.5, out: 0.005, flat: 1};
-// ---- the front: tall fenders with a black vent behind each wheel, the domed hood with its two vents
-K.arch(F, PF, {v: [0.86, W], zt: 1.12, flare: FL}); K.arch(F, PF, {v: [0.86, W], zt: 0, flare: FL2}); K.arch(-F, PR, {v: [0.88, W], zt: 1.12, flare: FL}); K.arch(-F, PR, {v: [0.88, W], zt: 0, flare: FL2});
-for (const a of AX) for (const d of [-0.52, -0.18, 0.16]) box('k', a + d, a + d + 0.36, -0.72, 0.72, 0.55, 0.97);
-box('p', 1.05, 2.42, -W, W, 1.12, 1.25); box('p', F + 0.56, 2.42, -W, W, 0.72, 1.12); box('p', 1.05, 1.13, -W, W, 0.58, 1.12);
-K.ramp('paint', 1.15, 2.42, -0.96, 0.96, 1.2, 1.33, 1.265, {n: 3, rr: 0.03, only: 'b'}); K.ramp('paint', 1.2, 2.36, -0.56, 0.56, 1.2, 1.365, 1.295, {n: 3, rr: 0.03});
-K.ramp('trim', 1.62, 2.02, 0.3, 0.5, 1.28, 1.352, 1.33, {n: 2, rr: 0.01}); box('k', 1.05, 1.18, -0.92, 0.92, 1.3, 1.35); box('p', 1.02, 1.2, -W, W, 1.22, 1.3); box('k', 1.13, 2.4, -0.84, 0.84, 1.0, 1.2); box('k', 2.2, 2.46, -0.94, 0.94, 0.72, 0.9);
-add('trim', 1.08, 1.13, W - 0.02, W + 0.016, 0.84, 1.14); add('chrome', 1.075, 1.09, W, W + 0.02, 1.08, 1.13);
-// ---- the face: the black grille and its bar, three amber lamps in it, stacked lamps at the corners
-add('paint', 2.38, 2.46, -0.98, 0.98, 0.84, 1.26, {t: 'round', rr: 0.04}); add('trim', 2.44, 2.5, -0.66, 0.66, 0.84, 1.245, {t: 'round', rr: 0.03}); add('black', 2.498, 2.506, -0.6, 0.6, 0.89, 1.2);
-add('trim', 2.5, 2.518, -0.6, 0.6, 1.0, 1.1, {k: 'sk'}); for (const z of [0.94, 1.15]) add('trim', 2.5, 2.514, -0.6, 0.6, z - 0.01, z + 0.01, {k: 'sk'}); for (const v of [-0.14, 0, 0.14]) add('amber', 2.505, 2.522, v - 0.03, v + 0.03, 1.19, 1.215, {one: 1});
-add('trim', 2.42, 2.47, 0.68, 0.96, 0.88, 1.235); add('lens', 2.465, 2.485, 0.7, 0.935, 1.06, 1.22, {t: 'round', rr: 0.008, lens: 1}); add('lens', 2.465, 2.482, 0.7, 0.935, 0.9, 1.0, {t: 'round', rr: 0.008, lens: 1}); add('amber', 2.465, 2.482, 0.7, 0.94, 1.01, 1.05); add('amber', 2.36, 2.44, W - 0.01, W + 0.006, 1.0, 1.05);
-// the bumper: high and cut away at the corners, the skid plate rising through its middle, tow hooks, fog lamps
-add('trim', 2.42, 2.6, -0.6, 0.6, 0.66, 0.84, {t: 'round', rr: 0.03}); add('trim', 2.3, 2.52, 0.58, 1.0, 0.7, 0.86, {t: 'round', rr: 0.05}); K.ramp('chrome', 2.2, 2.57, -0.44, 0.44, 0.5, 0.54, 0.72, {n: 4, rr: 0.02});
-add('plate', 2.598, 2.605, -0.15, 0.15, 0.72, 0.83); add('clear', 2.5, 2.53, 0.7, 0.82, 0.74, 0.82, {k: 'w'}); add('black', 2.54, 2.62, 0.5, 0.55, 0.62, 0.68);
-// ---- the cab: long front door, half rear door, the raked windshield, rear quarter glass
-box('p', -0.94, 1.05, -0.985, 0.985, 0.6, 1.33); K.sparts.push(['box', -0.93, 1.05, 0.96, 0.99, 0.6, 1.3, 'paint', {}]);
-K.glass({n: 8, u0: 1.17, uT: 0.55, z0: 1.35, z1: 1.88, hw0: 0.9, hw1: 0.79, uR: -0.9, pk: 'r', pw: 0.07});
-box('r', -0.94, 0.58, -0.79, 0.79, 1.88, 1.945); box('r', -0.86, 0.46, -0.7, 0.7, 1.945, 1.985); box('p', 1.0, 1.16, -0.93, 0.93, 1.28, 1.345);
-const post = (k, u0, u1) => { for (let i = 0; i < 4; i++) box(k, u0, u1, 0.87 - 0.028 * i, 0.935 - 0.028 * i, 1.33 + 0.14 * i, 1.33 + 0.14 * (i + 1) + 0.003); };
-post('rk', -0.14, -0.02); post('r', -0.95, -0.68); box('r', -0.95, -0.9, -0.82, 0.82, 1.33, 1.43); box('r', -0.95, -0.9, -0.8, 0.8, 1.8, 1.89); box('g', -0.957, -0.945, -0.62, 0.62, 1.43, 1.8); box('k', -0.93, 1.05, -0.915, 0.915, 1.33, 1.36);
-add('red', -0.965, -0.94, -0.2, 0.2, 1.9, 1.93); box('rk', -0.9, 0.62, 0.775, 0.8, 1.86, 1.885);
-for (const [u, o] of [[0.98, 0], [-0.1, 0], [-0.64, 0]]) { box('ks', u, u + 0.008, 0.985, 0.991, 0.64, 1.33); add('seam', u, u + 0.008, 0.98, 0.9915, 0.64, 1.3, {only: 's'}); }
-add('trim', 0.02, 0.2, 0.98, 1.01, 1.15, 1.2); add('trim', 0.9, 1.02, 0.9, 1.06, 1.36, 1.42); add('trim', 0.82, 1.0, 1.0, 1.24, 1.37, 1.64, {t: 'round', rr: 0.045}); add('trim', -0.9, 1.0, 0.86, 1.04, 0.47, 0.54, {t: 'round', rr: 0.02});
-add('trim', 1.18, 1.2, -0.7, -0.05, 1.345, 1.36); add('trim', 1.18, 1.2, 0.05, 0.7, 1.345, 1.36, {one: 1});
-// ---- the bed: floor, walls, tubs, black rail caps, the tailgate; black splashes thrown up its sides
-box('k', -1.0, -0.94, -0.9, 0.9, 0.62, 1.3); box('bf', -2.86, -1.0, -0.86, 0.86, 0.7, 0.84); box('p', -2.86, -1.0, 0.88, W, 1.12, 1.34); box('p', -1.11, -1.0, 0.88, W, 0.62, 1.12); box('p', -2.86, -F - 0.57, 0.88, W, 0.66, 1.12);
-box('p', -1.05, -1.0, -0.9, 0.9, 0.7, 1.34); box('bf', -2.18, -1.2, 0.62, 0.88, 0.84, 1.08); box('k', -2.88, -1.0, 0.87, W + 0.004, 1.34, 1.362); dec('top', -2.86, -1.0, 0.9, 1.0, 'trim');
-for (const [u0, u1, z0, z1] of [[-2.8, -2.42, 1.16, 1.3], [-2.7, -2.3, 1.22, 1.33], [-2.34, -2.08, 1.2, 1.27], [-2.2, -1.96, 1.27, 1.32], [-1.98, -1.84, 1.2, 1.25], [-1.78, -1.68, 1.26, 1.31], [-1.6, -1.54, 1.21, 1.25], [-2.78, -2.6, 1.02, 1.14]]) { box('dk', u0, u1, W, W + 0.005, z0, z1); dec('side', u0, u1, z0, z1, 'black'); }
-box('p', -2.92, -2.86, -0.8, 0.8, 0.7, 1.34); box('p', -2.92, -2.86, 0.8, W, 0.7, 1.34); box('ks', -2.926, -2.92, 0.795, 0.803, 0.74, 1.33); add('seam', -2.925, -2.91, 0.795, 0.803, 0.74, 1.32, {only: 's'});
-add('trim', -2.93, -2.915, -0.5, 0.5, 1.0, 1.2); add('trim', -2.94, -2.915, -0.12, 0.12, 1.24, 1.3);
-add('red', -2.94, -2.9, 0.84, 1.005, 0.95, 1.3); add('clear', -2.944, -2.92, 0.87, 0.975, 1.03, 1.12);
-add('trim', -3.0, -2.9, -0.98, 0.98, 0.62, 0.79, {t: 'round', rr: 0.03}); add('plate', -3.006, -3.0, -0.15, 0.15, 0.64, 0.77); add('under', -3.02, -2.9, -0.05, 0.05, 0.54, 0.62);
-// ---- underneath: long control arms in front, a solid axle on long leaves behind, twin tailpipes
-K.frame(-2.9, 2.4, 0.42, 0.52, 0.52, 0.68, {tc: 0.0, ax: AX, dv: 0.2, z: 0.44, tank: [-1.0, 0.1, -0.8, -0.5, 0.48, 0.66]}); K.ifs(F, {w: 0.74, z: 0.5}); K.axle(-F, 0, {w: 0.74, z: 0.45, sv: 0.56}); for (const s of [-1, 1]) add('under', -F + (s < 0 ? -0.85 : 0.5), -F + (s < 0 ? -0.5 : 0.85), 0.525, 0.595, 0.57, 0.63);
-add('chrome', -3.0, -2.5, 0.5, 0.58, 0.48, 0.56, {t: 'cyl'}); K.sparts.push(['cyl', -2.8, -2.2, -0.37, 0.37, 0.46, 0.64, 'tire', {axis: 'z', one: 1}]);
-defineCar('raptor11', {
-  car: {
-    short: 'F-150 SVT Raptor', year: 2011, drive: 'rear', partTime: true, lowRange: 2.64, mass: 2700, r: 0.437, fd: 4.1,
-    gears: [5.79, 3.31, 2.1, 1.31, 1.0, 0.72], rev: 5.38, gate: 'l6',
-    hp: 411, hpRpm: 5500, peakTq: 588, tqPeak: 4500, idle: 650, redline: 5900, gaugeMax: 7000, wb: 3.386, front: 0.57, cyl: 8, inertia: 2.8, stallRpm: 2500,
-    grip: [0.81, 0.81], eyeH: 1.72, eyeHor: 0.47, paint: '#c9501c', lowFrac: 0.76, cgH: 0.82, dragMul: 2.1,
-    travel: [0.3, 0.36], bodyRoll: 0.09, offGrip: 0.87, offDrag: 0.25, snowBase: 0.48, wade: 0.85,
-    engine: '6.2 V8, single cam, 16 valves: 411 hp at 5,500 rpm, 588 Nm (434 lb-ft) at 4,500 rpm',
-    note: 'Built to jump: 30 cm of suspension travel. Press {k:h} for 2H, 4H and 4L. The manual is a conversion',
-    blurb: 'A 2011 Ford F-150 SVT Raptor: a pickup made 18 centimeters wider, with 411 horsepower, 35-inch tires and shocks from a desert racer. Point it at something and keep your foot down. Press {k:h} for four-wheel drive and again for low range.',
-    dims: {len: 5.61, wid: 2.192, hgt: 1.985},
-    shape: {track: 0.9345, tw: 0.158, axles: AX, hub: '#3a3b3e', parts: K.parts},
-    ix: {dash: '#1c1c1e', trim: '#2b2b2e', hoodY: 0.62, wheel: 4, cluster: 'pod', upright: true, long: true},
-    smooth: {
-      W, nose: [2.3, 2.45, 5], tail: [-2.87, -2.922, 9], bulge: 0.008, rb: 0.06, archProf: [PR, PF],
-      wv: [[-2.922, 1], [-1.02, 1], [-0.94, 0.965], [1.02, 0.965], [1.1, 1], [2.45, 1]],
-      zs: [[-2.922, 1.34], [-1.02, 1.34], [-0.94, 1.33], [1.0, 1.33], [1.2, 1.315], [2.45, 1.25]], zb: [[-2.922, 0.7], [-2.4, 0.64], [1.2, 0.58], [2.2, 0.7], [2.45, 0.84]], cr: [[1.0, 0], [1.2, 0.02], [2.3, 0.02], [2.45, 0]],
-      rt: [[-2.92, 0.02], [-1.0, 0.02], [-0.9, 0.05], [1.0, 0.05], [1.3, 0.08], [2.45, 0.08]], open: [{u: [-2.85, -1.05], floor: 0.84, wall: 0.1, mat: 'bed'}],
-      gh: {zr: [[-0.94, 1.95], [-0.8, 1.98], [0.35, 1.985], [0.52, 1.955], [0.62, 1.88], [1.18, 1.335]], Wb: 0.93, Wt: [[-0.94, 0.78], [1.18, 0.8]], ws: [0.55, 0.515], side: [1.08, -0.72, 0, 1.37],
-        pillars: [[-0.14, -0.02, 'trim']], belt: 0.72, seal: 0.035, back: {win: [1.44, 1.8], inset: 0.22}},
-      decals: K.decals.concat([['top', 1.2, 2.4, 0.9, 0.908, 'seam'], ['top', 1.06, 1.2, -0.88, 0.88, 'trim']]), parts: K.sparts.concat([['box', -2.18, -1.2, 0.62, 0.9, 0.84, 1.08, 'bed', {}]]),
-      wheel: {style: 'alloy', spokes: 6, hub: '#55575a'}}
-  },
-  roster: {tier: 3, name: 'Ford F-150 SVT Raptor', price: 33000, years: [2011, 2014]},
-  family: 'Ford F-150', gen: '12th gen SVT Raptor (2010-14)',
-  engine: ['Ford 6.2 SOHC V8', 265], maker: 'ford', engineCost: 6500,
-  swaps: ['mustang18', 'fe427', 'ls1', 'ram'], swapInto: ['f15077', 'bronco21'],
-  sound: ['v8', {lope: 0.12, pk1: [78, 10], rasp: 0.36, gain: 1.12}], esl: 'sbc',
-  autoBox: {gears: [4.17, 2.34, 1.52, 1.14, 0.87, 0.69], rev: 3.4, name: 'six-speed automatic'}, factoryBox: 'auto',
-  safety: 'abs tcs', truck: true, traffic: true,
-  cabin: {seatCol: '#222224', ins: '#c9501c', pat: 'plain', rear: 'bench', doors: 2, radio: 'nav', overhead: true, wheel: 'bag3', hb: 'pedal', autoShift: 'console', console: 'high', dash: 'truck', toggles: true, incline: true}
-});
-K.finish('raptor11', [-0.9, 1.17, -0.9, 0.9, 1.35, 1.88], p => p[2] < -0.94);
-}
 // The Harley-Davidson Sportster 883 (XL883, 2007 on fuel injection): an air-cooled 45-degree V-twin on one crankpin, about
 // 50 hp and 73 Nm at 3,750, a five-speed and a belt, 1.515 m between the axles and 256 kg wet.
 defineBike('sportster', {
@@ -13709,95 +12970,6 @@ defineBike('ktm450', {
   model: {wb: 1.485, seat: 0.95, r: [0.332, 0.345], tw: [0.054, 0.042], rake: 26.1, gc: 0.36, bar: {z: 1.24, hw: 0.41}, fork: 'usd', forkCol: 'k', frame: 'cradle', fk: 'p', tank: [0.02, 0.33, 0.12, 0.8, 0.98], tk: 'xa', saddle: [-0.66, 0.12, 0.1, 0.08], sit: -0.16, eng: {k: 'single', h: 0.25, wet: true, rad: 0.15, c: 'k'}, hub: '#1c1c1d',
     pipe: 'mx4', ff: 'mx', rf: 'mx', rfk: 'xa', plates: 'xa', shock: 'mono', shroud: 'p', disc: 1, rdisc: true, lamp: 'none', pad: 'p', skid: 'k', pegs: [-0.06, 0.42], lid: 'mx', dash: 'none', zoom: 1.35}
 });
-// The 1995 Land Rover Defender 90 station wagon, as sold in North America (1994, 1995 and 1997): the short-wheelbase
-// aluminum box that began in 1948, with the 3.9 fuel-injected V8 (182 hp at 4,750 rpm, 315 Nm / 232 lb-ft at 3,100), the
-// R380 five-speed and full-time four-wheel drive: the LT230 transfer case geared 1.22 in high and 3.32 in low, so its low
-// range is another 2.72 (the axles are 3.54; the final drive here is 3.54 x 1.22). Coils and beam axles at both ends.
-// 1,615 kg. Its real size: 4.08 m long with the spare, 1.79 wide, 2.04 high, 2.36 m between the axles, 1.486 m track. A
-// flat face with small round lamps in the wing fronts, a flat hood, near-vertical glass, exposed hinges and rivets, black
-// arch lips, narrow skylights along the edges of a white ribbed roof, the spare on the side-hinged rear door.
-{
-const F = 1.18, AX = [-F, F], K = offKit(), {box, add, dec} = K, W = 0.83;
-const PF = [[-0.49, 0.6], [-0.44, 0.76], [-0.3, 0.875], [0.28, 0.875], [0.42, 0.78], [0.46, 0.7]], PR = [[-0.48, 0.62], [-0.42, 0.78], [-0.28, 0.87], [0.28, 0.87], [0.42, 0.78], [0.48, 0.6]];
-const FL = {m: 'trim', v: [W - 0.03, 0.895], th: 0.055, zc: 0.4, out: 0.02, flat: 1};
-// ---- the body: flat wings, doors and rear quarters under one straight line, the flat hood set into the wings
-K.arch(F, PF, {v: [0.7, W], zt: 1.0, flare: FL}); K.arch(-F, PR, {v: [0.7, W], zt: 1.0, flare: FL});
-for (const a of AX) for (const d of [-0.44, -0.15, 0.14]) box('k', a + d, a + d + 0.3, -0.6, 0.6, 0.5, 0.87);
-box('p', 0.62, 1.66, 0.6, W, 1.0, 1.17); box('p', F + 0.45, 1.66, 0.6, W, 0.72, 1.0); box('p', 0.62, 1.6, -0.62, 0.62, 1.0, 1.175); box('p', 0.6, 0.7, -W, W, 0.56, 1.0);
-box('p', -0.71, 0.62, -W, W, 0.56, 1.21); box('p', -1.93, -0.71, -W, W, 1.0, 1.21); box('p', -1.93, -F - 0.47, -W, W, 0.62, 1.0);
-box('p', 0.66, 1.62, -0.6, 0.6, 1.175, 1.205); box('p', 0.95, 1.55, -0.4, 0.4, 1.205, 1.215); box('p', 0.52, 0.62, -0.78, 0.78, 1.21, 1.265); box('k', 0.6, 0.64, -0.6, 0.6, 1.2, 1.225);
-K.sparts.push(['box', 0.66, 1.62, -0.6, 0.6, 1.15, 1.205, 'paint', {}], ['box', 0.95, 1.55, -0.4, 0.4, 1.2, 1.215, 'paint', {}], ['box', 0.52, 0.64, -0.78, 0.78, 1.19, 1.265, 'paint', {}]);
-box('ks', -1.92, 0.6, W, W + 0.005, 1.148, 1.156); dec('side', -1.92, 0.6, 1.148, 1.157, 'seam'); box('ks', -1.92, 0.6, W, W + 0.005, 0.69, 0.695); dec('side', -0.7, 0.6, 0.69, 0.696, 'seam');
-add('trim', 0.85, 1.05, W - 0.01, W + 0.012, 1.02, 1.1);                                                                                              // the wing's side vent
-// ---- the face: a black slatted grille set back between the wings; round lamps, signals and side lamps in their fronts
-add('trim', 1.58, 1.625, -0.56, 0.56, 0.78, 1.16); for (let i = 0; i < 6; i++) add('black', 1.62, 1.64, -0.42, 0.42, 0.83 + i * 0.05, 0.85 + i * 0.05, {k: 'sk', only: 'b'}), add('under', 1.62, 1.645, -0.44, 0.44, 0.83 + i * 0.05, 0.85 + i * 0.05, {only: 's'});
-add('trim', 1.65, 1.668, 0.565, 0.82, 0.79, 1.13, {t: 'round', rr: 0.006}); K.lamp(1.69, 0.665, 1.0, 0.088, {ring: 'black'}); add('amber', 1.66, 1.69, 0.755, 0.815, 0.86, 0.92, {t: 'cyl', k: 'am'}); add('clear', 1.66, 1.69, 0.755, 0.815, 1.06, 1.12, {t: 'cyl'});
-add('trim', 1.7, 1.82, -0.8, 0.8, 0.56, 0.7, {t: 'round', rr: 0.012}); add('trim', 1.8, 1.835, 0.42, 0.46, 0.54, 0.74); add('under', 1.55, 1.72, 0.36, 0.44, 0.52, 0.64); add('plate', 1.82, 1.826, -0.15, 0.15, 0.57, 0.69);
-add('trim', 1.6, 1.68, -0.6, 0.6, 0.7, 0.79);
-// ---- the upright flat windshield, doors with sliding-post frames, hinges, square mirrors, side steps
-K.glass({n: 5, u0: 0.6, uT: 0.47, z0: 1.28, z1: 1.76, hw0: 0.755, hw1: 0.73, uR: -1.9, pk: 'p', pw: 0.05});
-K.tube('paint', [[0.475, 1.8], [0.615, 1.24]], 0.725, 0.785, 0.05, {only: 's', flat: 1}); add('paint', 0.42, 0.5, -0.75, 0.75, 1.76, 1.82, {only: 's'}); box('p', 0.42, 0.49, -0.745, 0.745, 1.755, 1.82);
-add('trim', 0.63, 0.65, -0.55, -0.05, 1.27, 1.285); add('trim', 0.63, 0.65, 0.05, 0.55, 1.27, 1.285, {one: 1});
-box('p', -0.5, 0.56, 0.745, 0.79, 1.21, 1.27); for (const u of [0.5, -0.5]) { box('ks', u, u + 0.007, W, W + 0.006, 0.6, 1.21); dec('side', u, u + 0.007, 0.6, 1.2, 'seam'); }
-for (const z of [0.78, 1.06]) add('trim', 0.46, 0.56, W - 0.01, W + 0.014, z, z + 0.045); add('trim', -0.42, -0.28, W - 0.01, W + 0.02, 1.08, 1.115);
-add('trim', 0.44, 0.48, 0.77, 0.9, 1.28, 1.31); add('trim', 0.42, 0.47, 0.85, 1.0, 1.27, 1.45, {t: 'round', rr: 0.015}); add('trim', -0.52, 0.5, 0.74, 0.9, 0.42, 0.455);
-for (const u of [-0.4, 0.38]) add('under', u, u + 0.04, 0.6, 0.76, 0.44, 0.56);
-// ---- the upper body: painted sides round the sliding quarter glass, the white roof with its skylights and ribs
-box('p', -0.6, -0.5, 0.74, 0.79, 1.21, 1.83); box('p', -1.93, -0.6, 0.75, 0.795, 1.21, 1.29); box('p', -1.93, -1.72, 0.74, 0.79, 1.29, 1.83); box('p', -1.92, 0.44, 0.735, 0.775, 1.72, 1.83); box('k', -1.18, -1.15, 0.752, 0.785, 1.29, 1.72); box('k', -1.93, 0.55, -0.75, 0.75, 1.25, 1.285);
-box('r', -1.93, 0.47, -0.77, 0.77, 1.76, 1.83); box('rw', -1.93, 0.47, -0.765, 0.765, 1.83, 1.93); box('rw', -1.92, 0.44, -0.7, 0.7, 1.93, 1.985); box('rw', -1.88, 0.38, -0.6, 0.6, 1.985, 2.015);
-box('rk', -1.62, -0.72, 0.756, 0.772, 1.855, 1.915); add('glass', -1.62, -0.72, 0.728, 0.778, 1.85, 1.915, {only: 's'});                             // the skylights
-for (const v of [0, 0.22, 0.44]) add('white', -1.8, 0.28, v - 0.018, v + 0.018, 2.0, 2.028, {one: v ? 0 : 1, k: 'rw', t: 'round', rr: 0.006});
-add('trim', -1.93, 0.47, 0.755, 0.782, 1.815, 1.84);                                                                                                   // the roof gutter
-// ---- the tail: the side-hinged door with the spare, small round lamps down the corners, bumperettes
-box('p', -1.97, -1.93, -W, W, 0.62, 1.21); box('p', -1.96, -1.92, 0.42, 0.79, 1.21, 1.83); box('p', -1.96, -1.92, -0.42, 0.42, 1.21, 1.3); box('p', -1.96, -1.92, -0.79, 0.79, 1.74, 1.83); box('g', -1.955, -1.9, -0.42, 0.42, 1.3, 1.74); box('g', -1.963, -1.955, 0.53, 0.72, 1.34, 1.7);
-box('ks', -1.976, -1.97, 0.45, 0.457, 0.66, 1.21); add('seam', -1.976, -1.965, 0.45, 0.457, 0.66, 1.2, {only: 's'});
-add('red', -2.0, -1.965, 0.7, 0.775, 0.94, 1.015, {t: 'cyl'}); add('amber', -2.0, -1.965, 0.7, 0.775, 1.05, 1.125, {t: 'cyl', k: 'am'}); add('clear', -2.0, -1.965, 0.7, 0.775, 0.83, 0.905, {t: 'cyl'}); add('red', -2.005, -1.965, 0.58, 0.655, 0.94, 1.015, {t: 'cyl'});
-add('trim', -2.0, -1.96, -0.52, -0.46, 1.0, 1.06); add('plate', -1.985, -1.97, -0.79, -0.49, 0.72, 0.87);
-add('trim', -2.05, -1.93, 0.5, 0.82, 0.5, 0.62, {t: 'round', rr: 0.012}); add('under', -2.02, -1.92, -0.6, 0.6, 0.5, 0.6); add('under', -2.1, -2.0, -0.05, 0.05, 0.46, 0.53);
-K.spare(-2.24, -1.99, 0.08, 1.06, 0.39, {hub: 'white'});
-// ---- underneath: coils and beam axles
-K.frame(-1.95, 1.72, 0.36, 0.44, 0.46, 0.58, {tc: -0.15, ax: AX, dv: 0.2, z: 0.37, tank: [-1.85, -1.5, -0.4, 0.4, 0.42, 0.6]}); K.axle(F, 0.2, {coil: 1, w: 0.6, z: 0.39, sv: 0.46}); K.axle(-F, 0.16, {coil: 1, w: 0.6, z: 0.39, sv: 0.46});
-add('chrome', -2.0, -1.6, -0.6, -0.54, 0.42, 0.48, {t: 'cyl', one: 1});
-defineCar('defender90', {
-  car: {
-    short: 'Land Rover Defender 90', year: 1995, drive: 'awd', awdFront: 0.5, lowRange: 2.717, mass: 1615, r: 0.39, fd: 4.326,
-    gears: [3.32, 2.13, 1.4, 1.0, 0.77], rev: 3.42,
-    hp: 182, hpRpm: 4750, peakTq: 315, tqPeak: 3100, idle: 700, redline: 5300, gaugeMax: 6000, wb: 2.36, front: 0.53, cyl: 8, inertia: 2.6, stallRpm: 2100,
-    // The rated curve x 0.86: a boxy truck with two driven axles loses more on the way to the road than the 8% the game
-    // takes, and on the full rating this one was well ahead of its road tests (hp and engine text keep the rated figures)
-    curve: [[0, 0], [600, 217], [1850, 259], [3100, 271], [4750, 235], [5300, 197], [6100, 119]],
-    grip: [0.745, 0.745], eyeH: 1.62, eyeHor: 0.47, paint: '#d9a41e', lowFrac: 0.8, cgH: 0.84, dragMul: 1.95,
-    travel: [0.22, 0.28], bodyRoll: 0.12, offGrip: 0.85, offDrag: 0.35, snowBase: 0.5, wade: 0.75,
-    engine: 'Rover 3.9 V8, fuel injected: 182 hp at 4,750 rpm, 315 Nm (232 lb-ft) at 3,100 rpm',
-    note: 'Four-wheel drive all the time; press {k:h} for low range, stopped or with the clutch in. Tall, narrow and slab-sided: it leans, and the wind stops it at 85',
-    blurb: 'A 1995 Land Rover Defender 90: an aluminum farm tool with an old V8, coil springs, full-time four-wheel drive and skylights in the roof. Drafty, leaky, slow and adored. America got it for three model years. Press {k:h} for low range.',
-    dims: {len: 4.08, wid: 1.79, hgt: 2.03},
-    shape: {track: 0.743, tw: 0.128, axles: AX, hub: '#e6e4dc', parts: K.parts},
-    ix: {dash: '#1f2021', trim: '#2b2c2e', hoodY: 0.64, wheel: 4, cluster: 'box', upright: true},
-    smooth: {
-      W, nose: [1.61, 1.66, 9], tail: [-1.93, -1.972, 10], bulge: 0, rb: 0.02, archProf: [PR, PF],
-      zs: [[-1.972, 1.21], [0.58, 1.21], [0.66, 1.175], [1.66, 1.16]], zb: [[-1.972, 0.62], [-1.7, 0.6], [0.5, 0.56], [1.5, 0.66], [1.66, 0.72]], cr: 0, rt: [[-1.97, 0.02], [0.6, 0.02], [0.7, 0.045], [1.66, 0.045]],
-      gh: {zr: [[-1.965, 1.98], [-1.93, 1.995], [-1.8, 2.012], [0.2, 2.012], [0.36, 1.985], [0.44, 1.93], [0.475, 1.8], [0.62, 1.22]], Wb: 0.79, Wt: 0.755, ws: [0.462, 0.43], side: [0.57, -1.72, 0, 1.28],
-        pillars: [[-0.6, -0.5, 'paint'], [-1.18, -1.15, 'trim']], mat: 'white', sealMat: 'white', mats: [[0.42, 0.7, 'paint']], belt: 0.68, seal: 0.05, back: {win: [1.32, 1.72], inset: 0.4}},
-      decals: K.decals, parts: K.sparts.concat([
-        // the painted bands round the side glass, and the back wall's panels with their little corner windows
-        ['box', -1.94, 0.45, 0.735, 0.782, 1.72, 1.82, 'paint', {}], ['box', -0.72, 0.43, 0.72, 0.774, 1.83, 1.925, 'white', {}], ['box', -1.955, -1.62, 0.72, 0.774, 1.83, 1.925, 'white', {}], ['box', -1.62, -0.72, 0.72, 0.774, 1.83, 1.85, 'white', {}], ['box', -1.62, -0.72, 0.72, 0.774, 1.915, 1.93, 'white', {}], ['box', -1.94, -1.7, 0.75, 0.794, 1.2, 1.82, 'paint', {}],
-        ['box', -1.972, -1.95, -0.77, 0.77, 1.74, 1.83, 'paint', {}], ['box', -1.972, -1.95, -0.44, 0.44, 1.2, 1.31, 'paint', {}], ['box', -1.972, -1.95, 0.4, 0.785, 1.2, 1.83, 'paint', {}], ['box', -1.976, -1.96, 0.53, 0.72, 1.34, 1.7, 'glass', {}]]),
-      wheel: {style: 'steel', hub: '#e6e4dc'}}
-  },
-  roster: {tier: 3, name: 'Land Rover Defender 90', price: 62000, years: [1994, 1997]},
-  family: 'Land Rover Defender', gen: '90 (1983-2016)',
-  engine: ['Rover 3.9 V8', 170], maker: 'rover', engineCost: 2600,
-  swaps: ['tdi', 'vette5', 'ls1', 'billtruck'],
-  sound: ['v8', {lope: 0.18, pk1: [84, 9], rasp: 0.3, gain: 1.0}], esl: 'sbcY',
-  autoBox: {gears: [2.48, 1.48, 1.0, 0.73], rev: 2.09, name: 'ZF four-speed automatic'},
-  suv: true,
-  cabin: {dash: 'truck', seat: 'bucket', seatCol: '#3a3c3e', ins: '#4c4e50', pat: 'plain', rear: 'side', floor: 'rubber', doors: 2, cluster: 'box', wheel: 'four', win: 'crank', tcase: true, grab: true, hb: 'lever', knob: 'ball', radio: 'cass', console: 'short', liner: '#b9b7ae'},
-  // Our own drawing: a square-shouldered truck seen head on, on a green field (no oval, no lettering)
-  badge: ['Land Rover', '<rect x="6" y="6" width="28" height="28" rx="6" fill="#1f5a38" stroke="#d8d8d8" stroke-width="1.5"/><path d="M12 13h16v7h2v8H10v-8h2z" fill="#e8e4da"/><path d="M14 15h12v4H14z" fill="#26323a"/><circle cx="13.5" cy="24" r="1.7" fill="#d9a41e"/><circle cx="26.5" cy="24" r="1.7" fill="#d9a41e"/><path d="M17 23h6M17 25.5h6" stroke="#26323a" stroke-width="1.3"/>']
-});
-K.finish('defender90', [-1.9, 0.6, -0.755, 0.755, 1.28, 1.76]);
-}
 // The 1990 Mazda MX-5 Miata (NA): the B6ZE 1.6 twin cam (116 hp at 6,500 rpm, 136 Nm at 5,500), a five-speed and a
 // 4.30 final drive, about 950 kg. Its real size: 3.95 m long, 1.675 wide, 1.225 high with the top up (about 1.15 to the
 // top of the windshield frame with it down, as drawn here), 2.265 m between the axles, 1.41 / 1.43 m track, on
@@ -29743,8 +28915,6 @@ function glcUpload() {
 //   axles, track, r, tw   default from the car (shape.axles, shape.track, car.r, shape.tw).
 //   arch      [RA, AZ] or one per axle [[RA, AZ], ...]: each wheel opening's radius and its center's height
 //             (default [r + 0.06, r - 0.01]); the sill is lifted into a half circle over every axle.
-//   archProf  instead of arch, wheel openings that are not round: per axle the outline [[distance from the axle, height], ...]
-//             from its back to its front edge, straight between the points (023-offroad-kit.js draws flares along the same).
 //   fender    {z: knots, in: knots}: a second shoulder below the first: the side bulges out to W up to height z, then
 //             steps in by `in` meters (rounded) and rises straight to the shoulder. Pontoon fenders, a semi's or old
 //             truck's fenders beside a narrow hood, a beetle's wings. Where `in` is 0 there is no step.
@@ -29782,7 +28952,7 @@ function glcUpload() {
 //   parts     [[type, u0, u1, v0, v1, z0, z1, mat, opts], ...]: solid add-ons. 'round': a block with rounded edges
 //             (opts.rr the radius, opts.face the front face's material, opts.zf the top's height at the front end,
 //             for a tailfin or a wedge); 'box': flat faces (opts.top / side / front / back materials); 'cyl': a
-//             cylinder along opts.axis 'u' | 'v' | 'z' filling the box (opts.rise: a 'u' one, or a 'round', slanting up by this much from u0 to u1; opts.run: its top leaning forward by this much). Mirrored like decals (v0 >= 0) unless opts.one.
+//             cylinder along opts.axis 'u' | 'v' | 'z' filling the box (opts.rise: a 'u' one slanting up by this much from u0 to u1). Mirrored like decals (v0 >= 0) unless opts.one.
 //   liner     {v: [v0, v1], z: [z0, z1]} for the dark wheel-well liners (default from track and tw), 0 for none.
 //   popups    {u: [uB, uL], vIn, front, rise, vMid, lenses}: pop-up headlamps in the hood corners from the hinge at
 //             uB to the lip at uL, inboard edge vIn; raised, the cover's front stands at `front`, rise above the hood.
@@ -29975,20 +29145,18 @@ function smTube(path, rad, mat, NR = 8) {
 }
 // Which way to mirror a part or decal lying between x0 and x1 across the car: wholly on the right, both sides
 const smMirror = (x0, x1, o) => (o && o.one) || Math.min(x0, x1) < 0 ? [1] : [1, -1];
-// A part leaning fore and aft: its top moved forward by run (opts.run)
-const smRun = (g, run, z0, z1) => { for (let q = 0; q < g.P.length; q += 3) g.P[q] += run * (g.P[q + 2] - z0) / (z1 - z0); };
 // The body's shape from a profile: the plan width W(u), the sill with its arches z0(u), and the section's half(u, r)
 function smoothLoft(sp) {
   const C = {Wmax: sp.W, uN0: sp.nose[0], uN: sp.nose[1], mN: sp.nose[2], uT0: sp.tail[0], uT: sp.tail[1], mT: sp.tail[2], axles: sp.axles, track: sp.track};
   C.zs = smK(sp.zs, 0.8); C.cr = smK(sp.cr, 0); C.zb = smK(sp.zb, 0.3); C.rt = smK(sp.rt, 0.09);
   const rb0 = smK(sp.rb, 0.06), wv = sp.wv ? smK(sp.wv, 1) : null, kc = sp.bulge == null ? 0.95 : 1 - sp.bulge;
-  C.arch = sp.axles.map((a, i) => { const Q = sp.archProf && sp.archProf[i]; if (Q) { const R = Math.max(...Q.map(k => Math.abs(k[0]))); return [a, R, Math.max(...Q.map(k => k[1])) - R, Q]; } const q = sp.arch ? (Array.isArray(sp.arch[0]) ? sp.arch[i] || sp.arch[0] : sp.arch) : [sp.r + 0.06, sp.r - 0.01]; return [a, q[0], q[1]]; });
+  C.arch = sp.axles.map((a, i) => { const q = sp.arch ? (Array.isArray(sp.arch[0]) ? sp.arch[i] || sp.arch[0] : sp.arch) : [sp.r + 0.06, sp.r - 0.01]; return [a, q[0], q[1]]; });
   C.W = u => {
     const w = u > C.uN0 ? C.Wmax * Math.pow(Math.max(0, 1 - Math.pow((u - C.uN0) / (C.uN - C.uN0), C.mN)), 1 / C.mN)
       : u < C.uT0 ? C.Wmax * Math.pow(Math.max(0, 1 - Math.pow((C.uT0 - u) / (C.uT0 - C.uT), C.mT)), 1 / C.mT) : C.Wmax;
     return wv ? w * wv(u) : w;
   };
-  C.z0 = u => { let z = C.zb(u); for (const [a, RA, AZ, Q] of C.arch) { const d = u - a; if (Q) { for (let i = 1; i < Q.length; i++) if (d >= Q[i - 1][0] && d <= Q[i][0]) z = Math.max(z, Q[i - 1][1] + (Q[i][1] - Q[i - 1][1]) * (d - Q[i - 1][0]) / Math.max(1e-6, Q[i][0] - Q[i - 1][0])); } else if (Math.abs(d) < RA) z = Math.max(z, AZ + Math.sqrt(RA * RA - d * d)); } return z; };
+  C.z0 = u => { let z = C.zb(u); for (const [a, RA, AZ] of C.arch) { const d = u - a; if (Math.abs(d) < RA) z = Math.max(z, AZ + Math.sqrt(RA * RA - d * d)); } return z; };
   const fz = sp.fender ? smK(sp.fender.z, 0.6) : null, fin = sp.fender ? smK(sp.fender.in, 0) : null;
   const opens = (sp.open || []).map(o => ({u0: o.u[0], u1: o.u[1], floor: o.floor, wall: o.wall ?? 0.04, m: smMat(sp, o.mat || 'bed')}));
   C.openAt = u => { for (const o of opens) if (u > o.u0 && u < o.u1) return o; return null; };
@@ -30086,7 +29254,6 @@ function* smGen(id, lod) {
   for (let u = C.uT0 + du; u < C.uN0 - du / 2; u += du) U.push(u);
   const AD = L1 ? [-0.05, -0.012, 0.012, 0.05] : [-0.06, -0.03, -0.012, -0.003, 0.003, 0.012, 0.03, 0.06];
   for (const [a, RA] of C.arch) for (const e of [a - RA, a + RA]) for (const d of AD) U.push(e + d);
-  for (const [a, , , Q] of C.arch) if (Q) for (const k of Q) U.push(a + k[0] - 0.003, a + k[0] + 0.003);
   for (let k = nE; k >= 0; k--) U.push(C.uN0 + (C.uN - C.uN0) * Math.pow(Math.cos(k / nE * Math.PI / 2), 2 / C.mN));
   for (const o of C.opens) for (const e of [o.u0, o.u1]) U.push(e - 0.002, e + 0.002);
   U = U.filter(u => u >= C.uT - 1e-9 && u <= C.uN + 1e-9);
@@ -30246,15 +29413,9 @@ function* smGen(id, lod) {
       else if (type === 'cyl') {
         const g = smCyl(u0, u1, V0, V1, z0, z1, m, o.axis || 'u', L1 ? 8 : 16);
         if (o.rise) for (let q = 0; q < g.P.length; q += 3) g.P[q + 2] += o.rise * (g.P[q] - u0) / (u1 - u0);   // (a slanted tube: a roll bar's brace)
-        if (o.run) smRun(g, o.run, z0, z1);
         out.push(g);
       }
-      else {
-        const g = celRound(u0, u1, V0, V1, z0, z1, m, fm, Math.min(o.rr ?? 0.02, (u1 - u0) / 2.01, (V1 - V0) * 0.495, (z1 - z0) * 0.495), NR, nk, o.zf ?? null);
-        if (o.rise) for (let q = 0; q < g.P.length; q += 3) g.P[q + 2] += o.rise * (g.P[q] - u0) / (u1 - u0);   // (a slanted plate: a fender's turned-down end)
-        if (o.run) smRun(g, o.run, z0, z1);
-        out.push(g);
-      }
+      else out.push(celRound(u0, u1, V0, V1, z0, z1, m, fm, Math.min(o.rr ?? 0.02, (u1 - u0) / 2.01, (V1 - V0) * 0.495, (z1 - z0) * 0.495), NR, nk, o.zf ?? null));
     }
   }
   if (sp.liner !== 0) {
@@ -33751,7 +32912,6 @@ const CABIN = {
   tundra10: {seatCol: '#3b3c3f', rear: 'crew', doors: 4, hb: 'pedal', overhead: true, dash: 'truck', console: 'high'},
   tundra22: {seatCol: '#36383b', rear: 'crew', doors: 4, radio: 'big', cluster: 'tft', overhead: true, console: 'high'}
 };
-mergeCarDefs(CABIN, d => d.cabin);   // the cars added with defineCar that carry their own line (see 020-roster-cars.js)
 // The cars made in America, for the foot-pedal parking brake and a few other habits
 const CK_US = ['Chevrolet', 'Pontiac', 'Ford', 'Buick', 'Lincoln', 'Dodge', 'Ram', 'Geo', 'Peterbilt', 'Tesla', 'DeLorean'];
 function cabinStyle(body) {
@@ -33995,9 +33155,9 @@ function ckBuild(K, paint) {
     const u = Math.max(back, E.u - 0.6); ckFace(rr, u, -wall, wall, fz, belt, ckT(paint, -0.2));
   }
   if (S.partition) { const u = E.u - 0.5; for (let k = 0; k <= 10; k++) { const v = -hw + 0.06 + k * (2 * hw - 0.12) / 10; ckTube(rr, [u, v, belt - 0.05], [u, v, top - 0.04], 0.006, '#1a1a1c', k % 2 ? lod : null); } for (let k = 0; k <= 5; k++) { const z = belt - 0.05 + k * (top - belt) / 5; ckTube(rr, [u, -hw + 0.06, z], [u, hw - 0.06, z], 0.006, '#1a1a1c', k % 2 ? lod : null); } ckFace(rr, u + 0.01, -hw + 0.06, hw - 0.06, fz + 0.25, belt - 0.05, '#262628'); }
-  // a roll cage (true: white; or its color, '#1c1c1e' for a factory padded one): the main hoop behind the seats, the bars up the pillars and over the roof, a diagonal, door bars
+  // a roll cage: the main hoop behind the seats, the bars up the pillars and over the roof, a diagonal, door bars
   if (S.cage) {
-    const cg = S.cage === true ? '#d8d8d4' : S.cage, r = 0.02, hu = E.u - 0.45, z1 = top - 0.04, w = hw - 0.08;
+    const cg = '#d8d8d4', r = 0.02, hu = E.u - 0.45, z1 = top - 0.04, w = hw - 0.08;
     ckTube(rr, [hu, -w, fz], [hu, -w, z1], r, cg); ckTube(rr, [hu, w, fz], [hu, w, z1], r, cg); ckTube(rr, [hu, -w, z1], [hu, w, z1], r, cg);
     ckTube(rr, [hu, -w, fz + 0.1], [hu, w, z1 - 0.05], r, cg); ckTube(rr, [hu, -w, belt - 0.1], [hu, w, belt - 0.1], r, cg, lod);
     for (const s of [-1, 1]) { ckTube(rr, [hu, s * w, z1], [rf - 0.03, s * w, z1], r, cg); ckTube(rr, [rf - 0.03, s * w, z1], [ws - 0.35, s * (w - 0.02), belt - 0.1], r, cg); ckTube(rr, [hu, s * w, fz + 0.15], [ws - 0.4, s * w, belt - 0.05], r, cg); ckTube(rr, [hu, s * w, belt - 0.05], [ws - 0.4, s * w, fz + 0.15], r, cg, lod); ckTube(rr, [hu, s * w, z1], [back + 0.3, s * w, fz + 0.2], r, cg); }
@@ -35009,7 +34169,7 @@ function scRearArea(M, K) {
   if (S.extinguisher) { M.tube([[E.u - 0.06, 0.03, fz + 0.12], [E.u + 0.2, 0.03, fz + 0.12]], 0.045, scM('#c4161c', 'paint'), {seg: 16}); M.box(E.u + 0.22, E.u + 0.27, 0.015, 0.045, fz + 0.1, fz + 0.15, c.black, 0.008); for (const u of [E.u, E.u + 0.14]) M.box(u, u + 0.02, -0.02, 0.08, fz + 0.07, fz + 0.085, c.alu, 0.003); }
 }
 function scCage(M, K) {
-  const {G, S, m: c} = K, {ws, belt, top, hw, fz} = G, E = G.eye, r = 0.02, cg = S.cage === true ? scM('#dcdcd8', 'paint') : scM(S.cage, 'plastic'), hu = E.u - 0.42, z1 = top - 0.035, wT = G.hwAt(top) - 0.05, w = hw - 0.07, rf = G.rf, T = (...p) => M.tube(p.length > 2 ? crPath(p, 4) : p, r, cg, {seg: 12});
+  const {G, S, m: c} = K, {ws, belt, top, hw, fz} = G, E = G.eye, r = 0.02, cg = scM('#dcdcd8', 'paint'), hu = E.u - 0.42, z1 = top - 0.035, wT = G.hwAt(top) - 0.05, w = hw - 0.07, rf = G.rf, T = (...p) => M.tube(p.length > 2 ? crPath(p, 4) : p, r, cg, {seg: 12});
   T([hu, -w, fz], [hu, -w, belt], [hu, -wT, z1 - 0.06], [hu, -wT + 0.08, z1], [hu, 0, z1], [hu, wT - 0.08, z1], [hu, wT, z1 - 0.06], [hu, w, belt], [hu, w, fz]);
   T([hu, -w, fz + 0.1], [hu, wT, z1 - 0.06]); T([hu, -w, belt - 0.08], [hu, w, belt - 0.08]);
   for (const s of [-1, 1]) {
@@ -37297,7 +36457,7 @@ function ttMods(id) {
 }
 // Makes for the Test Track filter. The make is the first word of the roster name (the 2007 Ram 3500 counts as a Dodge,
 // as it was badged then). Badges are simple drawings in the spirit of each brand's emblem, not the real artwork.
-const MAKE_OF = r => ({Ram: 'Dodge', 'Mazda-Go': 'Mazda', Geo: 'Chevrolet', Quarter: 'Horses', Land: 'Land Rover'})[r.name.split(' ')[0]] || r.name.split(' ')[0];   // Geo was Chevrolet's import brand
+const MAKE_OF = r => ({Ram: 'Dodge', 'Mazda-Go': 'Mazda', Geo: 'Chevrolet', Quarter: 'Horses'})[r.name.split(' ')[0]] || r.name.split(' ')[0];   // Geo was Chevrolet's import brand
 const MAKE_BADGE = {
   Yamaha: '<circle cx="20" cy="20" r="13" fill="none" stroke="#d8d8d8" stroke-width="2"/><path d="M20 21V9M20 21l-9 6M20 21l9 6" stroke="#c4161c" stroke-width="3" stroke-linecap="round"/>',
   Kawasaki: '<rect x="6" y="11" width="28" height="18" rx="3" fill="#3fae2a"/><path d="M14 14v12M24 14l-9 6 9 6" stroke="#f0f0ea" stroke-width="3" fill="none"/>',
@@ -37328,7 +36488,6 @@ const MAKE_BADGE = {
   Acura: '<path d="M20 7c7 0 10 8 12 24h-5l-3-14h-8l-3 14H8C10 15 13 7 20 7z" fill="none" stroke="#d8d8d8" stroke-width="2"/><path d="M17 22h6" stroke="#d8d8d8" stroke-width="2"/>',
   Porsche: '<path d="M10 8h20v12c0 8-10 12-10 12s-10-4-10-12z" fill="#d9a420" stroke="#9a9a95" stroke-width="1"/><path d="M10 15h20M20 8v24" stroke="#151517" stroke-width="1.5"/><rect x="16" y="13" width="8" height="8" fill="#e8e4da" stroke="#151517" stroke-width="1"/>'
 };
-for (const d of Object.values(CAR_DEFS)) if (d.badge) MAKE_BADGE[d.badge[0]] = d.badge[1];   // new makes, from their cars' own files
 let MAKE_FILTER = 'all';
 // The make buttons: All, then each brand in the garage with its badge and how many cars it has
 // Test Track favorites: a star on each card (saved in this browser, pt-ttfav). Favorites sort to the top, and the
