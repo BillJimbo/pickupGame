@@ -314,14 +314,6 @@ function s3MiniMarks(x0, y0, size, k) {
   }
   s3GoalMini(x0, y0, size, k);   // the star: where the story goes next
 }
-function s3BigMarks(Pf) {
-  const PS = s3PadsOf(); if (!PS || !SM3.on) return;
-  ctx.font = `600 ${touchOn() ? 9 : 12}px system-ui, sans-serif`; ctx.textAlign = 'left';
-  s3VenueBig(Pf);   // the race venues
-  for (const P of PS.concat(s3GarMapped())) { const [x, y] = Pf(P.cx, P.cy); s3Mark(x, y, P, 7); ctx.fillStyle = '#fff4d8'; ctx.fillText(P.name, x + 10, y + 4); }
-  s3PizzaBig(Pf); s3GoalBig(Pf);
-  ctx.textAlign = 'center';
-}
 // A race venue on the maps: a checkered flag on a pole
 function s3Flag(x, y, r) {
   ctx.fillStyle = '#111'; ctx.fillRect(x - r, y - r, 1.5, r * 2);

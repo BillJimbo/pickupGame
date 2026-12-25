@@ -184,7 +184,7 @@ function worldLifeStep(dt) {
 // You and a traffic car, as 400's aiHitPlayer does for a racer: two circles each, pushed apart by weight, a momentum
 // trade along the contact (a little bounce); a hard hit spins it off the road
 function wlHit(c) {
-  if (S.hz > 0.6) return;
+  if (S.hz > 0.6 || S.landed) return;   // (landed: just set down by fast travel, and not driven off yet, 361)
   const fP = wkFoot(CFG.body), cP = Math.cos(S.h), sP = Math.sin(S.h), cA = c.fx, sA = c.fy;
   const rP = fP.w, rA = c.w, ucP = (fP.u0 + fP.u1) / 2, eP = Math.max(0, (fP.u1 - fP.u0) / 2 - rP), eA = Math.max(0, c.Lh - rA);
   let hit = null;
