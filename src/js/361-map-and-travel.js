@@ -80,10 +80,12 @@ function roadNet() {
   // The county roads' ends, each to the road it was laid to
   for (const o of roads) {
     const L = o.L; if (!L || L.closed) continue;
-    [[L.a, L.pts[0]], [L.b, L.pts[L.pts.length - 1]]].forEach(([e, [x, y]]) => {
+    const P = L.pts, m = P.length - 1;
+    [[L.a, P[0], P[Math.min(m, 3)]], [L.b, P[m], P[Math.max(0, m - 3)]]].forEach(([e, [x, y], [px, py]]) => {
       const to = e.link ? q => q.L && q.L.a && q.L.a.r === e.link[0] && q.L.b.r === e.link[1] : e.r === 'ring' ? q => q.L && q.L.ring : q => q.R && q.R.kind === e.r;
-      const n = netNearest(raw, x, y, 400, g => to(g.o));
+      let n = netNearest(raw, x, y, 400, g => to(g.o));
       if (!n || n.d < 0.3) return;
+      if (n.d > 12) n = netStraight(raw, x, y, e.dir ? -e.dir[0] : x - px, e.dir ? -e.dir[1] : y - py, 200, g => to(g.o)) || n;   // (a gate, a city's side street: straight on the way it was going)
       cut(n.g, n.t, n.x, n.y); join.push([n.g.o, x, y, n.x, n.y]);
     });
   }
@@ -117,6 +119,18 @@ function roadNet() {
   const segs = [];
   for (const e of edges) for (let k = 0; k + 1 < e.pts.length; k++) { const [ax, ay] = e.pts[k], [bx, by] = e.pts[k + 1], len = e.cum[k + 1] - e.cum[k]; segs.push({e, u: e.cum[k], ax, ay, bx, by, len, dx: (bx - ax) / len, dy: (by - ay) / len}); }
   return (W.net = {roads, nodes: nodes.filter(n => n.e), edges, segs, grid: netGrid(segs, 32, segBox)});
+}
+// The first piece met going straight on from a spot, within max: as netNearest's answer
+function netStraight(list, x, y, dx, dy, max, ok) {
+  const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l; let best = null, bd = max;
+  for (const g of list) {
+    if (!ok(g)) continue;
+    for (const [t, px, py] of [[0, g.ax, g.ay], [g.len, g.bx, g.by]]) { const d = (px - x) * dx + (py - y) * dy; if (d > 0.3 && d < bd && Math.abs((px - x) * dy - (py - y) * dx) < 1) { bd = d; best = {g, t, x: px, y: py, d}; } }   // (a road in line with this one: its end)
+    const den = dx * g.dy - dy * g.dx; if (Math.abs(den) < 0.05) continue;
+    const ex = g.ax - x, ey = g.ay - y, d = (ex * g.dy - ey * g.dx) / den, t = (ex * dy - ey * dx) / den;
+    if (d > 0.3 && d < bd && t >= -0.01 && t <= g.len + 0.01) { bd = d; best = {g, t: clamp(t, 0, g.len), x: x + dx * d, y: y + dy * d, d}; }
+  }
+  return best;
 }
 // Anything still cut off from the rest (a road laid so that it just misses another) is joined by the shortest gap
 function netJoinIslands(nodes, link) {
@@ -455,13 +469,15 @@ const SPOT_LAT = rw => Math.min(1.9, rw * 0.47);   // how far right of the middl
 // traffic (or the track) goes. Good: straight, close to level, dry, nothing standing on it, and clear of the junctions. The
 // second pass is easier to please (the dunes and the canyon are never level). null: nowhere (never seen in the county)
 function landingSpot(x, y) {
-  const N = roadNet(), f = wkFoot(CFG.body), back = S.trl ? 17 : 0;
-  for (const easy of [false, true]) for (const r of [60, 200, 600]) {
-    const C = [...new Set(N.grid.near(x, y, r))].map(g => ({g, d: Math.hypot((g.ax + g.bx) / 2 - x, (g.ay + g.by) / 2 - y)})).filter(q => q.d < r).sort((a, b) => a.d - b.d);
-    for (const {g} of C) {
-      const e = g.e, u = g.u + g.len / 2, clear = easy ? 8 : 16;
+  const N = roadNet(), f = wkFoot(CFG.body), back = S.trl ? 17 : 0, near = netAt(x, y);   // (tried outward from the nearest road, every 6 m or so)
+  for (const [easy, r] of [[false, 60], [false, 160], [true, 60], [true, 200], [false, 600], [true, 600]]) {
+    const C = [];
+    for (const g of new Set(N.grid.near(near.x, near.y, r))) for (let i = 0, m = Math.max(1, Math.round(g.len / 6)); i < m; i++) { const t = (i + 0.5) / m * g.len, d = Math.hypot(g.ax + g.dx * t - near.x, g.ay + g.dy * t - near.y); if (d < r) C.push({g, t, d}); }
+    C.sort((p, q) => p.d - q.d);
+    for (const {g, t} of C) {
+      const e = g.e, u = g.u + t, clear = easy ? 8 : 16;
       if (e.a !== e.b && (u < clear || e.len - u < clear)) continue;
-      let dx = g.dx, dy = g.dy; const px = (g.ax + g.bx) / 2, py = (g.ay + g.by) / 2, R = e.o.R;
+      let dx = g.dx, dy = g.dy; const px = g.ax + g.dx * t, py = g.ay + g.dy * t, R = e.o.R;
       if (!e.o.ow) {
         if (R && !R.segs.some(q => q.li !== undefined)) { const q = netNearest(R.segs, px - R.ox, py - R.oy); if (q && q.g.dx * dx + q.g.dy * dy < 0) { dx = -dx; dy = -dy; } }   // (a track: the way it is raced)
         else if ((x - px) * -dy + (y - py) * dx < 0) { dx = -dx; dy = -dy; }   // (a road: the place on your right)
