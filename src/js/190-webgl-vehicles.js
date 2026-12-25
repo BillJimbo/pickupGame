@@ -60,13 +60,13 @@ function glcBox(cp, u0, u1, v0, v1, z0, z1, side, top, end) {
   const alpha = Math.round(ctx.globalAlpha * 255), L = alpha < 255 ? GLC.t : GLC.o;
   GQ_R = R; GQ_cp = cp; GQ_rx = rx; GQ_ry = ry; GQ_pt = CUR_PITCH; GQ_wdz = wdz; GQ_k = 1 - GLC.seq++ * 1.5e-5; GQ_a = alpha; GQ_f = L.f; GQ_u = L.u;
   GQ_n = alpha < 255 ? GLC.nT : GLC.n;
-  if (DENT_ON && !CUR_WHEEL && R && dentReaches(DENT_ON, u0, u1, v0, v1, z0 - DENT_DZ, z1 - DENT_DZ)) {   // (your own car, pushed in here: 143-dents.js)
-    const st = DENT_ON, dz = DENT_DZ, T = glcDentTile, tint1 = c => NIGHT_K !== null ? nightTint(c, NIGHT_K) : c;
-    if (cu > u1) dentQuad(st, dz, tint1(end), u1, v0, z0, u1, v1, z0, u1, v1, z1, u1, v0, z1, T);
-    if (cu < u0) dentQuad(st, dz, tint1(end), u0, v0, z0, u0, v1, z0, u0, v1, z1, u0, v0, z1, T);
-    if (cv > v1) dentQuad(st, dz, tint1(side), u0, v1, z0, u1, v1, z0, u1, v1, z1, u0, v1, z1, T);
-    if (cv < v0) dentQuad(st, dz, tint1(side), u0, v0, z0, u1, v0, z0, u1, v0, z1, u0, v0, z1, T);
-    if (camZ > z1) dentQuad(st, dz, tint1(top), u0, v0, z1, u1, v0, z1, u1, v1, z1, u0, v1, z1, T);
+  if (DENT_ON && !CUR_WHEEL && R && dentReaches(DENT_ON, u0, u1, v0, v1, z0 - DENT_DZ, z1 - DENT_DZ)) {   // (pushed in here: 143-dents.js)
+    const st = DENT_ON, dz = DENT_DZ, T = glcDentTile;
+    if (cu > u1) dentQuad(st, dz, end, u1, v0, z0, u1, v1, z0, u1, v1, z1, u1, v0, z1, T);
+    if (cu < u0) dentQuad(st, dz, end, u0, v0, z0, u0, v1, z0, u0, v1, z1, u0, v0, z1, T);
+    if (cv > v1) dentQuad(st, dz, side, u0, v1, z0, u1, v1, z0, u1, v1, z1, u0, v1, z1, T);
+    if (cv < v0) dentQuad(st, dz, side, u0, v0, z0, u1, v0, z0, u1, v0, z1, u0, v0, z1, T);
+    if (camZ > z1) dentQuad(st, dz, top, u0, v0, z1, u1, v0, z1, u1, v1, z1, u0, v1, z1, T);
     if (alpha < 255) GLC.nT = GQ_n; else GLC.n = GQ_n;
     return;
   }
