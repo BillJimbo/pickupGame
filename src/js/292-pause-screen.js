@@ -77,6 +77,7 @@ function leaveDrive(dest) {
 }
 function pausePick(k) {
   if (k === 'settings') { openSettings(); return; }
+  if (k === 'back' && SM3.on && copsOn()) { resumeRace(); copsSayNo(); return; }   // (no way out of a chase: 367)
   if (k === 'back' || k === 'title') { const dest = k === 'title' ? 'title' : 'races'; if (pauseRun()) askQuitRace(dest); else leaveDrive(dest); return; }
   if (k === 'quit') { const dest = PAUSE.ask; $('pause').hidden = true; quitRace(dest); return; }
   if (k !== 'go') PAUSE.lock = false;

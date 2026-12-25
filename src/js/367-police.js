@@ -50,6 +50,9 @@ const COP = {s: null, trail: [], base: 0, known: 0, units: [], on: false, heat: 
   think: 0, done: null, whoop: null, onEnd: null, limit: 0, hits: 0, fast: 0, snd: null, tick: 0};
 const copsWanted = () => SETTINGS.police !== 'off';
 const copsOn = () => COP.on && COP.s === S;
+// Going indoors, signing in for a race, taking a job or being towed home has to wait until a chase is over (says so)
+function copsSayNo() { if (!copsOn()) return false; log('Not with the sheriff after you.', 'bad'); return true; }
+addTravelBlock(() => copsOn() ? "You can't leave in the middle of a chase." : null);
 const copLevel = () => clamp(Math.floor(COP.heat), 1, 5);
 const copSpeed = v => UNITS === 'mph' ? Math.round(v * 2.23694) : Math.round(v * 3.6);
 // The speed limit where you are (m/s), or 0 where nobody minds (a race track, a trail, a parking lot)

@@ -211,6 +211,7 @@ function dbLapses(skill) {
 const dbPlayer = () => { const l = rwLook(S.x, S.y, RACEWAYS.drift), V = Math.hypot(S.v, S.vy); return {u: l.u, o: l.g ? l.o : 99, ang: V > 1.5 ? -Math.atan2(S.vy, S.v) : 0, V, h: S.h, x: S.x, y: S.y}; };
 const dbCar = c => ({u: c.u, o: c.o, ang: c.ang, V: Math.hypot(c.v, c.vy), h: c.h, x: c.x, y: c.y});
 // From startEvent: the rival, the rules, and the first run
+addTravelBlock(() => RX && RX.db && EVT !== null ? 'Not in the middle of a battle.' : null);
 function dbStart(ev) {
   const ai = dbRival(ev);
   RX.ais = [ai]; RX.cps = []; RX.kappa = null; RX.laps = 1;

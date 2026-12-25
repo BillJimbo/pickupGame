@@ -255,12 +255,12 @@ const WMAP_KEY = 'pt-world';
 let WMAP_SAVE = null;
 function wmSave() {
   if (!WMAP_SAVE) {
-    let D = null; try { D = JSON.parse(localStorage.getItem(WMAP_KEY)); } catch (e) {}
+    let D = null; try { D = JSON.parse(saveRead(WMAP_KEY)); } catch (e) {}
     WMAP_SAVE = {seen: {...(D && D.seen)}, off: {...(D && D.off)}, tip: !!(D && D.tip)};
   }
   return WMAP_SAVE;
 }
-function wmKeep() { try { localStorage.setItem(WMAP_KEY, JSON.stringify(wmSave())); } catch (e) {} }
+function wmKeep() { saveWrite(WMAP_KEY, JSON.stringify(wmSave())); }
 // Where you have been: the story keeps its own list in its save (CAREER.seen). A story from before the map had one starts
 // with the places it shows you must have been to: your unit, venues you have raced at, and Gino's and Bill's if you know them
 function wmSeen() {

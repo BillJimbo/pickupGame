@@ -280,6 +280,7 @@ function s3TryRace() {
   const F = s3AtVenue(); if (!F) return;
   if (SP) { log('Deliver the pizzas first.'); return; }
   if (Math.abs(S.v) > 1.5) { log('Stop at the tent first.'); return; }
+  if (copsSayNo()) return;   // (a chase: 367)
   { const shut = s3Closed('fair'); if (shut) { log(shut); return; } }
   const list = S3_RACES.filter(e => e.venue === F.k && !(e.ch > s3ChapterNow()) && !(e.duel && !s3RaceOpen(e)) && !(e.cup && !s3RaceOpen(e)));
   const cards = list.sort((a, b) => s3RaceOpen(b) - s3RaceOpen(a)).map(e => {

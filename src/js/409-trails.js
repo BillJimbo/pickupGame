@@ -28,6 +28,7 @@ S3_CAST.opal = {name: 'Opal Tibbs', paint: '#5b8aa3', look: {shirt: '#5b8aa3', h
 S3_VOICE.Opal = {pitch: 1.15, rate: 0.88};
 
 // (side: which side of the road the tent stands on, the flatter one; cars: room behind it for the rivals' own)
+addTravelBlock(() => SM3.race && EVT !== null ? 'Not in the middle of a race.' : null);
 Object.assign(S3_VENUES, {
   cedar: {name: 'Cedar Hollow', col: '#4a7a3a', side: -1, cars: true}, bayou: {name: 'Blackwater Bayou', col: '#7a6a2a', side: -1, cars: true},
   dunes: {name: 'Sidewinder Dunes', col: '#c8782a', cars: true}, frost: {name: 'Frostbite Ridge', col: '#3a6aa8', side: -1, cars: true}

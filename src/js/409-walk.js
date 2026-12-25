@@ -149,6 +149,7 @@ function wkUse() {
   if (wkNearCar()) { wkStop(); sfx('switch'); log(`Back ${CFG.trikeTips ? 'on' : 'in'} the ${wkRide()}. Press {k:crank} to start.`); return; }
   const P = wkZone();
   if (!P) { log(`Nothing here. Walk back to your ${wkRide()} to get ${CFG.trikeTips ? 'on' : 'in'}.`); return; }
+  if (copsSayNo()) return;   // (a chase: 367)
   if (s3GarOf(P)) { s3GarGo(P, true); return; }   // (your garages: 409-garages.js)
   { const shut = s3Closed(P.id); if (shut) { log(shut); return; } }   // (opening hours, 408's clock)
   careerSave();

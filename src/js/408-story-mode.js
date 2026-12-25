@@ -382,7 +382,7 @@ function s3TryEnter() {
   const P = s3ZoneHere();
   if (!P) return false;
   if (Math.abs(S.v) > 1.5) { log('Stop in the box first.'); return true; }
-  if (copsOn()) { log('Not with the sheriff after you.', 'bad'); return true; }   // (367)
+  if (copsSayNo()) return true;   // (a chase: 367)
   if (s3GarOf(P)) { s3GarGo(P); return true; }   // (your garages: 409-garages.js)
   const shut = s3Closed(P.id); if (shut) { log(shut); return true; }
   careerSave();
