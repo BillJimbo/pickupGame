@@ -283,6 +283,7 @@ function makeField(ev, me) {
 // Where an AI car is in the world, and which way it faces
 function aiPose(ai) {
   if (RX.kind === 'strip') return {x: ai.u, y: ai.lat, h: 0, dx: 1, dy: 0};
+  if (ai.dc) return dbPose(ai.dc);   // (a drift battle's rival drives for real, not along the road: 403-drift-battles.js)
   const p = routePose(((ai.u % RX.L) + RX.L) % RX.L, ai.lat);   // (smoothed over the road's joints: 145)
   return {x: p.x, y: p.y, h: Math.atan2(p.dy, p.dx) + (ai.nose || 0) + (ai.yaw || 0), dx: p.dx, dy: p.dy};
 }
@@ -298,7 +299,7 @@ function startEvent(i) {
   S.rain = ev.rain || 0;   // a wet race: less grip for everyone (see tireGrip), spray and rain on screen
   camS = null; THR_HOLD = null; CLU_HOLD = null; DUST.length = 0; EXHAUST.length = 0;
   $('log').innerHTML = '';
-  const strip = ev.map === 'strip', L = ROUTE_LEN, ais = ev.series.solo ? [] : makeField(ev, CAREER_CAR || {body: TT_USED.id});
+  const strip = ev.map === 'strip', L = ROUTE_LEN, ais = ev.series.solo || ev.drift ? [] : makeField(ev, CAREER_CAR || {body: TT_USED.id});
   RX = {ev, kind: strip ? 'strip' : 'circuit', L, laps: ev.laps || 1, target: strip ? (ev.dist || QUARTER) : L * ev.laps, t: 0, armed: false, jump: 0,
         ais, kappa: strip ? null : buildKappa(), cps: strip ? null : [0.25, 0.5, 0.75].map(f => L * f), cpNext: 0, lap: -1, lastU: 0, prog: 0, lat: 0, done: null, uiAt: -1};
   // The grid: the AI cars in front, two by two, and you at the back; on the strip, side by side
@@ -324,8 +325,9 @@ function startEvent(i) {
   RX.lastU = strip ? 0 : nearestArc(S.x, S.y);
   if (ev.ghostRun) { RX.rec = {x: [], y: [], h: [], p: [], z: [], a: [], l: [], t: [], w: []}; RX.lapTimes = []; RX.ghost = GHOST_RACE ? GHOST : null; }
   $('checkT').textContent = ev.series.name; $('checkX').innerHTML = ''; $('check').hidden = false;
-  renderEventHud();
   $('overlay').querySelector('.lbl').textContent = ev.series.name;
+  if (ev.drift) return dbStart(ev);   // (a drift battle: 403-drift-battles.js)
+  renderEventHud();
   const go = () => { $('overlay').hidden = true; Object.assign(S, {x: RX.grid.x, y: RX.grid.y, h: RX.grid.h, v: 0, vy: 0, r: 0, ww: 0}); RX.armed = true; RX.t = -3.6; };
   if (ev.mp) { $('overlay').hidden = true; RX.armed = true; RX.t = netNow() - MP_RACE.goAt; log(`${mapLabel(ev)}, ${ev.laps} ${ev.laps === 1 ? 'lap' : 'laps'}. Engine running: clutch in, first gear, go on green.`); return; }   // (everyone's lights go out together)
   if (ev.ghostRun) return showOverlay(ev.name, ghostBriefing(ev), 'Line up', go);
@@ -393,6 +395,7 @@ function bigMsg(text, col) { const b = $('bigMsg'); b.textContent = text; b.styl
 // Every frame of a race: the lights, your progress, the AI field, contact, and the finish
 function eventTick(dt) {
   if (!$('career').hidden || !RX.armed) return;
+  if (RX.db) return dbTick(dt);   // (a drift battle)
   if (RX.ev.mp) RX.t = netNow() - MP_RACE.goAt; else RX.t += dt;   // (online: the shared clock, so a slow frame never puts you behind)
   // The lights: three reds, then green
   if (RX.t > 0 && RX.fuel0 === undefined) RX.fuel0 = S.fuelUsed;   // fuel counts from the green light

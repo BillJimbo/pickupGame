@@ -1,6 +1,12 @@
 /* ---------- Drift battles at the drift park ---------- */
 // Two cars, two runs. In the first you lead and they chase, in the second you swap. Judges score every painted zone:
 // how sideways you are and whether your tail is on the yellow line, and for whoever is chasing, how close they stay.
+// The higher total over both runs wins; within a point and a half, the judges call "One more time" and you go again.
+//
+// Three parts here: the AI drivers (dc..., real two-axle cars on real tire forces, with a driver that throws them
+// sideways and holds them there), the judges (dj...), and the battle itself (db..., an event with `drift` set: run from
+// startEvent and eventTick in 400). The Test Track's battles and the career's series are at the end; story mode's
+// evenings and Kit Calloway are in 409-z-drift-story.js.
 
 // ---- The AI's idea of the park: for each 2 m of the lap where to be across the road, how far sideways, how fast
 const DC_ANG = 0.62;   // about 35 degrees: what a good driver holds
@@ -121,6 +127,7 @@ function dcStep(c, dt, want) {
   if (V < 0.6 && vT < 0.6) { c.v = c.vy = c.r = 0; }
   const ch = Math.cos(c.h), sh = Math.sin(c.h);
   c.x += (c.v * ch - c.vy * sh) * dt; c.y += (c.v * sh + c.vy * ch) * dt; c.h = wrapA(c.h + c.r * dt);
+  c.wf = (c.wf || 0) + c.v / 0.3 * dt; c.wr = (c.wr || 0) + (kick && X < 0 ? 0 : (c.v + (sliding ? 5 * Math.max(0, fx) / Fr : 0)) / 0.3) * dt;   // (the wheels turning: locked on the handbrake, spinning under power)
   c.smoke = clamp((Math.abs(ar) - 0.12) * 2.4, 0, 1) * clamp(V / 8, 0, 1) * clamp(fx / (Fr * 0.5), 0.25, 1);
 }
 // The quickest it can go round here: sideways, tires hold about two thirds of what they do gripping, and braking for the next bend
@@ -129,3 +136,236 @@ function dcSpeed(c, k = 1) {
   for (let d = 0; d < 90; d += 6) { const q = Math.abs(dcRead(P.kap, c.u + d, P)); if (q > 0.004) v = Math.min(v, Math.sqrt(mg * (Math.abs(dcRead(P.ang, c.u + d, P)) > 0.15 ? DC_HOLD : 0.85) / q + 2 * c.mu * 5 * d)); }
   return v;
 }
+
+// ---- The judges. Each painted zone is marked out of 100 for each driver, and a run's mark is the zones together, by length.
+// Leading: angle and line. Chasing: angle, line and how close you stay. (Weights: angle, line, closeness)
+const DJ_WEIGHT = {lead: [0.6, 0.4, 0], chase: [0.35, 0.2, 0.45]};
+const DJ_ANG = [0.12, 0.60], DJ_NEAR = [9, 30];   // angle: nothing at 7 degrees, full marks at 34. Closeness (m, middle to middle): full at 9, none at 30
+const DJ_HIT = 6, DB_TIE = 1.5;                   // marks lost for running into the other car; closer than this in all and it is One More Time
+const djNew = role => ({role, z: driftZones().map(() => ({t: 0, a: 0, l: 0, c: 0, spun: false})), hits: 0, spins: 0, k: -1, live: 0, spun: false, near: 0});
+// One step for one driver. m: {u, o, ang, V, h, x, y}, gap: meters behind the one it chases, other: the other car's m, was: the other's marks
+function djStep(J, m, gap, other, was, dt) {
+  const Z = driftZones(), k = Z.findIndex(z => m.u >= z.u0 && m.u <= z.u1), a = Math.abs(m.ang);
+  if (a > 1.6 && m.V > 2) { if (!J.spun) { J.spun = true; J.spins++; if (k >= 0) J.z[k].spun = true; } } else if (a < 0.8) J.spun = false;
+  J.k = k; J.live = 0;
+  if (k < 0) return;
+  const z = Z[k], q = J.z[k], side = z.side, W = RACEWAYS.drift.rw, off = Math.abs(m.o) > W + 0.8;
+  q.t += dt;
+  const ang = side * m.ang, on = !off && m.V > 5 && ang > DJ_ANG[0] && ang < 1.5;
+  let A = on ? clamp((ang - DJ_ANG[0]) / (DJ_ANG[1] - DJ_ANG[0]), 0, 1) : 0;
+  // The line is judged at the tail: it should hang out over the dashed yellow line on the outside of the bend
+  const p = rwBuild(RACEWAYS.drift).at(m.u), tx = m.x - Math.cos(m.h) * 2.1, ty = m.y - Math.sin(m.h) * 2.1, out = -side * ((tx - p.x) * -p.dy + (ty - p.y) * p.dx);
+  let B = on ? clamp((out + 1.5) / 5, 0, 1) * clamp((W + 1.6 - out) / 1, 0, 1) : 0;
+  // (leading at a crawl is not leading: marks fade below about two thirds of a proper pace)
+  if (J.role === 'lead' && on) { const k = clamp((m.V / dcSpeed({u: m.u, mu: 0.85}) - 0.4) / 0.25, 0, 1); A *= k; B *= k; }
+  let C = 0;
+  if (J.role === 'chase') {
+    // (a leader who has spun or stopped leaves nobody to follow: the chaser is not marked down for it)
+    const lost = was.spun || other.V < 5 || Math.abs(other.o) > W + 3;
+    const d = Math.hypot(m.x - other.x, m.y - other.y);
+    J.near = d;
+    C = !on ? 0 : lost ? 0.75 : gap < -1.5 ? 0 : clamp((DJ_NEAR[1] - d) / (DJ_NEAR[1] - DJ_NEAR[0]), 0, 1);
+  }
+  q.a += A * dt; q.l += B * dt; q.c += C * dt;
+  const w = DJ_WEIGHT[J.role]; J.live = Math.round(100 * (A * w[0] + B * w[1] + C * w[2]));
+}
+// A run's marks: {ang, line, near (each 0-1), pts (0-100)}. A zone you spun in is worth half, one you never reached nothing
+function djMarks(J) {
+  const Z = driftZones(), w = DJ_WEIGHT[J.role]; let L = 0, a = 0, l = 0, c = 0;
+  Z.forEach((z, k) => { const q = J.z[k], n = z.u1 - z.u0, f = q.spun ? 0.5 : 1; L += n; if (q.t > 0.2) { a += q.a / q.t * n * f; l += q.l / q.t * n * f; c += q.c / q.t * n * f; } });
+  a /= L; l /= L; c /= L;
+  return {ang: a, line: l, near: c, hits: J.hits, spins: J.spins, pts: Math.max(0, 100 * (a * w[0] + l * w[1] + c * w[2]) - J.hits * DJ_HIT)};
+}
+// What the judges say about your run: the weakest thing in it, if anything stands out
+function djSay(q, role) {
+  if (q.spins) return q.spins > 1 ? 'You spun more than once. Ease off the wheel sooner: let go of the key and the car straightens itself.' : 'The spin cost you half that zone. Let go of the wheel before the tail gets away.';
+  if (q.hits) return 'You hit them. Close is good. Touching is not.';
+  const bits = [[q.ang, 'More angle: a tug on the e-brake ({k:ebrake}) as you turn in, then keep your foot in it.'], [q.line, 'Let it run wide: we want your tail over the yellow line.']];
+  if (role === 'chase') bits.push([q.near, 'Get closer. Start your slide when they do and stay on their door.']);
+  bits.sort((x, y) => x[0] - y[0]);
+  return bits[0][0] > 0.72 ? 'That was lovely. Nothing to add.' : bits[0][1];
+}
+
+// ---- The battle. RX.db while one is on: run 0 (you lead) and 1 (you chase), then the result, or one more of each
+const DB_LANE = 1.6, DB_START = [-7, -16];   // where the two cars line up: meters across, and before the line (lead, chaser)
+const DB_CARS = ['ae86', 's13', 'miata90', 'fc88', 'fd93', 'supra3', 'supra4', 'fox87', 'mustang03', 'camaro86', 'z3290'];
+// Your rival: a named one (the series' cast) or anybody with a rear-drive car
+function dbRival(ev) {
+  const w = (ev.cast || ev.series.cast || [])[0], pool = ROSTER.filter(r => CARS[r.body] && DB_CARS.includes(r.body));
+  const r = w ? ROSTER.find(q => q.body === w.body) : pool[Math.floor(Math.random() * pool.length)], paints = PAINTS.filter(q => q[1]);
+  const skill = clamp(ev.skill ?? ev.series.skill, 0.05, 0.98), C = CARS[r.body];
+  // (a drift car: more power than it left the factory with, and the better drivers on better tires)
+  const c = dcCar(r.body, {skill, P: Math.max(r.hp * 746, C.mass * 165), mu: (0.82 + 0.08 * skill) * (ev.rain ? isSnowEv(ev) ? 0.42 : 0.74 : 1)});
+  return {name: w ? w.name : DRIVERS[Math.floor(Math.random() * DRIVERS.length)], cast: w ? w.key : null, r, skill, body: r.body, paint: w ? w.paint || r.paint : paints[Math.floor(Math.random() * paints.length)][1], kg: C.mass,
+    u: 0, v: 0, lat: 0, hit: 0, fin: null, react: 0, dc: c};
+}
+// A driver who is still learning drops it now and then: a stretch of a zone where the car grips up and has to be thrown
+// in again (more and longer ones with less skill)
+function dbLapses(skill) {
+  const out = [];
+  for (const z of driftZones()) { const n = z.u1 - z.u0; if (Math.random() < (1 - skill) * 1.5) { const len = n * (1 - skill) * (0.35 + Math.random() * 0.55), at = z.u0 + Math.random() * (n - len); out.push([at, at + len]); } }
+  return out;
+}
+const dbPlayer = () => { const l = rwLook(S.x, S.y, RACEWAYS.drift), V = Math.hypot(S.v, S.vy); return {u: l.u, o: l.g ? l.o : 99, ang: V > 1.5 ? -Math.atan2(S.vy, S.v) : 0, V, h: S.h, x: S.x, y: S.y}; };
+const dbCar = c => ({u: c.u, o: c.o, ang: c.ang, V: Math.hypot(c.v, c.vy), h: c.h, x: c.x, y: c.y});
+// From startEvent: the rival, the rules, and the first run
+function dbStart(ev) {
+  const ai = dbRival(ev);
+  RX.ais = [ai]; RX.cps = []; RX.kappa = null; RX.laps = 1;
+  RX.db = {run: 0, round: 1, marks: [], ai, J: null};
+  dbLineUp();
+  const who = `<b>${ai.name}</b>, in ${ai.cast ? 'their' : 'a'} ${ai.r.year} ${ai.r.name}`;
+  showOverlay(ev.name, `${ev.series.id === 'ttbattle' ? '' : fuelWarn(rwBuild(RACEWAYS.drift).len * 2)}<p>A tandem battle against ${who}: one lap with you in front, then one with you chasing. The higher marks over both runs win.</p>${ev.say ? ev.say(ai) : ''}
+    <p>The judges mark every <b>painted zone</b>:</p><ul style="margin:4px 0 10px 18px"><li><b>Angle.</b> How sideways you are. Full marks from about 35 degrees.</li><li><b>Line.</b> Your tail out over the dashed yellow line.</li><li><b>Closeness,</b> when you chase: right on their door, sliding when they slide. Hitting them costs ${DJ_HIT} marks.</li></ul>
+    <p>A spin halves that zone. It is marks that count, not time.</p>
+    <p class="keys">Clutch in, first gear, and go on green. {k:ebrake} is the e-brake: a quick tug as you turn in throws the tail out, then keep your foot in it and let go of the wheel to catch it. Esc or Backspace pauses.</p>`, 'Line up', dbGo);
+}
+// Both cars to the line, in the order of this run
+function dbLineUp() {
+  const D = RX.db, lead = D.run === 0, L = rwBuild(RACEWAYS.drift).len, [a, b] = lead ? DB_START : [DB_START[1], DB_START[0]], sp = roadside(L + a, -DB_LANE), sk = D.ai.skill;
+  RX.grid = {x: sp.x, y: sp.y, h: Math.atan2(sp.dy, sp.dx)};
+  Object.assign(S, {x: sp.x, y: sp.y, h: RX.grid.h, v: 0, vy: 0, r: 0, ww: 0, hand: false, handPull: false, grinding: false, gear: 0});
+  if (!S.dead && !S.engineOn && S.fuel > 0) { S.engineOn = true; S.rpm = CFG.idle; }
+  camS = null; THR_HOLD = null; CLU_HOLD = null;
+  dcPlace(D.ai.dc, L + b, DB_LANE); D.ai.dc.u = L + b;
+  Object.assign(D, {me: a, them: b, meU: L + a, themU: L + b, lead, J: {me: djNew(lead ? 'lead' : 'chase'), ai: djNew(lead ? 'chase' : 'lead')}, lapses: dbLapses(sk), end: driftZones().at(-1).u1 + 8, wait: 0});
+  Object.assign(D.ai, {u: b, v: 0, lat: DB_LANE, hit: 0});
+  RX.prog = a; RX.t = -3.6; RX.jump = 0; RX.armed = false; RX.hits = 0; RX.hitBy = null; RX.uiAt = -9;
+  $('checkT').textContent = `${RX.ev.name}: ${lead ? 'you lead' : 'you chase'}`; dbList();
+}
+function dbGo() { $('overlay').hidden = true; dbLineUp(); RX.armed = true; }
+const dbUnwrap = (d, len) => d > len / 2 ? d - len : d < -len / 2 ? d + len : d;
+// Every frame of a run (from eventTick)
+function dbTick(dt) {
+  const D = RX.db, ai = D.ai, c = ai.dc, len = dcPlan().len;
+  RX.t += dt;
+  if (RX.t < 0) bigMsg(String(Math.ceil(-RX.t)), '#e2552f'); else if (RX.t < 1) bigMsg('GO!', '#95c46e'); else bigMsg('');
+  if (RX.t < 0) { Object.assign(S, {x: RX.grid.x, y: RX.grid.y, h: RX.grid.h, v: 0, vy: 0, r: 0, ww: 0}); if (RX.t - RX.uiAt > 0.2) { RX.uiAt = RX.t; dbList(); } return; }
+  if (RX.fuel0 === undefined) RX.fuel0 = S.fuelUsed;
+  // Where you both are: meters round from the line, counting on through the lap
+  const me = dbPlayer();
+  if (me.o !== 99) { D.me += dbUnwrap(me.u - D.meU, len); D.meU = me.u; }
+  dbHelp(dt, me);
+  const n = Math.max(1, Math.ceil(dt / (1 / 120)));
+  if (RX.t > 0.25) for (let i = 0; i < n; i++) dcStep(c, dt / n, dbWant(D, me));
+  D.them += dbUnwrap(c.u - D.themU, len); D.themU = c.u;
+  Object.assign(ai, {u: D.them, v: Math.hypot(c.v, c.vy), lat: c.o}); RX.prog = D.me;
+  ai.hit = Math.max(0, ai.hit - dt);
+  dbContact(D);
+  dbSmoke(c, dt);
+  const it = dbCar(c), gap = D.lead ? D.me - D.them : D.them - D.me;   // (how far the chaser is behind)
+  if (D.me < D.end) djStep(D.J.me, dbPlayer(), gap, it, D.J.ai, dt);
+  if (D.them < D.end) djStep(D.J.ai, it, gap, me, D.J.me, dt);
+  if (RX.t - RX.uiAt > 0.2) { RX.uiAt = RX.t; dbList(); }
+  // Over when both are through the last zone, or a while after the first of them is, or after two and a half minutes
+  const a = D.me >= D.end, b = D.them >= D.end;
+  if (a || b) D.wait += dt;
+  if ((a && b && D.wait > 1) || D.wait > 9 || RX.t > 150) dbRunOver();
+}
+// What the rival wants to do now: lead at a pace you can follow, or chase as close as they dare
+// (well under the pace a slide needs, they straighten up and drive: a car thrown sideways that slowly only falls off the line)
+function dbWant(D, me) { const w = dbPlan(D, me), k = w.v / Math.max(5, dcSpeed(D.ai.dc)); w.angK *= clamp((k - 0.6) / 0.2, 0, 1); return w; }
+function dbPlan(D, me) {
+  const c = D.ai.dc, sk = D.ai.skill, V = Math.hypot(c.v, c.vy), own = dcSpeed(c), u = c.u + V * 0.22;
+  const w = {v: own, angK: (0.62 + 0.42 * sk) * (D.lapses.some(q => u > q[0] && u < q[1]) ? 0 : 1), line: 0.45 + 0.55 * sk, o: 0};
+  if (D.them > D.end + 25) { w.v = Math.min(w.v, 9); w.angK = 0; w.line = 0.5; return w; }
+  if (!D.lead) {   // leading you: they ease off if you drop back, so there is always somebody to chase
+    w.v = Math.min(own, 24) * clamp(1 - (D.them - D.me - 12) * 0.022, 0.5, 1);
+    return w;
+  }
+  const gap = D.me - D.them, want = 7 + (1 - sk) * 11;
+  if (gap > -4 && gap < 34 && (me.V < 6 || Math.abs(me.ang) > 1.3)) {   // you have spun or stopped: round you, on the side with room
+    w.angK = 0; w.line = 0; w.o = me.o > 0 ? -4.4 : 4.4; w.v = Math.min(own, 9); return w;
+  }
+  if (gap > 0) w.v = Math.min(own * 1.06, Math.max(3, me.V + (gap - want) * 0.7)); else w.v = Math.min(own, 24);
+  if (gap > 0 && gap < 5.2) w.v = Math.min(w.v, Math.max(2, me.V - 2.5));
+  return w;
+}
+// You and the rival touching: the racers' own contact (aiHitPlayer), which thinks in meters along and across the road, with the
+// rival's real speed and direction put in and taken out again
+function dbContact(D) {
+  const ai = D.ai, c = ai.dc, k = c.h + Math.atan2(c.vy, Math.abs(c.v) > 0.5 ? c.v : 0.5), tx = Math.cos(k), ty = Math.sin(k), V = Math.hypot(c.v, c.vy), u0 = ai.u, l0 = ai.lat, h0 = ai.hit;
+  Object.assign(ai, {v: V, lv: 0, yaw: 0, hz: 0});
+  aiHitPlayer(ai, {x: c.x, y: c.y, h: c.h, dx: tx, dy: ty});
+  const du = ai.u - u0, dl = ai.lat - l0;
+  if (!du && !dl) return;
+  c.x += tx * du - ty * dl; c.y += ty * du + tx * dl; ai.u = u0; ai.lat = l0;
+  const wx = tx * ai.v - ty * ai.lv, wy = ty * ai.v + tx * ai.lv, ch = Math.cos(c.h), sh = Math.sin(c.h);
+  c.v = wx * ch + wy * sh; c.vy = -wx * sh + wy * ch; c.r = clamp(c.r + ai.yaw * 2.5, -3, 3);
+  // Whoever was behind is to blame, unless the one in front had all but stopped
+  if (ai.hit === 0.5 && h0 <= 0) { const J = D.J, lead = D.lead ? Math.hypot(S.v, S.vy) : V, chase = D.lead ? 'ai' : 'me', front = D.lead ? 'me' : 'ai'; if (lead < 6) { if (!J[front].spins) J[front].hits++; } else J[chase].hits++; }
+}
+// Smoke off the rival's rear tires
+function dbSmoke(c, dt) {
+  if (c.smoke < 0.15 || TYRE_SMOKE.length > 170) return;
+  const sh = CARS[c.body].shape || {}, ax = sh.axles && sh.axles.length ? Math.min(...sh.axles) : -1.25, tr = sh.track || 0.75, ch = Math.cos(c.h), s = Math.sin(c.h);
+  for (const v of [-tr, tr]) if (Math.random() < c.smoke * dt * 26) TYRE_SMOKE.push({x: c.x + ch * ax - s * v, y: c.y + s * ax + ch * v, z: 0.35, vx: (Math.random() - 0.5) * 2 - ch, vy: (Math.random() - 0.5) * 2 - s, vz: 1 + Math.random() * 1.2, age: 0});
+}
+const dbPose = c => { const k = c.h + (Math.hypot(c.v, c.vy) > 0.8 ? Math.atan2(c.vy, c.v) : 0); return {x: c.x, y: c.y, h: c.h, dx: Math.cos(k), dy: Math.sin(k)}; };
+// The rival has a steadying hand (DC_HELP), so in a battle you have a smaller one: past about 30 degrees, the car swings round
+// further only slowly, so a slide on the keyboard can be caught before it is a spin. It never holds an angle for you
+const DB_CATCH = 7;
+function dbHelp(dt, me) {
+  if (me.V < 6 || Math.abs(me.o) > RACEWAYS.drift.rw + 2 || Math.abs(me.ang) < 0.5 || Math.abs(me.ang) > 1.5) return;
+  const w = Math.sign(me.ang), over = w * (S.r - me.V * dcRead(dcPlan().kap, me.u, dcPlan()));   // (turning faster than the road does, tail first)
+  if (over > 0) S.r -= w * over * Math.min(1, dt * DB_CATCH * clamp((Math.abs(me.ang) - 0.5) / 0.3, 0, 1));
+}
+// The rival's wheels as they really are (from wheelTurns, 150): the fronts turned into the slide, the rears spinning
+function dbWheels(x, y) {
+  const c = RX && RX.db && EVT !== null && RX.db.ai.dc;
+  if (!c || Math.abs(c.x - x) > 0.05 || Math.abs(c.y - y) > 0.05) return null;
+  return [(c.wf || 0) % 6283.2, (c.wr || 0) % 6283.2, clamp(c.st, -0.6, 0.6)];
+}
+// The list at the side: the marks so far
+function dbList() {
+  const D = RX.db, m = djMarks(D.J.me), t = djMarks(D.J.ai), z = Math.max(D.J.me.k, 0) + 1, tot = driftZones().length;
+  const done = D.marks.filter(q => q.round === D.round).map(q => `<li class="done"><span class="m">✓</span><span>${q.lead ? 'You led' : 'You chased'}: ${q.me.pts.toFixed(0)} to ${q.ai.pts.toFixed(0)}</span></li>`).join('');
+  $('checkList').innerHTML = `<li class="now"><span class="m">▸</span><span>${D.lead ? `Lead. ${D.ai.name} is behind you` : `Chase ${D.ai.name}. Stay close`}</span></li>${done}
+    <li><span class="m">·</span><span>Zone ${z} of ${tot}</span></li><li><span class="m">·</span><span>This run: you <b>${m.pts.toFixed(0)}</b>, ${D.ai.name} <b>${t.pts.toFixed(0)}</b></span></li>`;
+}
+// Top center, in place of the free drive's score (from driftHud): what the judges make of you at this moment
+function dbHud(el) {
+  const D = RX.db, on = RX.armed && RX.t > 1 && !PAUSED && $('overlay').hidden && !S.finished;
+  if (el.hidden === on) el.hidden = !on;
+  if (!on) return;
+  const J = D.J.me, V = Math.hypot(S.v, S.vy), a = V > 2 ? Math.abs(Math.atan2(S.vy, S.v)) * 57.3 : 0, gap = Math.abs(D.me - D.them);
+  const now = J.k >= 0 ? `<div class="dr-now zone">${J.live}</div>` : '<div class="dr-now msg">Next zone ahead</div>';
+  const html = `${now}<div class="dr-sub">${Math.round(Math.min(a, 90))}°${D.lead ? '' : ` · ${D.me > D.them ? 'you passed them' : `${gap.toFixed(0)} m behind`}`}</div><div class="dr-lap">${D.lead ? 'You lead' : 'You chase'}</div>`;
+  if (D.html !== html) { D.html = html; el.innerHTML = html; }
+}
+const dbPct = v => Math.round(v * 100);
+function dbTable(rows) {
+  const cell = 'style="text-align:right"';
+  return `<table class="cr-table" style="margin-bottom:10px"><tr><td></td><td ${cell}>Angle</td><td ${cell}>Line</td><td ${cell}>Close</td><td ${cell}>Marks</td></tr>${rows.map(([name, q, role, mine]) =>
+    `<tr${mine ? ' style="color:var(--accent)"' : ''}><td>${name} <small>${role}</small></td><td ${cell}>${dbPct(q.ang)}</td><td ${cell}>${dbPct(q.line)}</td><td ${cell}>${role === 'chase' ? dbPct(q.near) : ''}</td><td ${cell}><b>${q.pts.toFixed(1)}</b></td></tr>`).join('')}</table>`;
+}
+const dbRows = (q, ai) => [['You', q.me, q.lead ? 'lead' : 'chase', true], [ai.name, q.ai, q.lead ? 'chase' : 'lead', false]];
+// A run is over: the marks, then the next run, one more time, or the result
+function dbRunOver() {
+  const D = RX.db, q = {round: D.round, lead: D.lead, me: djMarks(D.J.me), ai: djMarks(D.J.ai)};
+  D.marks.push(q); bigMsg(''); RX.armed = false;
+  const say = `<p><b>The judges:</b> <i>"${djSay(q.me, q.lead ? 'lead' : 'chase')}"</i></p>`;
+  if (D.run === 0) { D.run = 1; dbLineUp(); return showOverlay('Run 1 of 2', `${dbTable(dbRows(q, D.ai))}${say}<p>Now you swap: ${D.ai.name} leads and you chase. Start your slides when they do.</p>`, 'Line up', dbGo); }
+  const R = D.marks.filter(m => m.round === D.round), me = R.reduce((s, m) => s + m.me.pts, 0) / 2, it = R.reduce((s, m) => s + m.ai.pts, 0) / 2;
+  if (Math.abs(me - it) < DB_TIE && D.round < 2) {
+    D.run = 0; D.round++; dbLineUp();
+    return showOverlay('One more time!', `${dbTable(R.flatMap(m => dbRows(m, D.ai)))}<p>${me.toFixed(1)} to ${it.toFixed(1)}: too close to call. The judges want to see both runs again.</p>`, 'Line up', dbGo);
+  }
+  dbFinish(me >= it, me, it, R, say);
+}
+// The result, through whichever finish this event has (Test Track, career, story). Those go by finishing times, so the
+// winner is given the earlier one, and their table of times is replaced with the marks
+function dbFinish(win, me, it, R, say) {
+  const D = RX.db, ev = RX.ev, ai = D.ai;
+  RX.t = Math.max(RX.t, 1); RX.jump = 0; RX.pen = 0; ai.fin = RX.t + (win ? 1 : -1);
+  if (ev.s3) dbStoryFinish(win); else if (ev.ttStreet) finishStreetRun(); else finishEvent();
+  const t = $('ovB').querySelector('.cr-table');
+  if (t) t.outerHTML = `<p style="font-size:20px"><b>${me.toFixed(1)}</b> to ${it.toFixed(1)}</p>${dbTable(R.flatMap(m => dbRows(m, ai)))}${say}`;
+  $('ovT').textContent = win ? `You beat ${ai.name}!` : `${ai.name} takes it`;
+}
+
+// ---- On the Test Track: its own mode in the garage, against somebody of the level you pick
+const DB_LEVELS = [0.15, 0.5, 0.9];
+let TT_RIVAL = 0;
+const dbTestEvent = () => ({id: 'ttbattle', drift: true, ttStreet: true, map: 'drift', laps: 1, prize: 0, rain: TT_RAIN ? 1 : 0, snow: TT_SNOW, tod: TT_TIME, name: 'Drift battle', skill: DB_LEVELS[TT_RIVAL], series: {id: 'ttbattle', name: 'Test Track', skill: 0.5}});
+$('battlePick').addEventListener('click', e => { const b = e.target.closest('[data-rival]'); if (b) { TT_RIVAL = Number(b.dataset.rival); document.querySelectorAll('#battlePick [data-rival]').forEach(x => x.classList.toggle('on', x === b)); } });
