@@ -493,15 +493,15 @@ function policeMini(x0, y0, size, k) {
   const f = performance.now() % 500 < 250;
   for (const u of COP.units) dot(u, 4, u.mode === 'leave' ? '#7fa4ff' : f ? '#ff4038' : '#4a78ff');
 }
-// The panel beside the minimap: the heat, and how close you are to losing them or being caught; and how it ended, big
+// The panel beside the minimap (level with its foot, clear of the messages at the top): the heat, and how close you are to losing them or being caught; and how it ended, big
 function policeHud(dt) {
   if (COP.s !== S) return;
-  const {x0} = mapBox(200, 0.22), tc = touchOn(), w = tc ? 132 : 186, x = x0 - w - 8, y = tc && SM3.on ? 76 : 12, watch = !COP.on && COP.sus > 0.04;
+  const {x0, size} = mapBox(200, 0.22), tc = touchOn(), w = tc ? 132 : 186, x = x0 - w - 8 - (tc && SM3.on && SP ? 208 : 0), y = tc ? 12 : 12 + size - 48, watch = !COP.on && COP.sus > 0.04;
   ctx.save();
   if (COP.on || watch) {
     const p = watch ? COP.sus : COP.bust > 0.02 ? COP.bust : COP.lost / copNeed();
-    const [t, col] = watch ? ['Slow down', '#ffc94a'] : COP.bust > 0.02 ? ['Being pulled over', '#ff6a50'] : COP.lost > 0.3 ? ['Stay out of sight', '#8fd08a'] : ['Lose them', '#f4efe4'];
-    ctx.fillStyle = 'rgba(12,14,16,0.78)'; ctx.fillRect(x, y, w, 48);
+    const [t, col] = watch ? ['Slow down', '#ffc94a'] : COP.bust > 0.02 ? ['Pulled over', '#ff6a50'] : COP.lost > 0.3 ? ['Stay hidden', '#8fd08a'] : ['Lose them', '#f4efe4'];
+    ctx.fillStyle = `rgba(12,14,16,${tc ? 0.94 : 0.78})`; ctx.fillRect(x, y, w, 48);   // (on a phone in the story it covers the goal card for the moment)
     ctx.textAlign = 'left'; ctx.font = `700 ${tc ? 12 : 14}px system-ui, sans-serif`; ctx.fillStyle = col; ctx.fillText(t, x + 9, y + 19);
     if (COP.on) { const f = performance.now() % 500 < 250, n = copLevel(); for (let i = 0; i < 5; i++) { ctx.fillStyle = i < n ? ((i % 2 === 0) === f ? '#ff4a40' : '#4f7dff') : 'rgba(255,255,255,0.16)'; ctx.fillRect(x + w - 9 - (5 - i) * (tc ? 7 : 9), y + 9, tc ? 5 : 7, 11); } }
     ctx.fillStyle = 'rgba(255,255,255,0.16)'; ctx.fillRect(x + 9, y + 31, w - 18, 6);
@@ -540,6 +540,6 @@ function copSound() {   // (from updateAudio, every frame)
     const s = V.ph < 0.45 ? 1 - Math.exp(-V.ph / 0.45 * 2.6) : Math.exp(-(V.ph - 0.45) / 0.55 * 2.6), f = (560 + 860 * s) * 343 / (343 + V.vr);
     V.o.frequency.setTargetAtTime(f, now, 0.02); V.o2.frequency.setTargetAtTime(f * 1.003, now, 0.02);
     V.lp.frequency.setTargetAtTime(clamp(5200 - d * 14, 700, 3600) * (VIEW === 'cockpit' ? 0.6 : 1), now, 0.1);
-    V.g.gain.setTargetAtTime(clamp(11 / Math.max(d, 7), 0.02, 1) * 0.05 * (VIEW === 'cockpit' ? 0.6 : 1) * (i ? 0.7 : 1), now, 0.06);
+    V.g.gain.setTargetAtTime(clamp(11 / Math.max(d, 7), 0.02, 1) * 0.034 * (VIEW === 'cockpit' ? 0.6 : 1) * (i ? 0.7 : 1), now, 0.06);
   });
 }
