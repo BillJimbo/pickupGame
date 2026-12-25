@@ -190,10 +190,12 @@ function djSay(q, role) {
 const DB_LANE = 1.6, DB_START = [-7, -16];   // where the two cars line up: meters across, and before the line (lead, chaser)
 const DB_CARS = ['ae86', 's13', 'miata90', 'fc88', 'fd93', 'supra3', 'supra4', 'fox87', 'mustang03', 'camaro86', 'z3290'];
 // Your rival: a named one (the series' cast) or anybody with a rear-drive car
+// (lose the same battle a few times running and they go a little easier on you, until you win it)
+const dbEase = ev => { const rec = CAREER && CAREER_CAR && (CAREER.events || {})[ev.id]; return Math.min(0.24, 0.06 * ((rec && rec.dbMiss) || 0)); };
 function dbRival(ev) {
   const w = (ev.cast || ev.series.cast || [])[0], pool = ROSTER.filter(r => CARS[r.body] && DB_CARS.includes(r.body));
   const r = w ? ROSTER.find(q => q.body === w.body) : pool[Math.floor(Math.random() * pool.length)], paints = PAINTS.filter(q => q[1]);
-  const skill = clamp(ev.skill ?? ev.series.skill, 0.05, 0.98), C = CARS[r.body];
+  const skill = clamp((ev.skill ?? ev.series.skill) - dbEase(ev), 0.05, 0.98), C = CARS[r.body];
   // (a drift car: more power than it left the factory with, and the better drivers on better tires)
   const c = dcCar(r.body, {skill, P: Math.max(r.hp * 746, C.mass * 165), mu: (0.82 + 0.08 * skill) * (ev.rain ? isSnowEv(ev) ? 0.42 : 0.74 : 1)});
   return {name: w ? w.name : DRIVERS[Math.floor(Math.random() * DRIVERS.length)], cast: w ? w.key : null, r, skill, body: r.body, paint: w ? w.paint || r.paint : paints[Math.floor(Math.random() * paints.length)][1], kg: C.mass,
@@ -229,7 +231,7 @@ function dbLineUp() {
   camS = null; THR_HOLD = null; CLU_HOLD = null;
   dcPlace(D.ai.dc, L + b, DB_LANE); D.ai.dc.u = L + b;
   Object.assign(D, {me: a, them: b, meU: L + a, themU: L + b, lead, J: {me: djNew(lead ? 'lead' : 'chase'), ai: djNew(lead ? 'chase' : 'lead')}, lapses: dbLapses(sk), end: driftZones().at(-1).u1 + 8, wait: 0});
-  Object.assign(D.ai, {u: b, v: 0, lat: DB_LANE, hit: 0});
+  Object.assign(D.ai, {u: b, v: 0, lat: DB_LANE, hit: 0, side: undefined});
   RX.prog = a; RX.t = -3.6; RX.jump = 0; RX.armed = false; RX.hits = 0; RX.hitBy = null; RX.uiAt = -9;
   $('checkT').textContent = `${RX.ev.name}: ${lead ? 'you lead' : 'you chase'}`; dbList();
 }
@@ -256,6 +258,7 @@ function dbTick(dt) {
   const it = dbCar(c), gap = D.lead ? D.me - D.them : D.them - D.me;   // (how far the chaser is behind)
   if (D.me < D.end) djStep(D.J.me, dbPlayer(), gap, it, D.J.ai, dt);
   if (D.them < D.end) djStep(D.J.ai, it, gap, me, D.J.me, dt);
+  if (RX.ev.s3) s3RaceChat(dt);   // (the regulars talk, in the story)
   if (RX.t - RX.uiAt > 0.2) { RX.uiAt = RX.t; dbList(); }
   // Over when both are through the last zone, or a while after the first of them is, or after two and a half minutes
   const a = D.me >= D.end, b = D.them >= D.end;
@@ -358,7 +361,9 @@ function dbRunOver() {
 function dbFinish(win, me, it, R, say) {
   const D = RX.db, ev = RX.ev, ai = D.ai;
   RX.t = Math.max(RX.t, 1); RX.jump = 0; RX.pen = 0; ai.fin = RX.t + (win ? 1 : -1);
-  if (ev.s3) dbStoryFinish(win); else if (ev.ttStreet) finishStreetRun(); else finishEvent();
+  if (ev.s3) dbStoryFinish(); else if (ev.ttStreet) finishStreetRun(); else finishEvent();
+  const rec = CAREER && !ev.ttStreet && (CAREER.events || {})[ev.id];
+  if (rec) { rec.dbMiss = win ? 0 : (rec.dbMiss || 0) + 1; careerSave(); }
   const t = $('ovB').querySelector('.cr-table');
   if (t) t.outerHTML = `<p style="font-size:20px"><b>${me.toFixed(1)}</b> to ${it.toFixed(1)}</p>${dbTable(R.flatMap(m => dbRows(m, ai)))}${say}`;
   $('ovT').textContent = win ? `You beat ${ai.name}!` : `${ai.name} takes it`;
@@ -369,3 +374,17 @@ const DB_LEVELS = [0.15, 0.5, 0.9];
 let TT_RIVAL = 0;
 const dbTestEvent = () => ({id: 'ttbattle', drift: true, ttStreet: true, map: 'drift', laps: 1, prize: 0, rain: TT_RAIN ? 1 : 0, snow: TT_SNOW, tod: TT_TIME, name: 'Drift battle', skill: DB_LEVELS[TT_RIVAL], series: {id: 'ttbattle', name: 'Test Track', skill: 0.5}});
 $('battlePick').addEventListener('click', e => { const b = e.target.closest('[data-rival]'); if (b) { TT_RIVAL = Number(b.dataset.rival); document.querySelectorAll('#battlePick [data-rival]').forEach(x => x.classList.toggle('on', x === b)); } });
+
+// ---- In the career: a series of its own among the Special races, each rival better than the last. (400 has made its
+// list of events, and halved its prizes, by the time this loads: so the money here is what is paid, and both lists get it)
+const DB_SERIES = {id: 'driftb', cat: 'special', name: 'Smokehouse Drift Battles', skill: 0.5, pool: () => false, field: 1,
+  rule: 'Rear-wheel drive cars and trucks. Two runs against one rival, for the judges\' marks',
+  ok: (c, r) => dbCanEnter(r), why: 'Rear-wheel drive, on four wheels', reward: {cash: 3500},
+  events: [{id: 'db1', name: 'Open evening', skill: 0.15, prize: 600},
+           {id: 'db2', name: 'Two car lengths', skill: 0.35, prize: 900},
+           {id: 'db3', name: 'Slick when wet', skill: 0.5, prize: 1300, rain: 1},
+           {id: 'db4', name: 'Kit Calloway', skill: 0.72, prize: 2000, cast: [{key: 'kit', name: 'Kit Calloway', body: 's13', paint: '#5a1420'}]}
+  ].map(ev => Object.assign(ev, {map: 'drift', laps: 1, drift: true}))};
+function dbCanEnter(r) { const C = CARS[r.body]; return !!C && r.drive === 'RWD' && !C.horse && !C.trikeTips && !C.semi && !(C.shape && (C.shape.trike || C.shape.bike)); }
+SERIES.push(DB_SERIES);
+EVENTS.push(...DB_SERIES.events.map(ev => Object.assign({series: DB_SERIES}, ev)));

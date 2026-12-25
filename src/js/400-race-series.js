@@ -203,7 +203,7 @@ const mapLabelDry = ev => ev.map === 'strip' ? (ev.dist === HALF ? 'Drag strip, 
   : `${{circuit: 'Circuit', circuitR: 'Circuit, reversed', short: 'Club circuit', shortR: 'Club circuit, reversed', plot: 'Parking lot autocross', plotR: 'Parking lot autocross, reversed', dirt: 'Dirt scramble course', rally: 'Gravel rally stage', rallyR: 'Gravel rally stage, reversed', forest: 'Autumn forest stage', forestR: 'Autumn forest stage, reversed', notch: 'Old Notch Road, start to finish', notchR: 'Old Notch Road, finish to start', oval: 'Speedway oval', ovalR: 'Speedway oval, reversed', airfield: 'Airfield circuit', pass: 'Mountain pass', passR: 'Mountain pass, reversed', night: 'Midnight City', nightR: 'Midnight City, reversed', trail: 'Boulder Canyon rock trail'}[ev.map] || ((OFFROAD[ev.map] || RACEWAYS[ev.map] || {label: ev.map}).label)}, ${ev.laps} ${ev.laps === 1 ? 'lap' : 'laps'}`;
 // Prize shares for 1st, 2nd and 3rd. A drag race is one on one, so second there is just the loser: a small consolation.
 const PAY = [1, 0.5, 0.3];
-const payFor = (ev, place) => (ev.map === 'strip' ? [1, 0.15] : PAY)[place - 1] || 0;
+const payFor = (ev, place) => (ev.map === 'strip' || ev.drift ? [1, 0.15] : PAY)[place - 1] || 0;
 // Reputation. Level 0 until Gino writes you a recommendation (bronze or better on 6 deliveries, silver or better on 4,
 // or gold on 3; each job counts once, by its best time). That is level 1. Paid race finishes then earn reputation
 // points (more in the higher categories), and REP_LEVELS says how many points each further level needs.
