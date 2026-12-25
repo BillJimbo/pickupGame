@@ -93,7 +93,7 @@ defineCar('jeepcj7', {
   swaps: ['fox87', 'caprice85', 'ls1'],
   sound: ['v8', {lope: 0.34, pk1: [70, 11], rasp: 0.3, gain: 1.1}], esl: 'sbcY',
   suv: true,
-  cabin: {dash: 'metal', seat: 'bucket', seatCol: '#4a3a2c', ins: '#8a6a44', pat: 'stripe', rear: 'bench', floor: 'rubber', bare: true, doors: 2, tcase: true, grab: true, win: 'crank', wing: false, hb: 'pedal', wheel: 'three', knob: 'ball', radio: 'none', console: 'none', cage: true},
+  cabin: {dash: 'metal', seat: 'bucket', seatCol: '#4a3a2c', ins: '#8a6a44', pat: 'stripe', rear: 'bench', floor: 'rubber', bare: true, doors: 2, tcase: true, grab: true, win: 'crank', wing: false, hb: 'pedal', wheel: 'three', knob: 'ball', radio: 'none', console: 'none', cage: '#1c1c1e'},
   // Our own drawing: an upright grille's slots between two lamps, seen head on (not the brand's wordmark)
   badge: ['Jeep', '<rect x="5" y="10" width="30" height="20" rx="4" fill="#4a5a38" stroke="#d8d8d8" stroke-width="1.5"/><circle cx="10" cy="17" r="3" fill="#fff6d6"/><circle cx="30" cy="17" r="3" fill="#fff6d6"/><path d="M15.5 14v12M18.5 14v12M21.5 14v12M24.5 14v12" stroke="#15150f" stroke-width="1.8"/>']
 });

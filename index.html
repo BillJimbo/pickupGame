@@ -9422,7 +9422,7 @@ defineCar('jeepcj7', {
   swaps: ['fox87', 'caprice85', 'ls1'],
   sound: ['v8', {lope: 0.34, pk1: [70, 11], rasp: 0.3, gain: 1.1}], esl: 'sbcY',
   suv: true,
-  cabin: {dash: 'metal', seat: 'bucket', seatCol: '#4a3a2c', ins: '#8a6a44', pat: 'stripe', rear: 'bench', floor: 'rubber', bare: true, doors: 2, tcase: true, grab: true, win: 'crank', wing: false, hb: 'pedal', wheel: 'three', knob: 'ball', radio: 'none', console: 'none', cage: true},
+  cabin: {dash: 'metal', seat: 'bucket', seatCol: '#4a3a2c', ins: '#8a6a44', pat: 'stripe', rear: 'bench', floor: 'rubber', bare: true, doors: 2, tcase: true, grab: true, win: 'crank', wing: false, hb: 'pedal', wheel: 'three', knob: 'ball', radio: 'none', console: 'none', cage: '#1c1c1e'},
   // Our own drawing: an upright grille's slots between two lamps, seen head on (not the brand's wordmark)
   badge: ['Jeep', '<rect x="5" y="10" width="30" height="20" rx="4" fill="#4a5a38" stroke="#d8d8d8" stroke-width="1.5"/><circle cx="10" cy="17" r="3" fill="#fff6d6"/><circle cx="30" cy="17" r="3" fill="#fff6d6"/><path d="M15.5 14v12M18.5 14v12M21.5 14v12M24.5 14v12" stroke="#15150f" stroke-width="1.8"/>']
 });
@@ -9515,7 +9515,7 @@ defineCar('jkrubicon', {
   sound: ['v6', {lope: 0.05, rasp: 0.32, gain: 0.95}], esl: 'v6',
   autoBox: {gears: [3.59, 2.19, 1.41, 1.0, 0.83], rev: 3.16, fd: 4.1, name: 'five-speed automatic'},
   safety: 'abs tcs', suv: true, traffic: true, parked: true,
-  cabin: {seatCol: '#26272a', ins: '#34363a', pat: 'plain', rear: 'bench', doors: 2, tcase: true, grab: true, vents: 'round', wheel: 'bag3', hb: 'lever', knob: 'ball', radio: 'cd', cage: true, console: 'long', liner: '#2c2c2e'}
+  cabin: {seatCol: '#26272a', ins: '#34363a', pat: 'plain', rear: 'bench', doors: 2, tcase: true, grab: true, vents: 'round', wheel: 'bag3', hb: 'lever', knob: 'ball', radio: 'cd', cage: '#1c1c1e', console: 'long', liner: '#2c2c2e'}
 });
 K.finish('jkrubicon', [-1.77, 0.6, -0.735, 0.735, 1.19, 1.68]);
 }
@@ -12343,7 +12343,7 @@ defineCar('bronco21', {
     blurb: 'A 2021 Ford Bronco Badlands two-door: the old round-eyed face on a new frame, 33-inch tires, a removable roof, and a turbo four because that is the one with the seven-speed manual. Its first gear is slower than walking. Press {k:h} for four-wheel drive and again for low range.',
     dims: {len: 4.41, wid: 1.928, hgt: 1.865},
     shape: {track: 0.8255, tw: 0.135, axles: AX, hub: '#4a4c50', parts: K.parts},
-    ix: {dash: '#25272a', trim: '#33363a', hoodY: 0.64, wheel: 4, cluster: 'pod', upright: true, screen: true},
+    ix: {dash: '#25272a', trim: '#33363a', hoodY: 0.64, wheel: 4, cluster: 'pod', upright: true},
     smooth: {
       W, nose: [1.8, 1.89, 6], tail: [-1.95, -2.002, 9], bulge: 0.006, rb: 0.04, archProf: [PR, PF],
       zs: [[-2.002, 1.19], [0.56, 1.19], [0.68, 1.185], [1.89, 1.165]], zb: [[-2.002, 0.64], [-1.8, 0.6], [1.5, 0.56], [1.75, 0.66], [1.89, 0.78]],
@@ -12359,7 +12359,7 @@ defineCar('bronco21', {
   sound: ['twincam', {pk1: [120, 5], pk2: [360, 6], lope: 0.06, rasp: 0.4, sub: 0.12, tw: [2600, 5600], whistle: 0.9}],
   autoBox: {gears: [4.714, 2.997, 2.149, 1.769, 1.521, 1.275, 1.0, 0.853, 0.689, 0.636], rev: 4.885, name: 'ten-speed automatic'},
   safety: 'abs tcs', suv: true, traffic: true,
-  cabin: {seatCol: '#2c2f34', ins: '#4a4f56', pat: 'plain', rear: 'bench', doors: 2, radio: 'big', cluster: 'pod', grab: true, floor: 'rubber', hb: 'button', console: 'high', knob: 'sport', cage: true}
+  cabin: {seatCol: '#2c2f34', ins: '#4a4f56', pat: 'plain', rear: 'bench', doors: 2, radio: 'big', cluster: 'pod', grab: true, floor: 'rubber', hb: 'button', console: 'high', knob: 'sport', cage: '#1c1c1e'}
 });
 K.finish('bronco21', [-1.94, 0.62, -0.825, 0.825, 1.21, 1.725]);
 }
@@ -12990,7 +12990,7 @@ defineCar('raptor11', {
     blurb: 'A 2011 Ford F-150 SVT Raptor: a pickup made 18 centimeters wider, with 411 horsepower, 35-inch tires and shocks from a desert racer. Point it at something and keep your foot down. Press {k:h} for four-wheel drive and again for low range.',
     dims: {len: 5.61, wid: 2.192, hgt: 1.985},
     shape: {track: 0.9345, tw: 0.158, axles: AX, hub: '#3a3b3e', parts: K.parts},
-    ix: {dash: '#1c1c1e', trim: '#2b2b2e', hoodY: 0.62, wheel: 4, cluster: 'pod', upright: true, long: true, screen: true},
+    ix: {dash: '#1c1c1e', trim: '#2b2b2e', hoodY: 0.62, wheel: 4, cluster: 'pod', upright: true, long: true},
     smooth: {
       W, nose: [2.3, 2.45, 5], tail: [-2.87, -2.922, 9], bulge: 0.008, rb: 0.06, archProf: [PR, PF],
       wv: [[-2.922, 1], [-1.02, 1], [-0.94, 0.965], [1.02, 0.965], [1.1, 1], [2.45, 1]],
@@ -33995,9 +33995,9 @@ function ckBuild(K, paint) {
     const u = Math.max(back, E.u - 0.6); ckFace(rr, u, -wall, wall, fz, belt, ckT(paint, -0.2));
   }
   if (S.partition) { const u = E.u - 0.5; for (let k = 0; k <= 10; k++) { const v = -hw + 0.06 + k * (2 * hw - 0.12) / 10; ckTube(rr, [u, v, belt - 0.05], [u, v, top - 0.04], 0.006, '#1a1a1c', k % 2 ? lod : null); } for (let k = 0; k <= 5; k++) { const z = belt - 0.05 + k * (top - belt) / 5; ckTube(rr, [u, -hw + 0.06, z], [u, hw - 0.06, z], 0.006, '#1a1a1c', k % 2 ? lod : null); } ckFace(rr, u + 0.01, -hw + 0.06, hw - 0.06, fz + 0.25, belt - 0.05, '#262628'); }
-  // a roll cage: the main hoop behind the seats, the bars up the pillars and over the roof, a diagonal, door bars
+  // a roll cage (true: white; or its color, '#1c1c1e' for a factory padded one): the main hoop behind the seats, the bars up the pillars and over the roof, a diagonal, door bars
   if (S.cage) {
-    const cg = '#d8d8d4', r = 0.02, hu = E.u - 0.45, z1 = top - 0.04, w = hw - 0.08;
+    const cg = S.cage === true ? '#d8d8d4' : S.cage, r = 0.02, hu = E.u - 0.45, z1 = top - 0.04, w = hw - 0.08;
     ckTube(rr, [hu, -w, fz], [hu, -w, z1], r, cg); ckTube(rr, [hu, w, fz], [hu, w, z1], r, cg); ckTube(rr, [hu, -w, z1], [hu, w, z1], r, cg);
     ckTube(rr, [hu, -w, fz + 0.1], [hu, w, z1 - 0.05], r, cg); ckTube(rr, [hu, -w, belt - 0.1], [hu, w, belt - 0.1], r, cg, lod);
     for (const s of [-1, 1]) { ckTube(rr, [hu, s * w, z1], [rf - 0.03, s * w, z1], r, cg); ckTube(rr, [rf - 0.03, s * w, z1], [ws - 0.35, s * (w - 0.02), belt - 0.1], r, cg); ckTube(rr, [hu, s * w, fz + 0.15], [ws - 0.4, s * w, belt - 0.05], r, cg); ckTube(rr, [hu, s * w, belt - 0.05], [ws - 0.4, s * w, fz + 0.15], r, cg, lod); ckTube(rr, [hu, s * w, z1], [back + 0.3, s * w, fz + 0.2], r, cg); }
@@ -35009,7 +35009,7 @@ function scRearArea(M, K) {
   if (S.extinguisher) { M.tube([[E.u - 0.06, 0.03, fz + 0.12], [E.u + 0.2, 0.03, fz + 0.12]], 0.045, scM('#c4161c', 'paint'), {seg: 16}); M.box(E.u + 0.22, E.u + 0.27, 0.015, 0.045, fz + 0.1, fz + 0.15, c.black, 0.008); for (const u of [E.u, E.u + 0.14]) M.box(u, u + 0.02, -0.02, 0.08, fz + 0.07, fz + 0.085, c.alu, 0.003); }
 }
 function scCage(M, K) {
-  const {G, S, m: c} = K, {ws, belt, top, hw, fz} = G, E = G.eye, r = 0.02, cg = scM('#dcdcd8', 'paint'), hu = E.u - 0.42, z1 = top - 0.035, wT = G.hwAt(top) - 0.05, w = hw - 0.07, rf = G.rf, T = (...p) => M.tube(p.length > 2 ? crPath(p, 4) : p, r, cg, {seg: 12});
+  const {G, S, m: c} = K, {ws, belt, top, hw, fz} = G, E = G.eye, r = 0.02, cg = S.cage === true ? scM('#dcdcd8', 'paint') : scM(S.cage, 'plastic'), hu = E.u - 0.42, z1 = top - 0.035, wT = G.hwAt(top) - 0.05, w = hw - 0.07, rf = G.rf, T = (...p) => M.tube(p.length > 2 ? crPath(p, 4) : p, r, cg, {seg: 12});
   T([hu, -w, fz], [hu, -w, belt], [hu, -wT, z1 - 0.06], [hu, -wT + 0.08, z1], [hu, 0, z1], [hu, wT - 0.08, z1], [hu, wT, z1 - 0.06], [hu, w, belt], [hu, w, fz]);
   T([hu, -w, fz + 0.1], [hu, wT, z1 - 0.06]); T([hu, -w, belt - 0.08], [hu, w, belt - 0.08]);
   for (const s of [-1, 1]) {

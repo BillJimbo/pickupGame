@@ -62,7 +62,7 @@ defineCar('bronco21', {
     blurb: 'A 2021 Ford Bronco Badlands two-door: the old round-eyed face on a new frame, 33-inch tires, a removable roof, and a turbo four because that is the one with the seven-speed manual. Its first gear is slower than walking. Press {k:h} for four-wheel drive and again for low range.',
     dims: {len: 4.41, wid: 1.928, hgt: 1.865},
     shape: {track: 0.8255, tw: 0.135, axles: AX, hub: '#4a4c50', parts: K.parts},
-    ix: {dash: '#25272a', trim: '#33363a', hoodY: 0.64, wheel: 4, cluster: 'pod', upright: true, screen: true},
+    ix: {dash: '#25272a', trim: '#33363a', hoodY: 0.64, wheel: 4, cluster: 'pod', upright: true},
     smooth: {
       W, nose: [1.8, 1.89, 6], tail: [-1.95, -2.002, 9], bulge: 0.006, rb: 0.04, archProf: [PR, PF],
       zs: [[-2.002, 1.19], [0.56, 1.19], [0.68, 1.185], [1.89, 1.165]], zb: [[-2.002, 0.64], [-1.8, 0.6], [1.5, 0.56], [1.75, 0.66], [1.89, 0.78]],
@@ -78,7 +78,7 @@ defineCar('bronco21', {
   sound: ['twincam', {pk1: [120, 5], pk2: [360, 6], lope: 0.06, rasp: 0.4, sub: 0.12, tw: [2600, 5600], whistle: 0.9}],
   autoBox: {gears: [4.714, 2.997, 2.149, 1.769, 1.521, 1.275, 1.0, 0.853, 0.689, 0.636], rev: 4.885, name: 'ten-speed automatic'},
   safety: 'abs tcs', suv: true, traffic: true,
-  cabin: {seatCol: '#2c2f34', ins: '#4a4f56', pat: 'plain', rear: 'bench', doors: 2, radio: 'big', cluster: 'pod', grab: true, floor: 'rubber', hb: 'button', console: 'high', knob: 'sport', cage: true}
+  cabin: {seatCol: '#2c2f34', ins: '#4a4f56', pat: 'plain', rear: 'bench', doors: 2, radio: 'big', cluster: 'pod', grab: true, floor: 'rubber', hb: 'button', console: 'high', knob: 'sport', cage: '#1c1c1e'}
 });
 K.finish('bronco21', [-1.94, 0.62, -0.825, 0.825, 1.21, 1.725]);
 }

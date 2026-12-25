@@ -85,7 +85,7 @@ defineCar('jkrubicon', {
   sound: ['v6', {lope: 0.05, rasp: 0.32, gain: 0.95}], esl: 'v6',
   autoBox: {gears: [3.59, 2.19, 1.41, 1.0, 0.83], rev: 3.16, fd: 4.1, name: 'five-speed automatic'},
   safety: 'abs tcs', suv: true, traffic: true, parked: true,
-  cabin: {seatCol: '#26272a', ins: '#34363a', pat: 'plain', rear: 'bench', doors: 2, tcase: true, grab: true, vents: 'round', wheel: 'bag3', hb: 'lever', knob: 'ball', radio: 'cd', cage: true, console: 'long', liner: '#2c2c2e'}
+  cabin: {seatCol: '#26272a', ins: '#34363a', pat: 'plain', rear: 'bench', doors: 2, tcase: true, grab: true, vents: 'round', wheel: 'bag3', hb: 'lever', knob: 'ball', radio: 'cd', cage: '#1c1c1e', console: 'long', liner: '#2c2c2e'}
 });
 K.finish('jkrubicon', [-1.77, 0.6, -0.735, 0.735, 1.19, 1.68]);
 }

@@ -56,7 +56,7 @@ defineCar('raptor11', {
     blurb: 'A 2011 Ford F-150 SVT Raptor: a pickup made 18 centimeters wider, with 411 horsepower, 35-inch tires and shocks from a desert racer. Point it at something and keep your foot down. Press {k:h} for four-wheel drive and again for low range.',
     dims: {len: 5.61, wid: 2.192, hgt: 1.985},
     shape: {track: 0.9345, tw: 0.158, axles: AX, hub: '#3a3b3e', parts: K.parts},
-    ix: {dash: '#1c1c1e', trim: '#2b2b2e', hoodY: 0.62, wheel: 4, cluster: 'pod', upright: true, long: true, screen: true},
+    ix: {dash: '#1c1c1e', trim: '#2b2b2e', hoodY: 0.62, wheel: 4, cluster: 'pod', upright: true, long: true},
     smooth: {
       W, nose: [2.3, 2.45, 5], tail: [-2.87, -2.922, 9], bulge: 0.008, rb: 0.06, archProf: [PR, PF],
       wv: [[-2.922, 1], [-1.02, 1], [-0.94, 0.965], [1.02, 0.965], [1.1, 1], [2.45, 1]],
