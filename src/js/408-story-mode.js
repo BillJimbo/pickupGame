@@ -390,6 +390,7 @@ function s3TryEnter() {
   const P = s3ZoneHere();
   if (!P) return false;
   if (Math.abs(S.v) > 1.5) { log('Stop in the box first.'); return true; }
+  if (copsOn()) { log('Not with the sheriff after you.', 'bad'); return true; }   // (367)
   const shut = s3Closed(P.id); if (shut) { log(shut); return true; }
   careerSave();
   if (P.id === 'storage') s3EnterUnit('You park it in your unit.');
