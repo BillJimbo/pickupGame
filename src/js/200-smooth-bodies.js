@@ -59,7 +59,7 @@
 //   parts     [[type, u0, u1, v0, v1, z0, z1, mat, opts], ...]: solid add-ons. 'round': a block with rounded edges
 //             (opts.rr the radius, opts.face the front face's material, opts.zf the top's height at the front end,
 //             for a tailfin or a wedge); 'box': flat faces (opts.top / side / front / back materials); 'cyl': a
-//             cylinder along opts.axis 'u' | 'v' | 'z' filling the box (opts.rise: a 'u' one, or a 'round', slanting up by this much from u0 to u1). Mirrored like decals (v0 >= 0) unless opts.one.
+//             cylinder along opts.axis 'u' | 'v' | 'z' filling the box (opts.rise: a 'u' one, or a 'round', slanting up by this much from u0 to u1; opts.run: its top leaning forward by this much). Mirrored like decals (v0 >= 0) unless opts.one.
 //   liner     {v: [v0, v1], z: [z0, z1]} for the dark wheel-well liners (default from track and tw), 0 for none.
 //   popups    {u: [uB, uL], vIn, front, rise, vMid, lenses}: pop-up headlamps in the hood corners from the hinge at
 //             uB to the lip at uL, inboard edge vIn; raised, the cover's front stands at `front`, rise above the hood.
@@ -252,6 +252,8 @@ function smTube(path, rad, mat, NR = 8) {
 }
 // Which way to mirror a part or decal lying between x0 and x1 across the car: wholly on the right, both sides
 const smMirror = (x0, x1, o) => (o && o.one) || Math.min(x0, x1) < 0 ? [1] : [1, -1];
+// A part leaning fore and aft: its top moved forward by run (opts.run)
+const smRun = (g, run, z0, z1) => { for (let q = 0; q < g.P.length; q += 3) g.P[q] += run * (g.P[q + 2] - z0) / (z1 - z0); };
 // The body's shape from a profile: the plan width W(u), the sill with its arches z0(u), and the section's half(u, r)
 function smoothLoft(sp) {
   const C = {Wmax: sp.W, uN0: sp.nose[0], uN: sp.nose[1], mN: sp.nose[2], uT0: sp.tail[0], uT: sp.tail[1], mT: sp.tail[2], axles: sp.axles, track: sp.track};
@@ -521,11 +523,13 @@ function* smGen(id, lod) {
       else if (type === 'cyl') {
         const g = smCyl(u0, u1, V0, V1, z0, z1, m, o.axis || 'u', L1 ? 8 : 16);
         if (o.rise) for (let q = 0; q < g.P.length; q += 3) g.P[q + 2] += o.rise * (g.P[q] - u0) / (u1 - u0);   // (a slanted tube: a roll bar's brace)
+        if (o.run) smRun(g, o.run, z0, z1);
         out.push(g);
       }
       else {
         const g = celRound(u0, u1, V0, V1, z0, z1, m, fm, Math.min(o.rr ?? 0.02, (u1 - u0) / 2.01, (V1 - V0) * 0.495, (z1 - z0) * 0.495), NR, nk, o.zf ?? null);
         if (o.rise) for (let q = 0; q < g.P.length; q += 3) g.P[q + 2] += o.rise * (g.P[q] - u0) / (u1 - u0);   // (a slanted plate: a fender's turned-down end)
+        if (o.run) smRun(g, o.run, z0, z1);
         out.push(g);
       }
     }

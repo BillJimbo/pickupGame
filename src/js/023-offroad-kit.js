@@ -56,10 +56,11 @@ const offKit = () => {
           box(k, u0 + du * j / n - steep, u0 + du * (j + 1) / n + steep, v0, v1, Math.min(a, b) - (steep ? 0 : h), Math.max(a, b) + (steep ? 0 : h), o); }
       }
       if (o.only === 'b') continue;
-      if (o.flat && Math.abs(dz) <= du * 4) { const hz = h * Math.hypot(1, dz / du); smooth('round', u0 - 0.006, u1 + 0.006, v0, v1, z0 - hz, z0 + hz, m, Object.assign({rr: 0.012}, o, {rise: q(dz)})); }
-      else if (o.flat) smooth('round', (u0 + u1) / 2 - h, (u0 + u1) / 2 + h, v0, v1, Math.min(z0, z1) - h * 0.4, Math.max(z0, z1) + h * 0.4, m, Object.assign({rr: 0.012}, o));
-      else if (Math.abs(dz) > du * 4) smooth('cyl', (u0 + u1) / 2 - h, (u0 + u1) / 2 + h, v0, v1, Math.min(z0, z1) - h * 0.4, Math.max(z0, z1) + h * 0.4, m, Object.assign({}, o, {axis: 'z'}));
-      else { const hz = h * Math.hypot(1, dz / du); smooth('cyl', u0 - 0.003, u1 + 0.003, v0, v1, z0 - hz, z0 + hz, m, Object.assign({}, o, {rise: q(dz)})); }
+      const type = o.flat ? 'round' : 'cyl', opt = Object.assign(o.flat ? {rr: 0.012} : {}, o);
+      if (Math.abs(dz) > du) {   // steep: an upright piece leaning by du
+        const hu = h * Math.hypot(1, du / dz), zl = Math.min(z0, z1), ul = dz > 0 ? u0 : u1;
+        smooth(type, ul - hu, ul + hu, v0, v1, zl - 0.004, Math.max(z0, z1) + 0.004, m, Object.assign(opt, {run: q(dz > 0 ? du : -du)}, o.flat ? {} : {axis: 'z'}));
+      } else { const hz = h * Math.hypot(1, dz / du); smooth(type, u0 - 0.004, u1 + 0.004, v0, v1, z0 - hz, z0 + hz, m, Object.assign(opt, {rise: q(dz)})); }
     }
   };
   // A round outline for K.arch: radius R about a center zc up, down to height zs at each side
@@ -73,7 +74,9 @@ const offKit = () => {
         if (o.zt > z) box(o.k || 'p', a + x0, a + x1, vi, vo, z, o.zt);
       }
     }
-    if (f) tube(f.m || 'trim', P.map(([d, z]) => { const r = Math.hypot(d, z - f.zc) || 1, g = f.out ?? f.th / 2; return [a + d + d / r * g, z + (z - f.zc) / r * g]; }), f.v[0], f.v[1], f.th, {flat: f.flat});
+    // (the flare stops at height f.z0 where the opening runs on down to the sill)
+    const cut = f && f.z0 ? P.map((p, i) => { const n = P[i ? i - 1 : 1]; return p[1] >= f.z0 ? p : [p[0] + (n[0] - p[0]) * (f.z0 - p[1]) / (n[1] - p[1]), f.z0]; }) : P;
+    if (f) tube(f.m || 'trim', cut.map(([d, z]) => { const r = Math.hypot(d, z - f.zc) || 1, g = f.out ?? f.th / 2; return [a + d + d / r * g, z + (z - f.zc) / r * g]; }), f.v[0], f.v[1], f.th, {flat: f.flat});
   };
   const ramp = (m, u0, u1, v0, v1, z0, zB, zF, o = {}) => {
     const k = o.k || OFF_KIND[m] || 'k', n = o.n || Math.max(1, Math.ceil(Math.abs(zF - zB) / 0.03));
