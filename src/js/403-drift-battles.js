@@ -191,7 +191,7 @@ const DB_LANE = 1.6, DB_START = [-7, -16];   // where the two cars line up: mete
 const DB_CARS = ['ae86', 's13', 'miata90', 'fc88', 'fd93', 'supra3', 'supra4', 'fox87', 'mustang03', 'camaro86', 'z3290'];
 // Your rival: a named one (the series' cast) or anybody with a rear-drive car
 // (lose the same battle a few times running and they go a little easier on you, until you win it)
-const dbEase = ev => { const rec = CAREER && CAREER_CAR && (CAREER.events || {})[ev.id]; return Math.min(0.24, 0.06 * ((rec && rec.dbMiss) || 0)); };
+const dbEase = ev => { const rec = CAREER && CAREER_CAR && (CAREER.events || {})[ev.id]; return Math.min(0.36, 0.06 * ((rec && rec.dbMiss) || 0)); };
 function dbRival(ev) {
   const w = (ev.cast || ev.series.cast || [])[0], pool = ROSTER.filter(r => CARS[r.body] && DB_CARS.includes(r.body));
   const r = w ? ROSTER.find(q => q.body === w.body) : pool[Math.floor(Math.random() * pool.length)], paints = PAINTS.filter(q => q[1]);
@@ -381,9 +381,9 @@ const DB_SERIES = {id: 'driftb', cat: 'special', name: 'Smokehouse Drift Battles
   rule: 'Rear-wheel drive cars and trucks. Two runs against one rival, for the judges\' marks',
   ok: (c, r) => dbCanEnter(r), why: 'Rear-wheel drive, on four wheels', reward: {cash: 3500},
   events: [{id: 'db1', name: 'Open evening', skill: 0.15, prize: 600},
-           {id: 'db2', name: 'Two car lengths', skill: 0.35, prize: 900},
-           {id: 'db3', name: 'Slick when wet', skill: 0.5, prize: 1300, rain: 1},
-           {id: 'db4', name: 'Kit Calloway', skill: 0.72, prize: 2000, cast: [{key: 'kit', name: 'Kit Calloway', body: 's13', paint: '#5a1420'}]}
+           {id: 'db2', name: 'Two car lengths', skill: 0.3, prize: 900},
+           {id: 'db3', name: 'Slick when wet', skill: 0.45, prize: 1300, rain: 1},
+           {id: 'db4', name: 'Kit Calloway', skill: 0.65, prize: 2000, cast: [{key: 'kit', name: 'Kit Calloway', body: 's13', paint: '#5a1420'}]}
   ].map(ev => Object.assign(ev, {map: 'drift', laps: 1, drift: true}))};
 function dbCanEnter(r) { const C = CARS[r.body]; return !!C && r.drive === 'RWD' && !C.horse && !C.trikeTips && !C.semi && !(C.shape && (C.shape.trike || C.shape.bike)); }
 SERIES.push(DB_SERIES);

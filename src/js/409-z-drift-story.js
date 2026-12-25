@@ -15,11 +15,11 @@ S3_CAST.kit = {name: 'Kit Calloway', paint: '#5a1420', who: 'Runs the smoker on 
 const S3_DRIFT = [
   {id: 'kd1', name: 'Open evening', fee: 40, prize: 350, skill: 0.15, need: 'rk3', needWin: true,
     blurb: 'Whoever turns up, two at a time. One run in front, one run behind, and three judges on a picnic table.'},
-  {id: 'kd2', name: 'One hand on the wheel', fee: 80, prize: 700, skill: 0.33, need: 'kd1', needWin: true, cast: [s3Who('kit', 's13')],
+  {id: 'kd2', name: 'One hand on the wheel', fee: 80, prize: 700, skill: 0.3, need: 'kd1', needWin: true, cast: [s3Who('kit', 's13')],
     blurb: 'Kit, taking it easy between two racks of ribs. The other hand has a sandwich in it.'},
-  {id: 'kd3', name: 'Before the bread comes', fee: 120, prize: 1200, skill: 0.55, need: 'kd2', needWin: true, cast: [s3Who('kit', 's13')],
+  {id: 'kd3', name: 'Before the bread comes', fee: 120, prize: 1200, skill: 0.48, need: 'kd2', needWin: true, cast: [s3Who('kit', 's13')],
     blurb: 'Kit with both hands on the wheel, and until the bakery van comes to settle it.'},
-  {id: 'kd4', name: 'Kit\'s keys', fee: 800, prize: 0, skill: 0.75, need: 'kd3', needWin: true, duel: 'kit', cast: [s3Who('kit', 's13')],
+  {id: 'kd4', name: 'Kit\'s keys', fee: 400, prize: 0, skill: 0.66, need: 'kd3', needWin: true, duel: 'kit', cast: [s3Who('kit', 's13')],
     blurb: '"I\'ve got another shell behind the woodpile. Beat me flat out and this one ought to be yours."'}
 ].map(e => {
   s3MakeRace(Object.assign(e, {side: true, drift: true, map: 'drift', laps: 1, cls: 'drift', say: dbKitSay}));
