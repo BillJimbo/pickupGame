@@ -22,7 +22,7 @@ for (const z of [0.895, 1.055]) add('black', 1.913, 1.92, -0.5, 0.5, z - 0.03, z
 K.lamp(1.94, 0.655, 0.98, 0.105, {ring: 'black'}); add('amber', 1.9, 1.926, 0.79, 0.84, 0.9, 1.06);
 // the steel bumper: a middle and two angled ends, fog lamps, tow hooks, the skid plate
 add('trim', 1.9, 2.1, -0.52, 0.52, 0.55, 0.79, {t: 'round', rr: 0.03}); add('trim', 1.82, 2.04, 0.5, 0.88, 0.62, 0.79, {t: 'round', rr: 0.04}); add('black', 2.095, 2.104, -0.34, 0.34, 0.64, 0.74);
-add('clear', 2.03, 2.05, 0.6, 0.74, 0.67, 0.74, {k: 'hlt'}); add('red', 2.08, 2.115, 0.4, 0.45, 0.58, 0.63, {k: 'dr'}); add('plate', 2.102, 2.11, -0.15, 0.15, 0.56, 0.635); add('chrome', 1.7, 1.98, -0.4, 0.4, 0.42, 0.47);
+add('clear', 2.03, 2.05, 0.6, 0.74, 0.67, 0.74, {k: 'w'}); add('red', 2.08, 2.115, 0.4, 0.45, 0.58, 0.63, {k: 'dr'}); add('plate', 2.102, 2.11, -0.15, 0.15, 0.56, 0.635); add('chrome', 1.7, 1.98, -0.4, 0.4, 0.42, 0.47);
 // ---- windshield and doors: frameless glass, mirrors on the cowl, rock rails
 K.glass({n: 7, u0: 0.62, uT: 0.27, z0: 1.21, z1: 1.725, hw0: 0.825, hw1: 0.755, uR: -1.94, pk: 'k', pw: 0.07});
 box('p', 0.52, 0.64, -0.84, 0.84, 1.17, 1.215); K.tube('trim', [[0.27, 1.73], [0.635, 1.19]], 0.755, 0.825, 0.07, {only: 's', flat: 1});

@@ -22,7 +22,7 @@ add('trim', 2.5, 2.518, -0.6, 0.6, 1.0, 1.1, {k: 'sk'}); for (const z of [0.94, 
 add('trim', 2.42, 2.47, 0.68, 0.96, 0.88, 1.235); add('lens', 2.465, 2.485, 0.7, 0.935, 1.06, 1.22, {t: 'round', rr: 0.008, lens: 1}); add('lens', 2.465, 2.482, 0.7, 0.935, 0.9, 1.0, {t: 'round', rr: 0.008, lens: 1}); add('amber', 2.465, 2.482, 0.7, 0.94, 1.01, 1.05); add('amber', 2.36, 2.44, W - 0.01, W + 0.006, 1.0, 1.05);
 // the bumper: high and cut away at the corners, the skid plate rising through its middle, tow hooks, fog lamps
 add('trim', 2.42, 2.6, -0.6, 0.6, 0.66, 0.84, {t: 'round', rr: 0.03}); add('trim', 2.3, 2.52, 0.58, 1.0, 0.7, 0.86, {t: 'round', rr: 0.05}); K.ramp('chrome', 2.2, 2.57, -0.44, 0.44, 0.5, 0.54, 0.72, {n: 4, rr: 0.02});
-add('plate', 2.598, 2.605, -0.15, 0.15, 0.72, 0.83); add('clear', 2.5, 2.53, 0.7, 0.82, 0.74, 0.82, {k: 'hlt'}); add('black', 2.54, 2.62, 0.5, 0.55, 0.62, 0.68);
+add('plate', 2.598, 2.605, -0.15, 0.15, 0.72, 0.83); add('clear', 2.5, 2.53, 0.7, 0.82, 0.74, 0.82, {k: 'w'}); add('black', 2.54, 2.62, 0.5, 0.55, 0.62, 0.68);
 // ---- the cab: long front door, half rear door, the raked windshield, rear quarter glass
 box('p', -0.94, 1.05, -0.985, 0.985, 0.6, 1.33); K.sparts.push(['box', -0.93, 1.05, 0.96, 0.99, 0.6, 1.3, 'paint', {}]);
 K.glass({n: 8, u0: 1.17, uT: 0.55, z0: 1.35, z1: 1.88, hw0: 0.9, hw1: 0.79, uR: -0.9, pk: 'r', pw: 0.07});
