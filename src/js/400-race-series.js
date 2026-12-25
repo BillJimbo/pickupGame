@@ -621,7 +621,7 @@ function aiHitPlayer(ai, pose) {
   if (closing > 0.8 && ai.hit <= 0) {
     if (ai.u > RX.prog - 1.5) RX.hits = (RX.hits || 0) + 1;   // (a clean race pays a bonus in the story; being run into from behind is not your doing)
     RX.hitBy = ai;
-    ai.hit = 0.5; damageBody(0.5 + closing * 0.5, hit.nx, hit.ny, closing * 0.75, 'car', hit.u); sfx('clunk');
+    ai.hit = 0.5; damageBody(0.5 + closing * 0.5, hit.nx, hit.ny, closing * 0.75, 'car', hit.u); dentByYou(ai, -hit.nx, -hit.ny, closing * 0.75, hit.u, pose); sfx('clunk');
     if (closing > 2) log('Contact with ' + ai.name + '.', 'bad');
   }
 }

@@ -212,7 +212,7 @@ function dentReaches(st, u0, u1, v0, v1, z0, z1) {
 // emit(its four corners) is glcDentTile on the graphics chip, a 2D fill on Classic, or the cockpit's; the tile's color is
 // in DQ_R, DQ_G, DQ_B. The tiles only change with the dents, so each face is worked out once and kept with the state
 // (st.faces: 15 numbers a tile), and a frame only places them: a road full of bent cars costs little more than a straight one.
-const DQ_P = new Float32Array(3 * 24 * 24), DQ_M = new Float32Array(24 * 24), DQ_S = new Float32Array(24 * 24);
+const DQ_P = new Float32Array(3 * 24 * 24), DQ_M = new Float32Array(24 * 24), DQ_S = new Float32Array(24 * 24), DQ_MV = new Uint8Array(24 * 24);
 let DQ_R = 0, DQ_G = 0, DQ_B = 0, DENT_CELL = 0;   // (DENT_CELL: the smallest tile, bigger for another car farther off: 144)
 function dentQuad(st, dz, col, au, av, az, bu, bv, bz, cu, cv, cz, du, dv, dzz, emit, big) {
   const cell = Math.max(big || 0.16, DENT_CELL), q = glsCol(col);
@@ -232,14 +232,22 @@ function dentTiles(st, dz, rgb, cell, au, av, az, bu, bv, bz, cu, cv, cz, du, dv
   for (let j = 0, k = 0; j <= m; j++) for (let i = 0; i <= n; i++, k++) {
     const s = i / n, t = j / m;
     dentAt(st, au + (bu - au) * s + (du - au) * t, av + (bv - av) * s + (dv - av) * t, az + (bz - az) * s + (dzz - az) * t - dz);
-    DQ_P[k * 3] = DT_U; DQ_P[k * 3 + 1] = DT_V; DQ_P[k * 3 + 2] = DT_Z + dz; DQ_M[k] = DT_M; DQ_S[k] = DT_S;
+    DQ_P[k * 3] = DT_U; DQ_P[k * 3 + 1] = DT_V; DQ_P[k * 3 + 2] = DT_Z + dz; DQ_M[k] = DT_M; DQ_S[k] = DT_S; DQ_MV[k] = Math.abs(DT_U - au - (bu - au) * s - (du - au) * t) + Math.abs(DT_Z + dz - az - (bz - az) * s - (dzz - az) * t) > 1e-4 ? 1 : 0;
   }
   // the face's own direction, and each tile's (the light from ahead, the right and above)
   let nx = (bv - av) * (dzz - az) - (bz - az) * (dv - av), ny = (bz - az) * (du - au) - (bu - au) * (dzz - az), nz = (bu - au) * (dv - av) - (bv - av) * (du - au);
   const nl = Math.hypot(nx, ny, nz) || 1, l0 = Math.abs(nx * 0.4 + ny * 0.3) / nl + Math.abs(nz) / nl * 0.85;
   let w = 0;
+  // (on another car, the tiles in a row that no dent touches are drawn as one, and a face none touches as a single tile)
+  const lax = DENT_CELL > 0, still = k => DQ_M[k] === 0 && DQ_S[k] === 0 && DQ_MV[k] === 0;
+  if (lax) {
+    let all = true; for (let k = (n + 1) * (m + 1) - 1; k >= 0 && all; k--) all = still(k);
+    if (all) return Float32Array.of(au, av, az, bu, bv, bz, cu, cv, cz, du, dv, dzz, rgb[0], rgb[1], rgb[2]);
+  }
   for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) {
-    const a = j * (n + 1) + i, b = a + 1, d = a + n + 1, c = d + 1, P = DQ_P, A = a * 3, D = c * 3, E = b * 3, G = d * 3;
+    const a = j * (n + 1) + i, d = a + n + 1; let b = a + 1, c = d + 1;
+    if (lax && still(a) && still(b) && still(c) && still(d)) { while (i < n - 1 && still(b + 1) && still(c + 1)) { i++; b++; c++; } }
+    const P = DQ_P, A = a * 3, D = c * 3, E = b * 3, G = d * 3;
     const x1 = P[D] - P[A], y1 = P[D + 1] - P[A + 1], z1 = P[D + 2] - P[A + 2], x2 = P[G] - P[E], y2 = P[G + 1] - P[E + 1], z2 = P[G + 2] - P[E + 2];
     const tx = y1 * z2 - z1 * y2, ty = z1 * x2 - x1 * z2, tz = x1 * y2 - y1 * x2, tl = Math.hypot(tx, ty, tz) || 1;
     const dm = (DQ_M[a] + DQ_M[b] + DQ_M[c] + DQ_M[d]) / 4, sc = (DQ_S[a] + DQ_S[b] + DQ_S[c] + DQ_S[d]) / 4;
@@ -252,7 +260,7 @@ function dentTiles(st, dz, rgb, cell, au, av, az, bu, bv, bz, cu, cv, cz, du, dv
     for (const v of [A, E, D, G]) { out[w++] = P[v]; out[w++] = P[v + 1]; out[w++] = P[v + 2]; }
     out[w++] = R * k; out[w++] = GR * k; out[w++] = BL * k;
   }
-  return out;
+  return w < out.length ? out.slice(0, w) : out;
 }
 // What breaks off: a bumper that has just let go tumbles away and stays on the road for the rest of the drive, with a
 // sprinkle of lamp glass and trim from any hard hit. S.debris, in the world's own frame; stepped from the main loop.
