@@ -63,7 +63,7 @@ in the browser it finds bumpers and patches on all eight), arch gaps, and tires 
 (four cars), three trails, a start with Realistic saved, and the make filter's badges. All 34 swaps drive for two seconds.
 
 ## Known faults
-- Classic: one front corner of the Cherokee still partly covers its far headlamp from some angles, and a few small trim pieces flicker in order.
+- Classic: one front corner of the Cherokee still partly covers its far headlamp from some angles, and a few small trim pieces are painted in the wrong order.
 
 ## Not tested
 How they sound, real touch input, frame rate in traffic, AI racing in them, story mode dealers and repairs, the open world, rolling over, dents
