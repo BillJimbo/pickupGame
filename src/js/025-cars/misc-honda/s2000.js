@@ -58,7 +58,7 @@ defineCar('s2000', {
     shape: {track: 0.745, tw: 0.1075, hub: '#a6aaae', axles: [-1.2, 1.2], parts: P},
     cab3d: {parts: P.filter(p => p[0] !== 'g').concat([['g', -0.02, 0.42, -0.74, 0.74, 0.81, 1.155]])},
     cols: {xb: '#8a1c20'},   // (the red leather)
-    ix: {dash: '#1a1a1c', trim: '#7c1a1c', hoodY: 0.655, open: true, wheel: 3, cluster: 'pod'},
+    ix: {dash: '#1a1a1c', trim: '#26262a', hoodY: 0.655, open: true, wheel: 3, cluster: 'pod'},
     // The smooth body: a crisp low wedge with an open cockpit in it, the windshield in its black frame; the seats, hoops,
     // folded top, dash, mirrors, lips and tailpipes are parts
     smooth: {

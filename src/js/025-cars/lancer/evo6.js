@@ -49,7 +49,7 @@ defineCar('evo6', {
     short: 'Lancer Evolution VI', year: 1999, drive: 'awd', awdFront: 0.5, mass: 1360, r: 0.312, fd: 4.529, gears: [2.785, 1.95, 1.407, 1.031, 0.761], rev: 3.416,
     hp: 276, hpRpm: 6500, peakTq: 373, tqPeak: 3000, idle: 850, redline: 7000, gaugeMax: 9000, wb: 2.51, front: 0.6, cyl: 4, inertia: 4.8,
     curve: [[0, 0], [600, 190], [2000, 310], [2600, 362], [3000, 373], [4000, 366], [5000, 345], [6000, 318], [6500, 302.4], [7000, 268], [7800, 150]],
-    grip: [1.05, 1.05], eyeH: 1.1, paint: '#4f79a8', cgH: 0.5, dragMul: 1.0,
+    grip: [1.08, 1.08], eyeH: 1.1, paint: '#4f79a8', cgH: 0.5, dragMul: 1.0,
     stockTurbo: true, boostPsi: 17, spoolLo: 2200, spoolHi: 3000, offBoost: 0.5, bovStock: true,
     engine: '4G63 2.0 twin-scroll turbo: 276 hp at 6,500 rpm, 373 Nm at 3,000 rpm', note: 'All four wheels, short gears and a turbo that never sleeps. Point it and go',
     blurb: 'A 1999 Lancer Evolution VI GSR: a family sedan homologated for rallying, with the 4G63 turbo, four-wheel drive, a clever rear axle and a wing you can hang washing on. The 276 hp is what the papers say.',

@@ -1,6 +1,6 @@
 // The 1997 Toyota Chaser Tourer V (JZX100), sold new only in Japan: the 1JZ-GTE 2.5 straight six with variable intake timing
 // and one ceramic turbo (280 PS / 276 hp at 6,200 rpm, 378 Nm at 2,400), the R154 five-speed (3.251 / 1.955 / 1.310 / 1.000 /
-// 0.753, R 3.180) into a 3.909 axle, 205/55R16 front and 225/50R16 rear tires, ABS, 1,460 kg.
+// 0.753, R 3.180) into a 3.727 axle, 205/55R16 front and 225/50R16 rear tires, ABS, 1,460 kg.
 // Its real size: 4.715 m long, 1.755 wide, 1.40 high, 2.73 m between the axles, 1.485 / 1.485 m track.
 // The look: a long, low, square-shouldered four-door hardtop; wide flat headlamps with a second round lens inboard, a slim
 // grille with a bar across it, big rectangular bumper intakes with fog lamps, thin pillars and frameless glass, a long flat
@@ -41,10 +41,10 @@ const P = parts(
   full('g', -1.7, -1.4, 0.63, 0.94, 1.05), full('g', -1.54, -1.22, 0.63, 1.05, 1.17), full('g', -1.36, -1.08, 0.62, 1.17, 1.28), full('g', -1.18, -0.98, 0.62, 1.28, 1.352));
 defineCar('jzx100', {
   car: {
-    short: 'Chaser Tourer V', year: 1997, drive: 'rear', mass: 1460, r: 0.318, fd: 3.909, gears: [3.251, 1.955, 1.31, 1.0, 0.753], rev: 3.18,
+    short: 'Chaser Tourer V', year: 1997, drive: 'rear', mass: 1460, r: 0.318, fd: 3.727, gears: [3.251, 1.955, 1.31, 1.0, 0.753], rev: 3.18,
     hp: 276, hpRpm: 6200, peakTq: 378, tqPeak: 2400, idle: 700, redline: 7000, gaugeMax: 8000, wb: 2.73, front: 0.55, cyl: 6, inertia: 5,
     curve: [[0, 0], [600, 205], [1500, 290], [2000, 350], [2400, 378], [3500, 374], [4500, 362], [5500, 338], [6200, 317], [7000, 250], [7600, 140]],
-    grip: [1.0, 1.0], eyeH: 1.08, paint: '#e4e4e0', cgH: 0.5, dragMul: 0.9,
+    grip: [0.97, 0.97], eyeH: 1.08, paint: '#e4e4e0', cgH: 0.5, dragMul: 0.9,
     cam: {kind: 'vvt', name: 'VVT-i'},
     stockTurbo: true, boostPsi: 11, spoolLo: 1500, spoolHi: 2400, offBoost: 0.62, bovStock: true,
     engine: '1JZ-GTE 2.5 turbo straight six: 276 hp at 6,200 rpm, 378 Nm at 2,400 rpm', note: 'Dad\'s sedan with a drift car hiding in it. Long, calm and very sideways',

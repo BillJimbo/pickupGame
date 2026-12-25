@@ -50,7 +50,7 @@ defineCar('integra97', {
     short: 'Integra Type R', year: 1997, drive: 'front', mass: 1184, r: 0.298, fd: 4.4, gears: [3.23, 2.105, 1.458, 1.107, 0.848], rev: 3.0,
     hp: 195, hpRpm: 8000, peakTq: 176, tqPeak: 7500, idle: 850, redline: 8400, gaugeMax: 10000, wb: 2.57, front: 0.62, cyl: 4, inertia: 4,
     curve: [[0, 0], [700, 100], [1500, 138], [2500, 158], [3500, 166], [4500, 168], [5500, 170], [6500, 174], [7500, 176], [8000, 173.6], [8400, 162], [9000, 95]],
-    grip: [1.03, 1.03], eyeH: 1.04, paint: '#e6e3d8', cgH: 0.48, dragMul: 0.95,
+    grip: [1.055, 1.055], eyeH: 1.04, paint: '#e6e3d8', cgH: 0.48, dragMul: 0.95,
     cam: {kind: 'vtec', rpm: 5700, low: 0.92},
     engine: 'B18C5 1.8 VTEC twin cam: 195 hp at 8,000 rpm, 176 Nm at 7,500 rpm', note: 'Front drive done right. Wait for 5,700, then hang on to 8,400',
     blurb: 'A 1997 Integra Type R: hand-finished ports, 195 hp from 1.8 liters, a limited-slip front axle, thinner glass and a wing. Many people\'s pick for the best front-driver ever built.',

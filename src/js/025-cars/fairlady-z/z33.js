@@ -49,7 +49,7 @@ defineCar('z33', {
     short: '350Z', year: 2003, drive: 'rear', mass: 1475, r: 0.33, fd: 3.538, gears: [3.794, 2.324, 1.624, 1.271, 1.0, 0.794], rev: 3.446, gate: 'l6',
     hp: 287, hpRpm: 6200, peakTq: 371, tqPeak: 4800, idle: 650, redline: 6600, gaugeMax: 9000, wb: 2.65, front: 0.53, cyl: 6, inertia: 4,
     curve: [[0, 0], [600, 240], [1500, 295], [2500, 325], [3500, 348], [4800, 371], [5500, 354], [6200, 329.6], [6600, 300], [7400, 170]],
-    grip: [1.0, 1.0], eyeH: 1.04, paint: '#c8602a', cgH: 0.48, dragMul: 0.92,
+    grip: [1.02, 1.02], eyeH: 1.04, paint: '#c8602a', cgH: 0.48, dragMul: 0.92,
     engine: 'VQ35DE 3.5 V6: 287 hp at 6,200 rpm, 371 Nm at 4,800 rpm', note: 'A big V6, torque everywhere and a heavy, honest shifter',
     blurb: 'A 2003 350Z Touring, the car that brought the Z back: a 287 hp V6, two seats, a six-speed and rear drive, for the price of a nice sedan.',
     dims: {len: 4.31, wid: 1.815, hgt: 1.315},

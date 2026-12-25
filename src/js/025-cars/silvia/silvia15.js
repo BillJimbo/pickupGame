@@ -56,7 +56,7 @@ defineCar('silvia15', {
     short: 'Silvia Spec-R', year: 1999, drive: 'rear', mass: 1240, r: 0.31, fd: 3.692, gears: [3.626, 2.2, 1.541, 1.213, 1.0, 0.767], rev: 3.437, gate: 'l6',
     hp: 247, hpRpm: 6400, peakTq: 275, tqPeak: 4800, idle: 850, redline: 7200, gaugeMax: 9000, wb: 2.525, front: 0.56, cyl: 4, inertia: 4.5,
     curve: [[0, 0], [600, 150], [2000, 215], [3000, 258], [4000, 272], [4800, 275], [5600, 274], [6400, 274.8], [7200, 230], [7800, 130]],
-    grip: [1.0, 1.0], eyeH: 1.03, paint: '#dcb91c', cgH: 0.48, dragMul: 0.95,
+    grip: [1.02, 1.02], eyeH: 1.03, paint: '#dcb91c', cgH: 0.48, dragMul: 0.95,
     cam: {kind: 'vvt', name: 'NVCS'},
     stockTurbo: true, boostPsi: 12, spoolLo: 2200, spoolHi: 3600, offBoost: 0.6, bovStock: true,
     engine: 'SR20DET 2.0 turbo twin cam: 247 hp at 6,400 rpm, 275 Nm at 4,800 rpm', note: 'Light tail, quick turbo, six close gears. It would rather be sideways',
