@@ -59,7 +59,7 @@ defineCar('e30m3', {
   car: {
     short: 'M3 (E30)', year: 1988, drive: 'rear', mass: 1300, r: 0.303, fd: 4.1, gears: [3.83, 2.2, 1.4, 1.0, 0.81], rev: 3.71, gate: 'l5',
     hp: 192, hpRpm: 6750, peakTq: 230, tqPeak: 4750, idle: 880, redline: 7250, gaugeMax: 8000, wb: 2.565, front: 0.53, cyl: 4, inertia: 3.5,
-    grip: [0.93, 0.93], eyeH: 1.08, paint: '#b3201c', lowFrac: 0.66, cgH: 0.48, tank: 55, dragMul: 0.95,
+    grip: [0.96, 0.96], eyeH: 1.08, paint: '#b3201c', lowFrac: 0.66, cgH: 0.48, tank: 55, dragMul: 0.95,
     engine: 'S14 2.3 sixteen-valve four: 192 hp at 6,750 rpm, 230 Nm at 4,750 rpm',
     note: 'A race car that had to be sold to the public. Keep it above 4,500',
     blurb: 'A 1988 BMW M3: the touring-car special with box flares, a wing and a screaming four-cylinder. Light on its feet, and it only makes sense near the redline.',
