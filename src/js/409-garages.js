@@ -568,3 +568,61 @@ s3GarRoom('house', {
     return s3GarDone(R, {x: 5.8, y: 3.6, yaw: 0.35, pitch: -0.05});
   }
 });
+
+// ---- The warehouse: its own paved pad (408's S3_PLACES) on the road from the airfield to Midnight City
+S3_PLACES.push({id: 'ware', gar: 'ware', name: 'Plains Road Warehouse', ends: ['airfield', 'night'], t: 0.38, side: -1, w: 62, d: 46, lot: [], build: P => [
+  [-19, 19, P.v1 - 25, P.v1 - 2, 8, '#9aa7ae', '#59636b', 'ware'], [19, 26, P.v1 - 14, P.v1 - 2, 3.6, '#b8b2a4', '#59636b', 'lean']]});
+S3_GAR_SIGN.ware = [12, 9];
+S3_GAR_DRAW.ware = (P, box) => {
+  const [u0, u1, v0] = P.blds[0];
+  for (let u = u0 + 1; u < u1; u += 2) box(u - 0.06, u + 0.06, v0 - 0.07, v0, 0, 7.7, '#84919a');   // the sheet's ribs
+  box(u0, u1, v0 - 0.1, v0, 0, 0.9, '#6d7478'); box(u0, u1, v0 - 0.1, v0, 6.2, 7.2, '#2f5d4a');   // a block footing, a green band
+  for (const c of [0, -9, 9]) {   // the door you use, and a loading door either side
+    const w = c ? 1.9 : 2.8, h = c ? 3.4 : 4.4;
+    box(c - w - 0.2, c + w + 0.2, v0 - 0.14, v0, 0, h + 0.2, '#5b6066'); box(c - w, c + w, v0 - 0.18, v0 - 0.14, 0, h, c ? '#c9c4b8' : '#2f7a5a');
+    for (let z = 0.6; z < h; z += 0.6) box(c - w, c + w, v0 - 0.2, v0 - 0.18, z, z + 0.04, c ? '#a9a498' : '#25614a');
+    box(c - 0.3, c + 0.3, v0 - 0.9, v0, h + 0.6, h + 0.7, '#2a2a2a'); box(c - 0.22, c + 0.22, v0 - 0.88, v0 - 0.7, h + 0.5, h + 0.6, '#fff3cf');
+  }
+  for (let u = -17; u < 18; u += 3.4) box(u - 1.1, u + 1.1, v0 - 0.12, v0, 5.2, 5.9, '#2b4252');   // high windows
+  const b = P.blds[1]; box(b[0] + 1, b[0] + 2, b[2] - 0.06, b[2], 0, 2.1, '#5a3d2b'); box(b[0] + 3, b[0] + 5.6, b[2] - 0.06, b[2], 1, 2.2, '#2b4252');
+  for (const u of [-24, -26.2]) box(u - 0.9, u + 0.9, P.v1 - 8, P.v1 - 5, 0, 1.5, '#2f5d8f', '#24486e');   // two dumpsters
+};
+const S3_WARE = {L: 34, W: 22, H: 6.4};
+s3GarRoom('ware', {
+  title: 'PLAINS ROAD WAREHOUSE', wake: {x: 9.4, y: 3.0, yaw: Math.PI * 0.4},
+  layout: () => s3GarSlots('ware', [[5.2, 9, 1, true], ...[11.6, 14.9, 18.2, 21.5, 24.8, 28.1, 31.4].map(x => [x, S3_WARE.W, 1]), ...[31.4, 28.1, 24.8, 21.5].map(x => [x, 0, -1])], [6.3, 7.3, 8.3, 9.3].map(x => [x, S3_WARE.W - 1.4])),
+  build() {
+    const {L, W, H} = S3_WARE, R = s3GarShell({L, W, H, wall: '#b4bcc0', kx: 15, ky: 16, floor: '#8c8a86', ceil: '#8e979c', doors: [[2.8, 7.6, 4.2, '#2f7a5a'], [12.4, 17.2, 4.2, '#2f7a5a']]}), M = R.M, steel = '#5b6066';
+    for (let x = 3; x < L; x += 5.6) {   // the frames: columns on the long walls, trusses between them
+      for (const y of [0.02, W - 0.24]) gwBox(M, x - 0.1, x + 0.1, y, y + 0.22, y < 1 ? 4.7 : 0, H, steel, 9);
+      gwBox(M, x - 0.07, x + 0.07, 0, W, H - 0.16, H, steel, 9); gwBox(M, x - 0.06, x + 0.06, 0, W, H - 0.95, H - 0.83, steel, 9);
+      for (let y = 1; y < W; y += 2) gwBox(M, x - 0.03, x + 0.03, y - 0.03, y + 0.03, H - 0.85, H - 0.14, steel, 9);
+    }
+    for (let x = 5.8; x < L; x += 5.6) gwQuad(M, [x + 1.4, W - 0.04, 4.6], [x - 1.4, W - 0.04, 4.6], [x - 1.4, W - 0.04, 5.3], [x + 1.4, W - 0.04, 5.3], [0, -1, 0], gwRgb(s3Glass('#c8dcf0', '#18202e')), 10);   // high windows
+    for (const x of [4.4, 11.4, 18.4, 25.4, 31]) for (const y of [4, 11, 18]) s3GarLamp(R, x, y, 4.9, 1.9);
+    gwBox(M, 0, L, W - 0.03, W, 1.1, 1.3, '#2f5d4a', 9); gwBox(M, L - 0.03, L, 0, W, 1.1, 1.3, '#2f5d4a', 9);
+    s3GarDesk(R); s3GarRack(R, 8.4); s3GarCot(R, 10.4, 0.3, '#2f5d4a');
+    s3GarLift(R, 5.2, 9, '#c8201f', '#a51a19'); s3GarBench(R, 4, 11); s3GarChest(R, 11.4); s3GarChest(R, 12.8, '#2a2c2e');
+    s3GarAir(R, 0.5, 14.7); s3GarTires(R, L - 0.45, 8.6, 5); s3GarTires(R, L - 0.45, 9.4, 4); s3GarTires(R, L - 0.45, 10.2, 5); s3GarShelf(R, L - 0.65, L - 0.05, 11, 15.4, 2.4);
+    s3GarJack(R, 8.4, 11);
+    // the tire changer and balancer, by the chests
+    gwBox(M, 0.15, 0.95, 15.5, 16.3, 0, 0.7, '#c8201f', 9); gwCyl(M, 'z', 0.55, 15.9, 0, 0.3, 0.7, 0.8, '#8a8f94', '#a9adb0', 9, 16); gwBox(M, 0.15, 0.3, 15.8, 16.0, 0.7, 1.9, '#5b6066', 9); gwBox(M, 0.15, 0.65, 15.84, 15.96, 1.8, 1.9, '#5b6066', 9);
+    R.obst.push([0.1, 1, 15.4, 16.4]);
+    // the engine hoist, an engine hanging from it
+    const hx = 9.2, hy = 14.2, c = '#d8701f';
+    for (const s of [-0.42, 0.34]) gwBox(M, hx + s, hx + s + 0.08, hy - 0.7, hy + 0.9, 0.06, 0.14, c, 9);
+    gwBox(M, hx - 0.42, hx + 0.42, hy + 0.8, hy + 0.9, 0.06, 0.14, c, 9); gwBox(M, hx - 0.05, hx + 0.05, hy + 0.75, hy + 0.87, 0.14, 1.7, c, 9); gwBox(M, hx - 0.045, hx + 0.045, hy - 0.6, hy + 0.85, 1.7, 1.8, c, 9);
+    gwBox(M, hx - 0.01, hx + 0.01, hy - 0.52, hy - 0.5, 1.15, 1.7, '#c9c9c4', 9);
+    gwBox(M, hx - 0.24, hx + 0.24, hy - 0.85, hy - 0.2, 0.55, 1.0, '#4a4d50', 9); gwBox(M, hx - 0.2, hx + 0.2, hy - 0.8, hy - 0.25, 1.0, 1.14, '#8a2a24', 9);
+    R.obst.push([hx - 0.45, hx + 0.45, hy - 0.9, hy + 0.95]); gwBlob(R.S, hx - 0.4, hx + 0.4, hy - 0.8, hy + 0.9, 0.3, 0.35);
+    // the paint tent in the back corner: white sheets on a frame, open at the front, lit inside
+    const tx = 5.3, ty = 17.2, th = 2.7;
+    for (const [x, y] of [[0.12, ty], [tx, ty], [tx, W - 0.2], [0.12, W - 0.2]]) gwBox(M, x - 0.04, x + 0.04, y - 0.04, y + 0.04, 0, th, '#c9c9c4', 9);
+    gwBox(M, tx - 0.02, tx + 0.02, ty, W - 0.05, 0, th, '#e9ecec', 0); gwBox(M, 0.05, 0.08, ty, W - 0.05, 0, th, '#e9ecec', 0); gwBox(M, 0.05, tx, W - 0.08, W - 0.04, 0, th, '#e9ecec', 0); gwBox(M, 0.05, tx, ty, W - 0.05, th, th + 0.03, '#e9ecec', 0);
+    R.lights.push([2.7, 19.4, 2.2, s3GarDark(s3GarIn()) ? 0.2 : 1.1, [1.0, 1.0, 1.0]]); R.obst.push([tx - 0.08, tx + 0.08, ty, W]);
+    gwCyl(M, 'z', 4.6, 21, 0, 0.14, 0, 0.35, '#b3261e', '#d8d3c6', 9, 12); gwCyl(M, 'z', 4.2, 21.2, 0, 0.14, 0, 0.35, '#1f4e8c', '#d8d3c6', 9, 12);
+    gwBox(M, 1.0, 1.8, 19, 19.7, 0, 0.8, '#6e4a2c', 8); R.obst.push([1.0, 1.8, 19, 19.7]);   // a crate of masking paper
+    for (let i = 0; i <= 7; i++) { const x = 9.95 + i * 3.3; s3GarLine(M, x - 0.05, x + 0.05, W - 6.2, W - 0.3); if (i > 2) s3GarLine(M, x - 0.05, x + 0.05, 0.3, 6.2); }
+    return s3GarDone(R, {x: 10.6, y: 3.4, yaw: Math.PI * 0.35, pitch: -0.05});
+  }
+});
