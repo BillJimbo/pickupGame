@@ -198,6 +198,7 @@ const MAKE_BADGE = {
   Acura: '<path d="M20 7c7 0 10 8 12 24h-5l-3-14h-8l-3 14H8C10 15 13 7 20 7z" fill="none" stroke="#d8d8d8" stroke-width="2"/><path d="M17 22h6" stroke="#d8d8d8" stroke-width="2"/>',
   Porsche: '<path d="M10 8h20v12c0 8-10 12-10 12s-10-4-10-12z" fill="#d9a420" stroke="#9a9a95" stroke-width="1"/><path d="M10 15h20M20 8v24" stroke="#151517" stroke-width="1.5"/><rect x="16" y="13" width="8" height="8" fill="#e8e4da" stroke="#151517" stroke-width="1"/>'
 };
+for (const d of Object.values(CAR_DEFS)) if (d.badge) MAKE_BADGE[d.badge[0]] = d.badge[1];   // new makes, from their cars' own files
 let MAKE_FILTER = 'all';
 // The make buttons: All, then each brand in the garage with its badge and how many cars it has
 // Test Track favorites: a star on each card (saved in this browser, pt-ttfav). Favorites sort to the top, and the
