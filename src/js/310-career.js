@@ -125,7 +125,7 @@ function fix4x4Year(C) {
   for (const c of [...(C.cars || []), ...((C.market && C.market.list) || []), ...(C.auctions || []), ...Object.values(C.dealers || {}).flatMap(d => (d && d.list) || [])]) if (c && c.id === 'pickup4x4' && c.year !== 1985) c.year = 1985;
 }
 function careerLoad() {
-  try { CAREER = JSON.parse(localStorage.getItem('pt-career')); } catch (e) { CAREER = null; }
+  try { CAREER = JSON.parse(saveRead('pt-career')); } catch (e) { CAREER = null; }
   // A new career: no money, Uncle Bill's old ATC110, and the intro still to watch (saves from before have no flag, so
   // they never see it)
   if (!CAREER) CAREER = {money: 0, day: 1, current: 1, market: null, nextUid: 2, introSeen: false, story: {},
@@ -134,7 +134,7 @@ function careerLoad() {
   if (!CAREER.market || CAREER.market.day !== CAREER.day) CAREER.market = {day: CAREER.day, list: makeMarket(CAREER.day)};
   noteUnlocks();
 }
-function careerSave() { noteUnlocks(); try { localStorage.setItem(SM3.on ? S3_KEY : 'pt-career', JSON.stringify(CAREER)); } catch (e) {} }   // (the story mode keeps its own save, 408)
+function careerSave() { noteUnlocks(); saveWrite(SM3.on ? S3_KEY : 'pt-career', JSON.stringify(CAREER)); }   // (the story mode keeps its own save, 408)
 // What the career has unlocked for the release Test Track: every model you have owned, and every part, forced
 // induction option and engine you have bought for that model. Kept in the save, so selling a car keeps its unlocks.
 function noteUnlocks() {
@@ -213,7 +213,7 @@ $('garage').addEventListener('click', e => {
   if (!b) return;
   const id = b.dataset.fav;
   if (TT_FAVS.has(id)) TT_FAVS.delete(id); else TT_FAVS.add(id);
-  try { localStorage.setItem('pt-ttfav', JSON.stringify([...TT_FAVS])); } catch (err) {}
+  saveWrite('pt-ttfav', JSON.stringify([...TT_FAVS]));
   showFavStars(); sortGarage(); applyMakeFilter();
 });
 function buildMakeFilter() {

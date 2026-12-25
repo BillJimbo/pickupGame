@@ -19,7 +19,7 @@ function driftZones() {
   return B.zones || (B.zones = B.bends.filter(b => b.u1 - b.u0 > 24).map(b => ({u0: b.u0, u1: b.u1, side: b.side, clip: b.r < 50})));
 }
 const driftZoneAt = u => driftZones().some(Z => u >= Z.u0 && u <= Z.u1);
-const driftSave = () => { try { localStorage.setItem('pt-drift', JSON.stringify(DRIFT_BEST)); } catch (e) {} };
+const driftSave = () => { saveWrite('pt-drift', JSON.stringify(DRIFT_BEST)); };
 function driftStep(dt) {
   if (!driftOn() || dt <= 0) { if (S.dr && MAP_KIND === 'world') S.dr = null; return; }   // (driven out of the park: the next visit starts afresh)
   const P = driftHere();

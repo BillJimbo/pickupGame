@@ -574,6 +574,7 @@ function drawHeadBeams(post) {
   const ntr = () => { for (const t of S.ntr || []) if (!t.wreck && t.d < 90 && t.x !== undefined) drawBeam(t.x, t.y, t.h, 2, 0.7, 0.7, post); };
   if (NIGHT_WORLD) { const R = S.ntr && nightRegion(); if (R) withRegion(R, ntr); } else ntr();   // (in the open world they are in the city's own frame)
   slampPools(post);   // (the open world's street lamps, 366)
+  if (STUDIO) studioBeams(post);   // (photo mode's other cars)
   if (EVT !== null && RX && RX.ais) for (const ai of RX.ais) { const p = aiPose(ai); if (Math.hypot(p.x - CAMX, p.y - CAMY) < 90) drawBeam(p.x, p.y, p.h, 2, 0.7, 0.75, post); }
   // the open world's traffic, on the county roads and in the towns (365), the nearest few
   if (MAP_KIND === 'world' && typeof WL !== 'undefined') {

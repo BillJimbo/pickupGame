@@ -829,7 +829,7 @@ const fiKindFor = (id, eng) => { const c = effCar(id, eng); return c.horse ? 'ho
 const fiListFor = (id, eng) => ({diesel: FI_DIESEL, dieselNA: FI_DIESEL_NA, factory: FI_FACTORY, petrol: FI_PETROL, electric: FI_ELECTRIC, horse: FI_HORSE})[fiKindFor(id, eng)];
 const fiPricesFor = (id, eng) => ({diesel: PART_PRICES.fiDiesel, dieselNA: PART_PRICES.fiDieselNA, factory: PART_PRICES.fiFactory, petrol: PART_PRICES.fi, electric: {}, horse: {}})[fiKindFor(id, eng)];
 const fiOf = m => m.fi || (m.turbo ? 'turbo' : 'none');   // older saves stored a turbo tick box
-function saveMods() { try { localStorage.setItem('pt-mods', JSON.stringify(MODS)); } catch (e) {} refreshModCounts(); }
+function saveMods() { saveWrite('pt-mods', JSON.stringify(MODS)); refreshModCounts(); }
 // How many mods a Test Track car has fitted (swaps, forced induction, part stages), shown on its Mods button
 function modCount(id, m) {
   return (m.engine && m.engine !== id ? 1 : 0) + (m.box && m.box !== factoryBox(id) ? 1 : 0) + (fiOf(m) !== 'none' ? 1 : 0) +
