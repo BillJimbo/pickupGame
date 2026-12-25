@@ -372,8 +372,9 @@ function wayMini(x0, y0, size, k) {
   const w = WM.way; if (!w || !w.route) return;
   const R = w.route, cx = x0 + size / 2, cy = y0 + size / 2, reach = size / k;
   ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.beginPath();
-  let last = false;
-  for (let i = lineAt(R, w.u).k; i < R.pts.length; i++) {
+  let last = false, uu = -1e9;
+  for (let i = lineAt(R, w.u).k, n = R.pts.length - 1; i <= n; i++) {
+    if (i < n && (R.cum[i] - uu) * k < 2) continue; uu = R.cum[i];   // (points less than 2 pixels on add nothing)
     const dx = R.pts[i][0] - S.x, dy = R.pts[i][1] - S.y, on = Math.abs(dx) < reach && Math.abs(dy) < reach;
     if (on) { if (last) ctx.lineTo(cx + dx * k, cy + dy * k); else ctx.moveTo(cx + dx * k, cy + dy * k); }
     last = on;
