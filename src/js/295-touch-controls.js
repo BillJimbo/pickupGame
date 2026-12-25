@@ -87,7 +87,7 @@ function tcMenu(open) {
 function tcPick(k) {
   if (k === 'settings') { openSettings(); return; }
   tcMenu(false);
-  if (k === 'back') tcTap('=Backspace');
+  if (k === 'back') { if (S.finished) leaveDrive('races'); else pausePick('back'); }
   else if (k === 'title') pausePick('title');
   else if (k === 'fs') toggleFullscreen();
   else if (k === 'view') VIEW = VIEW === 'cinema' ? CINE_PREV : VIEW === 'chase' ? 'cockpit' : VIEW === 'cockpit' ? 'bumper' : 'chase', camS = null;

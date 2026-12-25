@@ -1,8 +1,8 @@
 /* ---------- the pause screen ---------- */
-// Esc (or the backtick key, where Esc leaves full screen) during a drive or on foot stops the game and opens #pause:
+// Esc (or Backspace, or the backtick key, where Esc leaves full screen) during a drive or on foot stops the game and opens #pause:
 // what you are driving and where, the things you may want (carry on, restart, settings, photo mode, the map, leaving) and
-// the keys that work right now, as the player has set them. Esc again carries on. Quitting a race or a delivery asks first
-// in the same panel (askQuitRace, also from Backspace). On a phone the ☰ menu (295) pauses instead, but the question is
+// the keys that work right now, as the player has set them. The same key again carries on. Quitting a race or a delivery asks first
+// in the same panel (askQuitRace). On a phone the ☰ menu (295) pauses instead, but the question is
 // this one. PAUSED (290) is what stops the physics, the clocks and, in updateAudio, the engine's sound.
 const PAUSE = {t0: 0, ask: null, lock: false};   // when it opened; where a quit being asked about goes; was the mouse captured
 const pauseUp = () => !$('pause').hidden;
@@ -47,7 +47,7 @@ function showPause() {
     ${MP ? `<p class="pz-note">${mpRacing() ? 'The race goes on without you.' : 'Everyone else keeps driving.'}</p>` : ''}
     <div class="pz-cols"><div class="pz-menu">${items.map(([k, n]) => `<button type="button" data-pz="${k}">${n}</button>`).join('')}</div>
     <dl class="pz-keys">${pauseKeys().map(([k, n]) => `<dt>${kt(k)}</dt><dd>${n}</dd>`).join('')}</dl></div>
-    <p class="pz-foot">Esc or \` to carry on · ↑ ↓ and Enter to choose</p></div>`;
+    <p class="pz-foot">Esc or Backspace to carry on · ↑ ↓ and Enter to choose</p></div>`;
   $('pause').hidden = false; $('pause').querySelector('button').focus({preventScroll: true});
 }
 // Quitting part way through something: asked first. dest: 'races' (back where it was started from) or 'title'
@@ -92,12 +92,11 @@ function pauseKey(e) {
   const step = e.code === 'ArrowDown' || e.code === 'KeyS' ? 1 : e.code === 'ArrowUp' || e.code === 'KeyW' ? -1 : 0;
   if (step) { e.preventDefault(); bs[at < 0 ? 0 : (at + step + bs.length) % bs.length].focus(); return; }
   if (e.repeat) { e.preventDefault(); return; }
-  if (e.code === 'Escape' || e.code === 'Backquote' || e.key === '`' || e.key === '~') {
+  if (e.code === 'Escape' || e.code === 'Backquote' || e.key === '`' || e.key === '~' || e.code === 'Backspace') {
     e.preventDefault();
     if (performance.now() - PAUSE.t0 < 250) return;   // (the same press that opened it, see below)
     if (PAUSE.ask) showPause(); else resumeRace();
-  } else if (e.code === 'Backspace') { e.preventDefault(); pausePick(PAUSE.ask ? 'quit' : 'back'); }
-  else if ((e.code === 'Enter' || e.code === 'Space') && at < 0) { e.preventDefault(); bs[0].focus(); }
+  } else if ((e.code === 'Enter' || e.code === 'Space') && at < 0) { e.preventDefault(); bs[0].focus(); }
 }
 // With the mouse captured the browser keeps the first Esc for itself, to let the mouse go, so losing the mouse without the
 // game having asked for it (Esc, or switching to another window) pauses too

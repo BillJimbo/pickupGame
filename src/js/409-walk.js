@@ -58,7 +58,7 @@ function wkWorldGrid() {
     } else if (isOffMap(R.kind)) {   // the trails' boulders, big trees, logs and cabins
       const seen = new Set();
       if (R.offD) for (const L of R.offD.grid.values()) for (const o of L) if (!seen.has(o)) { seen.add(o); if (o.h > 0.7) put({x: o.x + ox, y: o.y + oy, r: o.r}, o.r + 1); }
-    } else if (R.kind === 'suburb' || R.kind === 'city' || R.kind === 'coyote' || R.kind === 'night') {   // houses, buildings, the landmarks and the pond (330's townSolids; trees come below)
+    } else if (R.kind === 'suburb' || R.kind === 'city' || R.kind === 'coyote' || R.kind === 'night' || isRaceway(R.kind)) {   // houses, buildings, the landmarks and the pond (330's townSolids; trees come below)
       for (const o of townSolids(R.kind).list) {
         if (o.what === 'tree') continue;
         if (o.r !== undefined) put({x: o.x + ox, y: o.y + oy, r: o.r}, o.r + 1);

@@ -6,7 +6,13 @@
 let DRIFT_BEST = {lap: 0, one: 0};
 try { const o = JSON.parse(localStorage.getItem('pt-drift')); if (o && +o.lap >= 0 && +o.one >= 0) DRIFT_BEST = {lap: Math.round(+o.lap) || 0, one: Math.round(+o.one) || 0}; } catch (e) {}
 const DRIFT_ON = 0.21, DRIFT_SPIN = 1.75, DRIFT_MIN = 6.5, DRIFT_GRACE = 1.1;   // radians of slide, m/s, seconds to link the next one
-const driftOn = () => MAP_KIND === 'drift' && EVT === null && RACE === null && LESSON === null && !SHOWCASE && !STUDIO && !WK.on && !S.finished;
+// The park in the open world, while you are on its grounds (null anywhere else)
+const driftRegion = () => {
+  if (MAP_KIND !== 'world' || !WORLD || !WORLD.regions) return null;
+  return WORLD.driftR || (WORLD.driftR = WORLD.regions.find(R => R.kind === 'drift') || null);
+};
+const driftHere = () => { const R = driftRegion(); return R && boxDist(R, S.x, S.y) === 0 ? R : null; };
+const driftOn = () => (MAP_KIND === 'drift' || !!driftHere()) && EVT === null && RACE === null && LESSON === null && !SHOWCASE && !STUDIO && !WK.on && !S.finished;
 // The zones: the bends themselves, from the way in to the way out. `clip`: cones on the inside, on the tighter ones
 function driftZones() {
   const B = rwBuild(RACEWAYS.drift);
@@ -15,9 +21,10 @@ function driftZones() {
 const driftZoneAt = u => driftZones().some(Z => u >= Z.u0 && u <= Z.u1);
 const driftSave = () => { try { localStorage.setItem('pt-drift', JSON.stringify(DRIFT_BEST)); } catch (e) {} };
 function driftStep(dt) {
-  if (!driftOn() || dt <= 0) return;
+  if (!driftOn() || dt <= 0) { if (S.dr && MAP_KIND === 'world') S.dr = null; return; }   // (driven out of the park: the next visit starts afresh)
+  const P = driftHere();
   const D = S.dr || (S.dr = {pts: 0, mult: 1, held: 0, grace: 0, lap: 0, gone: 0, u: null, msg: '', msgT: 0, v: 0});
-  const L = rwLook(S.x, S.y), v = Math.hypot(S.v, S.vy), a = Math.abs(Math.atan2(S.vy, S.v)), air = S.hz > 0.05, hit = D.v - v > 2.5;
+  const L = P ? rwLook(S.x - P.ox, S.y - P.oy, RACEWAYS.drift) : rwLook(S.x, S.y), v = Math.hypot(S.v, S.vy), a = Math.abs(Math.atan2(S.vy, S.v)), air = S.hz > 0.05, hit = D.v - v > 2.5;
   D.v = v; D.msgT = Math.max(0, D.msgT - dt);
   const end = (msg, bad) => { D.pts = 0; D.mult = 1; D.held = 0; D.grace = 0; D.msg = msg; D.bad = bad; D.msgT = 1.8; };
   D.a = a; D.zone = false; D.on = false;

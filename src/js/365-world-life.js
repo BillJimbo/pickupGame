@@ -590,7 +590,7 @@ function tlParkedItems(items, dist) {
 }
 
 /* ---------- Drivers out practicing on the tracks ---------- */
-// While you are within 700 m of the country road circuit, the Motorsport park, the speedway or the airfield, two or three
+// While you are within 700 m of the country road circuit, the Motorsport park, the speedway, the airfield or a raceway, two or three
 // cars lap it (out of view when they appear). Each follows the track's own route at its own line across the road, at
 // the speed a speed table allows: the corner limit from the curvature over 20 m at 0.85 g (x 1.45 on the speedway's
 // banking), braking at 7 m/s/s into the bends and pulling out of them at 3.5, times the driver's own pace (82-97%), never
@@ -598,7 +598,7 @@ function tlParkedItems(items, dist) {
 // front of them, and can be hit like the traffic (`wlHit`): knocked off, a car slides and spins to a stop and is
 // replaced once you are 150 m away.
 const LAPS = {tracks: new Map(), s: null};
-const LAP_KINDS = {circuit: 1, short: 1, oval: 1.45, airfield: 1};
+const LAP_KINDS = {circuit: 1, short: 1, oval: 1.45, airfield: 1, lakeside: 1, kestrel: 1, mesa: 1};
 function lapTrack(R) {
   let T = LAPS.tracks.get(R);
   if (T) return T;

@@ -669,7 +669,7 @@ function draw(dt) {
   if (!SHOWCASE && EVT !== null) drawEventMarks();
   if (MAP_KIND === 'suburb') drawSuburbMarks();
   if (MAP_KIND === 'willow') drawWillowMarks();
-  if (MAP_KIND === 'world') worldEach(380, R => { if (R.kind === 'plot') drawPlotMarks(); if (R.kind === 'willow') drawWillowMarks(); if (R.kind === 'suburb') drawSuburbMarks(); if (R.kind === 'lot') drawLotMarks(); if (R.kind === 'night') drawNightGround(); }); if (MAP_KIND === 'world') s3PizzaMarks();   // the story's Gino's boxes (409-pizza.js)   // the open world: each nearby region's own
+  if (MAP_KIND === 'world') worldEach(380, R => { if (R.kind === 'plot') drawPlotMarks(); if (R.kind === 'willow') drawWillowMarks(); if (R.kind === 'suburb') drawSuburbMarks(); if (R.kind === 'lot') drawLotMarks(); if (R.kind === 'drift') drawDriftMarks(); if (R.kind === 'night') drawNightGround(); }); if (MAP_KIND === 'world') s3PizzaMarks();   // the story's Gino's boxes (409-pizza.js)   // the open world: each nearby region's own
   if (isNightMap()) drawNightGround();
   drawHeadBeams();   // headlight beams lighting the ground
   if (!SHOWCASE && racingLineOn()) { if (MAP_KIND === 'world') withRegion(worldLineRegion(), drawRacingLine); else drawRacingLine(); }   // the GT-style driving line (in the open world, the track you are on)

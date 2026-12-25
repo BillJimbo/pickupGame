@@ -58,7 +58,7 @@ function ghostBriefing(ev) {
   return `<p>${mapLabel(ev)}, on your own against the clock. Standing start on green: moving off early costs 3 seconds.${ev.rain ? (isSnowEv(ev) ? ' <b>It is snowing.</b>' : ' <b>It is raining.</b>') : ''}</p>
     ${g ? `<p><b>The ghost:</b> ${g.driver ? g.driver + ', ' : ''}${fmtRun(g.time)} in the ${carLabel(g.car)} (${modsText(g.car, g.mods)}). It is the see-through car; the white ring on the map. Same car, same parts.</p>`
         : '<p>Your line is recorded. At the finish you can save it as a ghost file and send it to someone to race.</p>'}
-    <p>Pass the three checkpoints each lap. Backspace back to the garage.</p>`;
+    <p>Pass the three checkpoints each lap. Esc or Backspace pauses.</p>`;
 }
 const fmtRun = t => `${fmtClock(t)}.${String(Math.floor(t * 100 % 100)).padStart(2, '0')}`;
 function finishTimedRun() {

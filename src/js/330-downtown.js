@@ -41,7 +41,8 @@ const inRect = (r, x, y, m = 0) => x > r.x0 - m && x < r.x1 + m && y > r.y0 - m 
 // trunk {x, y, r, what: 'tree'}.
 const TOWN_SOLID = {};
 function townSolids(kind) {
-  if (TOWN_SOLID[kind]) return TOWN_SOLID[kind];
+  const key = RACEWAYS[kind] ? rwKey(kind) : kind;   // (a raceway's walls have openings in the open world)
+  if (TOWN_SOLID[key]) return TOWN_SOLID[key];
   const list = [], grid = new Map();
   const put = o => {
     const R = o.r !== undefined ? o.r + 1 : Math.max(...o.rects.map(([u0, u1, v0, v1]) => Math.max(Math.hypot(u0, v0), Math.hypot(u1, v1), Math.hypot(u0, v1), Math.hypot(u1, v0)))) + 1;
@@ -64,7 +65,7 @@ function townSolids(kind) {
     for (const t of mgTreeSpots()) put({x: t[0], y: t[1], r: 0.3, what: 'tree'});
     const sh = SUBURB.shop; put({x: sh.x, y: sh.y, hx: sh.dx, hy: sh.dy, rects: [[-6, 6, -4.5, 4.5]], what: 'house'});
   }
-  return (TOWN_SOLID[kind] = {list, grid});
+  return (TOWN_SOLID[key] = {list, grid});
 }
 // Your car against solid things in a cell grid (Willow Bend's and the towns'): two circles along the car, each pushed
 // out of a trunk or the nearest side of a rectangle; the speed going in is taken away with a little bounce, a yaw kick,

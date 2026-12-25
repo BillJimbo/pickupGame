@@ -17,11 +17,11 @@ const WFAR = {far: 240, k: 0, fill: null};
 function worldFar() {
   WFAR.far = GLT_FAR; WFAR.k = 0; WFAR.fill = null;
   if (WORLD) for (const R of WORLD.regions) {
-    const O = OFFROAD[R.kind];
-    if (!O && R.kind !== 'trail') continue;
+    const O = OFFROAD[R.kind], Q = RACEWAYS[R.kind];
+    if (!O && !Q && R.kind !== 'trail') continue;
     const d = boxDist(R, CAMX, CAMY), k = smooth01(540, 380, d), kf = smooth01(300, 40, d);
-    if (k > 0) WFAR.far = Math.max(WFAR.far, GLT_FAR + ((O ? O.far : 460) - GLT_FAR) * k);
-    if (kf > WFAR.k) { WFAR.k = kf; WFAR.fill = O ? O.fill : [143, 106, 72]; }
+    if (k > 0) WFAR.far = Math.max(WFAR.far, GLT_FAR + ((O ? O.far : Q ? 400 : 460) - GLT_FAR) * k);
+    if (kf > WFAR.k && !(Q && !Q.desert)) { WFAR.k = kf; WFAR.fill = O ? O.fill : Q ? [164, 108, 72] : [143, 106, 72]; }
   }
   return WFAR;
 }
@@ -154,21 +154,24 @@ function glInit() {
         vec4 t = texture2D(uTex, vUV), x = texture2D(uAux, vUV);
         vec3 col = t.rgb; float k = t.a;
         if (uMode > 0) {   // the road drawn from the distance to its center line: sharp at any range
-          int md = uMode; float W = uW, sc = 0.06, f = 0.0;
+          int md = uMode; float W = uW, sc = 0.06, f = 0.0, cb = x.b * 255.0, rwy = uMode == 6 ? 1.0 : 0.0; vec4 x2 = vec4(0.0);
           if (uMode == 4) {   // the open world: which road from B (360's glWorldRoadAt)
             float bc = x.b * 255.0;
-            if (bc < 63.5) { md = 4; W = 4.0; sc = 0.05; f = (bc - 32.0) * 0.05; }
+            x2 = texture2D(uAux2, vUV);   // (its offset in 16 bits; on a raceway, A set and its curbs in B)
+            if (x2.a > 0.6) { md = 1; W = (bc - 128.0) / 8.0; rwy = 1.0; cb = x2.b * 255.0; }
+            else if (bc < 63.5) { md = 4; W = 4.0; sc = 0.05; f = (bc - 32.0) * 0.05; }
             else if (bc < 127.5) { md = 5; W = 7.5; sc = 0.075; f = (bc - 96.0) * 0.05; }
             else { float c = bc - 128.0, mm = floor(c / 42.0 + 0.01); md = int(mm) + 1; W = (c - mm * 42.0) / 8.0; sc = (W + 2.6) / 127.0; }
           }
           if (uMode == 6) { md = 1; sc = 0.09; }
           float d = abs(x.r * 255.0 - 128.0) * sc;
-          if (uMode == 4) { vec4 x2 = texture2D(uAux2, vUV); d = abs((x2.r * 65280.0 + x2.g * 255.0 - 32768.0) / 2048.0); }
+          if (uMode == 4) { d = abs((x2.r * 65280.0 + x2.g * 255.0 - 32768.0) / 2048.0); }
           float w = FW(d) * 0.7 + 0.008, outer;
           vec3 rc; float rk;
           road(md, W, d, w, f, rc, rk, outer);
-          if (uMode == 6) {   // a raceway: nothing past the white line but a curb, where there is one (B: its stripes, 047's rwCurbCode)
-            float cb = x.b * 255.0, st = (cb - 160.0) / 90.0, ws = FW(st) * 0.7 + 0.02, on = smoothstep(W - w, W + w, d);
+          float st = (cb - 160.0) / 90.0, ws = FW(st) * 0.7 + 0.02;
+          if (rwy > 0.5) {   // a raceway: nothing past the white line but a curb, where there is one (B: its stripes, 047's rwCurbCode)
+            float on = smoothstep(W - w, W + w, d);
             rc = mix(rc, mix(uLine, vec3(0.71, 0.165, 0.133), smoothstep(-ws, ws, st)), on); rk = mix(rk, 0.15, on);
             outer = W + smoothstep(50.0, 85.0, cb);
           }
@@ -300,7 +303,8 @@ function* glBakeTileGen(tx, ty, flags) {
   const ow = isWorld();
   const WB = ow ? glWorldBlocks(x0, y0, T) : null;   // (the open world's roads near this tile, for sharp lines: 360)
   // (and their signed offsets in 16 bits, R high and G low, 0.5 mm a step: 8 bits made the lines wobble up close)
-  const aux2 = WB ? new Uint8Array(N * N * 4).fill(128) : null;
+  const aux2 = WB ? new Uint8Array(N * N * 4) : null;
+  if (aux2) for (let p = 0; p < N * N; p++) aux2[p * 4] = aux2[p * 4 + 1] = 128;   // (B and A stay 0: no raceway, no curb)
   const variety = !flags.snow && !isNightMap() && !isTrailMap() && !isOffMap();
   const bank = flags.pass ? [122, 116, 104] : raceway && RACEWAYS[MAP_KIND].desert ? [158, 94, 62] : flags.forest ? [98, 74, 48] : [126, 104, 76];
   const shade = new Float32Array(N * N).fill(1);
@@ -327,10 +331,11 @@ function* glBakeTileGen(tx, ty, flags) {
     if (wr) {
       dCode = wr.r; near = wr.near ? 255 : 0; aux[(j * N + i) * 4 + 2] = wr.b;
       const oc = Math.max(0, Math.min(65535, Math.round(32768 + wr.o * 2048)));
-      aux2[o] = oc >> 8; aux2[o + 1] = oc & 255;
+      aux2[o] = oc >> 8; aux2[o + 1] = oc & 255; if (wr.rwy) { aux2[o + 2] = wr.curb; aux2[o + 3] = 255; }
     }
     if (wr && wr.paint >= 0) {   // under a road the shader paints (or a junction of two): its plain surface, no lines (360)
-      if (wr.paint) { WS.conn = true; c = worldGroundRgb(wx, wy, wr.paint); } else { WS.conn = false; WS.sf = 0; c = worldGroundRgb(wx, wy, 0); }
+      if (wr.own) { WS.conn = false; WS.sf = wr.paint; c = worldGroundRgb(wx, wy, wr.paint); }
+      else if (wr.paint) { WS.conn = true; c = worldGroundRgb(wx, wy, wr.paint); } else { WS.conn = false; WS.sf = 0; c = worldGroundRgb(wx, wy, 0); }
     } else c = groundRgb(wx, wy, flags, ground);
     if (ow && !(wr && wr.paint >= 0) && (sf || roadNear(wx, wy, 8) < 8)) {
       // In the open world no road is painted by the shader, so a line thinner than a texel would be hit or missed at

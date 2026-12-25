@@ -204,7 +204,12 @@ a gravel trap (2) and a tire wall (4). `rwLook(x, y)` gives offset and distance 
 solids for `townSolids`. **A new raceway is one more `RACEWAYS` entry and its button in `index.html`**; keep other stretches
 70 m apart and the infield side (+y) of the start straight clear for 45 m. Test for one with `isRaceway()`.
 Drift scoring (`driftStep` from the main loop, `driftHud`) runs only in a free drive on `drift`; bests are in `pt-drift`. At night
-the park is floodlit: `rwFloodlit()` swaps the night grade for `RW_FLOOD` in `todMulNow`.
+the park is floodlit: `rwFloodK()` (0-1) mixes the night grade toward `RW_FLOOD` in `todMulNow`.
+In the open world they are regions like any other. `racewayData`/`townSolids` keep a second copy there (`rwKey`: `'drift@'`) with
+nothing standing on a county road; `driftHere()` is the park while your car is on its grounds. World tiles draw them through mode 4:
+the second aux texture's A marks a raceway and its B holds the curbs. A `WORLD_LINKS` end can be a spot on a track (`{r, u, side}`:
+pick one with no curb, trap or wall) or another county road (`{link: [a, b]}`, second end only), and a third element `{bow}`
+fixes how far a long road bends, so it draws nothing from the seed.
 
 ### Authoring a car: see it and check it (`tools/car-check.mjs`)
 
@@ -470,7 +475,7 @@ built at the end of `worldBuild`) hook into 360: `padElev` (in `worldElev`), `pa
 `padNear` (trees), `s3Spawn` (in `worldSpawn`), `s3WorldItems`/`s3Bake` (drawing), `s3WorldStep` (collision, in
 `worldPhysics`), `s3MiniMarks`/`s3BigMarks`/`s3Hud` (maps and prompt); and `padAt` in 090 (no grass drag on a pad).
 Driving: `s3Drive(car, place)` (a career drive on the world map, starting at the place); T (action `enter`) in a
-place's yellow box goes in; Backspace goes home (290); a dead engine is towed home (080); no overlay at the start (260).
+place's yellow box goes in; "Back to your unit" on the pause screen goes home (292); a dead engine is towed home (080); no overlay at the start (260).
 New room shader patterns in 407: 15/16 corrugated steel along x/y, 17 polished tile, 18 lit screen.
 Bill's Garage: `S3_BILLS_SPEC` (the room), `s3ShopOpen`/`s3ShopClose` (the career's `renderCareer('bill')` page over
 the room with `body.s3shop`; the CSS lets `#career` past `body.gw`'s hide rule only then). Testing trap: send test key
@@ -561,7 +566,7 @@ The corner maps ask `mapBox` for their place. All phone CSS sits under `body.tou
 `footStep` replaces the clutch key in `physics`. The build check load-runs the script twice, as a computer and as a phone with a save.
 
 ## The pause screen (`292-pause-screen.js`)
-Esc in a drive or on foot: `showPause()` (allowed by `canPause()`), `pausePick(k)` for its buttons, `askQuitRace(dest)` for the question before
+Esc or Backspace in a drive or on foot: `showPause()` (allowed by `canPause()`), `pausePick(k)` for its buttons, `askQuitRace(dest)` for the question before
 losing a race, run or delivery, `leaveDrive(dest)` for every other way out, `resumeRace()`. `PAUSED` stops the physics, the clocks and the sound
 (`updateAudio` fades the master gain). Losing the captured mouse without the game asking (the browser eats that first Esc) pauses too. Rooms, the
 Studio and cutscenes keep their own Esc. A key worth knowing goes in `pauseKeys()`. The phone's ☰ menu shares the quit question.

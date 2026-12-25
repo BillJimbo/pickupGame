@@ -33,8 +33,18 @@ function rwText(out, txt, x, y, z, dx, dy, s, col) {
     k += 6;
   }
 }
+// In the open world (its own copy, under K + '@') nothing stands on the county roads that come in: the walls are open there
+const rwKey = K => NIGHT_WORLD && WORLD && WORLD.linkSegs ? K + '@' : K;
 function racewayData(K = MAP_KIND) {
-  if (RW_D[K]) return RW_D[K];
+  const key = rwKey(K);
+  if (RW_D[key]) return RW_D[key];
+  const D = RW_D[K] || rwMake(K);
+  if (key === K) return D;
+  const R = WORLD.regions.find(q => q.kind === K), clear = (x, y, m) => !nearLink(x + R.ox, y + R.oy, m);
+  return (RW_D[key] = {cars: D.cars, objs: D.objs.filter(o => clear(o.x, o.y, Math.min(o.R, 3) + 1)), lamps: D.lamps.filter(L => clear(L.x, L.y, 3)),
+    solids: D.solids.filter(o => clear(o.x, o.y, (o.r !== undefined ? Math.min(o.r, 3) : 3) + 1))});
+}
+function rwMake(K) {
   const Q = RACEWAYS[K], B = rwBuild(Q), W = Q.rw, D = RW_D[K] = {objs: [], solids: [], lamps: [], cars: []}, rnd = seeded(7300 + Object.keys(RACEWAYS).indexOf(K));
   const E = (x, y) => rwElev(K, x, y), obj = (x, y, reach, R) => { const polys = []; D.objs.push({x, y, reach, R, polys}); return polys; };
   const far = (x, y) => Math.abs(rwLook(x, y, Q).o), solid = (cp, rects, what) => D.solids.push({x: cp.x, y: cp.y, hx: cp.hx, hy: cp.hy, rects, what});
@@ -192,8 +202,20 @@ function racewayStep(dt) {
 // The floodlights after dark: the whole park is lit (RW_FLOOD in todMulNow, 100, so the cars and the crowd are too), and the
 // lamps themselves glow, queued for after the grade
 const RW_FLOOD = [176, 184, 210];
-const rwFloodlit = () => MAP_KIND === 'drift' && !SHOWCASE && todNow() === 'night';
+// (How lit it is where the camera stands, 0-1. In the open world it comes up as you drive in, and with the clock)
+function rwFloodK() {
+  if (SHOWCASE) return 0;
+  if (MAP_KIND === 'drift') return todNow() === 'night' ? 1 : 0;
+  const R = driftRegion(); if (!R) return 0;
+  const M = todMixNow(), n = M ? (M.k1 === 'night' ? 1 - M.w : 0) + (M.k2 === 'night' ? M.w : 0) : todNow() === 'night' ? 1 : 0;
+  return n && n * smooth01(80, 0, boxDist(R, CAMX, CAMY));
+}
+const rwFloodlit = () => rwFloodK() > 0.5;
 function rwGlows() {
-  if (!isRaceway() || !RACEWAYS[MAP_KIND].drift || !isDusk()) return;
-  for (const L of racewayData().lamps) if (offInView(L.x, L.y, 0)) LAMP_Q.push({x: L.x, y: L.y, z: L.z, rad: 3.4, r: 232, g: 238, b: 255, a: isDark() ? 0.95 : 0.5});
+  if (SHOWCASE || !isDusk()) return;
+  const R = driftRegion();
+  if (MAP_KIND === 'drift') rwLampGlows(); else if (R && boxDist(R, CAMX, CAMY) < 700) withRegion(R, rwLampGlows);
+}
+function rwLampGlows() {
+  for (const L of racewayData().lamps) if (offInView(L.x, L.y, 0)) LAMP_Q.push({x: L.x + GOX, y: L.y + GOY, z: L.z, rad: 3.4, r: 232, g: 238, b: 255, a: isDark() ? 0.95 : 0.5});
 }

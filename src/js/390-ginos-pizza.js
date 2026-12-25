@@ -94,7 +94,7 @@ function startRace(i) {
     <p>${job.drops.length === 1 ? 'One stop' : job.drops.length + ' stops'}, ${town ? `around ${job.map === 'city' ? 'downtown' : 'Maple Grove'}. The minimap (top right) shows the next one` : 'all along the circuit ahead'}. Each house has a yellow box painted on the road out front and an orange marker over the roof. Stop in the box and hold still to hand the order over.</p>
     <p><b>Gold ${fmtClock(tg.gold)} · Silver ${fmtClock(tg.silver)} · Bronze ${fmtClock(tg.bronze)}</b>. The clock starts when you crank the engine. Later than bronze and the customer doesn't pay.</p>
     <p>Hard cornering, hard braking and the grass slide the pizzas around. Wrecked pizzas, no tips.</p>
-    <p class="keys">Same controls as Test Track. Backspace goes back to the career, Esc or &#96; pauses.</p>`,
+    <p class="keys">Same controls as Test Track. Esc or Backspace pauses.</p>`,
     'Start the run', () => { $('overlay').hidden = true; log('The order is on the seat. Crank it (I) and go.', 'warn'); });
 }
 function renderRaceChecks() {

@@ -465,7 +465,7 @@ function notchRails() {
 // a car that went round the end of a rail can drive back in. Also tells you when you reach either end of the road.
 function notchRailStep(dt) {
   const L = ROUTE_LEN, u = nearestArc(S.x, S.y);
-  if (u > L - 70 && !S.endTold && !LOC) { S.endTold = true; log('The end of Old Notch Road. Turn around and drive it back, or Backspace for the garage.'); }
+  if (u > L - 70 && !S.endTold && !LOC) { S.endTold = true; log('The end of Old Notch Road. Turn around and drive it back, or press Backspace to leave.'); }
   if (S.hz > 1.2) return;   // (flying over it)
   const R = notchRails(), p = pointAt(u), rx = -p.dy, ry = p.dx, lat = (S.x - p.x) * rx + (S.y - p.y) * ry, sd = lat > 0 ? 1 : 0;
   if (!R.on[sd][Math.round(u / 2)]) return;

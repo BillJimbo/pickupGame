@@ -495,11 +495,11 @@ const todMixNow = () => !SHOWCASE && !isNightMap() && S.todMix && S.todMix.k1 !=
 // The color the picture is multiplied by now (null: none), mixed while the clock moves from one time of day to the next
 const TOD_MULC = [255, 255, 255];
 function todMulNow() {
-  if (rwFloodlit()) return RW_FLOOD;   // (the drift park at night, 177)
-  const M = todMixNow();
-  if (!M) return TOD[todNow()].mul;
+  const M = todMixNow(), fk = rwFloodK();   // (fk: the drift park's floodlights at night, 177)
+  if (!M && !fk) return TOD[todNow()].mul;
+  if (!M) { const a = TOD[todNow()].mul || TOD_MULC; return a.map((v, i) => Math.round(v + (RW_FLOOD[i] - v) * fk)); }
   const a = TOD[M.k1].mul || TOD_MULC, b = TOD[M.k2].mul || TOD_MULC, w = M.w, o = TODM_OUT;
-  for (let i = 0; i < 3; i++) o[i] = Math.round(a[i] + (b[i] - a[i]) * w);
+  for (let i = 0; i < 3; i++) { o[i] = a[i] + (b[i] - a[i]) * w; o[i] = Math.round(o[i] + (Math.max(o[i], RW_FLOOD[i]) - o[i]) * fk); }
   return o[0] > 252 && o[1] > 252 && o[2] > 252 ? null : o;
 }
 const TODM_OUT = [255, 255, 255];

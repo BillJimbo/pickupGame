@@ -43,6 +43,12 @@ const WORLD_SPECS = [
   {kind: 'frost', name: 'Frostbite Ridge', c: [4520, 650], pad: 45, blend: 240},
   {kind: 'bayou', name: 'Blackwater Bayou', c: [3420, 6480], pad: 40, blend: 150},
   {kind: 'dunes', name: 'Sidewinder Dunes', c: [10300, 9200], pad: 45, blend: 260},
+  // The paved raceways and the drift park (047): the drift park on the plains between the mall and the airfield, Loon Lake
+  // in the farmland, Kestrel Ridge where the mountains begin, Red Mesa in the badlands
+  {kind: 'drift', name: 'Smokehouse Drift Park', c: [8700, 4740], pad: 60, blend: 120},
+  {kind: 'lakeside', name: 'Loon Lake Raceway', c: [1500, 4640], pad: 60, blend: 160},
+  {kind: 'kestrel', name: 'Kestrel Ridge Raceway', c: [6120, 3300], pad: 60, blend: 200},
+  {kind: 'mesa', name: 'Red Mesa Raceway', c: [5100, 9100], pad: 60, blend: 220},
 ];
 // The Beltway: a four-lane ring road round the town, a rounded rectangle with gentle wanders (ringPts)
 const WORLD_RING = {x0: 4500, y0: 4500, x1: 7250, y1: 7350, r: 450};
@@ -54,7 +60,10 @@ const RIVER_REACH = 60;   // how far from the river's middle its banks can cut i
 // The roads between them, each from one place's road to another's. An end is a road's own end that carries straight on
 // (end 0 or 1: the drag strip, Old Notch Road, Willow Bend's county roads by street name), a point on the parking lot's
 // edge, the Beltway ({r: 'ring'}: its nearest point, leaving square to it), or (no more than the region) the point of
-// the region's road nearest the other end, leaving square to it.
+// the region's road nearest the other end, leaving square to it. Or a spot on a loop ({r, u, side}: u meters round it,
+// leaving square to the right, 1, or the left, -1), or the nearest point of another county road ({link: [a, b]}: the one
+// between those two places, which must come earlier in the list). bow: how far to the side a long road bends, as a share
+// of its length (else drawn from the seed).
 const WORLD_LINKS = [
   [{r: 'willow', street: 'Ridge Rd', end: 1}, {r: 'pass'}],   // north over the mountains
   [{r: 'pass'}, {r: 'rally'}],
@@ -95,6 +104,15 @@ const WORLD_LINKS = [
   [{r: 'bayou'}, {r: 'circuit'}],
   [{r: 'trail'}, {r: 'dunes'}],   // out of the canyon into the sand
   [{r: 'short'}, {r: 'dunes'}],
+  // The raceways and the drift park: each a short road to the nearest county road, and another on to somewhere else
+  [{r: 'drift', u: 150, side: -1}, {link: ['plot', 'airfield']}],
+  [{r: 'drift', u: 1068, side: -1}, {r: 'plot', at: [180, 0], dir: [0, -1]}, {bow: 0.07}],   // to the mall's north side
+  [{r: 'lakeside', u: 870, side: -1}, {link: ['rally', 'circuit']}],
+  [{r: 'lakeside', u: 1012, side: -1}, {r: 'circuit'}, {bow: 0.09}],
+  [{r: 'kestrel', u: 2070, side: -1}, {link: ['ring', 'forest']}],
+  [{r: 'kestrel', u: 720, side: -1}, {link: ['airfield', 'notch']}, {bow: 0.07}],   // east to the edge of the fall woods
+  [{r: 'mesa', u: 756, side: -1}, {link: ['coyote', 'trail']}],
+  [{r: 'mesa', u: 1746, side: -1}, {r: 'trail'}, {bow: 0.07}],   // on through the badlands to the canyon
 ];
 { const b = document.querySelector('#mapPick [data-map=world]'); if (b) b.insertAdjacentHTML('afterbegin', mapIcon('world')); }   // (Multiplayer's track button)
 // The land between the places: which kind of country is where (0-1 each), and its height
@@ -283,7 +301,7 @@ function worldSurface(x, y) {
   for (const R of W.regions) { const w = regionW(R, x, y); if (w > WS.w) { WS.w = w; WS.R = R; } }
   if (WS.R) {
     const R = WS.R, mode = GLT_CRISP[R.kind];
-    if (mode) {
+    if (mode && mode !== 6) {
       // On their own these roads are painted by the ground shader from the distance to the center line (their raster is
       // only a rough fill, with wide ragged lines), so here they are painted the same way from that distance
       roadNear(x, y, R.rw + 2.5);
@@ -332,6 +350,7 @@ function worldGroundRgb(x, y, sf) {
     if (s0 === 1 || s0 === 3 || s0 === 4) return SNOW_PAL[s0];
     if (s0 === 18) return SNOW_PAL[4];
     if (s0 === 19) return [204, 206, 210];
+    if (R && RACEWAYS[R.kind] && !WS.conn && WS.sf) return regionCall(R, () => rwGround(x - R.ox, y - R.oy, WS.sf, true));   // (a raceway's gravel, run-off, pit lane and curbs)
     const r = WORLD.rg && riverNear(x, y);
     if (r && r.d < WORLD.river.w) return [64, 72, 70];
     if (R && (R.kind === 'trail' || isOffMap(R.kind) || R.kind === 'city' || R.kind === 'night')) return regionCall(R, () => groundRgb(x - R.ox, y - R.oy, R.flags, WS.sf)).map(v => v + (236 - v) * 0.55);
@@ -362,7 +381,7 @@ function worldGrid(segs, C, B) {
 // (county roads 0-63, the Beltway 64-127: the signed distance to the nearest dash end, so the dash ends are sharp too) or,
 // on a track, its mode and half width; G marks the texels the shader paints (mode 4 in 160). Junctions, town streets
 // and the story's paved lots are left to the color texture, as before.
-const GWR = {near: false, r: 128, b: 0, o: 0, paint: -1};
+const GWR = {near: false, r: 128, b: 0, o: 0, paint: -1, own: false, rwy: false, curb: 0};   // (own: the paint is the region's own surface code; rwy, curb: a raceway and its curbs' stripes)
 // The road pieces within reach of a tile (null: none), split into 4 m blocks of texels (16 x 16 a tile)
 function glWorldBlocks(x0, y0, T) {
   const W = WORLD; if (!W || !W.ag16) return null;
@@ -393,7 +412,7 @@ function glWorldRoadAt(x, y, list) {
   const rw = R ? R.rw : bg.rw, key = R ? -1 - bg.r : bg.link;
   const side = (x - bg.ax) * -bg.dy + (y - bg.ay) * bg.dx >= 0 ? 1 : -1;
   // what the shader paints out to (the end of the shoulder), and whether another road is close: a junction, left as it was
-  const outer = mode === 1 ? rw + 2.2 : mode === 3 ? rw + 1.1 : rw + 1.2;
+  const outer = mode === 1 ? rw + 2.2 : mode === 3 ? rw + 1.1 : mode === 6 ? rw + 1 : rw + 1.2;
   let near = mode > 0 && bd < outer + 0.6, junc = false, town = false;
   if (near) for (let k = 0; k < list.length; k++) {
     const g = list[k], gk = g.r < NR ? -1 - g.r : g.link;
@@ -406,10 +425,14 @@ function glWorldRoadAt(x, y, list) {
   // What the color texture holds here: under a road the shader paints, and at a junction of two such roads, the road's
   // plain surface with no lines (so nothing blurry shows, and the two meet asphalt to asphalt); -1 keeps the old paint
   // (a town's streets, a story lot)
-  GWR.paint = -1;
+  GWR.paint = -1; GWR.own = false; GWR.rwy = mode === 6; GWR.curb = 0;
   if (mode > 0 && (near || junc) && !town) {
     const sh = outer - rw - 0.4;
-    GWR.paint = mode === 2 ? (be < -0.8 ? 6 : be < sh ? 7 : 0) : be < 0 ? 1 : be < sh ? (mode === 1 ? 2 : 19) : 0;
+    GWR.paint = mode === 2 ? (be < -0.8 ? 6 : be < sh ? 7 : 0) : be < 0 ? 1 : mode === 6 ? 0 : be < sh ? (mode === 1 ? 2 : 19) : 0;
+    // (beside a raceway: its gravel, run-off or pit lane, or its grass, and under its own road's edge too, so no dark
+    // fringe shows past the white line)
+    const Q = WS.R && RACEWAYS[WS.R.kind] ? WS.R : null;
+    if (Q && (GWR.paint === 0 || (mode === 6 && near && be > -0.7))) { GWR.paint = regionCall(Q, () => rwUnder(x - Q.ox, y - Q.oy)); GWR.own = true; }
   }
   let step = 0.05;
   if (mode === 4 || mode === 5) {   // where along the dash pattern: county center line dashes 5 m in 12, the Beltway's lane lines 4.5
@@ -417,6 +440,9 @@ function glWorldRoadAt(x, y, list) {
     const f = clamp(p < L ? Math.min(p, L - p) : -Math.min(p - L, 12 - p), -1.55, 1.55);
     GWR.b = Math.round((mode === 5 ? 96 : 32) + f / 0.05);
     if (mode === 5) step = 0.075;
+  } else if (mode === 6) {   // (a raceway: its width alone here, its curbs in the second texture)
+    GWR.b = 128 + Math.round(rw * 8);
+    const L = rwLook(x - R.ox, y - R.oy, RACEWAYS[R.kind]); if (L.g) GWR.curb = rwCurbCode(L, RACEWAYS[R.kind].B);
   } else if (mode) {
     GWR.b = 128 + (mode - 1) * 42 + Math.round(rw * 8);
     step = (rw + 2.6) / 127;
@@ -497,7 +523,7 @@ function worldBuild() {
     setMap(sp.kind);
     if (!RM.d) buildRoadMap();
     const b = sp.bounds ? sp.bounds() : segBounds(SEGS), box = [b[0] - sp.pad, b[1] - sp.pad, b[2] + sp.pad, b[3] + sp.pad];
-    const rd = MX_TRACKS[sp.kind] ? v => 2 * Math.round(v / 2) : Math.round, ox = rd(sp.c[0] - (box[0] + box[2]) / 2), oy = rd(sp.c[1] - (box[1] + box[3]) / 2);   // (a motocross track's 2 m height grid stays on the ground mesh's)
+    const rd = MX_TRACKS[sp.kind] || RACEWAYS[sp.kind] ? v => 2 * Math.round(v / 2) : Math.round, ox = rd(sp.c[0] - (box[0] + box[2]) / 2), oy = rd(sp.c[1] - (box[1] + box[3]) / 2);   // (a motocross track's or raceway's 2 m height grid stays on the ground mesh's)
     W.regions.push(Object.assign({}, sp, {ox, oy, box: [box[0] + ox, box[1] + oy, box[2] + ox, box[3] + oy], idx: W.regions.length,
       segs: SEGS, route: ROUTE, routeLen: ROUTE_LEN, open: ROUTE_OPEN, rw: CFG.RW, rm: {ox: RM.ox, oy: RM.oy, w: RM.w, h: RM.h, d: RM.d, R: RM.R}, bales: DIRT_BALES,
       flags: {snow: false, pass: sp.kind === 'pass', forest: sp.kind === 'forest' || sp.kind === 'notch', crisp: false, shade: true}}));
@@ -541,6 +567,14 @@ function worldBuild() {
       return {x: P[k][0] + nx * (RING_RW - 0.3), y: P[k][1] + ny * (RING_RW - 0.3), dx: nx, dy: ny, ringK: k};
     }
     const R = byKind(e.r);
+    if (e.link) {   // another county road's nearest point, from its edge on the side this one goes
+      const li = W.links.findIndex(L => L.a && L.a.r === e.link[0] && L.b.r === e.link[1]), P = W.links[li].pts; let best = 1e18, k = 0;
+      for (let i = 3; i < P.length - 3; i++) { const d = (P[i][0] - toward[0]) ** 2 + (P[i][1] - toward[1]) ** 2; if (d < best) { best = d; k = i; } }
+      const a = P[k - 1], b = P[k + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / L, ty = (b[1] - a[1]) / L;
+      const sg = (toward[0] - P[k][0]) * -ty + (toward[1] - P[k][1]) * tx > 0 ? 1 : -1;
+      return {x: P[k][0] - ty * sg * (LINK_RW - 0.3), y: P[k][1] + tx * sg * (LINK_RW - 0.3), dx: -ty * sg, dy: tx * sg, pin: [li, k]};
+    }
+    if (e.u !== undefined) { const q = rwBuild(RACEWAYS[e.r]).at(e.u), o = e.side * (R.rw - 0.3); return {x: q.x - q.dy * o + R.ox, y: q.y + q.dx * o + R.oy, dx: -q.dy * e.side, dy: q.dx * e.side}; }
     if (e.street) { const pl = WB_LINES.find(L => L.name === e.street).pl, a = e.end ? pl[pl.length - 1] : pl[0], b = e.end ? pl[pl.length - 2] : pl[1], d = Math.hypot(a[0] - b[0], a[1] - b[1]); return {x: a[0] + R.ox, y: a[1] + R.oy, dx: (a[0] - b[0]) / d, dy: (a[1] - b[1]) / d}; }
     if (e.at) return {x: e.at[0] + R.ox, y: e.at[1] + R.oy, dx: e.dir[0], dy: e.dir[1]};
     if (e.end !== undefined) { const P = R.route, a = e.end ? P[P.length - 1] : P[0], b = e.end ? P[P.length - 2] : P[1], d = Math.hypot(a[0] - b[0], a[1] - b[1]); return {x: a[0] + R.ox, y: a[1] + R.oy, dx: (a[0] - b[0]) / d, dy: (a[1] - b[1]) / d}; }
@@ -551,8 +585,8 @@ function worldBuild() {
     }
     return q;
   };
-  const rnd = seeded(31337), fixed = e => e.street || e.at || e.end !== undefined;
-  for (const [ea, eb] of WORLD_LINKS) {
+  const rnd = seeded(31337), fixed = e => e.street || e.at || e.end !== undefined || e.u !== undefined;
+  for (const [ea, eb, opt] of WORLD_LINKS) {
     let A, B;
     if (fixed(ea)) { A = endOf(ea); B = endOf(eb, [A.x, A.y]); }
     else if (fixed(eb)) { B = endOf(eb); A = endOf(ea, [B.x, B.y]); }
@@ -561,11 +595,12 @@ function worldBuild() {
     // such path); a long road also bends through a point beside its middle, so it is not one long straight
     const hA = Math.atan2(A.dy, A.dx), hB = Math.atan2(-B.dy, -B.dx), D = Math.hypot(B.x - A.x, B.y - A.y), pts = [[A.x, A.y]];
     if (D > 500) {
-      const th = Math.atan2(B.y - A.y, B.x - A.x), bow = (rnd() < 0.5 ? -1 : 1) * (0.06 + rnd() * 0.07) * D;
-      const M = [(A.x + B.x) / 2 - Math.sin(th) * bow, (A.y + B.y) / 2 + Math.cos(th) * bow], hM = th + (rnd() - 0.5) * 0.5;
+      const th = Math.atan2(B.y - A.y, B.x - A.x), bow = (opt ? opt.bow : (rnd() < 0.5 ? -1 : 1) * (0.06 + rnd() * 0.07)) * D;
+      const M = [(A.x + B.x) / 2 - Math.sin(th) * bow, (A.y + B.y) / 2 + Math.cos(th) * bow], hM = th + (opt ? 0 : (rnd() - 0.5) * 0.5);
       dubinsPts(A.x, A.y, hA, M[0], M[1], hM, WORLD_R, pts); dubinsPts(M[0], M[1], hM, B.x, B.y, hB, WORLD_R, pts);
     } else dubinsPts(A.x, A.y, hA, B.x, B.y, hB, WORLD_R, pts);
-    W.links.push({a: ea, b: eb, pts, rw: LINK_RW, ra: ea.r === 'ring' ? RING_RW : byKind(ea.r).rw, rb: eb.r === 'ring' ? RING_RW : byKind(eb.r).rw, ka: A.ringK, kb: B.ringK});
+    const wide = e => e.link ? LINK_RW : e.r === 'ring' ? RING_RW : byKind(e.r).rw;
+    W.links.push({a: ea, b: eb, pts, rw: LINK_RW, ra: wide(ea), rb: wide(eb), ka: A.ringK, kb: B.ringK, pinB: B.pin});
   }
   // Each road's profile: the land's height along it, smoothed over 60 m either way and held to 9% grades, pinned at
   // both ends to the land (or to the Beltway's height where it joins it), and lifted at least 1.8 m over the river
@@ -579,7 +614,7 @@ function worldBuild() {
     for (let k = 1; k < n; k++) cu.push(cu[k - 1] + Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1]));
     for (let k = 0; k < n; k++) { const m = closed ? 15 : Math.min(15, k, n - 1 - k); let a = 0; for (let j = k - m; j <= k + m; j++) a += nat[nb(j)]; z[k] = a / (2 * m + 1); }
     if (!closed) {   // (pinned, and eased from the pin into the smoothed land over the first and last 40 m)
-      const pa = Lk.ka !== undefined ? ring.z[Lk.ka] : nat[0], pb = Lk.kb !== undefined ? ring.z[Lk.kb] : nat[n - 1], L0 = cu[n - 1];
+      const pa = Lk.ka !== undefined ? ring.z[Lk.ka] : nat[0], pb = Lk.pinB ? W.links[Lk.pinB[0]].z[Lk.pinB[1]] : Lk.kb !== undefined ? ring.z[Lk.kb] : nat[n - 1], L0 = cu[n - 1];
       for (let k = 0; k < n; k++) { const ea = smooth01(0, 40, cu[k]), eb = smooth01(0, 40, L0 - cu[k]); z[k] = pa + (z[k] - pa) * ea; z[k] = pb + (z[k] - pb) * eb; }
       z[0] = pa; z[n - 1] = pb;
     }
@@ -602,7 +637,7 @@ function worldBuild() {
     // (eased in from halfway across the road it joins to 6 m past its edge, so a side-sloped road is met by a ramp, not a
     // step, and the road it joins is hardly changed; a narrow cut near the ends)
     const L = cu[n - 1] + (closed ? Math.hypot(P[0][0] - P[n - 1][0], P[0][1] - P[n - 1][1]) : 0);
-    const str = closed ? () => 1 : u => Math.min(smooth01(Lk.ra * 0.5, Lk.ra + 6, u), smooth01(Lk.rb * 0.5, Lk.rb + 6, L - u));
+    const str = closed ? () => 1 : u => Math.min(smooth01(Lk.ra * 0.5, Lk.ra + 6, u), Lk.pinB ? 1 : smooth01(Lk.rb * 0.5, Lk.rb + 6, L - u));   // (at another county road: level with it all the way)
     const band = closed ? () => 20 : u => 3 + 17 * smooth01(0, 60, Math.min(u, L - u));
     Lk.len = L; Lk.z = z;
     for (let k = 0; k < (closed ? n : n - 1); k++) {
@@ -707,7 +742,7 @@ function worldCtxAt(x, y) {
   for (const R of W.regions) {
     const b = R.box;
     if (x < b[0] || x > b[2] || y < b[1] || y > b[3]) continue;
-    return dl < LINK_RW + 2 && dl < W.dn[R.idx] ? W.link : R;   // (on a connecting road where it joins the region's)
+    return dl < LINK_RW + 2 && dl < W.dn[R.idx] && !(RACEWAYS[R.kind] && (W.dn[R.idx] < R.rw || dl > LINK_RW)) ? W.link : R;   // (on a connecting road where it joins the region's)
   }
   return W.link;
 }
@@ -729,8 +764,8 @@ function worldPhysics(dt) {
   withRegion(C, () => { physics(dt); W.dirt = isDirt() || (S.off && !isPlot()); });
   // dust, smoke and sparks made during the step were placed in the region's frame
   if (C.ox || C.oy) [DUST, TYRE_SMOKE, EXHAUST, BOOMS].forEach((A, k) => { for (let i = n[k]; i < A.length; i++) { A[i].x += C.ox; A[i].y += C.oy; } });
-  // The river: deep enough to drown most engines (the canyon has its own water)
-  if (C.kind !== 'trail' && !isOffMap(C.kind) && !S.finished) {
+  // The river: deep enough to drown most engines (the canyon, the trails and Loon Lake have their own water)
+  if (C.kind !== 'trail' && !isOffMap(C.kind) && !(RACEWAYS[C.kind] && RACEWAYS[C.kind].lake) && !S.finished) {
     const r = riverNear(S.x, S.y), depth = r ? Math.max(0, r.z - worldElev(S.x, S.y)) : 0;
     S.water = S.hz > depth ? 0 : depth;
     waterStep(dt, depth, 'Into the river! It is deep: back out before the water reaches the intake.');
@@ -765,7 +800,7 @@ function worldItems(items, dist, glS) {
   worldLifeItems(items, dist);   // the traffic (365)
   s3WorldItems(items, dist, glS);   // the story's places: buildings (Classic), customer cars
   for (const R of WORLD.regions) {
-    if (boxDist(R, CAMX, CAMY) > (R.kind === 'airfield' || R.kind === 'trail' ? 900 : 400)) continue;
+    if (boxDist(R, CAMX, CAMY) > (R.kind === 'airfield' || R.kind === 'trail' ? 900 : isRaceway(R.kind) ? 600 : 400)) continue;
     const n0 = items.length;
     withRegion(R, () => {
       const k = R.kind;
@@ -779,6 +814,7 @@ function worldItems(items, dist, glS) {
       if (k === 'willow') addWillowItems(items, dist, glS);
       if (k === 'trail') addTrailItems(items, dist, glS);
       if (isOffMap(k)) addOffItems(items, dist, glS);
+      if (isRaceway(k)) addRacewayItems(items, dist, glS);
       if (k === 'suburb' && !glS) addSuburbItems(items, dist);
       if (k === 'city' && !glS) addCityItems(items, dist);
       if (k === 'city') citySignalItems(items, dist);
@@ -805,6 +841,7 @@ function worldBake(B, low) {
     if (R.kind === 'city') cityBake(B, low);
     if (R.kind === 'trail') glsTrail(B);
     if (isOffMap(R.kind)) glsOff(B);
+    if (isRaceway(R.kind)) glsRaceway(B);
     if (R.kind === 'night') nightBakeFar(B);   // (its skyline from afar; the city itself is baked near you, nightCellsStep)
   });
   s3Bake(B);
@@ -835,7 +872,7 @@ function worldMapCanvas() {
   for (let j = 0; j < lh; j++) for (let i = 0; i < lw; i++) {
     const x = B[0] + (i + 0.5) * S16, y = B[1] + (j + 0.5) * S16;
     let c = worldCountryRgb(x, y);
-    for (const R of W.regions) { const w = regionW(R, x, y); if (w > 0.5) { c = mixRgb(c, R.kind === 'trail' ? [176, 112, 76] : OFFROAD[R.kind] ? OFFROAD[R.kind].fill : R.kind === 'city' || R.kind === 'night' || R.kind === 'lot' || R.kind === 'plot' ? [150, 148, 140] : R.kind === 'pass' ? [150, 150, 136] : c, 0.8); break; } }
+    for (const R of W.regions) { const w = regionW(R, x, y); if (w > 0.5) { c = mixRgb(c, R.kind === 'trail' || R.kind === 'mesa' ? [176, 112, 76] : OFFROAD[R.kind] ? OFFROAD[R.kind].fill : R.kind === 'city' || R.kind === 'night' || R.kind === 'lot' || R.kind === 'plot' ? [150, 148, 140] : R.kind === 'pass' ? [150, 150, 136] : c, 0.8); break; } }
     const o = (j * lw + i) * 4;
     im.data[o] = c[0] * 0.5; im.data[o + 1] = c[1] * 0.5; im.data[o + 2] = c[2] * 0.5; im.data[o + 3] = 255;
   }
@@ -845,6 +882,7 @@ function worldMapCanvas() {
   const P = (x, y) => [(x - B[0]) * K, (y - B[1]) * K];
   // the river
   g.strokeStyle = '#4f8fc0'; g.lineWidth = 4; g.beginPath(); W.river.pts.forEach(([x, y], k) => { const [a, b] = P(x, y); if (k) g.lineTo(a, b); else g.moveTo(a, b); }); g.stroke();
+  for (const R of W.regions) { const k = (RACEWAYS[R.kind] || {}).lake; if (k) { const [a, b] = P(k.x + R.ox, k.y + R.oy); g.fillStyle = '#4f8fc0'; g.beginPath(); g.ellipse(a, b, k.rx * K, k.ry * K, 0, 0, 7); g.fill(); } }
   const line = (segs, ox, oy, col, w) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); for (const s of segs) { g.moveTo((s.ax + ox - B[0]) * K, (s.ay + oy - B[1]) * K); g.lineTo((s.bx + ox - B[0]) * K, (s.by + oy - B[1]) * K); } g.stroke(); };
   line(W.linkSegs.filter(s => !s.ring), 0, 0, '#e3d9b2', 2.4);
   line(W.linkSegs.filter(s => s.ring), 0, 0, '#f0b04a', 4);
