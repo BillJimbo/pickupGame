@@ -255,18 +255,9 @@ function s3VenueMini(x0, y0, size, k) {
     ctx.globalAlpha = s3VenueOpen(q) ? 1 : 0.4; s3Flag(x, y, 5); ctx.globalAlpha = 1;
   }
 }
-function s3VenueBig(Pf) {
-  for (const q in S3_VENUES) { const F = s3Venue(q); if (!F) continue; const [x, y] = Pf(F.x, F.y); ctx.globalAlpha = s3VenueOpen(q) ? 1 : 0.35; s3Flag(x, y, 7); }
-  ctx.globalAlpha = 1;
-}
 function s3GoalMini(x0, y0, size, k) {
   const G = s3Goal(); if (!G || SP || G.x === undefined) return;
   s3Star(clamp(x0 + size / 2 + (G.x - S.x) * k, x0 + 8, x0 + size - 8), clamp(y0 + size / 2 + (G.y - S.y) * k, y0 + 8, y0 + size - 8), 7 + Math.sin(performance.now() / 300));
-}
-function s3GoalBig(Pf) {
-  const G = s3Goal(); if (!G || G.x === undefined) return;
-  const [x, y] = Pf(G.x, G.y); s3Star(x, y, 11 + Math.sin(performance.now() / 300));
-  ctx.font = '700 13px system-ui, sans-serif'; ctx.fillStyle = '#ffe48a'; ctx.fillText(G.head, x + 14, y - 10);
 }
 
 // ---- Entering: the board at the tent

@@ -211,14 +211,6 @@ function s3PizzaMini(x0, y0, size, k) {
   const s = SP && SP.spots[SP.drop];
   if (s) { const [x, y] = at(s.house.x, s.house.y); s3DropDot(x, y, 4); }
 }
-function s3PizzaBig(Pf) {
-  const GS = s3Ginos(); if (!GS) return;
-  ctx.font = '600 12px system-ui, sans-serif'; ctx.textAlign = 'left';
-  for (const G of GS) { const [x, y] = Pf(G.x, G.y); s3GinoMark(x, y, 6); ctx.fillStyle = '#fff4d8'; ctx.fillText(G.name, x + 10, y + 4); }
-  const s = SP && SP.spots[SP.drop];
-  if (s) { const [x, y] = Pf(s.house.x, s.house.y); s3DropDot(x, y, 6); ctx.fillStyle = '#ffc25a'; ctx.fillText('Delivery: ' + s.who, x + 10, y - 8); }
-  ctx.textAlign = 'center';
-}
 // The run's card under the money line: the stops, the clock against the next medal, the pizzas
 function s3PizzaHud(x1, y) {
   if (!SP) return;
