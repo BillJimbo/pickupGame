@@ -470,8 +470,9 @@ function aiStep(ai, dt) {
     vAllow = Math.min(vAllow, Math.sqrt(vc * vc + 2 * ai.brk * d));
   }
   const nightMap = isNightMap();
-  if (hasBlocks()) vAllow = Math.min(vAllow, aiTrail(ai));   // (the off-road trails: what stands in the road, bogs, ice)
+  if (hasBlocks()) vAllow = Math.min(vAllow, aiTrail(ai)) * (RX.ev.pace || 1);   // (the off-road trails: what stands in the road, bogs, ice; pace: how hard this race's field pushes there)
   let a = Math.min(ai.P * (nightMap ? nightBand(ai) : 1) / (ai.kg * Math.max(v, 3)), ai.trac) - (0.15 + (ai.soft || 0) + 0.00035 * (ai.drag || 1) * v * v) - 9.81 * gradeAhead(pose.x, pose.y, pose.h);
+  if (hasBlocks() && v < 3) a = Math.max(a, 0.6);   // (stopped on a dune's face or a ledge too steep to pull away on: it still crawls over, never sits there for good)
   if (ai.vTop && v > ai.vTop) a = Math.min(a, 0);
   if (v > vAllow) a = -Math.min(ai.brk, (v - vAllow) * 3 + 1); else if (v > vAllow - 0.5) a = Math.min(a, 0);
   // Room ahead: it picks the lane with the most room in front (you and the other racers), pulls out to pass a slower

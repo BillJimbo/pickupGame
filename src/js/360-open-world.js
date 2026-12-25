@@ -185,7 +185,7 @@ function riverCarve(x, y, h) {
 // The ground: the connecting roads level their own strip and blend back into the land up to 20 m out (less near their
 // ends, so they never flatten the road they join)
 function worldElev(x, y) {
-  const n = padElev(x, y, worldNatural(x, y)), c = linkNear(x, y, LINK_RWMAX + 22);
+  const n = s3TentElev(x, y, padElev(x, y, worldNatural(x, y))), c = linkNear(x, y, LINK_RWMAX + 22);
   if (!c || c.s <= 0) return n;
   const f = c.s * (1 - smooth01(c.rw + 1.5, c.rw + 1.5 + c.b, c.d));
   return n + (c.z - n) * f;
@@ -683,7 +683,7 @@ function worldEnter() {
   });
   // The off-road trails: nothing standing on a county road or outside the trail's own ground
   for (const R of WORLD.regions) if (OFFROAD[R.kind] && !R.offD) withRegion(R, () => {
-    const D = offData(), ok = (x, y, r) => regionW(R, x + R.ox, y + R.oy) > 0.999 && !nearLink(x + R.ox, y + R.oy, r + 2.5);
+    const D = offData(), ok = (x, y, r) => regionW(R, x + R.ox, y + R.oy) > 0.999 && !nearLink(x + R.ox, y + R.oy, r + 2.5) && !s3VenueNear(x + R.ox, y + R.oy, r + 6);   // (nor on a sign-in tent: 409-trails.js)
     D.objs = D.objs.filter(o => ok(o.x, o.y, Math.min(o.R, 6))); D.stakes = D.stakes.filter(q => ok(q.x, q.y, 0));
     for (const [k, L] of D.grid) D.grid.set(k, L.filter(o => ok(o.x, o.y, o.r)));
     D.road = D.road.filter(b => { const p = roadside(b.u, b.lat); return ok(p.x, p.y, b.w); });
