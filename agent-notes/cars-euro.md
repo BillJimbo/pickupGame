@@ -1,8 +1,8 @@
 # Eight European cars (agent/cars-euro)
 
 One `defineCar` file each under `src/js/025-cars/`: `bmw-m3/e30m3`, `bmw-m3/e36m3`, `bmw-m3/e46m3`, `bmw-m5/e39m5`,
-`misc-porsche/p944t`, `misc-audi/quattro83`, `misc-volvo/volvo242t`, `misc-mercedes/merc190e`. Each has a box model (119-150 boxes),
-its own `smooth` body, `cab3d`, cabin line and engine swaps. All but the E30 are in `traffic` and `parked` (too rare).
+`misc-porsche/p944t`, `misc-audi/quattro83`, `misc-volvo/volvo242t`, `misc-mercedes/merc190e`. Each has a box model (119-162 boxes),
+its own `smooth` body, `cab3d`, cabin line and engine swaps. All are in `traffic` and `parked` except the E30, which is too rare.
 
 ## Changes outside the car files
 Only the `cabin` and `badge` fields of `defineCar`, taken exactly from agent/cars-japan (fccc3f1: 020, 241, 310). This branch's
