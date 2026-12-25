@@ -56,6 +56,7 @@ function townSolids(kind) {
     for (const t of CITY_TREES) put({x: t[0], y: t[1], r: 0.3, what: 'tree'});
     const sh = CITY.shop; put({x: sh.x, y: sh.y, hx: sh.dx, hy: sh.dy, rects: [[-6, 6, -4.5, 4.5]], what: 'house'});
   } else if (kind === 'night') nightSolids(put);   // (Midnight City in the open world, 185)
+  else if (RACEWAYS[kind]) rwSolids(kind, put);   // (the raceways' walls and buildings, 177)
   else if (kind === 'coyote') coyoteSolids(put);   // (the dirt bike park's trucks, stands and tower, 045)
   else {
     for (const h of SUBURB.houses) put({x: h.x, y: h.y, hx: h.dx, hy: h.dy, rects: houseRects(h), what: 'house'});

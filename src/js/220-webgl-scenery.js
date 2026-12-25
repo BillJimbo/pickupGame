@@ -272,6 +272,7 @@ function glsBuild(snow, low) {
   if (isNightMap()) glsNight(B, low);
   if (isTrailMap()) glsTrail(B);
   if (isOffMap()) glsOff(B);
+  if (isRaceway()) glsRaceway(B);
   // The towns reuse their own box drawing: drawBox and drawBoxNow hand their boxes to the builder while GLS_REC is set
   GLS_REC = B.box;
   if (MAP_KIND === 'suburb') suburbBake(B, low);
@@ -663,6 +664,7 @@ function draw(dt) {
   drawTerrain();
   if (MAP_KIND === 'lot') drawLotMarks();
   if (isPlot()) drawPlotMarks();
+  if (MAP_KIND === 'drift' && !SHOWCASE) drawDriftMarks();   // the drift park's zones (403)
   if (!SHOWCASE && RACE !== null) drawRaceMarks();
   if (!SHOWCASE && EVT !== null) drawEventMarks();
   if (MAP_KIND === 'suburb') drawSuburbMarks();
@@ -708,6 +710,7 @@ function draw(dt) {
   if (isNightMap()) addNightItems(items, dist, glS);
   if (isTrailMap()) addTrailItems(items, dist, glS);
   if (isOffMap()) addOffItems(items, dist, glS);
+  if (isRaceway() && !SHOWCASE) addRacewayItems(items, dist, glS);
   const treeFar = LOWG() ? 150 : 260, cfx = Math.cos(CAMYAW), cfy = Math.sin(CAMYAW);
   if (!glS) for (const b of S.city) {
     if ((b.cx - CAMX) * cfx + (b.cy - CAMY) * cfy < -8) continue;   // behind the camera: never on screen

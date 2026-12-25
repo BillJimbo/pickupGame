@@ -193,6 +193,19 @@ grid per track, with berms, once; `mxElev(x, y, kind)`, `mxBerm`. Test for eithe
 track's region offset even, so the grid lines up with the ground mesh. A new `WORLD_LINKS` road goes at the end of the list
 (the roads' bends come from one seeded generator, in order).
 
+### Raceways and the drift park (`047-raceways.js`, `177-raceway-scenery.js`, `403-drift.js`)
+
+Four paved tracks (map kinds `lakeside kestrel mesa drift`), each one entry in `RACEWAYS`: control points `[x, y, height]`, half
+width `rw`, `pit` (the stretch of the start straight, which runs along +x, with the buildings), trees, sky, and flags `lake`,
+`desert`, `paved` (run-off width), `drift`. `rwBuild` works the rest out from the bends: per 2 m and side, `edge` has a curb (1),
+a gravel trap (2) and a tire wall (4). `rwLook(x, y)` gives offset and distance along; `rwSurface` the surface code (26 curb red,
+27 gravel, 28 run-off, 29 pit lane and paddock); `rwPaved` is what physics counts as road. The ground shader draws them in mode 6
+(offsets 9 cm a step in the aux texture's R, curb stripes in B). `racewayData` makes everything standing, once a track, with its
+solids for `townSolids`. **A new raceway is one more `RACEWAYS` entry and its button in `index.html`**; keep other stretches
+70 m apart and the infield side (+y) of the start straight clear for 45 m. Test for one with `isRaceway()`.
+Drift scoring (`driftStep` from the main loop, `driftHud`) runs only in a free drive on `drift`; bests are in `pt-drift`. At night
+the park is floodlit: `rwFloodlit()` swaps the night grade for `RW_FLOOD` in `todMulNow`.
+
 ### Authoring a car: see it and check it (`tools/car-check.mjs`)
 
 ```

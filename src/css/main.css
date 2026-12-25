@@ -25,6 +25,9 @@ body.snes canvas{image-rendering:crisp-edges;image-rendering:pixelated}
 #stats.hit{animation:dmghit .7s}
 @keyframes dmghit{0%{border-color:var(--bad);box-shadow:0 0 0 3px rgba(226,85,47,.6)}100%{border-color:var(--line);box-shadow:0 0 0 0 rgba(226,85,47,0)}}
 #bigMsg{position:fixed;top:18%;left:50%;transform:translateX(-50%);font:700 110px/1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.04em;text-shadow:0 4px 18px rgba(0,0,0,.6);pointer-events:none;z-index:4}
+#drift{position:fixed;top:9%;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none;text-shadow:0 2px 10px rgba(0,0,0,.75);font-family:"Barlow Condensed",Impact,sans-serif;letter-spacing:.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+#drift .dr-now{font-size:62px;font-weight:700;line-height:1;min-height:62px} #drift .dr-now.zone{color:var(--accent)} #drift .dr-now.msg{font-size:34px;line-height:62px} #drift .dr-now.ok{color:var(--ok)} #drift .dr-now.bad{color:var(--bad)}
+#drift .dr-sub{font-size:20px;min-height:24px} #drift .dr-lap{font-size:18px;opacity:.9}
 #log{position:fixed;top:12px;left:50%;transform:translateX(-50%);width:min(460px,90vw);display:flex;flex-direction:column;gap:4px;pointer-events:none}
 #log div{background:var(--panel);border-left:3px solid var(--accent);padding:6px 10px;font-size:12px;animation:fade 4.2s forwards}
 #log .bad{border-color:var(--bad)} #log .ok{border-color:var(--ok)} #log .warn{border-color:var(--accent)}

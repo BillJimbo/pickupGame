@@ -103,6 +103,7 @@ function skyKindNow() {
   if (isNightMap()) return 'city';
   const tod = todNow();
   if ((isTrailMap() || MAP_KIND === 'coyote') && tod === 'day') return 'canyon';
+  if (isRaceway() && tod === 'day') return RACEWAYS[MAP_KIND].sky;
   if (tod !== 'day') return TOD[tod].sky;
   if (isOffMap()) return OFFROAD[MAP_KIND].sky;
   return isPassMap() ? 'alpine' : isForestMap() ? 'autumn' : 'day';
@@ -328,7 +329,7 @@ function skyBlendNow() {
 }
 // The leading day sky here (for the clock's mixes): the country's strongest by day, or the map's own
 function skyDayHere() {
-  if (MAP_KIND !== 'world') return isTrailMap() || MAP_KIND === 'coyote' ? 'canyon' : isOffMap() ? OFFROAD[MAP_KIND].sky : isPassMap() ? 'alpine' : isForestMap() ? 'autumn' : 'day';
+  if (MAP_KIND !== 'world') return isTrailMap() || MAP_KIND === 'coyote' ? 'canyon' : isOffMap() ? OFFROAD[MAP_KIND].sky : isRaceway() ? RACEWAYS[MAP_KIND].sky : isPassMap() ? 'alpine' : isForestMap() ? 'autumn' : 'day';
   return skyZones().reduce((a, b) => b[1] > a[1] ? b : a)[0];
 }
 let SKY_OFF = null;   // the second sky while two are blended (screen sized, made when first needed)

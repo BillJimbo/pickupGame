@@ -532,7 +532,7 @@ function alpineGround(g, wx, wy) {
   const h = g + 2.5 * (Math.sin(wx * 0.11 + 2 * Math.sin(wy * 0.07)) + Math.sin(wy * 0.13 - wx * 0.05));
   return h > 21 ? ALP[9] : ALP[Math.round(clamp((h - 3) / 13, 0, 1) * 8)];   // (the hills here run from about -36 to +36 m)
 }
-const TERRAIN_PAL = {25: [74, 106, 48], 21: [52, 86, 98], 22: [186, 156, 112], 23: [148, 138, 126], 24: [168, 158, 138], 0: [74, 106, 48], 1: [52, 50, 46], 2: [120, 116, 108], 3: [233, 228, 214], 4: [216, 201, 142], 5: [234, 226, 207], 6: [150, 112, 72], 7: [112, 82, 52],
+const TERRAIN_PAL = {26: [182, 42, 34], 27: [186, 176, 152], 28: [66, 65, 64], 29: [84, 84, 86], 25: [74, 106, 48], 21: [52, 86, 98], 22: [186, 156, 112], 23: [148, 138, 126], 24: [168, 158, 138], 0: [74, 106, 48], 1: [52, 50, 46], 2: [120, 116, 108], 3: [233, 228, 214], 4: [216, 201, 142], 5: [234, 226, 207], 6: [150, 112, 72], 7: [112, 82, 52],
   8: [96, 136, 60], 9: [88, 86, 82], 10: [158, 154, 146], 11: [66, 66, 68],
   12: [140, 140, 136], 13: [158, 156, 150], 14: [112, 136, 74], 15: [100, 124, 66], 16: [62, 62, 64], 17: [228, 188, 58], 18: [226, 184, 54], 19: [122, 114, 100]};   // 18-19: Old Notch Road's double yellow line and gravel shoulders   // 12-17: the airfield's runway, apron, grass stripes, taxiway and its yellow paint   // 8-11: the speedway's light mowing stripes, apron, concrete and parking lot   // 6, 7: the dirt course and its berms
 let NOTCH_PRIO = null;
@@ -683,6 +683,7 @@ function mgGround(x, y, v) {
 }
 function surfaceAt(x, y) {
   if (MAP_KIND === 'world' || MAP_KIND === 'link') return worldSurface(x, y);
+  if (isRaceway()) return rwSurface(x, y);
   if (MAP_KIND === 'oval' || MAP_KIND === 'ovalR') return ovalSurface(x, y);
   if (MAP_KIND === 'airfield') {   // the course's edge lines over the airfield's own surfaces; off the runway it is taxiway asphalt
     const i = Math.floor((x - RM.ox) / RM.R), j = Math.floor((y - RM.oy) / RM.R), v = (i >= 0 && j >= 0 && i < RM.w && j < RM.h) ? RM.d[j * RM.w + i] : 0;
@@ -735,7 +736,7 @@ function drawTerrain() {
         const n = Math.hypot(gx, gy, 1);
         const dot = Math.max(0, (-gx * SD[0] - gy * SD[1] + SD[2]) / n);
         const sf = surfaceAt(wx, wy), b = (0.45 + 0.6 * dot) * wet;
-        const base = MAP_KIND === 'world' ? worldGroundRgb(wx, wy, sf) : trailG ? trailGround(wx, wy, sf) : offG ? offGround(wx, wy) : nightG ? nightGround(wx, wy, sf) : forest && sf === 0 ? forestFloor(wx, wy) : snow ? SNOW_PAL[sf] || SNOW_PAL[0] : pass ? (sf === 0 ? alpineGround(g, wx, wy) : PASS_PAL[sf] || TERRAIN_PAL[sf]) : TERRAIN_PAL[sf];
+        const base = MAP_KIND === 'world' ? worldGroundRgb(wx, wy, sf) : trailG ? trailGround(wx, wy, sf) : offG ? offGround(wx, wy) : isRaceway() ? rwGround(wx, wy, sf, snow) : nightG ? nightGround(wx, wy, sf) : forest && sf === 0 ? forestFloor(wx, wy) : snow ? SNOW_PAL[sf] || SNOW_PAL[0] : pass ? (sf === 0 ? alpineGround(g, wx, wy) : PASS_PAL[sf] || TERRAIN_PAL[sf]) : TERRAIN_PAL[sf];
         ctx.fillStyle = `rgb(${base[0] * b | 0},${base[1] * b | 0},${base[2] * b | 0})`;
         ctx.fillRect(x, Math.floor(y), step, Math.ceil(top - y) + 1);
         top = y;

@@ -67,10 +67,10 @@ function setMap(kind) {
   if (kind === 'world') { worldEnter(); return; }
   MAP_KIND = kind;
   ROUTE_OPEN = OPEN_MAPS.includes(kind);
-  CFG.RW = kind === 'notch' || kind === 'notchR' ? 3.3 : kind === 'trail' ? 3.4 : isOffMap(kind) ? OFFROAD[kind].rw : isMxMap(kind) ? MX_RW : kind === 'night' || kind === 'nightR' || kind === 'freeway' || kind === 'freewayR' ? 7.5 : kind === 'forest' || kind === 'forestR' ? 3.6 : kind === 'suburb' || kind === 'willow' || kind === 'rally' || kind === 'rallyR' || kind === 'pass' || kind === 'passR' ? 4 : isFlatMap(kind) ? 6 : 5;   // narrow streets and mountain roads, a wide speedway and airfield
+  CFG.RW = kind === 'notch' || kind === 'notchR' ? 3.3 : kind === 'trail' ? 3.4 : isOffMap(kind) ? OFFROAD[kind].rw : isRaceway(kind) ? RACEWAYS[kind].rw : isMxMap(kind) ? MX_RW : kind === 'night' || kind === 'nightR' || kind === 'freeway' || kind === 'freewayR' ? 7.5 : kind === 'forest' || kind === 'forestR' ? 3.6 : kind === 'suburb' || kind === 'willow' || kind === 'rally' || kind === 'rallyR' || kind === 'pass' || kind === 'passR' ? 4 : isFlatMap(kind) ? 6 : 5;   // narrow streets and mountain roads, a wide speedway and airfield
   if (isNightCity()) useNightLayout(kind === 'freeway' || kind === 'freewayR');
   if (kind === 'suburb' || kind === 'city' || kind === 'willow') buildNetwork(kind === 'city' ? CITY_SEGS : kind === 'willow' ? WB_SEGS : SUBURB_SEGS);
-  else buildRoute(kind === 'notch' ? NOTCH_ROUTE : kind === 'notchR' ? NOTCH_ROUTE.slice().reverse() : kind === 'trail' ? TRAIL_ROUTE : isOffMap(kind) ? OFFROAD[kind].route : isMxMap(kind) ? MX_TRACKS[kind].route : kind === 'night' || kind === 'freeway' ? NIGHT_ROUTE : kind === 'nightR' || kind === 'freewayR' ? reversed(NIGHT_ROUTE) : kind === 'lot' ? LOT_ROUTE : kind === 'strip' ? STRIP_ROUTE
+  else buildRoute(kind === 'notch' ? NOTCH_ROUTE : kind === 'notchR' ? NOTCH_ROUTE.slice().reverse() : kind === 'trail' ? TRAIL_ROUTE : isOffMap(kind) ? OFFROAD[kind].route : isRaceway(kind) ? RACEWAYS[kind].route : isMxMap(kind) ? MX_TRACKS[kind].route : kind === 'night' || kind === 'freeway' ? NIGHT_ROUTE : kind === 'nightR' || kind === 'freewayR' ? reversed(NIGHT_ROUTE) : kind === 'lot' ? LOT_ROUTE : kind === 'strip' ? STRIP_ROUTE
     : kind === 'circuitR' ? reversed(CIRCUIT_ROUTE) : kind === 'short' ? SHORT_ROUTE : kind === 'shortR' ? reversed(SHORT_ROUTE)
     : kind === 'plot' ? PLOT_ROUTE : kind === 'plotR' ? reversed(PLOT_ROUTE) : kind === 'dirt' ? DIRT_ROUTE : kind === 'rally' ? RALLY_ROUTE : kind === 'rallyR' ? reversed(RALLY_ROUTE) : kind === 'forest' ? FOREST_ROUTE : kind === 'forestR' ? reversed(FOREST_ROUTE) : kind === 'oval' ? OVAL_ROUTE : kind === 'ovalR' ? reversed(OVAL_ROUTE)
     : kind === 'airfield' ? AIRFIELD_ROUTE : kind === 'pass' ? PASS_ROUTE : kind === 'passR' ? reversed(PASS_ROUTE) : CIRCUIT_ROUTE);
@@ -91,6 +91,7 @@ function elev(x, y) {
 // A map's own ground, by its kind (the open world asks each region's directly)
 function elevKind(K, x, y) {
   if (K === 'oval' || K === 'ovalR') return ovalElev(x, y);   // the banked speedway
+  if (RACEWAYS[K]) return rwElev(K, x, y);   // the paved raceways and the drift park (047)
   if (K === 'strip' || K === 'plot' || K === 'plotR' || isFlatMap(K)) return 0;
   if (K === 'forest' || K === 'forestR') return 1.6 * (9 * Math.sin(x / 170 + 0.6) * Math.cos(y / 150) + 5 * Math.sin(x / 70 - y / 90 + 1.7));   // the wooded hillside
   if (K === 'notch' || K === 'notchR') return notchElev(x, y);   // a valley road between wooded hillsides (see notchHeights)
@@ -239,7 +240,7 @@ function makeCity() {
   const woods = MAP_KIND === 'forest' || MAP_KIND === 'forestR';   // the forest stage: dense autumn woods right up to the road
   const pal = pine ? [['#2b4a3a', '#1e3a2c'], ['#30513e', '#22402f'], ['#28443a', '#1b3329']] : [['#3f6b34','#2f5227'],['#4c7d3c','#386030'],['#5a7f45','#466539']];
   // The trees fill a box around the circuit; the club circuit's box is drawn round its own, smaller loop
-  const club = MAP_KIND === 'short' || MAP_KIND === 'shortR', lotMap = isPlot(), dirt = isDirt() || isFlatMap(MAP_KIND) || MAP_KIND === 'pass' || MAP_KIND === 'passR';
+  const club = MAP_KIND === 'short' || MAP_KIND === 'shortR', lotMap = isPlot(), dirt = isDirt() || isRaceway() || isFlatMap(MAP_KIND) || MAP_KIND === 'pass' || MAP_KIND === 'passR';
   if (woods) return makeWoods();   // (dirt: placed round the map's own extent)
   if (isNotchMap()) return makeNotchWoods();
   if (isOffMap()) return offWoods();   // (175)
@@ -247,7 +248,8 @@ function makeCity() {
   const ext = dirt ? ROUTE.reduce((e, [x, y]) => [Math.min(e[0], x), Math.min(e[1], y), Math.max(e[2], x), Math.max(e[3], y)], [1e9, 1e9, -1e9, -1e9]) : null;
   const bx0 = dirt ? ext[0] - 200 : lotMap ? -220 : club ? -720 : -700, bw = dirt ? ext[2] - ext[0] + 400 : lotMap ? 800 : club ? 960 : 1400;
   const by0 = dirt ? ext[1] - 200 : lotMap ? -220 : club ? -400 : -500, bh = dirt ? ext[3] - ext[1] + 400 : lotMap ? 660 : club ? 800 : 1000;
-  for (let tries = 0; tries < 3000 && out.length < 300; tries++) {
+  const rwQ = isRaceway() ? RACEWAYS[MAP_KIND] : null, most = rwQ ? rwQ.trees : 300;
+  for (let tries = 0; tries < (rwQ ? 5000 : 3000) && out.length < most; tries++) {
     const w = pine ? 2 + Math.random() * 1.6 : 3 + Math.random() * 5, d = pine ? 2 + Math.random() * 1.6 : 3 + Math.random() * 5;
     const cx = bx0 + Math.random() * bw, cy = by0 + Math.random() * bh;
     if (pine && elev(cx, cy) > 10) continue;   // no trees up on the rock and snow
@@ -256,6 +258,7 @@ function makeCity() {
     if (distToRoad(cx, cy) < CFG.RW + Math.max(w, d) / 2 + 3) continue;
     if (isPlot() && cx > -15 && cx < PLOT.W + 15 && cy > -15 && cy < PLOT.H + 15) continue;   // nothing inside the parking lot
     if (MAP_KIND === 'coyote' && (out.length > 110 || coyotePark(cx, cy, 8) || cy < 10 && cy > -45 && cx > 30 && cx < 270)) continue;   // Coyote Hills: few trees, none on the freeride ground or in the pits
+    if (rwQ && !rwTreeOk(cx, cy)) continue;   // the raceways: clear of the traps, walls, buildings and lake (177)
     if (isTrailMap() && elev(cx, cy) < TRAIL_ZW + 1) continue;   // nor in Boulder Canyon's rivers
     const x0 = cx - w / 2, x1 = cx + w / 2, y0 = cy - d / 2, y1 = cy + d / 2;
     if (out.some(b => x0 < b.x1 + 2 && x1 > b.x0 - 2 && y0 < b.y1 + 2 && y1 > b.y0 - 2)) continue;

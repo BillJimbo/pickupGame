@@ -12,7 +12,7 @@ const GLT = {ok: null, gl: null, cv: null, prog: null, tiles: new Map(), key: ''
 const GLT_T = 64, GLT_G = 32, GLT_N = 128, GLT_FAR = 240, GLT_RING = 160;
 // (Boulder Canyon sees much further: its hills were cut off short against the sky. Low graphics: 70% as far)
 // (In the open world: as far as the nearest trail's own map, coming up to one, or its rocks would hang in the sky)
-const glFar = () => (isTrailMap() ? 460 : isOffMap() ? OFFROAD[MAP_KIND].far : MAP_KIND === 'world' ? worldFar().far : GLT_FAR) * (LOWG() ? 0.7 : 1);
+const glFar = () => (isTrailMap() ? 460 : isOffMap() ? OFFROAD[MAP_KIND].far : isRaceway() ? 400 : MAP_KIND === 'world' ? worldFar().far : GLT_FAR) * (LOWG() ? 0.7 : 1);
 const WFAR = {far: 240, k: 0, fill: null};
 function worldFar() {
   WFAR.far = GLT_FAR; WFAR.k = 0; WFAR.fill = null;
@@ -35,7 +35,8 @@ function worldFar() {
 // texture's alpha (DET_K), plus broad patches at every distance. Baking also works in greener and drier patches of grass,
 // bare earth on steep banks and darker creases, and the far ground fades into the horizon's color (groundFillRgb).
 const GLT_CRISP = {circuit: 1, circuitR: 1, short: 1, shortR: 1, pass: 1, passR: 1, dirt: 2, mx: 2, coyote: 2, rally: 2, rallyR: 2, forest: 2, forestR: 2, notch: 3, notchR: 3};
-const DET_K = {0: 1, 1: 0.45, 2: 0.5, 3: 0.12, 4: 0.12, 5: 0.12, 6: 0.85, 7: 0.9, 8: 0.9, 9: 0.45, 10: 0.5, 11: 0.4, 12: 0.45, 13: 0.45, 14: 0.9, 15: 0.9, 16: 0.45, 17: 0.12, 18: 0.12, 19: 0.95, 20: 0.7};
+for (const k in RACEWAYS) GLT_CRISP[k] = 6;   // (the raceways: asphalt, white edges, red and white curbs)
+const DET_K = {0: 1, 1: 0.45, 2: 0.5, 3: 0.12, 4: 0.12, 5: 0.12, 6: 0.85, 7: 0.9, 8: 0.9, 9: 0.45, 10: 0.5, 11: 0.4, 12: 0.45, 13: 0.45, 14: 0.9, 15: 0.9, 16: 0.45, 17: 0.12, 18: 0.12, 19: 0.95, 20: 0.7, 26: 0.15, 27: 1, 28: 0.45, 29: 0.4};
 // The color beyond the end of the ground (the sky's ground fill), which the far ground fades into
 function groundFillRgb() {
   if (SHOWCASE) return [63, 91, 44];
@@ -43,6 +44,7 @@ function groundFillRgb() {
   if (isOffMap()) return snowing() ? [196, 200, 206] : OFFROAD[MAP_KIND].fill;
   if (isNightMap()) return [13, 14, 20];
   if (snowing()) return [196, 200, 206];
+  if (isRaceway() && RACEWAYS[MAP_KIND].desert) return [164, 108, 72];
   if (isPassMap()) return [93, 100, 80];
   if (MAP_KIND === 'coyote') return [122, 100, 62];
   if (isFallMap()) return [104, 76, 42];
@@ -159,11 +161,17 @@ function glInit() {
             else if (bc < 127.5) { md = 5; W = 7.5; sc = 0.075; f = (bc - 96.0) * 0.05; }
             else { float c = bc - 128.0, mm = floor(c / 42.0 + 0.01); md = int(mm) + 1; W = (c - mm * 42.0) / 8.0; sc = (W + 2.6) / 127.0; }
           }
+          if (uMode == 6) { md = 1; sc = 0.09; }
           float d = abs(x.r * 255.0 - 128.0) * sc;
           if (uMode == 4) { vec4 x2 = texture2D(uAux2, vUV); d = abs((x2.r * 65280.0 + x2.g * 255.0 - 32768.0) / 2048.0); }
           float w = FW(d) * 0.7 + 0.008, outer;
           vec3 rc; float rk;
           road(md, W, d, w, f, rc, rk, outer);
+          if (uMode == 6) {   // a raceway: nothing past the white line but a curb, where there is one (B: its stripes, 047's rwCurbCode)
+            float cb = x.b * 255.0, st = (cb - 160.0) / 90.0, ws = FW(st) * 0.7 + 0.02, on = smoothstep(W - w, W + w, d);
+            rc = mix(rc, mix(uLine, vec3(0.71, 0.165, 0.133), smoothstep(-ws, ws, st)), on); rk = mix(rk, 0.15, on);
+            outer = W + smoothstep(50.0, 85.0, cb);
+          }
           // Only where the offset was worked out (x.g): the texture blends neighboring texels, and between the last one left of
           // the road (offset code near 0) and the first far one (255) it passes through 128, the center line, which drew a
           // thin ghost of the road out in the grass beside every road
@@ -222,6 +230,7 @@ function groundRgb(wx, wy, flags, sfo) {
   const sf = sfo ?? surfaceAt(wx, wy);
   if (isTrailMap()) return trailGround(wx, wy, sf);
   if (isOffMap()) { const c = offGround(wx, wy); return flags.snow && MAP_KIND !== 'frost' && !(offElev(wx, wy) < OFFROAD[MAP_KIND].zw) ? mix3(c, [228, 234, 242], Math.abs(OL.o) < CFG.RW ? 0.45 : 0.8) : c; }   // (snowed on: the track shows through)
+  if (isRaceway()) return rwGround(wx, wy, sf, flags.snow);
   if (isNightMap()) return nightGround(wx, wy, sf);
   if (isNightCity()) return nightDayGround(wx, wy, sf);   // (in the open world, 185)
   if (flags.forest && sf === 0) return forestFloor(wx, wy);
@@ -287,13 +296,13 @@ function* glBakeTileGen(tx, ty, flags) {
   const grid = (A, fx, fy) => { const i = Math.min(G - 1, Math.floor(fx)), j = Math.min(G - 1, Math.floor(fy)), tx2 = fx - i, ty2 = fy - j, W = G + 1;
     return (A[j * W + i] * (1 - tx2) + A[j * W + i + 1] * tx2) * (1 - ty2) + (A[(j + 1) * W + i] * (1 - tx2) + A[(j + 1) * W + i + 1] * tx2) * ty2; };
   const px = new Uint8Array(N * N * 4), aux = new Uint8Array(N * N * 4), r = T / N;
-  const crisp = flags.crisp, H = crisp ? glSegHash() : null, det = GLT.detPx;
+  const raceway = isRaceway(), crisp = flags.crisp && !raceway, H = crisp ? glSegHash() : null, det = GLT.detPx;
   const ow = isWorld();
   const WB = ow ? glWorldBlocks(x0, y0, T) : null;   // (the open world's roads near this tile, for sharp lines: 360)
   // (and their signed offsets in 16 bits, R high and G low, 0.5 mm a step: 8 bits made the lines wobble up close)
   const aux2 = WB ? new Uint8Array(N * N * 4).fill(128) : null;
   const variety = !flags.snow && !isNightMap() && !isTrailMap() && !isOffMap();
-  const bank = flags.pass ? [122, 116, 104] : flags.forest ? [98, 74, 48] : [126, 104, 76];
+  const bank = flags.pass ? [122, 116, 104] : raceway && RACEWAYS[MAP_KIND].desert ? [158, 94, 62] : flags.forest ? [98, 74, 48] : [126, 104, 76];
   const shade = new Float32Array(N * N).fill(1);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     if (i === 0 && j && !(j & 3)) yield;   // (a piece: four rows of texels)
@@ -307,7 +316,11 @@ function* glBakeTileGen(tx, ty, flags) {
       for (const g of H.get(ci * 65536 + cj) || []) { const dd = segDist(wx, wy, g.ax, g.ay, g.ax + g.dx * g.len, g.ay + g.dy * g.len); if (dd < b) { b = dd; bg = g; } }
       if (bg) { const side = (wx - bg.ax) * -bg.dy + (wy - bg.ay) * bg.dx >= 0 ? 1 : -1; dCode = Math.max(1, Math.min(255, 128 + Math.round(side * b / 0.06))); near = 255; }
     }
-    const ground = crisp ? 0 : sf;   // (on the crisp tracks the shader paints the road over plain ground)
+    if (raceway) {   // (a raceway: its own offsets, 9 cm steps so a wide road fits, and the curbs' stripes in B)
+      const L = rwLook(wx, wy), a = Math.abs(L.o); near = 0; dCode = 255;
+      if (a < CFG.RW + 2.6) { dCode = Math.max(1, Math.min(255, 128 + Math.round(L.o / 0.09))); near = 255; aux[o + 2] = rwCurbCode(L, RACEWAYS[MAP_KIND].B); }
+    }
+    const ground = raceway ? rwUnder(wx, wy) : crisp ? 0 : sf;   // (on the crisp tracks the shader paints the road over plain ground)
     let wr = null;
     if (WB) { const L = WB[(j >> 3) * 16 + (i >> 3)]; if (L.length) wr = glWorldRoadAt(wx, wy, L); }
     let c;

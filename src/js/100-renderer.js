@@ -224,7 +224,7 @@ function camSpotFree(x, y, refZ) {
     // on the road's own level, never down below a raised road or out behind a barrier
     if (nightClear(x, y) > -1.2 || Math.abs(elev(x, y) - refZ) > 1.5) return false;
   } else if (distToRoad(x, y) <= CFG.RW + 1) return false;
-  if (MAP_KIND === 'city' || MAP_KIND === 'suburb') { if (townBlocked(MAP_KIND, x, y, 2)) return false; } else if (MAP_KIND === 'willow') {
+  if (MAP_KIND === 'city' || MAP_KIND === 'suburb' || isRaceway()) { if (townBlocked(MAP_KIND, x, y, 2)) return false; } else if (MAP_KIND === 'willow') {
     for (const h of willowData().houses) if (Math.hypot(x - h.x, y - h.y) < h.rad + 2) return false;
   } else if (isNightMap() && NIGHT) {
     for (const b of NIGHT.buildings) {   // each block is a box: w along its heading, d across it
@@ -495,6 +495,7 @@ const todMixNow = () => !SHOWCASE && !isNightMap() && S.todMix && S.todMix.k1 !=
 // The color the picture is multiplied by now (null: none), mixed while the clock moves from one time of day to the next
 const TOD_MULC = [255, 255, 255];
 function todMulNow() {
+  if (rwFloodlit()) return RW_FLOOD;   // (the drift park at night, 177)
   const M = todMixNow();
   if (!M) return TOD[todNow()].mul;
   const a = TOD[M.k1].mul || TOD_MULC, b = TOD[M.k2].mul || TOD_MULC, w = M.w, o = TODM_OUT;
@@ -514,6 +515,7 @@ function drawTodGrade() {
   if (NIGHT_WORLD) nightEmissive();   // Midnight City's windows, neon and lamps in the open world (185)
   drawWindowLights();   // lit windows in the towns (366)
   slampGlows();         // and the street lamps' heads
+  rwGlows();            // the drift park's floodlights (177)
   townSignalGlows();    // and Downtown's traffic lights (330)
   drawLampQueue();   // the lamps themselves glow over the grade
 }

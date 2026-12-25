@@ -112,7 +112,7 @@ async function offerFile(name, text, btn, done) {
   if (btn) btn.textContent = done || 'Saved';
 }
 // Save data: everything the game keeps in this browser, as one file to keep or carry to another browser or computer
-const SAVE_KEYS = ['pt-career', 'pt-story3d', 'pt-settings', 'pt-lessons', 'pt-mods', 'pt-ttfav'];
+const SAVE_KEYS = ['pt-career', 'pt-story3d', 'pt-settings', 'pt-lessons', 'pt-mods', 'pt-ttfav', 'pt-drift'];
 function exportSave(btn) {
   const keys = {};
   for (const k of SAVE_KEYS) { try { const v = localStorage.getItem(k); if (v !== null) keys[k] = v; } catch (e) {} }

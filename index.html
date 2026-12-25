@@ -32,6 +32,9 @@ body.snes canvas{image-rendering:crisp-edges;image-rendering:pixelated}
 #stats.hit{animation:dmghit .7s}
 @keyframes dmghit{0%{border-color:var(--bad);box-shadow:0 0 0 3px rgba(226,85,47,.6)}100%{border-color:var(--line);box-shadow:0 0 0 0 rgba(226,85,47,0)}}
 #bigMsg{position:fixed;top:18%;left:50%;transform:translateX(-50%);font:700 110px/1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.04em;text-shadow:0 4px 18px rgba(0,0,0,.6);pointer-events:none;z-index:4}
+#drift{position:fixed;top:9%;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none;text-shadow:0 2px 10px rgba(0,0,0,.75);font-family:"Barlow Condensed",Impact,sans-serif;letter-spacing:.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+#drift .dr-now{font-size:62px;font-weight:700;line-height:1;min-height:62px} #drift .dr-now.zone{color:var(--accent)} #drift .dr-now.msg{font-size:34px;line-height:62px} #drift .dr-now.ok{color:var(--ok)} #drift .dr-now.bad{color:var(--bad)}
+#drift .dr-sub{font-size:20px;min-height:24px} #drift .dr-lap{font-size:18px;opacity:.9}
 #log{position:fixed;top:12px;left:50%;transform:translateX(-50%);width:min(460px,90vw);display:flex;flex-direction:column;gap:4px;pointer-events:none}
 #log div{background:var(--panel);border-left:3px solid var(--accent);padding:6px 10px;font-size:12px;animation:fade 4.2s forwards}
 #log .bad{border-color:var(--bad)} #log .ok{border-color:var(--ok)} #log .warn{border-color:var(--accent)}
@@ -688,6 +691,7 @@ body.touch #studioUi{width:min(330px,46vw);max-height:72vh;padding:8px 10px}
 
 <div id="log"></div>
 <div id="bigMsg" hidden></div>
+<div id="drift" aria-live="off" hidden></div>
 
 <div id="check" class="panel" hidden>
   <div class="lbl" id="checkT">Checklist</div>
@@ -803,6 +807,10 @@ body.touch #studioUi{width:min(330px,46vw);max-height:72vh;padding:8px 10px}
       <button type="button" data-map="oval">Speedway</button>
       <button type="button" data-map="airfield">Airfield</button>
       <button type="button" data-map="pass">Mountain pass</button>
+      <button type="button" data-map="lakeside">Loon Lake Raceway</button>
+      <button type="button" data-map="kestrel">Kestrel Ridge Raceway</button>
+      <button type="button" data-map="mesa">Red Mesa Raceway</button>
+      <button type="button" data-map="drift">Drift park</button>
       <button type="button" data-map="forest">Forest stage</button>
       <button type="button" data-map="notch">Old Notch Road</button>
       <button type="button" data-map="lot">Training lot</button>
@@ -19008,6 +19016,151 @@ function offLook(x, y, K = MAP_KIND) {
   if (!OL.k && Math.abs(OL.o) < Q.rw + 0.9) OL.k = H.kind[Math.min(H.kind.length - 1, Math.round(OL.u / H.len * H.pts.length))];
   return OL;
 }
+/* ---------- The paved raceways and the drift park ---------- */
+// Four paved tracks of our own (none is a copy of a real one), each one entry in RACEWAYS: hand-placed points [x, y, height]
+// round the lap, the first in the middle of the start straight (which runs along +x), smoothed like the other courses. The
+// land takes its height from those points too, so the hills belong to the track: level across the road, easing out to the
+// country over 40 m. Everything beside the road is worked out from the bends: red and white curbs, gravel traps on the
+// outside, tire walls behind them. What stands there is in 177-raceway-scenery.js, the drift scoring in 403-drift.js.
+// A new track is one more entry here plus its button in index.html (and `sky`, a kind in SKY_KINDS).
+const RACEWAYS = {
+  drift: {name: 'Smokehouse Drift Park', label: 'Smokehouse Drift Park', on: 'Smokehouse Drift Park, where sideways scores', sign: 'SMOKEHOUSE', rw: 7, paved: 7, trees: 130, pit: [-10, 100], sky: 'day', drift: true,
+    pts: [[0, 0, 0], [70, 0, 0], [140, 4, 0], [205, 32, 0], [228, 90, 0], [196, 142, 0], [138, 160, 0], [104, 196, 0], [128, 240, 0], [188, 258, 0], [222, 304, 0], [190, 352, 0], [120, 362, 0], [50, 344, 0],
+      [16, 292, 0], [34, 236, 0], [24, 180, 0], [-34, 158, 0], [-92, 130, 0], [-112, 72, 0], [-86, 20, 0], [-40, 1, 0]]},
+  lakeside: {name: 'Loon Lake Raceway', label: 'Loon Lake Raceway', on: 'Loon Lake Raceway, short and twisty', sign: 'LOON LAKE', rw: 5.5, trees: 420, pit: [-20, 130], sky: 'day', lake: {x: 78, y: 190, rx: 88, ry: 66, z: 1.2},
+    pts: [[0, 0, 5], [70, 0, 5], [160, 0, 5], [245, 4, 6], [300, 36, 7], [298, 92, 6.5], [258, 134, 5], [264, 190, 4.5], [325, 218, 6], [382, 262, 8.5], [370, 330, 9], [300, 356, 7.5], [230, 326, 6], [165, 318, 4.5],
+      [105, 350, 4.5], [35, 392, 6], [-55, 384, 8], [-104, 322, 8.5], [-78, 256, 6.5], [-82, 194, 5], [-142, 150, 5.5], [-172, 86, 6.5], [-134, 22, 6], [-70, 0, 5.2]]},
+  kestrel: {name: 'Kestrel Ridge Raceway', label: 'Kestrel Ridge Raceway', on: 'Kestrel Ridge Raceway, fast and hilly', sign: 'KESTREL RIDGE', rw: 6, trees: 520, pit: [-110, 110], sky: 'day',
+    pts: [[0, 0, 6], [120, 0, 6], [250, 0, 9], [380, 6, 15], [478, 50, 21], [512, 138, 25], [562, 214, 26], [660, 246, 27], [722, 304, 28], [700, 376, 28], [618, 392, 27], [530, 366, 26], [454, 384, 21], [426, 446, 14],
+      [362, 490, 10], [270, 474, 8], [170, 440, 6], [70, 452, 4], [-40, 446, 3], [-122, 392, 4], [-140, 300, 8], [-196, 226, 11], [-268, 166, 11], [-280, 80, 9], [-222, 18, 7], [-120, 0, 6]]},
+  mesa: {name: 'Red Mesa Raceway', label: 'Red Mesa Raceway', on: 'Red Mesa Raceway, flat out in the desert', sign: 'RED MESA', rw: 6.5, trees: 45, pit: [-60, 220], sky: 'canyon', desert: true,
+    pts: [[0, 0, 4], [180, 0, 4], [400, 0, 4], [620, 4, 5], [780, 50, 7], [856, 160, 9], [838, 280, 10], [752, 350, 10], [664, 376, 9], [600, 440, 8], [624, 526, 8], [722, 566, 9], [860, 570, 11], [978, 616, 12], [1010, 716, 11],
+      [936, 796, 9], [800, 810, 8], [640, 790, 8], [490, 762, 9], [390, 696, 10], [350, 600, 9], [272, 520, 8], [150, 494, 7], [20, 500, 7], [-104, 466, 8], [-176, 370, 9], [-170, 262, 8], [-218, 172, 6], [-204, 66, 5], [-120, 6, 4.4]]}
+};
+const isRaceway = (k = MAP_KIND) => !!RACEWAYS[k];
+// The route in x and y (as smoothLoop makes it) with the height carried along
+for (const Q of Object.values(RACEWAYS)) {
+  Q.route = smoothLoop(Q.pts.map(p => [p[0], p[1]]));
+  const K = Q.pts, n = K.length, z = [];
+  for (let i = 0; i < n; i++) {
+    const a = K[(i - 1 + n) % n], b = K[i], c = K[(i + 1) % n], d = K[(i + 2) % n], steps = Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) / 6);
+    for (let k = 0; k < steps; k++) { const t = k / steps, t2 = t * t, t3 = t2 * t; z.push(0.5 * (2 * b[2] + (c[2] - a[2]) * t + (2 * a[2] - 5 * b[2] + 4 * c[2] - d[2]) * t2 + (3 * b[2] - a[2] - 3 * c[2] + d[2]) * t3)); }
+  }
+  Q.rz = z; Q.flat = K.every(p => p[2] === 0);
+}
+const RW_CELL = 16, RW_REACH = 34;
+// Everything worked out from a track's route, once, the first time it is asked for: its pieces filed in 16 m cells, the
+// bends, and which side of the road has a curb, a trap and a tire wall at each 2 m of the lap
+function rwBuild(Q) {
+  if (Q.B) return Q.B;
+  const R = Q.route, n = R.length, segs = [], cells = new Map();
+  let len = 0;
+  for (let i = 0; i < n; i++) {
+    const [ax, ay] = R[i], [bx, by] = R[(i + 1) % n], l = Math.hypot(bx - ax, by - ay), g = {ax, ay, bx, by, len: l, u0: len, dx: (bx - ax) / l, dy: (by - ay) / l, z0: Q.rz[i], z1: Q.rz[(i + 1) % n]};
+    segs.push(g); len += l;
+    for (let p = Math.floor((Math.min(ax, bx) - RW_REACH) / RW_CELL); p <= Math.floor((Math.max(ax, bx) + RW_REACH) / RW_CELL); p++) for (let q = Math.floor((Math.min(ay, by) - RW_REACH) / RW_CELL); q <= Math.floor((Math.max(ay, by) + RW_REACH) / RW_CELL); q++) { const k = p * 65536 + q; (cells.get(k) || cells.set(k, []).get(k)).push(g); }
+  }
+  const at = u => { u = ((u % len) + len) % len; let lo = 0, hi = n - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (u <= segs[m].u0 + segs[m].len) hi = m; else lo = m + 1; } const g = segs[lo], s = u - g.u0; return {x: g.ax + g.dx * s, y: g.ay + g.dy * s, dx: g.dx, dy: g.dy}; };
+  // How hard the road bends (radians a meter, + to the right), over 16 m, every 2 m
+  const N = Math.floor(len / 2), kap = new Float32Array(N);
+  for (let i = 0; i < N; i++) { const a = at(i * 2 - 8), b = at(i * 2 + 8); kap[i] = wrapA(Math.atan2(b.dy, b.dx) - Math.atan2(a.dy, a.dx)) / 16; }
+  const bends = [], cut = 1 / 130;
+  for (let i = 0; i < N; i++) {
+    if (Math.abs(kap[i]) < cut || (i && Math.abs(kap[i - 1]) >= cut && Math.sign(kap[i - 1]) === Math.sign(kap[i]))) continue;
+    let j = i, top = i; const s = Math.sign(kap[i]);
+    while (j < N - 1 && Math.abs(kap[j + 1]) >= cut && Math.sign(kap[j + 1]) === s) { j++; if (Math.abs(kap[j]) > Math.abs(kap[top])) top = j; }
+    if ((j - i) * 2 >= 14) bends.push({u0: i * 2, u1: j * 2, ua: top * 2, side: s, r: 1 / Math.abs(kap[top])});
+  }
+  // Per 2 m and side (0 left, 1 right): bit 1 a curb, bit 2 a gravel trap, bit 4 a tire wall
+  const edge = [new Uint8Array(N), new Uint8Array(N)], mark = (side, a, b, bit) => { for (let u = a; u <= b; u += 2) edge[side > 0 ? 1 : 0][((Math.round(u / 2) % N) + N) % N] |= bit; };
+  for (const b of bends) {
+    const L = b.u1 - b.u0;
+    mark(b.side, b.u0 + L * 0.15, b.u1 - L * 0.1, 1);
+    mark(-b.side, b.u0 - 22, b.u0 + 4, 1); mark(-b.side, b.u1 - 12, b.u1 + 26, 1);
+    if (b.r < 95) { mark(-b.side, b.u0 + L * 0.2, b.u1 + 34, 2); mark(-b.side, b.u0 + L * 0.1, b.u1 + 44, 4); }
+  }
+  return (Q.B = {segs, cells, len, N, kap, bends, edge, at});
+}
+// Where a point is on the track: RL_AT.o meters across (+ right; 99 when far off), u along. One object, reused
+const RL_AT = {o: 99, u: 0, g: null};
+function rwLook(x, y, Q = RACEWAYS[MAP_KIND]) {
+  const B = rwBuild(Q), L = B.cells.get(Math.floor(x / RW_CELL) * 65536 + Math.floor(y / RW_CELL));
+  RL_AT.o = 99; RL_AT.u = 0; RL_AT.g = null;
+  if (!L) return RL_AT;
+  let best = 1e9, bg = null, bt = 0;
+  for (const g of L) { const px = x - g.ax, py = y - g.ay, t = Math.max(0, Math.min(g.len, px * g.dx + py * g.dy)), ex = px - g.dx * t, ey = py - g.dy * t, d = ex * ex + ey * ey; if (d < best) { best = d; bg = g; bt = t; } }
+  RL_AT.o = Math.sqrt(best) * ((x - bg.ax) * -bg.dy + (y - bg.ay) * bg.dx >= 0 ? 1 : -1); RL_AT.u = bg.u0 + bt; RL_AT.g = bg;
+  return RL_AT;
+}
+const rwEdge = (B, o, u) => B.edge[o > 0 ? 1 : 0][Math.min(B.N - 1, Math.floor(u / 2))];
+// The pit lane: along the right of the start straight, easing out of the road and back into it at its ends
+function rwPitLane(Q, x, y) {
+  const [a, b] = Q.pit, t = clamp((x < a ? a - x : x > b ? x - b : 0) / 45, 0, 1), s = t * t * (3 - 2 * t);
+  return t < 1 && Math.abs(y - ((Q.rw + 9) * (1 - s) + (Q.rw - 2.5) * s)) < 3.2;
+}
+// What the ground is beside the road (nothing under it): 0 grass or desert, 27 gravel, 28 paved run-off, 29 the pit lane
+function rwUnder(x, y, L = rwLook(x, y)) {
+  const Q = RACEWAYS[MAP_KIND], a = Math.abs(L.o);
+  if (rwPitLane(Q, x, y) || (x > Q.pit[0] && x < Q.pit[1] && y > Q.rw + 5.8 && y < Q.rw + 38)) return 29;   // (and the paddock)
+  if (a > 30) return 0;
+  if (Q.paved) return a < Q.rw + Q.paved + 0.5 * Math.sin(L.u / 9) ? 28 : 0;
+  const e = rwEdge(Q.B, L.o, L.u);
+  return e & 2 && a > Q.rw + 2.6 && a < Q.rw + 14 + 0.8 * Math.sin(L.u / 7) ? 27 : 0;
+}
+// The whole surface: 1 asphalt, 3 white paint, 26 the red of a curb, and rwUnder's beside them
+function rwSurface(x, y) {
+  const Q = RACEWAYS[MAP_KIND], L = rwLook(x, y), a = Math.abs(L.o), W = Q.rw;
+  if (a < W) return a > W - 0.25 ? 3 : 1;
+  if (a < W + 1 && rwEdge(Q.B, L.o, L.u) & 1) return Math.floor(L.u / 1.5) % 2 ? 26 : 3;
+  return rwUnder(x, y, L);
+}
+const rwPaved = (x, y) => { const s = rwSurface(x, y); return s !== 0 && s !== 27; };
+// The curb's stripes for the ground shader: where along a red (+) or white (-) stripe, in meters to its nearest end (the
+// aux texture's B; 0 where there is no curb)
+function rwCurbCode(L, B) {
+  if (!(rwEdge(B, L.o, L.u) & 1)) return 0;
+  const m = L.u % 3, f = m < 1.5 ? -Math.min(m, 1.5 - m) : Math.min(m - 1.5, 3 - m);
+  return Math.round(160 + f * 90);
+}
+// Heights: a 2 m grid made once. The land is a blend of the track's own points by distance; near the road it eases to the
+// road's height at the nearest part of the lap
+const RW_G = 2, RW_PAD = 260;
+function rwHeights(Q) {
+  const B = rwBuild(Q), xs = Q.pts.map(p => p[0]), ys = Q.pts.map(p => p[1]), ox = Math.min(...xs) - RW_PAD, oy = Math.min(...ys) - RW_PAD;
+  const w = Math.ceil((Math.max(...xs) + RW_PAD - ox) / RW_G) + 2, h = Math.ceil((Math.max(...ys) + RW_PAD - oy) / RW_G) + 2;
+  // the land on a coarse 16 m grid (it changes slowly), read back smoothly
+  const C = 16, cw = Math.ceil(w * RW_G / C) + 2, ch = Math.ceil(h * RW_G / C) + 2, land = new Float32Array(cw * ch);
+  for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) {
+    const x = ox + i * C, y = oy + j * C; let s = 0, t = 0;
+    for (const p of Q.pts) { const d2 = (x - p[0]) ** 2 + (y - p[1]) ** 2, k = 1 / (d2 + 1600) ** 1.5; s += k * p[2]; t += k; }
+    land[j * cw + i] = s / t + 1.6 * Math.sin(x / 61 + 0.7) * Math.cos(y / 53) + 1.1 * Math.sin((x + y) / 37);
+  }
+  const Z = new Float32Array(w * h), near = new Float32Array(w * h).fill(1e9), sum = new Float32Array(w * h), wt = new Float32Array(w * h), rim = Q.rw + 46, E = Math.ceil(rim / RW_G);
+  // each 4 m of the road lends its height to the ground round it, the nearest counting for nearly everything
+  for (let u = 0; u < B.len; u += 4) {
+    const p = B.at(u), g = rwLook(p.x, p.y, Q).g, z = g.z0 + (g.z1 - g.z0) * clamp((u - g.u0) / g.len, 0, 1), ci = Math.round((p.x - ox) / RW_G), cj = Math.round((p.y - oy) / RW_G);
+    for (let j = Math.max(0, cj - E); j <= Math.min(h - 1, cj + E); j++) for (let i = Math.max(0, ci - E); i <= Math.min(w - 1, ci + E); i++) {
+      const dx = ox + i * RW_G - p.x, dy = oy + j * RW_G - p.y, d2 = dx * dx + dy * dy, k = 1 / ((d2 + 9) * (d2 + 9)), c = j * w + i;
+      sum[c] += k * z; wt[c] += k; if (d2 < near[c]) near[c] = d2;
+    }
+  }
+  const lk = Q.lake;
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const c = j * w + i, x = i * RW_G / C, y = j * RW_G / C, a = Math.floor(x), b = Math.floor(y), fx = x - a, fy = y - b, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy), q = b * cw + a;
+    let z = (land[q] * (1 - sx) + land[q + 1] * sx) * (1 - sy) + (land[q + cw] * (1 - sx) + land[q + cw + 1] * sx) * sy;
+    if (lk) { const e = Math.hypot((ox + i * RW_G - lk.x) / lk.rx, (oy + j * RW_G - lk.y) / lk.ry); if (e < 1.35) z = z + (lk.z - 1.9 - z) * (1 - smooth01(0.72, 1.3, e)); }   // the lake's bed
+    if (wt[c]) { const k = 1 - smooth01(Q.rw + 12, rim - 2, Math.sqrt(near[c])); z += (sum[c] / wt[c] - z) * k; }
+    Z[c] = z;
+  }
+  return (Q.H = {Z, w, h, ox, oy});
+}
+function rwElev(K, x, y) {
+  const Q = RACEWAYS[K]; if (Q.flat) return 0;
+  const H = Q.H || rwHeights(Q), fx = clamp((x - H.ox) / RW_G, 0, H.w - 1.001), fy = clamp((y - H.oy) / RW_G, 0, H.h - 1.001), i = Math.floor(fx), j = Math.floor(fy), a = fx - i, b = fy - j, c = j * H.w + i, Z = H.Z;
+  return (Z[c] * (1 - a) + Z[c + 1] * a) * (1 - b) + (Z[c + H.w] * (1 - a) + Z[c + H.w + 1] * a) * b;
+}
+// How deep the lake is here (0 anywhere else)
+const rwDepth = (x, y) => { const k = (RACEWAYS[MAP_KIND] || {}).lake; return k && ((x - k.x) / k.rx) ** 2 + ((y - k.y) / k.ry) ** 2 < 1.5 ? Math.max(0, k.z - rwElev(MAP_KIND, x, y)) : 0; };
 /* ---------- Willow Bend: a winding subdivision ---------- */
 // A newer suburb, laid out the way real subdivisions are: a loop road (Willow Bend Dr) with a street across the middle
 // (Heron Way), a connector (Quail Run), cul-de-sacs off them each ending in a turning circle round a planted island, and an
@@ -19077,10 +19230,10 @@ function setMap(kind) {
   if (kind === 'world') { worldEnter(); return; }
   MAP_KIND = kind;
   ROUTE_OPEN = OPEN_MAPS.includes(kind);
-  CFG.RW = kind === 'notch' || kind === 'notchR' ? 3.3 : kind === 'trail' ? 3.4 : isOffMap(kind) ? OFFROAD[kind].rw : isMxMap(kind) ? MX_RW : kind === 'night' || kind === 'nightR' || kind === 'freeway' || kind === 'freewayR' ? 7.5 : kind === 'forest' || kind === 'forestR' ? 3.6 : kind === 'suburb' || kind === 'willow' || kind === 'rally' || kind === 'rallyR' || kind === 'pass' || kind === 'passR' ? 4 : isFlatMap(kind) ? 6 : 5;   // narrow streets and mountain roads, a wide speedway and airfield
+  CFG.RW = kind === 'notch' || kind === 'notchR' ? 3.3 : kind === 'trail' ? 3.4 : isOffMap(kind) ? OFFROAD[kind].rw : isRaceway(kind) ? RACEWAYS[kind].rw : isMxMap(kind) ? MX_RW : kind === 'night' || kind === 'nightR' || kind === 'freeway' || kind === 'freewayR' ? 7.5 : kind === 'forest' || kind === 'forestR' ? 3.6 : kind === 'suburb' || kind === 'willow' || kind === 'rally' || kind === 'rallyR' || kind === 'pass' || kind === 'passR' ? 4 : isFlatMap(kind) ? 6 : 5;   // narrow streets and mountain roads, a wide speedway and airfield
   if (isNightCity()) useNightLayout(kind === 'freeway' || kind === 'freewayR');
   if (kind === 'suburb' || kind === 'city' || kind === 'willow') buildNetwork(kind === 'city' ? CITY_SEGS : kind === 'willow' ? WB_SEGS : SUBURB_SEGS);
-  else buildRoute(kind === 'notch' ? NOTCH_ROUTE : kind === 'notchR' ? NOTCH_ROUTE.slice().reverse() : kind === 'trail' ? TRAIL_ROUTE : isOffMap(kind) ? OFFROAD[kind].route : isMxMap(kind) ? MX_TRACKS[kind].route : kind === 'night' || kind === 'freeway' ? NIGHT_ROUTE : kind === 'nightR' || kind === 'freewayR' ? reversed(NIGHT_ROUTE) : kind === 'lot' ? LOT_ROUTE : kind === 'strip' ? STRIP_ROUTE
+  else buildRoute(kind === 'notch' ? NOTCH_ROUTE : kind === 'notchR' ? NOTCH_ROUTE.slice().reverse() : kind === 'trail' ? TRAIL_ROUTE : isOffMap(kind) ? OFFROAD[kind].route : isRaceway(kind) ? RACEWAYS[kind].route : isMxMap(kind) ? MX_TRACKS[kind].route : kind === 'night' || kind === 'freeway' ? NIGHT_ROUTE : kind === 'nightR' || kind === 'freewayR' ? reversed(NIGHT_ROUTE) : kind === 'lot' ? LOT_ROUTE : kind === 'strip' ? STRIP_ROUTE
     : kind === 'circuitR' ? reversed(CIRCUIT_ROUTE) : kind === 'short' ? SHORT_ROUTE : kind === 'shortR' ? reversed(SHORT_ROUTE)
     : kind === 'plot' ? PLOT_ROUTE : kind === 'plotR' ? reversed(PLOT_ROUTE) : kind === 'dirt' ? DIRT_ROUTE : kind === 'rally' ? RALLY_ROUTE : kind === 'rallyR' ? reversed(RALLY_ROUTE) : kind === 'forest' ? FOREST_ROUTE : kind === 'forestR' ? reversed(FOREST_ROUTE) : kind === 'oval' ? OVAL_ROUTE : kind === 'ovalR' ? reversed(OVAL_ROUTE)
     : kind === 'airfield' ? AIRFIELD_ROUTE : kind === 'pass' ? PASS_ROUTE : kind === 'passR' ? reversed(PASS_ROUTE) : CIRCUIT_ROUTE);
@@ -19101,6 +19254,7 @@ function elev(x, y) {
 // A map's own ground, by its kind (the open world asks each region's directly)
 function elevKind(K, x, y) {
   if (K === 'oval' || K === 'ovalR') return ovalElev(x, y);   // the banked speedway
+  if (RACEWAYS[K]) return rwElev(K, x, y);   // the paved raceways and the drift park (047)
   if (K === 'strip' || K === 'plot' || K === 'plotR' || isFlatMap(K)) return 0;
   if (K === 'forest' || K === 'forestR') return 1.6 * (9 * Math.sin(x / 170 + 0.6) * Math.cos(y / 150) + 5 * Math.sin(x / 70 - y / 90 + 1.7));   // the wooded hillside
   if (K === 'notch' || K === 'notchR') return notchElev(x, y);   // a valley road between wooded hillsides (see notchHeights)
@@ -19249,7 +19403,7 @@ function makeCity() {
   const woods = MAP_KIND === 'forest' || MAP_KIND === 'forestR';   // the forest stage: dense autumn woods right up to the road
   const pal = pine ? [['#2b4a3a', '#1e3a2c'], ['#30513e', '#22402f'], ['#28443a', '#1b3329']] : [['#3f6b34','#2f5227'],['#4c7d3c','#386030'],['#5a7f45','#466539']];
   // The trees fill a box around the circuit; the club circuit's box is drawn round its own, smaller loop
-  const club = MAP_KIND === 'short' || MAP_KIND === 'shortR', lotMap = isPlot(), dirt = isDirt() || isFlatMap(MAP_KIND) || MAP_KIND === 'pass' || MAP_KIND === 'passR';
+  const club = MAP_KIND === 'short' || MAP_KIND === 'shortR', lotMap = isPlot(), dirt = isDirt() || isRaceway() || isFlatMap(MAP_KIND) || MAP_KIND === 'pass' || MAP_KIND === 'passR';
   if (woods) return makeWoods();   // (dirt: placed round the map's own extent)
   if (isNotchMap()) return makeNotchWoods();
   if (isOffMap()) return offWoods();   // (175)
@@ -19257,7 +19411,8 @@ function makeCity() {
   const ext = dirt ? ROUTE.reduce((e, [x, y]) => [Math.min(e[0], x), Math.min(e[1], y), Math.max(e[2], x), Math.max(e[3], y)], [1e9, 1e9, -1e9, -1e9]) : null;
   const bx0 = dirt ? ext[0] - 200 : lotMap ? -220 : club ? -720 : -700, bw = dirt ? ext[2] - ext[0] + 400 : lotMap ? 800 : club ? 960 : 1400;
   const by0 = dirt ? ext[1] - 200 : lotMap ? -220 : club ? -400 : -500, bh = dirt ? ext[3] - ext[1] + 400 : lotMap ? 660 : club ? 800 : 1000;
-  for (let tries = 0; tries < 3000 && out.length < 300; tries++) {
+  const rwQ = isRaceway() ? RACEWAYS[MAP_KIND] : null, most = rwQ ? rwQ.trees : 300;
+  for (let tries = 0; tries < (rwQ ? 5000 : 3000) && out.length < most; tries++) {
     const w = pine ? 2 + Math.random() * 1.6 : 3 + Math.random() * 5, d = pine ? 2 + Math.random() * 1.6 : 3 + Math.random() * 5;
     const cx = bx0 + Math.random() * bw, cy = by0 + Math.random() * bh;
     if (pine && elev(cx, cy) > 10) continue;   // no trees up on the rock and snow
@@ -19266,6 +19421,7 @@ function makeCity() {
     if (distToRoad(cx, cy) < CFG.RW + Math.max(w, d) / 2 + 3) continue;
     if (isPlot() && cx > -15 && cx < PLOT.W + 15 && cy > -15 && cy < PLOT.H + 15) continue;   // nothing inside the parking lot
     if (MAP_KIND === 'coyote' && (out.length > 110 || coyotePark(cx, cy, 8) || cy < 10 && cy > -45 && cx > 30 && cx < 270)) continue;   // Coyote Hills: few trees, none on the freeride ground or in the pits
+    if (rwQ && !rwTreeOk(cx, cy)) continue;   // the raceways: clear of the traps, walls, buildings and lake (177)
     if (isTrailMap() && elev(cx, cy) < TRAIL_ZW + 1) continue;   // nor in Boulder Canyon's rivers
     const x0 = cx - w / 2, x1 = cx + w / 2, y0 = cy - d / 2, y1 = cy + d / 2;
     if (out.some(b => x0 < b.x1 + 2 && x1 > b.x0 - 2 && y0 < b.y1 + 2 && y1 > b.y0 - 2)) continue;
@@ -22851,12 +23007,13 @@ function physics(dt) {
   if (isNotchMap()) notchRailStep(dt);   // Old Notch Road's guard rails
   if (isWillow()) willowStep(dt);   // Willow Bend's houses, fences, trees and parked cars
   if (MAP_KIND === 'suburb' || MAP_KIND === 'city' || MAP_KIND === 'coyote') solidStep(townSolids(MAP_KIND).grid);   // the towns' houses, buildings, trees and the pond (330)
+  if (isRaceway()) racewayStep(dt);   // the raceways' walls, buildings, gravel and lake (177)
   if (isNightMap()) nightWalls(dt);
   else if (isNightCity()) solidStep(townSolids('night').grid);   // (in the open world its side streets are open and everything standing is solid, 185)
   // The lot is all pavement, so nothing on it is off the road. The circuit keeps its grass.
   const lotOpen = MAP_KIND === 'lot' || MAP_KIND === 'city' || isOvalMap() || isNightCity();   // (the speedway is walled in and paved; Downtown is paved to the walls)
   const d = lotOpen || (MAP_KIND === 'link' || MAP_KIND === 'world') && padAt(S.x + GOX, S.y + GOY) || MAP_KIND === 'coyote' && EVT === null && coyotePark(S.x, S.y) ? 0 : distToRoad(S.x, S.y);   // (the story's paved lots, 408; Coyote Hills' freeride ground, but not as a short cut in a race)
-  S.off = !lotOpen && d > CFG.RW && !(MAP_KIND === 'airfield' && airfieldPaved(S.x, S.y));   // the airfield's runway, taxiways and aprons are pavement
+  S.off = !lotOpen && d > CFG.RW && !(MAP_KIND === 'airfield' && airfieldPaved(S.x, S.y)) && !(isRaceway() && rwPaved(S.x, S.y));   // the airfield's runway, taxiways and aprons are pavement
   if (S.off && S.started) S.offT += dt;
   if (d > CFG.offMax && !CFG.horse) S.v *= 1 - 0.6 * dt; // bogged down in the grass (hooves are not)
 
@@ -23123,7 +23280,7 @@ function camSpotFree(x, y, refZ) {
     // on the road's own level, never down below a raised road or out behind a barrier
     if (nightClear(x, y) > -1.2 || Math.abs(elev(x, y) - refZ) > 1.5) return false;
   } else if (distToRoad(x, y) <= CFG.RW + 1) return false;
-  if (MAP_KIND === 'city' || MAP_KIND === 'suburb') { if (townBlocked(MAP_KIND, x, y, 2)) return false; } else if (MAP_KIND === 'willow') {
+  if (MAP_KIND === 'city' || MAP_KIND === 'suburb' || isRaceway()) { if (townBlocked(MAP_KIND, x, y, 2)) return false; } else if (MAP_KIND === 'willow') {
     for (const h of willowData().houses) if (Math.hypot(x - h.x, y - h.y) < h.rad + 2) return false;
   } else if (isNightMap() && NIGHT) {
     for (const b of NIGHT.buildings) {   // each block is a box: w along its heading, d across it
@@ -23394,6 +23551,7 @@ const todMixNow = () => !SHOWCASE && !isNightMap() && S.todMix && S.todMix.k1 !=
 // The color the picture is multiplied by now (null: none), mixed while the clock moves from one time of day to the next
 const TOD_MULC = [255, 255, 255];
 function todMulNow() {
+  if (rwFloodlit()) return RW_FLOOD;   // (the drift park at night, 177)
   const M = todMixNow();
   if (!M) return TOD[todNow()].mul;
   const a = TOD[M.k1].mul || TOD_MULC, b = TOD[M.k2].mul || TOD_MULC, w = M.w, o = TODM_OUT;
@@ -23413,6 +23571,7 @@ function drawTodGrade() {
   if (NIGHT_WORLD) nightEmissive();   // Midnight City's windows, neon and lamps in the open world (185)
   drawWindowLights();   // lit windows in the towns (366)
   slampGlows();         // and the street lamps' heads
+  rwGlows();            // the drift park's floodlights (177)
   townSignalGlows();    // and Downtown's traffic lights (330)
   drawLampQueue();   // the lamps themselves glow over the grade
 }
@@ -23553,6 +23712,7 @@ function skyKindNow() {
   if (isNightMap()) return 'city';
   const tod = todNow();
   if ((isTrailMap() || MAP_KIND === 'coyote') && tod === 'day') return 'canyon';
+  if (isRaceway() && tod === 'day') return RACEWAYS[MAP_KIND].sky;
   if (tod !== 'day') return TOD[tod].sky;
   if (isOffMap()) return OFFROAD[MAP_KIND].sky;
   return isPassMap() ? 'alpine' : isForestMap() ? 'autumn' : 'day';
@@ -23778,7 +23938,7 @@ function skyBlendNow() {
 }
 // The leading day sky here (for the clock's mixes): the country's strongest by day, or the map's own
 function skyDayHere() {
-  if (MAP_KIND !== 'world') return isTrailMap() || MAP_KIND === 'coyote' ? 'canyon' : isOffMap() ? OFFROAD[MAP_KIND].sky : isPassMap() ? 'alpine' : isForestMap() ? 'autumn' : 'day';
+  if (MAP_KIND !== 'world') return isTrailMap() || MAP_KIND === 'coyote' ? 'canyon' : isOffMap() ? OFFROAD[MAP_KIND].sky : isRaceway() ? RACEWAYS[MAP_KIND].sky : isPassMap() ? 'alpine' : isForestMap() ? 'autumn' : 'day';
   return skyZones().reduce((a, b) => b[1] > a[1] ? b : a)[0];
 }
 let SKY_OFF = null;   // the second sky while two are blended (screen sized, made when first needed)
@@ -25673,7 +25833,7 @@ function alpineGround(g, wx, wy) {
   const h = g + 2.5 * (Math.sin(wx * 0.11 + 2 * Math.sin(wy * 0.07)) + Math.sin(wy * 0.13 - wx * 0.05));
   return h > 21 ? ALP[9] : ALP[Math.round(clamp((h - 3) / 13, 0, 1) * 8)];   // (the hills here run from about -36 to +36 m)
 }
-const TERRAIN_PAL = {25: [74, 106, 48], 21: [52, 86, 98], 22: [186, 156, 112], 23: [148, 138, 126], 24: [168, 158, 138], 0: [74, 106, 48], 1: [52, 50, 46], 2: [120, 116, 108], 3: [233, 228, 214], 4: [216, 201, 142], 5: [234, 226, 207], 6: [150, 112, 72], 7: [112, 82, 52],
+const TERRAIN_PAL = {26: [182, 42, 34], 27: [186, 176, 152], 28: [66, 65, 64], 29: [84, 84, 86], 25: [74, 106, 48], 21: [52, 86, 98], 22: [186, 156, 112], 23: [148, 138, 126], 24: [168, 158, 138], 0: [74, 106, 48], 1: [52, 50, 46], 2: [120, 116, 108], 3: [233, 228, 214], 4: [216, 201, 142], 5: [234, 226, 207], 6: [150, 112, 72], 7: [112, 82, 52],
   8: [96, 136, 60], 9: [88, 86, 82], 10: [158, 154, 146], 11: [66, 66, 68],
   12: [140, 140, 136], 13: [158, 156, 150], 14: [112, 136, 74], 15: [100, 124, 66], 16: [62, 62, 64], 17: [228, 188, 58], 18: [226, 184, 54], 19: [122, 114, 100]};   // 18-19: Old Notch Road's double yellow line and gravel shoulders   // 12-17: the airfield's runway, apron, grass stripes, taxiway and its yellow paint   // 8-11: the speedway's light mowing stripes, apron, concrete and parking lot   // 6, 7: the dirt course and its berms
 let NOTCH_PRIO = null;
@@ -25824,6 +25984,7 @@ function mgGround(x, y, v) {
 }
 function surfaceAt(x, y) {
   if (MAP_KIND === 'world' || MAP_KIND === 'link') return worldSurface(x, y);
+  if (isRaceway()) return rwSurface(x, y);
   if (MAP_KIND === 'oval' || MAP_KIND === 'ovalR') return ovalSurface(x, y);
   if (MAP_KIND === 'airfield') {   // the course's edge lines over the airfield's own surfaces; off the runway it is taxiway asphalt
     const i = Math.floor((x - RM.ox) / RM.R), j = Math.floor((y - RM.oy) / RM.R), v = (i >= 0 && j >= 0 && i < RM.w && j < RM.h) ? RM.d[j * RM.w + i] : 0;
@@ -25876,7 +26037,7 @@ function drawTerrain() {
         const n = Math.hypot(gx, gy, 1);
         const dot = Math.max(0, (-gx * SD[0] - gy * SD[1] + SD[2]) / n);
         const sf = surfaceAt(wx, wy), b = (0.45 + 0.6 * dot) * wet;
-        const base = MAP_KIND === 'world' ? worldGroundRgb(wx, wy, sf) : trailG ? trailGround(wx, wy, sf) : offG ? offGround(wx, wy) : nightG ? nightGround(wx, wy, sf) : forest && sf === 0 ? forestFloor(wx, wy) : snow ? SNOW_PAL[sf] || SNOW_PAL[0] : pass ? (sf === 0 ? alpineGround(g, wx, wy) : PASS_PAL[sf] || TERRAIN_PAL[sf]) : TERRAIN_PAL[sf];
+        const base = MAP_KIND === 'world' ? worldGroundRgb(wx, wy, sf) : trailG ? trailGround(wx, wy, sf) : offG ? offGround(wx, wy) : isRaceway() ? rwGround(wx, wy, sf, snow) : nightG ? nightGround(wx, wy, sf) : forest && sf === 0 ? forestFloor(wx, wy) : snow ? SNOW_PAL[sf] || SNOW_PAL[0] : pass ? (sf === 0 ? alpineGround(g, wx, wy) : PASS_PAL[sf] || TERRAIN_PAL[sf]) : TERRAIN_PAL[sf];
         ctx.fillStyle = `rgb(${base[0] * b | 0},${base[1] * b | 0},${base[2] * b | 0})`;
         ctx.fillRect(x, Math.floor(y), step, Math.ceil(top - y) + 1);
         top = y;
@@ -25899,7 +26060,7 @@ const GLT = {ok: null, gl: null, cv: null, prog: null, tiles: new Map(), key: ''
 const GLT_T = 64, GLT_G = 32, GLT_N = 128, GLT_FAR = 240, GLT_RING = 160;
 // (Boulder Canyon sees much further: its hills were cut off short against the sky. Low graphics: 70% as far)
 // (In the open world: as far as the nearest trail's own map, coming up to one, or its rocks would hang in the sky)
-const glFar = () => (isTrailMap() ? 460 : isOffMap() ? OFFROAD[MAP_KIND].far : MAP_KIND === 'world' ? worldFar().far : GLT_FAR) * (LOWG() ? 0.7 : 1);
+const glFar = () => (isTrailMap() ? 460 : isOffMap() ? OFFROAD[MAP_KIND].far : isRaceway() ? 400 : MAP_KIND === 'world' ? worldFar().far : GLT_FAR) * (LOWG() ? 0.7 : 1);
 const WFAR = {far: 240, k: 0, fill: null};
 function worldFar() {
   WFAR.far = GLT_FAR; WFAR.k = 0; WFAR.fill = null;
@@ -25922,7 +26083,8 @@ function worldFar() {
 // texture's alpha (DET_K), plus broad patches at every distance. Baking also works in greener and drier patches of grass,
 // bare earth on steep banks and darker creases, and the far ground fades into the horizon's color (groundFillRgb).
 const GLT_CRISP = {circuit: 1, circuitR: 1, short: 1, shortR: 1, pass: 1, passR: 1, dirt: 2, mx: 2, coyote: 2, rally: 2, rallyR: 2, forest: 2, forestR: 2, notch: 3, notchR: 3};
-const DET_K = {0: 1, 1: 0.45, 2: 0.5, 3: 0.12, 4: 0.12, 5: 0.12, 6: 0.85, 7: 0.9, 8: 0.9, 9: 0.45, 10: 0.5, 11: 0.4, 12: 0.45, 13: 0.45, 14: 0.9, 15: 0.9, 16: 0.45, 17: 0.12, 18: 0.12, 19: 0.95, 20: 0.7};
+for (const k in RACEWAYS) GLT_CRISP[k] = 6;   // (the raceways: asphalt, white edges, red and white curbs)
+const DET_K = {0: 1, 1: 0.45, 2: 0.5, 3: 0.12, 4: 0.12, 5: 0.12, 6: 0.85, 7: 0.9, 8: 0.9, 9: 0.45, 10: 0.5, 11: 0.4, 12: 0.45, 13: 0.45, 14: 0.9, 15: 0.9, 16: 0.45, 17: 0.12, 18: 0.12, 19: 0.95, 20: 0.7, 26: 0.15, 27: 1, 28: 0.45, 29: 0.4};
 // The color beyond the end of the ground (the sky's ground fill), which the far ground fades into
 function groundFillRgb() {
   if (SHOWCASE) return [63, 91, 44];
@@ -25930,6 +26092,7 @@ function groundFillRgb() {
   if (isOffMap()) return snowing() ? [196, 200, 206] : OFFROAD[MAP_KIND].fill;
   if (isNightMap()) return [13, 14, 20];
   if (snowing()) return [196, 200, 206];
+  if (isRaceway() && RACEWAYS[MAP_KIND].desert) return [164, 108, 72];
   if (isPassMap()) return [93, 100, 80];
   if (MAP_KIND === 'coyote') return [122, 100, 62];
   if (isFallMap()) return [104, 76, 42];
@@ -26046,11 +26209,17 @@ function glInit() {
             else if (bc < 127.5) { md = 5; W = 7.5; sc = 0.075; f = (bc - 96.0) * 0.05; }
             else { float c = bc - 128.0, mm = floor(c / 42.0 + 0.01); md = int(mm) + 1; W = (c - mm * 42.0) / 8.0; sc = (W + 2.6) / 127.0; }
           }
+          if (uMode == 6) { md = 1; sc = 0.09; }
           float d = abs(x.r * 255.0 - 128.0) * sc;
           if (uMode == 4) { vec4 x2 = texture2D(uAux2, vUV); d = abs((x2.r * 65280.0 + x2.g * 255.0 - 32768.0) / 2048.0); }
           float w = FW(d) * 0.7 + 0.008, outer;
           vec3 rc; float rk;
           road(md, W, d, w, f, rc, rk, outer);
+          if (uMode == 6) {   // a raceway: nothing past the white line but a curb, where there is one (B: its stripes, 047's rwCurbCode)
+            float cb = x.b * 255.0, st = (cb - 160.0) / 90.0, ws = FW(st) * 0.7 + 0.02, on = smoothstep(W - w, W + w, d);
+            rc = mix(rc, mix(uLine, vec3(0.71, 0.165, 0.133), smoothstep(-ws, ws, st)), on); rk = mix(rk, 0.15, on);
+            outer = W + smoothstep(50.0, 85.0, cb);
+          }
           // Only where the offset was worked out (x.g): the texture blends neighboring texels, and between the last one left of
           // the road (offset code near 0) and the first far one (255) it passes through 128, the center line, which drew a
           // thin ghost of the road out in the grass beside every road
@@ -26109,6 +26278,7 @@ function groundRgb(wx, wy, flags, sfo) {
   const sf = sfo ?? surfaceAt(wx, wy);
   if (isTrailMap()) return trailGround(wx, wy, sf);
   if (isOffMap()) { const c = offGround(wx, wy); return flags.snow && MAP_KIND !== 'frost' && !(offElev(wx, wy) < OFFROAD[MAP_KIND].zw) ? mix3(c, [228, 234, 242], Math.abs(OL.o) < CFG.RW ? 0.45 : 0.8) : c; }   // (snowed on: the track shows through)
+  if (isRaceway()) return rwGround(wx, wy, sf, flags.snow);
   if (isNightMap()) return nightGround(wx, wy, sf);
   if (isNightCity()) return nightDayGround(wx, wy, sf);   // (in the open world, 185)
   if (flags.forest && sf === 0) return forestFloor(wx, wy);
@@ -26174,13 +26344,13 @@ function* glBakeTileGen(tx, ty, flags) {
   const grid = (A, fx, fy) => { const i = Math.min(G - 1, Math.floor(fx)), j = Math.min(G - 1, Math.floor(fy)), tx2 = fx - i, ty2 = fy - j, W = G + 1;
     return (A[j * W + i] * (1 - tx2) + A[j * W + i + 1] * tx2) * (1 - ty2) + (A[(j + 1) * W + i] * (1 - tx2) + A[(j + 1) * W + i + 1] * tx2) * ty2; };
   const px = new Uint8Array(N * N * 4), aux = new Uint8Array(N * N * 4), r = T / N;
-  const crisp = flags.crisp, H = crisp ? glSegHash() : null, det = GLT.detPx;
+  const raceway = isRaceway(), crisp = flags.crisp && !raceway, H = crisp ? glSegHash() : null, det = GLT.detPx;
   const ow = isWorld();
   const WB = ow ? glWorldBlocks(x0, y0, T) : null;   // (the open world's roads near this tile, for sharp lines: 360)
   // (and their signed offsets in 16 bits, R high and G low, 0.5 mm a step: 8 bits made the lines wobble up close)
   const aux2 = WB ? new Uint8Array(N * N * 4).fill(128) : null;
   const variety = !flags.snow && !isNightMap() && !isTrailMap() && !isOffMap();
-  const bank = flags.pass ? [122, 116, 104] : flags.forest ? [98, 74, 48] : [126, 104, 76];
+  const bank = flags.pass ? [122, 116, 104] : raceway && RACEWAYS[MAP_KIND].desert ? [158, 94, 62] : flags.forest ? [98, 74, 48] : [126, 104, 76];
   const shade = new Float32Array(N * N).fill(1);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     if (i === 0 && j && !(j & 3)) yield;   // (a piece: four rows of texels)
@@ -26194,7 +26364,11 @@ function* glBakeTileGen(tx, ty, flags) {
       for (const g of H.get(ci * 65536 + cj) || []) { const dd = segDist(wx, wy, g.ax, g.ay, g.ax + g.dx * g.len, g.ay + g.dy * g.len); if (dd < b) { b = dd; bg = g; } }
       if (bg) { const side = (wx - bg.ax) * -bg.dy + (wy - bg.ay) * bg.dx >= 0 ? 1 : -1; dCode = Math.max(1, Math.min(255, 128 + Math.round(side * b / 0.06))); near = 255; }
     }
-    const ground = crisp ? 0 : sf;   // (on the crisp tracks the shader paints the road over plain ground)
+    if (raceway) {   // (a raceway: its own offsets, 9 cm steps so a wide road fits, and the curbs' stripes in B)
+      const L = rwLook(wx, wy), a = Math.abs(L.o); near = 0; dCode = 255;
+      if (a < CFG.RW + 2.6) { dCode = Math.max(1, Math.min(255, 128 + Math.round(L.o / 0.09))); near = 255; aux[o + 2] = rwCurbCode(L, RACEWAYS[MAP_KIND].B); }
+    }
+    const ground = raceway ? rwUnder(wx, wy) : crisp ? 0 : sf;   // (on the crisp tracks the shader paints the road over plain ground)
     let wr = null;
     if (WB) { const L = WB[(j >> 3) * 16 + (i >> 3)]; if (L.length) wr = glWorldRoadAt(wx, wy, L); }
     let c;
@@ -27032,6 +27206,205 @@ function aiTrail(ai) {
   }
   return v;
 }
+/* ---------- What stands at the raceways ---------- */
+// The ground is 047's. This is the rest: grass and desert colors, tire walls, the pit building and its wall, grandstands
+// with people in them, the start gantry, braking boards, the drift park's floodlights, warehouse and cones, the lake and
+// the mesa's rocks. Whatever stands still is polygons in an object, as on the off-road trails (175's shapes), baked once
+// by glsRaceway and painted by addRacewayItems on Classic. Solid things go through townSolids (330), all but the cones.
+const RW_D = {};   // made once a track, the first time it is drawn or driven
+const RW_CONES = {};
+function rwGrass(x, y) {   // (bare ground: mown stripes near the track, rough beyond; the mesa's red earth)
+  const Q = RACEWAYS[MAP_KIND], n = offNoise(x, y), a = Math.abs(rwLook(x, y).o);
+  if (Q.desert) { const m = offNoise(y * 2.3 + 11, x * 1.9); return [178 + 14 * n + 8 * m, 118 + 11 * n + 5 * m, 78 + 9 * n]; }
+  if (Q.lake) { const d = Q.lake.z + 0.5 - rwElev(MAP_KIND, x, y); if (d > 0) return mix3([150, 138, 104], [70, 78, 62], clamp(d / 1.4, 0, 1)); }   // the shore
+  if (a < 24) return Math.floor(RL_AT.u / 12) % 2 ? [88, 128, 56] : [78, 114, 50];
+  return [74 + 7 * n, 106 + 9 * n, 48 + 5 * n];
+}
+// The ground's color by its surface code (rwSurface's), under snow too
+const RW_SNOW = {26: [196, 92, 84], 27: [214, 216, 220], 28: [150, 154, 162], 29: [112, 114, 120]};
+function rwGround(x, y, sf, snow) {
+  if (snow) return RW_SNOW[sf] || SNOW_PAL[sf] || SNOW_PAL[0];
+  return sf === 0 ? rwGrass(x, y) : TERRAIN_PAL[sf];
+}
+// Letters as little quads on an upright plane: from p, along (dx, dy), each cell s meters
+function rwText(out, txt, x, y, z, dx, dy, s, col) {
+  const font = ch => ch === 'Z' ? '#####...#...#...#...#####' : NIGHT_FONT[ch] || SC_FONT[ch];
+  let k = -(txt.length * 6 - 1) / 2;
+  for (const ch of txt) {
+    const g = font(ch);
+    if (g) for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
+      if (g[r * 5 + c] !== '#') continue;
+      let e = c; while (e < 4 && g[r * 5 + e + 1] === '#') e++;   // (a run of cells as one piece)
+      const a = (k + c) * s, b = (k + e + 1) * s, z1 = z + (5 - r) * s, z0 = z1 - s;
+      out.push({pts: [[x + dx * a, y + dy * a, z0], [x + dx * b, y + dy * b, z0], [x + dx * b, y + dy * b, z1], [x + dx * a, y + dy * a, z1]], col}); c = e;
+    }
+    k += 6;
+  }
+}
+function racewayData(K = MAP_KIND) {
+  if (RW_D[K]) return RW_D[K];
+  const Q = RACEWAYS[K], B = rwBuild(Q), W = Q.rw, D = RW_D[K] = {objs: [], solids: [], lamps: [], cars: []}, rnd = seeded(7300 + Object.keys(RACEWAYS).indexOf(K));
+  const E = (x, y) => rwElev(K, x, y), obj = (x, y, reach, R) => { const polys = []; D.objs.push({x, y, reach, R, polys}); return polys; };
+  const far = (x, y) => Math.abs(rwLook(x, y, Q).o), solid = (cp, rects, what) => D.solids.push({x: cp.x, y: cp.y, hx: cp.hx, hy: cp.hy, rects, what});
+  const place = (u, o) => { const p = B.at(u); return {x: p.x - p.dy * o, y: p.y + p.dx * o, hx: p.dx, hy: p.dy}; };
+  const [pa, pb] = Q.pit, mid = (pa + pb) / 2;
+  // Tire walls behind the traps: stacks in black, with a red or white one every so often, on a low bank of board
+  const off = W + (Q.paved ? Q.paved + 1.5 : 16.5);
+  for (const s of [-1, 1]) for (let u = 0; u < B.len - 3; u += 4) {
+    if (!(B.edge[s > 0 ? 1 : 0][Math.floor(u / 2)] & 4)) continue;
+    const cp = place(u + 2, s * off); if (far(cp.x, cp.y) < off - 0.6) continue;   // (not on another stretch of road, nor doubled up inside a bend)
+    if (Math.abs(cp.y) < off + 12 && cp.x > pa - 50 && cp.x < pb + 50) continue;   // (the pits have walls of their own)
+    // (each length runs to where the next one starts, so the wall has no gaps round the outside)
+    const a = place(u, s * off), b = place(u + 4, s * off), l = Math.hypot(b.x - a.x, b.y - a.y); cp.hx = (b.x - a.x) / l; cp.hy = (b.y - a.y) / l; cp.x = (a.x + b.x) / 2; cp.y = (a.y + b.y) / 2;
+    const P = obj(cp.x, cp.y, 330, 3), z = Math.min(E(a.x, a.y), E(b.x, b.y)) - 0.3, h = l / 2 + 0.03, k = Math.floor(u / 4) % 6, c = k === 0 ? [196, 44, 34] : k === 3 ? [226, 224, 218] : [34, 34, 36];
+    offBox(P, cp, -h, h, -0.55, 0.55, z, z + 0.82, [30, 30, 32], [44, 44, 47]); offBox(P, cp, -h, h, -0.5, 0.5, z + 0.85, z + 1.35, c, c.map(v => Math.min(255, v + 14)));
+    solid(cp, [[-h, h, -0.55, 0.55]], 'barrier');
+  }
+  // Concrete walls down the start straight: the pit wall on the right, the crowd's on the left, painted with the county's own signs
+  const ADS = ["BILLS GARAGE", "GINOS PIZZA", "CRANKCASE PARTS", "CEDAR STORAGE", "BIDRUN"], AC = [[180, 40, 34], [36, 110, 66], [40, 70, 130], [150, 96, 40], [60, 60, 66]];
+  const wall = (x0, x1, y, ads) => { for (let x = x0, i = 0; x < x1 - 0.1; x += 12, i++) {
+    const e = Math.min(x1, x + 12), cp = {x: (x + e) / 2, y, hx: 1, hy: 0}, h = (e - x) / 2, P = obj(cp.x, y, 400, 7), z = Math.min(E(x, y), E(e, y)), c = ads ? AC[i % 5] : [204, 202, 196];
+    offBox(P, cp, -h, h, -0.2, 0.2, z - 0.4, z + 1.05, c, [214, 212, 206]);
+    if (ads && h > 5.5) rwText(P, ADS[i % 5], cp.x, y + 0.215, z + 0.28, 1, 0, 0.115, '#f4f0e4');
+    solid(cp, [[-h, h, -0.2, 0.2]], 'barrier'); } };
+  wall(pa, pb, W + 4.6, false); wall(pa - 30, pb + 20, -W - (Q.paved ? 7.6 : 6), true);
+  // The pit building: garages with their doors up on the lane, a glazed floor over them, a flat roof with the track's name
+  const py = W + 21, bz = Math.max(E(mid, py - 7), E(pa + 8, py - 7), E(pb - 8, py - 7)) - 0.05;
+  for (let x = pa + 8, i = 0; x < pb - 17; x += 10, i++) {
+    const cp = {x: x + 5, y: py, hx: 1, hy: 0}, P = obj(cp.x, py, 500, 8);
+    offBox(P, cp, -5, 5, -6, 6, bz - 2.5, bz + 7.6, [214, 212, 206], [150, 150, 152]);
+    offBox(P, cp, -4.2, 4.2, -6.1, -5.95, bz, bz + 3.4, [32, 33, 36]); offBox(P, cp, -4.2, 4.2, -6.2, -6.05, bz + 2.8, bz + 3.4, AC[i % 4]);
+    offBox(P, cp, -5, 5, -7.4, -6, bz + 3.8, bz + 4.05, [120, 122, 126]);   // the balcony
+    offBox(P, cp, -4.7, 4.7, -6.12, -5.95, bz + 4.7, bz + 6.7, [54, 78, 96]);
+    solid(cp, [[-5, 5, -6, 6]], 'building');
+  }
+  { const P = obj(mid, py - 6.3, 500, 14), s = 0.36, w = Q.sign.length * 3 * s + 1; offBox(P, {x: mid, y: py - 6.4, hx: 1, hy: 0}, -w, w, -0.12, 0.12, bz + 7.7, bz + 10.1, [28, 30, 36]); rwText(P, Q.sign, mid, py - 6.56, bz + 8, -1, 0, s, '#f2c14e'); }   // (read from the track: it faces -y, so its letters run the other way)
+  // The gantry over the start line, its lamps and the name again for whoever comes down the straight
+  { const x = 3, P = obj(x, 0, 700, 10), z = E(x, 0), cp = {x, y: 0, hx: 1, hy: 0}, g = W + 3.4;
+    for (const s of [-1, 1]) { offBox(P, cp, -0.3, 0.3, s * g - 0.3, s * g + 0.3, z - 0.6, z + 6.8, [70, 74, 82]); solid({x, y: s * g, hx: 1, hy: 0}, [[-0.3, 0.3, -0.3, 0.3]], 'post'); }
+    offBox(P, cp, -0.35, 0.35, -g - 0.3, g + 0.3, z + 5.4, z + 7.2, [24, 26, 32]); rwText(P, Q.sign, x - 0.37, 0, z + 5.72, 0, 1, Math.min(0.23, (g * 1.8) / (Q.sign.length * 6)), '#f4f0e4');
+    for (let i = -g; i < g - 0.1; i += 0.5) for (const r of [0, 1]) if ((Math.round((i + g) / 0.5) + r) % 2) P.push({pts: [[x - 0.37, i, z + 5.0 + r * 0.2], [x - 0.37, i + 0.5, z + 5.0 + r * 0.2], [x - 0.37, i + 0.5, z + 5.2 + r * 0.2], [x - 0.37, i, z + 5.2 + r * 0.2]], col: '#f2f0ea'}); }
+  // Grandstands: rows of seats stepping up and back from a frame whose +v side looks at the track, with people in most seats
+  const SH = ['#c8443a', '#e8e4da', '#3a6ea8', '#e0b040', '#3e8a56', '#2c2c34', '#a85a9a', '#e07a34'], SK = ['#e0b090', '#c68a62', '#8a5a3c', '#f0c8a8'], low = LOWG();
+  const stand = (cp, half, rows, roof) => {
+    const at = (u, v) => [cp.x + cp.hx * u - cp.hy * v, cp.y + cp.hy * u + cp.hx * v], zb = Math.max(E(...at(-half, 0)), E(...at(half, 0)), E(...at(0, 0)));
+    for (let u0 = -half; u0 < half - 0.1; u0 += 12) {
+      const u1 = Math.min(half, u0 + 12), c = at((u0 + u1) / 2, -rows * 0.45), P = obj(c[0], c[1], 500, 9);
+      for (let r = 0; r < rows; r++) offBox(P, cp, u0, u1, -(r + 1) * 0.9, -r * 0.9, zb - 2.5, zb + 0.9 + r * 0.45, r % 2 ? [62, 88, 128] : [72, 100, 142], [96, 124, 166]);
+      offBox(P, cp, u0, u1, -rows * 0.9 - 0.2, -rows * 0.9, zb - 2.5, zb + 2 + rows * 0.45, [150, 150, 150]);
+      for (let r = 0; r < rows; r++) for (let u = u0 + 0.5; u < u1 - 0.3; u += low ? 2 : 0.8) {
+        if (rnd() < 0.34) continue;
+        const [x, y] = at(u, -(r + 0.55) * 0.9), z = zb + 0.9 + r * 0.45, q = (w, a, b, col) => P.push({pts: [[x - cp.hx * w, y - cp.hy * w, z + a], [x + cp.hx * w, y + cp.hy * w, z + a], [x + cp.hx * w, y + cp.hy * w, z + b], [x - cp.hx * w, y - cp.hy * w, z + b]], col});
+        q(0.21, 0, 0.62, SH[Math.floor(rnd() * 8)]); q(0.1, 0.62, 0.88, SK[Math.floor(rnd() * 4)]);
+      }
+      if (roof) { const t = zb + rows * 0.45 + 4; offBox(P, cp, u0, u1, -rows * 0.9 - 0.4, 0.6, t, t + 0.25, [196, 60, 48], [206, 204, 198]); offBox(P, cp, u0, u0 + 0.25, -rows * 0.9, -rows * 0.9 + 0.25, zb, t, [120, 122, 128]); offBox(P, cp, u0, u0 + 0.2, -1.2, -1, zb, t, [120, 122, 128]); }
+    }
+    solid(cp, [[-half, half, -rows * 0.9 - 0.2, 0]], 'building');
+  };
+  stand({x: mid - 5, y: -W - (Q.paved ? 10 : 9), hx: 1, hy: 0}, Math.min(66, (pb - pa) / 2 - 2), 11, true);
+  // ...and small ones where the best bends are, looking across the trap (+v toward the road, so the frame runs the way the
+  // road does on its left and against it on its right)
+  const best = B.bends.filter(b => b.r < 60 && b.u0 > 120 && b.u1 < B.len - 120).sort((a, b) => a.r - b.r).slice(0, 4);
+  for (const b of best) {
+    const o = -b.side * (off + 5), cp = place((b.u0 + b.u1) / 2, o), half = 12;
+    if (o > 0) { cp.hx = -cp.hx; cp.hy = -cp.hy; }
+    if ([[-half, 0], [half, 0], [0, -8], [-half, -8], [half, -8], [0, 0]].every(([u, v]) => far(cp.x + cp.hx * u - cp.hy * v, cp.y + cp.hy * u + cp.hx * v) > W + 9 && !(Q.lake && Math.hypot((cp.x - Q.lake.x) / Q.lake.rx, (cp.y - Q.lake.y) / Q.lake.ry) < 1.4))) stand(cp, half, 6, false);
+  }
+  // Braking boards before a bend that ends a fast stretch: 150, 100 and 50 m, on its outside
+  B.bends.forEach((b, i) => {
+    const p = B.bends[(i - 1 + B.bends.length) % B.bends.length], gap = ((b.u0 - p.u1) % B.len + B.len) % B.len;
+    if (Q.drift || gap < 90 || b.r > 100) return;
+    for (const m of [150, 100, 50]) if (m < gap) {
+      const cp = place(b.u0 - m, -b.side * (W + 3)), z = E(cp.x, cp.y), P = obj(cp.x, cp.y, 260, 2);
+      if (Math.abs(cp.y) < W + 8 && cp.x > pa - 45 && cp.x < pb + 45) continue;   // (the pit wall is in the way)
+      offBox(P, cp, 0, 0.06, -0.08, 0.08, z - 0.2, z + 0.7, [90, 90, 90]); offBox(P, cp, -0.03, 0.03, -0.75, 0.75, z + 0.6, z + 1.6, [240, 238, 230]);
+      rwText(P, String(m).replace(/5/g, 'S').replace(/0/g, 'O').replace(/1/g, 'I'), cp.x - cp.hx * 0.045, cp.y - cp.hy * 0.045, z + 0.82, -cp.hy, cp.hx, m > 99 ? 0.082 : 0.11, '#15161a');
+    }
+  });
+  if (Q.drift) {
+    // Floodlights all round, and the old brick smokehouse the place is named after
+    for (let u = 20; u < B.len - 10; u += 62) for (const s of [Math.floor(u / 62) % 2 ? 1 : -1]) {
+      const cp = place(u, s * (off + 2.2)); if (far(cp.x, cp.y) < off + 1.5 || (cp.y > -W - 24 && cp.y < W + 30 && cp.x > pa - 20 && cp.x < pb + 20)) continue;
+      const v = -s, P = obj(cp.x, cp.y, 600, 3); offBox(P, cp, -0.16, 0.16, -0.16, 0.16, -0.2, 13, [104, 108, 114]); offBox(P, cp, -1.7, 1.7, v * 0.35 - 0.15, v * 0.35 + 0.15, 12.4, 13.8, [60, 62, 68]);
+      for (let i = 0; i < 4; i++) { const a = -1.5 + i * 0.78, w = v * 0.35 + v * 0.17, q = (e, z) => [cp.x + cp.hx * e - cp.hy * w, cp.y + cp.hy * e + cp.hx * w, z]; P.push({pts: [q(a, 12.6), q(a + 0.62, 12.6), q(a + 0.62, 13.6), q(a, 13.6)], col: '#fff6da'}); }
+      solid(cp, [[-0.16, 0.16, -0.16, 0.16]], 'post');
+      const c = place(u, s * 2); D.lamps.push({x: cp.x - cp.hy * v * 0.6, y: cp.y + cp.hx * v * 0.6, z: 13.1, gx: c.x, gy: c.y});
+    }
+    const cp = {x: 70, y: 78, hx: 1, hy: 0}, P = obj(70, 78, 700, 26); offBox(P, cp, -24, 24, -11, 11, -0.2, 8.5, [140, 74, 56]); offRoof(P, cp, -24.6, 24.6, 11.8, 8.6, 13, [84, 82, 84], [140, 74, 56]);
+    for (let i = -20; i <= 20; i += 8) { offBox(P, cp, i - 1.5, i + 1.5, -11.06, -10.95, 3, 6.2, [52, 62, 70]); offBox(P, cp, i - 1.5, i + 1.5, 10.95, 11.06, 3, 6.2, [52, 62, 70]); }
+    offCone(P, 100, 84, -0.2, 26, 2.1, 1.4, 12, 0, [150, 80, 60], 1, 100, 84, true); rwText(P, 'SMOKEHOUSE', 70, 66.9, 6.7, -1, 0, 0.3, '#f2e4c4');
+    solid(cp, [[-24, 24, -11, 11]], 'building'); D.solids.push({x: 100, y: 84, r: 2, what: 'building'});
+  }
+  if (Q.desert) for (let i = 0, t = 0; i < 90 && t < 900; t++) {   // red boulders and slabs over the mesa
+    const x = -420 + rnd() * 1640, y = -230 + rnd() * 1240, big = rnd() < 0.2, r = big ? 4 + rnd() * 9 : 0.8 + rnd() * 2.2;
+    if (far(x, y) < off + r + 6 || (Math.abs(y) < 45 && x > pa - 60 && x < pb + 60)) continue;
+    i++; const z = E(x, y) - 0.8, c = [168 + rnd() * 24, 92 + rnd() * 18, 60 + rnd() * 14], h = r * (big ? 1 + rnd() * 1.2 : 0.8), P = obj(x, y, big ? 700 : 300, r), a = rnd() * 6;
+    offCone(P, x, y, z, z + h * 0.6, r, r * 0.88, 7, a, c, 0.92); offCone(P, x, y, z + h * 0.6, z + h, r * 0.8, r * 0.6, 7, a + 0.2, c, 1.06, x, y, true); D.solids.push({x, y, r: r * 0.92, what: 'rock'});
+  }
+  if (Q.desert) for (let i = 0; i < 420; i++) {   // and dry scrub, thickest near the road
+    const p = place(rnd() * B.len, (rnd() < 0.5 ? -1 : 1) * (W + 5 + rnd() ** 2 * 60)), a = far(p.x, p.y), e = rwUnder(p.x, p.y, rwLook(p.x, p.y, Q));
+    if (a < W + 3 || e || (Math.abs(p.y) < 45 && p.x > pa - 60 && p.x < pb + 60)) continue;
+    const r = 0.35 + rnd() * 0.75, z = E(p.x, p.y) - 0.1, P = obj(p.x, p.y, 170, r), g = [122 + rnd() * 30, 118 + rnd() * 20, 66 + rnd() * 16];
+    offCone(P, p.x, p.y, z, z + r * 0.7, r * 0.8, r, 5, rnd() * 6, g, 0.8); offCone(P, p.x, p.y, z + r * 0.7, z + r * 1.25, r, r * 0.35, 5, rnd() * 6, g, 1.1, p.x, p.y, true);
+  }
+  // Cars in the paddock, noses to the pit building's back wall
+  const pool = Q.drift ? ['ae86', 's13', 'fd93', 'supra4', 'miata90', 'mustang07'] : ['miata90', 'vette5', 'nsx91', 'c964', 'r34', 'wrx16', 'z3290', 'mustang18'];
+  pool.filter(b => CARS[b]).forEach((body, i) => { const x = pa + 14 + i * 5.2, y = py + 11.5; if (x > pb - 14) return; D.cars.push({body, x, y, h: -Math.PI / 2, paint: CARS[body].paint || ROSTER.find(r => r.body === body).paint}); solid({x, y, hx: 0, hy: -1}, [[-2.1, 2.1, -0.85, 0.85]], 'car'); });
+  return D;
+}
+const rwSolids = (kind, put) => { for (const o of racewayData(kind).solids) put(o); };
+// Where a tree may stand: clear of the road, its traps and walls, everything built, and the lake
+function rwTreeOk(x, y) {
+  const Q = RACEWAYS[MAP_KIND], [pa, pb] = Q.pit, k = Q.lake;
+  if (Math.abs(rwLook(x, y).o) < Q.rw + 23 || (x > pa - 70 && x < pb + 70 && y > -60 && y < 60)) return false;
+  if (k && Math.hypot((x - k.x) / k.rx, (y - k.y) / k.ry) < 1.25) return false;
+  return !townBlocked(MAP_KIND, x, y, 4) && !(Q.drift && Math.hypot(x - 74, y - 78) < 42);
+}
+// The lake's surface, as a flat see-through sheet in rings
+function rwLakePolys(k) {
+  const out = [], n = 28, P = (r, i) => [k.x + k.rx * r * Math.cos(i / n * 6.2832), k.y + k.ry * r * Math.sin(i / n * 6.2832), k.z];
+  for (const [a, b] of [[0, 0.4], [0.4, 0.8], [0.8, 1.2]]) for (let i = 0; i < n; i++) out.push(a ? [P(a, i), P(b, i), P(b, i + 1), P(a, i + 1)] : [P(0, 0), P(b, i), P(b, i + 1)]);
+  return out;
+}
+function glsRaceway(B) {
+  const Q = RACEWAYS[MAP_KIND];
+  for (const o of racewayData().objs) { B.obj(o.x, o.y, o.reach); for (const q of o.polys) B.poly(q.pts, q.col); }
+  if (Q.lake) for (const p of rwLakePolys(Q.lake)) { B.obj(p[1][0], p[1][1], 399); B.poly(p, [64, 104, 128], 205); }
+}
+// The cones: at the drift park, on the inside of each zone. Knocked flying like the airfield's, back on the next drive
+function rwCones() {
+  if (RW_CONES.k === MAP_KIND && RW_CONES.S === S) return RW_CONES.list;
+  const list = [];
+  for (const Z of driftZones()) if (Z.clip) for (let u = Z.u0; u <= Z.u1; u += 5) { const q = roadside(u, Z.side * (CFG.RW + 0.45)); list.push({x: q.x, y: q.y, down: false, a: 0}); }
+  Object.assign(RW_CONES, {k: MAP_KIND, S, list});
+  return list;
+}
+function addRacewayItems(items, dist, glS) {
+  const D = racewayData(), Q = RACEWAYS[MAP_KIND], low = LOWG();
+  for (const c of D.cars) { const d = dist(c.x, c.y); if (d < (low ? 90 : 170) && offInView(c.x, c.y, 4)) glcItem(items, d, c.x, c.y, () => { PARKED_CAR = true; drawOther(c.body, c.x, c.y, c.h, c.paint); PARKED_CAR = false; }); }
+  if (Q.drift) for (const c of rwCones()) {
+    if (!c.down && (S.hz || 0) < 0.4 && Math.hypot(S.v, S.vy) > 2 && rwCarHits(c)) { const a = S.h + Math.atan2(S.vy, S.v), fl = Math.min(8, Math.hypot(S.v, S.vy) * 0.25); c.down = true; c.a = a + (Math.random() - 0.5) * 1.5; c.x += Math.cos(a) * fl; c.y += Math.sin(a) * fl; sfx('knock'); }
+    const d = dist(c.x, c.y); if (d < (low ? 90 : 180) && offInView(c.x, c.y, 1)) glcItem(items, d, c.x, c.y, () => drawCone(c, d));
+  }
+  if (glS) return;
+  for (const o of D.objs) { const d = dist(o.x, o.y), f = Math.min(o.reach, low ? 140 : 260 + o.R * 6); if (d < f && offInView(o.x, o.y, o.R + 3)) items.push({d, fn: () => { for (const q of o.polys) if (q.nx === undefined || (CAMX - q.pts[0][0]) * q.nx + (CAMY - q.pts[0][1]) * q.ny > 0) polyFill(q.pts.map(p => projZ(p[0], p[1], p[2])), q.col); }}); }
+  if (Q.lake) for (const p of rwLakePolys(Q.lake)) { const d = dist(p[1][0], p[1][1]); if (d < 240 && offInView(p[1][0], p[1][1], 12)) items.push({d: d + 14, fn: () => polyFill(p.map(q => projZ(q[0], q[1], q[2])), 'rgba(64,104,128,0.8)')}); }
+}
+const rwCarHits = c => { const dx = c.x - S.x, dy = c.y - S.y, u = dx * Math.cos(S.h) + dy * Math.sin(S.h), v = -dx * Math.sin(S.h) + dy * Math.cos(S.h); return Math.abs(u) < 2.2 && Math.abs(v) < 1; };   // (the car's own outline, since here it goes sideways)
+// Driving: the walls and buildings, the gravel (it stops a car, as it is meant to) and the lake
+function racewayStep(dt) {
+  solidStep(townSolids(MAP_KIND).grid);
+  if (!(S.hz > 0.05) && rwSurface(S.x, S.y) === 27) { const k = 1 - Math.min(0.5, 0.55 * dt); S.v *= k; S.vy *= k; }
+  if (RACEWAYS[MAP_KIND].lake) { const d = rwDepth(S.x, S.y); S.water = S.hz > 0.05 ? 0 : d; waterStep(dt, S.water, 'Into the lake!'); }
+}
+// The floodlights after dark: the whole park is lit (RW_FLOOD in todMulNow, 100, so the cars and the crowd are too), and the
+// lamps themselves glow, queued for after the grade
+const RW_FLOOD = [176, 184, 210];
+const rwFloodlit = () => MAP_KIND === 'drift' && !SHOWCASE && todNow() === 'night';
+function rwGlows() {
+  if (!isRaceway() || !RACEWAYS[MAP_KIND].drift || !isDusk()) return;
+  for (const L of racewayData().lamps) if (offInView(L.x, L.y, 0)) LAMP_Q.push({x: L.x, y: L.y, z: L.z, rad: 3.4, r: 232, g: 238, b: 255, a: isDark() ? 0.95 : 0.5});
+}
 /* ---------- Midnight City ---------- */
 // A street circuit at night ('night', 'nightR'): 4 km of four-lane road between lit office blocks, with concrete
 // barriers along both sides, street lamps, neon signs, a wet shine on the road, dumb two-way traffic (trafficStep) and
@@ -27604,7 +27977,7 @@ function drawHeadBeams(post) {
   const tun = isNightMap() && nightCover(S.x, S.y);
   // (your own beams: thrown from the lamps still working, half as bright with one side smashed, none with both)
   const D = playerDentState(), out = D ? D.lampF.filter(Boolean).length / D.lampF.length : 0;
-  if (ownLightsLit() && out < 1) { const L = lampSpots(CFG.body); drawBeam(S.x, S.y, S.h, L.fr, L.hv, (tun ? 1.35 : 1) * (1 - 0.6 * out), post); }
+  if (ownLightsLit() && out < 1) { const L = lampSpots(CFG.body); drawBeam(S.x, S.y, S.h, L.fr, L.hv, (tun ? 1.35 : rwFloodlit() ? 0.3 : 1) * (1 - 0.6 * out), post); }
   const ntr = () => { for (const t of S.ntr || []) if (!t.wreck && t.d < 90 && t.x !== undefined) drawBeam(t.x, t.y, t.h, 2, 0.7, 0.7, post); };
   if (NIGHT_WORLD) { const R = S.ntr && nightRegion(); if (R) withRegion(R, ntr); } else ntr();   // (in the open world they are in the city's own frame)
   slampPools(post);   // (the open world's street lamps, 366)
@@ -30316,6 +30689,7 @@ function glsBuild(snow, low) {
   if (isNightMap()) glsNight(B, low);
   if (isTrailMap()) glsTrail(B);
   if (isOffMap()) glsOff(B);
+  if (isRaceway()) glsRaceway(B);
   // The towns reuse their own box drawing: drawBox and drawBoxNow hand their boxes to the builder while GLS_REC is set
   GLS_REC = B.box;
   if (MAP_KIND === 'suburb') suburbBake(B, low);
@@ -30707,6 +31081,7 @@ function draw(dt) {
   drawTerrain();
   if (MAP_KIND === 'lot') drawLotMarks();
   if (isPlot()) drawPlotMarks();
+  if (MAP_KIND === 'drift' && !SHOWCASE) drawDriftMarks();   // the drift park's zones (403)
   if (!SHOWCASE && RACE !== null) drawRaceMarks();
   if (!SHOWCASE && EVT !== null) drawEventMarks();
   if (MAP_KIND === 'suburb') drawSuburbMarks();
@@ -30752,6 +31127,7 @@ function draw(dt) {
   if (isNightMap()) addNightItems(items, dist, glS);
   if (isTrailMap()) addTrailItems(items, dist, glS);
   if (isOffMap()) addOffItems(items, dist, glS);
+  if (isRaceway() && !SHOWCASE) addRacewayItems(items, dist, glS);
   const treeFar = LOWG() ? 150 : 260, cfx = Math.cos(CAMYAW), cfy = Math.sin(CAMYAW);
   if (!glS) for (const b of S.city) {
     if ((b.cx - CAMX) * cfx + (b.cy - CAMY) * cfy < -8) continue;   // behind the camera: never on screen
@@ -34574,6 +34950,7 @@ function hud() {
   $('dash').style.display = VIEW === 'cockpit' || VIEW === 'walk' ? 'none' : 'flex';
   $('pedals').style.display = VIEW === 'cockpit' || VIEW === 'walk' ? 'none' : 'flex';   // in the cab the pedals and gate are on the dash
   dmgHud();   // the damage diagram, top left (252)
+  driftHud();   // the drift park's score (403)
   $('spd').textContent = fmtSpeed();
   $('rpm').textContent = Math.round(S.rpm) + ' rpm';
   $('gear').textContent = S.gear === 0 ? 'N' : S.gear === -1 ? 'R' : CFG.cvt ? 'D' : CFG.auto ? 'D' + (S.agear || 1) : S.gear;
@@ -34721,6 +35098,7 @@ function mapIcon(kind) {
   else if (kind === 'freeway') add(NIGHT_FREE.route, true);
   else if (kind === 'trail') { add(TRAIL_ROUTE, true); for (const R of TRAIL_RIVERS) add(R.pts, false, true); }
   else if (OFFROAD[kind]) { const Q = OFFROAD[kind], p = Q.pool; add(Q.route, true); if (Q.creek) add(Q.creek.pts, false, true); if (p) add(Array.from({length: 20}, (_, i) => [p[0] + p[2] * Math.cos(i * 0.314), p[1] + p[3] * Math.sin(i * 0.314)]), true, true); }
+  else if (RACEWAYS[kind]) { const Q = RACEWAYS[kind], k = Q.lake; add(Q.route, true); if (k) add(Array.from({length: 20}, (_, i) => [k.x + k.rx * Math.cos(i * 0.314), k.y + k.ry * Math.sin(i * 0.314)]), true, true); }
   else if (kind === 'oval') add(OVAL_ROUTE, true);
   else if (kind === 'airfield') add(AIRFIELD_ROUTE, true);
   else if (kind === 'pass') add(PASS_ROUTE, true);
@@ -34757,10 +35135,10 @@ function mapIcon(kind) {
 document.querySelectorAll('#mapPick [data-map]:not([data-map=world])').forEach(b => b.insertAdjacentHTML('afterbegin', mapIcon(b.dataset.map)));   // (the open world's icon is added after its layout, see WORLD_SPECS)
 function showIntro() {
   if (SM3.on) return s3IntroLog();   // (the story mode: no overlay)
-  const mapName = TT_MAP === 'world' ? 'the open world (Willow Bend first: follow the country roads out)' : TT_MAP === 'willow' ? 'Willow Bend, a winding subdivision' : TT_MAP === 'mx' ? 'Quarry Hill, the motocross track' : TT_MAP === 'coyote' ? 'Coyote Hills, the dirt bike park' : TT_MAP === 'trail' ? 'Boulder Canyon, a rock trail with river fords' : OFFROAD[TT_MAP] ? OFFROAD[TT_MAP].on : TT_MAP === 'night' ? 'Midnight City, with traffic' : TT_MAP === 'freeway' ? 'the freeway, with traffic' : TT_MAP === 'lot' ? 'the training lot' : TT_MAP === 'suburb' ? 'Maple Grove' : TT_MAP === 'city' ? 'downtown' : TT_MAP === 'short' ? 'the club circuit' : TT_MAP === 'plot' ? 'the parking lot' : TT_MAP === 'dirt' ? 'the dirt course' : TT_MAP === 'rally' ? 'the rally stage' : TT_MAP === 'forest' ? 'the forest stage' : TT_MAP === 'notch' ? 'Old Notch Road, a New England back road in the fall' : TT_MAP === 'oval' ? 'the speedway' : TT_MAP === 'airfield' ? 'the airfield' : TT_MAP === 'pass' ? 'the mountain pass' : 'the circuit';
+  const mapName = TT_MAP === 'world' ? 'the open world (Willow Bend first: follow the country roads out)' : TT_MAP === 'willow' ? 'Willow Bend, a winding subdivision' : TT_MAP === 'mx' ? 'Quarry Hill, the motocross track' : TT_MAP === 'coyote' ? 'Coyote Hills, the dirt bike park' : TT_MAP === 'trail' ? 'Boulder Canyon, a rock trail with river fords' : OFFROAD[TT_MAP] ? OFFROAD[TT_MAP].on : RACEWAYS[TT_MAP] ? RACEWAYS[TT_MAP].on : TT_MAP === 'night' ? 'Midnight City, with traffic' : TT_MAP === 'freeway' ? 'the freeway, with traffic' : TT_MAP === 'lot' ? 'the training lot' : TT_MAP === 'suburb' ? 'Maple Grove' : TT_MAP === 'city' ? 'downtown' : TT_MAP === 'short' ? 'the club circuit' : TT_MAP === 'plot' ? 'the parking lot' : TT_MAP === 'dirt' ? 'the dirt course' : TT_MAP === 'rally' ? 'the rally stage' : TT_MAP === 'forest' ? 'the forest stage' : TT_MAP === 'notch' ? 'Old Notch Road, a New England back road in the fall' : TT_MAP === 'oval' ? 'the speedway' : TT_MAP === 'airfield' ? 'the airfield' : TT_MAP === 'pass' ? 'the mountain pass' : 'the circuit';
   $('overlay').querySelector('.lbl').textContent = MP ? 'Multiplayer' : OW ? 'Open World' : 'Test Track';
   showOverlay(CFG.name + ' on ' + mapName,
-    `<p>Free drive: no clock, no laps and no penalties. Take it wherever you like.${S.rain ? (snowing() ? ' <b>It is snowing.</b>' : ' <b>It is raining.</b>') : ''}</p>${CFG.modNames.length ? '<p>Mods fitted: ' + CFG.modNames.join(', ') + '.</p>' : ''}
+    `<p>${TT_MAP === 'drift' ? 'Free drive, with your drifts scored: sideways and fast earns points, holding or linking slides multiplies them, and the yellow zones count double. Spin, hit something or leave the pavement and that drift is lost. Pull {k:ebrake} in the way into a bend to swing the tail out, then steer into the slide and hold it on the throttle.' : 'Free drive: no clock, no laps and no penalties. Take it wherever you like.'}${S.rain ? (snowing() ? ' <b>It is snowing.</b>' : ' <b>It is raining.</b>') : ''}</p>${CFG.modNames.length ? '<p>Mods fitted: ' + CFG.modNames.join(', ') + '.</p>' : ''}
      <p class="keys">{k:throttle} / ↑ throttle · {k:brake} / ↓ brake · {k:left} {k:right} / ← → steer · {k:clutch} or C hold clutch · {k:holdThr} tap to hold the throttle, tap again to release, hold to ease off · {k:holdClu} same for the clutch · ${gearKeys(Object.keys(CFG.ratios).length - 1)} gears, {k:down} {k:up} shift down / up, {k:rev} reverse, {k:neutral} neutral · {k:ebrake} e-brake · {k:crank} or Enter crank${CFG.nosHp ? ' · {k:x} nitrous' : ''}${CFG.thrusters ? ' · {k:x} air thrusters · {k:h} hop (hold to fly)' : ''}${CFG.rearAssist ? ' · {k:x} rear motor · {k:h} regen mode' : ''}${OW ? ' · {k:map} world map' : ''} · Esc or &#96; pause · Backspace back to the garage · {k:fs} full screen · {k:view} tap to change camera (cockpit, bumper, chase), hold to switch the trackside camera on or off</p>`,
     'Begin', () => { $('overlay').hidden = true; log(CFG.horse && CFG.horse.biped ? 'Press {k:crank} to get Boom ready, then D ({k:g1}) and {k:throttle} to run.' : CFG.horse ? 'Press {k:crank} to gather the reins, then D ({k:g1}) and {k:throttle} to go.' : CFG.electric ? 'Press {k:crank} to switch it on, then D ({k:g1}) and go.' : footOn() ? `{k:crank} to start it, then ${boxOn() ? '{k:throttle} to go' : '{k:up} for first gear and {k:throttle} to go'}.` : 'Clutch in, then {k:crank} to crank.', 'warn'); if (CFG.thrusters) log('Compressed air: hold {k:x} for the thrusters, tap {k:h} to hop, hold {k:h} to fly ({k:left} and {k:right} steer). The AIR gauge refills by itself.', 'ok'); if (CFG.nosHp) log(`Nitrous fitted: hold {k:x} at full throttle above ${Math.round(nosArm() / 100) * 100} rpm.`, 'ok'); });
 }
@@ -35137,7 +35515,7 @@ async function offerFile(name, text, btn, done) {
   if (btn) btn.textContent = done || 'Saved';
 }
 // Save data: everything the game keeps in this browser, as one file to keep or carry to another browser or computer
-const SAVE_KEYS = ['pt-career', 'pt-story3d', 'pt-settings', 'pt-lessons', 'pt-mods', 'pt-ttfav'];
+const SAVE_KEYS = ['pt-career', 'pt-story3d', 'pt-settings', 'pt-lessons', 'pt-mods', 'pt-ttfav', 'pt-drift'];
 function exportSave(btn) {
   const keys = {};
   for (const k of SAVE_KEYS) { try { const v = localStorage.getItem(k); if (v !== null) keys[k] = v; } catch (e) {} }
@@ -35756,6 +36134,7 @@ function frameBody(now) {
     const n = Math.max(1, Math.ceil(dt / (1 / 120)));
     for (let i = 0; i < n; i++) physics(dt / n);
     debrisStep(dt);
+    if (MAP_KIND === 'drift') driftStep(dt);   // the drift park keeps score (403)
     if (LESSON !== null && S.started && !S.finished) lessonTick();
     if (RACE !== null && !S.finished) raceTick(dt);
     if (isNightMap() && !S.finished && $('overlay').hidden) trafficStep(dt);
@@ -37172,6 +37551,7 @@ function townSolids(kind) {
     for (const t of CITY_TREES) put({x: t[0], y: t[1], r: 0.3, what: 'tree'});
     const sh = CITY.shop; put({x: sh.x, y: sh.y, hx: sh.dx, hy: sh.dy, rects: [[-6, 6, -4.5, 4.5]], what: 'house'});
   } else if (kind === 'night') nightSolids(put);   // (Midnight City in the open world, 185)
+  else if (RACEWAYS[kind]) rwSolids(kind, put);   // (the raceways' walls and buildings, 177)
   else if (kind === 'coyote') coyoteSolids(put);   // (the dirt bike park's trucks, stands and tower, 045)
   else {
     for (const h of SUBURB.houses) put({x: h.x, y: h.y, hx: h.dx, hy: h.dy, rects: houseRects(h), what: 'house'});
@@ -40717,10 +41097,11 @@ function fairCrowdItems(items, dist) {
 const wxNow = () => !TT_RAIN ? 'dry' : TT_SNOW ? 'snow' : 'rain';
 let TT_LAPS = 1, TT_MODE = 'free', TT_RAIN = false, TT_SNOW = false, TT_TIME = 'day', GHOST = null, GHOST_RACE = false, TT_USED = null, LAST_RUN = null;
 const GHOST_DT = 0.05;
-const LOOP_MAPS = ['circuit', 'short', 'plot', 'dirt', 'mx', 'coyote', 'rally', 'forest', 'notch', 'oval', 'airfield', 'pass', 'night', 'trail', ...Object.keys(OFFROAD)];   // tracks for timed runs (Old Notch Road is point to point)
+const LOOP_MAPS = ['circuit', 'short', 'plot', 'dirt', 'mx', 'coyote', 'rally', 'forest', 'notch', 'oval', 'airfield', 'pass', 'night', 'trail', ...Object.keys(RACEWAYS), ...Object.keys(OFFROAD)];   // tracks for timed runs (Old Notch Road is point to point)
 const RACE_MAPS = LOOP_MAPS.filter(m => !OPEN_MAPS.includes(m));   // races with other cars need a loop
 const MAP_NAMES = {circuit: 'Circuit', short: 'Club circuit', plot: 'Parking lot', dirt: 'Dirt course', mx: 'Motocross track', coyote: 'Coyote Hills bike park', rally: 'Rally stage', forest: 'Forest stage', oval: 'Speedway', airfield: 'Airfield', pass: 'Mountain pass', night: 'Midnight City', freeway: 'Freeway', trail: 'Boulder Canyon'};
 for (const k in OFFROAD) MAP_NAMES[k] = OFFROAD[k].name;
+for (const k in RACEWAYS) MAP_NAMES[k] = RACEWAYS[k].name;
 const ttRunOn = () => TT_MODE === 'street' || (TT_MODE === 'timed' && LOOP_MAPS.includes(TT_MAP));
 function ttRunEvent() {
   if (MP_RACE) return {id: 'mprace', mp: true, map: MP_RACE.map, laps: MP_RACE.laps, prize: 0, rain: MP_RACE.rain, tod: MP_RACE.tod, name: 'Online race', series: {name: 'Multiplayer', solo: true}};
@@ -42766,7 +43147,7 @@ for (const se of SERIES) {
 const EVENTS = SERIES.flatMap(se => se.events.map(ev => Object.assign({series: se}, ev)));
 const mapLabel = ev => (ev.rain ? (isSnowEv(ev) ? 'In the snow: ' : 'In the rain: ') : '') + mapLabelDry(ev);
 const mapLabelDry = ev => ev.map === 'strip' ? (ev.dist === HALF ? 'Drag strip, a half mile' : 'Drag strip, a quarter mile')
-  : `${{circuit: 'Circuit', circuitR: 'Circuit, reversed', short: 'Club circuit', shortR: 'Club circuit, reversed', plot: 'Parking lot autocross', plotR: 'Parking lot autocross, reversed', dirt: 'Dirt scramble course', rally: 'Gravel rally stage', rallyR: 'Gravel rally stage, reversed', forest: 'Autumn forest stage', forestR: 'Autumn forest stage, reversed', notch: 'Old Notch Road, start to finish', notchR: 'Old Notch Road, finish to start', oval: 'Speedway oval', ovalR: 'Speedway oval, reversed', airfield: 'Airfield circuit', pass: 'Mountain pass', passR: 'Mountain pass, reversed', night: 'Midnight City', nightR: 'Midnight City, reversed', trail: 'Boulder Canyon rock trail'}[ev.map] || (OFFROAD[ev.map] ? OFFROAD[ev.map].label : ev.map)}, ${ev.laps} ${ev.laps === 1 ? 'lap' : 'laps'}`;
+  : `${{circuit: 'Circuit', circuitR: 'Circuit, reversed', short: 'Club circuit', shortR: 'Club circuit, reversed', plot: 'Parking lot autocross', plotR: 'Parking lot autocross, reversed', dirt: 'Dirt scramble course', rally: 'Gravel rally stage', rallyR: 'Gravel rally stage, reversed', forest: 'Autumn forest stage', forestR: 'Autumn forest stage, reversed', notch: 'Old Notch Road, start to finish', notchR: 'Old Notch Road, finish to start', oval: 'Speedway oval', ovalR: 'Speedway oval, reversed', airfield: 'Airfield circuit', pass: 'Mountain pass', passR: 'Mountain pass, reversed', night: 'Midnight City', nightR: 'Midnight City, reversed', trail: 'Boulder Canyon rock trail'}[ev.map] || ((OFFROAD[ev.map] || RACEWAYS[ev.map] || {label: ev.map}).label)}, ${ev.laps} ${ev.laps === 1 ? 'lap' : 'laps'}`;
 // Prize shares for 1st, 2nd and 3rd. A drag race is one on one, so second there is just the loser: a small consolation.
 const PAY = [1, 0.5, 0.3];
 const payFor = (ev, place) => (ev.map === 'strip' ? [1, 0.15] : PAY)[place - 1] || 0;
@@ -43312,6 +43693,75 @@ function giveCelica() {
   const c = {uid: CAREER.nextUid++, id: 'celica91', year: 1991, engine: 84, body: 80, rust: 6, oil: 80, miles: 112000, paint: null,
     parts: {fi: 'none', exhaust: 1, tyres: 1}, owned: {exhaust: [1], tyres: [1]}, partsSpent: 0};
   CAREER.cars.push(c); CAREER.current = c.uid; careerSave();
+}
+/* ---------- Drift scoring at the drift park ---------- */
+// A free drive on the drift park (RACEWAYS.drift, 047) is scored: points for how far sideways the car is and how fast,
+// while it is sliding. Holding a drift, or linking it into the next one within a moment, raises the multiplier. Letting it
+// come straight banks the points; spinning, hitting something or leaving the pavement loses them. The painted yellow zones
+// round the bends count double. Each lap has its own total, and the best lap and the best single drift are kept (pt-drift).
+let DRIFT_BEST = {lap: 0, one: 0};
+try { const o = JSON.parse(localStorage.getItem('pt-drift')); if (o && +o.lap >= 0 && +o.one >= 0) DRIFT_BEST = {lap: Math.round(+o.lap) || 0, one: Math.round(+o.one) || 0}; } catch (e) {}
+const DRIFT_ON = 0.21, DRIFT_SPIN = 1.75, DRIFT_MIN = 6.5, DRIFT_GRACE = 1.1;   // radians of slide, m/s, seconds to link the next one
+const driftOn = () => MAP_KIND === 'drift' && EVT === null && RACE === null && LESSON === null && !SHOWCASE && !STUDIO && !WK.on && !S.finished;
+// The zones: the bends themselves, from the way in to the way out. `clip`: cones on the inside, on the tighter ones
+function driftZones() {
+  const B = rwBuild(RACEWAYS.drift);
+  return B.zones || (B.zones = B.bends.filter(b => b.u1 - b.u0 > 24).map(b => ({u0: b.u0, u1: b.u1, side: b.side, clip: b.r < 50})));
+}
+const driftZoneAt = u => driftZones().some(Z => u >= Z.u0 && u <= Z.u1);
+const driftSave = () => { try { localStorage.setItem('pt-drift', JSON.stringify(DRIFT_BEST)); } catch (e) {} };
+function driftStep(dt) {
+  if (!driftOn() || dt <= 0) return;
+  const D = S.dr || (S.dr = {pts: 0, mult: 1, held: 0, grace: 0, lap: 0, gone: 0, u: null, msg: '', msgT: 0, v: 0});
+  const L = rwLook(S.x, S.y), v = Math.hypot(S.v, S.vy), a = Math.abs(Math.atan2(S.vy, S.v)), air = S.hz > 0.05, hit = D.v - v > 2.5;
+  D.v = v; D.msgT = Math.max(0, D.msgT - dt);
+  const end = (msg, bad) => { D.pts = 0; D.mult = 1; D.held = 0; D.grace = 0; D.msg = msg; D.bad = bad; D.msgT = 1.8; };
+  D.a = a; D.zone = false; D.on = false;
+  if (D.pts > 0 && (hit || S.off || (a > DRIFT_SPIN && v > 2))) end(hit ? 'Contact! Drift lost' : S.off ? 'Off the pavement! Drift lost' : 'Spun! Drift lost', true);
+  else if (!S.off && !air && v > DRIFT_MIN && a > DRIFT_ON && a < DRIFT_SPIN && S.v > 0) {
+    D.on = true; D.zone = L.o < 90 && driftZoneAt(L.u);
+    D.pts += Math.min(a, 1.05) * 57.3 * v * 0.35 * dt * (D.zone ? 2 : 1);
+    D.held += dt; D.grace = DRIFT_GRACE; D.mult = Math.min(5, 1 + Math.floor(D.held / 2.5));
+  } else if (D.pts > 0 && (D.grace -= dt) <= 0) {
+    const got = Math.round(D.pts * D.mult);
+    if (got >= 50) {
+      D.lap += got; const best = got > DRIFT_BEST.one; if (best) { DRIFT_BEST.one = got; driftSave(); }
+      end(`+${got.toLocaleString('en-US')}${best ? ' · your best drift' : got > 6000 ? ' · beautiful' : got > 2500 ? ' · nice' : ''}`, false);
+    } else end('', false);
+  }
+  // Laps: the total starts afresh at the line, if you have driven round (so rolling back and forth over it does nothing)
+  if (L.o < 90 && L.g) {
+    if (D.u !== null) {
+      const len = RACEWAYS.drift.B.len; let du = L.u - D.u; if (du > len / 2) du -= len; else if (du < -len / 2) du += len;
+      D.gone += du;
+      if (du > 0 && L.u < D.u && D.gone > len * 0.8) {
+        // (a drift carried over the line counts in the lap it ends in)
+        const best = D.lap > DRIFT_BEST.lap;
+        if (D.lap > 0) { log(`Lap score: ${D.lap.toLocaleString('en-US')}${best ? '. Your best lap yet!' : '. Your best is ' + DRIFT_BEST.lap.toLocaleString('en-US') + '.'}`, 'ok'); if (best) { DRIFT_BEST.lap = D.lap; driftSave(); } }
+        D.lap = 0; D.gone = 0;
+      }
+    }
+    D.u = L.u;
+  }
+}
+// The score, top center: the drift under way and its multiplier, then the lap's total and your best
+function driftHud() {
+  const el = $('drift'), on = driftOn() && !!S.dr && !PAUSED && $('overlay').hidden;
+  if (el.hidden === on) el.hidden = !on;
+  if (!on) return;
+  const D = S.dr, big = D.pts >= 10 ? Math.round(D.pts).toLocaleString('en-US') : D.msgT > 0 ? D.msg : '', cls = 'dr-now' + (D.pts >= 10 ? D.zone ? ' zone' : '' : D.bad ? ' bad' : ' ok') + (D.pts < 10 ? ' msg' : '');
+  const sub = D.pts >= 10 ? `<b>x${D.mult}</b> ${Math.round(Math.min(D.a, 1.57) * 57.3)}°${D.zone ? ' · zone, double points' : ''}` : '', foot = `Lap <b>${D.lap.toLocaleString('en-US')}</b> · best <b>${DRIFT_BEST.lap.toLocaleString('en-US')}</b>`;
+  const html = `<div class="${cls}">${big}</div><div class="dr-sub">${sub}</div><div class="dr-lap">${foot}</div>`;
+  if (D.html !== html) { D.html = html; el.innerHTML = html; }
+}
+// The zones' paint: a dashed yellow line along the outside of the bend, where the tail should be, and a bar at each end
+function drawDriftMarks() {
+  const W = CFG.RW, near = (x, y) => Math.hypot(x - CAMX, y - CAMY) < 130, col = '#e6b83a';
+  for (const Z of driftZones()) {
+    const o = -Z.side * (W - 1.3);
+    for (let u = Z.u0; u < Z.u1 - 3; u += 5) { const a = roadside(u, o); if (!near(a.x, a.y)) continue; const b = roadside(u + 3, o); lotPaint(a.x, a.y, b.x, b.y, 0.35, col); }
+    for (const u of [Z.u0, Z.u1]) { const a = roadside(u, o), b = roadside(u, -Z.side * (W - 4.6)); if (near(a.x, a.y)) lotPaint(a.x, a.y, b.x, b.y, 0.35, col); }
+  }
 }
 /* ---------- tops: the cosmetic "Top" options (soft tops, hardtops, T-tops, targa roofs, topless) ---------- */
 // Cars that really came with a top you could put up, lift off or leave at home get a free "Top" category among the

@@ -570,7 +570,7 @@ function drawHeadBeams(post) {
   const tun = isNightMap() && nightCover(S.x, S.y);
   // (your own beams: thrown from the lamps still working, half as bright with one side smashed, none with both)
   const D = playerDentState(), out = D ? D.lampF.filter(Boolean).length / D.lampF.length : 0;
-  if (ownLightsLit() && out < 1) { const L = lampSpots(CFG.body); drawBeam(S.x, S.y, S.h, L.fr, L.hv, (tun ? 1.35 : 1) * (1 - 0.6 * out), post); }
+  if (ownLightsLit() && out < 1) { const L = lampSpots(CFG.body); drawBeam(S.x, S.y, S.h, L.fr, L.hv, (tun ? 1.35 : rwFloodlit() ? 0.3 : 1) * (1 - 0.6 * out), post); }
   const ntr = () => { for (const t of S.ntr || []) if (!t.wreck && t.d < 90 && t.x !== undefined) drawBeam(t.x, t.y, t.h, 2, 0.7, 0.7, post); };
   if (NIGHT_WORLD) { const R = S.ntr && nightRegion(); if (R) withRegion(R, ntr); } else ntr();   // (in the open world they are in the city's own frame)
   slampPools(post);   // (the open world's street lamps, 366)

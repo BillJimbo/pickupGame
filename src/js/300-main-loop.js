@@ -41,6 +41,7 @@ function frameBody(now) {
     const n = Math.max(1, Math.ceil(dt / (1 / 120)));
     for (let i = 0; i < n; i++) physics(dt / n);
     debrisStep(dt);
+    if (MAP_KIND === 'drift') driftStep(dt);   // the drift park keeps score (403)
     if (LESSON !== null && S.started && !S.finished) lessonTick();
     if (RACE !== null && !S.finished) raceTick(dt);
     if (isNightMap() && !S.finished && $('overlay').hidden) trafficStep(dt);
