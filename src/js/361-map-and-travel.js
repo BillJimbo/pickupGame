@@ -296,7 +296,7 @@ addMapIcons(() => {
       draw: track ? (x, y, r) => { const a = ctx.globalAlpha; if (F && !open) ctx.globalAlpha = a * 0.55; s3Flag(x, y, r); ctx.globalAlpha = a; } : null});
   }
   if (!SM3.on) return out;
-  for (const P of s3PadsOf() || []) out.push({id: 's:' + P.id, name: P.name, cat: P.id === 'storage' ? 'place' : 'shop', x: P.px, y: P.py, sub: P.id === 'storage' ? 'Your unit' : s3Closed(P.id) || 'Open now', draw: (x, y, r) => s3Mark(x, y, P, r * 0.85)});
+  for (const P of s3PadsOf() || []) if (!P.gar) out.push({id: 's:' + P.id, name: P.name, cat: P.id === 'storage' ? 'place' : 'shop', x: P.px, y: P.py, sub: P.id === 'storage' ? 'Your unit' : s3Closed(P.id) || 'Open now', draw: (x, y, r) => s3Mark(x, y, P, r * 0.85)});
   for (const G of s3Ginos() || []) out.push({id: 'g:' + G.id, name: G.name, cat: 'job', x: G.road.cx, y: G.road.cy, sub: s3Closed('ginos') || 'Delivery work', draw: (x, y, r) => s3GinoMark(x, y, r * 0.8)});
   const s = SP && SP.spots[SP.drop], G = s3Goal();
   if (s) out.push({id: 'drop', name: 'Delivery: ' + s.who, cat: '', x: s.road ? s.road.cx : s.house.x, y: s.road ? s.road.cy : s.house.y, sub: 'The next drop', travel: false, draw: (x, y, r) => s3DropDot(x, y, r * 0.8)});
