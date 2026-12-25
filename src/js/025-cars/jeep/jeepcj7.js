@@ -66,7 +66,10 @@ defineCar('jeepcj7', {
     short: 'Jeep CJ-7 Renegade', year: 1979, drive: 'rear', partTime: true, lowRange: 2.03, mass: 1340, r: 0.365, fd: 3.54,
     gears: [6.32, 3.09, 1.69, 1.0], rev: 7.44, gate: 'p4',
     hp: 125, hpRpm: 3200, peakTq: 298, tqPeak: 2400, idle: 650, redline: 4400, gaugeMax: 6000, wb: 2.121, front: 0.53, cyl: 8, inertia: 3,
-    grip: [0.7, 0.7], eyeH: 1.45, eyeHor: 0.47, paint: '#2f5140', lowFrac: 0.8, idleTq: 0.4, cgH: 0.76, dragMul: 1.7,
+    // The rated curve x 0.88: a boxy truck with two driven axles loses more on the way to the road than the 8% the game
+    // takes, and on the full rating this one was well ahead of its road tests (hp and engine text keep the rated figures)
+    curve: [[0, 0], [600, 210], [1500, 251], [2400, 262], [3200, 245], [4400, 151], [5200, 91]],
+    grip: [0.715, 0.715], eyeH: 1.45, eyeHor: 0.47, paint: '#2f5140', lowFrac: 0.8, idleTq: 0.4, cgH: 0.76, dragMul: 1.7,
     travel: [0.16, 0.22], bodyRoll: 0.11, leafHop: true, offGrip: 0.84, offDrag: 0.4, snowBase: 0.48, wade: 0.65,
     cols: {dy: '#d9a531', dr: '#c4561e'},
     engine: 'AMC 304 V8, two-barrel carburetor: 125 hp at 3,200 rpm, 298 Nm (220 lb-ft) at 2,400 rpm',

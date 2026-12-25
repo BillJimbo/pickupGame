@@ -54,7 +54,7 @@ defineCar('bronco21', {
     // A direct-injected twin-scroll turbo four: a plateau from 2,500 to past 4,500 rpm
     curve: [[0, 0], [800, 200], [1500, 300], [2000, 385], [2600, 432], [3400, 441], [4600, 424], [5700, 375], [6300, 318], [6700, 180]],
     stockTurbo: true, boostPsi: 18, spoolLo: 1500, spoolHi: 2700, offBoost: 0.64,
-    grip: [0.8, 0.8], eyeH: 1.62, eyeHor: 0.47, paint: '#3b6b86', lowFrac: 0.7, cgH: 0.76, dragMul: 1.75,
+    grip: [0.83, 0.83], eyeH: 1.62, eyeHor: 0.47, paint: '#3b6b86', lowFrac: 0.7, cgH: 0.76, dragMul: 1.75,
     travel: [0.22, 0.27], bodyRoll: 0.07, offGrip: 0.88, offDrag: 0.25, snowBase: 0.5, wade: 0.85,
     cols: {dr: '#c22a1e'},
     engine: 'EcoBoost 2.3 turbo four: 300 hp at 5,700 rpm, 441 Nm (325 lb-ft) at 3,400 rpm',

@@ -51,7 +51,7 @@ defineCar('cherokee93', {
     hp: 190, hpRpm: 4750, peakTq: 305, tqPeak: 4000, idle: 700, redline: 5200, gaugeMax: 7000, wb: 2.576, front: 0.55, cyl: 6, inertia: 2.8, stallRpm: 2100,
     // The High Output six: a long flat torque curve, 90% of it from 2,000 rpm
     curve: [[0, 0], [600, 190], [1200, 250], [2000, 277], [3000, 296], [4000, 305], [4750, 285], [5200, 250], [5600, 150]],
-    grip: [0.8, 0.8], eyeH: 1.35, eyeHor: 0.46, paint: '#8a1f26', lowFrac: 0.8, cgH: 0.66, dragMul: 1.3,
+    grip: [0.85, 0.85], eyeH: 1.35, eyeHor: 0.46, paint: '#8a1f26', lowFrac: 0.8, cgH: 0.66, dragMul: 1.3,
     travel: [0.17, 0.22], bodyRoll: 0.08, offGrip: 0.76, offDrag: 0.6, wade: 0.55,
     engine: '4.0 High Output inline six: 190 hp at 4,750 rpm, 305 Nm (225 lb-ft) at 4,000 rpm',
     note: 'Press {k:h} for 2H, 4H and 4L. Light for a 4x4 and torquey from idle: quicker than it looks',

@@ -49,7 +49,7 @@ defineCar('raptor11', {
     short: 'F-150 SVT Raptor', year: 2011, drive: 'rear', partTime: true, lowRange: 2.64, mass: 2700, r: 0.437, fd: 4.1,
     gears: [5.79, 3.31, 2.1, 1.31, 1.0, 0.72], rev: 5.38, gate: 'l6',
     hp: 411, hpRpm: 5500, peakTq: 588, tqPeak: 4500, idle: 650, redline: 5900, gaugeMax: 7000, wb: 3.386, front: 0.57, cyl: 8, inertia: 2.8, stallRpm: 2500,
-    grip: [0.78, 0.78], eyeH: 1.72, eyeHor: 0.47, paint: '#c9501c', lowFrac: 0.76, cgH: 0.82, dragMul: 2.1,
+    grip: [0.81, 0.81], eyeH: 1.72, eyeHor: 0.47, paint: '#c9501c', lowFrac: 0.76, cgH: 0.82, dragMul: 2.1,
     travel: [0.3, 0.36], bodyRoll: 0.09, offGrip: 0.87, offDrag: 0.25, snowBase: 0.48, wade: 0.85,
     engine: '6.2 V8, single cam, 16 valves: 411 hp at 5,500 rpm, 588 Nm (434 lb-ft) at 4,500 rpm',
     note: 'Built to jump: 30 cm of suspension travel. Press {k:h} for 2H, 4H and 4L. The manual is a conversion',

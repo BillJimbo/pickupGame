@@ -53,7 +53,7 @@ defineCar('k5blazer72', {
     short: 'K5 Blazer CST', year: 1972, drive: 'rear', partTime: true, lowRange: 1.96, mass: 1870, r: 0.375, fd: 3.73,
     gears: [6.55, 3.58, 1.7, 1.0], rev: 6.09, gate: 'p4',
     hp: 175, hpRpm: 4000, peakTq: 393, tqPeak: 2400, idle: 650, redline: 4700, gaugeMax: 6000, wb: 2.642, front: 0.55, cyl: 8, inertia: 3.2, stallRpm: 1900,
-    grip: [0.7, 0.7], eyeH: 1.5, eyeHor: 0.47, paint: '#a8541f', lowFrac: 0.8, idleTq: 0.4, cgH: 0.78, dragMul: 1.75,
+    grip: [0.732, 0.732], eyeH: 1.5, eyeHor: 0.47, paint: '#a8541f', lowFrac: 0.8, idleTq: 0.4, cgH: 0.78, dragMul: 1.75,
     travel: [0.16, 0.21], bodyRoll: 0.11, leafHop: true, offGrip: 0.8, offDrag: 0.55, snowBase: 0.45, wade: 0.7,
     engine: '350 V8, four-barrel carburetor: 175 hp at 4,000 rpm, 393 Nm (290 lb-ft) at 2,400 rpm',
     note: 'First is a 6.55 granny gear: pull away in second. Press {k:h} for 2H, 4H and 4L (low range shifts slow with the clutch in)',

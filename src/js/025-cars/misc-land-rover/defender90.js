@@ -52,7 +52,10 @@ defineCar('defender90', {
     short: 'Land Rover Defender 90', year: 1995, drive: 'awd', awdFront: 0.5, lowRange: 2.717, mass: 1615, r: 0.39, fd: 4.326,
     gears: [3.32, 2.13, 1.4, 1.0, 0.77], rev: 3.42,
     hp: 182, hpRpm: 4750, peakTq: 315, tqPeak: 3100, idle: 700, redline: 5300, gaugeMax: 6000, wb: 2.36, front: 0.53, cyl: 8, inertia: 2.6, stallRpm: 2100,
-    grip: [0.72, 0.72], eyeH: 1.62, eyeHor: 0.47, paint: '#d9a41e', lowFrac: 0.8, cgH: 0.84, dragMul: 1.95,
+    // The rated curve x 0.86: a boxy truck with two driven axles loses more on the way to the road than the 8% the game
+    // takes, and on the full rating this one was well ahead of its road tests (hp and engine text keep the rated figures)
+    curve: [[0, 0], [600, 217], [1850, 259], [3100, 271], [4750, 235], [5300, 197], [6100, 119]],
+    grip: [0.745, 0.745], eyeH: 1.62, eyeHor: 0.47, paint: '#d9a41e', lowFrac: 0.8, cgH: 0.84, dragMul: 1.95,
     travel: [0.22, 0.28], bodyRoll: 0.12, offGrip: 0.85, offDrag: 0.35, snowBase: 0.5, wade: 0.75,
     engine: 'Rover 3.9 V8, fuel injected: 182 hp at 4,750 rpm, 315 Nm (232 lb-ft) at 3,100 rpm',
     note: 'Four-wheel drive all the time; press {k:h} for low range, stopped or with the clutch in. Tall, narrow and slab-sided: it leans, and the wind stops it at 85',

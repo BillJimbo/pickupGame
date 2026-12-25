@@ -61,7 +61,7 @@ defineCar('jkrubicon', {
     short: 'Jeep Wrangler Rubicon', year: 2012, drive: 'rear', partTime: true, lowRange: 4.0, mass: 1875, r: 0.4, fd: 4.1,
     gears: [4.46, 2.61, 1.72, 1.25, 1.0, 0.84], rev: 4.06, gate: 'l6',
     hp: 285, hpRpm: 6400, peakTq: 353, tqPeak: 4800, idle: 650, redline: 6600, gaugeMax: 8000, wb: 2.423, front: 0.51, cyl: 6, inertia: 2.4, stallRpm: 2300,
-    grip: [0.76, 0.76], eyeH: 1.6, eyeHor: 0.47, paint: '#5c6040', lowFrac: 0.7, cgH: 0.78, dragMul: 1.75,
+    grip: [0.75, 0.75], eyeH: 1.6, eyeHor: 0.47, paint: '#5c6040', lowFrac: 0.7, cgH: 0.78, dragMul: 1.75,
     travel: [0.22, 0.28], bodyRoll: 0.09, offGrip: 0.88, offDrag: 0.25, snowBase: 0.5, wade: 0.8,
     cols: {dr: '#c22a1e'},
     engine: 'Pentastar 3.6 twin-cam V6: 285 hp at 6,400 rpm, 353 Nm (260 lb-ft) at 4,800 rpm',

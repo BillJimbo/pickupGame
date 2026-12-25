@@ -49,7 +49,10 @@ defineCar('bronco72', {
     short: 'Bronco Sport', year: 1972, drive: 'rear', partTime: true, lowRange: 2.34, mass: 1590, r: 0.36, fd: 3.5,
     gears: [2.99, 1.75, 1.0], rev: 3.17, gate: 'col3', manualName: 'three on the tree',
     hp: 139, hpRpm: 4000, peakTq: 315, tqPeak: 2200, idle: 650, redline: 4600, gaugeMax: 6000, wb: 2.337, front: 0.54, cyl: 8, inertia: 3, stallRpm: 1900,
-    grip: [0.7, 0.7], eyeH: 1.45, eyeHor: 0.47, paint: '#6d9fb5', lowFrac: 0.8, idleTq: 0.4, cgH: 0.76, dragMul: 1.6,
+    // The rated curve x 0.76: a boxy truck with two driven axles loses more on the way to the road than the 8% the game
+    // takes, and on the full rating this one was well ahead of its road tests (hp and engine text keep the rated figures)
+    curve: [[0, 0], [600, 192], [1400, 229], [2200, 239], [4000, 188], [4600, 154], [5400, 92]],
+    grip: [0.72, 0.72], eyeH: 1.45, eyeHor: 0.47, paint: '#6d9fb5', lowFrac: 0.8, idleTq: 0.4, cgH: 0.76, dragMul: 1.6,
     travel: [0.17, 0.22], bodyRoll: 0.11, leafHop: true, offGrip: 0.82, offDrag: 0.5, snowBase: 0.46, wade: 0.65,
     engine: '302 V8, two-barrel carburetor: 139 hp at 4,000 rpm, 315 Nm (232 lb-ft) at 2,200 rpm',
     note: 'A column-shifted three-speed. Press {k:h} for 2H, 4H and 4L (low range shifts slow with the clutch in)',
