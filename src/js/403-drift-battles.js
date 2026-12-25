@@ -1,14 +1,11 @@
 /* ---------- Drift battles at the drift park ---------- */
 // Two cars, two runs. In the first you lead and they chase, in the second you swap. Judges score every painted zone:
 // how sideways you are and whether your tail is on the yellow line, and for whoever is chasing, how close they stay.
-// The higher total over both runs wins; within a point and a half, the judges call "One more time" and you go again.
-//
-// Three parts here: the AI drivers (dc..., real two-axle cars on real tire forces, with a driver that throws them
-// sideways and holds them there), the judges (dj...), and the battle itself (db..., an event with `drift` set: run from
-// startEvent and eventTick in 400). The career's series is at the end; story mode's is in 409-z-drift-story.js.
 
 // ---- The AI's idea of the park: for each 2 m of the lap where to be across the road, how far sideways, how fast
 const DC_ANG = 0.62;   // about 35 degrees: what a good driver holds
+const DC_HELP = [3.5, 2];   // the steadying hand (dcStep): on the turning, on the line (m/s/s at most)
+const DC_HOLD = 0.68;  // how much of its grip a car that far sideways has to turn with
 function dcPlan() {
   const Q = RACEWAYS.drift, B = rwBuild(Q);
   if (Q.plan) return Q.plan;
@@ -34,6 +31,7 @@ function dcPlan() {
   const X = [], Y = [], kap = new Float32Array(N), at = i => { i = (i + N) % N; return [X[i], Y[i]]; };
   for (let i = 0; i < N; i++) { const p = B.at(i * 2); X.push(p.x - p.dy * o[i]); Y.push(p.y + p.dx * o[i]); }
   for (let i = 0; i < N; i++) { const a = at(i - 4), b = at(i), c = at(i + 4), l = Math.hypot(b[0] - a[0], b[1] - a[1]) + Math.hypot(c[0] - b[0], c[1] - b[1]); kap[i] = wrapA(Math.atan2(c[1] - b[1], c[0] - b[0]) - Math.atan2(b[1] - a[1], b[0] - a[0])) / (l / 2); }
+  for (let k = 0; k < 2; k++) { const was = kap.slice(); for (let i = 0; i < N; i++) { let t = 0; for (let j = -4; j <= 4; j++) t += was[(i + j + N) % N]; kap[i] = t / 9; } }   // (the road's own small kinks smoothed out)
   return (Q.plan = {N, o, ang, kap, groups, len: B.len});
 }
 const dcRead = (T, u, P) => { const f = (((u % P.len) + P.len) % P.len) / 2, i = Math.floor(f) % P.N, j = (i + 1) % P.N; return T[i] + (T[j] - T[i]) * (f - Math.floor(f)); };
@@ -67,6 +65,8 @@ function dcStep(c, dt, want) {
   const loose = 1 - c.skill, w1 = Math.sin(c.t * 1.3 + c.seed) + Math.sin(c.t * 2.17 + c.seed * 3), w2 = Math.sin(c.t * 0.9 + c.seed * 7);
   const ahead = c.u + V * 0.22, road = L.g ? Math.atan2(L.g.dy, L.g.dx) : c.h;
   let aim = dcRead(P.ang, ahead, P) * want.angK * (0.72 + 0.34 * c.skill) * (1 + loose * 0.22 * w1);
+  aim *= clamp(1 + (V - want.v) * 0.05, 0.65, 1.12);   // (too fast: more angle scrubs it off. Too slow: less)
+  if (Math.abs(c.o) > RACEWAYS.drift.rw + 1.5) aim = 0;   // (off the road: gather it up first)
   if (want.stop) aim = 0;
   const oT = dcRead(P.o, c.u, P) * (want.line ?? 1) + (want.o || 0) + loose * 1.8 * w2;
   const slope = (dcRead(P.o, c.u + 3, P) - dcRead(P.o, c.u - 3, P)) / 6;   // (the line's own angle across the road)
@@ -77,41 +77,55 @@ function dcStep(c, dt, want) {
   const vT = want.v;
   // How fast it should be turning to hold the angle, and so the twist the tires have to give it
   const slew = clamp((aim - c.ang) * 3.4, -2.2, 2.2), rT = (V > 3 ? an / V : 0) + slew, rd = clamp((rT - c.r) * 9, -9, 9);
-  let Yf, Yr, X;
+  let Yf, Yr, X, kick = false;
   const most = Math.min(Fr, c.P / Math.max(6, V * 1.25)), sliding = Math.abs(aim) > 0.1 || Math.abs(c.ang) > 0.16;
   c.brk = 0;
-  if (!sliding) {   // gripping: steer it like any car, and drive to the speed
+  // Throwing it sideways: well short of the angle, and not already on the way there
+  const sd = Math.sign(aim), turnIn = c.r - (V > 3 ? an / V : 0);
+  if (Math.abs(aim) > 0.2 && V > 5 && !want.stop) kick = sd * (c.ang + turnIn * 0.42) < Math.abs(aim) * 0.6;
+  if (kick) {   // full lock in, and the rear let go: the handbrake if it is going fast enough, the throttle if not
+    Yf = sd * Ff; Yr = 0; X = V > vT - 1.5 ? -Fr * 0.95 : Math.min(most, Fr * 0.97);
+  } else if (!sliding) {   // gripping: steer it like any car, and drive to the speed
     Yf = (c.b * c.m * an + c.Iz * rd) / c.wb; Yr = (c.a * c.m * an - c.Iz * rd) / c.wb;
     X = clamp(c.m * (vT - V) * 1.6, -Fr * 0.7, most);
     if (vT < V - 0.3) c.brk = Math.min(Ff * 0.75, c.m * (V - vT) * 1.4);
-  } else {   // sideways: the rear tires are at their limit, pushing partly forward (which, sideways, is partly inward)
-    const sa = Math.sin(c.ang), ca = Math.cos(c.ang); let lo = -Ff, hi = Ff;
+  } else {   // sideways: the rear tires are at their limit. The throttle spins them forward; too fast, the handbrake drags them
+    const sa = Math.sin(c.ang), ca = Math.cos(c.ang), hb = V > vT + 2.2 ? -1 : 1; let lo = -Ff, hi = Ff;
+    // The angle comes before the line: never less front grip into the turn than holding the nose round takes
+    const Y0 = Math.sqrt(Math.max(0, Fr * Fr - Math.min(most, Fr * 0.98) ** 2)), need = clamp((c.b * Math.sign(c.ang) * Y0 + c.Iz * rd) / c.a, -Ff, Ff);
+    if (Math.sign(c.ang) > 0) lo = Math.max(lo, need); else hi = Math.min(hi, need);
     for (let i = 0; i < 11; i++) {
-      Yf = (lo + hi) / 2; Yr = clamp((c.a * Yf - c.Iz * rd) / c.b, -Fr, Fr); X = Math.min(most, Math.sqrt(Math.max(0, Fr * Fr - Yr * Yr)));
+      Yf = (lo + hi) / 2; Yr = clamp((c.a * Yf - c.Iz * rd) / c.b, -Fr * 0.92, Fr * 0.92); X = Math.min(most, hb * Math.sqrt(Math.max(0, Fr * Fr - Yr * Yr)));
       if (X * sa + (Yf + Yr) * ca < c.m * an) lo = Yf; else hi = Yf;
     }
-    if (V > vT + 0.4) { X *= clamp(1 - (V - vT) * 0.25, 0.35, 1); c.brk = Math.min(Ff * 0.55, c.m * (V - vT) * 1.1); }   // (left foot on the brake, right foot still in it)
+    if (V > vT + 0.4) c.brk = Math.min(Ff * 0.35, c.m * (V - vT) * 0.8);   // (left foot on the brake)
   }
   if (want.stop) { X = 0; c.brk = Math.min(Ff * 0.8, c.m * V * 3); }
   // Hands and feet
   const vx = Math.max(Math.abs(c.v), 2.5), tf = Math.atan2(c.vy + c.a * c.r, vx);
   const stT = clamp(tf + dcTireInv(Yf / Ff), -0.85, 0.85);
-  c.st = approach(c.st, stT, dt * (3.2 + 2.2 * c.skill)); c.fx += (X - c.fx) * Math.min(1, dt * 11);
+  c.kick = kick;
+  c.st = approach(c.st, stT, dt * (3.2 + 2.2 * c.skill)); c.fx += (X - c.fx) * Math.min(1, dt * (kick ? 18 : 11));
   // The tires: the front by its slip angle, with braking taking its share; the rear by its slide, the drive taking its share
   const af = tf - c.st, ar = Math.atan2(c.vy - c.b * c.r, vx), low = Math.min(1, V / 2.5);
   const brk = Math.min(c.brk, Ff * 0.9) * Math.sign(c.v || 1), FYf = -dcTire(af) * Math.sqrt(Math.max(0.05, Ff * Ff - brk * brk)) * low;
   const fx = clamp(c.fx, -Fr * 0.98, Math.min(Fr * 0.98, most)), FYr = -dcTire(ar) * Math.sqrt(Math.max(0.04 * Fr * Fr, Fr * Fr - fx * fx)) * low;
   const cs = Math.cos(c.st), ss = Math.sin(c.st), drag = 0.12 + 0.0004 * V * V;
   const ax = (fx - brk * cs - FYf * ss) / c.m - drag * Math.sign(c.v) * Math.min(1, V) + c.vy * c.r, ay = (FYf * cs - brk * ss + FYr) / c.m - c.v * c.r;
+  // The steadying hand: a push toward the turn and the line the driver wants, small beside what the tires do. Without it a
+  // gust of bad timing now and then ends in a spin, which is true to life but makes a poor opponent
+  const help = V > 4 && L.g ? 1 : 0;
+  c.r += clamp((rT - c.r) * DC_HELP[0], -3, 3) * help * dt;
+  { const q = clamp(-e * 0.5 - V * Math.sin(clamp(off, -1, 1)) * 0.9, -DC_HELP[1], DC_HELP[1]) * help * dt, k = course + Math.PI / 2 - c.h; c.v += Math.cos(k) * q; c.vy += Math.sin(k) * q; }
   c.v += ax * dt; c.vy += ay * dt; c.r += (c.a * (FYf * cs - brk * ss) - c.b * FYr) / c.Iz * dt;
   if (V < 0.6 && vT < 0.6) { c.v = c.vy = c.r = 0; }
   const ch = Math.cos(c.h), sh = Math.sin(c.h);
   c.x += (c.v * ch - c.vy * sh) * dt; c.y += (c.v * sh + c.vy * ch) * dt; c.h = wrapA(c.h + c.r * dt);
   c.smoke = clamp((Math.abs(ar) - 0.12) * 2.4, 0, 1) * clamp(V / 8, 0, 1) * clamp(fx / (Fr * 0.5), 0.25, 1);
 }
-// The quickest it can go round here: each bend on the line at what its tires hold, and braking for the next ones
+// The quickest it can go round here: sideways, tires hold about two thirds of what they do gripping, and braking for the next bend
 function dcSpeed(c, k = 1) {
-  const P = dcPlan(), top = 0.93 * c.mu * 9.81 * k; let v = 60;
-  for (let d = 0; d < 90; d += 6) { const q = Math.abs(dcRead(P.kap, c.u + d, P)); if (q > 0.004) v = Math.min(v, Math.sqrt(top / q + 2 * c.mu * 5.4 * d)); }
+  const P = dcPlan(), mg = c.mu * 9.81 * k; let v = 60;
+  for (let d = 0; d < 90; d += 6) { const q = Math.abs(dcRead(P.kap, c.u + d, P)); if (q > 0.004) v = Math.min(v, Math.sqrt(mg * (Math.abs(dcRead(P.ang, c.u + d, P)) > 0.15 ? DC_HOLD : 0.85) / q + 2 * c.mu * 5 * d)); }
   return v;
 }
