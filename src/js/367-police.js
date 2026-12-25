@@ -131,7 +131,7 @@ function copCrashes(me) {
   for (const L of [WL.cars, TL.cars]) for (const c of L) {
     const was = c.hitWas || 0; c.hitWas = c.hit || 0;
     if (!(c.hit > was + 0.2) || me.foot || Math.abs(COP.vWas) < 2.5) continue;   // (standing still, it was not your doing)
-    const hard = !!c.wreck;
+    const hard = !!c.wreck && !c.turn && Math.abs(COP.vWas) > 4;   // (one turning across you may be as much its fault as yours)
     if (COP.on) { if (hard) { COP.hits++; COP.heat = Math.min(5.5, COP.heat + 0.4); } continue; }
     if (COP.grace > 0) continue;
     if (copIs(c) && hard) { copStart(2, 'You hit a patrol car.', c); return; }
@@ -261,7 +261,7 @@ function copThink(u, me, dt) {
   u.sees = u.los && d < copRange();
   const offRoad = !linkNear(u.x, u.y, 9) && !(copAt(clamp(u.ci, COP.base, end)) && !copAt(clamp(u.ci, COP.base, end)).off);
   u.dirt = offRoad;
-  const top = offRoad ? 19 + 2 * L : COP_TOP[L] * (d > 150 ? 1.12 : 1);
+  const top = offRoad ? 21 + 3 * L : COP_TOP[L] * (d > 150 ? 1.12 : 1);
   const aim = 6 + u.v * 0.45;
   if (u.mode === 'leave') {   // after a stop: one parked across your nose moves off, the rest wait until you have gone
     const ex = u.x - me.x, ey = u.y - me.y, hx = Math.cos(S.h), hy = Math.sin(S.h), ahead = ex * hx + ey * hy;
@@ -272,7 +272,7 @@ function copThink(u, me, dt) {
     u.want = 0; u.tx = u.x + Math.cos(u.h) * 5; u.ty = u.y + Math.sin(u.h) * 5;
     return;
   }
-  if (u.mode === 'block') { u.want = 0; u.tx = u.x + Math.cos(u.h) * 5; u.ty = u.y + Math.sin(u.h) * 5; if (d < 60) u.met = true; if (u.met && d > 45) { u.mode = 'trail'; u.ci = -1; } return; }
+  if (u.mode === 'block') { u.want = 0; u.tx = u.x + Math.cos(u.h) * 5; u.ty = u.y + Math.sin(u.h) * 5; if (d < 25) u.met = true; if ((u.met && d > 40) || d > 420) { u.mode = 'trail'; u.ci = -1; } return; }
   // in close: by sight, not along the trail (off the road only from right behind, since you missed the trees and they may not)
   const left = u.ci >= 0 ? (end - u.ci) * COP_STEP : 1e9;
   if (u.los && (d < 26 || (d < 60 && left < 65))) u.mode = 'close';
@@ -289,8 +289,8 @@ function copThink(u, me, dt) {
   if (u.mode === 'close') {
     const mv = me.foot ? 0 : S.v, hx = Math.cos(S.h), hy = Math.sin(S.h), ex = u.x - me.x, ey = u.y - me.y, l = ex * hx + ey * hy, s = -ex * hy + ey * hx;
     const gapBack = u.Lh + 3.4, slot = !me.foot && S.off ? 0 : u.slot;
-    let to = -gapBack - 2.5, lat = 0;
-    if (slot === 1) { to = gapBack + 1.8; lat = l < gapBack - 0.5 ? (Math.sign(s) || 1) * 2.9 : 0; }
+    let to = -gapBack - 2.5, lat = 0, front = false;
+    if (slot === 1) { to = gapBack + 1.8; front = l > gapBack - 0.5 || (l > 4.2 && Math.abs(s) < 1.6); lat = front ? 0 : (Math.sign(s) || 1) * 2.9; }
     else if (slot === 2 || slot === 3) { to = 0.4; lat = (slot === 2 ? -1 : 1) * 2.7; }
     else if (slot === 4) to = -gapBack * 2 - 5;
     const ahead = 7 + Math.max(u.v, mv) * 0.4;
@@ -300,8 +300,8 @@ function copThink(u, me, dt) {
       u.want = r < 1.6 || d < 6.2 && slot !== 1 ? 0 : Math.min(14, Math.sqrt(2 * 4 * r)); if (r > 3) { u.tx = px; u.ty = py; }
       if (d < 9 && l < 0 && slot === 0) u.want = 0;
     } else {
-      u.want = clamp(mv + clamp((to - l) * 0.7, -9, 11), 0, top);
-      if (slot === 1 && l > gapBack - 0.5) u.want = Math.max(0, mv - (L >= 3 ? 4 : 2.5));   // in front of you: slowing you down
+      u.want = clamp(mv + clamp((to - l) * 0.7, -9, 3 + 2 * L), 0, top);
+      if (front) u.want = Math.max(0, mv - (L >= 3 ? 4 : 2.5));   // in front of you: slowing you down
       if (slot === 0 && l > -gapBack - 0.5 && Math.abs(s) < 1.8) u.want = Math.min(u.want, Math.max(0, mv - 2));   // (not shoving from behind)
     }
     return;
@@ -316,7 +316,7 @@ function copThink(u, me, dt) {
   u.find = null;
   const q = copAt(u.ci); u.tx = q.x; u.ty = q.y;
   let w = top;
-  for (let k = 0; k <= 27; k += 3) { const c = copAt(u.ci + k); if (!c || u.ci + k > end) break; w = Math.min(w, Math.sqrt((Math.max(c.v, 6) * 1.15 + 6) ** 2 + 12 * k * COP_STEP)); }   // (no faster round a bend than a bit over what you managed)
+  for (let k = 0; k <= 27; k += 3) { const c = copAt(u.ci + k); if (!c || u.ci + k > end) break; w = Math.min(w, Math.sqrt((Math.max(c.v, 6) * (0.95 + 0.05 * L) + 2 + L) ** 2 + 12 * k * COP_STEP)); }   // (no faster round a bend than a bit over what you managed, and at a low heat only a bit)
   u.want = w;
 }
 // Somewhere near where you were last seen to go and look: the way you were heading, or any road close by
@@ -342,7 +342,7 @@ function copDrive(u, me, dt) {
     if (w.t <= 0) { u.wreck = null; u.ci = -1; if (u.mode !== 'leave') u.mode = 'trail'; }
     return;
   }
-  const L = copLevel(), ex = u.tx - u.x, ey = u.ty - u.y, d = Math.hypot(ex, ey) || 1, a = wrapA(Math.atan2(ey, ex) - u.h), g = u.dirt ? 5.5 : 8.5 + 0.3 * L;
+  const L = copLevel(), ex = u.tx - u.x, ey = u.ty - u.y, d = Math.hypot(ex, ey) || 1, a = wrapA(Math.atan2(ey, ex) - u.h), g = u.dirt ? 5 : 5.4 + 0.9 * L;
   let k = Math.abs(a) > 1.57 ? Math.sign(a) / 5 : 2 * Math.sin(a) / Math.max(d, 3), want = u.want;
   want = Math.min(want, Math.sqrt(g / Math.max(Math.abs(k), 1e-4)));   // (what the tires will hold round that)
   if (Math.abs(a) > 1.57) want = Math.min(want, 6);
@@ -384,7 +384,7 @@ function copTraffic() {
     if (c.li < 0) continue;
     if (c.yl && c.cruise !== c.yl.to) c.yl = null;
     const near = COP.on && COP.units.some(u => u.mode !== 'block' && Math.abs(u.x - c.x) < 60 && Math.abs(u.y - c.y) < 60);
-    if (near && !c.yl && !c.turn && !c.next) { c.yl = {was: c.cruise, lane: c.lane, to: 5}; c.cruise = 5; }
+    if (near && !c.yl && !c.turn && !c.next) { c.yl = {was: c.cruise, lane: c.lane, to: c.cruise * 0.6}; c.cruise = c.yl.to; }
     if (!c.yl) continue;
     if (near) c.lane = approach(c.lane, c.yl.lane + 1.1, 0.1); else { c.lane = approach(c.lane, c.yl.lane, 0.1); if (c.lane === c.yl.lane) { c.cruise = c.yl.was; c.yl = null; } }
   }
@@ -456,7 +456,7 @@ function copChase(me, dt) {
   }
   const need = copNeed();
   if (COP.lost > need) return copEscaped();
-  if (seen) COP.heat = Math.min(COP.hits ? 5.5 : 3.5, COP.heat + dt / 45);   // (speeding alone never goes past 3)
+  if (seen) COP.heat = Math.max(COP.heat, Math.min(COP.hits ? 5.5 : 3.5, COP.heat + dt / 45));   // (speeding alone never goes past 3)
   // more of them, one at a time, while they know where you are
   const max = Math.min(COP_N[copLevel()], LOWG() ? 3 : 5), n = act.filter(u => u.mode !== 'block').length;
   if (seen && n < max) { COP.next -= dt; if (COP.next <= 0) COP.next = copDispatch(me) ? 8 : 1; }
