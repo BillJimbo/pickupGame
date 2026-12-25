@@ -41,7 +41,7 @@ function s3DiyInit() {
 }
 const s3Place = () => GW.on && GW.spec === S3_BILLS_SPEC ? 'bills' : 'unit';
 const s3HasSkill = id => (CAREER.skills || []).includes(id);
-const s3ToolHere = id => s3Place() === 'bills' || (id !== 'lift' && (CAREER.tools || []).includes(id));   // (no lift fits in the unit)
+const s3ToolHere = id => s3Place() === 'bills' || (id !== 'lift' && (CAREER.tools || []).includes(id)) || s3GarTool(id);   // (no lift fits in the unit; some garages come with their own tools)
 
 // What a job takes: the skill, the tools, how long you hold E, and the part it uses up (null: a stock or owned part)
 const S3_SVC = {
@@ -111,7 +111,7 @@ function s3Gate(car, act, cat, raw) {
   if (J.lesson) return at === 'bills' ? {ok: true, lesson: true} : {ok: false, lesson: true, why: 'Bill teaches this at his garage'};
   const why = [];
   if (!s3HasSkill(J.skill)) why.push(`Learn ${s3Skill(J.skill).name.toLowerCase()} from Bill`);
-  for (const t of J.tools) if (!s3ToolHere(t)) why.push(t === 'lift' ? 'Needs a lift: do it in Bill\'s bay' : `Needs ${/^[aeiou]/i.test(s3Tool(t).name) ? 'an' : 'a'} ${s3Tool(t).name.toLowerCase()}`);
+  for (const t of J.tools) if (!s3ToolHere(t)) why.push(t === 'lift' ? 'Needs a lift: Bill\'s bay, or a garage with one' : `Needs ${/^[aeiou]/i.test(s3Tool(t).name) ? 'an' : 'a'} ${s3Tool(t).name.toLowerCase()}`);
   let item = null;
   if (J.item) {
     item = s3FindItem(car, J.item);
@@ -128,7 +128,7 @@ function s3GateHtml(g, attrs) {
 function s3BenchLine(car) {
   s3DiyInit();
   const at = s3Place(), n = (CAREER.inv || []).filter(it => it.arrive <= CAREER.day && !it.key.startsWith('tool:')).length;
-  return (at === 'bills' ? `Bill's bay: all his tools, ${s3BayFee() ? fmt$(s3BayFee()) + ' a job' : 'free for family'}. ` : 'Your unit: your own tools, no lift. ')
+  return (at === 'bills' ? `Bill's bay: all his tools, ${s3BayFee() ? fmt$(s3BayFee()) + ' a job' : 'free for family'}. ` : s3GarBenchLine())
     + `Skills: ${CAREER.skills.length ? CAREER.skills.map(id => s3Skill(id).name).join(', ') : 'none yet (Bill teaches you)'}. `
     + `${n} part${n === 1 ? '' : 's'} waiting. Pick a job, then hold E on the car to do it.`;
 }

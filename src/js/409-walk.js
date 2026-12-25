@@ -77,7 +77,7 @@ function wkCollide(x, y) {
   for (const P of s3PadsOf() || []) {
     if (x < P.bb[0] - 5 || x > P.bb[2] + 5 || y < P.bb[1] - 5 || y > P.bb[3] + 5) continue;
     // the pad's frame: u along (P.hx, P.hy), v along (-P.hy, P.hx)
-    for (const b of P.blds) { p = wkPushRect(x, y, P.cx, P.cy, P.hx, P.hy, b[0], b[1], b[2], b[3]); if (p) [x, y] = p; }
+    for (const b of P.blds) { p = wkPushRect(x, y, P.px, P.py, P.hx, P.hy, b[0], b[1], b[2], b[3]); if (p) [x, y] = p; }
   }
   const L = (wkWorldGrid() || new Map()).get(Math.floor(x / 16) + ',' + Math.floor(y / 16));
   if (L) for (const o of L) {
@@ -139,10 +139,7 @@ function wkCam() {
 }
 // Which place's yellow box the walker stands in
 function wkZone() {
-  const P = padAt(WK.x, WK.y);
-  if (!P) return null;
-  const q = s3Local(P, WK.x, WK.y), Z = s3Zone(P);
-  return q.u > Z.u0 - 1 && q.u < Z.u1 + 1 && q.v > Z.v0 - 1 && q.v < Z.v1 + 1 ? P : null;
+  return s3ZoneAt(WK.x, WK.y, 1);
 }
 const wkNearCar = () => wkCarGap(WK.x, WK.y) < 1.4;
 // (what you left standing there: a car, a motorcycle, a three-wheeler)
@@ -152,10 +149,7 @@ function wkUse() {
   if (wkNearCar()) { wkStop(); sfx('switch'); log(`Back ${CFG.trikeTips ? 'on' : 'in'} the ${wkRide()}. Press {k:crank} to start.`); return; }
   const P = wkZone();
   if (!P) { log(`Nothing here. Walk back to your ${wkRide()} to get ${CFG.trikeTips ? 'on' : 'in'}.`); return; }
-  if (P.id === 'storage') {
-    if (padAt(S.x, S.y) !== P) { log('Park your car here first: the unit is where it lives.'); return; }
-    careerSave(); wkStop(); s3EnterUnit('You walk in. The car is in its space.'); return;
-  }
+  if (s3GarOf(P)) { s3GarGo(P, true); return; }   // (your garages: 409-garages.js)
   { const shut = s3Closed(P.id); if (shut) { log(shut); return; } }   // (opening hours, 408's clock)
   careerSave();
   SM3.foot = {x: S.x, y: S.y, h: S.h};   // (where the car is parked: it stays there while you are inside)
@@ -191,7 +185,7 @@ function wkCarMark(x, y) {
 function wkPrompt() {
   if (wkNearCar()) return CFG.trikeTips ? 'E: get on' : 'E: get in';
   const P = wkZone();
-  return P ? kt(`E: go into ${P.name}`) : null;
+  return P ? kt(`E: ${s3GarOf(P) ? s3GarPrompt(P).replace(/^park in/, 'go into') : 'go into ' + P.name}`) : null;
 }
 
 // Keys and the mouse while walking, before the game's own handlers (Esc, Backspace, the map and full screen still go through)
