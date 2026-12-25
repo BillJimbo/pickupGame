@@ -319,6 +319,7 @@ const iconOn = c => !c.cat || !wmSave().off[c.cat];
 const iconSeen = c => !!wmSeen()[c.id];
 // Visits, about twice a second: within reach of a place, or anywhere in a region
 function wmVisits(dt) {
+  if (S.landed && Math.abs(S.v) > 1.5) S.landed = false;
   if ((WM.visT -= dt) > 0 || PAUSED || S.finished) return;
   WM.visT = 0.5;
   const seen = wmSeen(); let fresh = 0;
@@ -469,13 +470,15 @@ const SPOT_LAT = rw => Math.min(1.9, rw * 0.47);   // how far right of the middl
 // traffic (or the track) goes. Good: straight, close to level, dry, nothing standing on it, and clear of the junctions. The
 // second pass is easier to please (the dunes and the canyon are never level). null: nowhere (never seen in the county)
 function landingSpot(x, y) {
-  const N = roadNet(), f = wkFoot(CFG.body), back = S.trl ? 17 : 0, near = netAt(x, y);   // (tried outward from the nearest road, every 6 m or so)
+  const N = roadNet(), f = wkFoot(CFG.body), back = S.trl ? 17 : 0, quiet = g => !(g.e.o.R && (g.e.o.R.kind === 'night' || LAP_KINDS[g.e.o.R.kind])), near = netAt(x, y, quiet);   // (quiet: not Midnight City's loop nor a track people lap, where a fast car can't stop for one standing there: the road at the gate)
+  // (tried outward from the nearest road, every 6 m or so)
   for (const [easy, r] of [[false, 60], [false, 160], [true, 60], [true, 200], [false, 600], [true, 600]]) {
     const C = [];
     for (const g of new Set(N.grid.near(near.x, near.y, r))) for (let i = 0, m = Math.max(1, Math.round(g.len / 6)); i < m; i++) { const t = (i + 0.5) / m * g.len, d = Math.hypot(g.ax + g.dx * t - near.x, g.ay + g.dy * t - near.y); if (d < r) C.push({g, t, d}); }
     C.sort((p, q) => p.d - q.d);
     for (const {g, t} of C) {
       const e = g.e, u = g.u + t, clear = easy ? 8 : 16;
+      if (!quiet(g)) continue;
       if (e.a !== e.b && (u < clear || e.len - u < clear)) continue;
       let dx = g.dx, dy = g.dy; const px = g.ax + g.dx * t, py = g.ay + g.dy * t, R = e.o.R;
       if (!e.o.ow) {
@@ -494,7 +497,7 @@ function spotGood(x, y, h, dx, dy, rw, f, back, easy) {
     if (roadNear(x + dx * u, y + dy * u, 14) > rw * 0.75 + 0.3) return false;
     if (Math.abs(elev(x + dx * u, y + dy * u) - z) > Math.abs(u) * steep + 0.05) return false;
   }
-  if (Math.abs(elev(x - dy * 1.2, y + dx * 1.2) - elev(x + dy * 1.2, y - dx * 1.2)) / 2.4 > (easy ? 0.16 : 0.07)) return false;
+  if (Math.abs(elev(x - dy * 1.2, y + dx * 1.2) - elev(x + dy * 1.2, y - dx * 1.2)) / 2.4 > (easy ? 0.16 : 0.03)) return false;
   const r = riverNear(x, y); if (r && r.d < WORLD.river.w + 10) return false;   // (nor on a bridge)
   for (const R of WORLD.regions) if (boxDist(R, x, y) === 0) {
     const zw = R.kind === 'trail' ? TRAIL_ZW : OFFROAD[R.kind] && !OFFROAD[R.kind].ice ? OFFROAD[R.kind].zw : null;
@@ -511,13 +514,14 @@ function placeCar(p) {
   S.hand = Math.abs(gradeAhead(p.x, p.y, p.h)) > 0.015;   // (on a slope: the e-brake on, so it stays)
   WORLD.ctx = null; WORLD.onRing = false; SM3.lastPad = null; camS = null; lookReset();
   for (const A of [DUST, TYRE_SMOKE, EXHAUST, BOOMS]) A.length = 0;
-  WL.s = null; TL.s = null; LAPS.s = null;   // (fresh traffic about you, kept clear as at a start)
+  S.landed = true; WL.s = null; TL.s = null; LAPS.s = null;   // (fresh traffic about you, kept clear as at a start)
 }
 function fastTravel(c) {
   const price = travelPrice(c), why = travelWhy(c, price);
   if (why) { log(why, 'bad'); return false; }
   const p = landingSpot(c.x, c.y);
   if (!p) { log('There is no room to stop there right now.', 'bad'); return false; }   // (nothing charged)
+  if (Math.hypot(p.x - S.x, p.y - S.y) < 40) { log("You're already here.", 'bad'); return false; }   // (its gate can be some way from its icon)
   if (SM3.on) { CAREER.money -= price.cash; CAREER.clock = s3Clock() + price.min; }
   placeCar(p); wmClose(); WM.fade = 1;
   WORLD.banner = {text: c.name, t: 0}; WORLD.lastRegion = c.R || WORLD.lastRegion;
