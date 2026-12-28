@@ -97,7 +97,9 @@ function padRead(g, M) {
     const a = g.axes[9]; if (Math.abs(a) > 1.05) M.hat = true;
     else if (M.hat) { const k = Math.round((a + 1) * 3.5); if (k === 7 || k <= 1) v[12] = 1; if (k >= 1 && k <= 3) v[15] = 1; if (k >= 3 && k <= 5) v[13] = 1; if (k >= 5) v[14] = 1; }
   }
-  return {v, ax: [0, 1, 2, 3].map(i => clamp(g.axes[i] || 0, -1, 1))};
+  // (of an unknown one, an axis that rested at its end when first seen is a trigger, not a stick held over)
+  if (!M.a0) M.a0 = [...g.axes];
+  return {v, ax: [0, 1, 2, 3].map(i => g.mapping !== 'standard' && Math.abs(M.a0[i] || 0) > 0.9 ? 0 : clamp(g.axes[i] || 0, -1, 1))};
 }
 // A stick past its dead zone, 0 to 1 over the rest of its travel
 function padDead(x) { const d = clamp((SETTINGS.padDead ?? 12) / 100, 0.02, 0.6), a = Math.abs(x); return a <= d ? 0 : Math.sign(x) * Math.min(1, (a - d) / (0.96 - d)); }

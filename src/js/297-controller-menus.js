@@ -48,7 +48,8 @@ function padFirst(root) {
   const act = document.activeElement; if (act && act !== document.body && L.includes(act) && root.contains(act)) return act;
   const was = PAD.signs[PAD.rootId], b = was && L.find(el => padSign(el) === was); if (b) return b;
   const main = root.querySelector('[data-pad-first],.mode,#ovBtn'); if (main && L.includes(main)) return main;
-  return L.find(el => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }) || L[0];
+  const on = L.filter(el => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; });
+  return on.find(el => !/^(Close|Done|Back)\b/.test(el.textContent.trim())) || on[0] || L[0];   // (not on the way out)
 }
 // The nearest item that way: how far along, plus how far off to the side (which counts for more)
 function padNext(from, L, dx, dy) {
@@ -116,8 +117,8 @@ function padBack(root) {
   if (root.id === 'overlay') { padTap('=Backspace'); return; }
   if (root.id === 'studio' && STUDIO && STUDIO.kind === 'photo') { padTap('=Escape'); return; }
   // a screen with its own Back button goes back a step at a time
-  const back = [...root.querySelectorAll('button')].find(b => padSeen(b) && !b.disabled && /^(‹ |← )?(Back|Cancel|No)$/.test(b.textContent.trim()));
-  if (back && root.id !== 'pause') { PAD.clicking = true; try { back.click(); } finally { PAD.clicking = false; } return; }
+  const bs = root.id === 'garage' ? [] : [...root.querySelectorAll('button')].filter(b => !b.disabled && /^((‹ |← )?(Back|Cancel|No)|.*\(Esc\))$/.test(b.textContent.trim()) && padSeen(b)), back = bs.find(b => !/\(Esc\)$/.test(b.textContent.trim())) || bs[0];
+  if (back && root.id !== 'pause' && root.id !== 'settings') { PAD.clicking = true; try { back.click(); } finally { PAD.clicking = false; } return; }
   padTap('=Escape');
 }
 // The D-pad or the left stick as one direction, repeating while it is held, faster after a while
@@ -178,15 +179,16 @@ function padRing(on) {
     if (s !== PAD.ringAt) { PAD.ringAt = s; const [x, y, w, h] = s.split(','); el.style.cssText = `transform:translate(${x}px,${y}px);width:${w}px;height:${h}px`; }
   }
   if (!on) return;
+  const same = [PAD.rootId, PAD.sign, !!c, PAD.kind, !!PAD.root].join('|'); if (same === PAD.barAt) return; PAD.barAt = same;
   const id = PAD.rootId, k = b => `<b>${padName(b)}</b>`, t = c && c.tagName, H = [];
   if (id === 'wmap') H.push(`<b>Left stick</b> move`, `${k(6)}${k(7)} zoom`, `${k(0)} ${c ? 'select' : 'choose, again to set'}`, '<b>D-pad</b> buttons and list', `${k(3)} fast travel`, `${k(2)} clear`, `${k(1)} close`);
   else if (PAD.mode === 'photo') H.push('<b>Sticks</b> camera', `${k(6)}${k(7)} distance`, ...(PAD.root ? ['<b>D-pad</b> panel', `${k(0)} select`, `${k(4)}${k(5)} tabs`] : []), `${k(2)} snap`, `${k(3)} ${PAD.root ? 'hide' : 'show'} panel`, `${k(1)} done`);
   else {
     H.push(t === 'INPUT' && c.type === 'range' ? '<b>← →</b> adjust' : `${k(0)} select`); if (id !== 'title') H.push(`${k(1)} ${id === 'pause' ? 'carry on' : 'back'}`);
-    if (id === 'padKb') H.push(`${k(2)} delete`, `${k(9)} done`); else if (id !== 'title' && id !== 'pause' && id !== 'overlay' && id !== 'padList') H.push(`${k(4)}${k(5)} ${PAD.root && PAD.root.querySelector('.cr-nav') ? 'tabs' : 'sections'}`);
+    if (id === 'padKb') H.push(`${k(2)} delete`, `${k(9)} done`); else if (id !== 'title' && id !== 'pause' && id !== 'overlay' && id !== 'padList' && PAD.root) { const nav = PAD.root.querySelector('.cr-nav'), tabs = nav && padSeen(nav); if (tabs || PAD.root.querySelectorAll('section,.tt-step,.car-fam').length > 1) H.push(`${k(4)}${k(5)} ${tabs ? 'tabs' : 'sections'}`); }
     if (id === 'garage' && c && c.closest('.car-card,.car-fam')) H.push(`${k(3)} favorite`);
   }
-  const html = H.join('<i></i>'); if (html !== PAD.barHtml) { PAD.barHtml = html; bar.innerHTML = html.replace(/<i><\/i>/g, '<i> · </i>'); }
+  bar.innerHTML = H.join('<i> · </i>');
 }
 
 // ---- A list or a text box, opened as a panel of buttons over everything

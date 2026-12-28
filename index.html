@@ -609,7 +609,7 @@ body.pad :focus-visible{outline:none!important}
 #padBar{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:91;padding:6px 14px;border-radius:16px;background:rgba(10,9,7,.9);border:1px solid var(--line);color:#cfc6b2;font-size:12.5px;white-space:nowrap;pointer-events:none;max-width:98vw;overflow:hidden}
 #padBar b{display:inline-block;margin:0 3px;padding:1px 6px;border-radius:5px;background:#2e2820;color:#ffe2a6;font-weight:600}
 #padBar i{color:var(--dim);font-style:normal}
-#padMsg{position:fixed;left:50%;top:14px;z-index:95;transform:translate(-50%,-14px);max-width:min(620px,92vw);padding:9px 16px;border-radius:5px;background:rgba(16,14,11,.95);border:1px solid var(--accent);color:var(--ink);text-align:center;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+#padMsg{position:fixed;left:50%;bottom:52px;z-index:95;transform:translate(-50%,14px);max-width:min(620px,92vw);padding:9px 16px;border-radius:5px;background:rgba(16,14,11,.95);border:1px solid var(--accent);color:var(--ink);text-align:center;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
 #padMsg.on{opacity:1;transform:translate(-50%,0)}
 #padList,#padKb,#padWiz{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:16px 16px 48px;box-sizing:border-box;background:rgba(10,8,6,.72)}
 #padWiz{z-index:85}
@@ -38899,7 +38899,9 @@ function padRead(g, M) {
     const a = g.axes[9]; if (Math.abs(a) > 1.05) M.hat = true;
     else if (M.hat) { const k = Math.round((a + 1) * 3.5); if (k === 7 || k <= 1) v[12] = 1; if (k >= 1 && k <= 3) v[15] = 1; if (k >= 3 && k <= 5) v[13] = 1; if (k >= 5) v[14] = 1; }
   }
-  return {v, ax: [0, 1, 2, 3].map(i => clamp(g.axes[i] || 0, -1, 1))};
+  // (of an unknown one, an axis that rested at its end when first seen is a trigger, not a stick held over)
+  if (!M.a0) M.a0 = [...g.axes];
+  return {v, ax: [0, 1, 2, 3].map(i => g.mapping !== 'standard' && Math.abs(M.a0[i] || 0) > 0.9 ? 0 : clamp(g.axes[i] || 0, -1, 1))};
 }
 // A stick past its dead zone, 0 to 1 over the rest of its travel
 function padDead(x) { const d = clamp((SETTINGS.padDead ?? 12) / 100, 0.02, 0.6), a = Math.abs(x); return a <= d ? 0 : Math.sign(x) * Math.min(1, (a - d) / (0.96 - d)); }
@@ -39194,7 +39196,8 @@ function padFirst(root) {
   const act = document.activeElement; if (act && act !== document.body && L.includes(act) && root.contains(act)) return act;
   const was = PAD.signs[PAD.rootId], b = was && L.find(el => padSign(el) === was); if (b) return b;
   const main = root.querySelector('[data-pad-first],.mode,#ovBtn'); if (main && L.includes(main)) return main;
-  return L.find(el => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }) || L[0];
+  const on = L.filter(el => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; });
+  return on.find(el => !/^(Close|Done|Back)\b/.test(el.textContent.trim())) || on[0] || L[0];   // (not on the way out)
 }
 // The nearest item that way: how far along, plus how far off to the side (which counts for more)
 function padNext(from, L, dx, dy) {
@@ -39262,8 +39265,8 @@ function padBack(root) {
   if (root.id === 'overlay') { padTap('=Backspace'); return; }
   if (root.id === 'studio' && STUDIO && STUDIO.kind === 'photo') { padTap('=Escape'); return; }
   // a screen with its own Back button goes back a step at a time
-  const back = [...root.querySelectorAll('button')].find(b => padSeen(b) && !b.disabled && /^(‹ |← )?(Back|Cancel|No)$/.test(b.textContent.trim()));
-  if (back && root.id !== 'pause') { PAD.clicking = true; try { back.click(); } finally { PAD.clicking = false; } return; }
+  const bs = root.id === 'garage' ? [] : [...root.querySelectorAll('button')].filter(b => !b.disabled && /^((‹ |← )?(Back|Cancel|No)|.*\(Esc\))$/.test(b.textContent.trim()) && padSeen(b)), back = bs.find(b => !/\(Esc\)$/.test(b.textContent.trim())) || bs[0];
+  if (back && root.id !== 'pause' && root.id !== 'settings') { PAD.clicking = true; try { back.click(); } finally { PAD.clicking = false; } return; }
   padTap('=Escape');
 }
 // The D-pad or the left stick as one direction, repeating while it is held, faster after a while
@@ -39324,15 +39327,16 @@ function padRing(on) {
     if (s !== PAD.ringAt) { PAD.ringAt = s; const [x, y, w, h] = s.split(','); el.style.cssText = `transform:translate(${x}px,${y}px);width:${w}px;height:${h}px`; }
   }
   if (!on) return;
+  const same = [PAD.rootId, PAD.sign, !!c, PAD.kind, !!PAD.root].join('|'); if (same === PAD.barAt) return; PAD.barAt = same;
   const id = PAD.rootId, k = b => `<b>${padName(b)}</b>`, t = c && c.tagName, H = [];
   if (id === 'wmap') H.push(`<b>Left stick</b> move`, `${k(6)}${k(7)} zoom`, `${k(0)} ${c ? 'select' : 'choose, again to set'}`, '<b>D-pad</b> buttons and list', `${k(3)} fast travel`, `${k(2)} clear`, `${k(1)} close`);
   else if (PAD.mode === 'photo') H.push('<b>Sticks</b> camera', `${k(6)}${k(7)} distance`, ...(PAD.root ? ['<b>D-pad</b> panel', `${k(0)} select`, `${k(4)}${k(5)} tabs`] : []), `${k(2)} snap`, `${k(3)} ${PAD.root ? 'hide' : 'show'} panel`, `${k(1)} done`);
   else {
     H.push(t === 'INPUT' && c.type === 'range' ? '<b>← →</b> adjust' : `${k(0)} select`); if (id !== 'title') H.push(`${k(1)} ${id === 'pause' ? 'carry on' : 'back'}`);
-    if (id === 'padKb') H.push(`${k(2)} delete`, `${k(9)} done`); else if (id !== 'title' && id !== 'pause' && id !== 'overlay' && id !== 'padList') H.push(`${k(4)}${k(5)} ${PAD.root && PAD.root.querySelector('.cr-nav') ? 'tabs' : 'sections'}`);
+    if (id === 'padKb') H.push(`${k(2)} delete`, `${k(9)} done`); else if (id !== 'title' && id !== 'pause' && id !== 'overlay' && id !== 'padList' && PAD.root) { const nav = PAD.root.querySelector('.cr-nav'), tabs = nav && padSeen(nav); if (tabs || PAD.root.querySelectorAll('section,.tt-step,.car-fam').length > 1) H.push(`${k(4)}${k(5)} ${tabs ? 'tabs' : 'sections'}`); }
     if (id === 'garage' && c && c.closest('.car-card,.car-fam')) H.push(`${k(3)} favorite`);
   }
-  const html = H.join('<i></i>'); if (html !== PAD.barHtml) { PAD.barHtml = html; bar.innerHTML = html.replace(/<i><\/i>/g, '<i> · </i>'); }
+  bar.innerHTML = H.join('<i> · </i>');
 }
 
 // ---- A list or a text box, opened as a panel of buttons over everything
