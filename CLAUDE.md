@@ -575,6 +575,11 @@ Match the surrounding code: dense modern JS, two-space indent, single quotes, ex
 as plain sentences. Real-world figures (dimensions, power, gearing) should be accurate to the actual vehicle.
 Liveries and brand marks are our own designs, not copies of real teams' or makers' artwork.
 
+## Game controllers (`296-controller.js`, `297-controller-menus.js`, `298-controller-settings.js`, `css/pad.css`)
+Sticks and triggers write `TOUCH`; every button sends the key event of its action, so there is no second input path. `PAD.live` (010) is on
+while the controller was used last, and `kt()` then names buttons instead of keys: always write hints as `{k:action}`. Any screen made of
+real buttons that closes on Esc works with the D-pad as it is; a new readout with buttons in it that is not a screen goes in `PAD_HUD` (297).
+
 ## Phones: touch controls and the auto clutch (`085-auto-clutch.js`, `295-touch-controls.js`, `css/touch.css`)
 `touchOn()` (010) says whether the on-screen controls are in use. Steering and pedals are analog in `TOUCH`; every other button sends the
 key its action is on (`tcKey`), so a new action needs only a button in `tcBuild` or a line in `tcMenu`. `tcMode()` decides what shows:
