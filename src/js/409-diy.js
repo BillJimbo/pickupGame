@@ -150,7 +150,7 @@ $('career').addEventListener('click', e => {
   if (act === 'paint' && (car.paint || null) === (ds.col || null)) return;
   GW.work = {car, act, ds, name: g.J.name + (act === 'paint' ? ' ' + ((PAINTS.find(p => (p[1] || null) === (ds.col || null)) || ['its color'])[0]) : ''), secs: g.J.secs, t: 0, spec: GW.spec, tick: 0};
   s3ShopClose();
-  GW.msg = `${touchOn() ? 'Hold the button by' : 'Hold E on'} the ${carTitle(car)}: ${GW.work.name}`; GW.msgT = 4;
+  GW.msg = `${touchOn() && !PAD.live ? 'Hold the button by' : 'Hold E on'} the ${carTitle(car)}: ${GW.work.name}`; GW.msgT = 4;
 }, true);
 
 // The work: hold E looking at the car. A ratchet clicking, a bar filling; done, the part goes on.
@@ -166,7 +166,7 @@ function s3WorkHud(dt, T) {
   const k = clamp(W.t / W.secs, 0, 1), w = 320, x = VW / 2 - w / 2, y = VH - 130;
   ctx.fillStyle = 'rgba(12,14,16,0.72)'; ctx.fillRect(x - 12, y - 30, w + 24, 56);
   ctx.font = '600 16px "Barlow Condensed", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = on ? '#e0b72a' : '#e8e6e0';
-  ctx.fillText((on ? 'Working: ' : 'Look at the car and hold E: ') + W.name, VW / 2, y - 24);
+  ctx.fillText((on ? 'Working: ' : padRoom('Look at the car and hold E: ')) + W.name, VW / 2, y - 24);
   ctx.fillStyle = '#2b2d30'; ctx.fillRect(x, y, w, 12); ctx.fillStyle = '#e0b72a'; ctx.fillRect(x, y, w * k, 12);
   ctx.textAlign = 'left';
   if (k >= 1) s3FinishJob(W);

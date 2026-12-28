@@ -104,6 +104,7 @@ function touchApply() {
 }
 // What the controls should be showing now
 function tcMode() {
+  if (PAD.live) return 'off';   // (a controller in use: the buttons on the screen wait for a finger)
   if (INTRO) return 'intro';
   if (MAP_KIND === 'world' && WORLD && WORLD.big && !GW.on) return 'off';   // (the big map: a tap closes it)
   if (!$('settings').hidden || !$('overlay').hidden || !$('pause').hidden || !$('s3pc').hidden || !$('career').hidden) return 'off';

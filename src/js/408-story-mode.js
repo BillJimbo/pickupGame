@@ -328,11 +328,11 @@ function s3Hud() {
   if (!SM3.on) return;
   const P = s3ZoneHere(), F = s3AtVenue(), G = !F && s3AtGinos();
   let t = WK.on ? wkPrompt() : G ? (Math.abs(S.v) < 1.5 ? kt("{k:enter}: Gino's order board") : "Stop in the box for Gino's orders") : F ? (Math.abs(S.v) < 1.5 ? kt('{k:enter}: race entries') : 'Stop at the tent to enter a race') : P ? (Math.abs(S.v) < 1.5 ? kt(`{k:enter}: ${s3GarOf(P) ? s3GarPrompt(P) : 'go inside ' + P.name}`) : 'Stop in the box to go inside') : null;
-  if (t && touchOn() && /^\w+: /.test(t)) t = null;   // (a button says it on a phone)
+  if (t && touchOn() && !PAD.live && /^\w+: /.test(t)) t = null;   // (a button says it on a phone)
   ctx.save(); ctx.textAlign = 'center'; ctx.font = '600 20px "Barlow Condensed", system-ui, sans-serif';
   if (t) { const w = ctx.measureText(t).width + 36; ctx.fillStyle = 'rgba(12,14,16,0.72)'; ctx.fillRect(VW / 2 - w / 2, VH * 0.24 - 18, w, 36); ctx.fillStyle = '#ffe48a'; ctx.fillText(t, VW / 2, VH * 0.24 + 7); }
   // money, day and the way home, under the minimap
-  const {size, x0} = mapBox(200, 0.22), xr = x0 + size, s = `${fmt$(CAREER.money)}  ·  day ${CAREER.day}  ·  ${s3TimeText()}`, h = 'Esc or Backspace: pause';
+  const {size, x0} = mapBox(200, 0.22), xr = x0 + size, s = `${fmt$(CAREER.money)}  ·  day ${CAREER.day}  ·  ${s3TimeText()}`, h = kt('Esc or Backspace: pause');
   ctx.font = '500 12px "IBM Plex Mono", monospace'; ctx.textAlign = 'right';
   const tc = touchOn(), bw = tc ? ctx.measureText(s).width + 12 : size, bh = tc ? 20 : 34;   // (on a phone the way home is in the menu)
   ctx.fillStyle = 'rgba(12,14,16,0.6)'; ctx.fillRect(xr - bw, 12 + size, bw, bh);

@@ -684,6 +684,33 @@ body.touch #wmap .wm-zoom button{width:46px;height:46px}
 }
 /* A phone on its side: the whole panel scrolls, so the list is never squeezed to nothing */
 @media (max-height:480px){.wm-side{overflow-y:auto;gap:8px;padding:8px 10px}.wm-list{flex:none;overflow:visible}}
+/* Game controllers (296 to 298): the ring round what is chosen in a menu, the line of buttons, messages, and the panels for lists and typing */
+#padRing{position:fixed;left:0;top:0;z-index:92;box-sizing:border-box;border:3px solid #ffd27a;border-radius:7px;box-shadow:0 0 0 2px rgba(0,0,0,.75),0 0 16px rgba(240,169,58,.65);pointer-events:none;transition:transform .07s,width .07s,height .07s}
+#padRing[hidden],#padBar[hidden],#padWiz[hidden]{display:none}
+body.pad :focus-visible{outline:none!important}
+#padBar{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:91;padding:6px 14px;border-radius:16px;background:rgba(10,9,7,.9);border:1px solid var(--line);color:#cfc6b2;font-size:12.5px;white-space:nowrap;pointer-events:none;max-width:98vw;overflow:hidden}
+#padBar b{display:inline-block;margin:0 3px;padding:1px 6px;border-radius:5px;background:#2e2820;color:#ffe2a6;font-weight:600}
+#padBar i{color:var(--dim);font-style:normal}
+#padMsg{position:fixed;left:50%;bottom:52px;z-index:95;transform:translate(-50%,14px);max-width:min(620px,92vw);padding:9px 16px;border-radius:5px;background:rgba(16,14,11,.95);border:1px solid var(--accent);color:var(--ink);text-align:center;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+#padMsg.on{opacity:1;transform:translate(-50%,0)}
+#padList,#padKb,#padWiz{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:16px 16px 48px;box-sizing:border-box;background:rgba(10,8,6,.72)}
+#padWiz{z-index:85}
+.pl-card{width:min(440px,94vw);max-height:100%;overflow-y:auto;box-sizing:border-box;padding:14px;background:#16130f;border:1px solid var(--line);border-radius:6px}
+.pl-card h2{margin:6px 0;font:700 28px/1.1 "Barlow Condensed",Impact,sans-serif}
+.pl-card button{margin:0;padding:8px 10px;font:inherit;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:4px;cursor:pointer}
+#padList button{display:block;width:100%;text-align:left;border-color:transparent}
+#padList .lbl{margin:12px 0 4px 10px}
+.pl-card button.on{border-color:var(--accent);color:var(--accent)}
+#padKb .pl-card{width:min(560px,94vw)}
+#padKb output{display:block;margin:8px 0 12px;padding:8px 10px;min-height:24px;background:#0c0a08;border:1px solid var(--line);font-size:20px}
+.kb{display:grid;grid-template-columns:repeat(10,1fr);gap:6px}.kb button{padding:9px 0}
+.kb button[data-c=" "]{grid-column:span 2}
+.kb2,#padWiz .pz-menu{display:flex;gap:8px;margin-top:10px}.kb2 button,#padWiz .pz-menu button{flex:1}
+#padWiz u{display:block;height:4px;margin-top:12px;background:#2a241b;border-radius:2px;overflow:hidden}#padWiz u i{display:block;height:100%;width:0;background:var(--accent)}
+/* The hints written for keys give way to the controller's own while it is in use */
+.k-pad,body.pad .k-key{display:none}body.pad .k-pad{display:inline}
+body.pad .set-foot span,body.pad .pz-foot,body.pad .wm-help,body.pad #career .career-inner>.keys,body.pad #lessons .keys,body.pad .garage-inner>.keys{display:none}
+body.pad .set-foot{justify-content:flex-end}
 /* Touch controls (295-touch-controls.js) and the phone layout. body.touch while they are on */
 #touch{position:fixed;inset:0;z-index:4;pointer-events:none;padding:10px max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
   user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -1086,7 +1113,11 @@ const SWAY = {u: 0, v: 0, z: 0};
 const TOUCH_DEV = matchMedia('(pointer: coarse)').matches === true || (navigator.maxTouchPoints > 0 && /Android|iPhone|iPad|Mobi/.test(navigator.userAgent));
 // What the on-screen controls (295-touch-controls.js) are asking for: steering -1 to 1, the pedals 0 to 1
 const TOUCH = {st: 0, thr: 0, brk: 0, clu: 0};
-const SETTINGS = Object.assign({units: 'mph', cockpit: '3d', quality: 'full', sway: true, terrain: 'normal', renderer: 'gl', volume: 80, music: true, view: 'cockpit', tips: true, pixel: 'off', models: 'retro', engineSound: 'modeled', line: 'on', radioVol: 50, radioSt: -1, radioDj: 'on', gears: 'manual', touch: 'auto', touchSteer: 'slide', police: 'on'}, TOUCH_DEV ? {gfx: 'low', view: 'chase', gears: 'clutch'} : {},
+// A game controller (296-controller.js), up here because hints ask whether one is in use (PAD.live) from the start
+const PAD = {live: false, kind: 'xbox', key: '', id: '', gp: null, seen: {}, held: new Map(), walk: [0, 0], mode: '', root: null, rootId: '', cur: null, sign: '', signs: {}, rect: null, dir: '', reps: 0, repT: 0,
+  look: 0, t: 0, bump: 0, grinds: 0, buzzT: 0, gate: 0, gateG: null, cap: null, wiz: null, woke: false, ana: false, sending: false, clicking: false, blocked: false};
+const PAD_DEFAULTS = {padShift: 'bumpers', padSteer: 'eased', padSens: 100, padDead: 12, padLook: 100, padInvert: 'off', padRumble: 'on'};
+const SETTINGS = Object.assign({}, PAD_DEFAULTS, {units: 'mph', cockpit: '3d', quality: 'full', sway: true, terrain: 'normal', renderer: 'gl', volume: 80, music: true, view: 'cockpit', tips: true, pixel: 'off', models: 'retro', engineSound: 'modeled', line: 'on', radioVol: 50, radioSt: -1, radioDj: 'on', gears: 'manual', touch: 'auto', touchSteer: 'slide', police: 'on'}, TOUCH_DEV ? {gfx: 'low', view: 'chase', gears: 'clutch'} : {},
   (() => { try { return JSON.parse(localStorage.getItem('pt-settings')) || {}; } catch (e) { return {}; } })());
 // Are the on-screen controls (295) in use? (Up here: the very first resize asks)
 const touchOn = () => SETTINGS.touch === 'on' || (SETTINGS.touch !== 'off' && TOUCH_DEV);
@@ -22216,15 +22247,16 @@ const penalty = () => S.elapsed + S.reds * 10 + S.corners * 3 + S.crashes * 5 + 
 const TOUCH_NAMES = {throttle: 'GAS', brake: 'BRAKE', left: 'steering left', right: 'steering right', clutch: 'CLUTCH', crank: 'START', ebrake: 'E-BRAKE', up: '▲', down: '▼',
   g1: '▲', g2: '▲', g3: '▲', g4: '▲', g5: '▲', g6: '▲', g7: '▲', g8: '▲', rev: '▼', neutral: '▼', x: 'BOOST', enter: 'USE', holdThr: 'GAS', holdClu: 'CLUTCH'};
 function keyLabel(id) {
+  if (PAD.live) return padKeyLabel(id);
   if (touchOn()) return id === 'x' ? CFG.nosHp ? 'NITROUS' : CFG.thrusters ? 'THRUST' : 'ASSIST' : id === 'h' ? CFG.lowRange || CFG.partTime ? 'the range button' : CFG.rearAssist ? 'REGEN' : CFG.thrusters ? 'HOP' : 'BALL'
     : TOUCH_NAMES[id] || ({lights: 'Lights', view: 'Camera', line: 'Racing line', map: 'World map', photo: 'Photo mode', radio: 'Radio', fs: 'Full screen'})[id] + ' in the ☰ menu';
   const code = bindOf(id), def = ACTIONS.find(a => a[0] === id)[2];
   return id === 'clutch' && code === def ? 'Shift' : keyName(code);
 }
-function kt(str) { if (touchOn() && typeof str === 'string') str = str.replace(/\bBackspace\b/g, 'the ☰ menu'); return typeof str === 'string' && str.indexOf('{k:') >= 0 ? str.replace(/\{k:(\w+)\}/g, (m, id) => ACTIONS.some(a => a[0] === id) ? keyLabel(id) : m) : str; }
+function kt(str) { if (PAD.live && typeof str === 'string') str = padText(str); else if (touchOn() && typeof str === 'string') str = str.replace(/\bBackspace\b/g, 'the ☰ menu'); return typeof str === 'string' && str.indexOf('{k:') >= 0 ? str.replace(/\{k:(\w+)\}/g, (m, id) => ACTIONS.some(a => a[0] === id) ? keyLabel(id) : m) : str; }
 // The gear keys for a hint: "1–6" while they are the defaults, otherwise each one
 // Only gears 1-8 have keys (ACTIONS), so a 9- or 10-speed automatic lists those eight.
-function gearKeys(n) { if (touchOn()) return '▲ ▼'; n = Math.min(n, 8); const ks = Array.from({length: n}, (_, i) => keyLabel('g' + (i + 1))); return ks.every((k, i) => k === String(i + 1)) ? `1–${n}` : ks.join(' '); }
+function gearKeys(n) { if (PAD.live) return padStickShift() ? 'the right stick' : padName(padBindOf('down')) + ' ' + padName(padBindOf('up')); if (touchOn()) return '▲ ▼'; n = Math.min(n, 8); const ks = Array.from({length: n}, (_, i) => keyLabel('g' + (i + 1))); return ks.every((k, i) => k === String(i + 1)) ? `1–${n}` : ks.join(' '); }
 function log(text, cls = '') {
   if (!SETTINGS.tips && cls !== 'bad') return;   // tips turned off in Settings: only the warnings about damage and penalties
   const d = document.createElement('div');
@@ -24027,6 +24059,7 @@ function stall() {
 // closing speed sp, what it hit (kind) and which end of the car touched (ou), the body is dented there (143-dents.js).
 function damageBody(amount, nx, ny, sp, kind, ou) {
   if (amount <= 0 || SHOWCASE) return;
+  if (PAD.live) padBump(amount, sp);   // (a controller feels it: 296)
   if (sp > 4) amount *= 1 + (sp - 4) / 9;   // (a hard crash costs much more than a few taps: the energy in it)
   const bends = dentable(CFG.body), before = CAREER_CAR ? CAREER_CAR.body : S.shell ?? 100, now = Math.max(0, before - amount);
   if (CAREER_CAR) { CAREER_CAR.body = now; if (bends) CAREER_CAR.dentLoss = (CAREER_CAR.dentLoss || 0) + before - now; } else S.shell = now;
@@ -25292,8 +25325,8 @@ function physics(dt) {
 
   // Pedals travel at fixed speed, so the clutch bite window takes real timing to hit
   const DS = k => (SETTINGS[k] || 100) / 100;   // driver settings: pedal and steering speeds, 100% as standard
-  S.thr = approach(S.thr, thrT, dt * (thrT ? 3 : 5) * DS('thrRate'));
-  S.brake = approach(S.brake, brT, dt * (brT ? 3 : 6) * DS('brakeRate'));
+  S.thr = approach(S.thr, thrT, dt * (thrT ? 3 : 5) * (PAD.live ? 2 : 1) * DS('thrRate'));
+  S.brake = approach(S.brake, brT, dt * (brT ? 3 : 6) * (PAD.live ? 2 : 1) * DS('brakeRate'));
   // The clutch is slow and careful at pulling-away speeds, and quicker once you are moving: above 10 mph
   // (4.5 m/s) it travels about three times as fast, eased in over 2 mph so the change is not abrupt
   const cluRate = 1.2 + 2.4 * clamp((Math.abs(S.v) - 4.47) / 0.9, 0, 1);
@@ -25336,7 +25369,7 @@ function physics(dt) {
     const dirK = Math.sign(stT);
     if (dirK !== 0 && dirK === S.stDir) S.stHold = (S.stHold || 0) + dt; else { S.stHold = 0; S.stDir = dirK; }
     const unwind = dirK === 0 || dirK * S.steer < -0.005 || (TOUCH.st !== 0 && Math.abs(stT) * lockMax < Math.abs(S.steer));   // (back toward the center)
-    let rate = unwind ? STEER_UNWIND : STEER_RATE * (0.25 + 0.75 * Math.min(1, S.stHold / 0.3));
+    let rate = unwind ? STEER_UNWIND : STEER_RATE * (PAD.live && TOUCH.st ? 1 : 0.25 + 0.75 * Math.min(1, S.stHold / 0.3));
     // Drifting: while the tail is out (rear slip past about 4 degrees), a key steering toward where the front of the car
     // is going is a countersteer, and a driver's hands flick the wheel that way far quicker than they wind it into a
     // bend (STEER_COUNTER, at once, no slow start). A key is all or nothing, so holding it does not go to full lock,
@@ -38026,10 +38059,11 @@ function dmgSmall(x, W, H, sh, tire) {
   x.beginPath(); x.roundRect(W / 2 - 24, H / 2 - span * k * 0.3, 48, 5, 2.5); x.fill(); x.stroke();   // (handlebars, or shoulders)
 }
 /* ---------- overlay and flow ---------- */
+let OV_RAW = null;   // what it was written from, so its hints can follow a change of controls (padHintsRefresh, 296)
 function showOverlay(title, html, btn, onBtn) {
   if (document.pointerLockElement) document.exitPointerLock();   // (a menu: the mouse is needed)
   $('ovT').textContent = kt(title);
-  $('ovB').innerHTML = kt(html);
+  $('ovB').innerHTML = kt(html); OV_RAW = {title, html, drawn: $('ovB').innerHTML};
   $('ovBtn').textContent = btn;
   $('ovBtn').onclick = onBtn;
   $('overlay').hidden = false;
@@ -38105,7 +38139,7 @@ function showIntro() {
   $('overlay').querySelector('.lbl').textContent = MP ? 'Multiplayer' : OW ? 'Open World' : 'Test Track';
   showOverlay(CFG.name + ' on ' + mapName,
     `<p>${TT_MAP === 'drift' ? 'Free drive, with your drifts scored: sideways and fast earns points, holding or linking slides multiplies them, and the yellow zones count double. Spin, hit something or leave the pavement and that drift is lost. Pull {k:ebrake} in the way into a bend to swing the tail out, then steer into the slide and hold it on the throttle.' : 'Free drive: no clock, no laps and no penalties. Take it wherever you like.'}${S.rain ? (snowing() ? ' <b>It is snowing.</b>' : ' <b>It is raining.</b>') : ''}</p>${CFG.modNames.length ? '<p>Mods fitted: ' + CFG.modNames.join(', ') + '.</p>' : ''}
-     <p class="keys">{k:throttle} / ↑ throttle · {k:brake} / ↓ brake · {k:left} {k:right} / ← → steer · {k:clutch} or C hold clutch · {k:holdThr} tap to hold the throttle, tap again to release, hold to ease off · {k:holdClu} same for the clutch · ${gearKeys(Object.keys(CFG.ratios).length - 1)} gears, {k:down} {k:up} shift down / up, {k:rev} reverse, {k:neutral} neutral · {k:ebrake} e-brake · {k:crank} or Enter crank${CFG.nosHp ? ' · {k:x} nitrous' : ''}${CFG.thrusters ? ' · {k:x} air thrusters · {k:h} hop (hold to fly)' : ''}${CFG.rearAssist ? ' · {k:x} rear motor · {k:h} regen mode' : ''}${OW ? ' · {k:map} world map' : ''} · Esc or Backspace pause · {k:fs} full screen · {k:view} tap to change camera (cockpit, bumper, chase), hold to switch the trackside camera on or off</p>`,
+     <p class="keys k-pad">${padKeysLine()}</p><p class="keys k-key">{k:throttle} / ↑ throttle · {k:brake} / ↓ brake · {k:left} {k:right} / ← → steer · {k:clutch} or C hold clutch · {k:holdThr} tap to hold the throttle, tap again to release, hold to ease off · {k:holdClu} same for the clutch · ${gearKeys(Object.keys(CFG.ratios).length - 1)} gears, {k:down} {k:up} shift down / up, {k:rev} reverse, {k:neutral} neutral · {k:ebrake} e-brake · {k:crank} or Enter crank${CFG.nosHp ? ' · {k:x} nitrous' : ''}${CFG.thrusters ? ' · {k:x} air thrusters · {k:h} hop (hold to fly)' : ''}${CFG.rearAssist ? ' · {k:x} rear motor · {k:h} regen mode' : ''}${OW ? ' · {k:map} world map' : ''} · Esc or Backspace pause · {k:fs} full screen · {k:view} tap to change camera (cockpit, bumper, chase), hold to switch the trackside camera on or off</p>`,
     'Begin', () => { $('overlay').hidden = true; log(CFG.horse && CFG.horse.biped ? 'Press {k:crank} to get Boom ready, then D ({k:g1}) and {k:throttle} to run.' : CFG.horse ? 'Press {k:crank} to gather the reins, then D ({k:g1}) and {k:throttle} to go.' : CFG.electric ? 'Press {k:crank} to switch it on, then D ({k:g1}) and go.' : footOn() ? `{k:crank} to start it, then ${boxOn() ? '{k:throttle} to go' : '{k:up} for first gear and {k:throttle} to go'}.` : 'Clutch in, then {k:crank} to crank.', 'warn'); if (CFG.thrusters) log('Compressed air: hold {k:x} for the thrusters, tap {k:h} to hop, hold {k:h} to fly ({k:left} and {k:right} steer). The AIR gauge refills by itself.', 'ok'); if (CFG.nosHp) log(`Nitrous fitted: hold {k:x} at full throttle above ${Math.round(nosArm() / 100) * 100} rpm.`, 'ok'); });
 }
 function showFinish() {
@@ -38422,7 +38456,7 @@ const SET_TABS = [
   {id: 'data', name: 'Save data', groups: []}
 ];
 const SET_ROW = {};   // each row by its key
-for (const T of SET_TABS) for (const [, rows] of T.groups) for (const r of rows || []) SET_ROW[r.key] = r;
+for (const T of SET_TABS) for (const [, rows] of T.groups) for (const r of Array.isArray(rows) ? rows : []) SET_ROW[r.key] = r;
 function settingValue(key) {
   if (key === 'cockpit') return SETTINGS.cockpit === '2d' ? '2d' : '3d-' + SETTINGS.quality;
   if (key === 'sway' || key === 'music' || key === 'tips') return SETTINGS[key] ? 'on' : 'off';
@@ -38547,11 +38581,11 @@ function dataGroups() {
 }
 function renderSettings() {
   // The rows are written afresh, so the button that had the keyboard's focus gets it back
-  const was = document.activeElement, at = was && was.closest('#settings') && ['set', 'bind', 'save', 'reset', 'tab'].find(k => was.dataset[k]);
+  const was = document.activeElement, at = was && was.closest('#settings') && ['set', 'bind', 'save', 'reset', 'tab', 'padbind', 'pad'].find(k => was.dataset[k]);
   const sel = at && `[data-${at}="${was.dataset[at]}"]`, T = SET_TABS.find(x => x.id === SET_TAB);
   $('setNav').innerHTML = SET_TABS.map(x => `<button type="button" data-tab="${x.id}" aria-pressed="${x === T}"${x === T ? ' class="on"' : ''}>${x.name}</button>`).join('');
   $('setRows').innerHTML = T.id === 'data' ? dataGroups() : T.groups.map(([name, rows, reset]) =>
-    setGroup(name, rows ? rows.map(settingRow).join('') : bindGroups(), reset ? setButton(`data-bind="reset-${reset}"`, 'Reset') : '')).join('') +
+    setGroup(name, typeof rows === 'function' ? rows() : rows ? rows.map(settingRow).join('') : bindGroups(), reset ? setButton(`data-bind="reset-${reset}"`, 'Reset') : '')).join('') +
     (T.id === 'radio' ? radioGroups() : '');
   if (sel) { const b = $('settings').querySelector(sel); if (b) b.focus({preventScroll: true}); }
 }
@@ -38579,9 +38613,9 @@ const gfxLabel = () => { $('gfxBtn').textContent = 'Graphics: ' + (LOWG() ? 'Low
 $('gfxBtn').addEventListener('click', () => { setGraphics(LOWG() ? 'full' : 'low'); if (!$('settings').hidden) renderSettings(); });
 gfxLabel();
 function openSettings() { renderSettings(); $('settings').hidden = false; $('setRows').scrollTop = 0; }
-function closeSettings() { $('settings').hidden = true; SET_RESET = false; SET_CAPTURE = null; SET_IMPORT = null; refreshKeyTexts(); }
+function closeSettings() { $('settings').hidden = true; SET_RESET = false; SET_CAPTURE = null; SET_IMPORT = null; PAD.cap = null; refreshKeyTexts(); }
 // Labels and card texts already on the page that name keys, brought up to date with the controls
-function refreshKeyTexts() {
+function refreshKeyTexts(light) {
   document.querySelectorAll('.k-fs').forEach(x => { x.textContent = keyLabel('fs'); });
   document.querySelectorAll('.k-x').forEach(x => { x.textContent = keyLabel('x'); });
   if (touchOn()) $('fsBtn').textContent = 'Full screen';
@@ -38589,7 +38623,7 @@ function refreshKeyTexts() {
   for (const [id, car] of Object.entries(CARS)) { const ul = $('spec-' + id); if (ul) ul.innerHTML = car.specs.map(s => `<li>${kt(s)}</li>`).join(''); }
   document.querySelectorAll('#garage .car-card').forEach(card => { const b = card.querySelector('.car-blurb'), C = CARS[(card.querySelector('[data-car]') || {}).dataset?.car]; if (b && C && C.blurb) b.textContent = kt(C.blurb); });
   // (the mods panels only while the garage is up: showGarage builds them every time it opens, so at load they wait)
-  if (typeof buildModLists === 'function' && !$('garage').hidden) buildModLists();
+  if (!light && typeof buildModLists === 'function' && !$('garage').hidden) buildModLists();   // (light: only which controls are in use has changed)
 }
 $('setBtn').addEventListener('click', openSettings);
 // "Download the game" on the title screen, wherever the game is on a website: the whole game as one HTML file.
@@ -38640,7 +38674,7 @@ $('settings').addEventListener('click', e => {
   }
   const bd = e.target.closest('[data-bind]');
   if (bd) {
-    const id = bd.dataset.bind;
+    const id = bd.dataset.bind; if (id === 'reset-pad') return;   // (the controller's own: 298)
     if (id === 'reset-keys') { SETTINGS.binds = {}; KEYMAP = null; saveSettings(); SET_CAPTURE = null; }
     else if (id === 'reset-speeds') { for (const k of ['thrRate', 'brakeRate', 'clutchRate', 'steerRate']) SETTINGS[k] = 100; saveSettings(); }
     else SET_CAPTURE = SET_CAPTURE === id ? null : id;
@@ -38773,6 +38807,7 @@ const pauseRun = () => (RACE !== null || EVT !== null) && S.started;   // someth
 const pauseAgain = () => !MP && (LESSON !== null || (!CAREER_CAR && !SM3.on && RACE === null && (EVT === null || EVT === -1)));
 // The keys worth knowing in this drive, by what the car has
 function pauseKeys() {
+  if (PAD.live) return padPauseKeys();
   if (WK.on) return [['W A S D', 'Walk'], ['Shift', 'Run'], ['Mouse', 'Look (click first)'], ['E', 'Get in, go inside'], ['{k:map}', 'World map']];
   const hand = !CFG.auto && !CFG.electric && !CFG.cvt, n = Object.keys(CFG.ratios).filter(g => g > 0).length, h = CFG.horse;
   return [['{k:throttle} {k:brake}', h ? 'Go, slow down' : 'Throttle, brake'], ['{k:left} {k:right}', 'Steer'],
@@ -38964,6 +38999,7 @@ function touchApply() {
 }
 // What the controls should be showing now
 function tcMode() {
+  if (PAD.live) return 'off';   // (a controller in use: the buttons on the screen wait for a finger)
   if (INTRO) return 'intro';
   if (MAP_KIND === 'world' && WORLD && WORLD.big && !GW.on) return 'off';   // (the big map: a tap closes it)
   if (!$('settings').hidden || !$('overlay').hidden || !$('pause').hidden || !$('s3pc').hidden || !$('career').hidden) return 'off';
@@ -39059,6 +39095,724 @@ document.addEventListener('visibilitychange', () => {
   for (const c of [AU && AU.c, MUS]) if (c) (document.hidden ? c.suspend() : c.resume()).catch(() => {});
 });
 addEventListener('orientationchange', () => { setTimeout(resize, 120); setTimeout(resize, 500); });
+/* ---------- game controllers ---------- */
+// A gamepad, through the browser's Gamepad API. The sticks and triggers are analog and go in where the touch controls do
+// (TOUCH, read by physics); every button presses the key its action is on (padKey), so it runs through the same handlers
+// as a keyboard. Menus are in 297, the settings tab in 298. PAD itself is declared in 010, as kt() asks for it early.
+// PAD.live: the controller was the last thing used. Only then does it steer, or change what the hints say. Any key or
+// click ends it, and a clear press or push of a stick starts it again, so a controller lying on the desk (or one whose stick
+// has drifted) never gets in a keyboard's way.
+const PAD_N = 17;   // the standard layout: A B X Y LB RB LT RT View Menu L3 R3, the D-pad (up, down, left, right), the logo button
+// What each button does in a drive: [action, name, its standard button, where it counts (a button can do one thing in each)]
+const PAD_ACTS = [['throttle', 'Gas', 7], ['brake', 'Brake', 6], ['up', 'Shift up', 5], ['down', 'Shift down', 4], ['clutch', 'Clutch (hold)', 2], ['ebrake', 'E-brake', 0],
+  ['x', 'Nitrous, thrusters, assist motor', 1], ['enter', 'Get out, go inside (story, stopped)', 1, 'story'], ['view', 'Change camera (hold: trackside)', 3], ['map', 'World map', 8], ['pause', 'Pause', 9],
+  ['lights', 'Headlights', 12], ['crank', 'Start or stop the engine', 13], ['radio', 'Radio (hold: off)', 14], ['h', 'Special ability', 15],
+  ['horn', 'Horn', 10], ['line', 'Racing line', 11], ['neutral', 'Neutral', -1], ['rev', 'Reverse', -1], ['photo', 'Photo mode', -1]]
+  .filter(a => a[0] === 'pause' || ACTIONS.some(b => b[0] === a[0]));   // (the horn waits for one to be in the game)
+const padAct = id => PAD_ACTS.find(a => a[0] === id);
+const padBindOf = id => { const b = (SETTINGS.padBinds || {})[id], a = padAct(id); return Number.isInteger(b) ? b : a ? a[2] : -1; };
+const PAD_LABELS = {
+  xbox: ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menu', 'L3', 'R3', 'D-pad ↑', 'D-pad ↓', 'D-pad ←', 'D-pad →', 'Guide'],
+  ps: ['✕', '○', '□', '△', 'L1', 'R1', 'L2', 'R2', 'Create', 'Options', 'L3', 'R3', 'D-pad ↑', 'D-pad ↓', 'D-pad ←', 'D-pad →', 'PS'],
+  nin: ['B', 'A', 'Y', 'X', 'L', 'R', 'ZL', 'ZR', '−', '+', 'L3', 'R3', 'D-pad ↑', 'D-pad ↓', 'D-pad ←', 'D-pad →', 'Home']};
+const padKindOf = id => /054c|playstation|dualshock|dualsense|^wireless controller/i.test(id) ? 'ps' : /057e|nintendo|joy-?con|^pro controller/i.test(id) ? 'nin' : 'xbox';
+const padName = b => b < 0 ? 'Not set' : PAD_LABELS[PAD.kind][b] || 'Button ' + b;
+
+// ---- What the hints call things while the controller is in use
+// The right stick as a gear lever (Settings): only for a real H gate. The bumpers are then the clutch and the e-brake
+const padStickShift = () => SETTINGS.padShift === 'stick' && !!CFG.gate && !CFG.gate.labels && !CFG.auto && !CFG.electric && !CFG.cvt && !CFG.sequential && !CFG.horse && !boxOn();
+function padKeyLabel(id) {
+  const H = padStickShift(), n = k => padName(padBindOf(k));
+  if (H && (id === 'rev' || /^g\d$/.test(id))) return 'the right stick';
+  if (H && id === 'neutral') return 'R3';
+  if (H && id === 'clutch') return n('down');
+  if (H && id === 'ebrake') return n('up');
+  if (H && (id === 'up' || id === 'down')) return 'the right stick';
+  if (id === 'left') return 'the left stick ←'; if (id === 'right') return 'the left stick →';
+  if (id === 'holdThr') return n('throttle'); if (id === 'holdClu') return n('clutch');
+  if (/^g\d$/.test(id)) return n('up');
+  if ((id === 'rev' || id === 'neutral') && padBindOf(id) < 0) return n('down');
+  if (!padAct(id) || padBindOf(id) < 0) return id === 'photo' || id === 'map' ? `${n('pause')} (then ${id === 'map' ? 'World map' : 'Photo mode'})` : keyName(bindOf(id));
+  return n(id);
+}
+// The keys a text names outright (Esc, Backspace, W A S D)
+const padText = t => PAD.live ? t.replace(/Esc or Backspace/g, padName(padBindOf('pause'))).replace(/Esc or `/g, padName(1)).replace(/\bBackspace\b/g, padName(padBindOf('pause'))) : t;
+// In a room or on foot: the letters of its readouts ("E: drive it out   R: work on it", "Hold E")
+const PAD_ROOM = {E: 0, R: 2, C: 3, X: 5};
+const padRoom = t => PAD.live && typeof t === 'string' ? padText(t).replace(/(^|\s)([ECXR]): /g, (m, s, k) => s + padName(PAD_ROOM[k]) + ': ').replace(/\b(press|hold) ([ECXR])\b/gi, (m, w, k) => w + ' ' + padName(PAD_ROOM[k]))
+  .replace(/Esc: save/, padName(9) + ': save') : t;
+function padHelp(html) {   // the line along the bottom of a room
+  if (!PAD.live) return html;
+  const home = /save and quit/.test(html), q = html.replace(/<b>WASD<\/b> walk/, '<b>Left stick</b> walk').replace(/ · <b>Shift<\/b> run/, '').replace(/<b>click<\/b>, then the mouse( or arrows)? to look/, `<b>right stick</b> look · <b>${padName(7)}</b> run`);
+  return q.replace(/<b>([ECXR])<\/b>/g, (m, k) => `<b>${padName(PAD_ROOM[k])}</b>`).replace(/<b>Esc<\/b>/g, `<b>${padName(home ? 9 : 1)}</b>`);
+}
+// The controls at the start of a drive (showIntro, 260)
+function padKeysLine() {
+  const H = padStickShift(), k = id => `<b>${padKeyLabel(id)}</b>`;
+  return `${k('throttle')} gas · ${k('brake')} brake · <b>left stick</b> steer · ${H ? '<b>right stick</b> gear lever, <b>R3</b> neutral' : `${k('down')} ${k('up')} shift down / up · <b>right stick</b> look`} · ${k('clutch')} clutch · ${k('ebrake')} e-brake · ${k('crank')} start the engine`
+    + `${CFG.nosHp ? ` · ${k('x')} nitrous` : ''}${CFG.thrusters ? ` · ${k('x')} air thrusters · ${k('h')} hop (hold to fly)` : ''}${CFG.rearAssist ? ` · ${k('x')} rear motor · ${k('h')} regen mode` : ''}${CFG.partTime || CFG.lowRange ? ` · ${k('h')} low range` : ''}`
+    + `${OW ? ` · ${k('map')} world map` : ''} · ${k('lights')} headlights · ${k('radio')} radio · ${k('view')} camera, hold for trackside · ${k('pause')} pause`;
+}
+// ...and on the pause screen (pauseKeys, 292)
+function padPauseKeys() {
+  const n = id => padKeyLabel(id), h = CFG.horse;
+  if (WK.on) return [['Left stick', 'Walk'], [padName(7), 'Run (hold)'], ['Right stick', 'Look'], [padName(0), 'Get in, go inside'], [padName(8), 'World map']];
+  const H = padStickShift(), hand = !CFG.auto && !CFG.electric && !CFG.cvt;
+  return [[`${n('throttle')} ${n('brake')}`, h ? 'Go, slow down' : 'Gas, brake'], ['Left stick', 'Steer'], hand && !CFG.autoClutch && !footOn() && [n('clutch'), 'Clutch'],
+    H ? ['Right stick', 'Gear lever'] : [`${n('down')} ${n('up')}`, 'Shift down, up'], H ? ['R3', 'Neutral'] : ['Right stick', 'Look around'], [n('crank'), h ? 'Get ready' : 'Start or stop'], [n('ebrake'), 'E-brake'],
+    !h && !CFG.noLights && [n('lights'), 'Headlights'], (CFG.nosHp || CFG.thrusters || CFG.rearAssist) && [n('x'), CFG.nosHp ? 'Nitrous (hold)' : CFG.thrusters ? 'Thrusters (hold)' : 'Assist motor (hold)'],
+    (CFG.partTime || CFG.lowRange || CFG.rearAssist || CFG.thrusters || h && h.biped) && [n('h'), CFG.partTime ? '2H, 4H, 4L' : CFG.lowRange ? 'Low range' : CFG.rearAssist ? 'Regen mode' : CFG.thrusters ? 'Hop (hold: fly)' : 'Ball (hold)'],
+    [n('view'), 'Camera (hold: trackside)'], [n('radio'), 'Radio (hold: off)'], MAP_KIND === 'world' && [n('map'), 'World map'], SM3.on && EVT === null && [n('enter'), 'Get out, go inside (stopped)']].filter(Boolean);
+}
+
+// ---- Reading it
+// Some pages may not use controllers at all (a frame without permission throws): then PAD.blocked, and nothing else changes
+function padList() {
+  if (PAD.blocked || !navigator.getGamepads) return [];
+  try { return [...(navigator.getGamepads() || [])].filter(g => g && g.connected !== false && g.buttons && g.axes); }
+  catch (e) { PAD.blocked = true; return []; }
+}
+// (a trigger counts as pressed long before its end, so its value is what matters; some buttons only say pressed)
+const padVal = b => b.value || (b.pressed ? 1 : 0);
+// One raw input by its code: 'b3' a button, 'a2+' half an axis, 'a5:-1:1' an axis from its rest to its end (a trigger, or one
+// direction of a D-pad that is an axis)
+function padRaw(g, c) {
+  if (c[0] === 'b') { const b = g.buttons[+c.slice(1)]; return b ? padVal(b) : 0; }
+  const [ax, from, to] = c.slice(1).split(':').map(Number), v = g.axes[ax] || 0;
+  if (Math.abs(from) > 1.05) return Math.abs(v - to) < 0.1 ? 1 : 0;   // (a D-pad that rests outside the range: each direction its own value)
+  return clamp((v - from) / ((to - from) || 1), 0, 1);
+}
+// The controller as the standard layout: 17 buttons 0 to 1, and the sticks (left x, left y, right x, right y; down is +)
+function padRead(g, M) {
+  const map = (SETTINGS.padMaps || {})[g.id], v = new Array(PAD_N).fill(0);
+  if (map) {
+    for (let i = 0; i < PAD_N; i++) if (map.b[i]) v[i] = padRaw(g, map.b[i]);
+    return {v, ax: [0, 1, 2, 3].map(i => { const a = map.a[i]; return a ? clamp((g.axes[a[0]] || 0) * a[1], -1, 1) : 0; })};
+  }
+  for (let i = 0; i < PAD_N; i++) if (g.buttons[i]) v[i] = padRaw(g, 'b' + i);
+  if (g.mapping !== 'standard' && g.axes.length > 9) {   // the usual odd D-pad: one axis, eight values round the clock, resting outside them
+    const a = g.axes[9]; if (Math.abs(a) > 1.05) M.hat = true;
+    else if (M.hat) { const k = Math.round((a + 1) * 3.5); if (k === 7 || k <= 1) v[12] = 1; if (k >= 1 && k <= 3) v[15] = 1; if (k >= 3 && k <= 5) v[13] = 1; if (k >= 5) v[14] = 1; }
+  }
+  // (of an unknown one, an axis that rested at its end when first seen is a trigger, not a stick held over)
+  if (!M.a0) M.a0 = [...g.axes];
+  return {v, ax: [0, 1, 2, 3].map(i => g.mapping !== 'standard' && Math.abs(M.a0[i] || 0) > 0.9 ? 0 : clamp(g.axes[i] || 0, -1, 1))};
+}
+// A stick past its dead zone, 0 to 1 over the rest of its travel
+function padDead(x) { const d = clamp((SETTINGS.padDead ?? 12) / 100, 0.02, 0.6), a = Math.abs(x); return a <= d ? 0 : Math.sign(x) * Math.min(1, (a - d) / (0.96 - d)); }
+function padStick(x, y) {   // both ways at once, by how far it is pushed (so a diagonal does not stick to an axis)
+  const r = Math.hypot(x, y), k = padDead(r); return r > 0 && k > 0 ? [x / r * k, y / r * k] : [0, 0];
+}
+
+// ---- Keys for its buttons
+const padCode = k => k[0] === '=' ? k.slice(1) : bindOf(k);
+function padKey(k, down) {
+  PAD.sending = true;
+  try { document.body.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', {code: padCode(k), key: '', bubbles: true, cancelable: true})); } finally { PAD.sending = false; }
+}
+const padTap = k => { padKey(k, true); padKey(k, false); };
+const padHold = (b, k) => { padKey(k, true); PAD.held.set(b, k); };
+function padRelease() {
+  for (const k of PAD.held.values()) padKey(k, false);
+  PAD.held.clear(); PAD.walk[0] = PAD.walk[1] = 0; PAD.gate = 0;
+  if (PAD.ana) { TOUCH.st = TOUCH.thr = TOUCH.brk = TOUCH.clu = 0; PAD.ana = false; }
+}
+function padSetLive(on) {
+  if (PAD.live === on) return;
+  if (!on) { padRelease(); for (const M of Object.values(PAD.seen)) M.rest = M.last ? M.last.slice() : null; }
+  PAD.live = on; document.body.classList.toggle('pad', on);
+  padHintsRefresh();
+}
+// The hints already on the screen, written again when the last thing used changes
+function padHintsRefresh() {
+  try {
+    refreshKeyTexts(true);
+    if (pauseUp() && !PAUSE.ask) { const bs = [...$('pause').querySelectorAll('button')], i = bs.indexOf(document.activeElement); showPause(); const b = $('pause').querySelectorAll('button')[Math.max(0, i)]; if (b) b.focus({preventScroll: true}); }
+    if (!$('settings').hidden) renderSettings();
+    if (!$('overlay').hidden && OV_RAW && $('ovB').innerHTML === OV_RAW.drawn) { $('ovT').textContent = kt(OV_RAW.title); $('ovB').innerHTML = kt(OV_RAW.html); OV_RAW.drawn = $('ovB').innerHTML; }
+    if (GW.on && GW.spec) $('gwHelp').innerHTML = padHelp(GW.spec.help || GW_HELP);
+    if (WM.open) WM.el.querySelector('.wm-help').textContent = wmHelpText();
+    if (STUDIO && STUDIO.kind === 'photo' && !$('studioUi').hidden) photoPanel();
+  } catch (e) { console.error('controller hints:', e); }
+}
+// A short message over everything, menus too
+function padSay(text, ms = 4200) {
+  let el = $('padMsg'); if (!el) { el = document.createElement('div'); el.id = 'padMsg'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+  el.textContent = text; el.classList.add('on'); clearTimeout(PAD.msgT); PAD.msgT = setTimeout(() => el.classList.remove('on'), ms);
+}
+// The keyboard or the mouse: the game is theirs again (first in line, before the rooms and the map take their keys)
+addEventListener('keydown', () => { if (!PAD.sending && !PAD.clicking) padSetLive(false); }, true);
+addEventListener('pointerdown', () => { if (!PAD.clicking) padSetLive(false); }, true);
+for (const t of ['pointerup', 'keydown']) addEventListener(t, e => { if (e.isTrusted) for (const c of [AU && AU.c, MUS]) if (c && c.state === 'suspended') c.resume().catch(() => {}); }, true);
+addEventListener('gamepadconnected', () => { PAD.look = 0; }); addEventListener('gamepaddisconnected', () => { PAD.look = 0; });
+
+// ---- Every frame (from frame, 300)
+function padFrame(now) {
+  if (PAD.blocked) return;
+  try { padStep(now, clamp((now - PAD.t) / 1000, 0, 0.05)); }
+  catch (e) { if (!PAD.err) { PAD.err = true; console.error('controller error (the game carries on):', e); } }
+  PAD.t = now;
+}
+function padStep(now, dt) {
+  if (!Object.keys(PAD.seen).length && now < PAD.look) return;   // (none here: a look twice a second)
+  const L = padList(); PAD.look = now + 500;
+  let cur = null;
+  for (const g of L) {
+    const key = g.index + '|' + g.id; let M = PAD.seen[key];
+    if (!M) { M = PAD.seen[key] = {rest: null, last: null, was: new Array(PAD_N).fill(false), here: false}; }
+    if (!M.here) {
+      M.here = true; const odd = g.mapping !== 'standard' && !(SETTINGS.padMaps || {})[g.id];
+      if (!PAD.live) PAD.kind = padKindOf(g.id);
+      padSay(odd ? 'Controller connected. Its layout is unknown: if the buttons are wrong, set it up in Settings, Controller.' : `Controller connected. Its buttons are in Settings, Controller.${gearAid() === 'manual' ? ' An auto clutch is in there too.' : ''}`, 5500);
+    }
+    if (key === PAD.key) cur = g;
+    const R = padRead(g, M); M.R = R; const all = [...R.v, ...R.ax];
+    if (!M.rest) M.rest = all.slice();
+    // A clear press or push, away from where that control has been resting, makes it the one in use
+    let woke = false;
+    if (!PAD.live || key !== PAD.key) {
+      woke = all.some((v, i) => Math.abs(v) > 0.5 && Math.abs(v - M.rest[i]) > 0.5 && !(M.last && Math.abs(M.last[i]) > 0.5 && Math.abs(M.last[i] - M.rest[i]) > 0.5));
+      for (let i = 0; i < all.length; i++) M.rest[i] += (all[i] - M.rest[i]) * 0.02;
+    }
+    if (woke) M.was = M.was.map((q, i) => !!M.last && M.last[i] > 0.5);   // (only what was pressed just now counts as a press)
+    M.last = all;
+    if (woke && !PAD.wiz) {
+      if (PAD.key !== key) padRelease();
+      PAD.key = key; PAD.id = g.id; PAD.kind = padKindOf(g.id); PAD.woke = !PAD.live; cur = g;
+      if (PAD.live) padHintsRefresh(); else padSetLive(true);
+      padSound(now);
+    }
+  }
+  for (const k in PAD.seen) if (!L.some(g => g.index + '|' + g.id === k)) {   // unplugged, or out of battery
+    const was = PAD.seen[k].here; delete PAD.seen[k];
+    if (was && k === PAD.key) { PAD.key = ''; padGone(); }
+  }
+  PAD.gp = cur;
+  if (PAD.wiz) { padWizStep(L, dt); return; }
+  if (!cur || !PAD.live) return;
+  const M = PAD.seen[PAD.key], v = M.R.v, ax = M.R.ax, down = [], up = [];
+  for (let i = 0; i < PAD_N; i++) { const on = M.was[i] ? v[i] > 0.35 : v[i] > 0.5; if (on !== M.was[i]) (on ? down : up).push(i); M.was[i] = on; }
+  for (const b of up) if (PAD.held.has(b)) { const k = PAD.held.get(b); PAD.held.delete(b); padKey(k, false); }
+  if (PAD.cap && down.length) { padCaptured(down[0]); return; }
+  const mode = padMode();
+  if (mode !== PAD.mode) { padRelease(); padMenuLeave(mode); PAD.mode = mode; }
+  if (mode === 'drive') padDrive(v, ax, down, dt);
+  else if (mode === 'walk' || mode === 'room') padWalkStep(mode, v, ax, down, dt);
+  else if (mode === 'intro') { if (down.includes(0)) padTap('=Space'); else if (down.includes(9)) padTap('=Escape'); }
+  else if (mode === 'replay') { if (down.includes(1) || down.includes(9)) padTap('=Escape'); }
+  else if (mode === 'over') { if (down.includes(0) || down.includes(1) || down.includes(9)) padTap('=Backspace'); }
+  else padMenuStep(mode, v, ax, down, dt);
+  PAD.woke = false;
+  padRumbleStep(now, mode);
+}
+// What is on the screen decides what the buttons do
+function padMode() {
+  if (INTRO) return 'intro';
+  const root = PAD.root = padRoot();
+  if (root) return root.id === 'wmap' ? 'map' : root.id === 'studioUi' ? 'photo' : 'menu';
+  if (STUDIO) return STUDIO.kind === 'photo' ? 'photo' : STUDIO.kind === 'replay' ? 'replay' : 'over';
+  if (GW.on) return 'room';
+  if (WK.on) return 'walk';
+  return S.finished ? 'over' : 'drive';
+}
+function padGone() {
+  const driving = PAD.live && canPause() && $('overlay').hidden;
+  padSetLive(false); padRelease(); PAD.mode = ''; padMenuLeave('');
+  padSay(driving && !MP ? 'Controller disconnected. The game is paused.' : 'Controller disconnected.');
+  if (driving && !MP) showPause();   // (never online: the others drive on, and so does the car)
+}
+// Browsers only start sound after a key or a click on the page: said once, if it is still waiting
+function padSound(now) {
+  if (PAD.sound) return; PAD.sound = true;
+  setTimeout(() => { if (PAD.live && [AU && AU.c, MUS].some(c => c && c.state === 'suspended')) padSay('No sound yet? Click the page or press any key once: the browser waits for that.', 7000); }, 2500);
+}
+
+// ---- Driving
+// The left stick: fine near the middle (padSens moves the curve, never the full lock at the end). At speed all of the stick's
+// travel covers only the angles the tires can use, since a small slip of the thumb would otherwise throw the car off; a
+// slide gives the whole lock back at once, to catch it. Settings can turn that off
+function padSteer(x) {
+  const a = padDead(x); if (!a) return 0;
+  let s = Math.sign(a) * Math.pow(Math.abs(a), 1.6 * Math.pow(100 / clamp(SETTINGS.padSens ?? 100, 50, 200), 0.8));
+  const v = Math.abs(S.v);
+  if (SETTINGS.padSteer !== 'full' && !CFG.trikeTips && !CFG.horse && !S.tip && v > 4) {
+    const slide = clamp((Math.abs(Math.atan2(S.vy - CFG.b * S.r, v)) - 0.05) / 0.05, 0, 1);
+    const most = clamp((CFG.wb * 9.81 * CFG.muR * 1.05 / (v * v) + (onDirt() ? 0.27 : 0.17)) / 0.5, 0.3, 1);
+    s *= most + (1 - most) * slide;
+  }
+  return s;
+}
+const padTrig = v => clamp((v - 0.05) / 0.92, 0, 1);
+// The action a button stands for right now
+function padActFor(b) {
+  if (padStickShift()) {
+    if (b === 11) return 'neutral';
+    if (b === padBindOf('down')) return 'clutch';
+    if (b === padBindOf('up')) return 'ebrake';
+  }
+  if (b === padBindOf('enter') && SM3.on && EVT === null && CAREER_CAR && Math.abs(S.v) < 1.5) return 'enter';
+  const a = PAD_ACTS.find(q => q[3] !== 'story' && padBindOf(q[0]) === b);
+  return a ? a[0] : null;
+}
+function padDrive(v, ax, down, dt) {
+  PAD.ana = true;
+  if (PAUSED) { TOUCH.st = TOUCH.thr = TOUCH.brk = 0; if (down.includes(1) || down.includes(9)) padTap('=Escape'); return; }
+  const at = id => { const b = padBindOf(id); return b < 0 ? 0 : padTrig(v[b]); };
+  TOUCH.st = padSteer(ax[0]); TOUCH.thr = at('throttle'); TOUCH.brk = at('brake');
+  if (TOUCH.thr > 0.05) THR_HOLD = null;
+  for (const b of down) {
+    const a = padActFor(b);
+    if (a === 'pause') { padTap('=Escape'); return; }
+    if (a && a !== 'throttle' && a !== 'brake') padHold(b, a);
+  }
+  if (padStickShift()) padGate(ax[2], ax[3], dt); else padLook(ax[2], ax[3], dt);
+}
+// The right stick turns your head, and lets it go back
+function padLook(x, y, dt) {
+  if (!lookDriving() || !lookOk()) return;
+  const [a, b] = padStick(x, y), k = 1 - Math.exp(-dt / 0.09);
+  if (!a && !b) { if (PAD.looking) { LOOK.idle = 1.01; PAD.looking = false; } return; }
+  PAD.looking = true; LOOK.idle = 0;
+  const lim = VIEW === 'cockpit' ? 2.2 : Math.PI, up = SETTINGS.padInvert === 'on' ? b : -b;
+  LOOK.yaw += (a * lim - LOOK.yaw) * k; LOOK.pitch += (clamp(up * 0.5, -0.5, 0.45) - LOOK.pitch) * k;
+}
+// The right stick as the lever: a push toward a gear's place in the gate selects it, and the lever stays there when the
+// stick springs back. The place has to hold still a moment, so a flick across the gate does not catch the gear beside it
+function padGate(x, y, dt) {
+  const r = Math.hypot(x, y), G = CFG.gate.slots;
+  if (r < 0.4) { PAD.gate = 0; PAD.gateG = null; return; }
+  if (PAD.gate < 0 || r < 0.65 || Math.abs(y) < 0.4) return;
+  const cols = [...new Set(Object.keys(G).filter(g => g !== '0').map(g => G[g][0]))].sort((a, b) => a - b), ys = Object.values(G).map(p => p[1]), mid = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const col = cols[Math.round(clamp((x / 0.68 + 1) / 2, 0, 1) * (cols.length - 1))];
+  const g = Object.keys(G).find(k => k !== '0' && G[k][0] === col && (G[k][1] < mid) === (y < 0));
+  if (g === undefined || g !== PAD.gateG) { PAD.gateG = g === undefined ? null : g; PAD.gate = 0; return; }
+  PAD.gate += dt;
+  if (PAD.gate > 0.045) { PAD.gate = -1; padTap(g === '-1' ? 'rev' : 'g' + g); }
+}
+
+// ---- On foot, outside and in the rooms
+// The steps are analog (padPace, asked by wkStep and gwMove); looking turns the head directly
+function padPace(fwd, side) {
+  const w = PAD.walk; if (!w[0] && !w[1]) return [fwd, side, 1];
+  return [-w[1], w[0], Math.min(1, Math.hypot(w[0], w[1]))];
+}
+function padWalkStep(mode, v, ax, down, dt) {
+  if (PAUSED) { PAD.walk[0] = PAD.walk[1] = 0; return; }
+  [PAD.walk[0], PAD.walk[1]] = padStick(ax[0], ax[1]);
+  const [a, b] = padStick(ax[2], ax[3]), k = (SETTINGS.padLook ?? 100) / 100 * dt, sq = q => q * (0.35 + 0.65 * Math.abs(q)), W = mode === 'room' ? GW : WK, lim = mode === 'room' ? 0.62 : 0.7;
+  W.yaw += sq(a) * 2.7 * k; W.pitch = clamp(W.pitch + sq(b) * (SETTINGS.padInvert === 'on' ? 1 : -1) * 1.7 * k, -lim, lim);
+  for (const q of down) {
+    if (q === 0) padHold(q, '=KeyE');
+    else if (q === 7 || q === 10) padHold(q, '=ShiftLeft');
+    else if (q === 9) { padTap('=Escape'); return; }
+    else if (mode === 'room') {
+      if (q === 2) padHold(q, '=KeyR'); else if (q === 3) padHold(q, '=KeyC'); else if (q === 5) padHold(q, '=KeyX');
+      else if (q === 1) { if (/save and quit/.test((GW.spec && GW.spec.help) || '')) { GW.msg = `${padName(9)} saves and quits. The door is the way out.`; GW.msgT = 3; } else { padTap('=Escape'); return; } }
+    } else if (q === 8) { padTap('map'); return; }
+    else if (q === 2) padHold(q, '=KeyE');
+  }
+}
+
+// ---- Rumble: subtle, and never where the browser or the controller has none
+function padBuzz(strong, weak, ms) {
+  if (SETTINGS.padRumble === 'off' || !PAD.live || !PAD.gp) return;
+  try {
+    const g = PAD.gp, m = g.vibrationActuator, h = g.hapticActuators && g.hapticActuators[0];
+    const p = m && m.playEffect ? m.playEffect('dual-rumble', {startDelay: 0, duration: ms, strongMagnitude: clamp(strong, 0, 1), weakMagnitude: clamp(weak, 0, 1)}) : h && h.pulse ? h.pulse(clamp(Math.max(strong, weak), 0, 1), ms) : null;
+    if (p && p.catch) p.catch(() => {});
+  } catch (e) {}
+}
+// A knock (from damageBody, 080): amount as the body damage it did
+function padBump(amount, sp) { const k = clamp(Math.max(amount / 12, (sp || 0) / 18), 0.15, 0.9); if (k > PAD.bump) PAD.bump = k; }
+function padRumbleStep(now, mode) {
+  if (mode !== 'drive' || PAUSED || S.finished) { PAD.bump = 0; PAD.grinds = S.grinds; return; }
+  if (PAD.bump) { padBuzz(PAD.bump, PAD.bump * 0.6, 140 + 160 * PAD.bump); PAD.bump = 0; PAD.buzzT = now + 160; return; }
+  if (S.grinds > PAD.grinds) { PAD.grinds = S.grinds; padBuzz(0.45, 0.5, 130); PAD.buzzT = now + 130; return; }
+  PAD.grinds = S.grinds;
+  if (now < PAD.buzzT) return;
+  let s = 0, w = 0; const v = Math.abs(S.v), up = S.hz > 0.02;
+  if (S.grinding) { s = 0.12; w = 0.35; }
+  if (!up && !CFG.horse && S.engineOn) { const spin = Math.abs(S.ww - S.v); if (spin > 3) w = Math.max(w, Math.min(0.3, 0.08 + (spin - 3) / 45)); }
+  if (!up && v > 4) {
+    if (S.off) w = Math.max(w, Math.min(0.22, 0.05 + v / 180));
+    const T = 0.75, lx = -Math.sin(S.h) * T, ly = Math.cos(S.h) * T;   // (a curb under either side of the car)
+    if (isRaceway() && [1, -1].some(k => padCurb(S.x + lx * k, S.y + ly * k))) { s = Math.max(s, 0.22); w = Math.max(w, 0.25); }
+  }
+  if (s || w) { padBuzz(s, w, 120); PAD.buzzT = now + 95; }
+}
+function padCurb(x, y) { const Q = RACEWAYS[MAP_KIND], L = rwLook(x, y), a = Math.abs(L.o); return a > Q.rw && a < Q.rw + 1 && !!(rwEdge(Q.B, L.o, L.u) & 1); }
+/* ---------- controller: menus, the map and photo mode ---------- */
+// Menus work by looking, not by a list of screens: whatever covers the game (padRoot, the topmost layer with buttons in it)
+// is searched for its buttons, sliders, lists and boxes (padItems), and the D-pad or the left stick moves a ring to the
+// nearest one that way (padMove). A new screen made of ordinary buttons therefore works with nothing added here. A presses
+// what the ring is on, B is Esc, the bumpers change tabs (or jump between sections), the triggers turn the page and the
+// right stick scrolls. A list opens as a panel of buttons and a text box as an on-screen keyboard, so nothing needs a mouse.
+const PAD_HUD = new Set(['stats', 'dash', 'pedals', 'check', 'log', 'bigMsg', 'drift', 'touch', 'gwHelp', 'saveStrip', 'padRing', 'padBar', 'padMsg', 'padWiz']);
+const PAD_SEL = 'button,select,textarea,summary,a[href],input:not([type=file]):not([type=hidden]),[role=button],[tabindex="0"]:not(canvas)';
+// (what is inside a closed <details> still has a place on the page, so asking for its rectangle is not enough)
+const padSeen = el => el.getClientRects().length > 0 && (el.checkVisibility ? el.checkVisibility({visibilityProperty: true}) : getComputedStyle(el).visibility !== 'hidden' && !(el.parentElement.closest('details:not([open])') && el.tagName !== 'SUMMARY'));
+function padRoot() {
+  let best = null, bz = -1;
+  for (const el of document.body.children) {
+    if (el.hidden || PAD_HUD.has(el.id) || !/^(DIV|SECTION|DIALOG|MAIN|ASIDE)$/.test(el.tagName)) continue;
+    const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden' || !el.querySelector(PAD_SEL)) continue;
+    const z = parseInt(cs.zIndex) || 0; if (z >= bz) { bz = z; best = el; }
+  }
+  if (!best) return null;
+  // A window open inside it (a dialog over a page) has the buttons to itself
+  // (looked for a few times a second: the garage has tens of thousands of elements to search)
+  if (PAD.top === best && --PAD.topN > 0 && (!PAD.inner || PAD.inner.isConnected && padSeen(PAD.inner))) return PAD.inner || best;
+  PAD.top = best; PAD.topN = 8;
+  const inner = [...best.querySelectorAll('[role=dialog],[aria-modal=true],dialog[open]')].filter(d => padSeen(d) && d.querySelector(PAD_SEL)).pop();
+  PAD.inner = inner && inner !== best && best.id !== 'pause' ? inner : null;
+  return PAD.inner || best;
+}
+function padItems(root) {
+  const L = [...root.querySelectorAll(PAD_SEL)].filter(el => !el.disabled && padSeen(el));
+  const strip = $('saveStrip'); if (strip) L.push(...strip.querySelectorAll('button'));
+  return L;
+}
+// The picture of an item, to find it again after its page has been written afresh
+const padSign = el => el.tagName + '#' + el.id + JSON.stringify(el.dataset || {}) + (Object.keys(el.dataset || {}).length || el.id ? '' : el.textContent.trim().slice(0, 60));
+const padScroller = el => { for (let p = el; p && p !== document.body; p = p.parentElement) if (p.scrollHeight > p.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(p).overflowY)) return p; return null; };
+function padSet(el, quiet) {
+  PAD.cur = el; if (!el) return;
+  PAD.sign = padSign(el); PAD.rect = el.getBoundingClientRect(); PAD.signs[PAD.rootId] = PAD.sign;
+  if (!quiet) el.scrollIntoView({block: 'nearest', inline: 'nearest'});
+  if (!(el.tagName === 'INPUT' && el.type !== 'range' && el.type !== 'checkbox') && el.tagName !== 'TEXTAREA') el.focus({preventScroll: true});
+  // a little room above and below it, so the next thing shows and nothing sticky covers it
+  const sc = !quiet && padScroller(el);
+  if (sc) { const r = el.getBoundingClientRect(), q = sc.getBoundingClientRect(), t = Math.max(0, q.top), b = Math.min(innerHeight, q.bottom), m = Math.min(70, (b - t) / 5); if (r.height < b - t - 2 * m) { if (r.top < t + m) sc.scrollTop -= t + m - r.top; else if (r.bottom > b - m) sc.scrollTop += r.bottom - b + m; } }
+  PAD.rect = el.getBoundingClientRect();
+}
+// Where to start on a screen: what already has the focus, what the ring was last on there, or the main button
+function padFirst(root) {
+  const L = padItems(root); if (!L.length) return null;
+  const act = document.activeElement; if (act && act !== document.body && L.includes(act) && root.contains(act)) return act;
+  const was = PAD.signs[PAD.rootId], b = was && L.find(el => padSign(el) === was); if (b) return b;
+  const main = root.querySelector('[data-pad-first],.mode,#ovBtn'); if (main && L.includes(main)) return main;
+  const on = L.filter(el => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; });
+  return on.find(el => !/^(Close|Done|Back)\b/.test(el.textContent.trim())) || on[0] || L[0];   // (not on the way out)
+}
+// The nearest item that way: how far along, plus how far off to the side (which counts for more)
+function padNext(from, L, dx, dy) {
+  const a = from.getBoundingClientRect ? from.getBoundingClientRect() : from; let best = null, bs = 1e9;
+  for (const el of L) {
+    if (el === from) continue;
+    const b = el.getBoundingClientRect(), cx = (b.left + b.right - a.left - a.right) / 2, cy = (b.top + b.bottom - a.top - a.bottom) / 2;
+    let far, gap, off;
+    if (dx) { if (cx * dx <= 2) continue; far = dx > 0 ? b.left - a.right : a.left - b.right; gap = Math.max(0, b.top - a.bottom, a.top - b.bottom); off = Math.abs(cy); if (gap > 0 && Math.abs(cy) > Math.abs(cx) * 1.5) continue; }
+    else { if (cy * dy <= 2) continue; far = dy > 0 ? b.top - a.bottom : a.top - b.bottom; gap = Math.max(0, b.left - a.right, a.left - b.right); off = Math.abs(cx); if (Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)) > Math.min(a.height, b.height) * 0.5) continue; }   // (beside it, not above or below)
+    if (far < -Math.min(a.height, b.height, 40)) far = Math.abs(dx ? cx : cy);   // (one inside the other: by their middles)
+    const s = Math.max(0, far) + gap * (dx ? 4 : 1.2) + off * (dx ? 0.3 : 0.12);
+    if (s < bs) { bs = s; best = el; }
+  }
+  return best;
+}
+function padMove(dx, dy) {
+  const root = PAD.root, cur = PAD.cur;
+  if (cur && dx && cur.tagName === 'INPUT' && cur.type === 'range') { padSlide(cur, dx); return; }
+  const L = padItems(root), to = padNext(cur || PAD.rect || root, L, dx, dy);
+  if (to) { padSet(to); if (AU) sfx('switch', 0.4); }
+  else if (dy) { const s = padScroller(cur || root); if (s) s.scrollBy(0, dy * 120); }
+}
+function padSlide(el, d) {
+  const lo = +el.min || 0, hi = el.max === '' ? 100 : +el.max, st = +el.step || 1, n = Math.max(1, Math.round((hi - lo) / st / 100)) * (PAD.reps > 14 ? 4 : PAD.reps > 6 ? 2 : 1);
+  const v = clamp(+el.value + d * st * n, lo, hi); if (v === +el.value) return;
+  el.value = v; el.dispatchEvent(new Event('input', {bubbles: true})); el._padCh = true;
+}
+const padSlideDone = el => { if (el && el._padCh) { el._padCh = false; el.dispatchEvent(new Event('change', {bubbles: true})); } };
+function padPress() {
+  const el = PAD.cur; if (!el) return;
+  const act = navigator.userActivation, hand = !act || act.isActive;
+  if (el.tagName === 'SELECT') { padListOpen(el); return; }
+  if (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' && !/^(range|checkbox|radio|button|submit)$/.test(el.type)) { padKbOpen(el); return; }
+  if (!hand && (el.id === 'fsBtn')) { padSay(`Browsers only open full screen from a key or a click: press ${keyName(bindOf('fs'))}.`); return; }
+  PAD.clicking = true; try { el.click(); } finally { PAD.clicking = false; }
+}
+// Choosing a file is the one thing left that a browser only allows from a real click
+document.addEventListener('click', e => { if (PAD.clicking && e.target.type === 'file') padSay('Choosing a file needs the mouse or the keyboard.'); }, true);
+
+// The tabs of a screen: its row of tabs if it has one, or else its sections in turn
+function padTabs(root, d) {
+  const row = root.id === 'studioUi' ? root.querySelector('.ph-tabs') : [...root.querySelectorAll('.cr-nav,[role=tablist],[data-pad-tabs]')].find(padSeen);
+  if (row && (row.classList.contains('cr-nav') || root.id === 'studioUi' || !root.querySelector('section'))) {
+    const bs = [...row.querySelectorAll('button')].filter(b => !b.disabled && padSeen(b)), i = bs.findIndex(b => b.classList.contains('on') || b.getAttribute('aria-selected') === 'true');
+    if (bs.length) {
+      const b = bs[(Math.max(0, i) + d + bs.length) % bs.length], at = padSign(b); PAD.clicking = true; try { b.click(); } finally { PAD.clicking = false; }
+      const now = padItems(padRoot() || root).find(el => padSign(el) === at); if (now) padSet(now); return;
+    }
+  }
+  const L = padItems(root), of = el => el.closest('section,.tt-step,#cmStage,.cars,fieldset,.car-fam') || root, groups = [...new Set(L.map(of))], i = groups.indexOf(PAD.cur ? of(PAD.cur) : groups[0]);
+  const g = groups[clamp(i + d, 0, groups.length - 1)], to = L.find(el => of(el) === g); if (to) padSet(to);
+}
+function padPage(d) {
+  const s = padScroller(PAD.cur || PAD.root) || [...PAD.root.querySelectorAll('*')].find(p => p.scrollHeight > p.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(p).overflowY)); if (!s) return;
+  const y = PAD.cur ? PAD.cur.getBoundingClientRect() : {left: innerWidth / 2, top: innerHeight / 2}, was = s.scrollTop; s.scrollTop += d * s.clientHeight * 0.8;
+  const L = padItems(PAD.root).filter(el => s.contains(el)); let best = null, bd = 1e9;
+  for (const el of L) { const r = el.getBoundingClientRect(), k = Math.hypot(r.left - y.left, (r.top - y.top) * 2); if (r.top > 0 && r.bottom < innerHeight && k < bd) { bd = k; best = el; } }
+  if (s.scrollTop === was) best = d > 0 ? L[L.length - 1] : L[0];
+  if (best) padSet(best);
+}
+function padBack(root) {
+  if (root.id === 'padList' || root.id === 'padKb') { padPopClose(); return; }
+  if (root.id === 'title') return;
+  if (root.id === 'overlay') { padTap('=Backspace'); return; }
+  if (root.id === 'studio' && STUDIO && STUDIO.kind === 'photo') { padTap('=Escape'); return; }
+  // a screen with its own Back button goes back a step at a time
+  const bs = root.id === 'garage' ? [] : [...root.querySelectorAll('button')].filter(b => !b.disabled && /^((‹ |← )?(Back|Cancel|No)|.*\(Esc\))$/.test(b.textContent.trim()) && padSeen(b)), back = bs.find(b => !/\(Esc\)$/.test(b.textContent.trim())) || bs[0];
+  if (back && root.id !== 'pause' && root.id !== 'settings') { PAD.clicking = true; try { back.click(); } finally { PAD.clicking = false; } return; }
+  padTap('=Escape');
+}
+// The D-pad or the left stick as one direction, repeating while it is held, faster after a while
+function padDir(v, ax, dt, pad = true, stick = true) {
+  let x = 0, y = 0;
+  if (pad) { x = (v[15] > 0.5) - (v[14] > 0.5); y = (v[13] > 0.5) - (v[12] > 0.5); }
+  if (stick && !x && !y) { const t = PAD.dir ? 0.4 : 0.6; if (Math.abs(ax[0]) > t && Math.abs(ax[0]) > Math.abs(ax[1])) x = Math.sign(ax[0]); else if (Math.abs(ax[1]) > t) y = Math.sign(ax[1]); }
+  if (x && y) x = 0;
+  const d = x || y ? x + ',' + y : '';
+  if (d !== PAD.dir) { PAD.dir = d; PAD.reps = 0; PAD.repT = 0.38; if (!d) padSlideDone(PAD.cur); return d ? [x, y] : null; }
+  if (!d) return null;
+  PAD.repT -= dt; if (PAD.repT > 0) return null;
+  PAD.reps++; PAD.repT = PAD.reps > 10 ? 0.055 : 0.11; return [x, y];
+}
+function padMenuStep(mode, v, ax, down, dt) {
+  const root = PAD.root, id = root ? root.id || root.className : mode;
+  if (id !== PAD.rootId) { padSlideDone(PAD.cur); PAD.rootId = id; PAD.cur = null; PAD.dir = ''; }
+  if (mode === 'map') { padMapStep(v, ax, down, dt); padRing(true); return; }
+  if (mode === 'photo') { padPhotoStep(root, v, ax, down, dt); padRing(!!root); return; }
+  if (PAD.went) { const f = PAD.went; PAD.went = null; padFollow(root, f); }
+  // what the ring was on has gone (the page was written again): the same thing in the new page, or whatever is nearest
+  if (PAD.cur && (!PAD.cur.isConnected || !root.contains(PAD.cur) || !padSeen(PAD.cur) || PAD.cur.disabled)) padRefind(root);
+  if (!PAD.cur) { const f = padFirst(root); if (f) padSet(f); }
+  const wake = PAD.woke, to = padDir(v, ax, dt);
+  padRing(true);
+  if (wake && !down.some(b => b === 1 || b === 9)) return;   // (the press that picks the controller up only shows the ring)
+  if (to) padMove(to[0], to[1]);
+  if (Math.abs(padDead(ax[3])) > 0) { const s = padScroller(PAD.cur || root); if (s) s.scrollTop += padDead(ax[3]) * 1100 * dt; }
+  for (const b of down) {
+    if (b === 0) { PAD.went = PAD.cur; padPress(); return; }
+    if (b === 1) { PAD.went = PAD.cur; padBack(root); return; }
+    if (b === 9) { if (root.id === 'padKb') padPopClose(true); else if (root.id === 'pause' || root.id === 'settings') padTap('=Escape'); else if (root.id === 'overlay') padTap('=Escape'); return; }
+    if (b === 4 || b === 5) { padTabs(root, b === 4 ? -1 : 1); return; }
+    if (b === 6 || b === 7) { padPage(b === 6 ? -1 : 1); return; }
+    if (b === 2 && root.id === 'padKb') { padKbKey('del'); return; }
+    if (b === 3) { const f = PAD.cur && PAD.cur.closest('.car-card,.car-fam'), s = f && f.querySelector('.tt-fav'); if (s && padSeen(s)) { PAD.clicking = true; try { s.click(); } finally { PAD.clicking = false; } } return; }
+  }
+}
+// A screen that moved the focus itself when something was chosen (the car map does, a step in or a step out) knows
+// best where to go on from. A make's list puts it on Back, for the keyboard: the ring starts on the first car instead
+function padFollow(root, was) {
+  let a = document.activeElement; if (!a || a === document.body || a === was || !root.contains(a)) return;
+  if (a.id === 'cmBack') a = [...root.querySelectorAll('.cars button')].find(b => !b.disabled && padSeen(b)) || a;
+  if (a !== PAD.cur && padSeen(a) && a.matches(PAD_SEL)) padSet(a);
+}
+function padRefind(root) {
+  const L = padItems(root), same = L.find(el => padSign(el) === PAD.sign); if (same) { padSet(same, true); return; }
+  const r = PAD.rect; let best = null, bd = 1e9;
+  if (r) for (const el of L) { const q = el.getBoundingClientRect(), d = Math.hypot(q.left - r.left, q.top - r.top); if (d < bd) { bd = d; best = el; } }
+  if (best) padSet(best); else PAD.cur = null;
+}
+// Leaving the menus: nothing keeps the focus (Space on a keyboard would press it), and the ring goes
+function padMenuLeave(mode) {
+  if (mode === 'menu' || mode === 'map' || mode === 'photo') return;
+  padSlideDone(PAD.cur); PAD.cur = null; PAD.rootId = ''; PAD.dir = ''; padRing(false);
+  const a = document.activeElement; if (a && a !== document.body && a.blur) a.blur();
+}
+// The ring round what is chosen, and the line that says what the buttons do here
+function padRing(on) {
+  let el = $('padRing'), bar = $('padBar');
+  if (!el) { if (!on) return; el = document.createElement('div'); el.id = 'padRing'; bar = document.createElement('div'); bar.id = 'padBar'; document.body.append(el, bar); }
+  const c = on && PAD.cur && PAD.cur.isConnected ? PAD.cur : null;
+  el.hidden = !c; bar.hidden = !on;
+  if (c) {
+    const r = c.getBoundingClientRect(), s = [r.left - 4, r.top - 4, r.width + 8, r.height + 8].map(Math.round).join();
+    if (s !== PAD.ringAt) { PAD.ringAt = s; const [x, y, w, h] = s.split(','); el.style.cssText = `transform:translate(${x}px,${y}px);width:${w}px;height:${h}px`; }
+  }
+  if (!on) return;
+  const same = [PAD.rootId, PAD.sign, !!c, PAD.kind, !!PAD.root].join('|'); if (same === PAD.barAt) return; PAD.barAt = same;
+  const id = PAD.rootId, k = b => `<b>${padName(b)}</b>`, t = c && c.tagName, H = [];
+  if (id === 'wmap') H.push(`<b>Left stick</b> move`, `${k(6)}${k(7)} zoom`, `${k(0)} ${c ? 'select' : 'choose, again to set'}`, '<b>D-pad</b> buttons and list', `${k(3)} fast travel`, `${k(2)} clear`, `${k(1)} close`);
+  else if (PAD.mode === 'photo') H.push('<b>Sticks</b> camera', `${k(6)}${k(7)} distance`, ...(PAD.root ? ['<b>D-pad</b> panel', `${k(0)} select`, `${k(4)}${k(5)} tabs`] : []), `${k(2)} snap`, `${k(3)} ${PAD.root ? 'hide' : 'show'} panel`, `${k(1)} done`);
+  else {
+    H.push(t === 'INPUT' && c.type === 'range' ? '<b>← →</b> adjust' : `${k(0)} select`); if (id !== 'title') H.push(`${k(1)} ${id === 'pause' ? 'carry on' : 'back'}`);
+    if (id === 'padKb') H.push(`${k(2)} delete`, `${k(9)} done`); else if (id !== 'title' && id !== 'pause' && id !== 'overlay' && id !== 'padList' && PAD.root) { const nav = PAD.root.querySelector('.cr-nav'), tabs = nav && padSeen(nav); if (tabs || PAD.root.querySelectorAll('section,.tt-step,.car-fam').length > 1) H.push(`${k(4)}${k(5)} ${tabs ? 'tabs' : 'sections'}`); }
+    if (id === 'garage' && c && c.closest('.car-card,.car-fam')) H.push(`${k(3)} favorite`);
+  }
+  bar.innerHTML = H.join('<i> · </i>');
+}
+
+// ---- A list or a text box, opened as a panel of buttons over everything
+function padPop(id, html) {
+  padPopClose(); const el = document.createElement('div'); el.id = id; el.innerHTML = html; document.body.appendChild(el); PAD.popBack = PAD.sign;
+  el.addEventListener('click', e => { if (e.target === el) padPopClose(); }); return el;
+}
+function padPopClose(keep) {
+  const el = $('padList') || $('padKb'); if (!el) return;
+  if (el.id === 'padKb' && PAD.kbIn) { const b = PAD.kbIn; PAD.kbIn = null; if (b.isConnected) b.dispatchEvent(new Event('change', {bubbles: true})); }
+  el.remove(); PAD.cur = null;
+}
+function padListOpen(sel) {
+  const row = o => `<button type="button" data-i="${[...sel.options].indexOf(o)}"${o.disabled ? ' disabled' : ''}${o.selected ? ' class="on"' : ''}>${netEsc(o.textContent)}</button>`;
+  const html = [...sel.children].map(c => c.tagName === 'OPTGROUP' ? `<div class="lbl">${netEsc(c.label)}</div>${[...c.children].map(row).join('')}` : row(c)).join('');
+  const el = padPop('padList', `<div class="pl-card">${html}</div>`);
+  el.addEventListener('click', e => {
+    const b = e.target.closest('[data-i]'); if (!b) return; padPopClose();
+    if (sel.selectedIndex === +b.dataset.i) return;
+    sel.selectedIndex = +b.dataset.i; sel.dispatchEvent(new Event('input', {bubbles: true})); sel.dispatchEvent(new Event('change', {bubbles: true}));
+  });
+  PAD.root = el; PAD.rootId = 'padList'; const on = el.querySelector('.on'); if (on) padSet(on);
+}
+function padKbOpen(box) {
+  PAD.kbIn = box;
+  const el = padPop('padKb', `<div class="pl-card"><div class="lbl">${netEsc(box.getAttribute('aria-label') || box.placeholder || 'Text')}</div><output></output>
+    <div class="kb">${[...'1234567890QWERTYUIOPASDFGHJKL-ZXCVBNM\'. '].map(c => `<button type="button" data-c="${netEsc(c)}">${c === ' ' ? 'Space' : netEsc(c)}</button>`).join('')}</div>
+    <div class="kb2"><button type="button" data-c="del">Delete</button><button type="button" data-c="done">Done</button></div></div>`);
+  el.addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) padKbKey(b.dataset.c); });
+  padKbKey('');
+}
+function padKbKey(c) {
+  const el = $('padKb'), box = PAD.kbIn; if (!el || !box) return;
+  if (c === 'done') { padPopClose(); return; }
+  const v = box.value, most = box.maxLength > 0 ? box.maxLength : 40, low = most > 6 && /[a-zA-Z]$/.test(v);   // (a name: a capital, then small letters)
+  if (c === 'del') box.value = v.slice(0, -1); else if (c && v.length < most) box.value = v + (low ? c.toLowerCase() : c);
+  if (c) box.dispatchEvent(new Event('input', {bubbles: true}));
+  el.querySelector('output').textContent = box.value || ' ';
+}
+
+// ---- The world map (361): the stick moves it, the triggers zoom, and the D-pad reaches its buttons and the list of places
+function padMapStep(v, ax, down, dt) {
+  const [x, y] = padStick(ax[0], ax[1]), z = padTrig(v[7]) - padTrig(v[6]), root = PAD.root;
+  if (x || y) { WM.x += x * 900 * dt / WM.k; WM.y += y * 900 * dt / WM.k; wmHold(); }
+  if (z) wmZoom(Math.exp(z * 1.9 * dt));
+  if (x || y || z) { WM.keyed = true; if (PAD.cur) { PAD.cur = null; WM.cv.focus({preventScroll: true}); } }
+  if (PAD.cur && (!PAD.cur.isConnected || PAD.cur.disabled || !padSeen(PAD.cur))) padRefind(root);
+  const to = padDir(v, ax, dt, true, false);
+  if (to) { if (PAD.cur) padMove(to[0], to[1]); else { const f = root.querySelector('.wm-acts button:not([disabled]),.wm-list button'); if (f) padSet(f); } }
+  if (PAD.cur && padDead(ax[3])) { const s = padScroller(PAD.cur); if (s) s.scrollTop += padDead(ax[3]) * 1100 * dt; }
+  for (const b of down) {
+    if (b === 0) { if (PAD.cur) padPress(); else padTap('=Enter'); return; }
+    if (b === 1 || b === 8 || b === 9) { padTap('=Escape'); return; }
+    if (b === 2) padTap('=KeyX'); else if (b === 3) padTap('=KeyT'); else if (b === 11) { PAD.cur = null; padTap('=KeyC'); }
+    else if (b === 4 || b === 5) {   // the places in the list, one after another
+      const L = [...root.querySelectorAll('.wm-list button')], i = L.findIndex(q => q.classList.contains('on')); if (L.length) { L[i < 0 ? 0 : (i + (b === 5 ? 1 : -1) + L.length) % L.length].click(); PAD.cur = null; WM.keyed = true; }
+    }
+  }
+}
+
+// ---- Photo mode (409-studio): the sticks fly the camera, the D-pad works the panel
+function padPhotoStep(root, v, ax, down, dt) {
+  const R = STUDIO; if (!R || !R.cam) return; const c = R.cam, [x, y] = padStick(ax[0], ax[1]), [a, b] = padStick(ax[2], ax[3]), z = padTrig(v[7]) - padTrig(v[6]);
+  c.yaw -= x * 1.6 * dt; c.z = clamp(c.z - y * (1 + c.z * 0.6) * dt * 1.4, 0.15, 30);
+  c.pan = clamp(c.pan + a * 2.5 * dt, -5, 5); c.aim = clamp(c.aim - b * 1.8 * dt * (SETTINGS.padInvert === 'on' ? -1 : 1), -0.6, 3);
+  if (z) c.dist = clamp(c.dist * Math.exp(-z * 1.2 * dt), 2.2, 60);
+  if (root) {
+    if (PAD.cur && (!PAD.cur.isConnected || !padSeen(PAD.cur) || PAD.cur.disabled)) padRefind(root);
+    const to = padDir(v, ax, dt, true, false);
+    if (to) { if (PAD.cur) padMove(to[0], to[1]); else { const f = root.querySelector('.ph-row button,.ph-row input,.ph-row select'); if (f) padSet(f); } }
+  }
+  for (const q of down) {
+    if (q === 0 && root) { padPress(); return; }
+    if (q === 1 || q === 9) { padTap('=Escape'); return; }
+    if (q === 2) { padTap('=Enter'); return; }
+    if (q === 3) { padTap('=KeyH'); return; }
+    if ((q === 4 || q === 5) && root) { padTabs(root, q === 4 ? -1 : 1); return; }
+  }
+}
+/* ---------- controller: its settings tab ---------- */
+// Settings > Controller: the sticks, rumble, the gear lever, a button for every action, and, for a controller whose
+// layout the browser does not know, a step by step set-up (padWiz) that asks for each button in turn. The buttons are kept
+// in SETTINGS.padBinds (action -> button of the standard layout) and a layout set up by hand in SETTINGS.padMaps, by the
+// controller's id, so both travel with the exported save.
+SET_TABS.splice(SET_TABS.findIndex(t => t.id === 'controls') + 1, 0, {id: 'controller', name: 'Controller', groups: [
+  ['Your controller', () => padStatusRows()],
+  ['Driving', [
+    SET_ROW.gears,
+    {key: 'padShift', name: 'Shifting', note: 'Right stick: push it like an H-pattern gear lever. The bumpers become the clutch and the e-brake, and pressing the stick is neutral. Manual gearboxes only.', opts: [['bumpers', 'Bumpers'], ['stick', 'Right stick']]},
+    {key: 'padSteer', name: 'Steering at speed', note: 'Eased keeps a small push from throwing the car off the road. A slide always gives you the full lock.', opts: [['eased', 'Eased'], ['full', 'Full lock']]}]],
+  ['Sticks and rumble', [
+    {key: 'padSens', name: 'Steering sensitivity', note: 'Higher turns the wheel more for a small push. All the way is always full lock.', slide: [50, 200, 10]},
+    {key: 'padDead', name: 'Dead zone', note: 'Raise it if the car or the view drifts with nobody touching the sticks.', slide: [2, 40, 1]},
+    {key: 'padLook', name: 'Look speed', note: 'How fast the right stick turns your head on foot.', slide: [30, 250, 10]},
+    {key: 'padInvert', name: 'Invert look', note: 'On: push the right stick up to look down.', opts: ON_OFF},
+    {key: 'padRumble', name: 'Rumble', note: 'Wheelspin, curbs, crashes and missed gears. Not every browser has it.', opts: ON_OFF}]],
+  ['Buttons', () => padBindRows(), 'pad']]});
+for (const [, rows] of SET_TABS.find(t => t.id === 'controller').groups) if (Array.isArray(rows)) for (const r of rows) SET_ROW[r.key] = r;
+
+function padStatusRows() {
+  const g = PAD.gp || padList()[0], name = g && g.id.replace(/\s*\(.*$/, '').slice(0, 48), own = g && (SETTINGS.padMaps || {})[g.id];
+  if (PAD.blocked) return setRow('Not allowed on this page', `This page is shown inside another site that has not let it use controllers. Play at ${PLAY_URL} instead.`, '', ' off');
+  if (!g) return setRow('None found', 'Plug it in or pair it, then press any button on it: browsers keep a controller hidden until then.', '', ' off');
+  return setRow(netEsc(name || 'Controller'), own ? 'Using the layout you set up by hand.' : g.mapping === 'standard' ? 'Connected. The browser knows its layout.' : 'Connected, but the browser does not know its layout. If the buttons are wrong, set it up by hand.',
+    (own ? setButton('data-pad="forget"', 'Forget layout') : '') + setButton('data-pad="wiz"', 'Set up by hand…'));
+}
+function padBindRows() {
+  return `<p class="set-note">Pick an action, then press the button you want for it. If the button is already in use, the two swap. A * marks one you changed. In menus, ${padName(0)} always selects and ${padName(1)} always goes back.</p><div class="set-binds">`
+    + PAD_ACTS.map(([id, name, def]) => `<div class="set-bind"><span>${name}</span><button type="button" data-padbind="${id}" class="set-btn${PAD.cap === id ? ' on' : ''}">${PAD.cap === id ? 'Press a button…' : padName(padBindOf(id)) + (padBindOf(id) !== def ? ' *' : '')}</button></div>`).join('') + '</div>';
+}
+// A button for an action. One that had it gets the other's; Pause must always have one, or there would be no way out of a drive
+function setPadBind(id, b) {
+  const old = padBindOf(id), where = padAct(id)[3], other = PAD_ACTS.find(a => a[0] !== id && a[3] === where && padBindOf(a[0]) === b), m = Object.assign({}, SETTINGS.padBinds || {});
+  if (other && other[0] === 'pause' && old < 0) { padSay(`${padName(b)} is Pause. Give Pause another button first.`); return; }
+  m[id] = b; if (other) m[other[0]] = old;
+  for (const a of PAD_ACTS) if (m[a[0]] === a[2]) delete m[a[0]];
+  SETTINGS.padBinds = m; saveSettings();
+}
+function padCaptured(b) { const id = PAD.cap; PAD.cap = null; clearTimeout(PAD.capT); if (b < 16) setPadBind(id, b); renderSettings(); }
+$('settings').addEventListener('click', e => {
+  const b = e.target.closest('[data-padbind]'), p = e.target.closest('[data-pad]'), r = e.target.closest('[data-bind="reset-pad"]');
+  if (r) { SETTINGS.padBinds = {}; Object.assign(SETTINGS, PAD_DEFAULTS); saveSettings(); renderSettings(); }
+  else if (b) {
+    PAD.cap = PAD.cap === b.dataset.padbind ? null : b.dataset.padbind; clearTimeout(PAD.capT);
+    if (PAD.cap) { if (!PAD.live) { const k = Object.keys(PAD.seen)[0]; if (!k) { PAD.cap = null; padSay('Press any button on the controller first, so the browser can see it.'); } } PAD.capT = setTimeout(() => { PAD.cap = null; if (!$('settings').hidden) renderSettings(); }, 6000); }
+    renderSettings();
+  } else if (p && p.dataset.pad === 'wiz') padWizStart();
+  else if (p && p.dataset.pad === 'forget') { const g = PAD.gp || padList()[0]; if (g && SETTINGS.padMaps) { delete SETTINGS.padMaps[g.id]; saveSettings(); } renderSettings(); }
+});
+
+// ---- Setting a controller up by hand: each control in turn, whatever the browser calls it
+const PAD_WIZ = [['the bottom face button', 'A, or ✕'], ['the right face button', 'B, or ○'], ['the left face button', 'X, or □'], ['the top face button', 'Y, or △'], ['the left bumper', 'LB, L1'], ['the right bumper', 'RB, R1'],
+  ['the left trigger, all the way', 'LT, L2'], ['the right trigger, all the way', 'RT, R2'], ['the small button on the left', 'View, Select, Share'], ['the small button on the right', 'Menu, Start, Options'],
+  ['the left stick in, like a button', 'L3'], ['the right stick in, like a button', 'R3'], ['the D-pad up'], ['the D-pad down'], ['the D-pad left'], ['the D-pad right'], null,
+  ['the left stick to the right'], ['the left stick down, toward you'], ['the right stick to the right'], ['the right stick down, toward you']];
+function padWizStart() {
+  const g = PAD.gp || padList()[0]; if (!g) { padSay('Press any button on the controller first, so the browser can see it.'); return; }
+  padSetLive(false);
+  PAD.wiz = {id: g.id, ix: g.index, at: 0, t: 0, base: null, calm: 0, map: {b: new Array(PAD_N).fill(null), a: [null, null, null, null]}, used: []};
+  let el = $('padWiz'); if (!el) { el = document.createElement('div'); el.id = 'padWiz'; document.body.appendChild(el); el.addEventListener('click', e => { const b = e.target.closest('[data-w]'); if (b) b.dataset.w === 'skip' ? padWizNext() : padWizEnd(false); }); }
+  el.hidden = false; padWizShow();
+}
+function padWizShow() {
+  const W = PAD.wiz, s = PAD_WIZ[W.at], n = PAD_WIZ.length - 1, i = W.at > 16 ? W.at - 1 : W.at;
+  $('padWiz').innerHTML = `<div class="pl-card"><div class="lbl">Controller set-up, ${i + 1} of ${n}</div><h2>${W.at > 16 ? 'Push' : 'Press'} ${s[0]}</h2><p>${s[1] ? `Often marked ${s[1]}. ` : ''}No such button? Wait, and it moves on.</p>
+    <div class="pz-menu"><button type="button" data-w="skip">Skip this one</button><button type="button" data-w="no">Cancel</button></div><u><i></i></u></div>`;
+}
+function padWizNext() { const W = PAD.wiz; if (!W) return; do W.at++; while (W.at < PAD_WIZ.length && !PAD_WIZ[W.at]); W.t = 0; W.calm = 0; if (W.at >= PAD_WIZ.length) padWizEnd(true); else padWizShow(); }
+function padWizEnd(keep) {
+  const W = PAD.wiz; PAD.wiz = null; $('padWiz').hidden = true;
+  if (keep && W.map.b.filter(Boolean).length < 4) { keep = false; padSay('Too few buttons were pressed, so nothing was changed.'); }
+  if (keep) { SETTINGS.padMaps = Object.assign({}, SETTINGS.padMaps, {[W.id]: W.map}); saveSettings(); padSay('Controller set up. Its layout is saved.'); }
+  for (const M of Object.values(PAD.seen)) { M.rest = M.last = null; M.was.fill(false); }
+  if (!$('settings').hidden) renderSettings();
+}
+function padWizStep(L, dt) {
+  const W = PAD.wiz, g = L.find(q => q.index === W.ix && q.id === W.id); if (!g) { padWizEnd(false); return; }
+  const b = g.buttons.map(padVal), a = [...g.axes];
+  W.t += dt; const bar = $('padWiz').querySelector('u i'); if (bar) bar.style.width = clamp(W.t / 10, 0, 1) * 100 + '%';
+  // Everything let go first: how it rests is what a press is measured from
+  if (!W.base) { W.calm = W.prev && b.every((v, i) => Math.abs(v - W.prev.b[i]) < 0.05) && a.every((v, i) => Math.abs(v - W.prev.a[i]) < 0.05) && b.every(v => v < 0.3) ? W.calm + dt : 0; W.prev = {b, a}; if (W.calm > 0.35) W.base = {b, a}; return; }
+  if (W.wait) { if (b.every((v, i) => Math.abs(v - W.base.b[i]) < 0.3) && a.every((v, i) => Math.abs(v - W.base.a[i]) < 0.3)) W.wait = false; else return; }
+  let got = null, most = 0.6;
+  if (W.at <= 16) b.forEach((v, i) => { if (v - W.base.b[i] > most) { most = v - W.base.b[i]; got = 'b' + i; } });
+  if (!got) a.forEach((v, i) => { const d = v - W.base.a[i]; if (Math.abs(d) > most) { most = Math.abs(d); got = W.at > 16 ? [i, Math.sign(d)] : `a${i}:${+W.base.a[i].toFixed(2)}:${Math.abs(W.base.a[i]) > 1.05 ? +v.toFixed(2) : Math.sign(d)}`; } });
+  if (got !== null) {
+    // (an axis is still on its way: wait until it stops, so the far end is what is kept)
+    const now = JSON.stringify(got); if (now !== W.hold || typeof got !== 'string' || got[0] === 'a') { if (now !== W.hold) { W.hold = now; W.holdT = 0; return; } W.holdT += dt; if (W.holdT < 0.08) return; }
+    W.hold = ''; if (W.at > 16) W.map.a[W.at - 17] = got; else W.map.b[W.at] = got;
+    W.wait = true; padWizNext(); return;
+  }
+  W.hold = ''; if (W.t > 10) padWizNext();
+}
 /* ---------- main loop ---------- */
 let last = performance.now();
 // The camera key: a tap steps through cockpit, bumper and chase; a hold (over 0.35 s) switches the cinematic trackside
@@ -39082,7 +39836,7 @@ function vHoldStep(now) {
 const FRAME_ERRS = new Set();
 function frame(now) {
   requestAnimationFrame(frame);
-  try { tcFrame(); frameBody(now); }   // (tcFrame: the on-screen controls, 295)
+  try { tcFrame(); padFrame(now); frameBody(now); }   // (tcFrame: the on-screen controls, 295; padFrame: a game controller, 296)
   catch (e) {
     const k = String(e && e.message);
     if (!FRAME_ERRS.has(k)) { FRAME_ERRS.add(k); console.error('frame error (the game carries on):', e); }
@@ -39631,7 +40385,7 @@ function introFrame(now) {
     g.fillStyle = '#f2eee4'; g.font = `500 ${Math.round(24 * u)}px "IBM Plex Mono", monospace`;
     introWrap(g, st.text.slice(0, Math.floor(I.chars)), pad + 22 * u, y0 + (st.who ? 48 : 30) * u, W - pad * 2 - 44 * u, 31 * u);
     g.fillStyle = 'rgba(242,238,228,0.45)'; g.font = `${Math.round(14 * u)}px "IBM Plex Mono", monospace`; g.textAlign = 'right';
-    g.fillText(touchOn() ? 'tap to continue' : 'click or Space to continue · Esc to skip', W - pad - 16 * u, y0 + bh - 24 * u);
+    g.fillText(PAD.live ? `${padName(0)} to continue · ${padName(9)} to skip` : touchOn() ? 'tap to continue' : 'click or Space to continue · Esc to skip', W - pad - 16 * u, y0 + bh - 24 * u);
   }
   if (I.fade > 0) { g.fillStyle = `rgba(0,0,0,${I.fade})`; g.fillRect(0, 0, W, H); }
   requestAnimationFrame(introFrame);
@@ -43175,6 +43929,7 @@ function fastTravel(c) {
 // match. The game is paused while it is up. Mouse: drag, wheel, click, right-click to clear the waypoint. Touch: drag, pinch, tap.
 // Keyboard: wmKey below.
 const WM_KMAX = 2.4, WM_KEYS = 'Arrows or W A S D: move · + −: zoom · Enter: choose, again to set a waypoint · Tab: buttons and list · C: you · X: clear · T: fast travel · {k:map} or Esc: close';
+const wmHelpText = () => touchOn() || PAD.live ? '' : kt(WM_KEYS);   // (a controller has its own line: padRing)
 function wmBuild() {
   const el = document.createElement('div'); el.id = 'wmap'; el.hidden = true;
   el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'World map');
@@ -43237,7 +43992,7 @@ function wmOpen() {
   const first = !WM.k || WM.was !== WORLD; WM.was = WORLD;
   if (first) { const B = WORLD.bounds; WM.k = wmFit(); WM.x = (B[0] + B[2]) / 2; WM.y = (B[1] + B[3]) / 2; }   // (the first time, the whole county)
   else if (WM.k > wmFit() * 1.3) { WM.x = S.x; WM.y = S.y; }
-  WM.el.querySelector('.wm-help').textContent = touchOn() ? '' : kt(WM_KEYS);
+  WM.el.querySelector('.wm-help').textContent = wmHelpText();
   if (WM.cv.focus) WM.cv.focus({preventScroll: true});
 }
 function wmClose() {
@@ -43303,7 +44058,7 @@ function wmSide() {
       <div class="wm-acts">${mine ? '<button type="button" data-wm="clear">Clear waypoint</button>' : '<button type="button" data-wm="way" class="go">Set waypoint</button>'}
       ${c.spot || c.travel === false ? '' : `<button type="button" data-wm="travel"${why ? ' disabled' : ''}>Fast travel${SM3.on && !why ? ` · ${fmt$(P.cash)}` : ''}</button>`}</div>
       ${why ? `<p class="why">${netEsc(why)}</p>` : !c.spot && c.travel !== false && SM3.on ? `<p>By flatbed: ${P.min} minutes. You'd be there at ${s3TimeText(s3Clock() + P.min)}.</p>` : ''}`;
-  } else h = `<p>${touchOn() ? 'Tap' : 'Click'} a place, or anywhere on the map, to set a waypoint.</p>`;
+  } else h = `<p>${PAD.live ? 'Move the cross over a place, or anywhere on the map, to choose it.' : `${touchOn() ? 'Tap' : 'Click'} a place, or anywhere on the map, to set a waypoint.`}</p>`;
   if (w && !(c && Math.hypot(w.x - c.x, w.y - c.y) < 1)) h += `<div class="wm-way"><span>Waypoint: ${netEsc(w.name === 'Waypoint' ? 'a spot on the map' : w.name)}${w.route ? ' · ' + distText(w.route.len - w.u) : ''}</span><button type="button" data-wm="clear">Clear</button></div>`;
   el.querySelector('.wm-card').innerHTML = h;
   const seen = wmSeen(), near = L.filter(iconOn).map(q => ({q, d: Math.hypot(q.x - S.x, q.y - S.y)})).sort((a, b) => a.d - b.d);
@@ -50772,7 +51527,7 @@ function gwEnter(spec = GW_GARAGE) {
   for (const id of ['overlay', 'title', 'garage', 'lessons', 'check', 'career']) $(id).hidden = true;
   document.body.classList.add('gw'); setMusic(null);
   $('gwHelp').hidden = false;
-  if (spec.help) $('gwHelp').innerHTML = spec.help; else $('gwHelp').innerHTML = GW_HELP;
+  $('gwHelp').innerHTML = padHelp(spec.help || GW_HELP);
   return true;
 }
 const GW_HELP = $('gwHelp').innerHTML;
@@ -50799,8 +51554,8 @@ function gwMove(dt) {
   const K = GW.keys, k = c => !!K[c];
   const turn = (k('ArrowLeft') ? -1 : 0) + (k('ArrowRight') ? 1 : 0), look = (k('ArrowUp') ? 1 : 0) + (k('ArrowDown') ? -1 : 0);
   GW.yaw += turn * 1.9 * dt; GW.pitch = clamp(GW.pitch + look * 1.2 * dt, -0.62, 0.62);
-  const fwd = (k('KeyW') ? 1 : 0) - (k('KeyS') ? 1 : 0), side = (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0);
-  const sp = (k('ShiftLeft') || k('ShiftRight')) ? 3.6 : 1.7, len = Math.hypot(fwd, side) || 1;
+  const [fwd, side, pace] = padPace((k('KeyW') ? 1 : 0) - (k('KeyS') ? 1 : 0), (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0));   // (a controller's stick: 296)
+  const sp = ((k('ShiftLeft') || k('ShiftRight')) ? 3.6 : 1.7) * pace, len = Math.hypot(fwd, side) || 1;
   const c = Math.cos(GW.yaw), s = Math.sin(GW.yaw);
   let dx = (fwd * c - side * s) / len * sp * dt, dy = (fwd * s + side * c) / len * sp * dt;
   const moving = fwd || side;
@@ -50959,21 +51714,21 @@ function gwHud(dt) {
       lines.push(['E: drive it' + (cur ? '' : '   C: make it the current car'), '#9fd08a', 14]);
     }
     GW.lines = lines;
-    if (touchOn()) lines = lines.filter(([t]) => !/(^|\s)[ECXR]: |^Press [ECXR] /.test(t));   // (those are buttons on a phone: tcRoomActs)
+    if (touchOn() && !PAD.live) lines = lines.filter(([t]) => !/(^|\s)[ECXR]: |^Press [ECXR] /.test(t));   // (those are buttons on a phone: tcRoomActs)
     if (lines.length) {
-    const w = Math.max(...lines.map(([t, , sz]) => { ctx.font = `600 ${sz}px "Barlow Condensed", system-ui, sans-serif`; return ctx.measureText(t).width; })) + 32;
+    const w = Math.max(...lines.map(([t, , sz]) => { ctx.font = `600 ${sz}px "Barlow Condensed", system-ui, sans-serif`; return ctx.measureText(padRoom(t)).width; })) + 32;
     const h = lines.reduce((a, l) => a + l[2] + 6, 14), x = VW / 2 - w / 2, y = VH / 2 + 34;
     ctx.fillStyle = 'rgba(12,14,16,0.7)'; ctx.fillRect(x, y, w, h);
     let yy = y + 9;
-    for (const [t, col, sz] of lines) { ctx.font = `600 ${sz}px "Barlow Condensed", system-ui, sans-serif`; ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.fillText(t, VW / 2, yy); yy += sz + 6; }
+    for (const [t, col, sz] of lines) { ctx.font = `600 ${sz}px "Barlow Condensed", system-ui, sans-serif`; ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.fillText(padRoom(t), VW / 2, yy); yy += sz + 6; }
     ctx.textAlign = 'left'; }
   }
   if (sp.hud) sp.hud(dt, T);   // (a room's own readouts: the story's work in progress)
   if (GW.msgT > 0 && GW.msg) {
     GW.msgT -= dt;
     ctx.globalAlpha = Math.min(1, GW.msgT); ctx.font = '600 18px "Barlow Condensed", system-ui, sans-serif'; ctx.textAlign = 'center';
-    ctx.fillStyle = 'rgba(12,14,16,0.7)'; const w = ctx.measureText(GW.msg).width + 30; ctx.fillRect(VW / 2 - w / 2, 80, w, 32);
-    ctx.fillStyle = '#e8e6e0'; ctx.fillText(GW.msg, VW / 2, 87); ctx.textAlign = 'left'; ctx.globalAlpha = 1;
+    ctx.fillStyle = 'rgba(12,14,16,0.7)'; const w = ctx.measureText(padRoom(GW.msg)).width + 30; ctx.fillRect(VW / 2 - w / 2, 80, w, 32);
+    ctx.fillStyle = '#e8e6e0'; ctx.fillText(padRoom(GW.msg), VW / 2, 87); ctx.textAlign = 'left'; ctx.globalAlpha = 1;
   }
   ctx.restore();
 }
@@ -51357,11 +52112,11 @@ function s3Hud() {
   if (!SM3.on) return;
   const P = s3ZoneHere(), F = s3AtVenue(), G = !F && s3AtGinos();
   let t = WK.on ? wkPrompt() : G ? (Math.abs(S.v) < 1.5 ? kt("{k:enter}: Gino's order board") : "Stop in the box for Gino's orders") : F ? (Math.abs(S.v) < 1.5 ? kt('{k:enter}: race entries') : 'Stop at the tent to enter a race') : P ? (Math.abs(S.v) < 1.5 ? kt(`{k:enter}: ${s3GarOf(P) ? s3GarPrompt(P) : 'go inside ' + P.name}`) : 'Stop in the box to go inside') : null;
-  if (t && touchOn() && /^\w+: /.test(t)) t = null;   // (a button says it on a phone)
+  if (t && touchOn() && !PAD.live && /^\w+: /.test(t)) t = null;   // (a button says it on a phone)
   ctx.save(); ctx.textAlign = 'center'; ctx.font = '600 20px "Barlow Condensed", system-ui, sans-serif';
   if (t) { const w = ctx.measureText(t).width + 36; ctx.fillStyle = 'rgba(12,14,16,0.72)'; ctx.fillRect(VW / 2 - w / 2, VH * 0.24 - 18, w, 36); ctx.fillStyle = '#ffe48a'; ctx.fillText(t, VW / 2, VH * 0.24 + 7); }
   // money, day and the way home, under the minimap
-  const {size, x0} = mapBox(200, 0.22), xr = x0 + size, s = `${fmt$(CAREER.money)}  ·  day ${CAREER.day}  ·  ${s3TimeText()}`, h = 'Esc or Backspace: pause';
+  const {size, x0} = mapBox(200, 0.22), xr = x0 + size, s = `${fmt$(CAREER.money)}  ·  day ${CAREER.day}  ·  ${s3TimeText()}`, h = kt('Esc or Backspace: pause');
   ctx.font = '500 12px "IBM Plex Mono", monospace'; ctx.textAlign = 'right';
   const tc = touchOn(), bw = tc ? ctx.measureText(s).width + 12 : size, bh = tc ? 20 : 34;   // (on a phone the way home is in the menu)
   ctx.fillStyle = 'rgba(12,14,16,0.6)'; ctx.fillRect(xr - bw, 12 + size, bw, bh);
@@ -52234,7 +52989,7 @@ $('career').addEventListener('click', e => {
   if (act === 'paint' && (car.paint || null) === (ds.col || null)) return;
   GW.work = {car, act, ds, name: g.J.name + (act === 'paint' ? ' ' + ((PAINTS.find(p => (p[1] || null) === (ds.col || null)) || ['its color'])[0]) : ''), secs: g.J.secs, t: 0, spec: GW.spec, tick: 0};
   s3ShopClose();
-  GW.msg = `${touchOn() ? 'Hold the button by' : 'Hold E on'} the ${carTitle(car)}: ${GW.work.name}`; GW.msgT = 4;
+  GW.msg = `${touchOn() && !PAD.live ? 'Hold the button by' : 'Hold E on'} the ${carTitle(car)}: ${GW.work.name}`; GW.msgT = 4;
 }, true);
 
 // The work: hold E looking at the car. A ratchet clicking, a bar filling; done, the part goes on.
@@ -52250,7 +53005,7 @@ function s3WorkHud(dt, T) {
   const k = clamp(W.t / W.secs, 0, 1), w = 320, x = VW / 2 - w / 2, y = VH - 130;
   ctx.fillStyle = 'rgba(12,14,16,0.72)'; ctx.fillRect(x - 12, y - 30, w + 24, 56);
   ctx.font = '600 16px "Barlow Condensed", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = on ? '#e0b72a' : '#e8e6e0';
-  ctx.fillText((on ? 'Working: ' : 'Look at the car and hold E: ') + W.name, VW / 2, y - 24);
+  ctx.fillText((on ? 'Working: ' : padRoom('Look at the car and hold E: ')) + W.name, VW / 2, y - 24);
   ctx.fillStyle = '#2b2d30'; ctx.fillRect(x, y, w, 12); ctx.fillStyle = '#e0b72a'; ctx.fillRect(x, y, w * k, 12);
   ctx.textAlign = 'left';
   if (k >= 1) s3FinishJob(W);
@@ -54320,7 +55075,7 @@ function photoPanel() {
   const n = R.note, ui = $('studioUi'), top = ui.scrollTop;
   ui.innerHTML = `<div class="ph-head"><span class="lbl">Photo mode</span>${b('hide', false, 'Hide panel')}</div><div class="ph-tabs">${PH_TABS.map(([k, l]) => b('tab-' + k, R.tab === k, l)).join('')}</div>${h}
     <div class="ph-row ph-foot">${b('snap', false, R.busy ? 'Saving...' : 'Snap photo')}${b('gallery', false, 'Gallery')}${b('done', false, 'Done')}</div>
-    ${n ? `<p class="ph-note${n.bad ? ' bad' : ''}">${n.ok || n.bad} ${n.ok ? b('export', false, 'Export') : ''}</p>` : `<p class="ph-help">${touchOn() ? 'Drag on the picture to move round the car, pinch to come closer. With the panel hidden, tap the picture to bring it back.' : 'Drag on the picture or use A / D to move round the car, W / S or the wheel to come closer, R / F for height. Enter snaps, H hides this panel, Esc is done.'}</p>`}`;
+    ${n ? `<p class="ph-note${n.bad ? ' bad' : ''}">${n.ok || n.bad} ${n.ok ? b('export', false, 'Export') : ''}</p>` : `<p class="ph-help">${PAD.live ? '' : touchOn() ? 'Drag on the picture to move round the car, pinch to come closer. With the panel hidden, tap the picture to bring it back.' : 'Drag on the picture or use A / D to move round the car, W / S or the wheel to come closer, R / F for height. Enter snaps, H hides this panel, Esc is done.'}</p>`}`;
   ui.hidden = false; ui.scrollTop = top;
 }
 const cardPaintOf = id => CARS[id].paint || (ROSTER.find(r => r.body === id) || {}).paint || '#8a8f96';
@@ -55484,7 +56239,7 @@ function wkStart(at) {
   [WK.x, WK.y] = wkCollide(WK.x, WK.y);
   WK.pitch = -0.05; WK.keys = {}; WK.step = 0; WK.bob = 0; WK.t0 = performance.now();
   WK.prev = VIEW === 'walk' ? WK.prev : VIEW; VIEW = 'walk'; WK.on = true; camS = null;
-  if (!at) { sfx('switch'); log(touchOn() ? `You get ${CFG.trikeTips ? 'off' : 'out'}. Walk with the stick, push it all the way to run, drag to look round.` : `You get ${CFG.trikeTips ? 'off' : 'out'}. Walk with {k:throttle}{k:left}{k:brake}{k:right}, Shift to run; E by the ${wkRide()} to get back ${CFG.trikeTips ? 'on' : 'in'}.`); }
+  if (!at) { sfx('switch'); log(PAD.live ? `You get ${CFG.trikeTips ? 'off' : 'out'}. Walk with the left stick, look with the right, hold ${padName(7)} to run; ${padName(0)} by the ${wkRide()} to get back ${CFG.trikeTips ? 'on' : 'in'}.` : touchOn() ? `You get ${CFG.trikeTips ? 'off' : 'out'}. Walk with the stick, push it all the way to run, drag to look round.` : `You get ${CFG.trikeTips ? 'off' : 'out'}. Walk with {k:throttle}{k:left}{k:brake}{k:right}, Shift to run; E by the ${wkRide()} to get back ${CFG.trikeTips ? 'on' : 'in'}.`); }
 }
 function wkStop() {
   if (!WK.on) return;
@@ -55496,8 +56251,8 @@ function wkStep(dt) {
   const K = WK.keys, k = c => !!K[c];
   WK.yaw += ((k('ArrowRight') ? 1 : 0) - (k('ArrowLeft') ? 1 : 0)) * 1.9 * dt;
   WK.pitch = clamp(WK.pitch + ((k('ArrowUp') ? 1 : 0) - (k('ArrowDown') ? 1 : 0)) * 1.2 * dt, -0.7, 0.7);
-  const fwd = (k('KeyW') ? 1 : 0) - (k('KeyS') ? 1 : 0), side = (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0);
-  const run = k('ShiftLeft') || k('ShiftRight'), sp = run ? 4.5 : 1.7, len = Math.hypot(fwd, side) || 1;
+  const [fwd, side, pace] = padPace((k('KeyW') ? 1 : 0) - (k('KeyS') ? 1 : 0), (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0));   // (a controller's stick: 296)
+  const run = k('ShiftLeft') || k('ShiftRight'), sp = (run ? 4.5 : 1.7) * pace, len = Math.hypot(fwd, side) || 1;
   const c = Math.cos(WK.yaw), s = Math.sin(WK.yaw);
   // (+side is to the right: the right of a heading h is (-sin h, cos h) here, as the cameras have it)
   const dx = (fwd * c - side * s) / len * sp * dt, dy = (fwd * s + side * c) / len * sp * dt;
@@ -55565,9 +56320,9 @@ function wkCarMark(x, y) {
 }
 // The prompt on foot (from s3Hud)
 function wkPrompt() {
-  if (wkNearCar()) return CFG.trikeTips ? 'E: get on' : 'E: get in';
+  if (wkNearCar()) return padRoom(CFG.trikeTips ? 'E: get on' : 'E: get in');
   const P = wkZone();
-  return P ? kt(`E: ${s3GarOf(P) ? s3GarPrompt(P).replace(/^park in/, 'go into') : 'go into ' + P.name}`) : null;
+  return P ? padRoom(kt(`E: ${s3GarOf(P) ? s3GarPrompt(P).replace(/^park in/, 'go into') : 'go into ' + P.name}`)) : null;
 }
 
 // Keys and the mouse while walking, before the game's own handlers (Esc, Backspace, the map and full screen still go through)
