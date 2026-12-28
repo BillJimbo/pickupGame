@@ -1,0 +1,27 @@
+/* Game controllers (296 to 298): the ring round what is chosen in a menu, the line of buttons, messages, and the panels for lists and typing */
+#padRing{position:fixed;left:0;top:0;z-index:92;box-sizing:border-box;border:3px solid #ffd27a;border-radius:7px;box-shadow:0 0 0 2px rgba(0,0,0,.75),0 0 16px rgba(240,169,58,.65);pointer-events:none;transition:transform .07s,width .07s,height .07s}
+#padRing[hidden],#padBar[hidden],#padWiz[hidden]{display:none}
+body.pad :focus-visible{outline:none!important}
+#padBar{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:91;padding:6px 14px;border-radius:16px;background:rgba(10,9,7,.9);border:1px solid var(--line);color:#cfc6b2;font-size:12.5px;white-space:nowrap;pointer-events:none;max-width:98vw;overflow:hidden}
+#padBar b{display:inline-block;margin:0 3px;padding:1px 6px;border-radius:5px;background:#2e2820;color:#ffe2a6;font-weight:600}
+#padBar i{color:var(--dim);font-style:normal}
+#padMsg{position:fixed;left:50%;top:14px;z-index:95;transform:translate(-50%,-14px);max-width:min(620px,92vw);padding:9px 16px;border-radius:5px;background:rgba(16,14,11,.95);border:1px solid var(--accent);color:var(--ink);text-align:center;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+#padMsg.on{opacity:1;transform:translate(-50%,0)}
+#padList,#padKb,#padWiz{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:16px 16px 48px;box-sizing:border-box;background:rgba(10,8,6,.72)}
+#padWiz{z-index:85}
+.pl-card{width:min(440px,94vw);max-height:100%;overflow-y:auto;box-sizing:border-box;padding:14px;background:#16130f;border:1px solid var(--line);border-radius:6px}
+.pl-card h2{margin:6px 0;font:700 28px/1.1 "Barlow Condensed",Impact,sans-serif}
+.pl-card button{margin:0;padding:8px 10px;font:inherit;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:4px;cursor:pointer}
+#padList button{display:block;width:100%;text-align:left;border-color:transparent}
+#padList .lbl{margin:12px 0 4px 10px}
+.pl-card button.on{border-color:var(--accent);color:var(--accent)}
+#padKb .pl-card{width:min(560px,94vw)}
+#padKb output{display:block;margin:8px 0 12px;padding:8px 10px;min-height:24px;background:#0c0a08;border:1px solid var(--line);font-size:20px}
+.kb{display:grid;grid-template-columns:repeat(10,1fr);gap:6px}.kb button{padding:9px 0}
+.kb button[data-c=" "]{grid-column:span 2}
+.kb2,#padWiz .pz-menu{display:flex;gap:8px;margin-top:10px}.kb2 button,#padWiz .pz-menu button{flex:1}
+#padWiz u{display:block;height:4px;margin-top:12px;background:#2a241b;border-radius:2px;overflow:hidden}#padWiz u i{display:block;height:100%;width:0;background:var(--accent)}
+/* The hints written for keys give way to the controller's own while it is in use */
+.k-pad,body.pad .k-key{display:none}body.pad .k-pad{display:inline}
+body.pad .set-foot span,body.pad .pz-foot,body.pad .wm-help,body.pad #career .career-inner>.keys,body.pad #lessons .keys,body.pad .garage-inner>.keys{display:none}
+body.pad .set-foot{justify-content:flex-end}

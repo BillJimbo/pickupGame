@@ -574,8 +574,8 @@ function physics(dt) {
 
   // Pedals travel at fixed speed, so the clutch bite window takes real timing to hit
   const DS = k => (SETTINGS[k] || 100) / 100;   // driver settings: pedal and steering speeds, 100% as standard
-  S.thr = approach(S.thr, thrT, dt * (thrT ? 3 : 5) * DS('thrRate'));
-  S.brake = approach(S.brake, brT, dt * (brT ? 3 : 6) * DS('brakeRate'));
+  S.thr = approach(S.thr, thrT, dt * (thrT ? 3 : 5) * (PAD.live ? 2 : 1) * DS('thrRate'));
+  S.brake = approach(S.brake, brT, dt * (brT ? 3 : 6) * (PAD.live ? 2 : 1) * DS('brakeRate'));
   // The clutch is slow and careful at pulling-away speeds, and quicker once you are moving: above 10 mph
   // (4.5 m/s) it travels about three times as fast, eased in over 2 mph so the change is not abrupt
   const cluRate = 1.2 + 2.4 * clamp((Math.abs(S.v) - 4.47) / 0.9, 0, 1);
@@ -618,7 +618,7 @@ function physics(dt) {
     const dirK = Math.sign(stT);
     if (dirK !== 0 && dirK === S.stDir) S.stHold = (S.stHold || 0) + dt; else { S.stHold = 0; S.stDir = dirK; }
     const unwind = dirK === 0 || dirK * S.steer < -0.005 || (TOUCH.st !== 0 && Math.abs(stT) * lockMax < Math.abs(S.steer));   // (back toward the center)
-    let rate = unwind ? STEER_UNWIND : STEER_RATE * (0.25 + 0.75 * Math.min(1, S.stHold / 0.3));
+    let rate = unwind ? STEER_UNWIND : STEER_RATE * (PAD.live && TOUCH.st ? 1 : 0.25 + 0.75 * Math.min(1, S.stHold / 0.3));
     // Drifting: while the tail is out (rear slip past about 4 degrees), a key steering toward where the front of the car
     // is going is a countersteer, and a driver's hands flick the wheel that way far quicker than they wind it into a
     // bend (STEER_COUNTER, at once, no slow start). A key is all or nothing, so holding it does not go to full lock,

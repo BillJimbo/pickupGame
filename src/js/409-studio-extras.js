@@ -360,7 +360,7 @@ function photoPanel() {
   const n = R.note, ui = $('studioUi'), top = ui.scrollTop;
   ui.innerHTML = `<div class="ph-head"><span class="lbl">Photo mode</span>${b('hide', false, 'Hide panel')}</div><div class="ph-tabs">${PH_TABS.map(([k, l]) => b('tab-' + k, R.tab === k, l)).join('')}</div>${h}
     <div class="ph-row ph-foot">${b('snap', false, R.busy ? 'Saving...' : 'Snap photo')}${b('gallery', false, 'Gallery')}${b('done', false, 'Done')}</div>
-    ${n ? `<p class="ph-note${n.bad ? ' bad' : ''}">${n.ok || n.bad} ${n.ok ? b('export', false, 'Export') : ''}</p>` : `<p class="ph-help">${touchOn() ? 'Drag on the picture to move round the car, pinch to come closer. With the panel hidden, tap the picture to bring it back.' : 'Drag on the picture or use A / D to move round the car, W / S or the wheel to come closer, R / F for height. Enter snaps, H hides this panel, Esc is done.'}</p>`}`;
+    ${n ? `<p class="ph-note${n.bad ? ' bad' : ''}">${n.ok || n.bad} ${n.ok ? b('export', false, 'Export') : ''}</p>` : `<p class="ph-help">${PAD.live ? '' : touchOn() ? 'Drag on the picture to move round the car, pinch to come closer. With the panel hidden, tap the picture to bring it back.' : 'Drag on the picture or use A / D to move round the car, W / S or the wheel to come closer, R / F for height. Enter snaps, H hides this panel, Esc is done.'}</p>`}`;
   ui.hidden = false; ui.scrollTop = top;
 }
 const cardPaintOf = id => CARS[id].paint || (ROSTER.find(r => r.body === id) || {}).paint || '#8a8f96';

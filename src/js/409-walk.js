@@ -103,7 +103,7 @@ function wkStart(at) {
   [WK.x, WK.y] = wkCollide(WK.x, WK.y);
   WK.pitch = -0.05; WK.keys = {}; WK.step = 0; WK.bob = 0; WK.t0 = performance.now();
   WK.prev = VIEW === 'walk' ? WK.prev : VIEW; VIEW = 'walk'; WK.on = true; camS = null;
-  if (!at) { sfx('switch'); log(touchOn() ? `You get ${CFG.trikeTips ? 'off' : 'out'}. Walk with the stick, push it all the way to run, drag to look round.` : `You get ${CFG.trikeTips ? 'off' : 'out'}. Walk with {k:throttle}{k:left}{k:brake}{k:right}, Shift to run; E by the ${wkRide()} to get back ${CFG.trikeTips ? 'on' : 'in'}.`); }
+  if (!at) { sfx('switch'); log(PAD.live ? `You get ${CFG.trikeTips ? 'off' : 'out'}. Walk with the left stick, look with the right, hold ${padName(7)} to run; ${padName(0)} by the ${wkRide()} to get back ${CFG.trikeTips ? 'on' : 'in'}.` : touchOn() ? `You get ${CFG.trikeTips ? 'off' : 'out'}. Walk with the stick, push it all the way to run, drag to look round.` : `You get ${CFG.trikeTips ? 'off' : 'out'}. Walk with {k:throttle}{k:left}{k:brake}{k:right}, Shift to run; E by the ${wkRide()} to get back ${CFG.trikeTips ? 'on' : 'in'}.`); }
 }
 function wkStop() {
   if (!WK.on) return;
@@ -115,8 +115,8 @@ function wkStep(dt) {
   const K = WK.keys, k = c => !!K[c];
   WK.yaw += ((k('ArrowRight') ? 1 : 0) - (k('ArrowLeft') ? 1 : 0)) * 1.9 * dt;
   WK.pitch = clamp(WK.pitch + ((k('ArrowUp') ? 1 : 0) - (k('ArrowDown') ? 1 : 0)) * 1.2 * dt, -0.7, 0.7);
-  const fwd = (k('KeyW') ? 1 : 0) - (k('KeyS') ? 1 : 0), side = (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0);
-  const run = k('ShiftLeft') || k('ShiftRight'), sp = run ? 4.5 : 1.7, len = Math.hypot(fwd, side) || 1;
+  const [fwd, side, pace] = padPace((k('KeyW') ? 1 : 0) - (k('KeyS') ? 1 : 0), (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0));   // (a controller's stick: 296)
+  const run = k('ShiftLeft') || k('ShiftRight'), sp = (run ? 4.5 : 1.7) * pace, len = Math.hypot(fwd, side) || 1;
   const c = Math.cos(WK.yaw), s = Math.sin(WK.yaw);
   // (+side is to the right: the right of a heading h is (-sin h, cos h) here, as the cameras have it)
   const dx = (fwd * c - side * s) / len * sp * dt, dy = (fwd * s + side * c) / len * sp * dt;
@@ -184,9 +184,9 @@ function wkCarMark(x, y) {
 }
 // The prompt on foot (from s3Hud)
 function wkPrompt() {
-  if (wkNearCar()) return CFG.trikeTips ? 'E: get on' : 'E: get in';
+  if (wkNearCar()) return padRoom(CFG.trikeTips ? 'E: get on' : 'E: get in');
   const P = wkZone();
-  return P ? kt(`E: ${s3GarOf(P) ? s3GarPrompt(P).replace(/^park in/, 'go into') : 'go into ' + P.name}`) : null;
+  return P ? padRoom(kt(`E: ${s3GarOf(P) ? s3GarPrompt(P).replace(/^park in/, 'go into') : 'go into ' + P.name}`)) : null;
 }
 
 // Keys and the mouse while walking, before the game's own handlers (Esc, Backspace, the map and full screen still go through)

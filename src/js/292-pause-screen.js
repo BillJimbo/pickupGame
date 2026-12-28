@@ -25,6 +25,7 @@ const pauseRun = () => (RACE !== null || EVT !== null) && S.started;   // someth
 const pauseAgain = () => !MP && (LESSON !== null || (!CAREER_CAR && !SM3.on && RACE === null && (EVT === null || EVT === -1)));
 // The keys worth knowing in this drive, by what the car has
 function pauseKeys() {
+  if (PAD.live) return padPauseKeys();
   if (WK.on) return [['W A S D', 'Walk'], ['Shift', 'Run'], ['Mouse', 'Look (click first)'], ['E', 'Get in, go inside'], ['{k:map}', 'World map']];
   const hand = !CFG.auto && !CFG.electric && !CFG.cvt, n = Object.keys(CFG.ratios).filter(g => g > 0).length, h = CFG.horse;
   return [['{k:throttle} {k:brake}', h ? 'Go, slow down' : 'Throttle, brake'], ['{k:left} {k:right}', 'Steer'],

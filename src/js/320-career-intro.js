@@ -84,7 +84,7 @@ function introFrame(now) {
     g.fillStyle = '#f2eee4'; g.font = `500 ${Math.round(24 * u)}px "IBM Plex Mono", monospace`;
     introWrap(g, st.text.slice(0, Math.floor(I.chars)), pad + 22 * u, y0 + (st.who ? 48 : 30) * u, W - pad * 2 - 44 * u, 31 * u);
     g.fillStyle = 'rgba(242,238,228,0.45)'; g.font = `${Math.round(14 * u)}px "IBM Plex Mono", monospace`; g.textAlign = 'right';
-    g.fillText(touchOn() ? 'tap to continue' : 'click or Space to continue · Esc to skip', W - pad - 16 * u, y0 + bh - 24 * u);
+    g.fillText(PAD.live ? `${padName(0)} to continue · ${padName(9)} to skip` : touchOn() ? 'tap to continue' : 'click or Space to continue · Esc to skip', W - pad - 16 * u, y0 + bh - 24 * u);
   }
   if (I.fade > 0) { g.fillStyle = `rgba(0,0,0,${I.fade})`; g.fillRect(0, 0, W, H); }
   requestAnimationFrame(introFrame);

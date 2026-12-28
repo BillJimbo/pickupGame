@@ -469,7 +469,7 @@ function gwEnter(spec = GW_GARAGE) {
   for (const id of ['overlay', 'title', 'garage', 'lessons', 'check', 'career']) $(id).hidden = true;
   document.body.classList.add('gw'); setMusic(null);
   $('gwHelp').hidden = false;
-  if (spec.help) $('gwHelp').innerHTML = spec.help; else $('gwHelp').innerHTML = GW_HELP;
+  $('gwHelp').innerHTML = padHelp(spec.help || GW_HELP);
   return true;
 }
 const GW_HELP = $('gwHelp').innerHTML;
@@ -496,8 +496,8 @@ function gwMove(dt) {
   const K = GW.keys, k = c => !!K[c];
   const turn = (k('ArrowLeft') ? -1 : 0) + (k('ArrowRight') ? 1 : 0), look = (k('ArrowUp') ? 1 : 0) + (k('ArrowDown') ? -1 : 0);
   GW.yaw += turn * 1.9 * dt; GW.pitch = clamp(GW.pitch + look * 1.2 * dt, -0.62, 0.62);
-  const fwd = (k('KeyW') ? 1 : 0) - (k('KeyS') ? 1 : 0), side = (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0);
-  const sp = (k('ShiftLeft') || k('ShiftRight')) ? 3.6 : 1.7, len = Math.hypot(fwd, side) || 1;
+  const [fwd, side, pace] = padPace((k('KeyW') ? 1 : 0) - (k('KeyS') ? 1 : 0), (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0));   // (a controller's stick: 296)
+  const sp = ((k('ShiftLeft') || k('ShiftRight')) ? 3.6 : 1.7) * pace, len = Math.hypot(fwd, side) || 1;
   const c = Math.cos(GW.yaw), s = Math.sin(GW.yaw);
   let dx = (fwd * c - side * s) / len * sp * dt, dy = (fwd * s + side * c) / len * sp * dt;
   const moving = fwd || side;
@@ -656,21 +656,21 @@ function gwHud(dt) {
       lines.push(['E: drive it' + (cur ? '' : '   C: make it the current car'), '#9fd08a', 14]);
     }
     GW.lines = lines;
-    if (touchOn()) lines = lines.filter(([t]) => !/(^|\s)[ECXR]: |^Press [ECXR] /.test(t));   // (those are buttons on a phone: tcRoomActs)
+    if (touchOn() && !PAD.live) lines = lines.filter(([t]) => !/(^|\s)[ECXR]: |^Press [ECXR] /.test(t));   // (those are buttons on a phone: tcRoomActs)
     if (lines.length) {
-    const w = Math.max(...lines.map(([t, , sz]) => { ctx.font = `600 ${sz}px "Barlow Condensed", system-ui, sans-serif`; return ctx.measureText(t).width; })) + 32;
+    const w = Math.max(...lines.map(([t, , sz]) => { ctx.font = `600 ${sz}px "Barlow Condensed", system-ui, sans-serif`; return ctx.measureText(padRoom(t)).width; })) + 32;
     const h = lines.reduce((a, l) => a + l[2] + 6, 14), x = VW / 2 - w / 2, y = VH / 2 + 34;
     ctx.fillStyle = 'rgba(12,14,16,0.7)'; ctx.fillRect(x, y, w, h);
     let yy = y + 9;
-    for (const [t, col, sz] of lines) { ctx.font = `600 ${sz}px "Barlow Condensed", system-ui, sans-serif`; ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.fillText(t, VW / 2, yy); yy += sz + 6; }
+    for (const [t, col, sz] of lines) { ctx.font = `600 ${sz}px "Barlow Condensed", system-ui, sans-serif`; ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.fillText(padRoom(t), VW / 2, yy); yy += sz + 6; }
     ctx.textAlign = 'left'; }
   }
   if (sp.hud) sp.hud(dt, T);   // (a room's own readouts: the story's work in progress)
   if (GW.msgT > 0 && GW.msg) {
     GW.msgT -= dt;
     ctx.globalAlpha = Math.min(1, GW.msgT); ctx.font = '600 18px "Barlow Condensed", system-ui, sans-serif'; ctx.textAlign = 'center';
-    ctx.fillStyle = 'rgba(12,14,16,0.7)'; const w = ctx.measureText(GW.msg).width + 30; ctx.fillRect(VW / 2 - w / 2, 80, w, 32);
-    ctx.fillStyle = '#e8e6e0'; ctx.fillText(GW.msg, VW / 2, 87); ctx.textAlign = 'left'; ctx.globalAlpha = 1;
+    ctx.fillStyle = 'rgba(12,14,16,0.7)'; const w = ctx.measureText(padRoom(GW.msg)).width + 30; ctx.fillRect(VW / 2 - w / 2, 80, w, 32);
+    ctx.fillStyle = '#e8e6e0'; ctx.fillText(padRoom(GW.msg), VW / 2, 87); ctx.textAlign = 'left'; ctx.globalAlpha = 1;
   }
   ctx.restore();
 }

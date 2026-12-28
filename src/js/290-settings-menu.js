@@ -53,7 +53,7 @@ const SET_TABS = [
   {id: 'data', name: 'Save data', groups: []}
 ];
 const SET_ROW = {};   // each row by its key
-for (const T of SET_TABS) for (const [, rows] of T.groups) for (const r of rows || []) SET_ROW[r.key] = r;
+for (const T of SET_TABS) for (const [, rows] of T.groups) for (const r of Array.isArray(rows) ? rows : []) SET_ROW[r.key] = r;
 function settingValue(key) {
   if (key === 'cockpit') return SETTINGS.cockpit === '2d' ? '2d' : '3d-' + SETTINGS.quality;
   if (key === 'sway' || key === 'music' || key === 'tips') return SETTINGS[key] ? 'on' : 'off';
@@ -178,11 +178,11 @@ function dataGroups() {
 }
 function renderSettings() {
   // The rows are written afresh, so the button that had the keyboard's focus gets it back
-  const was = document.activeElement, at = was && was.closest('#settings') && ['set', 'bind', 'save', 'reset', 'tab'].find(k => was.dataset[k]);
+  const was = document.activeElement, at = was && was.closest('#settings') && ['set', 'bind', 'save', 'reset', 'tab', 'padbind', 'pad'].find(k => was.dataset[k]);
   const sel = at && `[data-${at}="${was.dataset[at]}"]`, T = SET_TABS.find(x => x.id === SET_TAB);
   $('setNav').innerHTML = SET_TABS.map(x => `<button type="button" data-tab="${x.id}" aria-pressed="${x === T}"${x === T ? ' class="on"' : ''}>${x.name}</button>`).join('');
   $('setRows').innerHTML = T.id === 'data' ? dataGroups() : T.groups.map(([name, rows, reset]) =>
-    setGroup(name, rows ? rows.map(settingRow).join('') : bindGroups(), reset ? setButton(`data-bind="reset-${reset}"`, 'Reset') : '')).join('') +
+    setGroup(name, typeof rows === 'function' ? rows() : rows ? rows.map(settingRow).join('') : bindGroups(), reset ? setButton(`data-bind="reset-${reset}"`, 'Reset') : '')).join('') +
     (T.id === 'radio' ? radioGroups() : '');
   if (sel) { const b = $('settings').querySelector(sel); if (b) b.focus({preventScroll: true}); }
 }
@@ -210,9 +210,9 @@ const gfxLabel = () => { $('gfxBtn').textContent = 'Graphics: ' + (LOWG() ? 'Low
 $('gfxBtn').addEventListener('click', () => { setGraphics(LOWG() ? 'full' : 'low'); if (!$('settings').hidden) renderSettings(); });
 gfxLabel();
 function openSettings() { renderSettings(); $('settings').hidden = false; $('setRows').scrollTop = 0; }
-function closeSettings() { $('settings').hidden = true; SET_RESET = false; SET_CAPTURE = null; SET_IMPORT = null; refreshKeyTexts(); }
+function closeSettings() { $('settings').hidden = true; SET_RESET = false; SET_CAPTURE = null; SET_IMPORT = null; PAD.cap = null; refreshKeyTexts(); }
 // Labels and card texts already on the page that name keys, brought up to date with the controls
-function refreshKeyTexts() {
+function refreshKeyTexts(light) {
   document.querySelectorAll('.k-fs').forEach(x => { x.textContent = keyLabel('fs'); });
   document.querySelectorAll('.k-x').forEach(x => { x.textContent = keyLabel('x'); });
   if (touchOn()) $('fsBtn').textContent = 'Full screen';
@@ -220,7 +220,7 @@ function refreshKeyTexts() {
   for (const [id, car] of Object.entries(CARS)) { const ul = $('spec-' + id); if (ul) ul.innerHTML = car.specs.map(s => `<li>${kt(s)}</li>`).join(''); }
   document.querySelectorAll('#garage .car-card').forEach(card => { const b = card.querySelector('.car-blurb'), C = CARS[(card.querySelector('[data-car]') || {}).dataset?.car]; if (b && C && C.blurb) b.textContent = kt(C.blurb); });
   // (the mods panels only while the garage is up: showGarage builds them every time it opens, so at load they wait)
-  if (typeof buildModLists === 'function' && !$('garage').hidden) buildModLists();
+  if (!light && typeof buildModLists === 'function' && !$('garage').hidden) buildModLists();   // (light: only which controls are in use has changed)
 }
 $('setBtn').addEventListener('click', openSettings);
 // "Download the game" on the title screen, wherever the game is on a website: the whole game as one HTML file.
@@ -271,7 +271,7 @@ $('settings').addEventListener('click', e => {
   }
   const bd = e.target.closest('[data-bind]');
   if (bd) {
-    const id = bd.dataset.bind;
+    const id = bd.dataset.bind; if (id === 'reset-pad') return;   // (the controller's own: 298)
     if (id === 'reset-keys') { SETTINGS.binds = {}; KEYMAP = null; saveSettings(); SET_CAPTURE = null; }
     else if (id === 'reset-speeds') { for (const k of ['thrRate', 'brakeRate', 'clutchRate', 'steerRate']) SETTINGS[k] = 100; saveSettings(); }
     else SET_CAPTURE = SET_CAPTURE === id ? null : id;
