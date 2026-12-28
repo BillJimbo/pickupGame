@@ -59,7 +59,8 @@ your own steadily rising `t` (keys: dispatch `KeyboardEvent`s on `window`; the g
 - **Some lines are thousands of characters long** (data tables). Use targeted greps or `cut -c` rather than
   reading those lines whole.
 - `DEV = true` in `010-core-and-base-cars.js` opens every car and part on the Test Track.
-- Saves live in `localStorage` (`pt-settings` and the career save). Keep old saves loading: add new fields with
+- Saves live in `localStorage` (`pt-settings` and the career save): write with `saveWrite`, read with `saveRead`
+  (`012-save-guard.js`), which survive a full browser. Keep old saves loading: add new fields with
   defaults rather than renaming existing ones.
 
 ## Cars: one car per file
@@ -127,6 +128,8 @@ the missing or malformed field, so `node tools/build.mjs --check` fails at once.
 | `cab` | | `CAB3D` (hand-set eye) | worked out from `shape` + `ix` |
 | `truck` / `suv` | | `isTruck` / `SUVS` (race series) | no |
 | `traffic` / `parked` | | `NIGHT_TRAFFIC_CARS` / `WB_PARKED` | no |
+| `cabin` | | `CABIN[id]` (241, the smooth cabin) | worked out |
+| `badge` | | `MAKE_BADGE` (310), as `[make, svg]`: our own drawing, never a real logo | none |
 
 Worked example (shortened, figures illustrative; the real `src/js/025-cars/corolla/corolla85.js` is the full model with
 `dims`, `smooth` and `cab3d`):
@@ -473,7 +476,7 @@ computer page `#s3pc` (Marketplace, BidRun auctions) and the cot (next day); the
 sell their stock (`s3DealerStock`, kept in `CAREER.dealers`). The places in the world (`S3_PLACES` -> `WORLD.pads`,
 built at the end of `worldBuild`) hook into 360: `padElev` (in `worldElev`), `padSurface` (in `worldSurface`),
 `padNear` (trees), `s3Spawn` (in `worldSpawn`), `s3WorldItems`/`s3Bake` (drawing), `s3WorldStep` (collision, in
-`worldPhysics`), `s3MiniMarks`/`s3BigMarks`/`s3Hud` (maps and prompt); and `padAt` in 090 (no grass drag on a pad).
+`worldPhysics`), `s3MiniMarks`/`s3Hud` (minimap and prompt; the M map is 361, through `addMapIcons`); and `padAt` in 090 (no grass drag on a pad).
 Driving: `s3Drive(car, place)` (a career drive on the world map, starting at the place); T (action `enter`) in a
 place's yellow box goes in; "Back to your unit" on the pause screen goes home (292); a dead engine is towed home (080); no overlay at the start (260).
 New room shader patterns in 407: 15/16 corrugated steel along x/y, 17 polished tile, 18 lit screen.
@@ -506,6 +509,17 @@ Two wheels (`409-twowheels.js`): the story's dirt bike ladder, added to `S3_RACE
 `du_casey`), its classes, pools, cast (Casey, Moose), beats and pictures. On the side: it never gates the County Cup. Bikes have
 two spots of their own in the storage unit (`S3_BIKES`; ask `s3Free(id)`, which counts bikes and cars apart). Rivals' pace is set
 against `racingEnvelope`'s ideal lap: the best one 6-13% off it.
+
+### Features that hook into each other
+- `361-map-and-travel.js`: `addMapIcons(fn)` puts places on the M map, `addTravelBlock(fn)` refuses fast travel (return a
+  sentence, or null). Anything timed or at stake in the open world needs a block.
+- `367-police.js`: `callPolice(heat, {why, onEnd})`, `copsOn()`; `copsSayNo()` at the top of anything that takes you indoors,
+  into a race or a job, or home.
+- `409-garages.js`: `car.at` is where a car is kept; `s3EnterUnit(msg)` goes home, `s3HomeSay(text)` names it.
+- `144-other-dents.js`: `dentByYou` / `dentOther`, and `DENT_CAR = c` right before `drawOther(...)`. `DENT_PANELS` is in saves:
+  never reorder it.
+- `403-drift-battles.js`: `RX.db` is the battle. `023-offroad-kit.js`: `offKit()` for trucks and SUVs. `142-classic-order.js`:
+  `shape.ordered: true` gives a car a true painting order in Classic.
 
 ### Radio (`373-radio-engine.js`, `374-radio-songs.js`, `375-radio.js`)
 
