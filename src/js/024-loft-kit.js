@@ -73,6 +73,7 @@ function loftBoxes(id, S, o) {
   }
   const rF = edge(zRoof, 1), rB = Math.max(edge(zRoof, 0), G.rw ? G.rw[0] : -9);
   { const hw = loftAt(G.Wt, uTop); put(post.k, rB, rF, -hw, hw, zRoof, zTop - 0.012); put(post.k, Math.max(rB, edge(zTop - 0.012, 0)), Math.min(rF, edge(zTop - 0.012, 1)), -hw + 0.05, hw - 0.05, zTop - 0.012, zTop); }
+  if (G.roofGlass) put(G.rgMat ? 'rk' : 'rg', ...G.roofGlass, -loftAt(G.Wt, uTop) + 0.07, loftAt(G.Wt, uTop) - 0.07, zTop - 0.01, zTop + 0.004);   // a sunroof or a cloth top
   if (G.back) put('g', G.zr[0][0] - 0.008, G.zr[0][0], -loftAt(G.Wt, G.zr[0][0]) + G.back.inset, loftAt(G.Wt, G.zr[0][0]) - G.back.inset, ...G.back.win);
   // The decals: cut to each step's own face
   const mirrored = (a0, a1, e) => !e.one && a0 >= 0;
