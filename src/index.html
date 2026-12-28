@@ -237,8 +237,18 @@
     </section>
     </div>
     <h3 class="tt-h tt-carh" id="carHead"><b>4</b>Car</h3>
-    <div class="tt-carbar" id="carBar">
-    <div class="makePick" id="makePick" role="group" aria-label="Make"></div>
+    <div class="cm-bar" id="carBar"><!-- the car map and its trail: 398-car-map.js -->
+      <button type="button" class="cm-back" id="cmBack" hidden><span aria-hidden="true">‹</span> Back</button>
+      <nav class="cm-crumbs" id="cmCrumbs" aria-label="Where you are" aria-live="polite"></nav>
+      <button type="button" class="cm-last" id="cmLast" hidden></button>
+      <span class="cm-search"><input type="text" id="cmFind" placeholder="Search cars" aria-label="Search every car" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" maxlength="40"><button type="button" id="cmClear" data-cm-clear aria-label="Clear the search" hidden>×</button></span>
+    </div>
+    <div class="cm-stage" id="cmStage">
+      <svg class="cm-svg" aria-hidden="true"><g id="cmLand"></g></svg>
+      <svg class="cm-svg cm-lines" id="cmLines" aria-hidden="true"></svg>
+      <div class="cm-tags" id="cmTags" role="group" aria-label="Nations"></div>
+      <div class="cm-panel" id="cmPanel"></div>
+    </div>
     <div class="mapPick" id="sortPick" role="group" aria-label="Sort">
       <span class="lbl">Sort</span>
       <button type="button" data-sort="make" class="on">Make</button>
@@ -247,10 +257,10 @@
       <button type="button" data-sort="kg">Weight</button>
       <button type="button" data-sort="name">Name</button>
     </div>
-    </div>
+    <div class="cm-none" id="cmNone" hidden></div>
     <div class="cars"><!-- the car browser: built by buildRosterCards (395-car-browser.js) -->
     </div>
-    <p class="keys" style="color:var(--dim);font-size:12px;margin-top:12px">Esc or ` pauses a drive, and goes to the home screen from here. <span class="k-fs">F</span> toggles full screen.</p>
+    <p class="keys" style="color:var(--dim);font-size:12px;margin-top:12px">Esc or ` pauses a drive. From here it steps back out of the car map, then goes to the home screen. <span class="k-fs">F</span> toggles full screen.</p>
   </div>
 </div>
 

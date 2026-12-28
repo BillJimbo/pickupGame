@@ -65,6 +65,7 @@ function endDrive() {
   if (AU) { AU.grind.level = 0; AU.grind.kick = 0; }
 }
 function showGarage() {
+  const fresh = !$('title').hidden;   // (from the title screen: the car map opens on the world, else where it was left)
   if (document.pointerLockElement) document.exitPointerLock();   // (a menu: the mouse is needed)
   endDrive();
   if (EVT === -1) EVT = null;   // a Test Track timed run ends here
@@ -84,6 +85,7 @@ function showGarage() {
   $('modeHead').innerHTML = MP ? '<b>3</b>Room' : '<b>3</b>Mode';
   renderGhostInfo(); renderNet(); updateTTSetup();
   $('garage').hidden = false;
+  cmOpen(fresh);
 }
 function showTitle() {
   if (document.pointerLockElement) document.exitPointerLock();   // (a menu: the mouse is needed)

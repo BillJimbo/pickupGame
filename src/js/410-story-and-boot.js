@@ -1094,8 +1094,9 @@ function sideSvg(car) {
 // The Test Track / Open World car browser: every roster car with a model, grouped by family (395-car-browser.js
 // builds the cards with their stars, paint rows, blurbs and specs)
 buildRosterCards();
-buildMakeFilter();
 sortGarage();
+cmBuild();   // the car map in front of it (398-car-map.js)
+cmRender();
 if (!DEV) {
   $('modeTest').querySelector('span').textContent = 'Drive the cars you have unlocked in the career, with the parts you have bought for them. No clock, no penalties.';
   $('garage').querySelector('h1').insertAdjacentHTML('afterend', '<p class="keys" style="color:var(--dim);font-size:12.5px;margin:-6px 0 12px">Cars and parts unlock as you buy them in the career. The pickup is always here.</p>');

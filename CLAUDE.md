@@ -266,11 +266,15 @@ that opens full width onto its models' cards, **built the first time it opens** 
 `cbFinish`: `buildModLists(root)` and `lockCard`). So a car's card, `[data-car="id"]` and `ul#spec-<id>` may not exist:
 guard every `$('spec-' + id)` / `querySelector`. **Every car card is written by `carCardHtml(id)`** (its comment lists
 the parts and hooks): add a new per-car panel there. `[data-car]` means a Drive button only (one delegated listener on
-`#garage` in 410). Sort/filter/favorites/locks (`sortGarage`, `applyMakeFilter`, `applyGarageLocks` in 310) call
-`sortCarBrowser`, `filterCarBrowser`, `lockCard`; a family sorts by its (unlocked) models, lifts if any model is a
+`#garage` in 410). Sort/favorites/locks (`sortGarage`, `applyGarageLocks` in 310) call `sortCarBrowser`, `lockCard`; a family sorts by its (unlocked) models, lifts if any model is a
 favorite, and is locked only when all its models are. `FAMILY_FACE` (top of 395) names a family's picture car when its
 newest model is not the iconic one. Known: an open family spans the full row, so the cell after the card before it can
 stay empty (dense packing would reorder cards).
+
+**The car map** (`398-car-map.js`) is what opens first: a world map, then a nation's makes, then the list above, plus the
+favorites' island and the search. `cmShows(id)` decides what `filterCarBrowser` lists. **A new make goes in its brand's
+nation in `NATIONS` (`397-car-map-data.js`)**; one that is missing still shows, on the Uncharted Isle. `CB.flat`
+(favorites, short searches) lists cars without their family cards.
 
 **Smooth card pictures** (`396-card-shots.js`): with Car models: Realistic on the WebGL renderer, each card's and
 family face's box picture is covered by a still of its smooth body (`smShot`: the smooth shader rendered from a front
