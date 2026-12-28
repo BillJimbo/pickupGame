@@ -3,7 +3,7 @@
 // with several is a .car-fam: a card with the family's picture, name, year span, a chip per model and a toggle that
 // opens it full width onto its models' own cards. Member cards are built the first time their family opens (load
 // stays quick with 130 cars), so code that fills cards must cope with a card not existing yet ($('spec-' + id) can be
-// null). Sorting, the make filter, favorites and release locks work per car and lift to the family: 310-career.js
+// null). What is listed is the car map's choice (398-car-map.js: cmShows). Sorting, favorites and release locks work per car and lift to the family: 310-career.js
 // calls sortCarBrowser, filterCarBrowser and lockCard. Everything is worked out from ROSTER and familyOf at load, so
 // a new defineCar generation lands in its family with no table to edit.
 const CB = {fams: [], byId: {}, row: {}};   // families (in roster order); car id -> its family; car id -> its ROSTER row
@@ -77,16 +77,19 @@ function cbFinish(root) {
   buildModLists(root);
   root.querySelectorAll('.car-card').forEach(lockCard);
 }
-// Opens or closes a family; its cards are built the first time it opens
-function famOpen(f, open = !f.open) {
+// A family's cards, built the first time they are needed
+function famBuild(f) {
+  if (f.built) return;
   const body = f.el.querySelector('.fam-cars');
-  if (open && !f.built) {
-    f.built = true;
-    body.innerHTML = f.order.map(carCardHtml).join('');
-    cbFinish(body);
-    for (const id of f.ids) cbCard(body, id).style.display = f.vis.includes(id) ? '' : 'none';
-  }
-  f.open = open; f.el.classList.toggle('open', open); body.hidden = !open;
+  f.built = true;
+  body.innerHTML = f.order.map(carCardHtml).join('');
+  cbFinish(body);
+  for (const id of f.ids) cbCard(body, id).style.display = f.vis.includes(id) ? '' : 'none';
+}
+// Opens or closes a family
+function famOpen(f, open = !f.open) {
+  if (open) famBuild(f);
+  f.open = open; f.el.classList.toggle('open', open); f.el.querySelector('.fam-cars').hidden = !open;
   f.el.querySelector('.fam-head').setAttribute('aria-expanded', open);
   famRefresh(f);
 }
@@ -135,15 +138,20 @@ function sortCarBrowser() {
     f.locked = !open.length; f.fav = f.ids.some(id => TT_FAVS.has(id));
     if (f.built && f.ids.length > 1) { const body = f.el.querySelector('.fam-cars'); body.append(...f.order.map(id => cbCard(body, id))); }
   }
+  CB.rank = Object.keys(CB.row).sort((a, b) => by(carKey(a), carKey(b)));   // (every car on its own, for the flat list)
   box.append(...CB.fams.slice().sort((a, b) => a.locked - b.locked || b.fav - a.fav || by(a.key, b.key)).map(f => f.el));
   CB.fams.forEach(famRefresh);
 }
-// The make filter (All, Favorites or a make): a family shows if any of its models does, and shows only those inside
+// What the car map has chosen (cmShows, 398): a family shows if any of its models does, and shows only those inside.
+// CB.flat (the favorites, a short search): no families, just the cars themselves, each in its own place in the order
 function filterCarBrowser() {
-  const shows = id => MAKE_FILTER === 'all' || MAKE_OF(CB.row[id]) === MAKE_FILTER || (MAKE_FILTER === 'fav' && TT_FAVS.has(id));
+  document.querySelector('#garage .cars').classList.toggle('flat', !!CB.flat);
+  const rank = CB.flat ? new Map(CB.rank.map((id, i) => [id, i])) : null;
   for (const f of CB.fams) {
-    f.vis = f.ids.filter(shows);
+    f.vis = f.ids.filter(cmShows);
     f.el.style.display = f.vis.length ? '' : 'none';
+    if (f.ids.length > 1) { if (CB.flat && f.vis.length) famBuild(f); f.el.querySelector('.fam-cars').hidden = !(f.open || (CB.flat && f.vis.length)); }
+    if (f.built) for (const id of f.ids) cbCard(f.ids.length > 1 ? f.el : f.el.parentNode, id).style.order = rank ? rank.get(id) : '';
     if (f.ids.length > 1 && f.built) for (const id of f.ids) cbCard(f.el, id).style.display = f.vis.includes(id) ? '' : 'none';
     famRefresh(f);
   }
@@ -153,13 +161,17 @@ $('garage').addEventListener('click', e => {
   const head = e.target.closest('.fam-head'), chip = !head && e.target.closest('[data-gen]');
   if (head) { famOpen(CB.fams[head.closest('.car-fam').dataset.fam]); return; }
   if (!chip) return;
-  const id = chip.dataset.gen, f = CB.byId[id];
-  famOpen(f, true);
-  const card = cbCard(f.el, id);
+  cbShow(chip.dataset.gen, cmCalm() ? 'instant' : 'smooth');
+});
+// Shows one car's card in the list, its family opened, with a flash to find it by
+function cbShow(id, behavior) {
+  const f = CB.byId[id];
+  if (f.ids.length > 1) famOpen(f, true);
+  const card = f.ids.length > 1 ? cbCard(f.el, id) : f.el;
   card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');   // (restarts the highlight)
   card.focus({preventScroll: true});
-  card.scrollIntoView({block: 'nearest', behavior: 'smooth'});
-});
+  card.scrollIntoView({block: 'nearest', behavior});
+}
 // A new paint color on the model a family's card shows goes on that picture too (after 410's handler has saved it)
 $('garage').addEventListener('click', e => {
   const row = e.target.closest('[data-paint]') && e.target.closest('[data-paintcar]'), f = row && CB.byId[row.dataset.paintcar];

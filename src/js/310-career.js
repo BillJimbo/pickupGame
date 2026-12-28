@@ -165,9 +165,9 @@ function ttMods(id) {
   for (const c of COSM_CATS) if (!partUnlocked(id, c, tierOf(m[c]))) delete m[c];   // (the cosmetic parts)
   return m;
 }
-// Makes for the Test Track filter. The make is the first word of the roster name (the 2007 Ram 3500 counts as a Dodge,
-// as it was badged then). Badges are simple drawings in the spirit of each brand's emblem, not the real artwork.
-const MAKE_OF = r => ({Ram: 'Dodge', 'Mazda-Go': 'Mazda', Geo: 'Chevrolet', Quarter: 'Horses', Land: 'Land Rover'})[r.name.split(' ')[0]] || r.name.split(' ')[0];   // Geo was Chevrolet's import brand
+// Makes for the car map (397-car-map-data.js puts each in its nation). The make is the first word of the roster name,
+// or what is listed here (the 2007 Ram 3500 counts as a Dodge, as it was badged then). Badges are simple drawings in the spirit of each brand's emblem, not the real artwork.
+const MAKE_OF = r => ({Ram: 'Dodge', 'Mazda-Go': 'Mazda', Geo: 'Chevrolet', Quarter: 'Horses', Land: 'Land Rover', Alfa: 'Alfa Romeo', Aston: 'Aston Martin', Royal: 'Royal Enfield'})[r.name.split(' ')[0]] || r.name.split(' ')[0];   // Geo was Chevrolet's import brand
 const MAKE_BADGE = {
   Yamaha: '<circle cx="20" cy="20" r="13" fill="none" stroke="#d8d8d8" stroke-width="2"/><path d="M20 21V9M20 21l-9 6M20 21l9 6" stroke="#c4161c" stroke-width="3" stroke-linecap="round"/>',
   Kawasaki: '<rect x="6" y="11" width="28" height="18" rx="3" fill="#3fae2a"/><path d="M14 14v12M24 14l-9 6 9 6" stroke="#f0f0ea" stroke-width="3" fill="none"/>',
@@ -199,15 +199,12 @@ const MAKE_BADGE = {
   Porsche: '<path d="M10 8h20v12c0 8-10 12-10 12s-10-4-10-12z" fill="#d9a420" stroke="#9a9a95" stroke-width="1"/><path d="M10 15h20M20 8v24" stroke="#151517" stroke-width="1.5"/><rect x="16" y="13" width="8" height="8" fill="#e8e4da" stroke="#151517" stroke-width="1"/>'
 };
 for (const d of Object.values(CAR_DEFS)) if (d.badge) MAKE_BADGE[d.badge[0]] = d.badge[1];   // new makes, from their cars' own files
-let MAKE_FILTER = 'all';
-// The make buttons: All, then each brand in the garage with its badge and how many cars it has
 // Test Track favorites: a star on each card (saved in this browser, pt-ttfav). Favorites sort to the top, and the
-// Favorites button in the make row shows only them.
+// favorites' island on the car map (398-car-map.js) lists only them.
 const starIcon = on => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.1l-5.7 3 1.2-6.3-4.6-4.4 6.3-.8z" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
 const TT_FAVS = new Set((() => { try { return JSON.parse(localStorage.getItem('pt-ttfav')) || []; } catch (e) { return []; } })());
 function showFavStars() {
   document.querySelectorAll('#garage .tt-fav').forEach(b => { const on = TT_FAVS.has(b.dataset.fav); b.classList.toggle('on', on); b.innerHTML = starIcon(on); b.setAttribute('aria-pressed', on); b.title = on ? 'Remove from favorites' : 'Add to favorites'; });
-  if ($('ttFavN')) $('ttFavN').textContent = TT_FAVS.size;
 }
 $('garage').addEventListener('click', e => {
   const b = e.target.closest('.tt-fav');
@@ -215,22 +212,8 @@ $('garage').addEventListener('click', e => {
   const id = b.dataset.fav;
   if (TT_FAVS.has(id)) TT_FAVS.delete(id); else TT_FAVS.add(id);
   saveWrite('pt-ttfav', JSON.stringify([...TT_FAVS]));
-  showFavStars(); sortGarage(); applyMakeFilter();
+  showFavStars(); sortGarage(); cmRender();   // (the map's count and the favorites' own list: 398-car-map.js)
 });
-function buildMakeFilter() {
-  // Counted per car, from the car browser's list (395-car-browser.js: a closed family's cards are not built yet)
-  const rows = Object.values(CB.row), counts = {};
-  for (const r of rows) counts[MAKE_OF(r)] = (counts[MAKE_OF(r)] || 0) + 1;
-  const makes = Object.keys(counts).sort();
-  $('makePick').innerHTML = `<button type="button" data-make="all" class="on"><svg viewBox="0 0 40 40"><text x="20" y="25" font-size="12" font-weight="700" text-anchor="middle" fill="#d8d8d8" font-family="Arial,sans-serif">ALL</text></svg>All <small>${rows.length}</small></button>` +
-    `<button type="button" data-make="fav"><svg viewBox="0 0 40 40"><path d="M20 8l3.6 7.4 8.1 1-5.9 5.6 1.5 8.1L20 26.2l-7.3 3.9 1.5-8.1-5.9-5.6 8.1-1z" fill="#f0c040"/></svg>Favorites <small id="ttFavN">${TT_FAVS.size}</small></button>` +
-    makes.map(m => `<button type="button" data-make="${m}"><svg viewBox="0 0 40 40">${MAKE_BADGE[m] || ''}</svg>${m} <small>${counts[m]}</small></button>`).join('');
-}
-function applyMakeFilter() {
-  filterCarBrowser();   // (a family shows if any of its models does)
-  document.querySelectorAll('#makePick [data-make]').forEach(b => b.classList.toggle('on', b.dataset.make === MAKE_FILTER));
-}
-$('makePick').addEventListener('click', e => { const b = e.target.closest('[data-make]'); if (b) { MAKE_FILTER = b.dataset.make; applyMakeFilter(); } });
 // Card order: by make (then year), or by year, power (most first), weight (lightest first) or name, families by their
 // models (see sortCarBrowser in 395-car-browser.js). In the release, unlocked cars stay at the top either way.
 let GARAGE_SORT = 'make';
@@ -238,7 +221,7 @@ function sortGarage() {
   sortCarBrowser();
   document.querySelectorAll('#sortPick [data-sort]').forEach(b => b.classList.toggle('on', b.dataset.sort === GARAGE_SORT));
 }
-$('sortPick').addEventListener('click', e => { const b = e.target.closest('[data-sort]'); if (b) { GARAGE_SORT = b.dataset.sort; sortGarage(); } });
+$('sortPick').addEventListener('click', e => { const b = e.target.closest('[data-sort]'); if (b) { GARAGE_SORT = b.dataset.sort; sortGarage(); filterCarBrowser(); } });
 // Grays out the Test Track cards you have not unlocked yet (a family's card follows its models: see famRefresh)
 function applyGarageLocks() {
   document.querySelectorAll('#garage .car-card').forEach(lockCard);

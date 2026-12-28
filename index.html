@@ -5,6 +5,100 @@
 <title>1990 Toyota Pickup Trial</title>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
+/* The car map (398-car-map.js): the world, a nation and its makes, and the trail over the car list */
+.cm-bar{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px;padding:8px 0;background:#12100c;box-shadow:0 -17px 0 #12100c}
+#carHead{position:relative;z-index:4}   /* (the bar's shadow covers the strip above it once it sticks) */
+#garage .cm-bar button{margin:0;font:inherit;border-radius:3px;cursor:pointer}
+#garage .cm-back{padding:8px 14px 8px 11px;border:1px solid var(--accent);background:rgba(240,169,58,.1);color:var(--accent);font-weight:600}
+#garage .cm-back:hover{background:rgba(240,169,58,.22)}
+.cm-crumbs{display:flex;align-items:center;gap:7px;min-width:0;flex:1 1 auto;font-size:13px}
+.cm-crumbs b{font:700 21px/1.1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.02em;white-space:nowrap}
+.cm-crumbs i{color:var(--dim);font-style:normal}
+#garage .cm-crumbs button{padding:7px 2px;border:0;background:none;color:var(--dim);white-space:nowrap}
+#garage .cm-crumbs button:hover{color:var(--accent)}
+#garage .cm-last{padding:7px 11px;border:1px solid var(--line);background:none;color:var(--ink);font-size:12px;max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#garage .cm-last:hover{border-color:var(--accent)}
+.cm-last span{color:var(--dim)}.cm-last b{font-weight:500}
+.cm-search{position:relative;flex:0 1 210px;min-width:130px}
+#cmFind{width:100%;box-sizing:border-box;padding:8px 30px 8px 11px;background:#1a1611;border:1px solid var(--line);border-radius:3px;color:var(--ink);font:inherit}
+#cmFind:focus{outline:none;border-color:var(--accent)}
+#garage #cmClear{position:absolute;right:0;top:0;bottom:0;width:32px;padding:0;border:0;background:none;color:var(--dim);font-size:18px}
+.cm-stage{position:relative;height:clamp(250px,calc(100vh - 96px),540px);height:clamp(250px,calc(100dvh - 96px),540px);overflow:hidden;border:1px solid var(--line);border-radius:4px;
+  background:radial-gradient(120% 120% at 45% 35%,#1c3a42 0%,#132a31 45%,#0c1a1f 100%);-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.cm-svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+#cmLand{transform-origin:0 0;transition:transform .8s cubic-bezier(.6,.02,.2,1)}
+.cm-grid{fill:none;stroke:rgba(150,200,205,.09);stroke-width:1px;vector-effect:non-scaling-stroke}
+.cm-land{fill:#3b372d;stroke:#3b372d;stroke-width:1.2px;stroke-linejoin:round;vector-effect:non-scaling-stroke;transition:fill .25s,stroke .25s}
+.cm-land.cm-has{fill:#8a6a35;stroke:#a88445;cursor:pointer}
+.zoomed .cm-land.cm-has{fill:#54472f;stroke:#54472f}
+.cm-land.cm-has.hi{fill:#c08a34;stroke:#f0c06a}
+.zoomed .cm-land.cm-has.on{fill:#d0942f;stroke:#ffd58a;cursor:default}
+.cm-lake{fill:#17323a}
+#cmLand [data-cm-fav],#cmLand g[data-cm-nation]{cursor:pointer}
+.cm-lines{pointer-events:none;transition:opacity .25s}
+.cm-lines path{fill:none;stroke:rgba(240,192,106,.65);stroke-width:1.2px}
+.cm-lines circle{fill:#f0c06a;stroke:#1a1611;stroke-width:1px}
+.cm-tags{position:absolute;inset:0;pointer-events:none;transition:opacity .25s}   /* (shown at once on the way back: a hidden tag cannot take the keyboard's focus) */
+#garage .cm-tag{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:8px;height:38px;margin:0;padding:0 11px 0 9px;pointer-events:auto;white-space:nowrap;
+  background:rgba(20,17,13,.93);border:1px solid #6b5a3c;border-radius:4px;color:var(--ink);font:inherit;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.4)}
+#garage .cm-tags.under{inset:172px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start;padding:0 10px 10px;overflow-y:auto;pointer-events:auto}
+#garage .cm-tags.under .cm-tag{position:static;transform:none;height:46px;min-width:0;gap:6px;padding:0 8px}
+.cm-tags.under .cm-tag b{font-size:16px;letter-spacing:.01em}
+.cm-tags.under small{margin-left:auto}
+.cm-tag b{font:700 17px/1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.03em}
+.cm-tag small{color:var(--accent);font-size:12px;font-variant-numeric:tabular-nums}
+#garage .cm-tag:hover,#garage .cm-tag.hi{border-color:var(--accent);background:#2a2115;z-index:1}
+#garage .cm-favtag{border-color:rgba(240,192,64,.65)}
+.cm-flag{width:24px;height:16px;flex:none;border-radius:2px;overflow:hidden}
+.cm-star,.cm-star svg{width:18px;height:18px;display:block;color:#f0c040}
+#garage .cm-stage button:focus-visible,#garage .cm-bar button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;z-index:2}
+/* One nation: its outline to the left, its makes to the right (under it on a phone held upright) */
+.cm-panel{position:absolute;top:0;right:0;bottom:0;width:64%;box-sizing:border-box;padding:14px 16px;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;
+  background:linear-gradient(90deg,rgba(12,26,31,0),rgba(12,26,31,.8) 14%);opacity:0;visibility:hidden;transform:translateX(18px);transition:opacity .2s,transform .2s,visibility .2s}
+.zoomed .cm-panel{opacity:1;visibility:visible;transform:none;transition:opacity .35s .35s,transform .35s .35s,visibility 0s}
+.zoomed .cm-tags,.zoomed .cm-lines{opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
+.zoomed .cm-tags button{pointer-events:none}
+.cm-title{position:static;display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:auto 0 12px}
+.cm-title .cm-flag{width:36px;height:24px}
+.cm-title b{font:700 32px/1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.02em}
+.cm-title span{color:#b9ae99;font-size:12.5px}
+.cm-makes{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:8px;margin:0 0 auto}
+#garage .cm-make{display:flex;align-items:center;gap:10px;min-height:52px;margin:0;padding:6px 12px 6px 8px;background:rgba(20,17,13,.93);border:1px solid #5a4d38;border-radius:4px;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+#garage .cm-make:hover{border-color:var(--accent);background:#2a2115}
+.cm-make svg{width:34px;height:34px;flex:none}
+.cm-make b{flex:1;min-width:0;font:700 18px/1.05 "Barlow Condensed",Impact,sans-serif;letter-spacing:.02em}
+.cm-make small{color:var(--accent);font-size:12px}
+#garage #sortPick{margin:0 0 12px}
+.cm-none{max-width:440px;margin:26px auto 34px;text-align:center}
+.cm-none .cm-star,.cm-none .cm-star svg{width:44px;height:44px;margin:0 auto}
+.cm-none h3{margin:8px 0 6px;font:700 26px/1.1 "Barlow Condensed",Impact,sans-serif}
+.cm-none p{margin:0;color:#b9ae99}
+/* The favorites and a short search: the cars themselves, without their families' cards */
+.cars.flat .car-fam,.cars.flat .fam-cars{display:contents}
+.cars.flat .fam-head,.cars.flat .fam-gens,.cars.flat .fam-star{display:none!important}
+.cars.flat .car-card{background:var(--panel)}
+@media (max-width:720px){#garage .cm-last{order:3;max-width:100%}}
+@media (max-width:640px){
+  .cm-panel{width:100%;top:150px;padding:8px 10px 10px;background:linear-gradient(rgba(12,26,31,0),rgba(12,26,31,.8) 30px)}
+  .cm-stage{height:clamp(400px,calc(100vh - 150px),560px);height:clamp(400px,calc(100dvh - 150px),560px)}
+  .cm-makes{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+  .cm-title{margin-top:0}.cm-title b{font-size:26px}
+  .cm-search{flex-basis:100%}
+}
+@media (max-height:480px){   /* a phone held sideways */
+  .cm-stage{height:calc(100vh - 68px);height:calc(100dvh - 68px);min-height:230px}
+  .cm-bar{margin-bottom:4px;padding:6px 0}
+  .cm-title{margin-bottom:8px}.cm-title b{font-size:24px}.cm-title .cm-flag{width:27px;height:18px}
+  .cm-panel{padding:8px 10px}
+  .cm-makes{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px}
+  #garage .cm-make{min-height:44px;gap:7px}.cm-make svg{width:28px;height:28px}.cm-make b{font-size:16px}
+}
+body.touch .cm-bar{top:0}
+body.touch #garage .cm-tag{height:42px}
+body.touch #garage .cm-crumbs button{padding:11px 6px}
+body.touch #garage .cm-back{min-height:40px}
+body.touch #garage #cmClear{width:40px}
+@media (prefers-reduced-motion:reduce){#cmLand,.cm-land,.cm-lines,.cm-tags,.cm-panel,.zoomed .cm-panel,.zoomed .cm-tags,.zoomed .cm-lines{transition:none}.cm-panel{transform:none}}
 /* Driver's-eye view through a town. Route, traffic signals, cross traffic and buildings. Instrument panels pinned to the corners. */
 :root{
   --bg:#0f0d0a; --panel:rgba(22,19,15,.9); --ink:#eae2cf; --dim:#8c8170;
@@ -237,11 +331,6 @@ body.on-title #stats,body.on-title #dash,body.on-title #pedals,body.on-title #lo
 .seg span{padding:7px 10px;color:var(--dim);font-size:12px;border-right:1px solid var(--line)}
 .tt-name{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:12.5px;color:var(--dim)}
 .tt-btn{background:var(--panel);border:1px solid var(--accent);color:var(--accent);font:inherit;padding:7px 14px;border-radius:3px;cursor:pointer;margin-top:10px}
-.tt-carbar{display:flex;flex-direction:column;gap:6px;margin:0 0 14px}
-.tt-carbar .makePick,.tt-carbar .mapPick{margin:0}
-.tt-carbar .makePick{gap:6px}
-.tt-carbar .makePick button{padding:3px 10px 3px 4px;font-size:12px;gap:6px}
-.tt-carbar .makePick button svg{width:22px;height:22px}
 #ghostInfo{margin-top:10px}
 #netBox{margin-top:10px}
 body.mp #modePick{display:none}
@@ -266,13 +355,6 @@ body.ow #ttTrackStep,body.ow #ttModeBox{display:none}
 #ghostInfo .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between}
 #ghostInfo button{background:var(--panel);border:1px solid var(--line);color:inherit;font:inherit;padding:6px 14px;border-radius:3px;cursor:pointer}
 #ghostInfo button.go{border-color:var(--accent);color:var(--accent)}
-/* Make filter: a badge button per brand */
-.makePick{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
-.makePick button{display:flex;align-items:center;gap:8px;margin:0;padding:6px 12px 6px 8px;background:var(--panel);color:inherit;border:1px solid var(--line);border-radius:22px;font:inherit;font-size:12.5px;cursor:pointer}
-.makePick button svg{width:30px;height:30px;flex:none;border-radius:50%;background:#1a1611}
-.makePick button small{color:var(--dim);font-size:11px}
-.makePick button:hover{border-color:var(--accent)}
-.makePick button.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);color:var(--accent)}
 #check ol{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:12.5px}
 #check li{display:flex;gap:8px;color:var(--dim)}
 #check li .m{width:12px;flex:none;text-align:center}
@@ -341,7 +423,7 @@ body.ow #ttTrackStep,body.ow #ttModeBox{display:none}
 .mode:disabled{opacity:.45;cursor:not-allowed}
 .garage-inner{width:min(760px,100%);min-width:0}
 #garage h1{font:700 40px/1.05 "Barlow Condensed",Impact,sans-serif;margin:6px 0 14px;letter-spacing:.02em}
-.cars{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.cars{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
 .car-card{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:14px;display:flex;flex-direction:column;gap:8px;min-width:0;position:relative}
 .tt-fav,.cr-fav{display:flex;align-items:center;justify-content:center;padding:0;width:28px;height:28px;border-radius:50%;border:1px solid rgba(232,228,218,.25);background:rgba(20,18,15,.65);color:#d8d4c8;cursor:pointer}
 .tt-fav svg,.cr-fav svg{width:16px;height:16px;display:block}
@@ -961,8 +1043,18 @@ body.touch #studioUi .ph-sw button{width:34px;height:34px}
     </section>
     </div>
     <h3 class="tt-h tt-carh" id="carHead"><b>4</b>Car</h3>
-    <div class="tt-carbar" id="carBar">
-    <div class="makePick" id="makePick" role="group" aria-label="Make"></div>
+    <div class="cm-bar" id="carBar"><!-- the car map and its trail: 398-car-map.js -->
+      <button type="button" class="cm-back" id="cmBack" hidden><span aria-hidden="true">‹</span> Back</button>
+      <nav class="cm-crumbs" id="cmCrumbs" aria-label="Where you are" aria-live="polite"></nav>
+      <button type="button" class="cm-last" id="cmLast" hidden></button>
+      <span class="cm-search"><input type="text" id="cmFind" placeholder="Search cars" aria-label="Search every car" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" maxlength="40"><button type="button" id="cmClear" data-cm-clear aria-label="Clear the search" hidden>×</button></span>
+    </div>
+    <div class="cm-stage" id="cmStage">
+      <svg class="cm-svg" aria-hidden="true"><g id="cmLand"></g></svg>
+      <svg class="cm-svg cm-lines" id="cmLines" aria-hidden="true"></svg>
+      <div class="cm-tags" id="cmTags" role="group" aria-label="Nations"></div>
+      <div class="cm-panel" id="cmPanel"></div>
+    </div>
     <div class="mapPick" id="sortPick" role="group" aria-label="Sort">
       <span class="lbl">Sort</span>
       <button type="button" data-sort="make" class="on">Make</button>
@@ -971,10 +1063,10 @@ body.touch #studioUi .ph-sw button{width:34px;height:34px}
       <button type="button" data-sort="kg">Weight</button>
       <button type="button" data-sort="name">Name</button>
     </div>
-    </div>
+    <div class="cm-none" id="cmNone" hidden></div>
     <div class="cars"><!-- the car browser: built by buildRosterCards (395-car-browser.js) -->
     </div>
-    <p class="keys" style="color:var(--dim);font-size:12px;margin-top:12px">Esc or ` pauses a drive, and goes to the home screen from here. <span class="k-fs">F</span> toggles full screen.</p>
+    <p class="keys" style="color:var(--dim);font-size:12px;margin-top:12px">Esc or ` pauses a drive. From here it steps back out of the car map, then goes to the home screen. <span class="k-fs">F</span> toggles full screen.</p>
   </div>
 </div>
 
@@ -38222,7 +38314,7 @@ async function offerFile(name, text, btn, done) {
   if (btn) btn.textContent = done || 'Saved';
 }
 // Save data: everything the game keeps in this browser, as one file to keep or carry to another browser or computer
-const SAVE_KEYS = ['pt-career', 'pt-story3d', 'pt-settings', 'pt-lessons', 'pt-mods', 'pt-ttfav', 'pt-drift', 'pt-world'];
+const SAVE_KEYS = ['pt-career', 'pt-story3d', 'pt-settings', 'pt-lessons', 'pt-mods', 'pt-ttfav', 'pt-ttlast', 'pt-drift', 'pt-world'];
 function exportSave(btn) {
   const keys = {};
   for (const k of SAVE_KEYS) { const v = saveRead(k); if (v !== null) keys[k] = v; }
@@ -39577,6 +39669,7 @@ function endDrive() {
   if (AU) { AU.grind.level = 0; AU.grind.kick = 0; }
 }
 function showGarage() {
+  const fresh = !$('title').hidden;   // (from the title screen: the car map opens on the world, else where it was left)
   if (document.pointerLockElement) document.exitPointerLock();   // (a menu: the mouse is needed)
   endDrive();
   if (EVT === -1) EVT = null;   // a Test Track timed run ends here
@@ -39596,6 +39689,7 @@ function showGarage() {
   $('modeHead').innerHTML = MP ? '<b>3</b>Room' : '<b>3</b>Mode';
   renderGhostInfo(); renderNet(); updateTTSetup();
   $('garage').hidden = false;
+  cmOpen(fresh);
 }
 function showTitle() {
   if (document.pointerLockElement) document.exitPointerLock();   // (a menu: the mouse is needed)
@@ -39846,9 +39940,9 @@ function ttMods(id) {
   for (const c of COSM_CATS) if (!partUnlocked(id, c, tierOf(m[c]))) delete m[c];   // (the cosmetic parts)
   return m;
 }
-// Makes for the Test Track filter. The make is the first word of the roster name (the 2007 Ram 3500 counts as a Dodge,
-// as it was badged then). Badges are simple drawings in the spirit of each brand's emblem, not the real artwork.
-const MAKE_OF = r => ({Ram: 'Dodge', 'Mazda-Go': 'Mazda', Geo: 'Chevrolet', Quarter: 'Horses', Land: 'Land Rover'})[r.name.split(' ')[0]] || r.name.split(' ')[0];   // Geo was Chevrolet's import brand
+// Makes for the car map (397-car-map-data.js puts each in its nation). The make is the first word of the roster name,
+// or what is listed here (the 2007 Ram 3500 counts as a Dodge, as it was badged then). Badges are simple drawings in the spirit of each brand's emblem, not the real artwork.
+const MAKE_OF = r => ({Ram: 'Dodge', 'Mazda-Go': 'Mazda', Geo: 'Chevrolet', Quarter: 'Horses', Land: 'Land Rover', Alfa: 'Alfa Romeo', Aston: 'Aston Martin', Royal: 'Royal Enfield'})[r.name.split(' ')[0]] || r.name.split(' ')[0];   // Geo was Chevrolet's import brand
 const MAKE_BADGE = {
   Yamaha: '<circle cx="20" cy="20" r="13" fill="none" stroke="#d8d8d8" stroke-width="2"/><path d="M20 21V9M20 21l-9 6M20 21l9 6" stroke="#c4161c" stroke-width="3" stroke-linecap="round"/>',
   Kawasaki: '<rect x="6" y="11" width="28" height="18" rx="3" fill="#3fae2a"/><path d="M14 14v12M24 14l-9 6 9 6" stroke="#f0f0ea" stroke-width="3" fill="none"/>',
@@ -39880,15 +39974,12 @@ const MAKE_BADGE = {
   Porsche: '<path d="M10 8h20v12c0 8-10 12-10 12s-10-4-10-12z" fill="#d9a420" stroke="#9a9a95" stroke-width="1"/><path d="M10 15h20M20 8v24" stroke="#151517" stroke-width="1.5"/><rect x="16" y="13" width="8" height="8" fill="#e8e4da" stroke="#151517" stroke-width="1"/>'
 };
 for (const d of Object.values(CAR_DEFS)) if (d.badge) MAKE_BADGE[d.badge[0]] = d.badge[1];   // new makes, from their cars' own files
-let MAKE_FILTER = 'all';
-// The make buttons: All, then each brand in the garage with its badge and how many cars it has
 // Test Track favorites: a star on each card (saved in this browser, pt-ttfav). Favorites sort to the top, and the
-// Favorites button in the make row shows only them.
+// favorites' island on the car map (398-car-map.js) lists only them.
 const starIcon = on => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.1l-5.7 3 1.2-6.3-4.6-4.4 6.3-.8z" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
 const TT_FAVS = new Set((() => { try { return JSON.parse(localStorage.getItem('pt-ttfav')) || []; } catch (e) { return []; } })());
 function showFavStars() {
   document.querySelectorAll('#garage .tt-fav').forEach(b => { const on = TT_FAVS.has(b.dataset.fav); b.classList.toggle('on', on); b.innerHTML = starIcon(on); b.setAttribute('aria-pressed', on); b.title = on ? 'Remove from favorites' : 'Add to favorites'; });
-  if ($('ttFavN')) $('ttFavN').textContent = TT_FAVS.size;
 }
 $('garage').addEventListener('click', e => {
   const b = e.target.closest('.tt-fav');
@@ -39896,22 +39987,8 @@ $('garage').addEventListener('click', e => {
   const id = b.dataset.fav;
   if (TT_FAVS.has(id)) TT_FAVS.delete(id); else TT_FAVS.add(id);
   saveWrite('pt-ttfav', JSON.stringify([...TT_FAVS]));
-  showFavStars(); sortGarage(); applyMakeFilter();
+  showFavStars(); sortGarage(); cmRender();   // (the map's count and the favorites' own list: 398-car-map.js)
 });
-function buildMakeFilter() {
-  // Counted per car, from the car browser's list (395-car-browser.js: a closed family's cards are not built yet)
-  const rows = Object.values(CB.row), counts = {};
-  for (const r of rows) counts[MAKE_OF(r)] = (counts[MAKE_OF(r)] || 0) + 1;
-  const makes = Object.keys(counts).sort();
-  $('makePick').innerHTML = `<button type="button" data-make="all" class="on"><svg viewBox="0 0 40 40"><text x="20" y="25" font-size="12" font-weight="700" text-anchor="middle" fill="#d8d8d8" font-family="Arial,sans-serif">ALL</text></svg>All <small>${rows.length}</small></button>` +
-    `<button type="button" data-make="fav"><svg viewBox="0 0 40 40"><path d="M20 8l3.6 7.4 8.1 1-5.9 5.6 1.5 8.1L20 26.2l-7.3 3.9 1.5-8.1-5.9-5.6 8.1-1z" fill="#f0c040"/></svg>Favorites <small id="ttFavN">${TT_FAVS.size}</small></button>` +
-    makes.map(m => `<button type="button" data-make="${m}"><svg viewBox="0 0 40 40">${MAKE_BADGE[m] || ''}</svg>${m} <small>${counts[m]}</small></button>`).join('');
-}
-function applyMakeFilter() {
-  filterCarBrowser();   // (a family shows if any of its models does)
-  document.querySelectorAll('#makePick [data-make]').forEach(b => b.classList.toggle('on', b.dataset.make === MAKE_FILTER));
-}
-$('makePick').addEventListener('click', e => { const b = e.target.closest('[data-make]'); if (b) { MAKE_FILTER = b.dataset.make; applyMakeFilter(); } });
 // Card order: by make (then year), or by year, power (most first), weight (lightest first) or name, families by their
 // models (see sortCarBrowser in 395-car-browser.js). In the release, unlocked cars stay at the top either way.
 let GARAGE_SORT = 'make';
@@ -39919,7 +39996,7 @@ function sortGarage() {
   sortCarBrowser();
   document.querySelectorAll('#sortPick [data-sort]').forEach(b => b.classList.toggle('on', b.dataset.sort === GARAGE_SORT));
 }
-$('sortPick').addEventListener('click', e => { const b = e.target.closest('[data-sort]'); if (b) { GARAGE_SORT = b.dataset.sort; sortGarage(); } });
+$('sortPick').addEventListener('click', e => { const b = e.target.closest('[data-sort]'); if (b) { GARAGE_SORT = b.dataset.sort; sortGarage(); filterCarBrowser(); } });
 // Grays out the Test Track cards you have not unlocked yet (a family's card follows its models: see famRefresh)
 function applyGarageLocks() {
   document.querySelectorAll('#garage .car-card').forEach(lockCard);
@@ -47486,7 +47563,7 @@ function addRaceItems(items, dist) {
 // with several is a .car-fam: a card with the family's picture, name, year span, a chip per model and a toggle that
 // opens it full width onto its models' own cards. Member cards are built the first time their family opens (load
 // stays quick with 130 cars), so code that fills cards must cope with a card not existing yet ($('spec-' + id) can be
-// null). Sorting, the make filter, favorites and release locks work per car and lift to the family: 310-career.js
+// null). What is listed is the car map's choice (398-car-map.js: cmShows). Sorting, favorites and release locks work per car and lift to the family: 310-career.js
 // calls sortCarBrowser, filterCarBrowser and lockCard. Everything is worked out from ROSTER and familyOf at load, so
 // a new defineCar generation lands in its family with no table to edit.
 const CB = {fams: [], byId: {}, row: {}};   // families (in roster order); car id -> its family; car id -> its ROSTER row
@@ -47560,16 +47637,19 @@ function cbFinish(root) {
   buildModLists(root);
   root.querySelectorAll('.car-card').forEach(lockCard);
 }
-// Opens or closes a family; its cards are built the first time it opens
-function famOpen(f, open = !f.open) {
+// A family's cards, built the first time they are needed
+function famBuild(f) {
+  if (f.built) return;
   const body = f.el.querySelector('.fam-cars');
-  if (open && !f.built) {
-    f.built = true;
-    body.innerHTML = f.order.map(carCardHtml).join('');
-    cbFinish(body);
-    for (const id of f.ids) cbCard(body, id).style.display = f.vis.includes(id) ? '' : 'none';
-  }
-  f.open = open; f.el.classList.toggle('open', open); body.hidden = !open;
+  f.built = true;
+  body.innerHTML = f.order.map(carCardHtml).join('');
+  cbFinish(body);
+  for (const id of f.ids) cbCard(body, id).style.display = f.vis.includes(id) ? '' : 'none';
+}
+// Opens or closes a family
+function famOpen(f, open = !f.open) {
+  if (open) famBuild(f);
+  f.open = open; f.el.classList.toggle('open', open); f.el.querySelector('.fam-cars').hidden = !open;
   f.el.querySelector('.fam-head').setAttribute('aria-expanded', open);
   famRefresh(f);
 }
@@ -47618,15 +47698,20 @@ function sortCarBrowser() {
     f.locked = !open.length; f.fav = f.ids.some(id => TT_FAVS.has(id));
     if (f.built && f.ids.length > 1) { const body = f.el.querySelector('.fam-cars'); body.append(...f.order.map(id => cbCard(body, id))); }
   }
+  CB.rank = Object.keys(CB.row).sort((a, b) => by(carKey(a), carKey(b)));   // (every car on its own, for the flat list)
   box.append(...CB.fams.slice().sort((a, b) => a.locked - b.locked || b.fav - a.fav || by(a.key, b.key)).map(f => f.el));
   CB.fams.forEach(famRefresh);
 }
-// The make filter (All, Favorites or a make): a family shows if any of its models does, and shows only those inside
+// What the car map has chosen (cmShows, 398): a family shows if any of its models does, and shows only those inside.
+// CB.flat (the favorites, a short search): no families, just the cars themselves, each in its own place in the order
 function filterCarBrowser() {
-  const shows = id => MAKE_FILTER === 'all' || MAKE_OF(CB.row[id]) === MAKE_FILTER || (MAKE_FILTER === 'fav' && TT_FAVS.has(id));
+  document.querySelector('#garage .cars').classList.toggle('flat', !!CB.flat);
+  const rank = CB.flat ? new Map(CB.rank.map((id, i) => [id, i])) : null;
   for (const f of CB.fams) {
-    f.vis = f.ids.filter(shows);
+    f.vis = f.ids.filter(cmShows);
     f.el.style.display = f.vis.length ? '' : 'none';
+    if (f.ids.length > 1) { if (CB.flat && f.vis.length) famBuild(f); f.el.querySelector('.fam-cars').hidden = !(f.open || (CB.flat && f.vis.length)); }
+    if (f.built) for (const id of f.ids) cbCard(f.ids.length > 1 ? f.el : f.el.parentNode, id).style.order = rank ? rank.get(id) : '';
     if (f.ids.length > 1 && f.built) for (const id of f.ids) cbCard(f.el, id).style.display = f.vis.includes(id) ? '' : 'none';
     famRefresh(f);
   }
@@ -47636,13 +47721,17 @@ $('garage').addEventListener('click', e => {
   const head = e.target.closest('.fam-head'), chip = !head && e.target.closest('[data-gen]');
   if (head) { famOpen(CB.fams[head.closest('.car-fam').dataset.fam]); return; }
   if (!chip) return;
-  const id = chip.dataset.gen, f = CB.byId[id];
-  famOpen(f, true);
-  const card = cbCard(f.el, id);
+  cbShow(chip.dataset.gen, cmCalm() ? 'instant' : 'smooth');
+});
+// Shows one car's card in the list, its family opened, with a flash to find it by
+function cbShow(id, behavior) {
+  const f = CB.byId[id];
+  if (f.ids.length > 1) famOpen(f, true);
+  const card = f.ids.length > 1 ? cbCard(f.el, id) : f.el;
   card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');   // (restarts the highlight)
   card.focus({preventScroll: true});
-  card.scrollIntoView({block: 'nearest', behavior: 'smooth'});
-});
+  card.scrollIntoView({block: 'nearest', behavior});
+}
 // A new paint color on the model a family's card shows goes on that picture too (after 410's handler has saved it)
 $('garage').addEventListener('click', e => {
   const row = e.target.closest('[data-paint]') && e.target.closest('[data-paintcar]'), f = row && CB.byId[row.dataset.paintcar];
@@ -47823,6 +47912,360 @@ function mktShotWork() {
 }
 // Once its picture is in, the box drawing under it is hidden (it sits in the same <svg>, before the image)
 function mktHideBox(img) { const g = img.previousElementSibling; if (g && g.classList.contains('sm-box')) g.style.display = 'none'; }
+// The Test Track's car map (398-car-map.js): which nation each make belongs to, and the outlines the map is drawn from.
+//
+// NATIONS is the one table to edit. A make (MAKE_OF, 310-career.js) goes in its brand's home nation, whoever owns it
+// now and wherever the car was built (a DeLorean is American, an Acura Japanese). A nation only shows on the map once
+// the game has a car from it, so brands that are not in the game yet can wait here. A make that is not in the table at
+// all still shows: it lands on the Uncharted Isle (the last entry), with the horse and the porcupine.
+//   at    where its pin goes (longitude, latitude)
+//   chip  how far from the pin its name tag wants to sit, in pixels; tags that touch push each other apart
+//   land  its outline in LAND_NATION, drawn lit and zoomed in to (none: the map zooms to the pin)
+const flagBars = (dir, ...cols) => cols.map((c, i) => dir === 'v' ? `<rect x="${i * 24 / cols.length}" width="${24 / cols.length + 0.1}" height="16" fill="${c}"/>` : `<rect y="${i * 16 / cols.length}" width="24" height="${16 / cols.length + 0.1}" fill="${c}"/>`).join('');
+const NATIONS = {
+  usa: {name: 'United States', at: [-98, 39.5], chip: [0, 0], land: true,
+    makes: "Ford, Chevrolet, Pontiac, Buick, Lincoln, Dodge, Jeep, Tesla, DeLorean, Peterbilt, Studebaker, Harley-Davidson, Bill's, Plymouth, Cadillac, Chrysler, Oldsmobile, Mercury, AMC, GMC, Hummer, Shelby, Saturn, Hudson, Packard, International, Kenworth, Freightliner, Mack, Indian, Rivian",
+    flag: flagBars('h', '#b8323a', '#eee8da', '#b8323a', '#eee8da', '#b8323a', '#eee8da', '#b8323a') + '<rect width="11" height="9.2" fill="#2a3f74"/><g fill="#eee8da"><circle cx="2.4" cy="2.4" r=".8"/><circle cx="5.5" cy="2.4" r=".8"/><circle cx="8.6" cy="2.4" r=".8"/><circle cx="4" cy="4.7" r=".8"/><circle cx="7" cy="4.7" r=".8"/><circle cx="2.4" cy="7" r=".8"/><circle cx="5.5" cy="7" r=".8"/><circle cx="8.6" cy="7" r=".8"/></g>'},
+  japan: {name: 'Japan', at: [138, 36.5], chip: [-14, 50], land: true,
+    makes: 'Toyota, Honda, Mazda, Nissan, Subaru, Mitsubishi, Acura, Suzuki, Yamaha, Kawasaki, Lexus, Infiniti, Datsun, Isuzu, Daihatsu, Scion, Hino',
+    flag: '<rect width="24" height="16" fill="#eee8da"/><circle cx="12" cy="8" r="4.6" fill="#b8323a"/>'},
+  germany: {name: 'Germany', at: [10.2, 51], chip: [104, -10], land: true,
+    makes: 'Volkswagen, Porsche, BMW, Audi, Mercedes-Benz, Mercedes, Opel, Smart, Unimog',
+    flag: flagBars('h', '#1c1a18', '#b8323a', '#dcab3c')},
+  uk: {name: 'United Kingdom', at: [-1.8, 53], chip: [-108, -16], land: true,
+    makes: 'Land Rover, Triumph, Jaguar, Aston Martin, Lotus, Mini, MG, McLaren, Bentley, Rolls-Royce, TVR, Austin, Austin-Healey, Caterham, Morgan, Norton, BSA, Royal Enfield, Reliant',
+    flag: '<rect width="24" height="16" fill="#2a3f74"/><path d="M0 0l24 16M24 0L0 16" stroke="#eee8da" stroke-width="3.2"/><path d="M0 0l24 16M24 0L0 16" stroke="#b8323a" stroke-width="1.2"/><path d="M12 0v16M0 8h24" stroke="#eee8da" stroke-width="5.4"/><path d="M12 0v16M0 8h24" stroke="#b8323a" stroke-width="3"/>'},
+  italy: {name: 'Italy', at: [12.4, 42.8], chip: [6, 66], land: true,
+    makes: 'Ducati, Ferrari, Lamborghini, Fiat, Alfa Romeo, Lancia, Maserati, Vespa, Piaggio, Aprilia, Pagani, Abarth',
+    flag: flagBars('v', '#3f7d4c', '#eee8da', '#b8323a')},
+  sweden: {name: 'Sweden', at: [15.5, 61.5], chip: [70, -14], land: true,
+    makes: 'Volvo, Saab, Koenigsegg, Scania, Husqvarna',
+    flag: '<rect width="24" height="16" fill="#2f5f9c"/><path d="M8.5 0v16M0 8h24" stroke="#dcab3c" stroke-width="3.2"/>'},
+  austria: {name: 'Austria', at: [14.2, 47.5], chip: [102, 34], land: true,
+    makes: 'KTM, Puch, Steyr, Steyr-Puch',
+    flag: flagBars('h', '#b8323a', '#eee8da', '#b8323a')},
+  france: {name: 'France', at: [2.4, 46.8], chip: [-112, 26], land: true,
+    makes: 'Renault, Peugeot, Citroen, Citroën, Bugatti, Alpine, Simca',
+    flag: flagBars('v', '#2a3f74', '#eee8da', '#b8323a')},
+  spain: {name: 'Spain', at: [-3.8, 40], chip: [-66, 92], land: true, makes: 'SEAT, Seat, Bultaco, Montesa, Gas-Gas',
+    flag: '<rect width="24" height="16" fill="#b8323a"/><rect y="4" width="24" height="8" fill="#dcab3c"/>'},
+  czechia: {name: 'Czechia', at: [15.4, 49.8], chip: [110, 12], land: true, makes: 'Skoda, Škoda, Tatra, Jawa',
+    flag: flagBars('h', '#eee8da', '#b8323a') + '<path d="M0 0l12 8L0 16z" fill="#2a3f74"/>'},
+  korea: {name: 'South Korea', at: [127.8, 36.4], chip: [-70, -34], land: true, makes: 'Hyundai, Kia, Genesis, Daewoo, SsangYong',
+    flag: '<rect width="24" height="16" fill="#eee8da"/><path d="M8 8a4 4 0 0 1 8 0z" fill="#b8323a"/><path d="M8 8a4 4 0 0 0 8 0z" fill="#2a3f74"/>'},
+  australia: {name: 'Australia', at: [134, -25], chip: [0, 0], land: true, makes: 'Holden, HSV',
+    flag: '<rect width="24" height="16" fill="#2a3f74"/><g fill="#eee8da"><circle cx="6" cy="11.5" r="2"/><circle cx="18" cy="3" r="1.2"/><circle cx="18" cy="13" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/><circle cx="21" cy="6.5" r="1.2"/></g>'},
+  // Everything with no home nation, and any make missing from the lists above
+  isle: {name: 'Uncharted Isle', at: [-112, -4], chip: [0, 40], makes: 'Horses, Boom',
+    flag: '<rect width="24" height="16" fill="#3a3226"/><text x="12" y="12.6" font-size="12.5" font-weight="700" text-anchor="middle" fill="#f0a93a" font-family="Arial,sans-serif">?</text>'}
+};
+const NATION_OF = {};   // make -> nation id
+for (const [id, n] of Object.entries(NATIONS)) for (const m of n.makes.split(', ')) NATION_OF[m] = id;
+const nationOf = make => NATION_OF[make] || 'isle';
+
+// Coastlines, drawn by hand from the atlas and kept simple on purpose: longitude and latitude in turn. Neighbors overlap
+// under the nations (LAND_NATION is drawn on top), so only the coasts have to be right.
+const LAND_NATION = {
+  usa: ['-124.7 48.4 -123.1 48.2 -122.8 49 -95.2 49 -95.1 49.4 -94.6 48.7 -93 48.6 -91.5 48.1 -89.6 48 -88.4 48.3 -84.9 46.9 -84.6 46.5 -83.5 46 -82.5 45.3 -82.4 43 -83.1 42.1 -82.5 41.7 -80.5 42.3 -78.9 42.9 -79.1 43.3 -76.8 43.6 -76.3 44.2 -74.9 45 -71.5 45 -70.9 45.3 -70.3 46 -70 46.7 -69.2 47.4 -68.3 47.3 -67.8 47.1 -67.8 45.7 -67 44.8 -68.2 44.3 -69.9 43.8 -70.7 43.1 -70.9 42.4 -70.6 41.9 -70 42 -69.9 41.7 -71.2 41.5 -72.9 41.2 -73.9 40.8 -72 41 -73.6 40.6 -74 40.4 -74.1 39.7 -74.9 38.9 -75.5 39.5 -75.1 38.6 -75.9 37.1 -76.2 38.9 -76.4 37 -75.5 35.2 -76.5 34.7 -77.9 33.9 -79.1 33.3 -81 32 -81.4 30.7 -80.5 28.4 -80 26.8 -80.4 25.2 -81.2 25.2 -81.8 26.1 -82.8 27.8 -82.7 28.8 -84 30.1 -85.3 29.7 -86.5 30.4 -88 30.3 -89.3 30.3 -89.2 29.1 -90.9 29.1 -91.8 29.6 -93.9 29.7 -95 29 -97.2 27.7 -97.2 25.9 -99.1 26.4 -99.5 27.5 -101.4 29.8 -102.7 29.7 -103.1 29 -104.5 29.6 -106.5 31.8 -108.2 31.8 -108.2 31.3 -111.1 31.3 -114.8 32.5 -117.1 32.5 -117.5 33.3 -118.5 34 -120.6 34.6 -120.6 35.2 -121.9 36.6 -122.5 37.6 -123.8 39 -124.4 40.4 -124.1 41.9 -124.5 42.8 -124 44.8 -124 46.3'],
+  japan: ['140.5 41.2 141.4 41.4 141.5 40.5 142 39.6 141.5 38.4 141 38.2 140.9 36.9 140.6 36.3 140.8 35.7 140.3 35.1 139.8 35 139.9 35.6 139.6 35.2 139.1 35.2 138.8 34.6 138.6 35.1 138.2 34.6 137.1 34.6 136.8 35 136.5 34.7 136.9 34.3 135.8 33.5 135.1 34.3 134.7 34.7 133.6 34.5 132.4 34.3 132 33.9 131 34 130.9 34.4 132.6 35.4 134.2 35.6 135.3 35.7 136 35.7 136.7 36.8 136.8 37.4 137.3 37.5 137 36.9 137.4 36.8 138.6 37.4 139.4 38.1 140 39.4 139.8 40 140.1 40.7', '140.1 41.5 141.1 41.8 140.4 42.4 141 42.4 143.2 42 143.6 42.8 145.5 43.3 145.2 44.2 144.2 44 142 45.5 141.7 45.4 141.6 43.6 141.2 43.2 140.4 43.3 139.8 42.4', '130.9 33.9 131.7 33.6 132 33 131.4 31.4 130.8 31.1 130.2 31.3 130.4 32.4 129.7 32.8 129.7 33.4 130.4 33.7', '132.1 33.4 132.9 34.1 134 34.3 134.7 34.1 134.2 33.3 133.6 33.5 133 32.8 132.6 33', '127.7 26.2 128.2 26.9 128.3 26.7 127.9 26.2'],
+  germany: ['7.1 53.4 8 53.7 8.6 53.9 8.9 54.3 8.6 54.9 9.9 54.8 10 54.5 11 54.4 10.9 54 12.5 54.4 13.4 54.6 14.2 53.9 14.4 53.2 14.1 52.9 14.7 52.1 14.6 51.6 15 51.1 14.3 51 12.5 50.4 12.1 50.3 12.5 49.8 13.8 48.8 12.9 48.2 13 47.5 11.1 47.4 10.2 47.3 9.6 47.5 8.5 47.8 7.6 47.6 7.6 48.3 8.2 49 6.7 49.2 6.4 49.5 6.1 50.1 5.9 51 6.1 51.9 7 52.2 7.1 52.8'],
+  uk: ['-5.7 50.1 -4.8 50.3 -3.6 50.2 -3.4 50.6 -2.4 50.6 -1.3 50.8 0.2 50.7 1 50.9 1.4 51.3 0.6 51.5 1.2 51.8 1.7 52.6 1.3 52.9 0.5 53 0.3 53.3 -0.2 53.7 -0.2 54.1 -1.2 54.6 -1.6 55.6 -2.1 55.9 -3.4 56 -2.6 56.3 -2.1 56.9 -1.8 57.6 -3.4 57.7 -4 57.7 -3.1 58.6 -5 58.6 -5.8 57.5 -5.5 56.6 -5.7 55.4 -4.9 55.8 -5 54.8 -3.4 54.9 -3.4 54.3 -2.8 54 -3 53.4 -4.4 53.3 -4.2 52.8 -4.6 52.8 -4.1 52.3 -5.2 51.9 -4.9 51.6 -3.8 51.6 -3.2 51.4 -2.6 51.7 -3.1 51.2 -4.2 51.2', '-5.5 54.4 -5.9 55 -6.3 55.2 -7.3 55.1 -8 54.5 -7.3 54.2 -6.3 54.1', '-6.3 57.2 -6.7 57.4 -6.2 57.7 -5.8 57.3', '-7.3 57.2 -6.9 57.9 -6.3 58.4 -6.5 57.9'],
+  italy: ['7 45.9 6.7 45.1 7 44.2 7.5 43.8 8.3 44.1 8.8 44.4 9.8 44.1 10.3 43.6 10.6 42.9 11.1 42.4 12.3 41.7 13 41.2 13.9 41.2 14.5 40.6 15 40.2 15.7 40 16.1 39 15.8 37.9 16.1 38 16.6 38.4 16.6 38.8 17.2 39 17.1 39.4 16.6 39.7 17 40.5 18 40.1 18.3 39.8 18.5 40.2 17.4 41 16 41.4 16.2 41.8 15.3 41.9 14.2 42.5 13.6 43.5 12.4 44.1 12.3 44.9 12.4 45.4 13.6 45.7 13.7 46.5 12.4 46.7 12.1 47 11.2 46.9 10.5 46.8 10.1 46.3 9.3 46.4 9 45.9 8.4 46.4 7.9 45.9', '12.4 37.9 12.8 38.1 13.5 38.2 15.6 38.3 15.1 37.5 15.1 36.7 13.9 37.1', '8.2 40.9 9.2 41.2 9.7 40.5 9.5 39.2 8.9 38.9 8.4 39.1 8.4 40'],
+  sweden: ['24.2 65.8 23.6 67.9 20.5 69 18.1 68.5 16.1 67.4 14.5 66.1 14.5 65.3 13.7 64.5 12.1 63.6 12.2 62.3 12.9 61.3 12.3 61 11.8 59.8 11.2 59 11.8 57.7 12.9 56.5 12.6 56.2 13 55.4 14.3 55.5 14.6 56.1 16 56.3 16.7 57.6 16.8 58.6 18.8 59.8 17.2 60.7 17.3 62.2 18.5 63 21.2 64.3 21.5 65.3 22.3 65.8', '18.2 56.9 18.2 57.6 19 57.9 18.8 57.4'],
+  austria: ['9.6 47.5 10.2 47.3 11.1 47.4 12.2 47.7 13 47.5 12.9 48.2 13.8 48.8 15 49 16.1 48.7 16.9 48.7 17.1 48 16.4 47.7 16.5 47.4 16.1 46.9 15 46.6 13.7 46.5 12.4 46.7 12.1 47 11.2 46.9 10.5 46.8 9.6 47.1'],
+  france: ['2.5 51.1 1.6 50.8 1.5 50.1 0.2 49.6 -1.1 49.4 -1.3 49.7 -1.9 49.7 -1.6 48.6 -3 48.8 -4.7 48.5 -4.4 47.9 -2.6 47.5 -1.2 46.1 -1.2 44.6 -1.8 43.4 0.7 42.7 3.1 42.5 3.2 43.2 4.8 43.4 6.2 43 7.5 43.8 6.9 44.4 7 45.9 6.1 46.3 6.9 47.4 7.6 47.6 7.6 48.3 8.2 49 6.4 49.5 4.8 50 3.2 50.6', '8.6 42.4 9.4 43 9.5 42.1 9.2 41.4'],
+  spain: ['-1.8 43.4 -4 43.5 -8 43.7 -9.3 43 -8.8 42 -8.2 42 -6.5 41.8 -6.9 40.9 -7 39.6 -7.3 38.4 -7.4 37.2 -6.3 36.6 -5.6 36 -4.4 36.7 -2 36.8 -0.7 37.7 0.2 38.8 -0.3 39.6 0.9 41 3.2 42.2 3.1 42.5 0.7 42.7', '2.4 39.5 3.2 39.9 3.3 39.4'],
+  czechia: ['12.1 50.3 14.3 51 15 51.1 16.2 50.5 17.7 50.3 18.8 49.5 16.9 48.7 15 49 13.8 48.8 12.5 49.8'],
+  korea: ['128.3 38.6 126.7 37.8 126.6 36.8 126.3 34.6 127.6 34.7 129 35.1 129.5 36.1 129.3 37.2', '126.2 33.3 126.6 33.6 126.9 33.4'],
+  australia: ['142.5 -10.8 143.6 -14.2 145.3 -15 146.3 -18.9 149 -20.5 150.8 -23.4 153 -25.3 153.4 -28.5 152.5 -32.3 150.9 -34.5 150 -37.2 146.3 -39 143.5 -38.8 140 -37.7 138.3 -35.5 137.8 -33 135.7 -34.9 134 -32.6 131 -31.5 126 -32.3 123.6 -33.9 118 -35 115.1 -34.3 115.7 -31.7 113.5 -26 114 -22 117 -20.6 121 -19.5 122.2 -17.5 125 -14.8 129 -15 131 -12.2 136.7 -12.1 135.5 -15 139.3 -17.5 141 -16', '144.7 -40.8 148.2 -40.9 147.5 -43.3 146 -43.5']
+};
+const LAND_REST = [
+  // Canada and Alaska, the Arctic islands, Greenland, Iceland, Newfoundland
+  '-122.8 49 -127.5 51 -128.5 53 -130.2 55 -133.5 57.5 -137 58.6 -139.8 59.7 -144 60 -148 60.5 -151.8 59.2 -154 58.3 -158 56.3 -163.5 54.8 -160 56.5 -157.5 58.7 -162 58.7 -165 61 -164.7 63 -161 64.4 -166 64.6 -168 65.6 -163.5 67 -166.5 68.4 -162 70 -156.6 71.3 -150 70.5 -141 69.7 -135 69.3 -128 70.2 -122 69.8 -115 68 -108 68 -101 67.8 -95.5 68.5 -94 71.8 -90 69 -86 69.5 -82 69.5 -81.5 67.5 -86.5 66.3 -87 64.3 -93 62 -94.7 59 -92.5 57 -88 56.5 -82.3 55.2 -82.2 53 -79.9 51.3 -79 53 -79.5 54.7 -76.8 56.5 -78.3 59 -77.5 62.4 -73 62.2 -69.5 60.8 -67.5 58.5 -64.5 60.2 -61.8 57 -57.5 54.7 -55.8 52.5 -60 50.2 -66 50.2 -71 46.9 -67.5 48.8 -64.5 49 -64.9 47.2 -64 46.2 -61.5 45.8 -60.2 46.9 -60 46 -63.5 44.6 -65.8 43.5 -66 44.5 -64.6 45.5 -67 45.1 -69 45.5 -75 44.3 -79 42.7 -83 41.9 -85 44 -90 47 -95 48.5 -122.8 48.5',
+  '-62 66 -65 62.7 -68 62.7 -72 64.5 -78 65 -73 67.5 -80 70 -88 71 -89 73.5 -80 73.7 -73 71.5 -67 69', '-117 69.8 -105 69 -101.5 70 -105 73 -114 73 -118 71.4', '-125 72 -121 71.4 -116 73.3 -123 74.3',
+  '-73 78 -60 76 -54 71 -53 67 -48 61 -43 60 -40 65 -32 68 -22 70.5 -20 75 -18 80 -35 83 -60 82', '-24 65.5 -22 64 -18.8 63.4 -14.5 64.4 -14.7 66 -18 66.1 -22.5 66.4', '-59.3 47.7 -55.5 46.9 -53 46.8 -53.5 48.5 -55.8 51.5 -57.5 50.5',
+  // Mexico and Central America, the Caribbean, South America
+  '-117.1 32.5 -116 30.5 -114.2 28.5 -112.2 26 -110 23 -109.5 23.3 -111.5 26.3 -113 29 -114.8 31.7 -113 31.2 -111 28 -109.3 25.6 -105.5 22.5 -105.5 20.3 -103.5 18.3 -98 16.2 -94.5 16.2 -92 14.5 -87.8 13.2 -85.8 11 -83.8 9 -82.8 8.2 -80 7.3 -79 9 -77.4 7.4 -76 8 -77.4 8.7 -79.8 9.5 -82.5 9.2 -83.7 11 -83.2 15 -86 15.9 -88.5 15.9 -88 18.3 -87 21.4 -90.3 21.1 -91 18.7 -94.5 18.1 -97.3 20.5 -97.8 22.5 -97.2 25.9 -99 28 -104 31 -108 33 -115 33',
+  '-84.9 21.9 -82.5 23.1 -79.5 22.9 -74.3 20.2 -77.5 19.9 -78 21 -82 22.5', '-74.4 18.5 -73 19.9 -68.5 18.6 -71.3 17.8',
+  '-77.4 8.4 -75.5 10.6 -72 12 -71.5 10.8 -68 11.5 -62 10.7 -60 8.5 -57 6 -52 5 -50 1.5 -48 -1 -44 -2.5 -40 -2.8 -35.3 -5.5 -35 -9 -39 -13.5 -39.2 -18 -41 -22 -45 -23.8 -48.5 -26 -50 -29.5 -53.5 -34 -57 -35 -58.3 -34 -57 -36.5 -57.7 -38.2 -62 -39 -65 -41 -63.7 -42.6 -65.5 -45 -67.5 -46.3 -65.8 -47.8 -69 -50.5 -68.3 -52.5 -66 -55 -70 -55 -74 -52 -75.5 -47 -73 -42 -73.5 -37.2 -71.5 -32.5 -70.2 -20 -70.3 -18.3 -76 -14 -79 -8 -81.3 -5 -80 -3 -80.5 -1 -78.8 1.5 -77.3 4 -77.8 7.2',
+  // Africa and Madagascar
+  '-5.9 35.8 -2 35.1 3 36.9 10 37.3 11 35.5 10.2 34 15 32.4 19.5 30.4 21.8 32.8 25 31.7 30 31.3 32.4 31.2 32.6 29.9 35.5 24 37.3 20.8 39.3 15.6 43 12.5 43.2 11.5 51.2 11.9 50 8 46 2.5 41 -2 39 -6.5 40.6 -11 40.5 -15.5 35 -19.8 35.5 -24 32.8 -26 32 -29 27.5 -33.2 22 -34.1 18.4 -34.2 18.2 -31.7 15 -26.5 14.4 -22 11.8 -17.5 13.7 -11.5 12.2 -5.8 9 -1 9.7 3.8 6 4.3 4.3 6.3 -2 4.8 -7.6 4.4 -13 8.8 -16.7 12.4 -17.4 14.7 -16.1 19 -17 21.5 -14.5 26.2 -9.8 29.8 -9.8 31.5 -6.8 34', '49.3 -12 50.4 -15.6 47 -25 44 -25 43.5 -22 44.4 -16.2',
+  // Europe and Asia in one piece, then Norway, Portugal, Ireland and the Mediterranean islands
+  '31 70.3 33.5 69.4 41 67.3 40.5 66.3 33 66.7 35 64.3 37.8 63.8 40.5 64.6 44 66 44 68.3 46.5 68 54 68.4 60.5 69.6 68 68.5 67 71.5 73 72.8 74 68 78 72.2 87 75 104 77.6 113 74 127 73 131 71 140 72.5 152 71 161 69.6 170 69.9 180 69 180 65 177.5 62.6 170 60 163.5 59.8 162 56.2 157 51.2 155.8 57 163 61.5 157 61.7 152 59.2 143 59.3 135.3 54.8 141 52.9 140 48.5 135.3 44.3 131 42.8 129.7 41 127.5 39.7 128.3 38.6 126.7 37.8 125 37.9 125.2 39.5 121.5 39 122 40.6 118 39.1 119 37.3 122.5 37.3 119.3 35 121.8 31.5 121.8 29 119.6 25.8 116.5 23 113.5 22.2 110 20.5 108 21.6 105.8 19 108.8 15 109.2 11.7 106.7 10 104.9 8.7 105 10.4 102.5 12 100.9 13.4 100 13.3 99.2 10 100.4 7.2 103.4 4.5 104.1 1.4 101.3 2.9 100.3 5.8 98.3 8.2 98.7 12 97.5 16.6 94.4 16 94 19 91.8 22.4 88.5 21.7 86.8 20.7 82.3 16.7 80.2 15.5 79.9 10.5 77.5 8.1 76 10.8 73.5 16 72.7 20.8 70.3 20.9 69 22.3 66.7 25 61.5 25.1 57 26.8 54.5 26.6 50.5 29.9 48 30 50 26.7 51.5 25.5 51.6 24.3 54.2 24.2 56.3 26 56.5 24.5 59.7 22.5 57.7 19 55 17 52 15.6 45 12.8 43.3 12.7 42.7 16.5 39 21.3 35 28 34.9 29.4 34.3 31.3 35.9 35 36 36.8 32.5 36.1 30.6 36.8 27.5 36.7 26.2 39.2 29 41 31.3 41.1 35 42 38.5 41 41.5 41.6 37.4 44.8 39.2 47.1 35 46.2 36.5 45.3 33.6 44.5 32.5 46.1 30.7 46.4 28.7 44.2 27.7 42.5 28.9 41.2 26.3 40.7 23.8 40.3 22.8 40.4 23 39.2 24 38 23 36.5 21.7 36.8 20.9 38.7 19.4 40.3 19.5 41.8 16.5 43.4 15 44.6 14 45 13.6 45.7 11 45.5 8 45 5 45 1 45 1 48 3 50.5 2.5 51.1 3.5 51.5 4.7 53 7.1 53.4 8 53 9 54.3 8.6 54.9 8.1 56.7 10.6 57.7 10.3 56.3 9.9 54.8 10.5 53.7 13 53.5 14.2 53.9 16.5 54.5 18.5 54.8 19.8 54.4 21 55.5 21.2 57 22.6 57.7 24 57.1 24.4 58.3 23.5 59.2 28 59.5 30 59.9 28 60.5 23 59.9 21.3 60.8 21.3 63 25.3 65 24.2 65.8 22.5 66.5 22 68 25.7 70',
+  '11.2 59 10.6 59.5 9.5 58.9 7 58 5.6 58.8 5 61 6.5 62.7 10 64 12.5 66 14.5 67.8 17 69 21 70.1 25.7 71.1 31 70.3 28.5 69.5 26 68.5 22 67.5 18 67 15 64.5 14 62 13 60 12.2 59.4', '-8.8 42 -8.7 41 -9.5 38.8 -8.8 38.3 -8.9 37 -7.4 37.2 -6.5 38.4 -6.2 41.6',
+  '-6 53.4 -6.4 52.2 -8 51.8 -9.8 51.5 -10.2 52.2 -9.2 53.1 -10 53.6 -8.5 54.3 -8.4 55 -7.3 55.3 -7 54.6 -6.3 54.1', '12.6 55.6 11.2 55.2 11 55.7 12.3 56.1', '23.6 35.5 26.3 35.2 24.8 34.9', '32.3 35 34.5 35.6 33.6 34.8',
+  // Around the Pacific
+  '142 46 143 49 143.2 52.5 142.5 54 141.8 51.5 142 48', '120.2 23 121.5 25.2 121 22', '108.7 19.3 111 20 109.6 18.2', '120.3 16 120.7 18.5 122.2 18.3 121.6 14.5 124 12.7 120.8 13.8', '122 7 123.5 8.6 126.3 8.5 125.5 5.8 124 6.8',
+  '109 1.5 111.5 2.5 115.5 5.5 117 7 119 5 117.7 1 116 -3.8 111 -3.2 109.8 -1', '95.3 5.6 98 4.3 103.5 -1 106 -3.2 105.7 -5.8 102 -4 98.5 1.5', '105.3 -6.8 108.5 -6.7 114.4 -7.8 114 -8.7 108 -7.8', '119.5 -5.5 120.4 -3 122.5 -4.8 121.5 -1 125 1.5 120 0.8 119 -3',
+  '131 -0.8 134.2 -1 135 -3.3 138 -1.7 144.5 -3.9 147.8 -6.5 150.8 -10.4 147 -9 143 -9.1 138 -8.2 138 -5.5 133 -4', '80 9.7 81.8 7.5 80.5 6 79.8 7.5', '173 -34.6 178.3 -37.7 175.3 -41.5 174 -39.3 174.7 -37', '172.7 -40.6 174.3 -41.8 171 -45.5 168.5 -46.5 166.6 -45.8 170.5 -43'
+];
+// Water drawn on top of the land: the Great Lakes and the Caspian
+const LAND_LAKES = ['-92 46.7 -90.8 47.3 -88.4 48.6 -86 48.7 -84.9 47.7 -84.6 46.6 -87.4 46.5 -88.2 47.2 -90.5 46.7', '-87.8 41.9 -87.9 43.2 -87.2 45 -86.2 46 -84.9 45.9 -85.5 45 -86.4 44 -86.3 42.9 -86.8 41.8', '-84.5 45.9 -83.5 46 -81.5 45.9 -80 44.9 -81.7 44.3 -81.7 43.4 -82.4 43 -82.5 43.9 -83.7 43.8 -83.4 45.1',
+  '-83.3 41.8 -82.5 42 -80.5 42.6 -78.9 42.9 -80.2 42 -82.7 41.4', '-79.7 43.3 -77 43.9 -76.2 44 -76.3 43.5 -79 43.3', '47 45 50 47 53 46.5 51 44.5 53 41 53.8 37 49 37.6 49.5 40.5 47.5 43'];
+// The Test Track's car map: the front of the car browser (395-car-browser.js) in the Test Track, the Open World and
+// Multiplayer, which all share #garage. The world with a tag per nation -> the map zooms in to one nation and shows its
+// makes -> a make's cards. Favorites have an island of their own in the middle of the Atlantic, one tap from their cars.
+// The nations, their makes and the coastlines are in 397-car-map-data.js. CM says where you are, cmRender shows it, and
+// the browser asks cmShows(id) which cars to list, so a new car or make needs nothing here.
+//   nation  its NATIONS id, or null on the world view      make  one of its makes, '*' for all of them, or null
+//   fav     the favorites                                  q     what is typed in the search box; it wins over the rest
+const CM = {nation: null, make: null, fav: false, q: '', cam: '', lit: null};
+const CM_FLAT = 24;   // a search with this many cars or fewer (and the favorites) lists them one by one, not by family
+const cmLevel = () => CM.q.length > 1 ? 'search' : CM.fav ? 'fav' : CM.make ? 'make' : CM.nation ? 'nation' : 'world';
+const cmCalm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const cmNation = id => nationOf(MAKE_OF(CB.row[id]));
+const cmFavs = () => Object.keys(CB.row).filter(id => TT_FAVS.has(id));   // (a save can name a car that is gone)
+const cmN = (n, one, many) => `${n} ${n === 1 ? one : many || one + 's'}`;
+const cmFlag = id => `<svg class="cm-flag" viewBox="0 0 24 16" aria-hidden="true">${NATIONS[id].flag}</svg>`;
+// Search: every word typed has to be somewhere in the car's year, name, family, make, nation or drive ("jdm" and the
+// like are not guessed at). Dashes and dots do not matter: rx7 finds the RX-7. Locked cars are not given away.
+const cmPlain = s => String(s).toLowerCase().replace(/[^a-z0-9 ]/g, '');
+const CM_HAY = {};
+function cmHay(id) {
+  if (CM_HAY[id]) return CM_HAY[id];
+  const r = CB.row[id], f = familyOf(id), all = [r.year, r.name, f.family, f.gen, MAKE_OF(r), NATIONS[cmNation(id)].name, r.drive].join(' ');
+  return CM_HAY[id] = cmPlain(all) + ' ' + cmPlain(all.replace(/[-/().]/g, ' '));
+}
+function cmShows(id) {
+  switch (cmLevel()) {
+    case 'search': return carUnlocked(id) && cmPlain(CM.q).split(' ').every(w => cmHay(id).includes(w));
+    case 'fav': return TT_FAVS.has(id);
+    case 'make': return CM.make === '*' ? cmNation(id) === CM.nation : MAKE_OF(CB.row[id]) === CM.make;
+    default: return false;   // (the map is showing, not the list)
+  }
+}
+// {nation: {make: cars}}, from the browser's own list
+function cmCount() {
+  const out = {};
+  for (const id in CB.row) { const n = cmNation(id), m = MAKE_OF(CB.row[id]); (out[n] = out[n] || {})[m] = (out[n][m] || 0) + 1; }
+  return out;
+}
+const cmSum = o => Object.values(o).reduce((a, b) => a + b, 0);
+
+/* The drawing. Miller's projection, in degrees, so Europe gets more room than on a plain grid */
+const cmY = lat => -71.62 * Math.log(Math.tan(Math.PI / 4 + 0.4 * lat * Math.PI / 180));
+const cmPts = s => { const a = s.split(' ').map(Number), p = []; for (let i = 0; i < a.length; i += 2) p.push([a[i], cmY(a[i + 1])]); return p; };
+const cmPath = list => list.map(s => 'M' + cmPts(s).map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(2)).join('L') + 'Z').join('');
+const CM_ISLAND = {at: [-38, 29]};   // the favorites' island
+// What the map zooms to for a nation: the box round its outline, or a bit of sea round its pin
+function cmBox(id) {
+  const n = NATIONS[id];
+  if (!n.land) return [n.at[0] - 7, cmY(n.at[1]) - 6, n.at[0] + 7, cmY(n.at[1]) + 5];
+  const P = LAND_NATION[id].slice(0, id === 'japan' ? 4 : 9).flatMap(cmPts), X = P.map(p => p[0]), Y = P.map(p => p[1]);   // (Okinawa would shrink the rest of Japan)
+  return [Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)];
+}
+function cmBuild() {
+  const counts = cmCount(), have = Object.keys(NATIONS).filter(id => counts[id]).sort((a, b) => cmSum(counts[b]) - cmSum(counts[a]));
+  let grid = '';
+  for (let x = -180; x <= 180; x += 15) grid += `M${x} -100V70`;
+  for (let y = -45; y <= 75; y += 15) grid += `M-180 ${cmY(y).toFixed(2)}H180`;
+  const isl = (at, body) => `<g transform="translate(${at[0]} ${cmY(at[1]).toFixed(2)})">${body}</g>`;
+  $('cmLand').innerHTML = `<path class="cm-grid" d="${grid}"/><path class="cm-land" d="${cmPath(LAND_REST)}"/>` +
+    Object.keys(LAND_NATION).map(id => `<path class="cm-land${counts[id] ? ' cm-has' : ''}"${counts[id] ? ` data-cm-nation="${id}"` : ''} d="${cmPath(LAND_NATION[id])}"/>`).join('') +
+    `<path class="cm-lake" d="${cmPath(LAND_LAKES)}"/>` +
+    // The favorites' island: a beach, a hill, a palm and the star over it
+    isl(CM_ISLAND.at, '<g data-cm-fav><ellipse rx="8" ry="3.1" cy=".6" fill="#24505a"/><path d="M-6.2 .6C-5-1.4-2.4-1.9 0-1.8S5.4-1.3 6.2.5C5 1.9 2 2.2-.4 2.2S-5.2 1.9-6.2.6z" fill="#d8bd83"/><path d="M-4.2 .1C-3.2-1.9-1.4-2.6.2-2.3S3.4-1.3 4 0C2.4 1 .4 1.1-1 1.1S-3.6.8-4.2.1z" fill="#5f8048"/>' +
+      '<path d="M1.9-.3C2-2 1.8-3.2 1.2-4.6" stroke="#8a6238" stroke-width=".55" fill="none" stroke-linecap="round"/><path d="M1.2-4.6C-.1-5.6-1.4-5.4-2.1-4.2M1.2-4.6C.5-6.1-.6-6.6-1.6-6.4M1.2-4.6C1.5-6.2 2.5-6.8 3.6-6.4M1.2-4.6C2.6-5.5 3.9-5 4.4-3.8" stroke="#6f9a52" stroke-width=".7" fill="none" stroke-linecap="round"/>' +
+      '<path d="M-2.9-7.6l1 2.1 2.3.3-1.7 1.6.4 2.3-2-1.1-2 1.1.4-2.3-1.7-1.6 2.3-.3z" fill="#f0c040"/></g>') +
+    // The Uncharted Isle, and what swims round it
+    (counts.isle ? isl(NATIONS.isle.at, '<g data-cm-nation="isle"><ellipse rx="6.4" ry="2.8" cy=".5" fill="#24505a"/><path d="M-4.6.7C-4.2-.7-2.8-.6-2.3-1.8-1.7-3.2-.4-3.4.5-2.3 1.2-1.5 2.3-1.9 3-.9 3.6-.1 4.6 0 4.7.8 3 1.9-3 1.9-4.6.7z" fill="#7d6a48"/><path d="M-1.5-2.6C-.9-3.3 0-3 .5-2.3L-.2-1.5-1-1.9z" fill="#d8d2c0"/></g>' +
+      '<path d="M7.4 2.6c.3-2 1.9-2 2.1 0M10.4 2.6c.3-1.6 1.5-1.6 1.7 0M6.5 2.6C6.6.6 6-.6 4.9-.3" stroke="#4f8a80" stroke-width=".6" fill="none" stroke-linecap="round"/>') : '');
+  $('cmTags').innerHTML = `<button type="button" class="cm-tag cm-favtag" data-cm-fav aria-label="Favorites"><span class="cm-star">${starIcon(true)}</span><b>Favorites</b><small></small></button>` +
+    have.map(id => { const c = cmSum(counts[id]); return `<button type="button" class="cm-tag" data-cm-nation="${id}" aria-label="${NATIONS[id].name}, ${cmN(c, 'vehicle')}">${cmFlag(id)}<b>${NATIONS[id].name}</b><small>${c}</small></button>`; }).join('');
+}
+// Where the camera goes: [scale, x and y of the map's zero point] in the stage's pixels
+function cmAim(W, H) {
+  if (!CM.nation) {   // the world: Hawaii to the far side of Japan, from Lapland down as far as fits
+    const s = W / 280, top = cmY(69), need = cmY(-38) - top;
+    if (W < 640) return [s, 127 * s, 6 - top * s];
+    return [s, 127 * s, H / s > need ? H / 2 - s * (top + need / 2) : -top * s];
+  }
+  const b = cmBox(CM.nation), tall = W < 640, aw = tall ? W : W * 0.36, ah = tall ? 150 : H, pad = tall ? 16 : Math.min(46, H * 0.1);
+  const s = Math.min((aw - 2 * pad) / (b[2] - b[0]), (ah - 2 * pad - (tall ? 0 : 56)) / (b[3] - b[1]), W / 16);
+  return [s, aw / 2 - s * (b[0] + b[2]) / 2 + (tall ? 0 : 6), ah / 2 + (tall ? 0 : 22) - s * (b[1] + b[3]) / 2];
+}
+// Points the camera, and on the world view sets the tags out: each starts at its place by its pin, then any that touch
+// push each other apart, so Europe stays easy to tap on a small screen and when more nations join
+function cmLayout(glide) {
+  const st = $('cmStage'), W = st.clientWidth, H = st.clientHeight;
+  if (!W || !H) return;   // (not on screen: the ResizeObserver calls again when it is)
+  const [s, tx, ty] = cmAim(W, H), g = $('cmLand'), cam = `translate(${tx.toFixed(1)}px,${ty.toFixed(1)}px) scale(${s.toFixed(4)})`;
+  if (CM.cam !== cam) {
+    g.style.transition = glide && !cmCalm() ? '' : 'none';
+    g.style.transform = CM.cam = cam;
+    if (g.style.transition) { void g.getBoundingClientRect(); g.style.transition = ''; }
+  }
+  if (CM.nation) return;
+  // A phone held upright: too narrow for tags on the map, so they sit in two columns under it and the map keeps its pins
+  const up = W < 640;
+  $('cmTags').classList.toggle('under', up);
+  if (up) {
+    $('cmLines').innerHTML = [...$('cmTags').querySelectorAll('[data-cm-nation]')].map(el => NATIONS[el.dataset.cmNation].at).map(a => `<circle cx="${(tx + s * a[0]).toFixed(1)}" cy="${(ty + s * cmY(a[1])).toFixed(1)}" r="2.5"/>`).join('');
+    return;
+  }
+  const gap = 5, T = [...$('cmTags').children].map(el => {
+    const fav = el.hasAttribute('data-cm-fav'), n = fav ? {at: CM_ISLAND.at, chip: [0, 36]} : NATIONS[el.dataset.cmNation];
+    const ax = tx + s * n.at[0], ay = ty + s * cmY(n.at[1]);
+    return {el, ax, ay, w: el.offsetWidth / 2 + gap / 2, h: el.offsetHeight / 2 + gap / 2, x: ax + n.chip[0], y: ay + n.chip[1], line: !fav && el.dataset.cmNation !== 'isle'};
+  });
+  for (let i = 0; i < 160; i++) {
+    let moved = false;
+    for (const t of T) { t.x = Math.max(t.w + 4, Math.min(W - t.w - 4, t.x)); t.y = Math.max(t.h + 4, Math.min(H - t.h - 4, t.y)); }
+    for (let a = 0; a < T.length; a++) for (let b = a + 1; b < T.length; b++) {
+      const A = T[a], B = T[b], ox = A.w + B.w - Math.abs(A.x - B.x), oy = A.h + B.h - Math.abs(A.y - B.y);
+      if (ox <= 0.5 || oy <= 0.5) continue;
+      moved = true;
+      if (oy <= ox) { const d = (A.y <= B.y ? -1 : 1) * oy / 2; A.y += d; B.y -= d; } else { const d = (A.x <= B.x ? -1 : 1) * ox / 2; A.x += d; B.x -= d; }
+    }
+    if (!moved) break;
+  }
+  let lines = '';
+  for (const t of T) {
+    t.el.style.left = t.x.toFixed(1) + 'px'; t.el.style.top = t.y.toFixed(1) + 'px';
+    const w = t.w - gap / 2, h = t.h - gap / 2, ex = Math.max(t.x - w, Math.min(t.x + w, t.ax)), ey = Math.max(t.y - h, Math.min(t.y + h, t.ay));
+    if (t.line && Math.hypot(ex - t.ax, ey - t.ay) > 6) lines += `<path d="M${t.ax.toFixed(1)} ${t.ay.toFixed(1)}L${ex.toFixed(1)} ${ey.toFixed(1)}"/><circle cx="${t.ax.toFixed(1)}" cy="${t.ay.toFixed(1)}" r="3"/>`;
+  }
+  $('cmLines').innerHTML = lines;
+}
+// A nation's makes, most cars first, with all of them together at the end
+function cmMakesHtml(id) {
+  const makes = cmCount()[id] || {}, list = Object.keys(makes).sort((a, b) => makes[b] - makes[a] || a.localeCompare(b)), n = cmSum(makes);
+  const badge = m => MAKE_BADGE[m] || `<text x="20" y="26" font-size="17" font-weight="700" text-anchor="middle" fill="#d8d8d8" font-family="Arial,sans-serif">${cbEsc(m[0])}</text>`;
+  const tile = (m, name, c, svg) => `<button type="button" class="cm-make" data-cm-make="${cbEsc(m)}"><svg viewBox="0 0 40 40" aria-hidden="true">${svg}</svg><b>${cbEsc(name)}</b><small>${c}</small></button>`;
+  return `<div class="cm-title">${cmFlag(id)}<b>${NATIONS[id].name}</b><span>${cmN(n, 'vehicle')} · ${cmN(list.length, 'make')}</span></div><div class="cm-makes" role="group" aria-label="Makes">` +
+    list.map(m => tile(m, m, makes[m], badge(m))).join('') +
+    (list.length > 1 ? tile('*', 'All makes', n, '<path d="M9 9h9v9H9zM22 9h9v9h-9zM9 22h9v9H9zM22 22h9v9h-9z" fill="none" stroke="#f0a93a" stroke-width="2"/>') : '') + '</div>';
+}
+// Shows where CM says you are. focus: put the keyboard on the first thing there (after a choice made on the map)
+function cmRender(opt = {}) {
+  const lv = cmLevel(), map = lv === 'world' || lv === 'nation', flat = CB.flat;
+  const n = map || lv === 'search' ? 0 : Object.keys(CB.row).filter(cmShows).length, hits = lv === 'search' ? Object.keys(CB.row).filter(cmShows).length : n;
+  CB.flat = lv === 'fav' || (lv === 'search' && hits <= CM_FLAT);
+  const st = $('cmStage'), box = document.querySelector('#garage .cars');
+  st.hidden = !map; box.hidden = map; $('sortPick').hidden = map || hits < 2;
+  st.classList.toggle('zoomed', lv === 'nation');
+  if (!map || flat !== CB.flat) sortGarage();
+  filterCarBrowser();
+  const one = lv === 'make' && CM.make !== '*', by = k => $('sortPick').querySelector(`[data-sort="${k}"]`);
+  by('make').hidden = one;   // (inside one make, sorting by make is sorting by year)
+  by('year').classList.toggle('on', GARAGE_SORT === 'year' || (one && GARAGE_SORT === 'make'));
+  if (lv === 'nation') $('cmPanel').innerHTML = cmMakesHtml(CM.nation);
+  st.querySelectorAll('.cm-land').forEach(p => p.classList.toggle('on', !!CM.nation && p.dataset.cmNation === CM.nation));
+  // The trail back: each step above this one is a button
+  const cr = [['world', 'World map']], N = CM.nation && NATIONS[CM.nation];
+  if (lv === 'search') cr.push(['', hits ? `${cmN(hits, 'match', 'matches')}` : 'No matches']);
+  else if (lv === 'fav') cr.push(['', `Favorites (${n})`]);
+  else { if (N) cr.push(['nation', N.name]); if (CM.make) cr.push(['', CM.make === '*' ? `All (${n})` : `${CM.make} (${n})`]); }
+  $('cmCrumbs').innerHTML = cr.map(([go, name], i) => i < cr.length - 1 ? `<button type="button" data-cm-go="${go}">${cbEsc(name)}</button>` : `<b aria-current="true">${cbEsc(name)}</b>`).join('<i aria-hidden="true">›</i>');
+  $('cmBack').hidden = lv === 'world';
+  $('cmClear').hidden = !CM.q;
+  if ($('cmFind').value !== CM.q && document.activeElement !== $('cmFind')) $('cmFind').value = CM.q;
+  const last = cmLast(), L = $('cmLast');
+  L.hidden = lv !== 'world' || !last;
+  if (last) L.innerHTML = `<span>Last driven</span> <b>${cbEsc(CB.row[last].year + ' ' + CB.row[last].name)}</b>`;
+  const none = $('cmNone'); none.hidden = map || hits > 0;
+  if (!none.hidden) none.innerHTML = lv === 'fav' ? `<span class="cm-star">${starIcon(true)}</span><h3>The island is all yours</h3><p>Nothing is parked here yet. Tap the star on any car's card and it moves in, ready for next time.</p><button type="button" class="tt-btn" data-cm-go="world">Find a favorite</button>`
+    : `<h3>No car matches “${cbEsc(CM.q)}”</h3><p>Try a make, a model, a year or a nation.</p><button type="button" class="tt-btn" data-cm-clear>Clear the search</button>`;
+  $('cmTags').querySelector('.cm-favtag small').textContent = cmFavs().length;
+  if (map) cmLayout(opt.glide);
+  if (opt.focus) {
+    const to = lv === 'world' ? (opt.from && [...$('cmTags').children].find(b => b.dataset.cmNation === opt.from)) || $('cmTags').children[0]
+      : lv === 'nation' ? (opt.from && [...$('cmPanel').querySelectorAll('[data-cm-make]')].find(b => b.dataset.cmMake === opt.from)) || $('cmPanel').querySelector('[data-cm-make]') : $('cmBack');
+    if (to) to.focus({preventScroll: true});
+  }
+  if (opt.top) cmTop(map);
+}
+// Brings the car step into view: the whole map if it is showing, else the top of the list
+function cmTop(map) {
+  const g = $('garage'), head = $('carHead').getBoundingClientRect(), low = innerHeight <= 480;   // (a phone on its side: no room for the heading)
+  const y = g.scrollTop + (low ? head.bottom - 4 : head.top - 8) - g.getBoundingClientRect().top;
+  if (map) { const r = $('cmStage').getBoundingClientRect(); if ((low || head.top >= 0) && r.top >= 40 && r.bottom <= innerHeight + 1) return; }
+  g.scrollTo({top: y, behavior: map && !cmCalm() ? 'smooth' : 'instant'});
+}
+function cmGo(to, opt = {}) {
+  const was = {nation: CM.nation, make: CM.make};
+  if (!('q' in to)) { CM.q = ''; $('cmFind').value = ''; }
+  Object.assign(CM, to);
+  cmRender({glide: true, focus: true, top: true, from: CM.nation ? was.make : was.nation, ...opt});
+}
+// One step out: from a search to where it was typed, from the cars to the makes, from the makes to the world
+function cmBack() {
+  if (CM.q) cmGo({q: ''});
+  else if (CM.fav) cmGo({fav: false, nation: null, make: null});
+  else if (CM.make) cmGo({make: null});
+  else if (CM.nation) cmGo({nation: null});
+}
+// The car last driven from this list (saved, pt-ttlast): a shortcut on the world view straight back to its card
+function cmLast() {
+  let id = null;
+  try { id = JSON.parse(saveRead('pt-ttlast')); } catch (e) {}
+  return typeof id === 'string' && Object.prototype.hasOwnProperty.call(CB.row, id) && carUnlocked(id) ? id : null;
+}
+function cmGoto(id) {
+  cmGo({fav: false, nation: cmNation(id), make: MAKE_OF(CB.row[id])}, {focus: false});
+  cbShow(id, 'instant');
+}
+// The garage opens (showGarage): from the title on the world map, back from a drive where you were
+function cmOpen(fresh) {
+  if (fresh) { Object.assign(CM, {nation: null, make: null, fav: false, q: ''}); $('cmFind').value = ''; $('garage').scrollTop = 0; }
+  cmRender();
+}
+// Choices on the map, the trail and the list's bar. A nation can be picked by its tag or its land
+$('garage').addEventListener('click', e => {
+  const at = a => e.target.closest(`[${a}]`), nat = at('data-cm-nation'), mk = at('data-cm-make'), go = at('data-cm-go');
+  if (at('data-cm-fav')) cmGo({fav: true, nation: null, make: null});
+  else if (nat) { if (CM.nation !== nat.dataset.cmNation) cmGo({nation: nat.dataset.cmNation, make: null, fav: false}); }
+  else if (mk) cmGo({make: mk.dataset.cmMake});
+  else if (go) cmGo(go.dataset.cmGo === 'nation' ? {make: null} : {nation: null, make: null, fav: false});
+  else if (at('data-cm-clear')) { cmGo({q: ''}, {focus: false}); $('cmFind').focus({preventScroll: true}); }
+  else if (e.target.closest('#cmBack')) cmBack();
+  else if (e.target.closest('#cmLast')) { const id = cmLast(); if (id) cmGoto(id); }
+  const drive = at('data-car');
+  if (drive && !drive.disabled) saveWrite('pt-ttlast', JSON.stringify(drive.dataset.car));
+});
+// The land lights up with its tag, and the tag with its land
+for (const ev of ['mouseover', 'focusin']) $('cmStage').addEventListener(ev, e => {
+  const el = e.target.closest('[data-cm-nation]'), id = el ? el.dataset.cmNation : null;
+  if (id === CM.lit) return;
+  CM.lit = id;
+  $('cmStage').querySelectorAll('[data-cm-nation]').forEach(x => x.classList.toggle('hi', x.dataset.cmNation === id));
+});
+let CM_TYPE = 0;
+$('cmFind').addEventListener('input', () => {
+  clearTimeout(CM_TYPE);
+  CM_TYPE = setTimeout(() => { CM.q = $('cmFind').value.trimStart(); cmRender(); }, 140);
+});
+$('cmFind').addEventListener('keydown', e => {
+  if (e.code === 'Escape') { e.preventDefault(); e.stopPropagation(); clearTimeout(CM_TYPE); if (CM.q) { $('cmFind').value = ''; cmGo({q: ''}, {focus: false}); } $('cmFind').blur(); }
+  else if (e.code === 'Enter') { clearTimeout(CM_TYPE); CM.q = $('cmFind').value.trimStart(); cmRender({top: true}); }
+});
+// Keys: the arrows go from tag to tag (or make to make) the way they point, Enter picks, Esc or Backspace steps out.
+// Kept from the game's own key listener (290-settings-menu.js), which would swallow the arrows and Space and take Esc
+// to the title; from the world view Esc still does that.
+function cmKey(e) {
+  if ($('garage').hidden || !$('settings').hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+  const t = e.target, field = t.tagName === 'INPUT' && t.type === 'text', lv = cmLevel();
+  if (field || t.tagName === 'CANVAS' || t.tagName === 'TEXTAREA') return;
+  if (['Escape', 'Backquote', 'Backspace'].includes(e.code)) {
+    if (lv === 'world') return;
+    e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) cmBack();
+    return;
+  }
+  const dir = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.code];
+  if (!dir) { if (e.code === 'Space') e.stopImmediatePropagation(); return; }
+  e.stopImmediatePropagation();   // (the list and the sliders get their arrows back)
+  if (lv !== 'world' && lv !== 'nation' || (t.closest && t.closest('.tt-steps'))) return;
+  const all = [...(lv === 'world' ? $('cmTags') : $('cmPanel')).querySelectorAll('button')], cur = all.includes(t) ? t : null;
+  e.preventDefault();
+  const mid = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+  let to = cur ? null : all[0], best = 1e9;
+  if (cur) { const c = mid(cur); for (const el of all) { const m = mid(el), dx = m[0] - c[0], dy = m[1] - c[1], on = dx * dir[0] + dy * dir[1], off = Math.abs(dx * dir[1]) + Math.abs(dy * dir[0]);
+    if (el !== cur && on > 4 && on + 2 * off < best) { best = on + 2 * off; to = el; } } }
+  if (to) { to.focus({preventScroll: true}); to.scrollIntoView({block: 'nearest'}); if (!cur) cmTop(true); }
+}
+$('garage').addEventListener('keydown', cmKey);
+addEventListener('keydown', e => { if (!$('garage').contains(e.target)) cmKey(e); }, true);   // (nothing focused yet)
+if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => cmLayout(false)).observe($('cmStage'));
 /* ---------- race series: proper races against AI drivers ---------- */
 // Circuit races run on the circuit, forwards or reversed, from a standing start on a grid; drags are a quarter mile side
 // by side on the strip. Each series has an entry rule. The top three are paid, once a day per event.
@@ -56943,8 +57386,9 @@ function sideSvg(car) {
 // The Test Track / Open World car browser: every roster car with a model, grouped by family (395-car-browser.js
 // builds the cards with their stars, paint rows, blurbs and specs)
 buildRosterCards();
-buildMakeFilter();
 sortGarage();
+cmBuild();   // the car map in front of it (398-car-map.js)
+cmRender();
 if (!DEV) {
   $('modeTest').querySelector('span').textContent = 'Drive the cars you have unlocked in the career, with the parts you have bought for them. No clock, no penalties.';
   $('garage').querySelector('h1').insertAdjacentHTML('afterend', '<p class="keys" style="color:var(--dim);font-size:12.5px;margin:-6px 0 12px">Cars and parts unlock as you buy them in the career. The pickup is always here.</p>');
