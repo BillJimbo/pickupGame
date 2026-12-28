@@ -61,6 +61,7 @@
 //             for a tailfin or a wedge); 'box': flat faces (opts.top / side / front / back materials); 'cyl': a
 //             cylinder along opts.axis 'u' | 'v' | 'z' filling the box (opts.rise: a 'u' one, or a 'round', slanting up by this much from u0 to u1; opts.run: its top leaning forward by this much). Mirrored like decals (v0 >= 0) unless opts.one.
 //   liner     {v: [v0, v1], z: [z0, z1]} for the dark wheel-well liners (default from track and tw), 0 for none.
+//             round: true makes them discs that follow the wheel openings (for a hood lower than the openings' tops).
 //   popups    {u: [uB, uL], vIn, front, rise, vMid, lenses}: pop-up headlamps in the hood corners from the hinge at
 //             uB to the lip at uL, inboard edge vIn; raised, the cover's front stands at `front`, rise above the hood.
 //   wheel     {style, spokes, hub, w}: 'cover' (a plastic cover with slots), 'dish', 'steel', 'alloy' (spokes, 8 by
@@ -537,6 +538,10 @@ function* smGen(id, lod) {
   if (sp.liner !== 0) {
     const lv = (sp.liner && sp.liner.v) || [sp.track - sp.tw - 0.04, sp.track - sp.tw - 0.02], Lm = {top: M.liner, side: M.liner, front: M.liner, back: M.liner};
     for (const s of [-1, 1]) for (const [a, RA, AZ] of C.arch) {
+      if (sp.liner && sp.liner.round) {   // a disc filling the opening: under a low hood a square liner's corners stand through it
+        for (const g of [1, -1]) { const d = smCyl(a - RA, a + RA, g > 0 ? lv[0] : -lv[1], g > 0 ? lv[1] : -lv[0], AZ - RA, AZ + RA, M.liner, 'v', L1 ? 12 : 24); for (let q = 2; q < d.P.length; q += 3) d.P[q] = Math.max(d.P[q], 0.15); out.push(d); }
+        continue;
+      }
       const h = RA - 0.01, lz = (sp.liner && sp.liner.z) || [Math.max(AZ - 0.06, Math.min(C.zb(a - h), C.zb(a + h))), AZ + RA + 0.02];
       if (a - h < C.uT || a + h > C.uN) continue;   // (an axle beyond the body: a semi's drive axles)
       out.push(...celBox(a - h, a + h, ...(s > 0 ? lv : [-lv[1], -lv[0]]), lz[0], lz[1], Lm));

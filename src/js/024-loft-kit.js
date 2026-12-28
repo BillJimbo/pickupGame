@@ -141,6 +141,7 @@ function defineLoft(id, def, loft = {}) {
   const c = def.car, h = c.shape;
   h.parts = loftBoxes(id, c.smooth, Object.assign({axles: h.axles, track: h.track, tw: h.tw, r: c.r}, loft));
   h.ordered = true;
+  c.smooth.liner = {round: true};
   c.cab3d = {parts: loftCab(h.parts, c.smooth)};
   return defineCar(id, def);
 }
