@@ -100,7 +100,7 @@ function padTabs(root, d) {
       const now = padItems(padRoot() || root).find(el => padSign(el) === at); if (now) padSet(now); return;
     }
   }
-  const L = padItems(root), of = el => el.closest('section,.tt-step,.tt-carbar,fieldset,.car-fam') || root, groups = [...new Set(L.map(of))], i = groups.indexOf(PAD.cur ? of(PAD.cur) : groups[0]);
+  const L = padItems(root), of = el => el.closest('section,.tt-step,#cmStage,.cars,fieldset,.car-fam') || root, groups = [...new Set(L.map(of))], i = groups.indexOf(PAD.cur ? of(PAD.cur) : groups[0]);
   const g = groups[clamp(i + d, 0, groups.length - 1)], to = L.find(el => of(el) === g); if (to) padSet(to);
 }
 function padPage(d) {
@@ -138,6 +138,7 @@ function padMenuStep(mode, v, ax, down, dt) {
   if (id !== PAD.rootId) { padSlideDone(PAD.cur); PAD.rootId = id; PAD.cur = null; PAD.dir = ''; }
   if (mode === 'map') { padMapStep(v, ax, down, dt); padRing(true); return; }
   if (mode === 'photo') { padPhotoStep(root, v, ax, down, dt); padRing(!!root); return; }
+  if (PAD.went) { const f = PAD.went; PAD.went = null; padFollow(root, f); }
   // what the ring was on has gone (the page was written again): the same thing in the new page, or whatever is nearest
   if (PAD.cur && (!PAD.cur.isConnected || !root.contains(PAD.cur) || !padSeen(PAD.cur) || PAD.cur.disabled)) padRefind(root);
   if (!PAD.cur) { const f = padFirst(root); if (f) padSet(f); }
@@ -147,14 +148,21 @@ function padMenuStep(mode, v, ax, down, dt) {
   if (to) padMove(to[0], to[1]);
   if (Math.abs(padDead(ax[3])) > 0) { const s = padScroller(PAD.cur || root); if (s) s.scrollTop += padDead(ax[3]) * 1100 * dt; }
   for (const b of down) {
-    if (b === 0) { padPress(); return; }
-    if (b === 1) { padBack(root); return; }
+    if (b === 0) { PAD.went = PAD.cur; padPress(); return; }
+    if (b === 1) { PAD.went = PAD.cur; padBack(root); return; }
     if (b === 9) { if (root.id === 'padKb') padPopClose(true); else if (root.id === 'pause' || root.id === 'settings') padTap('=Escape'); else if (root.id === 'overlay') padTap('=Escape'); return; }
     if (b === 4 || b === 5) { padTabs(root, b === 4 ? -1 : 1); return; }
     if (b === 6 || b === 7) { padPage(b === 6 ? -1 : 1); return; }
     if (b === 2 && root.id === 'padKb') { padKbKey('del'); return; }
     if (b === 3) { const f = PAD.cur && PAD.cur.closest('.car-card,.car-fam'), s = f && f.querySelector('.tt-fav'); if (s && padSeen(s)) { PAD.clicking = true; try { s.click(); } finally { PAD.clicking = false; } } return; }
   }
+}
+// A screen that moved the focus itself when something was chosen (the car map does, a step in or a step out) knows
+// best where to go on from. A make's list puts it on Back, for the keyboard: the ring starts on the first car instead
+function padFollow(root, was) {
+  let a = document.activeElement; if (!a || a === document.body || a === was || !root.contains(a)) return;
+  if (a.id === 'cmBack') a = [...root.querySelectorAll('.cars button')].find(b => !b.disabled && padSeen(b)) || a;
+  if (a !== PAD.cur && padSeen(a) && a.matches(PAD_SEL)) padSet(a);
 }
 function padRefind(root) {
   const L = padItems(root), same = L.find(el => padSign(el) === PAD.sign); if (same) { padSet(same, true); return; }

@@ -35,7 +35,7 @@ function padKeyLabel(id) {
   if (id === 'holdThr') return n('throttle'); if (id === 'holdClu') return n('clutch');
   if (/^g\d$/.test(id)) return n('up');
   if ((id === 'rev' || id === 'neutral') && padBindOf(id) < 0) return n('down');
-  if (!padAct(id) || padBindOf(id) < 0) return id === 'photo' || id === 'map' ? `${n('pause')} (it is in the menu)` : keyName(bindOf(id));
+  if (!padAct(id) || padBindOf(id) < 0) return id === 'photo' || id === 'map' ? `${n('pause')} (then ${id === 'map' ? 'World map' : 'Photo mode'})` : keyName(bindOf(id));
   return n(id);
 }
 // The keys a text names outright (Esc, Backspace, W A S D)
