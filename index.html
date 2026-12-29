@@ -52984,7 +52984,7 @@ const S3_UNIT_SPEC = {
       GW.msg = `Sold the ${carTitle(car)} for ${fmt$(p)}. A truck took it away.`; GW.msgT = 5;
     }
   },
-  keyFirst: e => s3PcKey(e),
+  keyFirst: e => s3PcKey(e) || s3ShopKey(e),   // (the computer or the workbench, whichever is open)
   leave() { if (s3GarLeave()) return; s3Off(); gwExit('none'); showTitle(); }   // (a car waiting outside: back out to it)
 };
 function s3BuildUnit(slots) {
