@@ -175,9 +175,9 @@ function tcActs(list) {
 // The corner maps' place: under the race panel on a computer; on a phone smaller, beside the panel, so the pedals stay clear
 function mapBox(most, share) {
   const chk = $('check');
-  if (!touchOn()) { const size = Math.min(most, VW * share); return {size, x0: VW - size - 12, y0: most === 200 || chk.hidden ? 12 : chk.offsetTop + chk.offsetHeight + 8}; }
+  if (!touchOn()) { const size = Math.min(most, VW * share); return {size, x0: VW - size - 12, y0: (most === 200 && !ogOn()) || chk.hidden ? 12 : chk.offsetTop + chk.offsetHeight + 8}; }
   const size = Math.min(most, VW * 0.3, VH * 0.29);
-  return {size, x0: (most === 200 || chk.hidden ? VW - 12 - TC.sr : chk.getBoundingClientRect().left - 8) - size, y0: 12};
+  return {size, x0: ((most === 200 && !ogOn()) || chk.hidden ? VW - 12 - TC.sr : chk.getBoundingClientRect().left - 8) - size, y0: 12};
 }
 // A finger on the picture looks around, as the mouse does (and never captures a pointer)
 cv.addEventListener('touchstart', e => { if (touchOn()) e.preventDefault(); }, {passive: false});

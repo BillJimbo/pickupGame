@@ -163,7 +163,7 @@ function ogSnap() {
   const cop = p => HG.g === 'cops' && p.team === HG.half;
   return {k: 'og', a: 's', n: HG.n * 100 + HG.run % 100, g: HG.g, ph: HG.ph, map: HG.map, rain: HG.rain, snow: HG.snow, tod: HG.tod, t0: +HG.t0.toFixed(3), t1: +HG.t1.toFixed(3), half: HG.half, it: HG.it, by: HG.by || null, safe: +HG.safe.toFixed(3), contact: HG.contact, why: HG.why, res: HG.res,
     pl: ogPlayers().map(p => ({id: p.id, name: NET.peers[p.id] ? NET.peers[p.id].name : p.id === 'h' ? netName() : p.name, team: p.team, slot: p.slot, c: +p.c.toFixed(2),
-      s: +(HG.g === 'tag' ? p.score : cop(p) ? 0 : Math.max(0, (p.caught ?? p.gone ?? Math.min(HG.T, HG.t1)) - p.join)).toFixed(1), f: (p.away || !p.here ? 1 : 0) | (p.caught !== null ? 2 : 0)}))};
+      s: +(HG.g === 'tag' ? p.score : cop(p) ? 0 : Math.max(0, (p.caught ?? p.gone ?? Math.min(HG.T, HG.t1)) - p.join)).toFixed(1), f: (p.away || (!p.here && HG.T > p.since + OG_LEAD + 3) ? 1 : 0) | (p.caught !== null ? 2 : 0)}))};
 }
 function ogSend() { const m = ogSnap(); HG.sent = netNow(); netAll('ctl', m); const O = ogCheck(m); if (O) ogApply(O); }
 // Somebody comes into a round already going (or back into it): on the smaller side; in tag, level with the average so far
@@ -474,7 +474,7 @@ function ogHud(me) {
   if (!me) { bar.hidden = true; return; }
   const row = (p, mark, right) => `<li class="${p.id === NET.me ? 'now' : ''}"><span class="m">${mark}</span><span class="og-n">${netEsc(p.id === NET.me ? 'You' : p.name)}${p.f & 1 ? ' (away)' : ''}</span><span class="og-r">${right}</span></li>`;
   const left = O.ph === 'play' ? ogClock(O.t1 - Math.max(T, O.t0)) : O.ph === 'swap' ? `starts in ${ogClock(O.t1 + OG_LEAD - T)}` : '';
-  $('checkT').textContent = `${O.g === 'tag' ? 'Tag' : `Cops and robbers, ${O.half ? 'second' : 'first'} half`} · ${left}`;
+  $('checkT').textContent = `${O.g === 'tag' ? 'Tag' : `Cops, ${O.half ? 'second' : 'first'} half`} · ${left}`;
   let html;
   if (O.g === 'tag') html = O.pl.slice().sort((a, b) => a.s - b.s).map(p => row(p, p.id === O.it ? `<b style="color:${OG_IT}">●</b>` : '·', ogClock(p.s))).join('');
   else html = O.pl.slice().sort((a, b) => ogIsCop(b) - ogIsCop(a)).map(p => row(p, `<b style="color:${ogIsCop(p) ? OG_COP : OG_ROB}">●</b>`, ogIsCop(p) ? 'cop' : p.f & 2 ? `caught, ${ogClock(p.s)}` : 'free')).join('');
@@ -493,7 +493,7 @@ function ogHud(me) {
     const free = O.pl.filter(p => !ogIsCop(p) && !(p.f & 3)).length;
     if (cop) { const P = aim && O.pl.find(p => p.id === aim.P.id); prog = P ? P.c : 0; head = prog > 0.02 ? 'Stay with them' : `${free} to catch`; sub = aim ? `${aim.P.name}, ${ogDist(aim.d)}` : ''; col = OG_COP; }
     else if (me.f & 2) { head = "You're caught"; sub = `${free} still free`; col = '#a89c88'; }
-    else { prog = me.c; head = prog > 0.02 ? 'Shake them off' : 'Stay free'; sub = aim ? `Cop, ${ogDist(aim.d)}` : ''; col = prog > 0.02 ? '#ff6a50' : OG_ROB; }
+    else { prog = me.c; head = prog > 0.02 ? 'Shake them off' : 'Stay free'; sub = t < hold ? `Get away! The cops go in ${Math.ceil(hold - t)}` : aim ? `Cop, ${ogDist(aim.d)}` : ''; col = prog > 0.02 ? '#ff6a50' : OG_ROB; }
   }
   if (out && !cop && !(me.f & 2) && !(O.g === 'tag' && O.it === NET.me)) { OGME.outT = OGME.outT || netNow(); head = 'Turn back'; sub = `Out of the playing area: ${Math.max(0, Math.ceil(OG_OUT - netNow() + OGME.outT))}`; col = '#ff6a50'; }
   else OGME.outT = 0;
