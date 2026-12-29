@@ -299,7 +299,7 @@ function startEvent(i) {
   S.rain = ev.rain || 0;   // a wet race: less grip for everyone (see tireGrip), spray and rain on screen
   camS = null; THR_HOLD = null; CLU_HOLD = null; DUST.length = 0; EXHAUST.length = 0;
   $('log').innerHTML = '';
-  const strip = ev.map === 'strip', L = ROUTE_LEN, ais = ev.series.solo || ev.drift ? [] : makeField(ev, CAREER_CAR || {body: TT_USED.id});
+  const strip = ev.map === 'strip', L = ROUTE_LEN, ais = ev.series.solo || ev.drift || ev.stage ? [] : makeField(ev, CAREER_CAR || {body: TT_USED.id});
   RX = {ev, kind: strip ? 'strip' : 'circuit', L, laps: ev.laps || 1, target: strip ? (ev.dist || QUARTER) : L * ev.laps, t: 0, armed: false, jump: 0,
         ais, kappa: strip ? null : buildKappa(), cps: strip ? null : [0.25, 0.5, 0.75].map(f => L * f), cpNext: 0, lap: -1, lastU: 0, prog: 0, lat: 0, done: null, uiAt: -1};
   // The grid: the AI cars in front, two by two, and you at the back; on the strip, side by side
@@ -316,6 +316,7 @@ function startEvent(i) {
     RX.cps = [0.25, 0.5, 0.75].map(f => RX.u0 + f * RX.target);
     const sp = roadside(13, 1.6);
     RX.grid = {x: sp.x, y: sp.y, h: Math.atan2(sp.dy, sp.dx)};
+    if (ev.stage) s3StageField(ev);   // (a rally stage: the others' times, 409-old-notch.js)
   }
   if (ev.mp) {   // an online race: the grid in the host's order, two by two
     const k = Math.max(0, MP_RACE.grid.findIndex(g => g.id === MP_RACE.me)), sp = roadside(L - 9 - 7 * k, k % 2 ? 2.2 : -2.2);
@@ -375,6 +376,7 @@ function renderEventHud() {
     ].join('');
     return;
   }
+  if (RX.stage) { $('checkList').innerHTML = s3StageHud(); return; }
   if (RX.ev.eco) {
     const L = RX.fuel0 === undefined ? 0 : S.fuelUsed - RX.fuel0, mi = Math.max(0, RX.prog) / 1609.34, mpg = ecoMpg(mi, L), lim = ecoLimit(RX.ev), left = lim - RX.t;
     $('checkList').innerHTML = [
@@ -409,7 +411,7 @@ function eventTick(dt) {
     RX.lat = (S.x - p.x) * -p.dy + (S.y - p.y) * p.dx;
     if (RX.cpNext < 3 && Math.abs(u - RX.cps[RX.cpNext]) < 12 && Math.abs(RX.lat) < CFG.RW + 3) {
       RX.cpNext++; sfx('clunk');
-      log(RX.cpNext < 3 ? `Checkpoint ${RX.cpNext} of 3.` : 'Checkpoint 3 of 3. Bring it home.', 'ok');
+      if (RX.stage) s3StageSplit(RX.cpNext - 1); else log(RX.cpNext < 3 ? `Checkpoint ${RX.cpNext} of 3.` : 'Checkpoint 3 of 3. Bring it home.', 'ok');
     }
     RX.prog = Math.max(0, (RX.cpNext < 3 ? Math.min(u, RX.cps[RX.cpNext] + 12) : u) - RX.u0);
     if (RX.prog >= RX.target && RX.done === null && RX.lapTimes && !RX.lapTimes.length) RX.lapTimes.push(RX.t);

@@ -289,7 +289,7 @@ function regionSpot(R) {
 addMapIcons(() => {
   const out = [];
   for (const R of WORLD.regions) {
-    const p = regionSpot(R), track = !R.segs.some(g => g.li !== undefined) && R.kind !== 'lot' && R.kind !== 'night', F = track && SM3.on && S3_VENUES[R.kind];
+    const p = regionSpot(R), town = R.segs.some(g => g.li !== undefined) || R.kind === 'lot' || R.kind === 'night', F = SM3.on && S3_VENUES[R.kind], track = !town || F;   // (Midnight City holds a race in the story)
     const open = F && s3VenueOpen(R.kind), G = SM3.on && s3Goal(), next = G && G.race && G.race.venue === R.kind;
     out.push({id: 'r:' + R.kind, name: R.name, cat: track ? 'race' : 'place', x: p.x, y: p.y, R, col: track ? '#e8e4da' : '#7fb8e8',
       sub: F ? next ? `Next race: ${G.race.name}` : open ? 'Races open to you here' : 'No race open to you here yet' : track ? 'Open to drive' : '',

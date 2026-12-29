@@ -5,7 +5,7 @@
 // desk). It does not count toward the County Cup's four: Vic's bet stays as it was. The rival is Opal Tibbs, who carried
 // the mail over these trails for forty-one years and was never late. Once.
 //
-// A race here is `tr: 1-4` (the duel has none), its ladder's name is `ladder`, and the one with the trophy has `brass`:
+// Boulder Canyon (tr5) is an extra, open once you have crossed the bayou. A race here is `tr: 1-5` (the duel has none), its ladder's name is `ladder`, and the one with the trophy has `brass`:
 // the line the results say when you first win it (which also makes it a race that takes a win, not a podium).
 const s3Rough = body => s3Four(body) && !CARS[body].electric && (CARS[body].drive === 'awd' || !!CARS[body].partTime || isTrucky({body}));
 const s3RoughClass = max => ({rule: `Trucks, SUVs and four-wheel drives up to ${max} hp`, max, ok: c => s3Rough(rosterOf(c).body) && carHp(c) <= max,
@@ -31,7 +31,7 @@ S3_VOICE.Opal = {pitch: 1.15, rate: 0.88};
 addTravelBlock(() => SM3.race && EVT !== null ? 'Not in the middle of a race.' : null);
 Object.assign(S3_VENUES, {
   cedar: {name: 'Cedar Hollow', col: '#4a7a3a', side: -1, cars: true}, bayou: {name: 'Blackwater Bayou', col: '#7a6a2a', side: -1, cars: true},
-  dunes: {name: 'Sidewinder Dunes', col: '#c8782a', cars: true}, frost: {name: 'Frostbite Ridge', col: '#3a6aa8', side: -1, cars: true}
+  dunes: {name: 'Sidewinder Dunes', col: '#c8782a', cars: true}, trail: {name: 'Boulder Canyon', col: '#a84a2a', side: -1, cars: true}, frost: {name: 'Frostbite Ridge', col: '#3a6aa8', side: -1, cars: true}
 });
 // The ground under those four tents, in the open world only: a shelf 22 m long and 8 m deep level with the road beside it,
 // easing back into the land over 7 m (the trails run along hillsides, and the bayou's verge is under water). Worked out
@@ -69,6 +69,7 @@ const S3_TRAILS = [
   {id: 'tr3', tr: 3, name: 'Sidewinder Dunes Dash', map: 'dunes', laps: 1, fee: 130, prize: 1800, cls: 'rougher', pace: 0.8, skill: 0.7, need: 'tr2', cast: [s3Who('opal', 'lc40'), s3Who('hank', 'f15077')], blurb: 'One lap of open sand: jumps, whoops, and soft patches that eat anything going slowly.'},
   {id: 'tr4', tr: 4, name: 'Route 9 Winter Mail', map: 'frost', laps: 1, fee: 250, prize: 4000, cls: 'rougher', pace: 0.79, skill: 0.74, need: 'tr3', cast: [s3Who('opal', 'lc40'), s3Who('dex', 'lc300')],
     brass: 'You won the Route 9 Winter Mail. The trophy is a mailbox, in brass, with the flag up, and it goes on your desk.', blurb: 'One lap over Frostbite Ridge, for the trophy: ice, drifts, a frozen lake, and the refuge hut at the top of the route. Dex has brought a Land Cruiser with the plastic still on the seats.'},
+  {id: 'tr5', tr: 5, name: 'Boulder Canyon Parcel Post', map: 'trail', laps: 1, fee: 150, prize: 2000, cls: 'rougher', pace: 0.8, skill: 0.68, need: 'tr2', cast: [s3Who('opal', 'lc40'), s3Who('hank', 'f15077')], blurb: 'One lap of the canyon: ledges to climb, a river to wade, and boulders the county has never got round to moving. Low range earns its keep.'},
   {id: 'du_opal', duel: 'opal', name: 'Opal, winner keeps', map: 'bayou', laps: 1, fee: 1200, cls: 'rougher', pace: 0.86, skill: 0.8, need: 'tr4', needWin: true, cast: [s3Who('opal', 'lc40')], blurb: '"The bayou, once round. I could do it asleep. In 2003 I did. Beat me and the truck is yours, dear: she ought to go to somebody with a route."'}
 ].map(e => s3MakeRace(Object.assign(e, {ladder: 'Route 9'})));
 S3_RACES.push(...S3_TRAILS);

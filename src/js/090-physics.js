@@ -978,6 +978,7 @@ function physics(dt) {
   // spare): in ordinary hard cornering the tires are not sliding and keep their whole grip for the drive out of the bend
   const aPk = CFG.muR * SG * FzrG / Math.max(1, CFG.Cr * (loose ? 0.5 : 1)) * 1.2;
   S.vsR = Math.max(0, Math.abs(vSideR) - Math.abs(Vx) * Math.tan(Math.min(1.2, aPk)));
+  S.vsF = Math.max(0, Math.abs(vSideF) - Math.abs(Vx) * Math.tan(Math.min(1.2, CFG.muF * SG * FzfG / Math.max(1, CFG.Cf * (loose ? 0.5 : 1)) * 1.2)));   // (the front tires' the same way; only the skid marks read it, 363)
   if (!FWD && !S.lockR && !CFG.trikeTips && !CFG.horse && S.vsR > 0) {
     const sx = Math.abs(S.ww - Vx) + 0.4, lat = S.vsR;
     FyrMax = Math.max(FyrMax, CFG.muR * driftMu * SG * FzrG * 0.95 * lat / Math.hypot(sx, lat));
