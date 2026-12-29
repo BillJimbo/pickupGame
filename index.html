@@ -1448,7 +1448,7 @@ function loadRun(job) {
   catch (e) {
     console.error('loading failed:', e);
     loadHide(); LOAD.pend = null;
-    try { showTitle(); log('That could not be loaded. Try again.', 'bad'); } catch (e2) { console.error(e2); }
+    try { showTitle(); padSay('That could not be loaded. Try again.'); } catch (e2) { console.error(e2); }   // (padSay shows over menus too)
     return false;
   }
   finally { LOAD.run = false; }
@@ -1461,7 +1461,7 @@ function loadThen(dest, work) {
     LOAD.seen[dest.key] = true;
     const t0 = performance.now();
     work();
-    LOAD.pend = {key: job.key, t0, skip: LOAD.inFrame};   // (timed to the end of the next frame drawn: loadDrawn)
+    LOAD.pend = {key: job.key, work: performance.now() - t0, skip: LOAD.inFrame};   // (plus the next frame drawn: loadDrawn)
     return;
   }
   LOAD.job = job; LOAD.phase = 'wait';
@@ -1471,17 +1471,18 @@ function loadThen(dest, work) {
     LOAD.seen[dest.key] = true;
     const t0 = performance.now();
     if (!loadRun(job)) return;
-    LOAD.pend = {key: job.key, t0}; LOAD.phase = 'draw';
+    LOAD.pend = {key: job.key, work: performance.now() - t0}; LOAD.phase = 'draw';
   });
   setTimeout(() => { if (LOAD.job === job) loadHide(); }, 30000);   // (never stuck)
 }
 // From frame() (300): true while the game should stand still behind the screen
 const loadHold = () => LOAD.on && LOAD.phase !== 'draw';
-// ...and after a frame has been drawn: time the job, and take the screen down
-function loadDrawn() {
+// ...and after a frame has been drawn (ms: how long it took): time the job, and take the screen down. Only the game's own
+// time counts, never the wait for the browser to get round to it
+function loadDrawn(ms) {
   const P = LOAD.pend;
   if (P && P.skip) P.skip = false;
-  else if (P) { LOAD.pend = null; LOAD.cost[P.key] = performance.now() - P.t0; }
+  else if (P) { LOAD.pend = null; LOAD.cost[P.key] = P.work + ms; }
   if (LOAD.phase !== 'draw') return;
   LOAD.phase = 'hold';
   const job = LOAD.job;
@@ -41689,7 +41690,10 @@ function frame(now) {
   try {
     tcFrame(); padFrame(now);
     if (loadHold()) { last = now; netTick(); updateAudio(); }   // (behind a loading screen, 015: the game stands still)
-    else try { LOAD.inFrame = true; frameBody(now); } finally { LOAD.inFrame = false; loadDrawn(); }
+    else {
+      const t0 = performance.now();
+      try { LOAD.inFrame = true; frameBody(now); } finally { LOAD.inFrame = false; loadDrawn(performance.now() - t0); }
+    }
   }   // (tcFrame: the on-screen controls, 295; padFrame: a game controller, 296)
   catch (e) {
     const k = String(e && e.message);

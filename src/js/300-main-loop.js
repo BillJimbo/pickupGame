@@ -24,7 +24,10 @@ function frame(now) {
   try {
     tcFrame(); padFrame(now);
     if (loadHold()) { last = now; netTick(); updateAudio(); }   // (behind a loading screen, 015: the game stands still)
-    else try { LOAD.inFrame = true; frameBody(now); } finally { LOAD.inFrame = false; loadDrawn(); }
+    else {
+      const t0 = performance.now();
+      try { LOAD.inFrame = true; frameBody(now); } finally { LOAD.inFrame = false; loadDrawn(performance.now() - t0); }
+    }
   }   // (tcFrame: the on-screen controls, 295; padFrame: a game controller, 296)
   catch (e) {
     const k = String(e && e.message);
