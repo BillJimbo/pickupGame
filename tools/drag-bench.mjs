@@ -1,7 +1,7 @@
 // Times cars with a scripted driver, without a browser: 0-30, 0-60, the quarter mile, the skidpad and a 60-0 stop.
-//   node tools/drag-bench.mjs [<id>[:box] ...] [--root <folder>] [--json <file>] [--no-pad] [--trace]
+//   node tools/drag-bench.mjs [<id>[:box] ...] [--root <folder>] [--json <file>] [--no-pad] [--trace] [--shard 1/4]
 // With no ids it runs every car on its factory transmission, and again on each other transmission its maker offered (a
-// torque-converter automatic, dual-clutch or CVT). --root times another copy of the game (to compare before and after).
+// torque-converter automatic, dual-clutch or CVT). --shard runs one part of the list, so several can run side by side. --root times another copy of the game (to compare before and after).
 // The driver works the real pedals through physics(): a manual is launched off the clutch at whichever of a few launch
 // revs is quickest, with the throttle eased to keep the driven tires near their best slip, and shifted flat out with a lift
 // and the clutch; an automatic is held on the brake against its converter for a second and a half, then let go.
@@ -12,10 +12,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { writeFileSync } from 'node:fs';
 
 const args = process.argv.slice(2), ids = [];
-let root = join(dirname(fileURLToPath(import.meta.url)), '..'), json = null, pad = true, trace = false;
+let root = join(dirname(fileURLToPath(import.meta.url)), '..'), json = null, pad = true, trace = false, shard = [1, 1];
 for (let i = 0; i < args.length; i++) {
   if (args[i] === '--root') root = resolve(args[++i]);
   else if (args[i] === '--json') json = resolve(args[++i]);
+  else if (args[i] === '--shard') shard = args[++i].split('/').map(Number);
   else if (args[i] === '--no-pad') pad = false;
   else if (args[i] === '--trace') trace = true;
   else ids.push(args[i]);
@@ -39,9 +40,9 @@ function benchCar(id, box) {
   CFG.RW = 1e9; CFG.offMax = 1e9; S.traffic = [];
   S.engineOn = true; S.started = true; S.rpm = CFG.idle; S.temp = 90; S.x = -190; S.y = 0; S.h = 0;
 }
-// The revs a gear is held to: where the next one pulls as hard, or just short of the limiter (or the valves floating)
+// The revs a gear is held to: where the next one pulls as hard, or just short of the redline, where engTorque starts to fade out
 function upAt(g) {
-  const n = topGear(), top = CFG.limiter === false ? CFG.redline + 150 : CFG.redline - 60;
+  const n = topGear(), top = CFG.redline - 100;
   if (g >= n) return 1e9;
   const drop = CFG.ratios[g + 1] / CFG.ratios[g];
   for (let r = CFG.redline * 0.5; r < top; r += 25) if (torqueCurve(r) * camAt(r) < torqueCurve(r * drop) * camAt(r * drop) * drop) return r;
@@ -145,7 +146,8 @@ for (const s of ids.length ? ids : [...all]) {
 }
 const out = {}, f = (x, n = 2) => x == null ? '-' : x.toFixed(n);
 console.log('car'.padEnd(14) + 'box'.padEnd(8) + '0-30   0-60   1/4 mi   |rollout 0-60   1/4 mi @ mph    skidpad  60-0 ft');
-for (const [id, box] of jobs) {
+for (const [n, [id, box]] of jobs.entries()) {
+  if (n % shard[1] !== shard[0] - 1) continue;
   const a = JSON.stringify(id) + ',' + JSON.stringify(box), r = G.run(`bestDrag(${a})`);
   if (trace) G.run(`dragRun(${a}, ${r.launch || 0}, true)`);
   const g = pad ? G.run(`skidpad(${a})`) : null, st = pad ? G.run(`stop60(${a})`) : null;
