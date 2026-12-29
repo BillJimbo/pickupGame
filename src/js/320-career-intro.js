@@ -561,7 +561,7 @@ function carStats(car) {
     const hp = (CFG.hpEst || base.hp) * cond * oil, tqK = hp / base.hp;   // the torque curve scaled to the power it makes now
     const n = Object.keys(CFG.ratios).length - 1, m = CFG.mass, wb = CFG.wb, cgH = CFG.cgH ?? 0.8;
     const share = CFG.drive === 'awd' ? 1 : CFG.drive === 'front' ? CFG.b / wb : CFG.a / wb;
-    const shiftT = CFG.cvt ? 0 : CFG.dct ? 0.1 : CFG.auto ? 0.5 : 0.3, eff = CFG.cvt ? 0.83 : CFG.auto && !CFG.dct ? 0.8 : 0.92;
+    const shiftT = CFG.cvt ? 0 : CFG.dct ? 0.1 : CFG.auto ? autoShiftTime() * (1 - AUTO_DIP) : 0.3, eff = DRIVE_EFF[CFG.cvt ? 'cvt' : CFG.dct ? 'dct' : CFG.auto ? 'auto' : 'manual'];
     // (cosmetic parts, 405-cosmetics.js: downforce on the driven wheels grows with speed, heavier wheels take more to spin up)
     const dfD = CFG.drive === 'awd' ? (CFG.dfF || 0) + (CFG.dfR || 0) : CFG.drive === 'front' ? CFG.dfF || 0 : CFG.dfR || 0, mEff = m + (CFG.mRot || 0);
     // The run carries on past 60 to the top speed: where the drag (or the rev limit in top gear) stops it
