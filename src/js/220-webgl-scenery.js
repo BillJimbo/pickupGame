@@ -723,6 +723,7 @@ function draw(dt) {
     if (d < 200 && !hiddenByTerrain(cp.x, cp.y)) items.push({d, fn: () => drawCar(car)});
   }
   for (const i of CFG.lights) if (!hiddenByTerrain(ROUTE[i][0], ROUTE[i][1])) items.push({d: dist(ROUTE[i][0], ROUTE[i][1]), fn: () => drawLight(i)});
+  addBirdItems(items, dt);   // birds in the fields and overhead (366)
   // On WebGL the particles are recorded before the world goes in, so scenery and cars hide what is behind them
   if (glS) { GLC.rec = true; drawBooms(); drawTyreSmoke(); drawDust(); GLC.rec = false; if (isTrailMap()) trailRipples(); if (MAP_KIND === 'world') worldEach(300, R => { if (R.kind === 'trail') trailRipples(); }); }
   items.sort((a, b) => b.d - a.d);
@@ -732,7 +733,6 @@ function draw(dt) {
   if (!glS) drawDust();
   if (S.rain && !SHOWCASE && !(isNightMap() && nightCover(CAMX, CAMY) === 2)) drawRain(dt);
   else if (isFallMap() && !SHOWCASE) drawLeaves(dt);   // autumn leaves drifting down
-  drawBirds(dt);   // birds in the fields and overhead
   drawTodGrade();   // time of day: the colored light over everything in the world
   drawNetTags();    // online: names over the other players' cars
   if (rolled) { ctx.restore(); VIEW_PAD = 0; VIEW_ROLL = 0; }   // the cab, gauges and overlays are not rolled
