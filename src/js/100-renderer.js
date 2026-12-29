@@ -186,33 +186,26 @@ const stopTitleMusic = () => setMusic(null);
 // Browsers only allow sound after a press: the first press on the title or a menu starts its music
 ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => { if (!MUS_TIMER && musicHere()) setMusic(musicHere()); }));
 
-// Title screen: the real 3D renderer shows the pickup and the Celica side by side on the track
+// Title screen: the real 3D renderer shows your story car driving round the circuit at sunset
 let SHOWCASE = false;
-// The two cars drive round the circuit together, side by side, with the Celica a few meters behind.
-// SHOW.u is how far along the circuit they are; the camera rides alongside, just ahead of them.
-const SHOW = {u: 0};
+// SHOW.u is how far along the circuit it is. SHOW.car is what is driving (the home menu, 399, puts your story car here:
+// b the body, paint, opt its cosmetic parts, E its extent), and SHOW.ar the shape, height over width, of the tile its
+// picture is cut for (the middle of the screen: homeFrame), and SHOW.free how much of that tile is above its words.
+const SHOW = {u: 0, t: 0, ar: 1, free: 0.75, car: {b: 'pickup', paint: null, opt: null, E: [-2.4, 2.4, -0.85, 0.85, 1.6]}};
 const SHOW_SPEED = 15;   // m/s, about 34 mph
+const CALM = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;   // (asked for less movement: the scene stands still)
 const SHOW_POSE = () => {
-  const L = ROUTE_LEN, at = u => pointAt(((u % L) + L) % L);
-  // Place a car on the circuit at arc length u, offset sideways by off, facing along the road
-  const car = (u, off) => {
-    const a = at(u - 6), b = at(u + 6), m = at(u);
-    const h = Math.atan2(b.y - a.y, b.x - a.x), rx = -Math.sin(h), ry = Math.cos(h);
-    return {x: m.x + rx * off, y: m.y + ry * off, h, mx: m.x, my: m.y, fx: Math.cos(h), fy: Math.sin(h), rx, ry};
-  };
-  const pk = car(SHOW.u, -2.4), ce = car(SHOW.u - 3, 2.4);   // the Celica runs just behind, on the camera side
-  return {
-    pickup: {x: pk.x, y: pk.y, h: pk.h},
-    celica: {x: ce.x, y: ce.y, h: ce.h},
-    mid: {x: pk.mx, y: pk.my, h: pk.h},
-    cam: {x: pk.mx + pk.fx * 11 + pk.rx * 8, y: pk.my + pk.fy * 11 + pk.ry * 8}
-  };
+  const L = ROUTE_LEN, at = u => pointAt(((u % L) + L) % L), a = at(SHOW.u - 6), b = at(SHOW.u + 6), m = at(SHOW.u), h = Math.atan2(b.y - a.y, b.x - a.x);
+  return {x: m.x + Math.sin(h) * 2.4, y: m.y - Math.cos(h) * 2.4, h};   // (in its own lane)
 };
+// The camera rides ahead of the car and to its side, swinging slowly, as far off as shows all of it in the tile
 function showcaseCam(dt = 0) {
-  SHOW.u = (SHOW.u + dt * SHOW_SPEED) % ROUTE_LEN;
-  const P = SHOW_POSE(), c = P.cam, m = P.mid;
-  CAMX = c.x; CAMY = c.y; CAMYAW = Math.atan2(m.y - c.y, m.x - c.x); CAMZ = elev(c.x, c.y) + 3.2;
-  HOR = VH * 0.22 + Math.atan(gradeAhead(m.x, m.y, m.h)) * F;   // frames the cars above the title panel
+  if (CALM && CALM.matches) dt = 0;
+  SHOW.u = (SHOW.u + dt * SHOW_SPEED) % ROUTE_LEN; SHOW.t += dt;
+  const p = SHOW_POSE(), E = SHOW.car.E, w = Math.min(VW, VH / SHOW.ar), h = w * SHOW.ar, a = p.h + 0.62 + 0.3 * Math.sin(SHOW.t / 9);
+  const D = Math.max(F * ((E[1] - E[0]) * 0.8 + 1.2) / (0.8 * w), F * E[4] / (0.58 * SHOW.free * h), 3), z = 1.15;
+  CAMX = p.x + Math.cos(a) * D; CAMY = p.y + Math.sin(a) * D; CAMYAW = a + Math.PI; CAMZ = elev(p.x, p.y) + z;
+  HOR = VH / 2 - h * (0.5 - 0.55 * SHOW.free) - F * (z - E[4] / 2) / D;   // the car in the middle of what is above the words
 }
 // Draw a model at a set position without moving the real truck
 function drawPosed(fn, x, y, h) { const sx = S.x, sy = S.y, sh = S.h; S.x = x; S.y = y; S.h = h; fn(); S.x = sx; S.y = sy; S.h = sh; }

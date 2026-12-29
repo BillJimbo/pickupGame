@@ -9,11 +9,11 @@ function showOverlay(title, html, btn, onBtn) {
   $('overlay').hidden = false;
 }
 // Which map Test Track opens: picked in the garage
-let TT_MAP = 'circuit';
+let TT_MAP = 'circuit', TT_PICK = 'world';   // (TT_PICK: the track last picked by hand, the open world to begin with; a story or a race sets TT_MAP to its own)
 $('mapPick').addEventListener('click', e => {
   const b = e.target.closest('[data-map]');
   if (!b || b.classList.contains('off')) return;
-  TT_MAP = b.dataset.map;
+  TT_MAP = TT_PICK = b.dataset.map;
   document.querySelectorAll('#mapPick button').forEach(x => x.classList.toggle('on', x === b));
   if (typeof updateTTSetup === 'function') updateTTSetup();
 });
@@ -72,14 +72,14 @@ function mapIcon(kind) {
   return `<svg class="mapic" viewBox="0 0 ${W} ${H}" aria-hidden="true">` + paths.map(q =>
     `<path d="M${q.pts.map(P).join('L')}${q.closed ? 'Z' : ''}" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="${q.faint ? 0.8 : 2}" opacity="${q.faint ? 0.4 : 1}"/>`).join('') + '</svg>';
 }
-document.querySelectorAll('#mapPick [data-map]:not([data-map=world])').forEach(b => b.insertAdjacentHTML('afterbegin', mapIcon(b.dataset.map)));   // (the open world's icon is added after its layout, see WORLD_SPECS)
+document.querySelectorAll('#mapPick [data-map]:not([data-map=world])').forEach(b => b.insertAdjacentHTML('afterbegin', mapIcon(b.dataset.map)));   // (the open world's is a little map of the county: 399)
 function showIntro() {
   if (SM3.on) return s3IntroLog();   // (the story mode: no overlay)
   const mapName = TT_MAP === 'world' ? 'the open world (Willow Bend first: follow the country roads out)' : TT_MAP === 'willow' ? 'Willow Bend, a winding subdivision' : TT_MAP === 'mx' ? 'Quarry Hill, the motocross track' : TT_MAP === 'coyote' ? 'Coyote Hills, the dirt bike park' : TT_MAP === 'trail' ? 'Boulder Canyon, a rock trail with river fords' : OFFROAD[TT_MAP] ? OFFROAD[TT_MAP].on : RACEWAYS[TT_MAP] ? RACEWAYS[TT_MAP].on : TT_MAP === 'night' ? 'Midnight City, with traffic' : TT_MAP === 'freeway' ? 'the freeway, with traffic' : TT_MAP === 'lot' ? 'the training lot' : TT_MAP === 'suburb' ? 'Maple Grove' : TT_MAP === 'city' ? 'downtown' : TT_MAP === 'short' ? 'the club circuit' : TT_MAP === 'plot' ? 'the parking lot' : TT_MAP === 'dirt' ? 'the dirt course' : TT_MAP === 'rally' ? 'the rally stage' : TT_MAP === 'forest' ? 'the forest stage' : TT_MAP === 'notch' ? 'Old Notch Road, a New England back road in the fall' : TT_MAP === 'oval' ? 'the speedway' : TT_MAP === 'airfield' ? 'the airfield' : TT_MAP === 'pass' ? 'the mountain pass' : 'the circuit';
-  $('overlay').querySelector('.lbl').textContent = MP ? 'Multiplayer' : OW ? 'Open World' : 'Test Track';
+  $('overlay').querySelector('.lbl').textContent = MP ? 'Multiplayer' : TT_MAP === 'world' ? 'Open World' : 'Test Track';
   showOverlay(CFG.name + ' on ' + mapName,
     `<p>${TT_MAP === 'drift' ? 'Free drive, with your drifts scored: sideways and fast earns points, holding or linking slides multiplies them, and the yellow zones count double. Spin, hit something or leave the pavement and that drift is lost. Pull {k:ebrake} in the way into a bend to swing the tail out, then steer into the slide and hold it on the throttle.' : 'Free drive: no clock, no laps and no penalties. Take it wherever you like.'}${S.rain ? (snowing() ? ' <b>It is snowing.</b>' : ' <b>It is raining.</b>') : ''}</p>${CFG.modNames.length ? '<p>Mods fitted: ' + CFG.modNames.join(', ') + '.</p>' : ''}
-     <p class="keys k-pad">${padKeysLine()}</p><p class="keys k-key">{k:throttle} / ↑ throttle · {k:brake} / ↓ brake · {k:left} {k:right} / ← → steer · {k:clutch} or C hold clutch · {k:holdThr} tap to hold the throttle, tap again to release, hold to ease off · {k:holdClu} same for the clutch · ${gearKeys(Object.keys(CFG.ratios).length - 1)} gears, {k:down} {k:up} shift down / up, {k:rev} reverse, {k:neutral} neutral · {k:ebrake} e-brake · {k:crank} or Enter crank${CFG.nosHp ? ' · {k:x} nitrous' : ''}${CFG.thrusters ? ' · {k:x} air thrusters · {k:h} hop (hold to fly)' : ''}${CFG.rearAssist ? ' · {k:x} rear motor · {k:h} regen mode' : ''}${OW ? ' · {k:map} world map' : ''} · Esc or Backspace pause · {k:fs} full screen · {k:view} tap to change camera (cockpit, bumper, chase), hold to switch the trackside camera on or off</p>`,
+     <p class="keys k-pad">${padKeysLine()}</p><p class="keys k-key">{k:throttle} / ↑ throttle · {k:brake} / ↓ brake · {k:left} {k:right} / ← → steer · {k:clutch} or C hold clutch · {k:holdThr} tap to hold the throttle, tap again to release, hold to ease off · {k:holdClu} same for the clutch · ${gearKeys(Object.keys(CFG.ratios).length - 1)} gears, {k:down} {k:up} shift down / up, {k:rev} reverse, {k:neutral} neutral · {k:ebrake} e-brake · {k:crank} or Enter crank${CFG.nosHp ? ' · {k:x} nitrous' : ''}${CFG.thrusters ? ' · {k:x} air thrusters · {k:h} hop (hold to fly)' : ''}${CFG.rearAssist ? ' · {k:x} rear motor · {k:h} regen mode' : ''}${TT_MAP === 'world' ? ' · {k:map} world map' : ''} · Esc or Backspace pause · {k:fs} full screen · {k:view} tap to change camera (cockpit, bumper, chase), hold to switch the trackside camera on or off</p>`,
     'Begin', () => { $('overlay').hidden = true; log(CFG.horse && CFG.horse.biped ? 'Press {k:crank} to get Boom ready, then D ({k:g1}) and {k:throttle} to run.' : CFG.horse ? 'Press {k:crank} to gather the reins, then D ({k:g1}) and {k:throttle} to go.' : CFG.electric ? 'Press {k:crank} to switch it on, then D ({k:g1}) and go.' : footOn() ? `{k:crank} to start it, then ${boxOn() ? '{k:throttle} to go' : '{k:up} for first gear and {k:throttle} to go'}.` : 'Clutch in, then {k:crank} to crank.', 'warn'); if (CFG.thrusters) log('Compressed air: hold {k:x} for the thrusters, tap {k:h} to hop, hold {k:h} to fly ({k:left} and {k:right} steer). The AIR gauge refills by itself.', 'ok'); if (CFG.nosHp) log(`Nitrous fitted: hold {k:x} at full throttle above ${Math.round(nosArm() / 100) * 100} rpm.`, 'ok'); });
 }
 function showFinish() {

@@ -54,7 +54,7 @@ function padKeysLine() {
   const H = padStickShift(), k = id => `<b>${padKeyLabel(id)}</b>`;
   return `${k('throttle')} gas · ${k('brake')} brake · <b>left stick</b> steer · ${H ? '<b>right stick</b> gear lever, <b>R3</b> neutral' : `${k('down')} ${k('up')} shift down / up · <b>right stick</b> look`} · ${k('clutch')} clutch · ${k('ebrake')} e-brake · ${k('crank')} start the engine`
     + `${CFG.nosHp ? ` · ${k('x')} nitrous` : ''}${CFG.thrusters ? ` · ${k('x')} air thrusters · ${k('h')} hop (hold to fly)` : ''}${CFG.rearAssist ? ` · ${k('x')} rear motor · ${k('h')} regen mode` : ''}${CFG.partTime || CFG.lowRange ? ` · ${k('h')} low range` : ''}`
-    + `${OW ? ` · ${k('map')} world map` : ''} · ${k('lights')} headlights · ${k('radio')} radio · ${k('view')} camera, hold for trackside · ${k('pause')} pause`;
+    + `${TT_MAP === 'world' ? ` · ${k('map')} world map` : ''} · ${k('lights')} headlights · ${k('radio')} radio · ${k('view')} camera, hold for trackside · ${k('pause')} pause`;
 }
 // ...and on the pause screen (pauseKeys, 292)
 function padPauseKeys() {

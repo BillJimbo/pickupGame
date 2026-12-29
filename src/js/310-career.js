@@ -148,7 +148,19 @@ function noteUnlocks() {
   }
 }
 // Release Test Track: the pickup is always open (it is the driving school car); everything else needs unlocking
-function ttUnlocks() { if (!CAREER) careerLoad(); return CAREER.unlocks; }
+// (what the story has unlocked, with anything from an old career save)
+let TT_UNL = null, TT_UNL_AT = -1e9;
+function ttUnlocks() {
+  if (TT_UNL && performance.now() - TT_UNL_AT < 1000) return TT_UNL;
+  const U = {cars: [], parts: {}};
+  for (const k of ['pt-story3d', 'pt-career']) {
+    let D = null; try { D = JSON.parse(saveRead(k)); } catch (e) {}
+    const q = D && D.unlocks; if (!q) continue;
+    U.cars.push(...(q.cars || []));
+    for (const [b, P] of Object.entries(q.parts || {})) for (const [p, L] of Object.entries(P)) { const t = U.parts[b] || (U.parts[b] = {}); t[p] = (t[p] || []).concat(L); }
+  }
+  TT_UNL_AT = performance.now(); return (TT_UNL = U);
+}
 const carUnlocked = id => DEV || id === 'pickup' || ttUnlocks().cars.includes(id);
 function partUnlocked(id, key, val) {
   if (DEV || !val || val === 'none' || val === id || key === 'top' || (key === 'box' && val === factoryBox(id))) return true;   // stock is always there (and the free tops)

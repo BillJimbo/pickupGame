@@ -184,7 +184,6 @@ body.snes canvas{image-rendering:crisp-edges;image-rendering:pixelated}
 .tt-chips{display:flex;gap:3px}
 .tt-chips button{margin:0;padding:3px 8px;background:transparent;color:var(--dim);border:1px solid var(--line);font-size:11px;border-radius:3px}
 .tt-chips button.on{background:var(--tc);color:#1a1200;border-color:var(--tc)}
-#title{position:fixed;inset:0;z-index:20;background:linear-gradient(rgba(12,10,8,0) 25%,rgba(12,10,8,.85) 75%);display:flex;align-items:flex-end;justify-content:center;padding:16px;box-sizing:border-box;overflow:hidden}
 body.on-title #stats,body.on-title #dash,body.on-title #pedals,body.on-title #log,body.on-title #check{visibility:hidden}
 #check{top:12px;right:12px;width:240px}
 #garage{align-items:flex-start;overflow-y:auto}
@@ -233,9 +232,7 @@ body.on-title #stats,body.on-title #dash,body.on-title #pedals,body.on-title #lo
 #ghostInfo{margin-top:10px}
 #netBox{margin-top:10px}
 body.mp #modePick{display:none}
-#mapPick [data-map=world]{display:none}body.mp #mapPick [data-map=world]{display:inline-flex}
 /* The open world uses the Test Track garage without its track and mode steps */
-body.ow #ttTrackStep,body.ow #ttModeBox{display:none}
 .net-kind{margin:8px 0 2px}
 .net-start{margin-top:8px}
 .net-start button{border-color:var(--accent);color:var(--accent)}
@@ -260,10 +257,6 @@ body.ow #ttTrackStep,body.ow #ttModeBox{display:none}
 #check li.now{color:var(--ink);font-weight:600}
 #check li.done{color:var(--ok)}
 #check li.done span:last-child{text-decoration:line-through;opacity:.75}
-.title-ui{position:relative;width:100%;max-width:920px;background:rgba(12,10,8,.88);border:1px solid var(--line);border-radius:4px;padding:16px;box-sizing:border-box}
-#title[hidden]{display:none}
-.title-btns{position:absolute;top:12px;right:14px;display:flex;gap:8px}
-.fs-btn{margin:0;padding:6px 12px;background:transparent;color:var(--dim);border:1px solid var(--line);font-size:12px}
 /* Settings: tabs over groups of rows, every row a name and note beside one control column of the same width */
 #settings{position:fixed;inset:0;z-index:30;background:rgba(10,8,6,.9);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
 #settings[hidden]{display:none}
@@ -313,8 +306,6 @@ body.ow #ttTrackStep,body.ow #ttModeBox{display:none}
 .set-chips{display:flex;gap:6px;flex-wrap:wrap}
 .set-chips button{margin:0;padding:5px 10px;background:transparent;color:var(--dim);border:1px solid var(--line);font-size:12px}
 @media (max-width:640px){.set-row,.set-binds{grid-template-columns:minmax(0,1fr)}}
-.fs-btn:hover{color:var(--ink);border-color:var(--accent)}
-#title h1{font:700 40px/1.05 "Barlow Condensed",Impact,sans-serif;margin:6px 0 14px;letter-spacing:.02em}
 .modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
 .mode{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:18px;text-align:left;display:flex;flex-direction:column;gap:8px;color:inherit;font:inherit;cursor:pointer;min-width:0}
 .mode b{font:700 26px/1.1 "Barlow Condensed",Impact,sans-serif}
@@ -443,8 +434,6 @@ body.gw #cv{cursor:crosshair}
 #gwHelp b{color:#e0b72a;font-weight:500}
 
 /* Story mode (408): the title card, and the computer in the storage unit */
-.mode-story{border-color:var(--accent)!important}
-.mode-story b i{font:600 12px/1 "IBM Plex Mono",monospace;color:#1a140c;background:var(--accent);padding:2px 6px;border-radius:3px;margin-left:6px;vertical-align:middle;font-style:normal}
 #s3pc{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:rgba(6,8,10,.55)}
 #s3pc[hidden]{display:none}
 body.s3pc #gwHelp{display:none}

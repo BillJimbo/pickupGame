@@ -114,7 +114,6 @@ const WORLD_LINKS = [
   [{r: 'mesa', u: 756, side: -1}, {link: ['coyote', 'trail']}],
   [{r: 'mesa', u: 1746, side: -1}, {r: 'trail'}, {bow: 0.07}],   // on through the badlands to the canyon
 ];
-{ const b = document.querySelector('#mapPick [data-map=world]'); if (b) b.insertAdjacentHTML('afterbegin', mapIcon('world')); }   // (Multiplayer's track button)
 // The land between the places: which kind of country is where (0-1 each), and its height
 const ZN = {m: 0, b: 0, f: 0, p: 0, fl: 0};
 function worldZones(x, y) {

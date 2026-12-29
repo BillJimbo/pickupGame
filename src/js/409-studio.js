@@ -109,7 +109,6 @@ function studioUseCar(id, m) {
 function studioShoot(P) {
   const prev = [TT_MAP, TT_RAIN, TT_SNOW, TT_TIME];
   TT_MAP = P.map; TT_RAIN = P.wx !== 'dry'; TT_SNOW = P.wx === 'snow'; TT_TIME = P.tod;
-  if (P.map === 'world') { OW = true; } else OW = false;
   studioUseCar(P.car, ttMods(P.car));
   [TT_MAP, TT_RAIN, TT_SNOW, TT_TIME] = prev;   // (the Test Track garage keeps its own choices)
   if (P.map === 'world') TT_MAP = 'world';
@@ -127,7 +126,7 @@ function studioReplay(record) {
   const g = STUDIO_G, m = Object.assign({}, g.mods || {});
   if (g.paint) m.paint = g.paint;
   const prev = [TT_MAP, TT_RAIN, TT_SNOW, TT_TIME];
-  TT_MAP = g.map; TT_RAIN = !!g.rain; TT_SNOW = !!g.snow; TT_TIME = g.tod || 'day'; OW = false;
+  TT_MAP = g.map; TT_RAIN = !!g.rain; TT_SNOW = !!g.snow; TT_TIME = g.tod || 'day';
   studioUseCar(g.car, m);
   [TT_MAP, TT_RAIN, TT_SNOW, TT_TIME] = prev;
   S.trailerKg = 0; S.hand = false;

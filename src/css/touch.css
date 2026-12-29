@@ -63,16 +63,10 @@ body.touch #check ol{margin-top:4px;gap:3px;font-size:11.5px}
 body.touch #overlay{max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px);overflow:auto;box-sizing:border-box;padding:14px 16px;-webkit-overflow-scrolling:touch}
 body.touch #overlay h2{font-size:25px;margin:2px 0 6px}
 body.touch #overlay button,body.touch .cr-btn,body.touch .car-card [data-car]{min-height:40px}
-body.touch #garage,body.touch #lessons,body.touch #career,body.touch #settings,body.touch #title{padding:12px max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));-webkit-overflow-scrolling:touch}
-body.touch #title,body.touch #lessons{overflow-y:auto}
-body.touch #title{align-items:safe flex-end}
+body.touch #garage,body.touch #lessons,body.touch #career,body.touch #settings{padding:12px max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));-webkit-overflow-scrolling:touch}
+body.touch #lessons{overflow-y:auto}
 body.touch #lessons{align-items:safe center}
-body.touch .title-btns{position:static;flex-wrap:wrap;margin:0 0 10px}
-body.touch .fs-btn{padding:9px 12px}
-body.touch #title h1,body.touch #garage h1,body.touch .set-card h1,body.touch .cr-top h1{font-size:28px;margin:2px 0 8px}
-body.touch #title .modes{gap:8px}
-body.touch #title .mode{padding:11px 12px;gap:4px}
-body.touch #title .mode b{font-size:21px}
+body.touch #garage h1,body.touch .set-card h1,body.touch .cr-top h1{font-size:28px;margin:2px 0 8px}
 body.touch .tt-chips button{padding:7px 10px}
 body.touch .tt-chips .tt-more{width:30px;height:30px;padding:0}
 body.touch .car-card .tt-paint .sw{width:30px;height:30px}
@@ -86,7 +80,6 @@ body.touch #studioUi{width:min(330px,46vw);max-height:72vh;padding:8px 10px}
 body.touch #studioUi button{min-height:34px}
 body.touch #studioUi .ph-sw button{width:34px;height:34px}
 @media (max-width:640px){
-  body.touch #title .modes{grid-template-columns:1fr}
   body.touch .cars,body.touch .fam-cars,body.touch .cr-list,body.touch .cr-shop{grid-template-columns:minmax(0,1fr)}
   body.touch .car-fam{margin-right:10px}
   body.touch #studioUi{width:92vw;max-height:44vh}
@@ -98,4 +91,3 @@ body.touch #studioUi .ph-sw button{width:34px;height:34px}
   body.touch #s3pc .pp-row{grid-template-columns:1fr auto}
   body.touch .gr-row{grid-template-columns:70px 1fr 46px}
 }
-@media (max-height:480px) and (min-width:641px){body.touch #title .modes{grid-template-columns:repeat(5,minmax(0,1fr))}body.touch #title .mode span{font-size:11px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}}

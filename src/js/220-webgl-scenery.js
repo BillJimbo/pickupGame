@@ -690,8 +690,7 @@ function draw(dt) {
   if (MAP_KIND === 'world') worldItems(items, dist, glS);
   if (SHOWCASE) {
     const p = SHOW_POSE();
-    glcItem(items, dist(p.pickup.x, p.pickup.y), p.pickup.x, p.pickup.y, () => drawPosed(() => drawModelOf('pickup'), p.pickup.x, p.pickup.y, p.pickup.h));   // (drawModelOf, so Car models: Realistic gives it its smooth body)
-    glcItem(items, dist(p.celica.x, p.celica.y), p.celica.x, p.celica.y, () => drawPosed(drawCelicaModel, p.celica.x, p.celica.y, p.celica.h));
+    glcItem(items, dist(p.x, p.y), p.x, p.y, () => drawPosed(() => drawModelOf(SHOW.car.b, SHOW.car.opt), p.x, p.y, p.h));   // (drawModelOf, so Car models: Realistic gives it its smooth body)
   } else if (VIEW !== 'cockpit' && VIEW !== 'bumper') { if (GLC.on) glcItem(items, dist(S.x, S.y), S.x, S.y, drawPlayerCar); else items.push({d: 9, fn: drawPlayerCar}); }
   // The semi's trailer, on its kingpin over the fifth wheel, pointing back along S.trlH (sorted by the middle of its box)
   if (S.trailerKg && S.trl && S.trlH !== undefined) {

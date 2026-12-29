@@ -18,7 +18,7 @@ function pauseHold() {   // the game held still: nothing stays pressed
   if (document.pointerLockElement) document.exitPointerLock();
 }
 const pauseMode = () => EVT !== null ? RX.ev.series.name : RACE !== null || SP ? "Gino's Pizza" : LESSON !== null ? 'Driving School' : SM3.on ? 'Story' : CAREER_CAR ? 'Career'
-  : MP ? 'Multiplayer' : OW || TT_MAP === 'world' ? 'Open World' : 'Test Track';
+  : MP ? 'Multiplayer' : TT_MAP === 'world' ? 'Open World' : 'Test Track';
 const pausePlace = () => ({world: 'Open world', lot: 'Training lot', suburb: 'Maple Grove', city: 'Downtown', willow: 'Willow Bend', notch: 'Old Notch Road', strip: 'Drag strip', freeway: 'Freeway'})[MAP_KIND]
   || MAP_NAMES[MAP_KIND] || MAP_NAMES[MAP_KIND.replace(/R$/, '')] || '';
 const pauseRun = () => (RACE !== null || EVT !== null) && S.started;   // something is lost by leaving

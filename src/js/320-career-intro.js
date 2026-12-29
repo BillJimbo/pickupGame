@@ -853,11 +853,8 @@ $('career').addEventListener('input', e => {
   car.parts = car.parts || {};
   gearInput(e, rosterOf(car).body, car.parts, $('crBody'));
 });
-$('modeCareer').addEventListener('click', () => {
-  if (!CAREER) careerLoad();
-  if (CAREER.introSeen === false) playIntro(() => { CAREER.introSeen = true; careerSave(); showCareer('home'); });
-  else careerGo('home');
-});
+// (The career's own button left the home menu on 2026-12-29, the story being the focus: its screens stay, since the story
+// uses the same shop, market and cars. Its save, pt-career, is kept and still exported.)
 
 // Driving an owned car: its parts, its tired engine, old oil and its paint (with rust showing through) all come along
 function careerDrive(car) {

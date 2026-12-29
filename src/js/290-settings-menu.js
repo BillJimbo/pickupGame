@@ -210,7 +210,7 @@ const gfxLabel = () => { $('gfxBtn').textContent = 'Graphics: ' + (LOWG() ? 'Low
 $('gfxBtn').addEventListener('click', () => { setGraphics(LOWG() ? 'full' : 'low'); if (!$('settings').hidden) renderSettings(); });
 gfxLabel();
 function openSettings() { renderSettings(); $('settings').hidden = false; $('setRows').scrollTop = 0; }
-function closeSettings() { $('settings').hidden = true; SET_RESET = false; SET_CAPTURE = null; SET_IMPORT = null; PAD.cap = null; refreshKeyTexts(); }
+function closeSettings() { $('settings').hidden = true; SET_RESET = false; SET_CAPTURE = null; SET_IMPORT = null; PAD.cap = null; refreshKeyTexts(); if (!$('title').hidden) homeRender(); }
 // Labels and card texts already on the page that name keys, brought up to date with the controls
 function refreshKeyTexts(light) {
   document.querySelectorAll('.k-fs').forEach(x => { x.textContent = keyLabel('fs'); });

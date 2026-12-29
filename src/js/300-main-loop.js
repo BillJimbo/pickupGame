@@ -51,6 +51,7 @@ function frameBody(now) {
   }
   netTick();   // online: send where you are
   draw(dt); if (PIXEL()) pixelPass();
+  if (SHOWCASE && !$('title').hidden) homeFrame();   // the home menu's Story tile (399)
   hud(); updateAudio();
 }
 // Leaving a drive for any menu: the engine goes off, the car stops and every running noise (grinding, boost, a held
@@ -78,10 +79,8 @@ function showGarage() {
   buildModLists(); applyGarageLocks();   // the career may have unlocked more since last time
   MP_RACE = null;   // (an online race ends here, finished or not)
   document.body.classList.toggle('mp', MP);
-  document.body.classList.toggle('ow', OW);
-  $('garageLbl').textContent = MP ? 'Multiplayer' : OW ? 'Open World' : 'Test Track';
-  $('garageH1').textContent = MP ? 'Race or drive with friends' : OW ? 'Pick a car and go anywhere' : 'Set up your drive';
-  $('wxHead').innerHTML = OW ? '<b>1</b>Weather' : '<b>2</b>Weather'; $('carHead').innerHTML = OW ? '<b>2</b>Car' : '<b>4</b>Car';
+  $('garageLbl').textContent = MP ? 'Multiplayer' : 'Test Track';
+  $('garageH1').textContent = MP ? 'Race or drive with friends' : 'Set up your drive';
   $('modeHead').innerHTML = MP ? '<b>3</b>Room' : '<b>3</b>Mode';
   renderGhostInfo(); renderNet(); updateTTSetup();
   $('garage').hidden = false;
@@ -102,15 +101,19 @@ function showTitle() {
   $('career').hidden = true;
   $('studio').hidden = true;
   $('title').hidden = false;
+  homeRender();   // (your story car, the figures: 399)
 }
-// The open world is the Test Track garage too, its track always 'world' and always a free drive (body.ow hides the track
-// and mode steps); the Test Track gets back the track it had
-let OW = false, OW_PREV = 'circuit';
-const leaveOW = () => { OW = false; if (TT_MAP === 'world') TT_MAP = OW_PREV; };
-$('modeTest').addEventListener('click', () => { LESSON = null; CAREER_CAR = null; RACE = null; EVT = null; MP = false; leaveOW(); if (TT_MODE === 'online') TT_MODE = 'free'; showGarage(); });
-$('modeWorld').addEventListener('click', () => { LESSON = null; CAREER_CAR = null; RACE = null; EVT = null; MP = false; if (!OW && TT_MAP !== 'world') OW_PREV = TT_MAP; OW = true; TT_MAP = 'world'; TT_MODE = 'free'; showGarage(); });
-// Multiplayer is the Test Track garage with its Mode step replaced by the online room (body.mp hides the mode buttons)
-$('modeMulti').addEventListener('click', () => { LESSON = null; CAREER_CAR = null; RACE = null; EVT = null; MP = true; leaveOW(); TT_MODE = 'online'; showGarage(); });
+// The Test Track (whose first track is the open world, free drive only), and Multiplayer: the same garage with its Mode
+// step replaced by the online room (body.mp hides the mode buttons). Each opens on the track last picked by hand.
+function openGarage(mp) {
+  LESSON = null; CAREER_CAR = null; RACE = null; EVT = null; MP = mp;
+  if (mp) TT_MODE = 'online'; else if (TT_MODE === 'online') TT_MODE = 'free';
+  if (!(mp && NET && NET.status === 'on')) TT_MAP = TT_PICK;   // (in a room already: the room's track)
+  document.querySelectorAll('#mapPick button').forEach(x => x.classList.toggle('on', x.dataset.map === TT_MAP));
+  showGarage();
+}
+$('modeTest').addEventListener('click', () => openGarage(false));
+$('modeMulti').addEventListener('click', () => openGarage(true));
 function buildGate() {
   const labels = CFG.gate.labels || {'-1': 'R'}, ty = {};
   let s = '';

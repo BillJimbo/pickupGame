@@ -218,7 +218,7 @@ function drawRamModel() { queued(drawRamModelRaw); }
 function drawRamModelRaw() {
   const cp = {x: S.x, y: S.y, hx: Math.cos(S.h), hy: Math.sin(S.h)};
   if (!SHOWCASE) shadowUnder(cp, 3.4, 1.45);
-  const red = (!SHOWCASE && CFG.paint) || '#9e1b1f', rt = tint(red, 0.1), rb = tint(red, -0.15), chrome = '#c9c9c4', chT = '#e2e2dc', chD = '#9a9a95';
+  const red = (SHOWCASE ? SHOW.car.paint : CFG.paint) || '#9e1b1f', rt = tint(red, 0.1), rb = tint(red, -0.15), chrome = '#c9c9c4', chT = '#e2e2dc', chD = '#9a9a95';
   const tire = ['#2a2724', '#36322e', '#201e1b'];
   const dmg = handDamage('ram', red), st = dmg ? dmg.step : 0, sag = st >= 2 ? 0.07 : 0, D = DENT_ON;   // a sagging bumper from 70% body
   // Tires: singles at the front, duals at the back
@@ -377,7 +377,7 @@ function drawShapeModelRaw(car) {
   let len = parts === sh.parts ? SHAPE_LEN.get(parts) : undefined;
   if (len === undefined) { len = Math.max(...parts.map(p => p[2])) - Math.min(...parts.map(p => p[1])); if (parts === sh.parts) SHAPE_LEN.set(parts, len); }
   if (!SHOWCASE) shadowUnder(sh.shadowU ? {x: cp.x + cp.hx * sh.shadowU, y: cp.y + cp.hy * sh.shadowU, hx: cp.hx, hy: cp.hy} : cp, len / 2 + 0.1, 1.0);   // (a trailer's body sits behind its origin, the kingpin)
-  const paint = (!SHOWCASE && (CFG.body === car.body || (car.topOf && CARS[CFG.body] === car)) && CFG.paint) || car.paint;   // (or its copy with the top changed: 404-tops.js)
+  const paint = (SHOWCASE ? SHOW.car.paint : (CFG.body === car.body || (car.topOf && CARS[CFG.body] === car)) && CFG.paint) || car.paint;   // (or its copy with the top changed: 404-tops.js)
   // Lit lamps: the headlamp lenses white-hot, the tail lamps a brighter red
   const lit = !SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? ownLightsLit() : isDusk() && (car.body !== 'celica' || celPop() > 0.85));
   const tail = !SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? S.lightsOn || (NIGHT_CAR && NIGHT_CAR.brake) : isDusk() || !!(NIGHT_CAR && NIGHT_CAR.brake));

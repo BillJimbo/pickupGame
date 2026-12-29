@@ -99,6 +99,58 @@ body.touch #garage .cm-crumbs button{padding:11px 6px}
 body.touch #garage .cm-back{min-height:40px}
 body.touch #garage #cmClear{width:40px}
 @media (prefers-reduced-motion:reduce){#cmLand,.cm-land,.cm-lines,.cm-tags,.cm-panel,.zoomed .cm-panel,.zoomed .cm-tags,.zoomed .cm-lines{transition:none}.cm-panel{transform:none}}
+/* The home menu (399-home-menu.js): the Story's tall tile on the left, the other modes on the right, options at the top */
+#title{position:fixed;inset:0;z-index:20;box-sizing:border-box;overflow:hidden auto;background:#0f0d0a;display:grid;gap:12px;
+  grid-template:"brand sys sys sys" 34px "story story test test" minmax(0,1.15fr) "story story multi multi" minmax(0,1fr) "story story school studio" minmax(0,.8fr)/minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);
+  padding:max(18px,env(safe-area-inset-top)) max(clamp(14px,3vw,44px),env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(clamp(14px,3vw,44px),env(safe-area-inset-left))}
+#title[hidden]{display:none}
+#title button{margin:0;font:inherit;color:inherit;cursor:pointer;min-width:0}
+.hm-brand{grid-area:brand;align-self:center;margin:0;display:flex;align-items:center;gap:10px;font:700 23px/1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.04em}
+.hm-brand::before{content:"";width:28px;height:13px;background:linear-gradient(var(--accent) 0 4px,transparent 4px 6px,#e2552f 6px 9px,transparent 9px 11px,#8a3a22 11px)}
+.hm-sys{grid-area:sys;align-self:center;display:flex;justify-content:flex-end;gap:2px}
+#title .hm-sys button{padding:9px 11px;background:none;border:0;font-size:12px;color:#b9ae99;white-space:nowrap}
+#title .hm-sys button:hover{color:var(--accent)}
+#title .hm-t{position:relative;overflow:hidden;display:block;padding:0;text-align:left;background:#1b1712;border:1px solid #352d21;border-radius:4px}
+#title .hm-t:hover,#title .hm-t:focus-visible{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+#title button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#modeStory{grid-area:story}#modeTest{grid-area:test}#modeMulti{grid-area:multi}#modeDrive{grid-area:school}#studioBtn{grid-area:studio}
+.hm-art{position:absolute;inset:0;width:100%;height:100%;transition:transform .35s}
+.hm-t:hover .hm-art{transform:scale(1.03)}
+.hm-pic{height:74%}
+.hm-cars{display:flex;justify-content:center;align-items:flex-start;overflow:hidden}
+.hm-cars svg{flex:0 0 53%;margin:0 -2.4%;min-width:0;height:84%}
+.hm-tx{position:absolute;left:0;right:0;bottom:0;display:block;padding:44px 16px 13px;background:linear-gradient(transparent,rgba(10,8,6,.9) 62%)}
+.hm-tx span{display:block;font-size:12px;line-height:1.45;color:#cfc5b0}
+.hm-tx b{display:block;font:700 27px/1.05 "Barlow Condensed",Impact,sans-serif;letter-spacing:.02em}
+.hm-story .hm-tx{padding:110px 26px 26px}
+.hm-story b{font-size:50px;line-height:1;margin-bottom:5px;text-wrap:balance}
+.hm-story .hm-tx span{font-size:13.5px}
+.hm-story i{display:block;margin-top:18px;padding:16px;border-radius:4px;background:var(--accent);color:#1a1200;text-align:center;font:700 32px/1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.03em}
+.hm-story:hover i{background:#ffbe55}
+body.pad #title{padding-bottom:50px}   /* (room for the controller's line of buttons) */
+/* Open World, first among the Test Track's tracks */
+#mapPick .tt-world{flex-direction:row;gap:12px;padding:5px 16px 5px 6px}
+.tt-world canvas{position:static;flex:none;width:78px;height:50px;border-radius:2px}
+.tt-world span{display:flex;flex-direction:column;align-items:flex-start;gap:3px;font:700 19px/1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.02em}
+.tt-world span::after{content:"The whole county";font:400 11px/1.2 "IBM Plex Mono",monospace;letter-spacing:0;color:var(--dim)}
+/* A short window, or a phone on its side */
+@media (max-height:620px) and (min-width:641px){
+  #title{gap:8px;padding-top:max(6px,env(safe-area-inset-top));padding-bottom:max(10px,env(safe-area-inset-bottom))}
+  .hm-story b{font-size:30px}.hm-story .hm-tx{padding:36px 14px 12px}.hm-story .hm-tx span{font-size:12px}.hm-story i{margin-top:8px;padding:11px;font-size:23px}
+  .hm-pic{height:60%}.hm-cars svg{height:72%}
+  .hm-t:not(.hm-story) .hm-tx{padding:22px 11px 8px}.hm-t:not(.hm-story) .hm-tx b{font-size:20px}
+}
+@media (max-height:480px) and (min-width:641px){.hm-t:not(.hm-story) .hm-tx span{display:none}}
+/* A phone held upright: Story, then the rest, the options last */
+@media (max-width:640px){
+  #title{gap:9px;grid-template:"brand brand" 26px "story story" minmax(270px,1fr) "test test" minmax(104px,.36fr) "multi multi" minmax(104px,.36fr) "school studio" minmax(92px,.3fr) "sys sys" auto/minmax(0,1fr) minmax(0,1fr)}
+  .hm-story b{font-size:34px}.hm-story .hm-tx{padding:60px 16px 16px}.hm-story i{margin-top:12px;padding:15px;font-size:27px}
+  .hm-pic{height:62%}.hm-cars svg{height:64%}
+  .hm-t:not(.hm-story) .hm-tx{padding:26px 12px 9px}.hm-t:not(.hm-story) .hm-tx b{font-size:22px}
+  #modeDrive .hm-tx span,#studioBtn .hm-tx span{display:none}
+  .hm-sys{flex-wrap:wrap;justify-content:center}#title .hm-sys button{padding:12px 11px}
+}
+@media (prefers-reduced-motion:reduce){.hm-art{transition:none}.hm-t:hover .hm-art{transform:none}}
 /* Driver's-eye view through a town. Route, traffic signals, cross traffic and buildings. Instrument panels pinned to the corners. */
 :root{
   --bg:#0f0d0a; --panel:rgba(22,19,15,.9); --ink:#eae2cf; --dim:#8c8170;
@@ -285,7 +337,6 @@ body.snes canvas{image-rendering:crisp-edges;image-rendering:pixelated}
 .tt-chips{display:flex;gap:3px}
 .tt-chips button{margin:0;padding:3px 8px;background:transparent;color:var(--dim);border:1px solid var(--line);font-size:11px;border-radius:3px}
 .tt-chips button.on{background:var(--tc);color:#1a1200;border-color:var(--tc)}
-#title{position:fixed;inset:0;z-index:20;background:linear-gradient(rgba(12,10,8,0) 25%,rgba(12,10,8,.85) 75%);display:flex;align-items:flex-end;justify-content:center;padding:16px;box-sizing:border-box;overflow:hidden}
 body.on-title #stats,body.on-title #dash,body.on-title #pedals,body.on-title #log,body.on-title #check{visibility:hidden}
 #check{top:12px;right:12px;width:240px}
 #garage{align-items:flex-start;overflow-y:auto}
@@ -334,9 +385,7 @@ body.on-title #stats,body.on-title #dash,body.on-title #pedals,body.on-title #lo
 #ghostInfo{margin-top:10px}
 #netBox{margin-top:10px}
 body.mp #modePick{display:none}
-#mapPick [data-map=world]{display:none}body.mp #mapPick [data-map=world]{display:inline-flex}
 /* The open world uses the Test Track garage without its track and mode steps */
-body.ow #ttTrackStep,body.ow #ttModeBox{display:none}
 .net-kind{margin:8px 0 2px}
 .net-start{margin-top:8px}
 .net-start button{border-color:var(--accent);color:var(--accent)}
@@ -361,10 +410,6 @@ body.ow #ttTrackStep,body.ow #ttModeBox{display:none}
 #check li.now{color:var(--ink);font-weight:600}
 #check li.done{color:var(--ok)}
 #check li.done span:last-child{text-decoration:line-through;opacity:.75}
-.title-ui{position:relative;width:100%;max-width:920px;background:rgba(12,10,8,.88);border:1px solid var(--line);border-radius:4px;padding:16px;box-sizing:border-box}
-#title[hidden]{display:none}
-.title-btns{position:absolute;top:12px;right:14px;display:flex;gap:8px}
-.fs-btn{margin:0;padding:6px 12px;background:transparent;color:var(--dim);border:1px solid var(--line);font-size:12px}
 /* Settings: tabs over groups of rows, every row a name and note beside one control column of the same width */
 #settings{position:fixed;inset:0;z-index:30;background:rgba(10,8,6,.9);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
 #settings[hidden]{display:none}
@@ -414,8 +459,6 @@ body.ow #ttTrackStep,body.ow #ttModeBox{display:none}
 .set-chips{display:flex;gap:6px;flex-wrap:wrap}
 .set-chips button{margin:0;padding:5px 10px;background:transparent;color:var(--dim);border:1px solid var(--line);font-size:12px}
 @media (max-width:640px){.set-row,.set-binds{grid-template-columns:minmax(0,1fr)}}
-.fs-btn:hover{color:var(--ink);border-color:var(--accent)}
-#title h1{font:700 40px/1.05 "Barlow Condensed",Impact,sans-serif;margin:6px 0 14px;letter-spacing:.02em}
 .modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
 .mode{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:18px;text-align:left;display:flex;flex-direction:column;gap:8px;color:inherit;font:inherit;cursor:pointer;min-width:0}
 .mode b{font:700 26px/1.1 "Barlow Condensed",Impact,sans-serif}
@@ -544,8 +587,6 @@ body.gw #cv{cursor:crosshair}
 #gwHelp b{color:#e0b72a;font-weight:500}
 
 /* Story mode (408): the title card, and the computer in the storage unit */
-.mode-story{border-color:var(--accent)!important}
-.mode-story b i{font:600 12px/1 "IBM Plex Mono",monospace;color:#1a140c;background:var(--accent);padding:2px 6px;border-radius:3px;margin-left:6px;vertical-align:middle;font-style:normal}
 #s3pc{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:rgba(6,8,10,.55)}
 #s3pc[hidden]{display:none}
 body.s3pc #gwHelp{display:none}
@@ -776,16 +817,10 @@ body.touch #check ol{margin-top:4px;gap:3px;font-size:11.5px}
 body.touch #overlay{max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px);overflow:auto;box-sizing:border-box;padding:14px 16px;-webkit-overflow-scrolling:touch}
 body.touch #overlay h2{font-size:25px;margin:2px 0 6px}
 body.touch #overlay button,body.touch .cr-btn,body.touch .car-card [data-car]{min-height:40px}
-body.touch #garage,body.touch #lessons,body.touch #career,body.touch #settings,body.touch #title{padding:12px max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));-webkit-overflow-scrolling:touch}
-body.touch #title,body.touch #lessons{overflow-y:auto}
-body.touch #title{align-items:safe flex-end}
+body.touch #garage,body.touch #lessons,body.touch #career,body.touch #settings{padding:12px max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));-webkit-overflow-scrolling:touch}
+body.touch #lessons{overflow-y:auto}
 body.touch #lessons{align-items:safe center}
-body.touch .title-btns{position:static;flex-wrap:wrap;margin:0 0 10px}
-body.touch .fs-btn{padding:9px 12px}
-body.touch #title h1,body.touch #garage h1,body.touch .set-card h1,body.touch .cr-top h1{font-size:28px;margin:2px 0 8px}
-body.touch #title .modes{gap:8px}
-body.touch #title .mode{padding:11px 12px;gap:4px}
-body.touch #title .mode b{font-size:21px}
+body.touch #garage h1,body.touch .set-card h1,body.touch .cr-top h1{font-size:28px;margin:2px 0 8px}
 body.touch .tt-chips button{padding:7px 10px}
 body.touch .tt-chips .tt-more{width:30px;height:30px;padding:0}
 body.touch .car-card .tt-paint .sw{width:30px;height:30px}
@@ -799,7 +834,6 @@ body.touch #studioUi{width:min(330px,46vw);max-height:72vh;padding:8px 10px}
 body.touch #studioUi button{min-height:34px}
 body.touch #studioUi .ph-sw button{width:34px;height:34px}
 @media (max-width:640px){
-  body.touch #title .modes{grid-template-columns:1fr}
   body.touch .cars,body.touch .fam-cars,body.touch .cr-list,body.touch .cr-shop{grid-template-columns:minmax(0,1fr)}
   body.touch .car-fam{margin-right:10px}
   body.touch #studioUi{width:92vw;max-height:44vh}
@@ -811,7 +845,6 @@ body.touch #studioUi .ph-sw button{width:34px;height:34px}
   body.touch #s3pc .pp-row{grid-template-columns:1fr auto}
   body.touch .gr-row{grid-template-columns:70px 1fr 46px}
 }
-@media (max-height:480px) and (min-width:641px){body.touch #title .modes{grid-template-columns:repeat(5,minmax(0,1fr))}body.touch #title .mode span{font-size:11px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}}
 </style>
 
 <canvas id="cv"></canvas>
@@ -915,20 +948,31 @@ body.touch #studioUi .ph-sw button{width:34px;height:34px}
   </div>
 </div>
 
+<!-- The home menu (399-home-menu.js fills in your car, the pictures and the figures) -->
 <div id="title">
-  <div class="title-ui">
-    <div class="title-btns"><button type="button" id="modeDrive" class="fs-btn">Driving School</button><button type="button" id="studioBtn" class="fs-btn">Studio</button><button type="button" id="setBtn" class="fs-btn">Settings</button><button type="button" id="gfxBtn" class="fs-btn" title="Low is faster on slow computers: a lower resolution, a shorter view and simpler detail. Click to switch.">Graphics: Full</button><button type="button" id="fsBtn" class="fs-btn">Full screen (F)</button><button type="button" id="dlBtn" class="fs-btn" style="display:none">Download the game</button></div>
-    <input type="file" id="saveFile" accept=".json,application/json" hidden>
-    <div class="lbl">Pickup Trial</div>
-    <h1>Where to?</h1>
-    <div class="modes">
-      <button class="mode mode-story" id="modeStory" type="button"><b>Story <i>new</i></b><span>Win the County Cup and save Uncle Bill's garage. Start on his old three-wheeler, buy and build your own cars, and race the regulars all over the county, in first person.</span></button>
-      <button class="mode" id="modeCareer" type="button"><b>Career</b><span>Buy rusty old cars, fix them up at Bill's Shop and build them into racing machines.</span></button>
-      <button class="mode" id="modeTest" type="button"><b>Test Track</b><span>Pick a car and a map, and drive freely. No clock, no penalties.</span></button>
-      <button class="mode" id="modeWorld" type="button"><b>Open World</b><span>A whole county to drive: a town inside the Beltway, farms, mountains, fall woods, the red-rock canyon, raceways, a drift park and Midnight City, joined by country roads. Drive anywhere.</span></button>
-      <button class="mode" id="modeMulti" type="button"><b>Multiplayer</b><span>Race your friends online, or just drive around together. Host a room and share its code.</span></button>
-    </div>
-  </div>
+  <h1 class="hm-brand">Pickup Trial</h1>
+  <button type="button" id="modeStory" class="hm-t hm-story" data-pad-first>
+    <canvas class="hm-art" id="hmLive" aria-hidden="true"></canvas>
+    <span class="hm-tx"><b id="hmCar">1981 Honda ATC110</b><span id="hmLine">Save Uncle Bill's garage</span><span id="hmStat"></span><i id="hmGo">Start the story</i></span>
+  </button>
+  <button type="button" id="modeTest" class="hm-t hm-wide">
+    <canvas class="hm-art" id="hmCounty" aria-hidden="true"></canvas>
+    <span class="hm-tx"><b>Test Track</b><span>Any car, any track, or the whole county</span></span>
+  </button>
+  <button type="button" id="modeMulti" class="hm-t hm-wide">
+    <span class="hm-art hm-cars" id="hmCars" aria-hidden="true"></span>
+    <span class="hm-tx"><b>Multiplayer</b><span>Race or cruise with friends</span></span>
+  </button>
+  <button type="button" id="modeDrive" class="hm-t">
+    <svg class="hm-art hm-pic" viewBox="-40 14 200 88" fill="none" aria-hidden="true"><path d="M25 30V90M60 30V90M25 60H60M60 60L95 90" stroke="#6a5c46" stroke-width="7" stroke-linecap="round"/><g fill="#d8d0bd" font-size="12" font-weight="700" font-family="Barlow Condensed,Impact,sans-serif"><text x="38" y="34">1</text><text x="37" y="94">2</text><text x="72" y="34">3</text><text x="72" y="94">4</text><text x="107" y="94">R</text></g><circle cx="25" cy="30" r="8" fill="#f0a93a"/></svg>
+    <span class="hm-tx"><b>Driving School</b><span id="hmSchool">Learn to drive stick</span></span>
+  </button>
+  <button type="button" id="studioBtn" class="hm-t">
+    <svg class="hm-art hm-pic" viewBox="0 4 200 102" fill="none" stroke="#d8d0bd" stroke-width="2.4" aria-hidden="true"><path d="M30 34V18H54M146 18H170V34M170 76V92H146M54 92H30V76"/><circle cx="100" cy="55" r="19"/><circle cx="100" cy="55" r="9" stroke="#f0a93a"/><circle cx="156" cy="30" r="3.4" fill="#e2552f" stroke="none"/></svg>
+    <span class="hm-tx"><b>Studio</b><span>Photos and replay videos</span></span>
+  </button>
+  <nav class="hm-sys" aria-label="Options"><button type="button" id="setBtn">Settings</button><button type="button" id="gfxBtn" title="Low is faster on slow computers: a lower resolution, a shorter view and simpler detail. Click to switch.">Graphics: Full</button><button type="button" id="fsBtn">Full screen (F)</button><button type="button" id="dlBtn" style="display:none">Download the game</button></nav>
+  <input type="file" id="saveFile" accept=".json,application/json" hidden>
 </div>
 <div id="intro" hidden><canvas id="introCv"></canvas></div>
 <div id="career" hidden>
@@ -975,6 +1019,7 @@ body.touch #studioUi .ph-sw button{width:34px;height:34px}
     <div class="tt-steps">
     <section class="tt-step" id="ttTrackStep"><h3 class="tt-h"><b>1</b>Track</h3>
     <div class="mapPick" id="mapPick" role="group" aria-label="Track">
+      <button type="button" data-map="world" class="tt-world"><canvas id="ttCounty" width="156" height="100" aria-hidden="true"></canvas><span>Open World</span></button>
       <button type="button" data-map="circuit" class="on">Circuit</button>
       <button type="button" data-map="short">Club circuit</button>
       <button type="button" data-map="plot">Parking lot</button>
@@ -1002,7 +1047,6 @@ body.touch #studioUi .ph-sw button{width:34px;height:34px}
       <button type="button" data-map="frost">Frostbite Ridge</button>
       <button type="button" data-map="dunes">Sidewinder Dunes</button>
       <button type="button" data-map="bayou">Blackwater Bayou</button>
-      <button type="button" data-map="world">Open World</button>
     </div>
     <p class="tt-hint" id="mapHint"></p>
     </section>
@@ -24497,7 +24541,7 @@ function engineDies() {
 function engineFinishedPrompt() {
   if (!S.dead || !$('title').hidden) return;
   S.finished = true; PAUSED = false;
-  const lbl = EVT !== null ? RX.ev.series.name : RACE !== null ? "Gino's Pizza" : LESSON !== null ? 'Driving School' : CAREER_CAR ? 'Career' : OW || TT_MAP === 'world' ? 'Open World' : 'Test Track';
+  const lbl = EVT !== null ? RX.ev.series.name : RACE !== null ? "Gino's Pizza" : LESSON !== null ? 'Driving School' : CAREER_CAR ? 'Career' : TT_MAP === 'world' ? 'Open World' : 'Test Track';
   $('overlay').querySelector('.lbl').textContent = lbl;
   const run = RACE !== null || EVT !== null;
   if (SM3.on && CAREER_CAR) showOverlay('Engine finished', '<p>The engine is done. A tow truck takes the car back to your storage unit.</p>', 'To your unit', () => s3Home('The tow truck dropped it off.'));
@@ -26446,33 +26490,26 @@ const stopTitleMusic = () => setMusic(null);
 // Browsers only allow sound after a press: the first press on the title or a menu starts its music
 ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => { if (!MUS_TIMER && musicHere()) setMusic(musicHere()); }));
 
-// Title screen: the real 3D renderer shows the pickup and the Celica side by side on the track
+// Title screen: the real 3D renderer shows your story car driving round the circuit at sunset
 let SHOWCASE = false;
-// The two cars drive round the circuit together, side by side, with the Celica a few meters behind.
-// SHOW.u is how far along the circuit they are; the camera rides alongside, just ahead of them.
-const SHOW = {u: 0};
+// SHOW.u is how far along the circuit it is. SHOW.car is what is driving (the home menu, 399, puts your story car here:
+// b the body, paint, opt its cosmetic parts, E its extent), and SHOW.ar the shape, height over width, of the tile its
+// picture is cut for (the middle of the screen: homeFrame), and SHOW.free how much of that tile is above its words.
+const SHOW = {u: 0, t: 0, ar: 1, free: 0.75, car: {b: 'pickup', paint: null, opt: null, E: [-2.4, 2.4, -0.85, 0.85, 1.6]}};
 const SHOW_SPEED = 15;   // m/s, about 34 mph
+const CALM = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;   // (asked for less movement: the scene stands still)
 const SHOW_POSE = () => {
-  const L = ROUTE_LEN, at = u => pointAt(((u % L) + L) % L);
-  // Place a car on the circuit at arc length u, offset sideways by off, facing along the road
-  const car = (u, off) => {
-    const a = at(u - 6), b = at(u + 6), m = at(u);
-    const h = Math.atan2(b.y - a.y, b.x - a.x), rx = -Math.sin(h), ry = Math.cos(h);
-    return {x: m.x + rx * off, y: m.y + ry * off, h, mx: m.x, my: m.y, fx: Math.cos(h), fy: Math.sin(h), rx, ry};
-  };
-  const pk = car(SHOW.u, -2.4), ce = car(SHOW.u - 3, 2.4);   // the Celica runs just behind, on the camera side
-  return {
-    pickup: {x: pk.x, y: pk.y, h: pk.h},
-    celica: {x: ce.x, y: ce.y, h: ce.h},
-    mid: {x: pk.mx, y: pk.my, h: pk.h},
-    cam: {x: pk.mx + pk.fx * 11 + pk.rx * 8, y: pk.my + pk.fy * 11 + pk.ry * 8}
-  };
+  const L = ROUTE_LEN, at = u => pointAt(((u % L) + L) % L), a = at(SHOW.u - 6), b = at(SHOW.u + 6), m = at(SHOW.u), h = Math.atan2(b.y - a.y, b.x - a.x);
+  return {x: m.x + Math.sin(h) * 2.4, y: m.y - Math.cos(h) * 2.4, h};   // (in its own lane)
 };
+// The camera rides ahead of the car and to its side, swinging slowly, as far off as shows all of it in the tile
 function showcaseCam(dt = 0) {
-  SHOW.u = (SHOW.u + dt * SHOW_SPEED) % ROUTE_LEN;
-  const P = SHOW_POSE(), c = P.cam, m = P.mid;
-  CAMX = c.x; CAMY = c.y; CAMYAW = Math.atan2(m.y - c.y, m.x - c.x); CAMZ = elev(c.x, c.y) + 3.2;
-  HOR = VH * 0.22 + Math.atan(gradeAhead(m.x, m.y, m.h)) * F;   // frames the cars above the title panel
+  if (CALM && CALM.matches) dt = 0;
+  SHOW.u = (SHOW.u + dt * SHOW_SPEED) % ROUTE_LEN; SHOW.t += dt;
+  const p = SHOW_POSE(), E = SHOW.car.E, w = Math.min(VW, VH / SHOW.ar), h = w * SHOW.ar, a = p.h + 0.62 + 0.3 * Math.sin(SHOW.t / 9);
+  const D = Math.max(F * ((E[1] - E[0]) * 0.8 + 1.2) / (0.8 * w), F * E[4] / (0.58 * SHOW.free * h), 3), z = 1.15;
+  CAMX = p.x + Math.cos(a) * D; CAMY = p.y + Math.sin(a) * D; CAMYAW = a + Math.PI; CAMZ = elev(p.x, p.y) + z;
+  HOR = VH / 2 - h * (0.5 - 0.55 * SHOW.free) - F * (z - E[4] / 2) / D;   // the car in the middle of what is above the words
 }
 // Draw a model at a set position without moving the real truck
 function drawPosed(fn, x, y, h) { const sx = S.x, sy = S.y, sh = S.h; S.x = x; S.y = y; S.h = h; fn(); S.x = sx; S.y = sy; S.h = sh; }
@@ -27879,7 +27916,7 @@ function drawRamModel() { queued(drawRamModelRaw); }
 function drawRamModelRaw() {
   const cp = {x: S.x, y: S.y, hx: Math.cos(S.h), hy: Math.sin(S.h)};
   if (!SHOWCASE) shadowUnder(cp, 3.4, 1.45);
-  const red = (!SHOWCASE && CFG.paint) || '#9e1b1f', rt = tint(red, 0.1), rb = tint(red, -0.15), chrome = '#c9c9c4', chT = '#e2e2dc', chD = '#9a9a95';
+  const red = (SHOWCASE ? SHOW.car.paint : CFG.paint) || '#9e1b1f', rt = tint(red, 0.1), rb = tint(red, -0.15), chrome = '#c9c9c4', chT = '#e2e2dc', chD = '#9a9a95';
   const tire = ['#2a2724', '#36322e', '#201e1b'];
   const dmg = handDamage('ram', red), st = dmg ? dmg.step : 0, sag = st >= 2 ? 0.07 : 0, D = DENT_ON;   // a sagging bumper from 70% body
   // Tires: singles at the front, duals at the back
@@ -28038,7 +28075,7 @@ function drawShapeModelRaw(car) {
   let len = parts === sh.parts ? SHAPE_LEN.get(parts) : undefined;
   if (len === undefined) { len = Math.max(...parts.map(p => p[2])) - Math.min(...parts.map(p => p[1])); if (parts === sh.parts) SHAPE_LEN.set(parts, len); }
   if (!SHOWCASE) shadowUnder(sh.shadowU ? {x: cp.x + cp.hx * sh.shadowU, y: cp.y + cp.hy * sh.shadowU, hx: cp.hx, hy: cp.hy} : cp, len / 2 + 0.1, 1.0);   // (a trailer's body sits behind its origin, the kingpin)
-  const paint = (!SHOWCASE && (CFG.body === car.body || (car.topOf && CARS[CFG.body] === car)) && CFG.paint) || car.paint;   // (or its copy with the top changed: 404-tops.js)
+  const paint = (SHOWCASE ? SHOW.car.paint : (CFG.body === car.body || (car.topOf && CARS[CFG.body] === car)) && CFG.paint) || car.paint;   // (or its copy with the top changed: 404-tops.js)
   // Lit lamps: the headlamp lenses white-hot, the tail lamps a brighter red
   const lit = !SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? ownLightsLit() : isDusk() && (car.body !== 'celica' || celPop() > 0.85));
   const tail = !SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? S.lightsOn || (NIGHT_CAR && NIGHT_CAR.brake) : isDusk() || !!(NIGHT_CAR && NIGHT_CAR.brake));
@@ -33486,7 +33523,7 @@ function smoothDrawCar(b, opt) {
   const car = CARS[b], m = body.m, sp = m.spec, X = opt || (player ? CFG : null), ws = (X && X.wheelStyle) || null;
   const cp = {x: S.x, y: S.y, hx: Math.cos(S.h), hy: Math.sin(S.h)};
   if (!SHOWCASE) shadowUnder(cp, m.len / 2 + 0.1, 1.0);
-  const paint = (!SHOWCASE && CFG.body === b && CFG.paint) || car.paint;
+  const paint = (SHOWCASE ? SHOW.car.paint : CFG.body === b && CFG.paint) || car.paint;
   const R = RIGID || rigidPlane(b), tr0 = CFG.body === b ? CFG.r : car.r, tr = (ws && ws.r) || tr0;
   const plan = player && CAREER_CAR && wearBody(CAREER_CAR) < 85 && car.shape ? damagePlan(car, CAREER_CAR.uid, wearBody(CAREER_CAR), paint) : null;
   const dmg = plan && plan.patches.length ? smDmgGpu(b, plan) : null;
@@ -34519,8 +34556,7 @@ function draw(dt) {
   if (MAP_KIND === 'world') worldItems(items, dist, glS);
   if (SHOWCASE) {
     const p = SHOW_POSE();
-    glcItem(items, dist(p.pickup.x, p.pickup.y), p.pickup.x, p.pickup.y, () => drawPosed(() => drawModelOf('pickup'), p.pickup.x, p.pickup.y, p.pickup.h));   // (drawModelOf, so Car models: Realistic gives it its smooth body)
-    glcItem(items, dist(p.celica.x, p.celica.y), p.celica.x, p.celica.y, () => drawPosed(drawCelicaModel, p.celica.x, p.celica.y, p.celica.h));
+    glcItem(items, dist(p.x, p.y), p.x, p.y, () => drawPosed(() => drawModelOf(SHOW.car.b, SHOW.car.opt), p.x, p.y, p.h));   // (drawModelOf, so Car models: Realistic gives it its smooth body)
   } else if (VIEW !== 'cockpit' && VIEW !== 'bumper') { if (GLC.on) glcItem(items, dist(S.x, S.y), S.x, S.y, drawPlayerCar); else items.push({d: 9, fn: drawPlayerCar}); }
   // The semi's trailer, on its kingpin over the fifth wheel, pointing back along S.trlH (sorted by the middle of its box)
   if (S.trailerKg && S.trl && S.trlH !== undefined) {
@@ -38487,11 +38523,11 @@ function showOverlay(title, html, btn, onBtn) {
   $('overlay').hidden = false;
 }
 // Which map Test Track opens: picked in the garage
-let TT_MAP = 'circuit';
+let TT_MAP = 'circuit', TT_PICK = 'world';   // (TT_PICK: the track last picked by hand, the open world to begin with; a story or a race sets TT_MAP to its own)
 $('mapPick').addEventListener('click', e => {
   const b = e.target.closest('[data-map]');
   if (!b || b.classList.contains('off')) return;
-  TT_MAP = b.dataset.map;
+  TT_MAP = TT_PICK = b.dataset.map;
   document.querySelectorAll('#mapPick button').forEach(x => x.classList.toggle('on', x === b));
   if (typeof updateTTSetup === 'function') updateTTSetup();
 });
@@ -38550,14 +38586,14 @@ function mapIcon(kind) {
   return `<svg class="mapic" viewBox="0 0 ${W} ${H}" aria-hidden="true">` + paths.map(q =>
     `<path d="M${q.pts.map(P).join('L')}${q.closed ? 'Z' : ''}" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="${q.faint ? 0.8 : 2}" opacity="${q.faint ? 0.4 : 1}"/>`).join('') + '</svg>';
 }
-document.querySelectorAll('#mapPick [data-map]:not([data-map=world])').forEach(b => b.insertAdjacentHTML('afterbegin', mapIcon(b.dataset.map)));   // (the open world's icon is added after its layout, see WORLD_SPECS)
+document.querySelectorAll('#mapPick [data-map]:not([data-map=world])').forEach(b => b.insertAdjacentHTML('afterbegin', mapIcon(b.dataset.map)));   // (the open world's is a little map of the county: 399)
 function showIntro() {
   if (SM3.on) return s3IntroLog();   // (the story mode: no overlay)
   const mapName = TT_MAP === 'world' ? 'the open world (Willow Bend first: follow the country roads out)' : TT_MAP === 'willow' ? 'Willow Bend, a winding subdivision' : TT_MAP === 'mx' ? 'Quarry Hill, the motocross track' : TT_MAP === 'coyote' ? 'Coyote Hills, the dirt bike park' : TT_MAP === 'trail' ? 'Boulder Canyon, a rock trail with river fords' : OFFROAD[TT_MAP] ? OFFROAD[TT_MAP].on : RACEWAYS[TT_MAP] ? RACEWAYS[TT_MAP].on : TT_MAP === 'night' ? 'Midnight City, with traffic' : TT_MAP === 'freeway' ? 'the freeway, with traffic' : TT_MAP === 'lot' ? 'the training lot' : TT_MAP === 'suburb' ? 'Maple Grove' : TT_MAP === 'city' ? 'downtown' : TT_MAP === 'short' ? 'the club circuit' : TT_MAP === 'plot' ? 'the parking lot' : TT_MAP === 'dirt' ? 'the dirt course' : TT_MAP === 'rally' ? 'the rally stage' : TT_MAP === 'forest' ? 'the forest stage' : TT_MAP === 'notch' ? 'Old Notch Road, a New England back road in the fall' : TT_MAP === 'oval' ? 'the speedway' : TT_MAP === 'airfield' ? 'the airfield' : TT_MAP === 'pass' ? 'the mountain pass' : 'the circuit';
-  $('overlay').querySelector('.lbl').textContent = MP ? 'Multiplayer' : OW ? 'Open World' : 'Test Track';
+  $('overlay').querySelector('.lbl').textContent = MP ? 'Multiplayer' : TT_MAP === 'world' ? 'Open World' : 'Test Track';
   showOverlay(CFG.name + ' on ' + mapName,
     `<p>${TT_MAP === 'drift' ? 'Free drive, with your drifts scored: sideways and fast earns points, holding or linking slides multiplies them, and the yellow zones count double. Spin, hit something or leave the pavement and that drift is lost. Pull {k:ebrake} in the way into a bend to swing the tail out, then steer into the slide and hold it on the throttle.' : 'Free drive: no clock, no laps and no penalties. Take it wherever you like.'}${S.rain ? (snowing() ? ' <b>It is snowing.</b>' : ' <b>It is raining.</b>') : ''}</p>${CFG.modNames.length ? '<p>Mods fitted: ' + CFG.modNames.join(', ') + '.</p>' : ''}
-     <p class="keys k-pad">${padKeysLine()}</p><p class="keys k-key">{k:throttle} / ↑ throttle · {k:brake} / ↓ brake · {k:left} {k:right} / ← → steer · {k:clutch} or C hold clutch · {k:holdThr} tap to hold the throttle, tap again to release, hold to ease off · {k:holdClu} same for the clutch · ${gearKeys(Object.keys(CFG.ratios).length - 1)} gears, {k:down} {k:up} shift down / up, {k:rev} reverse, {k:neutral} neutral · {k:ebrake} e-brake · {k:crank} or Enter crank${CFG.nosHp ? ' · {k:x} nitrous' : ''}${CFG.thrusters ? ' · {k:x} air thrusters · {k:h} hop (hold to fly)' : ''}${CFG.rearAssist ? ' · {k:x} rear motor · {k:h} regen mode' : ''}${OW ? ' · {k:map} world map' : ''} · Esc or Backspace pause · {k:fs} full screen · {k:view} tap to change camera (cockpit, bumper, chase), hold to switch the trackside camera on or off</p>`,
+     <p class="keys k-pad">${padKeysLine()}</p><p class="keys k-key">{k:throttle} / ↑ throttle · {k:brake} / ↓ brake · {k:left} {k:right} / ← → steer · {k:clutch} or C hold clutch · {k:holdThr} tap to hold the throttle, tap again to release, hold to ease off · {k:holdClu} same for the clutch · ${gearKeys(Object.keys(CFG.ratios).length - 1)} gears, {k:down} {k:up} shift down / up, {k:rev} reverse, {k:neutral} neutral · {k:ebrake} e-brake · {k:crank} or Enter crank${CFG.nosHp ? ' · {k:x} nitrous' : ''}${CFG.thrusters ? ' · {k:x} air thrusters · {k:h} hop (hold to fly)' : ''}${CFG.rearAssist ? ' · {k:x} rear motor · {k:h} regen mode' : ''}${TT_MAP === 'world' ? ' · {k:map} world map' : ''} · Esc or Backspace pause · {k:fs} full screen · {k:view} tap to change camera (cockpit, bumper, chase), hold to switch the trackside camera on or off</p>`,
     'Begin', () => { $('overlay').hidden = true; log(CFG.horse && CFG.horse.biped ? 'Press {k:crank} to get Boom ready, then D ({k:g1}) and {k:throttle} to run.' : CFG.horse ? 'Press {k:crank} to gather the reins, then D ({k:g1}) and {k:throttle} to go.' : CFG.electric ? 'Press {k:crank} to switch it on, then D ({k:g1}) and go.' : footOn() ? `{k:crank} to start it, then ${boxOn() ? '{k:throttle} to go' : '{k:up} for first gear and {k:throttle} to go'}.` : 'Clutch in, then {k:crank} to crank.', 'warn'); if (CFG.thrusters) log('Compressed air: hold {k:x} for the thrusters, tap {k:h} to hop, hold {k:h} to fly ({k:left} and {k:right} steer). The AIR gauge refills by itself.', 'ok'); if (CFG.nosHp) log(`Nitrous fitted: hold {k:x} at full throttle above ${Math.round(nosArm() / 100) * 100} rpm.`, 'ok'); });
 }
 function showFinish() {
@@ -39031,7 +39067,7 @@ const gfxLabel = () => { $('gfxBtn').textContent = 'Graphics: ' + (LOWG() ? 'Low
 $('gfxBtn').addEventListener('click', () => { setGraphics(LOWG() ? 'full' : 'low'); if (!$('settings').hidden) renderSettings(); });
 gfxLabel();
 function openSettings() { renderSettings(); $('settings').hidden = false; $('setRows').scrollTop = 0; }
-function closeSettings() { $('settings').hidden = true; SET_RESET = false; SET_CAPTURE = null; SET_IMPORT = null; PAD.cap = null; refreshKeyTexts(); }
+function closeSettings() { $('settings').hidden = true; SET_RESET = false; SET_CAPTURE = null; SET_IMPORT = null; PAD.cap = null; refreshKeyTexts(); if (!$('title').hidden) homeRender(); }
 // Labels and card texts already on the page that name keys, brought up to date with the controls
 function refreshKeyTexts(light) {
   document.querySelectorAll('.k-fs').forEach(x => { x.textContent = keyLabel('fs'); });
@@ -39218,7 +39254,7 @@ function pauseHold() {   // the game held still: nothing stays pressed
   if (document.pointerLockElement) document.exitPointerLock();
 }
 const pauseMode = () => EVT !== null ? RX.ev.series.name : RACE !== null || SP ? "Gino's Pizza" : LESSON !== null ? 'Driving School' : SM3.on ? 'Story' : CAREER_CAR ? 'Career'
-  : MP ? 'Multiplayer' : OW || TT_MAP === 'world' ? 'Open World' : 'Test Track';
+  : MP ? 'Multiplayer' : TT_MAP === 'world' ? 'Open World' : 'Test Track';
 const pausePlace = () => ({world: 'Open world', lot: 'Training lot', suburb: 'Maple Grove', city: 'Downtown', willow: 'Willow Bend', notch: 'Old Notch Road', strip: 'Drag strip', freeway: 'Freeway'})[MAP_KIND]
   || MAP_NAMES[MAP_KIND] || MAP_NAMES[MAP_KIND.replace(/R$/, '')] || '';
 const pauseRun = () => (RACE !== null || EVT !== null) && S.started;   // something is lost by leaving
@@ -39569,7 +39605,7 @@ function padKeysLine() {
   const H = padStickShift(), k = id => `<b>${padKeyLabel(id)}</b>`;
   return `${k('throttle')} gas · ${k('brake')} brake · <b>left stick</b> steer · ${H ? '<b>right stick</b> gear lever, <b>R3</b> neutral' : `${k('down')} ${k('up')} shift down / up · <b>right stick</b> look`} · ${k('clutch')} clutch · ${k('ebrake')} e-brake · ${k('crank')} start the engine`
     + `${CFG.nosHp ? ` · ${k('x')} nitrous` : ''}${CFG.thrusters ? ` · ${k('x')} air thrusters · ${k('h')} hop (hold to fly)` : ''}${CFG.rearAssist ? ` · ${k('x')} rear motor · ${k('h')} regen mode` : ''}${CFG.partTime || CFG.lowRange ? ` · ${k('h')} low range` : ''}`
-    + `${OW ? ` · ${k('map')} world map` : ''} · ${k('lights')} headlights · ${k('radio')} radio · ${k('view')} camera, hold for trackside · ${k('pause')} pause`;
+    + `${TT_MAP === 'world' ? ` · ${k('map')} world map` : ''} · ${k('lights')} headlights · ${k('radio')} radio · ${k('view')} camera, hold for trackside · ${k('pause')} pause`;
 }
 // ...and on the pause screen (pauseKeys, 292)
 function padPauseKeys() {
@@ -40284,6 +40320,7 @@ function frameBody(now) {
   }
   netTick();   // online: send where you are
   draw(dt); if (PIXEL()) pixelPass();
+  if (SHOWCASE && !$('title').hidden) homeFrame();   // the home menu's Story tile (399)
   hud(); updateAudio();
 }
 // Leaving a drive for any menu: the engine goes off, the car stops and every running noise (grinding, boost, a held
@@ -40311,10 +40348,8 @@ function showGarage() {
   buildModLists(); applyGarageLocks();   // the career may have unlocked more since last time
   MP_RACE = null;   // (an online race ends here, finished or not)
   document.body.classList.toggle('mp', MP);
-  document.body.classList.toggle('ow', OW);
-  $('garageLbl').textContent = MP ? 'Multiplayer' : OW ? 'Open World' : 'Test Track';
-  $('garageH1').textContent = MP ? 'Race or drive with friends' : OW ? 'Pick a car and go anywhere' : 'Set up your drive';
-  $('wxHead').innerHTML = OW ? '<b>1</b>Weather' : '<b>2</b>Weather'; $('carHead').innerHTML = OW ? '<b>2</b>Car' : '<b>4</b>Car';
+  $('garageLbl').textContent = MP ? 'Multiplayer' : 'Test Track';
+  $('garageH1').textContent = MP ? 'Race or drive with friends' : 'Set up your drive';
   $('modeHead').innerHTML = MP ? '<b>3</b>Room' : '<b>3</b>Mode';
   renderGhostInfo(); renderNet(); updateTTSetup();
   $('garage').hidden = false;
@@ -40335,15 +40370,19 @@ function showTitle() {
   $('career').hidden = true;
   $('studio').hidden = true;
   $('title').hidden = false;
+  homeRender();   // (your story car, the figures: 399)
 }
-// The open world is the Test Track garage too, its track always 'world' and always a free drive (body.ow hides the track
-// and mode steps); the Test Track gets back the track it had
-let OW = false, OW_PREV = 'circuit';
-const leaveOW = () => { OW = false; if (TT_MAP === 'world') TT_MAP = OW_PREV; };
-$('modeTest').addEventListener('click', () => { LESSON = null; CAREER_CAR = null; RACE = null; EVT = null; MP = false; leaveOW(); if (TT_MODE === 'online') TT_MODE = 'free'; showGarage(); });
-$('modeWorld').addEventListener('click', () => { LESSON = null; CAREER_CAR = null; RACE = null; EVT = null; MP = false; if (!OW && TT_MAP !== 'world') OW_PREV = TT_MAP; OW = true; TT_MAP = 'world'; TT_MODE = 'free'; showGarage(); });
-// Multiplayer is the Test Track garage with its Mode step replaced by the online room (body.mp hides the mode buttons)
-$('modeMulti').addEventListener('click', () => { LESSON = null; CAREER_CAR = null; RACE = null; EVT = null; MP = true; leaveOW(); TT_MODE = 'online'; showGarage(); });
+// The Test Track (whose first track is the open world, free drive only), and Multiplayer: the same garage with its Mode
+// step replaced by the online room (body.mp hides the mode buttons). Each opens on the track last picked by hand.
+function openGarage(mp) {
+  LESSON = null; CAREER_CAR = null; RACE = null; EVT = null; MP = mp;
+  if (mp) TT_MODE = 'online'; else if (TT_MODE === 'online') TT_MODE = 'free';
+  if (!(mp && NET && NET.status === 'on')) TT_MAP = TT_PICK;   // (in a room already: the room's track)
+  document.querySelectorAll('#mapPick button').forEach(x => x.classList.toggle('on', x.dataset.map === TT_MAP));
+  showGarage();
+}
+$('modeTest').addEventListener('click', () => openGarage(false));
+$('modeMulti').addEventListener('click', () => openGarage(true));
 function buildGate() {
   const labels = CFG.gate.labels || {'-1': 'R'}, ty = {};
   let s = '';
@@ -40552,7 +40591,19 @@ function noteUnlocks() {
   }
 }
 // Release Test Track: the pickup is always open (it is the driving school car); everything else needs unlocking
-function ttUnlocks() { if (!CAREER) careerLoad(); return CAREER.unlocks; }
+// (what the story has unlocked, with anything from an old career save)
+let TT_UNL = null, TT_UNL_AT = -1e9;
+function ttUnlocks() {
+  if (TT_UNL && performance.now() - TT_UNL_AT < 1000) return TT_UNL;
+  const U = {cars: [], parts: {}};
+  for (const k of ['pt-story3d', 'pt-career']) {
+    let D = null; try { D = JSON.parse(saveRead(k)); } catch (e) {}
+    const q = D && D.unlocks; if (!q) continue;
+    U.cars.push(...(q.cars || []));
+    for (const [b, P] of Object.entries(q.parts || {})) for (const [p, L] of Object.entries(P)) { const t = U.parts[b] || (U.parts[b] = {}); t[p] = (t[p] || []).concat(L); }
+  }
+  TT_UNL_AT = performance.now(); return (TT_UNL = U);
+}
 const carUnlocked = id => DEV || id === 'pickup' || ttUnlocks().cars.includes(id);
 function partUnlocked(id, key, val) {
   if (DEV || !val || val === 'none' || val === id || key === 'top' || (key === 'box' && val === factoryBox(id))) return true;   // stock is always there (and the free tops)
@@ -41572,11 +41623,8 @@ $('career').addEventListener('input', e => {
   car.parts = car.parts || {};
   gearInput(e, rosterOf(car).body, car.parts, $('crBody'));
 });
-$('modeCareer').addEventListener('click', () => {
-  if (!CAREER) careerLoad();
-  if (CAREER.introSeen === false) playIntro(() => { CAREER.introSeen = true; careerSave(); showCareer('home'); });
-  else careerGo('home');
-});
+// (The career's own button left the home menu on 2026-12-29, the story being the focus: its screens stay, since the story
+// uses the same shop, market and cars. Its save, pt-career, is kept and still exported.)
 
 // Driving an owned car: its parts, its tired engine, old oil and its paint (with rust showing through) all come along
 function careerDrive(car) {
@@ -42948,7 +42996,6 @@ const WORLD_LINKS = [
   [{r: 'mesa', u: 756, side: -1}, {link: ['coyote', 'trail']}],
   [{r: 'mesa', u: 1746, side: -1}, {r: 'trail'}, {bow: 0.07}],   // on through the badlands to the canyon
 ];
-{ const b = document.querySelector('#mapPick [data-map=world]'); if (b) b.insertAdjacentHTML('afterbegin', mapIcon('world')); }   // (Multiplayer's track button)
 // The land between the places: which kind of country is where (0-1 each), and its height
 const ZN = {m: 0, b: 0, f: 0, p: 0, fl: 0};
 function worldZones(x, y) {
@@ -46824,7 +46871,7 @@ function updateTTSetup() {
   const fixedTime = ghost || TT_MAP === 'night' || TT_MAP === 'nightR' || TT_MAP === 'freeway';
   document.querySelectorAll('#todPick [data-tod]').forEach(b => { b.classList.toggle('on', b.dataset.tod === TT_TIME && !fixedTime); b.classList.toggle('off', fixedTime); });
   $('todHint').textContent = joined ? 'The host picks the time of day.' : ghost ? 'The ghost picks the time of day.' : fixedTime ? 'Midnight City and the freeway are always night.' : TOD[TT_TIME].hint;
-  $('mapHint').textContent = joined ? 'The host picks the track.' : ghost ? 'The ghost picks the track.' : battle ? 'Drift battles are held at the drift park.' : street ? 'Races need a loop track: the towns are free drive only, and Old Notch Road is for timed runs.' : timed ? 'Timed runs and ghosts need a loop track or Old Notch Road (one run, end to end): the training lot and the towns are free drive only.' : '';
+  $('mapHint').textContent = joined ? 'The host picks the track.' : ghost ? 'The ghost picks the track.' : battle ? 'Drift battles are held at the drift park.' : street ? 'Races need a loop track: the towns are free drive only, and Old Notch Road is for timed runs.' : timed ? 'Timed runs and ghosts need a loop track or Old Notch Road (one run, end to end): the training lot and the towns are free drive only.' : TT_MAP === 'world' ? 'The whole county: towns, mountains and every track, joined by country roads. Free drive only.' : '';
   $('mapHint').hidden = !$('mapHint').textContent;
   const pass = TT_MAP === 'pass';
   $('wxHint').textContent = joined ? 'The host picks the weather.' : ghost ? 'The ghost picks the weather.' : TT_RAIN && (TT_SNOW || pass) ? (TT_SNOW ? 'Snow everywhere: roughly a third of the grip on road tires. Off-road tires bite best; sport tires and slicks slide.' : 'Snow on the mountain pass: about half the grip on road tires. Off-road tires bite best; sport tires and slicks slide.') : TT_RAIN ? 'About a quarter less grip and longer stops. Slicks are treacherous.' : (pass ? 'Rain falls as snow up on the mountain pass.' : 'Clear skies.');
@@ -48895,6 +48942,98 @@ function cmKey(e) {
 $('garage').addEventListener('keydown', cmKey);
 addEventListener('keydown', e => { if (!$('garage').contains(e.target)) cmKey(e); }, true);   // (nothing focused yet)
 if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => cmLayout(false)).observe($('cmStage'));
+/* ---------- home menu: the county as a small map ---------- */
+// Baked from the open world, since building the world takes over a second: b its bounds (meters), land a small picture of the
+// ground, river and r (roads by kind) as flat x, y lists. After changing the roads or the land, bake it again with
+// tools/home-county.js.
+const HOME_COUNTY = {"b":[419,-292,13600,10401],"r":{"ring":[[7238,5200,7236,4944,7221,4851,7200,4793,7168,4735,7081,4640,6980,4579,6866,4545,6413,4531],[7238,5200,7246,5582,7303,6157,7300,6339,7280,6562],[7238,5200,7245,5200],[7280,6562,7243,6941,7226,7012,7195,7083,7136,7171,7058,7243,6969,7295,6871,7325],[7280,6562,7287,6563],[6871,7325,6801,7333,6622,7331,5958,7309,5791,7321,5293,7382,5092,7390,4889,7386,4765,7353,4656,7284,4570,7187,4511,7066],[6871,7325,6873,7332],[4511,7066,4487,6934,4488,6493],[4511,7066,4504,7068],[4488,6493,4499,6221,4536,5909],[4488,6493,4481,6493],[4536,5909,4551,5752,4553,5610,4519,5208],[4536,5909,4543,5910],[4519,5208,4498,4940,4503,4849],[4519,5208,4512,5208],[4503,4849,4532,4747,4585,4656,4658,4581,4751,4524],[4503,4849,4496,4848],[4751,4524,4823,4498,4899,4485,5296,4476],[4751,4524,4748,4517],[5296,4476,5610,4460],[5296,4476,5296,4483],[5610,4460,5918,4467,6413,4531],[5610,4460,5610,4453],[6413,4531,6412,4538]],"link":[[3202,4511,3284,3853],[3284,3853,3368,3169,3137,1851],[3284,3853,3649,3806,4412,3995],[3284,3853,2848,3913],[2744,1806,2096,2184,1622,2822],[1676,3247,1969,4599,1968,4630,1915,4848],[1915,4848,1635,6010],[1915,4848,1912,4847],[2780,5281,2735,5296,2704,5331,2546,5746,2528,5775,2048,6106],[4604,4193,4748,4517],[3820,4739,4177,4721,4496,4848],[3700,5289,4114,5327,4512,5208],[5296,4483,5314,4822],[6412,4538,6412,4950],[5523,5059,6000,5059],[5099,5479,5036,5745,5093,5945],[5093,5945,5100,5980],[5093,5945,5076,5919,5051,5900,5020,5891,4989,5893,4957,5907,4850,5999,4797,6012,4543,5910],[7245,5200,7530,5260,7770,5200],[8130,5200,8975,5007,9003,4992,9094,4915],[9094,4915,9649,4451],[9094,4915,9092,4912],[7950,5310,7968,5364,8016,5397,8508,5467,9100,5450],[10900,5450,10938,5458,10969,5482,10987,5517,10989,5556,10971,5595,10743,5865,10724,5900,10735,6437],[9644,4282,8579,3994,7733,3359,7709,3328,7700,3291],[7700,3291,7703,3267],[7700,3291,7697,3291],[7566,2151,6697,1958,5792,2060],[5001,2101,4122,2067,3341,1749],[5610,4453,5426,3390,5442,3244],[5442,3244,5566,2270],[5442,3244,5446,3244],[6873,7332,7115,8075,7171,8897],[10340,6630,9197,7976,7691,8962],[2558,3783,2124,3554,1785,3197],[7287,6563,8050,6524,8686,6817,8725,6819,8765,6801,8790,6772,8800,6730],[2054,6533,2126,7131,2413,7602,2424,7646],[2836,7861,5042,8068,5640,8361],[5640,8361,7029,9050],[5640,8361,5638,8365],[4504,7068,3537,7151,2779,7569,2747,7603,2736,7646],[10756,6445,11101,5763,11532,5240,11561,5219,11599,5210],[10398,4365,11351,4956,12405,5040,12434,5051,12459,5071,12474,5098,12480,5129],[1444,2753,1384,2210,1469,1648],[1626,1485,2159,1581,2658,1465],[3318,1660,3717,1185,4204,840],[4703,994,4856,1434,5173,1767],[4481,6493,4134,6417,3763,6491],[3078,6468,2662,6489,2221,6394],[8177,9543,9027,9253,9924,9314],[10435,6662,10575,7773,10200,8828],[8793,4560,8817,4519,8861,4495,8909,4497,8948,4523,8964,4550,9075,4883,9092,4912],[8610,4726,8589,4758,8557,4778,8255,4862,7985,5019,7960,5048,7950,5090],[1604,4770,1603,4802,1614,4835,1638,4862,1670,4877,1702,4880,1877,4845,1912,4847],[1480,4813,1495,4844,1497,4882,1389,5415,1513,6011],[5685,3273,5649,3302,5603,3309,5446,3244],[6504,3280,6516,3251,6541,3226,6573,3212,6604,3211,7099,3369,7697,3291],[5458,8725,5638,8365],[5627,9275,5662,9229,5715,9214,6336,9289,7022,9107]],"dirt":[[1622,2822,1549,2773,1444,2753],[1622,2822,1646,2865,1641,2920,1625,2941,1568,2961,1528,2996,1513,3024,1521,3064,1551,3099,1616,3115,1649,3108,1708,3065,1755,3072,1783,3094,1795,3125,1798,3168,1785,3197],[1676,3247,1738,3235,1785,3197],[1676,3247,1567,3233,1463,3194,1385,3223,1344,3219,1282,3191,1245,3144,1234,3089,1283,3024,1275,3007,1229,2964,1214,2932,1202,2874,1214,2831,1243,2794,1279,2772,1349,2759,1444,2753],[4604,4193,4621,4172,4618,4146,4598,4131,4553,4123,4535,4106,4532,4089,4546,4059,4603,4048,4620,4035,4628,4011,4617,3985,4577,3967,4452,3966,4423,3971,4412,3995],[4604,4193,4498,4193,4452,4170,4428,4126,4458,4096,4468,4066,4418,4015,4412,3995],[5792,2060,5780,2030,5727,1965,5737,1940,5792,1884,5799,1865,5794,1818,5759,1781,5737,1777,5677,1810,5643,1811,5603,1789,5567,1737,5508,1719,5487,1723,5427,1757,5303,1751,5173,1767],[5792,2060,5781,2092,5753,2109,5691,2120,5617,2115,5592,2126,5577,2154,5590,2180,5690,2197,5717,2215,5720,2232,5708,2249,5685,2258,5566,2270],[5001,2101,5001,2151,5023,2198,5077,2244,5142,2275,5194,2278,5261,2249,5356,2225,5383,2229,5457,2265,5566,2270],[5001,2101,5008,2086,5031,2074,5157,2076,5224,2064,5263,2046,5290,2014,5294,1984,5277,1960,5174,1939,5158,1926,5156,1910,5179,1891,5317,1871,5336,1855,5336,1833,5313,1822,5177,1809,5159,1789,5173,1767],[7171,8897,7147,8909,7107,8958,7053,9005,7029,9050],[7171,8897,7287,8908,7407,8878,7497,8928,7570,8908,7603,8912,7654,8934,7691,8962],[7691,8962,7726,9028,7726,9053,7716,9073,7688,9099,7662,9109,7577,9088,7538,9100,7515,9120,7507,9138,7527,9185,7557,9208,7587,9211,7678,9196,7770,9169,7848,9175,7893,9190,7921,9209,7954,9248,7967,9284,7945,9328,7897,9358,7792,9328,7736,9346,7707,9378,7713,9402,7731,9430,7762,9456,7797,9462,7893,9447,7990,9419,8054,9425,8099,9441,8131,9462,8163,9503,8177,9543],[2848,3913,2839,3888,2821,3876,2780,3872,2673,3882,2655,3877,2644,3862,2650,3840,2669,3831,2776,3834,2808,3828,2824,3800,2802,3774,2756,3767,2597,3768,2558,3783],[2848,3913,2838,3938,2806,3950,2711,3944,2632,3953,2593,3945,2571,3915,2580,3875,2554,3818,2558,3783],[2424,7646,2424,7649],[2836,7861,2834,7861],[7029,9050,7022,9107],[2736,7646,2736,7650],[1469,1648,1567,1638,1618,1616,1626,1593,1626,1485],[1469,1648,1418,1633,1401,1610,1401,1593,1441,1563,1516,1565,1543,1555,1559,1538,1560,1526,1530,1496,1170,1521,1139,1515,1114,1493,1109,1459,1129,1436,1151,1425,1236,1435,1356,1435,1382,1431,1401,1414,1406,1389,1384,1362,1355,1351,1300,1350,1099,1368,1043,1389,1035,1411,1039,1504,1055,1554,1088,1581,1154,1578,1177,1597,1182,1615,1168,1647,1146,1661,1043,1666,1022,1660,1004,1633,992,1570,990,1429,974,1329,979,1290,1011,1276,1177,1290,1237,1285,1256,1270,1266,1243,1268,1162,1288,1139,1305,1136,1336,1175,1347,1242,1359,1268,1376,1281,1432,1292,1466,1325,1482,1400,1494,1419,1522,1435,1569,1430,1596,1437,1618,1455,1626,1485],[4204,840,4230,853,4300,850,4330,868,4343,898,4339,977,4364,998,4636,1006,4703,994],[4204,840,4184,793,4181,668,4159,520,4162,500,4197,474,4326,418,4337,399,4340,345,4373,300,4398,294,4526,296,4551,309,4562,330,4561,407,4575,438,4607,454,4683,455,4708,467,4727,488,4738,555,4728,634,4695,692,4683,694,4662,681,4640,649,4637,573,4624,541,4602,527,4548,538,4529,532,4465,390,4446,372,4421,385,4405,417,4417,561,4430,600,4451,617,4519,620,4556,634,4566,650,4558,714,4576,737,4602,755,4750,769,4838,766,4875,783,4881,796,4876,808,4850,836,4819,848,4688,838,4584,850,4531,843,4507,825,4490,799,4484,723,4467,695,4440,685,4368,696,4337,678,4326,650,4338,574,4321,545,4298,530,4269,540,4254,567,4253,632,4265,699,4292,752,4351,757,4371,767,4417,850,4475,917,4518,929,4636,915,4680,922,4728,954,4726,972,4703,994],[3763,6491,3746,6559,3714,6592,3512,6585,3442,6596,3420,6593,3403,6578,3395,6557,3396,6398,3409,6377,3431,6363,3497,6374,3520,6352,3524,6334,3513,6316,3491,6304,3413,6313,3340,6301,3317,6331,3273,6444,3255,6452,3188,6450,3166,6459,3158,6473,3173,6548,3174,6622,3195,6664,3217,6661,3233,6641,3231,6575,3250,6542,3278,6537,3301,6561,3300,6617,3311,6681,3305,6715,3282,6736,3218,6741,3135,6729,3095,6702,3100,6637,3078,6468],[3763,6491,3753,6311,3735,6255,3714,6230,3693,6241,3679,6267,3688,6471,3681,6494,3668,6504,3508,6536,3477,6524,3453,6497,3454,6474,3481,6446,3565,6445,3592,6431,3606,6406,3600,6276,3566,6241,3517,6225,3361,6233,3275,6219,3241,6226,3221,6252,3235,6318,3232,6342,3104,6420,3084,6442,3078,6468],[8177,9543,8165,9582,8114,9622,8076,9627,7988,9599,7937,9605,7862,9641,7806,9707,7777,9720,7730,9719,7672,9700,7649,9683,7602,9621,7525,9595,7488,9602,7436,9661,7385,9688,7333,9698,7285,9688,7249,9670,7227,9648,7224,9622,7234,9584,7265,9542,7342,9525,7376,9501,7406,9453,7398,9420,7349,9377,7306,9367,7227,9398,7160,9450,7132,9458,7104,9447,7072,9422,7057,9398,7056,9371,7077,9312,7114,9277,7183,9258,7251,9286,7278,9286,7340,9250,7348,9234,7343,9213,7307,9165,7259,9146,7191,9149,7127,9184,7097,9186,7044,9152,7022,9107],[9924,9314,9937,9297,10009,9263,10080,9215,10134,9162,10143,9119,10131,9018,10130,8899,10158,8850,10200,8828],[9924,9314,9952,9347,10011,9371,10121,9369,10283,9351,10325,9359,10350,9380,10361,9405,10337,9444,10287,9467,10177,9458,10146,9484,10138,9517,10161,9545,10206,9569,10303,9559,10379,9572,10420,9557,10441,9523,10452,9349,10448,9242,10473,9187,10490,9177,10502,9185,10600,9345,10617,9347,10641,9317,10666,9261,10676,9209,10669,9163,10645,9101,10597,9038,10513,9032,10465,9006,10449,8978,10449,8903,10431,8877,10408,8863,10371,8878,10349,8916,10352,9120,10340,9204,10322,9233,10296,9255,10280,9259,10261,9249,10246,9224,10242,9198,10257,8893,10236,8850,10200,8828],[2736,7650,2424,7649],[2736,7650,2789,7656,2825,7685,2830,7711,2825,7733,2809,7751,2782,7762,2768,7786,2782,7810,2823,7830,2834,7861],[2834,7861,2825,7890,2795,7910,2610,7914,2585,7923,2572,7945,2581,7967,2604,7978,2802,7987,2824,8014,2808,8043,2759,8051,2570,8052,2504,8041,2478,8012,2474,7972,2461,7940,2404,7886,2410,7856,2450,7823,2452,7798,2436,7777,2385,7746,2368,7712,2368,7684,2377,7664,2396,7653,2424,7649]],"track":[[3137,1851,3211,1841,3271,1820,3321,1785,3341,1749],[3137,1851,3090,1847,2978,1810,2885,1848,2846,1849,2785,1833,2744,1806],[2744,1806,2722,1758,2718,1700,2729,1679,2772,1638,2777,1616,2698,1550,2668,1502,2658,1465],[1635,6010,1513,6011],[1635,6010,1796,6017,1900,6032,1978,6058,2048,6106],[2048,6106,2124,6188,2190,6281,2215,6339,2221,6394],[5100,5980,5400,5980,5400,6120,5100,6120,5100,5980],[7770,5200,7784,5200],[8130,5200,8108,5169],[9649,4451,9672,4474,9714,4489,9873,4487,9932,4476,10031,4423,10084,4414,10125,4422,10180,4460,10240,4420,10356,4407,10383,4389,10398,4365],[9649,4451,9634,4371,9644,4282],[7950,5310,7950,5292],[9100,5450,10900,5450],[10735,6437,10499,6434,10450,6441,10341,6563,10328,6600,10340,6630],[10735,6437,10756,6445],[9644,4282,9667,4257,9697,4249,10333,4251,10371,4259,10393,4284,10403,4325,10398,4365],[7703,3267,7716,3234,7743,3202,7774,3184,7809,3178,7905,3181,7956,3198,8010,3199,8081,3270,8119,3287,8155,3287,8229,3263,8254,3248,8273,3224,8290,3143,8314,3102,8380,3061,8413,3027,8447,3016,8482,3022,8500,3037,8548,3160,8577,3197,8614,3216,8738,3239,8786,3291,8815,3299,8838,3297,8894,3252,8945,3238,9003,3252,9051,3296,9116,3301,9168,3272,9201,3222,9210,3163,9193,3087,9230,3013,9232,2959,9218,2926,9197,2905,9101,2873,9081,2859,9070,2838,9065,2785,9044,2755,8979,2727,8929,2661,8895,2648,8865,2647,8727,2685,8706,2697,8682,2751,8681,2841,8664,2872,8640,2891,8589,2905,8518,2864,8424,2878,8351,2853,8333,2855,8313,2867,8299,2887,8295,2940,8276,2971,8234,2992,8110,3106,8078,3121,8042,3125,8015,3113,7957,3053,7932,3037,7896,3031,7821,3045,7773,3023,7738,2967,7739,2890,7727,2850,7674,2794,7585,2674,7573,2634,7577,2592,7610,2558,7665,2534,7701,2533,7741,2545,7764,2564,7790,2604,7820,2622,7856,2624,7896,2611,7927,2575,7965,2482,7995,2463,8031,2422,8082,2407,8113,2388,8136,2361,8163,2307,8195,2281,8229,2268,8270,2263,8316,2276,8341,2293,8389,2346,8439,2366,8475,2365,8556,2347,8626,2364,8675,2343,8710,2338,8757,2347,8797,2383,8825,2394,8872,2390,8905,2377,8928,2357,8981,2277,8991,2243,8988,2213,8948,2147,8934,2089,8906,2043,8881,2017,8826,1981,8792,1925,8768,1906,8716,1900,8655,1923,8598,1905,8556,1907,8514,1929,8474,1973,8429,1988,8404,2005,8363,2013,8329,2036,8264,2032,8187,2064,8153,2105,8115,2123,8046,2180,8025,2278,7999,2311,7963,2331,7898,2329,7844,2293,7823,2257,7768,2098,7734,2065,7711,2061,7676,2067,7621,2129,7566,2151],[3341,1749,3338,1704,3318,1660],[10340,6630,10379,6650,10435,6662],[8800,6730,8800,6600],[2054,6533,2132,6501,2172,6475,2200,6445,2221,6394],[2054,6533,1932,6563,1775,6583,1628,6590,1456,6585,1300,6568,1175,6542,1068,6501,1013,6460,990,6429,979,6394,991,6319,1048,6224,1146,6111,1206,6067,1278,6037,1375,6020,1513,6011],[10756,6445,10829,6524,10866,6576,10872,6610,10850,6638,10804,6655,10725,6665,10435,6662],[2658,1465,2675,1432,2739,1389,2919,1352,3004,1358,3049,1378,3082,1404,3101,1438,3110,1480,3100,1513,3043,1546,2982,1606,2983,1640,3012,1681,3058,1707,3132,1715,3173,1701,3228,1640,3276,1639,3318,1660],[8793,4560,8791,4566],[8610,4726,8613,4720],[7950,5090,7950,5112],[1604,4770,1606,4765],[1480,4813,1477,4809],[5685,3273,5689,3269],[6504,3280,6503,3285],[5458,8725,5456,8731],[5627,9275,5625,9281],[7950,5112,7792,5117,7784,5130,7784,5200],[7950,5112,8108,5117,8116,5132,8108,5169],[8108,5169,7832,5179,7825,5214,7832,5229,7850,5234,8090,5234,8108,5239,8116,5254,8116,5276,8108,5287,8090,5292,7950,5292],[7950,5292,7810,5292,7792,5286,7784,5272,7784,5200],[8800,6600,9002,6600,9041,6591,9073,6568,9094,6534,9100,6495,9090,6456,9053,6415,9008,6400,8600,6400,8545,6416,8509,6458,8501,6489,8504,6529,8523,6564,8554,6589,8592,6600,8800,6600],[8791,4566,8613,4559,8560,4576,8532,4621,8536,4665,8558,4697,8613,4720],[8791,4566,8851,4596,8867,4628,8869,4655,8842,4699,8775,4723,8752,4743,8746,4761,8770,4800,8825,4815,8856,4844,8862,4874,8842,4905,8811,4919,8768,4922,8722,4916,8687,4901,8658,4852,8676,4796,8672,4749,8658,4734,8613,4720],[1606,4765,1678,4796,1705,4800,1756,4781,1777,4747,1779,4716,1768,4694,1714,4659,1665,4640,1651,4619,1652,4578,1696,4525,1699,4495,1688,4472,1652,4452,1607,4444,1341,4442,1269,4460,1233,4498,1222,4535,1252,4594,1306,4630,1317,4648,1316,4700,1290,4761,1300,4791,1334,4825,1377,4838,1435,4835,1477,4809],[1606,4765,1549,4765,1477,4809],[6503,3285,6466,3273,6442,3250,6410,3189,6391,3125,6370,3099,6305,3068,6223,3056,5803,3055,5687,3070,5633,3112,5617,3164,5635,3226,5689,3269],[6503,3285,6560,3302,6616,3347,6623,3383,6604,3428,6575,3444,6531,3448,6435,3422,6377,3429,6350,3444,6332,3492,6310,3519,6279,3540,6247,3547,6070,3496,5911,3509,5832,3491,5778,3448,5758,3351,5689,3269],[5456,8731,5370,8707,5263,8696,4635,8695,4578,8704,4513,8745,4495,8772,4486,8807,4487,8874,4534,8958,4528,9066,4572,9138,4600,9162,4635,9179,4730,9197,4837,9190,4891,9194,4981,9219,5018,9249,5054,9296,5082,9372,5105,9404,5170,9448,5242,9471,5493,9506,5586,9504,5645,9489,5701,9441,5714,9412,5715,9384,5706,9348,5686,9316,5625,9281],[5456,8731,5508,8765,5549,8825,5564,8885,5553,8951,5532,8990,5496,9022,5445,9051,5373,9069,5329,9100,5304,9136,5307,9184,5332,9225,5382,9251,5441,9264,5553,9264,5625,9281]],"town":[[3202,4511,3190,4681],[2780,5281,3212,5261],[3820,4739,3560,4771],[3700,5289,3212,5261],[5314,4822,5307,4829,5312,4837],[5314,4822,5323,4831,5312,4837],[6412,4950,6360,4950],[6412,4950,6480,4950],[5523,5059,5521,5016,5506,4978,5486,4951,5456,4936],[5523,5059,5503,5136,5482,5168,5456,5186],[6000,5059,6000,4950],[6000,5059,6000,5070],[5099,5479,5107,5473,5102,5463],[5099,5479,5091,5470,5102,5463],[11599,5210,11691,5211],[12480,5129,12479,5221],[3190,4681,3083,4703,3020,4741,2989,4811,2985,4911],[3190,4681,3280,4682,3390,4701],[3190,4681,3210,4751,3175,4806],[3390,4701,3498,4733,3560,4771],[3390,4701,3410,4636,3370,4586],[3560,4771,3609,4845,3630,4931],[3560,4771,3485,4796,3440,4836],[3630,4931,3614,5018,3570,5091],[3630,4931,3520,4921,3414,4891,3298,4935,3260,4941],[3630,4931,3700,4961,3730,5021],[3570,5091,3503,5135,3400,5166],[3570,5091,3490,5041,3460,4991],[3400,5166,3308,5171,3210,5156],[3400,5166,3244,5040,3239,5007,3260,4941],[3210,5156,3113,5124,3050,5081],[3210,5156,3212,5261],[3050,5081,3008,5010,2985,4911],[3050,5081,3110,5021,3155,5026],[2985,4911,3075,4876,3120,4871,3154,4884,3228,4931,3260,4941],[2985,4911,2920,4951,2880,5006],[3175,4806,3177,4819,3165,4821,3162,4808,3175,4806],[3440,4836,3440,4849,3427,4848,3427,4836,3440,4836],[3155,5026,3166,5019,3173,5030,3162,5037,3155,5026],[3460,4991,3448,4987,3451,4975,3464,4979,3460,4991],[3370,4586,3357,4585,3358,4572,3371,4573,3370,4586],[2880,5006,2882,5019,2870,5021,2867,5008,2880,5006],[3730,5021,3742,5025,3737,5037,3726,5033,3730,5021],[4956,4901,5056,4901],[4956,4901,4956,5001],[5056,4901,5156,4901],[5056,4901,5056,5001],[5156,4901,5256,4901],[5156,4901,5192,5001],[5256,4901,5306,4901],[5256,4901,5256,5001],[5306,4901,5356,4901],[5306,4901,5302,4865,5312,4837],[5356,4901,5456,4901],[5356,4901,5356,5001],[5456,4901,5456,4936],[4956,5001,5056,5001],[4956,5001,4956,5101],[5056,5001,5192,5001],[5056,5001,5056,5101],[5192,5001,5256,5001],[5192,5001,5186,5053,5156,5101],[5256,5001,5356,5001],[5256,5001,5256,5101],[5356,5001,5456,5001],[5356,5001,5356,5101],[5456,5001,5456,4936],[5456,5001,5456,5101],[4956,5101,5056,5101],[4956,5101,4956,5201],[5056,5101,5156,5101],[5056,5101,5056,5201],[5156,5101,5256,5101],[5156,5101,5156,5201],[5256,5101,5356,5101],[5256,5101,5256,5201],[5356,5101,5456,5101],[5356,5101,5356,5201],[5456,5101,5456,5186],[4956,5201,5056,5201],[4956,5201,4956,5251],[5056,5201,5156,5201],[5156,5201,5256,5201],[5156,5201,5156,5301],[5256,5201,5356,5201],[5256,5201,5256,5301],[5356,5201,5456,5201],[5456,5201,5456,5186],[5456,5201,5456,5401],[4956,5301,5056,5301],[4956,5301,4956,5251],[4956,5301,4956,5401],[5056,5301,5156,5301],[5056,5301,5056,5401],[5156,5301,5256,5301],[5156,5301,5156,5401],[5256,5301,5256,5401],[4956,5401,5056,5401],[5056,5401,5106,5401],[5106,5401,5156,5401],[5106,5401,5110,5437,5102,5463],[5156,5401,5256,5401],[5256,5401,5456,5401],[4956,5251,4920,5255,4892,5245],[4892,5245,4882,5249,4877,5239,4888,5235,4892,5245],[6000,4950,6120,4950],[6120,4950,6240,4950],[6120,4950,6120,5070],[6240,4950,6360,4950],[6240,4950,6240,5070],[6360,4950,6360,5070],[6480,4950,6600,4950],[6480,4950,6480,5070],[6600,4950,6600,5070],[6000,5070,6120,5070],[6000,5070,6000,5190],[6120,5070,6240,5070],[6120,5070,6120,5190],[6240,5070,6360,5070],[6240,5070,6240,5190],[6360,5070,6480,5070],[6360,5070,6360,5190],[6480,5070,6600,5070],[6480,5070,6480,5190],[6600,5070,6600,5190],[6000,5190,6120,5190],[6000,5190,6000,5310],[6120,5190,6240,5190],[6120,5190,6120,5310],[6240,5190,6360,5190],[6240,5190,6240,5310],[6360,5190,6480,5190],[6360,5190,6360,5310],[6480,5190,6600,5190],[6480,5190,6480,5310],[6600,5190,6600,5310],[6000,5310,6120,5310],[6000,5310,6000,5430],[6000,5310,6120,5430],[6120,5310,6240,5310],[6120,5310,6120,5430],[6240,5310,6360,5310],[6240,5310,6240,5430],[6360,5310,6480,5310],[6360,5310,6360,5430],[6480,5310,6600,5310],[6480,5310,6480,5430],[6600,5310,6600,5430],[6000,5430,6120,5430],[6000,5430,6000,5550],[6120,5430,6240,5430],[6120,5430,6120,5550],[6120,5430,6240,5550],[6240,5430,6360,5430],[6240,5430,6240,5550],[6360,5430,6480,5430],[6360,5430,6360,5550],[6480,5430,6600,5430],[6480,5430,6480,5550],[6600,5430,6600,5550],[6000,5550,6120,5550],[6120,5550,6240,5550],[6240,5550,6360,5550],[6360,5550,6480,5550],[6480,5550,6600,5550],[12479,5221,12464,5210,11691,5211],[12479,5221,12478,5421,12465,5430,12294,5435,12292,5621,12306,5630,12720,5631,12730,5645,12730,5800],[12730,5800,12727,5941,12706,5973,12671,5989,11599,5990,11547,5981,11507,5963,11475,5935,11450,5900,11434,5859,11430,5484,11444,5452,11472,5433,11600,5430],[11600,5430,11865,5430,11879,5420,11880,5325,11872,5312,11684,5305,11680,5225,11691,5211]]},"river":[4350,2300,4178,3775,4152,4062,4140,4310,4145,4666,4233,6352,4246,6844,4257,6990,4278,7117,4310,7231,4360,7360,4414,7468,4474,7557,4545,7637,4621,7701,4707,7754,4799,7792,4912,7823,5046,7846,5535,7892,6275,7978,6560,7996,6809,8000,7291,7977,7810,7919,8050,7873,8646,7726,9060,7666,9471,7635,9638,7636,9791,7649,10025,7696,10298,7788,10827,8003,11455,8293,11735,8396,12037,8484,12553,8613,13300,8780],"land":"data:image/jpeg;base64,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"};
+/* ---------- the home menu ---------- */
+// The opening screen (#title, 2026-12-29, "Big tiles", picked by the user from three designs): the Story on the left, your
+// story car driving at sunset in it, then the Test Track (with the open world as its first track), Multiplayer, the
+// Driving School and the Studio, and the options in a line. The tiles are plain buttons with their old ids, so each mode's
+// own file still listens to its button.
+//
+// The Story tile's picture is the title's own 3D scene (SHOWCASE; showcaseCam, 100, frames SHOW.car for the tile's shape):
+// homeFrame copies the middle of the game's canvas into the tile after each frame. The page over the canvas is solid.
+const HOME = {land: null, paths: null, w: 0, h: 0};
+// What the story has come to: its chapter, worked out by the story's own code with the save in place for a moment
+function homeChapter(D) {
+  const keep = CAREER; let n = -1;
+  try { CAREER = D; n = s3ChapterNow(); } catch (e) {} finally { CAREER = keep; }
+  return S3_CHAPTERS[n] ? `Chapter ${n + 1}: ${S3_CHAPTERS[n].title}` : n >= S3_CHAPTERS.length ? 'The County Cup is yours' : '';
+}
+// Fill in the page from the saves (each time the title opens, and after Settings)
+function homeRender() {
+  let D = null; try { D = JSON.parse(saveRead(S3_KEY)); } catch (e) {}
+  const on = !!(D && D.story3d && D.introSeen);
+  let car = on && Array.isArray(D.cars) && (D.cars.find(c => c.uid === D.current) || D.cars[0]);
+  if (!car || !rosterOf(car) || !CARS[rosterOf(car).body]) car = {id: 'atc110', year: 1981, rust: 0, parts: {}, paint: null};   // (Uncle Bill's three-wheeler)
+  const r = rosterOf(car);
+  $('hmCar').textContent = `${car.year || r.year} ${r.name}`;
+  $('hmLine').textContent = on ? homeChapter(D) : "Save Uncle Bill's garage";
+  $('hmStat').textContent = on ? `Day ${D.day || 1} · ${fmt$(D.money || 0)}` : '';
+  $('hmGo').textContent = on ? 'Continue story' : 'Start the story';
+  const n = loadProgress();
+  $('hmSchool').textContent = n >= LESSONS.length ? 'Every lesson passed' : n ? `${n} of ${LESSONS.length} lessons passed` : 'Learn to drive stick';
+  let opt = null; try { opt = cosmBuild(r.body, car.parts || {}); } catch (e) {}
+  SHOW.car = {b: r.body, paint: mixHex(paintOf(car), '#6b4226', (car.rust || 0) / 100 * 0.6), opt, E: gwExtent((opt && opt.topId) || r.body)};
+  if (!HOME.paths) homeArt();
+  homeSize();
+}
+// The pictures that never change: Multiplayer's two cars, and the county's roads as paths
+function homeArt() {
+  const car = (id, paint) => sideSvg(Object.assign({}, CARS[id], {paint}));
+  $('hmCars').innerHTML = car('supra4', '#b51f24') + car('pickup', '#1f4e8c');
+  if (typeof Path2D === 'undefined' || typeof Image === 'undefined') return;   // (the build's load run)
+  const P = HOME.paths = {}, line = (p, a) => { for (let i = 0; i < a.length; i += 2) i ? p.lineTo(a[i], a[i + 1]) : p.moveTo(a[0], a[1]); };
+  for (const k in HOME_COUNTY.r) { P[k] = new Path2D(); for (const a of HOME_COUNTY.r[k]) line(P[k], a); }
+  P.river = new Path2D(); line(P.river, HOME_COUNTY.river);
+  const im = new Image(); im.onload = () => { HOME.land = im; homeCounty(); }; im.src = HOME_COUNTY.land;
+}
+// Draw the county on a canvas: its middle at (x, y) in the world, across meters wide
+function homeMap(c, x, y, across, w, h, d) {
+  c.width = Math.round(w * d); c.height = Math.round(h * d);
+  const g = c.getContext('2d'), k = w / across, B = HOME_COUNTY.b, P = HOME.paths;
+  g.fillStyle = '#2f3a24'; g.fillRect(0, 0, c.width, c.height);
+  g.setTransform(d * k, 0, 0, d * k, d * (w / 2 - x * k), d * (h / 2 - y * k));
+  g.imageSmoothingQuality = 'high'; g.drawImage(HOME.land, B[0], B[1], B[2] - B[0], B[3] - B[1]);
+  g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.45; g.drawImage(HOME.land, B[0], B[1], B[2] - B[0], B[3] - B[1]);   // (the land is stored dark, for the big map)
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.lineCap = g.lineJoin = 'round';
+  const ln = (p, col, least) => { g.strokeStyle = col; g.lineWidth = least / k; g.stroke(p); }, s = Math.min(1, w / 300);
+  ln(P.river, '#4b84a8', 2.2 * s); ln(P.dirt, '#a98a5c', s);
+  if (w > 200) { ln(P.track, '#d8d0bd', 1.3); ln(P.town, '#b9b19d', 0.7); }
+  ln(P.link, '#cbbf98', 1.4 * s); ln(P.ring, '#f0a93a', 2.8 * s + 0.4);
+}
+function homeCounty() {
+  if (!HOME.land) return;
+  const c = $('hmCounty'), w = c.clientWidth, h = c.clientHeight;
+  if (w && h) homeMap(c, 6600, 5400, Math.max(8200, w * 17), w, h, Math.min(devicePixelRatio || 1, 2));
+  if (!HOME.icon) { HOME.icon = true; homeMap($('ttCounty'), 6100, 5500, 10500, 78, 50, 2); }   // the Test Track's Open World button
+}
+// The tiles' sizes, kept so that no frame has to ask the page for them
+function homeSize() {
+  if ($('title').hidden) return;
+  const c = $('hmLive'); HOME.w = c.clientWidth; HOME.h = c.clientHeight;
+  if (HOME.w && HOME.h) { SHOW.ar = HOME.h / HOME.w; SHOW.free = clamp(($('hmCar').offsetTop + $('hmCar').offsetParent.offsetTop) / HOME.h, 0.3, 1); }
+  homeCounty();
+}
+if (typeof ResizeObserver === 'function') new ResizeObserver(homeSize).observe($('modeStory')); else addEventListener('resize', homeSize);   // (the tile, not the window: a controller's line of buttons takes room too)
+// After each frame of the title's scene (300): its middle, in the tile's shape, into the Story tile
+function homeFrame() {
+  if (!HOME.w || !HOME.h) return;
+  const c = $('hmLive'), sw = Math.round(Math.min(cv.width, cv.height / SHOW.ar)), sh = Math.round(sw * SHOW.ar);
+  if (c.width !== sw || c.height !== sh) { c.width = sw; c.height = sh; }
+  c.getContext('2d').drawImage(cv, Math.round((cv.width - sw) / 2), Math.round((cv.height - sh) / 2), sw, sh, 0, 0, sw, sh);
+}
+// The arrow keys move between the tiles, from the Story (as a controller does: padNext, 297); Enter picks
+window.addEventListener('keydown', e => {
+  const v = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.code];
+  if (!v || $('title').hidden || e.metaKey || e.ctrlKey || e.altKey || padRoot() !== $('title')) return;
+  e.preventDefault();
+  const L = padItems($('title')), at = document.activeElement;
+  const to = L.includes(at) ? padNext(at, L, v[0], v[1]) : $('modeStory');
+  if (to) { to.focus({focusVisible: true}); to.scrollIntoView({block: 'nearest'}); }
+});
 /* ---------- race series: proper races against AI drivers ---------- */
 // Circuit races run on the circuit, forwards or reversed, from a standing start on a grid; drags are a quarter mile side
 // by side on the strip. Each series has an entry rule. The top three are paid, once a day per event.
@@ -55804,7 +55943,6 @@ function studioUseCar(id, m) {
 function studioShoot(P) {
   const prev = [TT_MAP, TT_RAIN, TT_SNOW, TT_TIME];
   TT_MAP = P.map; TT_RAIN = P.wx !== 'dry'; TT_SNOW = P.wx === 'snow'; TT_TIME = P.tod;
-  if (P.map === 'world') { OW = true; } else OW = false;
   studioUseCar(P.car, ttMods(P.car));
   [TT_MAP, TT_RAIN, TT_SNOW, TT_TIME] = prev;   // (the Test Track garage keeps its own choices)
   if (P.map === 'world') TT_MAP = 'world';
@@ -55822,7 +55960,7 @@ function studioReplay(record) {
   const g = STUDIO_G, m = Object.assign({}, g.mods || {});
   if (g.paint) m.paint = g.paint;
   const prev = [TT_MAP, TT_RAIN, TT_SNOW, TT_TIME];
-  TT_MAP = g.map; TT_RAIN = !!g.rain; TT_SNOW = !!g.snow; TT_TIME = g.tod || 'day'; OW = false;
+  TT_MAP = g.map; TT_RAIN = !!g.rain; TT_SNOW = !!g.snow; TT_TIME = g.tod || 'day';
   studioUseCar(g.car, m);
   [TT_MAP, TT_RAIN, TT_SNOW, TT_TIME] = prev;
   S.trailerKg = 0; S.hand = false;
@@ -58019,8 +58157,8 @@ sortGarage();
 cmBuild();   // the car map in front of it (398-car-map.js)
 cmRender();
 if (!DEV) {
-  $('modeTest').querySelector('span').textContent = 'Drive the cars you have unlocked in the career, with the parts you have bought for them. No clock, no penalties.';
-  $('garage').querySelector('h1').insertAdjacentHTML('afterend', '<p class="keys" style="color:var(--dim);font-size:12.5px;margin:-6px 0 12px">Cars and parts unlock as you buy them in the career. The pickup is always here.</p>');
+  $('modeTest').querySelector('b + span').textContent = 'The cars you have owned in the story, on any track';
+  $('garage').querySelector('h1').insertAdjacentHTML('afterend', '<p class="keys" style="color:var(--dim);font-size:12.5px;margin:-6px 0 12px">Cars and parts unlock as you buy them in the story. The pickup is always here.</p>');
 }
 for (const [id, car] of Object.entries(CARS)) {   // (a car inside a closed family has no card yet: it gets its specs when built)
   const ul = $('spec-' + id); if (ul) ul.innerHTML = car.specs.map(s => `<li>${kt(s)}</li>`).join('');

@@ -37,7 +37,7 @@ function engineDies() {
 function engineFinishedPrompt() {
   if (!S.dead || !$('title').hidden) return;
   S.finished = true; PAUSED = false;
-  const lbl = EVT !== null ? RX.ev.series.name : RACE !== null ? "Gino's Pizza" : LESSON !== null ? 'Driving School' : CAREER_CAR ? 'Career' : OW || TT_MAP === 'world' ? 'Open World' : 'Test Track';
+  const lbl = EVT !== null ? RX.ev.series.name : RACE !== null ? "Gino's Pizza" : LESSON !== null ? 'Driving School' : CAREER_CAR ? 'Career' : TT_MAP === 'world' ? 'Open World' : 'Test Track';
   $('overlay').querySelector('.lbl').textContent = lbl;
   const run = RACE !== null || EVT !== null;
   if (SM3.on && CAREER_CAR) showOverlay('Engine finished', '<p>The engine is done. A tow truck takes the car back to your storage unit.</p>', 'To your unit', () => s3Home('The tow truck dropped it off.'));

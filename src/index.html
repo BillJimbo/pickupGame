@@ -109,20 +109,31 @@
   </div>
 </div>
 
+<!-- The home menu (399-home-menu.js fills in your car, the pictures and the figures) -->
 <div id="title">
-  <div class="title-ui">
-    <div class="title-btns"><button type="button" id="modeDrive" class="fs-btn">Driving School</button><button type="button" id="studioBtn" class="fs-btn">Studio</button><button type="button" id="setBtn" class="fs-btn">Settings</button><button type="button" id="gfxBtn" class="fs-btn" title="Low is faster on slow computers: a lower resolution, a shorter view and simpler detail. Click to switch.">Graphics: Full</button><button type="button" id="fsBtn" class="fs-btn">Full screen (F)</button><button type="button" id="dlBtn" class="fs-btn" style="display:none">Download the game</button></div>
-    <input type="file" id="saveFile" accept=".json,application/json" hidden>
-    <div class="lbl">Pickup Trial</div>
-    <h1>Where to?</h1>
-    <div class="modes">
-      <button class="mode mode-story" id="modeStory" type="button"><b>Story <i>new</i></b><span>Win the County Cup and save Uncle Bill's garage. Start on his old three-wheeler, buy and build your own cars, and race the regulars all over the county, in first person.</span></button>
-      <button class="mode" id="modeCareer" type="button"><b>Career</b><span>Buy rusty old cars, fix them up at Bill's Shop and build them into racing machines.</span></button>
-      <button class="mode" id="modeTest" type="button"><b>Test Track</b><span>Pick a car and a map, and drive freely. No clock, no penalties.</span></button>
-      <button class="mode" id="modeWorld" type="button"><b>Open World</b><span>A whole county to drive: a town inside the Beltway, farms, mountains, fall woods, the red-rock canyon, raceways, a drift park and Midnight City, joined by country roads. Drive anywhere.</span></button>
-      <button class="mode" id="modeMulti" type="button"><b>Multiplayer</b><span>Race your friends online, or just drive around together. Host a room and share its code.</span></button>
-    </div>
-  </div>
+  <h1 class="hm-brand">Pickup Trial</h1>
+  <button type="button" id="modeStory" class="hm-t hm-story" data-pad-first>
+    <canvas class="hm-art" id="hmLive" aria-hidden="true"></canvas>
+    <span class="hm-tx"><b id="hmCar">1981 Honda ATC110</b><span id="hmLine">Save Uncle Bill's garage</span><span id="hmStat"></span><i id="hmGo">Start the story</i></span>
+  </button>
+  <button type="button" id="modeTest" class="hm-t hm-wide">
+    <canvas class="hm-art" id="hmCounty" aria-hidden="true"></canvas>
+    <span class="hm-tx"><b>Test Track</b><span>Any car, any track, or the whole county</span></span>
+  </button>
+  <button type="button" id="modeMulti" class="hm-t hm-wide">
+    <span class="hm-art hm-cars" id="hmCars" aria-hidden="true"></span>
+    <span class="hm-tx"><b>Multiplayer</b><span>Race or cruise with friends</span></span>
+  </button>
+  <button type="button" id="modeDrive" class="hm-t">
+    <svg class="hm-art hm-pic" viewBox="-40 14 200 88" fill="none" aria-hidden="true"><path d="M25 30V90M60 30V90M25 60H60M60 60L95 90" stroke="#6a5c46" stroke-width="7" stroke-linecap="round"/><g fill="#d8d0bd" font-size="12" font-weight="700" font-family="Barlow Condensed,Impact,sans-serif"><text x="38" y="34">1</text><text x="37" y="94">2</text><text x="72" y="34">3</text><text x="72" y="94">4</text><text x="107" y="94">R</text></g><circle cx="25" cy="30" r="8" fill="#f0a93a"/></svg>
+    <span class="hm-tx"><b>Driving School</b><span id="hmSchool">Learn to drive stick</span></span>
+  </button>
+  <button type="button" id="studioBtn" class="hm-t">
+    <svg class="hm-art hm-pic" viewBox="0 4 200 102" fill="none" stroke="#d8d0bd" stroke-width="2.4" aria-hidden="true"><path d="M30 34V18H54M146 18H170V34M170 76V92H146M54 92H30V76"/><circle cx="100" cy="55" r="19"/><circle cx="100" cy="55" r="9" stroke="#f0a93a"/><circle cx="156" cy="30" r="3.4" fill="#e2552f" stroke="none"/></svg>
+    <span class="hm-tx"><b>Studio</b><span>Photos and replay videos</span></span>
+  </button>
+  <nav class="hm-sys" aria-label="Options"><button type="button" id="setBtn">Settings</button><button type="button" id="gfxBtn" title="Low is faster on slow computers: a lower resolution, a shorter view and simpler detail. Click to switch.">Graphics: Full</button><button type="button" id="fsBtn">Full screen (F)</button><button type="button" id="dlBtn" style="display:none">Download the game</button></nav>
+  <input type="file" id="saveFile" accept=".json,application/json" hidden>
 </div>
 <div id="intro" hidden><canvas id="introCv"></canvas></div>
 <div id="career" hidden>
@@ -169,6 +180,7 @@
     <div class="tt-steps">
     <section class="tt-step" id="ttTrackStep"><h3 class="tt-h"><b>1</b>Track</h3>
     <div class="mapPick" id="mapPick" role="group" aria-label="Track">
+      <button type="button" data-map="world" class="tt-world"><canvas id="ttCounty" width="156" height="100" aria-hidden="true"></canvas><span>Open World</span></button>
       <button type="button" data-map="circuit" class="on">Circuit</button>
       <button type="button" data-map="short">Club circuit</button>
       <button type="button" data-map="plot">Parking lot</button>
@@ -196,7 +208,6 @@
       <button type="button" data-map="frost">Frostbite Ridge</button>
       <button type="button" data-map="dunes">Sidewinder Dunes</button>
       <button type="button" data-map="bayou">Blackwater Bayou</button>
-      <button type="button" data-map="world">Open World</button>
     </div>
     <p class="tt-hint" id="mapHint"></p>
     </section>

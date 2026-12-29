@@ -1098,8 +1098,8 @@ sortGarage();
 cmBuild();   // the car map in front of it (398-car-map.js)
 cmRender();
 if (!DEV) {
-  $('modeTest').querySelector('span').textContent = 'Drive the cars you have unlocked in the career, with the parts you have bought for them. No clock, no penalties.';
-  $('garage').querySelector('h1').insertAdjacentHTML('afterend', '<p class="keys" style="color:var(--dim);font-size:12.5px;margin:-6px 0 12px">Cars and parts unlock as you buy them in the career. The pickup is always here.</p>');
+  $('modeTest').querySelector('b + span').textContent = 'The cars you have owned in the story, on any track';
+  $('garage').querySelector('h1').insertAdjacentHTML('afterend', '<p class="keys" style="color:var(--dim);font-size:12.5px;margin:-6px 0 12px">Cars and parts unlock as you buy them in the story. The pickup is always here.</p>');
 }
 for (const [id, car] of Object.entries(CARS)) {   // (a car inside a closed family has no card yet: it gets its specs when built)
   const ul = $('spec-' + id); if (ul) ul.innerHTML = car.specs.map(s => `<li>${kt(s)}</li>`).join('');
