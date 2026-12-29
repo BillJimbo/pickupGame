@@ -57,10 +57,10 @@ const s3Who = (key, body, paint, skill = 0) => ({key, body, name: S3_CAST[key].n
 // ---- The ladder
 const S3_CHAPTERS = [
   {title: 'Three Wheels', trophy: 's3t3', name: 'Three-Wheeler Cup', cls: 'trike', text: "Bill's old ATC and the Fairground's dirt course."},
-  {title: 'Four Wheels', trophy: 'rk3', name: 'Rookie Cup', cls: 'rookie', text: 'Buy a car making 150 hp or less, learn to work on it, and win at the Motorsport Park.'},
+  {title: 'Four Wheels', trophy: 'rk3', name: 'Rookie Cup', cls: 'rookie', text: 'Buy a car making 150 hp or less, learn to work on it, and win at Loon Lake Raceway.'},
   {title: 'Loose Ground', trophy: 'ds3', name: 'Fall Colors Rally', cls: 'dirt', text: 'Gravel, hills and trees. Anything up to 300 hp; four driven wheels help.'},
   {title: 'The Hill', trophy: 'hl3', name: 'Cedar Hillclimb', cls: 'sport', text: 'The race Bill lost in 1978. Up to 400 hp.'},
-  {title: 'The County Cup', trophy: 'cup3', name: 'County Cup', cls: 'open', text: "Three rounds, points in each, and Bill's garage for the winner."}
+  {title: 'The County Cup', trophy: 'cup3', name: 'County Cup', cls: 'open', text: "Four rounds, points in each, and Bill's garage for the winner."}
 ];
 // need: the race that opens it (a podium there; needWin: a win). purse: the win; half for second, 30% for third.
 const S3_RACES = [
@@ -69,19 +69,21 @@ const S3_RACES = [
   {id: 's3t3', ch: 0, name: 'Three-Wheeler Cup', map: 'dirt', laps: 4, fee: 120, prize: 1200, cls: 'trike', pool: 'atc', skill: 0.77, need: 's3t2', cast: [s3Who('dex', 'atc110')], blurb: 'Four laps against the quickest locals. Win it and you have a trophy.'},
   {id: 'rk1', ch: 1, name: 'Club Sprint', map: 'short', laps: 3, fee: 60, prize: 600, cls: 'rookie', skill: 0.68, need: 's3t3', needWin: true, cast: [s3Who('june', 'miata90')], blurb: 'Three laps of the Motorsport Park in ordinary cars, driven like they were not.'},
   {id: 'rk2', ch: 1, name: 'Mall Lot Dash', map: 'plot', laps: 2, fee: 80, prize: 800, cls: 'rookie', skill: 0.65, need: 'rk1', cast: [s3Who('hank', 'caprice85'), s3Who('june', 'miata90')], blurb: 'Two laps between the painted lines of the mall parking lot. Leave the lines and it costs you time.'},
-  {id: 'rk3', ch: 1, name: 'Rookie Cup', map: 'short', laps: 5, fee: 150, prize: 2200, cls: 'rookie', skill: 0.77, need: 'rk2', cast: [s3Who('dex', 's13'), s3Who('june', 'miata90')], blurb: 'Five laps for the second trophy. Dex has something his dad took in on trade.'},
+  {id: 'rk3', ch: 1, name: 'Rookie Cup', map: 'lakeside', laps: 3, fee: 150, prize: 2200, cls: 'rookie', skill: 0.77, need: 'rk2', cast: [s3Who('dex', 's13'), s3Who('june', 'miata90')], blurb: 'Three laps of Loon Lake, short and twisty, for the second trophy. Mind the lake. Dex has something his dad took in on trade.'},
   {id: 'ds1', ch: 2, name: 'Fairground Feature', map: 'dirt', laps: 4, fee: 120, prize: 1000, cls: 'dirt', skill: 0.72, need: 'rk3', needWin: true, cast: [s3Who('rosa', 'alltrac91')], blurb: 'The Fairground again, with four wheels and a lot more of everything.'},
   {id: 'ds2', ch: 2, name: 'Foothill Rally', map: 'rally', laps: 2, fee: 150, prize: 1400, cls: 'dirt', skill: 0.76, need: 'ds1', cast: [s3Who('rosa', 'wrx99')], blurb: 'Two laps of narrow gravel over the western foothills.'},
   {id: 'ds3', ch: 2, name: 'Fall Colors Rally', map: 'forest', laps: 2, fee: 250, prize: 3000, cls: 'dirt', skill: 0.79, need: 'ds2', cast: [s3Who('rosa', 'wrx99'), s3Who('dex', 'wrx16')], blurb: 'Two laps of the forest stage, with the whole county lining the road. The third trophy.'},
   {id: 'hl1', ch: 3, name: 'Farm Road Classic', map: 'circuit', laps: 3, fee: 200, prize: 2000, cls: 'sport', skill: 0.76, need: 'ds3', needWin: true, cast: [s3Who('lyle', 'z3290')], blurb: 'Three laps of the country road circuit, between the fences.'},
   {id: 'hl2', ch: 3, name: 'Runway Rumble', map: 'airfield', laps: 3, fee: 250, prize: 2500, cls: 'sport', skill: 0.79, need: 'hl1', cast: [s3Who('lyle', 'z3290'), s3Who('hank', 'caprice94')], blurb: 'Three laps of the airfield, half of it flat out down a runway.'},
   {id: 'hl3', ch: 3, name: 'Cedar Hillclimb', map: 'pass', laps: 2, fee: 400, prize: 4500, cls: 'sport', skill: 0.82, need: 'hl2', cast: [s3Who('dex', 'vette5'), s3Who('lyle', 'z3290')], blurb: 'Two laps over the mountain. Bill came second here in 1978. The fourth trophy.'},
-  ...[['cup1', 'County Cup, round 1', 'oval', 6, 'Six laps of the Cedar Speedway, flat out on the banking.'], ['cup2', 'County Cup, round 2', 'circuit', 4, 'Four laps of the farm roads.'],
-    ['cup3', 'County Cup, round 3', 'pass', 3, 'Three laps over the mountain. The last race of the season.']].map(([id, name, map, laps, blurb], i) =>
+  ...[['cup1', 'County Cup, round 1', 'oval', 6, 'Six laps of the Cedar Speedway, flat out on the banking.'], ['cup2', 'County Cup, round 2', 'kestrel', 3, 'Three laps of Kestrel Ridge, up over the hill and down the back of it.'],
+    ['cupm', 'County Cup, round 3', 'mesa', 3, 'Three laps of Red Mesa, wide, fast and a long way from anywhere.'], ['cup3', 'County Cup, round 4', 'pass', 3, 'Three laps over the mountain. The last race of the season.']].map(([id, name, map, laps, blurb], i) =>
     ({id, ch: 4, name, map, laps, fee: 0, prize: 3000, cls: 'open', skill: 0.84, need: 'hl3', needWin: true, cup: i + 1, blurb,
       cast: [s3Who('dex', 'mustang24', null, 0.03), s3Who('rosa', 'grcorolla23'), s3Who('june', 'fd93'), s3Who('lyle', 'supra4'), s3Who('hank', 'g8gxp', '#1b2436')]})),
-  // on the side: the drags, as often as you like
+  // on the side: the drags, as often as you like; a run through the big city; and a rally stage on the road nobody can pass on
   {id: 'dr1', side: true, name: 'Friday Night Drags', map: 'strip', laps: 1, fee: 40, prize: 300, cls: 'open', skill: 0.8, pool: 'near', need: 's3t3', needWin: true, blurb: 'A quarter mile against somebody about as quick as you. They call it Friday Night whatever day it is.'},
+  {id: 'ng1', side: true, name: 'Midnight City Run', map: 'night', laps: 1, fee: 250, prize: 2600, cls: 'open', skill: 0.8, need: 'hl1', cast: [s3Who('dex', 'vette5'), s3Who('june', 'fd93')], blurb: 'One lap of the big city, with the traffic still in it. The buses do not know there is a race on.'},
+  {id: 'on1', side: true, stage: true, name: 'Old Notch Stage', map: 'notch', laps: 1, fee: 180, prize: 2200, cls: 'sport', skill: 0.78, need: 'ds3', cast: [s3Who('rosa', 'wrx99'), s3Who('lyle', 'z3290')], blurb: 'Five miles of back road through the fall woods, start to finish. It is too narrow to pass on, so the cars leave one at a time and the clock does the racing.'},
   // duels: one on one, their car against your stake
   {id: 'du_june', duel: 'june', name: 'June, one on one', map: 'short', laps: 3, fee: 500, cls: 'open', skill: 0.84, need: 'rk3', needWin: true, cast: [s3Who('june', 'miata90')], blurb: '"Three laps. If you win you can have the Miata, I\'ve been meaning to get something with a back seat."'},
   {id: 'du_hank', duel: 'hank', name: 'Hank at the strip', map: 'strip', laps: 1, fee: 700, cls: 'open', skill: 0.93, need: 'ds1', cast: [s3Who('hank', 'caprice94')], blurb: '"Quarter mile. My cruiser against whatever that is. Loser walks home."'},
@@ -91,7 +93,7 @@ const S3_RACES = [
 ].map(s3MakeRace);
 // (a function, so the two-wheel races can use it: 409-twowheels.js)
 function s3MakeRace(e) {
-  return Object.assign(e, {s3: true, cast: e.cast || [], venue: e.map.replace(/R$/, ''), series: {id: 'season', bikes: e.cls === 'trail' || e.cls === 'moto', name: e.duel ? 'Pink slips' : e.ladder || e.mx ? e.ladder || 'Two wheels' : e.side ? 'The drags' : S3_CHAPTERS[e.ch].title, rule: S3_CLASS[e.cls].rule, skill: e.skill,
+  return Object.assign(e, {s3: true, cast: e.cast || [], venue: e.map.replace(/R$/, ''), series: {id: 'season', bikes: e.cls === 'trail' || e.cls === 'moto', name: e.duel ? 'Pink slips' : e.ladder || e.mx ? e.ladder || 'Two wheels' : e.side ? e.map === 'strip' ? 'The drags' : 'On the side' : S3_CHAPTERS[e.ch].title, rule: S3_CLASS[e.cls].rule, skill: e.skill,
     pool: S3_POOL[e.pool || e.cls], cast: e.cast || [], field: e.duel ? 1 : 5, events: []}});
 }
 const s3RaceById = id => S3_RACES.find(e => e.id === id);
@@ -122,10 +124,13 @@ const s3DuelRow = e => ROSTER.find(r => r.body === e.cast[0].body);
 const S3_VENUES = {
   dirt: {name: 'the Fairground', col: '#c6262e'}, short: {name: 'the Motorsport Park', col: '#2a5aa8'}, plot: {name: 'the Mall parking lot', col: '#d8862a'},
   rally: {name: 'the Rally stage', col: '#7a4a2a'}, forest: {name: 'the Forest stage', col: '#b8561e'}, circuit: {name: 'the Country road circuit', col: '#2f7a3a'},
-  airfield: {name: 'the Airfield', col: '#3a4a5a'}, pass: {name: 'the Mountain pass', col: '#4a6aa0'}, oval: {name: 'the Cedar Speedway', col: '#1c1c20'}, strip: {name: 'the Drag strip', col: '#8a1f6a'}
+  airfield: {name: 'the Airfield', col: '#3a4a5a'}, pass: {name: 'the Mountain pass', col: '#4a6aa0'}, oval: {name: 'the Cedar Speedway', col: '#1c1c20'}, strip: {name: 'the Drag strip', col: '#8a1f6a'},
+  lakeside: {name: 'Loon Lake Raceway', col: '#1f6a7a', cars: true}, kestrel: {name: 'Kestrel Ridge Raceway', col: '#5a3a8a', cars: true, gap: 0.5}, mesa: {name: 'Red Mesa Raceway', col: '#b0402a', cars: true, gap: 0.5},
+  night: {name: 'Midnight City', col: '#3a2a6a', gap: 0.37}, notch: {name: 'Old Notch Road', col: '#a8641e', u: 730, side: -1, cars: true}
 };
 const s3VenueName = k => S3_VENUES[k].name.replace(/^the /, '');
-// A venue's sign-in: 25 m before the start line, the tent beside the track; spawn: where you come back out
+// A venue's sign-in: 25 m before the start line, the tent beside the track (gap: how far its front stands from the road's
+// edge, 2.5 m unless the venue says; where a wall runs close by it just fits in front); spawn: where you come back out
 function s3Venue(k) {
   if (!WORLD || !WORLD.regions || !S3_VENUES[k]) return null;
   const all = WORLD.venues || (WORLD.venues = {});
@@ -133,10 +138,11 @@ function s3Venue(k) {
   const R = WORLD.regions.find(q => q.kind === k);
   if (!R) return (all[k] = null);
   return (all[k] = withRegion(R, () => {
-    const strip = k === 'strip', side = S3_VENUES[k].side || 1, rw = CFG.RW;
+    const strip = k === 'strip', side = S3_VENUES[k].side || 1, rw = CFG.RW, at = S3_VENUES[k].u || ROUTE_LEN - 25;
     // (the strip is one straight along x with its start line at 0; everything else is a loop starting at its first point)
-    const a = strip ? {x: -16, y: 0, dx: 1, dy: 0} : roadside(ROUTE_LEN - 25, 0), b = strip ? {x: -34, y: 2.2, dx: 1, dy: 0} : roadside(ROUTE_LEN - 55, 1.6);
-    return {k, R, side, x: a.x + R.ox, y: a.y + R.oy, hx: a.dx, hy: a.dy, rw, col: S3_VENUES[k].col, gate: strip ? 16 : 25,
+    // (Old Notch Road runs from one end to the other along a hillside, so its tent is at the first level ground: u)
+    const a = strip ? {x: -16, y: 0, dx: 1, dy: 0} : roadside(at, 0), b = strip ? {x: -34, y: 2.2, dx: 1, dy: 0} : roadside(at - 30, 1.6);
+    return {k, R, side, gap: S3_VENUES[k].gap || 2.5, x: a.x + R.ox, y: a.y + R.oy, hx: a.dx, hy: a.dy, rw, col: S3_VENUES[k].col, gate: strip ? 16 : 25,
       cp: {x: a.x + R.ox, y: a.y + R.oy, hx: a.dx, hy: a.dy}, spawn: {x: b.x + R.ox, y: b.y + R.oy, h: Math.atan2(b.dy, b.dx)}};
   }));
 }
@@ -146,19 +152,19 @@ function s3AtVenue() {
   for (const k in S3_VENUES) { const F = s3Venue(k); if (F && Math.abs(S.x - F.x) < 12 && Math.abs(S.y - F.y) < 12 && Math.hypot(S.x - F.x, S.y - F.y) < 9 + F.rw * 0.4) return F; }
   return null;
 }
-// Kept clear of trees: the tent's ground and the way to it
+// Kept clear of trees and rocks: the tent's ground and the way to it, and where the rivals park (cars)
 function s3VenueNear(x, y, m) {
   for (const k in S3_VENUES) {
     const F = s3Venue(k); if (!F) continue;
     const dx = x - F.x, dy = y - F.y; if (dx * dx + dy * dy > 1600) continue;
     const u = dx * F.hx + dy * F.hy, v = (-dx * F.hy + dy * F.hx) * F.side;
-    if (Math.abs(u) < 5 + m && v > -m && v < F.rw + 8 + m) return true;
+    if (u < 5 + m && u > -(S3_VENUES[k].cars ? 16 : 5) - m && v > -m && v < F.rw + 8 + m) return true;
   }
   return false;
 }
 // The tent: a canopy on four poles with the venue's color on its valance, a table and a board, and flags at the start line
 function s3DrawVenue(F) {
-  const cp = F.cp, sd = F.side, v = F.rw + 2.5, L = tint(F.col, 0.25);
+  const cp = F.cp, sd = F.side, v = F.rw + F.gap, L = tint(F.col, 0.25);
   const box = (u0, u1, v0, v1, z0, z1, side, top) => sd > 0 ? drawBox(cp, u0, u1, v0, v1, z0, z1, side, top || side, side) : drawBox(cp, u0, u1, -v1, -v0, z0, z1, side, top || side, side);
   for (const [u, w] of [[-2, v], [2, v], [-2, v + 3.5], [2, v + 3.5]]) box(u - 0.04, u + 0.04, w - 0.04, w + 0.04, 0, 2.4, '#c9ccd0');
   box(-2.2, 2.2, v - 0.2, v + 3.7, 2.4, 2.55, '#f2f2ee', '#f6f6f2');
@@ -187,14 +193,14 @@ function s3VenuePeople(F) {
   const G = s3Goal(), m = [s3MxNext(), s3TrNext()].find(q => q && q.venue === F.k), e = G && G.race && G.race.venue === F.k ? G.race : m || null, key = e ? e.id : '-';
   if (F.key === key) return F.people;
   F.key = key; F.people = []; F.cars = [];
-  const at = (u, v) => [F.x + F.hx * u - F.hy * v * F.side, F.y + F.hy * u + F.hx * v * F.side], v0 = F.rw + 2.5, base = Math.atan2(F.hy, F.hx);
+  const at = (u, v) => [F.x + F.hx * u - F.hy * v * F.side, F.y + F.hy * u + F.hx * v * F.side], v0 = F.rw + F.gap, base = Math.atan2(F.hy, F.hx);
   const add = (u, v, turn, o) => { const [x, y] = at(u, v); F.people.push(Object.assign({x, y, h: base + turn * F.side, ph: 0, stop: 1, tall: 1.75, cheer: 0, shirt: '#c6262e', pants: '#2a3550', skin: '#d9a88a', hair: '#5a4030', hat: null}, o)); };
   if (F.k !== 'dirt') add(0, v0 + 2.4, -Math.PI / 2, {shirt: F.col, hat: '#e8c21e'});   // (the Fairground's crowd has its own official)
   const looks = {dex: {shirt: '#1a1a1c', hair: '#efe0a0'}, june: {shirt: '#2f6b4a', hair: '#1c1a1a', tall: 1.62}, hank: {shirt: '#8a7a56', hat: '#5a4a30', tall: 1.85}, rosa: {shirt: '#1f4fa3', hat: '#d8b62a', skin: '#b98560', tall: 1.66}, lyle: {shirt: '#7a2a30', hair: '#dcd8d0', tall: 1.8}};
   // (their cars behind the tent, off the track; not at the strip or the speedway, where there is no room)
   if (e) e.cast.slice(0, 2).forEach((w, i) => {
     if (!isBike(w.body)) add(-6.5 - i * 6, v0 + 0.6, -Math.PI / 2 + 0.3 * (i ? 1 : -1), looks[w.key] || S3_CAST[w.key].look);
-    if (isBike(w.body) || S3_VENUES[F.k].cars || ['short', 'plot', 'dirt', 'airfield', 'circuit'].includes(F.k)) { const [x, y] = at(-7.5 - i * 6, v0 + (isBike(w.body) ? 0.8 : 3.6)); F.cars.push({x, y, h: base, body: w.body, paint: w.paint}); }
+    if (isBike(w.body) || S3_VENUES[F.k].cars || ['short', 'plot', 'dirt', 'airfield', 'circuit'].includes(F.k)) { const [x, y] = at(-7.5 - i * 6, isBike(w.body) ? v0 + 0.8 : F.rw + 6.1); F.cars.push({x, y, h: base, body: w.body, paint: w.paint}); }
   });
   return F.people;
 }
@@ -267,7 +273,7 @@ function s3PrizeText(e) {
   return e.map === 'strip' || e.drift ? `${fmt$(p)} for the win` : `Prize ${fmt$(p)} / ${fmt$(Math.round(p * 0.5))} / ${fmt$(Math.round(p * 0.3))}${s3Repeat(e) && !e.side ? ' (half: you have won it before)' : ''}`;
 }
 const s3DuelCash = e => Math.round(s3DuelRow(e).price * 0.7 / 100) * 100;
-const s3LapText = e => e.drift ? 'a run each way' : e.map === 'strip' ? 'a quarter mile' : `${e.laps} ${e.laps === 1 ? 'lap' : 'laps'}`;
+const s3LapText = e => e.drift ? 'a run each way' : e.stage ? 'start to finish' : e.map === 'strip' ? 'a quarter mile' : `${e.laps} ${e.laps === 1 ? 'lap' : 'laps'}`;
 const s3CastText = e => e.cast.length ? `With ${e.cast.map(w => `<b>${w.name}</b>${s3Versus(w.key)}`).join(', ')}.` : '';
 const s3Versus = k => { const v = (CAREER.rivals || {})[k]; return v ? ` (you ${v.beat || 0}, them ${v.lost || 0})` : ''; };
 function s3RaceCard(e, foot) {
@@ -312,8 +318,9 @@ const s3Pick = a => a[Math.floor(Math.random() * a.length)];
 function s3Briefing(ev, ais) {
   const talk = ais.filter(a => a.cast).slice(0, 3).map(a => `<p style="margin:4px 0"><b>${a.name}</b>: <i>"${s3Pick(S3_CAST[a.cast].pre)}"</i></p>`).join('');
   const rest = ais.filter(a => !a.cast), strip = ev.map === 'strip';
+  if (ev.stage) return s3StageBriefing(ev);
   const cup = ev.cup ? `<p>${s3CupTable()}</p>` : '';
-  return `${fuelWarn(RX.target)}<p>${s3VenueName(ev.venue)}, ${s3LapText(ev)}. ${ais.length === 1 ? `Just you and ${ais[0].name}, in ${ais[0].cast ? 'their' : 'a'} ${ais[0].r.year} ${ais[0].r.name}.` : 'You start at the back of the grid.'}</p>
+  return `${fuelWarn(RX.target)}<p>${s3VenueName(ev.venue)}, ${s3LapText(ev)}. ${ais.length === 1 ? `Just you and ${ais[0].name}, in ${ais[0].cast ? 'their' : 'a'} ${ais[0].r.year} ${ais[0].r.name}.` : 'You start at the back of the grid.'}${ev.map === 'night' ? ' <b>The traffic is real and it is not paying attention.</b>' : ''}</p>
     ${talk}${ais.length > 1 ? `<p><b>The field:</b> ${ais.map(a => `${a.name} (${a.r.year} ${a.r.name})`).join(', ')}.</p>` : ''}${cup}
     <p>${s3PrizeText(ev)}.${strip || ais.length < 2 ? '' : ` A clean race, with no contact, adds ${fmt$(s3Bonus(ev, 0.2))}; leading at the end of lap one adds ${fmt$(s3Bonus(ev, 0.1))}.`}</p>
     <p class="keys">The engine's running: clutch in, first gear, and go on green. Moving early costs 3 seconds. Esc or Backspace pauses.</p>`;
@@ -340,6 +347,7 @@ function s3FinishRace() {
   S.nos = false; S.finished = true; RX.done = RX.t + RX.jump + (RX.pen || 0); bigMsg('');
   const ev = RX.ev, target = RX.target, strip = RX.kind === 'strip';
   const rows = RX.ais.map(ai => ({name: `${ai.name} (${ai.r.name})`, cast: ai.cast, ai, t: ai.fin !== null ? ai.fin : RX.t + (target - ai.u) / Math.max(ai.v, 8), me: false}))
+    .concat((RX.stage || []).map(q => ({name: `${q.name} (${q.r.name})`, cast: q.cast, ai: q, t: q.fin, me: false})))   // (a rally stage: their times, 409-old-notch.js)
     .concat([{name: 'You (' + carTitle(CAREER_CAR) + ')', t: RX.done, me: true}]).sort((a, b) => a.t - b.t);
   const pos = rows.findIndex(r => r.me) + 1, wasOpen = S3_RACES.filter(s3RaceOpen), purse = s3Purse(ev);
   CAREER.events = CAREER.events || {};
@@ -395,15 +403,16 @@ function s3RaceQuit(dest) {
   log(e && e.cup ? 'You retired. The round can be started over.' : 'You retired. The entry fee is spent.', 'bad');
 }
 
-// ---- The County Cup: three rounds, 10-7-5-3-2-1. The champion has the most points after the third (level on points,
+// ---- The County Cup: four rounds, 10-7-5-3-2-1. The champion has the most points after the last (level on points,
 // whoever finished the last round ahead). Lose and it starts again from round one.
+const S3_CUP_N = S3_RACES.filter(e => e.cup).length;
 const s3CupRows = () => { const c = s3Cup(); return ['me', 'dex', 'rosa', 'june', 'lyle', 'hank'].map(k => ({k, name: k === 'me' ? 'You' : S3_CAST[k].name, p: c.pts[k] || 0})).sort((a, b) => b.p - a.p); };
-const s3CupTable = () => { const c = s3Cup(); return `<b>County Cup, round ${Math.min(3, c.round)} of 3.</b> ` + (c.round > 1 ? 'Points: ' + s3CupRows().map(r => `${r.name} ${r.p}`).join(', ') + '.' : '10 points for a win, then 7, 5, 3, 2 and 1. Most points after three rounds takes the Cup.'); };
+const s3CupTable = () => { const c = s3Cup(); return `<b>County Cup, round ${Math.min(S3_CUP_N, c.round)} of ${S3_CUP_N}.</b> ` + (c.round > 1 ? 'Points: ' + s3CupRows().map(r => `${r.name} ${r.p}`).join(', ') + '.' : '10 points for a win, then 7, 5, 3, 2 and 1. Most points after four rounds takes the Cup.'); };
 function s3CupScore(ev, rows) {
   const c = s3Cup();
   rows.forEach((r, i) => { const k = r.me ? 'me' : r.cast; if (k) c.pts[k] = (c.pts[k] || 0) + (S3_POINTS[i] || 0); });
   const T = s3CupRows(), table = `<p><b>County Cup, after round ${ev.cup}:</b> ${T.map(r => `${r.k === 'me' ? '<b style="color:var(--accent)">You</b>' : r.name} ${r.p}`).join(', ')}.</p>`;
-  if (ev.cup < 3) { c.round = ev.cup + 1; const n = S3_RACES.find(q => q.cup === c.round); return table + `<p>Round ${c.round} is at ${S3_VENUES[n.venue].name}.</p>`; }
+  if (ev.cup < S3_CUP_N) { c.round = ev.cup + 1; const n = S3_RACES.find(q => q.cup === c.round); return table + `<p>Round ${c.round} is at ${S3_VENUES[n.venue].name}.</p>`; }
   const top = T[0].p, me = c.pts.me || 0, order = rows.map(r => r.me ? 'me' : r.cast), champ = T.filter(r => r.p === top).sort((a, b) => order.indexOf(a.k) - order.indexOf(b.k))[0].k;
   if (champ === 'me') { CAREER.cupWon = true; CAREER.money += 15000; return table + `<p style="color:var(--ok)"><b>You win the County Cup, by ${me - (T.find(r => r.k !== 'me').p)} ${me - T.find(r => r.k !== 'me').p === 1 ? 'point' : 'points'}.</b> The Cup pays ${fmt$(15000)}.</p>`; }
   c.round = 1; c.pts = {}; c.tries = (c.tries || 0) + 1;
@@ -457,7 +466,7 @@ const s3Card = (scene, text) => ({scene, who: '', text});
 const S3_BEATS = [
   {id: 'dex', title: 'Dex', due: () => s3Run('s3t1'), steps: [
     s3Line('dex', 'Dex', 'That thing is older than I am.'), s3Line('dex', 'You', 'It finished.'),
-    s3Line('dex', 'Dex', "I'm Dex. My dad owns County Motors. And the County Cup. Three rounds, every fast car around here, invitation only."),
+    s3Line('dex', 'Dex', "I'm Dex. My dad owns County Motors. And the County Cup. Four rounds, every fast car around here, invitation only."),
     s3Line('dex', 'You', 'How do you get invited?'), s3Line('dex', 'Dex', "Four trophies. You've got zero. See you Saturday, three wheels.")]},
   {id: 'vic', title: 'The bet', due: () => s3Won('s3t3'), steps: [
     s3Line('s3vic', 'Vic', "Nice little place, Bill. Shame about the lease. It's up when the season ends, and I'm putting in a car wash."),
@@ -488,10 +497,10 @@ const S3_BEATS = [
   {id: 'hill', title: 'Forty-eight years', due: () => s3Won('hl3'), steps: [
     s3Line('s3shelf', 'Bill', "I've looked at that second-place cup every morning since I was your age."),
     s3Line('s3shelf2', 'Bill', 'Put yours in front of it.'),
-    s3Line('s3vic', 'Vic', "Four trophies. Fine. Here's your invitation. Three rounds. My boy has a brand-new Mustang and your uncle has a car older than disco."),
+    s3Line('s3vic', 'Vic', "Four trophies. Fine. Here's your invitation. Four rounds. My boy has a brand-new Mustang and your uncle has a car older than disco."),
     s3Line('s3vic', 'Bill', "Hey, Vic. They built a grandstand at the last hairpin. Seats two hundred. Everybody can see the grass now."),
-    s3Card('s3ch5', 'The Speedway, the farm roads, the mountain. Most points takes the Cup.')]},
-  {id: 'dexNight', title: 'Dex, at night', due: () => s3Run('cup2') && !CAREER.cupWon, steps: [
+    s3Card('s3ch5', 'The Speedway, Kestrel Ridge, Red Mesa, the mountain. Most points takes the Cup.')]},
+  {id: 'dexNight', title: 'Dex, at night', due: () => s3Run('cupm') && !CAREER.cupWon, steps: [
     s3Line('dex', 'Dex', 'Hey. Got a second?'), s3Line('dex', 'You', 'Come to tell me I\'m slow?'),
     s3Line('dexMad', 'Dex', "Dad wants me to put you in the wall tomorrow. He said it like he was ordering lunch."),
     s3Line('dexMad', 'You', 'And?'), s3Line('dex', 'Dex', "And I told him no. If I beat you I want to have beaten you. Don't lift."),]},
