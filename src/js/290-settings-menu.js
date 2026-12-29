@@ -135,7 +135,7 @@ function readSave(text) {
     keys[k] = v;
   }
   if (!Object.keys(keys).length) throw new Error('This save file is empty.');
-  let money = null; try { money = keys['pt-career'] ? JSON.parse(keys['pt-career']).money : null; } catch (e) {}
+  let money = null; try { money = keys['pt-story3d'] ? JSON.parse(keys['pt-story3d']).money : null; } catch (e) {}
   // (files from before version 2 never held the story: loading one leaves the story here alone)
   return {keys, story: 'pt-story3d' in keys || o.v >= 2, date: typeof o.date === 'string' ? o.date.slice(0, 10) : '', money};
 }
@@ -164,17 +164,35 @@ function bindGroups() {
       The arrow keys, C (clutch) and Enter (start) also work; Esc, \` and Backspace are fixed.</p>` +
     BIND_GROUPS.map(([name, ids]) => `<div class="lbl">${name}</div><div class="set-binds">${ids.map(row).join('')}</div>`).join('');
 }
-// Save data: export to a file, import from one, start the career over; the last two ask once more before they replace anything
+// Save data: export to a file, import from one, reset the story; the last two ask once more before they replace anything
 function dataGroups() {
   const I = SET_IMPORT, ask = I && I.keys, err = I && I.error;
   return setGroup('Backup',
     setRow('Export your save', 'Your story, career, lessons, settings and Test Track setups in one file.', setButton('data-save="export"', 'Export save')) +
-    (ask ? setRow(`Load this save${I.date ? ' from ' + I.date : ''}?`, `${I.money !== null && I.money !== undefined ? 'Its career has ' + fmt$(I.money) + ' in the bank. ' : ''}It replaces what is saved here, and the game restarts.`,
+    (ask ? setRow(`Load this save${I.date ? ' from ' + I.date : ''}?`, `${I.money !== null && I.money !== undefined ? 'Its story has ' + fmt$(I.money) + ' in the bank. ' : ''}It replaces what is saved here, and the game restarts.`,
         setButton('data-save="no"', 'Cancel') + setButton('data-save="yes"', 'Yes, load it', ' danger'), ' ask')
       : setRow('Import a save', err ? err : 'Load a file exported from this game, here or on another computer.', setButton('data-save="pick"', 'Import save…'), err ? ' ask' : ''))) +
-    setGroup('Career', SET_RESET
-      ? setRow('Start the career over?', 'Your money, cars, parts, race results and unlocks will all be gone, and the intro plays again.', setButton('data-reset="no"', 'Cancel') + setButton('data-reset="yes"', 'Yes, start over', ' danger'), ' ask')
-      : setRow('New career', 'Wipe the career and begin again with $0 and the ATC. Story mode keeps its own save.', setButton('data-reset="ask"', 'Start over…')));
+    setGroup('Story', storyResetRow());
+}
+function storyResetRow() {
+  const kept = 'Settings, favorites, Test Track setups and driving lessons are kept.';
+  if (saveRead(S3_KEY) === null) return setRow('Reset story', 'There is no story to reset yet.', setButton('data-reset="ask" disabled', 'Reset story…'), ' off');
+  // (without dev mode, what the story unlocked for the Test Track is in the story's save and goes with it)
+  return SET_RESET
+    ? setRow('Reset the story?', `Your story money, cars, garages, race results and progress will be lost for good.${DEV ? '' : ' Test Track cars and parts the story unlocked will lock again.'} ${kept}`,
+      setButton('data-reset="no"', 'Cancel') + setButton('data-reset="yes"', 'Yes, reset story', ' danger'), ' ask')
+    : setRow('Reset story', `Start the story over from the beginning. ${kept}`, setButton('data-reset="ask"', 'Reset story…'));
+}
+// Wipe the story's save (and only that) and go to the title, which then offers a new story. Leaving for the title comes
+// first: it saves a story that is being played and lets go of it, so nothing is left to write the old one back
+function resetStory() {
+  closeSettings();
+  if (TC.menu) tcMenu(false);   // (the phone's menu, if Settings was opened from it)
+  if (GW.on) gwExit('none');
+  showTitle();
+  SM3.race = null; EVT = null;   // (a story race that was under way)
+  saveDrop(S3_KEY);
+  homeRender();
 }
 function renderSettings() {
   // The rows are written afresh, so the button that had the keyboard's focus gets it back
@@ -278,7 +296,13 @@ $('settings').addEventListener('click', e => {
     renderSettings(); return;
   }
   const r = e.target.closest('[data-reset]');
-  if (r) { const v = r.dataset.reset; SET_RESET = v === 'ask'; if (v === 'yes') { closeSettings(); newCareer(); } else renderSettings(); return; }
+  if (r) {
+    const v = r.dataset.reset; SET_RESET = v === 'ask';
+    if (v === 'yes') return resetStory();
+    renderSettings();
+    $('settings').querySelector(`[data-reset="${SET_RESET ? 'no' : 'ask'}"]`).focus({preventScroll: true});   // (keys and controllers: on to Cancel, and back)
+    return;
+  }
   const b = e.target.closest('[data-set]'); if (b) { const [k, v] = b.dataset.set.split(':'); applySetting(k, v); }
 });
 $('settings').addEventListener('input', e => {

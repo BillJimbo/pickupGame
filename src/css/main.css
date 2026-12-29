@@ -286,6 +286,7 @@ body.mp #modePick{display:none}
 .set-btn{margin:0;padding:6px 12px;background:transparent;color:inherit;border:1px solid var(--line);font-size:12px}
 .set-btn:hover,.set-btn.on{border-color:var(--accent);color:var(--accent)}
 .set-btn.danger{background:#b8231f;border-color:#b8231f;color:#fff}
+.set-btn:disabled,.set-btn:disabled:hover{color:var(--dim);border-color:var(--line);opacity:.5;cursor:not-allowed}
 .set-ctl .set-btn{flex:1}
 .set-note{margin:4px 0 0}
 #setRows section>.lbl{margin:16px 0 4px}

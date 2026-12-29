@@ -278,12 +278,6 @@ function crHome() {
   ${storyCard()}
 `;
 }
-// Starting over (from Settings): wipes the career save and plays the intro again
-function newCareer() {
-  saveDrop('pt-career');
-  CAREER = null; CAREER_CAR = null; careerLoad();
-  playIntro(() => { CAREER.introSeen = true; careerSave(); showCareer('home'); });
-}
 // The seller's photo for a listing: the car side-on (its garage-card drawing) in the listing's color, on one of a few
 // backdrops (a used-car lot with pennants, a front yard with a fence, a gravel lot at dusk), with a FOR SALE sign. The
 // photo shows the condition: the paint fades as the body gets worse, rust bubbles along the sills and round the wheel
