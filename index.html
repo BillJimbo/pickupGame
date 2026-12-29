@@ -26896,10 +26896,10 @@ const stopTitleMusic = () => setMusic(null);
 // Title screen: the real 3D renderer shows your story car driving round the circuit at sunset
 let SHOWCASE = false;
 // SHOW.u is how far along the circuit it is. SHOW.car is what is driving (the home menu, 399, puts your story car here:
-// b the body, paint, opt its cosmetic parts, E its extent), and SHOW.ar the shape, height over width, of the tile its
+// b the body, paint, opt its cosmetic parts, own the car in the save, for its wear and dents, E its extent), and SHOW.ar the shape, height over width, of the tile its
 // picture is cut for (the middle of the screen: homeFrame), and SHOW.free how much of that tile is above its words.
 // SHOW.sky is the hour ('sunset' or 'day') and SHOW.side the bearing it is seen from, off its nose (HOME_SCENES, 399).
-const SHOW = {u: 0, t: 0, ar: 1, free: 0.75, sky: 'sunset', side: 0.62, car: {b: 'pickup', paint: null, opt: null, E: [-2.4, 2.4, -0.85, 0.85, 1.6]}};
+const SHOW = {u: 0, t: 0, ar: 1, free: 0.75, sky: 'sunset', side: 0.62, car: {b: 'pickup', paint: null, opt: null, own: null, E: [-2.4, 2.4, -0.85, 0.85, 1.6]}};
 const SHOW_SPEED = 15;   // m/s, about 34 mph
 const CALM = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;   // (asked for less movement: the scene stands still)
 const SHOW_POSE = () => {
@@ -28423,11 +28423,12 @@ function drawCelicaModel() { if (SETTINGS.models === 'real' && GLC.rec && !LOC &
 // color below 40%, and more of the same below 25%. Painted damage goes on as thin patches laid on the body's side (the
 // biggest painted box), standing a couple of centimeters proud so the depth sort shows them on the near side only.
 let DRAW_PLAYER = false, PARKED_CAR = false;   // (PARKED_CAR: a parked car in Willow Bend, its lamps off)
-// WEAR_CAR: another car being drawn with its own wear, not just clean paint (a listing you have gone to see: 409-meetups.js).
+// WEAR_CAR: another car being drawn with its own wear, not just clean paint (a listing you have gone to see: 409-meetups.js;
+// your story car on the home menu: 220, 399).
 // wornCar(player): whose wear the model being drawn shows, or null
 let WEAR_CAR = null;
 const DMG_CACHE = [];   // (the last few plans: yours, and the one you are looking at)
-const wornCar = player => { const c = SHOWCASE ? null : player ? CAREER_CAR : WEAR_CAR; return c && wearBody(c) < 85 ? c : null; };
+const wornCar = player => { const c = player && !SHOWCASE ? CAREER_CAR : WEAR_CAR; return c && wearBody(c) < 85 ? c : null; };
 const wearSeed = c => c.wear !== undefined ? c.wear : c.uid;   // (a car from a meetup keeps the look it had there)
 function damagePlan(car, uid, body, paint) {
   const step = body < 25 ? 5 : body < 40 ? 4 : body < 55 ? 3 : body < 70 ? 2 : body < 85 ? 1 : 0;
@@ -29298,7 +29299,7 @@ function drawModelOf(b, opt) {
   if (top && CARS[top] && CARS[top].topOf === b) { if (CFG.body === b) CFG.body = top; b = top; }
   const night = isNightMap() && !SHOWCASE, C = CARS[b], tun = !night && NIGHT_WORLD && nightTunnelAt(S.x, S.y);
   RIGID = rigidPlane(b);
-  DENT_ON = SHOWCASE ? null : DRAW_PLAYER ? playerDentState() : otherDentState(b); DENT_DZ = (COSM_DRAW && COSM_DRAW.rideDz) || 0;   // (crash damage: 143-dents.js; other cars', 144)
+  DENT_ON = SHOWCASE ? WEAR_CAR && dentState(WEAR_CAR.dents, b) : DRAW_PLAYER ? playerDentState() : otherDentState(b); DENT_DZ = (COSM_DRAW && COSM_DRAW.rideDz) || 0;   // (crash damage: 143-dents.js; other cars', 144; the home menu's: your story car's own)
   if (tun) NIGHT_K = 1;   // (by day in the open world's tunnel: dimmer than out in the sun)
   if (night) NIGHT_K = nightCarLevel(S.x, S.y);   // (Midnight City: the parts darken, and its lamps come on)
   if (SETTINGS.models === 'real' && GLC.rec && smoothDrawCar(b, opt)) { /* recorded: drawn by glsRender with the scenery */ }
@@ -35024,7 +35025,7 @@ function draw(dt) {
   if (MAP_KIND === 'world') worldItems(items, dist, glS);
   if (SHOWCASE) {
     const p = SHOW_POSE();
-    glcItem(items, dist(p.x, p.y), p.x, p.y, () => drawPosed(() => drawModelOf(SHOW.car.b, SHOW.car.opt), p.x, p.y, p.h));   // (drawModelOf, so Car models: Realistic gives it its smooth body)
+    glcItem(items, dist(p.x, p.y), p.x, p.y, () => { WEAR_CAR = SHOW.car.own; drawOther(SHOW.car.b, p.x, p.y, p.h, SHOW.car.paint, SHOW.car.opt); WEAR_CAR = null; });   // (your story car with its own wear and dents)
   } else if (VIEW !== 'cockpit' && VIEW !== 'bumper') { if (GLC.on) glcItem(items, dist(S.x, S.y), S.x, S.y, drawPlayerCar); else items.push({d: 9, fn: drawPlayerCar}); }
   // The semi's trailer, on its kingpin over the fifth wheel, pointing back along S.trlH (sorted by the middle of its box)
   if (S.trailerKg && S.trl && S.trlH !== undefined) {
@@ -50601,13 +50602,26 @@ function homeRender() {
   $('hmGo').textContent = on ? 'Continue story' : 'Start the story';
   const n = loadProgress();
   $('hmSchool').textContent = n >= LESSONS.length ? 'Every lesson passed' : n ? `${n} of ${LESSONS.length} lessons passed` : 'Learn to drive stick';
-  let opt = null; try { opt = cosmBuild(r.body, car.parts || {}); } catch (e) {}
-  SHOW.car = {b: r.body, paint: mixHex(paintOf(car), '#6b4226', (car.rust || 0) / 100 * 0.6), opt, E: gwExtent((opt && opt.topId) || r.body)};
+  const opt = homeLook(r.body, car.parts || {});
+  SHOW.car = {b: r.body, paint: mixHex(paintOf(car), '#6b4226', (car.rust || 0) / 100 * 0.6), opt, own: car, E: homeExtent(r.body, opt)};
   // the garage's cars: this one in the middle and two more of yours behind it (built again only if they change)
   const rest = on && Array.isArray(D.cars) ? D.cars.filter(c => c !== car && rosterOf(c) && CARS[rosterOf(c).body]).slice(0, 2) : [], sign = JSON.stringify([car, rest, SETTINGS.models]);
-  if (sign !== HOME.sign) { HOME.sign = sign; HOME.cars = [car, ...rest]; homeRoomFree(); }
+  if (sign !== HOME.sign) { HOME.sign = sign; HOME.cars = [car, ...rest]; HOME.at = HOME.t = 0; homeRoomFree(); }   // (from the first scene: the road shows the car as it is now at once, while the garage is made)
   if (!HOME.paths) homeArt();
   homeSize();
+}
+// A car's added parts as the drawing code takes them: its cosmetics, or a three-wheeler's wheelie bar (as applyMods, 410)
+function homeLook(b, m) {
+  let X = null; try { X = cosmBuild(b, m); } catch (e) {}
+  const n = !X && isAtc(b) ? tierOf(m.wheelie) : 0, t = n && ATC_PARTS.wheelie.tiers[n];
+  return t && t.parts ? {cosmParts: t.parts, cosmKey: 'whbar' + n} : X;
+}
+// Its extent for the camera, with what is bolted on (a roof tent, a tall lift)
+function homeExtent(b, X) {
+  const E = gwExtent((X && X.topId) || b), dz = (X && X.rideDz) || 0;
+  E[4] += dz;
+  for (const p of (X && X.cosmParts) || []) { E[0] = Math.min(E[0], p[1]); E[1] = Math.max(E[1], p[2]); E[4] = Math.max(E[4], p[6] + dz); }
+  return E;
 }
 // The pictures that never change: Multiplayer's two cars, and the county's roads as paths
 function homeArt() {
@@ -50708,7 +50722,8 @@ function homeRoom() {
   for (const y of [4.6, 7, 9.4]) for (const x of [5.6, 10.4]) { gwBox(m, x - 1.3, x + 1.3, y - 0.09, y + 0.09, 3.7, 3.78, '#2b2b2b', 9); gwBox(m, x - 1.25, x + 1.25, y - 0.05, y + 0.05, 3.66, 3.7, '#fff3dc', 6); lights.push([x, y, 3.5, y === 7 ? 1.05 : 0.6, [1, 0.94, 0.82]]); }
   for (const [x, y] of [[13, 12], [3.4, 12], [13, 2.4], [3.4, 2.4]]) lights.push([x, y, 1.9, 1.15, [1, 0.9, 0.76]]);   // (soft light on the car's sides)
   const cars = slots.map(gwCarEntry).filter(Boolean);
-  for (const e of cars) { const [x0, x1, y0, y1] = e.bx, c = gwMesh(); gwBlob(s, x0 + 0.25, x1 - 0.25, y0 + 0.15, y1 - 0.15, 0.45, 0.55); gwCarBoxes(c, e, true); e.boxGpu = gwUpload(c); }
+  // (DENT_CELL set: the tiles no dent touches are drawn as one, 143, so a bent car costs the menu little)
+  for (const e of cars) { e.X = e.X || homeLook(e.b, e.car.parts || {}); const [x0, x1, y0, y1] = e.bx, c = gwMesh(); gwBlob(s, x0 + 0.25, x1 - 0.25, y0 + 0.15, y1 - 0.15, 0.45, 0.55); DENT_CELL = 0.16; gwCarBoxes(c, e, true); DENT_CELL = 0; e.boxGpu = gwUpload(c); }
   HOME.room = {gl: GLT.gl, L, W, lights, cars, room: gwUpload(m), shade: gwUpload(s), real: SETTINGS.models === 'real' && smInit()};
   return true;
 }
@@ -50720,7 +50735,7 @@ function homeRoomSmooth() {
 // The camera swings slowly about the bearing th, far enough off to show the whole car, or with a wider view where the walls stop it
 function homeRoomDraw(th, dt) {
   HOME.turn += dt;
-  const q = HOME.room, E = q.cars[0].E, w = Math.min(VW, VH / SHOW.ar), h = w * SHOW.ar, F0 = VH * 0.9, a = th + 0.35 * Math.sin(HOME.turn / 7);
+  const q = HOME.room, E = SHOW.car.E, w = Math.min(VW, VH / SHOW.ar), h = w * SHOW.ar, F0 = VH * 0.9, a = th + 0.35 * Math.sin(HOME.turn / 7);
   const far = Math.max(F0 * ((E[1] - E[0]) * 0.8 + 1.2) / (0.8 * w), F0 * E[4] / (0.58 * SHOW.free * h), 3), D = Math.min(far, 5.8), f = F0 * D / far, z = 1.5;
   gwDraw({x: 8 + Math.cos(a) * D, y: 7 + Math.sin(a) * D, z, c: -Math.cos(a), s: -Math.sin(a), F: f, cx: VW / 2, cy: VH / 2 - h * (0.5 - 0.55 * SHOW.free) + f * (E[4] / 2 - z) / D, w: VW, h: VH}, q);
 }
@@ -53417,36 +53432,57 @@ function gwCarEntry(s) {
   const bx = [Math.min(...cx.map(p => p[0])), Math.max(...cx.map(p => p[0])), Math.min(...cx.map(p => p[1])), Math.max(...cx.map(p => p[1]))];
   return {car, b, id, X, paint, ox, oy, fx, fy, E, bx, lift: !!s.lift, row: s.row, smooth: null, boxGpu: null, tried: false};
 }
+// A box of a parked car that a dent reaches, its faces in pushed-in tiles (dentQuad, 143) lit as the flat face would be
+function gwDentBox(M, e, D, dz, u0, u1, v0, v1, z0, z1, [side, top, end]) {
+  const W = (u, v, z) => [e.ox + e.fx * u - e.fy * v, e.oy + e.fy * u + e.fx * v, z];
+  const face = (n, col, ...q) => dentQuad(D, dz, col, ...q, (a, b, c, d, f, g, h, i, j, k, l, m) => gwQuad(M, W(a, b, c), W(d, f, g), W(h, i, j), W(k, l, m), n, [DQ_R / 255, DQ_G / 255, DQ_B / 255], 9));
+  const f = [e.fx, e.fy, 0], r = [-e.fy, e.fx, 0], neg = n => n.map(x => -x);
+  face(f, end || side, u1, v0, z0, u1, v1, z0, u1, v1, z1, u1, v0, z1); face(neg(f), end || side, u0, v0, z0, u0, v1, z0, u0, v1, z1, u0, v0, z1);
+  face(r, side, u0, v1, z0, u1, v1, z0, u1, v1, z1, u0, v1, z1); face(neg(r), side, u0, v0, z0, u1, v0, z0, u1, v0, z1, u0, v0, z1);
+  face([0, 0, 1], top, u0, v0, z1, u1, v0, z1, u1, v1, z1, u0, v1, z1);
+}
 // A car's box model as a mesh in the world (the fallback, and the Retro look)
-// (rims: a spoked rim in a black tire, for the home menu's close view, instead of one plain disc)
-function gwCarBoxes(M, e, rims = false) {
+// (near: the home menu's closer look, with its dents and wear, and spoked rims in black tires instead of one plain disc)
+function gwCarBoxes(M, e, near = false) {
   const C = CARS[e.id], sh = C.shape || C.sideShape;
   if (!sh || !sh.parts) return;
   const look = shapeLook(C, e.paint, e.X && e.X.glass, false, false), dz = (e.X && e.X.rideDz) || 0;
-  const parts = (e.X && e.X.cosmParts ? sh.parts.concat(e.X.cosmParts) : sh.parts).filter(p => !riderPart(p, sh));   // (parked: nobody aboard)
+  const parts = e.X && e.X.cosmParts ? sh.parts.concat(e.X.cosmParts) : sh.parts;
+  const D = near ? dentState(e.car.dents, e.id) : null, plan = near && C.shape && !sh.anim && wearBody(e.car) < 85 ? damagePlan(C, wearSeed(e.car), wearBody(e.car), e.paint) : null;
   const W = (u, v) => [e.ox + e.fx * u - e.fy * v, e.oy + e.fy * u + e.fx * v];
   const along = Math.abs(e.fx) > 0.5;   // (the car lies along x: its front and back faces are the x faces)
-  for (const p of parts) {
-    const cols = look[p[0]] || look.p, a = W(p[1], p[3]), c = W(p[2], p[4]);
+  const put = (u0, u1, v0, v1, z0, z1, cols) => {
+    if (D && dentReaches(D, u0, u1, v0, v1, z0, z1)) return gwDentBox(M, e, D, dz, u0, u1, v0, v1, z0 + dz, z1 + dz, cols);
+    const a = W(u0, v0), c = W(u1, v1);
     const sideC = cols[0], topC = cols[1], endC = cols[2] || cols[0];
     const F = {top: topC, side: sideC};
     // the u faces (front and back) get the end color
     if (along) { F.xp = F.xn = endC; } else { F.yp = F.yn = endC; }
-    gwBox(M, Math.min(a[0], c[0]), Math.max(a[0], c[0]), Math.min(a[1], c[1]), Math.max(a[1], c[1]), p[5] + dz, p[6] + dz, F, 9);
-  }
+    gwBox(M, Math.min(a[0], c[0]), Math.max(a[0], c[0]), Math.min(a[1], c[1]), Math.max(a[1], c[1]), z0 + dz, z1 + dz, F, 9);
+  };
+  parts.forEach((p, i) => {
+    if (riderPart(p, sh)) return;   // (parked: nobody aboard)
+    const m = plan && plan.mods.get(i), q = (m && m.box) || p; let cols = look[p[0]] || look.p;
+    if ((plan && m === null) || (D && D.mods.get(i) === null)) return;   // (knocked or fallen off)
+    if ((m && m.broken) || (D && D.mods.has(i))) cols = [cols[0], cols[1], '#3a3630'];   // (a smashed lamp)
+    put(q[1], q[2], q[3], q[4], q[5], q[6], cols);
+  });
+  if (plan) for (const q of plan.patches) put(q.u0, q.u1, q.v0, q.v1, q.z0, q.z1, q.look);
   if (sh.noWheels) return;
-  const r = (e.X && e.X.wheelStyle && e.X.wheelStyle.r) || C.r || 0.3, tw = sh.tw || 0.1, tr = sh.track || 0.7, hub = sh.hub || '#8f9194';
+  const ws = (e.X && e.X.wheelStyle) || {}, own = near ? ws : {}, r = ws.r || C.r || 0.3, tw = own.w || sh.tw || 0.1, tr = (sh.track || 0.7) + (own.track || 0), hub = own.hub || sh.hub || '#8f9194';
+  const face = own.face || 0.68, ns = own.spokes || 5, sw = 5 / ns;
   const axles = sh.axles || [];
   axles.forEach((u, i) => {
     const one = sh.bike || (sh.trike && i === axles.length - 1 && u === Math.max(...axles));
-    for (const v of one ? [0] : [-tr, tr]) {
+    const two = near && sh.duals && (u !== Math.max(...axles) || sh.allDuals) ? tw + 0.015 : 0;   // (dual tires)
+    for (const v of one ? [0] : two ? [-tr - two, -tr + two, tr - two, tr + two] : [-tr, tr]) {
       const w = W(u, v), ax = along ? 'y' : 'x', c0 = (along ? w[1] : w[0]) - tw, c1 = (along ? w[1] : w[0]) + tw;
       const rr = one && sh.rF && u > 0 ? sh.rF : r;
-      gwCyl(M, ax, w[0], w[1], rr, rr, c0, c1, '#1c1b1a', rims ? '#1c1b1a' : hub, 11, rims ? 22 : 14);
-      if (rims) for (const [a, d] of [[c0 - 0.004, -1], [c1 + 0.004, 1]]) {
+      gwCyl(M, ax, w[0], w[1], rr, rr, c0, c1, '#1c1b1a', near ? '#1c1b1a' : hub, 11, near ? 22 : 14);
+      if (near) for (const [a, d] of [[c0 - 0.004, -1], [c1 + 0.004, 1]]) {
         const n = along ? [0, d, 0] : [d, 0, 0], P = (q, t, o = 0) => along ? [w[0] + Math.cos(t) * q * rr, a + d * o, rr + Math.sin(t) * q * rr] : [a + d * o, w[1] + Math.cos(t) * q * rr, rr + Math.sin(t) * q * rr];
-        for (let j = 0; j < 20; j++) gwTri(M, P(0, 0), P(0.68, j * Math.PI / 10), P(0.68, (j + 1) * Math.PI / 10), n, gwRgb(hub), 9);
-        for (let j = 0; j < 5; j++) { const t = 0.3 + j * Math.PI * 0.4; gwQuad(M, P(0.2, t - 0.35, 0.003), P(0.58, t - 0.42, 0.003), P(0.58, t + 0.42, 0.003), P(0.2, t + 0.35, 0.003), n, gwRgb('#2b2a28'), 9); }
+        for (let j = 0; j < 20; j++) gwTri(M, P(0, 0), P(face, j * Math.PI / 10), P(face, (j + 1) * Math.PI / 10), n, gwRgb(hub), 9);
+        for (let j = 0; j < ns; j++) { const t = 0.3 + j * Math.PI * 2 / ns, f = face - 0.1; gwQuad(M, P(0.2, t - 0.35 * sw, 0.003), P(f, t - 0.42 * sw, 0.003), P(f, t + 0.42 * sw, 0.003), P(0.2, t + 0.35 * sw, 0.003), n, gwRgb('#2b2a28'), 9); }
       }
     }
   });
