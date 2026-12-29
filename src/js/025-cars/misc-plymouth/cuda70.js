@@ -9,7 +9,7 @@ defineLoft('cuda70', {
     fuel: 'carb',
     short: "Hemi 'Cuda", year: 1970, drive: 'rear', mass: 1765, r: 0.335, fd: 3.54, gears: [2.65, 1.93, 1.39, 1.0], rev: 2.58, gate: 'p4',
     hp: 425, hpRpm: 5000, peakTq: 664, tqPeak: 4000, idle: 850, redline: 6000, gaugeMax: 8000, wb: 2.743, front: 0.585, cyl: 8, inertia: 3,
-    grip: [0.825, 0.825], eyeH: 1.05, eyeHor: 0.45, paint: '#7fb52a', lowFrac: 0.66, idleTq: 0.3, cgH: 0.52, dragMul: 1.05,
+    grip: [0.79, 0.79], eyeH: 1.05, eyeHor: 0.45, paint: '#7fb52a', lowFrac: 0.66, idleTq: 0.3, cgH: 0.52, dragMul: 1.05,
     engine: '426 Hemi V8, two four-barrels under the shaker scoop: 425 hp at 5,000 rpm, 664 Nm at 4,000 rpm (gross)', note: 'The scoop is bolted to the engine, so it rocks when you blip it. Mind the nose, it is heavy',
     blurb: "A 1970 Plymouth 'Cuda with the 426 Hemi: a race engine with a license plate. The scoop on the hood shakes because it is sitting on the engine, and the engine never sits still.",
     dims: {len: 4.742, wid: 1.902, hgt: 1.293},

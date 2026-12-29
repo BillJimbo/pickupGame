@@ -10,7 +10,7 @@ defineLoft('challenger70', {
     fuel: 'carb',
     short: 'Challenger R/T', year: 1970, drive: 'rear', mass: 1725, r: 0.335, fd: 3.54, gears: [2.65, 1.93, 1.39, 1.0], rev: 2.58, gate: 'p4',
     hp: 390, hpRpm: 4700, peakTq: 664, tqPeak: 3200, idle: 750, redline: 5400, gaugeMax: 8000, wb: 2.794, front: 0.57, cyl: 8, inertia: 3,
-    grip: [0.81, 0.81], eyeH: 1.05, eyeHor: 0.45, paint: '#5a2a82', lowFrac: 0.72, idleTq: 0.35, cgH: 0.52, dragMul: 1.05,
+    grip: [0.77, 0.77], eyeH: 1.05, eyeHor: 0.45, paint: '#5a2a82', lowFrac: 0.72, idleTq: 0.35, cgH: 0.52, dragMul: 1.05,
     engine: '440 V8, three two-barrel carburetors: 390 hp at 4,700 rpm, 664 Nm at 3,200 rpm (gross)', note: 'Three carburetors, and past half throttle all of them are hungry',
     blurb: 'A 1970 Dodge Challenger R/T in plum purple with the 440 Six Pack. Dodge came late to the pony car party and brought the biggest engine in the room.',
     dims: {len: 4.859, wid: 1.933, hgt: 1.293},

@@ -11,7 +11,7 @@ defineLoft('charger69', {
     fuel: 'carb',
     short: 'Charger R/T', year: 1969, drive: 'rear', mass: 1810, r: 0.335, fd: 3.54, gears: [2.65, 1.93, 1.39, 1.0], rev: 2.58, gate: 'p4',
     hp: 375, hpRpm: 4600, peakTq: 651, tqPeak: 3200, idle: 700, redline: 5300, gaugeMax: 8000, wb: 2.972, front: 0.56, cyl: 8, inertia: 3,
-    grip: [0.8, 0.8], eyeH: 1.1, eyeHor: 0.45, paint: '#2f4a33', lowFrac: 0.74, idleTq: 0.35, cgH: 0.54, dragMul: 1.1,
+    grip: [0.75, 0.75], eyeH: 1.1, eyeHor: 0.45, paint: '#2f4a33', lowFrac: 0.74, idleTq: 0.35, cgH: 0.54, dragMul: 1.1,
     engine: '440 Magnum V8, one big four-barrel: 375 hp at 4,600 rpm, 651 Nm at 3,200 rpm (gross)', note: 'Two tons of torque and a very long hood. The headlamps hide until you need them',
     blurb: 'A 1969 Dodge Charger R/T: a 440 Magnum, a four-speed, hidden headlamps and a tail band you can read from a block away. The bad guys always drove one, and they always looked great.',
     dims: {len: 5.283, wid: 1.946, hgt: 1.351}, cols: {hl: '#1b1917'},

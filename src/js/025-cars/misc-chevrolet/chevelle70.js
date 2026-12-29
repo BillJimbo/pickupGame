@@ -10,7 +10,7 @@ defineLoft('chevelle70', {
     fuel: 'carb',
     short: 'Chevelle SS 454', year: 1970, drive: 'rear', mass: 1800, r: 0.335, fd: 3.31, gears: [2.2, 1.64, 1.28, 1.0], rev: 2.27, gate: 'p4',
     hp: 450, hpRpm: 5600, peakTq: 678, tqPeak: 3600, idle: 800, redline: 6000, gaugeMax: 8000, wb: 2.845, front: 0.57, cyl: 8, inertia: 3,
-    grip: [0.81, 0.81], eyeH: 1.08, eyeHor: 0.45, paint: '#9c1420', lowFrac: 0.68, idleTq: 0.33, cgH: 0.54, dragMul: 1.08,
+    grip: [0.775, 0.775], eyeH: 1.08, eyeHor: 0.45, paint: '#9c1420', lowFrac: 0.68, idleTq: 0.33, cgH: 0.54, dragMul: 1.08,
     engine: '454 LS6 V8, an 800 cfm Holley: 450 hp at 5,600 rpm, 678 Nm at 3,600 rpm (gross)', note: 'Most of the pull arrives before you have finished asking. Feed it in',
     blurb: 'A 1970 Chevelle SS with the LS6 454: 450 gross horsepower, more than anything else Detroit would sell you that year. It came with a back seat, for witnesses.',
     dims: {len: 5.009, wid: 1.915, hgt: 1.335},

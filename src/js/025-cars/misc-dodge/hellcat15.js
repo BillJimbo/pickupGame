@@ -11,7 +11,7 @@ defineLoft('hellcat15', {
     hp: 707, hpRpm: 6000, peakTq: 881, tqPeak: 4800, idle: 750, redline: 6200, gaugeMax: 8000, wb: 2.95, front: 0.57, cyl: 8, inertia: 3.2,
     curve: [[0, 0], [600, 380], [1500, 610], [2000, 700], [2500, 760], [3000, 810], [4000, 870], [4800, 881], [5500, 865], [6000, 839], [6200, 825], [6600, 600]],
     stockSC: true, boostPsi: 11.6,
-    grip: [1.067, 1.067], eyeH: 1.16, eyeHor: 0.45, paint: '#b3121a', idleTq: 0.3, cgH: 0.53, dragMul: 1.12, tank: 70,
+    grip: [1.01, 1.01], eyeH: 1.16, eyeHor: 0.45, paint: '#b3121a', idleTq: 0.3, cgH: 0.53, dragMul: 1.12, tank: 70,
     engine: 'Supercharged 6.2 Hemi V8: 707 hp at 6,000 rpm, 881 Nm at 4,800 rpm', note: 'It will spin the tires in fourth. Traction control is not a suggestion',
     blurb: 'A 2015 Dodge Challenger SRT Hellcat: 707 horsepower, a warranty and a back seat. The supercharger whines the whole time, and after a while so do the neighbors.',
     dims: {len: 5.022, wid: 1.923, hgt: 1.416},

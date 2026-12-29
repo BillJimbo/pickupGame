@@ -30,12 +30,12 @@ defineLoft('transam77', {
         ws: [-0.02, -0.05], rw: [-0.86, -0.89], side: [0.64, -0.92, 0.55, 0.86], lean: true, pillars: [], roofGlass: [-0.6, -0.14, 0.06]},
       decals: [
         ['nose', 0.09, 0.44, 0.38, 0.5, 'trim'], ['nose', 0.1, 0.43, 0.434, 0.44, 'black', {off: 0.005, box: 0}],
-        ['nose', 0.46, 0.9, 0.375, 0.505, 'trim'], ['nose', 0.475, 0.665, 0.39, 0.49, 'lens', {lens: 1, off: 0.006}], ['nose', 0.685, 0.875, 0.39, 0.49, 'lens', {lens: 1, off: 0.006}],
+        ['nose', 0.46, 0.9, 0.375, 0.505, 'trim'], ['nose', 0.475, 0.665, 0.39, 0.49, 'lens', {lens: 1, off: 0.006, box: 0}], ['nose', 0.685, 0.875, 0.39, 0.49, 'lens', {lens: 1, off: 0.006, box: 0}],
         ['nose', 0.3, 0.55, 0.27, 0.32, 'amber'], ['nose', -0.24, 0.24, 0.23, 0.33, 'trim'],
         ['side', 1.98, 2.1, 0.42, 0.47, 'amber'], ['side', -2.3, -2.16, 0.5, 0.55, 'red'],
         ['side', 0.7, 0.707, 0.25, 0.81, 'seam'], ['side', -0.72, -0.713, 0.25, 0.83, 'seam'], ['side', -0.66, -0.52, 0.7, 0.722, 'trim', {off: 0.005}],
         ['side', 0.8, 0.95, 0.44, 0.56, 'trim'], ['side', 0.8, 0.95, 0.56, 0.566, GOLD, {box: 'dy', off: 0.005}], ['side', 0.8, 0.95, 0.434, 0.44, GOLD, {box: 'dy', off: 0.005}],   // the fender vent
-        ['side', -0.96, 1.75, 0.752, 0.759, GOLD, {box: 'dy', off: 0.004}], ['side', -2.12, -1.8, 0.752, 0.759, GOLD, {box: 'dy', off: 0.004}], ['side', -0.96, 0.96, 0.235, 0.242, GOLD, {box: 'dy', off: 0.004}],
+        ['side', -0.94, 0.96, 0.752, 0.759, GOLD, {box: 'dy', off: 0.004}], ['side', -2.12, -1.8, 0.752, 0.759, GOLD, {box: 'dy', off: 0.004}], ['side', -0.96, 0.96, 0.235, 0.242, GOLD, {box: 'dy', off: 0.004}],
         ['side', -0.05, 0.42, 0.64, 0.67, GOLD, {box: 'dy', off: 0.004}],                                            // a plain gold bar on the door
         // The hood: chevrons pointing at the nose, each a pair of short steps either side of the middle
         ...[1.98, 1.84, 1.7].flatMap((u, i) => [0, 1, 2, 3].map(k => ['top', u - k * 0.055 - 0.05, u - k * 0.055, 0.02 + k * (0.09 + i * 0.012), 0.02 + (k + 1) * (0.09 + i * 0.012), GOLD, {box: 'wd', off: 0.005}])),
@@ -43,7 +43,7 @@ defineLoft('transam77', {
         ['tail', -0.9, 0.9, 0.5, 0.68, 'trim'], ['tail', 0.14, 0.88, 0.525, 0.655, 'red', {off: 0.005}], ['tail', 0.14, 0.88, 0.565, 0.571, 'trim', {off: 0.008}], ['tail', 0.14, 0.88, 0.609, 0.615, 'trim', {off: 0.008}], ['tail', 0.3, 0.42, 0.525, 0.655, 'clear', {off: 0.009}]],
       parts: [
         ['round', 2.2, 2.463, -0.055, 0.055, 0.27, 0.59, 'paint', {rr: 0.025, one: 1}], ['box', 2.458, 2.466, -0.025, 0.025, 0.5, 0.55, 'flag', {one: 1}],   // the point of the nose
-        ['round', 1.95, 2.3, -0.72, 0.72, 0.16, 0.24, 'paint', {rr: 0.03}],                                           // the chin spoiler
+        ['round', 1.95, 2.3, -0.72, 0.72, 0.16, 0.24, 'trim', {rr: 0.03}],                                           // the chin spoiler
         ['round', 0.98, 1.55, -0.29, 0.29, 0.8, 0.85, 'black', {rr: 0.02, one: 1}], ['round', 1.02, 1.5, -0.24, 0.24, 0.84, 0.925, 'paint', {rr: 0.03, one: 1, zf: 0.905}], ['box', 1.01, 1.02, -0.2, 0.2, 0.86, 0.915, 'black', {one: 1}],   // the shaker, open to the rear
         ['box', 1.1, 1.3, 0.236, 0.244, 0.87, 0.885, GOLD, {box: 0}],
         ['round', 1.76, 1.9, 0.83, 0.925, 0.17, 0.32, 'paint', {rr: 0.02}], ['round', -0.98, -0.82, 0.85, 0.925, 0.17, 0.32, 'paint', {rr: 0.02}],   // spats
@@ -63,5 +63,6 @@ defineLoft('transam77', {
   autoBox: {gears: [2.52, 1.52, 1.0], fd: 2.41, name: 'Turbo-Hydramatic 350 three-speed automatic'},
   traffic: true, parked: true,
   cabin: {dash: 'seventies', cluster: 'five', seat: 'bucket', seatCol: '#1a1918', pat: 'pleat', rear: 'plus2', roof: 'ttop', wheel: 'three', knob: 'ball', hb: 'pedal', console: 'long', accent: '#b89a55', radio: '8trk', cb: true, headrest: true}
-}, {extra: [['k', -0.92, 0.58, -0.772, 0.772, 0.8, 0.868]]});   // (the seal under the side glass in the box model)
+}, {extra: [['k', -0.92, 0.58, -0.772, 0.772, 0.8, 0.868],   // the seal under the side glass, and the lamps, whole, in the box model
+  ...[1, -1].flatMap(g => [[2.2, 2.392, 0.45, 0.625], [2.1, 2.345, 0.645, 0.81]].map(([a, b, c, d]) => ['hl', a, b, Math.min(c * g, d * g), Math.max(c * g, d * g), 0.39, 0.49]))]});
 }

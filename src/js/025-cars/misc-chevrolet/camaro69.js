@@ -10,7 +10,7 @@ defineLoft('camaro69', {
     fuel: 'carb',
     short: 'Camaro Z/28', year: 1969, drive: 'rear', mass: 1570, r: 0.33, fd: 3.73, gears: [2.2, 1.64, 1.27, 1.0], rev: 2.26, gate: 'p4',
     hp: 290, hpRpm: 5800, peakTq: 393, tqPeak: 4200, idle: 900, redline: 7000, gaugeMax: 8000, wb: 2.746, front: 0.56, cyl: 8, inertia: 2.6,
-    grip: [0.88, 0.88], eyeH: 1.06, eyeHor: 0.45, paint: '#1f4f9a', lowFrac: 0.62, idleTq: 0.28, cgH: 0.52, dragMul: 1.03,
+    grip: [0.85, 0.85], eyeH: 1.06, eyeHor: 0.45, paint: '#1f4f9a', lowFrac: 0.62, idleTq: 0.28, cgH: 0.52, dragMul: 1.03,
     engine: '302 V8, solid lifters and a big Holley: 290 hp at 5,800 rpm, 393 Nm at 4,200 rpm (gross)', note: 'Nothing happens under 4,000. Then everything does',
     blurb: 'A 1969 Camaro Z/28: a small V8 with a race cam, a close-ratio four-speed and stripes. Chevrolet said 290 horsepower. Chevrolet was being modest.',
     dims: {len: 4.724, wid: 1.88, hgt: 1.311},
