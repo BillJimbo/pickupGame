@@ -822,6 +822,7 @@ registerProcessor('pt-engine', PTEngine);`;
     }).catch(fallback);
   } catch (e) { fallback(); }
 }
+// (C: the car's figures; your own car's unless given)
 // Which lab preset an engine sounds like: a few by name, the rest by cylinders, fuel, revs and the old voice it used
 const ESL_BY_KEY = {pickup: '22r', pickup4x4: '22r', celica: '4afe', ram: 'cummins', semi379: 'semi', tdi: 'tdi', atc110: 'atc', mazdago: 'atc',
   ginogo: 'atc', cr250: 'cr250', fe427: 'lumpy', vtwin: 'shadow', lt7: 'flat8', k20: 'k20', metro90: 'metro', justy90: 'metro', insight00: 'metro',
@@ -831,17 +832,17 @@ mergeCarDefs(ESL_BY_KEY, (d, id) => {   // the cars added with defineCar (see 02
   return d.esl;
 });
 function eslVoiceOf(P) { for (const k in VOICE) if (VOICE[k] && P && P.pk1 === VOICE[k].pk1) return k; return ''; }   // voices share their arrays with the VOICE they copy
-function eslPresetFor(key) {
+function eslPresetFor(key, C = CFG) {
   if (ESL_BY_KEY[key]) return ESL_BY_KEY[key];
-  const n = CFG.cyl || 4, v = eslVoiceOf(SOUND[key] || SOUND[CFG.body]);
-  if (CFG.diesel) return n >= 6 ? 'cummins' : 'tdi';
+  const n = C.cyl || 4, v = eslVoiceOf(SOUND[key] || SOUND[C.body]);
+  if (C.diesel) return n >= 6 ? 'cummins' : 'tdi';
   if (n <= 1) return 'atc';
   if (n === 2) return 'shadow';
   if (n === 3) return 'metro';
-  if (n === 4) return v === 'boxer' ? 'boxer' : v === 'vtec' || CFG.redline > 7500 ? 'k20' : CFG.fuel === 'carb' ? '22r' : '4afe';
+  if (n === 4) return v === 'boxer' ? 'boxer' : v === 'vtec' || C.redline > 7500 ? 'k20' : C.fuel === 'carb' ? '22r' : '4afe';
   if (n === 5) return 'audi5';
-  if (n === 6) return v === 'v6' || v === 'boxer' || v === 'flat6' ? 'v6' : CFG.turbo ? '2jz' : 'i6na';   // (a flat six fires evenly into two banks, like the V6)
-  if (n === 8) return CFG.redline > 7500 ? 'flat8' : 'sbc';
+  if (n === 6) return v === 'v6' || v === 'boxer' || v === 'flat6' ? 'v6' : C.turbo ? '2jz' : 'i6na';   // (a flat six fires evenly into two banks, like the V6)
+  if (n === 8) return C.redline > 7500 ? 'flat8' : 'sbc';
   return n >= 12 ? 'v12' : 'v10';
 }
 // The parameters for the car being driven: its preset, with the game's own idle, redline, turbo and exhaust on top.
@@ -1311,6 +1312,7 @@ function updateAudio() {
   }
   eslTick(rpm, load, worn, lug, DOP, DOPV);
   updateRattles(rpm, load, fire, t);
+  rivalSound();   // and everybody else's cars (072)
 }
 // Rattles and creaks from a worn body (CFG.rattle) and rust (CFG.rust), 0 to 1, set when a career car is driven.
 // A loose panel buzzes when the engine shakes at the body's resonance (worst around 2,000 rpm and at a rough idle);
