@@ -74,6 +74,7 @@ function wkCollide(x, y) {
   const f = wkFoot(CFG.body);
   let p = wkPushRect(x, y, S.x, S.y, Math.cos(S.h), Math.sin(S.h), f.u0, f.u1, -f.w, f.w);
   if (p) [x, y] = p;
+  p = s3MeetWalk(x, y); if (p) [x, y] = p;   // (a car you came to see, and its seller: 409-meetups)
   for (const P of s3PadsOf() || []) {
     if (x < P.bb[0] - 5 || x > P.bb[2] + 5 || y < P.bb[1] - 5 || y > P.bb[3] + 5) continue;
     // the pad's frame: u along (P.hx, P.hy), v along (-P.hy, P.hx)
@@ -146,6 +147,7 @@ const wkNearCar = () => wkCarGap(WK.x, WK.y) < 1.4;
 const wkRide = () => isBike(CFG.body) ? 'bike' : CFG.trikeTips ? 'trike' : 'car';
 // E (or T) on foot: get back in, or go inside a place
 function wkUse() {
+  if (s3MeetUse()) return;   // (looking a seller's car over, or talking to them: 409-meetups)
   if (wkNearCar()) { wkStop(); sfx('switch'); log(`Back ${CFG.trikeTips ? 'on' : 'in'} the ${wkRide()}. Press {k:crank} to start.`); return; }
   const P = wkZone();
   if (!P) { log(`Nothing here. Walk back to your ${wkRide()} to get ${CFG.trikeTips ? 'on' : 'in'}.`); return; }
@@ -184,6 +186,7 @@ function wkCarMark(x, y) {
 }
 // The prompt on foot (from s3Hud)
 function wkPrompt() {
+  const m = s3MeetPrompt(); if (m) return padRoom(m);
   if (wkNearCar()) return padRoom(CFG.trikeTips ? 'E: get on' : 'E: get in');
   const P = wkZone();
   return P ? padRoom(kt(`E: ${s3GarOf(P) ? s3GarPrompt(P).replace(/^park in/, 'go into') : 'go into ' + P.name}`)) : null;

@@ -547,27 +547,31 @@ function tlParkedStep() {
   for (const end of [1.55, -1.55]) {
     const px = S.x + c * end, py = S.y + s * end, list = P.grid.get(Math.floor(px / 16) + ',' + Math.floor(py / 16));
     if (!list) continue;
-    for (const o of list) {
-      const ex = px - o.x, ey = py - o.y, u = ex * o.hx + ey * o.hy, v = -ex * o.hy + ey * o.hx, R0 = 0.95;
-      if (u < o.u0 - R0 || u > o.u1 + R0 || v < -o.w - R0 || v > o.w + R0) continue;
-      const cu = clamp(u, o.u0, o.u1), cv = clamp(v, -o.w, o.w);
-      let lu, lv, ov;
-      if (cu === u && cv === v) {   // (inside: out by the nearest side)
-        const a = u - o.u0, b = o.u1 - u, d = v + o.w, e = o.w - v, m = Math.min(a, b, d, e);
-        [lu, lv] = m === a ? [-1, 0] : m === b ? [1, 0] : m === d ? [0, -1] : [0, 1]; ov = m + R0;
-      } else { const d = Math.hypot(u - cu, v - cv); ov = R0 - d; if (ov <= 0) continue; lu = (u - cu) / d; lv = (v - cv) / d; }
-      const nx = lu * o.hx - lv * o.hy, ny = lu * o.hy + lv * o.hx;
-      S.x += nx * ov; S.y += ny * ov;
-      let vx = S.v * c - S.vy * s, vy = S.v * s + S.vy * c;
-      const vn = vx * nx + vy * ny;
-      if (vn < 0) {
-        vx -= 1.2 * vn * nx; vy -= 1.2 * vn * ny;
-        S.r += clamp(end * (nx * s - ny * c) * vn * 0.12, -1.5, 1.5);
-        if (vn < -1.5) { sfx('clunk'); damageBody(-vn * 0.5, nx, ny, -vn, 'car', end); dentByYou(o, -nx, -ny, -vn, end); if (vn < -6) log('Into a parked car!', 'bad'); if (vn < -3) wlHorn(o.x, o.y, 0.5); }
-      }
-      S.v = vx * c + vy * s; S.vy = -vx * s + vy * c; S.ww = S.v;
-    }
+    for (const o of list) tlPushOut(o, px, py, end);
   }
+}
+// One end of your car (px, py) against a parked one {x, y, hx, hy, u0, u1, w}: pushed out of it, with the bump (keep: it is
+// a car for sale, 409-meetups, that stays as its seller describes it)
+function tlPushOut(o, px, py, end, keep) {
+  const c = Math.cos(S.h), s = Math.sin(S.h);
+  const ex = px - o.x, ey = py - o.y, u = ex * o.hx + ey * o.hy, v = -ex * o.hy + ey * o.hx, R0 = 0.95;
+  if (u < o.u0 - R0 || u > o.u1 + R0 || v < -o.w - R0 || v > o.w + R0) return;
+  const cu = clamp(u, o.u0, o.u1), cv = clamp(v, -o.w, o.w);
+  let lu, lv, ov;
+  if (cu === u && cv === v) {   // (inside: out by the nearest side)
+    const a = u - o.u0, b = o.u1 - u, d = v + o.w, e = o.w - v, m = Math.min(a, b, d, e);
+    [lu, lv] = m === a ? [-1, 0] : m === b ? [1, 0] : m === d ? [0, -1] : [0, 1]; ov = m + R0;
+  } else { const d = Math.hypot(u - cu, v - cv); ov = R0 - d; if (ov <= 0) return; lu = (u - cu) / d; lv = (v - cv) / d; }
+  const nx = lu * o.hx - lv * o.hy, ny = lu * o.hy + lv * o.hx;
+  S.x += nx * ov; S.y += ny * ov;
+  let vx = S.v * c - S.vy * s, vy = S.v * s + S.vy * c;
+  const vn = vx * nx + vy * ny;
+  if (vn < 0) {
+    vx -= 1.2 * vn * nx; vy -= 1.2 * vn * ny;
+    S.r += clamp(end * (nx * s - ny * c) * vn * 0.12, -1.5, 1.5);
+    if (vn < -1.5) { sfx('clunk'); damageBody(-vn * 0.5, nx, ny, -vn, 'car', end); if (!keep) dentByYou(o, -nx, -ny, -vn, end); if (vn < -6) log('Into a parked car!', 'bad'); if (vn < -3) wlHorn(o.x, o.y, 0.5); }
+  }
+  S.v = vx * c + vy * s; S.vy = -vx * s + vy * c; S.ww = S.v;
 }
 function tlParkedWalker() {
   const P = tlParked();

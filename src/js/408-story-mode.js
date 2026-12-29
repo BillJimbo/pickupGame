@@ -55,7 +55,7 @@ function s3Start() {
 function s3Off() {
   if (!SM3.on) return;
   if (CAREER) careerSave();
-  SP = null; SM3.on = false; SM3.out = null; SM3.foot = null; SM3.spawn = null; SM3.gar = null; s3PcClose();
+  SP = null; SM3.on = false; SM3.out = null; SM3.mt = null; SM3.sold = null; SM3.talk = null; SM3.mpose = null; SM3.foot = null; SM3.spawn = null; SM3.gar = null; s3PcClose();
   if (S) { S.todMix = null; S.tod = 'day'; }   // (the clock's light goes with the story)
   CAREER = null; CAREER_CAR = null;
 }
@@ -138,6 +138,7 @@ function padElev(x, y, n) {
 function padSurface(x, y) {
   const P = padAt(x, y);
   if (!P) return 0;
+  if (P.meet) return 19;   // (a seller's yard: gravel, 409-meetups)
   const q = s3Local(P, x, y), u = q.u, v = q.v;
   for (const b of P.blds) if (u > b[0] - 1.6 && u < b[1] + 1.6 && v > b[2] - 1.6 && v < b[3] + 0.2 && b[7] !== 'pole') return 2;
   // parking stalls: a row along the road edge (painted lines every 2.8 m, 5.5 m long), on the dealers' lots
@@ -150,7 +151,7 @@ function padSurface(x, y) {
 }
 // The buildings, as boxes in the pad's frame: [u0, u1, v0, v1, z1, color, roof color, kind]. Solid for the car.
 function s3Buildings(P) {
-  if (P.gar) return P.build(P);
+  if (P.gar || P.meet) return P.build(P);
   const B = [], v1 = P.v1;
   if (P.id === 'storage') {
     B.push([-30, 32, v1 - 12, v1 - 2, 3.2, '#d9d3c3', '#8c8f93', 'units']);
@@ -223,6 +224,7 @@ function s3DrawPlace(P) {
     }
   }
   if (S3_GAR_DRAW[P.id]) S3_GAR_DRAW[P.id](P, box);
+  if (P.meet) return;
   // the yellow box at the door
   const Z = s3Zone(P), y = '#e8c21e', t = 0.15;
   box(Z.u0, Z.u1, Z.v0, Z.v0 + t, 0, 0.03, y); box(Z.u0, Z.u1, Z.v1 - t, Z.v1, 0, 0.03, y);
@@ -259,7 +261,7 @@ function s3Bake(B) {
 }
 function s3WorldItems(items, dist, glS) {
   const PS = s3PadsOf(); if (!PS) return;
-  s3VenueItems(items, dist, glS); s3PizzaItems(items, dist); s3GarItems(items, dist, glS);
+  s3VenueItems(items, dist, glS); s3PizzaItems(items, dist); s3MeetItems(items, dist); s3GarItems(items, dist, glS);
   for (const P of PS) {
     const d = dist(P.cx, P.cy);
     if (d > 420) continue;
@@ -270,6 +272,7 @@ function s3WorldItems(items, dist, glS) {
 // The car against the buildings: two circles along it (as in Boulder Canyon), pushed out of each box in its frame
 function s3WorldStep(dt) {
   s3PizzaStep(dt);   // a Gino's delivery run (409-pizza.js)
+  s3MeetStep();      // a car you are off to see (409-meetups.js)
   const PS = s3PadsOf(); if (!PS || S.hz > 1) return;
   for (const P of PS) {
     if (S.x < P.bb[0] - 10 || S.x > P.bb[2] + 10 || S.y < P.bb[1] - 10 || S.y > P.bb[3] + 10) continue;
@@ -309,9 +312,11 @@ function s3MiniMarks(x0, y0, size, k) {
   s3VenueMini(x0, y0, size, k);   // the race venues
   s3PizzaMini(x0, y0, size, k);   // Gino's shops and the next delivery
   for (const P of PS.concat(s3GarMapped())) {
+    if (P.meet) continue;
     const nx = clamp(x0 + size / 2 + (P.cx - S.x) * k, x0 + 5, x0 + size - 5), ny = clamp(y0 + size / 2 + (P.cy - S.y) * k, y0 + 5, y0 + size - 5);
     s3Mark(nx, ny, P, 5);
   }
+  s3MeetMini(x0, y0, size, k);   // the car you are off to see
   s3GoalMini(x0, y0, size, k);   // the star: where the story goes next
 }
 // A race venue on the maps: a checkered flag on a pole
@@ -338,15 +343,17 @@ function s3Hud() {
   ctx.fillStyle = 'rgba(12,14,16,0.6)'; ctx.fillRect(xr - bw, 12 + size, bw, bh);
   ctx.fillStyle = '#e0b72a'; ctx.fillText(s, xr - 6, 12 + size + 15); if (!tc) { ctx.fillStyle = 'rgba(232,230,224,0.75)'; ctx.fillText(h, xr - 6, 12 + size + 29); }
   ctx.restore();
-  if (tc) { const gx = x0 - 8; if (SP) s3PizzaHud(gx, 12); else if (!copsOn()) s3GoalHud(gx, 12, 120); return; }   // (a chase's panel takes its place: 367)   // (beside the map there, clear of the pedals)
+  if (tc) { const gx = x0 - 8; if (SP) s3PizzaHud(gx, 12); else if (!copsOn()) { s3GoalHud(gx, 12, 120); s3MeetHud(gx, 12); } return; }   // (a chase's panel takes its place: 367)   // (beside the map there, clear of the pedals)
   if (!SP) s3GoalHud(VW - 12, 12 + size + 42, size);   // what the story wants next
   s3PizzaHud(VW - 12, 12 + size + 42);   // a delivery run's stops, clock and pizzas
+  if (!SP) s3MeetHud(VW - 12, 12 + size + 42);   // a seller's car, while you walk round it
 }
 
 // ---- Driving out into the world, and coming back
 // Where a drive starts at a place: out in front of the door, facing the road
 function s3PoseAt(id) {
   if (id === 'fair') id = 'v:dirt';
+  if (id.startsWith('m:')) return SM3.mpose;   // (a car bought at a meetup, where it stood: 409-meetups)
   if (id.startsWith('v:')) { const F = s3Venue(id.slice(2)); return F && F.spawn; }   // (a race venue, by its map)
   const P = (s3PadsOf() || []).find(Q => Q.id === id) || s3GarPlace(id);
   if (!P) return null;
@@ -373,7 +380,9 @@ function s3Spawn() {
 // The drive's start in the story: no overlay, a line of help
 function s3IntroLog() {
   $('overlay').hidden = true;
+  s3MeetWay();   // (the way to a meetup, marked)
   if (wkSpawnDone()) return;
+  if ((SM3.spawn || '').startsWith('m:') && SM3.mpose) { log(SM3.mpose.say); return; }
   if ((SM3.spawn || '').startsWith('v:')) { log('{k:enter} at the tent for race entries.'); return; }
   log(SM3.spawn === 'storage' ? 'Out of the unit. Press {k:crank} to start. The gold star on the map ({k:map}) is where the story goes next.' : `Back ${CFG.trikeTips ? 'on' : 'in'} the ${wkRide()}. Press {k:crank} to start.`);
 }
@@ -530,8 +539,10 @@ function s3BuildUnit(slots) {
 // The end of a day: a new lot on the Marketplace, auctions closing, dealers restocking every three days
 function s3EndDay() {
   CAREER.day++;
+  const was = CAREER.market;
   CAREER.market = {day: CAREER.day, list: makeMarket(CAREER.day)};
   const notes = s3SettleAuctions(CAREER);
+  notes.push(...s3MeetNight(was));   // (a car you are to look at is held: 409-meetups)
   CAREER.signup = null;   // (from older saves: sign-ups are gone)
   notes.push(...s3GarDay());   // (the rent)
   notes.push(...s3Deliver());   // (parts and tools ordered yesterday)
@@ -557,6 +568,8 @@ function s3AddCar(l, how) {
   if (l.fb) { c.parts.box = l.fb; c.factoryBox = l.fb; }
   if (l.paint) c.paint = l.paint;
   if (l.tread !== undefined) c.tread = l.tread;
+  if (l.wear !== undefined) c.wear = l.wear;   // (the wear and dents it had when you looked: 409-meetups)
+  if (l.dents) { c.dents = l.dents; c.dentLoss = l.dentLoss; }
   if (l.fuelPct !== undefined) c.fuel = +(tankFor(r.body) * l.fuelPct / 100).toFixed(1);
   c.from = how; c.at = s3HomeId();   // (delivered home)
   CAREER.cars.push(c); CAREER.bought = true;
@@ -633,7 +646,7 @@ function s3PcRender(note = '') {
     ${app !== 'home' ? '<button data-pc="home">Back</button>' : ''}<button data-pc="close">Close (Esc)</button></div>`;
   let body = '';
   if (app === 'home') {
-    body = `<div class="pc-icons"><button data-pc="market"><i style="background:#2f7ad8">M</i><b>Marketplace</b><span>Used cars from private sellers. A new lot every day.</span></button>
+    body = `<div class="pc-icons"><button data-pc="market"><i style="background:#2f7ad8">M</i><b>Marketplace</b><span>Used cars from private sellers. Go and meet one, or buy unseen. A new lot every day.</span></button>
       <button data-pc="auction"><i style="background:#d8692a">B</i><b>BidRun Auctions</b><span>Older cars in like-new condition. Bid over a few days.</span></button>
       <button data-pc="races"><i style="background:#3a9a4a">R</i><b>RaceDay</b><span>Every race in the county, what it takes to enter, and a tow to the track.</span></button>
       <button data-pc="journal"><i style="background:#c79a1e">S</i><b>Your Season</b><span>The story so far, your trophies, and how you stand against the regulars.</span></button>
@@ -641,15 +654,7 @@ function s3PcRender(note = '') {
       <button data-pc="garages"><i style="background:#6a5a8a">G</i><b>Garages</b><span>Your garages and what is in them, which one is home, and more space for rent or for sale.</span></button></div>
       <p class="pc-tip">Bill's note on the desk: "Sleep on the cot to end the day. New listings come in each morning. Dealers are east of the Beltway, by the mall. My garage is just across the road from you: come over and I'll teach you to wrench. Order parts and tools on CrankCase, and use my bay for the big jobs."</p>`;
   } else if (app === 'market') {
-    const full = s3Free() <= 0;
-    body = `<p class="pc-tip">Private sellers. Buy one and the seller drops it off at your unit.${full ? ' <b style="color:#e2552f">Your unit has no space for another car.</b>' : ''} Bikes fit in beside the cars.</p><div class="cr-list">` +
-      CAREER.market.list.map((l, i) => {
-        const r = rosterOf(l), short = l.price - CAREER.money, full = s3Free(l.id) <= 0, can = !l.sold && short <= 0 && !full;
-        return `<div class="cr-card">${marketPhoto(l, r)}<h3>${l.year || r.year} ${r.name}${l.feLabel ? ' ' + l.feLabel : ''}</h3>
-          <div class="sub">${l.miles.toLocaleString('en-US')} miles · ${l.fe ? ENGINES[l.fe].hp : r.hp} hp · ${r.drive}${l.fb === 'auto' ? ' · automatic' : ''}</div>${condBars(l)}
-          <div class="note">Seller: "${l.note}"</div><div class="cr-row"><span class="cr-price">${fmt$(l.price)}</span>
-          <button class="cr-btn" data-pc="buy" data-i="${i}"${can ? '' : ' disabled'}>${l.sold ? 'Sold' : full ? 'Unit full' : short > 0 ? `Need ${fmt$(short)} more` : 'Buy'}</button></div></div>`;
-      }).join('') + '</div>';
+    body = s3MarketPage();   // (409-meetups.js)
   } else if (app === 'auction') {
     body = `<p class="pc-tip">Cars like new, bid on over a few days. Each auction closes at the end of its last day; if you lead then, it is yours (you need the money and a free space then).</p><div class="cr-list">` +
       CAREER.auctions.map((a, i) => {
@@ -676,10 +681,7 @@ document.addEventListener('click', e => {
   if (k === 'close') { s3PcLeave(); return; }
   if (k === 'home' || k === 'market' || k === 'auction' || k === 'races' || k === 'parts' || k === 'journal' || k === 'garages') { SM3.pc = k; s3PcRender(); return; }
   if (k === 'buy') {
-    const l = CAREER.market.list[Number(b.dataset.i)];
-    if (l.sold || CAREER.money < l.price || s3Free(l.id) <= 0) return;
-    CAREER.money -= l.price; l.sold = true;
-    const c = s3AddCar(l, 'marketplace'); careerSave();
+    const c = s3MarketBuy(CAREER.market.list[Number(b.dataset.i)]); if (!c) return;   // (409-meetups.js)
     s3GarAgain(); s3PcOpen('market');   // (rebuilt with the new car parked)
     s3PcRender(`Bought: ${carTitle(c)}. The seller dropped it off at your unit.`);
     return;

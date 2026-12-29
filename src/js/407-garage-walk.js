@@ -581,7 +581,7 @@ function gwDrawSmooth(cam, cars) {
     const g = e.smooth;
     if (!g) continue;
     const m = g.m, sp = m.spec, X = e.X, ws = (X && X.wheelStyle) || null, C = CARS[e.id];
-    const car = e.car, plan = wearBody(car) < 85 && C.shape ? damagePlan(C, car.uid, wearBody(car), e.paint) : null;
+    const car = e.car, plan = wearBody(car) < 85 && C.shape ? damagePlan(C, wearSeed(car), wearBody(car), e.paint) : null;
     const dmg = plan && plan.patches.length ? smDmgGpu(e.id, plan) : null;
     const mt = smMatFor(sp, m, e.paint, false, false, plan, dmg, ws && ws.hub, X && X.glass);
     gl.uniform4fv(L.uMc, mt.mc); gl.uniform4fv(L.uMp, mt.mp);

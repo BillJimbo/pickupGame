@@ -89,6 +89,7 @@ const s3GarZone = P => P.box || {u0: -3.2, u1: 3.2, v0: P.blds[0][2] - 7.8, v1: 
 // The place whose yellow box a point is in, with m to spare (driving, 408; on foot, 409-walk)
 function s3ZoneAt(x, y, m = 0) {
   for (const L of [s3GarPlaces(), s3PadsOf() || []]) for (const P of L) {
+    if (P.meet) continue;   // (a seller's yard: nothing to go into, 409-meetups)
     if (Math.abs(x - P.cx) > 70 || Math.abs(y - P.cy) > 70) continue;
     const q = s3Local(P, x, y), Z = s3Zone(P);
     if (q.u > Z.u0 - m && q.u < Z.u1 + m && q.v > Z.v0 - m && q.v < Z.v1 + m) return P;
