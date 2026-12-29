@@ -3,7 +3,7 @@
 // Share of the torque that gets through the gears, shafts and tires. An automatic's planetary gears and oil pump cost a
 // little more than a manual's gears; the converter's own loss is its slip, worked out as it turns (converterMul), so it is
 // not taken off again here. (The automatic used to pass 78% on top of its slip, which counted that loss twice.)
-const DRIVE_EFF = {manual: 0.92, dct: 0.94, auto: 0.88, cvt: 0.83};
+const DRIVE_EFF = {manual: 0.92, dct: 0.94, auto: 0.86, cvt: 0.83};
 // A torque converter multiplies torque by CONV_STALL with the car held still, falling evenly to nothing extra once the
 // output turns at CONV_COUPLE of the engine's speed. The engine is held near its stall speed, and climbs a little as the
 // output catches up (converterRev).

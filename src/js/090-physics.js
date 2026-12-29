@@ -752,7 +752,7 @@ function physics(dt) {
     const T = engTorque(thrEff, 1);
     // The converter multiplies torque while it slips and the box loses drive for a moment mid-shift
     const sr = clamp(wheelRPM / Math.max(S.rpm, 1), 0, 1);
-    // The converter multiplies torque while it slips (up to 1.9 times at stall, converterMul), passes 88% through its
+    // The converter multiplies torque while it slips (up to 1.9 times at stall, converterMul), passes 86% through its
     // gears (a manual 92%) and loses some of the drive mid-shift (082). The dual-clutch: no multiplication, 94% through, and a
     // shift so quick the drive barely dips.
     // A CVT: no multiplication and no shifts, but the belt and its pump cost more than gears (83% through), so like
