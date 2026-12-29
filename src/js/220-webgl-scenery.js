@@ -419,6 +419,7 @@ function glsRender(items, dt) {
   const CELG_CAM = {c, s, cx: VW / 2, cy: HOR, w: VW, h: VH, roll: VIEW_ROLL};
   const slice = (near, far) => {
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    if (SKID.pend) skidOverlay();   // (the first slice: the skid marks lie on the ground, 363)
     if (GSH.pend) { shadowOverlay(); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); }   // (the first slice: the ground's shadows go down first)
     gl.uniform2f(L.slice, near, far);
     gl.depthMask(true);
@@ -452,12 +453,12 @@ function glsRender(items, dt) {
   for (let i = 0; i < n; i++) {
     const d = items[i].d;
     if (between(d, lastD) >= thresh && between(d, far) > 0) { slice(d, far); far = d; }
-    if (GSH.pend) shadowGroundOnly();   // (no slice came first: the ground's shadows on their own, before anything stands on them)
+    if (GSH.pend || SKID.pend) shadowGroundOnly();   // (no slice came first: the ground's shadows on their own, before anything stands on them)
     items[i].fn();
     lastD = d;
   }
   if ((nd && between(0, far) > 0) || (!n && (GLC.nG || GLC.nT))) slice(0, far);
-  if (GSH.pend) shadowGroundOnly();   // (with nothing left in 2D, the whole world in one go)
+  if (GSH.pend || SKID.pend) shadowGroundOnly();   // (with nothing left in 2D, the whole world in one go)
   gl.disableVertexAttribArray(L.pos); gl.disableVertexAttribArray(L.col); gl.disableVertexAttribArray(L.c);
   gl.disable(gl.BLEND);
 }
@@ -465,6 +466,7 @@ function glsRender(items, dt) {
 function shadowGroundOnly() {
   const gl = GLT.gl;
   gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+  if (SKID.pend) skidOverlay();   // (your skid marks, under the shadows: 363)
   shadowOverlay();
   glBlit();
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -675,6 +677,7 @@ function draw(dt) {
   drawHeadBeams();   // headlight beams lighting the ground
   const onWay = !SHOWCASE && drawWayLine();   // the route to your waypoint, painted on the road (362)
   if (!SHOWCASE && !onWay && racingLineOn()) { if (MAP_KIND === 'world') withRegion(worldLineRegion(), drawRacingLine); else drawRacingLine(); }   // the GT-style driving line (in the open world, the track you are on)
+  if (!SHOWCASE) skidDraw();   // your skid marks (363)
   // Standing objects, far to near
   const items = [];
   const dist = (x, y) => Math.hypot(x - CAMX, y - CAMY);
