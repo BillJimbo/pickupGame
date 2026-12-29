@@ -104,7 +104,8 @@ function gwCarEntry(s) {
   return {car, b, id, X, paint, ox, oy, fx, fy, E, bx, lift: !!s.lift, row: s.row, smooth: null, boxGpu: null, tried: false};
 }
 // A car's box model as a mesh in the world (the fallback, and the Retro look)
-function gwCarBoxes(M, e) {
+// (rims: a spoked rim in a black tire, for the home menu's close view, instead of one plain disc)
+function gwCarBoxes(M, e, rims = false) {
   const C = CARS[e.id], sh = C.shape || C.sideShape;
   if (!sh || !sh.parts) return;
   const look = shapeLook(C, e.paint, e.X && e.X.glass, false, false), dz = (e.X && e.X.rideDz) || 0;
@@ -126,7 +127,13 @@ function gwCarBoxes(M, e) {
     const one = sh.bike || (sh.trike && i === axles.length - 1 && u === Math.max(...axles));
     for (const v of one ? [0] : [-tr, tr]) {
       const w = W(u, v), ax = along ? 'y' : 'x', c0 = (along ? w[1] : w[0]) - tw, c1 = (along ? w[1] : w[0]) + tw;
-      gwCyl(M, ax, w[0], w[1], one && sh.rF && u > 0 ? sh.rF : r, one && sh.rF && u > 0 ? sh.rF : r, c0, c1, '#1c1b1a', hub, 11, 14);
+      const rr = one && sh.rF && u > 0 ? sh.rF : r;
+      gwCyl(M, ax, w[0], w[1], rr, rr, c0, c1, '#1c1b1a', rims ? '#1c1b1a' : hub, 11, rims ? 22 : 14);
+      if (rims) for (const [a, d] of [[c0 - 0.004, -1], [c1 + 0.004, 1]]) {
+        const n = along ? [0, d, 0] : [d, 0, 0], P = (q, t, o = 0) => along ? [w[0] + Math.cos(t) * q * rr, a + d * o, rr + Math.sin(t) * q * rr] : [a + d * o, w[1] + Math.cos(t) * q * rr, rr + Math.sin(t) * q * rr];
+        for (let j = 0; j < 20; j++) gwTri(M, P(0, 0), P(0.68, j * Math.PI / 10), P(0.68, (j + 1) * Math.PI / 10), n, gwRgb(hub), 9);
+        for (let j = 0; j < 5; j++) { const t = 0.3 + j * Math.PI * 0.4; gwQuad(M, P(0.2, t - 0.35, 0.003), P(0.58, t - 0.42, 0.003), P(0.58, t + 0.42, 0.003), P(0.2, t + 0.35, 0.003), n, gwRgb('#2b2a28'), 9); }
+      }
     }
   });
 }
@@ -523,8 +530,9 @@ function gwCam() {
   const F = VH * 0.78, c = Math.cos(GW.yaw), s = Math.sin(GW.yaw);
   return {x: GW.x, y: GW.y, z: GW_EYE + GW.bob, c, s, F, cx: VW / 2, cy: VH / 2 + F * Math.tan(GW.pitch), w: VW, h: VH};
 }
-function gwDraw() {
-  const gl = GLT.gl, cam = gwCam(), pw = Math.round(VW * DPR), ph = Math.round(VH * DPR);
+// (cam and R, a room's {room, shade, cars, lights, L, W}, are this garage's own unless given: the home menu's, 399)
+function gwDraw(cam = gwCam(), R = GW) {
+  const gl = GLT.gl, pw = Math.round(VW * DPR), ph = Math.round(VH * DPR);
   if (GLT.cv.width !== pw || GLT.cv.height !== ph) { GLT.cv.width = pw; GLT.cv.height = ph; }
   gl.viewport(0, 0, pw, ph); gl.disable(gl.SCISSOR_TEST);
   gl.clearColor(0.08, 0.08, 0.09, 1); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -535,9 +543,9 @@ function gwDraw() {
   const L = GW.loc;
   gl.uniform3f(L.uCam, cam.x, cam.y, cam.z); gl.uniform2f(L.uCS, cam.c, cam.s); gl.uniform1f(L.uF, cam.F);
   gl.uniform2f(L.uCtr, cam.cx, cam.cy); gl.uniform2f(L.uSize, cam.w, cam.h); gl.uniform2f(L.uNF, 0.06, 150);
-  gl.uniform2f(L.uRoom, GW.L, GW.W);
+  gl.uniform2f(L.uRoom, R.L, R.W);
   // the 16 lights nearest the eye
-  const near = GW.lights.map(l => [Math.hypot(l[0] - cam.x, l[1] - cam.y), l]).sort((a, b) => a[0] - b[0]).slice(0, 16);
+  const near = R.lights.map(l => [Math.hypot(l[0] - cam.x, l[1] - cam.y), l]).sort((a, b) => a[0] - b[0]).slice(0, 16);
   const LP = new Float32Array(64), LC = new Float32Array(48);
   near.forEach(([, l], i) => { LP.set([l[0], l[1], l[2], l[3]], i * 4); LC.set(l[4], i * 3); });
   gl.uniform4fv(L.uL, LP); gl.uniform3fv(L.uLC, LC);
@@ -546,17 +554,17 @@ function gwDraw() {
     gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 44, 0); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 44, 12);
     gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 44, 24); gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 44, 40);
     gl.drawArrays(gl.TRIANGLES, 0, g.n); };
-  draw(GW.room);
-  for (const e of GW.cars) if (!e.smooth) draw(e.boxGpu);
+  draw(R.room);
+  for (const e of R.cars) if (!e.smooth) draw(e.boxGpu);
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
-  draw(GW.shade);
+  draw(R.shade);
   gl.depthMask(true); gl.disable(gl.BLEND);
   gl.disableVertexAttribArray(3);
   // the smooth cars, with the smooth bodies' own shader and the same camera
-  if (GW.cars.some(e => e.smooth)) gwDrawSmooth(cam);
+  if (R.cars.some(e => e.smooth)) gwDrawSmooth(cam, R.cars);
   glBlit();
 }
-function gwDrawSmooth(cam) {
+function gwDrawSmooth(cam, cars) {
   const gl = GLT.gl, L = CELG.loc;
   gl.useProgram(CELG.prog);
   gl.uniform3f(L.uCam, cam.x, cam.y, cam.z); gl.uniform2f(L.uCS, cam.c, cam.s); gl.uniform1f(L.uF, cam.F); gl.uniform2f(L.uCtr, cam.cx, cam.cy); gl.uniform2f(L.uSize, cam.w, cam.h);
@@ -569,7 +577,7 @@ function gwDrawSmooth(cam) {
   const bind = b => { gl.bindBuffer(gl.ARRAY_BUFFER, b.vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.ib);
     gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 28, 12); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 28, 24); };
   const range = (b, grp) => { if (grp && grp[1]) gl.drawElements(gl.TRIANGLES, grp[1], b.type, grp[0] * b.sz); };
-  for (const e of GW.cars) {
+  for (const e of cars) {
     const g = e.smooth;
     if (!g) continue;
     const m = g.m, sp = m.spec, X = e.X, ws = (X && X.wheelStyle) || null, C = CARS[e.id];

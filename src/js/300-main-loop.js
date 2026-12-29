@@ -50,8 +50,8 @@ function frameBody(now) {
     wheelStep(dt);
   }
   netTick();   // online: send where you are
-  draw(dt); if (PIXEL()) pixelPass();
-  if (SHOWCASE && !$('title').hidden) homeFrame();   // the home menu's Story tile (399)
+  if (SHOWCASE && !$('title').hidden) homeShow(dt);   // the home menu's Story tile and its scenes (399)
+  else { draw(dt); if (PIXEL()) pixelPass(); }
   hud(); updateAudio();
 }
 // Leaving a drive for any menu: the engine goes off, the car stops and every running noise (grinding, boost, a held

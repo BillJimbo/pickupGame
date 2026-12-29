@@ -26495,7 +26495,8 @@ let SHOWCASE = false;
 // SHOW.u is how far along the circuit it is. SHOW.car is what is driving (the home menu, 399, puts your story car here:
 // b the body, paint, opt its cosmetic parts, E its extent), and SHOW.ar the shape, height over width, of the tile its
 // picture is cut for (the middle of the screen: homeFrame), and SHOW.free how much of that tile is above its words.
-const SHOW = {u: 0, t: 0, ar: 1, free: 0.75, car: {b: 'pickup', paint: null, opt: null, E: [-2.4, 2.4, -0.85, 0.85, 1.6]}};
+// SHOW.sky is the hour ('sunset' or 'day') and SHOW.side the bearing it is seen from, off its nose (HOME_SCENES, 399).
+const SHOW = {u: 0, t: 0, ar: 1, free: 0.75, sky: 'sunset', side: 0.62, car: {b: 'pickup', paint: null, opt: null, E: [-2.4, 2.4, -0.85, 0.85, 1.6]}};
 const SHOW_SPEED = 15;   // m/s, about 34 mph
 const CALM = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;   // (asked for less movement: the scene stands still)
 const SHOW_POSE = () => {
@@ -26506,7 +26507,7 @@ const SHOW_POSE = () => {
 function showcaseCam(dt = 0) {
   if (CALM && CALM.matches) dt = 0;
   SHOW.u = (SHOW.u + dt * SHOW_SPEED) % ROUTE_LEN; SHOW.t += dt;
-  const p = SHOW_POSE(), E = SHOW.car.E, w = Math.min(VW, VH / SHOW.ar), h = w * SHOW.ar, a = p.h + 0.62 + 0.3 * Math.sin(SHOW.t / 9);
+  const p = SHOW_POSE(), E = SHOW.car.E, w = Math.min(VW, VH / SHOW.ar), h = w * SHOW.ar, a = p.h + SHOW.side + 0.3 * Math.sin(SHOW.t / 9);
   const D = Math.max(F * ((E[1] - E[0]) * 0.8 + 1.2) / (0.8 * w), F * E[4] / (0.58 * SHOW.free * h), 3), z = 1.15;
   CAMX = p.x + Math.cos(a) * D; CAMY = p.y + Math.sin(a) * D; CAMYAW = a + Math.PI; CAMZ = elev(p.x, p.y) + z;
   HOR = VH / 2 - h * (0.5 - 0.55 * SHOW.free) - F * (z - E[4] / 2) / D;   // the car in the middle of what is above the words
@@ -26949,7 +26950,7 @@ const SKY_KINDS = {
     cloud: {cover: 0.3, h: 1800, size: 1300, lit: [96, 64, 76], shade: [22, 20, 36], alpha: 0.65, seed: 8}, skyline: true, ranges: []}
 };
 function skyKindNow() {
-  if (SHOWCASE) return 'sunset';
+  if (SHOWCASE) return SHOW.sky;
   if (isNightMap()) return 'city';
   const tod = todNow();
   if ((isTrailMap() || MAP_KIND === 'coyote') && tod === 'day') return 'canyon';
@@ -34641,8 +34642,8 @@ const SUN = {live: false, az: SUN_AZ, t: 0.62, maz: SUN_AZ, mt: 0.33, saz: SUN_A
 function sunUpdate() {
   SUN.live = !SHOWCASE && typeof SM3 !== 'undefined' && SM3.on && !!S.todMix && !isNightMap();
   if (!SUN.live) {
-    const D = SHOWCASE ? SUN_DIR_SUNSET : SUN_DIR_DAY;
-    Object.assign(SUN, {saz: SUN_AZ, el: Math.asin(D[2]), dir: D, shade: SHOWCASE ? SUN_DIR_SUNSET : SUN_DIR_DAY});
+    const D = SHOWCASE && SHOW.sky === 'sunset' ? SUN_DIR_SUNSET : SUN_DIR_DAY;
+    Object.assign(SUN, {saz: SUN_AZ, el: Math.asin(D[2]), dir: D, shade: D});
     return;
   }
   const f = (s3Hour() - SUN_RISE) / (SUN_SET - SUN_RISE);
@@ -34670,7 +34671,7 @@ const shadowQ = () => SETTINGS.renderer === 'classic' ? 'off' : (SETTINGS.shadow
 // How strong the sun's shadows are now: none in rain, at night or on the night maps; fainter low in the sky
 const SH_TOD = {day: 1, morning: 0.7, evening: 0.5, night: 0};
 function shadowStrength() {
-  if (SHOWCASE) return 0.55;
+  if (SHOWCASE) return SHOW.sky === 'sunset' ? 0.55 : 1;
   if (S.rain || isNightMap() || isFreewayMap()) return 0;
   const M = todMixNow();
   const k = M ? SH_TOD[M.k1] + (SH_TOD[M.k2] - SH_TOD[M.k1]) * M.w : SH_TOD[todNow()];
@@ -40319,8 +40320,8 @@ function frameBody(now) {
     wheelStep(dt);
   }
   netTick();   // online: send where you are
-  draw(dt); if (PIXEL()) pixelPass();
-  if (SHOWCASE && !$('title').hidden) homeFrame();   // the home menu's Story tile (399)
+  if (SHOWCASE && !$('title').hidden) homeShow(dt);   // the home menu's Story tile and its scenes (399)
+  else { draw(dt); if (PIXEL()) pixelPass(); }
   hud(); updateAudio();
 }
 // Leaving a drive for any menu: the engine goes off, the car stops and every running noise (grinding, boost, a held
@@ -48953,9 +48954,16 @@ const HOME_COUNTY = {"b":[419,-292,13600,10401],"r":{"ring":[[7238,5200,7236,494
 // Driving School and the Studio, and the options in a line. The tiles are plain buttons with their old ids, so each mode's
 // own file still listens to its button.
 //
-// The Story tile's picture is the title's own 3D scene (SHOWCASE; showcaseCam, 100, frames SHOW.car for the tile's shape):
-// homeFrame copies the middle of the game's canvas into the tile after each frame. The page over the canvas is solid.
-const HOME = {land: null, paths: null, w: 0, h: 0};
+// The Story tile's picture is a round of scenes that fade into each other (homeShow, HOME_SCENES; 2026-12-29, the user's
+// idea): your car on the road in the title's own 3D scene (SHOWCASE; showcaseCam, 100, frames SHOW.car for the tile's
+// shape), and parked in a garage (homeRoom) with others of yours. homeFrame copies the middle of the game's canvas into
+// the tile after each. The page over the canvas is solid.
+const HOME = {land: null, paths: null, w: 0, h: 0, at: 0, t: 0, cars: [], room: null, turn: 0};
+// The scenes in order. A road scene has its hour and the bearing the car is seen from (off its nose, radians), a garage one
+// the bearing its camera swings about. A garage always comes between two hours: the sky is painted afresh for each, and
+// both scenes of a fade are drawn in every frame of it.
+const HOME_SCENES = [{sky: 'sunset', side: 0.62}, {room: 0.8}, {sky: 'day', side: 2.45}, {room: 2.35}];
+const HOME_HOLD = 10, HOME_FADE = 1.8;   // seconds from the start of one scene to the start of the next, and how much of that is the fade
 // What the story has come to: its chapter, worked out by the story's own code with the save in place for a moment
 function homeChapter(D) {
   const keep = CAREER; let n = -1;
@@ -48977,6 +48985,9 @@ function homeRender() {
   $('hmSchool').textContent = n >= LESSONS.length ? 'Every lesson passed' : n ? `${n} of ${LESSONS.length} lessons passed` : 'Learn to drive stick';
   let opt = null; try { opt = cosmBuild(r.body, car.parts || {}); } catch (e) {}
   SHOW.car = {b: r.body, paint: mixHex(paintOf(car), '#6b4226', (car.rust || 0) / 100 * 0.6), opt, E: gwExtent((opt && opt.topId) || r.body)};
+  // the garage's cars: this one in the middle and two more of yours behind it (built again only if they change)
+  const rest = on && Array.isArray(D.cars) ? D.cars.filter(c => c !== car && rosterOf(c) && CARS[rosterOf(c).body]).slice(0, 2) : [], sign = JSON.stringify([car, rest, SETTINGS.models]);
+  if (sign !== HOME.sign) { HOME.sign = sign; HOME.cars = [car, ...rest]; homeRoomFree(); }
   if (!HOME.paths) homeArt();
   homeSize();
 }
@@ -49018,12 +49029,82 @@ function homeSize() {
   homeCounty();
 }
 if (typeof ResizeObserver === 'function') new ResizeObserver(homeSize).observe($('modeStory')); else addEventListener('resize', homeSize);   // (the tile, not the window: a controller's line of buttons takes room too)
-// After each frame of the title's scene (300): its middle, in the tile's shape, into the Story tile
-function homeFrame() {
+// Each frame of the title (300): this scene, and over it the next one coming in at the end. With reduced motion there is only
+// the first, standing still; without WebGL there is no garage, so only the first again.
+function homeShow(dt) {
+  const one = CALM && CALM.matches || HOME.noRoom, n = HOME_SCENES.length;
+  if (one) HOME.at = HOME.t = 0; else HOME.t += dt;
+  if (HOME.t >= HOME_HOLD) { HOME.at = (HOME.at + 1) % n; HOME.t = HOME_FADE; }   // (it has been up since the fade began)
+  const left = HOME_HOLD - HOME.t, next = HOME_SCENES[(HOME.at + 1) % n];
+  if (!one && next.room && homeRoom()) homeRoomSmooth();   // (built as the menu opens, so there is no hitch in the middle of the drive)
+  homeScene(HOME_SCENES[HOME.at], dt); homeFrame(1);
+  if (!one && left < HOME_FADE && !HOME.noRoom) { homeScene(next, dt); homeFrame(smooth01(0, 1, 1 - left / HOME_FADE)); }
+}
+function homeScene(q, dt) {
+  if (q.room && homeRoom()) homeRoomDraw(q.room, dt);
+  else { SHOW.sky = q.sky || 'sunset'; SHOW.side = q.side || 0.62; draw(dt); }
+  if (PIXEL()) pixelPass();
+}
+// The middle of the canvas, in the tile's shape, into the Story tile (a: how solid, over what is there)
+function homeFrame(a) {
   if (!HOME.w || !HOME.h) return;
   const c = $('hmLive'), sw = Math.round(Math.min(cv.width, cv.height / SHOW.ar)), sh = Math.round(sw * SHOW.ar);
   if (c.width !== sw || c.height !== sh) { c.width = sw; c.height = sh; }
-  c.getContext('2d').drawImage(cv, Math.round((cv.width - sw) / 2), Math.round((cv.height - sh) / 2), sw, sh, 0, 0, sw, sh);
+  const g = c.getContext('2d'); g.globalAlpha = a;
+  g.drawImage(cv, Math.round((cv.width - sw) / 2), Math.round((cv.height - sh) / 2), sw, sh, 0, 0, sw, sh);
+}
+// ---- The garage scene: a room of its own, drawn by the walk-around garage's code (407)
+function homeRoomFree() {
+  const q = HOME.room; HOME.room = null; HOME.noRoom = false;
+  if (q && q.gl === GLT.gl) for (const g of [q.room, q.shade, ...q.cars.map(c => c.boxGpu)]) if (g) q.gl.deleteBuffer(g.b);
+}
+// Build it for HOME.cars, once. False where there is no WebGL
+function homeRoom() {
+  if (HOME.room && HOME.room.gl === GLT.gl && GLT.ok) return true;
+  if (HOME.noRoom || GLT.ok === false || !gwInitGL()) { HOME.noRoom = true; return false; }
+  const m = gwMesh(), s = gwMesh(), lights = [], L = 16, W = 14, HT = 4.4;
+  const slots = HOME.cars.map((car, i) => i ? {car, x: i > 1 ? 13.2 : 2.7, y: i > 1 ? 2.9 : 3.2, h: Math.PI / 2} : {car, x: 8, y: 7, h: 0});
+  gwQuad(m, [0, 0, 0], [L, 0, 0], [L, W, 0], [0, W, 0], [0, 0, 1], gwRgb('#7d776c'), 1);
+  gwQuad(m, [0, 0, HT], [0, W, HT], [L, W, HT], [L, 0, HT], [0, 0, -1], gwRgb('#3a3732'), 13);
+  const up = '#8d8574', low = '#4a4238', band = '#c9862a';
+  for (const [z0, z1, c] of [[0, 1.05, low], [1.05, 1.17, band], [1.17, HT, up]]) {
+    const q = gwRgb(c);
+    gwQuad(m, [0, 0, z0], [L, 0, z0], [L, 0, z1], [0, 0, z1], [0, 1, 0], q, 2); gwQuad(m, [0, W, z0], [L, W, z0], [L, W, z1], [0, W, z1], [0, -1, 0], q, 2);
+    gwQuad(m, [0, 0, z0], [0, W, z0], [0, W, z1], [0, 0, z1], [1, 0, 0], q, 3); gwQuad(m, [L, 0, z0], [L, W, z0], [L, W, z1], [L, 0, z1], [-1, 0, 0], q, 3);
+  }
+  for (const [x, y] of [[4.6, 0], [9.6, 0], [4.6, W], [9.6, W]]) {   // roll-up doors
+    const a = y ? W - 0.1 : 0.02, b = y ? W - 0.02 : 0.1, f = y ? a - 0.005 : b + 0.005, n = [0, y ? -1 : 1, 0];
+    gwBox(m, x - 1.75, x + 1.75, a, b, 0, 3.05, '#2d2a26', 9); gwQuad(m, [x - 1.6, f, 0], [x + 1.6, f, 0], [x + 1.6, f, 2.9], [x - 1.6, f, 2.9], n, gwRgb('#b9b3a4'), 7);
+    for (let i = 0; i < 4; i++) { const w = x - 1.4 + i * 0.72; gwQuad(m, [w, f + n[1] * 0.004, 1.75], [w + 0.6, f + n[1] * 0.004, 1.75], [w + 0.6, f + n[1] * 0.004, 2.05], [w, f + n[1] * 0.004, 2.05], n, gwRgb('#d98a4e'), 10); }
+    lights.push([x, y ? W - 0.9 : 0.9, 1.9, 0.35, [1, 0.62, 0.36]]);
+  }
+  // workbench, pegboard and tools, a red tool chest, shelves with boxes, tires
+  gwBox(m, 0.05, 0.75, 5.4, 9.4, 0.84, 0.92, '#8a6238', 8); for (const y of [5.45, 9.25]) gwBox(m, 0.1, 0.7, y, y + 0.1, 0, 0.84, '#4b4f54', 9);
+  gwQuad(m, [0.02, 5.4, 1.3], [0.02, 9.4, 1.3], [0.02, 9.4, 2.5], [0.02, 5.4, 2.5], [1, 0, 0], gwRgb('#a5875a'), 5);
+  for (let i = 0; i < 11; i++) gwBox(m, 0.03, 0.06, 5.7 + i * 0.32, 5.76 + i * 0.32, 2.3 - 0.25 - (i * 7 % 5) * 0.09, 2.3, ['#c9cbcd', '#c62b23', '#c9cbcd', '#e0b72a'][i % 4], 9);
+  gwBox(m, 0.05, 0.7, 10, 11.3, 0.1, 1.35, {side: '#a81c1c', top: '#2a2a2a'}, 9); for (const z of [0.4, 0.65, 0.9, 1.1]) gwBox(m, 0.7, 0.72, 10.1, 11.2, z, z + 0.025, '#d8dadc', 9);
+  for (const [y, n] of [[12.2, 4], [13, 3]]) for (let i = 0; i < n; i++) gwCyl(m, 'z', 0.55, y, 0, 0.34, 0.02 + i * 0.22, 0.22 + i * 0.22, '#1d1c1b', '#2a2928', 11, 18);
+  for (const z of [0.3, 1, 1.7]) { gwBox(m, L - 0.6, L - 0.05, 5, 9, z, z + 0.04, '#5b6066', 9); for (let i = 0; i < 5; i++) gwBox(m, L - 0.5, L - 0.12, 5.1 + i * 0.78, 5.1 + i * 0.78 + 0.45, z + 0.04, z + 0.28 + (i * 3 % 4) * 0.06, ['#a8865a', '#8f2a22', '#a8865a', '#3a5a8a'][i % 4], 8); }
+  // painted bay lines, tubes over the car
+  for (const y of [5.3, 8.6]) gwQuad(m, [4.6, y, 0.003], [11.4, y, 0.003], [11.4, y + 0.1, 0.003], [4.6, y + 0.1, 0.003], [0, 0, 1], gwRgb('#c9862a'), 0);
+  for (const y of [4.6, 7, 9.4]) for (const x of [5.6, 10.4]) { gwBox(m, x - 1.3, x + 1.3, y - 0.09, y + 0.09, 3.7, 3.78, '#2b2b2b', 9); gwBox(m, x - 1.25, x + 1.25, y - 0.05, y + 0.05, 3.66, 3.7, '#fff3dc', 6); lights.push([x, y, 3.5, y === 7 ? 1.05 : 0.6, [1, 0.94, 0.82]]); }
+  for (const [x, y] of [[13, 12], [3.4, 12], [13, 2.4], [3.4, 2.4]]) lights.push([x, y, 1.9, 1.15, [1, 0.9, 0.76]]);   // (soft light on the car's sides)
+  const cars = slots.map(gwCarEntry).filter(Boolean);
+  for (const e of cars) { const [x0, x1, y0, y1] = e.bx, c = gwMesh(); gwBlob(s, x0 + 0.25, x1 - 0.25, y0 + 0.15, y1 - 0.15, 0.45, 0.55); gwCarBoxes(c, e, true); e.boxGpu = gwUpload(c); }
+  HOME.room = {gl: GLT.gl, L, W, lights, cars, room: gwUpload(m), shade: gwUpload(s), real: SETTINGS.models === 'real' && smInit()};
+  return true;
+}
+// Car models: Realistic: their smooth bodies, one a frame
+function homeRoomSmooth() {
+  const e = HOME.room.real && HOME.room.cars.find(e => !e.tried && smoothCapable(e.id));
+  if (e) { e.tried = true; e.smooth = smSafe(e.id + ':0', () => smBody(e.id, 0, true)) || null; }
+}
+// The camera swings slowly about the bearing th, far enough off to show the whole car, or with a wider view where the walls stop it
+function homeRoomDraw(th, dt) {
+  HOME.turn += dt;
+  const q = HOME.room, E = q.cars[0].E, w = Math.min(VW, VH / SHOW.ar), h = w * SHOW.ar, F0 = VH * 0.9, a = th + 0.35 * Math.sin(HOME.turn / 7);
+  const far = Math.max(F0 * ((E[1] - E[0]) * 0.8 + 1.2) / (0.8 * w), F0 * E[4] / (0.58 * SHOW.free * h), 3), D = Math.min(far, 5.8), f = F0 * D / far, z = 1.5;
+  gwDraw({x: 8 + Math.cos(a) * D, y: 7 + Math.sin(a) * D, z, c: -Math.cos(a), s: -Math.sin(a), F: f, cx: VW / 2, cy: VH / 2 - h * (0.5 - 0.55 * SHOW.free) + f * (E[4] / 2 - z) / D, w: VW, h: VH}, q);
 }
 // The arrow keys move between the tiles, from the Story (as a controller does: padNext, 297); Enter picks
 window.addEventListener('keydown', e => {
@@ -51719,7 +51800,8 @@ function gwCarEntry(s) {
   return {car, b, id, X, paint, ox, oy, fx, fy, E, bx, lift: !!s.lift, row: s.row, smooth: null, boxGpu: null, tried: false};
 }
 // A car's box model as a mesh in the world (the fallback, and the Retro look)
-function gwCarBoxes(M, e) {
+// (rims: a spoked rim in a black tire, for the home menu's close view, instead of one plain disc)
+function gwCarBoxes(M, e, rims = false) {
   const C = CARS[e.id], sh = C.shape || C.sideShape;
   if (!sh || !sh.parts) return;
   const look = shapeLook(C, e.paint, e.X && e.X.glass, false, false), dz = (e.X && e.X.rideDz) || 0;
@@ -51741,7 +51823,13 @@ function gwCarBoxes(M, e) {
     const one = sh.bike || (sh.trike && i === axles.length - 1 && u === Math.max(...axles));
     for (const v of one ? [0] : [-tr, tr]) {
       const w = W(u, v), ax = along ? 'y' : 'x', c0 = (along ? w[1] : w[0]) - tw, c1 = (along ? w[1] : w[0]) + tw;
-      gwCyl(M, ax, w[0], w[1], one && sh.rF && u > 0 ? sh.rF : r, one && sh.rF && u > 0 ? sh.rF : r, c0, c1, '#1c1b1a', hub, 11, 14);
+      const rr = one && sh.rF && u > 0 ? sh.rF : r;
+      gwCyl(M, ax, w[0], w[1], rr, rr, c0, c1, '#1c1b1a', rims ? '#1c1b1a' : hub, 11, rims ? 22 : 14);
+      if (rims) for (const [a, d] of [[c0 - 0.004, -1], [c1 + 0.004, 1]]) {
+        const n = along ? [0, d, 0] : [d, 0, 0], P = (q, t, o = 0) => along ? [w[0] + Math.cos(t) * q * rr, a + d * o, rr + Math.sin(t) * q * rr] : [a + d * o, w[1] + Math.cos(t) * q * rr, rr + Math.sin(t) * q * rr];
+        for (let j = 0; j < 20; j++) gwTri(M, P(0, 0), P(0.68, j * Math.PI / 10), P(0.68, (j + 1) * Math.PI / 10), n, gwRgb(hub), 9);
+        for (let j = 0; j < 5; j++) { const t = 0.3 + j * Math.PI * 0.4; gwQuad(M, P(0.2, t - 0.35, 0.003), P(0.58, t - 0.42, 0.003), P(0.58, t + 0.42, 0.003), P(0.2, t + 0.35, 0.003), n, gwRgb('#2b2a28'), 9); }
+      }
     }
   });
 }
@@ -52138,8 +52226,9 @@ function gwCam() {
   const F = VH * 0.78, c = Math.cos(GW.yaw), s = Math.sin(GW.yaw);
   return {x: GW.x, y: GW.y, z: GW_EYE + GW.bob, c, s, F, cx: VW / 2, cy: VH / 2 + F * Math.tan(GW.pitch), w: VW, h: VH};
 }
-function gwDraw() {
-  const gl = GLT.gl, cam = gwCam(), pw = Math.round(VW * DPR), ph = Math.round(VH * DPR);
+// (cam and R, a room's {room, shade, cars, lights, L, W}, are this garage's own unless given: the home menu's, 399)
+function gwDraw(cam = gwCam(), R = GW) {
+  const gl = GLT.gl, pw = Math.round(VW * DPR), ph = Math.round(VH * DPR);
   if (GLT.cv.width !== pw || GLT.cv.height !== ph) { GLT.cv.width = pw; GLT.cv.height = ph; }
   gl.viewport(0, 0, pw, ph); gl.disable(gl.SCISSOR_TEST);
   gl.clearColor(0.08, 0.08, 0.09, 1); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -52150,9 +52239,9 @@ function gwDraw() {
   const L = GW.loc;
   gl.uniform3f(L.uCam, cam.x, cam.y, cam.z); gl.uniform2f(L.uCS, cam.c, cam.s); gl.uniform1f(L.uF, cam.F);
   gl.uniform2f(L.uCtr, cam.cx, cam.cy); gl.uniform2f(L.uSize, cam.w, cam.h); gl.uniform2f(L.uNF, 0.06, 150);
-  gl.uniform2f(L.uRoom, GW.L, GW.W);
+  gl.uniform2f(L.uRoom, R.L, R.W);
   // the 16 lights nearest the eye
-  const near = GW.lights.map(l => [Math.hypot(l[0] - cam.x, l[1] - cam.y), l]).sort((a, b) => a[0] - b[0]).slice(0, 16);
+  const near = R.lights.map(l => [Math.hypot(l[0] - cam.x, l[1] - cam.y), l]).sort((a, b) => a[0] - b[0]).slice(0, 16);
   const LP = new Float32Array(64), LC = new Float32Array(48);
   near.forEach(([, l], i) => { LP.set([l[0], l[1], l[2], l[3]], i * 4); LC.set(l[4], i * 3); });
   gl.uniform4fv(L.uL, LP); gl.uniform3fv(L.uLC, LC);
@@ -52161,17 +52250,17 @@ function gwDraw() {
     gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 44, 0); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 44, 12);
     gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 44, 24); gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 44, 40);
     gl.drawArrays(gl.TRIANGLES, 0, g.n); };
-  draw(GW.room);
-  for (const e of GW.cars) if (!e.smooth) draw(e.boxGpu);
+  draw(R.room);
+  for (const e of R.cars) if (!e.smooth) draw(e.boxGpu);
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
-  draw(GW.shade);
+  draw(R.shade);
   gl.depthMask(true); gl.disable(gl.BLEND);
   gl.disableVertexAttribArray(3);
   // the smooth cars, with the smooth bodies' own shader and the same camera
-  if (GW.cars.some(e => e.smooth)) gwDrawSmooth(cam);
+  if (R.cars.some(e => e.smooth)) gwDrawSmooth(cam, R.cars);
   glBlit();
 }
-function gwDrawSmooth(cam) {
+function gwDrawSmooth(cam, cars) {
   const gl = GLT.gl, L = CELG.loc;
   gl.useProgram(CELG.prog);
   gl.uniform3f(L.uCam, cam.x, cam.y, cam.z); gl.uniform2f(L.uCS, cam.c, cam.s); gl.uniform1f(L.uF, cam.F); gl.uniform2f(L.uCtr, cam.cx, cam.cy); gl.uniform2f(L.uSize, cam.w, cam.h);
@@ -52184,7 +52273,7 @@ function gwDrawSmooth(cam) {
   const bind = b => { gl.bindBuffer(gl.ARRAY_BUFFER, b.vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.ib);
     gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 28, 12); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 28, 24); };
   const range = (b, grp) => { if (grp && grp[1]) gl.drawElements(gl.TRIANGLES, grp[1], b.type, grp[0] * b.sz); };
-  for (const e of GW.cars) {
+  for (const e of cars) {
     const g = e.smooth;
     if (!g) continue;
     const m = g.m, sp = m.spec, X = e.X, ws = (X && X.wheelStyle) || null, C = CARS[e.id];

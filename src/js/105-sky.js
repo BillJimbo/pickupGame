@@ -99,7 +99,7 @@ const SKY_KINDS = {
     cloud: {cover: 0.3, h: 1800, size: 1300, lit: [96, 64, 76], shade: [22, 20, 36], alpha: 0.65, seed: 8}, skyline: true, ranges: []}
 };
 function skyKindNow() {
-  if (SHOWCASE) return 'sunset';
+  if (SHOWCASE) return SHOW.sky;
   if (isNightMap()) return 'city';
   const tod = todNow();
   if ((isTrailMap() || MAP_KIND === 'coyote') && tod === 'day') return 'canyon';
