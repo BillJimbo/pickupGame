@@ -51,6 +51,7 @@ defineLoft('fiat500', {
   engine: ['Fiat 499 cc air-cooled twin', 65], maker: 'fiat', engineCost: 500,
   swaps: ['metro90', 'civic88'],
   // The vertical twin's two pistons rise together, one firing every turn: a putter, not a purr
+  starter: {hz: 60, chug: 3.7, depth: 0.34, whine: 1900, whineLv: 0.07, time: 0.95, flare: 1.4},   // a lever by the handbrake works a real electric starter (the default for a twin is a motorcycle's kick)
   sound: ['sohc', {pk1: [105, 7], pk2: [290, 6], lope: 0.2, tick: 0.08, tickHz: 2700, gain: 0.8, rasp: 0.4}], esl: 'bonnie',
   // A red shield with four slanted bars, our own drawing
   badge: ['Fiat', '<rect x="8" y="9" width="24" height="22" rx="4" fill="#b8323a" stroke="#d8d8d8" stroke-width="1.8"/><path d="M13 26l2-12h3l-2 12zM18.500 26l2-12h3l-2 12zM24 26l2-12h3l-2 12z" fill="#eee8da"/>'],

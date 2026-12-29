@@ -816,6 +816,11 @@ const FI_FACTORY = [
   ['twin', 'Big single turbo', 'About 60% more power, but it comes in late and all at once.'],
   ['twincharge', 'Twin-charged', 'A supercharger fills in below the turbo, so there is shove everywhere.']
 ];
+// A car that came supercharged (stockSC) can turn its blower faster
+const FI_BLOWN = [
+  ['none', 'Factory supercharger', 'As it left the factory.'],
+  ['sc', 'Smaller pulley and tune', 'The blower spins faster for 3 psi more, with fuel and spark to match: about 15% more power.']
+];
 // A diesel without a turbo (the Rabbit Pickup's 1.6) can have one fitted, as VW did for the turbodiesel
 const FI_DIESEL_NA = [
   ['none', 'Naturally aspirated', 'As it left the factory: slow, steady and fifty miles to the gallon.'],
@@ -825,9 +830,9 @@ const FI_DIESEL_NA = [
 // or naturally aspirated gas
 const FI_ELECTRIC = [['none', 'Electric', 'No engine to boost: the motor makes full torque from a standstill.']];
 const FI_HORSE = [['none', 'Horse', 'No engine to boost: just hooves, heart and whatever is in the feed bucket (see Steroids).']];
-const fiKindFor = (id, eng) => { const c = effCar(id, eng); return c.horse ? 'horse' : c.electric ? 'electric' : c.diesel ? (c.stockTurbo ? 'diesel' : 'dieselNA') : c.stockTurbo ? 'factory' : 'petrol'; };
-const fiListFor = (id, eng) => ({diesel: FI_DIESEL, dieselNA: FI_DIESEL_NA, factory: FI_FACTORY, petrol: FI_PETROL, electric: FI_ELECTRIC, horse: FI_HORSE})[fiKindFor(id, eng)];
-const fiPricesFor = (id, eng) => ({diesel: PART_PRICES.fiDiesel, dieselNA: PART_PRICES.fiDieselNA, factory: PART_PRICES.fiFactory, petrol: PART_PRICES.fi, electric: {}, horse: {}})[fiKindFor(id, eng)];
+const fiKindFor = (id, eng) => { const c = effCar(id, eng); return c.horse ? 'horse' : c.electric ? 'electric' : c.diesel ? (c.stockTurbo ? 'diesel' : 'dieselNA') : c.stockTurbo ? 'factory' : c.stockSC ? 'blown' : 'petrol'; };
+const fiListFor = (id, eng) => ({diesel: FI_DIESEL, dieselNA: FI_DIESEL_NA, factory: FI_FACTORY, blown: FI_BLOWN, petrol: FI_PETROL, electric: FI_ELECTRIC, horse: FI_HORSE})[fiKindFor(id, eng)];
+const fiPricesFor = (id, eng) => ({diesel: PART_PRICES.fiDiesel, dieselNA: PART_PRICES.fiDieselNA, factory: PART_PRICES.fiFactory, blown: PART_PRICES.fiBlown, petrol: PART_PRICES.fi, electric: {}, horse: {}})[fiKindFor(id, eng)];
 const fiOf = m => m.fi || (m.turbo ? 'turbo' : 'none');   // older saves stored a turbo tick box
 function saveMods() { saveWrite('pt-mods', JSON.stringify(MODS)); refreshModCounts(); }
 // How many mods a Test Track car has fitted (swaps, forced induction, part stages), shown on its Mods button
@@ -967,7 +972,9 @@ function applyMods(id, mm) {
   const fi = fiOf(m);
   const turbo = (psi, gain, early, rate) => Object.assign(CFG, {turbo: true, bov: true, boostPsi: psi, boostGain: gain, spoolRate: rate,
     spoolLo: car.spoolLo - early, spoolHi: car.spoolHi - early * 1.7});
-  if (car.stockTurbo && !car.diesel) {
+  if (car.stockSC) {
+    if (fi === 'sc') { CFG.tqMul *= 1.15; CFG.boostPsi = car.boostPsi + 3; hp *= 1.15; }
+  } else if (car.stockTurbo && !car.diesel) {
     if (fi === 'turbo') { CFG.tqMul *= 1.25; CFG.boostPsi = car.boostPsi + 5; CFG.bov = true; hp *= 1.25; }
     else if (fi === 'twin') { CFG.tqMul *= 1.6; Object.assign(CFG, {boostPsi: car.boostPsi + 10, bov: true, twin: false, spoolRate: 1.0, spoolLo: car.spoolLo + 700, spoolHi: car.spoolHi + 1000}); hp *= 1.6; }
     else if (fi === 'twincharge' || fi === 'sc') { CFG.tqMul *= 1.3; CFG.sc = true; CFG.bov = true; hp *= 1.3; }

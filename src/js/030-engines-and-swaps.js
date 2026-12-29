@@ -3,7 +3,7 @@
 // everything about how the car makes power, sounds and starts; the transmission, chassis and body stay the car's own.
 // kg is roughly what the engine weighs, so a swap makes the car heavier or lighter.
 const ENGINE_FIELDS = {hp: 0, peakTq: 0, tqPeak: 0, curve: null, idle: 800, redline: 6000, limiter: true, float: 0, gaugeMax: 7000, cyl: 4,
-  inertia: 3, idleTq: 0.2, stockTurbo: false, boostPsi: 0, spoolLo: 2500, spoolHi: 4000, offBoost: null, twinTurbo: false, bovStock: false, diesel: false, cam: null, hybrid: null, electric: false, battery: null, eAxle: null, aircooled: false,
+  inertia: 3, idleTq: 0.2, stockTurbo: false, stockSC: false, boostPsi: 0, spoolLo: 2500, spoolHi: 4000, offBoost: null, twinTurbo: false, bovStock: false, diesel: false, cam: null, hybrid: null, electric: false, battery: null, eAxle: null, aircooled: false,
   fdMul: 1, overRev: null, fuel: null, eff: null, antiLag: 0};   // antiLag: a rally engine's anti-lag, the share of boost it keeps off the throttle   // eff: thermal efficiency for fuel use, if not the usual for its fuel   // fuel: 'carb' or 'mech' for engines with no ECU (their tuning is carb or injection tuning)   // fdMul: an engine swap that comes with its own gearing (the ATC's V-twin); overRev: the ATC single's toughness
 const ENGINE_INFO = {
   semi379: ['Caterpillar 3406E 14.6 turbodiesel', 1300], billtruck: ['4.2 inline-six diesel', 300], pickup: ['22R 2.4 carb', 150], pickup4x4: ['22R-E 2.4 injected (built)', 155], celica: ['4A-FE 1.6', 120], ram: ['6.7 Cummins turbodiesel', 500], ae86: ['4A-GE 1.6 twin cam', 125],

@@ -677,7 +677,7 @@ function physics(dt) {
     if (S.cranking <= 0) {
       S.cranking = 0;
       if (S.fuel <= 0 && !CFG.electric) log('It cranks and cranks. The tank is empty.', 'bad');
-      else if (S.crankCatch) { S.engineOn = true; S.rpm = CFG.idle * starterOf().flare; log('Engine running.', 'ok'); }
+      else if (S.crankCatch) { S.engineOn = true; S.rpm = Math.max(CFG.idle * starterOf().flare, idleRpm() * 1.12); log('Engine running.', 'ok'); }
       else log('It turns over but does not catch.', 'warn');
       S.crankLimp = false;
     }
@@ -705,7 +705,7 @@ function physics(dt) {
   // Free-revving target (neutral or clutch out). Full throttle can climb past redline, so the limiter
   // also works out of gear. While fuel is cut the target falls back below the limit.
   const top = CFG.limiter === false ? CFG.float : CFG.redline;
-  const freeT = S.cut ? CFG.redline - 500 : CFG.idle + S.thr * (top + (CFG.limiter === false ? 0 : 250) - CFG.idle);
+  const freeT = S.cut ? CFG.redline - 500 : idleRpm() + S.thr * (top + (CFG.limiter === false ? 0 : 250) - idleRpm());
 
   // Turbo kit: boost builds with revs and throttle after a short lag, and the blow-off valve dumps it when you lift
   // Forced induction. A turbo builds boost with revs and throttle after a lag (quicker with twin turbos) and
@@ -737,7 +737,7 @@ function physics(dt) {
     // quite locks: a few percent of slip even at a cruise, more under load, which is part of why it is slower.
     // A CVT's start clutch slips like the dual-clutch's, holding its launch revs, and never slips once it has locked
     const tr = aR > 0 ? wheelRPM * (CFG.dct || CFG.cvt ? 1 : 1 + 0.05 * S.thr) : 0;
-    const free = CFG.idle + S.thr * ((aR > 0 ? (CFG.dct ? 3000 : CFG.cvt ? CFG.cvt.launch : CFG.stallRpm) : CFG.redline + 250) - CFG.idle);
+    const free = idleRpm() + S.thr * ((aR > 0 ? (CFG.dct ? 3000 : CFG.cvt ? CFG.cvt.launch : CFG.stallRpm) : CFG.redline + 250) - idleRpm());
     const target = Math.max(tr, free);
     S.rpm += (target - S.rpm) * Math.min(1, dt * (aR > 0 ? 6 : 2));
     S.rpm = clamp(S.rpm, 0, CFG.redline + 60); S.lugW = 0;
@@ -776,7 +776,7 @@ function physics(dt) {
   if (S.engineOn && aR > 0 && CFG.electric) {
     Fd = evTorque(dt) * 0.95 * ratio / CFG.r;
   } else if (S.engineOn && aR > 0 && CFG.auto) {
-    const idleThr = (CFG.idleTq || 0.2) * clamp((CFG.idle + 200 - S.rpm) / 400, 0, 1), thrEff = Math.max(S.thr, idleThr);
+    const idleThr = (CFG.idleTq || 0.2) * clamp((idleRpm() + 200 - S.rpm) / 400, 0, 1), thrEff = Math.max(S.thr, idleThr);
     const T = engTorque(thrEff, 1);
     // The converter multiplies torque while it slips (up to double at stall) and the box loses drive for a moment mid-shift
     const sr = clamp(wheelRPM / Math.max(S.rpm, 1), 0, 1);
@@ -788,7 +788,7 @@ function physics(dt) {
     const mult = CFG.dct || CFG.cvt ? 1 : 1 + 0.45 * (1 - sr), eff = CFG.dct ? 0.94 : CFG.cvt ? 0.83 : 0.78, dip = S.shiftT > 0 && !CFG.cvt ? (CFG.dct ? 0.85 : 0.35) : 1;
     Fd = (T + (CFG.cvt ? imaTorque(dt, 1) : 0)) * mult * dip * eff * ratio / CFG.r;   // the Insight's IMA motor helps through its CVT too
     // Coasting it drags only once the converter has coupled, and less than a manual
-    const overrun = clamp((S.rpm - (CFG.idle + 100)) / 500, 0, 1);
+    const overrun = clamp((S.rpm - (idleRpm() + 100)) / 500, 0, 1);
     const dragT = sr * (S.cut ? 1.5 : 0.5 * (1 - thrEff) * overrun) * engDrag();
     Fb = -Math.sign(S.v) * dragT * aR / CFG.r;
     S.engT = T - dragT;   // what it delivers past its own drag, for the fuel it burns
@@ -798,14 +798,14 @@ function physics(dt) {
     const over = CFG.limiter === false ? clamp(1 - (S.rpm - CFG.float) / 250, 0, 1) : 1;
     // Idle control: near idle the engine feeds itself a little fuel to hold its speed. Against a biting
     // clutch that is enough to creep the truck along with no gas, more so in the torquey pickup.
-    const idleThr = (CFG.idleTq || 0.2) * clamp((CFG.idle + 200 - S.rpm) / 400, 0, 1);
+    const idleThr = (CFG.idleTq || 0.2) * clamp((idleRpm() + 200 - S.rpm) / 400, 0, 1);
     const thrEff = Math.max(S.thr, idleThr);
     const T = engTorque(thrEff, over) * (CFG.whTrim && S.wh > 0.1 ? 1 - CFG.whTrim * clamp((S.wh - 0.1) / 0.45 + (S.whV || 0) * 0.5, 0, 1.25) : 1);   // (whTrim: a motorcycle's rider eases the gas as the nose comes up)  // limiter or governor: no fuel at all by 50 rpm over redline, below the rev ceiling, so it cannot pull past it
     Fd = (T + imaTorque(dt, e)) * e * 0.92 * ratio / CFG.r;   // plus the hybrid's electric motor, if it has one
 
     // With fuel cut the engine drags hard, which is what pulls the revs back down
     // Engine braking only comes in once the wheels are turning the engine above idle (on the overrun)
-    const overrun = clamp((S.rpm - (CFG.idle + 100)) / 500, 0, 1);
+    const overrun = clamp((S.rpm - (idleRpm() + 100)) / 500, 0, 1);
     const engBrake = S.cut ? 1.5 : (1 - thrEff) * overrun;
     Fb = -Math.sign(S.v) * e * engBrake * engDrag() * aR / CFG.r;
     // What the engine delivers to the clutch past its own drag (the drag already stands for its friction and pumping):
@@ -1107,7 +1107,7 @@ function physics(dt) {
   while (BOOMS.length && BOOMS[0].age > 2.5) BOOMS.shift();
 
   fuelStep(dt);
-  engineWear(dt, ratio);
+  const tempWas = S.temp; engineWear(dt, ratio); coldStep(tempWas);
   // Body pitch: the nose lifts under acceleration and dips under braking, on a slightly springy suspension
   const pitchT = clamp(S.ax * 0.0045, -0.035, 0.035) * (CFG.suspPitch || 1);   // stiffer suspension: a flatter body
   S.pitchV += ((pitchT - S.pitch) * 60 - S.pitchV * 10) * dt;

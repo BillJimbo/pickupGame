@@ -12863,6 +12863,67 @@ CARS.lesabre98 = rosterCar('lesabre98', {
 });
 // Its cab: the model's parts with one windshield pane in place of the stepped glass
 CARS.lesabre98.cab3d = {parts: CARS.lesabre98.shape.parts.filter(p => p[0] !== 'g').concat([['g', -0.98, 0.82, -0.86, 0.86, 0.9, 1.36]])};
+// The 1969 Chevrolet Camaro Z/28: built so Chevrolet could race it, with a 302 made from the 327's block and the 283's short crank to
+// slip under a 5.0 liter limit. 290 hp gross at 5,800 rpm on paper (more in life), 393 Nm at 4,200, happy past 7,000; the close-ratio
+// Muncie M21 four-speed, a 3.73 axle, front discs, quick steering, about 1,570 kg.
+// Its real size: 4.724 m long, 1.880 wide, 1.311 high, 2.746 m between the axles, a 1.51 m track, E70-15 tires.
+// The look: a deep V of a grille with one round lamp each side, a raised cowl-intake hood, two wide white stripes over hood and
+// deck, creases trailing back from both wheel openings, slots ahead of the rear wheels, and small spoilers at both ends.
+{
+defineLoft('camaro69', {
+  car: {
+    fuel: 'carb',
+    short: 'Camaro Z/28', year: 1969, drive: 'rear', mass: 1570, r: 0.33, fd: 3.73, gears: [2.2, 1.64, 1.27, 1.0], rev: 2.26, gate: 'p4',
+    hp: 290, hpRpm: 5800, peakTq: 393, tqPeak: 4200, idle: 900, redline: 7000, gaugeMax: 8000, wb: 2.746, front: 0.56, cyl: 8, inertia: 2.6,
+    grip: [0.85, 0.85], eyeH: 1.06, eyeHor: 0.45, paint: '#1f4f9a', lowFrac: 0.62, idleTq: 0.28, cgH: 0.52, dragMul: 1.03,
+    engine: '302 V8, solid lifters and a big Holley: 290 hp at 5,800 rpm, 393 Nm at 4,200 rpm (gross)', note: 'Nothing happens under 4,000. Then everything does',
+    blurb: 'A 1969 Camaro Z/28: a small V8 with a race cam, a close-ratio four-speed and stripes. Chevrolet said 290 horsepower. Chevrolet was being modest.',
+    dims: {len: 4.724, wid: 1.88, hgt: 1.311},
+    shape: {track: 0.756, tw: 0.1, hub: '#9a9c9c', axles: [-1.373, 1.373]},
+    ix: {dash: '#181818', trim: '#242424', hoodY: 0.62, long: true, wheel: 3, cluster: 'pod'},
+    smooth: {
+      W: 0.94, nose: [1.88, 2.235, 4.5], tail: [-2.18, -2.39, 5], arch: [[0.38, 0.345], [0.38, 0.345]], rt: 0.055, rb: 0.07, bulge: 0.045,
+      wv: [[-2.39, 0.94], [-1.95, 0.985], [-1.37, 1], [-0.75, 0.97], [0.6, 0.97], [1.37, 1], [1.9, 0.985], [2.235, 0.95]],
+      zs: [[-2.39, 0.77], [-2.35, 0.845], [-2.1, 0.875], [-1.45, 0.905], [-1.1, 0.89], [-0.7, 0.85], [0.2, 0.835], [0.7, 0.83], [1.4, 0.82], [2.05, 0.785], [2.235, 0.735]],
+      cr: [[-2.39, 0], [-2.3, -0.005], [-1.75, -0.01], [0.7, 0], [0.84, 0.05], [1.7, 0.04], [2.05, 0.015], [2.235, 0]],
+      zb: [[-2.39, 0.33], [-2.2, 0.27], [-1.85, 0.21], [1.85, 0.2], [2.1, 0.22], [2.235, 0.25]],
+      gh: {
+        zr: [[-1.8, 0.875], [-1.62, 0.945], [-1.38, 1.06], [-1.15, 1.175], [-0.96, 1.25], [-0.75, 1.297], [-0.4, 1.311], [-0.08, 1.306], [0.06, 1.268], [0.26, 1.14], [0.48, 0.975], [0.65, 0.85], [0.72, 0.81]],
+        Wb: [[-1.8, 0.68], [-1.25, 0.77], [0.35, 0.775], [0.72, 0.72]], Wt: [[-1.8, 0.57], [-0.95, 0.63], [0.0, 0.64], [0.72, 0.59]],
+        ws: [0.03, 0.0], rw: [-0.93, -0.96], side: [0.62, -1.02, 0.6, 0.86], lean: true, pillars: [[-0.62, -0.608, 'chrome']]},
+      decals: [
+        ['nose', -0.86, 0.86, 0.44, 0.69, 'trim'], ['nose', -0.56, 0.56, 0.69, 0.698, 'chrome'], ['nose', -0.56, 0.56, 0.62, 0.625, 'chrome', {off: 0.005}], ['nose', -0.56, 0.56, 0.55, 0.555, 'chrome', {off: 0.005}], ['nose', -0.56, 0.56, 0.48, 0.485, 'chrome', {off: 0.005}],
+        ['nose', 0.17, 0.174, 0.45, 0.685, 'chrome', {off: 0.005}], ['nose', 0.34, 0.344, 0.45, 0.685, 'chrome', {off: 0.005}], ['nose', 0.51, 0.514, 0.45, 0.685, 'chrome', {off: 0.005}],
+        ['nose', 0.52, 0.74, 0.28, 0.33, 'amber'],
+        ['side', 1.92, 2.02, 0.42, 0.46, 'amber'], ['side', -2.24, -2.14, 0.53, 0.57, 'red'],
+        ['side', 0.66, 0.667, 0.26, 0.82, 'seam'], ['side', -0.66, -0.653, 0.26, 0.85, 'seam'], ['side', -0.6, -0.46, 0.725, 0.747, 'chrome', {off: 0.005}],
+        ['side', -0.35, 0.99, 0.625, 0.634, 'seam'], ['side', -2.15, -1.76, 0.625, 0.634, 'seam'],                 // the creases off the wheel openings
+        ['side', -0.78, -0.76, 0.5, 0.62, 'trim'], ['side', -0.83, -0.81, 0.5, 0.62, 'trim'], ['side', -0.88, -0.86, 0.5, 0.62, 'trim'], ['side', -0.93, -0.91, 0.5, 0.62, 'trim'],
+        ['side', -0.97, 0.97, 0.235, 0.265, 'chrome'],
+        ['top', 0.84, 2.12, 0.13, 0.42, 'white', {off: 0.006}], ['top', 0.84, 2.12, 0.435, 0.45, 'white', {off: 0.006}], ['top', -2.34, -1.84, 0.13, 0.42, 'white', {off: 0.006}], ['top', -2.34, -1.84, 0.435, 0.45, 'white', {off: 0.006}],
+        ['top', 0.68, 0.82, -0.7, 0.7, 'trim'], ['top', 0.84, 2.1, 0.72, 0.726, 'seam'], ['top', -2.34, -1.84, 0.74, 0.746, 'seam'],
+        ['tail', -0.86, 0.86, 0.52, 0.72, 'trim'], ['tail', 0.42, 0.84, 0.555, 0.69, 'red', {off: 0.005}], ['tail', 0.555, 0.565, 0.55, 0.695, 'trim', {off: 0.008}], ['tail', 0.695, 0.705, 0.55, 0.695, 'trim', {off: 0.008}]],
+      parts: [
+        ['cyl', 2.17, 2.235, 0.61, 0.81, 0.465, 0.665, 'chrome', {axis: 'u', box: 0}], ['cyl', 2.18, 2.243, 0.625, 0.795, 0.48, 0.65, 'lens', {axis: 'u', lens: 1}],
+        ['round', 2.17, 2.28, -0.89, 0.89, 0.365, 0.43, 'chrome', {rr: 0.025}], ['round', 1.93, 2.22, 0.865, 0.935, 0.365, 0.43, 'chrome', {rr: 0.02}],
+        ['box', 2.275, 2.283, -0.15, 0.15, 0.24, 0.36, 'plate', {one: 1}], ['box', 2.232, 2.246, -0.07, 0.07, 0.555, 0.61, 'chrome', {one: 1}],
+        ['round', 2.05, 2.24, -0.72, 0.72, 0.17, 0.25, 'trim', {rr: 0.02}],                                         // the chin spoiler
+        ['round', 0.77, 0.86, -0.36, 0.36, 0.83, 0.882, 'trim', {rr: 0.012, one: 1}],                               // the hood's scoop, open at the windshield
+        ['round', -2.444, -2.35, -0.89, 0.89, 0.385, 0.475, 'chrome', {rr: 0.03}], ['round', -2.39, -2.15, 0.865, 0.936, 0.385, 0.475, 'chrome', {rr: 0.02}],
+        ['box', -2.45, -2.437, -0.15, 0.15, 0.265, 0.385, 'plate', {one: 1}], ['box', -2.405, -2.38, -0.08, 0.08, 0.61, 0.65, 'chrome', {one: 1}],
+        ['round', -2.42, -2.26, -0.84, 0.84, 0.865, 0.935, 'paint', {rr: 0.015, zf: 0.895}],                        // the ducktail
+        ['cyl', -2.43, -2.2, 0.5, 0.57, 0.26, 0.33, 'chrome', {axis: 'u'}],
+        ['round', 0.42, 0.54, -0.98, -0.84, 0.84, 0.935, 'chrome', {rr: 0.03, one: 1}], ['box', 0.7, 0.74, 0.05, 0.42, 0.838, 0.852, 'trim']],
+      wheel: {style: 'alloy', spokes: 5, hub: '#9a9c9c'}}
+  },
+  roster: {tier: 3, name: 'Chevrolet Camaro Z/28', price: 78000, years: [1967, 1969]},
+  family: 'Chevrolet Camaro', gen: '1st generation Z/28',
+  engine: ['Chevrolet DZ 302 V8', 245], maker: 'gm', engineCost: 8000,
+  swaps: ['ls1', 'vette2', 'vette3', 'vette6'], swapInto: ['camaro86', 'vette1'], esl: 'lumpy',
+  sound: ['v8', {lope: 0.5, gain: 1.2, pk1: [78, 12], rasp: 0.24}],
+  cabin: {dash: 'padded', cluster: 'pod', seat: 'bucket', seatCol: '#1a1a1b', pat: 'pleat', rear: 'plus2', hardtop: true, wheel: 'wood', knob: 'ball', hb: 'pedal', console: 'long', accent: '#5a3d26', headrest: true, stackG: true, wing: false}
+}, {extra: [['k', -1.02, 0.56, -0.772, 0.772, 0.82, 0.878]]});   // (the seal under the side glass in the box model)
+}
 // The 1986 Chevrolet Camaro Z28 (third generation, 1982-92): the 5.0 V8 (190 hp at 4,800 rpm, 325 Nm at 3,200) and the
 // Borg-Warner T-5 five-speed. Its size: 4.87 m long (the Z28 with its ground-effects fascias and skirts), 1.85 m wide,
 // 1.27 m high, 2.565 m between the axles, a 1.54 m track in front and 1.57 at the back, 215/65R15 tires on the Z28's
@@ -12969,6 +13030,68 @@ CARS.camaro86 = rosterCar('camaro86', {
 });
 // Its cab: the model's parts with one windshield pane in place of the stepped glass
 CARS.camaro86.cab3d = {parts: CARS.camaro86.shape.parts.filter(p => p[0] !== 'g').concat([['g', -0.96, 0.6, -0.8, 0.8, 0.87, 1.235]])};
+// The 1970 Chevrolet Chevelle SS 454 with the LS6: the biggest engine of the muscle car years in Chevrolet's mid-size two-door, one
+// Holley four-barrel, 450 hp gross at 5,600 rpm and 678 Nm at 3,600, the close-ratio Muncie M22 "rock crusher" four-speed and a
+// 3.31 axle, about 1,800 kg.
+// Its real size: 5.009 m long, 1.915 wide, 1.335 high, 2.845 m between the axles, a 1.52 m track, F70-14 tires.
+// The look: four round lamps outside a black grille cut in two by a slim bar, a domed hood with two broad black stripes that carry on
+// over the deck, squared flanks bulging round both wheels, a fastish rear window and the tail lamps set in the rear bumper.
+{
+defineLoft('chevelle70', {
+  car: {
+    fuel: 'carb',
+    short: 'Chevelle SS 454', year: 1970, drive: 'rear', mass: 1800, r: 0.335, fd: 3.31, gears: [2.2, 1.64, 1.28, 1.0], rev: 2.27, gate: 'p4',
+    hp: 450, hpRpm: 5600, peakTq: 678, tqPeak: 3600, idle: 800, redline: 6000, gaugeMax: 8000, wb: 2.845, front: 0.57, cyl: 8, inertia: 3,
+    grip: [0.775, 0.775], eyeH: 1.08, eyeHor: 0.45, paint: '#9c1420', lowFrac: 0.68, idleTq: 0.33, cgH: 0.54, dragMul: 1.08,
+    engine: '454 LS6 V8, an 800 cfm Holley: 450 hp at 5,600 rpm, 678 Nm at 3,600 rpm (gross)', note: 'Most of the pull arrives before you have finished asking. Feed it in',
+    blurb: 'A 1970 Chevelle SS with the LS6 454: 450 gross horsepower, more than anything else Detroit would sell you that year. It came with a back seat, for witnesses.',
+    dims: {len: 5.009, wid: 1.915, hgt: 1.335},
+    shape: {track: 0.761, tw: 0.105, hub: '#a9abaa', axles: [-1.4225, 1.4225]},
+    ix: {dash: '#191818', trim: '#262424', hoodY: 0.62, long: true, wheel: 3, cluster: 'pod'},
+    smooth: {
+      W: 0.9575, nose: [2.05, 2.32, 6], tail: [-2.38, -2.585, 6], arch: [[0.375, 0.345], [0.385, 0.35]], rt: 0.06, rb: 0.07, bulge: 0.045,
+      wv: [[-2.585, 0.96], [-2.1, 0.985], [-1.42, 1], [-0.75, 0.975], [0.6, 0.975], [1.42, 1], [2.05, 0.985], [2.32, 0.965]],
+      zs: [[-2.585, 0.77], [-2.55, 0.85], [-2.3, 0.88], [-1.5, 0.905], [-1.1, 0.895], [-0.7, 0.86], [0.2, 0.845], [0.75, 0.84], [1.5, 0.835], [2.2, 0.8], [2.32, 0.75]],
+      cr: [[-2.585, 0], [-2.5, -0.005], [-1.85, -0.01], [0.72, 0], [0.95, 0.04], [1.9, 0.045], [2.2, 0.015], [2.32, 0]],
+      zb: [[-2.585, 0.33], [-2.4, 0.27], [-2.0, 0.22], [2.0, 0.21], [2.2, 0.23], [2.32, 0.26]],
+      gh: {
+        zr: [[-1.86, 0.88], [-1.68, 0.945], [-1.45, 1.055], [-1.2, 1.175], [-1.0, 1.262], [-0.8, 1.315], [-0.45, 1.333], [-0.08, 1.33], [0.06, 1.295], [0.26, 1.165], [0.48, 1.0], [0.66, 0.87], [0.74, 0.825]],
+        Wb: [[-1.86, 0.72], [-1.3, 0.8], [0.35, 0.8], [0.74, 0.74]], Wt: [[-1.86, 0.6], [-1.0, 0.66], [0.0, 0.67], [0.74, 0.61]],
+        ws: [0.03, 0.0], rw: [-0.98, -1.01], side: [0.64, -1.12, 0.6, 0.87], lean: true, pillars: [[-0.64, -0.628, 'chrome']]},
+      decals: [
+        ['nose', -0.44, 0.44, 0.48, 0.71, 'trim'], ['nose', 0.44, 0.92, 0.48, 0.71, 'cover'], ['nose', -0.44, 0.44, 0.583, 0.607, 'chrome', {off: 0.006}], ['nose', -0.92, 0.92, 0.71, 0.72, 'chrome'],
+        ['nose', -0.42, 0.42, 0.53, 0.534, 'black', {off: 0.004, box: 0}], ['nose', -0.42, 0.42, 0.655, 0.659, 'black', {off: 0.004, box: 0}],
+        ['nose', 0.5, 0.74, 0.3, 0.35, 'amber'],
+        ['side', 2.02, 2.12, 0.42, 0.46, 'amber'], ['side', -2.4, -2.3, 0.6, 0.64, 'red'],
+        ['side', 0.7, 0.707, 0.26, 0.83, 'seam'], ['side', -0.7, -0.693, 0.26, 0.86, 'seam'], ['side', -0.64, -0.5, 0.745, 0.767, 'chrome', {off: 0.005}],
+        ['side', -1.02, 1.02, 0.24, 0.275, 'chrome'], ['side', 1.86, 2.0, 0.7, 0.735, 'chrome', {off: 0.005}],
+        ['top', 0.86, 2.24, 0.12, 0.44, 'black', {off: 0.006}], ['top', 0.86, 2.24, 0.455, 0.467, 'black', {off: 0.006}], ['top', -2.54, -1.9, 0.12, 0.44, 'black', {off: 0.006}], ['top', -2.54, -1.9, 0.455, 0.467, 'black', {off: 0.006}],
+        ['top', 0.7, 0.84, -0.72, 0.72, 'trim'], ['top', 0.86, 2.22, 0.74, 0.746, 'seam'], ['top', -2.54, -1.9, 0.76, 0.766, 'seam'],
+        ['tail', -0.86, 0.86, 0.6, 0.72, 'trim'], ['tail', -0.88, 0.88, 0.722, 0.73, 'chrome']],
+      parts: [
+        ['cyl', 2.27, 2.33, 0.69, 0.87, 0.505, 0.685, 'chrome', {axis: 'u', box: 0}], ['cyl', 2.28, 2.337, 0.7, 0.86, 0.515, 0.675, 'lens', {axis: 'u', lens: 1}],
+        ['cyl', 2.27, 2.334, 0.49, 0.67, 0.505, 0.685, 'chrome', {axis: 'u', box: 0}], ['cyl', 2.28, 2.341, 0.5, 0.66, 0.515, 0.675, 'lens', {axis: 'u', lens: 1}],
+        ['box', 2.32, 2.338, -0.08, 0.08, 0.56, 0.63, 'black', {one: 1}],                                          // a plain block where the badge would be
+        ['round', 2.24, 2.36, -0.93, 0.93, 0.37, 0.46, 'chrome', {rr: 0.03}], ['round', 2.04, 2.3, 0.9, 0.956, 0.37, 0.46, 'chrome', {rr: 0.02}],
+        ['box', 2.355, 2.363, -0.15, 0.15, 0.25, 0.37, 'plate', {one: 1}],
+        ['round', 0.8, 0.92, -0.42, 0.42, 0.84, 0.885, 'trim', {rr: 0.015, one: 1}],                                // the cowl flap at the back of the dome
+        ['round', -2.65, -2.54, -0.93, 0.93, 0.4, 0.58, 'chrome', {rr: 0.035}], ['round', -2.58, -2.36, 0.9, 0.956, 0.4, 0.58, 'chrome', {rr: 0.025}],
+        ['box', -2.656, -2.64, 0.46, 0.82, 0.445, 0.54, 'red'], ['box', -2.656, -2.64, 0.36, 0.45, 0.455, 0.53, 'clear'], ['box', -2.656, -2.64, -0.15, 0.15, 0.43, 0.55, 'plate', {one: 1}],
+        ['box', -2.6, -2.58, -0.1, 0.1, 0.645, 0.68, 'chrome', {one: 1}],
+        ['cyl', -2.64, -2.4, 0.5, 0.57, 0.26, 0.33, 'chrome', {axis: 'u'}],
+        ['round', 0.44, 0.56, -1.01, -0.88, 0.85, 0.955, 'paint', {rr: 0.03, one: 1}], ['round', 0.44, 0.56, 0.88, 1.01, 0.85, 0.955, 'paint', {rr: 0.03, one: 1}],
+        ['cyl', 2.04, 2.08, 0.6, 0.64, 0.8, 0.84, 'chrome', {axis: 'z'}], ['box', 0.72, 0.76, 0.05, 0.42, 0.848, 0.862, 'trim']],
+      wheel: {style: 'alloy', spokes: 5, hub: '#a9abaa'}}
+  },
+  roster: {tier: 3, name: 'Chevrolet Chevelle SS 454', price: 95000, years: [1970, 1970]},
+  family: 'Chevrolet Chevelle', gen: '2nd generation SS 454 LS6',
+  engine: ['Chevrolet 454 LS6 V8', 310], maker: 'gm', engineCost: 11000,
+  swaps: ['caprice66', 'ls1', 'vette6'], swapInto: ['caprice66', 'vette3'], esl: 'lumpy',
+  sound: ['v8', {lope: 0.42, gain: 1.3, pk1: [60, 13], rasp: 0.17}],
+  autoBox: {gears: [2.48, 1.48, 1.0], name: 'Turbo-Hydramatic 400 three-speed automatic'},
+  cabin: {dash: 'seventies', cluster: 'five', seat: 'bucket', seatCol: '#1c1b1b', pat: 'pleat', rear: 'bench', hardtop: true, wheel: 'three', knob: 'ball', hb: 'pedal', console: 'short', accent: '#1f1f20', headrest: true, wing: false}
+}, {extra: [['k', -1.12, 0.58, -0.8, 0.8, 0.83, 0.888]]});   // (the seal under the side glass in the box model)
+}
 // The GM EV1 (sold through Saturn dealers, here filed under Chevrolet): an electric car with one fixed reduction gear
 // and no clutch. See ELECTRIC below: no idle, no stalls, torque from standstill, regen, and an 80 mph governor.
 // Its real size: 4.31 m long, 1.765 m wide, 1.283 m high, axles 2.51 m apart, a 1.48 m front and a much narrower 1.23 m
@@ -13361,6 +13484,203 @@ CARS.dmc81 = rosterCar('dmc81', {
 });
 // Its cab: the model's parts with one windshield pane in place of the stepped glass
 CARS.dmc81.cab3d = {parts: CARS.dmc81.shape.parts.filter(p => p[0] !== 'g').concat([['g', -0.55, 0.74, -0.84, 0.84, 0.8, 1.08]])};
+// The 1970 Dodge Challenger R/T with the 440 Six Pack: Dodge's own pony car on the wide E-body, three two-barrel carburetors on the
+// 440 (390 hp gross at 4,700 rpm, 664 Nm at 3,200), the A833 four-speed and a 3.54 axle, about 1,725 kg.
+// Its real size: 4.859 m long, 1.933 wide, 1.293 high, 2.794 m between the axles, a 1.516 / 1.542 m track, F60-15 tires.
+// The look: four round lamps in one deep black grille, a thin chrome bumper under it, a hood with a raised middle and two scoops, a
+// crease along the flank that kicks up over the rear wheel, a short deck, and tail lamps across the whole width with the reversing
+// lamp in the middle.
+{
+defineLoft('challenger70', {
+  car: {
+    fuel: 'carb',
+    short: 'Challenger R/T', year: 1970, drive: 'rear', mass: 1725, r: 0.335, fd: 3.54, gears: [2.65, 1.93, 1.39, 1.0], rev: 2.58, gate: 'p4',
+    hp: 390, hpRpm: 4700, peakTq: 664, tqPeak: 3200, idle: 750, redline: 5400, gaugeMax: 8000, wb: 2.794, front: 0.57, cyl: 8, inertia: 3,
+    grip: [0.77, 0.77], eyeH: 1.05, eyeHor: 0.45, paint: '#5a2a82', lowFrac: 0.72, idleTq: 0.35, cgH: 0.52, dragMul: 1.05,
+    engine: '440 V8, three two-barrel carburetors: 390 hp at 4,700 rpm, 664 Nm at 3,200 rpm (gross)', note: 'Three carburetors, and past half throttle all of them are hungry',
+    blurb: 'A 1970 Dodge Challenger R/T in plum purple with the 440 Six Pack. Dodge came late to the pony car party and brought the biggest engine in the room.',
+    dims: {len: 4.859, wid: 1.933, hgt: 1.293},
+    shape: {track: 0.765, tw: 0.11, hub: '#b4b6b4', axles: [-1.397, 1.397]},
+    ix: {dash: '#1a1919', trim: '#262424', hoodY: 0.62, long: true, wheel: 3, cluster: 'pod'},
+    smooth: {
+      W: 0.9665, nose: [1.95, 2.29, 5], tail: [-2.25, -2.48, 6], arch: [0.385, 0.35], rt: 0.055, rb: 0.07, bulge: 0.035,
+      wv: [[-2.48, 0.955], [-2.0, 0.985], [-1.4, 1], [-0.7, 0.985], [0.4, 0.975], [1.4, 1], [2.29, 0.95]],
+      zs: [[-2.48, 0.79], [-2.44, 0.855], [-2.2, 0.875], [-1.5, 0.905], [-1.15, 0.9], [-0.7, 0.85], [0.1, 0.835], [0.7, 0.83], [1.5, 0.805], [2.15, 0.765], [2.29, 0.72]],
+      cr: [[-2.48, 0], [-2.35, -0.005], [-1.75, -0.01], [0.68, 0], [0.9, 0.025], [2.05, 0.02], [2.29, 0]],
+      zb: [[-2.48, 0.33], [-2.3, 0.27], [-1.95, 0.21], [1.9, 0.2], [2.15, 0.22], [2.29, 0.25]],
+      gh: {
+        zr: [[-1.8, 0.88], [-1.6, 0.955], [-1.35, 1.07], [-1.1, 1.18], [-0.9, 1.25], [-0.65, 1.285], [-0.3, 1.293], [-0.03, 1.283], [0.1, 1.24], [0.3, 1.11], [0.52, 0.95], [0.68, 0.84], [0.74, 0.81]],
+        Wb: [[-1.8, 0.7], [-1.2, 0.79], [0.35, 0.79], [0.74, 0.73]], Wt: [[-1.8, 0.58], [-0.95, 0.64], [0.0, 0.65], [0.74, 0.6]],
+        ws: [0.04, 0.01], rw: [-0.9, -0.93], side: [0.62, -1.02, 0.7, 0.86], lean: true, pillars: [[-0.6, -0.588, 'chrome']]},
+      decals: [
+        ['nose', -0.9, 0.9, 0.43, 0.69, 'trim'], ['nose', -0.9, 0.9, 0.69, 0.698, 'chrome'], ['nose', -0.9, 0.9, 0.422, 0.43, 'chrome'],
+        ['nose', -0.42, 0.42, 0.485, 0.62, 'black', {off: 0.005}], ['nose', -0.42, 0.42, 0.62, 0.627, 'chrome', {off: 0.007}], ['nose', -0.42, 0.42, 0.478, 0.485, 'chrome', {off: 0.007}],
+        ['nose', 0.55, 0.78, 0.275, 0.315, 'amber'],
+        ['side', 1.95, 2.06, 0.6, 0.64, 'amber'], ['side', -2.28, -2.17, 0.6, 0.64, 'red'],
+        ['side', 0.66, 0.667, 0.26, 0.82, 'seam'], ['side', -0.66, -0.653, 0.26, 0.85, 'seam'], ['side', -0.6, -0.46, 0.725, 0.747, 'chrome', {off: 0.005}],
+        ['side', -0.75, 1.9, 0.685, 0.692, 'seam'], ['side', -1.05, -0.75, 0.705, 0.712, 'seam'], ['side', -2.4, -1.75, 0.74, 0.747, 'seam'],
+        ['side', -1.0, 1.0, 0.24, 0.275, 'chrome'],
+        ['top', 0.68, 0.82, -0.7, 0.7, 'trim'], ['top', 0.84, 2.18, 0.7, 0.706, 'seam'], ['top', -2.42, -1.82, 0.74, 0.746, 'seam'], ['top', -2.425, -2.417, -0.74, 0.74, 'seam'],
+        ['tail', -0.9, 0.9, 0.5, 0.735, 'trim'], ['tail', 0.14, 0.86, 0.545, 0.695, 'red', {off: 0.005}]],
+      parts: [
+        ['cyl', 2.25, 2.305, 0.67, 0.84, 0.475, 0.645, 'chrome', {axis: 'u', box: 0}], ['cyl', 2.26, 2.312, 0.68, 0.83, 0.485, 0.635, 'lens', {axis: 'u', lens: 1}],
+        ['cyl', 2.26, 2.31, 0.47, 0.64, 0.475, 0.645, 'chrome', {axis: 'u', box: 0}], ['cyl', 2.27, 2.317, 0.48, 0.63, 0.485, 0.635, 'lens', {axis: 'u', lens: 1}],
+        ['box', 2.3, 2.312, 0.2, 0.36, 0.54, 0.57, 'flag', {one: 1}],
+        ['round', 2.24, 2.324, -0.92, 0.92, 0.34, 0.405, 'chrome', {rr: 0.025}], ['round', 2.0, 2.28, 0.89, 0.962, 0.34, 0.405, 'chrome', {rr: 0.02}],
+        ['box', 2.32, 2.329, -0.15, 0.15, 0.24, 0.36, 'plate', {one: 1}],
+        ['round', 0.86, 2.02, -0.36, 0.36, 0.8, 0.862, 'paint', {rr: 0.03, one: 1, zf: 0.825}],                    // the raised middle of the hood and its scoops
+        ['round', 1.3, 1.72, 0.1, 0.3, 0.83, 0.892, 'paint', {rr: 0.02, face: 'trim'}], ['box', 1.718, 1.724, 0.12, 0.28, 0.85, 0.882, 'black'],
+        ['round', -2.535, -2.45, -0.92, 0.92, 0.38, 0.48, 'chrome', {rr: 0.03}], ['round', -2.48, -2.22, 0.89, 0.964, 0.38, 0.48, 'chrome', {rr: 0.02}],
+        ['box', -2.505, -2.47, -0.13, 0.13, 0.55, 0.69, 'clear', {one: 1}],                                        // the reversing lamp in the middle
+        ['box', -2.541, -2.53, -0.15, 0.15, 0.27, 0.39, 'plate', {one: 1}],
+        ['round', -2.49, -2.3, -0.88, 0.88, 0.85, 0.878, 'paint', {rr: 0.012}],
+        ['box', -2.53, -2.3, 0.42, 0.62, 0.255, 0.32, 'chrome'],                                                     // wide twin tailpipe tips
+        ['round', 0.42, 0.54, 0.86, 1.0, 0.84, 0.94, 'paint', {rr: 0.03, one: 1}], ['round', 0.42, 0.54, -1.0, -0.86, 0.84, 0.94, 'paint', {rr: 0.03, one: 1}],
+        ['box', 0.7, 0.74, 0.05, 0.42, 0.838, 0.852, 'trim']],
+      wheel: {style: 'alloy', spokes: 5, hub: '#b4b6b4'}}
+  },
+  roster: {tier: 3, name: 'Dodge Challenger R/T Six Pack', price: 92000, years: [1970, 1971]},
+  family: 'Dodge Challenger', gen: '1st generation R/T 440 Six Pack',
+  engine: ['Dodge 440 Six Pack V8', 310], maker: 'chrysler', engineCost: 9500,
+  swaps: ['viper96'], swapInto: [],
+  sound: ['v8', {lope: 0.36, gain: 1.28, pk1: [60, 13], rasp: 0.17}],
+  autoBox: {gears: [2.45, 1.45, 1.0], fd: 3.23, name: 'TorqueFlite three-speed automatic'},
+  cabin: {dash: 'seventies', cluster: 'five', seat: 'bucket', seatCol: '#1c1b1c', pat: 'pleat', rear: 'plus2', hardtop: true, wheel: 'three', knob: 'tball', hb: 'pedal', console: 'long', accent: '#5a3a24', headrest: true, wing: false}
+}, {extra: [['k', -1.02, 0.56, -0.79, 0.79, 0.82, 0.878]]});   // (the seal under the side glass in the box model)
+}
+// The 1969 Dodge Charger R/T: the second Charger (1968-70), a mid-size B-body with the 440 Magnum (one four-barrel, 375 hp gross at
+// 4,600 rpm, 651 Nm at 3,200), Chrysler's A833 four-speed, a 3.54 axle and four drum brakes under 1,810 kg.
+// Its real size: 5.283 m long, 1.946 wide, 1.351 high, 2.972 m between the axles, a 1.51 m track, F70-14 bias-ply tires.
+// The look: a full-width blacked-out grille split by a slim divider with the headlamps hidden behind doors at its ends (they are
+// dark until the lights come on: car.cols and mats.lens), a thin chrome bumper, two long dents in the hood and two scallops in each
+// door, the waist pinched in at the doors, a rear window sunk between long sail panels, a chrome gas cap on the left rear fender,
+// long tail lamps in a black panel and a white band round the tail.
+{
+defineLoft('charger69', {
+  car: {
+    fuel: 'carb',
+    short: 'Charger R/T', year: 1969, drive: 'rear', mass: 1810, r: 0.335, fd: 3.54, gears: [2.65, 1.93, 1.39, 1.0], rev: 2.58, gate: 'p4',
+    hp: 375, hpRpm: 4600, peakTq: 651, tqPeak: 3200, idle: 700, redline: 5300, gaugeMax: 8000, wb: 2.972, front: 0.56, cyl: 8, inertia: 3,
+    grip: [0.75, 0.75], eyeH: 1.1, eyeHor: 0.45, paint: '#2f4a33', lowFrac: 0.74, idleTq: 0.35, cgH: 0.54, dragMul: 1.1,
+    engine: '440 Magnum V8, one big four-barrel: 375 hp at 4,600 rpm, 651 Nm at 3,200 rpm (gross)', note: 'Two tons of torque and a very long hood. The headlamps hide until you need them',
+    blurb: 'A 1969 Dodge Charger R/T: a 440 Magnum, a four-speed, hidden headlamps and a tail band you can read from a block away. The bad guys always drove one, and they always looked great.',
+    dims: {len: 5.283, wid: 1.946, hgt: 1.351}, cols: {hl: '#1b1917'},
+    shape: {track: 0.755, tw: 0.1, hub: '#b9bab4', axles: [-1.486, 1.486]},
+    ix: {dash: '#1a1918', trim: '#262422', hoodY: 0.62, long: true, wheel: 3, cluster: 'pod'},
+    smooth: {
+      W: 0.973, nose: [2.05, 2.385, 6], tail: [-2.55, -2.8, 6], arch: [0.385, 0.35], rt: 0.05, rb: 0.07, bulge: 0.045,
+      wv: [[-2.8, 0.95], [-2.2, 0.99], [-1.45, 1], [-0.7, 0.975], [0.2, 0.965], [0.9, 0.985], [1.6, 1], [2.385, 0.965]],
+      zs: [[-2.8, 0.82], [-2.76, 0.9], [-2.5, 0.915], [-1.6, 0.93], [-1.2, 0.92], [-0.7, 0.875], [0.2, 0.855], [0.8, 0.85], [1.6, 0.83], [2.25, 0.8], [2.385, 0.76]],
+      cr: [[-2.8, 0], [-2.7, -0.005], [-1.95, -0.01], [0.75, 0], [0.95, 0.02], [2.2, 0.015], [2.385, 0]],
+      zb: [[-2.8, 0.34], [-2.6, 0.28], [-2.1, 0.22], [2.0, 0.21], [2.25, 0.23], [2.385, 0.27]],
+      gh: {
+        zr: [[-1.64, 0.915], [-1.5, 0.975], [-1.3, 1.08], [-1.1, 1.19], [-0.95, 1.262], [-0.78, 1.32], [-0.45, 1.349], [-0.1, 1.351], [0.08, 1.325], [0.28, 1.2], [0.5, 1.04], [0.7, 0.9], [0.8, 0.84]],
+        Wb: [[-1.64, 0.8], [-1.2, 0.83], [0.4, 0.8], [0.8, 0.74]], Wt: [[-1.64, 0.68], [-1.2, 0.68], [-0.7, 0.67], [0.0, 0.67], [0.8, 0.62]],
+        ws: [0.07, 0.04], rw: [-0.82, -0.85], side: [0.72, -1.02, 0.5, 0.88], lean: true, pillars: [[-0.56, -0.548, 'chrome']]},
+      decals: [
+        ['nose', -0.94, 0.94, 0.47, 0.75, 'trim'], ['nose', -0.94, 0.94, 0.75, 0.762, 'chrome'], ['nose', -0.94, 0.94, 0.458, 0.47, 'chrome'],
+        ['nose', -0.88, 0.88, 0.535, 0.54, 'black', {box: 0}], ['nose', -0.88, 0.88, 0.605, 0.61, 'black', {box: 0}], ['nose', -0.88, 0.88, 0.675, 0.68, 'black', {box: 0}],
+        ['nose', 0.52, 0.525, 0.48, 0.745, 'seam', {off: 0.005}], ['nose', 0.5, 0.8, 0.3, 0.335, 'amber'],
+        ['side', 2.02, 2.1, 0.6, 0.68, 'amber'], ['side', -2.56, -2.48, 0.6, 0.68, 'red'],                      // the round side markers, squared off
+        ['side', 0.78, 0.787, 0.27, 0.84, 'seam'], ['side', -0.6, -0.593, 0.27, 0.87, 'seam'], ['side', -0.54, -0.4, 0.765, 0.787, 'chrome', {off: 0.005}],
+        ['side', 0.12, 0.66, 0.6, 0.625, 'seam'], ['side', 0.3, 0.66, 0.51, 0.535, 'seam'],                       // the door scallops
+        ['side', -1.05, 1.05, 0.25, 0.285, 'chrome'],
+        ['side', -2.38, -2.12, 0.3, 0.915, 'white', {box: 'dw'}], ['side', -2.43, -2.4, 0.3, 0.91, 'white', {box: 'dw'}], ['side', -2.1, -2.07, 0.3, 0.92, 'white', {box: 'dw'}],   // the band round the tail
+        ['top', -2.38, -2.15, -0.93, 0.93, 'white'], ['top', -2.43, -2.4, -0.93, 0.93, 'white'],
+        ['top', 0.78, 0.9, -0.7, 0.7, 'trim'], ['top', 0.92, 2.28, 0.72, 0.726, 'seam'], ['top', 1.15, 1.75, 0.22, 0.4, 'seam', {off: 0.001}], ['top', 1.18, 1.72, 0.24, 0.38, 'paint', {off: 0.004}],
+        ['top', -2.72, -2.12, 0.78, 0.786, 'seam'], ['top', -2.725, -2.717, -0.78, 0.78, 'seam'],
+        ['tail', -0.92, 0.92, 0.55, 0.77, 'trim'], ['tail', 0.2, 0.88, 0.6, 0.72, 'red', {off: 0.005}], ['tail', 0.2, 0.88, 0.655, 0.665, 'trim', {off: 0.008}]],
+      parts: [
+        ['round', -2.14, -1.02, 0.63, 0.735, 0.85, 0.925, 'paint', {rr: 0.03, zf: 1.225}], ['round', -2.14, -1.02, 0.71, 0.815, 0.85, 0.922, 'paint', {rr: 0.035, zf: 1.09}],   // the sail panels running back past the sunken window
+        ['box', 2.375, 2.4, -0.04, 0.04, 0.47, 0.75, 'chrome', {one: 1}], ['box', 2.4, 2.408, 0.56, 0.86, 0.5, 0.72, 'lens', {lens: 1}],   // the divider; the lamps behind their doors
+        ['box', 2.4, 2.408, -0.44, -0.3, 0.58, 0.61, 'flag', {one: 1}],                                           // a plain red bar of a badge
+        ['round', 2.33, 2.43, -0.95, 0.95, 0.375, 0.45, 'chrome', {rr: 0.025}], ['round', 2.1, 2.38, 0.92, 0.975, 0.375, 0.45, 'chrome', {rr: 0.02}],
+        ['box', 2.425, 2.433, -0.15, 0.15, 0.28, 0.4, 'plate', {one: 1}],
+        ['round', -2.853, -2.76, -0.93, 0.93, 0.42, 0.53, 'chrome', {rr: 0.03}], ['round', -2.78, -2.52, 0.9, 0.972, 0.42, 0.53, 'chrome', {rr: 0.02}],
+        ['box', -2.858, -2.845, -0.15, 0.15, 0.3, 0.43, 'plate', {one: 1}], ['box', -2.812, -2.79, -0.1, 0.1, 0.645, 0.675, 'chrome', {one: 1}],
+        ['round', -2.79, -2.66, -0.9, 0.9, 0.89, 0.925, 'paint', {rr: 0.012}],                                    // the kicked-up lip
+        ['cyl', -1.92, -1.79, -0.93, -0.81, 0.92, 0.94, 'chrome', {axis: 'z', one: 1}],                           // the gas cap
+        ['cyl', -2.84, -2.6, 0.5, 0.57, 0.27, 0.33, 'chrome', {axis: 'u'}], ['cyl', -2.84, -2.6, 0.61, 0.68, 0.27, 0.33, 'chrome', {axis: 'u'}],
+        ['round', 0.5, 0.62, -1.05, -0.93, 0.9, 0.985, 'chrome', {rr: 0.03, one: 1}], ['box', 0.54, 0.58, -0.99, -0.9, 0.84, 0.91, 'chrome', {one: 1}], ['box', 0.8, 0.84, 0.05, 0.42, 0.86, 0.875, 'trim']],
+      mats: {lens: '#1b1917'},
+      wheel: {style: 'alloy', spokes: 5, hub: '#b9bab4'}}
+  },
+  roster: {tier: 3, name: 'Dodge Charger R/T', price: 88000, years: [1968, 1970]},
+  family: 'Dodge Charger', gen: '2nd generation R/T 440',
+  engine: ['Dodge 440 Magnum V8', 305], maker: 'chrysler', engineCost: 8500,
+  swaps: ['viper96'], swapInto: [],
+  sound: ['v8', {lope: 0.3, gain: 1.25, pk1: [58, 13], rasp: 0.14}],
+  autoBox: {gears: [2.45, 1.45, 1.0], fd: 3.23, name: 'TorqueFlite three-speed automatic'},
+  cabin: {dash: 'twin', cluster: 'five', seat: 'bucket', seatCol: '#1d1c1b', pat: 'pleat', rear: 'bench', hardtop: true, wheel: 'wood', knob: 'tball', hb: 'pedal', console: 'long', accent: '#6b4a2e', clock: true, wing: false}
+}, {extra: [['k', -1.02, 0.66, -0.812, 0.812, 0.84, 0.89]]});   // (the seal under the side glass in the box model)
+}
+// The 2015 Dodge Challenger SRT Hellcat: the third Challenger with a 2.4 liter twin-screw supercharger on a 6.2 Hemi. 707 hp at 6,000
+// rpm and 881 Nm at 4,800 (already with its 11.6 psi: stockSC), a Tremec TR-6060 six-speed with a 3.70 axle or an eight-speed
+// automatic with a 2.62, 2,018 kg, ABS and traction control that has a great deal to do.
+// Its real size: 5.022 m long, 1.923 wide, 1.416 high, 2.95 m between the axles, a 1.61 m track, 275/40ZR20 tires.
+// The look: the 1970 car drawn over again: four ringed lamps in a slim black grille, an aluminum hood with a scoop between two
+// vents, high shoulders and small windows, a black spoiler, dark wheels and two long ring-lit tail lamps in a black panel.
+{
+defineLoft('hellcat15', {
+  car: {
+    short: 'Hellcat', year: 2015, drive: 'rear', mass: 2018, r: 0.364, fd: 3.7, gears: [2.97, 2.1, 1.46, 1.0, 0.74, 0.5], rev: 2.9, gate: 'l6',
+    hp: 707, hpRpm: 6000, peakTq: 881, tqPeak: 4800, idle: 750, redline: 6200, gaugeMax: 8000, wb: 2.95, front: 0.57, cyl: 8, inertia: 3.2,
+    curve: [[0, 0], [600, 380], [1500, 610], [2000, 700], [2500, 760], [3000, 810], [4000, 870], [4800, 881], [5500, 865], [6000, 839], [6200, 825], [6600, 600]],
+    stockSC: true, boostPsi: 11.6,
+    grip: [1.01, 1.01], eyeH: 1.16, eyeHor: 0.45, paint: '#b3121a', idleTq: 0.3, cgH: 0.53, dragMul: 1.12, tank: 70,
+    engine: 'Supercharged 6.2 Hemi V8: 707 hp at 6,000 rpm, 881 Nm at 4,800 rpm', note: 'It will spin the tires in fourth. Traction control is not a suggestion',
+    blurb: 'A 2015 Dodge Challenger SRT Hellcat: 707 horsepower, a warranty and a back seat. The supercharger whines the whole time, and after a while so do the neighbors.',
+    dims: {len: 5.022, wid: 1.923, hgt: 1.416},
+    shape: {track: 0.807, tw: 0.138, hub: '#3a3b3e', axles: [-1.475, 1.475]},
+    ix: {dash: '#17171a', trim: '#232327', hoodY: 0.64, long: true, wheel: 3, cluster: 'pod'},
+    smooth: {
+      W: 0.9615, nose: [1.95, 2.4, 4], tail: [-2.25, -2.585, 4.5], arch: [[0.41, 0.375], [0.41, 0.375]], rt: 0.075, rb: 0.07, bulge: 0.04,
+      wv: [[-2.585, 0.945], [-2.1, 0.985], [-1.47, 1], [-0.7, 0.975], [0.6, 0.97], [1.47, 1], [2.4, 0.955]],
+      zs: [[-2.585, 0.86], [-2.55, 0.955], [-2.3, 0.985], [-1.5, 1.01], [-1.15, 1.005], [-0.7, 0.96], [0.2, 0.945], [0.75, 0.94], [1.5, 0.92], [2.1, 0.865], [2.33, 0.81], [2.4, 0.76]],
+      cr: [[-2.585, 0], [-2.45, -0.005], [-1.85, -0.01], [0.75, 0], [0.98, 0.035], [2.0, 0.035], [2.25, 0.015], [2.4, 0]],
+      zb: [[-2.585, 0.36], [-2.4, 0.28], [-2.0, 0.2], [2.0, 0.18], [2.25, 0.18], [2.4, 0.2]],
+      gh: {
+        zr: [[-1.95, 0.98], [-1.75, 1.05], [-1.5, 1.15], [-1.25, 1.25], [-1.02, 1.335], [-0.78, 1.39], [-0.42, 1.416], [-0.08, 1.408], [0.08, 1.375], [0.32, 1.235], [0.56, 1.075], [0.74, 0.96], [0.82, 0.92]],
+        Wb: [[-1.95, 0.72], [-1.3, 0.8], [0.35, 0.81], [0.82, 0.75]], Wt: [[-1.95, 0.6], [-1.0, 0.64], [0.0, 0.65], [0.82, 0.6]],
+        ws: [0.04, 0.01], rw: [-0.98, -1.01], side: [0.7, -1.1, 0.75, 0.97], lean: true, pillars: [[-0.74, -0.65, 'trim']]},
+      decals: [
+        ['nose', -0.93, 0.93, 0.585, 0.755, 'black'], ['nose', -0.4, 0.4, 0.61, 0.73, 'trim', {off: 0.005}], ['nose', -0.4, 0.4, 0.665, 0.673, 'cover', {off: 0.007}],
+        ['nose', -0.66, 0.66, 0.25, 0.45, 'trim'], ['nose', -0.64, 0.64, 0.345, 0.352, 'black', {off: 0.005, box: 0}], ['nose', 0.72, 0.9, 0.3, 0.42, 'trim'], ['nose', 0.76, 0.86, 0.33, 0.39, 'clear', {off: 0.006}], ['nose', -1.0, 1.0, 0.5, 0.506, 'seam'],
+        ['side', 2.0, 2.12, 0.52, 0.56, 'amber'], ['side', -2.4, -2.28, 0.56, 0.6, 'red'],
+        ['side', 0.72, 0.727, 0.26, 0.93, 'seam'], ['side', -0.72, -0.713, 0.26, 0.96, 'seam'], ['side', -0.66, -0.48, 0.81, 0.84, 'paint', {off: 0.012}],
+        ['side', -0.9, 1.0, 0.7, 0.707, 'seam'], ['side', -1.05, 1.05, 0.2, 0.25, 'trim'], ['side', 1.0, 1.05, 0.62, 0.7, 'trim', {box: 0}],
+        ['side', 0.78, 0.98, 0.78, 0.81, 'cover', {off: 0.004}],
+        ['top', 0.74, 0.9, -0.74, 0.74, 'trim'], ['top', 0.92, 2.22, 0.74, 0.746, 'seam'], ['top', 1.3, 1.62, 0.4, 0.58, 'trim'], ['top', -2.52, -1.98, 0.76, 0.766, 'seam'],
+        ['tail', -0.93, 0.93, 0.62, 0.83, 'black'], ['tail', 0.2, 0.89, 0.65, 0.8, 'red', {off: 0.005}], ['tail', 0.26, 0.83, 0.69, 0.76, 'dred', {off: 0.008}], ['tail', -0.6, 0.6, 0.29, 0.42, 'trim']],
+      parts: [
+        ['cyl', 2.33, 2.395, 0.7, 0.86, 0.59, 0.75, 'cover', {axis: 'u', box: 0}], ['cyl', 2.34, 2.402, 0.715, 0.845, 0.605, 0.735, 'lens', {axis: 'u', lens: 1}],
+        ['cyl', 2.35, 2.406, 0.49, 0.65, 0.59, 0.75, 'cover', {axis: 'u', box: 0}], ['cyl', 2.36, 2.412, 0.505, 0.635, 0.605, 0.735, 'lens', {axis: 'u', lens: 1}],
+        ['round', 2.05, 2.42, -0.86, 0.86, 0.13, 0.19, 'trim', {rr: 0.015}],                                           // the splitter
+        ['box', 2.4, 2.408, -0.15, 0.15, 0.465, 0.575, 'plate', {one: 1}],
+        ['round', 1.25, 1.85, -0.3, 0.3, 0.92, 0.975, 'paint', {rr: 0.03, one: 1, zf: 0.955}], ['box', 1.848, 1.856, -0.26, 0.26, 0.915, 0.945, 'black', {one: 1}],   // the scoop
+        ['round', -2.602, -2.5, -0.9, 0.9, 0.44, 0.58, 'paint', {rr: 0.03}], ['box', -2.609, -2.595, -0.15, 0.15, 0.45, 0.565, 'plate', {one: 1}],
+        ['round', -2.57, -2.34, -0.83, 0.83, 0.99, 1.035, 'black', {rr: 0.014}], ['box', -2.5, -2.4, 0.6, 0.66, 0.96, 1.0, 'black'],
+        ['box', -2.59, -2.575, -0.1, 0.1, 0.71, 0.74, 'chrome', {one: 1}],
+        ['cyl', -2.6, -2.35, 0.58, 0.7, 0.28, 0.38, 'chrome', {axis: 'u'}],
+        ['round', 0.5, 0.64, 0.89, 1.06, 0.95, 1.07, 'paint', {rr: 0.035, one: 1}], ['round', 0.5, 0.64, -1.06, -0.89, 0.95, 1.07, 'paint', {rr: 0.035, one: 1}],
+        ['box', 0.78, 0.82, 0.05, 0.42, 0.948, 0.962, 'trim']],
+      wheel: {style: 'alloy', spokes: 5, hub: '#3a3b3e'}}
+  },
+  roster: {tier: 3, name: 'Dodge Challenger SRT Hellcat', price: 52000, years: [2015, 2018]},
+  family: 'Dodge Challenger', gen: '3rd generation SRT Hellcat',
+  engine: ['Dodge supercharged 6.2 Hemi V8', 330], maker: 'chrysler', engineCost: 19000,
+  swaps: ['viper96'], swapInto: ['viper96', 'ram'],
+  sound: ['v8', {lope: 0.16, gain: 1.3, pk1: [62, 13], rasp: 0.2, noise: [0.06, 0.4]}],
+  autoBox: {gears: [4.71, 3.14, 2.1, 1.67, 1.29, 1.0, 0.84, 0.67], rev: 3.3, fd: 2.62, name: 'TorqueFlite eight-speed automatic'},
+  safety: 'abs tcs', traffic: true, parked: true,
+  cabin: {seat: 'sport', seatCol: '#1a1a1c', ins: '#2a2a2e', stitch: '#a8242a', rear: 'bench', radio: 'screen', wheel: 'modern', accent: '#8a8d92', win: 'power', console: 'high'}
+}, {extra: [['k', -1.1, 0.64, -0.808, 0.808, 0.93, 0.99]]});   // (the seal under the side glass in the box model)
+// The Mopars all take each other's engines
+afterCars(() => {
+  const ALL = ['charger69', 'challenger70', 'cuda70', 'hellcat15'];
+  for (const a of ALL) for (const b of ALL) if (a !== b && !CAR_DEFS[a].swaps.includes(b)) CAR_DEFS[a].swaps.push(b);
+});
+}
 // The Ram's physics are hand-written in CARS (010-core-and-base-cars.js); its outside model, its smooth body and its
 // cab are here. The 2007 Ram 3500 Quad Cab dually (the third generation, 2003-09, after its 2006 freshening) with the
 // long bed: 6.32 m long, 2.44 wide over the dual rear fenders (2.0 at the cab), 1.97 high to the roof's clearance lamps,
@@ -13849,6 +14169,7 @@ defineLoft('fiat500', {
   engine: ['Fiat 499 cc air-cooled twin', 65], maker: 'fiat', engineCost: 500,
   swaps: ['metro90', 'civic88'],
   // The vertical twin's two pistons rise together, one firing every turn: a putter, not a purr
+  starter: {hz: 60, chug: 3.7, depth: 0.34, whine: 1900, whineLv: 0.07, time: 0.95, flare: 1.4},   // a lever by the handbrake works a real electric starter (the default for a twin is a motorcycle's kick)
   sound: ['sohc', {pk1: [105, 7], pk2: [290, 6], lope: 0.2, tick: 0.08, tickHz: 2700, gain: 0.8, rasp: 0.4}], esl: 'bonnie',
   // A red shield with four slanted bars, our own drawing
   badge: ['Fiat', '<rect x="8" y="9" width="24" height="22" rx="4" fill="#b8323a" stroke="#d8d8d8" stroke-width="1.8"/><path d="M13 26l2-12h3l-2 12zM18.500 26l2-12h3l-2 12zM24 26l2-12h3l-2 12z" fill="#eee8da"/>'],
@@ -16185,6 +16506,71 @@ CARS.z3290 = rosterCar('z3290', {
 // Its cab: the model's parts with one windshield pane in place of the stepped glass, and the roof carried forward to the
 // glass's top edge
 CARS.z3290.cab3d = {parts: CARS.z3290.shape.parts.filter(p => p[0] !== 'g').concat([['g', -0.8, 0.85, -0.77, 0.77, 0.85, 1.22], ['r', -0.8, 0.3, -0.62, 0.62, 1.22, 1.25]])};
+// The 1970 Oldsmobile 4-4-2 with the W-30 package: the 455 with a hotter cam, aluminum intake and cold air through the fiberglass hood
+// (370 hp gross at 5,200 rpm, 678 Nm at 3,600), the Muncie M20 four-speed, a 3.42 axle, front discs, about 1,770 kg.
+// Its real size: 5.161 m long, 1.94 wide, 1.341 high, 2.845 m between the axles, a 1.50 m track, G70-14 tires.
+// The look: four round lamps outside two separate mouths, two scoops at the very front of the hood with broad stripes behind them,
+// softly swollen flanks, tall narrow tail lamps standing in the rear bumper, and trumpet tailpipes in notches under it.
+{
+defineLoft('olds442', {
+  car: {
+    fuel: 'carb',
+    short: '4-4-2 W-30', year: 1970, drive: 'rear', mass: 1770, r: 0.335, fd: 3.42, gears: [2.52, 1.88, 1.46, 1.0], rev: 2.59, gate: 'p4',
+    hp: 370, hpRpm: 5200, peakTq: 678, tqPeak: 3600, idle: 800, redline: 5600, gaugeMax: 8000, wb: 2.845, front: 0.56, cyl: 8, inertia: 3,
+    grip: [0.79, 0.79], eyeH: 1.08, eyeHor: 0.45, paint: '#e0b428', lowFrac: 0.72, idleTq: 0.35, cgH: 0.54, dragMul: 1.08,
+    engine: '455 W-30 V8, a Quadrajet fed by the hood scoops: 370 hp at 5,200 rpm, 678 Nm at 3,600 rpm (gross)', note: 'All that torque in good manners. It will pull any gear from anywhere',
+    blurb: 'A 1970 Oldsmobile 4-4-2 W-30: a 455, red plastic inner fenders to save weight, and a sway bar at both ends so it could turn as well. The gentleman of the muscle cars, until the light goes green.',
+    dims: {len: 5.161, wid: 1.94, hgt: 1.341},
+    shape: {track: 0.752, tw: 0.105, hub: '#a6a8a8', axles: [-1.4225, 1.4225]},
+    ix: {dash: '#1b1a18', trim: '#282624', hoodY: 0.62, long: true, wheel: 3, cluster: 'pod'},
+    smooth: {
+      W: 0.97, nose: [2.0, 2.335, 5], tail: [-2.45, -2.73, 4.5], arch: [[0.38, 0.345], [0.38, 0.345]], rt: 0.075, rb: 0.08, bulge: 0.055,
+      wv: [[-2.73, 0.94], [-2.2, 0.98], [-1.42, 1], [-0.75, 0.97], [0.6, 0.965], [1.42, 1], [2.05, 0.985], [2.335, 0.96]],
+      zs: [[-2.73, 0.76], [-2.69, 0.845], [-2.4, 0.87], [-1.5, 0.91], [-1.1, 0.9], [-0.7, 0.86], [0.2, 0.845], [0.75, 0.84], [1.5, 0.83], [2.2, 0.785], [2.335, 0.735]],
+      cr: [[-2.73, 0], [-2.6, -0.005], [-1.9, -0.01], [0.72, 0], [0.95, 0.025], [2.15, 0.02], [2.335, 0]],
+      zb: [[-2.73, 0.35], [-2.5, 0.28], [-2.05, 0.22], [2.0, 0.21], [2.2, 0.22], [2.335, 0.25]],
+      gh: {
+        zr: [[-1.92, 0.88], [-1.72, 0.95], [-1.48, 1.06], [-1.22, 1.18], [-1.02, 1.265], [-0.8, 1.32], [-0.45, 1.341], [-0.08, 1.336], [0.06, 1.3], [0.26, 1.17], [0.48, 1.0], [0.66, 0.87], [0.74, 0.825]],
+        Wb: [[-1.92, 0.7], [-1.3, 0.8], [0.35, 0.805], [0.74, 0.74]], Wt: [[-1.92, 0.6], [-1.0, 0.66], [0.0, 0.67], [0.74, 0.61]],
+        ws: [0.03, 0.0], rw: [-1.0, -1.03], side: [0.64, -1.14, 0.6, 0.87], lean: true, pillars: [[-0.64, -0.628, 'chrome']]},
+      decals: [
+        ['nose', 0.07, 0.45, 0.46, 0.68, 'trim'], ['nose', 0.07, 0.45, 0.68, 0.69, 'chrome'], ['nose', 0.07, 0.45, 0.45, 0.46, 'chrome'], ...[0.14, 0.21, 0.28, 0.35].map(v => ['nose', v, v + 0.008, 0.47, 0.67, 'chrome', {off: 0.005}]),
+        ['nose', 0.46, 0.93, 0.46, 0.685, 'cover'], ['nose', 0.5, 0.75, 0.29, 0.335, 'amber'],
+        ['side', 2.0, 2.12, 0.5, 0.54, 'amber'], ['side', -2.5, -2.38, 0.62, 0.66, 'red'],
+        ['side', 0.7, 0.707, 0.26, 0.83, 'seam'], ['side', -0.7, -0.693, 0.26, 0.86, 'seam'], ['side', -0.64, -0.5, 0.745, 0.767, 'chrome', {off: 0.005}],
+        ['side', -1.02, 1.02, 0.24, 0.275, 'chrome'], ['side', 1.85, 1.98, 0.63, 0.68, 'black', {box: 'dk'}],
+        ['side', -2.6, -1.86, 0.79, 0.81, 'black', {box: 'dk'}], ['side', -0.95, 1.0, 0.795, 0.815, 'black', {box: 'dk'}],
+        ['top', 0.86, 1.96, 0.12, 0.4, 'black', {off: 0.006}], ['top', -2.68, -1.96, 0.12, 0.4, 'black', {off: 0.006}],
+        ['top', 0.7, 0.84, -0.72, 0.72, 'trim'], ['top', 0.86, 2.18, 0.74, 0.746, 'seam'], ['top', -2.68, -1.96, 0.76, 0.766, 'seam'],
+        ['tail', -0.86, 0.86, 0.68, 0.692, 'chrome']],
+      parts: [
+        ['cyl', 2.27, 2.335, 0.7, 0.87, 0.485, 0.655, 'chrome', {axis: 'u', box: 0}], ['cyl', 2.28, 2.343, 0.71, 0.86, 0.495, 0.645, 'lens', {axis: 'u', lens: 1}],
+        ['cyl', 2.28, 2.342, 0.51, 0.68, 0.485, 0.655, 'chrome', {axis: 'u', box: 0}], ['cyl', 2.29, 2.35, 0.52, 0.67, 0.495, 0.645, 'lens', {axis: 'u', lens: 1}],
+        ['round', 2.25, 2.362, -0.06, 0.06, 0.42, 0.71, 'paint', {rr: 0.02, one: 1}], ['box', 2.36, 2.368, -0.035, 0.035, 0.56, 0.61, 'flag', {one: 1}],   // the post between the mouths, a plain red block
+        ['round', 2.24, 2.3725, -0.93, 0.93, 0.355, 0.44, 'chrome', {rr: 0.03}], ['round', 2.02, 2.3, 0.9, 0.965, 0.355, 0.44, 'chrome', {rr: 0.02}],
+        ['box', 2.368, 2.376, -0.15, 0.15, 0.24, 0.36, 'plate', {one: 1}],
+        ['round', 1.5, 2.1, 0.09, 0.42, 0.8, 0.895, 'paint', {rr: 0.03, face: 'trim', zf: 0.885}], ['box', 2.098, 2.104, 0.12, 0.39, 0.825, 0.872, 'black'], ['box', 1.52, 2.04, 0.13, 0.38, 0.893, 0.9, 'black'],   // the two hood scoops
+        ['round', -2.79, -2.68, -0.92, 0.92, 0.4, 0.6, 'chrome', {rr: 0.035}], ['round', -2.72, -2.44, 0.88, 0.955, 0.4, 0.6, 'chrome', {rr: 0.025}],
+        ['box', -2.798, -2.78, 0.72, 0.79, 0.415, 0.585, 'red'], ['box', -2.798, -2.78, 0.6, 0.67, 0.415, 0.585, 'red'], ['box', -2.798, -2.78, 0.3, 0.42, 0.47, 0.54, 'clear'],
+        ['box', -2.798, -2.78, -0.15, 0.15, 0.435, 0.555, 'plate', {one: 1}],
+        ['box', -2.74, -2.72, -0.12, 0.12, 0.71, 0.74, 'chrome', {one: 1}],
+        ['round', -2.72, -2.44, -0.8, 0.8, 0.9, 0.925, 'paint', {rr: 0.01}], ['box', -2.66, -2.5, 0.5, 0.54, 0.85, 0.91, 'paint'],   // the W-30's slim deck wing
+        ['cyl', -2.79, -2.55, 0.52, 0.62, 0.27, 0.35, 'chrome', {axis: 'u'}],
+        ['round', 0.44, 0.56, -1.02, -0.88, 0.85, 0.95, 'paint', {rr: 0.03, one: 1}], ['round', 0.44, 0.56, 0.88, 1.02, 0.85, 0.95, 'paint', {rr: 0.03, one: 1}],
+        ['box', 0.72, 0.76, 0.05, 0.42, 0.848, 0.862, 'trim']],
+      wheel: {style: 'alloy', spokes: 5, hub: '#a6a8a8'}}
+  },
+  roster: {tier: 3, name: 'Oldsmobile 4-4-2 W-30', price: 72000, years: [1970, 1971]},
+  family: 'Oldsmobile 4-4-2', gen: '3rd generation W-30 455',
+  engine: ['Oldsmobile 455 W-30 V8', 290], maker: 'gm', engineCost: 9000,
+  swaps: ['gto69', 'ls1', 'vette6'], swapInto: ['gto69'],
+  sound: ['v8', {lope: 0.36, gain: 1.25, pk1: [58, 13], rasp: 0.13}],
+  autoBox: {gears: [2.48, 1.48, 1.0], name: 'Turbo-Hydramatic 400 three-speed automatic'},
+  cabin: {dash: 'padded', cluster: 'five', seat: 'bucket', seatCol: '#1f1d1b', pat: 'pleat', rear: 'bench', hardtop: true, wheel: 'three', knob: 'tball', hb: 'pedal', console: 'long', accent: '#6b4a2c', headrest: true, wing: false},
+  // A rounded block with an engine's fan and three speed lines: our own drawing, not the maker's mark
+  badge: ['Oldsmobile', '<rect x="6" y="8" width="28" height="24" rx="7" fill="#7c1f26" stroke="#d8d4c8" stroke-width="2"/><path d="M11 15h10M11 20h7M11 25h10" stroke="#e0b75a" stroke-width="2.400" stroke-linecap="round"/><path d="M26 20l-1-7q5 1 1 7l7-1q-1 5-7 1l1 7q-5-1-1-7z" fill="#eee8da"/>']
+}, {extra: [['k', -1.14, 0.58, -0.803, 0.803, 0.83, 0.888]]});   // (the seal under the side glass in the box model)
+}
 // A long-hood 1995 Peterbilt 379 tractor with a sleeper: the Caterpillar 3406E (14.6 L six, turbodiesel, 475 hp at 1,800
 // rpm, 1,650 lb-ft / 2,237 Nm at 1,200, governed at 2,100), an eight-speed Eaton Fuller (8.08 down to 1.00, approximate),
 // 3.55 rear ends, 11R22.5 tires (duals on the tandem drive axles, shape.duals), 8,600 kg bobtail. On the Test Track a
@@ -16343,6 +16729,135 @@ CARS.semi379 = rosterCar('semi379', {
 // sleeper's side windows and the windshield's stepped center post left out: seen from inside it would be a stub)
 CARS.semi379.cab3d = {parts: CARS.semi379.shape.parts.filter(p => p[0] !== 'g' && !(p[0] === 'k' && p[4] - p[3] < 0.05 && p[5] >= 2.2))
   .concat([['g', 0.4, 1.62, -0.96, 0.96, 2.2, 2.86]])};
+// The 1970 Plymouth 'Cuda with the 426 Hemi: the shorter E-body beside the Challenger, two four-barrels on the hemispherical-head V8
+// (425 hp gross at 5,000 rpm, 664 Nm at 4,000), the A833 four-speed, a 3.54 axle, about 1,765 kg with the iron engine well forward.
+// Its real size: 4.742 m long, 1.902 wide, 1.293 high, 2.743 m between the axles, F60-15 tires.
+// The look: one big round lamp each side of a split black grille with a body-color bridge, the shaker scoop poking up through the
+// hood, plain flanks swelling over the rear wheels, a black stripe down each quarter, and two lamps a side in a black tail panel.
+{
+defineLoft('cuda70', {
+  car: {
+    fuel: 'carb',
+    short: "Hemi 'Cuda", year: 1970, drive: 'rear', mass: 1765, r: 0.335, fd: 3.54, gears: [2.65, 1.93, 1.39, 1.0], rev: 2.58, gate: 'p4',
+    hp: 425, hpRpm: 5000, peakTq: 664, tqPeak: 4000, idle: 850, redline: 6000, gaugeMax: 8000, wb: 2.743, front: 0.585, cyl: 8, inertia: 3,
+    grip: [0.79, 0.79], eyeH: 1.05, eyeHor: 0.45, paint: '#7fb52a', lowFrac: 0.66, idleTq: 0.3, cgH: 0.52, dragMul: 1.05,
+    engine: '426 Hemi V8, two four-barrels under the shaker scoop: 425 hp at 5,000 rpm, 664 Nm at 4,000 rpm (gross)', note: 'The scoop is bolted to the engine, so it rocks when you blip it. Mind the nose, it is heavy',
+    blurb: "A 1970 Plymouth 'Cuda with the 426 Hemi: a race engine with a license plate. The scoop on the hood shakes because it is sitting on the engine, and the engine never sits still.",
+    dims: {len: 4.742, wid: 1.902, hgt: 1.293},
+    shape: {track: 0.76, tw: 0.11, hub: '#b4b6b4', axles: [-1.3715, 1.3715]},
+    ix: {dash: '#191819', trim: '#252424', hoodY: 0.62, long: true, wheel: 3, cluster: 'pod'},
+    smooth: {
+      W: 0.951, nose: [1.88, 2.25, 4], tail: [-2.15, -2.405, 5], arch: [0.385, 0.35], rt: 0.07, rb: 0.08, bulge: 0.05,
+      wv: [[-2.405, 0.94], [-1.9, 0.985], [-1.35, 1], [-0.7, 0.98], [0.4, 0.97], [1.35, 1], [2.25, 0.95]],
+      zs: [[-2.405, 0.78], [-2.37, 0.85], [-2.1, 0.88], [-1.45, 0.91], [-1.1, 0.9], [-0.65, 0.85], [0.1, 0.835], [0.7, 0.83], [1.4, 0.815], [2.05, 0.77], [2.2, 0.73], [2.25, 0.7]],
+      cr: [[-2.405, 0], [-2.3, -0.005], [-1.72, -0.01], [0.68, 0], [0.9, 0.025], [2.0, 0.02], [2.25, 0]],
+      zb: [[-2.405, 0.33], [-2.25, 0.27], [-1.9, 0.21], [1.85, 0.2], [2.1, 0.22], [2.25, 0.25]],
+      gh: {
+        zr: [[-1.76, 0.885], [-1.56, 0.96], [-1.32, 1.075], [-1.08, 1.185], [-0.88, 1.252], [-0.63, 1.286], [-0.3, 1.293], [-0.03, 1.283], [0.1, 1.24], [0.3, 1.11], [0.52, 0.95], [0.68, 0.84], [0.74, 0.81]],
+        Wb: [[-1.76, 0.68], [-1.2, 0.77], [0.35, 0.775], [0.74, 0.72]], Wt: [[-1.76, 0.57], [-0.95, 0.63], [0.0, 0.64], [0.74, 0.59]],
+        ws: [0.04, 0.01], rw: [-0.88, -0.91], side: [0.62, -1.0, 0.7, 0.86], lean: true, pillars: [[-0.6, -0.588, 'chrome']]},
+      decals: [
+        ['nose', 0.05, 0.56, 0.44, 0.67, 'trim'], ['nose', 0.05, 0.56, 0.67, 0.677, 'chrome'], ['nose', 0.05, 0.56, 0.433, 0.44, 'chrome'],
+        ['nose', 0.1, 0.52, 0.55, 0.562, 'chrome', {off: 0.005}], ['nose', 0.58, 0.86, 0.43, 0.68, 'trim'], ['nose', 0.5, 0.74, 0.27, 0.31, 'amber'],
+        ['side', 1.9, 2.0, 0.6, 0.64, 'amber'], ['side', -2.2, -2.1, 0.6, 0.64, 'red'],
+        ['side', 0.66, 0.667, 0.26, 0.82, 'seam'], ['side', -0.64, -0.633, 0.26, 0.85, 'seam'], ['side', -0.58, -0.44, 0.725, 0.747, 'chrome', {off: 0.005}],
+        ['side', -2.3, -0.75, 0.79, 0.832, 'black', {box: 'dk', off: 0.014}], ['side', -2.3, -1.85, 0.7, 0.792, 'black', {box: 'dk', off: 0.01}], ['side', -0.98, 0.98, 0.235, 0.29, 'black'],
+        ['top', 0.68, 0.82, -0.7, 0.7, 'trim'], ['top', 0.84, 2.1, 0.7, 0.706, 'seam'], ['top', -2.35, -1.78, 0.72, 0.726, 'seam'], ['top', -2.355, -2.347, -0.72, 0.72, 'seam'],
+        ['tail', -0.88, 0.88, 0.5, 0.72, 'trim'], ['tail', 0.56, 0.85, 0.54, 0.68, 'red', {off: 0.005}], ['tail', 0.26, 0.52, 0.54, 0.68, 'red', {off: 0.005}], ['tail', 0.36, 0.42, 0.58, 0.64, 'clear', {off: 0.008}]],
+      parts: [
+        ['cyl', 2.18, 2.245, 0.6, 0.81, 0.455, 0.665, 'chrome', {axis: 'u', box: 0}], ['cyl', 2.19, 2.252, 0.615, 0.795, 0.47, 0.65, 'lens', {axis: 'u', lens: 1}],
+        ['round', 2.18, 2.27, -0.055, 0.055, 0.43, 0.7, 'paint', {rr: 0.02, one: 1}], ['box', 2.268, 2.276, -0.03, 0.03, 0.54, 0.6, 'flag', {one: 1}],   // the bridge down the middle and our plain badge
+        ['round', 2.2, 2.285, -0.9, 0.9, 0.34, 0.41, 'chrome', {rr: 0.025}], ['round', 1.95, 2.24, 0.875, 0.945, 0.34, 0.41, 'chrome', {rr: 0.02}],
+        ['box', 2.28, 2.289, -0.15, 0.15, 0.24, 0.36, 'plate', {one: 1}],
+        ['round', 0.98, 1.6, -0.3, 0.3, 0.8, 0.85, 'black', {rr: 0.02, one: 1}], ['round', 1.03, 1.56, -0.25, 0.25, 0.84, 0.95, 'black', {rr: 0.035, one: 1, zf: 0.93}],   // the shaker, in its hole in the hood
+        ['box', 1.558, 1.564, 0.03, 0.21, 0.865, 0.915, 'trim'],
+        ['round', -2.457, -2.37, -0.9, 0.9, 0.38, 0.48, 'chrome', {rr: 0.03}], ['round', -2.4, -2.14, 0.875, 0.948, 0.38, 0.48, 'chrome', {rr: 0.02}],
+        ['box', -2.463, -2.45, -0.15, 0.15, 0.27, 0.39, 'plate', {one: 1}], ['box', -2.42, -2.395, -0.1, 0.1, 0.63, 0.66, 'chrome', {one: 1}],
+        ['round', -2.41, -2.25, -0.86, 0.86, 0.855, 0.88, 'paint', {rr: 0.012}],
+        ['box', -2.45, -2.24, 0.42, 0.6, 0.255, 0.32, 'chrome'],
+        ['round', 0.42, 0.54, 0.85, 0.99, 0.84, 0.94, 'paint', {rr: 0.03, one: 1}], ['round', 0.42, 0.54, -0.99, -0.85, 0.84, 0.94, 'paint', {rr: 0.03, one: 1}],
+        ['cyl', 1.98, 2.02, 0.6, 0.64, 0.77, 0.81, 'chrome', {axis: 'z'}], ['box', 0.7, 0.74, 0.05, 0.42, 0.838, 0.852, 'trim']],   // hood pins, wipers
+      wheel: {style: 'alloy', spokes: 5, hub: '#b4b6b4'}}
+  },
+  roster: {tier: 3, name: "Plymouth 'Cuda Hemi", price: 180000, years: [1970, 1971]},
+  family: "Plymouth 'Cuda", gen: '3rd generation 426 Hemi',
+  engine: ['Plymouth 426 Hemi V8', 360], maker: 'chrysler', engineCost: 16000,
+  swaps: ['viper96'], swapInto: [], esl: 'lumpy',
+  sound: ['v8', {lope: 0.45, gain: 1.3, pk1: [66, 13], rasp: 0.2}],
+  autoBox: {gears: [2.45, 1.45, 1.0], name: 'TorqueFlite three-speed automatic'},
+  cabin: {dash: 'seventies', cluster: 'five', seat: 'bucket', seatCol: '#1b1b1b', pat: 'pleat', rear: 'plus2', hardtop: true, wheel: 'three', knob: 'tball', hb: 'pedal', console: 'long', accent: '#4c3222', headrest: true, wing: false},
+  // A blue shield with a white wave and a star of light over it: our own drawing, not the maker's mark
+  badge: ['Plymouth', '<path d="M7 8h26v13c0 7-6 11-13 13C13 32 7 28 7 21z" fill="#23406e" stroke="#d4d6d8" stroke-width="2"/><path d="M10 23q5-5 10 0t10 0" fill="none" stroke="#eef0f2" stroke-width="2.6" stroke-linecap="round"/><path d="M20 10.500v8M16 14.500h8" stroke="#e8c14a" stroke-width="2.200" stroke-linecap="round"/>']
+}, {extra: [['k', -1.0, 0.56, -0.772, 0.772, 0.82, 0.878]]});   // (the seal under the side glass in the box model)
+}
+// The 1977 Pontiac Firebird Trans Am with the T/A 6.6 (the W72 400): net horsepower and tight emissions by now, 200 hp at 3,600 rpm and
+// 441 Nm at 2,400 through one four-barrel, a Borg-Warner Super T-10 four-speed and a 3.23 axle, about 1,740 kg, but on the best
+// handling package in Detroit (Car and Driver measured 0.80 g on the skidpad in 1977).
+// Its real size: 4.999 m long, 1.854 wide, 1.252 high, 2.746 m between the axles, a 1.555 / 1.532 m track, GR70-15 radials.
+// The look: a pointed body-color nose with two shallow grilles and four rectangular lamps, the shaker scoop, black paint with gold
+// pinstripes and gold cast wheels, lift-out roof panels, vents behind the front wheels, spats ahead of all four, the wraparound rear
+// window and a spoiler running round the tail. The gold on the hood is a stack of chevrons of our own, not the real car's bird.
+{
+const GOLD = '#c09a3e';
+defineLoft('transam77', {
+  car: {
+    fuel: 'carb',
+    short: 'Trans Am', year: 1977, drive: 'rear', mass: 1740, r: 0.343, fd: 3.23, gears: [2.43, 1.61, 1.23, 1.0], rev: 2.35, gate: 'p4',
+    hp: 200, hpRpm: 3600, peakTq: 441, tqPeak: 2400, idle: 700, redline: 5000, gaugeMax: 8000, wb: 2.746, front: 0.57, cyl: 8, inertia: 3,
+    grip: [0.928, 0.928], eyeH: 1.02, eyeHor: 0.45, paint: '#17171a', lowFrac: 0.78, idleTq: 0.35, cgH: 0.5, dragMul: 1.0,
+    engine: '400 V8 (T/A 6.6), one four-barrel: 200 hp at 3,600 rpm, 441 Nm at 2,400 rpm (net)', note: 'Not as fast as it looks. Turns far better than you expect. East bound and down',
+    blurb: 'A 1977 Pontiac Trans Am in black and gold with the T/A 6.6 and lift-out roof panels. It won\'t outrun much, but nobody has ever looked at one and asked about the horsepower.',
+    dims: {len: 4.999, wid: 1.854, hgt: 1.252}, cols: {dy: GOLD, wd: GOLD},
+    shape: {track: 0.77, tw: 0.11, hub: GOLD, axles: [-1.373, 1.373]},
+    ix: {dash: '#171615', trim: '#24211e', hoodY: 0.62, long: true, wheel: 3, cluster: 'pod'},
+    smooth: {
+      W: 0.927, nose: [1.75, 2.42, 2.9], tail: [-2.2, -2.5, 3.6], arch: [[0.395, 0.355], [0.395, 0.355]], rt: 0.08, rb: 0.08, bulge: 0.05,
+      wv: [[-2.5, 0.95], [-1.95, 0.99], [-1.37, 1], [-0.75, 0.97], [0.6, 0.97], [1.37, 1], [2.42, 0.97]],
+      zs: [[-2.5, 0.77], [-2.46, 0.84], [-2.2, 0.865], [-1.45, 0.89], [-1.05, 0.875], [-0.6, 0.835], [0.3, 0.82], [0.75, 0.815], [1.4, 0.8], [1.9, 0.75], [2.25, 0.68], [2.42, 0.59]],
+      cr: [[-2.5, 0], [-2.35, -0.005], [-1.8, -0.01], [0.72, 0], [0.95, 0.025], [2.0, 0.02], [2.42, 0]],
+      zb: [[-2.5, 0.35], [-2.3, 0.28], [-1.9, 0.2], [1.85, 0.19], [2.2, 0.2], [2.42, 0.24]],
+      gh: {
+        zr: [[-1.9, 0.86], [-1.72, 0.92], [-1.45, 1.03], [-1.2, 1.125], [-0.98, 1.195], [-0.72, 1.238], [-0.4, 1.252], [-0.12, 1.247], [0.02, 1.215], [0.22, 1.095], [0.46, 0.945], [0.66, 0.83], [0.74, 0.79]],
+        Wb: [[-1.9, 0.66], [-1.4, 0.76], [0.35, 0.775], [0.74, 0.7]], Wt: [[-1.9, 0.56], [-1.0, 0.62], [0.0, 0.62], [0.74, 0.57]],
+        ws: [-0.02, -0.05], rw: [-0.86, -0.89], side: [0.64, -0.92, 0.55, 0.86], lean: true, pillars: [], roofGlass: [-0.6, -0.14, 0.06]},
+      decals: [
+        ['nose', 0.09, 0.44, 0.38, 0.5, 'trim'], ['nose', 0.1, 0.43, 0.434, 0.44, 'black', {off: 0.005, box: 0}],
+        ['nose', 0.46, 0.9, 0.375, 0.505, 'trim'], ['nose', 0.475, 0.665, 0.39, 0.49, 'lens', {lens: 1, off: 0.006, box: 0}], ['nose', 0.685, 0.875, 0.39, 0.49, 'lens', {lens: 1, off: 0.006, box: 0}],
+        ['nose', 0.3, 0.55, 0.27, 0.32, 'amber'], ['nose', -0.24, 0.24, 0.23, 0.33, 'trim'],
+        ['side', 1.98, 2.1, 0.42, 0.47, 'amber'], ['side', -2.3, -2.16, 0.5, 0.55, 'red'],
+        ['side', 0.7, 0.707, 0.25, 0.81, 'seam'], ['side', -0.72, -0.713, 0.25, 0.83, 'seam'], ['side', -0.66, -0.52, 0.7, 0.722, 'trim', {off: 0.005}],
+        ['side', 0.8, 0.95, 0.44, 0.56, 'trim'], ['side', 0.8, 0.95, 0.56, 0.566, GOLD, {box: 'dy', off: 0.005}], ['side', 0.8, 0.95, 0.434, 0.44, GOLD, {box: 'dy', off: 0.005}],   // the fender vent
+        ['side', -0.94, 0.96, 0.752, 0.759, GOLD, {box: 'dy', off: 0.004}], ['side', -2.12, -1.8, 0.752, 0.759, GOLD, {box: 'dy', off: 0.004}], ['side', -0.96, 0.96, 0.235, 0.242, GOLD, {box: 'dy', off: 0.004}],
+        ['side', -0.05, 0.42, 0.64, 0.67, GOLD, {box: 'dy', off: 0.004}],                                            // a plain gold bar on the door
+        // The hood: chevrons pointing at the nose, each a pair of short steps either side of the middle
+        ...[1.98, 1.84, 1.7].flatMap((u, i) => [0, 1, 2, 3].map(k => ['top', u - k * 0.055 - 0.05, u - k * 0.055, 0.02 + k * (0.09 + i * 0.012), 0.02 + (k + 1) * (0.09 + i * 0.012), GOLD, {box: 'wd', off: 0.005}])),
+        ['top', 0.72, 0.84, -0.7, 0.7, 'trim'], ['top', 0.86, 2.1, 0.68, 0.686, 'seam'], ['top', 0.88, 2.05, 0.65, 0.656, GOLD, {box: 'wd', off: 0.004}], ['top', -2.42, -1.92, 0.68, 0.686, 'seam'],
+        ['tail', -0.9, 0.9, 0.5, 0.68, 'trim'], ['tail', 0.14, 0.88, 0.525, 0.655, 'red', {off: 0.005}], ['tail', 0.14, 0.88, 0.565, 0.571, 'trim', {off: 0.008}], ['tail', 0.14, 0.88, 0.609, 0.615, 'trim', {off: 0.008}], ['tail', 0.3, 0.42, 0.525, 0.655, 'clear', {off: 0.009}]],
+      parts: [
+        ['round', 2.2, 2.463, -0.055, 0.055, 0.27, 0.59, 'paint', {rr: 0.025, one: 1}], ['box', 2.458, 2.466, -0.025, 0.025, 0.5, 0.55, 'flag', {one: 1}],   // the point of the nose
+        ['round', 1.95, 2.3, -0.72, 0.72, 0.16, 0.24, 'trim', {rr: 0.03}],                                           // the chin spoiler
+        ['round', 0.98, 1.55, -0.29, 0.29, 0.8, 0.85, 'black', {rr: 0.02, one: 1}], ['round', 1.02, 1.5, -0.24, 0.24, 0.84, 0.925, 'paint', {rr: 0.03, one: 1, zf: 0.905}], ['box', 1.01, 1.02, -0.2, 0.2, 0.86, 0.915, 'black', {one: 1}],   // the shaker, open to the rear
+        ['box', 1.1, 1.3, 0.236, 0.244, 0.87, 0.885, GOLD, {box: 0}],
+        ['round', 1.76, 1.9, 0.83, 0.925, 0.17, 0.32, 'paint', {rr: 0.02}], ['round', -0.98, -0.82, 0.85, 0.925, 0.17, 0.32, 'paint', {rr: 0.02}],   // spats
+        ['round', -2.536, -2.44, -0.86, 0.86, 0.34, 0.47, 'paint', {rr: 0.03}],
+        ['box', -2.515, -2.49, -0.13, 0.13, 0.52, 0.65, 'plate', {one: 1}],
+        ['round', -2.5, -2.28, -0.84, 0.84, 0.86, 0.95, 'paint', {rr: 0.018, zf: 0.9}], ['round', -2.4, -2.05, 0.8, 0.905, 0.85, 0.945, 'paint', {rr: 0.018, zf: 0.875}],   // the spoiler and its ends wrapping the quarters
+        ['box', -2.52, -2.3, 0.44, 0.6, 0.23, 0.3, 'chrome'],
+        ['round', 0.42, 0.56, 0.83, 0.98, 0.82, 0.92, 'paint', {rr: 0.03, one: 1}], ['round', 0.42, 0.56, -0.98, -0.83, 0.82, 0.92, 'paint', {rr: 0.03, one: 1}],
+        ['box', 0.74, 0.78, 0.05, 0.42, 0.826, 0.84, 'trim']],
+      wheel: {style: 'alloy', spokes: 12, hub: GOLD}}
+  },
+  roster: {tier: 2, name: 'Pontiac Firebird Trans Am', price: 38000, years: [1977, 1978]},
+  family: 'Pontiac Firebird', gen: '2nd generation Trans Am 6.6',
+  engine: ['Pontiac 400 T/A 6.6 V8', 290], maker: 'gm', engineCost: 4000,
+  swaps: ['gto69', 'gn87', 'ls1', 'vette6'], swapInto: ['grandam79'],
+  sound: ['v8', {lope: 0.2, gain: 1.15, pk1: [60, 12], rasp: 0.12}],
+  autoBox: {gears: [2.52, 1.52, 1.0], fd: 2.41, name: 'Turbo-Hydramatic 350 three-speed automatic'},
+  traffic: true, parked: true,
+  cabin: {dash: 'seventies', cluster: 'five', seat: 'bucket', seatCol: '#1a1918', pat: 'pleat', rear: 'plus2', roof: 'ttop', wheel: 'three', knob: 'ball', hb: 'pedal', console: 'long', accent: '#b89a55', radio: '8trk', cb: true, headrest: true}
+}, {extra: [['k', -0.92, 0.58, -0.772, 0.772, 0.8, 0.868],   // the seal under the side glass, and the lamps, whole, in the box model
+  ...[1, -1].flatMap(g => [[2.2, 2.392, 0.45, 0.625], [2.1, 2.345, 0.645, 0.81]].map(([a, b, c, d]) => ['hl', a, b, Math.min(c * g, d * g), Math.max(c * g, d * g), 0.39, 0.49]))]});
+}
 // The 1990 Porsche 911 Carrera 4 (964): the M64 3.6 air-cooled flat six hanging out behind the rear axle, the first
 // four-wheel-drive production 911 (a 31/69 split front to rear) and a five-speed.
 // Its size: 4.25 m long, 1.65 wide, 1.31 high, the axles 2.27 m apart (0.94 m of front overhang, 1.04 at the back
@@ -21264,7 +21779,7 @@ for (const fn of CAR_HOOKS.splice(0)) fn();
 // everything about how the car makes power, sounds and starts; the transmission, chassis and body stay the car's own.
 // kg is roughly what the engine weighs, so a swap makes the car heavier or lighter.
 const ENGINE_FIELDS = {hp: 0, peakTq: 0, tqPeak: 0, curve: null, idle: 800, redline: 6000, limiter: true, float: 0, gaugeMax: 7000, cyl: 4,
-  inertia: 3, idleTq: 0.2, stockTurbo: false, boostPsi: 0, spoolLo: 2500, spoolHi: 4000, offBoost: null, twinTurbo: false, bovStock: false, diesel: false, cam: null, hybrid: null, electric: false, battery: null, eAxle: null, aircooled: false,
+  inertia: 3, idleTq: 0.2, stockTurbo: false, stockSC: false, boostPsi: 0, spoolLo: 2500, spoolHi: 4000, offBoost: null, twinTurbo: false, bovStock: false, diesel: false, cam: null, hybrid: null, electric: false, battery: null, eAxle: null, aircooled: false,
   fdMul: 1, overRev: null, fuel: null, eff: null, antiLag: 0};   // antiLag: a rally engine's anti-lag, the share of boost it keeps off the throttle   // eff: thermal efficiency for fuel use, if not the usual for its fuel   // fuel: 'carb' or 'mech' for engines with no ECU (their tuning is carb or injection tuning)   // fdMul: an engine swap that comes with its own gearing (the ATC's V-twin); overRev: the ATC single's toughness
 const ENGINE_INFO = {
   semi379: ['Caterpillar 3406E 14.6 turbodiesel', 1300], billtruck: ['4.2 inline-six diesel', 300], pickup: ['22R 2.4 carb', 150], pickup4x4: ['22R-E 2.4 injected (built)', 155], celica: ['4A-FE 1.6', 120], ram: ['6.7 Cummins turbodiesel', 500], ae86: ['4A-GE 1.6 twin cam', 125],
@@ -22840,11 +23355,10 @@ function makeEngineDSP() {
   // resisting as the piston rises, springing back after the top at 72% (the rest leaks past the rings and heats the walls)
   const compG = x => Math.sin(Math.PI * x) * Math.exp(-(x / 0.38) * (x / 0.38)) * (x > 0 ? 0.72 : 1) * 1.6;
   const CMP_K = 1.2;     // a compression's size against the engine's friction (comp 1, four cylinders)
-  const ST_GAIN = 0.037;
-  // the starter's layers, set against a recording from the driver's seat of a 1991 Celica ST (in dB under its loudest
-  // octave: 31 Hz -8, 63 Hz 0, 125 -5, 250 -13, 500 -15, 1k -17, 2k -18, 4k -22, 8k -34): the rattle heard in the cabin
-  // and outside, the engine's heave, the body's buzz and the motor's rumble against its hum
-  const RAT_C = 5.2, RAT_X = 0.45, SUB_K = 10, BODY_K = 2.6, RUM_K = 2;  // the starter motor's level against the engine's pulses (real cranking is about as loud as idle)
+  const ST_GAIN = 0.037, GR_GAIN = 1.3, SOL_K = 0.13;
+  // The starter's layers: the gear growl from the driver's seat, outside and in the engine bay (GR_*), the motor's low hum
+  // (HUM_K), the thump of each compression (THUMP_K), and how much dark noise rides on the growl (GR_NOISE)
+  const GR_C = 1, GR_X = 1, GR_B = 1, HUM_K = 1, THUMP_K = 1, GR_NOISE = 0.28;
 
   return class EngineDSP {
     constructor(fs) {
@@ -22873,7 +23387,11 @@ function makeEngineDSP() {
       // engine rpm (mRpm) and current (stCur), compressions since the key went on (compN), firings in a row (fires)
       this.keyOn = false; this.keyWas = false; this.engaged = false; this.pinIn = false; this.engT = 0; this.mRpm = 0; this.stCur = 0;
       this.compN = 0; this.fires = 0; this.flareT = -1; this.kickT = -9; this.chatAcc = -1; this.clashT = 0; this.unload = false; this.over = false;
-      this.solS = -1; this.solA = 0; this.mHit = 0; this.mDec = 0.9; this.sHit = 0; this.stAmp = 0; this.stCurS = 0; this.hmS = 0; this.hmA = 0; this.hmPh = [0, 0, 0, 0]; this.hmJ = [1, 1, 1, 1]; this.rumF = new SVF(); this.rumF2 = new SVF(); this.subF = new SVF(); this.subF2 = new SVF(); this.rumF3 = new SVF(); this.ratLp = 0; this.stRes = [new SVF(), new SVF(), new SVF(), new SVF()]; this.stHp = 0; this.stLp = 0; this.brushF = new SVF(); this.phS = 0; this.phR = 0; this.phC = 0; this.phM = 0; this.brushF = new SVF(); this.meshF = new SVF(); this.meshF2 = new SVF(); this.stL1 = 0; this.stL2 = 0; this.toothLp = 0;
+      this.solS = -1; this.solA = 0; this.mHit = 0; this.mDec = 0.9; this.sHit = 0; this.stAmp = 0; this.stCurS = 0; this.hmS = 0; this.hmA = 0; this.hmPh = [0, 0, 0, 0]; this.hmJ = [1, 1, 1, 1]; this.rumF = new SVF(); this.rumF2 = new SVF(); this.subF = new SVF(); this.subF2 = new SVF(); this.rumF3 = new SVF(); this.ratLp = 0; this.stRes = [new SVF(), new SVF(), new SVF(), new SVF()]; this.stHp = 0; this.stLp = 0; this.brushF = new SVF(); this.phS = 0; this.phR = 0; this.phC = 0; this.phM = 0; this.brushF = new SVF();
+      // the gear growl: which pinion tooth is in mesh and how hard it hits, the smoothed crank speed, how hard the engine is
+      // fighting the starter (resist, 0 to 1), the gate that follows it, and the time since the pinion went in (pinT)
+      this.tooth = 0; this.tAmp = 1; this.tJit = 0; this.grRpm = 0; this.grAvg = 0; this.resist = 0; this.gate = 0; this.pinT = 9; this.thump = 0; this.catchL = 0;
+      this.grF = [new SVF(), new SVF(), new SVF(), new SVF()]; this.thF = [new SVF(), new SVF()]; this.grLp = 0; this.grLp2 = 0; this.grN = 0; this.grN2 = 0; this.grHp = 0; this.grDev = 0; this.tLen = 1; this.meshF = new SVF(); this.meshF2 = new SVF(); this.stL1 = 0; this.stL2 = 0; this.toothLp = 0;
     }
 
     rand() { let x = this.seed; x ^= x << 13; x ^= x >>> 17; x ^= x << 5; this.seed = x | 0; return (x >>> 0) / 4294967296; }
@@ -22988,12 +23506,14 @@ function makeEngineDSP() {
       let gm = 0; for (let k = 0; k < 400; k++) gm += compG(-1 + (k + 0.5) / 200); gm /= 400;   // mean over the window
       const fr = p.revDown * (0.25 + 0.75 * p.crankRpm / p.redline) * 2, fr0 = p.revDown * 0.25 * 2;
       this.cmpAbs = CMP_K * p.comp * Math.pow(4 / this.N, 0.6) * 2.2 * fr;    // rpm/s at compG 1
+      let lo = 1e9, hi = 0;   // and the least and most the starter's growl hears (one bank's worth on a V10 or V12: all together they push so evenly it droned)
       let pk = 0;   // the biggest push back the compressions make together (they overlap on six cylinders and more)
       for (let a = 0; a < this.cycle; a += 2) {
-        let sum = 0;
-        for (let i = 0; i < this.N; i++) { let d = a - L.fire[i]; d = ((d % this.cycle) + this.cycle) % this.cycle; if (d > this.cycle / 2) d -= this.cycle; if (d > -180 && d < 180) sum += compG(d / 180); }
-        pk = Math.max(pk, -sum);
+        let sum = 0, gs = 0;
+        for (let i = 0; i < this.N; i++) { let d = a - L.fire[i]; d = ((d % this.cycle) + this.cycle) % this.cycle; if (d > this.cycle / 2) d -= this.cycle; if (d > -180 && d < 180 && (this.N < 10 || L.bank[i] === 0)) gs += compG(d / 180); if (d > -180 && d < 180) sum += compG(d / 180); }
+        pk = Math.max(pk, -sum); lo = Math.min(lo, -gs); hi = Math.max(hi, -gs);
       }
+      this.resLo = lo; this.resHi = hi;
       const need = fr - gm * this.cmpAbs * this.N * cs;   // friction plus the compressions' net loss at crankRpm
       this.stS = Math.max(need / (1 - 1 / 2.2), 1.4 * (fr0 + pk * this.cmpAbs))   // (a starter has little in reserve: it slows hard on each compression);
       this.stF = p.crankRpm / Math.max(0.2, 1 - need / this.stS);
@@ -23092,10 +23612,12 @@ function makeEngineDSP() {
           this.catchK = 1;
         } else {
           // just caught: the revs climb to the game's over a moment rather than in one jump
+          if (this.catchK === 1) this.catchL = 1;   // it catches: a gulp of air and fuel, so it barks and then settles
           const tau = this.catchK > 0 ? 0.1 : 0.012;
           this.catchK = Math.max(0, (this.catchK || 0) - dt / 0.35);
           this.rpm += (this.rpmT - this.rpm) * Math.min(1, dt / tau);
         }
+        this.catchL = this.off ? 0 : this.catchL * Math.exp(-dt / 0.55); if (!this.cut) te = Math.max(te, 0.6 * this.catchL * (p.diesel > 0 ? 0.6 : 1));
         this.load += (te - this.load) * Math.min(1, dt / 0.05);
       } else {
         this.cut = false;
@@ -23152,7 +23674,8 @@ function makeEngineDSP() {
       // engaging the starter on a running engine: teeth grinding on teeth for a moment
       if (this.clashT > 0) { this.clashT -= dt; if (this.rand() < 0.6) this.kKnock += 0.04 + 0.08 * this.rand(); }
       // the pinion meets the ring gear about 30 ms after the solenoid clicks, then the motor's contacts close
-      if (this.engaged && !this.pinIn) { this.engT -= dt; if (this.engT <= 0) { this.pinIn = true; this.kKnock += 0.12; } }
+      if (this.engaged && !this.pinIn) { this.engT -= dt; if (this.engT <= 0) { this.pinIn = true; this.pinT = 0; this.grAvg = 0; this.kKnock += 0.12; } }
+      if (this.pinT < 9) this.pinT += dt;
       const driving = this.off && this.pinIn, F = this.stF * bat, S = this.stS * bat;
       // the motor: on the ring gear it turns with the engine (unless the engine outruns it: the one-way clutch lets go),
       // out of it it runs down
@@ -23168,15 +23691,16 @@ function makeEngineDSP() {
         let td = 0;
         if (driving) td = Math.max(0, S * (1 - r / F));
         if (kick && this.kickT > 0) td = Math.max(0, this.stS * 2.1 * (1 - r / (this.stF * 0.9)));   // a leg (or an arm) through the ratchet
-        let cmp = 0;
+        let cmp = 0, cmpG = 0;
         for (let i = 0; i < N; i++) {
           let d = th - this.fire[i]; d = ((d % cyc) + cyc) % cyc; if (d > cyc / 2) d -= cyc;   // degrees from TDC, -cyc/2..cyc/2
           const x = d / 180;
-          if (x > -1 && x < 1) cmp += compG(x) * (0.85 + 0.3 * this.cylVar[i]);   // (no two cylinders seal quite alike)
+          if (x > -1 && x < 1) { const g = compG(x) * (0.85 + 0.3 * this.cylVar[i]); cmp += g; if (N < 10 || p.lay.bank[i] === 0) cmpG += g; }   // (no two cylinders seal quite alike)
           // passing top dead center: a compression done, and once primed it may fire
           const d1 = d + r * 6 * h;
           if (d < 0 && d1 >= 0 && r > 5) {
             this.compN++;
+            if (driving) this.thump = 0.7 + 0.6 * this.rand() * this.cylVar[i];   // over the top: the engine rocks on its mounts
             const primed = this.compN - p.catchN;
             // fuel and spark: the key held, or just kicked; in the game (ext) only when it says so (fireOk), just before it catches
             const ext = this.mode === 'ext', may = ext ? !!this.fireOk : primed > 0;
@@ -23189,6 +23713,7 @@ function makeEngineDSP() {
             }
           }
         }
+        if (k === 0) this.resist = clamp((-cmpG - this.resLo) / Math.max(0.05, this.resHi - this.resLo), 0, 1);   // how hard the engine is fighting back now
         cmp *= this.cmpAbs;
         if (this.crankLoad && driving) cmp -= this.crankLoad * 0.5 * this.stS;   // (in the game: in gear, the starter also drags the car)
         // backlash: when the springing-back air overtakes the motor, the pinion's teeth rattle across to the other side
@@ -23262,40 +23787,47 @@ function makeEngineDSP() {
       const master = p.master * this.norm * OUT_GAIN;
       const bovMic = mic === 'bay' ? 1 : mic === 'cabin' ? 0.55 : 0.45;
       const J = this.J, pipes = this.pipes, outs = this.outs;
-      // The starter's sound this block, in two layers. The rattle (below) was matched to recordings of starters cranking
-      // made outside the car, by the engine (VW Beetle, Toyota 1G-FE, Volvo, V8s, Ford trucks): most of it from 500 Hz
-      // to 2 kHz, rough rather than tonal, swelling 6-16 dB with each compression. From inside the car that is only a
-      // faint layer over a low drone and rumble (further down). In the rattle the heart of it is the pinion
-      // rattling tooth by tooth into the flywheel's ring gear (ring teeth x crank revs, about 250-550 Hz, the pitch that
-      // sweeps down and up with every compression), each tooth a short burst of noise ringing the starter's housing and
-      // the ring gear (wide bands from about 0.7 to 3 kHz), plus the brushes scraping on the commutator (noise chopped as
-      // each bar passes, around 2-4 kHz), and on a gear-reduction starter its planetary gears' faster, finer rattle.
-      // All of it follows the motor's current, so it is loud on each compression and drops away between them.
-      const red = p.stType === 'reduction', stOn = this.mRpm > 3 || this.solS >= 0;
-      const motHz = this.mRpm * this.stRatio / 60, comHz = motHz * (red ? 20 : 28);
-      const toothHz = this.pinIn ? p.ringTeeth * this.rpm / 60 : 0, sunHz = red && this.pinIn ? motHz * 11 : 0;
-      const spdK = clamp(this.mRpm / Math.max(1, this.stF), 0, 1.2), curK = clamp(this.stCur, 0, 1.3);
-      this.stCurS += (curK - this.stCurS) * Math.min(1, n / fs / 0.3);   // the current's average over a few compressions
-      // loud as the motor labors into each compression, quiet as it is let off (real starters swell 6-16 dB a pulse)
-      const swell = clamp(1 + 3 * (curK - this.stCurS) / Math.max(0.1, this.stCurS), 0.3, 2);
-      const ampT = this.pinIn ? (0.04 + this.stCurS) ** 1.6 * swell * Math.min(1, spdK * 3) * (this.over ? 0.4 : 1) : 0;
-      const resF = red ? [540, 880, 1350, 2100] : [450, 740, 1150, 1800], resW = [1.2, 0.95, 0.4, 0.12];
-      const hpA = Math.exp(-2 * Math.PI * 300 / fs), lpA = 1 - Math.exp(-2 * Math.PI * 2800 / fs), ampK = 1 - Math.exp(-1 / (0.006 * fs));
-      const stG = ST_GAIN * p.stVol * (mic === 'bay' ? 0.09 : mic === 'cabin' ? 0.034 : 0.07);   // (inside, the Celica cranks about 6 dB under its idle)
-      // ...but from the driver's seat that rattle is only a faint layer. Recorded inside a warm 1991 Celica ST (the user's
-      // own car, a 4A-FE with a gear-reduction starter), 93% of the cranking's energy is under 250 Hz: a drone at about
-      // 64 Hz with weaker lines near 105, 146 and 176 Hz (the motor and its gears turning the engine over, heard through
-      // the body), and a low rumble that swells some 20 dB on each compression as the motor labors and slows. The rattle
-      // sits 15-20 dB under it. So the drone follows the motor's speed (its lines sit at fixed ratios of it, dipping as
-      // each compression slows the motor), and both it and the rumble swell with the motor's current.
-      this.hmS += (motHz - this.hmS) * Math.min(1, n / fs / 0.04);
-      const f0 = clamp(this.hmS * (red ? 0.39 : 1.5), 28, 110);
-      const hmF0 = f0, hmF1 = f0 * 1.64, hmF2 = f0 * 2.28, hmF3 = f0 * 2.75;
-      for (let j = 0; j < 4; j++) this.hmJ[j] += (0.6 + 0.8 * this.rand() - this.hmJ[j]) * Math.min(1, n / fs / 0.08);   // each line wavers
-      const swL = clamp(1 + 10 * (curK - this.stCurS) / Math.max(0.1, this.stCurS), 0.04, 2.8);
-      const hmT = this.pinIn ? (0.04 + this.stCurS) ** 1.3 * swL * Math.min(1, spdK * 3) * (this.over ? 0.3 : 1) : 0;
-      const hmK = 1 - Math.exp(-1 / (0.012 * fs)), rumFc = clamp(f0 * 1.9, 60, 200), bodyFc = clamp(f0 * 5.5, 220, 480), ratA = 1 - Math.exp(-2 * Math.PI * 4000 / fs);
-      const rattleK = mic === 'cabin' ? RAT_C : mic === 'bay' ? 0.7 : RAT_X, humK = mic === 'cabin' ? 1 : mic === 'bay' ? 0.8 : 0.6;
+      // The starter's sound this block. Real starters (a Toyota 1G-FE, a 4A-FE from the driver's seat, V8s and fours cranking)
+      // are not noise: they are the pinion's teeth meshing with the ring gear, a stack of harmonics on the tooth rate
+      // (about 350-600 Hz). The pinion has ten teeth and no two hit alike, and that pattern, repeating every turn of it, puts
+      // sidebands round every harmonic: a growl, not a whistle. Three things make it "roo, ta-ta-ta":
+      //  - the motor winding up is one long, purer "roo" (about a quarter second, the pitch climbing, then sagging);
+      //  - then the teeth only bear hard while the engine fights the starter. When a cylinder goes over the top it runs ahead,
+      //    the teeth go slack and the growl cuts out, coming back with a sharp edge on the next one (12-15 dB on a four or
+      //    a six; about 6 on a V8, whose cylinders overlap);
+      //  - each growl slides down in pitch as the compression slows the motor.
+      // (Bursts of noise for the teeth, however well they matched the recordings' spectrum, were heard as static.)
+      const red = p.stType === 'reduction', stOn = this.mRpm > 3 || this.solS >= 0 || this.gate > 0.001;
+      const motHz = this.mRpm * this.stRatio / 60, bdt = n / fs;
+      const curK = clamp(this.stCur, 0, 1.3);
+      this.stCurS += (curK - this.stCurS) * Math.min(1, bdt / 0.3);
+      const crk = this.pinIn && this.off, roo = clamp(1 - (this.pinT - 0.2) / 0.06, 0, 1);   // 1 while the motor winds up, then gone
+      const r01 = clamp((this.resist - 0.3) / 0.25, 0, 1);   // how firmly the teeth are bearing
+      // the pitch: the crank's speed, climbing over a tenth of a second as the motor winds up
+      if (crk) {
+        this.grAvg += (this.rpm - this.grAvg) * Math.min(1, bdt / (this.pinT < 0.3 ? 0.06 : 0.35));
+        // the slide: it sags while the engine fights back and springs up again as it lets go (recordings: 10-25% a beat)
+        this.grDev += ((1 - 2 * r01) * (N <= 4 ? 0.17 : N <= 8 ? 0.15 : 0.1) - this.grDev) * Math.min(1, bdt / (r01 > 0.5 ? 0.06 : 0.025));
+        const want = this.grAvg * (1 + this.grDev * (1 - 0.7 * roo)) * (1 - 0.6 * Math.exp(-this.pinT / 0.06));
+        this.grRpm += (want - this.grRpm) * Math.min(1, bdt / 0.008);
+      } else this.grRpm *= Math.exp(-bdt / 0.12);
+      const toothHz = p.ringTeeth * this.grRpm / 60 * (red ? 1 : 0.84);   // (the old direct-drive ones growl lower)
+      // the gate: open while the engine fights back (and all through the wind-up), nearly shut as it lets go
+      const depth = N <= 6 ? 0.1 : N <= 8 ? 0.22 : 0.3;
+      const open = Math.max(roo * 0.75, depth + (1 - depth) * r01 * r01 * (3 - 2 * r01));
+      const gateT = crk ? open * Math.min(1, this.grRpm / (0.35 * p.crankRpm)) : 0;
+      const gUp = 1 - Math.exp(-1 / (0.005 * fs)), gDn = 1 - Math.exp(-1 / (0.011 * fs));
+      const pat = red ? [1, 0.35, 1.5, 0.7, 1.9, 0.3, 1.2, 0.25, 1.7, 0.6] : [1.4, 0.25, 1.9, 0.5, 1.1, 0.2, 2.0, 0.4, 0.85];
+      const patK = 1 - 0.8 * roo;   // (the wind-up is purer: the teeth bear lightly and evenly)
+      // the housing and flywheel the teeth ring: wide humps, so the sliding pitch moves through them like a vowel
+      const grFc = red ? [520, 1060, 1750, 2700] : [430, 880, 1450, 2200], grW = [1.0, 0.75, 0.45, 0.22];
+      const micK = mic === 'cabin' ? GR_C : mic === 'bay' ? GR_B : GR_X;
+      const stG = ST_GAIN * p.stVol * (mic === 'bay' ? 0.09 : mic === 'cabin' ? 0.034 : 0.07);
+      const grLpA = 1 - Math.exp(-2 * Math.PI * (mic === 'cabin' ? 2300 : 4000) / fs), nzA = 1 - Math.exp(-2 * Math.PI * 1800 / fs), hpB = 1 - Math.exp(-2 * Math.PI * 160 / fs);
+      // the motor's hum under it (felt more than heard, strongest in the cabin): lines at fixed ratios of its speed
+      this.hmS += (motHz * (crk ? this.grRpm / Math.max(1, this.rpm) : 1) - this.hmS) * Math.min(1, bdt / 0.03);
+      const f0 = clamp(this.hmS * (red ? 0.39 : 1.5), 28, 110), humK = mic === 'cabin' ? 1 : mic === 'bay' ? 0.5 : 0.35;
+      const hmF0 = f0, hmF1 = f0 * 1.64, hmF2 = f0 * 2.28, hmF3 = f0 * 2.75, big = Math.pow(4 / Math.max(2, N), 0.3);
       for (let k = 0; k < n; k++) {
         this.crank += dps; if (this.crank >= cyc) this.crank -= cyc;
         const cr = this.crank;
@@ -23405,42 +23937,38 @@ function makeEngineDSP() {
         // the starter motor
         let st = 0, stR = 0;
         if (stOn) {
-          this.stAmp += ampK * (ampT - this.stAmp);
-          this.phC += comHz / fs; if (this.phC > 1) this.phC -= 1;
-          this.phM += toothHz / fs; this.phS += sunHz / fs;
-          const wn = this.rand() * 2 - 1;
-          // (teeth never land evenly, being worn and loose; evenly spaced knocks made a sliding pitch, which squeaked)
-          // each ring-gear tooth: a burst of noise of random strength and length (no two alike, so no pitch whistles)
-          if (this.phM >= 1) { this.phM -= 1 + 0.3 * (this.rand() - 0.5); this.mHit = 0.4 + 1.2 * this.rand(); this.mDec = Math.exp(-1 / (fs * (0.00035 + 0.0006 * this.rand()))); }
-          if (this.phS >= 1) { this.phS -= 1 + 0.1 * (this.rand() - 0.5); this.sHit = 0.3 + 0.5 * this.rand(); }
-          const strike = this.mDec !== this.mDecWas ? this.mHit * 2 : 0; this.mDecWas = this.mDec;   // the knock itself, at the moment of each tooth
-          const hit = strike + wn * this.mHit * 0.6 + 0.35 * wn * this.sHit;
-          this.mHit *= this.mDec; this.sHit *= 0.93;
-          let ring = 0.3 * hit;
-          for (let j = 0; j < 4; j++) ring += resW[j] * this.stRes[j].tick(hit, resF[j], 0.8, fs);   // (wide: a gear's clatter, not a ringing tone)
-          // the brushes on the commutator: scraping noise, sharper as each bar passes
-          const brush = this.brushF.tick(wn * (this.phC < 0.3 ? 1 : 0.35), red ? 1500 : 1300, 1.1, fs) * 0.5;
-          st = (ring * 1.6 + brush) * this.stAmp;
+          const wn = this.rand() * 2 - 1, TAU = 6.283185307;
+          this.gate += (gateT > this.gate ? gUp : gDn) * (gateT - this.gate);
+          // the teeth: each one a push that lets go, as hard as that tooth of the pinion always hits (with a little chance in it)
+          this.phM += toothHz / fs * this.tLen;
+          if (this.phM >= 1) {
+            this.phM -= 1; this.tooth = (this.tooth + 1) % pat.length;
+            this.tAmp = (1 + patK * (pat[this.tooth] - 1)) * (0.88 + 0.24 * this.rand());
+            this.tLen = 1 + patK * (0.16 * (pat[(this.tooth + 3) % pat.length] - 0.95) + 0.03 * (this.rand() - 0.5));   // (nor are they evenly spaced)
+          }
+          const u = this.phM, push = this.tAmp * ((u < 0.12 ? u / 0.12 : Math.exp(-(u - 0.12) * 4.5)) - 0.27);
+          this.grN += nzA * (wn - this.grN); this.grN2 += nzA * (this.grN - this.grN2);   // grease and brushes: dark, and only a little
+          const x = push + this.grN2 * GR_NOISE * 6 * (0.35 + Math.max(0, push));
+          let gr = 0.3 * Math.sin(TAU * u) * this.tAmp;
+          for (let j = 0; j < 4; j++) gr += grW[j] * this.grF[j].tick(x, grFc[j], 0.75, fs) * 1.6;
+          this.grLp += grLpA * (gr - this.grLp); this.grLp2 += grLpA * (this.grLp - this.grLp2);
+          this.grHp += hpB * (this.grLp2 - this.grHp);
+          stR = (this.grLp2 - this.grHp) * this.gate * micK;
           // the solenoid: a hard metallic click as the plunger slams in (and a lighter one as it drops out)
           if (this.solS >= 0) {
             const t = this.solS / fs;
-            st += this.solA * 0.53 * wn * Math.exp(-t / 0.0012) + this.solA * 0.3 * Math.sin(t * 2 * Math.PI * 1900) * Math.exp(-t / 0.005);   // (scaled to the starter's level)
+            stR += (this.solA * 0.53 * wn * Math.exp(-t / 0.0012) + this.solA * 0.3 * Math.sin(t * TAU * 1900) * Math.exp(-t / 0.005)) * SOL_K;
             if (++this.solS > 0.04 * fs) this.solS = -1;
           }
-          // nothing much under 300 Hz
-          this.stHp = hpA * this.stHp + (1 - hpA) * st; this.stLp += lpA * (st - this.stHp - this.stLp); stR = this.stLp * stG * rattleK; st = 0;
-          // the drone and the rumble (not high-passed: they are the low end)
-          this.hmA += hmK * (hmT - this.hmA);
-          const ph = this.hmPh, TAU = 6.283185307;
+          // the low end: the motor's hum, and a thump as each compression lets go
+          const ph = this.hmPh;
           ph[0] += hmF0 / fs; ph[1] += hmF1 / fs; ph[2] += hmF2 / fs; ph[3] += hmF3 / fs;
           for (let j = 0; j < 4; j++) if (ph[j] >= 1) ph[j] -= 1;
-          const hum = Math.sin(TAU * ph[0]) * this.hmJ[0] + 0.34 * Math.sin(TAU * ph[1]) * this.hmJ[1] + 0.45 * Math.sin(TAU * ph[2]) * this.hmJ[2] + 0.24 * Math.sin(TAU * ph[3]) * this.hmJ[3];
-          const rum = this.rumF2.tick(this.rumF.tick(wn, rumFc, 1.0, fs), rumFc, 1.0, fs);
-          const sub = this.subF2.tick(this.subF.tick(wn, 34, 0.9, fs), 34, 0.9, fs);   // the engine heaving on its mounts
-          const body = this.rumF3.tick(wn, bodyFc, 1.4, fs);   // the body panels buzzing along (yours has energy at 250-500 Hz)
-          st += (hum * 0.55 + rum * RUM_K + sub * SUB_K + body * BODY_K) * this.hmA * stG * humK * 3.5;
-          // the rattle reaches the cabin through the floor and firewall, not only the air, so it skips the cabin's muffling
-          if (mic !== 'cabin') { st += stR; stR = 0; } else { this.ratLp += ratA * (stR - this.ratLp); stR = this.ratLp; }
+          const hum = Math.sin(TAU * ph[0]) + 0.4 * Math.sin(TAU * ph[1]) + 0.5 * Math.sin(TAU * ph[2]) + 0.35 * Math.sin(TAU * ph[3]);
+          const th = this.thump; this.thump = 0;
+          st = (hum * this.gate * HUM_K + (this.thF[0].tick(th * 60, 62, 0.35, fs) + 0.35 * this.thF[1].tick(th * 60, 140, 0.4, fs)) * THUMP_K * big) * humK * stG * 0.9;
+          stR *= stG * GR_GAIN;
+          if (mic !== 'cabin') { st += stR; stR = 0; }   // (inside, the growl comes through the floor and firewall, so it skips the cabin's muffling below)
         }
         const ins = (intake + tw) * gIn * mixIn + bo + st, mech = me * 0.12 * gMe * mixMe;
         let l, r;
@@ -23658,7 +24186,7 @@ function eslTick(rpm, load, worn, lug, dop, dopv) {
   ESL.post({type: 'ctl', mode: 'ext', rpmT: Math.max(0, rpm) * dop, loadT: S.cut || !S.engineOn ? 0 : clamp(load, 0, 1), cutExt: !!S.cut,
     boostExt: CFG.turbo ? clamp(S.boost || 0, 0, 1) : 0, off: !S.engineOn, missExt: worn * worn * 0.12 + lug * 0.04,
     // the starter: the key held while cranking; a few sputters in the last moments before a catch; the car dragging on it in gear
-    keyOn: S.cranking > 0, fireOk: S.cranking > 0 && S.cranking < 0.35 && !!S.crankCatch && S.fuel > 0,
+    keyOn: S.cranking > 0, fireOk: S.cranking > 0 && S.cranking < 0.25 && !!S.crankCatch && S.fuel > 0,
     crankLoad: S.cranking > 0 && S.crankLimp ? clamp(creepLoad(), 0, 1) : 0,
     mic: VIEW === 'cockpit' ? 'cabin' : 'exhaust'});
 }
@@ -24319,6 +24847,22 @@ const STARTERS = {
 };
 mergeCarDefs(STARTERS, d => d.starter);   // the cars added with defineCar (their own, or defaultStarter's)
 const starterOf = () => STARTERS[CFG.engineKey] || STARTERS[CFG.body] || STARTERS.pickup;
+// Seconds of cranking before it catches. A kick or a pull catches while it is still turning the engine (later, it had stopped
+// and gone silent). A starter motor depends on what the engine needs to fire (a warm one with fuel injection is running after
+// a couple of beats; a carburetor has to draw its fuel up first), on how cold it is, and on how worn: low compression and a
+// tired carb on a cold morning can take four or five seconds. The car's own figure (time) only shades it, and no two are alike.
+// (the car's year, for how old its fuel system is)
+const engineYear = () => { const r = CAREER_CAR ? {year: carYear(CAREER_CAR)} : ROSTER.find(q => q.body === (TT_USED ? TT_USED.id : CFG.body)); return (r && r.year) || 1995; };
+function crankTime() {
+  const st = starterOf();
+  if (CFG.hybrid) return st.time;
+  if (!st.whine || st.whineLv < 0.03) return Math.min(0.24, st.time);
+  const cold = engineCold(), weak = 1 - S.health / 100, fuel = CFG.diesel ? 'diesel' : CFG.fuel;
+  //            warm, more when cold, more when worn, more when both; the usual figure of its kind
+  const [t0, tc, tw, tcw, ref] = {diesel: [0.8, 0.9, 0.5, 1.6, 1.4], carb: [0.75, 1.1, 0.7, 2.6, 0.9], mech: [0.65, 0.7, 0.5, 1.6, 0.7]}[fuel] || [0.45, 0.35, 0.3, 1, 0.55];
+  const old = fuel === 'carb' ? clamp((1980 - engineYear()) / 15, 0, 1) * 0.5 * cold : 0;   // (no electric choke)
+  return clamp((t0 + tc * cold + old + weak * (tw + tcw * cold)) * clamp(st.time / ref, 0.85, 1.2) * (0.88 + 0.27 * Math.random()), 0.42, 5.5);
+}
 // Short noise bursts for mechanical events
 function burst(dur, freq, q, gain, type = 'bandpass', when = 0) {
   const c = AU.c, n = Math.floor(c.sampleRate * dur);
@@ -24965,6 +25509,40 @@ function shutOff() {
   S.engineOn = false; S.rpm = 0; S.cut = false; S.bumpArm = false;
   log('Engine off.');
 }
+// ---- Cold engines
+// An ordinary drive starts with the engine at the air's temperature, or whatever is left of the last drive's heat if the
+// same car was just running (WARMTH, by car: it cools as it does standing with the engine off, by the real clock or the
+// story's, whichever ran longer; a night's sleep makes it cold). Races, timed runs, lessons and deliveries start warm, so
+// lap times and ghosts never depend on it. Cold, it cranks longer (crankTime) and idles fast until it has warmed up.
+const WARMTH = {}, WARM_AT = 60;
+const warmKey = () => CAREER_CAR ? 'c' + CAREER_CAR.uid : TT_USED ? TT_USED.id : '';
+const storyMin = () => CAREER_CAR && CAREER ? (CAREER.day || 0) * 1440 + s3Clock() : 0;
+function parkedTemp() {
+  const w = WARMTH[warmKey()], air = S.snow ? -5 : 20;
+  if (!w) return air;
+  const s = Math.max((performance.now() - w.at) / 1000, storyMin() - w.min);
+  return air + Math.max(0, w.temp - air) * Math.exp(-Math.max(0, s) / 150);
+}
+// 0 (warm) to 1 (a mild day's cold) and a bit past it in the snow
+const engineCold = () => clamp((WARM_AT - S.temp) / 40, 0, 1.4);
+// The extra revs a cold engine idles at: a carburetor's fast-idle cam opens the throttle a good way, injection adds less, and
+// a diesel hardly any. A centrifugal clutch must not bite on it.
+function fastIdleRpm() {
+  if (CFG.electric || CFG.horse || CFG.hybrid || S.warm) return 0;
+  const x = CFG.diesel ? 0.22 * CFG.idle : CFG.fuel === 'carb' ? Math.min(850, 0.95 * CFG.idle) : CFG.fuel === 'mech' ? Math.min(600, 0.65 * CFG.idle) : Math.min(500, 0.55 * CFG.idle);
+  return Math.min(x, CFG.autoClutch ? Math.max(0, 2100 - CFG.idle) : x) * Math.min(1.15, engineCold());
+}
+const idleRpm = () => CFG.idle + (S.fastIdle || 0);
+// Every physics step, after engineWear (t0: the temperature before it): warming up from cold takes about a minute at idle and
+// less on the road, slower than a warm engine heats
+function coldStep(t0) {
+  if (S.engineOn && S.temp > t0 && S.temp < WARM_AT) S.temp = t0 + (S.temp - t0) / 3;
+  if (S.temp >= WARM_AT) S.warm = true; else if (!S.engineOn && S.temp < WARM_AT - 10) S.warm = false;   // (once warm it stays so while it runs, however cool a highway keeps it)
+  S.fastIdle = fastIdleRpm();
+  if (SHOWCASE || !S.started) return;
+  const k = warmKey(), w = WARMTH[k] || (WARMTH[k] = {});
+  w.temp = S.temp; w.at = performance.now(); w.min = storyMin();
+}
 function startEngine() {
   if (S.tip) return;   // (not while it is rolling over or standing back up)
   if (S.engineOn || S.cranking > 0 || S.finished) return;
@@ -24977,7 +25555,8 @@ function startEngine() {
   // In gear with the clutch out, the starter only turns the wheels, and the engine rarely catches
   S.crankLimp = S.gear !== 0 && S.clutch < 0.8;
   S.crankCatch = !S.crankLimp || Math.random() < 0.1;
-  S.cranking = starterOf().time; S.started = true; if (!eslOn()) sfx('starter');   // (the modeled voice clicks its own solenoid) log(S.crankLimp ? 'Starter turns the wheels. Clutch in or neutral to start.' : 'Cranking…');
+  S.cranking = crankTime(); S.started = true; if (!eslOn()) sfx('starter');   // (the modeled voice clicks its own solenoid)
+  log(S.crankLimp ? 'Starter turns the wheels. Clutch in or neutral to start.' : 'Cranking…');
 }
 function grind(msg) { S.grinds++; log(msg, 'bad'); sfx('grind'); }
 // Speed the current revs would match in gear g, and the truck is pulled half way there (clamped)
@@ -25095,6 +25674,7 @@ function turboMul() {
   const b = boostNow();
   // Off boost, a factory turbo engine makes about half its torque (the diesel) or about 60% (low-compression gas turbos)
   if (CFG.stockTurbo) { const off = CFG.offBoost || 0.5; return off + (1 - off) * b; }
+  if (CFG.stockSC) return 1;   // (a factory supercharger's boost is in the curve: it is there with the revs)
   return (CFG.turbo || CFG.sc) ? 1 + (CFG.boostGain || 0.45) * b : 1;
 }
 // Variable valve timing (CFG.cam). VTEC ('vtec') runs on a mild low-speed cam until the switch point, then with
@@ -25177,7 +25757,7 @@ function imaTorque(dt, e) {
   // Assist only when you really ask for it (past 70% throttle: cruising here takes about half), and the battery
   // management keeps some charge back for it and for auto stop: no assist below 30%, and light cruising tops it up to 60%
   if (S.thr > 0.7 && S.soc > 0.3 && S.rpm > 1000 && S.rpm < CFG.redline - 300 && e > 0.5) Tm = Tmax * clamp((S.thr - 0.7) / 0.25, 0, 1);
-  else if (S.thr < 0.05 && S.rpm > CFG.idle + 300 && Math.abs(S.v) > 3 && e > 0.5 && S.soc < 0.8) Tm = -0.6 * Tmax;
+  else if (S.thr < 0.05 && S.rpm > idleRpm() + 300 && Math.abs(S.v) > 3 && e > 0.5 && S.soc < 0.8) Tm = -0.6 * Tmax;
   else if (S.thr >= 0.05 && S.thr <= 0.7 && S.soc < 0.6 && S.rpm > 1300 && e > 0.5) Tm = -0.15 * Tmax;
   S.soc = clamp(S.soc - Tm * w * dt / hy.cap * (Tm > 0 ? 1 : 0.7), 0, 1);   // charging is 70% efficient
   S.ima = S.imaKick > 0 ? 0.5 : Tm / hy.motorNm;
@@ -25261,9 +25841,9 @@ function fuelStep(dt) {
   const w = S.rpm * Math.PI / 30, carb = CFG.fuel === 'carb';
   const eff = CFG.eff || (CFG.diesel ? 0.36 : carb ? 0.24 : 0.28);
   const Tf = 0.1 * CFG.peakTq * (0.7 + 0.6 * S.rpm / CFG.redline);   // friction and pumping torque
-  const cut = S.thr < 0.05 && S.rpm > CFG.idle + 300 && !carb;
+  const cut = S.thr < 0.05 && S.rpm > idleRpm() + 300 && !carb;
   if (cut) return;
-  const coast = carb && S.thr < 0.05 && S.rpm > CFG.idle + 300;   // a carb on the overrun: just the idle circuit
+  const coast = carb && S.thr < 0.05 && S.rpm > idleRpm() + 300;   // a carb on the overrun: just the idle circuit
   const load = coast ? 0 : Math.max(0, S.engT) + (S.engT ? 0 : Tf * 1.5 * S.thr);   // revving it out of gear costs a little too
   const P = (load + (coast ? 0.1 * CFG.peakTq * 0.7 * CFG.idle / S.rpm : Tf)) * w;
   const rich = !CFG.diesel && S.thr > 0.85 ? 1.2 : 1;
@@ -25574,9 +26154,9 @@ function footEngage(dt) {
   const lock = clamp((w - CFG.idle * 0.85) / (CFG.idle * 0.45), 0, 1);
   // Pulling away: it bites as the revs rise, over a band sized to the engine and the gas, so more gas means a harder
   // launch and a little gas still pulls away (at higher revs than it can hold, it would sit there slipping)
-  const pull = S.thr > 0.02 ? clamp((S.rpm - CFG.idle * 1.08) / ((CFG.redline - CFG.idle) * (0.03 + 0.42 * S.thr * S.thr)), 0, 1) : 0;
+  const pull = S.thr > 0.02 ? clamp((S.rpm - idleRpm() * 1.08) / ((CFG.redline - idleRpm()) * (0.03 + 0.42 * S.thr * S.thr)), 0, 1) : 0;
   // And it keeps easing out for as long as the revs hold up, so it never sits there slipping on a little gas
-  S.footB = S.thr > 0.02 && lock < 1 ? clamp((S.footB || 0) + dt * (S.rpm > CFG.idle * 1.1 ? 0.35 : -1.5), 0, 0.9) : 0;
+  S.footB = S.thr > 0.02 && lock < 1 ? clamp((S.footB || 0) + dt * (S.rpm > idleRpm() * 1.1 ? 0.35 : -1.5), 0, 0.9) : 0;
   return Math.max(lock, Math.min(1, pull + S.footB));
 }
 // Every physics step, in place of the clutch key
@@ -26267,7 +26847,7 @@ function physics(dt) {
     if (S.cranking <= 0) {
       S.cranking = 0;
       if (S.fuel <= 0 && !CFG.electric) log('It cranks and cranks. The tank is empty.', 'bad');
-      else if (S.crankCatch) { S.engineOn = true; S.rpm = CFG.idle * starterOf().flare; log('Engine running.', 'ok'); }
+      else if (S.crankCatch) { S.engineOn = true; S.rpm = Math.max(CFG.idle * starterOf().flare, idleRpm() * 1.12); log('Engine running.', 'ok'); }
       else log('It turns over but does not catch.', 'warn');
       S.crankLimp = false;
     }
@@ -26295,7 +26875,7 @@ function physics(dt) {
   // Free-revving target (neutral or clutch out). Full throttle can climb past redline, so the limiter
   // also works out of gear. While fuel is cut the target falls back below the limit.
   const top = CFG.limiter === false ? CFG.float : CFG.redline;
-  const freeT = S.cut ? CFG.redline - 500 : CFG.idle + S.thr * (top + (CFG.limiter === false ? 0 : 250) - CFG.idle);
+  const freeT = S.cut ? CFG.redline - 500 : idleRpm() + S.thr * (top + (CFG.limiter === false ? 0 : 250) - idleRpm());
 
   // Turbo kit: boost builds with revs and throttle after a short lag, and the blow-off valve dumps it when you lift
   // Forced induction. A turbo builds boost with revs and throttle after a lag (quicker with twin turbos) and
@@ -26327,7 +26907,7 @@ function physics(dt) {
     // quite locks: a few percent of slip even at a cruise, more under load, which is part of why it is slower.
     // A CVT's start clutch slips like the dual-clutch's, holding its launch revs, and never slips once it has locked
     const tr = aR > 0 ? wheelRPM * (CFG.dct || CFG.cvt ? 1 : 1 + 0.05 * S.thr) : 0;
-    const free = CFG.idle + S.thr * ((aR > 0 ? (CFG.dct ? 3000 : CFG.cvt ? CFG.cvt.launch : CFG.stallRpm) : CFG.redline + 250) - CFG.idle);
+    const free = idleRpm() + S.thr * ((aR > 0 ? (CFG.dct ? 3000 : CFG.cvt ? CFG.cvt.launch : CFG.stallRpm) : CFG.redline + 250) - idleRpm());
     const target = Math.max(tr, free);
     S.rpm += (target - S.rpm) * Math.min(1, dt * (aR > 0 ? 6 : 2));
     S.rpm = clamp(S.rpm, 0, CFG.redline + 60); S.lugW = 0;
@@ -26366,7 +26946,7 @@ function physics(dt) {
   if (S.engineOn && aR > 0 && CFG.electric) {
     Fd = evTorque(dt) * 0.95 * ratio / CFG.r;
   } else if (S.engineOn && aR > 0 && CFG.auto) {
-    const idleThr = (CFG.idleTq || 0.2) * clamp((CFG.idle + 200 - S.rpm) / 400, 0, 1), thrEff = Math.max(S.thr, idleThr);
+    const idleThr = (CFG.idleTq || 0.2) * clamp((idleRpm() + 200 - S.rpm) / 400, 0, 1), thrEff = Math.max(S.thr, idleThr);
     const T = engTorque(thrEff, 1);
     // The converter multiplies torque while it slips (up to double at stall) and the box loses drive for a moment mid-shift
     const sr = clamp(wheelRPM / Math.max(S.rpm, 1), 0, 1);
@@ -26378,7 +26958,7 @@ function physics(dt) {
     const mult = CFG.dct || CFG.cvt ? 1 : 1 + 0.45 * (1 - sr), eff = CFG.dct ? 0.94 : CFG.cvt ? 0.83 : 0.78, dip = S.shiftT > 0 && !CFG.cvt ? (CFG.dct ? 0.85 : 0.35) : 1;
     Fd = (T + (CFG.cvt ? imaTorque(dt, 1) : 0)) * mult * dip * eff * ratio / CFG.r;   // the Insight's IMA motor helps through its CVT too
     // Coasting it drags only once the converter has coupled, and less than a manual
-    const overrun = clamp((S.rpm - (CFG.idle + 100)) / 500, 0, 1);
+    const overrun = clamp((S.rpm - (idleRpm() + 100)) / 500, 0, 1);
     const dragT = sr * (S.cut ? 1.5 : 0.5 * (1 - thrEff) * overrun) * engDrag();
     Fb = -Math.sign(S.v) * dragT * aR / CFG.r;
     S.engT = T - dragT;   // what it delivers past its own drag, for the fuel it burns
@@ -26388,14 +26968,14 @@ function physics(dt) {
     const over = CFG.limiter === false ? clamp(1 - (S.rpm - CFG.float) / 250, 0, 1) : 1;
     // Idle control: near idle the engine feeds itself a little fuel to hold its speed. Against a biting
     // clutch that is enough to creep the truck along with no gas, more so in the torquey pickup.
-    const idleThr = (CFG.idleTq || 0.2) * clamp((CFG.idle + 200 - S.rpm) / 400, 0, 1);
+    const idleThr = (CFG.idleTq || 0.2) * clamp((idleRpm() + 200 - S.rpm) / 400, 0, 1);
     const thrEff = Math.max(S.thr, idleThr);
     const T = engTorque(thrEff, over) * (CFG.whTrim && S.wh > 0.1 ? 1 - CFG.whTrim * clamp((S.wh - 0.1) / 0.45 + (S.whV || 0) * 0.5, 0, 1.25) : 1);   // (whTrim: a motorcycle's rider eases the gas as the nose comes up)  // limiter or governor: no fuel at all by 50 rpm over redline, below the rev ceiling, so it cannot pull past it
     Fd = (T + imaTorque(dt, e)) * e * 0.92 * ratio / CFG.r;   // plus the hybrid's electric motor, if it has one
 
     // With fuel cut the engine drags hard, which is what pulls the revs back down
     // Engine braking only comes in once the wheels are turning the engine above idle (on the overrun)
-    const overrun = clamp((S.rpm - (CFG.idle + 100)) / 500, 0, 1);
+    const overrun = clamp((S.rpm - (idleRpm() + 100)) / 500, 0, 1);
     const engBrake = S.cut ? 1.5 : (1 - thrEff) * overrun;
     Fb = -Math.sign(S.v) * e * engBrake * engDrag() * aR / CFG.r;
     // What the engine delivers to the clutch past its own drag (the drag already stands for its friction and pumping):
@@ -26697,7 +27277,7 @@ function physics(dt) {
   while (BOOMS.length && BOOMS[0].age > 2.5) BOOMS.shift();
 
   fuelStep(dt);
-  engineWear(dt, ratio);
+  const tempWas = S.temp; engineWear(dt, ratio); coldStep(tempWas);
   // Body pitch: the nose lifts under acceleration and dips under braking, on a slightly springy suspension
   const pitchT = clamp(S.ax * 0.0045, -0.035, 0.035) * (CFG.suspPitch || 1);   // stiffer suspension: a flatter body
   S.pitchV += ((pitchT - S.pitch) * 60 - S.pitchV * 10) * dt;
@@ -32927,7 +33507,7 @@ function smoothMatTable(sp, o = {}) {
   if (o.glass) set(2, Object.assign({}, SMOOTH_FIXED[2], {c: smCol(o.glass)}));   // (a cosmetic window tint, 405-cosmetics.js)
   for (const [k, v] of Object.entries(sp.mats || {})) { const i = smMat(sp, k); const base = SMOOTH_FIXED[i] || SMOOTH_FIXED[3]; set(i, typeof v === 'string' || Array.isArray(v) ? {...base, c: v} : {...base, ...v}); }
   if (sp.acc) for (const [c, i] of sp.acc) set(i, {c, em: 0, rb: 0.05, rg: 0.35, ks: 0.4, sh: 40});
-  for (let k = 0; k < SM_NLENS; k++) set(SM_LENS0 + k, o.broken && o.broken.includes(k) ? SMOOTH_FIXED[12] : o.lit ? SM_LIT.lens : SMOOTH_FIXED[11]);
+  for (let k = 0; k < SM_NLENS; k++) set(SM_LENS0 + k, o.broken && o.broken.includes(k) ? SMOOTH_FIXED[12] : o.lit ? SM_LIT.lens : sp.mats && sp.mats.lens ? {...SMOOTH_FIXED[11], em: 0, c: sp.mats.lens} : SMOOTH_FIXED[11]);   // (mats.lens: unlit lamps behind closed doors)
   if (o.tail) set(7, SM_LIT.red);
   if (o.dmg) for (const [i, c] of o.dmg) set(i, {c, em: 0, rb: 0.03, rg: 0.25, ks: 0.15, sh: 20});
   return {mc, mp};
@@ -39331,6 +39911,7 @@ function reset() {
   S.trailerKg = !CAREER_CAR && CFG.semi && !(TT_USED && TT_USED.mods && TT_USED.mods.trailer === false) ? SEMI_TRAILER.kg : 0;   // the semi's trailer: hitched unless its box is unticked
   S.rain = TT_RAIN ? 1 : 0;   // the garage's weather
   S.snow = TT_RAIN && TT_SNOW;   // (snow: falling snow and snow grip on any map)
+  S.temp = ogOn() ? 72 : parkedTemp();   // cold, unless this car was just running (080; an online game starts with it running)
   S.tod = TT_TIME;            // and its time of day
   lightsInit();               // (headlights on if it is getting dark)
   if (ROUTE && ROUTE[0]) { S.x = ROUTE[0][0]; S.y = ROUTE[0][1]; }   // on the start line (the speedway's is mid-straight)
@@ -41009,6 +41590,8 @@ function applyCarDefaults(id, eng) {
     CFG.Cf = kf * C.mass * 9.81 * C.b / C.wb; CFG.Cr = 14 * C.mass * 9.81 * C.a / C.wb;
   }
   CFG.muBrake0 = CFG.muF + CFG.muR;   // the stock tires' grip: braking scales from here as tires and suspension change it
+  CFG.stockSC = !!C.stockSC;
+  if (C.stockSC) Object.assign(CFG, {sc: true, boostPsi: C.boostPsi});   // a factory supercharger: its whine and its boost gauge
   if (C.stockTurbo) Object.assign(CFG, {turbo: true, stockTurbo: true, boostPsi: C.boostPsi, spoolLo: C.spoolLo, spoolHi: C.spoolHi,
     twin: !!C.twinTurbo, bov: !!C.bovStock});
   CFG.diesel = !!C.diesel;
@@ -41308,7 +41891,7 @@ function carValue(car) {
 }
 // Parts and labor at Bill's, priced by tier
 const PART_PRICES = {fi: {turbo: 2500, twin: 4200, sc: 3200, twincharge: 6000}, fiDiesel: {turbo: 3000, twin: 5500, twincharge: 6500},
-  fiFactory: {turbo: 1200, twin: 4500, twincharge: 5500}, fiDieselNA: {turbo: 1400}};
+  fiFactory: {turbo: 1200, twin: 4500, twincharge: 5500}, fiDieselNA: {turbo: 1400}, fiBlown: {sc: 1500}};
 const repairCost = (car, kind) => {
   if (kind === 'fuel') return Math.max(0, Math.round((tankFor(rosterOf(car).body) - tankLeft(car)) * FUEL_PRICE));   // gas is never free
   if (car.id === 'atc110' && kind !== 'paint') return 0;   // Bill keeps his old ATC running for free
@@ -41798,7 +42381,7 @@ const FI_ICON = {none: 'intake', turbo: 'turbo', twin: 'twin', sc: 'blower', twi
 function fiStat(body, eng, key) {
   const t = {diesel: {none: 'Factory', turbo: '+30% torque', twin: '+45% torque', twincharge: '+20% torque'},
     factory: {none: 'Factory', turbo: '+25% power', twin: '+60% power', twincharge: '+30% power'},
-    dieselNA: {none: 'Factory', turbo: '+40% torque'}, electric: {none: 'Electric'},
+    blown: {none: 'Factory', sc: '+15% power'}, dieselNA: {none: 'Factory', turbo: '+40% torque'}, electric: {none: 'Electric'},
     petrol: {none: 'Factory', turbo: '+40% power', twin: '+50% power', sc: '+30% power', twincharge: '+50% power'}}[fiKindFor(body, eng)];
   return t[key];
 }
@@ -50818,12 +51401,12 @@ const carYear = c => c.year || rosterOf(c).year;
 function carHp(c) {
   const r = rosterOf(c), p = c.parts || {}, E = effCar(r.body, p.engine);
   const fiMul = ({petrol: {turbo: 1.4, twin: 1.5, sc: 1.3, twincharge: 1.5}, factory: {turbo: 1.25, twin: 1.6, twincharge: 1.3},
-    diesel: {turbo: 1.3, twin: 1.45, twincharge: 1.2}, dieselNA: {turbo: 1.4}, electric: {}, horse: {}})[fiKindFor(r.body, p.engine)][p.fi] || 1;
+    diesel: {turbo: 1.3, twin: 1.45, twincharge: 1.2}, dieselNA: {turbo: 1.4}, blown: {sc: 1.15}, electric: {}, horse: {}})[fiKindFor(r.body, p.engine)][p.fi] || 1;
   const ex = isElectric(r.body, p.engine) ? (partTiersFor('ecu', r.body, p.engine).tiers[tierOf(p.ecu)].tq || 1)
     : (partTiersFor('exhaust', r.body).tiers[tierOf(p.exhaust)].tq || 1) * (partTiersFor('ecu', r.body).tiers[tierOf(p.ecu)].tq || 1);
   return Math.round(E.hp * fiMul * ex * (0.55 + 0.45 * c.engine / 100) * (0.85 + 0.15 * Math.min(1, c.oil / 40)));
 }
-const carBoosted = c => { const r = rosterOf(c), p = c.parts || {}; return effCar(r.body, p.engine).stockTurbo || (p.fi && p.fi !== 'none'); };
+const carBoosted = c => { const r = rosterOf(c), p = c.parts || {}; return effCar(r.body, p.engine).stockTurbo || effCar(r.body, p.engine).stockSC || (p.fi && p.fi !== 'none'); };
 // Race categories. Each needs a reputation level: level 1 comes with Gino's recommendation, the rest from racing.
 const CATS = [
   {id: 'beginner', name: 'Beginner', level: 1, blurb: 'Club races for cheap cars. Gino\'s letter gets you in.'},
@@ -60262,6 +60845,11 @@ const FI_FACTORY = [
   ['twin', 'Big single turbo', 'About 60% more power, but it comes in late and all at once.'],
   ['twincharge', 'Twin-charged', 'A supercharger fills in below the turbo, so there is shove everywhere.']
 ];
+// A car that came supercharged (stockSC) can turn its blower faster
+const FI_BLOWN = [
+  ['none', 'Factory supercharger', 'As it left the factory.'],
+  ['sc', 'Smaller pulley and tune', 'The blower spins faster for 3 psi more, with fuel and spark to match: about 15% more power.']
+];
 // A diesel without a turbo (the Rabbit Pickup's 1.6) can have one fitted, as VW did for the turbodiesel
 const FI_DIESEL_NA = [
   ['none', 'Naturally aspirated', 'As it left the factory: slow, steady and fifty miles to the gallon.'],
@@ -60271,9 +60859,9 @@ const FI_DIESEL_NA = [
 // or naturally aspirated gas
 const FI_ELECTRIC = [['none', 'Electric', 'No engine to boost: the motor makes full torque from a standstill.']];
 const FI_HORSE = [['none', 'Horse', 'No engine to boost: just hooves, heart and whatever is in the feed bucket (see Steroids).']];
-const fiKindFor = (id, eng) => { const c = effCar(id, eng); return c.horse ? 'horse' : c.electric ? 'electric' : c.diesel ? (c.stockTurbo ? 'diesel' : 'dieselNA') : c.stockTurbo ? 'factory' : 'petrol'; };
-const fiListFor = (id, eng) => ({diesel: FI_DIESEL, dieselNA: FI_DIESEL_NA, factory: FI_FACTORY, petrol: FI_PETROL, electric: FI_ELECTRIC, horse: FI_HORSE})[fiKindFor(id, eng)];
-const fiPricesFor = (id, eng) => ({diesel: PART_PRICES.fiDiesel, dieselNA: PART_PRICES.fiDieselNA, factory: PART_PRICES.fiFactory, petrol: PART_PRICES.fi, electric: {}, horse: {}})[fiKindFor(id, eng)];
+const fiKindFor = (id, eng) => { const c = effCar(id, eng); return c.horse ? 'horse' : c.electric ? 'electric' : c.diesel ? (c.stockTurbo ? 'diesel' : 'dieselNA') : c.stockTurbo ? 'factory' : c.stockSC ? 'blown' : 'petrol'; };
+const fiListFor = (id, eng) => ({diesel: FI_DIESEL, dieselNA: FI_DIESEL_NA, factory: FI_FACTORY, blown: FI_BLOWN, petrol: FI_PETROL, electric: FI_ELECTRIC, horse: FI_HORSE})[fiKindFor(id, eng)];
+const fiPricesFor = (id, eng) => ({diesel: PART_PRICES.fiDiesel, dieselNA: PART_PRICES.fiDieselNA, factory: PART_PRICES.fiFactory, blown: PART_PRICES.fiBlown, petrol: PART_PRICES.fi, electric: {}, horse: {}})[fiKindFor(id, eng)];
 const fiOf = m => m.fi || (m.turbo ? 'turbo' : 'none');   // older saves stored a turbo tick box
 function saveMods() { saveWrite('pt-mods', JSON.stringify(MODS)); refreshModCounts(); }
 // How many mods a Test Track car has fitted (swaps, forced induction, part stages), shown on its Mods button
@@ -60413,7 +61001,9 @@ function applyMods(id, mm) {
   const fi = fiOf(m);
   const turbo = (psi, gain, early, rate) => Object.assign(CFG, {turbo: true, bov: true, boostPsi: psi, boostGain: gain, spoolRate: rate,
     spoolLo: car.spoolLo - early, spoolHi: car.spoolHi - early * 1.7});
-  if (car.stockTurbo && !car.diesel) {
+  if (car.stockSC) {
+    if (fi === 'sc') { CFG.tqMul *= 1.15; CFG.boostPsi = car.boostPsi + 3; hp *= 1.15; }
+  } else if (car.stockTurbo && !car.diesel) {
     if (fi === 'turbo') { CFG.tqMul *= 1.25; CFG.boostPsi = car.boostPsi + 5; CFG.bov = true; hp *= 1.25; }
     else if (fi === 'twin') { CFG.tqMul *= 1.6; Object.assign(CFG, {boostPsi: car.boostPsi + 10, bov: true, twin: false, spoolRate: 1.0, spoolLo: car.spoolLo + 700, spoolHi: car.spoolHi + 1000}); hp *= 1.6; }
     else if (fi === 'twincharge' || fi === 'sc') { CFG.tqMul *= 1.3; CFG.sc = true; CFG.bov = true; hp *= 1.3; }
