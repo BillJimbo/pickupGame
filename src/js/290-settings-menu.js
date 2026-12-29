@@ -33,7 +33,8 @@ const SET_TABS = [
     ['Sound', [
       {key: 'volume', name: 'Volume', note: 'Everything: engines, effects and music.', slide: [0, 100, 5]},
       {key: 'music', name: 'Menu music', note: 'On the title screen, in the garage and in the other menus.', opts: ON_OFF},
-      {key: 'engineSound', name: 'Engine sound', note: 'Modeled sends each engine\'s firing pulses through its own intake and exhaust. Classic is simpler.', opts: [['classic', 'Classic'], ['modeled', 'Modeled']]}]]]},
+      {key: 'engineSound', name: 'Engine sound', note: 'Modeled sends each engine\'s firing pulses through its own intake and exhaust. Classic is simpler.', opts: [['classic', 'Classic'], ['modeled', 'Modeled']]},
+      {key: 'rivalVol', name: 'Other cars', note: 'How loud rivals, traffic, police and other players are. 0% is off.', slide: [0, 100, 5]}]]]},
   {id: 'controls', name: 'Controls', groups: [
     ['Touch', [
       {key: 'touch', name: 'Touch controls', note: 'Pedals, steering and buttons on the screen. Auto shows them on phones and tablets.', opts: [['off', 'Off'], ['auto', 'Auto'], ['on', 'On']]},
