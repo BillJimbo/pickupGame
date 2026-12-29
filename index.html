@@ -48167,7 +48167,7 @@ function hornPlace(N, x, y, own) {
   const t = AU.c.currentTime, inside = VIEW === 'cockpit' ? 0.72 : 1;
   if (own) { N.g.gain.setValueAtTime(inside, t); N.f.frequency.setValueAtTime(VIEW === 'cockpit' ? 2900 : 9000, t); return; }
   const dx = x - CAMX, dy = y - CAMY, d = Math.hypot(dx, dy), side = (-Math.sin(S.h) * dx + Math.cos(S.h) * dy) / Math.max(d, 1);
-  N.g.gain.setTargetAtTime(d > 420 ? 0 : clamp(12 / Math.max(d, 9), 0.03, 1) * inside, t, 0.04);
+  N.g.gain.setTargetAtTime(d > 420 ? 0 : clamp(12 / Math.max(d, 9), 0.03, 1) * inside * Math.min(rvVol(), 1.5), t, 0.04);   // (Settings, Other cars: 072)
   N.f.frequency.setTargetAtTime(clamp(8000 - d * 28, 900, 8000) * (VIEW === 'cockpit' ? 0.55 : 1), t, 0.05);
   if (N.p) N.p.pan.setTargetAtTime(clamp(side, -1, 1) * 0.6 * clamp(d / 12, 0, 1), t, 0.05);
 }
