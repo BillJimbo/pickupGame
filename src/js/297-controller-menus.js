@@ -4,7 +4,7 @@
 // nearest one that way (padMove). A new screen made of ordinary buttons therefore works with nothing added here. A presses
 // what the ring is on, B is Esc, the bumpers change tabs (or jump between sections), the triggers turn the page and the
 // right stick scrolls. A list opens as a panel of buttons and a text box as an on-screen keyboard, so nothing needs a mouse.
-const PAD_HUD = new Set(['stats', 'dash', 'pedals', 'check', 'log', 'bigMsg', 'drift', 'touch', 'gwHelp', 'saveStrip', 'padRing', 'padBar', 'padMsg', 'padWiz']);
+const PAD_HUD = new Set(['stats', 'dash', 'pedals', 'check', 'log', 'bigMsg', 'drift', 'touch', 'gwHelp', 'chatBox', 'ogBar', 'ogBig', 'saveStrip', 'padRing', 'padBar', 'padMsg', 'padWiz']);
 const PAD_SEL = 'button,select,textarea,summary,a[href],input:not([type=file]):not([type=hidden]),[role=button],[tabindex="0"]:not(canvas)';
 // (what is inside a closed <details> still has a place on the page, so asking for its rectangle is not enough)
 const padSeen = el => el.getClientRects().length > 0 && (el.checkVisibility ? el.checkVisibility({visibilityProperty: true}) : getComputedStyle(el).visibility !== 'hidden' && !(el.parentElement.closest('details:not([open])') && el.tagName !== 'SUMMARY'));

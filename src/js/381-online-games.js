@@ -481,6 +481,10 @@ function ogHud(me) {
   if ($('checkList')._h !== html) { $('checkList').innerHTML = html; $('checkList')._h = html; }
   $('checkX').textContent = O.g === 'tag' ? 'Least time as it wins.' : '';
   if (!show) return;
+  if (touchOn()) {   // (a phone has the damage panel on one side and the map on the other: between them, or under them if that is too narrow)
+    const k = innerWidth / VW, a = ($('stats').offsetWidth ? $('stats').getBoundingClientRect().right : 62) + 8, b = mapBox(200, 0.22).x0 * k - 8, fits = b - a > 150;
+    bar.style.left = `${Math.round(fits ? (a + b) / 2 : innerWidth / 2)}px`; bar.style.top = fits ? '' : '66px'; bar.style.maxWidth = fits ? `${Math.round(b - a)}px` : '';
+  } else if (bar.style.left) bar.style.left = bar.style.top = bar.style.maxWidth = '';
   const aim = ogAim(me), cop = ogIsCop(me), held = ogHeld(me), t = T - O.t0, hold = OG_GAMES[O.g].hold, Z = OGME.zone, out = Z && Math.hypot(S.x - Z.x, S.y - Z.y) > Z.r;
   let head = '', sub = '', col = '#eae2cf', prog = 0;
   if (t < 0) { head = 'Get ready'; sub = ogClock(-t); }
