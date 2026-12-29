@@ -21,13 +21,14 @@ Object.assign(S3_CAST, {
     pre: ['Hi! I made muffins. They are for after.', 'If you hear me land, that is normal.'], pass: ['Excuse me!', 'Coming through, sorry!'],
     passed: ['Good for you!', 'Lovely line, that.'], hit: ['Oh gosh. Sorry. Are you all right?', 'That was my fault! Probably!'], won: 'Muffin?', lost: 'That was wonderful. Muffin?'}
 });
-S3_VENUES.mx = {name: 'Quarry Hill', col: '#d8591e'};
+S3_VENUES.mx = {name: 'Quarry Hill', col: '#d8591e'}; S3_VENUES.coyote = {name: 'Coyote Hills bike park', col: '#c07a2a'};
 const S3_MX = [
   {id: 'mx1', mx: 1, name: 'Trail Bike Scramble', map: 'dirt', laps: 3, fee: 25, prize: 350, cls: 'trail', skill: 0.66, need: 's3t1', cast: [s3Who('moose', 'ct70')], blurb: 'Three laps of the Fairground on farm bikes, postal bikes and one very small bike under one very large man.'},
   {id: 'mx2', mx: 2, name: 'Quarry Hill Novice', map: 'mx', laps: 3, fee: 60, prize: 700, cls: 'moto', skill: 0.55, need: 's3t1', cast: [s3Who('casey', 'kx250', null, -0.03)], blurb: 'Three laps of motocross: tabletops, doubles, and berms to lean on. Roll the doubles until you are sure.'},
   {id: 'mx3', mx: 3, name: 'Foothill Enduro', map: 'rallyR', laps: 2, fee: 90, prize: 1100, cls: 'moto', skill: 0.7, need: 'mx2', cast: [s3Who('casey', 'kx250'), s3Who('moose', 'cr500', null, -0.03)], blurb: 'Two laps of the rally road, run backward so nobody can say they know it.'},
   {id: 'mx4', mx: 4, name: 'Fall Hare Scramble', map: 'forestR', laps: 1, fee: 120, prize: 1500, cls: 'moto', skill: 0.7, need: 'mx3', cast: [s3Who('casey', 'kx250')], blurb: 'One long lap through the woods, between the trees and the people standing next to them.'},
   {id: 'mx5', mx: 5, name: 'Quarry Hill National', map: 'mx', laps: 5, fee: 200, prize: 3500, cls: 'moto', skill: 0.66, need: 'mx4', cast: [s3Who('casey', 'crf450', '#3fae2a'), s3Who('moose', 'cr500'), s3Who('dex', 'ktm450')], blurb: 'Five laps for the only trophy in the county shaped like a boot. Dex has bought the most expensive bike there is.'},
+  {id: 'mx6', mx: 6, name: 'Coyote Hills Open', map: 'coyote', laps: 2, fee: 110, prize: 1400, cls: 'moto', skill: 0.66, need: 'mx3', cast: [s3Who('casey', 'kx250'), s3Who('moose', 'cr500', null, -0.03)], blurb: 'Two laps of the bike park out where the farms run into the badlands. Casey has been riding it since she was tall enough to reach the pegs.'},
   {id: 'du_casey', duel: 'casey', name: 'Casey, winner keeps', map: 'mx', laps: 3, fee: 600, cls: 'moto', skill: 0.74, need: 'mx5', needWin: true, cast: [s3Who('casey', 'kx250')], blurb: '"I have a new one coming anyway. Three laps. Beat me and the green one is yours."'}
 ].map(s3MakeRace);
 S3_RACES.push(...S3_MX);
