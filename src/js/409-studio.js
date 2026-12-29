@@ -5,13 +5,14 @@
 // video file (MP4 where the browser can make one, else WebM) with its sound.
 // Photo shoot: pick a car, a track, the time of day and the weather and go; P (action 'photo') in any drive opens photo
 // mode: the car stands where it is, the camera orbits it, and a panel sets the headlights, the engine, the brake lights,
-// the steering, the time of day, the weather and a look (black and white, film, tilt-shift...). Snap saves a PNG.
+// the steering, the time of day, the weather and a look (black and white, film, tilt-shift...). Snap keeps the photo in the gallery.
+// The gallery, the film music, most of the camera shots and the photo panel are in 409-studio-extras.js.
 // While STUDIO is set, frameBody hands its frames to studioFrame: no physics (a stopped car in photo mode still idles),
 // no HUD (draw stops after the vignette, body.studio hides the panels), the camera from studioCam.
 // (STUDIO itself is declared in 100-renderer.js, since setCam reads it while the page loads)
 let STUDIO_G = null;        // the ghost loaded in the Studio menu
 let STUDIO_VIDEO = null;    // the last recording: {blob, ext}
-const STUDIO_OPT = {music: 'title', engine: true, shots: 'mix', len: 'full', slow: 'moments'};
+const STUDIO_OPT = {music: 'film-redline', engine: true, shots: 'mix', len: 'full', slow: 'moments'};
 const studioEsc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 
 // ---- Saving a file the player made (a video or a photo): the website's own save prompt, else a plain download
@@ -32,9 +33,8 @@ async function offerBlob(name, blob, btn, done) {
 // ---- The menu
 function studioMenu(msg) {
   $('title').hidden = true;
-  const g = STUDIO_G, dev = id => carUnlocked(id);
-  const cars = ROSTER.filter(r => CARS[r.body] && !r.special && dev(r.body)).map(r => r.body).filter((v, i, a) => a.indexOf(v) === i)
-    .sort((a, b) => carLabel(a).localeCompare(carLabel(b)));
+  const g = STUDIO_G;
+  const cars = studioCars();
   const maps = [...Object.keys(MAP_NAMES), 'lot', 'suburb', 'city', 'willow', 'notch', 'world'].filter((v, i, a) => a.indexOf(v) === i);
   const mapName = m => MAP_NAMES[m] || {lot: 'Training lot', suburb: 'Maple Grove', city: 'Downtown', willow: 'Willow Bend', notch: 'Old Notch Road', world: 'Open World'}[m] || m;
   const P = studioPickState.p || (studioPickState.p = {car: cars.includes('celica') ? 'celica' : cars[0], map: 'circuit', tod: 'evening', wx: 'dry'});
@@ -47,18 +47,18 @@ function studioMenu(msg) {
     <section><h3>Replay a ghost</h3>
       <p class="st-dim">Load a ghost file (saved at the end of a timed run) and watch it as a film, or record it as a video with its music and engine sound.</p>
       <p class="st-row"><button type="button" id="stLoad">Load ghost file</button>${g ? `<span><b>${studioEsc(carLabel(g.car))}</b> · ${studioEsc(MAP_NAMES[g.map] || g.map)} · ${g.laps} ${g.laps === 1 ? 'lap' : 'laps'} · ${fmtRun(g.time)}${g.driver ? ' · ' + studioEsc(g.driver) : ''}</span>` : '<span class="st-dim">No ghost loaded</span>'}</p>
-      <p class="st-row"><span class="st-k">Music</span>${seg('music', STUDIO_OPT.music, [['title', 'Rock'], ['menu', 'Lounge'], ['off', 'Off']])}</p>
-      <p class="st-row"><span class="st-k">Engine</span>${seg('engine', STUDIO_OPT.engine ? 'on' : 'off', [['on', 'On'], ['off', 'Off']])}<span class="st-k">Cameras</span>${seg('shots', STUDIO_OPT.shots, [['mix', 'Director'], ['track', 'Trackside'], ['chase', 'Chase']])}</p>
+      <p class="st-row"><span class="st-k">Music</span>${musicPicker()}</p>
+      <p class="st-row"><span class="st-k">Engine</span>${seg('engine', STUDIO_OPT.engine ? 'on' : 'off', [['on', 'On'], ['off', 'Off']])}<span class="st-k">Cameras</span>${seg('shots', STUDIO_OPT.shots, [['mix', 'Director'], ['track', 'Trackside'], ['chase', 'Chase'], ['air', 'Aerial'], ['board', 'Onboard']])}</p>
       <p class="st-row"><span class="st-k">Length</span>${seg('len', STUDIO_OPT.len, [['full', 'Full run'], ['high', 'Highlights']])}<span class="st-k">Slow-mo</span>${seg('slow', STUDIO_OPT.slow, [['off', 'Off'], ['moments', 'Big moments'], ['half', 'Half speed']])}</p>
       <p class="st-row"><button type="button" class="go" id="stWatch"${g ? '' : ' disabled'}>Watch</button><button type="button" class="go" id="stRec"${g ? '' : ' disabled'}>Record video</button><span class="st-dim">${studioVideoType() ? 'Saves as ' + studioVideoType().ext.toUpperCase() : 'This browser cannot record video'}. Esc stops.</span></p>
     </section>
     <section><h3>Photo shoot</h3>
-      <p class="st-dim">Drive somewhere good, then press {k:photo} for photo mode (it works in any drive): set the lights, the engine, the time of day and a look, move the camera round the car and snap.</p>
+      <p class="st-dim">Drive somewhere good, then press {k:photo} for photo mode (it works in any drive): line up more cars, set the lights, the time of day, wheel smoke and a look, move the camera round and snap. Photos go into your gallery.</p>
       <p class="st-row"><span class="st-k">Car</span><select id="stCar">${cars.map(id => opt(id, P.car, carLabel(id))).join('')}</select></p>
       <p class="st-row"><span class="st-k">Place</span><select id="stMap">${maps.map(m => opt(m, P.map, mapName(m))).join('')}</select></p>
       <p class="st-row"><span class="st-k">Time</span>${seg('tod', P.tod, [['morning', 'Morning'], ['day', 'Day'], ['evening', 'Evening'], ['night', 'Night']])}</p>
       <p class="st-row"><span class="st-k">Weather</span>${seg('wx', P.wx, [['dry', 'Dry'], ['rain', 'Rain'], ['snow', 'Snow']])}</p>
-      <p class="st-row"><button type="button" class="go" id="stShoot">Go to the photo shoot</button></p>
+      <p class="st-row"><button type="button" class="go" id="stShoot">Go to the photo shoot</button><button type="button" data-gal="enter">Photo gallery</button></p>
     </section>
     <p class="st-row"><button type="button" id="stBack">Back</button></p>`;
   $('studio').innerHTML = kt($('studio').innerHTML);
@@ -71,19 +71,20 @@ $('studioBtn').addEventListener('click', () => studioOpen());
 $('studio').addEventListener('click', e => {
   const t = e.target, P = studioPickState.p;
   if (t.id === 'stBack') return studioClose();
+  if (t.id === 'stHear') return musicHear();
   if (t.id === 'stLoad') return $('studioFile').click();
   if (t.id === 'stSaveVid' && STUDIO_VIDEO) return offerBlob(`pickup-trial-replay-${new Date().toISOString().slice(0, 10)}.${STUDIO_VIDEO.ext}`, STUDIO_VIDEO.blob, t, 'Video saved');
   if (t.id === 'stWatch' && STUDIO_G) return studioReplay(false);
   if (t.id === 'stRec' && STUDIO_G) return studioReplay(true);
   if (t.id === 'stShoot') { P.car = $('stCar').value; P.map = $('stMap').value; return studioShoot(P); }
   const b = t.closest('button'); if (!b) return;
-  for (const k of ['music', 'engine', 'shots', 'len', 'slow', 'tod', 'wx']) if (b.dataset['st' + k[0].toUpperCase() + k.slice(1)] !== undefined) {
+  for (const k of ['engine', 'shots', 'len', 'slow', 'tod', 'wx']) if (b.dataset['st' + k[0].toUpperCase() + k.slice(1)] !== undefined) {
     const v = b.dataset['st' + k[0].toUpperCase() + k.slice(1)];
-    if (k === 'music') STUDIO_OPT.music = v; else if (k === 'engine') STUDIO_OPT.engine = v === 'on'; else if (k === 'shots' || k === 'len' || k === 'slow') STUDIO_OPT[k] = v; else P[k] = v;
+    if (k === 'engine') STUDIO_OPT.engine = v === 'on'; else if (k === 'shots' || k === 'len' || k === 'slow') STUDIO_OPT[k] = v; else P[k] = v;
     b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
   }
 });
-$('studio').addEventListener('change', e => { const P = studioPickState.p; if (e.target.id === 'stCar') P.car = e.target.value; if (e.target.id === 'stMap') P.map = e.target.value; });
+$('studio').addEventListener('change', e => { const P = studioPickState.p; if (e.target.id === 'stMusic') musicPick(e.target.value); if (e.target.id === 'stCar') P.car = e.target.value; if (e.target.id === 'stMap') P.map = e.target.value; });
 $('studioFile').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = '';
   if (!f) return;
@@ -108,7 +109,6 @@ function studioUseCar(id, m) {
 function studioShoot(P) {
   const prev = [TT_MAP, TT_RAIN, TT_SNOW, TT_TIME];
   TT_MAP = P.map; TT_RAIN = P.wx !== 'dry'; TT_SNOW = P.wx === 'snow'; TT_TIME = P.tod;
-  if (P.map === 'world') { OW = true; } else OW = false;
   studioUseCar(P.car, ttMods(P.car));
   [TT_MAP, TT_RAIN, TT_SNOW, TT_TIME] = prev;   // (the Test Track garage keeps its own choices)
   if (P.map === 'world') TT_MAP = 'world';
@@ -126,7 +126,7 @@ function studioReplay(record) {
   const g = STUDIO_G, m = Object.assign({}, g.mods || {});
   if (g.paint) m.paint = g.paint;
   const prev = [TT_MAP, TT_RAIN, TT_SNOW, TT_TIME];
-  TT_MAP = g.map; TT_RAIN = !!g.rain; TT_SNOW = !!g.snow; TT_TIME = g.tod || 'day'; OW = false;
+  TT_MAP = g.map; TT_RAIN = !!g.rain; TT_SNOW = !!g.snow; TT_TIME = g.tod || 'day';
   studioUseCar(g.car, m);
   [TT_MAP, TT_RAIN, TT_SNOW, TT_TIME] = prev;
   S.trailerKg = 0; S.hand = false;
@@ -137,6 +137,7 @@ function studioReplay(record) {
     spd: STUDIO_OPT.slow === 'half' ? 0.5 : 1, clips: STUDIO_OPT.len === 'high' ? plan.clips : null, clip: 0, moments: STUDIO_OPT.slow === 'moments' ? plan.moments : [], inMoment: -1, fade: 0};
   VIEW = 'cinema'; camS = null;
   document.body.classList.add('studio');
+  FILM.secs = filmSecs(STUDIO);   // (its music is cut to this)
   if (STUDIO_OPT.music !== 'off' && SETTINGS.music) { MUS_KIND = null; setMusic(STUDIO_OPT.music); }
   if (record) studioRecStart();
 }
@@ -166,7 +167,7 @@ function studioRecStart() {
   } catch (e) { console.warn('Studio: recording failed', e); STUDIO.rec = null; }
 }
 function studioReplayEnd() {
-  const R = STUDIO; STUDIO = null;
+  const R = STUDIO; STUDIO = null; FILM.secs = 0;
   document.body.classList.remove('studio');
   setMusic(null); endDrive();
   if (R && R.rec && R.rec.state !== 'inactive') { R.rec.stop(); showTitle(); $('title').hidden = true; studioOpen('Finishing the video...'); }
@@ -232,7 +233,7 @@ function studioReplayStep(dt) {
   const base = STUDIO_OPT.slow === 'half' ? 0.5 : 1, aim = mi >= 0 ? 0.3 : base;
   R.spd += (aim - R.spd) * Math.min(1, dt * (aim < R.spd ? 5 : 2.5));
   if (mi >= 0 && mi !== R.inMoment && STUDIO_OPT.shots === 'mix') {   // a big moment: a fresh low shot to watch it in
-    R.shot = Math.random() < 0.5 ? 'side' : 'front'; R.shotT = 9; R.cam = null; camS = null; R.side = Math.random() < 0.5 ? 1 : -1;
+    R.shot = ['side', 'front', 'wheel'][Math.random() * 3 | 0]; R.shotT = 9; R.cam = null; camS = null; R.side = Math.random() < 0.5 ? 1 : -1;
   }
   if (mi < 0 && R.inMoment >= 0 && STUDIO_OPT.shots === 'mix') R.shotT = Math.min(R.shotT, 0.6);   // (and a cut soon after it)
   R.inMoment = mi;
@@ -250,6 +251,7 @@ function studioReplayStep(dt) {
     }
   }
   if (R.t > R.end) return studioReplayEnd();
+  studioClosing(R);
   R.fade = Math.max(0, R.fade - dt);
   const p = ghostPose(g, clamp(R.t, 0, g.time));
   if (jumped) R.prev = ghostPose(g, clamp(R.t - 0.05, 0, g.time));
@@ -282,6 +284,7 @@ function studioReplayStep(dt) {
   if (S.sb) { S.sb.tilt = p.tilt || 0; S.sb.tv = p.tv || 0; S.sb.dz = 0; S.sb.wh = p.wh || 0; }
   wheelStep(gt);
   if (typeof updateTyreSmoke === 'function') updateTyreSmoke(gt);
+  if (R.t > 0 && R.t < g.time) skidReplay(g, R.t, gt);   // (the marks of its slides, 363)
 }
 // The director: which shot, and for how long. Trackside (the game's own cinema camera) most of the time, cut with a low
 // chase, a helicopter circling, a tracking shot from ahead looking back, and a low one beside the wheels
@@ -289,11 +292,13 @@ function studioDirect(dt) {
   const R = STUDIO;
   R.shotT -= dt;
   if (R.shot && R.shotT > 0) return;
-  const pool = STUDIO_OPT.shots === 'track' ? ['track'] : STUDIO_OPT.shots === 'chase' ? ['chase'] : ['track', 'track', 'chase', 'heli', 'front', 'side', 'track'];
+  const pool = SHOT_KINDS[STUDIO_OPT.shots]();
   let s = pool[Math.floor(Math.random() * pool.length)];
-  if (R.shotN === 0 && STUDIO_OPT.shots === 'mix') s = 'heli';   // the opening: from the air, over the start
+  if (R.shotN === 0 && STUDIO_OPT.shots === 'mix' && !isNightMap()) s = 'heli';   // the opening: from the air, over the start
   if (s === R.shot && pool.length > 1) s = pool[(pool.indexOf(s) + 1) % pool.length];
-  R.shot = s; R.shotN++; R.shotT = s === 'track' ? 7 + Math.random() * 5 : 4 + Math.random() * 3;
+  R.lastD = undefined; R.place = s === 'bridge' || s === 'long' ? shotPlace(s) : null;
+  if ((s === 'bridge' || s === 'long') && !R.place) s = R.shot === 'track' ? 'chase' : 'track';   // (nowhere to stand)
+  const secs = SHOT_SECS[s] || [4, 3]; R.shot = s; R.shotN++; R.shotT = secs[0] + Math.random() * secs[1];
   R.cam = null; camS = null;
   R.side = Math.random() < 0.5 ? 1 : -1; R.orb = Math.random() * Math.PI * 2;
 }
@@ -305,29 +310,34 @@ function studioCam(dt) {
   if (R.kind !== 'replay') return false;
   studioDirect(dt);
   if (R.shot === 'track') { VIEW = 'cinema'; return false; }
+  if (R.shot === 'nose') { VIEW = 'bumper'; return false; }
   VIEW = 'chase';
   const ch = Math.cos(S.h), sh = Math.sin(S.h), gz = S.sb ? S.sb.oz : elev(S.x, S.y);
-  let want;
-  if (R.shot === 'chase') want = {x: S.x - ch * 7.5 + -sh * R.side * 1.2, y: S.y - sh * 7.5 + ch * R.side * 1.2, z: gz + 1.25, lens: 1};
+  let want = null, kk = 0;
+  if (SHOT_OWN.includes(R.shot)) {   // (409-studio-extras.js)
+    want = studioShot(R, shotAge(R, dt), gz);
+    if (!want) { R.shotT = 0; return studioCam(0); }   // (the car has gone by: cut)
+    kk = want.k;
+  } else   if (R.shot === 'chase') want = {x: S.x - ch * 7.5 + -sh * R.side * 1.2, y: S.y - sh * 7.5 + ch * R.side * 1.2, z: gz + 1.25, lens: 1};
   else if (R.shot === 'heli') { R.orb += dt * 0.18; want = {x: S.x + Math.cos(R.orb) * 30, y: S.y + Math.sin(R.orb) * 30, z: gz + 16, lens: 1.5}; }
   else if (R.shot === 'front') want = {x: S.x + ch * 9 - sh * R.side * 1.5, y: S.y + sh * 9 + ch * R.side * 1.5, z: gz + 0.9, lens: 1.1};
   else want = {x: S.x - sh * R.side * 3.4 - ch * 0.8, y: S.y + ch * R.side * 3.4 - sh * 0.8, z: gz + 0.45, lens: 0.75};
-  const k = !R.cam || dt <= 0 ? 1 : 1 - Math.exp(-dt / (R.shot === 'heli' ? 0.5 : 0.12));
+  const k = !R.cam || dt <= 0 ? 1 : 1 - Math.exp(-dt / (kk || (R.shot === 'heli' ? 0.5 : 0.12)));
   if (!R.cam) R.cam = Object.assign({}, want);
   for (const key of ['x', 'y', 'z', 'lens']) R.cam[key] += (want[key] - R.cam[key]) * k;
   const c = R.cam; c.z = Math.max(c.z, elev(c.x, c.y) + 0.3);
-  CAMX = c.x; CAMY = c.y; CAMZ = c.z; CAMYAW = Math.atan2(S.y - c.y, S.x - c.x);
+  CAMX = c.x; CAMY = c.y; CAMZ = c.z; CAMYAW = want.yaw !== undefined ? want.yaw : Math.atan2(S.y - c.y, S.x - c.x);
   const d = Math.max(2, Math.hypot(S.x - c.x, S.y - c.y));
   F = VH * 0.9 * c.lens;
-  HOR = VH * 0.5 + Math.atan((gz + 0.7 - c.z) / d) * F;
+  HOR = VH * 0.5 + (want.pitch !== undefined ? want.pitch : Math.atan((gz + 0.7 - c.z) / d)) * F;
   return true;
 }
 
 // ---- Photo mode
 function studioPhotoOn(fromMenu) {
-  if (STUDIO || WK.on || GW.on || SHOWCASE) return;
+  if (STUDIO || WK.on || GW.on || SHOWCASE || ogOn()) return;
   const still = Math.abs(S.v) < 0.5;
-  STUDIO = {kind: 'photo', frozen: !still, fromMenu, cam: {yaw: 2.4, dist: 7, z: 1.4, lens: 1}, fx: {look: 'none', grain: false, vig: true, box: false, tilt: false},
+  STUDIO = {...photoNew(), was: [S.rpm, S.thr], kind: 'photo', frozen: !still, fromMenu, cam: {yaw: 2.4, dist: 7, z: 1.4, lens: 1, aim: 0.65, pan: 0, roll: 0}, fx: {look: 'none', grain: false, vig: true, tilt: false, exp: 1, frame: 'full'},
     lights: !!S.lightsOn, brake: false, steer: 0, view: VIEW, drag: null};
   if (still) { S.gear = 0; S.hand = true; S.v = 0; }
   for (const k in KEYS) KEYS[k] = false;
@@ -341,71 +351,36 @@ function studioPhotoOff() {
   STUDIO = null; VIEW = R.view; camS = null;
   document.body.classList.remove('studio');
   $('studioUi').hidden = true;
+  if (R.frozen) { S.rpm = R.was[0]; S.thr = R.was[1]; }   // (a posed burnout had the revs up)
   if (R.steerSet) S.steer = 0;
   log(R.fromMenu ? 'Drive somewhere good and press {k:photo} for photo mode again.' : 'Back to the drive.', 'ok');
 }
-function photoPanel(note) {
-  const R = STUDIO, fx = R.fx, b = (id, on, label) => `<button type="button" data-ph="${id}" class="${on ? 'on' : ''}">${label}</button>`;
-  const looks = [['none', 'Natural'], ['vivid', 'Vivid'], ['warm', 'Warm'], ['cool', 'Cool'], ['film', 'Faded film'], ['sepia', 'Sepia'], ['bw', 'Black and white'], ['noir', 'Noir']];
-  $('studioUi').innerHTML = `<div class="lbl">Photo mode</div>
-    <div class="ph-row">${b('lights', S.lightsOn, 'Headlights')}${b('engine', S.engineOn, 'Engine running')}${b('brake', R.brake, 'Brake lights')}</div>
-    <div class="ph-row"><span>Wheels</span>${b('steerL', R.steer < 0, 'Left')}${b('steer0', !R.steer, 'Straight')}${b('steerR', R.steer > 0, 'Right')}</div>
-    <div class="ph-row"><span>Time</span>${['morning', 'day', 'evening', 'night'].map(t => b('tod-' + t, S.tod === t, t[0].toUpperCase() + t.slice(1))).join('')}</div>
-    <div class="ph-row"><span>Weather</span>${b('wx-dry', !S.rain, 'Dry')}${b('wx-rain', S.rain && !S.snow, 'Rain')}${b('wx-snow', S.rain && S.snow, 'Snow')}</div>
-    <div class="ph-row"><span>Look</span><select data-ph="look">${looks.map(([v, l]) => `<option value="${v}"${v === fx.look ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
-    <div class="ph-row">${b('vig', fx.vig, 'Vignette')}${b('grain', fx.grain, 'Grain')}${b('tilt', fx.tilt, 'Tilt-shift')}${b('box', fx.box, 'Wide frame')}</div>
-    <div class="ph-row"><span>Lens</span><input type="range" data-ph="lens" min="0.5" max="3" step="0.05" value="${R.cam.lens}"></div>
-    <div class="ph-row">${b('snap', false, 'Snap photo (Enter)')}${b('done', false, 'Done (Esc)')}</div>
-    <p class="ph-help">Drag on the picture or use A / D to move round the car, W / S or the wheel to come closer, R / F for height. H hides this panel.</p>
-    ${note ? `<p class="ph-note">${note}</p>` : ''}`;
-  $('studioUi').hidden = false;
-}
-$('studioUi').addEventListener('click', e => {
-  const b = e.target.closest('button[data-ph]'), R = STUDIO; if (!b || !R || R.kind !== 'photo') return;
-  const k = b.dataset.ph;
-  if (k === 'snap') return photoSnap(b);
-  if (k === 'done') return studioPhotoOff();
-  if (k === 'lights') { S.lightsOn = !S.lightsOn; if (CFG.body === 'celica') S.popOn = S.lightsOn; sfx('switch'); }
-  if (k === 'engine') { if (S.engineOn) Object.assign(S, {engineOn: false, rpm: 0}); else if (!CFG.horse) Object.assign(S, {engineOn: true, rpm: CFG.idle || 800, gear: 0, hand: true}); }
-  if (k === 'brake') R.brake = !R.brake;
-  if (k.startsWith('steer')) { R.steer = k === 'steerL' ? -1 : k === 'steerR' ? 1 : 0; R.steerSet = true; }
-  if (k.startsWith('tod-')) { S.tod = k.slice(4); S.todMix = null; }
-  if (k.startsWith('wx-')) { const w = k.slice(3); S.rain = w === 'dry' ? 0 : 1; S.snow = w === 'snow'; }
-  if (['vig', 'grain', 'tilt', 'box'].includes(k)) R.fx[k] = !R.fx[k];
-  photoPanel();
-});
-$('studioUi').addEventListener('input', e => {
-  const R = STUDIO; if (!R || R.kind !== 'photo') return;
-  if (e.target.dataset.ph === 'look') R.fx.look = e.target.value;
-  if (e.target.dataset.ph === 'lens') R.cam.lens = Number(e.target.value);
-});
 // Dragging on the picture moves the camera round the car (sideways) and up and down; the wheel comes closer
-cv.addEventListener('pointerdown', e => { if (STUDIO && STUDIO.kind === 'photo') { STUDIO.drag = {x: e.clientX, y: e.clientY}; cv.setPointerCapture(e.pointerId); } });
-cv.addEventListener('pointermove', e => {
-  const R = STUDIO; if (!R || R.kind !== 'photo' || !R.drag) return;
-  R.cam.yaw -= (e.clientX - R.drag.x) * 0.008; R.cam.z = clamp(R.cam.z + (e.clientY - R.drag.y) * 0.02, 0.15, 30);
-  R.drag = {x: e.clientX, y: e.clientY};
-});
-cv.addEventListener('pointerup', () => { if (STUDIO) STUDIO.drag = null; });
+// (two fingers: pinching comes closer; a tap with the panel hidden brings it back). Its handlers are photoDown and so on, in the extras
+cv.addEventListener('pointerdown', e => { if (STUDIO && STUDIO.kind === 'photo') { photoDown(e); cv.setPointerCapture(e.pointerId); } });
+cv.addEventListener('pointermove', e => { if (STUDIO && STUDIO.kind === 'photo') photoMove(e); });
+for (const k of ['pointerup', 'pointercancel']) cv.addEventListener(k, e => { if (STUDIO && STUDIO.kind === 'photo') photoUp(e); });
 cv.addEventListener('wheel', e => { if (STUDIO && STUDIO.kind === 'photo') { e.preventDefault(); STUDIO.cam.dist = clamp(STUDIO.cam.dist * Math.exp(e.deltaY * 0.0015), 2.2, 60); } }, {passive: false});
-// The orbiting camera, held above the ground and looking at the middle of the car
+// The orbiting camera, held above the ground and looking at the middle of your car, another one or the whole group
 function photoCam(dt) {
   const R = STUDIO, c = R.cam, held = c => KEYS[c] || false, sp = dt * 1.2;
   if (held('KeyA')) c.yaw += sp; if (held('KeyD')) c.yaw -= sp;
   if (held('KeyW')) c.dist = Math.max(2.2, c.dist * (1 - dt * 0.9)); if (held('KeyS')) c.dist = Math.min(60, c.dist * (1 + dt * 0.9));
   if (held('KeyR')) c.z = Math.min(30, c.z + dt * 1.5); if (held('KeyF')) c.z = Math.max(0.15, c.z - dt * 1.5);
-  const a = S.h + c.yaw, gz = S.sb ? S.sb.oz : elev(S.x, S.y);
-  CAMX = S.x + Math.cos(a) * c.dist; CAMY = S.y + Math.sin(a) * c.dist;
-  CAMZ = Math.max(gz + c.z, elev(CAMX, CAMY) + 0.12); CAMYAW = Math.atan2(S.y - CAMY, S.x - CAMX);
+  const T = photoTarget(), a = T.h + c.yaw, dist = Math.max(c.dist, (c.z - c.aim) / 1.4);   // (never looking down too steeply: the picture would warp)
+  CAMX = T.x + Math.cos(a) * dist; CAMY = T.y + Math.sin(a) * dist;
+  CAMZ = Math.max(T.z + c.z, elev(CAMX, CAMY) + 0.12);
+  const lx = T.x + Math.sin(a) * c.pan, ly = T.y - Math.cos(a) * c.pan;   // the point it looks at, moved to the side
+  CAMYAW = Math.atan2(ly - CAMY, lx - CAMX);
   F = VH * 0.9 * c.lens;
-  HOR = VH * 0.5 + Math.atan((gz + 0.65 - CAMZ) / c.dist) * F;
+  HOR = VH * 0.5 + (T.z + c.aim - CAMZ) / Math.hypot(lx - CAMX, ly - CAMY) * F;
   VIEW = 'chase';
   return true;
 }
 // One frame of photo mode: a car that was standing still keeps idling (exhaust, lights, the idle shake), held on its
 // brake with no keys; one caught on the move stays frozen where it was
 function photoStep(dt) {
-  const R = STUDIO;
+  const R = STUDIO, burn = R.smoke.kind !== 'off', keep = burn && [S.health, S.temp, S.fuel, S.tread];   // (a posed burnout wears nothing)
   if (!R.frozen) {
     const keys = {}; for (const k in KEYS) { keys[k] = KEYS[k]; KEYS[k] = false; }
     S.hand = true; if (S.gear && S.engineOn) S.gear = 0;
@@ -413,7 +388,9 @@ function photoStep(dt) {
     for (let i = 0; i < n; i++) physics(dt / n);
     for (const k in keys) KEYS[k] = keys[k];
     S.v = 0; wheelStep(dt);
+    if (burn) { [S.health, S.temp, S.fuel, S.tread] = keep; }
   }
+  photoBurn(dt); photoSmokeStep(dt); R.flash = Math.max(0, R.flash - dt * 4);
   if (R.steerSet) { S.steer = R.steer * 0.45; S.swA = S.steer * STEER_RATIO; }
   S.brake = R.brake ? 1 : 0;
 }
@@ -424,7 +401,7 @@ const PH_LOOKS = {none: '', vivid: 'saturate(1.45) contrast(1.08)', warm: 'sepia
 function studioPost() {
   const R = STUDIO, W = cv.width, H = cv.height;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  const fx = R.kind === 'photo' ? R.fx : {look: 'none', vig: true, box: true, grain: false, tilt: false};
+  const fx = R.kind === 'photo' ? R.fx : {look: 'none', vig: true, box: true, grain: false, tilt: false, exp: 1}, Q = R.kind === 'photo' ? photoFrame(W, H) : {x: 0, y: 0, w: W, h: H};
   const tmp = () => { if (!PH_TMP) PH_TMP = document.createElement('canvas'); if (PH_TMP.width !== W || PH_TMP.height !== H) { PH_TMP.width = W; PH_TMP.height = H; } return PH_TMP; };
   if (fx.tilt) {   // tilt-shift: a blurred copy laid over the top and bottom, the middle band left sharp
     const t = tmp(), c = t.getContext('2d');
@@ -435,13 +412,13 @@ function studioPost() {
     c.fillStyle = gr; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over';
     ctx.drawImage(t, 0, 0);
   }
-  if (fx.look !== 'none' && PH_LOOKS[fx.look]) {
+  if (PH_LOOKS[fx.look] || fx.exp !== 1) {
     const t = tmp(), c = t.getContext('2d');
-    c.globalCompositeOperation = 'copy'; c.filter = PH_LOOKS[fx.look]; c.drawImage(cv, 0, 0); c.filter = 'none'; c.globalCompositeOperation = 'source-over';
+    c.globalCompositeOperation = 'copy'; c.filter = `${PH_LOOKS[fx.look] || ''}${fx.exp !== 1 ? ` brightness(${fx.exp})` : ''}`; c.drawImage(cv, 0, 0); c.filter = 'none'; c.globalCompositeOperation = 'source-over';
     ctx.globalCompositeOperation = 'copy'; ctx.drawImage(t, 0, 0); ctx.globalCompositeOperation = 'source-over';
   }
   if (fx.vig) {
-    const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, Math.hypot(W, H) * 0.58);
+    const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(Q.w, Q.h) * 0.35, W / 2, H / 2, Math.hypot(Q.w, Q.h) * 0.58);
     g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.5)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   }
   if (fx.grain) {
@@ -457,6 +434,12 @@ function studioPost() {
   }
   if (fx.box) {   // letterbox to 2.39 : 1
     const bh = Math.max(0, (H - W / 2.39) / 2); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, bh); ctx.fillRect(0, H - bh, W, bh);
+  }
+  if (R.kind === 'photo' && !R.clean) {   // what the photo's shape cuts off, and the flash of the shutter
+    ctx.fillStyle = 'rgba(8,7,6,0.88)';
+    if (Q.w < W) { ctx.fillRect(0, 0, Q.x, H); ctx.fillRect(Q.x + Q.w, 0, W - Q.x - Q.w, H); }
+    if (Q.h < H) { ctx.fillRect(0, 0, W, Q.y); ctx.fillRect(0, Q.y + Q.h, W, H - Q.y - Q.h); }
+    if (R.flash > 0) { ctx.fillStyle = `rgba(255,255,255,${R.flash * 0.7})`; ctx.fillRect(Q.x, Q.y, Q.w, Q.h); }
   }
   if (R.kind === 'replay') studioTitles(W, H);
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -488,13 +471,6 @@ function studioTitles(W, H) {
   if (R.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${clamp(R.fade / 0.45, 0, 1)})`; ctx.fillRect(0, 0, W, H); }   // the cut between highlight clips
   if (R.rec) { ctx.fillStyle = '#c4161c'; ctx.beginPath(); ctx.arc(W - 30 * u, 30 * u, 8 * u, 0, Math.PI * 2); ctx.fill(); }   // (a red dot while recording; it is in the video too, small)
 }
-// Snap: the picture as it is now, effects and all, saved as a PNG
-function photoSnap(btn) {
-  draw(0); if (PIXEL()) pixelPass(); studioPost();
-  cv.toBlob(b => { if (b) offerBlob(`pickup-trial-photo-${CFG.body}-${Date.now().toString(36)}.png`, b, btn, 'Photo saved'); }, 'image/png');
-  sfx('switch');
-}
-
 // ---- The frame and the keys
 function studioFrame(dt) {
   const R = STUDIO;
@@ -519,8 +495,12 @@ window.addEventListener('keydown', e => {
     e.stopImmediatePropagation(); return;   // (no driving keys reach the car during a replay)
   }
   if (R.kind === 'photo') {
+    if (!$('studio').hidden) {   // the gallery is open over it
+      if (e.code === 'Escape' || e.code === 'Backquote') { e.preventDefault(); galleryBack(); }
+      e.stopImmediatePropagation(); return;
+    }
     if (e.code === 'Escape' || e.code === 'Backquote' || e.code === bindOf('photo')) { e.preventDefault(); e.stopImmediatePropagation(); studioPhotoOff(); return; }
-    if (e.code === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); photoSnap(null); return; }
+    if (e.code === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); photoSnap(); return; }
     if (['KeyA', 'KeyD', 'KeyW', 'KeyS', 'KeyR', 'KeyF'].includes(e.code)) KEYS[e.code] = true;
     if (e.code === 'KeyH') { $('studioUi').hidden = !$('studioUi').hidden; e.stopImmediatePropagation(); return; }   // (the panel out of the way while framing)
     if (e.code === 'KeyL') { S.lightsOn = !S.lightsOn; if (CFG.body === 'celica') S.popOn = S.lightsOn; photoPanel(); }

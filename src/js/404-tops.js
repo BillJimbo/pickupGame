@@ -103,6 +103,10 @@ defineTops('miata90', {name: 'Top down', note: 'The top folded into its well beh
   Object.assign({name: 'Hardtop', note: 'The factory removable hardtop in body color, with a glass rear window and a defroster.'},
     topOver({hard: true, uH: 0.02, uW: 0.38, zT: 1.215, uR: -0.6, uD: -1.22, zD: 0.81, uS: -0.6, zB: 0.79, hw: 0.69, hwT: 0.6,
       drop: p => topIs(p, 'k', -1.1, -0.95), dropSm: q => q[7] === 'cloth'}))]);
+defineTops('s2000', {name: 'Top down', note: 'The power top folded behind the roll hoops: six seconds, one button.'}, [
+  Object.assign({name: 'Soft top up', note: 'The black power top raised and latched, with its small rear window.'},
+    topOver({uH: 0.0, uW: 0.42, zT: 1.285, uR: -0.72, uD: -1.3, zD: 0.875, uS: -0.62, zB: 0.82, hw: 0.72, hwT: 0.61,
+      drop: p => topIs(p, 'k', -1.2, -1.0), dropSm: q => q[7] === 'cloth'}))]);
 defineTops('vette1', {name: 'Top down', note: 'The soft top folded away under its lid behind the seats.'}, [
   Object.assign({name: 'Soft top', note: 'The black canvas top raised on its bows, latched to the chrome windshield frame.'},
     topOver({uH: 0.32, uW: 0.58, zT: 1.31, uR: -0.56, uD: -1.24, zD: 0.868, uS: -0.56, zB: 0.86, hw: 0.78, hwT: 0.68})),

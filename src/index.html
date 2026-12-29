@@ -109,20 +109,31 @@
   </div>
 </div>
 
+<!-- The home menu (399-home-menu.js fills in your car, the pictures and the figures) -->
 <div id="title">
-  <div class="title-ui">
-    <div class="title-btns"><button type="button" id="modeDrive" class="fs-btn">Driving School</button><button type="button" id="studioBtn" class="fs-btn">Studio</button><button type="button" id="setBtn" class="fs-btn">Settings</button><button type="button" id="gfxBtn" class="fs-btn" title="Low is faster on slow computers: a lower resolution, a shorter view and simpler detail. Click to switch.">Graphics: Full</button><button type="button" id="fsBtn" class="fs-btn">Full screen (F)</button><button type="button" id="dlBtn" class="fs-btn" style="display:none">Download the game</button></div>
-    <input type="file" id="saveFile" accept=".json,application/json" hidden>
-    <div class="lbl">Pickup Trial</div>
-    <h1>Where to?</h1>
-    <div class="modes">
-      <button class="mode mode-story" id="modeStory" type="button"><b>Story <i>new</i></b><span>Win the County Cup and save Uncle Bill's garage. Start on his old three-wheeler, buy and build your own cars, and race the regulars all over the county, in first person.</span></button>
-      <button class="mode" id="modeCareer" type="button"><b>Career</b><span>Buy rusty old cars, fix them up at Bill's Shop and build them into racing machines.</span></button>
-      <button class="mode" id="modeTest" type="button"><b>Test Track</b><span>Pick a car and a map, and drive freely. No clock, no penalties.</span></button>
-      <button class="mode" id="modeWorld" type="button"><b>Open World</b><span>A whole county to drive: a town inside the Beltway, farms, mountains, fall woods, the red-rock canyon, raceways, a drift park and Midnight City, joined by country roads. Drive anywhere.</span></button>
-      <button class="mode" id="modeMulti" type="button"><b>Multiplayer</b><span>Race your friends online, or just drive around together. Host a room and share its code.</span></button>
-    </div>
-  </div>
+  <h1 class="hm-brand">Pickup Trial</h1>
+  <button type="button" id="modeStory" class="hm-t hm-story" data-pad-first>
+    <canvas class="hm-art" id="hmLive" aria-hidden="true"></canvas>
+    <span class="hm-tx"><b id="hmCar">1981 Honda ATC110</b><span id="hmLine">Save Uncle Bill's garage</span><span id="hmStat"></span><i id="hmGo">Start the story</i></span>
+  </button>
+  <button type="button" id="modeTest" class="hm-t hm-wide">
+    <canvas class="hm-art" id="hmCounty" aria-hidden="true"></canvas>
+    <span class="hm-tx"><b>Test Track</b><span>Any car, any track, or the whole county</span></span>
+  </button>
+  <button type="button" id="modeMulti" class="hm-t hm-wide">
+    <span class="hm-art hm-cars" id="hmCars" aria-hidden="true"></span>
+    <span class="hm-tx"><b>Multiplayer</b><span>Race or cruise with friends</span></span>
+  </button>
+  <button type="button" id="modeDrive" class="hm-t">
+    <svg class="hm-art hm-pic" viewBox="-40 14 200 88" fill="none" aria-hidden="true"><path d="M25 30V90M60 30V90M25 60H60M60 60L95 90" stroke="#6a5c46" stroke-width="7" stroke-linecap="round"/><g fill="#d8d0bd" font-size="12" font-weight="700" font-family="Barlow Condensed,Impact,sans-serif"><text x="38" y="34">1</text><text x="37" y="94">2</text><text x="72" y="34">3</text><text x="72" y="94">4</text><text x="107" y="94">R</text></g><circle cx="25" cy="30" r="8" fill="#f0a93a"/></svg>
+    <span class="hm-tx"><b>Driving School</b><span id="hmSchool">Learn to drive stick</span></span>
+  </button>
+  <button type="button" id="studioBtn" class="hm-t">
+    <svg class="hm-art hm-pic" viewBox="0 4 200 102" fill="none" stroke="#d8d0bd" stroke-width="2.4" aria-hidden="true"><path d="M30 34V18H54M146 18H170V34M170 76V92H146M54 92H30V76"/><circle cx="100" cy="55" r="19"/><circle cx="100" cy="55" r="9" stroke="#f0a93a"/><circle cx="156" cy="30" r="3.4" fill="#e2552f" stroke="none"/></svg>
+    <span class="hm-tx"><b>Studio</b><span>Photos and replay videos</span></span>
+  </button>
+  <nav class="hm-sys" aria-label="Options"><button type="button" id="setBtn">Settings</button><button type="button" id="gfxBtn" title="Low is faster on slow computers: a lower resolution, a shorter view and simpler detail. Click to switch.">Graphics: Full</button><button type="button" id="fsBtn">Full screen (F)</button><button type="button" id="dlBtn" style="display:none">Download the game</button></nav>
+  <input type="file" id="saveFile" accept=".json,application/json" hidden>
 </div>
 <div id="intro" hidden><canvas id="introCv"></canvas></div>
 <div id="career" hidden>
@@ -169,6 +180,7 @@
     <div class="tt-steps">
     <section class="tt-step" id="ttTrackStep"><h3 class="tt-h"><b>1</b>Track</h3>
     <div class="mapPick" id="mapPick" role="group" aria-label="Track">
+      <button type="button" data-map="world" class="tt-world"><canvas id="ttCounty" width="156" height="100" aria-hidden="true"></canvas><span>Open World</span></button>
       <button type="button" data-map="circuit" class="on">Circuit</button>
       <button type="button" data-map="short">Club circuit</button>
       <button type="button" data-map="plot">Parking lot</button>
@@ -196,7 +208,6 @@
       <button type="button" data-map="frost">Frostbite Ridge</button>
       <button type="button" data-map="dunes">Sidewinder Dunes</button>
       <button type="button" data-map="bayou">Blackwater Bayou</button>
-      <button type="button" data-map="world">Open World</button>
     </div>
     <p class="tt-hint" id="mapHint"></p>
     </section>
@@ -207,7 +218,7 @@
         <div class="seg" id="todPick" role="group" aria-label="Time of day" style="margin-top:10px"><span>Time</span><button type="button" data-tod="morning">Morning</button><button type="button" data-tod="day" class="on">Day</button><button type="button" data-tod="evening">Evening</button><button type="button" data-tod="night">Night</button></div>
         <p class="tt-hint" id="todHint"></p></div>
       <div id="ttModeBox"><h3 class="tt-h" id="modeHead"><b>3</b>Mode</h3>
-        <div class="seg" id="modePick" role="group" aria-label="Mode"><button type="button" data-mode="free" class="on">Free drive</button><button type="button" data-mode="timed">Timed run</button><button type="button" data-mode="street">Race</button><button type="button" data-mode="ghost">Race a ghost</button></div>
+        <div class="seg" id="modePick" role="group" aria-label="Mode"><button type="button" data-mode="free" class="on">Free drive</button><button type="button" data-mode="timed">Timed run</button><button type="button" data-mode="street">Race</button><button type="button" data-mode="battle">Drift battle</button><button type="button" data-mode="ghost">Race a ghost</button></div>
         <div class="tt-mode" data-for="free"><p class="tt-hint">No clock and no laps: take any car anywhere.</p></div>
         <div class="tt-mode" data-for="timed" hidden>
           <div class="seg" id="runPick" role="group" aria-label="Laps" style="margin-top:10px"><span>Laps</span><button type="button" data-laps="1" class="on">1</button><button type="button" data-laps="2">2</button><button type="button" data-laps="3">3</button><button type="button" data-laps="5">5</button></div>
@@ -218,6 +229,10 @@
           <div class="seg" id="streetPick" role="group" aria-label="Laps" style="margin-top:10px"><span>Laps</span><button type="button" data-laps="1" class="on">1</button><button type="button" data-laps="2">2</button><button type="button" data-laps="3">3</button></div>
           <p class="tt-hint">Five racers from your car's class on any loop track, with checkpoints and a result at the end. On Midnight City they swerve through the traffic with you.</p>
         </div>
+        <div class="tt-mode" data-for="battle" hidden>
+          <div class="seg" id="battlePick" role="group" aria-label="Rival" style="margin-top:10px"><span>Rival</span><button type="button" data-rival="0" class="on">Beginner</button><button type="button" data-rival="1">Regular</button><button type="button" data-rival="2">Expert</button></div>
+          <p class="tt-hint">Tandem drifting at Smokehouse Drift Park: one run in front, one run chasing, and judges marking angle, line and closeness. Any car with rear-wheel drive does best.</p>
+        </div>
         <div class="tt-mode" data-for="ghost" hidden>
           <p class="tt-hint">Load a ghost file someone sent you (or one of your own). You race it on the same track and in the same weather. Race the ghost puts you in its car with its parts; or pick any car from the list below to race it in that one, with your own setup.</p>
           <button type="button" id="ghostLoadBtn" class="tt-btn">Load ghost file…</button>
@@ -225,7 +240,7 @@
           <div id="ghostInfo"></div>
         </div>
         <div class="tt-mode" data-for="online" hidden>
-          <p class="tt-hint">Play with friends over the internet. One of you hosts a room and shares its four-letter code; the others join with it. The host picks the track and either <b>Free roam</b> (everyone drives where they like) or a <b>Race</b> (everyone picks a car, the host starts it, and you all get the same countdown). Cars pass through each other: no crashes.</p>
+          <p class="tt-hint">Play with friends over the internet. One of you hosts a room and shares its four-letter code; the others join with it. The host picks the track and what you do: <b>Free roam</b> (everyone drives where they like), a <b>Race</b>, or a game: <b>Tag</b> or <b>Cops and robbers</b>.</p>
           <label class="tt-name">Your name <input type="text" id="netName" maxlength="24" placeholder="Driver" aria-label="Your name, shown over your car online"></label>
           <div id="netBox"></div>
         </div>
@@ -233,8 +248,18 @@
     </section>
     </div>
     <h3 class="tt-h tt-carh" id="carHead"><b>4</b>Car</h3>
-    <div class="tt-carbar" id="carBar">
-    <div class="makePick" id="makePick" role="group" aria-label="Make"></div>
+    <div class="cm-bar" id="carBar"><!-- the car map and its trail: 398-car-map.js -->
+      <button type="button" class="cm-back" id="cmBack" hidden><span aria-hidden="true">‹</span> Back</button>
+      <nav class="cm-crumbs" id="cmCrumbs" aria-label="Where you are" aria-live="polite"></nav>
+      <button type="button" class="cm-last" id="cmLast" hidden></button>
+      <span class="cm-search"><input type="text" id="cmFind" placeholder="Search cars" aria-label="Search every car" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" maxlength="40"><button type="button" id="cmClear" data-cm-clear aria-label="Clear the search" hidden>×</button></span>
+    </div>
+    <div class="cm-stage" id="cmStage">
+      <svg class="cm-svg" aria-hidden="true"><g id="cmLand"></g></svg>
+      <svg class="cm-svg cm-lines" id="cmLines" aria-hidden="true"></svg>
+      <div class="cm-tags" id="cmTags" role="group" aria-label="Nations"></div>
+      <div class="cm-panel" id="cmPanel"></div>
+    </div>
     <div class="mapPick" id="sortPick" role="group" aria-label="Sort">
       <span class="lbl">Sort</span>
       <button type="button" data-sort="make" class="on">Make</button>
@@ -243,10 +268,10 @@
       <button type="button" data-sort="kg">Weight</button>
       <button type="button" data-sort="name">Name</button>
     </div>
-    </div>
+    <div class="cm-none" id="cmNone" hidden></div>
     <div class="cars"><!-- the car browser: built by buildRosterCards (395-car-browser.js) -->
     </div>
-    <p class="keys" style="color:var(--dim);font-size:12px;margin-top:12px">Esc or ` pauses a drive, and goes to the home screen from here. <span class="k-fs">F</span> toggles full screen.</p>
+    <p class="keys" style="color:var(--dim);font-size:12px;margin-top:12px">Esc or ` pauses a drive. From here it steps back out of the car map, then goes to the home screen. <span class="k-fs">F</span> toggles full screen.</p>
   </div>
 </div>
 

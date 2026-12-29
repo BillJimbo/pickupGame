@@ -13,9 +13,10 @@ const RACE_MAPS = LOOP_MAPS.filter(m => !OPEN_MAPS.includes(m));   // races with
 const MAP_NAMES = {circuit: 'Circuit', short: 'Club circuit', plot: 'Parking lot', dirt: 'Dirt course', mx: 'Motocross track', coyote: 'Coyote Hills bike park', rally: 'Rally stage', forest: 'Forest stage', oval: 'Speedway', airfield: 'Airfield', pass: 'Mountain pass', night: 'Midnight City', freeway: 'Freeway', trail: 'Boulder Canyon'};
 for (const k in OFFROAD) MAP_NAMES[k] = OFFROAD[k].name;
 for (const k in RACEWAYS) MAP_NAMES[k] = RACEWAYS[k].name;
-const ttRunOn = () => TT_MODE === 'street' || (TT_MODE === 'timed' && LOOP_MAPS.includes(TT_MAP));
+const ttRunOn = () => TT_MODE === 'street' || TT_MODE === 'battle' || (TT_MODE === 'timed' && LOOP_MAPS.includes(TT_MAP));
 function ttRunEvent() {
   if (MP_RACE) return {id: 'mprace', mp: true, map: MP_RACE.map, laps: MP_RACE.laps, prize: 0, rain: MP_RACE.rain, tod: MP_RACE.tod, name: 'Online race', series: {name: 'Multiplayer', solo: true}};
+  if (TT_MODE === 'battle' && !GHOST_RACE) return dbTestEvent();   // (403-drift-battles.js)
   if (TT_MODE === 'street' && !GHOST_RACE) return {id: 'ttstreet', ttStreet: true, map: TT_MAP, laps: TT_LAPS, prize: 0, rain: TT_RAIN ? 1 : 0, snow: TT_SNOW, tod: TT_TIME, name: 'Race',
     series: {name: 'Test Track', skill: 0.82, bikes: isBike(TT_USED && TT_USED.id), pool: (r, me) => isBike(TT_USED && TT_USED.id) ? isBike(r.body) && !!CARS[r.body].dirtBike === !!CARS[TT_USED.id].dirtBike && (h => r.hp > h * 0.6 && r.hp < h * 1.7)(ROSTER.find(q => q.body === TT_USED.id).hp) : OFFROAD[TT_MAP] || TT_MAP === 'trail' ? Math.abs(r.tier - me.tier) < 2 && (isTrucky(r) || CARS[r.body].drive === 'awd') && !CARS[r.body].trikeTips : r.tier === me.tier && !CARS[r.body].trikeTips}};   // (the off-road trails: trucks, SUVs and anything with four driven wheels)   // (on a motorcycle you race motorcycles of its size)
   const map = GHOST_RACE && GHOST ? GHOST.map : TT_MAP, laps = OPEN_MAPS.includes(map) ? 1 : GHOST_RACE && GHOST ? GHOST.laps : TT_LAPS;   // (a point-to-point road is one run, end to end)
@@ -143,15 +144,16 @@ function updateTTSetup() {
   const timed = TT_MODE === 'timed', street = TT_MODE === 'street' || (TT_MODE === 'online' && MP_ROOM && MP_ROOM.kind === 'race');
   // ghost: the ghost picks the track, weather and time; joined to someone else's online room, the host does
   const joined = TT_MODE === 'online' && NET && NET.status === 'on' && !NET.host, ghost = TT_MODE === 'ghost' || joined;
-  const okMaps = street ? RACE_MAPS : LOOP_MAPS;
+  const battle = TT_MODE === 'battle', okMaps = battle ? ['drift'] : street ? RACE_MAPS : LOOP_MAPS;
+  if (battle && TT_MAP !== 'drift') { TT_MAP = 'drift'; document.querySelectorAll('#mapPick button').forEach(x => x.classList.toggle('on', x.dataset.map === TT_MAP)); }
   if ((timed || street) && !okMaps.includes(TT_MAP)) { TT_MAP = 'circuit'; document.querySelectorAll('#mapPick button').forEach(x => x.classList.toggle('on', x.dataset.map === TT_MAP)); }
-  document.querySelectorAll('#mapPick [data-map]').forEach(b => { const off = ((timed || street) && !okMaps.includes(b.dataset.map)) || ghost; b.classList.toggle('off', off); b.title = off ? (ghost ? 'The ghost picks the track' : street ? 'Races need a loop track' : 'Timed runs need a loop track') : ''; });
+  document.querySelectorAll('#mapPick [data-map]').forEach(b => { const off = ((timed || street || battle) && !okMaps.includes(b.dataset.map)) || ghost; b.classList.toggle('off', off); b.title = off ? (ghost ? 'The ghost picks the track' : street ? 'Races need a loop track' : 'Timed runs need a loop track') : ''; });
   document.querySelectorAll('#wxPick button').forEach(b => { b.classList.toggle('off', ghost); });
   // Time of day: the ghost picks it too; Midnight City is always night
   const fixedTime = ghost || TT_MAP === 'night' || TT_MAP === 'nightR' || TT_MAP === 'freeway';
   document.querySelectorAll('#todPick [data-tod]').forEach(b => { b.classList.toggle('on', b.dataset.tod === TT_TIME && !fixedTime); b.classList.toggle('off', fixedTime); });
   $('todHint').textContent = joined ? 'The host picks the time of day.' : ghost ? 'The ghost picks the time of day.' : fixedTime ? 'Midnight City and the freeway are always night.' : TOD[TT_TIME].hint;
-  $('mapHint').textContent = joined ? 'The host picks the track.' : ghost ? 'The ghost picks the track.' : street ? 'Races need a loop track: the towns are free drive only, and Old Notch Road is for timed runs.' : timed ? 'Timed runs and ghosts need a loop track or Old Notch Road (one run, end to end): the training lot and the towns are free drive only.' : '';
+  $('mapHint').textContent = joined ? 'The host picks the track.' : ghost ? 'The ghost picks the track.' : battle ? 'Drift battles are held at the drift park.' : street ? 'Races need a loop track: the towns are free drive only, and Old Notch Road is for timed runs.' : timed ? 'Timed runs and ghosts need a loop track or Old Notch Road (one run, end to end): the training lot and the towns are free drive only.' : TT_MAP === 'world' ? 'The whole county: towns, mountains and every track, joined by country roads. Free drive only.' : '';
   $('mapHint').hidden = !$('mapHint').textContent;
   const pass = TT_MAP === 'pass';
   $('wxHint').textContent = joined ? 'The host picks the weather.' : ghost ? 'The ghost picks the weather.' : TT_RAIN && (TT_SNOW || pass) ? (TT_SNOW ? 'Snow everywhere: roughly a third of the grip on road tires. Off-road tires bite best; sport tires and slicks slide.' : 'Snow on the mountain pass: about half the grip on road tires. Off-road tires bite best; sport tires and slicks slide.') : TT_RAIN ? 'About a quarter less grip and longer stops. Slicks are treacherous.' : (pass ? 'Rain falls as snow up on the mountain pass.' : 'Clear skies.');

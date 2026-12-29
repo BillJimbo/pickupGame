@@ -77,7 +77,7 @@ function wlSpawn(c, me) {
     if (tries < 30 && WL.cars.some(o => o !== c && o.li >= 0 && Math.hypot(o.x - x, o.y - y) < 25)) continue;   // (nor on top of another car)
     const body = c.body && Math.random() < 0.3 ? c.body : (B => B[Math.floor(Math.random() * B.length)])(NIGHT_TRAFFIC_CARS.filter(b => CARS[b]));
     const paints = PAINTS.filter(q => q[1]), R = ROSTER.find(r => r.body === body);
-    Object.assign(c, {li: g.link, u: g.cu + t, dir: Math.random() < 0.5 ? 1 : -1, fast: Math.random() < 0.5, v: 0, wreck: null, wait: 0, hit: 0, turn: null, next: null,
+    Object.assign(c, {li: g.link, u: g.cu + t, dir: Math.random() < 0.5 ? 1 : -1, fast: Math.random() < 0.5, v: 0, wreck: null, dents: null, wait: 0, hit: 0, turn: null, next: null,
       cruise: (Lk.ring ? 25 : 19) + Math.random() * 6 - (c.fast ? 0 : 2), body, paint: Math.random() < 0.5 && R ? R.paint : paints[Math.floor(Math.random() * paints.length)][1],
       kg: CARS[body].mass || 1400, w: wkFoot(body).w, Lh: (f => (f.u1 - f.u0) / 2)(wkFoot(body))});
     c.lane = wlLane(Lk, c.fast); c.v = c.cruise * 0.9;
@@ -179,11 +179,12 @@ function worldLifeStep(dt) {
   slampStep();        // and the street lamps' poles (366)
   parkLifeStep(dt);   // and the people in the parks (366)
   fairCrowdStep(dt);  // and the Fairground's crowd (366)
+  policeStep(dt);     // and the sheriff's deputies (367)
 }
 // You and a traffic car, as 400's aiHitPlayer does for a racer: two circles each, pushed apart by weight, a momentum
 // trade along the contact (a little bounce); a hard hit spins it off the road
 function wlHit(c) {
-  if (S.hz > 0.6) return;
+  if (S.hz > 0.6 || S.landed) return;   // (landed: just set down by fast travel, and not driven off yet, 361)
   const fP = wkFoot(CFG.body), cP = Math.cos(S.h), sP = Math.sin(S.h), cA = c.fx, sA = c.fy;
   const rP = fP.w, rA = c.w, ucP = (fP.u0 + fP.u1) / 2, eP = Math.max(0, (fP.u1 - fP.u0) / 2 - rP), eA = Math.max(0, c.Lh - rA);
   let hit = null;
@@ -208,7 +209,7 @@ function wlHit(c) {
     c.wreck = {vx: nAx, vy: nAy, spin: (c.wreck ? c.wreck.spin : 0) + clamp(-tq / (mA * 1.5) * 0.5, -2.5, 2.5) + (Math.random() - 0.5), t: 6};
   } else c.v = Math.max(0, nAx * c.fx + nAy * c.fy);
   if (closing > 0.8 && c.hit <= 0) {
-    c.hit = 0.6; sfx('clunk'); damageBody(0.6 + closing * 0.4, hit.nx, hit.ny, closing * 0.75, 'car', hit.u);
+    c.hit = 0.6; sfx('clunk'); damageBody(0.6 + closing * 0.4, hit.nx, hit.ny, closing * 0.75, 'car', hit.u); dentByYou(c, -hit.nx, -hit.ny, closing * 0.75, hit.u);
     if (closing > 3) { log('You hit another driver.', 'bad'); if (Math.random() < 0.7) setTimeout(() => wlHorn(c.x, c.y, 0.9), 600); }
   }
 }
@@ -228,12 +229,13 @@ function worldLifeItems(items, dist) {
   slampItems(items, dist);
   parkLifeItems(items, dist);
   fairCrowdItems(items, dist);
+  policeItems(items, dist);
   if (WL.s !== S) return;
   for (const c of WL.cars) {
     if (c.li < 0) continue;
     const d = dist(c.x, c.y);
     if (d > 420) continue;
-    glcItem(items, d, c.x, c.y, () => { NIGHT_CAR = {brake: wlBraking(c)}; drawOther(c.body, c.x, c.y, c.h, c.paint); NIGHT_CAR = null; });
+    glcItem(items, d, c.x, c.y, () => { NIGHT_CAR = {brake: wlBraking(c)}; DENT_CAR = c; drawOther(c.body, c.x, c.y, c.h, c.paint); NIGHT_CAR = null; });
   }
 }
 
@@ -318,7 +320,7 @@ function tlSpawnCar(c, T, me) {
     const d = Math.hypot(p.x - me.x, p.y - me.y);
     if (d < 70 && tries < 25) continue;
     const body = tlPick(NIGHT_TRAFFIC_CARS.filter(b => CARS[b])), R = ROSTER.find(r => r.body === body), paints = PAINTS.filter(q => q[1]);
-    Object.assign(c, {li, u, dir: Math.random() < 0.5 ? 1 : -1, lane: Math.min(1.9, a.rw * 0.47), v: 8, cruise: 10 + Math.random() * 3.5, wreck: null, wait: 0, hit: 0, turn: null, plan: null, nodeAt: null, stopAt: null, town: T,
+    Object.assign(c, {li, u, dir: Math.random() < 0.5 ? 1 : -1, lane: Math.min(1.9, a.rw * 0.47), v: 8, cruise: 10 + Math.random() * 3.5, wreck: null, dents: null, wait: 0, hit: 0, turn: null, plan: null, nodeAt: null, stopAt: null, town: T,
       body, paint: Math.random() < 0.5 && R ? R.paint : tlPick(paints)[1], kg: CARS[body].mass || 1400, w: wkFoot(body).w, Lh: (f => (f.u1 - f.u0) / 2)(wkFoot(body))});
     tlPose(c); return;
   }
@@ -494,7 +496,7 @@ function drawPed(p) {
 function townLifeItems(items, dist) {
   if (TL.s !== S) return;
   tlParkedItems(items, dist);
-  for (const c of TL.cars) { if (c.li < 0) continue; const d = dist(c.x, c.y); if (d < 400) glcItem(items, d, c.x, c.y, () => { NIGHT_CAR = {brake: wlBraking(c), blink: tlBlink(c)}; drawOther(c.body, c.x, c.y, c.h, c.paint); NIGHT_CAR = null; }); }
+  for (const c of TL.cars) { if (c.li < 0) continue; const d = dist(c.x, c.y); if (d < 400) glcItem(items, d, c.x, c.y, () => { NIGHT_CAR = {brake: wlBraking(c), blink: tlBlink(c)}; DENT_CAR = c; drawOther(c.body, c.x, c.y, c.h, c.paint); NIGHT_CAR = null; }); }
   const far = LOWG() ? 70 : 130;
   for (const p of TL.peds) { if (p.x === undefined) continue; const d = dist(p.x, p.y); if (d < far) { p.lod = d > 45; glcItem(items, d, p.x, p.y, () => drawPed(p)); } }
 }
@@ -545,27 +547,31 @@ function tlParkedStep() {
   for (const end of [1.55, -1.55]) {
     const px = S.x + c * end, py = S.y + s * end, list = P.grid.get(Math.floor(px / 16) + ',' + Math.floor(py / 16));
     if (!list) continue;
-    for (const o of list) {
-      const ex = px - o.x, ey = py - o.y, u = ex * o.hx + ey * o.hy, v = -ex * o.hy + ey * o.hx, R0 = 0.95;
-      if (u < o.u0 - R0 || u > o.u1 + R0 || v < -o.w - R0 || v > o.w + R0) continue;
-      const cu = clamp(u, o.u0, o.u1), cv = clamp(v, -o.w, o.w);
-      let lu, lv, ov;
-      if (cu === u && cv === v) {   // (inside: out by the nearest side)
-        const a = u - o.u0, b = o.u1 - u, d = v + o.w, e = o.w - v, m = Math.min(a, b, d, e);
-        [lu, lv] = m === a ? [-1, 0] : m === b ? [1, 0] : m === d ? [0, -1] : [0, 1]; ov = m + R0;
-      } else { const d = Math.hypot(u - cu, v - cv); ov = R0 - d; if (ov <= 0) continue; lu = (u - cu) / d; lv = (v - cv) / d; }
-      const nx = lu * o.hx - lv * o.hy, ny = lu * o.hy + lv * o.hx;
-      S.x += nx * ov; S.y += ny * ov;
-      let vx = S.v * c - S.vy * s, vy = S.v * s + S.vy * c;
-      const vn = vx * nx + vy * ny;
-      if (vn < 0) {
-        vx -= 1.2 * vn * nx; vy -= 1.2 * vn * ny;
-        S.r += clamp(end * (nx * s - ny * c) * vn * 0.12, -1.5, 1.5);
-        if (vn < -1.5) { sfx('clunk'); damageBody(-vn * 0.5, nx, ny, -vn, 'car', end); if (vn < -6) log('Into a parked car!', 'bad'); if (vn < -3) wlHorn(o.x, o.y, 0.5); }
-      }
-      S.v = vx * c + vy * s; S.vy = -vx * s + vy * c; S.ww = S.v;
-    }
+    for (const o of list) tlPushOut(o, px, py, end);
   }
+}
+// One end of your car (px, py) against a parked one {x, y, hx, hy, u0, u1, w}: pushed out of it, with the bump (keep: it is
+// a car for sale, 409-meetups, that stays as its seller describes it)
+function tlPushOut(o, px, py, end, keep) {
+  const c = Math.cos(S.h), s = Math.sin(S.h);
+  const ex = px - o.x, ey = py - o.y, u = ex * o.hx + ey * o.hy, v = -ex * o.hy + ey * o.hx, R0 = 0.95;
+  if (u < o.u0 - R0 || u > o.u1 + R0 || v < -o.w - R0 || v > o.w + R0) return;
+  const cu = clamp(u, o.u0, o.u1), cv = clamp(v, -o.w, o.w);
+  let lu, lv, ov;
+  if (cu === u && cv === v) {   // (inside: out by the nearest side)
+    const a = u - o.u0, b = o.u1 - u, d = v + o.w, e = o.w - v, m = Math.min(a, b, d, e);
+    [lu, lv] = m === a ? [-1, 0] : m === b ? [1, 0] : m === d ? [0, -1] : [0, 1]; ov = m + R0;
+  } else { const d = Math.hypot(u - cu, v - cv); ov = R0 - d; if (ov <= 0) return; lu = (u - cu) / d; lv = (v - cv) / d; }
+  const nx = lu * o.hx - lv * o.hy, ny = lu * o.hy + lv * o.hx;
+  S.x += nx * ov; S.y += ny * ov;
+  let vx = S.v * c - S.vy * s, vy = S.v * s + S.vy * c;
+  const vn = vx * nx + vy * ny;
+  if (vn < 0) {
+    vx -= 1.2 * vn * nx; vy -= 1.2 * vn * ny;
+    S.r += clamp(end * (nx * s - ny * c) * vn * 0.12, -1.5, 1.5);
+    if (vn < -1.5) { sfx('clunk'); damageBody(-vn * 0.5, nx, ny, -vn, 'car', end); if (!keep) dentByYou(o, -nx, -ny, -vn, end); if (vn < -6) log('Into a parked car!', 'bad'); if (vn < -3) wlHorn(o.x, o.y, 0.5); }
+  }
+  S.v = vx * c + vy * s; S.vy = -vx * s + vy * c; S.ww = S.v;
 }
 function tlParkedWalker() {
   const P = tlParked();
@@ -586,7 +592,7 @@ function tlParkedItems(items, dist) {
     o.d = d; near.push(o);
   }
   if (near.length > N) { near.sort((a, b) => a.d - b.d); near.length = N; }
-  for (const o of near) glcItem(items, o.d, o.x, o.y, () => { PARKED_CAR = true; drawOther(o.body, o.x, o.y, o.h, o.paint); PARKED_CAR = false; });
+  for (const o of near) glcItem(items, o.d, o.x, o.y, () => { PARKED_CAR = true; DENT_CAR = o; drawOther(o.body, o.x, o.y, o.h, o.paint); PARKED_CAR = false; });
 }
 
 /* ---------- Drivers out practicing on the tracks ---------- */
@@ -622,7 +628,7 @@ function lapSpawn(T, c, me) {
   let u = Math.random() * T.L;
   for (let k = 0; k < 12; k++) { const p = wlAt(T.Lk, u); if (Math.hypot(p.x - me.x, p.y - me.y) > 160 && !T.cars.some(o => o !== c && Math.abs(o.u - u) < 40)) break; u = Math.random() * T.L; }
   Object.assign(c, {u, off: (Math.random() - 0.5) * Math.min(3, T.rw), pace: 0.82 + Math.random() * 0.15, v: 15, body, paint: R ? R.paint : '#c0c0c0',
-    kg: CARS[body].mass || 1300, w: f.w, Lh: (f.u1 - f.u0) / 2, top: Math.min(75, (CARS[body].hp || 200) * 0.12 + 30), wreck: null, hit: 0, fx: 1, fy: 0, li: 0});
+    kg: CARS[body].mass || 1300, w: f.w, Lh: (f.u1 - f.u0) / 2, top: Math.min(75, (CARS[body].hp || 200) * 0.12 + 30), wreck: null, dents: null, hit: 0, fx: 1, fy: 0, li: 0});
   lapPose(T, c);
 }
 function lapPose(T, c) {
@@ -667,7 +673,7 @@ function lapsItems(items, dist) {
   if (LAPS.s !== S) return;
   for (const T of LAPS.tracks.values()) for (const c of T.cars) {
     if (c.x === undefined) continue;
-    const d = dist(c.x, c.y); if (d < 450) glcItem(items, d, c.x, c.y, () => { NIGHT_CAR = {brake: wlBraking(c)}; drawOther(c.body, c.x, c.y, c.h, c.paint); NIGHT_CAR = null; });
+    const d = dist(c.x, c.y); if (d < 450) glcItem(items, d, c.x, c.y, () => { NIGHT_CAR = {brake: wlBraking(c)}; DENT_CAR = c; drawOther(c.body, c.x, c.y, c.h, c.paint); NIGHT_CAR = null; });
   }
 }
 

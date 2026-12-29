@@ -28,6 +28,7 @@ function spinFor(body, x, y, h, r, wb) {
 // [front turn, rear turn, steer] for the vehicle being drawn now
 function wheelTurns(body, r, wb) {
   if (DRAW_PLAYER && !SHOWCASE) return [S.waF || 0, S.waR || 0, S.steer || 0];
+  const d = dbWheels(S.x, S.y); if (d) return d;   // (a drift battle's rival: 403-drift-battles.js)
   const e = spinFor(body, S.x, S.y, S.h, r, wb);
   return [e.a, e.a, e.st];
 }
@@ -144,7 +145,7 @@ function drawModelOf(b, opt) {
   if (top && CARS[top] && CARS[top].topOf === b) { if (CFG.body === b) CFG.body = top; b = top; }
   const night = isNightMap() && !SHOWCASE, C = CARS[b], tun = !night && NIGHT_WORLD && nightTunnelAt(S.x, S.y);
   RIGID = rigidPlane(b);
-  DENT_ON = DRAW_PLAYER && !SHOWCASE ? playerDentState() : null; DENT_DZ = (COSM_DRAW && COSM_DRAW.rideDz) || 0;   // (your own car's crash damage: 143-dents.js)
+  DENT_ON = SHOWCASE ? WEAR_CAR && dentState(WEAR_CAR.dents, b) : DRAW_PLAYER ? playerDentState() : otherDentState(b); DENT_DZ = (COSM_DRAW && COSM_DRAW.rideDz) || 0;   // (crash damage: 143-dents.js; other cars', 144; the home menu's: your story car's own)
   if (tun) NIGHT_K = 1;   // (by day in the open world's tunnel: dimmer than out in the sun)
   if (night) NIGHT_K = nightCarLevel(S.x, S.y);   // (Midnight City: the parts darken, and its lamps come on)
   if (SETTINGS.models === 'real' && GLC.rec && smoothDrawCar(b, opt)) { /* recorded: drawn by glsRender with the scenery */ }
@@ -153,8 +154,8 @@ function drawModelOf(b, opt) {
   else drawTruckModel();
   if (tun) NIGHT_K = null;
   if (night) { NIGHT_K = null; drawCarLights(b); }
-  else if (!SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? S.lightsOn || (NIGHT_CAR && NIGHT_CAR.brake) : isDusk() || (NIGHT_CAR && (NIGHT_CAR.brake || NIGHT_CAR.blink)))) drawCarLights(b, true);   // (glowing over the time of day's grade)
-  RIGID = null; COSM_DRAW = null; CFG.body = keepBody; DENT_ON = null;
+  else if (!SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? S.lightsOn || flashOwn() || (NIGHT_CAR && NIGHT_CAR.brake) : isDusk() || (NIGHT_CAR && (NIGHT_CAR.brake || NIGHT_CAR.blink || NIGHT_CAR.flash)))) drawCarLights(b, true);   // (glowing over the time of day's grade)
+  RIGID = null; COSM_DRAW = null; CFG.body = keepBody; DENT_ON = null; DENT_CELL = 0;
 }
 // The player's car from outside, whichever it is
 function drawPlayerCar() { BODY_PITCH = S.pitch; DRAW_PLAYER = true; LIFT = S.sb ? 0 : S.hz || 0; RIDE = S.sb || null; NIGHT_CAR = {brake: S.brake > 0.1}; drawModelOf(CFG.body); RIDE = null; NIGHT_CAR = null; LIFT = 0; DRAW_PLAYER = false; BODY_PITCH = 0; }
@@ -165,7 +166,7 @@ function drawOther(body, x, y, h, paint, opt) {
   const keep = [CFG.paint, CFG.body, CFG.r];
   CFG.paint = paint; CFG.body = body; CFG.r = CARS[body].r;
   drawPosed(() => drawModelOf(body, opt), x, y, h);
-  [CFG.paint, CFG.body, CFG.r] = keep;
+  [CFG.paint, CFG.body, CFG.r] = keep; DENT_CAR = null;
 }
 // Shift a hex color toward white (t > 0) or black (t < 0). Remembered (per color, then per t), since the models ask for
 // the same few shades of their paint every frame. (The memo hangs on the function: tint runs at load in 020, before a

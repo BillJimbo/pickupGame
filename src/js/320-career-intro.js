@@ -84,7 +84,7 @@ function introFrame(now) {
     g.fillStyle = '#f2eee4'; g.font = `500 ${Math.round(24 * u)}px "IBM Plex Mono", monospace`;
     introWrap(g, st.text.slice(0, Math.floor(I.chars)), pad + 22 * u, y0 + (st.who ? 48 : 30) * u, W - pad * 2 - 44 * u, 31 * u);
     g.fillStyle = 'rgba(242,238,228,0.45)'; g.font = `${Math.round(14 * u)}px "IBM Plex Mono", monospace`; g.textAlign = 'right';
-    g.fillText(touchOn() ? 'tap to continue' : 'click or Space to continue · Esc to skip', W - pad - 16 * u, y0 + bh - 24 * u);
+    g.fillText(PAD.live ? `${padName(0)} to continue · ${padName(9)} to skip` : touchOn() ? 'tap to continue' : 'click or Space to continue · Esc to skip', W - pad - 16 * u, y0 + bh - 24 * u);
   }
   if (I.fade > 0) { g.fillStyle = `rgba(0,0,0,${I.fade})`; g.fillRect(0, 0, W, H); }
   requestAnimationFrame(introFrame);
@@ -277,12 +277,6 @@ function crHome() {
   </div>
   ${storyCard()}
 `;
-}
-// Starting over (from Settings): wipes the career save and plays the intro again
-function newCareer() {
-  try { localStorage.removeItem('pt-career'); } catch (e) {}
-  CAREER = null; CAREER_CAR = null; careerLoad();
-  playIntro(() => { CAREER.introSeen = true; careerSave(); showCareer('home'); });
 }
 // The seller's photo for a listing: the car side-on (its garage-card drawing) in the listing's color, on one of a few
 // backdrops (a used-car lot with pennants, a front yard with a fence, a gravel lot at dusk), with a FOR SALE sign. The
@@ -695,6 +689,7 @@ function crBill() {
     <div class="bs-tile"><div class="top">${ic('paint')}<div><b>Paint</b><div class="sub">${gp ? (gp.ok ? 'Pick a color to spray it.' : `<span class="s3why">${gp.why}</span>`) : `A full respray, ${fmt$(repairCost(car, 'paint'))}.`} Rust shows through until it is repaired.</div></div></div>
       <div class="cr-paints">${paints}</div></div>
   </div>
+  ${panelShopHtml(car)}
   <h4 class="bs-h">${ic('turbo')}Tuning parts</h4>
   ${catTiles}
   <div class="bs-tiers">${tierCards}</div>${gears}
@@ -767,7 +762,8 @@ function crApplyJob(c, act, ds, free = false) {
       if (kind === 'oil') c.oil = 100; else if (kind === 'engine') c.engine = 100; else if (kind === 'body') { c.body = 100; c.dents = []; c.dentLoss = 0; }   // (beaten out straight)
       else if (kind === 'rust') c.rust = 0;
       else if (kind === 'fuel') c.fuel = tankFor(r.body); else if (kind === 'tires') c.tread = 100;
-    } else if (act === 'paint') {
+    } else if (act === 'panel') return panelRepair(c, ds.kind, pay);   // (one bent panel, or all of it roughly: 321-panel-repairs.js)
+    else if (act === 'paint') {
       const cost = repairCost(c, 'paint'), col = b.dataset.col || null;
       if ((c.paint || null) === col || !pay(cost)) return false;
       c.paint = col;
@@ -837,7 +833,7 @@ $('career').addEventListener('click', e => {
   else if (act === 'event') { careerSave(); return careerEvent(Number(b.dataset.i)); }
   else if (act === 'cat') { CR_PART_CAT = b.dataset.cat; return renderCareer('bill'); }
   else if (act === 'gearreset') { const c = CAREER.cars.find(x => x.uid === CR_BILL_CAR); if (c.parts) delete c.parts.gearTune; }
-  else if (act === 'svc' || act === 'part' || act === 'paint') { if (crApplyJob(CAREER.cars.find(x => x.uid === CR_BILL_CAR), act, b.dataset) === false) return; }
+  else if (act === 'svc' || act === 'part' || act === 'paint' || act === 'panel') { if (crApplyJob(CAREER.cars.find(x => x.uid === CR_BILL_CAR), act, b.dataset) === false) return; }
   careerSave(); renderCareer();
 });
 $('career').addEventListener('change', e => {
@@ -851,11 +847,8 @@ $('career').addEventListener('input', e => {
   car.parts = car.parts || {};
   gearInput(e, rosterOf(car).body, car.parts, $('crBody'));
 });
-$('modeCareer').addEventListener('click', () => {
-  if (!CAREER) careerLoad();
-  if (CAREER.introSeen === false) playIntro(() => { CAREER.introSeen = true; careerSave(); showCareer('home'); });
-  else careerGo('home');
-});
+// (The career's own button left the home menu on 2026-12-29, the story being the focus: its screens stay, since the story
+// uses the same shop, market and cars. Its save, pt-career, is kept and still exported.)
 
 // Driving an owned car: its parts, its tired engine, old oil and its paint (with rust showing through) all come along
 function careerDrive(car) {

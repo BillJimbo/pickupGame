@@ -10,6 +10,7 @@ const SET_TABS = [
     ['Quality', [
       {key: 'gfx', name: 'Graphics', note: 'Low is much faster on slow computers: a lower resolution, a shorter view and simpler detail.', opts: [['low', 'Low'], ['full', 'Full']]},
       {key: 'shadows', name: 'Shadows', note: 'Real sun shadows. Low only reaches near you; Ultra reaches farthest, with the softest edges.', opts: [['off', 'Off'], ['low', 'Low'], ['high', 'High'], ['ultra', 'Ultra']], needs: needsGL},
+      {key: 'skids', name: 'Skid marks', note: 'What your tires leave when they slide: black on pavement, tracks on dirt, grass and snow. The oldest fade away.', opts: ON_OFF},
       {key: 'models', name: 'Car models', note: 'Retro builds every car from blocks. Realistic gives the nearest ones smooth, curved bodies.', opts: [['retro', 'Retro'], ['real', 'Realistic']], needs: needsGL},
       {key: 'pixel', name: 'Pixel filter', note: 'SNES draws the game like a 16-bit console: big square pixels and fewer colors. Also faster.', opts: [['off', 'Off'], ['snes', 'SNES']]}]],
     ['Renderer', [
@@ -23,15 +24,21 @@ const SET_TABS = [
       {key: 'sway', name: 'Head movement', note: 'Your head leans in corners and tips forward under braking.', opts: ON_OFF, needs: () => SETTINGS.cockpit === '2d' ? 'Only in the 3D cockpits.' : ''}]],
     ['Gears', [
       {key: 'gears', name: 'Clutch and gears', note: 'Auto clutch works the pedal for you. Automatic picks the gears too. Driving School always teaches the real thing.', opts: [['manual', 'Manual'], ['clutch', 'Auto clutch'], ['auto', 'Automatic']]}]],
+    ['Open world', [
+      {key: 'police', name: 'Police', note: 'Patrol cars that chase you for speeding or hitting cars. Off takes them off the roads.', opts: ON_OFF},
+      {key: 'wayLine', name: 'Route line', note: 'A purple line on the road that leads to your waypoint. Set a waypoint on the map ({k:map}).', opts: ON_OFF}]],
     ['On screen', [
       {key: 'units', name: 'Speed units', note: 'Miles or kilometers, everywhere in the game.', opts: [['mph', 'mph'], ['kph', 'km/h']]},
       {key: 'line', name: 'Racing line', note: 'Painted on the road ahead: green flat out, yellow lift, red brake. {k:line} switches it during a drive.', opts: ON_OFF},
-      {key: 'tips', name: 'Pop-up tips', note: 'Hints while you drive. Warnings about damage and penalties always show.', opts: ON_OFF}]]]},
+      {key: 'tips', name: 'Pop-up tips', note: 'Hints while you drive. Warnings about damage and penalties always show.', opts: ON_OFF}]],
+    ['Multiplayer', [
+      {key: 'onlineSig', name: 'Horns and messages', note: 'What other players send you. One player can be muted in the room\'s list.', opts: ON_OFF}]]]},
   {id: 'sound', name: 'Sound', groups: [
     ['Sound', [
       {key: 'volume', name: 'Volume', note: 'Everything: engines, effects and music.', slide: [0, 100, 5]},
       {key: 'music', name: 'Menu music', note: 'On the title screen, in the garage and in the other menus.', opts: ON_OFF},
-      {key: 'engineSound', name: 'Engine sound', note: 'Modeled sends each engine\'s firing pulses through its own intake and exhaust. Classic is simpler.', opts: [['classic', 'Classic'], ['modeled', 'Modeled']]}]]]},
+      {key: 'engineSound', name: 'Engine sound', note: 'Modeled sends each engine\'s firing pulses through its own intake and exhaust. Classic is simpler.', opts: [['classic', 'Classic'], ['modeled', 'Modeled']]},
+      {key: 'rivalVol', name: 'Other cars', note: 'How loud rivals, traffic, police and other players are. 0% is off.', slide: [0, 100, 5]}]]]},
   {id: 'controls', name: 'Controls', groups: [
     ['Touch', [
       {key: 'touch', name: 'Touch controls', note: 'Pedals, steering and buttons on the screen. Auto shows them on phones and tablets.', opts: [['off', 'Off'], ['auto', 'Auto'], ['on', 'On']]},
@@ -51,7 +58,7 @@ const SET_TABS = [
   {id: 'data', name: 'Save data', groups: []}
 ];
 const SET_ROW = {};   // each row by its key
-for (const T of SET_TABS) for (const [, rows] of T.groups) for (const r of rows || []) SET_ROW[r.key] = r;
+for (const T of SET_TABS) for (const [, rows] of T.groups) for (const r of Array.isArray(rows) ? rows : []) SET_ROW[r.key] = r;
 function settingValue(key) {
   if (key === 'cockpit') return SETTINGS.cockpit === '2d' ? '2d' : '3d-' + SETTINGS.quality;
   if (key === 'sway' || key === 'music' || key === 'tips') return SETTINGS[key] ? 'on' : 'off';
@@ -68,11 +75,12 @@ const ACTIONS = [['throttle', 'Throttle', 'KeyW'], ['brake', 'Brake / rein back'
   ...[1, 2, 3, 4, 5, 6, 7, 8].map(n => ['g' + n, 'Gear ' + n, 'Digit' + n]), ['rev', 'Reverse', 'KeyR'], ['neutral', 'Neutral', 'KeyN'],
   ['up', 'Shift up', 'KeyE'], ['down', 'Shift down', 'KeyQ'],
   ['x', 'Nitrous / thrusters / assist motor', 'KeyX'], ['h', 'Special ability', 'KeyH'], ['holdThr', 'Hold the throttle', 'KeyK'], ['holdClu', 'Hold the clutch', 'KeyJ'],
-  ['lights', 'Headlights on / off', 'KeyL'], ['view', 'Change camera (hold: trackside)', 'KeyV'], ['line', 'Racing line on / off', 'KeyG'], ['map', 'World map (open world)', 'KeyM'], ['enter', 'Go inside (story)', 'KeyT'], ['fs', 'Full screen', 'KeyF'], ['photo', 'Photo mode', 'KeyP'], ['radio', 'Radio: next station (hold: off)', 'KeyB']];
+  ['lights', 'Headlights on / off (hold: flash)', 'KeyL'], ['view', 'Change camera (hold: trackside)', 'KeyV'], ['line', 'Racing line on / off', 'KeyG'], ['map', 'World map (open world)', 'KeyM'], ['enter', 'Go inside (story)', 'KeyT'], ['fs', 'Full screen', 'KeyF'], ['photo', 'Photo mode', 'KeyP'], ['radio', 'Radio: next station (hold: off)', 'KeyB'],
+  ['horn', 'Horn', 'KeyZ'], ['flash', 'Flash the headlights', 'KeyY'], ['chat', 'Quick chat (online)', 'KeyU']];
 // The Controls tab lists them in these groups (an action left out of all of them joins the last)
-const BIND_GROUPS = [['Driving', ['throttle', 'brake', 'left', 'right', 'clutch', 'ebrake', 'crank', 'lights']],
+const BIND_GROUPS = [['Driving', ['throttle', 'brake', 'left', 'right', 'clutch', 'ebrake', 'crank', 'lights', 'horn', 'flash']],
   ['Gears', ['up', 'down', 'neutral', 'rev', 'g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7', 'g8']],
-  ['Extras', ['x', 'h', 'holdThr', 'holdClu', 'radio']], ['Camera and screen', ['view', 'photo', 'line', 'map', 'enter', 'fs']]];
+  ['Extras', ['x', 'h', 'holdThr', 'holdClu', 'radio', 'chat']], ['Camera and screen', ['view', 'photo', 'line', 'map', 'enter', 'fs']]];
 for (const [id] of ACTIONS) if (!BIND_GROUPS.some(g => g[1].includes(id))) BIND_GROUPS[BIND_GROUPS.length - 1][1].push(id);
 const FIXED_KEYS = ['Escape', 'Backquote', 'Backspace', 'Enter', 'Tab', 'MetaLeft', 'MetaRight'];
 let KEYMAP = null, SET_CAPTURE = null;
@@ -112,10 +120,10 @@ async function offerFile(name, text, btn, done) {
   if (btn) btn.textContent = done || 'Saved';
 }
 // Save data: everything the game keeps in this browser, as one file to keep or carry to another browser or computer
-const SAVE_KEYS = ['pt-career', 'pt-story3d', 'pt-settings', 'pt-lessons', 'pt-mods', 'pt-ttfav', 'pt-drift'];
+const SAVE_KEYS = ['pt-career', 'pt-story3d', 'pt-settings', 'pt-lessons', 'pt-mods', 'pt-ttfav', 'pt-ttlast', 'pt-drift', 'pt-world'];
 function exportSave(btn) {
   const keys = {};
-  for (const k of SAVE_KEYS) { try { const v = localStorage.getItem(k); if (v !== null) keys[k] = v; } catch (e) {} }
+  for (const k of SAVE_KEYS) { const v = saveRead(k); if (v !== null) keys[k] = v; }
   if (!keys['pt-settings']) keys['pt-settings'] = JSON.stringify(SETTINGS);
   offerFile(`pickup-trial-save-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({format: 'pickup-trial-save', v: 2, date: new Date().toISOString(), keys}), btn, 'Save exported');
 }
@@ -133,12 +141,12 @@ function readSave(text) {
     keys[k] = v;
   }
   if (!Object.keys(keys).length) throw new Error('This save file is empty.');
-  let money = null; try { money = keys['pt-career'] ? JSON.parse(keys['pt-career']).money : null; } catch (e) {}
+  let money = null; try { money = keys['pt-story3d'] ? JSON.parse(keys['pt-story3d']).money : null; } catch (e) {}
   // (files from before version 2 never held the story: loading one leaves the story here alone)
   return {keys, story: 'pt-story3d' in keys || o.v >= 2, date: typeof o.date === 'string' ? o.date.slice(0, 10) : '', money};
 }
 function importSave() {
-  try { for (const k of SAVE_KEYS) if (k !== 'pt-story3d' || SET_IMPORT.story) localStorage.removeItem(k); for (const [k, v] of Object.entries(SET_IMPORT.keys)) localStorage.setItem(k, v); }
+  try { saveReplace(SAVE_KEYS.filter(k => k !== 'pt-story3d' || SET_IMPORT.story), SET_IMPORT.keys); }
   catch (e) { SET_IMPORT = {error: 'This browser would not store the save (storage may be blocked here).'}; renderSettings(); return; }
   location.reload();   // start afresh from the loaded save
 }
@@ -162,25 +170,43 @@ function bindGroups() {
       The arrow keys, C (clutch) and Enter (start) also work; Esc, \` and Backspace are fixed.</p>` +
     BIND_GROUPS.map(([name, ids]) => `<div class="lbl">${name}</div><div class="set-binds">${ids.map(row).join('')}</div>`).join('');
 }
-// Save data: export to a file, import from one, start the career over; the last two ask once more before they replace anything
+// Save data: export to a file, import from one, reset the story; the last two ask once more before they replace anything
 function dataGroups() {
   const I = SET_IMPORT, ask = I && I.keys, err = I && I.error;
   return setGroup('Backup',
     setRow('Export your save', 'Your story, career, lessons, settings and Test Track setups in one file.', setButton('data-save="export"', 'Export save')) +
-    (ask ? setRow(`Load this save${I.date ? ' from ' + I.date : ''}?`, `${I.money !== null && I.money !== undefined ? 'Its career has ' + fmt$(I.money) + ' in the bank. ' : ''}It replaces what is saved here, and the game restarts.`,
+    (ask ? setRow(`Load this save${I.date ? ' from ' + I.date : ''}?`, `${I.money !== null && I.money !== undefined ? 'Its story has ' + fmt$(I.money) + ' in the bank. ' : ''}It replaces what is saved here, and the game restarts.`,
         setButton('data-save="no"', 'Cancel') + setButton('data-save="yes"', 'Yes, load it', ' danger'), ' ask')
       : setRow('Import a save', err ? err : 'Load a file exported from this game, here or on another computer.', setButton('data-save="pick"', 'Import save…'), err ? ' ask' : ''))) +
-    setGroup('Career', SET_RESET
-      ? setRow('Start the career over?', 'Your money, cars, parts, race results and unlocks will all be gone, and the intro plays again.', setButton('data-reset="no"', 'Cancel') + setButton('data-reset="yes"', 'Yes, start over', ' danger'), ' ask')
-      : setRow('New career', 'Wipe the career and begin again with $0 and the ATC. Story mode keeps its own save.', setButton('data-reset="ask"', 'Start over…')));
+    setGroup('Story', storyResetRow());
+}
+function storyResetRow() {
+  const kept = 'Settings, favorites, Test Track setups and driving lessons are kept.';
+  if (saveRead(S3_KEY) === null) return setRow('Reset story', 'There is no story to reset yet.', setButton('data-reset="ask" disabled', 'Reset story…'), ' off');
+  // (without dev mode, what the story unlocked for the Test Track is in the story's save and goes with it)
+  return SET_RESET
+    ? setRow('Reset the story?', `Your story money, cars, garages, race results and progress will be lost for good.${DEV ? '' : ' Test Track cars and parts the story unlocked will lock again.'} ${kept}`,
+      setButton('data-reset="no"', 'Cancel') + setButton('data-reset="yes"', 'Yes, reset story', ' danger'), ' ask')
+    : setRow('Reset story', `Start the story over from the beginning. ${kept}`, setButton('data-reset="ask"', 'Reset story…'));
+}
+// Wipe the story's save (and only that) and go to the title, which then offers a new story. Leaving for the title comes
+// first: it saves a story that is being played and lets go of it, so nothing is left to write the old one back
+function resetStory() {
+  closeSettings();
+  if (TC.menu) tcMenu(false);   // (the phone's menu, if Settings was opened from it)
+  if (GW.on) gwExit('none');
+  showTitle();
+  SM3.race = null; EVT = null;   // (a story race that was under way)
+  saveDrop(S3_KEY);
+  homeRender();
 }
 function renderSettings() {
   // The rows are written afresh, so the button that had the keyboard's focus gets it back
-  const was = document.activeElement, at = was && was.closest('#settings') && ['set', 'bind', 'save', 'reset', 'tab'].find(k => was.dataset[k]);
+  const was = document.activeElement, at = was && was.closest('#settings') && ['set', 'bind', 'save', 'reset', 'tab', 'padbind', 'pad'].find(k => was.dataset[k]);
   const sel = at && `[data-${at}="${was.dataset[at]}"]`, T = SET_TABS.find(x => x.id === SET_TAB);
   $('setNav').innerHTML = SET_TABS.map(x => `<button type="button" data-tab="${x.id}" aria-pressed="${x === T}"${x === T ? ' class="on"' : ''}>${x.name}</button>`).join('');
   $('setRows').innerHTML = T.id === 'data' ? dataGroups() : T.groups.map(([name, rows, reset]) =>
-    setGroup(name, rows ? rows.map(settingRow).join('') : bindGroups(), reset ? setButton(`data-bind="reset-${reset}"`, 'Reset') : '')).join('') +
+    setGroup(name, typeof rows === 'function' ? rows() : rows ? rows.map(settingRow).join('') : bindGroups(), reset ? setButton(`data-bind="reset-${reset}"`, 'Reset') : '')).join('') +
     (T.id === 'radio' ? radioGroups() : '');
   if (sel) { const b = $('settings').querySelector(sel); if (b) b.focus({preventScroll: true}); }
 }
@@ -208,9 +234,9 @@ const gfxLabel = () => { $('gfxBtn').textContent = 'Graphics: ' + (LOWG() ? 'Low
 $('gfxBtn').addEventListener('click', () => { setGraphics(LOWG() ? 'full' : 'low'); if (!$('settings').hidden) renderSettings(); });
 gfxLabel();
 function openSettings() { renderSettings(); $('settings').hidden = false; $('setRows').scrollTop = 0; }
-function closeSettings() { $('settings').hidden = true; SET_RESET = false; SET_CAPTURE = null; SET_IMPORT = null; refreshKeyTexts(); }
+function closeSettings() { $('settings').hidden = true; SET_RESET = false; SET_CAPTURE = null; SET_IMPORT = null; PAD.cap = null; refreshKeyTexts(); if (!$('title').hidden) homeRender(); }
 // Labels and card texts already on the page that name keys, brought up to date with the controls
-function refreshKeyTexts() {
+function refreshKeyTexts(light) {
   document.querySelectorAll('.k-fs').forEach(x => { x.textContent = keyLabel('fs'); });
   document.querySelectorAll('.k-x').forEach(x => { x.textContent = keyLabel('x'); });
   if (touchOn()) $('fsBtn').textContent = 'Full screen';
@@ -218,7 +244,7 @@ function refreshKeyTexts() {
   for (const [id, car] of Object.entries(CARS)) { const ul = $('spec-' + id); if (ul) ul.innerHTML = car.specs.map(s => `<li>${kt(s)}</li>`).join(''); }
   document.querySelectorAll('#garage .car-card').forEach(card => { const b = card.querySelector('.car-blurb'), C = CARS[(card.querySelector('[data-car]') || {}).dataset?.car]; if (b && C && C.blurb) b.textContent = kt(C.blurb); });
   // (the mods panels only while the garage is up: showGarage builds them every time it opens, so at load they wait)
-  if (typeof buildModLists === 'function' && !$('garage').hidden) buildModLists();
+  if (!light && typeof buildModLists === 'function' && !$('garage').hidden) buildModLists();   // (light: only which controls are in use has changed)
 }
 $('setBtn').addEventListener('click', openSettings);
 // "Download the game" on the title screen, wherever the game is on a website: the whole game as one HTML file.
@@ -269,14 +295,20 @@ $('settings').addEventListener('click', e => {
   }
   const bd = e.target.closest('[data-bind]');
   if (bd) {
-    const id = bd.dataset.bind;
+    const id = bd.dataset.bind; if (id === 'reset-pad') return;   // (the controller's own: 298)
     if (id === 'reset-keys') { SETTINGS.binds = {}; KEYMAP = null; saveSettings(); SET_CAPTURE = null; }
     else if (id === 'reset-speeds') { for (const k of ['thrRate', 'brakeRate', 'clutchRate', 'steerRate']) SETTINGS[k] = 100; saveSettings(); }
     else SET_CAPTURE = SET_CAPTURE === id ? null : id;
     renderSettings(); return;
   }
   const r = e.target.closest('[data-reset]');
-  if (r) { const v = r.dataset.reset; SET_RESET = v === 'ask'; if (v === 'yes') { closeSettings(); newCareer(); } else renderSettings(); return; }
+  if (r) {
+    const v = r.dataset.reset; SET_RESET = v === 'ask';
+    if (v === 'yes') return resetStory();
+    renderSettings();
+    $('settings').querySelector(`[data-reset="${SET_RESET ? 'no' : 'ask'}"]`).focus({preventScroll: true});   // (keys and controllers: on to Cancel, and back)
+    return;
+  }
   const b = e.target.closest('[data-set]'); if (b) { const [k, v] = b.dataset.set.split(':'); applySetting(k, v); }
 });
 $('settings').addEventListener('input', e => {
@@ -348,7 +380,10 @@ addEventListener('keydown', e => {
       break;
     // H: the Tesla's hop; on Greta it switches her regen mode (the rear motor braking hard to charge) on or off
     case 'KeyH': if (e.repeat) break; if (CFG.partTime) transferKey(); else if (CFG.lowRange) lowRangeKey(); else if (CFG.horse && CFG.horse.biped) { /* Boom: held, it curls him into a ball (horseStride) */ } else if (CFG.rearAssist) { S.regenMode = !S.regenMode; log(S.regenMode ? 'Regen mode: the rear motor slows the car and charges the battery. Any throttle ends it.' : 'Regen mode off.', 'ok'); } else hop(); break;
-    case 'KeyL': if (!e.repeat) lightsKey(); break;
+    case 'KeyL': if (!e.repeat) { lightsKey(); lightsHold(true); } break;
+    case 'KeyZ': hornKey(true); break;     // the horn, for as long as it is held (376)
+    case 'KeyY': flashKey(); break;
+    case 'KeyU': chatKey(); break;         // quick chat, online (381)
     case 'KeyB': if (!e.repeat) radioKeyDown(); break;   // the radio (375): a tap tunes on, a hold switches it off   // headlights on and off (the Celica's pop-ups)
     case 'KeyV': if (S.tip) { S.tipCam = !S.tipCam; break; } VHOLD = {t0: performance.now(), on: false}; break;   // (a tap switches, a hold turns the trackside camera on or off: see vHoldStep)
     case 'KeyG': if (!e.repeat) { SETTINGS.line = SETTINGS.line === 'off' ? 'on' : 'off'; saveSettings(); log(SETTINGS.line === 'off' ? 'Racing line off.' : hasRacingLine() ? 'Racing line on: green flat out, yellow lift, red brake.' : 'Racing line on (not on this map).'); } break;
@@ -360,6 +395,8 @@ addEventListener('keyup', e => {
   const code = keyMap(e.code);
   KEYS[code] = false;
   if (code === 'KeyB') radioKeyUp();
+  if (code === 'KeyZ') hornKey(false);
+  if (code === 'KeyL') lightsHold(false);
   if (code === 'Space' && S.handPull) { S.hand = false; S.handPull = false; }   // a handbrake turn ends when its key comes up
   // A quick tap of K or J that started while the lock was on releases it
   if (code === 'KeyK' || code === 'KeyJ') {
@@ -368,7 +405,7 @@ addEventListener('keyup', e => {
     HOLD_WAS[k] = false;
   }
 });
-addEventListener('blur', () => { for (const k in KEYS) KEYS[k] = false; });
+addEventListener('blur', () => { for (const k in KEYS) KEYS[k] = false; hornKey(false); });
 $('gate').addEventListener('click', e => { if (e.target.dataset.g !== undefined) { initAudio(); shift(Number(e.target.dataset.g)); } });
 
 // Paused: by the pause screen (292), a question on it, or the phone's menu (295)

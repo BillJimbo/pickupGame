@@ -30,13 +30,17 @@ const SWAY = {u: 0, v: 0, z: 0};
 const TOUCH_DEV = matchMedia('(pointer: coarse)').matches === true || (navigator.maxTouchPoints > 0 && /Android|iPhone|iPad|Mobi/.test(navigator.userAgent));
 // What the on-screen controls (295-touch-controls.js) are asking for: steering -1 to 1, the pedals 0 to 1
 const TOUCH = {st: 0, thr: 0, brk: 0, clu: 0};
-const SETTINGS = Object.assign({units: 'mph', cockpit: '3d', quality: 'full', sway: true, terrain: 'normal', renderer: 'gl', volume: 80, music: true, view: 'cockpit', tips: true, pixel: 'off', models: 'retro', engineSound: 'modeled', line: 'on', radioVol: 50, radioSt: -1, radioDj: 'on', gears: 'manual', touch: 'auto', touchSteer: 'slide'}, TOUCH_DEV ? {gfx: 'low', view: 'chase', gears: 'clutch'} : {},
+// A game controller (296-controller.js), up here because hints ask whether one is in use (PAD.live) from the start
+const PAD = {live: false, kind: 'xbox', key: '', id: '', gp: null, seen: {}, held: new Map(), walk: [0, 0], mode: '', root: null, rootId: '', cur: null, sign: '', signs: {}, rect: null, dir: '', reps: 0, repT: 0,
+  look: 0, t: 0, bump: 0, grinds: 0, buzzT: 0, gate: 0, gateG: null, cap: null, wiz: null, woke: false, ana: false, sending: false, clicking: false, blocked: false};
+const PAD_DEFAULTS = {padShift: 'bumpers', padSteer: 'eased', padSens: 100, padDead: 12, padLook: 100, padInvert: 'off', padRumble: 'on'};
+const SETTINGS = Object.assign({}, PAD_DEFAULTS, {units: 'mph', cockpit: '3d', quality: 'full', sway: true, terrain: 'normal', renderer: 'gl', volume: 80, music: true, view: 'cockpit', tips: true, pixel: 'off', models: 'retro', engineSound: 'modeled', line: 'on', radioVol: 50, radioSt: -1, radioDj: 'on', gears: 'manual', touch: 'auto', touchSteer: 'slide', police: 'on', wayLine: 'on', skids: 'on', onlineSig: 'on'}, TOUCH_DEV ? {gfx: 'low', view: 'chase', gears: 'clutch'} : {},
   (() => { try { return JSON.parse(localStorage.getItem('pt-settings')) || {}; } catch (e) { return {}; } })());
 // Are the on-screen controls (295) in use? (Up here: the very first resize asks)
 const touchOn = () => SETTINGS.touch === 'on' || (SETTINGS.touch !== 'off' && TOUCH_DEV);
 // The career save, and the owned car being driven if any (declared up here: the very first state reads it)
 let CAREER = null, CAREER_CAR = null;   // CAREER_CAR: the owned car being driven, if any
-function saveSettings() { try { localStorage.setItem('pt-settings', JSON.stringify(SETTINGS)); } catch (e) {} }
+function saveSettings() { saveWrite('pt-settings', JSON.stringify(SETTINGS)); }   // (012-save-guard.js)
 
 // Truck tuning. Peak torque and clutch travel are set to be unforgiving on purpose.
 // Car data. Celica figures are approximate, from the 5S-FE GT-S specification.

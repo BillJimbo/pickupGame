@@ -26,7 +26,7 @@ function tcBuild() {
     <div id="tcL"><div class="tc-row">${btn('ebrake', 'E-BRAKE', 'tcHand')}${btn('x', 'BOOST', 'tcX')}${btn('h', 'SPECIAL', 'tcH')}${ped('tcClu', 'CLUTCH')}</div>
       <div id="tcSteer"><b>◀</b><b>▶</b><i id="tcKnob"></i></div>
       <div class="tc-row" id="tcLR">${btn('left', '◀', '', 'big')}${btn('right', '▶', '', 'big')}</div></div>
-    <div id="tcMid"><button type="button" class="tc-b go" id="tcStart">START</button>${btn('enter', 'USE', 'tcEnter', 'go')}<div id="tcHud"><b id="tcSpd"></b><u><i id="tcRev"></i></u></div></div>
+    <div id="tcMid"><button type="button" class="tc-b go" id="tcStart">START</button>${btn('enter', 'USE', 'tcEnter', 'go')}<div class="tc-row" id="tcSig">${btn('horn', 'HORN', 'tcHorn')}${btn('chat', 'CHAT', 'tcChat')}</div><div id="tcHud"><b id="tcSpd"></b><u><i id="tcRev"></i></u></div></div>
     <div id="tcR"><div id="tcGears">${btn('up', '▲', '', 'gear')}<b id="tcGear">N</b>${btn('down', '▼', '', 'gear')}</div>${ped('tcBrk', 'BRAKE')}${ped('tcThr', 'GAS')}</div>
     <div id="tcStick"><i id="tcStickK"></i></div><div id="tcActs"></div>
     <div id="tcMenu" class="panel" hidden></div>
@@ -79,8 +79,8 @@ function tcMenu(open) {
   tcRelease(); TC.menu = open; PAUSED = open; $('tcMenu').hidden = !open;
   if (!open) return;
   const story = SM3.on && EVT === null, run = RACE !== null || EVT !== null, fs = document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen;
-  const items = [['close', 'Keep driving'], ...(WK.on ? [] : [['view', 'Camera'], ...(CFG.horse || CFG.noLights ? [] : [['lights', S.lightsOn ? 'Lights off' : 'Lights on']]), ['radio', 'Radio: next station'], ['line', SETTINGS.line === 'off' ? 'Racing line on' : 'Racing line off'], ['photo', 'Photo mode']]),
-    ...(MAP_KIND === 'world' ? [['map', 'World map']] : []), ...(fs || FS_BLOCKED ? [['fs', document.fullscreenElement ? 'Leave full screen' : 'Full screen']] : []), ['settings', 'Settings'],
+  const items = [['close', 'Keep driving'], ...(WK.on ? [] : [['view', 'Camera'], ...(CFG.horse || CFG.noLights ? [] : [['lights', S.lightsOn ? 'Lights off' : 'Lights on']]), ...(CFG.horse || CFG.noLights ? [] : [['flash', 'Flash the headlights']]), ['radio', 'Radio: next station'], ['line', SETTINGS.line === 'off' ? 'Racing line on' : 'Racing line off'], ...(ogOn() ? [] : [['photo', 'Photo mode']])]),
+    ...(ogLive() ? [['ogre', OG.g === 'tag' ? 'Back to the start (+10 s)' : ogIsCop(ogMine()) ? 'Back to the start' : 'Give up, to the start']] : []),    ...(MAP_KIND === 'world' ? [['map', 'World map']] : []), ...(fs || FS_BLOCKED ? [['fs', document.fullscreenElement ? 'Leave full screen' : 'Full screen']] : []), ['settings', 'Settings'],
     ['back', story ? 'Back to your unit' : run ? 'Quit the race' : LESSON !== null ? 'Back to the lessons' : CAREER_CAR ? 'Back to the career' : 'Back to the garage'], ['title', 'Title screen']];
   $('tcMenu').innerHTML = items.map(([k, n]) => `<button type="button" data-m="${k}">${n}</button>`).join('');
 }
@@ -90,6 +90,7 @@ function tcPick(k) {
   if (k === 'back') { if (S.finished) leaveDrive('races'); else pausePick('back'); }
   else if (k === 'title') pausePick('title');
   else if (k === 'fs') toggleFullscreen();
+  else if (k === 'ogre') ogRespawn();
   else if (k === 'view') VIEW = VIEW === 'cinema' ? CINE_PREV : VIEW === 'chase' ? 'cockpit' : VIEW === 'cockpit' ? 'bumper' : 'chase', camS = null;
   else if (k !== 'close') tcTap(k);
 }
@@ -104,6 +105,7 @@ function touchApply() {
 }
 // What the controls should be showing now
 function tcMode() {
+  if (PAD.live) return 'off';   // (a controller in use: the buttons on the screen wait for a finger)
   if (INTRO) return 'intro';
   if (MAP_KIND === 'world' && WORLD && WORLD.big && !GW.on) return 'off';   // (the big map: a tap closes it)
   if (!$('settings').hidden || !$('overlay').hidden || !$('pause').hidden || !$('s3pc').hidden || !$('career').hidden) return 'off';
@@ -144,6 +146,7 @@ function tcFrame() {
   const h = CFG.partTime ? (!S.fwd ? '2H' : S.low ? '4L' : '4H') : CFG.lowRange ? (S.low ? 'LOW' : 'HIGH') : CFG.horse && CFG.horse.biped ? 'BALL' : CFG.rearAssist ? 'REGEN' : CFG.thrusters ? 'HOP' : null;
   show('tcH', !!h); if (h) say('tcH', h);
   $('tcHand').classList.toggle('on', !!S.hand);
+  show('tcChat', MP && netOn());
   // A clutch pedal only when it is yours to work (the driving school, or the aid turned off)
   show('tcClu', !footOn() && !CFG.auto && !CFG.electric && !CFG.autoClutch);
   say('tcGear', S.gear === 0 ? 'N' : S.gear === -1 ? 'R' : CFG.electric || CFG.cvt ? 'D' : CFG.auto ? 'D' + (S.agear || 1) : (boxOn() ? 'D' : '') + S.gear);
@@ -172,9 +175,9 @@ function tcActs(list) {
 // The corner maps' place: under the race panel on a computer; on a phone smaller, beside the panel, so the pedals stay clear
 function mapBox(most, share) {
   const chk = $('check');
-  if (!touchOn()) { const size = Math.min(most, VW * share); return {size, x0: VW - size - 12, y0: most === 200 || chk.hidden ? 12 : chk.offsetTop + chk.offsetHeight + 8}; }
+  if (!touchOn()) { const size = Math.min(most, VW * share); return {size, x0: VW - size - 12, y0: (most === 200 && !ogOn()) || chk.hidden ? 12 : chk.offsetTop + chk.offsetHeight + 8}; }
   const size = Math.min(most, VW * 0.3, VH * 0.29);
-  return {size, x0: (most === 200 || chk.hidden ? VW - 12 - TC.sr : chk.getBoundingClientRect().left - 8) - size, y0: 12};
+  return {size, x0: ((most === 200 && !ogOn()) || chk.hidden ? VW - 12 - TC.sr : chk.getBoundingClientRect().left - 8) - size, y0: 12};
 }
 // A finger on the picture looks around, as the mouse does (and never captures a pointer)
 cv.addEventListener('touchstart', e => { if (touchOn()) e.preventDefault(); }, {passive: false});

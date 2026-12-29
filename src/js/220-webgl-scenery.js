@@ -419,6 +419,7 @@ function glsRender(items, dt) {
   const CELG_CAM = {c, s, cx: VW / 2, cy: HOR, w: VW, h: VH, roll: VIEW_ROLL};
   const slice = (near, far) => {
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    if (SKID.pend) skidOverlay();   // (the first slice: the skid marks lie on the ground, 363)
     if (GSH.pend) { shadowOverlay(); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); }   // (the first slice: the ground's shadows go down first)
     gl.uniform2f(L.slice, near, far);
     gl.depthMask(true);
@@ -452,12 +453,12 @@ function glsRender(items, dt) {
   for (let i = 0; i < n; i++) {
     const d = items[i].d;
     if (between(d, lastD) >= thresh && between(d, far) > 0) { slice(d, far); far = d; }
-    if (GSH.pend) shadowGroundOnly();   // (no slice came first: the ground's shadows on their own, before anything stands on them)
+    if (GSH.pend || SKID.pend) shadowGroundOnly();   // (no slice came first: the ground's shadows on their own, before anything stands on them)
     items[i].fn();
     lastD = d;
   }
   if ((nd && between(0, far) > 0) || (!n && (GLC.nG || GLC.nT))) slice(0, far);
-  if (GSH.pend) shadowGroundOnly();   // (with nothing left in 2D, the whole world in one go)
+  if (GSH.pend || SKID.pend) shadowGroundOnly();   // (with nothing left in 2D, the whole world in one go)
   gl.disableVertexAttribArray(L.pos); gl.disableVertexAttribArray(L.col); gl.disableVertexAttribArray(L.c);
   gl.disable(gl.BLEND);
 }
@@ -465,6 +466,7 @@ function glsRender(items, dt) {
 function shadowGroundOnly() {
   const gl = GLT.gl;
   gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+  if (SKID.pend) skidOverlay();   // (your skid marks, under the shadows: 363)
   shadowOverlay();
   glBlit();
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -653,7 +655,8 @@ function draw(dt) {
     if (CFG.trikeTips && S.sb && S.sb.tilt) roll -= S.sb.tilt;   // (leaning with the three-wheeler)
   }
   S.camRoll = (S.camRoll || 0) + (roll - (S.camRoll || 0)) * Math.min(1, dt * 8);
-  const rolled = Math.abs(S.camRoll) > 0.003 && (VIEW === 'cockpit' || VIEW === 'bumper') && !SHOWCASE;
+  if (STUDIO && STUDIO.kind === 'photo') S.camRoll = STUDIO.cam.roll;   // (photo mode's tilt)
+  const rolled = Math.abs(S.camRoll) > 0.003 && (VIEW === 'cockpit' || VIEW === 'bumper' || (STUDIO && STUDIO.kind === 'photo')) && !SHOWCASE;
   VIEW_PAD = rolled ? rollPad(S.camRoll) : 0; VIEW_ROLL = rolled ? S.camRoll : 0;
   if (rolled) { ctx.save(); ctx.translate(VW / 2, HOR); ctx.rotate(S.camRoll); ctx.translate(-VW / 2, -HOR); }
   drawSky();
@@ -669,10 +672,12 @@ function draw(dt) {
   if (!SHOWCASE && EVT !== null) drawEventMarks();
   if (MAP_KIND === 'suburb') drawSuburbMarks();
   if (MAP_KIND === 'willow') drawWillowMarks();
-  if (MAP_KIND === 'world') worldEach(380, R => { if (R.kind === 'plot') drawPlotMarks(); if (R.kind === 'willow') drawWillowMarks(); if (R.kind === 'suburb') drawSuburbMarks(); if (R.kind === 'lot') drawLotMarks(); if (R.kind === 'drift') drawDriftMarks(); if (R.kind === 'night') drawNightGround(); }); if (MAP_KIND === 'world') s3PizzaMarks();   // the story's Gino's boxes (409-pizza.js)   // the open world: each nearby region's own
+  if (MAP_KIND === 'world') worldEach(380, R => { if (R.kind === 'plot') drawPlotMarks(); if (R.kind === 'willow') drawWillowMarks(); if (R.kind === 'suburb') drawSuburbMarks(); if (R.kind === 'lot') drawLotMarks(); if (R.kind === 'drift') drawDriftMarks(); if (R.kind === 'night') drawNightGround(); }); if (MAP_KIND === 'world') s3PizzaMarks(); s3GarPaint();   // the story's Gino's boxes (409-pizza.js)   // the open world: each nearby region's own
   if (isNightMap()) drawNightGround();
   drawHeadBeams();   // headlight beams lighting the ground
-  if (!SHOWCASE && racingLineOn()) { if (MAP_KIND === 'world') withRegion(worldLineRegion(), drawRacingLine); else drawRacingLine(); }   // the GT-style driving line (in the open world, the track you are on)
+  const onWay = !SHOWCASE && drawWayLine();   // the route to your waypoint, painted on the road (362)
+  if (!SHOWCASE && !onWay && racingLineOn()) { if (MAP_KIND === 'world') withRegion(worldLineRegion(), drawRacingLine); else drawRacingLine(); }   // the GT-style driving line (in the open world, the track you are on)
+  if (!SHOWCASE) skidDraw();   // your skid marks (363)
   // Standing objects, far to near
   const items = [];
   const dist = (x, y) => Math.hypot(x - CAMX, y - CAMY);
@@ -689,8 +694,7 @@ function draw(dt) {
   if (MAP_KIND === 'world') worldItems(items, dist, glS);
   if (SHOWCASE) {
     const p = SHOW_POSE();
-    glcItem(items, dist(p.pickup.x, p.pickup.y), p.pickup.x, p.pickup.y, () => drawPosed(() => drawModelOf('pickup'), p.pickup.x, p.pickup.y, p.pickup.h));   // (drawModelOf, so Car models: Realistic gives it its smooth body)
-    glcItem(items, dist(p.celica.x, p.celica.y), p.celica.x, p.celica.y, () => drawPosed(drawCelicaModel, p.celica.x, p.celica.y, p.celica.h));
+    glcItem(items, dist(p.x, p.y), p.x, p.y, () => { WEAR_CAR = SHOW.car.own; drawOther(SHOW.car.b, p.x, p.y, p.h, SHOW.car.paint, SHOW.car.opt); WEAR_CAR = null; });   // (your story car with its own wear and dents)
   } else if (VIEW !== 'cockpit' && VIEW !== 'bumper') { if (GLC.on) glcItem(items, dist(S.x, S.y), S.x, S.y, drawPlayerCar); else items.push({d: 9, fn: drawPlayerCar}); }
   // The semi's trailer, on its kingpin over the fifth wheel, pointing back along S.trlH (sorted by the middle of its box)
   if (S.trailerKg && S.trl && S.trlH !== undefined) {
@@ -702,6 +706,7 @@ function draw(dt) {
   if (!SHOWCASE && EVT !== null) addEventItems(items, dist);
   addDebrisItems(items, dist);   // what your car has shed (143)
   if (!SHOWCASE) addNetItems(items, dist);   // online: the other players' cars
+  if (STUDIO) studioItems(items, dist);   // photo mode's other cars, people and wheel smoke (409-studio-extras.js)
   if (!SHOWCASE) addExhaustItems(items, dist);
   if (MAP_KIND === 'suburb' && !glS) addSuburbItems(items, dist);
   if (MAP_KIND === 'willow') addWillowItems(items, dist, glS);
@@ -722,16 +727,18 @@ function draw(dt) {
     if (d < 200 && !hiddenByTerrain(cp.x, cp.y)) items.push({d, fn: () => drawCar(car)});
   }
   for (const i of CFG.lights) if (!hiddenByTerrain(ROUTE[i][0], ROUTE[i][1])) items.push({d: dist(ROUTE[i][0], ROUTE[i][1]), fn: () => drawLight(i)});
+  addBirdItems(items, dt);   // birds in the fields and overhead (366)
   // On WebGL the particles are recorded before the world goes in, so scenery and cars hide what is behind them
   if (glS) { GLC.rec = true; drawBooms(); drawTyreSmoke(); drawDust(); GLC.rec = false; if (isTrailMap()) trailRipples(); if (MAP_KIND === 'world') worldEach(300, R => { if (R.kind === 'trail') trailRipples(); }); }
+  // Rain or snow falls over the finished picture; the autumn leaves, on a dry day, go in with the world (after the dust, so over it)
+  const wet = S.rain && !SHOWCASE && !(isNightMap() && nightCover(CAMX, CAMY) === 2);
+  if (!wet && isFallMap() && !SHOWCASE) addLeafItems(items, dt);
   items.sort((a, b) => b.d - a.d);
   if (glS) glsRender(items, dt); else for (const it of items) it.fn();
   if (!glS) { drawBooms(); drawTyreSmoke(); }
   // Dust, then a lens vignette
   if (!glS) drawDust();
-  if (S.rain && !SHOWCASE && !(isNightMap() && nightCover(CAMX, CAMY) === 2)) drawRain(dt);
-  else if (isFallMap() && !SHOWCASE) drawLeaves(dt);   // autumn leaves drifting down
-  drawBirds(dt);   // birds in the fields and overhead
+  if (wet) drawRain(dt);
   drawTodGrade();   // time of day: the colored light over everything in the world
   drawNetTags();    // online: names over the other players' cars
   if (rolled) { ctx.restore(); VIEW_PAD = 0; VIEW_ROLL = 0; }   // the cab, gauges and overlays are not rolled

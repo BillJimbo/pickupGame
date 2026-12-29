@@ -1,0 +1,42 @@
+/* The world map (361-map-and-travel.js): the map, and a panel beside it (under it on a phone held upright) */
+#wmap{position:fixed;inset:0;z-index:24;background:#0e1112;display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:minmax(0,1fr) auto;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#wmap[hidden]{display:none}
+.wm-map{position:relative;overflow:hidden;min-width:0;min-height:0}
+#wmap canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none;image-rendering:auto}
+#wmap button{font:inherit;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:3px;padding:7px 10px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#wmap button:hover:not(:disabled){border-color:var(--accent)}
+#wmap button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#wmap button:disabled{opacity:.45;cursor:default}
+#wmap button.go{background:var(--accent);border-color:var(--accent);color:#1a140c;font-weight:600}
+.wm-zoom{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:6px}
+#wmap .wm-zoom button{width:40px;height:40px;padding:0;font-size:20px;line-height:1;background:var(--panel)}
+.wm-side{display:flex;flex-direction:column;gap:10px;min-height:0;padding:12px;border-left:1px solid var(--line);background:#16130f;box-sizing:border-box}
+.wm-head{display:flex;justify-content:space-between;align-items:center}
+.wm-head b{font:700 24px/1 "Barlow Condensed",Impact,sans-serif}
+.wm-chips{display:flex;flex-wrap:wrap;gap:6px}
+#wmap .wm-chips button{padding:5px 10px;border-radius:14px;color:var(--dim)}
+#wmap .wm-chips button.on{border-color:var(--accent);color:var(--accent)}
+.wm-card{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 0}
+.wm-card h3{margin:0 0 4px;font:700 20px/1.1 "Barlow Condensed",Impact,sans-serif}
+.wm-card p{margin:0 0 6px}
+.wm-card .why{color:var(--accent)}
+.wm-acts,.wm-way{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.wm-way{justify-content:space-between;align-items:center;margin-bottom:0}
+.wm-way span{flex:1;min-width:0}
+.wm-list{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:2px;overscroll-behavior:contain}
+#wmap .wm-list button{display:grid;grid-template-columns:10px 1fr auto;gap:8px;align-items:center;text-align:left;border-color:transparent;padding:6px;flex:none}
+#wmap .wm-list button.on{border-color:var(--accent)}
+.wm-list i{width:10px;height:10px;border-radius:50%}
+.wm-list small{color:var(--dim)}
+.wm-help{grid-column:1/-1;margin:0;padding:6px 12px;color:var(--dim);font-size:11.5px;border-top:1px solid var(--line)}
+.wm-help:empty{display:none}
+body.touch #wmap button{min-height:44px}
+body.touch #wmap .wm-zoom button{width:46px;height:46px}
+@media (max-width:900px){#wmap{grid-template-columns:minmax(0,1fr) 250px}}
+@media (max-width:640px) and (orientation:portrait){
+  #wmap{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,46%)}
+  .wm-side{border-left:0;border-top:1px solid var(--line);overflow-y:auto}
+  .wm-list{flex:none;overflow:visible}
+}
+/* A phone on its side: the whole panel scrolls, so the list is never squeezed to nothing */
+@media (max-height:480px){.wm-side{overflow-y:auto;gap:8px;padding:8px 10px}.wm-list{flex:none;overflow:visible}}
