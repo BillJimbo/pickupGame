@@ -150,6 +150,11 @@ function applyCarDefaults(id, eng) {
   CFG.bodyRoll = bodyRollOf(C);   // how far the body leans in corners (every car now; Bill's truck has its own)
   CFG.redZone = C.redline;   // the tach's red zone: the factory redline, whatever the tune does to the limiter
   if (C !== CARS[id]) CFG.power = `${C.hp} hp`;
+  // The power the radiator was sized for (heatWork): the stock engine's. A swap brings its own radiator, squeezed a little if it
+  // is much stronger than the car was built for; a big rig's is sized to pull its load up a grade, and an air-cooled engine's own fan
+  // keeps blowing over it however slowly the car climbs.
+  const hpE = parseFloat(C.hp) || 100;
+  CFG.heatHp = hpE * ((parseFloat(CARS[id].hp) || hpE) / hpE) ** 0.3 * (C.semi ? 1.4 : C.aircooled ? 1.15 : 1);
   CFG.ratios = Object.assign({}, C.ratios);   // a copy, so transmission tuning never changes the car's own figures
   CFG.tractionMul = C.tractionMul || 1;
   CFG.curve = C.curve || null;   // only some engines have a table; never carry one over
