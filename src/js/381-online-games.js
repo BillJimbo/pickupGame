@@ -354,7 +354,7 @@ function ogLeave() {
   OGME.in = false; OGME.buf = []; ogHide();
   if (netOn() && OG && OG.ph !== 'over') ogTell('out');
 }
-function ogHide() { for (const id of ['ogBar', 'ogBig']) if ($(id)) $(id).hidden = true; $('check').hidden = true; CHAT.open = false; chatShow(); }
+function ogHide() { for (const id of ['ogBar', 'ogBig']) if ($(id)) $(id).hidden = true; document.body.classList.remove('og-on'); $('check').hidden = true; CHAT.open = false; chatShow(); }
 // The round is gone (the host closed the room, or the connection did): say so, and let everyone out
 function ogStop(why) {
   const mine = OGME.in; OG = null; HG = null; OGME.in = false; OGME.buf = [];
@@ -469,9 +469,9 @@ function ogHud(me) {
   let bar = $('ogBar');
   if (!bar) { bar = document.createElement('div'); bar.id = 'ogBar'; bar.innerHTML = '<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0-10L8 8L0 3.5L-8 8Z"/></svg><div><b></b><span></span></div><i><u></u></i>'; document.body.appendChild(bar); }
   const O = OG, T = ogNow(), show = O.ph === 'play' && $('overlay').hidden && !PAUSED && !STUDIO && $('garage').hidden;
-  bar.hidden = !show;
+  bar.hidden = !show; document.body.classList.toggle('og-on', show);
   $('check').hidden = O.ph === 'over' || !$('garage').hidden || !!STUDIO;
-  if (!me) { bar.hidden = true; return; }
+  if (!me) { bar.hidden = true; document.body.classList.remove('og-on'); return; }
   const row = (p, mark, right) => `<li class="${p.id === NET.me ? 'now' : ''}"><span class="m">${mark}</span><span class="og-n">${netEsc(p.id === NET.me ? 'You' : p.name)}${p.f & 1 ? ' (away)' : ''}</span><span class="og-r">${right}</span></li>`;
   const left = O.ph === 'play' ? ogClock(O.t1 - Math.max(T, O.t0)) : O.ph === 'swap' ? `starts in ${ogClock(O.t1 + OG_LEAD - T)}` : '';
   $('checkT').textContent = `${O.g === 'tag' ? 'Tag' : `Cops, ${O.half ? 'second' : 'first'} half`} · ${left}`;
