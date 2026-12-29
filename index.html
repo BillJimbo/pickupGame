@@ -439,6 +439,7 @@ body.mp #modePick{display:none}
 .set-btn{margin:0;padding:6px 12px;background:transparent;color:inherit;border:1px solid var(--line);font-size:12px}
 .set-btn:hover,.set-btn.on{border-color:var(--accent);color:var(--accent)}
 .set-btn.danger{background:#b8231f;border-color:#b8231f;color:#fff}
+.set-btn:disabled,.set-btn:disabled:hover{color:var(--dim);border-color:var(--line);opacity:.5;cursor:not-allowed}
 .set-ctl .set-btn{flex:1}
 .set-note{margin:4px 0 0}
 #setRows section>.lbl{margin:16px 0 4px}
@@ -27283,7 +27284,7 @@ function addFanItems(items, dist, dt) {
   }
 }
 // Autumn: a warm low-sun sky (SKY_KINDS.autumn), a forest floor carpeted in fallen leaves, and leaves drifting
-// down past the car (screen-space, like the snow, swirling outward with speed)
+// down past the car (LEAVES)
 const isForestMap = () => MAP_KIND === 'forest' || MAP_KIND === 'forestR';
 const isFallMap = () => isForestMap() || isNotchMap();   // autumn woods: the forest stage and Old Notch Road (sky, leafy floor, falling leaves)
 const LEAF_FLOOR = [[122, 78, 38], [146, 102, 44], [96, 70, 42], [104, 98, 52], [160, 86, 36]];
@@ -27295,8 +27296,10 @@ function forestFloor(wx, wy) {   // a speckled carpet of fallen leaves
 // drifting down on a light breeze with a flutter and a tumble, then lying on the ground a moment before it is gone. They
 // are scattered round the camera, mostly ahead, and a leaf left behind (or too far off) comes back somewhere ahead, so
 // you drive through them and they stream past and shrink away instead of sliding with the view. A car going by throws
-// the ones near it up and along in its wake.
+// the ones near it up and along in its wake. They are put among the frame's standing objects before the world is drawn
+// (addLeafItems), as the birds are, so trees, people and cars in front hide them.
 const LEAVES = [], LEAF_WIND = [0.7, 0.35];   // the breeze, m/s
+const LEAF_LIFT = 0.05;   // on the graphics chip, how far over the ground a lying leaf is drawn, m
 function leafSpawn(f, fresh) {
   const c = Math.cos(CAMYAW), s = Math.sin(CAMYAW);
   const fwd = fresh ? 1.5 + Math.random() ** 1.6 * 45 : 20 + Math.random() * 30, side = (Math.random() - 0.5) * (8 + fwd * 1.2);   // (more of them near)
@@ -27304,7 +27307,8 @@ function leafSpawn(f, fresh) {
   f.z = elev(f.x, f.y) + (fresh ? Math.random() * 10 : 3 + Math.random() * 8);
   f.vx = LEAF_WIND[0]; f.vy = LEAF_WIND[1]; f.vz = 0; f.lie = 0;
 }
-function drawLeaves(dt) {
+// Once a frame: move the leaves, then hand over the ones in sight
+function addLeafItems(items, dt) {
   const nLeaves = LOWG() ? 60 : 170, t = performance.now() / 1000;
   if (LEAVES.length > nLeaves) LEAVES.length = nLeaves;
   while (LEAVES.length < nLeaves) {
@@ -27339,18 +27343,69 @@ function drawLeaves(dt) {
     }
     const dx = f.x - CAMX, dy = f.y - CAMY, fwd = dx * c + dy * s, lat = dy * c - dx * s;
     if (fwd < -2 || fwd > 60 || Math.abs(lat) > 12 + fwd * 1.1) { leafSpawn(f, false); continue; }
-    if (fwd > 0.25) vis.push([fwd, f, lat]);
+    if (fwd > 0.6) vis.push([fwd, f, lat]);   // (the graphics chip cuts everything off at half a meter)
   }
-  // Nearest last, each a small tumbling oval
+  // Farthest first, each a small tumbling oval, gone by 0.6 m from the lens and by 60 m out
   vis.sort((a, b) => b[0] - a[0]);
+  const near = [1e9, 1e9, 1e9, 1e9];
   for (const [fwd, f, lat] of vis) {
     const x = VW / 2 + lat * F / fwd, y = HOR + (CAMZ - f.z) * F / fwd, r = Math.min(40, f.s * F / fwd);
-    if (r < 0.5 || x < -50 || x > VW + 50 || y < -50 || y > VH + 50) continue;
-    const a = f.lie ? f.ph : t * f.spin + f.ph;
-    ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.scale(1, f.lie ? 0.35 : Math.abs(Math.sin(a * 0.7)) * 0.7 + 0.3);
-    ctx.globalAlpha = clamp(fwd / 1.2, 0, 1) * clamp((60 - fwd) / 15, 0, 1);
-    ctx.fillStyle = f.col; ctx.beginPath(); ctx.ellipse(0, 0, r, r * 0.55, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    if (r < 0.5 || x < -50 - VIEW_PAD || x > VW + 50 + VIEW_PAD || y < -50 - VIEW_PAD || y > VH + 50 + VIEW_PAD) continue;
+    const a = f.lie ? f.ph : t * f.spin + f.ph, flat = f.lie ? 0.35 : Math.abs(Math.sin(a * 0.7)) * 0.7 + 0.3;
+    const al = clamp((fwd - 0.6) / 0.6, 0, 1) * clamp((60 - fwd) / 15, 0, 1), d = Math.hypot(f.x - CAMX, f.y - CAMY);
+    if (GLC.on) {
+      glcLeaf(f, fwd, r, a, r * 0.55 * flat, al);
+      const b = d < 6 ? 0 : d < 14 ? 1 : d < 28 ? 2 : 3; near[b] = Math.min(near[b], d);
+    } else if (fwd < 6 || !birdHidden(f.x, f.y, f.z + 0.1)) items.push({d, fn: () => paintLeaf(f, x, y, r, a, flat, al)});
   }
+  // Where the frame may be cut into slices goes by how many things stand between its 2D objects, so the leaves count
+  // only as four (the nearest in each stretch of distance): all of them would outvote the trees. The nearest of all is
+  // one of the four, so the last slice always comes and no leaf is missed.
+  if (GLC.on) for (const d of near) if (d < 1e9) GLC.ds.push(d);
+}
+// A leaf painted at (x, y) on the screen, r pixels from the middle to the tip (Classic)
+function paintLeaf(f, x, y, r, a, flat, al) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.scale(1, flat);
+  ctx.globalAlpha = al;
+  ctx.fillStyle = f.col; ctx.beginPath(); ctx.ellipse(0, 0, r, r * 0.55, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+}
+// The same leaf on the graphics chip: an oval facing the camera, r by w pixels (each way from its middle), in the list
+// drawn last (tested against the depth of everything solid). Near the ground, part of that oval would be below it and
+// cut off, so the leaf is slid along its own lines of sight, which changes its depth but not where it is on the screen:
+// a lying one is laid onto the ground, each corner by itself, and a falling one comes toward the camera as a whole
+// until its lowest corner is clear.
+const LEAF_PTS = new Float32Array(48), LEAF_PL = [0, 0, 0];
+// The flat piece of the drawn ground at (x, y), as height = a + b x + c y (the ground's mesh: 160's grid and its triangles,
+// which cut the corners elev goes round, by up to a foot on Old Notch Road)
+function leafGround(x, y) {
+  const st = GLT_T / GLT_G, i = Math.floor(x / st), j = Math.floor(y / st), u = x / st - i, v = y / st - j, P = LEAF_PL;
+  const zb = elev((i + 1) * st, j * st), zc = elev(i * st, (j + 1) * st), za = u + v < 1 ? elev(i * st, j * st) : elev((i + 1) * st, (j + 1) * st);
+  P[1] = (u + v < 1 ? zb - za : za - zc) / st; P[2] = (u + v < 1 ? zc - za : za - zb) / st; P[0] = zb - P[1] * (i + 1) * st - P[2] * j * st;
+}
+function glcLeaf(f, fwd, r, a, w, al) {
+  const n = r > 12 ? 16 : r > 4 ? 10 : 6, L = GLC.g, b = L.f, W = LEAF_PTS, P = LEAF_PL, q = glsCol(f.col), c = Math.cos(CAMYAW), s = Math.sin(CAMYAW), m = fwd / F, ca = Math.cos(a), sa = Math.sin(a);
+  if (GLC.nG > GLC_V - n * 3) return;
+  if (w < 0.5) { al *= w / 0.5; w = 0.5; }   // (edge on and far off: never thinner than a pixel, only fainter, or it would blink)
+  const col = (Math.round(al * 255) << 24 | q[2] << 16 | q[1] << 8 | q[0]) >>> 0;
+  leafGround(f.x, f.y);
+  // up: how far the camera is above that piece of ground, carried on flat (below it, the ground faces away and hides the leaf)
+  const up = CAMZ - P[0] - P[1] * CAMX - P[2] * CAMY;
+  let kMin = 1;
+  for (let i = 0; i < n; i++) {
+    const e = i / n * 6.2832, u = Math.cos(e) * r, v = Math.sin(e) * w, R = (u * ca - v * sa) * m, o = i * 3;   // (the screen's y runs down)
+    const x = f.x - s * R - CAMX, y = f.y + c * R - CAMY, z = f.z - (u * sa + v * ca) * m - CAMZ;
+    // k: how far along its line of sight, camera to corner, the corner meets the ground
+    const k = up > LEAF_LIFT ? clamp((up - LEAF_LIFT) / Math.max(0.01, P[1] * x + P[2] * y - z), 0.7, 1.25) : 1, kk = f.lie ? k : 1;
+    kMin = Math.min(kMin, k);
+    W[o] = x * kk; W[o + 1] = y * kk; W[o + 2] = z * kk;
+  }
+  const k = f.lie ? 1 : kMin, cx = f.x + GOX, cy = f.y + GOY;
+  const put = i => {
+    const o = GLC.nG * 7, e = i * 3;
+    b[o] = CAMX + W[e] * k + GOX; b[o + 1] = CAMY + W[e + 1] * k + GOY; b[o + 2] = CAMZ + W[e + 2] * k; L.u[o + 3] = col;
+    b[o + 4] = cx; b[o + 5] = cy; b[o + 6] = 399; GLC.nG++;
+  };
+  for (let i = 1; i < n - 1; i++) { put(0); put(i); put(i + 1); }
 }
 /* ---------- the airfield ---------- */
 // The airfield map as a real airfield, laid out round the course (which runs on its runway and taxiways): the main
@@ -34593,13 +34648,15 @@ function draw(dt) {
   addBirdItems(items, dt);   // birds in the fields and overhead (366)
   // On WebGL the particles are recorded before the world goes in, so scenery and cars hide what is behind them
   if (glS) { GLC.rec = true; drawBooms(); drawTyreSmoke(); drawDust(); GLC.rec = false; if (isTrailMap()) trailRipples(); if (MAP_KIND === 'world') worldEach(300, R => { if (R.kind === 'trail') trailRipples(); }); }
+  // Rain or snow falls over the finished picture; the autumn leaves, on a dry day, go in with the world (after the dust, so over it)
+  const wet = S.rain && !SHOWCASE && !(isNightMap() && nightCover(CAMX, CAMY) === 2);
+  if (!wet && isFallMap() && !SHOWCASE) addLeafItems(items, dt);
   items.sort((a, b) => b.d - a.d);
   if (glS) glsRender(items, dt); else for (const it of items) it.fn();
   if (!glS) { drawBooms(); drawTyreSmoke(); }
   // Dust, then a lens vignette
   if (!glS) drawDust();
-  if (S.rain && !SHOWCASE && !(isNightMap() && nightCover(CAMX, CAMY) === 2)) drawRain(dt);
-  else if (isFallMap() && !SHOWCASE) drawLeaves(dt);   // autumn leaves drifting down
+  if (wet) drawRain(dt);
   drawTodGrade();   // time of day: the colored light over everything in the world
   drawNetTags();    // online: names over the other players' cars
   if (rolled) { ctx.restore(); VIEW_PAD = 0; VIEW_ROLL = 0; }   // the cab, gauges and overlays are not rolled
@@ -38993,7 +39050,7 @@ function readSave(text) {
     keys[k] = v;
   }
   if (!Object.keys(keys).length) throw new Error('This save file is empty.');
-  let money = null; try { money = keys['pt-career'] ? JSON.parse(keys['pt-career']).money : null; } catch (e) {}
+  let money = null; try { money = keys['pt-story3d'] ? JSON.parse(keys['pt-story3d']).money : null; } catch (e) {}
   // (files from before version 2 never held the story: loading one leaves the story here alone)
   return {keys, story: 'pt-story3d' in keys || o.v >= 2, date: typeof o.date === 'string' ? o.date.slice(0, 10) : '', money};
 }
@@ -39022,17 +39079,35 @@ function bindGroups() {
       The arrow keys, C (clutch) and Enter (start) also work; Esc, \` and Backspace are fixed.</p>` +
     BIND_GROUPS.map(([name, ids]) => `<div class="lbl">${name}</div><div class="set-binds">${ids.map(row).join('')}</div>`).join('');
 }
-// Save data: export to a file, import from one, start the career over; the last two ask once more before they replace anything
+// Save data: export to a file, import from one, reset the story; the last two ask once more before they replace anything
 function dataGroups() {
   const I = SET_IMPORT, ask = I && I.keys, err = I && I.error;
   return setGroup('Backup',
     setRow('Export your save', 'Your story, career, lessons, settings and Test Track setups in one file.', setButton('data-save="export"', 'Export save')) +
-    (ask ? setRow(`Load this save${I.date ? ' from ' + I.date : ''}?`, `${I.money !== null && I.money !== undefined ? 'Its career has ' + fmt$(I.money) + ' in the bank. ' : ''}It replaces what is saved here, and the game restarts.`,
+    (ask ? setRow(`Load this save${I.date ? ' from ' + I.date : ''}?`, `${I.money !== null && I.money !== undefined ? 'Its story has ' + fmt$(I.money) + ' in the bank. ' : ''}It replaces what is saved here, and the game restarts.`,
         setButton('data-save="no"', 'Cancel') + setButton('data-save="yes"', 'Yes, load it', ' danger'), ' ask')
       : setRow('Import a save', err ? err : 'Load a file exported from this game, here or on another computer.', setButton('data-save="pick"', 'Import save…'), err ? ' ask' : ''))) +
-    setGroup('Career', SET_RESET
-      ? setRow('Start the career over?', 'Your money, cars, parts, race results and unlocks will all be gone, and the intro plays again.', setButton('data-reset="no"', 'Cancel') + setButton('data-reset="yes"', 'Yes, start over', ' danger'), ' ask')
-      : setRow('New career', 'Wipe the career and begin again with $0 and the ATC. Story mode keeps its own save.', setButton('data-reset="ask"', 'Start over…')));
+    setGroup('Story', storyResetRow());
+}
+function storyResetRow() {
+  const kept = 'Settings, favorites, Test Track setups and driving lessons are kept.';
+  if (saveRead(S3_KEY) === null) return setRow('Reset story', 'There is no story to reset yet.', setButton('data-reset="ask" disabled', 'Reset story…'), ' off');
+  // (without dev mode, what the story unlocked for the Test Track is in the story's save and goes with it)
+  return SET_RESET
+    ? setRow('Reset the story?', `Your story money, cars, garages, race results and progress will be lost for good.${DEV ? '' : ' Test Track cars and parts the story unlocked will lock again.'} ${kept}`,
+      setButton('data-reset="no"', 'Cancel') + setButton('data-reset="yes"', 'Yes, reset story', ' danger'), ' ask')
+    : setRow('Reset story', `Start the story over from the beginning. ${kept}`, setButton('data-reset="ask"', 'Reset story…'));
+}
+// Wipe the story's save (and only that) and go to the title, which then offers a new story. Leaving for the title comes
+// first: it saves a story that is being played and lets go of it, so nothing is left to write the old one back
+function resetStory() {
+  closeSettings();
+  if (TC.menu) tcMenu(false);   // (the phone's menu, if Settings was opened from it)
+  if (GW.on) gwExit('none');
+  showTitle();
+  SM3.race = null; EVT = null;   // (a story race that was under way)
+  saveDrop(S3_KEY);
+  homeRender();
 }
 function renderSettings() {
   // The rows are written afresh, so the button that had the keyboard's focus gets it back
@@ -39136,7 +39211,13 @@ $('settings').addEventListener('click', e => {
     renderSettings(); return;
   }
   const r = e.target.closest('[data-reset]');
-  if (r) { const v = r.dataset.reset; SET_RESET = v === 'ask'; if (v === 'yes') { closeSettings(); newCareer(); } else renderSettings(); return; }
+  if (r) {
+    const v = r.dataset.reset; SET_RESET = v === 'ask';
+    if (v === 'yes') return resetStory();
+    renderSettings();
+    $('settings').querySelector(`[data-reset="${SET_RESET ? 'no' : 'ask'}"]`).focus({preventScroll: true});   // (keys and controllers: on to Cancel, and back)
+    return;
+  }
   const b = e.target.closest('[data-set]'); if (b) { const [k, v] = b.dataset.set.split(':'); applySetting(k, v); }
 });
 $('settings').addEventListener('input', e => {
@@ -41048,12 +41129,6 @@ function crHome() {
   </div>
   ${storyCard()}
 `;
-}
-// Starting over (from Settings): wipes the career save and plays the intro again
-function newCareer() {
-  saveDrop('pt-career');
-  CAREER = null; CAREER_CAR = null; careerLoad();
-  playIntro(() => { CAREER.introSeen = true; careerSave(); showCareer('home'); });
 }
 // The seller's photo for a listing: the car side-on (its garage-card drawing) in the listing's color, on one of a few
 // backdrops (a used-car lot with pennants, a front yard with a fence, a gravel lot at dusk), with a FOR SALE sign. The
