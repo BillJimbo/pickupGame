@@ -691,7 +691,7 @@ function draw(dt) {
   if (MAP_KIND === 'world') worldItems(items, dist, glS);
   if (SHOWCASE) {
     const p = SHOW_POSE();
-    glcItem(items, dist(p.x, p.y), p.x, p.y, () => drawPosed(() => drawModelOf(SHOW.car.b, SHOW.car.opt), p.x, p.y, p.h));   // (drawModelOf, so Car models: Realistic gives it its smooth body)
+    glcItem(items, dist(p.x, p.y), p.x, p.y, () => { WEAR_CAR = SHOW.car.own; drawOther(SHOW.car.b, p.x, p.y, p.h, SHOW.car.paint, SHOW.car.opt); WEAR_CAR = null; });   // (your story car with its own wear and dents)
   } else if (VIEW !== 'cockpit' && VIEW !== 'bumper') { if (GLC.on) glcItem(items, dist(S.x, S.y), S.x, S.y, drawPlayerCar); else items.push({d: 9, fn: drawPlayerCar}); }
   // The semi's trailer, on its kingpin over the fifth wheel, pointing back along S.trlH (sorted by the middle of its box)
   if (S.trailerKg && S.trl && S.trlH !== undefined) {
