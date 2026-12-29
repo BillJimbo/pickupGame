@@ -12,7 +12,7 @@
 const RV = {v: [], mem: new WeakMap(), banks: new Map(), jobs: 0, bus: null, c: null, last: 0, lvx: 0, lvy: 0, px: 0, py: 0, info: new Map(), worker: undefined, slow: null, n: 0};
 const RV_SR = 22050, RV_STEP = 1.22, RV_SOUND = 290;   // the loops' sample rate; the revs between loops; the speed of sound (a touch under the real 343, so a pass is plain to hear)
 const rvLow = () => LOWG() || TOUCH_DEV;
-const rvMax = () => rvLow() ? 3 : 5;
+function rvMax() { return rvLow() ? 3 : 5; }
 const rvVol = () => Math.pow(clamp(SETTINGS.rivalVol ?? 60, 0, 100) / 60, 1.3);
 // The kinds of car: g how loud the engine is, tire the tires' share, far how far it carries (m), up where it changes up
 // (share of the way from idle to redline; null: by how hard it is being driven), shift how long a change takes (s), ex the
@@ -23,7 +23,7 @@ const RV_KIND = {
   net:     {g: 0.95, tire: 0.36, far: 240, up: null, shift: 0.24, ex: 0},
   cop:     {g: 0.8,  tire: 0.45, far: 200, up: 0.8,  shift: 0.3,  ex: 0},
   ghost:   {g: 0.42, tire: 0.14, far: 150, up: null, shift: 0.22, ex: 0},
-  traffic: {g: 0.34, tire: 0.5,  far: 130, up: 0.36, shift: 0.42, ex: 0}
+  traffic: {g: 0.4,  tire: 0.62, far: 130, up: 0.36, shift: 0.42, ex: 0}
 };
 
 /* ---------- the banks: each kind of engine run once and kept as loops ---------- */
@@ -214,7 +214,7 @@ function rvBus(c) {
   // Everyone together through a gentle limiter, so a pack at close quarters never shouts over your own engine
   const g = c.createGain(), k = c.createDynamicsCompressor(); g.gain.value = rvVol() * 0.62;
   k.threshold.value = -21; k.knee.value = 10; k.ratio.value = 5; k.attack.value = 0.008; k.release.value = 0.2;
-  const mk = c.createGain(); mk.gain.value = Math.pow(10, -21 * (1 - 1 / 5) * 0.6 / 20);   // (the browser's compressor makes itself louder by this much: undone)
+  const mk = c.createGain(); mk.gain.value = 0.4;   // (the browser's compressor makes itself louder by this much: undone)
   g.connect(k); k.connect(mk); mk.connect(AU.master);
   RV.c = c; RV.v = []; return RV.bus = g;
 }
@@ -270,7 +270,7 @@ function rvCars() {
 }
 const rvOpen = () => { const C = CARS[CFG.body]; return !!(CFG.horse || C && (C.trikeTips || C.shape && C.shape.bike)); };   // nothing between you and the road
 // Should anything be heard at all? Not on the title, in menus, rooms, the Studio, while paused or with the sound off
-const rvLive = () => !SHOWCASE && !PAUSED && !GW.on && !STUDIO && rvVol() > 0 && SETTINGS.volume > 0 && !document.hidden && $('garage').hidden && $('career').hidden && $('title').hidden && $('lessons').hidden;
+function rvLive() { return !SHOWCASE && !PAUSED && !GW.on && !STUDIO && rvVol() > 0 && SETTINGS.volume > 0 && !document.hidden && $('garage').hidden && $('career').hidden && $('title').hidden && $('lessons').hidden; }
 
 /* ---------- every frame ---------- */
 function rivalSound() {
@@ -316,10 +316,10 @@ function rivalSound() {
     // Level: falls with distance, gone by K.far. Its tail toward you is a little louder than its nose
     const tail = m.v > 1 ? ((m.vx || 0) * ux + m.vy * uy) / Math.max(m.v, 1) : 0;
     const near = 6 / Math.max(d, 4.5) * clamp((K.far - d) / (K.far * 0.45), 0, 1);
-    V.g.gain.setTargetAtTime(near * (cab ? 0.6 : 1) * (1 + 0.12 * clamp(tail, -1, 1)), t, V.born ? 0.09 : 0.04);
+    V.g.gain.setTargetAtTime(near * (cab ? 0.75 : 1) * (1 + 0.12 * clamp(tail, -1, 1)), t, V.born ? 0.09 : 0.04);
     // Tone: far off and behind you the top end goes first; inside a closed cab the glass and trim take some more
     V.lp.frequency.setTargetAtTime(clamp(9500 / (1 + d / 42) * (fwd < 0 ? 1 + 0.3 * fwd : 1) * (cab ? 0.42 : 1) * (q.kind === 'ghost' ? 0.7 : 1), 1100, cab ? 3000 : 9000), t, tau);
-    if (V.pan) V.pan.pan.setTargetAtTime(clamp(side * 0.85 * clamp(d / 5, 0.3, 1), -0.85, 0.85), t, tau);
+    if (V.pan) V.pan.pan.setTargetAtTime(clamp(side * 0.7 * clamp(d / 5, 0.3, 1), -0.7, 0.7), t, tau);
     // Tires and the air it pushes, with a rush of it as something goes by close and fast
     const roll = Math.pow(m.v / 25, 1.35), rush = Math.pow(clamp(1 - d / 16, 0, 1), 2) * clamp(rel / 40, 0, 1.5);
     V.tg.gain.setTargetAtTime((K.tire * roll * (S.rain ? 1.35 : 1) + K.tire * 0.9 * rush + 0.5 * (q.slide || 0)) * (I.horse ? 0.4 : 1), t, 0.05);
@@ -354,7 +354,7 @@ function rvStride(V, m, I, dop, dt, t) {
   V.eg.gain.setTargetAtTime(1, t, 0.02);
   for (const o of g.offs) {
     if (!(was <= m.ph ? was < o && o <= m.ph : o > was || o <= m.ph)) continue;
-    const s = AU.c.createBufferSource(), a = AU.c.createGain(); s.buffer = rvHoof(AU.c, !onDirt(), biped); s.playbackRate.value = dop * (0.93 + Math.random() * 0.14); a.gain.value = 0.5 + Math.random() * 0.25;
+    const s = AU.c.createBufferSource(), a = AU.c.createGain(); s.buffer = rvHoof(AU.c, !onDirt(), biped); s.playbackRate.value = dop * (0.93 + Math.random() * 0.14); a.gain.value = 0.2 + Math.random() * 0.1;
     s.connect(a); a.connect(V.eg); s.onended = () => a.disconnect(); s.start(t);
   }
 }
