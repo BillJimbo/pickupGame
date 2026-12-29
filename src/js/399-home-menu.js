@@ -33,7 +33,7 @@ function homeRender() {
   $('hmGo').textContent = on ? 'Continue story' : 'Start the story';
   const n = loadProgress();
   $('hmSchool').textContent = n >= LESSONS.length ? 'Every lesson passed' : n ? `${n} of ${LESSONS.length} lessons passed` : 'Learn to drive stick';
-  const opt = homeLook(r.body, car.parts || {});
+  const opt = carLook(r.body, car.parts || {});
   SHOW.car = {b: r.body, paint: mixHex(paintOf(car), '#6b4226', (car.rust || 0) / 100 * 0.6), opt, own: car, E: homeExtent(r.body, opt)};
   // the garage's cars: this one in the middle and two more of yours behind it (built again only if they change)
   const rest = on && Array.isArray(D.cars) ? D.cars.filter(c => c !== car && rosterOf(c) && CARS[rosterOf(c).body]).slice(0, 2) : [], sign = JSON.stringify([car, rest, SETTINGS.models]);
@@ -41,13 +41,7 @@ function homeRender() {
   if (!HOME.paths) homeArt();
   homeSize();
 }
-// A car's added parts as the drawing code takes them: its cosmetics, or a three-wheeler's wheelie bar (as applyMods, 410)
-function homeLook(b, m) {
-  let X = null; try { X = cosmBuild(b, m); } catch (e) {}
-  const n = !X && isAtc(b) ? tierOf(m.wheelie) : 0, t = n && ATC_PARTS.wheelie.tiers[n];
-  return t && t.parts ? {cosmParts: t.parts, cosmKey: 'whbar' + n} : X;
-}
-// Its extent for the camera, with what is bolted on (a roof tent, a tall lift)
+// A car's extent for the camera, with what is bolted on (a roof tent, a tall lift)
 function homeExtent(b, X) {
   const E = gwExtent((X && X.topId) || b), dz = (X && X.rideDz) || 0;
   E[4] += dz;
@@ -153,8 +147,7 @@ function homeRoom() {
   for (const y of [4.6, 7, 9.4]) for (const x of [5.6, 10.4]) { gwBox(m, x - 1.3, x + 1.3, y - 0.09, y + 0.09, 3.7, 3.78, '#2b2b2b', 9); gwBox(m, x - 1.25, x + 1.25, y - 0.05, y + 0.05, 3.66, 3.7, '#fff3dc', 6); lights.push([x, y, 3.5, y === 7 ? 1.05 : 0.6, [1, 0.94, 0.82]]); }
   for (const [x, y] of [[13, 12], [3.4, 12], [13, 2.4], [3.4, 2.4]]) lights.push([x, y, 1.9, 1.15, [1, 0.9, 0.76]]);   // (soft light on the car's sides)
   const cars = slots.map(gwCarEntry).filter(Boolean);
-  // (DENT_CELL set: the tiles no dent touches are drawn as one, 143, so a bent car costs the menu little)
-  for (const e of cars) { e.X = e.X || homeLook(e.b, e.car.parts || {}); const [x0, x1, y0, y1] = e.bx, c = gwMesh(); gwBlob(s, x0 + 0.25, x1 - 0.25, y0 + 0.15, y1 - 0.15, 0.45, 0.55); DENT_CELL = 0.16; gwCarBoxes(c, e, true); DENT_CELL = 0; e.boxGpu = gwUpload(c); }
+  for (const e of cars) { const [x0, x1, y0, y1] = e.bx, c = gwMesh(); gwBlob(s, x0 + 0.25, x1 - 0.25, y0 + 0.15, y1 - 0.15, 0.45, 0.55); gwCarBoxes(c, e); e.boxGpu = gwUpload(c); }
   HOME.room = {gl: GLT.gl, L, W, lights, cars, room: gwUpload(m), shade: gwUpload(s), real: SETTINGS.models === 'real' && smInit()};
   return true;
 }
