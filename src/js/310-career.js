@@ -292,7 +292,7 @@ function carValue(car) {
 }
 // Parts and labor at Bill's, priced by tier
 const PART_PRICES = {fi: {turbo: 2500, twin: 4200, sc: 3200, twincharge: 6000}, fiDiesel: {turbo: 3000, twin: 5500, twincharge: 6500},
-  fiFactory: {turbo: 1200, twin: 4500, twincharge: 5500}, fiDieselNA: {turbo: 1400}};
+  fiFactory: {turbo: 1200, twin: 4500, twincharge: 5500}, fiDieselNA: {turbo: 1400}, fiBlown: {sc: 1500}};
 const repairCost = (car, kind) => {
   if (kind === 'fuel') return Math.max(0, Math.round((tankFor(rosterOf(car).body) - tankLeft(car)) * FUEL_PRICE));   // gas is never free
   if (car.id === 'atc110' && kind !== 'paint') return 0;   // Bill keeps his old ATC running for free

@@ -455,7 +455,7 @@ const FI_ICON = {none: 'intake', turbo: 'turbo', twin: 'twin', sc: 'blower', twi
 function fiStat(body, eng, key) {
   const t = {diesel: {none: 'Factory', turbo: '+30% torque', twin: '+45% torque', twincharge: '+20% torque'},
     factory: {none: 'Factory', turbo: '+25% power', twin: '+60% power', twincharge: '+30% power'},
-    dieselNA: {none: 'Factory', turbo: '+40% torque'}, electric: {none: 'Electric'},
+    blown: {none: 'Factory', sc: '+15% power'}, dieselNA: {none: 'Factory', turbo: '+40% torque'}, electric: {none: 'Electric'},
     petrol: {none: 'Factory', turbo: '+40% power', twin: '+50% power', sc: '+30% power', twincharge: '+50% power'}}[fiKindFor(body, eng)];
   return t[key];
 }
