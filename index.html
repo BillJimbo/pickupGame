@@ -25087,14 +25087,13 @@ function gearRatio() {
   const base = S.gear === -1 ? -CFG.ratios.R : CFG.ratios[S.gear];
   return base * CFG.fd;
 }
-// Turbo torque. A factory turbo is built into the curve, so off boost the engine makes only half of it;
+// Turbo torque. A factory turbo is built into the curve, so while its boost lags the engine makes less of it;
 // a bolt-on turbo kit adds up to 45% on top of a naturally aspirated curve.
 // Boost as a fraction of full: whichever of the turbo and supercharger is giving more
 const boostNow = () => Math.max(S.boost || 0, S.sc || 0);
-function turboMul() {
+function turboMul(thr = S.thr, rpm = S.rpm) {
   const b = boostNow();
-  // Off boost, a factory turbo engine makes about half its torque (the diesel) or about 60% (low-compression gas turbos)
-  if (CFG.stockTurbo) { const off = CFG.offBoost || 0.5; return off + (1 - off) * b; }
+  if (CFG.stockTurbo) return stockTurboMul(thr, rpm, b);   // (082)
   return (CFG.turbo || CFG.sc) ? 1 + (CFG.boostGain || 0.45) * b : 1;
 }
 // Variable valve timing (CFG.cam). VTEC ('vtec') runs on a mild low-speed cam until the switch point, then with
@@ -25119,7 +25118,8 @@ function camMul(rpm) {
     return 1 + (x > 0 && x < 1.3 ? 0.07 * Math.sin(Math.PI * x / 1.3) : 0);
   }
   // The small cam runs out of breath toward the switch point and beyond it
-  const t = clamp((rpm - (cam.rpm - 2500)) / 3000, 0, 1), small = 1 - (1 - cam.low) * t * t * (3 - 2 * t);
+  // (an engine whose published torque peak comes before the switch makes it on the small cam: it sags only after that)
+  const lo = CFG.tqPeak < cam.rpm ? CFG.tqPeak : cam.rpm - 2500, t = clamp((rpm - lo) / (cam.rpm + 500 - lo), 0, 1), small = 1 - (1 - cam.low) * t * t * (3 - 2 * t);
   const k = S.camK || 0;
   return small + (1 - small) * k;
 }
@@ -25469,11 +25469,11 @@ function autoShift(dt) {
   if (S.shiftT > 0) { S.shiftT -= dt; return; }
   const n = Object.keys(CFG.ratios).length - 1, red = CFG.redline;
   const at = g => Math.abs(S.v) / CFG.r * CFG.ratios[g] * CFG.fd * 60 / (2 * Math.PI);
-  const up = 1900 + (red - (CFG.dct ? 250 : 650) - 1900) * clamp((S.thr - 0.15) / 0.75, 0, 1);
+  const up = 1900 + ((CFG.dct ? red - 250 : autoUpAt()) - 1900) * clamp((S.thr - 0.15) / 0.75, 0, 1);
   const down = 1100 + 2000 * clamp((S.thr - 0.3) / 0.6, 0, 1);
-  if (S.agear < n && at(S.agear) > up && at(S.agear + 1) > 1150) { S.agear++; S.shiftT = CFG.dct ? 0.1 : 0.5; }
+  if (S.agear < n && at(S.agear) > up && at(S.agear + 1) > 1150) { S.agear++; S.shiftT = CFG.dct ? 0.1 : autoShiftTime(); }
   // (a gear down only if it leaves room below the upshift point, so it never hunts back and forth)
-  else if (S.agear > 1 && at(S.agear - 1) < up - 400 && (at(S.agear) < down || (S.thr > 0.9 && at(S.agear) < red * 0.6))) { S.agear--; S.shiftT = CFG.dct ? 0.1 : 0.35; }
+  else if (S.agear > 1 && at(S.agear - 1) < up - 400 && (at(S.agear) < down || (S.thr > 0.9 && at(S.agear) < red * 0.6))) { S.agear--; S.shiftT = CFG.dct ? 0.1 : autoShiftTime(); }
 }
 // The ZR1X's front e-axle (CFG.eAxle): an electric motor driving the front wheels on its own, from a small battery
 // (S.soc). Under throttle it pushes with up to wheelNm at the wheels, held to its kW as speed rises and to what the front
@@ -25543,6 +25543,55 @@ function torqueCurve(rpm) {
   return clamp(1 - (rpm - p) / 2600 * 0.15, 0.85, 1);
 }
 
+/* ---------- driveline: the torque converter, automatic shifts and turbo lag ---------- */
+// One set of figures for the physics, the dyno charts (406) and the shop's stats strip (320), so all three agree.
+// Share of the torque that gets through the gears, shafts and tires. An automatic's planetary gears and oil pump cost a
+// little more than a manual's gears; the converter's own loss is its slip, worked out as it turns (converterMul), so it is
+// not taken off again here. (The automatic used to pass 78% on top of its slip, which counted that loss twice.)
+const DRIVE_EFF = {manual: 0.92, dct: 0.94, auto: 0.86, cvt: 0.83};
+// A torque converter multiplies torque by CONV_STALL with the car held still, falling evenly to nothing extra once the
+// output turns at CONV_COUPLE of the engine's speed. The engine is held near its stall speed, and climbs a little as the
+// output catches up (converterRev).
+const CONV_STALL = 1.9, CONV_COUPLE = 0.87;
+const converterMul = sr => 1 + (CONV_STALL - 1) * Math.max(0, 1 - sr / CONV_COUPLE);
+const converterRev = sr => 1 + 0.15 * Math.min(1, sr / CONV_COUPLE) ** 2;
+// How long an automatic's shift takes and the drive left during it. One clutch takes over from another with the engine
+// still pulling, so the drive sags instead of stopping. More gears means a newer, quicker box.
+const AUTO_DIP = 0.7;
+const autoShiftTime = () => { const n = Object.keys(CFG.ratios).length - 1; return n >= 6 ? 0.2 : n === 5 ? 0.3 : 0.4; };
+// Flat out it changes up at 94% of the redline at the crank, whatever the engine's range (it used to be 650 rpm short,
+// which on a diesel governed at 3,200 threw away the whole top of its power). In revs of the gears, past the slip.
+const CONV_SLIP = 1.05;
+const autoUpAt = () => CFG.redline * 0.94 / CONV_SLIP;
+
+// Boost a turbo settles at flat out, as a share of full, for a spool range
+const spoolAt = (rpm, lo, hi) => clamp((rpm - lo) / Math.max(1, hi - lo), 0, 1);
+// A factory turbo engine's published torque is measured with its turbo already spun up at each speed, so the curve has the
+// steady boost in it. What is lost is only the boost it is short of that right now (lag), down to offBoost with none.
+// (It used to be marked down whenever the revs were under full spool, lag or not, so a Grand National never made its
+// 2,000 rpm torque.) A bigger turbo fitted to it spools later than the curve allows for, and is short until it does.
+function stockTurboMul(thr, rpm, b) {
+  const off = CFG.offBoost || 0.5, s = CFG.spool0;
+  return 1 - (1 - off) * clamp(thr * spoolAt(rpm, s[0], s[1]) - b, 0, 1);
+}
+// The turbo itself (S.shaft, how fast it is turning as a share of full) and the boost it is making (S.boost). The exhaust
+// spins it up over most of a second. Lifting for a shift dumps the boost but the wheel keeps turning, so the boost is
+// back a moment after the throttle; only a longer lift lets it run down.
+// Anti-lag (CFG.antiLag, a rally engine's): off the throttle the ignition is retarded and fuel and air keep burning in
+// the exhaust, so the turbo stays spun up and the boost is there the moment you are back on it
+function turboStep(dt) {
+  const load = CFG.antiLag && S.rpm > CFG.spoolLo ? Math.max(S.thr, CFG.antiLag) : S.thr;
+  const want = load * spoolAt(S.rpm, CFG.spoolLo, CFG.spoolHi);
+  S.shaft = S.shaft || 0; S.boost = S.boost || 0;
+  S.shaft += (want - S.shaft) * Math.min(1, dt * (want > S.shaft ? CFG.spoolRate || 1.3 : 0.7));
+  const b = Math.min(want, S.shaft);
+  S.boost += (b - S.boost) * Math.min(1, dt * (b > S.boost ? 8 : 4));
+  if (S.boost > 0.35 && S.thr > 0.5) S.bovArm = true;
+  if (S.bovArm && S.thr < 0.25 && !CFG.antiLag) {
+    S.bovArm = false; if (CFG.bov) sfx('bov', S.boost);
+    S.boost *= CFG.bov ? 0.3 : 0.7; S.shaft *= CFG.bov ? 0.92 : 0.8;   // (with no valve the trapped air pushes back on the wheel)
+  }
+}
 /* ---------- auto clutch and automatic shifting ---------- */
 // A driving aid for any car with a clutch pedal (Settings > Driving > Clutch and gears; phones start with the auto clutch).
 // It is a foot on the real pedal, not a different gearbox: S.clutch still moves, so the engine, the tires, the sound and
@@ -26302,17 +26351,9 @@ function physics(dt) {
   // the blow-off valve dumps it when you lift. A supercharger is belt-driven: boost comes with revs and throttle
   // straight away. A twincharger has both, the supercharger covering the low revs while the turbo spools.
   if ((CFG.turbo || CFG.sc) && S.engineOn) {
-    if (CFG.turbo) {
-      const spool = clamp((S.rpm - CFG.spoolLo) / (CFG.spoolHi - CFG.spoolLo), 0, 1);
-      // Anti-lag (CFG.antiLag, a rally engine's): off the throttle the ignition is retarded and fuel and air keep burning in
-      // the exhaust, so the turbo stays spun up and the boost is there the moment you are back on it
-      const want = CFG.antiLag && S.rpm > CFG.spoolLo ? Math.max(S.thr, CFG.antiLag) * spool : S.thr * spool;
-      S.boost = (S.boost || 0) + (want - (S.boost || 0)) * Math.min(1, dt * (want > (S.boost || 0) ? (CFG.spoolRate || 1.3) : 4));
-      if (S.boost > 0.35 && S.thr > 0.5) S.bovArm = true;
-      if (S.bovArm && S.thr < 0.25 && !CFG.antiLag) { S.bovArm = false; if (CFG.bov) sfx('bov', S.boost); S.boost *= CFG.bov ? 0.3 : 0.7; }
-    } else S.boost = 0;
+    if (CFG.turbo) turboStep(dt); else S.boost = 0;   // (082)
     S.sc = CFG.sc ? S.thr * clamp((S.rpm - 600) / (CFG.redline * 0.75 - 600), 0, 1) : 0;
-  } else { S.boost = 0; S.sc = 0; S.bovArm = false; }
+  } else { S.boost = 0; S.shaft = 0; S.sc = 0; S.bovArm = false; }
 
   let Fd = 0, Fb = 0;
   S.engT = 0;   // torque the engine is delivering to the drivetrain this step (for its fuel use)
@@ -26326,8 +26367,8 @@ function physics(dt) {
     // A dual-clutch slips its clutch to pull away (the revs held near 3,000), then locks solid. A torque converter never
     // quite locks: a few percent of slip even at a cruise, more under load, which is part of why it is slower.
     // A CVT's start clutch slips like the dual-clutch's, holding its launch revs, and never slips once it has locked
-    const tr = aR > 0 ? wheelRPM * (CFG.dct || CFG.cvt ? 1 : 1 + 0.05 * S.thr) : 0;
-    const free = CFG.idle + S.thr * ((aR > 0 ? (CFG.dct ? 3000 : CFG.cvt ? CFG.cvt.launch : CFG.stallRpm) : CFG.redline + 250) - CFG.idle);
+    const tr = aR > 0 ? wheelRPM * (CFG.dct || CFG.cvt ? 1 : 1 + (CONV_SLIP - 1) * S.thr) : 0;
+    const free = CFG.idle + S.thr * ((aR > 0 ? (CFG.dct ? 3000 : CFG.cvt ? CFG.cvt.launch : CFG.stallRpm * converterRev(wheelRPM / Math.max(S.rpm, 1))) : CFG.redline + 250) - CFG.idle);
     const target = Math.max(tr, free);
     S.rpm += (target - S.rpm) * Math.min(1, dt * (aR > 0 ? 6 : 2));
     S.rpm = clamp(S.rpm, 0, CFG.redline + 60); S.lugW = 0;
@@ -26368,14 +26409,14 @@ function physics(dt) {
   } else if (S.engineOn && aR > 0 && CFG.auto) {
     const idleThr = (CFG.idleTq || 0.2) * clamp((CFG.idle + 200 - S.rpm) / 400, 0, 1), thrEff = Math.max(S.thr, idleThr);
     const T = engTorque(thrEff, 1);
-    // The converter multiplies torque while it slips (up to double at stall) and the box loses drive for a moment mid-shift
+    // The converter multiplies torque while it slips and the box loses drive for a moment mid-shift
     const sr = clamp(wheelRPM / Math.max(S.rpm, 1), 0, 1);
-    // The converter multiplies torque while it slips (up to 1.45 times at stall), loses some to heat (78% through, against
-    // a manual's 92%) and drops most of the drive mid-shift. The dual-clutch: no multiplication, 94% through, and a
+    // The converter multiplies torque while it slips (up to 1.9 times at stall, converterMul), passes 86% through its
+    // gears (a manual 92%) and loses some of the drive mid-shift (082). The dual-clutch: no multiplication, 94% through, and a
     // shift so quick the drive barely dips.
     // A CVT: no multiplication and no shifts, but the belt and its pump cost more than gears (83% through), so like
     // every self-shifting box it ends up a little slower than the manual
-    const mult = CFG.dct || CFG.cvt ? 1 : 1 + 0.45 * (1 - sr), eff = CFG.dct ? 0.94 : CFG.cvt ? 0.83 : 0.78, dip = S.shiftT > 0 && !CFG.cvt ? (CFG.dct ? 0.85 : 0.35) : 1;
+    const mult = CFG.dct || CFG.cvt ? 1 : converterMul(sr), eff = DRIVE_EFF[CFG.dct ? 'dct' : CFG.cvt ? 'cvt' : 'auto'], dip = S.shiftT > 0 && !CFG.cvt ? (CFG.dct ? 0.85 : AUTO_DIP) : 1;
     Fd = (T + (CFG.cvt ? imaTorque(dt, 1) : 0)) * mult * dip * eff * ratio / CFG.r;   // the Insight's IMA motor helps through its CVT too
     // Coasting it drags only once the converter has coupled, and less than a manual
     const overrun = clamp((S.rpm - (CFG.idle + 100)) / 500, 0, 1);
@@ -26391,7 +26432,7 @@ function physics(dt) {
     const idleThr = (CFG.idleTq || 0.2) * clamp((CFG.idle + 200 - S.rpm) / 400, 0, 1);
     const thrEff = Math.max(S.thr, idleThr);
     const T = engTorque(thrEff, over) * (CFG.whTrim && S.wh > 0.1 ? 1 - CFG.whTrim * clamp((S.wh - 0.1) / 0.45 + (S.whV || 0) * 0.5, 0, 1.25) : 1);   // (whTrim: a motorcycle's rider eases the gas as the nose comes up)  // limiter or governor: no fuel at all by 50 rpm over redline, below the rev ceiling, so it cannot pull past it
-    Fd = (T + imaTorque(dt, e)) * e * 0.92 * ratio / CFG.r;   // plus the hybrid's electric motor, if it has one
+    Fd = (T + imaTorque(dt, e)) * e * DRIVE_EFF.manual * ratio / CFG.r;   // plus the hybrid's electric motor, if it has one
 
     // With fuel cut the engine drags hard, which is what pulls the revs back down
     // Engine braking only comes in once the wheels are turning the engine above idle (on the overrun)
@@ -41009,7 +41050,7 @@ function applyCarDefaults(id, eng) {
     CFG.Cf = kf * C.mass * 9.81 * C.b / C.wb; CFG.Cr = 14 * C.mass * 9.81 * C.a / C.wb;
   }
   CFG.muBrake0 = CFG.muF + CFG.muR;   // the stock tires' grip: braking scales from here as tires and suspension change it
-  if (C.stockTurbo) Object.assign(CFG, {turbo: true, stockTurbo: true, boostPsi: C.boostPsi, spoolLo: C.spoolLo, spoolHi: C.spoolHi,
+  if (C.stockTurbo) Object.assign(CFG, {turbo: true, stockTurbo: true, boostPsi: C.boostPsi, spoolLo: C.spoolLo, spoolHi: C.spoolHi, spool0: [C.spoolLo, C.spoolHi],
     twin: !!C.twinTurbo, bov: !!C.bovStock});
   CFG.diesel = !!C.diesel;
   $('next').textContent = CFG.power;
@@ -41904,7 +41945,7 @@ function carStats(car) {
     const hp = (CFG.hpEst || base.hp) * cond * oil, tqK = hp / base.hp;   // the torque curve scaled to the power it makes now
     const n = Object.keys(CFG.ratios).length - 1, m = CFG.mass, wb = CFG.wb, cgH = CFG.cgH ?? 0.8;
     const share = CFG.drive === 'awd' ? 1 : CFG.drive === 'front' ? CFG.b / wb : CFG.a / wb;
-    const shiftT = CFG.cvt ? 0 : CFG.dct ? 0.1 : CFG.auto ? 0.5 : 0.3, eff = CFG.cvt ? 0.83 : CFG.auto && !CFG.dct ? 0.8 : 0.92;
+    const shiftT = CFG.cvt ? 0 : CFG.dct ? 0.1 : CFG.auto ? autoShiftTime() * (1 - AUTO_DIP) : 0.3, eff = DRIVE_EFF[CFG.cvt ? 'cvt' : CFG.dct ? 'dct' : CFG.auto ? 'auto' : 'manual'];
     // (cosmetic parts, 405-cosmetics.js: downforce on the driven wheels grows with speed, heavier wheels take more to spin up)
     const dfD = CFG.drive === 'awd' ? (CFG.dfF || 0) + (CFG.dfR || 0) : CFG.drive === 'front' ? CFG.dfF || 0 : CFG.dfR || 0, mEff = m + (CFG.mRot || 0);
     // The run carries on past 60 to the top speed: where the drag (or the rev limit in top gear) stops it
@@ -52847,7 +52888,7 @@ function dynoTq(rpm, health = 1) {
   S.sc = CFG.sc ? clamp((rpm - 600) / (CFG.redline * 0.75 - 600), 0, 1) : 0;
   S.camK = CFG.cam && CFG.cam.kind === 'vtec' && rpm > CFG.cam.rpm ? 1 : 0;
   const over = CFG.limiter === false ? clamp(1 - (rpm - CFG.float) / 250, 0, 1) : 1;
-  return CFG.peakTq * (CFG.tqMul || 1) * cond * turboMul() * torqueCurve(rpm) * camMul(rpm) * over;
+  return CFG.peakTq * (CFG.tqMul || 1) * cond * turboMul(1, rpm) * torqueCurve(rpm) * camMul(rpm) * over;
 }
 // What goes on top while you ask for it: the nitrous shot above its arming revs (nosTorque), and a hybrid's motor
 // (imaTorque's full assist)
@@ -52875,8 +52916,8 @@ function dynoSetup(id, m, car) {
   const n = kind === 'ev' || kind === 'cvt' ? 1 : Object.keys(CFG.ratios).filter(k => +k > 0).length, r = CFG.r, fd = CFG.fd;
   const R = g => (kind === 'cvt' ? C.hi : CFG.ratios[g]) * fd;   // overall ratio in a gear (a CVT: its tallest)
   const kpm = ratio => ratio / r * 30 / Math.PI;                  // engine rpm per m/s of road speed through it
-  const eff = {ev: 0.95, dct: 0.94, cvt: 0.83, auto: 0.78, manual: 0.92}[kind];
-  const up = kind === 'auto' ? red - 650 : kind === 'dct' ? red - 250 : red;   // where it changes up flat out (autoShift); a manual at the redline
+  const eff = kind === 'ev' ? 0.95 : DRIVE_EFF[kind];
+  const up = kind === 'auto' ? autoUpAt() : kind === 'dct' ? red - 250 : red;   // where it changes up flat out (autoShift); a manual at the redline
   const launch = Math.min(CFG.tqPeak || 3500, red * 0.6), cvtPeak = C ? Math.min(CFG.hpRpm || red * 0.85, red - 450) : 0;
   const limK = rpm => EV ? 1 : 1 - clamp((rpm - (red - 150)) / 200, 0, 1);   // the soft limiter (engTorque)
   const hy = CFG.hybrid, assist = rpm => hy && (kind === 'manual' || kind === 'cvt') && rpm > 1000 && rpm < red - 300 ? Math.min(hy.motorNm, hy.kW * 1000 / (Math.max(rpm, 800) * Math.PI / 30)) : 0;
@@ -52886,7 +52927,7 @@ function dynoSetup(id, m, car) {
     let rpm, ratio = R(g), mult = 1;
     const w = v * kpm(ratio);
     if (kind === 'cvt') { const sh = v * kpm(fd), cr = sh > 1 ? clamp(cvtPeak / sh, C.hi, C.lo) : C.lo; ratio = cr * fd; rpm = Math.max(sh * cr, C.launch); }   // (cvtStep)
-    else if (kind === 'auto') { rpm = Math.max(w * 1.05, CFG.stallRpm || 2300); mult = 1 + 0.45 * (1 - clamp(w / rpm, 0, 1)); }   // the converter slips and multiplies
+    else if (kind === 'auto') { const st = CFG.stallRpm || 2300; rpm = Math.max(w * CONV_SLIP, st * converterRev(w / st)); mult = converterMul(w / rpm); }   // the converter slips and multiplies
     else if (kind === 'dct') rpm = Math.max(w, 3000);   // its clutch slips at 3,000 pulling away
     else if (kind === 'ev') rpm = w;
     else { if (w < idle && !slip) return null; rpm = slip ? Math.max(w, launch) : w; }
@@ -52908,7 +52949,7 @@ function dynoSetup(id, m, car) {
     : drv === 'front' ? Math.max(0, M * (9.81 * CFG.b - Math.max(0, acc) * cgH) / wb) + dfF * v * v : M * (9.81 * CFG.a + Math.max(0, acc) * cgH) / wb + dfR * v * v);
   // A flat-out run from a standstill, as carStats runs one but on the curve above: shifts take their time (a manual's
   // drive gone, an automatic's dipped), each gear changed where the box changes it flat out
-  const shiftT = kind === 'manual' ? CFG.shiftTime || 0.3 : kind === 'auto' ? 0.5 : kind === 'dct' ? 0.1 : 0, dip = kind === 'auto' ? 0.35 : kind === 'dct' ? 0.85 : 0;
+  const shiftT = kind === 'manual' ? CFG.shiftTime || 0.3 : kind === 'auto' ? autoShiftTime() : kind === 'dct' ? 0.1 : 0, dip = kind === 'auto' ? AUTO_DIP : kind === 'dct' ? 0.85 : 0;
   const run = [[0, 0, 0]];
   let v = 0, x = 0, t = 0, g = 1, sh = 0, acc = 0;
   for (let i = 1; i <= 6000; i++) {
