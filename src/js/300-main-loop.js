@@ -170,7 +170,7 @@ function applyCarDefaults(id, eng) {
     CFG.Cf = kf * C.mass * 9.81 * C.b / C.wb; CFG.Cr = 14 * C.mass * 9.81 * C.a / C.wb;
   }
   CFG.muBrake0 = CFG.muF + CFG.muR;   // the stock tires' grip: braking scales from here as tires and suspension change it
-  if (C.stockTurbo) Object.assign(CFG, {turbo: true, stockTurbo: true, boostPsi: C.boostPsi, spoolLo: C.spoolLo, spoolHi: C.spoolHi,
+  if (C.stockTurbo) Object.assign(CFG, {turbo: true, stockTurbo: true, boostPsi: C.boostPsi, spoolLo: C.spoolLo, spoolHi: C.spoolHi, spool0: [C.spoolLo, C.spoolHi],
     twin: !!C.twinTurbo, bov: !!C.bovStock});
   CFG.diesel = !!C.diesel;
   $('next').textContent = CFG.power;

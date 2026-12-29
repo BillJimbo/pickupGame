@@ -34,7 +34,7 @@ function dynoTq(rpm, health = 1) {
   S.sc = CFG.sc ? clamp((rpm - 600) / (CFG.redline * 0.75 - 600), 0, 1) : 0;
   S.camK = CFG.cam && CFG.cam.kind === 'vtec' && rpm > CFG.cam.rpm ? 1 : 0;
   const over = CFG.limiter === false ? clamp(1 - (rpm - CFG.float) / 250, 0, 1) : 1;
-  return CFG.peakTq * (CFG.tqMul || 1) * cond * turboMul() * torqueCurve(rpm) * camMul(rpm) * over;
+  return CFG.peakTq * (CFG.tqMul || 1) * cond * turboMul(1, rpm) * torqueCurve(rpm) * camMul(rpm) * over;
 }
 // What goes on top while you ask for it: the nitrous shot above its arming revs (nosTorque), and a hybrid's motor
 // (imaTorque's full assist)
@@ -62,8 +62,8 @@ function dynoSetup(id, m, car) {
   const n = kind === 'ev' || kind === 'cvt' ? 1 : Object.keys(CFG.ratios).filter(k => +k > 0).length, r = CFG.r, fd = CFG.fd;
   const R = g => (kind === 'cvt' ? C.hi : CFG.ratios[g]) * fd;   // overall ratio in a gear (a CVT: its tallest)
   const kpm = ratio => ratio / r * 30 / Math.PI;                  // engine rpm per m/s of road speed through it
-  const eff = {ev: 0.95, dct: 0.94, cvt: 0.83, auto: 0.78, manual: 0.92}[kind];
-  const up = kind === 'auto' ? red - 650 : kind === 'dct' ? red - 250 : red;   // where it changes up flat out (autoShift); a manual at the redline
+  const eff = kind === 'ev' ? 0.95 : DRIVE_EFF[kind];
+  const up = kind === 'auto' ? autoUpAt() : kind === 'dct' ? red - 250 : red;   // where it changes up flat out (autoShift); a manual at the redline
   const launch = Math.min(CFG.tqPeak || 3500, red * 0.6), cvtPeak = C ? Math.min(CFG.hpRpm || red * 0.85, red - 450) : 0;
   const limK = rpm => EV ? 1 : 1 - clamp((rpm - (red - 150)) / 200, 0, 1);   // the soft limiter (engTorque)
   const hy = CFG.hybrid, assist = rpm => hy && (kind === 'manual' || kind === 'cvt') && rpm > 1000 && rpm < red - 300 ? Math.min(hy.motorNm, hy.kW * 1000 / (Math.max(rpm, 800) * Math.PI / 30)) : 0;
@@ -73,7 +73,7 @@ function dynoSetup(id, m, car) {
     let rpm, ratio = R(g), mult = 1;
     const w = v * kpm(ratio);
     if (kind === 'cvt') { const sh = v * kpm(fd), cr = sh > 1 ? clamp(cvtPeak / sh, C.hi, C.lo) : C.lo; ratio = cr * fd; rpm = Math.max(sh * cr, C.launch); }   // (cvtStep)
-    else if (kind === 'auto') { rpm = Math.max(w * 1.05, CFG.stallRpm || 2300); mult = 1 + 0.45 * (1 - clamp(w / rpm, 0, 1)); }   // the converter slips and multiplies
+    else if (kind === 'auto') { const st = CFG.stallRpm || 2300; rpm = Math.max(w * CONV_SLIP, st * converterRev(w / st)); mult = converterMul(w / rpm); }   // the converter slips and multiplies
     else if (kind === 'dct') rpm = Math.max(w, 3000);   // its clutch slips at 3,000 pulling away
     else if (kind === 'ev') rpm = w;
     else { if (w < idle && !slip) return null; rpm = slip ? Math.max(w, launch) : w; }
@@ -95,7 +95,7 @@ function dynoSetup(id, m, car) {
     : drv === 'front' ? Math.max(0, M * (9.81 * CFG.b - Math.max(0, acc) * cgH) / wb) + dfF * v * v : M * (9.81 * CFG.a + Math.max(0, acc) * cgH) / wb + dfR * v * v);
   // A flat-out run from a standstill, as carStats runs one but on the curve above: shifts take their time (a manual's
   // drive gone, an automatic's dipped), each gear changed where the box changes it flat out
-  const shiftT = kind === 'manual' ? CFG.shiftTime || 0.3 : kind === 'auto' ? 0.5 : kind === 'dct' ? 0.1 : 0, dip = kind === 'auto' ? 0.35 : kind === 'dct' ? 0.85 : 0;
+  const shiftT = kind === 'manual' ? CFG.shiftTime || 0.3 : kind === 'auto' ? autoShiftTime() : kind === 'dct' ? 0.1 : 0, dip = kind === 'auto' ? AUTO_DIP : kind === 'dct' ? 0.85 : 0;
   const run = [[0, 0, 0]];
   let v = 0, x = 0, t = 0, g = 1, sh = 0, acc = 0;
   for (let i = 1; i <= 6000; i++) {

@@ -692,17 +692,9 @@ function physics(dt) {
   // the blow-off valve dumps it when you lift. A supercharger is belt-driven: boost comes with revs and throttle
   // straight away. A twincharger has both, the supercharger covering the low revs while the turbo spools.
   if ((CFG.turbo || CFG.sc) && S.engineOn) {
-    if (CFG.turbo) {
-      const spool = clamp((S.rpm - CFG.spoolLo) / (CFG.spoolHi - CFG.spoolLo), 0, 1);
-      // Anti-lag (CFG.antiLag, a rally engine's): off the throttle the ignition is retarded and fuel and air keep burning in
-      // the exhaust, so the turbo stays spun up and the boost is there the moment you are back on it
-      const want = CFG.antiLag && S.rpm > CFG.spoolLo ? Math.max(S.thr, CFG.antiLag) * spool : S.thr * spool;
-      S.boost = (S.boost || 0) + (want - (S.boost || 0)) * Math.min(1, dt * (want > (S.boost || 0) ? (CFG.spoolRate || 1.3) : 4));
-      if (S.boost > 0.35 && S.thr > 0.5) S.bovArm = true;
-      if (S.bovArm && S.thr < 0.25 && !CFG.antiLag) { S.bovArm = false; if (CFG.bov) sfx('bov', S.boost); S.boost *= CFG.bov ? 0.3 : 0.7; }
-    } else S.boost = 0;
+    if (CFG.turbo) turboStep(dt); else S.boost = 0;   // (082)
     S.sc = CFG.sc ? S.thr * clamp((S.rpm - 600) / (CFG.redline * 0.75 - 600), 0, 1) : 0;
-  } else { S.boost = 0; S.sc = 0; S.bovArm = false; }
+  } else { S.boost = 0; S.shaft = 0; S.sc = 0; S.bovArm = false; }
 
   let Fd = 0, Fb = 0;
   S.engT = 0;   // torque the engine is delivering to the drivetrain this step (for its fuel use)
@@ -716,8 +708,8 @@ function physics(dt) {
     // A dual-clutch slips its clutch to pull away (the revs held near 3,000), then locks solid. A torque converter never
     // quite locks: a few percent of slip even at a cruise, more under load, which is part of why it is slower.
     // A CVT's start clutch slips like the dual-clutch's, holding its launch revs, and never slips once it has locked
-    const tr = aR > 0 ? wheelRPM * (CFG.dct || CFG.cvt ? 1 : 1 + 0.05 * S.thr) : 0;
-    const free = CFG.idle + S.thr * ((aR > 0 ? (CFG.dct ? 3000 : CFG.cvt ? CFG.cvt.launch : CFG.stallRpm) : CFG.redline + 250) - CFG.idle);
+    const tr = aR > 0 ? wheelRPM * (CFG.dct || CFG.cvt ? 1 : 1 + (CONV_SLIP - 1) * S.thr) : 0;
+    const free = CFG.idle + S.thr * ((aR > 0 ? (CFG.dct ? 3000 : CFG.cvt ? CFG.cvt.launch : CFG.stallRpm * converterRev(wheelRPM / Math.max(S.rpm, 1))) : CFG.redline + 250) - CFG.idle);
     const target = Math.max(tr, free);
     S.rpm += (target - S.rpm) * Math.min(1, dt * (aR > 0 ? 6 : 2));
     S.rpm = clamp(S.rpm, 0, CFG.redline + 60); S.lugW = 0;
@@ -758,14 +750,14 @@ function physics(dt) {
   } else if (S.engineOn && aR > 0 && CFG.auto) {
     const idleThr = (CFG.idleTq || 0.2) * clamp((CFG.idle + 200 - S.rpm) / 400, 0, 1), thrEff = Math.max(S.thr, idleThr);
     const T = engTorque(thrEff, 1);
-    // The converter multiplies torque while it slips (up to double at stall) and the box loses drive for a moment mid-shift
+    // The converter multiplies torque while it slips and the box loses drive for a moment mid-shift
     const sr = clamp(wheelRPM / Math.max(S.rpm, 1), 0, 1);
-    // The converter multiplies torque while it slips (up to 1.45 times at stall), loses some to heat (78% through, against
-    // a manual's 92%) and drops most of the drive mid-shift. The dual-clutch: no multiplication, 94% through, and a
+    // The converter multiplies torque while it slips (up to 1.9 times at stall, converterMul), passes 88% through its
+    // gears (a manual 92%) and loses some of the drive mid-shift (082). The dual-clutch: no multiplication, 94% through, and a
     // shift so quick the drive barely dips.
     // A CVT: no multiplication and no shifts, but the belt and its pump cost more than gears (83% through), so like
     // every self-shifting box it ends up a little slower than the manual
-    const mult = CFG.dct || CFG.cvt ? 1 : 1 + 0.45 * (1 - sr), eff = CFG.dct ? 0.94 : CFG.cvt ? 0.83 : 0.78, dip = S.shiftT > 0 && !CFG.cvt ? (CFG.dct ? 0.85 : 0.35) : 1;
+    const mult = CFG.dct || CFG.cvt ? 1 : converterMul(sr), eff = DRIVE_EFF[CFG.dct ? 'dct' : CFG.cvt ? 'cvt' : 'auto'], dip = S.shiftT > 0 && !CFG.cvt ? (CFG.dct ? 0.85 : AUTO_DIP) : 1;
     Fd = (T + (CFG.cvt ? imaTorque(dt, 1) : 0)) * mult * dip * eff * ratio / CFG.r;   // the Insight's IMA motor helps through its CVT too
     // Coasting it drags only once the converter has coupled, and less than a manual
     const overrun = clamp((S.rpm - (CFG.idle + 100)) / 500, 0, 1);
@@ -781,7 +773,7 @@ function physics(dt) {
     const idleThr = (CFG.idleTq || 0.2) * clamp((CFG.idle + 200 - S.rpm) / 400, 0, 1);
     const thrEff = Math.max(S.thr, idleThr);
     const T = engTorque(thrEff, over) * (CFG.whTrim && S.wh > 0.1 ? 1 - CFG.whTrim * clamp((S.wh - 0.1) / 0.45 + (S.whV || 0) * 0.5, 0, 1.25) : 1);   // (whTrim: a motorcycle's rider eases the gas as the nose comes up)  // limiter or governor: no fuel at all by 50 rpm over redline, below the rev ceiling, so it cannot pull past it
-    Fd = (T + imaTorque(dt, e)) * e * 0.92 * ratio / CFG.r;   // plus the hybrid's electric motor, if it has one
+    Fd = (T + imaTorque(dt, e)) * e * DRIVE_EFF.manual * ratio / CFG.r;   // plus the hybrid's electric motor, if it has one
 
     // With fuel cut the engine drags hard, which is what pulls the revs back down
     // Engine braking only comes in once the wheels are turning the engine above idle (on the overrun)

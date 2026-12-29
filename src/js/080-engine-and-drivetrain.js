@@ -181,14 +181,13 @@ function gearRatio() {
   const base = S.gear === -1 ? -CFG.ratios.R : CFG.ratios[S.gear];
   return base * CFG.fd;
 }
-// Turbo torque. A factory turbo is built into the curve, so off boost the engine makes only half of it;
+// Turbo torque. A factory turbo is built into the curve, so while its boost lags the engine makes less of it;
 // a bolt-on turbo kit adds up to 45% on top of a naturally aspirated curve.
 // Boost as a fraction of full: whichever of the turbo and supercharger is giving more
 const boostNow = () => Math.max(S.boost || 0, S.sc || 0);
-function turboMul() {
+function turboMul(thr = S.thr, rpm = S.rpm) {
   const b = boostNow();
-  // Off boost, a factory turbo engine makes about half its torque (the diesel) or about 60% (low-compression gas turbos)
-  if (CFG.stockTurbo) { const off = CFG.offBoost || 0.5; return off + (1 - off) * b; }
+  if (CFG.stockTurbo) return stockTurboMul(thr, rpm, b);   // (082)
   return (CFG.turbo || CFG.sc) ? 1 + (CFG.boostGain || 0.45) * b : 1;
 }
 // Variable valve timing (CFG.cam). VTEC ('vtec') runs on a mild low-speed cam until the switch point, then with
@@ -213,7 +212,8 @@ function camMul(rpm) {
     return 1 + (x > 0 && x < 1.3 ? 0.07 * Math.sin(Math.PI * x / 1.3) : 0);
   }
   // The small cam runs out of breath toward the switch point and beyond it
-  const t = clamp((rpm - (cam.rpm - 2500)) / 3000, 0, 1), small = 1 - (1 - cam.low) * t * t * (3 - 2 * t);
+  // (an engine whose published torque peak comes before the switch makes it on the small cam: it sags only after that)
+  const lo = CFG.tqPeak < cam.rpm ? CFG.tqPeak : cam.rpm - 2500, t = clamp((rpm - lo) / (cam.rpm + 500 - lo), 0, 1), small = 1 - (1 - cam.low) * t * t * (3 - 2 * t);
   const k = S.camK || 0;
   return small + (1 - small) * k;
 }
@@ -563,11 +563,11 @@ function autoShift(dt) {
   if (S.shiftT > 0) { S.shiftT -= dt; return; }
   const n = Object.keys(CFG.ratios).length - 1, red = CFG.redline;
   const at = g => Math.abs(S.v) / CFG.r * CFG.ratios[g] * CFG.fd * 60 / (2 * Math.PI);
-  const up = 1900 + (red - (CFG.dct ? 250 : 650) - 1900) * clamp((S.thr - 0.15) / 0.75, 0, 1);
+  const up = 1900 + ((CFG.dct ? red - 250 : autoUpAt()) - 1900) * clamp((S.thr - 0.15) / 0.75, 0, 1);
   const down = 1100 + 2000 * clamp((S.thr - 0.3) / 0.6, 0, 1);
-  if (S.agear < n && at(S.agear) > up && at(S.agear + 1) > 1150) { S.agear++; S.shiftT = CFG.dct ? 0.1 : 0.5; }
+  if (S.agear < n && at(S.agear) > up && at(S.agear + 1) > 1150) { S.agear++; S.shiftT = CFG.dct ? 0.1 : autoShiftTime(); }
   // (a gear down only if it leaves room below the upshift point, so it never hunts back and forth)
-  else if (S.agear > 1 && at(S.agear - 1) < up - 400 && (at(S.agear) < down || (S.thr > 0.9 && at(S.agear) < red * 0.6))) { S.agear--; S.shiftT = CFG.dct ? 0.1 : 0.35; }
+  else if (S.agear > 1 && at(S.agear - 1) < up - 400 && (at(S.agear) < down || (S.thr > 0.9 && at(S.agear) < red * 0.6))) { S.agear--; S.shiftT = CFG.dct ? 0.1 : autoShiftTime(); }
 }
 // The ZR1X's front e-axle (CFG.eAxle): an electric motor driving the front wheels on its own, from a small battery
 // (S.soc). Under throttle it pushes with up to wheelNm at the wheels, held to its kW as speed rises and to what the front

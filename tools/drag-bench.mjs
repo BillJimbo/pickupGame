@@ -54,7 +54,8 @@ function bestSlip() {
   const w = CFG.wb, sh = CFG.drive === 'awd' ? 1 : CFG.drive === 'front' ? (CFG.b - 0.3 * (CFG.cgH ?? 0.8)) / w : (CFG.a + 0.5 * (CFG.cgH ?? 0.8)) / w;
   return CFG.muR * LONG_MU * (CFG.tractionMul || 1) * CFG.mass * 9.81 * Math.max(0.1, sh) / CFG.Ks;
 }
-function dragRun(id, box, launch, tr) {
+// (limit: the quickest quarter so far, a run past it is given up)
+function dragRun(id, box, launch, tr, limit = 60) {
   benchCar(id, box);
   const man = !CFG.auto && !CFG.electric && !CFG.autoClutch, slip0 = bestSlip(), r = {}, bikeUp = CFG.wheelieA;
   const gate = () => { const over = S.ww - S.v - slip0 * 1.25; let k = clamp(1 - over / Math.max(0.6, slip0), 0.05, 1); if (bikeUp) k *= clamp(1 - (S.wh || 0) * 2.2 - Math.max(0, S.whV || 0) * 0.35, 0, 1); return k; };
@@ -67,7 +68,7 @@ function dragRun(id, box, launch, tr) {
   else { shift(1); TOUCH.brk = 1; for (let i = 0; i < 180; i++) { TOUCH.thr = CFG.autoClutch ? 0 : S.ww - S.v > slip0 ? 0 : 1; physics(DT); } }
   TOUCH.brk = 0; S.brake = 0;
   const x0 = S.x; let t = 0, ph = 0, tRoll = null, shifts = 0, moved = false;
-  while (t < 60) {
+  while (t < limit) {
     if (man) {
       if (ph === 0) {
         // Off the line: the clutch fed out to hold the launch revs until the wheels catch up with the engine
@@ -91,7 +92,7 @@ function dragRun(id, box, launch, tr) {
     if (!r.t30 && S.v >= 13.411) r.t30 = t;
     if (!r.t60 && S.v >= 26.822) { r.t60 = t; r.r60 = t - tRoll; }
     if (!r.q && d >= 402.336) { r.q = t; }
-    if (d >= 402.336 + 0.3048) { r.rq = t - tRoll; r.trap = S.v * 2.23694; if (r.t60 || t > 35) break; }
+    if (d >= 402.336 + 0.3048) { r.rq = t - tRoll; r.trap = S.v * 2.23694; if (r.t60 || t > 24) break; }
     if (S.dead) { r.dead = true; break; }
   }
   r.launch = launch; r.shifts = shifts;
@@ -101,20 +102,20 @@ function bestDrag(id, box) {
   benchCar(id, box);
   if (CFG.auto || CFG.electric || CFG.autoClutch) return dragRun(id, box, 0);
   const top = CFG.redline, idle = CFG.idle; let best = null;
-  for (const k of [0.3, 0.42, 0.54, 0.66, 0.78, 0.9]) { const r = dragRun(id, box, idle + (top - idle) * k); if (r.q && (!best || r.q < best.q)) best = r; }
+  for (const k of [0.3, 0.42, 0.54, 0.66, 0.78, 0.9]) { const r = dragRun(id, box, idle + (top - idle) * k, false, best ? best.q + 0.35 : 60); if (r.q && (!best || r.q < best.q)) best = r; }
   return best || {};
 }
 // A 61 m circle, the speed raised slowly: the highest cornering force held steadily with the tail in line
 function skidpad(id, box) {
   benchCar(id, box);
   const R = 61, man = !CFG.auto && !CFG.electric && !CFG.autoClutch; S.x = 0; S.y = 0;
-  let v0 = 12, best = 0, avg = 0;
+  let v0 = 0.8 * Math.sqrt(0.7 * CFG.muR * 9.81 * R), best = 0, avg = 0;   // (starting well inside the limit)
   S.v = S.ww = v0; S.gear = 1;
-  if (man || CFG.autoClutch) for (let g = 1; g <= topGear(); g++) { S.gear = g; if (rpmInGear(g) * 23 / 12 < CFG.redline * 0.85) break; }
+  if (man || CFG.autoClutch) for (let g = 1; g <= topGear(); g++) { S.gear = g; if (rpmInGear(g) * 23 / v0 < CFG.redline * 0.85) break; }
   S.rpm = clamp(rpmInGear(CFG.auto ? 1 : S.gear), CFG.idle, CFG.redline);
   let hold = 0.3, st = 0;
   for (let i = 0; i < 120 * 75; i++) {
-    const want = Math.min(12 + i / 120 * 0.2, 60), dx = S.x, dy = S.y - R, rad = Math.hypot(dx, dy), head = Math.atan2(dy, dx) + Math.PI / 2;
+    const want = Math.min(v0 + i / 120 * 0.2, 60), dx = S.x, dy = S.y - R, rad = Math.hypot(dx, dy), head = Math.atan2(dy, dx) + Math.PI / 2;
     let he = head - S.h - Math.atan2(S.vy, Math.max(1, S.v)); he = Math.atan2(Math.sin(he), Math.cos(he));
     st = clamp(CFG.wb / R + 1.6 * he + 0.06 * (rad - R) + S.steerI, -0.5, 0.5);
     S.steerI = clamp((S.steerI || 0) + (0.05 * (rad - R) + 0.3 * he) * DT, -0.3, 0.3);
