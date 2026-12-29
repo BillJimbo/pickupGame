@@ -59,6 +59,40 @@ function shutOff() {
   S.engineOn = false; S.rpm = 0; S.cut = false; S.bumpArm = false;
   log('Engine off.');
 }
+// ---- Cold engines
+// An ordinary drive starts with the engine at the air's temperature, or whatever is left of the last drive's heat if the
+// same car was just running (WARMTH, by car: it cools as it does standing with the engine off, by the real clock or the
+// story's, whichever ran longer; a night's sleep makes it cold). Races, timed runs, lessons and deliveries start warm, so
+// lap times and ghosts never depend on it. Cold, it cranks longer (crankTime) and idles fast until it has warmed up.
+const WARMTH = {}, WARM_AT = 60;
+const warmKey = () => CAREER_CAR ? 'c' + CAREER_CAR.uid : TT_USED ? TT_USED.id : '';
+const storyMin = () => CAREER_CAR && CAREER ? (CAREER.day || 0) * 1440 + s3Clock() : 0;
+function parkedTemp() {
+  const w = WARMTH[warmKey()], air = S.snow ? -5 : 20;
+  if (!w) return air;
+  const s = Math.max((performance.now() - w.at) / 1000, storyMin() - w.min);
+  return air + Math.max(0, w.temp - air) * Math.exp(-Math.max(0, s) / 150);
+}
+// 0 (warm) to 1 (a mild day's cold) and a bit past it in the snow
+const engineCold = () => clamp((WARM_AT - S.temp) / 40, 0, 1.4);
+// The extra revs a cold engine idles at: a carburetor's fast-idle cam opens the throttle a good way, injection adds less, and
+// a diesel hardly any. A centrifugal clutch must not bite on it.
+function fastIdleRpm() {
+  if (CFG.electric || CFG.horse || CFG.hybrid || S.warm) return 0;
+  const x = CFG.diesel ? 0.22 * CFG.idle : CFG.fuel === 'carb' ? Math.min(850, 0.95 * CFG.idle) : CFG.fuel === 'mech' ? Math.min(600, 0.65 * CFG.idle) : Math.min(500, 0.55 * CFG.idle);
+  return Math.min(x, CFG.autoClutch ? Math.max(0, 2100 - CFG.idle) : x) * Math.min(1.15, engineCold());
+}
+const idleRpm = () => CFG.idle + (S.fastIdle || 0);
+// Every physics step, after engineWear (t0: the temperature before it): warming up from cold takes about a minute at idle and
+// less on the road, slower than a warm engine heats
+function coldStep(t0) {
+  if (S.engineOn && S.temp > t0 && S.temp < WARM_AT) S.temp = t0 + (S.temp - t0) / 3;
+  if (S.temp >= WARM_AT) S.warm = true; else if (!S.engineOn && S.temp < WARM_AT - 10) S.warm = false;   // (once warm it stays so while it runs, however cool a highway keeps it)
+  S.fastIdle = fastIdleRpm();
+  if (SHOWCASE || !S.started) return;
+  const k = warmKey(), w = WARMTH[k] || (WARMTH[k] = {});
+  w.temp = S.temp; w.at = performance.now(); w.min = storyMin();
+}
 function startEngine() {
   if (S.tip) return;   // (not while it is rolling over or standing back up)
   if (S.engineOn || S.cranking > 0 || S.finished) return;
@@ -272,7 +306,7 @@ function imaTorque(dt, e) {
   // Assist only when you really ask for it (past 70% throttle: cruising here takes about half), and the battery
   // management keeps some charge back for it and for auto stop: no assist below 30%, and light cruising tops it up to 60%
   if (S.thr > 0.7 && S.soc > 0.3 && S.rpm > 1000 && S.rpm < CFG.redline - 300 && e > 0.5) Tm = Tmax * clamp((S.thr - 0.7) / 0.25, 0, 1);
-  else if (S.thr < 0.05 && S.rpm > CFG.idle + 300 && Math.abs(S.v) > 3 && e > 0.5 && S.soc < 0.8) Tm = -0.6 * Tmax;
+  else if (S.thr < 0.05 && S.rpm > idleRpm() + 300 && Math.abs(S.v) > 3 && e > 0.5 && S.soc < 0.8) Tm = -0.6 * Tmax;
   else if (S.thr >= 0.05 && S.thr <= 0.7 && S.soc < 0.6 && S.rpm > 1300 && e > 0.5) Tm = -0.15 * Tmax;
   S.soc = clamp(S.soc - Tm * w * dt / hy.cap * (Tm > 0 ? 1 : 0.7), 0, 1);   // charging is 70% efficient
   S.ima = S.imaKick > 0 ? 0.5 : Tm / hy.motorNm;
@@ -356,9 +390,9 @@ function fuelStep(dt) {
   const w = S.rpm * Math.PI / 30, carb = CFG.fuel === 'carb';
   const eff = CFG.eff || (CFG.diesel ? 0.36 : carb ? 0.24 : 0.28);
   const Tf = 0.1 * CFG.peakTq * (0.7 + 0.6 * S.rpm / CFG.redline);   // friction and pumping torque
-  const cut = S.thr < 0.05 && S.rpm > CFG.idle + 300 && !carb;
+  const cut = S.thr < 0.05 && S.rpm > idleRpm() + 300 && !carb;
   if (cut) return;
-  const coast = carb && S.thr < 0.05 && S.rpm > CFG.idle + 300;   // a carb on the overrun: just the idle circuit
+  const coast = carb && S.thr < 0.05 && S.rpm > idleRpm() + 300;   // a carb on the overrun: just the idle circuit
   const load = coast ? 0 : Math.max(0, S.engT) + (S.engT ? 0 : Tf * 1.5 * S.thr);   // revving it out of gear costs a little too
   const P = (load + (coast ? 0.1 * CFG.peakTq * 0.7 * CFG.idle / S.rpm : Tf)) * w;
   const rich = !CFG.diesel && S.thr > 0.85 ? 1.2 : 1;

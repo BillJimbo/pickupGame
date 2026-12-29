@@ -1574,9 +1574,22 @@ const STARTERS = {
 };
 mergeCarDefs(STARTERS, d => d.starter);   // the cars added with defineCar (their own, or defaultStarter's)
 const starterOf = () => STARTERS[CFG.engineKey] || STARTERS[CFG.body] || STARTERS.pickup;
-// Seconds of cranking before it catches. A starter motor gets at least 0.85 s, or there is no room for the wind-up and
-// a few separate beats. A kick or a pull catches while it is still turning the engine (later, it had stopped and gone silent).
-const crankTime = () => { const st = starterOf(); return CFG.hybrid ? st.time : !st.whine || st.whineLv < 0.03 ? Math.min(0.24, st.time) : Math.max(0.85, st.time); };
+// Seconds of cranking before it catches. A kick or a pull catches while it is still turning the engine (later, it had stopped
+// and gone silent). A starter motor depends on what the engine needs to fire (a warm one with fuel injection is running after
+// a couple of beats; a carburetor has to draw its fuel up first), on how cold it is, and on how worn: low compression and a
+// tired carb on a cold morning can take four or five seconds. The car's own figure (time) only shades it, and no two are alike.
+// (the car's year, for how old its fuel system is)
+const engineYear = () => { const r = CAREER_CAR ? {year: carYear(CAREER_CAR)} : ROSTER.find(q => q.body === (TT_USED ? TT_USED.id : CFG.body)); return (r && r.year) || 1995; };
+function crankTime() {
+  const st = starterOf();
+  if (CFG.hybrid) return st.time;
+  if (!st.whine || st.whineLv < 0.03) return Math.min(0.24, st.time);
+  const cold = engineCold(), weak = 1 - S.health / 100, fuel = CFG.diesel ? 'diesel' : CFG.fuel;
+  //            warm, more when cold, more when worn, more when both; the usual figure of its kind
+  const [t0, tc, tw, tcw, ref] = {diesel: [0.8, 0.9, 0.5, 1.6, 1.4], carb: [0.75, 1.1, 0.7, 2.6, 0.9], mech: [0.65, 0.7, 0.5, 1.6, 0.7]}[fuel] || [0.45, 0.35, 0.3, 1, 0.55];
+  const old = fuel === 'carb' ? clamp((1980 - engineYear()) / 15, 0, 1) * 0.5 * cold : 0;   // (no electric choke)
+  return clamp((t0 + tc * cold + old + weak * (tw + tcw * cold)) * clamp(st.time / ref, 0.85, 1.2) * (0.88 + 0.27 * Math.random()), 0.42, 5.5);
+}
 // Short noise bursts for mechanical events
 function burst(dur, freq, q, gain, type = 'bandpass', when = 0) {
   const c = AU.c, n = Math.floor(c.sampleRate * dur);
