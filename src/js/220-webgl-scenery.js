@@ -673,7 +673,8 @@ function draw(dt) {
   if (MAP_KIND === 'world') worldEach(380, R => { if (R.kind === 'plot') drawPlotMarks(); if (R.kind === 'willow') drawWillowMarks(); if (R.kind === 'suburb') drawSuburbMarks(); if (R.kind === 'lot') drawLotMarks(); if (R.kind === 'drift') drawDriftMarks(); if (R.kind === 'night') drawNightGround(); }); if (MAP_KIND === 'world') s3PizzaMarks(); s3GarPaint();   // the story's Gino's boxes (409-pizza.js)   // the open world: each nearby region's own
   if (isNightMap()) drawNightGround();
   drawHeadBeams();   // headlight beams lighting the ground
-  if (!SHOWCASE && racingLineOn()) { if (MAP_KIND === 'world') withRegion(worldLineRegion(), drawRacingLine); else drawRacingLine(); }   // the GT-style driving line (in the open world, the track you are on)
+  const onWay = !SHOWCASE && drawWayLine();   // the route to your waypoint, painted on the road (362)
+  if (!SHOWCASE && !onWay && racingLineOn()) { if (MAP_KIND === 'world') withRegion(worldLineRegion(), drawRacingLine); else drawRacingLine(); }   // the GT-style driving line (in the open world, the track you are on)
   // Standing objects, far to near
   const items = [];
   const dist = (x, y) => Math.hypot(x - CAMX, y - CAMY);

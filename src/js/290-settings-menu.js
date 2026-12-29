@@ -24,7 +24,8 @@ const SET_TABS = [
     ['Gears', [
       {key: 'gears', name: 'Clutch and gears', note: 'Auto clutch works the pedal for you. Automatic picks the gears too. Driving School always teaches the real thing.', opts: [['manual', 'Manual'], ['clutch', 'Auto clutch'], ['auto', 'Automatic']]}]],
     ['Open world', [
-      {key: 'police', name: 'Police', note: 'Patrol cars that chase you for speeding or hitting cars. Off takes them off the roads.', opts: ON_OFF}]],
+      {key: 'police', name: 'Police', note: 'Patrol cars that chase you for speeding or hitting cars. Off takes them off the roads.', opts: ON_OFF},
+      {key: 'wayLine', name: 'Route line', note: 'A purple line on the road that leads to your waypoint. Set a waypoint on the map ({k:map}).', opts: ON_OFF}]],
     ['On screen', [
       {key: 'units', name: 'Speed units', note: 'Miles or kilometers, everywhere in the game.', opts: [['mph', 'mph'], ['kph', 'km/h']]},
       {key: 'line', name: 'Racing line', note: 'Painted on the road ahead: green flat out, yellow lift, red brake. {k:line} switches it during a drive.', opts: ON_OFF},
