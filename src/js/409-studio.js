@@ -334,7 +334,7 @@ function studioCam(dt) {
 
 // ---- Photo mode
 function studioPhotoOn(fromMenu) {
-  if (STUDIO || WK.on || GW.on || SHOWCASE) return;
+  if (STUDIO || WK.on || GW.on || SHOWCASE || ogOn()) return;
   const still = Math.abs(S.v) < 0.5;
   STUDIO = {...photoNew(), was: [S.rpm, S.thr], kind: 'photo', frozen: !still, fromMenu, cam: {yaw: 2.4, dist: 7, z: 1.4, lens: 1, aim: 0.65, pan: 0, roll: 0}, fx: {look: 'none', grain: false, vig: true, tilt: false, exp: 1, frame: 'full'},
     lights: !!S.lightsOn, brake: false, steer: 0, view: VIEW, drag: null};

@@ -142,7 +142,7 @@ function clusterGear(x, y, size) {
   if (S.low) lamp('4LO', '#2f9e5a', trac ? 1 : 0);   // the transfer case in low range
   else if (S.fwd) lamp('4WD', '#2f9e5a', trac ? 1 : 0);   // a part-time transfer case in 4H
   if (S.regenMode) lamp('REGEN', S.regenOn ? '#2f9e5a' : '#25502f', trac ? 1 : 0);   // Greta's regen mode (bright while it is charging)
-  if (S.lightsOn && !CFG.horse) headlampIcon(x + size * 1.5, y + size * 0.72, size * 0.9);   // the green headlight symbol
+  if ((flashOwn() ?? S.lightsOn) && !CFG.horse) headlampIcon(x + size * 1.5, y + size * 0.72, size * 0.9);   // the green headlight symbol
   // VTEC light on the other side, lit while the engine is on the high cam
   if (S.vtec) {
     rrect(x - size * 2.25, y - size * 0.32, size * 1.5, size * 0.64, size * 0.12, '#3fa34d');

@@ -379,7 +379,7 @@ function drawShapeModelRaw(car) {
   if (!SHOWCASE) shadowUnder(sh.shadowU ? {x: cp.x + cp.hx * sh.shadowU, y: cp.y + cp.hy * sh.shadowU, hx: cp.hx, hy: cp.hy} : cp, len / 2 + 0.1, 1.0);   // (a trailer's body sits behind its origin, the kingpin)
   const paint = (SHOWCASE ? SHOW.car.paint : (CFG.body === car.body || (car.topOf && CARS[CFG.body] === car)) && CFG.paint) || car.paint;   // (or its copy with the top changed: 404-tops.js)
   // Lit lamps: the headlamp lenses white-hot, the tail lamps a brighter red
-  const lit = !SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? ownLightsLit() : isDusk() && (car.body !== 'celica' || celPop() > 0.85));
+  const lit = !SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? ownLightsLit() : otherLit(car.body === 'celica'));
   const tail = !SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? S.lightsOn || (NIGHT_CAR && NIGHT_CAR.brake) : isDusk() || !!(NIGHT_CAR && NIGHT_CAR.brake));
   const look = shapeLook(car, paint, COSM_DRAW && COSM_DRAW.glass, lit, tail), P = look.p, keyOf = SHAPE_KEY_OF;
   // Wheels: a tire at each corner, sized from the car's rolling radius

@@ -16,7 +16,7 @@ function kt(str) { if (PAD.live && typeof str === 'string') str = padText(str); 
 // Only gears 1-8 have keys (ACTIONS), so a 9- or 10-speed automatic lists those eight.
 function gearKeys(n) { if (PAD.live) return padStickShift() ? 'the right stick' : padName(padBindOf('down')) + ' ' + padName(padBindOf('up')); if (touchOn()) return '▲ ▼'; n = Math.min(n, 8); const ks = Array.from({length: n}, (_, i) => keyLabel('g' + (i + 1))); return ks.every((k, i) => k === String(i + 1)) ? `1–${n}` : ks.join(' '); }
 function log(text, cls = '') {
-  if (!SETTINGS.tips && cls !== 'bad') return;   // tips turned off in Settings: only the warnings about damage and penalties
+  if (!SETTINGS.tips && cls !== 'bad' && cls !== 'say') return;   // tips turned off in Settings: only the warnings about damage and penalties
   const d = document.createElement('div');
   d.className = cls; d.textContent = kt(text);
   const box = $('log');

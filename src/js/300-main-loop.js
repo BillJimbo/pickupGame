@@ -49,6 +49,7 @@ function frameBody(now) {
     if (CAREER_CAR) careerTick(dt);
     wheelStep(dt);
   }
+  ogFrame();   // online games (381)
   netTick();   // online: send where you are
   if (SHOWCASE && !$('title').hidden) homeShow(dt);   // the home menu's Story tile and its scenes (399)
   else { draw(dt); if (PIXEL()) pixelPass(); }
@@ -77,7 +78,7 @@ function showGarage() {
   $('check').hidden = true;
   $('career').hidden = true;
   buildModLists(); applyGarageLocks();   // the career may have unlocked more since last time
-  MP_RACE = null;   // (an online race ends here, finished or not)
+  MP_RACE = null; ogLeave();   // (an online race or game ends here for you, finished or not)
   document.body.classList.toggle('mp', MP);
   $('garageLbl').textContent = MP ? 'Multiplayer' : 'Test Track';
   $('garageH1').textContent = MP ? 'Race or drive with friends' : 'Set up your drive';
@@ -88,6 +89,7 @@ function showGarage() {
 }
 function showTitle() {
   if (document.pointerLockElement) document.exitPointerLock();   // (a menu: the mouse is needed)
+  ogLeave();
   s3Off();   // (leaving the story mode, if in it: saved, and the career's own save back next time)
   endDrive();
   // The title scene is set on the circuit, so coming back from the driving school puts the circuit back

@@ -9,9 +9,9 @@ const PAD_N = 17;   // the standard layout: A B X Y LB RB LT RT View Menu L3 R3,
 // What each button does in a drive: [action, name, its standard button, where it counts (a button can do one thing in each)]
 const PAD_ACTS = [['throttle', 'Gas', 7], ['brake', 'Brake', 6], ['up', 'Shift up', 5], ['down', 'Shift down', 4], ['clutch', 'Clutch (hold)', 2], ['ebrake', 'E-brake', 0],
   ['x', 'Nitrous, thrusters, assist motor', 1], ['enter', 'Get out, go inside (story, stopped)', 1, 'story'], ['view', 'Change camera (hold: trackside)', 3], ['map', 'World map', 8], ['pause', 'Pause', 9],
-  ['lights', 'Headlights', 12], ['crank', 'Start or stop the engine', 13], ['radio', 'Radio (hold: off)', 14], ['h', 'Special ability', 15],
-  ['horn', 'Horn', 10], ['line', 'Racing line', 11], ['neutral', 'Neutral', -1], ['rev', 'Reverse', -1], ['photo', 'Photo mode', -1]]
-  .filter(a => a[0] === 'pause' || ACTIONS.some(b => b[0] === a[0]));   // (the horn waits for one to be in the game)
+  ['lights', 'Headlights (hold: flash)', 12], ['crank', 'Start or stop the engine', 13], ['radio', 'Radio (hold: off)', 14], ['h', 'Special ability', 15],
+  ['horn', 'Horn', 10], ['chat', 'Quick chat (in an online room)', 11, 'online'], ['line', 'Racing line', 11], ['neutral', 'Neutral', -1], ['rev', 'Reverse', -1], ['photo', 'Photo mode', -1]]
+  .filter(a => a[0] === 'pause' || ACTIONS.some(b => b[0] === a[0]));
 const padAct = id => PAD_ACTS.find(a => a[0] === id);
 const padBindOf = id => { const b = (SETTINGS.padBinds || {})[id], a = padAct(id); return Number.isInteger(b) ? b : a ? a[2] : -1; };
 const PAD_LABELS = {
@@ -63,7 +63,7 @@ function padPauseKeys() {
   const H = padStickShift(), hand = !CFG.auto && !CFG.electric && !CFG.cvt;
   return [[`${n('throttle')} ${n('brake')}`, h ? 'Go, slow down' : 'Gas, brake'], ['Left stick', 'Steer'], hand && !CFG.autoClutch && !footOn() && [n('clutch'), 'Clutch'],
     H ? ['Right stick', 'Gear lever'] : [`${n('down')} ${n('up')}`, 'Shift down, up'], H ? ['R3', 'Neutral'] : ['Right stick', 'Look around'], [n('crank'), h ? 'Get ready' : 'Start or stop'], [n('ebrake'), 'E-brake'],
-    !h && !CFG.noLights && [n('lights'), 'Headlights'], (CFG.nosHp || CFG.thrusters || CFG.rearAssist) && [n('x'), CFG.nosHp ? 'Nitrous (hold)' : CFG.thrusters ? 'Thrusters (hold)' : 'Assist motor (hold)'],
+    !h && !CFG.noLights && [n('lights'), 'Headlights (hold: flash)'], [n('horn'), 'Horn'], MP && netOn() && [n('chat'), 'Quick chat'], (CFG.nosHp || CFG.thrusters || CFG.rearAssist) && [n('x'), CFG.nosHp ? 'Nitrous (hold)' : CFG.thrusters ? 'Thrusters (hold)' : 'Assist motor (hold)'],
     (CFG.partTime || CFG.lowRange || CFG.rearAssist || CFG.thrusters || h && h.biped) && [n('h'), CFG.partTime ? '2H, 4H, 4L' : CFG.lowRange ? 'Low range' : CFG.rearAssist ? 'Regen mode' : CFG.thrusters ? 'Hop (hold: fly)' : 'Ball (hold)'],
     [n('view'), 'Camera (hold: trackside)'], [n('radio'), 'Radio (hold: off)'], MAP_KIND === 'world' && [n('map'), 'World map'], SM3.on && EVT === null && [n('enter'), 'Get out, go inside (stopped)']].filter(Boolean);
 }
@@ -254,7 +254,8 @@ function padActFor(b) {
     if (b === padBindOf('up')) return 'ebrake';
   }
   if (b === padBindOf('enter') && SM3.on && EVT === null && CAREER_CAR && Math.abs(S.v) < 1.5) return 'enter';
-  const a = PAD_ACTS.find(q => q[3] !== 'story' && padBindOf(q[0]) === b);
+  if (b === padBindOf('chat') && netOn() && MP) return 'chat';
+  const a = PAD_ACTS.find(q => !q[3] && padBindOf(q[0]) === b);
   return a ? a[0] : null;
 }
 function padDrive(v, ax, down, dt) {
@@ -263,6 +264,7 @@ function padDrive(v, ax, down, dt) {
   const at = id => { const b = padBindOf(id); return b < 0 ? 0 : padTrig(v[b]); };
   TOUCH.st = padSteer(ax[0]); TOUCH.thr = at('throttle'); TOUCH.brk = at('brake');
   if (TOUCH.thr > 0.05) THR_HOLD = null;
+  down = chatPad(down);   // (quick chat open: the D-pad picks from it, 381)
   for (const b of down) {
     const a = padActFor(b);
     if (a === 'pause') { padTap('=Escape'); return; }

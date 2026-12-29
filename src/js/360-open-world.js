@@ -913,7 +913,7 @@ function drawWorldHud(dt) {
   }
   for (const [N, q] of netVisible()) {   // online: the other players (held to the edge when out of range)
     const nx = clamp(x0 + size / 2 + (q.x - S.x) * k, x0 + 4, x0 + size - 4), ny = clamp(y0 + size / 2 + (q.y - S.y) * k, y0 + 4, y0 + size - 4);
-    ctx.fillStyle = N.paint || '#e8e4da'; ctx.strokeStyle = '#111'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(nx, ny, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = ogDot(N) || '#e8e4da'; ctx.strokeStyle = '#111'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(nx, ny, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   }
   wayMini(x0, y0, size, k);   // the way to the waypoint (361)
   s3MiniMarks(x0, y0, size, k);   // the story's places
@@ -964,7 +964,7 @@ function drawRaceMap(free) {
   }
   for (const [N, o] of netVisible()) {   // online players: a dot in their paint, ringed white
     const d = P(o.x, o.y);
-    ctx.fillStyle = N.paint || '#c9c4b8'; ctx.strokeStyle = '#f4efe4'; ctx.lineWidth = 1.5;
+    ctx.fillStyle = ogDot(N) || '#c9c4b8'; ctx.strokeStyle = '#f4efe4'; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.arc(d[0], d[1], 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   }
   const q = P(S.x, S.y), c = Math.cos(S.h), sn = Math.sin(S.h);

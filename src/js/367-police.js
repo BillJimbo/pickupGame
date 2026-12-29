@@ -48,7 +48,7 @@ const COP_FINE = [0, 120, 250, 450, 700, 1000];     // the story's fines (never 
 const COP_STEP = 5, COP_KEEP = 700;                 // the trail: a crumb every 5 m, the last 3.5 km
 const COP = {s: null, trail: [], base: 0, known: 0, units: [], on: false, heat: 0, sus: 0, warn: 0, warned: false, seen: false, lost: 0, bust: 0, grace: 0, t: 0, next: 0, block: 0,
   think: 0, done: null, whoop: null, onEnd: null, limit: 0, hits: 0, fast: 0, snd: null, tick: 0};
-const copsWanted = () => SETTINGS.police !== 'off';
+const copsWanted = () => SETTINGS.police !== 'off' && !ogOn();   // (the sheriff keeps out of online games)
 const copsOn = () => COP.on && COP.s === S;
 // Going indoors, signing in for a race, taking a job or being towed home has to wait until a chase is over (says so)
 function copsSayNo() { if (!copsOn()) return false; log('Not with the sheriff after you.', 'bad'); return true; }
@@ -530,8 +530,8 @@ function copSirenVoice() {
   return {o, o2, lp, g, ph: Math.random(), d: 0, t: 0, u: null};
 }
 function copSound() {   // (from updateAudio, every frame)
-  const live = COP.s === S && !S.finished && !GW.on && !STUDIO && MAP_KIND === 'world';
-  const L = !live ? [] : COP.on ? COP.units.filter(u => u.d !== undefined).sort((a, b) => a.d - b.d).slice(0, 2) : COP.whoop ? [COP.whoop.c] : [];
+  const game = ogSirens(), live = COP.s === S && !S.finished && !GW.on && !STUDIO && MAP_KIND === 'world';
+  const L = game ? game.sort((a, b) => a.d - b.d).slice(0, 2) : !live ? [] : COP.on ? COP.units.filter(u => u.d !== undefined).sort((a, b) => a.d - b.d).slice(0, 2) : COP.whoop ? [COP.whoop.c] : [];
   if (!COP.snd || COP.snd.c !== AU.c) { if (!L.length) return; COP.snd = {c: AU.c, v: [copSirenVoice(), copSirenVoice()]}; }
   const now = AU.c.currentTime;
   COP.snd.v.forEach((V, i) => {

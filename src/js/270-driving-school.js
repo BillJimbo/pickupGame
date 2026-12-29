@@ -209,8 +209,8 @@ function reset() {
   }
   if (TT_MAP === 'world') worldSpawn();   // the open world: at Willow Bend
   if (TT_MAP === 'city') { S.x = 312; S.y = 2 * CITY_GAP + 2; S.h = 0; }   // downtown: outside Gino's on Main St
-  if (netOn() && NET.me && NET.me !== 'h') {   // online: each joiner starts a few car lengths behind the host, staggered
-    const k = Number(NET.me.slice(1)) || 1, back = 8 * k, side = k % 2 ? -2 : 2;
+  if (netOn() && NET.me && (ogOn() || NET.me !== 'h')) {   // online: each joiner starts a few car lengths behind the host, staggered
+    const k = ogOn() ? OGME.slot : Number(NET.me.slice(1)) || 1, back = 8 * k, side = k % 2 ? -2 : k ? 2 : 0;   // (in a game, by your place in it: 381)
     S.x -= Math.cos(S.h) * back + Math.sin(S.h) * side; S.y -= Math.sin(S.h) * back - Math.cos(S.h) * side;
   }
   camS = null;

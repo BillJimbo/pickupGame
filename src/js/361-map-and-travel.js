@@ -777,7 +777,7 @@ function wmMarks(g) {
     g.fillStyle = 'rgba(12,14,16,0.66)'; g.fillRect(at[0] - 3, at[1], w + 6, 15); g.fillStyle = c.id === 'goal' ? '#ffe48a' : c.R && WORLD.ctx === c.R ? '#ffc94a' : '#fff4d8'; g.fillText(c.name, at[0], at[1] + 11.5);
   }
   for (const [N, q] of netVisible()) {   // online: the other players
-    const [x, y] = wmXY(q.x, q.y); g.fillStyle = N.paint || '#e8e4da'; g.strokeStyle = '#111'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 5.5, 0, 7); g.fill(); g.stroke();
+    const [x, y] = wmXY(q.x, q.y); g.fillStyle = ogDot(N) || '#e8e4da'; g.strokeStyle = '#111'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 5.5, 0, 7); g.fill(); g.stroke();
     g.fillStyle = '#f4efe4'; g.textAlign = 'center'; g.fillText(N.name, x, y - 9);
   }
   if (sel && sel.spot) { const [x, y] = wmXY(sel.x, sel.y); g.strokeStyle = WAY_COL; g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, 7, 0, 7); g.stroke(); }

@@ -28,7 +28,9 @@ const SET_TABS = [
     ['On screen', [
       {key: 'units', name: 'Speed units', note: 'Miles or kilometers, everywhere in the game.', opts: [['mph', 'mph'], ['kph', 'km/h']]},
       {key: 'line', name: 'Racing line', note: 'Painted on the road ahead: green flat out, yellow lift, red brake. {k:line} switches it during a drive.', opts: ON_OFF},
-      {key: 'tips', name: 'Pop-up tips', note: 'Hints while you drive. Warnings about damage and penalties always show.', opts: ON_OFF}]]]},
+      {key: 'tips', name: 'Pop-up tips', note: 'Hints while you drive. Warnings about damage and penalties always show.', opts: ON_OFF}]],
+    ['Multiplayer', [
+      {key: 'onlineSig', name: 'Horns and messages', note: 'What other players send you. One player can be muted in the room\'s list.', opts: ON_OFF}]]]},
   {id: 'sound', name: 'Sound', groups: [
     ['Sound', [
       {key: 'volume', name: 'Volume', note: 'Everything: engines, effects and music.', slide: [0, 100, 5]},
@@ -70,11 +72,12 @@ const ACTIONS = [['throttle', 'Throttle', 'KeyW'], ['brake', 'Brake / rein back'
   ...[1, 2, 3, 4, 5, 6, 7, 8].map(n => ['g' + n, 'Gear ' + n, 'Digit' + n]), ['rev', 'Reverse', 'KeyR'], ['neutral', 'Neutral', 'KeyN'],
   ['up', 'Shift up', 'KeyE'], ['down', 'Shift down', 'KeyQ'],
   ['x', 'Nitrous / thrusters / assist motor', 'KeyX'], ['h', 'Special ability', 'KeyH'], ['holdThr', 'Hold the throttle', 'KeyK'], ['holdClu', 'Hold the clutch', 'KeyJ'],
-  ['lights', 'Headlights on / off', 'KeyL'], ['view', 'Change camera (hold: trackside)', 'KeyV'], ['line', 'Racing line on / off', 'KeyG'], ['map', 'World map (open world)', 'KeyM'], ['enter', 'Go inside (story)', 'KeyT'], ['fs', 'Full screen', 'KeyF'], ['photo', 'Photo mode', 'KeyP'], ['radio', 'Radio: next station (hold: off)', 'KeyB']];
+  ['lights', 'Headlights on / off (hold: flash)', 'KeyL'], ['view', 'Change camera (hold: trackside)', 'KeyV'], ['line', 'Racing line on / off', 'KeyG'], ['map', 'World map (open world)', 'KeyM'], ['enter', 'Go inside (story)', 'KeyT'], ['fs', 'Full screen', 'KeyF'], ['photo', 'Photo mode', 'KeyP'], ['radio', 'Radio: next station (hold: off)', 'KeyB'],
+  ['horn', 'Horn', 'KeyZ'], ['flash', 'Flash the headlights', 'KeyY'], ['chat', 'Quick chat (online)', 'KeyU']];
 // The Controls tab lists them in these groups (an action left out of all of them joins the last)
-const BIND_GROUPS = [['Driving', ['throttle', 'brake', 'left', 'right', 'clutch', 'ebrake', 'crank', 'lights']],
+const BIND_GROUPS = [['Driving', ['throttle', 'brake', 'left', 'right', 'clutch', 'ebrake', 'crank', 'lights', 'horn', 'flash']],
   ['Gears', ['up', 'down', 'neutral', 'rev', 'g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7', 'g8']],
-  ['Extras', ['x', 'h', 'holdThr', 'holdClu', 'radio']], ['Camera and screen', ['view', 'photo', 'line', 'map', 'enter', 'fs']]];
+  ['Extras', ['x', 'h', 'holdThr', 'holdClu', 'radio', 'chat']], ['Camera and screen', ['view', 'photo', 'line', 'map', 'enter', 'fs']]];
 for (const [id] of ACTIONS) if (!BIND_GROUPS.some(g => g[1].includes(id))) BIND_GROUPS[BIND_GROUPS.length - 1][1].push(id);
 const FIXED_KEYS = ['Escape', 'Backquote', 'Backspace', 'Enter', 'Tab', 'MetaLeft', 'MetaRight'];
 let KEYMAP = null, SET_CAPTURE = null;
@@ -374,7 +377,10 @@ addEventListener('keydown', e => {
       break;
     // H: the Tesla's hop; on Greta it switches her regen mode (the rear motor braking hard to charge) on or off
     case 'KeyH': if (e.repeat) break; if (CFG.partTime) transferKey(); else if (CFG.lowRange) lowRangeKey(); else if (CFG.horse && CFG.horse.biped) { /* Boom: held, it curls him into a ball (horseStride) */ } else if (CFG.rearAssist) { S.regenMode = !S.regenMode; log(S.regenMode ? 'Regen mode: the rear motor slows the car and charges the battery. Any throttle ends it.' : 'Regen mode off.', 'ok'); } else hop(); break;
-    case 'KeyL': if (!e.repeat) lightsKey(); break;
+    case 'KeyL': if (!e.repeat) { lightsKey(); lightsHold(true); } break;
+    case 'KeyZ': hornKey(true); break;     // the horn, for as long as it is held (376)
+    case 'KeyY': flashKey(); break;
+    case 'KeyU': chatKey(); break;         // quick chat, online (381)
     case 'KeyB': if (!e.repeat) radioKeyDown(); break;   // the radio (375): a tap tunes on, a hold switches it off   // headlights on and off (the Celica's pop-ups)
     case 'KeyV': if (S.tip) { S.tipCam = !S.tipCam; break; } VHOLD = {t0: performance.now(), on: false}; break;   // (a tap switches, a hold turns the trackside camera on or off: see vHoldStep)
     case 'KeyG': if (!e.repeat) { SETTINGS.line = SETTINGS.line === 'off' ? 'on' : 'off'; saveSettings(); log(SETTINGS.line === 'off' ? 'Racing line off.' : hasRacingLine() ? 'Racing line on: green flat out, yellow lift, red brake.' : 'Racing line on (not on this map).'); } break;
@@ -386,6 +392,8 @@ addEventListener('keyup', e => {
   const code = keyMap(e.code);
   KEYS[code] = false;
   if (code === 'KeyB') radioKeyUp();
+  if (code === 'KeyZ') hornKey(false);
+  if (code === 'KeyL') lightsHold(false);
   if (code === 'Space' && S.handPull) { S.hand = false; S.handPull = false; }   // a handbrake turn ends when its key comes up
   // A quick tap of K or J that started while the lock was on releases it
   if (code === 'KeyK' || code === 'KeyJ') {
@@ -394,7 +402,7 @@ addEventListener('keyup', e => {
     HOLD_WAS[k] = false;
   }
 });
-addEventListener('blur', () => { for (const k in KEYS) KEYS[k] = false; });
+addEventListener('blur', () => { for (const k in KEYS) KEYS[k] = false; hornKey(false); });
 $('gate').addEventListener('click', e => { if (e.target.dataset.g !== undefined) { initAudio(); shift(Number(e.target.dataset.g)); } });
 
 // Paused: by the pause screen (292), a question on it, or the phone's menu (295)

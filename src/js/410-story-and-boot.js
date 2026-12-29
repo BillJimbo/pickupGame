@@ -1122,7 +1122,7 @@ CARS.trailer53 = {body: 'trailer53', name: 'Trailer', r: 0.5, paint: '#e9e8e2', 
 $('garage').addEventListener('click', e => {
   const b = e.target.closest('[data-car]');
   if (!b || b.disabled) return;
-  if (MP && netOn() && MP_ROOM.kind === 'race') { mpPick(b.dataset.car); return; }
+  if (MP && netOn() && (MP_ROOM.kind === 'race' || ogGame())) { mpPick(b.dataset.car); return; }
   GHOST_RACE = TT_MODE === 'ghost' && !!GHOST;   // in ghost mode, a car from the list races the loaded ghost
   EVT = GHOST_RACE || (ttRunOn() && TT_MODE !== 'online') ? -1 : null; chooseCar(b.dataset.car);   // (online is a free drive)
 });

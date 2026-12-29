@@ -1164,6 +1164,7 @@ function updateAudio() {
   // Paused: the engine and everything else fade out, and come back with the game (the radio plays on quietly, 375)
   if (AU.hush !== PAUSED) { AU.hush = PAUSED; AU.master.gain.setTargetAtTime(PAUSED ? 0 : 0.8 * SETTINGS.volume / 100, AU.c.currentTime, 0.06); }
   copSound();   // the sirens (367)
+  hornSound();   // horns (376)
   const [DOP, DOPV] = dopplerOf();
   const P = SOUND[CFG.engineKey] || SOUND[CFG.body] || SOUND.pickup;
   const t = AU.c.currentTime, rpm = Math.max(0, S.rpm), load = S.thr;
@@ -1593,7 +1594,9 @@ const isDark = () => !SHOWCASE && (isNightMap() || todNow() === 'night');
 const isDusk = () => !SHOWCASE && (isDark() || todNow() === 'evening');
 function lightsInit() { S.lightsOn = isDusk() && !CFG.horse; S.popOn = S.lightsOn; S.pop = S.lightsOn ? 1 : 0; }
 const noLamps = b => !!(CARS[b] && CARS[b].noLights);   // (a motocross bike)
-const ownLightsLit = () => !!S.lightsOn && !noLamps(CFG.body) && !CFG.horse && (CFG.body !== 'celica' || (S.pop || 0) > 0.85);   // (the pop-ups must be up)
+const ownLightsLit = () => (flashOwn() ?? (S.lightsOn ? 1 : 0)) === 1 && !noLamps(CFG.body) && !CFG.horse && (CFG.body !== 'celica' || (S.pop || 0) > 0.85);   // (the pop-ups must be up)
+// Another car's headlamps: on from the evening, and by a flash (NIGHT_CAR.flash 1 or 0, a player online: 381)
+const otherLit = pop => NIGHT_CAR && NIGHT_CAR.flash !== undefined && NIGHT_CAR.flash !== null ? !!NIGHT_CAR.flash : isDusk() && (!pop || celPop() > 0.85);
 function lightsKey() {
   if (SHOWCASE || !S) return;
   if (noLamps(CFG.body)) { log('No lights on a race bike.'); return; }
@@ -1608,6 +1611,7 @@ function celPop() {
   if (DRAW_PLAYER && !SHOWCASE) return popEase(S.pop || 0);
   return isDusk() ? 1 : 0;
 }
+let SFX_OUT = null;   // (where a horse's whinny goes, if not straight out: a horn's place in the world, 376)
 function sfx(type, amount) {
   if (!AU) return;
   if (type === 'splash') {   // a body hitting water: a deep whump, a slap of water thrown up, and then the drops falling back, each its own
@@ -1636,7 +1640,7 @@ function sfx(type, amount) {
     return;
   }
   if (type === 'hoof' || type === 'neigh') {
-    const c = AU.c, t0 = c.currentTime, out = c.createGain(); out.connect(AU.master);
+    const c = AU.c, t0 = c.currentTime, out = c.createGain(); out.connect(SFX_OUT || AU.master);
     if (type === 'hoof') {
       // a knock: a short low thud, and on pavement a bright clack on top
       const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(170 + Math.random() * 40, t0); o.frequency.exponentialRampToValueAtTime(70, t0 + 0.08);

@@ -16,6 +16,7 @@ var NET = null;   // (var: the garage code reads it before this block runs)
 // and laps (the host's choice, copied to joiners); MP_RACE is the race being run: its grid (ids, names, cars), the track,
 // the moment the lights go green on this computer's clock (goAt) and everyone's finishing times (fin, by player id)
 var MP = false, MP_ROOM = {kind: 'free', laps: 2}, MP_RACE = null;   // (NET: {host, code, ws, me, peers: {id: player}, links: {brokerId: link}, status, err, room, sendT, beat}
+const netHas = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);   // (names from outside are looked up safely: never 'constructor' and the like)
 const netNow = () => performance.now() / 1000;
 const netEsc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const netName = () => (SETTINGS.driverName || '').trim().slice(0, 24) || 'Driver';
@@ -49,8 +50,14 @@ function netLink(remote, cid) {
   pc.onconnectionstatechange = () => { if (['failed', 'closed'].includes(pc.connectionState)) netDrop(L, pc.connectionState === 'failed' ? 'lost' : 'left'); };
   L.ctl.onopen = () => netOpened(L);
   L.ctl.onclose = () => netDrop(L, 'left');
-  L.ctl.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (err) { return; } netCtl(L, m); };
-  L.pose.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (err) { return; } netPoseFrom(L, m); };
+  // (whatever comes in may be anything: over-long or too many messages are dropped, and nothing in one can stop the game)
+  const hear = (most, rate, f) => { let t0 = 0, n = 0; return e => {
+    if (!NET || L.dead || typeof e.data !== 'string' || e.data.length > most) return;
+    const now = netNow(); if (now - t0 > 1) { t0 = now; n = 0; } if (++n > rate) return;
+    try { const m = JSON.parse(e.data); if (m && typeof m === 'object') f(L, m); } catch (err) { /* not one of ours */ }
+  }; };
+  L.ctl.onmessage = hear(6000, 80, netCtl);
+  L.pose.onmessage = hear(1200, NET_HZ * NET_MAX * 2, netPoseFrom);
   NET.links[remote] = L;
   return L;
 }
@@ -68,7 +75,7 @@ async function netRemoteSet(L, desc) {
 function netHost() {
   netLeave(true);
   const code = netRand(4);
-  NET = {host: true, code, me: 'h', peers: {}, links: {}, status: 'wait', err: '', sendT: 0, nextId: 1};
+  NET = {host: true, code, me: 'h', peers: Object.create(null), links: {}, status: 'wait', err: '', sendT: 0, nextId: 1};
   NET.ws = netBroker(NET_PREFIX + code, async m => {
     if (!NET || !NET.host) return;
     if (m.type === 'OPEN') { NET.status = 'on'; renderNet(); netRoomSend(); }
@@ -89,7 +96,7 @@ function netJoin(code) {
   code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (code.length !== 4) { NET = {status: 'off', err: 'A room code has four letters.', peers: {}, links: {}}; renderNet(); return; }
   netLeave(true);
-  NET = {host: false, code, me: null, peers: {}, links: {}, status: 'wait', err: '', sendT: 0};
+  NET = {host: false, code, me: null, peers: Object.create(null), links: {}, status: 'wait', err: '', sendT: 0};
   const hostId = NET_PREFIX + code;
   NET.ws = netBroker(NET_PREFIX + code + '-' + netRand(8).toLowerCase(), async m => {
     if (!NET || NET.host) return;
@@ -105,9 +112,11 @@ function netJoin(code) {
   renderNet();
 }
 function netFail(msg) {
+  const game = ogOn();   // (in a round of a game: it ends, 381)
   const keep = NET && !NET.host ? NET.code : '';
   netLeave(true);
   NET = {status: 'off', err: msg, code: keep, peers: {}, links: {}};
+  if (game) ogStop(msg);
   renderNet();
 }
 function netLeave(quiet) {
@@ -117,6 +126,8 @@ function netLeave(quiet) {
     if (NET.ws) { const ws = NET.ws; NET.ws = null; try { ws.close(); } catch (e) { /* closed */ } }
   }
   NET = null;
+  if (!ogOn()) OG = null;
+  HG = null;
   if (!quiet) renderNet();
 }
 const netOn = () => !!(NET && NET.status === 'on');
@@ -125,7 +136,7 @@ function netOpened(L) {
   L.ready = true;
   if (NET.host) return;   // the host waits for the hello
   clearTimeout(NET.timer);
-  netSendTo(L, 'ctl', {k: 'hi', name: netName()});
+  netSendTo(L, 'ctl', {k: 'hi', name: netName(), v: OG_V});
 }
 function netDrop(L, why) {
   if (L.dead || !NET) return;
@@ -142,24 +153,25 @@ function netNote(text) { if ($('garage').hidden && typeof log === 'function') lo
 const netPlayer = (id, name) => NET.peers[id] || (NET.peers[id] = {id, name: String(name || 'Driver').slice(0, 24), buf: [], off: null, last: 0});
 function netCtl(L, m) {
   if (!m || typeof m.k !== 'string') return;
-  const nm = v => String(v || 'Driver').slice(0, 24), car = v => CARS[v] ? v : null;
+  const nm = v => String(v || 'Driver').slice(0, 24), car = v => netHas(CARS, v) ? v : null, ver = v => Number.isInteger(v) ? v : 1;
   if (NET.host) {
     if (m.k === 'hi' && !L.id) {
       L.id = 'p' + NET.nextId++;
-      const P = netPlayer(L.id, m.name);
-      netSendTo(L, 'ctl', {k: 'welcome', you: L.id, code: NET.code, room: netRoom(), players: [{id: 'h', name: netName(), pick: NET.myCar || null}].concat(Object.values(NET.peers).filter(q => q !== P).map(q => ({id: q.id, name: q.name, pick: q.pick || null})))});
-      netAll('ctl', {k: 'join', id: L.id, name: P.name}, L);
+      const P = netPlayer(L.id, m.name); P.v = ver(m.v);
+      netSendTo(L, 'ctl', {k: 'welcome', v: OG_V, you: L.id, code: NET.code, room: netRoom(), players: [{id: 'h', name: netName(), pick: NET.myCar || null, v: OG_V}].concat(Object.values(NET.peers).filter(q => q !== P).map(q => ({id: q.id, name: q.name, pick: q.pick || null, v: q.v})))});
+      netAll('ctl', {k: 'join', id: L.id, name: P.name, v: P.v}, L);
       netNote(`${P.name} joined`); renderNet();
     } else if (!L.id) return;
     else if (m.k === 'ping') netSendTo(L, 'ctl', {k: 'pong', t: m.t, h: netNow()});   // the joiner works out the clock difference
     else if (m.k === 'name' && NET.peers[L.id]) { NET.peers[L.id].name = nm(m.name); netAll('ctl', {k: 'name', id: L.id, name: NET.peers[L.id].name}, L); renderNet(); }
     else if (m.k === 'car' && NET.peers[L.id]) { NET.peers[L.id].pick = car(m.car); netAll('ctl', {k: 'car', id: L.id, car: NET.peers[L.id].pick}, L); renderNet(); }
     else if (m.k === 'fin' && typeof m.time === 'number' && isFinite(m.time)) { netAll('ctl', {k: 'fin', id: L.id, time: m.time}, L); mpFin(L.id, m.time); }
+    else ogFromPlayer(L, m);   // (horns, messages and the games: 381)
     return;
   }
   if (m.k === 'welcome') {
     NET.me = String(m.you); NET.status = 'on'; NET.clockOff = 0; NET.rtt = 9;
-    for (const p of m.players || []) if (p && p.id) netPlayer(String(p.id), p.name).pick = car(p.pick);
+    if (Array.isArray(m.players)) for (const p of m.players.slice(0, 12)) if (p && ogId(p.id) && p.id !== NET.me) { const P = netPlayer(p.id, p.name); P.pick = car(p.pick); P.v = ver(p.v); }
     netRoomApply(m.room);
     if (NET.ws) { const ws = NET.ws; NET.ws = null; clearInterval(NET.beat); ws.close(); }   // connected: the broker is no longer needed
     for (let i = 0; i < 6; i++) setTimeout(() => { if (netOn()) for (const Q of Object.values(NET.links)) netSendTo(Q, 'ctl', {k: 'ping', t: netNow()}); }, 200 + i * 350);
@@ -170,16 +182,17 @@ function netCtl(L, m) {
     const now = netNow(), rtt = now - m.t;
     if (rtt >= 0 && rtt < NET.rtt) { NET.rtt = rtt; NET.clockOff = m.h + rtt / 2 - now; }
   }
-  else if (m.k === 'join' && m.id) { netPlayer(String(m.id), m.name); netNote(`${nm(m.name)} joined`); renderNet(); }
+  else if (m.k === 'join' && ogId(m.id) && m.id !== NET.me && Object.keys(NET.peers).length < 12) { netPlayer(m.id, m.name).v = ver(m.v); netNote(`${nm(m.name)} joined`); renderNet(); }
   else if (m.k === 'leave' && m.id && NET.peers[m.id]) { netNote(`${NET.peers[m.id].name} left`); delete NET.peers[m.id]; renderNet(); }
   else if (m.k === 'name' && m.id && NET.peers[m.id]) { NET.peers[m.id].name = nm(m.name); renderNet(); }
   else if (m.k === 'car' && m.id && NET.peers[m.id]) { NET.peers[m.id].pick = car(m.car); renderNet(); }
   else if (m.k === 'room') netRoomApply(m.room);
   else if (m.k === 'start') mpStart(m);
   else if (m.k === 'fin' && m.id && typeof m.time === 'number' && isFinite(m.time)) mpFin(String(m.id), m.time);
+  else ogFromHost(m);
 }
 // The room: the host's track, weather and time of day
-const netRoom = () => ({map: TT_MAP, rain: TT_RAIN ? 1 : 0, snow: TT_SNOW, tod: TT_TIME, kind: MP_ROOM.kind, laps: MP_ROOM.laps});
+const netRoom = () => ({map: TT_MAP, rain: TT_RAIN ? 1 : 0, snow: TT_SNOW, tod: TT_TIME, kind: MP_ROOM.kind, laps: MP_ROOM.laps, mins: MP_ROOM.mins, contact: MP_ROOM.contact});
 function netRoomSend() {
   if (!netOn() || !NET.host) return;
   const r = netRoom(), key = JSON.stringify(r);
@@ -187,10 +200,10 @@ function netRoomSend() {
   NET.roomKey = key; netAll('ctl', {k: 'room', room: r});
 }
 function netRoomApply(r) {
-  if (!r || !document.querySelector(`#mapPick [data-map="${r.map}"]`)) return;
+  if (!r || typeof r.map !== 'string' || !/^[a-zA-Z]+$/.test(r.map) || !document.querySelector(`#mapPick [data-map="${r.map}"]`)) return;
   const moved = NET.room && NET.room.map !== r.map;
-  NET.room = {map: r.map, rain: r.rain ? 1 : 0, tod: TOD[r.tod] ? r.tod : 'day'};
-  MP_ROOM = {kind: r.kind === 'race' ? 'race' : 'free', laps: [1, 2, 3, 5].includes(r.laps) ? r.laps : 2};
+  NET.room = {map: r.map, rain: r.rain ? 1 : 0, snow: r.snow, tod: netHas(TOD, r.tod) ? r.tod : 'day'};
+  MP_ROOM = {...ogRoomIn(r), laps: [1, 2, 3, 5].includes(r.laps) ? r.laps : 2};
   TT_MAP = NET.room.map; TT_RAIN = !!NET.room.rain; TT_SNOW = !!NET.room.snow; TT_TIME = NET.room.tod;
   document.querySelectorAll('#mapPick button').forEach(x => x.classList.toggle('on', x.dataset.map === TT_MAP));
   if (moved) netNote(`The host moved the room to ${netMapName(TT_MAP)}. Back to the garage to follow.`);
@@ -207,18 +220,20 @@ function netPoseIn(id, m) {
   const P = NET.peers[id];
   if (!P) return;
   const num = v => typeof v === 'number' && isFinite(v);
-  if (![m.t, m.x, m.y, m.h].every(num) || !CARS[m.car]) return;
+  if (![m.t, m.x, m.y, m.h].every(num) || Math.abs(m.x) > 1e5 || Math.abs(m.y) > 1e5 || Math.abs(m.h) > 1e4 || !netHas(CARS, m.car)) return;
   const now = netNow(), lag = now - m.t;
   P.off = P.off === null || lag < P.off ? lag : P.off + Math.min(0.02, lag - P.off) * 0.05;   // the clocks' difference, tracking the quickest arrival
-  P.last = now; P.car = m.car; P.map = String(m.map); P.paint = /^#[0-9a-f]{6}$/i.test(m.paint) ? m.paint : CARS[m.car].paint;
+  P.last = now; P.car = m.car; P.map = String(m.map).slice(0, 20); P.paint = /^#[0-9a-f]{6}$/i.test(m.paint) ? m.paint : CARS[m.car].paint;
   const ck = m.car + '|' + m.cm;
   if (P.cmk !== ck) { P.cmk = ck; P.cosm = cosmUnpack(m.car, m.cm); }   // (their cosmetic parts: a string of tier digits, checked; 405-cosmetics.js)
   if (num(m.p)) P.prog = m.p;   // (in a race: how far round, for the positions)
-  P.buf.push({t: m.t, x: m.x, y: m.y, h: m.h, v: num(m.v) ? m.v : 0, z: num(m.z) ? m.z : 0, a: num(m.a) ? m.a : 0});
+  P.buf.push({t: m.t, x: m.x, y: m.y, h: m.h, v: num(m.v) ? clamp(m.v, -200, 200) : 0, z: num(m.z) ? clamp(m.z, 0, 500) : 0, a: num(m.a) ? clamp(m.a, -7, 7) : 0});
   if (P.buf.length > 40) P.buf.shift();
+  if (OG) ogPoseIn(P, m);
 }
 function netPoseAt(P) {
   const b = P.buf;
+  if (ogOn() && P.gb && P.gb.length) return ogPoseNow(P);   // (in a game: where it is now, 381)
   if (!b.length || netNow() - P.last > 2) return null;   // stopped sending (in a menu, or gone)
   const t = netNow() - P.off - NET_DELAY;
   let i = b.length - 1;
@@ -233,7 +248,7 @@ function netPoseAt(P) {
 }
 // Each frame: in a Test Track drive, send where you are NET_HZ times a second
 // (in an online race you keep sending while paused or after the flag, so the others still see your car)
-const netDriving = () => !SHOWCASE && $('garage').hidden && $('career').hidden && !CAREER_CAR && LESSON === null && RACE === null && ((!S.finished && !PAUSED) || mpRacing());
+const netDriving = () => !SHOWCASE && $('garage').hidden && $('career').hidden && !CAREER_CAR && LESSON === null && RACE === null && ((!S.finished && !PAUSED) || mpRacing() || ogOn());
 const mpRacing = () => !!(MP_RACE && EVT === -1 && RX && RX.ev && RX.ev.mp);
 function netTick() {
   if (!netOn() || !netDriving()) return;
@@ -244,6 +259,7 @@ function netTick() {
   const m = {k: 'p', t: +now.toFixed(3), x: r2(S.x), y: r2(S.y), h: +S.h.toFixed(3), v: r2(S.v), z: S.aloft ? r2(S.hz) : 0, a: S.aloft ? +S.airGu.toFixed(3) : 0,
     car: TT_USED ? TT_USED.id : CFG.body, paint: CFG.paint, map: MAP_KIND, cm: TT_USED ? cosmPack(TT_USED.id, TT_USED.mods) : ''};
   if (mpRacing()) m.p = Math.round(RX.done !== null ? RX.target + 1 : RX.prog);
+  if (ogOn()) ogPoseOut(m);
   if (NET.host) { m.id = 'h'; netAll('pose', m); } else for (const L of Object.values(NET.links)) netSendTo(L, 'pose', m);
 }
 // The other players on this map: drawn solid, in their own cars and paint
@@ -251,7 +267,7 @@ function netVisible() {
   if (!netOn()) return [];
   const out = [];
   for (const P of Object.values(NET.peers)) {
-    if (P.map !== MAP_KIND || !CARS[P.car]) continue;
+    if (P.map !== MAP_KIND || !netHas(CARS, P.car)) continue;
     const q = netPoseAt(P);
     if (q) out.push([P, q]);
   }
@@ -262,9 +278,11 @@ function addNetItems(items, dist) {
     const d = dist(q.x, q.y);
     if (d < 400 && !(GLC.on ? false : hiddenByTerrain(q.x, q.y))) glcItem(items, d, q.x, q.y, () => {
       RIDE = q.z > 0.02 ? {oz: elev(q.x, q.y) + q.z, gu: q.a, gv: 0} : null;
-      drawOther(P.car, q.x, q.y, q.h, P.paint, P.cosm); RIDE = null;
+      const fl = ogFlash(P); if (fl !== null) NIGHT_CAR = {flash: fl};
+      drawOther(P.car, q.x, q.y, q.h, P.paint, P.cosm); RIDE = null; if (fl !== null) NIGHT_CAR = null;
     });
   }
+  ogGlows();   // (the light bars of players who are cops)
 }
 // Their names float over their cars (nearer than 250 m, and not behind a hill)
 function drawNetTags() {
@@ -272,11 +290,21 @@ function drawNetTags() {
   ctx.font = `600 ${Math.round(12 * Math.max(1, VH / 900))}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
   for (const [P, q] of netVisible()) {
     const d = Math.hypot(q.x - CAMX, q.y - CAMY);
-    if (d > 250 || d < 3 || hiddenByTerrain(q.x, q.y)) continue;
+    const mk = ogMark(P);   // (in a game: it, a cop, a robber. Those show from farther away)
+    if (d > (mk ? 700 : 250) || d < 3 || (hiddenByTerrain(q.x, q.y) && !(mk && mk[0] === 'IT'))) continue;
     const p = proj(q.x, q.y, 2.3 + q.z);
     if (!p) continue;
     const w = ctx.measureText(P.name).width + 12, h = Math.round(18 * Math.max(1, VH / 900));
-    ctx.globalAlpha = Math.max(0.35, 1 - d / 300);
+    let top = p[1] - h - 4;
+    if (mk) {
+      ctx.globalAlpha = 1; const bw = ctx.measureText(mk[0]).width + 14; ctx.fillStyle = mk[1]; ctx.fillRect(p[0] - bw / 2, top - h, bw, h);
+      if (mk[0] === 'IT') { ctx.beginPath(); ctx.moveTo(p[0] - 9, top - h - 13); ctx.lineTo(p[0] + 9, top - h - 13); ctx.lineTo(p[0], top - h - 2); ctx.fill(); }
+      ctx.fillStyle = '#14100b'; ctx.fillText(mk[0], p[0], top - 2); top -= h + 18;
+    }
+    if (P.say && netNow() - P.say.t < 5) {   // what they just said
+      ctx.globalAlpha = 1; const bw = ctx.measureText(P.say.text).width + 16; ctx.fillStyle = '#f4efe4'; ctx.fillRect(p[0] - bw / 2, top - h - 2, bw, h + 2); ctx.fillStyle = '#14100b'; ctx.fillText(P.say.text, p[0], top - 3);
+    }
+    ctx.globalAlpha = mk ? 1 : Math.max(0.35, 1 - d / 300);
     ctx.fillStyle = 'rgba(14,12,10,0.7)'; ctx.fillRect(p[0] - w / 2, p[1] - h, w, h);
     ctx.fillStyle = P.paint || '#e8e4da'; ctx.fillRect(p[0] - w / 2, p[1] - 2, w, 2);
     ctx.fillStyle = '#f4efe4'; ctx.fillText(P.name, p[0], p[1] - 3);
@@ -304,11 +332,11 @@ function mpHostStart() {
   netAll('ctl', m); mpStart(m);
 }
 function mpStart(m) {
-  if (!Array.isArray(m.grid) || !document.querySelector(`#mapPick [data-map="${m.map}"]`) || !RACE_MAPS.includes(m.map)) return;
-  const grid = m.grid.filter(g => g && g.id && CARS[g.car]).slice(0, NET_MAX).map(g => ({id: String(g.id), name: String(g.name || 'Driver').slice(0, 24), car: g.car}));
+  if (!Array.isArray(m.grid) || typeof m.map !== 'string' || !/^[a-zA-Z]+$/.test(m.map) || !isFinite(m.goAt) || !document.querySelector(`#mapPick [data-map="${m.map}"]`) || !RACE_MAPS.includes(m.map)) return;
+  const grid = m.grid.filter(g => g && g.id && netHas(CARS, g.car)).slice(0, NET_MAX).map(g => ({id: String(g.id), name: String(g.name || 'Driver').slice(0, 24), car: g.car}));
   const mine = grid.find(g => g.id === NET.me);
   if (!mine) { netNote('A race started without you: pick a car before the host starts.'); if (!$('garage').hidden) { NET.err2 = 'A race started without you. Pick a car so you are in the next one.'; renderNet(); } return; }
-  MP_RACE = {grid, map: m.map, laps: [1, 2, 3, 5].includes(m.laps) ? m.laps : 2, rain: m.rain ? 1 : 0, tod: TOD[m.tod] ? m.tod : 'day', goAt: +m.goAt - (NET.host ? 0 : NET.clockOff || 0), fin: {}, me: NET.me};
+  MP_RACE = {grid, map: m.map, laps: [1, 2, 3, 5].includes(m.laps) ? m.laps : 2, rain: m.rain ? 1 : 0, tod: netHas(TOD, m.tod) ? m.tod : 'day', goAt: +m.goAt - (NET.host ? 0 : NET.clockOff || 0), fin: {}, me: NET.me};
   TT_MAP = MP_RACE.map; TT_RAIN = !!MP_RACE.rain; TT_SNOW = !!MP_RACE.snow; TT_TIME = MP_RACE.tod;
   LESSON = null; CAREER_CAR = null; RACE = null; GHOST_RACE = false; EVT = -1;
   const keep = MP_RACE; chooseCar(mine.car); MP_RACE = keep;
@@ -369,17 +397,17 @@ function renderNet() {
     box.innerHTML = `<div class="net-row"><span>${NET.host ? 'Opening a room…' : `Joining room <b>${netEsc(NET.code)}</b>…`}</span><button type="button" class="tt-btn" data-net="leave">Cancel</button></div>`;
     return;
   }
-  const others = Object.values(NET.peers), race = MP_ROOM.kind === 'race';
+  const others = Object.values(NET.peers), race = MP_ROOM.kind === 'race', game = !!ogGame();
   const row = (name, P, you) => {
     const pick = you ? NET.myCar : P && P.pick;
-    const where = race ? (pick ? carLabel(pick) : 'choosing a car') : P ? (netNow() - P.last < 2 && CARS[P.car] ? `${carLabel(P.car)} · ${netMapName(P.map)}` : 'in the garage') : '';
-    return `<li><b>${netEsc(name)}</b>${you ? ' (you)' : ''}${where ? ` <span>${netEsc(where)}</span>` : ''}</li>`;
+    const where = race || game ? (pick ? carLabel(pick) : 'choosing a car') : P ? (netNow() - P.last < 2 && CARS[P.car] ? `${carLabel(P.car)} · ${netMapName(P.map)}` : 'in the garage') : '';
+    return `<li><b>${netEsc(name)}</b>${you ? ' (you)' : ''}${where ? ` <span>${netEsc(where)}</span>` : ''}${P ? `<button type="button" class="net-mute" data-net="mute:${P.id}" aria-label="${P.mute ? 'Hear' : 'Mute'} ${netEsc(P.name)}">${P.mute ? 'Muted' : 'Mute'}</button>` : ''}</li>`;
   };
   const me = row(netName(), null, true);
   const list = (NET.host ? [me] : [row((NET.peers.h || {}).name || 'Host', NET.peers.h), me]).concat(others.filter(P => P.id !== 'h').map(P => row(P.name, P))).join('');
   const seg = (attr, cur, opts) => opts.map(([v, t]) => `<button type="button" data-net="${attr}:${v}" class="${String(cur) === String(v) ? 'on' : ''}">${t}</button>`).join('');
   const kind = NET.host
-    ? `<div class="seg net-kind" role="group" aria-label="Room"><span>Room</span>${seg('kind', MP_ROOM.kind, [['free', 'Free roam'], ['race', 'Race']])}</div>
+    ? `<div class="seg net-kind" role="group" aria-label="Room"><span>Room</span>${seg('kind', MP_ROOM.kind, [['free', 'Free roam'], ['race', 'Race'], ['tag', 'Tag'], ['cops', 'Cops and robbers']])}</div>
        ${race ? `<div class="seg net-kind" role="group" aria-label="Laps"><span>Laps</span>${seg('laps', MP_ROOM.laps, [[1, '1'], [2, '2'], [3, '3'], [5, '5']])}</div>` : ''}`
     : '';
   const racers = 1 + others.filter(P => P.pick).length, waitFor = others.filter(P => !P.pick).length;
@@ -391,8 +419,8 @@ function renderNet() {
       ${!NET.myCar ? '<span class="tt-hint"> Pick your own car first.</span>' : waitFor ? `<span class="tt-hint"> ${waitFor} still choosing: they sit this one out if you start now.</span>` : ''}</div>` : '';
   box.innerHTML = `<div class="net-room"><div class="net-row"><span>Room code <b class="net-code">${netEsc(NET.code)}</b></span><button type="button" class="tt-btn" data-net="leave">Leave</button></div>
     ${NET.host ? `<p class="tt-hint">Give your friends this code. You pick the track, weather and time for everyone.${others.length ? '' : ' Nobody has joined yet.'}</p>` : ''}
-    ${kind}<p class="tt-hint">${what}</p>${NET.err2 ? `<p class="tt-hint" style="color:var(--bad)">${netEsc(NET.err2)}</p>` : ''}
-    <ul class="net-list">${list}</ul>${start}</div>`;
+    ${kind}${game ? ogRoomHtml(seg) : `<p class="tt-hint">${what}</p>`}${NET.err2 ? `<p class="tt-hint" style="color:var(--bad)">${netEsc(NET.err2)}</p>` : ''}
+    <ul class="net-list">${list}</ul>${start}${touchOn() ? '' : `<p class="tt-hint">${kt('While you drive: {k:horn} is the horn, {k:flash} flashes your lights and {k:chat} sends a quick message.')}</p>`}</div>`;
 }
 $('netBox').addEventListener('click', e => {
   const b = e.target.closest('[data-net]');
@@ -401,8 +429,9 @@ $('netBox').addEventListener('click', e => {
   else if (b.dataset.net === 'join') netJoin($('netCode').value);
   else if (b.dataset.net === 'leave') netLeave();
   else if (b.dataset.net === 'start') { NET.err2 = ''; mpHostStart(); }
-  else if (b.dataset.net.startsWith('kind:') && NET && NET.host) { MP_ROOM.kind = b.dataset.net.slice(5); updateTTSetup(); renderNet(); }
+  else if (b.dataset.net.startsWith('kind:') && NET && NET.host) { if (OG && OG.ph !== 'over') ogHostEnd(); MP_ROOM.kind = b.dataset.net.slice(5); updateTTSetup(); renderNet(); }
   else if (b.dataset.net.startsWith('laps:') && NET && NET.host) { MP_ROOM.laps = Number(b.dataset.net.slice(5)); netRoomSend(); renderNet(); }
+  else if (netOn()) ogRoomClick(b.dataset.net);
 });
 $('netBox').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'netCode') netJoin(e.target.value); });
 $('netName').value = SETTINGS.driverName || '';

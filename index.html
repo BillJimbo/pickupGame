@@ -726,6 +726,34 @@ body.touch #wmap .wm-zoom button{width:46px;height:46px}
 }
 /* A phone on its side: the whole panel scrolls, so the list is never squeezed to nothing */
 @media (max-height:480px){.wm-side{overflow-y:auto;gap:8px;padding:8px 10px}.wm-list{flex:none;overflow:visible}}
+/* Online games and quick chat (381-online-games.js) */
+#ogBar{position:fixed;top:12px;left:50%;transform:translateX(-50%);display:grid;grid-template-columns:34px auto;align-items:center;gap:0 12px;min-width:210px;max-width:46vw;padding:8px 16px 8px 12px;background:var(--panel);border:1px solid var(--c,var(--line));border-radius:4px;z-index:4;pointer-events:none}
+#ogBar[hidden],#ogBig[hidden],#chatBox[hidden]{display:none}
+#ogBar svg{width:34px;height:34px;grid-row:1}
+#ogBar path{fill:var(--c)}
+#ogBar b{display:block;font:700 24px/1.05 "Barlow Condensed",Impact,sans-serif;color:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ogBar span{display:block;font-size:13px;min-height:1.45em;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ogBar>div{min-width:0}
+#ogBar i{grid-column:1/3;height:5px;margin-top:4px;background:rgba(255,255,255,.16)}
+#ogBar u{display:block;height:100%;width:0;background:var(--c)}
+#ogBig{position:fixed;top:21%;left:50%;transform:translateX(-50%);max-width:92vw;font:700 clamp(34px,7vw,76px)/1.05 "Barlow Condensed",Impact,sans-serif;text-align:center;text-shadow:0 3px 14px rgba(0,0,0,.75);z-index:4;pointer-events:none}
+body:has(#ogBar:not([hidden])) #log{top:92px}
+#log .say{border-color:var(--ink);font-size:14px}
+#check .og-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#check .og-r{font-variant-numeric:tabular-nums;white-space:nowrap}
+#chatBox{position:fixed;left:12px;bottom:250px;width:210px;padding:6px;z-index:6;display:flex;flex-direction:column;gap:2px}
+#chatBox button{margin:0;padding:7px 9px;text-align:left;background:transparent;border:0;color:var(--ink);font:inherit;cursor:pointer}
+#chatBox button:hover{background:rgba(240,169,58,.18)}
+#chatBox b{display:inline-block;width:20px;color:var(--accent)}
+#chatBox p{margin:4px 9px;color:var(--dim);font-size:12px}
+.net-mute{margin:0 0 0 8px;padding:1px 7px;font-size:11.5px;background:transparent;border:1px solid var(--line);color:var(--dim);cursor:pointer;float:right}
+body.touch #chatBox{left:50%;bottom:auto;top:64px;transform:translateX(-50%);width:min(430px,80vw);display:grid;grid-template-columns:1fr 1fr;gap:6px}
+body.touch #chatBox[hidden]{display:none}
+body.touch #chatBox button{min-height:42px;border:1px solid var(--line);border-radius:8px;touch-action:manipulation}
+body.touch #ogBar{top:8px;min-width:150px;max-width:34vw;padding:5px 10px 5px 8px;grid-template-columns:24px auto;gap:0 8px}
+body.touch #ogBar svg{width:24px;height:24px}
+body.touch #ogBar b{font-size:18px}
+body.touch #ogBar span{font-size:11.5px}
 /* Game controllers (296 to 298): the ring round what is chosen in a menu, the line of buttons, messages, and the panels for lists and typing */
 #padRing{position:fixed;left:0;top:0;z-index:92;box-sizing:border-box;border:3px solid #ffd27a;border-radius:7px;box-shadow:0 0 0 2px rgba(0,0,0,.75),0 0 16px rgba(240,169,58,.65);pointer-events:none;transition:transform .07s,width .07s,height .07s}
 #padRing[hidden],#padBar[hidden],#padWiz[hidden]{display:none}
@@ -1080,7 +1108,7 @@ body.touch #studioUi .ph-sw button{width:34px;height:34px}
           <div id="ghostInfo"></div>
         </div>
         <div class="tt-mode" data-for="online" hidden>
-          <p class="tt-hint">Play with friends over the internet. One of you hosts a room and shares its four-letter code; the others join with it. The host picks the track and either <b>Free roam</b> (everyone drives where they like) or a <b>Race</b> (everyone picks a car, the host starts it, and you all get the same countdown). Cars pass through each other: no crashes.</p>
+          <p class="tt-hint">Play with friends over the internet. One of you hosts a room and shares its four-letter code; the others join with it. The host picks the track and what you do: <b>Free roam</b> (everyone drives where they like), a <b>Race</b>, or a game: <b>Tag</b> or <b>Cops and robbers</b>.</p>
           <label class="tt-name">Your name <input type="text" id="netName" maxlength="24" placeholder="Driver" aria-label="Your name, shown over your car online"></label>
           <div id="netBox"></div>
         </div>
@@ -1162,7 +1190,7 @@ const TOUCH = {st: 0, thr: 0, brk: 0, clu: 0};
 const PAD = {live: false, kind: 'xbox', key: '', id: '', gp: null, seen: {}, held: new Map(), walk: [0, 0], mode: '', root: null, rootId: '', cur: null, sign: '', signs: {}, rect: null, dir: '', reps: 0, repT: 0,
   look: 0, t: 0, bump: 0, grinds: 0, buzzT: 0, gate: 0, gateG: null, cap: null, wiz: null, woke: false, ana: false, sending: false, clicking: false, blocked: false};
 const PAD_DEFAULTS = {padShift: 'bumpers', padSteer: 'eased', padSens: 100, padDead: 12, padLook: 100, padInvert: 'off', padRumble: 'on'};
-const SETTINGS = Object.assign({}, PAD_DEFAULTS, {units: 'mph', cockpit: '3d', quality: 'full', sway: true, terrain: 'normal', renderer: 'gl', volume: 80, music: true, view: 'cockpit', tips: true, pixel: 'off', models: 'retro', engineSound: 'modeled', line: 'on', radioVol: 50, radioSt: -1, radioDj: 'on', gears: 'manual', touch: 'auto', touchSteer: 'slide', police: 'on'}, TOUCH_DEV ? {gfx: 'low', view: 'chase', gears: 'clutch'} : {},
+const SETTINGS = Object.assign({}, PAD_DEFAULTS, {units: 'mph', cockpit: '3d', quality: 'full', sway: true, terrain: 'normal', renderer: 'gl', volume: 80, music: true, view: 'cockpit', tips: true, pixel: 'off', models: 'retro', engineSound: 'modeled', line: 'on', radioVol: 50, radioSt: -1, radioDj: 'on', gears: 'manual', touch: 'auto', touchSteer: 'slide', police: 'on', onlineSig: 'on'}, TOUCH_DEV ? {gfx: 'low', view: 'chase', gears: 'clutch'} : {},
   (() => { try { return JSON.parse(localStorage.getItem('pt-settings')) || {}; } catch (e) { return {}; } })());
 // Are the on-screen controls (295) in use? (Up here: the very first resize asks)
 const touchOn = () => SETTINGS.touch === 'on' || (SETTINGS.touch !== 'off' && TOUCH_DEV);
@@ -22716,7 +22744,7 @@ function kt(str) { if (PAD.live && typeof str === 'string') str = padText(str); 
 // Only gears 1-8 have keys (ACTIONS), so a 9- or 10-speed automatic lists those eight.
 function gearKeys(n) { if (PAD.live) return padStickShift() ? 'the right stick' : padName(padBindOf('down')) + ' ' + padName(padBindOf('up')); if (touchOn()) return '▲ ▼'; n = Math.min(n, 8); const ks = Array.from({length: n}, (_, i) => keyLabel('g' + (i + 1))); return ks.every((k, i) => k === String(i + 1)) ? `1–${n}` : ks.join(' '); }
 function log(text, cls = '') {
-  if (!SETTINGS.tips && cls !== 'bad') return;   // tips turned off in Settings: only the warnings about damage and penalties
+  if (!SETTINGS.tips && cls !== 'bad' && cls !== 'say') return;   // tips turned off in Settings: only the warnings about damage and penalties
   const d = document.createElement('div');
   d.className = cls; d.textContent = kt(text);
   const box = $('log');
@@ -23891,6 +23919,7 @@ function updateAudio() {
   // Paused: the engine and everything else fade out, and come back with the game (the radio plays on quietly, 375)
   if (AU.hush !== PAUSED) { AU.hush = PAUSED; AU.master.gain.setTargetAtTime(PAUSED ? 0 : 0.8 * SETTINGS.volume / 100, AU.c.currentTime, 0.06); }
   copSound();   // the sirens (367)
+  hornSound();   // horns (376)
   const [DOP, DOPV] = dopplerOf();
   const P = SOUND[CFG.engineKey] || SOUND[CFG.body] || SOUND.pickup;
   const t = AU.c.currentTime, rpm = Math.max(0, S.rpm), load = S.thr;
@@ -24320,7 +24349,9 @@ const isDark = () => !SHOWCASE && (isNightMap() || todNow() === 'night');
 const isDusk = () => !SHOWCASE && (isDark() || todNow() === 'evening');
 function lightsInit() { S.lightsOn = isDusk() && !CFG.horse; S.popOn = S.lightsOn; S.pop = S.lightsOn ? 1 : 0; }
 const noLamps = b => !!(CARS[b] && CARS[b].noLights);   // (a motocross bike)
-const ownLightsLit = () => !!S.lightsOn && !noLamps(CFG.body) && !CFG.horse && (CFG.body !== 'celica' || (S.pop || 0) > 0.85);   // (the pop-ups must be up)
+const ownLightsLit = () => (flashOwn() ?? (S.lightsOn ? 1 : 0)) === 1 && !noLamps(CFG.body) && !CFG.horse && (CFG.body !== 'celica' || (S.pop || 0) > 0.85);   // (the pop-ups must be up)
+// Another car's headlamps: on from the evening, and by a flash (NIGHT_CAR.flash 1 or 0, a player online: 381)
+const otherLit = pop => NIGHT_CAR && NIGHT_CAR.flash !== undefined && NIGHT_CAR.flash !== null ? !!NIGHT_CAR.flash : isDusk() && (!pop || celPop() > 0.85);
 function lightsKey() {
   if (SHOWCASE || !S) return;
   if (noLamps(CFG.body)) { log('No lights on a race bike.'); return; }
@@ -24335,6 +24366,7 @@ function celPop() {
   if (DRAW_PLAYER && !SHOWCASE) return popEase(S.pop || 0);
   return isDusk() ? 1 : 0;
 }
+let SFX_OUT = null;   // (where a horse's whinny goes, if not straight out: a horn's place in the world, 376)
 function sfx(type, amount) {
   if (!AU) return;
   if (type === 'splash') {   // a body hitting water: a deep whump, a slap of water thrown up, and then the drops falling back, each its own
@@ -24363,7 +24395,7 @@ function sfx(type, amount) {
     return;
   }
   if (type === 'hoof' || type === 'neigh') {
-    const c = AU.c, t0 = c.currentTime, out = c.createGain(); out.connect(AU.master);
+    const c = AU.c, t0 = c.currentTime, out = c.createGain(); out.connect(SFX_OUT || AU.master);
     if (type === 'hoof') {
       // a knock: a short low thud, and on pavement a bright clack on top
       const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(170 + Math.random() * 40, t0); o.frequency.exponentialRampToValueAtTime(70, t0 + 0.08);
@@ -28133,7 +28165,7 @@ function drawShapeModelRaw(car) {
   if (!SHOWCASE) shadowUnder(sh.shadowU ? {x: cp.x + cp.hx * sh.shadowU, y: cp.y + cp.hy * sh.shadowU, hx: cp.hx, hy: cp.hy} : cp, len / 2 + 0.1, 1.0);   // (a trailer's body sits behind its origin, the kingpin)
   const paint = (SHOWCASE ? SHOW.car.paint : (CFG.body === car.body || (car.topOf && CARS[CFG.body] === car)) && CFG.paint) || car.paint;   // (or its copy with the top changed: 404-tops.js)
   // Lit lamps: the headlamp lenses white-hot, the tail lamps a brighter red
-  const lit = !SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? ownLightsLit() : isDusk() && (car.body !== 'celica' || celPop() > 0.85));
+  const lit = !SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? ownLightsLit() : otherLit(car.body === 'celica'));
   const tail = !SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? S.lightsOn || (NIGHT_CAR && NIGHT_CAR.brake) : isDusk() || !!(NIGHT_CAR && NIGHT_CAR.brake));
   const look = shapeLook(car, paint, COSM_DRAW && COSM_DRAW.glass, lit, tail), P = look.p, keyOf = SHAPE_KEY_OF;
   // Wheels: a tire at each corner, sized from the car's rolling radius
@@ -28899,7 +28931,7 @@ function drawModelOf(b, opt) {
   else drawTruckModel();
   if (tun) NIGHT_K = null;
   if (night) { NIGHT_K = null; drawCarLights(b); }
-  else if (!SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? S.lightsOn || (NIGHT_CAR && NIGHT_CAR.brake) : isDusk() || (NIGHT_CAR && (NIGHT_CAR.brake || NIGHT_CAR.blink)))) drawCarLights(b, true);   // (glowing over the time of day's grade)
+  else if (!SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? S.lightsOn || flashOwn() || (NIGHT_CAR && NIGHT_CAR.brake) : isDusk() || (NIGHT_CAR && (NIGHT_CAR.brake || NIGHT_CAR.blink || NIGHT_CAR.flash)))) drawCarLights(b, true);   // (glowing over the time of day's grade)
   RIGID = null; COSM_DRAW = null; CFG.body = keepBody; DENT_ON = null; DENT_CELL = 0;
 }
 // The player's car from outside, whichever it is
@@ -31348,8 +31380,8 @@ function drawCarLights(b, post) {
   if (post && !DRAW_PLAYER && hiddenByTerrain(S.x, S.y)) return;
   const R = RIGID, cdz = (COSM_DRAW && COSM_DRAW.rideDz) || 0;   // (cdz: a cosmetic ride height moves the lamps with the body)
   const at = (L) => { if (!R) return [S.x + c * L.u - sn * L.v, S.y + sn * L.u + c * L.v, L.z + cdz]; const q = rigidPt(R, L.u, L.v, L.z + cdz); return [q[0], q[1], q[2] - elev(q[0], q[1])]; };
-  const front = DRAW_PLAYER ? ownLightsLit() : isDusk() && (b !== 'celica' || celPop() > 0.85);   // (others' lamps from the evening; a Celica's only while its pop-ups are up)
-  const tails = DRAW_PLAYER ? !!S.lightsOn : isDusk(), dark = isDark() ? 1 : isDusk() ? 0.6 : 0.3, face = Math.max(0, cs);
+  const front = DRAW_PLAYER ? ownLightsLit() : otherLit(b === 'celica'), fl = DRAW_PLAYER ? flashOwn() : o.flash;   // (others' lamps from the evening; a Celica's only while its pop-ups are up)
+  const tails = DRAW_PLAYER ? !!S.lightsOn : isDusk(), dark = fl ? 1 : isDark() ? 1 : isDusk() ? 0.6 : 0.3, face = Math.max(0, cs);
   const inCity = LOC && LOC.kind === 'night' && nightDark() > 0.02;   // (the open world's Midnight City after dark: with its other lights, hidden by whatever stands in front)
   const glow = (q, rad, r, g, bl, a, flare) => {
     if (inCity) { NIGHT_LAMPS.push(q[0], q[1], q[2] + elev(q[0], q[1]), rad, r, g, bl, a); return; }
@@ -33584,7 +33616,7 @@ function smoothDrawCar(b, opt) {
   const plan = player && CAREER_CAR && wearBody(CAREER_CAR) < 85 && car.shape ? damagePlan(car, CAREER_CAR.uid, wearBody(CAREER_CAR), paint) : null;
   const dmg = plan && plan.patches.length ? smDmgGpu(b, plan) : null;
   const pop = m.pop ? smPop() : 0;
-  const lit = !SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? ownLightsLit() : isDusk() && (!m.pop || pop > 0.85));
+  const lit = !SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? ownLightsLit() : NIGHT_CAR && NIGHT_CAR.flash != null ? !!NIGHT_CAR.flash : isDusk() && (!m.pop || pop > 0.85));
   const tail = !SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? !!S.lightsOn || !!(NIGHT_CAR && NIGHT_CAR.brake) : isDusk() || !!(NIGHT_CAR && NIGHT_CAR.brake));
   // the record (reused frame to frame)
   let c = SMG.recs[SMG.n];
@@ -35116,7 +35148,7 @@ function clusterGear(x, y, size) {
   if (S.low) lamp('4LO', '#2f9e5a', trac ? 1 : 0);   // the transfer case in low range
   else if (S.fwd) lamp('4WD', '#2f9e5a', trac ? 1 : 0);   // a part-time transfer case in 4H
   if (S.regenMode) lamp('REGEN', S.regenOn ? '#2f9e5a' : '#25502f', trac ? 1 : 0);   // Greta's regen mode (bright while it is charging)
-  if (S.lightsOn && !CFG.horse) headlampIcon(x + size * 1.5, y + size * 0.72, size * 0.9);   // the green headlight symbol
+  if ((flashOwn() ?? S.lightsOn) && !CFG.horse) headlampIcon(x + size * 1.5, y + size * 0.72, size * 0.9);   // the green headlight symbol
   // VTEC light on the other side, lit while the engine is on the high cam
   if (S.vtec) {
     rrect(x - size * 2.25, y - size * 0.32, size * 1.5, size * 0.64, size * 0.12, '#3fa34d');
@@ -38465,7 +38497,7 @@ function hud() {
   $('gear').textContent = S.gear === 0 ? 'N' : S.gear === -1 ? 'R' : CFG.cvt ? 'D' : CFG.auto ? 'D' + (S.agear || 1) : S.gear;
   $('loLamp').hidden = !S.low && !S.fwd; $('loLamp').textContent = S.low ? '4LO' : '4WD';
   $('tracLamp').style.display = tractionLit() ? '' : 'none';
-  $('hlLamp').style.display = S.lightsOn && !CFG.horse ? '' : 'none';   // (an SVG ignores the hidden property, so its display is set)
+  $('hlLamp').style.display = (flashOwn() ?? S.lightsOn) && !CFG.horse ? '' : 'none';   // (an SVG ignores the hidden property, so its display is set)
   $('needle').setAttribute('transform', `rotate(${-135 + clamp(S.rpm / CFG.gaugeMax, 0, 1) * 270} 100 100)`);
   $('pc').style.height = (S.clutch * 100) + '%';
   $('pt').style.height = (S.thr * 100) + '%';
@@ -38873,8 +38905,8 @@ function reset() {
   }
   if (TT_MAP === 'world') worldSpawn();   // the open world: at Willow Bend
   if (TT_MAP === 'city') { S.x = 312; S.y = 2 * CITY_GAP + 2; S.h = 0; }   // downtown: outside Gino's on Main St
-  if (netOn() && NET.me && NET.me !== 'h') {   // online: each joiner starts a few car lengths behind the host, staggered
-    const k = Number(NET.me.slice(1)) || 1, back = 8 * k, side = k % 2 ? -2 : 2;
+  if (netOn() && NET.me && (ogOn() || NET.me !== 'h')) {   // online: each joiner starts a few car lengths behind the host, staggered
+    const k = ogOn() ? OGME.slot : Number(NET.me.slice(1)) || 1, back = 8 * k, side = k % 2 ? -2 : k ? 2 : 0;   // (in a game, by your place in it: 381)
     S.x -= Math.cos(S.h) * back + Math.sin(S.h) * side; S.y -= Math.sin(S.h) * back - Math.cos(S.h) * side;
   }
   camS = null;
@@ -38943,7 +38975,9 @@ const SET_TABS = [
     ['On screen', [
       {key: 'units', name: 'Speed units', note: 'Miles or kilometers, everywhere in the game.', opts: [['mph', 'mph'], ['kph', 'km/h']]},
       {key: 'line', name: 'Racing line', note: 'Painted on the road ahead: green flat out, yellow lift, red brake. {k:line} switches it during a drive.', opts: ON_OFF},
-      {key: 'tips', name: 'Pop-up tips', note: 'Hints while you drive. Warnings about damage and penalties always show.', opts: ON_OFF}]]]},
+      {key: 'tips', name: 'Pop-up tips', note: 'Hints while you drive. Warnings about damage and penalties always show.', opts: ON_OFF}]],
+    ['Multiplayer', [
+      {key: 'onlineSig', name: 'Horns and messages', note: 'What other players send you. One player can be muted in the room\'s list.', opts: ON_OFF}]]]},
   {id: 'sound', name: 'Sound', groups: [
     ['Sound', [
       {key: 'volume', name: 'Volume', note: 'Everything: engines, effects and music.', slide: [0, 100, 5]},
@@ -38985,11 +39019,12 @@ const ACTIONS = [['throttle', 'Throttle', 'KeyW'], ['brake', 'Brake / rein back'
   ...[1, 2, 3, 4, 5, 6, 7, 8].map(n => ['g' + n, 'Gear ' + n, 'Digit' + n]), ['rev', 'Reverse', 'KeyR'], ['neutral', 'Neutral', 'KeyN'],
   ['up', 'Shift up', 'KeyE'], ['down', 'Shift down', 'KeyQ'],
   ['x', 'Nitrous / thrusters / assist motor', 'KeyX'], ['h', 'Special ability', 'KeyH'], ['holdThr', 'Hold the throttle', 'KeyK'], ['holdClu', 'Hold the clutch', 'KeyJ'],
-  ['lights', 'Headlights on / off', 'KeyL'], ['view', 'Change camera (hold: trackside)', 'KeyV'], ['line', 'Racing line on / off', 'KeyG'], ['map', 'World map (open world)', 'KeyM'], ['enter', 'Go inside (story)', 'KeyT'], ['fs', 'Full screen', 'KeyF'], ['photo', 'Photo mode', 'KeyP'], ['radio', 'Radio: next station (hold: off)', 'KeyB']];
+  ['lights', 'Headlights on / off (hold: flash)', 'KeyL'], ['view', 'Change camera (hold: trackside)', 'KeyV'], ['line', 'Racing line on / off', 'KeyG'], ['map', 'World map (open world)', 'KeyM'], ['enter', 'Go inside (story)', 'KeyT'], ['fs', 'Full screen', 'KeyF'], ['photo', 'Photo mode', 'KeyP'], ['radio', 'Radio: next station (hold: off)', 'KeyB'],
+  ['horn', 'Horn', 'KeyZ'], ['flash', 'Flash the headlights', 'KeyY'], ['chat', 'Quick chat (online)', 'KeyU']];
 // The Controls tab lists them in these groups (an action left out of all of them joins the last)
-const BIND_GROUPS = [['Driving', ['throttle', 'brake', 'left', 'right', 'clutch', 'ebrake', 'crank', 'lights']],
+const BIND_GROUPS = [['Driving', ['throttle', 'brake', 'left', 'right', 'clutch', 'ebrake', 'crank', 'lights', 'horn', 'flash']],
   ['Gears', ['up', 'down', 'neutral', 'rev', 'g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7', 'g8']],
-  ['Extras', ['x', 'h', 'holdThr', 'holdClu', 'radio']], ['Camera and screen', ['view', 'photo', 'line', 'map', 'enter', 'fs']]];
+  ['Extras', ['x', 'h', 'holdThr', 'holdClu', 'radio', 'chat']], ['Camera and screen', ['view', 'photo', 'line', 'map', 'enter', 'fs']]];
 for (const [id] of ACTIONS) if (!BIND_GROUPS.some(g => g[1].includes(id))) BIND_GROUPS[BIND_GROUPS.length - 1][1].push(id);
 const FIXED_KEYS = ['Escape', 'Backquote', 'Backspace', 'Enter', 'Tab', 'MetaLeft', 'MetaRight'];
 let KEYMAP = null, SET_CAPTURE = null;
@@ -39289,7 +39324,10 @@ addEventListener('keydown', e => {
       break;
     // H: the Tesla's hop; on Greta it switches her regen mode (the rear motor braking hard to charge) on or off
     case 'KeyH': if (e.repeat) break; if (CFG.partTime) transferKey(); else if (CFG.lowRange) lowRangeKey(); else if (CFG.horse && CFG.horse.biped) { /* Boom: held, it curls him into a ball (horseStride) */ } else if (CFG.rearAssist) { S.regenMode = !S.regenMode; log(S.regenMode ? 'Regen mode: the rear motor slows the car and charges the battery. Any throttle ends it.' : 'Regen mode off.', 'ok'); } else hop(); break;
-    case 'KeyL': if (!e.repeat) lightsKey(); break;
+    case 'KeyL': if (!e.repeat) { lightsKey(); lightsHold(true); } break;
+    case 'KeyZ': hornKey(true); break;     // the horn, for as long as it is held (376)
+    case 'KeyY': flashKey(); break;
+    case 'KeyU': chatKey(); break;         // quick chat, online (381)
     case 'KeyB': if (!e.repeat) radioKeyDown(); break;   // the radio (375): a tap tunes on, a hold switches it off   // headlights on and off (the Celica's pop-ups)
     case 'KeyV': if (S.tip) { S.tipCam = !S.tipCam; break; } VHOLD = {t0: performance.now(), on: false}; break;   // (a tap switches, a hold turns the trackside camera on or off: see vHoldStep)
     case 'KeyG': if (!e.repeat) { SETTINGS.line = SETTINGS.line === 'off' ? 'on' : 'off'; saveSettings(); log(SETTINGS.line === 'off' ? 'Racing line off.' : hasRacingLine() ? 'Racing line on: green flat out, yellow lift, red brake.' : 'Racing line on (not on this map).'); } break;
@@ -39301,6 +39339,8 @@ addEventListener('keyup', e => {
   const code = keyMap(e.code);
   KEYS[code] = false;
   if (code === 'KeyB') radioKeyUp();
+  if (code === 'KeyZ') hornKey(false);
+  if (code === 'KeyL') lightsHold(false);
   if (code === 'Space' && S.handPull) { S.hand = false; S.handPull = false; }   // a handbrake turn ends when its key comes up
   // A quick tap of K or J that started while the lock was on releases it
   if (code === 'KeyK' || code === 'KeyJ') {
@@ -39309,7 +39349,7 @@ addEventListener('keyup', e => {
     HOLD_WAS[k] = false;
   }
 });
-addEventListener('blur', () => { for (const k in KEYS) KEYS[k] = false; });
+addEventListener('blur', () => { for (const k in KEYS) KEYS[k] = false; hornKey(false); });
 $('gate').addEventListener('click', e => { if (e.target.dataset.g !== undefined) { initAudio(); shift(Number(e.target.dataset.g)); } });
 
 // Paused: by the pause screen (292), a question on it, or the phone's menu (295)
@@ -39348,7 +39388,7 @@ function pauseKeys() {
   const hand = !CFG.auto && !CFG.electric && !CFG.cvt, n = Object.keys(CFG.ratios).filter(g => g > 0).length, h = CFG.horse;
   return [['{k:throttle} {k:brake}', h ? 'Go, slow down' : 'Throttle, brake'], ['{k:left} {k:right}', 'Steer'],
     hand && !CFG.autoClutch && !footOn() && ['{k:clutch}', 'Clutch'], ['{k:down} {k:up}', 'Shift down, up'], hand && n && [gearKeys(n), 'Gears'], ['{k:rev} {k:neutral}', 'Reverse, neutral'],
-    ['{k:crank}', h ? 'Get ready' : 'Start or stop'], ['{k:ebrake}', 'E-brake'], !h && !CFG.noLights && ['{k:lights}', 'Headlights'],
+    ['{k:crank}', h ? 'Get ready' : 'Start or stop'], ['{k:ebrake}', 'E-brake'], !h && !CFG.noLights && ['{k:lights}', 'Headlights (hold: flash)'], ['{k:horn}', 'Horn'], MP && netOn() && ['{k:chat}', 'Quick chat'],
     (CFG.nosHp || CFG.thrusters || CFG.rearAssist) && ['{k:x}', CFG.nosHp ? 'Nitrous (hold)' : CFG.thrusters ? 'Thrusters (hold)' : 'Assist motor (hold)'],
     (CFG.partTime || CFG.lowRange || CFG.rearAssist || CFG.thrusters || h && h.biped) && ['{k:h}', CFG.partTime ? '2H, 4H, 4L' : CFG.lowRange ? 'Low range' : CFG.rearAssist ? 'Regen mode' : CFG.thrusters ? 'Hop (hold: fly)' : 'Ball (hold)'],
     ['{k:view}', 'Camera (hold: trackside)'], ['{k:line}', 'Racing line'], ['{k:radio}', 'Radio (hold: off)'], ['{k:photo}', 'Photo mode'],
@@ -39357,13 +39397,14 @@ function pauseKeys() {
 function showPause() {
   pauseHold(); PAUSE.ask = null; PAUSE.t0 = performance.now();
   const run = pauseRun(), items = [['go', WK.on ? 'Keep walking' : run ? 'Keep going' : 'Keep driving'],
+    ogLive() && ['ogre', OG.g === 'tag' ? OG.it === NET.me ? 'Back to the start' : 'Back to the start (+10 s as it)' : ogIsCop(ogMine()) ? 'Back to the start' : 'Give up and go to the start'],
     pauseAgain() && ['again', LESSON !== null ? 'Restart the lesson' : EVT !== null ? 'Restart the run' : 'Restart the drive'], ['settings', 'Settings'],
-    !WK.on && ['photo', 'Photo mode'], MAP_KIND === 'world' && ['map', 'World map'],
+    !WK.on && !ogOn() && ['photo', 'Photo mode'], MAP_KIND === 'world' && ['map', 'World map'],
     ['back', run ? EVT === -1 ? 'Quit the run' : RACE !== null ? 'Quit the delivery' : 'Quit the race' : SM3.on ? 'Back to your unit' : LESSON !== null ? 'Back to the lessons' : CAREER_CAR ? 'Back to the career' : 'Back to the garage'],
     ['title', 'Title screen']].filter(Boolean);
   const where = [WK.on ? 'On foot' : CFG.name, pausePlace(), S.rain ? snowing() ? 'Snow' : 'Rain' : ''].filter(Boolean).join(' · ');
   $('pause').innerHTML = `<div class="pz-card" role="dialog" aria-label="Paused"><div class="lbl">${netEsc(pauseMode())}</div><h2>Paused</h2><p class="pz-where">${netEsc(where)}</p>
-    ${MP ? `<p class="pz-note">${mpRacing() ? 'The race goes on without you.' : 'Everyone else keeps driving.'}</p>` : ''}
+    ${MP ? `<p class="pz-note">${mpRacing() ? 'The race goes on without you.' : ogLive() ? 'The game goes on while you wait here.' : 'Everyone else keeps driving.'}</p>` : ''}
     <div class="pz-cols"><div class="pz-menu">${items.map(([k, n]) => `<button type="button" data-pz="${k}">${n}</button>`).join('')}</div>
     <dl class="pz-keys">${pauseKeys().map(([k, n]) => `<dt>${kt(k)}</dt><dd>${n}</dd>`).join('')}</dl></div>
     <p class="pz-foot">Esc or Backspace to carry on · ↑ ↓ and Enter to choose</p></div>`;
@@ -39401,7 +39442,8 @@ function pausePick(k) {
   if (k === 'quit') { const dest = PAUSE.ask; $('pause').hidden = true; quitRace(dest); return; }
   if (k !== 'go') PAUSE.lock = false;
   resumeRace();
-  if (k === 'again') { $('overlay').hidden = true; reset(); }
+  if (k === 'ogre') ogRespawn();
+  else if (k === 'again') { $('overlay').hidden = true; reset(); }
   else if (k === 'photo') { $('overlay').hidden = true; studioPhotoOn(false); }
   else if (k === 'map' && WORLD) WORLD.big = true;
 }
@@ -39457,7 +39499,7 @@ function tcBuild() {
     <div id="tcL"><div class="tc-row">${btn('ebrake', 'E-BRAKE', 'tcHand')}${btn('x', 'BOOST', 'tcX')}${btn('h', 'SPECIAL', 'tcH')}${ped('tcClu', 'CLUTCH')}</div>
       <div id="tcSteer"><b>◀</b><b>▶</b><i id="tcKnob"></i></div>
       <div class="tc-row" id="tcLR">${btn('left', '◀', '', 'big')}${btn('right', '▶', '', 'big')}</div></div>
-    <div id="tcMid"><button type="button" class="tc-b go" id="tcStart">START</button>${btn('enter', 'USE', 'tcEnter', 'go')}<div id="tcHud"><b id="tcSpd"></b><u><i id="tcRev"></i></u></div></div>
+    <div id="tcMid"><button type="button" class="tc-b go" id="tcStart">START</button>${btn('enter', 'USE', 'tcEnter', 'go')}<div class="tc-row" id="tcSig">${btn('horn', 'HORN', 'tcHorn')}${btn('chat', 'CHAT', 'tcChat')}</div><div id="tcHud"><b id="tcSpd"></b><u><i id="tcRev"></i></u></div></div>
     <div id="tcR"><div id="tcGears">${btn('up', '▲', '', 'gear')}<b id="tcGear">N</b>${btn('down', '▼', '', 'gear')}</div>${ped('tcBrk', 'BRAKE')}${ped('tcThr', 'GAS')}</div>
     <div id="tcStick"><i id="tcStickK"></i></div><div id="tcActs"></div>
     <div id="tcMenu" class="panel" hidden></div>
@@ -39510,8 +39552,8 @@ function tcMenu(open) {
   tcRelease(); TC.menu = open; PAUSED = open; $('tcMenu').hidden = !open;
   if (!open) return;
   const story = SM3.on && EVT === null, run = RACE !== null || EVT !== null, fs = document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen;
-  const items = [['close', 'Keep driving'], ...(WK.on ? [] : [['view', 'Camera'], ...(CFG.horse || CFG.noLights ? [] : [['lights', S.lightsOn ? 'Lights off' : 'Lights on']]), ['radio', 'Radio: next station'], ['line', SETTINGS.line === 'off' ? 'Racing line on' : 'Racing line off'], ['photo', 'Photo mode']]),
-    ...(MAP_KIND === 'world' ? [['map', 'World map']] : []), ...(fs || FS_BLOCKED ? [['fs', document.fullscreenElement ? 'Leave full screen' : 'Full screen']] : []), ['settings', 'Settings'],
+  const items = [['close', 'Keep driving'], ...(WK.on ? [] : [['view', 'Camera'], ...(CFG.horse || CFG.noLights ? [] : [['lights', S.lightsOn ? 'Lights off' : 'Lights on']]), ...(CFG.horse || CFG.noLights ? [] : [['flash', 'Flash the headlights']]), ['radio', 'Radio: next station'], ['line', SETTINGS.line === 'off' ? 'Racing line on' : 'Racing line off'], ...(ogOn() ? [] : [['photo', 'Photo mode']])]),
+    ...(ogLive() ? [['ogre', OG.g === 'tag' ? 'Back to the start (+10 s)' : ogIsCop(ogMine()) ? 'Back to the start' : 'Give up, to the start']] : []),    ...(MAP_KIND === 'world' ? [['map', 'World map']] : []), ...(fs || FS_BLOCKED ? [['fs', document.fullscreenElement ? 'Leave full screen' : 'Full screen']] : []), ['settings', 'Settings'],
     ['back', story ? 'Back to your unit' : run ? 'Quit the race' : LESSON !== null ? 'Back to the lessons' : CAREER_CAR ? 'Back to the career' : 'Back to the garage'], ['title', 'Title screen']];
   $('tcMenu').innerHTML = items.map(([k, n]) => `<button type="button" data-m="${k}">${n}</button>`).join('');
 }
@@ -39521,6 +39563,7 @@ function tcPick(k) {
   if (k === 'back') { if (S.finished) leaveDrive('races'); else pausePick('back'); }
   else if (k === 'title') pausePick('title');
   else if (k === 'fs') toggleFullscreen();
+  else if (k === 'ogre') ogRespawn();
   else if (k === 'view') VIEW = VIEW === 'cinema' ? CINE_PREV : VIEW === 'chase' ? 'cockpit' : VIEW === 'cockpit' ? 'bumper' : 'chase', camS = null;
   else if (k !== 'close') tcTap(k);
 }
@@ -39576,6 +39619,7 @@ function tcFrame() {
   const h = CFG.partTime ? (!S.fwd ? '2H' : S.low ? '4L' : '4H') : CFG.lowRange ? (S.low ? 'LOW' : 'HIGH') : CFG.horse && CFG.horse.biped ? 'BALL' : CFG.rearAssist ? 'REGEN' : CFG.thrusters ? 'HOP' : null;
   show('tcH', !!h); if (h) say('tcH', h);
   $('tcHand').classList.toggle('on', !!S.hand);
+  show('tcChat', MP && netOn());
   // A clutch pedal only when it is yours to work (the driving school, or the aid turned off)
   show('tcClu', !footOn() && !CFG.auto && !CFG.electric && !CFG.autoClutch);
   say('tcGear', S.gear === 0 ? 'N' : S.gear === -1 ? 'R' : CFG.electric || CFG.cvt ? 'D' : CFG.auto ? 'D' + (S.agear || 1) : (boxOn() ? 'D' : '') + S.gear);
@@ -39642,9 +39686,9 @@ const PAD_N = 17;   // the standard layout: A B X Y LB RB LT RT View Menu L3 R3,
 // What each button does in a drive: [action, name, its standard button, where it counts (a button can do one thing in each)]
 const PAD_ACTS = [['throttle', 'Gas', 7], ['brake', 'Brake', 6], ['up', 'Shift up', 5], ['down', 'Shift down', 4], ['clutch', 'Clutch (hold)', 2], ['ebrake', 'E-brake', 0],
   ['x', 'Nitrous, thrusters, assist motor', 1], ['enter', 'Get out, go inside (story, stopped)', 1, 'story'], ['view', 'Change camera (hold: trackside)', 3], ['map', 'World map', 8], ['pause', 'Pause', 9],
-  ['lights', 'Headlights', 12], ['crank', 'Start or stop the engine', 13], ['radio', 'Radio (hold: off)', 14], ['h', 'Special ability', 15],
-  ['horn', 'Horn', 10], ['line', 'Racing line', 11], ['neutral', 'Neutral', -1], ['rev', 'Reverse', -1], ['photo', 'Photo mode', -1]]
-  .filter(a => a[0] === 'pause' || ACTIONS.some(b => b[0] === a[0]));   // (the horn waits for one to be in the game)
+  ['lights', 'Headlights (hold: flash)', 12], ['crank', 'Start or stop the engine', 13], ['radio', 'Radio (hold: off)', 14], ['h', 'Special ability', 15],
+  ['horn', 'Horn', 10], ['chat', 'Quick chat (in an online room)', 11, 'online'], ['line', 'Racing line', 11], ['neutral', 'Neutral', -1], ['rev', 'Reverse', -1], ['photo', 'Photo mode', -1]]
+  .filter(a => a[0] === 'pause' || ACTIONS.some(b => b[0] === a[0]));
 const padAct = id => PAD_ACTS.find(a => a[0] === id);
 const padBindOf = id => { const b = (SETTINGS.padBinds || {})[id], a = padAct(id); return Number.isInteger(b) ? b : a ? a[2] : -1; };
 const PAD_LABELS = {
@@ -39696,7 +39740,7 @@ function padPauseKeys() {
   const H = padStickShift(), hand = !CFG.auto && !CFG.electric && !CFG.cvt;
   return [[`${n('throttle')} ${n('brake')}`, h ? 'Go, slow down' : 'Gas, brake'], ['Left stick', 'Steer'], hand && !CFG.autoClutch && !footOn() && [n('clutch'), 'Clutch'],
     H ? ['Right stick', 'Gear lever'] : [`${n('down')} ${n('up')}`, 'Shift down, up'], H ? ['R3', 'Neutral'] : ['Right stick', 'Look around'], [n('crank'), h ? 'Get ready' : 'Start or stop'], [n('ebrake'), 'E-brake'],
-    !h && !CFG.noLights && [n('lights'), 'Headlights'], (CFG.nosHp || CFG.thrusters || CFG.rearAssist) && [n('x'), CFG.nosHp ? 'Nitrous (hold)' : CFG.thrusters ? 'Thrusters (hold)' : 'Assist motor (hold)'],
+    !h && !CFG.noLights && [n('lights'), 'Headlights (hold: flash)'], [n('horn'), 'Horn'], MP && netOn() && [n('chat'), 'Quick chat'], (CFG.nosHp || CFG.thrusters || CFG.rearAssist) && [n('x'), CFG.nosHp ? 'Nitrous (hold)' : CFG.thrusters ? 'Thrusters (hold)' : 'Assist motor (hold)'],
     (CFG.partTime || CFG.lowRange || CFG.rearAssist || CFG.thrusters || h && h.biped) && [n('h'), CFG.partTime ? '2H, 4H, 4L' : CFG.lowRange ? 'Low range' : CFG.rearAssist ? 'Regen mode' : CFG.thrusters ? 'Hop (hold: fly)' : 'Ball (hold)'],
     [n('view'), 'Camera (hold: trackside)'], [n('radio'), 'Radio (hold: off)'], MAP_KIND === 'world' && [n('map'), 'World map'], SM3.on && EVT === null && [n('enter'), 'Get out, go inside (stopped)']].filter(Boolean);
 }
@@ -39887,7 +39931,8 @@ function padActFor(b) {
     if (b === padBindOf('up')) return 'ebrake';
   }
   if (b === padBindOf('enter') && SM3.on && EVT === null && CAREER_CAR && Math.abs(S.v) < 1.5) return 'enter';
-  const a = PAD_ACTS.find(q => q[3] !== 'story' && padBindOf(q[0]) === b);
+  if (b === padBindOf('chat') && netOn() && MP) return 'chat';
+  const a = PAD_ACTS.find(q => !q[3] && padBindOf(q[0]) === b);
   return a ? a[0] : null;
 }
 function padDrive(v, ax, down, dt) {
@@ -39896,6 +39941,7 @@ function padDrive(v, ax, down, dt) {
   const at = id => { const b = padBindOf(id); return b < 0 ? 0 : padTrig(v[b]); };
   TOUCH.st = padSteer(ax[0]); TOUCH.thr = at('throttle'); TOUCH.brk = at('brake');
   if (TOUCH.thr > 0.05) THR_HOLD = null;
+  down = chatPad(down);   // (quick chat open: the D-pad picks from it, 381)
   for (const b of down) {
     const a = padActFor(b);
     if (a === 'pause') { padTap('=Escape'); return; }
@@ -40400,6 +40446,7 @@ function frameBody(now) {
     if (CAREER_CAR) careerTick(dt);
     wheelStep(dt);
   }
+  ogFrame();   // online games (381)
   netTick();   // online: send where you are
   if (SHOWCASE && !$('title').hidden) homeShow(dt);   // the home menu's Story tile and its scenes (399)
   else { draw(dt); if (PIXEL()) pixelPass(); }
@@ -40428,7 +40475,7 @@ function showGarage() {
   $('check').hidden = true;
   $('career').hidden = true;
   buildModLists(); applyGarageLocks();   // the career may have unlocked more since last time
-  MP_RACE = null;   // (an online race ends here, finished or not)
+  MP_RACE = null; ogLeave();   // (an online race or game ends here for you, finished or not)
   document.body.classList.toggle('mp', MP);
   $('garageLbl').textContent = MP ? 'Multiplayer' : 'Test Track';
   $('garageH1').textContent = MP ? 'Race or drive with friends' : 'Set up your drive';
@@ -40439,6 +40486,7 @@ function showGarage() {
 }
 function showTitle() {
   if (document.pointerLockElement) document.exitPointerLock();   // (a menu: the mouse is needed)
+  ogLeave();
   s3Off();   // (leaving the story mode, if in it: saved, and the career's own save back next time)
   endDrive();
   // The title scene is set on the circuit, so coming back from the driving school puts the circuit back
@@ -42562,6 +42610,7 @@ function drawMinimap() {
     const h = RS.spots[RS.drop].house, pulse = 4 + 2 * Math.sin(performance.now() / 180);
     dot(h.x, h.y, pulse, '#f0a93a');
   }
+  for (const [N, q] of netVisible()) { dot(q.x, q.y, 5, '#111'); dot(q.x, q.y, 4, ogDot(N) || '#e8e4da'); }   // online: the other players
   const p = P(S.x, S.y), c = Math.cos(S.h), sn = Math.sin(S.h);
   ctx.fillStyle = '#eae2cf'; ctx.beginPath();
   ctx.moveTo(p[0] + c * 7, p[1] + sn * 7); ctx.lineTo(p[0] - c * 4 - sn * 4, p[1] - sn * 4 + c * 4); ctx.lineTo(p[0] - c * 4 + sn * 4, p[1] - sn * 4 - c * 4);
@@ -43871,7 +43920,7 @@ function drawWorldHud(dt) {
   }
   for (const [N, q] of netVisible()) {   // online: the other players (held to the edge when out of range)
     const nx = clamp(x0 + size / 2 + (q.x - S.x) * k, x0 + 4, x0 + size - 4), ny = clamp(y0 + size / 2 + (q.y - S.y) * k, y0 + 4, y0 + size - 4);
-    ctx.fillStyle = N.paint || '#e8e4da'; ctx.strokeStyle = '#111'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(nx, ny, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = ogDot(N) || '#e8e4da'; ctx.strokeStyle = '#111'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(nx, ny, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   }
   wayMini(x0, y0, size, k);   // the way to the waypoint (361)
   s3MiniMarks(x0, y0, size, k);   // the story's places
@@ -43922,7 +43971,7 @@ function drawRaceMap(free) {
   }
   for (const [N, o] of netVisible()) {   // online players: a dot in their paint, ringed white
     const d = P(o.x, o.y);
-    ctx.fillStyle = N.paint || '#c9c4b8'; ctx.strokeStyle = '#f4efe4'; ctx.lineWidth = 1.5;
+    ctx.fillStyle = ogDot(N) || '#c9c4b8'; ctx.strokeStyle = '#f4efe4'; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.arc(d[0], d[1], 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   }
   const q = P(S.x, S.y), c = Math.cos(S.h), sn = Math.sin(S.h);
@@ -44709,7 +44758,7 @@ function wmMarks(g) {
     g.fillStyle = 'rgba(12,14,16,0.66)'; g.fillRect(at[0] - 3, at[1], w + 6, 15); g.fillStyle = c.id === 'goal' ? '#ffe48a' : c.R && WORLD.ctx === c.R ? '#ffc94a' : '#fff4d8'; g.fillText(c.name, at[0], at[1] + 11.5);
   }
   for (const [N, q] of netVisible()) {   // online: the other players
-    const [x, y] = wmXY(q.x, q.y); g.fillStyle = N.paint || '#e8e4da'; g.strokeStyle = '#111'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 5.5, 0, 7); g.fill(); g.stroke();
+    const [x, y] = wmXY(q.x, q.y); g.fillStyle = ogDot(N) || '#e8e4da'; g.strokeStyle = '#111'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 5.5, 0, 7); g.fill(); g.stroke();
     g.fillStyle = '#f4efe4'; g.textAlign = 'center'; g.fillText(N.name, x, y - 9);
   }
   if (sel && sel.spot) { const [x, y] = wmXY(sel.x, sel.y); g.strokeStyle = WAY_COL; g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, 7, 0, 7); g.stroke(); }
@@ -46317,7 +46366,7 @@ const COP_FINE = [0, 120, 250, 450, 700, 1000];     // the story's fines (never 
 const COP_STEP = 5, COP_KEEP = 700;                 // the trail: a crumb every 5 m, the last 3.5 km
 const COP = {s: null, trail: [], base: 0, known: 0, units: [], on: false, heat: 0, sus: 0, warn: 0, warned: false, seen: false, lost: 0, bust: 0, grace: 0, t: 0, next: 0, block: 0,
   think: 0, done: null, whoop: null, onEnd: null, limit: 0, hits: 0, fast: 0, snd: null, tick: 0};
-const copsWanted = () => SETTINGS.police !== 'off';
+const copsWanted = () => SETTINGS.police !== 'off' && !ogOn();   // (the sheriff keeps out of online games)
 const copsOn = () => COP.on && COP.s === S;
 // Going indoors, signing in for a race, taking a job or being towed home has to wait until a chase is over (says so)
 function copsSayNo() { if (!copsOn()) return false; log('Not with the sheriff after you.', 'bad'); return true; }
@@ -46799,8 +46848,8 @@ function copSirenVoice() {
   return {o, o2, lp, g, ph: Math.random(), d: 0, t: 0, u: null};
 }
 function copSound() {   // (from updateAudio, every frame)
-  const live = COP.s === S && !S.finished && !GW.on && !STUDIO && MAP_KIND === 'world';
-  const L = !live ? [] : COP.on ? COP.units.filter(u => u.d !== undefined).sort((a, b) => a.d - b.d).slice(0, 2) : COP.whoop ? [COP.whoop.c] : [];
+  const game = ogSirens(), live = COP.s === S && !S.finished && !GW.on && !STUDIO && MAP_KIND === 'world';
+  const L = game ? game.sort((a, b) => a.d - b.d).slice(0, 2) : !live ? [] : COP.on ? COP.units.filter(u => u.d !== undefined).sort((a, b) => a.d - b.d).slice(0, 2) : COP.whoop ? [COP.whoop.c] : [];
   if (!COP.snd || COP.snd.c !== AU.c) { if (!L.length) return; COP.snd = {c: AU.c, v: [copSirenVoice(), copSirenVoice()]}; }
   const now = AU.c.currentTime;
   COP.snd.v.forEach((V, i) => {
@@ -47649,6 +47698,148 @@ $('settings').addEventListener('click', e => {
   radioStep();
   const y = $('setRows').scrollTop; renderSettings(); $('setRows').scrollTop = y;
 });
+/* ---------- the horn and the headlight flash ---------- */
+// The horn (its key, HORN on a touch screen, L3 on a controller) sounds for as long as it is held, in every kind of drive.
+// What it sounds like goes by the vehicle (hornOf): a small car's pair of notes, a big American car's lower pair, a truck's,
+// a motorcycle's single one, the Peterbilt's air horns, a rubber bulb on the buggy (and on a race bike, which has no
+// battery), and the horse answers for himself. Online the other players hear it from where your car is (381), and see
+// your headlights flash (its key, or the headlights key held).
+const HORN_KINDS = {   // f: the notes (Hz). top: where the sound rolls off. form: the horn's own resonances [Hz, dB, Q]. vol: loudness
+  small: {f: [421, 503], top: 3600, form: [[980, 6, 1], [2150, 5, 1.4]], vol: 1},
+  euro: {f: [402, 508], top: 3700, form: [[900, 6, 1], [2050, 5, 1.3]], vol: 1},
+  big: {f: [349, 440], top: 3400, form: [[780, 7, 1], [1800, 5, 1.2]], vol: 1},
+  truck: {f: [311, 392], top: 3200, form: [[700, 7, 1], [1650, 5, 1.2]], vol: 1.05},
+  bike: {f: [438], top: 3500, form: [[1050, 6, 1], [2300, 4, 1.4]], vol: 1.3},
+  air: {f: [148, 185, 223], top: 2500, form: [[430, 7, 0.9], [1150, 6, 1]], vol: 1.5, slow: 0.09}
+};
+function hornOf(body) {
+  const C = CARS[body] || {}, sh = C.shape || {};
+  if (C.horse) return C.ix && C.ix.horse && !C.ix.buggy && !C.horse.biped ? 'neigh' : 'bulb';
+  if (C.noLights) return 'bulb';
+  if (C.semi) return 'air';
+  if (sh.trike || sh.bike) return 'bike';
+  if ((C.mass || 1400) > 2300 || C.diesel) return 'truck';
+  const land = nationOf(MAKE_OF(ROSTER.find(r => r.body === (C.topOf || body)) || {name: 'Bill'}));
+  if (land === 'usa' || (C.mass || 1400) > 1750) return 'big';
+  return land === 'japan' || (C.mass || 1400) < 1000 ? 'small' : 'euro';
+}
+// Two cars of a kind are never quite the same pitch
+const hornTune = body => { let n = 7; for (const ch of String(body)) n = (n * 31 + ch.charCodeAt(0)) % 997; return 0.975 + n / 997 * 0.05; };
+// One horn sounding, into out. Returns {end(t): let go, src: true once it has died away by itself}
+const HORN_WAVE = new WeakMap();
+function hornWave(c) {   // a diaphragm slapping its stop: every harmonic, falling away slowly, none of them lined up into a click
+  if (HORN_WAVE.has(c)) return HORN_WAVE.get(c);
+  const N = 26, re = new Float32Array(N), im = new Float32Array(N);
+  for (let n = 1; n < N; n++) { const a = Math.pow(n, -0.85), ph = n * n * 0.71; re[n] = a * Math.cos(ph); im[n] = a * Math.sin(ph); }
+  const w = c.createPeriodicWave(re, im); HORN_WAVE.set(c, w); return w;
+}
+function hornVoice(c, out, body, t0 = c.currentTime) {
+  const kind = hornOf(body), tune = hornTune(body);
+  if (kind === 'neigh') { SFX_OUT = out; try { sfx('neigh'); } finally { SFX_OUT = null; } return {kind, end() {}, until: t0 + 1.4}; }
+  const g = c.createGain(); g.gain.setValueAtTime(0, t0);
+  if (kind === 'bulb') {   // a rubber bulb and a brass reed: "a-hoonk", the pitch sagging as the air runs out
+    const len = 0.42, o = c.createOscillator(), o2 = c.createOscillator(), f1 = c.createBiquadFilter(), f2 = c.createBiquadFilter(), lp = c.createBiquadFilter(), m = c.createGain();
+    o.setPeriodicWave(hornWave(c)); o2.setPeriodicWave(hornWave(c)); m.gain.value = 0.45;
+    for (const [q, k] of [[o, 1], [o2, 1.006]]) {
+      q.frequency.setValueAtTime(205 * tune * k, t0); q.frequency.linearRampToValueAtTime(262 * tune * k, t0 + 0.07); q.frequency.linearRampToValueAtTime(248 * tune * k, t0 + 0.26); q.frequency.linearRampToValueAtTime(196 * tune * k, t0 + len);
+      q.start(t0); q.stop(t0 + len + 0.12);
+    }
+    f1.type = f2.type = 'peaking'; f1.frequency.value = 520; f1.Q.value = 1.4; f1.gain.value = 10; f2.frequency.value = 1250; f2.Q.value = 1.6; f2.gain.value = 7; lp.type = 'lowpass'; lp.frequency.value = 2600;
+    o.connect(f1); o2.connect(m); m.connect(f1); f1.connect(f2); f2.connect(lp); lp.connect(g); g.connect(out);
+    g.gain.linearRampToValueAtTime(0.15, t0 + 0.05); g.gain.setValueAtTime(0.15, t0 + 0.24); g.gain.linearRampToValueAtTime(0.0001, t0 + len + 0.08);
+    return {kind, end() {}, until: t0 + len + 0.12};
+  }
+  const K = HORN_KINDS[kind], rise = K.slow || 0.022, lp = c.createBiquadFilter(), hp = c.createBiquadFilter(), os = [];
+  lp.type = 'lowpass'; lp.frequency.value = K.top; lp.Q.value = 0.5; hp.type = 'highpass'; hp.frequency.value = K.f[0] * 0.6;
+  let at = lp;
+  for (const [f, db, q] of K.form) { const p = c.createBiquadFilter(); p.type = 'peaking'; p.frequency.value = f; p.Q.value = q; p.gain.value = db; p.connect(at); at = p; }
+  lp.connect(hp); hp.connect(g); g.connect(out);
+  // Its own echo off the ground and whatever stands near: without it the note sits inside your head
+  const e = c.createGain(), el = c.createBiquadFilter(); e.gain.value = 0.22; el.type = 'lowpass'; el.frequency.value = 1500; hp.connect(el); el.connect(e);
+  for (const s of [0.019, 0.043]) { const d = c.createDelay(0.1); d.delayTime.value = s; e.connect(d); d.connect(g); }
+  K.f.forEach((f, i) => {
+    for (const k of kind === 'air' ? [1, 1.0035] : [1]) {
+      const o = c.createOscillator(), a = c.createGain(), hz = f * tune * k; o.setPeriodicWave(hornWave(c)); a.gain.value = (i ? 0.85 : 1) / (kind === 'air' ? 1.6 : 1);
+      o.frequency.setValueAtTime(hz * 0.955, t0); o.frequency.setTargetAtTime(hz, t0, rise * 0.6);   // (the note settles as it starts)
+      o.connect(a); a.connect(at); o.start(t0 + (kind === 'air' ? i * 0.025 : i * 0.004)); os.push([o, hz]);
+    }
+  });
+  const v = 0.13 * K.vol;   // (measured against the engines: as loud, by ear weighting, as a car revving at 3500)
+  g.gain.setTargetAtTime(v, t0, rise * 0.5);
+  const V = {kind, until: Infinity, end(t = c.currentTime) {
+    if (V.until < Infinity) return;
+    t = Math.max(t, t0 + 0.11);   // (the shortest tap is still a horn)
+    V.until = t + 0.3; g.gain.setTargetAtTime(0, t, kind === 'air' ? 0.06 : 0.028);
+    for (const [o, hz] of os) { o.frequency.setTargetAtTime(hz * 0.97, t, 0.05); o.stop(t + 0.3); }
+  }};
+  return V;
+}
+
+// ---- Your horn, and everyone else's
+const HORN = {on: false, me: null, list: {}};   // list: the other players' voices, by player id
+const hornAllowed = () => !SHOWCASE && !S.finished && !PAUSED && !GW.on && !STUDIO && !WK.on && $('garage').hidden && $('career').hidden && $('title').hidden && $('lessons').hidden;
+function hornKey(down) {
+  if (down === HORN.on || (down && !hornAllowed())) return;
+  HORN.on = down;
+  if (down) {
+    HORN.t0 = netNow();
+    if (AU) { if (HORN.me && HORN.me.V.until === Infinity) HORN.me.V.end(); const N = hornOut(); HORN.me = {N, V: hornVoice(AU.c, N.g, CFG.body)}; hornPlace(N, 0, 0, true); }
+  } else if (HORN.me) HORN.me.V.end();
+  if (typeof ogSignal === 'function') ogSignal(down ? 'horn' : 'hush');
+}
+// Its place in the world: level, muffling with distance, and which side it comes from
+function hornOut() {
+  const c = AU.c, g = c.createGain(), f = c.createBiquadFilter(), p = c.createStereoPanner ? c.createStereoPanner() : null;
+  f.type = 'lowpass'; f.frequency.value = 9000; g.gain.value = 0; g.connect(f); if (p) { f.connect(p); p.connect(AU.master); } else f.connect(AU.master);
+  return {g, f, p};
+}
+function hornPlace(N, x, y, own) {
+  const t = AU.c.currentTime, inside = VIEW === 'cockpit' ? 0.72 : 1;
+  if (own) { N.g.gain.setValueAtTime(inside, t); N.f.frequency.setValueAtTime(VIEW === 'cockpit' ? 2900 : 9000, t); return; }
+  const dx = x - CAMX, dy = y - CAMY, d = Math.hypot(dx, dy), side = (-Math.sin(S.h) * dx + Math.cos(S.h) * dy) / Math.max(d, 1);
+  N.g.gain.setTargetAtTime(d > 420 ? 0 : clamp(12 / Math.max(d, 9), 0.03, 1) * inside, t, 0.04);
+  N.f.frequency.setTargetAtTime(clamp(8000 - d * 28, 900, 8000) * (VIEW === 'cockpit' ? 0.55 : 1), t, 0.05);
+  if (N.p) N.p.pan.setTargetAtTime(clamp(side, -1, 1) * 0.6 * clamp(d / 12, 0, 1), t, 0.05);
+}
+// Another player's horn (from 381, already checked): on or off
+function hornOther(id, on, body) {
+  const H = HORN.list[id];
+  if (!on) { if (H) H.V.end(); return; }
+  if (!AU || PAUSED || GW.on || STUDIO || !$('garage').hidden) return;
+  if (H && H.V.until === Infinity) H.V.end();
+  const N = hornOut(); HORN.list[id] = {N, V: hornVoice(AU.c, N.g, body), t0: netNow(), fresh: true};
+}
+// Every frame, from updateAudio: horns follow the cars they are on, and none can stick on
+function hornSound() {
+  const t = AU.c.currentTime, now = netNow();
+  if (HORN.on && (!hornAllowed() || now - HORN.t0 > 8)) hornKey(false);
+  for (const id in HORN.list) {
+    const H = HORN.list[id], P = NET && NET.peers && NET.peers[id], q = P && P.map === MAP_KIND ? netPoseAt(P) : null;
+    if ((!q || now - H.t0 > 8.5) && H.V.until === Infinity) H.V.end();
+    if (q) { if (H.fresh) { H.fresh = false; H.N.g.gain.setValueAtTime(0, t); } hornPlace(H.N, q.x, q.y, false); }
+    if (t > H.V.until + 0.2) { H.N.f.disconnect(); delete HORN.list[id]; }
+  }
+}
+
+// ---- Flashing the headlights: two quick flashes. t0 is when they began (0: not flashing)
+const FLASH = {t0: 0, hold: 0, len: 0.62};
+const flashAt = t0 => { const t = netNow() - t0; return t0 && t < FLASH.len ? (t < 0.2 || t > 0.34 && t < 0.56 ? 1 : 0) : null; };   // 1 lit, 0 between flashes, null not flashing
+function flashKey() {
+  if (!hornAllowed() || flashAt(FLASH.t0) !== null || netNow() < FLASH.t0) return;
+  if (noLamps(CFG.body) || CFG.horse) { log(CFG.horse ? 'Nothing to flash on a horse.' : 'No lights on a race bike.'); return; }
+  const up = CFG.body === 'celica' && !S.lightsOn;   // (the Celica's have to come up first)
+  if (up) { S.popOn = true; sfx('popup'); const s = S; setTimeout(() => { if (S === s) S.popOn = S.lightsOn; }, (POPUP_TIME + FLASH.len) * 1000); }
+  else sfx('switch');
+  FLASH.t0 = netNow() + (up ? POPUP_TIME : 0);
+  if (typeof ogSignal === 'function') ogSignal('flash');
+}
+const flashOwn = () => netNow() < FLASH.t0 ? null : flashAt(FLASH.t0);
+// The headlights key held down flashes them instead of switching them (so a controller's button does both)
+function lightsHold(down) {
+  clearTimeout(FLASH.hold); FLASH.hold = 0;
+  if (!down || CFG.horse || noLamps(CFG.body)) return;
+  FLASH.hold = setTimeout(() => { if (KEYS.KeyL && hornAllowed()) { S.lightsOn = !S.lightsOn; S.popOn = S.lightsOn; if ($('log').firstChild) $('log').firstChild.remove(); flashKey(); } }, 380);
+}
 /* ---------- Online play: drive together, peer to peer ---------- */
 // No server of our own. One player hosts a room and gets a four-letter code; friends type it in to join. The browsers
 // find each other through PeerJS's free public broker (a WebSocket that only passes the connection offers along, by
@@ -47667,6 +47858,7 @@ var NET = null;   // (var: the garage code reads it before this block runs)
 // and laps (the host's choice, copied to joiners); MP_RACE is the race being run: its grid (ids, names, cars), the track,
 // the moment the lights go green on this computer's clock (goAt) and everyone's finishing times (fin, by player id)
 var MP = false, MP_ROOM = {kind: 'free', laps: 2}, MP_RACE = null;   // (NET: {host, code, ws, me, peers: {id: player}, links: {brokerId: link}, status, err, room, sendT, beat}
+const netHas = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);   // (names from outside are looked up safely: never 'constructor' and the like)
 const netNow = () => performance.now() / 1000;
 const netEsc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const netName = () => (SETTINGS.driverName || '').trim().slice(0, 24) || 'Driver';
@@ -47700,8 +47892,14 @@ function netLink(remote, cid) {
   pc.onconnectionstatechange = () => { if (['failed', 'closed'].includes(pc.connectionState)) netDrop(L, pc.connectionState === 'failed' ? 'lost' : 'left'); };
   L.ctl.onopen = () => netOpened(L);
   L.ctl.onclose = () => netDrop(L, 'left');
-  L.ctl.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (err) { return; } netCtl(L, m); };
-  L.pose.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (err) { return; } netPoseFrom(L, m); };
+  // (whatever comes in may be anything: over-long or too many messages are dropped, and nothing in one can stop the game)
+  const hear = (most, rate, f) => { let t0 = 0, n = 0; return e => {
+    if (!NET || L.dead || typeof e.data !== 'string' || e.data.length > most) return;
+    const now = netNow(); if (now - t0 > 1) { t0 = now; n = 0; } if (++n > rate) return;
+    try { const m = JSON.parse(e.data); if (m && typeof m === 'object') f(L, m); } catch (err) { /* not one of ours */ }
+  }; };
+  L.ctl.onmessage = hear(6000, 80, netCtl);
+  L.pose.onmessage = hear(1200, NET_HZ * NET_MAX * 2, netPoseFrom);
   NET.links[remote] = L;
   return L;
 }
@@ -47719,7 +47917,7 @@ async function netRemoteSet(L, desc) {
 function netHost() {
   netLeave(true);
   const code = netRand(4);
-  NET = {host: true, code, me: 'h', peers: {}, links: {}, status: 'wait', err: '', sendT: 0, nextId: 1};
+  NET = {host: true, code, me: 'h', peers: Object.create(null), links: {}, status: 'wait', err: '', sendT: 0, nextId: 1};
   NET.ws = netBroker(NET_PREFIX + code, async m => {
     if (!NET || !NET.host) return;
     if (m.type === 'OPEN') { NET.status = 'on'; renderNet(); netRoomSend(); }
@@ -47740,7 +47938,7 @@ function netJoin(code) {
   code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (code.length !== 4) { NET = {status: 'off', err: 'A room code has four letters.', peers: {}, links: {}}; renderNet(); return; }
   netLeave(true);
-  NET = {host: false, code, me: null, peers: {}, links: {}, status: 'wait', err: '', sendT: 0};
+  NET = {host: false, code, me: null, peers: Object.create(null), links: {}, status: 'wait', err: '', sendT: 0};
   const hostId = NET_PREFIX + code;
   NET.ws = netBroker(NET_PREFIX + code + '-' + netRand(8).toLowerCase(), async m => {
     if (!NET || NET.host) return;
@@ -47756,9 +47954,11 @@ function netJoin(code) {
   renderNet();
 }
 function netFail(msg) {
+  const game = ogOn();   // (in a round of a game: it ends, 381)
   const keep = NET && !NET.host ? NET.code : '';
   netLeave(true);
   NET = {status: 'off', err: msg, code: keep, peers: {}, links: {}};
+  if (game) ogStop(msg);
   renderNet();
 }
 function netLeave(quiet) {
@@ -47768,6 +47968,8 @@ function netLeave(quiet) {
     if (NET.ws) { const ws = NET.ws; NET.ws = null; try { ws.close(); } catch (e) { /* closed */ } }
   }
   NET = null;
+  if (!ogOn()) OG = null;
+  HG = null;
   if (!quiet) renderNet();
 }
 const netOn = () => !!(NET && NET.status === 'on');
@@ -47776,7 +47978,7 @@ function netOpened(L) {
   L.ready = true;
   if (NET.host) return;   // the host waits for the hello
   clearTimeout(NET.timer);
-  netSendTo(L, 'ctl', {k: 'hi', name: netName()});
+  netSendTo(L, 'ctl', {k: 'hi', name: netName(), v: OG_V});
 }
 function netDrop(L, why) {
   if (L.dead || !NET) return;
@@ -47793,24 +47995,25 @@ function netNote(text) { if ($('garage').hidden && typeof log === 'function') lo
 const netPlayer = (id, name) => NET.peers[id] || (NET.peers[id] = {id, name: String(name || 'Driver').slice(0, 24), buf: [], off: null, last: 0});
 function netCtl(L, m) {
   if (!m || typeof m.k !== 'string') return;
-  const nm = v => String(v || 'Driver').slice(0, 24), car = v => CARS[v] ? v : null;
+  const nm = v => String(v || 'Driver').slice(0, 24), car = v => netHas(CARS, v) ? v : null, ver = v => Number.isInteger(v) ? v : 1;
   if (NET.host) {
     if (m.k === 'hi' && !L.id) {
       L.id = 'p' + NET.nextId++;
-      const P = netPlayer(L.id, m.name);
-      netSendTo(L, 'ctl', {k: 'welcome', you: L.id, code: NET.code, room: netRoom(), players: [{id: 'h', name: netName(), pick: NET.myCar || null}].concat(Object.values(NET.peers).filter(q => q !== P).map(q => ({id: q.id, name: q.name, pick: q.pick || null})))});
-      netAll('ctl', {k: 'join', id: L.id, name: P.name}, L);
+      const P = netPlayer(L.id, m.name); P.v = ver(m.v);
+      netSendTo(L, 'ctl', {k: 'welcome', v: OG_V, you: L.id, code: NET.code, room: netRoom(), players: [{id: 'h', name: netName(), pick: NET.myCar || null, v: OG_V}].concat(Object.values(NET.peers).filter(q => q !== P).map(q => ({id: q.id, name: q.name, pick: q.pick || null, v: q.v})))});
+      netAll('ctl', {k: 'join', id: L.id, name: P.name, v: P.v}, L);
       netNote(`${P.name} joined`); renderNet();
     } else if (!L.id) return;
     else if (m.k === 'ping') netSendTo(L, 'ctl', {k: 'pong', t: m.t, h: netNow()});   // the joiner works out the clock difference
     else if (m.k === 'name' && NET.peers[L.id]) { NET.peers[L.id].name = nm(m.name); netAll('ctl', {k: 'name', id: L.id, name: NET.peers[L.id].name}, L); renderNet(); }
     else if (m.k === 'car' && NET.peers[L.id]) { NET.peers[L.id].pick = car(m.car); netAll('ctl', {k: 'car', id: L.id, car: NET.peers[L.id].pick}, L); renderNet(); }
     else if (m.k === 'fin' && typeof m.time === 'number' && isFinite(m.time)) { netAll('ctl', {k: 'fin', id: L.id, time: m.time}, L); mpFin(L.id, m.time); }
+    else ogFromPlayer(L, m);   // (horns, messages and the games: 381)
     return;
   }
   if (m.k === 'welcome') {
     NET.me = String(m.you); NET.status = 'on'; NET.clockOff = 0; NET.rtt = 9;
-    for (const p of m.players || []) if (p && p.id) netPlayer(String(p.id), p.name).pick = car(p.pick);
+    if (Array.isArray(m.players)) for (const p of m.players.slice(0, 12)) if (p && ogId(p.id) && p.id !== NET.me) { const P = netPlayer(p.id, p.name); P.pick = car(p.pick); P.v = ver(p.v); }
     netRoomApply(m.room);
     if (NET.ws) { const ws = NET.ws; NET.ws = null; clearInterval(NET.beat); ws.close(); }   // connected: the broker is no longer needed
     for (let i = 0; i < 6; i++) setTimeout(() => { if (netOn()) for (const Q of Object.values(NET.links)) netSendTo(Q, 'ctl', {k: 'ping', t: netNow()}); }, 200 + i * 350);
@@ -47821,16 +48024,17 @@ function netCtl(L, m) {
     const now = netNow(), rtt = now - m.t;
     if (rtt >= 0 && rtt < NET.rtt) { NET.rtt = rtt; NET.clockOff = m.h + rtt / 2 - now; }
   }
-  else if (m.k === 'join' && m.id) { netPlayer(String(m.id), m.name); netNote(`${nm(m.name)} joined`); renderNet(); }
+  else if (m.k === 'join' && ogId(m.id) && m.id !== NET.me && Object.keys(NET.peers).length < 12) { netPlayer(m.id, m.name).v = ver(m.v); netNote(`${nm(m.name)} joined`); renderNet(); }
   else if (m.k === 'leave' && m.id && NET.peers[m.id]) { netNote(`${NET.peers[m.id].name} left`); delete NET.peers[m.id]; renderNet(); }
   else if (m.k === 'name' && m.id && NET.peers[m.id]) { NET.peers[m.id].name = nm(m.name); renderNet(); }
   else if (m.k === 'car' && m.id && NET.peers[m.id]) { NET.peers[m.id].pick = car(m.car); renderNet(); }
   else if (m.k === 'room') netRoomApply(m.room);
   else if (m.k === 'start') mpStart(m);
   else if (m.k === 'fin' && m.id && typeof m.time === 'number' && isFinite(m.time)) mpFin(String(m.id), m.time);
+  else ogFromHost(m);
 }
 // The room: the host's track, weather and time of day
-const netRoom = () => ({map: TT_MAP, rain: TT_RAIN ? 1 : 0, snow: TT_SNOW, tod: TT_TIME, kind: MP_ROOM.kind, laps: MP_ROOM.laps});
+const netRoom = () => ({map: TT_MAP, rain: TT_RAIN ? 1 : 0, snow: TT_SNOW, tod: TT_TIME, kind: MP_ROOM.kind, laps: MP_ROOM.laps, mins: MP_ROOM.mins, contact: MP_ROOM.contact});
 function netRoomSend() {
   if (!netOn() || !NET.host) return;
   const r = netRoom(), key = JSON.stringify(r);
@@ -47838,10 +48042,10 @@ function netRoomSend() {
   NET.roomKey = key; netAll('ctl', {k: 'room', room: r});
 }
 function netRoomApply(r) {
-  if (!r || !document.querySelector(`#mapPick [data-map="${r.map}"]`)) return;
+  if (!r || typeof r.map !== 'string' || !/^[a-zA-Z]+$/.test(r.map) || !document.querySelector(`#mapPick [data-map="${r.map}"]`)) return;
   const moved = NET.room && NET.room.map !== r.map;
-  NET.room = {map: r.map, rain: r.rain ? 1 : 0, tod: TOD[r.tod] ? r.tod : 'day'};
-  MP_ROOM = {kind: r.kind === 'race' ? 'race' : 'free', laps: [1, 2, 3, 5].includes(r.laps) ? r.laps : 2};
+  NET.room = {map: r.map, rain: r.rain ? 1 : 0, snow: r.snow, tod: netHas(TOD, r.tod) ? r.tod : 'day'};
+  MP_ROOM = {...ogRoomIn(r), laps: [1, 2, 3, 5].includes(r.laps) ? r.laps : 2};
   TT_MAP = NET.room.map; TT_RAIN = !!NET.room.rain; TT_SNOW = !!NET.room.snow; TT_TIME = NET.room.tod;
   document.querySelectorAll('#mapPick button').forEach(x => x.classList.toggle('on', x.dataset.map === TT_MAP));
   if (moved) netNote(`The host moved the room to ${netMapName(TT_MAP)}. Back to the garage to follow.`);
@@ -47858,18 +48062,20 @@ function netPoseIn(id, m) {
   const P = NET.peers[id];
   if (!P) return;
   const num = v => typeof v === 'number' && isFinite(v);
-  if (![m.t, m.x, m.y, m.h].every(num) || !CARS[m.car]) return;
+  if (![m.t, m.x, m.y, m.h].every(num) || Math.abs(m.x) > 1e5 || Math.abs(m.y) > 1e5 || Math.abs(m.h) > 1e4 || !netHas(CARS, m.car)) return;
   const now = netNow(), lag = now - m.t;
   P.off = P.off === null || lag < P.off ? lag : P.off + Math.min(0.02, lag - P.off) * 0.05;   // the clocks' difference, tracking the quickest arrival
-  P.last = now; P.car = m.car; P.map = String(m.map); P.paint = /^#[0-9a-f]{6}$/i.test(m.paint) ? m.paint : CARS[m.car].paint;
+  P.last = now; P.car = m.car; P.map = String(m.map).slice(0, 20); P.paint = /^#[0-9a-f]{6}$/i.test(m.paint) ? m.paint : CARS[m.car].paint;
   const ck = m.car + '|' + m.cm;
   if (P.cmk !== ck) { P.cmk = ck; P.cosm = cosmUnpack(m.car, m.cm); }   // (their cosmetic parts: a string of tier digits, checked; 405-cosmetics.js)
   if (num(m.p)) P.prog = m.p;   // (in a race: how far round, for the positions)
-  P.buf.push({t: m.t, x: m.x, y: m.y, h: m.h, v: num(m.v) ? m.v : 0, z: num(m.z) ? m.z : 0, a: num(m.a) ? m.a : 0});
+  P.buf.push({t: m.t, x: m.x, y: m.y, h: m.h, v: num(m.v) ? clamp(m.v, -200, 200) : 0, z: num(m.z) ? clamp(m.z, 0, 500) : 0, a: num(m.a) ? clamp(m.a, -7, 7) : 0});
   if (P.buf.length > 40) P.buf.shift();
+  if (OG) ogPoseIn(P, m);
 }
 function netPoseAt(P) {
   const b = P.buf;
+  if (ogOn() && P.gb && P.gb.length) return ogPoseNow(P);   // (in a game: where it is now, 381)
   if (!b.length || netNow() - P.last > 2) return null;   // stopped sending (in a menu, or gone)
   const t = netNow() - P.off - NET_DELAY;
   let i = b.length - 1;
@@ -47884,7 +48090,7 @@ function netPoseAt(P) {
 }
 // Each frame: in a Test Track drive, send where you are NET_HZ times a second
 // (in an online race you keep sending while paused or after the flag, so the others still see your car)
-const netDriving = () => !SHOWCASE && $('garage').hidden && $('career').hidden && !CAREER_CAR && LESSON === null && RACE === null && ((!S.finished && !PAUSED) || mpRacing());
+const netDriving = () => !SHOWCASE && $('garage').hidden && $('career').hidden && !CAREER_CAR && LESSON === null && RACE === null && ((!S.finished && !PAUSED) || mpRacing() || ogOn());
 const mpRacing = () => !!(MP_RACE && EVT === -1 && RX && RX.ev && RX.ev.mp);
 function netTick() {
   if (!netOn() || !netDriving()) return;
@@ -47895,6 +48101,7 @@ function netTick() {
   const m = {k: 'p', t: +now.toFixed(3), x: r2(S.x), y: r2(S.y), h: +S.h.toFixed(3), v: r2(S.v), z: S.aloft ? r2(S.hz) : 0, a: S.aloft ? +S.airGu.toFixed(3) : 0,
     car: TT_USED ? TT_USED.id : CFG.body, paint: CFG.paint, map: MAP_KIND, cm: TT_USED ? cosmPack(TT_USED.id, TT_USED.mods) : ''};
   if (mpRacing()) m.p = Math.round(RX.done !== null ? RX.target + 1 : RX.prog);
+  if (ogOn()) ogPoseOut(m);
   if (NET.host) { m.id = 'h'; netAll('pose', m); } else for (const L of Object.values(NET.links)) netSendTo(L, 'pose', m);
 }
 // The other players on this map: drawn solid, in their own cars and paint
@@ -47902,7 +48109,7 @@ function netVisible() {
   if (!netOn()) return [];
   const out = [];
   for (const P of Object.values(NET.peers)) {
-    if (P.map !== MAP_KIND || !CARS[P.car]) continue;
+    if (P.map !== MAP_KIND || !netHas(CARS, P.car)) continue;
     const q = netPoseAt(P);
     if (q) out.push([P, q]);
   }
@@ -47913,9 +48120,11 @@ function addNetItems(items, dist) {
     const d = dist(q.x, q.y);
     if (d < 400 && !(GLC.on ? false : hiddenByTerrain(q.x, q.y))) glcItem(items, d, q.x, q.y, () => {
       RIDE = q.z > 0.02 ? {oz: elev(q.x, q.y) + q.z, gu: q.a, gv: 0} : null;
-      drawOther(P.car, q.x, q.y, q.h, P.paint, P.cosm); RIDE = null;
+      const fl = ogFlash(P); if (fl !== null) NIGHT_CAR = {flash: fl};
+      drawOther(P.car, q.x, q.y, q.h, P.paint, P.cosm); RIDE = null; if (fl !== null) NIGHT_CAR = null;
     });
   }
+  ogGlows();   // (the light bars of players who are cops)
 }
 // Their names float over their cars (nearer than 250 m, and not behind a hill)
 function drawNetTags() {
@@ -47923,11 +48132,21 @@ function drawNetTags() {
   ctx.font = `600 ${Math.round(12 * Math.max(1, VH / 900))}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
   for (const [P, q] of netVisible()) {
     const d = Math.hypot(q.x - CAMX, q.y - CAMY);
-    if (d > 250 || d < 3 || hiddenByTerrain(q.x, q.y)) continue;
+    const mk = ogMark(P);   // (in a game: it, a cop, a robber. Those show from farther away)
+    if (d > (mk ? 700 : 250) || d < 3 || (hiddenByTerrain(q.x, q.y) && !(mk && mk[0] === 'IT'))) continue;
     const p = proj(q.x, q.y, 2.3 + q.z);
     if (!p) continue;
     const w = ctx.measureText(P.name).width + 12, h = Math.round(18 * Math.max(1, VH / 900));
-    ctx.globalAlpha = Math.max(0.35, 1 - d / 300);
+    let top = p[1] - h - 4;
+    if (mk) {
+      ctx.globalAlpha = 1; const bw = ctx.measureText(mk[0]).width + 14; ctx.fillStyle = mk[1]; ctx.fillRect(p[0] - bw / 2, top - h, bw, h);
+      if (mk[0] === 'IT') { ctx.beginPath(); ctx.moveTo(p[0] - 9, top - h - 13); ctx.lineTo(p[0] + 9, top - h - 13); ctx.lineTo(p[0], top - h - 2); ctx.fill(); }
+      ctx.fillStyle = '#14100b'; ctx.fillText(mk[0], p[0], top - 2); top -= h + 18;
+    }
+    if (P.say && netNow() - P.say.t < 5) {   // what they just said
+      ctx.globalAlpha = 1; const bw = ctx.measureText(P.say.text).width + 16; ctx.fillStyle = '#f4efe4'; ctx.fillRect(p[0] - bw / 2, top - h - 2, bw, h + 2); ctx.fillStyle = '#14100b'; ctx.fillText(P.say.text, p[0], top - 3);
+    }
+    ctx.globalAlpha = mk ? 1 : Math.max(0.35, 1 - d / 300);
     ctx.fillStyle = 'rgba(14,12,10,0.7)'; ctx.fillRect(p[0] - w / 2, p[1] - h, w, h);
     ctx.fillStyle = P.paint || '#e8e4da'; ctx.fillRect(p[0] - w / 2, p[1] - 2, w, 2);
     ctx.fillStyle = '#f4efe4'; ctx.fillText(P.name, p[0], p[1] - 3);
@@ -47955,11 +48174,11 @@ function mpHostStart() {
   netAll('ctl', m); mpStart(m);
 }
 function mpStart(m) {
-  if (!Array.isArray(m.grid) || !document.querySelector(`#mapPick [data-map="${m.map}"]`) || !RACE_MAPS.includes(m.map)) return;
-  const grid = m.grid.filter(g => g && g.id && CARS[g.car]).slice(0, NET_MAX).map(g => ({id: String(g.id), name: String(g.name || 'Driver').slice(0, 24), car: g.car}));
+  if (!Array.isArray(m.grid) || typeof m.map !== 'string' || !/^[a-zA-Z]+$/.test(m.map) || !isFinite(m.goAt) || !document.querySelector(`#mapPick [data-map="${m.map}"]`) || !RACE_MAPS.includes(m.map)) return;
+  const grid = m.grid.filter(g => g && g.id && netHas(CARS, g.car)).slice(0, NET_MAX).map(g => ({id: String(g.id), name: String(g.name || 'Driver').slice(0, 24), car: g.car}));
   const mine = grid.find(g => g.id === NET.me);
   if (!mine) { netNote('A race started without you: pick a car before the host starts.'); if (!$('garage').hidden) { NET.err2 = 'A race started without you. Pick a car so you are in the next one.'; renderNet(); } return; }
-  MP_RACE = {grid, map: m.map, laps: [1, 2, 3, 5].includes(m.laps) ? m.laps : 2, rain: m.rain ? 1 : 0, tod: TOD[m.tod] ? m.tod : 'day', goAt: +m.goAt - (NET.host ? 0 : NET.clockOff || 0), fin: {}, me: NET.me};
+  MP_RACE = {grid, map: m.map, laps: [1, 2, 3, 5].includes(m.laps) ? m.laps : 2, rain: m.rain ? 1 : 0, tod: netHas(TOD, m.tod) ? m.tod : 'day', goAt: +m.goAt - (NET.host ? 0 : NET.clockOff || 0), fin: {}, me: NET.me};
   TT_MAP = MP_RACE.map; TT_RAIN = !!MP_RACE.rain; TT_SNOW = !!MP_RACE.snow; TT_TIME = MP_RACE.tod;
   LESSON = null; CAREER_CAR = null; RACE = null; GHOST_RACE = false; EVT = -1;
   const keep = MP_RACE; chooseCar(mine.car); MP_RACE = keep;
@@ -48020,17 +48239,17 @@ function renderNet() {
     box.innerHTML = `<div class="net-row"><span>${NET.host ? 'Opening a room…' : `Joining room <b>${netEsc(NET.code)}</b>…`}</span><button type="button" class="tt-btn" data-net="leave">Cancel</button></div>`;
     return;
   }
-  const others = Object.values(NET.peers), race = MP_ROOM.kind === 'race';
+  const others = Object.values(NET.peers), race = MP_ROOM.kind === 'race', game = !!ogGame();
   const row = (name, P, you) => {
     const pick = you ? NET.myCar : P && P.pick;
-    const where = race ? (pick ? carLabel(pick) : 'choosing a car') : P ? (netNow() - P.last < 2 && CARS[P.car] ? `${carLabel(P.car)} · ${netMapName(P.map)}` : 'in the garage') : '';
-    return `<li><b>${netEsc(name)}</b>${you ? ' (you)' : ''}${where ? ` <span>${netEsc(where)}</span>` : ''}</li>`;
+    const where = race || game ? (pick ? carLabel(pick) : 'choosing a car') : P ? (netNow() - P.last < 2 && CARS[P.car] ? `${carLabel(P.car)} · ${netMapName(P.map)}` : 'in the garage') : '';
+    return `<li><b>${netEsc(name)}</b>${you ? ' (you)' : ''}${where ? ` <span>${netEsc(where)}</span>` : ''}${P ? `<button type="button" class="net-mute" data-net="mute:${P.id}" aria-label="${P.mute ? 'Hear' : 'Mute'} ${netEsc(P.name)}">${P.mute ? 'Muted' : 'Mute'}</button>` : ''}</li>`;
   };
   const me = row(netName(), null, true);
   const list = (NET.host ? [me] : [row((NET.peers.h || {}).name || 'Host', NET.peers.h), me]).concat(others.filter(P => P.id !== 'h').map(P => row(P.name, P))).join('');
   const seg = (attr, cur, opts) => opts.map(([v, t]) => `<button type="button" data-net="${attr}:${v}" class="${String(cur) === String(v) ? 'on' : ''}">${t}</button>`).join('');
   const kind = NET.host
-    ? `<div class="seg net-kind" role="group" aria-label="Room"><span>Room</span>${seg('kind', MP_ROOM.kind, [['free', 'Free roam'], ['race', 'Race']])}</div>
+    ? `<div class="seg net-kind" role="group" aria-label="Room"><span>Room</span>${seg('kind', MP_ROOM.kind, [['free', 'Free roam'], ['race', 'Race'], ['tag', 'Tag'], ['cops', 'Cops and robbers']])}</div>
        ${race ? `<div class="seg net-kind" role="group" aria-label="Laps"><span>Laps</span>${seg('laps', MP_ROOM.laps, [[1, '1'], [2, '2'], [3, '3'], [5, '5']])}</div>` : ''}`
     : '';
   const racers = 1 + others.filter(P => P.pick).length, waitFor = others.filter(P => !P.pick).length;
@@ -48042,8 +48261,8 @@ function renderNet() {
       ${!NET.myCar ? '<span class="tt-hint"> Pick your own car first.</span>' : waitFor ? `<span class="tt-hint"> ${waitFor} still choosing: they sit this one out if you start now.</span>` : ''}</div>` : '';
   box.innerHTML = `<div class="net-room"><div class="net-row"><span>Room code <b class="net-code">${netEsc(NET.code)}</b></span><button type="button" class="tt-btn" data-net="leave">Leave</button></div>
     ${NET.host ? `<p class="tt-hint">Give your friends this code. You pick the track, weather and time for everyone.${others.length ? '' : ' Nobody has joined yet.'}</p>` : ''}
-    ${kind}<p class="tt-hint">${what}</p>${NET.err2 ? `<p class="tt-hint" style="color:var(--bad)">${netEsc(NET.err2)}</p>` : ''}
-    <ul class="net-list">${list}</ul>${start}</div>`;
+    ${kind}${game ? ogRoomHtml(seg) : `<p class="tt-hint">${what}</p>`}${NET.err2 ? `<p class="tt-hint" style="color:var(--bad)">${netEsc(NET.err2)}</p>` : ''}
+    <ul class="net-list">${list}</ul>${start}${touchOn() ? '' : `<p class="tt-hint">${kt('While you drive: {k:horn} is the horn, {k:flash} flashes your lights and {k:chat} sends a quick message.')}</p>`}</div>`;
 }
 $('netBox').addEventListener('click', e => {
   const b = e.target.closest('[data-net]');
@@ -48052,8 +48271,9 @@ $('netBox').addEventListener('click', e => {
   else if (b.dataset.net === 'join') netJoin($('netCode').value);
   else if (b.dataset.net === 'leave') netLeave();
   else if (b.dataset.net === 'start') { NET.err2 = ''; mpHostStart(); }
-  else if (b.dataset.net.startsWith('kind:') && NET && NET.host) { MP_ROOM.kind = b.dataset.net.slice(5); updateTTSetup(); renderNet(); }
+  else if (b.dataset.net.startsWith('kind:') && NET && NET.host) { if (OG && OG.ph !== 'over') ogHostEnd(); MP_ROOM.kind = b.dataset.net.slice(5); updateTTSetup(); renderNet(); }
   else if (b.dataset.net.startsWith('laps:') && NET && NET.host) { MP_ROOM.laps = Number(b.dataset.net.slice(5)); netRoomSend(); renderNet(); }
+  else if (netOn()) ogRoomClick(b.dataset.net);
 });
 $('netBox').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'netCode') netJoin(e.target.value); });
 $('netName').value = SETTINGS.driverName || '';
@@ -48064,6 +48284,580 @@ $('netName').addEventListener('input', e => {
 setInterval(() => { if (netOn() && !$('garage').hidden) renderNet(); }, 2000);   // keep "in the garage / driving" fresh
 window.addEventListener('beforeunload', () => netLeave(true));
 renderNet();
+/* ---------- games to play together online: tag, cops and robbers; quick chat, and everyone's horns ---------- */
+// On top of the rooms in 380. The host's copy is the referee: ten times a second it looks at where every car really was at
+// one moment (ogAt: positions carry the host's own clock, so a slow connection does not change who was where), decides tags,
+// catches, scores and time, and sends everyone the whole state of the round (ogSnap, message 'og'). Everyone else, the
+// host's own screen included, only shows that state (ogApply), so nobody can disagree, a lost message is mended by the next,
+// and someone who joins in the middle knows everything at once.
+//   HG   the referee's round (host only)       OG   the round as last heard, on every computer
+//   OGME this player's part in it: in (driving in it), half, slot, zone
+// During a round the other cars are drawn where they are now, worked out from their speed and turning (ogPoseNow), not
+// a moment behind as in cruising and races: near is near on both screens. Older copies of the game ignore every message
+// here (their kinds are unknown to them), and are left out of the rounds (P.v: the version said in hi and welcome).
+const OG_V = 2;
+const OG_GAMES = {tag: {name: 'Tag', mins: [3, 5, 8], def: 5, hold: 8}, cops: {name: 'Cops and robbers', mins: [2, 3, 5], def: 3, hold: 10}};
+const OG_TAG_R = 7, OG_SAFE = 4;            // tag: close enough, middle to middle (m), and how long nobody can be tagged after one (s)
+const OG_CATCH_R = 12, OG_CATCH_T = 3;      // cops: how close, and for how long (two cops together: 2 s)
+const OG_LEAD = 3, OG_OUT = 10, OG_AWAY = 6, OG_IDLE = 30;   // seconds: to get everyone on the road, allowed off the playing area, silent before you count as away, parked before "it" is passed on
+const OG_ROB = '#f0a93a', OG_COP = '#5b8cff', OG_IT = '#ff5a2a';
+var OG = null, HG = null, OGME = {in: false, n: 0, half: 0, slot: 0, zone: null, buf: [], big: 0};
+const ogHas = (o, k) => (typeof k === 'string' || typeof k === 'number') && Object.prototype.hasOwnProperty.call(o, k);
+const ogNum = (v, lo, hi) => typeof v === 'number' && isFinite(v) && v >= lo && v <= hi;
+const ogId = v => typeof v === 'string' && /^(h|p\d{1,5})$/.test(v);
+const ogNow = () => netNow() + (NET && !NET.host ? NET.clockOff || 0 : 0);   // the host's clock
+const ogGame = () => ogHas(OG_GAMES, MP_ROOM.kind) ? OG_GAMES[MP_ROOM.kind] : null;   // the room's game, or null for free roam and races
+const ogOn = () => !!(OGME.in && OG);                       // driving in a round (or looking at its result)
+const ogLive = () => ogOn() && OG.ph === 'play';
+const ogMine = () => OG && OG.pl.find(p => p.id === NET.me) || null;
+const ogIsCop = p => !!p && OG.g === 'cops' && p.team === OG.half;
+const ogNameOf = id => id === (NET && NET.me) ? 'You' : (OG && OG.pl.find(p => p.id === id) || {}).name || 'Someone';
+addTravelBlock(() => ogOn() ? 'Not in the middle of a round.' : null);
+
+// ---- Horns, flashes and quick messages
+const OG_CHAT = ['Hello!', 'Follow me', 'Wait for me', "Let's go!", 'Ready?', 'Nice one!', 'Sorry!', 'One more round?'];   // (sent as a number: add new ones at the end)
+const OG_GAP = {horn: 0.3, flash: 0.6, chat: 1.2};
+const CHAT = {open: false, page: 0, t: 0, sent: {}};
+// No more than one of a kind in so long, and five in ten seconds of each (a horn ten): both when sending and, a bit looser, when hearing
+function ogRate(R, k, slack = 1) {
+  const now = netNow(), L = R[k] || (R[k] = []), most = k === 'horn' ? 14 : 5;
+  while (L.length && now - L[0] > 10) L.shift();
+  if (L.length >= most * (slack > 1 ? 1.4 : 1) || (L.length && now - L[L.length - 1] < OG_GAP[k] / slack)) return false;
+  L.push(now); return true;
+}
+function ogSignal(k, n) {
+  if (!MP || !netOn() || !netDriving()) return false;
+  if (k !== 'hush' && !ogRate(CHAT.sent, k)) return false;
+  mpSendCtl(k === 'chat' ? {k, n} : {k});
+  return true;
+}
+// One from another player. False when it is not to be passed on (nonsense, or too many)
+function ogSignalIn(id, m) {
+  const P = NET.peers[id];
+  if (!P) return false;
+  if (m.k === 'chat' && !(Number.isInteger(m.n) && m.n >= 0 && m.n < OG_CHAT.length)) return false;
+  if (m.k !== 'hush' && !ogRate(P.rate || (P.rate = {}), m.k, 2)) return false;
+  if (P.mute || SETTINGS.onlineSig === 'off') { if (m.k === 'hush') hornOther(id, false); return true; }
+  if (m.k === 'horn' || m.k === 'hush') { if (m.k === 'hush' || P.map === MAP_KIND) hornOther(id, m.k === 'horn', P.car); }
+  else if (m.k === 'flash') P.flash = netNow();
+  else { P.say = {text: OG_CHAT[m.n], t: netNow()}; if ($('garage').hidden) log(`${P.name}: ${OG_CHAT[m.n]}`, 'say'); }
+  return true;
+}
+function chatKey() {
+  if (!MP || !netOn()) { log('Quick chat is for online rooms.'); return; }
+  if (PAD.live && CHAT.open && !CHAT.page) { CHAT.page = 1; CHAT.t = netNow(); chatShow(); return; }
+  CHAT.open = !CHAT.open; CHAT.page = 0; CHAT.t = netNow(); chatShow();
+}
+function chatShow() {
+  let el = $('chatBox');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'chatBox'; el.className = 'panel'; el.setAttribute('role', 'menu'); el.setAttribute('aria-label', 'Quick chat'); document.body.appendChild(el);
+    el.addEventListener('click', e => { const b = e.target.closest('[data-say]'); if (b) chatSend(+b.dataset.say); });
+  }
+  el.hidden = !CHAT.open;
+  if (!CHAT.open) return;
+  const pad = PAD.live, at = pad ? CHAT.page * 4 : 0, keys = pad ? ['↑', '→', '↓', '←'] : touchOn() ? null : [1, 2, 3, 4, 5, 6, 7, 8];
+  el.innerHTML = OG_CHAT.slice(at, pad ? at + 4 : 8).map((t, i) => `<button type="button" tabindex="-1" data-say="${at + i}">${keys ? `<b>${keys[i]}</b>` : ''}${t}</button>`).join('')
+    + (pad ? `<p>D-pad to send · ${padName(padBindOf('chat'))} for ${CHAT.page ? 'none' : 'more'}</p>` : '');
+}
+function chatSend(n) {
+  CHAT.open = false; chatShow();
+  if (!ogSignal('chat', n)) { log('Too many messages. Wait a moment.', 'warn'); return; }
+  log(`You: ${OG_CHAT[n]}`, 'say');
+}
+// While the list is open the number keys pick from it, not the gears
+addEventListener('keydown', e => {
+  if (!CHAT.open || PAD.sending) return;
+  const d = /^(?:Digit|Numpad)([1-8])$/.exec(e.code);
+  if (d) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) chatSend(d[1] - 1); }
+  else if (e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); CHAT.open = false; chatShow(); }
+}, true);
+// and on a controller the D-pad does (from padDrive, 296): what is left of the buttons just pressed
+function chatPad(down) {
+  if (!CHAT.open) return down;
+  const i = [12, 15, 13, 14].findIndex(b => down.includes(b));
+  if (i < 0) return down;
+  chatSend(CHAT.page * 4 + i);
+  return down.filter(b => b < 12 || b > 15);
+}
+
+// ---- Messages between the host and the others
+// To the host from a player (L.id): signals, and 'og' {a: 'in' (picked a car, wants to be in the round), 'out' (left the drive), 're' (back to the start)}
+function ogFromPlayer(L, m) {
+  if (['horn', 'hush', 'flash', 'chat'].includes(m.k)) { if (ogSignalIn(L.id, m)) netAll('ctl', m.k === 'chat' ? {k: 'chat', id: L.id, n: m.n} : {k: m.k, id: L.id}, L); return; }
+  if (m.k !== 'og') return;
+  if (m.a === 'in') ogJoin(L.id); else if (m.a === 'out') ogOut(L.id); else if (m.a === 're') ogRestarted(L.id);
+}
+// To a player from the host
+function ogFromHost(m) {
+  if (['horn', 'hush', 'flash', 'chat'].includes(m.k)) { if (ogId(m.id) && m.id !== NET.me) ogSignalIn(m.id, m); return; }
+  if (m.k === 'og' && m.a === 's') { const O = ogCheck(m); if (O) { NET.ogT = netNow(); ogApply(O); } }
+  else if (m.k === 'og' && m.a === 'none') { if (OG && OG.ph !== 'over') ogStop('The host ended the game.'); }
+}
+const ogTell = a => { if (NET.host) ({in: ogJoin, out: ogOut, re: ogRestarted})[a]('h'); else mpSendCtl({k: 'og', a}); };
+// A state from the host, checked field by field
+function ogCheck(m) {
+  const now = ogNow();
+  if (!ogHas(OG_GAMES, m.g) || !['play', 'swap', 'over'].includes(m.ph) || !Array.isArray(m.pl) || m.pl.length > 12 || !ogNum(m.n, 1, 1e9) || !ogNum(m.t0, now - 7200, now + 7200) || !ogNum(m.t1, now - 7200, now + 7200)) return null;
+  if (typeof m.map !== 'string' || !/^[a-zA-Z]+$/.test(m.map) || !document.querySelector(`#mapPick [data-map="${m.map}"]`)) return null;
+  const pl = [], seen = new Set();
+  for (const p of m.pl) {
+    if (!p || !ogId(p.id) || seen.has(p.id)) continue;
+    seen.add(p.id);
+    pl.push({id: p.id, name: String(p.name || 'Driver').slice(0, 24), team: p.team === 1 ? 1 : 0, s: ogNum(p.s, 0, 7200) ? p.s : 0, c: ogNum(p.c, 0, 1) ? p.c : 0, f: Number.isInteger(p.f) ? p.f & 7 : 0, slot: ogNum(p.slot, 0, 12) ? Math.floor(p.slot) : 0});
+  }
+  const pct = v => ogNum(v, 0, 1) ? v : null;
+  return {n: Math.floor(m.n), g: m.g, ph: m.ph, map: m.map, rain: m.rain ? 1 : 0, snow: !!m.snow, tod: ogHas(TOD, m.tod) ? m.tod : 'day', t0: m.t0, t1: m.t1, half: m.half === 1 ? 1 : 0, it: ogId(m.it) ? m.it : null, by: ogId(m.by) ? m.by : null,
+    safe: ogNum(m.safe, now - 7200, now + 7200) ? m.safe : 0, contact: m.contact ? 1 : 0, why: Number.isInteger(m.why) ? clamp(m.why, 0, 3) : 0, res: Array.isArray(m.res) ? [pct(m.res[0]), pct(m.res[1])] : [null, null], pl};
+}
+
+// ---- The referee (host only)
+function ogHostStart() {
+  const G = ogGame();
+  if (!netOn() || !NET.host || !G || !NET.myCar) return;
+  const now = netNow(), who = [['h', netName()], ...Object.values(NET.peers).filter(P => P.v >= OG_V && P.pick).map(P => [P.id, P.name])].slice(0, NET_MAX);
+  if (who.length < 2) return;
+  for (let i = who.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [who[i], who[j]] = [who[j], who[i]]; }
+  HG = {n: (HG ? HG.n : Math.floor(Math.random() * 1e5)) + 1, g: MP_ROOM.kind, map: TT_MAP, rain: TT_RAIN ? 1 : 0, snow: TT_SNOW ? 1 : 0, tod: TT_TIME, mins: ogMins(), contact: MP_ROOM.contact ? 1 : 0, half: 0, it: null, safe: 0, why: 0, res: [null, null], pl: {}, since: now, few: 0};
+  who.forEach(([id, name], i) => { HG.pl[id] = ogNew(id, name, i % 2, now); });
+  ogHalf(0);
+}
+const ogMins = () => { const G = ogGame(); return G && G.mins.includes(MP_ROOM.mins) ? MP_ROOM.mins : G ? G.def : 5; };
+const ogNew = (id, name, team, now) => ({id, name, team, score: 0, c: 0, caught: null, gone: null, here: false, away: false, since: now, out: 0, idle: 0, slot: 0, join: 0});
+const ogPlayers = () => Object.values(HG.pl);
+const ogHere = p => p.here && !p.away;
+// A new round of tag, or a half of cops and robbers: who is what, the clock, and everyone to their places
+function ogHalf(half) {
+  const G = OG_GAMES[HG.g], now = netNow(), L = ogPlayers();
+  Object.assign(HG, {ph: 'play', half, t0: now + OG_LEAD, T: now + OG_LEAD, run: (HG.run || 0) + 1});
+  HG.t1 = HG.t0 + HG.mins * 60;
+  for (const p of L) Object.assign(p, {c: 0, caught: null, gone: null, out: 0, idle: 0, join: HG.t0, since: now, here: false, away: false});
+  if (HG.g === 'tag') { HG.it = L[Math.floor(Math.random() * L.length)].id; HG.safe = HG.t0 + G.hold; HG.by = null; }
+  else {   // never a side with nobody on it, nor one two bigger than the other
+    for (;;) { const a = L.filter(p => p.team === 0), b = L.filter(p => p.team === 1); if (Math.abs(a.length - b.length) < 2) break; (a.length > b.length ? a : b).pop().team ^= 1; }
+    HG.safe = HG.t0 + G.hold;
+  }
+  // Places in the line: whoever is chased in front, whoever chases behind them with a gap
+  const back = p => HG.g === 'tag' ? p.id === HG.it : p.team === half;
+  let k = 0; for (const p of L.filter(q => !back(q))) p.slot = k++;
+  k += 2; for (const p of L.filter(back)) p.slot = k++;
+  for (const P of Object.values(NET.peers)) P.gb = [];
+  OGME.buf = [];
+  ogSend();
+}
+function ogSnap() {
+  const cop = p => HG.g === 'cops' && p.team === HG.half;
+  return {k: 'og', a: 's', n: HG.n * 100 + HG.run % 100, g: HG.g, ph: HG.ph, map: HG.map, rain: HG.rain, snow: HG.snow, tod: HG.tod, t0: +HG.t0.toFixed(3), t1: +HG.t1.toFixed(3), half: HG.half, it: HG.it, by: HG.by || null, safe: +HG.safe.toFixed(3), contact: HG.contact, why: HG.why, res: HG.res,
+    pl: ogPlayers().map(p => ({id: p.id, name: NET.peers[p.id] ? NET.peers[p.id].name : p.id === 'h' ? netName() : p.name, team: p.team, slot: p.slot, c: +p.c.toFixed(2),
+      s: +(HG.g === 'tag' ? p.score : cop(p) ? 0 : Math.max(0, (p.caught ?? p.gone ?? Math.min(HG.T, HG.t1)) - p.join)).toFixed(1), f: (p.away || !p.here ? 1 : 0) | (p.caught !== null ? 2 : 0)}))};
+}
+function ogSend() { const m = ogSnap(); HG.sent = netNow(); netAll('ctl', m); const O = ogCheck(m); if (O) ogApply(O); }
+// Somebody comes into a round already going (or back into it): on the smaller side; in tag, level with the average so far
+function ogJoin(id) {
+  if (!HG || HG.ph === 'over') return;
+  const now = netNow(), P = NET.peers[id], old = HG.pl[id];
+  if (id !== 'h' && (!P || !(P.v >= OG_V))) return;
+  if (old) { old.here = true; old.away = false; old.since = now; return; }
+  if (ogPlayers().length >= NET_MAX) return;
+  const L = ogPlayers(), n = [0, 1].map(t => L.filter(p => p.team === t).length), team = n[0] === n[1] ? HG.half : n[0] < n[1] ? 0 : 1, p = ogNew(id, P ? P.name : netName(), team, now);
+  if (HG.left && HG.left[id] !== undefined) p.score = HG.left[id]; else if (L.length) p.score = L.reduce((a, q) => a + q.score, 0) / L.length;
+  p.join = Math.max(HG.t0, HG.T); p.slot = L.length + 1; HG.pl[id] = p;
+  ogSend();
+}
+function ogOut(id) {
+  if (!HG || !ogHas(HG.pl, id) || HG.ph === 'over') return;
+  const p = HG.pl[id];
+  if (HG.g === 'tag') (HG.left || (HG.left = {}))[id] = p.score;   // (so leaving and coming back does not wipe your time)
+  if (p.caught !== null && p.team !== HG.half) (HG.done || (HG.done = [])).push({run: HG.run, share: ogShare(p)});
+  delete HG.pl[id];
+  if (HG.ph === 'play' && HG.it === id) ogPass(null);
+  ogSend();
+}
+// Back to the start by choice (stuck in a ditch): it costs a runner ten seconds, and a robber the chase
+function ogRestarted(id) {
+  const p = HG && ogHas(HG.pl, id) ? HG.pl[id] : null;
+  if (!p || HG.ph !== 'play') return;
+  if (HG.g === 'tag') { if (HG.it !== id) p.score += 10; } else if (p.team !== HG.half && p.caught === null) p.caught = HG.T;
+  ogSend();
+}
+// "It" goes to this player, or, with nobody named, to whoever has been it the least
+function ogPass(id, by) {
+  if (!id) { const L = ogPlayers().filter(p => p.id !== HG.it && ogHere(p)).sort((a, b) => a.score - b.score); if (!L.length) return; id = L[0].id; }
+  HG.by = by && ogHas(HG.pl, by) ? by : null; HG.byT = HG.T;   // (whoever just passed it on gets to drive off before it can come straight back)
+  HG.it = id; HG.safe = HG.T + OG_SAFE; HG.pl[id].idle = 0; ogSend();
+}
+const ogShare = p => clamp(((p.caught ?? p.gone ?? HG.T) - p.join) / Math.max(1, HG.t1 - p.join), 0, 1);
+function ogEnd(why, last) {
+  HG.why = why;
+  if (HG.g === 'cops' && (HG.ph === 'play')) {
+    // How long the robbers' side stayed free, on average, as a share of the time they had
+    const left = (HG.done || []).filter(d => d.run === HG.run).map(d => d.share), L = ogPlayers().filter(p => p.team !== HG.half && (p.here || p.caught !== null)).map(ogShare).concat(left);
+    if (L.length) HG.res[1 - HG.half] = +(L.reduce((a, b) => a + b, 0) / L.length).toFixed(3);
+    if (HG.half === 0 && !last && ogPlayers().length > 1) { HG.ph = 'swap'; HG.t1 = netNow() + 8; ogSend(); return; }
+  }
+  HG.ph = 'over'; HG.t1 = netNow(); ogSend();
+}
+function ogHostEnd() { if (HG && HG.ph !== 'over') ogEnd(2, true); }
+// Where a player's car was at a moment on the host's clock
+function ogAt(id, T) {
+  const b = id === 'h' ? OGME.buf : NET.peers[id] && NET.peers[id].gb;
+  if (!b || !b.length) return null;
+  let i = b.length - 1; while (i > 0 && b[i].T > T) i--;
+  const a = b[i], c = b[i + 1];
+  if (!c) { const dt = clamp(T - a.T, 0, 0.4); return {x: a.x + a.vx * dt, y: a.y + a.vy * dt, v: a.v, map: a.map}; }
+  const k = clamp((T - a.T) / Math.max(1e-3, c.T - a.T), 0, 1);
+  return {x: a.x + (c.x - a.x) * k, y: a.y + (c.y - a.y) * k, v: a.v, map: a.map};
+}
+// Ten times a second on a timer, not with the picture: a host who looks at another tab still keeps the game going (the
+// browser then only wakes it once a second, so it catches up from the positions it kept)
+function ogHostTick() {
+  if (!NET || !NET.host || !HG || HG.ph === 'over') return;
+  const now = netNow();
+  for (const p of ogPlayers()) {
+    if (p.id !== 'h' && !NET.peers[p.id]) { ogOut(p.id); continue; }
+    const b = p.id === 'h' ? OGME.buf : NET.peers[p.id].gb, last = b && b.length ? b[b.length - 1].T : 0;
+    if (last > p.since) p.here = true;
+    if (!p.here && now - p.since > 20) { ogOut(p.id); continue; }   // (never turned up)
+    const away = p.here && now - Math.max(last, p.since) > OG_AWAY;
+    if (away !== p.away) { p.away = away; p.gone = away ? HG.T : null; if (away && HG.it === p.id) ogPass(null); ogSend(); }
+  }
+  if (HG.ph === 'swap') { if (ogPlayers().length < 2) ogEnd(1); else if (now >= HG.t1) ogHalf(1); return; }
+  const n = ogPlayers().length;
+  if (n < 2) { HG.few = HG.few || now; if (now - HG.few > 2) { ogEnd(1, true); return; } } else HG.few = 0;
+  if (n > 1 && HG.g === 'cops' && new Set(ogPlayers().map(p => p.team)).size < 2) { ogHalf(HG.half); return; }   // (a whole side left: this half again, with new sides)
+  const to = Math.min(now - 0.25, HG.t1);
+  if (to - HG.T > 6) HG.T = to - 6;   // (asleep for longer than the positions go back)
+  const was = HG.run;
+  while (HG.T + 0.1 <= to && HG.ph === 'play' && HG.run === was) { HG.T += 0.1; (HG.g === 'tag' ? ogTagStep : ogCopStep)(0.1); }
+  if (HG.ph === 'play' && HG.T >= HG.t1 - 0.1) { ogEnd(0); return; }
+  if (HG.ph === 'play' && now - HG.sent > (HG.g === 'cops' && ogPlayers().some(p => p.c > 0 && p.caught === null) ? 0.2 : 1)) ogSend();
+}
+setInterval(ogHostTick, 100);
+// Off the playing area: ten seconds to come back
+function ogStray(p, q, dt) {
+  const Z = OGME.zone; if (!Z || q.map !== HG.map) return false;
+  p.out = Math.hypot(q.x - Z.x, q.y - Z.y) > Z.r ? p.out + dt : 0;
+  return p.out > OG_OUT;
+}
+function ogTagStep(dt) {
+  const it = HG.pl[HG.it], T = HG.T, at = it && ogHere(it) ? ogAt(it.id, T) : null;
+  if (!it) { ogPass(null); return; }
+  if (T < HG.t0 + OG_GAMES.tag.hold) return;
+  it.score += dt;
+  if (!at || at.map !== HG.map) return;
+  it.idle = Math.abs(at.v) < 1 ? it.idle + dt : 0;
+  if (it.idle > OG_IDLE) { ogPass(null); return; }   // (stuck, or gone to make tea)
+  let best = null;
+  for (const p of ogPlayers()) {
+    if (p === it || !ogHere(p)) continue;
+    const q = ogAt(p.id, T); if (!q || q.map !== HG.map) continue;
+    if (ogStray(p, q, dt) && T >= HG.safe) { p.out = 0; ogPass(p.id); return; }
+    const d = Math.hypot(q.x - at.x, q.y - at.y);
+    if (p.id === HG.by) { if (d > OG_TAG_R * 2 || T - HG.byT > 10) { HG.by = null; ogSend(); } continue; }
+    if (d < OG_TAG_R && (!best || d < best.d)) best = {p, d};
+  }
+  if (best && T >= HG.safe) ogPass(best.p.id, it.id);
+}
+function ogCopStep(dt) {
+  const T = HG.T, L = ogPlayers(), open = T >= HG.t0 + OG_GAMES.cops.hold;
+  const cops = L.filter(p => p.team === HG.half && ogHere(p)).map(p => ogAt(p.id, T)).filter(q => q && q.map === HG.map), robs = L.filter(p => p.team !== HG.half);
+  for (const p of robs) {
+    if (p.caught !== null || !ogHere(p)) continue;
+    const q = ogAt(p.id, T); if (!q || q.map !== HG.map) continue;
+    const n = open ? cops.filter(c => Math.hypot(c.x - q.x, c.y - q.y) < OG_CATCH_R).length : 0;
+    p.c = clamp(p.c + (n ? dt / (n > 1 ? OG_CATCH_T - 1 : OG_CATCH_T) : -dt * 0.4), 0, 1);
+    if (p.c >= 1 || ogStray(p, q, dt)) { p.caught = T; p.c = 1; ogSend(); }
+  }
+  if (open && robs.length && robs.every(p => p.caught !== null || (p.away && T - (p.gone || T) > 10))) ogEnd(3);
+}
+
+// ---- Everyone: the round as it is told
+function ogApply(O) {
+  const was = OG && OG.n === O.n ? OG : null; OG = O;
+  const me = ogMine();
+  if (O.ph === 'play' && me && NET.myCar && (!OGME.in || OGME.n !== O.n)) { ogEnter(me); return; }
+  if (!OGME.in) { if (!was || was.ph !== O.ph || was.pl.length !== O.pl.length) renderNet(); return; }
+  if (!was) return;
+  if (O.g === 'tag' && O.ph === 'play' && O.it !== was.it) {
+    const mine = O.it === NET.me; ogBig(mine ? "You're it!" : `${ogNameOf(O.it)} is it`, mine ? OG_IT : '#eae2cf'); ogDing(mine);
+  }
+  if (O.g === 'cops') for (const p of O.pl) {
+    const q = was.pl.find(o => o.id === p.id);
+    if ((p.f & 2) && q && !(q.f & 2)) { const mine = p.id === NET.me; ogBig(mine ? "You're caught" : `${ogNameOf(p.id)} is caught`, mine ? '#ff6a50' : '#eae2cf'); ogDing(mine); }
+  }
+  for (const q of was.pl) if (q.id !== NET.me && !O.pl.some(p => p.id === q.id)) log(`${q.name} is out of the game.`);
+  if (was.ph !== O.ph) { if (O.ph === 'swap') { ogBig('Swap sides', '#eae2cf', 7); ogDing(false); } else if (O.ph === 'over') ogOver(); }
+  else if (O.ph === 'over') ogOver();
+  OGME.hudT = 0;
+}
+// Into the round: your car (or the sheriff's), on the room's map, in your place in the line
+function ogEnter(me) {
+  const O = OG, cop = ogIsCop(me);
+  TT_MAP = O.map; TT_RAIN = !!O.rain; TT_SNOW = O.snow; TT_TIME = O.tod;
+  if (!$('settings').hidden) closeSettings();
+  Object.assign(OGME, {in: true, n: O.n, half: O.half, slot: me.slot, buf: OGME.buf || [], pin: null, hudT: 0, over: false});
+  LESSON = null; CAREER_CAR = null; RACE = null; GHOST_RACE = false; EVT = null; MP_RACE = null; PAUSED = false; TC.menu = false; if ($('tcMenu')) $('tcMenu').hidden = true;
+  $('pause').hidden = true; CHAT.open = false; chatShow();
+  chooseCar(cop ? COP_BODY : NET.myCar);
+  if (cop) ogCopTune();
+  $('overlay').hidden = true;
+  if (!S.dead && S.fuel > 0 && !S.engineOn) { S.engineOn = true; S.rpm = CFG.idle || 0; }
+  S.started = true;
+  OGME.zone = ogZone(); OGME.pin = {x: S.x, y: S.y, h: S.h};
+  if (O.g === 'tag') ogBig(O.it === NET.me ? "You're it!" : `${ogNameOf(O.it)} is it`, O.it === NET.me ? OG_IT : '#eae2cf', 3.5);
+  else ogBig(cop ? "You're a cop" : "You're a robber", cop ? OG_COP : OG_ROB, 3.5);
+  ogTell('in');
+}
+// Fair cops: the sheriff's car keeps up with what it is after (as much power for its weight as the robbers' cars, and their grip)
+function ogCopTune() {
+  let ratio = 0, grip = 0, n = 0;
+  for (const p of OG.pl) {
+    if (ogIsCop(p)) continue;
+    const body = p.id === NET.me ? NET.myCar : (NET.peers[p.id] || {}).pick, C = body && CARS[body], r = C && ROSTER.find(q => q.body === (C.topOf || body));
+    if (r) { ratio += r.hp / r.kg; grip = Math.max(grip, (C.grip || [0, 0])[1]); n++; }
+  }
+  if (!n) return;
+  const own = ROSTER.find(q => q.body === 'caprice94');
+  CFG.tqMul = (CFG.tqMul || 1) * clamp(ratio / n / (own.hp / own.kg) * 1.05, 1, 2.6);
+  if (grip > CFG.muR) CFG.muF = CFG.muR = Math.min(grip, 1.2);
+}
+// Where the round is played: round the whole of a track, or a kilometer about the start elsewhere
+function ogZone() {
+  if (MAP_KIND === 'world' || !ROUTE || ROUTE.length < 3 || ['lot', 'suburb', 'willow', 'city', 'plot'].includes(MAP_KIND)) return {x: S.x, y: S.y, r: 1000};
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (const p of ROUTE) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+  return {x: (x0 + x1) / 2, y: (y0 + y1) / 2, r: Math.hypot(x1 - x0, y1 - y0) / 2 + 200};
+}
+function ogRespawn() {
+  if (!ogLive()) return;
+  const me = ogMine(); if (!me) return;
+  chooseCar(TT_USED.id); if (ogIsCop(me)) ogCopTune();
+  $('overlay').hidden = true; S.engineOn = true; S.rpm = CFG.idle || 0; S.started = true; ogTell('re');
+}
+// Out of the drive (showGarage, showTitle)
+function ogLeave() {
+  if (!OGME.in) return;
+  OGME.in = false; OGME.buf = []; ogHide();
+  if (netOn() && OG && OG.ph !== 'over') ogTell('out');
+}
+function ogHide() { for (const id of ['ogBar', 'ogBig']) if ($(id)) $(id).hidden = true; $('check').hidden = true; CHAT.open = false; chatShow(); }
+// The round is gone (the host closed the room, or the connection did): say so, and let everyone out
+function ogStop(why) {
+  const mine = OGME.in; OG = null; HG = null; OGME.in = false; OGME.buf = [];
+  if (!mine || !$('garage').hidden) { if (NET) renderNet(); return; }
+  ogHide(); S.finished = true; PAUSED = false; $('pause').hidden = true;
+  $('overlay').querySelector('.lbl').textContent = 'Multiplayer';
+  showOverlay('The game is over', `<p>${netEsc(why)}</p>`, 'Back to the garage', () => showGarage());
+}
+// Every frame of a round (from frameBody): held at the start, bumping, and what the screen says
+const ogHeld = me => {
+  if (!ogLive()) return false;
+  const t = ogNow() - OG.t0, chase = OG.g === 'tag' ? OG.it === NET.me : ogIsCop(me);
+  return t < (chase ? OG_GAMES[OG.g].hold : 0);
+};
+function ogFrame() {
+  if (CHAT.open && (netNow() - CHAT.t > 6 || PAUSED || S.finished)) { CHAT.open = false; chatShow(); }
+  if (!ogOn()) return;
+  if (!NET || !netOn()) { ogStop('The connection was lost.'); return; }
+  if (!NET.host && NET.ogT && netNow() - NET.ogT > 25 && OG.ph !== 'over') { netFail('Lost the connection to the host.'); return; }
+  const me = ogMine();
+  if (OGME.pin && ogHeld(me)) { Object.assign(S, OGME.pin, {v: 0, vy: 0, r: 0, ww: 0}); } else if (ogLive()) { OGME.pin = null; if (OG.contact) ogBump(); }
+  if (!NET.host && netNow() - (NET.pingT || 0) > 15) { NET.pingT = netNow(); NET.rtt = Math.min(9, NET.rtt * 1.5 + 0.02); mpSendCtl({k: 'ping', t: netNow()}); }   // (the clocks drift apart a little)
+  if (netNow() - (OGME.hudT || 0) > 0.1) { OGME.hudT = netNow(); ogHud(me); }
+}
+
+// ---- Where the others are now
+// A position with the host's clock (from netPoseIn, already a sound one): kept for the referee and for drawing
+function ogPoseIn(P, m) {
+  const now = ogNow(), T = ogNum(m.ht, now - 2, now + 0.25) ? Math.min(m.ht, now) : now - 0.05, v = clamp(ogNum(m.v, -200, 200) ? m.v : 0, -200, 200), w = ogNum(m.vl, -60, 60) ? m.vl : 0, r = ogNum(m.yr, -8, 8) ? m.yr : 0;
+  const b = P.gb || (P.gb = []), c = Math.cos(m.h), s = Math.sin(m.h), a = {T, x: m.x, y: m.y, h: m.h, v, r, vx: v * c - w * s, vy: v * s + w * c, z: m.z || 0, a: m.a || 0, map: String(m.map)};
+  if (b.length && T <= b[b.length - 1].T) return;   // (out of order)
+  const old = b.length ? ogAhead(b[b.length - 1], now) : null, nu = ogAhead(a, now), e = P.err || (P.err = {x: 0, y: 0, h: 0});
+  if (old) { e.x += old.x - nu.x; e.y += old.y - nu.y; e.h += wrapA(old.h - nu.h); if (Math.hypot(e.x, e.y) > 8) e.x = e.y = e.h = 0; }
+  b.push(a); if (b.length > 120) b.shift();
+}
+// A sample carried forward to a moment: along its speed, turning as it was
+function ogAhead(a, T) {
+  const dt = clamp(T - a.T, 0, 0.45), k = a.r * dt / 2, c = Math.cos(k), s = Math.sin(k);
+  return {x: a.x + (a.vx * c - a.vy * s) * dt, y: a.y + (a.vx * s + a.vy * c) * dt, h: wrapA(a.h + a.r * dt), z: a.z, a: a.a, vx: a.vx, vy: a.vy, v: a.v};
+}
+function ogPoseNow(P) {
+  const b = P.gb, now = netNow();
+  if (now - P.last > OG_AWAY) return null;
+  if (P.sh && now - P.sh.at < 0.004) return P.sh.q;
+  const q = ogAhead(b[b.length - 1], ogNow()), e = P.err || {x: 0, y: 0, h: 0}, k = Math.exp(-clamp(now - (P.sh ? P.sh.at : now), 0, 1) / 0.12);
+  e.x *= k; e.y *= k; e.h *= k; q.x += e.x; q.y += e.y; q.h = wrapA(q.h + e.h);
+  P.sh = {at: now, q};
+  return q;
+}
+// What this player adds to their own position message in a round (netTick), and keeps for the referee
+function ogPoseOut(m) {
+  const still = PAUSED || S.finished, r3 = v => Math.round(v * 1000) / 1000;
+  m.ht = r3(ogNow()); if (still) m.v = 0; m.vl = still ? 0 : r3(S.vy); m.yr = still ? 0 : r3(S.r);
+  if (!NET.host) return;
+  const c = Math.cos(S.h), s = Math.sin(S.h), b = OGME.buf;
+  b.push({T: m.ht, x: m.x, y: m.y, v: m.v, vx: m.v * c - m.vl * s, vy: m.v * s + m.vl * c, map: MAP_KIND}); if (b.length > 120) b.shift();
+}
+// Contact (the host's setting): each player's computer pushes only its own car, by its share of the knock, from where the
+// other one is now. Capped, one knock at a time, and no damage: with the internet between them a bump can only be about right
+function ogBump() {
+  if (S.hz > 0.6 || ogNow() < OG.t0 + 4) return;
+  const f = wkFoot(CFG.body), c = Math.cos(S.h), s = Math.sin(S.h), mP = CFG.mass + (S.trailerKg || 0), now = netNow();
+  for (const [P, q] of netVisible()) {
+    if (Math.abs(q.x - S.x) > 12 || Math.abs(q.y - S.y) > 12 || q.z > 0.6 || CARS[P.car].horse) continue;
+    const g = wkFoot(P.car), ca = Math.cos(q.h), sa = Math.sin(q.h), mA = CARS[P.car].mass || 1400, rP = f.w, rA = g.w;
+    const uP = (f.u0 + f.u1) / 2, uA = (g.u0 + g.u1) / 2, eP = Math.max(0, (f.u1 - f.u0) / 2 - rP), eA = Math.max(0, (g.u1 - g.u0) / 2 - rA); let hit = null;
+    for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) {
+      const px = S.x + c * (uP + i * eP), py = S.y + s * (uP + i * eP), ex = px - q.x - ca * (uA + j * eA), ey = py - q.y - sa * (uA + j * eA), d = Math.hypot(ex, ey) || 1e-3, pen = rP + rA - d;
+      if (pen > 0 && (!hit || pen > hit.pen)) hit = {pen, nx: ex / d, ny: ey / d, ax: px - ex / d * rP - S.x, ay: py - ey / d * rP - S.y};
+    }
+    if (!hit) continue;
+    const share = mA / (mP + mA), push = Math.min(hit.pen * share, 0.12); S.x += hit.nx * push; S.y += hit.ny * push;
+    const vx = S.v * c - S.vy * s, vy = S.v * s + S.vy * c, vn = (vx - q.vx) * hit.nx + (vy - q.vy) * hit.ny;
+    if (vn > -0.4 || now < (P.bumpT || 0)) continue;
+    P.bumpT = now + 0.35;
+    const dv = Math.min(5, -1.15 * vn * share), nx = vx + hit.nx * dv, ny = vy + hit.ny * dv;
+    S.v = nx * c + ny * s; S.vy = -nx * s + ny * c; S.ww = S.v;
+    S.r = clamp(S.r + clamp((hit.ax * hit.ny - hit.ay * hit.nx) * dv * mP / (CFG.Iz || mP * 1.2) * 0.3, -0.6, 0.6), -3, 3);
+    if (dv > 0.5) sfx('clunk');
+  }
+}
+
+// ---- What you see
+function ogBig(text, col, secs = 2.4) {
+  let el = $('ogBig');
+  if (!el) { el = document.createElement('div'); el.id = 'ogBig'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+  el.textContent = text; el.style.color = col; el.hidden = false; clearTimeout(OGME.big); OGME.big = setTimeout(() => { el.hidden = true; }, secs * 1000);
+}
+function ogDing(mine) { sfx('ding'); if (mine) setTimeout(() => sfx('ding'), 180); }
+const ogDist = d => UNITS === 'mph' ? d > 480 ? `${(d / 1609.34).toFixed(1)} mi` : `${Math.round(d * 3.28084 / 10) * 10} ft` : d > 950 ? `${(d / 1000).toFixed(1)} km` : `${Math.round(d / 5) * 5} m`;
+const ogClock = t => { t = Math.max(0, Math.ceil(t)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+// The mark on another player's car: [words, color], or null for a plain name tag
+function ogMark(P) {
+  if (!ogOn() || OG.ph !== 'play') return null;
+  const p = OG.pl.find(q => q.id === P.id); if (!p) return null;
+  if (OG.g === 'tag') return OG.it === P.id ? ['IT', OG_IT] : null;
+  return ogIsCop(p) ? ['COP', OG_COP] : p.f & 2 ? ['CAUGHT', '#8c8170'] : ['ROBBER', OG_ROB];
+}
+const ogDot = P => { const m = ogMark(P); return m ? m[1] : P.paint; };   // (its dot on the maps)
+const ogFlash = P => P.flash ? flashAt(P.flash) : null;
+// Who the arrow at the top points to: whoever is it; for the one who is it, or a cop, the nearest to go for; for a robber the nearest cop
+function ogAim(me) {
+  let best = null;
+  for (const [P, q] of netVisible()) {
+    const p = OG.pl.find(o => o.id === P.id); if (!p || p.f & 3) continue;
+    if (OG.g === 'tag' ? (OG.it !== NET.me && P.id !== OG.it) || (P.id === OG.by && OG.pl.length > 2 && OG.it === NET.me) : ogIsCop(p) === ogIsCop(me)) continue;
+    const d = Math.hypot(q.x - S.x, q.y - S.y); if (!best || d < best.d) best = {P, d, a: wrapA(Math.atan2(q.y - S.y, q.x - S.x) - S.h)};
+  }
+  return best;
+}
+function ogHud(me) {
+  let bar = $('ogBar');
+  if (!bar) { bar = document.createElement('div'); bar.id = 'ogBar'; bar.innerHTML = '<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0-10L8 8L0 3.5L-8 8Z"/></svg><div><b></b><span></span></div><i><u></u></i>'; document.body.appendChild(bar); }
+  const O = OG, T = ogNow(), show = O.ph === 'play' && $('overlay').hidden && !PAUSED && !STUDIO && $('garage').hidden;
+  bar.hidden = !show;
+  $('check').hidden = O.ph === 'over' || !$('garage').hidden || !!STUDIO;
+  if (!me) { bar.hidden = true; return; }
+  const row = (p, mark, right) => `<li class="${p.id === NET.me ? 'now' : ''}"><span class="m">${mark}</span><span class="og-n">${netEsc(p.id === NET.me ? 'You' : p.name)}${p.f & 1 ? ' (away)' : ''}</span><span class="og-r">${right}</span></li>`;
+  const left = O.ph === 'play' ? ogClock(O.t1 - Math.max(T, O.t0)) : O.ph === 'swap' ? `starts in ${ogClock(O.t1 + OG_LEAD - T)}` : '';
+  $('checkT').textContent = `${O.g === 'tag' ? 'Tag' : `Cops and robbers, ${O.half ? 'second' : 'first'} half`} · ${left}`;
+  let html;
+  if (O.g === 'tag') html = O.pl.slice().sort((a, b) => a.s - b.s).map(p => row(p, p.id === O.it ? `<b style="color:${OG_IT}">●</b>` : '·', ogClock(p.s))).join('');
+  else html = O.pl.slice().sort((a, b) => ogIsCop(b) - ogIsCop(a)).map(p => row(p, `<b style="color:${ogIsCop(p) ? OG_COP : OG_ROB}">●</b>`, ogIsCop(p) ? 'cop' : p.f & 2 ? `caught, ${ogClock(p.s)}` : 'free')).join('');
+  if ($('checkList')._h !== html) { $('checkList').innerHTML = html; $('checkList')._h = html; }
+  $('checkX').textContent = O.g === 'tag' ? 'Least time as it wins.' : '';
+  if (!show) return;
+  const aim = ogAim(me), cop = ogIsCop(me), held = ogHeld(me), t = T - O.t0, hold = OG_GAMES[O.g].hold, Z = OGME.zone, out = Z && Math.hypot(S.x - Z.x, S.y - Z.y) > Z.r;
+  let head = '', sub = '', col = '#eae2cf', prog = 0;
+  if (t < 0) { head = 'Get ready'; sub = ogClock(-t); }
+  else if (held) { head = O.g === 'tag' ? "You're it" : "You're a cop"; sub = `You can go in ${Math.ceil(hold - t)}`; col = cop ? OG_COP : OG_IT; }
+  else if (O.g === 'tag') {
+    const it = O.it === NET.me, safe = O.safe - T;
+    head = it ? "You're it" : `${ogNameOf(O.it)} is it`; col = it ? OG_IT : col;
+    sub = safe > 0 ? t < hold ? `Get away! ${Math.ceil(safe)}` : `No tagging for ${Math.ceil(safe)}` : it && O.by && O.pl.length === 2 ? `Let ${ogNameOf(O.by)} get away first` : aim ? it ? `${aim.P.name}, ${ogDist(aim.d)}` : ogDist(aim.d) : '';
+  } else {
+    const free = O.pl.filter(p => !ogIsCop(p) && !(p.f & 3)).length;
+    if (cop) { const P = aim && O.pl.find(p => p.id === aim.P.id); prog = P ? P.c : 0; head = prog > 0.02 ? 'Stay with them' : `${free} to catch`; sub = aim ? `${aim.P.name}, ${ogDist(aim.d)}` : ''; col = OG_COP; }
+    else if (me.f & 2) { head = "You're caught"; sub = `${free} still free`; col = '#a89c88'; }
+    else { prog = me.c; head = prog > 0.02 ? 'Shake them off' : 'Stay free'; sub = aim ? `Cop, ${ogDist(aim.d)}` : ''; col = prog > 0.02 ? '#ff6a50' : OG_ROB; }
+  }
+  if (out && !cop && !(me.f & 2) && !(O.g === 'tag' && O.it === NET.me)) { OGME.outT = OGME.outT || netNow(); head = 'Turn back'; sub = `Out of the playing area: ${Math.max(0, Math.ceil(OG_OUT - netNow() + OGME.outT))}`; col = '#ff6a50'; }
+  else OGME.outT = 0;
+  const ar = bar.querySelector('svg'), [b, sp] = [bar.querySelector('b'), bar.querySelector('span')], ang = out ? wrapA(Math.atan2(Z.y - S.y, Z.x - S.x) - S.h) : aim ? aim.a : null;
+  if (b.textContent !== head) b.textContent = head; if (sp.textContent !== sub) sp.textContent = sub;
+  bar.style.setProperty('--c', col); ar.style.visibility = ang === null ? 'hidden' : ''; if (ang !== null) ar.style.transform = `rotate(${(ang * 57.3).toFixed(0)}deg)`;
+  bar.querySelector('i').style.visibility = prog > 0.02 ? '' : 'hidden'; bar.querySelector('u').style.width = `${Math.round(prog * 100)}%`;
+}
+// The result: the table, and the host may go again at once
+const OG_WHY = ['', 'Everyone else left.', 'The host ended the game.', 'Everyone was caught.'];
+function ogOver() {
+  if (OGME.over) return;
+  OGME.over = true;
+  const O = OG, me = ogMine(); ogHide(); S.finished = true; PAUSED = false; $('pause').hidden = true; if (WORLD) WORLD.big = false;
+  let title, body;
+  if (O.g === 'tag') {
+    const L = O.pl.slice().sort((a, b) => a.s - b.s), top = L[0], tie = L[1] && Math.abs(L[1].s - top.s) < 0.05;
+    title = !top ? 'Tag' : tie ? "It's a tie" : top.id === NET.me ? 'You win!' : `${top.name} wins`;
+    body = `<table class="cr-table" style="margin-bottom:10px">${L.map((p, i) => `<tr${p.id === NET.me ? ' style="color:var(--accent)"' : ''}><td>${ordinal(i + 1)}</td><td>${netEsc(p.name)}${p.id === NET.me ? ' (you)' : ''}</td><td style="text-align:right">it for ${ogClock(p.s)}</td></tr>`).join('')}</table>`;
+  } else {
+    const [a, b] = O.res, mine = me ? me.team : -1, win = a === null || b === null ? null : Math.abs(a - b) < 0.005 ? -1 : a > b ? 0 : 1;
+    title = win === null ? 'No winner' : win < 0 ? "It's a tie" : mine < 0 ? 'The game is over' : win === mine ? 'Your side wins!' : 'The other side wins';
+    const line = t => `<tr${t === mine ? ' style="color:var(--accent)"' : ''}><td>${t === mine ? 'Your side' : mine < 0 ? `Side ${t + 1}` : 'The other side'}<br><small style="color:var(--dim)">${O.pl.filter(p => p.team === t).map(p => netEsc(p.name)).join(', ') || 'left'}</small></td><td style="text-align:right">${O.res[t] === null ? 'did not play as robbers' : `free ${Math.round(O.res[t] * 100)}% of the time`}</td></tr>`;
+    body = `<table class="cr-table" style="margin-bottom:10px">${(mine === 1 ? [1, 0] : [0, 1]).map(line).join('')}</table><p>The side whose robbers stay free longest wins.</p>`;
+  }
+  const why = OG_WHY[O.why === 3 ? 0 : O.why];
+  $('overlay').querySelector('.lbl').textContent = OG_GAMES[O.g].name;
+  showOverlay(title, `${why ? `<p>${why}</p>` : ''}${body}${NET.host ? '<p><button type="button" class="tt-btn" id="ogAgain">Play again</button></p>' : '<p style="color:var(--dim)">The host can start another round: you will be in it.</p>'}`, 'Back to the room', () => showGarage());
+  if ($('ogAgain')) { $('ogAgain').disabled = Object.values(NET.peers).filter(P => P.v >= OG_V && P.pick).length < 1; $('ogAgain').addEventListener('click', ogHostStart); }
+}
+
+// ---- The sheriff's lights and siren on the players who are cops (367 draws and sounds them)
+const OG_UNITS = {};
+function ogUnits() {
+  if (!ogOn() || OG.g !== 'cops' || OG.ph !== 'play') return [];
+  const out = [], put = (id, x, y, h) => { const u = OG_UNITS[id] || (OG_UNITS[id] = {los: true}); Object.assign(u, {x, y, fx: Math.cos(h), fy: Math.sin(h), d: Math.hypot(x - S.x, y - S.y)}); out.push(u); };
+  if (ogIsCop(ogMine())) put('me', S.x, S.y, S.h);
+  for (const [P, q] of netVisible()) if (P.car === COP_BODY) put(P.id, q.x, q.y, q.h);
+  return out;
+}
+// The sirens go while the chase is close: a cop within 150 m of a robber who is still free
+function ogSirens() {
+  if (!ogLive() || OG.g !== 'cops' || PAUSED || ogNow() < OG.t0) return null;
+  const me = ogMine(), free = []; if (me && !ogIsCop(me) && !(me.f & 2)) free.push({x: S.x, y: S.y});
+  for (const [P, q] of netVisible()) { const p = OG.pl.find(o => o.id === P.id); if (p && !ogIsCop(p) && !(p.f & 3)) free.push(q); }
+  return ogUnits().filter(u => free.some(q => Math.hypot(q.x - u.x, q.y - u.y) < 150));
+}
+function ogGlows() { for (const u of ogUnits()) if (u !== OG_UNITS.me || VIEW === 'chase' || VIEW === 'cinema') copGlow(u); }
+
+// ---- The room's panel (renderNet, 380)
+const OG_TEXT = {
+  tag: 'One of you is it, and passes it on by getting close. Whoever has been it for the least time wins.',
+  cops: 'Half of you chase in sheriff\'s cars, half get away, then you swap. Stay right behind a robber for three seconds to catch them.'};
+function ogRoomHtml(seg) {
+  const k = MP_ROOM.kind, G = ogGame(), P = Object.values(NET.peers), run = OG && OG.ph !== 'over', left = run ? ogClock(OG.t1 - ogNow()) : '';
+  if (!G) return '';
+  const old = P.filter(p => !(p.v >= OG_V)), ready = P.filter(p => p.v >= OG_V && p.pick), wait = P.filter(p => p.v >= OG_V && !p.pick).length;
+  const say = `<p class="tt-hint">${OG_TEXT[k]} ${['world', 'city', 'suburb', 'night', 'willow'].includes(TT_MAP) ? '' : 'Best with roads to choose from: the Open World, Downtown, Maple Grove or Midnight City.'}</p>`;
+  const mine = NET.myCar ? `Your car: <b>${netEsc(carLabel(NET.myCar))}</b>. Pick another below to change it.` : '<b>Pick your car below</b> to be in the game.';
+  const set = NET.host ? `<div class="seg net-kind" role="group" aria-label="Minutes"><span>${k === 'cops' ? 'Minutes a half' : 'Minutes'}</span>${seg('mins', ogMins(), G.mins.map(v => [v, v]))}</div>
+    <div class="seg net-kind" role="group" aria-label="Cars touching"><span>Cars touching</span>${seg('contact', MP_ROOM.contact ? 1 : 0, [[0, 'Pass through'], [1, 'Bump']])}</div>` : '';
+  const more = NET.host ? '' : `<p class="tt-hint">${netEsc(netMapName(TT_MAP))}, ${ogMins()} minutes${k === 'cops' ? ' a half' : ''}${MP_ROOM.contact ? ', cars bump' : ''}. ${run ? '' : 'The host starts the game.'}</p>`;
+  const oldies = old.length ? `<p class="tt-hint" style="color:var(--bad)">${old.map(p => netEsc(p.name)).join(', ')} ${old.length > 1 ? 'have' : 'has'} an older copy of the game: reload the page to play this.</p>` : '';
+  const go = run ? `<p class="tt-hint"><b>A game is on</b>, ${left} left. ${NET.myCar ? '' : 'Pick a car to join in.'}</p><div class="net-start"><button type="button" class="tt-btn" data-net="ogin" ${NET.myCar ? '' : 'disabled'}>Join in</button>${NET.host ? ' <button type="button" class="tt-btn" data-net="ogend">End the game</button>' : ''}</div>`
+    : NET.host ? `<div class="net-start"><button type="button" class="tt-btn" data-net="ogstart" ${NET.myCar && ready.length ? '' : 'disabled'}>Start the game (${ready.length + (NET.myCar ? 1 : 0)} ${ready.length + (NET.myCar ? 1 : 0) === 1 ? 'player' : 'players'})</button>
+      ${!NET.myCar ? '<span class="tt-hint"> Pick your own car first.</span>' : !ready.length ? '<span class="tt-hint"> It takes two: a friend has to pick a car too.</span>' : wait ? `<span class="tt-hint"> ${wait} still choosing: they can join in later.</span>` : ''}</div>` : '';
+  return set + say + `<p class="tt-hint">${mine}</p>` + more + oldies + go;
+}
+function ogRoomClick(k) {
+  if (k === 'ogstart') ogHostStart();
+  else if (k === 'ogend') ogHostEnd();
+  else if (k === 'ogin') ogTell('in');
+  else if (k.startsWith('mute:')) { const P = NET.peers[k.slice(5)]; if (P) { P.mute = !P.mute; if (P.mute) hornOther(P.id, false); renderNet(); } }
+  else if (NET.host && k.startsWith('mins:')) { MP_ROOM.mins = Number(k.slice(5)); netRoomSend(); renderNet(); }
+  else if (NET.host && k.startsWith('contact:')) { MP_ROOM.contact = k.slice(8) === '1' ? 1 : 0; netRoomSend(); renderNet(); }
+}
+// The room's game settings as they arrive (netRoomApply)
+const ogRoomIn = r => ({kind: ogHas(OG_GAMES, r.kind) ? r.kind : r.kind === 'race' ? 'race' : 'free', mins: ogNum(r.mins, 1, 15) ? Math.floor(r.mins) : 0, contact: r.contact ? 1 : 0});
 /* ---------- Gino's Pizza: delivery runs, the first paid work in the career ---------- */
 // Bill's old friend Gino runs a pizza place on the winding country road (the circuit). Each job starts outside the shop with the engine off.
 // Drive round the circuit to each house, stop in the yellow box out front, and hold still a moment to hand over the order.
@@ -50417,7 +51211,7 @@ function driftStep(dt) {
 // The score, top center: the drift under way and its multiplier, then the lap's total and your best
 function driftHud() {
   if (EVT !== null && RX && RX.db) return dbHud($('drift'));   // (a battle: the judges' marks instead)
-  const el = $('drift'), on = driftOn() && !!S.dr && !PAUSED && $('overlay').hidden;
+  const el = $('drift'), on = driftOn() && !ogOn() && !!S.dr && !PAUSED && $('overlay').hidden;
   if (el.hidden === on) el.hidden = !on;
   if (!on) return;
   const D = S.dr, big = D.pts >= 10 ? Math.round(D.pts).toLocaleString('en-US') : D.msgT > 0 ? D.msg : '', cls = 'dr-now' + (D.pts >= 10 ? D.zone ? ' zone' : '' : D.bad ? ' bad' : ' ok') + (D.pts < 10 ? ' msg' : '');
@@ -56355,7 +57149,7 @@ function studioCam(dt) {
 
 // ---- Photo mode
 function studioPhotoOn(fromMenu) {
-  if (STUDIO || WK.on || GW.on || SHOWCASE) return;
+  if (STUDIO || WK.on || GW.on || SHOWCASE || ogOn()) return;
   const still = Math.abs(S.v) < 0.5;
   STUDIO = {...photoNew(), was: [S.rpm, S.thr], kind: 'photo', frozen: !still, fromMenu, cam: {yaw: 2.4, dist: 7, z: 1.4, lens: 1, aim: 0.65, pan: 0, roll: 0}, fx: {look: 'none', grain: false, vig: true, tilt: false, exp: 1, frame: 'full'},
     lights: !!S.lightsOn, brake: false, steer: 0, view: VIEW, drag: null};
@@ -58368,7 +59162,7 @@ CARS.trailer53 = {body: 'trailer53', name: 'Trailer', r: 0.5, paint: '#e9e8e2', 
 $('garage').addEventListener('click', e => {
   const b = e.target.closest('[data-car]');
   if (!b || b.disabled) return;
-  if (MP && netOn() && MP_ROOM.kind === 'race') { mpPick(b.dataset.car); return; }
+  if (MP && netOn() && (MP_ROOM.kind === 'race' || ogGame())) { mpPick(b.dataset.car); return; }
   GHOST_RACE = TT_MODE === 'ghost' && !!GHOST;   // in ghost mode, a car from the list races the loaded ghost
   EVT = GHOST_RACE || (ttRunOn() && TT_MODE !== 'online') ? -1 : null; chooseCar(b.dataset.car);   // (online is a free drive)
 });
