@@ -21,7 +21,11 @@ function vHoldStep(now) {
 const FRAME_ERRS = new Set();
 function frame(now) {
   requestAnimationFrame(frame);
-  try { tcFrame(); padFrame(now); frameBody(now); }   // (tcFrame: the on-screen controls, 295; padFrame: a game controller, 296)
+  try {
+    tcFrame(); padFrame(now);
+    if (loadHold()) { last = now; netTick(); updateAudio(); }   // (behind a loading screen, 015: the game stands still)
+    else try { LOAD.inFrame = true; frameBody(now); } finally { LOAD.inFrame = false; loadDrawn(); }
+  }   // (tcFrame: the on-screen controls, 295; padFrame: a game controller, 296)
   catch (e) {
     const k = String(e && e.message);
     if (!FRAME_ERRS.has(k)) { FRAME_ERRS.add(k); console.error('frame error (the game carries on):', e); }
@@ -59,6 +63,7 @@ function frameBody(now) {
 // Leaving a drive for any menu: the engine goes off, the car stops and every running noise (grinding, boost, a held
 // throttle) is cleared, so nothing keeps sounding behind the menus. Any new drive starts from a fresh state.
 function endDrive() {
+  loadCancel();   // (a drive still waiting behind a loading screen is off)
   wkStop(); lookReset();   // (out of walking, if you were; the view to the front)
   Object.assign(S, {engineOn: false, rpm: 0, cranking: 0, grinding: false, cut: false, v: 0, ww: 0, vy: 0, r: 0, thr: 0, brake: 0,
     boost: 0, sc: 0, spin: false, nos: false, finished: true});

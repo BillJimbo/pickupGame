@@ -107,6 +107,9 @@ function studioUseCar(id, m) {
   $('overlay').hidden = true; $('log').innerHTML = '';
 }
 function studioShoot(P) {
+  loadThen(loadDest(P.map, {sub: 'Studio', car: P.car, mods: ttMods(P.car)}), () => studioShootNow(P));
+}
+function studioShootNow(P) {
   const prev = [TT_MAP, TT_RAIN, TT_SNOW, TT_TIME];
   TT_MAP = P.map; TT_RAIN = P.wx !== 'dry'; TT_SNOW = P.wx === 'snow'; TT_TIME = P.tod;
   studioUseCar(P.car, ttMods(P.car));
@@ -123,6 +126,10 @@ function studioVideoType() {
   return null;
 }
 function studioReplay(record) {
+  const G = STUDIO_G;
+  loadThen(loadDest(G.map, {sub: 'Studio replay', car: G.car, mods: G.mods || {}, paint: G.paint}), () => studioReplayNow(record));
+}
+function studioReplayNow(record) {
   const g = STUDIO_G, m = Object.assign({}, g.mods || {});
   if (g.paint) m.paint = g.paint;
   const prev = [TT_MAP, TT_RAIN, TT_SNOW, TT_TIME];

@@ -361,6 +361,13 @@ function s3PoseAt(id) {
   return {x, y, h: Math.atan2(-P.hx, P.hy)};   // (along -v: toward the road)
 }
 function s3Drive(car, at = 'storage') {
+  const body = rosterOf(car).body, k = at.slice(2);
+  const place = at.startsWith('v:') ? s3VenueName(k) : at === 'fair' ? s3VenueName('dirt') : at.startsWith('m:') ? 'Out in the county'
+    : (S3_PLACES.find(P => P.id === at) || s3GarPlace(at) || {}).name || 'Open World';
+  loadThen(loadDest('world', {name: place.charAt(0).toUpperCase() + place.slice(1), sub: 'Story', car: body, carName: carTitle(car), mods: car.parts || {}, paint: car.paint}),
+    () => s3DriveNow(car, at));
+}
+function s3DriveNow(car, at) {
   gwExit('none'); s3PcClose();
   SM3.spawn = at; SM3.out = null; SM3.gar = null; SM3.lastPad = null;
   CAREER.current = car.uid; careerSave();

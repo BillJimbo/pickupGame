@@ -523,6 +523,13 @@ function fastTravel(c) {
   const p = landingSpot(c.x, c.y);
   if (!p) { log('There is no room to stop there right now.', 'bad'); return false; }   // (nothing charged)
   if (Math.hypot(p.x - S.x, p.y - S.y) < 40) { log("You're already here.", 'bad'); return false; }   // (its gate can be some way from its icon)
+  // (the city is the slow place to arrive: its blocks are built as you come near)
+  const kind = (c.R || WORLD.regions.find(R => boxDist(R, p.x, p.y) === 0) || {}).kind || 'county';
+  loadThen({key: 'ft:' + kind, est: kind === 'night' || kind === 'city' ? 180 : 60, name: c.name, sub: 'Fast travel', car: TT_USED.id, mods: TT_USED.mods, paint: CFG.paint},
+    () => fastArrive(c, p, price));
+  return true;
+}
+function fastArrive(c, p, price) {
   if (SM3.on) { CAREER.money -= price.cash; CAREER.clock = s3Clock() + price.min; }
   placeCar(p); wmClose(); WM.fade = 1;
   WORLD.banner = {text: c.name, t: 0}; WORLD.lastRegion = c.R || WORLD.lastRegion;

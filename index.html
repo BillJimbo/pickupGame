@@ -151,6 +151,28 @@ body.pad #title{padding-bottom:50px}   /* (room for the controller's line of but
   .hm-sys{flex-wrap:wrap;justify-content:center}#title .hm-sys button{padding:12px 11px}
 }
 @media (prefers-reduced-motion:reduce){.hm-art{transition:none}.hm-t:hover .hm-art{transform:none}}
+/* Loading screens (015-loading.js), and the page's own first one (#boot) */
+#loading,#boot{position:fixed;inset:0;z-index:200;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:#0f0d0a;color:var(--ink);
+  padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+#loading[hidden]{display:none}
+.ld-card{width:min(460px,100%);min-width:0;text-align:center}
+.ld-brand{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:22px;font:700 23px/1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.04em}
+.ld-brand::before{content:"";width:28px;height:13px;background:linear-gradient(var(--accent) 0 4px,transparent 4px 6px,#e2552f 6px 9px,transparent 9px 11px,#8a3a22 11px)}
+.ld-card h2{margin:6px 0 4px;font:700 44px/1.02 "Barlow Condensed",Impact,sans-serif;letter-spacing:.02em;color:var(--accent);text-wrap:balance}
+.ld-sub{margin:0;font-size:12.5px;color:#b9ae99}
+.ld-car{height:132px;margin:10px 0 2px}
+.ld-car svg{width:100%;height:100%}
+.ld-bar{height:3px;margin:8px auto 18px;width:min(280px,80%);overflow:hidden;background:var(--line);border-radius:2px}
+.ld-bar i{display:block;width:34%;height:100%;background:var(--accent);animation:ld-run 1.1s linear infinite;will-change:transform}
+@keyframes ld-run{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
+.ld-tip{margin:0;font-size:12.5px;line-height:1.55;color:#cfc5b0;text-wrap:balance}
+.ld-tip b{margin-right:6px;color:var(--dim);font-weight:500;letter-spacing:.12em;text-transform:uppercase;font-size:11px}
+/* (before the game's script has run; hidden by itself after a minute, whatever happens) */
+#boot{animation:boot-gone 0s 60s forwards}
+#boot .ld-brand{margin-bottom:14px;font-size:30px}
+@keyframes boot-gone{to{visibility:hidden}}
+@media (max-height:480px){.ld-brand{margin-bottom:8px}.ld-card h2{font-size:30px}.ld-car{height:80px;margin:4px 0}.ld-bar{margin-bottom:10px}}
+@media (prefers-reduced-motion:reduce){.ld-bar i{animation:none;width:100%;opacity:.6}}
 /* Driver's-eye view through a town. Route, traffic signals, cross traffic and buildings. Instrument panels pinned to the corners. */
 :root{
   --bg:#0f0d0a; --panel:rgba(22,19,15,.9); --ink:#eae2cf; --dim:#8c8170;
@@ -879,6 +901,9 @@ body.touch #studioUi .ph-sw button{width:34px;height:34px}
 }
 </style>
 
+<!-- Up while the page arrives and the game starts (removed by loadBooted, 015-loading.js) -->
+<div id="boot"><div class="ld-card"><div class="ld-brand">PICKUP TRIAL</div><div class="lbl">Loading</div><div class="ld-bar" aria-hidden="true"><i></i></div></div></div>
+
 <canvas id="cv"></canvas>
 <!-- Shop icons: simple line drawings, colored by the text color around them -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -1335,6 +1360,164 @@ function saveReplace(drop, keys) {
 }
 // Leaving with something still unwritten: one last try, and if that fails the browser asks before it closes the tab
 addEventListener('beforeunload', e => { if (SAVE_FULL && !saveRetry()) { e.preventDefault(); e.returnValue = ''; } });
+/* ---------- loading screens ---------- */
+// One loading screen (#loading) for every wait long enough to notice: building the open world, a track's first picture,
+// the drive out of a story room. The work is synchronous, so the screen is painted first (two animation frames), then
+// the work runs, then one frame of the game is drawn behind it, then it comes down. Nothing is slowed for quick ones:
+// they run at once, as before. There is no progress bar, since the work is one block; the moving stripe is a CSS
+// transform, which the browser keeps moving while the game's script is busy.
+// loadThen(dest, work): dest = {key, est, later, name, sub, car, mods, paint}. Call it last: when the screen is used,
+// work runs after loadThen has returned. Keys, clicks and controller buttons are swallowed while it is up (this file
+// loads early so its capture listeners come first).
+const LOAD = {on: false, phase: '', job: null, el: null, t0: 0, pend: null, cost: {}, seen: {}, speed: 1, run: false,
+  held: new Set(), upAt: 0, tip: -1, inFrame: false, t00: performance.now()};
+const LOAD_MIN = 150, LOAD_SHOWN = 350;   // ms: the shortest wait that gets a screen; the shortest it stays, so it never flashes
+
+// Short driving tips, all true of this game. Keys as {k:action}, filled in by kt(). A second entry says when it applies.
+const LOAD_TIPS = [
+  ['Press the clutch all the way down ({k:clutch}) before picking a gear, or it grinds. Grinding wears the engine.', () => !footOn()],
+  ['Watch your downshifts. Too low a gear at speed over-revs the engine and damages it fast.', () => !footOn()],
+  ['Moving off early at the start of a race adds 3 seconds to your time.'],
+  ['{k:line} turns the racing line on and off.'],
+  ['Tap {k:view} to change the camera. Hold it for the trackside cameras.'],
+  ['{k:lights} switches the headlights. Hold it to flash them.'],
+  ['{k:radio} changes the radio station. Hold it to switch the radio off.'],
+  ['{k:photo} opens photo mode in any drive.'],
+  ['{k:map} opens the world map in the open world. Drive to a place once and you can fast travel there.'],
+  ['{k:ebrake} is the e-brake. Set it when you stop on a slope.'],
+  ['Rain and snow cut your grip. Brake earlier than you think.'],
+  ['Wheelspin and sliding wear out tires faster than anything else.'],
+  ['Mid- and rear-engined cars can swing the tail out if you lift off in a corner.'],
+  ['A heavy nose pushes wide at the limit. Slow down on the way in, then use the gas on the way out.'],
+  ['Dents are not just looks: a bent car grips, brakes and runs a little worse.'],
+  ['A hard-working engine runs hot. Air over the radiator cools it, so ease off and keep rolling.']];
+
+function loadEl() {
+  if (LOAD.el) return LOAD.el;
+  const el = document.createElement('div'); el.id = 'loading'; el.hidden = true; el.setAttribute('role', 'status');
+  el.innerHTML = '<div class="ld-card"><div class="ld-brand">PICKUP TRIAL</div><div class="lbl">Loading</div><h2></h2><p class="ld-sub"></p>' +
+    '<div class="ld-car"></div><div class="ld-bar" aria-hidden="true"><i></i></div><p class="ld-tip"><b>Tip</b> <span></span></p></div>';
+  document.body.appendChild(el);
+  return LOAD.el = el;
+}
+function loadShow(d) {
+  const el = loadEl(), q = s => el.querySelector(s);
+  q('h2').textContent = d.name || 'One moment';
+  let sub = d.sub || '', pic = '';
+  try {
+    if (d.car && CARS[d.car]) {
+      pic = sideSvg(cosmView(d.car, d.mods || {}, d.paint));
+      sub = [sub, d.carName || carLabel(d.car)].filter(Boolean).join(' · ');
+    }
+  } catch (e) { console.warn('loading picture:', e); }
+  q('.ld-sub').textContent = sub; q('.ld-car').innerHTML = pic;
+  const tips = LOAD_TIPS.filter(t => { try { return !t[1] || t[1](); } catch (e) { return true; } });
+  LOAD.tip = LOAD.tip < 0 ? Math.floor(Math.random() * tips.length) : (LOAD.tip + 1) % tips.length;
+  q('.ld-tip span').textContent = kt(tips[LOAD.tip % tips.length][0]);
+  el.hidden = false; LOAD.on = true; LOAD.t0 = performance.now();
+  // nothing underneath keeps the focus or stays pressed
+  if (document.activeElement && document.activeElement !== document.body && document.activeElement.blur) document.activeElement.blur();
+  loadLetGo();
+}
+function loadLetGo() {
+  for (const k in KEYS) KEYS[k] = false;
+  THR_HOLD = null; CLU_HOLD = null; VHOLD = null; hornKey(false);
+}
+function loadHide() {
+  if (!LOAD.on) return;
+  LOAD.on = false; LOAD.phase = ''; LOAD.job = null; LOAD.upAt = performance.now();
+  if (LOAD.el) LOAD.el.hidden = true;
+  loadLetGo();
+}
+// Something else took the screen away while we waited (a network message, a menu): the job is dropped
+function loadCancel() { if (LOAD.run) return; LOAD.pend = null; loadHide(); }
+// Called once the next paint has happened (or after 200 ms, in a tab that paints nothing)
+function loadNextPaint(fn) {
+  let done = false;
+  const go = () => { if (!done) { done = true; fn(); } };
+  requestAnimationFrame(() => requestAnimationFrame(go)); setTimeout(go, 200);
+}
+// How long this is likely to take: what it took last time, else the given figure, stretched on a slower computer
+function loadEst(d) {
+  const later = LOAD.seen[d.key], k = d.key + (later ? '+' : '');
+  return LOAD.cost[k] !== undefined ? LOAD.cost[k] : (later && d.later !== undefined ? d.later : d.est || 0) * LOAD.speed;
+}
+function loadRun(job) {
+  LOAD.run = true;
+  try { job.work(); return true; }
+  catch (e) {
+    console.error('loading failed:', e);
+    loadHide(); LOAD.pend = null;
+    try { showTitle(); log('That could not be loaded. Try again.', 'bad'); } catch (e2) { console.error(e2); }
+    return false;
+  }
+  finally { LOAD.run = false; }
+}
+function loadThen(dest, work) {
+  if (LOAD.run) { work(); return; }   // (already inside a loading job)
+  initAudio();   // (now, inside the click: some phones only start sound from one)
+  const job = {d: dest, work, key: dest.key + (LOAD.seen[dest.key] ? '+' : '')};
+  if (!LOAD.on && loadEst(dest) < LOAD_MIN) {
+    LOAD.seen[dest.key] = true;
+    const t0 = performance.now();
+    work();
+    LOAD.pend = {key: job.key, t0, skip: LOAD.inFrame};   // (timed to the end of the next frame drawn: loadDrawn)
+    return;
+  }
+  LOAD.job = job; LOAD.phase = 'wait';
+  if (!LOAD.on) loadShow(dest); else LOAD.t0 = performance.now();
+  loadNextPaint(() => {
+    if (LOAD.job !== job) return;   // (dropped, or replaced by a later one)
+    LOAD.seen[dest.key] = true;
+    const t0 = performance.now();
+    if (!loadRun(job)) return;
+    LOAD.pend = {key: job.key, t0}; LOAD.phase = 'draw';
+  });
+  setTimeout(() => { if (LOAD.job === job) loadHide(); }, 30000);   // (never stuck)
+}
+// From frame() (300): true while the game should stand still behind the screen
+const loadHold = () => LOAD.on && LOAD.phase !== 'draw';
+// ...and after a frame has been drawn: time the job, and take the screen down
+function loadDrawn() {
+  const P = LOAD.pend;
+  if (P && P.skip) P.skip = false;
+  else if (P) { LOAD.pend = null; LOAD.cost[P.key] = performance.now() - P.t0; }
+  if (LOAD.phase !== 'draw') return;
+  LOAD.phase = 'hold';
+  const job = LOAD.job;
+  loadNextPaint(() => setTimeout(() => { if (LOAD.job === job) loadHide(); }, Math.max(0, LOAD_SHOWN - (performance.now() - LOAD.t0))));
+}
+// The page's own first screen (#boot, in index.html): down once the title is drawn. The script's own run time tells
+// how fast this computer is, for the estimates above (about 250 ms on a quick one)
+function loadBooted() {
+  LOAD.speed = Math.min(3, Math.max(1, (performance.now() - LOAD.t00) / 250));
+  loadNextPaint(bootDone);
+}
+function bootDone() { const el = document.getElementById('boot'); if (el && el.remove) el.remove(); }
+addEventListener('error', bootDone);   // (an error while starting up: show whatever there is)
+
+// Where each kind of place is and how long its first picture takes on a quick computer (first visit, later visits), ms
+const LOAD_COST = {world: [1500, 380], notch: [280, 80], freeway: [260, 260], night: [160, 110], trail: [280, 100], cedar: [300, 100],
+  frost: [280, 100], dunes: [260, 90], bayou: [300, 100], suburb: [100, 80], willow: [90, 60]};
+function loadDest(map, o) {
+  const base = map.replace(/R$/, ''), c = LOAD_COST[map] || LOAD_COST[base] || [60, 40];
+  const name = {world: 'Open World', lot: 'Training lot', suburb: 'Maple Grove', city: 'Downtown', willow: 'Willow Bend', notch: 'Old Notch Road',
+    strip: 'Drag strip', freeway: 'Freeway', night: 'Midnight City'}[base] || MAP_NAMES[map] || MAP_NAMES[base] || '';
+  // (the track already laid out and drawn costs next to nothing; a world built once costs only its return)
+  const here = MAP_KIND === map && GLT.tiles && GLT.tiles.size > 0, built = map === 'world' && WORLD;
+  return Object.assign({key: here ? 'here:' + map : map, est: here ? 0 : built ? c[1] : c[0], later: here ? 0 : c[1], name}, o);
+}
+
+// ---- Nothing gets through while it is up (and a key that was pressed then stays ignored until it is let go)
+addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey) return;   // (the browser's own shortcuts)
+  const late = e.repeat && (LOAD.held.has(e.code) || (performance.now() - LOAD.upAt < 500 && /^(Enter|NumpadEnter|Space|Escape|Backspace)$/.test(e.code)));
+  if (!LOAD.on && !late) { LOAD.held.delete(e.code); return; }
+  LOAD.held.add(e.code); e.preventDefault(); e.stopImmediatePropagation();
+}, true);
+addEventListener('keyup', e => { LOAD.held.delete(e.code); if (LOAD.on) e.preventDefault(); }, true);
+for (const t of ['pointerdown', 'mousedown', 'click', 'dblclick', 'contextmenu', 'wheel', 'touchstart'])
+  addEventListener(t, e => { if (LOAD.on) { e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); } }, {capture: true, passive: false});
 /* ---------- the career roster's other cars ---------- */
 // Shift gates: reverse down and to the right of fifth, reverse up and to the left of first, and a six-speed
 const GATES = {
@@ -40449,7 +40632,7 @@ function quitRace(dest) { PAUSED = false; if (EVT === -2) { s3RaceQuit(dest); if
 const PAUSE = {t0: 0, ask: null, lock: false};   // when it opened; where a quit being asked about goes; was the mouse captured
 const pauseUp = () => !$('pause').hidden;
 function canPause() {
-  return !PAUSED && !S.finished && !SHOWCASE && !GW.on && !STUDIO && !INTRO && $('title').hidden && $('garage').hidden && $('lessons').hidden && $('career').hidden && $('settings').hidden;
+  return !LOAD.on && !PAUSED && !S.finished && !SHOWCASE && !GW.on && !STUDIO && !INTRO && $('title').hidden && $('garage').hidden && $('lessons').hidden && $('career').hidden && $('settings').hidden;
 }
 function pauseHold() {   // the game held still: nothing stays pressed
   if (!PAUSED) PAUSE.lock = !!document.pointerLockElement;
@@ -40957,6 +41140,7 @@ function padStep(now, dt) {
   const M = PAD.seen[PAD.key], v = M.R.v, ax = M.R.ax, down = [], up = [];
   for (let i = 0; i < PAD_N; i++) { const on = M.was[i] ? v[i] > 0.35 : v[i] > 0.5; if (on !== M.was[i]) (on ? down : up).push(i); M.was[i] = on; }
   for (const b of up) if (PAD.held.has(b)) { const k = PAD.held.get(b); PAD.held.delete(b); padKey(k, false); }
+  if (LOAD.on) { padRelease(); return; }   // (no buttons behind a loading screen, 015)
   if (PAD.cap && down.length) { padCaptured(down[0]); return; }
   const mode = padMode();
   if (mode !== PAD.mode) { padRelease(); padMenuLeave(mode); PAD.mode = mode; }
@@ -41502,7 +41686,11 @@ function vHoldStep(now) {
 const FRAME_ERRS = new Set();
 function frame(now) {
   requestAnimationFrame(frame);
-  try { tcFrame(); padFrame(now); frameBody(now); }   // (tcFrame: the on-screen controls, 295; padFrame: a game controller, 296)
+  try {
+    tcFrame(); padFrame(now);
+    if (loadHold()) { last = now; netTick(); updateAudio(); }   // (behind a loading screen, 015: the game stands still)
+    else try { LOAD.inFrame = true; frameBody(now); } finally { LOAD.inFrame = false; loadDrawn(); }
+  }   // (tcFrame: the on-screen controls, 295; padFrame: a game controller, 296)
   catch (e) {
     const k = String(e && e.message);
     if (!FRAME_ERRS.has(k)) { FRAME_ERRS.add(k); console.error('frame error (the game carries on):', e); }
@@ -41540,6 +41728,7 @@ function frameBody(now) {
 // Leaving a drive for any menu: the engine goes off, the car stops and every running noise (grinding, boost, a held
 // throttle) is cleared, so nothing keeps sounding behind the menus. Any new drive starts from a fresh state.
 function endDrive() {
+  loadCancel();   // (a drive still waiting behind a loading screen is off)
   wkStop(); lookReset();   // (out of walking, if you were; the view to the front)
   Object.assign(S, {engineOn: false, rpm: 0, cranking: 0, grinding: false, cut: false, v: 0, ww: 0, vy: 0, r: 0, thr: 0, brake: 0,
     boost: 0, sc: 0, spin: false, nos: false, finished: true});
@@ -45596,6 +45785,13 @@ function fastTravel(c) {
   const p = landingSpot(c.x, c.y);
   if (!p) { log('There is no room to stop there right now.', 'bad'); return false; }   // (nothing charged)
   if (Math.hypot(p.x - S.x, p.y - S.y) < 40) { log("You're already here.", 'bad'); return false; }   // (its gate can be some way from its icon)
+  // (the city is the slow place to arrive: its blocks are built as you come near)
+  const kind = (c.R || WORLD.regions.find(R => boxDist(R, p.x, p.y) === 0) || {}).kind || 'county';
+  loadThen({key: 'ft:' + kind, est: kind === 'night' || kind === 'city' ? 180 : 60, name: c.name, sub: 'Fast travel', car: TT_USED.id, mods: TT_USED.mods, paint: CFG.paint},
+    () => fastArrive(c, p, price));
+  return true;
+}
+function fastArrive(c, p, price) {
   if (SM3.on) { CAREER.money -= price.cash; CAREER.clock = s3Clock() + price.min; }
   placeCar(p); wmClose(); WM.fade = 1;
   WORLD.banner = {text: c.name, t: 0}; WORLD.lastRegion = c.R || WORLD.lastRegion;
@@ -48376,7 +48572,7 @@ function finishTimedRun() {
      <p style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="ghSave">Save ghost file</button><button type="button" id="ghRace" style="background:transparent;color:inherit;border:1px solid var(--line)">Race this ghost</button><button type="button" id="ghGarage" style="background:transparent;color:inherit;border:1px solid var(--line)">Back to the garage</button></p>`,
     'Run again', () => reset());
   $('ghSave').onclick = () => saveGhost(LAST_RUN, $('ghSave'));
-  $('ghRace').onclick = () => { GHOST = LAST_RUN; GHOST_RACE = true; EVT = -1; chooseCar(GHOST.car); };
+  $('ghRace').onclick = () => { GHOST = LAST_RUN; GHOST_RACE = true; EVT = -1; ttDrive(GHOST.car); };
   $('ghGarage').onclick = () => { GHOST = GHOST || LAST_RUN; showGarage(); };
 }
 // A ghost file is plain JSON, downloaded with a name that says what it is
@@ -48476,7 +48672,7 @@ $('ghostInfo').addEventListener('click', e => {
   const b = e.target.closest('[data-gh]');
   if (!b) return;
   if (b.dataset.gh === 'clear') { GHOST = null; renderGhostInfo(); }
-  else if (b.dataset.gh === 'race' && GHOST) { GHOST_RACE = true; EVT = -1; chooseCar(GHOST.car); }
+  else if (b.dataset.gh === 'race' && GHOST) { GHOST_RACE = true; EVT = -1; ttDrive(GHOST.car); }
 });
 /* ---------- The radio's band: instruments, song compiler and player ---------- */
 // Everything is synthesized; no audio files. A song (radio-songs.js) is text: chords, drum patterns and melodies.
@@ -49611,7 +49807,7 @@ function mpStart(m) {
   MP_RACE = {grid, map: m.map, laps: [1, 2, 3, 5].includes(m.laps) ? m.laps : 2, rain: m.rain ? 1 : 0, tod: netHas(TOD, m.tod) ? m.tod : 'day', goAt: +m.goAt - (NET.host ? 0 : NET.clockOff || 0), fin: {}, me: NET.me};
   TT_MAP = MP_RACE.map; TT_RAIN = !!MP_RACE.rain; TT_SNOW = !!MP_RACE.snow; TT_TIME = MP_RACE.tod;
   LESSON = null; CAREER_CAR = null; RACE = null; GHOST_RACE = false; EVT = -1;
-  const keep = MP_RACE; chooseCar(mine.car); MP_RACE = keep;
+  loadThen(loadDest(MP_RACE.map, {sub: 'Online race', car: mine.car, mods: ttMods(mine.car)}), () => { const keep = MP_RACE; chooseCar(mine.car); MP_RACE = keep; });
 }
 // Everyone in the race, in order: finishers by time, then the rest by how far round they are (a player who has gone
 // quiet for 6 s, or left the room, has retired)
@@ -50028,7 +50224,11 @@ function ogEnter(me) {
   Object.assign(OGME, {in: true, n: O.n, half: O.half, slot: me.slot, buf: OGME.buf || [], pin: null, hudT: 0, over: false});
   LESSON = null; CAREER_CAR = null; RACE = null; GHOST_RACE = false; EVT = null; MP_RACE = null; PAUSED = false; TC.menu = false; if ($('tcMenu')) $('tcMenu').hidden = true;
   $('pause').hidden = true; CHAT.open = false; chatShow();
-  chooseCar(cop ? COP_BODY : NET.myCar);
+  const car = cop ? COP_BODY : NET.myCar;
+  loadThen(loadDest(O.map, {sub: 'Online game', car, mods: ttMods(car)}), () => ogArrive(O, me, cop, car));
+}
+function ogArrive(O, me, cop, car) {
+  chooseCar(car);
   if (cop) ogCopTune();
   $('overlay').hidden = true;
   if (!S.dead && S.fuel > 0 && !S.engineOn) { S.engineOn = true; S.rpm = CFG.idle || 0; }
@@ -55155,6 +55355,13 @@ function s3PoseAt(id) {
   return {x, y, h: Math.atan2(-P.hx, P.hy)};   // (along -v: toward the road)
 }
 function s3Drive(car, at = 'storage') {
+  const body = rosterOf(car).body, k = at.slice(2);
+  const place = at.startsWith('v:') ? s3VenueName(k) : at === 'fair' ? s3VenueName('dirt') : at.startsWith('m:') ? 'Out in the county'
+    : (S3_PLACES.find(P => P.id === at) || s3GarPlace(at) || {}).name || 'Open World';
+  loadThen(loadDest('world', {name: place.charAt(0).toUpperCase() + place.slice(1), sub: 'Story', car: body, carName: carTitle(car), mods: car.parts || {}, paint: car.paint}),
+    () => s3DriveNow(car, at));
+}
+function s3DriveNow(car, at) {
   gwExit('none'); s3PcClose();
   SM3.spawn = at; SM3.out = null; SM3.gar = null; SM3.lastPad = null;
   CAREER.current = car.uid; careerSave();
@@ -57900,7 +58107,8 @@ function s3EnterRace(e) {
   // Losing a race a few times running takes a little off the field's pace (up to about a tenth), until you get on the podium
   const rec = s3RaceRec(e.id); e.series.skill = e.skill - Math.min(0.1, 0.025 * Math.max(0, ((rec && rec.miss) || 0) - 1));
   SM3.race = e; e.tod = s3TodKey(); EVT = -2; TT_MAP = e.map;   // (raced at the clock's time of day)
-  chooseCar(rosterOf(car).body);
+  const body = rosterOf(car).body;
+  loadThen(loadDest(e.map, {name: e.name, sub: s3VenueName(e.venue), car: body, carName: carTitle(car), mods: car.parts || {}, paint: car.paint}), () => chooseCar(body));
 }
 const s3Pick = a => a[Math.floor(Math.random() * a.length)];
 function s3Briefing(ev, ais) {
@@ -58971,6 +59179,9 @@ function studioUseCar(id, m) {
   $('overlay').hidden = true; $('log').innerHTML = '';
 }
 function studioShoot(P) {
+  loadThen(loadDest(P.map, {sub: 'Studio', car: P.car, mods: ttMods(P.car)}), () => studioShootNow(P));
+}
+function studioShootNow(P) {
   const prev = [TT_MAP, TT_RAIN, TT_SNOW, TT_TIME];
   TT_MAP = P.map; TT_RAIN = P.wx !== 'dry'; TT_SNOW = P.wx === 'snow'; TT_TIME = P.tod;
   studioUseCar(P.car, ttMods(P.car));
@@ -58987,6 +59198,10 @@ function studioVideoType() {
   return null;
 }
 function studioReplay(record) {
+  const G = STUDIO_G;
+  loadThen(loadDest(G.map, {sub: 'Studio replay', car: G.car, mods: G.mods || {}, paint: G.paint}), () => studioReplayNow(record));
+}
+function studioReplayNow(record) {
   const g = STUDIO_G, m = Object.assign({}, g.mods || {});
   if (g.paint) m.paint = g.paint;
   const prev = [TT_MAP, TT_RAIN, TT_SNOW, TT_TIME];
@@ -61163,6 +61378,11 @@ function chooseCar(id) {
   $('career').hidden = true;
   reset();
 }
+// Out of the Test Track garage and onto the track, behind a loading screen if it is a slow one (015)
+function ttDrive(id) {
+  const ghost = GHOST_RACE && GHOST && id === GHOST.car, map = ghost ? GHOST.map : TT_MAP;
+  loadThen(loadDest(map, {sub: ghost ? 'Ghost race' : 'Test Track', car: id, mods: ghost ? GHOST.mods : ttMods(id), paint: cardPaint(id)}), () => chooseCar(id));
+}
 // A side view of a roster car for its garage card, drawn from the same parts as the 3D model (front to the right)
 // A three-wheeler's rider in its parts list: helmet or cap, jacket, trousers, hands, and the helmet's visor
 const riderPart = (q, sh) => ['rh', 'rj', 'rp', 'rs', 'rb', 'rv'].includes(q[0]) || (sh.trike && q[0] === 'g' && q[5] > (sh.gz || 1.2));
@@ -61226,7 +61446,7 @@ $('garage').addEventListener('click', e => {
   if (!b || b.disabled) return;
   if (MP && netOn() && (MP_ROOM.kind === 'race' || ogGame())) { mpPick(b.dataset.car); return; }
   GHOST_RACE = TT_MODE === 'ghost' && !!GHOST;   // in ghost mode, a car from the list races the loaded ghost
-  EVT = GHOST_RACE || (ttRunOn() && TT_MODE !== 'online') ? -1 : null; chooseCar(b.dataset.car);   // (online is a free drive)
+  EVT = GHOST_RACE || (ttRunOn() && TT_MODE !== 'online') ? -1 : null; ttDrive(b.dataset.car);   // (online is a free drive)
 });
 // (no buildModLists() here: the mods panels are filled when the garage opens, showGarage, 41 ms and 10,000 elements
 // saved from the load)
@@ -61237,4 +61457,5 @@ refreshKeyTexts();   // labels that name keys, in the player's own controls
 if (touchOn()) touchApply();
 showTitle();
 requestAnimationFrame(frame);
+loadBooted();
 </script>

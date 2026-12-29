@@ -1068,6 +1068,11 @@ function chooseCar(id) {
   $('career').hidden = true;
   reset();
 }
+// Out of the Test Track garage and onto the track, behind a loading screen if it is a slow one (015)
+function ttDrive(id) {
+  const ghost = GHOST_RACE && GHOST && id === GHOST.car, map = ghost ? GHOST.map : TT_MAP;
+  loadThen(loadDest(map, {sub: ghost ? 'Ghost race' : 'Test Track', car: id, mods: ghost ? GHOST.mods : ttMods(id), paint: cardPaint(id)}), () => chooseCar(id));
+}
 // A side view of a roster car for its garage card, drawn from the same parts as the 3D model (front to the right)
 // A three-wheeler's rider in its parts list: helmet or cap, jacket, trousers, hands, and the helmet's visor
 const riderPart = (q, sh) => ['rh', 'rj', 'rp', 'rs', 'rb', 'rv'].includes(q[0]) || (sh.trike && q[0] === 'g' && q[5] > (sh.gz || 1.2));
@@ -1131,7 +1136,7 @@ $('garage').addEventListener('click', e => {
   if (!b || b.disabled) return;
   if (MP && netOn() && (MP_ROOM.kind === 'race' || ogGame())) { mpPick(b.dataset.car); return; }
   GHOST_RACE = TT_MODE === 'ghost' && !!GHOST;   // in ghost mode, a car from the list races the loaded ghost
-  EVT = GHOST_RACE || (ttRunOn() && TT_MODE !== 'online') ? -1 : null; chooseCar(b.dataset.car);   // (online is a free drive)
+  EVT = GHOST_RACE || (ttRunOn() && TT_MODE !== 'online') ? -1 : null; ttDrive(b.dataset.car);   // (online is a free drive)
 });
 // (no buildModLists() here: the mods panels are filled when the garage opens, showGarage, 41 ms and 10,000 elements
 // saved from the load)
@@ -1142,3 +1147,4 @@ refreshKeyTexts();   // labels that name keys, in the player's own controls
 if (touchOn()) touchApply();
 showTitle();
 requestAnimationFrame(frame);
+loadBooted();

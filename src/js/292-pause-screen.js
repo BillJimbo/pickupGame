@@ -7,7 +7,7 @@
 const PAUSE = {t0: 0, ask: null, lock: false};   // when it opened; where a quit being asked about goes; was the mouse captured
 const pauseUp = () => !$('pause').hidden;
 function canPause() {
-  return !PAUSED && !S.finished && !SHOWCASE && !GW.on && !STUDIO && !INTRO && $('title').hidden && $('garage').hidden && $('lessons').hidden && $('career').hidden && $('settings').hidden;
+  return !LOAD.on && !PAUSED && !S.finished && !SHOWCASE && !GW.on && !STUDIO && !INTRO && $('title').hidden && $('garage').hidden && $('lessons').hidden && $('career').hidden && $('settings').hidden;
 }
 function pauseHold() {   // the game held still: nothing stays pressed
   if (!PAUSED) PAUSE.lock = !!document.pointerLockElement;

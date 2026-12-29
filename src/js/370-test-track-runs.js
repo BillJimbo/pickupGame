@@ -80,7 +80,7 @@ function finishTimedRun() {
      <p style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="ghSave">Save ghost file</button><button type="button" id="ghRace" style="background:transparent;color:inherit;border:1px solid var(--line)">Race this ghost</button><button type="button" id="ghGarage" style="background:transparent;color:inherit;border:1px solid var(--line)">Back to the garage</button></p>`,
     'Run again', () => reset());
   $('ghSave').onclick = () => saveGhost(LAST_RUN, $('ghSave'));
-  $('ghRace').onclick = () => { GHOST = LAST_RUN; GHOST_RACE = true; EVT = -1; chooseCar(GHOST.car); };
+  $('ghRace').onclick = () => { GHOST = LAST_RUN; GHOST_RACE = true; EVT = -1; ttDrive(GHOST.car); };
   $('ghGarage').onclick = () => { GHOST = GHOST || LAST_RUN; showGarage(); };
 }
 // A ghost file is plain JSON, downloaded with a name that says what it is
@@ -180,5 +180,5 @@ $('ghostInfo').addEventListener('click', e => {
   const b = e.target.closest('[data-gh]');
   if (!b) return;
   if (b.dataset.gh === 'clear') { GHOST = null; renderGhostInfo(); }
-  else if (b.dataset.gh === 'race' && GHOST) { GHOST_RACE = true; EVT = -1; chooseCar(GHOST.car); }
+  else if (b.dataset.gh === 'race' && GHOST) { GHOST_RACE = true; EVT = -1; ttDrive(GHOST.car); }
 });

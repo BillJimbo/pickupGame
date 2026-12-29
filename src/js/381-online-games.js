@@ -312,7 +312,11 @@ function ogEnter(me) {
   Object.assign(OGME, {in: true, n: O.n, half: O.half, slot: me.slot, buf: OGME.buf || [], pin: null, hudT: 0, over: false});
   LESSON = null; CAREER_CAR = null; RACE = null; GHOST_RACE = false; EVT = null; MP_RACE = null; PAUSED = false; TC.menu = false; if ($('tcMenu')) $('tcMenu').hidden = true;
   $('pause').hidden = true; CHAT.open = false; chatShow();
-  chooseCar(cop ? COP_BODY : NET.myCar);
+  const car = cop ? COP_BODY : NET.myCar;
+  loadThen(loadDest(O.map, {sub: 'Online game', car, mods: ttMods(car)}), () => ogArrive(O, me, cop, car));
+}
+function ogArrive(O, me, cop, car) {
+  chooseCar(car);
   if (cop) ogCopTune();
   $('overlay').hidden = true;
   if (!S.dead && S.fuel > 0 && !S.engineOn) { S.engineOn = true; S.rpm = CFG.idle || 0; }

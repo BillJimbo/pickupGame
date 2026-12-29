@@ -339,7 +339,7 @@ function mpStart(m) {
   MP_RACE = {grid, map: m.map, laps: [1, 2, 3, 5].includes(m.laps) ? m.laps : 2, rain: m.rain ? 1 : 0, tod: netHas(TOD, m.tod) ? m.tod : 'day', goAt: +m.goAt - (NET.host ? 0 : NET.clockOff || 0), fin: {}, me: NET.me};
   TT_MAP = MP_RACE.map; TT_RAIN = !!MP_RACE.rain; TT_SNOW = !!MP_RACE.snow; TT_TIME = MP_RACE.tod;
   LESSON = null; CAREER_CAR = null; RACE = null; GHOST_RACE = false; EVT = -1;
-  const keep = MP_RACE; chooseCar(mine.car); MP_RACE = keep;
+  loadThen(loadDest(MP_RACE.map, {sub: 'Online race', car: mine.car, mods: ttMods(mine.car)}), () => { const keep = MP_RACE; chooseCar(mine.car); MP_RACE = keep; });
 }
 // Everyone in the race, in order: finishers by time, then the rest by how far round they are (a player who has gone
 // quiet for 6 s, or left the room, has retired)

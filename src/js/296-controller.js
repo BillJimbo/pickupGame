@@ -196,6 +196,7 @@ function padStep(now, dt) {
   const M = PAD.seen[PAD.key], v = M.R.v, ax = M.R.ax, down = [], up = [];
   for (let i = 0; i < PAD_N; i++) { const on = M.was[i] ? v[i] > 0.35 : v[i] > 0.5; if (on !== M.was[i]) (on ? down : up).push(i); M.was[i] = on; }
   for (const b of up) if (PAD.held.has(b)) { const k = PAD.held.get(b); PAD.held.delete(b); padKey(k, false); }
+  if (LOAD.on) { padRelease(); return; }   // (no buttons behind a loading screen, 015)
   if (PAD.cap && down.length) { padCaptured(down[0]); return; }
   const mode = padMode();
   if (mode !== PAD.mode) { padRelease(); padMenuLeave(mode); PAD.mode = mode; }
