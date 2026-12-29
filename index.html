@@ -1162,7 +1162,7 @@ const TOUCH = {st: 0, thr: 0, brk: 0, clu: 0};
 const PAD = {live: false, kind: 'xbox', key: '', id: '', gp: null, seen: {}, held: new Map(), walk: [0, 0], mode: '', root: null, rootId: '', cur: null, sign: '', signs: {}, rect: null, dir: '', reps: 0, repT: 0,
   look: 0, t: 0, bump: 0, grinds: 0, buzzT: 0, gate: 0, gateG: null, cap: null, wiz: null, woke: false, ana: false, sending: false, clicking: false, blocked: false};
 const PAD_DEFAULTS = {padShift: 'bumpers', padSteer: 'eased', padSens: 100, padDead: 12, padLook: 100, padInvert: 'off', padRumble: 'on'};
-const SETTINGS = Object.assign({}, PAD_DEFAULTS, {units: 'mph', cockpit: '3d', quality: 'full', sway: true, terrain: 'normal', renderer: 'gl', volume: 80, music: true, view: 'cockpit', tips: true, pixel: 'off', models: 'retro', engineSound: 'modeled', rivalVol: 60, line: 'on', radioVol: 50, radioSt: -1, radioDj: 'on', gears: 'manual', touch: 'auto', touchSteer: 'slide', police: 'on'}, TOUCH_DEV ? {gfx: 'low', view: 'chase', gears: 'clutch'} : {},
+const SETTINGS = Object.assign({}, PAD_DEFAULTS, {units: 'mph', cockpit: '3d', quality: 'full', sway: true, terrain: 'normal', renderer: 'gl', volume: 80, music: true, view: 'cockpit', tips: true, pixel: 'off', models: 'retro', engineSound: 'modeled', line: 'on', radioVol: 50, radioSt: -1, radioDj: 'on', gears: 'manual', touch: 'auto', touchSteer: 'slide', police: 'on'}, TOUCH_DEV ? {gfx: 'low', view: 'chase', gears: 'clutch'} : {},
   (() => { try { return JSON.parse(localStorage.getItem('pt-settings')) || {}; } catch (e) { return {}; } })());
 // Are the on-screen controls (295) in use? (Up here: the very first resize asks)
 const touchOn = () => SETTINGS.touch === 'on' || (SETTINGS.touch !== 'off' && TOUCH_DEV);
@@ -24518,9 +24518,10 @@ function sfx(type, amount) {
 // updateAudio every frame, builds and fades them. When nothing should sound, there is nothing running.
 const RV = {v: [], mem: new WeakMap(), banks: new Map(), jobs: 0, bus: null, c: null, last: 0, lvx: 0, lvy: 0, px: 0, py: 0, info: new Map(), worker: undefined, slow: null, n: 0};
 const RV_SR = 22050, RV_STEP = 1.22, RV_SOUND = 290;   // the loops' sample rate; the revs between loops; the speed of sound (a touch under the real 343, so a pass is plain to hear)
+SETTINGS.rivalVol ??= 60;   // Settings > Sound > Other cars (older saves have none)
 const rvLow = () => LOWG() || TOUCH_DEV;
 function rvMax() { return rvLow() ? 3 : 5; }
-const rvVol = () => Math.pow(clamp(SETTINGS.rivalVol ?? 60, 0, 100) / 60, 1.3);
+const rvVol = () => Math.pow(clamp(SETTINGS.rivalVol, 0, 100) / 60, 1.3);
 // The kinds of car: g how loud the engine is, tire the tires' share, far how far it carries (m), up where it changes up
 // (share of the way from idle to redline; null: by how hard it is being driven), shift how long a change takes (s), ex the
 // exhaust stage (ESL_EXHAUST)

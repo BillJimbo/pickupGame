@@ -11,9 +11,10 @@
 // updateAudio every frame, builds and fades them. When nothing should sound, there is nothing running.
 const RV = {v: [], mem: new WeakMap(), banks: new Map(), jobs: 0, bus: null, c: null, last: 0, lvx: 0, lvy: 0, px: 0, py: 0, info: new Map(), worker: undefined, slow: null, n: 0};
 const RV_SR = 22050, RV_STEP = 1.22, RV_SOUND = 290;   // the loops' sample rate; the revs between loops; the speed of sound (a touch under the real 343, so a pass is plain to hear)
+SETTINGS.rivalVol ??= 60;   // Settings > Sound > Other cars (older saves have none)
 const rvLow = () => LOWG() || TOUCH_DEV;
 function rvMax() { return rvLow() ? 3 : 5; }
-const rvVol = () => Math.pow(clamp(SETTINGS.rivalVol ?? 60, 0, 100) / 60, 1.3);
+const rvVol = () => Math.pow(clamp(SETTINGS.rivalVol, 0, 100) / 60, 1.3);
 // The kinds of car: g how loud the engine is, tire the tires' share, far how far it carries (m), up where it changes up
 // (share of the way from idle to redline; null: by how hard it is being driven), shift how long a change takes (s), ex the
 // exhaust stage (ESL_EXHAUST)
