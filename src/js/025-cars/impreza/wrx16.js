@@ -66,7 +66,7 @@ CARS.wrx16 = rosterCar('wrx16', {
     // The rear window sloping down to the deck between the body-color C-pillars
     full('g', -1.3, -0.92, 0.7, 1.0, 1.41), full('g', -1.5, -1.3, 0.68, 1.0, 1.27), full('g', -1.68, -1.5, 0.66, 1.0, 1.13),
     sym('r', -1.3, -0.95, 0.7, 0.85, 0.98, 1.4), sym('r', -1.5, -1.3, 0.68, 0.84, 1.0, 1.26), sym('r', -1.68, -1.5, 0.66, 0.83, 1.0, 1.12))},
-  ix: {dash: '#1a1a1d', trim: '#232327', hoodY: 0.65, wheel: 3, cluster: 'pod', screen: true, scoop: true},
+  ix: {dash: '#1a1a1d', trim: '#232327', hoodY: 0.65, wheel: 3, cluster: 'pod', scoop: true},
   // The smooth body: a taut modern sedan, the nose a rounded wedge with the headlamps swept back along the fenders, the
   // hood rising to a high cowl with the scoop on it; a long raked windshield, a roof arching back into a fast rear
   // window over a short, high deck, framed glass with a black B-pillar and a small fixed glass in each rear door. Lamps,

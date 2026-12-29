@@ -1193,7 +1193,7 @@ const TOUCH = {st: 0, thr: 0, brk: 0, clu: 0};
 const PAD = {live: false, kind: 'xbox', key: '', id: '', gp: null, seen: {}, held: new Map(), walk: [0, 0], mode: '', root: null, rootId: '', cur: null, sign: '', signs: {}, rect: null, dir: '', reps: 0, repT: 0,
   look: 0, t: 0, bump: 0, grinds: 0, buzzT: 0, gate: 0, gateG: null, cap: null, wiz: null, woke: false, ana: false, sending: false, clicking: false, blocked: false};
 const PAD_DEFAULTS = {padShift: 'bumpers', padSteer: 'eased', padSens: 100, padDead: 12, padLook: 100, padInvert: 'off', padRumble: 'on'};
-const SETTINGS = Object.assign({}, PAD_DEFAULTS, {units: 'mph', cockpit: '3d', quality: 'full', sway: true, terrain: 'normal', renderer: 'gl', volume: 80, music: true, view: 'cockpit', tips: true, pixel: 'off', models: 'retro', engineSound: 'modeled', line: 'on', radioVol: 50, radioSt: -1, radioDj: 'on', gears: 'manual', touch: 'auto', touchSteer: 'slide', police: 'on', wayLine: 'on', onlineSig: 'on'}, TOUCH_DEV ? {gfx: 'low', view: 'chase', gears: 'clutch'} : {},
+const SETTINGS = Object.assign({}, PAD_DEFAULTS, {units: 'mph', cockpit: '3d', quality: 'full', sway: true, terrain: 'normal', renderer: 'gl', volume: 80, music: true, view: 'cockpit', tips: true, pixel: 'off', models: 'retro', engineSound: 'modeled', line: 'on', radioVol: 50, radioSt: -1, radioDj: 'on', gears: 'manual', touch: 'auto', touchSteer: 'slide', police: 'on', wayLine: 'on', skids: 'on', onlineSig: 'on'}, TOUCH_DEV ? {gfx: 'low', view: 'chase', gears: 'clutch'} : {},
   (() => { try { return JSON.parse(localStorage.getItem('pt-settings')) || {}; } catch (e) { return {}; } })());
 // Are the on-screen controls (295) in use? (Up here: the very first resize asks)
 const touchOn = () => SETTINGS.touch === 'on' || (SETTINGS.touch !== 'off' && TOUCH_DEV);
@@ -2499,7 +2499,7 @@ defineCar('runner14', {
       // The spoiler over the hatch with its high brake lamp, the roof rails and two crossbars
       full('s', -2.52, -2.4, 0.74, 1.72, 1.77), full('tr', -2.523, -2.52, 0.15, 1.73, 1.75),
       sym('rk', -2.2, -0.05, 0.62, 0.69, 1.78, 1.816), full('rk', -0.95, -0.9, 0.62, 1.79, 1.81), full('rk', -1.95, -1.9, 0.62, 1.79, 1.81))},
-    ix: {dash: '#1f2022', trim: '#2c2d30', hoodY: 0.64, wheel: 4, cluster: 'pod', upright: true, long: true, screen: true},
+    ix: {dash: '#1f2022', trim: '#2c2d30', hoodY: 0.64, wheel: 4, cluster: 'pod', upright: true, long: true},
     // The realistic body: slab sides on squared, blistered flares (the fender step round each wheel), a flat hood with
     // its scoop and a blunt face; the greenhouse with a raked windshield, a flat roof, an upright hatch under a spoiler,
     // black B- and C-pillars and the quarter windows' upswept lower edge
@@ -2637,7 +2637,7 @@ defineCar('runner25', {
       // The spoiler over the hatch with its high brake lamp, and the low roof rails
       full('s', -2.56, -2.44, 0.76, 1.77, 1.82), full('tr', -2.563, -2.56, 0.15, 1.78, 1.8),
       sym('rk', -2.25, 0.0, 0.64, 0.7, 1.83, 1.869), full('rk', -1.0, -0.95, 0.64, 1.84, 1.86), full('rk', -2.0, -1.95, 0.64, 1.84, 1.86))},
-    ix: {dash: '#1c1d1f', trim: '#2a2b2e', hoodY: 0.64, wheel: 4, cluster: 'pod', upright: true, long: true, screen: true},
+    ix: {dash: '#1c1d1f', trim: '#2a2b2e', hoodY: 0.64, wheel: 4, cluster: 'pod', upright: true, long: true},
     // The realistic body: flat slab sides on a lower band that steps out at the black arch moldings, a long flat hood
     // and a blunt square face; the greenhouse with a more upright windshield, a flat roof, an upright hatch under a
     // spoiler, black B- and C-pillars and the black kink of the upswept quarter windows
@@ -6399,7 +6399,7 @@ defineCar('grcorolla23', {
       full('g', -2.0, -1.72, 0.7, 1.0, 1.12), full('g', -1.92, -1.72, 0.68, 1.12, 1.24), full('g', -1.84, -1.72, 0.66, 1.24, 1.36),
       sym('r', -2.02, -1.72, 0.7, 0.8, 1.0, 1.12), sym('r', -1.94, -1.72, 0.68, 0.78, 1.12, 1.24), sym('r', -1.86, -1.72, 0.66, 0.74, 1.24, 1.38),
       full('s', -1.98, -1.68, 0.64, 1.37, 1.42), sym('s', -1.98, -1.8, 0.6, 0.66, 1.3, 1.42))},
-    ix: {dash: '#161618', trim: '#232327', hoodY: 0.655, wheel: 3, cluster: 'pod', screen: true},
+    ix: {dash: '#161618', trim: '#232327', hoodY: 0.655, wheel: 3, cluster: 'pod'},
     // The smooth body: the hatchback's, widened over the wheels. The fenders stand out 3 cm a side beyond the doors, the
     // hood carries the bulge with its two vents, the roof is black carbon. Lamps, the big grille and intakes, the fender
     // and bumper vents, skirts, diffuser, seams and the plate are decals; mirrors, the spoiler, the fin and the three
@@ -10214,7 +10214,7 @@ CARS.wrx16 = rosterCar('wrx16', {
     // The rear window sloping down to the deck between the body-color C-pillars
     full('g', -1.3, -0.92, 0.7, 1.0, 1.41), full('g', -1.5, -1.3, 0.68, 1.0, 1.27), full('g', -1.68, -1.5, 0.66, 1.0, 1.13),
     sym('r', -1.3, -0.95, 0.7, 0.85, 0.98, 1.4), sym('r', -1.5, -1.3, 0.68, 0.84, 1.0, 1.26), sym('r', -1.68, -1.5, 0.66, 0.83, 1.0, 1.12))},
-  ix: {dash: '#1a1a1d', trim: '#232327', hoodY: 0.65, wheel: 3, cluster: 'pod', screen: true, scoop: true},
+  ix: {dash: '#1a1a1d', trim: '#232327', hoodY: 0.65, wheel: 3, cluster: 'pod', scoop: true},
   // The smooth body: a taut modern sedan, the nose a rounded wedge with the headlamps swept back along the fenders, the
   // hood rising to a high cowl with the scoop on it; a long raked windshield, a roof arching back into a fast rear
   // window over a short, high deck, framed glass with a black B-pillar and a small fixed glass in each rear door. Lamps,
@@ -11353,7 +11353,7 @@ defineCar('lc250', {
       full('k', 1.6, 2.15, 0.45, 0.33, 0.4),
       // The fuel door on the left rear quarter
       [['ks', -1.64, -1.48, -0.961, -0.955, 1.1, 1.22]])},
-    ix: {dash: '#232322', trim: '#3c3b38', hoodY: 0.6, wheel: 4, cluster: 'box', upright: true, screen: true},
+    ix: {dash: '#232322', trim: '#3c3b38', hoodY: 0.6, wheel: 4, cluster: 'box', upright: true},
     // The Realistic body: a slab-sided box with its square black flares standing out to 1.98 m round the arches up to
     // the flare line (the plan's width multiplier and a fender step, the flares black decals and parts), a flat blunt
     // nose and a square tail. The shoulder runs level along the belt, kicking up behind the last door; the hood is nearly
@@ -11495,7 +11495,7 @@ defineCar('lc300', {
       full('k', -2.45, -2.0, 0.38, 0.32, 0.46), full('k', -1.48, -1.37, 0.66, 0.34, 0.44), full('k', -1.56, -1.3, 0.16, 0.23, 0.5),
       // The fuel door on the left rear quarter
       [['ks', -1.62, -1.46, -0.971, -0.965, 1.08, 1.2]])},
-    ix: {dash: '#1b1b1c', trim: '#4a3a2e', hoodY: 0.61, wheel: 4, cluster: 'box', upright: true, screen: true},
+    ix: {dash: '#1b1b1c', trim: '#4a3a2e', hoodY: 0.61, wheel: 4, cluster: 'box', upright: true},
     // The Realistic body: the same tall box as the 200 but squarer: slab sides at 1.93 m with squared flares out to 1.98
     // round the arches up to the flare line, a blunt nose and a square tail, the shoulder level along the belt and
     // kicking up behind the last door, the tall hood falling only a little to the grille. The greenhouse: the raked
@@ -15659,7 +15659,7 @@ defineLoft('integrale92', {
     blurb: 'A 1992 Lancia Delta HF Integrale Evoluzione: the family hatch that won everything. A big turbo, four driven wheels, and fenders that had to be blistered out to cover them.',
     dims: {len: 3.9, wid: 1.77, hgt: 1.365},
     shape: {track: 0.755, tw: 0.1025, hub: '#c9cbcd', axles: [-1.24, 1.24]},
-    ix: {dash: '#1c1c1d', trim: '#2a2a2c', hoodY: 0.63, wheel: 3, cluster: 'box', screen: true},
+    ix: {dash: '#1c1c1d', trim: '#2a2a2c', hoodY: 0.63, wheel: 3, cluster: 'box'},
     smooth: {
       W: 0.885, nose: [1.72, 1.93, 5], tail: [-1.78, -1.92, 6], arch: [0.36, 0.293], bulge: 0.02, rb: 0.04,
       wv: [[-1.92, 0.95], [-1.72, 0.985], [-1.62, 1], [-0.84, 1], [-0.74, 0.93], [0.74, 0.93], [0.86, 1], [1.62, 1], [1.93, 0.95]],
@@ -17113,7 +17113,7 @@ CARS.roadster26 = rosterCar('roadster26', {
     // The short fastback: the rear window falling between the black sail panels to the deck
     full('g', -1.25, -0.95, 0.62, 0.9, 1.09), full('g', -1.55, -1.25, 0.58, 0.9, 1.0),
     sym('rk', -1.25, -0.95, 0.62, 0.86, 0.88, 1.07), sym('rk', -1.55, -1.25, 0.58, 0.88, 0.88, 0.99), full('p', -1.8, -1.55, 0.88, 0.9, 0.95))},
-  ix: {dash: '#141518', trim: '#202226', hoodY: 0.68, wheel: 3, cluster: 'pod', wrap: true, digital: 'ev1', screen: true},
+  ix: {dash: '#141518', trim: '#202226', hoodY: 0.68, wheel: 3, cluster: 'pod', wrap: true, digital: 'ev1'},
   // The smooth body: a low, smooth nose with no grille rising to the high fender crests over the front wheels, the hood
   // low between them; the windshield raked far back into the black canopy with its glass roof, a short roof falling to
   // a fastback, the broad haunches swelling out over the rear wheels (wv), the short tail with its ducktail. The lamps,
@@ -19482,7 +19482,7 @@ CARS.tacoma09.cab3d = {parts: CARS.tacoma09.shape.parts.filter(p => p[0] !== 'g'
       shape,
       // The cab: the model's parts with one windshield pane in place of the stepped glass
       cab3d: {parts: shape.parts.filter(p => p[0] !== 'g').concat([['g', -0.86, 0.92, -0.85, 0.85, 1.3, 1.72]])},
-      ix: {dash: '#1a1a1c', trim: '#2a2a2e', hoodY: 0.64, wheel: 3, cluster: 'pod', upright: true, long: true, screen: true, scoop: true},
+      ix: {dash: '#1a1a1c', trim: '#2a2a2e', hoodY: 0.64, wheel: 3, cluster: 'pod', upright: true, long: true, scoop: true},
       // The smooth body: a tall, square-shouldered nose and a near-flat face, the hood stepping down from the belt, the
       // cab's raked windshield and upright back, the open bed with its tailgate; flares as black bands round the arches
       smooth: (() => {
@@ -19622,7 +19622,7 @@ CARS.tacoma09.cab3d = {parts: CARS.tacoma09.shape.parts.filter(p => p[0] !== 'g'
       shape,
       // The cab: the model's parts with one windshield pane in place of the stepped glass
       cab3d: {parts: shape.parts.filter(p => p[0] !== 'g').concat([['g', -0.88, 1.02, -0.87, 0.87, 1.4, 1.84]])},
-      ix: {dash: '#18181b', trim: '#262629', hoodY: 0.63, wheel: 3, cluster: 'pod', upright: true, long: true, screen: true},
+      ix: {dash: '#18181b', trim: '#262629', hoodY: 0.63, wheel: 3, cluster: 'pod', upright: true, long: true},
       // The smooth body: a tall, flat-topped hood and an upright face, the cab's windshield and upright back, the open
       // bed with its tailgate; the squared flares as black bands round the arches, wider at their corners
       smooth: (() => {
@@ -21158,7 +21158,7 @@ CARS.tundra03.cab3d = {parts: CARS.tundra03.shape.parts.filter(p => p[0] !== 'g'
           ['box', -3.02, -2.86, -0.96, 0.96, 0.47, 0.56, 'trim'], ['box', -3.04, -2.9, -0.05, 0.05, 0.4, 0.48, 'trim'],            // valance, hitch receiver
           ['cyl', -3.02, -2.78, 0.52, 0.62, 0.4, 0.48, 'chrome', {one: 1}]],                                                     // the tailpipe
         wheel: {style: 'alloy', spokes: 6, hub: '#3e4042'}},
-      ix: {dash: '#1f2022', trim: '#36383b', hoodY: 0.63, wheel: 4, cluster: 'pod', upright: true, long: true, screen: true}
+      ix: {dash: '#1f2022', trim: '#36383b', hoodY: 0.63, wheel: 4, cluster: 'pod', upright: true, long: true}
     },
     roster: {tier: 3, name: 'Toyota Tundra CrewMax i-FORCE 4x4', price: 44000, years: [2022, 2026]},
     family: 'Toyota Tundra', gen: '3rd gen (2022-)',
@@ -26588,6 +26588,7 @@ function physics(dt) {
   // spare): in ordinary hard cornering the tires are not sliding and keep their whole grip for the drive out of the bend
   const aPk = CFG.muR * SG * FzrG / Math.max(1, CFG.Cr * (loose ? 0.5 : 1)) * 1.2;
   S.vsR = Math.max(0, Math.abs(vSideR) - Math.abs(Vx) * Math.tan(Math.min(1.2, aPk)));
+  S.vsF = Math.max(0, Math.abs(vSideF) - Math.abs(Vx) * Math.tan(Math.min(1.2, CFG.muF * SG * FzfG / Math.max(1, CFG.Cf * (loose ? 0.5 : 1)) * 1.2)));   // (the front tires' the same way; only the skid marks read it, 363)
   if (!FWD && !S.lockR && !CFG.trikeTips && !CFG.horse && S.vsR > 0) {
     const sx = Math.abs(S.ww - Vx) + 0.4, lat = S.vsR;
     FyrMax = Math.max(FyrMax, CFG.muR * driftMu * SG * FzrG * 0.95 * lat / Math.hypot(sx, lat));
@@ -26895,10 +26896,10 @@ const stopTitleMusic = () => setMusic(null);
 // Title screen: the real 3D renderer shows your story car driving round the circuit at sunset
 let SHOWCASE = false;
 // SHOW.u is how far along the circuit it is. SHOW.car is what is driving (the home menu, 399, puts your story car here:
-// b the body, paint, opt its cosmetic parts, E its extent), and SHOW.ar the shape, height over width, of the tile its
+// b the body, paint, opt its cosmetic parts, own the car in the save, for its wear and dents, E its extent), and SHOW.ar the shape, height over width, of the tile its
 // picture is cut for (the middle of the screen: homeFrame), and SHOW.free how much of that tile is above its words.
 // SHOW.sky is the hour ('sunset' or 'day') and SHOW.side the bearing it is seen from, off its nose (HOME_SCENES, 399).
-const SHOW = {u: 0, t: 0, ar: 1, free: 0.75, sky: 'sunset', side: 0.62, car: {b: 'pickup', paint: null, opt: null, E: [-2.4, 2.4, -0.85, 0.85, 1.6]}};
+const SHOW = {u: 0, t: 0, ar: 1, free: 0.75, sky: 'sunset', side: 0.62, car: {b: 'pickup', paint: null, opt: null, own: null, E: [-2.4, 2.4, -0.85, 0.85, 1.6]}};
 const SHOW_SPEED = 15;   // m/s, about 34 mph
 const CALM = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;   // (asked for less movement: the scene stands still)
 const SHOW_POSE = () => {
@@ -28422,11 +28423,12 @@ function drawCelicaModel() { if (SETTINGS.models === 'real' && GLC.rec && !LOC &
 // color below 40%, and more of the same below 25%. Painted damage goes on as thin patches laid on the body's side (the
 // biggest painted box), standing a couple of centimeters proud so the depth sort shows them on the near side only.
 let DRAW_PLAYER = false, PARKED_CAR = false;   // (PARKED_CAR: a parked car in Willow Bend, its lamps off)
-// WEAR_CAR: another car being drawn with its own wear, not just clean paint (a listing you have gone to see: 409-meetups.js).
+// WEAR_CAR: another car being drawn with its own wear, not just clean paint (a listing you have gone to see: 409-meetups.js;
+// your story car on the home menu: 220, 399).
 // wornCar(player): whose wear the model being drawn shows, or null
 let WEAR_CAR = null;
 const DMG_CACHE = [];   // (the last few plans: yours, and the one you are looking at)
-const wornCar = player => { const c = SHOWCASE ? null : player ? CAREER_CAR : WEAR_CAR; return c && wearBody(c) < 85 ? c : null; };
+const wornCar = player => { const c = player && !SHOWCASE ? CAREER_CAR : WEAR_CAR; return c && wearBody(c) < 85 ? c : null; };
 const wearSeed = c => c.wear !== undefined ? c.wear : c.uid;   // (a car from a meetup keeps the look it had there)
 function damagePlan(car, uid, body, paint) {
   const step = body < 25 ? 5 : body < 40 ? 4 : body < 55 ? 3 : body < 70 ? 2 : body < 85 ? 1 : 0;
@@ -29297,7 +29299,7 @@ function drawModelOf(b, opt) {
   if (top && CARS[top] && CARS[top].topOf === b) { if (CFG.body === b) CFG.body = top; b = top; }
   const night = isNightMap() && !SHOWCASE, C = CARS[b], tun = !night && NIGHT_WORLD && nightTunnelAt(S.x, S.y);
   RIGID = rigidPlane(b);
-  DENT_ON = SHOWCASE ? null : DRAW_PLAYER ? playerDentState() : otherDentState(b); DENT_DZ = (COSM_DRAW && COSM_DRAW.rideDz) || 0;   // (crash damage: 143-dents.js; other cars', 144)
+  DENT_ON = SHOWCASE ? WEAR_CAR && dentState(WEAR_CAR.dents, b) : DRAW_PLAYER ? playerDentState() : otherDentState(b); DENT_DZ = (COSM_DRAW && COSM_DRAW.rideDz) || 0;   // (crash damage: 143-dents.js; other cars', 144; the home menu's: your story car's own)
   if (tun) NIGHT_K = 1;   // (by day in the open world's tunnel: dimmer than out in the sun)
   if (night) NIGHT_K = nightCarLevel(S.x, S.y);   // (Midnight City: the parts darken, and its lamps come on)
   if (SETTINGS.models === 'real' && GLC.rec && smoothDrawCar(b, opt)) { /* recorded: drawn by glsRender with the scenery */ }
@@ -34748,6 +34750,7 @@ function glsRender(items, dt) {
   const CELG_CAM = {c, s, cx: VW / 2, cy: HOR, w: VW, h: VH, roll: VIEW_ROLL};
   const slice = (near, far) => {
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    if (SKID.pend) skidOverlay();   // (the first slice: the skid marks lie on the ground, 363)
     if (GSH.pend) { shadowOverlay(); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); }   // (the first slice: the ground's shadows go down first)
     gl.uniform2f(L.slice, near, far);
     gl.depthMask(true);
@@ -34781,12 +34784,12 @@ function glsRender(items, dt) {
   for (let i = 0; i < n; i++) {
     const d = items[i].d;
     if (between(d, lastD) >= thresh && between(d, far) > 0) { slice(d, far); far = d; }
-    if (GSH.pend) shadowGroundOnly();   // (no slice came first: the ground's shadows on their own, before anything stands on them)
+    if (GSH.pend || SKID.pend) shadowGroundOnly();   // (no slice came first: the ground's shadows on their own, before anything stands on them)
     items[i].fn();
     lastD = d;
   }
   if ((nd && between(0, far) > 0) || (!n && (GLC.nG || GLC.nT))) slice(0, far);
-  if (GSH.pend) shadowGroundOnly();   // (with nothing left in 2D, the whole world in one go)
+  if (GSH.pend || SKID.pend) shadowGroundOnly();   // (with nothing left in 2D, the whole world in one go)
   gl.disableVertexAttribArray(L.pos); gl.disableVertexAttribArray(L.col); gl.disableVertexAttribArray(L.c);
   gl.disable(gl.BLEND);
 }
@@ -34794,6 +34797,7 @@ function glsRender(items, dt) {
 function shadowGroundOnly() {
   const gl = GLT.gl;
   gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+  if (SKID.pend) skidOverlay();   // (your skid marks, under the shadows: 363)
   shadowOverlay();
   glBlit();
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -35004,6 +35008,7 @@ function draw(dt) {
   drawHeadBeams();   // headlight beams lighting the ground
   const onWay = !SHOWCASE && drawWayLine();   // the route to your waypoint, painted on the road (362)
   if (!SHOWCASE && !onWay && racingLineOn()) { if (MAP_KIND === 'world') withRegion(worldLineRegion(), drawRacingLine); else drawRacingLine(); }   // the GT-style driving line (in the open world, the track you are on)
+  if (!SHOWCASE) skidDraw();   // your skid marks (363)
   // Standing objects, far to near
   const items = [];
   const dist = (x, y) => Math.hypot(x - CAMX, y - CAMY);
@@ -35020,7 +35025,7 @@ function draw(dt) {
   if (MAP_KIND === 'world') worldItems(items, dist, glS);
   if (SHOWCASE) {
     const p = SHOW_POSE();
-    glcItem(items, dist(p.x, p.y), p.x, p.y, () => drawPosed(() => drawModelOf(SHOW.car.b, SHOW.car.opt), p.x, p.y, p.h));   // (drawModelOf, so Car models: Realistic gives it its smooth body)
+    glcItem(items, dist(p.x, p.y), p.x, p.y, () => { WEAR_CAR = SHOW.car.own; drawOther(SHOW.car.b, p.x, p.y, p.h, SHOW.car.paint, SHOW.car.opt); WEAR_CAR = null; });   // (your story car with its own wear and dents)
   } else if (VIEW !== 'cockpit' && VIEW !== 'bumper') { if (GLC.on) glcItem(items, dist(S.x, S.y), S.x, S.y, drawPlayerCar); else items.push({d: 9, fn: drawPlayerCar}); }
   // The semi's trailer, on its kingpin over the fifth wheel, pointing back along S.trlH (sorted by the middle of its box)
   if (S.trailerKg && S.trl && S.trlH !== undefined) {
@@ -36745,7 +36750,7 @@ const CABIN = {
   vette8: {seatCol: '#1c1c1e', stitch: '#c4161c', rear: 'shelf', roof: 'targa', wheel: 'squircle', cluster: 'tft', buttonWall: true, accent: '#3a3a3e'},
   runner06: {seatCol: '#4a4a4c', rear: 'cargo', doors: 4, overhead: true, hb: 'pedal'},
   runner14: {seatCol: '#2c2d30', rear: 'cargo', doors: 4, radio: 'screen', hb: 'pedal'},
-  runner25: {seatCol: '#2a2b2e', rear: 'cargo', doors: 4, radio: 'big', cluster: 'tft'},
+  runner25: {seatCol: '#2a2b2e', rear: 'cargo', doors: 4, radio: 'screen', cluster: 'tft'},
   runner86: {seatCol: '#4a4038', ins: '#5a4e44', rear: 'cargo', win: 'crank', tcase: true},
   runner92: {seatCol: '#4a4b52', ins: '#5a5b62', rear: 'cargo', doors: 4, tcase: true},
   runner99: {seatCol: '#5a5854', ins: '#6a6864', rear: 'cargo', doors: 4},
@@ -36775,11 +36780,11 @@ const CABIN = {
   lc40: {dash: 'metal', seat: 'bucket', seatCol: '#3a3632', pat: 'pleat', rear: 'side', floor: 'rubber', bare: true, tcase: true, grab: true, hb: 'pull'},
   lc55: {dash: 'metal', seat: 'bench', seatCol: '#4a4540', pat: 'pleat', rear: 'cargo', doors: 4, floor: 'rubber', tcase: true, wing: true, hb: 'pull'},
   lc60: {seatCol: '#7a6450', ins: '#8a7460', rear: 'cargo', doors: 4, tcase: true, win: 'power', liner: '#a8988a'},
-  lc70: {dash: 'truck', seatCol: '#3c3b38', rear: 'wall', floor: 'rubber', tcase: true, win: 'power', snorkel: true},
+  lc70: {dash: 'truck', seatCol: '#3c3b38', rear: 'wall', floor: 'rubber', tcase: true, win: 'power', snorkel: true, radio: 'cd'},
   lc80: {seatCol: '#8a7f6e', ins: '#9a8f7e', rear: 'cargo', doors: 4, foldup: true, accent: '#6b4a32', overhead: true, liner: '#b4ab9c'},
   lc100: {seatCol: '#b0a48e', ins: '#bcb09a', pat: 'perf', rear: 'rows3', doors: 4, accent: '#5a3418', radio: 'nav', overhead: true, liner: '#c4baa8'},
   lc200: {seatCol: '#7d6a55', pat: 'perf', rear: 'rows3', doors: 4, accent: '#4a2a14', radio: 'screen', overhead: true, liner: '#a89c8a', dash: 'modern'},
-  lc250: {seatCol: '#3c3b38', rear: 'cargo', doors: 4, radio: 'big', cluster: 'tft', overhead: true},
+  lc250: {seatCol: '#3c3b38', rear: 'cargo', doors: 4, radio: 'screen', cluster: 'tft', overhead: true},
   lc300: {seatCol: '#5a4434', pat: 'perf', rear: 'rows3', doors: 4, accent: '#3a2418', radio: 'big', cluster: 'tft', overhead: true},
   escape04: {seatCol: '#4a4a4c', ins: '#5a5a5e', rear: 'cargo', doors: 4, autoShift: 'column', console: 'short', hb: 'lever'},
   mustang03: {seatCol: '#1e1e20', ins: '#2c2c2e', pat: 'stripe', rear: 'plus2', knob: 'alu', gauge: {face: '#e8e4d8', ring: '#b8bcc0', tick: '#1a1a1a', ink: '#1a1a1a', needle: '#e8331f', hub: '#2a2a2a', sub: '#3a3a3a'}, accent: '#9aa0a6'},
@@ -36790,7 +36795,7 @@ const CABIN = {
   mustang78: {seatCol: '#1e1d1c', ins: '#2a2826', pat: 'pleat', rear: 'plus2', roof: 'ttop', dice: '#f4f4f0', accent: '#5a3a22', hb: 'lever'},
   tacoma09: {seatCol: '#3a3b3e', rear: 'jump', radio: 'cd'},
   tacoma18: {seatCol: '#2a2a2e', rear: 'crew', doors: 4, radio: 'screen'},
-  tacoma24: {seatCol: '#262629', rear: 'crew', doors: 4, radio: 'big', cluster: 'tft'},
+  tacoma24: {seatCol: '#262629', rear: 'crew', doors: 4, radio: 'screen', cluster: 'tft'},
   tacoma98: {seatCol: '#3b3c3f', rear: 'jump', tcase: true},
   hilux69: {dash: 'metal', seat: 'bench', seatCol: '#3a3733', pat: 'pleat', rear: 'wall', floor: 'rubber', wing: true, hb: 'pull', radio: 'am', cluster: 'single', atach: true},
   hilux75: {seat: 'bench', seatCol: '#4a3c30', ins: '#5c4a3a', pat: 'plaid', rear: 'wall', floor: 'rubber', wing: true, hb: 'pull'},
@@ -37174,12 +37179,12 @@ function ckDashDetails(K, dd, paint, P) {
     for (let k = 0; k < 5; k++) ckFace(dd, sf - 0.003, sm - 0.06 + k * 0.025, sm - 0.045 + k * 0.025, rz0 + 0.035, rz0 + 0.045, '#3a3a3e', lod);
   } else if (S.radio === 'nav' || S.radio === 'screen') {
     ckFace(dd, sf, rv0, rv1, rz0 - 0.02, rz1 + 0.02, '#0c0c0e');
-    K.w.push({k: 'screen', u: sf - 0.002, v0: rv0 + 0.012, v1: rv1 - 0.012, z0: rz0 - 0.008, z1: rz1 + 0.008, nav: S.radio === 'nav'});
+    K.w.push({k: 'screen', u: sf - 0.002, v0: rv0 + 0.012, v1: rv1 - 0.012, z0: rz0 - 0.008, z1: rz1 + 0.008});
   } else if (S.radio === 'big') {
     // a tablet standing on the dash
     const z0 = belt - 0.02, z1 = belt + (S.year >= 2024 ? 0.15 : 0.13), v0 = sm - 0.17, v1 = sm + 0.17;
     ckSlab(dd, face - 0.02, z0, face - 0.05, z1, v0 - 0.01, v1 + 0.01, 0.015, '#0c0c0e');
-    K.w.push({k: 'screen', u: face - 0.023 - 0.002, v0, v1, z0: z0 + 0.012, z1: z1 - 0.008, nav: true, lean: -0.03 / (z1 - z0)});
+    K.w.push({k: 'screen', u: face - 0.023 - 0.002, v0, v1, z0: z0 + 0.012, z1: z1 - 0.008, lean: -0.03 / (z1 - z0)});
   }
   // the heater: pull knobs, sliders, three knobs, or an automatic panel
   const hz0 = belt - 0.36, hz1 = belt - 0.28;
@@ -37226,7 +37231,7 @@ function ckWidgets(K, E, H0) {
       if (!a || !b || b.x <= a.x) continue;
       cabFlat(E, H0, w.u, (w.v0 + w.v1) / 2, (w.z0 + w.z1) / 2, () => {
         const A = cabPoint(E, H0, w.u, w.v0, w.z1), B2 = cabPoint(E, H0, w.u, w.v1, w.z0);
-        if (A && B2) ckScreen(A.x, A.y, B2.x - A.x, B2.y - A.y, w.nav);
+        if (A && B2) ckScreen(A.x, A.y, B2.x - A.x, B2.y - A.y);
       }, (w.v1 - w.v0) / 2 + 0.02, (w.z1 - w.z0) / 2 + 0.02);
     } else if (w.k === 'ambient') {
       const a = cabPoint(E, H0, w.u, w.v0, w.z), b = cabPoint(E, H0, w.u, w.v1, w.z);
@@ -37262,29 +37267,6 @@ function ckClock(x, y, r) {
   ctx.strokeStyle = '#1a1a1a'; ctx.lineCap = 'round';
   ctx.lineWidth = Math.max(1, r * 0.1); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.sin(hA) * r * 0.5, y - Math.cos(hA) * r * 0.5); ctx.stroke();
   ctx.lineWidth = Math.max(1, r * 0.06); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.sin(mA) * r * 0.8, y - Math.cos(mA) * r * 0.8); ctx.stroke();
-}
-// A screen's picture: a map with the road and an arrow, or the radio's page
-function ckScreen(x, y, w, h, nav) {
-  rrect(x, y, w, h, Math.min(w, h) * 0.06, '#0d141c');
-  if (w < 8 || h < 6) return;
-  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
-  if (nav) {
-    ctx.fillStyle = '#1c2a22'; ctx.fillRect(x, y, w, h);
-    ctx.strokeStyle = '#3a4a42'; ctx.lineWidth = Math.max(1, h * 0.02);
-    for (let i = 1; i < 5; i++) { ctx.beginPath(); ctx.moveTo(x + w * i / 5 + Math.sin(i * 7 + S.x * 0.01) * w * 0.05, y); ctx.lineTo(x + w * i / 5 - w * 0.08, y + h); ctx.stroke(); }
-    ctx.strokeStyle = '#e8c24a'; ctx.lineWidth = Math.max(1.5, h * 0.05);
-    ctx.beginPath(); ctx.moveTo(x + w * 0.5, y + h * 1.05); ctx.quadraticCurveTo(x + w * (0.5 + 0.15 * Math.sin(S.h)), y + h * 0.4, x + w * (0.45 + 0.2 * Math.cos(S.h * 1.3)), y - h * 0.05); ctx.stroke();
-    ctx.fillStyle = '#5fb4ff'; ctx.beginPath(); ctx.moveTo(x + w * 0.5, y + h * 0.62); ctx.lineTo(x + w * 0.47, y + h * 0.74); ctx.lineTo(x + w * 0.53, y + h * 0.74); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = 'rgba(10,14,20,0.8)'; ctx.fillRect(x, y, w, h * 0.16);
-    ctx.fillStyle = '#dce8f2'; ctx.font = `${Math.max(6, Math.round(h * 0.11))}px "Barlow Condensed", sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    ctx.fillText(Math.round(Math.abs(S.v) * (UNITS === 'mph' ? 2.23694 : 3.6)) + (UNITS === 'mph' ? ' mph' : ' km/h'), x + w * 0.04, y + h * 0.08);
-  } else {
-    ctx.fillStyle = '#122030'; ctx.fillRect(x, y, w, h);
-    ctx.fillStyle = '#dce8f2'; ctx.font = `${Math.max(6, Math.round(h * 0.16))}px "Barlow Condensed", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('FM 101.5', x + w / 2, y + h * 0.35);
-    ctx.fillStyle = '#5fb4ff'; for (let i = 0; i < 4; i++) ctx.fillRect(x + w * (0.08 + i * 0.23), y + h * 0.65, w * 0.18, h * 0.18);
-  }
-  ctx.restore();
 }
 // The main cluster, by kind, round (dv) in the binnacle: the generic twin dials, five dials in a row, a sweep speedometer,
 // one big speedometer, a screen, or a semi's wall of gauges
@@ -38278,13 +38260,13 @@ function scStack(M, K, f, s0, s1, sm) {
     if (full) for (let k = 0; k < 6; k++) btn(sm - 0.06 + k * 0.0205, sm - 0.043 + k * 0.0205, r0 + 0.026 + (S.radio === '8trk' ? 0.01 : 0), r0 + 0.035 + (S.radio === '8trk' ? 0.01 : 0), c.slat, 0.004);
   } else if (S.radio === 'nav' || S.radio === 'screen') {
     M.box(f - 0.006, f + 0.004, v0 - 0.006, v1 + 0.006, r0 - 0.03, r1 + 0.024, c.gloss, 0.006, {ghost: 1});
-    W.push({k: 'screen', stk: 1, u: f - 0.0075, v0: v0 + 0.008, v1: v1 - 0.008, z0: r0 - 0.008, z1: r1 + 0.012, nav: S.radio === 'nav'});
+    W.push({k: 'screen', stk: 1, u: f - 0.0075, v0: v0 + 0.008, v1: v1 - 0.008, z0: r0 - 0.008, z1: r1 + 0.012});
     for (const v of [v0 + 0.014, v1 - 0.014]) M.knob([f - 0.004, v, r0 - 0.019], ax, 0.0085, 0.012, c.alu); for (let k = 0; k < 4; k++) btn(sm - 0.05 + k * 0.026, sm - 0.028 + k * 0.026, r0 - 0.025, r0 - 0.014, c.blk2, 0.003);
   } else if (S.radio === 'big') {
     // a tablet standing on the dash, with a row of keys under the vents
     const z0 = belt - 0.012, z1 = belt + (S.year >= 2024 ? 0.15 : 0.13), h = (z1 - z0) / 2, a = 0.12, n = v3.norm([-1, 0, a]), up = v3.norm([a, 0, 1]), p = [K.face - 0.045, sm, (z0 + z1) / 2];
     M.rbox(p, SC_Y, up, n, [0.182, h, 0.008], 0.007, c.gloss); M.box(K.face - 0.03, K.face + 0.05, sm - 0.08, sm + 0.08, belt - 0.01, belt + 0.05, c.black, 0.012);
-    W.push({k: 'screen', stk: 1, u: p[0] - 0.009, v0: sm - 0.172, v1: sm + 0.172, z0: z0 + 0.01, z1: z1 - 0.01, nav: true});
+    W.push({k: 'screen', stk: 1, u: p[0] - 0.009, v0: sm - 0.172, v1: sm + 0.172, z0: z0 + 0.01, z1: z1 - 0.01});
     for (let k = 0; k < 6; k++) btn(sm - 0.09 + k * 0.031, sm - 0.064 + k * 0.031, rm - 0.008, rm + 0.012, k === 2 ? c.red : c.alu, 0.005);
   }
   const h0 = belt - 0.365, h1 = belt - 0.283, hm = (h0 + h1) / 2;
@@ -38848,6 +38830,87 @@ function scButtons(K, E, H0) {
 // The page sizes itself, and so asks for the cockpit's eye, while the script is still loading: until this line has run the
 // answer is the flat cab. (var, so that asking before then gives undefined rather than an error)
 var CABS_READY = true;
+/* ---------- The dashboard screens' map: the real roads round the car, heading up ---------- */
+// Drawn by ckWidgets (241) for every 'screen' widget, in the Smooth cabins (245) and the Retro ones (240). In the open
+// world the roads are the whole county's network (roadNet, 361); on a single map, its own pieces (SEGS); the parking lot
+// has no roads, so its painted lines. Never elev: this runs every frame in the cockpit view, and only the pieces near the
+// car are kept, as two paths in map coordinates (redone when the car has moved about 100 m) that are turned into place whole.
+const CABMAP = {key: '', near: null, major: null, count: 0};
+const CABMAP_DAY = {bg: '#aebaa8', road: '#ffffff', edge: '#7d8878', major: '#f4c24a', paint: '#e8e8e0', bar: 'rgba(16,22,30,0.88)'};
+const CABMAP_NIGHT = {bg: '#0c141c', road: '#46586a', edge: '#1c2833', major: '#8a6c2c', paint: '#55606a', bar: 'rgba(4,7,11,0.9)'};
+
+// The pieces of road within r meters of the car, the highways apart
+function cabMapNear(world, r) {
+  const list = world ? roadNet().segs : SEGS, cx = Math.floor(S.x / 100), cy = Math.floor(S.y / 100), rr = Math.ceil(r / 200) * 200;
+  const key = `${MAP_KIND} ${cx} ${cy} ${rr} ${list.length} ${list.length ? list[0].ax : 0}`;
+  if (key === CABMAP.key) return CABMAP;
+  CABMAP.key = key; CABMAP.near = new Path2D(); CABMAP.major = new Path2D(); CABMAP.count = 0;
+  const x0 = cx * 100 - rr, x1 = cx * 100 + 100 + rr, y0 = cy * 100 - rr, y1 = cy * 100 + 100 + rr;
+  for (const g of list) {
+    if (Math.max(g.ax, g.bx) < x0 || Math.min(g.ax, g.bx) > x1 || Math.max(g.ay, g.by) < y0 || Math.min(g.ay, g.by) > y1) continue;
+    const o = world && g.e.o;
+    const P = o && (o.ow || o.L && o.L.ring) ? CABMAP.major : CABMAP.near;
+    P.moveTo(g.ax, g.ay); P.lineTo(g.bx, g.by); CABMAP.count++;
+  }
+  return CABMAP;
+}
+
+// The screen at (x, y), w by h: the map, your arrow low in the middle, the way to the waypoint, the story's goal when it
+// is in range, and the speed (with the distance left) in a strip along the top
+function ckScreen(x, y, w, h) {
+  rrect(x, y, w, h, Math.min(w, h) * 0.06, '#0d141c');
+  if (w < 8 || h < 6) return;
+  const C = isDusk() || isNightMap() ? CABMAP_NIGHT : CABMAP_DAY, world = isWorld(), bar = h * 0.2;
+  const ax = x + w / 2, ay = y + h * 0.74, ahead = 130 + Math.min(50, Math.abs(S.v)) * 3, k = (ay - y - bar) / ahead;
+  const c = Math.cos(S.h), s = Math.sin(S.h), reach = Math.hypot(w / 2, ay - y) / k;
+  // the world to the screen: the way you face is up, your right is right
+  const X = (px, py) => ax + ((py - S.y) * c - (px - S.x) * s) * k, Y = (px, py) => ay - ((px - S.x) * c + (py - S.y) * s) * k;
+  const to = (px, py) => ctx.moveTo(X(px, py), Y(px, py)), on = (px, py) => ctx.lineTo(X(px, py), Y(px, py));
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  ctx.fillStyle = C.bg; ctx.fillRect(x, y, w, h);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const road = Math.max(1.6, h * 0.065);
+  if (MAP_KIND === 'lot') {   // the parking lot (drawLotMarks, 220): the pavement, its curb, the lane line and the bays
+    ctx.fillStyle = C.edge; ctx.beginPath(); to(0, 0); on(300, 0); on(300, 140); on(0, 140); ctx.fill();
+    ctx.strokeStyle = C.paint; ctx.lineWidth = Math.max(1, h * 0.015); ctx.beginPath();
+    to(1, 1); on(299, 1); on(299, 139); on(1, 139); on(1, 1); to(0, 14); on(300, 14);
+    for (let i = 0; i <= 30; i += 2) for (const [a, b] of [[20, 34], [40, 54]]) { to(120 + i * 3, a); on(120 + i * 3, b); }
+    ctx.stroke();
+  } else {
+    const M = cabMapNear(world, reach);
+    ctx.save(); ctx.transform(-s * k, -c * k, c * k, -s * k, X(0, 0), Y(0, 0));   // (as X and Y, for the whole path at once)
+    for (const [P, col, width] of [[M.near, C.edge, 1.6], [M.major, C.edge, 2.2], [M.near, C.road, 1], [M.major, C.major, 1.5]]) { ctx.strokeStyle = col; ctx.lineWidth = road * width / k; ctx.stroke(P); }
+    ctx.restore();
+    if (MAP_KIND === 'strip') {   // the start line, the quarter mile and the half
+      ctx.strokeStyle = '#e8331f'; ctx.lineWidth = Math.max(1, h * 0.03); ctx.beginPath();
+      for (const u of [0, QUARTER, HALF]) { to(u, -CFG.RW - 4); on(u, CFG.RW + 4); }
+      ctx.stroke();
+    }
+  }
+  // the way to the waypoint (361), and its flag
+  const way = world && WM.way && WM.way.route ? WM.way : null;
+  if (way) {
+    const R = way.route, a = lineAt(R, way.u);
+    ctx.strokeStyle = WAY_COL; ctx.lineWidth = road * 0.75; ctx.beginPath(); to(a.x, a.y);
+    for (let i = a.k + 1; i < R.pts.length; i++) on(R.pts[i][0], R.pts[i][1]);
+    ctx.stroke();
+    const [ex, ey] = R.pts[R.pts.length - 1];
+    if (Math.hypot(ex - S.x, ey - S.y) < reach) wayPin(X(ex, ey), Y(ex, ey), Math.max(2.5, h * 0.07));
+  }
+  const G = world && SM3.on && !SP ? s3Goal() : null;
+  if (G && G.x !== undefined && Math.hypot(G.x - S.x, G.y - S.y) < reach) s3Star(X(G.x, G.y), Y(G.x, G.y), Math.max(3, h * 0.09));
+  // you
+  const r = Math.max(3, h * 0.09);
+  ctx.fillStyle = '#1f7ae0'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(1, r * 0.22); ctx.beginPath();
+  ctx.moveTo(ax, ay - r); ctx.lineTo(ax + r * 0.72, ay + r * 0.8); ctx.lineTo(ax, ay + r * 0.38); ctx.lineTo(ax - r * 0.72, ay + r * 0.8); ctx.closePath(); ctx.stroke(); ctx.fill();
+  // the strip
+  const mph = UNITS === 'mph', font = Math.max(6, Math.round(bar * 0.85));
+  ctx.fillStyle = C.bar; ctx.fillRect(x, y, w, bar);
+  ctx.fillStyle = '#eef4fa'; ctx.font = `600 ${font}px "Barlow Condensed", sans-serif`; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  ctx.fillText(Math.round(Math.abs(S.v) * (mph ? 2.23694 : 3.6)) + (mph ? ' mph' : ' km/h'), x + w * 0.04, y + bar * 0.55);
+  if (way) { ctx.fillStyle = '#d9b4ff'; ctx.textAlign = 'right'; ctx.fillText(distText(Math.max(0, way.route.len - way.u)), x + w * 0.96, y + bar * 0.55); }
+  ctx.restore();
+}
 /* ---------- HUD ---------- */
 function buildTach() {
   let s = '';
@@ -39333,6 +39396,7 @@ const SET_TABS = [
     ['Quality', [
       {key: 'gfx', name: 'Graphics', note: 'Low is much faster on slow computers: a lower resolution, a shorter view and simpler detail.', opts: [['low', 'Low'], ['full', 'Full']]},
       {key: 'shadows', name: 'Shadows', note: 'Real sun shadows. Low only reaches near you; Ultra reaches farthest, with the softest edges.', opts: [['off', 'Off'], ['low', 'Low'], ['high', 'High'], ['ultra', 'Ultra']], needs: needsGL},
+      {key: 'skids', name: 'Skid marks', note: 'What your tires leave when they slide: black on pavement, tracks on dirt, grass and snow. The oldest fade away.', opts: ON_OFF},
       {key: 'models', name: 'Car models', note: 'Retro builds every car from blocks. Realistic gives the nearest ones smooth, curved bodies.', opts: [['retro', 'Retro'], ['real', 'Realistic']], needs: needsGL},
       {key: 'pixel', name: 'Pixel filter', note: 'SNES draws the game like a 16-bit console: big square pixels and fewer colors. Also faster.', opts: [['off', 'Off'], ['snes', 'SNES']]}]],
     ['Renderer', [
@@ -40815,6 +40879,7 @@ function frameBody(now) {
   else if (!S.finished && !PAUSED) {
     const n = Math.max(1, Math.ceil(dt / (1 / 120)));
     for (let i = 0; i < n; i++) physics(dt / n);
+    skidStep(dt);   // the marks its tires leave (363)
     debrisStep(dt);
     if (MAP_KIND === 'drift' || MAP_KIND === 'world') driftStep(dt);   // the drift park keeps score (403)
     if (LESSON !== null && S.started && !S.finished) lessonTick();
@@ -44061,7 +44126,7 @@ function worldEnter() {
   const T = WORLD.regions.find(R => R.kind === 'trail');
   withRegion(T, () => {
     TRAIL_D = null; const D = trailData(), gone = new Set();
-    for (const R of D.rocks) if (nearLink(R.x + T.ox, R.y + T.oy, R.r + 3)) gone.add(R);
+    for (const R of D.rocks) if (nearLink(R.x + T.ox, R.y + T.oy, R.r + 3) || s3VenueNear(R.x + T.ox, R.y + T.oy, R.r + 0.5)) gone.add(R);   // (nor on its sign-in tent)
     D.rocks = D.rocks.filter(R => !gone.has(R));
     for (const [k, L] of D.grid) D.grid.set(k, L.filter(R => !gone.has(R)));
   });
@@ -44648,7 +44713,7 @@ function regionSpot(R) {
 addMapIcons(() => {
   const out = [];
   for (const R of WORLD.regions) {
-    const p = regionSpot(R), track = !R.segs.some(g => g.li !== undefined) && R.kind !== 'lot' && R.kind !== 'night', F = track && SM3.on && S3_VENUES[R.kind];
+    const p = regionSpot(R), town = R.segs.some(g => g.li !== undefined) || R.kind === 'lot' || R.kind === 'night', F = SM3.on && S3_VENUES[R.kind], track = !town || F;   // (Midnight City holds a race in the story)
     const open = F && s3VenueOpen(R.kind), G = SM3.on && s3Goal(), next = G && G.race && G.race.venue === R.kind;
     out.push({id: 'r:' + R.kind, name: R.name, cat: track ? 'race' : 'place', x: p.x, y: p.y, R, col: track ? '#e8e4da' : '#7fb8e8',
       sub: F ? next ? `Next race: ${G.race.name}` : open ? 'Races open to you here' : 'No race open to you here yet' : track ? 'Open to drive' : '',
@@ -45213,6 +45278,274 @@ function drawWayLine() {
     if (P.every(q => q)) polyFill(P, `rgba(246,232,255,${(0.9 * clamp(1.1 - (u - w.u) / 150, 0.2, 1)).toFixed(2)})`);
   }
   return w.d < 35;
+}
+/* ---------- Skid marks: what your tires leave on the ground ---------- */
+// Each tire that is really sliding (spun up, locked, or pushed sideways past its grip) leaves a strip behind it: black
+// rubber on pavement, a scuffed track on dirt, grass and snow. The slip is the game's own (S.spin, S.lockF, S.lockR,
+// S.absAct, S.vsF, S.vsR, worked out in physics), the same numbers the smoke goes by. This file only reads the
+// car, so it cannot change how it drives. Settings > Graphics > Skid marks turns it off (SETTINGS.skids).
+//
+// The strips are short pieces in one fixed list that is written round and round (SKID.f, SK_CAP pieces): when it is full
+// the newest piece takes the oldest one's place, and the oldest third is always fading out, so nothing disappears
+// suddenly and it never grows. A piece has four corners, left and right at its start and its end; the next piece of the
+// same tire starts on exactly the corners where the last one ended, so no gaps or overlaps show.
+// On WebGL the list lives on the graphics chip and only new pieces are sent to it; Classic paints it in 2D.
+//
+// For another car's marks (rivals, police): give it its own list of wheels like SKID.wheels and call skidWheel for each
+// of them, with where the tire is, how it moves and how hard it slides. The list of pieces is shared.
+const SK_CAP = 6000, SK_LOW = 2500;   // pieces kept (Graphics: Low and the Classic renderer show the newest SK_LOW); a slide takes about 2 to 5 a tire each meter
+const SK_ST = 6;   // numbers a corner: x, y, z, color and strength (4 bytes), its place in the list, side (-1 / 1, + 10 on loose ground)
+const SKID = {f: null, u8: null, prev: null, n: 0, S: null, map: '', wheels: [], lay: null, layKey: '',
+  gl: null, prog: null, loc: null, vb: null, ib: null, lo: SK_CAP, hi: -1, pend: false, fail: false, hid: new Map(), tick: 0};
+function skidClear() { SKID.n = 0; SKID.pend = false; SKID.wheels.length = 0; SKID.hid.clear(); }
+
+// Where the tires touch the ground on the car being driven, from its model (as the wheels are drawn, 140): along the car,
+// across it (+ right), half its width, on the front axle or not. Dual tires leave a strip each
+function skidLayout() {
+  const C = CARS[CFG.body] || {}, sh = C.shape || C.sideShape, ws = CFG.wheelStyle, key = CFG.body + '|' + (ws ? ws.track + ',' + ws.w : '');
+  if (SKID.lay && SKID.layKey === key) return SKID.lay;
+  const out = [];
+  if (sh && !sh.noWheels && !CFG.horse && sh.axles && sh.axles.length) {
+    const fu = Math.max(...sh.axles), tw = (ws && ws.w) || sh.tw || 0.1, tr = (sh.track || 0) + ((ws && ws.track) || 0);
+    for (const u of sh.axles) {
+      const front = u === fu;
+      if (sh.bike || (sh.trike && front)) out.push({u, v: 0, hw: (front && sh.twF) || tw, front});
+      else for (const s of [-1, 1]) {
+        if (sh.duals && !front) for (const o of [-1, 1]) out.push({u, v: s * (sh.track + o * (sh.tw + 0.015)), hw: sh.tw, front});
+        else out.push({u, v: s * tr, hw: tw, front});
+      }
+    }
+  }
+  SKID.layKey = key; SKID.wheels.length = 0;
+  return (SKID.lay = out);
+}
+
+// What a tire is on, and the color it leaves there: {loose, c}. Surfaces by the ground's own numbers (surfaceAt, 150)
+const SK_LOOSE = new Set([0, 6, 7, 8, 14, 15, 19, 20, 21, 22, 24, 25, 27]);   // (grass, dirt, gravel, sand)
+const SK_RUBBER = {loose: false, c: [9, 9, 9]};
+function skidGround(x, y) {
+  if (!RM.d && MAP_KIND !== 'world') buildRoadMap();   // (a slide before the map's first picture)
+  const world = MAP_KIND === 'world', sf = surfaceAt(x, y), K = world ? (WORLD.ctx && !WS.conn ? WORLD.ctx.kind : 'link') : MAP_KIND, snow = snowing();
+  const loose = K === 'frost' || (isDirtMap(K) && !(K === 'coyote' && !world && !onDirt())) || SK_LOOSE.has(sf);
+  if (!loose && !(snow && ![1, 3, 4, 18].includes(sf))) return SK_RUBBER;
+  if (snow || K === 'frost') return {loose: true, c: [166, 175, 191]};   // (pressed snow, bluish in its groove)
+  const g = groundRgb(x, y, {snow: false, pass: isPassMap(), forest: isFallMap()}), wet = 1 - 0.28 * (S.rain || 0);
+  // Grass is torn off the soil under it; dirt and gravel show paler where the top is scraped away
+  const c = g[1] > g[0] ? mix3(g, [146, 116, 78], 0.75) : mix3(g, [232, 208, 170], 0.38);
+  return {loose: true, c: c.map(v => clamp(Math.round(v * wet), 0, 255))};
+}
+
+// One corner of a piece: at k (0-3: start left, start right, end left, end right) of the piece in place i
+function skidCorner(i, k, x, y, z, c, a, side) {
+  const o = (i * 4 + k) * SK_ST, f = SKID.f, b = SKID.u8, q = (o + 3) * 4;
+  f[o] = x; f[o + 1] = y; f[o + 2] = z;
+  b[q] = c[0]; b[q + 1] = c[1]; b[q + 2] = c[2]; b[q + 3] = clamp(a, 0, 1) * 255;
+  f[o + 4] = i; f[o + 5] = side;
+  if (i < SKID.lo) SKID.lo = i; if (i > SKID.hi) SKID.hi = i;
+}
+// The end of a tire's current piece, moved to where the tire is now: across the way it slides
+function skidEnd(W, x, y, dx, dy, half, a) {
+  const i = W.id % SK_CAP, g = W.g.loose ? 10 : 0, lx = x + dy * half, ly = y - dx * half, rx = x - dy * half, ry = y + dx * half;
+  skidCorner(i, 2, lx, ly, elev(lx, ly), W.g.c, a, g - 1); skidCorner(i, 3, rx, ry, elev(rx, ry), W.g.c, a, g + 1);
+}
+// A new piece: from the end of the last one (after: its number), or a fresh start a little behind the tire
+function skidPiece(W, after, x, y, dx, dy, half, a) {
+  const id = SKID.n++, i = id % SK_CAP, f = SKID.f, b = SKID.u8, g = W.g.loose ? 10 : 0;
+  SKID.prev[i] = after;
+  W.id = id; W.dx = dx; W.dy = dy; W.len = 0; W.a0 = a;
+  if (after >= 0) {
+    const p = after % SK_CAP;
+    for (const k of [0, 1]) { const o = (p * 4 + k + 2) * SK_ST; skidCorner(i, k, f[o], f[o + 1], f[o + 2], W.g.c, b[(o + 3) * 4 + 3] / 255, g + (k ? 1 : -1)); }
+  } else {
+    const sx = x - dx * 0.12, sy = y - dy * 0.12;
+    for (const k of [0, 1]) { const s = k ? half : -half, ex = sx - dy * s, ey = sy + dx * s; skidCorner(i, k, ex, ey, elev(ex, ey), W.g.c, a * 0.4, g + (k ? 1 : -1)); }
+  }
+  skidEnd(W, x, y, dx, dy, half, a);
+}
+// One tire, one step. W: its memory. (x, y): where it touches the ground; (vx, vy): how it moves over it, m/s; h: the way
+// the wheel points; hw: half its width; k: how hard it slides, 0 to 1 (0 when it rolls, or is off the ground)
+function skidWheel(W, x, y, vx, vy, h, hw, k, up, dt) {
+  const sp = Math.hypot(vx, vy);
+  // Put down somewhere else (a reset, fast travel, back on the road): never a line from where it was
+  if (W.id >= 0 && Math.hypot(x - W.x, y - W.y) > sp * dt * 2 + 0.8) { W.id = -1; W.k = 0; }
+  if (up) { W.id = -1; W.k = 0; W.x = x; W.y = y; return; }   // (off the ground: it ends right there)
+  W.k += (k - W.k) * Math.min(1, dt / (k > W.k ? 0.05 : 0.09));   // (eased, so a mark starts and ends softly and never flickers)
+  if (W.k < 0.035) {
+    if (W.id >= 0) { const o = W.id % SK_CAP; for (const c of [2, 3]) SKID.u8[((o * 4 + c) * SK_ST + 3) * 4 + 3] = 0; SKID.lo = Math.min(SKID.lo, o); SKID.hi = Math.max(SKID.hi, o); }
+    W.id = -1; W.x = x; W.y = y; return;
+  }
+  const slow = sp < 0.4, dx = slow ? (W.id >= 0 ? W.dx : Math.cos(h)) : vx / sp, dy = slow ? (W.id >= 0 ? W.dy : Math.sin(h)) : vy / sp;
+  const turn = W.id >= 0 ? dx * W.dx + dy * W.dy : 1;
+  if (turn < 0) W.id = -1;   // (it slides back the other way: a new strip)
+  const moved = Math.hypot(x - W.x, y - W.y);
+  if (W.id < 0 || W.gx === undefined || Math.hypot(x - W.gx, y - W.gy) > 0.4) {   // (the ground, asked again every 40 cm)
+    const g = skidGround(x, y); W.gx = x; W.gy = y;
+    if (W.id >= 0 && g.loose !== W.g.loose) W.id = -1;   // (off the pavement's edge, or back onto it)
+    W.g = g;
+  }
+  // Its strip: the tire's width rolling straight, about its footprint's length when it goes sideways
+  const cb = Math.abs(dx * Math.cos(h) + dy * Math.sin(h)), half = hw * cb + 0.1 * Math.sqrt(Math.max(0, 1 - cb * cb));
+  const a = Math.min(0.9, W.k * (W.g.loose ? 0.85 : 0.78 * (1 - 0.6 * (S.rain || 0))));
+  if (W.id < 0) skidPiece(W, -1, x, y, dx, dy, half, a);
+  else {
+    W.len += moved;
+    skidEnd(W, x, y, dx, dy, half, a);
+    // Long pieces where it slides straight, short ones where it turns, so curves are smooth and the list lasts
+    if (W.len > 1.1 || (W.len > 0.12 && (turn < 0.9976 || Math.abs(a - W.a0) > 0.12))) skidPiece(W, W.id, x, y, dx, dy, half, a);
+  }
+  W.x = x; W.y = y;
+}
+
+// Your car, once a frame after its physics (300). K: how hard each axle slides (skidSlip); M: how it moves (v along the
+// car, vy across it, r its turning rate), S itself in a drive, worked out from the recording in a Studio replay
+function skidStep(dt, K = null, M = S) {
+  if (SKID.S !== S || SKID.map !== MAP_KIND) { skidClear(); SKID.S = S; SKID.map = MAP_KIND; }   // (a new drive, a reset or another map: clean ground)
+  if (SETTINGS.skids === 'off') { if (SKID.n) skidClear(); return; }
+  if (SHOWCASE || !(dt > 0)) return;
+  if (!SKID.f) { const b = new ArrayBuffer(SK_CAP * 4 * SK_ST * 4); SKID.f = new Float32Array(b); SKID.u8 = new Uint8Array(b); SKID.prev = new Int32Array(SK_CAP); }
+  K = K || skidSlip();
+  const L = skidLayout(), c = Math.cos(S.h), s = Math.sin(S.h);
+  const lean = clamp((M.v || 0) * (M.r || 0) / 9.81, -1, 1);   // (cornering presses on the outside tires, and they mark darker)
+  const tilt = CFG.trikeTips && S.sb && Math.abs(S.sb.tilt || 0) > 0.065 ? Math.sign(S.sb.tilt) : 0;   // (a three-wheeler up on two: its inside rear is in the air)
+  for (let i = 0; i < L.length; i++) {
+    const q = L[i], W = SKID.wheels[i] || (SKID.wheels[i] = {id: -1, k: 0, x: 0, y: 0, dx: 1, dy: 0, len: 0, a0: 0, g: SK_RUBBER});
+    const bu = M.v - M.r * q.v, bv = M.vy + M.r * q.u, up = K.up || (q.front && S.wh > 0.05) || (tilt && q.v * tilt < 0);
+    skidWheel(W, S.x + c * q.u - s * q.v, S.y + s * q.u + c * q.v, c * bu - s * bv, s * bu + c * bv, S.h + (q.front ? S.steer || 0 : 0), q.hw,
+      (q.front ? K.f : K.r) * (1 - 0.35 * lean * Math.sign(q.v)), up, dt);
+  }
+}
+// A Studio replay (409-studio.js): a recording holds where the car was and which way it pointed, not its wheelspin, its
+// brakes or its steering, so only slides of the tail are marked, from how fast the rear axle really moved sideways
+function skidReplay(g, t, dt) {
+  const a = ghostPose(g, clamp(t - 0.1, 0, g.time)), b = ghostPose(g, clamp(t + 0.1, 0, g.time)), c = Math.cos(S.h), s = Math.sin(S.h);
+  const wx = (b.x - a.x) / 0.2, wy = (b.y - a.y) / 0.2, M = {v: wx * c + wy * s, vy: wy * c - wx * s, r: wrapA(b.h - a.h) / 0.2};
+  const pk = 1.2 * CFG.muR * surfGrip() * CFG.mass * 9.81 * CFG.a / CFG.wb / Math.max(1, CFG.Cr * (onDirt() ? 0.5 : 1));   // (the slip angle its tires hold, as in physics)
+  skidStep(dt, {up: S.hz > 0.02 || !!CFG.trikeTips, f: 0, r: SK_LAT(Math.max(0, Math.abs(M.vy - CFG.b * M.r) - Math.abs(M.v) * Math.tan(Math.min(1.2, pk))))}, M);
+}
+const SK_LAT = v => clamp(((v || 0) - 0.35) / 4.5, 0, 0.9);   // (sideways, m/s past the tires' grip)
+// How hard each axle is sliding, 0 to 1, from physics' own numbers
+function skidSlip() {
+  const up = S.hz > 0.02 || !!S.tip || !!S.hover || S.water > 0.1, sp = Math.hypot(S.v, S.vy), dr = CFG.drive;
+  const sl = S.ww - S.v, spin = S.spin ? clamp(0.4 + sl / 11, 0.4, 1) : S.engineOn && !CFG.tcs ? 0.3 * clamp((sl - 2) / 2, 0, 1) : 0;   // (wheelspin: dark once it smokes, faint just before; traction control holds it there)
+  // Braking as hard as the tires hold, without locking: the fronts leave a faint gray, as soon as they squeal (070)
+  const edge = S.brake > 0.5 && S.bRatio > 0.75 ? 0.3 * clamp(((S.tireUse || 0) - 0.93) / 0.1, 0, 1) * clamp((sp - 6) / 6, 0, 1) : 0;
+  const lat = SK_LAT, roll = clamp((sp - 0.3) / 2, 0, 1);
+  return {up,
+    f: Math.max(dr !== 'rear' && dr ? spin : 0, S.lockF ? 0.9 * roll : S.absAct ? 0.3 * clamp((sp - 3) / 4, 0, 1) : edge, lat(S.vsF)),
+    r: Math.max(dr !== 'front' ? spin : 0, S.lockR ? 0.8 * roll : 0, lat(S.vsR))};
+}
+
+// ---- Drawing. Called once the ground and its paint are down (draw, 220)
+function skidDraw() {
+  SKID.pend = false;
+  if (!SKID.n || SKID.S !== S || SHOWCASE || SETTINGS.skids === 'off') return;
+  if (glsOn() && skidInit()) SKID.pend = true;   // (WebGL: skidOverlay lays them down with the sun's shadows, before anything that stands on the ground)
+  else skidPaint();
+}
+const SK_SHOWN = () => LOWG() ? SK_LOW : SK_CAP;
+function skidInit() {
+  const gl = GLT.gl;
+  if (SKID.gl === gl) return !SKID.fail;
+  SKID.gl = gl; SKID.fail = false;   // (a new context, also after Graphics changes: everything on it is made again)
+  try {
+    const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+    const p = gl.createProgram();
+    gl.attachShader(p, sh(gl.VERTEX_SHADER, `
+      attribute vec3 aPos; attribute vec4 aCol; attribute vec2 aX;
+      uniform vec3 uCam; uniform vec2 uCS; uniform float uF; uniform vec2 uCtr; uniform vec2 uSize; uniform vec2 uRoll; uniform vec3 uRing;
+      varying vec4 vCol; varying vec2 vE;
+      void main() {
+        float age = mod(uRing.x - aX.x + uRing.y, uRing.y);   // (how many pieces ago it was laid)
+        float dx = aPos.x - uCam.x, dy = aPos.y - uCam.y;
+        float f = dx * uCS.x + dy * uCS.y, r = dy * uCS.x - dx * uCS.y, u = aPos.z - uCam.z;
+        float a = aCol.a * (1.0 - smoothstep(uRing.z * 0.67, uRing.z, age + 1.0)) * (1.0 - smoothstep(110.0, 210.0, length(vec2(dx, dy))));
+        if (age >= uRing.z) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vCol = vec4(0.0); vE = vec2(0.0); return; }
+        float near = 0.5, far = 2000.0;   // (the same camera and depth as the ground's shader)
+        // The ground's mesh is flat between points 2 m apart, so it can stand a few centimeters over the true ground. The
+        // depth is that of a point 7 cm higher on the same line of sight: never lost in the ground, still behind a hill
+        float back = 1.0 / (1.0 - clamp(0.07 / max(uCam.z - aPos.z, 0.5), 0.004, 0.14));
+        gl_Position = vec4((2.0 * uCtr.x / uSize.x - 1.0) * f + 2.0 * uF * (r * uRoll.x + u * uRoll.y) / uSize.x,
+                           (1.0 - 2.0 * uCtr.y / uSize.y) * f + 2.0 * uF * (u * uRoll.x - r * uRoll.y) / uSize.y,
+                           (f * (far + near) - 2.0 * far * near * back) / (far - near), f);
+        vCol = vec4(aCol.rgb, a);
+        vE = aX.y > 5.0 ? vec2(aX.y - 10.0, 1.0) : vec2(aX.y, 0.0);
+      }`));
+    gl.attachShader(p, sh(gl.FRAGMENT_SHADER, `
+      precision mediump float; varying vec4 vCol; varying vec2 vE;
+      void main() {
+        float e = abs(vE.x), a = vCol.a * (1.0 - smoothstep(0.7, 1.0, e));
+        vec3 c = vCol.rgb;
+        if (vE.y > 0.5) c *= mix(0.84, 1.14, smoothstep(0.25, 0.75, e));   // (a groove, with what it threw up along its sides)
+        else a *= 0.86 + 0.14 * cos(vE.x * 9.4);   // (the tread's ribs)
+        gl_FragColor = vec4(min(c, 1.0) * a, a);
+      }`));
+    ['aPos', 'aCol', 'aX'].forEach((n, i) => gl.bindAttribLocation(p, i, n));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    SKID.prog = p; SKID.loc = {};
+    for (const n of ['uCam', 'uCS', 'uF', 'uCtr', 'uSize', 'uRoll', 'uRing']) SKID.loc[n] = gl.getUniformLocation(p, n);
+    SKID.vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, SKID.vb); gl.bufferData(gl.ARRAY_BUFFER, SKID.f, gl.DYNAMIC_DRAW);
+    const ix = new Uint16Array(SK_CAP * 6);
+    for (let i = 0; i < SK_CAP; i++) ix.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3], i * 6);
+    SKID.ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, SKID.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.STATIC_DRAW);
+    SKID.lo = SK_CAP; SKID.hi = -1;
+  } catch (e) { SKID.fail = true; console.warn('Skid marks: painted in 2D,', e.message || e); }
+  return !SKID.fail;
+}
+// Into the cleared WebGL picture of the world's first slice, over the ground picture and its paint and under the sun's
+// shadows and everything that stands on the ground. The ground's depth is still there, so hills hide them (glsRender)
+function skidOverlay() {
+  SKID.pend = false;
+  const gl = SKID.gl, L = SKID.loc, B = SK_ST * 4;
+  gl.useProgram(SKID.prog);
+  gl.bindBuffer(gl.ARRAY_BUFFER, SKID.vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, SKID.ib);
+  if (SKID.hi >= SKID.lo) {   // (what is new since the last frame)
+    gl.bufferSubData(gl.ARRAY_BUFFER, SKID.lo * 4 * B, SKID.f.subarray(SKID.lo * 4 * SK_ST, (SKID.hi + 1) * 4 * SK_ST));
+    SKID.lo = SK_CAP; SKID.hi = -1;
+  }
+  gl.uniform3f(L.uCam, CAMX, CAMY, CAMZ); gl.uniform2f(L.uCS, Math.cos(CAMYAW), Math.sin(CAMYAW)); gl.uniform1f(L.uF, F);
+  gl.uniform2f(L.uCtr, VW / 2, HOR); gl.uniform2f(L.uSize, VW, VH); gl.uniform2f(L.uRoll, Math.cos(VIEW_ROLL), Math.sin(VIEW_ROLL));
+  gl.uniform3f(L.uRing, (SKID.n - 1) % SK_CAP, SK_CAP, SK_SHOWN());
+  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  for (let i = 0; i < 3; i++) gl.enableVertexAttribArray(i);
+  gl.vertexAttribPointer(0, 3, gl.FLOAT, false, B, 0); gl.vertexAttribPointer(1, 4, gl.UNSIGNED_BYTE, true, B, 12); gl.vertexAttribPointer(2, 2, gl.FLOAT, false, B, 16);
+  gl.drawElements(gl.TRIANGLES, Math.min(SKID.n, SK_CAP) * 6, gl.UNSIGNED_SHORT, 0);
+  gl.depthMask(true);
+  gl.useProgram(GLS.prog);
+}
+// Classic: painted in 2D. Each tire's strip is followed back from its newest piece and filled in stretches of about the
+// same strength, each one shape so no seams show. Only what is near, and a stretch behind a hill is left out (asked again
+// every sixth frame)
+const SK_SEEN = new Uint8Array(SK_CAP);
+function skidPaint() {
+  const f = SKID.f, b = SKID.u8, n = SKID.n, shown = Math.min(n, SK_LOW), oldest = n - shown, far = LOWG() ? 60 : 90, cc = Math.cos(CAMYAW), cs = Math.sin(CAMYAW);
+  SK_SEEN.fill(0); SKID.tick++;
+  if (SKID.hid.size > 3000) SKID.hid.clear();
+  const at = o => { const dx = f[o] - CAMX, dy = f[o + 1] - CAMY, w = dx * cc + dy * cs; return w < 0.9 ? null : [VW / 2 + (dy * cc - dx * cs) * F / w, HOR + (CAMZ - f[o + 2]) * F / w]; };
+  const near = i => { const o = i * 4 * SK_ST, dx = f[o] - CAMX, dy = f[o + 1] - CAMY, w = dx * cc + dy * cs; return w > -2 && Math.abs(dy * cc - dx * cs) < w * VW / F * 0.6 + 6 && dx * dx + dy * dy < far * far; };
+  const hid = (i, id) => {
+    let h = SKID.hid.get(id);
+    if (!h) SKID.hid.set(id, h = {t: -99, v: false});
+    if (SKID.tick - h.t > 5) { const o = i * 4 * SK_ST; h.t = SKID.tick + (id & 1); h.v = Math.hypot(f[o] - CAMX, f[o + 1] - CAMY) > 15 && hiddenByTerrain(f[o], f[o + 1]); }
+    return h.v;
+  };
+  for (let top = n - 1; top >= oldest; top--) {
+    if (SK_SEEN[top % SK_CAP]) continue;
+    let A = [], B = [], lv = 0, col = 0;
+    const flush = () => { if (A.length > 1) fillStrip(A, B, `rgba(${b[col]},${b[col + 1]},${b[col + 2]},${(lv / 12).toFixed(3)})`); A = []; B = []; };
+    for (let id = top; id >= oldest && id >= 0; id = SKID.prev[id % SK_CAP]) {
+      const i = id % SK_CAP; SK_SEEN[i] = 1;
+      const o = i * 4 * SK_ST, q = (o + 3) * 4, old = clamp((SK_LOW - (n - 1 - id)) / (SK_LOW * 0.33), 0, 1);
+      const l = Math.round((b[q + 3] + b[q + 2 * SK_ST * 4 + 3]) / 510 * old * 12);
+      if (!l || !near(i) || hid(i, id & ~7)) { flush(); continue; }
+      const e0 = at(o + 2 * SK_ST), e1 = at(o + 3 * SK_ST), s0 = at(o), s1 = at(o + SK_ST);
+      if (!e0 || !e1 || !s0 || !s1) { flush(); continue; }
+      if (A.length && (l !== lv || A.length > 24)) flush();
+      if (!A.length) { lv = l; col = q; A.push(e0); B.push(e1); }
+      A.push(s0); B.push(s1);
+    }
+    flush();
+  }
 }
 /* ---------- Open world life: traffic on the county roads and the Beltway ---------- */
 // Everyday cars drive the open world's connecting roads (WORLD.links) and the Beltway, both ways, keeping right. They
@@ -50327,13 +50660,20 @@ function homeRender() {
   $('hmGo').textContent = on ? 'Continue story' : 'Start the story';
   const n = loadProgress();
   $('hmSchool').textContent = n >= LESSONS.length ? 'Every lesson passed' : n ? `${n} of ${LESSONS.length} lessons passed` : 'Learn to drive stick';
-  let opt = null; try { opt = cosmBuild(r.body, car.parts || {}); } catch (e) {}
-  SHOW.car = {b: r.body, paint: mixHex(paintOf(car), '#6b4226', (car.rust || 0) / 100 * 0.6), opt, E: gwExtent((opt && opt.topId) || r.body)};
+  const opt = carLook(r.body, car.parts || {});
+  SHOW.car = {b: r.body, paint: mixHex(paintOf(car), '#6b4226', (car.rust || 0) / 100 * 0.6), opt, own: car, E: homeExtent(r.body, opt)};
   // the garage's cars: this one in the middle and two more of yours behind it (built again only if they change)
   const rest = on && Array.isArray(D.cars) ? D.cars.filter(c => c !== car && rosterOf(c) && CARS[rosterOf(c).body]).slice(0, 2) : [], sign = JSON.stringify([car, rest, SETTINGS.models]);
-  if (sign !== HOME.sign) { HOME.sign = sign; HOME.cars = [car, ...rest]; homeRoomFree(); }
+  if (sign !== HOME.sign) { HOME.sign = sign; HOME.cars = [car, ...rest]; HOME.at = HOME.t = 0; homeRoomFree(); }   // (from the first scene: the road shows the car as it is now at once, while the garage is made)
   if (!HOME.paths) homeArt();
   homeSize();
+}
+// A car's extent for the camera, with what is bolted on (a roof tent, a tall lift)
+function homeExtent(b, X) {
+  const E = gwExtent((X && X.topId) || b), dz = (X && X.rideDz) || 0;
+  E[4] += dz;
+  for (const p of (X && X.cosmParts) || []) { E[0] = Math.min(E[0], p[1]); E[1] = Math.max(E[1], p[2]); E[4] = Math.max(E[4], p[6] + dz); }
+  return E;
 }
 // The pictures that never change: Multiplayer's two cars, and the county's roads as paths
 function homeArt() {
@@ -50434,7 +50774,7 @@ function homeRoom() {
   for (const y of [4.6, 7, 9.4]) for (const x of [5.6, 10.4]) { gwBox(m, x - 1.3, x + 1.3, y - 0.09, y + 0.09, 3.7, 3.78, '#2b2b2b', 9); gwBox(m, x - 1.25, x + 1.25, y - 0.05, y + 0.05, 3.66, 3.7, '#fff3dc', 6); lights.push([x, y, 3.5, y === 7 ? 1.05 : 0.6, [1, 0.94, 0.82]]); }
   for (const [x, y] of [[13, 12], [3.4, 12], [13, 2.4], [3.4, 2.4]]) lights.push([x, y, 1.9, 1.15, [1, 0.9, 0.76]]);   // (soft light on the car's sides)
   const cars = slots.map(gwCarEntry).filter(Boolean);
-  for (const e of cars) { const [x0, x1, y0, y1] = e.bx, c = gwMesh(); gwBlob(s, x0 + 0.25, x1 - 0.25, y0 + 0.15, y1 - 0.15, 0.45, 0.55); gwCarBoxes(c, e, true); e.boxGpu = gwUpload(c); }
+  for (const e of cars) { const [x0, x1, y0, y1] = e.bx, c = gwMesh(); gwBlob(s, x0 + 0.25, x1 - 0.25, y0 + 0.15, y1 - 0.15, 0.45, 0.55); gwCarBoxes(c, e); e.boxGpu = gwUpload(c); }
   HOME.room = {gl: GLT.gl, L, W, lights, cars, room: gwUpload(m), shade: gwUpload(s), real: SETTINGS.models === 'real' && smInit()};
   return true;
 }
@@ -50446,7 +50786,7 @@ function homeRoomSmooth() {
 // The camera swings slowly about the bearing th, far enough off to show the whole car, or with a wider view where the walls stop it
 function homeRoomDraw(th, dt) {
   HOME.turn += dt;
-  const q = HOME.room, E = q.cars[0].E, w = Math.min(VW, VH / SHOW.ar), h = w * SHOW.ar, F0 = VH * 0.9, a = th + 0.35 * Math.sin(HOME.turn / 7);
+  const q = HOME.room, E = SHOW.car.E, w = Math.min(VW, VH / SHOW.ar), h = w * SHOW.ar, F0 = VH * 0.9, a = th + 0.35 * Math.sin(HOME.turn / 7);
   const far = Math.max(F0 * ((E[1] - E[0]) * 0.8 + 1.2) / (0.8 * w), F0 * E[4] / (0.58 * SHOW.free * h), 3), D = Math.min(far, 5.8), f = F0 * D / far, z = 1.5;
   gwDraw({x: 8 + Math.cos(a) * D, y: 7 + Math.sin(a) * D, z, c: -Math.cos(a), s: -Math.sin(a), F: f, cx: VW / 2, cy: VH / 2 - h * (0.5 - 0.55 * SHOW.free) + f * (E[4] / 2 - z) / D, w: VW, h: VH}, q);
 }
@@ -50760,7 +51100,7 @@ function startEvent(i) {
   S.rain = ev.rain || 0;   // a wet race: less grip for everyone (see tireGrip), spray and rain on screen
   camS = null; THR_HOLD = null; CLU_HOLD = null; DUST.length = 0; EXHAUST.length = 0;
   $('log').innerHTML = '';
-  const strip = ev.map === 'strip', L = ROUTE_LEN, ais = ev.series.solo || ev.drift ? [] : makeField(ev, CAREER_CAR || {body: TT_USED.id});
+  const strip = ev.map === 'strip', L = ROUTE_LEN, ais = ev.series.solo || ev.drift || ev.stage ? [] : makeField(ev, CAREER_CAR || {body: TT_USED.id});
   RX = {ev, kind: strip ? 'strip' : 'circuit', L, laps: ev.laps || 1, target: strip ? (ev.dist || QUARTER) : L * ev.laps, t: 0, armed: false, jump: 0,
         ais, kappa: strip ? null : buildKappa(), cps: strip ? null : [0.25, 0.5, 0.75].map(f => L * f), cpNext: 0, lap: -1, lastU: 0, prog: 0, lat: 0, done: null, uiAt: -1};
   // The grid: the AI cars in front, two by two, and you at the back; on the strip, side by side
@@ -50777,6 +51117,7 @@ function startEvent(i) {
     RX.cps = [0.25, 0.5, 0.75].map(f => RX.u0 + f * RX.target);
     const sp = roadside(13, 1.6);
     RX.grid = {x: sp.x, y: sp.y, h: Math.atan2(sp.dy, sp.dx)};
+    if (ev.stage) s3StageField(ev);   // (a rally stage: the others' times, 409-old-notch.js)
   }
   if (ev.mp) {   // an online race: the grid in the host's order, two by two
     const k = Math.max(0, MP_RACE.grid.findIndex(g => g.id === MP_RACE.me)), sp = roadside(L - 9 - 7 * k, k % 2 ? 2.2 : -2.2);
@@ -50836,6 +51177,7 @@ function renderEventHud() {
     ].join('');
     return;
   }
+  if (RX.stage) { $('checkList').innerHTML = s3StageHud(); return; }
   if (RX.ev.eco) {
     const L = RX.fuel0 === undefined ? 0 : S.fuelUsed - RX.fuel0, mi = Math.max(0, RX.prog) / 1609.34, mpg = ecoMpg(mi, L), lim = ecoLimit(RX.ev), left = lim - RX.t;
     $('checkList').innerHTML = [
@@ -50870,7 +51212,7 @@ function eventTick(dt) {
     RX.lat = (S.x - p.x) * -p.dy + (S.y - p.y) * p.dx;
     if (RX.cpNext < 3 && Math.abs(u - RX.cps[RX.cpNext]) < 12 && Math.abs(RX.lat) < CFG.RW + 3) {
       RX.cpNext++; sfx('clunk');
-      log(RX.cpNext < 3 ? `Checkpoint ${RX.cpNext} of 3.` : 'Checkpoint 3 of 3. Bring it home.', 'ok');
+      if (RX.stage) s3StageSplit(RX.cpNext - 1); else log(RX.cpNext < 3 ? `Checkpoint ${RX.cpNext} of 3.` : 'Checkpoint 3 of 3. Bring it home.', 'ok');
     }
     RX.prog = Math.max(0, (RX.cpNext < 3 ? Math.min(u, RX.cps[RX.cpNext] + 12) : u) - RX.u0);
     if (RX.prog >= RX.target && RX.done === null && RX.lapTimes && !RX.lapTimes.length) RX.lapTimes.push(RX.t);
@@ -53130,11 +53472,17 @@ function gwExtent(b) {
   if (sh.axles && sh.axles.length) { const r = C.r || 0.3; u0 = Math.min(u0, Math.min(...sh.axles) - r); u1 = Math.max(u1, Math.max(...sh.axles) + r); }
   return [u0, u1, Math.min(v0, -(sh.track || 0.7) - (sh.tw || 0.1)), Math.max(v1, (sh.track || 0.7) + (sh.tw || 0.1)), z1];
 }
+// A car's added parts as the drawing code takes them: its cosmetics, or a three-wheeler's wheelie bar (as applyMods, 410)
+function carLook(b, m) {
+  let X = null; try { X = cosmBuild(b, m); } catch (e) {}
+  const n = !X && isAtc(b) ? tierOf(m.wheelie) : 0, t = n && ATC_PARTS.wheelie.tiers[n];
+  return t && t.parts ? {cosmParts: t.parts, cosmKey: 'whbar' + n} : X;
+}
 // Everything one parked car needs: its id as drawn (a changed top is its own copy), paint (rusted), frame and extent
 function gwCarEntry(s) {
   const car = s.car, b = rosterOf(car).body, C = CARS[b];
   if (!C) return null;
-  const X = C.shape ? cosmBuild(b, car.parts || {}) : null, id = (X && X.topId) || b;
+  const X = carLook(b, car.parts || {}), id = (X && X.topId) || b;
   const paint = mixHex(paintOf(car), '#6b4226', (car.rust || 0) / 100 * 0.6);
   const E = gwExtent(id), fx = Math.cos(s.h), fy = Math.sin(s.h), uc = (E[0] + E[1]) / 2;
   const ox = s.x - fx * uc, oy = s.y - fy * uc;   // (the car's origin, so the middle of its length sits in the bay)
@@ -53143,36 +53491,59 @@ function gwCarEntry(s) {
   const bx = [Math.min(...cx.map(p => p[0])), Math.max(...cx.map(p => p[0])), Math.min(...cx.map(p => p[1])), Math.max(...cx.map(p => p[1]))];
   return {car, b, id, X, paint, ox, oy, fx, fy, E, bx, lift: !!s.lift, row: s.row, smooth: null, boxGpu: null, tried: false};
 }
+// A box of a parked car that a dent reaches, its faces in pushed-in tiles (dentQuad, 143) lit as the flat face would be
+function gwDentBox(M, e, D, dz, u0, u1, v0, v1, z0, z1, [side, top, end]) {
+  const W = (u, v, z) => [e.ox + e.fx * u - e.fy * v, e.oy + e.fy * u + e.fx * v, z];
+  const face = (n, col, ...q) => dentQuad(D, dz, col, ...q, (a, b, c, d, f, g, h, i, j, k, l, m) => gwQuad(M, W(a, b, c), W(d, f, g), W(h, i, j), W(k, l, m), n, [DQ_R / 255, DQ_G / 255, DQ_B / 255], 9));
+  const f = [e.fx, e.fy, 0], r = [-e.fy, e.fx, 0], neg = n => n.map(x => -x);
+  face(f, end || side, u1, v0, z0, u1, v1, z0, u1, v1, z1, u1, v0, z1); face(neg(f), end || side, u0, v0, z0, u0, v1, z0, u0, v1, z1, u0, v0, z1);
+  face(r, side, u0, v1, z0, u1, v1, z0, u1, v1, z1, u0, v1, z1); face(neg(r), side, u0, v0, z0, u1, v0, z0, u1, v0, z1, u0, v0, z1);
+  face([0, 0, 1], top, u0, v0, z1, u1, v0, z1, u1, v1, z1, u0, v1, z1);
+}
 // A car's box model as a mesh in the world (the fallback, and the Retro look)
-// (rims: a spoked rim in a black tire, for the home menu's close view, instead of one plain disc)
-function gwCarBoxes(M, e, rims = false) {
+// with its dents and wear, and its own rims in black tires
+function gwCarBoxes(M, e) {
   const C = CARS[e.id], sh = C.shape || C.sideShape;
   if (!sh || !sh.parts) return;
   const look = shapeLook(C, e.paint, e.X && e.X.glass, false, false), dz = (e.X && e.X.rideDz) || 0;
-  const parts = (e.X && e.X.cosmParts ? sh.parts.concat(e.X.cosmParts) : sh.parts).filter(p => !riderPart(p, sh));   // (parked: nobody aboard)
+  const parts = e.X && e.X.cosmParts ? sh.parts.concat(e.X.cosmParts) : sh.parts;
+  const D = dentState(e.car.dents, e.id), plan = C.shape && !sh.anim && wearBody(e.car) < 85 ? damagePlan(C, wearSeed(e.car), wearBody(e.car), e.paint) : null;
+  DENT_CELL = 0.16;   // (set, the tiles no dent touches are drawn as one, 143: a bent car costs little)
   const W = (u, v) => [e.ox + e.fx * u - e.fy * v, e.oy + e.fy * u + e.fx * v];
   const along = Math.abs(e.fx) > 0.5;   // (the car lies along x: its front and back faces are the x faces)
-  for (const p of parts) {
-    const cols = look[p[0]] || look.p, a = W(p[1], p[3]), c = W(p[2], p[4]);
+  const put = (u0, u1, v0, v1, z0, z1, cols) => {
+    if (D && dentReaches(D, u0, u1, v0, v1, z0, z1)) return gwDentBox(M, e, D, dz, u0, u1, v0, v1, z0 + dz, z1 + dz, cols);
+    const a = W(u0, v0), c = W(u1, v1);
     const sideC = cols[0], topC = cols[1], endC = cols[2] || cols[0];
     const F = {top: topC, side: sideC};
     // the u faces (front and back) get the end color
     if (along) { F.xp = F.xn = endC; } else { F.yp = F.yn = endC; }
-    gwBox(M, Math.min(a[0], c[0]), Math.max(a[0], c[0]), Math.min(a[1], c[1]), Math.max(a[1], c[1]), p[5] + dz, p[6] + dz, F, 9);
-  }
+    gwBox(M, Math.min(a[0], c[0]), Math.max(a[0], c[0]), Math.min(a[1], c[1]), Math.max(a[1], c[1]), z0 + dz, z1 + dz, F, 9);
+  };
+  parts.forEach((p, i) => {
+    if (riderPart(p, sh)) return;   // (parked: nobody aboard)
+    const m = plan && plan.mods.get(i), q = (m && m.box) || p; let cols = look[p[0]] || look.p;
+    if ((plan && m === null) || (D && D.mods.get(i) === null)) return;   // (knocked or fallen off)
+    if ((m && m.broken) || (D && D.mods.has(i))) cols = [cols[0], cols[1], '#3a3630'];   // (a smashed lamp)
+    put(q[1], q[2], q[3], q[4], q[5], q[6], cols);
+  });
+  if (plan) for (const q of plan.patches) put(q.u0, q.u1, q.v0, q.v1, q.z0, q.z1, q.look);
+  DENT_CELL = 0;
   if (sh.noWheels) return;
-  const r = (e.X && e.X.wheelStyle && e.X.wheelStyle.r) || C.r || 0.3, tw = sh.tw || 0.1, tr = sh.track || 0.7, hub = sh.hub || '#8f9194';
+  const ws = (e.X && e.X.wheelStyle) || {}, r = ws.r || C.r || 0.3, tw = ws.w || sh.tw || 0.1, tr = (sh.track || 0.7) + (ws.track || 0), hub = ws.hub || sh.hub || '#8f9194';
+  const face = ws.face || 0.68, ns = ws.spokes || 5, sw = 5 / ns;
   const axles = sh.axles || [];
   axles.forEach((u, i) => {
     const one = sh.bike || (sh.trike && i === axles.length - 1 && u === Math.max(...axles));
-    for (const v of one ? [0] : [-tr, tr]) {
+    const two = sh.duals && (u !== Math.max(...axles) || sh.allDuals) ? tw + 0.015 : 0;   // (dual tires)
+    for (const v of one ? [0] : two ? [-tr - two, -tr + two, tr - two, tr + two] : [-tr, tr]) {
       const w = W(u, v), ax = along ? 'y' : 'x', c0 = (along ? w[1] : w[0]) - tw, c1 = (along ? w[1] : w[0]) + tw;
       const rr = one && sh.rF && u > 0 ? sh.rF : r;
-      gwCyl(M, ax, w[0], w[1], rr, rr, c0, c1, '#1c1b1a', rims ? '#1c1b1a' : hub, 11, rims ? 22 : 14);
-      if (rims) for (const [a, d] of [[c0 - 0.004, -1], [c1 + 0.004, 1]]) {
+      gwCyl(M, ax, w[0], w[1], rr, rr, c0, c1, '#1c1b1a', '#1c1b1a', 11, 22);
+      for (const [a, d] of [[c0 - 0.004, -1], [c1 + 0.004, 1]]) {
         const n = along ? [0, d, 0] : [d, 0, 0], P = (q, t, o = 0) => along ? [w[0] + Math.cos(t) * q * rr, a + d * o, rr + Math.sin(t) * q * rr] : [a + d * o, w[1] + Math.cos(t) * q * rr, rr + Math.sin(t) * q * rr];
-        for (let j = 0; j < 20; j++) gwTri(M, P(0, 0), P(0.68, j * Math.PI / 10), P(0.68, (j + 1) * Math.PI / 10), n, gwRgb(hub), 9);
-        for (let j = 0; j < 5; j++) { const t = 0.3 + j * Math.PI * 0.4; gwQuad(M, P(0.2, t - 0.35, 0.003), P(0.58, t - 0.42, 0.003), P(0.58, t + 0.42, 0.003), P(0.2, t + 0.35, 0.003), n, gwRgb('#2b2a28'), 9); }
+        for (let j = 0; j < 20; j++) gwTri(M, P(0, 0), P(face, j * Math.PI / 10), P(face, (j + 1) * Math.PI / 10), n, gwRgb(hub), 9);
+        for (let j = 0; j < ns; j++) { const t = 0.3 + j * Math.PI * 2 / ns, f = face - 0.1; gwQuad(M, P(0.2, t - 0.35 * sw, 0.003), P(f, t - 0.42 * sw, 0.003), P(f, t + 0.42 * sw, 0.003), P(0.2, t + 0.35 * sw, 0.003), n, gwRgb('#2b2a28'), 9); }
       }
     }
   });
@@ -56281,6 +56652,49 @@ s3MeetYard('mtow', 'Lomax Towing', ['plot', 'airfield'], 0.66, 1, [[-15, -4, 3, 
     mail(box, P, '#e0a43a');
   };
 }
+/* ---------- The Old Notch Stage: a story race run like a rally stage ---------- */
+// Old Notch Road is one narrow lane each way from one end to the other: nowhere to line up a grid, and nowhere to pass.
+// So the cars leave one at a time and the clock decides (a race with `stage: true`, 409-season.js). The others are never
+// on the road with you. Their times are worked out when you line up, from the same numbers the AI drivers race by (their
+// car's power and grip, the bends, the hills), with a split at each of the three checkpoints: RX.stage.
+function s3StageField(ev) {
+  const du = 2, u0 = 13, K = buildKappa(), n = Math.floor((RX.uEnd - u0) / du), grade = new Float32Array(n + 1);   // (u0: where you start from, just behind the line)
+  let was = null;
+  for (let i = 0; i <= n; i++) { const p = pointAt(u0 + i * du), z = elev(p.x, p.y); grade[i] = was === null ? 0 : (z - was) / du; was = z; }
+  RX.stage = makeField(ev, CAREER_CAR).map(ai => {
+    // How fast each spot can be taken: the bend itself, then the braking for what comes after it
+    const lim = new Float32Array(n + 1);
+    for (let i = n; i >= 0; i--) { const k = K[Math.floor((u0 + i * du) / 2)] || 0, vc = Math.min(ai.vTop || 99, k > 1e-4 ? Math.sqrt(ai.latG / k) : 99); lim[i] = i === n ? vc : Math.min(vc, Math.sqrt(lim[i + 1] ** 2 + 2 * ai.brk * du)); }
+    let v = 0, t = ai.react; const cps = [];
+    for (let i = 0; i < n; i++) {
+      const a = Math.min(ai.P / (ai.kg * Math.max(v, 3)), ai.trac) - (0.15 + 0.00035 * ai.drag * v * v) - 9.81 * grade[i + 1];
+      const next = Math.min(lim[i + 1], Math.sqrt(Math.max(4, v * v + 2 * a * du)));
+      t += du / Math.max(1, (v + next) / 2); v = next;
+      if (cps.length < 3 && u0 + (i + 1) * du >= RX.cps[cps.length]) cps.push(t);
+    }
+    return Object.assign(ai, {fin: t, cps});
+  }).sort((a, b) => a.fin - b.fin);
+}
+const s3StageClock = t => fmtClock(t) + '.' + Math.floor(t * 10 % 10);
+function s3StageBriefing(ev) {
+  const talk = RX.stage.filter(a => a.cast).map(a => `<p style="margin:4px 0"><b>${a.name}</b>: <i>"${s3Pick(S3_CAST[a.cast].pre)}"</i></p>`).join('');
+  return `${fuelWarn(RX.target)}<p>${s3VenueName(ev.venue)}, ${UNITS === 'kmh' ? (RX.target / 1000).toFixed(1) + ' km' : (RX.target / 1609.34).toFixed(1) + ' miles'}, start to finish. The road is closed to traffic. The others have been and gone, and you're last away.</p>
+    ${talk}<p><b>Times to beat:</b> ${RX.stage.map(a => `${a.name} (${a.r.year} ${a.r.name}) ${s3StageClock(a.fin)}`).join(', ')}.</p>
+    <p>${s3PrizeText(ev)}. Each checkpoint tells you how you stand.</p>
+    <p class="keys">The engine's running: clutch in, first gear, and go on green. Moving early costs 3 seconds. Esc or Backspace pauses.</p>`;
+}
+// Through checkpoint k (0 to 2): how you stand against everyone's time there
+function s3StageStand(k) { const me = RX.t + RX.jump, T = RX.stage.map(a => a.cps[k]).sort((a, b) => a - b); return {pos: T.filter(t => t < me).length + 1, gap: me - T[0]}; }
+function s3StageSplit(k) {
+  const q = RX.split = s3StageStand(k), g = Math.abs(q.gap).toFixed(1);
+  log(`Checkpoint ${k + 1} of 3: ${ordinal(q.pos)}, ${q.gap > 0 ? g + ' s off the best' : g + ' s up on the best'}.`, q.pos <= 3 ? 'ok' : 'warn');
+}
+function s3StageHud() {
+  const q = RX.split, best = RX.stage[0];
+  return [`<li class="now"><span class="m">▸</span><span>Time <b>${RX.t > 0 ? s3StageClock(RX.t) : '0:00.0'}</b>${RX.jump ? ' (+3 s)' : ''}</span></li>`,
+    `<li><span class="m">·</span><span>${q ? `At checkpoint ${RX.cpNext}: <b>${ordinal(q.pos)} of ${RX.stage.length + 1}</b>, ${q.gap > 0 ? '+' : '−'}${Math.abs(q.gap).toFixed(1)} s` : 'Checkpoint 0 / 3'}</span></li>`,
+    `<li><span class="m">·</span><span>To beat: ${best.name}, ${s3StageClock(best.fin)}</span></li>`].join('');
+}
 /* ---------- Gino's Pizza in the story (2026-12-20) ---------- */
 // The career's delivery jobs, done in the open world. Gino has two shops in the story's county: one on Elm St in Maple
 // Grove (the three Maple Grove jobs) and one on Main St downtown (the three downtown jobs, open once you have a medal on
@@ -56582,10 +56996,10 @@ const s3Who = (key, body, paint, skill = 0) => ({key, body, name: S3_CAST[key].n
 // ---- The ladder
 const S3_CHAPTERS = [
   {title: 'Three Wheels', trophy: 's3t3', name: 'Three-Wheeler Cup', cls: 'trike', text: "Bill's old ATC and the Fairground's dirt course."},
-  {title: 'Four Wheels', trophy: 'rk3', name: 'Rookie Cup', cls: 'rookie', text: 'Buy a car making 150 hp or less, learn to work on it, and win at the Motorsport Park.'},
+  {title: 'Four Wheels', trophy: 'rk3', name: 'Rookie Cup', cls: 'rookie', text: 'Buy a car making 150 hp or less, learn to work on it, and win at Loon Lake Raceway.'},
   {title: 'Loose Ground', trophy: 'ds3', name: 'Fall Colors Rally', cls: 'dirt', text: 'Gravel, hills and trees. Anything up to 300 hp; four driven wheels help.'},
   {title: 'The Hill', trophy: 'hl3', name: 'Cedar Hillclimb', cls: 'sport', text: 'The race Bill lost in 1978. Up to 400 hp.'},
-  {title: 'The County Cup', trophy: 'cup3', name: 'County Cup', cls: 'open', text: "Three rounds, points in each, and Bill's garage for the winner."}
+  {title: 'The County Cup', trophy: 'cup3', name: 'County Cup', cls: 'open', text: "Four rounds, points in each, and Bill's garage for the winner."}
 ];
 // need: the race that opens it (a podium there; needWin: a win). purse: the win; half for second, 30% for third.
 const S3_RACES = [
@@ -56594,19 +57008,21 @@ const S3_RACES = [
   {id: 's3t3', ch: 0, name: 'Three-Wheeler Cup', map: 'dirt', laps: 4, fee: 120, prize: 1200, cls: 'trike', pool: 'atc', skill: 0.77, need: 's3t2', cast: [s3Who('dex', 'atc110')], blurb: 'Four laps against the quickest locals. Win it and you have a trophy.'},
   {id: 'rk1', ch: 1, name: 'Club Sprint', map: 'short', laps: 3, fee: 60, prize: 600, cls: 'rookie', skill: 0.68, need: 's3t3', needWin: true, cast: [s3Who('june', 'miata90')], blurb: 'Three laps of the Motorsport Park in ordinary cars, driven like they were not.'},
   {id: 'rk2', ch: 1, name: 'Mall Lot Dash', map: 'plot', laps: 2, fee: 80, prize: 800, cls: 'rookie', skill: 0.65, need: 'rk1', cast: [s3Who('hank', 'caprice85'), s3Who('june', 'miata90')], blurb: 'Two laps between the painted lines of the mall parking lot. Leave the lines and it costs you time.'},
-  {id: 'rk3', ch: 1, name: 'Rookie Cup', map: 'short', laps: 5, fee: 150, prize: 2200, cls: 'rookie', skill: 0.77, need: 'rk2', cast: [s3Who('dex', 's13'), s3Who('june', 'miata90')], blurb: 'Five laps for the second trophy. Dex has something his dad took in on trade.'},
+  {id: 'rk3', ch: 1, name: 'Rookie Cup', map: 'lakeside', laps: 3, fee: 150, prize: 2200, cls: 'rookie', skill: 0.77, need: 'rk2', cast: [s3Who('dex', 's13'), s3Who('june', 'miata90')], blurb: 'Three laps of Loon Lake, short and twisty, for the second trophy. Mind the lake. Dex has something his dad took in on trade.'},
   {id: 'ds1', ch: 2, name: 'Fairground Feature', map: 'dirt', laps: 4, fee: 120, prize: 1000, cls: 'dirt', skill: 0.72, need: 'rk3', needWin: true, cast: [s3Who('rosa', 'alltrac91')], blurb: 'The Fairground again, with four wheels and a lot more of everything.'},
   {id: 'ds2', ch: 2, name: 'Foothill Rally', map: 'rally', laps: 2, fee: 150, prize: 1400, cls: 'dirt', skill: 0.76, need: 'ds1', cast: [s3Who('rosa', 'wrx99')], blurb: 'Two laps of narrow gravel over the western foothills.'},
   {id: 'ds3', ch: 2, name: 'Fall Colors Rally', map: 'forest', laps: 2, fee: 250, prize: 3000, cls: 'dirt', skill: 0.79, need: 'ds2', cast: [s3Who('rosa', 'wrx99'), s3Who('dex', 'wrx16')], blurb: 'Two laps of the forest stage, with the whole county lining the road. The third trophy.'},
   {id: 'hl1', ch: 3, name: 'Farm Road Classic', map: 'circuit', laps: 3, fee: 200, prize: 2000, cls: 'sport', skill: 0.76, need: 'ds3', needWin: true, cast: [s3Who('lyle', 'z3290')], blurb: 'Three laps of the country road circuit, between the fences.'},
   {id: 'hl2', ch: 3, name: 'Runway Rumble', map: 'airfield', laps: 3, fee: 250, prize: 2500, cls: 'sport', skill: 0.79, need: 'hl1', cast: [s3Who('lyle', 'z3290'), s3Who('hank', 'caprice94')], blurb: 'Three laps of the airfield, half of it flat out down a runway.'},
   {id: 'hl3', ch: 3, name: 'Cedar Hillclimb', map: 'pass', laps: 2, fee: 400, prize: 4500, cls: 'sport', skill: 0.82, need: 'hl2', cast: [s3Who('dex', 'vette5'), s3Who('lyle', 'z3290')], blurb: 'Two laps over the mountain. Bill came second here in 1978. The fourth trophy.'},
-  ...[['cup1', 'County Cup, round 1', 'oval', 6, 'Six laps of the Cedar Speedway, flat out on the banking.'], ['cup2', 'County Cup, round 2', 'circuit', 4, 'Four laps of the farm roads.'],
-    ['cup3', 'County Cup, round 3', 'pass', 3, 'Three laps over the mountain. The last race of the season.']].map(([id, name, map, laps, blurb], i) =>
+  ...[['cup1', 'County Cup, round 1', 'oval', 6, 'Six laps of the Cedar Speedway, flat out on the banking.'], ['cup2', 'County Cup, round 2', 'kestrel', 3, 'Three laps of Kestrel Ridge, up over the hill and down the back of it.'],
+    ['cupm', 'County Cup, round 3', 'mesa', 3, 'Three laps of Red Mesa, wide, fast and a long way from anywhere.'], ['cup3', 'County Cup, round 4', 'pass', 3, 'Three laps over the mountain. The last race of the season.']].map(([id, name, map, laps, blurb], i) =>
     ({id, ch: 4, name, map, laps, fee: 0, prize: 3000, cls: 'open', skill: 0.84, need: 'hl3', needWin: true, cup: i + 1, blurb,
       cast: [s3Who('dex', 'mustang24', null, 0.03), s3Who('rosa', 'grcorolla23'), s3Who('june', 'fd93'), s3Who('lyle', 'supra4'), s3Who('hank', 'g8gxp', '#1b2436')]})),
-  // on the side: the drags, as often as you like
+  // on the side: the drags, as often as you like; a run through the big city; and a rally stage on the road nobody can pass on
   {id: 'dr1', side: true, name: 'Friday Night Drags', map: 'strip', laps: 1, fee: 40, prize: 300, cls: 'open', skill: 0.8, pool: 'near', need: 's3t3', needWin: true, blurb: 'A quarter mile against somebody about as quick as you. They call it Friday Night whatever day it is.'},
+  {id: 'ng1', side: true, name: 'Midnight City Run', map: 'night', laps: 1, fee: 250, prize: 2600, cls: 'open', skill: 0.8, need: 'hl1', cast: [s3Who('dex', 'vette5'), s3Who('june', 'fd93')], blurb: 'One lap of the big city, with the traffic still in it. The buses do not know there is a race on.'},
+  {id: 'on1', side: true, stage: true, name: 'Old Notch Stage', map: 'notch', laps: 1, fee: 180, prize: 2200, cls: 'sport', skill: 0.78, need: 'ds3', cast: [s3Who('rosa', 'wrx99'), s3Who('lyle', 'z3290')], blurb: 'Five miles of back road through the fall woods, start to finish. It is too narrow to pass on, so the cars leave one at a time and the clock does the racing.'},
   // duels: one on one, their car against your stake
   {id: 'du_june', duel: 'june', name: 'June, one on one', map: 'short', laps: 3, fee: 500, cls: 'open', skill: 0.84, need: 'rk3', needWin: true, cast: [s3Who('june', 'miata90')], blurb: '"Three laps. If you win you can have the Miata, I\'ve been meaning to get something with a back seat."'},
   {id: 'du_hank', duel: 'hank', name: 'Hank at the strip', map: 'strip', laps: 1, fee: 700, cls: 'open', skill: 0.93, need: 'ds1', cast: [s3Who('hank', 'caprice94')], blurb: '"Quarter mile. My cruiser against whatever that is. Loser walks home."'},
@@ -56616,7 +57032,7 @@ const S3_RACES = [
 ].map(s3MakeRace);
 // (a function, so the two-wheel races can use it: 409-twowheels.js)
 function s3MakeRace(e) {
-  return Object.assign(e, {s3: true, cast: e.cast || [], venue: e.map.replace(/R$/, ''), series: {id: 'season', bikes: e.cls === 'trail' || e.cls === 'moto', name: e.duel ? 'Pink slips' : e.ladder || e.mx ? e.ladder || 'Two wheels' : e.side ? 'The drags' : S3_CHAPTERS[e.ch].title, rule: S3_CLASS[e.cls].rule, skill: e.skill,
+  return Object.assign(e, {s3: true, cast: e.cast || [], venue: e.map.replace(/R$/, ''), series: {id: 'season', bikes: e.cls === 'trail' || e.cls === 'moto', name: e.duel ? 'Pink slips' : e.ladder || e.mx ? e.ladder || 'Two wheels' : e.side ? e.map === 'strip' ? 'The drags' : 'On the side' : S3_CHAPTERS[e.ch].title, rule: S3_CLASS[e.cls].rule, skill: e.skill,
     pool: S3_POOL[e.pool || e.cls], cast: e.cast || [], field: e.duel ? 1 : 5, events: []}});
 }
 const s3RaceById = id => S3_RACES.find(e => e.id === id);
@@ -56647,10 +57063,13 @@ const s3DuelRow = e => ROSTER.find(r => r.body === e.cast[0].body);
 const S3_VENUES = {
   dirt: {name: 'the Fairground', col: '#c6262e'}, short: {name: 'the Motorsport Park', col: '#2a5aa8'}, plot: {name: 'the Mall parking lot', col: '#d8862a'},
   rally: {name: 'the Rally stage', col: '#7a4a2a'}, forest: {name: 'the Forest stage', col: '#b8561e'}, circuit: {name: 'the Country road circuit', col: '#2f7a3a'},
-  airfield: {name: 'the Airfield', col: '#3a4a5a'}, pass: {name: 'the Mountain pass', col: '#4a6aa0'}, oval: {name: 'the Cedar Speedway', col: '#1c1c20'}, strip: {name: 'the Drag strip', col: '#8a1f6a'}
+  airfield: {name: 'the Airfield', col: '#3a4a5a'}, pass: {name: 'the Mountain pass', col: '#4a6aa0'}, oval: {name: 'the Cedar Speedway', col: '#1c1c20'}, strip: {name: 'the Drag strip', col: '#8a1f6a'},
+  lakeside: {name: 'Loon Lake Raceway', col: '#1f6a7a', cars: true}, kestrel: {name: 'Kestrel Ridge Raceway', col: '#5a3a8a', cars: true, gap: 0.5}, mesa: {name: 'Red Mesa Raceway', col: '#b0402a', cars: true, gap: 0.5},
+  night: {name: 'Midnight City', col: '#3a2a6a', gap: 0.37}, notch: {name: 'Old Notch Road', col: '#a8641e', u: 730, side: -1, cars: true}
 };
 const s3VenueName = k => S3_VENUES[k].name.replace(/^the /, '');
-// A venue's sign-in: 25 m before the start line, the tent beside the track; spawn: where you come back out
+// A venue's sign-in: 25 m before the start line, the tent beside the track (gap: how far its front stands from the road's
+// edge, 2.5 m unless the venue says; where a wall runs close by it just fits in front); spawn: where you come back out
 function s3Venue(k) {
   if (!WORLD || !WORLD.regions || !S3_VENUES[k]) return null;
   const all = WORLD.venues || (WORLD.venues = {});
@@ -56658,10 +57077,11 @@ function s3Venue(k) {
   const R = WORLD.regions.find(q => q.kind === k);
   if (!R) return (all[k] = null);
   return (all[k] = withRegion(R, () => {
-    const strip = k === 'strip', side = S3_VENUES[k].side || 1, rw = CFG.RW;
+    const strip = k === 'strip', side = S3_VENUES[k].side || 1, rw = CFG.RW, at = S3_VENUES[k].u || ROUTE_LEN - 25;
     // (the strip is one straight along x with its start line at 0; everything else is a loop starting at its first point)
-    const a = strip ? {x: -16, y: 0, dx: 1, dy: 0} : roadside(ROUTE_LEN - 25, 0), b = strip ? {x: -34, y: 2.2, dx: 1, dy: 0} : roadside(ROUTE_LEN - 55, 1.6);
-    return {k, R, side, x: a.x + R.ox, y: a.y + R.oy, hx: a.dx, hy: a.dy, rw, col: S3_VENUES[k].col, gate: strip ? 16 : 25,
+    // (Old Notch Road runs from one end to the other along a hillside, so its tent is at the first level ground: u)
+    const a = strip ? {x: -16, y: 0, dx: 1, dy: 0} : roadside(at, 0), b = strip ? {x: -34, y: 2.2, dx: 1, dy: 0} : roadside(at - 30, 1.6);
+    return {k, R, side, gap: S3_VENUES[k].gap || 2.5, x: a.x + R.ox, y: a.y + R.oy, hx: a.dx, hy: a.dy, rw, col: S3_VENUES[k].col, gate: strip ? 16 : 25,
       cp: {x: a.x + R.ox, y: a.y + R.oy, hx: a.dx, hy: a.dy}, spawn: {x: b.x + R.ox, y: b.y + R.oy, h: Math.atan2(b.dy, b.dx)}};
   }));
 }
@@ -56671,19 +57091,19 @@ function s3AtVenue() {
   for (const k in S3_VENUES) { const F = s3Venue(k); if (F && Math.abs(S.x - F.x) < 12 && Math.abs(S.y - F.y) < 12 && Math.hypot(S.x - F.x, S.y - F.y) < 9 + F.rw * 0.4) return F; }
   return null;
 }
-// Kept clear of trees: the tent's ground and the way to it
+// Kept clear of trees and rocks: the tent's ground and the way to it, and where the rivals park (cars)
 function s3VenueNear(x, y, m) {
   for (const k in S3_VENUES) {
     const F = s3Venue(k); if (!F) continue;
     const dx = x - F.x, dy = y - F.y; if (dx * dx + dy * dy > 1600) continue;
     const u = dx * F.hx + dy * F.hy, v = (-dx * F.hy + dy * F.hx) * F.side;
-    if (Math.abs(u) < 5 + m && v > -m && v < F.rw + 8 + m) return true;
+    if (u < 5 + m && u > -(S3_VENUES[k].cars ? 16 : 5) - m && v > -m && v < F.rw + 8 + m) return true;
   }
   return false;
 }
 // The tent: a canopy on four poles with the venue's color on its valance, a table and a board, and flags at the start line
 function s3DrawVenue(F) {
-  const cp = F.cp, sd = F.side, v = F.rw + 2.5, L = tint(F.col, 0.25);
+  const cp = F.cp, sd = F.side, v = F.rw + F.gap, L = tint(F.col, 0.25);
   const box = (u0, u1, v0, v1, z0, z1, side, top) => sd > 0 ? drawBox(cp, u0, u1, v0, v1, z0, z1, side, top || side, side) : drawBox(cp, u0, u1, -v1, -v0, z0, z1, side, top || side, side);
   for (const [u, w] of [[-2, v], [2, v], [-2, v + 3.5], [2, v + 3.5]]) box(u - 0.04, u + 0.04, w - 0.04, w + 0.04, 0, 2.4, '#c9ccd0');
   box(-2.2, 2.2, v - 0.2, v + 3.7, 2.4, 2.55, '#f2f2ee', '#f6f6f2');
@@ -56712,14 +57132,14 @@ function s3VenuePeople(F) {
   const G = s3Goal(), m = [s3MxNext(), s3TrNext()].find(q => q && q.venue === F.k), e = G && G.race && G.race.venue === F.k ? G.race : m || null, key = e ? e.id : '-';
   if (F.key === key) return F.people;
   F.key = key; F.people = []; F.cars = [];
-  const at = (u, v) => [F.x + F.hx * u - F.hy * v * F.side, F.y + F.hy * u + F.hx * v * F.side], v0 = F.rw + 2.5, base = Math.atan2(F.hy, F.hx);
+  const at = (u, v) => [F.x + F.hx * u - F.hy * v * F.side, F.y + F.hy * u + F.hx * v * F.side], v0 = F.rw + F.gap, base = Math.atan2(F.hy, F.hx);
   const add = (u, v, turn, o) => { const [x, y] = at(u, v); F.people.push(Object.assign({x, y, h: base + turn * F.side, ph: 0, stop: 1, tall: 1.75, cheer: 0, shirt: '#c6262e', pants: '#2a3550', skin: '#d9a88a', hair: '#5a4030', hat: null}, o)); };
   if (F.k !== 'dirt') add(0, v0 + 2.4, -Math.PI / 2, {shirt: F.col, hat: '#e8c21e'});   // (the Fairground's crowd has its own official)
   const looks = {dex: {shirt: '#1a1a1c', hair: '#efe0a0'}, june: {shirt: '#2f6b4a', hair: '#1c1a1a', tall: 1.62}, hank: {shirt: '#8a7a56', hat: '#5a4a30', tall: 1.85}, rosa: {shirt: '#1f4fa3', hat: '#d8b62a', skin: '#b98560', tall: 1.66}, lyle: {shirt: '#7a2a30', hair: '#dcd8d0', tall: 1.8}};
   // (their cars behind the tent, off the track; not at the strip or the speedway, where there is no room)
   if (e) e.cast.slice(0, 2).forEach((w, i) => {
     if (!isBike(w.body)) add(-6.5 - i * 6, v0 + 0.6, -Math.PI / 2 + 0.3 * (i ? 1 : -1), looks[w.key] || S3_CAST[w.key].look);
-    if (isBike(w.body) || S3_VENUES[F.k].cars || ['short', 'plot', 'dirt', 'airfield', 'circuit'].includes(F.k)) { const [x, y] = at(-7.5 - i * 6, v0 + (isBike(w.body) ? 0.8 : 3.6)); F.cars.push({x, y, h: base, body: w.body, paint: w.paint}); }
+    if (isBike(w.body) || S3_VENUES[F.k].cars || ['short', 'plot', 'dirt', 'airfield', 'circuit'].includes(F.k)) { const [x, y] = at(-7.5 - i * 6, isBike(w.body) ? v0 + 0.8 : F.rw + 6.1); F.cars.push({x, y, h: base, body: w.body, paint: w.paint}); }
   });
   return F.people;
 }
@@ -56792,7 +57212,7 @@ function s3PrizeText(e) {
   return e.map === 'strip' || e.drift ? `${fmt$(p)} for the win` : `Prize ${fmt$(p)} / ${fmt$(Math.round(p * 0.5))} / ${fmt$(Math.round(p * 0.3))}${s3Repeat(e) && !e.side ? ' (half: you have won it before)' : ''}`;
 }
 const s3DuelCash = e => Math.round(s3DuelRow(e).price * 0.7 / 100) * 100;
-const s3LapText = e => e.drift ? 'a run each way' : e.map === 'strip' ? 'a quarter mile' : `${e.laps} ${e.laps === 1 ? 'lap' : 'laps'}`;
+const s3LapText = e => e.drift ? 'a run each way' : e.stage ? 'start to finish' : e.map === 'strip' ? 'a quarter mile' : `${e.laps} ${e.laps === 1 ? 'lap' : 'laps'}`;
 const s3CastText = e => e.cast.length ? `With ${e.cast.map(w => `<b>${w.name}</b>${s3Versus(w.key)}`).join(', ')}.` : '';
 const s3Versus = k => { const v = (CAREER.rivals || {})[k]; return v ? ` (you ${v.beat || 0}, them ${v.lost || 0})` : ''; };
 function s3RaceCard(e, foot) {
@@ -56837,8 +57257,9 @@ const s3Pick = a => a[Math.floor(Math.random() * a.length)];
 function s3Briefing(ev, ais) {
   const talk = ais.filter(a => a.cast).slice(0, 3).map(a => `<p style="margin:4px 0"><b>${a.name}</b>: <i>"${s3Pick(S3_CAST[a.cast].pre)}"</i></p>`).join('');
   const rest = ais.filter(a => !a.cast), strip = ev.map === 'strip';
+  if (ev.stage) return s3StageBriefing(ev);
   const cup = ev.cup ? `<p>${s3CupTable()}</p>` : '';
-  return `${fuelWarn(RX.target)}<p>${s3VenueName(ev.venue)}, ${s3LapText(ev)}. ${ais.length === 1 ? `Just you and ${ais[0].name}, in ${ais[0].cast ? 'their' : 'a'} ${ais[0].r.year} ${ais[0].r.name}.` : 'You start at the back of the grid.'}</p>
+  return `${fuelWarn(RX.target)}<p>${s3VenueName(ev.venue)}, ${s3LapText(ev)}. ${ais.length === 1 ? `Just you and ${ais[0].name}, in ${ais[0].cast ? 'their' : 'a'} ${ais[0].r.year} ${ais[0].r.name}.` : 'You start at the back of the grid.'}${ev.map === 'night' ? ' <b>The traffic is real and it is not paying attention.</b>' : ''}</p>
     ${talk}${ais.length > 1 ? `<p><b>The field:</b> ${ais.map(a => `${a.name} (${a.r.year} ${a.r.name})`).join(', ')}.</p>` : ''}${cup}
     <p>${s3PrizeText(ev)}.${strip || ais.length < 2 ? '' : ` A clean race, with no contact, adds ${fmt$(s3Bonus(ev, 0.2))}; leading at the end of lap one adds ${fmt$(s3Bonus(ev, 0.1))}.`}</p>
     <p class="keys">The engine's running: clutch in, first gear, and go on green. Moving early costs 3 seconds. Esc or Backspace pauses.</p>`;
@@ -56865,6 +57286,7 @@ function s3FinishRace() {
   S.nos = false; S.finished = true; RX.done = RX.t + RX.jump + (RX.pen || 0); bigMsg('');
   const ev = RX.ev, target = RX.target, strip = RX.kind === 'strip';
   const rows = RX.ais.map(ai => ({name: `${ai.name} (${ai.r.name})`, cast: ai.cast, ai, t: ai.fin !== null ? ai.fin : RX.t + (target - ai.u) / Math.max(ai.v, 8), me: false}))
+    .concat((RX.stage || []).map(q => ({name: `${q.name} (${q.r.name})`, cast: q.cast, ai: q, t: q.fin, me: false})))   // (a rally stage: their times, 409-old-notch.js)
     .concat([{name: 'You (' + carTitle(CAREER_CAR) + ')', t: RX.done, me: true}]).sort((a, b) => a.t - b.t);
   const pos = rows.findIndex(r => r.me) + 1, wasOpen = S3_RACES.filter(s3RaceOpen), purse = s3Purse(ev);
   CAREER.events = CAREER.events || {};
@@ -56920,15 +57342,16 @@ function s3RaceQuit(dest) {
   log(e && e.cup ? 'You retired. The round can be started over.' : 'You retired. The entry fee is spent.', 'bad');
 }
 
-// ---- The County Cup: three rounds, 10-7-5-3-2-1. The champion has the most points after the third (level on points,
+// ---- The County Cup: four rounds, 10-7-5-3-2-1. The champion has the most points after the last (level on points,
 // whoever finished the last round ahead). Lose and it starts again from round one.
+const S3_CUP_N = S3_RACES.filter(e => e.cup).length;
 const s3CupRows = () => { const c = s3Cup(); return ['me', 'dex', 'rosa', 'june', 'lyle', 'hank'].map(k => ({k, name: k === 'me' ? 'You' : S3_CAST[k].name, p: c.pts[k] || 0})).sort((a, b) => b.p - a.p); };
-const s3CupTable = () => { const c = s3Cup(); return `<b>County Cup, round ${Math.min(3, c.round)} of 3.</b> ` + (c.round > 1 ? 'Points: ' + s3CupRows().map(r => `${r.name} ${r.p}`).join(', ') + '.' : '10 points for a win, then 7, 5, 3, 2 and 1. Most points after three rounds takes the Cup.'); };
+const s3CupTable = () => { const c = s3Cup(); return `<b>County Cup, round ${Math.min(S3_CUP_N, c.round)} of ${S3_CUP_N}.</b> ` + (c.round > 1 ? 'Points: ' + s3CupRows().map(r => `${r.name} ${r.p}`).join(', ') + '.' : '10 points for a win, then 7, 5, 3, 2 and 1. Most points after four rounds takes the Cup.'); };
 function s3CupScore(ev, rows) {
   const c = s3Cup();
   rows.forEach((r, i) => { const k = r.me ? 'me' : r.cast; if (k) c.pts[k] = (c.pts[k] || 0) + (S3_POINTS[i] || 0); });
   const T = s3CupRows(), table = `<p><b>County Cup, after round ${ev.cup}:</b> ${T.map(r => `${r.k === 'me' ? '<b style="color:var(--accent)">You</b>' : r.name} ${r.p}`).join(', ')}.</p>`;
-  if (ev.cup < 3) { c.round = ev.cup + 1; const n = S3_RACES.find(q => q.cup === c.round); return table + `<p>Round ${c.round} is at ${S3_VENUES[n.venue].name}.</p>`; }
+  if (ev.cup < S3_CUP_N) { c.round = ev.cup + 1; const n = S3_RACES.find(q => q.cup === c.round); return table + `<p>Round ${c.round} is at ${S3_VENUES[n.venue].name}.</p>`; }
   const top = T[0].p, me = c.pts.me || 0, order = rows.map(r => r.me ? 'me' : r.cast), champ = T.filter(r => r.p === top).sort((a, b) => order.indexOf(a.k) - order.indexOf(b.k))[0].k;
   if (champ === 'me') { CAREER.cupWon = true; CAREER.money += 15000; return table + `<p style="color:var(--ok)"><b>You win the County Cup, by ${me - (T.find(r => r.k !== 'me').p)} ${me - T.find(r => r.k !== 'me').p === 1 ? 'point' : 'points'}.</b> The Cup pays ${fmt$(15000)}.</p>`; }
   c.round = 1; c.pts = {}; c.tries = (c.tries || 0) + 1;
@@ -56982,7 +57405,7 @@ const s3Card = (scene, text) => ({scene, who: '', text});
 const S3_BEATS = [
   {id: 'dex', title: 'Dex', due: () => s3Run('s3t1'), steps: [
     s3Line('dex', 'Dex', 'That thing is older than I am.'), s3Line('dex', 'You', 'It finished.'),
-    s3Line('dex', 'Dex', "I'm Dex. My dad owns County Motors. And the County Cup. Three rounds, every fast car around here, invitation only."),
+    s3Line('dex', 'Dex', "I'm Dex. My dad owns County Motors. And the County Cup. Four rounds, every fast car around here, invitation only."),
     s3Line('dex', 'You', 'How do you get invited?'), s3Line('dex', 'Dex', "Four trophies. You've got zero. See you Saturday, three wheels.")]},
   {id: 'vic', title: 'The bet', due: () => s3Won('s3t3'), steps: [
     s3Line('s3vic', 'Vic', "Nice little place, Bill. Shame about the lease. It's up when the season ends, and I'm putting in a car wash."),
@@ -57013,10 +57436,10 @@ const S3_BEATS = [
   {id: 'hill', title: 'Forty-eight years', due: () => s3Won('hl3'), steps: [
     s3Line('s3shelf', 'Bill', "I've looked at that second-place cup every morning since I was your age."),
     s3Line('s3shelf2', 'Bill', 'Put yours in front of it.'),
-    s3Line('s3vic', 'Vic', "Four trophies. Fine. Here's your invitation. Three rounds. My boy has a brand-new Mustang and your uncle has a car older than disco."),
+    s3Line('s3vic', 'Vic', "Four trophies. Fine. Here's your invitation. Four rounds. My boy has a brand-new Mustang and your uncle has a car older than disco."),
     s3Line('s3vic', 'Bill', "Hey, Vic. They built a grandstand at the last hairpin. Seats two hundred. Everybody can see the grass now."),
-    s3Card('s3ch5', 'The Speedway, the farm roads, the mountain. Most points takes the Cup.')]},
-  {id: 'dexNight', title: 'Dex, at night', due: () => s3Run('cup2') && !CAREER.cupWon, steps: [
+    s3Card('s3ch5', 'The Speedway, Kestrel Ridge, Red Mesa, the mountain. Most points takes the Cup.')]},
+  {id: 'dexNight', title: 'Dex, at night', due: () => s3Run('cupm') && !CAREER.cupWon, steps: [
     s3Line('dex', 'Dex', 'Hey. Got a second?'), s3Line('dex', 'You', 'Come to tell me I\'m slow?'),
     s3Line('dexMad', 'Dex', "Dad wants me to put you in the wall tomorrow. He said it like he was ordering lunch."),
     s3Line('dexMad', 'You', 'And?'), s3Line('dex', 'Dex', "And I told him no. If I beat you I want to have beaten you. Don't lift."),]},
@@ -58076,6 +58499,7 @@ function studioReplayStep(dt) {
   if (S.sb) { S.sb.tilt = p.tilt || 0; S.sb.tv = p.tv || 0; S.sb.dz = 0; S.sb.wh = p.wh || 0; }
   wheelStep(gt);
   if (typeof updateTyreSmoke === 'function') updateTyreSmoke(gt);
+  if (R.t > 0 && R.t < g.time) skidReplay(g, R.t, gt);   // (the marks of its slides, 363)
 }
 // The director: which shot, and for how long. Trackside (the game's own cinema camera) most of the time, cut with a low
 // chase, a helicopter circling, a tracking shot from ahead looking back, and a low one beside the wheels
@@ -58306,7 +58730,7 @@ window.addEventListener('keyup', e => { if (STUDIO && STUDIO.kind === 'photo') {
 // desk). It does not count toward the County Cup's four: Vic's bet stays as it was. The rival is Opal Tibbs, who carried
 // the mail over these trails for forty-one years and was never late. Once.
 //
-// A race here is `tr: 1-4` (the duel has none), its ladder's name is `ladder`, and the one with the trophy has `brass`:
+// Boulder Canyon (tr5) is an extra, open once you have crossed the bayou. A race here is `tr: 1-5` (the duel has none), its ladder's name is `ladder`, and the one with the trophy has `brass`:
 // the line the results say when you first win it (which also makes it a race that takes a win, not a podium).
 const s3Rough = body => s3Four(body) && !CARS[body].electric && (CARS[body].drive === 'awd' || !!CARS[body].partTime || isTrucky({body}));
 const s3RoughClass = max => ({rule: `Trucks, SUVs and four-wheel drives up to ${max} hp`, max, ok: c => s3Rough(rosterOf(c).body) && carHp(c) <= max,
@@ -58332,7 +58756,7 @@ S3_VOICE.Opal = {pitch: 1.15, rate: 0.88};
 addTravelBlock(() => SM3.race && EVT !== null ? 'Not in the middle of a race.' : null);
 Object.assign(S3_VENUES, {
   cedar: {name: 'Cedar Hollow', col: '#4a7a3a', side: -1, cars: true}, bayou: {name: 'Blackwater Bayou', col: '#7a6a2a', side: -1, cars: true},
-  dunes: {name: 'Sidewinder Dunes', col: '#c8782a', cars: true}, frost: {name: 'Frostbite Ridge', col: '#3a6aa8', side: -1, cars: true}
+  dunes: {name: 'Sidewinder Dunes', col: '#c8782a', cars: true}, trail: {name: 'Boulder Canyon', col: '#a84a2a', side: -1, cars: true}, frost: {name: 'Frostbite Ridge', col: '#3a6aa8', side: -1, cars: true}
 });
 // The ground under those four tents, in the open world only: a shelf 22 m long and 8 m deep level with the road beside it,
 // easing back into the land over 7 m (the trails run along hillsides, and the bayou's verge is under water). Worked out
@@ -58370,6 +58794,7 @@ const S3_TRAILS = [
   {id: 'tr3', tr: 3, name: 'Sidewinder Dunes Dash', map: 'dunes', laps: 1, fee: 130, prize: 1800, cls: 'rougher', pace: 0.8, skill: 0.7, need: 'tr2', cast: [s3Who('opal', 'lc40'), s3Who('hank', 'f15077')], blurb: 'One lap of open sand: jumps, whoops, and soft patches that eat anything going slowly.'},
   {id: 'tr4', tr: 4, name: 'Route 9 Winter Mail', map: 'frost', laps: 1, fee: 250, prize: 4000, cls: 'rougher', pace: 0.79, skill: 0.74, need: 'tr3', cast: [s3Who('opal', 'lc40'), s3Who('dex', 'lc300')],
     brass: 'You won the Route 9 Winter Mail. The trophy is a mailbox, in brass, with the flag up, and it goes on your desk.', blurb: 'One lap over Frostbite Ridge, for the trophy: ice, drifts, a frozen lake, and the refuge hut at the top of the route. Dex has brought a Land Cruiser with the plastic still on the seats.'},
+  {id: 'tr5', tr: 5, name: 'Boulder Canyon Parcel Post', map: 'trail', laps: 1, fee: 150, prize: 2000, cls: 'rougher', pace: 0.8, skill: 0.68, need: 'tr2', cast: [s3Who('opal', 'lc40'), s3Who('hank', 'f15077')], blurb: 'One lap of the canyon: ledges to climb, a river to wade, and boulders the county has never got round to moving. Low range earns its keep.'},
   {id: 'du_opal', duel: 'opal', name: 'Opal, winner keeps', map: 'bayou', laps: 1, fee: 1200, cls: 'rougher', pace: 0.86, skill: 0.8, need: 'tr4', needWin: true, cast: [s3Who('opal', 'lc40')], blurb: '"The bayou, once round. I could do it asleep. In 2003 I did. Beat me and the truck is yours, dear: she ought to go to somebody with a route."'}
 ].map(e => s3MakeRace(Object.assign(e, {ladder: 'Route 9'})));
 S3_RACES.push(...S3_TRAILS);
@@ -58554,13 +58979,14 @@ Object.assign(S3_CAST, {
     pre: ['Hi! I made muffins. They are for after.', 'If you hear me land, that is normal.'], pass: ['Excuse me!', 'Coming through, sorry!'],
     passed: ['Good for you!', 'Lovely line, that.'], hit: ['Oh gosh. Sorry. Are you all right?', 'That was my fault! Probably!'], won: 'Muffin?', lost: 'That was wonderful. Muffin?'}
 });
-S3_VENUES.mx = {name: 'Quarry Hill', col: '#d8591e'};
+S3_VENUES.mx = {name: 'Quarry Hill', col: '#d8591e'}; S3_VENUES.coyote = {name: 'Coyote Hills bike park', col: '#c07a2a'};
 const S3_MX = [
   {id: 'mx1', mx: 1, name: 'Trail Bike Scramble', map: 'dirt', laps: 3, fee: 25, prize: 350, cls: 'trail', skill: 0.66, need: 's3t1', cast: [s3Who('moose', 'ct70')], blurb: 'Three laps of the Fairground on farm bikes, postal bikes and one very small bike under one very large man.'},
   {id: 'mx2', mx: 2, name: 'Quarry Hill Novice', map: 'mx', laps: 3, fee: 60, prize: 700, cls: 'moto', skill: 0.55, need: 's3t1', cast: [s3Who('casey', 'kx250', null, -0.03)], blurb: 'Three laps of motocross: tabletops, doubles, and berms to lean on. Roll the doubles until you are sure.'},
   {id: 'mx3', mx: 3, name: 'Foothill Enduro', map: 'rallyR', laps: 2, fee: 90, prize: 1100, cls: 'moto', skill: 0.7, need: 'mx2', cast: [s3Who('casey', 'kx250'), s3Who('moose', 'cr500', null, -0.03)], blurb: 'Two laps of the rally road, run backward so nobody can say they know it.'},
   {id: 'mx4', mx: 4, name: 'Fall Hare Scramble', map: 'forestR', laps: 1, fee: 120, prize: 1500, cls: 'moto', skill: 0.7, need: 'mx3', cast: [s3Who('casey', 'kx250')], blurb: 'One long lap through the woods, between the trees and the people standing next to them.'},
   {id: 'mx5', mx: 5, name: 'Quarry Hill National', map: 'mx', laps: 5, fee: 200, prize: 3500, cls: 'moto', skill: 0.66, need: 'mx4', cast: [s3Who('casey', 'crf450', '#3fae2a'), s3Who('moose', 'cr500'), s3Who('dex', 'ktm450')], blurb: 'Five laps for the only trophy in the county shaped like a boot. Dex has bought the most expensive bike there is.'},
+  {id: 'mx6', mx: 6, name: 'Coyote Hills Open', map: 'coyote', laps: 2, fee: 110, prize: 1400, cls: 'moto', skill: 0.66, need: 'mx3', cast: [s3Who('casey', 'kx250'), s3Who('moose', 'cr500', null, -0.03)], blurb: 'Two laps of the bike park out where the farms run into the badlands. Casey has been riding it since she was tall enough to reach the pegs.'},
   {id: 'du_casey', duel: 'casey', name: 'Casey, winner keeps', map: 'mx', laps: 3, fee: 600, cls: 'moto', skill: 0.74, need: 'mx5', needWin: true, cast: [s3Who('casey', 'kx250')], blurb: '"I have a new one coming anyway. Three laps. Beat me and the green one is yours."'}
 ].map(s3MakeRace);
 S3_RACES.push(...S3_MX);

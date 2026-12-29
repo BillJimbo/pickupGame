@@ -267,11 +267,12 @@ function drawCelicaModel() { if (SETTINGS.models === 'real' && GLC.rec && !LOC &
 // color below 40%, and more of the same below 25%. Painted damage goes on as thin patches laid on the body's side (the
 // biggest painted box), standing a couple of centimeters proud so the depth sort shows them on the near side only.
 let DRAW_PLAYER = false, PARKED_CAR = false;   // (PARKED_CAR: a parked car in Willow Bend, its lamps off)
-// WEAR_CAR: another car being drawn with its own wear, not just clean paint (a listing you have gone to see: 409-meetups.js).
+// WEAR_CAR: another car being drawn with its own wear, not just clean paint (a listing you have gone to see: 409-meetups.js;
+// your story car on the home menu: 220, 399).
 // wornCar(player): whose wear the model being drawn shows, or null
 let WEAR_CAR = null;
 const DMG_CACHE = [];   // (the last few plans: yours, and the one you are looking at)
-const wornCar = player => { const c = SHOWCASE ? null : player ? CAREER_CAR : WEAR_CAR; return c && wearBody(c) < 85 ? c : null; };
+const wornCar = player => { const c = player && !SHOWCASE ? CAREER_CAR : WEAR_CAR; return c && wearBody(c) < 85 ? c : null; };
 const wearSeed = c => c.wear !== undefined ? c.wear : c.uid;   // (a car from a meetup keeps the look it had there)
 function damagePlan(car, uid, body, paint) {
   const step = body < 25 ? 5 : body < 40 ? 4 : body < 55 ? 3 : body < 70 ? 2 : body < 85 ? 1 : 0;

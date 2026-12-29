@@ -116,7 +116,7 @@
           ['box', -3.02, -2.86, -0.96, 0.96, 0.47, 0.56, 'trim'], ['box', -3.04, -2.9, -0.05, 0.05, 0.4, 0.48, 'trim'],            // valance, hitch receiver
           ['cyl', -3.02, -2.78, 0.52, 0.62, 0.4, 0.48, 'chrome', {one: 1}]],                                                     // the tailpipe
         wheel: {style: 'alloy', spokes: 6, hub: '#3e4042'}},
-      ix: {dash: '#1f2022', trim: '#36383b', hoodY: 0.63, wheel: 4, cluster: 'pod', upright: true, long: true, screen: true}
+      ix: {dash: '#1f2022', trim: '#36383b', hoodY: 0.63, wheel: 4, cluster: 'pod', upright: true, long: true}
     },
     roster: {tier: 3, name: 'Toyota Tundra CrewMax i-FORCE 4x4', price: 44000, years: [2022, 2026]},
     family: 'Toyota Tundra', gen: '3rd gen (2022-)',

@@ -90,11 +90,17 @@ function gwExtent(b) {
   if (sh.axles && sh.axles.length) { const r = C.r || 0.3; u0 = Math.min(u0, Math.min(...sh.axles) - r); u1 = Math.max(u1, Math.max(...sh.axles) + r); }
   return [u0, u1, Math.min(v0, -(sh.track || 0.7) - (sh.tw || 0.1)), Math.max(v1, (sh.track || 0.7) + (sh.tw || 0.1)), z1];
 }
+// A car's added parts as the drawing code takes them: its cosmetics, or a three-wheeler's wheelie bar (as applyMods, 410)
+function carLook(b, m) {
+  let X = null; try { X = cosmBuild(b, m); } catch (e) {}
+  const n = !X && isAtc(b) ? tierOf(m.wheelie) : 0, t = n && ATC_PARTS.wheelie.tiers[n];
+  return t && t.parts ? {cosmParts: t.parts, cosmKey: 'whbar' + n} : X;
+}
 // Everything one parked car needs: its id as drawn (a changed top is its own copy), paint (rusted), frame and extent
 function gwCarEntry(s) {
   const car = s.car, b = rosterOf(car).body, C = CARS[b];
   if (!C) return null;
-  const X = C.shape ? cosmBuild(b, car.parts || {}) : null, id = (X && X.topId) || b;
+  const X = carLook(b, car.parts || {}), id = (X && X.topId) || b;
   const paint = mixHex(paintOf(car), '#6b4226', (car.rust || 0) / 100 * 0.6);
   const E = gwExtent(id), fx = Math.cos(s.h), fy = Math.sin(s.h), uc = (E[0] + E[1]) / 2;
   const ox = s.x - fx * uc, oy = s.y - fy * uc;   // (the car's origin, so the middle of its length sits in the bay)
@@ -103,36 +109,59 @@ function gwCarEntry(s) {
   const bx = [Math.min(...cx.map(p => p[0])), Math.max(...cx.map(p => p[0])), Math.min(...cx.map(p => p[1])), Math.max(...cx.map(p => p[1]))];
   return {car, b, id, X, paint, ox, oy, fx, fy, E, bx, lift: !!s.lift, row: s.row, smooth: null, boxGpu: null, tried: false};
 }
+// A box of a parked car that a dent reaches, its faces in pushed-in tiles (dentQuad, 143) lit as the flat face would be
+function gwDentBox(M, e, D, dz, u0, u1, v0, v1, z0, z1, [side, top, end]) {
+  const W = (u, v, z) => [e.ox + e.fx * u - e.fy * v, e.oy + e.fy * u + e.fx * v, z];
+  const face = (n, col, ...q) => dentQuad(D, dz, col, ...q, (a, b, c, d, f, g, h, i, j, k, l, m) => gwQuad(M, W(a, b, c), W(d, f, g), W(h, i, j), W(k, l, m), n, [DQ_R / 255, DQ_G / 255, DQ_B / 255], 9));
+  const f = [e.fx, e.fy, 0], r = [-e.fy, e.fx, 0], neg = n => n.map(x => -x);
+  face(f, end || side, u1, v0, z0, u1, v1, z0, u1, v1, z1, u1, v0, z1); face(neg(f), end || side, u0, v0, z0, u0, v1, z0, u0, v1, z1, u0, v0, z1);
+  face(r, side, u0, v1, z0, u1, v1, z0, u1, v1, z1, u0, v1, z1); face(neg(r), side, u0, v0, z0, u1, v0, z0, u1, v0, z1, u0, v0, z1);
+  face([0, 0, 1], top, u0, v0, z1, u1, v0, z1, u1, v1, z1, u0, v1, z1);
+}
 // A car's box model as a mesh in the world (the fallback, and the Retro look)
-// (rims: a spoked rim in a black tire, for the home menu's close view, instead of one plain disc)
-function gwCarBoxes(M, e, rims = false) {
+// with its dents and wear, and its own rims in black tires
+function gwCarBoxes(M, e) {
   const C = CARS[e.id], sh = C.shape || C.sideShape;
   if (!sh || !sh.parts) return;
   const look = shapeLook(C, e.paint, e.X && e.X.glass, false, false), dz = (e.X && e.X.rideDz) || 0;
-  const parts = (e.X && e.X.cosmParts ? sh.parts.concat(e.X.cosmParts) : sh.parts).filter(p => !riderPart(p, sh));   // (parked: nobody aboard)
+  const parts = e.X && e.X.cosmParts ? sh.parts.concat(e.X.cosmParts) : sh.parts;
+  const D = dentState(e.car.dents, e.id), plan = C.shape && !sh.anim && wearBody(e.car) < 85 ? damagePlan(C, wearSeed(e.car), wearBody(e.car), e.paint) : null;
+  DENT_CELL = 0.16;   // (set, the tiles no dent touches are drawn as one, 143: a bent car costs little)
   const W = (u, v) => [e.ox + e.fx * u - e.fy * v, e.oy + e.fy * u + e.fx * v];
   const along = Math.abs(e.fx) > 0.5;   // (the car lies along x: its front and back faces are the x faces)
-  for (const p of parts) {
-    const cols = look[p[0]] || look.p, a = W(p[1], p[3]), c = W(p[2], p[4]);
+  const put = (u0, u1, v0, v1, z0, z1, cols) => {
+    if (D && dentReaches(D, u0, u1, v0, v1, z0, z1)) return gwDentBox(M, e, D, dz, u0, u1, v0, v1, z0 + dz, z1 + dz, cols);
+    const a = W(u0, v0), c = W(u1, v1);
     const sideC = cols[0], topC = cols[1], endC = cols[2] || cols[0];
     const F = {top: topC, side: sideC};
     // the u faces (front and back) get the end color
     if (along) { F.xp = F.xn = endC; } else { F.yp = F.yn = endC; }
-    gwBox(M, Math.min(a[0], c[0]), Math.max(a[0], c[0]), Math.min(a[1], c[1]), Math.max(a[1], c[1]), p[5] + dz, p[6] + dz, F, 9);
-  }
+    gwBox(M, Math.min(a[0], c[0]), Math.max(a[0], c[0]), Math.min(a[1], c[1]), Math.max(a[1], c[1]), z0 + dz, z1 + dz, F, 9);
+  };
+  parts.forEach((p, i) => {
+    if (riderPart(p, sh)) return;   // (parked: nobody aboard)
+    const m = plan && plan.mods.get(i), q = (m && m.box) || p; let cols = look[p[0]] || look.p;
+    if ((plan && m === null) || (D && D.mods.get(i) === null)) return;   // (knocked or fallen off)
+    if ((m && m.broken) || (D && D.mods.has(i))) cols = [cols[0], cols[1], '#3a3630'];   // (a smashed lamp)
+    put(q[1], q[2], q[3], q[4], q[5], q[6], cols);
+  });
+  if (plan) for (const q of plan.patches) put(q.u0, q.u1, q.v0, q.v1, q.z0, q.z1, q.look);
+  DENT_CELL = 0;
   if (sh.noWheels) return;
-  const r = (e.X && e.X.wheelStyle && e.X.wheelStyle.r) || C.r || 0.3, tw = sh.tw || 0.1, tr = sh.track || 0.7, hub = sh.hub || '#8f9194';
+  const ws = (e.X && e.X.wheelStyle) || {}, r = ws.r || C.r || 0.3, tw = ws.w || sh.tw || 0.1, tr = (sh.track || 0.7) + (ws.track || 0), hub = ws.hub || sh.hub || '#8f9194';
+  const face = ws.face || 0.68, ns = ws.spokes || 5, sw = 5 / ns;
   const axles = sh.axles || [];
   axles.forEach((u, i) => {
     const one = sh.bike || (sh.trike && i === axles.length - 1 && u === Math.max(...axles));
-    for (const v of one ? [0] : [-tr, tr]) {
+    const two = sh.duals && (u !== Math.max(...axles) || sh.allDuals) ? tw + 0.015 : 0;   // (dual tires)
+    for (const v of one ? [0] : two ? [-tr - two, -tr + two, tr - two, tr + two] : [-tr, tr]) {
       const w = W(u, v), ax = along ? 'y' : 'x', c0 = (along ? w[1] : w[0]) - tw, c1 = (along ? w[1] : w[0]) + tw;
       const rr = one && sh.rF && u > 0 ? sh.rF : r;
-      gwCyl(M, ax, w[0], w[1], rr, rr, c0, c1, '#1c1b1a', rims ? '#1c1b1a' : hub, 11, rims ? 22 : 14);
-      if (rims) for (const [a, d] of [[c0 - 0.004, -1], [c1 + 0.004, 1]]) {
+      gwCyl(M, ax, w[0], w[1], rr, rr, c0, c1, '#1c1b1a', '#1c1b1a', 11, 22);
+      for (const [a, d] of [[c0 - 0.004, -1], [c1 + 0.004, 1]]) {
         const n = along ? [0, d, 0] : [d, 0, 0], P = (q, t, o = 0) => along ? [w[0] + Math.cos(t) * q * rr, a + d * o, rr + Math.sin(t) * q * rr] : [a + d * o, w[1] + Math.cos(t) * q * rr, rr + Math.sin(t) * q * rr];
-        for (let j = 0; j < 20; j++) gwTri(M, P(0, 0), P(0.68, j * Math.PI / 10), P(0.68, (j + 1) * Math.PI / 10), n, gwRgb(hub), 9);
-        for (let j = 0; j < 5; j++) { const t = 0.3 + j * Math.PI * 0.4; gwQuad(M, P(0.2, t - 0.35, 0.003), P(0.58, t - 0.42, 0.003), P(0.58, t + 0.42, 0.003), P(0.2, t + 0.35, 0.003), n, gwRgb('#2b2a28'), 9); }
+        for (let j = 0; j < 20; j++) gwTri(M, P(0, 0), P(face, j * Math.PI / 10), P(face, (j + 1) * Math.PI / 10), n, gwRgb(hub), 9);
+        for (let j = 0; j < ns; j++) { const t = 0.3 + j * Math.PI * 2 / ns, f = face - 0.1; gwQuad(M, P(0.2, t - 0.35 * sw, 0.003), P(f, t - 0.42 * sw, 0.003), P(f, t + 0.42 * sw, 0.003), P(0.2, t + 0.35 * sw, 0.003), n, gwRgb('#2b2a28'), 9); }
       }
     }
   });

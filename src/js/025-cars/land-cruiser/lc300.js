@@ -77,7 +77,7 @@ defineCar('lc300', {
       full('k', -2.45, -2.0, 0.38, 0.32, 0.46), full('k', -1.48, -1.37, 0.66, 0.34, 0.44), full('k', -1.56, -1.3, 0.16, 0.23, 0.5),
       // The fuel door on the left rear quarter
       [['ks', -1.62, -1.46, -0.971, -0.965, 1.08, 1.2]])},
-    ix: {dash: '#1b1b1c', trim: '#4a3a2e', hoodY: 0.61, wheel: 4, cluster: 'box', upright: true, screen: true},
+    ix: {dash: '#1b1b1c', trim: '#4a3a2e', hoodY: 0.61, wheel: 4, cluster: 'box', upright: true},
     // The Realistic body: the same tall box as the 200 but squarer: slab sides at 1.93 m with squared flares out to 1.98
     // round the arches up to the flare line, a blunt nose and a square tail, the shoulder level along the belt and
     // kicking up behind the last door, the tall hood falling only a little to the grille. The greenhouse: the raked

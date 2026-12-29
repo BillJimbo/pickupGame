@@ -141,13 +141,13 @@ function scStack(M, K, f, s0, s1, sm) {
     if (full) for (let k = 0; k < 6; k++) btn(sm - 0.06 + k * 0.0205, sm - 0.043 + k * 0.0205, r0 + 0.026 + (S.radio === '8trk' ? 0.01 : 0), r0 + 0.035 + (S.radio === '8trk' ? 0.01 : 0), c.slat, 0.004);
   } else if (S.radio === 'nav' || S.radio === 'screen') {
     M.box(f - 0.006, f + 0.004, v0 - 0.006, v1 + 0.006, r0 - 0.03, r1 + 0.024, c.gloss, 0.006, {ghost: 1});
-    W.push({k: 'screen', stk: 1, u: f - 0.0075, v0: v0 + 0.008, v1: v1 - 0.008, z0: r0 - 0.008, z1: r1 + 0.012, nav: S.radio === 'nav'});
+    W.push({k: 'screen', stk: 1, u: f - 0.0075, v0: v0 + 0.008, v1: v1 - 0.008, z0: r0 - 0.008, z1: r1 + 0.012});
     for (const v of [v0 + 0.014, v1 - 0.014]) M.knob([f - 0.004, v, r0 - 0.019], ax, 0.0085, 0.012, c.alu); for (let k = 0; k < 4; k++) btn(sm - 0.05 + k * 0.026, sm - 0.028 + k * 0.026, r0 - 0.025, r0 - 0.014, c.blk2, 0.003);
   } else if (S.radio === 'big') {
     // a tablet standing on the dash, with a row of keys under the vents
     const z0 = belt - 0.012, z1 = belt + (S.year >= 2024 ? 0.15 : 0.13), h = (z1 - z0) / 2, a = 0.12, n = v3.norm([-1, 0, a]), up = v3.norm([a, 0, 1]), p = [K.face - 0.045, sm, (z0 + z1) / 2];
     M.rbox(p, SC_Y, up, n, [0.182, h, 0.008], 0.007, c.gloss); M.box(K.face - 0.03, K.face + 0.05, sm - 0.08, sm + 0.08, belt - 0.01, belt + 0.05, c.black, 0.012);
-    W.push({k: 'screen', stk: 1, u: p[0] - 0.009, v0: sm - 0.172, v1: sm + 0.172, z0: z0 + 0.01, z1: z1 - 0.01, nav: true});
+    W.push({k: 'screen', stk: 1, u: p[0] - 0.009, v0: sm - 0.172, v1: sm + 0.172, z0: z0 + 0.01, z1: z1 - 0.01});
     for (let k = 0; k < 6; k++) btn(sm - 0.09 + k * 0.031, sm - 0.064 + k * 0.031, rm - 0.008, rm + 0.012, k === 2 ? c.red : c.alu, 0.005);
   }
   const h0 = belt - 0.365, h1 = belt - 0.283, hm = (h0 + h1) / 2;

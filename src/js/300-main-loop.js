@@ -40,6 +40,7 @@ function frameBody(now) {
   else if (!S.finished && !PAUSED) {
     const n = Math.max(1, Math.ceil(dt / (1 / 120)));
     for (let i = 0; i < n; i++) physics(dt / n);
+    skidStep(dt);   // the marks its tires leave (363)
     debrisStep(dt);
     if (MAP_KIND === 'drift' || MAP_KIND === 'world') driftStep(dt);   // the drift park keeps score (403)
     if (LESSON !== null && S.started && !S.finished) lessonTick();

@@ -230,7 +230,7 @@ const CABIN = {
   vette8: {seatCol: '#1c1c1e', stitch: '#c4161c', rear: 'shelf', roof: 'targa', wheel: 'squircle', cluster: 'tft', buttonWall: true, accent: '#3a3a3e'},
   runner06: {seatCol: '#4a4a4c', rear: 'cargo', doors: 4, overhead: true, hb: 'pedal'},
   runner14: {seatCol: '#2c2d30', rear: 'cargo', doors: 4, radio: 'screen', hb: 'pedal'},
-  runner25: {seatCol: '#2a2b2e', rear: 'cargo', doors: 4, radio: 'big', cluster: 'tft'},
+  runner25: {seatCol: '#2a2b2e', rear: 'cargo', doors: 4, radio: 'screen', cluster: 'tft'},
   runner86: {seatCol: '#4a4038', ins: '#5a4e44', rear: 'cargo', win: 'crank', tcase: true},
   runner92: {seatCol: '#4a4b52', ins: '#5a5b62', rear: 'cargo', doors: 4, tcase: true},
   runner99: {seatCol: '#5a5854', ins: '#6a6864', rear: 'cargo', doors: 4},
@@ -260,11 +260,11 @@ const CABIN = {
   lc40: {dash: 'metal', seat: 'bucket', seatCol: '#3a3632', pat: 'pleat', rear: 'side', floor: 'rubber', bare: true, tcase: true, grab: true, hb: 'pull'},
   lc55: {dash: 'metal', seat: 'bench', seatCol: '#4a4540', pat: 'pleat', rear: 'cargo', doors: 4, floor: 'rubber', tcase: true, wing: true, hb: 'pull'},
   lc60: {seatCol: '#7a6450', ins: '#8a7460', rear: 'cargo', doors: 4, tcase: true, win: 'power', liner: '#a8988a'},
-  lc70: {dash: 'truck', seatCol: '#3c3b38', rear: 'wall', floor: 'rubber', tcase: true, win: 'power', snorkel: true},
+  lc70: {dash: 'truck', seatCol: '#3c3b38', rear: 'wall', floor: 'rubber', tcase: true, win: 'power', snorkel: true, radio: 'cd'},
   lc80: {seatCol: '#8a7f6e', ins: '#9a8f7e', rear: 'cargo', doors: 4, foldup: true, accent: '#6b4a32', overhead: true, liner: '#b4ab9c'},
   lc100: {seatCol: '#b0a48e', ins: '#bcb09a', pat: 'perf', rear: 'rows3', doors: 4, accent: '#5a3418', radio: 'nav', overhead: true, liner: '#c4baa8'},
   lc200: {seatCol: '#7d6a55', pat: 'perf', rear: 'rows3', doors: 4, accent: '#4a2a14', radio: 'screen', overhead: true, liner: '#a89c8a', dash: 'modern'},
-  lc250: {seatCol: '#3c3b38', rear: 'cargo', doors: 4, radio: 'big', cluster: 'tft', overhead: true},
+  lc250: {seatCol: '#3c3b38', rear: 'cargo', doors: 4, radio: 'screen', cluster: 'tft', overhead: true},
   lc300: {seatCol: '#5a4434', pat: 'perf', rear: 'rows3', doors: 4, accent: '#3a2418', radio: 'big', cluster: 'tft', overhead: true},
   escape04: {seatCol: '#4a4a4c', ins: '#5a5a5e', rear: 'cargo', doors: 4, autoShift: 'column', console: 'short', hb: 'lever'},
   mustang03: {seatCol: '#1e1e20', ins: '#2c2c2e', pat: 'stripe', rear: 'plus2', knob: 'alu', gauge: {face: '#e8e4d8', ring: '#b8bcc0', tick: '#1a1a1a', ink: '#1a1a1a', needle: '#e8331f', hub: '#2a2a2a', sub: '#3a3a3a'}, accent: '#9aa0a6'},
@@ -275,7 +275,7 @@ const CABIN = {
   mustang78: {seatCol: '#1e1d1c', ins: '#2a2826', pat: 'pleat', rear: 'plus2', roof: 'ttop', dice: '#f4f4f0', accent: '#5a3a22', hb: 'lever'},
   tacoma09: {seatCol: '#3a3b3e', rear: 'jump', radio: 'cd'},
   tacoma18: {seatCol: '#2a2a2e', rear: 'crew', doors: 4, radio: 'screen'},
-  tacoma24: {seatCol: '#262629', rear: 'crew', doors: 4, radio: 'big', cluster: 'tft'},
+  tacoma24: {seatCol: '#262629', rear: 'crew', doors: 4, radio: 'screen', cluster: 'tft'},
   tacoma98: {seatCol: '#3b3c3f', rear: 'jump', tcase: true},
   hilux69: {dash: 'metal', seat: 'bench', seatCol: '#3a3733', pat: 'pleat', rear: 'wall', floor: 'rubber', wing: true, hb: 'pull', radio: 'am', cluster: 'single', atach: true},
   hilux75: {seat: 'bench', seatCol: '#4a3c30', ins: '#5c4a3a', pat: 'plaid', rear: 'wall', floor: 'rubber', wing: true, hb: 'pull'},
@@ -659,12 +659,12 @@ function ckDashDetails(K, dd, paint, P) {
     for (let k = 0; k < 5; k++) ckFace(dd, sf - 0.003, sm - 0.06 + k * 0.025, sm - 0.045 + k * 0.025, rz0 + 0.035, rz0 + 0.045, '#3a3a3e', lod);
   } else if (S.radio === 'nav' || S.radio === 'screen') {
     ckFace(dd, sf, rv0, rv1, rz0 - 0.02, rz1 + 0.02, '#0c0c0e');
-    K.w.push({k: 'screen', u: sf - 0.002, v0: rv0 + 0.012, v1: rv1 - 0.012, z0: rz0 - 0.008, z1: rz1 + 0.008, nav: S.radio === 'nav'});
+    K.w.push({k: 'screen', u: sf - 0.002, v0: rv0 + 0.012, v1: rv1 - 0.012, z0: rz0 - 0.008, z1: rz1 + 0.008});
   } else if (S.radio === 'big') {
     // a tablet standing on the dash
     const z0 = belt - 0.02, z1 = belt + (S.year >= 2024 ? 0.15 : 0.13), v0 = sm - 0.17, v1 = sm + 0.17;
     ckSlab(dd, face - 0.02, z0, face - 0.05, z1, v0 - 0.01, v1 + 0.01, 0.015, '#0c0c0e');
-    K.w.push({k: 'screen', u: face - 0.023 - 0.002, v0, v1, z0: z0 + 0.012, z1: z1 - 0.008, nav: true, lean: -0.03 / (z1 - z0)});
+    K.w.push({k: 'screen', u: face - 0.023 - 0.002, v0, v1, z0: z0 + 0.012, z1: z1 - 0.008, lean: -0.03 / (z1 - z0)});
   }
   // the heater: pull knobs, sliders, three knobs, or an automatic panel
   const hz0 = belt - 0.36, hz1 = belt - 0.28;
@@ -711,7 +711,7 @@ function ckWidgets(K, E, H0) {
       if (!a || !b || b.x <= a.x) continue;
       cabFlat(E, H0, w.u, (w.v0 + w.v1) / 2, (w.z0 + w.z1) / 2, () => {
         const A = cabPoint(E, H0, w.u, w.v0, w.z1), B2 = cabPoint(E, H0, w.u, w.v1, w.z0);
-        if (A && B2) ckScreen(A.x, A.y, B2.x - A.x, B2.y - A.y, w.nav);
+        if (A && B2) ckScreen(A.x, A.y, B2.x - A.x, B2.y - A.y);
       }, (w.v1 - w.v0) / 2 + 0.02, (w.z1 - w.z0) / 2 + 0.02);
     } else if (w.k === 'ambient') {
       const a = cabPoint(E, H0, w.u, w.v0, w.z), b = cabPoint(E, H0, w.u, w.v1, w.z);
@@ -747,29 +747,6 @@ function ckClock(x, y, r) {
   ctx.strokeStyle = '#1a1a1a'; ctx.lineCap = 'round';
   ctx.lineWidth = Math.max(1, r * 0.1); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.sin(hA) * r * 0.5, y - Math.cos(hA) * r * 0.5); ctx.stroke();
   ctx.lineWidth = Math.max(1, r * 0.06); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.sin(mA) * r * 0.8, y - Math.cos(mA) * r * 0.8); ctx.stroke();
-}
-// A screen's picture: a map with the road and an arrow, or the radio's page
-function ckScreen(x, y, w, h, nav) {
-  rrect(x, y, w, h, Math.min(w, h) * 0.06, '#0d141c');
-  if (w < 8 || h < 6) return;
-  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
-  if (nav) {
-    ctx.fillStyle = '#1c2a22'; ctx.fillRect(x, y, w, h);
-    ctx.strokeStyle = '#3a4a42'; ctx.lineWidth = Math.max(1, h * 0.02);
-    for (let i = 1; i < 5; i++) { ctx.beginPath(); ctx.moveTo(x + w * i / 5 + Math.sin(i * 7 + S.x * 0.01) * w * 0.05, y); ctx.lineTo(x + w * i / 5 - w * 0.08, y + h); ctx.stroke(); }
-    ctx.strokeStyle = '#e8c24a'; ctx.lineWidth = Math.max(1.5, h * 0.05);
-    ctx.beginPath(); ctx.moveTo(x + w * 0.5, y + h * 1.05); ctx.quadraticCurveTo(x + w * (0.5 + 0.15 * Math.sin(S.h)), y + h * 0.4, x + w * (0.45 + 0.2 * Math.cos(S.h * 1.3)), y - h * 0.05); ctx.stroke();
-    ctx.fillStyle = '#5fb4ff'; ctx.beginPath(); ctx.moveTo(x + w * 0.5, y + h * 0.62); ctx.lineTo(x + w * 0.47, y + h * 0.74); ctx.lineTo(x + w * 0.53, y + h * 0.74); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = 'rgba(10,14,20,0.8)'; ctx.fillRect(x, y, w, h * 0.16);
-    ctx.fillStyle = '#dce8f2'; ctx.font = `${Math.max(6, Math.round(h * 0.11))}px "Barlow Condensed", sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    ctx.fillText(Math.round(Math.abs(S.v) * (UNITS === 'mph' ? 2.23694 : 3.6)) + (UNITS === 'mph' ? ' mph' : ' km/h'), x + w * 0.04, y + h * 0.08);
-  } else {
-    ctx.fillStyle = '#122030'; ctx.fillRect(x, y, w, h);
-    ctx.fillStyle = '#dce8f2'; ctx.font = `${Math.max(6, Math.round(h * 0.16))}px "Barlow Condensed", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('FM 101.5', x + w / 2, y + h * 0.35);
-    ctx.fillStyle = '#5fb4ff'; for (let i = 0; i < 4; i++) ctx.fillRect(x + w * (0.08 + i * 0.23), y + h * 0.65, w * 0.18, h * 0.18);
-  }
-  ctx.restore();
 }
 // The main cluster, by kind, round (dv) in the binnacle: the generic twin dials, five dials in a row, a sweep speedometer,
 // one big speedometer, a screen, or a semi's wall of gauges

@@ -189,10 +189,10 @@ const stopTitleMusic = () => setMusic(null);
 // Title screen: the real 3D renderer shows your story car driving round the circuit at sunset
 let SHOWCASE = false;
 // SHOW.u is how far along the circuit it is. SHOW.car is what is driving (the home menu, 399, puts your story car here:
-// b the body, paint, opt its cosmetic parts, E its extent), and SHOW.ar the shape, height over width, of the tile its
+// b the body, paint, opt its cosmetic parts, own the car in the save, for its wear and dents, E its extent), and SHOW.ar the shape, height over width, of the tile its
 // picture is cut for (the middle of the screen: homeFrame), and SHOW.free how much of that tile is above its words.
 // SHOW.sky is the hour ('sunset' or 'day') and SHOW.side the bearing it is seen from, off its nose (HOME_SCENES, 399).
-const SHOW = {u: 0, t: 0, ar: 1, free: 0.75, sky: 'sunset', side: 0.62, car: {b: 'pickup', paint: null, opt: null, E: [-2.4, 2.4, -0.85, 0.85, 1.6]}};
+const SHOW = {u: 0, t: 0, ar: 1, free: 0.75, sky: 'sunset', side: 0.62, car: {b: 'pickup', paint: null, opt: null, own: null, E: [-2.4, 2.4, -0.85, 0.85, 1.6]}};
 const SHOW_SPEED = 15;   // m/s, about 34 mph
 const CALM = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;   // (asked for less movement: the scene stands still)
 const SHOW_POSE = () => {

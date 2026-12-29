@@ -10,6 +10,7 @@ const SET_TABS = [
     ['Quality', [
       {key: 'gfx', name: 'Graphics', note: 'Low is much faster on slow computers: a lower resolution, a shorter view and simpler detail.', opts: [['low', 'Low'], ['full', 'Full']]},
       {key: 'shadows', name: 'Shadows', note: 'Real sun shadows. Low only reaches near you; Ultra reaches farthest, with the softest edges.', opts: [['off', 'Off'], ['low', 'Low'], ['high', 'High'], ['ultra', 'Ultra']], needs: needsGL},
+      {key: 'skids', name: 'Skid marks', note: 'What your tires leave when they slide: black on pavement, tracks on dirt, grass and snow. The oldest fade away.', opts: ON_OFF},
       {key: 'models', name: 'Car models', note: 'Retro builds every car from blocks. Realistic gives the nearest ones smooth, curved bodies.', opts: [['retro', 'Retro'], ['real', 'Realistic']], needs: needsGL},
       {key: 'pixel', name: 'Pixel filter', note: 'SNES draws the game like a 16-bit console: big square pixels and fewer colors. Also faster.', opts: [['off', 'Off'], ['snes', 'SNES']]}]],
     ['Renderer', [

@@ -676,7 +676,7 @@ function worldEnter() {
   const T = WORLD.regions.find(R => R.kind === 'trail');
   withRegion(T, () => {
     TRAIL_D = null; const D = trailData(), gone = new Set();
-    for (const R of D.rocks) if (nearLink(R.x + T.ox, R.y + T.oy, R.r + 3)) gone.add(R);
+    for (const R of D.rocks) if (nearLink(R.x + T.ox, R.y + T.oy, R.r + 3) || s3VenueNear(R.x + T.ox, R.y + T.oy, R.r + 0.5)) gone.add(R);   // (nor on its sign-in tent)
     D.rocks = D.rocks.filter(R => !gone.has(R));
     for (const [k, L] of D.grid) D.grid.set(k, L.filter(R => !gone.has(R)));
   });
