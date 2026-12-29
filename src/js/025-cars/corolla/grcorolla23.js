@@ -69,7 +69,7 @@ defineCar('grcorolla23', {
       full('g', -2.0, -1.72, 0.7, 1.0, 1.12), full('g', -1.92, -1.72, 0.68, 1.12, 1.24), full('g', -1.84, -1.72, 0.66, 1.24, 1.36),
       sym('r', -2.02, -1.72, 0.7, 0.8, 1.0, 1.12), sym('r', -1.94, -1.72, 0.68, 0.78, 1.12, 1.24), sym('r', -1.86, -1.72, 0.66, 0.74, 1.24, 1.38),
       full('s', -1.98, -1.68, 0.64, 1.37, 1.42), sym('s', -1.98, -1.8, 0.6, 0.66, 1.3, 1.42))},
-    ix: {dash: '#161618', trim: '#232327', hoodY: 0.655, wheel: 3, cluster: 'pod', screen: true},
+    ix: {dash: '#161618', trim: '#232327', hoodY: 0.655, wheel: 3, cluster: 'pod'},
     // The smooth body: the hatchback's, widened over the wheels. The fenders stand out 3 cm a side beyond the doors, the
     // hood carries the bulge with its two vents, the roof is black carbon. Lamps, the big grille and intakes, the fender
     // and bumper vents, skirts, diffuser, seams and the plate are decals; mirrors, the spoiler, the fin and the three

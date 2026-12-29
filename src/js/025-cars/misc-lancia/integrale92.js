@@ -16,7 +16,7 @@ defineLoft('integrale92', {
     blurb: 'A 1992 Lancia Delta HF Integrale Evoluzione: the family hatch that won everything. A big turbo, four driven wheels, and fenders that had to be blistered out to cover them.',
     dims: {len: 3.9, wid: 1.77, hgt: 1.365},
     shape: {track: 0.755, tw: 0.1025, hub: '#c9cbcd', axles: [-1.24, 1.24]},
-    ix: {dash: '#1c1c1d', trim: '#2a2a2c', hoodY: 0.63, wheel: 3, cluster: 'box', screen: true},
+    ix: {dash: '#1c1c1d', trim: '#2a2a2c', hoodY: 0.63, wheel: 3, cluster: 'box'},
     smooth: {
       W: 0.885, nose: [1.72, 1.93, 5], tail: [-1.78, -1.92, 6], arch: [0.36, 0.293], bulge: 0.02, rb: 0.04,
       wv: [[-1.92, 0.95], [-1.72, 0.985], [-1.62, 1], [-0.84, 1], [-0.74, 0.93], [0.74, 0.93], [0.86, 1], [1.62, 1], [1.93, 0.95]],

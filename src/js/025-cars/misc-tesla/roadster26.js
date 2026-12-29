@@ -58,7 +58,7 @@ CARS.roadster26 = rosterCar('roadster26', {
     // The short fastback: the rear window falling between the black sail panels to the deck
     full('g', -1.25, -0.95, 0.62, 0.9, 1.09), full('g', -1.55, -1.25, 0.58, 0.9, 1.0),
     sym('rk', -1.25, -0.95, 0.62, 0.86, 0.88, 1.07), sym('rk', -1.55, -1.25, 0.58, 0.88, 0.88, 0.99), full('p', -1.8, -1.55, 0.88, 0.9, 0.95))},
-  ix: {dash: '#141518', trim: '#202226', hoodY: 0.68, wheel: 3, cluster: 'pod', wrap: true, digital: 'ev1', screen: true},
+  ix: {dash: '#141518', trim: '#202226', hoodY: 0.68, wheel: 3, cluster: 'pod', wrap: true, digital: 'ev1'},
   // The smooth body: a low, smooth nose with no grille rising to the high fender crests over the front wheels, the hood
   // low between them; the windshield raked far back into the black canopy with its glass roof, a short roof falling to
   // a fastback, the broad haunches swelling out over the rear wheels (wv), the short tail with its ducktail. The lamps,
