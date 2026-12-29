@@ -82,11 +82,10 @@ function makeEngineDSP() {
   // resisting as the piston rises, springing back after the top at 72% (the rest leaks past the rings and heats the walls)
   const compG = x => Math.sin(Math.PI * x) * Math.exp(-(x / 0.38) * (x / 0.38)) * (x > 0 ? 0.72 : 1) * 1.6;
   const CMP_K = 1.2;     // a compression's size against the engine's friction (comp 1, four cylinders)
-  const ST_GAIN = 0.037;
-  // the starter's layers, set against a recording from the driver's seat of a 1991 Celica ST (in dB under its loudest
-  // octave: 31 Hz -8, 63 Hz 0, 125 -5, 250 -13, 500 -15, 1k -17, 2k -18, 4k -22, 8k -34): the rattle heard in the cabin
-  // and outside, the engine's heave, the body's buzz and the motor's rumble against its hum
-  const RAT_C = 5.2, RAT_X = 0.45, SUB_K = 10, BODY_K = 2.6, RUM_K = 2;  // the starter motor's level against the engine's pulses (real cranking is about as loud as idle)
+  const ST_GAIN = 0.037, GR_GAIN = 1.3, SOL_K = 0.13;
+  // The starter's layers: the gear growl from the driver's seat, outside and in the engine bay (GR_*), the motor's low hum
+  // (HUM_K), the thump of each compression (THUMP_K), and how much dark noise rides on the growl (GR_NOISE)
+  const GR_C = 1, GR_X = 1, GR_B = 1, HUM_K = 1, THUMP_K = 1, GR_NOISE = 0.28;
 
   return class EngineDSP {
     constructor(fs) {
@@ -115,7 +114,11 @@ function makeEngineDSP() {
       // engine rpm (mRpm) and current (stCur), compressions since the key went on (compN), firings in a row (fires)
       this.keyOn = false; this.keyWas = false; this.engaged = false; this.pinIn = false; this.engT = 0; this.mRpm = 0; this.stCur = 0;
       this.compN = 0; this.fires = 0; this.flareT = -1; this.kickT = -9; this.chatAcc = -1; this.clashT = 0; this.unload = false; this.over = false;
-      this.solS = -1; this.solA = 0; this.mHit = 0; this.mDec = 0.9; this.sHit = 0; this.stAmp = 0; this.stCurS = 0; this.hmS = 0; this.hmA = 0; this.hmPh = [0, 0, 0, 0]; this.hmJ = [1, 1, 1, 1]; this.rumF = new SVF(); this.rumF2 = new SVF(); this.subF = new SVF(); this.subF2 = new SVF(); this.rumF3 = new SVF(); this.ratLp = 0; this.stRes = [new SVF(), new SVF(), new SVF(), new SVF()]; this.stHp = 0; this.stLp = 0; this.brushF = new SVF(); this.phS = 0; this.phR = 0; this.phC = 0; this.phM = 0; this.brushF = new SVF(); this.meshF = new SVF(); this.meshF2 = new SVF(); this.stL1 = 0; this.stL2 = 0; this.toothLp = 0;
+      this.solS = -1; this.solA = 0; this.mHit = 0; this.mDec = 0.9; this.sHit = 0; this.stAmp = 0; this.stCurS = 0; this.hmS = 0; this.hmA = 0; this.hmPh = [0, 0, 0, 0]; this.hmJ = [1, 1, 1, 1]; this.rumF = new SVF(); this.rumF2 = new SVF(); this.subF = new SVF(); this.subF2 = new SVF(); this.rumF3 = new SVF(); this.ratLp = 0; this.stRes = [new SVF(), new SVF(), new SVF(), new SVF()]; this.stHp = 0; this.stLp = 0; this.brushF = new SVF(); this.phS = 0; this.phR = 0; this.phC = 0; this.phM = 0; this.brushF = new SVF();
+      // the gear growl: which pinion tooth is in mesh and how hard it hits, the smoothed crank speed, how hard the engine is
+      // fighting the starter (resist, 0 to 1), the gate that follows it, and the time since the pinion went in (pinT)
+      this.tooth = 0; this.tAmp = 1; this.tJit = 0; this.grRpm = 0; this.grAvg = 0; this.resist = 0; this.gate = 0; this.pinT = 9; this.thump = 0; this.catchL = 0;
+      this.grF = [new SVF(), new SVF(), new SVF(), new SVF()]; this.thF = [new SVF(), new SVF()]; this.grLp = 0; this.grLp2 = 0; this.grN = 0; this.grN2 = 0; this.grHp = 0; this.grDev = 0; this.tLen = 1; this.meshF = new SVF(); this.meshF2 = new SVF(); this.stL1 = 0; this.stL2 = 0; this.toothLp = 0;
     }
 
     rand() { let x = this.seed; x ^= x << 13; x ^= x >>> 17; x ^= x << 5; this.seed = x | 0; return (x >>> 0) / 4294967296; }
@@ -230,12 +233,14 @@ function makeEngineDSP() {
       let gm = 0; for (let k = 0; k < 400; k++) gm += compG(-1 + (k + 0.5) / 200); gm /= 400;   // mean over the window
       const fr = p.revDown * (0.25 + 0.75 * p.crankRpm / p.redline) * 2, fr0 = p.revDown * 0.25 * 2;
       this.cmpAbs = CMP_K * p.comp * Math.pow(4 / this.N, 0.6) * 2.2 * fr;    // rpm/s at compG 1
+      let lo = 1e9, hi = 0;   // and the least and most the starter's growl hears (one bank's worth on a V10 or V12: all together they push so evenly it droned)
       let pk = 0;   // the biggest push back the compressions make together (they overlap on six cylinders and more)
       for (let a = 0; a < this.cycle; a += 2) {
-        let sum = 0;
-        for (let i = 0; i < this.N; i++) { let d = a - L.fire[i]; d = ((d % this.cycle) + this.cycle) % this.cycle; if (d > this.cycle / 2) d -= this.cycle; if (d > -180 && d < 180) sum += compG(d / 180); }
-        pk = Math.max(pk, -sum);
+        let sum = 0, gs = 0;
+        for (let i = 0; i < this.N; i++) { let d = a - L.fire[i]; d = ((d % this.cycle) + this.cycle) % this.cycle; if (d > this.cycle / 2) d -= this.cycle; if (d > -180 && d < 180 && (this.N < 10 || L.bank[i] === 0)) gs += compG(d / 180); if (d > -180 && d < 180) sum += compG(d / 180); }
+        pk = Math.max(pk, -sum); lo = Math.min(lo, -gs); hi = Math.max(hi, -gs);
       }
+      this.resLo = lo; this.resHi = hi;
       const need = fr - gm * this.cmpAbs * this.N * cs;   // friction plus the compressions' net loss at crankRpm
       this.stS = Math.max(need / (1 - 1 / 2.2), 1.4 * (fr0 + pk * this.cmpAbs))   // (a starter has little in reserve: it slows hard on each compression);
       this.stF = p.crankRpm / Math.max(0.2, 1 - need / this.stS);
@@ -334,10 +339,12 @@ function makeEngineDSP() {
           this.catchK = 1;
         } else {
           // just caught: the revs climb to the game's over a moment rather than in one jump
+          if (this.catchK === 1) this.catchL = 1;   // it catches: a gulp of air and fuel, so it barks and then settles
           const tau = this.catchK > 0 ? 0.1 : 0.012;
           this.catchK = Math.max(0, (this.catchK || 0) - dt / 0.35);
           this.rpm += (this.rpmT - this.rpm) * Math.min(1, dt / tau);
         }
+        this.catchL = this.off ? 0 : this.catchL * Math.exp(-dt / 0.55); if (!this.cut) te = Math.max(te, 0.6 * this.catchL * (p.diesel > 0 ? 0.6 : 1));
         this.load += (te - this.load) * Math.min(1, dt / 0.05);
       } else {
         this.cut = false;
@@ -394,7 +401,8 @@ function makeEngineDSP() {
       // engaging the starter on a running engine: teeth grinding on teeth for a moment
       if (this.clashT > 0) { this.clashT -= dt; if (this.rand() < 0.6) this.kKnock += 0.04 + 0.08 * this.rand(); }
       // the pinion meets the ring gear about 30 ms after the solenoid clicks, then the motor's contacts close
-      if (this.engaged && !this.pinIn) { this.engT -= dt; if (this.engT <= 0) { this.pinIn = true; this.kKnock += 0.12; } }
+      if (this.engaged && !this.pinIn) { this.engT -= dt; if (this.engT <= 0) { this.pinIn = true; this.pinT = 0; this.grAvg = 0; this.kKnock += 0.12; } }
+      if (this.pinT < 9) this.pinT += dt;
       const driving = this.off && this.pinIn, F = this.stF * bat, S = this.stS * bat;
       // the motor: on the ring gear it turns with the engine (unless the engine outruns it: the one-way clutch lets go),
       // out of it it runs down
@@ -410,15 +418,16 @@ function makeEngineDSP() {
         let td = 0;
         if (driving) td = Math.max(0, S * (1 - r / F));
         if (kick && this.kickT > 0) td = Math.max(0, this.stS * 2.1 * (1 - r / (this.stF * 0.9)));   // a leg (or an arm) through the ratchet
-        let cmp = 0;
+        let cmp = 0, cmpG = 0;
         for (let i = 0; i < N; i++) {
           let d = th - this.fire[i]; d = ((d % cyc) + cyc) % cyc; if (d > cyc / 2) d -= cyc;   // degrees from TDC, -cyc/2..cyc/2
           const x = d / 180;
-          if (x > -1 && x < 1) cmp += compG(x) * (0.85 + 0.3 * this.cylVar[i]);   // (no two cylinders seal quite alike)
+          if (x > -1 && x < 1) { const g = compG(x) * (0.85 + 0.3 * this.cylVar[i]); cmp += g; if (N < 10 || p.lay.bank[i] === 0) cmpG += g; }   // (no two cylinders seal quite alike)
           // passing top dead center: a compression done, and once primed it may fire
           const d1 = d + r * 6 * h;
           if (d < 0 && d1 >= 0 && r > 5) {
             this.compN++;
+            if (driving) this.thump = 0.7 + 0.6 * this.rand() * this.cylVar[i];   // over the top: the engine rocks on its mounts
             const primed = this.compN - p.catchN;
             // fuel and spark: the key held, or just kicked; in the game (ext) only when it says so (fireOk), just before it catches
             const ext = this.mode === 'ext', may = ext ? !!this.fireOk : primed > 0;
@@ -431,6 +440,7 @@ function makeEngineDSP() {
             }
           }
         }
+        if (k === 0) this.resist = clamp((-cmpG - this.resLo) / Math.max(0.05, this.resHi - this.resLo), 0, 1);   // how hard the engine is fighting back now
         cmp *= this.cmpAbs;
         if (this.crankLoad && driving) cmp -= this.crankLoad * 0.5 * this.stS;   // (in the game: in gear, the starter also drags the car)
         // backlash: when the springing-back air overtakes the motor, the pinion's teeth rattle across to the other side
@@ -504,40 +514,47 @@ function makeEngineDSP() {
       const master = p.master * this.norm * OUT_GAIN;
       const bovMic = mic === 'bay' ? 1 : mic === 'cabin' ? 0.55 : 0.45;
       const J = this.J, pipes = this.pipes, outs = this.outs;
-      // The starter's sound this block, in two layers. The rattle (below) was matched to recordings of starters cranking
-      // made outside the car, by the engine (VW Beetle, Toyota 1G-FE, Volvo, V8s, Ford trucks): most of it from 500 Hz
-      // to 2 kHz, rough rather than tonal, swelling 6-16 dB with each compression. From inside the car that is only a
-      // faint layer over a low drone and rumble (further down). In the rattle the heart of it is the pinion
-      // rattling tooth by tooth into the flywheel's ring gear (ring teeth x crank revs, about 250-550 Hz, the pitch that
-      // sweeps down and up with every compression), each tooth a short burst of noise ringing the starter's housing and
-      // the ring gear (wide bands from about 0.7 to 3 kHz), plus the brushes scraping on the commutator (noise chopped as
-      // each bar passes, around 2-4 kHz), and on a gear-reduction starter its planetary gears' faster, finer rattle.
-      // All of it follows the motor's current, so it is loud on each compression and drops away between them.
-      const red = p.stType === 'reduction', stOn = this.mRpm > 3 || this.solS >= 0;
-      const motHz = this.mRpm * this.stRatio / 60, comHz = motHz * (red ? 20 : 28);
-      const toothHz = this.pinIn ? p.ringTeeth * this.rpm / 60 : 0, sunHz = red && this.pinIn ? motHz * 11 : 0;
-      const spdK = clamp(this.mRpm / Math.max(1, this.stF), 0, 1.2), curK = clamp(this.stCur, 0, 1.3);
-      this.stCurS += (curK - this.stCurS) * Math.min(1, n / fs / 0.3);   // the current's average over a few compressions
-      // loud as the motor labors into each compression, quiet as it is let off (real starters swell 6-16 dB a pulse)
-      const swell = clamp(1 + 3 * (curK - this.stCurS) / Math.max(0.1, this.stCurS), 0.3, 2);
-      const ampT = this.pinIn ? (0.04 + this.stCurS) ** 1.6 * swell * Math.min(1, spdK * 3) * (this.over ? 0.4 : 1) : 0;
-      const resF = red ? [540, 880, 1350, 2100] : [450, 740, 1150, 1800], resW = [1.2, 0.95, 0.4, 0.12];
-      const hpA = Math.exp(-2 * Math.PI * 300 / fs), lpA = 1 - Math.exp(-2 * Math.PI * 2800 / fs), ampK = 1 - Math.exp(-1 / (0.006 * fs));
-      const stG = ST_GAIN * p.stVol * (mic === 'bay' ? 0.09 : mic === 'cabin' ? 0.034 : 0.07);   // (inside, the Celica cranks about 6 dB under its idle)
-      // ...but from the driver's seat that rattle is only a faint layer. Recorded inside a warm 1991 Celica ST (the user's
-      // own car, a 4A-FE with a gear-reduction starter), 93% of the cranking's energy is under 250 Hz: a drone at about
-      // 64 Hz with weaker lines near 105, 146 and 176 Hz (the motor and its gears turning the engine over, heard through
-      // the body), and a low rumble that swells some 20 dB on each compression as the motor labors and slows. The rattle
-      // sits 15-20 dB under it. So the drone follows the motor's speed (its lines sit at fixed ratios of it, dipping as
-      // each compression slows the motor), and both it and the rumble swell with the motor's current.
-      this.hmS += (motHz - this.hmS) * Math.min(1, n / fs / 0.04);
-      const f0 = clamp(this.hmS * (red ? 0.39 : 1.5), 28, 110);
-      const hmF0 = f0, hmF1 = f0 * 1.64, hmF2 = f0 * 2.28, hmF3 = f0 * 2.75;
-      for (let j = 0; j < 4; j++) this.hmJ[j] += (0.6 + 0.8 * this.rand() - this.hmJ[j]) * Math.min(1, n / fs / 0.08);   // each line wavers
-      const swL = clamp(1 + 10 * (curK - this.stCurS) / Math.max(0.1, this.stCurS), 0.04, 2.8);
-      const hmT = this.pinIn ? (0.04 + this.stCurS) ** 1.3 * swL * Math.min(1, spdK * 3) * (this.over ? 0.3 : 1) : 0;
-      const hmK = 1 - Math.exp(-1 / (0.012 * fs)), rumFc = clamp(f0 * 1.9, 60, 200), bodyFc = clamp(f0 * 5.5, 220, 480), ratA = 1 - Math.exp(-2 * Math.PI * 4000 / fs);
-      const rattleK = mic === 'cabin' ? RAT_C : mic === 'bay' ? 0.7 : RAT_X, humK = mic === 'cabin' ? 1 : mic === 'bay' ? 0.8 : 0.6;
+      // The starter's sound this block. Real starters (a Toyota 1G-FE, a 4A-FE from the driver's seat, V8s and fours cranking)
+      // are not noise: they are the pinion's teeth meshing with the ring gear, a stack of harmonics on the tooth rate
+      // (about 350-600 Hz). The pinion has ten teeth and no two hit alike, and that pattern, repeating every turn of it, puts
+      // sidebands round every harmonic: a growl, not a whistle. Three things make it "roo, ta-ta-ta":
+      //  - the motor winding up is one long, purer "roo" (about a quarter second, the pitch climbing, then sagging);
+      //  - then the teeth only bear hard while the engine fights the starter. When a cylinder goes over the top it runs ahead,
+      //    the teeth go slack and the growl cuts out, coming back with a sharp edge on the next one (12-15 dB on a four or
+      //    a six; about 6 on a V8, whose cylinders overlap);
+      //  - each growl slides down in pitch as the compression slows the motor.
+      // (Bursts of noise for the teeth, however well they matched the recordings' spectrum, were heard as static.)
+      const red = p.stType === 'reduction', stOn = this.mRpm > 3 || this.solS >= 0 || this.gate > 0.001;
+      const motHz = this.mRpm * this.stRatio / 60, bdt = n / fs;
+      const curK = clamp(this.stCur, 0, 1.3);
+      this.stCurS += (curK - this.stCurS) * Math.min(1, bdt / 0.3);
+      const crk = this.pinIn && this.off, roo = clamp(1 - (this.pinT - 0.2) / 0.06, 0, 1);   // 1 while the motor winds up, then gone
+      const r01 = clamp((this.resist - 0.3) / 0.25, 0, 1);   // how firmly the teeth are bearing
+      // the pitch: the crank's speed, climbing over a tenth of a second as the motor winds up
+      if (crk) {
+        this.grAvg += (this.rpm - this.grAvg) * Math.min(1, bdt / (this.pinT < 0.3 ? 0.06 : 0.35));
+        // the slide: it sags while the engine fights back and springs up again as it lets go (recordings: 10-25% a beat)
+        this.grDev += ((1 - 2 * r01) * (N <= 4 ? 0.17 : N <= 8 ? 0.15 : 0.1) - this.grDev) * Math.min(1, bdt / (r01 > 0.5 ? 0.06 : 0.025));
+        const want = this.grAvg * (1 + this.grDev * (1 - 0.7 * roo)) * (1 - 0.6 * Math.exp(-this.pinT / 0.06));
+        this.grRpm += (want - this.grRpm) * Math.min(1, bdt / 0.008);
+      } else this.grRpm *= Math.exp(-bdt / 0.12);
+      const toothHz = p.ringTeeth * this.grRpm / 60 * (red ? 1 : 0.84);   // (the old direct-drive ones growl lower)
+      // the gate: open while the engine fights back (and all through the wind-up), nearly shut as it lets go
+      const depth = N <= 6 ? 0.1 : N <= 8 ? 0.22 : 0.3;
+      const open = Math.max(roo * 0.75, depth + (1 - depth) * r01 * r01 * (3 - 2 * r01));
+      const gateT = crk ? open * Math.min(1, this.grRpm / (0.35 * p.crankRpm)) : 0;
+      const gUp = 1 - Math.exp(-1 / (0.005 * fs)), gDn = 1 - Math.exp(-1 / (0.011 * fs));
+      const pat = red ? [1, 0.35, 1.5, 0.7, 1.9, 0.3, 1.2, 0.25, 1.7, 0.6] : [1.4, 0.25, 1.9, 0.5, 1.1, 0.2, 2.0, 0.4, 0.85];
+      const patK = 1 - 0.8 * roo;   // (the wind-up is purer: the teeth bear lightly and evenly)
+      // the housing and flywheel the teeth ring: wide humps, so the sliding pitch moves through them like a vowel
+      const grFc = red ? [520, 1060, 1750, 2700] : [430, 880, 1450, 2200], grW = [1.0, 0.75, 0.45, 0.22];
+      const micK = mic === 'cabin' ? GR_C : mic === 'bay' ? GR_B : GR_X;
+      const stG = ST_GAIN * p.stVol * (mic === 'bay' ? 0.09 : mic === 'cabin' ? 0.034 : 0.07);
+      const grLpA = 1 - Math.exp(-2 * Math.PI * (mic === 'cabin' ? 2300 : 4000) / fs), nzA = 1 - Math.exp(-2 * Math.PI * 1800 / fs), hpB = 1 - Math.exp(-2 * Math.PI * 160 / fs);
+      // the motor's hum under it (felt more than heard, strongest in the cabin): lines at fixed ratios of its speed
+      this.hmS += (motHz * (crk ? this.grRpm / Math.max(1, this.rpm) : 1) - this.hmS) * Math.min(1, bdt / 0.03);
+      const f0 = clamp(this.hmS * (red ? 0.39 : 1.5), 28, 110), humK = mic === 'cabin' ? 1 : mic === 'bay' ? 0.5 : 0.35;
+      const hmF0 = f0, hmF1 = f0 * 1.64, hmF2 = f0 * 2.28, hmF3 = f0 * 2.75, big = Math.pow(4 / Math.max(2, N), 0.3);
       for (let k = 0; k < n; k++) {
         this.crank += dps; if (this.crank >= cyc) this.crank -= cyc;
         const cr = this.crank;
@@ -647,42 +664,38 @@ function makeEngineDSP() {
         // the starter motor
         let st = 0, stR = 0;
         if (stOn) {
-          this.stAmp += ampK * (ampT - this.stAmp);
-          this.phC += comHz / fs; if (this.phC > 1) this.phC -= 1;
-          this.phM += toothHz / fs; this.phS += sunHz / fs;
-          const wn = this.rand() * 2 - 1;
-          // (teeth never land evenly, being worn and loose; evenly spaced knocks made a sliding pitch, which squeaked)
-          // each ring-gear tooth: a burst of noise of random strength and length (no two alike, so no pitch whistles)
-          if (this.phM >= 1) { this.phM -= 1 + 0.3 * (this.rand() - 0.5); this.mHit = 0.4 + 1.2 * this.rand(); this.mDec = Math.exp(-1 / (fs * (0.00035 + 0.0006 * this.rand()))); }
-          if (this.phS >= 1) { this.phS -= 1 + 0.1 * (this.rand() - 0.5); this.sHit = 0.3 + 0.5 * this.rand(); }
-          const strike = this.mDec !== this.mDecWas ? this.mHit * 2 : 0; this.mDecWas = this.mDec;   // the knock itself, at the moment of each tooth
-          const hit = strike + wn * this.mHit * 0.6 + 0.35 * wn * this.sHit;
-          this.mHit *= this.mDec; this.sHit *= 0.93;
-          let ring = 0.3 * hit;
-          for (let j = 0; j < 4; j++) ring += resW[j] * this.stRes[j].tick(hit, resF[j], 0.8, fs);   // (wide: a gear's clatter, not a ringing tone)
-          // the brushes on the commutator: scraping noise, sharper as each bar passes
-          const brush = this.brushF.tick(wn * (this.phC < 0.3 ? 1 : 0.35), red ? 1500 : 1300, 1.1, fs) * 0.5;
-          st = (ring * 1.6 + brush) * this.stAmp;
+          const wn = this.rand() * 2 - 1, TAU = 6.283185307;
+          this.gate += (gateT > this.gate ? gUp : gDn) * (gateT - this.gate);
+          // the teeth: each one a push that lets go, as hard as that tooth of the pinion always hits (with a little chance in it)
+          this.phM += toothHz / fs * this.tLen;
+          if (this.phM >= 1) {
+            this.phM -= 1; this.tooth = (this.tooth + 1) % pat.length;
+            this.tAmp = (1 + patK * (pat[this.tooth] - 1)) * (0.88 + 0.24 * this.rand());
+            this.tLen = 1 + patK * (0.16 * (pat[(this.tooth + 3) % pat.length] - 0.95) + 0.03 * (this.rand() - 0.5));   // (nor are they evenly spaced)
+          }
+          const u = this.phM, push = this.tAmp * ((u < 0.12 ? u / 0.12 : Math.exp(-(u - 0.12) * 4.5)) - 0.27);
+          this.grN += nzA * (wn - this.grN); this.grN2 += nzA * (this.grN - this.grN2);   // grease and brushes: dark, and only a little
+          const x = push + this.grN2 * GR_NOISE * 6 * (0.35 + Math.max(0, push));
+          let gr = 0.3 * Math.sin(TAU * u) * this.tAmp;
+          for (let j = 0; j < 4; j++) gr += grW[j] * this.grF[j].tick(x, grFc[j], 0.75, fs) * 1.6;
+          this.grLp += grLpA * (gr - this.grLp); this.grLp2 += grLpA * (this.grLp - this.grLp2);
+          this.grHp += hpB * (this.grLp2 - this.grHp);
+          stR = (this.grLp2 - this.grHp) * this.gate * micK;
           // the solenoid: a hard metallic click as the plunger slams in (and a lighter one as it drops out)
           if (this.solS >= 0) {
             const t = this.solS / fs;
-            st += this.solA * 0.53 * wn * Math.exp(-t / 0.0012) + this.solA * 0.3 * Math.sin(t * 2 * Math.PI * 1900) * Math.exp(-t / 0.005);   // (scaled to the starter's level)
+            stR += (this.solA * 0.53 * wn * Math.exp(-t / 0.0012) + this.solA * 0.3 * Math.sin(t * TAU * 1900) * Math.exp(-t / 0.005)) * SOL_K;
             if (++this.solS > 0.04 * fs) this.solS = -1;
           }
-          // nothing much under 300 Hz
-          this.stHp = hpA * this.stHp + (1 - hpA) * st; this.stLp += lpA * (st - this.stHp - this.stLp); stR = this.stLp * stG * rattleK; st = 0;
-          // the drone and the rumble (not high-passed: they are the low end)
-          this.hmA += hmK * (hmT - this.hmA);
-          const ph = this.hmPh, TAU = 6.283185307;
+          // the low end: the motor's hum, and a thump as each compression lets go
+          const ph = this.hmPh;
           ph[0] += hmF0 / fs; ph[1] += hmF1 / fs; ph[2] += hmF2 / fs; ph[3] += hmF3 / fs;
           for (let j = 0; j < 4; j++) if (ph[j] >= 1) ph[j] -= 1;
-          const hum = Math.sin(TAU * ph[0]) * this.hmJ[0] + 0.34 * Math.sin(TAU * ph[1]) * this.hmJ[1] + 0.45 * Math.sin(TAU * ph[2]) * this.hmJ[2] + 0.24 * Math.sin(TAU * ph[3]) * this.hmJ[3];
-          const rum = this.rumF2.tick(this.rumF.tick(wn, rumFc, 1.0, fs), rumFc, 1.0, fs);
-          const sub = this.subF2.tick(this.subF.tick(wn, 34, 0.9, fs), 34, 0.9, fs);   // the engine heaving on its mounts
-          const body = this.rumF3.tick(wn, bodyFc, 1.4, fs);   // the body panels buzzing along (yours has energy at 250-500 Hz)
-          st += (hum * 0.55 + rum * RUM_K + sub * SUB_K + body * BODY_K) * this.hmA * stG * humK * 3.5;
-          // the rattle reaches the cabin through the floor and firewall, not only the air, so it skips the cabin's muffling
-          if (mic !== 'cabin') { st += stR; stR = 0; } else { this.ratLp += ratA * (stR - this.ratLp); stR = this.ratLp; }
+          const hum = Math.sin(TAU * ph[0]) + 0.4 * Math.sin(TAU * ph[1]) + 0.5 * Math.sin(TAU * ph[2]) + 0.35 * Math.sin(TAU * ph[3]);
+          const th = this.thump; this.thump = 0;
+          st = (hum * this.gate * HUM_K + (this.thF[0].tick(th * 60, 62, 0.35, fs) + 0.35 * this.thF[1].tick(th * 60, 140, 0.4, fs)) * THUMP_K * big) * humK * stG * 0.9;
+          stR *= stG * GR_GAIN;
+          if (mic !== 'cabin') { st += stR; stR = 0; }   // (inside, the growl comes through the floor and firewall, so it skips the cabin's muffling below)
         }
         const ins = (intake + tw) * gIn * mixIn + bo + st, mech = me * 0.12 * gMe * mixMe;
         let l, r;
@@ -900,7 +913,7 @@ function eslTick(rpm, load, worn, lug, dop, dopv) {
   ESL.post({type: 'ctl', mode: 'ext', rpmT: Math.max(0, rpm) * dop, loadT: S.cut || !S.engineOn ? 0 : clamp(load, 0, 1), cutExt: !!S.cut,
     boostExt: CFG.turbo ? clamp(S.boost || 0, 0, 1) : 0, off: !S.engineOn, missExt: worn * worn * 0.12 + lug * 0.04,
     // the starter: the key held while cranking; a few sputters in the last moments before a catch; the car dragging on it in gear
-    keyOn: S.cranking > 0, fireOk: S.cranking > 0 && S.cranking < 0.35 && !!S.crankCatch && S.fuel > 0,
+    keyOn: S.cranking > 0, fireOk: S.cranking > 0 && S.cranking < 0.25 && !!S.crankCatch && S.fuel > 0,
     crankLoad: S.cranking > 0 && S.crankLimp ? clamp(creepLoad(), 0, 1) : 0,
     mic: VIEW === 'cockpit' ? 'cabin' : 'exhaust'});
 }
@@ -1561,6 +1574,22 @@ const STARTERS = {
 };
 mergeCarDefs(STARTERS, d => d.starter);   // the cars added with defineCar (their own, or defaultStarter's)
 const starterOf = () => STARTERS[CFG.engineKey] || STARTERS[CFG.body] || STARTERS.pickup;
+// Seconds of cranking before it catches. A kick or a pull catches while it is still turning the engine (later, it had stopped
+// and gone silent). A starter motor depends on what the engine needs to fire (a warm one with fuel injection is running after
+// a couple of beats; a carburetor has to draw its fuel up first), on how cold it is, and on how worn: low compression and a
+// tired carb on a cold morning can take four or five seconds. The car's own figure (time) only shades it, and no two are alike.
+// (the car's year, for how old its fuel system is)
+const engineYear = () => { const r = CAREER_CAR ? {year: carYear(CAREER_CAR)} : ROSTER.find(q => q.body === (TT_USED ? TT_USED.id : CFG.body)); return (r && r.year) || 1995; };
+function crankTime() {
+  const st = starterOf();
+  if (CFG.hybrid) return st.time;
+  if (!st.whine || st.whineLv < 0.03) return Math.min(0.24, st.time);
+  const cold = engineCold(), weak = 1 - S.health / 100, fuel = CFG.diesel ? 'diesel' : CFG.fuel;
+  //            warm, more when cold, more when worn, more when both; the usual figure of its kind
+  const [t0, tc, tw, tcw, ref] = {diesel: [0.8, 0.9, 0.5, 1.6, 1.4], carb: [0.75, 1.1, 0.7, 2.6, 0.9], mech: [0.65, 0.7, 0.5, 1.6, 0.7]}[fuel] || [0.45, 0.35, 0.3, 1, 0.55];
+  const old = fuel === 'carb' ? clamp((1980 - engineYear()) / 15, 0, 1) * 0.5 * cold : 0;   // (no electric choke)
+  return clamp((t0 + tc * cold + old + weak * (tw + tcw * cold)) * clamp(st.time / ref, 0.85, 1.2) * (0.88 + 0.27 * Math.random()), 0.42, 5.5);
+}
 // Short noise bursts for mechanical events
 function burst(dur, freq, q, gain, type = 'bandpass', when = 0) {
   const c = AU.c, n = Math.floor(c.sampleRate * dur);

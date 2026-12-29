@@ -29,9 +29,9 @@ function footEngage(dt) {
   const lock = clamp((w - CFG.idle * 0.85) / (CFG.idle * 0.45), 0, 1);
   // Pulling away: it bites as the revs rise, over a band sized to the engine and the gas, so more gas means a harder
   // launch and a little gas still pulls away (at higher revs than it can hold, it would sit there slipping)
-  const pull = S.thr > 0.02 ? clamp((S.rpm - CFG.idle * 1.08) / ((CFG.redline - CFG.idle) * (0.03 + 0.42 * S.thr * S.thr)), 0, 1) : 0;
+  const pull = S.thr > 0.02 ? clamp((S.rpm - idleRpm() * 1.08) / ((CFG.redline - idleRpm()) * (0.03 + 0.42 * S.thr * S.thr)), 0, 1) : 0;
   // And it keeps easing out for as long as the revs hold up, so it never sits there slipping on a little gas
-  S.footB = S.thr > 0.02 && lock < 1 ? clamp((S.footB || 0) + dt * (S.rpm > CFG.idle * 1.1 ? 0.35 : -1.5), 0, 0.9) : 0;
+  S.footB = S.thr > 0.02 && lock < 1 ? clamp((S.footB || 0) + dt * (S.rpm > idleRpm() * 1.1 ? 0.35 : -1.5), 0, 0.9) : 0;
   return Math.max(lock, Math.min(1, pull + S.footB));
 }
 // Every physics step, in place of the clutch key
