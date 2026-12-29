@@ -284,6 +284,7 @@ function studioReplayStep(dt) {
   if (S.sb) { S.sb.tilt = p.tilt || 0; S.sb.tv = p.tv || 0; S.sb.dz = 0; S.sb.wh = p.wh || 0; }
   wheelStep(gt);
   if (typeof updateTyreSmoke === 'function') updateTyreSmoke(gt);
+  if (R.t > 0 && R.t < g.time) skidReplay(g, R.t, gt);   // (the marks of its slides, 363)
 }
 // The director: which shot, and for how long. Trackside (the game's own cinema camera) most of the time, cut with a low
 // chase, a helicopter circling, a tracking shot from ahead looking back, and a low one beside the wheels
