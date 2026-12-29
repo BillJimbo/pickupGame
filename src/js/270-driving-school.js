@@ -196,6 +196,7 @@ function reset() {
   S.trailerKg = !CAREER_CAR && CFG.semi && !(TT_USED && TT_USED.mods && TT_USED.mods.trailer === false) ? SEMI_TRAILER.kg : 0;   // the semi's trailer: hitched unless its box is unticked
   S.rain = TT_RAIN ? 1 : 0;   // the garage's weather
   S.snow = TT_RAIN && TT_SNOW;   // (snow: falling snow and snow grip on any map)
+  S.temp = ogOn() ? 72 : parkedTemp();   // cold, unless this car was just running (080; an online game starts with it running)
   S.tod = TT_TIME;            // and its time of day
   lightsInit();               // (headlights on if it is getting dark)
   if (ROUTE && ROUTE[0]) { S.x = ROUTE[0][0]; S.y = ROUTE[0][1]; }   // on the start line (the speedway's is mid-straight)
