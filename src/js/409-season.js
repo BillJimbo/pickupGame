@@ -125,11 +125,12 @@ const S3_VENUES = {
   dirt: {name: 'the Fairground', col: '#c6262e'}, short: {name: 'the Motorsport Park', col: '#2a5aa8'}, plot: {name: 'the Mall parking lot', col: '#d8862a'},
   rally: {name: 'the Rally stage', col: '#7a4a2a'}, forest: {name: 'the Forest stage', col: '#b8561e'}, circuit: {name: 'the Country road circuit', col: '#2f7a3a'},
   airfield: {name: 'the Airfield', col: '#3a4a5a'}, pass: {name: 'the Mountain pass', col: '#4a6aa0'}, oval: {name: 'the Cedar Speedway', col: '#1c1c20'}, strip: {name: 'the Drag strip', col: '#8a1f6a'},
-  lakeside: {name: 'Loon Lake Raceway', col: '#1f6a7a', cars: true}, kestrel: {name: 'Kestrel Ridge Raceway', col: '#5a3a8a', cars: true}, mesa: {name: 'Red Mesa Raceway', col: '#b0402a', cars: true},
-  night: {name: 'Midnight City', col: '#3a2a6a'}, notch: {name: 'Old Notch Road', col: '#a8641e', u: 730, side: -1, cars: true}
+  lakeside: {name: 'Loon Lake Raceway', col: '#1f6a7a', cars: true}, kestrel: {name: 'Kestrel Ridge Raceway', col: '#5a3a8a', cars: true, gap: 0.5}, mesa: {name: 'Red Mesa Raceway', col: '#b0402a', cars: true, gap: 0.5},
+  night: {name: 'Midnight City', col: '#3a2a6a', gap: 0.37}, notch: {name: 'Old Notch Road', col: '#a8641e', u: 730, side: -1, cars: true}
 };
 const s3VenueName = k => S3_VENUES[k].name.replace(/^the /, '');
-// A venue's sign-in: 25 m before the start line, the tent beside the track; spawn: where you come back out
+// A venue's sign-in: 25 m before the start line, the tent beside the track (gap: how far its front stands from the road's
+// edge, 2.5 m unless the venue says; where a wall runs close by it just fits in front); spawn: where you come back out
 function s3Venue(k) {
   if (!WORLD || !WORLD.regions || !S3_VENUES[k]) return null;
   const all = WORLD.venues || (WORLD.venues = {});
@@ -141,7 +142,7 @@ function s3Venue(k) {
     // (the strip is one straight along x with its start line at 0; everything else is a loop starting at its first point)
     // (Old Notch Road runs from one end to the other along a hillside, so its tent is at the first level ground: u)
     const a = strip ? {x: -16, y: 0, dx: 1, dy: 0} : roadside(at, 0), b = strip ? {x: -34, y: 2.2, dx: 1, dy: 0} : roadside(at - 30, 1.6);
-    return {k, R, side, x: a.x + R.ox, y: a.y + R.oy, hx: a.dx, hy: a.dy, rw, col: S3_VENUES[k].col, gate: strip ? 16 : 25,
+    return {k, R, side, gap: S3_VENUES[k].gap || 2.5, x: a.x + R.ox, y: a.y + R.oy, hx: a.dx, hy: a.dy, rw, col: S3_VENUES[k].col, gate: strip ? 16 : 25,
       cp: {x: a.x + R.ox, y: a.y + R.oy, hx: a.dx, hy: a.dy}, spawn: {x: b.x + R.ox, y: b.y + R.oy, h: Math.atan2(b.dy, b.dx)}};
   }));
 }
@@ -151,19 +152,19 @@ function s3AtVenue() {
   for (const k in S3_VENUES) { const F = s3Venue(k); if (F && Math.abs(S.x - F.x) < 12 && Math.abs(S.y - F.y) < 12 && Math.hypot(S.x - F.x, S.y - F.y) < 9 + F.rw * 0.4) return F; }
   return null;
 }
-// Kept clear of trees: the tent's ground and the way to it
+// Kept clear of trees and rocks: the tent's ground and the way to it, and where the rivals park (cars)
 function s3VenueNear(x, y, m) {
   for (const k in S3_VENUES) {
     const F = s3Venue(k); if (!F) continue;
     const dx = x - F.x, dy = y - F.y; if (dx * dx + dy * dy > 1600) continue;
     const u = dx * F.hx + dy * F.hy, v = (-dx * F.hy + dy * F.hx) * F.side;
-    if (Math.abs(u) < 5 + m && v > -m && v < F.rw + 8 + m) return true;
+    if (u < 5 + m && u > -(S3_VENUES[k].cars ? 16 : 5) - m && v > -m && v < F.rw + 8 + m) return true;
   }
   return false;
 }
 // The tent: a canopy on four poles with the venue's color on its valance, a table and a board, and flags at the start line
 function s3DrawVenue(F) {
-  const cp = F.cp, sd = F.side, v = F.rw + 2.5, L = tint(F.col, 0.25);
+  const cp = F.cp, sd = F.side, v = F.rw + F.gap, L = tint(F.col, 0.25);
   const box = (u0, u1, v0, v1, z0, z1, side, top) => sd > 0 ? drawBox(cp, u0, u1, v0, v1, z0, z1, side, top || side, side) : drawBox(cp, u0, u1, -v1, -v0, z0, z1, side, top || side, side);
   for (const [u, w] of [[-2, v], [2, v], [-2, v + 3.5], [2, v + 3.5]]) box(u - 0.04, u + 0.04, w - 0.04, w + 0.04, 0, 2.4, '#c9ccd0');
   box(-2.2, 2.2, v - 0.2, v + 3.7, 2.4, 2.55, '#f2f2ee', '#f6f6f2');
@@ -192,14 +193,14 @@ function s3VenuePeople(F) {
   const G = s3Goal(), m = [s3MxNext(), s3TrNext()].find(q => q && q.venue === F.k), e = G && G.race && G.race.venue === F.k ? G.race : m || null, key = e ? e.id : '-';
   if (F.key === key) return F.people;
   F.key = key; F.people = []; F.cars = [];
-  const at = (u, v) => [F.x + F.hx * u - F.hy * v * F.side, F.y + F.hy * u + F.hx * v * F.side], v0 = F.rw + 2.5, base = Math.atan2(F.hy, F.hx);
+  const at = (u, v) => [F.x + F.hx * u - F.hy * v * F.side, F.y + F.hy * u + F.hx * v * F.side], v0 = F.rw + F.gap, base = Math.atan2(F.hy, F.hx);
   const add = (u, v, turn, o) => { const [x, y] = at(u, v); F.people.push(Object.assign({x, y, h: base + turn * F.side, ph: 0, stop: 1, tall: 1.75, cheer: 0, shirt: '#c6262e', pants: '#2a3550', skin: '#d9a88a', hair: '#5a4030', hat: null}, o)); };
   if (F.k !== 'dirt') add(0, v0 + 2.4, -Math.PI / 2, {shirt: F.col, hat: '#e8c21e'});   // (the Fairground's crowd has its own official)
   const looks = {dex: {shirt: '#1a1a1c', hair: '#efe0a0'}, june: {shirt: '#2f6b4a', hair: '#1c1a1a', tall: 1.62}, hank: {shirt: '#8a7a56', hat: '#5a4a30', tall: 1.85}, rosa: {shirt: '#1f4fa3', hat: '#d8b62a', skin: '#b98560', tall: 1.66}, lyle: {shirt: '#7a2a30', hair: '#dcd8d0', tall: 1.8}};
   // (their cars behind the tent, off the track; not at the strip or the speedway, where there is no room)
   if (e) e.cast.slice(0, 2).forEach((w, i) => {
     if (!isBike(w.body)) add(-6.5 - i * 6, v0 + 0.6, -Math.PI / 2 + 0.3 * (i ? 1 : -1), looks[w.key] || S3_CAST[w.key].look);
-    if (isBike(w.body) || S3_VENUES[F.k].cars || ['short', 'plot', 'dirt', 'airfield', 'circuit'].includes(F.k)) { const [x, y] = at(-7.5 - i * 6, v0 + (isBike(w.body) ? 0.8 : 3.6)); F.cars.push({x, y, h: base, body: w.body, paint: w.paint}); }
+    if (isBike(w.body) || S3_VENUES[F.k].cars || ['short', 'plot', 'dirt', 'airfield', 'circuit'].includes(F.k)) { const [x, y] = at(-7.5 - i * 6, isBike(w.body) ? v0 + 0.8 : F.rw + 6.1); F.cars.push({x, y, h: base, body: w.body, paint: w.paint}); }
   });
   return F.people;
 }
