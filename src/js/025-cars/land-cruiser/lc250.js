@@ -79,7 +79,7 @@ defineCar('lc250', {
       full('k', 1.6, 2.15, 0.45, 0.33, 0.4),
       // The fuel door on the left rear quarter
       [['ks', -1.64, -1.48, -0.961, -0.955, 1.1, 1.22]])},
-    ix: {dash: '#232322', trim: '#3c3b38', hoodY: 0.6, wheel: 4, cluster: 'box', upright: true, screen: true},
+    ix: {dash: '#232322', trim: '#3c3b38', hoodY: 0.6, wheel: 4, cluster: 'box', upright: true},
     // The Realistic body: a slab-sided box with its square black flares standing out to 1.98 m round the arches up to
     // the flare line (the plan's width multiplier and a fender step, the flares black decals and parts), a flat blunt
     // nose and a square tail. The shoulder runs level along the belt, kicking up behind the last door; the hood is nearly
