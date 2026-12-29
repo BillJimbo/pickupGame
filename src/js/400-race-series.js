@@ -203,7 +203,7 @@ const mapLabelDry = ev => ev.map === 'strip' ? (ev.dist === HALF ? 'Drag strip, 
   : `${{circuit: 'Circuit', circuitR: 'Circuit, reversed', short: 'Club circuit', shortR: 'Club circuit, reversed', plot: 'Parking lot autocross', plotR: 'Parking lot autocross, reversed', dirt: 'Dirt scramble course', rally: 'Gravel rally stage', rallyR: 'Gravel rally stage, reversed', forest: 'Autumn forest stage', forestR: 'Autumn forest stage, reversed', notch: 'Old Notch Road, start to finish', notchR: 'Old Notch Road, finish to start', oval: 'Speedway oval', ovalR: 'Speedway oval, reversed', airfield: 'Airfield circuit', pass: 'Mountain pass', passR: 'Mountain pass, reversed', night: 'Midnight City', nightR: 'Midnight City, reversed', trail: 'Boulder Canyon rock trail'}[ev.map] || ((OFFROAD[ev.map] || RACEWAYS[ev.map] || {label: ev.map}).label)}, ${ev.laps} ${ev.laps === 1 ? 'lap' : 'laps'}`;
 // Prize shares for 1st, 2nd and 3rd. A drag race is one on one, so second there is just the loser: a small consolation.
 const PAY = [1, 0.5, 0.3];
-const payFor = (ev, place) => (ev.map === 'strip' ? [1, 0.15] : PAY)[place - 1] || 0;
+const payFor = (ev, place) => (ev.map === 'strip' || ev.drift ? [1, 0.15] : PAY)[place - 1] || 0;
 // Reputation. Level 0 until Gino writes you a recommendation (bronze or better on 6 deliveries, silver or better on 4,
 // or gold on 3; each job counts once, by its best time). That is level 1. Paid race finishes then earn reputation
 // points (more in the higher categories), and REP_LEVELS says how many points each further level needs.
@@ -283,6 +283,7 @@ function makeField(ev, me) {
 // Where an AI car is in the world, and which way it faces
 function aiPose(ai) {
   if (RX.kind === 'strip') return {x: ai.u, y: ai.lat, h: 0, dx: 1, dy: 0};
+  if (ai.dc) return dbPose(ai.dc);   // (a drift battle's rival drives for real, not along the road: 403-drift-battles.js)
   const p = routePose(((ai.u % RX.L) + RX.L) % RX.L, ai.lat);   // (smoothed over the road's joints: 145)
   return {x: p.x, y: p.y, h: Math.atan2(p.dy, p.dx) + (ai.nose || 0) + (ai.yaw || 0), dx: p.dx, dy: p.dy};
 }
@@ -298,7 +299,7 @@ function startEvent(i) {
   S.rain = ev.rain || 0;   // a wet race: less grip for everyone (see tireGrip), spray and rain on screen
   camS = null; THR_HOLD = null; CLU_HOLD = null; DUST.length = 0; EXHAUST.length = 0;
   $('log').innerHTML = '';
-  const strip = ev.map === 'strip', L = ROUTE_LEN, ais = ev.series.solo ? [] : makeField(ev, CAREER_CAR || {body: TT_USED.id});
+  const strip = ev.map === 'strip', L = ROUTE_LEN, ais = ev.series.solo || ev.drift || ev.stage ? [] : makeField(ev, CAREER_CAR || {body: TT_USED.id});
   RX = {ev, kind: strip ? 'strip' : 'circuit', L, laps: ev.laps || 1, target: strip ? (ev.dist || QUARTER) : L * ev.laps, t: 0, armed: false, jump: 0,
         ais, kappa: strip ? null : buildKappa(), cps: strip ? null : [0.25, 0.5, 0.75].map(f => L * f), cpNext: 0, lap: -1, lastU: 0, prog: 0, lat: 0, done: null, uiAt: -1};
   // The grid: the AI cars in front, two by two, and you at the back; on the strip, side by side
@@ -315,6 +316,7 @@ function startEvent(i) {
     RX.cps = [0.25, 0.5, 0.75].map(f => RX.u0 + f * RX.target);
     const sp = roadside(13, 1.6);
     RX.grid = {x: sp.x, y: sp.y, h: Math.atan2(sp.dy, sp.dx)};
+    if (ev.stage) s3StageField(ev);   // (a rally stage: the others' times, 409-old-notch.js)
   }
   if (ev.mp) {   // an online race: the grid in the host's order, two by two
     const k = Math.max(0, MP_RACE.grid.findIndex(g => g.id === MP_RACE.me)), sp = roadside(L - 9 - 7 * k, k % 2 ? 2.2 : -2.2);
@@ -324,8 +326,9 @@ function startEvent(i) {
   RX.lastU = strip ? 0 : nearestArc(S.x, S.y);
   if (ev.ghostRun) { RX.rec = {x: [], y: [], h: [], p: [], z: [], a: [], l: [], t: [], w: []}; RX.lapTimes = []; RX.ghost = GHOST_RACE ? GHOST : null; }
   $('checkT').textContent = ev.series.name; $('checkX').innerHTML = ''; $('check').hidden = false;
-  renderEventHud();
   $('overlay').querySelector('.lbl').textContent = ev.series.name;
+  if (ev.drift) return dbStart(ev);   // (a drift battle: 403-drift-battles.js)
+  renderEventHud();
   const go = () => { $('overlay').hidden = true; Object.assign(S, {x: RX.grid.x, y: RX.grid.y, h: RX.grid.h, v: 0, vy: 0, r: 0, ww: 0}); RX.armed = true; RX.t = -3.6; };
   if (ev.mp) { $('overlay').hidden = true; RX.armed = true; RX.t = netNow() - MP_RACE.goAt; log(`${mapLabel(ev)}, ${ev.laps} ${ev.laps === 1 ? 'lap' : 'laps'}. Engine running: clutch in, first gear, go on green.`); return; }   // (everyone's lights go out together)
   if (ev.ghostRun) return showOverlay(ev.name, ghostBriefing(ev), 'Line up', go);
@@ -373,6 +376,7 @@ function renderEventHud() {
     ].join('');
     return;
   }
+  if (RX.stage) { $('checkList').innerHTML = s3StageHud(); return; }
   if (RX.ev.eco) {
     const L = RX.fuel0 === undefined ? 0 : S.fuelUsed - RX.fuel0, mi = Math.max(0, RX.prog) / 1609.34, mpg = ecoMpg(mi, L), lim = ecoLimit(RX.ev), left = lim - RX.t;
     $('checkList').innerHTML = [
@@ -393,6 +397,7 @@ function bigMsg(text, col) { const b = $('bigMsg'); b.textContent = text; b.styl
 // Every frame of a race: the lights, your progress, the AI field, contact, and the finish
 function eventTick(dt) {
   if (!$('career').hidden || !RX.armed) return;
+  if (RX.db) return dbTick(dt);   // (a drift battle)
   if (RX.ev.mp) RX.t = netNow() - MP_RACE.goAt; else RX.t += dt;   // (online: the shared clock, so a slow frame never puts you behind)
   // The lights: three reds, then green
   if (RX.t > 0 && RX.fuel0 === undefined) RX.fuel0 = S.fuelUsed;   // fuel counts from the green light
@@ -406,7 +411,7 @@ function eventTick(dt) {
     RX.lat = (S.x - p.x) * -p.dy + (S.y - p.y) * p.dx;
     if (RX.cpNext < 3 && Math.abs(u - RX.cps[RX.cpNext]) < 12 && Math.abs(RX.lat) < CFG.RW + 3) {
       RX.cpNext++; sfx('clunk');
-      log(RX.cpNext < 3 ? `Checkpoint ${RX.cpNext} of 3.` : 'Checkpoint 3 of 3. Bring it home.', 'ok');
+      if (RX.stage) s3StageSplit(RX.cpNext - 1); else log(RX.cpNext < 3 ? `Checkpoint ${RX.cpNext} of 3.` : 'Checkpoint 3 of 3. Bring it home.', 'ok');
     }
     RX.prog = Math.max(0, (RX.cpNext < 3 ? Math.min(u, RX.cps[RX.cpNext] + 12) : u) - RX.u0);
     if (RX.prog >= RX.target && RX.done === null && RX.lapTimes && !RX.lapTimes.length) RX.lapTimes.push(RX.t);
@@ -470,8 +475,9 @@ function aiStep(ai, dt) {
     vAllow = Math.min(vAllow, Math.sqrt(vc * vc + 2 * ai.brk * d));
   }
   const nightMap = isNightMap();
-  if (hasBlocks()) vAllow = Math.min(vAllow, aiTrail(ai));   // (the off-road trails: what stands in the road, bogs, ice)
+  if (hasBlocks()) vAllow = Math.min(vAllow, aiTrail(ai)) * (RX.ev.pace || 1);   // (the off-road trails: what stands in the road, bogs, ice; pace: how hard this race's field pushes there)
   let a = Math.min(ai.P * (nightMap ? nightBand(ai) : 1) / (ai.kg * Math.max(v, 3)), ai.trac) - (0.15 + (ai.soft || 0) + 0.00035 * (ai.drag || 1) * v * v) - 9.81 * gradeAhead(pose.x, pose.y, pose.h);
+  if (hasBlocks() && v < 3) a = Math.max(a, 0.6);   // (stopped on a dune's face or a ledge too steep to pull away on: it still crawls over, never sits there for good)
   if (ai.vTop && v > ai.vTop) a = Math.min(a, 0);
   if (v > vAllow) a = -Math.min(ai.brk, (v - vAllow) * 3 + 1); else if (v > vAllow - 0.5) a = Math.min(a, 0);
   // Room ahead: it picks the lane with the most room in front (you and the other racers), pulls out to pass a slower
@@ -621,7 +627,7 @@ function aiHitPlayer(ai, pose) {
   if (closing > 0.8 && ai.hit <= 0) {
     if (ai.u > RX.prog - 1.5) RX.hits = (RX.hits || 0) + 1;   // (a clean race pays a bonus in the story; being run into from behind is not your doing)
     RX.hitBy = ai;
-    ai.hit = 0.5; damageBody(0.5 + closing * 0.5, hit.nx, hit.ny, closing * 0.75, 'car', hit.u); sfx('clunk');
+    ai.hit = 0.5; damageBody(0.5 + closing * 0.5, hit.nx, hit.ny, closing * 0.75, 'car', hit.u); dentByYou(ai, -hit.nx, -hit.ny, closing * 0.75, hit.u, pose); sfx('clunk');
     if (closing > 2) log('Contact with ' + ai.name + '.', 'bad');
   }
 }

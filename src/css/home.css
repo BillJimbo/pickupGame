@@ -1,0 +1,52 @@
+/* The home menu (399-home-menu.js): the Story's tall tile on the left, the other modes on the right, options at the top */
+#title{position:fixed;inset:0;z-index:20;box-sizing:border-box;overflow:hidden auto;background:#0f0d0a;display:grid;gap:12px;
+  grid-template:"brand sys sys sys" 34px "story story test test" minmax(0,1.15fr) "story story multi multi" minmax(0,1fr) "story story school studio" minmax(0,.8fr)/minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);
+  padding:max(18px,env(safe-area-inset-top)) max(clamp(14px,3vw,44px),env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(clamp(14px,3vw,44px),env(safe-area-inset-left))}
+#title[hidden]{display:none}
+#title button{margin:0;font:inherit;color:inherit;cursor:pointer;min-width:0}
+.hm-brand{grid-area:brand;align-self:center;margin:0;display:flex;align-items:center;gap:10px;font:700 23px/1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.04em}
+.hm-brand::before{content:"";width:28px;height:13px;background:linear-gradient(var(--accent) 0 4px,transparent 4px 6px,#e2552f 6px 9px,transparent 9px 11px,#8a3a22 11px)}
+.hm-sys{grid-area:sys;align-self:center;display:flex;justify-content:flex-end;gap:2px}
+#title .hm-sys button{padding:9px 11px;background:none;border:0;font-size:12px;color:#b9ae99;white-space:nowrap}
+#title .hm-sys button:hover{color:var(--accent)}
+#title .hm-t{position:relative;overflow:hidden;display:block;padding:0;text-align:left;background:#1b1712;border:1px solid #352d21;border-radius:4px}
+#title .hm-t:hover,#title .hm-t:focus-visible{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+#title button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#modeStory{grid-area:story}#modeTest{grid-area:test}#modeMulti{grid-area:multi}#modeDrive{grid-area:school}#studioBtn{grid-area:studio}
+.hm-art{position:absolute;inset:0;width:100%;height:100%;transition:transform .35s}
+.hm-t:hover .hm-art{transform:scale(1.03)}
+.hm-pic{height:74%}
+.hm-cars{display:flex;justify-content:center;align-items:flex-start;overflow:hidden}
+.hm-cars svg{flex:0 0 53%;margin:0 -2.4%;min-width:0;height:84%}
+.hm-tx{position:absolute;left:0;right:0;bottom:0;display:block;padding:44px 16px 13px;background:linear-gradient(transparent,rgba(10,8,6,.9) 62%)}
+.hm-tx span{display:block;font-size:12px;line-height:1.45;color:#cfc5b0}
+.hm-tx b{display:block;font:700 27px/1.05 "Barlow Condensed",Impact,sans-serif;letter-spacing:.02em}
+.hm-story .hm-tx{padding:110px 26px 26px}
+.hm-story b{font-size:50px;line-height:1;margin-bottom:5px;text-wrap:balance}
+.hm-story .hm-tx span{font-size:13.5px}
+.hm-story i{display:block;margin-top:18px;padding:16px;border-radius:4px;background:var(--accent);color:#1a1200;text-align:center;font:700 32px/1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.03em}
+.hm-story:hover i{background:#ffbe55}
+body.pad #title{padding-bottom:50px}   /* (room for the controller's line of buttons) */
+/* Open World, first among the Test Track's tracks */
+#mapPick .tt-world{flex-direction:row;gap:12px;padding:5px 16px 5px 6px}
+.tt-world canvas{position:static;flex:none;width:78px;height:50px;border-radius:2px}
+.tt-world span{display:flex;flex-direction:column;align-items:flex-start;gap:3px;font:700 19px/1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.02em}
+.tt-world span::after{content:"The whole county";font:400 11px/1.2 "IBM Plex Mono",monospace;letter-spacing:0;color:var(--dim)}
+/* A short window, or a phone on its side */
+@media (max-height:620px) and (min-width:641px){
+  #title{gap:8px;padding-top:max(6px,env(safe-area-inset-top));padding-bottom:max(10px,env(safe-area-inset-bottom))}
+  .hm-story b{font-size:30px}.hm-story .hm-tx{padding:36px 14px 12px}.hm-story .hm-tx span{font-size:12px}.hm-story i{margin-top:8px;padding:11px;font-size:23px}
+  .hm-pic{height:60%}.hm-cars svg{height:72%}
+  .hm-t:not(.hm-story) .hm-tx{padding:22px 11px 8px}.hm-t:not(.hm-story) .hm-tx b{font-size:20px}
+}
+@media (max-height:480px) and (min-width:641px){.hm-t:not(.hm-story) .hm-tx span{display:none}}
+/* A phone held upright: Story, then the rest, the options last */
+@media (max-width:640px){
+  #title{gap:9px;grid-template:"brand brand" 26px "story story" minmax(270px,1fr) "test test" minmax(104px,.36fr) "multi multi" minmax(104px,.36fr) "school studio" minmax(92px,.3fr) "sys sys" auto/minmax(0,1fr) minmax(0,1fr)}
+  .hm-story b{font-size:34px}.hm-story .hm-tx{padding:60px 16px 16px}.hm-story i{margin-top:12px;padding:15px;font-size:27px}
+  .hm-pic{height:62%}.hm-cars svg{height:64%}
+  .hm-t:not(.hm-story) .hm-tx{padding:26px 12px 9px}.hm-t:not(.hm-story) .hm-tx b{font-size:22px}
+  #modeDrive .hm-tx span,#studioBtn .hm-tx span{display:none}
+  .hm-sys{flex-wrap:wrap;justify-content:center}#title .hm-sys button{padding:12px 11px}
+}
+@media (prefers-reduced-motion:reduce){.hm-art{transition:none}.hm-t:hover .hm-art{transform:none}}

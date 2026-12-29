@@ -522,7 +522,7 @@ function addEventItems(items, dist) {
   });
   for (const ai of RX.ais) {
     const p = aiPose(ai), d = dist(p.x, p.y);
-    if (d < 350 && !(GLC.on ? false : hiddenByTerrain(p.x, p.y))) glcItem(items, d, p.x, p.y, () => { if (ai.hz > 0.02) RIDE = {oz: elev(p.x, p.y) + ai.hz, gu: ai.gu || 0, gv: 0}; drawOther(ai.body, p.x, p.y, p.h, ai.paint); RIDE = null; });
+    if (d < 350 && !(GLC.on ? false : hiddenByTerrain(p.x, p.y))) glcItem(items, d, p.x, p.y, () => { if (ai.hz > 0.02) RIDE = {oz: elev(p.x, p.y) + ai.hz, gu: ai.gu || 0, gv: 0}; DENT_CAR = ai; drawOther(ai.body, p.x, p.y, p.h, ai.paint); RIDE = null; });
   }
 }
 // Racing in the current car
@@ -834,7 +834,7 @@ const fiKindFor = (id, eng) => { const c = effCar(id, eng); return c.horse ? 'ho
 const fiListFor = (id, eng) => ({diesel: FI_DIESEL, dieselNA: FI_DIESEL_NA, factory: FI_FACTORY, blown: FI_BLOWN, petrol: FI_PETROL, electric: FI_ELECTRIC, horse: FI_HORSE})[fiKindFor(id, eng)];
 const fiPricesFor = (id, eng) => ({diesel: PART_PRICES.fiDiesel, dieselNA: PART_PRICES.fiDieselNA, factory: PART_PRICES.fiFactory, blown: PART_PRICES.fiBlown, petrol: PART_PRICES.fi, electric: {}, horse: {}})[fiKindFor(id, eng)];
 const fiOf = m => m.fi || (m.turbo ? 'turbo' : 'none');   // older saves stored a turbo tick box
-function saveMods() { try { localStorage.setItem('pt-mods', JSON.stringify(MODS)); } catch (e) {} refreshModCounts(); }
+function saveMods() { saveWrite('pt-mods', JSON.stringify(MODS)); refreshModCounts(); }
 // How many mods a Test Track car has fitted (swaps, forced induction, part stages), shown on its Mods button
 function modCount(id, m) {
   return (m.engine && m.engine !== id ? 1 : 0) + (m.box && m.box !== factoryBox(id) ? 1 : 0) + (fiOf(m) !== 'none' ? 1 : 0) +
@@ -1101,11 +1101,12 @@ function sideSvg(car) {
 // The Test Track / Open World car browser: every roster car with a model, grouped by family (395-car-browser.js
 // builds the cards with their stars, paint rows, blurbs and specs)
 buildRosterCards();
-buildMakeFilter();
 sortGarage();
+cmBuild();   // the car map in front of it (398-car-map.js)
+cmRender();
 if (!DEV) {
-  $('modeTest').querySelector('span').textContent = 'Drive the cars you have unlocked in the career, with the parts you have bought for them. No clock, no penalties.';
-  $('garage').querySelector('h1').insertAdjacentHTML('afterend', '<p class="keys" style="color:var(--dim);font-size:12.5px;margin:-6px 0 12px">Cars and parts unlock as you buy them in the career. The pickup is always here.</p>');
+  $('modeTest').querySelector('b + span').textContent = 'The cars you have owned in the story, on any track';
+  $('garage').querySelector('h1').insertAdjacentHTML('afterend', '<p class="keys" style="color:var(--dim);font-size:12.5px;margin:-6px 0 12px">Cars and parts unlock as you buy them in the story. The pickup is always here.</p>');
 }
 for (const [id, car] of Object.entries(CARS)) {   // (a car inside a closed family has no card yet: it gets its specs when built)
   const ul = $('spec-' + id); if (ul) ul.innerHTML = car.specs.map(s => `<li>${kt(s)}</li>`).join('');
@@ -1128,7 +1129,7 @@ CARS.trailer53 = {body: 'trailer53', name: 'Trailer', r: 0.5, paint: '#e9e8e2', 
 $('garage').addEventListener('click', e => {
   const b = e.target.closest('[data-car]');
   if (!b || b.disabled) return;
-  if (MP && netOn() && MP_ROOM.kind === 'race') { mpPick(b.dataset.car); return; }
+  if (MP && netOn() && (MP_ROOM.kind === 'race' || ogGame())) { mpPick(b.dataset.car); return; }
   GHOST_RACE = TT_MODE === 'ghost' && !!GHOST;   // in ghost mode, a car from the list races the loaded ghost
   EVT = GHOST_RACE || (ttRunOn() && TT_MODE !== 'online') ? -1 : null; chooseCar(b.dataset.car);   // (online is a free drive)
 });

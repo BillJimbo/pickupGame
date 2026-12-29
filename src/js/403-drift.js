@@ -19,7 +19,7 @@ function driftZones() {
   return B.zones || (B.zones = B.bends.filter(b => b.u1 - b.u0 > 24).map(b => ({u0: b.u0, u1: b.u1, side: b.side, clip: b.r < 50})));
 }
 const driftZoneAt = u => driftZones().some(Z => u >= Z.u0 && u <= Z.u1);
-const driftSave = () => { try { localStorage.setItem('pt-drift', JSON.stringify(DRIFT_BEST)); } catch (e) {} };
+const driftSave = () => { saveWrite('pt-drift', JSON.stringify(DRIFT_BEST)); };
 function driftStep(dt) {
   if (!driftOn() || dt <= 0) { if (S.dr && MAP_KIND === 'world') S.dr = null; return; }   // (driven out of the park: the next visit starts afresh)
   const P = driftHere();
@@ -57,7 +57,8 @@ function driftStep(dt) {
 }
 // The score, top center: the drift under way and its multiplier, then the lap's total and your best
 function driftHud() {
-  const el = $('drift'), on = driftOn() && !!S.dr && !PAUSED && $('overlay').hidden;
+  if (EVT !== null && RX && RX.db) return dbHud($('drift'));   // (a battle: the judges' marks instead)
+  const el = $('drift'), on = driftOn() && !ogOn() && !!S.dr && !PAUSED && $('overlay').hidden;
   if (el.hidden === on) el.hidden = !on;
   if (!on) return;
   const D = S.dr, big = D.pts >= 10 ? Math.round(D.pts).toLocaleString('en-US') : D.msgT > 0 ? D.msg : '', cls = 'dr-now' + (D.pts >= 10 ? D.zone ? ' zone' : '' : D.bad ? ' bad' : ' ok') + (D.pts < 10 ? ' msg' : '');

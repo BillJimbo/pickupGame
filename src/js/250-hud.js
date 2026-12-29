@@ -23,7 +23,7 @@ function hud() {
   $('gear').textContent = S.gear === 0 ? 'N' : S.gear === -1 ? 'R' : CFG.cvt ? 'D' : CFG.auto ? 'D' + (S.agear || 1) : S.gear;
   $('loLamp').hidden = !S.low && !S.fwd; $('loLamp').textContent = S.low ? '4LO' : '4WD';
   $('tracLamp').style.display = tractionLit() ? '' : 'none';
-  $('hlLamp').style.display = S.lightsOn && !CFG.horse ? '' : 'none';   // (an SVG ignores the hidden property, so its display is set)
+  $('hlLamp').style.display = (flashOwn() ?? S.lightsOn) && !CFG.horse ? '' : 'none';   // (an SVG ignores the hidden property, so its display is set)
   $('needle').setAttribute('transform', `rotate(${-135 + clamp(S.rpm / CFG.gaugeMax, 0, 1) * 270} 100 100)`);
   $('pc').style.height = (S.clutch * 100) + '%';
   $('pt').style.height = (S.thr * 100) + '%';

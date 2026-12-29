@@ -14,6 +14,15 @@ const CELG = {ok: null, prog: null, loc: null, list: []};   // (the shader; the 
 const SMG = {bodies: new Map(), wheels: new Map(), extra: new Map(), extraW: new WeakMap(), dmg: new Map(), mats: new Map(), recs: [], n: 0, nOther: 0, sorted: false,
   cand: new Float64Array(64), nCand: 0, thr: Infinity, queue: [], queued: new Set(), building: null, uint: false, ids: new Map()};
 const SM_NEAR = 25, SM_FAR = 80, SM_CAP = () => (LOWG() ? 6 : 12);
+// (shared by the vertex and the pixel shader)
+const DENT_KEEP_GLSL = `float dBit(float m, float ib) { return mod(floor(m * ib), 2.0); }
+      // how much of a dent still shows here, for the panels its mask says are put right (dentKeep in 143 is the same)
+      float dKeep(vec3 p, float m) {
+        float bf = smoothstep(uDZ.x - 0.27, uDZ.x - 0.21, p.x) * (1.0 - smoothstep(uDZ.z - 0.025, uDZ.z + 0.025, p.z)), br = (1.0 - smoothstep(uDZ.y + 0.21, uDZ.y + 0.27, p.x)) * (1.0 - smoothstep(uDZ.w - 0.025, uDZ.w + 0.025, p.z));
+        float rd = 2.0 * uDW.x - uDW.y + 0.275, fr = smoothstep(uDW.y - 0.04, uDW.y + 0.04, p.x), re = 1.0 - smoothstep(rd - 0.04, rd + 0.04, p.x), ct = 1.0 - smoothstep(0.62 * uDW.w, 0.7 * uDW.w, abs(p.y)), r = p.y > 0.0 ? 0.5 : 1.0;
+        float mid = fr * (ct * dBit(m, 0.25) + (1.0 - ct) * dBit(m, 0.0625 * r)) + (1.0 - fr) * (re * (ct * dBit(m, 0.125) + (1.0 - ct) * dBit(m, 0.00390625 * r)) + (1.0 - re) * dBit(m, 0.015625 * r));
+        return 1.0 - (bf * dBit(m, 1.0) + (1.0 - bf) * (br * dBit(m, 0.5) + (1.0 - br) * mid));
+      }`;
 function smInit() {
   if (CELG.ok !== null) return CELG.ok;
   const gl = GLT.gl;
@@ -32,7 +41,8 @@ function smInit() {
       uniform vec4 uMc[${SM_NMAT}]; uniform vec4 uMp[${SM_NMAT}];
       uniform float uShP; uniform vec3 uSC; uniform vec3 uSX; uniform vec3 uSY; uniform vec3 uSZ;
       varying vec3 vN; varying vec3 vP; varying vec4 vMc; varying vec4 vMp; varying float vG;
-      ${ND ? `uniform vec4 uD0[${ND}]; uniform vec4 uD1[${ND}]; uniform vec4 uD2[${ND}]; uniform float uDn; uniform vec4 uDB; uniform vec4 uDZ; varying vec4 vB;` : ''}
+      ${ND ? `uniform vec4 uD0[${ND}]; uniform vec4 uD1[${ND}]; uniform vec4 uD2[${ND}]; uniform float uDn; uniform vec4 uDB; uniform vec4 uDZ; uniform vec4 uDW; varying vec4 vB;
+      ${DENT_KEEP_GLSL}` : ''}
       void main() {
         vec3 p = aP, n = aN; float pt = uPt;
         if (uWheel > 2.5) {
@@ -59,7 +69,7 @@ function smInit() {
           for (int i = 0; i < ${ND}; i++) {
             if (float(i) >= uDn) break;
             vec3 q = (q0 - uD0[i].xyz) * uD2[i].xyz; float k = 1.0 - dot(q, q);
-            if (k > 0.0) p += uD1[i].xyz * (k * k * wob);
+            if (k > 0.0) p += uD1[i].xyz * (k * k * wob * (uD2[i].w < 1.0 ? 1.0 : dKeep(q0, floor(uD2[i].w))));
           }
           // a bumper hanging from one end, or gone (the panel behind it, set back)
           float f = smoothstep(uDZ.x - 0.3, uDZ.x - 0.2, q0.x) * (1.0 - smoothstep(uDZ.z - 0.03, uDZ.z + 0.03, q0.z)), r = smoothstep(-uDZ.y - 0.3, -uDZ.y - 0.2, -q0.x) * (1.0 - smoothstep(uDZ.w - 0.03, uDZ.w + 0.03, q0.z));
@@ -86,6 +96,7 @@ function smInit() {
       uniform vec3 uCam; uniform vec3 uSun; uniform vec3 uNight; uniform float uAlpha; uniform vec3 uClip; uniform vec3 uClip2; uniform float uSunK; uniform vec2 uAmb;
       uniform vec3 uFC;
       ${ND ? `uniform vec4 uD0[${ND}]; uniform vec4 uD1[${ND}]; uniform vec4 uD2[${ND}]; uniform float uDn; uniform vec4 uDB; uniform vec4 uDZ; uniform vec4 uDG; uniform vec4 uDW; uniform vec3 uFx; uniform vec3 uRx; uniform vec3 uUx; varying vec4 vB;
+      ${DENT_KEEP_GLSL}
       float dH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float dNo(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(dH(i), dH(i + vec2(1.0, 0.0)), f.x), mix(dH(i + vec2(0.0, 1.0)), dH(i + 1.0), f.x), f.y); }
       // cracks in a pane: a star of jagged lines and broken rings round a point, spreading as lv goes to 1
@@ -104,18 +115,22 @@ function smInit() {
         float nv = dot(N, V);
         vec4 mc = vMc, mp = vMp;
         ${ND ? `if (uDn > 0.5 && vB.w > -0.5) {
-          vec3 b = vB.xyz, nC = vec3(dot(N, uFx), dot(N, uRx), dot(N, uUx)), n0 = nC, gr = vec3(0.0); float dm = 0.0, sc = 0.0;
+          vec3 b = vB.xyz, nC = vec3(dot(N, uFx), dot(N, uRx), dot(N, uUx)), n0 = nC, gr = vec3(0.0); float dm = 0.0, sc = 0.0, dl = 0.0;   // (dl: how deep it was at a lamp when it happened, unless the lamps were replaced)
           for (int i = 0; i < ${ND}; i++) {
             if (float(i) >= uDn) break;
             vec3 q = (b - uD0[i].xyz) * uD2[i].xyz; float k = 1.0 - dot(q, q);
-            if (k > 0.0) { gr -= 4.0 * k * q * uD2[i].xyz * dot(n0, uD1[i].xyz); dm += k * k * uD1[i].w; sc = max(sc, k * k * uD0[i].w); }
+            if (k > 0.0) {
+              float pk = uD2[i].w, m = floor(pk), kp = m < 1.0 ? 1.0 : dKeep(b, m);
+              dl += k * k * uD1[i].w / (1.0 - (pk - m) / 0.96) * (1.0 - dBit(m, b.x > 0.0 ? 0.0009765625 : 0.00048828125));
+              gr -= 4.0 * k * kp * q * uD2[i].xyz * dot(n0, uD1[i].xyz); dm += k * k * kp * uD1[i].w; sc = max(sc, k * k * kp * uD0[i].w);
+            }
           }
           float mi = floor(vB.w + 0.5); bool lamp = (mi > 5.5 && mi < 9.5) || (mi > 10.5 && mi < 12.5) || mi > 37.5 && mi < 45.5, glass = mi > 1.5 && mi < 2.5;
           // the metal's folds and creases
           vec3 c1 = cos(b * vec3(23.0, 19.0, 27.0) + sin(b.zxy * vec3(13.0, 9.0, 11.0)) * 2.2), c2 = cos(b.yzx * 41.0 + sin(b * 17.0) * 2.0);
           nC += -gr + (c1 * 0.75 + c2 * 0.5) * min(0.26, dm * 1.5);
           N = normalize(uFx * nC.x + uRx * nC.y + uUx * nC.z); nv = dot(N, V);
-          if (lamp && dm > 0.042) { float s = dNo(vec2(b.y * 70.0 + b.x * 95.0 + b.z * 30.0, b.z * 110.0 - b.y * 25.0)); mc = vec4(vec3(0.045) + smoothstep(0.76, 0.84, s) * vec3(0.5, 0.52, 0.55), 0.0); mp = vec4(0.03, 0.2, 0.2, 30.0); }
+          if (lamp && dl > 0.042) { float s = dNo(vec2(b.y * 70.0 + b.x * 95.0 + b.z * 30.0, b.z * 110.0 - b.y * 25.0)); mc = vec4(vec3(0.045) + smoothstep(0.76, 0.84, s) * vec3(0.5, 0.52, 0.55), 0.0); mp = vec4(0.03, 0.2, 0.2, 30.0); }
           else if (glass) {
             bool sd = abs(n0.y) > 0.62; float lv = sd ? (b.y < 0.0 ? uDG.z : uDG.w) : b.x > uDW.x ? uDG.x : uDG.y;
             if (lv > 0.02) {
@@ -284,18 +299,18 @@ function smoothDrawCar(b, opt) {
   const car = CARS[b], m = body.m, sp = m.spec, X = opt || (player ? CFG : null), ws = (X && X.wheelStyle) || null;
   const cp = {x: S.x, y: S.y, hx: Math.cos(S.h), hy: Math.sin(S.h)};
   if (!SHOWCASE) shadowUnder(cp, m.len / 2 + 0.1, 1.0);
-  const paint = (!SHOWCASE && CFG.body === b && CFG.paint) || car.paint;
+  const paint = (SHOWCASE ? SHOW.car.paint : CFG.body === b && CFG.paint) || car.paint;
   const R = RIGID || rigidPlane(b), tr0 = CFG.body === b ? CFG.r : car.r, tr = (ws && ws.r) || tr0;
-  const plan = player && CAREER_CAR && wearBody(CAREER_CAR) < 85 && car.shape ? damagePlan(car, CAREER_CAR.uid, wearBody(CAREER_CAR), paint) : null;
+  const worn = car.shape ? wornCar(player) : null, plan = worn && damagePlan(car, wearSeed(worn), wearBody(worn), paint);
   const dmg = plan && plan.patches.length ? smDmgGpu(b, plan) : null;
   const pop = m.pop ? smPop() : 0;
-  const lit = !SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? ownLightsLit() : isDusk() && (!m.pop || pop > 0.85));
+  const lit = !SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? ownLightsLit() : NIGHT_CAR && NIGHT_CAR.flash != null ? !!NIGHT_CAR.flash : isDusk() && (!m.pop || pop > 0.85));
   const tail = !SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? !!S.lightsOn || !!(NIGHT_CAR && NIGHT_CAR.brake) : isDusk() || !!(NIGHT_CAR && NIGHT_CAR.brake));
   // the record (reused frame to frame)
   let c = SMG.recs[SMG.n];
   if (!c) c = SMG.recs[SMG.n] = {o: new Float32Array(3), ob: new Float32Array(3), f: new Float32Array(3), r: new Float32Array(3), u: new Float32Array(3), night: new Float32Array(3), wh: new Float32Array(16 * 6)};
   SMG.n++;
-  c.dent = player ? DENT_ON : null;   // (crash damage, on your own car only: 143-dents.js)
+  c.dent = DENT_ON;   // (crash damage: 143-dents.js, 144-other-dents.js)
   c.gpu = body; c.d = d; c.pt = BODY_PITCH; c.tr = tr; c.alpha = ctx.globalAlpha; c.pop = pop; c.popInfo = m.pop; c.dmg = dmg;
   c.mt = smMatFor(sp, m, paint, lit, tail, plan, dmg, ws && ws.hub, X && X.glass);
   c.o[0] = R.ox + GOX; c.o[1] = R.oy + GOY; c.o[2] = R.oz + LIFT;   // (into the world's frame from a region's)
@@ -397,7 +412,7 @@ function smDent(gl, L, st) {
   const B = st.B;
   gl.uniform4fv(L.uD0, st.a); gl.uniform4fv(L.uD1, st.b); gl.uniform4fv(L.uD2, st.c);
   gl.uniform4f(L.uDB, st.bf, st.sf / B.w, st.br, st.sr / B.w); gl.uniform4f(L.uDZ, B.u1, B.u0, B.zf, B.zr);
-  gl.uniform4fv(L.uDG, st.glass); gl.uniform4f(L.uDW, (B.ws + B.rg) / 2, 0, (B.belt + B.top) / 2, B.w);
+  gl.uniform4fv(L.uDG, st.glass); gl.uniform4f(L.uDW, (B.ws + B.rg) / 2, B.ws, (B.belt + B.top) / 2, B.w);
 }
 const smGpuId = g => { let id = SMG.ids.get(g); if (id === undefined) { id = SMG.ids.size; SMG.ids.set(g, id); } return id; };
 // The body beyond the glass for a smooth cockpit (its shader already set up from the eye, cut away inside the cabin)

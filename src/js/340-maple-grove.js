@@ -219,6 +219,7 @@ function drawMinimap() {
     const h = RS.spots[RS.drop].house, pulse = 4 + 2 * Math.sin(performance.now() / 180);
     dot(h.x, h.y, pulse, '#f0a93a');
   }
+  for (const [N, q] of netVisible()) { dot(q.x, q.y, 5, '#111'); dot(q.x, q.y, 4, ogDot(N) || '#e8e4da'); }   // online: the other players
   const p = P(S.x, S.y), c = Math.cos(S.h), sn = Math.sin(S.h);
   ctx.fillStyle = '#eae2cf'; ctx.beginPath();
   ctx.moveTo(p[0] + c * 7, p[1] + sn * 7); ctx.lineTo(p[0] - c * 4 - sn * 4, p[1] - sn * 4 + c * 4); ctx.lineTo(p[0] - c * 4 + sn * 4, p[1] - sn * 4 - c * 4);

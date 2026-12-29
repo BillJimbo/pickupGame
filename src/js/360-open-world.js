@@ -114,7 +114,6 @@ const WORLD_LINKS = [
   [{r: 'mesa', u: 756, side: -1}, {link: ['coyote', 'trail']}],
   [{r: 'mesa', u: 1746, side: -1}, {r: 'trail'}, {bow: 0.07}],   // on through the badlands to the canyon
 ];
-{ const b = document.querySelector('#mapPick [data-map=world]'); if (b) b.insertAdjacentHTML('afterbegin', mapIcon('world')); }   // (Multiplayer's track button)
 // The land between the places: which kind of country is where (0-1 each), and its height
 const ZN = {m: 0, b: 0, f: 0, p: 0, fl: 0};
 function worldZones(x, y) {
@@ -185,7 +184,7 @@ function riverCarve(x, y, h) {
 // The ground: the connecting roads level their own strip and blend back into the land up to 20 m out (less near their
 // ends, so they never flatten the road they join)
 function worldElev(x, y) {
-  const n = padElev(x, y, worldNatural(x, y)), c = linkNear(x, y, LINK_RWMAX + 22);
+  const n = s3TentElev(x, y, padElev(x, y, worldNatural(x, y))), c = linkNear(x, y, LINK_RWMAX + 22);
   if (!c || c.s <= 0) return n;
   const f = c.s * (1 - smooth01(c.rw + 1.5, c.rw + 1.5 + c.b, c.d));
   return n + (c.z - n) * f;
@@ -677,13 +676,13 @@ function worldEnter() {
   const T = WORLD.regions.find(R => R.kind === 'trail');
   withRegion(T, () => {
     TRAIL_D = null; const D = trailData(), gone = new Set();
-    for (const R of D.rocks) if (nearLink(R.x + T.ox, R.y + T.oy, R.r + 3)) gone.add(R);
+    for (const R of D.rocks) if (nearLink(R.x + T.ox, R.y + T.oy, R.r + 3) || s3VenueNear(R.x + T.ox, R.y + T.oy, R.r + 0.5)) gone.add(R);   // (nor on its sign-in tent)
     D.rocks = D.rocks.filter(R => !gone.has(R));
     for (const [k, L] of D.grid) D.grid.set(k, L.filter(R => !gone.has(R)));
   });
   // The off-road trails: nothing standing on a county road or outside the trail's own ground
   for (const R of WORLD.regions) if (OFFROAD[R.kind] && !R.offD) withRegion(R, () => {
-    const D = offData(), ok = (x, y, r) => regionW(R, x + R.ox, y + R.oy) > 0.999 && !nearLink(x + R.ox, y + R.oy, r + 2.5);
+    const D = offData(), ok = (x, y, r) => regionW(R, x + R.ox, y + R.oy) > 0.999 && !nearLink(x + R.ox, y + R.oy, r + 2.5) && !s3VenueNear(x + R.ox, y + R.oy, r + 6);   // (nor on a sign-in tent: 409-trails.js)
     D.objs = D.objs.filter(o => ok(o.x, o.y, Math.min(o.R, 6))); D.stakes = D.stakes.filter(q => ok(q.x, q.y, 0));
     for (const [k, L] of D.grid) D.grid.set(k, L.filter(o => ok(o.x, o.y, o.r)));
     D.road = D.road.filter(b => { const p = roadside(b.u, b.lat); return ok(p.x, p.y, b.w); });
@@ -877,6 +876,7 @@ function worldMapCanvas() {
     im.data[o] = c[0] * 0.5; im.data[o + 1] = c[1] * 0.5; im.data[o + 2] = c[2] * 0.5; im.data[o + 3] = 255;
   }
   lg.putImageData(im, 0, 0);
+  W.mapLand = lc;   // (the big map draws its own roads over this: 361)
   g.imageSmoothingEnabled = true; g.drawImage(lc, 0, 0, cv.width, cv.height);
   g.lineCap = 'round'; g.lineJoin = 'round';
   const P = (x, y) => [(x - B[0]) * K, (y - B[1]) * K];
@@ -889,44 +889,8 @@ function worldMapCanvas() {
   for (const R of W.regions) line(R.segs, R.ox, R.oy, '#f2efe6', R.kind === 'willow' || R.kind === 'suburb' || R.kind === 'city' ? 1.4 : 2);
   return (W.mapCv = cv);
 }
-// The whole world's map over the screen (M): every road, the region names, you, and the key to close it
-function drawWorldBigMap() {
-  const W = WORLD, cv = worldMapCanvas(), B = W.bounds, K = 0.25;
-  const tc = touchOn(), sc = Math.min((VW - (tc ? 16 : 80)) / cv.width, (VH - (tc ? 44 : 110)) / cv.height), w = cv.width * sc, h = cv.height * sc, x0 = (VW - w) / 2, y0 = (VH - h) / 2 + (tc ? 0 : 10);   // (a phone's: as big as it goes, with smaller names)
-  const P = (x, y) => [x0 + (x - B[0]) * K * sc, y0 + (y - B[1]) * K * sc];
-  ctx.save();
-  ctx.fillStyle = 'rgba(10,12,14,0.86)'; ctx.fillRect(0, 0, VW, VH);
-  ctx.fillStyle = 'rgba(40,52,38,0.55)'; ctx.fillRect(x0, y0, w, h);
-  ctx.imageSmoothingEnabled = true; ctx.drawImage(cv, x0, y0, w, h);
-  ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 1; ctx.strokeRect(x0 + 0.5, y0 + 0.5, w - 1, h - 1);
-  ctx.textAlign = 'center'; ctx.font = `600 ${tc ? 9 : 13}px system-ui, sans-serif`;
-  for (const R of W.regions) {
-    const [cx, cy] = P((R.box[0] + R.box[2]) / 2, (R.box[1] + R.box[3]) / 2), here = W.ctx === R;
-    ctx.fillStyle = 'rgba(0,0,0,0.55)'; const tw = ctx.measureText(R.name).width;
-    if (tc) ctx.fillRect(cx - tw / 2 - 2, cy - 7, tw + 4, 11); else ctx.fillRect(cx - tw / 2 - 5, cy - 11, tw + 10, 17);
-    ctx.fillStyle = here ? '#ffc94a' : 'rgba(255,236,170,0.95)'; ctx.fillText(R.name, cx, cy + 2);
-  }
-  for (const [N, q] of netVisible()) {   // online: the other players, a dot in their paint with their name
-    const [nx, ny] = P(q.x, q.y);
-    ctx.fillStyle = N.paint || '#e8e4da'; ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(nx, ny, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#f4efe4'; ctx.font = '500 11px system-ui, sans-serif'; ctx.fillText(N.name, nx, ny - 9);
-  }
-  s3BigMarks(P);
-  // you: a bigger arrow with a ring, so it is easy to find
-  const [px, py] = P(S.x, S.y);
-  ctx.strokeStyle = 'rgba(255,154,46,0.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px, py, 12 + 3 * Math.sin(performance.now() / 200), 0, Math.PI * 2); ctx.stroke();
-  ctx.save(); ctx.translate(px, py); ctx.rotate(S.h);
-  ctx.fillStyle = '#ff9a2e'; ctx.strokeStyle = '#1a1206'; ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-7, -6.5); ctx.lineTo(-4, 0); ctx.lineTo(-7, 6.5); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.restore();
-  ctx.textAlign = 'center'; ctx.fillStyle = '#fff4d8'; ctx.font = '700 20px system-ui, sans-serif';
-  if (!tc) ctx.fillText('World map', VW / 2, y0 - 14);
-  ctx.font = '500 13px system-ui, sans-serif'; ctx.fillStyle = 'rgba(255,244,216,0.75)';
-  ctx.fillText(tc ? 'Tap to close' : kt('{k:map} to close'), VW / 2, y0 + h + (tc ? 16 : 22));
-  ctx.restore();
-}
 function drawWorldHud(dt) {
-  if (WORLD.big) return drawWorldBigMap();
+  if (wmFrame(dt)) return;   // (the big map is up: 361)
   const W = WORLD, cv = worldMapCanvas(), K = 0.25, {size, x0, y0} = mapBox(200, 0.22), span = 1100, k = size / span;
   ctx.save();
   ctx.fillStyle = 'rgba(12,14,16,0.72)'; ctx.fillRect(x0, y0, size, size);
@@ -949,15 +913,19 @@ function drawWorldHud(dt) {
   }
   for (const [N, q] of netVisible()) {   // online: the other players (held to the edge when out of range)
     const nx = clamp(x0 + size / 2 + (q.x - S.x) * k, x0 + 4, x0 + size - 4), ny = clamp(y0 + size / 2 + (q.y - S.y) * k, y0 + 4, y0 + size - 4);
-    ctx.fillStyle = N.paint || '#e8e4da'; ctx.strokeStyle = '#111'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(nx, ny, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = ogDot(N) || '#e8e4da'; ctx.strokeStyle = '#111'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(nx, ny, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   }
+  wayMini(x0, y0, size, k);   // the way to the waypoint (361)
   s3MiniMarks(x0, y0, size, k);   // the story's places
+  policeMini(x0, y0, size, k);   // patrol cars (367)
   // you: an arrow, pointing your way
   ctx.translate(x0 + size / 2, y0 + size / 2); ctx.rotate(S.h);
   ctx.fillStyle = '#ff9a2e'; ctx.beginPath(); ctx.moveTo(7, 0); ctx.lineTo(-5, -4.5); ctx.lineTo(-3, 0); ctx.lineTo(-5, 4.5); ctx.closePath(); ctx.fill();
   ctx.restore();
   ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 1; ctx.strokeRect(x0 + 0.5, y0 + 0.5, size - 1, size - 1);
   s3Hud();   // the story's prompt and money
+  policeHud(dt);   // a chase's panel (367)
+  wmGuide(dt);   // the next turn (361)
   if (W.banner) {   // the region's name as you arrive
     const b = W.banner; b.t += dt;
     const a = b.t < 0.5 ? b.t / 0.5 : b.t > 2.6 ? Math.max(0, 1 - (b.t - 2.6) / 0.8) : 1;
@@ -996,7 +964,7 @@ function drawRaceMap(free) {
   }
   for (const [N, o] of netVisible()) {   // online players: a dot in their paint, ringed white
     const d = P(o.x, o.y);
-    ctx.fillStyle = N.paint || '#c9c4b8'; ctx.strokeStyle = '#f4efe4'; ctx.lineWidth = 1.5;
+    ctx.fillStyle = ogDot(N) || '#c9c4b8'; ctx.strokeStyle = '#f4efe4'; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.arc(d[0], d[1], 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   }
   const q = P(S.x, S.y), c = Math.cos(S.h), sn = Math.sin(S.h);

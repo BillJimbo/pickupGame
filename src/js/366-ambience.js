@@ -1,8 +1,8 @@
 /* ---------- Birds and the sound of the place ---------- */
 // Birds: little flocks pecking about in the fields beside the road, which burst up and fly off when you come near (or
-// get bored and go), and flocks passing overhead. Each bird is a dark V with its wings beating, drawn in 2D over the
-// world like the falling leaves (so a quick look along the line of sight checks it is not behind a hill). Only by day,
-// out of the rain, on the open maps (none on Midnight City, the freeway, the speedway, the drag strip or indoors).
+// get bored and go), and flocks passing overhead. Each bird is a dark V with its wings beating, sorted in with the trees
+// and cars so that whatever stands in front hides it (and a quick look along the line of sight checks for a hill). Only
+// by day, out of the rain, on the open maps (none on Midnight City, the freeway, the speedway, the drag strip or indoors).
 const BIRDS = {flocks: [], s: null, map: null};
 function birdsHere() {
   if (SHOWCASE || PAUSED || isNightMap() || todNow() === 'night' || (S.rain && !snowing())) return false;
@@ -15,7 +15,7 @@ function birdGroundSpot(near, far) {
     const a = CAMYAW + (Math.random() - 0.5) * 1.6, d = near + Math.random() * (far - near), x = CAMX + Math.cos(a) * d, y = CAMY + Math.sin(a) * d;
     const rd = distToRoad(x, y);
     if (!(rd > CFG.RW + 4 && rd < 60)) continue;
-    if (MAP_KIND === 'suburb' || MAP_KIND === 'willow') return null;   // (houses would hide them, and birds are drawn over the picture)
+    if (MAP_KIND === 'suburb' || MAP_KIND === 'willow') return null;   // (houses would hide them)
     if (MAP_KIND === 'world' && WORLD && WORLD.regions && WORLD.regions.some(R => (R.kind === 'city' || R.kind === 'suburb' || R.kind === 'willow' || R.kind === 'night') && boxDist(R, x, y) < 10)) continue;
     return [x, y];
   }
@@ -110,35 +110,58 @@ function birdHidden(x, y, z) {
   for (let k = 1; k <= 4; k++) { const s = k / 5, px = CAMX + (x - CAMX) * s, py = CAMY + (y - CAMY) * s; if (elev(px, py) > CAMZ + (z - CAMZ) * s + 0.3) return true; }
   return false;
 }
-function drawBirds(dt) {
+// The birds in sight, put among the frame's standing objects by distance, so trees, houses and cars in front hide them
+function addBirdItems(items, dt) {
   if (!birdsHere()) { if (BIRDS.flocks.length) BIRDS.flocks.length = 0; return; }
   birdsStep(Math.min(dt, 0.05));
   const c = Math.cos(CAMYAW), s = Math.sin(CAMYAW);
-  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  for (const f of BIRDS.flocks) {
-    ctx.strokeStyle = ctx.fillStyle = f.col;
-    for (const b of f.birds) {
-      const dx = b.x - CAMX, dy = b.y - CAMY, fwd = dx * c + dy * s, lat = dy * c - dx * s;
-      if (fwd < 1 || fwd > 340 || Math.abs(lat) > fwd * 1.3 + 5) continue;
-      const x = VW / 2 + lat * F / fwd, y = HOR + (CAMZ - b.z) * F / fwd;
-      if (x < -30 || x > VW + 30 || y < -30 || y > VH + 30) continue;
-      if (birdHidden(b.x, b.y, b.z + 0.1)) continue;
-      const w = Math.max(f.ground ? 1.6 : 2.2, f.span * F / fwd);   // (never smaller than a couple of pixels, so a far flock still reads)
-      ctx.globalAlpha = clamp((340 - fwd) / 60, 0, 1);
-      if (f.ground) {   // a dark body with its head down pecking now and then
-        const by = y - w * 0.18, pk = b.peck < 0.35 ? w * 0.12 : 0;
-        ctx.beginPath(); ctx.ellipse(x, by, w * 0.32, w * 0.16, 0, 0, Math.PI * 2); ctx.fill();
-        const hd = Math.cos(b.h - CAMYAW) > 0 ? -1 : 1;   // (facing left or right on screen)
-        ctx.beginPath(); ctx.arc(x + hd * w * 0.3, by - w * 0.12 + pk, w * 0.1, 0, Math.PI * 2); ctx.fill();
-      } else {   // a V: the wings beat up and down about the body
-        const fl = Math.sin(b.ph), tipY = -fl * w * 0.32, midY = -fl * w * 0.12 + w * 0.05;
-        ctx.lineWidth = Math.max(1, w * 0.09);
-        ctx.beginPath(); ctx.moveTo(x - w / 2, y + tipY); ctx.quadraticCurveTo(x - w * 0.22, y + midY - w * 0.08, x, y); ctx.quadraticCurveTo(x + w * 0.22, y + midY - w * 0.08, x + w / 2, y + tipY); ctx.stroke();
-        ctx.beginPath(); ctx.ellipse(x, y + w * 0.02, w * 0.09, w * 0.05, 0, 0, Math.PI * 2); ctx.fill();
-      }
-    }
+  for (const f of BIRDS.flocks) for (const b of f.birds) {
+    const dx = b.x - CAMX, dy = b.y - CAMY, fwd = dx * c + dy * s, lat = dy * c - dx * s;
+    if (fwd < 1 || fwd > 340 || Math.abs(lat) > fwd * 1.3 + 5) continue;
+    const x = VW / 2 + lat * F / fwd, y = HOR + (CAMZ - b.z) * F / fwd;
+    if (x < -30 || x > VW + 30 || y < -30 || y > VH + 30) continue;
+    if (birdHidden(b.x, b.y, b.z + 0.1)) continue;
+    const w = Math.max(f.ground ? 1.6 : 2.2, f.span * F / fwd), al = clamp((340 - fwd) / 60, 0, 1);   // (never smaller than a couple of pixels, so a far flock still reads)
+    glcItem(items, Math.hypot(dx, dy), b.x, b.y, () => { if (GLC.rec) glcBird(f, b, w * fwd / F, al); else paintBird(f, b, x, y, w, al); });
+  }
+}
+// A bird painted at (x, y) on the screen, w pixels across (Classic)
+function paintBird(f, b, x, y, w, al) {
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = ctx.fillStyle = f.col; ctx.globalAlpha = al;
+  if (f.ground) {   // a dark body with its head down pecking now and then
+    const by = y - w * 0.18, pk = b.peck < 0.35 ? w * 0.12 : 0;
+    ctx.beginPath(); ctx.ellipse(x, by, w * 0.32, w * 0.16, 0, 0, Math.PI * 2); ctx.fill();
+    const hd = Math.cos(b.h - CAMYAW) > 0 ? -1 : 1;   // (facing left or right on screen)
+    ctx.beginPath(); ctx.arc(x + hd * w * 0.3, by - w * 0.12 + pk, w * 0.1, 0, Math.PI * 2); ctx.fill();
+  } else {   // a V: the wings beat up and down about the body
+    const fl = Math.sin(b.ph), tipY = -fl * w * 0.32, midY = -fl * w * 0.12 + w * 0.05;
+    ctx.lineWidth = Math.max(1, w * 0.09);
+    ctx.beginPath(); ctx.moveTo(x - w / 2, y + tipY); ctx.quadraticCurveTo(x - w * 0.22, y + midY - w * 0.08, x, y); ctx.quadraticCurveTo(x + w * 0.22, y + midY - w * 0.08, x + w / 2, y + tipY); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(x, y + w * 0.02, w * 0.09, w * 0.05, 0, 0, Math.PI * 2); ctx.fill();
   }
   ctx.restore();
+}
+// The same bird on the graphics chip: flat shapes facing the camera, m meters across, in the list drawn last (tested
+// against the depth of everything solid)
+function glcBird(f, b, m, al) {
+  const c = Math.cos(CAMYAW), s = Math.sin(CAMYAW), L = GLC.g, q = glsCol(f.col), col = (Math.round(al * 255) << 24 | q[2] << 16 | q[1] << 8 | q[0]) >>> 0;
+  if (GLC.nG > GLC_V - 90) return;
+  // (r to the right, u up, in widths of the bird)
+  const put = (r, u) => { const o = GLC.nG * 7, g = L.f; g[o] = b.x - s * r * m + GOX; g[o + 1] = b.y + c * r * m + GOY; g[o + 2] = b.z + u * m; L.u[o + 3] = col; g[o + 4] = GLC.cx; g[o + 5] = GLC.cy; g[o + 6] = GLC.reach; GLC.nG++; };
+  const oval = (r, u, R, U, n) => { for (let i = 0; i < n; i++) { const a0 = i / n * 6.2832, a1 = (i + 1) / n * 6.2832; put(r, u); put(r + Math.cos(a0) * R, u + Math.sin(a0) * U); put(r + Math.cos(a1) * R, u + Math.sin(a1) * U); } };
+  if (f.ground) {
+    const pk = b.peck < 0.35 ? 0.12 : 0, hd = Math.cos(b.h - CAMYAW) > 0 ? -1 : 1;
+    oval(0, 0.18, 0.32, 0.16, 8); oval(hd * 0.3, 0.3 - pk, 0.1, 0.1, 6);
+    return;
+  }
+  // each wing a bent strip, thinner to the tip, never under a pixel thick
+  const fl = Math.sin(b.ph), px = 0.5 * Math.hypot(b.x - CAMX, b.y - CAMY) / F / m, h0 = Math.max(0.045, px), h1 = Math.max(0.03, px);
+  const mid = fl * 0.09 + 0.008, tip = fl * 0.32;   // (the middle of the painted wing's curve, and its end)
+  for (const k of [-1, 1]) for (const [r0, u0, r1, u1, t0, t1] of [[0, 0, 0.24, mid, h0, h0], [0.24, mid, 0.5, tip, h0, h1]]) {
+    put(k * r0, u0 - t0); put(k * r1, u1 - t1); put(k * r1, u1 + t1);
+    put(k * r0, u0 - t0); put(k * r1, u1 + t1); put(k * r0, u0 + t0);
+  }
+  oval(0, -0.02, 0.09, 0.05, 6);
 }
 
 /* The sound of the place: birdsong by day in the country (a dawn chorus in the morning), a crow now and then, crickets

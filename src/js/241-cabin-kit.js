@@ -286,6 +286,7 @@ const CABIN = {
   tundra10: {seatCol: '#3b3c3f', rear: 'crew', doors: 4, hb: 'pedal', overhead: true, dash: 'truck', console: 'high'},
   tundra22: {seatCol: '#36383b', rear: 'crew', doors: 4, radio: 'big', cluster: 'tft', overhead: true, console: 'high'}
 };
+mergeCarDefs(CABIN, d => d.cabin);   // the cars added with defineCar that carry their own line (see 020-roster-cars.js)
 // The cars made in America, for the foot-pedal parking brake and a few other habits
 const CK_US = ['Chevrolet', 'Pontiac', 'Ford', 'Buick', 'Lincoln', 'Dodge', 'Ram', 'Geo', 'Peterbilt', 'Tesla', 'DeLorean'];
 function cabinStyle(body) {
@@ -298,7 +299,7 @@ function cabinStyle(body) {
   if (truck) Object.assign(S, {rear: 'wall', floor: era < 4 ? 'rubber' : 'carpet', seat: era < 4 ? 'bench' : 'bucket', dash: era >= 3 && era <= 5 ? 'truck' : S.dash});
   if (suv) S.rear = 'cargo';
   if (ix.wheel === 3 && era >= 2 && era <= 4) S.wheel = 'three';
-  Object.assign(S, CABIN[body] || CARS[body].cabin || {});
+  Object.assign(S, CABIN[body] || {});
   S.dashCol = S.dashCol || ix.dash || '#1c1c1e'; S.trim = S.trim || ix.trim || '#2a2a2c';
   S.seatCol = S.seatCol || ckT(S.trim, 0.06);
   S.ins = S.ins || ckT(S.seatCol, 0.08);
@@ -529,9 +530,9 @@ function ckBuild(K, paint) {
     const u = Math.max(back, E.u - 0.6); ckFace(rr, u, -wall, wall, fz, belt, ckT(paint, -0.2));
   }
   if (S.partition) { const u = E.u - 0.5; for (let k = 0; k <= 10; k++) { const v = -hw + 0.06 + k * (2 * hw - 0.12) / 10; ckTube(rr, [u, v, belt - 0.05], [u, v, top - 0.04], 0.006, '#1a1a1c', k % 2 ? lod : null); } for (let k = 0; k <= 5; k++) { const z = belt - 0.05 + k * (top - belt) / 5; ckTube(rr, [u, -hw + 0.06, z], [u, hw - 0.06, z], 0.006, '#1a1a1c', k % 2 ? lod : null); } ckFace(rr, u + 0.01, -hw + 0.06, hw - 0.06, fz + 0.25, belt - 0.05, '#262628'); }
-  // a roll cage: the main hoop behind the seats, the bars up the pillars and over the roof, a diagonal, door bars
+  // a roll cage (true: white; or its color, '#1c1c1e' for a factory padded one): the main hoop behind the seats, the bars up the pillars and over the roof, a diagonal, door bars
   if (S.cage) {
-    const cg = '#d8d8d4', r = 0.02, hu = E.u - 0.45, z1 = top - 0.04, w = hw - 0.08;
+    const cg = S.cage === true ? '#d8d8d4' : S.cage, r = 0.02, hu = E.u - 0.45, z1 = top - 0.04, w = hw - 0.08;
     ckTube(rr, [hu, -w, fz], [hu, -w, z1], r, cg); ckTube(rr, [hu, w, fz], [hu, w, z1], r, cg); ckTube(rr, [hu, -w, z1], [hu, w, z1], r, cg);
     ckTube(rr, [hu, -w, fz + 0.1], [hu, w, z1 - 0.05], r, cg); ckTube(rr, [hu, -w, belt - 0.1], [hu, w, belt - 0.1], r, cg, lod);
     for (const s of [-1, 1]) { ckTube(rr, [hu, s * w, z1], [rf - 0.03, s * w, z1], r, cg); ckTube(rr, [rf - 0.03, s * w, z1], [ws - 0.35, s * (w - 0.02), belt - 0.1], r, cg); ckTube(rr, [hu, s * w, fz + 0.15], [ws - 0.4, s * w, belt - 0.05], r, cg); ckTube(rr, [hu, s * w, belt - 0.05], [ws - 0.4, s * w, fz + 0.15], r, cg, lod); ckTube(rr, [hu, s * w, z1], [back + 0.3, s * w, fz + 0.2], r, cg); }

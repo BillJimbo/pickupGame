@@ -47,6 +47,7 @@ const s3JobLock = j => j.id === 'dt1' ? 'a medal on the Maple Grove Block Party 
 // ---- The order board (T in the box)
 function s3GinoBoard(G) {
   if (Math.abs(S.v) > 1.5) { log('Stop in the box first.'); return; }
+  if (copsSayNo()) return;   // (a chase: 367)
   { const shut = s3Closed('ginos'); if (shut) { log(shut); return; } }
   CAREER.jobs = CAREER.jobs || {};
   const gift = s3GinoGiftDue();
@@ -210,14 +211,6 @@ function s3PizzaMini(x0, y0, size, k) {
   for (const G of GS) { const [x, y] = at(G.x, G.y); s3GinoMark(x, y, 4.5); }
   const s = SP && SP.spots[SP.drop];
   if (s) { const [x, y] = at(s.house.x, s.house.y); s3DropDot(x, y, 4); }
-}
-function s3PizzaBig(Pf) {
-  const GS = s3Ginos(); if (!GS) return;
-  ctx.font = '600 12px system-ui, sans-serif'; ctx.textAlign = 'left';
-  for (const G of GS) { const [x, y] = Pf(G.x, G.y); s3GinoMark(x, y, 6); ctx.fillStyle = '#fff4d8'; ctx.fillText(G.name, x + 10, y + 4); }
-  const s = SP && SP.spots[SP.drop];
-  if (s) { const [x, y] = Pf(s.house.x, s.house.y); s3DropDot(x, y, 6); ctx.fillStyle = '#ffc25a'; ctx.fillText('Delivery: ' + s.who, x + 10, y - 8); }
-  ctx.textAlign = 'center';
 }
 // The run's card under the money line: the stops, the clock against the next medal, the pizzas
 function s3PizzaHud(x1, y) {

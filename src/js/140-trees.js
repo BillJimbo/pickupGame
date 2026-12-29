@@ -171,13 +171,13 @@ function drawBoxNow(cp, u0, u1, v0, v1, z0, z1, side, top, end, lamps) {
     if (!p) return;
     ctx.fillStyle = col; ctx.beginPath(); ctx.arc(p[0], p[1], 0.14 * F / p[2], 0, Math.PI * 2); ctx.fill();
   };
-  if (DENT_ON && !CUR_WHEEL && R && dentReaches(DENT_ON, u0, u1, v0, v1, z0 - DENT_DZ, z1 - DENT_DZ)) {   // (your own car, pushed in here: 143-dents.js)
-    const T = (a, b, c, d, e, f, g, h, i, j, k, l) => seamFill([P(a, b, c), P(d, e, f), P(g, h, i), P(j, k, l)], `rgb(${DQ_R | 0},${DQ_G | 0},${DQ_B | 0})`), t = c => NIGHT_K !== null ? nightTint(c, NIGHT_K) : c, st = DENT_ON, dz = DENT_DZ;
-    if (cu > u1) dentQuad(st, dz, t(end), u1, v0, z0, u1, v1, z0, u1, v1, z1, u1, v0, z1, T, 0.24);
-    if (cu < u0) dentQuad(st, dz, t(end), u0, v0, z0, u0, v1, z0, u0, v1, z1, u0, v0, z1, T, 0.24);
-    if (cv > v1) dentQuad(st, dz, t(side), u0, v1, z0, u1, v1, z0, u1, v1, z1, u0, v1, z1, T, 0.24);
-    if (cv < v0) dentQuad(st, dz, t(side), u0, v0, z0, u1, v0, z0, u1, v0, z1, u0, v0, z1, T, 0.24);
-    if (camZ > z1) dentQuad(st, dz, t(top), u0, v0, z1, u1, v0, z1, u1, v1, z1, u0, v1, z1, T, 0.24);
+  if (DENT_ON && !CUR_WHEEL && R && dentReaches(DENT_ON, u0, u1, v0, v1, z0 - DENT_DZ, z1 - DENT_DZ)) {   // (pushed in here: 143-dents.js)
+    const T = (a, b, c, d, e, f, g, h, i, j, k, l) => seamFill([P(a, b, c), P(d, e, f), P(g, h, i), P(j, k, l)], `rgb(${DQ_R | 0},${DQ_G | 0},${DQ_B | 0})`), st = DENT_ON, dz = DENT_DZ;
+    if (cu > u1) dentQuad(st, dz, end, u1, v0, z0, u1, v1, z0, u1, v1, z1, u1, v0, z1, T, 0.24);
+    if (cu < u0) dentQuad(st, dz, end, u0, v0, z0, u0, v1, z0, u0, v1, z1, u0, v0, z1, T, 0.24);
+    if (cv > v1) dentQuad(st, dz, side, u0, v1, z0, u1, v1, z0, u1, v1, z1, u0, v1, z1, T, 0.24);
+    if (cv < v0) dentQuad(st, dz, side, u0, v0, z0, u1, v0, z0, u1, v0, z1, u0, v0, z1, T, 0.24);
+    if (camZ > z1) dentQuad(st, dz, top, u0, v0, z1, u1, v0, z1, u1, v1, z1, u0, v1, z1, T, 0.24);
     return;
   }
   if (cu > u1) {
@@ -218,7 +218,7 @@ function drawRamModel() { queued(drawRamModelRaw); }
 function drawRamModelRaw() {
   const cp = {x: S.x, y: S.y, hx: Math.cos(S.h), hy: Math.sin(S.h)};
   if (!SHOWCASE) shadowUnder(cp, 3.4, 1.45);
-  const red = (!SHOWCASE && CFG.paint) || '#9e1b1f', rt = tint(red, 0.1), rb = tint(red, -0.15), chrome = '#c9c9c4', chT = '#e2e2dc', chD = '#9a9a95';
+  const red = (SHOWCASE ? SHOW.car.paint : CFG.paint) || '#9e1b1f', rt = tint(red, 0.1), rb = tint(red, -0.15), chrome = '#c9c9c4', chT = '#e2e2dc', chD = '#9a9a95';
   const tire = ['#2a2724', '#36322e', '#201e1b'];
   const dmg = handDamage('ram', red), st = dmg ? dmg.step : 0, sag = st >= 2 ? 0.07 : 0, D = DENT_ON;   // a sagging bumper from 70% body
   // Tires: singles at the front, duals at the back
@@ -266,11 +266,18 @@ function drawCelicaModel() { if (SETTINGS.models === 'real' && GLC.rec && !LOC &
 // sagging front bumper below 70%, a dent and a smashed headlight below 55%, the rear bumper gone and a door in another
 // color below 40%, and more of the same below 25%. Painted damage goes on as thin patches laid on the body's side (the
 // biggest painted box), standing a couple of centimeters proud so the depth sort shows them on the near side only.
-let DRAW_PLAYER = false, DMG_CACHE = null, PARKED_CAR = false;   // (PARKED_CAR: a parked car in Willow Bend, its lamps off)
+let DRAW_PLAYER = false, PARKED_CAR = false;   // (PARKED_CAR: a parked car in Willow Bend, its lamps off)
+// WEAR_CAR: another car being drawn with its own wear, not just clean paint (a listing you have gone to see: 409-meetups.js;
+// your story car on the home menu: 220, 399).
+// wornCar(player): whose wear the model being drawn shows, or null
+let WEAR_CAR = null;
+const DMG_CACHE = [];   // (the last few plans: yours, and the one you are looking at)
+const wornCar = player => { const c = player && !SHOWCASE ? CAREER_CAR : WEAR_CAR; return c && wearBody(c) < 85 ? c : null; };
+const wearSeed = c => c.wear !== undefined ? c.wear : c.uid;   // (a car from a meetup keeps the look it had there)
 function damagePlan(car, uid, body, paint) {
   const step = body < 25 ? 5 : body < 40 ? 4 : body < 55 ? 3 : body < 70 ? 2 : body < 85 ? 1 : 0;
   const key = car.body + ':' + uid + ':' + step + ':' + paint;
-  if (DMG_CACHE && DMG_CACHE.key === key) return DMG_CACHE;
+  for (const p of DMG_CACHE) if (p.key === key) return p;
   const parts = car.shape.parts, rnd = seeded(uid * 7919 + 13), mods = new Map(), patches = [];
   const minU = Math.min(...parts.map(q => q[1])), maxU = Math.max(...parts.map(q => q[2]));
   const main = parts.filter(q => ['p', 's'].includes(q[0])).reduce((m, q) => (q[2] - q[1]) * (q[6] - q[5]) > (m[2] - m[1]) * (m[6] - m[5]) ? q : m);
@@ -314,8 +321,9 @@ function damagePlan(car, uid, body, paint) {
     patch(s1, u - 0.25, u + 0.25, zb + h * 0.2, zb + h * 0.55, dark(mixHex(base, '#1a1816', 0.35)));
     if (lamps[1] !== undefined) mods.set(lamps[1], {broken: true});
   }
-  DMG_CACHE = {key, mods, patches, step};
-  return DMG_CACHE;
+  const plan = {key, mods, patches, step};
+  DMG_CACHE.unshift(plan); if (DMG_CACHE.length > 4) DMG_CACHE.pop();
+  return plan;
 }
 // The damage patches lie flat on the body side, so the nearest-point sort would put a patch near the end of a long body
 // box behind it. They are drawn after the body instead (sorted with the glass), and only on the side facing the camera.
@@ -326,8 +334,7 @@ function drawDamagePatches(cp, plan) {
   QKEY = null;
 }
 // The hand-built Ram: its damage is laid out from its side-view parts list (sideShape, the same boxes)
-const handDamage = (id, paint) => DRAW_PLAYER && !SHOWCASE && CAREER_CAR && wearBody(CAREER_CAR) < 85
-  ? damagePlan({body: id, shape: CARS[id].sideShape}, CAREER_CAR.uid, wearBody(CAREER_CAR), paint) : null;
+const handDamage = (id, paint) => { const w = wornCar(DRAW_PLAYER); return w && damagePlan({body: id, shape: CARS[id].sideShape}, wearSeed(w), wearBody(w), paint); };
 // A box model's colors by part kind: [side, top, end] for each. Built once per car, paint, window tint (gt) and lamp
 // state (lit: headlamps, tail: tail lamps) and kept (SHAPE_LOOKS), not rebuilt for every car every frame; never changed
 // once made. SHAPE_LEN: a parts list's length, for the shadow.
@@ -373,13 +380,13 @@ function drawShapeModelRaw(car) {
   let parts = sh.anim && CFG.body === car.body ? sh.anim() : X ? cosmBoxParts(sh.parts, X) : sh.parts;   // a horse's legs move with its stride
   if (car.body === 'celica' && celPop() > 0.5) parts = parts.concat(cdz ? CEL_POP_BOXES.map(p => [p[0], p[1], p[2], p[3], p[4], p[5] + cdz, p[6] + cdz]) : CEL_POP_BOXES);   // (Classic: the pop-ups snap up half way)
   if (PARKED_CAR === 'empty' && parts === sh.parts) parts = sh.empty || (sh.empty = sh.parts.filter(q => !riderPart(q, sh)));   // (a bike on its stand: nobody aboard)
-  if (WK.on && DRAW_PLAYER) parts = parts.filter(q => !riderPart(q, sh));   // (you got off and are walking: an empty seat; 409-walk.js)
+  if ((WK.on && DRAW_PLAYER) || (PARKED_CAR === 'empty' && sh.anim)) parts = parts.filter(q => !riderPart(q, sh));   // (you got off and are walking: an empty seat; 409-walk.js)
   let len = parts === sh.parts ? SHAPE_LEN.get(parts) : undefined;
   if (len === undefined) { len = Math.max(...parts.map(p => p[2])) - Math.min(...parts.map(p => p[1])); if (parts === sh.parts) SHAPE_LEN.set(parts, len); }
   if (!SHOWCASE) shadowUnder(sh.shadowU ? {x: cp.x + cp.hx * sh.shadowU, y: cp.y + cp.hy * sh.shadowU, hx: cp.hx, hy: cp.hy} : cp, len / 2 + 0.1, 1.0);   // (a trailer's body sits behind its origin, the kingpin)
-  const paint = (!SHOWCASE && (CFG.body === car.body || (car.topOf && CARS[CFG.body] === car)) && CFG.paint) || car.paint;   // (or its copy with the top changed: 404-tops.js)
+  const paint = (SHOWCASE ? SHOW.car.paint : (CFG.body === car.body || (car.topOf && CARS[CFG.body] === car)) && CFG.paint) || car.paint;   // (or its copy with the top changed: 404-tops.js)
   // Lit lamps: the headlamp lenses white-hot, the tail lamps a brighter red
-  const lit = !SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? ownLightsLit() : isDusk() && (car.body !== 'celica' || celPop() > 0.85));
+  const lit = !SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? ownLightsLit() : otherLit(car.body === 'celica'));
   const tail = !SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? S.lightsOn || (NIGHT_CAR && NIGHT_CAR.brake) : isDusk() || !!(NIGHT_CAR && NIGHT_CAR.brake));
   const look = shapeLook(car, paint, COSM_DRAW && COSM_DRAW.glass, lit, tail), P = look.p, keyOf = SHAPE_KEY_OF;
   // Wheels: a tire at each corner, sized from the car's rolling radius
@@ -397,8 +404,9 @@ function drawShapeModelRaw(car) {
     }
   }
   QFIRST = false;
-  const plan = DRAW_PLAYER && !SHOWCASE && CAREER_CAR && wearBody(CAREER_CAR) < 85 && !sh.anim ? damagePlan(car, CAREER_CAR.uid, wearBody(CAREER_CAR), paint) : null, D = DENT_ON;
+  const worn = sh.anim ? null : wornCar(DRAW_PLAYER), plan = worn && damagePlan(car, wearSeed(worn), wearBody(worn), paint), D = DENT_ON;
   const camV = -(CAMX - cp.x) * cp.hy + (CAMY - cp.y) * cp.hx, camU = (CAMX - cp.x) * cp.hx + (CAMY - cp.y) * cp.hy;   // where the camera is, in the car's frame
+  const ord = classicKeys(car, parts, camU, camV, CAMZ - elev(cp.x, cp.y));   // (142: the Classic renderer's true order, for the cars that ask for it)
   parts.forEach((part, idx) => {
     let [k, u0, u1, v0, v1, z0, z1] = part, c = look[k] || P;
     if (k === 'wc') return;   // (the old flat wheel covers: the round wheels' hubs take sh.hub's color)
@@ -409,7 +417,7 @@ function drawShapeModelRaw(car) {
     if (plan && plan.mods.has(idx) && d === null) return;   // fallen off
     if (d && d.box) { [, u0, u1, v0, v1, z0, z1] = d.box; z0 += cdz; z1 += cdz; }   // (a loose part, moved with the body)
     if ((d && d.broken) || (D && D.mods.has(idx))) c = [c[0], c[1], '#3a3630'];   // the lamp lens smashed: dark
-    QKEY = keyOf[k] ?? null;
+    QKEY = ord ? ord[idx] : keyOf[k] ?? null;
     drawBox(cp, u0, u1, v0, v1, z0, z1, c[0], c[1], c[2], null);
   });
   QKEY = null;

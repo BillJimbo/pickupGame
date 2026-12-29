@@ -184,7 +184,6 @@ body.snes canvas{image-rendering:crisp-edges;image-rendering:pixelated}
 .tt-chips{display:flex;gap:3px}
 .tt-chips button{margin:0;padding:3px 8px;background:transparent;color:var(--dim);border:1px solid var(--line);font-size:11px;border-radius:3px}
 .tt-chips button.on{background:var(--tc);color:#1a1200;border-color:var(--tc)}
-#title{position:fixed;inset:0;z-index:20;background:linear-gradient(rgba(12,10,8,0) 25%,rgba(12,10,8,.85) 75%);display:flex;align-items:flex-end;justify-content:center;padding:16px;box-sizing:border-box;overflow:hidden}
 body.on-title #stats,body.on-title #dash,body.on-title #pedals,body.on-title #log,body.on-title #check{visibility:hidden}
 #check{top:12px;right:12px;width:240px}
 #garage{align-items:flex-start;overflow-y:auto}
@@ -230,17 +229,10 @@ body.on-title #stats,body.on-title #dash,body.on-title #pedals,body.on-title #lo
 .seg span{padding:7px 10px;color:var(--dim);font-size:12px;border-right:1px solid var(--line)}
 .tt-name{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:12.5px;color:var(--dim)}
 .tt-btn{background:var(--panel);border:1px solid var(--accent);color:var(--accent);font:inherit;padding:7px 14px;border-radius:3px;cursor:pointer;margin-top:10px}
-.tt-carbar{display:flex;flex-direction:column;gap:6px;margin:0 0 14px}
-.tt-carbar .makePick,.tt-carbar .mapPick{margin:0}
-.tt-carbar .makePick{gap:6px}
-.tt-carbar .makePick button{padding:3px 10px 3px 4px;font-size:12px;gap:6px}
-.tt-carbar .makePick button svg{width:22px;height:22px}
 #ghostInfo{margin-top:10px}
 #netBox{margin-top:10px}
 body.mp #modePick{display:none}
-#mapPick [data-map=world]{display:none}body.mp #mapPick [data-map=world]{display:inline-flex}
 /* The open world uses the Test Track garage without its track and mode steps */
-body.ow #ttTrackStep,body.ow #ttModeBox{display:none}
 .net-kind{margin:8px 0 2px}
 .net-start{margin-top:8px}
 .net-start button{border-color:var(--accent);color:var(--accent)}
@@ -259,23 +251,12 @@ body.ow #ttTrackStep,body.ow #ttModeBox{display:none}
 #ghostInfo .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between}
 #ghostInfo button{background:var(--panel);border:1px solid var(--line);color:inherit;font:inherit;padding:6px 14px;border-radius:3px;cursor:pointer}
 #ghostInfo button.go{border-color:var(--accent);color:var(--accent)}
-/* Make filter: a badge button per brand */
-.makePick{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
-.makePick button{display:flex;align-items:center;gap:8px;margin:0;padding:6px 12px 6px 8px;background:var(--panel);color:inherit;border:1px solid var(--line);border-radius:22px;font:inherit;font-size:12.5px;cursor:pointer}
-.makePick button svg{width:30px;height:30px;flex:none;border-radius:50%;background:#1a1611}
-.makePick button small{color:var(--dim);font-size:11px}
-.makePick button:hover{border-color:var(--accent)}
-.makePick button.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);color:var(--accent)}
 #check ol{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:12.5px}
 #check li{display:flex;gap:8px;color:var(--dim)}
 #check li .m{width:12px;flex:none;text-align:center}
 #check li.now{color:var(--ink);font-weight:600}
 #check li.done{color:var(--ok)}
 #check li.done span:last-child{text-decoration:line-through;opacity:.75}
-.title-ui{position:relative;width:100%;max-width:920px;background:rgba(12,10,8,.88);border:1px solid var(--line);border-radius:4px;padding:16px;box-sizing:border-box}
-#title[hidden]{display:none}
-.title-btns{position:absolute;top:12px;right:14px;display:flex;gap:8px}
-.fs-btn{margin:0;padding:6px 12px;background:transparent;color:var(--dim);border:1px solid var(--line);font-size:12px}
 /* Settings: tabs over groups of rows, every row a name and note beside one control column of the same width */
 #settings{position:fixed;inset:0;z-index:30;background:rgba(10,8,6,.9);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
 #settings[hidden]{display:none}
@@ -305,6 +286,7 @@ body.ow #ttTrackStep,body.ow #ttModeBox{display:none}
 .set-btn{margin:0;padding:6px 12px;background:transparent;color:inherit;border:1px solid var(--line);font-size:12px}
 .set-btn:hover,.set-btn.on{border-color:var(--accent);color:var(--accent)}
 .set-btn.danger{background:#b8231f;border-color:#b8231f;color:#fff}
+.set-btn:disabled,.set-btn:disabled:hover{color:var(--dim);border-color:var(--line);opacity:.5;cursor:not-allowed}
 .set-ctl .set-btn{flex:1}
 .set-note{margin:4px 0 0}
 #setRows section>.lbl{margin:16px 0 4px}
@@ -325,8 +307,6 @@ body.ow #ttTrackStep,body.ow #ttModeBox{display:none}
 .set-chips{display:flex;gap:6px;flex-wrap:wrap}
 .set-chips button{margin:0;padding:5px 10px;background:transparent;color:var(--dim);border:1px solid var(--line);font-size:12px}
 @media (max-width:640px){.set-row,.set-binds{grid-template-columns:minmax(0,1fr)}}
-.fs-btn:hover{color:var(--ink);border-color:var(--accent)}
-#title h1{font:700 40px/1.05 "Barlow Condensed",Impact,sans-serif;margin:6px 0 14px;letter-spacing:.02em}
 .modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
 .mode{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:18px;text-align:left;display:flex;flex-direction:column;gap:8px;color:inherit;font:inherit;cursor:pointer;min-width:0}
 .mode b{font:700 26px/1.1 "Barlow Condensed",Impact,sans-serif}
@@ -334,7 +314,7 @@ body.ow #ttTrackStep,body.ow #ttModeBox{display:none}
 .mode:disabled{opacity:.45;cursor:not-allowed}
 .garage-inner{width:min(760px,100%);min-width:0}
 #garage h1{font:700 40px/1.05 "Barlow Condensed",Impact,sans-serif;margin:6px 0 14px;letter-spacing:.02em}
-.cars{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.cars{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
 .car-card{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:14px;display:flex;flex-direction:column;gap:8px;min-width:0;position:relative}
 .tt-fav,.cr-fav{display:flex;align-items:center;justify-content:center;padding:0;width:28px;height:28px;border-radius:50%;border:1px solid rgba(232,228,218,.25);background:rgba(20,18,15,.65);color:#d8d4c8;cursor:pointer}
 .tt-fav svg,.cr-fav svg{width:16px;height:16px;display:block}
@@ -455,8 +435,6 @@ body.gw #cv{cursor:crosshair}
 #gwHelp b{color:#e0b72a;font-weight:500}
 
 /* Story mode (408): the title card, and the computer in the storage unit */
-.mode-story{border-color:var(--accent)!important}
-.mode-story b i{font:600 12px/1 "IBM Plex Mono",monospace;color:#1a140c;background:var(--accent);padding:2px 6px;border-radius:3px;margin-left:6px;vertical-align:middle;font-style:normal}
 #s3pc{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:rgba(6,8,10,.55)}
 #s3pc[hidden]{display:none}
 body.s3pc #gwHelp{display:none}
@@ -510,6 +488,31 @@ body.s3shop #crNav,body.s3shop .cr-stats .lbl:nth-child(2),body.s3shop #gwHelp{d
 .ph-note{color:var(--ok,#8fd18f);font-size:11.5px;margin:4px 0 0}
 body.studio>*:not(#cv):not(#touch):not(#studioUi):not(script):not(svg):not(#studio){display:none!important}
 body.studio #cv{cursor:grab}
+/* The Studio's extras (409-studio-extras.js): the photo panel's tabs, the gallery; and the save guard's strip (012-save-guard.js) */
+.ph-head{display:flex;justify-content:space-between;align-items:center;margin:0 0 7px}
+.ph-tabs{display:grid;grid-template-columns:repeat(4,1fr);margin:0 0 9px}
+.ph-tabs button+button{border-left:0!important}
+.ph-row.ph-foot{border-top:1px solid var(--line);padding:9px 0;margin:0;position:sticky;bottom:-12px;background:#161513;z-index:1}
+#studioUi .ph-foot [data-ph=snap]{background:var(--accent);color:#1a1200;border-color:var(--accent);font-weight:600}
+#studioUi button:disabled{opacity:.4;cursor:default}
+#studioUi select{flex:1;min-width:0}
+#studioUi .ph-sw button{width:24px;height:24px;padding:0;border-radius:50%}
+#studioUi .ph-sw button.on{outline:2px solid var(--ink);outline-offset:1px}
+.ph-note.bad{color:var(--bad)}
+#studioUi .ph-row>span{min-width:66px}
+.gal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:0 0 12px}
+.gal-pic{display:flex;flex-direction:column;gap:2px;padding:0 0 6px;background:transparent;border:1px solid var(--line);color:inherit;text-align:left;cursor:pointer;font-size:12px;min-width:0}
+.gal-pic:hover,.gal-pic:focus-visible{border-color:var(--accent)}
+.gal-pic img{width:100%;aspect-ratio:3/2;object-fit:cover;display:block;margin-bottom:3px}
+.gal-pic span,.gal-pic small{padding:0 7px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gal-pic small{color:var(--dim);font-size:11px}
+.gal-one{display:flex;justify-content:center;background:#0c0b0a;margin:6px 0 10px}
+.gal-one img{max-width:100%;max-height:60vh;object-fit:contain;display:block}
+.gal-ask{color:var(--bad);font-size:12.5px}
+#studio .gal-bad,#studio [data-gal^=ask]{background:transparent;border:1px solid var(--line);color:inherit}
+#studio .gal-bad{border-color:var(--bad);color:var(--bad)}
+#saveStrip{position:fixed;left:0;right:0;top:0;z-index:60;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px 14px;background:#5b1a16;color:#f6ece0;font-size:12.5px}
+#saveStrip button{padding:5px 12px;font-size:12.5px}
 
 /* The pause screen (292-pause-screen.js), over the stopped game and under Settings */
 #pause{position:fixed;inset:0;z-index:25;background:rgba(10,8,6,.62);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}

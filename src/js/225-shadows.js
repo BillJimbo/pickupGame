@@ -24,8 +24,8 @@ const SUN = {live: false, az: SUN_AZ, t: 0.62, maz: SUN_AZ, mt: 0.33, saz: SUN_A
 function sunUpdate() {
   SUN.live = !SHOWCASE && typeof SM3 !== 'undefined' && SM3.on && !!S.todMix && !isNightMap();
   if (!SUN.live) {
-    const D = SHOWCASE ? SUN_DIR_SUNSET : SUN_DIR_DAY;
-    Object.assign(SUN, {saz: SUN_AZ, el: Math.asin(D[2]), dir: D, shade: SHOWCASE ? SUN_DIR_SUNSET : SUN_DIR_DAY});
+    const D = SHOWCASE && SHOW.sky === 'sunset' ? SUN_DIR_SUNSET : SUN_DIR_DAY;
+    Object.assign(SUN, {saz: SUN_AZ, el: Math.asin(D[2]), dir: D, shade: D});
     return;
   }
   const f = (s3Hour() - SUN_RISE) / (SUN_SET - SUN_RISE);
@@ -53,7 +53,7 @@ const shadowQ = () => SETTINGS.renderer === 'classic' ? 'off' : (SETTINGS.shadow
 // How strong the sun's shadows are now: none in rain, at night or on the night maps; fainter low in the sky
 const SH_TOD = {day: 1, morning: 0.7, evening: 0.5, night: 0};
 function shadowStrength() {
-  if (SHOWCASE) return 0.55;
+  if (SHOWCASE) return SHOW.sky === 'sunset' ? 0.55 : 1;
   if (S.rain || isNightMap() || isFreewayMap()) return 0;
   const M = todMixNow();
   const k = M ? SH_TOD[M.k1] + (SH_TOD[M.k2] - SH_TOD[M.k1]) * M.w : SH_TOD[todNow()];
