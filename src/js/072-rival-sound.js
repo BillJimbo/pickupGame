@@ -274,7 +274,8 @@ function rvLive() { return !SHOWCASE && !PAUSED && !GW.on && !STUDIO && rvVol() 
 
 /* ---------- every frame ---------- */
 function rivalSound() {
-  const t = AU.c.currentTime, dt = clamp((last - RV.last) / 1000, 0.001, 0.1); RV.last = last; RV.n++;
+  const t = AU.c.currentTime, real = clamp((last - RV.last) / 1000, 0.001, 0.4), dt = Math.min(real, 0.05); RV.last = last; RV.n++;
+  // (dt: the game's own step, which runs slow under 20 frames a second; other players' cars move in real time)
   rvReap(t); rvSlowStep();
   const cars = rvLive() ? rvCars() : [];
   if (!cars.length) { for (const V of RV.v) rvFree(V, t); return; }
@@ -294,7 +295,7 @@ function rivalSound() {
     if (!m || m.body !== q.body || RV.n - m.n > 30) { m = {body: q.body, x: q.x, y: q.y, vx: null, vy: 0, v: q.v === null ? 0 : Math.abs(q.v || 0), a: 0, gear: -1, rpm: 0, load: 0.2, eff: 0.4, sh: 0, since: 1, ph: Math.random(), hue: 0.988 + Math.random() * 0.024, n: RV.n}; RV.mem.set(q.o, m); }
     q.m = m;
     if (m.n !== RV.n) {
-      const ux = (q.x - m.x) / dt, uy = (q.y - m.y) / dt, k = 1 - Math.exp(-dt / 0.08);
+      const sec = q.kind === 'net' ? real : dt, ux = (q.x - m.x) / sec, uy = (q.y - m.y) / sec, k = 1 - Math.exp(-dt / 0.08);
       if (Math.hypot(ux, uy) < 130) { if (m.vx === null) { m.vx = ux; m.vy = uy; if (q.v === null) m.v = Math.hypot(ux, uy); } else { m.vx += (ux - m.vx) * k; m.vy += (uy - m.vy) * k; } }   // (faster than that: put down somewhere else)
       m.x = q.x; m.y = q.y; m.n = RV.n;
       const v = q.v === null || q.v === undefined ? Math.hypot(m.vx || 0, m.vy) : Math.abs(q.v);
@@ -313,10 +314,11 @@ function rivalSound() {
     const tau = V.born ? 0.004 : 0.03, d = Math.max(q.d, 0.5), ux = (q.x - CAMX) / d, uy = (q.y - CAMY) / d, fwd = ux * cs + uy * sn, side = -ux * sn + uy * cs;
     // Doppler: how fast the gap opens (+) or closes
     const vr = clamp(((m.vx || 0) - RV.lvx) * ux + (m.vy - RV.lvy) * uy, -110, 110), dop = clamp(RV_SOUND / (RV_SOUND + vr), 0.66, 1.55), rel = Math.hypot((m.vx || 0) - RV.lvx, m.vy - RV.lvy);
-    // Level: falls with distance, gone by K.far. Its tail toward you is a little louder than its nose
+    // Level: falls with distance, gone by K.far. Its tail toward you is a little louder than its nose. (No cut inside a closed
+    // cab, where your own engine is louder too: the duller tone below is what says you are indoors.)
     const tail = m.v > 1 ? ((m.vx || 0) * ux + m.vy * uy) / Math.max(m.v, 1) : 0;
     const near = 6 / Math.max(d, 4.5) * clamp((K.far - d) / (K.far * 0.45), 0, 1);
-    V.g.gain.setTargetAtTime(near * (cab ? 0.75 : 1) * (1 + 0.12 * clamp(tail, -1, 1)), t, V.born ? 0.09 : 0.04);
+    V.g.gain.setTargetAtTime(near * (1 + 0.12 * clamp(tail, -1, 1)), t, V.born ? 0.09 : 0.04);
     // Tone: far off and behind you the top end goes first; inside a closed cab the glass and trim take some more
     V.lp.frequency.setTargetAtTime(clamp(9500 / (1 + d / 42) * (fwd < 0 ? 1 + 0.3 * fwd : 1) * (cab ? 0.42 : 1) * (q.kind === 'ghost' ? 0.7 : 1), 1100, cab ? 3000 : 9000), t, tau);
     if (V.pan) V.pan.pan.setTargetAtTime(clamp(side * 0.7 * clamp(d / 5, 0.3, 1), -0.7, 0.7), t, tau);
