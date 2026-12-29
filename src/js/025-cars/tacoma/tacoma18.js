@@ -71,7 +71,7 @@
       shape,
       // The cab: the model's parts with one windshield pane in place of the stepped glass
       cab3d: {parts: shape.parts.filter(p => p[0] !== 'g').concat([['g', -0.86, 0.92, -0.85, 0.85, 1.3, 1.72]])},
-      ix: {dash: '#1a1a1c', trim: '#2a2a2e', hoodY: 0.64, wheel: 3, cluster: 'pod', upright: true, long: true, screen: true, scoop: true},
+      ix: {dash: '#1a1a1c', trim: '#2a2a2e', hoodY: 0.64, wheel: 3, cluster: 'pod', upright: true, long: true, scoop: true},
       // The smooth body: a tall, square-shouldered nose and a near-flat face, the hood stepping down from the belt, the
       // cab's raked windshield and upright back, the open bed with its tailgate; flares as black bands round the arches
       smooth: (() => {

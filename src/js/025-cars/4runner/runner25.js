@@ -75,7 +75,7 @@ defineCar('runner25', {
       // The spoiler over the hatch with its high brake lamp, and the low roof rails
       full('s', -2.56, -2.44, 0.76, 1.77, 1.82), full('tr', -2.563, -2.56, 0.15, 1.78, 1.8),
       sym('rk', -2.25, 0.0, 0.64, 0.7, 1.83, 1.869), full('rk', -1.0, -0.95, 0.64, 1.84, 1.86), full('rk', -2.0, -1.95, 0.64, 1.84, 1.86))},
-    ix: {dash: '#1c1d1f', trim: '#2a2b2e', hoodY: 0.64, wheel: 4, cluster: 'pod', upright: true, long: true, screen: true},
+    ix: {dash: '#1c1d1f', trim: '#2a2b2e', hoodY: 0.64, wheel: 4, cluster: 'pod', upright: true, long: true},
     // The realistic body: flat slab sides on a lower band that steps out at the black arch moldings, a long flat hood
     // and a blunt square face; the greenhouse with a more upright windshield, a flat roof, an upright hatch under a
     // spoiler, black B- and C-pillars and the black kink of the upswept quarter windows
