@@ -54317,7 +54317,7 @@ if (typeof MutationObserver !== 'undefined') new MutationObserver(() => {   // (
 // its smooth body is ready, are boxes from its shape in the room's shader. The camera is the game's: no true pitch,
 // looking up and down shifts the picture (uCtr), so both shaders share one depth buffer exactly.
 // The main loop hands its frames here while GW.on (frame, 300-main-loop.js).
-const GW = {on: false, x: 0, y: 0, yaw: 0, pitch: 0, bob: 0, step: 0, keys: {}, drag: null, L: 20, prog: null, loc: null, room: null, shade: null,
+const GW = {on: false, x: 0, y: 0, yaw: 0, pitch: 0, bob: 0, step: 0, keys: {}, drag: null, L: 20, gl: null, prog: null, loc: null, room: null, shade: null,
   cars: [], obst: [], lights: [], door: null, spots: [], target: null, msg: '', msgT: 0, fail: false, last: 0, W: 15, spec: null};
 const GW_WD = 15, GW_H = 4.6, GW_BAY = 3.4, GW_SHOP = 9, GW_EYE = 1.66, GW_R = 0.28;
 // Colors as 0-1 numbers, from '#rrggbb'
@@ -54664,8 +54664,13 @@ function gwBuild(slots) {
 }
 
 // ---- The room's shader
+// It belongs to the graphics context it was made on. Changing Graphics (Full or Low) starts a new context (glReset), and
+// so does coming back from one the browser dropped: the shader is then made again. (Before, the old one was kept, could
+// not be used, and the room came out in the last car's shader: black walls, with the floor and bench in its paint.)
+const gwStale = () => !GW.prog || GW.gl !== GLT.gl || GLT.ok !== true || GW.gl.isContextLost();
 function gwInitGL() {
-  if (GW.prog) return true;
+  if (GLT.gl && (GLT.ok === false || GLT.gl.isContextLost())) glReset();   // (dropped by the browser: start afresh)
+  if (!gwStale()) return true;
   if (GLT.ok === null) GLT.ok = glInit();
   if (!GLT.ok || !GLT.gl) return false;
   const gl = GLT.gl;
@@ -54759,7 +54764,7 @@ function gwInitGL() {
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
     GW.loc = {};
     for (const k of ['uCam', 'uCS', 'uF', 'uCtr', 'uSize', 'uNF', 'uL', 'uLC', 'uRoom']) GW.loc[k] = gl.getUniformLocation(prog, k);
-    GW.prog = prog;
+    GW.prog = prog; GW.gl = gl; GW.room = GW.shade = null; for (const c of GW.cars) c.boxGpu = null;   // (what was on an old context is gone)
     return true;
   } catch (e) { console.warn('Garage shader failed:', e.message); return false; }
 }
@@ -54772,7 +54777,7 @@ function gwUpload(M) {
 function gwFree() {
   const gl = GLT.gl;
   if (!gl) return;
-  for (const g of [GW.room, GW.shade, ...GW.cars.map(c => c.boxGpu)]) if (g) gl.deleteBuffer(g.b);
+  if (GW.gl === gl) for (const g of [GW.room, GW.shade, ...GW.cars.map(c => c.boxGpu)]) if (g) gl.deleteBuffer(g.b);   // (an old context's went with it)
   GW.room = GW.shade = null;
 }
 
@@ -54826,8 +54831,14 @@ function gwExit(to = 'home') {
 // ---- Each frame
 function gwFrame(dt) {
   if (!GW.on) return;
+  // the graphics context changed while you stood here: the room is made again on the new one, with you where you were
+  if (!mgOn() && gwStale()) {
+    if (!gwInitGL()) return;
+    const {x, y, yaw, pitch, keys, msg, msgT} = GW;
+    gwEnter(GW.spec); Object.assign(GW, {x, y, yaw, pitch, keys, msg, msgT});
+  }
   // smooth bodies, one a frame
-  if (GW.real) for (const e of GW.cars) if (!e.tried && smoothCapable(e.id)) { e.tried = true; e.smooth = smSafe(e.id + ':0', () => smBody(e.id, 0, true)) || null; break; }
+  if (GW.real && !gwStale()) for (const e of GW.cars) if (!e.tried && smoothCapable(e.id)) { e.tried = true; e.smooth = smSafe(e.id + ':0', () => smBody(e.id, 0, true)) || null; break; }
   if (mgOn()) { mgFrame(dt); return; }   // (a close-up of the work has the screen: 409-mechanic.js)
   gwMove(dt);
   gwDraw();

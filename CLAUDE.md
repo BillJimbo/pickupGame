@@ -566,7 +566,8 @@ while driving, a race with the AI, and the cockpit view on a side slope while pr
   are 8 px, and each map's own `LOWG()` trims (crowds, rain, traffic...) also apply. **Full must look exactly as it did
   before:** any new saving belongs behind `LOWG()`. `setGraphics` applies a change at once with `resize()` and `glReset()`.
   `glReset()` drops the GL context and every cache built on it (GLT, GLS, GLC, CELG, SMG), because antialiasing can only
-  be chosen when a context is made. A save with the old `terrain: 'low'` loads as `gfx: 'low'`. The `terrain` setting is
+  be chosen when a context is made. Anything else that keeps a program or buffer must remember its `gl` and make them
+  again when `GLT.gl` is a different one, as GSH, SKID, SCG and the walk-around rooms (`gwStale`, 407) do. A save with the old `terrain: 'low'` loads as `gfx: 'low'`. The `terrain` setting is
   now "Classic ground detail" (High / Normal) and only changes the Classic renderer.
 
 ## Style
