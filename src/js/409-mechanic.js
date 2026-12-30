@@ -1,12 +1,12 @@
 /* ---------- Story mode: doing a job by hand (the mechanic mini games) ---------- */
 // Picking a job at the bench opens a close-up of the work, and you do it by hand, every time (the user's choice: no holding E
-// past it, and no setting for it). Jobs without a game yet are still done by holding E on the car (s3WorkHud, 409-diy.js).
+// past it, and no setting for it). Every job has one, the quick ones too (409-mechanic-quick.js).
 // This file has what every game shares (opening and closing, one way to aim and one button, the grade and what it changes)
 // and the first game: torquing bolts. The rest are in 409-mechanic-body.js (dent, spray, weld) and 409-mechanic-drive.js (line,
 // meter). Everything is drawn on the 2D canvas over the garage.
 //
 //   MG              the game being played: {on, W (GW.work), kind, stages, si, x, y (the aim, screen px), press, ...}
-//   mgFor(W)        the job's stages, each with its game (none said: bolts), or null (then it is done by holding E)
+//   mgFor(W)        the job's stages, each with its game (none said: bolts)
 //   mgNextStage(q)  a game's stage is over, with its scores 0-1
 //   mgOpen(W)       starts it; mgClose() puts the garage back; mgFrame(dt) from gwFrame (407)
 //   Aim: the mouse, the arrow keys or WASD, a finger on the picture, the left stick. Work: click, Space, the button, a trigger or A.
@@ -14,7 +14,7 @@
 // Saved: CAREER.mech = {bolts: 3, dent: 1, ...}, how many times each game was done clean (from the first on, the short version), car.care = clean jobs on a car
 // (each is worth 1% of its price, up to 5: carValue in 310).
 const MG = {on: false}, MG_CARE_MAX = 5, MG_ROUGH_ENGINE = 92, MG_WASTE_MAX = 24;
-const MG_GAMES = Object.assign({bolts: {aim: 'pick a bolt', work: 'tighten, let go at the click', btn: 'Hold to pull', key: 0.95, good: 'Every bolt to spec.', fair: 'It will hold.', bad: 'Uneven'}}, MG_BODY, MG_DRIVE);
+const MG_GAMES = Object.assign({bolts: {aim: 'pick a bolt', work: 'tighten, let go at the click', btn: 'Hold to pull', key: 0.95, good: 'Every bolt to spec.', fair: 'It will hold.', bad: 'Uneven'}}, MG_BODY, MG_DRIVE, MG_QUICK);
 const mgGame = () => MG_GAMES[MG.D.game || 'bolts'], mgShort = k => !!(CAREER.mech && CAREER.mech[k]);
 const mgOn = () => MG.on && GW.on && GW.work === MG.W;
 
@@ -23,8 +23,8 @@ const mgOn = () => MG.on && GW.on && GW.work === MG.W;
 const mgRing = (n, r, a0 = -Math.PI / 2) => Array.from({length: n}, (_, i) => [Math.cos(a0 + i * 2 * Math.PI / n) * r, Math.sin(a0 + i * 2 * Math.PI / n) * r]);
 function mgFor(W) {
   if (!W) return null;
-  const r = rosterOf(W.car), C = CARS[r.body], sh = C.shape || C.sideShape || {}, cat = W.act === 'part' ? W.ds.key.split(':')[0] : W.ds.kind;
-  if (C.horse) return null;   // (nobody torques a horse)
+  const r = rosterOf(W.car), C = CARS[r.body], sh = C.shape || C.sideShape || {}, cat = W.act === 'part' || W.act === 'cosm' ? W.ds.key.split(':')[0] : W.ds.kind;
+  if (C.horse) return mqStages(W, cat, C);   // (nobody torques a horse)
   const bike = !!(sh.bike || sh.trike || sh.anim), short = mgShort('bolts');
   if (W.act === 'diag') return [{game: 'meter', title: 'Under the hood'}];
   const wheel = () => {
@@ -55,7 +55,8 @@ function mgFor(W) {
     : cat === 'exhaust' ? weld('pipe', 'Exhaust pipe', 'Tailpipe')
     : cat === 'fi' && !C.electric ? [{draw: 'flange', title: 'Turbine flange', spec: 35, at: [[-0.46, -0.46], [0.46, -0.46], [0.46, 0.46], [-0.46, 0.46]]}]
     : null;
-  if (stages && cat === 'fi' && !/turbo|twin/.test(W.ds.key)) stages[0].title = 'Supercharger flange';
+  if (!stages) return mqStages(W, cat, C, wheel, bracket);
+  if (cat === 'fi' && !/turbo|twin/.test(W.ds.key)) stages[0].title = 'Supercharger flange';
   return stages;
 }
 // ---- Opening, closing, and what the work was worth
@@ -81,11 +82,12 @@ const MG_ROUGH = {
   body: ['The body will come out at 94%, not 100%.', car => { car.body = Math.min(car.body, 94); }],
   rust: ['Some of the rust is still in there: 8%.', car => { car.rust = Math.max(car.rust, 8); }]
 };
-const mgRough = W => W.act === 'svc' ? MG_ROUGH[W.ds.kind] : null;
+const mgRough = W => W.act === 'svc' && !CARS[rosterOf(W.car).body].horse ? MG_ROUGH[W.ds.kind] : null;
+const mgLight = W => W.act === 'cosm' || W.act === 'svc' && W.ds.kind === 'fuel';   // (nothing a buyer pays more for)
 const mgWaste = (g, W) => Math.min(MG_WASTE_MAX, MG.waste + (g === 'rough' && !mgRough(W) && W.act !== 'diag' ? 10 : 0));
 function mgDone() {   // the last stage is over
   const g = mgGrade(), W = MG.W, G = mgGame(), cost = mgWaste(g, W), R = mgRough(W), money = cost ? ` ${fmt$(cost)} of wasted material.` : ''; MG.end = {g, t: 0}; mgHush();
-  MG.end.text = g === 'clean' ? ['Clean work', G.good + ' It adds a little to what the car is worth.'] : g === 'ok' ? ['Good enough', G.fair + money] : ['Rough work', G.bad + '.' + (R ? ' ' + R[0] : '') + money];
+  MG.end.text = g === 'clean' ? ['Clean work', G.good + (mgLight(W) ? '' : ' It adds a little to what the car is worth.')] : g === 'ok' ? ['Good enough', G.fair + money] : ['Rough work', G.bad + '.' + (R ? ' ' + R[0] : '') + money];
 }
 function mgNextStage(q) {
   MG.qs[MG.si] = q; mgHush(); let n = MG.si + 1;
@@ -102,7 +104,7 @@ function mgResult(W, car) {
   if (!W.grade) return '';
   const pay = Math.min(W.waste || 0, Math.max(0, CAREER.money)), R = mgRough(W); CAREER.money -= pay;
   if (W.grade === 'rough' && R) R[1](car);
-  if (W.grade === 'clean') { CAREER.mech = CAREER.mech || {}; for (const k of W.games) CAREER.mech[k] = (CAREER.mech[k] || 0) + 1; car.care = Math.min(MG_CARE_MAX, (car.care || 0) + 1); }
+  if (W.grade === 'clean') { CAREER.mech = CAREER.mech || {}; for (const k of W.games) CAREER.mech[k] = (CAREER.mech[k] || 0) + 1; if (!mgLight(W)) car.care = Math.min(MG_CARE_MAX, (car.care || 0) + 1); }
   return (W.grade === 'clean' ? ' Clean work.' : '') + (pay ? ` ${fmt$(pay)} of wasted material.` : '');
 }
 
@@ -123,7 +125,8 @@ function mgMouse(e) {   // (locked: the aim moves by what the mouse does; free: 
 cv.addEventListener('mousedown', e => { if (mgOn() && e.button === 0) { mgMouse(e); MG.mouse = true; } });
 addEventListener('mouseup', () => { MG.mouse = false; });
 addEventListener('blur', () => { MG.mouse = false; mgHush(); });
-for (const t of ['pointerdown', 'pointermove']) cv.addEventListener(t, e => { if (mgOn() && e.pointerType !== 'mouse') { MG.x = e.clientX; MG.y = e.clientY; } });
+for (const t of ['pointerdown', 'pointermove']) cv.addEventListener(t, e => { if (mgOn() && e.pointerType !== 'mouse') { MG.x = e.clientX; MG.y = e.clientY; if (t === 'pointerdown' && mgGame().tap) MG.mouse = true; } });
+for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { if (e.pointerType !== 'mouse' && e.target === cv) MG.mouse = false; });   // (the short games: one finger on the picture does it)
 // The controller (from padWalkStep, 296): the stick moves the aim, a trigger or A works, X does it over, B or Menu leaves
 function mgPad(v, ax, down, dt) {
   const [a, b] = padStick(ax[0], ax[1]), k = MG.U * 2.7 * mgGame().key * dt;
@@ -217,7 +220,7 @@ function mgStage(i) {
   MG.si = i; MG.D = D; MG.was = true; MG.act = null; MG.B = null; MG.pic = null; MG.slide = 1; MG.guide = !mgShort(D.game || 'bolts'); MG.sayBad = false; MG.qs[i] = []; mgScale();
   if (D.game) { MG.x = VW / 2; MG.y = VH / 2; mgGame().start(D); return; }
   MG.B = D.at.map(([x, y]) => ({x, y, st: 0, T: 0, run: 0, q: 0, turn: Math.random() * 1.05})); MG.last = -1; MG.act = null; MG.rest = 0; MG.tilt = [0, 0, 0];
-  mgSay(D.rows ? 'Start in the middle and work outward. Stop at the click.' : i ? 'Next one. Same again.' : D.at.length === 4 ? 'Corner to corner. Stop at the click.' : 'Go across, not around. Stop at the click.');
+  mgSay(D.say || (D.rows ? 'Start in the middle and work outward. Stop at the click.' : i ? 'Next one. Same again.' : D.at.length === 4 ? 'Corner to corner. Stop at the click.' : 'Go across, not around. Stop at the click.'));
 }
 function mgRedo() {   // loosened off, back to the first stage that was not right
   if (!MG.D.game) for (let i = 0; i < 3; i++) mgPlay('crack', 0.2, i * 0.13);
@@ -291,7 +294,7 @@ function mgDraw() {
   const D = MG.D, R = MG.R, g = ctx, key = MG.si + '|' + VW + '|' + VH + '|' + DPR;
   if (!MG.pic || MG.picKey !== key) {
     const c = MG.pic || document.createElement('canvas'); c.width = Math.round(VW * DPR); c.height = Math.round(VH * DPR);
-    const q = c.getContext('2d'); q.setTransform(DPR, 0, 0, DPR, 0, 0); mgBack(q); q.save(); q.translate(MG.cx, MG.cy); MG_DRAW[D.draw](q, R, D); q.restore(); mgGrain(q); MG.pic = c; MG.picKey = key;
+    const q = c.getContext('2d'); q.setTransform(DPR, 0, 0, DPR, 0, 0); mgBack(q); q.save(); q.translate(MG.cx, MG.cy); (MG_DRAW[D.draw] || MQ_DRAW[D.draw])(q, R, D); q.restore(); mgGrain(q); MG.pic = c; MG.picKey = key;
   }
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   // (pulled on crooked: the whole part sits a hair off, toward the bolt that went in out of turn)

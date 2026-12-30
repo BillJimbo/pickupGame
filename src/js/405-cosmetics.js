@@ -587,12 +587,17 @@ $('career').addEventListener('click', e => {
   if (b.dataset.act === 'ccat') { CR_COSM_CAT = b.dataset.cat; return; }
   const c = CAREER.cars.find(x => x.uid === CR_BILL_CAR), [cat, raw] = (b.dataset.key || '').split(':'), n = Number(raw), r = c && rosterOf(c);
   if (!c || !COSM_TIERS[cat] || !cosmFits(r.body, cat, n)) { e.stopPropagation(); return; }
-  c.parts = c.parts || {};
+  if (SM3.on && SM3.shop) { e.stopImmediatePropagation(); return s3LightJob(c, 'cosm', {key: b.dataset.key}, cosmTierOf(r.body, cat, n).name); }   // (the story: you fit it yourself, 409-diy.js)
+  if (!cosmFit(c, cat, n)) e.stopPropagation();
+}, true);
+function cosmFit(c, cat, n) {   // bought if it has to be, and on the car; false if there is no money for it
+  const r = rosterOf(c); c.parts = c.parts || {};
   const owned = ownedOf(c, cat);
   if (n && !owned.includes(n)) {
     const price = (cosmTierOf(r.body, cat, n).price || 0) * tierMul(r.tier);
-    if (CAREER.money < price) { e.stopPropagation(); return; }
+    if (CAREER.money < price) return false;
     CAREER.money -= price; c.partsSpent = (c.partsSpent || 0) + price; owned.push(n);
   }
   if (n) c.parts[cat] = n; else delete c.parts[cat];
-}, true);
+  return true;
+}

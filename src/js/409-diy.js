@@ -177,9 +177,10 @@ $('career').addEventListener('click', e => {
   const act = b.dataset.act;
   if (act !== 'svc' && act !== 'part' && act !== 'paint' && act !== 'panel') return;
   const car = SM3.shop, ds = Object.assign({}, b.dataset);
+  if (act === 'svc' && ds.kind === 'fuel') { e.stopImmediatePropagation(); return s3LightJob(car, act, ds, 'Fill the tank'); }
   const [cat, raw] = act === 'part' ? ds.key.split(':') : [ds.kind];
   const g = s3Gate(car, act, cat, raw);
-  if (!g || (g.lesson && g.ok)) return;   // (fuel, and Bill's lessons at his garage: the career pays for them as before)
+  if (!g || (g.lesson && g.ok)) return;   // (Bill's lessons at his garage: the career pays for them as before)
   e.stopImmediatePropagation();
   if (!g.ok) return;
   if (act === 'paint' && (car.paint || null) === (ds.col || null)) return;
@@ -189,7 +190,24 @@ $('career').addEventListener('click', e => {
   GW.msg = `${touchOn() && !PAD.live ? 'Hold the button by' : 'Hold E on'} the ${carTitle(car)}: ${GW.work.name}`; GW.msgT = 4;
 }, true);
 
-// The work: hold E looking at the car. A ratchet clicking, a bar filling; done, the part goes on.
+// Gas and cosmetic mods take no skill, tools or kit: straight to the work, and paid for when it is done
+function s3LightJob(car, act, ds, name) {
+  GW.work = {car, act, ds, name, secs: 0, t: 0, spec: GW.spec, tick: 0};
+  s3ShopClose(); mgOpen(GW.work);
+}
+function s3LightDone(W) {
+  const [cat, n] = (W.ds.key || '').split(':');
+  if ((W.act === 'cosm' ? cosmFit(W.car, cat, Number(n)) : crApplyJob(W.car, W.act, W.ds)) === false) { GW.msg = 'Could not finish: not enough cash.'; GW.msgT = 4; return; }
+  const how = mgResult(W, W.car); careerSave(); s3WorkShown(`Done: ${W.name}.${how}`);
+}
+function s3WorkShown(msg) {   // the room again, with the car as it is now
+  const sp = GW.spec, p = {x: GW.x, y: GW.y, yaw: GW.yaw, pitch: GW.pitch};
+  gwEnter(sp); Object.assign(GW, p);   // (rebuilt: new paint and ride height show)
+  if (typeof sfx === 'function') sfx('clunk');
+  GW.msg = msg; GW.msgT = 4;
+}
+
+// The work by holding E looking at the car, as it was before every job had a game: kept for a job that has none. A ratchet clicking, a bar filling; done, the part goes on.
 function s3WorkHud(dt, T) {
   const W = GW.work;
   if (!W) return;
@@ -210,6 +228,7 @@ function s3WorkHud(dt, T) {
 }
 function s3FinishJob(W) {
   GW.work = null;
+  if (mgLight(W)) return s3LightDone(W);
   const car = W.car, [cat, raw] = W.act === 'part' ? W.ds.key.split(':') : [W.ds.kind];
   const g = s3Gate(car, W.act, cat, raw);
   if (!g || !g.ok) { GW.msg = 'Could not finish: ' + (g ? g.why : 'nothing to do'); GW.msgT = 4; return; }
@@ -224,10 +243,7 @@ function s3FinishJob(W) {
   if (rn) car.rust = Math.min(car.rust, rust0);   // (rough welding never leaves more rust than there was)
   const runs = dcFixed(car, W.act, cat);   // (a car that didn't run: 409-nonrunners.js)
   careerSave();
-  const sp = GW.spec, p = {x: GW.x, y: GW.y, yaw: GW.yaw, pitch: GW.pitch};
-  gwEnter(sp); Object.assign(GW, p);   // (rebuilt: new paint and ride height show)
-  if (typeof sfx === 'function') sfx('clunk');
-  GW.msg = `Done: ${W.name}.${runs ? ' It runs!' : ''}${how}${back ? ` You got ${fmt$(back)} for the old set.` : ''}${g.more ? ` It took ${fmt$(g.more)} more in parts.` : ''}` + (g.fee ? ` Bill takes ${fmt$(g.fee)} for the bay.` : ''); GW.msgT = 4;
+  s3WorkShown(`Done: ${W.name}.${runs ? ' It runs!' : ''}${how}${back ? ` You got ${fmt$(back)} for the old set.` : ''}${g.more ? ` It took ${fmt$(g.more)} more in parts.` : ''}` + (g.fee ? ` Bill takes ${fmt$(g.fee)} for the bay.` : ''));
 }
 S3_UNIT_SPEC.hud = s3WorkHud; S3_BILLS_SPEC.hud = s3WorkHud;
 
