@@ -44,6 +44,7 @@ function studioMenu(msg) {
   $('studio').innerHTML = `<div class="lbl">Studio</div><h2>Replays and photos</h2>
     ${msg ? `<p class="st-msg">${msg}</p>` : ''}
     ${vid ? `<p class="st-row"><button type="button" class="go" id="stSaveVid">Save the video (${(vid.blob.size / 1048576).toFixed(1)} MB, ${vid.ext.toUpperCase()})</button></p>` : ''}
+    ${rpMenuHtml()}
     <section><h3>Replay a ghost</h3>
       <p class="st-dim">Load a ghost file (saved at the end of a timed run) and watch it as a film, or record it as a video with its music and engine sound.</p>
       <p class="st-row"><button type="button" id="stLoad">Load ghost file</button>${g ? `<span><b>${studioEsc(carLabel(g.car))}</b> · ${studioEsc(MAP_NAMES[g.map] || g.map)} · ${g.laps} ${g.laps === 1 ? 'lap' : 'laps'} · ${fmtRun(g.time)}${g.driver ? ' · ' + studioEsc(g.driver) : ''}</span>` : '<span class="st-dim">No ghost loaded</span>'}</p>
@@ -299,9 +300,9 @@ function studioDirect(dt) {
   const R = STUDIO;
   R.shotT -= dt;
   if (R.shot && R.shotT > 0) return;
-  const pool = SHOT_KINDS[STUDIO_OPT.shots]();
+  const kind = R.shots || STUDIO_OPT.shots, pool = SHOT_KINDS[kind]();
   let s = pool[Math.floor(Math.random() * pool.length)];
-  if (R.shotN === 0 && STUDIO_OPT.shots === 'mix' && !isNightMap()) s = 'heli';   // the opening: from the air, over the start
+  if (R.shotN === 0 && kind === 'mix' && !isNightMap()) s = 'heli';   // the opening: from the air, over the start
   if (s === R.shot && pool.length > 1) s = pool[(pool.indexOf(s) + 1) % pool.length];
   R.lastD = undefined; R.place = s === 'bridge' || s === 'long' ? shotPlace(s) : null;
   if ((s === 'bridge' || s === 'long') && !R.place) s = R.shot === 'track' ? 'chase' : 'track';   // (nowhere to stand)
@@ -315,6 +316,7 @@ function studioCam(dt) {
   F = VH * 0.9;
   if (R.kind === 'photo') return photoCam(dt);
   if (R.kind !== 'replay') return false;
+  if (R.race && rpView()) { VIEW = rpView(); return false; }   // (a race replay from the chase camera or from the car)
   studioDirect(dt);
   if (R.shot === 'track') { VIEW = 'cinema'; return false; }
   if (R.shot === 'nose') { VIEW = 'bumper'; return false; }
@@ -481,6 +483,7 @@ function studioTitles(W, H) {
 // ---- The frame and the keys
 function studioFrame(dt) {
   const R = STUDIO;
+  if (R.race) return rpFrame(dt);   // (a whole race: 409-replays.js)
   if (R.kind === 'replay') studioReplayStep(dt);
   else if (R.kind === 'photo') photoStep(dt);
   if (!STUDIO) return;   // (the replay just ended)

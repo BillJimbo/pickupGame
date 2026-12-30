@@ -489,7 +489,7 @@ body.s3shop #crNav,body.s3shop .cr-stats .lbl:nth-child(2),body.s3shop #gwHelp{d
 .ph-row input[type=range]{flex:1}
 .ph-help{color:var(--dim);font-size:11px;margin:4px 0 0}
 .ph-note{color:var(--ok,#8fd18f);font-size:11.5px;margin:4px 0 0}
-body.studio>*:not(#cv):not(#touch):not(#studioUi):not(script):not(svg):not(#studio){display:none!important}
+body.studio>*:not(#cv):not(#touch):not(#studioUi):not(#replayUi):not(script):not(svg):not(#studio){display:none!important}
 body.studio #cv{cursor:grab}
 /* The Studio's extras (409-studio-extras.js): the photo panel's tabs, the gallery; and the save guard's strip (012-save-guard.js) */
 .ph-head{display:flex;justify-content:space-between;align-items:center;margin:0 0 7px}

@@ -281,6 +281,7 @@ function makeField(ev, me) {
 }
 // Where an AI car is in the world, and which way it faces
 function aiPose(ai) {
+  if (ai.rp) return ai.rp;   // (a race replay: where the recording has it, 409-replays.js)
   if (RX.kind === 'strip') return {x: ai.u, y: ai.lat, h: 0, dx: 1, dy: 0};
   if (ai.dc) return dbPose(ai.dc);   // (a drift battle's rival drives for real, not along the road: 403-drift-battles.js)
   const p = routePose(((ai.u % RX.L) + RX.L) % RX.L, ai.lat);   // (smoothed over the road's joints: 145)

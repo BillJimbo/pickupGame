@@ -1047,7 +1047,7 @@ function s3TodApply() {
 const s3TodKey = () => { const M = todFromHour(s3Hour()); return M.w < 0.5 ? M.k1 : M.k2; };
 // Each frame (from frameBody): the clock moves on while you are out in the world, in a race or walking round a room
 function s3ClockTick(dt) {
-  if (!SM3.on || !CAREER) return;
+  if (!SM3.on || !CAREER || (STUDIO && STUDIO.race)) return;   // (watching a race again takes no time)
   const covered = PAUSED || !$('overlay').hidden || !$('career').hidden || SM3.pc || !$('intro').hidden;
   const busy = GW.on || WK.on || (S && !S.finished);
   if (!covered && busy && dt > 0) {
