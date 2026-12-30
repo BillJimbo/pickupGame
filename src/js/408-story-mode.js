@@ -448,7 +448,7 @@ const S3_UNIT_SPEC = {
     if (!T.car) return [];
     const car = T.car.car, cur = car.uid === CAREER.current;
     return [[carTitle(car), cur ? '#e0b72a' : '#e8e6e0', 18],
-      [`Engine ${Math.round(car.engine)}%  ·  Body ${Math.round(car.body)}%  ·  Rust ${Math.round(car.rust || 0)}%  ·  ${Math.round(car.miles).toLocaleString('en-US')} mi  ·  worth about ${fmt$(carValue(car))}`, '#b8b4aa', 14],
+      [`Engine ${dcHides(car) ? '?' : Math.round(car.engine) + '%'}  ·  Body ${Math.round(car.body)}%  ·  Rust ${Math.round(car.rust || 0)}%  ·  ${Math.round(car.miles).toLocaleString('en-US')} mi  ·  worth about ${fmt$(carValue(car))}`, '#b8b4aa', 14],
       ...(car.nr ? [[car.nr.known ? `Doesn't run: ${DC_FAULTS[car.nr.k].name.toLowerCase()}` : "Doesn't run", '#e2774f', 15]] : []),
       GW.work && GW.work.car === car ? ['Hold E: ' + GW.work.name, '#e0b72a', 14] : car.nr ? [hlBy() ? 'E: put it on the trailer   R: work on it' : `R: ${car.nr.known ? 'work on it' : 'find out what is wrong'}`, '#9fd08a', 14] : ['E: drive it out   R: work on it' + (cur ? '' : '   C: make it the current car'), '#9fd08a', 14],
       car.keep && !CAREER.cupWon ? ["Bill's Corvette. Not for sale: the garage is riding on it", '#b8b4aa', 13] : SM3.confirm === car.uid ? [`Press X again to sell it to a dealer for ${fmt$(s3SellPrice(car))}`, '#e2774f', 14] : [`X: sell it (about ${fmt$(s3SellPrice(car))})`, '#b8b4aa', 13]];
@@ -864,7 +864,7 @@ const S3_BILLS_SPEC = {
     const car = T.car.car;
     if (car.job) return bwLines(car);
     return [[carTitle(car), '#e0b72a', 18],
-      [`Engine ${Math.round(car.engine)}%  ·  Oil ${Math.round(car.oil)}%  ·  Body ${Math.round(car.body)}%  ·  Rust ${Math.round(car.rust || 0)}%  ·  Tires ${Math.round(treadOf(car))}%  ·  Fuel ${Math.round(tankLeft(car) / tankFor(rosterOf(car).body) * 100)}%`, '#b8b4aa', 14],
+      [`Engine ${dcHides(car) ? '?' : Math.round(car.engine) + '%'}  ·  Oil ${Math.round(car.oil)}%  ·  Body ${Math.round(car.body)}%  ·  Rust ${Math.round(car.rust || 0)}%  ·  Tires ${Math.round(treadOf(car))}%  ·  Fuel ${Math.round(tankLeft(car) / tankFor(rosterOf(car).body) * 100)}%`, '#b8b4aa', 14],
       GW.work && GW.work.car === car ? ['Hold E: ' + GW.work.name, '#e0b72a', 14] : [`E: work on it in Bill's bay (${s3BayFee() ? fmt$(s3BayFee()) + ' a job' : 'free'}), or have Bill do it`, '#9fd08a', 14]];
   },
   use(T, key) {
@@ -884,7 +884,6 @@ const S3_BILLS_SPEC = {
 };
 // The shop pages: the career's Bill's Shop for this one car, over the room. Changes show on the car on the lift when closed.
 function s3ShopOpen(car) {
-  if (car.nr) car.nr.known = 1;   // (a look under the hood: 409-nonrunners.js)
   CR_BILL_CAR = car.uid; GW.keys = {}; GW.work = null;   // (opening the bench puts down any job you were holding E for)
   if (document.pointerLockElement) document.exitPointerLock();
   SM3.shop = car; document.body.classList.add('s3shop');

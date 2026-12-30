@@ -672,11 +672,13 @@ function crBill() {
       <div class="cr-row" style="margin-top:auto">${action}</div></div>`;
   }).join('');
   const gears = CR_PART_CAT === 'transmission' && tierOf(p.transmission) ? gearPanel(r.body, p, 'data-act="gearreset"') : '';
-  return `<p class="cr-bill">${SM3.on ? s3BenchLine(car) : line}</p>
+  const head = `<p class="cr-bill">${SM3.on ? s3BenchLine(car) : line}</p>
   <div class="cr-row" style="margin-bottom:6px">${SM3.on ? `<span class="sub" style="color:var(--ink)">${s3Place() === 'bills' ? 'On the lift' : 'Working on'}: <b>${carTitle(car)}</b></span><button class="cr-btn" id="s3ShopDone" type="button">Done (Esc)</button>` : `<label class="sub" style="color:var(--ink)">Car on the lift:
     <select id="crBillCar" style="margin-left:6px;font:inherit;background:var(--panel);color:inherit;border:1px solid var(--line);padding:4px">
       ${CAREER.cars.map(c => `<option value="${c.uid}"${c.uid === car.uid ? ' selected' : ''}>${carTitle(c)}</option>`).join('')}</select></label>`}
-    <span class="sub">${partsList(car).length ? 'Fitted: ' + partsList(car).join(', ') : 'Bone stock'}</span></div>
+    <span class="sub">${partsList(car).length ? 'Fitted: ' + partsList(car).join(', ') : 'Bone stock'}</span></div>`;
+  if (SM3.on && dcHides(car)) return head + bwBenchHtml(car) + dcBenchHtml(car);   // (it doesn't run and you don't know why: find that out first, 409-nonrunners.js)
+  return head + `
   ${statsStrip(car)}
   ${SM3.on ? bwBenchHtml(car) + dcBenchHtml(car) : ''}<h4 class="bs-h">${ic('wrench')}Workshop</h4>
   <div class="bs-svc">

@@ -1,6 +1,6 @@
 /* ---------- Story mode: cars that don't run ---------- */
 // Two of each day's Marketplace listings are dead cars, sold cheap (2026-12-29). The ad only says what the car does when you
-// turn the key; what is really wrong shows when you look under the hood at the meetup, or on your own bench once you own it.
+// turn the key; what is really wrong shows when you look under the hood at the meetup, or once you have found it on your own bench.
 // So a car that "cranks but won't fire" may need a $140 fuel pump or a whole engine.
 //
 //   l.nr / car.nr   {k: which fault (DC_FAULTS), s: which symptom the ad gives (DC_SIGNS), known: 1 once you have seen it}
@@ -27,7 +27,7 @@ const DC_SIGNS = [
 const DC_WAIT_MAX = 3;   // how many can stand waiting at sellers' places at once
 // The small jobs join the bench and CrankCase's kits as services (the blown engine is the rebuild that was there already)
 for (const k in DC_FAULTS) { const F = DC_FAULTS[k]; if (F.min) S3_SVC[k] = {skill: F.skill, tools: F.tools, secs: F.secs, name: F.kit, k: 0, min: F.min, fx: true, what: F.what}; }
-const s3Dead = c => !!(c && c.nr);
+const s3Dead = c => !!(c && c.nr), dcHides = c => !!(c && c.nr && !c.nr.known);   // (dcHides: you don't know what is wrong yet)
 const dcSay = c => DC_SIGNS[c.nr.s].say;
 const dcFind = c => DC_FAULTS[c.nr.k].find;
 
@@ -119,9 +119,25 @@ $('ovB').addEventListener('click', ev => {
   if (c && !copsSayNo() && dcRay(c)) { sfx('ding'); log(`Ray winches the ${rosterOf(c).name} onto his flatbed. It will be in ${s3GarPark(c.at)}.`, 'ok'); }
 });
 
-// ---- The bench: what is wrong and the job that fixes it. Opening the bench is how you find out
+// ---- The bench: finding out what is wrong, and then the job that fixes it
+const DC_ASK = 25;   // what Bill takes to tell you
+const dcAskWhy = () => CAREER.money < DC_ASK ? `Need ${fmt$(DC_ASK)}` : '';
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-dcb]'), car = SM3.shop; if (!b || b.disabled || !SM3.on || !car || !car.nr || car.nr.known) return;
+  if (b.dataset.dcb === 'ask') { if (dcAskWhy()) return; CAREER.money -= DC_ASK; car.nr.known = 1; careerSave(); sfx('ding'); renderCareer('bill'); $('crTitle').textContent = 'Workbench'; return; }
+  GW.work = {car, act: 'diag', ds: {}, name: 'Find the fault', secs: 0, t: 0, spec: GW.spec, tick: 0}; s3ShopClose(); mgOpen(GW.work);
+});
+function dcFound(W) {   // (from mgFinish)
+  GW.work = null; if (!W.car.nr) return;
+  const how = mgResult(W, W.car); W.car.nr.known = 1; careerSave(); GW.msg = `${DC_FAULTS[W.car.nr.k].name}.${how} The bench has the job that fixes it.`; GW.msgT = 5;
+}
 function dcBenchHtml(car) {
   if (!car.nr) return '';
+  if (!car.nr.known) {   // you find out with a meter (409-mechanic-drive.js), or Bill tells you for a few dollars
+    const s = dcAskWhy();
+    return `<div class="cr-card" style="border-color:var(--bad);margin-bottom:12px"><h3>It doesn't run</h3><div class="sub">"${dcSay(car)}" Find out what is wrong before you buy any parts.</div>
+      <div class="cr-row" style="justify-content:flex-start"><button type="button" class="cr-btn" data-dcb="find">Find the fault</button><button type="button" class="cr-btn ghost" data-dcb="ask"${s ? ' disabled' : ''}>${s || `Ask Bill · ${fmt$(DC_ASK)}`}</button></div></div>`;
+  }
   const F = DC_FAULTS[car.nr.k], J = S3_SVC[car.nr.k], g = s3Gate(car, 'svc', car.nr.k);
   return `<div class="cr-card" style="border-color:var(--bad);margin-bottom:12px"><h3>It doesn't run: ${F.name.toLowerCase()}</h3><div class="sub">${F.find} ${J.fx ? J.what : ''}</div>
     <div class="cr-row"><span class="sub">It can't be driven until this is fixed.${car.nr.k === 'engine' ? ' Another engine would do it too.' : car.nr.k === 'trans' ? ' Another transmission would do it too.' : ''}</span>${s3GateHtml(g, `data-act="svc" data-kind="${car.nr.k}"`)}</div></div>`;
