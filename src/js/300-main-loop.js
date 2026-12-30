@@ -54,6 +54,7 @@ function frameBody(now) {
     if (RACE !== null && !S.finished) raceTick(dt);
     if (isNightMap() && !S.finished && $('overlay').hidden) trafficStep(dt);
     if (EVT !== null && !S.finished) eventTick(dt);
+    skidOthers(dt);   // the marks the rivals and the police leave (363)
     if (CAREER_CAR) careerTick(dt);
     wheelStep(dt);
   }
@@ -167,6 +168,7 @@ function applyCarDefaults(id, eng) {
   CFG.heatHp = hpE * ((parseFloat(CARS[id].hp) || hpE) / hpE) ** 0.3 * (C.semi ? 1.4 : C.aircooled ? 1.15 : 1);
   CFG.ratios = Object.assign({}, C.ratios);   // a copy, so transmission tuning never changes the car's own figures
   CFG.tractionMul = C.tractionMul || 1;
+  CFG.gearLoss = C.gearLoss || 1;   // a manual that sends its power the long way round (step gears, a shaft back past the engine): the share that gets through
   CFG.launchGrip = C.launchGrip || 1;   // extra bite off the line, straight ahead only (launchBite, 090)
   CFG.curve = C.curve || null;   // only some engines have a table; never carry one over
   // Start every car stock; the Test Track garage fits mods on top afterwards

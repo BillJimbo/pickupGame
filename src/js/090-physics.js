@@ -802,7 +802,7 @@ function physics(dt) {
     const idleThr = (CFG.idleTq || 0.2) * clamp((idleRpm() + 200 - S.rpm) / 400, 0, 1);
     const thrEff = Math.max(S.thr, idleThr);
     const T = engTorque(thrEff, over) * (CFG.whTrim && S.wh > 0.1 ? 1 - CFG.whTrim * clamp((S.wh - 0.1) / 0.45 + (S.whV || 0) * 0.5, 0, 1.25) : 1);   // (whTrim: a motorcycle's rider eases the gas as the nose comes up)  // limiter or governor: no fuel at all by 50 rpm over redline, below the rev ceiling, so it cannot pull past it
-    Fd = (T + imaTorque(dt, e)) * e * DRIVE_EFF.manual * ratio / CFG.r;   // plus the hybrid's electric motor, if it has one
+    Fd = (T + imaTorque(dt, e)) * e * DRIVE_EFF.manual * (CFG.gearLoss || 1) * ratio / CFG.r;   // plus the hybrid's electric motor, if it has one
 
     // With fuel cut the engine drags hard, which is what pulls the revs back down
     // Engine braking only comes in once the wheels are turning the engine above idle (on the overrun)

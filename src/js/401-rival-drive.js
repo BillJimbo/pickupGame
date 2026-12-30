@@ -13,7 +13,11 @@ function rivalPull(body) {
   const grip = A.drv === 'awd' ? K * g : A.drv === 'front' ? K * g * A.b / A.wb / (1 + K * h) : K * g * A.a / A.wb / Math.max(0.3, 1 - K * h);
   // (a small Honda's centrifugal clutch slips until about 3,600 rpm, passing half as much at 3,000)
   const pull = C.autoClutch ? D.pull.map(e => Object.assign({}, e, {F: e.F * clamp((e.rpm - 2400) / 1200, 0.5, 1)})) : D.pull;
-  q = {pull, kg: A.mT, grip: C.wheelieA ? Math.min(grip, C.wheelieA * 0.95) : grip,
+  // (a bike's engine has to spin itself up too: seen through low gears its flywheel weighs as much as the rider on a small
+  // Honda. Half of physics' engJ, which is what times them like a good run by you: the clutch gives some of it back at each
+  // change. Cars and dirt bikes are left out: they already match)
+  const spin = isBike(body) && !C.dirtBike ? D.pull.map(e => e.g ? A.mT + (C.peakTq || 150) * 0.0005 / (C.revMul || 1) * (C.ratios[e.g] * C.fd / C.r) ** 2 : A.mT) : null;
+  q = {pull, spin, kg: A.mT, grip: C.wheelieA ? Math.min(grip, C.wheelieA * 0.95) : grip,
     auto: D.kind !== 'manual', shift: D.kind === 'manual' ? (isBike(body) ? 0.12 : 0.3) : D.kind === 'auto' ? D.shiftT : D.kind === 'dct' ? 0.1 : 0, dip: D.kind === 'auto' ? AUTO_DIP : 0.85,
     turbo: C.stockTurbo ? {lo: C.spoolLo, hi: C.spoolHi, rate: C.spoolRate || 1.3, off: C.offBoost || 0.5} : null};
   RIVAL_PULL.set(body, q);
@@ -34,5 +38,6 @@ function rivalPullNow(ai, v, dt) {
   }
   // Off the line the clutch (or converter) takes the load up over most of a second, a little longer in slower hands
   ai.go = (ai.go || 0) + dt;
-  return Math.min(F / q.kg, q.grip * ai.road * (0.8 + 0.2 * sk)) * Math.min(1, 0.1 + ai.go / (0.9 + 1.2 * (1 - sk)));
+  ai.spinK = v < 14 ? clamp(F / q.kg / Math.max(0.1, q.grip * ai.road) - 1, 0, 1) * clamp((14 - v) / 6, 0, 1) : 0;   // (more than the tires hold: they spin, and leave a mark, 363)
+  return Math.min(F / (q.spin ? q.spin[Math.min(q.spin.length - 1, Math.round(v / RIVAL_DV))] : q.kg), q.grip * ai.road * (0.8 + 0.2 * sk)) * Math.min(1, 0.1 + ai.go / (0.9 + 1.2 * (1 - sk)));
 }

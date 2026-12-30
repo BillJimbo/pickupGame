@@ -62,7 +62,7 @@ function dynoSetup(id, m, car) {
   const n = kind === 'ev' || kind === 'cvt' ? 1 : Object.keys(CFG.ratios).filter(k => +k > 0).length, r = CFG.r, fd = CFG.fd;
   const R = g => (kind === 'cvt' ? C.hi : CFG.ratios[g]) * fd;   // overall ratio in a gear (a CVT: its tallest)
   const kpm = ratio => ratio / r * 30 / Math.PI;                  // engine rpm per m/s of road speed through it
-  const eff = kind === 'ev' ? 0.95 : DRIVE_EFF[kind];
+  const eff = kind === 'ev' ? 0.95 : DRIVE_EFF[kind] * (kind === 'manual' ? CFG.gearLoss || 1 : 1);
   const up = kind === 'auto' ? autoUpAt() : kind === 'dct' ? red - 250 : red;   // where it changes up flat out (autoShift); a manual at the redline
   const launch = CFG.autoClutch ? Math.min(3000, red * 0.6) : Math.min(CFG.tqPeak || 3500, red * 0.6), cvtPeak = C ? Math.min(CFG.hpRpm || red * 0.85, red - 450) : 0;
   const limK = rpm => EV ? 1 : 1 - clamp((rpm - (red - 150)) / 200, 0, 1);   // the soft limiter (engTorque)

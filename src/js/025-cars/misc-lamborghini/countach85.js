@@ -6,14 +6,16 @@
 // 1,590 ready to drive, 42% of it on the front.
 // The look: one straight line from the nose to the roof, flares over the wheels, the NACA duct cut into each door, the
 // air boxes standing on the shoulders, three-color tail lamps in slanted frames, and the V-shaped wing.
+// (gearLoss: the share of its pull left after the long way to the wheels. That and the weight, now with a driver and fuel as
+// road testers ran it, are set to published tests: 0-60 in about 4.7 s, the quarter in 12.9 at 110 mph)
 {
 const zr = [[-1.3, 0.93], [-0.95, 0.985], [-0.6, 1.035], [-0.3, 1.062], [-0.05, 1.07], [0.12, 1.06], [0.3, 1.0], [0.6, 0.895], [0.85, 0.81], [1.0, 0.76]];
 defineLoft('countach85', {
   car: {
     fuel: 'carb',
-    short: 'Countach', year: 1985, drive: 'rear', mid: true, mass: 1590, r: 0.311, fd: 4.09, gears: [2.232, 1.625, 1.088, 0.858, 0.707], rev: 1.96,
+    short: 'Countach', year: 1985, drive: 'rear', mid: true, mass: 1700, gearLoss: 0.88, r: 0.311, fd: 4.09, gears: [2.232, 1.625, 1.088, 0.858, 0.707], rev: 1.96,
     hp: 455, hpRpm: 7000, peakTq: 500, tqPeak: 5200, idle: 950, redline: 7500, gaugeMax: 9000, wb: 2.5, front: 0.42, cyl: 12, inertia: 5,
-    grip: [1.03, 1.03], eyeH: 0.92, paint: '#ece9e2', lowFrac: 0.68, cgH: 0.44, tank: 120, dragMul: 0.95,
+    grip: [1.03, 1.03], eyeH: 0.92, paint: '#ece9e2', lowFrac: 0.68, cgH: 0.44, tank: 120, dragMul: 0.84,
     engine: '5.2 V12, 48 valves, six carburetors: 455 hp at 7,000 rpm, 500 Nm at 5,200 rpm', note: 'Heavy clutch, heavy steering, no rear view at all. Worth it',
     blurb: 'A 1985 Lamborghini Countach LP5000 QV: the poster on every bedroom wall. A twelve-cylinder engine behind your head, doors that open upward, and tires as wide as a sofa cushion.',
     dims: {len: 4.14, wid: 2.0, hgt: 1.07},

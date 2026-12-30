@@ -10,21 +10,25 @@
 // same tire starts on exactly the corners where the last one ended, so no gaps or overlaps show.
 // On WebGL the list lives on the graphics chip and only new pieces are sent to it; Classic paints it in 2D.
 //
-// For another car's marks (rivals, police): give it its own list of wheels like SKID.wheels and call skidWheel for each
-// of them, with where the tire is, how it moves and how hard it slides. The list of pieces is shared.
-const SK_CAP = 6000, SK_LOW = 2500;   // pieces kept (Graphics: Low and the Classic renderer show the newest SK_LOW); a slide takes about 2 to 5 a tire each meter
+// Rivals and the police leave marks too (skidOthers): each has its own list of wheels like SKID.wheels, and the list of
+// pieces is shared.
+const SK_CAP = 9000, SK_LOW = 2500;   // pieces kept (Graphics: Low and the Classic renderer show the newest SK_LOW); a slide takes about 2 to 5 a tire each meter
 const SK_ST = 6;   // numbers a corner: x, y, z, color and strength (4 bytes), its place in the list, side (-1 / 1, + 10 on loose ground)
 const SKID = {f: null, u8: null, prev: null, n: 0, S: null, map: '', wheels: [], lay: null, layKey: '',
   gl: null, prog: null, loc: null, vb: null, ib: null, lo: SK_CAP, hi: -1, pend: false, fail: false, hid: new Map(), tick: 0};
-function skidClear() { SKID.n = 0; SKID.pend = false; SKID.wheels.length = 0; SKID.hid.clear(); }
+function skidClear() { SKID.n = 0; SKID.ep = (SKID.ep || 0) + 1; SKID.pend = false; SKID.wheels.length = 0; SKID.hid.clear(); }
 
 // Where the tires touch the ground on the car being driven, from its model (as the wheels are drawn, 140): along the car,
 // across it (+ right), half its width, on the front axle or not. Dual tires leave a strip each
 function skidLayout() {
-  const C = CARS[CFG.body] || {}, sh = C.shape || C.sideShape, ws = CFG.wheelStyle, key = CFG.body + '|' + (ws ? ws.track + ',' + ws.w : '');
+  const ws = CFG.wheelStyle, key = CFG.body + '|' + (ws ? ws.track + ',' + ws.w : '');
   if (SKID.lay && SKID.layKey === key) return SKID.lay;
-  const out = [];
-  if (sh && !sh.noWheels && !CFG.horse && sh.axles && sh.axles.length) {
+  SKID.layKey = key; SKID.wheels.length = 0;
+  return (SKID.lay = skidTires(CFG.body, ws));
+}
+function skidTires(body, ws) {
+  const C = CARS[body] || {}, sh = C.shape || C.sideShape, out = [];
+  if (sh && !sh.noWheels && !C.horse && sh.axles && sh.axles.length) {
     const fu = Math.max(...sh.axles), tw = (ws && ws.w) || sh.tw || 0.1, tr = (sh.track || 0) + ((ws && ws.track) || 0);
     for (const u of sh.axles) {
       const front = u === fu;
@@ -35,8 +39,7 @@ function skidLayout() {
       }
     }
   }
-  SKID.layKey = key; SKID.wheels.length = 0;
-  return (SKID.lay = out);
+  return out;
 }
 
 // What a tire is on, and the color it leaves there: {loose, c}. Surfaces by the ground's own numbers (surfaceAt, 150)
@@ -140,6 +143,33 @@ function skidReplay(g, t, dt) {
   const wx = (b.x - a.x) / 0.2, wy = (b.y - a.y) / 0.2, M = {v: wx * c + wy * s, vy: wy * c - wx * s, r: wrapA(b.h - a.h) / 0.2};
   const pk = 1.2 * CFG.muR * surfGrip() * CFG.mass * 9.81 * CFG.a / CFG.wb / Math.max(1, CFG.Cr * (onDirt() ? 0.5 : 1));   // (the slip angle its tires hold, as in physics)
   skidStep(dt, {up: S.hz > 0.02 || !!CFG.trikeTips, f: 0, r: SK_LAT(Math.max(0, Math.abs(M.vy - CFG.b * M.r) - Math.abs(M.v) * Math.tan(Math.min(1.2, pk))))}, M);
+}
+// Rivals and the police, once a frame after they have moved. They don't have tires of their own to ask, so it goes by what
+// they do: more pull than the tires hold off the line (ai.spinK, 401), braking hard, and moving sideways (a slide, a knock,
+// a spun patrol car). Only near you, and not on Graphics: Low
+const SK_LAY = new Map(), SK_NEAR = 130;
+function skidOthers(dt) {
+  if (!SKID.f || SKID.S !== S || SHOWCASE || SETTINGS.skids === 'off' || LOWG() || !(dt > 0)) return;
+  if (EVT !== null && RX && RX.ais) for (const ai of RX.ais) {
+    const p = aiPose(ai);
+    skidOther(ai, ai.body, p.x, p.y, p.h, (ai.hz || 0) > 0.02, ai.spinK || 0, ai.brk || 8, dt);
+  }
+  if (MAP_KIND === 'world') for (const u of COP.units) skidOther(u, u.body, u.x, u.y, u.h, false, 0, 9, dt);
+}
+function skidOther(o, body, x, y, h, up, spin, brk, dt) {
+  const M = o.skid || (o.skid = {x, y, h, v: 0, wheels: []}), wx = (x - M.x) / dt, wy = (y - M.y) / dt, r = wrapA(h - M.h) / dt;
+  const jump = Math.hypot(wx, wy) > 120 || M.ep !== SKID.ep, c = Math.cos(h), s = Math.sin(h), v = wx * c + wy * s, vy = wy * c - wx * s;
+  const a = (v - M.v) / dt; M.x = x; M.y = y; M.h = h; M.v = v; M.ep = SKID.ep;
+  if (jump || Math.hypot(x - S.x, y - S.y) > SK_NEAR) { for (const W of M.wheels) { W.id = -1; W.k = 0; } return; }   // (put down somewhere else, or too far off to see)
+  const C = CARS[body] || {}, dr = C.drive;
+  M.a = (M.a || 0) + (a - (M.a || 0)) * Math.min(1, dt / 0.08);   // (smoothed: a frame's jitter is not a stop)
+  const lat = SK_LAT(Math.max(0, Math.abs(vy) - Math.abs(v) * 0.12)), brake = v > 6 && M.a < -0.85 * brk ? 0.32 : 0, go = spin > 0.05 && v > 0.3 ? clamp(0.3 + spin * 0.6, 0, 0.85) : 0;
+  let L = SK_LAY.get(body); if (!L) SK_LAY.set(body, L = skidTires(body, null));
+  for (let i = 0; i < L.length; i++) {
+    const q = L[i], W = M.wheels[i] || (M.wheels[i] = {id: -1, k: 0, x: 0, y: 0, dx: 1, dy: 0, len: 0, a0: 0, g: SK_RUBBER});
+    const bu = v - r * q.v, bv = vy + r * q.u, k = Math.max(lat, q.front ? brake : 0, (q.front ? dr === 'front' || dr === 'awd' : dr !== 'front') ? go : 0);
+    skidWheel(W, x + c * q.u - s * q.v, y + s * q.u + c * q.v, c * bu - s * bv, s * bu + c * bv, h, q.hw, k, up, dt);
+  }
 }
 const SK_LAT = v => clamp(((v || 0) - 0.35) / 4.5, 0, 0.9);   // (sideways, m/s past the tires' grip)
 // How hard each axle is sliding, 0 to 1, from physics' own numbers

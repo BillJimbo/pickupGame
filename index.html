@@ -14253,6 +14253,8 @@ defineLoft('f40', {
 // 255/50VR16 tires, 1,506 kg dry and about 1,660 ready to drive, 40% on the front.
 // The look: a slim nose that widens all the way to the tail, five strakes over the scoop in each door, flying buttresses
 // beside a flat slatted deck, black slats right across the tail hiding the lamps, and one mirror high on the pillar.
+// (gearLoss: the share of its pull left after the long way to the wheels. That and the weight, now with a driver and fuel as
+// road testers ran it, are set to published tests: 0-60 in 4.8-5.3 s, the quarter in 13.3 at 104-107 mph)
 {
 const zr = [[-1.0, 0.93], [-0.8, 0.99], [-0.6, 1.055], [-0.4, 1.105], [-0.15, 1.13], [0.05, 1.125], [0.25, 1.09], [0.5, 0.985], [0.8, 0.855], [1.05, 0.76]];
 const slats = Array.from({length: 6}, (_, i) => ['box', -1.12 - i * 0.12, -1.06 - i * 0.12, -0.5, 0.5, 0.925, 0.94, 'trim']);
@@ -14260,9 +14262,9 @@ const strakes = [0.34, 0.415, 0.49, 0.565, 0.64].map(z => ['round', -0.82, 0.62,
 const grille = [0.545, 0.6, 0.655, 0.71, 0.765].map(z => ['box', -2.186, -2.165, -0.86, 0.86, z, z + 0.018, 'trim']);
 defineLoft('testarossa85', {
   car: {
-    short: 'Testarossa', year: 1985, drive: 'rear', mid: true, mass: 1660, r: 0.331, fd: 3.214, gears: [3.139, 2.014, 1.526, 1.167, 0.875], rev: 2.532,
+    short: 'Testarossa', year: 1985, drive: 'rear', mid: true, mass: 1760, gearLoss: 0.9, r: 0.331, fd: 3.214, gears: [3.139, 2.014, 1.526, 1.167, 0.875], rev: 2.532,
     hp: 385, hpRpm: 6300, peakTq: 490, tqPeak: 4500, idle: 950, redline: 6800, gaugeMax: 10000, wb: 2.55, front: 0.4, cyl: 12, inertia: 5.5,
-    grip: [1.015, 1.015], eyeH: 0.98, paint: '#bf1a1e', lowFrac: 0.72, cgH: 0.46, tank: 115, dragMul: 0.71,
+    grip: [1.015, 1.015], eyeH: 0.98, paint: '#bf1a1e', lowFrac: 0.72, cgH: 0.46, tank: 115, dragMul: 0.64,
     engine: '4.9 flat twelve, 48 valves: 385 hp at 6,300 rpm, 490 Nm at 4,500 rpm', note: 'Long, low and as wide as a truck at the back. The grand tourer of the supercars',
     blurb: 'A 1985 Ferrari Testarossa: twelve cylinders lying flat behind you, cheese-grater doors, one mirror halfway up the windshield pillar. Pastel jacket not included.',
     dims: {len: 4.485, wid: 1.976, hgt: 1.13},
@@ -16040,14 +16042,16 @@ defineBike('ktm450', {
 // 1,590 ready to drive, 42% of it on the front.
 // The look: one straight line from the nose to the roof, flares over the wheels, the NACA duct cut into each door, the
 // air boxes standing on the shoulders, three-color tail lamps in slanted frames, and the V-shaped wing.
+// (gearLoss: the share of its pull left after the long way to the wheels. That and the weight, now with a driver and fuel as
+// road testers ran it, are set to published tests: 0-60 in about 4.7 s, the quarter in 12.9 at 110 mph)
 {
 const zr = [[-1.3, 0.93], [-0.95, 0.985], [-0.6, 1.035], [-0.3, 1.062], [-0.05, 1.07], [0.12, 1.06], [0.3, 1.0], [0.6, 0.895], [0.85, 0.81], [1.0, 0.76]];
 defineLoft('countach85', {
   car: {
     fuel: 'carb',
-    short: 'Countach', year: 1985, drive: 'rear', mid: true, mass: 1590, r: 0.311, fd: 4.09, gears: [2.232, 1.625, 1.088, 0.858, 0.707], rev: 1.96,
+    short: 'Countach', year: 1985, drive: 'rear', mid: true, mass: 1700, gearLoss: 0.88, r: 0.311, fd: 4.09, gears: [2.232, 1.625, 1.088, 0.858, 0.707], rev: 1.96,
     hp: 455, hpRpm: 7000, peakTq: 500, tqPeak: 5200, idle: 950, redline: 7500, gaugeMax: 9000, wb: 2.5, front: 0.42, cyl: 12, inertia: 5,
-    grip: [1.03, 1.03], eyeH: 0.92, paint: '#ece9e2', lowFrac: 0.68, cgH: 0.44, tank: 120, dragMul: 0.95,
+    grip: [1.03, 1.03], eyeH: 0.92, paint: '#ece9e2', lowFrac: 0.68, cgH: 0.44, tank: 120, dragMul: 0.84,
     engine: '5.2 V12, 48 valves, six carburetors: 455 hp at 7,000 rpm, 500 Nm at 5,200 rpm', note: 'Heavy clutch, heavy steering, no rear view at all. Worth it',
     blurb: 'A 1985 Lamborghini Countach LP5000 QV: the poster on every bedroom wall. A twelve-cylinder engine behind your head, doors that open upward, and tires as wide as a sofa cushion.',
     dims: {len: 4.14, wid: 2.0, hgt: 1.07},
@@ -16101,14 +16105,16 @@ defineLoft('countach85', {
 // 335/35ZR17 tires, 1,576 kg dry and about 1,680 ready to drive, 41% on the front. No ABS, no power steering at first.
 // The look: the Countach's wedge with the corners rubbed smooth, side windows that dip toward the front, a long intake low
 // behind each door and another on the shoulder, a slatted engine cover, two round lamps a side and four big tailpipes.
+// (gearLoss: the share of its pull left after the long way to the wheels. That and the weight, now with a driver and fuel as
+// road testers ran it, are set to published tests: 0-60 in 4.4 s, the quarter in 12.6 at 119 mph)
 {
 const zr = [[-1.45, 0.94], [-1.1, 0.985], [-0.75, 1.045], [-0.4, 1.09], [-0.1, 1.105], [0.12, 1.095], [0.32, 1.035], [0.6, 0.935], [0.9, 0.825], [1.12, 0.745]];
 const louvers = Array.from({length: 7}, (_, i) => { const u = -0.6 - i * 0.12; return ['box', u - 0.06, u, -0.4, 0.4, loftAt(zr, u) - 0.004, loftAt(zr, u) + 0.014, 'trim']; });
 defineLoft('diablo91', {
   car: {
-    short: 'Diablo', year: 1991, drive: 'rear', mid: true, mass: 1680, r: 0.333, fd: 4.0, gears: [2.31, 1.52, 1.12, 0.88, 0.68], rev: 2.12,
+    short: 'Diablo', year: 1991, drive: 'rear', mid: true, mass: 1800, gearLoss: 0.9, r: 0.333, fd: 4.0, gears: [2.31, 1.52, 1.12, 0.88, 0.68], rev: 2.12,
     hp: 485, hpRpm: 7000, peakTq: 580, tqPeak: 5200, idle: 950, redline: 7500, gaugeMax: 9000, wb: 2.65, front: 0.41, cyl: 12, inertia: 5.5,
-    grip: [1.04, 1.04], eyeH: 0.96, paint: '#5b2a86', lowFrac: 0.7, cgH: 0.44, tank: 100, dragMul: 0.66,
+    grip: [1.04, 1.04], eyeH: 0.96, paint: '#5b2a86', lowFrac: 0.7, cgH: 0.44, tank: 100, dragMul: 0.59,
     engine: '5.7 V12, 48 valves: 485 hp at 7,000 rpm, 580 Nm at 5,200 rpm', note: 'Two hundred and two miles an hour, and nothing on board to save you from it',
     blurb: 'A 1991 Lamborghini Diablo: the first Lamborghini past 200 mph. The doors still go up, the V12 still sits behind your ears, and the clutch is still a leg workout.',
     dims: {len: 4.46, wid: 2.04, hgt: 1.105},
@@ -27229,7 +27235,7 @@ function physics(dt) {
     const idleThr = (CFG.idleTq || 0.2) * clamp((idleRpm() + 200 - S.rpm) / 400, 0, 1);
     const thrEff = Math.max(S.thr, idleThr);
     const T = engTorque(thrEff, over) * (CFG.whTrim && S.wh > 0.1 ? 1 - CFG.whTrim * clamp((S.wh - 0.1) / 0.45 + (S.whV || 0) * 0.5, 0, 1.25) : 1);   // (whTrim: a motorcycle's rider eases the gas as the nose comes up)  // limiter or governor: no fuel at all by 50 rpm over redline, below the rev ceiling, so it cannot pull past it
-    Fd = (T + imaTorque(dt, e)) * e * DRIVE_EFF.manual * ratio / CFG.r;   // plus the hybrid's electric motor, if it has one
+    Fd = (T + imaTorque(dt, e)) * e * DRIVE_EFF.manual * (CFG.gearLoss || 1) * ratio / CFG.r;   // plus the hybrid's electric motor, if it has one
 
     // With fuel cut the engine drags hard, which is what pulls the revs back down
     // Engine braking only comes in once the wheels are turning the engine above idle (on the overrun)
@@ -41748,6 +41754,7 @@ function frameBody(now) {
     if (RACE !== null && !S.finished) raceTick(dt);
     if (isNightMap() && !S.finished && $('overlay').hidden) trafficStep(dt);
     if (EVT !== null && !S.finished) eventTick(dt);
+    skidOthers(dt);   // the marks the rivals and the police leave (363)
     if (CAREER_CAR) careerTick(dt);
     wheelStep(dt);
   }
@@ -41861,6 +41868,7 @@ function applyCarDefaults(id, eng) {
   CFG.heatHp = hpE * ((parseFloat(CARS[id].hp) || hpE) / hpE) ** 0.3 * (C.semi ? 1.4 : C.aircooled ? 1.15 : 1);
   CFG.ratios = Object.assign({}, C.ratios);   // a copy, so transmission tuning never changes the car's own figures
   CFG.tractionMul = C.tractionMul || 1;
+  CFG.gearLoss = C.gearLoss || 1;   // a manual that sends its power the long way round (step gears, a shaft back past the engine): the share that gets through
   CFG.launchGrip = C.launchGrip || 1;   // extra bite off the line, straight ahead only (launchBite, 090)
   CFG.curve = C.curve || null;   // only some engines have a table; never carry one over
   // Start every car stock; the Test Track garage fits mods on top afterwards
@@ -42777,7 +42785,7 @@ function carStats(car) {
     const hp = (CFG.hpEst || base.hp) * cond * oil, tqK = hp / base.hp;   // the torque curve scaled to the power it makes now
     const n = Object.keys(CFG.ratios).length - 1, m = CFG.mass, wb = CFG.wb, cgH = CFG.cgH ?? 0.8;
     const share = CFG.drive === 'awd' ? 1 : CFG.drive === 'front' ? CFG.b / wb : CFG.a / wb;
-    const shiftT = CFG.cvt ? 0 : CFG.dct ? 0.1 : CFG.auto ? autoShiftTime() * (1 - AUTO_DIP) : 0.3, eff = DRIVE_EFF[CFG.cvt ? 'cvt' : CFG.dct ? 'dct' : CFG.auto ? 'auto' : 'manual'];
+    const shiftT = CFG.cvt ? 0 : CFG.dct ? 0.1 : CFG.auto ? autoShiftTime() * (1 - AUTO_DIP) : 0.3, eff = DRIVE_EFF[CFG.cvt ? 'cvt' : CFG.dct ? 'dct' : CFG.auto ? 'auto' : 'manual'] * (CFG.cvt || CFG.dct || CFG.auto ? 1 : CFG.gearLoss || 1);
     // (cosmetic parts, 405-cosmetics.js: downforce on the driven wheels grows with speed, heavier wheels take more to spin up)
     const dfD = CFG.drive === 'awd' ? (CFG.dfF || 0) + (CFG.dfR || 0) : CFG.drive === 'front' ? CFG.dfF || 0 : CFG.dfR || 0, mEff = m + (CFG.mRot || 0);
     // The run carries on past 60 to the top speed: where the drag (or the rev limit in top gear) stops it
@@ -44992,11 +45000,36 @@ function worldBuild() {
   W.pads = s3Pads(W);   // the story's places beside the county roads (408): leveled, paved, built on
   return W;
 }
+// Four county roads come into Maple Grove and Downtown where a house or a building stands. In the open world those lots are
+// empty; on the towns' own maps nothing changes (and no road moved, so saved places and routes hold)
+const TOWN_FULL = {};
+function townsMakeWay() {
+  if (TOWN_FULL.houses) return;
+  mgTreeSpots();   // (first: the trees are laid out round every house, the same ones in both)
+  TOWN_FULL.houses = SUBURB.houses; TOWN_FULL.buildings = CITY.buildings;
+  const clear = (kind, o, rects) => {
+    const R = WORLD.regions.find(q => q.kind === kind);
+    for (const [u0, u1, v0, v1] of rects) for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) {
+      const u = u0 + (u1 - u0) * i / 8, v = v0 + (v1 - v0) * j / 8;
+      if (nearLink(o.x + u * o.dx - v * o.dy + R.ox, o.y + u * o.dy + v * o.dx + R.oy, 0.3)) return false;
+    }
+    return true;
+  };
+  SUBURB.houses = SUBURB.houses.filter(h => clear('suburb', h, houseRects(h)));
+  CITY.buildings = CITY.buildings.filter(b => clear('city', b, [[-b.w / 2, b.w / 2, -b.d / 2, b.d / 2]]));
+  delete TOWN_SOLID.suburb; delete TOWN_SOLID.city;   // (the solid things are listed again)
+}
+function townsAsBuilt() {
+  if (!TOWN_FULL.houses) return;
+  SUBURB.houses = TOWN_FULL.houses; CITY.buildings = TOWN_FULL.buildings; TOWN_FULL.houses = null;
+  delete TOWN_SOLID.suburb; delete TOWN_SOLID.city;
+}
 // Entering the world (setMap('world')): build it the first time, then make the things the Test Track's maps clear
 // (setMap empties them) again in their regions: the canyon's boulders (none on the connecting roads), the rails, the cones
 function worldEnter() {
   OVAL_GATE = true; NIGHT_WORLD = true;
   if (!WORLD) worldBuild();
+  townsMakeWay();
   ctxApply(WORLD.top);
   const T = WORLD.regions.find(R => R.kind === 'trail');
   withRegion(T, () => {
@@ -45016,7 +45049,7 @@ function worldEnter() {
   nightWorldEnter();   // (Midnight City's blocks, kept from the last visit: 185)
 }
 // Leaving it (setMap to any other map): fresh arrays, so the next map's setup never empties a region's own
-function worldExit() { OVAL_GATE = false; NIGHT_WORLD = false; SEGS = []; DIRT_BALES = []; RM.d = null; LOC = null; GOX = GOY = 0; }
+function worldExit() { townsAsBuilt(); OVAL_GATE = false; NIGHT_WORLD = false; SEGS = []; DIRT_BALES = []; RM.d = null; LOC = null; GOX = GOY = 0; }
 // The world's trees: each region's own (made in its own frame, moved into the world, kept to its own ground and off the
 // connecting roads), then the land's: dense fall woods to the northeast, pines climbing the mountains (none on the bare
 // rock), hedgerow trees between the farm fields, a few on the dry plains, almost none in the badlands, and a line of them
@@ -46173,21 +46206,25 @@ function drawWayLine() {
 // same tire starts on exactly the corners where the last one ended, so no gaps or overlaps show.
 // On WebGL the list lives on the graphics chip and only new pieces are sent to it; Classic paints it in 2D.
 //
-// For another car's marks (rivals, police): give it its own list of wheels like SKID.wheels and call skidWheel for each
-// of them, with where the tire is, how it moves and how hard it slides. The list of pieces is shared.
-const SK_CAP = 6000, SK_LOW = 2500;   // pieces kept (Graphics: Low and the Classic renderer show the newest SK_LOW); a slide takes about 2 to 5 a tire each meter
+// Rivals and the police leave marks too (skidOthers): each has its own list of wheels like SKID.wheels, and the list of
+// pieces is shared.
+const SK_CAP = 9000, SK_LOW = 2500;   // pieces kept (Graphics: Low and the Classic renderer show the newest SK_LOW); a slide takes about 2 to 5 a tire each meter
 const SK_ST = 6;   // numbers a corner: x, y, z, color and strength (4 bytes), its place in the list, side (-1 / 1, + 10 on loose ground)
 const SKID = {f: null, u8: null, prev: null, n: 0, S: null, map: '', wheels: [], lay: null, layKey: '',
   gl: null, prog: null, loc: null, vb: null, ib: null, lo: SK_CAP, hi: -1, pend: false, fail: false, hid: new Map(), tick: 0};
-function skidClear() { SKID.n = 0; SKID.pend = false; SKID.wheels.length = 0; SKID.hid.clear(); }
+function skidClear() { SKID.n = 0; SKID.ep = (SKID.ep || 0) + 1; SKID.pend = false; SKID.wheels.length = 0; SKID.hid.clear(); }
 
 // Where the tires touch the ground on the car being driven, from its model (as the wheels are drawn, 140): along the car,
 // across it (+ right), half its width, on the front axle or not. Dual tires leave a strip each
 function skidLayout() {
-  const C = CARS[CFG.body] || {}, sh = C.shape || C.sideShape, ws = CFG.wheelStyle, key = CFG.body + '|' + (ws ? ws.track + ',' + ws.w : '');
+  const ws = CFG.wheelStyle, key = CFG.body + '|' + (ws ? ws.track + ',' + ws.w : '');
   if (SKID.lay && SKID.layKey === key) return SKID.lay;
-  const out = [];
-  if (sh && !sh.noWheels && !CFG.horse && sh.axles && sh.axles.length) {
+  SKID.layKey = key; SKID.wheels.length = 0;
+  return (SKID.lay = skidTires(CFG.body, ws));
+}
+function skidTires(body, ws) {
+  const C = CARS[body] || {}, sh = C.shape || C.sideShape, out = [];
+  if (sh && !sh.noWheels && !C.horse && sh.axles && sh.axles.length) {
     const fu = Math.max(...sh.axles), tw = (ws && ws.w) || sh.tw || 0.1, tr = (sh.track || 0) + ((ws && ws.track) || 0);
     for (const u of sh.axles) {
       const front = u === fu;
@@ -46198,8 +46235,7 @@ function skidLayout() {
       }
     }
   }
-  SKID.layKey = key; SKID.wheels.length = 0;
-  return (SKID.lay = out);
+  return out;
 }
 
 // What a tire is on, and the color it leaves there: {loose, c}. Surfaces by the ground's own numbers (surfaceAt, 150)
@@ -46303,6 +46339,33 @@ function skidReplay(g, t, dt) {
   const wx = (b.x - a.x) / 0.2, wy = (b.y - a.y) / 0.2, M = {v: wx * c + wy * s, vy: wy * c - wx * s, r: wrapA(b.h - a.h) / 0.2};
   const pk = 1.2 * CFG.muR * surfGrip() * CFG.mass * 9.81 * CFG.a / CFG.wb / Math.max(1, CFG.Cr * (onDirt() ? 0.5 : 1));   // (the slip angle its tires hold, as in physics)
   skidStep(dt, {up: S.hz > 0.02 || !!CFG.trikeTips, f: 0, r: SK_LAT(Math.max(0, Math.abs(M.vy - CFG.b * M.r) - Math.abs(M.v) * Math.tan(Math.min(1.2, pk))))}, M);
+}
+// Rivals and the police, once a frame after they have moved. They don't have tires of their own to ask, so it goes by what
+// they do: more pull than the tires hold off the line (ai.spinK, 401), braking hard, and moving sideways (a slide, a knock,
+// a spun patrol car). Only near you, and not on Graphics: Low
+const SK_LAY = new Map(), SK_NEAR = 130;
+function skidOthers(dt) {
+  if (!SKID.f || SKID.S !== S || SHOWCASE || SETTINGS.skids === 'off' || LOWG() || !(dt > 0)) return;
+  if (EVT !== null && RX && RX.ais) for (const ai of RX.ais) {
+    const p = aiPose(ai);
+    skidOther(ai, ai.body, p.x, p.y, p.h, (ai.hz || 0) > 0.02, ai.spinK || 0, ai.brk || 8, dt);
+  }
+  if (MAP_KIND === 'world') for (const u of COP.units) skidOther(u, u.body, u.x, u.y, u.h, false, 0, 9, dt);
+}
+function skidOther(o, body, x, y, h, up, spin, brk, dt) {
+  const M = o.skid || (o.skid = {x, y, h, v: 0, wheels: []}), wx = (x - M.x) / dt, wy = (y - M.y) / dt, r = wrapA(h - M.h) / dt;
+  const jump = Math.hypot(wx, wy) > 120 || M.ep !== SKID.ep, c = Math.cos(h), s = Math.sin(h), v = wx * c + wy * s, vy = wy * c - wx * s;
+  const a = (v - M.v) / dt; M.x = x; M.y = y; M.h = h; M.v = v; M.ep = SKID.ep;
+  if (jump || Math.hypot(x - S.x, y - S.y) > SK_NEAR) { for (const W of M.wheels) { W.id = -1; W.k = 0; } return; }   // (put down somewhere else, or too far off to see)
+  const C = CARS[body] || {}, dr = C.drive;
+  M.a = (M.a || 0) + (a - (M.a || 0)) * Math.min(1, dt / 0.08);   // (smoothed: a frame's jitter is not a stop)
+  const lat = SK_LAT(Math.max(0, Math.abs(vy) - Math.abs(v) * 0.12)), brake = v > 6 && M.a < -0.85 * brk ? 0.32 : 0, go = spin > 0.05 && v > 0.3 ? clamp(0.3 + spin * 0.6, 0, 0.85) : 0;
+  let L = SK_LAY.get(body); if (!L) SK_LAY.set(body, L = skidTires(body, null));
+  for (let i = 0; i < L.length; i++) {
+    const q = L[i], W = M.wheels[i] || (M.wheels[i] = {id: -1, k: 0, x: 0, y: 0, dx: 1, dy: 0, len: 0, a0: 0, g: SK_RUBBER});
+    const bu = v - r * q.v, bv = vy + r * q.u, k = Math.max(lat, q.front ? brake : 0, (q.front ? dr === 'front' || dr === 'awd' : dr !== 'front') ? go : 0);
+    skidWheel(W, x + c * q.u - s * q.v, y + s * q.u + c * q.v, c * bu - s * bv, s * bu + c * bv, h, q.hw, k, up, dt);
+  }
 }
 const SK_LAT = v => clamp(((v || 0) - 0.35) / 4.5, 0, 0.9);   // (sideways, m/s past the tires' grip)
 // How hard each axle is sliding, 0 to 1, from physics' own numbers
@@ -52452,7 +52515,11 @@ function rivalPull(body) {
   const grip = A.drv === 'awd' ? K * g : A.drv === 'front' ? K * g * A.b / A.wb / (1 + K * h) : K * g * A.a / A.wb / Math.max(0.3, 1 - K * h);
   // (a small Honda's centrifugal clutch slips until about 3,600 rpm, passing half as much at 3,000)
   const pull = C.autoClutch ? D.pull.map(e => Object.assign({}, e, {F: e.F * clamp((e.rpm - 2400) / 1200, 0.5, 1)})) : D.pull;
-  q = {pull, kg: A.mT, grip: C.wheelieA ? Math.min(grip, C.wheelieA * 0.95) : grip,
+  // (a bike's engine has to spin itself up too: seen through low gears its flywheel weighs as much as the rider on a small
+  // Honda. Half of physics' engJ, which is what times them like a good run by you: the clutch gives some of it back at each
+  // change. Cars and dirt bikes are left out: they already match)
+  const spin = isBike(body) && !C.dirtBike ? D.pull.map(e => e.g ? A.mT + (C.peakTq || 150) * 0.0005 / (C.revMul || 1) * (C.ratios[e.g] * C.fd / C.r) ** 2 : A.mT) : null;
+  q = {pull, spin, kg: A.mT, grip: C.wheelieA ? Math.min(grip, C.wheelieA * 0.95) : grip,
     auto: D.kind !== 'manual', shift: D.kind === 'manual' ? (isBike(body) ? 0.12 : 0.3) : D.kind === 'auto' ? D.shiftT : D.kind === 'dct' ? 0.1 : 0, dip: D.kind === 'auto' ? AUTO_DIP : 0.85,
     turbo: C.stockTurbo ? {lo: C.spoolLo, hi: C.spoolHi, rate: C.spoolRate || 1.3, off: C.offBoost || 0.5} : null};
   RIVAL_PULL.set(body, q);
@@ -52473,7 +52540,8 @@ function rivalPullNow(ai, v, dt) {
   }
   // Off the line the clutch (or converter) takes the load up over most of a second, a little longer in slower hands
   ai.go = (ai.go || 0) + dt;
-  return Math.min(F / q.kg, q.grip * ai.road * (0.8 + 0.2 * sk)) * Math.min(1, 0.1 + ai.go / (0.9 + 1.2 * (1 - sk)));
+  ai.spinK = v < 14 ? clamp(F / q.kg / Math.max(0.1, q.grip * ai.road) - 1, 0, 1) * clamp((14 - v) / 6, 0, 1) : 0;   // (more than the tires hold: they spin, and leave a mark, 363)
+  return Math.min(F / (q.spin ? q.spin[Math.min(q.spin.length - 1, Math.round(v / RIVAL_DV))] : q.kg), q.grip * ai.road * (0.8 + 0.2 * sk)) * Math.min(1, 0.1 + ai.go / (0.9 + 1.2 * (1 - sk)));
 }
 /* ---------- Leaving the course in a race: you pay for time gained, never for time lost ---------- */
 // One rule on every race course (not the drag strip, a drift battle or Midnight City's streets). The car is off when all
@@ -53899,7 +53967,7 @@ function dynoSetup(id, m, car) {
   const n = kind === 'ev' || kind === 'cvt' ? 1 : Object.keys(CFG.ratios).filter(k => +k > 0).length, r = CFG.r, fd = CFG.fd;
   const R = g => (kind === 'cvt' ? C.hi : CFG.ratios[g]) * fd;   // overall ratio in a gear (a CVT: its tallest)
   const kpm = ratio => ratio / r * 30 / Math.PI;                  // engine rpm per m/s of road speed through it
-  const eff = kind === 'ev' ? 0.95 : DRIVE_EFF[kind];
+  const eff = kind === 'ev' ? 0.95 : DRIVE_EFF[kind] * (kind === 'manual' ? CFG.gearLoss || 1 : 1);
   const up = kind === 'auto' ? autoUpAt() : kind === 'dct' ? red - 250 : red;   // where it changes up flat out (autoShift); a manual at the redline
   const launch = CFG.autoClutch ? Math.min(3000, red * 0.6) : Math.min(CFG.tqPeak || 3500, red * 0.6), cvtPeak = C ? Math.min(CFG.hpRpm || red * 0.85, red - 450) : 0;
   const limK = rpm => EV ? 1 : 1 - clamp((rpm - (red - 150)) / 200, 0, 1);   // the soft limiter (engTorque)

@@ -6,14 +6,16 @@
 // 335/35ZR17 tires, 1,576 kg dry and about 1,680 ready to drive, 41% on the front. No ABS, no power steering at first.
 // The look: the Countach's wedge with the corners rubbed smooth, side windows that dip toward the front, a long intake low
 // behind each door and another on the shoulder, a slatted engine cover, two round lamps a side and four big tailpipes.
+// (gearLoss: the share of its pull left after the long way to the wheels. That and the weight, now with a driver and fuel as
+// road testers ran it, are set to published tests: 0-60 in 4.4 s, the quarter in 12.6 at 119 mph)
 {
 const zr = [[-1.45, 0.94], [-1.1, 0.985], [-0.75, 1.045], [-0.4, 1.09], [-0.1, 1.105], [0.12, 1.095], [0.32, 1.035], [0.6, 0.935], [0.9, 0.825], [1.12, 0.745]];
 const louvers = Array.from({length: 7}, (_, i) => { const u = -0.6 - i * 0.12; return ['box', u - 0.06, u, -0.4, 0.4, loftAt(zr, u) - 0.004, loftAt(zr, u) + 0.014, 'trim']; });
 defineLoft('diablo91', {
   car: {
-    short: 'Diablo', year: 1991, drive: 'rear', mid: true, mass: 1680, r: 0.333, fd: 4.0, gears: [2.31, 1.52, 1.12, 0.88, 0.68], rev: 2.12,
+    short: 'Diablo', year: 1991, drive: 'rear', mid: true, mass: 1800, gearLoss: 0.9, r: 0.333, fd: 4.0, gears: [2.31, 1.52, 1.12, 0.88, 0.68], rev: 2.12,
     hp: 485, hpRpm: 7000, peakTq: 580, tqPeak: 5200, idle: 950, redline: 7500, gaugeMax: 9000, wb: 2.65, front: 0.41, cyl: 12, inertia: 5.5,
-    grip: [1.04, 1.04], eyeH: 0.96, paint: '#5b2a86', lowFrac: 0.7, cgH: 0.44, tank: 100, dragMul: 0.66,
+    grip: [1.04, 1.04], eyeH: 0.96, paint: '#5b2a86', lowFrac: 0.7, cgH: 0.44, tank: 100, dragMul: 0.59,
     engine: '5.7 V12, 48 valves: 485 hp at 7,000 rpm, 580 Nm at 5,200 rpm', note: 'Two hundred and two miles an hour, and nothing on board to save you from it',
     blurb: 'A 1991 Lamborghini Diablo: the first Lamborghini past 200 mph. The doors still go up, the V12 still sits behind your ears, and the clutch is still a leg workout.',
     dims: {len: 4.46, wid: 2.04, hgt: 1.105},

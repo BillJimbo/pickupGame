@@ -5,6 +5,8 @@
 // 255/50VR16 tires, 1,506 kg dry and about 1,660 ready to drive, 40% on the front.
 // The look: a slim nose that widens all the way to the tail, five strakes over the scoop in each door, flying buttresses
 // beside a flat slatted deck, black slats right across the tail hiding the lamps, and one mirror high on the pillar.
+// (gearLoss: the share of its pull left after the long way to the wheels. That and the weight, now with a driver and fuel as
+// road testers ran it, are set to published tests: 0-60 in 4.8-5.3 s, the quarter in 13.3 at 104-107 mph)
 {
 const zr = [[-1.0, 0.93], [-0.8, 0.99], [-0.6, 1.055], [-0.4, 1.105], [-0.15, 1.13], [0.05, 1.125], [0.25, 1.09], [0.5, 0.985], [0.8, 0.855], [1.05, 0.76]];
 const slats = Array.from({length: 6}, (_, i) => ['box', -1.12 - i * 0.12, -1.06 - i * 0.12, -0.5, 0.5, 0.925, 0.94, 'trim']);
@@ -12,9 +14,9 @@ const strakes = [0.34, 0.415, 0.49, 0.565, 0.64].map(z => ['round', -0.82, 0.62,
 const grille = [0.545, 0.6, 0.655, 0.71, 0.765].map(z => ['box', -2.186, -2.165, -0.86, 0.86, z, z + 0.018, 'trim']);
 defineLoft('testarossa85', {
   car: {
-    short: 'Testarossa', year: 1985, drive: 'rear', mid: true, mass: 1660, r: 0.331, fd: 3.214, gears: [3.139, 2.014, 1.526, 1.167, 0.875], rev: 2.532,
+    short: 'Testarossa', year: 1985, drive: 'rear', mid: true, mass: 1760, gearLoss: 0.9, r: 0.331, fd: 3.214, gears: [3.139, 2.014, 1.526, 1.167, 0.875], rev: 2.532,
     hp: 385, hpRpm: 6300, peakTq: 490, tqPeak: 4500, idle: 950, redline: 6800, gaugeMax: 10000, wb: 2.55, front: 0.4, cyl: 12, inertia: 5.5,
-    grip: [1.015, 1.015], eyeH: 0.98, paint: '#bf1a1e', lowFrac: 0.72, cgH: 0.46, tank: 115, dragMul: 0.71,
+    grip: [1.015, 1.015], eyeH: 0.98, paint: '#bf1a1e', lowFrac: 0.72, cgH: 0.46, tank: 115, dragMul: 0.64,
     engine: '4.9 flat twelve, 48 valves: 385 hp at 6,300 rpm, 490 Nm at 4,500 rpm', note: 'Long, low and as wide as a truck at the back. The grand tourer of the supercars',
     blurb: 'A 1985 Ferrari Testarossa: twelve cylinders lying flat behind you, cheese-grater doors, one mirror halfway up the windshield pillar. Pastel jacket not included.',
     dims: {len: 4.485, wid: 1.976, hgt: 1.13},

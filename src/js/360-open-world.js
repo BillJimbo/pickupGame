@@ -667,11 +667,36 @@ function worldBuild() {
   W.pads = s3Pads(W);   // the story's places beside the county roads (408): leveled, paved, built on
   return W;
 }
+// Four county roads come into Maple Grove and Downtown where a house or a building stands. In the open world those lots are
+// empty; on the towns' own maps nothing changes (and no road moved, so saved places and routes hold)
+const TOWN_FULL = {};
+function townsMakeWay() {
+  if (TOWN_FULL.houses) return;
+  mgTreeSpots();   // (first: the trees are laid out round every house, the same ones in both)
+  TOWN_FULL.houses = SUBURB.houses; TOWN_FULL.buildings = CITY.buildings;
+  const clear = (kind, o, rects) => {
+    const R = WORLD.regions.find(q => q.kind === kind);
+    for (const [u0, u1, v0, v1] of rects) for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) {
+      const u = u0 + (u1 - u0) * i / 8, v = v0 + (v1 - v0) * j / 8;
+      if (nearLink(o.x + u * o.dx - v * o.dy + R.ox, o.y + u * o.dy + v * o.dx + R.oy, 0.3)) return false;
+    }
+    return true;
+  };
+  SUBURB.houses = SUBURB.houses.filter(h => clear('suburb', h, houseRects(h)));
+  CITY.buildings = CITY.buildings.filter(b => clear('city', b, [[-b.w / 2, b.w / 2, -b.d / 2, b.d / 2]]));
+  delete TOWN_SOLID.suburb; delete TOWN_SOLID.city;   // (the solid things are listed again)
+}
+function townsAsBuilt() {
+  if (!TOWN_FULL.houses) return;
+  SUBURB.houses = TOWN_FULL.houses; CITY.buildings = TOWN_FULL.buildings; TOWN_FULL.houses = null;
+  delete TOWN_SOLID.suburb; delete TOWN_SOLID.city;
+}
 // Entering the world (setMap('world')): build it the first time, then make the things the Test Track's maps clear
 // (setMap empties them) again in their regions: the canyon's boulders (none on the connecting roads), the rails, the cones
 function worldEnter() {
   OVAL_GATE = true; NIGHT_WORLD = true;
   if (!WORLD) worldBuild();
+  townsMakeWay();
   ctxApply(WORLD.top);
   const T = WORLD.regions.find(R => R.kind === 'trail');
   withRegion(T, () => {
@@ -691,7 +716,7 @@ function worldEnter() {
   nightWorldEnter();   // (Midnight City's blocks, kept from the last visit: 185)
 }
 // Leaving it (setMap to any other map): fresh arrays, so the next map's setup never empties a region's own
-function worldExit() { OVAL_GATE = false; NIGHT_WORLD = false; SEGS = []; DIRT_BALES = []; RM.d = null; LOC = null; GOX = GOY = 0; }
+function worldExit() { townsAsBuilt(); OVAL_GATE = false; NIGHT_WORLD = false; SEGS = []; DIRT_BALES = []; RM.d = null; LOC = null; GOX = GOY = 0; }
 // The world's trees: each region's own (made in its own frame, moved into the world, kept to its own ground and off the
 // connecting roads), then the land's: dense fall woods to the northeast, pines climbing the mountains (none on the bare
 // rock), hedgerow trees between the farm fields, a few on the dry plains, almost none in the badlands, and a line of them
