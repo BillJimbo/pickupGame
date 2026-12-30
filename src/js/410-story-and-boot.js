@@ -511,7 +511,7 @@ function addEventItems(items, dist) {
   // The ghost: the recorded car, see-through, where it was at this moment of its run
   if (RX.ghost) {
     const g = ghostPose(RX.ghost, Math.max(0, RX.t)), d = dist(g.x, g.y);
-    if (d < 350 && d > 1.5 && !hiddenByTerrain(g.x, g.y)) glcItem(items, d, g.x, g.y, () => { const a = ctx.globalAlpha; ctx.globalAlpha = 0.42; RIDE = g.tilt || g.wh ? {oz: elev(g.x, g.y) + g.hz, gu: g.gu || 0, gv: 0, tilt: g.tilt || 0, tv: g.tv || 0, wh: g.wh || 0} : g.hz > 0.02 ? {oz: elev(g.x, g.y) + Math.max(0, g.hz), gu: g.gu, gv: 0} : null; drawOther(RX.ghost.car, g.x, g.y, g.h, RX.ghost.paint || CARS[RX.ghost.car].paint, cosmOpt(RX.ghost.car, RX.ghost.mods)); RIDE = null; ctx.globalAlpha = a; });
+    if (d < 350 && d > 1.5 && !hiddenByTerrain(g.x, g.y)) glcItem(items, d, g.x, g.y, () => { const a = ctx.globalAlpha; ctx.globalAlpha = 0.42; RIDE = g.tilt || g.wh ? {oz: elev(g.x, g.y) + g.hz, gu: g.gu || 0, gv: 0, tilt: g.tilt || 0, tv: g.tv || 0, wh: g.wh || 0} : g.hz > 0.02 ? {oz: elev(g.x, g.y) + Math.max(0, g.hz), gu: g.gu, gv: 0} : null; FLAME_CAR = RX.ghost; drawOther(RX.ghost.car, g.x, g.y, g.h, RX.ghost.paint || CARS[RX.ghost.car].paint, cosmOpt(RX.ghost.car, RX.ghost.mods)); FLAME_CAR = null; RIDE = null; ctx.globalAlpha = a; });
   }
   // Gate posts either side of each checkpoint, with a flag on top: yellow for the next one, gray for the rest
   if (RX.cps) RX.cps.forEach((cu, k) => {

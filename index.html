@@ -2249,7 +2249,11 @@ function bikeKit(m) {
   const hu = E.k === 'flat' ? ue + 0.34 : ue + 0.22, hz = E.k === 'flat' ? zE0 + 0.08 : zt + Hc * 0.75;   // the exhaust port
 
   // ---- The exhaust (on the right unless said)
-  const P = m.pipe, pk = m.pk || 'c';
+  const P = m.pipe, pk = m.pk || 'c', pl = uR - (m.pl ?? 0.12) - 0.02, pz0 = (m.pz ?? gc + 0.05) + 0.01;
+  // Where the gases come out, [u, v, z], for the backfire flames (192)
+  const tips = {trail: [[uR - 0.16, 0.16, 0.6]], low: [[pl, 0.13, pz0]], twin: [[pl, 0.16, pz0], [pl, -0.16, pz0]], pair: [[pl, 0.16, pz0], [pl, -0.16, pz0]], four: [[uR - 0.17, 0.19, gc + 0.15], [uR - 0.17, -0.19, gc + 0.15], [uR - 0.2, 0.19, gc + 0.25], [uR - 0.2, -0.19, gc + 0.25]],
+    chamber: [[uR - 0.24, 0.15, seat - 0.19]], mx4: [[uR - 0.25, 0.16, seat - 0.225]], sport: [[uR - 0.12, 0.21, m.canZ || gc + 0.36]], under: [[uR - 0.24, 0.06, seat - 0.085], [uR - 0.24, -0.06, seat - 0.085]], stub: [[-0.36, 0.095, gc + 0.02]],
+    side: [[uR - 0.16, 0.17, zE0 + 0.07], [uR - 0.08, 0.17, zE0 + 0.18]]}[P];
   if (P === 'trail') {   // up and over the engine on the right, a heat shield over a high muffler
     tube(pk, [hu, 0.06, hz + 0.02], [ue + 0.1, 0.14, 0.42], 0.035, 1); tube(pk, [ue + 0.1, 0.14, 0.42], [-0.2, 0.15, 0.56], 0.035, 1); box('k', uR - 0.12, -0.18, 0.12, 0.2, 0.55, 0.65); box('c', uR - 0.02, -0.12, 0.2, 0.212, 0.545, 0.655); box('c', uR - 0.16, uR - 0.12, 0.14, 0.18, 0.58, 0.62);
   } else if (P === 'low' || P === 'twin' || P === 'pair') {
@@ -2349,7 +2353,7 @@ function bikeKit(m) {
   const dash = m.dash || 'none', fixed = m.fair === 'full' || m.fair === 'tour' || m.fair === 'beak', gauge = m.gauge || {u: fixed ? uc + 0.12 : uc + 0.02, z: fixed ? zc + 0.09 : zc + 0.08, fixed};
   const ez = Math.min(hz0 + 0.17, gauge.z + 0.5), eye = {u: +Math.min(hx + 0.07, gauge.u - (ez - gauge.z) / 0.72).toFixed(3), v: 0, z: +ez.toFixed(3)};
   return {
-    shape: {trike: true, bike: true, track: 0, tw: twR, twF, rF, hub: m.hub || '#b9bab6', cast: !!m.cast, gz: +(hz0 + 0.05).toFixed(3), axles: [+uR.toFixed(3), +uF.toFixed(3)], parts: B.concat(T, R), cardZoom: m.zoom},
+    shape: {trike: true, bike: true, track: 0, tw: twR, twF, rF, hub: m.hub || '#b9bab6', cast: !!m.cast, gz: +(hz0 + 0.05).toFixed(3), axles: [+uR.toFixed(3), +uF.toFixed(3)], parts: B.concat(T, R), cardZoom: m.zoom, tips},
     ix: {bike: {kit: true, eye: {u: eye.u, z: eye.z}, bar: {u: ub, z: zb, hw}, pivot: fu(zc), front: {u: uF, r: rF, w: twF}, knees: {u: kn[0], v: kv, z: kn[1] + 0.06}, B, T,
       dash, gauge}},
     cab: {eye, hor: m.hor ?? 0.32},
@@ -25677,8 +25681,8 @@ function rvVoice(o, m, I) {
   V.pan = c.createStereoPanner ? c.createStereoPanner() : null;
   V.eg.connect(V.lp); V.lp.connect(V.g);
   if (V.pan) { V.g.connect(V.pan); V.pan.connect(RV.bus); } else V.g.connect(RV.bus);
-  // the tires as they sound from the roadside, on this surface (073)
-  V.ts = c.createBufferSource(); V.ts.buffer = roadSide(c, isDirt() ? 'dirt' : S.rain && !snowing() ? 'wet' : 'dry'); V.ts.loop = true; V.tg = c.createGain(); V.tg.gain.value = 0;
+  const st = tierOf((o.mods || {}).winter);   // the tires as they sound from the roadside, on this surface (073); only ghosts say if they have studs
+  V.ts = c.createBufferSource(); V.ts.buffer = roadSide(c, isDirt() ? 'dirt' : st > 1 && !snowing() ? (st > 2 ? 'spikes' : 'studs') : S.rain && !snowing() ? 'wet' : 'dry'); V.ts.loop = true; V.tg = c.createGain(); V.tg.gain.value = 0;
   V.gnd = roadGround(c); V.ts.connect(V.tg); V.tg.connect(V.gnd.x); V.gnd.o.connect(V.lp); V.ts.start(c.currentTime, Math.random() * 2.5);
   V.born = true; return V;
 }
@@ -25834,8 +25838,13 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && AU)
 // arrives a moment after the straight one and cancels some of it, at pitches that sweep down as the car nears and back up as
 // it leaves: the swoosh of a pass (roadGround). Your own car plays it in the other views (roadBody 2, a bike in all of
 // them); the other cars' voices (072) play loops made from the same curve (roadSide).
+//
+// Studded tires (CFG.studs 2, ice racing studs 3) click on bare pavement. From recordings of Finnish cars at a crawl, in town
+// and on the road: every stud makes the same tiny tick, from 1 to 6 kHz and gone in a millisecond or two, most of them faint
+// and a few 24 dB louder. At a crawl you can count them, in town they run into a crackle, on the road into a harsh hiss. So
+// each stud has its place on the tire (loop 'studs'), and its tick (roadTick) keeps its pitch whatever the speed.
 const ROADN = {c: null};
-const ROADN_V = 20;   // the loops are recorded at 20 m/s, 24000 samples a second
+const ROADN_V = 20, ROADN_SV = 3;   // the loops are recorded at 20 m/s, 24000 samples a second (the studs at 3, so a tick at a crawl is still sharp)
 // What the body lets in, dB at these frequencies: with carpet, felt and seats, and bare
 const ROADN_HZ = [25, 40, 63, 100, 160, 250, 400, 630, 1000, 1600, 2500, 4000, 8000];
 // (the third row is outside: solved so the loops come out as ROADN_SIDE)
@@ -25844,12 +25853,14 @@ const ROADN_IN = [[-0.5, -6.5, -7, -5.5, -4.5, -5, -7, -12.5, -16, -28.5, -39, -
 const ROADN_SIDE = {hz: [63, 125, 250, 400, 500, 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000, 6300, 8000],
   dry: [-21, -19, -14, -15, -14, -11, -8, -6, -7, -8.5, -12, -15, -19, -22, -30, -34], wet: [-24, -21, -17, -16, -15, -13, -9, -6, -7, -8.5, -12, -13, -13, -14, -19, -22],
   dirt: [-14, -10, -9, -9, -9, -9, -9, -9, -10, -12, -14, -16, -18, -21, -26, -29]};
+const ROADN_STUD = [0.55, 0.28, 0.07];   // the studs' level through each body (as ROADN_IN: they ring through the floor more than the curve lets in)
 const ROADN_G = [1, 0.96, 1.1, 1.24], ROADN_TOP = [0, 0, 1.5, 3];   // by weight reduction stage: how loud, and more top (dB) through thin glass
 // One loop of road, two channels (the left wheels and the right). Every kind has its own length, so they never repeat together.
 //   road: the shape of the surface, which shakes the body    grit: the stones in the asphalt against the tread
 //   hum: the big blocks of dirt tires on pavement            dirt: lumps, and loose stones thrown at the floor
+//   studs, spikes: studded tires and ice racing ones, each stud hitting the road
 function roadLoop(c, kind) {
-  const sr = 24000, meters = {road: 130, grit: 100, hum: 100, dirt: 118}[kind], n = Math.round(meters / ROADN_V * sr), m = n / meters;
+  const sr = 24000, stud = kind === 'studs' || kind === 'spikes', meters = {road: 130, grit: 100, hum: 100, dirt: 118}[kind] || 24, n = Math.round(meters / (stud ? ROADN_SV : ROADN_V) * sr), m = n / meters;
   const rnd = (a, b) => a + Math.random() * (b - a), b = c.createBuffer(2, n, sr);
   // a bump of half-width w samples at p, wrapping round the loop's end
   const hit = (d, p, w, a) => { for (let i = Math.ceil(p - w); i <= p + w; i++) { const u = (i - p) / w; d[((i % n) + n) % n] += a * (1 - u * u) * (1 - u * u); } };
@@ -25868,6 +25879,10 @@ function roadLoop(c, kind) {
       const L = Array.from({length: 26}, () => rnd(0.82, 1.2)), sum = L.reduce((p, q) => p + q, 0), t = n / turns; let at = 0;
       const B = L.map(l => { const p = at / sum; at += l; return [p, l, rnd(0.75, 1.25)]; });
       for (let r = 0; r < turns; r++) for (const [p, l, a] of B) hit(d, (r + p) * t + rnd(-0.003, 0.003) * m, 0.03 * m * l, a * rnd(0.8, 1.2));
+    }
+    else if (stud) for (const turns of ch ? [13, 12] : [12, 11]) {   // (turns in 24 m) some studs sit proud, some are worn down
+      const k = kind === 'studs' ? 100 : 240, B = Array.from({length: k}, (_, i) => [(i + rnd(-0.4, 0.4)) / k, Math.exp(1.5 * (rnd(-1, 1) + rnd(-1, 1) + rnd(-1, 1)))]);
+      for (let q = 0; q < turns; q++) for (const [p, a] of B) if (Math.random() < 0.85) hit(d, (q + p) * n / turns + rnd(-20, 20), 1.6, a * rnd(0, 1.5) ** 2 * (Math.random() < 0.5 ? -1 : 1));   // (the road under each is different every turn)
     }
     else {
       const a = low(white(), 60), e = white(); for (let i = 0; i < n; i++) d[i] = 0.6 * a[i] + 0.05 * e[i];
@@ -25893,7 +25908,7 @@ function roadFft(re, im) {
 function roadSide(c, kind) {
   if (ROADN.sideC !== c) { ROADN.sideC = c; ROADN.side = {}; }
   if (ROADN.side[kind]) return ROADN.side[kind];
-  const sr = 22050, N = 65536, re = new Float64Array(N), im = new Float64Array(N), H = ROADN_SIDE.hz, T = ROADN_SIDE[kind];
+  const sr = 22050, N = 65536, re = new Float64Array(N), im = new Float64Array(N), H = ROADN_SIDE.hz, T = ROADN_SIDE[kind] || ROADN_SIDE.dry;
   for (let i = 20, j = 0; i < N / 2; i++) {
     const f = i * sr / N; while (j < H.length - 2 && f > H[j + 1]) j++;
     const u = Math.log(f / H[j]) / Math.log(H[j + 1] / H[j]), a = Math.pow(10, (T[j] + (T[j + 1] - T[j]) * u) / 20) / Math.sqrt(f), p = Math.random() * 6.283;
@@ -25903,9 +25918,24 @@ function roadSide(c, kind) {
   const b = c.createBuffer(1, N, sr), d = b.getChannelData(0), W = [[38, 0.1], [39, 0.08], [76, 0.06], [115, 0.05]].concat(kind === 'dirt' ? [[7, 0.12], [17, 0.15], [29, 0.15], [61, 0.12]] : []).map(([k, a]) => [k, a, Math.random() * 6.283]);
   let s = 0, w = 1;
   for (let i = 0; i < N; i++) { if (!(i & 15)) { w = 1; for (const [k, a, p] of W) w += a * Math.sin(6.283185307 * k * i / N + p); } d[i] = re[i] * w; s += d[i] * d[i]; }
+  if (kind === 'studs' || kind === 'spikes') {   // at 25 m/s: each tick laid in with its own strength
+    const T = roadTick({sampleRate: sr, createBuffer: c.createBuffer.bind(c)}).getChannelData(0), amp = Math.sqrt(s / N) * (kind === 'studs' ? 1.1 : 1.8);
+    for (let k = 0; k < 9000; k++) { const p = Math.random() * N | 0, a = amp * Math.exp(1.05 * (Math.random() * 6 - 3) * 0.6) * (Math.random() < 0.5 ? -1 : 1); for (let i = 0; i < T.length; i++) d[(p + i) % N] += a * T[i]; }
+  }
   if (kind === 'dirt') for (let k = 0; k < 500; k++) { const p = Math.random() * N | 0, m = 6 + Math.random() * 30 | 0, a = Math.sqrt(s / N) * (Math.random() * 2 - 1) * Math.min(5, 0.8 / Math.sqrt(Math.random())); for (let i = 0; i < m; i++) d[(p + i) % N] += a * Math.sin(3.1416 * i / m) * (i % 7 < 4 ? 1 : -0.6); }
-  s = 0.1 / Math.sqrt(s / N); for (let i = 0; i < N; i++) d[i] *= s;
+  s = 0.1 / Math.sqrt(s / N); for (let i = 0; i < N; i++) d[i] *= s;   // (s from before any ticks, so studs come on top of the tire)
   return ROADN.side[kind] = b;
+}
+// One stud's tick: a short ring, with a faint tail off the underside of the car
+function roadTick(c) {
+  const sr = c.sampleRate, n = sr * 0.014 | 0, b = c.createBuffer(2, n, sr), M = [[880, 0.5, 1.4], [1240, 1, 1.1], [1750, 0.9, 0.9], [2500, 0.55, 0.7], [3500, 0.36, 0.55], [4700, 0.26, 0.45], [6300, 0.15, 0.35], [8800, 0.08, 0.25]];
+  for (let ch = 0; ch < 2; ch++) {
+    const d = b.getChannelData(ch); let y = 0, e = 0;
+    M.forEach(([f, a, ms], i) => { const w = 6.283 * f * (ch ? 1.03 : 1) / sr, k = Math.exp(-1000 / (ms * sr)); let g = a * (i & 1 ? -1 : 1); for (let j = 0; j < n; j++) { d[j] += g * Math.sin(w * j); g *= k; } });
+    for (let j = 0; j < n; j++) { y += 0.35 * (Math.random() * 2 - 1 - y); d[j] += 0.5 * y * Math.exp(-j / (0.004 * sr)) * Math.min(1, (n - j) / (n * 0.3)); e += d[j] * d[j]; }
+    e = 1 / Math.sqrt(e); for (let j = 0; j < n; j++) d[j] *= e;
+  }
+  return b;
 }
 // The straight sound and the one off the ground, a moment later: the nearer the car the later, and alongside it is lost in
 // the four tires' own. set(d, t): how far off the car is, in meters
@@ -25948,9 +25978,18 @@ function roadChain(c, dest) {
   roadPart(N, 'road'); roadPart(N, 'grit');
   return N;
 }
+// The studs' ticks go into the car like the rest of the road, or straight out to you when you hear it from outside
+function roadTicks(N, g) {
+  if (!N.tick) {
+    N.tick = N.c.createConvolver(); N.tick.normalize = false; N.tick.buffer = roadTick(N.c); N.tickIn = N.c.createGain(); N.tickOut = N.c.createGain();
+    N.tickIn.gain.value = N.tickOut.gain.value = 0; N.tick.connect(N.tickIn); N.tickIn.connect(N.sum); N.tick.connect(N.tickOut); N.tickOut.connect(N.gnd.x);
+  }
+  g.connect(N.tick);
+}
 function roadPart(N, kind) {
   // played twice at once, one a hair faster, so what you hear never comes round again (100 m is only 2 seconds at 120 mph)
-  const g = N.c.createGain(), b = roadLoop(N.c, kind); g.gain.value = 0; g.connect(N.sum);
+  const g = N.c.createGain(), b = roadLoop(N.c, kind); g.gain.value = 0; if (kind !== 'studs' && kind !== 'spikes') g.connect(N.sum);
+  if (kind === 'studs' || kind === 'spikes') roadTicks(N, g);
   const s = [0, 1].map(() => { const x = N.c.createBufferSource(); x.buffer = b; x.loop = true; x.connect(g); x.start(0, Math.random() * b.duration); return x; });
   N.src[kind] = {s, g};
 }
@@ -25969,10 +26008,14 @@ function roadStep(N, t, q) {
   N.gnd.set(q.out ? q.far : 0, t);
   if (q.dirt && !N.src.dirt) roadPart(N, 'dirt');
   if (q.tread && !q.dirt && !N.src.hum) roadPart(N, 'hum');
+  const sk = q.studs > 2 ? 'spikes' : 'studs';
+  if (q.studs > 1 && q.bite > 0 && !N.src[sk]) roadPart(N, sk);
+  if (N.tick) { N.tickIn.gain.setTargetAtTime(q.out ? 0 : 1, t, 0.02); N.tickOut.gain.setTargetAtTime(q.out ? 1 : 0, t, 0.02); }
   N.patch += (Math.random() - 0.5) * Math.sqrt(v * dt) * 0.12 - N.patch * v * dt / 60;   // the road is a little smoother here, rougher there
   const r = v < 31 ? v / 31 : Math.min(bare ? 1.15 : 1.3, 1 + (v - 31) / 90), rough = Math.exp(clamp(N.patch, -0.5, 0.5));
-  const G = {road: 0.35 * Math.pow(r, 1.2) * rough * (q.dirt ? 0.25 : 1), grit: q.dirt ? 0 : Math.pow(r, 2.3) * (1 + (rough - 1) * 0.4), hum: q.dirt || !q.tread ? 0 : [0, 0.12, 0.35, 0.25][q.tread] * Math.pow(r, 1.6), dirt: q.dirt ? 0.42 * Math.pow(r, 1.4) * rough : 0};
-  for (const k in N.src) { N.src[k].s.forEach((x, i) => x.playbackRate.setTargetAtTime(clamp(v / ROADN_V * (q.out ? q.dop : 1), 0.02, 4) * (1 + 0.043 * i), t, 0.06)); N.src[k].g.gain.setTargetAtTime(G[k], t, 0.1); }
+  const G = {road: 0.35 * Math.pow(r, 1.2) * rough * (q.dirt ? 0.25 : 1), grit: q.dirt ? 0 : Math.pow(r, 2.3) * (1 + (rough - 1) * 0.4), hum: q.dirt || !q.tread ? 0 : [0, 0.12, 0.35, 0.25][q.tread] * Math.pow(r, 1.6), dirt: q.dirt ? 0.42 * Math.pow(r, 1.4) * rough : 0, studs: 0, spikes: 0};
+  if (q.studs > 1) G[sk] = q.bite * ROADN_STUD[b] * (sk === 'spikes' ? 1.8 : 1) * Math.pow(r, 0.75);
+  for (const k in N.src) { N.src[k].s.forEach((x, i) => x.playbackRate.setTargetAtTime(clamp(v / (k === 'studs' || k === 'spikes' ? ROADN_SV : ROADN_V) * (q.out ? q.dop : 1), 0.02, 20) * (1 + 0.043 * i), t, 0.06)); N.src[k].g.gain.setTargetAtTime(G[k], t, 0.1); }
   N.top.gain.setTargetAtTime(q.out ? (q.dirt ? 3 : q.wet ? 8 : 0) : ROADN_TOP[bare] + (q.dirt ? 6 : q.wet ? 5 : 0), t, 0.1);
   if (!on || v < 2 || (N.next -= v * dt) > 0) return;
   // a crack, a joint or a patch: the front wheels, then the rear ones a wheelbase later
@@ -25990,7 +26033,8 @@ function roadNoise(t, dop = 1, dopv = 1) {
   const dirt = onDirt() && !isPlot(), bare = clamp(CFG.bare || 0, 0, 3), cine = VIEW === 'cinema', far = VIEW === 'cockpit' ? 1.5 : VIEW === 'bumper' ? 2.5 : clamp(Math.hypot(S.x - CAMX, S.y - CAMY), 2.5, 300);
   // Outside: a bike has two thin tires; from the trackside it falls away with distance a little faster than the engine
   const vol = 1.7 * (open ? 0.6 : 1) * (CFG.mass > 6000 ? 1.4 : 1) * (snowing() ? 0.5 : 1) * (cine ? dopv * 1.2 / (1 + far / 45) : VIEW === 'bumper' ? 1.25 : 1);
-  roadStep(ROADN.N, t, {on, v, dirt, bare, out, far, vol, dop, tread: clamp(CFG.dirtTire || 0, 0, 3), wb: CFG.wb || 2.6, wet: S.rain && !snowing()});
+  roadStep(ROADN.N, t, {on, v, dirt, bare, out, far, vol, dop, tread: clamp(CFG.dirtTire || 0, 0, 3), wb: CFG.wb || 2.6, wet: S.rain && !snowing(),
+    studs: CFG.studs || 0, bite: dirt ? (S.offK === 'ice' && isOffMap(MAP_KIND === 'world' ? (WORLD.ctx || {}).kind : MAP_KIND) ? 0.35 : 0.06) : snowing() ? 0.12 : 1});   // (snow swallows the ticks, ice takes them softly)
   if (on && !out && dirt && bare && v > 5 && Math.random() < 0.05 * bare * clamp(v / 20, 0, 1))   // stones off the bare floor
     burst(0.008 + Math.random() * 0.012, 1800 + Math.random() * 2600, 7, 0.05 + 0.07 * Math.random());
 }
@@ -30512,6 +30556,7 @@ function drawModelOf(b, opt) {
   DENT_ON = SHOWCASE ? WEAR_CAR && dentState(WEAR_CAR.dents, b) : DRAW_PLAYER ? playerDentState() : otherDentState(b); DENT_DZ = (COSM_DRAW && COSM_DRAW.rideDz) || 0;   // (crash damage: 143-dents.js; other cars', 144; the home menu's: your story car's own)
   if (tun) NIGHT_K = 1;   // (by day in the open world's tunnel: dimmer than out in the sun)
   if (night) NIGHT_K = nightCarLevel(S.x, S.y);   // (Midnight City: the parts darken, and its lamps come on)
+  if (FLAME_LIT.size) flameDraw(b, true);   // (backfire flames: 192)
   if (SETTINGS.models === 'real' && GLC.rec && smoothDrawCar(b, opt)) { /* recorded: drawn by glsRender with the scenery */ }
   else if (C && C.shape) queued(() => drawShapeModelRaw(C));
   else if (b === 'ram') drawRamModel();
@@ -30519,6 +30564,7 @@ function drawModelOf(b, opt) {
   if (tun) NIGHT_K = null;
   if (night) { NIGHT_K = null; drawCarLights(b); }
   else if (!SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? S.lightsOn || flashOwn() || (NIGHT_CAR && NIGHT_CAR.brake) : isDusk() || (NIGHT_CAR && (NIGHT_CAR.brake || NIGHT_CAR.blink || NIGHT_CAR.flash)))) drawCarLights(b, true);   // (glowing over the time of day's grade)
+  if (FLAME_LIT.size) flameDraw(b, false);
   RIGID = null; COSM_DRAW = null; CFG.body = keepBody; DENT_ON = null; DENT_CELL = 0;
 }
 // The player's car from outside, whichever it is
@@ -30802,6 +30848,7 @@ function puff(n, col, alpha, size, speed, at) {
   });
 }
 function updateExhaust(dt) {
+  flameStep(dt);   // backfires (192)
   if (S.engineOn && !SHOWCASE && !CFG.electric) {
     if (S.rpm > CFG.idle * 1.3 && !S.puffed) { S.puffed = true; puff(6, [90, 90, 92], CFG.diesel ? 0.5 : 0.22, 0.4, 2); }   // the catch
     const load = S.thr, revs = clamp(S.rpm / CFG.redline, 0, 1);
@@ -33960,6 +34007,225 @@ function glcUpload() {
   send(GLC.vbo, GLC.o, GLC.n); send(GLC.tbo, GLC.t, GLC.nT); send(GLC.gbo, GLC.g, GLC.nG);
 }
 
+/* ---------- backfire flames ---------- */
+// Unburned fuel reaching a hot, open exhaust goes off at the tailpipe: a short lick of flame, with a bang. Whether a car
+// can do it is worked out from what it is (flameFit), when it does from how it is being driven (flameStep: lifting off at
+// high revs, a gear change with the foot in, the rev limiter, anti-lag, letting off the nitrous), where from the model's own
+// tailpipes (flamePipes). Every flame plays its own pop: yours through the modeled engine's pipes. The fine crackle inside
+// the engine voice (070) is left as it was, without flames. Looks and sound only: nothing here is read by the physics.
+// Never more than three in any second, so it cannot strobe.
+
+// How readily a car flames as it left the factory (0 to 1), for the ones known for it: carbureted or lightly silenced
+// exotics, homologation turbos, rotaries (their exhaust runs hottest and richest), and the solid-lifter big cams of the 60s
+const FLAME_CARS = {
+  countach85: 0.75, f40: 0.7, diablo91: 0.55, testarossa85: 0.3, f355: 0.3, fd93: 0.4, fc88: 0.25, rx8: 0.25, viper96: 0.25, hellcat15: 0.3,
+  quattro83: 0.3, evo6: 0.2, integrale92: 0.15, r32: 0.2, r34: 0.2, wrx99: 0.15, supra4: 0.15, chevelle70: 0.3, camaro69: 0.3, cuda70: 0.3, vette2: 0.2, vette3: 0.2, duc916: 0.15
+};
+const FLAME_ROTARY = new Set(['fd93', 'fc88', 'rx8']), FLAME_BIGCAM = new Set(['camaro69', 'chevelle70', 'cuda70', 'vette2', 'vette3']);
+// What a car can do: {k how readily (0: never), size (m of flame at its biggest), nos (after the nitrous), al anti-lag}.
+// C: its figures with its engine in (effCar); key: the engine's own id; q: ex exhaust stage 0-3, ecu tune 0-3, turbo, more (a
+// bigger turbo or blower than it came with), nos (the shot, hp)
+function flameFit(id, C, key, q) {
+  const none = {k: 0, size: 0, nos: 0, al: 0}, hp = parseFloat(C && C.hp) || 0;
+  if (!C || !C.mass || C.electric || C.diesel || C.horse || C.hybrid || hp < 15) return none;
+  if (eslPresetFor(key, {cyl: C.cyl, diesel: C.diesel, redline: C.redline, fuel: C.fuel, turbo: C.stockTurbo, body: id}) === 'cr250') return none;   // (a two-stroke's chamber keeps its fire in)
+  const ex = clamp(q.ex || 0, 0, 3), turbo = !!(C.stockTurbo || q.turbo), hpT = hp / C.mass * 1000, sporty = clamp((hpT - 70) / 90, 0, 1), quick = hpT >= 138 && (C.cgH ?? 0.5) < 0.65;   // (quick: a performance car, not a strong truck)
+  const open = [0, 0.12, 0.45, 0.85][ex];
+  const rich = Math.min(1.15, 0.5 + (turbo ? 0.3 : 0) + (FLAME_ROTARY.has(key) ? 0.3 : 0) + (C.fuel === 'carb' ? 0.15 : 0) + (FLAME_BIGCAM.has(key) ? 0.2 : 0) + 0.07 * (q.ecu || 0));
+  let k = ex === 1 ? (quick ? open * rich : 0) : open * rich * (0.4 + 0.6 * sporty);
+  if (!ex && quick && ((q.ecu || 0) >= 2 || q.more)) k = 0.08;   // a strong tune on a quick car, through its own mufflers: now and then
+  if (key === id) k = Math.max(k, (FLAME_CARS[id] || 0) * (1 + 0.2 * ex));
+  if (C.antiLag) k = Math.max(k, 0.8);
+  const size = clamp(0.32 + hp / 750, 0.3, 1.05) * (turbo ? 1.12 : 1) * (C.shape && C.shape.bike ? 0.6 : 1);
+  return {k: k < 0.04 ? 0 : Math.min(1, k), size, nos: q.nos ? 0.35 + 0.6 * open : 0, al: C.antiLag || 0};
+}
+// Yours, from the live settings, worked out again only when something is changed
+let FLAME_OWN = null, FLAME_SIG = '';
+function flameOwn() {
+  const ecu = CFG.limiter === false ? 0 : clamp(Math.round((CFG.redline - (CFG.redZone || CFG.redline)) / 300), 0, 3), sig = [CFG.body, CFG.engineKey, CFG.exhaust, ecu, CFG.turbo, CFG.sc, CFG.boostPsi, CFG.nosHp].join('|');
+  if (sig === FLAME_SIG) return FLAME_OWN;
+  const C = effCar(CFG.body, CFG.engineKey);
+  FLAME_SIG = sig;
+  return FLAME_OWN = flameFit(CFG.body, C, CFG.engineKey || CFG.body, {ex: Number(CFG.exhaust) || 0, ecu, turbo: CFG.turbo, more: (CFG.turbo || CFG.sc) && (CFG.boostPsi || 0) > ((C && C.boostPsi) || 0) + 1, nos: CFG.nosHp});
+}
+const FLAME_FITS = new Map();
+function flameFitOf(body, eng, ex) {
+  const key = body + '|' + (eng || '') + '|' + ex; let f = FLAME_FITS.get(key);
+  if (!f) { const e = eng && ENGINES[eng] ? eng : body; FLAME_FITS.set(key, f = flameFit(body, effCar(body, eng), e, {ex})); }
+  return f;
+}
+// Where the tailpipes end, [along, across, up], from the box model: a motorcycle's kit says (tips, 022); a car's are the
+// small bright parts lowest at the very back, which leaves out bumper ends and lamp rings. None found: one under the tail
+const FLAME_TIPS = {};
+function flamePipes(b) {
+  if (FLAME_TIPS[b]) return FLAME_TIPS[b];
+  const sh = (CARS[b] && CARS[b].shape) || {}, P = sh.parts || [];
+  if (sh.tips) return FLAME_TIPS[b] = sh.tips;
+  const u0 = P.length ? Math.min(...P.map(q => q[1])) : -2.2, out = [];
+  let c = P.filter(q => { const w = q[4] - q[3], h = q[6] - q[5]; return q[0] === 'c' && w <= 0.26 && w >= 0.03 && h <= 0.15 && h >= 0.03 && q[5] < 0.56 && q[1] < u0 + 0.4 && q[2] - q[1] >= 0.04 && q[2] - q[1] < 0.9; })
+    .map(q => [q[1], (q[3] + q[4]) / 2, (q[5] + q[6]) / 2]);
+  if (c.length) { const z = Math.min(...c.map(q => q[2])); c = c.filter(q => q[2] < z + 0.07); const u = Math.min(...c.map(q => q[0])); c = c.filter(q => q[0] < u + 0.15); }
+  for (const q of c) if (out.length < 4 && !out.some(o => Math.abs(o[1] - q[1]) < 0.05)) out.push(q);
+  return FLAME_TIPS[b] = out.length ? out : [[u0, sh.trike ? 0.12 : 0.5, 0.3]];
+}
+
+/* ---------- when ---------- */
+// One car's state, kept by the game's own object for it (yours by S, so a new drive starts clean): on (the foot was in), ld how
+// hard it was just pulling, hot the exhaust, pend flames on their way [seconds to go, strength], past when the last ones were
+const FLAMES = new WeakMap(), FLAME_LIT = new Set();
+let FLAME_T = 0, FLAME_CAR = null, FLAME_COUNT = 0, FLAME_AMP = 0;   // (FLAME_CAR: whose car drawOther is drawing, where DENT_CAR does not say; the count and strength of your own, sent online)
+function flameState(o) { let f = FLAMES.get(o); if (!f) FLAMES.set(o, f = {on: false, ld: 0, hot: 0, gear: null, cut: false, nos: false, pend: [], past: [], burn: null}); return f; }
+// Light one, unless there have been three in the last second. a: its strength, 0 to 1
+function flameLight(o, f, fit, a, d) {
+  f.past = f.past.filter(t => FLAME_T - t < 1 && t <= FLAME_T);
+  if (f.past.length >= 3 || (f.past.length && FLAME_T - f.past[f.past.length - 1] < 0.09)) return false;
+  f.past.push(FLAME_T);
+  a = clamp(a, 0.12, 1);
+  f.burn = {t: 0, life: 0.07 + 0.07 * a + 0.05 * Math.random(), a, len: fit.size * (0.3 + 0.7 * a) * (0.8 + 0.4 * Math.random()), seed: Math.random() * 100,
+    each: [0, 1, 2, 3].map(() => Math.random() < 0.22 ? 0.25 : 0.65 + 0.35 * Math.random())};   // (the pipes never quite match)
+  FLAME_LIT.add(f);
+  if (o === S) { FLAME_COUNT++; FLAME_AMP = a; flamePop(a, 0, 0); } else flamePop(a, d.d, d.side);
+  return true;
+}
+// A few flames after a lift: the first at once, perhaps another or two dying away
+function flameQueue(f, a, kick) {
+  f.pend.push([0.02 + Math.random() * 0.1, a]);
+  if (Math.random() < kick) f.pend.push([0.16 + Math.random() * 0.25, a * (0.5 + 0.3 * Math.random())]);
+  if (Math.random() < kick * 0.5) f.pend.push([0.45 + Math.random() * 0.4, a * (0.3 + 0.3 * Math.random())]);
+}
+// dt seconds of one engine. e: rpm, x (0 idle to 1 redline), thr, gear, cut, nos, spool (anti-lag's turbo is turning)
+function flameEngine(o, f, fit, e, dt, d) {
+  const pull = e.thr * clamp((e.x - 0.3) / 0.5, 0, 1), roll = Math.random;
+  f.ld += (pull - f.ld) * (1 - Math.exp(-dt / (pull > f.ld ? 0.3 : 0.45)));
+  f.hot = clamp(f.hot + (pull > 0.4 ? dt / 2.5 : -dt / 9), 0, 1);
+  const ready = f.ld * (0.35 + 0.65 * f.hot), amp = () => (0.3 + 0.7 * fit.k) * (0.45 + 0.55 * ready) * (0.55 + 0.6 * roll());
+  if (e.thr > 0.5) f.on = true;
+  if (fit.k) {
+    if (f.on && e.thr < 0.15) { f.on = false; if (e.x > 0.5 && ready > 0.25 && roll() < fit.k * ready * 1.7) flameQueue(f, amp(), fit.k); }   // the lift
+    else if (f.gear !== null && e.gear !== f.gear && e.gear && e.thr > 0.5 && e.x > 0.55 && roll() < fit.k * ready * 0.9) f.pend.push([0.02 + 0.06 * roll(), amp() * 0.8]);   // a shift with the foot in
+    if (e.cut && e.thr > 0.5 && roll() < (f.cut ? fit.k * 2.4 * dt : fit.k * 0.7) * (0.4 + 0.6 * f.hot)) f.pend.push([0.03 * roll(), amp()]);   // on the limiter
+    if (fit.al && e.spool && e.thr < 0.15 && f.hot > 0.15 && !f.pend.length && roll() < 3.2 * fit.al * dt) f.pend.push([0, (0.35 + 0.65 * roll()) * (0.5 + 0.5 * f.hot)]);   // anti-lag, burning its fuel in the pipe
+  }
+  if (fit.nos && f.nos && !e.nos && e.x > 0.35) flameQueue(f, fit.nos * (0.7 + 0.5 * roll()), 0.4);   // off the nitrous
+  if (e.thr < 0.5 || e.gear !== f.gear) f.on = f.on && e.thr >= 0.15;
+  f.gear = e.gear || f.gear; f.cut = e.cut; f.nos = e.nos;
+  for (let i = f.pend.length - 1; i >= 0; i--) {
+    const p = f.pend[i]; if ((p[0] -= dt) > 0) continue;
+    f.pend.splice(i, 1); if (e.x > 0.28) flameLight(o, f, fit, p[1], d);
+  }
+}
+function flameStep(dt) {   // every drawn frame, from updateExhaust
+  if (dt <= 0 || (STUDIO && STUDIO.kind === 'photo')) return;   // (photo mode: one that is burning stays, for the picture)
+  FLAME_T += dt;
+  for (const f of FLAME_LIT) if (!f.burn || (f.burn.t += dt) >= f.burn.life) { f.burn = null; FLAME_LIT.delete(f); }
+  if (SHOWCASE || PAUSED) return;
+  // Yours: only a warm engine (a replay's always is)
+  const fit = flameOwn();
+  if (fit.k || fit.nos) {
+    const f = flameState(S);
+    if (S.engineOn && (S.temp >= WARM_AT || STUDIO)) flameEngine(S, f, fit, {x: (S.rpm - CFG.idle) / (CFG.redline - CFG.idle), thr: S.thr, gear: CFG.auto && S.gear === 1 ? S.agear : S.gear, cut: !!S.cut, nos: !!S.nos, spool: CFG.turbo && S.rpm > CFG.spoolLo}, dt);
+    else { f.pend.length = 0; f.on = false; f.ld = 0; }
+  }
+  // The others in a race, a rival in a drift battle, the ghost, and the cars lapping a track: from the revs worked out for
+  // their sound (072), so a car too far off to hear never flames. Traffic and the police drive gently, in cars that would not
+  if (EVT !== null && RX) {
+    for (const ai of RX.ais) flameOther(ai, ai.body, null, RX.db ? 2 : 1, dt);
+    const G = RX.ghost; if (G && RX.t < G.time) flameOther(G, G.car, G.mods && G.mods.engine, G.mods ? Number(G.mods.exhaust) || 0 : 0, dt);
+  }
+  if (MAP_KIND === 'world' && LAPS.s === S) for (const T of LAPS.tracks.values()) for (const c of T.cars) if (!c.wreck) flameOther(c, c.body, null, 1, dt);
+  if (typeof netOn === 'function' && netOn()) for (const P of Object.values(NET.peers)) flameNet(P, dt);
+}
+function flameFrom(x, y) { const dx = x - CAMX, dy = y - CAMY, d = Math.hypot(dx, dy); return {d, side: d ? (dy * Math.cos(CAMYAW) - dx * Math.sin(CAMYAW)) / d : 0}; }
+function flameOther(o, body, eng, ex, dt) {
+  const fit = flameFitOf(body, eng, ex), m = fit.k && RV.mem.get(o);
+  if (!m || RV.n - m.n > 2 || !(m.rpm > 0)) return;
+  const at = flameFrom(m.x, m.y); if (at.d > 90) return;
+  const C = effCar(body, eng);
+  flameEngine(o, flameState(o), fit, {x: (m.rpm - C.idle) / (C.redline - C.idle), thr: m.load, gear: m.gear + 1, cut: false, nos: false, spool: m.rpm > (C.spoolLo || 0)}, dt, at);
+}
+// Another player: their own game says when (fn, how many so far; fa, how strong), so theirs come when theirs do. It is
+// held back as long as their car is (NET_DELAY)
+function flameNet(P, dt) {
+  const f = flameState(P);
+  if (P.fn !== undefined && P.fn !== f.fn) { if (f.fn !== undefined && P.fn > f.fn) f.pend.push([NET_DELAY, P.fa]); f.fn = P.fn; }
+  for (let i = f.pend.length - 1; i >= 0; i--) {
+    const p = f.pend[i]; if ((p[0] -= dt) > 0) continue;
+    f.pend.splice(i, 1);
+    const C = CARS[P.car], q = P.map === MAP_KIND && C && !C.electric && !C.horse && netPoseAt(P); if (!q) continue;
+    const at = flameFrom(q.x, q.y), hp = parseFloat(C.hp) || 100;
+    if (at.d < 90) flameLight(P, f, {size: clamp(0.32 + hp / 750, 0.3, 1.05) * (C.shape && C.shape.bike ? 0.6 : 1)}, p[1], at);
+  }
+}
+
+/* ---------- the pop ---------- */
+// Yours goes off inside the modeled engine's own pipes (the voice's pop, 070, bigger than its crackle), so it sounds like
+// that car's exhaust and is muffled in the cab. Classic engine sound and other cars: a thump with a crack on top
+function flamePop(a, d, side) {
+  if (!AU || PAUSED || SETTINGS.volume <= 0) return;
+  if (!d && eslOn()) { ESL.post({type: 'ctl', popT: 1, popAmp: 0.6 + 1.1 * a, popMore: Math.random() < 0.35 ? 1 : 0}); return; }
+  const c = AU.c, t = c.currentTime, n = Math.floor(c.sampleRate * 0.12), s = c.createBufferSource(), b = c.createBuffer(1, n, c.sampleRate), x = b.getChannelData(0), g = c.createGain(), lp = c.createBiquadFilter();
+  const w = 2 * Math.PI * (75 + 45 * Math.random()) / c.sampleRate; let l = 0;
+  for (let i = 0; i < n; i++) { const q = i / c.sampleRate; l += 0.35 * (Math.random() * 2 - 1 - l); x[i] = Math.min(1, q / 0.0007) * (1.6 * l * Math.exp(-q / 0.011) + 0.8 * Math.sin(w * i) * Math.exp(-q / 0.028)) * Math.min(1, (n - i) / 300); }
+  s.buffer = b; lp.type = 'lowpass'; lp.frequency.value = (VIEW === 'cockpit' && !WK.on ? 1100 : 3800) / (1 + (d || 0) / 60);
+  g.gain.value = (0.25 + 0.55 * a) * (d ? 7 / Math.max(d, 6) * rvVol() : 1);
+  s.connect(lp); lp.connect(g); let out = g;
+  if (d && c.createStereoPanner) { out = c.createStereoPanner(); out.pan.value = clamp(side * 0.7, -0.7, 0.7); g.connect(out); }
+  out.connect(d && RV.bus && RV.c === c ? RV.bus : AU.master); s.onended = () => out.disconnect(); s.start(t);
+}
+
+/* ---------- the look ---------- */
+// Drawn with the car (drawModelOf, 150), in its own frame, so it leans, pitches and leaves the ground with it. A string of
+// soft blobs from the pipe back: blue at the lip, near white, yellow, then orange as it cools and lets go. On WebGL they
+// are hidden by whatever stands in front; Classic paints them before the car when you see its nose, after it otherwise.
+const FLAME_RAMP = [[0, 70, 120, 255, 0.75], [0.14, 150, 185, 255, 0.85], [0.28, 255, 240, 190, 1], [0.55, 255, 190, 70, 1], [0.8, 255, 118, 30, 0.9], [1, 235, 70, 18, 0.5]];
+const FLAME_LAMP = [[150, 180, 255], [255, 214, 130], [255, 120, 36]];   // (their glow after dark: only three colors, since each keeps a sprite, 180)
+function flameColor(t) {
+  let i = 0; while (i < FLAME_RAMP.length - 2 && t > FLAME_RAMP[i + 1][0]) i++;
+  const a = FLAME_RAMP[i], b = FLAME_RAMP[i + 1], k = clamp((t - a[0]) / (b[0] - a[0]), 0, 1);
+  return [1, 2, 3].map(j => Math.round(a[j] + (b[j] - a[j]) * k)).concat(a[4] + (b[4] - a[4]) * k);
+}
+function flameDraw(b, before) {
+  const o = DRAW_PLAYER ? S : FLAME_CAR || DENT_CAR, f = o && FLAMES.get(o), B = f && f.burn, R = RIGID;
+  if (!B || !R || GLS_REC || SHOWCASE || PARKED_CAR) return;
+  const ex = CAMX - R.ox, ey = CAMY - R.oy, dist = Math.hypot(ex, ey), back = -(ex * R.fx + ey * R.fy) / (dist || 1);   // (back: 1 looking at its tail)
+  if (dist > 110 || (GLC.rec ? before : before !== back < -0.05)) return;
+  const low = LOWG() || TOUCH_DEV, N = low ? 6 : 11, dark = isDusk() || isNightMap(), T = B.t / B.life, e = Math.min(1, T / 0.18) * Math.pow(1 - T, 0.7), dz = (COSM_DRAW && COSM_DRAW.rideDz) || 0, pt = DRAW_PLAYER ? BODY_PITCH : 0, see = ctx.globalAlpha;
+  const pipes = flamePipes(b), glow = dark && back > -0.05 && (DRAW_PLAYER || !hiddenByTerrain(R.ox, R.oy));
+  const gz = elev(R.ox, R.oy);
+  const blob = (q, r, c, a) => {
+    if (GLC.rec) glcDisc(q[0], q[1], q[2], r, c[0], c[1], c[2], clamp(a, 0, 1), 0);
+    else {
+      const p = projZ(q[0], q[1], q[2]); if (!p || p[2] < 1) return;
+      const px = Math.max(1, r * F / p[2]), g = ctx.createRadialGradient(p[0], p[1], 0, p[0], p[1], px), s = `${c[0]},${c[1]},${c[2]}`;
+      g.addColorStop(0, `rgba(${s},${clamp(a, 0, 1)})`); g.addColorStop(1, `rgba(${s},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p[0], p[1], px, 0, Math.PI * 2); ctx.fill();
+    }
+    if (glow) { const l = FLAME_LAMP[c[2] > 200 ? 0 : c[1] > 170 ? 1 : 2]; LAMP_Q.push({x: q[0] + GOX, y: q[1] + GOY, z: q[2] - gz, rad: r * 1.5, r: l[0], g: l[1], b: l[2], a: a * 0.32, flare: 0}); }
+  };
+  ctx.globalAlpha = 1;
+  pipes.forEach((P, n) => {
+    const k = B.each[n] * (pipes.length > 2 ? 0.8 : 1), L = B.len * k * (0.55 + 0.45 * Math.min(1, T * 3)), off = T * T * 0.45 * L, r0 = 0.04 + 0.085 * L;
+    for (let i = N - 1; i >= 0; i--) {   // (the far end first: the hot root lies over it)
+      const t = i / (N - 1), w = Math.sin(B.seed + n * 7 + i * 2.3 + B.t * 60) * 0.09 * L * t, c = flameColor(clamp(t + T * 0.25, 0, 1));
+      const q = rigidPt(R, P[0] - 0.02 - off - L * t, P[1] + w, P[2] + dz + 0.1 * L * t * t + Math.cos(B.seed * 3 + n + i * 1.9) * 0.05 * L * t, pt);
+      blob(q, r0 * (0.6 + 1.2 * Math.sin(Math.PI * (0.1 + 0.8 * t))) * (0.85 + 0.3 * Math.abs(Math.sin(B.seed * 5 + i * 3.1 + n))), c, c[3] * e * see);
+      if (!low && t > 0.08 && t < 0.66) blob(q, r0 * (0.95 - 0.5 * t), [255, 247, 214], e * see);
+    }
+  });
+  // At night, a soft light on the road and the bumper
+  if (dark && !low) {
+    const u = Math.min(...pipes.map(P => P[0])), v = pipes.reduce((s, P) => s + P[1], 0) / pipes.length, q = rigidPt(R, u - 0.35 * B.len, v, 0.3, pt), a = 0.3 * B.a * e * see;
+    if (glow) LAMP_Q.push({x: q[0] + GOX, y: q[1] + GOY, z: q[2] - elev(q[0], q[1]), rad: 0.9 + 1.1 * B.len, r: 255, g: 140, b: 50, a: a * 1.1, flare: 0});
+    if (GLC.rec) flamePool(q[0], q[1], 1.1 + 1.4 * B.len, a);
+  }
+  ctx.globalAlpha = see;
+}
+// The pool of light: a fan laid on the ground
+function flamePool(x, y, r, a) {
+  const L = GLC.g, f = L.f, u = L.u; if (GLC.nG > GLC_V - 36) return;
+  const mid = (Math.round(clamp(a, 0, 1) * 255) << 24 | 60 << 16 | 150 << 8 | 255) >>> 0, rim = (60 << 16 | 150 << 8 | 255) >>> 0;
+  const put = (X, Y, c) => { const o = GLC.nG * 7; f[o] = X + GOX; f[o + 1] = Y + GOY; f[o + 2] = elev(X, Y) + 0.04; u[o + 3] = c; f[o + 4] = x + GOX; f[o + 5] = y + GOY; f[o + 6] = 399; GLC.nG++; };
+  for (let i = 0; i < 10; i++) { const a0 = i / 10 * 6.2832, a1 = (i + 1) / 10 * 6.2832; put(x, y, mid); put(x + Math.cos(a0) * r, y + Math.sin(a0) * r, rim); put(x + Math.cos(a1) * r, y + Math.sin(a1) * r, rim); }
+}
 /* ---------- smooth bodies: the "Realistic" car models (WebGL) ---------- */
 // With Settings > Car models on Realistic, the WebGL renderer draws every car that can take one (smoothCapable) as a
 // smooth, curved, lit body instead of its boxes; Retro, the 2D renderer and anything too far away keep the boxes of
@@ -50786,6 +51052,7 @@ function netPoseIn(id, m) {
   P.last = now; P.car = m.car; P.map = String(m.map).slice(0, 20); P.paint = /^#[0-9a-f]{6}$/i.test(m.paint) ? m.paint : CARS[m.car].paint;
   const ck = m.car + '|' + m.cm;
   if (P.cmk !== ck) { P.cmk = ck; P.cosm = cosmUnpack(m.car, m.cm); }   // (their cosmetic parts: a string of tier digits, checked; 405-cosmetics.js)
+  if (num(m.fn)) { P.fn = m.fn; P.fa = num(m.fa) ? clamp(m.fa, 0, 1) : 0.5; }   // (backfire flames: how many so far, and the last one's strength; 192)
   if (num(m.p)) P.prog = m.p;   // (in a race: how far round, for the positions)
   P.buf.push({t: m.t, x: m.x, y: m.y, h: m.h, v: num(m.v) ? clamp(m.v, -200, 200) : 0, z: num(m.z) ? clamp(m.z, 0, 500) : 0, a: num(m.a) ? clamp(m.a, -7, 7) : 0});
   if (P.buf.length > 40) P.buf.shift();
@@ -50819,6 +51086,7 @@ function netTick() {
   const m = {k: 'p', t: +now.toFixed(3), x: r2(S.x), y: r2(S.y), h: +S.h.toFixed(3), v: r2(S.v), z: S.aloft ? r2(S.hz) : 0, a: S.aloft ? +S.airGu.toFixed(3) : 0,
     car: TT_USED ? TT_USED.id : CFG.body, paint: CFG.paint, map: MAP_KIND, cm: TT_USED ? cosmPack(TT_USED.id, TT_USED.mods) : ''};
   if (mpRacing()) m.p = Math.round(RX.done !== null ? RX.target + 1 : RX.prog);
+  if (FLAME_COUNT) { m.fn = FLAME_COUNT; m.fa = +FLAME_AMP.toFixed(2); }
   if (ogOn()) ogPoseOut(m);
   if (NET.host) { m.id = 'h'; netAll('pose', m); } else for (const L of Object.values(NET.links)) netSendTo(L, 'pose', m);
 }
@@ -50839,7 +51107,7 @@ function addNetItems(items, dist) {
     if (d < 400 && !(GLC.on ? false : hiddenByTerrain(q.x, q.y))) glcItem(items, d, q.x, q.y, () => {
       RIDE = q.z > 0.02 ? {oz: elev(q.x, q.y) + q.z, gu: q.a, gv: 0} : null;
       const fl = ogFlash(P); if (fl !== null) NIGHT_CAR = {flash: fl};
-      drawOther(P.car, q.x, q.y, q.h, P.paint, P.cosm); RIDE = null; if (fl !== null) NIGHT_CAR = null;
+      FLAME_CAR = P; drawOther(P.car, q.x, q.y, q.h, P.paint, P.cosm); FLAME_CAR = null; RIDE = null; if (fl !== null) NIGHT_CAR = null;
     });
   }
   ogGlows();   // (the light bars of players who are cops)
@@ -61812,7 +62080,7 @@ function s3TryRace() {
   const list = S3_RACES.filter(e => e.venue === F.k && !(e.ch > s3ChapterNow()) && !(e.duel && !s3RaceOpen(e)) && !(e.cup && !s3RaceOpen(e)));
   const cards = list.sort((a, b) => s3RaceOpen(b) - s3RaceOpen(a)).map(e => {
     const open = s3RaceOpen(e), C = S3_CLASS[e.cls], ok = open && C.ok(CAREER_CAR) && CAREER.money >= e.fee;
-    const why = !open ? s3RaceLock(e) : !C.ok(CAREER_CAR) ? C.why(CAREER_CAR) : CAREER.money < e.fee ? 'Not enough money' : '';
+    const why = !open ? s3RaceLock(e) : !C.ok(CAREER_CAR) ? C.why(CAREER_CAR) : CAREER.money < e.fee ? `You have ${fmt$(CAREER.money)}` : '';
     return s3RaceCard(e, `<div class="cr-row"><span class="cr-price">${e.fee ? (e.duel ? 'Stake ' : 'Entry ') + fmt$(e.fee) : 'Free entry'}</span><button class="cr-btn" data-s3race="${e.id}"${ok ? '' : ' disabled'}>${why || 'Line up'}</button></div>`);
   }).join('');
   $('overlay').querySelector('.lbl').textContent = s3VenueName(F.k);
@@ -61949,8 +62217,10 @@ function s3RacesPage() {
   const card = e => {
     const open = s3RaceOpen(e), car = open && s3TowCar(e), can = car && !shut && CAREER.money >= S3_TOW + e.fee;
     const act = !open ? `<span class="sub">${s3RaceLock(e)}</span>` : !car ? `<span class="sub" style="color:#e2774f">Nothing in your unit fits: ${e.series.rule.toLowerCase()}</span>`
-      : `<button class="cr-btn" data-pc="rd-tow" data-id="${e.id}"${can ? '' : ' disabled'}>${shut ? 'Opens at ' + s3HourText(S3_HOURS.fair[0]) : can ? `Tow the ${rosterOf(car).name} there · ${fmt$(S3_TOW)}` : 'Not enough cash'}</button>`;
-    return s3RaceCard(e, `<div class="cr-row"><span class="cr-price">${e.fee ? (e.duel ? 'Stake ' : 'Entry ') + fmt$(e.fee) : 'Free entry'}</span>${act}</div>`);
+      : `<button class="cr-btn" data-pc="rd-tow" data-id="${e.id}"${can ? '' : ' disabled'}>${shut ? 'Opens at ' + s3HourText(S3_HOURS.fair[0]) : can || CAREER.money >= e.fee ? `Tow the ${rosterOf(car).name} there · ${fmt$(S3_TOW)}` : `You have ${fmt$(CAREER.money)}`}</button>`;
+    // Enough to enter but not for the tow as well: say so (it read "Not enough cash" beside a fee you could pay)
+    const drive = car && !shut && !can && CAREER.money >= e.fee ? `<div class="sub" style="color:#e2774f">${e.fee ? `You can pay the ${e.duel ? 'stake' : 'entry'}, but not the ${fmt$(S3_TOW)} tow as well.` : `The tow is ${fmt$(S3_TOW)}, and you have ${fmt$(CAREER.money)}.`} Drive there instead: that's free.</div>` : '';
+    return s3RaceCard(e, `<div class="cr-row"><span class="cr-price">${e.fee ? (e.duel ? 'Stake ' : 'Entry ') + fmt$(e.fee) : 'Free entry'}</span>${act}</div>${drive}`);
   };
   const G = s3Goal(), shown = S3_CHAPTERS.map((c, i) => i > now ? '' : `<details${i === now ? ' open' : ''} style="margin-bottom:12px"><summary style="cursor:pointer;color:#ffe48a;font:700 20px 'Barlow Condensed',sans-serif">${i + 1}. ${c.title}${s3Won(c.trophy) && i < 4 || (i === 4 && CAREER.cupWon) ? ' · trophy won' : ''}</summary>
     <p class="pc-tip">${c.text}${i === 4 ? ' ' + s3CupTable() : ''}</p><div class="cr-list">${S3_RACES.filter(e => e.ch === i).map(card).join('')}</div></details>`).reverse().join('');
@@ -65196,7 +65466,7 @@ function addEventItems(items, dist) {
   // The ghost: the recorded car, see-through, where it was at this moment of its run
   if (RX.ghost) {
     const g = ghostPose(RX.ghost, Math.max(0, RX.t)), d = dist(g.x, g.y);
-    if (d < 350 && d > 1.5 && !hiddenByTerrain(g.x, g.y)) glcItem(items, d, g.x, g.y, () => { const a = ctx.globalAlpha; ctx.globalAlpha = 0.42; RIDE = g.tilt || g.wh ? {oz: elev(g.x, g.y) + g.hz, gu: g.gu || 0, gv: 0, tilt: g.tilt || 0, tv: g.tv || 0, wh: g.wh || 0} : g.hz > 0.02 ? {oz: elev(g.x, g.y) + Math.max(0, g.hz), gu: g.gu, gv: 0} : null; drawOther(RX.ghost.car, g.x, g.y, g.h, RX.ghost.paint || CARS[RX.ghost.car].paint, cosmOpt(RX.ghost.car, RX.ghost.mods)); RIDE = null; ctx.globalAlpha = a; });
+    if (d < 350 && d > 1.5 && !hiddenByTerrain(g.x, g.y)) glcItem(items, d, g.x, g.y, () => { const a = ctx.globalAlpha; ctx.globalAlpha = 0.42; RIDE = g.tilt || g.wh ? {oz: elev(g.x, g.y) + g.hz, gu: g.gu || 0, gv: 0, tilt: g.tilt || 0, tv: g.tv || 0, wh: g.wh || 0} : g.hz > 0.02 ? {oz: elev(g.x, g.y) + Math.max(0, g.hz), gu: g.gu, gv: 0} : null; FLAME_CAR = RX.ghost; drawOther(RX.ghost.car, g.x, g.y, g.h, RX.ghost.paint || CARS[RX.ghost.car].paint, cosmOpt(RX.ghost.car, RX.ghost.mods)); FLAME_CAR = null; RIDE = null; ctx.globalAlpha = a; });
   }
   // Gate posts either side of each checkpoint, with a flag on top: yellow for the next one, gray for the rest
   if (RX.cps) RX.cps.forEach((cu, k) => {
