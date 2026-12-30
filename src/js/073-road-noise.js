@@ -194,7 +194,7 @@ function roadStep(N, t, q) {
   const G = {road: 0.35 * Math.pow(r, 1.2) * rough * (q.dirt ? 0.25 : 1), grit: q.dirt ? 0 : Math.pow(r, 2.3) * (1 + (rough - 1) * 0.4), hum: q.dirt || !q.tread ? 0 : [0, 0.12, 0.35, 0.25][q.tread] * Math.pow(r, 1.6), dirt: q.dirt ? 0.42 * Math.pow(r, 1.4) * rough : 0, studs: 0, spikes: 0};
   if (q.studs > 1) G[sk] = q.bite * ROADN_STUD[b] * (sk === 'spikes' ? 1.8 : 1) * Math.pow(r, 0.75);
   for (const k in N.src) { N.src[k].s.forEach((x, i) => x.playbackRate.setTargetAtTime(clamp(v / (k === 'studs' || k === 'spikes' ? ROADN_SV : ROADN_V) * (q.out ? q.dop : 1), 0.02, 20) * (1 + 0.043 * i), t, 0.06)); N.src[k].g.gain.setTargetAtTime(G[k], t, 0.1); }
-  N.top.gain.setTargetAtTime(q.out ? (q.dirt ? 3 : q.wet ? 8 : 0) : ROADN_TOP[bare] + (q.dirt ? 6 : q.wet ? 5 : 0), t, 0.1);
+  N.top.gain.setTargetAtTime(q.out ? (q.dirt ? 3 : 8 * (+q.wet || 0)) : ROADN_TOP[bare] + (q.dirt ? 6 : 5 * (+q.wet || 0)), t, 0.1);   // (wet: 0 to 1, so the hiss comes and goes with the water, 091)
   if (!on || v < 2 || (N.next -= v * dt) > 0) return;
   // a crack, a joint or a patch: the front wheels, then the rear ones a wheelbase later
   N.next = q.dirt ? 4 + Math.random() * 16 : 15 + Math.random() * Math.random() * 190;
@@ -210,9 +210,9 @@ function roadNoise(t, dop = 1, dopv = 1) {
   if (!ROADN.N || ROADN.c !== AU.c) { if (!on) return; ROADN.c = AU.c; ROADN.N = roadChain(AU.c, AU.master); }   // (made the first time it is needed)
   const dirt = onDirt() && !isPlot(), bare = clamp(CFG.bare || 0, 0, 3), cine = VIEW === 'cinema', far = VIEW === 'cockpit' ? 1.5 : VIEW === 'bumper' ? 2.5 : clamp(Math.hypot(S.x - CAMX, S.y - CAMY), 2.5, 300);
   // Outside: a bike has two thin tires; from the trackside it falls away with distance a little faster than the engine
-  const vol = 1.7 * (open ? 0.6 : 1) * (CFG.mass > 6000 ? 1.4 : 1) * (snowing() ? 0.5 : 1) * (cine ? dopv * 1.2 / (1 + far / 45) : VIEW === 'bumper' ? 1.25 : 1);
-  roadStep(ROADN.N, t, {on, v, dirt, bare, out, far, vol, dop, tread: clamp(CFG.dirtTire || 0, 0, 3), wb: CFG.wb || 2.6, wet: S.rain && !snowing(),
-    studs: CFG.studs || 0, bite: dirt ? (S.offK === 'ice' && isOffMap(MAP_KIND === 'world' ? (WORLD.ctx || {}).kind : MAP_KIND) ? 0.35 : 0.06) : snowing() ? 0.12 : 1});   // (snow swallows the ticks, ice takes them softly)
+  const vol = 1.7 * (open ? 0.6 : 1) * (CFG.mass > 6000 ? 1.4 : 1) * (wxFlakes() ? 1 - 0.5 * (S.rain || 0) : 1) * (cine ? dopv * 1.2 / (1 + far / 45) : VIEW === 'bumper' ? 1.25 : 1);
+  roadStep(ROADN.N, t, {on, v, dirt, bare, out, far, vol, dop, tread: clamp(CFG.dirtTire || 0, 0, 3), wb: CFG.wb || 2.6, wet: wxFlakes() ? 0 : S.rain || 0,
+    studs: CFG.studs || 0, bite: dirt ? (S.offK === 'ice' && isOffMap(MAP_KIND === 'world' ? (WORLD.ctx || {}).kind : MAP_KIND) ? 0.35 : 0.06) : wxFlakes() ? 1 - 0.88 * (S.rain || 0) : 1});   // (snow swallows the ticks, ice takes them softly)
   if (on && !out && dirt && bare && v > 5 && Math.random() < 0.05 * bare * clamp(v / 20, 0, 1))   // stones off the bare floor
     burst(0.008 + Math.random() * 0.012, 1800 + Math.random() * 2600, 7, 0.05 + 0.07 * Math.random());
 }
