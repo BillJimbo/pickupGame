@@ -21,7 +21,7 @@ const pauseMode = () => EVT !== null ? RX.ev.series.name : RACE !== null || SP ?
   : MP ? 'Multiplayer' : TT_MAP === 'world' ? 'Open World' : 'Test Track';
 const pausePlace = () => ({world: 'Open world', lot: 'Training lot', suburb: 'Maple Grove', city: 'Downtown', willow: 'Willow Bend', notch: 'Old Notch Road', strip: 'Drag strip', freeway: 'Freeway'})[MAP_KIND]
   || MAP_NAMES[MAP_KIND] || MAP_NAMES[MAP_KIND.replace(/R$/, '')] || '';
-const pauseRun = () => (RACE !== null || EVT !== null) && S.started;   // something is lost by leaving
+const pauseRun = () => (RACE !== null || EVT !== null) && S.started || streetOn();   // something is lost by leaving
 const pauseAgain = () => !MP && (LESSON !== null || (!CAREER_CAR && !SM3.on && RACE === null && (EVT === null || EVT === -1)));
 // The keys worth knowing in this drive, by what the car has
 function pauseKeys() {
@@ -57,7 +57,7 @@ function askQuitRace(dest) {
   pauseHold(); PAUSE.ask = dest; PAUSE.t0 = performance.now();
   const what = EVT === -1 ? 'run' : RACE !== null ? 'delivery' : 'race';
   $('pause').innerHTML = `<div class="pz-card pz-ask" role="dialog" aria-label="Quit?"><div class="lbl">${netEsc(pauseMode())}</div><h2>Quit the ${what}?</h2>
-    <p>${EVT === -1 ? 'This run will not be recorded.' : EVT !== null ? "You'll retire and win nothing." : "The order goes to another driver and Gino won't pay for this run."}</p>
+    <p>${streetOn() ? srQuitText() : EVT === -1 ? 'This run will not be recorded.' : EVT !== null ? "You'll retire and win nothing." : "The order goes to another driver and Gino won't pay for this run."}</p>
     <div class="pz-menu"><button type="button" data-pz="go">Keep going</button><button type="button" data-pz="quit" class="bad">Quit the ${what}</button></div></div>`;
   $('pause').hidden = false; $('pause').querySelector('button').focus({preventScroll: true});
 }

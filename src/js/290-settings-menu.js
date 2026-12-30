@@ -415,5 +415,5 @@ $('gate').addEventListener('click', e => { if (e.target.dataset.g !== undefined)
 
 // Paused: by the pause screen (292), a question on it, or the phone's menu (295)
 let PAUSED = false;
-function quitRace(dest) { PAUSED = false; if (EVT === -2) { s3RaceQuit(dest); if (dest === 'title') showTitle(); return; } if (EVT === -1) showGarage(); else if (RACE !== null || EVT !== null) showCareer('races'); if (dest === 'title') showTitle(); }
+function quitRace(dest) { PAUSED = false; if (streetOn()) { srEnd('left'); return leaveDrive(dest); } if (EVT === -2) { s3RaceQuit(dest); if (dest === 'title') showTitle(); return; } if (EVT === -1) showGarage(); else if (RACE !== null || EVT !== null) showCareer('races'); if (dest === 'title') showTitle(); }
 

@@ -351,6 +351,7 @@ function srEnd(how) {
   else if (how === 'cops') say(SR_SAYS.cops[Math.floor(Math.random() * 2)]);
 }
 const streetOn = () => !!SR.race && SR.s === S;
+const srQuitText = () => SR.race.stake ? `You're racing ${SR.race.a.name}. Leave now and the ${fmt$(SR.race.stake)} is theirs.` : `You're racing ${SR.race.a.name}. Leave now and they win.`;   // (292)
 addTravelBlock(() => streetOn() ? 'Not in the middle of a street race.' : null);
 
 // ---- Drawing: the finish, the glow under their cars, the panel and the maps
