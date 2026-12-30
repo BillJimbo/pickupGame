@@ -15,6 +15,7 @@ for (const k in OFFROAD) MAP_NAMES[k] = OFFROAD[k].name;
 for (const k in RACEWAYS) MAP_NAMES[k] = RACEWAYS[k].name;
 const ttRunOn = () => TT_MODE === 'street' || TT_MODE === 'battle' || (TT_MODE === 'timed' && LOOP_MAPS.includes(TT_MAP));
 function ttRunEvent() {
+  if (DAILY) return dailyEvent();   // (the daily challenge: 372-daily.js)
   if (MP_RACE) return {id: 'mprace', mp: true, map: MP_RACE.map, laps: MP_RACE.laps, prize: 0, rain: MP_RACE.rain, tod: MP_RACE.tod, name: 'Online race', series: {name: 'Multiplayer', solo: true}};
   if (TT_MODE === 'battle' && !GHOST_RACE) return dbTestEvent();   // (403-drift-battles.js)
   if (TT_MODE === 'street' && !GHOST_RACE) return {id: 'ttstreet', ttStreet: true, map: TT_MAP, laps: TT_LAPS, prize: 0, rain: TT_RAIN ? 1 : 0, snow: TT_SNOW, tod: TT_TIME, name: 'Race',
@@ -55,6 +56,7 @@ function ghostGap() {
   return RX.t + (RX.pen || 0) - (a + f * (lo - a)) * g.dt;
 }
 function ghostBriefing(ev) {
+  if (ev.daily) return dailyBriefing(ev);
   const g = RX.ghost;
   return `<p>${mapLabel(ev)}, on your own against the clock. Standing start on green: moving off early costs 3 seconds.${ev.rain ? (isSnowEv(ev) ? ' <b>It is snowing.</b>' : ' <b>It is raining.</b>') : ''}</p>
     ${g ? `<p><b>The ghost:</b> ${g.driver ? g.driver + ', ' : ''}${fmtRun(g.time)} in the ${carLabel(g.car)} (${modsText(g.car, g.mods)}). It is the see-through car; the white ring on the map. Same car, same parts.</p>`
@@ -68,6 +70,7 @@ function finishTimedRun() {
   LAST_RUN = {format: 'pickup-trial-ghost', v: 1, date: new Date().toISOString().slice(0, 10), driver: (SETTINGS.driverName || '').slice(0, 24),
     car: TT_USED.id, mods: TT_USED.mods, paint: CFG.paint, map: ev.map, laps: ev.laps, rain: ev.rain || 0, snow: !!(ev.rain && ev.snow), tod: ev.tod || 'day', time: +RX.done.toFixed(3), lapTimes: laps.map(t => +t.toFixed(3)),
     jump: RX.jump, pen: +(RX.pen || 0).toFixed(2), dt: GHOST_DT, x: RX.rec.x, y: RX.rec.y, h: RX.rec.h, p: RX.rec.p, z: RX.rec.z, a: RX.rec.a, l: RX.rec.l.length ? RX.rec.l : undefined, t: RX.rec.t.length ? RX.rec.t : undefined, w: RX.rec.w.length ? RX.rec.w : undefined};
+  if (ev.daily) return dailyFinish(LAST_RUN);
   const gl = g ? g.lapTimes : null;
   const rows = laps.map((t, k) => `<tr><td>${OPEN_MAPS.includes(ev.map) ? 'Start to finish' : 'Lap ' + (k + 1)}</td><td style="text-align:right">${fmtRun(t)}</td>${gl ? `<td style="text-align:right;color:var(--dim)">${gl[k] !== undefined ? fmtRun(gl[k]) : ''}</td><td style="text-align:right;color:${gl[k] !== undefined && t <= gl[k] ? 'var(--ok)' : 'var(--bad)'}">${gl[k] !== undefined ? (t <= gl[k] ? '−' : '+') + Math.abs(t - gl[k]).toFixed(2) : ''}</td>` : ''}</tr>`).join('');
   const verdict = g ? (RX.done < g.time ? `<p style="color:var(--ok)"><b>You beat the ghost by ${(g.time - RX.done).toFixed(2)} s!</b></p>` : `<p style="color:var(--bad)"><b>The ghost wins by ${(RX.done - g.time).toFixed(2)} s.</b></p>`) : '';

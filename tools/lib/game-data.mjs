@@ -20,7 +20,7 @@ export function jsFiles() {
     .sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
 }
 
-function stubGlobals() {
+export function stubGlobals() {
   const stub = new Proxy(function () {}, {
     get: (t, k) => k === Symbol.toPrimitive ? () => '' : k === Symbol.iterator ? function* () {} : k === 'then' ? undefined : stub,
     apply: () => stub, construct: () => stub, set: () => true

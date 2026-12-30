@@ -1080,7 +1080,7 @@ function chooseCar(id) {
   setMusic(null);   // no music while driving: the engine is the soundtrack
   VIEW = SETTINGS.view; camS = null;   // every drive starts in the camera picked in Settings
   // A ghost race uses the ghost's own car and parts, exactly as it was recorded
-  const m = LESSON === null ? (CAREER_CAR ? (CAREER_CAR.parts || {}) : EVT === -1 && GHOST_RACE && GHOST && id === GHOST.car ? GHOST.mods : ttMods(id)) : null;
+  const m = LESSON === null ? (CAREER_CAR ? (CAREER_CAR.parts || {}) : EVT === -1 && DAILY ? DAILY.mods : EVT === -1 && GHOST_RACE && GHOST && id === GHOST.car ? GHOST.mods : ttMods(id)) : null;
   TT_USED = {id, mods: m ? JSON.parse(JSON.stringify(m)) : {}};
   applyCarDefaults(id, m && m.engine);
   if (LESSON === null) applyMods(id, m);
