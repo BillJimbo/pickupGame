@@ -125,7 +125,7 @@ function exportSave(btn) {
   const keys = {};
   for (const k of SAVE_KEYS) { const v = saveRead(k); if (v !== null) keys[k] = v; }
   if (!keys['pt-settings']) keys['pt-settings'] = JSON.stringify(SETTINGS);
-  offerFile(`pickup-trial-save-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({format: 'pickup-trial-save', v: 2, date: new Date().toISOString(), keys}), btn, 'Save exported');
+  offerFile(`@GAME_FILE@-save-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({format: 'pickup-trial-save', v: 2, date: new Date().toISOString(), keys}), btn, 'Save exported');
 }
 // Reading one back: it has to be ours, with only our keys, each a string that parses (the lesson count a number)
 let SET_IMPORT = null;   // a checked save waiting for the player to confirm
@@ -143,7 +143,7 @@ function saveCheck(from) {
 }
 function readSave(text) {
   const o = JSON.parse(text);
-  if (!o || o.format !== 'pickup-trial-save' || typeof o.keys !== 'object') throw new Error('That is not a Pickup Trial save file.');
+  if (!o || o.format !== 'pickup-trial-save' || typeof o.keys !== 'object') throw new Error('That is not a @GAME@ save file.');
   const keys = saveCheck(o.keys);
   if (!Object.keys(keys).length) throw new Error('This save file is empty.');
   let money = null; try { money = keys['pt-story3d'] ? JSON.parse(keys['pt-story3d']).money : null; } catch (e) {}
@@ -258,7 +258,7 @@ $('setBtn').addEventListener('click', openSettings);
 // tab, which starts the download (#download). Opened as a plain file there is nothing to offer, so it stays hidden
 function downloadGame(btn) {
   const url = URL.createObjectURL(new Blob([SOURCE_HTML], {type: 'text/html'}));
-  const a = document.createElement('a'); a.href = url; a.download = 'pickup-trial.html'; document.body.appendChild(a); a.click(); a.remove();
+  const a = document.createElement('a'); a.href = url; a.download = '@GAME_FILE@.html'; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
   if (btn) btn.textContent = 'Downloaded';
 }
@@ -270,7 +270,7 @@ if (SOURCE_HTML && /^https?:$/.test(location.protocol)) {
     if (!dl) return;
     b.style.display = '';
     b.addEventListener('click', async () => {
-      try { await dl.save({filename: 'pickup-trial.html', data: SOURCE_HTML}); b.textContent = 'Downloaded'; }
+      try { await dl.save({filename: '@GAME_FILE@.html', data: SOURCE_HTML}); b.textContent = 'Downloaded'; }
       catch (e) { b.textContent = e && e.code === 'declined' ? 'Download the game' : e && e.code === 'rate_limited' ? 'One moment, try again' : 'Download not available here'; }
     });
   }).catch(() => {});

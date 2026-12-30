@@ -1,15 +1,15 @@
 <!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Pickup Trial"><meta name="theme-color" content="#0f0d0a">
-<title>1990 Toyota Pickup Trial</title>
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="@GAME@"><meta name="theme-color" content="#0f0d0a">
+<title>@GAME@</title>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 /* @build:css */
 </style>
 
 <!-- Up while the page arrives and the game starts (removed by loadBooted, 015-loading.js) -->
-<div id="boot"><div class="ld-card"><div class="ld-brand">PICKUP TRIAL</div><div class="lbl">Loading</div><div class="ld-bar" aria-hidden="true"><i></i></div></div></div>
+<div id="boot"><div class="ld-card"><div class="ld-brand">@GAME_CAPS@</div><div class="lbl">Loading</div><div class="ld-bar" aria-hidden="true"><i></i></div></div></div>
 
 <canvas id="cv"></canvas>
 <!-- Shop icons: simple line drawings, colored by the text color around them -->
@@ -114,7 +114,7 @@
 
 <!-- The home menu (399-home-menu.js fills in your car, the pictures and the figures) -->
 <div id="title">
-  <h1 class="hm-brand">Pickup Trial</h1>
+  <h1 class="hm-brand">@GAME@</h1>
   <button type="button" id="modeStory" class="hm-t hm-story" data-pad-first>
     <canvas class="hm-art" id="hmLive" aria-hidden="true"></canvas>
     <span class="hm-tx"><b id="hmCar">1981 Honda ATC110</b><span id="hmLine">Save Uncle Bill's garage</span><span id="hmStat"></span><i id="hmGo">Start the story</i></span>
@@ -162,7 +162,7 @@
 <div id="online" hidden><div class="set-card on-card" role="dialog" aria-modal="true" aria-labelledby="onH"><div class="lbl">Online profile</div><h1 id="onH"></h1><div id="onBody"></div></div></div>
 <div id="settings" hidden>
   <div class="set-card">
-    <div class="lbl">Pickup Trial</div>
+    <div class="lbl">@GAME@</div>
     <h1>Settings</h1>
     <div class="cr-nav" id="setNav"></div>
     <div id="setRows"></div>
@@ -284,7 +284,7 @@
 <div id="replayUi" hidden></div>
 <input type="file" id="studioFile" accept=".json,application/json" hidden>
 <div id="overlay" class="panel" hidden>
-  <div class="lbl">Pickup trial</div>
+  <div class="lbl">@GAME@</div>
   <h2 id="ovT"></h2>
   <div id="ovB"></div>
   <button id="ovBtn">Begin</button>

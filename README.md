@@ -1,4 +1,4 @@
-# Pickup Trial
+# Money Shift
 
 A manual-transmission driving sim in a single HTML file: a career with a used-car market, Bill's Shop, pizza deliveries and race series, an open world, plus a Test Track with 129 vehicles. Keyboard controls, desktop browsers.
 

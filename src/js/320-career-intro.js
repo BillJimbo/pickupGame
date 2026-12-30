@@ -666,10 +666,13 @@ function crBill() {
       : have ? `<button class="cr-btn ghost" data-act="part" data-key="${CR_PART_CAT}:${o.key}">${o.n === 0 ? 'Refit stock' : 'Fit (owned)'}</button>`
       : `<button class="cr-btn" data-act="part" data-key="${CR_PART_CAT}:${o.key}"${CAREER.money >= o.price ? '' : ' disabled'}>${fmt$(o.price)}</button>`;
     const label = o.label || (o.n === 0 ? 'STOCK' : CR_PART_CAT === 'fi' ? 'OPTION ' + o.n : 'STAGE ' + o.n);
+    // How much is left of each set of tires you own (none on a stock card that reads Fitted while the other kind is on)
+    const tires = CR_PART_CAT === 'tyres' || CR_PART_CAT === 'dirt', setKey = tires ? tireSetKey({[CR_PART_CAT]: o.n}) : '';
+    const wear = tires && have && !(o.fitted && setKey !== tireSetKey(p)) ? `<span class="sub">${Math.round(setTread(car, setKey))}% left</span>` : '';
     return `<div class="bs-tier t${o.n}${o.fitted ? ' fit' : ''}"${blocked ? ' style="opacity:0.45"' : ''}>
       <div class="cr-row"><span class="lv">${label}</span>${o.n && CR_PART_CAT !== 'engine' ? pips(o.n, CR_PART_CAT === 'fi' ? fiOpts.length - 1 : 3) : ''}</div>
       ${ic(o.icon, 'big')}<b>${o.name}</b><span class="stat">${o.stat}</span><span class="sub">${kt(o.note)}</span>
-      <div class="cr-row" style="margin-top:auto">${action}</div></div>`;
+      <div class="cr-row" style="margin-top:auto">${action}${wear}</div></div>`;
   }).join('');
   const gears = CR_PART_CAT === 'transmission' && tierOf(p.transmission) ? gearPanel(r.body, p, 'data-act="gearreset"') : '';
   const head = `<p class="cr-bill">${SM3.on ? s3BenchLine(car) : line}</p>
@@ -774,6 +777,7 @@ function crApplyJob(c, act, ds, free = false) {
       const [cat, raw] = b.dataset.key.split(':'), val = cat === 'fi' || cat === 'engine' || cat === 'box' ? raw : Number(raw);
       c.parts = c.parts || {};
       const owned = ownedOf(c, cat), stock = val === 'none' || val === 0 || val === r.body || (cat === 'box' && val === factoryBox(r.body));
+      const wasOn = tireSetKey(c.parts), bought = !stock && !owned.includes(val);
       if (!stock && clashBlocked(cat, c.parts)) return false;   // sport tires and dirt tires: one set at a time
       if (!stock && !owned.includes(val)) {
         const price = cat === 'engine' ? swapPrice(r.body, val).total : cat === 'box' ? boxPrice(r.body, val) * tm : (cat === 'fi' ? fiPricesFor(r.body, c.parts.engine)[val] : partTiersFor(cat, r.body, c.parts.engine).tiers[val].price) * tm;
@@ -788,7 +792,11 @@ function crApplyJob(c, act, ds, free = false) {
         if (fiKindFor(r.body, c.parts.engine) !== before) c.parts.fi = 'none';
       } else if (cat === 'box') { if (val === factoryBox(r.body)) delete c.parts.box; else c.parts.box = val; }
       else c.parts[cat] = val;
-      if (cat === 'tyres' || cat === 'dirt') c.tread = 100;   // a different set of tires goes on new
+      const nowOn = tireSetKey(c.parts);
+      if (nowOn !== wasOn) {   // a different set of tires: it goes on as worn as it came off (new only if just bought)
+        const kept = c.treads || (c.treads = {});
+        kept[wasOn] = treadOf(c); c.tread = bought ? 100 : kept[nowOn] ?? 100; delete kept[nowOn];
+      }
     }
     return true;
 }

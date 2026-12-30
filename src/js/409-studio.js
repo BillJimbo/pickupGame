@@ -41,7 +41,7 @@ $('studio').addEventListener('click', e => {
   if (t.id === 'stBack') return studioClose();
   if (t.id === 'stHear') return musicHear();
   if (t.id === 'stLoad') return $('studioFile').click();
-  if (t.id === 'stSaveVid' && STUDIO_VIDEO) return offerBlob(`pickup-trial-replay-${new Date().toISOString().slice(0, 10)}.${STUDIO_VIDEO.ext}`, STUDIO_VIDEO.blob, t, 'Video saved');
+  if (t.id === 'stSaveVid' && STUDIO_VIDEO) return offerBlob(`@GAME_FILE@-replay-${new Date().toISOString().slice(0, 10)}.${STUDIO_VIDEO.ext}`, STUDIO_VIDEO.blob, t, 'Video saved');
   if (t.id === 'stWatch' && STUDIO_G) return studioReplay(false);
   if (t.id === 'stRec' && STUDIO_G) return studioReplay(true);
   const b = t.closest('button'); if (!b) return;

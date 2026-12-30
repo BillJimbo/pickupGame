@@ -458,8 +458,8 @@ function onRender() {
     b = `${note}<p>Your name and saves are deleted from the database. To remove the account number too, Google has to see that it is you.</p><div class="on-acts">${onAct('finish', 'Continue with Google')}${onAct('close', 'Not now')}</div>`;
   } else if (ON.me.uid) {
     h = ON.me.name || 'Online profile';
-    const busy = ON.state === 'busy' ? ' disabled' : '', choose = ON.state === 'ask' || ON.state === 'wait';
-    b = `${note}<p role="status" class="on-stat">${onEsc(onStatus())}</p><div class="on-acts">${choose ? onAct('choose', ON.state === 'ask' ? 'Choose a save' : 'Load it now') : onAct('now', ON.state === 'old' ? 'Reload' : 'Save online now').replace('<button', '<button' + busy)}${onAct('rename', 'Change name')}${onAct('out', 'Sign out')}</div>
+    const choose = ON.state === 'ask' || ON.state === 'wait';
+    b = `${note}<p role="status" class="on-stat">${onEsc(onStatus())}</p><div class="on-acts">${choose ? onAct('choose', ON.state === 'ask' ? 'Choose a save' : 'Load it now') : onAct('now', ON.state === 'old' ? 'Reload' : 'Save online now')}${onAct('rename', 'Change name')}${onAct('out', 'Sign out')}</div>
       <p class="set-note">${ON_STORED} Graphics, sound, touch and pedal settings stay on each device, and so do photos and replays.</p><div class="on-acts">${onAct('askdelete', 'Delete my online profile…')}${onAct('close', 'Close')}</div>`;
   } else {
     const busy = ON.state === 'busy';

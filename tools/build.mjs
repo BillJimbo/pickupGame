@@ -21,10 +21,14 @@ const list = (dir, ext) => readdirSync(join(root, 'src', dir), { recursive: true
   .filter(f => f.endsWith(ext)).sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
 // (line endings made LF: a Windows checkout with core.autocrlf gives CRLF files, and the markers below end in '\n')
 const lf = s => s.replace(/\r\n/g, '\n');
-const read = (dir, f) => lf(readFileSync(join(root, 'src', dir, f), 'utf8'));
+// The game's name, in this one place: the sources write @GAME@, @GAME_CAPS@ and (in the names of saved files) @GAME_FILE@.
+// The 'pickup-trial' and 'pt-' names of saves, ghosts, replays and online rooms are not the name: never change those.
+const GAME = 'Money Shift';
+const named = s => s.replaceAll('@GAME@', GAME).replaceAll('@GAME_CAPS@', GAME.toUpperCase()).replaceAll('@GAME_FILE@', GAME.toLowerCase().replace(/\W+/g, '-'));
+const read = (dir, f) => named(lf(readFileSync(join(root, 'src', dir, f), 'utf8')));
 const jsFiles = list('js', '.js'), jsTexts = jsFiles.map(f => read('js', f));
 const js = jsTexts.join(''), css = list('css', '.css').map(f => read('css', f)).join('');
-let html = lf(readFileSync(join(root, 'src', 'index.html'), 'utf8'));
+let html = named(lf(readFileSync(join(root, 'src', 'index.html'), 'utf8')));
 for (const [mark, text] of [['/* @build:css */\n', css], ['/* @build:js */\n', js]]) {
   const i = html.indexOf(mark);
   if (i < 0) throw new Error('src/index.html is missing ' + mark.trim());

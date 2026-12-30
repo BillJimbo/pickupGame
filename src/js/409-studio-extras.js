@@ -63,7 +63,7 @@ async function galleryGiveRoom() {
   const d = await galOpen(), tx = d.transaction('misc', 'readwrite'); tx.objectStore('misc').delete('reserve'); await galDone(tx);
 }
 const galDay = (t, n) => new Date(t - new Date(t).getTimezoneOffset() * 6e4).toISOString().slice(0, n).replace(/[:T]/g, '-');   // (the player's own time)
-const galName = p => `pickup-trial-${p.car}-${galDay(p.t, 19)}-${p.id}.jpg`;
+const galName = p => `@GAME_FILE@-${p.car}-${galDay(p.t, 19)}-${p.id}.jpg`;
 // All of them as one ZIP file (stored as they are: JPEGs do not get smaller)
 let CRC_T = null;
 function crc32(a) {
@@ -151,7 +151,7 @@ $('studio').addEventListener('click', async e => {
       b.disabled = true; b.textContent = 'Packing...';
       const files = [];
       for (const p of GAL.list) { try { files.push({name: galName(p), data: new Uint8Array(await (await galGet(p)).arrayBuffer()), t: p.t}); } catch (err) {} }
-      await offerBlob(`pickup-trial-photos-${galDay(Date.now(), 10)}.zip`, zipStore(files), b, `${files.length} exported`); b.disabled = false; return;
+      await offerBlob(`@GAME_FILE@-photos-${galDay(Date.now(), 10)}.zip`, zipStore(files), b, `${files.length} exported`); b.disabled = false; return;
     }
     if (k === 'del') { GAL.ask = null; await galDelete([GAL.list[GAL.at].id]); GAL.at = Math.min(GAL.at, GAL.list.length - 1); if (!GAL.list.length) GAL.page = 'grid'; return void again(); }
     if (k === 'delall') { GAL.ask = null; await galDelete(GAL.list.map(p => p.id)); GAL.note = 'All photos deleted.'; return galleryDraw(); }

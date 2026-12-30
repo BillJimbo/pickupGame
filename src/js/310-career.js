@@ -310,6 +310,10 @@ const repairCost = (car, kind) => {
 // whatever is fitted, road or dirt tires, by compound and the car's tier
 const tankLeft = car => car.fuel === undefined ? tankFor(rosterOf(car).body) : car.fuel;
 const treadOf = car => car.tread === undefined ? 100 : car.tread;
+// One set of tires is on the car at a time: 'tyres:2', 'dirt:1', or 'stock' (tier 0 of both kinds). car.tread is the wear
+// of the set that is on; sets taken off keep theirs in car.treads until they go back on. A set with nothing kept is new.
+const tireSetKey = p => { const d = tierOf((p || {}).dirt), t = tierOf((p || {}).tyres); return d ? 'dirt:' + d : t ? 'tyres:' + t : 'stock'; };
+const setTread = (car, key) => key === tireSetKey(car.parts) ? treadOf(car) : (car.treads || {})[key] ?? 100;
 function tireSetPrice(car) {
   const p = car.parts || {}, d = tierOf(p.dirt), t = tierOf(p.tyres);
   return (d ? [180, 400, 650, 700][d] : [180, 360, 600, 900][t]) * tierMul(rosterOf(car).tier);
