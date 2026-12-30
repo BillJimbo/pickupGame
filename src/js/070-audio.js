@@ -764,7 +764,7 @@ const ESL_DEF = { idle: 800, redline: 6500, limit: 'cut', revUp: 5000, revDown: 
   turbo: 0, bov: 'bov', bovVol: 0.8, intakeLen: 0.35, mixEx: 1, mixIn: 0.6, mixMech: 0.6, tick: 0.3, master: 0.8,
   stType: 'reduction', crankRpm: 220, comp: 1, ringTeeth: 130, catchN: 4, flare: 1.35, battery: 1, cold: 0, stVol: 1 };
 
-/* Presets: the kinds of engines in Pickup Trial, and a few classics to compare */
+/* Presets: the kinds of engines in the game, and a few classics to compare */
 const ESL_PRESETS = {
   '22r':     { name: 'Toyota 22R 2.4 four (the pickup)', stType: 'reduction', crankRpm: 200, comp: 1.0, ringTeeth: 110, catchN: 5, flare: 1.3, layout: 'i4_41', idle: 800, redline: 5500, limit: 'float', revUp: 3200, revDown: 2400, runner: 0.3, spread: 0.05, collector: 0.6, mid: 1.4, muffler: 0.7, chamber: 0.55, tail: 1.8, jitter: 0.15, pulse: 100, mixMech: 0.7, tick: 0.5, bright: 0.8 },
   // the 1991 Celica ST's 1.6 twin-cam 16-valve: a smooth, eager economy four, 103 hp at 6,000, a cast 4-2-1 manifold,

@@ -1,8 +1,8 @@
 <!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Pickup Trial"><meta name="theme-color" content="#0f0d0a">
-<title>1990 Toyota Pickup Trial</title>
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Money Shift"><meta name="theme-color" content="#0f0d0a">
+<title>Money Shift</title>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 /* The car map (398-car-map.js): the world, a nation and its makes, and the trail over the car list */
@@ -1034,7 +1034,7 @@ body.touch #studioUi .ph-sw button{width:34px;height:34px}
 </style>
 
 <!-- Up while the page arrives and the game starts (removed by loadBooted, 015-loading.js) -->
-<div id="boot"><div class="ld-card"><div class="ld-brand">PICKUP TRIAL</div><div class="lbl">Loading</div><div class="ld-bar" aria-hidden="true"><i></i></div></div></div>
+<div id="boot"><div class="ld-card"><div class="ld-brand">MONEY SHIFT</div><div class="lbl">Loading</div><div class="ld-bar" aria-hidden="true"><i></i></div></div></div>
 
 <canvas id="cv"></canvas>
 <!-- Shop icons: simple line drawings, colored by the text color around them -->
@@ -1139,7 +1139,7 @@ body.touch #studioUi .ph-sw button{width:34px;height:34px}
 
 <!-- The home menu (399-home-menu.js fills in your car, the pictures and the figures) -->
 <div id="title">
-  <h1 class="hm-brand">Pickup Trial</h1>
+  <h1 class="hm-brand">Money Shift</h1>
   <button type="button" id="modeStory" class="hm-t hm-story" data-pad-first>
     <canvas class="hm-art" id="hmLive" aria-hidden="true"></canvas>
     <span class="hm-tx"><b id="hmCar">1981 Honda ATC110</b><span id="hmLine">Save Uncle Bill's garage</span><span id="hmStat"></span><i id="hmGo">Start the story</i></span>
@@ -1186,7 +1186,7 @@ body.touch #studioUi .ph-sw button{width:34px;height:34px}
 <div id="gwHelp" hidden><b>WASD</b> walk · <b>Shift</b> run · <b>click</b>, then the mouse or arrows to look · <b>E</b> drive · <b>C</b> make current · <b>Esc</b> leave</div>
 <div id="settings" hidden>
   <div class="set-card">
-    <div class="lbl">Pickup Trial</div>
+    <div class="lbl">Money Shift</div>
     <h1>Settings</h1>
     <div class="cr-nav" id="setNav"></div>
     <div id="setRows"></div>
@@ -1308,7 +1308,7 @@ body.touch #studioUi .ph-sw button{width:34px;height:34px}
 <div id="replayUi" hidden></div>
 <input type="file" id="studioFile" accept=".json,application/json" hidden>
 <div id="overlay" class="panel" hidden>
-  <div class="lbl">Pickup trial</div>
+  <div class="lbl">Money Shift</div>
   <h2 id="ovT"></h2>
   <div id="ovB"></div>
   <button id="ovBtn">Begin</button>
@@ -1528,7 +1528,7 @@ const LOAD_TIPS = [
 function loadEl() {
   if (LOAD.el) return LOAD.el;
   const el = document.createElement('div'); el.id = 'loading'; el.hidden = true; el.setAttribute('role', 'status');
-  el.innerHTML = '<div class="ld-card"><div class="ld-brand">PICKUP TRIAL</div><div class="lbl">Loading</div><h2></h2><p class="ld-sub"></p>' +
+  el.innerHTML = '<div class="ld-card"><div class="ld-brand">MONEY SHIFT</div><div class="lbl">Loading</div><h2></h2><p class="ld-sub"></p>' +
     '<div class="ld-car"></div><div class="ld-bar" aria-hidden="true"><i></i></div><p class="ld-tip"><b>Tip</b> <span></span></p></div>';
   document.body.appendChild(el);
   return LOAD.el = el;
@@ -24361,7 +24361,7 @@ const ESL_DEF = { idle: 800, redline: 6500, limit: 'cut', revUp: 5000, revDown: 
   turbo: 0, bov: 'bov', bovVol: 0.8, intakeLen: 0.35, mixEx: 1, mixIn: 0.6, mixMech: 0.6, tick: 0.3, master: 0.8,
   stType: 'reduction', crankRpm: 220, comp: 1, ringTeeth: 130, catchN: 4, flare: 1.35, battery: 1, cold: 0, stVol: 1 };
 
-/* Presets: the kinds of engines in Pickup Trial, and a few classics to compare */
+/* Presets: the kinds of engines in the game, and a few classics to compare */
 const ESL_PRESETS = {
   '22r':     { name: 'Toyota 22R 2.4 four (the pickup)', stType: 'reduction', crankRpm: 200, comp: 1.0, ringTeeth: 110, catchN: 5, flare: 1.3, layout: 'i4_41', idle: 800, redline: 5500, limit: 'float', revUp: 3200, revDown: 2400, runner: 0.3, spread: 0.05, collector: 0.6, mid: 1.4, muffler: 0.7, chamber: 0.55, tail: 1.8, jitter: 0.15, pulse: 100, mixMech: 0.7, tick: 0.5, bright: 0.8 },
   // the 1991 Celica ST's 1.6 twin-cam 16-valve: a smooth, eager economy four, 103 hp at 6,000, a cast 4-2-1 manifold,
@@ -40500,13 +40500,13 @@ function exportSave(btn) {
   const keys = {};
   for (const k of SAVE_KEYS) { const v = saveRead(k); if (v !== null) keys[k] = v; }
   if (!keys['pt-settings']) keys['pt-settings'] = JSON.stringify(SETTINGS);
-  offerFile(`pickup-trial-save-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({format: 'pickup-trial-save', v: 2, date: new Date().toISOString(), keys}), btn, 'Save exported');
+  offerFile(`money-shift-save-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({format: 'pickup-trial-save', v: 2, date: new Date().toISOString(), keys}), btn, 'Save exported');
 }
 // Reading one back: it has to be ours, with only our keys, each a string that parses (the lesson count a number)
 let SET_IMPORT = null;   // a checked save waiting for the player to confirm
 function readSave(text) {
   const o = JSON.parse(text);
-  if (!o || o.format !== 'pickup-trial-save' || typeof o.keys !== 'object') throw new Error('That is not a Pickup Trial save file.');
+  if (!o || o.format !== 'pickup-trial-save' || typeof o.keys !== 'object') throw new Error('That is not a Money Shift save file.');
   const keys = {};
   for (const k of SAVE_KEYS) if (k in o.keys) {
     const v = o.keys[k];
@@ -40628,7 +40628,7 @@ $('setBtn').addEventListener('click', openSettings);
 // tab, which starts the download (#download). Opened as a plain file there is nothing to offer, so it stays hidden
 function downloadGame(btn) {
   const url = URL.createObjectURL(new Blob([SOURCE_HTML], {type: 'text/html'}));
-  const a = document.createElement('a'); a.href = url; a.download = 'pickup-trial.html'; document.body.appendChild(a); a.click(); a.remove();
+  const a = document.createElement('a'); a.href = url; a.download = 'money-shift.html'; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
   if (btn) btn.textContent = 'Downloaded';
 }
@@ -40640,7 +40640,7 @@ if (SOURCE_HTML && /^https?:$/.test(location.protocol)) {
     if (!dl) return;
     b.style.display = '';
     b.addEventListener('click', async () => {
-      try { await dl.save({filename: 'pickup-trial.html', data: SOURCE_HTML}); b.textContent = 'Downloaded'; }
+      try { await dl.save({filename: 'money-shift.html', data: SOURCE_HTML}); b.textContent = 'Downloaded'; }
       catch (e) { b.textContent = e && e.code === 'declined' ? 'Download the game' : e && e.code === 'rate_limited' ? 'One moment, try again' : 'Download not available here'; }
     });
   }).catch(() => {});
@@ -48843,7 +48843,7 @@ async function saveGhost(run, btn) {
 // The mods are copied field by field, keeping only plain values, so a file can never carry anything else.
 function readGhost(text) {
   const o = JSON.parse(text), num = a => Array.isArray(a) && a.length > 1 && a.length < 200000 && a.every(v => typeof v === 'number' && isFinite(v));
-  if (!o || o.format !== 'pickup-trial-ghost') throw new Error('That is not a Pickup Trial ghost file.');
+  if (!o || o.format !== 'pickup-trial-ghost') throw new Error('That is not a Money Shift ghost file.');
   if (!CARS[o.car] || !LOOP_MAPS.includes(o.map)) throw new Error('This ghost is for a car or map this version of the game does not have.');
   if (!(o.laps >= 1 && o.laps <= 20) || !(o.time > 0) || !num(o.x) || !num(o.y) || !num(o.h) || !num(o.p) || o.x.length !== o.y.length) throw new Error('This ghost file is damaged.');
   const mods = {};
@@ -61082,7 +61082,7 @@ async function galleryGiveRoom() {
   const d = await galOpen(), tx = d.transaction('misc', 'readwrite'); tx.objectStore('misc').delete('reserve'); await galDone(tx);
 }
 const galDay = (t, n) => new Date(t - new Date(t).getTimezoneOffset() * 6e4).toISOString().slice(0, n).replace(/[:T]/g, '-');   // (the player's own time)
-const galName = p => `pickup-trial-${p.car}-${galDay(p.t, 19)}-${p.id}.jpg`;
+const galName = p => `money-shift-${p.car}-${galDay(p.t, 19)}-${p.id}.jpg`;
 // All of them as one ZIP file (stored as they are: JPEGs do not get smaller)
 let CRC_T = null;
 function crc32(a) {
@@ -61170,7 +61170,7 @@ $('studio').addEventListener('click', async e => {
       b.disabled = true; b.textContent = 'Packing...';
       const files = [];
       for (const p of GAL.list) { try { files.push({name: galName(p), data: new Uint8Array(await (await galGet(p)).arrayBuffer()), t: p.t}); } catch (err) {} }
-      await offerBlob(`pickup-trial-photos-${galDay(Date.now(), 10)}.zip`, zipStore(files), b, `${files.length} exported`); b.disabled = false; return;
+      await offerBlob(`money-shift-photos-${galDay(Date.now(), 10)}.zip`, zipStore(files), b, `${files.length} exported`); b.disabled = false; return;
     }
     if (k === 'del') { GAL.ask = null; await galDelete([GAL.list[GAL.at].id]); GAL.at = Math.min(GAL.at, GAL.list.length - 1); if (!GAL.list.length) GAL.page = 'grid'; return void again(); }
     if (k === 'delall') { GAL.ask = null; await galDelete(GAL.list.map(p => p.id)); GAL.note = 'All photos deleted.'; return galleryDraw(); }
@@ -61768,7 +61768,7 @@ $('studio').addEventListener('click', e => {
   if (t.id === 'stBack') return studioClose();
   if (t.id === 'stHear') return musicHear();
   if (t.id === 'stLoad') return $('studioFile').click();
-  if (t.id === 'stSaveVid' && STUDIO_VIDEO) return offerBlob(`pickup-trial-replay-${new Date().toISOString().slice(0, 10)}.${STUDIO_VIDEO.ext}`, STUDIO_VIDEO.blob, t, 'Video saved');
+  if (t.id === 'stSaveVid' && STUDIO_VIDEO) return offerBlob(`money-shift-replay-${new Date().toISOString().slice(0, 10)}.${STUDIO_VIDEO.ext}`, STUDIO_VIDEO.blob, t, 'Video saved');
   if (t.id === 'stWatch' && STUDIO_G) return studioReplay(false);
   if (t.id === 'stRec' && STUDIO_G) return studioReplay(true);
   const b = t.closest('button'); if (!b) return;
@@ -63636,7 +63636,7 @@ const STORY_SCENES = {
     const K = sceneKit(g, W, H), {u, cx, R} = K;
     R(0, 0, W, H, '#0c0b0a');
     for (let i = 0; i < 90; i++) { const x = (i * 211.7) % W, y = (i * 97.3) % (H * 0.7), a = 0.3 + 0.5 * Math.abs(Math.sin(t * 0.8 + i)); R(x, y, 2 * u, 2 * u, `rgba(255,250,230,${a})`); }
-    K.text('PICKUP TRIAL', cx, H * 0.34, 92, '#e8c84a');
+    K.text('MONEY SHIFT', cx, H * 0.34, 92, '#e8c84a');
     K.text('Champion', cx, H * 0.34 + 80 * u, 30, '#f2eee4', '"IBM Plex Mono", monospace', 500);
   }
 };

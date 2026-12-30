@@ -321,7 +321,7 @@ const STORY_SCENES = {
     const K = sceneKit(g, W, H), {u, cx, R} = K;
     R(0, 0, W, H, '#0c0b0a');
     for (let i = 0; i < 90; i++) { const x = (i * 211.7) % W, y = (i * 97.3) % (H * 0.7), a = 0.3 + 0.5 * Math.abs(Math.sin(t * 0.8 + i)); R(x, y, 2 * u, 2 * u, `rgba(255,250,230,${a})`); }
-    K.text('PICKUP TRIAL', cx, H * 0.34, 92, '#e8c84a');
+    K.text('@GAME_CAPS@', cx, H * 0.34, 92, '#e8c84a');
     K.text('Champion', cx, H * 0.34 + 80 * u, 30, '#f2eee4', '"IBM Plex Mono", monospace', 500);
   }
 };

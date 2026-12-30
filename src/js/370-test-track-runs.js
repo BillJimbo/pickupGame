@@ -104,7 +104,7 @@ async function saveGhost(run, btn) {
 // The mods are copied field by field, keeping only plain values, so a file can never carry anything else.
 function readGhost(text) {
   const o = JSON.parse(text), num = a => Array.isArray(a) && a.length > 1 && a.length < 200000 && a.every(v => typeof v === 'number' && isFinite(v));
-  if (!o || o.format !== 'pickup-trial-ghost') throw new Error('That is not a Pickup Trial ghost file.');
+  if (!o || o.format !== 'pickup-trial-ghost') throw new Error('That is not a @GAME@ ghost file.');
   if (!CARS[o.car] || !LOOP_MAPS.includes(o.map)) throw new Error('This ghost is for a car or map this version of the game does not have.');
   if (!(o.laps >= 1 && o.laps <= 20) || !(o.time > 0) || !num(o.x) || !num(o.y) || !num(o.h) || !num(o.p) || o.x.length !== o.y.length) throw new Error('This ghost file is damaged.');
   const mods = {};

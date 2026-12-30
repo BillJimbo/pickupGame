@@ -33,7 +33,7 @@ const LOAD_TIPS = [
 function loadEl() {
   if (LOAD.el) return LOAD.el;
   const el = document.createElement('div'); el.id = 'loading'; el.hidden = true; el.setAttribute('role', 'status');
-  el.innerHTML = '<div class="ld-card"><div class="ld-brand">PICKUP TRIAL</div><div class="lbl">Loading</div><h2></h2><p class="ld-sub"></p>' +
+  el.innerHTML = '<div class="ld-card"><div class="ld-brand">@GAME_CAPS@</div><div class="lbl">Loading</div><h2></h2><p class="ld-sub"></p>' +
     '<div class="ld-car"></div><div class="ld-bar" aria-hidden="true"><i></i></div><p class="ld-tip"><b>Tip</b> <span></span></p></div>';
   document.body.appendChild(el);
   return LOAD.el = el;
