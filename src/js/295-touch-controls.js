@@ -139,7 +139,7 @@ function tcFrame() {
   show('tcSteer', slide); show('tcLR', !slide);
   show('tcStart', !S.engineOn && S.cranking <= 0 && !S.dead);
   show('tcEnter', SM3.on && EVT === null && !!CAREER_CAR && stopped);
-  if (SM3.on) say('tcEnter', s3AtVenue() ? 'RACES' : s3AtGinos() ? 'ORDERS' : s3ZoneHere() ? 'GO IN' : 'GET OUT');
+  if (SM3.on) say('tcEnter', hlDrive() ? 'TRAILER' : s3AtVenue() ? 'RACES' : s3AtGinos() ? 'ORDERS' : s3ZoneHere() ? 'GO IN' : 'GET OUT');
   const x = CFG.nosHp ? ['NITROUS', S.nosLeft] : CFG.thrusters ? ['THRUST', S.airTank] : CFG.rearAssist ? ['ASSIST', S.soc] : null;
   show('tcX', !!x);
   if (x) { say('tcX', x[0]); $('tcX').style.setProperty('--fill', Math.round(clamp(x[1], 0, 1) * 100) + '%'); }

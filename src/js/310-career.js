@@ -283,12 +283,13 @@ function makeMarket(day) {
       paint: rnd() < 0.35 ? pick(PAINTS.filter(q => q[1] && q[1] !== r.paint))[1] : null,
       tread: Math.round(15 + rnd() * 80), fuelPct: Math.round(4 + rnd() * 46)});   // whatever the seller left in it   // about a third were resprayed or ordered in another color
   }
+  if (SM3.on) list.push(...dcListings(day));   // (the story: two that don't run, 409-nonrunners.js)
   return list;
 }
 // What a car is worth: its base price scaled by condition, plus about half what its parts cost
 function carValue(car) {
   const r = rosterOf(car), cond = (car.engine + car.body + (100 - car.rust)) / 300;
-  return r.price * (0.35 + 0.75 * cond) + (car.partsSpent || 0) * 0.5;
+  return r.price * (0.35 + 0.75 * cond) * (car.nr ? 0.32 : 1) + (car.partsSpent || 0) * 0.5;   // (nr: it doesn't run)
 }
 // Parts and labor at Bill's, priced by tier
 const PART_PRICES = {fi: {turbo: 2500, twin: 4200, sc: 3200, twincharge: 6000}, fiDiesel: {turbo: 3000, twin: 5500, twincharge: 6500},

@@ -24,7 +24,7 @@ const S3_RIDE = 15;   // a cab between your garages
 const s3HasGar = id => id === 'storage' || !!((CAREER.garages || {})[id]);
 const s3HomeId = () => CAREER.home && s3HasGar(CAREER.home) ? CAREER.home : 'storage';
 const s3GarIn = () => SM3.gar || s3HomeId();   // the garage you are in (or home, out of one)
-const s3CarAt = c => c.at && s3HasGar(c.at) ? c.at : s3HomeId();   // (a car just given to you has no place yet: it goes home)
+const s3CarAt = c => c.at === 'tow' ? 'tow' : c.at && s3HasGar(c.at) ? c.at : s3HomeId();   // (a car just given to you has no place yet: it goes home)
 const s3CarsAt = id => CAREER.cars.filter(c => s3CarAt(c) === id);
 const s3GarFree = (id, bike) => S3_GARAGES[id][bike ? 'bikes' : 'cars'] - s3CarsAt(id).filter(c => s3IsBike(c) === !!bike).length;
 // "your unit" in the story's messages, as the place that is home now
@@ -109,12 +109,14 @@ function s3GarGo(P, foot) {
   const id = s3GarOf(P), car = CAREER_CAR;
   if (P.id === 'office' || !s3HasGar(id)) return s3GarBoard(P);
   const Z = s3Zone(P), [zx, zy] = s3World(P, (Z.u0 + Z.u1) / 2, (Z.v0 + Z.v1) / 2);
-  const here = !foot || Math.hypot(S.x - zx, S.y - zy) < 45, fits = here && (s3CarAt(car) === id || s3GarFree(id, s3IsBike(car)) > 0);
-  const pose = {x: S.x, y: S.y, h: S.h};
-  careerSave(); if (foot) wkStop();
-  if (fits) { car.at = id; careerSave(); return s3EnterUnit(foot ? 'You walk in. The car is in its space.' : `You park it in ${s3GarPark(id)}.`, id); }
+  const here = !foot || Math.hypot(S.x - zx, S.y - zy) < 45;
+  let fits = here && (s3CarAt(car) === id || s3GarFree(id, s3IsBike(car)) > 0);
+  const pose = {x: S.x, y: S.y, h: S.h}, off = foot ? '' : hlUnload(id);   // (a car on the trailer goes in first: 409-trailer.js)
+  if (off && !foot) fits = s3CarAt(car) === id || s3GarFree(id, s3IsBike(car)) > 0;
+  hlKeep(); careerSave(); if (foot) wkStop();
+  if (fits) { car.at = id; careerSave(); return s3EnterUnit(foot ? 'You walk in. The car is in its space.' : `${off ? off + ' ' : ''}You park ${off ? `the ${rosterOf(car).name}` : 'it'} in ${s3GarPark(id)}.`, id); }
   SM3.out = {car, at: P.id}; SM3.foot = foot ? pose : null;
-  s3EnterUnit(here ? `No space in here: the ${rosterOf(car).name} waits outside.` : '', id, true);
+  s3EnterUnit(here ? `${off ? off + ' The' : 'No space in here: the'} ${rosterOf(car).name} waits outside.` : '', id, true);
 }
 // Which garage s3EnterUnit opens: the one asked for, the one you are in, or home. A car towed home stays there if there is
 // a space, or goes back to the garage it came from (and you with it).
@@ -133,6 +135,7 @@ const s3GarSpec = id => id === 'storage' || !S3_GAR_SPECS[id] ? S3_UNIT_SPEC : S
 const s3GarAgain = () => gwEnter(s3GarSpec(s3GarIn()));   // the room you are in, rebuilt
 // Driving a car out. With another waiting outside the two change places, if each fits where the other was
 function s3GarOut(car) {
+  if (s3Dead(car)) return;   // (409-nonrunners.js)
   const here = s3GarIn(), o = SM3.out && SM3.out.car;
   if (o && o !== car && CAREER.cars.includes(o)) {
     const back = s3CarAt(o), same = s3IsBike(o) === s3IsBike(car);

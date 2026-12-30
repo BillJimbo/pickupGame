@@ -20,7 +20,7 @@ const DYNO_UI = {tab: 'dyno', ax: 'time'};   // the tab last picked and the run 
 const DYNO_TABS = [['dyno', 'Dyno'], ['aero', 'Aero'], ['gears', 'Gearing'], ['adv', 'Advanced']];
 const DYC = {pw: '#f0a93a', tq: '#6cc0d8', ex: '#e2552f', lim: '#e2552f', front: '#6cc0d8', rear: '#f0a93a', drag: '#e2552f', share: '#95c46e',
   grip: '#95c46e', ink: '#eae2cf', dim: '#8c8170', grid: 'rgba(234,226,207,.07)', axis: 'rgba(234,226,207,.25)', bg: 'rgba(15,13,10,.92)'};
-const dynoCanShow = id => !!CARS[id] && !CARS[id].horse && id !== 'trailer53';
+const dynoCanShow = id => !!CARS[id] && !CARS[id].horse && id !== 'trailer53' && id !== 'hauler18';
 
 // Crank torque (Nm) at rpm, flat out and warm, for the build in CFG: the curve (torqueCurve), the cams (camMul, VTEC on
 // its big cam above the switch point as it is under load), boost where it settles at full throttle (a turbo's share of

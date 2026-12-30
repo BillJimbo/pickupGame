@@ -697,7 +697,7 @@ function draw(dt) {
     glcItem(items, dist(p.x, p.y), p.x, p.y, () => { WEAR_CAR = SHOW.car.own; drawOther(SHOW.car.b, p.x, p.y, p.h, SHOW.car.paint, SHOW.car.opt); WEAR_CAR = null; });   // (your story car with its own wear and dents)
   } else if (VIEW !== 'cockpit' && VIEW !== 'bumper') { if (GLC.on) glcItem(items, dist(S.x, S.y), S.x, S.y, drawPlayerCar); else items.push({d: 9, fn: drawPlayerCar}); }
   // The semi's trailer, on its kingpin over the fifth wheel, pointing back along S.trlH (sorted by the middle of its box)
-  if (S.trailerKg && S.trl && S.trlH !== undefined) {
+  if (S.trailerKg && !S.trk && S.trl && S.trlH !== undefined) {
     const H = trailerHitch(), mx = H.x - Math.cos(S.trlH) * 7.1, my = H.y - Math.sin(S.trlH) * 7.1;
     const fn = () => drawOther('trailer53', H.x, H.y, S.trlH, CARS.trailer53.paint);
     if (GLC.on) glcItem(items, dist(mx, my), mx, my, fn); else items.push({d: dist(mx, my), fn});

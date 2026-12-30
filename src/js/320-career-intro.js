@@ -678,7 +678,7 @@ function crBill() {
       ${CAREER.cars.map(c => `<option value="${c.uid}"${c.uid === car.uid ? ' selected' : ''}>${carTitle(c)}</option>`).join('')}</select></label>`}
     <span class="sub">${partsList(car).length ? 'Fitted: ' + partsList(car).join(', ') : 'Bone stock'}</span></div>
   ${statsStrip(car)}
-  <h4 class="bs-h">${ic('wrench')}Workshop</h4>
+  ${SM3.on ? dcBenchHtml(car) : ''}<h4 class="bs-h">${ic('wrench')}Workshop</h4>
   <div class="bs-svc">
     ${svc('oil', 'oil', 'Oil change', 'Old oil costs power and wears the engine.', car.oil, false, car.oil >= 98)}
     ${CARS[r.body].electric ? '' : svc('fuel', 'fuel', 'Fill the tank', `Gas at ${fmt$(FUEL_PRICE)} a liter. ${Math.round(tankLeft(car))} of ${tankFor(r.body)} liters in it now.`, tankLeft(car) / tankFor(r.body) * 100, false, tankLeft(car) >= tankFor(r.body) - 0.5)}

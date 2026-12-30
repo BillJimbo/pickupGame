@@ -17,12 +17,12 @@
 // ---- Who may race what
 const s3Trike = body => !!(CARS[body] && CARS[body].shape && CARS[body].shape.trike && !CARS[body].shape.bike);   // (not the CR250R: three wheels)
 const s3Four = body => { const C = CARS[body]; return !!C && !C.horse && !C.trikeTips && !C.semi && !(C.shape && (C.shape.trike || C.shape.bike)); };   // (cars and trucks: no bikes, horses or tractors)
-const s3HpClass = (max, what = 'Cars') => ({rule: `${what} up to ${max} hp`, max, ok: c => s3Four(rosterOf(c).body) && carHp(c) <= max,
+const s3HpClass = (max, what = 'Cars') => ({rule: `${what} up to ${max} hp`, max, ok: c => !s3Dead(c) && s3Four(rosterOf(c).body) && carHp(c) <= max,
   why: c => !s3Four(rosterOf(c).body) ? 'Four wheels and a roof, please' : `Yours makes ${carHp(c)} hp: the limit is ${max}`});
 const S3_CLASS = {
   trike: {rule: 'Three-wheelers only', ok: c => s3Trike(rosterOf(c).body), why: () => 'Three-wheelers only'},
   rookie: s3HpClass(150), dirt: s3HpClass(300, 'Cars and trucks'), sport: s3HpClass(400),
-  open: {rule: 'Any car or truck', ok: c => s3Four(rosterOf(c).body), why: () => 'Four wheels and a roof, please'}
+  open: {rule: 'Any car or truck', ok: c => !s3Dead(c) && s3Four(rosterOf(c).body), why: () => 'Four wheels and a roof, please'}
 };
 // The rest of a field: ordinary cars near the class's pace (no electric cars, nothing built or one of a kind)
 const s3RaceField = (lo, hi, kg, extra) => r => s3Four(r.body) && !CARS[r.body].electric && r.hp >= lo && r.hp <= hi && r.kg <= kg && (!extra || extra(r));
@@ -223,7 +223,7 @@ function s3GoalNow() {
   if (!e) return null;
   const C = S3_CLASS[e.cls], trophy = n < 4 && e.id === S3_CHAPTERS[n].trophy, head = (trophy || e.duel ? 'Win: ' : e.cup ? '' : 'Next: ') + e.name;
   const spot = id => { const P = (s3PadsOf() || []).find(q => q.id === id) || s3GarPlace(id); return P ? {x: P.cx, y: P.cy} : {}; };
-  const own = CAREER.cars.find(c => C.ok(c));
+  const own = CAREER.cars.find(c => C.ok(c) && c.at !== 'tow');
   if (!own) return Object.assign({race: e, head, sub: `Get one for it: ${C.rule.toLowerCase()}`, place: 'Beltway Auto Sales, or the computer'}, spot('used'));
   if (CAREER_CAR && !C.ok(CAREER_CAR)) return Object.assign({race: e, head, sub: `Take the ${rosterOf(own).name}`, place: s3CarAt(own) === 'storage' ? 'in your unit' : 'in ' + s3GarThe(s3CarAt(own))}, spot(s3CarAt(own)));
   const F = s3Venue(e.venue), shut = s3Closed('fair');
@@ -422,7 +422,7 @@ function s3CupScore(ev, rows) {
 
 // ---- RaceDay on the computer: every race, chapter by chapter, and a tow to the track
 const S3_TOW = 15;
-const s3TowCar = e => { const C = S3_CLASS[e.cls], cur = CAREER.cars.find(c => c.uid === CAREER.current); return cur && C.ok(cur) ? cur : CAREER.cars.find(c => C.ok(c)) || null; };
+const s3TowCar = e => { const C = S3_CLASS[e.cls], cur = CAREER.cars.find(c => c.uid === CAREER.current); return cur && C.ok(cur) ? cur : CAREER.cars.find(c => C.ok(c) && c.at !== 'tow') || null; };
 function s3RacesPage() {
   const now = s3ChapterNow(), shut = s3Closed('fair') || (s3Clock() + 30 >= S3_HOURS.fair[1] * 60 ? 'Too late today' : null);
   const card = e => {

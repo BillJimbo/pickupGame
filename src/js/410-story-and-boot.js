@@ -1130,6 +1130,14 @@ CARS.trailer53 = {body: 'trailer53', name: 'Trailer', r: 0.5, paint: '#e9e8e2', 
     sym('k', -14.42, -14.37, 0.84, 1.24, 0.3, 0.9),                                                    // mud flaps
     sym('am', -7.7, -7.5, 1.29, 1.31, 1.3, 1.42), sym('am', 0.6, 0.8, 1.29, 1.31, 1.3, 1.42),           // side marker lamps
     sym('tl', -15.2, 1.0, 1.29, 1.3, 1.32, 1.42))}};                                                   // a red conspicuity stripe
+// The story's car trailer (409-trailer.js): an open deck between two pairs of wheels. Its origin is the coupler.
+CARS.hauler18 = {body: 'hauler18', name: 'Car trailer', r: 0.34, paint: '#d8692a', specs: [],
+  shape: {track: 1.16, tw: 0.1, axles: [-5.4, -4.5], hub: '#c9c9c4', shadowU: -4.2, parts: parts(
+    full('k', -7.0, -1.35, 0.98, 0.54, 0.6), sym('p', -7.0, -1.35, 0.97, 1.03, 0.44, 0.64), full('p', -7.02, -6.94, 1.03, 0.44, 0.6), full('p', -1.42, -1.33, 1.03, 0.44, 0.66),
+    sym('p', -1.35, -0.95, 0.42, 0.62, 0.44, 0.56), sym('p', -0.95, -0.55, 0.2, 0.44, 0.44, 0.56), full('p', -0.6, -0.12, 0.13, 0.44, 0.56), full('c', -0.16, 0.1, 0.07, 0.42, 0.56),   // the A-frame and coupler
+    full('k', -0.72, -0.62, 0.05, 0.1, 0.98), full('k', -0.76, -0.58, 0.09, 0.06, 0.1), full('k', -1.78, -1.45, 0.16, 0.6, 0.84), full('c', -1.72, -1.52, 0.1, 0.66, 0.8),            // the jack and the winch
+    sym('p', -5.92, -3.98, 1.03, 1.29, 0.72, 0.77), sym('p', -5.96, -5.9, 1.03, 1.29, 0.5, 0.77), sym('p', -4.0, -3.94, 1.03, 1.29, 0.5, 0.77),                                     // fenders
+    sym('tl', -7.05, -7.02, 0.78, 1.0, 0.47, 0.57), sym('am', -1.6, -1.5, 1.03, 1.045, 0.5, 0.56))}};
 // The Drive buttons: one listener for them all, as the car browser builds a family's cards when it first opens
 $('garage').addEventListener('click', e => {
   const b = e.target.closest('[data-car]');

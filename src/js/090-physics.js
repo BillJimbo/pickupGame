@@ -495,18 +495,21 @@ function rideStep(dt) {
 // straight toward the kingpin, staying SEMI_TRAILER.L behind it, so it cuts inside on a turn and swings round when you back
 // up. Past 85 degrees to the tractor it jackknifes against the cab and is held there.
 const SEMI_TRAILER = {kg: 27000, L: 12.45, pinU: -3.15};
-function trailerHitch() { return {x: S.x + Math.cos(S.h) * SEMI_TRAILER.pinU, y: S.y + Math.sin(S.h) * SEMI_TRAILER.pinU}; }
-function trailerStep() {
-  const H = trailerHitch(), L = SEMI_TRAILER.L;
+// The story's car trailer (409-trailer.js) uses the same code with its own numbers in S.trk; the semi leaves S.trk unset.
+const trlOf = () => S.trk || SEMI_TRAILER;
+function trailerHitch() { const u = trlOf().pinU; return {x: S.x + Math.cos(S.h) * u, y: S.y + Math.sin(S.h) * u}; }
+function trailerStep(dt) {
+  const H = trailerHitch(), L = trlOf().L;
   if (!S.trl) S.trl = {x: H.x - Math.cos(S.h) * L, y: H.y - Math.sin(S.h) * L};
   let dx = H.x - S.trl.x, dy = H.y - S.trl.y, d = Math.hypot(dx, dy) || 1;
   let th = Math.atan2(dy, dx);
-  const rel = wrapA(S.h - th), lim = 85 * Math.PI / 180;
+  const rel = wrapA(S.h - th), lim = trlOf().lim || 85 * Math.PI / 180;
   if (Math.abs(rel) > lim) {
     th = S.h - Math.sign(rel) * lim;
     if (!S.jackT || S.t - S.jackT > 3) { S.jackT = S.t; log('Jackknifed! Pull forward to straighten the trailer out.', 'warn'); }
   }
   S.trl.x = H.x - Math.cos(th) * L; S.trl.y = H.y - Math.sin(th) * L; S.trlH = th;
+  if (S.trk) hlPull(dt, th);
 }   // rad of lock past the tires' grip limit at speed (see the steering in physics)
 // A sliding tire's grip: 'over' is how far past its peak the slip is (1 at the peak); the grip eases down from 1 to
 // 1 - SLIDE_DROP over the next 'span' times the peak's slip (dirt and snow tread lose less of it, slicks a little more:
@@ -819,7 +822,7 @@ function physics(dt) {
   const q2 = air ? 0 : S.v * S.v, DFf = (CFG.dfF || 0) * q2, DFr = (CFG.dfR || 0) * q2;
   const FzDrive = FWD ? Math.max(0, CFG.mass * (9.81 * CFG.b - Math.max(0, S.ax) * cgH) / CFG.wb + DFf)
                 : AWD ? CFG.mass * 9.81 + DFf + DFr
-                      : CFG.mass * (9.81 * CFG.a + Math.max(0, S.ax) * cgH) / CFG.wb + DFr + (S.trailerKg || 0) * 9.81 * 0.5;   // (half a semi trailer's weight sits on the fifth wheel, over the drive axles)
+                      : CFG.mass * (9.81 * CFG.a + Math.max(0, S.ax) * cgH) / CFG.wb + DFr + (S.trailerKg || 0) * 9.81 * (S.trk ? S.trk.nose : 0.5);   // (half a semi trailer's weight sits on the fifth wheel, over the drive axles)
   const tm = CFG.tractionMul || 1;           // drive grip multiplier: 1 is normal, 1000 is infinite
   // Combined slip (2026-12-20, "make drifting better"): a sliding tire's grip points against the way it slides over the
   // road. With the tail out the driven rear tires slide sideways (S.vsR, their sideways slip speed last step) as well as
@@ -839,7 +842,7 @@ function physics(dt) {
   const tMax = CFG.muR * LONG_MU * SG * tm * FzDrive * slipShare;
   // A semi's loaded trailer puts several times the weight on its drive tires: they grip stiffer, and the wheels and
   // driveline it turns weigh more (kept in step, so the wheel speed never overshoots in one step)
-  const KsE = CFG.Ks * (S.trailerKg ? 2.5 : 1), mwE = CFG.mw * (S.trailerKg ? 2.5 : 1);
+  const semiK = S.trailerKg && !S.trk ? 2.5 : 1, KsE = CFG.Ks * semiK, mwE = CFG.mw * semiK;
   // Starter in gear with the clutch out: the wheels turn a little, forwards or backwards with the gear
   if (S.cranking > 0 && S.crankLimp) Fd += Math.sign(gearRatio()) * 900 * (1 - 0.6 * creepLoad());
   // A three-wheeler's clutch slips under a hard overrun (a downshift at speed), so engine braking never takes more than
@@ -874,17 +877,17 @@ function physics(dt) {
   if (S.ww - S.v > 4 && !S.spin && !air && !CFG.horse) { S.spin = true; if (MAP_KIND !== 'drift' && !driftHere()) log('Wheelspin. Ease off the throttle.', 'warn'); }   // (at the drift park it is the point)
   else if (S.ww - S.v < 1) S.spin = false;
   const rolling = S.ball ? 0.05 + 0.0004 * S.v * S.v + (onDirt() && !air ? 0.3 : 0) + (S.water && !air ? S.water * (2.4 + 0.05 * S.v * S.v) : 0)   // (Boom's ball rolls almost freely)
-    : 0.15 + 0.00035 * (CFG.dragMul || 1) * FX.drag * (S.trailerKg ? CFG.mass * 1.35 / (CFG.mass + S.trailerKg) : 1) * S.v * S.v + (onDirt() && !air ? Math.max(0.1, (CFG.dirtDrag ?? 1.2) + (isOffMap() ? offDrag() : 0)) : 0) + (S.water && !air ? S.water * (2.4 + 0.05 * S.v * S.v) : 0);   // (dragMul: slippery or brick-shaped; water drags hard, and harder the faster you push through it)
+    : 0.15 + 0.00035 * (CFG.dragMul || 1) * FX.drag * (S.trailerKg ? CFG.mass * (S.trk ? S.trk.air : 1.35) / (CFG.mass + S.trailerKg) : 1) * S.v * S.v + (onDirt() && !air ? Math.max(0.1, (CFG.dirtDrag ?? 1.2) + (isOffMap() ? offDrag() : 0)) : 0) + (S.water && !air ? S.water * (2.4 + 0.05 * S.v * S.v) : 0);   // (dragMul: slippery or brick-shaped; water drags hard, and harder the faster you push through it)
   // The brakes stop the car as hard as the tires let them (brakeBase: 88% of their grip), so grippier tires or stiffer
   // suspension stop it shorter and worse ones (dirt tread on pavement) longer
-  const brakeDec = S.brake * brakeBase() * (1 - 0.45 * S.fade) * Math.min(1, SG + 0.1) * FX.brake * (CFG.horse ? 0.45 : 1) * (CFG.brakeMul || 1) * (S.trailerKg ? 0.85 : 1)
+  const brakeDec = S.brake * brakeBase() * (1 - 0.45 * S.fade) * Math.min(1, SG + 0.1) * FX.brake * (CFG.horse ? 0.45 : 1) * (CFG.brakeMul || 1) * (S.trk ? S.trk.brake : S.trailerKg ? 0.85 : 1)
     * (1 + (DFf + DFr) / (CFG.mass * 9.81));   // (reining a horse back is gentler than brakes; a big truck's air brakes stop it slower, and slower still loaded; downforce presses the tires on harder)
   // The e-brake holds a parked car; on the move it locks the rear wheels instead (in the tire section below)
   const handLock = S.hand && Math.abs(S.v) > 1.5 && !air && !CFG.horse, handDec = S.hand && !handLock ? 4.5 : 0;
   // A semi's trailer (S.trailerKg): its weight is pushed and pulled along with the tractor, so the drive and the engine
   // braking move it all; its air drag adds about a third to the tractor's, spread over the whole weight
   // (CFG.mRot: heavier cosmetic wheels and tires, as mass that has to be spun up as well as moved)
-  const mTot = CFG.mass + (S.trailerKg || 0) + (CFG.mRot || 0), airK = S.trailerKg ? CFG.mass * 1.35 / mTot : 1;
+  const mTot = CFG.mass + (S.trailerKg || 0) + (CFG.mRot || 0), airK = S.trailerKg ? CFG.mass * (S.trk ? S.trk.air : 1.35) / mTot : 1;
   const net = (Fd + Fb + thrusterStep(dt)) / mTot - 9.81 * gradeAhead(S.x, S.y, S.h);
   const holdCap = brakeDec + (S.hand ? 4.5 : 0);
   const sv = Math.sign(S.v);
@@ -1053,7 +1056,7 @@ function physics(dt) {
   // World velocity: forward along the heading plus sideways (right of the heading is +y)
   S.x += (Vx * Math.cos(S.h) - S.vy * Math.sin(S.h)) * dt;
   S.y += (Vx * Math.sin(S.h) + S.vy * Math.cos(S.h)) * dt;
-  if (S.trailerKg) trailerStep();
+  if (S.trailerKg) trailerStep(dt);
   airStep(dt);   // leaving the ground, flight and landing, and the body on its springs
 
   if (isOvalMap()) ovalWalls(dt);

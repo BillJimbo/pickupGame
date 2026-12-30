@@ -65,7 +65,7 @@ const s3Round$ = p => { const s = s3MeetStep$(p); return Math.max(100, Math.roun
 
 // ---- The ad: made once for each listing (an older save's listings get theirs when they are next looked at)
 function s3Ads() {
-  const list = (CAREER.market && CAREER.market.list) || [], used = new Set(list.filter(l => l.ad).flatMap(l => [l.ad.spot, l.ad.who]));   // (places and people taken)
+  const list = (CAREER.market && CAREER.market.list) || [], used = new Set(list.filter(l => l.ad).flatMap(l => [l.ad.spot, l.ad.who]).concat(dcWaiting().map(c => c.spot)));   // (places and people taken)
   for (const l of list) if (!l.ad || !S3_MEETS[l.ad.spot]) { s3Ad(l, used); used.add(l.ad.spot); used.add(l.ad.who); }
   return list;
 }
@@ -78,7 +78,7 @@ function s3Ad(l, used) {
   if (l.ad) { l.ad.spot = spot; l.ad.who = who; return l.ad; }   // (only its place was gone: the ad and the price stay)
   let t = S3_SELLERS[who].t || (roll < 0.45 ? 'open' : roll < 0.8 ? 'coy' : 'slick');
   // the parts a seller would rather not mention, the worst first
-  const bad = INSPECT_KEYS.filter(k => !(C.horse && k !== 'engine' && k !== 'body')).map(k => ({k, g: k === 'rust' ? 100 - l.rust : k === 'tread' ? treadOf(l) : l[k]}))
+  const bad = INSPECT_KEYS.filter(k => !(C.horse && k !== 'engine' && k !== 'body') && !(l.nr && k === 'engine')).map(k => ({k, g: k === 'rust' ? 100 - l.rust : k === 'tread' ? treadOf(l) : l[k]}))
     .filter(q => q.g < (q.k === 'oil' ? 30 : q.k === 'tread' ? 40 : 64)).sort((a, b) => a.g - b.g);
   if (!bad.length) t = 'open';
   const hide = {}, over = {}, cond = (l.engine + l.body + (100 - l.rust)) / 300, base = l.price / (0.45 + 0.75 * cond);
@@ -109,6 +109,7 @@ function s3AdBars(l) {
   const r = rosterOf(l), horse = CARS[r.body].horse, seen = l.seen || {}, rows = [];
   for (const k of INSPECT_KEYS) {
     if (horse && k !== 'engine' && k !== 'body') continue;
+    if (k === 'engine' && l.nr && !seen[k]) { rows.push('<span>Engine</span><div class="cr-bar"></div><span style="color:#e2552f">doesn\'t run</span>'); continue; }
     const F = inspectFact(l, k), hid = !seen[k] && k in l.ad.hide, v = hid ? l.ad.hide[k] : F.v;
     if (v === null) { rows.push(`<span>${F.label}</span><div class="cr-bar"></div><span style="color:#e3a24a">not in the ad</span>`); continue; }
     rows.push(`<span>${F.label}</span><div class="cr-bar"><i style="width:${v}%;background:${condColor(k === 'rust' ? 100 - v : v)}"></i></div><span>${v}%${seen[k] ? ' ✓' : ''}</span>`);
@@ -121,15 +122,15 @@ function s3AdBars(l) {
 const s3Meet = () => { const L = SM3.on && CAREER && CAREER.market && CAREER.market.list; if (L) for (const l of L) if (l.meet && !l.sold && l.ad) return l; return null; };
 function s3MarketPage() {
   const now = s3Meet();
-  return `<p class="pc-tip">Private sellers. The bars are what the ad says; ✓ marks what you have seen for yourself. Meet a seller to look the car over and talk about the price, or buy it unseen and have it dropped off at your unit.${s3Free() <= 0 ? ' <b style="color:#e2552f">Your unit has no space for another car.</b>' : ''} Bikes fit in beside the cars.</p><div class="cr-list">` +
+  return `<p class="pc-tip">Private sellers. The bars are what the ad says; ✓ marks what you have seen for yourself. Meet a seller to look the car over and talk about the price, or buy it unseen and have it dropped off at your unit. Cars that don't run are cheap, but they have to be hauled home and fixed.${s3Free() <= 0 ? ' <b style="color:#e2552f">Your unit has no space for another car.</b>' : ''} Bikes fit in beside the cars.</p>${dcWaitHtml()}<div class="cr-list">` +
     s3Ads().map((l, i) => {
       const r = rosterOf(l), price = s3AskPrice(l), short = price - CAREER.money, full = s3Free(l.id) <= 0, can = !l.sold && short <= 0 && !full;
       return `<div class="cr-card">${s3AdPhoto(l)}<h3>${l.year || r.year} ${r.name}${l.feLabel ? ' ' + l.feLabel : ''}</h3>
-        <div class="sub">${l.miles.toLocaleString('en-US')} miles · ${l.fe ? ENGINES[l.fe].hp : r.hp} hp · ${r.drive}${l.fb === 'auto' ? ' · automatic' : ''}</div>${s3AdBars(l)}
+        <div class="sub">${l.miles.toLocaleString('en-US')} miles · ${l.fe ? ENGINES[l.fe].hp : r.hp} hp · ${r.drive}${l.fb === 'auto' ? ' · automatic' : ''}</div>${l.nr ? '<div style="color:#e2552f;font-weight:700">DOES NOT RUN</div>' : ''}${s3AdBars(l)}
         <div class="note">${s3Seller(l).name}: "${l.note}"</div><div class="sub">At ${S3_MEETS[l.ad.spot].at}</div>
         <div class="cr-row"><span class="cr-price">${fmt$(price)}</span>${l.sold ? '' : `<button class="cr-btn" data-pc="meet" data-i="${i}">${l === now ? 'Call it off' : 'Meet the seller'}</button>`}</div>
         ${l === now ? `<div class="sub" style="color:#9fd08a">Meetup set: ${s3MeetWhen(l)}. It's on your map.</div>` : ''}
-        <div class="cr-row"><span></span><button class="cr-btn ghost" data-pc="buy" data-i="${i}"${can ? '' : ' disabled'}>${l.sold ? 'Sold' : full ? 'Unit full' : short > 0 ? `Need ${fmt$(short)} more` : 'Buy it unseen'}</button></div></div>`;
+        ${l.nr ? dcCardRows(l, i) : `<div class="cr-row"><span></span><button class="cr-btn ghost" data-pc="buy" data-i="${i}"${can ? '' : ' disabled'}>${l.sold ? 'Sold' : full ? 'Unit full' : short > 0 ? `Need ${fmt$(short)} more` : 'Buy it unseen'}</button></div>`}</div>`;
     }).join('') + '</div>';
 }
 const s3MeetWhen = l => `${l.meet.until > CAREER.day ? 'today or tomorrow' : 'today'}, ${s3HourText(S3_HOURS.meet[0])} to ${s3HourText(S3_HOURS.meet[1])}`;
@@ -194,7 +195,7 @@ function s3MeetWay() {
 function s3MeetStep() {
   const M = s3MeetNear(160);
   if (!M) { if (SM3.sold && SM3.mt) { SM3.sold = null; SM3.mt = null; } return; }   // (bought, and you have driven off: it has been dropped off)
-  if ((S.hz || 0) < 1.2 && Math.abs(S.x - M.x) < 12 && Math.abs(S.y - M.y) < 12) {
+  if (!(SM3.sold && SM3.sold.nr) && (S.hz || 0) < 1.2 && Math.abs(S.x - M.x) < 12 && Math.abs(S.y - M.y) < 12) {
     const v0 = Math.abs(S.v); for (const e of [1.55, -1.55]) tlPushOut(M, S.x + Math.cos(S.h) * e, S.y + Math.sin(S.h) * e, e, true);
     if (v0 > 2 && v0 - Math.abs(S.v) > 1.5 && s3SellerOut()) log(`${s3SellerFirst(M.l)}: "Hey! Watch the car!"`, 'warn');
   }
@@ -206,7 +207,7 @@ function s3MeetStep() {
 // On foot: round the car and the seller (from wkCollide)
 function s3MeetWalk(x, y) {
   const M = SM3.mt; if (!M || Math.abs(x - M.x) > 12 || Math.abs(y - M.y) > 12) return null;
-  const q = wkPushRect(x, y, M.x, M.y, M.hx, M.hy, M.u0, M.u1, -M.w, M.w); if (q) [x, y] = q;
+  const q = SM3.sold && SM3.sold.nr ? null : wkPushRect(x, y, M.x, M.y, M.hx, M.hy, M.u0, M.u1, -M.w, M.w); if (q) [x, y] = q;
   const ex = x - M.ped.x, ey = y - M.ped.y, d = Math.hypot(ex, ey); if (d < 0.6 && d > 1e-3 && s3SellerOut()) { x = M.ped.x + ex / d * 0.6; y = M.ped.y + ey / d * 0.6; }
   return [x, y];
 }
@@ -238,6 +239,7 @@ function s3MeetCheck(l, keys) {
     const F = inspectFact(l, k); if (!F.text) continue;
     const lied = k in l.ad.hide, said = l.ad.hide[k];
     out.push(F.text + (lied && !l.seen[k] ? said === null ? ' The ad left that out.' : ` The ad said ${said}%, and it is more like ${F.v}%.` : ''));
+    if (k === 'engine' && l.nr) l.nr.known = 1;
     if (lied) bad = true; if (INSPECT_KEYS.includes(k)) l.seen[k] = 1;
   }
   careerSave(); sfx('switch');
@@ -257,7 +259,7 @@ function s3MeetOpen(title, html, btn, close) {
 const s3MeetClose = () => { SM3.talk = null; $('overlay').hidden = true; };
 function s3MeetTalk(say) {
   const M = s3MeetScene(), l = M && M.l; if (!l || l.sold) return s3MeetClose();
-  const D = s3Deal(l), r = rosterOf(l), p = D.price, short = p - CAREER.money, full = s3Free(l.id) <= 0, seen = l.seen || {}, btn = (k, t, o = '') => `<button type="button" class="cr-btn ${k === 'buy' ? '' : 'ghost'}" data-s3mt="${k}"${o}>${t}</button>`;
+  const D = s3Deal(l), r = rosterOf(l), p = D.price, short = p - CAREER.money, full = l.nr ? dcWaiting().length >= DC_WAIT_MAX : s3Free(l.id) <= 0, seen = l.seen || {}, btn = (k, t, o = '') => `<button type="button" class="cr-btn ${k === 'buy' ? '' : 'ghost'}" data-s3mt="${k}"${o}>${t}</button>`;
   const raise = D.shook ? [] : Object.keys(l.ad.over).filter(k => seen[k] && !D.said[k]);
   const offers = D.shook || D.pat <= 0 ? [] : [...new Set([0.94, 0.87, 0.77].map(k => s3Round$(p * k)))].filter(o => o < p);
   const row = L => L.length ? `<div class="cr-row" style="justify-content:flex-start;margin-top:8px">${L.join('')}</div>` : '';
@@ -266,7 +268,7 @@ function s3MeetTalk(say) {
     <div class="cr-card" style="text-align:left"><h3>${l.year || r.year} ${r.name}${l.feLabel ? ' ' + l.feLabel : ''}</h3>
       <div class="sub">${l.miles.toLocaleString('en-US')} miles · ${checks.length ? `not checked yet: ${checks.join(', ')}` : 'you have checked everything'}</div>${s3AdBars(l)}
       <div class="cr-row"><span class="cr-price">${fmt$(p)}</span><span class="sub">You have ${fmt$(CAREER.money)}.${D.shook ? ' You shook on it.' : ''}</span></div></div>
-    ${row([btn('buy', full ? 'No space at home' : short > 0 ? `You need ${fmt$(short)} more` : `Buy it for ${fmt$(p)}`, full || short > 0 ? ' disabled' : ''), D.asked ? '' : btn('ask', 'Anything wrong with it?')].filter(Boolean))}
+    ${row([btn('buy', full ? l.nr ? 'Too many cars waiting for a tow' : 'No space at home' : short > 0 ? `You need ${fmt$(short)} more` : `Buy it for ${fmt$(p)}`, full || short > 0 ? ' disabled' : ''), D.asked ? '' : btn('ask', 'Anything wrong with it?')].filter(Boolean))}
     ${row(raise.map(k => btn('raise', `Point out the ${S3_AD_NAMES[k]}`, ` data-k="${k}"`)))}
     ${row(offers.map(o => btn('offer', `Offer ${fmt$(o)}`, ` data-p="${o}"`)))}
     ${row([btn("leave", "Not for me")])}<div style="height:14px"></div>`, 'Keep looking', s3MeetClose);
@@ -293,13 +295,14 @@ function s3MeetOffer(l, o) {
 // Buying, here or from the computer: all of it in one go, then the save. The car is in your garage from this moment
 function s3MarketBuy(l, how = 'marketplace') {
   const p = l && s3AskPrice(l);
-  if (!l || l.sold || !CAREER.market.list.includes(l) || !(CAREER.money >= p) || s3Free(l.id) <= 0) return null;
+  if (!l || l.sold || l.nr || !CAREER.market.list.includes(l) || !(CAREER.money >= p) || s3Free(l.id) <= 0) return null;
   CAREER.money -= p; l.sold = true; if (l.meet) s3MeetEnd(l);
   const c = s3AddCar(l, how); careerSave(); S3G.t = -1;
   return c;
 }
 function s3MeetBuy(l) {
   if (copsSayNo()) return s3MeetClose();
+  if (l.nr) return dcMeetBuy(l);   // (it doesn't run: 409-nonrunners.js)
   const c = s3MarketBuy(l); if (!c) return s3MeetTalk('"Come back when you can take it."');
   SM3.sold = {l, uid: c.uid}; if (SM3.mt) SM3.mt.l = l; sfx('ding');
   s3MeetSoldTalk();
@@ -307,6 +310,7 @@ function s3MeetBuy(l) {
 // It is yours: who takes it home? (Asked again if you talk to them before you leave)
 function s3MeetSoldTalk() {
   const q = SM3.sold, c = q && CAREER.cars.find(k => k.uid === q.uid); if (!c) return s3MeetClose();
+  if (q.nr) { if (c.spot) return dcSoldTalk(c, q.l); log(`${s3SellerFirst(q.l)}: "Good luck with it."`); return s3MeetClose(); }
   const n = s3SellerFirst(q.l), mine = rosterOf(CAREER_CAR).name, home = s3GarPark(s3CarAt(c)), back = s3GarPark(s3CarAt(CAREER_CAR));
   s3MeetOpen(s3Seller(q.l).name, `<p style="font-style:italic">${S3_SELLER_SAYS.sold[q.l.ad.t]}</p><p><b>The ${carTitle(c)} is yours.</b> Its space is in ${home}.</p>
     <p>Drive it home yourself and ${n} brings your ${mine} back to ${back}, or leave it to ${n} and carry on in the ${mine}.</p>
@@ -349,7 +353,7 @@ function s3MeetItems(items, dist) {
   const M = s3MeetScene(); if (!M) return;
   const d = dist(M.x, M.y); if (d > (LOWG() ? 220 : 350)) return;
   M.dents = M.l.dents; M.dentRun = S.dentRun;
-  glcItem(items, d, M.x, M.y, () => { PARKED_CAR = 'empty'; WEAR_CAR = M.l; DENT_CAR = M; drawOther(M.body, M.x, M.y, M.h, M.paint); WEAR_CAR = null; PARKED_CAR = false; });
+  if (!(SM3.sold && SM3.sold.nr)) glcItem(items, d, M.x, M.y, () => { PARKED_CAR = 'empty'; WEAR_CAR = M.l; DENT_CAR = M; drawOther(M.body, M.x, M.y, M.h, M.paint); WEAR_CAR = null; PARKED_CAR = false; });
   if (d > 22 && !SM3.sold) glcItem(items, d - 0.5, M.x, M.y, () => {   // a green marker over it, to find the right driveway
     const cp = {x: M.x, y: M.y, hx: M.hx, hy: M.hy};
     drawBox(cp, -0.07, 0.07, -0.07, 0.07, 3.4, 7.4, '#d9d4c6', '#e8e4da', '#c4beb0', null); drawBox(cp, -0.6, 0.6, -0.6, 0.6, 7.4, 8.8, '#5fc46a', '#7fe08a', '#48a052', null);
@@ -384,6 +388,7 @@ function s3MeetHud(x1, y) {
   const l = M.l, seen = l.seen || {}, horse = CARS[M.body].horse;
   const rows = INSPECT_KEYS.filter(k => !(horse && k !== 'engine' && k !== 'body')).map(k => {
     const F = inspectFact(l, k), hid = k in l.ad.hide, ad = hid ? l.ad.hide[k] : F.v;
+    if (k === 'engine' && l.nr) return [F.label, seen[k] ? F.v + '%' : '?', "ad: doesn't run", seen[k] ? condColor(F.good) : 'rgba(232,230,224,0.55)', true];
     return [F.label, seen[k] ? F.v + '%' : '?', ad === null ? 'not in the ad' : `ad: ${ad}%`, seen[k] ? condColor(F.good) : 'rgba(232,230,224,0.55)', seen[k] && hid];
   });
   const w = 206, h = 48 + rows.length * 16;

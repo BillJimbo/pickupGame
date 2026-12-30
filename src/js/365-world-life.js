@@ -133,7 +133,7 @@ function worldLifeStep(dt) {
       if (g > 0 && gap < 36) want = Math.min(want, gap < 3 ? 0 : o.v + (gap - 7) * 0.5);
     }
     // you, ahead in its path (on foot too): it slows behind you, stops, and leans on the horn if you stay there
-    const ex = me.x - c.x, ey = me.y - c.y, al = ex * c.fx + ey * c.fy, sd = -ex * c.fy + ey * c.fx;
+    const ex = me.x - c.x, ey = me.y - c.y, al = ex * c.fx + ey * c.fy - hlTail(c), sd = -ex * c.fy + ey * c.fx;
     if (al > 0 && al < 45 && Math.abs(sd) < c.w + (me.foot ? 0.6 : 1.1)) {
       const myV = me.foot ? 0 : Math.max(0, me.v * Math.cos(S.h - c.h));
       want = Math.min(want, al < c.Lh + 4 ? 0 : myV + (al - c.Lh - 6) * 0.6);
@@ -369,7 +369,7 @@ function townLifeStep(dt) {
       const gap = du - c.Lh - o.Lh;
       if (gap > -c.Lh && gap < 30) want = Math.min(want, gap < 2.5 ? 0 : o.v + (gap - 6) * 0.5);
     }
-    const ex = me.x - c.x, ey = me.y - c.y, al = ex * c.fx + ey * c.fy, sd = -ex * c.fy + ey * c.fx;
+    const ex = me.x - c.x, ey = me.y - c.y, al = ex * c.fx + ey * c.fy - hlTail(c), sd = -ex * c.fy + ey * c.fx;
     if (al > 0 && al < 35 && Math.abs(sd) < c.w + (me.foot ? 0.6 : 1.1)) {
       const myV = me.foot ? 0 : Math.max(0, me.v * Math.cos(S.h - c.h));
       want = Math.min(want, al < c.Lh + 3.5 ? 0 : myV + (al - c.Lh - 5) * 0.6);
@@ -659,7 +659,7 @@ function lapsStep(dt) {
         if (gap < 25) want = Math.min(want, gap < 3 ? o.v * 0.8 : o.v + (gap - 8) * 0.4);
       }
       // you, on the track ahead of it: it lifts (and stops if you are stopped in its way)
-      const ex = me.x - c.x, ey = me.y - c.y, al = ex * c.fx + ey * c.fy, sd = -ex * c.fy + ey * c.fx;
+      const ex = me.x - c.x, ey = me.y - c.y, al = ex * c.fx + ey * c.fy - hlTail(c), sd = -ex * c.fy + ey * c.fx;
       if (al > 0 && al < 45 && Math.abs(sd) < c.w + 1.4) { const myV = me.foot ? 0 : Math.max(0, me.v * Math.cos(S.h - c.h)); want = Math.min(want, al < c.Lh + 4 ? 0 : myV + (al - c.Lh - 6) * 0.5); }
       c.v = approach(c.v, want, (want < c.v ? 7 : 3.5) * dt);
       c.u = (c.u + c.v * dt) % T.L;
