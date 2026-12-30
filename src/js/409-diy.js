@@ -39,6 +39,11 @@ function s3DiyInit() {
   if (!CAREER.skills) CAREER.skills = [];
   if (!CAREER.tools) CAREER.tools = ['hand'];   // (Bill's old socket set came with the unit)
   if (!CAREER.inv) CAREER.inv = [];
+  // Rust kits from before patches were sold one by one did a whole car: each turns into as many patches as it cost
+  for (const it of CAREER.inv.filter(i => i.key === 'svc:rust' && i.uid !== undefined)) {
+    const U = S3_UNI['svc:rust'], n = Math.max(1, Math.round(it.price / U.price));
+    CAREER.inv.splice(CAREER.inv.indexOf(it), 1, ...Array.from({length: n}, () => ({key: it.key, name: U.name, price: U.price, arrive: it.arrive})));
+  }
 }
 const s3Place = () => GW.on && GW.spec === S3_BILLS_SPEC ? 'bills' : 'unit';
 const s3HasSkill = id => (CAREER.skills || []).includes(id);
@@ -56,8 +61,10 @@ const S3_SVC = {
 // Kits that fit any car: one price, kept on the shelf, as many as you like (2026-12-29, the user: "make certain parts
 // universal, like oil changes and tire patching kits"). Older saves' oil kits, ordered for one car, count as these too.
 const S3_UNI = {'svc:oil': {name: 'Oil change kit', price: 30, sub: 'Oil and a filter.'}, 'svc:patch': {name: 'Tire patch kit', price: PATCH.price, sub: `Plugs, patches and glue for a set of tires. ${PATCH.gain}% back, ${PATCH.max} times a set.`},
+  'svc:rust': {name: 'Rust repair patch', price: 55, max: 12, sub: 'Sheet metal, wire wheels and seam sealer. Each one mends up to 10% of rust.'},
   'svc:battery': {name: 'Battery', price: 110, sub: 'For a car with a dead one.'}};
-const S3_UNI_MAX = 9;
+const S3_UNI_MAX = 9, RUST_PTS = 10;   // (a rusty car takes several patches; one job uses what it needs, or as many as you have)
+const rustPatches = car => Math.max(1, Math.ceil(car.rust / RUST_PTS - 0.01));
 const s3InvName = it => S3_UNI[it.key] ? S3_UNI[it.key].name : it.name;
 const s3UniCount = (key, pending) => (CAREER.inv || []).filter(it => it.key === key && (pending ? it.arrive > CAREER.day : it.arrive <= CAREER.day)).length;
 const S3_PART = {
@@ -130,7 +137,8 @@ function s3Gate(car, act, cat, raw) {
   }
   const fee = at === 'bills' ? s3BayFee() : 0;
   if (!why.length && fee > CAREER.money) why.push(`The bay is ${fmt$(fee)}`);
-  const label = (act === 'svc' || act === 'paint' || act === 'panel' ? 'Do it' : J.stock ? 'Refit stock' : item ? 'Install' : 'Fit (owned)') + (fee ? ` · ${fmt$(fee)}` : '');
+  const rn = J.item === 'svc:rust' && item ? Math.min(s3UniCount(J.item), rustPatches(car)) : 0;
+  const label = (rn ? `Use ${rn} of ${rustPatches(car)} patch${rustPatches(car) === 1 ? '' : 'es'} needed` : act === 'svc' || act === 'paint' || act === 'panel' ? 'Do it' : J.stock ? 'Refit stock' : item ? 'Install' : 'Fit (owned)') + (fee ? ` · ${fmt$(fee)}` : '');
   return {ok: !why.length, why: why.join(' · '), label, J, item, fee};
 }
 function s3GateHtml(g, attrs) {
@@ -189,10 +197,14 @@ function s3FinishJob(W) {
   const car = W.car, [cat, raw] = W.act === 'part' ? W.ds.key.split(':') : [W.ds.kind];
   const g = s3Gate(car, W.act, cat, raw);
   if (!g || !g.ok) { GW.msg = 'Could not finish: ' + (g ? g.why : 'nothing to do'); GW.msgT = 4; return; }
+  const rust0 = car.rust, rn = g.J.item === 'svc:rust' ? Math.min(s3UniCount('svc:rust'), rustPatches(car)) : 0;   // (rust: as many patches as it needs, or you have)
+  if (rn) W.ds.pts = rn * RUST_PTS;
   if (crApplyJob(car, W.act, W.ds, true) === false) { GW.msg = 'Nothing to do there.'; GW.msgT = 3; return; }
+  for (let i = 1; i < rn; i++) CAREER.inv.splice(CAREER.inv.findIndex(it => it !== g.item && it.key === 'svc:rust' && it.arrive <= CAREER.day), 1);
   if (g.item) { CAREER.inv.splice(CAREER.inv.indexOf(g.item), 1); if (W.act === 'part') car.partsSpent = (car.partsSpent || 0) + g.item.price; }
   CAREER.money -= g.fee;
   const how = mgResult(W, car);   // (done by hand: how well, 409-mechanic.js)
+  if (rn) car.rust = Math.min(car.rust, rust0);   // (rough welding never leaves more rust than there was)
   const runs = dcFixed(car, W.act, cat);   // (a car that didn't run: 409-nonrunners.js)
   careerSave();
   const sp = GW.spec, p = {x: GW.x, y: GW.y, yaw: GW.yaw, pitch: GW.pitch};
@@ -229,8 +241,8 @@ function s3PartsPage() {
   };
   let body = '';
   const uni = tab !== 'kits' ? '' : `<h4 class="bs-h" style="margin:10px 0 4px">Fits any car</h4>` + Object.entries(S3_UNI).map(([key, U]) => {
-    const n = s3UniCount(key), way = s3UniCount(key, true), short = U.price > CAREER.money, full = n + way >= S3_UNI_MAX;
-    return `<div class="pp-row"><div><b>${U.name}</b><div class="sub">${U.sub}</div><div class="sub" style="color:#8fa3b8">${needs(S3_SVC[key.slice(4)])}${n || way ? ` · you have ${n}${way ? `, ${way} on the way` : ''}` : ''}</div></div>
+    const n = s3UniCount(key), way = s3UniCount(key, true), short = U.price > CAREER.money, full = n + way >= (U.max || S3_UNI_MAX);
+    return `<div class="pp-row"><div><b>${U.name}</b><div class="sub">${U.sub}${key === 'svc:rust' && car && car.rust > 0.5 ? ` This car needs ${rustPatches(car)}.` : ''}</div><div class="sub" style="color:#8fa3b8">${needs(S3_SVC[key.slice(4)])}${n || way ? ` · you have ${n}${way ? `, ${way} on the way` : ''}` : ''}</div></div>
       <span class="cr-price">${fmt$(U.price)}</span><button class="cr-btn" data-pc="pp-buy" data-key="${key}"${short || full ? ' disabled' : ''}>${full ? 'Shelf full' : short ? 'Not enough cash' : 'Order'}</button></div>`;
   }).join('') + (car ? `<h4 class="bs-h" style="margin:16px 0 4px">For this car</h4>` : '');
   if (!car && tab === 'kits') body = uni;
@@ -238,7 +250,7 @@ function s3PartsPage() {
   else if (tab === 'kits') {
     const r = rosterOf(car);
     body = uni + `<p class="pc-tip">Sized for this car as it is now: everything a job needs, with the instructions.</p>` +
-      Object.entries(S3_SVC).filter(([kind, J]) => !S3_UNI['svc:' + kind]).filter(([kind, J]) => !J.fx || car.nr && car.nr.known && car.nr.k === kind).sort((a, b) => (b[1].fx ? 1 : 0) - (a[1].fx ? 1 : 0)).map(([kind, J]) => row('svc:' + kind, J.name + ' kit', J.fx ? J.what : kind === 'tires' ? 'A set of what is fitted, mounted and balanced by you.' : kind === 'engine' ? 'Gaskets, rings, bearings, a timing set.' : kind === 'rust' ? 'Patch panels, wire wheels, seam sealer.' : 'Filler, sandpaper, clips and trim.', J)).join('')
+      Object.entries(S3_SVC).filter(([kind, J]) => !S3_UNI['svc:' + kind]).filter(([kind, J]) => !J.fx || car.nr && car.nr.known && car.nr.k === kind).sort((a, b) => (b[1].fx ? 1 : 0) - (a[1].fx ? 1 : 0)).map(([kind, J]) => row('svc:' + kind, J.name + ' kit', J.fx ? J.what : kind === 'tires' ? 'A set of what is fitted, mounted and balanced by you.' : kind === 'engine' ? 'Gaskets, rings, bearings, a timing set.' : 'Filler, sandpaper, clips and trim.', J)).join('')
       + row('paint', 'Paint kit', 'Primer, base and clear in any color.', {skill: 'body', tools: ['air', 'spray']}) + s3PanelRows(car, row);
   } else if (tab === 'perf' || tab === 'swap') {
     const r = rosterOf(car), p = car.parts || {}, out = [];
@@ -270,7 +282,7 @@ function s3PartsPage() {
 function s3Order(car, key) {
   if (S3_UNI[key]) {
     const U = S3_UNI[key];
-    if (U.price > CAREER.money || s3UniCount(key) + s3UniCount(key, true) >= S3_UNI_MAX) return '';
+    if (U.price > CAREER.money || s3UniCount(key) + s3UniCount(key, true) >= (U.max || S3_UNI_MAX)) return '';
     CAREER.money -= U.price; CAREER.inv.push({key, name: U.name, price: U.price, arrive: CAREER.day + 1}); careerSave();
     return `Ordered: ${U.name}, ${fmt$(U.price)}. It arrives tomorrow morning and fits any car.`;
   }
