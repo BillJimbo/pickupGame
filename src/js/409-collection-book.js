@@ -79,7 +79,7 @@ function bookSay(ids) {
   if (!r) return;
   const what = ids.length === 1 ? `${r.year} ${r.name}` : `${ids.length} cars`;
   const text = `Added to your Collection Book: ${what} (${c.n} of ${c.total})`;
-  if (S && !S.finished && $('title').hidden && !GW.on && !STUDIO) { log(text, 'say ok'); return; }
+  if (S && !S.finished && $('title').hidden && !GW.on && !STUDIO) { log(text, 'say'); return; }
   let el = $('bookMsg');
   if (!el) { el = document.createElement('div'); el.id = 'bookMsg'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = text; el.classList.add('on'); clearTimeout(BK.msgT); BK.msgT = setTimeout(() => el.classList.remove('on'), 4200);
