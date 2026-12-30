@@ -99,5 +99,7 @@ function s3MineFits(it) {
   if (it.key.startsWith('tool:')) return 'Tool';
   if (S3_UNI[it.key]) return 'Fits any car';
   if (!/^(svc|panel):|^paint$/.test(it.key)) return CAREER.cars.some(c => rosterOf(c).body === it.body) ? 'Ready to fit' : "Doesn't fit any car you have now";
-  return CAREER.cars.some(c => c.uid === it.uid) ? 'Ready to use' : 'For a car you no longer have';
+  const car = CAREER.cars.find(c => c.uid === it.uid);
+  if (car && it.set && it.set !== tireSetKey(car.parts)) return `Put the ${s3TireSet(car, it.set)} on to use it`;
+  return car ? 'Ready to use' : 'For a car you no longer have';
 }

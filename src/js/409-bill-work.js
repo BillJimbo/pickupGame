@@ -23,9 +23,11 @@ function bwJobs(car) {
   const out = [], dead = car.nr && car.nr.k;
   const add = (id, act, ds, name, sub, key, career, secs) => {
     const n = key === 'svc:rust' ? rustPatches(car) : 1, mine = n > 1 ? CAREER.inv.filter(it => it.key === key).slice(0, n) : [];   // (rust takes several patches: yours first)
-    const price = key ? s3ItemPrice(car, key) * n : 0, own = mine.length ? mine : key ? s3FindItem(car, key) || s3FindItem(car, key, true) : null;
+    // (tires: he takes what the old set has left off the price, or gives it back if the kit is yours)
+    const price = key === 'svc:tires' ? s3TireKit(car) : key ? s3ItemPrice(car, key) * n : 0, own = mine.length ? mine : key ? s3FindItem(car, key) || s3FindItem(car, key, true) : null;
     const parts = mine.length ? price / n * (n - mine.length) : own ? 0 : price, labor = bwLabor(car, price, career, secs);
-    out.push({id, act, ds, key, name, sub, price, parts, own, labor, total: parts + labor, need: act === 'svc' && ds.kind === dead});
+    const back = key === 'svc:tires' ? s3TireBack(car, own) : 0;
+    out.push({id, act, ds, key, name, sub: back ? `${sub} · ${fmt$(back)} back for the old set` : sub, back, price, parts, own, labor, total: parts + labor, need: act === 'svc' && ds.kind === dead});
   };
   const svc = (kind, name, sub) => add(kind, 'svc', {kind}, name, sub, 'svc:' + kind, repairCost(car, kind), S3_SVC[kind].secs);
   if (dead && S3_SVC[dead].fx) svc(dead, DC_FAULTS[dead].kit, `It doesn't run: ${DC_FAULTS[dead].name.toLowerCase()}`);
@@ -90,11 +92,12 @@ function bwLeave(car) {
   if (T && T.on === car.uid) { T.on = null; T.at = at; }   // (your trailer doesn't stay hitched to a car on the lift)
   car.at = at; delete car.spot;
   for (const j of P) for (const it of j.own ? [].concat(j.own) : []) CAREER.inv.splice(CAREER.inv.indexOf(it), 1);
-  CAREER.money -= total;
+  const back = P.reduce((a, j) => a + j.back, 0);
+  CAREER.money += back - total;
   car.job = {day: CAREER.day + 1, done: false, items: P.map(j => ({act: j.act, ds: j.ds, name: j.name})), total};
   if (CAREER.current === car.uid) CAREER.current = (CAREER.cars.find(c => !c.job && !s3Dead(c) && c.at !== 'tow') || {}).uid || null;
   SM3.bw = null; sfx('ding');
-  const say = `Bill has the ${rosterOf(car).name}. It's ready tomorrow.`;
+  const say = `Bill has the ${rosterOf(car).name}. It's ready tomorrow.${back ? ` You got ${fmt$(back)} for the old tires.` : ''}`;
   if (drove) {   // he runs you home
     s3ShopClose(); SM3.out = null; SM3.foot = null; CAREER.clock = s3Clock() + BW_RIDE; careerSave();
     s3EnterUnit(`${say} He runs you home.`, s3HomeId());
