@@ -5,6 +5,83 @@
 <title>Money Shift</title>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
+/* The Collection Book (409-collection-book.js): a full page over the home menu or the story's computer */
+#book{position:fixed;inset:0;z-index:28;box-sizing:border-box;overflow:hidden auto;background:#0f0d0a;overscroll-behavior:contain;
+  padding:0 max(clamp(14px,3vw,44px),env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(clamp(14px,3vw,44px),env(safe-area-inset-left))}
+#book[hidden]{display:none}
+body.pad #book{padding-bottom:70px}
+#book button{margin:0;font:inherit;font-size:13px;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:4px;padding:7px 12px;min-height:34px;cursor:pointer}
+#book button:hover{border-color:var(--accent)}
+#book button.on{background:var(--accent);border-color:var(--accent);color:#1a1200}
+#book button:focus-visible,#book .bk-card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.bk-head{position:sticky;top:0;z-index:2;background:#0f0d0a;padding:max(14px,env(safe-area-inset-top)) 0 10px;border-bottom:1px solid var(--line)}
+.bk-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#book h1{margin:0;font:700 30px/1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.03em}
+.bk-total{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap;margin-top:8px}
+.bk-total b{font:700 34px/1 "Barlow Condensed",Impact,sans-serif;color:var(--accent);font-variant-numeric:tabular-nums}
+.bk-total span{font-size:13px}
+.bk-total .bk-bar{flex:1 1 160px;align-self:center;height:8px}
+.bk-total small{font-size:12px;color:var(--dim)}
+.bk-bar{display:block;height:4px;border-radius:4px;background:#2a2419;overflow:hidden;font-style:normal}
+.bk-bar s{display:block;height:100%;background:var(--accent)}
+.bk-tip{margin:12px 0;font-size:12.5px;color:var(--dim)}
+.bk-nations{display:flex;flex-wrap:wrap;gap:6px}
+#book .bk-nations button{display:flex;align-items:center;gap:7px}
+.bk-nations small{opacity:.75;font-variant-numeric:tabular-nums}
+.bk-show{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+#book .bk-show button{font-size:12px;min-height:30px;padding:5px 10px}
+#book .cm-flag{width:21px;height:14px;flex:none;border-radius:2px}
+#book h2{display:flex;align-items:center;gap:10px;margin:28px 0 0;font:700 26px/1.1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.03em}
+#book h2 small{font:400 12px "IBM Plex Mono",monospace;color:var(--dim)}
+#book h3{display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:6px 10px;margin:18px 0 0;font:700 21px/1.1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.03em}
+#book h3 small{font:400 12px "IBM Plex Mono",monospace;color:var(--dim)}
+#book h3 .bk-bar{grid-column:1/-1}
+#book h4{margin:14px 0 0;font:600 12px "IBM Plex Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:#b9ae99}
+#book h4 small{color:var(--dim);letter-spacing:0}
+.bk-grid{display:grid;gap:8px;margin-top:8px;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));align-items:start}
+.bk-card{position:relative;display:flex;flex-direction:column;gap:3px;min-width:0;padding:10px 11px 11px;background:#191510;border:1px solid #2d261b;border-radius:4px}
+.bk-card.have{background:#1d1812;border-color:var(--line);cursor:pointer}
+.bk-card.own{border-color:#8a6a2a}
+.bk-art{aspect-ratio:240/110;display:flex;align-items:center;justify-content:center;margin-bottom:4px}
+.bk-art svg,.bk-art img{display:block;width:100%;height:100%;object-fit:contain}
+.bk-tags{position:absolute;top:8px;right:8px;display:flex;gap:4px}
+.bk-tags em{padding:2px 6px;border-radius:3px;font:600 10px "IBM Plex Mono",monospace;font-style:normal;letter-spacing:.06em;text-transform:uppercase}
+.bk-own{background:var(--accent);color:#1a1200}
+.bk-drv{background:#24301c;color:var(--ok);border:1px solid #3d5230}
+.bk-name{font:700 19px/1.1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.02em}
+.bk-card.miss .bk-name{color:#8c8170}
+.bk-figs{font-size:12px;color:#cfc5b0}
+.bk-eng{font-size:11.5px;color:#b9ae99}
+.bk-blurb{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font-size:11.5px;line-height:1.45;color:var(--dim)}
+.bk-card.open .bk-blurb{display:block;color:#b9ae99}
+.bk-log{margin-top:3px;font-size:11px;color:var(--dim)}
+.bk-card.have .bk-log{color:#a99d86}
+.bk-none{margin:30px 0;color:var(--dim);font-size:13px}
+/* The first time a car goes in, over a menu or a room */
+#bookMsg{position:fixed;left:50%;top:max(58px,env(safe-area-inset-top));z-index:90;transform:translate(-50%,-8px);max-width:min(560px,92vw);box-sizing:border-box;padding:9px 16px;
+  background:rgba(12,14,16,.92);border-left:3px solid var(--ok);border-radius:4px;font-size:13px;color:var(--ink);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,transform .25s,visibility .25s}
+#bookMsg.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
+#title .hm-sys #bookBtn{color:var(--ink)}
+#bookBtn b{color:var(--accent);font-variant-numeric:tabular-nums}
+#title .hm-sys #bookBtn:hover{color:var(--accent)}
+/* Phones: two cards a row when there is room for them, one below that */
+@media (max-width:640px){
+  #book h1{font-size:25px}
+  .bk-total b{font-size:28px}
+  .bk-total small{flex-basis:100%}
+  .bk-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+  .bk-card{padding:8px}
+  .bk-name{font-size:16.5px}
+  .bk-figs{font-size:11px}
+  .bk-tags{top:5px;right:5px}
+}
+@media (max-height:520px){
+  .bk-head{padding-top:max(8px,env(safe-area-inset-top));padding-bottom:6px}
+  .bk-total{margin-top:3px}
+  .bk-total b{font-size:24px}
+  #book h1{font-size:22px}
+}
+@media (prefers-reduced-motion:reduce){#bookMsg{transition:none}}
 /* The car map (398-car-map.js): the world, a nation and its makes, and the trail over the car list */
 .cm-bar{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px;padding:8px 0;background:#12100c;box-shadow:0 -17px 0 #12100c}
 #carHead{position:relative;z-index:4}   /* (the bar's shadow covers the strip above it once it sticks) */
@@ -1183,7 +1260,7 @@ body.touch #studioUi .ph-sw button{width:34px;height:34px}
     <svg class="hm-art hm-pic" viewBox="0 4 200 102" fill="none" stroke="#d8d0bd" stroke-width="2.4" aria-hidden="true"><path d="M30 34V18H54M146 18H170V34M170 76V92H146M54 92H30V76"/><circle cx="100" cy="55" r="19"/><circle cx="100" cy="55" r="9" stroke="#f0a93a"/><circle cx="156" cy="30" r="3.4" fill="#e2552f" stroke="none"/></svg>
     <span class="hm-tx"><b>Studio</b><span>Photos and race replays</span></span>
   </button>
-  <nav class="hm-sys" aria-label="Options"><button type="button" id="onBtn" hidden>Profile</button><button type="button" id="setBtn">Settings</button><button type="button" id="gfxBtn" title="Low is faster on slow computers: a lower resolution, a shorter view and simpler detail. Click to switch.">Graphics: Full</button><button type="button" id="fsBtn">Full screen (F)</button><button type="button" id="dlBtn" style="display:none">Download the game</button></nav>
+  <nav class="hm-sys" aria-label="Options"><button type="button" id="bookBtn">Collection</button><button type="button" id="onBtn" hidden>Profile</button><button type="button" id="setBtn">Settings</button><button type="button" id="gfxBtn" title="Low is faster on slow computers: a lower resolution, a shorter view and simpler detail. Click to switch.">Graphics: Full</button><button type="button" id="fsBtn">Full screen (F)</button><button type="button" id="dlBtn" style="display:none">Download the game</button></nav>
   <input type="file" id="saveFile" accept=".json,application/json" hidden>
 </div>
 <div id="intro" hidden><canvas id="introCv"></canvas></div>
@@ -1205,6 +1282,7 @@ body.touch #studioUi .ph-sw button{width:34px;height:34px}
   </div>
 </div>
 <div id="s3pc" hidden></div>
+<div id="book" hidden></div>
 <div id="pause" hidden></div>
 <div id="gwHelp" hidden><b>WASD</b> walk · <b>Shift</b> run · <b>click</b>, then the mouse or arrows to look · <b>E</b> drive · <b>C</b> make current · <b>Esc</b> leave</div>
 <div id="online" hidden><div class="set-card on-card" role="dialog" aria-modal="true" aria-labelledby="onH"><div class="lbl">Online profile</div><h1 id="onH"></h1><div id="onBody"></div></div></div>
@@ -40696,7 +40774,7 @@ async function offerFile(name, text, btn, done) {
   if (btn) btn.textContent = done || 'Saved';
 }
 // Save data: everything the game keeps in this browser, as one file to keep or carry to another browser or computer
-const SAVE_KEYS = ['pt-career', 'pt-story3d', 'pt-settings', 'pt-lessons', 'pt-mods', 'pt-ttfav', 'pt-ttlast', 'pt-drift', 'pt-world'];
+const SAVE_KEYS = ['pt-career', 'pt-story3d', 'pt-settings', 'pt-lessons', 'pt-mods', 'pt-ttfav', 'pt-ttlast', 'pt-drift', 'pt-world', 'pt-book'];
 function exportSave(btn) {
   const keys = {};
   for (const k of SAVE_KEYS) { const v = saveRead(k); if (v !== null) keys[k] = v; }
@@ -40727,7 +40805,7 @@ function readSave(text) {
   return {keys, story: 'pt-story3d' in keys || o.v >= 2, date: typeof o.date === 'string' ? o.date.slice(0, 10) : '', money};
 }
 function importSave() {
-  try { saveReplace(SAVE_KEYS.filter(k => k !== 'pt-story3d' || SET_IMPORT.story), SET_IMPORT.keys); }
+  try { saveReplace(SAVE_KEYS.filter(k => (k !== 'pt-story3d' || SET_IMPORT.story) && (k !== 'pt-book' || k in SET_IMPORT.keys)), SET_IMPORT.keys); }
   catch (e) { SET_IMPORT = {error: 'This browser would not store the save (storage may be blocked here).'}; renderSettings(); return; }
   location.reload();   // start afresh from the loaded save
 }
@@ -40755,7 +40833,7 @@ function bindGroups() {
 function dataGroups() {
   const I = SET_IMPORT, ask = I && I.keys, err = I && I.error;
   return setGroup('Backup',
-    setRow('Export your save', 'Your story, career, lessons, settings and Test Track setups in one file.', setButton('data-save="export"', 'Export save')) +
+    setRow('Export your save', 'Your story, career, lessons, Collection Book, settings and Test Track setups in one file.', setButton('data-save="export"', 'Export save')) +
     (ask ? setRow(`Load this save${I.date ? ' from ' + I.date : ''}?`, `${I.money !== null && I.money !== undefined ? 'Its story has ' + fmt$(I.money) + ' in the bank. ' : ''}It replaces what is saved here, and the game restarts.`,
         setButton('data-save="no"', 'Cancel') + setButton('data-save="yes"', 'Yes, load it', ' danger'), ' ask')
       : setRow('Import a save', err ? err : 'Load a file exported from this game, here or on another computer.', setButton('data-save="pick"', 'Import save…'), err ? ' ask' : ''))) +
@@ -42059,7 +42137,8 @@ const ONLINE_CFG = {key: 'AIzaSyD6-TbHlNcB_4GvQrjl-U9j14ji7eLvcF4', project: 'mo
 const ONLINE_V = 1;        // raise this when a save changes so that an older game could not read it: older games then leave the profile alone
 const ON_KEY = 'pt-online', ON_TIMES = 'pt-online-t';   // kept on this device only: not in SAVE_KEYS, so never in an exported save
 const ON_PIECE = 300000, ON_PIECES = 8, ON_EVERY = 180e3;   // (a piece is at most 900 KB as bytes; Firestore's limit is 1 MiB)
-const ON_PARTS = {story: 'pt-story3d', career: 'pt-career', lessons: 'pt-lessons', mods: 'pt-mods', favs: 'pt-ttfav', drift: 'pt-drift', world: 'pt-world', settings: 'pt-settings'};
+const ON_PARTS = {story: 'pt-story3d', career: 'pt-career', lessons: 'pt-lessons', mods: 'pt-mods', favs: 'pt-ttfav', drift: 'pt-drift', world: 'pt-world', settings: 'pt-settings', book: 'pt-book'};
+const ON_BOOK_WAIT = 3600e3;   // the online rules refused the Collection Book (not published yet): leave it on the device this long
 const ON_ASK = ['story', 'career'];   // when both sides changed one of these, the player chooses; the small ones are joined (onMerge)
 // The settings that follow the player. The rest suit the device: graphics, sound volumes, touch, the camera, pedals, gears
 const ON_SETTINGS = ['units', 'line', 'police', 'wayLine', 'tips', 'onlineSig', 'radioDj', 'engineSound', 'binds'];
@@ -42103,6 +42182,7 @@ function onPart(p) {
   const t = saveRead(ON_PARTS[p]);
   if (t === null) return '';
   if (p === 'settings') return JSON.stringify(onPickSettings(onJson(t)));
+  if (p === 'book' && !bookAny(t)) return '';   // (an empty book is no book)
   if (p === 'story' && !ON.me.base?.story) { const D = onJson(t); if (!D || !D.introSeen) return ''; }   // (a story nobody has begun is no story)
   return t;
 }
@@ -42119,6 +42199,7 @@ async function onSnap() {
 // Small things changed on both sides are joined: nothing passed, starred, visited or set up is lost, and this device has the last word
 function onMerge(p, here, there) {
   const a = onJson(here), b = onJson(there);
+  if (p === 'book') return bookJoin(here, there);
   if (p === 'lessons') return String(Math.max(+a || 0, +b || 0));
   if (p === 'favs') return Array.isArray(a) && Array.isArray(b) ? JSON.stringify([...new Set([...b, ...a])]) : here;
   if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return here;
@@ -42234,8 +42315,20 @@ function onCut(t) {
   }
   return L;
 }
-// Send parts up (text '' takes the part away), if the head is still H
+// Send parts up (text '' takes the part away), if the head is still H. Rules published before the Collection Book (in
+// tools/firestore.rules) refuse the whole commit for it, so the rest is then sent without it
 async function onUp(H, send, hash) {
+  try { return await onCommit(H, send, hash); }
+  catch (e) {
+    if (e.code !== 'PERMISSION_DENIED' || !('book' in send)) throw e;
+    const rest = {...send}; delete rest.book;
+    if (Object.keys(rest).length || !H) await onCommit(H, rest, hash);
+    else { ON.me.upd = H.upd; delete ON.me.pend; }
+    ON.me.noBook = Date.now(); onKeepMe();
+  }
+}
+const onBookHeld = () => Date.now() - (ON.me.noBook || 0) < ON_BOOK_WAIT;
+async function onCommit(H, send, hash) {
   const F = {name: {stringValue: ON.me.name || 'Driver'}, v: {integerValue: String(ONLINE_V)}}, writes = [], times = onTimes();
   for (const p in H ? H.parts : {}) if (!(p in send)) F[p] = {stringValue: `${H.parts[p].h}.${H.parts[p].n}.${H.parts[p].t}`};
   for (const p in send) {
@@ -42276,7 +42369,7 @@ async function onSyncDo({pick, look, again} = {}) {
   const S1 = await onSnap(), L = S1.hash, other = M.was && M.was !== M.uid;
   // The usual case: this page has the head as it was left, so just send what changed
   if (!look && !pick && !other && M.upd && ON.head && ON.head.upd === M.upd && M.name) {
-    const send = {}; for (const p in L) if (L[p] !== (M.base[p] || '')) send[p] = S1.text[p];
+    const send = {}; for (const p in L) if (L[p] !== (M.base[p] || '') && !(p === 'book' && onBookHeld())) send[p] = S1.text[p];
     if (!Object.keys(send).length) return onDone();
     try { await onUp(ON.head, send, L); return onDone(); }
     catch (e) { if (!/^(FAILED_PRECONDITION|ALREADY_EXISTS|NOT_FOUND|ABORTED)$/.test(e.code)) throw e; }   // (another device was here: look)
@@ -42290,9 +42383,12 @@ async function onSyncDo({pick, look, again} = {}) {
   const C = {}; for (const p in ON_PARTS) C[p] = H && H.parts[p] ? H.parts[p].h : '';
   const up = [], down = [], both = [];
   for (const p in ON_PARTS) {
+    if (p === 'book' && !C[p] && onBookHeld()) continue;
     let B = M.base[p]; if (M.pend && M.pend[p] !== undefined && M.pend[p] === C[p]) B = M.base[p] = C[p];
     if (L[p] === C[p]) M.base[p] = C[p];
     else if (other) both.push(p);
+    // The Collection Book only grows: it is never taken away, and two different copies are always joined
+    else if (p === 'book') (!C[p] || B !== undefined && C[p] === B ? up : !L[p] ? down : both).push(p);
     else if (B !== undefined && L[p] === B) down.push(p);
     else if (B !== undefined && C[p] === B) up.push(p);
     else if (B === undefined && !L[p]) down.push(p);
@@ -42687,6 +42783,7 @@ function frameBody(now) {
     skidOthers(dt);   // the marks the rivals and the police leave (363)
     if (CAREER_CAR) careerTick(dt);
     wheelStep(dt);
+    bookStep(dt);   // the Collection Book counts your meters (409-collection-book.js)
   }
   if (EVT !== null) rpTick();   // a race: recorded for a replay, and its button put on the results (409-replays.js)
   if (HL.win && !PAUSED) hlFrame(dt);   // the car trailer's winch (409-trailer.js)
@@ -42699,6 +42796,7 @@ function frameBody(now) {
 // Leaving a drive for any menu: the engine goes off, the car stops and every running noise (grinding, boost, a held
 // throttle) is cleared, so nothing keeps sounding behind the menus. Any new drive starts from a fresh state.
 function endDrive() {
+  bookFlush();   // (the Collection Book's last meters)
   loadCancel();   // (a drive still waiting behind a loading screen is off)
   wkStop(); lookReset();   // (out of walking, if you were; the view to the front)
   Object.assign(S, {engineOn: false, rpm: 0, cranking: 0, grinding: false, cut: false, v: 0, ww: 0, vy: 0, r: 0, thr: 0, brake: 0,
@@ -42961,7 +43059,7 @@ function careerLoad() {
   if (!CAREER.market || CAREER.market.day !== CAREER.day) CAREER.market = {day: CAREER.day, list: makeMarket(CAREER.day)};
   noteUnlocks();
 }
-function careerSave() { if (CAREER && CAREER.photoCopy) return; if (SM3.on) CAREER.cars.forEach(s3Got); noteUnlocks(); saveWrite(SM3.on ? S3_KEY : 'pt-career', JSON.stringify(CAREER)); }   // (the story mode keeps its own save, 408; photoCopy: a stand-in for the Studio's pictures, never written)
+function careerSave() { if (CAREER && CAREER.photoCopy) return; if (SM3.on) CAREER.cars.forEach(s3Got); noteUnlocks(); bookOwned(CAREER); saveWrite(SM3.on ? S3_KEY : 'pt-career', JSON.stringify(CAREER)); }   // (the story mode keeps its own save, 408; photoCopy: a stand-in for the Studio's pictures, never written)
 // What the career has unlocked for the release Test Track: every model you have owned, and every part, forced
 // induction option and engine you have bought for that model. Kept in the save, so selling a car keeps its unlocks.
 function noteUnlocks() {
@@ -52553,6 +52651,7 @@ function homeChapter(D) {
 }
 // Fill in the page from the saves (each time the title opens, and after Settings)
 function homeRender() {
+  bookHomeBtn();   // (409-collection-book.js)
   let D = null; try { D = JSON.parse(saveRead(S3_KEY)); } catch (e) {}
   const on = !!(D && D.story3d && D.introSeen);
   let car = on && Array.isArray(D.cars) && (D.cars.find(c => c.uid === D.current) || D.cars[0]);
@@ -52620,6 +52719,7 @@ if (typeof ResizeObserver === 'function') new ResizeObserver(homeSize).observe($
 // Each frame of the title (300): this scene, and over it the next one coming in at the end. With reduced motion there is only
 // the first, standing still; without WebGL there is no garage, so only the first again.
 function homeShow(dt) {
+  if (!$('book').hidden) return;   // (the Collection Book covers the whole menu)
   const one = CALM && CALM.matches || HOME.noRoom, n = HOME_SCENES.length;
   if (one) HOME.at = HOME.t = 0; else HOME.t += dt;
   if (HOME.t >= HOME_HOLD) { HOME.at = (HOME.at + 1) % n; HOME.t = HOME_FADE; }   // (it has been up since the fade began)
@@ -56878,6 +56978,7 @@ function s3PcOpen(app = 'home') {
 function s3PcClose() { SM3.pc = null; const el = $('s3pc'); if (el) el.hidden = true; document.body.classList.remove('s3pc'); }
 const s3PcLeave = () => { s3PcClose(); if (GW.on && s3StoryDue()) s3EnterUnit(); };   // (up from the desk: buying your first car there brings Bill over)
 function s3PcKey(e) {
+  if (bookKey(e)) return true;   // (the Collection Book, open over it)
   if (!SM3.pc) return false;
   if (e.type === 'keydown' && (e.code === 'Escape' || e.code === 'Backquote')) { e.preventDefault(); if (SM3.pc === 'home') s3PcLeave(); else { SM3.pc = 'home'; s3PcRender(); } }
   return true;
@@ -56895,6 +56996,7 @@ function s3PcRender(note = '') {
       <button data-pc="parts"><i style="background:#b8322a">C</i><b>CrankCase Parts</b><span>Parts, repair kits and tools for your cars. Delivered to your unit the next morning.</span></button>
       <button data-pc="mine"><i style="background:#8a6a3a">P</i><b>My Parts</b><span>Everything you own: kits on the shelf, what is on each car and what is spare, tires and tools.</span></button>
       <button data-pc="garages"><i style="background:#6a5a8a">G</i><b>Garages</b><span>Your garages and what is in them, which one is home, and more space for rent or for sale.</span></button>
+      <button data-pc="book"><i style="background:#8a5a2a">&#9733;</i><b>Collection Book</b><span>Every car in the game, and the ones you have driven or owned.</span></button>
       <button data-pc="wait"><i style="background:#3a7f86">W</i><b>Wait</b><span>Let some time go by: an hour or three, until dark, or until the shops open.</span></button></div>
       <p class="pc-tip">Bill's note on the desk: "Sleep on the cot to end the day. New listings come in each morning. Dealers are east of the Beltway, by the mall. My garage is just across the road from you: come over and I'll teach you to wrench. Order parts and tools on CrankCase, and use my bay for the big jobs."</p>`;
   } else if (app === 'market') {
@@ -56925,6 +57027,7 @@ document.addEventListener('click', e => {
   if (!b || b.disabled) return;
   const k = b.dataset.pc;
   if (k === 'close') { s3PcLeave(); return; }
+  if (k === 'book') { bookOpen(); return; }
   if (k === 'home' || k === 'market' || k === 'auction' || k === 'races' || k === 'parts' || k === 'journal' || k === 'garages' || k === 'wait' || k === 'mine') { SM3.pc = k; s3PcRender(); return; }
   if (k === 'buy') {
     const c = s3MarketBuy(CAREER.market.list[Number(b.dataset.i)]); if (!c) return;   // (409-meetups.js)
@@ -57469,6 +57572,332 @@ document.addEventListener('click', e => {
     bwOpen(car);
   }
 });
+/* ---------- the Collection Book ---------- */
+// Every car in the game on one page, filled in as you drive it or own it in the story (2026-12-30; notes/modes.md).
+// Driven: a quarter mile with you at the wheel, added up over any number of drives, in any mode that runs the car's
+// physics (not replays, the Studio, the menus' pictures or walking). Owned: it has been in a story (or old career)
+// garage, and it stays owned after it is sold. The list, the makes and the families come from ROSTER and familyOf, so a
+// new car appears by itself. Saved in pt-book:
+//   {v: 1, old: 1 (older saves have been looked through), rp: 1 (and saved replays), cars: {id: {m: meters driven,
+//    d: 'day first driven', o: 1 owned, k: 1 driven (an older save shows it, with no distance)}}}
+const BOOK_KEY = 'pt-book', BOOK_MIN = 402;   // meters: a quarter mile
+const BK = {raw: null, data: null, id: null, acc: 0, next: 0, view: 'all', show: 'all', io: null, queue: [], timer: 0, from: null};
+
+const bookIs = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const bookDriven = e => !!e && (e.k === 1 || e.m >= BOOK_MIN);
+const bookHas = e => !!e && (e.o === 1 || bookDriven(e));
+
+// ---- The save
+// Only the fields the book writes, whatever the text holds (it also arrives from save files and online profiles)
+function bookParse(text) {
+  let o = null; try { o = JSON.parse(text); } catch (e) {}
+  const D = {v: 1, cars: {}};
+  if (!o || typeof o !== 'object' || !o.cars || typeof o.cars !== 'object') return D;
+  if (o.old) D.old = 1;
+  if (o.rp) D.rp = 1;
+  for (const id of Object.keys(o.cars).slice(0, 2000)) {
+    const q = o.cars[id];
+    if (!/^[a-z][a-z0-9]{0,23}$/.test(id) || id === 'constructor' || !q || typeof q !== 'object') continue;
+    const e = D.cars[id] = {};
+    if (q.m > 0 && q.m < 1e10) e.m = Math.round(q.m * 10) / 10;
+    if (/^\d{4}-\d\d-\d\d$/.test(q.d)) e.d = q.d;
+    if (q.o) e.o = 1;
+    if (q.k) e.k = 1;
+  }
+  return D;
+}
+// The same content is always the same text (the online profile compares hashes)
+function bookText(D) {
+  const cars = {};
+  for (const id of Object.keys(D.cars).sort()) { const q = D.cars[id], e = cars[id] = {}; for (const f of ['m', 'd', 'o', 'k']) if (q[f]) e[f] = q[f]; }
+  return JSON.stringify({v: 1, old: D.old, rp: D.rp, cars});
+}
+function bookData() {
+  const raw = saveRead(BOOK_KEY);
+  if (raw !== BK.raw || !BK.data) { BK.raw = raw; BK.data = bookParse(raw); }
+  return BK.data;
+}
+function bookStore(D) { const t = bookText(D); BK.data = D; BK.raw = t; saveWrite(BOOK_KEY, t); }
+// Two copies joined: a car filled in on either is filled in (online profiles, 299)
+function bookJoin(here, there) {
+  const A = bookParse(here), B = bookParse(there);
+  for (const id in B.cars) {
+    const a = A.cars[id] || (A.cars[id] = {}), b = B.cars[id];
+    if (b.m > (a.m || 0)) a.m = b.m;
+    if (b.d && (!a.d || b.d < a.d)) a.d = b.d;
+    if (b.o) a.o = 1;
+    if (b.k) a.k = 1;
+  }
+  if (B.old) A.old = 1;
+  return bookText(A);
+}
+const bookAny = text => Object.keys(bookParse(text).cars).length > 0;
+
+// ---- The cars
+function bookCars() {   // one roster row a car, the same list as the Test Track's browser (395)
+  const seen = new Set();
+  return ROSTER.filter(r => { const c = CARS[r.body]; if (!c || !(c.shape || c.sideShape) || seen.has(r.body)) return false; seen.add(r.body); return true; });
+}
+function bookCount(D = bookData()) {
+  let n = 0, driven = 0, owned = 0; const L = bookCars();
+  for (const r of L) { const e = D.cars[r.body]; if (bookHas(e)) n++; if (bookDriven(e)) driven++; if (e && e.o) owned++; }
+  return {n, driven, owned, total: L.length};
+}
+
+// ---- Filling it in
+const bookDay = (t = new Date()) => `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+// The first time a car goes in, a short message: on the road in the log, over a menu or a room as a note of its own
+function bookSay(ids) {
+  if (!ids.length) return;
+  const c = bookCount(), r = bookCars().find(r => r.body === ids[0]);
+  if (!r) return;
+  const what = ids.length === 1 ? `${r.year} ${r.name}` : `${ids.length} cars`;
+  const text = `Added to your Collection Book: ${what} (${c.n} of ${c.total})`;
+  if (S && !S.finished && $('title').hidden && !GW.on && !STUDIO) { log(text, 'say ok'); return; }
+  let el = $('bookMsg');
+  if (!el) { el = document.createElement('div'); el.id = 'bookMsg'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+  el.textContent = text; el.classList.add('on'); clearTimeout(BK.msgT); BK.msgT = setTimeout(() => el.classList.remove('on'), 4200);
+}
+// Every car a story or career save holds, or ever held (its unlocks keep the sold ones)
+function bookOwned(save, quiet) {
+  if (!save || typeof save !== 'object' || save.story3d && !save.introSeen) return;
+  const ids = new Set();
+  for (const c of Array.isArray(save.cars) ? save.cars : []) { const r = c && ROSTER.find(r => r.id === c.id); if (r) ids.add(r.body); }
+  for (const id of save.unlocks && Array.isArray(save.unlocks.cars) ? save.unlocks.cars : []) ids.add(id);
+  let D = null; const fresh = [];
+  for (const id of ids) {
+    if (typeof id !== 'string' || !bookIs(CARS, id)) continue;
+    D = D || bookData();
+    const e = D.cars[id];
+    if (e && e.o) continue;
+    if (!bookHas(e)) fresh.push(id);
+    (D.cars[id] = e || {}).o = 1;
+    BK.changed = true;
+  }
+  if (!BK.changed) return;
+  BK.changed = false;
+  bookStore(D);
+  if (!quiet) bookSay(fresh);
+}
+// Every frame of a drive (300), so it must cost next to nothing: meters pile up and are written down every 500
+function bookStep(dt) {
+  if (CFG.body !== BK.id) { bookFlush(); BK.id = CFG.body; bookAim(); }
+  const v = Math.abs(S.v);
+  if (v > 0.5 && v < 200) { BK.acc += v * dt; if (BK.acc >= BK.next) bookFlush(); }
+}
+function bookAim() {
+  const e = bookData().cars[BK.id];
+  BK.next = bookDriven(e) ? 500 : Math.max(0.5, Math.min(500, BOOK_MIN - (e && e.m || 0)));
+}
+function bookFlush() {
+  const d = BK.acc, id = BK.id;
+  BK.acc = 0;
+  if (!(d > 0) || !bookIs(CARS, id)) return;
+  const D = bookData(), e = D.cars[id] || (D.cars[id] = {}), had = bookHas(e), was = bookDriven(e);
+  e.m = Math.round(((e.m || 0) + d) * 10) / 10;
+  if (!was && bookDriven(e)) e.d = bookDay();
+  bookStore(D);
+  bookAim();
+  if (!had && bookHas(e)) bookSay([id]);
+}
+addEventListener('pagehide', bookFlush);
+document.addEventListener('visibilitychange', () => { if (document.hidden) bookFlush(); });
+
+// ---- Older saves: what they can prove
+// Once: the car last driven from the Test Track's list, and the Driving School's pickup if you have pulled away in it.
+// Every time: the story's and career's cars (a save may have come in from another device). Saved race replays once
+function bookBoot() {
+  for (const k of [S3_KEY, 'pt-career']) { let o = null; try { o = JSON.parse(saveRead(k)); } catch (e) {} bookOwned(o, true); }
+  const D = bookData();
+  if (!D.old) {
+    const mark = id => { if (typeof id === 'string' && bookIs(CARS, id)) (D.cars[id] || (D.cars[id] = {})).k = 1; };
+    try { mark(JSON.parse(saveRead('pt-ttlast'))); } catch (e) {}
+    if (loadProgress() >= 2) mark('pickup');
+    D.old = 1;
+    bookStore(D);
+  }
+  setTimeout(bookOldReplays, 0);   // (the replays' code is in a later file)
+}
+async function bookOldReplays() {
+  if (bookData().rp || typeof indexedDB === 'undefined') return;
+  let L; try { L = await rpList(); } catch (e) { return; }   // (looked for again next time)
+  const D = bookData();
+  for (const row of L) {
+    if (typeof row.car !== 'string' || !bookIs(CARS, row.car)) continue;
+    const e = D.cars[row.car] || (D.cars[row.car] = {}), t = new Date(row.t || NaN);
+    e.k = 1;
+    if (!isNaN(t) && (!e.d || bookDay(t) < e.d)) e.d = bookDay(t);
+  }
+  D.rp = 1;
+  bookStore(D);
+  bookHomeBtn();
+}
+
+// ---- The page
+const bookEsc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const bookMetric = () => UNITS === 'kph';
+const bookDist = m => bookMetric() ? `${(m / 1000).toFixed(m < 10000 ? 1 : 0)} km` : `${(m / 1609.344).toFixed(m < 16000 ? 1 : 0)} mi`;
+const bookDate = d => new Date(d + 'T12:00').toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'});
+const bookBar = (n, total) => `<i class="bk-bar"><s style="width:${total ? (n / total * 100).toFixed(1) : 0}%"></s></i>`;
+function bookHomeBtn() {
+  const b = $('bookBtn');
+  if (!b) return;
+  const c = bookCount();
+  b.innerHTML = `Collection <b>${c.n}/${c.total}</b>`;
+}
+// One car. Missing: its outline and its name; in the book: its picture, figures and line
+function bookCard(r, e) {
+  const id = r.body, car = CARS[id], have = bookHas(e), driven = bookDriven(e), name = `${r.year} ${r.name}`;
+  let body;
+  if (have) {
+    const eng = ENGINE_INFO[id] && ENGINE_INFO[id][0];
+    const figs = [`${r.hp} hp`, bookMetric() ? `${r.kg.toLocaleString('en-US')} kg` : `${Math.round(r.kg * 2.20462).toLocaleString('en-US')} lb`, r.drive].join(' · ');
+    const log = driven ? [e.m ? `${bookDist(e.m)} driven` : 'Driven', e.d ? `first ${bookDate(e.d)}` : ''].filter(Boolean).join(' · ')
+      : e.m ? `Not driven yet: ${bookDist(e.m)} so far` : 'Not driven yet';
+    body = `<span class="bk-figs">${bookEsc(figs)}</span>${eng ? `<span class="bk-eng">${bookEsc(eng)}</span>` : ''}` +
+      (car.blurb ? `<span class="bk-blurb">${bookEsc(kt(car.blurb))}</span>` : '') + `<span class="bk-log">${log}</span>`;
+  } else {
+    body = `<span class="bk-log">${e && e.m ? `${bookDist(e.m)} of ${bookMetric() ? '0.4 km' : '0.25 mi'} so far` : 'Not driven yet'}</span>`;
+  }
+  const tags = (e && e.o ? '<em class="bk-own">Owned</em>' : '') + (driven ? '<em class="bk-drv">Driven</em>' : '');
+  return `<div class="bk-card ${have ? 'have' : 'miss'}${e && e.o ? ' own' : ''}" tabindex="0" data-bkcar="${id}">` +
+    `<div class="bk-art"></div>${tags ? `<div class="bk-tags">${tags}</div>` : ''}<b class="bk-name">${bookEsc(name)}</b>${body}</div>`;
+}
+// Nation, then make, then family: the car map's nations (397) and the browser's families. Models on their own come last
+function bookList(D) {
+  const nations = new Map(), fams = new Map();
+  for (const r of bookCars()) {
+    const make = MAKE_OF(r), nat = nationOf(make), family = familyOf(r.body).family || r.name;
+    let N = nations.get(nat); if (!N) nations.set(nat, N = {id: nat, n: 0, total: 0, makes: new Map()});
+    let M = N.makes.get(make); if (!M) N.makes.set(make, M = {make, n: 0, total: 0, rows: []});
+    const has = bookHas(D.cars[r.body]) ? 1 : 0;
+    N.total++; N.n += has; M.total++; M.n += has; M.rows.push({r, family, has});
+    fams.set(family, (fams.get(family) || 0) + 1);
+  }
+  const order = Object.keys(NATIONS);
+  return {fams, nations: [...nations.values()].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))};
+}
+function bookMakeHtml(M, fams, D) {
+  const show = q => BK.show === 'all' || (BK.show === 'have') === !!q.has;
+  if (!M.rows.some(show)) return '';
+  const groups = new Map(), singles = [];
+  for (const q of M.rows) {
+    if (fams.get(q.family) < 2) { singles.push(q); continue; }
+    let g = groups.get(q.family); if (!g) groups.set(q.family, g = []);
+    g.push(q);
+  }
+  const byYear = (a, b) => a.r.year - b.r.year || a.r.name.localeCompare(b.r.name);
+  const grid = L => `<div class="bk-grid">${L.filter(show).sort(byYear).map(q => bookCard(q.r, D.cars[q.r.body])).join('')}</div>`;
+  const sub = (name, L) => L.some(show) ? `<h4>${bookEsc(name)} <small>${L.filter(q => q.has).length}/${L.length}</small></h4>${grid(L)}` : '';
+  let h = `<h3><span>${bookEsc(M.make)}</span><small>${M.n} of ${M.total}</small>${bookBar(M.n, M.total)}</h3>`;
+  for (const [family, L] of [...groups].sort((a, b) => a[0].localeCompare(b[0]))) h += sub(family.startsWith(M.make + ' ') ? family.slice(M.make.length + 1) : family, L);
+  h += groups.size ? sub('Other models', singles) : singles.some(show) ? grid(singles) : '';
+  return `<section>${h}</section>`;
+}
+function bookRender() {
+  const D = bookData(), c = bookCount(D), L = bookList(D), el = $('book');
+  if (BK.view !== 'all' && !L.nations.some(N => N.id === BK.view)) BK.view = 'all';
+  const tab = (k, html, n, total) => `<button type="button" data-bkn="${k}" aria-pressed="${BK.view === k}"${BK.view === k ? ' class="on"' : ''}>${html} <small>${n}/${total}</small></button>`;
+  const seg = (k, name) => `<button type="button" data-bks="${k}" aria-pressed="${BK.show === k}"${BK.show === k ? ' class="on"' : ''}>${name}</button>`;
+  let list = '';
+  for (const N of L.nations) {
+    if (BK.view !== 'all' && BK.view !== N.id) continue;
+    const makes = [...N.makes.values()].sort((a, b) => b.total - a.total || a.make.localeCompare(b.make)).map(M => bookMakeHtml(M, L.fams, D)).join('');
+    if (makes) list += `<h2>${cmFlag(N.id)}<span>${bookEsc(NATIONS[N.id].name)}</span><small>${N.n} of ${N.total}</small></h2>${makes}`;
+  }
+  el.innerHTML = `<div class="bk-head"><div class="bk-row"><h1>Collection Book</h1><button type="button" data-bk="close">Close</button></div>
+      <div class="bk-total"><b>${c.n}</b><span>of ${c.total} cars</span>${bookBar(c.n, c.total)}<small>${c.driven} driven · ${c.owned} owned in the story</small></div></div>
+    <p class="bk-tip">Drive a car a quarter mile to add it. A car you own in the story is in the book for good.</p>
+    <nav class="bk-nations" aria-label="Nations">${tab('all', 'All', c.n, c.total)}${L.nations.map(N => tab(N.id, cmFlag(N.id) + bookEsc(NATIONS[N.id].name), N.n, N.total)).join('')}</nav>
+    <div class="bk-show" role="group" aria-label="Show">${seg('all', 'Every car')}${seg('have', 'In the book')}${seg('miss', 'Still missing')}</div>
+    <div class="bk-list">${list || `<p class="bk-none">${BK.show === 'have' ? 'Nothing here yet. Go and drive something.' : 'Nothing is missing here.'}</p>`}</div>`;
+  bookWatch();
+}
+
+// ---- The pictures: drawn only as their cards come near the screen
+function bookArt(card) {
+  const id = card.dataset.bkcar, car = CARS[id], box = card.querySelector('.bk-art');
+  if (!box || box.firstChild) return;
+  const paint = paintable(id) ? cardPaint(id) : car.paint;
+  let svg = sideSvg(Object.assign({}, car, {paint}));
+  if (card.classList.contains('miss')) { box.innerHTML = svg.replace(/(fill|stroke)="(?!none)[^"]*"/g, '$1="#453d30"'); return; }
+  box.innerHTML = svg;
+  if (shotOn() && smoothCapable(id)) { BK.queue.push(id); if (!BK.timer) BK.timer = setTimeout(bookShot, 30); }
+}
+// Car models: Realistic: a still of the smooth body over the box drawing, one car a tick, shared with the browser's (396)
+function bookShot() {
+  BK.timer = 0;
+  if ($('book').hidden) { BK.queue.length = 0; return; }
+  const id = BK.queue.shift();
+  if (id === undefined) return;
+  const box = $('book').querySelector(`[data-bkcar="${id}"] .bk-art`), svg = box && box.querySelector('svg');
+  if (svg) {
+    const paint = paintable(id) ? cardPaint(id) : CARS[id].paint, key = id + '|' + paint + '|' + cosmSig(id, {});
+    let url = SHOT.cache.get(key);
+    if (!url) {
+      const vb = svg.viewBox.baseVal;
+      try { url = smShot(id, paint, Math.round((vb.width || 240) * 2), Math.round((vb.height || 110) * 2), null); } catch (e) { console.warn('Book picture of ' + id + ' failed:', e && e.message); }
+      if (url) { if (SHOT.cache.size > 300) SHOT.cache.clear(); SHOT.cache.set(key, url); }
+    }
+    if (url) { const img = document.createElement('img'); img.alt = ''; img.src = url; box.replaceChildren(img); }
+    else if (!GLT.ok) { BK.queue.length = 0; return; }   // (no WebGL: the box drawings stay)
+  }
+  if (BK.queue.length) BK.timer = setTimeout(bookShot, 30);
+}
+function bookWatch() {
+  if (BK.io) BK.io.disconnect();
+  BK.queue.length = 0;
+  const cards = $('book').querySelectorAll('.bk-card');
+  if (typeof IntersectionObserver !== 'function') { cards.forEach(bookArt); return; }
+  BK.io = new IntersectionObserver(L => { for (const q of L) if (q.isIntersecting) { bookArt(q.target); BK.io.unobserve(q.target); } }, {root: $('book'), rootMargin: '300px'});
+  cards.forEach(c => BK.io.observe(c));
+}
+
+// ---- Opening and closing: from the home menu, and from the computer in the story
+function bookOpen() {
+  bookFlush();
+  BK.from = document.activeElement;
+  $('book').hidden = false;
+  bookRender();
+  $('book').scrollTop = 0;
+}
+function bookClose() {
+  $('book').hidden = true;
+  if (BK.io) BK.io.disconnect();
+  BK.queue.length = 0;
+  $('book').innerHTML = '';
+  bookHomeBtn();
+  const from = BK.from; BK.from = null;
+  if (from && from.isConnected && from !== document.body) from.focus({preventScroll: true});
+}
+// While it is open the keys are its own. True when it took the key (the story computer asks first, 408)
+function bookKey(e) {
+  if ($('book').hidden) return false;
+  if (e.type !== 'keydown' || e.metaKey || e.ctrlKey || e.altKey) return true;
+  const v = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.code], at = document.activeElement;
+  if (e.code === 'Escape' || e.code === 'Backquote' || e.code === 'Backspace') { e.preventDefault(); bookClose(); }
+  else if (v) {
+    e.preventDefault();
+    const L = padItems($('book')), to = L.includes(at) ? padNext(at, L, v[0], v[1]) : L[0];
+    if (to) { to.focus({focusVisible: true, preventScroll: true}); to.scrollIntoView({block: 'nearest'}); }
+    else if (v[1]) $('book').scrollBy(0, v[1] * 160);
+  } else if ((e.code === 'Enter' || e.code === 'Space') && at && at.classList.contains('bk-card')) { e.preventDefault(); at.click(); }
+  return true;
+}
+addEventListener('keydown', e => { if (bookKey(e)) e.stopImmediatePropagation(); }, true);
+$('book').addEventListener('click', e => {
+  const card = e.target.closest('.bk-card'), n = e.target.closest('[data-bkn]'), s = e.target.closest('[data-bks]');
+  if (e.target.closest('[data-bk="close"]')) { bookClose(); return; }
+  if (card) { if (card.classList.contains('have')) card.classList.toggle('open'); return; }
+  if (!n && !s) return;
+  if (n) BK.view = n.dataset.bkn; else BK.show = s.dataset.bks;
+  const top = $('book').scrollTop, hadFocus = e.target.closest('button') === document.activeElement;
+  bookRender();
+  $('book').scrollTop = top;
+  if (hadFocus) $('book').querySelector(n ? `[data-bkn="${BK.view}"]` : `[data-bks="${BK.show}"]`).focus({preventScroll: true});
+});
+$('bookBtn').addEventListener('click', bookOpen);
+bookBoot();
 /* ---------- Story mode: doing the work yourself ----------
    In the story you fix and build your own cars. Uncle Bill teaches you how (lessons at his garage), the parts
    and tools come from CrankCase Parts (an app on the unit's computer, delivered the next morning), and the work needs the

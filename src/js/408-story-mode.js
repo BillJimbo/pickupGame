@@ -663,6 +663,7 @@ function s3PcOpen(app = 'home') {
 function s3PcClose() { SM3.pc = null; const el = $('s3pc'); if (el) el.hidden = true; document.body.classList.remove('s3pc'); }
 const s3PcLeave = () => { s3PcClose(); if (GW.on && s3StoryDue()) s3EnterUnit(); };   // (up from the desk: buying your first car there brings Bill over)
 function s3PcKey(e) {
+  if (bookKey(e)) return true;   // (the Collection Book, open over it)
   if (!SM3.pc) return false;
   if (e.type === 'keydown' && (e.code === 'Escape' || e.code === 'Backquote')) { e.preventDefault(); if (SM3.pc === 'home') s3PcLeave(); else { SM3.pc = 'home'; s3PcRender(); } }
   return true;
@@ -680,6 +681,7 @@ function s3PcRender(note = '') {
       <button data-pc="parts"><i style="background:#b8322a">C</i><b>CrankCase Parts</b><span>Parts, repair kits and tools for your cars. Delivered to your unit the next morning.</span></button>
       <button data-pc="mine"><i style="background:#8a6a3a">P</i><b>My Parts</b><span>Everything you own: kits on the shelf, what is on each car and what is spare, tires and tools.</span></button>
       <button data-pc="garages"><i style="background:#6a5a8a">G</i><b>Garages</b><span>Your garages and what is in them, which one is home, and more space for rent or for sale.</span></button>
+      <button data-pc="book"><i style="background:#8a5a2a">&#9733;</i><b>Collection Book</b><span>Every car in the game, and the ones you have driven or owned.</span></button>
       <button data-pc="wait"><i style="background:#3a7f86">W</i><b>Wait</b><span>Let some time go by: an hour or three, until dark, or until the shops open.</span></button></div>
       <p class="pc-tip">Bill's note on the desk: "Sleep on the cot to end the day. New listings come in each morning. Dealers are east of the Beltway, by the mall. My garage is just across the road from you: come over and I'll teach you to wrench. Order parts and tools on CrankCase, and use my bay for the big jobs."</p>`;
   } else if (app === 'market') {
@@ -710,6 +712,7 @@ document.addEventListener('click', e => {
   if (!b || b.disabled) return;
   const k = b.dataset.pc;
   if (k === 'close') { s3PcLeave(); return; }
+  if (k === 'book') { bookOpen(); return; }
   if (k === 'home' || k === 'market' || k === 'auction' || k === 'races' || k === 'parts' || k === 'journal' || k === 'garages' || k === 'wait' || k === 'mine') { SM3.pc = k; s3PcRender(); return; }
   if (k === 'buy') {
     const c = s3MarketBuy(CAREER.market.list[Number(b.dataset.i)]); if (!c) return;   // (409-meetups.js)
