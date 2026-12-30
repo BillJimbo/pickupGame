@@ -119,7 +119,7 @@ function wxBegin() {
 }
 function wxApply() {
   const W = S.wx;
-  if (W.story) { if (!CAREER) return; wxRead(wxDay(CAREER.day || 1), s3Clock(), WX_STORY); W.fall = WX_STORY.fall; W.cloud = WX_STORY.cloud; S.rain = WX_STORY.wet; W.snow = false; }
+  if (W.story) { if (!CAREER) { S.wx = null; S.rain = 0; return; } wxRead(wxDay(CAREER.day || 1), s3Clock(), WX_STORY); W.fall = WX_STORY.fall; W.cloud = WX_STORY.cloud; S.rain = WX_STORY.wet; W.snow = false; }
   else { wxRead(W.plan, W.t % W.plan.len, WX_STORY); W.fall = WX_STORY.fall; W.cloud = WX_STORY.cloud; S.rain = WX_STORY.wet; W.snow = WX_STORY.snow || WX_MAP_SNOW(); }
   S.snow = W.snow && S.rain > 0;
 }
@@ -137,12 +137,12 @@ const wxCanChange = () => TT_MODE === 'free' && !MP && !(NET && NET.status === '
 const wxChanging = () => TT_WXC && wxCanChange();
 // Rain on the roof while you are in a garage (070)
 const wxRoof = () => GW.on && SM3.on && CAREER ? 0.4 * wxStoryNow().fall : 0;
-// A story race with a field on a paved track is run in the rain if the road is wet when you line up: the same for everyone, from
+// A story race with a field on a paved track is run in the rain if it is raining when you line up: the same for everyone, from
 // start to finish, as in the Wet Weather Cup. (Not the drag strip, dirt, rally stages, drifting or the mountains.)
 function wxRace(e) {
   const b = e.wx0 || e;
   if (b.rain || b.stage || b.drift || (b.series && b.series.solo) || b.map === 'strip' || b.map === 'pass' || b.map === 'passR' || isDirtMap(b.map) || isOffMap(b.map)) return b;
-  return wxStoryNow().wet > 0.5 ? Object.assign({}, b, {rain: 1, wx0: b}) : b;
+  return wxStoryNow().fall > 0.2 ? Object.assign({}, b, {rain: 1, wx0: b}) : b;
 }
 
 // ---- In words

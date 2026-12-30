@@ -28015,7 +28015,7 @@ function wxBegin() {
 }
 function wxApply() {
   const W = S.wx;
-  if (W.story) { if (!CAREER) return; wxRead(wxDay(CAREER.day || 1), s3Clock(), WX_STORY); W.fall = WX_STORY.fall; W.cloud = WX_STORY.cloud; S.rain = WX_STORY.wet; W.snow = false; }
+  if (W.story) { if (!CAREER) { S.wx = null; S.rain = 0; return; } wxRead(wxDay(CAREER.day || 1), s3Clock(), WX_STORY); W.fall = WX_STORY.fall; W.cloud = WX_STORY.cloud; S.rain = WX_STORY.wet; W.snow = false; }
   else { wxRead(W.plan, W.t % W.plan.len, WX_STORY); W.fall = WX_STORY.fall; W.cloud = WX_STORY.cloud; S.rain = WX_STORY.wet; W.snow = WX_STORY.snow || WX_MAP_SNOW(); }
   S.snow = W.snow && S.rain > 0;
 }
@@ -28033,12 +28033,12 @@ const wxCanChange = () => TT_MODE === 'free' && !MP && !(NET && NET.status === '
 const wxChanging = () => TT_WXC && wxCanChange();
 // Rain on the roof while you are in a garage (070)
 const wxRoof = () => GW.on && SM3.on && CAREER ? 0.4 * wxStoryNow().fall : 0;
-// A story race with a field on a paved track is run in the rain if the road is wet when you line up: the same for everyone, from
+// A story race with a field on a paved track is run in the rain if it is raining when you line up: the same for everyone, from
 // start to finish, as in the Wet Weather Cup. (Not the drag strip, dirt, rally stages, drifting or the mountains.)
 function wxRace(e) {
   const b = e.wx0 || e;
   if (b.rain || b.stage || b.drift || (b.series && b.series.solo) || b.map === 'strip' || b.map === 'pass' || b.map === 'passR' || isDirtMap(b.map) || isOffMap(b.map)) return b;
-  return wxStoryNow().wet > 0.5 ? Object.assign({}, b, {rain: 1, wx0: b}) : b;
+  return wxStoryNow().fall > 0.2 ? Object.assign({}, b, {rain: 1, wx0: b}) : b;
 }
 
 // ---- In words
@@ -62006,7 +62006,7 @@ function s3Briefing(ev, ais) {
   const rest = ais.filter(a => !a.cast), strip = ev.map === 'strip';
   if (ev.stage) return s3StageBriefing(ev);
   const cup = ev.cup ? `<p>${s3CupTable()}</p>` : '';
-  return `${fuelWarn(RX.target)}<p>${s3VenueName(ev.venue)}, ${s3LapText(ev)}. ${ais.length === 1 ? `Just you and ${ais[0].name}, in ${ais[0].cast ? 'their' : 'a'} ${ais[0].r.year} ${ais[0].r.name}.` : 'You start at the back of the grid.'}${ev.map === 'night' ? ' <b>The traffic is real and it is not paying attention.</b>' : ''}</p>
+  return `${fuelWarn(RX.target)}<p>${s3VenueName(ev.venue)}, ${s3LapText(ev)}. ${ais.length === 1 ? `Just you and ${ais[0].name}, in ${ais[0].cast ? 'their' : 'a'} ${ais[0].r.year} ${ais[0].r.name}.` : 'You start at the back of the grid.'}${ev.map === 'night' ? ' <b>The traffic is real and it is not paying attention.</b>' : ''}${ev.rain ? ' <b>It is raining, and it will for the whole race: brake early.</b>' : ''}</p>
     ${talk}${ais.length > 1 ? `<p><b>The field:</b> ${ais.map(a => `${a.name} (${a.r.year} ${a.r.name})`).join(', ')}.</p>` : ''}${cup}
     <p>${s3PrizeText(ev)}.${strip || ais.length < 2 ? '' : ` A clean race, with no contact, adds ${fmt$(s3Bonus(ev, 0.2))}; leading at the end of lap one adds ${fmt$(s3Bonus(ev, 0.1))}.`}</p>
     <p class="keys">The engine's running: clutch in, first gear, and go on green. Moving early costs 3 seconds. Esc or Backspace pauses.</p>`;
