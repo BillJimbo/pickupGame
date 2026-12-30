@@ -767,7 +767,7 @@ function crApplyJob(c, act, ds, free = false) {
       if (kind === 'patch' && patchWhyNot(c)) return false;
       if (!pay(cost)) return false;
       if (kind === 'oil') c.oil = 100; else if (kind === 'engine') c.engine = 100; else if (kind === 'body') { c.body = 100; c.dents = []; c.dentLoss = 0; }   // (beaten out straight)
-      else if (kind === 'rust') c.rust = 0;
+      else if (kind === 'rust') c.rust = ds.pts ? Math.max(0, c.rust - ds.pts) : 0;   // (pts: as far as the patches went, 409-diy.js)
       else if (kind === 'fuel') c.fuel = tankFor(r.body); else if (kind === 'tires') { c.tread = 100; c.patched = 0; }
       else if (kind === 'patch') { c.tread = Math.min(PATCH.upTo, treadOf(c) + PATCH.gain); c.patched = (c.patched || 0) + 1; }
     } else if (act === 'panel') return panelRepair(c, ds.kind, pay);   // (one bent panel, or all of it roughly: 321-panel-repairs.js)

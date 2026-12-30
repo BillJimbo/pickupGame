@@ -22,8 +22,9 @@ function bwLabor(car, parts, career, secs) {
 function bwJobs(car) {
   const out = [], dead = car.nr && car.nr.k;
   const add = (id, act, ds, name, sub, key, career, secs) => {
-    const price = key ? s3ItemPrice(car, key) : 0, own = key ? s3FindItem(car, key) || s3FindItem(car, key, true) : null;
-    const parts = own ? 0 : price, labor = bwLabor(car, price, career, secs);
+    const n = key === 'svc:rust' ? rustPatches(car) : 1, mine = n > 1 ? CAREER.inv.filter(it => it.key === key).slice(0, n) : [];   // (rust takes several patches: yours first)
+    const price = key ? s3ItemPrice(car, key) * n : 0, own = mine.length ? mine : key ? s3FindItem(car, key) || s3FindItem(car, key, true) : null;
+    const parts = mine.length ? price / n * (n - mine.length) : own ? 0 : price, labor = bwLabor(car, price, career, secs);
     out.push({id, act, ds, key, name, sub, price, parts, own, labor, total: parts + labor, need: act === 'svc' && ds.kind === dead});
   };
   const svc = (kind, name, sub) => add(kind, 'svc', {kind}, name, sub, 'svc:' + kind, repairCost(car, kind), S3_SVC[kind].secs);
@@ -61,7 +62,7 @@ function bwPanel(title, html) {
 }
 const bwRow = (j, on) => `<div class="cr-row" style="border-bottom:1px solid var(--line);padding:8px 0;flex-wrap:nowrap">
   <button type="button" class="cr-btn${on ? '' : ' ghost'}" data-bw="tick" data-id="${j.id}" aria-pressed="${on}"${j.need ? ' disabled' : ''} style="min-width:92px">${j.need ? 'Needed' : on ? '✓ Added' : 'Add'}</button>
-  <span style="flex:1;min-width:0"><b>${j.name}</b><span class="sub" style="display:block">${j.sub}</span><span class="sub" style="display:block;opacity:0.75">${j.own ? 'your part' : j.parts ? 'parts ' + fmt$(j.parts) : 'no parts'} · labor ${fmt$(j.labor)}</span></span>
+  <span style="flex:1;min-width:0"><b>${j.name}</b><span class="sub" style="display:block">${j.sub}</span><span class="sub" style="display:block;opacity:0.75">${j.own && !j.parts ? 'your part' : j.parts ? 'parts ' + fmt$(j.parts) : 'no parts'} · labor ${fmt$(j.labor)}</span></span>
   <b class="cr-price">${fmt$(j.total)}</b></div>`;
 function bwOpen(car) {
   if (car.nr) car.nr.known = 1;
@@ -88,7 +89,7 @@ function bwLeave(car) {
   if (T && T.load === car.uid) { T.load = null; T.flip = false; }
   if (T && T.on === car.uid) { T.on = null; T.at = at; }   // (your trailer doesn't stay hitched to a car on the lift)
   car.at = at; delete car.spot;
-  for (const j of P) if (j.own) CAREER.inv.splice(CAREER.inv.indexOf(j.own), 1);
+  for (const j of P) for (const it of j.own ? [].concat(j.own) : []) CAREER.inv.splice(CAREER.inv.indexOf(it), 1);
   CAREER.money -= total;
   car.job = {day: CAREER.day + 1, done: false, items: P.map(j => ({act: j.act, ds: j.ds, name: j.name})), total};
   if (CAREER.current === car.uid) CAREER.current = (CAREER.cars.find(c => !c.job && !s3Dead(c) && c.at !== 'tow') || {}).uid || null;
