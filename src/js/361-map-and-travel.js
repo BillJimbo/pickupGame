@@ -471,7 +471,7 @@ const SPOT_LAT = rw => Math.min(1.9, rw * 0.47);   // how far right of the middl
 // traffic (or the track) goes. Good: straight, close to level, dry, nothing standing on it, and clear of the junctions. The
 // second pass is easier to please (the dunes and the canyon are never level). null: nowhere (never seen in the county)
 function landingSpot(x, y) {
-  const N = roadNet(), f = wkFoot(CFG.body), back = S.trl ? 17 : 0, quiet = g => !(g.e.o.R && (g.e.o.R.kind === 'night' || LAP_KINDS[g.e.o.R.kind])), near = netAt(x, y, quiet);   // (quiet: not Midnight City's loop nor a track people lap, where a fast car can't stop for one standing there: the road at the gate)
+  const N = roadNet(), f = wkFoot(CFG.body), back = S.trk ? 10 : S.trl ? 17 : 0, quiet = g => !(g.e.o.R && (g.e.o.R.kind === 'night' || LAP_KINDS[g.e.o.R.kind])), near = netAt(x, y, quiet);   // (quiet: not Midnight City's loop nor a track people lap, where a fast car can't stop for one standing there: the road at the gate)
   // (tried outward from the nearest road, every 6 m or so)
   for (const [easy, r] of [[false, 60], [false, 160], [true, 60], [true, 200], [false, 600], [true, 600]]) {
     const C = [];

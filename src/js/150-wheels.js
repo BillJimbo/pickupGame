@@ -116,6 +116,7 @@ function rigidPlane(b) {
   const fl = Math.hypot(1, gu); let fx = c / fl, fy = s / fl, fz = gu / fl; const d = -s * fx + c * fy + gv * fz;
   let rx = -s - d * fx, ry = c - d * fy, rz = gv - d * fz; const rl = Math.hypot(rx, ry, rz); rx /= rl; ry /= rl; rz /= rl;
   let ux = fy * rz - fz * ry, uy = fz * rx - fx * rz, uz = fx * ry - fy * rx, ox = S.x, oy = S.y, oz = oz0, tb = tv[0], td = tv[1], under = false;
+  if (P.held) tb = td = 0;   // (strapped to a trailer's deck, 409-trailer.js: its wheels stand on that, not on the ground)
   if (P.wh) {   // a wheelie: turned about the rear wheels' contact with the ground
     const W = P.wh, ca = Math.cos(W), sa = Math.sin(W), sh = C.shape || C.sideShape, uR = axleSpan(sh)[0], k = clamp((0.16 - W) / 0.12, 0, 1);
     const f2 = [ca * fx + sa * ux, ca * fy + sa * uy, ca * fz + sa * uz], u2 = [ca * ux - sa * fx, ca * uy - sa * fy, ca * uz - sa * fz];

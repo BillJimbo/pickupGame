@@ -26919,18 +26919,21 @@ function rideStep(dt) {
 // straight toward the kingpin, staying SEMI_TRAILER.L behind it, so it cuts inside on a turn and swings round when you back
 // up. Past 85 degrees to the tractor it jackknifes against the cab and is held there.
 const SEMI_TRAILER = {kg: 27000, L: 12.45, pinU: -3.15};
-function trailerHitch() { return {x: S.x + Math.cos(S.h) * SEMI_TRAILER.pinU, y: S.y + Math.sin(S.h) * SEMI_TRAILER.pinU}; }
-function trailerStep() {
-  const H = trailerHitch(), L = SEMI_TRAILER.L;
+// The story's car trailer (409-trailer.js) uses the same code with its own numbers in S.trk; the semi leaves S.trk unset.
+const trlOf = () => S.trk || SEMI_TRAILER;
+function trailerHitch() { const u = trlOf().pinU; return {x: S.x + Math.cos(S.h) * u, y: S.y + Math.sin(S.h) * u}; }
+function trailerStep(dt) {
+  const H = trailerHitch(), L = trlOf().L;
   if (!S.trl) S.trl = {x: H.x - Math.cos(S.h) * L, y: H.y - Math.sin(S.h) * L};
   let dx = H.x - S.trl.x, dy = H.y - S.trl.y, d = Math.hypot(dx, dy) || 1;
   let th = Math.atan2(dy, dx);
-  const rel = wrapA(S.h - th), lim = 85 * Math.PI / 180;
+  const rel = wrapA(S.h - th), lim = trlOf().lim || 85 * Math.PI / 180;
   if (Math.abs(rel) > lim) {
     th = S.h - Math.sign(rel) * lim;
     if (!S.jackT || S.t - S.jackT > 3) { S.jackT = S.t; log('Jackknifed! Pull forward to straighten the trailer out.', 'warn'); }
   }
   S.trl.x = H.x - Math.cos(th) * L; S.trl.y = H.y - Math.sin(th) * L; S.trlH = th;
+  if (S.trk) hlPull(dt, th);
 }   // rad of lock past the tires' grip limit at speed (see the steering in physics)
 // A sliding tire's grip: 'over' is how far past its peak the slip is (1 at the peak); the grip eases down from 1 to
 // 1 - SLIDE_DROP over the next 'span' times the peak's slip (dirt and snow tread lose less of it, slicks a little more:
@@ -27249,7 +27252,7 @@ function physics(dt) {
   const q2 = air ? 0 : S.v * S.v, DFf = (CFG.dfF || 0) * q2, DFr = (CFG.dfR || 0) * q2;
   const FzDrive = FWD ? Math.max(0, CFG.mass * (9.81 * CFG.b - Math.max(0, S.ax) * cgH) / CFG.wb + DFf)
                 : AWD ? CFG.mass * 9.81 + DFf + DFr
-                      : CFG.mass * (9.81 * CFG.a + Math.max(0, S.ax) * cgH) / CFG.wb + DFr + (S.trailerKg || 0) * 9.81 * 0.5;   // (half a semi trailer's weight sits on the fifth wheel, over the drive axles)
+                      : CFG.mass * (9.81 * CFG.a + Math.max(0, S.ax) * cgH) / CFG.wb + DFr + (S.trailerKg || 0) * 9.81 * (S.trk ? S.trk.nose : 0.5);   // (half a semi trailer's weight sits on the fifth wheel, over the drive axles)
   const tm = CFG.tractionMul || 1;           // drive grip multiplier: 1 is normal, 1000 is infinite
   // Combined slip (2026-12-20, "make drifting better"): a sliding tire's grip points against the way it slides over the
   // road. With the tail out the driven rear tires slide sideways (S.vsR, their sideways slip speed last step) as well as
@@ -27269,7 +27272,7 @@ function physics(dt) {
   const tMax = CFG.muR * LONG_MU * SG * tm * FzDrive * slipShare;
   // A semi's loaded trailer puts several times the weight on its drive tires: they grip stiffer, and the wheels and
   // driveline it turns weigh more (kept in step, so the wheel speed never overshoots in one step)
-  const KsE = CFG.Ks * (S.trailerKg ? 2.5 : 1), mwE = CFG.mw * (S.trailerKg ? 2.5 : 1);
+  const semiK = S.trailerKg && !S.trk ? 2.5 : 1, KsE = CFG.Ks * semiK, mwE = CFG.mw * semiK;
   // Starter in gear with the clutch out: the wheels turn a little, forwards or backwards with the gear
   if (S.cranking > 0 && S.crankLimp) Fd += Math.sign(gearRatio()) * 900 * (1 - 0.6 * creepLoad());
   // A three-wheeler's clutch slips under a hard overrun (a downshift at speed), so engine braking never takes more than
@@ -27313,17 +27316,17 @@ function physics(dt) {
   if (S.ww - S.v > 4 && !S.spin && !air && !CFG.horse) { S.spin = true; if (MAP_KIND !== 'drift' && !driftHere()) log('Wheelspin. Ease off the throttle.', 'warn'); }   // (at the drift park it is the point)
   else if (S.ww - S.v < 1) S.spin = false;
   const rolling = S.ball ? 0.05 + 0.0004 * S.v * S.v + (onDirt() && !air ? 0.3 : 0) + (S.water && !air ? S.water * (2.4 + 0.05 * S.v * S.v) : 0)   // (Boom's ball rolls almost freely)
-    : 0.15 + 0.00035 * (CFG.dragMul || 1) * FX.drag * (S.trailerKg ? CFG.mass * 1.35 / (CFG.mass + S.trailerKg) : 1) * S.v * S.v + (onDirt() && !air ? Math.max(0.1, (CFG.dirtDrag ?? 1.2) + (isOffMap() ? offDrag() : 0)) : 0) + (S.water && !air ? S.water * (2.4 + 0.05 * S.v * S.v) : 0);   // (dragMul: slippery or brick-shaped; water drags hard, and harder the faster you push through it)
+    : 0.15 + 0.00035 * (CFG.dragMul || 1) * FX.drag * (S.trailerKg ? CFG.mass * (S.trk ? S.trk.air : 1.35) / (CFG.mass + S.trailerKg) : 1) * S.v * S.v + (onDirt() && !air ? Math.max(0.1, (CFG.dirtDrag ?? 1.2) + (isOffMap() ? offDrag() : 0)) : 0) + (S.water && !air ? S.water * (2.4 + 0.05 * S.v * S.v) : 0);   // (dragMul: slippery or brick-shaped; water drags hard, and harder the faster you push through it)
   // The brakes stop the car as hard as the tires let them (brakeBase: 88% of their grip), so grippier tires or stiffer
   // suspension stop it shorter and worse ones (dirt tread on pavement) longer
-  const brakeDec = S.brake * brakeBase() * (1 - 0.45 * S.fade) * Math.min(1, SG + 0.1) * FX.brake * (CFG.horse ? 0.45 : 1) * (CFG.brakeMul || 1) * (S.trailerKg ? 0.85 : 1)
+  const brakeDec = S.brake * brakeBase() * (1 - 0.45 * S.fade) * Math.min(1, SG + 0.1) * FX.brake * (CFG.horse ? 0.45 : 1) * (CFG.brakeMul || 1) * (S.trk ? S.trk.brake : S.trailerKg ? 0.85 : 1)
     * (1 + (DFf + DFr) / (CFG.mass * 9.81));   // (reining a horse back is gentler than brakes; a big truck's air brakes stop it slower, and slower still loaded; downforce presses the tires on harder)
   // The e-brake holds a parked car; on the move it locks the rear wheels instead (in the tire section below)
   const handLock = S.hand && Math.abs(S.v) > 1.5 && !air && !CFG.horse, handDec = S.hand && !handLock ? 4.5 : 0;
   // A semi's trailer (S.trailerKg): its weight is pushed and pulled along with the tractor, so the drive and the engine
   // braking move it all; its air drag adds about a third to the tractor's, spread over the whole weight
   // (CFG.mRot: heavier cosmetic wheels and tires, as mass that has to be spun up as well as moved)
-  const mTot = CFG.mass + (S.trailerKg || 0) + (CFG.mRot || 0), airK = S.trailerKg ? CFG.mass * 1.35 / mTot : 1;
+  const mTot = CFG.mass + (S.trailerKg || 0) + (CFG.mRot || 0), airK = S.trailerKg ? CFG.mass * (S.trk ? S.trk.air : 1.35) / mTot : 1;
   const net = (Fd + Fb + thrusterStep(dt)) / mTot - 9.81 * gradeAhead(S.x, S.y, S.h);
   const holdCap = brakeDec + (S.hand ? 4.5 : 0);
   const sv = Math.sign(S.v);
@@ -27493,7 +27496,7 @@ function physics(dt) {
   // World velocity: forward along the heading plus sideways (right of the heading is +y)
   S.x += (Vx * Math.cos(S.h) - S.vy * Math.sin(S.h)) * dt;
   S.y += (Vx * Math.sin(S.h) + S.vy * Math.cos(S.h)) * dt;
-  if (S.trailerKg) trailerStep();
+  if (S.trailerKg) trailerStep(dt);
   airStep(dt);   // leaving the ground, flight and landing, and the body on its springs
 
   if (isOvalMap()) ovalWalls(dt);
@@ -27855,7 +27858,7 @@ function setCam(dt = 0) {
     // the driver's side going straight; + side is to the left)
     let side = 0;
     if (rig) { const want = 7 * clamp(1 - wrapA(S.h - S.trlH) / 0.25, -1, 1), kSide = dt > 0 ? 1 - Math.exp(-dt / 0.6) : 1; camS.side = camS.side === undefined ? want : camS.side + (want - camS.side) * kSide; side = camS.side; }
-    const boomCam = CFG.horse && CFG.horse.biped, back = rig ? 24 : CFG.semi ? 13 : boomCam ? 5.5 : 9, up = rig ? 9 : CFG.semi ? 4.8 : boomCam ? 2 : 3.2;   // (Boom is small: closer and lower)
+    const boomCam = CFG.horse && CFG.horse.biped, tk = hlCam(dt), back = rig ? 24 : (CFG.semi ? 13 : boomCam ? 5.5 : 9) + 6.5 * tk, up = rig ? 9 : (CFG.semi ? 4.8 : boomCam ? 2 : 3.2) + 2.2 * tk;   // (Boom is small: closer and lower)
     const ax = rig ? trailerHitch().x : S.x, ay = rig ? trailerHitch().y : S.y;
     const cy = camS.yaw + LOOK.yaw;   // (swung round the car by the mouse)
     const tx = ax - Math.cos(cy) * back + Math.sin(cy) * side, ty = ay - Math.sin(cy) * back - Math.cos(cy) * side;
@@ -29200,6 +29203,7 @@ function seamFill(pts, col) {
 }
 // A soft shadow under a model, so it sits on the road
 function shadowUnder(cp, len, wid) {
+  if (RIDE && RIDE.held) return;   // (on a trailer's deck, 409-trailer.js: the trailer's own shadow is enough)
   const q = proj(cp.x, cp.y, 0.02);
   if (!q) return;
   const k = F / q[2];
@@ -30112,6 +30116,7 @@ function rigidPlane(b) {
   const fl = Math.hypot(1, gu); let fx = c / fl, fy = s / fl, fz = gu / fl; const d = -s * fx + c * fy + gv * fz;
   let rx = -s - d * fx, ry = c - d * fy, rz = gv - d * fz; const rl = Math.hypot(rx, ry, rz); rx /= rl; ry /= rl; rz /= rl;
   let ux = fy * rz - fz * ry, uy = fz * rx - fx * rz, uz = fx * ry - fy * rx, ox = S.x, oy = S.y, oz = oz0, tb = tv[0], td = tv[1], under = false;
+  if (P.held) tb = td = 0;   // (strapped to a trailer's deck, 409-trailer.js: its wheels stand on that, not on the ground)
   if (P.wh) {   // a wheelie: turned about the rear wheels' contact with the ground
     const W = P.wh, ca = Math.cos(W), sa = Math.sin(W), sh = C.shape || C.sideShape, uR = axleSpan(sh)[0], k = clamp((0.16 - W) / 0.12, 0, 1);
     const f2 = [ca * fx + sa * ux, ca * fy + sa * uy, ca * fz + sa * uz], u2 = [ca * ux - sa * fx, ca * uy - sa * fy, ca * uz - sa * fz];
@@ -35870,7 +35875,7 @@ function draw(dt) {
     glcItem(items, dist(p.x, p.y), p.x, p.y, () => { WEAR_CAR = SHOW.car.own; drawOther(SHOW.car.b, p.x, p.y, p.h, SHOW.car.paint, SHOW.car.opt); WEAR_CAR = null; });   // (your story car with its own wear and dents)
   } else if (VIEW !== 'cockpit' && VIEW !== 'bumper') { if (GLC.on) glcItem(items, dist(S.x, S.y), S.x, S.y, drawPlayerCar); else items.push({d: 9, fn: drawPlayerCar}); }
   // The semi's trailer, on its kingpin over the fifth wheel, pointing back along S.trlH (sorted by the middle of its box)
-  if (S.trailerKg && S.trl && S.trlH !== undefined) {
+  if (S.trailerKg && !S.trk && S.trl && S.trlH !== undefined) {
     const H = trailerHitch(), mx = H.x - Math.cos(S.trlH) * 7.1, my = H.y - Math.sin(S.trlH) * 7.1;
     const fn = () => drawOther('trailer53', H.x, H.y, S.trlH, CARS.trailer53.paint);
     if (GLC.on) glcItem(items, dist(mx, my), mx, my, fn); else items.push({d: dist(mx, my), fn});
@@ -40897,7 +40902,7 @@ function tcFrame() {
   show('tcSteer', slide); show('tcLR', !slide);
   show('tcStart', !S.engineOn && S.cranking <= 0 && !S.dead);
   show('tcEnter', SM3.on && EVT === null && !!CAREER_CAR && stopped);
-  if (SM3.on) say('tcEnter', s3AtVenue() ? 'RACES' : s3AtGinos() ? 'ORDERS' : s3ZoneHere() ? 'GO IN' : 'GET OUT');
+  if (SM3.on) say('tcEnter', hlDrive() ? 'TRAILER' : s3AtVenue() ? 'RACES' : s3AtGinos() ? 'ORDERS' : s3ZoneHere() ? 'GO IN' : 'GET OUT');
   const x = CFG.nosHp ? ['NITROUS', S.nosLeft] : CFG.thrusters ? ['THRUST', S.airTank] : CFG.rearAssist ? ['ASSIST', S.soc] : null;
   show('tcX', !!x);
   if (x) { say('tcX', x[0]); $('tcX').style.setProperty('--fill', Math.round(clamp(x[1], 0, 1) * 100) + '%'); }
@@ -41740,6 +41745,7 @@ function frameBody(now) {
     if (CAREER_CAR) careerTick(dt);
     wheelStep(dt);
   }
+  if (HL.win && !PAUSED) hlFrame(dt);   // the car trailer's winch (409-trailer.js)
   ogFrame();   // online games (381)
   netTick();   // online: send where you are
   if (SHOWCASE && !$('title').hidden) homeShow(dt);   // the home menu's Story tile and its scenes (399)
@@ -42159,12 +42165,13 @@ function makeMarket(day) {
       paint: rnd() < 0.35 ? pick(PAINTS.filter(q => q[1] && q[1] !== r.paint))[1] : null,
       tread: Math.round(15 + rnd() * 80), fuelPct: Math.round(4 + rnd() * 46)});   // whatever the seller left in it   // about a third were resprayed or ordered in another color
   }
+  if (SM3.on) list.push(...dcListings(day));   // (the story: two that don't run, 409-nonrunners.js)
   return list;
 }
 // What a car is worth: its base price scaled by condition, plus about half what its parts cost
 function carValue(car) {
   const r = rosterOf(car), cond = (car.engine + car.body + (100 - car.rust)) / 300;
-  return r.price * (0.35 + 0.75 * cond) + (car.partsSpent || 0) * 0.5;
+  return r.price * (0.35 + 0.75 * cond) * (car.nr ? 0.32 : 1) + (car.partsSpent || 0) * 0.5;   // (nr: it doesn't run)
 }
 // Parts and labor at Bill's, priced by tier
 const PART_PRICES = {fi: {turbo: 2500, twin: 4200, sc: 3200, twincharge: 6000}, fiDiesel: {turbo: 3000, twin: 5500, twincharge: 6500},
@@ -42881,7 +42888,7 @@ function crBill() {
       ${CAREER.cars.map(c => `<option value="${c.uid}"${c.uid === car.uid ? ' selected' : ''}>${carTitle(c)}</option>`).join('')}</select></label>`}
     <span class="sub">${partsList(car).length ? 'Fitted: ' + partsList(car).join(', ') : 'Bone stock'}</span></div>
   ${statsStrip(car)}
-  <h4 class="bs-h">${ic('wrench')}Workshop</h4>
+  ${SM3.on ? dcBenchHtml(car) : ''}<h4 class="bs-h">${ic('wrench')}Workshop</h4>
   <div class="bs-svc">
     ${svc('oil', 'oil', 'Oil change', 'Old oil costs power and wears the engine.', car.oil, false, car.oil >= 98)}
     ${CARS[r.body].electric ? '' : svc('fuel', 'fuel', 'Fill the tank', `Gas at ${fmt$(FUEL_PRICE)} a liter. ${Math.round(tankLeft(car))} of ${tankFor(r.body)} liters in it now.`, tankLeft(car) / tankFor(r.body) * 100, false, tankLeft(car) >= tankFor(r.body) - 0.5)}
@@ -45755,7 +45762,7 @@ const SPOT_LAT = rw => Math.min(1.9, rw * 0.47);   // how far right of the middl
 // traffic (or the track) goes. Good: straight, close to level, dry, nothing standing on it, and clear of the junctions. The
 // second pass is easier to please (the dunes and the canyon are never level). null: nowhere (never seen in the county)
 function landingSpot(x, y) {
-  const N = roadNet(), f = wkFoot(CFG.body), back = S.trl ? 17 : 0, quiet = g => !(g.e.o.R && (g.e.o.R.kind === 'night' || LAP_KINDS[g.e.o.R.kind])), near = netAt(x, y, quiet);   // (quiet: not Midnight City's loop nor a track people lap, where a fast car can't stop for one standing there: the road at the gate)
+  const N = roadNet(), f = wkFoot(CFG.body), back = S.trk ? 10 : S.trl ? 17 : 0, quiet = g => !(g.e.o.R && (g.e.o.R.kind === 'night' || LAP_KINDS[g.e.o.R.kind])), near = netAt(x, y, quiet);   // (quiet: not Midnight City's loop nor a track people lap, where a fast car can't stop for one standing there: the road at the gate)
   // (tried outward from the nearest road, every 6 m or so)
   for (const [easy, r] of [[false, 60], [false, 160], [true, 60], [true, 200], [false, 600], [true, 600]]) {
     const C = [];
@@ -46549,7 +46556,7 @@ function worldLifeStep(dt) {
       if (g > 0 && gap < 36) want = Math.min(want, gap < 3 ? 0 : o.v + (gap - 7) * 0.5);
     }
     // you, ahead in its path (on foot too): it slows behind you, stops, and leans on the horn if you stay there
-    const ex = me.x - c.x, ey = me.y - c.y, al = ex * c.fx + ey * c.fy, sd = -ex * c.fy + ey * c.fx;
+    const ex = me.x - c.x, ey = me.y - c.y, al = ex * c.fx + ey * c.fy - hlTail(c), sd = -ex * c.fy + ey * c.fx;
     if (al > 0 && al < 45 && Math.abs(sd) < c.w + (me.foot ? 0.6 : 1.1)) {
       const myV = me.foot ? 0 : Math.max(0, me.v * Math.cos(S.h - c.h));
       want = Math.min(want, al < c.Lh + 4 ? 0 : myV + (al - c.Lh - 6) * 0.6);
@@ -46785,7 +46792,7 @@ function townLifeStep(dt) {
       const gap = du - c.Lh - o.Lh;
       if (gap > -c.Lh && gap < 30) want = Math.min(want, gap < 2.5 ? 0 : o.v + (gap - 6) * 0.5);
     }
-    const ex = me.x - c.x, ey = me.y - c.y, al = ex * c.fx + ey * c.fy, sd = -ex * c.fy + ey * c.fx;
+    const ex = me.x - c.x, ey = me.y - c.y, al = ex * c.fx + ey * c.fy - hlTail(c), sd = -ex * c.fy + ey * c.fx;
     if (al > 0 && al < 35 && Math.abs(sd) < c.w + (me.foot ? 0.6 : 1.1)) {
       const myV = me.foot ? 0 : Math.max(0, me.v * Math.cos(S.h - c.h));
       want = Math.min(want, al < c.Lh + 3.5 ? 0 : myV + (al - c.Lh - 5) * 0.6);
@@ -47075,7 +47082,7 @@ function lapsStep(dt) {
         if (gap < 25) want = Math.min(want, gap < 3 ? o.v * 0.8 : o.v + (gap - 8) * 0.4);
       }
       // you, on the track ahead of it: it lifts (and stops if you are stopped in its way)
-      const ex = me.x - c.x, ey = me.y - c.y, al = ex * c.fx + ey * c.fy, sd = -ex * c.fy + ey * c.fx;
+      const ex = me.x - c.x, ey = me.y - c.y, al = ex * c.fx + ey * c.fy - hlTail(c), sd = -ex * c.fy + ey * c.fx;
       if (al > 0 && al < 45 && Math.abs(sd) < c.w + 1.4) { const myV = me.foot ? 0 : Math.max(0, me.v * Math.cos(S.h - c.h)); want = Math.min(want, al < c.Lh + 4 ? 0 : myV + (al - c.Lh - 6) * 0.5); }
       c.v = approach(c.v, want, (want < c.v ? 7 : 3.5) * dt);
       c.u = (c.u + c.v * dt) % T.L;
@@ -51942,11 +51949,10 @@ function makeField(ev, me) {
     // On the dirt course they keep only their dirt share of grip (an ATC's balloon tires keep nearly all of it)
     const mu = (C.grip ? C.grip[0] : 0.95) * (isDirtMap(ev.map) ? C.offGrip || 0.62 : 1) * (ev.rain ? (isSnowEv(ev) ? 0.42 : 0.74) : 1);   // wet roads (snow: about 42%): their road tires keep about 74%
     return {name: who ? who.name : names[i], cast: who ? who.key : null, r, skill, glow: NEON[i % NEON.length], body: r.body, paint: who ? who.paint || r.paint : Math.random() < 0.5 ? r.paint : paints[Math.floor(Math.random() * paints.length)][1],
-      // Average power through the gears is about two thirds of peak; a quicker driver uses more of it
-      // (aiPower: a series whose field runs built machines, like the Diesel Drag's tuned Cummins)
-      P: r.hp * 745.7 * 0.64 * (0.9 + 0.1 * skill) * (se.aiPower || 1), kg: C.mass, latG: aiLatG(C, mu, skill) * (ev.map === 'oval' || ev.map === 'ovalR' ? 1.6 : 1), brk: 7 * mu * skill,   // (braking follows the tires' grip, already cut for rain or dirt in mu)
+      // It pulls as the car itself does (rivalPull, 401); aiPower: a series whose field runs built machines, like the
+      // Diesel Drag's tuned Cummins. road: the share of its dry-road grip there is to launch on
+      q: rivalPull(r.body), power: se.aiPower || 1, kg: C.mass, road: mu / (C.grip ? C.grip[0] : 0.95), latG: aiLatG(C, mu, skill) * (ev.map === 'oval' || ev.map === 'ovalR' ? 1.6 : 1), brk: 7 * mu * skill,   // (braking follows the tires' grip, already cut for rain or dirt in mu)
         // (the speedway's banking: much faster through the turns)
-      trac: isBike(r.body) ? Math.min(9.81 * mu * 0.85, (C.wheelieA || 9) * 0.95) : 9.81 * mu * (C.drive === 'awd' ? 0.9 : C.drive === 'front' ? 0.55 : 0.6),
       react: 0.25 + Math.random() * 0.45 * (1.1 - skill), u: 0, v: 0, lat: 0, lane: 0, latT: 0, fin: null, hit: 0,
       // Air drag as the car's own (a brick or a rider in the wind slows sooner), and its top speed in top gear at redline
       drag: C.dragMul || 1, soft: isDirtMap(ev.map) ? (C.offDrag ?? 1.2) : 0, vTop: C.redline * Math.PI / 30 * C.r / (C.ratios[Object.keys(C.ratios).length - 1] * C.fd)};
@@ -52148,7 +52154,7 @@ function aiStep(ai, dt) {
   }
   const nightMap = isNightMap();
   if (hasBlocks()) vAllow = Math.min(vAllow, aiTrail(ai)) * (RX.ev.pace || 1);   // (the off-road trails: what stands in the road, bogs, ice; pace: how hard this race's field pushes there)
-  let a = Math.min(ai.P * (nightMap ? nightBand(ai) : 1) / (ai.kg * Math.max(v, 3)), ai.trac) - (0.15 + (ai.soft || 0) + 0.00035 * (ai.drag || 1) * v * v) - 9.81 * gradeAhead(pose.x, pose.y, pose.h);
+  let a = rivalPullNow(ai, v, dt) * (nightMap ? nightBand(ai) : 1) - (0.15 + (ai.soft || 0) + 0.00035 * (ai.drag || 1) * v * v) - 9.81 * gradeAhead(pose.x, pose.y, pose.h);
   if (hasBlocks() && v < 3) a = Math.max(a, 0.6);   // (stopped on a dune's face or a ledge too steep to pull away on: it still crawls over, never sits there for good)
   if (ai.vTop && v > ai.vTop) a = Math.min(a, 0);
   if (v > vAllow) a = -Math.min(ai.brk, (v - vAllow) * 3 + 1); else if (v > vAllow - 0.5) a = Math.min(a, 0);
@@ -52424,6 +52430,44 @@ function giveCelica() {
   const c = {uid: CAREER.nextUid++, id: 'celica91', year: 1991, engine: 84, body: 80, rust: 6, oil: 80, miles: 112000, paint: null,
     parts: {fi: 'none', exhaust: 1, tyres: 1}, owned: {exhaust: [1], tyres: [1]}, partsSpent: 0};
   CAREER.cars.push(c); CAREER.current = c.uid; careerSave();
+}
+/* ---------- how the rivals put their power down ---------- */
+// A rival pulls as hard as the same car does for you: its own torque curve through its own gears, converter and tires, read
+// off the dyno's model of the driveline (406, which physics() agrees with). It loses time to gear changes and waits for
+// its turbo too. (Rivals used to make 64% of peak power at every speed: too slow in anything quick, seconds too fast on
+// small bikes, and blind to any change in the driveline.)
+const RIVAL_DV = 0.25, RIVAL_PULL = new Map();
+// Per car, worked out once: the hardest pull at each speed (N, with its gear and revs), and the launch the tires allow
+function rivalPull(body) {
+  let q = RIVAL_PULL.get(body);
+  if (q) return q;
+  const D = dynoData(body, {}, null).s, A = D.aero, C = CARS[body], K = A.gripK, h = (C.cgH ?? 0.8) / A.wb, g = 9.81;
+  // (weight moves back as it pulls away: more grip for driven rear wheels, less for front ones)
+  const grip = A.drv === 'awd' ? K * g : A.drv === 'front' ? K * g * A.b / A.wb / (1 + K * h) : K * g * A.a / A.wb / Math.max(0.3, 1 - K * h);
+  // (a small Honda's centrifugal clutch slips until about 3,600 rpm, passing half as much at 3,000)
+  const pull = C.autoClutch ? D.pull.map(e => Object.assign({}, e, {F: e.F * clamp((e.rpm - 2400) / 1200, 0.5, 1)})) : D.pull;
+  q = {pull, kg: A.mT, grip: C.wheelieA ? Math.min(grip, C.wheelieA * 0.95) : grip,
+    auto: D.kind !== 'manual', shift: D.kind === 'manual' ? (isBike(body) ? 0.12 : 0.3) : D.kind === 'auto' ? D.shiftT : D.kind === 'dct' ? 0.1 : 0, dip: D.kind === 'auto' ? AUTO_DIP : 0.85,
+    turbo: C.stockTurbo ? {lo: C.spoolLo, hi: C.spoolHi, rate: C.spoolRate || 1.3, off: C.offBoost || 0.5} : null};
+  RIVAL_PULL.set(body, q);
+  return q;
+}
+// The most it can speed up at v (m/s/s, before drag and hills), over a step of dt. Skill (0 to 1) is in how close it gets to
+// the car's best: the launch, the gear changes and the last of the power. grip: the road's share of dry grip.
+function rivalPullNow(ai, v, dt) {
+  const q = ai.q, e = q.pull[Math.min(q.pull.length - 1, Math.round(v / RIVAL_DV))], sk = ai.skill;
+  let F = Math.max(0, e.F) * ai.power * (0.8 + 0.17 * sk) * (q.auto ? 0.96 : 1);   // (an automatic's cars lose a little more on the road than on the dyno)
+  if (e.g > (ai.gear || 1)) { ai.shT = q.shift * (q.auto ? 1 : 1 + 2.5 * (1 - sk)); ai.gear = e.g; ai.vG = v; }   // (a slower hand on the lever)
+  else if (v < (ai.vG || 0) * 0.9) { ai.gear = Math.max(1, e.g); ai.vG = v; }   // (down again only once it has really slowed, not for the speed lost in the change)
+  if (ai.shT > 0) { ai.shT -= dt; F *= q.auto ? q.dip : 0; }
+  if (q.turbo) {   // (the turbo's speed follows the revs, as turboStep; spinning up once it is off the line)
+    const T = q.turbo, want = spoolAt(e.rpm, T.lo, T.hi); ai.spool = ai.spool || 0;
+    ai.spool += (want - ai.spool) * Math.min(1, dt * (want > ai.spool ? T.rate : 0.7));
+    F *= 1 - (1 - T.off) * clamp(want - ai.spool, 0, 1);
+  }
+  // Off the line the clutch (or converter) takes the load up over most of a second, a little longer in slower hands
+  ai.go = (ai.go || 0) + dt;
+  return Math.min(F / q.kg, q.grip * ai.road * (0.8 + 0.2 * sk)) * Math.min(1, 0.1 + ai.go / (0.9 + 1.2 * (1 - sk)));
 }
 /* ---------- Drift battles at the drift park ---------- */
 // Two cars, two runs. In the first you lead and they chase, in the second you swap. Judges score every painted zone:
@@ -53704,7 +53748,7 @@ const DYNO_UI = {tab: 'dyno', ax: 'time'};   // the tab last picked and the run 
 const DYNO_TABS = [['dyno', 'Dyno'], ['aero', 'Aero'], ['gears', 'Gearing'], ['adv', 'Advanced']];
 const DYC = {pw: '#f0a93a', tq: '#6cc0d8', ex: '#e2552f', lim: '#e2552f', front: '#6cc0d8', rear: '#f0a93a', drag: '#e2552f', share: '#95c46e',
   grip: '#95c46e', ink: '#eae2cf', dim: '#8c8170', grid: 'rgba(234,226,207,.07)', axis: 'rgba(234,226,207,.25)', bg: 'rgba(15,13,10,.92)'};
-const dynoCanShow = id => !!CARS[id] && !CARS[id].horse && id !== 'trailer53';
+const dynoCanShow = id => !!CARS[id] && !CARS[id].horse && id !== 'trailer53' && id !== 'hauler18';
 
 // Crank torque (Nm) at rpm, flat out and warm, for the build in CFG: the curve (torqueCurve), the cams (camMul, VTEC on
 // its big cam above the switch point as it is under load), boost where it settles at full throttle (a turbo's share of
@@ -53748,7 +53792,7 @@ function dynoSetup(id, m, car) {
   const kpm = ratio => ratio / r * 30 / Math.PI;                  // engine rpm per m/s of road speed through it
   const eff = kind === 'ev' ? 0.95 : DRIVE_EFF[kind];
   const up = kind === 'auto' ? autoUpAt() : kind === 'dct' ? red - 250 : red;   // where it changes up flat out (autoShift); a manual at the redline
-  const launch = Math.min(CFG.tqPeak || 3500, red * 0.6), cvtPeak = C ? Math.min(CFG.hpRpm || red * 0.85, red - 450) : 0;
+  const launch = CFG.autoClutch ? Math.min(3000, red * 0.6) : Math.min(CFG.tqPeak || 3500, red * 0.6), cvtPeak = C ? Math.min(CFG.hpRpm || red * 0.85, red - 450) : 0;
   const limK = rpm => EV ? 1 : 1 - clamp((rpm - (red - 150)) / 200, 0, 1);   // the soft limiter (engTorque)
   const hy = CFG.hybrid, assist = rpm => hy && (kind === 'manual' || kind === 'cvt') && rpm > 1000 && rpm < red - 300 ? Math.min(hy.motorNm, hy.kW * 1000 / (Math.max(rpm, 800) * Math.PI / 30)) : 0;
   // The force at the driven wheels flat out in gear g at v m/s, and the revs. slip: a manual's clutch slipping at its
@@ -53805,7 +53849,8 @@ function dynoSetup(id, m, car) {
     engName: (ENGINES[CFG.engineKey] || {}).name || '', boxName: boxName(id, CFG.box), eff,
     n, ratios: Array.from({length: n}, (_, i) => R(i + 1)), fd, r, up, stall: CFG.stallRpm || 2300, cvt: C ? {lo: C.lo * fd, hi: C.hi * fd, launch: C.launch, peak: cvtPeak} : null,
     vGear: Array.from({length: n}, (_, i) => red / kpm(R(i + 1))), vTop, gTop, onLimit: rpmTop > red - (EV ? 260 : 160),
-    aero: {dfF, dfR, M, mT, dm, a: CFG.a, b: CFG.b, wb, lat, gripK, drv}, run, tract
+    aero: {dfF, dfR, M, mT, dm, a: CFG.a, b: CFG.b, wb, lat, gripK, drv}, run, tract,
+    pull: Array.from({length: 481}, (_, i) => best(i * 0.25, true)), shiftT   // (the hardest pull every 0.25 m/s, for the rivals: 401)
   };
 }
 // Both builds' figures (cached: the same build gives the same charts), with CFG, the speedometer text and the three
@@ -55277,7 +55322,7 @@ function s3Bake(B) {
 }
 function s3WorldItems(items, dist, glS) {
   const PS = s3PadsOf(); if (!PS) return;
-  s3VenueItems(items, dist, glS); s3PizzaItems(items, dist); s3MeetItems(items, dist); s3GarItems(items, dist, glS);
+  s3VenueItems(items, dist, glS); s3PizzaItems(items, dist); s3MeetItems(items, dist); hlDraw(items, dist); s3GarItems(items, dist, glS);
   for (const P of PS) {
     const d = dist(P.cx, P.cy);
     if (d > 420) continue;
@@ -55289,6 +55334,7 @@ function s3WorldItems(items, dist, glS) {
 function s3WorldStep(dt) {
   s3PizzaStep(dt);   // a Gino's delivery run (409-pizza.js)
   s3MeetStep();      // a car you are off to see (409-meetups.js)
+  hlStep();          // the car trailer, and cars waiting for a tow (409-trailer.js)
   const PS = s3PadsOf(); if (!PS || S.hz > 1) return;
   for (const P of PS) {
     if (S.x < P.bb[0] - 10 || S.x > P.bb[2] + 10 || S.y < P.bb[1] - 10 || S.y > P.bb[3] + 10) continue;
@@ -55332,6 +55378,7 @@ function s3MiniMarks(x0, y0, size, k) {
     const nx = clamp(x0 + size / 2 + (P.cx - S.x) * k, x0 + 5, x0 + size - 5), ny = clamp(y0 + size / 2 + (P.cy - S.y) * k, y0 + 5, y0 + size - 5);
     s3Mark(nx, ny, P, 5);
   }
+  hlMini(x0, y0, size, k);       // your trailer, and cars waiting for a tow
   s3MeetMini(x0, y0, size, k);   // the car you are off to see
   s3GoalMini(x0, y0, size, k);   // the star: where the story goes next
 }
@@ -55348,7 +55395,7 @@ function s3Mark(x, y, P, r) {
 function s3Hud() {
   if (!SM3.on) return;
   const P = s3ZoneHere(), F = s3AtVenue(), G = !F && s3AtGinos();
-  let t = WK.on ? wkPrompt() : G ? (Math.abs(S.v) < 1.5 ? kt("{k:enter}: Gino's order board") : "Stop in the box for Gino's orders") : F ? (Math.abs(S.v) < 1.5 ? kt('{k:enter}: race entries') : 'Stop at the tent to enter a race') : P ? (Math.abs(S.v) < 1.5 ? kt(`{k:enter}: ${s3GarOf(P) ? s3GarPrompt(P) : 'go inside ' + P.name}`) : 'Stop in the box to go inside') : null;
+  let t = WK.on ? wkPrompt() : hlPrompt() || (G ? (Math.abs(S.v) < 1.5 ? kt("{k:enter}: Gino's order board") : "Stop in the box for Gino's orders") : F ? (Math.abs(S.v) < 1.5 ? kt('{k:enter}: race entries') : 'Stop at the tent to enter a race') : P ? (Math.abs(S.v) < 1.5 ? kt(`{k:enter}: ${s3GarOf(P) ? s3GarPrompt(P) : 'go inside ' + P.name}`) : 'Stop in the box to go inside') : null);
   if (t && touchOn() && !PAD.live && /^\w+: /.test(t)) t = null;   // (a button says it on a phone)
   ctx.save(); ctx.textAlign = 'center'; ctx.font = '600 20px "Barlow Condensed", system-ui, sans-serif';
   if (t) { const w = ctx.measureText(t).width + 36; ctx.fillStyle = 'rgba(12,14,16,0.72)'; ctx.fillRect(VW / 2 - w / 2, VH * 0.24 - 18, w, 36); ctx.fillStyle = '#ffe48a'; ctx.fillText(t, VW / 2, VH * 0.24 + 7); }
@@ -55396,7 +55443,7 @@ function s3Spawn() {
   if (!SM3.on || !SM3.spawn) return;
   const p = s3PoseAt(SM3.spawn);
   if (!p) return;
-  S.x = p.x; S.y = p.y; S.h = p.h; wkSpawnCar(); S.rain = 0;   // (walked in: the car is still where you parked it)
+  S.x = p.x; S.y = p.y; S.h = p.h; hlSpawn(wkSpawnCar()); S.rain = 0;   // (walked in: the car is still where you parked it)
   S.snow = false; s3TodApply(); lightsInit();   // (the clock's time of day: lights on if it is dark)
   WORLD.banner = null; SM3.lastPad = padAt(S.x, S.y);
 }
@@ -55411,6 +55458,7 @@ function s3IntroLog() {
 }
 // T in a yellow box
 function s3TryEnter() {
+  if (hlUse()) return true;   // (the car trailer: 409-trailer.js)
   const P = s3ZoneHere();
   if (!P) return false;
   if (Math.abs(S.v) > 1.5) { log('Stop in the box first.'); return true; }
@@ -55462,7 +55510,8 @@ const S3_UNIT_SPEC = {
     const car = T.car.car, cur = car.uid === CAREER.current;
     return [[carTitle(car), cur ? '#e0b72a' : '#e8e6e0', 18],
       [`Engine ${Math.round(car.engine)}%  ·  Body ${Math.round(car.body)}%  ·  Rust ${Math.round(car.rust || 0)}%  ·  ${Math.round(car.miles).toLocaleString('en-US')} mi  ·  worth about ${fmt$(carValue(car))}`, '#b8b4aa', 14],
-      GW.work && GW.work.car === car ? ['Hold E: ' + GW.work.name, '#e0b72a', 14] : ['E: drive it out   R: work on it' + (cur ? '' : '   C: make it the current car'), '#9fd08a', 14],
+      ...(car.nr ? [[car.nr.known ? `Doesn't run: ${DC_FAULTS[car.nr.k].name.toLowerCase()}` : "Doesn't run", '#e2774f', 15]] : []),
+      GW.work && GW.work.car === car ? ['Hold E: ' + GW.work.name, '#e0b72a', 14] : car.nr ? [hlBy() ? 'E: put it on the trailer   R: work on it' : `R: ${car.nr.known ? 'work on it' : 'find out what is wrong'}`, '#9fd08a', 14] : ['E: drive it out   R: work on it' + (cur ? '' : '   C: make it the current car'), '#9fd08a', 14],
       car.keep && !CAREER.cupWon ? ["Bill's Corvette. Not for sale: the garage is riding on it", '#b8b4aa', 13] : SM3.confirm === car.uid ? [`Press X again to sell it to a dealer for ${fmt$(s3SellPrice(car))}`, '#e2774f', 14] : [`X: sell it (about ${fmt$(s3SellPrice(car))})`, '#b8b4aa', 13]];
   },
   use(T, key) {
@@ -55473,17 +55522,17 @@ const S3_UNIT_SPEC = {
     }
     const car = T.car && T.car.car;
     if (!car) return;
-    if (key === 'C' && car.uid !== CAREER.current) { CAREER.current = car.uid; careerSave(); GW.msg = carTitle(car) + ' is your current car now'; GW.msgT = 3; }
+    if (key === 'C' && !car.nr && car.uid !== CAREER.current) { CAREER.current = car.uid; careerSave(); GW.msg = carTitle(car) + ' is your current car now'; GW.msgT = 3; }
     if (key === 'R') return s3ShopOpen(car);
     if (GW.work && GW.work.car === car) return;   // (E is held to do the job)
-    if (key === 'E') s3GarOut(car);
+    if (key === 'E') { if (car.nr) hlGarLoad(car); else s3GarOut(car); }
     if (key === 'X') {   // selling, to a dealer who sends a truck: press twice
       if (car.keep && !CAREER.cupWon) { GW.msg = "You can't sell Bill's Corvette. The whole garage is riding on it."; GW.msgT = 4; return; }
       if (SM3.confirm !== car.uid) { SM3.confirm = car.uid; return; }
       SM3.confirm = null;
       const p = s3SellPrice(car);
       CAREER.money += p; CAREER.cars = CAREER.cars.filter(c => c !== car);
-      if (CAREER.current === car.uid) CAREER.current = CAREER.cars[0]?.uid || null;
+      if (CAREER.current === car.uid) CAREER.current = (CAREER.cars.find(c => !s3Dead(c) && c.at !== 'tow') || {}).uid || null;
       careerSave(); s3GarAgain();
       GW.msg = `Sold the ${carTitle(car)} for ${fmt$(p)}. A truck took it away.`; GW.msgT = 5;
     }
@@ -55567,6 +55616,7 @@ function s3EndDay() {
   const notes = s3SettleAuctions(CAREER);
   notes.push(...s3MeetNight(was));   // (a car you are to look at is held: 409-meetups)
   CAREER.signup = null;   // (from older saves: sign-ups are gone)
+  notes.push(...hlDay());      // (the car trailer's)
   notes.push(...s3GarDay());   // (the rent)
   notes.push(...s3Deliver());   // (parts and tools ordered yesterday)
   s3TopUpAuctions(CAREER);
@@ -55596,7 +55646,7 @@ function s3AddCar(l, how) {
   if (l.fuelPct !== undefined) c.fuel = +(tankFor(r.body) * l.fuelPct / 100).toFixed(1);
   c.from = how; c.at = s3HomeId();   // (delivered home)
   CAREER.cars.push(c); CAREER.bought = true;
-  if (!CAREER.current) CAREER.current = c.uid;
+  if (!CAREER.current && !l.nr) CAREER.current = c.uid;
   return c;
 }
 // What a dealer gives you for a car: a bit under what it is worth
@@ -55860,7 +55910,7 @@ const S3_BILLS_SPEC = {
   title: () => "BILL'S GARAGE",
   status: () => `Day ${CAREER.day}  ·  ${s3TimeText()}  ·  closes ${s3HourText(S3_HOURS.bills[1])}  ·  ${fmt$(CAREER.money)}`,
   layout() {
-    const car = SM3.out && SM3.out.car;
+    const car = SM3.out && hlOnTrailer(SM3.out.car);   // (or the car on its trailer)
     return car ? [{car, x: S3_BILLS_L / 2 + 0.6, y: 5.0, h: Math.PI / 2, lift: true}] : [];
   },
   build: s3BuildBills,
@@ -55892,6 +55942,7 @@ const S3_BILLS_SPEC = {
 };
 // The shop pages: the career's Bill's Shop for this one car, over the room. Changes show on the car on the lift when closed.
 function s3ShopOpen(car) {
+  if (car.nr) car.nr.known = 1;   // (a look under the hood: 409-nonrunners.js)
   CR_BILL_CAR = car.uid; GW.keys = {}; GW.work = null;   // (opening the bench puts down any job you were holding E for)
   if (document.pointerLockElement) document.exitPointerLock();
   SM3.shop = car; document.body.classList.add('s3shop');
@@ -56168,7 +56219,7 @@ function s3Job(car, act, cat, raw) {
 // A part's price on CrankCase: what Bill charged, less his labor. Kits are sized to the car's wear when ordered.
 function s3ItemPrice(car, key) {
   const r = rosterOf(car), tm = tierMul(r.tier), p = car.parts || {};
-  if (key.startsWith('svc:')) { const kind = key.slice(4), J = S3_SVC[kind]; return Math.max(Math.round(J.min * tm), Math.round(repairCost(car, kind) * J.k)); }
+  if (key.startsWith('svc:')) { const kind = key.slice(4), J = S3_SVC[kind]; return Math.max(Math.round(J.min * tm), Math.round(repairCost(car, kind) * J.k * (kind === 'engine' && car.nr && car.nr.k === kind ? 2.2 : 1))); }   // (a blown engine needs more than rings and gaskets: 409-nonrunners.js)
   if (key.startsWith('panel:')) return s3PanelPrice(car, key.slice(6));
   if (key === 'paint') return Math.max(Math.round(60 * tm), Math.round(repairCost(car, 'paint') * 0.4));
   const [, cat, raw] = key.split(':'), val = s3Val(cat, raw);
@@ -56259,11 +56310,12 @@ function s3FinishJob(W) {
   if (crApplyJob(car, W.act, W.ds, true) === false) { GW.msg = 'Nothing to do there.'; GW.msgT = 3; return; }
   if (g.item) { CAREER.inv.splice(CAREER.inv.indexOf(g.item), 1); if (W.act === 'part') car.partsSpent = (car.partsSpent || 0) + g.item.price; }
   CAREER.money -= g.fee;
+  const runs = dcFixed(car, W.act, cat);   // (a car that didn't run: 409-nonrunners.js)
   careerSave();
   const sp = GW.spec, p = {x: GW.x, y: GW.y, yaw: GW.yaw, pitch: GW.pitch};
   gwEnter(sp); Object.assign(GW, p);   // (rebuilt: new paint and ride height show)
   if (typeof sfx === 'function') sfx('clunk');
-  GW.msg = `Done: ${W.name}.` + (g.fee ? ` Bill takes ${fmt$(g.fee)} for the bay.` : ''); GW.msgT = 4;
+  GW.msg = `Done: ${W.name}.${runs ? ' It runs!' : ''}` + (g.fee ? ` Bill takes ${fmt$(g.fee)} for the bay.` : ''); GW.msgT = 4;
 }
 S3_UNIT_SPEC.hud = s3WorkHud; S3_BILLS_SPEC.hud = s3WorkHud;
 
@@ -56297,7 +56349,7 @@ function s3PartsPage() {
   else if (tab === 'kits') {
     const r = rosterOf(car);
     body = `<p class="pc-tip">Repair kits sized for this car as it is now: everything a job needs, with the instructions.</p>` +
-      Object.entries(S3_SVC).map(([kind, J]) => row('svc:' + kind, J.name + ' kit', kind === 'tires' ? 'A set of what is fitted, mounted and balanced by you.' : kind === 'engine' ? 'Gaskets, rings, bearings, a timing set.' : kind === 'rust' ? 'Patch panels, wire wheels, seam sealer.' : kind === 'body' ? 'Filler, sandpaper, clips and trim.' : 'Oil and a filter.', J)).join('')
+      Object.entries(S3_SVC).filter(([kind, J]) => !J.fx || car.nr && car.nr.known && car.nr.k === kind).sort((a, b) => (b[1].fx ? 1 : 0) - (a[1].fx ? 1 : 0)).map(([kind, J]) => row('svc:' + kind, J.name + ' kit', J.fx ? J.what : kind === 'tires' ? 'A set of what is fitted, mounted and balanced by you.' : kind === 'engine' ? 'Gaskets, rings, bearings, a timing set.' : kind === 'rust' ? 'Patch panels, wire wheels, seam sealer.' : kind === 'body' ? 'Filler, sandpaper, clips and trim.' : 'Oil and a filter.', J)).join('')
       + row('paint', 'Paint kit', 'Primer, base and clear in any color.', {skill: 'body', tools: ['air', 'spray']}) + s3PanelRows(car, row);
   } else if (tab === 'perf' || tab === 'swap') {
     const r = rosterOf(car), p = car.parts || {}, out = [];
@@ -56405,7 +56457,7 @@ const S3_RIDE = 15;   // a cab between your garages
 const s3HasGar = id => id === 'storage' || !!((CAREER.garages || {})[id]);
 const s3HomeId = () => CAREER.home && s3HasGar(CAREER.home) ? CAREER.home : 'storage';
 const s3GarIn = () => SM3.gar || s3HomeId();   // the garage you are in (or home, out of one)
-const s3CarAt = c => c.at && s3HasGar(c.at) ? c.at : s3HomeId();   // (a car just given to you has no place yet: it goes home)
+const s3CarAt = c => c.at === 'tow' ? 'tow' : c.at && s3HasGar(c.at) ? c.at : s3HomeId();   // (a car just given to you has no place yet: it goes home)
 const s3CarsAt = id => CAREER.cars.filter(c => s3CarAt(c) === id);
 const s3GarFree = (id, bike) => S3_GARAGES[id][bike ? 'bikes' : 'cars'] - s3CarsAt(id).filter(c => s3IsBike(c) === !!bike).length;
 // "your unit" in the story's messages, as the place that is home now
@@ -56490,12 +56542,14 @@ function s3GarGo(P, foot) {
   const id = s3GarOf(P), car = CAREER_CAR;
   if (P.id === 'office' || !s3HasGar(id)) return s3GarBoard(P);
   const Z = s3Zone(P), [zx, zy] = s3World(P, (Z.u0 + Z.u1) / 2, (Z.v0 + Z.v1) / 2);
-  const here = !foot || Math.hypot(S.x - zx, S.y - zy) < 45, fits = here && (s3CarAt(car) === id || s3GarFree(id, s3IsBike(car)) > 0);
-  const pose = {x: S.x, y: S.y, h: S.h};
-  careerSave(); if (foot) wkStop();
-  if (fits) { car.at = id; careerSave(); return s3EnterUnit(foot ? 'You walk in. The car is in its space.' : `You park it in ${s3GarPark(id)}.`, id); }
+  const here = !foot || Math.hypot(S.x - zx, S.y - zy) < 45;
+  let fits = here && (s3CarAt(car) === id || s3GarFree(id, s3IsBike(car)) > 0);
+  const pose = {x: S.x, y: S.y, h: S.h}, off = foot ? '' : hlUnload(id);   // (a car on the trailer goes in first: 409-trailer.js)
+  if (off && !foot) fits = s3CarAt(car) === id || s3GarFree(id, s3IsBike(car)) > 0;
+  hlKeep(); careerSave(); if (foot) wkStop();
+  if (fits) { car.at = id; careerSave(); return s3EnterUnit(foot ? 'You walk in. The car is in its space.' : `${off ? off + ' ' : ''}You park ${off ? `the ${rosterOf(car).name}` : 'it'} in ${s3GarPark(id)}.`, id); }
   SM3.out = {car, at: P.id}; SM3.foot = foot ? pose : null;
-  s3EnterUnit(here ? `No space in here: the ${rosterOf(car).name} waits outside.` : '', id, true);
+  s3EnterUnit(here ? `${off ? off + ' The' : 'No space in here: the'} ${rosterOf(car).name} waits outside.` : '', id, true);
 }
 // Which garage s3EnterUnit opens: the one asked for, the one you are in, or home. A car towed home stays there if there is
 // a space, or goes back to the garage it came from (and you with it).
@@ -56514,6 +56568,7 @@ const s3GarSpec = id => id === 'storage' || !S3_GAR_SPECS[id] ? S3_UNIT_SPEC : S
 const s3GarAgain = () => gwEnter(s3GarSpec(s3GarIn()));   // the room you are in, rebuilt
 // Driving a car out. With another waiting outside the two change places, if each fits where the other was
 function s3GarOut(car) {
+  if (s3Dead(car)) return;   // (409-nonrunners.js)
   const here = s3GarIn(), o = SM3.out && SM3.out.car;
   if (o && o !== car && CAREER.cars.includes(o)) {
     const back = s3CarAt(o), same = s3IsBike(o) === s3IsBike(car);
@@ -57055,7 +57110,8 @@ function inspectFact(car, key) {
   }
   const v = Math.round(key === 'tread' ? treadOf(car) : car[key]), good = key === 'rust' ? 100 - v : v;
   let text;
-  if (key === 'engine') text = inspectRung(v, horse ? [[70, 'Bright eyes, sound legs.'], [40, 'A bit long in the tooth.'], [-1, 'Tired, and favoring one leg.']]
+  if (key === 'engine' && car.nr) text = dcFind(car);   // (it doesn't run: 409-nonrunners.js)
+  else if (key === 'engine') text = inspectRung(v, horse ? [[70, 'Bright eyes, sound legs.'], [40, 'A bit long in the tooth.'], [-1, 'Tired, and favoring one leg.']]
     : ev ? [[80, 'The battery still holds nearly all of its charge.'], [55, 'The battery has lost some of its range.'], [30, 'The battery is well worn, and it whines.'], [-1, 'The battery is nearly done.']]
     : [[85, 'Clean and dry. It idles like a clock.'], [68, 'A little seepage, but it runs evenly.'], [50, 'Damp around the gaskets, and it ticks.'], [30, 'It smokes blue, and there is a knock at idle.'], [-1, 'It barely runs. Smoke, a knock and hardly any compression.']]);
   else if (key === 'oil') text = inspectRung(v, [[60, 'The oil is still the color of honey.'], [30, 'The oil is brown. Due soon.'], [12, 'The oil is black.'], [-1, 'The oil is black sludge. Nobody has changed it in years.']]);
@@ -57148,7 +57204,7 @@ const s3Round$ = p => { const s = s3MeetStep$(p); return Math.max(100, Math.roun
 
 // ---- The ad: made once for each listing (an older save's listings get theirs when they are next looked at)
 function s3Ads() {
-  const list = (CAREER.market && CAREER.market.list) || [], used = new Set(list.filter(l => l.ad).flatMap(l => [l.ad.spot, l.ad.who]));   // (places and people taken)
+  const list = (CAREER.market && CAREER.market.list) || [], used = new Set(list.filter(l => l.ad).flatMap(l => [l.ad.spot, l.ad.who]).concat(dcWaiting().map(c => c.spot)));   // (places and people taken)
   for (const l of list) if (!l.ad || !S3_MEETS[l.ad.spot]) { s3Ad(l, used); used.add(l.ad.spot); used.add(l.ad.who); }
   return list;
 }
@@ -57161,7 +57217,7 @@ function s3Ad(l, used) {
   if (l.ad) { l.ad.spot = spot; l.ad.who = who; return l.ad; }   // (only its place was gone: the ad and the price stay)
   let t = S3_SELLERS[who].t || (roll < 0.45 ? 'open' : roll < 0.8 ? 'coy' : 'slick');
   // the parts a seller would rather not mention, the worst first
-  const bad = INSPECT_KEYS.filter(k => !(C.horse && k !== 'engine' && k !== 'body')).map(k => ({k, g: k === 'rust' ? 100 - l.rust : k === 'tread' ? treadOf(l) : l[k]}))
+  const bad = INSPECT_KEYS.filter(k => !(C.horse && k !== 'engine' && k !== 'body') && !(l.nr && k === 'engine')).map(k => ({k, g: k === 'rust' ? 100 - l.rust : k === 'tread' ? treadOf(l) : l[k]}))
     .filter(q => q.g < (q.k === 'oil' ? 30 : q.k === 'tread' ? 40 : 64)).sort((a, b) => a.g - b.g);
   if (!bad.length) t = 'open';
   const hide = {}, over = {}, cond = (l.engine + l.body + (100 - l.rust)) / 300, base = l.price / (0.45 + 0.75 * cond);
@@ -57192,6 +57248,7 @@ function s3AdBars(l) {
   const r = rosterOf(l), horse = CARS[r.body].horse, seen = l.seen || {}, rows = [];
   for (const k of INSPECT_KEYS) {
     if (horse && k !== 'engine' && k !== 'body') continue;
+    if (k === 'engine' && l.nr && !seen[k]) { rows.push('<span>Engine</span><div class="cr-bar"></div><span style="color:#e2552f">doesn\'t run</span>'); continue; }
     const F = inspectFact(l, k), hid = !seen[k] && k in l.ad.hide, v = hid ? l.ad.hide[k] : F.v;
     if (v === null) { rows.push(`<span>${F.label}</span><div class="cr-bar"></div><span style="color:#e3a24a">not in the ad</span>`); continue; }
     rows.push(`<span>${F.label}</span><div class="cr-bar"><i style="width:${v}%;background:${condColor(k === 'rust' ? 100 - v : v)}"></i></div><span>${v}%${seen[k] ? ' ✓' : ''}</span>`);
@@ -57204,15 +57261,15 @@ function s3AdBars(l) {
 const s3Meet = () => { const L = SM3.on && CAREER && CAREER.market && CAREER.market.list; if (L) for (const l of L) if (l.meet && !l.sold && l.ad) return l; return null; };
 function s3MarketPage() {
   const now = s3Meet();
-  return `<p class="pc-tip">Private sellers. The bars are what the ad says; ✓ marks what you have seen for yourself. Meet a seller to look the car over and talk about the price, or buy it unseen and have it dropped off at your unit.${s3Free() <= 0 ? ' <b style="color:#e2552f">Your unit has no space for another car.</b>' : ''} Bikes fit in beside the cars.</p><div class="cr-list">` +
+  return `<p class="pc-tip">Private sellers. The bars are what the ad says; ✓ marks what you have seen for yourself. Meet a seller to look the car over and talk about the price, or buy it unseen and have it dropped off at your unit. Cars that don't run are cheap, but they have to be hauled home and fixed.${s3Free() <= 0 ? ' <b style="color:#e2552f">Your unit has no space for another car.</b>' : ''} Bikes fit in beside the cars.</p>${dcWaitHtml()}<div class="cr-list">` +
     s3Ads().map((l, i) => {
       const r = rosterOf(l), price = s3AskPrice(l), short = price - CAREER.money, full = s3Free(l.id) <= 0, can = !l.sold && short <= 0 && !full;
       return `<div class="cr-card">${s3AdPhoto(l)}<h3>${l.year || r.year} ${r.name}${l.feLabel ? ' ' + l.feLabel : ''}</h3>
-        <div class="sub">${l.miles.toLocaleString('en-US')} miles · ${l.fe ? ENGINES[l.fe].hp : r.hp} hp · ${r.drive}${l.fb === 'auto' ? ' · automatic' : ''}</div>${s3AdBars(l)}
+        <div class="sub">${l.miles.toLocaleString('en-US')} miles · ${l.fe ? ENGINES[l.fe].hp : r.hp} hp · ${r.drive}${l.fb === 'auto' ? ' · automatic' : ''}</div>${l.nr ? '<div style="color:#e2552f;font-weight:700">DOES NOT RUN</div>' : ''}${s3AdBars(l)}
         <div class="note">${s3Seller(l).name}: "${l.note}"</div><div class="sub">At ${S3_MEETS[l.ad.spot].at}</div>
         <div class="cr-row"><span class="cr-price">${fmt$(price)}</span>${l.sold ? '' : `<button class="cr-btn" data-pc="meet" data-i="${i}">${l === now ? 'Call it off' : 'Meet the seller'}</button>`}</div>
         ${l === now ? `<div class="sub" style="color:#9fd08a">Meetup set: ${s3MeetWhen(l)}. It's on your map.</div>` : ''}
-        <div class="cr-row"><span></span><button class="cr-btn ghost" data-pc="buy" data-i="${i}"${can ? '' : ' disabled'}>${l.sold ? 'Sold' : full ? 'Unit full' : short > 0 ? `Need ${fmt$(short)} more` : 'Buy it unseen'}</button></div></div>`;
+        ${l.nr ? dcCardRows(l, i) : `<div class="cr-row"><span></span><button class="cr-btn ghost" data-pc="buy" data-i="${i}"${can ? '' : ' disabled'}>${l.sold ? 'Sold' : full ? 'Unit full' : short > 0 ? `Need ${fmt$(short)} more` : 'Buy it unseen'}</button></div>`}</div>`;
     }).join('') + '</div>';
 }
 const s3MeetWhen = l => `${l.meet.until > CAREER.day ? 'today or tomorrow' : 'today'}, ${s3HourText(S3_HOURS.meet[0])} to ${s3HourText(S3_HOURS.meet[1])}`;
@@ -57277,7 +57334,7 @@ function s3MeetWay() {
 function s3MeetStep() {
   const M = s3MeetNear(160);
   if (!M) { if (SM3.sold && SM3.mt) { SM3.sold = null; SM3.mt = null; } return; }   // (bought, and you have driven off: it has been dropped off)
-  if ((S.hz || 0) < 1.2 && Math.abs(S.x - M.x) < 12 && Math.abs(S.y - M.y) < 12) {
+  if (!(SM3.sold && SM3.sold.nr) && (S.hz || 0) < 1.2 && Math.abs(S.x - M.x) < 12 && Math.abs(S.y - M.y) < 12) {
     const v0 = Math.abs(S.v); for (const e of [1.55, -1.55]) tlPushOut(M, S.x + Math.cos(S.h) * e, S.y + Math.sin(S.h) * e, e, true);
     if (v0 > 2 && v0 - Math.abs(S.v) > 1.5 && s3SellerOut()) log(`${s3SellerFirst(M.l)}: "Hey! Watch the car!"`, 'warn');
   }
@@ -57289,7 +57346,7 @@ function s3MeetStep() {
 // On foot: round the car and the seller (from wkCollide)
 function s3MeetWalk(x, y) {
   const M = SM3.mt; if (!M || Math.abs(x - M.x) > 12 || Math.abs(y - M.y) > 12) return null;
-  const q = wkPushRect(x, y, M.x, M.y, M.hx, M.hy, M.u0, M.u1, -M.w, M.w); if (q) [x, y] = q;
+  const q = SM3.sold && SM3.sold.nr ? null : wkPushRect(x, y, M.x, M.y, M.hx, M.hy, M.u0, M.u1, -M.w, M.w); if (q) [x, y] = q;
   const ex = x - M.ped.x, ey = y - M.ped.y, d = Math.hypot(ex, ey); if (d < 0.6 && d > 1e-3 && s3SellerOut()) { x = M.ped.x + ex / d * 0.6; y = M.ped.y + ey / d * 0.6; }
   return [x, y];
 }
@@ -57321,6 +57378,7 @@ function s3MeetCheck(l, keys) {
     const F = inspectFact(l, k); if (!F.text) continue;
     const lied = k in l.ad.hide, said = l.ad.hide[k];
     out.push(F.text + (lied && !l.seen[k] ? said === null ? ' The ad left that out.' : ` The ad said ${said}%, and it is more like ${F.v}%.` : ''));
+    if (k === 'engine' && l.nr) l.nr.known = 1;
     if (lied) bad = true; if (INSPECT_KEYS.includes(k)) l.seen[k] = 1;
   }
   careerSave(); sfx('switch');
@@ -57340,7 +57398,7 @@ function s3MeetOpen(title, html, btn, close) {
 const s3MeetClose = () => { SM3.talk = null; $('overlay').hidden = true; };
 function s3MeetTalk(say) {
   const M = s3MeetScene(), l = M && M.l; if (!l || l.sold) return s3MeetClose();
-  const D = s3Deal(l), r = rosterOf(l), p = D.price, short = p - CAREER.money, full = s3Free(l.id) <= 0, seen = l.seen || {}, btn = (k, t, o = '') => `<button type="button" class="cr-btn ${k === 'buy' ? '' : 'ghost'}" data-s3mt="${k}"${o}>${t}</button>`;
+  const D = s3Deal(l), r = rosterOf(l), p = D.price, short = p - CAREER.money, full = l.nr ? dcWaiting().length >= DC_WAIT_MAX : s3Free(l.id) <= 0, seen = l.seen || {}, btn = (k, t, o = '') => `<button type="button" class="cr-btn ${k === 'buy' ? '' : 'ghost'}" data-s3mt="${k}"${o}>${t}</button>`;
   const raise = D.shook ? [] : Object.keys(l.ad.over).filter(k => seen[k] && !D.said[k]);
   const offers = D.shook || D.pat <= 0 ? [] : [...new Set([0.94, 0.87, 0.77].map(k => s3Round$(p * k)))].filter(o => o < p);
   const row = L => L.length ? `<div class="cr-row" style="justify-content:flex-start;margin-top:8px">${L.join('')}</div>` : '';
@@ -57349,7 +57407,7 @@ function s3MeetTalk(say) {
     <div class="cr-card" style="text-align:left"><h3>${l.year || r.year} ${r.name}${l.feLabel ? ' ' + l.feLabel : ''}</h3>
       <div class="sub">${l.miles.toLocaleString('en-US')} miles · ${checks.length ? `not checked yet: ${checks.join(', ')}` : 'you have checked everything'}</div>${s3AdBars(l)}
       <div class="cr-row"><span class="cr-price">${fmt$(p)}</span><span class="sub">You have ${fmt$(CAREER.money)}.${D.shook ? ' You shook on it.' : ''}</span></div></div>
-    ${row([btn('buy', full ? 'No space at home' : short > 0 ? `You need ${fmt$(short)} more` : `Buy it for ${fmt$(p)}`, full || short > 0 ? ' disabled' : ''), D.asked ? '' : btn('ask', 'Anything wrong with it?')].filter(Boolean))}
+    ${row([btn('buy', full ? l.nr ? 'Too many cars waiting for a tow' : 'No space at home' : short > 0 ? `You need ${fmt$(short)} more` : `Buy it for ${fmt$(p)}`, full || short > 0 ? ' disabled' : ''), D.asked ? '' : btn('ask', 'Anything wrong with it?')].filter(Boolean))}
     ${row(raise.map(k => btn('raise', `Point out the ${S3_AD_NAMES[k]}`, ` data-k="${k}"`)))}
     ${row(offers.map(o => btn('offer', `Offer ${fmt$(o)}`, ` data-p="${o}"`)))}
     ${row([btn("leave", "Not for me")])}<div style="height:14px"></div>`, 'Keep looking', s3MeetClose);
@@ -57376,13 +57434,14 @@ function s3MeetOffer(l, o) {
 // Buying, here or from the computer: all of it in one go, then the save. The car is in your garage from this moment
 function s3MarketBuy(l, how = 'marketplace') {
   const p = l && s3AskPrice(l);
-  if (!l || l.sold || !CAREER.market.list.includes(l) || !(CAREER.money >= p) || s3Free(l.id) <= 0) return null;
+  if (!l || l.sold || l.nr || !CAREER.market.list.includes(l) || !(CAREER.money >= p) || s3Free(l.id) <= 0) return null;
   CAREER.money -= p; l.sold = true; if (l.meet) s3MeetEnd(l);
   const c = s3AddCar(l, how); careerSave(); S3G.t = -1;
   return c;
 }
 function s3MeetBuy(l) {
   if (copsSayNo()) return s3MeetClose();
+  if (l.nr) return dcMeetBuy(l);   // (it doesn't run: 409-nonrunners.js)
   const c = s3MarketBuy(l); if (!c) return s3MeetTalk('"Come back when you can take it."');
   SM3.sold = {l, uid: c.uid}; if (SM3.mt) SM3.mt.l = l; sfx('ding');
   s3MeetSoldTalk();
@@ -57390,6 +57449,7 @@ function s3MeetBuy(l) {
 // It is yours: who takes it home? (Asked again if you talk to them before you leave)
 function s3MeetSoldTalk() {
   const q = SM3.sold, c = q && CAREER.cars.find(k => k.uid === q.uid); if (!c) return s3MeetClose();
+  if (q.nr) { if (c.spot) return dcSoldTalk(c, q.l); log(`${s3SellerFirst(q.l)}: "Good luck with it."`); return s3MeetClose(); }
   const n = s3SellerFirst(q.l), mine = rosterOf(CAREER_CAR).name, home = s3GarPark(s3CarAt(c)), back = s3GarPark(s3CarAt(CAREER_CAR));
   s3MeetOpen(s3Seller(q.l).name, `<p style="font-style:italic">${S3_SELLER_SAYS.sold[q.l.ad.t]}</p><p><b>The ${carTitle(c)} is yours.</b> Its space is in ${home}.</p>
     <p>Drive it home yourself and ${n} brings your ${mine} back to ${back}, or leave it to ${n} and carry on in the ${mine}.</p>
@@ -57432,7 +57492,7 @@ function s3MeetItems(items, dist) {
   const M = s3MeetScene(); if (!M) return;
   const d = dist(M.x, M.y); if (d > (LOWG() ? 220 : 350)) return;
   M.dents = M.l.dents; M.dentRun = S.dentRun;
-  glcItem(items, d, M.x, M.y, () => { PARKED_CAR = 'empty'; WEAR_CAR = M.l; DENT_CAR = M; drawOther(M.body, M.x, M.y, M.h, M.paint); WEAR_CAR = null; PARKED_CAR = false; });
+  if (!(SM3.sold && SM3.sold.nr)) glcItem(items, d, M.x, M.y, () => { PARKED_CAR = 'empty'; WEAR_CAR = M.l; DENT_CAR = M; drawOther(M.body, M.x, M.y, M.h, M.paint); WEAR_CAR = null; PARKED_CAR = false; });
   if (d > 22 && !SM3.sold) glcItem(items, d - 0.5, M.x, M.y, () => {   // a green marker over it, to find the right driveway
     const cp = {x: M.x, y: M.y, hx: M.hx, hy: M.hy};
     drawBox(cp, -0.07, 0.07, -0.07, 0.07, 3.4, 7.4, '#d9d4c6', '#e8e4da', '#c4beb0', null); drawBox(cp, -0.6, 0.6, -0.6, 0.6, 7.4, 8.8, '#5fc46a', '#7fe08a', '#48a052', null);
@@ -57467,6 +57527,7 @@ function s3MeetHud(x1, y) {
   const l = M.l, seen = l.seen || {}, horse = CARS[M.body].horse;
   const rows = INSPECT_KEYS.filter(k => !(horse && k !== 'engine' && k !== 'body')).map(k => {
     const F = inspectFact(l, k), hid = k in l.ad.hide, ad = hid ? l.ad.hide[k] : F.v;
+    if (k === 'engine' && l.nr) return [F.label, seen[k] ? F.v + '%' : '?', "ad: doesn't run", seen[k] ? condColor(F.good) : 'rgba(232,230,224,0.55)', true];
     return [F.label, seen[k] ? F.v + '%' : '?', ad === null ? 'not in the ad' : `ad: ${ad}%`, seen[k] ? condColor(F.good) : 'rgba(232,230,224,0.55)', seen[k] && hid];
   });
   const w = 206, h = 48 + rows.length * 16;
@@ -57530,6 +57591,143 @@ s3MeetYard('mtow', 'Lomax Towing', ['plot', 'airfield'], 0.66, 1, [[-15, -4, 3, 
     mail(box, P, '#e0a43a');
   };
 }
+/* ---------- Story mode: cars that don't run ---------- */
+// Two of each day's Marketplace listings are dead cars, sold cheap (2026-12-29). The ad only says what the car does when you
+// turn the key; what is really wrong shows when you look under the hood at the meetup, or on your own bench once you own it.
+// So a car that "cranks but won't fire" may need a $140 fuel pump or a whole engine.
+//
+//   l.nr / car.nr   {k: which fault (DC_FAULTS), s: which symptom the ad gives (DC_SIGNS), known: 1 once you have seen it}
+//   s3Dead(car)     it cannot be driven, raced or made current. Fixing the fault takes nr away (dcFixed, from s3FinishJob)
+//   car.at 'tow'    bought but not in a garage yet: with car.spot it still stands at the seller's, without it is on your
+//                   trailer (409-trailer.js). dcRay sends Ray Lomax's flatbed for it instead, for a fee by the distance.
+// Saves from before have no nr on anything, so every car in them runs; their first dead cars come with the next day's ads.
+const DC_FAULTS = {
+  battery: {w: 18, name: 'Dead battery', kit: 'Battery', what: 'A new battery and clean terminals.', find: 'The battery is swollen and stone dead. Nothing else looks wrong.', skill: 'basics', tools: ['hand'], secs: 4, min: 95},
+  starter: {w: 18, name: 'Burned-out starter', kit: 'Starter motor', what: 'A rebuilt starter motor and a solenoid.', find: 'One click and nothing. The starter motor is burned out.', skill: 'basics', tools: ['hand', 'jack'], secs: 8, min: 130},
+  pump: {w: 22, name: 'Dead fuel pump', kit: 'Fuel pump', what: 'A pump, a filter and new hose.', find: 'No fuel is reaching the engine. The pump is dead.', skill: 'bolt', tools: ['hand', 'jack'], secs: 9, min: 160},
+  trans: {w: 18, name: 'Failed transmission', kit: 'Transmission rebuild', what: 'Bearings, seals, synchros or clutch packs, and a lot of clean rags.', find: 'The oil from the transmission is full of glitter. It needs a rebuild.', skill: 'drive', tools: ['hand', 'jack'], secs: 16, min: 480},
+  engine: {w: 24, name: 'Blown engine', kit: 'Engine rebuild', what: '', find: 'There is a hole in the block with a rod looking out of it. It needs an engine rebuild.'}
+};
+const DC_SIGNS = [
+  {say: "Turn the key and nothing happens.", fits: ['battery', 'starter', 'engine']},
+  {say: "Clicks once, won't turn over.", fits: ['battery', 'starter', 'engine']},
+  {say: "Cranks fine, won't fire.", fits: ['pump', 'engine']},
+  {say: "Quit on the highway and never started again.", fits: ['pump', 'engine', 'starter']},
+  {say: "Ran when parked. That was a while ago.", fits: ['battery', 'starter', 'pump', 'engine', 'trans']},
+  {say: "Starts, but it won't move under its own power.", fits: ['trans']},
+  {say: "Made a bad noise and stopped. Haven't touched it since.", fits: ['engine', 'trans', 'starter']}
+];
+const DC_WAIT_MAX = 3;   // how many can stand waiting at sellers' places at once
+// The small jobs join the bench and CrankCase's kits as services (the blown engine is the rebuild that was there already)
+for (const k in DC_FAULTS) { const F = DC_FAULTS[k]; if (F.min) S3_SVC[k] = {skill: F.skill, tools: F.tools, secs: F.secs, name: F.kit, k: 0, min: F.min, fx: true, what: F.what}; }
+const s3Dead = c => !!(c && c.nr);
+const dcSay = c => DC_SIGNS[c.nr.s].say;
+const dcFind = c => DC_FAULTS[c.nr.k].find;
+
+// ---- The day's dead cars, added to makeMarket's list from dice of their own, so the rest of the day's ads stay as they were
+const dcCan = r => { const C = CARS[r.body], sh = C && C.shape; if (r.special || !sh || sh.bike || sh.trike || sh.anim || C.horse || C.electric || C.trikeTips || C.semi || !C.mass) return false; const f = wkFoot(r.body); return f.u1 - f.u0 < 5.55 && f.w < 1.15 && C.mass < 2200; };
+function dcListings(day) {
+  const rnd = seeded(day * 7019 + 431), pick = a => a[Math.floor(rnd() * a.length)], pool = ROSTER.filter(dcCan), out = [];
+  for (const [lo, hi] of [[0, 5000], [2500, 12000]]) {
+    const r = pick(pool.filter(q => q.price > lo && q.price <= hi && !out.some(l => l.id === q.id))); if (!r) continue;
+    let w = rnd() * Object.values(DC_FAULTS).reduce((a, F) => a + F.w, 0), k = 'battery';
+    for (const id in DC_FAULTS) { w -= DC_FAULTS[id].w; if (w <= 0) { k = id; break; } }
+    const signs = DC_SIGNS.map((q, i) => i).filter(i => DC_SIGNS[i].fits.includes(k)), s = pick(signs);
+    const was = Math.round(35 + rnd() * 50), body = Math.round(20 + rnd() * 55), rust = Math.round(15 + rnd() * 60);   // (was: the engine before anything broke; the price goes by that, so it gives nothing away)
+    const yrs = r.years || [r.year, r.year], year = yrs[0] + Math.floor(rnd() * (yrs[1] - yrs[0] + 1)), cond = (was + body + 100 - rust) / 300;
+    out.push({id: r.id, year, engine: k === 'engine' ? 2 : was, body, rust, oil: Math.round(3 + rnd() * 30), miles: Math.round((90 + rnd() * 150) * 1000), note: DC_SIGNS[s].say,
+      price: Math.max(150, Math.round(r.price * (1 + 0.03 * (year - yrs[0])) * (0.45 + 0.75 * cond) * (0.3 + rnd() * 0.2) / 25) * 25), sold: false, fe: null, feLabel: '', fb: null,
+      paint: rnd() < 0.35 ? pick(PAINTS.filter(q => q[1] && q[1] !== r.paint))[1] : null, tread: Math.round(5 + rnd() * 45), fuelPct: Math.round(rnd() * 12), nr: {k, s}});
+  }
+  return out;
+}
+
+// ---- Bought, and still at the seller's
+const dcWaiting = () => CAREER && CAREER.cars ? CAREER.cars.filter(c => c.at === 'tow' && c.spot) : [];
+// Roughly where everything is (world meters), for Ray's price: the computer can ask before the world has been built
+const DC_XY = {'mfarm': [2550, 5700], 'mbody': [3250, 4150], 'mstand': [5500, 3900], 'mcabin': [3850, 7100], 'mtow': [9200, 4850], 'mall1': [7850, 5150], 'mall2': [7950, 5250], 'mg:143 Maple St': [5000, 4900], 'mg:513 Maple St': [5350, 4900], 'mg:581 Oak St': [5400, 5000], 'mg:117 Elm St': [5000, 5100], 'mg:144 Birch St': [5000, 5200], 'mg:133 Pine St': [5000, 5400], 'mg:541 Pine St': [5350, 5400], 'mg:163 4th Ave': [5250, 4950], 'wb:119 Willow Bend Dr': [3050, 4750], 'wb:766 Willow Bend Dr': [3600, 4850], 'wb:269 Heron Way': [3150, 4900], 'wb:615 Heron Way': [3450, 4900], 'wb:907 Aspen Ct': [3400, 4850], 'wb:219 Cedar Knoll Ct': [2900, 5000], 'storage': [4350, 4800], 'unit4': [4350, 4800], 'bay': [6100, 5150], 'house': [3150, 5150], 'ware': [11150, 4800]};
+function dcRayFee(spot) {
+  const a = DC_XY[spot], b = DC_XY[s3HomeId()], d = a && b ? Math.hypot(a[0] - b[0], a[1] - b[1]) : 4000;
+  return Math.round((350 + 250 * clamp(d / 8000, 0, 1)) / 10) * 10;
+}
+function dcOwn(l) {   // the listing becomes your car, standing where it stood
+  const c = s3AddCar(l, 'marketplace'); c.nr = Object.assign({}, l.nr); c.at = 'tow'; c.spot = l.ad.spot;
+  if (CAREER.current === c.uid) CAREER.current = null;   // (never the car you drive)
+  return c;
+}
+// ray: he brings it home in the same deal; otherwise it waits for you
+const dcBuyWhy = (l, ray) => { const p = s3AskPrice(l) + (ray ? dcRayFee(l.ad.spot) : 0); return CAREER.money < p ? `Need ${fmt$(p - CAREER.money)} more` : ray && s3Free(l.id) <= 0 ? 'No space at home' : !ray && dcWaiting().length >= DC_WAIT_MAX ? 'Too many cars waiting' : ''; };
+function dcBuy(l, ray) {
+  if (!l || l.sold || !l.nr || !l.ad || !CAREER.market.list.includes(l) || dcBuyWhy(l, ray)) return null;
+  CAREER.money -= s3AskPrice(l); l.sold = true; if (l.meet) s3MeetEnd(l);
+  const c = dcOwn(l); if (ray) dcRay(c); careerSave(); S3G.t = -1;
+  return c;
+}
+function dcRay(c) {
+  const fee = c && c.spot ? dcRayFee(c.spot) : 0;
+  if (!fee || CAREER.money < fee || s3Free(c.id) <= 0) return false;
+  CAREER.money -= fee; delete c.spot; c.at = s3HomeId(); careerSave(); S3G.t = -1;
+  return true;
+}
+const dcRayWhy = c => CAREER.money < dcRayFee(c.spot) ? `Need ${fmt$(dcRayFee(c.spot) - CAREER.money)} more` : s3Free(c.id) <= 0 ? 'No space at home' : '';
+
+// ---- The Marketplace page: a dead car's buttons, and the ones waiting for a tow on top
+function dcCardRows(l, i) {
+  if (l.sold) return '<div class="cr-row"><span></span><button class="cr-btn ghost" disabled>Sold</button></div>';
+  const b = (ray, t) => { const why = dcBuyWhy(l, ray); return `<button class="cr-btn ghost" data-pc="dc-buy" data-ray="${ray ? 1 : ''}" data-i="${i}"${why ? ' disabled' : ''}>${why || t}</button>`; };
+  return `<div class="cr-row"><span class="sub">Ray hauls it home: ${fmt$(dcRayFee(l.ad.spot))}</span>${b(true, 'Buy it, send Ray')}</div><div class="cr-row"><span class="sub">Or fetch it with a trailer</span>${b(false, 'Buy it, leave it there')}</div>`;
+}
+function dcWaitHtml() {
+  const L = dcWaiting(); if (!L.length) return '';
+  return '<h4 class="bs-h">Waiting for a tow</h4>' + L.map(c => { const why = dcRayWhy(c); return `<div class="pp-row"><div><b>${carTitle(c)}</b><div class="sub">At ${S3_MEETS[c.spot].at}. Fetch it with a trailer, or Ray Lomax brings it on his flatbed.</div></div><span class="cr-price">${fmt$(dcRayFee(c.spot))}</span>
+    <button class="cr-btn" data-pc="dc-send" data-uid="${c.uid}"${why ? ' disabled' : ''}>${why || 'Send Ray'}</button></div>`; }).join('');
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('#s3pc [data-pc^="dc-"]'); if (!b || b.disabled || !SM3.on) return;
+  let c, home;
+  if (b.dataset.pc === 'dc-buy') { home = !!b.dataset.ray; c = dcBuy(CAREER.market.list[Number(b.dataset.i)], home); }
+  else { home = true; c = dcWaiting().find(q => q.uid === Number(b.dataset.uid)); if (c && !dcRay(c)) c = null; }
+  if (!c) return;
+  sfx('ding'); if (home) s3GarAgain();   // (rebuilt with the car parked)
+  s3PcOpen('market');
+  s3PcRender(home ? `Ray dropped off the ${carTitle(c)} at your unit. It doesn't run: press R on it to find out why.` : `Bought: ${carTitle(c)}. It stays at ${S3_MEETS[c.spot].at} until you fetch it. It is on your map.`);
+});
+
+// ---- At the seller's: bought, and now what? (from s3MeetBuy and s3MeetSoldTalk; again at the car on foot, 409-trailer)
+function dcSoldTalk(c, l) {
+  const why = dcRayWhy(c), fee = dcRayFee(c.spot);
+  s3MeetOpen(l ? s3Seller(l).name : carTitle(c), `${l ? `<p style="font-style:italic">${S3_SELLER_SAYS.sold[l.ad.t]}</p>` : ''}<p><b>The ${carTitle(c)} is yours,</b> but it isn't going anywhere by itself.</p>
+    <p>Fetch it with a car trailer: they rent for ${fmt$(HL_RENT)} a day at Lomax Towing and Cedar Self Storage. It can stand here until you do. Or Ray Lomax hauls it to ${s3GarPark(s3HomeId())} for ${fmt$(fee)}.</p>
+    <div class="cr-row" style="justify-content:flex-start"><button type="button" class="cr-btn" data-s3mt="dc-ray" data-uid="${c.uid}"${why ? ' disabled' : ''}>${why || `Call Ray · ${fmt$(fee)}`}</button></div>`,
+    "I'll fetch it", s3MeetClose);
+}
+function dcMeetBuy(l) {
+  const c = dcBuy(l, false); if (!c) return s3MeetTalk('"Come back when you can take it."');
+  SM3.sold = {l, uid: c.uid, nr: true}; sfx('ding');
+  dcSoldTalk(c, l);
+}
+$('ovB').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-s3mt="dc-ray"]'); if (!b || b.disabled || !SM3.on || !SM3.talk) return;
+  const c = dcWaiting().find(q => q.uid === Number(b.dataset.uid)); s3MeetClose();
+  if (c && !copsSayNo() && dcRay(c)) { sfx('ding'); log(`Ray winches the ${rosterOf(c).name} onto his flatbed. It will be in ${s3GarPark(c.at)}.`, 'ok'); }
+});
+
+// ---- The bench: what is wrong and the job that fixes it. Opening the bench is how you find out
+function dcBenchHtml(car) {
+  if (!car.nr) return '';
+  const F = DC_FAULTS[car.nr.k], J = S3_SVC[car.nr.k], g = s3Gate(car, 'svc', car.nr.k);
+  return `<div class="cr-card" style="border-color:var(--bad);margin-bottom:12px"><h3>It doesn't run: ${F.name.toLowerCase()}</h3><div class="sub">${F.find} ${J.fx ? J.what : ''}</div>
+    <div class="cr-row"><span class="sub">It can't be driven until this is fixed.${car.nr.k === 'engine' ? ' Another engine would do it too.' : car.nr.k === 'trans' ? ' Another transmission would do it too.' : ''}</span>${s3GateHtml(g, `data-act="svc" data-kind="${car.nr.k}"`)}</div></div>`;
+}
+// A job is done (s3FinishJob): did it put the car back on the road?
+function dcFixed(car, act, cat) {
+  if (!car.nr) return false;
+  const k = car.nr.k;
+  if (!(act === 'svc' && cat === k || act === 'part' && (k === 'engine' && cat === 'engine' || k === 'trans' && cat === 'box'))) return false;
+  delete car.nr; if (k === 'engine') car.engine = Math.max(car.engine, 85);   // (another engine put in, not a rebuild: a good used one)
+  if (!CAREER.current) CAREER.current = car.uid;
+  return true;
+}
 /* ---------- The Old Notch Stage: a story race run like a rally stage ---------- */
 // Old Notch Road is one narrow lane each way from one end to the other: nowhere to line up a grid, and nowhere to pass.
 // So the cars leave one at a time and the clock decides (a race with `stage: true`, 409-season.js). The others are never
@@ -57545,7 +57743,7 @@ function s3StageField(ev) {
     for (let i = n; i >= 0; i--) { const k = K[Math.floor((u0 + i * du) / 2)] || 0, vc = Math.min(ai.vTop || 99, k > 1e-4 ? Math.sqrt(ai.latG / k) : 99); lim[i] = i === n ? vc : Math.min(vc, Math.sqrt(lim[i + 1] ** 2 + 2 * ai.brk * du)); }
     let v = 0, t = ai.react; const cps = [];
     for (let i = 0; i < n; i++) {
-      const a = Math.min(ai.P / (ai.kg * Math.max(v, 3)), ai.trac) - (0.15 + 0.00035 * ai.drag * v * v) - 9.81 * grade[i + 1];
+      const a = rivalPullNow(ai, v, du / Math.max(v, 2)) - (0.15 + 0.00035 * ai.drag * v * v) - 9.81 * grade[i + 1];
       const next = Math.min(lim[i + 1], Math.sqrt(Math.max(4, v * v + 2 * a * du)));
       t += du / Math.max(1, (v + next) / 2); v = next;
       if (cps.length < 3 && u0 + (i + 1) * du >= RX.cps[cps.length]) cps.push(t);
@@ -57834,12 +58032,12 @@ function s3PizzaHud(x1, y) {
 // ---- Who may race what
 const s3Trike = body => !!(CARS[body] && CARS[body].shape && CARS[body].shape.trike && !CARS[body].shape.bike);   // (not the CR250R: three wheels)
 const s3Four = body => { const C = CARS[body]; return !!C && !C.horse && !C.trikeTips && !C.semi && !(C.shape && (C.shape.trike || C.shape.bike)); };   // (cars and trucks: no bikes, horses or tractors)
-const s3HpClass = (max, what = 'Cars') => ({rule: `${what} up to ${max} hp`, max, ok: c => s3Four(rosterOf(c).body) && carHp(c) <= max,
+const s3HpClass = (max, what = 'Cars') => ({rule: `${what} up to ${max} hp`, max, ok: c => !s3Dead(c) && s3Four(rosterOf(c).body) && carHp(c) <= max,
   why: c => !s3Four(rosterOf(c).body) ? 'Four wheels and a roof, please' : `Yours makes ${carHp(c)} hp: the limit is ${max}`});
 const S3_CLASS = {
   trike: {rule: 'Three-wheelers only', ok: c => s3Trike(rosterOf(c).body), why: () => 'Three-wheelers only'},
   rookie: s3HpClass(150), dirt: s3HpClass(300, 'Cars and trucks'), sport: s3HpClass(400),
-  open: {rule: 'Any car or truck', ok: c => s3Four(rosterOf(c).body), why: () => 'Four wheels and a roof, please'}
+  open: {rule: 'Any car or truck', ok: c => !s3Dead(c) && s3Four(rosterOf(c).body), why: () => 'Four wheels and a roof, please'}
 };
 // The rest of a field: ordinary cars near the class's pace (no electric cars, nothing built or one of a kind)
 const s3RaceField = (lo, hi, kg, extra) => r => s3Four(r.body) && !CARS[r.body].electric && r.hp >= lo && r.hp <= hi && r.kg <= kg && (!extra || extra(r));
@@ -58040,7 +58238,7 @@ function s3GoalNow() {
   if (!e) return null;
   const C = S3_CLASS[e.cls], trophy = n < 4 && e.id === S3_CHAPTERS[n].trophy, head = (trophy || e.duel ? 'Win: ' : e.cup ? '' : 'Next: ') + e.name;
   const spot = id => { const P = (s3PadsOf() || []).find(q => q.id === id) || s3GarPlace(id); return P ? {x: P.cx, y: P.cy} : {}; };
-  const own = CAREER.cars.find(c => C.ok(c));
+  const own = CAREER.cars.find(c => C.ok(c) && c.at !== 'tow');
   if (!own) return Object.assign({race: e, head, sub: `Get one for it: ${C.rule.toLowerCase()}`, place: 'Beltway Auto Sales, or the computer'}, spot('used'));
   if (CAREER_CAR && !C.ok(CAREER_CAR)) return Object.assign({race: e, head, sub: `Take the ${rosterOf(own).name}`, place: s3CarAt(own) === 'storage' ? 'in your unit' : 'in ' + s3GarThe(s3CarAt(own))}, spot(s3CarAt(own)));
   const F = s3Venue(e.venue), shut = s3Closed('fair');
@@ -58239,7 +58437,7 @@ function s3CupScore(ev, rows) {
 
 // ---- RaceDay on the computer: every race, chapter by chapter, and a tow to the track
 const S3_TOW = 15;
-const s3TowCar = e => { const C = S3_CLASS[e.cls], cur = CAREER.cars.find(c => c.uid === CAREER.current); return cur && C.ok(cur) ? cur : CAREER.cars.find(c => C.ok(c)) || null; };
+const s3TowCar = e => { const C = S3_CLASS[e.cls], cur = CAREER.cars.find(c => c.uid === CAREER.current); return cur && C.ok(cur) ? cur : CAREER.cars.find(c => C.ok(c) && c.at !== 'tow') || null; };
 function s3RacesPage() {
   const now = s3ChapterNow(), shut = s3Closed('fair') || (s3Clock() + 30 >= S3_HOURS.fair[1] * 60 ? 'Too late today' : null);
   const card = e => {
@@ -59609,6 +59807,323 @@ window.addEventListener('keydown', e => {
   }
 }, true);
 window.addEventListener('keyup', e => { if (STUDIO && STUDIO.kind === 'photo') { KEYS[e.code] = false; e.stopImmediatePropagation(); } }, true);
+/* ---------- Story mode: a car trailer ---------- */
+// An open two-axle car hauler (2026-12-29), rented by the day at Lomax Towing or Cedar Self Storage, or bought there. Back a
+// truck up to it and hitch it, winch a dead car on where it stands (409-nonrunners.js), tow it home and stop in the yellow
+// box of a garage with a space: the car rolls in. Bill will work on it in his bay too, off the trailer.
+//
+// Saved in CAREER.hauler (none: you have no trailer):
+//   own, day, owed         bought, or rented since that day, with rent owing
+//   on                     the uid of the car it is hitched to; it goes where that car goes, in and out of garages
+//   x, y, h | at           unhitched: where its coupler is and which way it points, or the garage it stands outside
+//   load, flip             the uid of the car on it (its car.at is 'tow'), and whether it went on tail first
+// On the road it uses the Peterbilt trailer's code in physics (trailerStep, S.trailerKg) with its own numbers in S.trk:
+// hlApply sets them. Everything is measured from the coupler, u forward: the deck runs from -7.0 to -1.35.
+const HL_RENT = 40, HL_PRICE = 2400, HL_BACK = 1700, HL_KG = 820, HL_L = 4.95, HL_DECK = 0.6, HL_TAIL = -7.0, HL_SPOT = -4.2, HL_WINCH = 7;
+const HL = {win: null, t: null};   // the winch at work: {car, from, t}
+// What each can pull, kg of trailer and car together, near the real ratings. Trucks and SUVs on a frame (and the Cherokee,
+// as strong as most). Anything not here has no hitch: cars, bikes, small crossovers, and the Peterbilt, whose fifth wheel does not fit it
+const HL_CAP = {
+  pickup: 2000, pickup4x4: 2250, billtruck: 2100, hilux69: 1700, hilux75: 1750, hilux81: 1900, hilux86: 2250, t100: 2400, tacoma98: 2300, tacoma09: 2950, tacoma18: 2950, tacoma24: 2950,
+  tundra03: 3200, tundra10: 4500, tundra22: 5000, f15077: 3200, raptor11: 3600, ram: 7000, k5blazer72: 2700, bronco72: 2000, bronco21: 2000, aviator04: 3200,
+  runner86: 1950, runner92: 2270, runner99: 2270, runner06: 3200, runner14: 2270, runner25: 2720, jeepcj7: 1700, jkrubicon: 1800, cherokee93: 2270, explorer91: 2300, explorer98: 2500, defender90: 2500,
+  lc25: 1900, lc40: 2200, lc55: 2500, lc60: 2500, lc70: 3500, lc80: 2900, lc100: 2950, lc200: 3850, lc250: 2720, lc300: 3500
+};
+const hlLb = kg => `${(Math.round(kg * 2.205 / 50) * 50).toLocaleString('en-US')} lb`;
+const hlCap = body => HL_CAP[body] || 0;
+const hlBall = body => wkFoot(body).u0 - 0.15;   // where its hitch is
+const hlCar = uid => (uid && CAREER.cars.find(c => c.uid === uid)) || null;
+function hlT() {
+  const T = SM3.on && CAREER && CAREER.hauler; if (!T) return null;
+  if (T.on && !hlCar(T.on)) { T.on = null; T.at = SM3.gar || s3HomeId(); }   // (sold: the trailer stays outside the garage)
+  if (T.load && !hlCar(T.load)) T.load = null;
+  return T;
+}
+const hlLoad = () => { const T = hlT(); return T && T.load ? hlCar(T.load) : null; };
+const hlKg = car => HL_KG + (car ? CARS[rosterOf(car).body].mass : 0);
+const hlOn = () => { const T = hlT(); return T && CAREER_CAR && T.on === CAREER_CAR.uid && MAP_KIND === 'world' && EVT === null ? T : null; };   // (hitched to what you are driving)
+const hlWeak = (body, car) => { const c = hlCap(body), kg = hlKg(car); return c >= kg ? '' : c ? `Too heavy: that is ${hlLb(kg)}, and this pulls ${hlLb(c)}.` : 'This has no tow hitch. It takes a truck or a big SUV.'; };
+
+// ---- On the road
+// The numbers physics reads: how far back the ball is, coupler to axles, the share of its weight on the hitch, what it
+// takes from the brakes, its drag, and the speed it starts to sway at (lower the nearer the truck is to its limit)
+function hlApply() {
+  const T = hlOn(); if (!T) { S.trk = null; S.trailerKg = 0; return; }
+  const car = hlLoad(), kg = hlKg(car), r = kg / CFG.mass;
+  S.trailerKg = kg;
+  S.trk = {kg, L: HL_L, pinU: hlBall(CFG.body), nose: 0.12, brake: 1 - 0.27 * Math.min(1.4, r), air: car ? 1.4 : 1.18, r, lim: 78 * Math.PI / 180,
+    vSway: car ? clamp(40 - 12 * kg / Math.max(kg, hlCap(CFG.body)) - 2 * r, 23, 38) : 40};
+}
+function hlSet(h) { S.trlH = h; const H = trailerHitch(), L = trlOf().L; S.trl = {x: H.x - Math.cos(h) * L, y: H.y - Math.sin(h) * L}; S.trSw = 0; }
+// Each step with it on (from trailerStep): a swinging trailer shoves the truck's tail about. Under braking it pushes along
+// its own line, in a bend it hangs to the outside, and past vSway any twitch grows into a sway until you slow down
+function hlPull(dt, th) {
+  const K = S.trk, v = S.v, rel = wrapA(th - S.h);
+  if (Math.abs(v) < 1) { S.trSw = 0; return; }
+  const push = K.kg * 0.3 * Math.max(0, -(S.ax || 0)) * Math.sign(v), side = push * Math.sin(rel);
+  S.vy += (side / CFG.mass - 0.16 * K.r * v * S.r) * dt; S.r += K.pinU * side / CFG.Iz * dt;
+  const over = Math.abs(v) - K.vSway;
+  S.trSw = clamp((S.trSw || 0) + ((over > 0 ? 0.04 + over * 0.05 : -0.9) * (S.trSw || 0) + (over > 0 ? 0.004 + Math.abs(S.r) * 0.05 : 0)) * dt, 0, 0.45);
+  S.trSwP = (S.trSwP || 0) + dt * 4.2;
+  if (S.trSw > 0.002) S.r += Math.cos(S.trSwP) * S.trSw * 2.4 * Math.min(1.3, K.r) * dt;
+  if (S.trSw > 0.07 && !(S.t - S.trSwT < 6)) { S.trSwT = S.t; log('The trailer is swaying! Ease off and let it settle.', 'warn'); }
+}
+// (traffic behind you stops behind the trailer, not in it: 365)
+const hlTail = c => S.trk && !WK.on && Math.cos(S.h - c.h) > 0.4 ? 8 : 0;
+
+// ---- Where it is: {x, y, h} of the coupler (null: not out in the world)
+function hlPose() {
+  const T = hlT(); if (!T || !WORLD) return null;
+  if (hlOn() && S.trk) { const H = trailerHitch(); return {x: H.x, y: H.y, h: S.trlH + (S.trSw || 0) * Math.sin(S.trSwP || 0), on: true}; }
+  if (T.on) return hlParked(s3CarAt(hlCar(T.on)));
+  return T.at ? hlParked(T.at) : {x: T.x, y: T.y, h: T.h};
+}
+const hlDir = (p, u, v = 0) => [p.x + Math.cos(p.h) * u - Math.sin(p.h) * v, p.y + Math.sin(p.h) * u + Math.cos(p.h) * v];
+function hlClear(p) {
+  if (spotBlocked(p.x, p.y, p.h, HL_TAIL, 0, 1.3)) return false;
+  for (let u = HL_TAIL; u <= 0; u += 1) for (const v of [-1.3, 1.3]) { const [x, y] = hlDir(p, u, v), P = padAt(x, y); if (P) { const q = s3Local(P, x, y); if (P.blds.some(b => q.u > b[0] - 0.2 && q.u < b[1] + 0.2 && q.v > b[2] - 0.2 && q.v < b[3] + 0.2)) return false; } }
+  return true;
+}
+// Beside a garage's yellow box, pointing out at the road
+function hlParked(id) {
+  const M = WORLD.hlPark || (WORLD.hlPark = {}); if (M[id]) return M[id];
+  const P = (s3PadsOf() || []).find(q => q.id === id) || s3GarPlace(id); if (!P) return null;
+  const Z = s3Zone(P), h = Math.atan2(-P.hx, P.hy), at = (u, v) => { const [x, y] = s3World(P, u, v); return {x, y, h}; };
+  let best = null;
+  for (const v of [Z.v1 - 7.6, Z.v0 - 1, Z.v0 - 4]) for (const u of [Z.u1 + 1.8, Z.u0 - 1.8, Z.u1 + 3, Z.u0 - 3]) if (!best) { const p = at(u, v); if (hlClear(p)) best = p; }
+  return (M[id] = best || at(Z.u1 + 1.8, Z.v1 - 7.6));
+}
+// Out in the world again (from s3Spawn): hitched behind the car it belongs to, straight, or as you left it if you were on foot
+function hlSpawn(foot) {
+  hlApply(); HL.win = null; if (!S.trk) return;
+  const T = hlT(); hlSet(foot && T.hd !== undefined ? T.hd : S.h);
+}
+const hlKeep = () => { const T = hlOn(); if (T && S.trk) T.hd = +S.trlH.toFixed(3); };   // (its angle, as you walk away from it)
+
+function hlHitch(p) {
+  const T = hlT(), car = hlLoad(), why = hlWeak(CFG.body, car); if (why) { log(why, 'bad'); return; }
+  T.on = CAREER_CAR.uid; delete T.x; delete T.y; delete T.h; delete T.at;
+  hlApply(); hlSet(p.h); careerSave(); sfx('clunk');
+  log(`Hitched up. ${car ? `The ${rosterOf(car).name} is on it: leave plenty of room to stop.` : 'Swing wide in the turns, it cuts the corner.'}`, 'ok');
+}
+function hlUnhitch() {
+  const T = hlOn(), p = hlPose(); if (!T || !p) return;
+  Object.assign(T, {on: null, x: +p.x.toFixed(2), y: +p.y.toFixed(2), h: +p.h.toFixed(4)}); delete T.hd; hlApply(); S.trl = null;
+  careerSave(); sfx('clunk'); log('Unhitched. The trailer stands here until you come back for it: it is on your map.', 'ok');
+}
+
+// ---- Renting and buying one: a lot at each of two places, a spare trailer standing there and a box for the money
+const HL_LOTS = [{id: 'mtow', name: 'Lomax Towing', u: 10.4, back: 12.6}, {id: 'storage', name: 'Cedar Self Storage', u: 30, back: 25}];   // (back: from the pad's back edge to the coupler)
+function hlLots() {
+  if (!WORLD || !WORLD.pads) return [];
+  return WORLD.hlLots || (WORLD.hlLots = HL_LOTS.map(q => { const P = WORLD.pads.find(p => p.id === q.id); if (!P) return null; const [x, y] = s3World(P, q.u, P.v1 - q.back); return Object.assign({}, q, {P, x, y, h: Math.atan2(-P.hx, P.hy)}); }).filter(Boolean));
+}
+const hlSpare = q => { const p = hlPose(); return !p || Math.hypot(p.x - q.x, p.y - q.y) > 24; };   // (your own is not standing in its place)
+const hlLotAt = (x, y, m) => hlLots().find(q => { const [cx, cy] = hlDir(q, -2); return Math.hypot(cx - x, cy - y) < m; }) || null;
+function hlDesk(q) {
+  const T = hlT(), p = hlPose(), here = p && Math.hypot(p.x - q.x, p.y - q.y) < 45, m = CAREER.money, cap = CAREER_CAR ? hlCap(CFG.body) : 0;
+  const btn = (k, t, off) => `<button type="button" class="cr-btn" data-s3mt="hl-${k}"${off ? ' disabled' : ''}>${off || t}</button>`, need = c => m < c ? `Need ${fmt$(c - m)} more` : '';
+  const rows = [];
+  if (!T) rows.push(btn('rent', `Rent it · ${fmt$(HL_RENT)} a day`, need(HL_RENT)), btn('buy', `Buy one · ${fmt$(HL_PRICE)}`, need(HL_PRICE)));
+  else if (!T.own) rows.push(btn('return', `Bring it back${T.owed ? ` · pay ${fmt$(T.owed)}` : ''}`, T.load ? 'Unload the car first' : !here ? 'Your trailer is not here' : need(T.owed || 0)), btn('buy', `Buy it · ${fmt$(HL_PRICE + (T.owed || 0))}`, need(HL_PRICE + (T.owed || 0))));
+  else rows.push(btn('sell', `Sell yours back · ${fmt$(HL_BACK)}`, T.load ? 'Unload the car first' : !here ? 'Your trailer is not here' : ''));
+  HL.lot = q;
+  s3MeetOpen('Car trailers', `<p>An open car hauler with two axles, a winch and ramps. It carries anything up to 18 feet long.</p>
+    <p>${!T ? `Rent is ${fmt$(HL_RENT)} now and ${fmt$(HL_RENT)} each morning until you bring it back here or to ${q.id === 'mtow' ? 'Cedar Self Storage' : 'Lomax Towing'}.` : T.own ? 'You own one.' : `You have one on rent since day ${T.day}.`} ${cap ? `Your ${rosterOf(CAREER_CAR).name} can pull ${hlLb(cap)}. The empty trailer is ${hlLb(HL_KG)}, and a small car adds about 2,100 lb.` : 'It takes a truck or a big SUV to pull it.'}</p>
+    <div class="cr-row" style="justify-content:flex-start;gap:8px;flex-wrap:wrap">${rows.join('')}</div><p class="sub">You have ${fmt$(m)}.</p>`, 'Done', s3MeetClose);
+  $('overlay').querySelector('.lbl').textContent = q.name;
+}
+$('ovB').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-s3mt^="hl-"]'); if (!b || b.disabled || !SM3.on || !SM3.talk || !HL.lot) return;
+  const k = b.dataset.s3mt.slice(3), q = HL.lot, T = hlT(); s3MeetClose(); if (copsSayNo()) return;
+  const stand = {on: null, load: null, owed: 0, day: CAREER.day, x: +q.x.toFixed(2), y: +q.y.toFixed(2), h: q.h};
+  if (k === 'rent' && !T && CAREER.money >= HL_RENT) { CAREER.money -= HL_RENT; CAREER.hauler = Object.assign({own: false}, stand); log('The trailer is yours until you bring it back. Back up to it to hitch it.', 'ok'); }
+  else if (k === 'buy' && !(T && T.own)) {
+    const c = HL_PRICE + ((T && T.owed) || 0); if (CAREER.money < c) return;
+    CAREER.money -= c; if (T) { T.own = true; T.owed = 0; } else CAREER.hauler = Object.assign({own: true}, stand);
+    log(`It's yours to keep.${T ? '' : ' Back up to it to hitch it.'}`, 'ok');
+  } else if ((k === 'return' || k === 'sell') && T && !T.load && T.own === (k === 'sell')) {
+    if (k === 'sell') CAREER.money += HL_BACK; else { if (CAREER.money < (T.owed || 0)) return; CAREER.money -= T.owed || 0; }
+    CAREER.hauler = null; hlApply(); S.trl = null; log(k === 'sell' ? `Sold back for ${fmt$(HL_BACK)}.` : 'Trailer returned.', 'ok');
+  } else return;
+  sfx('ding'); careerSave();
+});
+// The rent, each morning (from s3EndDay). Broke, with nothing on it: they come and get it
+function hlDay() {
+  const T = hlT(); if (!T || T.own) return [];
+  if (CAREER.money >= HL_RENT) { CAREER.money -= HL_RENT; return [`Trailer rent: ${fmt$(HL_RENT)}.`]; }
+  if (!T.load) { CAREER.hauler = null; return ['You could not pay for the trailer, so Ray came and took it back.']; }
+  T.owed = (T.owed || 0) + HL_RENT; return [`You owe ${fmt$(T.owed)} for the trailer.`];
+}
+
+// ---- Cars waiting where you bought them, as things that stand in the world
+function hlWaits() {
+  if (!WORLD || !WORLD.pads || !SM3.on) return [];
+  const L = dcWaiting(); if (!L.length) return L;
+  const M = WORLD.hlWait || (WORLD.hlWait = {});
+  return L.map(car => {
+    if (M[car.uid]) return M[car.uid];
+    const body = rosterOf(car).body, f = wkFoot(body), p = s3MeetPlace(car.spot, f); if (!p) return null;
+    return (M[car.uid] = {car, body, x: p.x, y: p.y, h: p.h, hx: Math.cos(p.h), hy: Math.sin(p.h), u0: f.u0, u1: f.u1, w: f.w});
+  }).filter(o => o && hlCar(o.car.uid) === o.car && (!HL.win || HL.win.o !== o));
+}
+// The waiting car behind the empty trailer, near enough for the cable
+function hlReach() {
+  const T = hlOn(), p = T && !T.load && !HL.win && hlPose(); if (!p) return null;
+  const [x, y] = hlDir(p, HL_TAIL); let best = null, bd = 11;
+  for (const o of hlWaits()) { const d = Math.hypot(o.x - x, o.y - y); if (d < bd) { bd = d; best = o; } }
+  return best;
+}
+function hlWinch(o) {
+  if (copsSayNo()) return;
+  const why = hlWeak(CFG.body, o.car); if (why) { log(why, 'bad'); return; }
+  const p = hlPose(); HL.win = {o, t: 0, tick: 0, flip: Math.abs(wrapA(o.h - p.h)) > Math.PI / 2};
+  S.v = 0; log(`Winching the ${rosterOf(o.car).name} on. Stay where you are.`);
+}
+const hlSpotU = (body, flip) => { const f = wkFoot(body), mid = (f.u0 + f.u1) / 2; return HL_SPOT - (flip ? -mid : mid); };
+// Once a frame out in the world (from frameBody, driving or on foot)
+function hlFrame(dt) {
+  const W = HL.win; if (!W) return;
+  const T = hlOn();
+  if (!T || T.load || Math.abs(S.v) > 0.6 || W.o.car.at !== 'tow') { HL.win = null; if (T) log('The cable goes slack. Stop, and try again.', 'warn'); return; }
+  W.t += dt; W.tick -= dt;
+  if (W.tick <= 0 && AU) { W.tick = 0.13; burst(0.014, 1500 + Math.random() * 500, 4, 0.12, 'bandpass'); }
+  if (W.t < HL_WINCH) return;
+  const c = W.o.car; HL.win = null; delete c.spot; T.load = c.uid; T.flip = W.flip;
+  hlApply(); careerSave(); sfx('clunk');
+  log(`The ${rosterOf(c).name} is on and strapped down. Take it to a garage with a space, or to Bill.`, 'ok');
+}
+// Where the car on the trailer (or on its way up) is: a pose for drawOther's RIDE, held on the deck
+function hlCarPose(p, body, flip, W) {
+  let G; drawPosed(() => { G = groundPlane('hauler18'); }, p.x, p.y, p.h);
+  const at = (lu, z, dz) => { const [x, y] = hlDir(p, lu), s = flip ? -1 : 1; return {x, y, h: p.h + (flip ? Math.PI : 0), ride: {oz: G.oz + G.gu * lu + z, gu: s * (G.gu + dz), gv: s * G.gv, held: true}}; };
+  const top = hlSpotU(body, flip); if (!W) return at(top, HL_DECK, 0);
+  const f = wkFoot(body), half = (f.u1 - f.u0) / 2, lu1 = HL_TAIL - half - 2.2, k = W.t / HL_WINCH;
+  if (k < 0.35) {   // dragged round to behind the ramps, on the ground
+    const e = smooth01(0, 0.35, k), [x, y] = hlDir(p, lu1), h1 = p.h + (flip ? Math.PI : 0);
+    return {x: W.o.x + (x - W.o.x) * e, y: W.o.y + (y - W.o.y) * e, h: W.o.h + wrapA(h1 - W.o.h) * e, ride: null};
+  }
+  const lu = lu1 + (top - lu1) * clamp((k - 0.35) / 0.62, 0, 1), a = HL_TAIL - 1.6, b = HL_TAIL + 1.3, z = u => HL_DECK * smooth01(a, b, u);
+  return at(lu, z(lu), (z(lu + 0.3) - z(lu - 0.3)) / 0.6);
+}
+
+// ---- What T does at the wheel, and E on foot: {say, run}, or null
+function hlDrive() {
+  if (!SM3.on || EVT !== null || MAP_KIND !== 'world' || HL.win || WK.on || Math.abs(S.v) > 0.8) return null;
+  const T = hlT(), p = T && T.on !== CAREER_CAR.uid ? hlPose() : null;
+  if (p && hlCap(CFG.body)) {
+    const [bx, by] = [S.x + Math.cos(S.h) * hlBall(CFG.body), S.y + Math.sin(S.h) * hlBall(CFG.body)], d = Math.hypot(bx - p.x, by - p.y), a = Math.abs(wrapA(S.h - p.h));
+    if (d < 1.4 && a < 1.1) return {say: 'hitch the trailer', run: () => copsSayNo() || hlHitch(p)};
+  }
+  const o = hlReach(); if (o) return {say: `winch the ${rosterOf(o.car).name} onto the trailer`, run: () => hlWinch(o)};
+  const q = !s3ZoneHere() && hlLotAt(S.x, S.y, 10); return q ? {say: 'car trailers, to rent or buy', run: () => hlDesk(q)} : null;
+}
+function hlFoot() {
+  if (!SM3.on || !WK.on || HL.win) return null;
+  const T = hlT(), p = T && hlPose(), near = (x, y) => Math.hypot(WK.x - x, WK.y - y);
+  if (p && near(p.x, p.y) < 1.5) {
+    if (p.on) return {say: 'unhitch the trailer', run: () => copsSayNo() || hlUnhitch()};
+    const bx = S.x + Math.cos(S.h) * hlBall(CFG.body), by = S.y + Math.sin(S.h) * hlBall(CFG.body);
+    if (hlCap(CFG.body) && Math.hypot(bx - p.x, by - p.y) < 2.8 && Math.abs(wrapA(S.h - p.h)) < 1.1) return {say: 'pull the trailer onto the hitch', run: () => copsSayNo() || hlHitch(p)};
+  }
+  const o = hlWaits().find(q => near(q.x, q.y) < 4.2 && Math.abs(wrapA(Math.atan2(q.y - WK.y, q.x - WK.x) - WK.yaw)) < 1);
+  if (o) return hlReach() === o ? {say: `winch the ${rosterOf(o.car).name} onto the trailer`, run: () => hlWinch(o)} : {say: `getting the ${rosterOf(o.car).name} home`, run: () => copsSayNo() || dcSoldTalk(o.car)};
+  const q = hlLotAt(WK.x, WK.y, 5); return q ? {say: 'car trailers, to rent or buy', run: () => hlDesk(q)} : null;
+}
+const hlUse = () => { const A = WK.on ? hlFoot() : hlDrive(); if (!A) return false; A.run(); return true; };
+function hlPrompt() {
+  if (HL.win) return `Winching it on: ${Math.round(HL.win.t / HL_WINCH * 100)}%`;
+  const A = WK.on ? hlFoot() : hlDrive(), G = hlAim();
+  if (A && !(G && A.say.startsWith('car trailers'))) return WK.on ? padRoom('E: ' + A.say) : kt('{k:enter}: ' + A.say);
+  return G ? `Back up to the trailer: ${G.d.toFixed(1)} m${Math.abs(G.off) > 0.5 ? `, ${Math.abs(G.off).toFixed(1)} m too far ${G.off > 0 ? 'right' : 'left'}` : ''}` : null;
+}
+// Backing up to your trailer: how far the ball is from the coupler, and how far to the side
+function hlAim() {
+  if (!SM3.on || WK.on || !hlCap(CFG.body) || EVT !== null || MAP_KIND !== 'world' || Math.abs(S.v) > 4) return null;
+  const T = hlT(), p = T && T.on !== CAREER_CAR.uid ? hlPose() : null; if (!p) return null;
+  const bx = S.x + Math.cos(S.h) * hlBall(CFG.body), by = S.y + Math.sin(S.h) * hlBall(CFG.body), d = Math.hypot(bx - p.x, by - p.y);
+  if (d > 9 || Math.abs(wrapA(S.h - p.h)) > 1.1) return null;
+  return {d, off: -Math.sin(p.h) * (bx - p.x) + Math.cos(p.h) * (by - p.y)};
+}
+// The chase camera draws back and up with it on, or while backing up to it, so the trailer is in the picture (0 to 1: 100)
+function hlCam(dt) {
+  const aim = S.trk || (CAREER_CAR && CAREER && CAREER.hauler && hlAim()) ? 1 : 0;
+  return HL.cam = dt > 0 ? (HL.cam || 0) + (aim - (HL.cam || 0)) * (1 - Math.exp(-dt / 0.5)) : aim;
+}
+
+// ---- Garages and Bill's
+// Stopping in a yellow box with a car on (from s3GarGo): it rolls into a space, if there is one. The line to show, or ''
+function hlUnload(id) {
+  const T = hlOn(), c = T && hlLoad(); if (!c) return '';
+  if (s3GarFree(id, s3IsBike(c)) <= 0) return `No space in here for the ${rosterOf(c).name}: it stays on the trailer.`;
+  T.load = null; T.flip = false; c.at = id; if (!CAREER.current && !c.nr) CAREER.current = c.uid;
+  hlApply(); careerSave(); return `The ${rosterOf(c).name} is off the trailer.`;
+}
+// In a garage: a dead car onto the trailer waiting outside (to take it to Bill). E on the car
+function hlGarLoad(car) {
+  const T = hlT(), on = T && T.on && hlCar(T.on), here = on && ((SM3.out && SM3.out.car === on) || s3CarAt(on) === s3GarIn());
+  const say = t => { GW.msg = t; GW.msgT = 5; };
+  if (!here || T.load) return say(car.nr.known ? `It doesn't run: ${DC_FAULTS[car.nr.k].name.toLowerCase()}. Press R to work on it.` : "It doesn't run. Press R to find out why.");
+  const why = hlWeak(rosterOf(on).body, car); if (why) return say(why);
+  T.load = car.uid; T.flip = false; car.at = 'tow'; careerSave(); s3GarAgain();
+  say(`The ${rosterOf(car).name} is on the trailer, behind the ${rosterOf(on).name}.`);
+}
+
+// ---- Drawing
+function hlDraw(items, dist) {
+  if (!SM3.on) return;
+  const one = (p, paint) => { const [x, y] = hlDir(p, -3.6), d = dist(x, y); if (d < 300) glcItem(items, d, x, y, () => { PARKED_CAR = p.on ? false : 'empty'; drawOther('hauler18', p.x, p.y, p.h, paint); PARKED_CAR = false; }); return d; };
+  const car = (c, x, y, h, ride, near = 0) => { const d = dist(x, y); if (d > 300) return; const b = rosterOf(c).body, o = {body: b, x, y, h, dents: c.dents, dentRun: S.dentRun};
+    glcItem(items, d - near, x, y, () => { PARKED_CAR = 'empty'; WEAR_CAR = c; DENT_CAR = o; RIDE = ride; drawOther(b, x, y, h, mixHex(paintOf(c), '#6b4226', (c.rust || 0) / 100 * 0.6)); RIDE = null; WEAR_CAR = null; PARKED_CAR = false; }); };
+  for (const q of hlLots()) if (hlSpare(q)) { one(q, '#d8692a'); }
+  for (const q of hlLots()) if (dist(q.x, q.y) < 160) { const [x, y] = hlDir(q, 1.2, 2.1), cp = {x, y, hx: Math.cos(q.h), hy: Math.sin(q.h)};   // a sign and a key box on a post
+    glcItem(items, dist(x, y), x, y, () => { const B = (a, b, c, e, z0, z1, col) => drawBox(cp, a, b, c, e, z0, z1, col, col, col, null); B(-0.04, 0.04, -0.04, 0.04, 0, 1.9, '#8c8f93'); B(-0.05, 0.05, -0.5, 0.5, 1.35, 1.95, '#d8692a'); B(0.05, 0.065, -0.36, 0.36, 1.68, 1.82, '#f4f1e8'); B(0.05, 0.065, -0.22, 0.22, 1.45, 1.57, '#f4f1e8'); B(0.04, 0.16, -0.12, 0.12, 0.95, 1.2, '#3a5a8a'); }); }
+  for (const o of hlWaits()) car(o.car, o.x, o.y, o.h, null);
+  const T = hlT(), p = hlPose(); if (!T || !p) return;
+  one(p, T.own ? '#4a5a6a' : '#d8692a');
+  const c = hlLoad(), W = HL.win;
+  if (c || W) { const b = rosterOf(c || W.o.car).body, q = hlCarPose(p, b, W ? W.flip : T.flip, W); car(c || W.o.car, q.x, q.y, q.h, q.ride, 0.6); }
+  if (W) { const cp = {x: p.x, y: p.y, hx: Math.cos(p.h), hy: Math.sin(p.h)}, [x, y] = hlDir(p, HL_TAIL - 1);   // the ramps down
+    glcItem(items, dist(x, y) - 0.3, x, y, () => { for (const s of [-1, 1]) for (let i = 0; i < 5; i++) drawBox(cp, HL_TAIL - 0.36 * (i + 1), HL_TAIL - 0.36 * i, Math.min(s * 0.5, s * 0.92), Math.max(s * 0.5, s * 0.92), 0, HL_DECK * (1 - (i + 0.8) / 5), '#5a5d60', '#74777a', '#5a5d60', null); }); }
+}
+// Solid: the standing trailer's deck and the waiting cars, for your car and on foot
+function hlSolids() {
+  const L = hlWaits().slice(), add = p => L.push({x: p.x, y: p.y, hx: Math.cos(p.h), hy: Math.sin(p.h), u0: HL_TAIL, u1: -1.35, w: 1.25}), p = hlPose();
+  if (p && !p.on) add(p); for (const q of hlLots()) if (hlSpare(q)) add(q);
+  return L;
+}
+function hlStep() {   // (from s3WorldStep, driving)
+  if (!SM3.on || EVT !== null || (S.hz || 0) > 1.2) return;
+  for (const o of hlSolids()) if (Math.abs(S.x - o.x) < 13 && Math.abs(S.y - o.y) < 13) for (const e of [1.55, -1.55]) tlPushOut(o, S.x + Math.cos(S.h) * e, S.y + Math.sin(S.h) * e, e, true);
+}
+function hlWalk(x, y) {   // (from wkCollide)
+  if (!SM3.on) return [x, y];
+  const L = hlSolids(), p = hlPose(); if (p && p.on) L.push({x: p.x, y: p.y, hx: Math.cos(p.h), hy: Math.sin(p.h), u0: HL_TAIL, u1: -1.35, w: 1.25});
+  for (const o of L) if (Math.abs(x - o.x) < 13 && Math.abs(y - o.y) < 13) { const q = wkPushRect(x, y, o.x, o.y, o.hx, o.hy, o.u0, o.u1, -o.w, o.w); if (q) [x, y] = q; }
+  return [x, y];
+}
+
+// ---- On the maps: the lots, your trailer when it stands somewhere, the cars waiting
+const HL_COL = '#d8692a';
+function hlMark(x, y, r, t) {
+  ctx.fillStyle = HL_COL; ctx.strokeStyle = '#1a0d05'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#1a0d05'; ctx.font = `700 ${Math.round(r * 1.6)}px "Barlow Condensed", system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.fillText(t, x, y + r * 0.58);
+}
+function hlMarks() {
+  if (!SM3.on || !WORLD || !WORLD.pads) return [];
+  const out = hlWaits().map(o => ({id: 'wait:' + o.car.uid, name: `Your ${carTitle(o.car)}`, cat: 'meet', x: o.x, y: o.y, sub: 'Waiting for a tow', t: 'C'})), p = hlPose();
+  if (p && !p.on) out.push({id: 'trailer', name: hlT().own ? 'Your trailer' : 'Your rented trailer', cat: 'meet', x: p.x, y: p.y, sub: hlLoad() ? `With the ${rosterOf(hlLoad()).name} on it` : 'Back a truck up to it', t: 'T'});
+  return out;
+}
+function hlMini(x0, y0, size, k) {
+  ctx.save(); for (const m of hlMarks()) hlMark(clamp(x0 + size / 2 + (m.x - S.x) * k, x0 + 7, x0 + size - 7), clamp(y0 + size / 2 + (m.y - S.y) * k, y0 + 7, y0 + size - 7), 5.5, m.t); ctx.restore();
+}
+addMapIcons(() => hlMarks().concat(SM3.on ? hlLots().map(q => ({id: 'hl:' + q.id, name: `Car trailers, ${q.name}`, cat: 'shop', x: q.x, y: q.y, sub: `${fmt$(HL_RENT)} a day, or ${fmt$(HL_PRICE)}`, t: 'T'})) : []).map(m => Object.assign(m, {draw: (x, y, r) => hlMark(x, y, r * 0.9, m.t)})));
+addTravelBlock(() => HL.win ? 'Not while the winch is running.' : null);
+// What Bill puts on his lift: the car on the trailer, if there is one behind what you came in
+const hlOnTrailer = out => { const T = hlT(), c = hlLoad(); return c && out && T.on === out.uid ? c : out; };
+// Is the empty trailer here, in or outside the garage you are in? (for the line on a dead car)
+const hlBy = () => { const T = hlT(), on = T && T.on && hlCar(T.on); return !!on && !T.load && ((SM3.out && SM3.out.car === on) || s3CarAt(on) === s3GarIn()); };
 /* ---------- Route 9: the story's trail races ---------- */
 // A third ladder beside the season's (409-season.js) and the dirt bikes' (409-twowheels.js): the four off-road trails (046),
 // raced in trucks, SUVs and four-wheel drives. It opens with a podium in the Mall Lot Dash, runs Cedar Hollow, Blackwater
@@ -60037,6 +60552,7 @@ function wkCollide(x, y) {
   let p = wkPushRect(x, y, S.x, S.y, Math.cos(S.h), Math.sin(S.h), f.u0, f.u1, -f.w, f.w);
   if (p) [x, y] = p;
   p = s3MeetWalk(x, y); if (p) [x, y] = p;   // (a car you came to see, and its seller: 409-meetups)
+  [x, y] = hlWalk(x, y);   // (the car trailer and cars waiting for a tow: 409-trailer)
   for (const P of s3PadsOf() || []) {
     if (x < P.bb[0] - 5 || x > P.bb[2] + 5 || y < P.bb[1] - 5 || y > P.bb[3] + 5) continue;
     // the pad's frame: u along (P.hx, P.hy), v along (-P.hy, P.hx)
@@ -60109,7 +60625,9 @@ const wkNearCar = () => wkCarGap(WK.x, WK.y) < 1.4;
 const wkRide = () => isBike(CFG.body) ? 'bike' : CFG.trikeTips ? 'trike' : 'car';
 // E (or T) on foot: get back in, or go inside a place
 function wkUse() {
+  hlKeep();
   if (s3MeetUse()) return;   // (looking a seller's car over, or talking to them: 409-meetups)
+  if (hlUse()) return;   // (the car trailer: 409-trailer)
   if (wkNearCar()) { wkStop(); sfx('switch'); log(`Back ${CFG.trikeTips ? 'on' : 'in'} the ${wkRide()}. Press {k:crank} to start.`); return; }
   const P = wkZone();
   if (!P) { log(`Nothing here. Walk back to your ${wkRide()} to get ${CFG.trikeTips ? 'on' : 'in'}.`); return; }
@@ -60149,6 +60667,7 @@ function wkCarMark(x, y) {
 // The prompt on foot (from s3Hud)
 function wkPrompt() {
   const m = s3MeetPrompt(); if (m) return padRoom(m);
+  const h = hlPrompt(); if (h) return h;
   if (wkNearCar()) return padRoom(CFG.trikeTips ? 'E: get on' : 'E: get in');
   const P = wkZone();
   return P ? padRoom(kt(`E: ${s3GarOf(P) ? s3GarPrompt(P).replace(/^park in/, 'go into') : 'go into ' + P.name}`)) : null;
@@ -61462,6 +61981,14 @@ CARS.trailer53 = {body: 'trailer53', name: 'Trailer', r: 0.5, paint: '#e9e8e2', 
     sym('k', -14.42, -14.37, 0.84, 1.24, 0.3, 0.9),                                                    // mud flaps
     sym('am', -7.7, -7.5, 1.29, 1.31, 1.3, 1.42), sym('am', 0.6, 0.8, 1.29, 1.31, 1.3, 1.42),           // side marker lamps
     sym('tl', -15.2, 1.0, 1.29, 1.3, 1.32, 1.42))}};                                                   // a red conspicuity stripe
+// The story's car trailer (409-trailer.js): an open deck between two pairs of wheels. Its origin is the coupler.
+CARS.hauler18 = {body: 'hauler18', name: 'Car trailer', r: 0.34, paint: '#d8692a', specs: [],
+  shape: {track: 1.16, tw: 0.1, axles: [-5.4, -4.5], hub: '#c9c9c4', shadowU: -4.2, parts: parts(
+    full('k', -7.0, -1.35, 0.98, 0.54, 0.6), sym('p', -7.0, -1.35, 0.97, 1.03, 0.44, 0.64), full('p', -7.02, -6.94, 1.03, 0.44, 0.6), full('p', -1.42, -1.33, 1.03, 0.44, 0.66),
+    sym('p', -1.35, -0.95, 0.42, 0.62, 0.44, 0.56), sym('p', -0.95, -0.55, 0.2, 0.44, 0.44, 0.56), full('p', -0.6, -0.12, 0.13, 0.44, 0.56), full('c', -0.16, 0.1, 0.07, 0.42, 0.56),   // the A-frame and coupler
+    full('k', -0.72, -0.62, 0.05, 0.1, 0.98), full('k', -0.76, -0.58, 0.09, 0.06, 0.1), full('k', -1.78, -1.45, 0.16, 0.6, 0.84), full('c', -1.72, -1.52, 0.1, 0.66, 0.8),            // the jack and the winch
+    sym('p', -5.92, -3.98, 1.03, 1.29, 0.72, 0.77), sym('p', -5.96, -5.9, 1.03, 1.29, 0.5, 0.77), sym('p', -4.0, -3.94, 1.03, 1.29, 0.5, 0.77),                                     // fenders
+    sym('tl', -7.05, -7.02, 0.78, 1.0, 0.47, 0.57), sym('am', -1.6, -1.5, 1.03, 1.045, 0.5, 0.56))}};
 // The Drive buttons: one listener for them all, as the car browser builds a family's cards when it first opens
 $('garage').addEventListener('click', e => {
   const b = e.target.closest('[data-car]');

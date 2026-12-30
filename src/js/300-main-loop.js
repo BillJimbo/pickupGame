@@ -57,6 +57,7 @@ function frameBody(now) {
     if (CAREER_CAR) careerTick(dt);
     wheelStep(dt);
   }
+  if (HL.win && !PAUSED) hlFrame(dt);   // the car trailer's winch (409-trailer.js)
   ogFrame();   // online games (381)
   netTick();   // online: send where you are
   if (SHOWCASE && !$('title').hidden) homeShow(dt);   // the home menu's Story tile and its scenes (399)

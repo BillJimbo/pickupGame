@@ -88,7 +88,7 @@ function s3Job(car, act, cat, raw) {
 // A part's price on CrankCase: what Bill charged, less his labor. Kits are sized to the car's wear when ordered.
 function s3ItemPrice(car, key) {
   const r = rosterOf(car), tm = tierMul(r.tier), p = car.parts || {};
-  if (key.startsWith('svc:')) { const kind = key.slice(4), J = S3_SVC[kind]; return Math.max(Math.round(J.min * tm), Math.round(repairCost(car, kind) * J.k)); }
+  if (key.startsWith('svc:')) { const kind = key.slice(4), J = S3_SVC[kind]; return Math.max(Math.round(J.min * tm), Math.round(repairCost(car, kind) * J.k * (kind === 'engine' && car.nr && car.nr.k === kind ? 2.2 : 1))); }   // (a blown engine needs more than rings and gaskets: 409-nonrunners.js)
   if (key.startsWith('panel:')) return s3PanelPrice(car, key.slice(6));
   if (key === 'paint') return Math.max(Math.round(60 * tm), Math.round(repairCost(car, 'paint') * 0.4));
   const [, cat, raw] = key.split(':'), val = s3Val(cat, raw);
@@ -179,11 +179,12 @@ function s3FinishJob(W) {
   if (crApplyJob(car, W.act, W.ds, true) === false) { GW.msg = 'Nothing to do there.'; GW.msgT = 3; return; }
   if (g.item) { CAREER.inv.splice(CAREER.inv.indexOf(g.item), 1); if (W.act === 'part') car.partsSpent = (car.partsSpent || 0) + g.item.price; }
   CAREER.money -= g.fee;
+  const runs = dcFixed(car, W.act, cat);   // (a car that didn't run: 409-nonrunners.js)
   careerSave();
   const sp = GW.spec, p = {x: GW.x, y: GW.y, yaw: GW.yaw, pitch: GW.pitch};
   gwEnter(sp); Object.assign(GW, p);   // (rebuilt: new paint and ride height show)
   if (typeof sfx === 'function') sfx('clunk');
-  GW.msg = `Done: ${W.name}.` + (g.fee ? ` Bill takes ${fmt$(g.fee)} for the bay.` : ''); GW.msgT = 4;
+  GW.msg = `Done: ${W.name}.${runs ? ' It runs!' : ''}` + (g.fee ? ` Bill takes ${fmt$(g.fee)} for the bay.` : ''); GW.msgT = 4;
 }
 S3_UNIT_SPEC.hud = s3WorkHud; S3_BILLS_SPEC.hud = s3WorkHud;
 
@@ -217,7 +218,7 @@ function s3PartsPage() {
   else if (tab === 'kits') {
     const r = rosterOf(car);
     body = `<p class="pc-tip">Repair kits sized for this car as it is now: everything a job needs, with the instructions.</p>` +
-      Object.entries(S3_SVC).map(([kind, J]) => row('svc:' + kind, J.name + ' kit', kind === 'tires' ? 'A set of what is fitted, mounted and balanced by you.' : kind === 'engine' ? 'Gaskets, rings, bearings, a timing set.' : kind === 'rust' ? 'Patch panels, wire wheels, seam sealer.' : kind === 'body' ? 'Filler, sandpaper, clips and trim.' : 'Oil and a filter.', J)).join('')
+      Object.entries(S3_SVC).filter(([kind, J]) => !J.fx || car.nr && car.nr.known && car.nr.k === kind).sort((a, b) => (b[1].fx ? 1 : 0) - (a[1].fx ? 1 : 0)).map(([kind, J]) => row('svc:' + kind, J.name + ' kit', J.fx ? J.what : kind === 'tires' ? 'A set of what is fitted, mounted and balanced by you.' : kind === 'engine' ? 'Gaskets, rings, bearings, a timing set.' : kind === 'rust' ? 'Patch panels, wire wheels, seam sealer.' : kind === 'body' ? 'Filler, sandpaper, clips and trim.' : 'Oil and a filter.', J)).join('')
       + row('paint', 'Paint kit', 'Primer, base and clear in any color.', {skill: 'body', tools: ['air', 'spray']}) + s3PanelRows(car, row);
   } else if (tab === 'perf' || tab === 'swap') {
     const r = rosterOf(car), p = car.parts || {}, out = [];

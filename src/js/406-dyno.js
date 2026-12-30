@@ -20,7 +20,7 @@ const DYNO_UI = {tab: 'dyno', ax: 'time'};   // the tab last picked and the run 
 const DYNO_TABS = [['dyno', 'Dyno'], ['aero', 'Aero'], ['gears', 'Gearing'], ['adv', 'Advanced']];
 const DYC = {pw: '#f0a93a', tq: '#6cc0d8', ex: '#e2552f', lim: '#e2552f', front: '#6cc0d8', rear: '#f0a93a', drag: '#e2552f', share: '#95c46e',
   grip: '#95c46e', ink: '#eae2cf', dim: '#8c8170', grid: 'rgba(234,226,207,.07)', axis: 'rgba(234,226,207,.25)', bg: 'rgba(15,13,10,.92)'};
-const dynoCanShow = id => !!CARS[id] && !CARS[id].horse && id !== 'trailer53';
+const dynoCanShow = id => !!CARS[id] && !CARS[id].horse && id !== 'trailer53' && id !== 'hauler18';
 
 // Crank torque (Nm) at rpm, flat out and warm, for the build in CFG: the curve (torqueCurve), the cams (camMul, VTEC on
 // its big cam above the switch point as it is under load), boost where it settles at full throttle (a turbo's share of
@@ -64,7 +64,7 @@ function dynoSetup(id, m, car) {
   const kpm = ratio => ratio / r * 30 / Math.PI;                  // engine rpm per m/s of road speed through it
   const eff = kind === 'ev' ? 0.95 : DRIVE_EFF[kind];
   const up = kind === 'auto' ? autoUpAt() : kind === 'dct' ? red - 250 : red;   // where it changes up flat out (autoShift); a manual at the redline
-  const launch = Math.min(CFG.tqPeak || 3500, red * 0.6), cvtPeak = C ? Math.min(CFG.hpRpm || red * 0.85, red - 450) : 0;
+  const launch = CFG.autoClutch ? Math.min(3000, red * 0.6) : Math.min(CFG.tqPeak || 3500, red * 0.6), cvtPeak = C ? Math.min(CFG.hpRpm || red * 0.85, red - 450) : 0;
   const limK = rpm => EV ? 1 : 1 - clamp((rpm - (red - 150)) / 200, 0, 1);   // the soft limiter (engTorque)
   const hy = CFG.hybrid, assist = rpm => hy && (kind === 'manual' || kind === 'cvt') && rpm > 1000 && rpm < red - 300 ? Math.min(hy.motorNm, hy.kW * 1000 / (Math.max(rpm, 800) * Math.PI / 30)) : 0;
   // The force at the driven wheels flat out in gear g at v m/s, and the revs. slip: a manual's clutch slipping at its
@@ -121,7 +121,8 @@ function dynoSetup(id, m, car) {
     engName: (ENGINES[CFG.engineKey] || {}).name || '', boxName: boxName(id, CFG.box), eff,
     n, ratios: Array.from({length: n}, (_, i) => R(i + 1)), fd, r, up, stall: CFG.stallRpm || 2300, cvt: C ? {lo: C.lo * fd, hi: C.hi * fd, launch: C.launch, peak: cvtPeak} : null,
     vGear: Array.from({length: n}, (_, i) => red / kpm(R(i + 1))), vTop, gTop, onLimit: rpmTop > red - (EV ? 260 : 160),
-    aero: {dfF, dfR, M, mT, dm, a: CFG.a, b: CFG.b, wb, lat, gripK, drv}, run, tract
+    aero: {dfF, dfR, M, mT, dm, a: CFG.a, b: CFG.b, wb, lat, gripK, drv}, run, tract,
+    pull: Array.from({length: 481}, (_, i) => best(i * 0.25, true)), shiftT   // (the hardest pull every 0.25 m/s, for the rivals: 401)
   };
 }
 // Both builds' figures (cached: the same build gives the same charts), with CFG, the speedometer text and the three

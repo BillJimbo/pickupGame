@@ -45,7 +45,8 @@ function inspectFact(car, key) {
   }
   const v = Math.round(key === 'tread' ? treadOf(car) : car[key]), good = key === 'rust' ? 100 - v : v;
   let text;
-  if (key === 'engine') text = inspectRung(v, horse ? [[70, 'Bright eyes, sound legs.'], [40, 'A bit long in the tooth.'], [-1, 'Tired, and favoring one leg.']]
+  if (key === 'engine' && car.nr) text = dcFind(car);   // (it doesn't run: 409-nonrunners.js)
+  else if (key === 'engine') text = inspectRung(v, horse ? [[70, 'Bright eyes, sound legs.'], [40, 'A bit long in the tooth.'], [-1, 'Tired, and favoring one leg.']]
     : ev ? [[80, 'The battery still holds nearly all of its charge.'], [55, 'The battery has lost some of its range.'], [30, 'The battery is well worn, and it whines.'], [-1, 'The battery is nearly done.']]
     : [[85, 'Clean and dry. It idles like a clock.'], [68, 'A little seepage, but it runs evenly.'], [50, 'Damp around the gaskets, and it ticks.'], [30, 'It smokes blue, and there is a knock at idle.'], [-1, 'It barely runs. Smoke, a knock and hardly any compression.']]);
   else if (key === 'oil') text = inspectRung(v, [[60, 'The oil is still the color of honey.'], [30, 'The oil is brown. Due soon.'], [12, 'The oil is black.'], [-1, 'The oil is black sludge. Nobody has changed it in years.']]);

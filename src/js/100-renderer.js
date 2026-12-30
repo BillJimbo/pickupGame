@@ -306,7 +306,7 @@ function setCam(dt = 0) {
     // the driver's side going straight; + side is to the left)
     let side = 0;
     if (rig) { const want = 7 * clamp(1 - wrapA(S.h - S.trlH) / 0.25, -1, 1), kSide = dt > 0 ? 1 - Math.exp(-dt / 0.6) : 1; camS.side = camS.side === undefined ? want : camS.side + (want - camS.side) * kSide; side = camS.side; }
-    const boomCam = CFG.horse && CFG.horse.biped, back = rig ? 24 : CFG.semi ? 13 : boomCam ? 5.5 : 9, up = rig ? 9 : CFG.semi ? 4.8 : boomCam ? 2 : 3.2;   // (Boom is small: closer and lower)
+    const boomCam = CFG.horse && CFG.horse.biped, tk = hlCam(dt), back = rig ? 24 : (CFG.semi ? 13 : boomCam ? 5.5 : 9) + 6.5 * tk, up = rig ? 9 : (CFG.semi ? 4.8 : boomCam ? 2 : 3.2) + 2.2 * tk;   // (Boom is small: closer and lower)
     const ax = rig ? trailerHitch().x : S.x, ay = rig ? trailerHitch().y : S.y;
     const cy = camS.yaw + LOOK.yaw;   // (swung round the car by the mouse)
     const tx = ax - Math.cos(cy) * back + Math.sin(cy) * side, ty = ay - Math.sin(cy) * back - Math.cos(cy) * side;
