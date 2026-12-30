@@ -51,7 +51,8 @@ const COP = {s: null, trail: [], base: 0, known: 0, units: [], on: false, heat: 
 const copsWanted = () => SETTINGS.police !== 'off' && !ogOn();   // (the sheriff keeps out of online games)
 const copsOn = () => COP.on && COP.s === S;
 // Going indoors, signing in for a race, taking a job or being towed home has to wait until a chase is over (says so)
-function copsSayNo() { if (!copsOn()) return false; log('Not with the sheriff after you.', 'bad'); return true; }
+// (or a street race, 409-street.js: every way out that waits for a chase waits for that too)
+function copsSayNo() { if (streetOn()) { log('Not in the middle of a street race.', 'bad'); return true; } if (!copsOn()) return false; log('Not with the sheriff after you.', 'bad'); return true; }
 addTravelBlock(() => copsOn() ? "You can't leave in the middle of a chase." : null);
 const copLevel = () => clamp(Math.floor(COP.heat), 1, 5);
 const copSpeed = v => UNITS === 'mph' ? Math.round(v * 2.23694) : Math.round(v * 3.6);
@@ -67,7 +68,7 @@ function copLimit() {
 // Something solid at a point: a town's building or one of the story's places
 function copWall(x, y, m) {
   for (const R of WORLD.regions) {
-    if (!COP_TOWN[R.kind] || x < R.box[0] || x > R.box[2] || y < R.box[1] || y > R.box[3]) continue;
+    if (!(COP_TOWN[R.kind] || R.kind === 'night') || x < R.box[0] || x > R.box[2] || y < R.box[1] || y > R.box[3]) continue;
     if (townBlocked(R.kind, x - R.ox, y - R.oy, m)) return true;
   }
   const PS = s3PadsOf();

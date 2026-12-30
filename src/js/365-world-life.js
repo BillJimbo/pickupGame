@@ -173,6 +173,7 @@ function worldLifeStep(dt) {
   }
   if (me.foot) wlPushWalker();
   nightWorldStep(dt);   // and Midnight City's traffic (185)
+  streetStep(dt);     // and its street racers (409-street)
   townLifeStep(dt);   // and the towns' own streets and sidewalks
   cowsStep(dt);       // and the cows in the fields
   lapsStep(dt);       // and drivers lapping the tracks
@@ -229,6 +230,7 @@ function worldLifeItems(items, dist) {
   slampItems(items, dist);
   parkLifeItems(items, dist);
   fairCrowdItems(items, dist);
+  streetItems(items, dist);
   policeItems(items, dist);
   if (WL.s !== S) return;
   for (const c of WL.cars) {

@@ -754,6 +754,7 @@ function trafficStep(dt) {
   const pc = Math.cos(S.h), ps = Math.sin(S.h), pvx = S.v * pc - S.vy * ps, pvy = S.v * ps + S.vy * pc;
   const cityMe = NIGHT_WORLD && (WK.on ? {x: WK.x - GOX, y: WK.y - GOY, v: 0, foot: true} : {x: S.x, y: S.y, v: S.v, foot: false});
   for (const t of S.ntr) {
+    if (t.sr) continue;   // (a street racer drives by 409-street.js)
     t.vPrev = t.v;
     if (t.wreck) {   // spinning off, then gone; another driver takes its place far from you
       const w = t.wreck, k = Math.max(0, 1 - 1.6 * dt);
@@ -840,6 +841,7 @@ function nightAi(ai, v, dt) {
     ai.dT = 0.1;
     const look = 14 + v * (1.1 + (ai.skill || 0.8)), obs = [];
     for (const t of S.ntr || []) {
+      if (t === ai) continue;
       const g = wrapGap(t.u - ai.u, L);
       if (g > -3 && g < look) obs.push(g, t.lat + (t.wreck ? 0 : t.latV * 0.35), t.wreck ? 0 : t.dir * t.v);
     }
