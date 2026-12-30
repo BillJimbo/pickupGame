@@ -534,8 +534,8 @@ const launchBite = () => Math.min(CFG.launchGrip || 1, Math.max(1, LAUNCH_MU / C
 // its skinny tires about 180 ft, an AE86 160, a C8 120)
 const brakeBase = () => 0.95 * 9.81 * (CFG.muF + CFG.muR) / 2;
 // Steering speeds at the road wheels, radians a second: winding on (full lock, 0.5, in about 0.7 s) and unwinding
-// Tire wear scale: 0.4 makes tires last 2.5 times as long as the raw formula gives (they were going bad too fast).
-const TIRE_LIFE = 0.4;
+// Tire wear scale on the raw formula below. 0.16 makes a set last 2.5 times as long as 0.4 did (the user: "i want tires to last longer").
+const TIRE_LIFE = 0.16;
 const STEER_RATE = 0.72, STEER_UNWIND = 1.5, STEER_COUNTER = 2.4, DRIFT_EXTRA = 0.07;
 function physics(dt) {
   if (isWorld() && !LOC) return worldPhysics(dt);   // the open world: run the step in the car's own region
