@@ -473,7 +473,7 @@ function bfPuff(x, y, z, r, v, life) { if (BF.puffs.length < 90) BF.puffs.push({
 function bfFrameStep(dt) {
   for (let i = BF.puffs.length; i--;) { const p = BF.puffs[i]; p.t += dt; const k = Math.exp(-dt * 1.4); p.vx *= k; p.vy *= k; p.vz *= k; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.t > p.life) BF.puffs.splice(i, 1); }
   const A = BF.act; if (!A) return;
-  if (!SM3.on || !WK.on || MAP_KIND !== 'world' || !bfOf(A.id)) { BF.act = null; BF.card = null; return; }
+  if (!SM3.on || !WK.on || MAP_KIND !== 'world' || !bfOf(A.id)) { bfOver(); return; }
   const t0 = A.t; A.t += dt; const P = bfPad(A.id), G = bfFrame(P), z = bfBase(P), was = t => t0 < t && A.t >= t;
   if (A.kind === 'door') {
     if (AU && Math.random() < dt * 9 && A.t < 2.1) G.L.door === 'roll' ? burst(0.05, 700 + Math.random() * 900, 2, 0.16) : burst(0.07 + Math.random() * 0.08, 300 + 240 * A.t + Math.random() * 60, 14, 0.5);   // rattling up, or a dry hinge
@@ -484,12 +484,13 @@ function bfFrameStep(dt) {
   // the cover
   if (AU) { if (was(0.4)) burst(1.1, 700, 0.6, 0.32, 'bandpass'); if (was(1.1)) burst(0.9, 1100, 0.5, 0.26, 'bandpass'); if (was(2.3)) burst(0.22, 160, 0.8, 0.6, 'lowpass'); }
   if (A.t > 0.4 && A.t < 2.6 && Math.random() < dt * 34) { const f = wkFoot(rosterOf(BF_FINDS[A.id].car).body), o = bfPlace(A.id, f), u = f.u1 - (f.u1 - f.u0) * clamp((A.t - 0.4) / 2, 0, 1) + Math.random() * 0.5, v = (Math.random() - 0.5) * f.w * 2.2, c = Math.cos(o.h), s = Math.sin(o.h); bfPuff(o.x + c * u - s * v, o.y + s * u + c * v, z + 0.7 + Math.random() * 0.9, 0.45 + Math.random() * 0.4, 1.3, 2.6 + Math.random() * 2); }
-  if (was(1.7)) { BF.card = {id: A.id, t: 0}; if (AU) sfx('ding'); }
+  if (was(1.7)) { BF.card = {id: A.id, t: 0}; $('log').style.visibility = 'hidden'; if (AU) sfx('ding'); }   // (messages wait: on a phone they sit on top of the name)
   if (A.t > 9.5) bfActEnd();
 }
+const bfOver = () => { BF.act = null; BF.card = null; $('log').style.visibility = ''; };
 function bfActEnd() {
   const A = BF.act; if (!A || A.kind !== 'tarp') return;
-  BF.act = null; BF.card = null; const P = bfPad(A.id), G = bfFrame(P), F = BF_FINDS[A.id], p = G.pt(1.2, -0.7), c = bfPlace(A.id, wkFoot(rosterOf(F.car).body));
+  bfOver(); const P = bfPad(A.id), G = bfFrame(P), F = BF_FINDS[A.id], p = G.pt(1.2, -0.7), c = bfPlace(A.id, wkFoot(rosterOf(F.car).body));
   WK.x = p[0]; WK.y = p[1]; WK.yaw = Math.atan2(c.y - p[1], c.x - p[0]); WK.pitch = -0.06; WK.keys = {};   // (you are where the camera left off)
   bfSay(F, F.hello[0]);
 }
