@@ -159,6 +159,18 @@ body.snes canvas{image-rendering:crisp-edges;image-rendering:pixelated}
 .bs-tier .stat{font-weight:600;color:var(--tc)}
 .bs-tier .sub{font-size:12px;color:var(--dim)}
 .bs-tier.fit{border-color:var(--tc);background:rgba(240,169,58,.06)}
+/* Tires: ten sets in one menu, three to a row under Road, Dirt and Winter, each with its grip as bars */
+.bs-tiers.tires{grid-template-columns:repeat(3,minmax(0,1fr))}
+.bs-tirekey{grid-column:span 2;align-self:center;margin:0;padding:0 8px;font-size:12.5px;color:var(--dim)}
+.bs-grp{grid-column:1/-1;margin:6px 0 0;font:700 18px/1.1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.bs-tier .name{display:flex;align-items:center;gap:8px}
+.bs-tier .name .ic{width:30px;height:30px;flex:none;color:var(--tc)}
+.tire-bars{display:grid;grid-template-columns:34px minmax(0,1fr) 24px;gap:3px 6px;align-items:center;font:500 10.5px/1.2 "IBM Plex Mono",monospace;color:var(--dim);margin:2px 0}
+.tire-bars i{height:6px;background:rgba(225,214,190,.14);border-radius:3px;overflow:hidden}
+.tire-bars u{display:block;height:100%;background:var(--dim);border-radius:3px}
+.tire-bars i.top u{background:var(--accent)}
+.tire-bars em{font-style:normal;text-align:right;color:var(--ink)}
+@media (max-width:640px){.bs-tiers.tires{grid-template-columns:minmax(0,1fr)}.bs-tirekey{grid-column:1}}
 .bs-fitted{font:600 12px/1 "IBM Plex Mono",monospace;letter-spacing:.1em;color:var(--tc);border:1px solid var(--tc);border-radius:3px;padding:6px 10px}
 /* The racing transmission: a slider per gear, with its top speed as a bar */
 .bs-gears{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--tc,#e2552f);border-radius:4px;padding:14px;margin-top:12px;display:flex;flex-direction:column;gap:8px}
@@ -206,6 +218,13 @@ body.on-title #stats,body.on-title #dash,body.on-title #pedals,body.on-title #lo
 .tt-tier b{font-size:12.5px}
 .tt-tier .stat{font-size:11.5px;color:var(--ok)}
 .tt-tier small{font-size:11px;color:var(--dim);line-height:1.35}
+.tt-part span small{display:block;font-size:11px;color:var(--dim)}
+.tt-chips.tt-tchips{flex-direction:column;align-items:flex-end}
+.tt-tchips>div{display:flex;gap:3px;align-items:center;padding-right:29px}
+.tt-tchips>div:first-child{padding-right:0}
+.tt-tchips>div:first-child>button:first-child{margin-right:83px}   /* (S, 1-3 and i in line with the other parts' chips) */
+.tt-tchips em{font-style:normal;font-size:11px;color:var(--dim);margin-right:4px}
+.tt-grp{grid-column:1/-1;font-size:11.5px;color:var(--dim);margin-top:4px}
 .tt-spec{display:block;color:var(--dim);font-size:11.5px;margin:-2px 0 6px}
 .mapPick{display:flex;gap:8px;align-items:center;margin:0 0 14px;flex-wrap:wrap}
 .mapPick button{background:var(--panel);border:1px solid var(--line);color:inherit;font:inherit;padding:6px 14px;border-radius:3px;cursor:pointer}
