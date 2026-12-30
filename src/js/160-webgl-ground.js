@@ -185,8 +185,8 @@ function glInit() {
           float m = (1.0 - smoothstep(outer - w, outer + w, d)) * smoothstep(0.85, 0.99, x.g);
           col = mix(col, rc, m); k = mix(k, rk, m);
         }
-        if (uSnow != 0.0) {   // changing snow (091), over everything but the plowed road (whose detail strength is lower); under 0 on open trails
-          float sk = uSnow < 0.0 ? -0.75 * uSnow : uSnow * (0.1 + 0.9 * smoothstep(0.52, 0.8, k));
+        if (uSnow != 0.0) {   // changing snow (091), over everything but the plowed road (asphalt's detail strength is 0.45, concrete's 0.5); under 0 on the off-road trails, whose brown track shows through
+          float sk = uSnow < 0.0 ? -uSnow * (0.45 + 0.35 * smoothstep(-0.05, 0.02, col.g - col.r)) : uSnow * (0.08 + 0.92 * smoothstep(0.456, 0.496, k));
           col = mix(col, vec3(0.886, 0.902, 0.925), sk); k = mix(k, 0.3, sk);
         }
         float near = 1.0 - smoothstep(10.0, 45.0, vFwd);

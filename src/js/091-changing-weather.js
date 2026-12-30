@@ -27,7 +27,7 @@ const wxHold = () => S.wx ? 1 - (S.wx.snow ? 0.58 : 0.26) * (S.rain || 0) : 1;
 const wxSlow = () => Math.sqrt(wxHold());   // (the speed that goes with that grip round the same bend)
 
 // The ground under changing snow, for Classic: white by how much there is, the plowed road only a little
-function wxSnowOn(c, sf, k) { const w = isOffMap() ? 0.75 : (DET_K[sf] ?? 0.8) > 0.6 ? 1 : 0.1; return mix3(c, [226, 230, 236], w * k); }
+function wxSnowOn(c, sf, k) { const w = isOffMap() ? (c[1] > c[0] - 5 ? 0.8 : 0.45) : (DET_K[sf] ?? 0.8) > 0.46 ? 1 : 0.08; return mix3(c, [226, 230, 236], w * k); }
 
 // ---- The table
 // A front: {t the clouds start, up how long they take to close in, rain it starts to fall (0: it never does), grow until

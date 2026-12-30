@@ -30,7 +30,7 @@ function glsInit() {
                          (1.0 - 2.0 * uCtr.y / uSize.y) * f + 2.0 * uF * (u * uRoll.x - r * uRoll.y) / uSize.y,
                          (f * (far + near) - 2.0 * far * near) / (far - near), f);
       vCol = aCol;
-      if (uSnow > 0.0) vCol.rgb = mix(vCol.rgb, vec3(0.93) * (0.55 + 0.5 * max(vCol.r, vCol.g)), uSnow * 0.38 * smoothstep(0.01, 0.06, vCol.g - vCol.b));   // (changing snow dusts the trees: 091)
+      if (uSnow > 0.0) vCol.rgb = mix(vCol.rgb, vec3(0.8), uSnow * 0.38 * smoothstep(0.01, 0.06, vCol.g - vCol.b));   // (changing snow dusts the trees: 091)
       vec3 q = aPos - uSC; vL = vec3(dot(q, uSX), dot(q, uSY), dot(q, uSZ)); vW = aPos - uCam;   // (the sun's shadow map, 225)
     }`));
   // The fragments: the color as built, darkened where a face that looks toward the sun is in another thing's shadow (225).

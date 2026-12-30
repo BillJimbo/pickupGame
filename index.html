@@ -27923,7 +27923,7 @@ const wxHold = () => S.wx ? 1 - (S.wx.snow ? 0.58 : 0.26) * (S.rain || 0) : 1;
 const wxSlow = () => Math.sqrt(wxHold());   // (the speed that goes with that grip round the same bend)
 
 // The ground under changing snow, for Classic: white by how much there is, the plowed road only a little
-function wxSnowOn(c, sf, k) { const w = isOffMap() ? 0.75 : (DET_K[sf] ?? 0.8) > 0.6 ? 1 : 0.1; return mix3(c, [226, 230, 236], w * k); }
+function wxSnowOn(c, sf, k) { const w = isOffMap() ? (c[1] > c[0] - 5 ? 0.8 : 0.45) : (DET_K[sf] ?? 0.8) > 0.46 ? 1 : 0.08; return mix3(c, [226, 230, 236], w * k); }
 
 // ---- The table
 // A front: {t the clouds start, up how long they take to close in, rain it starts to fall (0: it never does), grow until
@@ -31464,8 +31464,8 @@ function glInit() {
           float m = (1.0 - smoothstep(outer - w, outer + w, d)) * smoothstep(0.85, 0.99, x.g);
           col = mix(col, rc, m); k = mix(k, rk, m);
         }
-        if (uSnow != 0.0) {   // changing snow (091), over everything but the plowed road (whose detail strength is lower); under 0 on open trails
-          float sk = uSnow < 0.0 ? -0.75 * uSnow : uSnow * (0.1 + 0.9 * smoothstep(0.52, 0.8, k));
+        if (uSnow != 0.0) {   // changing snow (091), over everything but the plowed road (asphalt's detail strength is 0.45, concrete's 0.5); under 0 on the off-road trails, whose brown track shows through
+          float sk = uSnow < 0.0 ? -uSnow * (0.45 + 0.35 * smoothstep(-0.05, 0.02, col.g - col.r)) : uSnow * (0.08 + 0.92 * smoothstep(0.456, 0.496, k));
           col = mix(col, vec3(0.886, 0.902, 0.925), sk); k = mix(k, 0.3, sk);
         }
         float near = 1.0 - smoothstep(10.0, 45.0, vFwd);
@@ -35748,7 +35748,7 @@ function glsInit() {
                          (1.0 - 2.0 * uCtr.y / uSize.y) * f + 2.0 * uF * (u * uRoll.x - r * uRoll.y) / uSize.y,
                          (f * (far + near) - 2.0 * far * near) / (far - near), f);
       vCol = aCol;
-      if (uSnow > 0.0) vCol.rgb = mix(vCol.rgb, vec3(0.93) * (0.55 + 0.5 * max(vCol.r, vCol.g)), uSnow * 0.38 * smoothstep(0.01, 0.06, vCol.g - vCol.b));   // (changing snow dusts the trees: 091)
+      if (uSnow > 0.0) vCol.rgb = mix(vCol.rgb, vec3(0.8), uSnow * 0.38 * smoothstep(0.01, 0.06, vCol.g - vCol.b));   // (changing snow dusts the trees: 091)
       vec3 q = aPos - uSC; vL = vec3(dot(q, uSX), dot(q, uSY), dot(q, uSZ)); vW = aPos - uCam;   // (the sun's shadow map, 225)
     }`));
   // The fragments: the color as built, darkened where a face that looks toward the sun is in another thing's shadow (225).
