@@ -108,6 +108,13 @@ function s3Job(car, act, cat, raw) {
 const s3TireKit = (car, full) => Math.max(Math.round(S3_SVC.tires.min * tierMul(rosterOf(car).tier)), Math.round((full ? tireSetPrice(car) : repairCost(car, 'tires')) * S3_SVC.tires.k));
 const s3TireBack = (car, it) => it ? Math.max(0, it.price - s3TireKit(car)) : 0;
 const s3TireSet = (car, k = tireSetKey(car.parts)) => k === 'stock' ? 'stock tires' : partTiersFor(k.split(':')[0], rosterOf(car).body, (car.parts || {}).engine).tiers[Number(k.split(':')[1])].name.toLowerCase();
+// The other kits are sized to the damage on the day they are ordered. If it has got clearly worse since (a crash, a blown
+// engine), the job takes more parts: the difference is paid when it is done. A little wear on the way is let go.
+function s3KitMore(car, key, it) {
+  if (!it || S3_UNI[key] || key === 'svc:tires' || !/^(svc|panel):|^paint$/.test(key)) return 0;
+  const now = s3ItemPrice(car, key), more = Math.round(now - it.price);
+  return more > Math.max(25 * tierMul(rosterOf(car).tier), now * 0.15) ? more : 0;
+}
 function s3ItemPrice(car, key) {
   if (S3_UNI[key]) return S3_UNI[key].price;
   if (key === 'svc:tires') return s3TireKit(car, true);
@@ -143,10 +150,12 @@ function s3Gate(car, act, cat, raw) {
     if (!item) why.push(s3FindItem(car, J.item, true) ? 'Part on order: here tomorrow' : `Order it on CrankCase (${fmt$(s3ItemPrice(car, J.item))})`);
   }
   const fee = at === 'bills' ? s3BayFee() : 0;
+  const more = s3KitMore(car, J.item || '', item);   // (worse than when the kit was ordered)
   if (!why.length && fee > CAREER.money) why.push(`The bay is ${fmt$(fee)}`);
+  else if (!why.length && fee + more > CAREER.money) why.push(`Worse than when you ordered the kit: needs ${fmt$(more)} more in parts`);
   const rn = J.item === 'svc:rust' && item ? Math.min(s3UniCount(J.item), rustPatches(car)) : 0;
   const label = (rn ? `Use ${rn} of ${rustPatches(car)} patch${rustPatches(car) === 1 ? '' : 'es'} needed` : act === 'svc' || act === 'paint' || act === 'panel' ? 'Do it' : J.stock ? 'Refit stock' : item ? 'Install' : 'Fit (owned)') + (fee ? ` · ${fmt$(fee)}` : '');
-  return {ok: !why.length, why: why.join(' · '), label, J, item, fee};
+  return {ok: !why.length, why: why.join(' · '), label: label + (more ? ` · ${fmt$(more)} more parts` : ''), J, item, fee, more};
 }
 function s3GateHtml(g, attrs) {
   return g.ok ? `<button class="cr-btn" ${attrs}>${g.label}</button>` : `<span class="sub s3why">${g.why}</span>`;
@@ -210,7 +219,7 @@ function s3FinishJob(W) {
   if (crApplyJob(car, W.act, W.ds, true) === false) { GW.msg = 'Nothing to do there.'; GW.msgT = 3; return; }
   for (let i = 1; i < rn; i++) CAREER.inv.splice(CAREER.inv.findIndex(it => it !== g.item && it.key === 'svc:rust' && it.arrive <= CAREER.day), 1);
   if (g.item) { CAREER.inv.splice(CAREER.inv.indexOf(g.item), 1); if (W.act === 'part') car.partsSpent = (car.partsSpent || 0) + g.item.price; }
-  CAREER.money += back - g.fee;
+  CAREER.money += back - g.fee - (g.more || 0);
   const how = mgResult(W, car);   // (done by hand: how well, 409-mechanic.js)
   if (rn) car.rust = Math.min(car.rust, rust0);   // (rough welding never leaves more rust than there was)
   const runs = dcFixed(car, W.act, cat);   // (a car that didn't run: 409-nonrunners.js)
@@ -218,7 +227,7 @@ function s3FinishJob(W) {
   const sp = GW.spec, p = {x: GW.x, y: GW.y, yaw: GW.yaw, pitch: GW.pitch};
   gwEnter(sp); Object.assign(GW, p);   // (rebuilt: new paint and ride height show)
   if (typeof sfx === 'function') sfx('clunk');
-  GW.msg = `Done: ${W.name}.${runs ? ' It runs!' : ''}${how}${back ? ` You got ${fmt$(back)} for the old set.` : ''}` + (g.fee ? ` Bill takes ${fmt$(g.fee)} for the bay.` : ''); GW.msgT = 4;
+  GW.msg = `Done: ${W.name}.${runs ? ' It runs!' : ''}${how}${back ? ` You got ${fmt$(back)} for the old set.` : ''}${g.more ? ` It took ${fmt$(g.more)} more in parts.` : ''}` + (g.fee ? ` Bill takes ${fmt$(g.fee)} for the bay.` : ''); GW.msgT = 4;
 }
 S3_UNIT_SPEC.hud = s3WorkHud; S3_BILLS_SPEC.hud = s3WorkHud;
 
@@ -257,7 +266,7 @@ function s3PartsPage() {
   else if (!car && tab !== 'tools' && tab !== 'orders') body = '<p class="pc-tip">No car to buy parts for.</p>';
   else if (tab === 'kits') {
     const r = rosterOf(car);
-    body = uni + `<p class="pc-tip">Sized for this car: everything a job needs, with the instructions.</p>` +
+    body = uni + `<p class="pc-tip">Sized for this car as it is now. If it gets much worse before you do the job, you pay for the extra parts then.</p>` +
       Object.entries(S3_SVC).filter(([kind, J]) => !S3_UNI['svc:' + kind]).filter(([kind, J]) => !J.fx || car.nr && car.nr.known && car.nr.k === kind).sort((a, b) => (b[1].fx ? 1 : 0) - (a[1].fx ? 1 : 0)).map(([kind, J]) => row('svc:' + kind, J.name + ' kit', J.fx ? J.what : kind === 'tires' ? `A full set of ${s3TireSet(car)}, mounted and balanced by you. You get money back for what is left on the old ones: ${fmt$(s3TireBack(car, {price: s3ItemPrice(car, 'svc:tires')}))} as they are now.` : kind === 'engine' ? 'Gaskets, rings, bearings, a timing set.' : 'Filler, sandpaper, clips and trim.', J)).join('')
       + row('paint', 'Paint kit', 'Primer, base and clear in any color.', {skill: 'body', tools: ['air', 'spray']}) + s3PanelRows(car, row);
   } else if (tab === 'perf' || tab === 'swap') {

@@ -25,7 +25,7 @@ function bwJobs(car) {
     const n = key === 'svc:rust' ? rustPatches(car) : 1, mine = n > 1 ? CAREER.inv.filter(it => it.key === key).slice(0, n) : [];   // (rust takes several patches: yours first)
     // (tires: he takes what the old set has left off the price, or gives it back if the kit is yours)
     const price = key === 'svc:tires' ? s3TireKit(car) : key ? s3ItemPrice(car, key) * n : 0, own = mine.length ? mine : key ? s3FindItem(car, key) || s3FindItem(car, key, true) : null;
-    const parts = mine.length ? price / n * (n - mine.length) : own ? 0 : price, labor = bwLabor(car, price, career, secs);
+    const parts = mine.length ? price / n * (n - mine.length) : own ? s3KitMore(car, key || '', own) : price, labor = bwLabor(car, price, career, secs);
     const back = key === 'svc:tires' ? s3TireBack(car, own) : 0;
     out.push({id, act, ds, key, name, sub: back ? `${sub} · ${fmt$(back)} back for the old set` : sub, back, price, parts, own, labor, total: parts + labor, need: act === 'svc' && ds.kind === dead});
   };
@@ -64,7 +64,7 @@ function bwPanel(title, html) {
 }
 const bwRow = (j, on) => `<div class="cr-row" style="border-bottom:1px solid var(--line);padding:8px 0;flex-wrap:nowrap">
   <button type="button" class="cr-btn${on ? '' : ' ghost'}" data-bw="tick" data-id="${j.id}" aria-pressed="${on}"${j.need ? ' disabled' : ''} style="min-width:92px">${j.need ? 'Needed' : on ? '✓ Added' : 'Add'}</button>
-  <span style="flex:1;min-width:0"><b>${j.name}</b><span class="sub" style="display:block">${j.sub}</span><span class="sub" style="display:block;opacity:0.75">${j.own && !j.parts ? 'your part' : j.parts ? 'parts ' + fmt$(j.parts) : 'no parts'} · labor ${fmt$(j.labor)}</span></span>
+  <span style="flex:1;min-width:0"><b>${j.name}</b><span class="sub" style="display:block">${j.sub}</span><span class="sub" style="display:block;opacity:0.75">${j.own && !j.parts ? 'your part' : j.own && !Array.isArray(j.own) ? `your part, and ${fmt$(j.parts)} more in parts` : j.parts ? 'parts ' + fmt$(j.parts) : 'no parts'} · labor ${fmt$(j.labor)}</span></span>
   <b class="cr-price">${fmt$(j.total)}</b></div>`;
 function bwOpen(car) {
   if (car.nr) car.nr.known = 1;
