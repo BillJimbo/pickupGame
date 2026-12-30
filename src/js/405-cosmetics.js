@@ -395,7 +395,7 @@ function applyCosmetics(id, m) {
   CFG.bodyRoll = (CFG.bodyRoll || 0) * (0.02 + 0.08 * h1) / (0.02 + 0.08 * h0) * (rd.roll || 1);
   // Grip and tire stiffness: wider tires, plus-size wheels, the stance; big off-road tires on pavement
   let grip = (fl.grip || 1) * (rim.grip || 1) * (rd.grip || 1);
-  if (rim.road && !tierOf(m.dirt) && !tierOf(m.tyres)) grip *= rim.road;
+  if (rim.road && !TIRE_CATS.some(c => tierOf(m[c]))) grip *= rim.road;
   const stiff = (fl.stiff || 1) * (rim.stiff || 1) * (rd.stiff || 1);
   CFG.muF *= grip; CFG.muR *= grip; CFG.Cf *= stiff; CFG.Cr *= stiff;
   if (rim.offGrip) { CFG.dirtGrip = Math.max(CFG.dirtGrip || 0.62, rim.offGrip); CFG.dirtDrag = Math.min(CFG.dirtDrag ?? 1.2, rim.offDrag) * 0.9; }

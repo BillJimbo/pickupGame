@@ -311,9 +311,9 @@ const repairCost = (car, kind) => {
 // whatever is fitted, road or dirt tires, by compound and the car's tier
 const tankLeft = car => car.fuel === undefined ? tankFor(rosterOf(car).body) : car.fuel;
 const treadOf = car => car.tread === undefined ? 100 : car.tread;
-// One set of tires is on the car at a time: 'tyres:2', 'dirt:1', or 'stock' (tier 0 of both kinds). car.tread is the wear
+// One set of tires is on the car at a time: 'tyres:2', 'dirt:1', 'winter:2', or 'stock' (tier 0 of every kind). car.tread is the wear
 // of the set that is on; sets taken off keep theirs in car.treads until they go back on. A set with nothing kept is new.
-const tireSetKey = p => { const d = tierOf((p || {}).dirt), t = tierOf((p || {}).tyres); return d ? 'dirt:' + d : t ? 'tyres:' + t : 'stock'; };
+const tireSetKey = p => { const w = tierOf((p || {}).winter), d = tierOf((p || {}).dirt), t = tierOf((p || {}).tyres); return w ? 'winter:' + w : d ? 'dirt:' + d : t ? 'tyres:' + t : 'stock'; };
 const setTread = (car, key) => key === tireSetKey(car.parts) ? treadOf(car) : (car.treads || {})[key] ?? 100;
 // Patching (2026-12-29, the user: "each tire should get a certain amount of patch-ups, pretty cheap, before a new set is
 // needed"): cheap, and good for some of the wear, but a set only takes so many. car.patched counts the set that is on;
@@ -322,8 +322,8 @@ const PATCH = {max: 3, gain: 25, upTo: 90, price: 15};
 const patchesLeft = (car, key = tireSetKey(car.parts)) => PATCH.max - ((key === tireSetKey(car.parts) ? car.patched : (car.patches || {})[key]) || 0);
 const patchWhyNot = car => treadOf(car) >= PATCH.upTo - 5 ? 'Nothing to do' : patchesLeft(car) <= 0 ? `Patched ${PATCH.max} times: it needs a new set` : '';
 function tireSetPrice(car) {
-  const p = car.parts || {}, d = tierOf(p.dirt), t = tierOf(p.tyres);
-  return (d ? [180, 400, 650, 700][d] : [180, 360, 600, 900][t]) * tierMul(rosterOf(car).tier);
+  const p = car.parts || {}, d = tierOf(p.dirt), t = tierOf(p.tyres), w = tierOf(p.winter);
+  return (w ? [180, 340, 460, 800][w] : d ? [180, 400, 650, 700][d] : [180, 360, 600, 900][t]) * tierMul(rosterOf(car).tier);
 }
 const condColor = v => v > 70 ? '#95c46e' : v > 40 ? '#e3a24a' : '#c8553d';
 function condBars(car) {

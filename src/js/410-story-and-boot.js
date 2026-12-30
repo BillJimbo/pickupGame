@@ -640,6 +640,15 @@ const PART_TIERS = {
     {name: 'All-terrain', stat: 'Dirt grip +25%, road -3%', note: 'Chunkier tread that still behaves on the road. Bogs down less off it.', price: 400, offGrip: 0.77, offDrag: 0.75, road: 0.97},
     {name: 'Mud-terrain', stat: 'Dirt grip +35%, road -8%', note: 'Big open lugs that claw through anything. Vague and squirmy on pavement.', price: 750, offGrip: 0.84, offDrag: 0.5, road: 0.92},
     {name: 'Rally gravel', stat: 'Dirt grip +40%, road -4%', note: 'Narrow, tall and tough, made to drift on loose stuff. The best of both.', price: 1300, offGrip: 0.88, offDrag: 0.4, road: 0.96}]},
+  // Winter tires (2026-12-30, the user: "we should also add studded winter tires"): soft rubber that stays soft in the cold, then
+  // with carbide studs, then the long spikes of ice racing. road is the grip kept on dry pavement; snow the grip on packed snow
+  // (in g, whatever the car: these replace its own rubber); ice the share kept on ice (OFF_FEEL's 0.42 for any other tire); wet the
+  // share in the rain. Studs hold where nothing else does and skate on bare pavement, more so the longer they are.
+  winter: {name: 'Winter tires', icon: 'snowtire', tiers: [
+    {name: 'All-season tread', stat: 'Factory', note: 'Fine until it snows. Then it is a sled.'},
+    {name: 'Winter tires', stat: 'Snow grip +40%, dry road -6%', note: 'Soft rubber full of little slits that bite into snow. No studs, so they stay quiet and civil on the road.', price: 380, road: 0.94, snow: 0.5, ice: 0.52, wet: 0.77, wear: 1.2, offGrip: 0.7, offDrag: 0.95},
+    {name: 'Studded winter tires', stat: 'Snow grip +50%, ice grip doubled, dry road -12%', note: 'A hundred carbide studs in each tire. They dig into ice where nothing else will, and slip on dry pavement: leave more room to stop.', price: 520, road: 0.88, snow: 0.54, ice: 0.82, wet: 0.7, wear: 1.35, offGrip: 0.74, offDrag: 0.85},
+    {name: 'Ice racing studs', stat: 'Snow grip +85%, ice like gravel, dry road -28%', note: 'Long steel spikes, made for racing on frozen lakes. Ice stops mattering. On bare pavement it is like driving on marbles, and it ruins them.', price: 950, road: 0.72, snow: 0.67, ice: 1.05, wet: 0.55, wear: 2.6, offGrip: 0.8, offDrag: 0.6}]},
   // Suspension: stiff (how quickly the tires build up cornering force: sharper turn-in), grip (the tires kept flat on the
   // road), cg (how much weight shifts forward under braking, so the
   // rear stays planted; power still squats it onto the rear wheels as before), pitch (how far the body dives and squats, as you see it) and dirt (stiff springs skip over rough ground:
@@ -680,8 +689,9 @@ function gearSet(id, m) {
 const PART_CATS = Object.keys(PART_TIERS);
 // Parts that cannot be fitted together: road tire upgrades (sport tires to slicks) and dirt tires are both sets of tires,
 // so while one is above stock the other's upgrades are grayed out until it goes back to stock
-const PART_CLASH = {tyres: 'dirt', dirt: 'tyres'};
-const clashBlocked = (cat, m) => !!PART_CLASH[cat] && tierOf((m || {})[PART_CLASH[cat]]) > 0;
+const TIRE_CATS = ['tyres', 'dirt', 'winter'];
+const clashWith = (cat, m) => TIRE_CATS.includes(cat) ? TIRE_CATS.find(c => c !== cat && tierOf((m || {})[c]) > 0) : undefined;   // the other kind of tire that is on, if any
+const clashBlocked = (cat, m) => !!clashWith(cat, m);
 const tierOf = v => v === true ? 1 : (v | 0);
 // Electric cars (the EV1) have no exhaust or flywheel, and in place of ECU tuning they get motor overclocking: like a
 // tune but far stronger, with a higher governor (revs: motor rpm, about 161 per mph), and the motor wears while it works
@@ -790,6 +800,7 @@ const BIKE_PARTS = {
   transmission: bikeTiers('transmission', 'Gearing', [['Stock sprockets', 'Factory gearing.'], ['Sprocket set', 'A tooth off the front or three on the back: shorter for pulling, taller for speed. Starts 12% shorter.', 70], ['Close-ratio gears', 'Smaller drops in revs between gears, and any sprockets you like.', 480], ['Race gear cluster', 'Every gear and the final drive set by hand.', 1100]]),
   suspension: bikeTiers('suspension', 'Suspension', [['Stock suspension', 'Set up for somebody lighter who rides slower.'], ['Springs and oil', 'Springs for your weight and fresh fork oil. Sharper turn-in, less dive.', 160], ['Revalved', 'New valving front and rear, set up at the track.', 420], ['Race fork and shock', 'The good stuff, with more clickers than you have fingers.', 1200]]),
   tyres: bikeTiers('tyres', 'Tires', [['Stock tires', 'Whatever came on it, squared off in the middle.'], ['Sport tires', 'Rounder, softer, stickier.', 180], ['Track-day tires', 'Barely grooved. They want to be warm.', 320], ['Race slicks', 'No tread at all. Do not get caught in the rain.', 480]]),
+  winter: bikeTiers('winter', 'Winter tires', [['Stock tires', 'Two wheels and snow. Good luck.'], ['Winter tires', 'Soft blocks full of slits. You still want both feet ready.', 130], ['Studded tires', 'Carbide studs down the middle and the shoulders. It leans on snow.', 180], ['Ice racing studs', 'Hundreds of steel screws a tire, as raced on frozen lakes. Keep them off the pavement, and off your leg.', 290]]),
   dirt: bikeTiers('dirt', 'Dirt tires', [['Stock tires', 'Made for the ground it was made for.'], ['Dual-sport tires', 'Blocks that still behave on the road.', 110], ['Knobbies', 'Tall soft knobs that dig in and hook up.', 160], ['Desert race tires', 'Stiff sidewalls and spaced-out knobs. The best of both.', 260]])
 };
 const partCatsFor = (id, eng) => CARS[id] && CARS[id].horse ? ['ecu'] : isAtc(id) ? Object.keys(ATC_PARTS)
@@ -903,13 +914,13 @@ function buildModLists(root = document) {   // (root: just the cards inside it, 
         const shown = TT_INFO.has(id + ':' + cat);
         return `<div class="tt-part"><svg class="ic"><use href="#ic-${P.icon}"/></svg><span>${P.name}</span><div class="tt-chips">` +
           P.tiers.map((t, n) => { const open = partUnlocked(id, cat, n), clash = n > 0 && clashBlocked(cat, m);
-            const why = !open ? 'locked, buy it in the career' : clash ? `take the ${PART_TIERS[PART_CLASH[cat]].name.toLowerCase()} off first` : t.stat;
+            const why = !open ? 'locked, buy it in the career' : clash ? `take the ${PART_TIERS[clashWith(cat, m)].name.toLowerCase()} off first` : t.stat;
             return `<button type="button" class="t${n}${n === cur ? ' on' : ''}" data-tier="${cat}:${n}" title="${t.name}: ${why}"${open && !clash ? '' : ' disabled'}>${n ? n : 'S'}</button>`; }).join('') +
           `<button type="button" class="tt-more${shown ? ' on' : ''}" data-more="${cat}" title="What each stage does" aria-expanded="${shown}">i</button></div></div>` +
           // The details, as in Bill's Shop: a card per stage with its name, what it does and the full note; click one to fit it
           `<div class="tt-info"${shown ? '' : ' hidden'}>` + P.tiers.map((t, n) => { const open = partUnlocked(id, cat, n), clash = n > 0 && clashBlocked(cat, m);
             return `<button type="button" class="tt-tier t${n}${n === cur ? ' on' : ''}" data-tier="${cat}:${n}"${open && !clash ? '' : ' disabled'}>
-              <span class="lv">${n ? 'STAGE ' + n : 'STOCK'}${n === cur ? ' · FITTED' : !open ? ' · LOCKED' : clash ? ' · REMOVE ' + PART_TIERS[PART_CLASH[cat]].name.toUpperCase() + ' FIRST' : ''}</span>
+              <span class="lv">${n ? 'STAGE ' + n : 'STOCK'}${n === cur ? ' · FITTED' : !open ? ' · LOCKED' : clash ? ' · REMOVE ' + PART_TIERS[clashWith(cat, m)].name.toUpperCase() + ' FIRST' : ''}</span>
               <b>${t.name}</b><span class="stat">${t.stat || ''}</span><small>${kt(t.note || '')}</small></button>`; }).join('') + '</div>';
       }).join('') +
       (tierOf(m.transmission) ? `<div class="tt-gears">${gearPanel(id, m, 'data-gearreset')}</div>` : partCatsFor(id, m.engine).includes('transmission') ? '<div class="sub" style="font-size:11.5px">Gearing stage 1 or up to set the gear ratios.</div>' : '');
@@ -953,7 +964,7 @@ document.addEventListener('click', e => {
   const box = b.closest('[data-modcar]'), [cat, n] = b.dataset.tier.split(':'), m = modsFor(box.dataset.modcar);
   if (Number(n) > 0 && clashBlocked(cat, m)) return;
   m[cat] = Number(n); saveMods();
-  if (cat === 'transmission' || PART_CLASH[cat] || b.classList.contains('tt-tier')) { buildModLists(); return; }   // the gearing panel comes and goes; tire chips gray out; the cards relabel
+  if (cat === 'transmission' || TIRE_CATS.includes(cat) || b.classList.contains('tt-tier')) { buildModLists(); return; }   // the gearing panel comes and goes; tire chips gray out; the cards relabel
   box.querySelectorAll(`.tt-chips [data-tier^="${cat}:"]`).forEach(x => x.classList.toggle('on', x === b));
   const info = b.closest('.tt-part').nextElementSibling;
   if (info && info.classList.contains('tt-info')) buildModLists();
@@ -997,11 +1008,17 @@ function applyMods(id, mm) {
   const fw = partTiersFor('flywheel', id, m.engine).tiers[tierOf(m.flywheel)], ty = partTiersFor('tyres', id, m.engine).tiers[tierOf(m.tyres)];
   const su = partCatsFor(id, m.engine).includes('suspension') ? PART_TIERS.suspension.tiers[tierOf(m.suspension)] : {};
   if (fw.rev && !EV) { CFG.revMul = fw.rev; CFG.idleTq *= fw.idle; }
-  if (ty.grip && !tierOf(m.dirt)) { CFG.muF *= ty.grip; CFG.muR *= ty.grip; }   // one set of tires: dirt tires replace road ones
+  if (ty.grip && !tierOf(m.dirt) && !tierOf(m.winter)) { CFG.muF *= ty.grip; CFG.muR *= ty.grip; }   // one set of tires: dirt tires replace road ones
   const dt = PART_TIERS.dirt.tiers[tierOf(m.dirt)];
   // A machine built for the dirt (the ATC's balloon tires) starts from its own off-road figures
   CFG.dirtGrip = Math.max(dt.offGrip || 0.62, CFG.offGrip || 0); CFG.dirtDrag = Math.min(dt.offDrag ?? 1.2, CFG.offDrag ?? 9);
   if (dt.road) { CFG.muF *= dt.road; CFG.muR *= dt.road; }
+  // Winter tires: a fast car gives up more, since its own sticky rubber comes off for them
+  const wnt = isAtc(id) || CARS[id].horse ? 0 : tierOf(m.winter), wn = PART_TIERS.winter.tiers[wnt], muOwn = CFG.muR;
+  if (wnt) {
+    const k = wn.road * clamp(1 - (muOwn - 0.95) * 0.5, 0.8, 1); CFG.muF *= k; CFG.muR *= k;
+    CFG.dirtGrip = Math.max(CFG.dirtGrip, wn.offGrip); CFG.dirtDrag = Math.min(CFG.dirtDrag, wn.offDrag);
+  }
   if (ty.offGrip) { CFG.dirtGrip = ty.offGrip; CFG.dirtDrag = ty.offDrag; }   // the ATC's balloon tires set their own dirt figures
   CFG.rollMul = ty.roll || 1;   // grippier tires hold on instead of sliding, so a three-wheeler leans further
   const sbt = isAtc(id) ? ATC_PARTS.stability.tiers[tierOf(m.stability)] : {};   // Bill's stability training (the ATC)
@@ -1018,9 +1035,11 @@ function applyMods(id, mm) {
   // (a car's own tires are what it came with: an economy car's all-seasons keep about 40% in snow, a sports car's summer
   // performance tires much less, so on packed snow every stock car ends up near 0.3 g)
   if (!dtt && !tt && !trike && !CFG.snowBase) { const mu0 = CARS[id].grip ? CARS[id].grip[1] : 0.95; CFG.snowGrip = clamp(0.38 - (mu0 - 0.9) * 0.6, 0.22, 0.42); }   // (packed snow: about 0.3 g for an all-season tire, 0.2 for a summer one)
+  CFG.studs = wnt; CFG.iceGrip = wn.ice || 0; CFG.snowTop = wnt ? 0.98 : 0.7;   // (the frozen trails: offGrip, 175; studs also for the sound, 073)
+  if (wnt) { CFG.tireWear = wn.wear; CFG.wetGrip = wn.wet; CFG.snowGrip = clamp(wn.snow * Math.min(1, muOwn / 0.9) / CFG.muR, 0.4, 0.96); }
   // How much grip a tire loses once it slides well past its peak: harder, grippier rubber drops off more sharply; chunky
   // dirt tread is more forgiving
-  CFG.slideDrop = dtt ? 0.06 : trike ? 0.06 : [0.08, 0.08, 0.09, 0.1][tt];
+  CFG.slideDrop = dtt || wnt ? 0.06 : trike ? 0.06 : [0.08, 0.08, 0.09, 0.1][tt];
   if (su.stiff) { CFG.Cf *= su.stiff; CFG.Cr *= su.stiff; }
   if (su.grip) { CFG.muF *= su.grip; CFG.muR *= su.grip; }
   const wt = partCatsFor(id, m.engine).includes('weight') ? PART_TIERS.weight.tiers[tierOf(m.weight)] : {};

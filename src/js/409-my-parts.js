@@ -18,7 +18,7 @@ function s3MineName(car, key, val) {
 function s3MineSpare(car) {
   const p = car.parts || {}, out = [];
   for (const [key, list] of Object.entries(car.owned || {})) {
-    const cat = key.split(':')[0]; if (cat === 'tyres' || cat === 'dirt') continue;
+    const cat = key.split(':')[0]; if (TIRE_CATS.includes(cat)) continue;
     const on = cat === 'fi' ? (key === ownedKey(car, 'fi') ? p.fi : null) : cat === 'engine' || cat === 'box' ? p[cat] : tierOf(p[cat]);
     for (const v of list) if (v !== on && !(cat === 'engine' && v === car.factoryEngine)) { const name = !partIsDiy(rosterOf(car).body, cat, v, p.engine) && s3MineName(car, key, v); if (name) out.push({key, val: v, name}); }
   }
@@ -33,12 +33,12 @@ function s3PartNew(car, key, val) {
   if (cat === 'fi') { const L = {diesel: PART_PRICES.fiDiesel, dieselNA: PART_PRICES.fiDieselNA, factory: PART_PRICES.fiFactory, blown: PART_PRICES.fiBlown, petrol: PART_PRICES.fi}[key.slice(3)]; return Math.round(((L || {})[val] || 0) * tierMul(r.tier) * 0.7); }
   return s3ItemPrice(car, `part:${cat}:${val}`) || 0;
 }
-const s3PartWorth = (car, key, val) => Math.round(s3PartNew(car, key, val) * S3_SELL * (key === 'tyres' || key === 'dirt' ? setTread(car, key + ':' + val) / 100 : 1));
+const s3PartWorth = (car, key, val) => Math.round(s3PartNew(car, key, val) * S3_SELL * (TIRE_CATS.includes(key) ? setTread(car, key + ':' + val) / 100 : 1));
 // (one bought before its job became free goes back for all it cost)
 const s3ShelfFree = it => { const [k, cat, v] = it.key.split(':'); return k === 'part' && partIsDiy(it.body, cat, s3Val(cat, v), ((CAREER.cars.find(c => c.uid === it.uid) || {}).parts || {}).engine); };
 const s3ShelfWorth = it => Math.round((it.price ?? (S3_UNI[it.key] || {}).price ?? 0) * (s3ShelfFree(it) ? 1 : S3_SELL));
 function s3SellPart(car, key, val) {   // a spare one of this car's: what it brought, or 0
-  const list = (car.owned || {})[key], cat = key.split(':')[0], tire = key === 'tyres' || key === 'dirt', i = list ? list.indexOf(val) : -1;
+  const list = (car.owned || {})[key], cat = key.split(':')[0], tire = TIRE_CATS.includes(key), i = list ? list.indexOf(val) : -1;
   if (i < 0 || (tire ? tireSetKey(car.parts) === key + ':' + val : !s3MineSpare(car).some(q => q.key === key && q.val === val))) return 0;
   const got = s3PartWorth(car, key, val);
   car.partsSpent = Math.max(0, (car.partsSpent || 0) - s3PartNew(car, key, val));
@@ -71,7 +71,7 @@ document.addEventListener('click', e => {
 function s3MineTires(car) {
   const body = rosterOf(car).body; if (CARS[body].horse) return [];
   const on = tireSetKey(car.parts), eng = (car.parts || {}).engine, keys = ['stock'];
-  for (const cat of ['tyres', 'dirt']) for (const v of ownedOf(car, cat)) keys.push(cat + ':' + v);
+  for (const cat of TIRE_CATS) for (const v of ownedOf(car, cat)) keys.push(cat + ':' + v);
   if (!keys.includes(on)) keys.push(on);
   return keys.sort((a, b) => (b === on) - (a === on)).map(k => {
     const [cat, v] = k.split(':'), T = k === 'stock' ? null : partTiersFor(cat, body, eng), n = patchesLeft(car, k), w = setTread(car, k);
