@@ -159,7 +159,7 @@ function drawModelOf(b, opt) {
   RIGID = null; COSM_DRAW = null; CFG.body = keepBody; DENT_ON = null; DENT_CELL = 0;
 }
 // The player's car from outside, whichever it is
-function drawPlayerCar() { BODY_PITCH = S.pitch; DRAW_PLAYER = true; LIFT = S.sb ? 0 : S.hz || 0; RIDE = S.sb || null; NIGHT_CAR = {brake: S.brake > 0.1}; drawModelOf(CFG.body); RIDE = null; NIGHT_CAR = null; LIFT = 0; DRAW_PLAYER = false; BODY_PITCH = 0; }
+function drawPlayerCar() { if (STUDIO && STUDIO.empty) PARKED_CAR = 'empty'; BODY_PITCH = S.pitch; DRAW_PLAYER = true; LIFT = S.sb ? 0 : S.hz || 0; RIDE = S.sb || null; NIGHT_CAR = {brake: S.brake > 0.1}; drawModelOf(CFG.body); RIDE = null; NIGHT_CAR = null; LIFT = 0; DRAW_PLAYER = false; BODY_PITCH = 0; if (STUDIO && STUDIO.empty) PARKED_CAR = false; }
 let LIFT = 0;   // how high a hop has the player's car off the ground, while it is drawn
 // Another car (an AI racer) at a spot, in its own paint. The models read the paint and wheel size from the live
 // settings, so those are swapped in for the moment it is drawn.

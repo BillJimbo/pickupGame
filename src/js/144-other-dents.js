@@ -28,6 +28,6 @@ function otherDentState(b) {
   if (!c || !c.dents || !c.dents.length || c.dentRun !== S.dentRun) return null;
   const d = Math.hypot(S.x - CAMX, S.y - CAMY), low = LOWG() ? 0.6 : 1;
   if (d > 160 * low) return null;
-  DENT_CELL = d > 70 * low ? 0.9 : d > 30 * low ? 0.45 : d > 12 * low ? 0.28 : 0.18;
+  DENT_CELL = c.fine ? 0.18 : d > 70 * low ? 0.9 : d > 30 * low ? 0.45 : d > 12 * low ? 0.28 : 0.18;
   return dentState(c.dents, b);
 }

@@ -31,66 +31,32 @@ async function offerBlob(name, blob, btn, done) {
 }
 
 // ---- The menu
-function studioMenu(msg) {
-  $('title').hidden = true;
-  const g = STUDIO_G;
-  const cars = studioCars();
-  const maps = [...Object.keys(MAP_NAMES), 'lot', 'suburb', 'city', 'willow', 'notch', 'world'].filter((v, i, a) => a.indexOf(v) === i);
-  const mapName = m => MAP_NAMES[m] || {lot: 'Training lot', suburb: 'Maple Grove', city: 'Downtown', willow: 'Willow Bend', notch: 'Old Notch Road', world: 'Open World'}[m] || m;
-  const P = studioPickState.p || (studioPickState.p = {car: cars.includes('celica') ? 'celica' : cars[0], map: 'circuit', tod: 'evening', wx: 'dry'});
-  const opt = (v, cur, label) => `<option value="${v}"${v === cur ? ' selected' : ''}>${studioEsc(label)}</option>`;
-  const seg = (name, cur, list) => `<span class="st-seg">${list.map(([v, l]) => `<button type="button" data-st-${name}="${v}" class="${v === cur ? 'on' : ''}">${l}</button>`).join('')}</span>`;
-  const vid = STUDIO_VIDEO;
-  $('studio').innerHTML = `<div class="lbl">Studio</div><h2>Replays and photos</h2>
-    ${msg ? `<p class="st-msg">${msg}</p>` : ''}
-    ${vid ? `<p class="st-row"><button type="button" class="go" id="stSaveVid">Save the video (${(vid.blob.size / 1048576).toFixed(1)} MB, ${vid.ext.toUpperCase()})</button></p>` : ''}
-    ${rpMenuHtml()}
-    <section><h3>Replay a ghost</h3>
-      <p class="st-dim">Load a ghost file (saved at the end of a timed run) and watch it as a film, or record it as a video with its music and engine sound.</p>
-      <p class="st-row"><button type="button" id="stLoad">Load ghost file</button>${g ? `<span><b>${studioEsc(carLabel(g.car))}</b> · ${studioEsc(MAP_NAMES[g.map] || g.map)} · ${g.laps} ${g.laps === 1 ? 'lap' : 'laps'} · ${fmtRun(g.time)}${g.driver ? ' · ' + studioEsc(g.driver) : ''}</span>` : '<span class="st-dim">No ghost loaded</span>'}</p>
-      <p class="st-row"><span class="st-k">Music</span>${musicPicker()}</p>
-      <p class="st-row"><span class="st-k">Engine</span>${seg('engine', STUDIO_OPT.engine ? 'on' : 'off', [['on', 'On'], ['off', 'Off']])}<span class="st-k">Cameras</span>${seg('shots', STUDIO_OPT.shots, [['mix', 'Director'], ['track', 'Trackside'], ['chase', 'Chase'], ['air', 'Aerial'], ['board', 'Onboard']])}</p>
-      <p class="st-row"><span class="st-k">Length</span>${seg('len', STUDIO_OPT.len, [['full', 'Full run'], ['high', 'Highlights']])}<span class="st-k">Slow-mo</span>${seg('slow', STUDIO_OPT.slow, [['off', 'Off'], ['moments', 'Big moments'], ['half', 'Half speed']])}</p>
-      <p class="st-row"><button type="button" class="go" id="stWatch"${g ? '' : ' disabled'}>Watch</button><button type="button" class="go" id="stRec"${g ? '' : ' disabled'}>Record video</button><span class="st-dim">${studioVideoType() ? 'Saves as ' + studioVideoType().ext.toUpperCase() : 'This browser cannot record video'}. Esc stops.</span></p>
-    </section>
-    <section><h3>Photo shoot</h3>
-      <p class="st-dim">Drive somewhere good, then press {k:photo} for photo mode (it works in any drive): line up more cars, set the lights, the time of day, wheel smoke and a look, move the camera round and snap. Photos go into your gallery.</p>
-      <p class="st-row"><span class="st-k">Car</span><select id="stCar">${cars.map(id => opt(id, P.car, carLabel(id))).join('')}</select></p>
-      <p class="st-row"><span class="st-k">Place</span><select id="stMap">${maps.map(m => opt(m, P.map, mapName(m))).join('')}</select></p>
-      <p class="st-row"><span class="st-k">Time</span>${seg('tod', P.tod, [['morning', 'Morning'], ['day', 'Day'], ['evening', 'Evening'], ['night', 'Night']])}</p>
-      <p class="st-row"><span class="st-k">Weather</span>${seg('wx', P.wx, [['dry', 'Dry'], ['rain', 'Rain'], ['snow', 'Snow']])}</p>
-      <p class="st-row"><button type="button" class="go" id="stShoot">Go to the photo shoot</button><button type="button" data-gal="enter">Photo gallery</button></p>
-    </section>
-    <p class="st-row"><button type="button" id="stBack">Back</button></p>`;
-  $('studio').innerHTML = kt($('studio').innerHTML);
-  $('studio').hidden = false;
-}
-const studioPickState = {p: null};   // the photo shoot's choices, kept while the game is open
 function studioOpen(msg) { studioMenu(msg); }
-function studioClose() { $('studio').hidden = true; showTitle(); }
-$('studioBtn').addEventListener('click', () => studioOpen());
+function studioClose() {   // to the title, or into the garage a shoot was started from
+  const F = PIC.from; PIC.from = null; galFree(); $('studio').hidden = true; if (F) s3Start(F.at); else showTitle();
+}
+$('studioBtn').addEventListener('click', () => { PIC.from = null; studioOpen(); });
 $('studio').addEventListener('click', e => {
-  const t = e.target, P = studioPickState.p;
+  const t = e.target;
   if (t.id === 'stBack') return studioClose();
   if (t.id === 'stHear') return musicHear();
   if (t.id === 'stLoad') return $('studioFile').click();
   if (t.id === 'stSaveVid' && STUDIO_VIDEO) return offerBlob(`pickup-trial-replay-${new Date().toISOString().slice(0, 10)}.${STUDIO_VIDEO.ext}`, STUDIO_VIDEO.blob, t, 'Video saved');
   if (t.id === 'stWatch' && STUDIO_G) return studioReplay(false);
   if (t.id === 'stRec' && STUDIO_G) return studioReplay(true);
-  if (t.id === 'stShoot') { P.car = $('stCar').value; P.map = $('stMap').value; return studioShoot(P); }
   const b = t.closest('button'); if (!b) return;
-  for (const k of ['engine', 'shots', 'len', 'slow', 'tod', 'wx']) if (b.dataset['st' + k[0].toUpperCase() + k.slice(1)] !== undefined) {
+  for (const k of ['engine', 'shots', 'len', 'slow']) if (b.dataset['st' + k[0].toUpperCase() + k.slice(1)] !== undefined) {
     const v = b.dataset['st' + k[0].toUpperCase() + k.slice(1)];
-    if (k === 'engine') STUDIO_OPT.engine = v === 'on'; else if (k === 'shots' || k === 'len' || k === 'slow') STUDIO_OPT[k] = v; else P[k] = v;
+    if (k === 'engine') STUDIO_OPT.engine = v === 'on'; else STUDIO_OPT[k] = v;
     b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
   }
 });
-$('studio').addEventListener('change', e => { const P = studioPickState.p; if (e.target.id === 'stMusic') musicPick(e.target.value); if (e.target.id === 'stCar') P.car = e.target.value; if (e.target.id === 'stMap') P.map = e.target.value; });
+$('studio').addEventListener('change', e => { if (e.target.id === 'stMusic') musicPick(e.target.value); });
 $('studioFile').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = '';
   if (!f) return;
-  try { STUDIO_G = readGhost(await f.text()); studioOpen(); }
-  catch (err) { studioOpen(`<span style="color:var(--bad)">${studioEsc(err.message || 'That file could not be read.')}</span>`); }
+  try { STUDIO_G = readGhost(await f.text()); rpListOpen(); }
+  catch (err) { rpListOpen(err.message || 'That file could not be read.', true); }
 });
 
 // ---- Starting a drive for the Studio with a given car and parts (chooseCar without its garage rules)
@@ -107,18 +73,6 @@ function studioUseCar(id, m) {
   reset();
   $('overlay').hidden = true; $('log').innerHTML = '';
 }
-function studioShoot(P) {
-  loadThen(loadDest(P.map, {sub: 'Studio', car: P.car, mods: ttMods(P.car)}), () => studioShootNow(P));
-}
-function studioShootNow(P) {
-  const prev = [TT_MAP, TT_RAIN, TT_SNOW, TT_TIME];
-  TT_MAP = P.map; TT_RAIN = P.wx !== 'dry'; TT_SNOW = P.wx === 'snow'; TT_TIME = P.tod;
-  studioUseCar(P.car, ttMods(P.car));
-  [TT_MAP, TT_RAIN, TT_SNOW, TT_TIME] = prev;   // (the Test Track garage keeps its own choices)
-  if (P.map === 'world') TT_MAP = 'world';
-  studioPhotoOn(true);
-}
-
 // ---- Replay
 function studioVideoType() {
   if (!window.MediaRecorder || !cv.captureStream) return null;
@@ -352,16 +306,22 @@ function studioPhotoOn(fromMenu) {
   for (const k in KEYS) KEYS[k] = false;
   THR_HOLD = null; CLU_HOLD = null;
   if (document.pointerLockElement) document.exitPointerLock();
+  if (S.phCast && !fromMenu) Object.assign(STUDIO, S.phCast, {focus: -1});
   document.body.classList.add('studio');
   photoPanel();
 }
-function studioPhotoOff() {
+function studioPhotoOff(drive) {
   const R = STUDIO; if (!R || R.kind !== 'photo') return;
+  if (R.fromMenu && !drive) {   // (a shoot set up in the Studio: back to its wall)
+    stRoomFree(R.room); STUDIO = null; document.body.classList.remove('studio'); $('studioUi').hidden = true; VIEW = R.view;
+    endDrive(); showTitle(); studioOpen(); return;
+  }
   STUDIO = null; VIEW = R.view; camS = null;
   document.body.classList.remove('studio');
   $('studioUi').hidden = true;
   if (R.frozen) { S.rpm = R.was[0]; S.thr = R.was[1]; }   // (a posed burnout had the revs up)
   if (R.steerSet) S.steer = 0;
+  if (R.cars.length) S.phCast = {cars: R.cars, form: R.form, gap: R.gap, folk: R.folk, cheer: R.cheer, empty: R.empty};   // (they line up again the next time in this drive)
   log(R.fromMenu ? 'Drive somewhere good and press {k:photo} for photo mode again.' : 'Back to the drive.', 'ok');
 }
 // Dragging on the picture moves the camera round the car (sideways) and up and down; the wheel comes closer
@@ -371,11 +331,14 @@ cv.addEventListener('pointermove', e => { if (STUDIO && STUDIO.kind === 'photo')
 for (const k of ['pointerup', 'pointercancel']) cv.addEventListener(k, e => { if (STUDIO && STUDIO.kind === 'photo') photoUp(e); });
 cv.addEventListener('wheel', e => { if (STUDIO && STUDIO.kind === 'photo') { e.preventDefault(); STUDIO.cam.dist = clamp(STUDIO.cam.dist * Math.exp(e.deltaY * 0.0015), 2.2, 60); } }, {passive: false});
 // The orbiting camera, held above the ground and looking at the middle of your car, another one or the whole group
-function photoCam(dt) {
-  const R = STUDIO, c = R.cam, held = c => KEYS[c] || false, sp = dt * 1.2;
+function photoKeys(dt) {
+  const c = STUDIO.cam, held = c => KEYS[c] || false, sp = dt * 1.2;
   if (held('KeyA')) c.yaw += sp; if (held('KeyD')) c.yaw -= sp;
   if (held('KeyW')) c.dist = Math.max(2.2, c.dist * (1 - dt * 0.9)); if (held('KeyS')) c.dist = Math.min(60, c.dist * (1 + dt * 0.9));
   if (held('KeyR')) c.z = Math.min(30, c.z + dt * 1.5); if (held('KeyF')) c.z = Math.max(0.15, c.z - dt * 1.5);
+}
+function photoCam(dt) {
+  photoKeys(dt); const c = STUDIO.cam;
   const T = photoTarget(), a = T.h + c.yaw, dist = Math.max(c.dist, (c.z - c.aim) / 1.4);   // (never looking down too steeply: the picture would warp)
   CAMX = T.x + Math.cos(a) * dist; CAMY = T.y + Math.sin(a) * dist;
   CAMZ = Math.max(T.z + c.z, elev(CAMX, CAMY) + 0.12);
@@ -389,6 +352,7 @@ function photoCam(dt) {
 // One frame of photo mode: a car that was standing still keeps idling (exhaust, lights, the idle shake), held on its
 // brake with no keys; one caught on the move stays frozen where it was
 function photoStep(dt) {
+  if (STUDIO.room) { STUDIO.flash = Math.max(0, STUDIO.flash - dt * 4); photoKeys(dt); return; }   // (inside a garage nothing moves)
   const R = STUDIO, burn = R.smoke.kind !== 'off', keep = burn && [S.health, S.temp, S.fuel, S.tread];   // (a posed burnout wears nothing)
   if (!R.frozen) {
     const keys = {}; for (const k in KEYS) { keys[k] = KEYS[k]; KEYS[k] = false; }
@@ -426,9 +390,11 @@ function studioPost() {
     c.globalCompositeOperation = 'copy'; c.filter = `${PH_LOOKS[fx.look] || ''}${fx.exp !== 1 ? ` brightness(${fx.exp})` : ''}`; c.drawImage(cv, 0, 0); c.filter = 'none'; c.globalCompositeOperation = 'source-over';
     ctx.globalCompositeOperation = 'copy'; ctx.drawImage(t, 0, 0); ctx.globalCompositeOperation = 'source-over';
   }
-  if (fx.vig) {
-    const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(Q.w, Q.h) * 0.35, W / 2, H / 2, Math.hypot(Q.w, Q.h) * 0.58);
-    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.5)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  if (fx.vig) {   // (on a tall screen an oval, or it is a porthole)
+    const tall = Q.h > Q.w, k = tall ? Q.h / Q.w : 1, m = tall ? Q.w : Q.h;
+    ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(1, k);
+    const g = ctx.createRadialGradient(0, 0, m * (tall ? 0.42 : 0.35), 0, 0, tall ? m * 0.84 : Math.hypot(Q.w, Q.h) * 0.58);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.5)'); ctx.fillStyle = g; ctx.fillRect(-W, -H, W * 2, H * 2); ctx.restore();
   }
   if (fx.grain) {
     if (!PH_GRAIN) {
@@ -487,7 +453,7 @@ function studioFrame(dt) {
   if (R.kind === 'replay') studioReplayStep(dt);
   else if (R.kind === 'photo') photoStep(dt);
   if (!STUDIO) return;   // (the replay just ended)
-  draw(dt); if (PIXEL()) pixelPass(); studioPost();
+  studioDraw(dt); if (PIXEL()) pixelPass(); studioPost();
   updateAudio();
 }
 window.addEventListener('keydown', e => {
@@ -509,7 +475,7 @@ window.addEventListener('keydown', e => {
       if (e.code === 'Escape' || e.code === 'Backquote') { e.preventDefault(); galleryBack(); }
       e.stopImmediatePropagation(); return;
     }
-    if (e.code === 'Escape' || e.code === 'Backquote' || e.code === bindOf('photo')) { e.preventDefault(); e.stopImmediatePropagation(); studioPhotoOff(); return; }
+    if (e.code === 'Escape' || e.code === 'Backquote' || e.code === bindOf('photo')) { e.preventDefault(); e.stopImmediatePropagation(); if ($('studioUi').hidden) photoPanel(); else studioPhotoOff(); return; }   // (hidden controls come back first)
     if (e.code === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); photoSnap(); return; }
     if (['KeyA', 'KeyD', 'KeyW', 'KeyS', 'KeyR', 'KeyF'].includes(e.code)) KEYS[e.code] = true;
     if (e.code === 'KeyH') { $('studioUi').hidden = !$('studioUi').hidden; e.stopImmediatePropagation(); return; }   // (the panel out of the way while framing)

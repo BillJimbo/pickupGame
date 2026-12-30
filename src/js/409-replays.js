@@ -226,19 +226,18 @@ async function rpSaveNow(old) {
 
 // ---- The list, a page of the Studio ----
 const rpMins = s => fmtClock(Math.round(s));
-const rpMenuHtml = () => `<section><h3>Race replays</h3><p class="st-dim">Press Save replay at the end of a race, and watch it again here.</p><p class="st-row"><button type="button" class="go" data-rp="list">My replays</button></p></section>`;
-async function rpListOpen(note, bad) {
-  RP.ask = null; RP.note = note ? {t: note, bad} : null; $('title').hidden = true; $('studio').hidden = false;
-  $('studio').innerHTML = '<div class="lbl">Studio</div><h2>Race replays</h2><p class="st-dim">Opening...</p>';
+async function rpListOpen(note, bad, film) {
+  RP.ask = null; RP.note = note ? {t: note, bad} : null; if (ST_PAGE !== 'films' || $('studio').hidden) stShow('films', stTop('Replays and films') + '<p class="st-dim">Opening...</p>');
   try { await rpList(); } catch (e) { RP.list = null; }
-  if (!$('studio').hidden && !STUDIO) rpListDraw();
+  if (!$('studio').hidden && !STUDIO && ST_PAGE === 'films') { rpListDraw(); if (film) $('swFilm').scrollIntoView(); }
 }
 function rpListDraw() {
-  const L = RP.list, back = '<p class="st-row"><button type="button" data-rp="back">Back</button></p>', note = RP.note ? `<p class="${RP.note.bad ? 'rp-bad' : 'st-msg'}">${studioEsc(RP.note.t)}</p>` : '';
-  $('studio').innerHTML = `<div class="lbl">Studio</div><h2>Race replays</h2>${note}${!L ? '<p>This browser (or the page the game is embedded in) does not let the game keep replays. You can still watch a race right after it, from its results.</p>'
+  const L = RP.list, note = RP.note ? `<p class="${RP.note.bad ? 'rp-bad' : 'st-msg'}">${studioEsc(RP.note.t)}</p>` : '', V = studioVideoType(), at = $('studio').scrollTop;
+  stShow('films', `${stTop('Replays and films')}${note}<div class="sw-films"><section><h3>Race replays</h3>${!L ? '<p>This browser (or the page the game is embedded in) does not let the game keep replays. You can still watch a race right after it, from its results.</p>'
     : !L.length ? '<p class="st-dim">None yet. Press Save replay on the results screen at the end of a race.</p>'
-    : `<p class="st-dim">${L.length} of ${RP_MAX}. They are kept in this browser only.</p><div class="rp-list">${L.map(r => `<div class="rp-item"><span><b>${studioEsc(r.title)}</b><small>${studioEsc(r.place)} · ${studioEsc(r.carName)}</small><small>${galWhen(r.t)} · ${rpMins(r.time)} long</small></span>
-      <span class="rp-act">${RP.ask === r.id ? `<button type="button" class="gal-bad" data-rp="del:${r.id}">Yes, delete it</button><button type="button" data-rp="no">Keep it</button>` : `<button type="button" class="go" data-rp="play:${r.id}">Watch</button><button type="button" data-rp="ask:${r.id}">Delete</button>`}</span></div>`).join('')}</div>`}${back}`;
+    : `<p class="st-dim">${L.length} of ${RP_MAX}, kept in this browser only.${V ? ` Save video plays the race through and records it as ${V.ext.toUpperCase()}: change cameras as it goes.` : ''}</p><div class="rp-list">${L.map(r => `<div class="rp-item"><span class="rp-pic">${CARS[r.car] ? stSide(r.car) : ''}</span><span class="rp-txt"><b>${studioEsc(r.title)}</b><small>${studioEsc(r.place)} · ${studioEsc(r.carName)}</small><small>${galWhen(r.t)} · ${rpMins(r.time)} long</small></span>
+      <span class="rp-act">${RP.ask === r.id ? `<button type="button" class="gal-bad" data-rp="del:${r.id}">Yes, delete it</button><button type="button" data-rp="no">Keep it</button>` : `<button type="button" class="go" data-rp="play:${r.id}">Watch</button>${V ? `<button type="button" data-rp="rec:${r.id}">Save video</button>` : ''}<button type="button" data-rp="ask:${r.id}">Delete</button>`}</span></div>`).join('')}</div>`}</section>${stFilmHtml()}</div>`);
+  $('studio').scrollTop = at;
 }
 async function rpClick(e) {
   const b = e.target.closest('[data-rp]'); if (!b || b.disabled) return;
@@ -247,16 +246,17 @@ async function rpClick(e) {
   if (k === 'swap') return rpSaveNow(+v);
   if (k === 'watch') { const Q = RX && RX.rp; if (!Q || Q.busy) return; try { rpWatch(rpUnpack(rpPacked(Q)), true); } catch (err) { console.warn('Replay:', err); $('rpMsg').textContent = err.message; $('rpMsg').className = 'rp-bad'; } return; }
   if (k === 'list') return rpListOpen();
+  if (k === 'film') return rpListOpen(null, false, true);
   if (k === 'back') return studioOpen();
   if (k === 'ask') { RP.ask = +v; RP.note = null; return rpListDraw(); }
   if (k === 'no') { RP.ask = null; return rpListDraw(); }
   if (k === 'del') { try { await rpDelete(+v); return rpListOpen('Replay deleted.'); } catch (err) { return rpListOpen('That replay could not be deleted. Try again.', true); } }
-  if (k === 'play') {
+  if (k === 'play' || k === 'rec') {
     b.disabled = true;
     let P; try { P = rpUnpack(await rpGet(+v)); }
     catch (err) { console.warn('Replay:', err); return rpListOpen(/replay/i.test(err.message) ? err.message : 'That replay could not be read.', true); }
     if ($('studio').hidden || STUDIO) return;
-    const h = P.h; loadThen(loadDest(h.map, {sub: 'Replay', car: h.car, carName: h.carName, mods: h.mods, paint: h.paint}), () => rpWatch(P, false));
+    const h = P.h; loadThen(loadDest(h.map, {sub: 'Replay', car: h.car, carName: h.carName, mods: h.mods, paint: h.paint}), () => { rpWatch(P, false); if (k === 'rec') { setMusic(null); studioRecStart(); rpBar(); } });
   }
 }
 $('ovB').addEventListener('click', rpClick); $('studio').addEventListener('click', rpClick);
@@ -295,12 +295,14 @@ function rpWatch(P, here) {
 }
 function rpExit() {
   const R = STUDIO; if (!R || !R.race) return;
+  const rec = R.rec && R.rec.state !== 'inactive' ? R.rec : null;
   STUDIO = null; PAUSED = false; document.body.classList.remove('studio', 'rp-calm'); $('replayUi').hidden = true;
   rpClean(true); camS = null;
   const K = R.race.keep;
   if (K) { S = K.S; RX = K.RX; EVT = K.EVT; CAREER_CAR = K.CAREER_CAR; VIEW = K.VIEW; $('overlay').hidden = false; return; }   // (the results again, just as they were)
   EVT = null; RX = null; CAREER_CAR = null;
-  endDrive(); showTitle(); rpListOpen();
+  if (rec) rec.stop();   // (it opens the wall with the finished video: studioRecStart)
+  endDrive(); showTitle(); if (rec) studioOpen('Finishing the video...'); else rpListOpen();
 }
 function rpClean(marks) { DUST.length = 0; TYRE_SMOKE.length = 0; EXHAUST.length = 0; if (marks) skidClear(); else for (const w of SKID.wheels) w.id = -1; }
 // Which two samples the moment t falls between: [the first, how far to the next]
@@ -346,7 +348,9 @@ function rpPose(t, dt, cut) {
   Q.i = i;
 }
 function rpSeek(t) { const R = STUDIO, back = t < R.t; R.t = clamp(t, 0, R.end); if (R.t >= R.end) PAUSED = true; rpClean(back); R.shot = null; R.shotT = 0; R.cam = null; camS = null; rpPose(R.t, 0, true); rpBar(); rpWake(); }
-function rpPlay(on) { const R = STUDIO; if (on && R.t >= R.end - 1e-3) { rpSeek(0); } PAUSED = !on; rpBar(); rpWake(); }
+function rpPlay(on) { const R = STUDIO; if (on && R.t >= R.end - 1e-3) { rpSeek(0); } PAUSED = !on; rpRecHold(); rpBar(); rpWake(); }
+// (a pause is left out of the video being recorded)
+function rpRecHold() { const r = STUDIO && STUDIO.rec; if (r) try { if (PAUSED && r.state === 'recording') r.pause(); else if (!PAUSED && r.state === 'paused') r.resume(); } catch (e) {} }
 function rpSpeed(d) { const R = STUDIO, i = RP_SPEEDS.indexOf(R.spd), n = d ? clamp(i + d, 0, RP_SPEEDS.length - 1) : (i + 1) % RP_SPEEDS.length; R.spd = RP_SPEEDS[n]; rpBar(); rpWake(); }
 function rpSetCam(c) { const R = STUDIO; RP_CAM = RP_CAMS.some(q => q[0] === c) ? c : 'mix'; R.shots = RP_CAM === 'track' || RP_CAM === 'air' ? RP_CAM : 'mix'; R.shot = null; R.shotT = 0; R.cam = null; camS = null; LOOK.yaw = LOOK.pitch = 0; }
 const rpNextCam = d => { const i = RP_CAMS.findIndex(q => q[0] === RP_CAM); rpSetCam(RP_CAMS[(i + (d || 1) + RP_CAMS.length) % RP_CAMS.length][0]); rpBar(); rpWake(); };
@@ -356,7 +360,7 @@ const rpInCar = () => !!(STUDIO && STUDIO.race && RP_CAM === 'cab');
 // One frame (from studioFrame)
 function rpFrame(dt) {
   const R = STUDIO, Q = R.race, gt = PAUSED ? 0 : Math.min(dt * R.spd, R.end - R.t);
-  if (gt > 0) { R.t += gt; rpPose(R.t, gt, false); if (R.t >= R.end - 1e-4) { R.t = R.end; PAUSED = true; rpBar(); rpWake(); } }
+  if (gt > 0) { R.t += gt; rpPose(R.t, gt, false); if (R.t >= R.end - 1e-4) { R.t = R.end; PAUSED = true; rpBar(); rpWake(); if (R.rec) { rpExit(); return; } } }
   draw(PAUSED ? 0 : gt); if (PIXEL()) pixelPass(); rpHud();
   updateAudio(); rpBarStep(dt);
 }
@@ -399,7 +403,7 @@ function rpBar() {
   }
   const q = k => el.querySelector(`[data-rpb=${k}]`), set = (n, t) => { if (n.textContent !== t) n.textContent = t; };
   const word = (n, a, b) => { if (n.textContent !== a + b) n.innerHTML = `<span>${a}</span>${b}`; };   // (a small phone leaves the first word out)
-  set($('rpName'), h.title); set($('rpNote'), R.race.note || `${h.place} · ${h.carName}`);
+  set($('rpName'), h.title); set($('rpNote'), R.rec ? 'Recording. Exit stops and keeps what you have' : R.race.note || `${h.place} · ${h.carName}`);
   set(q('play'), !PAUSED ? 'Pause' : R.t >= R.end - 1e-3 ? 'Play again' : 'Play'); word(q('spd'), 'Speed ', R.spd + 'x'); word(q('cam'), 'Camera: ', RP_CAMS.find(c => c[0] === RP_CAM)[1]); set(q('hud'), RP_HUD ? 'Hide info' : 'Show info');
   set($('rpLen'), rpMins(R.end));
 }

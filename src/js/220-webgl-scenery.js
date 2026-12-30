@@ -742,7 +742,7 @@ function draw(dt) {
   drawTodGrade();   // time of day: the colored light over everything in the world
   drawNetTags();    // online: names over the other players' cars
   if (rolled) { ctx.restore(); VIEW_PAD = 0; VIEW_ROLL = 0; }   // the cab, gauges and overlays are not rolled
-  const vig = ctx.createRadialGradient(VW / 2, VH * 0.5, VH * 0.3, VW / 2, VH * 0.5, VW * 0.7);
+  const vig = ctx.createRadialGradient(VW / 2, VH * 0.5, VH * 0.3, VW / 2, VH * 0.5, Math.max(VW * 0.7, VH * 0.75));   // (the second on a phone held upright, or it turns into a porthole)
   vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(0,0,0,0.45)');
   ctx.fillStyle = vig; ctx.fillRect(0, 0, VW, VH);
   if (STUDIO) { if (rpInCar()) drawInterior(); return; }   // (the Studio: no cockpit or HUD in a replay or a photo, but a race replay has its driver's seat)

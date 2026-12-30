@@ -46,11 +46,11 @@ const s3Spaces = () => S3_GARAGES[s3HomeId()].cars;   // (at home: where new car
 const S3_BIKES = 4, s3IsBike = c => { const r = rosterOf(c); return !!r && isBike(r.body); };
 const s3Free = id => s3GarFree(s3HomeId(), !!id && s3IsBike({id}));
 // Into the story (from the title), and out of it (to the title): CAREER goes back to the career's own save after
-function s3Start() {
+function s3Start(at = null) {   // (at: straight into this garage, from the Studio)
   LESSON = null; RACE = null; EVT = null; MP = false; CAREER_CAR = null;
   SM3.on = true; CAREER = s3Load();
   if (!CAREER.introSeen) playIntro(() => { CAREER.introSeen = true; careerSave(); s3EnterUnit(); }, S3_INTRO);
-  else s3EnterUnit();
+  else s3EnterUnit(undefined, at && s3HasGar(at) ? at : null);
 }
 function s3Off() {
   if (!SM3.on) return;
@@ -451,6 +451,7 @@ const S3_UNIT_SPEC = {
       [`Engine ${dcHides(car) ? '?' : Math.round(car.engine) + '%'}  ·  Body ${Math.round(car.body)}%  ·  Rust ${Math.round(car.rust || 0)}%  ·  ${Math.round(car.miles).toLocaleString('en-US')} mi  ·  worth about ${fmt$(carValue(car))}`, '#b8b4aa', 14],
       ...(car.nr ? [[car.nr.known ? `Doesn't run: ${DC_FAULTS[car.nr.k].name.toLowerCase()}` : "Doesn't run", '#e2774f', 15]] : []),
       GW.work && GW.work.car === car ? ['Hold E: ' + GW.work.name, '#e0b72a', 14] : car.nr ? [hlBy() ? 'E: put it on the trailer   R: work on it' : `R: ${car.nr.known ? 'work on it' : 'find out what is wrong'}`, '#9fd08a', 14] : ['E: drive it out   R: work on it' + (cur ? '' : '   C: make it the current car'), '#9fd08a', 14],
+      [(PAD.live ? padName(8) : keyName(bindOf('photo'))) + ': photograph it', '#b8b4aa', 13],
       car.keep && !CAREER.cupWon ? ["Bill's Corvette. Not for sale: the garage is riding on it", '#b8b4aa', 13] : SM3.confirm === car.uid ? [`Press X again to sell it to a dealer for ${fmt$(s3SellPrice(car))}`, '#e2774f', 14] : [`X: sell it (about ${fmt$(s3SellPrice(car))})`, '#b8b4aa', 13]];
   },
   use(T, key) {

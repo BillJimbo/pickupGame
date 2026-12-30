@@ -1,0 +1,115 @@
+/* The Studio (409-studio-wall.js, 409-studio-extras.js): full-window pages (the wall, the car picker, replays and films, the
+   gallery) and the dock of controls along the bottom while shooting */
+#studio{inset:0;border:0;border-radius:0;background:var(--bg);z-index:6;overflow:auto;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;
+  padding:calc(14px + env(safe-area-inset-top,0px)) calc(22px + env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) calc(22px + env(safe-area-inset-left,0px))}
+#studio[hidden]{display:none}
+#studio button{margin:0;padding:8px 14px;min-height:36px;font:inherit;font-size:13px;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:4px;cursor:pointer}
+#studio button:hover{border-color:var(--accent)}
+#studio button.go{background:var(--accent);border-color:var(--accent);color:#1a1200;font-weight:600}
+#studio button.on{background:var(--ink);color:var(--bg)}
+#studio button:disabled{opacity:.4;cursor:default}
+#studio select,#studio input[type=search]{min-height:36px;box-sizing:border-box;border-radius:4px;font:inherit;font-size:13px;color:inherit;background:#1b1a18;border:1px solid var(--line);padding:6px 9px}
+#studio h2,#studio h3{font:700 32px/1 "Barlow Condensed",Impact,sans-serif;margin:0;color:var(--ink);text-transform:none;letter-spacing:.02em}
+#studio h3{font-size:25px;margin:0 0 6px}
+#studio section{border:0;padding:0}
+#studio p{margin:0 0 9px;font-size:13px}
+.sw-top{display:flex;align-items:center;gap:14px;flex:none}
+.sw-top>.st-seg{margin-left:auto}
+#studio .st-seg button{border-radius:0}.st-seg button+button{border-left:0!important}
+.sw-msg{display:flex;flex-wrap:wrap;gap:12px;align-items:center;flex:none}
+/* The wall */
+.sw-wall{flex:1;min-height:0;display:grid;gap:10px;grid-template:'s r' minmax(130px,1fr) 's f' minmax(130px,1fr) 'g g' auto/1.35fr 1fr}
+#studio .sw-t{position:relative;overflow:hidden;display:block;padding:0;text-align:left;background:#1b1712;border:1px solid #352d21;border-radius:4px;min-width:0}
+#studio .sw-t:hover{border-color:var(--accent)}
+.sw-photo{grid-area:s}.sw-rep{grid-area:r}.sw-film{grid-area:f}
+.sw-photo canvas,.sw-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sw-tx{position:absolute;left:0;right:0;bottom:0;display:block;padding:50px 18px 15px;background:linear-gradient(transparent,rgba(10,8,6,.92) 60%)}
+.sw-tx b{display:block;font:700 27px/1.05 "Barlow Condensed",Impact,sans-serif;letter-spacing:.02em}
+.sw-tx small{display:block;font-size:12.5px;line-height:1.45;color:#cfc5b0}
+#studio .sw-photo h3{font-size:40px}#studio .sw-photo p{font-size:14px}#studio .sw-photo .st-row{margin:12px 0 0}
+#studio .sw-photo button{min-height:44px;padding:9px 18px;font-size:14px}#studio .sw-photo button:not(.go){background:rgba(15,13,10,.75)}
+.sw-art{position:absolute;inset:0 0 36px}.sw-art svg{width:100%;height:100%;display:block}
+.sw-gal{grid-area:g;min-width:0}
+#studio .sw-gh{border:0;padding:0 6px 0 0}#studio .sw-gh b{font:700 25px/1 "Barlow Condensed",Impact,sans-serif}
+#studio .sw-gh:hover b{color:var(--accent)}
+.sw-strip{display:flex;gap:8px;overflow-x:auto;min-height:84px;padding:2px}
+#studio .sw-strip button{flex:none;padding:0;height:92px;overflow:hidden}.sw-strip img{height:100%;display:block}
+/* Picking cars */
+#studio.sw-cars{overflow:hidden;padding-bottom:0}
+.sw-scroll{flex:1;min-height:0;overflow:auto;padding:2px 2px 12px}
+.sw-cards{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+#studio .sw-car{position:relative;display:flex;flex-direction:column;padding:0 0 9px;text-align:left;background:#1b1712;border-color:#352d21;overflow:hidden}
+#studio .sw-car.on{color:inherit;background:#241d14;border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.sw-pic{display:block;aspect-ratio:240/130;overflow:hidden;margin-bottom:7px;background:#14110d}.sw-any .sw-pic{aspect-ratio:240/110}
+.sw-pic svg{width:100%;height:100%;display:block}
+.sw-car b,.sw-car small{padding:0 11px;font-size:13px}.sw-car small{color:var(--dim);font-size:12px;line-height:1.5}
+.sw-car em{font-style:normal;color:var(--bad)}
+.sw-car>i{display:none;position:absolute;top:8px;right:8px;min-width:26px;height:26px;border-radius:4px;background:var(--accent);color:#1a1200;font:700 18px/26px "Barlow Condensed",sans-serif;text-align:center}
+.sw-car.on>i{display:block}
+.sw-more{text-align:center;padding-top:14px}
+.sw-empty{max-width:46ch;margin:8vh auto;text-align:center}
+.sw-bar{flex:none;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin:0 calc(-22px - env(safe-area-inset-right,0px)) 0 calc(-22px - env(safe-area-inset-left,0px));padding:11px 22px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--panel)}
+#studio .sw-bar p{margin:0}.sw-goes{margin-left:auto!important}
+#studio .sw-goes .go{min-height:44px;padding:8px 22px;font-size:15px}
+#swPlace{max-width:250px}
+/* Replays and films */
+.sw-films{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 36px;align-items:start}
+.rp-pic{flex:none;width:112px}.rp-pic svg{width:100%;display:block}.rp-item .rp-txt{flex:1;min-width:0;overflow-wrap:anywhere}
+.sw-row{display:grid;grid-template-columns:104px minmax(0,1fr);gap:10px;align-items:center;margin:0 0 10px}
+/* The gallery */
+#studio .gal-grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+#studio .gal-pic{padding:0 0 8px;overflow:hidden;background:#1b1712}
+.gal-one{flex:1;min-height:0}.gal-one img{max-height:calc(100vh - 210px)}
+/* While shooting: Hide, Gallery and Done top right, everything else in a dock along the bottom */
+#studioUi{left:0;right:0;bottom:0;width:auto;box-sizing:border-box;z-index:6;max-height:none;overflow:visible;border-width:1px 0 0;border-radius:0;background:rgba(16,14,11,.9);
+  padding:9px calc(14px + env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) calc(14px + env(safe-area-inset-left,0px))}
+#studioUi[hidden]{display:none}
+#studioUi button{margin:0;border-radius:4px;padding:6px 11px;min-height:32px;white-space:nowrap}
+#studioUi button:hover{border-color:var(--accent)}
+.ph-top{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:calc(14px + env(safe-area-inset-right,0px));display:flex;gap:6px}
+#studioUi .ph-top button{background:rgba(16,14,11,.82)}
+#studioUi .ph-note{position:absolute;left:14px;bottom:calc(100% + 8px);margin:0;padding:7px 11px;background:rgba(16,14,11,.88);border-radius:4px;font-size:12.5px;max-width:calc(100vw - 50px)}
+.ph-head{display:flex;gap:14px;align-items:center;justify-content:flex-start;margin:0 0 9px}
+.ph-tabs{display:flex;margin:0}#studioUi .ph-tabs button{border-radius:0;padding:7px 17px}
+.ph-help{flex:1;margin:0;min-width:0}
+#studioUi [data-ph=snap]{background:var(--accent);border-color:var(--accent);color:#1a1200;font-weight:600;font-size:14.5px;min-height:40px;padding:8px 24px;margin-left:auto}
+.ph-strip{display:flex;gap:0;overflow-x:auto;overscroll-behavior:contain;padding-bottom:5px;scrollbar-width:thin}
+.ph-strip.more{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 54px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 54px),transparent)}   /* (more to the right) */
+.ph-strip .ph-row{flex:none;display:block;margin:0;padding:0 16px;border-left:1px solid var(--line)}
+.ph-strip .ph-row:first-child{border-left:0;padding-left:0}
+#studioUi .ph-row>span{display:block;margin:0 0 5px;min-width:0;white-space:nowrap}
+.ph-row>div{display:flex;gap:5px;align-items:center;min-height:32px}
+.ph-row input[type=range]{width:140px;flex:none;accent-color:var(--accent)}
+#studioUi select{max-width:240px;min-height:32px;border-radius:4px}
+.ph-sw{display:flex;gap:6px}#studioUi .ph-sw button{min-height:0;border-radius:50%}
+body.studio:has(#studioUi:not([hidden])) #tcClose{display:none!important}   /* (Done is there instead) */
+.sw-films .st-seg{display:flex;flex-wrap:wrap;row-gap:5px}.sw-films>*,.sw-row>*{min-width:0}
+@media (max-width:1300px){.rp-item{flex-wrap:wrap}.rp-act{width:100%}}
+@media (max-width:820px){
+  .ph-help{display:none}
+  .sw-films{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:640px){
+  #studio{padding-left:12px;padding-right:12px}
+  .sw-wall{grid-template:'s s' minmax(270px,1.6fr) 'r f' minmax(128px,.8fr) 'g g' auto/1fr 1fr}
+  .sw-tx{padding:30px 12px 11px}.sw-tx b{font-size:21px}.sw-tx small{font-size:11.5px}
+  .sw-cards{grid-template-columns:minmax(0,1fr)}.sw-any{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sw-top{flex-wrap:wrap}.sw-top>.st-seg{margin-left:0;width:100%}.sw-top>.st-seg button{flex:1}
+  .sw-bar{margin-left:-12px;margin-right:-12px;padding-left:12px;padding-right:12px}
+  .sw-set,.sw-goes{width:100%}#swPlace{flex:1 1 100%;max-width:none}.sw-goes .go{flex:1}
+  #studio .sw-set .st-seg button{padding:7px 9px;font-size:12px}
+  .sw-row{grid-template-columns:minmax(0,1fr);gap:4px}
+  .rp-item{flex-wrap:wrap;flex-direction:row}.rp-act{width:100%}
+  #studio .gal-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ph-head{flex-wrap:wrap;gap:8px}.ph-tabs{width:100%}#studioUi .ph-tabs button{flex:1;padding:7px 4px}
+  .ph-head{margin-bottom:0}#studioUi [data-ph=snap]{order:3;width:100%;margin:0}
+  #studioUi{display:flex;flex-direction:column;gap:9px}#studioUi[hidden]{display:none}.ph-head{display:contents}
+  .ph-tabs{order:1}.ph-strip{order:2}
+}
+@media (max-height:480px) and (min-width:641px){   /* a phone on its side */
+  #studio{padding-top:8px;gap:8px}#studio h2{font-size:25px}
+  .sw-wall{flex:none;grid-template:'s r' 120px 's f' 120px 'g g' auto/1.35fr 1fr}
+  .sw-car .sw-pic{aspect-ratio:240/90}.sw-bar{flex-wrap:nowrap;padding-top:6px;padding-bottom:6px}.sw-set{flex-wrap:nowrap;overflow-x:auto;min-width:0}.sw-set>*{flex:none}#swPlace{width:170px}.sw-goes{flex:none;flex-wrap:nowrap}#swNote{display:none}
+  #studio .sw-tx{padding-top:14px}.sw-art{inset:0 0 22px 40%}
+  #studioUi{padding-top:6px;padding-bottom:5px}.ph-head{margin-bottom:5px}#studioUi [data-ph=snap]{min-height:34px;padding:5px 20px}
+}

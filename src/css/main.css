@@ -468,41 +468,28 @@ body.s3shop #crNav,body.s3shop .cr-stats .lbl:nth-child(2),body.s3shop #gwHelp{d
 #s3pc .pp-row b{color:#e8e6e0}
 #s3pc .pp-row .cr-price{min-width:70px;text-align:right}
 
-/* The Studio (409-studio.js): its menu over the title, and the photo mode panel */
-#studio{left:50%;top:50%;transform:translate(-50%,-50%);width:min(660px,94vw);max-height:92vh;overflow:auto;z-index:6;padding:18px 20px}
-#studio h2{font:700 30px/1.1 "Barlow Condensed",Impact,sans-serif;margin:6px 0 10px}
-#studio h3{font:700 19px/1.1 "Barlow Condensed",Impact,sans-serif;margin:14px 0 6px;letter-spacing:.03em;text-transform:uppercase;color:var(--accent,#d9a420)}
-#studio section{border-top:1px solid var(--line);padding-top:4px}
-#studio p{margin:0 0 9px;font-size:12.5px}
+/* The Studio's small pieces (409-studio.js); its pages and the photo dock are in studio.css */
 .st-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .st-dim{color:var(--dim)}
 .st-msg{color:var(--ok,#8fd18f)}
 .st-k{color:var(--dim);font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;min-width:56px}
 .st-seg{display:inline-flex;gap:0}
 .st-seg button,#studioUi button{background:transparent;color:inherit;border:1px solid var(--line);padding:5px 10px;font-size:12px;cursor:pointer}
+.ph-tabs button+button{border-left:0!important}
+.ph-row{font-size:12px}
+.ph-row>span{color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+.ph-help{color:var(--dim);font-size:11px}
+#studioUi select{min-width:0}
 .st-seg button.on,#studioUi button.on{background:var(--ink);color:var(--bg,#111)}
 #studio select,#studioUi select{background:#1b1a18;color:inherit;border:1px solid var(--line);padding:5px 8px;font-size:12.5px;max-width:100%}
-#studio button:disabled{opacity:.4;cursor:default}
-#studioUi{left:14px;bottom:14px;width:min(380px,92vw);z-index:6;padding:12px 14px;max-height:88vh;overflow:auto}
-.ph-row{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin:0 0 7px;font-size:12px}
-.ph-row>span{color:var(--dim);min-width:52px;font-size:11px;text-transform:uppercase;letter-spacing:.06em}
-.ph-row input[type=range]{flex:1}
-.ph-help{color:var(--dim);font-size:11px;margin:4px 0 0}
 .ph-note{color:var(--ok,#8fd18f);font-size:11.5px;margin:4px 0 0}
 body.studio>*:not(#cv):not(#touch):not(#studioUi):not(#replayUi):not(script):not(svg):not(#studio){display:none!important}
 body.studio #cv{cursor:grab}
 /* The Studio's extras (409-studio-extras.js): the photo panel's tabs, the gallery; and the save guard's strip (012-save-guard.js) */
-.ph-head{display:flex;justify-content:space-between;align-items:center;margin:0 0 7px}
-.ph-tabs{display:grid;grid-template-columns:repeat(4,1fr);margin:0 0 9px}
-.ph-tabs button+button{border-left:0!important}
-.ph-row.ph-foot{border-top:1px solid var(--line);padding:9px 0;margin:0;position:sticky;bottom:-12px;background:#161513;z-index:1}
-#studioUi .ph-foot [data-ph=snap]{background:var(--accent);color:#1a1200;border-color:var(--accent);font-weight:600}
 #studioUi button:disabled{opacity:.4;cursor:default}
-#studioUi select{flex:1;min-width:0}
 #studioUi .ph-sw button{width:24px;height:24px;padding:0;border-radius:50%}
 #studioUi .ph-sw button.on{outline:2px solid var(--ink);outline-offset:1px}
 .ph-note.bad{color:var(--bad)}
-#studioUi .ph-row>span{min-width:66px}
 .gal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:0 0 12px}
 .gal-pic{display:flex;flex-direction:column;gap:2px;padding:0 0 6px;background:transparent;border:1px solid var(--line);color:inherit;text-align:left;cursor:pointer;font-size:12px;min-width:0}
 .gal-pic:hover,.gal-pic:focus-visible{border-color:var(--accent)}

@@ -758,6 +758,7 @@ addEventListener('keydown', e => {
   if (!e.repeat && e.code === 'KeyC') gwUse('C');
   if (!e.repeat && e.code === 'KeyX') gwUse('X');
   if (!e.repeat && e.code === 'KeyR') gwUse('R');
+  if (!e.repeat && e.code === bindOf('photo') && SM3.on && GW.target && GW.target.car && GW.spec.kind === 'unit') stFromGarage(GW.target.car.car);   // (its picture taken: 409-studio-wall.js)
 }, true);
 addEventListener('keyup', e => { if (!GW.on) return; e.stopImmediatePropagation(); GW.keys[e.code] = false; GW.keys[keyMap(e.code)] = false; }, true);
 addEventListener('blur', () => { GW.keys = {}; });

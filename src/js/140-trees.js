@@ -270,10 +270,11 @@ function drawCelicaModel() { if (SETTINGS.models === 'real' && GLC.rec && !LOC &
 let DRAW_PLAYER = false, PARKED_CAR = false;   // (PARKED_CAR: a parked car in Willow Bend, its lamps off)
 // WEAR_CAR: another car being drawn with its own wear, not just clean paint (a listing you have gone to see: 409-meetups.js;
 // your story car on the home menu: 220, 399).
+// CFG.ownLook: a copy of a story car whose looks your free-drive car has (a Studio shoot, 409-studio-cars.js).
 // wornCar(player): whose wear the model being drawn shows, or null
 let WEAR_CAR = null;
 const DMG_CACHE = [];   // (the last few plans: yours, and the one you are looking at)
-const wornCar = player => { const c = player && !SHOWCASE ? CAREER_CAR : WEAR_CAR; return c && wearBody(c) < 85 ? c : null; };
+const wornCar = player => { const c = player && !SHOWCASE ? CAREER_CAR || CFG.ownLook : WEAR_CAR; return c && wearBody(c) < 85 ? c : null; };
 const wearSeed = c => c.wear !== undefined ? c.wear : c.uid;   // (a car from a meetup keeps the look it had there)
 function damagePlan(car, uid, body, paint) {
   const step = body < 25 ? 5 : body < 40 ? 4 : body < 55 ? 3 : body < 70 ? 2 : body < 85 ? 1 : 0;

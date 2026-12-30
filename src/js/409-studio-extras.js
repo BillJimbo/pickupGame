@@ -98,32 +98,32 @@ const galWhen = t => new Date(t).toLocaleString('en-US', {month: 'short', day: '
 function galFree() { for (const u of GAL.urls) URL.revokeObjectURL(u); GAL.urls = []; }
 async function galleryOpen(note) {
   GAL.page = 'grid'; GAL.ask = null; GAL.note = note || ''; $('title').hidden = true;
-  $('studio').innerHTML = '<div class="lbl">Studio</div><h2>Photo gallery</h2><p class="st-dim">Opening...</p>'; $('studio').hidden = false; $('studioUi').hidden = true;
+  stShow('gal', stTop('Gallery', '', '<button type="button" data-gal="back">Back</button>') + '<p class="st-dim">Opening...</p>'); $('studioUi').hidden = true;
   try { await galLoad(); } catch (e) { GAL.list = null; }
   galleryDraw();
 }
 function galleryDraw() {
-  const L = GAL.list, inPhoto = STUDIO && STUDIO.kind === 'photo', back = `<button type="button" data-gal="back">${inPhoto ? 'Back to photo mode' : 'Back'}</button>`;
+  const L = GAL.list, inPhoto = STUDIO && STUDIO.kind === 'photo', head = stTop('Gallery', '', `<button type="button" data-gal="back"${inPhoto ? ' title="Back to photo mode"' : ''}>Back</button>`);
   galFree();
   if (!L) {
-    $('studio').innerHTML = `<div class="lbl">Studio</div><h2>Photo gallery</h2><p>This browser (or the page the game is embedded in) does not allow the game to keep photos. Snapped photos are saved as files instead.</p><p class="st-row">${back}</p>`;
+    stShow('gal', `${head}<p>This browser (or the page the game is embedded in) does not allow the game to keep photos. Snapped photos are saved as files instead.</p>`);
     return;
   }
   const ask = GAL.ask === 'all';
-  $('studio').innerHTML = `<div class="lbl">Studio</div><h2>Photo gallery</h2>
+  stShow('gal', `${head}
     ${GAL.note ? `<p class="st-msg">${studioEsc(GAL.note)}</p>` : ''}
     <p class="st-dim">${L.length ? `${L.length} ${L.length === 1 ? 'photo' : 'photos'}, ${galMB(galBytes())} of ${galMB(GAL.max)}. They are kept in this browser only: export the ones you want to be sure of.` : kt('No photos yet. Press {k:photo} in any drive for photo mode, and snap one.')}</p>
     <div class="gal-grid">${L.map((p, i) => `<button type="button" class="gal-pic" data-gal="open:${i}"><img src="${p.thumb}" alt=""><span>${studioEsc(p.label)}</span><small>${studioEsc(p.place)} · ${galWhen(p.t)}</small></button>`).join('')}</div>
-    <p class="st-row">${back}${L.length ? `<button type="button" data-gal="zip">Export all (ZIP)</button>${ask ? `<span class="gal-ask">Delete all ${L.length}? They are gone for good.</span><button type="button" class="gal-bad" data-gal="delall">Yes, delete all</button><button type="button" data-gal="no">Keep them</button>` : '<button type="button" data-gal="askall">Delete all</button>'}` : ''}</p>`;
+    <p class="st-row">${L.length ? `<button type="button" data-gal="zip">Export all (ZIP)</button>${ask ? `<span class="gal-ask">Delete all ${L.length}? They are gone for good.</span><button type="button" class="gal-bad" data-gal="delall">Yes, delete all</button><button type="button" data-gal="no">Keep them</button>` : '<button type="button" data-gal="askall">Delete all</button>'}` : ''}</p>`);
 }
 async function galleryShow(i) {
   const p = GAL.list[i]; if (!p) return galleryDraw();
   GAL.page = 'one'; GAL.at = i; galFree();
   const ask = GAL.ask === 'one', n = GAL.list.length;
-  $('studio').innerHTML = `<div class="lbl">Photo ${i + 1} of ${n}</div><div class="gal-one"><img src="${p.thumb}" alt="${studioEsc(p.label)}"></div>
+  stShow('gal', `${stTop(`Photo ${i + 1} of ${n}`, '', '<button type="button" data-gal="grid">All photos</button>')}<div class="gal-one"><img src="${p.thumb}" alt="${studioEsc(p.label)}"></div>
     <p><b>${studioEsc(p.label)}</b> <span class="st-dim">${studioEsc(p.place)} · ${galWhen(p.t)} · ${p.w} x ${p.h} · ${galMB(p.size)}</span></p>
-    <p class="st-row"><button type="button" data-gal="grid">All photos</button><button type="button" data-gal="open:${i - 1}"${i ? '' : ' disabled'}>Newer</button><button type="button" data-gal="open:${i + 1}"${i < n - 1 ? '' : ' disabled'}>Older</button>
-    <button type="button" class="go" data-gal="save">Export</button>${ask ? '<span class="gal-ask">Delete this photo for good?</span><button type="button" class="gal-bad" data-gal="del">Yes, delete it</button><button type="button" data-gal="no">Keep it</button>' : '<button type="button" data-gal="ask">Delete</button>'}</p>`;
+    <p class="st-row"><button type="button" data-gal="open:${i - 1}"${i ? '' : ' disabled'}>Newer</button><button type="button" data-gal="open:${i + 1}"${i < n - 1 ? '' : ' disabled'}>Older</button>
+    <button type="button" class="go" data-gal="save">Export</button>${ask ? '<span class="gal-ask">Delete this photo for good?</span><button type="button" class="gal-bad" data-gal="del">Yes, delete it</button><button type="button" data-gal="no">Keep it</button>' : '<button type="button" data-gal="ask">Delete</button>'}</p>`);
   try {
     const b = await galGet(p); if (GAL.page !== 'one' || GAL.list[GAL.at] !== p) return;
     const u = URL.createObjectURL(b); GAL.urls.push(u); const im = $('studio').querySelector('.gal-one img'); if (im) im.src = u;
@@ -171,7 +171,7 @@ async function photoSnap() {
   const R = STUDIO; if (!R || R.busy) return;
   R.busy = true; R.flash = 1;
   try {
-    draw(0); if (PIXEL()) pixelPass(); R.clean = true; studioPost(); R.clean = false;
+    studioDraw(0, true); if (PIXEL()) pixelPass(); R.clean = true; studioPost(); R.clean = false;
     // (copied at once: the next frame paints over the picture while the JPEG is being made)
     const q = photoFrame(cv.width, cv.height), up = PIXEL() ? Math.max(1, Math.floor(1344 / cv.height)) : 1, c = document.createElement('canvas'), x = c.getContext('2d');
     c.width = q.w * up; c.height = q.h * up; x.imageSmoothingEnabled = up === 1; x.drawImage(cv, q.x, q.y, q.w, q.h, 0, 0, c.width, c.height);
@@ -191,8 +191,9 @@ async function photoSnap() {
   R.busy = false;
   if (STUDIO === R && $('studio').hidden) photoPanel();
 }
-const photoLabel = () => carLabel(CFG.body) + (STUDIO.cars.length ? ` and ${STUDIO.cars.length} more` : '');
+const photoLabel = () => (CFG.ownLook ? carTitle(CFG.ownLook) : carLabel(CFG.body)) + ((n => n ? ` and ${n} more` : '')(STUDIO.room ? STUDIO.room.cars.length - 1 : STUDIO.cars.length));
 function photoPlace() {
+  if (STUDIO && STUDIO.place && STUDIO.fromMenu) return stPlaceName(STUDIO.place);
   if (MAP_KIND === 'world') return 'Open World';
   const k = MAP_KIND.replace(/R$/, ''); return MAP_NAMES[MAP_KIND] || MAP_NAMES[k] || studioPlaces[k] || MAP_KIND;
 }
@@ -234,7 +235,8 @@ function studioItems(items, dist) {
     const p = photoCarPose(R, k);
     glcItem(items, dist(p.x, p.y), p.x, p.y, () => {
       PARKED_CAR = R.empty ? 'empty' : !S.lightsOn; NIGHT_CAR = {brake: R.brake && !PARKED_CAR};
-      try { drawOther(c.body, p.x, p.y, p.h, c.paint, {}); } finally { PARKED_CAR = false; NIGHT_CAR = null; }
+      if (c.own) { WEAR_CAR = c.own; DENT_CAR = {body: c.body, x: p.x, y: p.y, h: p.h, dents: c.own.dents, dentRun: S.dentRun, fine: true}; }   // (a story car, with its own wear and dents)
+      try { drawOther(c.body, p.x, p.y, p.h, c.paint, c.opt || {}); } finally { PARKED_CAR = false; NIGHT_CAR = null; WEAR_CAR = null; }
     });
   });
   for (const p of photoFolk(R)) glcItem(items, dist(p.x, p.y), p.x, p.y, () => drawPed(p));
@@ -313,12 +315,14 @@ function photoBurn(dt) {
 // ---- The photo camera's presets, and what it looks at ----
 // [name, round the car (0 is dead ahead, pi behind), how far (car lengths), height, lens, aim height]
 const PH_SHOTS = [['Front', 0.62, 1.5, 0.95, 1.15, 0.62], ['Side', Math.PI / 2, 1.75, 0.8, 1.35, 0.62], ['Rear', 2.55, 1.5, 1.05, 1.15, 0.65], ['Low nose', 0.3, 1.0, 0.28, 0.85, 0.6], ['Wheel', 0.95, 0.72, 0.4, 1.1, 0.42], ['Long lens', 0.42, 5.2, 1.0, 3, 0.65], ['From above', 0.75, 2.2, 6.5, 1.15, 0.4], ['Hero wide', 2.75, 0.95, 0.42, 0.62, 0.75]];
+const phTall = () => clamp(VH / VW * 0.85, 1, 1.8);   // (on an upright phone: further back, or the car is wider than the picture)
 function photoShot(i) {
   const q = PH_SHOTS[i], c = STUDIO.cam, T = photoTarget(), L = Math.max(2, T.len);
-  Object.assign(c, {yaw: q[1], dist: Math.max(2.2, q[2] * L), z: q[3] * (0.6 + 0.4 * L / 4.4), lens: q[4], aim: q[5], pan: 0, roll: 0});
+  Object.assign(c, {yaw: q[1], dist: Math.max(2.2, q[2] * L * phTall()), z: q[3] * (0.6 + 0.4 * L / 4.4), lens: STUDIO.room ? Math.max(0.6, q[4] * 0.65) : q[4], aim: q[5], pan: 0, roll: 0});
 }
 // The middle of what the camera looks at: your car, one of the others, or the whole group
 function photoTarget() {
+  if (STUDIO.room) return {...stRoomTarget(STUDIO), z: 0};
   const R = STUDIO, size = b => { const f = wkFoot(b); return f.u1 - f.u0; };
   if (R.focus > 0 && R.cars[R.focus - 1]) { const p = photoCarPose(R, R.focus - 1); return {x: p.x, y: p.y, z: elev(p.x, p.y), h: p.h, len: size(R.cars[R.focus - 1].body)}; }
   const me = {x: S.x, y: S.y, z: S.sb ? S.sb.oz : elev(S.x, S.y), h: S.h, len: size(CFG.body)};
@@ -334,35 +338,45 @@ function photoNew() {   // the extra fields of a fresh photo mode
   return {tab: 'cam', cars: [], form: 'side', gap: 0.6, sel: 0, focus: 0, folk: 0, cheer: false, empty: false, smoke: {kind: 'off', k: 0.7, col: PH_SMOKE_COLS[0][1], all: false, hold: false, ps: []}, note: null, flash: 0, busy: false};
 }
 function photoPanel() {
-  const R = STUDIO, fx = R.fx, c = R.cam, M = R.smoke, b = (id, on, label, dis) => `<button type="button" data-ph="${id}" class="${on ? 'on' : ''}"${dis ? ' disabled' : ''}>${label}</button>`;
-  const row = (k, body) => `<div class="ph-row">${k ? `<span>${k}</span>` : ''}${body}</div>`, slide = (k, id, lo, hi, st, v) => row(k, `<input type="range" data-ph="${id}" min="${lo}" max="${hi}" step="${st}" value="${v}" aria-label="${k}">`);
-  const opt = (v, cur, l) => `<option value="${v}"${String(v) === String(cur) ? ' selected' : ''}>${studioEsc(l)}</option>`;
+  const R = STUDIO, fx = R.fx, c = R.cam, M = R.smoke, room = R.room, b = (id, on, label, dis) => `<button type="button" data-ph="${id}" class="${on ? 'on' : ''}"${dis ? ' disabled' : ''}>${label}</button>`;
+  const row = (k, body) => `<div class="ph-row"><span>${k}</span><div>${body}</div></div>`, slide = (k, id, lo, hi, st, v) => row(k, `<input type="range" data-ph="${id}" min="${lo}" max="${hi}" step="${st}" value="${v}" aria-label="${k}">`);
+  const opt = (v, cur, l) => `<option value="${v}"${String(v) === String(cur) ? ' selected' : ''}>${studioEsc(l)}</option>`, me = R.lead ? R.lead.name : CFG.ownLook ? carTitle(CFG.ownLook) : 'Your car', named = x => x.name || carLabel(x.body);
   const looks = [['none', 'Natural'], ['vivid', 'Vivid'], ['warm', 'Warm'], ['cool', 'Cool'], ['film', 'Faded film'], ['sepia', 'Sepia'], ['bw', 'Black and white'], ['noir', 'Noir']];
+  const seen = R.cars.map((q, i) => [i + 1, named(q)]).filter(([i]) => !room || room.cars.some(e => e.car.phI === i));
+  const focus = seen.length ? row('Look at', `<select data-ph="focus">${opt(0, R.focus, me)}${opt(-1, R.focus, 'Everyone')}${seen.map(([i, n]) => opt(i, R.focus, n)).join('')}</select>`) : '';
   let h = '';
-  if (R.tab === 'cam') h = row('Shots', PH_SHOTS.map((q, i) => b('shot-' + i, false, q[0])).join('')) + (R.cars.length ? row('Look at', `<select data-ph="focus">${opt(0, R.focus, 'Your car')}${opt(-1, R.focus, 'Everyone')}${R.cars.map((q, i) => opt(i + 1, R.focus, carLabel(q.body))).join('')}</select>`) : '')
+  if (R.tab === 'cam') h = row('Shots', PH_SHOTS.map((q, i) => b('shot-' + i, false, q[0])).join('')) + focus
     + slide('Lens', 'lens', 0.5, 4, 0.05, c.lens) + slide('Distance', 'dist', 0, 1, 0.005, Math.log(c.dist / 2.2) / Math.log(60 / 2.2)) + slide('Height', 'z', 0, 1, 0.005, Math.sqrt((c.z - 0.15) / 29.85))
-    + slide('Aim up', 'aim', -0.6, 3, 0.05, c.aim) + slide('Aim side', 'pan', -5, 5, 0.1, c.pan) + slide('Tilt', 'roll', -20, 20, 1, Math.round(c.roll * 180 / Math.PI));
+    + slide('Aim up', 'aim', -0.6, 3, 0.05, c.aim) + slide('Aim side', 'pan', -5, 5, 0.1, c.pan) + (room ? '' : slide('Tilt', 'roll', -20, 20, 1, Math.round(c.roll * 180 / Math.PI)));
   if (R.tab === 'cars') {
-    const cars = studioCars(), q = R.cars[R.sel];
-    if (!PH_PICK || !cars.includes(PH_PICK)) PH_PICK = cars.includes('ae86') ? 'ae86' : cars[0];
-    h = row('Your car', b('steerL', R.steer < 0, 'Wheels left') + b('steer0', !R.steer, 'Straight') + b('steerR', R.steer > 0, 'Right')) + row('', b('lights', S.lightsOn, 'Headlights') + b('engine', S.engineOn, 'Engine running') + b('brake', R.brake, 'Brake lights'))
-      + row('Add', `<select data-ph="pick">${cars.map(id => opt(id, PH_PICK, carLabel(id))).join('')}</select>` + b('add', false, 'Add', R.cars.length >= PH_MAX()))
-      + (R.cars.length ? row('Lined up', `<select data-ph="form">${Object.entries(PH_FORMS).map(([k, f]) => opt(k, R.form, f[0])).join('')}</select>`) + slide('Gap', 'gap', 0, 6, 0.1, R.gap)
-        + row('Change', `<select data-ph="sel">${R.cars.map((x, i) => opt(i, R.sel, `${i + 1}. ${carLabel(x.body)}`)).join('')}</select>` + b('drop', false, 'Remove'))
-        + (q ? `<div class="ph-row ph-sw">${PAINTS.map(([name, col]) => `<button type="button" data-ph="paint" data-col="${col || ''}" title="${name}" aria-label="${name}" class="${(col || cardPaintOf(q.body)) === q.paint ? 'on' : ''}" style="background:${col || cardPaintOf(q.body)}"></button>`).join('')}</div>`
-          + row('Move', b('mv-u+', false, 'Forward') + b('mv-u-', false, 'Back') + b('mv-v-', false, 'Left') + b('mv-v+', false, 'Right') + b('mv-h-', false, 'Turn &#8634;') + b('mv-h+', false, 'Turn &#8635;')) : '') : '')
-      + row('People', b('folk-0', !R.folk, 'None') + b('folk-1', R.folk === 1, 'Driver') + b('folk-4', R.folk === 4, 'Crew') + b('cheer', R.cheer, 'Arms up', !R.folk) + (R.cars.some(x => isBike(x.body)) ? b('empty', R.empty, 'Bikes parked') : ''));
+    const cars = studioCars(), own = stOwn(), q = R.cars[R.sel], nr = CFG.ownLook && CFG.ownLook.nr;
+    if (!PH_PICK || !(PH_PICK.startsWith('own:') ? own.some(x => 'own:' + x.uid === PH_PICK) : cars.includes(PH_PICK))) PH_PICK = own.length ? 'own:' + (own.find(x => ![R.lead, ...R.cars].some(y => y && y.own && y.own.uid === x.uid)) || own[0]).uid : cars.includes('ae86') ? 'ae86' : cars[0];
+    const add = row('Add a car', `<select data-ph="pick">${own.length ? `<optgroup label="My story cars">${own.map(x => opt('own:' + x.uid, PH_PICK, carTitle(x))).join('')}</optgroup>` : ''}<optgroup label="Any car">${cars.map(id => opt(id, PH_PICK, carLabel(id))).join('')}</optgroup></select>` + b('add', false, 'Add', R.cars.length >= PH_MAX()));
+    const change = R.cars.length ? row('Change', `<select data-ph="sel">${R.cars.map((x, i) => opt(i, R.sel, `${i + 1}. ${named(x)}`)).join('')}</select>` + b('drop', false, 'Remove')) : '';
+    h = room ? add + change : row(studioEsc(me), b('steerL', R.steer < 0, 'Wheels left') + b('steer0', !R.steer, 'Straight') + b('steerR', R.steer > 0, 'Right')) + row('Lights and engine', b('lights', S.lightsOn, 'Headlights') + b('engine', S.engineOn, nr ? "Doesn't run" : 'Engine running', nr) + b('brake', R.brake, 'Brake lights'))
+      + add + change
+      + (R.cars.length ? (q && !q.own ? row('Paint', `<span class="ph-sw">${PAINTS.map(([name, col]) => `<button type="button" data-ph="paint" data-col="${col || ''}" title="${name}" aria-label="${name}" class="${(col || cardPaintOf(q.body)) === q.paint ? 'on' : ''}" style="background:${col || cardPaintOf(q.body)}"></button>`).join('')}</span>`) : '')
+          + (q ? row('Move it', b('mv-u+', false, 'Forward') + b('mv-u-', false, 'Back') + b('mv-v-', false, 'Left') + b('mv-v+', false, 'Right') + b('mv-h-', false, 'Turn &#8634;') + b('mv-h+', false, 'Turn &#8635;')) : '')
+          + row('Lined up', `<select data-ph="form">${Object.entries(PH_FORMS).map(([k, f]) => opt(k, R.form, f[0])).join('')}</select>`) + slide('Gap', 'gap', 0, 6, 0.1, R.gap) : '')
+      + row('People', b('folk-0', !R.folk, 'None') + b('folk-1', R.folk === 1, 'Driver') + b('folk-4', R.folk === 4, 'Crew') + b('cheer', R.cheer, 'Arms up', !R.folk) + ([{body: CFG.body}, ...R.cars].some(x => isBike(x.body) || isAtc(x.body)) ? b('empty', R.empty, 'Bikes parked') : ''));
   }
-  if (R.tab === 'scene') h = row('Time', ['morning', 'day', 'evening', 'night'].map(t => b('tod-' + t, S.tod === t, t[0].toUpperCase() + t.slice(1))).join('')) + row('Weather', b('wx-dry', !S.rain, 'Dry') + b('wx-rain', S.rain && !S.snow, 'Rain') + b('wx-snow', S.rain && S.snow, 'Snow'))
+  if (R.tab === 'scene') h = (R.fromMenu ? row('Place', `<select data-ph="place">${stPlaceOpts(R.place)}</select>${room || (CFG.ownLook && CFG.ownLook.nr) ? '' : b('drive', false, 'Drive to a spot')}`) : '')
+    + row('Time', ['morning', 'day', 'evening', 'night'].map(t => b('tod-' + t, S.tod === t, t[0].toUpperCase() + t.slice(1))).join('')) + (room ? '' : row('Weather', b('wx-dry', !S.rain, 'Dry') + b('wx-rain', S.rain && !S.snow, 'Rain') + b('wx-snow', S.rain && S.snow, 'Snow'))
     + row('Smoke', PH_SMOKES.map(([v, l]) => b('smoke-' + v, M.kind === v, l)).join(''))
-    + (M.kind !== 'off' || M.ps.length ? slide('Amount', 'smk', 0.15, 1.6, 0.05, M.k) + row('Color', `<select data-ph="smcol">${PH_SMOKE_COLS.map(([l, v]) => opt(v, M.col, l)).join('')}</select>` + b('smhold', M.hold, 'Freeze it') + (R.cars.length ? b('small', M.all, 'All cars') : '')) : '');
-  if (R.tab === 'look') h = row('Look', `<select data-ph="look">${looks.map(([v, l]) => opt(v, fx.look, l)).join('')}</select>`) + slide('Light', 'exp', 0.6, 1.6, 0.02, fx.exp) + row('Shape', PH_FRAMES.map(([v, l]) => b('frame-' + v, fx.frame === v, l)).join('')) + row('Effects', b('vig', fx.vig, 'Vignette') + b('grain', fx.grain, 'Grain') + b('tilt', fx.tilt, 'Tilt-shift'));
-  const n = R.note, ui = $('studioUi'), top = ui.scrollTop;
-  ui.innerHTML = `<div class="ph-head"><span class="lbl">Photo mode</span>${b('hide', false, 'Hide panel')}</div><div class="ph-tabs">${PH_TABS.map(([k, l]) => b('tab-' + k, R.tab === k, l)).join('')}</div>${h}
-    <div class="ph-row ph-foot">${b('snap', false, R.busy ? 'Saving...' : 'Snap photo')}${b('gallery', false, 'Gallery')}${b('done', false, 'Done')}</div>
-    ${n ? `<p class="ph-note${n.bad ? ' bad' : ''}">${n.ok || n.bad} ${n.ok ? b('export', false, 'Export') : ''}</p>` : `<p class="ph-help">${PAD.live ? '' : touchOn() ? 'Drag on the picture to move round the car, pinch to come closer. With the panel hidden, tap the picture to bring it back.' : 'Drag on the picture or use A / D to move round the car, W / S or the wheel to come closer, R / F for height. Enter snaps, H hides this panel, Esc is done.'}</p>`}`;
-  ui.hidden = false; ui.scrollTop = top;
+    + (M.kind !== 'off' || M.ps.length ? slide('Amount', 'smk', 0.15, 1.6, 0.05, M.k) + row('Smoke color', `<select data-ph="smcol">${PH_SMOKE_COLS.map(([l, v]) => opt(v, M.col, l)).join('')}</select>` + b('smhold', M.hold, 'Freeze it') + (R.cars.length ? b('small', M.all, 'All cars') : '')) : ''));
+  if (R.tab === 'look') h = row('Look', looks.map(([v, l]) => b('look-' + v, fx.look === v, l)).join('')) + slide('Light', 'exp', 0.6, 1.6, 0.02, fx.exp) + row('Shape', PH_FRAMES.map(([v, l]) => b('frame-' + v, fx.frame === v, l)).join('')) + row('Effects', b('vig', fx.vig, 'Vignette') + b('grain', fx.grain, 'Grain') + b('tilt', fx.tilt, 'Tilt-shift'));
+  const n = R.note, ui = $('studioUi'), was = ui.querySelector('.ph-strip'), x = was && ui.dataset.tab === R.tab ? was.scrollLeft : 0;
+  ui.innerHTML = `<div class="ph-top">${b('hide', false, 'Hide')}${b('gallery', false, 'Gallery')}${b('done', false, 'Done')}</div>
+    ${n ? `<p class="ph-note${n.bad ? ' bad' : ''}">${n.ok || n.bad} ${n.ok ? b('export', false, 'Export') : ''}</p>` : ''}
+    <div class="ph-head"><div class="ph-tabs">${PH_TABS.map(([k, l]) => b('tab-' + k, R.tab === k, l)).join('')}</div><p class="ph-help">${PAD.live ? '' : touchOn() ? 'Drag to move round, pinch to come closer' : 'Drag or A / D to move round, wheel or W / S closer, R / F height, Enter snaps, H hides this'}</p>${b('snap', false, R.busy ? 'Saving...' : 'Snap photo')}</div>
+    <div class="ph-strip">${h}</div>`;
+  ui.dataset.tab = R.tab; ui.hidden = false; ui.querySelector('.ph-strip').scrollLeft = x; photoMore();
 }
+// The strip fades out at its right edge while there is more that way
+function photoMore() { const s = document.querySelector('#studioUi .ph-strip'); if (s) s.classList.toggle('more', s.scrollLeft + s.clientWidth < s.scrollWidth - 8); }
+$('studioUi').addEventListener('scroll', photoMore, {capture: true, passive: true}); addEventListener('resize', photoMore);
+// The mouse wheel runs the strip sideways
+$('studioUi').addEventListener('wheel', e => { const s = e.target.closest('.ph-strip'); if (s && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { s.scrollLeft += e.deltaY; e.preventDefault(); } }, {passive: false});
 const cardPaintOf = id => CARS[id].paint || (ROSTER.find(r => r.body === id) || {}).paint || '#8a8f96';
 // The cars that can be picked in the Studio, by name
 const studioCars = () => ROSTER.filter(r => CARS[r.body] && !r.special && carUnlocked(r.body)).map(r => r.body).filter((v, i, a) => a.indexOf(v) === i).sort((a, b) => carLabel(a).localeCompare(carLabel(b)));
@@ -371,6 +385,7 @@ $('studioUi').addEventListener('click', e => {
   const k = b.dataset.ph, M = R.smoke, [a, v] = k.split(/-(.*)/s);
   if (k === 'snap') return void photoSnap();
   if (k === 'done') return studioPhotoOff();
+  if (k === 'drive') return studioPhotoOff(true);
   if (k === 'hide') { $('studioUi').hidden = true; return; }
   if (k === 'gallery') { for (const q in KEYS) KEYS[q] = false; return void galleryOpen(); }
   if (k === 'export') { if (PH_LAST) offerBlob(PH_LAST.name, PH_LAST.blob, b, 'Exported'); return; }
@@ -381,12 +396,18 @@ $('studioUi').addEventListener('click', e => {
   if (k === 'engine') { if (S.engineOn) Object.assign(S, {engineOn: false, rpm: 0}); else if (!CFG.horse) Object.assign(S, {engineOn: true, rpm: CFG.idle || 800, gear: 0, hand: true}); }
   if (k === 'brake') R.brake = !R.brake;
   if (k.startsWith('steer')) { R.steer = k === 'steerL' ? -1 : k === 'steerR' ? 1 : 0; R.steerSet = true; }
-  if (a === 'tod') { S.tod = v; S.todMix = null; }
-  if (a === 'wx') { S.rain = v === 'dry' ? 0 : 1; S.snow = v === 'snow'; }
+  if (a === 'tod') { S.tod = v; S.todMix = null; if (R.fromMenu) PIC.tod = v; if (R.room) { const was = R.focus; R.note = null; stRoomOpen(); if (!R.room) return stAgain(); R.focus = was; } }
+  if (a === 'look') R.fx.look = v;
+  if (a === 'wx') { S.rain = v === 'dry' ? 0 : 1; S.snow = v === 'snow'; if (R.fromMenu) PIC.wx = v; }
   if (['vig', 'grain', 'tilt'].includes(k)) R.fx[k] = !R.fx[k];
   if (a === 'frame') R.fx.frame = v;
-  if (k === 'add' && R.cars.length < PH_MAX()) { const m = ttMods(PH_PICK); R.cars.push({body: PH_PICK, paint: /^#[0-9a-f]{6}$/i.test(m.paint) ? m.paint : cardPaintOf(PH_PICK), du: 0, dv: 0, dh: 0}); R.sel = R.cars.length - 1; if (R.cars.length === 1) { R.focus = -1; R.cam.dist = Math.max(R.cam.dist, 9); } }
-  if (k === 'drop') { R.cars.splice(R.sel, 1); R.sel = Math.max(0, Math.min(R.sel, R.cars.length - 1)); if (R.focus > R.cars.length || !R.cars.length) R.focus = 0; }
+  if (k === 'add' && R.cars.length < PH_MAX()) {
+    const c = stCar(PH_PICK.startsWith('own:') ? {own: +PH_PICK.slice(4)} : {id: PH_PICK}); if (!c) return;
+    R.cars.push(c); R.sel = R.cars.length - 1; if (R.cars.length === 1) { R.focus = -1; R.cam.dist = Math.max(R.cam.dist, 9); }
+    if (R.room) { stRoomOpen(); if (!R.room) return stAgain(); }
+    PH_PICK = null;
+  }
+  if (k === 'drop') { R.cars.splice(R.sel, 1); R.sel = Math.max(0, Math.min(R.sel, R.cars.length - 1)); if (R.focus > R.cars.length || !R.cars.length) R.focus = 0; if (R.room) stRoomOpen(); }
   if (k === 'paint' && R.cars[R.sel]) R.cars[R.sel].paint = b.dataset.col || cardPaintOf(R.cars[R.sel].body);
   if (a === 'mv' && R.cars[R.sel]) { const c = R.cars[R.sel], s = v[1] === '+' ? 1 : -1; if (v[0] === 'h') c.dh += s * Math.PI / 12; else c['d' + v[0]] += s * 0.4; }
   if (a === 'folk') R.folk = +v;
@@ -398,7 +419,8 @@ $('studioUi').addEventListener('click', e => {
 $('studioUi').addEventListener('input', e => {
   const R = STUDIO, k = e.target.dataset.ph; if (!R || R.kind !== 'photo' || !k) return;
   const v = e.target.value, n = Number(v), c = R.cam;
-  if (k === 'look') R.fx.look = v; if (k === 'exp') R.fx.exp = n;
+  if (k === 'place') { PIC.map = v; return stAgain(); }
+  if (k === 'exp') R.fx.exp = n;
   if (k === 'lens') c.lens = n; if (k === 'dist') c.dist = 2.2 * Math.pow(60 / 2.2, n); if (k === 'z') c.z = 0.15 + 29.85 * n * n;
   if (k === 'aim') c.aim = n; if (k === 'pan') c.pan = n; if (k === 'roll') c.roll = n * Math.PI / 180;
   if (k === 'gap') R.gap = n; if (k === 'smk') R.smoke.k = n; if (k === 'smcol') R.smoke.col = v;

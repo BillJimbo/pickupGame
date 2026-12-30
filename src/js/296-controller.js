@@ -313,7 +313,7 @@ function padWalkStep(mode, v, ax, down, dt) {
     else if (q === 7 || q === 10) padHold(q, '=ShiftLeft');
     else if (q === 9) { padTap('=Escape'); return; }
     else if (mode === 'room') {
-      if (q === 2) padHold(q, '=KeyR'); else if (q === 3) padHold(q, '=KeyC'); else if (q === 5) padHold(q, '=KeyX');
+      if (q === 2) padHold(q, '=KeyR'); else if (q === 3) padHold(q, '=KeyC'); else if (q === 5) padHold(q, '=KeyX'); else if (q === 8 && SM3.on) { padTap('photo'); return; }   // (photograph the car you look at)
       else if (q === 1) { if (/save and quit/.test((GW.spec && GW.spec.help) || '')) { GW.msg = `${padName(9)} saves and quits. The door is the way out.`; GW.msgT = 3; } else { padTap('=Escape'); return; } }
     } else if (q === 8) { padTap('map'); return; }
     else if (q === 2) padHold(q, '=KeyE');

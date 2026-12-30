@@ -192,6 +192,7 @@ function reset() {
   if (EVT !== null) { startEvent(EVT); return; }
   setMap(TT_MAP);
   S = newState();
+  if (CFG.ownLook && !CAREER_CAR) S.dents = JSON.parse(JSON.stringify(CFG.ownLook.dents || []));   // (a story car from a Studio shoot keeps its dents)
   S.infAir = !CAREER_CAR && !!CFG.thrusters && !!(TT_USED && TT_USED.mods && TT_USED.mods.infAir);   // the Roadster's Test Track free-drive option
   S.trailerKg = !CAREER_CAR && CFG.semi && !(TT_USED && TT_USED.mods && TT_USED.mods.trailer === false) ? SEMI_TRAILER.kg : 0;   // the semi's trailer: hitched unless its box is unticked
   S.rain = TT_RAIN ? 1 : 0;   // the garage's weather

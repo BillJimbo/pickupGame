@@ -162,6 +162,7 @@ function tcRoomActs() {
     for (const p of t.matchAll(/(?:^|\s)(?:Hold )?([ECXR]): (.+?)(?=\s{2,}|$)/g)) out.push(['=Key' + p[1], p[2]]);
     const again = /^Press ([ECXR]) again to ([^.]+)/.exec(t); if (again) out.push(['=Key' + again[1], 'Yes, ' + again[2]]);
   }
+  if (SM3.on && T && T.car && GW.spec && GW.spec.kind === 'unit') out.push(['photo', 'Photograph it']);   // (409-studio-wall.js)
   return T ? out : [];
 }
 function tcActs(list) {
