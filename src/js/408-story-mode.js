@@ -471,7 +471,7 @@ const S3_UNIT_SPEC = {
       SM3.confirm = null;
       const p = s3SellPrice(car);
       CAREER.money += p; CAREER.cars = CAREER.cars.filter(c => c !== car);
-      if (CAREER.current === car.uid) CAREER.current = (CAREER.cars.find(c => !s3Dead(c) && c.at !== 'tow') || {}).uid || null;
+      if (CAREER.current === car.uid) CAREER.current = (CAREER.cars.find(c => !c.job && !s3Dead(c) && c.at !== 'tow') || {}).uid || null;
       careerSave(); s3GarAgain();
       GW.msg = `Sold the ${carTitle(car)} for ${fmt$(p)}. A truck took it away.`; GW.msgT = 5;
     }
@@ -544,7 +544,7 @@ function s3BuildUnit(slots) {
   gwBlob(Sh, 0.05, 0.8, 1.0, 2.7, 0.3, 0.3); gwBlob(Sh, L - 0.85, L - 0.1, 0.8, 2.75, 0.3, 0.3);
   gwBlob(Sh, 0.1, L - 0.1, W - 0.12, W - 0.1, 0.45, 0.22); gwBlob(Sh, 0.1, 0.12, 0.1, W - 0.1, 0.45, 0.22); gwBlob(Sh, L - 0.12, L - 0.1, 0.1, W - 0.1, 0.45, 0.22);
   if (s3HomeId() === 'storage') s3UnitTrophies(M);   // your trophies, on the desk
-  const n = s3CarsAt('storage').length, msg = n ? '' : 'Empty. The computer on the desk has cars for sale.';
+  const n = s3CarsAt('storage').length, msg = n ? '' : bwEmptySay() || 'Empty. The computer on the desk has cars for sale.';
   return {M, S: Sh, obst, lights, spots, W, door: null, spawn: {x: L / 2, y: 1.6, yaw: Math.PI / 2, pitch: -0.06}, msg};
 }
 // The end of a day: a new lot on the Marketplace, auctions closing, dealers restocking every three days
@@ -558,6 +558,7 @@ function s3EndDay() {
   notes.push(...hlDay());      // (the car trailer's)
   notes.push(...s3GarDay());   // (the rent)
   notes.push(...s3Deliver());   // (parts and tools ordered yesterday)
+  notes.push(...bwNight());    // (cars left with Bill)
   s3TopUpAuctions(CAREER);
   return notes;
 }
@@ -849,7 +850,7 @@ const S3_BILLS_SPEC = {
   title: () => "BILL'S GARAGE",
   status: () => `Day ${CAREER.day}  ·  ${s3TimeText()}  ·  closes ${s3HourText(S3_HOURS.bills[1])}  ·  ${fmt$(CAREER.money)}`,
   layout() {
-    const car = SM3.out && hlOnTrailer(SM3.out.car);   // (or the car on its trailer)
+    const car = SM3.out && hlOnTrailer(SM3.out.car) || bwReady()[0] || bwJobCars()[0];   // (or the car on its trailer, or one you left)
     return car ? [{car, x: S3_BILLS_L / 2 + 0.6, y: 5.0, h: Math.PI / 2, lift: true}] : [];
   },
   build: s3BuildBills,
@@ -857,13 +858,14 @@ const S3_BILLS_SPEC = {
     if (T.spot) {
       if (T.spot.kind === 'door') return [['Roll-up door', '#e8e6e0', 18], ['E: back out to your car', '#9fd08a', 14]];
       if (T.spot.kind === 'tarp') return [['Something under a cover', '#e8e6e0', 18], ['E: lift the corner', '#9fd08a', 14]];
-      if (T.spot.kind === 'bill') return [['Uncle Bill', '#e8e6e0', 18], ['E: lessons (he teaches you to do the work)', '#9fd08a', 14]];
+      if (T.spot.kind === 'bill') return [['Uncle Bill', '#e8e6e0', 18], [bwReady().length ? 'E: your car is ready, and lessons' : 'E: lessons (he teaches you to do the work)', '#9fd08a', 14]];
     }
     if (!T.car) return [];
     const car = T.car.car;
+    if (car.job) return bwLines(car);
     return [[carTitle(car), '#e0b72a', 18],
       [`Engine ${Math.round(car.engine)}%  ·  Oil ${Math.round(car.oil)}%  ·  Body ${Math.round(car.body)}%  ·  Rust ${Math.round(car.rust || 0)}%  ·  Tires ${Math.round(treadOf(car))}%  ·  Fuel ${Math.round(tankLeft(car) / tankFor(rosterOf(car).body) * 100)}%`, '#b8b4aa', 14],
-      GW.work && GW.work.car === car ? [mgLine(GW.work), '#e0b72a', 14] : [`E: work on it in Bill's bay (${s3BayFee() ? fmt$(s3BayFee()) + ' a job' : 'free'}, his tools)`, '#9fd08a', 14]];
+      GW.work && GW.work.car === car ? [mgLine(GW.work), '#e0b72a', 14] : [`E: work on it in Bill's bay (${s3BayFee() ? fmt$(s3BayFee()) + ' a job' : 'free'}), or have Bill do it`, '#9fd08a', 14]];
   },
   use(T, key) {
     if (!T || key !== 'E') return;
@@ -874,6 +876,7 @@ const S3_BILLS_SPEC = {
       return;
     }
     if (T.car && GW.work && GW.work.car === T.car.car) { if (key === 'E') GW.work.tap = 1; return; }   // (E is held to do the job, or tapped to do it by hand)
+    if (T.car && T.car.car.job) return bwPickup(T.car.car);
     if (T.car) s3ShopOpen(T.car.car);
   },
   keyFirst: e => s3ShopKey(e),

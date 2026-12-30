@@ -42894,7 +42894,7 @@ function crBill() {
       ${CAREER.cars.map(c => `<option value="${c.uid}"${c.uid === car.uid ? ' selected' : ''}>${carTitle(c)}</option>`).join('')}</select></label>`}
     <span class="sub">${partsList(car).length ? 'Fitted: ' + partsList(car).join(', ') : 'Bone stock'}</span></div>
   ${statsStrip(car)}
-  ${SM3.on ? dcBenchHtml(car) : ''}<h4 class="bs-h">${ic('wrench')}Workshop</h4>
+  ${SM3.on ? bwBenchHtml(car) + dcBenchHtml(car) : ''}<h4 class="bs-h">${ic('wrench')}Workshop</h4>
   <div class="bs-svc">
     ${svc('oil', 'oil', 'Oil change', 'Old oil costs power and wears the engine.', car.oil, false, car.oil >= 98)}
     ${CARS[r.body].electric ? '' : svc('fuel', 'fuel', 'Fill the tank', `Gas at ${fmt$(FUEL_PRICE)} a liter. ${Math.round(tankLeft(car))} of ${tankFor(r.body)} liters in it now.`, tankLeft(car) / tankFor(r.body) * 100, false, tankLeft(car) >= tankFor(r.body) - 0.5)}
@@ -55541,7 +55541,7 @@ const S3_UNIT_SPEC = {
       SM3.confirm = null;
       const p = s3SellPrice(car);
       CAREER.money += p; CAREER.cars = CAREER.cars.filter(c => c !== car);
-      if (CAREER.current === car.uid) CAREER.current = (CAREER.cars.find(c => !s3Dead(c) && c.at !== 'tow') || {}).uid || null;
+      if (CAREER.current === car.uid) CAREER.current = (CAREER.cars.find(c => !c.job && !s3Dead(c) && c.at !== 'tow') || {}).uid || null;
       careerSave(); s3GarAgain();
       GW.msg = `Sold the ${carTitle(car)} for ${fmt$(p)}. A truck took it away.`; GW.msgT = 5;
     }
@@ -55614,7 +55614,7 @@ function s3BuildUnit(slots) {
   gwBlob(Sh, 0.05, 0.8, 1.0, 2.7, 0.3, 0.3); gwBlob(Sh, L - 0.85, L - 0.1, 0.8, 2.75, 0.3, 0.3);
   gwBlob(Sh, 0.1, L - 0.1, W - 0.12, W - 0.1, 0.45, 0.22); gwBlob(Sh, 0.1, 0.12, 0.1, W - 0.1, 0.45, 0.22); gwBlob(Sh, L - 0.12, L - 0.1, 0.1, W - 0.1, 0.45, 0.22);
   if (s3HomeId() === 'storage') s3UnitTrophies(M);   // your trophies, on the desk
-  const n = s3CarsAt('storage').length, msg = n ? '' : 'Empty. The computer on the desk has cars for sale.';
+  const n = s3CarsAt('storage').length, msg = n ? '' : bwEmptySay() || 'Empty. The computer on the desk has cars for sale.';
   return {M, S: Sh, obst, lights, spots, W, door: null, spawn: {x: L / 2, y: 1.6, yaw: Math.PI / 2, pitch: -0.06}, msg};
 }
 // The end of a day: a new lot on the Marketplace, auctions closing, dealers restocking every three days
@@ -55628,6 +55628,7 @@ function s3EndDay() {
   notes.push(...hlDay());      // (the car trailer's)
   notes.push(...s3GarDay());   // (the rent)
   notes.push(...s3Deliver());   // (parts and tools ordered yesterday)
+  notes.push(...bwNight());    // (cars left with Bill)
   s3TopUpAuctions(CAREER);
   return notes;
 }
@@ -55919,7 +55920,7 @@ const S3_BILLS_SPEC = {
   title: () => "BILL'S GARAGE",
   status: () => `Day ${CAREER.day}  ·  ${s3TimeText()}  ·  closes ${s3HourText(S3_HOURS.bills[1])}  ·  ${fmt$(CAREER.money)}`,
   layout() {
-    const car = SM3.out && hlOnTrailer(SM3.out.car);   // (or the car on its trailer)
+    const car = SM3.out && hlOnTrailer(SM3.out.car) || bwReady()[0] || bwJobCars()[0];   // (or the car on its trailer, or one you left)
     return car ? [{car, x: S3_BILLS_L / 2 + 0.6, y: 5.0, h: Math.PI / 2, lift: true}] : [];
   },
   build: s3BuildBills,
@@ -55927,13 +55928,14 @@ const S3_BILLS_SPEC = {
     if (T.spot) {
       if (T.spot.kind === 'door') return [['Roll-up door', '#e8e6e0', 18], ['E: back out to your car', '#9fd08a', 14]];
       if (T.spot.kind === 'tarp') return [['Something under a cover', '#e8e6e0', 18], ['E: lift the corner', '#9fd08a', 14]];
-      if (T.spot.kind === 'bill') return [['Uncle Bill', '#e8e6e0', 18], ['E: lessons (he teaches you to do the work)', '#9fd08a', 14]];
+      if (T.spot.kind === 'bill') return [['Uncle Bill', '#e8e6e0', 18], [bwReady().length ? 'E: your car is ready, and lessons' : 'E: lessons (he teaches you to do the work)', '#9fd08a', 14]];
     }
     if (!T.car) return [];
     const car = T.car.car;
+    if (car.job) return bwLines(car);
     return [[carTitle(car), '#e0b72a', 18],
       [`Engine ${Math.round(car.engine)}%  ·  Oil ${Math.round(car.oil)}%  ·  Body ${Math.round(car.body)}%  ·  Rust ${Math.round(car.rust || 0)}%  ·  Tires ${Math.round(treadOf(car))}%  ·  Fuel ${Math.round(tankLeft(car) / tankFor(rosterOf(car).body) * 100)}%`, '#b8b4aa', 14],
-      GW.work && GW.work.car === car ? [mgLine(GW.work), '#e0b72a', 14] : [`E: work on it in Bill's bay (${s3BayFee() ? fmt$(s3BayFee()) + ' a job' : 'free'}, his tools)`, '#9fd08a', 14]];
+      GW.work && GW.work.car === car ? [mgLine(GW.work), '#e0b72a', 14] : [`E: work on it in Bill's bay (${s3BayFee() ? fmt$(s3BayFee()) + ' a job' : 'free'}), or have Bill do it`, '#9fd08a', 14]];
   },
   use(T, key) {
     if (!T || key !== 'E') return;
@@ -55944,6 +55946,7 @@ const S3_BILLS_SPEC = {
       return;
     }
     if (T.car && GW.work && GW.work.car === T.car.car) { if (key === 'E') GW.work.tap = 1; return; }   // (E is held to do the job, or tapped to do it by hand)
+    if (T.car && T.car.car.job) return bwPickup(T.car.car);
     if (T.car) s3ShopOpen(T.car.car);
   },
   keyFirst: e => s3ShopKey(e),
@@ -56138,6 +56141,167 @@ function s3ClockTick(dt) {
     if (!SM3.duskTold) { SM3.duskTold = true; log("It's getting dark. {k:lights} turns on your headlights."); }
   } else if (!isDusk()) SM3.duskTold = false;
 }
+/* ---------- Story mode: having Bill do the work ----------
+   At Bill's, the bench has a "Have Bill do it" button: pick the repairs, see one quote (parts, labor, total), pay it, and
+   leave the car. No skills, tools or CrankCase order: Bill gets the parts, and uses yours if you own the right one. It is
+   ready when you next sleep, and waits at Bill's until you drive it out. No mini games, ever.
+     car.job = {day: ready from this day, done, items: [{act, ds, name}], total}    (no job: it is not at Bill's)
+   A car at Bill's is in no room and can't be driven, raced, sold or worked on, but it keeps its garage space (car.at,
+   counted by s3GarFree), so it always has somewhere to go. Never stranded: if you drove the car you leave, Bill runs you
+   home, and when it is ready he picks you up free (the garage door, or the computer's Garages page). */
+const BW_RATE = 8;    // the least Bill's labor comes to, a second of your own hold-E work, times the car's tier
+const BW_RIDE = 20;   // minutes a lift with Bill takes
+const BW_COL = '#9fd08a';
+const bwAway = c => !!(c && c.job);
+const bwJobCars = () => CAREER && CAREER.cars ? CAREER.cars.filter(bwAway) : [];
+const bwReady = () => bwJobCars().filter(c => c.job.done);
+// Labor: what Bill's price for the whole job (the career's) leaves over the part, at least half the part again, and at
+// least a day's-work minimum by the size of the job. Half price once the garage is yours: he only charges for his time.
+function bwLabor(car, parts, career, secs) {
+  const L = Math.max(career - parts, secs * BW_RATE * tierMul(rosterOf(car).tier), parts * 0.5);
+  return Math.ceil(L * (CAREER.cupWon ? 0.5 : 1) / 5) * 5;
+}
+// Everything Bill can do to this car now: [{id, act, ds, key (the part), name, sub, price, parts, own, labor, total, need}]
+function bwJobs(car) {
+  const out = [], dead = car.nr && car.nr.k;
+  const add = (id, act, ds, name, sub, key, career, secs) => {
+    const price = key ? s3ItemPrice(car, key) : 0, own = key ? s3FindItem(car, key) || s3FindItem(car, key, true) : null;
+    const parts = own ? 0 : price, labor = bwLabor(car, price, career, secs);
+    out.push({id, act, ds, key, name, sub, price, parts, own, labor, total: parts + labor, need: act === 'svc' && ds.kind === dead});
+  };
+  const svc = (kind, name, sub) => add(kind, 'svc', {kind}, name, sub, 'svc:' + kind, repairCost(car, kind), S3_SVC[kind].secs);
+  if (dead && S3_SVC[dead].fx) svc(dead, DC_FAULTS[dead].kit, `It doesn't run: ${DC_FAULTS[dead].name.toLowerCase()}`);
+  if (dead === 'engine' || car.engine < 99.5) svc('engine', 'Engine rebuild', dead === 'engine' ? "It doesn't run: blown engine" : `Engine ${Math.round(car.engine)}% to 100%`);
+  if (car.oil < 98) svc('oil', 'Oil change', `Oil ${Math.round(car.oil)}%`);
+  if (treadOf(car) < 99) svc('tires', 'New tires', `Tires ${Math.round(treadOf(car))}%`);
+  if (car.rust > 0.5) svc('rust', 'Rust repair', `Rust ${Math.round(car.rust)}%`);
+  if (car.body < 99.5 || carDents(car)) svc('body', 'All the bodywork', `Body ${Math.round(car.body)}%, every dent`);
+  const L = panelList(car);
+  if (freshShare(car) > 0) add('rough', 'panel', {kind: 'rough'}, 'Beat the dents roughly straight', 'Scrapes, lamps and glass stay', null, panelCost(car, 'rough'), 8);
+  for (const q of L) add('panel:' + q.id, 'panel', {kind: q.id}, PANEL_JOBS[q.id].name, `${Math.round(q.d * 100)}% damaged`, 'panel:' + q.id, q.cost, PANEL_JOBS[q.id].secs);
+  return out;
+}
+// Bodywork, one rough beating and single panels don't go together
+const bwClash = (a, b) => (a === 'body' && (b === 'rough' || b.startsWith('panel:'))) || (a === 'rough' && b.startsWith('panel:'));
+const bwPicked = car => bwJobs(car).filter(j => j.need || SM3.bw.sel.has(j.id));
+// Where a car off the trailer can go once it is done: home if there is room, else any garage of yours that has it
+function bwRoomFor(car) {
+  const bike = s3IsBike(car), ids = [s3HomeId()].concat(Object.keys(S3_GARAGES).filter(s3HasGar));
+  return ids.find(id => s3GarFree(id, bike) > 0) || null;
+}
+const bwWhyNot = (car, total, n) => !n ? 'Tick what you want done' : car.at === 'tow' && !bwRoomFor(car) ? 'Make room in a garage first: it has to have somewhere to go'
+  : total > CAREER.money ? `You need ${fmt$(total - CAREER.money)} more` : '';
+
+// ---- The pages over the room (the bench's panel, so keys, mouse, touch and a controller work as they do there)
+function bwPanel(title, html) {
+  GW.keys = {}; GW.work = null;
+  if (document.pointerLockElement) document.exitPointerLock();
+  if (!SM3.shop || SM3.shop === 'lessons' || SM3.shop.uid !== undefined) SM3.shop = 'billwork';
+  document.body.classList.add('s3shop');
+  const lbl = document.querySelector('#career .cr-top .lbl'); if (lbl) lbl.textContent = "Bill's Garage";
+  $('career').hidden = false; $('crTitle').textContent = title; $('crBody').innerHTML = html;
+}
+const bwRow = (j, on) => `<div class="cr-row" style="border-bottom:1px solid var(--line);padding:8px 0;flex-wrap:nowrap">
+  <button type="button" class="cr-btn${on ? '' : ' ghost'}" data-bw="tick" data-id="${j.id}" aria-pressed="${on}"${j.need ? ' disabled' : ''} style="min-width:92px">${j.need ? 'Needed' : on ? '✓ Added' : 'Add'}</button>
+  <span style="flex:1;min-width:0"><b>${j.name}</b><span class="sub" style="display:block">${j.sub}</span><span class="sub" style="display:block;opacity:0.75">${j.own ? 'your part' : j.parts ? 'parts ' + fmt$(j.parts) : 'no parts'} · labor ${fmt$(j.labor)}</span></span>
+  <b class="cr-price">${fmt$(j.total)}</b></div>`;
+function bwOpen(car) {
+  if (car.nr) car.nr.known = 1;
+  if (!SM3.bw || SM3.bw.uid !== car.uid) SM3.bw = {uid: car.uid, sel: new Set()};
+  const J = bwJobs(car), P = bwPicked(car), sum = k => P.reduce((a, j) => a + j[k], 0), why = bwWhyNot(car, sum('total'), P.length), top = $('career').scrollTop;
+  const drove = SM3.out && SM3.out.car === car;
+  const after = drove ? `You leave it here and Bill runs you home. When it's ready he'll pick you up, free: use the garage door or the computer's Garages page.`
+    : `It stays on Bill's side until you drive it out. It keeps its space at ${s3GarThe(car.at === 'tow' ? bwRoomFor(car) || s3HomeId() : s3CarAt(car))}.`;
+  bwPanel('Have Bill do it', `<p class="cr-bill">"Leave her with me. You pay for the parts and you pay for my back." ${CAREER.cupWon ? '(Half-price labor: it\'s your garage now.)' : ''}</p>
+    <div class="cr-row" style="margin-bottom:6px"><b>${carTitle(car)}</b><button type="button" class="cr-btn ghost" data-bw="back">Back to the bench</button></div>
+    ${J.length ? J.map(j => bwRow(j, j.need || SM3.bw.sel.has(j.id))).join('') : '<p class="sub">"Nothing wrong with it that I can see."</p>'}
+    <div class="cr-card" style="margin-top:12px">
+      <div class="cr-row"><span>Parts</span><span>${fmt$(sum('parts'))}</span></div>
+      <div class="cr-row"><span>Labor</span><span>${fmt$(sum('labor'))}</span></div>
+      <div class="cr-row"><b>Total, paid now</b><b class="cr-price">${fmt$(sum('total'))}</b></div>
+      <div class="sub">Ready tomorrow (day ${CAREER.day + 1}), once you've slept. ${after} You have ${fmt$(CAREER.money)}.</div>
+      <div class="cr-row"><span class="sub">${why}</span><button type="button" class="cr-btn" data-bw="pay"${why ? ' disabled' : ''}>Pay ${fmt$(sum('total'))} and leave it</button></div></div>`);
+  $('career').scrollTop = top;
+}
+function bwLeave(car) {
+  const P = bwPicked(car), total = P.reduce((a, j) => a + j.total, 0);
+  if (car.job || bwWhyNot(car, total, P.length) || copsSayNo()) return false;
+  const T = hlT(), at = car.at === 'tow' ? bwRoomFor(car) : s3CarAt(car), drove = !!(SM3.out && SM3.out.car === car);
+  if (T && T.load === car.uid) { T.load = null; T.flip = false; }
+  if (T && T.on === car.uid) { T.on = null; T.at = at; }   // (your trailer doesn't stay hitched to a car on the lift)
+  car.at = at; delete car.spot;
+  for (const j of P) if (j.own) CAREER.inv.splice(CAREER.inv.indexOf(j.own), 1);
+  CAREER.money -= total;
+  car.job = {day: CAREER.day + 1, done: false, items: P.map(j => ({act: j.act, ds: j.ds, name: j.name})), total};
+  if (CAREER.current === car.uid) CAREER.current = (CAREER.cars.find(c => !c.job && !s3Dead(c) && c.at !== 'tow') || {}).uid || null;
+  SM3.bw = null; sfx('ding');
+  const say = `Bill has the ${rosterOf(car).name}. It's ready tomorrow.`;
+  if (drove) {   // he runs you home
+    s3ShopClose(); SM3.out = null; SM3.foot = null; CAREER.clock = s3Clock() + BW_RIDE; careerSave();
+    s3EnterUnit(`${say} He runs you home.`, s3HomeId());
+  } else { careerSave(); s3ShopClose(); GW.msg = say; GW.msgT = 5; }
+  return true;
+}
+// The night's work (from s3EndDay)
+function bwNight() {
+  const notes = [];
+  for (const car of bwJobCars()) {
+    const J = car.job; if (J.done || CAREER.day < J.day) continue;
+    const cur = CAREER.current;
+    for (const it of J.items) { crApplyJob(car, it.act, it.ds, true); dcFixed(car, it.act, it.ds.kind); }
+    CAREER.current = cur;   // (dcFixed would make it current while it is still at Bill's)
+    J.done = true;
+    notes.push(`Bill called: your ${rosterOf(car).name} is ready.`);
+  }
+  return notes;
+}
+// Drive it out. The car you came in (if any) goes back to its garage, where its space is
+function bwPickup(car) {
+  if (!car || !car.job || !car.job.done || copsSayNo()) return;
+  delete car.job; careerSave();
+  s3ShopClose(); SM3.foot = null;
+  s3Drive(car, 'bills');   // (last: it may run later, behind the loading screen)
+}
+// What you are told about them: in the lessons page, on the computer, at the door
+const bwState = c => c.job.done ? 'ready to drive out' : 'ready tomorrow';
+const bwLines = car => [[carTitle(car), '#e0b72a', 18], [`At Bill's: ${car.job.items.map(i => i.name.toLowerCase()).join(', ')}`, '#b8b4aa', 14],
+  [car.job.done ? 'E: drive it out' : 'He is not done with it: ready tomorrow', car.job.done ? BW_COL : '#e2774f', 14]];
+function bwBillList() {   // (under Lessons with Bill)
+  const L = bwJobCars(); if (!L.length) return '';
+  const back = SM3.out && SM3.out.car;
+  return `<div class="cr-card" style="margin-bottom:12px"><h3>Cars you left with me</h3>${L.map(c => `<div class="cr-row"><span><b>${carTitle(c)}</b> <span class="sub">${bwState(c)}</span></span>
+    ${c.job.done ? `<button type="button" class="cr-btn" data-bw="take" data-uid="${c.uid}">Drive it out</button>` : ''}</div>`).join('')}
+    ${back && L.some(c => c.job.done) ? `<div class="sub">The ${rosterOf(back).name} you came in goes back to ${s3GarPark(s3CarAt(back))}.</div>` : ''}</div>`;
+}
+const bwBenchHtml = car => s3Place() !== 'bills' ? '' : `<div class="cr-row" style="margin:6px 0 10px"><span class="sub">Rather not do it yourself? Bill will, for parts and labor. The car stays with him overnight.</span><button type="button" class="cr-btn" data-bw="open" data-uid="${car.uid}">Have Bill do it</button></div>`;
+const bwGarHtml = () => !bwJobCars().length ? '' : `<div class="pp-row"><div><b>At Bill's</b><div class="sub">${bwJobCars().map(c => `${carTitle(c)}: ${bwState(c)}`).join('<br>')}</div></div><span></span>
+  ${bwReady().length ? '<button type="button" class="cr-btn" data-bw="ride">Get a ride to Bill\'s · free</button>' : '<span></span>'}</div>`;
+const bwEmptySay = () => { const c = bwReady()[0] || bwJobCars()[0]; return !c ? '' : `Your ${rosterOf(c).name} is at Bill's, ${bwState(c)}.${c.job.done ? ' The door: a ride over.' : ''}`; };
+// Bill comes to get you (free: you may have nothing else to drive)
+function bwRide() {
+  if (!bwReady().length || copsSayNo()) return;
+  const t = Math.max(s3Clock() + BW_RIDE, S3_HOURS.bills[0] * 60);
+  if (t >= S3_HOURS.bills[1] * 60) { const say = "Bill's gone home for the night. He'll pick you up in the morning."; if (!$('s3pc') || $('s3pc').hidden) { GW.msg = say; GW.msgT = 5; } else s3PcRender(say); return; }
+  CAREER.clock = t; s3PcClose(); careerSave(); SM3.out = null; SM3.foot = null;
+  s3EnterBills();
+  GW.msg = 'Bill picks you up in his old truck. Your car is ready.'; GW.msgT = 5;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-bw]'); if (!b || b.disabled || !SM3.on) return;
+  const k = b.dataset.bw, uid = Number(b.dataset.uid) || (SM3.bw && SM3.bw.uid), car = CAREER.cars.find(c => c.uid === uid);
+  if (k === 'ride') return bwRide();
+  if (!car) return;
+  if (k === 'open') return bwOpen(car);
+  if (k === 'take') return bwPickup(car);
+  if (k === 'back') { SM3.shop = null; return s3ShopOpen(car); }
+  if (k === 'pay') return void bwLeave(car);
+  if (k === 'tick') {
+    const id = b.dataset.id, S = SM3.bw.sel;
+    if (S.has(id)) S.delete(id);
+    else { for (const x of [...S]) if (bwClash(x, id) || bwClash(id, x)) S.delete(x); S.add(id); }
+    bwOpen(car);
+  }
+});
 /* ---------- Story mode: doing the work yourself ----------
    In the story you fix and build your own cars. Uncle Bill teaches you how (lessons at his garage), the parts
    and tools come from CrankCase Parts (an app on the unit's computer, delivered the next morning), and the work needs the
@@ -56352,7 +56516,7 @@ function s3PartsPage() {
   const tabs = [['kits', 'Repair kits'], ['perf', 'Performance'], ['swap', 'Engines and transmissions'], ['tools', 'Tools'], ['orders', 'Orders']]
     .map(([k, n]) => `<button class="cr-btn${tab === k ? '' : ' ghost'}" data-pc="pp-tab" data-t="${k}">${n}</button>`).join(' ');
   const carSel = car && tab !== 'tools' && tab !== 'orders' ? `<label class="sub">For your <select id="ppCar" style="font:inherit;background:#1f2a36;color:#e8e6e0;border:1px solid #31404f;padding:3px">
-    ${CAREER.cars.map(c => `<option value="${c.uid}"${c === car ? ' selected' : ''}>${carTitle(c)}</option>`).join('')}</select></label>` : '';
+    ${CAREER.cars.map(c => `<option value="${c.uid}"${c === car ? ' selected' : ''}>${carTitle(c)}${c.job ? " (at Bill's)" : ''}</option>`).join('')}</select></label>` : '';
   const needs = J => J ? `Needs ${s3Skill(J.skill).name.toLowerCase()}${J.tools.length ? ' · ' + J.tools.map(t => s3Tool(t).name.toLowerCase()).join(', ') : ''}` : '';
   const row = (key, name, sub, J) => {
     const price = s3ItemPrice(car, key), have = s3FindItem(car, key), pend = s3FindItem(car, key, true), short = price > CAREER.money;
@@ -56435,7 +56599,7 @@ function s3LessonsOpen(note = '') {
       ${have ? `<div class="sub" style="font-style:italic">${k.say}</div>` : ''}<div class="cr-row"><span></span>${btn}</div></div>`;
   }).join('');
   $('crBody').innerHTML = `<p class="cr-bill">${note || s3BillAdvice() || (CAREER.skills.length ? '"What do you want to learn today, kid?"' : '"I\'m not doing your work for you. But I\'ll show you how. Start with the basics."')}</p>
-    <div class="cr-row" style="margin-bottom:8px"><span class="sub">Lessons go in order. The work needs the tools too: order them on CrankCase, or use my bay (${s3BayFee() ? fmt$(s3BayFee()) + ' a job' : 'free'}).</span><button class="cr-btn" id="s3ShopDone" type="button">Done (Esc)</button></div>
+    ${bwBillList()}<div class="cr-row" style="margin-bottom:8px"><span class="sub">Lessons go in order. The work needs the tools too: order them on CrankCase, or use my bay (${s3BayFee() ? fmt$(s3BayFee()) + ' a job' : 'free'}).</span><button class="cr-btn" id="s3ShopDone" type="button">Done (Esc)</button></div>
     <div class="bs-svc">${cards}</div>`;
   $('career').scrollTop = 0;
 }
@@ -56474,8 +56638,9 @@ const s3HasGar = id => id === 'storage' || !!((CAREER.garages || {})[id]);
 const s3HomeId = () => CAREER.home && s3HasGar(CAREER.home) ? CAREER.home : 'storage';
 const s3GarIn = () => SM3.gar || s3HomeId();   // the garage you are in (or home, out of one)
 const s3CarAt = c => c.at === 'tow' ? 'tow' : c.at && s3HasGar(c.at) ? c.at : s3HomeId();   // (a car just given to you has no place yet: it goes home)
-const s3CarsAt = id => CAREER.cars.filter(c => s3CarAt(c) === id);
-const s3GarFree = (id, bike) => S3_GARAGES[id][bike ? 'bikes' : 'cars'] - s3CarsAt(id).filter(c => s3IsBike(c) === !!bike).length;
+const s3CarsAt = id => CAREER.cars.filter(c => !c.job && s3CarAt(c) === id);   // (at Bill's: 409-bill-work)
+const s3GarHeld = id => CAREER.cars.filter(c => s3CarAt(c) === id);   // (with the ones at Bill's: their spaces are kept)
+const s3GarFree = (id, bike) => S3_GARAGES[id][bike ? 'bikes' : 'cars'] - s3GarHeld(id).filter(c => s3IsBike(c) === !!bike).length;
 // "your unit" in the story's messages, as the place that is home now
 const s3HomeSay = t => { const w = S3_GARAGES[s3HomeId()].word; return w === 'unit' ? t : t.replace(/\b([Yy])our (?:storage )?unit\b/g, (m, y) => `${y}our ${w}`); };
 // A save from before there were garages: everything stands in the first unit
@@ -56483,7 +56648,7 @@ function s3GarLoad(D) {
   if (!D.garages) D.garages = {};
   for (const id in D.garages) if (!S3_GARAGES[id]) delete D.garages[id];
   if (!D.home || (D.home !== 'storage' && !D.garages[D.home])) D.home = 'storage';
-  for (const c of D.cars) if (!c.at || (c.at !== 'storage' && !D.garages[c.at])) c.at = D.home;
+  for (const c of D.cars) if (!c.at || (c.at !== 'storage' && c.at !== 'tow' && !D.garages[c.at])) c.at = D.home;   // (tow: at the seller's or on the trailer)
 }
 function s3GarSettle() { for (const c of CAREER.cars) c.at = s3CarAt(c); }   // (before home changes: gifts already delivered stay put)
 
@@ -56613,6 +56778,7 @@ function s3GarSpotLines(sp) {
   if (k === 'pc') return [['Computer', '#e8e6e0', 18], ['E: cars, auctions, races, parts and garages', '#9fd08a', 14]];
   if (k === 'keys') return [['Key rack', '#e8e6e0', 18], [home ? 'This is home: you sleep here, and new cars come here' : 'Not home: you sleep, and get deliveries, somewhere else', '#b8b4aa', 14], ['E: your garages', '#9fd08a', 14]];
   if (k === 'cot') return [[sp.name || 'Cot', '#e8e6e0', 18], home ? [`E: sleep until ${s3HourText(s3GarWake() / 60)} (end day ${CAREER.day})`, '#9fd08a', 14] : ['E: make this home, to sleep here', '#9fd08a', 14]];
+  if (k === 'door' && !SM3.out && bwReady().length) return [['Roll-up door', '#e8e6e0', 18], ["E: a ride to Bill's, your car is ready", '#9fd08a', 14]];
   if (k === 'door') return SM3.out ? [['Roll-up door', '#e8e6e0', 18], [`E: back out to the ${rosterOf(SM3.out.car).name}`, '#9fd08a', 14]] : [['Roll-up door', '#e8e6e0', 18], ['Pick a car and press E to drive it out.  Esc: save and quit', '#b8b4aa', 14]];
   if (k === 'lift') return [['Two-post lift', '#e8e6e0', 18], [s3GarDark(at) ? 'The power is off until the rent is paid' : 'Your current car goes on it. Transmission and engine swaps can be done here', '#b8b4aa', 14]];
   return sp.lines || [];
@@ -56622,6 +56788,7 @@ function s3GarSpotUse(sp) {
   if (sp.kind === 'pc') return s3PcOpen();
   if (sp.kind === 'keys') return s3PcOpen('garages');
   if (sp.kind === 'door' && SM3.out) return void s3GarLeave();
+  if (sp.kind === 'door' && bwReady().length) return bwRide();
   if (sp.kind !== 'cot') return;
   if (s3HomeId() !== at) return s3GarHome(at);
   s3Sleep();
@@ -56638,7 +56805,7 @@ const s3GarStatus = () => { const at = s3GarIn(), G = S3_GARAGES[at]; return `Da
 function s3GaragesPage() {
   const at = s3GarIn(), home = s3HomeId(), out = SM3.out;
   const rows = Object.keys(S3_GARAGES).map(id => {
-    const G = S3_GARAGES[id], g = CAREER.garages[id], mine = s3HasGar(id), cars = mine ? s3CarsAt(id) : [];
+    const G = S3_GARAGES[id], g = CAREER.garages[id], mine = s3HasGar(id), cars = mine ? s3GarHeld(id) : [];
     if (!mine) return `<div class="pp-row"><div><b>${G.name}</b><div class="sub">${G.what}</div><div class="sub" style="color:#8fa3b8">${G.cars} cars, ${G.bikes} bikes · ${G.where}</div></div>
       <span class="cr-price">${G.rent ? fmt$(G.rent) + ' a day' : fmt$(G.price)}</span><span class="sub">${G.rent ? `${fmt$(G.down)} to move in.` : 'For sale.'} ${id === 'unit4' ? 'Ask at the office.' : 'Sign there: it is on the map.'}</span></div>`;
     const b = [];
@@ -56647,10 +56814,10 @@ function s3GaragesPage() {
     if (g && g.owed) b.push(`<button class="cr-btn" data-pc="gar-pay" data-id="${id}"${CAREER.money > 0 ? '' : ' disabled'}>Pay the rent you owe · ${fmt$(g.owed)}</button>`);
     else if (G.rent) b.push(cars.length ? '<span class="sub">Empty it to give it up</span>' : `<button class="cr-btn ghost" data-pc="gar-end" data-id="${id}">${SM3.garEnd === id ? 'Yes, give it up' : 'Give it up'}</button>`);
     return `<div class="pp-row"><div><b>${G.name}</b>${id === home ? ' <b style="color:#ffe48a">HOME</b>' : ''}${id === at ? ' <span class="sub">(you are here)</span>' : ''}
-      <div class="sub">${cars.length ? cars.map(carTitle).join(', ') : 'No cars here'}</div><div class="sub" style="color:#8fa3b8">${G.cars - s3GarFree(id)}/${G.cars} cars, ${G.bikes - s3GarFree(id, true)}/${G.bikes} bikes${G.rent ? ` · ${fmt$(G.rent)} a day` : ''}</div></div><span></span>
+      <div class="sub">${cars.length ? cars.map(c => carTitle(c) + (c.job ? " (at Bill's)" : '')).join(', ') : 'No cars here'}</div><div class="sub" style="color:#8fa3b8">${G.cars - s3GarFree(id)}/${G.cars} cars, ${G.bikes - s3GarFree(id, true)}/${G.bikes} bikes${G.rent ? ` · ${fmt$(G.rent)} a day` : ''}</div></div><span></span>
       <span style="display:flex;flex-direction:column;gap:5px">${b.join('')}</span></div>`;
   }).join('');
-  return `<p class="pc-tip">Home is where you sleep and where new cars are delivered. To move a car, drive it over and park it in the yellow box.</p>${rows}`;
+  return `<p class="pc-tip">Home is where you sleep and where new cars are delivered. To move a car, drive it over and park it in the yellow box.</p>${bwGarHtml()}${rows}`;
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('#s3pc [data-pc^="gar-"]');
@@ -56661,7 +56828,7 @@ document.addEventListener('click', e => {
   if (k === 'gar-home') { s3GarHome(id); return s3PcRender(`${S3_GARAGES[id].name} is home now.`); }
   if (k === 'gar-ride' && !SM3.out) return s3GarRide(id);
   if (k === 'gar-pay' && g) { const p = Math.min(CAREER.money, g.owed); CAREER.money -= p; g.owed -= p; careerSave(); return s3PcRender(g.owed ? `Paid ${fmt$(p)}. You still owe ${fmt$(g.owed)}.` : 'All paid up.'); }
-  if (k === 'gar-end' && g && !g.owed && !s3CarsAt(id).length) {
+  if (k === 'gar-end' && g && !g.owed && !s3GarHeld(id).length) {
     if (!sure) { SM3.garEnd = id; return s3PcRender(`Give up ${s3GarThe(id)}? The ${fmt$(S3_GARAGES[id].down)} is not returned.`); }
     s3GarSettle(); delete CAREER.garages[id]; if (CAREER.home === id) CAREER.home = 'storage';
     careerSave();
@@ -56841,7 +57008,7 @@ function s3GarShelf(R, x0, x1, y0, y1, h = 1.9) {
   R.obst.push([x0, x1, y0, y1]);
 }
 const s3GarLine = (M, x0, x1, y0, y1, c = '#e0b72a') => gwQuad(M, [x0, y0, 0.002], [x1, y0, 0.002], [x1, y1, 0.002], [x0, y1, 0.002], [0, 0, 1], gwRgb(c), 1);
-const s3GarDone = (R, spawn) => Object.assign(R, {spawn, msg: s3CarsAt(s3GarIn()).length ? '' : 'Empty. Drive a car over and park it here.'});
+const s3GarDone = (R, spawn) => Object.assign(R, {spawn, msg: s3CarsAt(s3GarIn()).length ? '' : bwEmptySay() || 'Empty. Drive a car over and park it here.'});
 // The first unit gets a key rack too, by its door
 function s3GarUnitRack(B) { s3GarRack({M: B.M, spots: B.spots}, 0.42); return B; }
 S3_UNIT_SPEC.wake = {x: S3_UNIT_W - 1.4, y: 1.8, yaw: Math.PI * 0.6};
@@ -58699,7 +58866,8 @@ function s3GoalNow() {
   if (!e) return null;
   const C = S3_CLASS[e.cls], trophy = n < 4 && e.id === S3_CHAPTERS[n].trophy, head = (trophy || e.duel ? 'Win: ' : e.cup ? '' : 'Next: ') + e.name;
   const spot = id => { const P = (s3PadsOf() || []).find(q => q.id === id) || s3GarPlace(id); return P ? {x: P.cx, y: P.cy} : {}; };
-  const own = CAREER.cars.find(c => C.ok(c) && c.at !== 'tow');
+  const own = CAREER.cars.find(c => C.ok(c) && c.at !== 'tow' && !c.job), atBill = !own && bwJobCars().find(c => C.ok(c));
+  if (atBill) return Object.assign({race: e, head, sub: `Your ${rosterOf(atBill).name} is at Bill's: ${bwState(atBill)}`, place: "Bill's Garage"}, spot('bills'));
   if (!own) return Object.assign({race: e, head, sub: `Get one for it: ${C.rule.toLowerCase()}`, place: 'Beltway Auto Sales, or the computer'}, spot('used'));
   if (CAREER_CAR && !C.ok(CAREER_CAR)) return Object.assign({race: e, head, sub: `Take the ${rosterOf(own).name}`, place: s3CarAt(own) === 'storage' ? 'in your unit' : 'in ' + s3GarThe(s3CarAt(own))}, spot(s3CarAt(own)));
   const F = s3Venue(e.venue), shut = s3Closed('fair');
@@ -58898,7 +59066,7 @@ function s3CupScore(ev, rows) {
 
 // ---- RaceDay on the computer: every race, chapter by chapter, and a tow to the track
 const S3_TOW = 15;
-const s3TowCar = e => { const C = S3_CLASS[e.cls], cur = CAREER.cars.find(c => c.uid === CAREER.current); return cur && C.ok(cur) ? cur : CAREER.cars.find(c => C.ok(c) && c.at !== 'tow') || null; };
+const s3TowCar = e => { const C = S3_CLASS[e.cls], cur = CAREER.cars.find(c => c.uid === CAREER.current); return cur && C.ok(cur) && !cur.job ? cur : CAREER.cars.find(c => C.ok(c) && c.at !== 'tow' && !c.job) || null; };
 function s3RacesPage() {
   const now = s3ChapterNow(), shut = s3Closed('fair') || (s3Clock() + 30 >= S3_HOURS.fair[1] * 60 ? 'Too late today' : null);
   const card = e => {
