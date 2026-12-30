@@ -62781,7 +62781,7 @@ function srAsk(a) {
   showOverlay(a.reg ? a.reg.name : a.name, `<p style="font-style:italic">"${no ? "I've seen what that thing does. Not for money." : hi}"</p>
     <p>${a.r.year} ${a.r.name}, ${a.r.hp} hp. ${feel}${cash ? ` You have <b>${fmt$(CAREER.money)}</b>.` : ''}</p>
     ${D ? card('Light to light', `${srDist(D)} down this street, from a stop.`, 'light') : ''}${card(`To ${T.name}`, `${srDist(T.d)} through the city, traffic and all. First one there.`, 'run')}
-    <p class="sub">${broke ? 'Not enough cash for a bet tonight. ' : ''}${stakes.length ? 'Put up a stake: win and you get it back with theirs on top. ' : ''}You both go on the third honk.${copsWanted() ? ' If the sheriff turns up, all bets are off.' : ''}</p>`, 'Not tonight', () => { srClose(); srOff(a, `${a.name}: "Suit yourself."`); });
+    <p class="sub">${broke ? 'Not enough cash for a bet tonight. ' : ''}${stakes.length && !broke ? 'Put up a stake: win and you get it back with theirs on top. ' : ''}You both go on the third honk.${copsWanted() ? ' If the sheriff turns up, all bets are off.' : ''}</p>`, 'Not tonight', () => { srClose(); srOff(a, `${a.name}: "Suit yourself."`); });
   if (!touchOn()) $('ovBtn').focus({preventScroll: true});
 }
 function srClose() { if (!SR.ask) return; SR.ask = null; $('overlay').hidden = true; }
