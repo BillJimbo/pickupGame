@@ -55076,12 +55076,12 @@ function gwAim() {
   if (!best) {
     let bd = 9;
     for (const sp of GW.spots) {
-      if (sp.kind === 'tool' && best && best.spot.kind !== 'tool') continue;   // (your tools give way to what you can use)
       const dd = Math.hypot(sp.x - GW.x, sp.y - GW.y);
-      if (dd > (sp.r || 2.2) || dd > bd) continue;
+      if (dd > (sp.r || 2.2)) continue;
       const a = Math.atan2(sp.y - GW.y, sp.x - GW.x), d = Math.abs(((a - GW.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
       const el = Math.atan2((sp.z ?? 1) - ez, Math.max(0.3, dd)), de = Math.abs(el - GW.pitch);
-      if (d < (sp.ang || 0.5) && de < 0.75) { bd = dd; best = {spot: sp}; }
+      const m = sp.kind === 'tool' ? 4 + d + de : dd;   // (your tools, 409-garage-tools.js, only when there is nothing to use: the one nearest the dot)
+      if (d < (sp.ang || 0.5) && de < 0.75 && m <= bd) { bd = m; best = {spot: sp}; }
     }
   }
   return best;
@@ -56658,7 +56658,7 @@ function s3PartsPage() {
     }
     body = `<p class="pc-tip">Parts that fit the ${r.name}. Parts you already own aren't listed.${tab === 'swap' ? ' The big jobs need a lift: Bill\'s bay has one.' : ''}</p>` + (out.join('') || '<p class="sub">Nothing more for this one.</p>');
   } else if (tab === 'tools') {
-    body = `<p class="pc-tip">Tools stay in your unit. Bill's bay has all of them.</p>` + S3_TOOLS.map(t => {
+    body = `<p class="pc-tip">Tools come the next morning and stand in every garage you have. Bill's bay has all of them.</p>` + S3_TOOLS.map(t => {
       const own = CAREER.tools.includes(t.id), pend = CAREER.inv.find(it => it.key === 'tool:' + t.id), short = t.price > CAREER.money;
       return `<div class="pp-row"><div><b>${t.name}</b><div class="sub">${t.what}</div></div><span class="cr-price">${fmt$(t.price)}</span>
         <button class="cr-btn" data-pc="pp-tool" data-id="${t.id}"${own || pend || short || t.big ? ' disabled' : ''}>${own ? 'Owned' : pend ? 'Arrives tomorrow' : t.big ? 'No room for it yet' : short ? 'Not enough cash' : 'Order'}</button></div>`;
@@ -56859,8 +56859,8 @@ const S3_GT = {
   air(T) {
     const r = '#b51f1c', d = '#26282b', v = 0.3;
     T.cyl('z', 0, v, 0, 0.21, 0.2, 0.92, r, r, 9, 22); T.cyl('z', 0, v, 0, 0.17, 0.92, 0.965, r, r, 9, 20); T.cyl('z', 0, v, 0, 0.17, 0.155, 0.2, r, r, 9, 20);
-    for (const s of [-1, 1]) { T.cyl('u', 0, 0.14, 0.09, 0.09, s * 0.21 - 0.022, s * 0.21 + 0.022, '#1b1b1c', '#c3c6c9', 11, 14); T.tube([[s * 0.13, v + 0.13, 0.2], [s * 0.15, v + 0.16, 0]], 0.014, d); }
-    T.box(-0.15, 0.15, v + 0.2, v + 0.212, 0.52, 0.66, '#f1efe8', 0); T.box(-0.12, 0.12, v + 0.212, v + 0.215, 0.57, 0.61, d, 0);   // the maker's plate
+    for (const s of [-1, 1]) { T.cyl('u', 0, 0.14, 0.09, 0.09, s * 0.21 - 0.022, s * 0.21 + 0.022, '#1b1b1c', '#242425', 11, 16); T.cyl('u', 0, 0.14, 0.09, 0.045, s * 0.21 - 0.025, s * 0.21 + 0.025, '#c3c6c9', '#c3c6c9', 9, 12); T.tube([[s * 0.13, v + 0.13, 0.2], [s * 0.15, v + 0.16, 0]], 0.014, d); }
+    T.box(-0.1, 0.1, v + 0.17, v + 0.218, 0.52, 0.64, '#f1efe8', 0); T.box(-0.08, 0.08, v + 0.218, v + 0.221, 0.56, 0.6, d, 0);   // the maker's plate
     T.box(-0.19, 0.19, v - 0.13, v + 0.13, 0.965, 0.985, d);
     T.cyl('u', 0, v, 1.07, 0.075, -0.19, 0, '#3a3e42', '#26282b', 9, 14); for (let i = 0; i < 6; i++) T.cyl('u', 0, v, 1.07, 0.081, -0.17 + i * 0.026, -0.16 + i * 0.026, '#4a4e52', '#4a4e52', 9, 14);   // the motor
     T.box(0.03, 0.15, v - 0.07, v + 0.07, 0.985, 1.12, '#5a5e62'); for (let i = 0; i < 5; i++) T.box(0.02, 0.16, v - 0.08, v + 0.08, 1.12 + i * 0.022, 1.13 + i * 0.022, '#7d8286'); T.box(0.04, 0.14, v - 0.06, v + 0.06, 1.12, 1.25, '#5a5e62');   // the pump's finned cylinder
@@ -56893,7 +56893,7 @@ const S3_GT = {
   // A blue MIG welder on its cart: wire feeder and knobs at the front end, a gas bottle strapped behind, gun, clamp, helmet
   weld(T) {
     const b = '#1c58a6', d = '#202225', v = 0.24, st = '#c3c6c9';
-    for (const s of [-1, 1]) { T.box(-0.36, 0.42, v + s * 0.15 - 0.012, v + s * 0.15 + 0.012, 0.14, 0.165, d); T.cyl('v', 0.3, 0, 0.11, 0.11, v + s * 0.17 - 0.018, v + s * 0.17 + 0.018, '#1b1b1c', st, 11, 16); T.caster(-0.3, v + s * 0.13, 0.045); T.tube([[-0.34, v + s * 0.13, 0.16], [-0.34, v + s * 0.13, 0.4]], 0.01, d); }
+    for (const s of [-1, 1]) { T.box(-0.36, 0.42, v + s * 0.15 - 0.012, v + s * 0.15 + 0.012, 0.14, 0.165, d); T.cyl('v', 0.3, 0, 0.11, 0.11, v + s * 0.17 - 0.018, v + s * 0.17 + 0.018, '#1b1b1c', '#242425', 11, 18); T.cyl('v', 0.3, 0, 0.11, 0.055, v + s * 0.17 - 0.021, v + s * 0.17 + 0.021, st, st, 9, 14); T.caster(-0.3, v + s * 0.13, 0.045); T.tube([[-0.34, v + s * 0.13, 0.16], [-0.34, v + s * 0.13, 0.4]], 0.01, d); }
     T.box(-0.36, 0.42, v - 0.16, v + 0.16, 0.165, 0.18, '#33363a'); T.box(-0.36, 0.17, v - 0.15, v + 0.15, 0.39, 0.405, '#33363a'); T.tube([[0.15, v - 0.13, 0.17], [0.15, v - 0.13, 0.4]], 0.01, d); T.tube([[0.15, v + 0.13, 0.17], [0.15, v + 0.13, 0.4]], 0.01, d);
     T.box(-0.3, 0.16, v - 0.115, v + 0.115, 0.41, 0.8, b); T.box(-0.312, -0.3, v - 0.115, v + 0.115, 0.41, 0.8, d); T.box(-0.24, 0.1, v + 0.115, v + 0.118, 0.62, 0.7, '#f1efe8', 0); T.box(-0.21, -0.02, v + 0.118, v + 0.12, 0.645, 0.675, b, 0);
     for (let i = 0; i < 6; i++) T.box(-0.02, 0.1, v + 0.115, v + 0.117, 0.45 + i * 0.022, 0.46 + i * 0.022, '#0e2c55', 0);   // louvers
@@ -56913,17 +56913,17 @@ const S3_GT = {
   },
   // The spray gun, a respirator and a sheet of paint chips on a board; the paint tent rolled up in its bag, its poles
   // and white sheeting with it, and two cans on the floor
-  spray(T) {
-    const st = '#d3d6d8', d = '#26282b';
-    T.box(-0.32, 0.12, 0, 0.018, 1.3, 1.72, {side: '#8a7558', front: '#a08a68'}, 8);
-    const u = -0.18, z = 1.5, v = 0.07;   // the gun: cup on top, nozzle to the side, a hose fitting under the grip
+  spray(T, o) {   // (o.low: the board lower, under a shelf)
+    const st = '#d3d6d8', d = '#26282b', q = o.low ? -0.16 : 0;
+    T.box(-0.32, 0.12, 0, 0.018, 1.3 + q, 1.72 + q, {side: '#8a7558', front: '#a08a68'}, 8);
+    const u = -0.18, z = 1.5 + q, v = 0.07;   // the gun: cup on top, nozzle to the side, a hose fitting under the grip
     T.box(u - 0.006, u + 0.006, 0.018, 0.08, z - 0.035, z - 0.025, '#8b8f92'); T.tube([[u - 0.05, v, z], [u + 0.045, v, z]], 0.017, st, 9, 10); T.cyl('u', 0, v, z, 0.026, u - 0.085, u - 0.05, '#c79a3a', st, 9, 14); T.tube([[u + 0.03, v, z - 0.005], [u + 0.055, v, z - 0.12]], 0.014, st, 9, 8); T.tube([[u - 0.015, v, z - 0.015], [u + 0.012, v, z - 0.08]], 0.005, d); T.tube([[u + 0.045, v, z], [u + 0.075, v, z]], 0.01, '#c79a3a');
     T.cyl('z', u - 0.015, v, 0, 0.012, z + 0.015, z + 0.045, st, st, 9, 10); T.cyl('z', u - 0.015, v, 0, 0.026, z + 0.045, z + 0.06, d); T.cyl('z', u - 0.015, v, 0, 0.044, z + 0.06, z + 0.155, '#3d5a78', '#1c1d1e', 9, 16);
     const m = 0.02;   // the respirator: a gray face piece, two pink filters, its straps up to a nail
-    T.box(m - 0.035, m + 0.035, 0.02, 0.075, 1.43, 1.51, '#7d8286', 11); for (const s of [-1, 1]) { T.cyl('v', m + s * 0.06, 0, 1.45, 0.037, 0.03, 0.065, '#c9869c', '#d79bb0', 0, 14); T.tube([[m + s * 0.03, 0.03, 1.5], [m, 0.025, 1.65]], 0.005, d); }
-    ['#c4161c', '#e0b72a', '#1f5fa8', '#2f7a4c', '#f1efe8', '#6a2a7a', '#d8701f', '#26282b'].forEach((c, i) => T.box(-0.08 + (i % 4) * 0.045, -0.042 + (i % 4) * 0.045, 0.018, 0.021, 1.335 + (i >> 2) * 0.035, 1.363 + (i >> 2) * 0.035, c, 0));
+    T.box(m - 0.035, m + 0.035, 0.02, 0.075, 1.43 + q, 1.51 + q, '#7d8286', 11); for (const s of [-1, 1]) { T.cyl('v', m + s * 0.06, 0, 1.45 + q, 0.037, 0.03, 0.065, '#c9869c', '#d79bb0', 0, 14); T.tube([[m + s * 0.03, 0.03, 1.5 + q], [m, 0.025, 1.65 + q]], 0.005, d); }
+    ['#c4161c', '#e0b72a', '#1f5fa8', '#2f7a4c', '#f1efe8', '#6a2a7a', '#d8701f', '#26282b'].forEach((c, i) => T.box(-0.08 + (i % 4) * 0.045, -0.042 + (i % 4) * 0.045, 0.018, 0.021, 1.335 + q + (i >> 2) * 0.035, 1.363 + q + (i >> 2) * 0.035, c, 0));
     const x = 0.24, w = 0.15, bag = '#2b4a78';   // the tent's bag, stood on its end
-    T.cyl('z', x, w, 0, 0.115, 0, 1.05, bag, '#1d3557', 11, 18); T.cyl('z', x, w, 0, 0.1, 1.05, 1.09, bag, '#1d3557', 11, 18); for (const q of [0.25, 0.8]) T.cyl('z', x, w, 0, 0.1175, q, q + 0.035, '#1c1d1e', '#1c1d1e', 11, 18);
+    T.cyl('z', x, w, 0, 0.115, 0, 1.05, bag, '#1d3557', 11, 18); T.cyl('z', x, w, 0, 0.1, 1.05, 1.09, bag, '#1d3557', 11, 18); for (const y of [0.25, 0.8]) T.cyl('z', x, w, 0, 0.1175, y, y + 0.035, '#1c1d1e', '#1c1d1e', 11, 18);
     for (const s of [-0.03, 0.03]) T.tube([[x + s, w + 0.116, 0.27], [x + s, w + 0.15, 0.52], [x + s, w + 0.116, 0.8]], 0.009, '#1c1d1e', 11);
     for (const [a, b, h] of [[-0.05, 0.03, 1.42], [-0.02, -0.05, 1.5], [0.04, -0.03, 1.38], [0.055, 0.035, 1.46], [0, 0.055, 1.34]]) T.tube([[x + a, w + b, 1.05], [x + a * 1.2, w + b * 0.8, h]], 0.011, '#e4e6e4');
     T.cyl('z', x, w, 0, 0.05, 1.09, 1.26, '#f3f5f5', '#dfe4e6', 0, 12);   // the sheeting
@@ -56968,15 +56968,15 @@ const S3_GT = {
 // the room's (an inside one). has: furniture the garage already came with that is this tool, [x, y, z] to point at
 const S3_GT_AT = {
   storage: {L: 7.2, W: 10, at: {hand: ['L', 3.42], jack: ['L', 3.42], laptop: ['L', 3.75], air: ['L', 4.62], tire: ['F', 6.83, {bal: ['F', 0.34]}], spray: ['B', 3.6], hoist: ['R', 6.4], weld: ['R', 7.95]}},
-  unit4: {L: 14.4, W: 10, at: {hand: ['L', 3.5], jack: ['L', 3.5], laptop: ['L', 3.83], air: ['L', 4.75], tire: ['L', 5.6, {bal: ['L', 6.4]}], spray: ['L', 7.35], weld: ['R', 3.5], hoist: ['R', 4.7]}},
+  unit4: {L: 14.4, W: 10, at: {hand: ['L', 3.5], jack: ['L', 3.5], laptop: ['L', 3.83], air: ['L', 4.75], tire: ['F', 0.5, {bal: ['F', 13.8]}], spray: ['L', 5.55], weld: ['R', 3.5], hoist: ['R', 4.7]}},
   bay: {L: 21, W: 13, at: {laptop: ['L', 6.4, {z: 0.94}], tire: ['F', 13.5, {bal: ['F', 14.3]}], hoist: ['F', 15.35, {open: true, su: 0.85}], weld: ['B', 4.1], spray: ['B', 5.2]},
     has: {hand: [0.4, 4.6, 1.5], jack: [7.5, 7.6, 0.2], air: [20.5, 12.4, 1.1]}},
-  house: {L: 15, W: 9, at: {hand: ['R', 2.3], jack: ['R', 2.3], laptop: ['R', 2.63], weld: ['R', 3.75], hoist: ['R', 4.7], air: ['L', 4.85, {on: 5.12}], tire: ['L', 5.6, {on: 5.12, bal: ['L', 6.4]}], spray: ['L', 7.35, {on: 5.12}]}},
+  house: {L: 15, W: 9, at: {hand: ['R', 2.3], jack: ['R', 2.3], laptop: ['R', 2.63], weld: ['R', 3.75], hoist: ['R', 4.7], air: ['L', 4.72, {on: 5.12}], tire: ['L', 5.6, {on: 5.12, bal: ['L', 6.4]}], spray: ['L', 7.35, {on: 5.12, low: true}]}},
   ware: {L: 34, W: 22, own: true, at: {laptop: ['L', 8.2, {z: 0.94}], weld: ['F', 11.45]},
     has: {hand: [0.4, 5.2, 1.5], jack: [8.4, 11, 0.2], tire: [0.55, 15.9, 1], air: [0.5, 14.7, 1.1], spray: [3.4, 17.6, 1.4], hoist: [9.2, 14.2, 1]}}
 };
-// Into a room just built (R: its mesh M, shadows S, obst and spots). The tools' spots go last, and give way to anything
-// you can use (gwAim, 407)
+// Into a room just built (R: its mesh M, shadows S, obst and spots). The tools' spots give way to anything you can use
+// (gwAim, 407)
 function s3GtPut(id, R) {
   const G = S3_GT_AT[id], own = CAREER.tools || ['hand'];
   if (!G) return R;

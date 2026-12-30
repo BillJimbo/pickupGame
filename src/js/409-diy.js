@@ -240,7 +240,7 @@ function s3PartsPage() {
     }
     body = `<p class="pc-tip">Parts that fit the ${r.name}. Parts you already own aren't listed.${tab === 'swap' ? ' The big jobs need a lift: Bill\'s bay has one.' : ''}</p>` + (out.join('') || '<p class="sub">Nothing more for this one.</p>');
   } else if (tab === 'tools') {
-    body = `<p class="pc-tip">Tools stay in your unit. Bill's bay has all of them.</p>` + S3_TOOLS.map(t => {
+    body = `<p class="pc-tip">Tools come the next morning and stand in every garage you have. Bill's bay has all of them.</p>` + S3_TOOLS.map(t => {
       const own = CAREER.tools.includes(t.id), pend = CAREER.inv.find(it => it.key === 'tool:' + t.id), short = t.price > CAREER.money;
       return `<div class="pp-row"><div><b>${t.name}</b><div class="sub">${t.what}</div></div><span class="cr-price">${fmt$(t.price)}</span>
         <button class="cr-btn" data-pc="pp-tool" data-id="${t.id}"${own || pend || short || t.big ? ' disabled' : ''}>${own ? 'Owned' : pend ? 'Arrives tomorrow' : t.big ? 'No room for it yet' : short ? 'Not enough cash' : 'Order'}</button></div>`;

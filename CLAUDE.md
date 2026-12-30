@@ -483,6 +483,8 @@ built at the end of `worldBuild`) hook into 360: `padElev` (in `worldElev`), `pa
 `worldPhysics`), `s3MiniMarks`/`s3Hud` (minimap and prompt; the M map is 361, through `addMapIcons`); and `padAt` in 090 (no grass drag on a pad).
 Driving: `s3Drive(car, place)` (a career drive on the world map, starting at the place); T (action `enter`) in a
 place's yellow box goes in; "Back to your unit" on the pause screen goes home (292); a dead engine is towed home (080); no overlay at the start (260).
+The tools you own stand in your garages: 409-garage-tools.js (models `S3_GT`, places `S3_GT_AT`), put into the room's mesh
+by `s3GtPut` in its build, so a new garage needs a row there.
 New room shader patterns in 407: 15/16 corrugated steel along x/y, 17 polished tile, 18 lit screen.
 Bill's Garage: `S3_BILLS_SPEC` (the room), `s3ShopOpen`/`s3ShopClose` (the career's `renderCareer('bill')` page over
 the room with `body.s3shop`; the CSS lets `#career` past `body.gw`'s hide rule only then). Testing trap: send test key
