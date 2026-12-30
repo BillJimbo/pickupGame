@@ -88,7 +88,7 @@ function s3Job(car, act, cat, raw) {
 // A part's price on CrankCase: what Bill charged, less his labor. Kits are sized to the car's wear when ordered.
 function s3ItemPrice(car, key) {
   const r = rosterOf(car), tm = tierMul(r.tier), p = car.parts || {};
-  if (key.startsWith('svc:')) { const kind = key.slice(4), J = S3_SVC[kind]; return Math.max(Math.round(J.min * tm), Math.round(repairCost(car, kind) * J.k)); }
+  if (key.startsWith('svc:')) { const kind = key.slice(4), J = S3_SVC[kind]; return Math.max(Math.round(J.min * tm), Math.round(repairCost(car, kind) * J.k * (kind === 'engine' && car.nr && car.nr.k === kind ? 2.2 : 1))); }   // (a blown engine needs more than rings and gaskets: 409-nonrunners.js)
   if (key.startsWith('panel:')) return s3PanelPrice(car, key.slice(6));
   if (key === 'paint') return Math.max(Math.round(60 * tm), Math.round(repairCost(car, 'paint') * 0.4));
   const [, cat, raw] = key.split(':'), val = s3Val(cat, raw);

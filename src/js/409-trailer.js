@@ -45,19 +45,19 @@ function hlApply() {
   S.trk = {kg, L: HL_L, pinU: hlBall(CFG.body), nose: 0.12, brake: 1 - 0.27 * Math.min(1.4, r), air: car ? 1.4 : 1.18, r, lim: 78 * Math.PI / 180,
     vSway: car ? clamp(40 - 12 * kg / Math.max(kg, hlCap(CFG.body)) - 2 * r, 23, 38) : 40};
 }
-function hlSet(h) { S.trlH = h; const H = trailerHitch(), L = trlOf().L; S.trl = {x: H.x - Math.cos(h) * L, y: H.y - Math.sin(h) * L}; S.swA = 0; }
+function hlSet(h) { S.trlH = h; const H = trailerHitch(), L = trlOf().L; S.trl = {x: H.x - Math.cos(h) * L, y: H.y - Math.sin(h) * L}; S.trSw = 0; }
 // Each step with it on (from trailerStep): a swinging trailer shoves the truck's tail about. Under braking it pushes along
 // its own line, in a bend it hangs to the outside, and past vSway any twitch grows into a sway until you slow down
 function hlPull(dt, th) {
   const K = S.trk, v = S.v, rel = wrapA(th - S.h);
-  if (Math.abs(v) < 1) { S.swA = 0; return; }
+  if (Math.abs(v) < 1) { S.trSw = 0; return; }
   const push = K.kg * 0.3 * Math.max(0, -(S.ax || 0)) * Math.sign(v), side = push * Math.sin(rel);
   S.vy += (side / CFG.mass - 0.16 * K.r * v * S.r) * dt; S.r += K.pinU * side / CFG.Iz * dt;
   const over = Math.abs(v) - K.vSway;
-  S.swA = clamp((S.swA || 0) + ((over > 0 ? 0.04 + over * 0.05 : -0.9) * (S.swA || 0) + (over > 0 ? 0.004 + Math.abs(S.r) * 0.05 : 0)) * dt, 0, 0.45);
-  S.swP = (S.swP || 0) + dt * 4.2;
-  if (S.swA > 0.002) S.r += Math.cos(S.swP) * S.swA * 2.4 * Math.min(1.3, K.r) * dt;
-  if (S.swA > 0.07 && !(S.t - S.swT < 6)) { S.swT = S.t; log('The trailer is swaying! Ease off and let it settle.', 'warn'); }
+  S.trSw = clamp((S.trSw || 0) + ((over > 0 ? 0.04 + over * 0.05 : -0.9) * (S.trSw || 0) + (over > 0 ? 0.004 + Math.abs(S.r) * 0.05 : 0)) * dt, 0, 0.45);
+  S.trSwP = (S.trSwP || 0) + dt * 4.2;
+  if (S.trSw > 0.002) S.r += Math.cos(S.trSwP) * S.trSw * 2.4 * Math.min(1.3, K.r) * dt;
+  if (S.trSw > 0.07 && !(S.t - S.trSwT < 6)) { S.trSwT = S.t; log('The trailer is swaying! Ease off and let it settle.', 'warn'); }
 }
 // (traffic behind you stops behind the trailer, not in it: 365)
 const hlTail = c => S.trk && !WK.on && Math.cos(S.h - c.h) > 0.4 ? 8 : 0;
@@ -65,7 +65,7 @@ const hlTail = c => S.trk && !WK.on && Math.cos(S.h - c.h) > 0.4 ? 8 : 0;
 // ---- Where it is: {x, y, h} of the coupler (null: not out in the world)
 function hlPose() {
   const T = hlT(); if (!T || !WORLD) return null;
-  if (hlOn() && S.trk) { const H = trailerHitch(); return {x: H.x, y: H.y, h: S.trlH + (S.swA || 0) * Math.sin(S.swP || 0), on: true}; }
+  if (hlOn() && S.trk) { const H = trailerHitch(); return {x: H.x, y: H.y, h: S.trlH + (S.trSw || 0) * Math.sin(S.trSwP || 0), on: true}; }
   if (T.on) return hlParked(s3CarAt(hlCar(T.on)));
   return T.at ? hlParked(T.at) : {x: T.x, y: T.y, h: T.h};
 }
@@ -104,7 +104,7 @@ function hlUnhitch() {
 }
 
 // ---- Renting and buying one: a lot at each of two places, a spare trailer standing there and a box for the money
-const HL_LOTS = [{id: 'mtow', name: 'Lomax Towing', u: 10.4, back: 12.6}, {id: 'storage', name: 'Cedar Self Storage', u: 30, back: 19.6}];   // (back: from the pad's back edge to the coupler)
+const HL_LOTS = [{id: 'mtow', name: 'Lomax Towing', u: 10.4, back: 12.6}, {id: 'storage', name: 'Cedar Self Storage', u: 30, back: 25}];   // (back: from the pad's back edge to the coupler)
 function hlLots() {
   if (!WORLD || !WORLD.pads) return [];
   return WORLD.hlLots || (WORLD.hlLots = HL_LOTS.map(q => { const P = WORLD.pads.find(p => p.id === q.id); if (!P) return null; const [x, y] = s3World(P, q.u, P.v1 - q.back); return Object.assign({}, q, {P, x, y, h: Math.atan2(-P.hx, P.hy)}); }).filter(Boolean));
@@ -207,7 +207,7 @@ function hlDrive() {
     if (d < 1.4 && a < 1.1) return {say: 'hitch the trailer', run: () => copsSayNo() || hlHitch(p)};
   }
   const o = hlReach(); if (o) return {say: `winch the ${rosterOf(o.car).name} onto the trailer`, run: () => hlWinch(o)};
-  const q = hlLotAt(S.x, S.y, 8.5); return q ? {say: 'car trailers, to rent or buy', run: () => hlDesk(q)} : null;
+  const q = !s3ZoneHere() && hlLotAt(S.x, S.y, 10); return q ? {say: 'car trailers, to rent or buy', run: () => hlDesk(q)} : null;
 }
 function hlFoot() {
   if (!SM3.on || !WK.on || HL.win) return null;
@@ -224,13 +224,22 @@ function hlFoot() {
 const hlUse = () => { const A = WK.on ? hlFoot() : hlDrive(); if (!A) return false; A.run(); return true; };
 function hlPrompt() {
   if (HL.win) return `Winching it on: ${Math.round(HL.win.t / HL_WINCH * 100)}%`;
-  const A = WK.on ? hlFoot() : hlDrive(); if (A) return WK.on ? padRoom('E: ' + A.say) : kt('{k:enter}: ' + A.say);
-  if (WK.on || !hlCap(CFG.body)) return null;
-  const T = hlT(), p = T && T.on !== CAREER_CAR.uid && MAP_KIND === 'world' ? hlPose() : null; if (!p || Math.abs(S.v) > 4) return null;
+  const A = WK.on ? hlFoot() : hlDrive(), G = hlAim();
+  if (A && !(G && A.say.startsWith('car trailers'))) return WK.on ? padRoom('E: ' + A.say) : kt('{k:enter}: ' + A.say);
+  return G ? `Back up to the trailer: ${G.d.toFixed(1)} m${Math.abs(G.off) > 0.5 ? `, ${Math.abs(G.off).toFixed(1)} m too far ${G.off > 0 ? 'right' : 'left'}` : ''}` : null;
+}
+// Backing up to your trailer: how far the ball is from the coupler, and how far to the side
+function hlAim() {
+  if (!SM3.on || WK.on || !hlCap(CFG.body) || EVT !== null || MAP_KIND !== 'world' || Math.abs(S.v) > 4) return null;
+  const T = hlT(), p = T && T.on !== CAREER_CAR.uid ? hlPose() : null; if (!p) return null;
   const bx = S.x + Math.cos(S.h) * hlBall(CFG.body), by = S.y + Math.sin(S.h) * hlBall(CFG.body), d = Math.hypot(bx - p.x, by - p.y);
   if (d > 9 || Math.abs(wrapA(S.h - p.h)) > 1.1) return null;
-  const off = -Math.sin(p.h) * (bx - p.x) + Math.cos(p.h) * (by - p.y);   // (which side of the coupler the ball is)
-  return `Back up to the trailer: ${d.toFixed(1)} m${Math.abs(off) > 0.5 ? `, ${Math.abs(off).toFixed(1)} m too far ${off > 0 ? 'right' : 'left'}` : ''}`;
+  return {d, off: -Math.sin(p.h) * (bx - p.x) + Math.cos(p.h) * (by - p.y)};
+}
+// The chase camera draws back and up with it on, or while backing up to it, so the trailer is in the picture (0 to 1: 100)
+function hlCam(dt) {
+  const aim = S.trk || (CAREER_CAR && CAREER && CAREER.hauler && hlAim()) ? 1 : 0;
+  return HL.cam = dt > 0 ? (HL.cam || 0) + (aim - (HL.cam || 0)) * (1 - Math.exp(-dt / 0.5)) : aim;
 }
 
 // ---- Garages and Bill's
@@ -239,7 +248,7 @@ function hlUnload(id) {
   const T = hlOn(), c = T && hlLoad(); if (!c) return '';
   if (s3GarFree(id, s3IsBike(c)) <= 0) return `No space in here for the ${rosterOf(c).name}: it stays on the trailer.`;
   T.load = null; T.flip = false; c.at = id; if (!CAREER.current && !c.nr) CAREER.current = c.uid;
-  hlApply(); careerSave(); return `You roll the ${rosterOf(c).name} off the trailer and into a space.`;
+  hlApply(); careerSave(); return `The ${rosterOf(c).name} is off the trailer.`;
 }
 // In a garage: a dead car onto the trailer waiting outside (to take it to Bill). E on the car
 function hlGarLoad(car) {

@@ -52,7 +52,7 @@ function dcListings(day) {
 // ---- Bought, and still at the seller's
 const dcWaiting = () => CAREER && CAREER.cars ? CAREER.cars.filter(c => c.at === 'tow' && c.spot) : [];
 // Roughly where everything is (world meters), for Ray's price: the computer can ask before the world has been built
-const DC_XY = {/*XY*/};
+const DC_XY = {'mfarm': [2550, 5700], 'mbody': [3250, 4150], 'mstand': [5500, 3900], 'mcabin': [3850, 7100], 'mtow': [9200, 4850], 'mall1': [7850, 5150], 'mall2': [7950, 5250], 'mg:143 Maple St': [5000, 4900], 'mg:513 Maple St': [5350, 4900], 'mg:581 Oak St': [5400, 5000], 'mg:117 Elm St': [5000, 5100], 'mg:144 Birch St': [5000, 5200], 'mg:133 Pine St': [5000, 5400], 'mg:541 Pine St': [5350, 5400], 'mg:163 4th Ave': [5250, 4950], 'wb:119 Willow Bend Dr': [3050, 4750], 'wb:766 Willow Bend Dr': [3600, 4850], 'wb:269 Heron Way': [3150, 4900], 'wb:615 Heron Way': [3450, 4900], 'wb:907 Aspen Ct': [3400, 4850], 'wb:219 Cedar Knoll Ct': [2900, 5000], 'storage': [4350, 4800], 'unit4': [4350, 4800], 'bay': [6100, 5150], 'house': [3150, 5150], 'ware': [11150, 4800]};
 function dcRayFee(spot) {
   const a = DC_XY[spot], b = DC_XY[s3HomeId()], d = a && b ? Math.hypot(a[0] - b[0], a[1] - b[1]) : 4000;
   return Math.round((350 + 250 * clamp(d / 8000, 0, 1)) / 10) * 10;
