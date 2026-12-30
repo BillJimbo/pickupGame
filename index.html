@@ -1219,7 +1219,7 @@ const TOUCH = {st: 0, thr: 0, brk: 0, clu: 0};
 const PAD = {live: false, kind: 'xbox', key: '', id: '', gp: null, seen: {}, held: new Map(), walk: [0, 0], mode: '', root: null, rootId: '', cur: null, sign: '', signs: {}, rect: null, dir: '', reps: 0, repT: 0,
   look: 0, t: 0, bump: 0, grinds: 0, buzzT: 0, gate: 0, gateG: null, cap: null, wiz: null, woke: false, ana: false, sending: false, clicking: false, blocked: false};
 const PAD_DEFAULTS = {padShift: 'bumpers', padSteer: 'eased', padSens: 100, padDead: 12, padLook: 100, padInvert: 'off', padRumble: 'on'};
-const SETTINGS = Object.assign({}, PAD_DEFAULTS, {units: 'mph', cockpit: '3d', quality: 'full', sway: true, terrain: 'normal', renderer: 'gl', volume: 80, music: true, view: 'cockpit', tips: true, pixel: 'off', models: 'retro', engineSound: 'modeled', line: 'on', radioVol: 50, radioSt: -1, radioDj: 'on', gears: 'manual', touch: 'auto', touchSteer: 'slide', police: 'on', wayLine: 'on', skids: 'on', onlineSig: 'on', mech: 'on'}, TOUCH_DEV ? {gfx: 'low', view: 'chase', gears: 'clutch'} : {},
+const SETTINGS = Object.assign({}, PAD_DEFAULTS, {units: 'mph', cockpit: '3d', quality: 'full', sway: true, terrain: 'normal', renderer: 'gl', volume: 80, music: true, view: 'cockpit', tips: true, pixel: 'off', models: 'retro', engineSound: 'modeled', line: 'on', radioVol: 50, radioSt: -1, radioDj: 'on', gears: 'manual', touch: 'auto', touchSteer: 'slide', police: 'on', wayLine: 'on', skids: 'on', onlineSig: 'on'}, TOUCH_DEV ? {gfx: 'low', view: 'chase', gears: 'clutch'} : {},
   (() => { try { return JSON.parse(localStorage.getItem('pt-settings')) || {}; } catch (e) { return {}; } })());
 // Are the on-screen controls (295) in use? (Up here: the very first resize asks)
 const touchOn = () => SETTINGS.touch === 'on' || (SETTINGS.touch !== 'off' && TOUCH_DEV);
@@ -40262,8 +40262,6 @@ const SET_TABS = [
     ['Open world', [
       {key: 'police', name: 'Police', note: 'Patrol cars that chase you for speeding or hitting cars. Off takes them off the roads.', opts: ON_OFF},
       {key: 'wayLine', name: 'Route line', note: 'A purple line on the road that leads to your waypoint. Set a waypoint on the map ({k:map}).', opts: ON_OFF}]],
-    ['Story', [
-      {key: 'mech', name: 'Mechanic games', note: 'Press E at a car to do some repair jobs by hand. Off, or holding E, just gets them done.', opts: ON_OFF}]],
     ['On screen', [
       {key: 'units', name: 'Speed units', note: 'Miles or kilometers, everywhere in the game.', opts: [['mph', 'mph'], ['kph', 'km/h']]},
       {key: 'line', name: 'Racing line', note: 'Painted on the road ahead: green flat out, yellow lift, red brake. {k:line} switches it during a drive.', opts: ON_OFF},
@@ -55531,7 +55529,7 @@ const S3_UNIT_SPEC = {
     return [[carTitle(car), cur ? '#e0b72a' : '#e8e6e0', 18],
       [`Engine ${Math.round(car.engine)}%  ·  Body ${Math.round(car.body)}%  ·  Rust ${Math.round(car.rust || 0)}%  ·  ${Math.round(car.miles).toLocaleString('en-US')} mi  ·  worth about ${fmt$(carValue(car))}`, '#b8b4aa', 14],
       ...(car.nr ? [[car.nr.known ? `Doesn't run: ${DC_FAULTS[car.nr.k].name.toLowerCase()}` : "Doesn't run", '#e2774f', 15]] : []),
-      GW.work && GW.work.car === car ? [mgLine(GW.work), '#e0b72a', 14] : car.nr ? [hlBy() ? 'E: put it on the trailer   R: work on it' : `R: ${car.nr.known ? 'work on it' : 'find out what is wrong'}`, '#9fd08a', 14] : ['E: drive it out   R: work on it' + (cur ? '' : '   C: make it the current car'), '#9fd08a', 14],
+      GW.work && GW.work.car === car ? ['Hold E: ' + GW.work.name, '#e0b72a', 14] : car.nr ? [hlBy() ? 'E: put it on the trailer   R: work on it' : `R: ${car.nr.known ? 'work on it' : 'find out what is wrong'}`, '#9fd08a', 14] : ['E: drive it out   R: work on it' + (cur ? '' : '   C: make it the current car'), '#9fd08a', 14],
       car.keep && !CAREER.cupWon ? ["Bill's Corvette. Not for sale: the garage is riding on it", '#b8b4aa', 13] : SM3.confirm === car.uid ? [`Press X again to sell it to a dealer for ${fmt$(s3SellPrice(car))}`, '#e2774f', 14] : [`X: sell it (about ${fmt$(s3SellPrice(car))})`, '#b8b4aa', 13]];
   },
   use(T, key) {
@@ -55544,7 +55542,7 @@ const S3_UNIT_SPEC = {
     if (!car) return;
     if (key === 'C' && !car.nr && car.uid !== CAREER.current) { CAREER.current = car.uid; careerSave(); GW.msg = carTitle(car) + ' is your current car now'; GW.msgT = 3; }
     if (key === 'R') return s3ShopOpen(car);
-    if (GW.work && GW.work.car === car) { if (key === 'E') GW.work.tap = 1; return; }   // (E is held to do the job, or tapped to do it by hand)
+    if (GW.work && GW.work.car === car) return;   // (E is held to do the job)
     if (key === 'E') { if (car.nr) hlGarLoad(car); else s3GarOut(car); }
     if (key === 'X') {   // selling, to a dealer who sends a truck: press twice
       if (car.keep && !CAREER.cupWon) { GW.msg = "You can't sell Bill's Corvette. The whole garage is riding on it."; GW.msgT = 4; return; }
@@ -55946,7 +55944,7 @@ const S3_BILLS_SPEC = {
     if (car.job) return bwLines(car);
     return [[carTitle(car), '#e0b72a', 18],
       [`Engine ${Math.round(car.engine)}%  ·  Oil ${Math.round(car.oil)}%  ·  Body ${Math.round(car.body)}%  ·  Rust ${Math.round(car.rust || 0)}%  ·  Tires ${Math.round(treadOf(car))}%  ·  Fuel ${Math.round(tankLeft(car) / tankFor(rosterOf(car).body) * 100)}%`, '#b8b4aa', 14],
-      GW.work && GW.work.car === car ? [mgLine(GW.work), '#e0b72a', 14] : [`E: work on it in Bill's bay (${s3BayFee() ? fmt$(s3BayFee()) + ' a job' : 'free'}), or have Bill do it`, '#9fd08a', 14]];
+      GW.work && GW.work.car === car ? ['Hold E: ' + GW.work.name, '#e0b72a', 14] : [`E: work on it in Bill's bay (${s3BayFee() ? fmt$(s3BayFee()) + ' a job' : 'free'}), or have Bill do it`, '#9fd08a', 14]];
   },
   use(T, key) {
     if (!T || key !== 'E') return;
@@ -55956,7 +55954,7 @@ const S3_BILLS_SPEC = {
       if (T.spot.kind === 'bill') { SM3.billI = ((SM3.billI ?? Math.floor(Math.random() * 7)) + 1) % S3_BILL_SAYS.length; SM3.billSay = S3_BILL_SAYS[SM3.billI]; return s3LessonsOpen(); }
       return;
     }
-    if (T.car && GW.work && GW.work.car === T.car.car) { if (key === 'E') GW.work.tap = 1; return; }   // (E is held to do the job, or tapped to do it by hand)
+    if (T.car && GW.work && GW.work.car === T.car.car) return;   // (E is held to do the job)
     if (T.car && T.car.car.job) return bwPickup(T.car.car);
     if (T.car) s3ShopOpen(T.car.car);
   },
@@ -56318,8 +56316,8 @@ document.addEventListener('click', e => {
    and tools come from CrankCase Parts (an app on the unit's computer, delivered the next morning), and the work needs the
    right tools in the place you do it. The storage unit has whatever tools you have bought, except a lift (the roof is too
    low); Bill's bay has all of his for a fee a job. The bench is the career's Bill's Shop page (crBill) with every button
-   checked here (s3Gate): skill, tools, part. Pick a job, close the bench, then hold E on the car until it is done,
-   or tap E to do it by hand (409-mechanic.js).
+   checked here (s3Gate): skill, tools, part. Pick a job, close the bench, and do it by hand in a close-up of the work
+   (409-mechanic.js); a job with no such game yet is done by holding E on the car.
    Saved in the story save: CAREER.skills, CAREER.tools, CAREER.inv (parts and kits, on order until their day). */
 
 const S3_BAY_FEE = 20;   // Bill's bay, his tools and his coffee, a job
@@ -56446,7 +56444,7 @@ function s3BenchLine(car) {
   const at = s3Place(), n = (CAREER.inv || []).filter(it => it.arrive <= CAREER.day && !it.key.startsWith('tool:')).length;
   return (at === 'bills' ? `Bill's bay: all his tools, ${s3BayFee() ? fmt$(s3BayFee()) + ' a job' : 'free for family'}. ` : s3GarBenchLine())
     + `Skills: ${CAREER.skills.length ? CAREER.skills.map(id => s3Skill(id).name).join(', ') : 'none yet (Bill teaches you)'}. `
-    + `${n} part${n === 1 ? '' : 's'} waiting. Pick a job, then do it at the car.`;
+    + `${n} part${n === 1 ? '' : 's'} waiting. Pick a job to start on it.`;
 }
 
 // Picking a job on the bench: the click is taken before the career's own handler (unless it is a lesson, which Bill
@@ -56466,7 +56464,8 @@ $('career').addEventListener('click', e => {
   if (act === 'paint' && (car.paint || null) === (ds.col || null)) return;
   GW.work = {car, act, ds, name: g.J.name + (act === 'paint' ? ' ' + ((PAINTS.find(p => (p[1] || null) === (ds.col || null)) || ['its color'])[0]) : ''), secs: g.J.secs, t: 0, spec: GW.spec, tick: 0};
   s3ShopClose();
-  GW.msg = `${mgFor(GW.work) ? (touchOn() && !PAD.live ? 'Tap or hold the button by' : 'Press or hold E on') : touchOn() && !PAD.live ? 'Hold the button by' : 'Hold E on'} the ${carTitle(car)}: ${GW.work.name}`; GW.msgT = 4;
+  if (mgOpen(GW.work)) return;   // (straight to the work, by hand: 409-mechanic.js)
+  GW.msg = `${touchOn() && !PAD.live ? 'Hold the button by' : 'Hold E on'} the ${carTitle(car)}: ${GW.work.name}`; GW.msgT = 4;
 }, true);
 
 // The work: hold E looking at the car. A ratchet clicking, a bar filling; done, the part goes on.
@@ -56475,16 +56474,12 @@ function s3WorkHud(dt, T) {
   if (!W) return;
   if (W.spec !== GW.spec || !CAREER.cars.includes(W.car)) { GW.work = null; return; }
   const on = GW.keys.KeyE && T && T.car && T.car.car === W.car;
-  // A tap opens the job's mini game (409-mechanic.js); held, it gets done as always
-  if (on) W.press = (W.press || 0) + dt;
-  else if (W.tap) { const quick = (W.press || 0) < 0.28; W.tap = W.press = 0; if (quick && mgOpen(W)) return; }
-  else W.press = 0;
   if (on) {
     W.t += dt; W.tick -= dt;
     if (W.tick <= 0 && AU) { W.tick = 0.16 + Math.random() * 0.14; for (let i = 0; i < 3; i++) burst(0.012, 2400 + Math.random() * 1800, 5, 0.22, 'highpass', i * 0.035); }
   }
-  const k = clamp(W.t / W.secs, 0, 1), w = 320, x = VW / 2 - w / 2, y = VH - 130, byHand = !on && mgFor(W);
-  const say = (on ? 'Working: ' : padRoom(byHand ? 'Press E to do it by hand, hold E to just do it: ' : 'Look at the car and hold E: ')) + W.name;
+  const k = clamp(W.t / W.secs, 0, 1), w = 320, x = VW / 2 - w / 2, y = VH - 130;
+  const say = (on ? 'Working: ' : padRoom('Look at the car and hold E: ')) + W.name;
   ctx.font = '600 16px "Barlow Condensed", system-ui, sans-serif'; const bw = Math.max(w, ctx.measureText(say).width) + 24;
   ctx.fillStyle = 'rgba(12,14,16,0.72)'; ctx.fillRect(VW / 2 - bw / 2, y - 30, bw, 56);
   ctx.textAlign = 'center'; ctx.fillStyle = on ? '#e0b72a' : '#e8e6e0'; ctx.fillText(say, VW / 2, y - 24);
@@ -57332,14 +57327,14 @@ function inspectDents(car, rnd) {
   car.dents = L; car.dentLoss = Math.round(Math.min(24, (100 - car.body) * 0.42));
 }
 /* ---------- Story mode: doing a job by hand (the mechanic mini games) ---------- */
-// With a job picked at the bench, a tap of E at the car opens a close-up of the work; holding E still does the whole job the old
-// way, with the old result (s3WorkHud in 409-diy.js tells the two apart). Settings, Driving, Story turns the games off.
+// Picking a job at the bench opens a close-up of the work, and you do it by hand, every time (the user's choice: no holding E
+// past it, and no setting for it). Jobs without a game yet are still done by holding E on the car (s3WorkHud, 409-diy.js).
 // This file has what every game shares (opening and closing, one way to aim and one button, the grade and what it changes)
 // and the first game: torquing bolts. Everything is drawn on the 2D canvas over the garage.
 //
 //   MG              the game being played: {on, W (GW.work), kind, stages, si, x, y (the aim, screen px), press, ...}
-//   mgFor(W)        which game a job has: {kind, stages}, or null (then it is hold E only)
-//   mgOpen(W)       starts it; mgClose() puts the garage back, the job still waiting; mgFrame(dt) from gwFrame (407)
+//   mgFor(W)        which game a job has: {kind, stages}, or null (then it is done by holding E)
+//   mgOpen(W)       starts it; mgClose() puts the garage back; mgFrame(dt) from gwFrame (407)
 //   Aim: the mouse, the arrow keys or WASD, a finger on the picture, the left stick. Work: click, Space, the button, a trigger or A.
 //   W.grade         'clean', 'ok' or 'rough', and W.waste, dollars of spoiled hardware: used by mgResult (from s3FinishJob)
 // Saved: CAREER.mech = {bolts: how many times done clean} (from the first on, the short version), car.care = clean jobs on a car
@@ -57351,7 +57346,7 @@ const mgOn = () => MG.on && GW.on && GW.work === MG.W;
 // at: bolts as [x, y] in the drawing's units (1 = MG.R pixels). ring: go across, never to a neighbor. rows: from the middle out
 const mgRing = (n, r, a0 = -Math.PI / 2) => Array.from({length: n}, (_, i) => [Math.cos(a0 + i * 2 * Math.PI / n) * r, Math.sin(a0 + i * 2 * Math.PI / n) * r]);
 function mgFor(W) {
-  if (!W || SETTINGS.mech === 'off') return null;
+  if (!W) return null;
   const r = rosterOf(W.car), C = CARS[r.body], sh = C.shape || C.sideShape || {}, cat = W.act === 'part' ? W.ds.key.split(':')[0] : W.ds.kind;
   if (C.horse) return null;   // (nobody torques a horse)
   const bike = !!(sh.bike || sh.trike || sh.anim), short = !!(CAREER.mech && CAREER.mech.bolts);
@@ -57377,9 +57372,6 @@ function mgFor(W) {
   if (stages && cat === 'fi' && !/turbo|twin/.test(W.ds.key)) stages[0].title = 'Supercharger flange';
   return stages ? {kind: 'bolts', stages} : null;
 }
-// What the readouts say while a job waits (the car's line in 408, and s3WorkHud)
-const mgLine = W => !mgFor(W) ? 'Hold E: ' + W.name : touchOn() && !PAD.live ? 'E: tap: by hand, hold: just do it' : `Press E: do it by hand, hold E: just get it done`;
-
 // ---- Opening, closing, and what the work was worth
 function mgOpen(W) {
   const G = mgFor(W); if (!G) return false;
@@ -57423,7 +57415,7 @@ function mgResult(W, car) {
 // (from the garage's own key handler, 407, before it does anything with the key)
 function mgKey(e) {
   if (!mgOn()) return false;
-  if (e.code === 'Escape' || e.code === 'Backquote' || e.code === 'Backspace') { e.preventDefault(); mgClose(); GW.msg = 'You put the tools down. The job is still waiting.'; GW.msgT = 3; return true; }
+  if (e.code === 'Escape' || e.code === 'Backquote' || e.code === 'Backspace') { e.preventDefault(); mgClose(); GW.work = null; GW.msg = 'You put the tools down. Pick the job at the bench again to start over.'; GW.msgT = 3; return true; }
   if (/^Arrow|^Space$|^Enter$/.test(e.code)) e.preventDefault();
   if (e.code === 'KeyR' && !e.repeat && MG.end) mgRedo();
   GW.keys[e.code] = true;

@@ -1,12 +1,12 @@
 /* ---------- Story mode: doing a job by hand (the mechanic mini games) ---------- */
-// With a job picked at the bench, a tap of E at the car opens a close-up of the work; holding E still does the whole job the old
-// way, with the old result (s3WorkHud in 409-diy.js tells the two apart). Settings, Driving, Story turns the games off.
+// Picking a job at the bench opens a close-up of the work, and you do it by hand, every time (the user's choice: no holding E
+// past it, and no setting for it). Jobs without a game yet are still done by holding E on the car (s3WorkHud, 409-diy.js).
 // This file has what every game shares (opening and closing, one way to aim and one button, the grade and what it changes)
 // and the first game: torquing bolts. Everything is drawn on the 2D canvas over the garage.
 //
 //   MG              the game being played: {on, W (GW.work), kind, stages, si, x, y (the aim, screen px), press, ...}
-//   mgFor(W)        which game a job has: {kind, stages}, or null (then it is hold E only)
-//   mgOpen(W)       starts it; mgClose() puts the garage back, the job still waiting; mgFrame(dt) from gwFrame (407)
+//   mgFor(W)        which game a job has: {kind, stages}, or null (then it is done by holding E)
+//   mgOpen(W)       starts it; mgClose() puts the garage back; mgFrame(dt) from gwFrame (407)
 //   Aim: the mouse, the arrow keys or WASD, a finger on the picture, the left stick. Work: click, Space, the button, a trigger or A.
 //   W.grade         'clean', 'ok' or 'rough', and W.waste, dollars of spoiled hardware: used by mgResult (from s3FinishJob)
 // Saved: CAREER.mech = {bolts: how many times done clean} (from the first on, the short version), car.care = clean jobs on a car
@@ -18,7 +18,7 @@ const mgOn = () => MG.on && GW.on && GW.work === MG.W;
 // at: bolts as [x, y] in the drawing's units (1 = MG.R pixels). ring: go across, never to a neighbor. rows: from the middle out
 const mgRing = (n, r, a0 = -Math.PI / 2) => Array.from({length: n}, (_, i) => [Math.cos(a0 + i * 2 * Math.PI / n) * r, Math.sin(a0 + i * 2 * Math.PI / n) * r]);
 function mgFor(W) {
-  if (!W || SETTINGS.mech === 'off') return null;
+  if (!W) return null;
   const r = rosterOf(W.car), C = CARS[r.body], sh = C.shape || C.sideShape || {}, cat = W.act === 'part' ? W.ds.key.split(':')[0] : W.ds.kind;
   if (C.horse) return null;   // (nobody torques a horse)
   const bike = !!(sh.bike || sh.trike || sh.anim), short = !!(CAREER.mech && CAREER.mech.bolts);
@@ -44,9 +44,6 @@ function mgFor(W) {
   if (stages && cat === 'fi' && !/turbo|twin/.test(W.ds.key)) stages[0].title = 'Supercharger flange';
   return stages ? {kind: 'bolts', stages} : null;
 }
-// What the readouts say while a job waits (the car's line in 408, and s3WorkHud)
-const mgLine = W => !mgFor(W) ? 'Hold E: ' + W.name : touchOn() && !PAD.live ? 'E: tap: by hand, hold: just do it' : `Press E: do it by hand, hold E: just get it done`;
-
 // ---- Opening, closing, and what the work was worth
 function mgOpen(W) {
   const G = mgFor(W); if (!G) return false;
@@ -90,7 +87,7 @@ function mgResult(W, car) {
 // (from the garage's own key handler, 407, before it does anything with the key)
 function mgKey(e) {
   if (!mgOn()) return false;
-  if (e.code === 'Escape' || e.code === 'Backquote' || e.code === 'Backspace') { e.preventDefault(); mgClose(); GW.msg = 'You put the tools down. The job is still waiting.'; GW.msgT = 3; return true; }
+  if (e.code === 'Escape' || e.code === 'Backquote' || e.code === 'Backspace') { e.preventDefault(); mgClose(); GW.work = null; GW.msg = 'You put the tools down. Pick the job at the bench again to start over.'; GW.msgT = 3; return true; }
   if (/^Arrow|^Space$|^Enter$/.test(e.code)) e.preventDefault();
   if (e.code === 'KeyR' && !e.repeat && MG.end) mgRedo();
   GW.keys[e.code] = true;

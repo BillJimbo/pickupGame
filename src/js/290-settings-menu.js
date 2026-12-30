@@ -27,8 +27,6 @@ const SET_TABS = [
     ['Open world', [
       {key: 'police', name: 'Police', note: 'Patrol cars that chase you for speeding or hitting cars. Off takes them off the roads.', opts: ON_OFF},
       {key: 'wayLine', name: 'Route line', note: 'A purple line on the road that leads to your waypoint. Set a waypoint on the map ({k:map}).', opts: ON_OFF}]],
-    ['Story', [
-      {key: 'mech', name: 'Mechanic games', note: 'Press E at a car to do some repair jobs by hand. Off, or holding E, just gets them done.', opts: ON_OFF}]],
     ['On screen', [
       {key: 'units', name: 'Speed units', note: 'Miles or kilometers, everywhere in the game.', opts: [['mph', 'mph'], ['kph', 'km/h']]},
       {key: 'line', name: 'Racing line', note: 'Painted on the road ahead: green flat out, yellow lift, red brake. {k:line} switches it during a drive.', opts: ON_OFF},
