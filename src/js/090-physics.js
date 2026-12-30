@@ -895,7 +895,8 @@ function physics(dt) {
     : 0.15 + 0.00035 * (CFG.dragMul || 1) * FX.drag * (S.trailerKg ? CFG.mass * (S.trk ? S.trk.air : 1.35) / (CFG.mass + S.trailerKg) : 1) * S.v * S.v + (onDirt() && !air ? Math.max(0.1, (CFG.dirtDrag ?? 1.2) + (isOffMap() ? offDrag() : 0)) : 0) + (S.water && !air ? S.water * (2.4 + 0.05 * S.v * S.v) : 0);   // (dragMul: slippery or brick-shaped; water drags hard, and harder the faster you push through it)
   // The brakes stop the car as hard as the tires let them (brakeBase: 88% of their grip), so grippier tires or stiffer
   // suspension stop it shorter and worse ones (dirt tread on pavement) longer
-  const brakeDec = S.brake * brakeBase() * (1 - 0.45 * S.fade) * Math.min(1, SG + 0.1) * FX.brake * (CFG.horse ? 0.45 : 1) * (CFG.brakeMul || 1) * (S.trk ? S.trk.brake : S.trailerKg ? 0.85 : 1)
+  // (studs grip ice and snow harder than they grip a road, so their brakes may work past the dry figure; every other tire stops at it)
+  const brakeDec = S.brake * brakeBase() * (1 - 0.45 * S.fade) * Math.max(CFG.studs ? SG : 0, Math.min(1, SG + 0.1)) * FX.brake * (CFG.horse ? 0.45 : 1) * (CFG.brakeMul || 1) * (S.trk ? S.trk.brake : S.trailerKg ? 0.85 : 1)
     * (1 + (DFf + DFr) / (CFG.mass * 9.81));   // (reining a horse back is gentler than brakes; a big truck's air brakes stop it slower, and slower still loaded; downforce presses the tires on harder)
   // The e-brake holds a parked car; on the move it locks the rear wheels instead (in the tire section below)
   const handLock = S.hand && Math.abs(S.v) > 1.5 && !air && !CFG.horse, handDec = S.hand && !handLock ? 4.5 : 0;

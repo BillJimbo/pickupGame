@@ -88,7 +88,7 @@ function s3PartName(body, cat, val, eng) {
   if (cat === 'engine') return ENGINES[val].name;
   if (cat === 'box') return boxName(body, val);
   if (cat === 'fi') { const o = fiListFor(body, eng).find(x => x[0] === val); return o ? o[1] + ' kit' : val; }
-  const T = partTiersFor(cat, body, eng); return T.tiers[val].name + ` (${T.name.toLowerCase()})`;
+  const T = partTiersFor(cat, body, eng); return T.tiers[val].name + (cat === 'winter' ? '' : ` (${T.name.toLowerCase()})`);
 }
 function s3Job(car, act, cat, raw) {
   const r = rosterOf(car), body = r.body, p = car.parts || {};
@@ -105,7 +105,7 @@ function s3Job(car, act, cat, raw) {
     J = CARS[body].horse ? {skill: 'basics', tools: [], secs: 3} : {skill: 'bolt', tools: [T === PART_TIERS.ecu || T === OVERCLOCK ? 'laptop' : 'hand'], secs: T === PART_TIERS.ecu || T === OVERCLOCK ? 4 : 7};
   }
   const free = !stock && partIsDiy(body, cat, val, p.engine);
-  const name = free ? s3PartName(body, cat, val, p.engine) : stock ? 'Refit the stock ' + (cat === 'fi' ? 'setup' : cat === 'engine' ? 'engine' : cat === 'box' ? 'transmission' : partTiersFor(cat, body, p.engine)?.name.toLowerCase() || cat)
+  const name = free ? s3PartName(body, cat, val, p.engine) : stock ? 'Refit the stock ' + (cat === 'fi' ? 'setup' : cat === 'engine' ? 'engine' : cat === 'box' ? 'transmission' : TIRE_CATS.includes(cat) ? 'tires' : partTiersFor(cat, body, p.engine)?.name.toLowerCase() || cat)
     : (owned ? 'Refit ' : 'Fit ') + s3PartName(body, cat, val, p.engine);
   return Object.assign({}, J, {name, item: stock || owned || free ? null : `part:${cat}:${val}`, stock, free});
 }

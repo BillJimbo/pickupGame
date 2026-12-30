@@ -394,7 +394,7 @@ function racingLimits() {
   const sg = surfGrip(), bank = MAP_KIND === 'oval' || MAP_KIND === 'ovalR' ? 1.45 : 1;
   let lat = 9.81 * Math.min(CFG.muF, CFG.muR) * sg * 0.68 * bank;   // (0.68 since the front-grip handicap went: cars now hold about 0.9 of their tires' grip)   // (a margin under the limit, for a person on a keyboard: skid pad bots held 0.71-0.97 of it)
   if (CFG.trikeTips) lat = Math.min(lat, (CFG.tipAccel || 8) * 0.8);   // three-wheelers and the bike lean over long before the tires go
-  const brake = brakeBase() * Math.min(1, sg + 0.1) * (CFG.horse ? 0.45 : 1) * (CFG.brakeMul || 1) * 0.8;
+  const brake = brakeBase() * Math.max(CFG.studs ? sg : 0, Math.min(1, sg + 0.1)) * (CFG.horse ? 0.45 : 1) * (CFG.brakeMul || 1) * 0.8;
   let vTop = 90;
   if (CFG.horse) vTop = CFG.horse.vTop;
   else if (CFG.ratios && CFG.fd && CFG.r) {
@@ -641,14 +641,14 @@ const PART_TIERS = {
     {name: 'Mud-terrain', stat: 'Dirt grip +35%, road -8%', note: 'Big open lugs that claw through anything. Vague and squirmy on pavement.', price: 750, offGrip: 0.84, offDrag: 0.5, road: 0.92},
     {name: 'Rally gravel', stat: 'Dirt grip +40%, road -4%', note: 'Narrow, tall and tough, made to drift on loose stuff. The best of both.', price: 1300, offGrip: 0.88, offDrag: 0.4, road: 0.96}]},
   // Winter tires (2026-12-30, the user: "we should also add studded winter tires"): soft rubber that stays soft in the cold, then
-  // with carbide studs, then the long spikes of ice racing. road is the grip kept on dry pavement; snow the grip on packed snow
-  // (in g, whatever the car: these replace its own rubber); ice the share kept on ice (OFF_FEEL's 0.42 for any other tire); wet the
-  // share in the rain. Studs hold where nothing else does and skate on bare pavement, more so the longer they are.
+  // with carbide studs, then the long spikes of ice racing. road is the grip kept on dry pavement; snow the grip on packed snow,
+  // as a share of the car's own dry grip (an all-terrain is about 0.49); top the cap on Frostbite Ridge's packed trail (0.7 for
+  // any other tire); ice the share kept on ice (OFF_FEEL's 0.42 for any other tire); wet the share in the rain. Studs hold where nothing else does and skate on bare pavement, more so the longer they are.
   winter: {name: 'Winter tires', icon: 'snowtire', tiers: [
     {name: 'All-season tread', stat: 'Factory', note: 'Fine until it snows. Then it is a sled.'},
-    {name: 'Winter tires', stat: 'Snow grip +40%, dry road -6%', note: 'Soft rubber full of little slits that bite into snow. No studs, so they stay quiet and civil on the road.', price: 380, road: 0.94, snow: 0.5, ice: 0.52, wet: 0.77, wear: 1.2, offGrip: 0.7, offDrag: 0.95},
-    {name: 'Studded winter tires', stat: 'Snow grip +50%, ice grip doubled, dry road -12%', note: 'A hundred carbide studs in each tire. They dig into ice where nothing else will, and slip on dry pavement: leave more room to stop.', price: 520, road: 0.88, snow: 0.54, ice: 0.82, wet: 0.7, wear: 1.35, offGrip: 0.74, offDrag: 0.85},
-    {name: 'Ice racing studs', stat: 'Snow grip +85%, ice like gravel, dry road -28%', note: 'Long steel spikes, made for racing on frozen lakes. Ice stops mattering. On bare pavement it is like driving on marbles, and it ruins them.', price: 950, road: 0.72, snow: 0.67, ice: 1.05, wet: 0.55, wear: 2.6, offGrip: 0.8, offDrag: 0.6}]},
+    {name: 'Winter tires', stat: 'Snow grip +40 to 75%, ice grip x2, dry road -6%', note: 'Soft rubber full of little slits that bite into snow. No studs, so they stay quiet and civil on the road. A sports car gives up more, about 15%.', price: 380, road: 0.94, snow: 0.6, top: 0.86, ice: 0.52, wet: 0.77, wear: 1.2, offGrip: 0.7, offDrag: 0.95},
+    {name: 'Studded winter tires', stat: 'Snow grip +50 to 90%, ice grip x3, dry road -12%', note: 'A hundred carbide studs in each tire. They dig into ice where nothing else will, and slip on dry pavement: leave more room to stop.', price: 520, road: 0.88, snow: 0.66, top: 0.98, ice: 0.82, wet: 0.7, wear: 1.35, offGrip: 0.74, offDrag: 0.85},
+    {name: 'Ice racing studs', stat: 'Snow grip +70 to 110%, ice grip x4, dry road -27%', note: 'Long steel spikes, made for racing on frozen lakes. Ice stops mattering. On bare pavement it is like driving on marbles, and it ruins them.', price: 950, road: 0.72, snow: 0.73, top: 1.25, ice: 1.05, wet: 0.55, wear: 2.6, offGrip: 0.8, offDrag: 0.6}]},
   // Suspension: stiff (how quickly the tires build up cornering force: sharper turn-in), grip (the tires kept flat on the
   // road), cg (how much weight shifts forward under braking, so the
   // rear stays planted; power still squats it onto the rear wheels as before), pitch (how far the body dives and squats, as you see it) and dirt (stiff springs skip over rough ground:
@@ -1035,8 +1035,8 @@ function applyMods(id, mm) {
   // (a car's own tires are what it came with: an economy car's all-seasons keep about 40% in snow, a sports car's summer
   // performance tires much less, so on packed snow every stock car ends up near 0.3 g)
   if (!dtt && !tt && !trike && !CFG.snowBase) { const mu0 = CARS[id].grip ? CARS[id].grip[1] : 0.95; CFG.snowGrip = clamp(0.38 - (mu0 - 0.9) * 0.6, 0.22, 0.42); }   // (packed snow: about 0.3 g for an all-season tire, 0.2 for a summer one)
-  CFG.studs = wnt; CFG.iceGrip = wn.ice || 0; CFG.snowTop = wnt ? 0.98 : 0.7;   // (the frozen trails: offGrip, 175; studs also for the sound, 073)
-  if (wnt) { CFG.tireWear = wn.wear; CFG.wetGrip = wn.wet; CFG.snowGrip = clamp(wn.snow * Math.min(1, muOwn / 0.9) / CFG.muR, 0.4, 0.96); }
+  CFG.studs = wnt; CFG.iceGrip = wn.ice || 0; CFG.snowTop = wn.top || 0.7;   // (the frozen trails: offGrip, 175; studs also for the sound, 073)
+  if (wnt) { CFG.tireWear = wn.wear; CFG.wetGrip = wn.wet; CFG.snowGrip = clamp(wn.snow * muOwn / CFG.muR, 0.4, 1.1); }
   // How much grip a tire loses once it slides well past its peak: harder, grippier rubber drops off more sharply; chunky
   // dirt tread is more forgiving
   CFG.slideDrop = dtt || wnt ? 0.06 : trike ? 0.06 : [0.08, 0.08, 0.09, 0.1][tt];

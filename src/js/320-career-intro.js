@@ -661,7 +661,7 @@ function crBill() {
     const have = o.n === 0 || owned.includes(o.key), blocked = clash && o.n > 0 && !o.fitted;
     const g = SM3.on && !o.fitted && !blocked ? s3Gate(car, 'part', CR_PART_CAT, o.key) : null;   // (the story: you fit it yourself)
     const action = o.fitted ? '<span class="bs-fitted">Fitted</span>'
-      : blocked ? `<span class="sub">Refit stock ${PART_TIERS[clashCat].name.toLowerCase()} first</span>`
+      : blocked ? `<span class="sub">Take the ${PART_TIERS[clashCat].name.toLowerCase()} off first</span>`
       : g && !(g.lesson && g.ok) ? s3GateHtml(g, `data-act="part" data-key="${CR_PART_CAT}:${o.key}"`)
       : have ? `<button class="cr-btn ghost" data-act="part" data-key="${CR_PART_CAT}:${o.key}">${o.n === 0 ? 'Refit stock' : 'Fit (owned)'}</button>`
       : `<button class="cr-btn" data-act="part" data-key="${CR_PART_CAT}:${o.key}"${CAREER.money >= o.price ? '' : ' disabled'}>${fmt$(o.price)}</button>`;
