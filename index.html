@@ -42888,11 +42888,13 @@ function crBill() {
       <div class="cr-row" style="margin-top:auto">${action}</div></div>`;
   }).join('');
   const gears = CR_PART_CAT === 'transmission' && tierOf(p.transmission) ? gearPanel(r.body, p, 'data-act="gearreset"') : '';
-  return `<p class="cr-bill">${SM3.on ? s3BenchLine(car) : line}</p>
+  const head = `<p class="cr-bill">${SM3.on ? s3BenchLine(car) : line}</p>
   <div class="cr-row" style="margin-bottom:6px">${SM3.on ? `<span class="sub" style="color:var(--ink)">${s3Place() === 'bills' ? 'On the lift' : 'Working on'}: <b>${carTitle(car)}</b></span><button class="cr-btn" id="s3ShopDone" type="button">Done (Esc)</button>` : `<label class="sub" style="color:var(--ink)">Car on the lift:
     <select id="crBillCar" style="margin-left:6px;font:inherit;background:var(--panel);color:inherit;border:1px solid var(--line);padding:4px">
       ${CAREER.cars.map(c => `<option value="${c.uid}"${c.uid === car.uid ? ' selected' : ''}>${carTitle(c)}</option>`).join('')}</select></label>`}
-    <span class="sub">${partsList(car).length ? 'Fitted: ' + partsList(car).join(', ') : 'Bone stock'}</span></div>
+    <span class="sub">${partsList(car).length ? 'Fitted: ' + partsList(car).join(', ') : 'Bone stock'}</span></div>`;
+  if (SM3.on && dcHides(car)) return head + bwBenchHtml(car) + dcBenchHtml(car);   // (it doesn't run and you don't know why: find that out first, 409-nonrunners.js)
+  return head + `
   ${statsStrip(car)}
   ${SM3.on ? bwBenchHtml(car) + dcBenchHtml(car) : ''}<h4 class="bs-h">${ic('wrench')}Workshop</h4>
   <div class="bs-svc">
@@ -55630,7 +55632,7 @@ const S3_UNIT_SPEC = {
     if (!T.car) return [];
     const car = T.car.car, cur = car.uid === CAREER.current;
     return [[carTitle(car), cur ? '#e0b72a' : '#e8e6e0', 18],
-      [`Engine ${Math.round(car.engine)}%  ·  Body ${Math.round(car.body)}%  ·  Rust ${Math.round(car.rust || 0)}%  ·  ${Math.round(car.miles).toLocaleString('en-US')} mi  ·  worth about ${fmt$(carValue(car))}`, '#b8b4aa', 14],
+      [`Engine ${dcHides(car) ? '?' : Math.round(car.engine) + '%'}  ·  Body ${Math.round(car.body)}%  ·  Rust ${Math.round(car.rust || 0)}%  ·  ${Math.round(car.miles).toLocaleString('en-US')} mi  ·  worth about ${fmt$(carValue(car))}`, '#b8b4aa', 14],
       ...(car.nr ? [[car.nr.known ? `Doesn't run: ${DC_FAULTS[car.nr.k].name.toLowerCase()}` : "Doesn't run", '#e2774f', 15]] : []),
       GW.work && GW.work.car === car ? ['Hold E: ' + GW.work.name, '#e0b72a', 14] : car.nr ? [hlBy() ? 'E: put it on the trailer   R: work on it' : `R: ${car.nr.known ? 'work on it' : 'find out what is wrong'}`, '#9fd08a', 14] : ['E: drive it out   R: work on it' + (cur ? '' : '   C: make it the current car'), '#9fd08a', 14],
       car.keep && !CAREER.cupWon ? ["Bill's Corvette. Not for sale: the garage is riding on it", '#b8b4aa', 13] : SM3.confirm === car.uid ? [`Press X again to sell it to a dealer for ${fmt$(s3SellPrice(car))}`, '#e2774f', 14] : [`X: sell it (about ${fmt$(s3SellPrice(car))})`, '#b8b4aa', 13]];
@@ -56046,7 +56048,7 @@ const S3_BILLS_SPEC = {
     const car = T.car.car;
     if (car.job) return bwLines(car);
     return [[carTitle(car), '#e0b72a', 18],
-      [`Engine ${Math.round(car.engine)}%  ·  Oil ${Math.round(car.oil)}%  ·  Body ${Math.round(car.body)}%  ·  Rust ${Math.round(car.rust || 0)}%  ·  Tires ${Math.round(treadOf(car))}%  ·  Fuel ${Math.round(tankLeft(car) / tankFor(rosterOf(car).body) * 100)}%`, '#b8b4aa', 14],
+      [`Engine ${dcHides(car) ? '?' : Math.round(car.engine) + '%'}  ·  Oil ${Math.round(car.oil)}%  ·  Body ${Math.round(car.body)}%  ·  Rust ${Math.round(car.rust || 0)}%  ·  Tires ${Math.round(treadOf(car))}%  ·  Fuel ${Math.round(tankLeft(car) / tankFor(rosterOf(car).body) * 100)}%`, '#b8b4aa', 14],
       GW.work && GW.work.car === car ? ['Hold E: ' + GW.work.name, '#e0b72a', 14] : [`E: work on it in Bill's bay (${s3BayFee() ? fmt$(s3BayFee()) + ' a job' : 'free'}), or have Bill do it`, '#9fd08a', 14]];
   },
   use(T, key) {
@@ -56066,7 +56068,6 @@ const S3_BILLS_SPEC = {
 };
 // The shop pages: the career's Bill's Shop for this one car, over the room. Changes show on the car on the lift when closed.
 function s3ShopOpen(car) {
-  if (car.nr) car.nr.known = 1;   // (a look under the hood: 409-nonrunners.js)
   CR_BILL_CAR = car.uid; GW.keys = {}; GW.work = null;   // (opening the bench puts down any job you were holding E for)
   if (document.pointerLockElement) document.exitPointerLock();
   SM3.shop = car; document.body.classList.add('s3shop');
@@ -57429,30 +57430,442 @@ function inspectDents(car, rnd) {
   if (!panelsOf(L, id).length) return;
   car.dents = L; car.dentLoss = Math.round(Math.min(24, (100 - car.body) * 0.42));
 }
+/* ---------- Mechanic games: hammering out a dent, spraying, welding ---------- */
+// Three of the games of 409-mechanic.js (read its head first). Each is an object:
+//   start(D)               D is the stage from mgFor; sets up MG.g, its own state
+//   step(dt, press, fresh) one frame; ends the stage with mgNextStage([scores 0-1])
+//   draw(g)                the whole picture (the readouts go over it, mgHud)
+//   aim, work, btn         words for the hints; key: how fast the arrow keys and the stick move the aim, screen heights a second
+//   good, fair, bad        a line for each grade. MG.U is the unit here: 1.6 U each way across, 1 U up and down from MG.cx, MG.cy
+const MGX = 1.6, MGY = 1;
+const mgRgb = h => { const n = parseInt((h || '#7a7d82').slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+const mgCarCol = () => MG.W.car.paint || rosterOf(MG.W.car).paint || '#7a7d82';
+const mgToU = () => [(MG.x - MG.cx) / MG.U, (MG.y - MG.cy) / MG.U];
+// A picture made pixel by pixel, w by h over the whole MGX by MGY field, kept in G.cv
+function mgPixels(G, w, h, f) {
+  if (!G.cv) { G.cv = document.createElement('canvas'); G.cv.width = w; G.cv.height = h; G.im = G.cv.getContext('2d').createImageData(w, h); }
+  const d = G.im.data, o = [0, 0, 0, 255]; let k = 0;
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { o[3] = 255; f((i + 0.5) / w, (j + 0.5) / h, o); d[k++] = o[0]; d[k++] = o[1]; d[k++] = o[2]; d[k++] = o[3]; }
+  G.cv.getContext('2d').putImageData(G.im, 0, 0);
+}
+const mgField = (g, G) => { g.imageSmoothingEnabled = true; g.drawImage(G.cv, MG.cx - MGX * MG.U, MG.cy - MGY * MG.U, MGX * 2 * MG.U, MGY * 2 * MG.U); };
+// A grid's value anywhere, x and y 0-1
+function mgBil(a, nx, ny, x, y) {
+  const u = clamp(x * nx - 0.5, 0, nx - 1.001), v = clamp(y * ny - 0.5, 0, ny - 1.001), i = u | 0, j = v | 0, p = u - i, q = v - j, k = j * nx + i;
+  return (a[k] * (1 - p) + a[k + 1] * p) * (1 - q) + (a[k + nx] * (1 - p) + a[k + nx + 1] * p) * q;
+}
+
+const MG_BODY = {
+  // ---- A dent, tapped out from behind. h is the metal's height on a grid: below 0 is dented in, above 0 a high spot. Deep metal is
+  // locked by the ridge round it and hardly moves, so the way is from the edge in; as the edge comes up it lets the middle rise.
+  dent: {
+    aim: 'aim the hammer', work: 'swing harder, let go to strike', btn: 'Hold, let go to hit', key: 0.6,
+    good: 'The light runs straight across it.', fair: 'You would have to know where to look.', bad: 'Still wavy in the light',
+    start(D) {
+      const NX = 96, NY = 60, h = new Float32Array(NX * NY), r = Math.random, a = (r() - 0.5) * 0.9, x0 = (r() - 0.5) * 0.9, y0 = 0.05 + (r() - 0.5) * 0.4, rx = 0.4 + r() * 0.1, ry = 0.25 + r() * 0.07;
+      for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+        const x = ((i + 0.5) / NX * 2 - 1) * MGX - x0, y = ((j + 0.5) / NY * 2 - 1) * MGY - y0, u = (x * Math.cos(a) + y * Math.sin(a)) / rx, v = (y * Math.cos(a) - x * Math.sin(a)) / ry;
+        h[j * NX + i] = -Math.exp(-Math.pow(u * u + v * v, 1.25));
+      }
+      MG.g = {NX, NY, h, pow: 0, hits: 0, most: 28, tol: D.rough ? 0.26 : 0.13, swing: 0, dirty: true};
+      mgSay('From the edge in. Watch the lights: they run straight when the metal does.');
+    },
+    at(x, y) { const G = MG.g; return mgBil(G.h, G.NX, G.NY, (x / MGX + 1) / 2, (y / MGY + 1) / 2); },
+    give: d => clamp(1.2 + d * 1.15, 0.12, 1),   // how freely metal this deep moves
+    hit(px, py, p) {
+      const G = MG.g, {NX, NY, h} = G, d = this.at(px, py), rad = 0.17, high = d > 0.04, eff = this.give(d);
+      for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+        const x = ((i + 0.5) / NX * 2 - 1) * MGX - px, y = ((j + 0.5) / NY * 2 - 1) * MGY - py, e = (x * x + y * y) / (rad * rad); if (e > 6) continue;
+        const k = j * NX + i, w = Math.exp(-e);
+        if (high) h[k] -= Math.max(0, h[k]) * w * clamp(p * 1.5, 0, 0.95); else h[k] += p * 0.8 * eff * w;
+        if (!high && d < -0.6 && p > 0.6) h[k] += 0.16 * Math.exp(-Math.pow(Math.sqrt(e) - 1.6, 2) * 6);   // (too hard on deep metal: it creases round the hammer)
+        h[k] = Math.min(h[k], 0.34);
+      }
+      for (let n = 0; n < 3; n++) for (let j = 1; j < NY - 1; j++) for (let i = 1; i < NX - 1; i++) {   // the deep part follows its edge up
+        const k = j * NX + i, m = (h[k - 1] + h[k + 1] + h[k - NX] + h[k + NX]) / 4; if (h[k] < 0 && m > h[k]) h[k] += (m - h[k]) * 0.7;
+      }
+      G.hits++; G.dirty = true; G.swing = 1;
+      mgPlay(high ? 'dolly' : 'panel', 0.16 + 0.42 * p, 0, high ? 1 : 0.92 + 0.25 * clamp(1 + d, 0, 1)); padBuzz(0.3 + 0.5 * p, 0.3, 50);
+      if (!high && d < -0.6) mgSay(p > 0.6 ? 'Too deep to force: that creases it. Start at the edge.' : 'It hardly moves there. Bring the edge up first.', true);
+      else if (!high && this.at(px, py) > 0.12) mgSay('Too hard: a high spot. Tap it back down.', true);
+      else if (MG.sayBad) MG.sayT = 0;
+    },
+    left() { let m = 0; for (const v of MG.g.h) m = Math.max(m, Math.abs(v)); return m; },
+    step(dt, press, fresh) {
+      const G = MG.g; G.swing = Math.max(0, G.swing - dt * 7);
+      if (G.done) { G.done -= dt; if (G.done <= 0) mgNextStage([G.q]); return; }
+      if (press && (G.on || fresh)) { G.on = true; G.pow = Math.min(1, G.pow + dt / 0.75); return; }
+      if (!G.on) return;
+      const [x, y] = mgToU(), p = G.pow; G.on = false; G.pow = 0;
+      if (Math.abs(x) > MGX || Math.abs(y) > MGY) return;
+      this.hit(x, y, 0.12 + 0.88 * p);
+      const m = this.left(); G.m = m;
+      if (m < G.tol) { G.q = G.hits <= 17 ? 1 : 0.8; G.done = 0.7; mgSay('That is it. Straight.'); }
+      else if (G.hits >= G.most) { G.q = m < 0.24 ? 0.7 : 0.4; G.done = 0.9; mgSay('The metal has gone hard. That is as straight as it gets.', true); }
+    },
+    info() { const G = MG.g; return `${G.hits} of ${G.most} hits`; },
+    draw(g) {
+      const G = MG.g, U = MG.U, X = MG.cx, Y = MG.cy;
+      if (G.dirty) {
+        G.dirty = false; const c = mgRgb(mgCarCol()), {NX, NY, h} = G, e = 0.02;
+        mgPixels(G, 400, 250, (x, y, o) => {
+          const hx = (mgBil(h, NX, NY, x + e, y) - mgBil(h, NX, NY, x - e, y)) / (2 * e * 2 * MGX), hy = (mgBil(h, NX, NY, x, y + e) - mgBil(h, NX, NY, x, y - e)) / (2 * e * 2 * MGY);
+          const yy = (y * 2 - 1) + hy * 0.085 + hx * 0.02, k = Math.abs(((yy / 0.4 + 100.5) % 1) - 0.5) * 0.4, tube = clamp(1 - (k - 0.02) / 0.014, 0, 1), halo = Math.exp(-k * k / 0.006) * 0.22;   // the shop's tube lights, mirrored in the paint
+          const s = 0.62 + 0.24 * (1 - y) - hy * 0.05 - hx * 0.03;
+          for (let i = 0; i < 3; i++) o[i] = (c[i] * s + 14) * (1 - tube * 0.86) + 255 * (tube * 0.86 + halo * (1 - tube));
+        });
+      }
+      const c = mgRgb(mgCarCol()), q = g.createLinearGradient(0, 0, 0, VH); q.addColorStop(0, `rgb(${c.map(v => v * 0.86 + 14 | 0)})`); q.addColorStop(1, `rgb(${c.map(v => v * 0.6 + 10 | 0)})`); g.fillStyle = q; g.fillRect(0, 0, VW, VH);
+      mgField(g, G);
+      for (const s of [-1, 1]) { g.strokeStyle = 'rgba(0,0,0,0.75)'; g.lineWidth = U * 0.022; g.beginPath(); g.moveTo(X + s * 1.6 * U, 0); g.lineTo(X + s * 1.6 * U, VH); g.stroke(); g.strokeStyle = 'rgba(255,255,255,0.25)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(X + s * 1.6 * U + U * 0.016, 0); g.lineTo(X + s * 1.6 * U + U * 0.016, VH); g.stroke(); }
+      for (const y of [-1, 1]) { const k = Y + y * U; g.fillStyle = y < 0 ? 'rgba(0,0,0,0.35)' : 'rgba(0,0,0,0.45)'; g.fillRect(0, y < 0 ? 0 : k, VW, y < 0 ? k : VH - k); g.fillStyle = 'rgba(255,255,255,0.3)'; g.fillRect(0, k - 1, VW, 2); }
+      if (MG.end) return;
+      // the hammer is behind the metal: a ring where it will land, filling with the swing, and a tick at how hard this spot needs
+      const [x, y] = mgToU(); if (Math.abs(x) > MGX || Math.abs(y) > MGY) return;
+      const d = this.at(x, y), r = U * 0.15, high = d > 0.04, col = high ? '#7fc4ff' : '#ffffff';
+      g.strokeStyle = 'rgba(0,0,0,0.6)'; g.lineWidth = 5; g.beginPath(); g.arc(MG.x, MG.y, r, 0, 7); g.stroke(); g.strokeStyle = col; g.lineWidth = 2; g.stroke();
+      g.fillStyle = col; g.globalAlpha = 0.75; g.beginPath(); g.arc(MG.x, MG.y, 3 + G.swing * r * 0.7, 0, 7); g.fill(); g.globalAlpha = 1;
+      const a0 = -Math.PI / 2, full = Math.PI * 2; if (G.on) { g.strokeStyle = G.pow > 0.85 ? '#e2774f' : '#e0b72a'; g.lineWidth = Math.max(5, U * 0.025); g.beginPath(); g.arc(MG.x, MG.y, r * 1.22, a0, a0 + full * G.pow); g.stroke(); }
+      if (MG.guide && Math.abs(d) > 0.05) { const w = a0 + full * clamp(high ? 0.5 : (-d / this.give(d) / 0.8 - 0.12) / 0.88, 0.05, 0.95); g.strokeStyle = '#9fd08a'; g.lineWidth = 4; g.beginPath(); g.moveTo(MG.x + Math.cos(w) * r * 1.08, MG.y + Math.sin(w) * r * 1.08); g.lineTo(MG.x + Math.cos(w) * r * 1.4, MG.y + Math.sin(w) * r * 1.4); g.stroke(); }
+      if (high) { g.fillStyle = '#7fc4ff'; g.font = '600 15px "Barlow Condensed", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'top'; g.fillText('high spot', MG.x, MG.y + r * 1.45); }
+    }
+  },
+
+  // ---- Spray paint on a door, the glass and the handle masked off. c is how thick it lies: 1 is a full wet coat, past RUN it runs
+  spray: {
+    aim: 'move the gun', work: 'spray', btn: 'Hold to spray', key: 0.52, RUN: 1.95, THIN: 0.55,
+    good: 'Even all over, and not a run in it.', fair: 'A run or two, if you look for them.', bad: 'Runs all down the side',
+    inside(x, y) { return Math.abs(x) < 1.43 && y > -0.54 && y < 0.95 && !(Math.abs(x - 0.98) < 0.2 && Math.abs(y + 0.3) < 0.075); },
+    start(D) {
+      const NX = 128, NY = 80, c = new Float32Array(NX * NY), on = new Uint8Array(NX * NY); let n = 0;
+      for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) if (this.inside(((i + 0.5) / NX * 2 - 1) * MGX, ((j + 0.5) / NY * 2 - 1) * MGY)) { on[j * NX + i] = 1; n++; }
+      const noise = new Float32Array(4096); for (let i = 0; i < 4096; i++) noise[i] = Math.random();
+      MG.g = {NX, NY, c, on, n, noise, from: mgRgb(D.from), to: mgRgb(D.to), flat: D.flat, runs: [], used: 0, thin: 1, dirty: true, t: 0, cup: 0};
+      mgSay(MG.si ? 'Now the color. Same again, steady.' : 'Long steady passes, each half over the last. Keep it moving.');
+    },
+    step(dt, press) {
+      const G = MG.g, {NX, NY, c, on} = G, [ax, ay] = mgToU(), x1 = clamp(ax, -MGX, MGX), y1 = clamp(ay, -MGY, MGY);
+      for (const r of G.runs) if (r.l < r.to) r.l = Math.min(r.to, r.l + dt * 0.09);
+      mgLoop('air', press && !G.done ? 0.2 : 0);
+      if (G.done) { G.done -= dt; if (G.done <= 0) mgNextStage([Math.max(0.3, 1 - 0.12 * G.runs.length - 0.1 * G.cup)]); return; }
+      const x0 = G.x ?? x1, y0 = G.y ?? y1; G.x = x1; G.y = y1; if (!press) return;
+      const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 0.04)), put = 3.9 * dt / n, rx = 0.115, ry = 0.27;
+      for (let s = 1; s <= n; s++) {   // (in small steps along the way, so a quick sweep leaves a stripe and not dots)
+        const px = x0 + (x1 - x0) * s / n, py = y0 + (y1 - y0) * s / n, i0 = Math.max(0, Math.floor(((px - rx * 1.7) / MGX + 1) / 2 * NX)), i1 = Math.min(NX - 1, Math.ceil(((px + rx * 1.7) / MGX + 1) / 2 * NX)), j0 = Math.max(0, Math.floor(((py - ry * 1.5) / MGY + 1) / 2 * NY)), j1 = Math.min(NY - 1, Math.ceil(((py + ry * 1.5) / MGY + 1) / 2 * NY));
+        for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+          const k = j * NX + i; if (!on[k]) continue; const u = (((i + 0.5) / NX * 2 - 1) * MGX - px) / rx, v = (((j + 0.5) / NY * 2 - 1) * MGY - py) / ry;
+          c[k] += put * Math.exp(-u * u) * Math.exp(-v * v * v * v);
+          if (c[k] > this.RUN) { c[k] = this.RUN; const x = ((i + 0.5) / NX * 2 - 1) * MGX, y = ((j + 0.5) / NY * 2 - 1) * MGY;
+            if (G.runs.length < 14 && !G.runs.some(r => Math.abs(r.x - x) < 0.13 && Math.abs(r.y - y) < 0.4)) { G.runs.push({x, y, l: 0.02, to: 0.14 + Math.random() * 0.2, w: 0.012 + Math.random() * 0.008}); mgSay('Too thick: it runs. Keep the gun moving.', true); } }
+        }
+      }
+      G.used += dt; G.dirty = true; G.t += dt;
+      if (G.used > 34) { G.used = 0; G.cup++; MG.waste += 6; mgSay('The cup ran dry. Another $6 of paint.', true); }
+      if (G.t > 0.15) { G.t = 0; let m = 0; for (let k = 0; k < c.length; k++) if (on[k] && c[k] < this.THIN) m++; G.thin = m / G.n; if (G.thin < 0.012) { G.done = 0.9; mgSay('That is full coverage.'); } }
+    },
+    info() { return `${Math.round((1 - MG.g.thin) * 100)}% covered${MG.g.runs.length ? `  ·  ${MG.g.runs.length} run${MG.g.runs.length > 1 ? 's' : ''}` : ''}`; },
+    draw(g) {
+      const G = MG.g, U = MG.U, X = MG.cx, Y = MG.cy;
+      if (G.dirty) {
+        G.dirty = false; const {NX, NY, c, on, noise, from, to} = G;
+        mgPixels(G, 384, 240, (x, y, o) => {
+          const v = mgBil(c, NX, NY, x, y), n = noise[(x * 384 | 0) * 37 + (y * 240 | 0) * 101 & 4095], a = clamp((v * 1.75 - n * 0.75) * 1.25, 0, 1), s = 0.8 + 0.3 * Math.exp(-Math.pow((y - 0.42) * 5, 2)) - 0.32 * Math.max(0, y - 0.5), wet = G.flat ? 0 : a * 60 * Math.exp(-Math.pow((y - 0.4) * 16, 2)) * clamp(v, 0, 1);
+          for (let i = 0; i < 3; i++) o[i] = (from[i] * (1 - a) + to[i] * a) * s + wet;
+        });
+      }
+      mgBack(g); g.fillStyle = 'rgba(210,215,220,0.10)'; for (let i = 0; i < 9; i++) g.fillRect(VW * i / 8 - 1, 0, 2, VH);   // the paint tent's plastic
+      g.save(); g.beginPath(); g.roundRect(X - 1.4 * U, Y - 0.54 * U, 2.8 * U, 1.46 * U, U * 0.07); g.shadowColor = 'rgba(0,0,0,0.7)'; g.shadowBlur = U * 0.1; g.fillStyle = '#222'; g.fill(); g.shadowBlur = 0; g.clip(); mgField(g, G);
+      for (const r of G.runs) { const x = X + r.x * U, y = Y + r.y * U, w = r.w * U; g.lineCap = 'round'; const c = G.to; g.strokeStyle = `rgba(${c.map(v => v * 0.55 | 0)},0.85)`; g.lineWidth = w * 1.5; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + r.l * U); g.stroke(); g.fillStyle = `rgb(${c.map(v => Math.min(255, v * 0.8 + 10) | 0)})`; g.beginPath(); g.arc(x, y + r.l * U, w * 1.25, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,0.6)'; g.fillRect(x - w * 0.5, y + r.l * U - w * 0.6, w * 0.4, w * 0.6); g.lineCap = 'butt'; }
+      g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = U * 0.012; g.beginPath(); g.moveTo(X - 1.4 * U, Y + 0.42 * U); g.lineTo(X + 1.4 * U, Y + 0.38 * U); g.stroke(); g.strokeStyle = 'rgba(255,255,255,0.18)'; g.beginPath(); g.moveTo(X - 1.4 * U, Y + 0.435 * U); g.lineTo(X + 1.4 * U, Y + 0.395 * U); g.stroke();   // the door's crease
+      g.restore();
+      // the window under brown paper, its tape, and the handle's
+      let q = g.createLinearGradient(0, Y - U, 0, Y - 0.54 * U); q.addColorStop(0, '#b2935f'); q.addColorStop(1, '#94784b'); g.fillStyle = q; g.beginPath(); g.moveTo(X - 0.95 * U, Y - 1.12 * U); g.lineTo(X + 1.2 * U, Y - 1.12 * U); g.lineTo(X + 1.36 * U, Y - 0.56 * U); g.lineTo(X - 1.34 * U, Y - 0.56 * U); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(70,50,25,0.35)'; g.lineWidth = 1.5; for (const [a, b] of [[-0.6, -0.3], [0.2, 0.35], [0.8, 0.7]]) { g.beginPath(); g.moveTo(X + a * U, Y - 1.1 * U); g.lineTo(X + b * U, Y - 0.6 * U); g.stroke(); }
+      g.fillStyle = '#4f8fc0'; g.fillRect(X - 1.38 * U, Y - 0.6 * U, 2.76 * U, 0.075 * U); g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(X - 1.38 * U, Y - 0.6 * U, 2.76 * U, 0.02 * U);
+      g.fillStyle = '#4f8fc0'; g.beginPath(); g.roundRect(X + 0.78 * U, Y - 0.375 * U, 0.4 * U, 0.15 * U, U * 0.02); g.fill(); g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(X + 0.95 * U, Y - 0.375 * U, 1.5, 0.15 * U);
+      if (MG.end || G.done) return;
+      // the gun, and its fan of mist
+      const on = MG.was, x = MG.x, y = MG.y;
+      if (on) { const c = G.to; for (let k = 0; k < 3; k++) { q = g.createRadialGradient(x, y, 0, x, y, U * 0.3); q.addColorStop(0, `rgba(${c},0.17)`); q.addColorStop(1, `rgba(${c},0)`); g.fillStyle = q; g.save(); g.translate(x, y); g.scale(0.55 + k * 0.12, 1.05); g.translate(-x, -y); g.beginPath(); g.arc(x, y, U * 0.3, 0, 7); g.fill(); g.restore(); } }
+      else { g.strokeStyle = 'rgba(255,255,255,0.75)'; g.lineWidth = 2; g.setLineDash([6, 5]); g.beginPath(); g.ellipse(x, y, U * 0.115, U * 0.27, 0, 0, 7); g.stroke(); g.setLineDash([]); }
+      g.save(); g.translate(x + U * 0.2, y + U * 0.16); g.rotate(0.35); const m = mgSheen(g, U * 0.12, '#e4e6e9', '#7c8086');
+      g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.roundRect(-U * 0.02, U * 0.03, U * 0.34, U * 0.12, U * 0.03); g.fill();
+      g.fillStyle = m; g.beginPath(); g.roundRect(-U * 0.06, -U * 0.04, U * 0.34, U * 0.1, U * 0.03); g.fill(); g.beginPath(); g.roundRect(U * 0.15, U * 0.02, U * 0.1, U * 0.36, U * 0.03); g.fill(); g.fillStyle = '#3a3d41'; g.fillRect(-U * 0.1, -U * 0.025, U * 0.05, U * 0.07); g.fillStyle = '#b33a2e'; g.beginPath(); g.roundRect(U * 0.0, -U * 0.24, U * 0.15, U * 0.2, U * 0.025); g.fill(); g.fillStyle = '#c9ccd0'; g.beginPath(); g.moveTo(U * 0.11, U * 0.07); g.quadraticCurveTo(U * 0.03, U * (on ? 0.16 : 0.12), U * (on ? 0.12 : 0.07), U * 0.24); g.lineTo(U * 0.13, U * 0.07); g.fill();
+      g.restore();
+    }
+  },
+
+  // ---- A weld along a seam. d is the metal laid at each point: below LOW a gap, over HIGH too hot, past BURN a hole
+  weld: {
+    aim: 'move the torch', work: 'weld', btn: 'Hold to weld', key: 0.15, N: 64, LOW: 0.5, HIGH: 1.85, BURN: 2.5,
+    good: 'An even bead, end to end.', fair: 'It will hold. A grinder hides the rest.', bad: 'Lumps and holes',
+    start(D) {
+      const P = [], pipe = D.look === 'pipe', f = Math.random() * 6; for (let i = 0; i < this.N; i++) { const t = i / (this.N - 1); P.push(pipe ? [0.2 * Math.sin(t * Math.PI), -0.66 + 1.32 * t] : [-1.15 + 2.3 * t, 0.07 * Math.sin(t * 5 + f) + 0.02 * Math.sin(t * 13)]); }
+      let L = 0; for (let i = 1; i < P.length; i++) L += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
+      MG.g = {P, L, D, d: new Float32Array(this.N), hot: new Float32Array(this.N), sp: [], arc: 0, v: 0, tx: P[0][0], ty: P[0][1], look: D.look};
+      MG.pic = null; mgSay(MG.si ? 'And the other side.' : 'Follow the seam at a steady pace. It should sizzle like bacon.');
+    },
+    near(x, y) { const P = MG.g.P; let b = 0, bd = 1e9; P.forEach((p, i) => { const e = Math.hypot(p[0] - x, p[1] - y); if (e < bd) { bd = e; b = i; } }); return [b, bd]; },
+    step(dt, press) {
+      const G = MG.g, N = this.N, [ax, ay] = mgToU(), quiet = () => { mgLoop('arc', 0); mgLoop('pop', 0); mgLoop('burn', 0); };
+      for (let i = 0; i < N; i++) G.hot[i] = Math.max(0, G.hot[i] - dt * (0.35 + 0.35 * G.hot[i]));
+      for (const s of G.sp) { s.t -= dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 3 * dt; } G.sp = G.sp.filter(s => s.t > 0);
+      if (G.done) { quiet(); G.arc = 0; G.done -= dt; if (G.done <= 0) { let m = 0, holes = 0; for (const d of G.d) { m += d > this.BURN ? 0 : d > this.HIGH ? 0.6 : 1; } holes = G.holes || 0; mgNextStage([m / N, holes ? Math.max(0, 0.6 - 0.2 * holes) : 1]); } return; }
+      if (!press) { G.tx = ax; G.ty = ay; G.arc = 0; G.v = 0; quiet(); return; }
+      // the torch follows the hand, smoothed, and is steadied a little onto the seam
+      const [n0] = this.near(ax, ay), s0 = G.P[n0], pull = Math.hypot(ax - s0[0], ay - s0[1]) < 0.16 ? 0.6 : 0, gx = ax + (s0[0] - ax) * pull, gy = ay + (s0[1] - ay) * pull, k = 1 - Math.exp(-dt * 9), ox = G.tx, oy = G.ty;
+      G.tx += (gx - G.tx) * k; G.ty += (gy - G.ty) * k; G.v += (Math.hypot(G.tx - ox, G.ty - oy) / Math.max(dt, 1e-3) - G.v) * (1 - Math.exp(-dt * 6));
+      if (!G.arc) mgPlay('click', 0.12, 0, 1.6);
+      G.arc = Math.min(1, (G.arc || 0.7) + dt * 9); const [i0, e] = this.near(G.tx, G.ty), on = e < 0.085; G.i = i0;
+      if (on) for (let i = Math.max(0, i0 - 6); i <= Math.min(N - 1, i0 + 6); i++) {
+        const u = (G.P[i][0] - G.tx) ** 2 + (G.P[i][1] - G.ty) ** 2, w = Math.exp(-u / 0.0034), was = G.d[i]; G.d[i] = Math.min(3, was + w * dt * 3.0 * G.arc); G.hot[i] = Math.max(G.hot[i], w * 1.1);
+        if (was <= this.BURN && G.d[i] > this.BURN) { if (!(G.holeAt >= 0 && Math.abs(G.holeAt - i) < 8)) { G.holes = (G.holes || 0) + 1; G.holeAt = i; MG.waste += 3; mgPlay('crack', 0.25, 0, 1.5); } mgSay('Burned through. Keep it moving.', true); }
+      }
+      else if (!(MG.sayT > 0)) mgSay('Stay on the seam.', true);
+      const d = G.d[i0], heat = on ? clamp((d - 1.35) / 0.8, 0, 1) : 0, fast = on ? clamp((G.v / 0.33 - 1.5) / 1.1, 0, 1) : 0.8;
+      mgLoop('arc', 0.3 * (1 - heat * 0.75) * (1 - fast * 0.8)); mgLoop('pop', 0.34 * fast); mgLoop('burn', 0.3 * heat);
+      if (Math.random() < dt * (14 + 45 * fast)) { const a = -Math.random() * Math.PI, v = 0.5 + Math.random() * 1.2; G.sp.push({x: G.tx, y: G.ty, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0.2 + Math.random() * 0.45}); }
+      let gaps = 0; for (const q of G.d) if (q < this.LOW) gaps++;
+      if (gaps < 2) { G.done = 1.3; mgSay('Joined all the way.'); }
+      else if (i0 > N - 3 && G.arc === 1 && !(MG.sayT > 0) && G.d[N - 1] >= this.LOW) mgSay('Go back over the gaps.');
+    },
+    info() { let n = 0; for (const d of MG.g.d) if (d >= this.LOW) n++; return `${Math.round(n / this.N * 100)}% joined`; },
+    still(g) {   // the metal: a patch in a rusty panel, a new quarter in the car's color, or two pipes
+      const G = MG.g, U = MG.U, X = MG.cx, Y = MG.cy, r = seeded(31 + MG.si); mgBack(g);
+      const line = () => { g.beginPath(); g.moveTo(X + (G.P[0][0] - 1) * U, Y + G.P[0][1] * U); for (const p of G.P) g.lineTo(X + p[0] * U, Y + p[1] * U); g.lineTo(X + (G.P[G.P.length - 1][0] + 1) * U, Y + G.P[G.P.length - 1][1] * U); };
+      if (G.look === 'pipe') {
+        for (const s of [-1, 1]) { const h = s < 0 ? 0.68 : 0.62, q = g.createLinearGradient(0, Y - h * U, 0, Y + h * U); (s < 0 ? [[0, '#3a3c40'], [0.25, '#c4c8cc'], [0.4, '#8f9398'], [0.8, '#4a4d52'], [1, '#1d1f22']] : [[0, '#33302d'], [0.25, '#a79a8d'], [0.4, '#7b7067'], [0.8, '#443d37'], [1, '#1b1816']]).forEach(([t, c]) => q.addColorStop(t, c));
+          g.save(); g.beginPath(); if (s < 0) { g.moveTo(0, Y - h * U); g.lineTo(X, Y - h * U); g.quadraticCurveTo(X + 0.4 * U, Y, X, Y + h * U); g.lineTo(0, Y + h * U); } else { g.rect(X, Y - h * U, VW, h * 2 * U); } g.clip(); g.fillStyle = q; g.fillRect(0, Y - U, VW, U * 2); g.restore(); if (s < 0) G.under = 1; }
+        // (the near pipe over the far one)
+        const h = 0.68, q = g.createLinearGradient(0, Y - h * U, 0, Y + h * U); [[0, '#3a3c40'], [0.25, '#c4c8cc'], [0.4, '#8f9398'], [0.8, '#4a4d52'], [1, '#1d1f22']].forEach(([t, c]) => q.addColorStop(t, c)); g.fillStyle = q; g.beginPath(); g.moveTo(0, Y - h * U); g.lineTo(X, Y - h * U); g.quadraticCurveTo(X + 0.4 * U, Y, X, Y + h * U); g.lineTo(0, Y + h * U); g.fill(); g.strokeStyle = 'rgba(0,0,0,0.8)'; g.lineWidth = U * 0.02; g.beginPath(); g.moveTo(X, Y - h * U); g.quadraticCurveTo(X + 0.4 * U, Y, X, Y + h * U); g.stroke();
+        for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(150,82,40,${r() * 0.2})`; g.beginPath(); g.ellipse(X + (0.35 + r() * 1.6) * U, Y + (r() - 0.5) * 1.1 * U, r() * 0.09 * U, r() * 0.03 * U, 0, 0, 7); g.fill(); }
+      } else {
+        const c = mgRgb(mgCarCol()); g.fillStyle = `rgb(${c.map(v => v * 0.62 | 0)})`; g.fillRect(0, 0, VW, VH); let q = g.createLinearGradient(0, 0, 0, VH); q.addColorStop(0, 'rgba(255,255,255,0.15)'); q.addColorStop(0.5, 'rgba(0,0,0,0)'); q.addColorStop(1, 'rgba(0,0,0,0.4)'); g.fillStyle = q; g.fillRect(0, 0, VW, VH);
+        g.fillStyle = '#85888d'; g.save(); line(); g.lineTo(VW + U, Y - 0.42 * U); g.lineTo(-U, Y - 0.42 * U); g.closePath(); g.fill(); g.restore();   // ground back to bare metal above the seam
+        for (let i = 0; i < 260; i++) { const y = Y - r() * 0.42 * U; g.strokeStyle = r() < 0.5 ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.08)'; g.lineWidth = 1; const x = r() * VW; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (0.1 + r() * 0.25) * U, y - 0.05 * U); g.stroke(); }
+        if (G.look === 'rust') for (let i = 0; i < 240; i++) { const x = r() * VW, y = Y - (0.3 + Math.pow(r(), 1.6) * 0.5) * U, s = r() * 0.06 * U; g.fillStyle = `rgba(${120 + r() * 60 | 0},${55 + r() * 35 | 0},${20 + r() * 15 | 0},${0.25 + r() * 0.4})`; g.beginPath(); g.ellipse(x, y, s * 1.4, s, r() * 3, 0, 7); g.fill(); }
+        line(); g.lineTo(X + 2.4 * U, Y + 2 * U); g.lineTo(X - 2.4 * U, Y + 2 * U); g.closePath(); q = g.createLinearGradient(0, Y - 0.1 * U, 0, Y + U); q.addColorStop(0, '#b4b8bd'); q.addColorStop(1, '#74787e'); g.fillStyle = q; g.fill();   // the new steel
+        g.save(); g.clip(); for (let i = 0; i < 180; i++) { g.fillStyle = `rgba(255,255,255,${r() * 0.05})`; g.fillRect(r() * VW, Y + r() * U * 1.2, r() * U * 0.8, 1); } g.restore();
+      }
+      g.lineJoin = 'round'; if (G.look !== 'pipe') { line(); g.strokeStyle = '#0c0d0e'; g.lineWidth = U * 0.026; g.stroke(); g.save(); g.translate(0, U * 0.017); line(); g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 1.5; g.stroke(); g.restore(); }
+      mgGrain(g);
+    },
+    draw(g) {
+      const G = MG.g, U = MG.U, X = MG.cx, Y = MG.cy, key = MG.si + '|' + VW + '|' + VH + '|' + DPR + G.look;
+      if (!MG.pic || MG.picKey !== key) { const c = document.createElement('canvas'); c.width = Math.round(VW * DPR); c.height = Math.round(VH * DPR); const q = c.getContext('2d'); q.setTransform(DPR, 0, 0, DPR, 0, 0); this.still(q); MG.pic = c; MG.picKey = key; }
+      g.drawImage(MG.pic, 0, 0, VW, VH);
+      // the bead: a stack of ripples, blue and straw at the edges where it was hot
+      for (let i = 0; i < this.N; i++) { const d = G.d[i]; if (d < 0.12) continue; const p = G.P[i], w = U * 0.05 * Math.sqrt(Math.min(d, 2.2)); g.fillStyle = `rgba(${d > this.HIGH ? '70,62,110' : '92,84,96'},0.28)`; g.beginPath(); g.arc(X + p[0] * U, Y + p[1] * U, w * 1.75, 0, 7); g.fill(); }
+      for (let i = 0; i < this.N; i++) {
+        const d = G.d[i]; if (d < 0.12) continue; const p = G.P[i], a = G.P[Math.min(this.N - 1, i + 1)], b = G.P[Math.max(0, i - 1)], x = X + p[0] * U, y = Y + p[1] * U, w = U * 0.05 * Math.sqrt(Math.min(d, 2.2)), h = G.hot[i];
+        g.save(); g.translate(x, y); g.rotate(Math.atan2(a[1] - b[1], a[0] - b[0]));
+        if (d > this.BURN) { g.fillStyle = '#050505'; g.beginPath(); g.arc(0, 0, w * 0.9, 0, 7); g.fill(); g.strokeStyle = '#5b4a42'; g.lineWidth = 2; g.stroke(); }
+        else { const q = g.createLinearGradient(0, -w, 0, w); q.addColorStop(0, '#d5d8db'); q.addColorStop(0.45, '#8d9197'); q.addColorStop(1, '#3c3f44'); g.fillStyle = q; g.beginPath(); g.ellipse(0, 0, w * 0.62, w, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(20,20,24,0.45)'; g.lineWidth = 1; g.beginPath(); g.ellipse(-w * 0.12, 0, w * 0.6, w * 0.95, 0, -1.4, 1.4); g.stroke(); }
+        if (h > 0.03) { g.fillStyle = h > 0.7 ? `rgba(255,236,170,${h * 0.95})` : `rgba(255,${60 + h * 190 | 0},${h * 60 | 0},${Math.min(0.9, h * 1.4)})`; g.beginPath(); g.ellipse(0, 0, w * 0.62, w, 0, 0, 7); g.fill(); }
+        g.restore();
+      }
+      if (MG.end || G.done) return;
+      const tx = X + G.tx * U, ty = Y + G.ty * U;
+      if (G.arc) {   // behind the helmet's glass: all dark but what the arc lights
+        let q = g.createRadialGradient(tx, ty, U * 0.03, tx, ty, U * 0.85); q.addColorStop(0, 'rgba(6,20,10,0)'); q.addColorStop(0.3, 'rgba(6,18,10,0.5)'); q.addColorStop(1, 'rgba(3,9,5,0.93)'); g.fillStyle = q; g.fillRect(0, 0, VW, VH);
+        const f = 0.8 + Math.random() * 0.35; g.save(); g.globalCompositeOperation = 'lighter'; q = g.createRadialGradient(tx, ty, 0, tx, ty, U * 0.3 * f); q.addColorStop(0, 'rgba(235,255,240,1)'); q.addColorStop(0.1, 'rgba(190,255,205,0.85)'); q.addColorStop(0.35, 'rgba(70,170,95,0.28)'); q.addColorStop(1, 'rgba(20,80,40,0)'); g.fillStyle = q; g.beginPath(); g.arc(tx, ty, U * 0.3 * f, 0, 7); g.fill(); g.restore();
+        g.strokeStyle = 'rgba(180,255,190,0.35)'; g.lineWidth = 2; g.setLineDash([5, 7]); g.beginPath(); for (let i = Math.max(0, G.i - 14); i < Math.min(this.N, G.i + 15); i++) if (G.d[i] < this.LOW) g.lineTo(X + G.P[i][0] * U, Y + G.P[i][1] * U); else { g.stroke(); g.beginPath(); } g.stroke(); g.setLineDash([]);
+      } else {   // what is still open, and where the torch would start
+        g.strokeStyle = `rgba(224,183,42,${0.5 + 0.3 * Math.sin(MG.t * 5)})`; g.lineWidth = 3; g.setLineDash([9, 7]); g.beginPath(); for (let i = 0; i < this.N; i++) if (G.d[i] < this.LOW) g.lineTo(X + G.P[i][0] * U, Y + G.P[i][1] * U); else { g.stroke(); g.beginPath(); } g.stroke(); g.setLineDash([]);
+      }
+      g.fillStyle = '#ffd890'; for (const s of G.sp) { g.globalAlpha = Math.min(1, s.t * 5); g.fillRect(X + s.x * U, Y + s.y * U, 2.5, 2.5); } g.globalAlpha = 1;
+      // the torch: a copper nozzle on a bent neck, from the lower right
+      g.save(); g.globalAlpha = G.arc ? 0.55 : 1; g.translate(tx, ty); g.lineCap = 'round'; const neck = (c, w) => { g.strokeStyle = c; g.lineWidth = w * U; g.beginPath(); g.moveTo(U * 0.1, U * 0.12); g.quadraticCurveTo(U * 0.22, U * 0.27, U * 0.5, U * 0.32); g.stroke(); }; neck('#1c1d1f', 0.075); neck('#4b4e53', 0.045); g.strokeStyle = '#17181a'; g.lineWidth = U * 0.12; g.beginPath(); g.moveTo(U * 0.52, U * 0.325); g.lineTo(U * 0.95, U * 0.44); g.stroke(); g.lineCap = 'butt'; g.strokeStyle = '#b8794a'; g.lineWidth = U * 0.085; g.beginPath(); g.moveTo(U * 0.035, U * 0.045); g.lineTo(U * 0.12, U * 0.145); g.stroke(); g.strokeStyle = 'rgba(255,225,190,0.6)'; g.lineWidth = U * 0.015; g.beginPath(); g.moveTo(U * 0.05, U * 0.035); g.lineTo(U * 0.135, U * 0.13); g.stroke(); g.strokeStyle = '#d9dcdf'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, 0); g.lineTo(U * 0.04, U * 0.05); g.stroke(); g.restore();
+    }
+  }
+};
+/* ---------- Mechanic games: lining up a transmission or an engine, finding a dead car's fault ---------- */
+// Two of the games of 409-mechanic.js, made as those in 409-mechanic-body.js are (its head says how).
+const MG_DRIVE = {
+  // ---- The input shaft into the clutch. Up and down is the height, left and right the tilt; push once the two center lines are one.
+  // Halfway in it meets the splines: then left and right turns the shaft until the teeth drop in. z is how far in it is, 0 to 1
+  line: {
+    aim: 'raise and tilt it', work: 'push it in', btn: 'Hold to push', key: 0.32, SPL: 0.5, TEETH: 10,
+    good: 'It slid home without a scrape.', fair: 'It went in, with some words.', bad: 'Forced in',
+    start(D) {
+      const s = () => Math.random() < 0.5 ? -1 : 1;
+      MG.g = {D, z: 0, dy: 0, tilt: 0, oy: s() * (0.14 + Math.random() * 0.14), ot: s() * (0.035 + Math.random() * 0.04), bind: 0, phi: 0, phi0: 0.13 + Math.random() * 0.36, ph: 'in', t: 0, creak: 0, eng: D.what === 'engine'};
+      mgSay(`Get the two center lines to meet, then push.`);
+    },
+    off() { const G = MG.g, w = G.ph === 'in' ? 0.012 * Math.sin(G.t * 0.9) * G.z * 2 : 0; return [G.dy - G.oy - w, G.tilt - G.ot]; },
+    ok() { const [a, b] = this.off(); return Math.abs(a) < 0.04 && Math.abs(b) < 0.02; },
+    turn() { const G = MG.g, p = 2 * Math.PI / this.TEETH, e = ((G.phi + G.phi0) % p + p * 1.5) % p - p / 2; return e; },   // how far the teeth are from the gaps
+    step(dt, press, fresh) {
+      const G = MG.g, [ax, ay] = mgToU(), k = 1 - Math.exp(-dt * 7); G.t += dt;
+      if (G.done) { G.done -= dt; if (G.done <= 0) mgNextStage([G.bind < 0.6 ? 1 : G.bind < 1.8 ? 0.8 : 0.45]); return; }
+      if (G.ph === 'in') { G.dy += (clamp(ay, -1, 1) * 0.5 - G.dy) * k; G.tilt += (clamp(ax / MGX, -1, 1) * 0.14 - G.tilt) * k; }
+      else if (G.ph === 'spline') G.phi += ((ax - G.x0) * 0.5 - G.phi) * k;
+      if (!press) { G.held = false; return; }
+      const stuck = say => { G.bind += dt; G.creak -= dt; if (G.creak <= 0) { mgCreak(0.8); padBuzz(0.2, 0.5, 60); G.creak = 0.22 + Math.random() * 0.15; } if (!(MG.sayT > 0) || !MG.sayBad) mgSay(say, true); if (G.bind > 1.8 && !G.hurt) { G.hurt = 1; MG.waste += 14; mgSay('That was the pilot bearing. Ease off and line it up.', true); } };
+      if (G.ph === 'in') {
+        if (fresh) mgPlay('seat', 0.16, 0, 0.7);
+        if (!this.ok()) return stuck(Math.abs(this.off()[0]) >= 0.04 ? 'It binds: the height is off.' : 'It binds: it is tilted.');
+        G.z += dt * 0.42; G.tick = (G.tick || 0) - dt; if (G.tick <= 0) { mgPlay('slip', 0.05, 0, 0.7); G.tick = 0.09; }
+        if (G.z >= this.SPL) { G.z = this.SPL; G.ph = 'spline'; G.x0 = ax; G.need = true; mgPlay('seat', 0.4, 0, 0.8); MG.sayBad = false; mgSay('Teeth on teeth. Turn the shaft left or right till they line up, then push.'); }
+      } else if (G.ph === 'spline') {
+        if (G.need && !fresh) return; G.need = false;   // (let go first, then push again)
+        if (Math.abs(this.turn()) > 0.075) return stuck('Teeth on teeth: turn it a little.');
+        G.ph = 'home'; for (let i = 0; i < 6; i++) mgPlay('slip', 0.12, i * 0.035, 1.1);
+      } else {
+        G.z += dt * 1.3; if (G.z >= 1) { G.z = 1; G.done = 1; MG.sayBad = false; mgPlay('home', 0.6); padBuzz(1, 0.5, 90); mgSay('Home.'); }
+      }
+    },
+    info() { const G = MG.g; return G.ph === 'in' ? 'line it up' : G.ph === 'spline' ? 'turn the splines' : 'push it home'; },
+    // The engine's back end, x to the left of its face at 0; and the transmission, from its bellhousing's face at 0 to the right
+    engine(g, U, hung) {
+      const rr = (x, y, w, h, r, f) => { g.fillStyle = f; g.beginPath(); g.roundRect(x * U, y * U, w * U, h * U, r * U); g.fill(); }, V = (a, b, y0, y1) => { const q = g.createLinearGradient(0, y0 * U, 0, y1 * U); q.addColorStop(0, a); q.addColorStop(0.3, b); q.addColorStop(1, a); return q; };
+      if (hung) { g.strokeStyle = '#8c9096'; g.lineWidth = U * 0.03; for (const x of [-1.25, -0.4]) { g.setLineDash([U * 0.055, U * 0.025]); g.beginPath(); g.moveTo(x * U, -0.62 * U); g.lineTo(-0.82 * U, -2.4 * U); g.stroke(); } g.setLineDash([]); }
+      rr(-1.55, -0.68, 1.35, 0.24, 0.05, V('#6d1f1c', '#b43a33', -0.68, -0.44)); for (let i = 0; i < 6; i++) rr(-1.45 + i * 0.21, -0.64, 0.12, 0.035, 0.015, 'rgba(255,255,255,0.14)');   // the valve cover
+      rr(-1.6, -0.46, 1.48, 0.3, 0.03, V('#6d7176', '#b7bbc0', -0.46, -0.16)); rr(-1.6, -0.17, 1.52, 0.62, 0.03, V('#35383c', '#6b6f75', -0.17, 0.45)); for (let i = 0; i < 4; i++) { mgDisc(g, (-1.38 + i * 0.32) * U, 0.02 * U, 0.075 * U, '#2c2e32'); mgDisc(g, (-1.38 + i * 0.32) * U, 0.02 * U, 0.06 * U, '#84888e'); }   // the head, the block and its core plugs
+      rr(-1.5, 0.44, 1.3, 0.26, 0.06, V('#191a1c', '#3c3f44', 0.44, 0.7)); rr(-0.68, 0.2, 0.3, 0.21, 0.03, V('#8f8b7f', '#e6e2d6', 0.2, 0.41)); rr(-0.4, 0.22, 0.06, 0.17, 0.01, '#54575c');
+      rr(-0.12, -0.52, 0.12, 1.04, 0.02, V('#4b4e53', '#a9adb3', -0.52, 0.52));   // the back plate
+      rr(0, -0.43, 0.07, 0.86, 0.012, V('#3d4044', '#9da1a7', -0.43, 0.43)); g.fillStyle = 'rgba(0,0,0,0.35)'; for (let y = -0.42; y < 0.42; y += 0.03) g.fillRect(0, y * U, 0.07 * U, 1.3);   // the flywheel's teeth
+      rr(0.07, -0.33, 0.13, 0.66, 0.03, V('#2f3135', '#777b81', -0.33, 0.33)); rr(0.2, -0.2, 0.05, 0.4, 0.02, V('#54575c', '#c9ccd0', -0.2, 0.2));   // the pressure plate and its fingers
+      rr(0.19, -0.062, 0.075, 0.124, 0.01, '#0b0c0d');   // the hub's hole
+    },
+    gearbox(g, U, fixed) {
+      const V = (a, b, y0, y1) => { const q = g.createLinearGradient(0, y0 * U, 0, y1 * U); q.addColorStop(0, a); q.addColorStop(0.28, b); q.addColorStop(1, a); return q; }, G = MG.g;
+      const sh = (x0, x1, r, c) => { g.fillStyle = c; g.fillRect(x0 * U, -r * U, (x1 - x0) * U, r * 2 * U); };
+      sh(-0.26, 0.5, 0.055, V('#5b5f65', '#eef0f2', -0.055, 0.055)); sh(-0.33, -0.26, 0.028, V('#5b5f65', '#eef0f2', -0.028, 0.028));   // the input shaft: its pilot tip, the splines
+      const p = 2 * Math.PI / this.TEETH; g.fillStyle = 'rgba(20,22,25,0.65)'; for (let i = 0; i < this.TEETH; i++) { const a = i * p + G.phi; if (Math.cos(a) > 0) g.fillRect(-0.24 * U, Math.sin(a) * 0.05 * U - 1, 0.2 * U, Math.max(1.5, Math.cos(a) * 0.012 * U)); }
+      g.fillStyle = V('#4c5055', '#bcc0c5', -0.52, 0.52); g.beginPath(); g.moveTo(0.06 * U, -0.52 * U); g.lineTo(0.16 * U, -0.52 * U); g.quadraticCurveTo(0.42 * U, -0.46 * U, 0.52 * U, -0.27 * U); g.lineTo(1.3 * U, -0.25 * U); g.lineTo(1.36 * U, -0.13 * U); g.lineTo(2.3 * U, -0.1 * U); g.lineTo(2.3 * U, 0.1 * U); g.lineTo(1.36 * U, 0.13 * U); g.lineTo(1.3 * U, 0.3 * U); g.lineTo(0.52 * U, 0.32 * U); g.quadraticCurveTo(0.42 * U, 0.46 * U, 0.16 * U, 0.52 * U); g.lineTo(0.06 * U, 0.52 * U); g.closePath(); g.globalAlpha = 1; g.fill();
+      g.strokeStyle = 'rgba(15,17,20,0.5)'; g.lineWidth = 1.5; g.stroke(); g.fillStyle = '#17181a'; g.beginPath(); g.moveTo(0.06 * U, -0.4 * U); g.lineTo(0.17 * U, -0.4 * U); g.quadraticCurveTo(0.33 * U, -0.3 * U, 0.36 * U, -0.12 * U); g.lineTo(0.36 * U, 0.12 * U); g.quadraticCurveTo(0.33 * U, 0.3 * U, 0.17 * U, 0.4 * U); g.lineTo(0.06 * U, 0.4 * U); g.closePath(); g.fill();   // cut open, to see in
+      sh(-0.02, 0.37, 0.055, V('#5b5f65', '#eef0f2', -0.055, 0.055)); sh(0.2, 0.36, 0.09, V('#33363a', '#8f9399', -0.09, 0.09));
+      g.strokeStyle = 'rgba(20,22,26,0.4)'; g.lineWidth = U * 0.014; for (const x of [0.62, 0.78, 0.94, 1.1, 1.24]) { g.beginPath(); g.moveTo(x * U, -0.24 * U); g.lineTo(x * U, 0.29 * U); g.stroke(); }
+      g.fillStyle = V('#3f4247', '#8d9197', -0.4, -0.24); g.fillRect(0.72 * U, -0.33 * U, 0.4 * U, 0.09 * U); g.fillStyle = '#2a2c2f'; g.fillRect(0.9 * U, -0.5 * U, 0.045 * U, 0.18 * U);   // the shift tower
+      for (const y of [-0.47, 0.47]) { g.fillStyle = '#d0d3d6'; g.fillRect(0.0 * U, y * U - U * 0.018, 0.17 * U, U * 0.036); }
+    },
+    draw(g) {
+      const G = MG.g, U = MG.U, X = MG.cx - 0.25 * U, Y = MG.cy - 0.05 * U, gap = 0.62 * (1 - G.z), eng = G.eng; mgBack(g);
+      const wob = G.ph === 'in' ? 0.012 * Math.sin(G.t * 0.9) * G.z * 2 : 0;
+      // which half moves: the transmission on its jack, or the engine on the hoist. The other sits where it sits
+      const fix = [G.oy + wob, G.ot], mov = [G.dy, G.tilt], E = eng ? mov : fix, B = eng ? fix : mov;
+      const put = (o, dx, f) => { g.save(); g.translate(X, Y + o[0] * U); g.rotate(o[1]); g.translate(dx * U, 0); f(); g.restore(); };
+      if (!eng) { put(B, 0.24 + gap, () => { g.fillStyle = '#1c1e21'; g.fillRect(0.5 * U, 0.3 * U, 0.75 * U, 0.05 * U); });   // the jack: a saddle, the ram, the wheeled foot
+        const jx = X + (1.12 + gap) * U, jy = Y + (B[0] + 0.34 + Math.sin(B[1]) * (1.12 + gap)) * U; g.fillStyle = '#a9adb3'; g.fillRect(jx - 0.04 * U, jy, 0.08 * U, VH - jy); g.fillStyle = '#a32a22'; g.fillRect(jx - 0.075 * U, jy + 0.3 * U, 0.15 * U, VH); g.fillStyle = 'rgba(255,255,255,0.25)'; g.fillRect(jx - 0.06 * U, jy + 0.3 * U, 0.03 * U, VH); }
+      put(B, 0.24 + (eng ? 0 : gap), () => this.gearbox(g, U));
+      put(E, eng ? -gap : 0, () => { g.shadowColor = 'rgba(0,0,0,0.45)'; g.shadowBlur = U * 0.05; this.engine(g, U, eng); });
+      // the two center lines: green when they are one
+      if (!G.done && G.ph === 'in') { const [a, b] = this.off(), L = (o, dx, c) => { g.save(); g.translate(X + dx * U, Y + o[0] * U); g.rotate(o[1]); g.strokeStyle = 'rgba(0,0,0,0.5)'; g.lineWidth = 5; g.setLineDash([U * 0.09, U * 0.025, U * 0.02, U * 0.025]); g.beginPath(); g.moveTo(-1.9 * U, 0); g.lineTo(2.4 * U, 0); g.stroke(); g.strokeStyle = c; g.lineWidth = 2.5; g.stroke(); g.restore(); }, ok = this.ok(); L(fix, 0, ok ? '#9fd08a' : '#d8d5ce'); L(mov, 0, ok ? '#9fd08a' : '#e0b72a'); }
+      // the splines, looking down the shaft
+      if (G.ph !== 'in' && !MG.end) {
+        const x = MG.cx + 0.98 * U, y = MG.cy - 0.52 * U, R = 0.36 * U, n = this.TEETH, e = Math.abs(this.turn()) <= 0.075, q = 2 * Math.PI / n; mgDisc(g, x, y, R * 1.2, 'rgba(12,14,16,0.88)'); mgEdge(g, x, y, R * 1.2, 2, e ? '#9fd08a' : '#e0b72a');
+        g.save(); g.translate(x, y); mgDisc(g, 0, 0, R, '#6e7277'); const ring = (r0, r1, w, f, a0) => { g.fillStyle = f; g.beginPath(); for (let i = 0; i < n; i++) { const a = a0 + i * q; for (const [s, r] of [[-0.5 + w, r0], [-w * 0.8, r1], [w * 0.8, r1], [0.5 - w, r0]]) g.lineTo(Math.cos(a + s * q) * r, Math.sin(a + s * q) * r); } g.closePath(); g.fill(); };
+        ring(R * 0.6, R * 0.82, 0.24, '#0d0e10', 0); g.save(); if (G.ph === 'spline') { g.globalAlpha = 0.95; } ring(R * 0.57, R * 0.77, 0.21, e ? '#cfe8c4' : '#e6e8ea', this.turn()); g.restore(); mgDisc(g, 0, 0, R * 0.4, '#a4a8ae'); mgDisc(g, 0, 0, R * 0.12, '#3b3e42'); g.restore();
+      }
+    }
+  },
+
+  // ---- What is wrong with it? A meter, a gauge and a wrench on five places; then say what it is. The battery comes first: with
+  // a flat one nothing else can be tested, and a starter or a pump looks dead that is not
+  meter: {
+    aim: 'pick a place or an answer', work: 'test it, or choose', btn: 'Hold to test', key: 0.9,
+    good: 'Right the first time.', fair: 'Found, after a wrong guess.', bad: 'Found, the long way round',
+    PTS: [['battery', -1.12, -0.42, 'Battery'], ['starter', -0.66, 0.42, 'Starter, key turned'], ['fuel', -0.02, -0.28, 'Fuel pressure'], ['crank', -0.35, 0.72, 'Turn the engine by hand'], ['oil', 0.42, 0.42, 'Transmission oil']],
+    ANS: [['battery', 'Battery'], ['starter', 'Starter'], ['pump', 'Fuel pump'], ['trans', 'Transmission'], ['engine', 'Engine']],
+    start() {
+      const k = MG.W.car.nr.k, old = (MG.W.car.year || 1990) < 1986, flat = k === 'battery';
+      MG.g = {k, hot: null, t: 0, seen: {}, wrong: {}, read: ['----', 'Pick a place and hold to test it.'], R: {
+        battery: flat ? ['4.1 V', 'Flat. A good one reads 12.6.'] : ['12.6 V', 'A good battery.'],
+        starter: flat ? ['3.8 V', 'No power reaches it, so this proves nothing.'] : k === 'starter' ? ['12.3 V', 'It has full power, and only clicks.'] : k === 'engine' ? ['10.2 V', 'It strains, and the engine will not turn.'] : ['11.4 V', 'It spins the engine over.'],
+        fuel: flat ? ['0 psi', 'No power for the pump, so this proves nothing.'] : k === 'pump' ? ['0 psi', 'The pump has power and gives nothing.'] : [old ? '6 psi' : '43 psi', 'Good fuel pressure.'],
+        crank: k === 'engine' ? ['STUCK', 'A clank, and it stops hard.'] : ['TURNS', 'Smooth, all the way round.'],
+        oil: k === 'trans' ? ['METAL', 'Full of glitter. That is ground-up gears.'] : ['CLEAN', 'No metal in it.']}};
+      mgSay(`"${dcSay(MG.W.car)}" Test things, then say what is wrong.`);
+    },
+    ansAt: i => [1.22, -0.5 + i * 0.235],
+    step(dt, press, fresh) {
+      const G = MG.g, [x, y] = mgToU();
+      if (G.done) { G.done -= dt; if (G.done <= 0) mgNextStage([Math.max(0.3, 1 - 0.3 * Object.keys(G.wrong).length)]); return; }
+      if (!(press && G.t > 0)) {   // the nearest thing to the aim: the answers are the column on the right
+        let b = null, bd = 1e9; this.PTS.forEach((p, i) => { const d = Math.hypot(p[1] - x, p[2] - y); if (d < bd) { bd = d; b = 'p' + i; } }); if (x > 0.8) { bd = 1e9; this.ANS.forEach((a, i) => { const d = Math.abs(this.ansAt(i)[1] - y); if (d < bd) { bd = d; b = 'a' + i; } }); } G.hot = b;
+      }
+      const i = +G.hot[1], ans = G.hot[0] === 'a';
+      if (!press) { G.t = 0; return; } if (fresh) G.live = true; if (!G.live) return;
+      if (ans) {
+        G.live = false; const id = this.ANS[i][0]; if (G.wrong[id]) return;
+        if (id === G.k) { G.done = 0.9; G.right = id; mgPlay('seat', 0.35); mgSay(`${DC_FAULTS[id].name}. That is it.`); }
+        else { G.wrong[id] = 1; MG.waste += 8; mgPlay('crack', 0.25); mgSay(`You try that, and it is no better. ${fmt$(8)} wasted. Test some more.`, true); }
+        return;
+      }
+      const id = this.PTS[i][0]; if (!G.t) { mgPlay('pawl', 0.35, 0, 0.8); if (id === 'crank') mgPlay('seat', 0.3); G.read = ['. . .', this.PTS[i][3]]; } G.t += dt;
+      if (id === 'crank' && Math.random() < dt * 9) mgCreak(0.3);
+      if (G.t > 0.7) { G.t = 0; G.live = false; G.seen[id] = 1; G.read = G.R[id]; if (id === 'starter' && G.k !== 'battery') mgPlay('click', 0.4, 0, 0.6); if (id === 'crank' && G.k === 'engine') mgPlay('home', 0.55, 0, 1.2); }
+    },
+    info() { return `${Object.keys(MG.g.seen).length} of 5 tested`; },
+    still(g) {   // under the hood, from above
+      const U = MG.U, X = MG.cx, Y = MG.cy, rr = (x, y, w, h, r, f) => { g.fillStyle = f; g.beginPath(); g.roundRect(X + x * U, Y + y * U, w * U, h * U, r * U); g.fill(); }, S = (x, y, w, h, a, b) => { const q = g.createLinearGradient(X + x * U, Y + y * U, X + (x + w) * U, Y + (y + h) * U); q.addColorStop(0, a); q.addColorStop(1, b); return q; }, c = mgRgb(mgCarCol()), col = k => `rgb(${c.map(v => v * k | 0)})`;
+      mgBack(g); rr(-1.75, -1.3, 2.62, 2.7, 0.12, col(0.75)); rr(-1.68, -1.3, 2.48, 2.7, 0.1, S(-1.6, -1, 2.4, 2, col(1), col(0.55))); rr(-1.5, -0.86, 2.14, 1.75, 0.07, '#0d0e10'); rr(-1.46, -0.82, 2.06, 1.67, 0.06, S(-1.46, -0.82, 2, 1.6, '#2b2d30', '#131416'));
+      rr(-1.0, 0.84, 1.3, 0.09, 0.02, '#26282b'); for (let i = 0; i < 40; i++) rr(-0.98 + i * 0.032, 0.85, 0.008, 0.07, 0, '#6a6e73');   // the radiator, at the front
+      const hose = (p, w) => { for (const [cc, k] of [['#08090a', 1.25], ['#2c2e31', 1], ['rgba(255,255,255,0.10)', 0.25]]) { g.strokeStyle = cc; g.lineWidth = w * k * U; g.lineCap = 'round'; g.beginPath(); g.moveTo(X + p[0] * U, Y + p[1] * U); g.bezierCurveTo(X + p[2] * U, Y + p[3] * U, X + p[4] * U, Y + p[5] * U, X + p[6] * U, Y + p[7] * U); g.stroke(); } g.lineCap = 'butt'; };
+      hose([0.1, 0.55, 0.35, 0.6, 0.3, 0.75, 0.15, 0.86], 0.07); hose([-0.55, -0.6, -0.9, -0.8, -1.2, -0.75, -1.4, -0.6], 0.045);
+      rr(-0.62, -0.7, 0.74, 1.28, 0.05, 'rgba(0,0,0,0.6)'); rr(-0.66, -0.74, 0.74, 1.28, 0.05, S(-0.66, -0.74, 0.7, 1.2, '#9a9ea4', '#565a60')); rr(-0.58, -0.68, 0.36, 1.16, 0.06, S(-0.58, -0.68, 0.36, 1.1, '#c23c33', '#701e19')); for (let i = 0; i < 5; i++) rr(-0.53, -0.58 + i * 0.22, 0.26, 0.02, 0.01, 'rgba(255,255,255,0.18)'); mgDisc(g, X - 0.4 * U, Y + 0.38 * U, 0.06 * U, '#1b1c1e');   // the engine: its cover, the filler cap
+      rr(-0.1, -0.64, 0.05, 1.06, 0.02, S(-0.1, -0.6, 0.06, 0, '#8b8f95', '#dcdee1')); for (let i = 0; i < 4; i++) { rr(-0.14, -0.56 + i * 0.27, 0.13, 0.055, 0.015, '#23272c'); rr(-0.03, -0.55 + i * 0.27, 0.22, 0.05, 0.02, S(0, 0, 0.2, 0.05, '#aeb2b7', '#70747a')); } rr(0.17, -0.62, 0.16, 1.02, 0.06, S(0.17, -0.6, 0.16, 1, '#b9bdc2', '#6b6f75'));   // the fuel rail, the intake
+      mgDisc(g, X - 0.02 * U, Y - 0.28 * U, 0.055 * U, '#b08d4a'); mgDisc(g, X - 0.02 * U, Y - 0.28 * U, 0.03 * U, '#4c3a1a');   // the test port
+      rr(-1.36, -0.62, 0.48, 0.42, 0.03, 'rgba(0,0,0,0.6)'); rr(-1.38, -0.65, 0.48, 0.42, 0.03, S(-1.38, -0.65, 0.48, 0.42, '#3a3d42', '#17181a')); rr(-1.35, -0.62, 0.42, 0.06, 0.01, '#c9b23a'); for (const [x, k] of [[-1.28, '#b5251f'], [-1.0, '#1c1d1f']]) { mgDisc(g, X + x * U, Y - 0.44 * U, 0.055 * U, k); mgDisc(g, X + x * U, Y - 0.44 * U, 0.032 * U, '#b9bcc0'); }   // the battery
+      g.strokeStyle = '#8f1d18'; g.lineWidth = U * 0.028; g.beginPath(); g.moveTo(X - 1.28 * U, Y - 0.42 * U); g.bezierCurveTo(X - 1.45 * U, Y + 0.1 * U, X - 1.1 * U, Y + 0.3 * U, X - 0.8 * U, Y + 0.38 * U); g.stroke();
+      rr(-0.94, 0.33, 0.36, 0.17, 0.07, S(-0.9, 0.33, 0, 0.17, '#a4a8ad', '#3b3e42')); rr(-0.86, 0.24, 0.22, 0.1, 0.04, S(-0.86, 0.24, 0, 0.1, '#c4b07a', '#6a5a33'));   // the starter and its solenoid
+      mgDisc(g, X - 0.35 * U, Y + 0.68 * U, 0.13 * U, '#1d1f22'); mgDisc(g, X - 0.35 * U, Y + 0.68 * U, 0.115 * U, mgSheen(g, U * 0.1, '#7e8288', '#34373b')); mgEdge(g, X - 0.35 * U, Y + 0.68 * U, 0.085 * U, 2, '#1b1c1e'); mgDisc(g, X - 0.35 * U, Y + 0.68 * U, 0.03 * U, '#c9ccd0');   // the crank pulley
+      rr(0.3, 0.28, 0.24, 0.28, 0.03, 'rgba(0,0,0,0.5)'); rr(0.3, 0.26, 0.24, 0.28, 0.03, 'rgba(190,200,205,0.32)'); rr(0.32, 0.36, 0.2, 0.16, 0.02, '#8c2f22'); rr(0.33, 0.27, 0.03, 0.25, 0.01, 'rgba(255,255,255,0.35)');   // a jar of what came out of the transmission
+      mgGrain(g);
+    },
+    draw(g) {
+      const G = MG.g, U = MG.U, X = MG.cx, Y = MG.cy, key = 'm|' + VW + '|' + VH + '|' + DPR;
+      if (!MG.pic || MG.picKey !== key) { const c = document.createElement('canvas'); c.width = Math.round(VW * DPR); c.height = Math.round(VH * DPR); const q = c.getContext('2d'); q.setTransform(DPR, 0, 0, DPR, 0, 0); this.still(q); MG.pic = c; MG.picKey = key; }
+      g.drawImage(MG.pic, 0, 0, VW, VH); if (MG.end) return;
+      const F = (n, w = 600) => { g.font = `${w} ${Math.round(n)}px "Barlow Condensed", system-ui, sans-serif`; }, fs = Math.max(13, U * 0.055); g.textBaseline = 'middle';
+      if (G.seen.oil && G.k === 'trans') { const r = seeded(9); for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(255,240,190,${0.4 + 0.5 * Math.abs(Math.sin(MG.t * 2 + i))})`; g.fillRect(X + (0.33 + r() * 0.17) * U, Y + (0.37 + r() * 0.13) * U, 2, 2); } }
+      this.PTS.forEach((p, i) => { const x = X + p[1] * U, y = Y + p[2] * U, hot = G.hot === 'p' + i, done = G.seen[p[0]]; g.strokeStyle = 'rgba(0,0,0,0.65)'; g.lineWidth = 6; g.beginPath(); g.arc(x, y, U * 0.075, 0, 7); g.stroke(); g.strokeStyle = hot ? '#ffffff' : done ? '#9fd08a' : '#e0b72a'; g.lineWidth = hot ? 3.5 : 2; g.stroke();
+        if (hot && G.t) { g.strokeStyle = '#e0b72a'; g.lineWidth = 6; g.beginPath(); g.arc(x, y, U * 0.1, -Math.PI / 2, -Math.PI / 2 + G.t / 0.7 * Math.PI * 2); g.stroke(); }
+        F(fs); g.textAlign = 'center'; const w = g.measureText(p[3]).width + 14, ty = y + (p[2] > 0.6 ? 0 : -U * 0.125), tx = p[2] > 0.6 ? x + U * 0.1 + w / 2 : clamp(x, w / 2 + 4, VW); g.fillStyle = 'rgba(12,14,16,0.82)'; g.fillRect(tx - w / 2, ty - fs * 0.7, w, fs * 1.4); g.fillStyle = hot ? '#fff' : done ? '#9fd08a' : '#d8d5ce'; g.fillText(p[3], tx, ty + 1); });
+      // the answers
+      const [ax] = this.ansAt(0), w = 0.62 * U, h = 0.185 * U; F(fs * 1.15); g.textAlign = 'center'; g.fillStyle = 'rgba(12,14,16,0.88)'; g.fillRect(X + ax * U - w / 2 - 8, Y - 0.78 * U, w + 16, 1.36 * U); g.fillStyle = '#e0b72a'; g.fillText('What is it?', X + ax * U, Y - 0.69 * U);
+      this.ANS.forEach((a, i) => { const y = Y + this.ansAt(i)[1] * U, hot = G.hot === 'a' + i, no = G.wrong[a[0]], yes = G.right === a[0]; g.fillStyle = yes ? '#4f7a3f' : no ? '#1a1c1f' : hot ? '#e0b72a' : '#2b3036'; g.beginPath(); g.roundRect(X + ax * U - w / 2, y - h / 2, w, h, 4); g.fill(); g.fillStyle = no ? '#6d6a64' : hot && !yes ? '#1a140c' : '#e8e6e0'; g.fillText(a[1], X + ax * U, y + 1); if (no) g.fillRect(X + ax * U - w * 0.32, y, w * 0.64, 1.5); });
+      // the meter: a yellow one, its reading, and what that means under it
+      const side = Y + 0.63 * U > VH - 0.42 * U - 50, M = side ? Math.min(U, (VW - X - 1.56 * U - 8) / 0.86) : U, mw = 0.86 * M, mx = side ? X + 1.56 * U : clamp(X + 1.22 * U - mw / 2, 8, VW - mw - 8), my = side ? Y - 0.72 * U : Y + 0.63 * U, mh = 0.4 * M;   // (a low screen: beside the answers, not under them)
+      g.fillStyle = 'rgba(0,0,0,0.5)'; g.beginPath(); g.roundRect(mx + 4, my + 6, mw, mh, M * 0.04); g.fill(); g.fillStyle = '#d9a11c'; g.beginPath(); g.roundRect(mx, my, mw, mh, M * 0.04); g.fill(); g.fillStyle = '#1f2124'; g.beginPath(); g.roundRect(mx + M * 0.025, my + M * 0.025, mw - M * 0.05, mh - M * 0.05, M * 0.025); g.fill(); g.fillStyle = '#a9b89a'; g.beginPath(); g.roundRect(mx + M * 0.05, my + M * 0.045, mw - M * 0.1, M * 0.17, 4); g.fill();
+      g.fillStyle = '#1b2417'; g.font = `600 ${Math.round(M * 0.125)}px "IBM Plex Mono", monospace`; g.textAlign = 'right'; g.fillText(G.read[0], mx + mw - M * 0.08, my + M * 0.137);
+      g.textAlign = 'center'; let s = Math.max(12, M * 0.05); F(s, 500); g.fillStyle = '#e8e6e0'; const words = G.read[1].split(' '), L = ['']; for (const t of words) { const k = L.length - 1; if (g.measureText(L[k] + ' ' + t).width > mw - M * 0.09) L.push(t); else L[k] = (L[k] + ' ' + t).trim(); } L.slice(0, 2).forEach((t, i) => g.fillText(t, mx + mw / 2, my + M * (L.length > 1 ? 0.262 : 0.29) + i * s * 1.15));
+      // the probe
+      const px = MG.x, py = MG.y; if (G.hot[0] === 'p') { g.lineCap = 'round'; g.strokeStyle = '#8f1d18'; g.lineWidth = U * 0.012; g.beginPath(); g.moveTo(px + U * 0.17, py + U * 0.17); g.bezierCurveTo(px + U * 0.5, py + U * 0.5, mx - U * 0.2, my + U * 0.3, mx + U * 0.05, my + mh * 0.8); g.stroke(); g.strokeStyle = '#d23a30'; g.lineWidth = U * 0.04; g.beginPath(); g.moveTo(px + U * 0.05, py + U * 0.05); g.lineTo(px + U * 0.17, py + U * 0.17); g.stroke(); g.lineCap = 'butt'; }
+      g.strokeStyle = '#eceef0'; g.lineWidth = 3; g.beginPath(); g.moveTo(px, py); g.lineTo(px + U * 0.05, py + U * 0.05); g.stroke(); g.textBaseline = 'top';
+    }
+  }
+};
 /* ---------- Story mode: doing a job by hand (the mechanic mini games) ---------- */
 // Picking a job at the bench opens a close-up of the work, and you do it by hand, every time (the user's choice: no holding E
 // past it, and no setting for it). Jobs without a game yet are still done by holding E on the car (s3WorkHud, 409-diy.js).
 // This file has what every game shares (opening and closing, one way to aim and one button, the grade and what it changes)
-// and the first game: torquing bolts. Everything is drawn on the 2D canvas over the garage.
+// and the first game: torquing bolts. The rest are in 409-mechanic-body.js (dent, spray, weld) and 409-mechanic-drive.js (line,
+// meter). Everything is drawn on the 2D canvas over the garage.
 //
 //   MG              the game being played: {on, W (GW.work), kind, stages, si, x, y (the aim, screen px), press, ...}
-//   mgFor(W)        which game a job has: {kind, stages}, or null (then it is done by holding E)
+//   mgFor(W)        the job's stages, each with its game (none said: bolts), or null (then it is done by holding E)
+//   mgNextStage(q)  a game's stage is over, with its scores 0-1
 //   mgOpen(W)       starts it; mgClose() puts the garage back; mgFrame(dt) from gwFrame (407)
 //   Aim: the mouse, the arrow keys or WASD, a finger on the picture, the left stick. Work: click, Space, the button, a trigger or A.
 //   W.grade         'clean', 'ok' or 'rough', and W.waste, dollars of spoiled hardware: used by mgResult (from s3FinishJob)
-// Saved: CAREER.mech = {bolts: how many times done clean} (from the first on, the short version), car.care = clean jobs on a car
+// Saved: CAREER.mech = {bolts: 3, dent: 1, ...}, how many times each game was done clean (from the first on, the short version), car.care = clean jobs on a car
 // (each is worth 1% of its price, up to 5: carValue in 310).
 const MG = {on: false}, MG_CARE_MAX = 5, MG_ROUGH_ENGINE = 92, MG_WASTE_MAX = 24;
+const MG_GAMES = Object.assign({bolts: {aim: 'pick a bolt', work: 'tighten, let go at the click', btn: 'Hold to pull', key: 0.95, good: 'Every bolt to spec.', fair: 'It will hold.', bad: 'Uneven'}}, MG_BODY, MG_DRIVE);
+const mgGame = () => MG_GAMES[MG.D.game || 'bolts'], mgShort = k => !!(CAREER.mech && CAREER.mech[k]);
 const mgOn = () => MG.on && GW.on && GW.work === MG.W;
 
-// ---- Which jobs are bolts
+// ---- Which jobs have which game
 // at: bolts as [x, y] in the drawing's units (1 = MG.R pixels). ring: go across, never to a neighbor. rows: from the middle out
 const mgRing = (n, r, a0 = -Math.PI / 2) => Array.from({length: n}, (_, i) => [Math.cos(a0 + i * 2 * Math.PI / n) * r, Math.sin(a0 + i * 2 * Math.PI / n) * r]);
 function mgFor(W) {
   if (!W) return null;
   const r = rosterOf(W.car), C = CARS[r.body], sh = C.shape || C.sideShape || {}, cat = W.act === 'part' ? W.ds.key.split(':')[0] : W.ds.kind;
   if (C.horse) return null;   // (nobody torques a horse)
-  const bike = !!(sh.bike || sh.trike || sh.anim), short = !!(CAREER.mech && CAREER.mech.bolts);
+  const bike = !!(sh.bike || sh.trike || sh.anim), short = mgShort('bolts');
+  if (W.act === 'diag') return [{game: 'meter', title: 'Under the hood'}];
   const wheel = () => {
     if (bike) return [{draw: 'sprocket', title: 'Rear sprocket', spec: 30, at: mgRing(5, 0.4)}];
     const n = C.mass > 3500 ? 8 : C.mass > 2250 ? 6 : C.mass > 1020 ? 5 : 4, s = t => ({draw: 'wheel', title: t, spec: n > 5 ? 130 : n > 4 ? 100 : 80, at: mgRing(n, n > 6 ? 0.46 : 0.4)});
@@ -57465,53 +57878,71 @@ function mgFor(W) {
     const s = (t, spec) => ({draw: 'head', title: t, spec, at, cols, rows: true});
     return short ? [s('Cylinder head, final pass', 65)] : [s('Cylinder head, first pass', 30), s('Cylinder head, final pass', 65)];
   };
-  const stages = W.act === 'svc' ? (cat === 'tires' ? wheel() : cat === 'engine' ? head() : null)
-    : W.act === 'panel' ? (cat === 'bumperF' || cat === 'bumperR' ? [{draw: 'bracket', title: 'Bumper bracket', spec: 40, at: [[-0.5, -0.36], [0.5, -0.36], [0.5, 0.36], [-0.5, 0.36]]}] : null)
+  const at4 = [[-0.5, -0.36], [0.5, -0.36], [0.5, 0.36], [-0.5, 0.36]], bracket = title => [{draw: 'bracket', title, spec: title === 'Bumper bracket' ? 40 : 18, at: at4}];
+  const dent = rough => mgShort('dent') || rough ? [{game: 'dent', title: 'The dent', rough}] : [{game: 'dent', title: 'First dent'}, {game: 'dent', title: 'Second dent'}];
+  const weld = (look, a, b) => mgShort('weld') || !b ? [{game: 'weld', title: a, look}] : [{game: 'weld', title: a, look}, {game: 'weld', title: b, look}];
+  const line = what => bike ? bracket('Engine mounts') : [{game: 'line', title: what === 'engine' ? 'Engine to transmission' : 'Transmission to engine', what}];
+  const spray = () => { const from = W.car.paint || r.paint || '#7a7d82', to = W.ds.col || r.paint || '#7a7d82', gray = '#8a8d8f'; return mgShort('spray') ? [{game: 'spray', title: 'Color coat', from: gray, to}] : [{game: 'spray', title: 'Primer', from, to: gray, flat: true}, {game: 'spray', title: 'Color coat', from: gray, to}]; };
+  const panel = {bumperF: 'Bumper bracket', bumperR: 'Bumper bracket', hood: 'Hood hinge', trunk: 'Trunk hinge', fenderL: 'Fender mount', fenderR: 'Fender mount', doorL: 'Door hinge', doorR: 'Door hinge'};
+  if (W.act === 'paint') return spray();
+  const stages = W.act === 'svc' ? (cat === 'tires' ? wheel() : cat === 'engine' ? head() : cat === 'body' ? dent() : cat === 'rust' ? weld('rust', 'Patch, top seam', 'Patch, second seam') : cat === 'trans' ? line('box') : null)
+    : W.act === 'panel' ? (cat === 'rough' ? dent(true) : /^quarter/.test(cat) ? weld('panel', 'Quarter panel seam') : panel[cat] ? bracket(panel[cat]) : null)
     : W.act !== 'part' ? null
     : cat === 'tyres' || cat === 'dirt' || cat === 'suspension' ? wheel()
-    : cat === 'flywheel' ? [{draw: 'flywheel', title: 'Flywheel', spec: 75, at: mgRing(6, 0.34)}]
+    : cat === 'flywheel' ? [{draw: 'flywheel', title: 'Flywheel', spec: 75, at: mgRing(6, 0.34)}].concat(bike ? [] : line('box'))
+    : cat === 'engine' ? line('engine') : cat === 'box' ? line('box') : cat === 'transmission' ? (bike ? wheel() : line('box'))
+    : cat === 'exhaust' ? weld('pipe', 'Exhaust pipe', 'Tailpipe')
     : cat === 'fi' && !C.electric ? [{draw: 'flange', title: 'Turbine flange', spec: 35, at: [[-0.46, -0.46], [0.46, -0.46], [0.46, 0.46], [-0.46, 0.46]]}]
     : null;
   if (stages && cat === 'fi' && !/turbo|twin/.test(W.ds.key)) stages[0].title = 'Supercharger flange';
-  return stages ? {kind: 'bolts', stages} : null;
+  return stages;
 }
 // ---- Opening, closing, and what the work was worth
 function mgOpen(W) {
-  const G = mgFor(W); if (!G) return false;
-  Object.assign(MG, {on: true, W, kind: G.kind, stages: G.stages, si: 0, x: VW / 2, y: VH / 2, mouse: false, was: true, waste: 0, end: null, say: '', sayT: 0, t: 0, guide: !(CAREER.mech && CAREER.mech.bolts), qs: []});
+  const stages = mgFor(W); if (!stages) return false;
+  Object.assign(MG, {on: true, W, stages, si: 0, x: VW / 2, y: VH / 2, mouse: false, was: true, waste: 0, end: null, say: '', sayT: 0, t: 0, qs: []});
   GW.keys = {}; document.body.classList.add('mg');
   mgStage(0);
   return true;
 }
 function mgClose() {
   if (!MG.on) return;
-  MG.on = false; MG.mouse = false; MG.pic = null; GW.keys = {}; document.body.classList.remove('mg');
+  MG.on = false; MG.mouse = false; MG.pic = null; MG.g = null; GW.keys = {}; mgHush(); document.body.classList.remove('mg');
 }
 function mgSay(t, bad) { MG.say = t; MG.sayT = 3.2; MG.sayBad = !!bad; }
 function mgGrade() {   // over every bolt of the job
   const q = MG.qs.flat(), a = q.reduce((s, x) => s + x, 0) / Math.max(1, q.length);
   return a >= 0.9 && !q.some(x => x < 0.5) ? 'clean' : a < 0.62 ? 'rough' : 'ok';
 }
-function mgDone() {   // the last stage is tight
-  const g = mgGrade(), W = MG.W; MG.end = {g, t: 0};
-  const eng = W.act === 'svc' && W.ds.kind === 'engine', cost = mgWaste(g, eng);
-  MG.end.text = g === 'clean' ? ['Clean work', 'Every bolt to spec. It adds a little to what the car is worth.']
-    : g === 'ok' ? ['Good enough', 'It will hold.' + (cost ? ` ${fmt$(cost)} of spoiled hardware.` : '')]
-    : ['Rough work', eng ? `The head isn't sitting right: the engine will come out at ${MG_ROUGH_ENGINE}%, not 100%.` + (cost ? ` And ${fmt$(cost)} of spoiled bolts.` : '') : `Uneven, and ${fmt$(cost)} of new hardware to make it right.`];
+// What rough work leaves behind on these jobs: [words, the car after]. Any other costs a few dollars of material
+const MG_ROUGH = {
+  engine: [`The head isn't sitting right: the engine will come out at ${MG_ROUGH_ENGINE}%, not 100%.`, car => { car.engine = Math.min(car.engine, MG_ROUGH_ENGINE); }],
+  body: ['The body will come out at 94%, not 100%.', car => { car.body = Math.min(car.body, 94); }],
+  rust: ['Some of the rust is still in there: 8%.', car => { car.rust = Math.max(car.rust, 8); }]
+};
+const mgRough = W => W.act === 'svc' ? MG_ROUGH[W.ds.kind] : null;
+const mgWaste = (g, W) => Math.min(MG_WASTE_MAX, MG.waste + (g === 'rough' && !mgRough(W) && W.act !== 'diag' ? 10 : 0));
+function mgDone() {   // the last stage is over
+  const g = mgGrade(), W = MG.W, G = mgGame(), cost = mgWaste(g, W), R = mgRough(W), money = cost ? ` ${fmt$(cost)} of wasted material.` : ''; MG.end = {g, t: 0}; mgHush();
+  MG.end.text = g === 'clean' ? ['Clean work', G.good + ' It adds a little to what the car is worth.'] : g === 'ok' ? ['Good enough', G.fair + money] : ['Rough work', G.bad + '.' + (R ? ' ' + R[0] : '') + money];
 }
-const mgWaste = (g, eng) => MG.waste + (g === 'rough' && !eng ? 10 : 0);
+function mgNextStage(q) {
+  MG.qs[MG.si] = q; mgHush(); let n = MG.si + 1;
+  while (n < MG.stages.length && MG.stages[n].game && MG.qs[n] && MG.qs[n].length && MG.qs[n].every(v => v >= 1)) n++;   // (doing it over: a stage that came out clean stays as it is)
+  if (n < MG.stages.length) mgStage(n); else mgDone();
+}
 function mgFinish() {
   const W = MG.W, g = MG.end.g;
-  W.grade = g; W.waste = mgWaste(g, W.act === 'svc' && W.ds.kind === 'engine');
-  mgClose(); s3FinishJob(W);
+  W.grade = g; W.waste = mgWaste(g, W); W.games = [...new Set(MG.stages.map(D => D.game || 'bolts'))];
+  mgClose(); if (W.act === 'diag') dcFound(W); else s3FinishJob(W);
 }
 // From s3FinishJob, once the part is on: returns a few words for the message
 function mgResult(W, car) {
   if (!W.grade) return '';
-  const pay = Math.min(W.waste || 0, Math.max(0, CAREER.money)); CAREER.money -= pay;
-  if (W.grade === 'clean') { CAREER.mech = CAREER.mech || {}; CAREER.mech.bolts = (CAREER.mech.bolts || 0) + 1; car.care = Math.min(MG_CARE_MAX, (car.care || 0) + 1); return ' Clean work.'; }
-  if (W.grade === 'rough' && W.act === 'svc' && W.ds.kind === 'engine') car.engine = Math.min(car.engine, MG_ROUGH_ENGINE);
-  return pay ? ` ${fmt$(pay)} of spoiled hardware.` : '';
+  const pay = Math.min(W.waste || 0, Math.max(0, CAREER.money)), R = mgRough(W); CAREER.money -= pay;
+  if (W.grade === 'rough' && R) R[1](car);
+  if (W.grade === 'clean') { CAREER.mech = CAREER.mech || {}; for (const k of W.games) CAREER.mech[k] = (CAREER.mech[k] || 0) + 1; car.care = Math.min(MG_CARE_MAX, (car.care || 0) + 1); }
+  return (W.grade === 'clean' ? ' Clean work.' : '') + (pay ? ` ${fmt$(pay)} of wasted material.` : '');
 }
 
 // ---- Keys, mouse, finger, controller
@@ -57520,7 +57951,7 @@ function mgKey(e) {
   if (!mgOn()) return false;
   if (e.code === 'Escape' || e.code === 'Backquote' || e.code === 'Backspace') { e.preventDefault(); mgClose(); GW.work = null; GW.msg = 'You put the tools down. Pick the job at the bench again to start over.'; GW.msgT = 3; return true; }
   if (/^Arrow|^Space$|^Enter$/.test(e.code)) e.preventDefault();
-  if (e.code === 'KeyR' && !e.repeat && MG.end) mgRedo();
+  if (e.code === 'KeyR' && !e.repeat && MG.end && MG.W.act !== 'diag') mgRedo();
   GW.keys[e.code] = true;
   return true;
 }
@@ -57530,11 +57961,11 @@ function mgMouse(e) {   // (locked: the aim moves by what the mouse does; free: 
 }
 cv.addEventListener('mousedown', e => { if (mgOn() && e.button === 0) { mgMouse(e); MG.mouse = true; } });
 addEventListener('mouseup', () => { MG.mouse = false; });
-addEventListener('blur', () => { MG.mouse = false; });
+addEventListener('blur', () => { MG.mouse = false; mgHush(); });
 for (const t of ['pointerdown', 'pointermove']) cv.addEventListener(t, e => { if (mgOn() && e.pointerType !== 'mouse') { MG.x = e.clientX; MG.y = e.clientY; } });
 // The controller (from padWalkStep, 296): the stick moves the aim, a trigger or A works, X does it over, B or Menu leaves
 function mgPad(v, ax, down, dt) {
-  const [a, b] = padStick(ax[0], ax[1]), k = VH * 1.15 * dt;
+  const [a, b] = padStick(ax[0], ax[1]), k = MG.U * 2.7 * mgGame().key * dt;
   MG.x = clamp(MG.x + a * k, 0, VW); MG.y = clamp(MG.y + b * k, 0, VH);
   for (const q of down) {
     if (q === 0 || q === 7) padHold(q, '=Space');
@@ -57542,7 +57973,7 @@ function mgPad(v, ax, down, dt) {
     else if (q === 1 || q === 9) { padTap('=Escape'); return; }
   }
 }
-const mgTouchActs = () => MG.end ? MG.end.g === 'clean' ? [['=Space', 'Finish']] : [['=Space', 'Finish'], ['=KeyR', 'Do it over']] : [['=Space', 'Hold to pull']];
+const mgTouchActs = () => MG.end ? MG.end.g === 'clean' || MG.W.act === 'diag' ? [['=Space', 'Finish']] : [['=Space', 'Finish'], ['=KeyR', 'Do it over']] : [['=Space', mgGame().btn]];
 const mgBtn = () => PAD.live ? padName(7) : touchOn() ? 'the button' : 'the mouse button or Space';
 
 // ---- The sounds: struck steel, each a handful of ringing modes and the short noise of the contact, made once
@@ -57577,6 +58008,11 @@ function mgSounds() {
     // threads and washers sticking and slipping: one slip, played many times a second
     slip: [0, 1, 2].map(() => make(0.03, [[wob(610), 0.005, 1], [wob(1420), 0.004, 0.6], [wob(2500), 0.002, 0.25]], [0.5, 0.002, 0.7])),
     // a nut breaking loose, or a stud giving up: a dull crack through the whole hub
+    // a body hammer on a sheet of steel: a flat, damped note; and on a high spot, with the dolly behind it, a harder ring
+    panel: [0, 1, 2].map(() => make(0.22, [[wob(205), 0.03, 0.8], [wob(365), 0.034, 1], [wob(590), 0.022, 0.8], [wob(1040), 0.014, 0.6], [wob(1870), 0.008, 0.4], [wob(3100), 0.004, 0.25]], [0.9, 0.0025, 0.45])),
+    dolly: [0, 1].map(() => make(0.16, [[wob(420), 0.012, 0.5], [wob(1210), 0.018, 0.8], [wob(2460), 0.014, 0.8], [wob(4380), 0.007, 0.4]], [0.9, 0.0015, 0.3])),
+    // two castings meeting face to face: heavy, and dead at once
+    home: [0, 1].map(() => make(0.26, [[wob(92), 0.035, 1], [wob(176), 0.03, 0.9], [wob(410), 0.016, 0.7], [wob(980), 0.008, 0.45], [wob(2200), 0.004, 0.25]], [1.1, 0.004, 0.5], [0.028, 0.35])),
     crack: [0, 1].map(() => make(0.2, [[wob(190), 0.028, 1], [wob(470), 0.018, 0.8], [wob(1150), 0.01, 0.6], [wob(2700), 0.005, 0.4]], [1.2, 0.004, 0.45]))
   };
   return MG_SND;
@@ -57587,6 +58023,28 @@ function mgPlay(id, gain, when = 0, rate = 1) {
   s.playbackRate.value = rate * (0.97 + Math.random() * 0.06); g.gain.value = gain * (0.85 + Math.random() * 0.3);
   s.connect(g); g.connect(AU.master); s.start(c.currentTime + when);
 }
+// Noises that go on while you work, each a loop of a second or two: air through a spray gun, and an arc. A MIG arc is a wire
+// touching the puddle and blowing clear about a hundred times a second, each a small snap: even is a sizzle, ragged is a pop
+const MG_LOOPS = {
+  air: (d, sr) => { let a = 0, b = 0, w = 0; for (let i = 0; i < d.length; i++) { const x = Math.random() * 2 - 1; a += (x - a) * 0.62; b += (a - b) * 0.16; w += ((Math.random() * 2 - 1) - w) * 0.0009; d[i] = (a - b) * (0.75 + 6 * w); } },
+  arc: (d, sr) => mgSnaps(d, sr, 105, 0.25, 0.0021, 0.5, 0.16), pop: (d, sr) => mgSnaps(d, sr, 26, 0.95, 0.0034, 0.34, 0.05),
+  burn: (d, sr) => { let a = 0, b = 0; for (let i = 0; i < d.length; i++) { a += ((Math.random() * 2 - 1) - a) * 0.12; b += (a - b) * 0.02; d[i] = a - b; } }
+};
+function mgSnaps(d, sr, rate, ragged, len, dull, hiss) {
+  let t = 0, lp = 0, h = 0; const e = new Float32Array(d.length);
+  while (t < d.length) { const k = 0.35 + Math.random() * 0.65, n = Math.floor(sr * len * 5); for (let i = 0; i < n && (t | 0) + i < d.length; i++) e[(t | 0) + i] += k * Math.exp(-i / (sr * len)); t += sr / rate * (1 - ragged + ragged * -Math.log(1 - Math.random() * 0.98)); }
+  for (let i = 0; i < d.length; i++) { const x = Math.random() * 2 - 1; lp += (x - lp) * dull; h += (lp - h) * 0.05; d[i] = (lp - h) * (e[i] + hiss); }
+}
+function mgLoop(id, level) {
+  if (!AU) return; const c = AU.c; MG.loops = MG.loops || {}; let L = MG.loops[id];
+  if (!L) {
+    if (!level) return; const n = Math.floor(c.sampleRate * 1.7), f = Math.floor(c.sampleRate * 0.05), t = new Float32Array(n + f), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); MG_LOOPS[id](t, c.sampleRate);
+    let p = 0; for (let i = 0; i < n; i++) { d[i] = i < f ? t[i] * i / f + t[n + i] * (1 - i / f) : t[i]; p = Math.max(p, Math.abs(d[i])); } for (let i = 0; i < n; i++) d[i] /= p;   // (its end faded into its start, so the loop has no seam)
+    const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(AU.master); s.start(); L = MG.loops[id] = {s, g, level: 0};
+  }
+  if (Math.abs(L.level - level) > 0.004 || !level && L.level) { L.level = level; L.g.gain.setTargetAtTime(level, c.currentTime, level ? 0.018 : 0.012); }
+}
+function mgHush() { for (const id in MG.loops || {}) mgLoop(id, 0); }
 // Swinging the handle back over the ratchet's teeth, faster and then slower, n teeth from t0
 function mgRatchet(t0, n) { let t = t0; for (let i = 0; i < n; i++) { mgPlay('pawl', 0.2, t); t += (0.013 + 0.016 * Math.pow(Math.abs(i / (n - 1) * 2 - 1), 2)) * (0.9 + Math.random() * 0.2); } }
 function mgCreak(k) { const n = 4 + Math.floor(Math.random() * 5); let t = 0; for (let i = 0; i < n; i++) { mgPlay('slip', (0.05 + 0.13 * k) * (0.5 + 0.5 * i / n), t, 0.85 + 0.3 * k); t += 0.009 + Math.random() * 0.008; } }
@@ -57595,12 +58053,14 @@ function mgCreak(k) { const n = 4 + Math.floor(Math.random() * 5); let t = 0; fo
 const MG_GOOD = 1.2, MG_OVER = 1.36, MG_SNAP = 1.55, MG_RUN = 0.3;
 function mgStage(i) {
   const D = MG.stages[i];
-  MG.si = i; MG.D = D; MG.B = D.at.map(([x, y]) => ({x, y, st: 0, T: 0, run: 0, q: 0, turn: Math.random() * 1.05})); MG.last = -1; MG.act = null; MG.rest = 0; MG.tilt = [0, 0, 0]; MG.pic = null; MG.slide = 1; MG.qs[i] = [];
+  MG.si = i; MG.D = D; MG.was = true; MG.act = null; MG.B = null; MG.pic = null; MG.slide = 1; MG.guide = !mgShort(D.game || 'bolts'); MG.sayBad = false; MG.qs[i] = []; mgScale();
+  if (D.game) { MG.x = VW / 2; MG.y = VH / 2; mgGame().start(D); return; }
+  MG.B = D.at.map(([x, y]) => ({x, y, st: 0, T: 0, run: 0, q: 0, turn: Math.random() * 1.05})); MG.last = -1; MG.act = null; MG.rest = 0; MG.tilt = [0, 0, 0];
   mgSay(D.rows ? 'Start in the middle and work outward. Stop at the click.' : i ? 'Next one. Same again.' : D.at.length === 4 ? 'Corner to corner. Stop at the click.' : 'Go across, not around. Stop at the click.');
 }
 function mgRedo() {   // loosened off, back to the first stage that was not right
-  for (let i = 0; i < 3; i++) mgPlay('crack', 0.2, i * 0.13);
-  const i = Math.max(0, MG.qs.findIndex(L => L.some(q => q < 1))); MG.qs.length = i; MG.end = null; MG.guide = true; MG.was = true; mgStage(i);
+  if (!MG.D.game) for (let i = 0; i < 3; i++) mgPlay('crack', 0.2, i * 0.13);
+  const i = Math.max(0, MG.qs.findIndex(L => L.some(q => q < 1))); MG.qs.length = i; MG.end = null; mgStage(i); MG.guide = true;
 }
 // The bolts that may come next: across a ring (as far from the last as any that is left), from the middle out in rows
 function mgNext() {
@@ -57617,7 +58077,7 @@ function mgTight(i, broke) {   // the pull is over: what it is worth
   if (!ok) { q -= 0.3; MG.guide = true; MG.tilt = [b.x, b.y, 1]; mgSay(MG.D.rows ? 'From the middle out, or the head warps.' : 'Go across, not around: it is pulling on crooked.', true); }
   b.st = 1; b.q = q; MG.last = i; MG.act = null; MG.rest = 0.12;
   if (q === 1 && MG.sayBad) MG.sayT = 0;
-  if (MG.B.every(x => x.st)) { MG.qs[MG.si] = MG.B.map(x => x.q); MG.rest = 0.55; }
+  if (MG.B.every(x => x.st)) MG.rest = 0.55;
 }
 function mgBolts(dt, press, fresh) {
   const B = MG.B, A = MG.act;
@@ -57626,7 +58086,7 @@ function mgBolts(dt, press, fresh) {
     // the nearest bolt to the aim that still needs doing
     let bi = -1, bd = 1e9; B.forEach((b, i) => { if (b.st) return; const p = mgAt(b), d = Math.hypot(p[0] - MG.x, p[1] - MG.y); if (d < bd) { bd = d; bi = i; } });
     MG.hot = bi;
-    if (bi < 0) { if (!MG.rest) { if (MG.si + 1 < MG.stages.length) mgStage(MG.si + 1); else mgDone(); } return; }
+    if (bi < 0) { if (!MG.rest) mgNextStage(B.map(x => x.q)); return; }
     if (press && fresh && !MG.rest) {
       const b = B[bi]; MG.act = {i: bi, t: 0, T: b.T, click: false, creak: 0.2, rate: 1.2 + Math.random() * 0.45};
       mgPlay('seat', 0.3); if (!b.run) { mgRatchet(0.04, 7); mgRatchet(0.19, 7); }
@@ -57653,18 +58113,20 @@ function mgBolts(dt, press, fresh) {
 // ---- Every frame (from gwFrame, 407)
 function mgFrame(dt) {
   MG.t += dt; MG.sayT = Math.max(0, MG.sayT - dt); MG.slide = Math.max(0, (MG.slide || 0) - dt * 3.5);
-  const K = GW.keys, k = VH * 0.95 * dt, press = MG.mouse || !!K.Space || !!K.Enter, fresh = press && !MG.was;
+  const K = GW.keys, G = mgGame(), k = MG.U * 2.27 * G.key * dt, press = MG.mouse || !!K.Space || !!K.Enter, fresh = press && !MG.was;
   if (!MG.act) { MG.x = clamp(MG.x + ((K.ArrowRight || K.KeyD ? 1 : 0) - (K.ArrowLeft || K.KeyA ? 1 : 0)) * k, 0, VW); MG.y = clamp(MG.y + ((K.ArrowDown || K.KeyS ? 1 : 0) - (K.ArrowUp || K.KeyW ? 1 : 0)) * k, 0, VH); }
   MG.was = press;
-  MG.R = Math.min(VH * 0.52, VW * 0.36); MG.cx = VW / 2; MG.cy = VH * 0.5;
+  mgScale();
   if (MG.end) { MG.end.t += dt; if (MG.end.t > 0.35 && fresh || MG.end.g === 'clean' && MG.end.t > 1.8) return mgFinish(); }
-  else mgBolts(dt, press, fresh);
-  mgDraw();
+  else if (MG.D.game) G.step(dt, press, fresh); else mgBolts(dt, press, fresh);
+  if (MG.on) mgDraw();
 }
+const mgScale = () => { MG.R = Math.min(VH * 0.52, VW * 0.36); MG.U = Math.min(VW * 0.3, VH * 0.44); MG.cx = VW / 2; MG.cy = VH * 0.5; };
 const mgAt = b => [MG.cx + b.x * MG.R, MG.cy + b.y * MG.R];
 
 // ---- Drawing. The part itself is a still picture (MG.pic), drawn once for each stage and window size; the bolts and the wrench move
 function mgDraw() {
+  if (MG.D.game) { const g = ctx; g.save(); g.setTransform(DPR, 0, 0, DPR, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; mgGame().draw(g); g.setTransform(DPR, 0, 0, DPR, 0, 0); g.textBaseline = 'top'; g.globalAlpha = 1; g.setLineDash([]); mgHud(g); g.restore(); return; }
   const D = MG.D, R = MG.R, g = ctx, key = MG.si + '|' + VW + '|' + VH + '|' + DPR;
   if (!MG.pic || MG.picKey !== key) {
     const c = MG.pic || document.createElement('canvas'); c.width = Math.round(VW * DPR); c.height = Math.round(VH * DPR);
@@ -57746,10 +58208,10 @@ function mgWrench(g, b, nr, A) {
   }
 }
 function mgHud(g) {
-  const F = (n, w = 600) => { g.font = `${w} ${n}px "Barlow Condensed", system-ui, sans-serif`; }, D = MG.D, n = MG.B.filter(b => b.st).length;
+  const F = (n, w = 600) => { g.font = `${w} ${n}px "Barlow Condensed", system-ui, sans-serif`; }, D = MG.D, info = D.game ? MG.g ? mgGame().info() : '' : `${D.spec} lb-ft  ·  ${MG.B.filter(b => b.st).length} of ${MG.B.length}`;
   // top left, clear of a phone's buttons: the job, and how far along
-  F(21); const t1 = MG.W.name, t2 = `${D.title}  ·  ${D.spec} lb-ft  ·  ${n} of ${MG.B.length}`; const w1 = g.measureText(t1).width; F(16, 500); const w = Math.max(w1, g.measureText(t2).width) + 28, x0 = 14, y0 = touchOn() && !PAD.live ? 62 : 14;
-  g.textAlign = 'left'; g.fillStyle = 'rgba(12,14,16,0.78)'; g.fillRect(x0, y0, w, 58); g.fillStyle = '#e0b72a'; F(21); g.fillText(t1, x0 + 14, y0 + 8); g.fillStyle = '#d8d5ce'; F(16, 500); g.fillText(t2, x0 + 14, y0 + 33);
+  F(21); const t1 = MG.W.name, t2 = `${D.title}  ·  ${info}`; const w1 = g.measureText(t1).width; F(16, 500); const w = Math.max(w1, g.measureText(t2).width) + 28, x0 = 14, y0 = touchOn() && !PAD.live ? 62 : 14;
+  if (D.game !== 'meter' || VH > 520) { g.textAlign = 'left'; g.fillStyle = 'rgba(12,14,16,0.78)'; g.fillRect(x0, y0, w, 58); g.fillStyle = '#e0b72a'; F(21); g.fillText(t1, x0 + 14, y0 + 8); g.fillStyle = '#d8d5ce'; F(16, 500); g.fillText(t2, x0 + 14, y0 + 33); }   // (on a phone it would cover the battery)
   g.textAlign = 'center';
   const box = (t, y, size, col) => { F(size); const bw = g.measureText(t).width + 30; g.fillStyle = 'rgba(12,14,16,0.8)'; g.fillRect(VW / 2 - bw / 2, y, bw, size + 14); g.fillStyle = col; g.fillText(t, VW / 2, y + 7); };
   if (MG.end) {
@@ -57757,11 +58219,11 @@ function mgHud(g) {
     F(19, 500); const bw = Math.min(VW - 20, Math.max(360, g.measureText(E.text[1]).width + 48)), y = VH / 2 - h / 2;
     g.fillStyle = 'rgba(12,14,16,0.9)'; g.fillRect(VW / 2 - bw / 2, y, bw, h); g.fillStyle = E.g === 'clean' ? '#9fd08a' : E.g === 'ok' ? '#e0b72a' : '#e2774f'; g.fillRect(VW / 2 - bw / 2, y, bw, 3);
     F(30); g.fillText(E.text[0], VW / 2, y + 14); g.fillStyle = '#e8e6e0'; F(19, 500); g.fillText(E.text[1], VW / 2, y + 52, bw - 24);
-    if (!touchOn() || PAD.live) { g.fillStyle = '#b8b4aa'; F(16, 500); g.fillText(E.g === 'clean' ? (PAD.live ? padName(0) : 'Space') + ': finish' : `${PAD.live ? padName(0) : 'Space'}: finish      ${PAD.live ? padName(2) : 'R'}: loosen it and do it over`, VW / 2, y + 86); }
+    if (!touchOn() || PAD.live) { g.fillStyle = '#b8b4aa'; F(16, 500); g.fillText(E.g === 'clean' || MG.W.act === 'diag' ? (PAD.live ? padName(0) : 'Space') + ': finish' : `${PAD.live ? padName(0) : 'Space'}: finish      ${PAD.live ? padName(2) : 'R'}: do it over`, VW / 2, y + 86); }
     g.globalAlpha = 1; return;
   }
   if (MG.sayT > 0) { g.globalAlpha = Math.min(1, MG.sayT * 2); box(MG.say, 14 + (VW < 760 ? y0 + 56 : 0), 20, MG.sayBad ? '#f0906a' : '#e8e6e0'); g.globalAlpha = 1; }
-  if (!touchOn() || PAD.live) box(`${PAD.live ? 'Left stick' : 'Mouse or arrow keys'}: pick a bolt    Hold ${mgBtn()}: tighten, let go at the click    ${PAD.live ? padName(1) : 'Esc'}: put it down`, VH - 44, 16, '#b8b4aa');
+  if (!touchOn() || PAD.live) box(`${PAD.live ? 'Left stick' : 'Mouse or arrow keys'}: ${mgGame().aim}    Hold ${mgBtn()}: ${mgGame().work}    ${PAD.live ? padName(1) : 'Esc'}: put it down`, VH - 44, 16, '#b8b4aa');
 }
 
 // ---- The parts, drawn head on, in units of R from the middle
@@ -58327,7 +58789,7 @@ s3MeetYard('mtow', 'Lomax Towing', ['plot', 'airfield'], 0.66, 1, [[-15, -4, 3, 
 }
 /* ---------- Story mode: cars that don't run ---------- */
 // Two of each day's Marketplace listings are dead cars, sold cheap (2026-12-29). The ad only says what the car does when you
-// turn the key; what is really wrong shows when you look under the hood at the meetup, or on your own bench once you own it.
+// turn the key; what is really wrong shows when you look under the hood at the meetup, or once you have found it on your own bench.
 // So a car that "cranks but won't fire" may need a $140 fuel pump or a whole engine.
 //
 //   l.nr / car.nr   {k: which fault (DC_FAULTS), s: which symptom the ad gives (DC_SIGNS), known: 1 once you have seen it}
@@ -58354,7 +58816,7 @@ const DC_SIGNS = [
 const DC_WAIT_MAX = 3;   // how many can stand waiting at sellers' places at once
 // The small jobs join the bench and CrankCase's kits as services (the blown engine is the rebuild that was there already)
 for (const k in DC_FAULTS) { const F = DC_FAULTS[k]; if (F.min) S3_SVC[k] = {skill: F.skill, tools: F.tools, secs: F.secs, name: F.kit, k: 0, min: F.min, fx: true, what: F.what}; }
-const s3Dead = c => !!(c && c.nr);
+const s3Dead = c => !!(c && c.nr), dcHides = c => !!(c && c.nr && !c.nr.known);   // (dcHides: you don't know what is wrong yet)
 const dcSay = c => DC_SIGNS[c.nr.s].say;
 const dcFind = c => DC_FAULTS[c.nr.k].find;
 
@@ -58446,9 +58908,25 @@ $('ovB').addEventListener('click', ev => {
   if (c && !copsSayNo() && dcRay(c)) { sfx('ding'); log(`Ray winches the ${rosterOf(c).name} onto his flatbed. It will be in ${s3GarPark(c.at)}.`, 'ok'); }
 });
 
-// ---- The bench: what is wrong and the job that fixes it. Opening the bench is how you find out
+// ---- The bench: finding out what is wrong, and then the job that fixes it
+const DC_ASK = 25;   // what Bill takes to tell you
+const dcAskWhy = () => CAREER.money < DC_ASK ? `Need ${fmt$(DC_ASK)}` : '';
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-dcb]'), car = SM3.shop; if (!b || b.disabled || !SM3.on || !car || !car.nr || car.nr.known) return;
+  if (b.dataset.dcb === 'ask') { if (dcAskWhy()) return; CAREER.money -= DC_ASK; car.nr.known = 1; careerSave(); sfx('ding'); renderCareer('bill'); $('crTitle').textContent = 'Workbench'; return; }
+  GW.work = {car, act: 'diag', ds: {}, name: 'Find the fault', secs: 0, t: 0, spec: GW.spec, tick: 0}; s3ShopClose(); mgOpen(GW.work);
+});
+function dcFound(W) {   // (from mgFinish)
+  GW.work = null; if (!W.car.nr) return;
+  const how = mgResult(W, W.car); W.car.nr.known = 1; careerSave(); GW.msg = `${DC_FAULTS[W.car.nr.k].name}.${how} The bench has the job that fixes it.`; GW.msgT = 5;
+}
 function dcBenchHtml(car) {
   if (!car.nr) return '';
+  if (!car.nr.known) {   // you find out with a meter (409-mechanic-drive.js), or Bill tells you for a few dollars
+    const s = dcAskWhy();
+    return `<div class="cr-card" style="border-color:var(--bad);margin-bottom:12px"><h3>It doesn't run</h3><div class="sub">"${dcSay(car)}" Find out what is wrong before you buy any parts.</div>
+      <div class="cr-row" style="justify-content:flex-start"><button type="button" class="cr-btn" data-dcb="find">Find the fault</button><button type="button" class="cr-btn ghost" data-dcb="ask"${s ? ' disabled' : ''}>${s || `Ask Bill · ${fmt$(DC_ASK)}`}</button></div></div>`;
+  }
   const F = DC_FAULTS[car.nr.k], J = S3_SVC[car.nr.k], g = s3Gate(car, 'svc', car.nr.k);
   return `<div class="cr-card" style="border-color:var(--bad);margin-bottom:12px"><h3>It doesn't run: ${F.name.toLowerCase()}</h3><div class="sub">${F.find} ${J.fx ? J.what : ''}</div>
     <div class="cr-row"><span class="sub">It can't be driven until this is fixed.${car.nr.k === 'engine' ? ' Another engine would do it too.' : car.nr.k === 'trans' ? ' Another transmission would do it too.' : ''}</span>${s3GateHtml(g, `data-act="svc" data-kind="${car.nr.k}"`)}</div></div>`;
