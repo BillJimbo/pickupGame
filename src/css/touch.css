@@ -69,6 +69,9 @@ body.touch #lessons{align-items:safe center}
 body.touch #garage h1,body.touch .set-card h1,body.touch .cr-top h1{font-size:28px;margin:2px 0 8px}
 body.touch .tt-chips button{padding:7px 10px}
 body.touch .tt-chips .tt-more{width:30px;height:30px;padding:0}
+body.touch .tt-tchips>div{padding-right:37px}
+body.touch .tt-tchips>div:first-child{padding-right:0}
+body.touch .tt-tchips>div:first-child>button:first-child{margin-right:95px}
 body.touch .car-card .tt-paint .sw{width:30px;height:30px}
 body.touch .fam-gens button{padding:7px 10px}
 body.touch .tt-fav,body.touch .cr-fav{width:36px;height:36px}
