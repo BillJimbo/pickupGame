@@ -8,7 +8,7 @@
 CARS.gn87 = rosterCar('gn87', {
   short: 'Grand National', year: 1987, drive: 'rear', mass: 1600, r: 0.32, fd: 3.42, gears: [2.95, 1.94, 1.34, 1.0, 0.73], rev: 2.76,
   hp: 245, hpRpm: 4400, peakTq: 481, tqPeak: 2000, idle: 650, redline: 5000, gaugeMax: 6000, wb: 2.75, front: 0.57, cyl: 6, inertia: 3,
-  grip: [0.89, 0.89], eyeH: 1.15, eyeHor: 0.46, paint: '#111113', lowFrac: 0.7, idleTq: 0.3,
+  grip: [0.89, 0.89], launchGrip: 1.2, eyeH: 1.15, eyeHor: 0.46, paint: '#111113', lowFrac: 0.7, idleTq: 0.3,
   stockTurbo: true, boostPsi: 15, spoolLo: 1800, spoolHi: 3000, offBoost: 0.55, bovStock: true,
   engine: '3.8 turbo V6: 245 hp at 4,400 rpm, 481 Nm at 2,000 rpm', note: 'Every one left the factory with the 200-4R automatic. Bill can put a five-speed in it',
   blurb: 'A 1987 Buick Grand National: all black, turbocharged, and somebody bolted a manual transmission into it. Expect wheelspin.',

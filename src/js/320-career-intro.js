@@ -571,7 +571,7 @@ function carStats(car) {
       const rpm = CFG.electric ? Math.max(wheel, 1) : Math.max(wheel, Math.min(CFG.tqPeak || 3500, CFG.redline * 0.6));   // the clutch slips off the line
       const T = CFG.electric ? CFG.peakTq * (CFG.tqMul || 1) * cond * Math.min(1, (CFG.tqPeak || 7000) / rpm) : CFG.peakTq * torqueCurve(rpm) * tqK;
       const Fz = (CFG.drive === 'awd' ? m * 9.81 : m * (9.81 * share + (CFG.drive === 'front' ? -1 : 1) * Math.max(0, acc) * cgH / wb)) + dfD * v * v;
-      const F = pause > 0 ? 0 : Math.min(T * ratio * eff / CFG.r, CFG.muR * Fz * (CFG.tractionMul || 1), CFG.wheelieA && isBike(CFG.body) ? CFG.mass * CFG.wheelieA * 1.05 : 1e9);   // (a bike: only as hard as keeps the front wheel near the ground)
+      const F = pause > 0 ? 0 : Math.min(T * ratio * eff / CFG.r, CFG.muR * Fz * (CFG.tractionMul || 1) * launchBite(), CFG.wheelieA && isBike(CFG.body) ? CFG.mass * CFG.wheelieA * 1.05 : 1e9);   // (a bike: only as hard as keeps the front wheel near the ground)
       acc = F / mEff - (0.15 + 0.00035 * (CFG.dragMul || 1) * v * v);
       v = Math.max(0, v + acc * dt); t += dt; pause -= dt;
       if (v >= 26.82 && t60 === null) t60 = t;

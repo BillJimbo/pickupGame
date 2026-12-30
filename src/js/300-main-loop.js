@@ -166,6 +166,7 @@ function applyCarDefaults(id, eng) {
   CFG.heatHp = hpE * ((parseFloat(CARS[id].hp) || hpE) / hpE) ** 0.3 * (C.semi ? 1.4 : C.aircooled ? 1.15 : 1);
   CFG.ratios = Object.assign({}, C.ratios);   // a copy, so transmission tuning never changes the car's own figures
   CFG.tractionMul = C.tractionMul || 1;
+  CFG.launchGrip = C.launchGrip || 1;   // extra bite off the line, straight ahead only (launchBite, 090)
   CFG.curve = C.curve || null;   // only some engines have a table; never carry one over
   // Start every car stock; the Test Track garage fits mods on top afterwards
   Object.assign(CFG, CFG_BASE, {dirtGrip: 0.62, dirtDrag: 1.2, overclockWear: 0, coolDrop: 0, coolTau: 1, tqMul: 1, revMul: 1, turbo: false, exhaust: false, boostPsi: 0, modNames: [], paint: null, bov: false, stockTurbo: false, diesel: false, sc: false, twin: false, boostGain: 0.45, spoolRate: 1.3});

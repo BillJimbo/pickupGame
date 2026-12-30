@@ -520,6 +520,12 @@ function slideK(over, span) {
 }
 // A tire grips about 10% harder along the car (pulling away, braking) than across it (cornering), as real tires do
 const LONG_MU = 1.1;
+// Launch bite (a car's launchGrip, 1 for most): how much harder still the driven tires pull at their best slip on dry
+// pavement, going straight. Tall, soft tires under a big engine squat and dig in off the line far better than they corner,
+// so a skidpad figure alone (which sets muR) leaves such a car short of traction. Never past a drag slick's grip, so
+// stickier tires from the shop add less of it.
+const LAUNCH_MU = 1.4;
+const launchBite = () => Math.min(CFG.launchGrip || 1, Math.max(1, LAUNCH_MU / CFG.muR));
 // How hard a car brakes on its tires (m/s/s, full pedal, dry): 95% of its tires' grip, so stopping follows the tires,
 // a little harder than the car corners as on real cars (from 60 mph, counting the pedal going down: the old pickup on
 // its skinny tires about 180 ft, an AE86 160, a C8 120)
@@ -853,7 +859,16 @@ function physics(dt) {
     Fd *= S.tcsK; S.tcsAct = S.tcsK < 0.97;
   } else S.tcsAct = false;
   // (spinning well past the slip of their peak, the tires push a little less: the same 8% slide falloff as in cornering)
-  const tPk = tMax * slideK(Math.abs(KsE * (S.ww - S.v)) / Math.max(1, tMax), 3);
+  let tPk = tMax * slideK(Math.abs(KsE * (S.ww - S.v)) / Math.max(1, tMax), 3), biteK = 1;
+  // Launch bite (launchBite, above): only pulling forward, on dry pavement, with the wheels near their best slip. It is
+  // gone once they spin well past it, so flooring it still lights the tires up and a clean launch is what pays, and it
+  // fades as the driven tires take up cornering, so the skidpad, slides and power out of a bend are as they were
+  const bite = launchBite();
+  if (bite > 1 && S.ww > S.v && S.v > -0.5 && !onDirt() && !S.rain && !air) {
+    const lat = Math.abs((FWD ? S.fyF : S.fyR) || 0) / Math.max(1, CFG.muR * SG * FzDrive), over = KsE * (S.ww - S.v) / Math.max(1, tMax * bite);
+    biteK = 1 + (bite - 1) * clamp(1.2 - 4 * lat, 0, 1) * clamp(1 - (over - 1.15) / 1.15, 0, 1);
+    tPk *= biteK;
+  }
   const Ftyre = clamp(KsE * (S.ww - S.v), -tPk, tPk);
   // The engine's flywheel and crank turn with the driven wheels through the gears, so a wheel breaking loose has to spin
   // them up too: their inertia seen at the tire is Ie x (ratio / r)^2, several hundred kg-equivalent in first gear (a
@@ -966,7 +981,8 @@ function physics(dt) {
   // (a friction ellipse: the tires grip LONG_MU times harder along the car, so a force along it counts that much less)
   // (the whole of the front wheels' pull counts against their grip, as on a real tire: front-drive cars used to count only
   // half of it so they could steer under power, but now the pull itself turns with the wheels, below)
-  const FxfC = (fS * (Fd - Fra + Fb) / tm + Bf) * CFG.muF / muLF, FxrC = ((1 - fS) * (Fd - Fra + Fb) / tm + Fra + Br) / LONG_MU;
+  const tmB = tm * biteK;   // (the extra pull of the launch bite does not use up sideways grip, or the tail would wander off the line)
+  const FxfC = (fS * (Fd - Fra + Fb) / tmB + Bf) * CFG.muF / muLF, FxrC = ((1 - fS) * (Fd - Fra + Fb) / tmB + Fra + Br) / LONG_MU;
   // Load transfer in a corner: the weight moves onto the outside tires, and a tire grips a little less per kilo the more
   // it carries, so an axle loses some of its total grip; the front, stiffer in roll, loses more. So a car has its full
   // front grip in ordinary turning and only near the limit does the nose run a little wide (CFG.llt: the share of front

@@ -52,7 +52,7 @@ const camAt = r => { if (!CFG.cam) return 1; const k = S.camK; S.camK = CFG.cam.
 // The slip the driven tires grip hardest at, m/s
 function bestSlip() {
   const w = CFG.wb, sh = CFG.drive === 'awd' ? 1 : CFG.drive === 'front' ? (CFG.b - 0.3 * (CFG.cgH ?? 0.8)) / w : (CFG.a + 0.5 * (CFG.cgH ?? 0.8)) / w;
-  return CFG.muR * LONG_MU * (CFG.tractionMul || 1) * CFG.mass * 9.81 * Math.max(0.1, sh) / CFG.Ks;
+  return CFG.muR * LONG_MU * (CFG.tractionMul || 1) * (typeof launchBite === 'function' ? launchBite() : 1) * CFG.mass * 9.81 * Math.max(0.1, sh) / CFG.Ks;
 }
 // (limit: the quickest quarter so far, a run past it is given up)
 function dragRun(id, box, launch, tr, limit = 60) {

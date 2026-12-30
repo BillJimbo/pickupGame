@@ -90,7 +90,7 @@ function dynoSetup(id, m, car) {
   const topScan = (v0, v1, dv) => { for (let v = v0; v < v1; v += dv) { const b = best(v, true); if (!b.g || b.F < res(v)) return; vTop = v; gTop = b.g; rpmTop = b.rpm; } };
   topScan(0.25, 200, 0.25); topScan(vTop + 0.02, vTop + 0.25, 0.02);   // (coarse, then the last step finely)
   // The tires' drive grip (the physics' traction cap), with weight moving back as it accelerates and any downforce
-  const gripK = CFG.muR * LONG_MU * (CFG.tractionMul || 1), drv = CFG.drive;
+  const gripK = CFG.muR * LONG_MU * (CFG.tractionMul || 1) * launchBite(), drv = CFG.drive;
   const grip = (v, acc) => gripK * (drv === 'awd' ? M * 9.81 + (dfF + dfR) * v * v
     : drv === 'front' ? Math.max(0, M * (9.81 * CFG.b - Math.max(0, acc) * cgH) / wb) + dfF * v * v : M * (9.81 * CFG.a + Math.max(0, acc) * cgH) / wb + dfR * v * v);
   // A flat-out run from a standstill, as carStats runs one but on the curve above: shifts take their time (a manual's
