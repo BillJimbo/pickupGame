@@ -106,7 +106,7 @@ const tempFrac = () => S.temp <= 90 ? clamp(0.5 * (S.temp - 40) / 50, 0, 0.5) : 
 const idleLump = () => { const P = SOUND[CFG.engineKey] || SOUND[CFG.body] || SOUND.pickup; return P.lope || 0; };
 // Off the road (grass and dirt; not the open driving-school lot or the parking lot) the tires keep only part of their
 // grip (CFG.dirtGrip, better with dirt tires), for traction, cornering and braking alike
-const surfGrip = () => (onDirt() ? (CFG.dirtGrip || 0.62) * (CFG.suspDirt || 1) : 1) * (MAP_KIND === 'frost' ? 1 / (CFG.dirtGrip || 0.62) : tireGrip()) * (S.water > 0.1 ? 0.8 : 1) * (isOffMap() ? offGrip() : 1);   // stiff suspension skips over rough ground
+const surfGrip = () => (onDirt() ? (CFG.dirtGrip || 0.62) * (CFG.looseMul || 1) * (CFG.suspDirt || 1) : 1) * (MAP_KIND === 'frost' ? 1 / (CFG.dirtGrip || 0.62) : tireGrip()) * (S.water > 0.1 ? 0.8 : 1) * (isOffMap() ? offGrip() : 1);   // stiff suspension skips over rough ground
 // What the tires have left: worn tread loses up to 10% of the grip in the dry. In the rain (S.rain) grip falls to the
 // compound's wet figure (CFG.wetGrip), and worn tread clears much less water: a bald tire keeps 60% of that.
 // Snow: the Test Track's and open world's Snow weather on any map (S.snow), or rain up on the mountain pass
