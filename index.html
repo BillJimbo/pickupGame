@@ -5,6 +5,91 @@
 <title>Money Shift</title>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
+/* The Collection Book (409-collection-book.js): a full page over the home menu or the story's computer */
+#book{position:fixed;inset:0;z-index:28;box-sizing:border-box;overflow:hidden auto;background:#0f0d0a;overscroll-behavior:contain;
+  padding:0 max(clamp(14px,3vw,44px),env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(clamp(14px,3vw,44px),env(safe-area-inset-left))}
+#book[hidden]{display:none}
+body.pad #book{padding-bottom:70px}
+#book button{margin:0;font:inherit;font-size:13px;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:4px;padding:7px 12px;min-height:34px;cursor:pointer}
+#book button:hover{border-color:var(--accent)}
+#book button.on{background:var(--accent);border-color:var(--accent);color:#1a1200}
+#book button:focus-visible,#book .bk-card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.bk-head{position:sticky;top:0;z-index:2;background:#0f0d0a;padding:max(14px,env(safe-area-inset-top)) 0 10px;border-bottom:1px solid var(--line)}
+.bk-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#book h1{margin:0;font:700 30px/1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.03em}
+.bk-total{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap;margin-top:8px}
+.bk-total b{font:700 34px/1 "Barlow Condensed",Impact,sans-serif;color:var(--accent);font-variant-numeric:tabular-nums}
+.bk-total span{font-size:13px}
+.bk-total .bk-bar{flex:1 1 160px;align-self:center;height:8px}
+.bk-total small{font-size:12px;color:var(--dim)}
+.bk-bar{display:block;height:4px;border-radius:4px;background:#2a2419;overflow:hidden;font-style:normal}
+.bk-bar s{display:block;height:100%;background:var(--accent)}
+.bk-tip{margin:12px 0;font-size:12.5px;color:var(--dim)}
+.bk-nations{display:flex;flex-wrap:wrap;gap:6px}
+#book .bk-nations button{display:flex;align-items:center;gap:7px}
+.bk-nations small{opacity:.75;font-variant-numeric:tabular-nums}
+.bk-show{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+#book .bk-show button{font-size:12px;min-height:30px;padding:5px 10px}
+#book .cm-flag{width:21px;height:14px;flex:none;border-radius:2px}
+#book h2{display:flex;align-items:center;gap:10px;margin:28px 0 0;font:700 26px/1.1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.03em}
+#book h2 small{font:400 12px "IBM Plex Mono",monospace;color:var(--dim)}
+#book h3{display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:6px 10px;margin:18px 0 0;font:700 21px/1.1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.03em}
+#book h3 small{font:400 12px "IBM Plex Mono",monospace;color:var(--dim)}
+#book h3 .bk-bar{grid-column:1/-1}
+#book h4{margin:14px 0 0;font:600 12px "IBM Plex Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:#b9ae99}
+#book h4 small{color:var(--dim);letter-spacing:0}
+.bk-grid{display:grid;gap:8px;margin-top:8px;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.bk-card{position:relative;display:flex;flex-direction:column;gap:3px;min-width:0;padding:10px 11px 11px;background:#191510;border:1px solid #2d261b;border-radius:4px}
+.bk-card.have{background:#1d1812;border-color:var(--line);cursor:pointer}
+.bk-card.own{border-color:#8a6a2a}
+.bk-art{aspect-ratio:240/110;display:flex;align-items:center;justify-content:center;margin-bottom:4px}
+.bk-art svg,.bk-art img{display:block;width:100%;height:100%;object-fit:contain}
+.bk-tags{position:absolute;top:8px;right:8px;display:flex;gap:4px}
+.bk-tags em{padding:2px 6px;border-radius:3px;font:600 10px "IBM Plex Mono",monospace;font-style:normal;letter-spacing:.06em;text-transform:uppercase}
+.bk-own{background:var(--accent);color:#1a1200}
+.bk-drv{background:#24301c;color:var(--ok);border:1px solid #3d5230}
+.bk-name{font:700 19px/1.1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.02em}
+.bk-card.miss .bk-name{color:#8c8170}
+.bk-figs{font-size:12px;color:#cfc5b0}
+.bk-eng{font-size:11.5px;color:#b9ae99}
+.bk-blurb{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font-size:11.5px;line-height:1.45;color:var(--dim)}
+.bk-card.open .bk-blurb{display:block;color:#b9ae99}
+.bk-log{margin-top:3px;font-size:11px;color:var(--dim)}
+.bk-card.have .bk-log{color:#a99d86}
+.bk-none{margin:30px 0;color:var(--dim);font-size:13px}
+/* The first time a car goes in, over a menu or a room */
+#bookMsg{position:fixed;left:50%;top:max(58px,env(safe-area-inset-top));z-index:90;transform:translate(-50%,-8px);max-width:min(560px,92vw);box-sizing:border-box;padding:9px 16px;
+  background:rgba(12,14,16,.92);border-left:3px solid var(--ok);border-radius:4px;font-size:13px;color:var(--ink);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,transform .25s,visibility .25s}
+#bookMsg.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
+#title .hm-sys #bookBtn{color:var(--ink)}
+#bookBtn b{color:var(--accent);font-variant-numeric:tabular-nums}
+#title .hm-sys #bookBtn:hover{color:var(--accent)}
+/* Small screens: the nations in one line to swipe along */
+@media (max-width:640px),(max-height:520px){
+  .bk-nations{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:3px;margin:0 -3px}
+  #book .bk-nations button{flex:none}
+}
+/* Phones: two cards a row when there is room for them, one below that */
+@media (max-width:640px){
+  #book h1{font-size:25px}
+  .bk-total b{font-size:28px}
+  .bk-total small{flex-basis:100%}
+  .bk-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+  .bk-card{padding:8px}
+  .bk-name{font-size:16.5px}
+  .bk-figs{font-size:11px}
+  .bk-tags{top:5px;right:5px}
+}
+@media (max-height:520px){
+  .bk-head{padding-top:max(8px,env(safe-area-inset-top));padding-bottom:6px}
+  .bk-total{margin-top:3px}
+  .bk-total b{font-size:24px}
+  #book h1{font-size:22px}
+}
+@media (prefers-reduced-motion:reduce){#bookMsg{transition:none}}
+/* In the story's rooms every panel is hidden but the computer (main.css): the book and its note show through */
+html body.gw>#book:not(#cv):not(#gwHelp):not(#s3pc):not(#touch):not([hidden]){display:block!important}
+html body.gw>#bookMsg:not(#cv):not(#gwHelp):not(#s3pc):not(#touch):not(#book){display:block!important}
 /* The car map (398-car-map.js): the world, a nation and its makes, and the trail over the car list */
 .cm-bar{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px;padding:8px 0;background:#12100c;box-shadow:0 -17px 0 #12100c}
 #carHead{position:relative;z-index:4}   /* (the bar's shadow covers the strip above it once it sticks) */
@@ -650,6 +735,10 @@ body.s3pc #gwHelp{display:none}
 #s3pc .pc-icons i{width:54px;height:54px;border-radius:12px;display:flex;align-items:center;justify-content:center;font:700 28px "Barlow Condensed",sans-serif;font-style:normal;color:#fff}
 #s3pc .pc-icons b{font:700 22px "Barlow Condensed",sans-serif}
 #s3pc .pc-icons span{font-size:13px;color:#b8c4d0}
+#s3pc .pc-wx{display:flex;gap:8px 26px;flex-wrap:wrap;align-items:baseline;margin:2px 0 14px;font-size:14px;color:#e8e6e0}
+#s3pc .pc-wx b{font:700 20px "Barlow Condensed",sans-serif}
+#s3pc .pc-wx i{font-style:normal;color:#8fa0b0;margin-right:7px}
+#s3pc .pc-wx .wx-rain{color:#9fc3e6}
 
 /* Bill's Garage in the story (408): the career's Bill's Shop page over the 3D room, without the career's tabs */
 html body.gw.s3shop>#career:not(#cv):not(#gwHelp):not(#s3pc){display:block!important}
@@ -1205,7 +1294,7 @@ body.touch #studioUi .ph-sw button{width:34px;height:34px}
     <svg class="hm-art hm-pic" viewBox="0 4 200 102" fill="none" stroke="#d8d0bd" stroke-width="2.4" aria-hidden="true"><path d="M30 34V18H54M146 18H170V34M170 76V92H146M54 92H30V76"/><circle cx="100" cy="55" r="19"/><circle cx="100" cy="55" r="9" stroke="#f0a93a"/><circle cx="156" cy="30" r="3.4" fill="#e2552f" stroke="none"/></svg>
     <span class="hm-tx"><b>Studio</b><span>Photos and race replays</span></span>
   </button>
-  <nav class="hm-sys" aria-label="Options"><button type="button" id="onBtn" hidden>Profile</button><button type="button" id="setBtn">Settings</button><button type="button" id="gfxBtn" title="Low is faster on slow computers: a lower resolution, a shorter view and simpler detail. Click to switch.">Graphics: Full</button><button type="button" id="fsBtn">Full screen (F)</button><button type="button" id="dlBtn" style="display:none">Download the game</button></nav>
+  <nav class="hm-sys" aria-label="Options"><button type="button" id="bookBtn">Collection</button><button type="button" id="onBtn" hidden>Profile</button><button type="button" id="setBtn">Settings</button><button type="button" id="gfxBtn" title="Low is faster on slow computers: a lower resolution, a shorter view and simpler detail. Click to switch.">Graphics: Full</button><button type="button" id="fsBtn">Full screen (F)</button><button type="button" id="dlBtn" style="display:none">Download the game</button></nav>
   <input type="file" id="saveFile" accept=".json,application/json" hidden>
 </div>
 <div id="intro" hidden><canvas id="introCv"></canvas></div>
@@ -1227,6 +1316,7 @@ body.touch #studioUi .ph-sw button{width:34px;height:34px}
   </div>
 </div>
 <div id="s3pc" hidden></div>
+<div id="book" hidden></div>
 <div id="pause" hidden></div>
 <div id="gwHelp" hidden><b>WASD</b> walk · <b>Shift</b> run · <b>click</b>, then the mouse or arrows to look · <b>E</b> drive · <b>C</b> make current · <b>Esc</b> leave</div>
 <div id="online" hidden><div class="set-card on-card" role="dialog" aria-modal="true" aria-labelledby="onH"><div class="lbl">Online profile</div><h1 id="onH"></h1><div id="onBody"></div></div></div>
@@ -1287,7 +1377,7 @@ body.touch #studioUi .ph-sw button{width:34px;height:34px}
     </section>
     <section class="tt-step tt-row2">
       <div><h3 class="tt-h" id="wxHead"><b>2</b>Weather</h3>
-        <div class="seg" id="wxPick" role="group" aria-label="Weather"><button type="button" data-wx="dry" class="on">Dry</button><button type="button" data-wx="rain">Rain</button><button type="button" data-wx="snow">Snow</button></div>
+        <div class="seg" id="wxPick" role="group" aria-label="Weather"><button type="button" data-wx="dry" class="on">Dry</button><button type="button" data-wx="rain">Rain</button><button type="button" data-wx="snow">Snow</button><button type="button" data-wx="change">Changing</button></div>
         <p class="tt-hint" id="wxHint"></p>
         <div class="seg" id="todPick" role="group" aria-label="Time of day" style="margin-top:10px"><span>Time</span><button type="button" data-tod="morning">Morning</button><button type="button" data-tod="day" class="on">Day</button><button type="button" data-tod="evening">Evening</button><button type="button" data-tod="night">Night</button></div>
         <p class="tt-hint" id="todHint"></p></div>
@@ -24901,13 +24991,13 @@ function updateAudio() {
     AU.washG.gain.setTargetAtTime(0.3 * w * AU.washSurge, t, 0.05);
     AU.sprayG.gain.setTargetAtTime(0.045 * w * clamp(Math.abs(S.v) / 14, 0.2, 1.2), t, 0.08);
   }
-  AU.rainG.gain.setTargetAtTime(S.rain && !SHOWCASE && !PAUSED && !S.finished ? (snowing() ? 0.008 : 0.035) * S.rain : 0, t, 0.3);   // rain (snow: just a hush)
+  AU.rainG.gain.setTargetAtTime(SHOWCASE || PAUSED ? 0 : GW.on ? 0.035 * wxRoof() : S.finished ? 0 : (wxFlakes() ? 0.008 : 0.035) * wxFall(), t, 0.3);   // rain (snow: just a hush)
   ambStep(t);   // birdsong, crickets, the city's hum, the wind
   {
     // (a horse and a buggy have no tires to squeal, and no gravel crunch under them: their hooves make the sound)
     const live = !SHOWCASE && !PAUSED && !S.finished && S.hz < 0.05 && !CFG.horse, sp = Math.abs(S.v), dirt = onDirt() && !isPlot();
     const lock = S.lockF || S.lockR, edge = clamp(((S.tireUse || 0) - 0.93) / 0.1, 0, 1) * clamp((sp - 6) / 6, 0, 1);
-    const sq = live && !dirt ? (lock ? 0.95 : S.absAct ? 0.4 : edge * 0.7) * clamp(sp / 6, 0, 1) * (S.rain ? 0.3 : 1) : 0;
+    const sq = live && !dirt ? (lock ? 0.95 : S.absAct ? 0.4 : edge * 0.7) * clamp(sp / 6, 0, 1) * (1 - 0.7 * (S.rain || 0)) : 0;
     // cornering on the limit: a high, tonal squeal; locked: lower and mostly scrub; ABS: chopped as it releases and grabs
     AU.skid.level = sq * (S.absAct ? (Math.sin(t * 2 * Math.PI * 12) > 0 ? 1 : 0.25) : 1);
     AU.skid.pitch = lock ? 560 + sp * 4 : 820 + 260 * edge + sp * 3;
@@ -26935,15 +27025,15 @@ const tempFrac = () => S.temp <= 90 ? clamp(0.5 * (S.temp - 40) / 50, 0, 0.5) : 
 const idleLump = () => { const P = SOUND[CFG.engineKey] || SOUND[CFG.body] || SOUND.pickup; return P.lope || 0; };
 // Off the road (grass and dirt; not the open driving-school lot or the parking lot) the tires keep only part of their
 // grip (CFG.dirtGrip, better with dirt tires), for traction, cornering and braking alike
-const surfGrip = () => (onDirt() ? (CFG.dirtGrip || 0.62) * (CFG.suspDirt || 1) : 1) * (MAP_KIND === 'frost' ? 1 / (CFG.dirtGrip || 0.62) : tireGrip()) * (S.water > 0.1 ? 0.8 : 1) * (isOffMap() ? offGrip() : 1);   // stiff suspension skips over rough ground
+const surfGrip = () => (onDirt() ? (CFG.dirtGrip || 0.62) * (CFG.looseMul || 1) * (CFG.suspDirt || 1) : 1) * (MAP_KIND === 'frost' ? 1 / (CFG.dirtGrip || 0.62) : tireGrip()) * (S.water > 0.1 ? 0.8 : 1) * (isOffMap() ? offGrip() : 1);   // stiff suspension skips over rough ground
 // What the tires have left: worn tread loses up to 10% of the grip in the dry. In the rain (S.rain) grip falls to the
 // compound's wet figure (CFG.wetGrip), and worn tread clears much less water: a bald tire keeps 60% of that.
 // Snow: the Test Track's and open world's Snow weather on any map (S.snow), or rain up on the mountain pass
-const snowing = () => !!S.rain && !SHOWCASE && (!!S.snow || MAP_KIND === 'pass' || MAP_KIND === 'passR' || MAP_KIND === 'frost');
+const snowing = () => !!S.rain && !SHOWCASE && (S.wx ? S.wx.snow && S.rain > 0.5 : !!S.snow || MAP_KIND === 'pass' || MAP_KIND === 'passR' || MAP_KIND === 'frost');
 const isSnowEv = ev => !!ev.rain && (!!ev.snow || ev.map === 'pass' || ev.map === 'passR' || ev.map === 'frost');
 function tireGrip() {
   const t = clamp((S.tread ?? 100) / 100, 0, 1), dry = 0.9 + 0.1 * t, r = S.rain || 0;
-  const wetG = snowing() ? CFG.snowGrip || 0.38 : CFG.wetGrip || 0.74;   // up on the mountain pass it falls as snow: each tire has its own snow figure
+  const wetG = wxFlakes() ? CFG.snowGrip || 0.38 : CFG.wetGrip || 0.74;   // up on the mountain pass it falls as snow: each tire has its own snow figure
   return r ? dry * (1 - r) + wetG * (0.6 + 0.4 * t) * r : dry;
 }
 // Three-wheelers roll, and tip: see rollStepPhys below. ROLL_WARN / ROLL_TIP are only the gauge's zones before a
@@ -27695,8 +27785,8 @@ function physics(dt) {
   // Launch bite (launchBite, above): only pulling forward, on dry pavement, with the wheels near their best slip. It is
   // gone once they spin well past it, so flooring it still lights the tires up and a clean launch is what pays, and it
   // fades as the driven tires take up cornering, so the skidpad, slides and power out of a bend are as they were
-  const bite = launchBite();
-  if (bite > 1 && S.ww > S.v && S.v > -0.5 && !onDirt() && !S.rain && !air) {
+  const bite = S.wx ? 1 + (launchBite() - 1) * Math.max(0, 1 - 5 * S.rain) : launchBite();   // (changing weather, 091: gone by the time the road is properly damp)
+  if (bite > 1 && S.ww > S.v && S.v > -0.5 && !onDirt() && (!S.rain || S.wx) && !air) {
     const lat = Math.abs((FWD ? S.fyF : S.fyR) || 0) / Math.max(1, CFG.muR * SG * FzDrive), over = KsE * (S.ww - S.v) / Math.max(1, tMax * bite);
     biteK = 1 + (bite - 1) * clamp(1.2 - 4 * lat, 0, 1) * clamp(1 - (over - 1.15) / 1.15, 0, 1);
     tPk *= biteK;
@@ -27863,7 +27953,7 @@ function physics(dt) {
     const useF = Math.hypot(Fyf, FxfC) / Math.max(1, CFG.muF * SG * Fzf), useR = Math.hypot(Fyr, FxrC) / Math.max(1, CFG.muR * SG * Fzr);
     const use = Math.max(useF, useR), sp = Math.min(Math.abs(S.v), 40) / 20;
     S.tireUse = use;
-    S.tread = Math.max(0, S.tread - TIRE_LIFE * (CFG.tireWear || 1) * (0.0045 * sp + 0.18 * Math.max(0, use - 0.55) ** 2 * sp + 0.06 * Math.min(Math.abs(S.ww - S.v), 15)) * dt * (S.rain ? 0.6 : 1));
+    S.tread = Math.max(0, S.tread - TIRE_LIFE * (CFG.tireWear || 1) * (0.0045 * sp + 0.18 * Math.max(0, use - 0.55) ** 2 * sp + 0.06 * Math.min(Math.abs(S.ww - S.v), 15)) * dt * (1 - 0.4 * (S.rain || 0)));
   }
   // Driven front wheels push the way they point: turned into a bend, part of their pull is sideways and drags the nose
   // round (how a front- or all-wheel-drive car claws through a corner on the throttle), and a little less of it is
@@ -27956,6 +28046,184 @@ function physics(dt) {
   if (S.started) S.elapsed += dt;
 }
 
+/* ---------- Weather that changes while you drive ---------- */
+// The fixed choices (Dry, Rain, Snow) set S.rain to 0 or 1 and nothing here touches them: S.wx is null, and every helper
+// below gives back S.rain. With changing weather S.wx is set, and:
+//   S.rain       how wet (or snowed on) the ground is, 0 to 1: grip, spray, the dark road and the tire hiss follow it
+//   S.wx.fall    how hard it is coming down now: the drops, the haze and the sound of it
+//   S.wx.cloud   how closed the sky is: the gray, the sun's shadows, the light
+//   S.wx.snow    whether this front brings snow (Test Track only; always on the mountain pass)
+// Everything is worked out ahead as a table (wxTable) and read by time, so the same day always has the same weather, however
+// often you reload, wait or sleep. Story days are seeded by their number; a Test Track drive gets a new sky each time.
+let TT_WXC = false;   // the garage's Changing choice
+const WX_STEP = 2;    // seconds (or story minutes, which pass at the same pace) between a table's entries
+const WX_MAP_SNOW = () => MAP_KIND === 'pass' || MAP_KIND === 'passR' || MAP_KIND === 'frost';
+const wxFall = () => S.wx ? S.wx.fall : S.rain || 0;
+const wxCloud = () => S.wx ? S.wx.cloud : S.rain || 0;
+// Is what falls (or fell last) snow? snowing() (090) is about the ground, this is about the sky
+const wxFlakes = () => S.wx ? S.wx.snow : snowing();
+// The fixed Snow's white ground is baked into the map; changing snow is laid over the picture instead, by how much there is
+const snowGround = () => !S.wx && snowing();
+const wxCover = () => S.wx && S.wx.snow && !SHOWCASE && !isNightMap() && !isTrailMap() && MAP_KIND !== 'frost' ? S.rain || 0 : 0;
+// The ground's darkness, wet and under cloud (the fixed Rain's 0.72 when both are full)
+const wxDim = () => S.wx ? 1 - 0.1 * S.wx.cloud - (S.wx.snow ? 0 : 0.18 * (S.rain || 0)) : 1 - 0.28 * (S.rain || 0);
+// How much of the sun gets through (its shadows go with the first real cloud)
+const wxSun = () => S.wx ? 1 - smooth01(0.1, 0.8, S.wx.cloud) : S.rain ? 0 : 1;
+// Traffic and deputies ease off on a slippery road, by the share the racing AI already loses (0.74 in rain, 0.42 in snow).
+// Only when the weather changes: with a fixed choice they drive as they always have
+const wxHold = () => S.wx ? 1 - (S.wx.snow ? 0.58 : 0.26) * (S.rain || 0) : 1;
+const wxSlow = () => Math.sqrt(wxHold());   // (the speed that goes with that grip round the same bend)
+
+// The ground under changing snow, for Classic: white by how much there is, the plowed road only a little
+function wxSnowOn(c, sf, k) { const w = isOffMap() ? (c[1] > c[0] - 5 ? 0.8 : 0.45) : (DET_K[sf] ?? 0.8) > 0.46 ? 1 : 0.08; return mix3(c, [226, 230, 236], w * k); }
+
+// ---- The table
+// A front: {t the clouds start, up how long they take to close in, rain it starts to fall (0: it never does), grow until
+// it is at its hardest, hold, ease until it stops, part until the sky is clear, peak how hard, cover how thick, snow}
+const wxRamp = (t, a, b) => b > a ? smooth01(a, b, t) : t >= a ? 1 : 0;
+const wxEnd = f => (f.rain ? f.rain + f.grow + f.hold + f.ease : f.t + f.up + f.hold) + f.part;
+function wxTable(fronts, len) {
+  const n = Math.ceil(len / WX_STEP) + 1, T = {n, len, fall: new Float32Array(n), cloud: new Float32Array(n), wet: new Float32Array(n), snow: new Uint8Array(n), fronts};
+  let w = 0, snow = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i * WX_STEP;
+    let fall = 0, cloud = 0;
+    for (const f of fronts) {
+      if (t < f.t || t > wxEnd(f)) continue;
+      const over = f.rain ? f.rain + f.grow + f.hold + f.ease * 0.5 : f.t + f.up + f.hold;
+      cloud = Math.max(cloud, f.cover * wxRamp(t, f.t, f.t + f.up) * (1 - wxRamp(t, over, wxEnd(f))));
+      if (f.rain) {
+        const s = f.rain + f.grow + f.hold, r = f.peak * wxRamp(t, f.rain, f.rain + f.grow) * (1 - wxRamp(t, s, s + f.ease));
+        if (r > fall) fall = r;
+      }
+      if (f.rain && w === 0) snow = f.snow ? 1 : 0;   // (rain or snow is settled before the first drop)
+    }
+    if (fall < 0.01) fall = 0;
+    // The road: wet through in a minute and a half of proper rain, dry again two or three minutes after it, slower while it is gray
+    if (fall > 0) w += (1 - w) * (1 - Math.exp(-WX_STEP * (0.25 + fall) / 38));
+    if (fall < 0.15) w -= WX_STEP / 150 * (1 - 0.5 * cloud) * (1 - fall / 0.15);
+    w = clamp(w, 0, 1); if (w < 0.004 && !fall) w = 0; if (w > 0.996) w = 1;
+    T.fall[i] = fall; T.cloud[i] = cloud; T.wet[i] = w; T.snow[i] = snow;
+  }
+  return T;
+}
+function wxRead(T, t, o) {
+  const x = clamp(t / WX_STEP, 0, T.n - 1.001), i = Math.floor(x), k = x - i, L = a => a[i] + (a[i + 1] - a[i]) * k;
+  o.fall = L(T.fall); o.cloud = L(T.cloud); o.wet = L(T.wet); o.snow = !!T.snow[i];
+  return o;
+}
+
+// ---- The Test Track's: dry to begin with, then a front every few minutes for an hour, and round again
+function wxTestPlan(seed) {
+  const rnd = seeded(seed), F = [];
+  let t = 45 + rnd() * 25;
+  for (let k = 0; k < 8; k++) {
+    const up = 70 + rnd() * 30, f = {t, up, rain: t + up * 0.8, grow: 55 + rnd() * 35, hold: 70 + rnd() * 110, ease: 45 + rnd() * 30, part: 60 + rnd() * 30, peak: 0.6 + rnd() * 0.4, cover: 1, snow: k > 0 && rnd() < 0.3};
+    F.push(f);
+    t = wxEnd(f) + 200 + rnd() * 90;   // (time for the road to dry, and some driving on it)
+  }
+  return wxTable(F, t);
+}
+
+// ---- The story's days: about three in ten see rain, a few more are gray, the rest are clear. Never snow. The first two
+// days are always clear. All of it is over, and dry, by midnight, so each day stands on its own
+const WX_DAYS = new Map(), WX_SEED = 144;   // (the seed: picked so the first month has a fair spread, its first rain on day 4)
+function wxDay(day) {
+  if (WX_DAYS.has(day)) return WX_DAYS.get(day);
+  const rnd = seeded(day * 48611 + WX_SEED), r = rnd(), F = [];
+  let kind = day <= 2 ? 'clear' : r < 0.3 ? 'rain' : r < 0.52 ? 'cloud' : 'clear';
+  if (kind === 'rain') {
+    const long = rnd() < 0.3, two = !long && rnd() < 0.3;
+    let t = 365 + rnd() * (long ? 380 : two ? 200 : 560);
+    for (let k = 0; k < (two ? 2 : 1); k++) {
+      const up = 75 + rnd() * 40, f = {t, up, rain: t + up * 0.85, grow: 55 + rnd() * 35, hold: long ? 150 + rnd() * 130 : 45 + rnd() * 75, ease: 40 + rnd() * 30, part: 70 + rnd() * 50, peak: 0.45 + rnd() * 0.55, cover: 1, snow: false};
+      F.push(f); t = wxEnd(f) + 80 + rnd() * 140;
+    }
+  } else if (kind === 'cloud') {
+    const up = 60 + rnd() * 90;
+    F.push({t: 365 + rnd() * 240, up, rain: 0, hold: 150 + rnd() * 330, part: 90 + rnd() * 60, cover: 0.55 + rnd() * 0.3, snow: false});
+  }
+  // (all dry again by midnight: a second shower that would not be is left out, a late rain comes earlier)
+  if (F.length > 1 && wxEnd(F[1]) > 1260) F.pop();
+  const late = F.length ? wxEnd(F[F.length - 1]) - 1260 : 0;
+  if (late > 0) for (const f of F) { f.t -= late; if (f.rain) f.rain -= late; }
+  const T = Object.assign(wxTable(F, 1440), {kind, day});
+  if (WX_DAYS.size > 40) WX_DAYS.clear();
+  WX_DAYS.set(day, T);
+  return T;
+}
+// The weather at the story's clock (past midnight it is still the same day, and clear by then)
+const WX_STORY = {fall: 0, cloud: 0, wet: 0, snow: false};
+const wxStoryNow = () => wxRead(wxDay(CAREER.day || 1), s3Clock(), WX_STORY);
+
+// ---- Onto the drive
+// A free drive starting (reset, 270): the story's weather, or the garage's Changing choice; anything else is fixed
+function wxBegin() {
+  S.wx = null;
+  if (STUDIO || LESSON !== null || RACE !== null || EVT !== null) return;
+  if (SM3.on && CAREER && CAREER_CAR) { S.wx = {story: true, fall: 0, cloud: 0, snow: false}; S.rain = 0; S.snow = false; }
+  else if (wxChanging() && !CAREER_CAR) { S.wx = {plan: wxTestPlan(Math.floor(Math.random() * 1e9)), t: 0, fall: 0, cloud: 0, snow: false}; S.rain = 0; S.snow = false; }
+  if (S.wx) wxApply();
+}
+function wxApply() {
+  const W = S.wx;
+  if (W.story) { if (!CAREER) { S.wx = null; S.rain = 0; return; } wxRead(wxDay(CAREER.day || 1), s3Clock(), WX_STORY); W.fall = WX_STORY.fall; W.cloud = WX_STORY.cloud; S.rain = WX_STORY.wet; W.snow = false; }
+  else { wxRead(W.plan, W.t % W.plan.len, WX_STORY); W.fall = WX_STORY.fall; W.cloud = WX_STORY.cloud; S.rain = WX_STORY.wet; W.snow = WX_STORY.snow || WX_MAP_SNOW(); }
+  S.snow = W.snow && S.rain > 0;
+}
+// Each frame, from frameBody
+function wxTick(dt) {
+  if (!S || STUDIO) return;
+  if (S.wxWas) { S.wx = S.wxWas; S.wxWas = null; }   // (a photo was taken in some other weather: back to the real one)
+  if (!S.wx) return;
+  if (!S.wx.story) { if (PAUSED || S.finished || !$('overlay').hidden) return; S.wx.t += dt; }
+  wxApply();
+}
+// Changing weather is for free drives by yourself: a timed run, a race, a ghost, a drift battle and an online room keep one
+// set weather, the same for everyone from start to finish
+const wxCanChange = () => TT_MODE === 'free' && !MP && !(NET && NET.status === 'on');
+const wxChanging = () => TT_WXC && wxCanChange();
+// Rain on the roof while you are in a garage (070)
+const wxRoof = () => GW.on && SM3.on && CAREER ? 0.4 * wxStoryNow().fall : 0;
+// A story race with a field on a paved track is run in the rain if it is raining when you line up: the same for everyone, from
+// start to finish, as in the Wet Weather Cup. (Not the drag strip, dirt, rally stages, drifting or the mountains.)
+function wxRace(e) {
+  const b = e.wx0 || e;
+  if (b.rain || b.stage || b.drift || (b.series && b.series.solo) || b.map === 'strip' || b.map === 'pass' || b.map === 'passR' || isDirtMap(b.map) || isOffMap(b.map)) return b;
+  return wxStoryNow().fall > 0.2 ? Object.assign({}, b, {rain: 1, wx0: b}) : b;
+}
+
+// ---- In words
+// The hint under the garage's weather buttons
+const WX_HINT = 'Starts dry. Clouds build over a minute or two, then rain (now and then snow), and it clears again. The road gets wet slowly and dries slowly.';
+const wxHour = m => s3TimeText(Math.round(m / 30) * 30).replace(':00', '');
+// When it rains on a story day: [[from, to], ...] in minutes
+function wxSpells(T) {
+  const L = []; let a = -1;
+  for (let i = 0; i < T.n; i++) { const on = T.fall[i] > 0.12; if (on && a < 0) a = i; if (!on && a >= 0) { L.push([a * WX_STEP, i * WX_STEP]); a = -1; } }
+  return L;
+}
+function wxDaySay(day) {
+  const T = wxDay(day);
+  if (T.kind === 'rain') return `Rain, ${wxSpells(T).map(q => `${wxHour(q[0])} to ${wxHour(q[1])}`).join(' and ')}`;
+  return T.kind === 'cloud' ? 'Cloudy, dry' : 'Clear';
+}
+// What to say about today from now on ('' when there is nothing to say)
+function wxTodaySay() {
+  const T = wxDay(CAREER.day), m = s3Clock(), q = wxSpells(T).find(s => s[1] > m);
+  if (q) return m >= q[0] ? `It's raining until about ${wxHour(q[1])}.` : `Rain from about ${wxHour(q[0])}.`;
+  return wxStoryNow().wet > 0.15 ? 'The roads are still wet.' : '';
+}
+// The forecast on the computer's desktop: today and the next three days
+function wxForecast() {
+  const D = [0, 1, 2, 3].map(k => CAREER.day + k);
+  return `<div class="pc-wx"><b>Forecast</b>${D.map((d, k) => { const T = wxDay(d); return `<span class="wx-${T.kind}"><i>${k === 0 ? 'Today' : k === 1 ? 'Tomorrow' : 'Day ' + d}</i>${wxDaySay(d)}</span>`; }).join('')}</div>`;
+}
+// The pause screen's word for it
+const wxWord = () => {
+  if (!S.wx) return S.rain ? snowing() ? 'Snow' : 'Rain' : '';
+  return S.wx.fall > 0.03 ? S.wx.snow ? 'Snow' : S.wx.fall < 0.3 ? 'Drizzle' : 'Rain' : S.rain > 0.05 ? S.wx.snow ? 'Snow on the ground' : 'Wet road' : S.wx.cloud > 0.4 ? 'Cloudy' : '';
+};
 /* ---------- driver's-eye renderer ---------- */
 // Camera sits in the cab at the truck's position and heading. Projection is a plain pinhole model.
 let VW = innerWidth, VH = innerHeight, DPR = Math.min(window.devicePixelRatio || 1, 2);
@@ -28872,10 +29140,11 @@ function drawSky() {
   }
   if (P) ctx.translate(P, 0);
   { const g = groundFillRgb(); ctx.fillStyle = `rgb(${g[0]},${g[1]},${g[2]})`; } ctx.fillRect(-P, HOR, W2, VH - HOR + P);   // (the far WebGL ground fades into this)
-  if (S.rain && !SHOWCASE) {   // overcast: a gray deck, darker overhead and paler at the horizon (pale with snow)
-    const c = isNightMap() ? [[8, 9, 16], [24, 24, 34], 0.75] : snowing() ? [[176, 182, 192], [214, 218, 224], 0.88] : [[84, 92, 104], [140, 146, 154], 0.86];
+  const deck = SHOWCASE ? 0 : wxCloud();
+  if (deck) {   // overcast: a gray deck, darker overhead and paler at the horizon (pale with snow)
+    const c = isNightMap() ? [[8, 9, 16], [24, 24, 34], 0.75] : wxFlakes() ? [[176, 182, 192], [214, 218, 224], 0.88] : [[84, 92, 104], [140, 146, 154], 0.86];
     const gr = ctx.createLinearGradient(0, HOR - F * 0.8, 0, HOR);
-    gr.addColorStop(0, skyCss(c[0], c[2] * S.rain)); gr.addColorStop(1, skyCss(c[1], c[2] * S.rain));
+    gr.addColorStop(0, skyCss(c[0], c[2] * deck)); gr.addColorStop(1, skyCss(c[1], c[2] * deck));
     ctx.fillStyle = gr; ctx.fillRect(-P, -P, W2, HOR + 2 + P);
   }
 }
@@ -29459,7 +29728,9 @@ function frustum(cx, cy, z0, z1, r0, r1, n, rot, rgb, lift, cap) {
 }
 function drawTree(t, d) {
   const low = LOWG(), base = elev(t.cx, t.cy), far = low || d > 140;   // (low graphics: every tree drawn as a far one)
-  if (snowing()) t = Object.assign({}, t, {rgb: t.snowRgb || (t.snowRgb = t.rgb.map(v => v + (238 - v) * 0.38))});   // dusted with snow
+  const sn = wxCover();
+  if (sn) t = Object.assign({}, t, {rgb: t.rgb.map(v => v + (238 - v) * 0.38 * sn)});   // (building up: 091)
+  else if (snowGround()) t = Object.assign({}, t, {rgb: t.snowRgb || (t.snowRgb = t.rgb.map(v => v + (238 - v) * 0.38))});   // dusted with snow
   frustum(t.cx, t.cy, base, base + t.trunk + (t.kind === 'pine' ? 0.3 : 0.6), t.tr, t.tr * 0.75, 4, t.rot, t.trunkRgb || TRUNK_RGB, 1, false);
   if (t.kind === 'pine') {
     // Stacked layers, each narrower and a little lighter, overlapping the one below; the top one comes to a point
@@ -30641,9 +30912,10 @@ function drawBooms() {
 const DUST = [];
 // Spray in the wet: a fine mist thrown up behind a car's wheels at speed (yours, and the field's in a race)
 function spray(x, y, h, v) {
+  const thick = Math.min(1, S.rain) * 0.5;   // (less off a road that is only damp)
   if (v < 6 || DUST.length > 420) return;
   const c = Math.cos(h), s = Math.sin(h), n = v > 18 ? 2 : 1;
-  for (let k = 0; k < n; k++) for (const side of [-0.9, 0.9]) if (Math.random() < 0.5) DUST.push({
+  for (let k = 0; k < n; k++) for (const side of [-0.9, 0.9]) if (Math.random() < thick) DUST.push({
     x: x - c * 1.9 - s * side + (Math.random() - 0.5) * 0.4, y: y - s * 1.9 + c * side + (Math.random() - 0.5) * 0.4, z: 0.2,
     vx: c * v * 0.25 + (Math.random() - 0.5) * 1.5, vy: s * v * 0.25 + (Math.random() - 0.5) * 1.5, vz: 0.6 + Math.random() * 1.2, life: 0.7, col: '205,210,216', a: 0.2, grow: 1.0
   });
@@ -30726,13 +30998,14 @@ function wxProj(x, y, z, near) {
 // Inside your own car in the cockpit view nothing falls: drops nearer than the windshield are not drawn there
 const wxNear = () => VIEW === 'cockpit' ? 1.6 : 0.3;
 function drawRain(dt) {
-  if (snowing()) return drawSnow(dt);
+  const wf = wxFall();
+  if (wxFlakes()) return drawSnow(dt);
   const haze = ctx.createLinearGradient(0, HOR - VH * 0.25, 0, VH);
   const hz = isNightMap() ? [30, 28, 44] : [150, 158, 168];   // (at night the rain's haze is dark, with a little city glow)
-  haze.addColorStop(0, `rgba(${hz},${0.5 * S.rain})`); haze.addColorStop(0.35, `rgba(${hz.map(v => v - 10)},${0.28 * S.rain})`); haze.addColorStop(1, `rgba(${hz.map(v => v - 22)},${0.12 * S.rain})`);
+  haze.addColorStop(0, `rgba(${hz},${0.5 * wf})`); haze.addColorStop(0.35, `rgba(${hz.map(v => v - 10)},${0.28 * wf})`); haze.addColorStop(1, `rgba(${hz.map(v => v - 22)},${0.12 * wf})`);
   ctx.fillStyle = haze; ctx.fillRect(0, 0, VW, VH);
   wxCamStep(dt);
-  const n = Math.round((LOWG() ? 300 : 800) * S.rain), far = 28, near = wxNear(), C = WX_CAM, c = Math.cos(CAMYAW), s = Math.sin(CAMYAW);
+  const n = Math.round((LOWG() ? 300 : 800) * wf), far = 28, near = wxNear(), C = WX_CAM, c = Math.cos(CAMYAW), s = Math.sin(CAMYAW);
   if (RAIN.length > n) RAIN.length = n;
   while (RAIN.length < n) { const d = {fall: 8 + Math.random() * 2.5}; wxSpawn(d, far, 6); RAIN.push(d); }
   const wind = [0.8, 0.4];
@@ -30759,11 +31032,12 @@ function drawRain(dt) {
 // Snow (rain on the mountain pass): a pale haze and flakes drifting down slowly, weaving side to side; they stream past
 // and streak at speed
 function drawSnow(dt) {
+  const wf = wxFall();
   const haze = ctx.createLinearGradient(0, HOR - VH * 0.3, 0, VH);
-  haze.addColorStop(0, 'rgba(225,230,236,0.55)'); haze.addColorStop(0.4, 'rgba(215,220,228,0.25)'); haze.addColorStop(1, 'rgba(210,215,222,0.08)');
+  haze.addColorStop(0, `rgba(225,230,236,${0.55 * wf})`); haze.addColorStop(0.4, `rgba(215,220,228,${0.25 * wf})`); haze.addColorStop(1, `rgba(210,215,222,${0.08 * wf})`);
   ctx.fillStyle = haze; ctx.fillRect(0, 0, VW, VH);
   wxCamStep(dt);
-  const n = LOWG() ? 350 : 950, far = 34, EX = 0.015,   // (a shorter exposure than rain: a slow flake is a dot, a passing one a streak)
+  const n = Math.round((LOWG() ? 350 : 950) * wf), far = 34, EX = 0.015,   // (a shorter exposure than rain: a slow flake is a dot, a passing one a streak)
     near = wxNear(), C = WX_CAM, t = performance.now() / 1000, c = Math.cos(CAMYAW), s = Math.sin(CAMYAW);
   if (FLAKES.length > n) FLAKES.length = n;
   while (FLAKES.length < n) { const f = {r: 0.012 + Math.random() * 0.02, fall: 0.8 + Math.random() * 0.7, ph: Math.random() * 6}; wxSpawn(f, far, 4); FLAKES.push(f); }
@@ -31127,7 +31401,7 @@ function drawTerrain() {
   const c = Math.cos(CAMYAW), s = Math.sin(CAMYAW);
   const low = LOWG(), step = low ? 8 : SETTINGS.terrain === 'high' ? 3 : 4;   // column width in pixels: Low graphics, or the Settings' Classic ground detail
   const grow = low ? 1.05 : 1.035;   // low: wider columns, longer strides, cheaper shading
-  const snow = snowing(), wet = S.rain && !SHOWCASE && !snow ? 1 - 0.28 * S.rain : 1;   // wet ground is darker; snow is not
+  const snow = snowGround(), wet = SHOWCASE || snow ? 1 : wxDim(), cover = wxCover();   // wet ground is darker; snow is not
   const pass = !SHOWCASE && isPassMap();   // the mountain pass has its own ground and road colors
   const forest = !SHOWCASE && isFallMap();   // the forest stage and Old Notch Road: a floor of fallen leaves
   const nightG = isNightMap(), trailG = isTrailMap(), offG = isOffMap();
@@ -31148,7 +31422,8 @@ function drawTerrain() {
         const n = Math.hypot(gx, gy, 1);
         const dot = Math.max(0, (-gx * SD[0] - gy * SD[1] + SD[2]) / n);
         const sf = surfaceAt(wx, wy), b = (0.45 + 0.6 * dot) * wet;
-        const base = MAP_KIND === 'world' ? worldGroundRgb(wx, wy, sf) : trailG ? trailGround(wx, wy, sf) : offG ? offGround(wx, wy) : isRaceway() ? rwGround(wx, wy, sf, snow) : nightG ? nightGround(wx, wy, sf) : forest && sf === 0 ? forestFloor(wx, wy) : snow ? SNOW_PAL[sf] || SNOW_PAL[0] : pass ? (sf === 0 ? alpineGround(g, wx, wy) : PASS_PAL[sf] || TERRAIN_PAL[sf]) : TERRAIN_PAL[sf];
+        let base = MAP_KIND === 'world' ? worldGroundRgb(wx, wy, sf) : trailG ? trailGround(wx, wy, sf) : offG ? offGround(wx, wy) : isRaceway() ? rwGround(wx, wy, sf, snow) : nightG ? nightGround(wx, wy, sf) : forest && sf === 0 ? forestFloor(wx, wy) : snow ? SNOW_PAL[sf] || SNOW_PAL[0] : pass ? (sf === 0 ? alpineGround(g, wx, wy) : PASS_PAL[sf] || TERRAIN_PAL[sf]) : TERRAIN_PAL[sf];
+        if (cover) base = wxSnowOn(base, MAP_KIND === 'world' ? WS.sf : sf, cover);   // (snow building up or melting: 091)
         ctx.fillStyle = `rgb(${base[0] * b | 0},${base[1] * b | 0},${base[2] * b | 0})`;
         ctx.fillRect(x, Math.floor(y), step, Math.ceil(top - y) + 1);
         top = y;
@@ -31198,11 +31473,15 @@ for (const k in RACEWAYS) GLT_CRISP[k] = 6;   // (the raceways: asphalt, white e
 const DET_K = {0: 1, 1: 0.45, 2: 0.5, 3: 0.12, 4: 0.12, 5: 0.12, 6: 0.85, 7: 0.9, 8: 0.9, 9: 0.45, 10: 0.5, 11: 0.4, 12: 0.45, 13: 0.45, 14: 0.9, 15: 0.9, 16: 0.45, 17: 0.12, 18: 0.12, 19: 0.95, 20: 0.7, 26: 0.15, 27: 1, 28: 0.45, 29: 0.4};
 // The color beyond the end of the ground (the sky's ground fill), which the far ground fades into
 function groundFillRgb() {
+  const k = wxCover();
+  return k ? mix3(groundFillDry(), [196, 200, 206], k).map(Math.round) : groundFillDry();
+}
+function groundFillDry() {
   if (SHOWCASE) return [63, 91, 44];
   if (isTrailMap()) return [143, 106, 72];
-  if (isOffMap()) return snowing() ? [196, 200, 206] : OFFROAD[MAP_KIND].fill;
+  if (isOffMap()) return snowGround() ? [196, 200, 206] : OFFROAD[MAP_KIND].fill;
   if (isNightMap()) return [13, 14, 20];
-  if (snowing()) return [196, 200, 206];
+  if (snowGround()) return [196, 200, 206];
   if (isRaceway() && RACEWAYS[MAP_KIND].desert) return [164, 108, 72];
   if (isPassMap()) return [93, 100, 80];
   if (MAP_KIND === 'coyote') return [122, 100, 62];
@@ -31286,7 +31565,7 @@ function glInit() {
       precision mediump float;
       #endif
       uniform sampler2D uTex; uniform sampler2D uAux; uniform sampler2D uDet; uniform sampler2D uAux2;
-      uniform vec3 uSun; uniform float uWet; uniform float uFar; uniform float uHaze; uniform vec3 uFill;
+      uniform vec3 uSun; uniform float uWet; uniform float uDull; uniform float uSnow; uniform float uFar; uniform float uHaze; uniform vec3 uFill;
       uniform int uMode; uniform float uW; uniform vec3 uAsph; uniform vec3 uLine; uniform vec3 uShou; uniform vec3 uDirt; uniform vec3 uBerm; uniform vec3 uYel; uniform vec3 uGrav;
       uniform float uShOn;
       varying vec2 vUV; varying vec3 vN; varying float vFwd; varying vec2 vD; varying vec2 vShL;
@@ -31340,11 +31619,15 @@ function glInit() {
           float m = (1.0 - smoothstep(outer - w, outer + w, d)) * smoothstep(0.85, 0.99, x.g);
           col = mix(col, rc, m); k = mix(k, rk, m);
         }
+        if (uSnow != 0.0) {   // changing snow (091), over everything but the plowed road (asphalt's detail strength is 0.45, concrete's 0.5); under 0 on the off-road trails, whose brown track shows through
+          float sk = uSnow < 0.0 ? -uSnow * (0.45 + 0.35 * smoothstep(-0.05, 0.02, col.g - col.r)) : uSnow * (0.08 + 0.92 * smoothstep(0.456, 0.496, k));
+          col = mix(col, vec3(0.886, 0.902, 0.925), sk); k = mix(k, 0.3, sk);
+        }
         float near = 1.0 - smoothstep(10.0, 45.0, vFwd);
         float fine = texture2D(uDet, vD / 6.4).r - 0.5, clump = texture2D(uDet, vD / 6.4).g - 0.5, broad = texture2D(uDet, vD / 96.0).b - 0.5;
         col *= 1.0 + k * (near * (0.42 * fine + 0.32 * clump) + 0.16 * broad);
         // the baked tree shadows (A), except inside the sun's shadow map, where the real ones are laid over the ground (225)
-        col *= mix(x.a, 1.0, uShOn * (1.0 - smoothstep(0.8, 0.98, max(abs(vShL.x), abs(vShL.y)))));
+        col *= mix(mix(x.a, 1.0, uDull), 1.0, uShOn * (1.0 - smoothstep(0.8, 0.98, max(abs(vShL.x), abs(vShL.y)))));
         col *= (0.45 + 0.6 * max(0.0, dot(normalize(vN), uSun))) * uWet;
         gl_FragColor = vec4(mix(col, uFill, smoothstep(uFar * 0.55, uFar, vFwd) * uHaze), 1.0);
       }`));
@@ -31362,7 +31645,7 @@ function glInit() {
     const U = n => gl.getUniformLocation(prog, n);
     Object.assign(GLT, {gl, cv: c, prog, ib, det: glDetailTex(gl), loc: {
       pos: gl.getAttribLocation(prog, 'aPos'), nrm: gl.getAttribLocation(prog, 'aNrm'), uv: gl.getAttribLocation(prog, 'aUV'),
-      cam: U('uCam'), cs: U('uCS'), F: U('uF'), ctr: U('uCtr'), size: U('uSize'), roll: U('uRoll'), sun: U('uSun'), wet: U('uWet'), far: U('uFar'), tex: U('uTex'),
+      cam: U('uCam'), cs: U('uCS'), F: U('uF'), ctr: U('uCtr'), size: U('uSize'), roll: U('uRoll'), sun: U('uSun'), wet: U('uWet'), dull: U('uDull'), snow: U('uSnow'), far: U('uFar'), tex: U('uTex'),
       aux: U('uAux'), detT: U('uDet'), to: U('uTO'), haze: U('uHaze'), fill: U('uFill'), mode: U('uMode'), W: U('uW'),
       asph: U('uAsph'), line: U('uLine'), shou: U('uShou'), dirt: U('uDirt'), berm: U('uBerm'), yel: U('uYel'), grav: U('uGrav'), aux2: U('uAux2'), shOn: U('uShOn'), shC: U('uShC'), shX: U('uShX'), shY: U('uShY')}});
     return true;
@@ -31560,8 +31843,8 @@ function glTerrain() {
   GLT.frame++;
   // What the colors depend on: the map, its road raster, snow, the title's showcase, and (for the shade) the trees, rain and night
   const crispMode = GLT_CRISP[MAP_KIND] || (MAP_KIND === 'world' ? 4 : 0);   // (the open world: its roads from 360's glWorldRoadAt, mode 4)
-  const flags = {snow: snowing(), pass: !SHOWCASE && isPassMap(), forest: !SHOWCASE && isFallMap(), crisp: crispMode > 0 && crispMode < 4,
-    shade: !SHOWCASE && !S.rain && todNow() !== 'night' && !isNightMap() && !isTrailMap() && !SUN.live};   // (the baked tree shadows point one fixed way: none while the story's sun moves)
+  const flags = {snow: snowGround(), pass: !SHOWCASE && isPassMap(), forest: !SHOWCASE && isFallMap(), crisp: crispMode > 0 && crispMode < 4,
+    shade: !SHOWCASE && (!S.rain || !!S.wx) && todNow() !== 'night' && !isNightMap() && !isTrailMap() && !SUN.live};   // (the baked tree shadows point one fixed way: none while the story's sun moves)
   const key = MAP_KIND + '|' + flags.snow + '|' + flags.pass + '|' + flags.forest + '|' + flags.shade;
   if (key !== GLT.key || GLT.rm !== RM.d || (flags.shade && GLT.city !== S.city)) { glDropTiles(); GLT.key = key; GLT.rm = RM.d; GLT.city = S.city; }
   // The canvas: exactly the screen's pixels (the cockpit roll is turned in the shaders, uRoll, so it never grows; resized
@@ -31576,7 +31859,8 @@ function glTerrain() {
   gl.uniform3f(L.cam, CAMX, CAMY, CAMZ); gl.uniform2f(L.cs, c, s); gl.uniform1f(L.F, F);
   gl.uniform2f(L.ctr, VW / 2, HOR); gl.uniform2f(L.size, VW, VH); gl.uniform2f(L.roll, Math.cos(VIEW_ROLL), Math.sin(VIEW_ROLL));
   gl.uniform3f(L.sun, SD[0], SD[1], SD[2]); gl.uniform1f(L.far, glFar());
-  gl.uniform1f(L.wet, S.rain && !SHOWCASE && !flags.snow ? 1 - 0.28 * S.rain : 1);
+  gl.uniform1f(L.wet, SHOWCASE || flags.snow ? 1 : wxDim());
+  gl.uniform1f(L.dull, S.wx ? 1 - wxSun() : 0); gl.uniform1f(L.snow, isOffMap() ? -wxCover() : wxCover());   // (changing weather, 091: the baked tree shadows fade with the sun)
   const fill = groundFillRgb();
   gl.uniform3f(L.fill, fill[0] / 255, fill[1] / 255, fill[2] / 255); gl.uniform1f(L.haze, isNightMap() ? 0.6 : 0.85);
   gl.uniform1i(L.mode, crispMode); gl.uniform1f(L.W, CFG.RW);
@@ -33134,7 +33418,7 @@ function drawHeadBeams(post) {
 }
 // Light thrown on the road: reflections of lamps and neon on the damp road, every car's headlight beams, racers' underglow
 function drawNightGround() {
-  const D = nightData(), c = Math.cos(CAMYAW), s = Math.sin(CAMYAW), wetK = S.rain ? 1.5 : 1, far = LOWG() ? 70 : 130;
+  const D = nightData(), c = Math.cos(CAMYAW), s = Math.sin(CAMYAW), wetK = 1 + 0.5 * (S.rain || 0), far = LOWG() ? 70 : 130;
   const wd = NIGHT_WORLD, colY = wd ? 'rgb(222,176,58)' : 'rgb(150,118,40)', colW = wd ? 'rgb(226,224,216)' : 'rgb(112,112,118)', colX = wd ? 'rgb(228,226,220)' : 'rgb(118,118,122)';   // (paint in daylight)
   // The lanes, painted crisply near the camera: a double yellow line down the middle, white dashes between the lanes each way
   const reach = LOWG() ? 70 : 150, u0 = Math.floor(nearestArc(CAMX, CAMY) / 3) * 3, L = ROUTE_LEN, pt = (u, o) => { const q = roadside(((u % L) + L) % L, o); return proj(q.x, q.y, 0.01); };
@@ -33334,6 +33618,7 @@ function trafficStep(dt) {
     }
     if (!ow && t.dir > 0 && t.laneT < 0 && t.modeT <= 0) t.laneT = t.home > 0 ? t.home : 1.9;
     if (cityMe) want = nightManners(t, want, cityMe, dt);   // (in the open world: slowing for corners, and for you)
+    if (S.wx) want = Math.min(want, t.cruise * wxSlow());   // (easing off on a wet road, 091)
     t.v = approach(t.v, want, (want < t.v ? 7 : 2.6) * dt);
     t.wob += dt;
     const target = clamp(t.laneT, -hwNow + 1.6, hwNow - 1.6) + Math.sin(t.wob * 0.7) * 0.35, lv = clamp((target - t.lat) * 1.3, -2.8, 2.8);
@@ -35828,7 +36113,7 @@ function glsInit() {
   gl.attachShader(prog, sh(gl.VERTEX_SHADER, `
     attribute vec3 aPos; attribute vec4 aCol; attribute vec3 aC;
     uniform vec3 uCam; uniform vec2 uCS; uniform float uF; uniform vec2 uCtr; uniform vec2 uSize; uniform vec2 uSlice; uniform vec2 uRoll;
-    uniform vec3 uSC; uniform vec3 uSX; uniform vec3 uSY; uniform vec3 uSZ;
+    uniform vec3 uSC; uniform vec3 uSX; uniform vec3 uSY; uniform vec3 uSZ; uniform float uSnow;
     varying vec4 vCol; varying vec3 vL; varying vec3 vW;
     void main() {
       float d = length(aC.xy - uCam.xy), sd = aC.z > 400.0 ? d + 1000000.0 : d;
@@ -35840,6 +36125,7 @@ function glsInit() {
                          (1.0 - 2.0 * uCtr.y / uSize.y) * f + 2.0 * uF * (u * uRoll.x - r * uRoll.y) / uSize.y,
                          (f * (far + near) - 2.0 * far * near) / (far - near), f);
       vCol = aCol;
+      if (uSnow > 0.0) vCol.rgb = mix(vCol.rgb, vec3(0.8), uSnow * 0.38 * smoothstep(0.01, 0.06, vCol.g - vCol.b));   // (changing snow dusts the trees: 091)
       vec3 q = aPos - uSC; vL = vec3(dot(q, uSX), dot(q, uSY), dot(q, uSZ)); vW = aPos - uCam;   // (the sun's shadow map, 225)
     }`));
   // The fragments: the color as built, darkened where a face that looks toward the sun is in another thing's shadow (225).
@@ -35865,7 +36151,7 @@ function glsInit() {
   const U = n => gl.getUniformLocation(prog, n);
   GLS.loc = {pos: gl.getAttribLocation(prog, 'aPos'), col: gl.getAttribLocation(prog, 'aCol'), c: gl.getAttribLocation(prog, 'aC'),
     cam: U('uCam'), cs: U('uCS'), F: U('uF'), ctr: U('uCtr'), size: U('uSize'), slice: U('uSlice'), roll: U('uRoll'),
-    sc: U('uSC'), sx: U('uSX'), sy: U('uSY'), sz: U('uSZ'), sun: U('uSun'), sh: shadowLocs(gl, prog)};
+    sc: U('uSC'), sx: U('uSX'), sy: U('uSY'), sz: U('uSZ'), sun: U('uSun'), snow: U('uSnow'), sh: shadowLocs(gl, prog)};
   GLS.dyn = gl.createBuffer();
 }
 // A color as [r, g, b]: from [r, g, b], '#rrggbb' or 'rgb(r,g,b)' (the 2D code's shadeCol and tint make these)
@@ -36191,7 +36477,7 @@ const glsOn = () => {
 };
 // Paint the frame's 2D items and the scenery together, far to near
 function glsRender(items, dt) {
-  const gl = GLT.gl, L = GLS.loc, T = GLT, low = LOWG(), snow = snowing();
+  const gl = GLT.gl, L = GLS.loc, T = GLT, low = LOWG(), snow = snowGround();
   const key = MAP_KIND + '|' + snow + '|' + low;
   if (key !== GLS.key || (GLS.city !== S.city && !isNightMap())) { glsBuild(snow, low); GLS.key = key; GLS.city = S.city; }
   glsTreeCells(snow, low);
@@ -36541,7 +36827,7 @@ function draw(dt) {
   // On WebGL the particles are recorded before the world goes in, so scenery and cars hide what is behind them
   if (glS) { GLC.rec = true; drawBooms(); drawTyreSmoke(); drawDust(); GLC.rec = false; if (isTrailMap()) trailRipples(); if (MAP_KIND === 'world') worldEach(300, R => { if (R.kind === 'trail') trailRipples(); }); }
   // Rain or snow falls over the finished picture; the autumn leaves, on a dry day, go in with the world (after the dust, so over it)
-  const wet = S.rain && !SHOWCASE && !(isNightMap() && nightCover(CAMX, CAMY) === 2);
+  const wet = wxFall() && !SHOWCASE && !(isNightMap() && nightCover(CAMX, CAMY) === 2);
   if (!wet && isFallMap() && !SHOWCASE) addLeafItems(items, dt);
   items.sort((a, b) => b.d - a.d);
   if (glS) glsRender(items, dt); else for (const it of items) it.fn();
@@ -36621,10 +36907,11 @@ const shadowQ = () => SETTINGS.renderer === 'classic' ? 'off' : (SETTINGS.shadow
 const SH_TOD = {day: 1, morning: 0.7, evening: 0.5, night: 0};
 function shadowStrength() {
   if (SHOWCASE) return SHOW.sky === 'sunset' ? 0.55 : 1;
-  if (S.rain || isNightMap() || isFreewayMap()) return 0;
+  const sunny = wxSun();   // (none under rain clouds)
+  if (!sunny || isNightMap() || isFreewayMap()) return 0;
   const M = todMixNow();
   const k = M ? SH_TOD[M.k1] + (SH_TOD[M.k2] - SH_TOD[M.k1]) * M.w : SH_TOD[todNow()];
-  return (k || 0) * (snowing() ? 0.85 : 1) * (SUN.live ? smooth01(0.03, 0.14, SUN.dir[2]) : 1);   // (fading out as the sun nears the horizon)
+  return (k || 0) * sunny * (snowing() ? 0.85 : 1) * (SUN.live ? smooth01(0.03, 0.14, SUN.dir[2]) : 1);   // (fading out as the sun nears the horizon)
 }
 // The functions every receiving shader includes (fragment side). ls: the point in the sun's box, [-1, 1] each way;
 // n: the surface's normal (world), ndl: how squarely it faces the sun
@@ -40189,7 +40476,7 @@ function scLight() {
   for (let i = 0; i < 3; i++) o[i] = mul ? Math.min(1, mul[i] / 255 + 0.07) : 1;
   const k = isNightMap() ? (nightCover(S.x, S.y) === 2 ? 0.2 : 0.35) : NIGHT_WORLD && NIGHT_TUNNEL ? 0.45 : 1;
   if (isNightMap()) { o[0] = k; o[1] = k * 0.95; o[2] = k * 1.1; } else if (k < 1) for (let i = 0; i < 3; i++) o[i] *= k;
-  if (S.rain) for (let i = 0; i < 3; i++) o[i] *= 0.88;
+  const cl = wxCloud(); if (cl) for (let i = 0; i < 3; i++) o[i] *= 1 - 0.12 * cl;
   return o;
 }
 const SC_ID = [1, 0, 0, 0, 1, 0, 0, 0, 1];
@@ -40232,7 +40519,7 @@ function drawSmoothCab() {
     gl.uniform3fv(L.uFC, loc([GSH.sc[0] - P.ox - GOX, GSH.sc[1] - P.oy - GOY, GSH.sc[2] - P.oz]));
   }
   gl.uniform3fv(L.uTod, tod); gl.uniform1f(L.uFine, full && !LOWG() ? 1 : 0);
-  const overcast = S.rain || shadowStrength() < 0.05 ? 1.12 : 1; gl.uniform3f(L.uSky, 0.97 * overcast, overcast, 1.05 * overcast);
+  const overcast = (S.wx ? wxCloud() > 0.99 : S.rain) || shadowStrength() < 0.05 ? 1.12 : S.wx ? 1 + 0.12 * (1 - wxSun()) : 1; gl.uniform3f(L.uSky, 0.97 * overcast, overcast, 1.05 * overcast);
   const dark = tod[1] < 0.62 && !CFG.horse ? clamp((0.62 - tod[1]) / 0.35, 0, 1) : 0; gl.uniform4f(L.uGlow, G.ws - 0.56, E.v, G.D + 0.05, S.engineOn || S.lightsOn ? dark : 0);
   gl.uniform4f(L.uA, G.ws, G.belt, G.rf, G.top); gl.uniform4f(L.uB, G.hw, G.lean, K.ub, K.truck ? G.rt : G.rb); gl.uniform4f(L.uD, G.rt, K.truck ? G.hw - 0.27 : G.hw - 0.14, G.belt + (K.truck ? 0.05 : 0.01), G.open ? 1 : 0);
   gl.uniform4f(L.uE, K.face - 0.01, G.belt + 0.03, E.u - 0.22, G.sz + 0.58);
@@ -40824,6 +41111,7 @@ function reset() {
     for (const q of willowData().mail) { if (q.x0 === undefined) { q.x0 = q.x; q.y0 = q.y; } q.x = q.x0; q.y = q.y0; q.down = false; }
   }
   if (TT_MAP === 'world') worldSpawn();   // the open world: at Willow Bend
+  wxBegin();   // changing weather, if it was picked, and the story's (091)
   if (TT_MAP === 'city') { S.x = 312; S.y = 2 * CITY_GAP + 2; S.h = 0; }   // downtown: outside Gino's on Main St
   if (netOn() && NET.me && (ogOn() || NET.me !== 'h')) {   // online: each joiner starts a few car lengths behind the host, staggered
     const k = ogOn() ? OGME.slot : Number(NET.me.slice(1)) || 1, back = 8 * k, side = k % 2 ? -2 : k ? 2 : 0;   // (in a game, by your place in it: 381)
@@ -40987,7 +41275,7 @@ async function offerFile(name, text, btn, done) {
   if (btn) btn.textContent = done || 'Saved';
 }
 // Save data: everything the game keeps in this browser, as one file to keep or carry to another browser or computer
-const SAVE_KEYS = ['pt-career', 'pt-story3d', 'pt-settings', 'pt-lessons', 'pt-mods', 'pt-ttfav', 'pt-ttlast', 'pt-drift', 'pt-world'];
+const SAVE_KEYS = ['pt-career', 'pt-story3d', 'pt-settings', 'pt-lessons', 'pt-mods', 'pt-ttfav', 'pt-ttlast', 'pt-drift', 'pt-world', 'pt-book'];
 function exportSave(btn) {
   const keys = {};
   for (const k of SAVE_KEYS) { const v = saveRead(k); if (v !== null) keys[k] = v; }
@@ -41018,7 +41306,7 @@ function readSave(text) {
   return {keys, story: 'pt-story3d' in keys || o.v >= 2, date: typeof o.date === 'string' ? o.date.slice(0, 10) : '', money};
 }
 function importSave() {
-  try { saveReplace(SAVE_KEYS.filter(k => k !== 'pt-story3d' || SET_IMPORT.story), SET_IMPORT.keys); }
+  try { saveReplace(SAVE_KEYS.filter(k => (k !== 'pt-story3d' || SET_IMPORT.story) && (k !== 'pt-book' || k in SET_IMPORT.keys)), SET_IMPORT.keys); }
   catch (e) { SET_IMPORT = {error: 'This browser would not store the save (storage may be blocked here).'}; renderSettings(); return; }
   location.reload();   // start afresh from the loaded save
 }
@@ -41046,7 +41334,7 @@ function bindGroups() {
 function dataGroups() {
   const I = SET_IMPORT, ask = I && I.keys, err = I && I.error;
   return setGroup('Backup',
-    setRow('Export your save', 'Your story, career, lessons, settings and Test Track setups in one file.', setButton('data-save="export"', 'Export save')) +
+    setRow('Export your save', 'Your story, career, lessons, Collection Book, settings and Test Track setups in one file.', setButton('data-save="export"', 'Export save')) +
     (ask ? setRow(`Load this save${I.date ? ' from ' + I.date : ''}?`, `${I.money !== null && I.money !== undefined ? 'Its story has ' + fmt$(I.money) + ' in the bank. ' : ''}It replaces what is saved here, and the game restarts.`,
         setButton('data-save="no"', 'Cancel') + setButton('data-save="yes"', 'Yes, load it', ' danger'), ' ask')
       : setRow('Import a save', err ? err : 'Load a file exported from this game, here or on another computer.', setButton('data-save="pick"', 'Import save…'), err ? ' ask' : ''))) +
@@ -41330,7 +41618,7 @@ function showPause() {
     !WK.on && !ogOn() && ['photo', 'Photo mode'], MAP_KIND === 'world' && ['map', 'World map'], s3WaitOn() && ['wait', 'Wait'],
     ['back', run ? EVT === -1 ? 'Quit the run' : RACE !== null ? 'Quit the delivery' : 'Quit the race' : SM3.on ? 'Back to your unit' : LESSON !== null ? 'Back to the lessons' : CAREER_CAR ? 'Back to the career' : 'Back to the garage'],
     ['title', 'Title screen']].filter(Boolean);
-  const where = [WK.on ? 'On foot' : CFG.name, pausePlace(), S.rain ? snowing() ? 'Snow' : 'Rain' : ''].filter(Boolean).join(' · ');
+  const where = [WK.on ? 'On foot' : CFG.name, pausePlace(), wxWord()].filter(Boolean).join(' · ');
   $('pause').innerHTML = `<div class="pz-card" role="dialog" aria-label="Paused"><div class="lbl">${netEsc(pauseMode())}</div><h2>Paused</h2><p class="pz-where">${netEsc(where)}</p>
     ${MP ? `<p class="pz-note">${mpRacing() ? 'The race goes on without you.' : ogLive() ? 'The game goes on while you wait here.' : 'Everyone else keeps driving.'}</p>` : ''}
     <div class="pz-cols"><div class="pz-menu">${items.map(([k, n]) => `<button type="button" data-pz="${k}">${n}</button>`).join('')}</div>
@@ -42350,7 +42638,8 @@ const ONLINE_CFG = {key: 'AIzaSyD6-TbHlNcB_4GvQrjl-U9j14ji7eLvcF4', project: 'mo
 const ONLINE_V = 1;        // raise this when a save changes so that an older game could not read it: older games then leave the profile alone
 const ON_KEY = 'pt-online', ON_TIMES = 'pt-online-t';   // kept on this device only: not in SAVE_KEYS, so never in an exported save
 const ON_PIECE = 300000, ON_PIECES = 8, ON_EVERY = 180e3;   // (a piece is at most 900 KB as bytes; Firestore's limit is 1 MiB)
-const ON_PARTS = {story: 'pt-story3d', career: 'pt-career', lessons: 'pt-lessons', mods: 'pt-mods', favs: 'pt-ttfav', drift: 'pt-drift', world: 'pt-world', settings: 'pt-settings'};
+const ON_PARTS = {story: 'pt-story3d', career: 'pt-career', lessons: 'pt-lessons', mods: 'pt-mods', favs: 'pt-ttfav', drift: 'pt-drift', world: 'pt-world', settings: 'pt-settings', book: 'pt-book'};
+const ON_BOOK_WAIT = 3600e3;   // the online rules refused the Collection Book (not published yet): leave it on the device this long
 const ON_ASK = ['story', 'career'];   // when both sides changed one of these, the player chooses; the small ones are joined (onMerge)
 // The settings that follow the player. The rest suit the device: graphics, sound volumes, touch, the camera, pedals, gears
 const ON_SETTINGS = ['units', 'line', 'police', 'wayLine', 'tips', 'onlineSig', 'radioDj', 'engineSound', 'binds'];
@@ -42394,6 +42683,7 @@ function onPart(p) {
   const t = saveRead(ON_PARTS[p]);
   if (t === null) return '';
   if (p === 'settings') return JSON.stringify(onPickSettings(onJson(t)));
+  if (p === 'book' && !bookAny(t)) return '';   // (an empty book is no book)
   if (p === 'story' && !ON.me.base?.story) { const D = onJson(t); if (!D || !D.introSeen) return ''; }   // (a story nobody has begun is no story)
   return t;
 }
@@ -42410,6 +42700,7 @@ async function onSnap() {
 // Small things changed on both sides are joined: nothing passed, starred, visited or set up is lost, and this device has the last word
 function onMerge(p, here, there) {
   const a = onJson(here), b = onJson(there);
+  if (p === 'book') return bookJoin(here, there);
   if (p === 'lessons') return String(Math.max(+a || 0, +b || 0));
   if (p === 'favs') return Array.isArray(a) && Array.isArray(b) ? JSON.stringify([...new Set([...b, ...a])]) : here;
   if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return here;
@@ -42525,8 +42816,20 @@ function onCut(t) {
   }
   return L;
 }
-// Send parts up (text '' takes the part away), if the head is still H
+// Send parts up (text '' takes the part away), if the head is still H. Rules published before the Collection Book (in
+// tools/firestore.rules) refuse the whole commit for it, so the rest is then sent without it
 async function onUp(H, send, hash) {
+  try { return await onCommit(H, send, hash); }
+  catch (e) {
+    if (e.code !== 'PERMISSION_DENIED' || !('book' in send)) throw e;
+    const rest = {...send}; delete rest.book;
+    if (Object.keys(rest).length || !H) await onCommit(H, rest, hash);
+    else { ON.me.upd = H.upd; delete ON.me.pend; }
+    ON.me.noBook = Date.now(); onKeepMe();
+  }
+}
+const onBookHeld = () => Date.now() - (ON.me.noBook || 0) < ON_BOOK_WAIT;
+async function onCommit(H, send, hash) {
   const F = {name: {stringValue: ON.me.name || 'Driver'}, v: {integerValue: String(ONLINE_V)}}, writes = [], times = onTimes();
   for (const p in H ? H.parts : {}) if (!(p in send)) F[p] = {stringValue: `${H.parts[p].h}.${H.parts[p].n}.${H.parts[p].t}`};
   for (const p in send) {
@@ -42567,7 +42870,7 @@ async function onSyncDo({pick, look, again} = {}) {
   const S1 = await onSnap(), L = S1.hash, other = M.was && M.was !== M.uid;
   // The usual case: this page has the head as it was left, so just send what changed
   if (!look && !pick && !other && M.upd && ON.head && ON.head.upd === M.upd && M.name) {
-    const send = {}; for (const p in L) if (L[p] !== (M.base[p] || '')) send[p] = S1.text[p];
+    const send = {}; for (const p in L) if (L[p] !== (M.base[p] || '') && !(p === 'book' && onBookHeld())) send[p] = S1.text[p];
     if (!Object.keys(send).length) return onDone();
     try { await onUp(ON.head, send, L); return onDone(); }
     catch (e) { if (!/^(FAILED_PRECONDITION|ALREADY_EXISTS|NOT_FOUND|ABORTED)$/.test(e.code)) throw e; }   // (another device was here: look)
@@ -42581,9 +42884,12 @@ async function onSyncDo({pick, look, again} = {}) {
   const C = {}; for (const p in ON_PARTS) C[p] = H && H.parts[p] ? H.parts[p].h : '';
   const up = [], down = [], both = [];
   for (const p in ON_PARTS) {
+    if (p === 'book' && !C[p] && onBookHeld()) continue;
     let B = M.base[p]; if (M.pend && M.pend[p] !== undefined && M.pend[p] === C[p]) B = M.base[p] = C[p];
     if (L[p] === C[p]) M.base[p] = C[p];
     else if (other) both.push(p);
+    // The Collection Book only grows: it is never taken away, and two different copies are always joined
+    else if (p === 'book') (!C[p] || B !== undefined && C[p] === B ? up : !L[p] ? down : both).push(p);
     else if (B !== undefined && L[p] === B) down.push(p);
     else if (B !== undefined && C[p] === B) up.push(p);
     else if (B === undefined && !L[p]) down.push(p);
@@ -42960,6 +43266,7 @@ function frameBody(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   s3ClockTick(dt);   // the story's clock (408): the time of day moves on
+  wxTick(dt);        // and the weather (091)
   if (!PAUSED) SIG.t += dt;   // Downtown's traffic lights (330)
   if (GW.on) { gwFrame(dt); updateAudio(); return; }   // (audio too, so a drive's engine winds down behind a room)   // the walk-around garage (407) has the screen
   if (STUDIO) { studioFrame(dt); return; }   // a Studio replay or photo mode (409-studio.js) has the screen
@@ -42978,6 +43285,7 @@ function frameBody(now) {
     skidOthers(dt);   // the marks the rivals and the police leave (363)
     if (CAREER_CAR) careerTick(dt);
     wheelStep(dt);
+    bookStep(dt);   // the Collection Book counts your meters (409-collection-book.js)
   }
   if (EVT !== null) rpTick();   // a race: recorded for a replay, and its button put on the results (409-replays.js)
   if (HL.win && !PAUSED) hlFrame(dt);   // the car trailer's winch (409-trailer.js)
@@ -42990,6 +43298,7 @@ function frameBody(now) {
 // Leaving a drive for any menu: the engine goes off, the car stops and every running noise (grinding, boost, a held
 // throttle) is cleared, so nothing keeps sounding behind the menus. Any new drive starts from a fresh state.
 function endDrive() {
+  bookFlush();   // (the Collection Book's last meters)
   loadCancel();   // (a drive still waiting behind a loading screen is off)
   wkStop(); lookReset();   // (out of walking, if you were; the view to the front)
   Object.assign(S, {engineOn: false, rpm: 0, cranking: 0, grinding: false, cut: false, v: 0, ww: 0, vy: 0, r: 0, thr: 0, brake: 0,
@@ -43094,7 +43403,7 @@ function applyCarDefaults(id, eng) {
   CFG.launchGrip = C.launchGrip || 1;   // extra bite off the line, straight ahead only (launchBite, 090)
   CFG.curve = C.curve || null;   // only some engines have a table; never carry one over
   // Start every car stock; the Test Track garage fits mods on top afterwards
-  Object.assign(CFG, CFG_BASE, {dirtGrip: 0.62, dirtDrag: 1.2, overclockWear: 0, coolDrop: 0, coolTau: 1, tqMul: 1, revMul: 1, turbo: false, exhaust: false, boostPsi: 0, modNames: [], paint: null, bov: false, stockTurbo: false, diesel: false, sc: false, twin: false, boostGain: 0.45, spoolRate: 1.3});
+  Object.assign(CFG, CFG_BASE, {dirtGrip: 0.62, looseMul: 1, dirtDrag: 1.2, overclockWear: 0, coolDrop: 0, coolTau: 1, tqMul: 1, revMul: 1, turbo: false, exhaust: false, boostPsi: 0, modNames: [], paint: null, bov: false, stockTurbo: false, diesel: false, sc: false, twin: false, boostGain: 0.45, spoolRate: 1.3});
   // A factory turbo (the Cummins) is always fitted
   if (C.grip) { CFG.muF = C.grip[0]; CFG.muR = C.grip[1]; }
   if (!C.trikeTips) CFG.muF = CFG.muR;   // no front-grip handicap on anything but the three-wheelers
@@ -43252,7 +43561,7 @@ function careerLoad() {
   if (!CAREER.market || CAREER.market.day !== CAREER.day) CAREER.market = {day: CAREER.day, list: makeMarket(CAREER.day)};
   noteUnlocks();
 }
-function careerSave() { if (CAREER && CAREER.photoCopy) return; if (SM3.on) CAREER.cars.forEach(s3Got); noteUnlocks(); saveWrite(SM3.on ? S3_KEY : 'pt-career', JSON.stringify(CAREER)); }   // (the story mode keeps its own save, 408; photoCopy: a stand-in for the Studio's pictures, never written)
+function careerSave() { if (CAREER && CAREER.photoCopy) return; if (SM3.on) CAREER.cars.forEach(s3Got); noteUnlocks(); bookOwned(CAREER); saveWrite(SM3.on ? S3_KEY : 'pt-career', JSON.stringify(CAREER)); }   // (the story mode keeps its own save, 408; photoCopy: a stand-in for the Studio's pictures, never written)
 // What the career has unlocked for the release Test Track: every model you have owned, and every part, forced
 // induction option and engine you have bought for that model. Kept in the save, so selling a car keeps its unlocks.
 function noteUnlocks() {
@@ -45937,7 +46246,7 @@ function worldCountryRgb(x, y) {
 function worldGroundRgb(x, y, sf) {
   if (WS.x !== x || WS.y !== y) sf = worldSurface(x, y);
   const R = WS.R;
-  if (snowing()) {   // snow: white ground, the roads plowed (dark asphalt, white and yellow lines, snowy shoulders), the river open
+  if (snowGround()) {   // snow: white ground, the roads plowed (dark asphalt, white and yellow lines, snowy shoulders), the river open
     const s0 = R && !WS.conn ? WS.sf : sf;   // (a county road's paint, or the region's own surface)
     if (s0 === 1 || s0 === 3 || s0 === 4) return SNOW_PAL[s0];
     if (s0 === 18) return SNOW_PAL[4];
@@ -47505,7 +47814,7 @@ const SK_LOOSE = new Set([0, 6, 7, 8, 14, 15, 19, 20, 21, 22, 24, 25, 27]);   //
 const SK_RUBBER = {loose: false, c: [9, 9, 9]};
 function skidGround(x, y) {
   if (!RM.d && MAP_KIND !== 'world') buildRoadMap();   // (a slide before the map's first picture)
-  const world = MAP_KIND === 'world', sf = surfaceAt(x, y), K = world ? (WORLD.ctx && !WS.conn ? WORLD.ctx.kind : 'link') : MAP_KIND, snow = snowing();
+  const world = MAP_KIND === 'world', sf = surfaceAt(x, y), K = world ? (WORLD.ctx && !WS.conn ? WORLD.ctx.kind : 'link') : MAP_KIND, snow = snowGround() || wxCover() > 0.4;
   const loose = K === 'frost' || (isDirtMap(K) && !(K === 'coyote' && !world && !onDirt())) || SK_LOOSE.has(sf);
   if (!loose && !(snow && ![1, 3, 4, 18].includes(sf))) return SK_RUBBER;
   if (snow || K === 'frost') return {loose: true, c: [166, 175, 191]};   // (pressed snow, bluish in its groove)
@@ -47880,6 +48189,7 @@ function worldLifeStep(dt) {
     // bends: no faster than about 0.3 g round them
     const k = wlBend(c);
     let want = k > 1e-4 ? Math.min(c.cruise, Math.sqrt(3 / k)) : c.cruise;
+    want *= wxSlow();   // (091: easing off on a wet road)
     // the car ahead in its lane, the Beltway's wrap included
     for (const o of WL.cars) {
       if (o === c || o.wreck) continue;
@@ -48121,6 +48431,7 @@ function townLifeStep(dt) {
     const a = TL.lines[c.li], len = TL_LEN(a);
     const k = wlBendT(c);
     let want = k > 1e-4 ? Math.min(c.cruise, Math.sqrt(2.5 / k)) : c.cruise;
+    want *= wxSlow();   // (091)
     for (const o of TL.cars) {   // the car ahead in its lane
       if (o === c || o.wreck) continue;
       const du = leadGap(c, o); if (du === null) continue;
@@ -48409,7 +48720,7 @@ function lapsStep(dt) {
       const dMe = Math.hypot(c.x - me.x, c.y - me.y);
       if (c.wreck) { const w = c.wreck, k = Math.exp(-1.4 * dt); c.x += w.vx * dt; c.y += w.vy * dt; c.h += w.spin * dt; c.fx = Math.cos(c.h); c.fy = Math.sin(c.h); w.vx *= k; w.vy *= k; w.spin *= k; w.t -= dt; if (w.t <= 0 && dMe > 150) lapSpawn(T, c, me); continue; }
       const i = Math.floor((((c.u % T.L) + T.L) % T.L) / 5) % T.n;
-      let want = Math.min(c.top, T.v[i] * c.pace);
+      let want = Math.min(c.top, T.v[i] * c.pace) * wxSlow();
       for (const o of T.cars) {   // queue behind a slower car on a similar line
         if (o === c || o.wreck || Math.abs(o.off - c.off) > 2.2) continue;
         let g = o.u - c.u; g = ((g % T.L) + T.L) % T.L;
@@ -48457,7 +48768,7 @@ function tlBlink(c) {
 // by day, out of the rain, on the open maps (none on Midnight City, the freeway, the speedway, the drag strip or indoors).
 const BIRDS = {flocks: [], s: null, map: null};
 function birdsHere() {
-  if (SHOWCASE || PAUSED || isNightMap() || todNow() === 'night' || (S.rain && !snowing())) return false;
+  if (SHOWCASE || PAUSED || isNightMap() || todNow() === 'night' || (wxFall() > 0.1 && !wxFlakes())) return false;
   const k = MAP_KIND;
   return !(k === 'strip' || k === 'lot' || isOvalMap() || k === 'city');
 }
@@ -48678,7 +48989,7 @@ function ambStep(t) {
   if (!AU) return;
   if (!AMB.on) ambInit();
   const live = !SHOWCASE && !PAUSED && !S.finished && !(typeof GW !== 'undefined' && GW.on) && $('title').hidden;
-  const tod = todNow(), night = isNightMap() || tod === 'night', eve = tod === 'evening', rain = S.rain && !snowing(), snow = snowing();
+  const tod = todNow(), night = isNightMap() || tod === 'night', eve = tod === 'evening', rain = wxFall() > 0.1 && !wxFlakes(), snow = S.wx ? wxFlakes() && S.rain > 0.5 : snowing();
   if ((AMB.whereT -= 1 / 60) <= 0) {
     AMB.whereT = 0.5;
     let city = MAP_KIND === 'city' || isNightMap(), hills = isPassMap() ? 1 : MAP_KIND === 'forest' || MAP_KIND === 'forestR' ? 0.5 : 0, open = 1;
@@ -49654,7 +49965,7 @@ function copDrive(u, me, dt) {
     if (w.t <= 0) { u.wreck = null; u.ci = -1; if (u.mode !== 'leave') u.mode = 'trail'; }
     return;
   }
-  const L = copLevel(), ex = u.tx - u.x, ey = u.ty - u.y, d = Math.hypot(ex, ey) || 1, a = wrapA(Math.atan2(ey, ex) - u.h), g = u.dirt ? 5 : 5.4 + 0.9 * L;
+  const L = copLevel(), ex = u.tx - u.x, ey = u.ty - u.y, d = Math.hypot(ex, ey) || 1, a = wrapA(Math.atan2(ey, ex) - u.h), slip = wxHold(), g = (u.dirt ? 5 : 5.4 + 0.9 * L) * slip;   // (091: less grip on a wet road, as you have)
   let k = Math.abs(a) > 1.57 ? Math.sign(a) / 5 : 2 * Math.sin(a) / Math.max(d, 3), want = u.want;
   want = Math.min(want, Math.sqrt(g / Math.max(Math.abs(k), 1e-4)));   // (what the tires will hold round that)
   if (Math.abs(a) > 1.57) want = Math.min(want, 6);
@@ -49662,7 +49973,7 @@ function copDrive(u, me, dt) {
   k = clamp(k, -0.2, 0.2); const lim = g / Math.max(u.v * u.v, 1); k = clamp(k, -lim, lim);
   u.k += clamp(k - u.k, -0.6 * dt, 0.6 * dt);   // the wheel takes a moment to turn
   const pull = Math.min(6, (100 + 26 * L) / Math.max(Math.abs(u.v), 6)) * (u.dirt ? 0.7 : 1);
-  u.v = approach(u.v, want, (want < u.v ? (u.dirt ? 6 : 9) : pull) * dt);
+  u.v = approach(u.v, want, (want < u.v ? (u.dirt ? 6 : 9) * slip : pull) * dt);
   u.h = wrapA(u.h + u.v * u.k * dt); u.fx = Math.cos(u.h); u.fy = Math.sin(u.h);
   const nx = u.x + u.fx * u.v * dt, ny = u.y + u.fy * u.v * dt, nose = u.v >= 0 ? u.Lh : -u.Lh;
   if (u.bar = copWall(nx + u.fx * nose, ny + u.fy * nose, 0.7) || (Math.abs(u.v) > 0.5 && u.wet)) { if (u.v > 6) sfx('knock'); u.v = 0; if (u.rev <= 0) u.rev = 1.1; u.wet = false; u.stuck += 0.8; }
@@ -49862,7 +50173,7 @@ function copSound() {   // (from updateAudio, every frame)
 // saved as a ghost file: the car, its exact parts and setup (the mods the drive used), its paint, the map, the laps,
 // the times and the recording. Loading one in the garage (GHOST) offers a ghost race: the same car with the same parts
 // on the same map, against a see-through copy of that run, with the gap shown live. Timed runs need a loop map.
-const wxNow = () => !TT_RAIN ? 'dry' : TT_SNOW ? 'snow' : 'rain';
+const wxNow = () => wxChanging() ? 'change' : !TT_RAIN ? 'dry' : TT_SNOW ? 'snow' : 'rain';
 let TT_LAPS = 1, TT_MODE = 'free', TT_RAIN = false, TT_SNOW = false, TT_TIME = 'day', GHOST = null, GHOST_RACE = false, TT_USED = null, LAST_RUN = null;
 const GHOST_DT = 0.05;
 const LOOP_MAPS = ['circuit', 'short', 'plot', 'dirt', 'mx', 'coyote', 'rally', 'forest', 'notch', 'oval', 'airfield', 'pass', 'night', 'trail', ...Object.keys(RACEWAYS), ...Object.keys(OFFROAD)];   // tracks for timed runs (Old Notch Road is point to point)
@@ -50005,7 +50316,7 @@ function updateTTSetup() {
   if (battle && TT_MAP !== 'drift') { TT_MAP = 'drift'; document.querySelectorAll('#mapPick button').forEach(x => x.classList.toggle('on', x.dataset.map === TT_MAP)); }
   if ((timed || street) && !okMaps.includes(TT_MAP)) { TT_MAP = 'circuit'; document.querySelectorAll('#mapPick button').forEach(x => x.classList.toggle('on', x.dataset.map === TT_MAP)); }
   document.querySelectorAll('#mapPick [data-map]').forEach(b => { const off = ((timed || street || battle) && !okMaps.includes(b.dataset.map)) || ghost; b.classList.toggle('off', off); b.title = off ? (ghost ? 'The ghost picks the track' : street ? 'Races need a loop track' : 'Timed runs need a loop track') : ''; });
-  document.querySelectorAll('#wxPick button').forEach(b => { b.classList.toggle('off', ghost); });
+  document.querySelectorAll('#wxPick button').forEach(b => { b.classList.toggle('off', ghost || b.dataset.wx === 'change' && !wxCanChange()); });   // (changing weather: free drives by yourself only, 091)
   // Time of day: the ghost picks it too; Midnight City is always night
   const fixedTime = ghost || TT_MAP === 'night' || TT_MAP === 'nightR' || TT_MAP === 'freeway';
   document.querySelectorAll('#todPick [data-tod]').forEach(b => { b.classList.toggle('on', b.dataset.tod === TT_TIME && !fixedTime); b.classList.toggle('off', fixedTime); });
@@ -50013,7 +50324,7 @@ function updateTTSetup() {
   $('mapHint').textContent = joined ? 'The host picks the track.' : ghost ? 'The ghost picks the track.' : battle ? 'Drift battles are held at the drift park.' : street ? 'Races need a loop track: the towns are free drive only, and Old Notch Road is for timed runs.' : timed ? 'Timed runs and ghosts need a loop track or Old Notch Road (one run, end to end): the training lot and the towns are free drive only.' : TT_MAP === 'world' ? 'The whole county: towns, mountains and every track, joined by country roads. Free drive only.' : '';
   $('mapHint').hidden = !$('mapHint').textContent;
   const pass = TT_MAP === 'pass';
-  $('wxHint').textContent = joined ? 'The host picks the weather.' : ghost ? 'The ghost picks the weather.' : TT_RAIN && (TT_SNOW || pass) ? (TT_SNOW ? 'Snow everywhere: roughly a third of the grip on road tires. Winter tires bite best, studs better still; sport tires and slicks slide.' : 'Snow on the mountain pass: about half the grip on road tires. Winter tires bite best, studs better still; sport tires and slicks slide.') : TT_RAIN ? 'About a quarter less grip and longer stops. Slicks are treacherous.' : (pass ? 'Rain falls as snow up on the mountain pass.' : 'Clear skies.');
+  $('wxHint').textContent = joined ? 'The host picks the weather.' : ghost ? 'The ghost picks the weather.' : wxChanging() ? WX_HINT : TT_RAIN && (TT_SNOW || pass) ? (TT_SNOW ? 'Snow everywhere: roughly a third of the grip on road tires. Winter tires bite best, studs better still; sport tires and slicks slide.' : 'Snow on the mountain pass: about half the grip on road tires. Winter tires bite best, studs better still; sport tires and slicks slide.') : TT_RAIN ? 'About a quarter less grip and longer stops. Slicks are treacherous.' : (pass ? 'Rain falls as snow up on the mountain pass.' : 'Clear skies.');
   // In a ghost race the car list stays: by default you race in the ghost's own car (the Race the ghost button), but any
   // car below can race it instead, with your own Test Track setup. Hidden until a ghost is loaded.
   const noCars = TT_MODE === 'ghost' && !GHOST;
@@ -50022,7 +50333,7 @@ function updateTTSetup() {
   document.querySelector('#garage .cars').hidden = noCars;
 }
 $('modePick').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (b) { TT_MODE = b.dataset.mode; updateTTSetup(); } });
-$('wxPick').addEventListener('click', e => { const b = e.target.closest('[data-wx]'); if (b && !b.classList.contains('off')) { TT_RAIN = b.dataset.wx !== 'dry'; TT_SNOW = b.dataset.wx === 'snow'; updateTTSetup(); } });
+$('wxPick').addEventListener('click', e => { const b = e.target.closest('[data-wx]'); if (b && !b.classList.contains('off')) { TT_WXC = b.dataset.wx === 'change'; TT_RAIN = b.dataset.wx !== 'dry' && !TT_WXC; TT_SNOW = b.dataset.wx === 'snow'; updateTTSetup(); } });
 $('todPick').addEventListener('click', e => { const b = e.target.closest('[data-tod]'); if (b && !b.classList.contains('off')) { TT_TIME = b.dataset.tod; updateTTSetup(); } });
 $('ghostLoadBtn').addEventListener('click', () => $('ghostFile').click());
 $('drvName').value = SETTINGS.driverName || '';
@@ -52867,6 +53178,7 @@ function homeChapter(D) {
 }
 // Fill in the page from the saves (each time the title opens, and after Settings)
 function homeRender() {
+  bookHomeBtn();   // (409-collection-book.js)
   let D = null; try { D = JSON.parse(saveRead(S3_KEY)); } catch (e) {}
   const on = !!(D && D.story3d && D.introSeen);
   let car = on && Array.isArray(D.cars) && (D.cars.find(c => c.uid === D.current) || D.cars[0]);
@@ -52934,6 +53246,7 @@ if (typeof ResizeObserver === 'function') new ResizeObserver(homeSize).observe($
 // Each frame of the title (300): this scene, and over it the next one coming in at the end. With reduced motion there is only
 // the first, standing still; without WebGL there is no garage, so only the first again.
 function homeShow(dt) {
+  if (!$('book').hidden) return;   // (the Collection Book covers the whole menu)
   const one = CALM && CALM.matches || HOME.noRoom, n = HOME_SCENES.length;
   if (one) HOME.at = HOME.t = 0; else HOME.t += dt;
   if (HOME.t >= HOME_HOLD) { HOME.at = (HOME.at + 1) % n; HOME.t = HOME_FADE; }   // (it has been up since the fade began)
@@ -57096,6 +57409,7 @@ function s3EndDay() {
 function s3Sleep() {
   const notes = s3EndDay();
   CAREER.clock = s3GarWake();   // (up at 7 the next morning, whenever you lay down; 6 in a real bed)
+  if (wxTodaySay()) notes.push(wxTodaySay());   // (091)
   careerSave();
   if (s3StoryDue()) return s3EnterUnit(`Day ${CAREER.day}, ${s3TimeText()}. ` + notes.join(' '));   // (a phone call, a visitor)
   s3GarAgain();   // (rebuilt: an auction won overnight is parked in it)
@@ -57192,6 +57506,7 @@ function s3PcOpen(app = 'home') {
 function s3PcClose() { SM3.pc = null; const el = $('s3pc'); if (el) el.hidden = true; document.body.classList.remove('s3pc'); }
 const s3PcLeave = () => { s3PcClose(); if (GW.on && s3StoryDue()) s3EnterUnit(); };   // (up from the desk: buying your first car there brings Bill over)
 function s3PcKey(e) {
+  if (bookKey(e)) return true;   // (the Collection Book, open over it)
   if (!SM3.pc) return false;
   if (e.type === 'keydown' && (e.code === 'Escape' || e.code === 'Backquote')) { e.preventDefault(); if (SM3.pc === 'home') s3PcLeave(); else { SM3.pc = 'home'; s3PcRender(); } }
   return true;
@@ -57202,13 +57517,14 @@ function s3PcRender(note = '') {
     ${app !== 'home' ? '<button data-pc="home">Back</button>' : ''}<button data-pc="close">Close (Esc)</button></div>`;
   let body = '';
   if (app === 'home') {
-    body = `<div class="pc-icons"><button data-pc="market"><i style="background:#2f7ad8">M</i><b>Marketplace</b><span>Used cars from private sellers. Go and meet one, or buy unseen. A new lot every day.</span></button>
+    body = wxForecast() + `<div class="pc-icons"><button data-pc="market"><i style="background:#2f7ad8">M</i><b>Marketplace</b><span>Used cars from private sellers. Go and meet one, or buy unseen. A new lot every day.</span></button>
       <button data-pc="auction"><i style="background:#d8692a">B</i><b>BidRun Auctions</b><span>Older cars in like-new condition. Bid over a few days.</span></button>
       <button data-pc="races"><i style="background:#3a9a4a">R</i><b>RaceDay</b><span>Every race in the county, what it takes to enter, and a tow to the track.</span></button>
       <button data-pc="journal"><i style="background:#c79a1e">S</i><b>Your Season</b><span>The story so far, your trophies, and how you stand against the regulars.</span></button>
       <button data-pc="parts"><i style="background:#b8322a">C</i><b>CrankCase Parts</b><span>Parts, repair kits and tools for your cars. Delivered to your unit the next morning.</span></button>
       <button data-pc="mine"><i style="background:#8a6a3a">P</i><b>My Parts</b><span>Everything you own: kits on the shelf, what is on each car and what is spare, tires and tools.</span></button>
       <button data-pc="garages"><i style="background:#6a5a8a">G</i><b>Garages</b><span>Your garages and what is in them, which one is home, and more space for rent or for sale.</span></button>
+      <button data-pc="book"><i style="background:#8a5a2a">&#9733;</i><b>Collection Book</b><span>Every car in the game, and the ones you have driven or owned.</span></button>
       <button data-pc="wait"><i style="background:#3a7f86">W</i><b>Wait</b><span>Let some time go by: an hour or three, until dark, or until the shops open.</span></button></div>
       <p class="pc-tip">Bill's note on the desk: "Sleep on the cot to end the day. New listings come in each morning. Dealers are east of the Beltway, by the mall. My garage is just across the road from you: come over and I'll teach you to wrench. Order parts and tools on CrankCase, and use my bay for the big jobs."</p>`;
   } else if (app === 'market') {
@@ -57239,6 +57555,7 @@ document.addEventListener('click', e => {
   if (!b || b.disabled) return;
   const k = b.dataset.pc;
   if (k === 'close') { s3PcLeave(); return; }
+  if (k === 'book') { bookOpen(); return; }
   if (k === 'home' || k === 'market' || k === 'auction' || k === 'races' || k === 'parts' || k === 'journal' || k === 'garages' || k === 'wait' || k === 'mine') { SM3.pc = k; s3PcRender(); return; }
   if (k === 'buy') {
     const c = s3MarketBuy(CAREER.market.list[Number(b.dataset.i)]); if (!c) return;   // (409-meetups.js)
@@ -57783,6 +58100,332 @@ document.addEventListener('click', e => {
     bwOpen(car);
   }
 });
+/* ---------- the Collection Book ---------- */
+// Every car in the game on one page, filled in as you drive it or own it in the story (2026-12-30; notes/modes.md).
+// Driven: a quarter mile with you at the wheel, added up over any number of drives, in any mode that runs the car's
+// physics (not replays, the Studio, the menus' pictures or walking). Owned: it has been in a story (or old career)
+// garage, and it stays owned after it is sold. The list, the makes and the families come from ROSTER and familyOf, so a
+// new car appears by itself. Saved in pt-book:
+//   {v: 1, old: 1 (older saves have been looked through), rp: 1 (and saved replays), cars: {id: {m: meters driven,
+//    d: 'day first driven', o: 1 owned, k: 1 driven (an older save shows it, with no distance)}}}
+const BOOK_KEY = 'pt-book', BOOK_MIN = 402;   // meters: a quarter mile
+const BK = {raw: null, data: null, id: null, acc: 0, next: 0, view: 'all', show: 'all', io: null, queue: [], timer: 0, from: null};
+
+const bookIs = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const bookDriven = e => !!e && (e.k === 1 || e.m >= BOOK_MIN);
+const bookHas = e => !!e && (e.o === 1 || bookDriven(e));
+
+// ---- The save
+// Only the fields the book writes, whatever the text holds (it also arrives from save files and online profiles)
+function bookParse(text) {
+  let o = null; try { o = JSON.parse(text); } catch (e) {}
+  const D = {v: 1, cars: {}};
+  if (!o || typeof o !== 'object' || !o.cars || typeof o.cars !== 'object') return D;
+  if (o.old) D.old = 1;
+  if (o.rp) D.rp = 1;
+  for (const id of Object.keys(o.cars).slice(0, 2000)) {
+    const q = o.cars[id];
+    if (!/^[a-z][a-z0-9]{0,23}$/.test(id) || id === 'constructor' || !q || typeof q !== 'object') continue;
+    const e = D.cars[id] = {};
+    if (q.m > 0 && q.m < 1e10) e.m = Math.round(q.m * 10) / 10;
+    if (/^\d{4}-\d\d-\d\d$/.test(q.d)) e.d = q.d;
+    if (q.o) e.o = 1;
+    if (q.k) e.k = 1;
+  }
+  return D;
+}
+// The same content is always the same text (the online profile compares hashes)
+function bookText(D) {
+  const cars = {};
+  for (const id of Object.keys(D.cars).sort()) { const q = D.cars[id], e = cars[id] = {}; for (const f of ['m', 'd', 'o', 'k']) if (q[f]) e[f] = q[f]; }
+  return JSON.stringify({v: 1, old: D.old, rp: D.rp, cars});
+}
+function bookData() {
+  const raw = saveRead(BOOK_KEY);
+  if (raw !== BK.raw || !BK.data) { BK.raw = raw; BK.data = bookParse(raw); }
+  return BK.data;
+}
+function bookStore(D) { const t = bookText(D); BK.data = D; BK.raw = t; saveWrite(BOOK_KEY, t); }
+// Two copies joined: a car filled in on either is filled in (online profiles, 299)
+function bookJoin(here, there) {
+  const A = bookParse(here), B = bookParse(there);
+  for (const id in B.cars) {
+    const a = A.cars[id] || (A.cars[id] = {}), b = B.cars[id];
+    if (b.m > (a.m || 0)) a.m = b.m;
+    if (b.d && (!a.d || b.d < a.d)) a.d = b.d;
+    if (b.o) a.o = 1;
+    if (b.k) a.k = 1;
+  }
+  if (B.old) A.old = 1;
+  return bookText(A);
+}
+const bookAny = text => Object.keys(bookParse(text).cars).length > 0;
+
+// ---- The cars
+function bookCars() {   // one roster row a car, the same list as the Test Track's browser (395)
+  const seen = new Set();
+  return ROSTER.filter(r => { const c = CARS[r.body]; if (!c || !(c.shape || c.sideShape) || seen.has(r.body)) return false; seen.add(r.body); return true; });
+}
+function bookCount(D = bookData()) {
+  let n = 0, driven = 0, owned = 0; const L = bookCars();
+  for (const r of L) { const e = D.cars[r.body]; if (bookHas(e)) n++; if (bookDriven(e)) driven++; if (e && e.o) owned++; }
+  return {n, driven, owned, total: L.length};
+}
+
+// ---- Filling it in
+const bookDay = (t = new Date()) => `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+// The first time a car goes in, a short message: on the road in the log, over a menu or a room as a note of its own
+function bookSay(ids) {
+  if (!ids.length) return;
+  const c = bookCount(), r = bookCars().find(r => r.body === ids[0]);
+  if (!r) return;
+  const what = ids.length === 1 ? `${r.year} ${r.name}` : `${ids.length} cars`;
+  const text = `Added to your Collection Book: ${what} (${c.n} of ${c.total})`;
+  if (S && !S.finished && $('title').hidden && !GW.on && !STUDIO) { log(text, 'say'); return; }
+  let el = $('bookMsg');
+  if (!el) { el = document.createElement('div'); el.id = 'bookMsg'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+  el.textContent = text; el.classList.add('on'); clearTimeout(BK.msgT); BK.msgT = setTimeout(() => el.classList.remove('on'), 4200);
+}
+// Every car a story or career save holds, or ever held (its unlocks keep the sold ones)
+function bookOwned(save, quiet) {
+  if (!save || typeof save !== 'object' || save.story3d && !save.introSeen) return;
+  const ids = new Set();
+  for (const c of Array.isArray(save.cars) ? save.cars : []) { const r = c && ROSTER.find(r => r.id === c.id); if (r) ids.add(r.body); }
+  for (const id of save.unlocks && Array.isArray(save.unlocks.cars) ? save.unlocks.cars : []) ids.add(id);
+  let D = null; const fresh = [];
+  for (const id of ids) {
+    if (typeof id !== 'string' || !bookIs(CARS, id)) continue;
+    D = D || bookData();
+    const e = D.cars[id];
+    if (e && e.o) continue;
+    if (!bookHas(e)) fresh.push(id);
+    (D.cars[id] = e || {}).o = 1;
+    BK.changed = true;
+  }
+  if (!BK.changed) return;
+  BK.changed = false;
+  bookStore(D);
+  if (!quiet) bookSay(fresh);
+}
+// Every frame of a drive (300), so it must cost next to nothing: meters pile up and are written down every 500
+function bookStep(dt) {
+  if (CFG.body !== BK.id) { bookFlush(); BK.id = CFG.body; bookAim(); }
+  const v = Math.abs(S.v);
+  if (v > 0.5 && v < 200) { BK.acc += v * dt; if (BK.acc >= BK.next) bookFlush(); }
+}
+function bookAim() {
+  const e = bookData().cars[BK.id];
+  BK.next = bookDriven(e) ? 500 : Math.max(0.5, Math.min(500, BOOK_MIN - (e && e.m || 0)));
+}
+function bookFlush() {
+  const d = BK.acc, id = BK.id;
+  BK.acc = 0;
+  if (!(d > 0) || !bookIs(CARS, id)) return;
+  const D = bookData(), e = D.cars[id] || (D.cars[id] = {}), had = bookHas(e), was = bookDriven(e);
+  e.m = Math.round(((e.m || 0) + d) * 10) / 10;
+  if (!was && bookDriven(e)) e.d = bookDay();
+  bookStore(D);
+  bookAim();
+  if (!had && bookHas(e)) bookSay([id]);
+}
+addEventListener('pagehide', bookFlush);
+document.addEventListener('visibilitychange', () => { if (document.hidden) bookFlush(); });
+
+// ---- Older saves: what they can prove
+// Once: the car last driven from the Test Track's list, and the Driving School's pickup if you have pulled away in it.
+// Every time: the story's and career's cars (a save may have come in from another device). Saved race replays once
+function bookBoot() {
+  for (const k of [S3_KEY, 'pt-career']) { let o = null; try { o = JSON.parse(saveRead(k)); } catch (e) {} bookOwned(o, true); }
+  const D = bookData();
+  if (!D.old) {
+    const mark = id => { if (typeof id === 'string' && bookIs(CARS, id)) (D.cars[id] || (D.cars[id] = {})).k = 1; };
+    try { mark(JSON.parse(saveRead('pt-ttlast'))); } catch (e) {}
+    if (loadProgress() >= 2) mark('pickup');
+    D.old = 1;
+    bookStore(D);
+  }
+  setTimeout(bookOldReplays, 0);   // (the replays' code is in a later file)
+}
+async function bookOldReplays() {
+  if (bookData().rp || typeof indexedDB === 'undefined') return;
+  let L; try { L = await rpList(); } catch (e) { return; }   // (looked for again next time)
+  const D = bookData();
+  for (const row of L) {
+    if (typeof row.car !== 'string' || !bookIs(CARS, row.car)) continue;
+    const e = D.cars[row.car] || (D.cars[row.car] = {}), t = new Date(row.t || NaN);
+    e.k = 1;
+    if (!isNaN(t) && (!e.d || bookDay(t) < e.d)) e.d = bookDay(t);
+  }
+  D.rp = 1;
+  bookStore(D);
+  bookHomeBtn();
+}
+
+// ---- The page
+const bookEsc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const bookMetric = () => UNITS === 'kph';
+const bookDist = m => bookMetric() ? `${(m / 1000).toFixed(m < 10000 ? 1 : 0)} km` : `${(m / 1609.344).toFixed(m < 16000 ? 1 : 0)} mi`;
+const bookDate = d => new Date(d + 'T12:00').toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'});
+const bookBar = (n, total) => `<i class="bk-bar"><s style="width:${total ? (n / total * 100).toFixed(1) : 0}%"></s></i>`;
+function bookHomeBtn() {
+  const b = $('bookBtn');
+  if (!b) return;
+  const c = bookCount();
+  b.innerHTML = `Collection <b>${c.n}/${c.total}</b>`;
+}
+// One car. Missing: its outline and its name; in the book: its picture, figures and line
+function bookCard(r, e) {
+  const id = r.body, car = CARS[id], have = bookHas(e), driven = bookDriven(e), name = `${r.year} ${r.name}`;
+  let body;
+  if (have) {
+    const eng = ENGINE_INFO[id] && ENGINE_INFO[id][0];
+    const figs = [`${r.hp} hp`, bookMetric() ? `${r.kg.toLocaleString('en-US')} kg` : `${Math.round(r.kg * 2.20462).toLocaleString('en-US')} lb`, r.drive].join(' · ');
+    const log = driven ? [e.m ? `${bookDist(e.m)} driven` : 'Driven', e.d ? `first ${bookDate(e.d)}` : ''].filter(Boolean).join(' · ')
+      : e.m ? `Not driven yet: ${bookDist(e.m)} so far` : 'Not driven yet';
+    body = `<span class="bk-figs">${bookEsc(figs)}</span>${eng ? `<span class="bk-eng">${bookEsc(eng)}</span>` : ''}` +
+      (car.blurb ? `<span class="bk-blurb">${bookEsc(kt(car.blurb))}</span>` : '') + `<span class="bk-log">${log}</span>`;
+  } else {
+    body = `<span class="bk-log">${e && e.m ? `${bookDist(e.m)} of ${bookMetric() ? '0.4 km' : '0.25 mi'} so far` : 'Not driven yet'}</span>`;
+  }
+  const tags = (e && e.o ? '<em class="bk-own">Owned</em>' : '') + (driven ? '<em class="bk-drv">Driven</em>' : '');
+  return `<div class="bk-card ${have ? 'have' : 'miss'}${e && e.o ? ' own' : ''}" tabindex="0" data-bkcar="${id}">` +
+    `<div class="bk-art"></div>${tags ? `<div class="bk-tags">${tags}</div>` : ''}<b class="bk-name">${bookEsc(name)}</b>${body}</div>`;
+}
+// Nation, then make, then family: the car map's nations (397) and the browser's families. Models on their own come last
+function bookList(D) {
+  const nations = new Map(), fams = new Map();
+  for (const r of bookCars()) {
+    const make = MAKE_OF(r), nat = nationOf(make), family = familyOf(r.body).family || r.name;
+    let N = nations.get(nat); if (!N) nations.set(nat, N = {id: nat, n: 0, total: 0, makes: new Map()});
+    let M = N.makes.get(make); if (!M) N.makes.set(make, M = {make, n: 0, total: 0, rows: []});
+    const has = bookHas(D.cars[r.body]) ? 1 : 0;
+    N.total++; N.n += has; M.total++; M.n += has; M.rows.push({r, family, has});
+    fams.set(family, (fams.get(family) || 0) + 1);
+  }
+  const order = Object.keys(NATIONS);
+  return {fams, nations: [...nations.values()].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))};
+}
+function bookMakeHtml(M, fams, D) {
+  const show = q => BK.show === 'all' || (BK.show === 'have') === !!q.has;
+  if (!M.rows.some(show)) return '';
+  const groups = new Map(), singles = [];
+  for (const q of M.rows) {
+    if (fams.get(q.family) < 2) { singles.push(q); continue; }
+    let g = groups.get(q.family); if (!g) groups.set(q.family, g = []);
+    g.push(q);
+  }
+  const byYear = (a, b) => a.r.year - b.r.year || a.r.name.localeCompare(b.r.name);
+  const grid = L => `<div class="bk-grid">${L.filter(show).sort(byYear).map(q => bookCard(q.r, D.cars[q.r.body])).join('')}</div>`;
+  const sub = (name, L) => L.some(show) ? `<h4>${bookEsc(name)} <small>${L.filter(q => q.has).length}/${L.length}</small></h4>${grid(L)}` : '';
+  let h = `<h3><span>${bookEsc(M.make)}</span><small>${M.n} of ${M.total}</small>${bookBar(M.n, M.total)}</h3>`;
+  for (const [family, L] of [...groups].sort((a, b) => a[0].localeCompare(b[0]))) h += sub(family.startsWith(M.make + ' ') ? family.slice(M.make.length + 1) : family, L);
+  h += groups.size ? sub('Other models', singles) : singles.some(show) ? grid(singles) : '';
+  return `<section>${h}</section>`;
+}
+function bookRender() {
+  const D = bookData(), c = bookCount(D), L = bookList(D), el = $('book');
+  if (BK.view !== 'all' && !L.nations.some(N => N.id === BK.view)) BK.view = 'all';
+  const tab = (k, html, n, total) => `<button type="button" data-bkn="${k}" aria-pressed="${BK.view === k}"${BK.view === k ? ' class="on"' : ''}>${html} <small>${n}/${total}</small></button>`;
+  const seg = (k, name) => `<button type="button" data-bks="${k}" aria-pressed="${BK.show === k}"${BK.show === k ? ' class="on"' : ''}>${name}</button>`;
+  let list = '';
+  for (const N of L.nations) {
+    if (BK.view !== 'all' && BK.view !== N.id) continue;
+    const makes = [...N.makes.values()].sort((a, b) => b.total - a.total || a.make.localeCompare(b.make)).map(M => bookMakeHtml(M, L.fams, D)).join('');
+    if (makes) list += `<h2>${cmFlag(N.id)}<span>${bookEsc(NATIONS[N.id].name)}</span><small>${N.n} of ${N.total}</small></h2>${makes}`;
+  }
+  el.innerHTML = `<div class="bk-head"><div class="bk-row"><h1>Collection Book</h1><button type="button" data-bk="close">Close</button></div>
+      <div class="bk-total"><b>${c.n}</b><span>of ${c.total} cars</span>${bookBar(c.n, c.total)}<small>${c.driven} driven · ${c.owned} owned in the story</small></div></div>
+    <p class="bk-tip">Drive a car a quarter mile to add it. A car you own in the story is in the book for good.</p>
+    <nav class="bk-nations" aria-label="Nations">${tab('all', 'All', c.n, c.total)}${L.nations.map(N => tab(N.id, cmFlag(N.id) + bookEsc(NATIONS[N.id].name), N.n, N.total)).join('')}</nav>
+    <div class="bk-show" role="group" aria-label="Show">${seg('all', 'Every car')}${seg('have', 'In the book')}${seg('miss', 'Still missing')}</div>
+    <div class="bk-list">${list || `<p class="bk-none">${BK.show === 'have' ? 'Nothing here yet. Go and drive something.' : 'Nothing is missing here.'}</p>`}</div>`;
+  bookWatch();
+}
+
+// ---- The pictures: drawn only as their cards come near the screen
+function bookArt(card) {
+  const id = card.dataset.bkcar, car = CARS[id], box = card.querySelector('.bk-art');
+  if (!box || box.firstChild) return;
+  const paint = paintable(id) ? cardPaint(id) : car.paint;
+  let svg = sideSvg(Object.assign({}, car, {paint}));
+  if (card.classList.contains('miss')) { box.innerHTML = svg.replace(/(fill|stroke)="(?!none)[^"]*"/g, '$1="#453d30"'); return; }
+  box.innerHTML = svg;
+  if (shotOn() && smoothCapable(id)) { BK.queue.push(id); if (!BK.timer) BK.timer = setTimeout(bookShot, 30); }
+}
+// Car models: Realistic: a still of the smooth body over the box drawing, one car a tick, shared with the browser's (396)
+function bookShot() {
+  BK.timer = 0;
+  if ($('book').hidden) { BK.queue.length = 0; return; }
+  const id = BK.queue.shift();
+  if (id === undefined) return;
+  const box = $('book').querySelector(`[data-bkcar="${id}"] .bk-art`), svg = box && box.querySelector('svg');
+  if (svg) {
+    const paint = paintable(id) ? cardPaint(id) : CARS[id].paint, key = id + '|' + paint + '|' + cosmSig(id, {});
+    let url = SHOT.cache.get(key);
+    if (!url) {
+      const vb = svg.viewBox.baseVal;
+      try { url = smShot(id, paint, Math.round((vb.width || 240) * 2), Math.round((vb.height || 110) * 2), null); } catch (e) { console.warn('Book picture of ' + id + ' failed:', e && e.message); }
+      if (url) { if (SHOT.cache.size > 300) SHOT.cache.clear(); SHOT.cache.set(key, url); }
+    }
+    if (url) { const img = document.createElement('img'); img.alt = ''; img.src = url; box.replaceChildren(img); }
+    else if (!GLT.ok) { BK.queue.length = 0; return; }   // (no WebGL: the box drawings stay)
+  }
+  if (BK.queue.length) BK.timer = setTimeout(bookShot, 30);
+}
+function bookWatch() {
+  if (BK.io) BK.io.disconnect();
+  BK.queue.length = 0;
+  const cards = $('book').querySelectorAll('.bk-card');
+  if (typeof IntersectionObserver !== 'function') { cards.forEach(bookArt); return; }
+  BK.io = new IntersectionObserver(L => { for (const q of L) if (q.isIntersecting) { bookArt(q.target); BK.io.unobserve(q.target); } }, {root: $('book'), rootMargin: '300px'});
+  cards.forEach(c => BK.io.observe(c));
+}
+
+// ---- Opening and closing: from the home menu, and from the computer in the story
+function bookOpen() {
+  bookFlush();
+  BK.from = document.activeElement;
+  $('book').hidden = false;
+  bookRender();
+  $('book').scrollTop = 0;
+}
+function bookClose() {
+  $('book').hidden = true;
+  if (BK.io) BK.io.disconnect();
+  BK.queue.length = 0;
+  $('book').innerHTML = '';
+  bookHomeBtn();
+  const from = BK.from; BK.from = null;
+  if (from && from.isConnected && from !== document.body) from.focus({preventScroll: true});
+}
+// While it is open the keys are its own. True when it took the key (the story computer asks first, 408)
+function bookKey(e) {
+  if ($('book').hidden) return false;
+  if (e.type !== 'keydown' || e.metaKey || e.ctrlKey || e.altKey) return true;
+  const v = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.code], at = document.activeElement;
+  if (e.code === 'Escape' || e.code === 'Backquote' || e.code === 'Backspace') { e.preventDefault(); bookClose(); }
+  else if (v) {
+    e.preventDefault();
+    const L = padItems($('book')), to = L.includes(at) ? padNext(at, L, v[0], v[1]) : L[0];
+    if (to) { to.focus({focusVisible: true, preventScroll: true}); to.scrollIntoView({block: 'nearest'}); }
+    else if (v[1]) $('book').scrollBy(0, v[1] * 160);
+  } else if ((e.code === 'Enter' || e.code === 'Space') && at && at.classList.contains('bk-card')) { e.preventDefault(); at.click(); }
+  return true;
+}
+addEventListener('keydown', e => { if (bookKey(e)) e.stopImmediatePropagation(); }, true);
+$('book').addEventListener('click', e => {
+  const card = e.target.closest('.bk-card'), n = e.target.closest('[data-bkn]'), s = e.target.closest('[data-bks]');
+  if (e.target.closest('[data-bk="close"]')) { bookClose(); return; }
+  if (card) { if (card.classList.contains('have')) card.classList.toggle('open'); return; }
+  if (!n && !s) return;
+  if (n) BK.view = n.dataset.bkn; else BK.show = s.dataset.bks;
+  const top = $('book').scrollTop, hadFocus = e.target.closest('button') === document.activeElement;
+  bookRender();
+  $('book').scrollTop = top;
+  if (hadFocus) $('book').querySelector(n ? `[data-bkn="${BK.view}"]` : `[data-bks="${BK.show}"]`).focus({preventScroll: true});
+});
+$('bookBtn').addEventListener('click', bookOpen);
+bookBoot();
 /* ---------- Story mode: doing the work yourself ----------
    In the story you fix and build your own cars. Uncle Bill teaches you how (lessons at his garage), the parts
    and tools come from CrankCase Parts (an app on the unit's computer, delivered the next morning), and the work needs the
@@ -62110,7 +62753,7 @@ function s3EnterRace(e) {
   $('overlay').hidden = true; S3G.t = -1;
   // Losing a race a few times running takes a little off the field's pace (up to about a tenth), until you get on the podium
   const rec = s3RaceRec(e.id); e.series.skill = e.skill - Math.min(0.1, 0.025 * Math.max(0, ((rec && rec.miss) || 0) - 1));
-  SM3.race = e; e.tod = s3TodKey(); EVT = -2; TT_MAP = e.map;   // (raced at the clock's time of day)
+  e.tod = s3TodKey(); SM3.race = e = wxRace(e); EVT = -2; TT_MAP = e.map;   // (raced at the clock's time of day)
   const body = rosterOf(car).body;
   loadThen(loadDest(e.map, {name: e.name, sub: s3VenueName(e.venue), car: body, carName: carTitle(car), mods: car.parts || {}, paint: car.paint}), () => chooseCar(body));
 }
@@ -62120,7 +62763,7 @@ function s3Briefing(ev, ais) {
   const rest = ais.filter(a => !a.cast), strip = ev.map === 'strip';
   if (ev.stage) return s3StageBriefing(ev);
   const cup = ev.cup ? `<p>${s3CupTable()}</p>` : '';
-  return `${fuelWarn(RX.target)}<p>${s3VenueName(ev.venue)}, ${s3LapText(ev)}. ${ais.length === 1 ? `Just you and ${ais[0].name}, in ${ais[0].cast ? 'their' : 'a'} ${ais[0].r.year} ${ais[0].r.name}.` : 'You start at the back of the grid.'}${ev.map === 'night' ? ' <b>The traffic is real and it is not paying attention.</b>' : ''}</p>
+  return `${fuelWarn(RX.target)}<p>${s3VenueName(ev.venue)}, ${s3LapText(ev)}. ${ais.length === 1 ? `Just you and ${ais[0].name}, in ${ais[0].cast ? 'their' : 'a'} ${ais[0].r.year} ${ais[0].r.name}.` : 'You start at the back of the grid.'}${ev.map === 'night' ? ' <b>The traffic is real and it is not paying attention.</b>' : ''}${ev.rain ? ' <b>It is raining, and it will for the whole race: brake early.</b>' : ''}</p>
     ${talk}${ais.length > 1 ? `<p><b>The field:</b> ${ais.map(a => `${a.name} (${a.r.year} ${a.r.name})`).join(', ')}.</p>` : ''}${cup}
     <p>${s3PrizeText(ev)}.${strip || ais.length < 2 ? '' : ` A clean race, with no contact, adds ${fmt$(s3Bonus(ev, 0.2))}; leading at the end of lap one adds ${fmt$(s3Bonus(ev, 0.1))}.`}</p>
     <p class="keys">The engine's running: clutch in, first gear, and go on green. Moving early costs 3 seconds. Esc or Backspace pauses.</p>`;
@@ -63502,7 +64145,7 @@ $('studioUi').addEventListener('click', e => {
   if (k.startsWith('steer')) { R.steer = k === 'steerL' ? -1 : k === 'steerR' ? 1 : 0; R.steerSet = true; }
   if (a === 'tod') { S.tod = v; S.todMix = null; if (R.fromMenu) PIC.tod = v; if (R.room) { const was = R.focus; R.note = null; stRoomOpen(); if (!R.room) return stAgain(); R.focus = was; } }
   if (a === 'look') R.fx.look = v;
-  if (a === 'wx') { S.rain = v === 'dry' ? 0 : 1; S.snow = v === 'snow'; if (R.fromMenu) PIC.wx = v; }
+  if (a === 'wx') { if (S.wx) { S.wxWas = S.wx; S.wx = null; } S.rain = v === 'dry' ? 0 : 1; S.snow = v === 'snow'; if (R.fromMenu) PIC.wx = v; }
   if (['vig', 'grain', 'tilt'].includes(k)) R.fx[k] = !R.fx[k];
   if (a === 'frame') R.fx.frame = v;
   if (k === 'add' && R.cars.length < PH_MAX()) {
@@ -64989,7 +65632,7 @@ function s3WaitList() {
 }
 const s3WaitTo = to => s3TimeText(to) + (to >= S3_WAIT.turn ? `, day ${CAREER.day + 1}` : '');
 const s3WaitButtons = cls => s3WaitList().map(([to, n]) => `<button type="button"${cls ? ` class="${cls}"` : ''} data-wait="${to - s3Clock()}">${n} <small>${s3WaitTo(to)}</small></button>`).join('');
-const s3WaitNote = () => `It's ${s3TimeText()}, day ${CAREER.day}. Waiting past 6 am starts the next day: new listings, deliveries and any rent due.`;
+const s3WaitNote = () => `It's ${s3TimeText()}, day ${CAREER.day}. Waiting past 6 am starts the next day: new listings, deliveries and any rent due. ${wxTodaySay()}`;
 // The clock runs on. Returns what to tell you
 function s3WaitRun(min) {
   let notes = [];
@@ -66027,11 +66670,13 @@ const PART_TIERS = {
     {name: 'Lightened flywheel', stat: 'Revs 35% quicker', note: 'Machined down a little. Snappier, still easy to drive.', price: 300, rev: 1.35, idle: 0.85},
     {name: 'Chromoly flywheel', stat: 'Revs 70% quicker', note: 'Much lighter. Quicker shifts, and easier to stall.', price: 650, rev: 1.7, idle: 0.7},
     {name: 'Racing aluminum', stat: 'Revs 130% quicker', note: 'Featherweight. The revs fly, and so do the stalls.', price: 1100, rev: 2.3, idle: 0.55}]},
+  // Road tires: grip is the gain on pavement only; loose is what is left off it (grass, dirt, the frozen trails) as a share of the
+  // stock tire, less with less tread (2026-12-30: the pavement gain used to count there too, so slicks beat all-terrains)
   tyres: {name: 'Tires', icon: 'tyre', tiers: [
     {name: 'Budget tires', stat: 'Factory grip', note: 'Whatever was cheapest at the time. Hard as rocks.'},
-    {name: 'Sport tires', stat: '+10% grip', note: 'A proper performance road tire.', price: 450, grip: 1.1},
-    {name: 'Semi-slicks', stat: '+20% grip', note: 'Barely any tread. Brilliant when warm, legal-ish.', price: 900, grip: 1.2},
-    {name: 'Racing slicks', stat: '+30% grip', note: 'No tread at all. Do not get caught in the rain.', price: 1600, grip: 1.3}]},
+    {name: 'Sport tires', stat: '+10% grip on pavement', note: 'A proper performance road tire.', price: 450, grip: 1.1, loose: 0.97},
+    {name: 'Semi-slicks', stat: '+20% grip on pavement', note: 'Barely any tread. Brilliant when warm, legal-ish.', price: 900, grip: 1.2, loose: 0.92},
+    {name: 'Racing slicks', stat: '+30% grip on pavement', note: 'No tread at all. Do not get caught in the rain.', price: 1600, grip: 1.3, loose: 0.85}]},
   // Dirt tires: how the car copes off the pavement (on grass and dirt). offGrip is the share of its grip it keeps there,
   // offDrag how hard the soft ground holds it back (m/s/s), road the small price paid on pavement. Stock road tread keeps
   // 62% (a street tire on loose gravel) and drags 1.2.
@@ -66106,7 +66751,7 @@ function tireFigures(id, parts) {
       applyCarDefaults(id, m.engine); applyMods(id, m);
       const dry = Math.min(CFG.muF, CFG.muR);
       // (ice is the frozen trails' ice, 175, where a tire's snow figure counts too)
-      return Object.assign(set, {dry, wet: dry * CFG.wetGrip, dirt: dry * CFG.dirtGrip * (CFG.suspDirt || 1), snow: dry * CFG.snowGrip, ice: dry * (CFG.iceGrip || OFF_FEEL.ice[0]) * frostSnow()});
+      return Object.assign(set, {dry, wet: dry * CFG.wetGrip, dirt: dry * CFG.dirtGrip * CFG.looseMul * (CFG.suspDirt || 1), snow: dry * CFG.snowGrip, ice: dry * CFG.looseMul * (CFG.iceGrip || OFF_FEEL.ice[0]) * frostSnow()});
     });
     const best = {}; for (const [k] of TIRE_SURF) best[k] = Math.max(...sets.map(q => q[k]));
     return {sets, best};
@@ -66454,11 +67099,13 @@ function applyMods(id, mm) {
   const fw = partTiersFor('flywheel', id, m.engine).tiers[tierOf(m.flywheel)], ty = partTiersFor('tyres', id, m.engine).tiers[tierOf(m.tyres)];
   const su = partCatsFor(id, m.engine).includes('suspension') ? PART_TIERS.suspension.tiers[tierOf(m.suspension)] : {};
   if (fw.rev && !EV) { CFG.revMul = fw.rev; CFG.idleTq *= fw.idle; }
-  if (ty.grip && !tierOf(m.dirt) && !tierOf(m.winter)) { CFG.muF *= ty.grip; CFG.muR *= ty.grip; }   // one set of tires: dirt tires replace road ones
+  // A set's pavement figure (a road tire's grip, a dirt tire's road) is for pavement: off it looseMul (090) takes it back out,
+  // leaving the dirt figure, or for a road tire its loose share
+  if (ty.grip && !tierOf(m.dirt) && !tierOf(m.winter)) { CFG.muF *= ty.grip; CFG.muR *= ty.grip; CFG.looseMul = (ty.loose || 1) / ty.grip; }   // one set of tires: dirt tires replace road ones
   const dt = PART_TIERS.dirt.tiers[tierOf(m.dirt)];
   // A machine built for the dirt (the ATC's balloon tires) starts from its own off-road figures
   CFG.dirtGrip = Math.max(dt.offGrip || 0.62, CFG.offGrip || 0); CFG.dirtDrag = Math.min(dt.offDrag ?? 1.2, CFG.offDrag ?? 9);
-  if (dt.road) { CFG.muF *= dt.road; CFG.muR *= dt.road; }
+  if (dt.road) { CFG.muF *= dt.road; CFG.muR *= dt.road; CFG.looseMul = 1 / dt.road; }
   // Winter tires: a fast car gives up more, since its own sticky rubber comes off for them
   const wnt = isAtc(id) || CARS[id].horse ? 0 : tierOf(m.winter), wn = PART_TIERS.winter.tiers[wnt], muOwn = CFG.muR;
   if (wnt) {

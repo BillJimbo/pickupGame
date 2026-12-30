@@ -120,7 +120,7 @@ async function offerFile(name, text, btn, done) {
   if (btn) btn.textContent = done || 'Saved';
 }
 // Save data: everything the game keeps in this browser, as one file to keep or carry to another browser or computer
-const SAVE_KEYS = ['pt-career', 'pt-story3d', 'pt-settings', 'pt-lessons', 'pt-mods', 'pt-ttfav', 'pt-ttlast', 'pt-drift', 'pt-world'];
+const SAVE_KEYS = ['pt-career', 'pt-story3d', 'pt-settings', 'pt-lessons', 'pt-mods', 'pt-ttfav', 'pt-ttlast', 'pt-drift', 'pt-world', 'pt-book'];
 function exportSave(btn) {
   const keys = {};
   for (const k of SAVE_KEYS) { const v = saveRead(k); if (v !== null) keys[k] = v; }
@@ -151,7 +151,7 @@ function readSave(text) {
   return {keys, story: 'pt-story3d' in keys || o.v >= 2, date: typeof o.date === 'string' ? o.date.slice(0, 10) : '', money};
 }
 function importSave() {
-  try { saveReplace(SAVE_KEYS.filter(k => k !== 'pt-story3d' || SET_IMPORT.story), SET_IMPORT.keys); }
+  try { saveReplace(SAVE_KEYS.filter(k => (k !== 'pt-story3d' || SET_IMPORT.story) && (k !== 'pt-book' || k in SET_IMPORT.keys)), SET_IMPORT.keys); }
   catch (e) { SET_IMPORT = {error: 'This browser would not store the save (storage may be blocked here).'}; renderSettings(); return; }
   location.reload();   // start afresh from the loaded save
 }
@@ -179,7 +179,7 @@ function bindGroups() {
 function dataGroups() {
   const I = SET_IMPORT, ask = I && I.keys, err = I && I.error;
   return setGroup('Backup',
-    setRow('Export your save', 'Your story, career, lessons, settings and Test Track setups in one file.', setButton('data-save="export"', 'Export save')) +
+    setRow('Export your save', 'Your story, career, lessons, Collection Book, settings and Test Track setups in one file.', setButton('data-save="export"', 'Export save')) +
     (ask ? setRow(`Load this save${I.date ? ' from ' + I.date : ''}?`, `${I.money !== null && I.money !== undefined ? 'Its story has ' + fmt$(I.money) + ' in the bank. ' : ''}It replaces what is saved here, and the game restarts.`,
         setButton('data-save="no"', 'Cancel') + setButton('data-save="yes"', 'Yes, load it', ' danger'), ' ask')
       : setRow('Import a save', err ? err : 'Load a file exported from this game, here or on another computer.', setButton('data-save="pick"', 'Import save…'), err ? ' ask' : ''))) +

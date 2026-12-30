@@ -313,7 +313,7 @@ function s3EnterRace(e) {
   $('overlay').hidden = true; S3G.t = -1;
   // Losing a race a few times running takes a little off the field's pace (up to about a tenth), until you get on the podium
   const rec = s3RaceRec(e.id); e.series.skill = e.skill - Math.min(0.1, 0.025 * Math.max(0, ((rec && rec.miss) || 0) - 1));
-  SM3.race = e; e.tod = s3TodKey(); EVT = -2; TT_MAP = e.map;   // (raced at the clock's time of day)
+  e.tod = s3TodKey(); SM3.race = e = wxRace(e); EVT = -2; TT_MAP = e.map;   // (raced at the clock's time of day)
   const body = rosterOf(car).body;
   loadThen(loadDest(e.map, {name: e.name, sub: s3VenueName(e.venue), car: body, carName: carTitle(car), mods: car.parts || {}, paint: car.paint}), () => chooseCar(body));
 }
@@ -323,7 +323,7 @@ function s3Briefing(ev, ais) {
   const rest = ais.filter(a => !a.cast), strip = ev.map === 'strip';
   if (ev.stage) return s3StageBriefing(ev);
   const cup = ev.cup ? `<p>${s3CupTable()}</p>` : '';
-  return `${fuelWarn(RX.target)}<p>${s3VenueName(ev.venue)}, ${s3LapText(ev)}. ${ais.length === 1 ? `Just you and ${ais[0].name}, in ${ais[0].cast ? 'their' : 'a'} ${ais[0].r.year} ${ais[0].r.name}.` : 'You start at the back of the grid.'}${ev.map === 'night' ? ' <b>The traffic is real and it is not paying attention.</b>' : ''}</p>
+  return `${fuelWarn(RX.target)}<p>${s3VenueName(ev.venue)}, ${s3LapText(ev)}. ${ais.length === 1 ? `Just you and ${ais[0].name}, in ${ais[0].cast ? 'their' : 'a'} ${ais[0].r.year} ${ais[0].r.name}.` : 'You start at the back of the grid.'}${ev.map === 'night' ? ' <b>The traffic is real and it is not paying attention.</b>' : ''}${ev.rain ? ' <b>It is raining, and it will for the whole race: brake early.</b>' : ''}</p>
     ${talk}${ais.length > 1 ? `<p><b>The field:</b> ${ais.map(a => `${a.name} (${a.r.year} ${a.r.name})`).join(', ')}.</p>` : ''}${cup}
     <p>${s3PrizeText(ev)}.${strip || ais.length < 2 ? '' : ` A clean race, with no contact, adds ${fmt$(s3Bonus(ev, 0.2))}; leading at the end of lap one adds ${fmt$(s3Bonus(ev, 0.1))}.`}</p>
     <p class="keys">The engine's running: clutch in, first gear, and go on green. Moving early costs 3 seconds. Esc or Backspace pauses.</p>`;

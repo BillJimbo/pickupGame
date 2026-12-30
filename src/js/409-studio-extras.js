@@ -398,7 +398,7 @@ $('studioUi').addEventListener('click', e => {
   if (k.startsWith('steer')) { R.steer = k === 'steerL' ? -1 : k === 'steerR' ? 1 : 0; R.steerSet = true; }
   if (a === 'tod') { S.tod = v; S.todMix = null; if (R.fromMenu) PIC.tod = v; if (R.room) { const was = R.focus; R.note = null; stRoomOpen(); if (!R.room) return stAgain(); R.focus = was; } }
   if (a === 'look') R.fx.look = v;
-  if (a === 'wx') { S.rain = v === 'dry' ? 0 : 1; S.snow = v === 'snow'; if (R.fromMenu) PIC.wx = v; }
+  if (a === 'wx') { if (S.wx) { S.wxWas = S.wx; S.wx = null; } S.rain = v === 'dry' ? 0 : 1; S.snow = v === 'snow'; if (R.fromMenu) PIC.wx = v; }
   if (['vig', 'grain', 'tilt'].includes(k)) R.fx[k] = !R.fx[k];
   if (a === 'frame') R.fx.frame = v;
   if (k === 'add' && R.cars.length < PH_MAX()) {

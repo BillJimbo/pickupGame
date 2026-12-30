@@ -346,7 +346,7 @@ function copDrive(u, me, dt) {
     if (w.t <= 0) { u.wreck = null; u.ci = -1; if (u.mode !== 'leave') u.mode = 'trail'; }
     return;
   }
-  const L = copLevel(), ex = u.tx - u.x, ey = u.ty - u.y, d = Math.hypot(ex, ey) || 1, a = wrapA(Math.atan2(ey, ex) - u.h), g = u.dirt ? 5 : 5.4 + 0.9 * L;
+  const L = copLevel(), ex = u.tx - u.x, ey = u.ty - u.y, d = Math.hypot(ex, ey) || 1, a = wrapA(Math.atan2(ey, ex) - u.h), slip = wxHold(), g = (u.dirt ? 5 : 5.4 + 0.9 * L) * slip;   // (091: less grip on a wet road, as you have)
   let k = Math.abs(a) > 1.57 ? Math.sign(a) / 5 : 2 * Math.sin(a) / Math.max(d, 3), want = u.want;
   want = Math.min(want, Math.sqrt(g / Math.max(Math.abs(k), 1e-4)));   // (what the tires will hold round that)
   if (Math.abs(a) > 1.57) want = Math.min(want, 6);
@@ -354,7 +354,7 @@ function copDrive(u, me, dt) {
   k = clamp(k, -0.2, 0.2); const lim = g / Math.max(u.v * u.v, 1); k = clamp(k, -lim, lim);
   u.k += clamp(k - u.k, -0.6 * dt, 0.6 * dt);   // the wheel takes a moment to turn
   const pull = Math.min(6, (100 + 26 * L) / Math.max(Math.abs(u.v), 6)) * (u.dirt ? 0.7 : 1);
-  u.v = approach(u.v, want, (want < u.v ? (u.dirt ? 6 : 9) : pull) * dt);
+  u.v = approach(u.v, want, (want < u.v ? (u.dirt ? 6 : 9) * slip : pull) * dt);
   u.h = wrapA(u.h + u.v * u.k * dt); u.fx = Math.cos(u.h); u.fy = Math.sin(u.h);
   const nx = u.x + u.fx * u.v * dt, ny = u.y + u.fy * u.v * dt, nose = u.v >= 0 ? u.Lh : -u.Lh;
   if (u.bar = copWall(nx + u.fx * nose, ny + u.fy * nose, 0.7) || (Math.abs(u.v) > 0.5 && u.wet)) { if (u.v > 6) sfx('knock'); u.v = 0; if (u.rev <= 0) u.rev = 1.1; u.wet = false; u.stuck += 0.8; }

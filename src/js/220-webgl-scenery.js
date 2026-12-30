@@ -18,7 +18,7 @@ function glsInit() {
   gl.attachShader(prog, sh(gl.VERTEX_SHADER, `
     attribute vec3 aPos; attribute vec4 aCol; attribute vec3 aC;
     uniform vec3 uCam; uniform vec2 uCS; uniform float uF; uniform vec2 uCtr; uniform vec2 uSize; uniform vec2 uSlice; uniform vec2 uRoll;
-    uniform vec3 uSC; uniform vec3 uSX; uniform vec3 uSY; uniform vec3 uSZ;
+    uniform vec3 uSC; uniform vec3 uSX; uniform vec3 uSY; uniform vec3 uSZ; uniform float uSnow;
     varying vec4 vCol; varying vec3 vL; varying vec3 vW;
     void main() {
       float d = length(aC.xy - uCam.xy), sd = aC.z > 400.0 ? d + 1000000.0 : d;
@@ -30,6 +30,7 @@ function glsInit() {
                          (1.0 - 2.0 * uCtr.y / uSize.y) * f + 2.0 * uF * (u * uRoll.x - r * uRoll.y) / uSize.y,
                          (f * (far + near) - 2.0 * far * near) / (far - near), f);
       vCol = aCol;
+      if (uSnow > 0.0) vCol.rgb = mix(vCol.rgb, vec3(0.8), uSnow * 0.38 * smoothstep(0.01, 0.06, vCol.g - vCol.b));   // (changing snow dusts the trees: 091)
       vec3 q = aPos - uSC; vL = vec3(dot(q, uSX), dot(q, uSY), dot(q, uSZ)); vW = aPos - uCam;   // (the sun's shadow map, 225)
     }`));
   // The fragments: the color as built, darkened where a face that looks toward the sun is in another thing's shadow (225).
@@ -55,7 +56,7 @@ function glsInit() {
   const U = n => gl.getUniformLocation(prog, n);
   GLS.loc = {pos: gl.getAttribLocation(prog, 'aPos'), col: gl.getAttribLocation(prog, 'aCol'), c: gl.getAttribLocation(prog, 'aC'),
     cam: U('uCam'), cs: U('uCS'), F: U('uF'), ctr: U('uCtr'), size: U('uSize'), slice: U('uSlice'), roll: U('uRoll'),
-    sc: U('uSC'), sx: U('uSX'), sy: U('uSY'), sz: U('uSZ'), sun: U('uSun'), sh: shadowLocs(gl, prog)};
+    sc: U('uSC'), sx: U('uSX'), sy: U('uSY'), sz: U('uSZ'), sun: U('uSun'), snow: U('uSnow'), sh: shadowLocs(gl, prog)};
   GLS.dyn = gl.createBuffer();
 }
 // A color as [r, g, b]: from [r, g, b], '#rrggbb' or 'rgb(r,g,b)' (the 2D code's shadeCol and tint make these)
@@ -381,7 +382,7 @@ const glsOn = () => {
 };
 // Paint the frame's 2D items and the scenery together, far to near
 function glsRender(items, dt) {
-  const gl = GLT.gl, L = GLS.loc, T = GLT, low = LOWG(), snow = snowing();
+  const gl = GLT.gl, L = GLS.loc, T = GLT, low = LOWG(), snow = snowGround();
   const key = MAP_KIND + '|' + snow + '|' + low;
   if (key !== GLS.key || (GLS.city !== S.city && !isNightMap())) { glsBuild(snow, low); GLS.key = key; GLS.city = S.city; }
   glsTreeCells(snow, low);
@@ -731,7 +732,7 @@ function draw(dt) {
   // On WebGL the particles are recorded before the world goes in, so scenery and cars hide what is behind them
   if (glS) { GLC.rec = true; drawBooms(); drawTyreSmoke(); drawDust(); GLC.rec = false; if (isTrailMap()) trailRipples(); if (MAP_KIND === 'world') worldEach(300, R => { if (R.kind === 'trail') trailRipples(); }); }
   // Rain or snow falls over the finished picture; the autumn leaves, on a dry day, go in with the world (after the dust, so over it)
-  const wet = S.rain && !SHOWCASE && !(isNightMap() && nightCover(CAMX, CAMY) === 2);
+  const wet = wxFall() && !SHOWCASE && !(isNightMap() && nightCover(CAMX, CAMY) === 2);
   if (!wet && isFallMap() && !SHOWCASE) addLeafItems(items, dt);
   items.sort((a, b) => b.d - a.d);
   if (glS) glsRender(items, dt); else for (const it of items) it.fn();

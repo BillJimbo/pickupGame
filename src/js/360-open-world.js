@@ -344,7 +344,7 @@ function worldCountryRgb(x, y) {
 function worldGroundRgb(x, y, sf) {
   if (WS.x !== x || WS.y !== y) sf = worldSurface(x, y);
   const R = WS.R;
-  if (snowing()) {   // snow: white ground, the roads plowed (dark asphalt, white and yellow lines, snowy shoulders), the river open
+  if (snowGround()) {   // snow: white ground, the roads plowed (dark asphalt, white and yellow lines, snowy shoulders), the river open
     const s0 = R && !WS.conn ? WS.sf : sf;   // (a county road's paint, or the region's own surface)
     if (s0 === 1 || s0 === 3 || s0 === 4) return SNOW_PAL[s0];
     if (s0 === 18) return SNOW_PAL[4];
