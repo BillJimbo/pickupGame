@@ -202,6 +202,7 @@ function seamFill(pts, col) {
 }
 // A soft shadow under a model, so it sits on the road
 function shadowUnder(cp, len, wid) {
+  if (RIDE && RIDE.held) return;   // (on a trailer's deck, 409-trailer.js: the trailer's own shadow is enough)
   const q = proj(cp.x, cp.y, 0.02);
   if (!q) return;
   const k = F / q[2];
