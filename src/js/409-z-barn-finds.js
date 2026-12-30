@@ -701,6 +701,8 @@ const bfCall = (name, col) => (g, W, H, t) => {
   const px = cx, py = H * 0.1; circle(px + 40 * u, py + 440 * u, 70 * u, '#e2b48e'); rr(px - 40 * u, py + 400 * u, 160 * u, H, 50 * u, '#4a6a8a');
   rr(px - 110 * u, py, 220 * u, 420 * u, 30 * u, '#16161a'); rr(px - 98 * u, py + 18 * u, 196 * u, 384 * u, 20 * u, '#22345a');
   for (let i = 0; i < 3; i++) { const q = (t * 0.5 + i / 3) % 1; g.strokeStyle = `rgba(255,255,255,${0.4 * (1 - q)})`; g.lineWidth = 3 * u; g.beginPath(); g.arc(px, py + 126 * u, (52 + q * 40) * u, 0, 7); g.stroke(); }
+  for (let i = 0; i < 4; i++) rr(px + 88 * u, py + (214 + i * 44) * u, 46 * u, 36 * u, 18 * u, '#e2b48e');   // (the fingers round one edge, the thumb over the other)
+  g.save(); g.translate(px - 104 * u, py + 330 * u); g.rotate(-0.35); rr(-26 * u, -70 * u, 48 * u, 150 * u, 24 * u, '#e2b48e'); g.restore();
   circle(px, py + 126 * u, 52 * u, col); K.text(name[0], px, py + 128 * u, 54, '#fff'); K.text(name, px, py + 220 * u, 38, '#f2eee4');
   const s = Math.floor(t); K.text(`${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, px, py + 256 * u, 20, '#a8b4cc', '"IBM Plex Mono", monospace', 500); circle(px, py + 346 * u, 26 * u, '#c4302b');
 };
