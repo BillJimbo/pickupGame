@@ -175,7 +175,7 @@ const bfPadLocal = (P, u, v) => { const G = bfFrame(P), du = u - G.ud, dv = v - 
 // The ground on a barn's pad: two dirt ruts up the lane, worn earth by the doors, a dark floor inside, grass between (0: the land's own)
 function bfSurface(P, u, v) {
   const G = bfFrame(P), [a, b] = bfPadLocal(P, u, v), d = bfLaneD(P, u, v);
-  if (Math.abs(a) < G.L.w / 2 && b > -0.1 && b < G.L.d) return 7;
+  if (Math.abs(a) < G.L.w / 2 + 0.7 && b > -0.1 && b < G.L.d + 0.7) return 7;   // (a little past the walls, so no grass shows inside)
   if (b <= 0 && b > -11 && Math.abs(a) < 3.1 + 0.6 * Math.sin(b * 1.3 + G.ud) - (b < -7 ? (-7 - b) * 0.6 : 0)) return 6;
   if (d > 0.42 && d < 1.45 || d < 2.4 && v < P.v0 + 4) return 6;
   return 0;
@@ -391,6 +391,7 @@ function bfItems(P, items, dist, glS) {
   if (GLC.on) {
     glcItem(items, dist(dc[0], dc[1]), dc[0], dc[1], () => bfPut(bfDoor(P, k)));
     if (car && ck > 0 && !mine) glcItem(items, dist(pos.x, pos.y), pos.x, pos.y, () => bfDrawCar(id));
+    if (car && ck === 0 && d < 60 && SETTINGS.models === 'real' && smoothCapable(body) && smInit()) smBody(body, 0, false);   // (Realistic: its smooth body is made while it is still covered, so it does not come out in blocks)
     if (car || ck >= 1 && show) glcItem(items, dist(pos.x, pos.y) + 0.2, pos.x, pos.y, () => bfPut(bfCloth(P, body, ck)));
     if (show && d < 60) glcItem(items, d, m[0], m[1], () => bfLight(P, k));
     if (show && d < 30) glcItem(items, d - 3, m[0], m[1], () => bfMotes(P, k));
@@ -398,10 +399,13 @@ function bfItems(P, items, dist, glS) {
   if (!glS) {   // Classic: what is behind first. The inside faces, then what is in there, then the outside ones
     items.push({d, fn: () => {
       const M = bfMesh(P), see = M.out.filter(bfFaces), door = bfDoor(P, k), [ca, cb] = bfLocal(P, CAMX, CAMY), inside = Math.abs(ca) < G.L.w / 2 && cb > 0 && cb < G.L.d, order = l => l.map(f => [bfFar(f), f]).sort((x, y) => y[0] - x[0]).forEach(q => bfPaint(q[1]));
-      if (inside) order(door.filter(bfFaces));
-      if (k > 0) { order(see.filter(f => f.l === 0)); order(see.filter(f => f.l === 1)); }
-      if (!GLC.on && k > 0) { if (car && ck > 0) { const c = mine && CAREER.cars.find(q => q.uid === mine); if (!c || c.spot) bfDrawCar(id); } if (car || ck >= 1) order(bfCloth(P, body, ck).filter(f => bfFaces(f) || f.n[2] < 0.3)); }
-      if (!inside) { see.filter(f => f.l === 2).forEach(bfPaint); order(door.filter(bfFaces)); }
+      if (inside) door.filter(bfFaces).forEach(bfPaint);
+      if (k > 0) { order(see.filter(f => f.l === 0)); order(see.filter(f => f.l === 1)); } else order(see.filter(f => f.l === 0 && f.n[2] < -0.1));   // (shut: just the eaves, from below)
+      if (!GLC.on && k > 0) {
+        const c = Math.cos(pos.h), s = Math.sin(pos.h), behind = ck > 0.3 && (CAMX - pos.x) * c + (CAMY - pos.y) * s > -1.6, cloth = () => { if (car || ck >= 1) order(bfCloth(P, body, ck)); };   // (once it is sliding off over the tail, the car is in front of it, seen from the doors)
+        if (behind) cloth(); if (car && ck > 0) bfDrawCar(id); if (!behind) cloth();
+      }
+      if (!inside) { see.filter(f => f.l === 2).forEach(bfPaint); door.filter(bfFaces).forEach(bfPaint); }
     }});
     const Q = bfMesh(P).marks; items.push({d: dist(Q.x, Q.y), fn: () => Q.out.filter(bfFaces).map(f => [bfFar(f), f]).sort((x, y) => y[0] - x[0]).forEach(q => bfPaint(q[1]))});
   }
@@ -420,7 +424,36 @@ function bfLight(P, k) {
   const G = bfFrame(P), day = bfDay(), z = bfBase(P), cp = {x: G.x, y: G.y, hx: -G.B[0], hy: -G.B[1]}, was = ctx.globalAlpha;   // (its u axis points out of the doors)
   for (let i = 0; i < 16; i++) { const w = G.dw / 2 * (0.9 + i * 0.022); ctx.globalAlpha = was * k * (0.018 + 0.02 * day); drawBox(cp, -0.5 - i * 0.44, 0, -w, w, 0.01, 0.012 + i * 0.0012, '#ffeccc', '#ffeccc', '#ffeccc', null); }
   ctx.globalAlpha = was;
-  if (day < 0.6) { const p = G.pt(0, G.L.d - 0.9); glcHalo(p[0], p[1], z + 2.75, 0.3, 255, 214, 150, 0.9 * k * (1 - day)); }
+}
+// At night: the open barn you are at, how far it is open, and what of the picture its lamp lights (everything but the doorway
+// from inside, only the doorway from outside). Drawn over the picture like the street lamps' pools (366)
+function bfLit1() {
+  if (MAP_KIND !== 'world' || !SM3.on || !CAREER || !CAREER.barns || !WORLD || !WORLD.pads || !isDark()) return null;
+  for (const id in CAREER.barns) {
+    const F = BF_FINDS[id]; if (!F || Math.abs(F.xy[0] - CAMX) > 90 || Math.abs(F.xy[1] - CAMY) > 90) continue;
+    const P = bfPad(id), k = P ? bfDoorK(id) : 0; if (k < 0.03) continue;
+    const G = bfFrame(P), [a, b] = bfLocal(P, CAMX, CAMY), inside = Math.abs(a) < G.L.w / 2 && b > 0 && b < G.L.d, z = bfBase(P), q = G.dw / 2 * (G.L.door === 'roll' ? 1 : k), top = G.L.door === 'roll' ? G.dh * k : G.dh;
+    if (!inside && b > 0) return null;
+    const pt = (u, v, h) => { const p = G.pt(u, v), e = elev(p[0], p[1]); return proj(p[0], p[1], z + h - e); };
+    return {P, G, k, inside, z, a, b, pt, door: [pt(-q, 0, 0), pt(q, 0, 0), pt(q, 0, top), pt(-q, 0, top)]};
+  }
+  return null;
+}
+function bfLampLight() {
+  const B = bfLit1(); if (!B) return;
+  const D = B.door.every(Boolean), in1 = B.inside || !D && B.b > -4 && Math.abs(B.a) < 4;   // (in the doorway some of it is behind you: all of the picture, then)
+  const c = B.pt(0, B.G.L.d - 0.9, 2.4) || B.pt(0, B.G.L.d * 0.5, 0.9) || [VW / 2, VH * 0.4]; if (!in1 && !D) return;
+  ctx.save(); ctx.beginPath();
+  if (in1) ctx.rect(-20, -20, VW + 40, VH + 40); else { B.door.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); }
+  ctx.clip();
+  const l = B.G.pt(0, B.G.L.d), R = Math.max(40, 9 * F / Math.max(3, Math.hypot(CAMX - l[0], CAMY - l[1]))), g = ctx.createRadialGradient(c[0], c[1], 0, c[0], c[1], R), col = k => `rgb(${[170, 140, 84].map(v => Math.round(v * k * B.k))})`;   // (dodging brightens each color by 1 / (1 - it): red 3 times, green 2.2, blue 1.5)
+  g.addColorStop(0, col(1)); g.addColorStop(0.35, col(0.95)); g.addColorStop(0.75, col(0.78)); g.addColorStop(1, col(0.55));
+  ctx.globalCompositeOperation = 'color-dodge'; ctx.fillStyle = g; ctx.fillRect(-20, -20, VW + 40, VH + 40); ctx.restore(); bfLampGlow();
+}
+function bfLampGlow() {
+  const B = bfLit1(); if (!B) return; const b1 = B.G.L.d - 0.9, t = B.inside ? 0 : -B.b / (b1 - B.b), h = CAMZ - B.z + (2.62 - CAMZ + B.z) * t;
+  if (!B.inside && (Math.abs(B.a * (1 - t)) > B.G.dw / 2 || h > B.G.dh * (B.G.L.door === 'roll' ? B.k : 1))) return;
+  const p = B.G.pt(0, b1); LAMP_Q.push({x: p[0], y: p[1], z: B.z + 2.62 - elev(p[0], p[1]), rad: 0.55, r: 255, g: 196, b: 120, a: 0.9 * B.k});
 }
 // Dust: specks hanging in the light from the doors, and clouds off the cover
 function bfMotes(P, k) {
@@ -635,7 +668,7 @@ function bfHud(dt = 1 / 60) {
   const G = g.createLinearGradient(0, y - 60 * s, 0, VH); G.addColorStop(0, 'rgba(8,7,5,0)'); G.addColorStop(0.35, 'rgba(8,7,5,0.72)'); G.addColorStop(1, 'rgba(8,7,5,0.86)'); g.fillStyle = G; g.fillRect(0, y - 60 * s, VW, VH);
   g.fillStyle = '#e0b72a'; g.font = `500 ${Math.round(13 * s)}px "IBM Plex Mono", monospace`; g.fillText('B A R N   F I N D', VW / 2, y - 8 * s);
   g.fillStyle = '#f6f1e4'; g.font = `700 ${Math.round(44 * s)}px "Barlow Condensed", Impact, sans-serif`; g.fillText(bfName(F), VW / 2, y + 34 * s, VW * 0.94);
-  g.globalAlpha = smooth01(0.6, 1.5, C.t); g.fillStyle = 'rgba(240,234,218,0.92)'; g.font = `500 ${Math.round(16 * s)}px system-ui, sans-serif`; let yy = y + 60 * s;
+  g.globalAlpha = smooth01(0.6, 1.5, C.t); g.fillStyle = 'rgba(240,234,218,0.92)'; g.font = `500 ${Math.round(16 * s)}px system-ui, sans-serif`; let yy = y + 67 * s;
   for (const line of F.story) { let row = ''; for (const w of line.split(' ')) { if (row && g.measureText(row + ' ' + w).width > Math.min(VW * 0.86, 760 * s)) { g.fillText(row, VW / 2, yy); yy += 21 * s; row = w; } else row += (row ? ' ' : '') + w; } g.fillText(row, VW / 2, yy); yy += 23 * s; }
   g.restore(); return true;
 }
