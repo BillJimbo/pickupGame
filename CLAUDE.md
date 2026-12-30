@@ -603,5 +603,6 @@ Studio and cutscenes keep their own Esc. A key worth knowing goes in `pauseKeys(
 `290-settings-menu.js` draws it from `SET_TABS`: tabs, then groups, then rows. A new setting is one row object
 (`{key, name, note, opts}` or `{key, name, note, slide: [min, max, step]}`) plus its default in `SETTINGS` (010).
 Keep notes to two lines, list choices from less to more (Off first), and give `needs()` a reason when another setting
-rules it out, which grays the row out. A new `localStorage` key that holds progress goes in `SAVE_KEYS`, or exported
+rules it out, which grays the row out. A new key also needs a line in `ON_PARTS` (`299-online-profile.js`)
+and in `tools/firestore.rules`, which the owner then publishes in the Firebase console, or it will not follow players online. A new `localStorage` key that holds progress goes in `SAVE_KEYS`, or exported
 saves leave it behind. A new entry in `ACTIONS` goes in one of the `BIND_GROUPS`.
