@@ -3,7 +3,7 @@
 // now, so every hint follows the Controls settings. The clutch on its default reads "Shift" (either Shift works)
 // (With touch controls, the name of the button instead)
 const TOUCH_NAMES = {throttle: 'GAS', brake: 'BRAKE', left: 'steering left', right: 'steering right', clutch: 'CLUTCH', crank: 'START', ebrake: 'E-BRAKE', up: '▲', down: '▼',
-  g1: '▲', g2: '▲', g3: '▲', g4: '▲', g5: '▲', g6: '▲', g7: '▲', g8: '▲', rev: '▼', neutral: '▼', x: 'BOOST', enter: 'USE', holdThr: 'GAS', holdClu: 'CLUTCH'};
+  g1: '▲', g2: '▲', g3: '▲', g4: '▲', g5: '▲', g6: '▲', g7: '▲', g8: '▲', rev: '▼', neutral: '▼', x: 'BOOST', enter: 'USE', holdThr: 'GAS', holdClu: 'CLUTCH', horn: 'HORN'};
 function keyLabel(id) {
   if (PAD.live) return padKeyLabel(id);
   if (touchOn()) return id === 'x' ? CFG.nosHp ? 'NITROUS' : CFG.thrusters ? 'THRUST' : 'ASSIST' : id === 'h' ? CFG.lowRange || CFG.partTime ? 'the range button' : CFG.rearAssist ? 'REGEN' : CFG.thrusters ? 'HOP' : 'BALL'

@@ -231,6 +231,7 @@ function s3GoalNow() {
   return Object.assign({race: e, head, sub: shut ? `Opens at ${s3HourText(S3_HOURS.fair[0])}` : C.rule, place: s3VenueName(e.venue)}, F ? {x: F.x, y: F.y} : {});
 }
 function s3GoalHud(x1, y, size) {
+  if (streetOn() && touchOn()) return;   // (a street race's own panel is there on a phone)
   const G = s3Goal(); if (!G || WK.on) return;
   let where = G.place;
   if (G.x !== undefined) {

@@ -23628,7 +23628,7 @@ const penalty = () => S.elapsed + S.reds * 10 + S.corners * 3 + S.crashes * 5 + 
 // now, so every hint follows the Controls settings. The clutch on its default reads "Shift" (either Shift works)
 // (With touch controls, the name of the button instead)
 const TOUCH_NAMES = {throttle: 'GAS', brake: 'BRAKE', left: 'steering left', right: 'steering right', clutch: 'CLUTCH', crank: 'START', ebrake: 'E-BRAKE', up: '▲', down: '▼',
-  g1: '▲', g2: '▲', g3: '▲', g4: '▲', g5: '▲', g6: '▲', g7: '▲', g8: '▲', rev: '▼', neutral: '▼', x: 'BOOST', enter: 'USE', holdThr: 'GAS', holdClu: 'CLUTCH'};
+  g1: '▲', g2: '▲', g3: '▲', g4: '▲', g5: '▲', g6: '▲', g7: '▲', g8: '▲', rev: '▼', neutral: '▼', x: 'BOOST', enter: 'USE', holdThr: 'GAS', holdClu: 'CLUTCH', horn: 'HORN'};
 function keyLabel(id) {
   if (PAD.live) return padKeyLabel(id);
   if (touchOn()) return id === 'x' ? CFG.nosHp ? 'NITROUS' : CFG.thrusters ? 'THRUST' : 'ASSIST' : id === 'h' ? CFG.lowRange || CFG.partTime ? 'the range button' : CFG.rearAssist ? 'REGEN' : CFG.thrusters ? 'HOP' : 'BALL'
@@ -62028,6 +62028,7 @@ function s3GoalNow() {
   return Object.assign({race: e, head, sub: shut ? `Opens at ${s3HourText(S3_HOURS.fair[0])}` : C.rule, place: s3VenueName(e.venue)}, F ? {x: F.x, y: F.y} : {});
 }
 function s3GoalHud(x1, y, size) {
+  if (streetOn() && touchOn()) return;   // (a street race's own panel is there on a phone)
   const G = s3Goal(); if (!G || WK.on) return;
   let where = G.place;
   if (G.x !== undefined) {
@@ -62711,7 +62712,7 @@ function streetStep(dt) {
     if (callPolice(2, {why: 'Somebody called in the race.'})) srEnd('cops');
   }
   if (COP.units.length && COP.s === S) srSweep(R);
-  if (night && !SR.told && SR.cars.length && !WK.on && boxDist(R, S.x, S.y) < 5) { SR.told = true; log('Street racers are out: the purple dots on the map. Pull up beside one and press {k:horn} (horn) or {k:flash} (flash your lights).'); }
+  if (night && !SR.told && SR.cars.length && !WK.on && boxDist(R, S.x, S.y) < 5) { SR.told = true; log(touchOn() && !PAD.live ? 'Street racers are out: the purple dots. Pull up beside one and press HORN.' : 'Street racers are out: the purple dots on the map. Pull up beside one and press {k:horn} (horn) or {k:flash} (flash your lights).'); }
 }
 // The cars behind one standing at the curb go round it
 function srMakeRoom() {

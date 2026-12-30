@@ -196,7 +196,7 @@ function streetStep(dt) {
     if (callPolice(2, {why: 'Somebody called in the race.'})) srEnd('cops');
   }
   if (COP.units.length && COP.s === S) srSweep(R);
-  if (night && !SR.told && SR.cars.length && !WK.on && boxDist(R, S.x, S.y) < 5) { SR.told = true; log('Street racers are out: the purple dots on the map. Pull up beside one and press {k:horn} (horn) or {k:flash} (flash your lights).'); }
+  if (night && !SR.told && SR.cars.length && !WK.on && boxDist(R, S.x, S.y) < 5) { SR.told = true; log(touchOn() && !PAD.live ? 'Street racers are out: the purple dots. Pull up beside one and press HORN.' : 'Street racers are out: the purple dots on the map. Pull up beside one and press {k:horn} (horn) or {k:flash} (flash your lights).'); }
 }
 // The cars behind one standing at the curb go round it
 function srMakeRoom() {
