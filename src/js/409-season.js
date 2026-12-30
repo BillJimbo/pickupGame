@@ -312,7 +312,7 @@ function s3EnterRace(e) {
   $('overlay').hidden = true; S3G.t = -1;
   // Losing a race a few times running takes a little off the field's pace (up to about a tenth), until you get on the podium
   const rec = s3RaceRec(e.id); e.series.skill = e.skill - Math.min(0.1, 0.025 * Math.max(0, ((rec && rec.miss) || 0) - 1));
-  SM3.race = e; e.tod = s3TodKey(); EVT = -2; TT_MAP = e.map;   // (raced at the clock's time of day)
+  e.tod = s3TodKey(); SM3.race = e = wxRace(e); EVT = -2; TT_MAP = e.map;   // (raced at the clock's time of day)
   const body = rosterOf(car).body;
   loadThen(loadDest(e.map, {name: e.name, sub: s3VenueName(e.venue), car: body, carName: carTitle(car), mods: car.parts || {}, paint: car.paint}), () => chooseCar(body));
 }

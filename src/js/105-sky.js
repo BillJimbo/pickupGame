@@ -367,10 +367,11 @@ function drawSky() {
   }
   if (P) ctx.translate(P, 0);
   { const g = groundFillRgb(); ctx.fillStyle = `rgb(${g[0]},${g[1]},${g[2]})`; } ctx.fillRect(-P, HOR, W2, VH - HOR + P);   // (the far WebGL ground fades into this)
-  if (S.rain && !SHOWCASE) {   // overcast: a gray deck, darker overhead and paler at the horizon (pale with snow)
-    const c = isNightMap() ? [[8, 9, 16], [24, 24, 34], 0.75] : snowing() ? [[176, 182, 192], [214, 218, 224], 0.88] : [[84, 92, 104], [140, 146, 154], 0.86];
+  const deck = SHOWCASE ? 0 : wxCloud();
+  if (deck) {   // overcast: a gray deck, darker overhead and paler at the horizon (pale with snow)
+    const c = isNightMap() ? [[8, 9, 16], [24, 24, 34], 0.75] : wxFlakes() ? [[176, 182, 192], [214, 218, 224], 0.88] : [[84, 92, 104], [140, 146, 154], 0.86];
     const gr = ctx.createLinearGradient(0, HOR - F * 0.8, 0, HOR);
-    gr.addColorStop(0, skyCss(c[0], c[2] * S.rain)); gr.addColorStop(1, skyCss(c[1], c[2] * S.rain));
+    gr.addColorStop(0, skyCss(c[0], c[2] * deck)); gr.addColorStop(1, skyCss(c[1], c[2] * deck));
     ctx.fillStyle = gr; ctx.fillRect(-P, -P, W2, HOR + 2 + P);
   }
 }

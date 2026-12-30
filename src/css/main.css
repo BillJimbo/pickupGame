@@ -456,6 +456,10 @@ body.s3pc #gwHelp{display:none}
 #s3pc .pc-icons i{width:54px;height:54px;border-radius:12px;display:flex;align-items:center;justify-content:center;font:700 28px "Barlow Condensed",sans-serif;font-style:normal;color:#fff}
 #s3pc .pc-icons b{font:700 22px "Barlow Condensed",sans-serif}
 #s3pc .pc-icons span{font-size:13px;color:#b8c4d0}
+#s3pc .pc-wx{display:flex;gap:8px 26px;flex-wrap:wrap;align-items:baseline;margin:2px 0 14px;font-size:14px;color:#e8e6e0}
+#s3pc .pc-wx b{font:700 20px "Barlow Condensed",sans-serif}
+#s3pc .pc-wx i{font-style:normal;color:#8fa0b0;margin-right:7px}
+#s3pc .pc-wx .wx-rain{color:#9fc3e6}
 
 /* Bill's Garage in the story (408): the career's Bill's Shop page over the 3D room, without the career's tabs */
 html body.gw.s3shop>#career:not(#cv):not(#gwHelp):not(#s3pc){display:block!important}

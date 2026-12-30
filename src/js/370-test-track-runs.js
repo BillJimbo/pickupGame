@@ -5,7 +5,7 @@
 // saved as a ghost file: the car, its exact parts and setup (the mods the drive used), its paint, the map, the laps,
 // the times and the recording. Loading one in the garage (GHOST) offers a ghost race: the same car with the same parts
 // on the same map, against a see-through copy of that run, with the gap shown live. Timed runs need a loop map.
-const wxNow = () => !TT_RAIN ? 'dry' : TT_SNOW ? 'snow' : 'rain';
+const wxNow = () => wxChanging() ? 'change' : !TT_RAIN ? 'dry' : TT_SNOW ? 'snow' : 'rain';
 let TT_LAPS = 1, TT_MODE = 'free', TT_RAIN = false, TT_SNOW = false, TT_TIME = 'day', GHOST = null, GHOST_RACE = false, TT_USED = null, LAST_RUN = null;
 const GHOST_DT = 0.05;
 const LOOP_MAPS = ['circuit', 'short', 'plot', 'dirt', 'mx', 'coyote', 'rally', 'forest', 'notch', 'oval', 'airfield', 'pass', 'night', 'trail', ...Object.keys(RACEWAYS), ...Object.keys(OFFROAD)];   // tracks for timed runs (Old Notch Road is point to point)
@@ -148,7 +148,7 @@ function updateTTSetup() {
   if (battle && TT_MAP !== 'drift') { TT_MAP = 'drift'; document.querySelectorAll('#mapPick button').forEach(x => x.classList.toggle('on', x.dataset.map === TT_MAP)); }
   if ((timed || street) && !okMaps.includes(TT_MAP)) { TT_MAP = 'circuit'; document.querySelectorAll('#mapPick button').forEach(x => x.classList.toggle('on', x.dataset.map === TT_MAP)); }
   document.querySelectorAll('#mapPick [data-map]').forEach(b => { const off = ((timed || street || battle) && !okMaps.includes(b.dataset.map)) || ghost; b.classList.toggle('off', off); b.title = off ? (ghost ? 'The ghost picks the track' : street ? 'Races need a loop track' : 'Timed runs need a loop track') : ''; });
-  document.querySelectorAll('#wxPick button').forEach(b => { b.classList.toggle('off', ghost); });
+  document.querySelectorAll('#wxPick button').forEach(b => { b.classList.toggle('off', ghost || b.dataset.wx === 'change' && !wxCanChange()); });   // (changing weather: free drives by yourself only, 091)
   // Time of day: the ghost picks it too; Midnight City is always night
   const fixedTime = ghost || TT_MAP === 'night' || TT_MAP === 'nightR' || TT_MAP === 'freeway';
   document.querySelectorAll('#todPick [data-tod]').forEach(b => { b.classList.toggle('on', b.dataset.tod === TT_TIME && !fixedTime); b.classList.toggle('off', fixedTime); });
@@ -156,7 +156,7 @@ function updateTTSetup() {
   $('mapHint').textContent = joined ? 'The host picks the track.' : ghost ? 'The ghost picks the track.' : battle ? 'Drift battles are held at the drift park.' : street ? 'Races need a loop track: the towns are free drive only, and Old Notch Road is for timed runs.' : timed ? 'Timed runs and ghosts need a loop track or Old Notch Road (one run, end to end): the training lot and the towns are free drive only.' : TT_MAP === 'world' ? 'The whole county: towns, mountains and every track, joined by country roads. Free drive only.' : '';
   $('mapHint').hidden = !$('mapHint').textContent;
   const pass = TT_MAP === 'pass';
-  $('wxHint').textContent = joined ? 'The host picks the weather.' : ghost ? 'The ghost picks the weather.' : TT_RAIN && (TT_SNOW || pass) ? (TT_SNOW ? 'Snow everywhere: roughly a third of the grip on road tires. Winter tires bite best, studs better still; sport tires and slicks slide.' : 'Snow on the mountain pass: about half the grip on road tires. Winter tires bite best, studs better still; sport tires and slicks slide.') : TT_RAIN ? 'About a quarter less grip and longer stops. Slicks are treacherous.' : (pass ? 'Rain falls as snow up on the mountain pass.' : 'Clear skies.');
+  $('wxHint').textContent = joined ? 'The host picks the weather.' : ghost ? 'The ghost picks the weather.' : wxChanging() ? WX_HINT : TT_RAIN && (TT_SNOW || pass) ? (TT_SNOW ? 'Snow everywhere: roughly a third of the grip on road tires. Winter tires bite best, studs better still; sport tires and slicks slide.' : 'Snow on the mountain pass: about half the grip on road tires. Winter tires bite best, studs better still; sport tires and slicks slide.') : TT_RAIN ? 'About a quarter less grip and longer stops. Slicks are treacherous.' : (pass ? 'Rain falls as snow up on the mountain pass.' : 'Clear skies.');
   // In a ghost race the car list stays: by default you race in the ghost's own car (the Race the ghost button), but any
   // car below can race it instead, with your own Test Track setup. Hidden until a ghost is loaded.
   const noCars = TT_MODE === 'ghost' && !GHOST;
@@ -165,7 +165,7 @@ function updateTTSetup() {
   document.querySelector('#garage .cars').hidden = noCars;
 }
 $('modePick').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (b) { TT_MODE = b.dataset.mode; updateTTSetup(); } });
-$('wxPick').addEventListener('click', e => { const b = e.target.closest('[data-wx]'); if (b && !b.classList.contains('off')) { TT_RAIN = b.dataset.wx !== 'dry'; TT_SNOW = b.dataset.wx === 'snow'; updateTTSetup(); } });
+$('wxPick').addEventListener('click', e => { const b = e.target.closest('[data-wx]'); if (b && !b.classList.contains('off')) { TT_WXC = b.dataset.wx === 'change'; TT_RAIN = b.dataset.wx !== 'dry' && !TT_WXC; TT_SNOW = b.dataset.wx === 'snow'; updateTTSetup(); } });
 $('todPick').addEventListener('click', e => { const b = e.target.closest('[data-tod]'); if (b && !b.classList.contains('off')) { TT_TIME = b.dataset.tod; updateTTSetup(); } });
 $('ghostLoadBtn').addEventListener('click', () => $('ghostFile').click());
 $('drvName').value = SETTINGS.driverName || '';

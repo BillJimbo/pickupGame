@@ -588,7 +588,7 @@ function drawHeadBeams(post) {
 }
 // Light thrown on the road: reflections of lamps and neon on the damp road, every car's headlight beams, racers' underglow
 function drawNightGround() {
-  const D = nightData(), c = Math.cos(CAMYAW), s = Math.sin(CAMYAW), wetK = S.rain ? 1.5 : 1, far = LOWG() ? 70 : 130;
+  const D = nightData(), c = Math.cos(CAMYAW), s = Math.sin(CAMYAW), wetK = 1 + 0.5 * (S.rain || 0), far = LOWG() ? 70 : 130;
   const wd = NIGHT_WORLD, colY = wd ? 'rgb(222,176,58)' : 'rgb(150,118,40)', colW = wd ? 'rgb(226,224,216)' : 'rgb(112,112,118)', colX = wd ? 'rgb(228,226,220)' : 'rgb(118,118,122)';   // (paint in daylight)
   // The lanes, painted crisply near the camera: a double yellow line down the middle, white dashes between the lanes each way
   const reach = LOWG() ? 70 : 150, u0 = Math.floor(nearestArc(CAMX, CAMY) / 3) * 3, L = ROUTE_LEN, pt = (u, o) => { const q = roadside(((u % L) + L) % L, o); return proj(q.x, q.y, 0.01); };
@@ -787,6 +787,7 @@ function trafficStep(dt) {
     }
     if (!ow && t.dir > 0 && t.laneT < 0 && t.modeT <= 0) t.laneT = t.home > 0 ? t.home : 1.9;
     if (cityMe) want = nightManners(t, want, cityMe, dt);   // (in the open world: slowing for corners, and for you)
+    if (S.wx) want = Math.min(want, t.cruise * wxSlow());   // (easing off on a wet road, 091)
     t.v = approach(t.v, want, (want < t.v ? 7 : 2.6) * dt);
     t.wob += dt;
     const target = clamp(t.laneT, -hwNow + 1.6, hwNow - 1.6) + Math.sin(t.wob * 0.7) * 0.35, lv = clamp((target - t.lat) * 1.3, -2.8, 2.8);

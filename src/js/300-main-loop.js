@@ -39,6 +39,7 @@ function frameBody(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   s3ClockTick(dt);   // the story's clock (408): the time of day moves on
+  wxTick(dt);        // and the weather (091)
   if (!PAUSED) SIG.t += dt;   // Downtown's traffic lights (330)
   if (GW.on) { gwFrame(dt); updateAudio(); return; }   // (audio too, so a drive's engine winds down behind a room)   // the walk-around garage (407) has the screen
   if (STUDIO) { studioFrame(dt); return; }   // a Studio replay or photo mode (409-studio.js) has the screen

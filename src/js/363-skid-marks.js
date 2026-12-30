@@ -47,7 +47,7 @@ const SK_LOOSE = new Set([0, 6, 7, 8, 14, 15, 19, 20, 21, 22, 24, 25, 27]);   //
 const SK_RUBBER = {loose: false, c: [9, 9, 9]};
 function skidGround(x, y) {
   if (!RM.d && MAP_KIND !== 'world') buildRoadMap();   // (a slide before the map's first picture)
-  const world = MAP_KIND === 'world', sf = surfaceAt(x, y), K = world ? (WORLD.ctx && !WS.conn ? WORLD.ctx.kind : 'link') : MAP_KIND, snow = snowing();
+  const world = MAP_KIND === 'world', sf = surfaceAt(x, y), K = world ? (WORLD.ctx && !WS.conn ? WORLD.ctx.kind : 'link') : MAP_KIND, snow = snowGround() || wxCover() > 0.4;
   const loose = K === 'frost' || (isDirtMap(K) && !(K === 'coyote' && !world && !onDirt())) || SK_LOOSE.has(sf);
   if (!loose && !(snow && ![1, 3, 4, 18].includes(sf))) return SK_RUBBER;
   if (snow || K === 'frost') return {loose: true, c: [166, 175, 191]};   // (pressed snow, bluish in its groove)

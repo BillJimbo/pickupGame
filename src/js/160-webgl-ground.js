@@ -39,11 +39,15 @@ for (const k in RACEWAYS) GLT_CRISP[k] = 6;   // (the raceways: asphalt, white e
 const DET_K = {0: 1, 1: 0.45, 2: 0.5, 3: 0.12, 4: 0.12, 5: 0.12, 6: 0.85, 7: 0.9, 8: 0.9, 9: 0.45, 10: 0.5, 11: 0.4, 12: 0.45, 13: 0.45, 14: 0.9, 15: 0.9, 16: 0.45, 17: 0.12, 18: 0.12, 19: 0.95, 20: 0.7, 26: 0.15, 27: 1, 28: 0.45, 29: 0.4};
 // The color beyond the end of the ground (the sky's ground fill), which the far ground fades into
 function groundFillRgb() {
+  const k = wxCover();
+  return k ? mix3(groundFillDry(), [196, 200, 206], k).map(Math.round) : groundFillDry();
+}
+function groundFillDry() {
   if (SHOWCASE) return [63, 91, 44];
   if (isTrailMap()) return [143, 106, 72];
-  if (isOffMap()) return snowing() ? [196, 200, 206] : OFFROAD[MAP_KIND].fill;
+  if (isOffMap()) return snowGround() ? [196, 200, 206] : OFFROAD[MAP_KIND].fill;
   if (isNightMap()) return [13, 14, 20];
-  if (snowing()) return [196, 200, 206];
+  if (snowGround()) return [196, 200, 206];
   if (isRaceway() && RACEWAYS[MAP_KIND].desert) return [164, 108, 72];
   if (isPassMap()) return [93, 100, 80];
   if (MAP_KIND === 'coyote') return [122, 100, 62];
@@ -127,7 +131,7 @@ function glInit() {
       precision mediump float;
       #endif
       uniform sampler2D uTex; uniform sampler2D uAux; uniform sampler2D uDet; uniform sampler2D uAux2;
-      uniform vec3 uSun; uniform float uWet; uniform float uFar; uniform float uHaze; uniform vec3 uFill;
+      uniform vec3 uSun; uniform float uWet; uniform float uDull; uniform float uSnow; uniform float uFar; uniform float uHaze; uniform vec3 uFill;
       uniform int uMode; uniform float uW; uniform vec3 uAsph; uniform vec3 uLine; uniform vec3 uShou; uniform vec3 uDirt; uniform vec3 uBerm; uniform vec3 uYel; uniform vec3 uGrav;
       uniform float uShOn;
       varying vec2 vUV; varying vec3 vN; varying float vFwd; varying vec2 vD; varying vec2 vShL;
@@ -181,11 +185,15 @@ function glInit() {
           float m = (1.0 - smoothstep(outer - w, outer + w, d)) * smoothstep(0.85, 0.99, x.g);
           col = mix(col, rc, m); k = mix(k, rk, m);
         }
+        if (uSnow != 0.0) {   // changing snow (091), over everything but the plowed road (whose detail strength is lower); under 0 on open trails
+          float sk = uSnow < 0.0 ? -0.75 * uSnow : uSnow * (0.1 + 0.9 * smoothstep(0.52, 0.8, k));
+          col = mix(col, vec3(0.886, 0.902, 0.925), sk); k = mix(k, 0.3, sk);
+        }
         float near = 1.0 - smoothstep(10.0, 45.0, vFwd);
         float fine = texture2D(uDet, vD / 6.4).r - 0.5, clump = texture2D(uDet, vD / 6.4).g - 0.5, broad = texture2D(uDet, vD / 96.0).b - 0.5;
         col *= 1.0 + k * (near * (0.42 * fine + 0.32 * clump) + 0.16 * broad);
         // the baked tree shadows (A), except inside the sun's shadow map, where the real ones are laid over the ground (225)
-        col *= mix(x.a, 1.0, uShOn * (1.0 - smoothstep(0.8, 0.98, max(abs(vShL.x), abs(vShL.y)))));
+        col *= mix(mix(x.a, 1.0, uDull), 1.0, uShOn * (1.0 - smoothstep(0.8, 0.98, max(abs(vShL.x), abs(vShL.y)))));
         col *= (0.45 + 0.6 * max(0.0, dot(normalize(vN), uSun))) * uWet;
         gl_FragColor = vec4(mix(col, uFill, smoothstep(uFar * 0.55, uFar, vFwd) * uHaze), 1.0);
       }`));
@@ -203,7 +211,7 @@ function glInit() {
     const U = n => gl.getUniformLocation(prog, n);
     Object.assign(GLT, {gl, cv: c, prog, ib, det: glDetailTex(gl), loc: {
       pos: gl.getAttribLocation(prog, 'aPos'), nrm: gl.getAttribLocation(prog, 'aNrm'), uv: gl.getAttribLocation(prog, 'aUV'),
-      cam: U('uCam'), cs: U('uCS'), F: U('uF'), ctr: U('uCtr'), size: U('uSize'), roll: U('uRoll'), sun: U('uSun'), wet: U('uWet'), far: U('uFar'), tex: U('uTex'),
+      cam: U('uCam'), cs: U('uCS'), F: U('uF'), ctr: U('uCtr'), size: U('uSize'), roll: U('uRoll'), sun: U('uSun'), wet: U('uWet'), dull: U('uDull'), snow: U('uSnow'), far: U('uFar'), tex: U('uTex'),
       aux: U('uAux'), detT: U('uDet'), to: U('uTO'), haze: U('uHaze'), fill: U('uFill'), mode: U('uMode'), W: U('uW'),
       asph: U('uAsph'), line: U('uLine'), shou: U('uShou'), dirt: U('uDirt'), berm: U('uBerm'), yel: U('uYel'), grav: U('uGrav'), aux2: U('uAux2'), shOn: U('uShOn'), shC: U('uShC'), shX: U('uShX'), shY: U('uShY')}});
     return true;
@@ -401,8 +409,8 @@ function glTerrain() {
   GLT.frame++;
   // What the colors depend on: the map, its road raster, snow, the title's showcase, and (for the shade) the trees, rain and night
   const crispMode = GLT_CRISP[MAP_KIND] || (MAP_KIND === 'world' ? 4 : 0);   // (the open world: its roads from 360's glWorldRoadAt, mode 4)
-  const flags = {snow: snowing(), pass: !SHOWCASE && isPassMap(), forest: !SHOWCASE && isFallMap(), crisp: crispMode > 0 && crispMode < 4,
-    shade: !SHOWCASE && !S.rain && todNow() !== 'night' && !isNightMap() && !isTrailMap() && !SUN.live};   // (the baked tree shadows point one fixed way: none while the story's sun moves)
+  const flags = {snow: snowGround(), pass: !SHOWCASE && isPassMap(), forest: !SHOWCASE && isFallMap(), crisp: crispMode > 0 && crispMode < 4,
+    shade: !SHOWCASE && (!S.rain || !!S.wx) && todNow() !== 'night' && !isNightMap() && !isTrailMap() && !SUN.live};   // (the baked tree shadows point one fixed way: none while the story's sun moves)
   const key = MAP_KIND + '|' + flags.snow + '|' + flags.pass + '|' + flags.forest + '|' + flags.shade;
   if (key !== GLT.key || GLT.rm !== RM.d || (flags.shade && GLT.city !== S.city)) { glDropTiles(); GLT.key = key; GLT.rm = RM.d; GLT.city = S.city; }
   // The canvas: exactly the screen's pixels (the cockpit roll is turned in the shaders, uRoll, so it never grows; resized
@@ -417,7 +425,8 @@ function glTerrain() {
   gl.uniform3f(L.cam, CAMX, CAMY, CAMZ); gl.uniform2f(L.cs, c, s); gl.uniform1f(L.F, F);
   gl.uniform2f(L.ctr, VW / 2, HOR); gl.uniform2f(L.size, VW, VH); gl.uniform2f(L.roll, Math.cos(VIEW_ROLL), Math.sin(VIEW_ROLL));
   gl.uniform3f(L.sun, SD[0], SD[1], SD[2]); gl.uniform1f(L.far, glFar());
-  gl.uniform1f(L.wet, S.rain && !SHOWCASE && !flags.snow ? 1 - 0.28 * S.rain : 1);
+  gl.uniform1f(L.wet, SHOWCASE || flags.snow ? 1 : wxDim());
+  gl.uniform1f(L.dull, S.wx ? 1 - wxSun() : 0); gl.uniform1f(L.snow, isOffMap() ? -wxCover() : wxCover());   // (changing weather, 091: the baked tree shadows fade with the sun)
   const fill = groundFillRgb();
   gl.uniform3f(L.fill, fill[0] / 255, fill[1] / 255, fill[2] / 255); gl.uniform1f(L.haze, isNightMap() ? 0.6 : 0.85);
   gl.uniform1i(L.mode, crispMode); gl.uniform1f(L.W, CFG.RW);
