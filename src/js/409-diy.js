@@ -47,11 +47,19 @@ const s3ToolHere = id => s3Place() === 'bills' || (id !== 'lift' && (CAREER.tool
 // What a job takes: the skill, the tools, how long you hold E, and the part it uses up (null: a stock or owned part)
 const S3_SVC = {
   oil: {skill: 'basics', tools: ['hand'], secs: 5, name: 'Oil change', k: 0.6, min: 15},
+  patch: {skill: 'basics', tools: ['hand'], secs: 4, name: 'Patch the tires', k: 1, min: 0},
   tires: {skill: 'basics', tools: ['jack', 'tire'], secs: 8, name: 'New tires', k: 0.85, min: 40},
   engine: {skill: 'engine', tools: ['hand', 'hoist'], secs: 16, name: 'Engine rebuild', k: 0.45, min: 60},
   rust: {skill: 'body', tools: ['weld'], secs: 12, name: 'Rust repair', k: 0.35, min: 25},
   body: {skill: 'body', tools: ['hand', 'air'], secs: 10, name: 'Bodywork', k: 0.4, min: 30}
 };
+// Kits that fit any car: one price, kept on the shelf, as many as you like (2026-12-29, the user: "make certain parts
+// universal, like oil changes and tire patching kits"). Older saves' oil kits, ordered for one car, count as these too.
+const S3_UNI = {'svc:oil': {name: 'Oil change kit', price: 30, sub: 'Oil and a filter.'}, 'svc:patch': {name: 'Tire patch kit', price: PATCH.price, sub: `Plugs, patches and glue for a set of tires. ${PATCH.gain}% back, ${PATCH.max} times a set.`},
+  'svc:battery': {name: 'Battery', price: 110, sub: 'For a car with a dead one.'}};
+const S3_UNI_MAX = 9;
+const s3InvName = it => S3_UNI[it.key] ? S3_UNI[it.key].name : it.name;
+const s3UniCount = (key, pending) => (CAREER.inv || []).filter(it => it.key === key && (pending ? it.arrive > CAREER.day : it.arrive <= CAREER.day)).length;
 const S3_PART = {
   engine: {skill: 'engine', tools: ['hoist', 'lift'], secs: 20}, box: {skill: 'drive', tools: ['jack', 'lift'], secs: 16},
   fi: {skill: 'engine', tools: ['hand', 'jack'], secs: 12}, exhaust: {skill: 'bolt', tools: ['jack'], secs: 6},
@@ -88,6 +96,7 @@ function s3Job(car, act, cat, raw) {
 }
 // A part's price on CrankCase: what Bill charged, less his labor. Kits are sized to the car's wear when ordered.
 function s3ItemPrice(car, key) {
+  if (S3_UNI[key]) return S3_UNI[key].price;
   const r = rosterOf(car), tm = tierMul(r.tier), p = car.parts || {};
   if (key.startsWith('svc:')) { const kind = key.slice(4), J = S3_SVC[kind]; return Math.max(Math.round(J.min * tm), Math.round(repairCost(car, kind) * J.k * (kind === 'engine' && car.nr && car.nr.k === kind ? 2.2 : 1))); }   // (a blown engine needs more than rings and gaskets: 409-nonrunners.js)
   if (key.startsWith('panel:')) return s3PanelPrice(car, key.slice(6));
@@ -100,6 +109,7 @@ function s3ItemPrice(car, key) {
 }
 // The part for this job in your stock: kits go with the car they were ordered for, parts with its model
 function s3FindItem(car, key, pending = false) {
+  if (S3_UNI[key]) return (CAREER.inv || []).find(it => it.key === key && (pending ? it.arrive > CAREER.day : it.arrive <= CAREER.day));
   const body = rosterOf(car).body;
   return (CAREER.inv || []).find(it => it.key === key && (/^(svc|panel):|^paint$/.test(key) ? it.uid === car.uid : it.body === body) && (pending ? it.arrive > CAREER.day : it.arrive <= CAREER.day));
 }
@@ -218,11 +228,17 @@ function s3PartsPage() {
       <button class="cr-btn" data-pc="pp-buy" data-key="${key}"${have || pend || short ? ' disabled' : ''}>${have ? 'In your stock' : pend ? 'Arrives tomorrow' : short ? 'Not enough cash' : 'Order'}</button></div>`;
   };
   let body = '';
-  if (!car && tab !== 'tools' && tab !== 'orders') body = '<p class="pc-tip">No car to buy parts for.</p>';
+  const uni = tab !== 'kits' ? '' : `<h4 class="bs-h" style="margin:10px 0 4px">Fits any car</h4>` + Object.entries(S3_UNI).map(([key, U]) => {
+    const n = s3UniCount(key), way = s3UniCount(key, true), short = U.price > CAREER.money, full = n + way >= S3_UNI_MAX;
+    return `<div class="pp-row"><div><b>${U.name}</b><div class="sub">${U.sub}</div><div class="sub" style="color:#8fa3b8">${needs(S3_SVC[key.slice(4)])}${n || way ? ` · you have ${n}${way ? `, ${way} on the way` : ''}` : ''}</div></div>
+      <span class="cr-price">${fmt$(U.price)}</span><button class="cr-btn" data-pc="pp-buy" data-key="${key}"${short || full ? ' disabled' : ''}>${full ? 'Shelf full' : short ? 'Not enough cash' : 'Order'}</button></div>`;
+  }).join('') + (car ? `<h4 class="bs-h" style="margin:16px 0 4px">For this car</h4>` : '');
+  if (!car && tab === 'kits') body = uni;
+  else if (!car && tab !== 'tools' && tab !== 'orders') body = '<p class="pc-tip">No car to buy parts for.</p>';
   else if (tab === 'kits') {
     const r = rosterOf(car);
-    body = `<p class="pc-tip">Repair kits sized for this car as it is now: everything a job needs, with the instructions.</p>` +
-      Object.entries(S3_SVC).filter(([kind, J]) => !J.fx || car.nr && car.nr.known && car.nr.k === kind).sort((a, b) => (b[1].fx ? 1 : 0) - (a[1].fx ? 1 : 0)).map(([kind, J]) => row('svc:' + kind, J.name + ' kit', J.fx ? J.what : kind === 'tires' ? 'A set of what is fitted, mounted and balanced by you.' : kind === 'engine' ? 'Gaskets, rings, bearings, a timing set.' : kind === 'rust' ? 'Patch panels, wire wheels, seam sealer.' : kind === 'body' ? 'Filler, sandpaper, clips and trim.' : 'Oil and a filter.', J)).join('')
+    body = uni + `<p class="pc-tip">Sized for this car as it is now: everything a job needs, with the instructions.</p>` +
+      Object.entries(S3_SVC).filter(([kind, J]) => !S3_UNI['svc:' + kind]).filter(([kind, J]) => !J.fx || car.nr && car.nr.known && car.nr.k === kind).sort((a, b) => (b[1].fx ? 1 : 0) - (a[1].fx ? 1 : 0)).map(([kind, J]) => row('svc:' + kind, J.name + ' kit', J.fx ? J.what : kind === 'tires' ? 'A set of what is fitted, mounted and balanced by you.' : kind === 'engine' ? 'Gaskets, rings, bearings, a timing set.' : kind === 'rust' ? 'Patch panels, wire wheels, seam sealer.' : 'Filler, sandpaper, clips and trim.', J)).join('')
       + row('paint', 'Paint kit', 'Primer, base and clear in any color.', {skill: 'body', tools: ['air', 'spray']}) + s3PanelRows(car, row);
   } else if (tab === 'perf' || tab === 'swap') {
     const r = rosterOf(car), p = car.parts || {}, out = [];
@@ -247,11 +263,18 @@ function s3PartsPage() {
     }).join('');
   } else {
     const it = CAREER.inv.slice().sort((a, b) => a.arrive - b.arrive);
-    body = `<p class="pc-tip">Orders arrive at your unit the next morning.</p>` + (it.length ? it.map(i => `<div class="pp-row"><div><b>${i.name}</b><div class="sub">${i.arrive > CAREER.day ? 'On the truck: arrives tomorrow' : 'In your stock'}</div></div><span class="cr-price">${fmt$(i.price)}</span><span></span></div>`).join('') : '<p class="sub">Nothing on order and nothing in stock.</p>');
+    body = `<p class="pc-tip">Orders arrive at your unit the next morning.</p>` + (it.length ? it.map(i => `<div class="pp-row"><div><b>${s3InvName(i)}</b><div class="sub">${i.arrive > CAREER.day ? 'On the truck: arrives tomorrow' : 'In your stock'}</div></div><span class="cr-price">${fmt$(i.price)}</span><span></span></div>`).join('') : '<p class="sub">Nothing on order and nothing in stock.</p>');
   }
   return `<div class="cr-row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">${tabs}<span style="flex:1"></span>${carSel}</div>${body}`;
 }
 function s3Order(car, key) {
+  if (S3_UNI[key]) {
+    const U = S3_UNI[key];
+    if (U.price > CAREER.money || s3UniCount(key) + s3UniCount(key, true) >= S3_UNI_MAX) return '';
+    CAREER.money -= U.price; CAREER.inv.push({key, name: U.name, price: U.price, arrive: CAREER.day + 1}); careerSave();
+    return `Ordered: ${U.name}, ${fmt$(U.price)}. It arrives tomorrow morning and fits any car.`;
+  }
+  if (!car) return '';
   const price = s3ItemPrice(car, key), r = rosterOf(car);
   if (price > CAREER.money || s3FindItem(car, key) || s3FindItem(car, key, true)) return '';
   const name = key.startsWith('panel:') ? `${PANEL_JOBS[key.slice(6)].name} for your ${carTitle(car)}` : key.startsWith('svc:') ? `${S3_SVC[key.slice(4)].name} kit for your ${carTitle(car)}` : key === 'paint' ? `Paint kit for your ${carTitle(car)}`
@@ -266,7 +289,7 @@ document.addEventListener('click', e => {
   if (!b || b.disabled) return;
   const k = b.dataset.pc, car = CAREER.cars.find(c => c.uid === SM3.ppCar);
   if (k === 'pp-tab') { SM3.ppTab = b.dataset.t; return s3PcRender(); }
-  if (k === 'pp-buy' && car) return s3PcRender(s3Order(car, b.dataset.key));
+  if (k === 'pp-buy') return s3PcRender(s3Order(car, b.dataset.key));
   if (k === 'pp-tool') {
     const t = s3Tool(b.dataset.id);
     if (!t || t.big || CAREER.tools.includes(t.id) || t.price > CAREER.money || CAREER.inv.find(it => it.key === 'tool:' + t.id)) return;
