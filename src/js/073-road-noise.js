@@ -212,7 +212,7 @@ function roadNoise(t, dop = 1, dopv = 1) {
   // Outside: a bike has two thin tires; from the trackside it falls away with distance a little faster than the engine
   const vol = 1.7 * (open ? 0.6 : 1) * (CFG.mass > 6000 ? 1.4 : 1) * (snowing() ? 0.5 : 1) * (cine ? dopv * 1.2 / (1 + far / 45) : VIEW === 'bumper' ? 1.25 : 1);
   roadStep(ROADN.N, t, {on, v, dirt, bare, out, far, vol, dop, tread: clamp(CFG.dirtTire || 0, 0, 3), wb: CFG.wb || 2.6, wet: S.rain && !snowing(),
-    studs: CFG.studs || 0, bite: dirt ? (S.offK === 'ice' && MAP_KIND !== 'world' && isOffMap() ? 0.35 : 0.06) : snowing() ? 0.12 : 1});   // (snow swallows the ticks, ice takes them softly)
+    studs: CFG.studs || 0, bite: dirt ? (S.offK === 'ice' && isOffMap(MAP_KIND === 'world' ? (WORLD.ctx || {}).kind : MAP_KIND) ? 0.35 : 0.06) : snowing() ? 0.12 : 1});   // (snow swallows the ticks, ice takes them softly)
   if (on && !out && dirt && bare && v > 5 && Math.random() < 0.05 * bare * clamp(v / 20, 0, 1))   // stones off the bare floor
     burst(0.008 + Math.random() * 0.012, 1800 + Math.random() * 2600, 7, 0.05 + 0.07 * Math.random());
 }
