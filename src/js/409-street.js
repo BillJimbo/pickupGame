@@ -360,7 +360,8 @@ function streetItems(items, dist) {
   const R = nightRegion(); if (SR.s !== S || !R || !S.ntr) return;
   for (const a of SR.cars) {
     if (a.x === undefined || a.d > 170) continue;
-    for (const e of [-1.1, 1.1]) LAMP_Q.push({x: a.x + R.ox + Math.cos(a.h) * e + GOX, y: a.y + R.oy + Math.sin(a.h) * e + GOY, z: 0.12, rad: 1.15, r: a.glow[0], g: a.glow[1], b: a.glow[2], a: 0.5});
+    const c = Math.cos(a.h), n = Math.sin(a.h);
+    for (const e of [-1, 1]) for (const w of [-0.95, 0.95]) LAMP_Q.push({x: a.x + R.ox + c * e - n * w + GOX, y: a.y + R.oy + n * e + c * w + GOY, z: 0.08, rad: 0.75, r: a.glow[0], g: a.glow[1], b: a.glow[2], a: 0.4});   // (along the sills)
   }
   const Q = SR.race; if (!Q) return;
   if (!Q.gate) Q.gate = withRegion(R, () => { const p = pointAt(Q.uf); return {x: p.x + R.ox, y: p.y + R.oy, hx: p.dx, hy: p.dy, w: nightHw(Q.uf) - 0.3}; });
