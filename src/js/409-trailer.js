@@ -162,7 +162,7 @@ function hlWaits() {
 function hlReach() {
   const T = hlOn(), p = T && !T.load && !HL.win && hlPose(); if (!p) return null;
   const [x, y] = hlDir(p, HL_TAIL); let best = null, bd = 11;
-  for (const o of hlWaits()) { const d = Math.hypot(o.x - x, o.y - y); if (d < bd) { bd = d; best = o; } }
+  for (const o of hlWaits()) { const d = Math.hypot(o.x - x, o.y - y) - (o.car.find ? 13 : 0); if (d < bd) { bd = d; best = o; } }   // (out of a barn: the cable is run all the way in, so nobody has to back 40 m up a lane)
   return best;
 }
 function hlWinch(o) {
@@ -192,7 +192,8 @@ function hlCarPose(p, body, flip, W) {
   const f = wkFoot(body), half = (f.u1 - f.u0) / 2, lu1 = HL_TAIL - half - 2.2, k = W.t / HL_WINCH;
   if (k < 0.35) {   // dragged round to behind the ramps, on the ground
     const e = smooth01(0, 0.35, k), [x, y] = hlDir(p, lu1), h1 = p.h + (flip ? Math.PI : 0);
-    return {x: W.o.x + (x - W.o.x) * e, y: W.o.y + (y - W.o.y) * e, h: W.o.h + wrapA(h1 - W.o.h) * e, ride: null};
+    const u = (W.o.x - p.x) * Math.cos(p.h) + (W.o.y - p.y) * Math.sin(p.h), q = u > -2 ? 4.6 * Math.sin(Math.PI * Math.pow(e, 0.8)) : 0;   // (the truck stands between them: round its side)
+    return {x: W.o.x + (x - W.o.x) * e - Math.sin(p.h) * q, y: W.o.y + (y - W.o.y) * e + Math.cos(p.h) * q, h: W.o.h + wrapA(h1 - W.o.h) * e, ride: null};
   }
   const lu = lu1 + (top - lu1) * clamp((k - 0.35) / 0.62, 0, 1), a = HL_TAIL - 1.6, b = HL_TAIL + 1.3, z = u => HL_DECK * smooth01(a, b, u);
   return at(lu, z(lu), (z(lu + 0.3) - z(lu - 0.3)) / 0.6);

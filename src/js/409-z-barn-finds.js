@@ -194,10 +194,10 @@ function bfSolids(P) {
   return shut;
 }
 // The trees on a barn's pad: the world's own that stand clear of it (its woods are laid out as if no barn were there, so not one
-// tree elsewhere moved), and enough more to hide it from the road
+// tree elsewhere moved), and enough more to hide it from the road. In front of the doors is room to turn a truck and trailer
 function bfTrees(list) {
   const PS = (s3PadsOf() || []).filter(P => P.barn); if (!PS.length) return list;
-  const clear = (P, u, v, r) => { const [a, b] = bfPadLocal(P, u, v), G = bfFrame(P), L = bfLane(P)[0]; return bfLaneD(P, u, v) > 3.4 + r * 0.6 && !(Math.abs(a) < G.L.w / 2 + 1.6 + r && b > -1 - r && b < G.L.d + 1.4 + r) && !(Math.abs(a) < 5.5 + r * 0.5 && b <= 0 && b > -17) && !(v < P.v0 + 8 && Math.abs(u - L[0]) < 17); };
+  const clear = (P, u, v, r) => { const [a, b] = bfPadLocal(P, u, v), G = bfFrame(P), L = bfLane(P)[0]; return bfLaneD(P, u, v) > 3.4 + r * 0.6 && !(Math.abs(a) < G.L.w / 2 + 1.6 + r && b > -1 - r && b < G.L.d + 1.4 + r) && !(Math.abs(a) < 9.5 + r * 0.5 && b <= 0 && b > -21) && !(v < P.v0 + 8 && Math.abs(u - L[0]) < 17); };
   const out = list.filter(t => { for (const P of PS) { if (t.cx < P.bb[0] - 6 || t.cx > P.bb[2] + 6 || t.cy < P.bb[1] - 6 || t.cy > P.bb[3] + 6) continue; const q = s3Local(P, t.cx, t.cy), u = q.u, v = q.v; if (Math.abs(u) < P.w / 2 + 3 && v > P.v0 - 2 && v < P.v1 + 3 && !clear(P, u, v, t.r)) return false; } return true; });
   for (const P of PS) {
     const L = BF_FINDS[P.barn].look, rnd = seeded(P.link * 977 + Math.round(P.t * 1000)), own = [];
