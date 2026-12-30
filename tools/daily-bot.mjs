@@ -5,20 +5,11 @@
 // shifting on. That is a tidy lap rather than a perfect one, which is what a medal should be measured against.
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
+// (BOT, below, can also be pasted into the page: botDrive drives the run that is on)
 import vm from 'node:vm';
 import { ROOT, stubGlobals } from './lib/game-data.mjs';
 
-export function loadBot() {
-  // (the built page's one script, so build first)
-  // It runs in this process's own global scope: in a context of its own every use of Math is several times slower.
-  const ctx = globalThis, g = stubGlobals(), html = readFileSync(ROOT + '/index.html', 'utf8'), a = html.indexOf('>', html.indexOf('<script id="game"')) + 1;
-  const G = { ctx, run: code => new vm.Script(code, { filename: 'game' }).runInThisContext() };
-  for (const k of Object.keys(g)) if (!['window', 'self', 'globalThis', 'console', 'performance', 'structuredClone', 'atob', 'btoa', 'TextEncoder', 'TextDecoder', 'queueMicrotask'].includes(k)) Object.defineProperty(ctx, k, { value: g[k], writable: true, configurable: true });
-  ctx.window = ctx.self = ctx;
-  G.run(html.slice(a, html.indexOf('</script>', a)));
-  globalThis.report = (...a) => console.log(...a);
-  G.run(`
-SETTINGS.gears = 'auto';
+export const BOT = `
 function botSeed(n) { let s = n; Math.random = () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; }; }
 // One run. pace: how much of the line's speed it uses. Gives {t, laps, off (seconds off the road), pen, ideal} or {fail}
 function botRun(d, pace) {
@@ -29,6 +20,9 @@ function botRun(d, pace) {
   DAILY = Object.assign({day: '2000-01-01', tod: 'day', wx: 'dry', kit: '-', sec: 0, ghost: null}, d); DAILY.mods = DAILY_KITS[DAILY.kit];
   chooseCar(d.car);
   RX.armed = true; RX.t = -1.5;
+  return botDrive(d, pace);
+}
+function botDrive(d, pace) {
   const DT = 1 / 120, R = cutRef(), at = i => R.loop ? ((i % R.n) + R.n) % R.n : clamp(i, 0, R.n - 1);
   const u0 = ROUTE_OPEN ? RX.u0 : -9, u1 = ROUTE_OPEN ? RX.uEnd : RX.target, ideal = courseTime(R, u0, u1, 1).t;
   const limit = ideal * 1.3 + 10;   // (no medal time comes from a run gone wrong: given up at once)
@@ -76,7 +70,17 @@ function botBest(d) {
     if (r.off < 0.5 && !r.pen && !r.tips) break;
   }
   return best || {fail: why};
-}`);
+}`;
+export function loadBot() {
+  // (the built page's one script, so build first)
+  // It runs in this process's own global scope: in a context of its own every use of Math is several times slower.
+  const ctx = globalThis, g = stubGlobals(), html = readFileSync(ROOT + '/index.html', 'utf8'), a = html.indexOf('>', html.indexOf('<script id="game"')) + 1;
+  const G = { ctx, run: code => new vm.Script(code, { filename: 'game' }).runInThisContext() };
+  for (const k of Object.keys(g)) if (!['window', 'self', 'globalThis', 'console', 'performance', 'structuredClone', 'atob', 'btoa', 'TextEncoder', 'TextDecoder', 'queueMicrotask'].includes(k)) Object.defineProperty(ctx, k, { value: g[k], writable: true, configurable: true });
+  ctx.window = ctx.self = ctx;
+  G.run(html.slice(a, html.indexOf('</script>', a)));
+  globalThis.report = (...a) => console.log(...a);
+  G.run("SETTINGS.gears = 'auto';" + BOT);
   return G;
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

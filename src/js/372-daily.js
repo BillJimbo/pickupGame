@@ -25,7 +25,7 @@ function dailyFor(day) {
   }
   return null;
 }
-const dailyTimes = D => DAILY_MEDALS.map(m => Math.ceil(D.sec * m[1] * 10) / 10);
+const dailyTimes = D => DAILY_MEDALS.map(m => Math.ceil(D.sec * m[1] * 10) / 10 + 1e-6);   // (a hair over, so 81.6 is never shown as 81.59)
 // 3 gold, 2 silver, 1 bronze, 0 none. A time counts as it is shown, to the hundredth
 const dailyMedal = (D, t) => { const i = dailyTimes(D).findIndex(m => Math.floor(t * 100) <= Math.round(m * 100)); return i < 0 ? 0 : 3 - i; };
 const dailyLeft = () => { const n = new Date(), m = Math.max(1, Math.ceil((new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1) - n) / 6e4)); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`; };
@@ -54,7 +54,7 @@ function dailyGhost(D) {
 function dailyHomeBtn() {
   const D = dailyFor(dailyDay()); if (!D) { $('dailyBtn').hidden = true; return; }
   const q = dailySave().d[D.day], m = q ? dailyMedal(D, q[0]) : 0;
-  $('hmDaily').textContent = `${carLabel(D.car)} · ${MAP_NAMES[D.map]}${dailyWx(D) ? `, ${dailyWx(D)}` : ''}`;
+  $('hmDaily').textContent = `${MAP_NAMES[D.map]}${dailyWx(D) ? ` in the ${dailyWx(D)}` : ''} · ${carLabel(D.car)}`;
   $('hmDailyGot').textContent = q ? `${m ? DAILY_MEDALS[3 - m][2] + ' ' : ''}${fmtRun(q[0])}` : 'Not driven yet';
 }
 let DAILY_SHOWN = '';
@@ -129,7 +129,7 @@ function dailyFinish(run) {
   const over = dailyDay() !== D.day, laps = run.lapTimes.length > 1 ? `<p>${run.lapTimes.map((t, i) => `Lap ${i + 1} ${fmtRun(t)}`).join(' · ')}</p>` : '';
   $('overlay').querySelector('.lbl').textContent = 'Daily challenge';
   showOverlay(`${m ? DAILY_MEDALS[3 - m][0] + ': ' : ''}${fmtRun(run.time)}`,
-    `<p><b class="dy-${m}">${m === 3 ? 'Gold. That is the best there is.' : `${(run.time - next).toFixed(2)} s from ${DAILY_MEDALS[2 - m][0].toLowerCase()}.`}</b> ${!live ? `This was the challenge for ${dailyWhen(D.day)}, so it is not kept.` : was ? best ? `Your best today, by ${(was[0] - run.time).toFixed(2)} s.` : `Your best today is ${fmtRun(was[0])}.` : 'Your first time today.'}</p>
+    `<p><b class="dy-${m}">${m === 3 ? 'The best medal there is.' : `${(run.time - next).toFixed(2)} s from ${DAILY_MEDALS[2 - m][0].toLowerCase()}.`}</b> ${!live ? `This was the challenge for ${dailyWhen(D.day)}, so it is not kept.` : was ? best ? `Your best today, by ${(was[0] - run.time).toFixed(2)} s.` : `Your best today is ${fmtRun(was[0])}.` : 'Your first time today.'}</p>
      ${laps}<p>${dailyRow(D)}</p>${run.jump || run.pen ? `<p>${[run.jump && 'Includes 3 s for the jump start', run.pen && `${run.jump ? 'and' : 'Includes'} ${penText()}`].filter(Boolean).join(' ')}.</p>` : ''}
      <p class="dy-res"><button type="button" id="dyRes">Copy result</button><button type="button" id="dySave">Save ghost file</button><button type="button" id="dyCard">Back to the challenge</button></p>`,
     over ? "Today's challenge" : 'Run again', () => over ? dailyDrive() : reset());

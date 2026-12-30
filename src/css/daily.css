@@ -30,6 +30,7 @@
 .dy-res{display:flex;gap:8px;flex-wrap:wrap}
 #dyText{width:100%;box-sizing:border-box;margin-top:10px;font:inherit;font-size:12px;color:inherit;background:#0f0d0a;border:1px solid var(--line);border-radius:4px;padding:8px}
 #lessons{overflow-y:auto}
+#lessons:has(#dailyCard:not([hidden])){background:#0f0d0a}
 @media (max-height:620px) and (min-width:641px){#title #dailyBtn{padding:6px 12px}#dailyBtn b{font-size:18px}.dy-pics>div{height:110px}}
 @media (max-width:640px){
   #title #dailyBtn{flex-wrap:wrap;padding:10px 12px}#dailyBtn b{flex:1}#dailyBtn span{order:3;flex:1 0 100%}
