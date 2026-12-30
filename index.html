@@ -702,6 +702,7 @@ body.studio #cv{cursor:grab}
 .pz-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:26px;margin-top:14px}
 .pz-menu{display:flex;flex-direction:column;gap:6px}
 .pz-menu button{background:transparent;border:1px solid var(--line);border-radius:3px;color:inherit;font:600 19px/1.1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.02em;text-align:left;padding:9px 14px;cursor:pointer}
+.pz-menu button small,.pc-wait small{font-size:.8em;opacity:.7;margin-left:8px} .pc-wait{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
 .pz-menu button:hover{border-color:var(--accent)}
 .pz-menu button:focus{outline:none;background:var(--accent);border-color:var(--accent);color:#1a1200}
 .pz-menu button.bad:focus{background:var(--bad);border-color:var(--bad);color:#fff}
@@ -40727,7 +40728,7 @@ function showPause() {
   const run = pauseRun(), items = [['go', WK.on ? 'Keep walking' : run ? 'Keep going' : 'Keep driving'],
     ogLive() && ['ogre', OG.g === 'tag' ? OG.it === NET.me ? 'Back to the start' : 'Back to the start (+10 s as it)' : ogIsCop(ogMine()) ? 'Back to the start' : 'Give up and go to the start'],
     pauseAgain() && ['again', LESSON !== null ? 'Restart the lesson' : EVT !== null ? 'Restart the run' : 'Restart the drive'], ['settings', 'Settings'],
-    !WK.on && !ogOn() && ['photo', 'Photo mode'], MAP_KIND === 'world' && ['map', 'World map'],
+    !WK.on && !ogOn() && ['photo', 'Photo mode'], MAP_KIND === 'world' && ['map', 'World map'], s3WaitOn() && ['wait', 'Wait'],
     ['back', run ? EVT === -1 ? 'Quit the run' : RACE !== null ? 'Quit the delivery' : 'Quit the race' : SM3.on ? 'Back to your unit' : LESSON !== null ? 'Back to the lessons' : CAREER_CAR ? 'Back to the career' : 'Back to the garage'],
     ['title', 'Title screen']].filter(Boolean);
   const where = [WK.on ? 'On foot' : CFG.name, pausePlace(), S.rain ? snowing() ? 'Snow' : 'Rain' : ''].filter(Boolean).join(' · ');
@@ -40765,6 +40766,7 @@ function leaveDrive(dest) {
 }
 function pausePick(k) {
   if (k === 'settings') { openSettings(); return; }
+  if (k === 'wait') { s3WaitShow(); return; }   // (409-wait.js)
   if (k === 'back' && SM3.on && copsOn()) { resumeRace(); copsSayNo(); return; }   // (no way out of a chase: 367)
   if (k === 'back' || k === 'title') { const dest = k === 'title' ? 'title' : 'races'; if (pauseRun()) askQuitRace(dest); else leaveDrive(dest); return; }
   if (k === 'quit') { const dest = PAUSE.ask; $('pause').hidden = true; quitRace(dest); return; }
@@ -40881,7 +40883,7 @@ function tcMenu(open) {
   if (!open) return;
   const story = SM3.on && EVT === null, run = RACE !== null || EVT !== null, fs = document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen;
   const items = [['close', 'Keep driving'], ...(WK.on ? [] : [['view', 'Camera'], ...(CFG.horse || CFG.noLights ? [] : [['lights', S.lightsOn ? 'Lights off' : 'Lights on']]), ...(CFG.horse || CFG.noLights ? [] : [['flash', 'Flash the headlights']]), ['radio', 'Radio: next station'], ['line', SETTINGS.line === 'off' ? 'Racing line on' : 'Racing line off'], ...(ogOn() ? [] : [['photo', 'Photo mode']])]),
-    ...(ogLive() ? [['ogre', OG.g === 'tag' ? 'Back to the start (+10 s)' : ogIsCop(ogMine()) ? 'Back to the start' : 'Give up, to the start']] : []),    ...(MAP_KIND === 'world' ? [['map', 'World map']] : []), ...(fs || FS_BLOCKED ? [['fs', document.fullscreenElement ? 'Leave full screen' : 'Full screen']] : []), ['settings', 'Settings'],
+    ...(ogLive() ? [['ogre', OG.g === 'tag' ? 'Back to the start (+10 s)' : ogIsCop(ogMine()) ? 'Back to the start' : 'Give up, to the start']] : []),    ...(MAP_KIND === 'world' ? [['map', 'World map']] : []), ...(s3WaitOn() ? [['wait', 'Wait']] : []), ...(fs || FS_BLOCKED ? [['fs', document.fullscreenElement ? 'Leave full screen' : 'Full screen']] : []), ['settings', 'Settings'],
     ['back', story ? 'Back to your unit' : run ? 'Quit the race' : LESSON !== null ? 'Back to the lessons' : CAREER_CAR ? 'Back to the career' : 'Back to the garage'], ['title', 'Title screen']];
   $('tcMenu').innerHTML = items.map(([k, n]) => `<button type="button" data-m="${k}">${n}</button>`).join('');
 }
@@ -40889,7 +40891,7 @@ function tcPick(k) {
   if (k === 'settings') { openSettings(); return; }
   tcMenu(false);
   if (k === 'back') { if (S.finished) leaveDrive('races'); else pausePick('back'); }
-  else if (k === 'title') pausePick('title');
+  else if (k === 'title' || k === 'wait') pausePick(k);
   else if (k === 'fs') toggleFullscreen();
   else if (k === 'ogre') ogRespawn();
   else if (k === 'view') VIEW = VIEW === 'cinema' ? CINE_PREV : VIEW === 'chase' ? 'cockpit' : VIEW === 'cockpit' ? 'bumper' : 'chase', camS = null;
@@ -55939,7 +55941,7 @@ function s3PcKey(e) {
 }
 function s3PcRender(note = '') {
   const el = $('s3pc'), app = SM3.pc;
-  const bar = `<div class="pc-bar"><b>${app === 'market' ? 'Marketplace' : app === 'auction' ? 'BidRun Auctions' : app === 'races' ? 'RaceDay' : app === 'parts' ? 'CrankCase Parts' : app === 'journal' ? 'Your Season' : app === 'garages' ? 'Garages' : 'Desktop'}</b><span>${fmt$(CAREER.money)} · ${s3Spaces() - s3Free()}/${s3Spaces()} spaces at home · day ${CAREER.day}</span>
+  const bar = `<div class="pc-bar"><b>${app === 'market' ? 'Marketplace' : app === 'auction' ? 'BidRun Auctions' : app === 'races' ? 'RaceDay' : app === 'parts' ? 'CrankCase Parts' : app === 'journal' ? 'Your Season' : app === 'garages' ? 'Garages' : app === 'wait' ? 'Clock' : 'Desktop'}</b><span>${fmt$(CAREER.money)} · ${s3Spaces() - s3Free()}/${s3Spaces()} spaces at home · day ${CAREER.day}</span>
     ${app !== 'home' ? '<button data-pc="home">Back</button>' : ''}<button data-pc="close">Close (Esc)</button></div>`;
   let body = '';
   if (app === 'home') {
@@ -55948,7 +55950,8 @@ function s3PcRender(note = '') {
       <button data-pc="races"><i style="background:#3a9a4a">R</i><b>RaceDay</b><span>Every race in the county, what it takes to enter, and a tow to the track.</span></button>
       <button data-pc="journal"><i style="background:#c79a1e">S</i><b>Your Season</b><span>The story so far, your trophies, and how you stand against the regulars.</span></button>
       <button data-pc="parts"><i style="background:#b8322a">C</i><b>CrankCase Parts</b><span>Parts, repair kits and tools for your cars. Delivered to your unit the next morning.</span></button>
-      <button data-pc="garages"><i style="background:#6a5a8a">G</i><b>Garages</b><span>Your garages and what is in them, which one is home, and more space for rent or for sale.</span></button></div>
+      <button data-pc="garages"><i style="background:#6a5a8a">G</i><b>Garages</b><span>Your garages and what is in them, which one is home, and more space for rent or for sale.</span></button>
+      <button data-pc="wait"><i style="background:#3a7f86">W</i><b>Wait</b><span>Let some time go by: an hour or three, until dark, or until the shops open.</span></button></div>
       <p class="pc-tip">Bill's note on the desk: "Sleep on the cot to end the day. New listings come in each morning. Dealers are east of the Beltway, by the mall. My garage is just across the road from you: come over and I'll teach you to wrench. Order parts and tools on CrankCase, and use my bay for the big jobs."</p>`;
   } else if (app === 'market') {
     body = s3MarketPage();   // (409-meetups.js)
@@ -55968,6 +55971,7 @@ function s3PcRender(note = '') {
   else if (app === 'journal') body = s3JournalPage();
   else if (app === 'parts') body = s3PartsPage();
   else if (app === 'garages') body = s3GaragesPage();
+  else if (app === 'wait') body = s3WaitPage();   // (409-wait.js)
   body = s3HomeSay(body); note = s3HomeSay(note);   // ("your unit", if home is somewhere else now)
   el.innerHTML = `<div class="pc-win">${bar}${note ? `<div class="pc-note">${note}</div>` : ''}<div class="pc-body">${body}</div></div>`;
 }
@@ -55976,7 +55980,7 @@ document.addEventListener('click', e => {
   if (!b || b.disabled) return;
   const k = b.dataset.pc;
   if (k === 'close') { s3PcLeave(); return; }
-  if (k === 'home' || k === 'market' || k === 'auction' || k === 'races' || k === 'parts' || k === 'journal' || k === 'garages') { SM3.pc = k; s3PcRender(); return; }
+  if (k === 'home' || k === 'market' || k === 'auction' || k === 'races' || k === 'parts' || k === 'journal' || k === 'garages' || k === 'wait') { SM3.pc = k; s3PcRender(); return; }
   if (k === 'buy') {
     const c = s3MarketBuy(CAREER.market.list[Number(b.dataset.i)]); if (!c) return;   // (409-meetups.js)
     s3GarAgain(); s3PcOpen('market');   // (rebuilt with the new car parked)
@@ -62489,6 +62493,66 @@ Object.assign(S3_SCENES, {
     K.text('1973 ELSINORE 250', cx, H * 0.2, 50, '#f2eee4'); K.text("Bill's", cx, H * 0.2 + 42 * u, 22, '#e8c84a', '"IBM Plex Mono", monospace', 500);
   }
 });
+/* ---------- waiting: passing the time in the story ---------- */
+// "We need a wait button" (2026-12-29). A story day is 24 real minutes long, and shops, races, sellers and Gino's all keep hours, so
+// you can let the clock run on instead of standing about: Wait on the pause screen (292), in the phone's menu (295) and on the
+// garage computer (408). An hour, three hours, until the morning's opening, or until dark. It is the same clock as ever (408's):
+// going past 6 am ends the day just as staying up all night does (new listings, deliveries, rent, auctions). The car stands
+// with its engine off meanwhile, so no gas goes and it cools. Not on offer in a race, a chase or with pizzas aboard.
+const S3_WAIT = {open: 8 * 60, dark: 20 * 60, turn: (24 + 6) * 60};   // shops and races open; night; when a day turns over without you
+const s3WaitOn = () => SM3.on && !!CAREER && EVT === null && RACE === null && LESSON === null && !MP && MAP_KIND === 'world';
+// Why you can't wait now, or null
+function s3WaitWhy() {
+  if (SP) return 'You have pizzas to deliver first.';
+  for (const fn of addTravelBlock.list || []) { const t = fn(); if (t) return t; }
+  if (SM3.talk) return "Not with someone waiting on you.";
+  if (!GW.on && !WK.on && Math.hypot(S.v, S.vy || 0) > 1) return 'Stop first.';
+  return null;
+}
+// What is on offer: [the clock it runs to (minutes, past 1440 after midnight), its name]
+function s3WaitList() {
+  const m = s3Clock(), L = [[m + 60, 'Wait 1 hour'], [m + 180, 'Wait 3 hours']];
+  L.push([m < S3_WAIT.open ? S3_WAIT.open : 1440 + S3_WAIT.open, 'Until the shops open']);
+  if (m < S3_WAIT.dark - 5) L.push([S3_WAIT.dark, 'Until dark']);
+  return L.sort((a, b) => a[0] - b[0]);
+}
+const s3WaitTo = to => s3TimeText(to) + (to >= S3_WAIT.turn ? `, day ${CAREER.day + 1}` : '');
+const s3WaitButtons = cls => s3WaitList().map(([to, n]) => `<button type="button"${cls ? ` class="${cls}"` : ''} data-wait="${to - s3Clock()}">${n} <small>${s3WaitTo(to)}</small></button>`).join('');
+const s3WaitNote = () => `It's ${s3TimeText()}, day ${CAREER.day}. Waiting past 6 am starts the next day: new listings, deliveries and any rent due.`;
+// The clock runs on. Returns what to tell you
+function s3WaitRun(min) {
+  let notes = [];
+  CAREER.clock = s3Clock() + min;
+  if (CAREER.clock >= S3_WAIT.turn) { notes = s3EndDay(); CAREER.clock -= 1440; }
+  if (!GW.on) {
+    if (S.engineOn || S.cranking > 0) { S.engineOn = false; S.rpm = 0; S.cranking = 0; }
+    S.v = 0; S.vy = 0; S.r = 0;
+    S.temp = Math.min(S.temp, parkedTemp()); S.warm = false;
+    s3TodApply(); WM.fade = 1;   // (up from black, as fast travel arrives)
+  }
+  careerSave(); sfx('ding');
+  return `It's ${s3TimeText()}${notes.length || min >= 600 ? `, day ${CAREER.day}` : ''}. ` + notes.join(' ');
+}
+// On the pause screen: its own page of it, with Esc going back
+function s3WaitShow() {
+  pauseHold(); PAUSE.ask = 'wait'; PAUSE.t0 = performance.now();
+  const why = s3WaitWhy();
+  $('pause').innerHTML = `<div class="pz-card pz-ask" role="dialog" aria-label="Wait"><div class="lbl">${netEsc(pauseMode())}</div><h2>Wait</h2>
+    <p>${why ? netEsc(why) : s3WaitNote()}</p><div class="pz-menu">${why ? '' : s3WaitButtons()}<button type="button" data-pz="go">${why ? 'OK' : 'Never mind'}</button></div></div>`;
+  $('pause').hidden = false; $('pause').querySelector('button').focus({preventScroll: true});
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('#pause [data-wait], #s3pc [data-wait]'); if (!b || !SM3.on || s3WaitWhy()) return;
+  const say = s3WaitRun(Number(b.dataset.wait));
+  if (!GW.on) { resumeRace(); log(say, 'ok'); return; }
+  // At the computer: up from the desk, into the room as it looks at the new hour
+  s3PcClose();
+  if (s3StoryDue()) return s3EnterUnit(say);   // (a phone call, a visitor)
+  const p = {x: GW.x, y: GW.y, yaw: GW.yaw, pitch: GW.pitch};
+  s3GarAgain(); Object.assign(GW, p); GW.msg = say; GW.msgT = 7;
+});
+// The computer's page
+const s3WaitPage = () => { const why = s3WaitWhy(); return `<p class="pc-tip">${why ? netEsc(why) : s3WaitNote() + ' The cot takes you straight to the next morning.'}</p>${why ? '' : `<div class="pc-wait">${s3WaitButtons('cr-btn')}</div>`}`; };
 /* ---------- Walking around outside (story mode) ---------- */
 // Stopped anywhere out in the world, T gets you out of the car: you stand by the driver's door and walk in first
 // person (WASD, Shift to run, the mouse or the arrows to look; a click captures the mouse). The car stays parked where

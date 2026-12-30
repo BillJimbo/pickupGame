@@ -80,7 +80,7 @@ function tcMenu(open) {
   if (!open) return;
   const story = SM3.on && EVT === null, run = RACE !== null || EVT !== null, fs = document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen;
   const items = [['close', 'Keep driving'], ...(WK.on ? [] : [['view', 'Camera'], ...(CFG.horse || CFG.noLights ? [] : [['lights', S.lightsOn ? 'Lights off' : 'Lights on']]), ...(CFG.horse || CFG.noLights ? [] : [['flash', 'Flash the headlights']]), ['radio', 'Radio: next station'], ['line', SETTINGS.line === 'off' ? 'Racing line on' : 'Racing line off'], ...(ogOn() ? [] : [['photo', 'Photo mode']])]),
-    ...(ogLive() ? [['ogre', OG.g === 'tag' ? 'Back to the start (+10 s)' : ogIsCop(ogMine()) ? 'Back to the start' : 'Give up, to the start']] : []),    ...(MAP_KIND === 'world' ? [['map', 'World map']] : []), ...(fs || FS_BLOCKED ? [['fs', document.fullscreenElement ? 'Leave full screen' : 'Full screen']] : []), ['settings', 'Settings'],
+    ...(ogLive() ? [['ogre', OG.g === 'tag' ? 'Back to the start (+10 s)' : ogIsCop(ogMine()) ? 'Back to the start' : 'Give up, to the start']] : []),    ...(MAP_KIND === 'world' ? [['map', 'World map']] : []), ...(s3WaitOn() ? [['wait', 'Wait']] : []), ...(fs || FS_BLOCKED ? [['fs', document.fullscreenElement ? 'Leave full screen' : 'Full screen']] : []), ['settings', 'Settings'],
     ['back', story ? 'Back to your unit' : run ? 'Quit the race' : LESSON !== null ? 'Back to the lessons' : CAREER_CAR ? 'Back to the career' : 'Back to the garage'], ['title', 'Title screen']];
   $('tcMenu').innerHTML = items.map(([k, n]) => `<button type="button" data-m="${k}">${n}</button>`).join('');
 }
@@ -88,7 +88,7 @@ function tcPick(k) {
   if (k === 'settings') { openSettings(); return; }
   tcMenu(false);
   if (k === 'back') { if (S.finished) leaveDrive('races'); else pausePick('back'); }
-  else if (k === 'title') pausePick('title');
+  else if (k === 'title' || k === 'wait') pausePick(k);
   else if (k === 'fs') toggleFullscreen();
   else if (k === 'ogre') ogRespawn();
   else if (k === 'view') VIEW = VIEW === 'cinema' ? CINE_PREV : VIEW === 'chase' ? 'cockpit' : VIEW === 'cockpit' ? 'bumper' : 'chase', camS = null;
