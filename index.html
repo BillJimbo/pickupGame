@@ -42165,7 +42165,7 @@ function careerLoad() {
   if (!CAREER.market || CAREER.market.day !== CAREER.day) CAREER.market = {day: CAREER.day, list: makeMarket(CAREER.day)};
   noteUnlocks();
 }
-function careerSave() { if (CAREER && CAREER.photoCopy) return; noteUnlocks(); saveWrite(SM3.on ? S3_KEY : 'pt-career', JSON.stringify(CAREER)); }   // (the story mode keeps its own save, 408; photoCopy: a stand-in for the Studio's pictures, never written)
+function careerSave() { if (CAREER && CAREER.photoCopy) return; if (SM3.on) CAREER.cars.forEach(s3Got); noteUnlocks(); saveWrite(SM3.on ? S3_KEY : 'pt-career', JSON.stringify(CAREER)); }   // (the story mode keeps its own save, 408; photoCopy: a stand-in for the Studio's pictures, never written)
 // What the career has unlocked for the release Test Track: every model you have owned, and every part, forced
 // induction option and engine you have bought for that model. Kept in the save, so selling a car keeps its unlocks.
 function noteUnlocks() {
@@ -55453,6 +55453,7 @@ function s3Load() {
   fix4x4Year(D);
   if (!D.market || D.market.day !== D.day) D.market = {day: D.day, list: makeMarket(D.day)};
   s3TopUpAuctions(D);
+  D.cars.forEach(s3Got);
   return D;
 }
 const s3Spaces = () => S3_GARAGES[s3HomeId()].cars;   // (at home: where new cars are delivered)
@@ -55866,7 +55867,7 @@ const S3_UNIT_SPEC = {
       ...(car.nr ? [[car.nr.known ? `Doesn't run: ${DC_FAULTS[car.nr.k].name.toLowerCase()}` : "Doesn't run", '#e2774f', 15]] : []),
       GW.work && GW.work.car === car ? ['Hold E: ' + GW.work.name, '#e0b72a', 14] : car.nr ? [hlBy() ? 'E: put it on the trailer   R: work on it' : `R: ${car.nr.known ? 'work on it' : 'find out what is wrong'}`, '#9fd08a', 14] : ['E: drive it out   R: work on it' + (cur ? '' : '   C: make it the current car'), '#9fd08a', 14],
       [(PAD.live ? padName(8) : keyName(bindOf('photo'))) + ': photograph it', '#b8b4aa', 13],
-      car.keep && !CAREER.cupWon ? ["Bill's Corvette. Not for sale: the garage is riding on it", '#b8b4aa', 13] : SM3.confirm === car.uid ? [`Press X again to sell it to a dealer for ${fmt$(s3SellPrice(car))}`, '#e2774f', 14] : [`X: sell it (about ${fmt$(s3SellPrice(car))})`, '#b8b4aa', 13]];
+      car.keep && !CAREER.cupWon ? ["Bill's Corvette. Not for sale: the garage is riding on it", '#b8b4aa', 13] : SM3.confirm === car.uid ? [`Press X again to sell it to a dealer for ${fmt$(s3SellPrice(car))}`, '#e2774f', 14] : [`X: sell it (about ${fmt$(s3SellPrice(car))}${s3WorkPay(car) ? `, ${fmt$(s3WorkPay(car))} of it for your work` : ''})`, '#b8b4aa', 13]];
   },
   use(T, key) {
     if (!T) return;
@@ -56000,12 +56001,24 @@ function s3AddCar(l, how) {
   if (l.dents) { c.dents = l.dents; c.dentLoss = l.dentLoss; }
   if (l.fuelPct !== undefined) c.fuel = +(tankFor(r.body) * l.fuelPct / 100).toFixed(1);
   c.from = how; c.at = s3HomeId();   // (delivered home)
+  c.got = +s3Cond(c).toFixed(3);
   CAREER.cars.push(c); CAREER.bought = true;
   if (!CAREER.current && !l.nr) CAREER.current = c.uid;
   return c;
 }
-// What a dealer gives you for a car: a bit under what it is worth
-const s3SellPrice = car => Math.round(carValue(car) * 0.8 / 50) * 50;
+// What a dealer gives you for a car: a bit under what it is worth, plus pay for the work you put into it ("make it pay
+// better", the user of fixing cars). The pay goes by how much better the car is than on the day you got it (car.got), so
+// neither buying a nice one to sell on, nor crashing and repairing your own, earns anything. Past $15,000 the car's price
+// counts for less, or one worn supercar would pay more than a season of racing.
+const S3_WORK = 0.7;
+const s3Cond = car => (car.engine + car.body + 100 - (car.rust || 0)) / 300;
+// (a car from before this was kept: one off Marketplace counts as having been as worn as most there are)
+function s3Got(car) {
+  if (car.got === undefined) car.got = +Math.min(s3Cond(car), car.from === 'marketplace' && !car.nr ? [0.52, 0.66, 0.79][rosterOf(car).tier - 1] || 1 : 1).toFixed(3);
+  return car.got;
+}
+const s3WorkPay = car => { const p = rosterOf(car).price; return car.nr ? 0 : Math.round(S3_WORK * Math.max(0, s3Cond(car) - s3Got(car)) * (Math.min(p, 15000) + 0.3 * Math.max(0, p - 15000)) / 50) * 50; };
+const s3SellPrice = car => Math.round(carValue(car) * 0.8 / 50) * 50 + s3WorkPay(car);
 const s3Pool = () => ROSTER.filter(r => !r.special && CARS[r.body] && (CARS[r.body].shape || CARS[r.body].sideShape) && !CARS[r.body].horse && r.body !== 'boom' && r.body !== 'buggy');
 
 // ---- BidRun: older cars in like-new condition, bid on over a few days. Each auction has a hidden collector who will go
