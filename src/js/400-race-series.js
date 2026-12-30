@@ -324,7 +324,7 @@ function startEvent(i) {
   }
   Object.assign(S, {x: RX.grid.x, y: RX.grid.y, h: RX.grid.h});
   RX.lastU = strip ? 0 : nearestArc(S.x, S.y);
-  if (ev.ghostRun) { RX.rec = {x: [], y: [], h: [], p: [], z: [], a: [], l: [], t: [], w: []}; RX.lapTimes = []; RX.ghost = GHOST_RACE ? GHOST : null; }
+  if (ev.ghostRun) { RX.rec = {x: [], y: [], h: [], p: [], z: [], a: [], l: [], t: [], w: []}; RX.lapTimes = []; RX.ghost = ev.daily ? ev.ghost : GHOST_RACE ? GHOST : null; }
   $('checkT').textContent = ev.series.name; $('checkX').innerHTML = ''; $('check').hidden = false;
   $('overlay').querySelector('.lbl').textContent = ev.series.name;
   if (ev.drift) return dbStart(ev);   // (a drift battle: 403-drift-battles.js)

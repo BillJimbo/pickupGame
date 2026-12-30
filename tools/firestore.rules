@@ -7,11 +7,11 @@ service cloud.firestore {
     // One part's line in the profile: its SHA-256, how many pieces, when it was saved
     function part(d, k) { return !(k in d) || (d[k] is string && d[k].matches('^[0-9a-f]{64}[.][1-8][.][0-9]{1,15}$')); }
     function profile(d) {
-      return d.keys().hasOnly(['name', 'v', 'story', 'career', 'lessons', 'mods', 'favs', 'drift', 'world', 'settings'])
+      return d.keys().hasOnly(['name', 'v', 'story', 'career', 'lessons', 'mods', 'favs', 'drift', 'world', 'settings', 'book'])
         && d.name is string && d.name.size() >= 1 && d.name.size() <= 20
         && d.v is int && d.v >= 1 && d.v < 1000
         && part(d, 'story') && part(d, 'career') && part(d, 'lessons') && part(d, 'mods')
-        && part(d, 'favs') && part(d, 'drift') && part(d, 'world') && part(d, 'settings');
+        && part(d, 'favs') && part(d, 'drift') && part(d, 'world') && part(d, 'settings') && part(d, 'book');
     }
     function piece(d) { return d.keys().hasOnly(['d']) && d.d is string && d.d.size() <= 300000; }
 
@@ -21,7 +21,7 @@ service cloud.firestore {
       match /saves/{id} {
         allow read, delete: if mine(uid);
         allow create, update: if mine(uid)
-          && id.matches('^(story|career|lessons|mods|favs|drift|world|settings)-[0-7]$')
+          && id.matches('^(story|career|lessons|mods|favs|drift|world|settings|book)-[0-7]$')
           && piece(request.resource.data);
       }
     }

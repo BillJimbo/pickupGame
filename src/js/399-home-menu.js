@@ -22,6 +22,8 @@ function homeChapter(D) {
 }
 // Fill in the page from the saves (each time the title opens, and after Settings)
 function homeRender() {
+  dailyHomeBtn();   // (372-daily.js)
+  bookHomeBtn();   // (409-collection-book.js)
   let D = null; try { D = JSON.parse(saveRead(S3_KEY)); } catch (e) {}
   const on = !!(D && D.story3d && D.introSeen);
   let car = on && Array.isArray(D.cars) && (D.cars.find(c => c.uid === D.current) || D.cars[0]);
@@ -89,6 +91,7 @@ if (typeof ResizeObserver === 'function') new ResizeObserver(homeSize).observe($
 // Each frame of the title (300): this scene, and over it the next one coming in at the end. With reduced motion there is only
 // the first, standing still; without WebGL there is no garage, so only the first again.
 function homeShow(dt) {
+  if (!$('book').hidden) return;   // (the Collection Book covers the whole menu)
   const one = CALM && CALM.matches || HOME.noRoom, n = HOME_SCENES.length;
   if (one) HOME.at = HOME.t = 0; else HOME.t += dt;
   if (HOME.t >= HOME_HOLD) { HOME.at = (HOME.at + 1) % n; HOME.t = HOME_FADE; }   // (it has been up since the fade began)

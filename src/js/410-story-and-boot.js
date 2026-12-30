@@ -627,11 +627,13 @@ const PART_TIERS = {
     {name: 'Lightened flywheel', stat: 'Revs 35% quicker', note: 'Machined down a little. Snappier, still easy to drive.', price: 300, rev: 1.35, idle: 0.85},
     {name: 'Chromoly flywheel', stat: 'Revs 70% quicker', note: 'Much lighter. Quicker shifts, and easier to stall.', price: 650, rev: 1.7, idle: 0.7},
     {name: 'Racing aluminum', stat: 'Revs 130% quicker', note: 'Featherweight. The revs fly, and so do the stalls.', price: 1100, rev: 2.3, idle: 0.55}]},
+  // Road tires: grip is the gain on pavement only; loose is what is left off it (grass, dirt, the frozen trails) as a share of the
+  // stock tire, less with less tread (2026-12-30: the pavement gain used to count there too, so slicks beat all-terrains)
   tyres: {name: 'Tires', icon: 'tyre', tiers: [
     {name: 'Budget tires', stat: 'Factory grip', note: 'Whatever was cheapest at the time. Hard as rocks.'},
-    {name: 'Sport tires', stat: '+10% grip', note: 'A proper performance road tire.', price: 450, grip: 1.1},
-    {name: 'Semi-slicks', stat: '+20% grip', note: 'Barely any tread. Brilliant when warm, legal-ish.', price: 900, grip: 1.2},
-    {name: 'Racing slicks', stat: '+30% grip', note: 'No tread at all. Do not get caught in the rain.', price: 1600, grip: 1.3}]},
+    {name: 'Sport tires', stat: '+10% grip on pavement', note: 'A proper performance road tire.', price: 450, grip: 1.1, loose: 0.97},
+    {name: 'Semi-slicks', stat: '+20% grip on pavement', note: 'Barely any tread. Brilliant when warm, legal-ish.', price: 900, grip: 1.2, loose: 0.92},
+    {name: 'Racing slicks', stat: '+30% grip on pavement', note: 'No tread at all. Do not get caught in the rain.', price: 1600, grip: 1.3, loose: 0.85}]},
   // Dirt tires: how the car copes off the pavement (on grass and dirt). offGrip is the share of its grip it keeps there,
   // offDrag how hard the soft ground holds it back (m/s/s), road the small price paid on pavement. Stock road tread keeps
   // 62% (a street tire on loose gravel) and drags 1.2.
@@ -706,7 +708,7 @@ function tireFigures(id, parts) {
       applyCarDefaults(id, m.engine); applyMods(id, m);
       const dry = Math.min(CFG.muF, CFG.muR);
       // (ice is the frozen trails' ice, 175, where a tire's snow figure counts too)
-      return Object.assign(set, {dry, wet: dry * CFG.wetGrip, dirt: dry * CFG.dirtGrip * (CFG.suspDirt || 1), snow: dry * CFG.snowGrip, ice: dry * (CFG.iceGrip || OFF_FEEL.ice[0]) * frostSnow()});
+      return Object.assign(set, {dry, wet: dry * CFG.wetGrip, dirt: dry * CFG.dirtGrip * CFG.looseMul * (CFG.suspDirt || 1), snow: dry * CFG.snowGrip, ice: dry * CFG.looseMul * (CFG.iceGrip || OFF_FEEL.ice[0]) * frostSnow()});
     });
     const best = {}; for (const [k] of TIRE_SURF) best[k] = Math.max(...sets.map(q => q[k]));
     return {sets, best};
@@ -1054,11 +1056,13 @@ function applyMods(id, mm) {
   const fw = partTiersFor('flywheel', id, m.engine).tiers[tierOf(m.flywheel)], ty = partTiersFor('tyres', id, m.engine).tiers[tierOf(m.tyres)];
   const su = partCatsFor(id, m.engine).includes('suspension') ? PART_TIERS.suspension.tiers[tierOf(m.suspension)] : {};
   if (fw.rev && !EV) { CFG.revMul = fw.rev; CFG.idleTq *= fw.idle; }
-  if (ty.grip && !tierOf(m.dirt) && !tierOf(m.winter)) { CFG.muF *= ty.grip; CFG.muR *= ty.grip; }   // one set of tires: dirt tires replace road ones
+  // A set's pavement figure (a road tire's grip, a dirt tire's road) is for pavement: off it looseMul (090) takes it back out,
+  // leaving the dirt figure, or for a road tire its loose share
+  if (ty.grip && !tierOf(m.dirt) && !tierOf(m.winter)) { CFG.muF *= ty.grip; CFG.muR *= ty.grip; CFG.looseMul = (ty.loose || 1) / ty.grip; }   // one set of tires: dirt tires replace road ones
   const dt = PART_TIERS.dirt.tiers[tierOf(m.dirt)];
   // A machine built for the dirt (the ATC's balloon tires) starts from its own off-road figures
   CFG.dirtGrip = Math.max(dt.offGrip || 0.62, CFG.offGrip || 0); CFG.dirtDrag = Math.min(dt.offDrag ?? 1.2, CFG.offDrag ?? 9);
-  if (dt.road) { CFG.muF *= dt.road; CFG.muR *= dt.road; }
+  if (dt.road) { CFG.muF *= dt.road; CFG.muR *= dt.road; CFG.looseMul = 1 / dt.road; }
   // Winter tires: a fast car gives up more, since its own sticky rubber comes off for them
   const wnt = isAtc(id) || CARS[id].horse ? 0 : tierOf(m.winter), wn = PART_TIERS.winter.tiers[wnt], muOwn = CFG.muR;
   if (wnt) {
@@ -1126,7 +1130,7 @@ function chooseCar(id) {
   setMusic(null);   // no music while driving: the engine is the soundtrack
   VIEW = SETTINGS.view; camS = null;   // every drive starts in the camera picked in Settings
   // A ghost race uses the ghost's own car and parts, exactly as it was recorded
-  const m = LESSON === null ? (CAREER_CAR ? (CAREER_CAR.parts || {}) : EVT === -1 && GHOST_RACE && GHOST && id === GHOST.car ? GHOST.mods : ttMods(id)) : null;
+  const m = LESSON === null ? (CAREER_CAR ? (CAREER_CAR.parts || {}) : EVT === -1 && DAILY ? DAILY.mods : EVT === -1 && GHOST_RACE && GHOST && id === GHOST.car ? GHOST.mods : ttMods(id)) : null;
   TT_USED = {id, mods: m ? JSON.parse(JSON.stringify(m)) : {}};
   applyCarDefaults(id, m && m.engine);
   if (LESSON === null) applyMods(id, m);

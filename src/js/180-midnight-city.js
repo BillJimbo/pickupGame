@@ -588,7 +588,7 @@ function drawHeadBeams(post) {
 }
 // Light thrown on the road: reflections of lamps and neon on the damp road, every car's headlight beams, racers' underglow
 function drawNightGround() {
-  const D = nightData(), c = Math.cos(CAMYAW), s = Math.sin(CAMYAW), wetK = S.rain ? 1.5 : 1, far = LOWG() ? 70 : 130;
+  const D = nightData(), c = Math.cos(CAMYAW), s = Math.sin(CAMYAW), wetK = 1 + 0.5 * (S.rain || 0), far = LOWG() ? 70 : 130;
   const wd = NIGHT_WORLD, colY = wd ? 'rgb(222,176,58)' : 'rgb(150,118,40)', colW = wd ? 'rgb(226,224,216)' : 'rgb(112,112,118)', colX = wd ? 'rgb(228,226,220)' : 'rgb(118,118,122)';   // (paint in daylight)
   // The lanes, painted crisply near the camera: a double yellow line down the middle, white dashes between the lanes each way
   const reach = LOWG() ? 70 : 150, u0 = Math.floor(nearestArc(CAMX, CAMY) / 3) * 3, L = ROUTE_LEN, pt = (u, o) => { const q = roadside(((u % L) + L) % L, o); return proj(q.x, q.y, 0.01); };
@@ -754,6 +754,7 @@ function trafficStep(dt) {
   const pc = Math.cos(S.h), ps = Math.sin(S.h), pvx = S.v * pc - S.vy * ps, pvy = S.v * ps + S.vy * pc;
   const cityMe = NIGHT_WORLD && (WK.on ? {x: WK.x - GOX, y: WK.y - GOY, v: 0, foot: true} : {x: S.x, y: S.y, v: S.v, foot: false});
   for (const t of S.ntr) {
+    if (t.sr) continue;   // (a street racer drives by 409-street.js)
     t.vPrev = t.v;
     if (t.wreck) {   // spinning off, then gone; another driver takes its place far from you
       const w = t.wreck, k = Math.max(0, 1 - 1.6 * dt);
@@ -787,6 +788,7 @@ function trafficStep(dt) {
     }
     if (!ow && t.dir > 0 && t.laneT < 0 && t.modeT <= 0) t.laneT = t.home > 0 ? t.home : 1.9;
     if (cityMe) want = nightManners(t, want, cityMe, dt);   // (in the open world: slowing for corners, and for you)
+    if (S.wx) want = Math.min(want, t.cruise * wxSlow());   // (easing off on a wet road, 091)
     t.v = approach(t.v, want, (want < t.v ? 7 : 2.6) * dt);
     t.wob += dt;
     const target = clamp(t.laneT, -hwNow + 1.6, hwNow - 1.6) + Math.sin(t.wob * 0.7) * 0.35, lv = clamp((target - t.lat) * 1.3, -2.8, 2.8);
@@ -840,6 +842,7 @@ function nightAi(ai, v, dt) {
     ai.dT = 0.1;
     const look = 14 + v * (1.1 + (ai.skill || 0.8)), obs = [];
     for (const t of S.ntr || []) {
+      if (t === ai) continue;
       const g = wrapGap(t.u - ai.u, L);
       if (g > -3 && g < look) obs.push(g, t.lat + (t.wreck ? 0 : t.latV * 0.35), t.wreck ? 0 : t.dir * t.v);
     }

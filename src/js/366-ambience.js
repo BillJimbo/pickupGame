@@ -5,7 +5,7 @@
 // by day, out of the rain, on the open maps (none on Midnight City, the freeway, the speedway, the drag strip or indoors).
 const BIRDS = {flocks: [], s: null, map: null};
 function birdsHere() {
-  if (SHOWCASE || PAUSED || isNightMap() || todNow() === 'night' || (S.rain && !snowing())) return false;
+  if (SHOWCASE || PAUSED || isNightMap() || todNow() === 'night' || (wxFall() > 0.1 && !wxFlakes())) return false;
   const k = MAP_KIND;
   return !(k === 'strip' || k === 'lot' || isOvalMap() || k === 'city');
 }
@@ -226,7 +226,7 @@ function ambStep(t) {
   if (!AU) return;
   if (!AMB.on) ambInit();
   const live = !SHOWCASE && !PAUSED && !S.finished && !(typeof GW !== 'undefined' && GW.on) && $('title').hidden;
-  const tod = todNow(), night = isNightMap() || tod === 'night', eve = tod === 'evening', rain = S.rain && !snowing(), snow = snowing();
+  const tod = todNow(), night = isNightMap() || tod === 'night', eve = tod === 'evening', rain = wxFall() > 0.1 && !wxFlakes(), snow = S.wx ? wxFlakes() && S.rain > 0.5 : snowing();
   if ((AMB.whereT -= 1 / 60) <= 0) {
     AMB.whereT = 0.5;
     let city = MAP_KIND === 'city' || isNightMap(), hills = isPassMap() ? 1 : MAP_KIND === 'forest' || MAP_KIND === 'forestR' ? 0.5 : 0, open = 1;

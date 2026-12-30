@@ -21,7 +21,7 @@ const pauseMode = () => EVT !== null ? RX.ev.series.name : RACE !== null || SP ?
   : MP ? 'Multiplayer' : TT_MAP === 'world' ? 'Open World' : 'Test Track';
 const pausePlace = () => ({world: 'Open world', lot: 'Training lot', suburb: 'Maple Grove', city: 'Downtown', willow: 'Willow Bend', notch: 'Old Notch Road', strip: 'Drag strip', freeway: 'Freeway'})[MAP_KIND]
   || MAP_NAMES[MAP_KIND] || MAP_NAMES[MAP_KIND.replace(/R$/, '')] || '';
-const pauseRun = () => (RACE !== null || EVT !== null) && S.started;   // something is lost by leaving
+const pauseRun = () => (RACE !== null || EVT !== null) && S.started || streetOn();   // something is lost by leaving
 const pauseAgain = () => !MP && (LESSON !== null || (!CAREER_CAR && !SM3.on && RACE === null && (EVT === null || EVT === -1)));
 // The keys worth knowing in this drive, by what the car has
 function pauseKeys() {
@@ -42,9 +42,9 @@ function showPause() {
     ogLive() && ['ogre', OG.g === 'tag' ? OG.it === NET.me ? 'Back to the start' : 'Back to the start (+10 s as it)' : ogIsCop(ogMine()) ? 'Back to the start' : 'Give up and go to the start'],
     pauseAgain() && ['again', LESSON !== null ? 'Restart the lesson' : EVT !== null ? 'Restart the run' : 'Restart the drive'], ['settings', 'Settings'],
     !WK.on && !ogOn() && ['photo', 'Photo mode'], MAP_KIND === 'world' && ['map', 'World map'], s3WaitOn() && ['wait', 'Wait'], bfMenuOn() && ['rumors', 'Rumors'],
-    ['back', run ? EVT === -1 ? 'Quit the run' : RACE !== null ? 'Quit the delivery' : 'Quit the race' : SM3.on ? 'Back to your unit' : LESSON !== null ? 'Back to the lessons' : CAREER_CAR ? 'Back to the career' : 'Back to the garage'],
+    ['back', run ? EVT === -1 ? 'Quit the run' : RACE !== null ? 'Quit the delivery' : 'Quit the race' : SM3.on ? 'Back to your unit' : LESSON !== null ? 'Back to the lessons' : CAREER_CAR ? 'Back to the career' : DAILY ? 'Back to the challenge' : 'Back to the garage'],
     ['title', 'Title screen']].filter(Boolean);
-  const where = [WK.on ? 'On foot' : CFG.name, pausePlace(), S.rain ? snowing() ? 'Snow' : 'Rain' : ''].filter(Boolean).join(' · ');
+  const where = [WK.on ? 'On foot' : CFG.name, pausePlace(), wxWord()].filter(Boolean).join(' · ');
   $('pause').innerHTML = `<div class="pz-card" role="dialog" aria-label="Paused"><div class="lbl">${netEsc(pauseMode())}</div><h2>Paused</h2><p class="pz-where">${netEsc(where)}</p>
     ${MP ? `<p class="pz-note">${mpRacing() ? 'The race goes on without you.' : ogLive() ? 'The game goes on while you wait here.' : 'Everyone else keeps driving.'}</p>` : ''}
     <div class="pz-cols"><div class="pz-menu">${items.map(([k, n]) => `<button type="button" data-pz="${k}">${n}</button>`).join('')}</div>
@@ -57,7 +57,7 @@ function askQuitRace(dest) {
   pauseHold(); PAUSE.ask = dest; PAUSE.t0 = performance.now();
   const what = EVT === -1 ? 'run' : RACE !== null ? 'delivery' : 'race';
   $('pause').innerHTML = `<div class="pz-card pz-ask" role="dialog" aria-label="Quit?"><div class="lbl">${netEsc(pauseMode())}</div><h2>Quit the ${what}?</h2>
-    <p>${EVT === -1 ? 'This run will not be recorded.' : EVT !== null ? "You'll retire and win nothing." : "The order goes to another driver and Gino won't pay for this run."}</p>
+    <p>${streetOn() ? srQuitText() : EVT === -1 ? 'This run will not be recorded.' : EVT !== null ? "You'll retire and win nothing." : "The order goes to another driver and Gino won't pay for this run."}</p>
     <div class="pz-menu"><button type="button" data-pz="go">Keep going</button><button type="button" data-pz="quit" class="bad">Quit the ${what}</button></div></div>`;
   $('pause').hidden = false; $('pause').querySelector('button').focus({preventScroll: true});
 }
@@ -75,6 +75,7 @@ function leaveDrive(dest) {
   else if (SM3.on && CAREER_CAR && EVT === null) s3Home();
   else if (LESSON !== null) showLessons();
   else if (CAREER_CAR) showCareer(RACE !== null || EVT !== null ? 'races' : 'garage');
+  else if (DAILY) dailyOpen();   // (the daily challenge's card: 372)
   else showGarage();
 }
 function pausePick(k) {

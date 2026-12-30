@@ -1,6 +1,6 @@
 /* The home menu (399-home-menu.js): the Story's tall tile on the left, the other modes on the right, options at the top */
 #title{position:fixed;inset:0;z-index:20;box-sizing:border-box;overflow:hidden auto;background:#0f0d0a;display:grid;gap:12px;
-  grid-template:"brand sys sys sys" 34px "story story test test" minmax(0,1.15fr) "story story multi multi" minmax(0,1fr) "story story school studio" minmax(0,.8fr)/minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);
+  grid-template:"brand sys sys sys" 34px "story story daily daily" auto "story story test test" minmax(0,1.15fr) "story story multi multi" minmax(0,1fr) "story story school studio" minmax(0,.8fr)/minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);
   padding:max(18px,env(safe-area-inset-top)) max(clamp(14px,3vw,44px),env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(clamp(14px,3vw,44px),env(safe-area-inset-left))}
 #title[hidden]{display:none}
 #title button{margin:0;font:inherit;color:inherit;cursor:pointer;min-width:0}
@@ -42,7 +42,7 @@ body.pad #title{padding-bottom:50px}   /* (room for the controller's line of but
 @media (max-height:480px) and (min-width:641px){.hm-t:not(.hm-story) .hm-tx span{display:none}}
 /* A phone held upright: Story, then the rest, the options last */
 @media (max-width:640px){
-  #title{gap:9px;grid-template:"brand brand" 26px "story story" minmax(270px,1fr) "test test" minmax(104px,.36fr) "multi multi" minmax(104px,.36fr) "school studio" minmax(92px,.3fr) "sys sys" auto/minmax(0,1fr) minmax(0,1fr)}
+  #title{gap:9px;grid-template:"brand brand" 26px "story story" minmax(270px,1fr) "daily daily" auto "test test" minmax(104px,.36fr) "multi multi" minmax(104px,.36fr) "school studio" minmax(92px,.3fr) "sys sys" auto/minmax(0,1fr) minmax(0,1fr)}
   .hm-story b{font-size:34px}.hm-story .hm-tx{padding:60px 16px 16px}.hm-story i{margin-top:12px;padding:15px;font-size:27px}
   .hm-pic{height:62%}.hm-cars svg{height:64%}
   .hm-t:not(.hm-story) .hm-tx{padding:26px 12px 9px}.hm-t:not(.hm-story) .hm-tx b{font-size:22px}

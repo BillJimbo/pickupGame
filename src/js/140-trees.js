@@ -52,7 +52,9 @@ function frustum(cx, cy, z0, z1, r0, r1, n, rot, rgb, lift, cap) {
 }
 function drawTree(t, d) {
   const low = LOWG(), base = elev(t.cx, t.cy), far = low || d > 140;   // (low graphics: every tree drawn as a far one)
-  if (snowing()) t = Object.assign({}, t, {rgb: t.snowRgb || (t.snowRgb = t.rgb.map(v => v + (238 - v) * 0.38))});   // dusted with snow
+  const sn = wxCover();
+  if (sn) t = Object.assign({}, t, {rgb: t.rgb.map(v => v + (238 - v) * 0.38 * sn)});   // (building up: 091)
+  else if (snowGround()) t = Object.assign({}, t, {rgb: t.snowRgb || (t.snowRgb = t.rgb.map(v => v + (238 - v) * 0.38))});   // dusted with snow
   frustum(t.cx, t.cy, base, base + t.trunk + (t.kind === 'pine' ? 0.3 : 0.6), t.tr, t.tr * 0.75, 4, t.rot, t.trunkRgb || TRUNK_RGB, 1, false);
   if (t.kind === 'pine') {
     // Stacked layers, each narrower and a little lighter, overlapping the one below; the top one comes to a point

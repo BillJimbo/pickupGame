@@ -85,6 +85,7 @@ function hornKey(down) {
     HORN.t0 = netNow();
     if (AU) { if (HORN.me && HORN.me.V.until === Infinity) HORN.me.V.end(); const N = hornOut(); HORN.me = {N, V: hornVoice(AU.c, N.g, CFG.body)}; hornPlace(N, 0, 0, true); }
   } else if (HORN.me) HORN.me.V.end();
+  if (down) streetCall();   // (a street racer beside you: 409-street.js)
   if (typeof ogSignal === 'function') ogSignal(down ? 'horn' : 'hush');
 }
 // Its place in the world: level, muffling with distance, and which side it comes from
@@ -131,6 +132,7 @@ function flashKey() {
   if (up) { S.popOn = true; sfx('popup'); const s = S; setTimeout(() => { if (S === s) S.popOn = S.lightsOn; }, (POPUP_TIME + FLASH.len) * 1000); }
   else sfx('switch');
   FLASH.t0 = netNow() + (up ? POPUP_TIME : 0);
+  streetCall();
   if (typeof ogSignal === 'function') ogSignal('flash');
 }
 const flashOwn = () => netNow() < FLASH.t0 ? null : flashAt(FLASH.t0);
