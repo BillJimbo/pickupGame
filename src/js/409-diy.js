@@ -3,7 +3,8 @@
    and tools come from CrankCase Parts (an app on the unit's computer, delivered the next morning), and the work needs the
    right tools in the place you do it. The storage unit has whatever tools you have bought, except a lift (the roof is too
    low); Bill's bay has all of his for a fee a job. The bench is the career's Bill's Shop page (crBill) with every button
-   checked here (s3Gate): skill, tools, part. Pick a job, close the bench, then hold E on the car until it is done.
+   checked here (s3Gate): skill, tools, part. Pick a job, close the bench, then hold E on the car until it is done,
+   or tap E to do it by hand (409-mechanic.js).
    Saved in the story save: CAREER.skills, CAREER.tools, CAREER.inv (parts and kits, on order until their day). */
 
 const S3_BAY_FEE = 20;   // Bill's bay, his tools and his coffee, a job
@@ -130,7 +131,7 @@ function s3BenchLine(car) {
   const at = s3Place(), n = (CAREER.inv || []).filter(it => it.arrive <= CAREER.day && !it.key.startsWith('tool:')).length;
   return (at === 'bills' ? `Bill's bay: all his tools, ${s3BayFee() ? fmt$(s3BayFee()) + ' a job' : 'free for family'}. ` : s3GarBenchLine())
     + `Skills: ${CAREER.skills.length ? CAREER.skills.map(id => s3Skill(id).name).join(', ') : 'none yet (Bill teaches you)'}. `
-    + `${n} part${n === 1 ? '' : 's'} waiting. Pick a job, then hold E on the car to do it.`;
+    + `${n} part${n === 1 ? '' : 's'} waiting. Pick a job, then do it at the car.`;
 }
 
 // Picking a job on the bench: the click is taken before the career's own handler (unless it is a lesson, which Bill
@@ -150,7 +151,7 @@ $('career').addEventListener('click', e => {
   if (act === 'paint' && (car.paint || null) === (ds.col || null)) return;
   GW.work = {car, act, ds, name: g.J.name + (act === 'paint' ? ' ' + ((PAINTS.find(p => (p[1] || null) === (ds.col || null)) || ['its color'])[0]) : ''), secs: g.J.secs, t: 0, spec: GW.spec, tick: 0};
   s3ShopClose();
-  GW.msg = `${touchOn() && !PAD.live ? 'Hold the button by' : 'Hold E on'} the ${carTitle(car)}: ${GW.work.name}`; GW.msgT = 4;
+  GW.msg = `${mgFor(GW.work) ? (touchOn() && !PAD.live ? 'Tap or hold the button by' : 'Press or hold E on') : touchOn() && !PAD.live ? 'Hold the button by' : 'Hold E on'} the ${carTitle(car)}: ${GW.work.name}`; GW.msgT = 4;
 }, true);
 
 // The work: hold E looking at the car. A ratchet clicking, a bar filling; done, the part goes on.
@@ -159,14 +160,19 @@ function s3WorkHud(dt, T) {
   if (!W) return;
   if (W.spec !== GW.spec || !CAREER.cars.includes(W.car)) { GW.work = null; return; }
   const on = GW.keys.KeyE && T && T.car && T.car.car === W.car;
+  // A tap opens the job's mini game (409-mechanic.js); held, it gets done as always
+  if (on) W.press = (W.press || 0) + dt;
+  else if (W.tap) { const quick = (W.press || 0) < 0.28; W.tap = W.press = 0; if (quick && mgOpen(W)) return; }
+  else W.press = 0;
   if (on) {
     W.t += dt; W.tick -= dt;
     if (W.tick <= 0 && AU) { W.tick = 0.16 + Math.random() * 0.14; for (let i = 0; i < 3; i++) burst(0.012, 2400 + Math.random() * 1800, 5, 0.22, 'highpass', i * 0.035); }
   }
-  const k = clamp(W.t / W.secs, 0, 1), w = 320, x = VW / 2 - w / 2, y = VH - 130;
-  ctx.fillStyle = 'rgba(12,14,16,0.72)'; ctx.fillRect(x - 12, y - 30, w + 24, 56);
-  ctx.font = '600 16px "Barlow Condensed", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = on ? '#e0b72a' : '#e8e6e0';
-  ctx.fillText((on ? 'Working: ' : padRoom('Look at the car and hold E: ')) + W.name, VW / 2, y - 24);
+  const k = clamp(W.t / W.secs, 0, 1), w = 320, x = VW / 2 - w / 2, y = VH - 130, byHand = !on && mgFor(W);
+  const say = (on ? 'Working: ' : padRoom(byHand ? 'Press E to do it by hand, hold E to just do it: ' : 'Look at the car and hold E: ')) + W.name;
+  ctx.font = '600 16px "Barlow Condensed", system-ui, sans-serif'; const bw = Math.max(w, ctx.measureText(say).width) + 24;
+  ctx.fillStyle = 'rgba(12,14,16,0.72)'; ctx.fillRect(VW / 2 - bw / 2, y - 30, bw, 56);
+  ctx.textAlign = 'center'; ctx.fillStyle = on ? '#e0b72a' : '#e8e6e0'; ctx.fillText(say, VW / 2, y - 24);
   ctx.fillStyle = '#2b2d30'; ctx.fillRect(x, y, w, 12); ctx.fillStyle = '#e0b72a'; ctx.fillRect(x, y, w * k, 12);
   ctx.textAlign = 'left';
   if (k >= 1) s3FinishJob(W);
@@ -179,12 +185,13 @@ function s3FinishJob(W) {
   if (crApplyJob(car, W.act, W.ds, true) === false) { GW.msg = 'Nothing to do there.'; GW.msgT = 3; return; }
   if (g.item) { CAREER.inv.splice(CAREER.inv.indexOf(g.item), 1); if (W.act === 'part') car.partsSpent = (car.partsSpent || 0) + g.item.price; }
   CAREER.money -= g.fee;
+  const how = mgResult(W, car);   // (done by hand: how well, 409-mechanic.js)
   const runs = dcFixed(car, W.act, cat);   // (a car that didn't run: 409-nonrunners.js)
   careerSave();
   const sp = GW.spec, p = {x: GW.x, y: GW.y, yaw: GW.yaw, pitch: GW.pitch};
   gwEnter(sp); Object.assign(GW, p);   // (rebuilt: new paint and ride height show)
   if (typeof sfx === 'function') sfx('clunk');
-  GW.msg = `Done: ${W.name}.${runs ? ' It runs!' : ''}` + (g.fee ? ` Bill takes ${fmt$(g.fee)} for the bay.` : ''); GW.msgT = 4;
+  GW.msg = `Done: ${W.name}.${runs ? ' It runs!' : ''}${how}` + (g.fee ? ` Bill takes ${fmt$(g.fee)} for the bay.` : ''); GW.msgT = 4;
 }
 S3_UNIT_SPEC.hud = s3WorkHud; S3_BILLS_SPEC.hud = s3WorkHud;
 

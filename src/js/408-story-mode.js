@@ -450,7 +450,7 @@ const S3_UNIT_SPEC = {
     return [[carTitle(car), cur ? '#e0b72a' : '#e8e6e0', 18],
       [`Engine ${Math.round(car.engine)}%  ·  Body ${Math.round(car.body)}%  ·  Rust ${Math.round(car.rust || 0)}%  ·  ${Math.round(car.miles).toLocaleString('en-US')} mi  ·  worth about ${fmt$(carValue(car))}`, '#b8b4aa', 14],
       ...(car.nr ? [[car.nr.known ? `Doesn't run: ${DC_FAULTS[car.nr.k].name.toLowerCase()}` : "Doesn't run", '#e2774f', 15]] : []),
-      GW.work && GW.work.car === car ? ['Hold E: ' + GW.work.name, '#e0b72a', 14] : car.nr ? [hlBy() ? 'E: put it on the trailer   R: work on it' : `R: ${car.nr.known ? 'work on it' : 'find out what is wrong'}`, '#9fd08a', 14] : ['E: drive it out   R: work on it' + (cur ? '' : '   C: make it the current car'), '#9fd08a', 14],
+      GW.work && GW.work.car === car ? [mgLine(GW.work), '#e0b72a', 14] : car.nr ? [hlBy() ? 'E: put it on the trailer   R: work on it' : `R: ${car.nr.known ? 'work on it' : 'find out what is wrong'}`, '#9fd08a', 14] : ['E: drive it out   R: work on it' + (cur ? '' : '   C: make it the current car'), '#9fd08a', 14],
       car.keep && !CAREER.cupWon ? ["Bill's Corvette. Not for sale: the garage is riding on it", '#b8b4aa', 13] : SM3.confirm === car.uid ? [`Press X again to sell it to a dealer for ${fmt$(s3SellPrice(car))}`, '#e2774f', 14] : [`X: sell it (about ${fmt$(s3SellPrice(car))})`, '#b8b4aa', 13]];
   },
   use(T, key) {
@@ -463,7 +463,7 @@ const S3_UNIT_SPEC = {
     if (!car) return;
     if (key === 'C' && !car.nr && car.uid !== CAREER.current) { CAREER.current = car.uid; careerSave(); GW.msg = carTitle(car) + ' is your current car now'; GW.msgT = 3; }
     if (key === 'R') return s3ShopOpen(car);
-    if (GW.work && GW.work.car === car) return;   // (E is held to do the job)
+    if (GW.work && GW.work.car === car) { if (key === 'E') GW.work.tap = 1; return; }   // (E is held to do the job, or tapped to do it by hand)
     if (key === 'E') { if (car.nr) hlGarLoad(car); else s3GarOut(car); }
     if (key === 'X') {   // selling, to a dealer who sends a truck: press twice
       if (car.keep && !CAREER.cupWon) { GW.msg = "You can't sell Bill's Corvette. The whole garage is riding on it."; GW.msgT = 4; return; }
@@ -863,7 +863,7 @@ const S3_BILLS_SPEC = {
     const car = T.car.car;
     return [[carTitle(car), '#e0b72a', 18],
       [`Engine ${Math.round(car.engine)}%  ·  Oil ${Math.round(car.oil)}%  ·  Body ${Math.round(car.body)}%  ·  Rust ${Math.round(car.rust || 0)}%  ·  Tires ${Math.round(treadOf(car))}%  ·  Fuel ${Math.round(tankLeft(car) / tankFor(rosterOf(car).body) * 100)}%`, '#b8b4aa', 14],
-      GW.work && GW.work.car === car ? ['Hold E: ' + GW.work.name, '#e0b72a', 14] : [`E: work on it in Bill's bay (${s3BayFee() ? fmt$(s3BayFee()) + ' a job' : 'free'}, his tools)`, '#9fd08a', 14]];
+      GW.work && GW.work.car === car ? [mgLine(GW.work), '#e0b72a', 14] : [`E: work on it in Bill's bay (${s3BayFee() ? fmt$(s3BayFee()) + ' a job' : 'free'}, his tools)`, '#9fd08a', 14]];
   },
   use(T, key) {
     if (!T || key !== 'E') return;
@@ -873,7 +873,7 @@ const S3_BILLS_SPEC = {
       if (T.spot.kind === 'bill') { SM3.billI = ((SM3.billI ?? Math.floor(Math.random() * 7)) + 1) % S3_BILL_SAYS.length; SM3.billSay = S3_BILL_SAYS[SM3.billI]; return s3LessonsOpen(); }
       return;
     }
-    if (T.car && GW.work && GW.work.car === T.car.car) return;   // (E is held to do the job)
+    if (T.car && GW.work && GW.work.car === T.car.car) { if (key === 'E') GW.work.tap = 1; return; }   // (E is held to do the job, or tapped to do it by hand)
     if (T.car) s3ShopOpen(T.car.car);
   },
   keyFirst: e => s3ShopKey(e),

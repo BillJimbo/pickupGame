@@ -156,6 +156,7 @@ function tcFrame() {
 }
 // In a room, a button for each key the readout offers for what you are looking at ("E: drive it out   R: work on it")
 function tcRoomActs() {
+  if (mgOn()) return mgTouchActs();
   const T = GW.target, out = [];
   for (const [t] of GW.lines || []) {
     for (const p of t.matchAll(/(?:^|\s)(?:Hold )?([ECXR]): (.+?)(?=\s{2,}|$)/g)) out.push(['=Key' + p[1], p[2]]);
@@ -189,7 +190,8 @@ cv.addEventListener('pointerdown', e => {
 cv.addEventListener('pointermove', e => {
   const L = TC.look; if (!L || e.pointerId !== L.id) return;
   const k = 0.0052, dx = (e.clientX - L.x) * k, dy = (e.clientY - L.y) * k; L.x = e.clientX; L.y = e.clientY;
-  if (GW.on) { GW.yaw += dx; GW.pitch = clamp(GW.pitch - dy, -0.62, 0.62); }
+  if (mgOn()) {}   // (the finger aims: 409-mechanic.js)
+  else if (GW.on) { GW.yaw += dx; GW.pitch = clamp(GW.pitch - dy, -0.62, 0.62); }
   else if (WK.on) { WK.yaw += dx; WK.pitch = clamp(WK.pitch - dy, -0.7, 0.7); }
   else if (!STUDIO && lookDriving() && lookOk()) { const lim = VIEW === 'cockpit' ? 2.2 : Math.PI; LOOK.yaw = clamp(LOOK.yaw + dx, -lim, lim); LOOK.pitch = clamp(LOOK.pitch - dy, -0.5, 0.45); LOOK.idle = 0; }
 });

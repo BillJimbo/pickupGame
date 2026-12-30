@@ -289,7 +289,7 @@ function makeMarket(day) {
 // What a car is worth: its base price scaled by condition, plus about half what its parts cost
 function carValue(car) {
   const r = rosterOf(car), cond = (car.engine + car.body + (100 - car.rust)) / 300;
-  return r.price * (0.35 + 0.75 * cond) * (car.nr ? 0.32 : 1) + (car.partsSpent || 0) * 0.5;   // (nr: it doesn't run)
+  return r.price * (0.35 + 0.75 * cond) * (car.nr ? 0.32 : 1) * (1 + 0.01 * (car.care || 0)) + (car.partsSpent || 0) * 0.5;   // (nr: it doesn't run; care: clean work on it, 409-mechanic.js)
 }
 // Parts and labor at Bill's, priced by tier
 const PART_PRICES = {fi: {turbo: 2500, twin: 4200, sc: 3200, twincharge: 6000}, fiDiesel: {turbo: 3000, twin: 5500, twincharge: 6500},

@@ -511,7 +511,7 @@ function gwEnter(spec = GW_GARAGE) {
 const GW_HELP = $('gwHelp').innerHTML;
 function gwExit(to = 'home') {
   if (!GW.on) return;
-  GW.on = false;
+  GW.on = false; mgClose();
   if (document.pointerLockElement && !(SM3.on && to === 'none')) document.exitPointerLock();   // (into a story drive: kept, for mouse look, so the browser's notice does not come back)
   document.body.classList.remove('gw'); $('gwHelp').hidden = true;
   gwFree();
@@ -524,6 +524,7 @@ function gwFrame(dt) {
   if (!GW.on) return;
   // smooth bodies, one a frame
   if (GW.real) for (const e of GW.cars) if (!e.tried && smoothCapable(e.id)) { e.tried = true; e.smooth = smSafe(e.id + ':0', () => smBody(e.id, 0, true)) || null; break; }
+  if (mgOn()) { mgFrame(dt); return; }   // (a close-up of the work has the screen: 409-mechanic.js)
   gwMove(dt);
   gwDraw();
   gwHud(dt);
@@ -736,6 +737,7 @@ addEventListener('keydown', e => {
   const code = keyMap(e.code);
   e.stopImmediatePropagation();
   if (code === 'KeyF' && !e.repeat) { toggleFullscreen(); return; }
+  if (mgKey(e)) return;   // (a mechanic game, 409-mechanic.js)
   if (GW.spec.keyFirst && GW.spec.keyFirst(e)) return;   // (a room's own window, the computer, takes the keys while open)
   if (e.code === 'Escape' || e.code === 'Backquote' || e.code === 'Backspace') { e.preventDefault(); if (GW.spec.leave) GW.spec.leave(); else gwExit('home'); return; }
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
@@ -748,13 +750,14 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { if (!GW.on) return; e.stopImmediatePropagation(); GW.keys[e.code] = false; GW.keys[keyMap(e.code)] = false; }, true);
 addEventListener('blur', () => { GW.keys = {}; });
 cv.addEventListener('mousedown', e => {
-  if (!GW.on) return;
+  if (!GW.on || mgOn()) return;
   GW.drag = {x: e.clientX, y: e.clientY};
   if (cv.requestPointerLock && !document.pointerLockElement) { try { const p = cv.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (err) {} }
 });
 addEventListener('mouseup', () => { GW.drag = null; });
 addEventListener('mousemove', e => {
   if (!GW.on) return;
+  if (mgOn()) return mgMouse(e);
   let mx = 0, my = 0;
   if (document.pointerLockElement === cv) { mx = e.movementX; my = e.movementY; }
   else if (GW.drag) { mx = e.clientX - GW.drag.x; my = e.clientY - GW.drag.y; GW.drag = {x: e.clientX, y: e.clientY}; }

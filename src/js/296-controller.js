@@ -303,6 +303,7 @@ function padPace(fwd, side) {
   return [-w[1], w[0], Math.min(1, Math.hypot(w[0], w[1]))];
 }
 function padWalkStep(mode, v, ax, down, dt) {
+  if (mode === 'room' && mgOn()) { PAD.walk[0] = PAD.walk[1] = 0; return mgPad(v, ax, down, dt); }   // (a mechanic game)
   if (PAUSED) { PAD.walk[0] = PAD.walk[1] = 0; return; }
   [PAD.walk[0], PAD.walk[1]] = padStick(ax[0], ax[1]);
   const [a, b] = padStick(ax[2], ax[3]), k = (SETTINGS.padLook ?? 100) / 100 * dt, sq = q => q * (0.35 + 0.65 * Math.abs(q)), W = mode === 'room' ? GW : WK, lim = mode === 'room' ? 0.62 : 0.7;

@@ -432,6 +432,7 @@ canvas.dy-cv{position:static;inset:auto;image-rendering:auto;width:100%;height:2
 body.gw>*:not(#cv):not(#touch):not(#gwHelp):not(#s3pc):not(script):not(svg){display:none!important}
 body.gw #cv{cursor:crosshair}
 #gwHelp{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);background:rgba(12,14,16,.66);color:#d8d5ce;font:500 13px "IBM Plex Mono",monospace;padding:7px 14px;border-radius:4px;white-space:nowrap;pointer-events:none;z-index:5}
+body.mg #gwHelp{display:none}body.mg #cv{cursor:none}
 #gwHelp b{color:#e0b72a;font-weight:500}
 
 /* Story mode (408): the title card, and the computer in the storage unit */
