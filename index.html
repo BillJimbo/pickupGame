@@ -62535,8 +62535,8 @@ const SR = {s: null, cars: [], race: null, ask: null, hail: null, toast: null, t
 const SR_REGS = [
   {key: 'nando', name: 'Nando Ruiz', body: 'civic88', paint: '#d8b62a', stake: 150, skill: 0.84, hi: "First time out here? Don't be shy. It's only money.", won: "Little car, big heart. Pay the man.", lost: "Okay, okay. Tasha's going to want to hear about you."},
   {key: 'tasha', name: 'Tasha Boone', body: 'integra97', paint: '#f2f2ee', stake: 300, skill: 0.88, hi: "Nando says you got lucky. I say show me.", won: "Eight and a half thousand rpm. You should try it.", lost: "Huh. Lou owes me lunch. Go find him, he's slower to leave and harder to catch."},
-  {key: 'lou', name: 'Big Lou Ferris', body: 'gn87', paint: '#17171a', stake: 600, skill: 0.88, hi: "It's black, it's a Buick, and it's rude. Still want to?", won: "Boost, baby. Drive safe.", lost: "Well, I'll be. There's a lady in a gray sedan you should not underestimate."},
-  {key: 'adler', name: 'Mrs. Adler', body: 'jzx100', paint: '#9aa0a4', stake: 1000, skill: 0.92, hi: "Good evening, dear. I only have until the laundry is done.", won: "Seat belt on, dear? Good. Good night.", lost: "Lovely. Do say hello to Kaz. He pretends not to know me."},
+  {key: 'lou', name: 'Big Lou Ferris', nick: 'Big Lou', body: 'gn87', paint: '#17171a', stake: 600, skill: 0.88, hi: "It's black, it's a Buick, and it's rude. Still want to?", won: "Boost, baby. Drive safe.", lost: "Well, I'll be. There's a lady in a gray sedan you should not underestimate."},
+  {key: 'adler', name: 'Mrs. Adler', nick: 'Mrs. Adler', body: 'jzx100', paint: '#9aa0a4', stake: 1000, skill: 0.92, hi: "Good evening, dear. I only have until the laundry is done.", won: "Seat belt on, dear? Good. Good night.", lost: "Lovely. Do say hello to Kaz. He pretends not to know me."},
   {key: 'kaz', name: 'Kaz Mori', body: 'r34', paint: '#1f3f9a', stake: 1500, skill: 0.93, hi: "Four wheels drive, four wheels steer. I'm just along for the ride.", won: "The car did that. I only held on.", lost: "Nice. One person left out here you haven't met. You'll hear it first."},
   {key: 'sable', name: 'Sable', body: 'viper96', paint: '#0f0f12', stake: 2500, skill: 0.95, hi: "I was wondering when you'd turn up.", won: "Come back when it's faster.", lost: "Then it's your city. For tonight."}
 ];
@@ -62573,7 +62573,7 @@ function srRoute() {
   return K;
 }
 // Light to light from u: a quarter mile, or what the street leaves room for with the braking after it (0: too short)
-function srSprint(u) { if (nightOneWay(u) || nightOneWay(u + 200)) return 0; const d = Math.min(402, SR.K.straight(u) - 115); return d >= 240 ? d : 0; }
+function srSprint(u) { if (nightOneWay(u) || nightOneWay(u + 200)) return 0; const d = Math.min(402, SR.K.straight(u) - 110); return d >= 200 ? d : 0; }
 function srRunTo(a) {   // a named place 0.6 to 1.8 miles on, the same one for as long as this racer is about
   if (a.to) return a.to;
   const K = SR.K, L = K.L, far = K.places.map(p => ({name: p.name, d: ((p.u - a.u) % L + L) % L})).filter(p => p.d > 950 && p.d < 2900);
@@ -62597,7 +62597,7 @@ function srPick() {
 function srCar(reg) {
   const r = reg ? ROSTER.find(q => q.body === reg.body) : srPick(), C = CARS[r.body], skill = reg ? reg.skill : 0.8 + Math.random() * 0.1, wet = S.rain ? (snowing() ? 0.42 : 0.74) : 1;
   const mu = (C.grip ? C.grip[0] : 0.95) * wet, paints = PAINTS.filter(q => q[1]), used = SR.cars.map(a => a.name), names = SR_NAMES.filter(n => !used.includes(n));
-  return {sr: true, reg: reg || null, name: reg ? reg.name.split(' ')[0] === 'Mrs.' ? reg.name : reg.name.split(' ')[0] : names[Math.floor(Math.random() * names.length)], r, body: r.body, paint: reg ? reg.paint : Math.random() < 0.5 ? r.paint : paints[Math.floor(Math.random() * paints.length)][1],
+  return {sr: true, reg: reg || null, name: reg ? reg.nick || reg.name.split(' ')[0] : names[Math.floor(Math.random() * names.length)], r, body: r.body, paint: reg ? reg.paint : Math.random() < 0.5 ? r.paint : paints[Math.floor(Math.random() * paints.length)][1],
     stakes: reg ? null : SR_STAKES[clamp(r.tier, 1, 4)], skill, q: rivalPull(r.body), power: 1, kg: C.mass, road: mu / (C.grip ? C.grip[0] : 0.95), latG: aiLatG(C, mu, skill), brk: 7 * mu * skill, react: 0.2 + Math.random() * 0.3 * (1.1 - skill) * 3,
     drag: C.dragMul || 1, vTop: C.redline * Math.PI / 30 * C.r / (C.ratios[Object.keys(C.ratios).length - 1] * C.fd), glow: SR_GLOW[SR.cars.length % SR_GLOW.length],
     // (and what the traffic code reads of any car)
@@ -62611,7 +62611,7 @@ function srSpawn(first) {
   if (!N.met && !SR.cars.some(a => a.reg)) reg = SR_REGS[B.reg < SR_REGS.length ? B.reg : Math.floor(Math.random() * SR_REGS.length)];
   if (!reg && N.n + SR.cars.filter(a => !a.reg && !a.done).length >= SR_NIGHT) return;
   for (let k = 0; k < 12; k++) {
-    const from = Math.random() < 0.65 ? K.long : K.spots, u = from[Math.floor(Math.random() * from.length)], p = routePose(u, srCurb(u)), d = Math.hypot(p.x - S.x, p.y - S.y);
+    const from = reg || Math.random() < 0.65 ? K.long : K.spots, u = from[Math.floor(Math.random() * from.length)], p = routePose(u, srCurb(u)), d = Math.hypot(p.x - S.x, p.y - S.y);
     if (d < (first ? 90 : 260) || S.ntr.some(t => !t.wreck && Math.abs(wrapGap(t.u - u, K.L)) < (t.sr ? 80 : 12) && t.lat > 0)) continue;
     const a = srCar(reg); a.u = u; a.lat = a.latT = a.laneT = srCurb(u); srPose(a);
     SR.cars.push(a); S.ntr.push(a); return;
