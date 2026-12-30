@@ -129,17 +129,22 @@ function exportSave(btn) {
 }
 // Reading one back: it has to be ours, with only our keys, each a string that parses (the lesson count a number)
 let SET_IMPORT = null;   // a checked save waiting for the player to confirm
-function readSave(text) {
-  const o = JSON.parse(text);
-  if (!o || o.format !== 'pickup-trial-save' || typeof o.keys !== 'object') throw new Error('That is not a Pickup Trial save file.');
+// (saveCheck is also what an online save goes through, 299: only our keys, and only text of the right kind)
+function saveCheck(from) {
   const keys = {};
-  for (const k of SAVE_KEYS) if (k in o.keys) {
-    const v = o.keys[k];
+  for (const k of SAVE_KEYS) if (Object.prototype.hasOwnProperty.call(from, k)) {
+    const v = from[k];
     if (typeof v !== 'string' || v.length > 5e6) throw new Error('This save file is damaged.');
     if (k === 'pt-lessons') { if (!/^\d{1,2}$/.test(v)) throw new Error('This save file is damaged.'); }
     else JSON.parse(v);
     keys[k] = v;
   }
+  return keys;
+}
+function readSave(text) {
+  const o = JSON.parse(text);
+  if (!o || o.format !== 'pickup-trial-save' || typeof o.keys !== 'object') throw new Error('That is not a Pickup Trial save file.');
+  const keys = saveCheck(o.keys);
   if (!Object.keys(keys).length) throw new Error('This save file is empty.');
   let money = null; try { money = keys['pt-story3d'] ? JSON.parse(keys['pt-story3d']).money : null; } catch (e) {}
   // (files from before version 2 never held the story: loading one leaves the story here alone)
@@ -178,7 +183,7 @@ function dataGroups() {
     (ask ? setRow(`Load this save${I.date ? ' from ' + I.date : ''}?`, `${I.money !== null && I.money !== undefined ? 'Its story has ' + fmt$(I.money) + ' in the bank. ' : ''}It replaces what is saved here, and the game restarts.`,
         setButton('data-save="no"', 'Cancel') + setButton('data-save="yes"', 'Yes, load it', ' danger'), ' ask')
       : setRow('Import a save', err ? err : 'Load a file exported from this game, here or on another computer.', setButton('data-save="pick"', 'Import save…'), err ? ' ask' : ''))) +
-    setGroup('Story', storyResetRow());
+    setGroup('Story', storyResetRow()) + onlineRows();   // (299-online-profile.js)
 }
 function storyResetRow() {
   const kept = 'Settings, favorites, Test Track setups and driving lessons are kept.';

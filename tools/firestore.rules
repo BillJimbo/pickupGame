@@ -1,0 +1,29 @@
+rules_version = '2';
+// The online profiles' rules (src/js/299-online-profile.js). Paste them in the Firebase console: Firestore, Rules, Publish.
+// Each signed-in player reaches their own profile and nothing else; everything not named here is closed.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function mine(uid) { return request.auth != null && request.auth.uid == uid; }
+    // One part's line in the profile: its SHA-256, how many pieces, when it was saved
+    function part(d, k) { return !(k in d) || (d[k] is string && d[k].matches('^[0-9a-f]{64}[.][1-8][.][0-9]{1,15}$')); }
+    function profile(d) {
+      return d.keys().hasOnly(['name', 'v', 'story', 'career', 'lessons', 'mods', 'favs', 'drift', 'world', 'settings'])
+        && d.name is string && d.name.size() >= 1 && d.name.size() <= 20
+        && d.v is int && d.v >= 1 && d.v < 1000
+        && part(d, 'story') && part(d, 'career') && part(d, 'lessons') && part(d, 'mods')
+        && part(d, 'favs') && part(d, 'drift') && part(d, 'world') && part(d, 'settings');
+    }
+    function piece(d) { return d.keys().hasOnly(['d']) && d.d is string && d.d.size() <= 300000; }
+
+    match /players/{uid} {
+      allow get, delete: if mine(uid);
+      allow create, update: if mine(uid) && profile(request.resource.data);
+      match /saves/{id} {
+        allow read, delete: if mine(uid);
+        allow create, update: if mine(uid)
+          && id.matches('^(story|career|lessons|mods|favs|drift|world|settings)-[0-7]$')
+          && piece(request.resource.data);
+      }
+    }
+  }
+}

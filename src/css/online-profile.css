@@ -1,0 +1,22 @@
+/* the online profile's panel (299-online-profile.js) */
+#online{position:fixed;inset:0;z-index:31;background:rgba(10,8,6,.9);display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+#online[hidden]{display:none}
+.on-card{width:min(620px,100%);height:auto;max-height:100%;overflow:auto}
+.on-card p{margin:12px 0 0;line-height:1.5;font-size:14px}
+.on-card .set-note{font-size:12px}
+.on-card .on-note{color:var(--accent)}
+.on-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.on-card .set-btn{padding:10px 14px;font-size:13px}
+.on-card button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.on-two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.on-side{display:flex;flex-direction:column;gap:10px;border:1px solid var(--line);border-radius:4px;padding:12px}
+.on-side h2{font:700 22px/1.1 "Barlow Condensed",Impact,sans-serif;margin:0}
+.on-side small,.on-side b,.on-side span{display:block;font-size:13px;line-height:1.45}
+.on-side small,.on-side span{color:var(--dim)}
+.on-side b{font-size:16px}
+.on-side .set-btn{margin-top:auto}
+#onName{margin-top:12px;width:100%;box-sizing:border-box;padding:10px 12px;font:inherit;font-size:16px;color:var(--ink);background:#0f0d0a;border:1px solid var(--line);border-radius:4px}
+a.set-btn{display:inline-block;text-align:center;text-decoration:none;border-radius:4px}
+#title .hm-sys .on-b.ok::before,#title .hm-sys .on-b.warn::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;background:#6fbf73}
+#title .hm-sys .on-b.warn::before{background:var(--accent)}
+@media (max-width:480px){.on-two{grid-template-columns:1fr}.on-side{gap:6px;padding:10px}}

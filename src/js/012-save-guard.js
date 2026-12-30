@@ -7,8 +7,13 @@
 // photo deleted, and a strip along the top says what is wrong with a button to take the save out as a file.
 const SAVE_WAIT = {};
 const saveFull = e => !!e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22 || e.code === 1014);
+// SAVE_STALE: another save has just been put in place (an online one, 299), so what this page still holds in memory must not be
+// written over it. SAVE_SEEN(key): told after every save, for the online profile.
+let SAVE_STALE = false, SAVE_SEEN = null;
 let SAVE_FULL = false, SAVE_TIMER = null;   // SAVE_FULL: storage is out of room (and not just switched off, as in some embedded pages)
 function saveWrite(key, text) {
+  if (SAVE_STALE) return false;
+  if (SAVE_SEEN) SAVE_SEEN(key);
   try { localStorage.setItem(key, text); delete SAVE_WAIT[key]; if (SAVE_FULL && !Object.keys(SAVE_WAIT).length) saveSettled(); return true; }
   catch (e) {
     SAVE_WAIT[key] = text;
@@ -24,7 +29,7 @@ function saveRead(key) {
   if (key in SAVE_WAIT) return SAVE_WAIT[key];
   try { return localStorage.getItem(key); } catch (e) { return null; }
 }
-function saveDrop(key) { delete SAVE_WAIT[key]; try { localStorage.removeItem(key); } catch (e) {} }
+function saveDrop(key) { if (SAVE_STALE) return; if (SAVE_SEEN) SAVE_SEEN(key); delete SAVE_WAIT[key]; try { localStorage.removeItem(key); } catch (e) {} }
 // Try again to write what is waiting. True when nothing is left waiting
 function saveRetry() {
   for (const k of Object.keys(SAVE_WAIT)) { try { localStorage.setItem(k, SAVE_WAIT[k]); delete SAVE_WAIT[k]; } catch (e) {} }
