@@ -110,7 +110,7 @@ function tcMode() {
   if (MAP_KIND === 'world' && WORLD && WORLD.big && !GW.on) return 'off';   // (the big map: a tap closes it)
   if (!$('settings').hidden || !$('overlay').hidden || !$('pause').hidden || !$('s3pc').hidden || !$('career').hidden) return 'off';
   if (GW.on) return 'room';
-  if (STUDIO) return STUDIO.kind === 'menu' ? 'off' : 'studio';
+  if (STUDIO) return STUDIO.kind === 'menu' || STUDIO.race ? 'off' : 'studio';   // (a race replay has its own bar)
   if (SHOWCASE || !$('title').hidden || !$('garage').hidden || !$('lessons').hidden) return 'off';
   if (WK.on) return 'walk';
   return S.finished ? 'off' : 'drive';
@@ -178,7 +178,7 @@ function mapBox(most, share) {
   const chk = $('check');
   if (!touchOn()) { const size = Math.min(most, VW * share); return {size, x0: VW - size - 12, y0: (most === 200 && !ogOn()) || chk.hidden ? 12 : chk.offsetTop + chk.offsetHeight + 8}; }
   const size = Math.min(most, VW * 0.3, VH * 0.29);
-  return {size, x0: ((most === 200 && !ogOn()) || chk.hidden ? VW - 12 - TC.sr : chk.getBoundingClientRect().left - 8) - size, y0: 12};
+  return {size, x0: ((most === 200 && !ogOn()) || chk.hidden || STUDIO ? VW - 12 - TC.sr : chk.getBoundingClientRect().left - 8) - size, y0: 12};
 }
 // A finger on the picture looks around, as the mouse does (and never captures a pointer)
 cv.addEventListener('touchstart', e => { if (touchOn()) e.preventDefault(); }, {passive: false});

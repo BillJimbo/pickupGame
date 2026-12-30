@@ -58,6 +58,7 @@ function frameBody(now) {
     if (CAREER_CAR) careerTick(dt);
     wheelStep(dt);
   }
+  if (EVT !== null) rpTick();   // a race: recorded for a replay, and its button put on the results (409-replays.js)
   if (HL.win && !PAUSED) hlFrame(dt);   // the car trailer's winch (409-trailer.js)
   ogFrame();   // online games (381)
   netTick();   // online: send where you are

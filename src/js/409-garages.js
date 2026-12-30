@@ -395,9 +395,10 @@ function s3GarShelf(R, x0, x1, y0, y1, h = 1.9) {
   R.obst.push([x0, x1, y0, y1]);
 }
 const s3GarLine = (M, x0, x1, y0, y1, c = '#e0b72a') => gwQuad(M, [x0, y0, 0.002], [x1, y0, 0.002], [x1, y1, 0.002], [x0, y1, 0.002], [0, 0, 1], gwRgb(c), 1);
-const s3GarDone = (R, spawn) => Object.assign(R, {spawn, msg: s3CarsAt(s3GarIn()).length ? '' : bwEmptySay() || 'Empty. Drive a car over and park it here.'});
+// A room finished: your tools in it (409-garage-tools.js), and where you stand
+const s3GarDone = (R, spawn) => Object.assign(s3GtPut(s3GarIn(), R), {spawn, msg: s3CarsAt(s3GarIn()).length ? '' : bwEmptySay() || 'Empty. Drive a car over and park it here.'});
 // The first unit gets a key rack too, by its door
-function s3GarUnitRack(B) { s3GarRack({M: B.M, spots: B.spots}, 0.42); return B; }
+function s3GarUnitRack(B) { s3GarRack({M: B.M, spots: B.spots}, 0.42); return s3GtPut('storage', B); }   // (and your tools: 409-garage-tools.js)
 S3_UNIT_SPEC.wake = {x: S3_UNIT_W - 1.4, y: 1.8, yaw: Math.PI * 0.6};
 
 // ---- Unit 22: two units knocked into one, 14.4 m wide, two doors

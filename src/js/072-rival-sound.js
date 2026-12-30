@@ -271,7 +271,7 @@ function rvCars() {
 }
 const rvOpen = () => { const C = CARS[CFG.body]; return !!(CFG.horse || C && (C.trikeTips || C.shape && C.shape.bike)); };   // nothing between you and the road
 // Should anything be heard at all? Not on the title, in menus, rooms, the Studio, while paused or with the sound off
-function rvLive() { return !SHOWCASE && !PAUSED && !GW.on && !STUDIO && rvVol() > 0 && SETTINGS.volume > 0 && !document.hidden && $('garage').hidden && $('career').hidden && $('title').hidden && $('lessons').hidden; }
+function rvLive() { return !SHOWCASE && !PAUSED && !GW.on && (!STUDIO || STUDIO.race) && rvVol() > 0 && SETTINGS.volume > 0 && !document.hidden && $('garage').hidden && $('career').hidden && $('title').hidden && $('lessons').hidden; }
 
 /* ---------- every frame ---------- */
 function rivalSound() {

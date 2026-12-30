@@ -203,9 +203,9 @@ function padStep(now, dt) {
   if (mode === 'drive') padDrive(v, ax, down, dt);
   else if (mode === 'walk' || mode === 'room') padWalkStep(mode, v, ax, down, dt);
   else if (mode === 'intro') { if (down.includes(0)) padTap('=Space'); else if (down.includes(9)) padTap('=Escape'); }
-  else if (mode === 'replay') { if (down.includes(1) || down.includes(9)) padTap('=Escape'); }
+  else if (mode === 'replay') { if (down.includes(1) || down.includes(9)) padTap('=Escape'); else if (down.length && STUDIO.race) rpWake(); }   // (any other button brings a race replay's bar back)
   else if (mode === 'over') { if (down.includes(0) || down.includes(1) || down.includes(9)) padTap('=Backspace'); }
-  else padMenuStep(mode, v, ax, down, dt);
+  else { if (STUDIO && STUDIO.race && down.length) rpWake(); padMenuStep(mode, v, ax, down, dt); }
   PAD.woke = false;
   padRumbleStep(now, mode);
 }

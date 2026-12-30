@@ -670,10 +670,11 @@ function gwAim() {
     let bd = 9;
     for (const sp of GW.spots) {
       const dd = Math.hypot(sp.x - GW.x, sp.y - GW.y);
-      if (dd > (sp.r || 2.2) || dd > bd) continue;
+      if (dd > (sp.r || 2.2)) continue;
       const a = Math.atan2(sp.y - GW.y, sp.x - GW.x), d = Math.abs(((a - GW.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
       const el = Math.atan2((sp.z ?? 1) - ez, Math.max(0.3, dd)), de = Math.abs(el - GW.pitch);
-      if (d < (sp.ang || 0.5) && de < 0.75) { bd = dd; best = {spot: sp}; }
+      const m = sp.kind === 'tool' ? 4 + d + de : dd;   // (your tools, 409-garage-tools.js, only when there is nothing to use: the one nearest the dot)
+      if (d < (sp.ang || 0.5) && de < 0.75 && m <= bd) { bd = m; best = {spot: sp}; }
     }
   }
   return best;
