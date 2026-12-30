@@ -72,8 +72,13 @@ function rpDentWatch(Q) {
   for (let k = 0; k < Q.ais.length; k++) { const a = Q.ais[k]; if (a.dents && a.dentRun === S.dentRun) see(k, a.dents); }
 }
 // Every frame (300). Records while the race is on, and once it is over puts the buttons on the results
+// (if it ever fails it stops for that race, and the race goes on)
 function rpTick() {
-  if (!RX || RX.ev.mp || EVT === RP_EVT) return;   // (not online races: the others are only known roughly, and late)
+  if (!RX || RX.rpOff) return;
+  try { rpRecord(); } catch (e) { RX.rpOff = true; RX.rp = null; console.error('Replay not recorded:', e); }
+}
+function rpRecord() {
+  if (RX.ev.mp || EVT === RP_EVT) return;   // (not online races: the others are only known roughly, and late)
   let Q = RX.rp;
   if (RX.done !== null) {
     if (!Q || Q.shown || Q.S !== S) return;

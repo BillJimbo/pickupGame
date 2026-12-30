@@ -19,6 +19,8 @@
 #replayUi button:hover{border-color:var(--accent)}
 #replayUi [data-rpb=play]{min-width:92px;background:var(--accent);border-color:var(--accent);color:#1a1200;font-weight:600}
 #replayUi [data-rpb=cam]{min-width:158px}
+/* (the controller's ring is one of the things body.studio hides, so what it is on is outlined here) */
+body.pad #replayUi :focus{outline:3px solid #ffd27a!important;outline-offset:2px}
 body.rp-calm #cv{cursor:none!important}
 body.touch #replayUi button{min-height:40px}
 @media (max-width:560px){.rp-item{flex-direction:column;align-items:flex-start;gap:7px}.rp-top span{display:none}#replayUi{padding:8px 9px}#replayUi button{padding:6px 8px}}
