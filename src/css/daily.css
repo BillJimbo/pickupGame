@@ -35,5 +35,5 @@
 @media (max-width:640px){
   #title #dailyBtn{flex-wrap:wrap;padding:10px 12px}#dailyBtn b{flex:1}#dailyBtn span{order:3;flex:1 0 100%}
   .dy-pics>div{height:104px}.dy-times{grid-template-columns:repeat(3,1fr);gap:8px}.dy-times>div{padding:8px 9px}.dy-times>:last-child{grid-column:1/-1}.dy-times b{font-size:21px}
-  .dy-week{gap:4px}.dy-week li{padding:6px 1px;font-size:11px}.dy-act button:not(#dyGo){flex:1}
+  .dy-week{gap:4px}.dy-week li{padding:6px 1px;font-size:11px}.dy-week b{font:600 14px/1.2 "Barlow Condensed",Impact,sans-serif}.dy-act button:not(#dyGo){flex:1}
 }
