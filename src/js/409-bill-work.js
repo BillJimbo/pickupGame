@@ -30,6 +30,7 @@ function bwJobs(car) {
   if (dead && S3_SVC[dead].fx) svc(dead, DC_FAULTS[dead].kit, `It doesn't run: ${DC_FAULTS[dead].name.toLowerCase()}`);
   if (dead === 'engine' || car.engine < 99.5) svc('engine', 'Engine rebuild', dead === 'engine' ? "It doesn't run: blown engine" : `Engine ${Math.round(car.engine)}% to 100%`);
   if (car.oil < 98) svc('oil', 'Oil change', `Oil ${Math.round(car.oil)}%`);
+  if (!patchWhyNot(car)) svc('patch', 'Patch the tires', `Tires ${Math.round(treadOf(car))}% to ${Math.round(Math.min(PATCH.upTo, treadOf(car) + PATCH.gain))}%, ${patchesLeft(car)} of ${PATCH.max} patches left`);
   if (treadOf(car) < 99) svc('tires', 'New tires', `Tires ${Math.round(treadOf(car))}%`);
   if (car.rust > 0.5) svc('rust', 'Rust repair', `Rust ${Math.round(car.rust)}%`);
   if (car.body < 99.5 || carDents(car)) svc('body', 'All the bodywork', `Body ${Math.round(car.body)}%, every dent`);
@@ -38,8 +39,8 @@ function bwJobs(car) {
   for (const q of L) add('panel:' + q.id, 'panel', {kind: q.id}, PANEL_JOBS[q.id].name, `${Math.round(q.d * 100)}% damaged`, 'panel:' + q.id, q.cost, PANEL_JOBS[q.id].secs);
   return out;
 }
-// Bodywork, one rough beating and single panels don't go together
-const bwClash = (a, b) => (a === 'body' && (b === 'rough' || b.startsWith('panel:'))) || (a === 'rough' && b.startsWith('panel:'));
+// Bodywork, one rough beating and single panels don't go together, nor patches and new tires
+const bwClash = (a, b) => (a === 'patch' && b === 'tires') || (a === 'body' && (b === 'rough' || b.startsWith('panel:'))) || (a === 'rough' && b.startsWith('panel:'));
 const bwPicked = car => bwJobs(car).filter(j => j.need || SM3.bw.sel.has(j.id));
 // Where a car off the trailer can go once it is done: home if there is room, else any garage of yours that has it
 function bwRoomFor(car) {

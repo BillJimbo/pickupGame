@@ -616,7 +616,7 @@ function crBill() {
     const cost = repairCost(car, kind), good = invert ? 100 - val : val, g = SM3.on ? s3Gate(car, 'svc', kind) : null;   // (the story: you do it yourself)
     return `<div class="bs-tile"><div class="top">${ic(icon)}<div><b>${label}</b><div class="sub">${note}</div></div></div>
       <div class="cr-bars"><span></span><div class="cr-bar"><i style="width:${val}%;background:${condColor(good)}"></i></div><span>${Math.round(val)}%</span></div>
-      <div class="cr-row"><span></span>${done ? '<span class="sub">Nothing to do</span>' : g ? s3GateHtml(g, `data-act="svc" data-kind="${kind}"`) :
+      <div class="cr-row"><span></span>${done ? `<span class="sub">${done === true ? 'Nothing to do' : done}</span>` : g ? s3GateHtml(g, `data-act="svc" data-kind="${kind}"`) :
         `<button class="cr-btn" data-act="svc" data-kind="${kind}"${CAREER.money >= cost ? '' : ' disabled'}>${cost ? fmt$(cost) : 'Free'}</button>`}</div></div>`;
   };
   const gp = SM3.on ? s3Gate(car, 'paint') : null;
@@ -687,6 +687,7 @@ function crBill() {
   <div class="bs-svc">
     ${svc('oil', 'oil', 'Oil change', 'Old oil costs power and wears the engine.', car.oil, false, car.oil >= 98)}
     ${CARS[r.body].electric ? '' : svc('fuel', 'fuel', 'Fill the tank', `Gas at ${fmt$(FUEL_PRICE)} a liter. ${Math.round(tankLeft(car))} of ${tankFor(r.body)} liters in it now.`, tankLeft(car) / tankFor(r.body) * 100, false, tankLeft(car) >= tankFor(r.body) - 0.5)}
+    ${svc('patch', 'tyre', 'Patch the tires', `Plugs and patches: ${PATCH.gain}% back, up to ${PATCH.upTo}%. A set takes ${PATCH.max}; this one has ${patchesLeft(car)} left.`, treadOf(car), false, patchWhyNot(car))}
     ${svc('tires', 'tyre', 'New tires', 'A fresh set of what is fitted. Worn tires slide sooner, and in the rain much sooner.', treadOf(car), false, treadOf(car) >= 99)}
     ${svc('engine', 'engine', 'Engine rebuild', 'Back to full compression and full power.', car.engine, false, car.engine >= 100)}
     ${svc('rust', 'rust', 'Rust repair', 'Cut out the rot and weld in new metal. Stops the creaks.', car.rust, true, car.rust <= 0)}
@@ -763,10 +764,12 @@ function crApplyJob(c, act, ds, free = false) {
     const pay = cost => { if (free) return true; if (CAREER.money < cost) return false; CAREER.money -= cost; return true; };
     if (act === 'svc') {
       const kind = b.dataset.kind, cost = repairCost(c, kind);
+      if (kind === 'patch' && patchWhyNot(c)) return false;
       if (!pay(cost)) return false;
       if (kind === 'oil') c.oil = 100; else if (kind === 'engine') c.engine = 100; else if (kind === 'body') { c.body = 100; c.dents = []; c.dentLoss = 0; }   // (beaten out straight)
       else if (kind === 'rust') c.rust = 0;
-      else if (kind === 'fuel') c.fuel = tankFor(r.body); else if (kind === 'tires') c.tread = 100;
+      else if (kind === 'fuel') c.fuel = tankFor(r.body); else if (kind === 'tires') { c.tread = 100; c.patched = 0; }
+      else if (kind === 'patch') { c.tread = Math.min(PATCH.upTo, treadOf(c) + PATCH.gain); c.patched = (c.patched || 0) + 1; }
     } else if (act === 'panel') return panelRepair(c, ds.kind, pay);   // (one bent panel, or all of it roughly: 321-panel-repairs.js)
     else if (act === 'paint') {
       const cost = repairCost(c, 'paint'), col = b.dataset.col || null;
@@ -796,6 +799,8 @@ function crApplyJob(c, act, ds, free = false) {
       if (nowOn !== wasOn) {   // a different set of tires: it goes on as worn as it came off (new only if just bought)
         const kept = c.treads || (c.treads = {});
         kept[wasOn] = treadOf(c); c.tread = bought ? 100 : kept[nowOn] ?? 100; delete kept[nowOn];
+        const pat = c.patches || (c.patches = {});   // (and as many times patched)
+        pat[wasOn] = c.patched || 0; c.patched = bought ? 0 : pat[nowOn] || 0; delete pat[nowOn];
       }
     }
     return true;

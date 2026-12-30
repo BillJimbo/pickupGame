@@ -298,7 +298,8 @@ const repairCost = (car, kind) => {
   if (kind === 'fuel') return Math.max(0, Math.round((tankFor(rosterOf(car).body) - tankLeft(car)) * FUEL_PRICE));   // gas is never free
   if (car.id === 'atc110' && kind !== 'paint') return 0;   // Bill keeps his old ATC running for free
   const tm = tierMul(rosterOf(car).tier);
-  if (kind === 'tires') return Math.round(tireSetPrice(car) * (100 - treadOf(car)) / 100);   // priced by how much is worn off
+  if (kind === 'patch') return PATCH.price;
+  if (kind === 'tires') return Math.round(tireSetPrice(car) * Math.min(100, 100 - treadOf(car) + PATCH.gain * (car.patched || 0)) / 100);   // priced by how much is worn off (a patch is no new rubber, so it takes nothing off the price)
   if (kind === 'engine') return (100 - car.engine) * 7 * tm;   // halved from 14: blown engines were too costly
   if (kind === 'body') return (100 - car.body) * 9 * tm;
   if (kind === 'rust') return car.rust * 16 * tm;
@@ -314,6 +315,12 @@ const treadOf = car => car.tread === undefined ? 100 : car.tread;
 // of the set that is on; sets taken off keep theirs in car.treads until they go back on. A set with nothing kept is new.
 const tireSetKey = p => { const d = tierOf((p || {}).dirt), t = tierOf((p || {}).tyres); return d ? 'dirt:' + d : t ? 'tyres:' + t : 'stock'; };
 const setTread = (car, key) => key === tireSetKey(car.parts) ? treadOf(car) : (car.treads || {})[key] ?? 100;
+// Patching (2026-12-29, the user: "each tire should get a certain amount of patch-ups, pretty cheap, before a new set is
+// needed"): cheap, and good for some of the wear, but a set only takes so many. car.patched counts the set that is on;
+// sets taken off keep theirs in car.patches, beside car.treads.
+const PATCH = {max: 3, gain: 25, upTo: 90, price: 15};
+const patchesLeft = (car, key = tireSetKey(car.parts)) => PATCH.max - ((key === tireSetKey(car.parts) ? car.patched : (car.patches || {})[key]) || 0);
+const patchWhyNot = car => treadOf(car) >= PATCH.upTo - 5 ? 'Nothing to do' : patchesLeft(car) <= 0 ? `Patched ${PATCH.max} times: it needs a new set` : '';
 function tireSetPrice(car) {
   const p = car.parts || {}, d = tierOf(p.dirt), t = tierOf(p.tyres);
   return (d ? [180, 400, 650, 700][d] : [180, 360, 600, 900][t]) * tierMul(rosterOf(car).tier);
