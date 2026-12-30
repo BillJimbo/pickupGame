@@ -514,6 +514,7 @@ body.studio #cv{cursor:grab}
 .pz-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:26px;margin-top:14px}
 .pz-menu{display:flex;flex-direction:column;gap:6px}
 .pz-menu button{background:transparent;border:1px solid var(--line);border-radius:3px;color:inherit;font:600 19px/1.1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.02em;text-align:left;padding:9px 14px;cursor:pointer}
+.pz-menu button small,.pc-wait small{font-size:.8em;opacity:.7;margin-left:8px} .pc-wait{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
 .pz-menu button:hover{border-color:var(--accent)}
 .pz-menu button:focus{outline:none;background:var(--accent);border-color:var(--accent);color:#1a1200}
 .pz-menu button.bad:focus{background:var(--bad);border-color:var(--bad);color:#fff}
