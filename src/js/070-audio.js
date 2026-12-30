@@ -1249,13 +1249,13 @@ function updateAudio() {
     AU.washG.gain.setTargetAtTime(0.3 * w * AU.washSurge, t, 0.05);
     AU.sprayG.gain.setTargetAtTime(0.045 * w * clamp(Math.abs(S.v) / 14, 0.2, 1.2), t, 0.08);
   }
-  AU.rainG.gain.setTargetAtTime(S.rain && !SHOWCASE && !PAUSED && !S.finished ? (snowing() ? 0.008 : 0.035) * S.rain : 0, t, 0.3);   // rain (snow: just a hush)
+  AU.rainG.gain.setTargetAtTime(SHOWCASE || PAUSED ? 0 : GW.on ? 0.035 * wxRoof() : S.finished ? 0 : (wxFlakes() ? 0.008 : 0.035) * wxFall(), t, 0.3);   // rain (snow: just a hush)
   ambStep(t);   // birdsong, crickets, the city's hum, the wind
   {
     // (a horse and a buggy have no tires to squeal, and no gravel crunch under them: their hooves make the sound)
     const live = !SHOWCASE && !PAUSED && !S.finished && S.hz < 0.05 && !CFG.horse, sp = Math.abs(S.v), dirt = onDirt() && !isPlot();
     const lock = S.lockF || S.lockR, edge = clamp(((S.tireUse || 0) - 0.93) / 0.1, 0, 1) * clamp((sp - 6) / 6, 0, 1);
-    const sq = live && !dirt ? (lock ? 0.95 : S.absAct ? 0.4 : edge * 0.7) * clamp(sp / 6, 0, 1) * (S.rain ? 0.3 : 1) : 0;
+    const sq = live && !dirt ? (lock ? 0.95 : S.absAct ? 0.4 : edge * 0.7) * clamp(sp / 6, 0, 1) * (1 - 0.7 * (S.rain || 0)) : 0;
     // cornering on the limit: a high, tonal squeal; locked: lower and mostly scrub; ABS: chopped as it releases and grabs
     AU.skid.level = sq * (S.absAct ? (Math.sin(t * 2 * Math.PI * 12) > 0 ? 1 : 0.25) : 1);
     AU.skid.pitch = lock ? 560 + sp * 4 : 820 + 260 * edge + sp * 3;

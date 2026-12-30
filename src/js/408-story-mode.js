@@ -567,6 +567,7 @@ function s3EndDay() {
 function s3Sleep() {
   const notes = s3EndDay();
   CAREER.clock = s3GarWake();   // (up at 7 the next morning, whenever you lay down; 6 in a real bed)
+  if (wxTodaySay()) notes.push(wxTodaySay());   // (091)
   careerSave();
   if (s3StoryDue()) return s3EnterUnit(`Day ${CAREER.day}, ${s3TimeText()}. ` + notes.join(' '));   // (a phone call, a visitor)
   s3GarAgain();   // (rebuilt: an auction won overnight is parked in it)
@@ -674,7 +675,7 @@ function s3PcRender(note = '') {
     ${app !== 'home' ? '<button data-pc="home">Back</button>' : ''}<button data-pc="close">Close (Esc)</button></div>`;
   let body = '';
   if (app === 'home') {
-    body = `<div class="pc-icons"><button data-pc="market"><i style="background:#2f7ad8">M</i><b>Marketplace</b><span>Used cars from private sellers. Go and meet one, or buy unseen. A new lot every day.</span></button>
+    body = wxForecast() + `<div class="pc-icons"><button data-pc="market"><i style="background:#2f7ad8">M</i><b>Marketplace</b><span>Used cars from private sellers. Go and meet one, or buy unseen. A new lot every day.</span></button>
       <button data-pc="auction"><i style="background:#d8692a">B</i><b>BidRun Auctions</b><span>Older cars in like-new condition. Bid over a few days.</span></button>
       <button data-pc="races"><i style="background:#3a9a4a">R</i><b>RaceDay</b><span>Every race in the county, what it takes to enter, and a tow to the track.</span></button>
       <button data-pc="journal"><i style="background:#c79a1e">S</i><b>Your Season</b><span>The story so far, your trophies, and how you stand against the regulars.</span></button>

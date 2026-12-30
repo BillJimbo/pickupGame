@@ -23,7 +23,7 @@ function s3WaitList() {
 }
 const s3WaitTo = to => s3TimeText(to) + (to >= S3_WAIT.turn ? `, day ${CAREER.day + 1}` : '');
 const s3WaitButtons = cls => s3WaitList().map(([to, n]) => `<button type="button"${cls ? ` class="${cls}"` : ''} data-wait="${to - s3Clock()}">${n} <small>${s3WaitTo(to)}</small></button>`).join('');
-const s3WaitNote = () => `It's ${s3TimeText()}, day ${CAREER.day}. Waiting past 6 am starts the next day: new listings, deliveries and any rent due.`;
+const s3WaitNote = () => `It's ${s3TimeText()}, day ${CAREER.day}. Waiting past 6 am starts the next day: new listings, deliveries and any rent due. ${wxTodaySay()}`;
 // The clock runs on. Returns what to tell you
 function s3WaitRun(min) {
   let notes = [];

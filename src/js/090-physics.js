@@ -110,11 +110,11 @@ const surfGrip = () => (onDirt() ? (CFG.dirtGrip || 0.62) * (CFG.looseMul || 1) 
 // What the tires have left: worn tread loses up to 10% of the grip in the dry. In the rain (S.rain) grip falls to the
 // compound's wet figure (CFG.wetGrip), and worn tread clears much less water: a bald tire keeps 60% of that.
 // Snow: the Test Track's and open world's Snow weather on any map (S.snow), or rain up on the mountain pass
-const snowing = () => !!S.rain && !SHOWCASE && (!!S.snow || MAP_KIND === 'pass' || MAP_KIND === 'passR' || MAP_KIND === 'frost');
+const snowing = () => !!S.rain && !SHOWCASE && (S.wx ? S.wx.snow && S.rain > 0.5 : !!S.snow || MAP_KIND === 'pass' || MAP_KIND === 'passR' || MAP_KIND === 'frost');
 const isSnowEv = ev => !!ev.rain && (!!ev.snow || ev.map === 'pass' || ev.map === 'passR' || ev.map === 'frost');
 function tireGrip() {
   const t = clamp((S.tread ?? 100) / 100, 0, 1), dry = 0.9 + 0.1 * t, r = S.rain || 0;
-  const wetG = snowing() ? CFG.snowGrip || 0.38 : CFG.wetGrip || 0.74;   // up on the mountain pass it falls as snow: each tire has its own snow figure
+  const wetG = wxFlakes() ? CFG.snowGrip || 0.38 : CFG.wetGrip || 0.74;   // up on the mountain pass it falls as snow: each tire has its own snow figure
   return r ? dry * (1 - r) + wetG * (0.6 + 0.4 * t) * r : dry;
 }
 // Three-wheelers roll, and tip: see rollStepPhys below. ROLL_WARN / ROLL_TIP are only the gauge's zones before a
@@ -866,8 +866,8 @@ function physics(dt) {
   // Launch bite (launchBite, above): only pulling forward, on dry pavement, with the wheels near their best slip. It is
   // gone once they spin well past it, so flooring it still lights the tires up and a clean launch is what pays, and it
   // fades as the driven tires take up cornering, so the skidpad, slides and power out of a bend are as they were
-  const bite = launchBite();
-  if (bite > 1 && S.ww > S.v && S.v > -0.5 && !onDirt() && !S.rain && !air) {
+  const bite = S.wx ? 1 + (launchBite() - 1) * Math.max(0, 1 - 5 * S.rain) : launchBite();   // (changing weather, 091: gone by the time the road is properly damp)
+  if (bite > 1 && S.ww > S.v && S.v > -0.5 && !onDirt() && (!S.rain || S.wx) && !air) {
     const lat = Math.abs((FWD ? S.fyF : S.fyR) || 0) / Math.max(1, CFG.muR * SG * FzDrive), over = KsE * (S.ww - S.v) / Math.max(1, tMax * bite);
     biteK = 1 + (bite - 1) * clamp(1.2 - 4 * lat, 0, 1) * clamp(1 - (over - 1.15) / 1.15, 0, 1);
     tPk *= biteK;
@@ -1034,7 +1034,7 @@ function physics(dt) {
     const useF = Math.hypot(Fyf, FxfC) / Math.max(1, CFG.muF * SG * Fzf), useR = Math.hypot(Fyr, FxrC) / Math.max(1, CFG.muR * SG * Fzr);
     const use = Math.max(useF, useR), sp = Math.min(Math.abs(S.v), 40) / 20;
     S.tireUse = use;
-    S.tread = Math.max(0, S.tread - TIRE_LIFE * (CFG.tireWear || 1) * (0.0045 * sp + 0.18 * Math.max(0, use - 0.55) ** 2 * sp + 0.06 * Math.min(Math.abs(S.ww - S.v), 15)) * dt * (S.rain ? 0.6 : 1));
+    S.tread = Math.max(0, S.tread - TIRE_LIFE * (CFG.tireWear || 1) * (0.0045 * sp + 0.18 * Math.max(0, use - 0.55) ** 2 * sp + 0.06 * Math.min(Math.abs(S.ww - S.v), 15)) * dt * (1 - 0.4 * (S.rain || 0)));
   }
   // Driven front wheels push the way they point: turned into a bend, part of their pull is sideways and drags the nose
   // round (how a front- or all-wheel-drive car claws through a corner on the throttle), and a little less of it is
