@@ -13,8 +13,8 @@ const arg = (k, d) => { const i = process.argv.indexOf(k); return i < 0 ? d : pr
 const G = loadBot(), ask = code => JSON.parse(G.run(`JSON.stringify(${code})`));
 const FROM = ask('DAILY_FROM'), old = ask('DAILY_LIST').filter(Boolean), days = Number(arg('--days', 400));
 const time = q => ask(`botBest(${JSON.stringify(q)})`);
-const text = q => [q.car, q.map, q.laps, q.tod, q.wx, q.kit, q.sec.toFixed(1)].join(' ').replace('  ', ' - ');
-const parse = s => { const [car, map, laps, tod, wx, kit, sec] = s.split(' '); return { car, map, laps: +laps, tod, wx, kit: kit === '-' ? '' : kit, sec: +sec }; };
+const text = q => [q.car, q.map, q.laps, q.tod, q.wx, q.kit, q.sec.toFixed(1)].join(' ');
+const parse = s => { const [car, map, laps, tod, wx, kit, sec] = s.split(' '); return { car, map, laps: +laps, tod, wx, kit, sec: +sec }; };
 const dayOf = i => new Date(Date.parse(FROM) + i * 864e5).toISOString().slice(0, 10);
 
 if (process.argv.includes('--list')) { old.slice(0, Number(arg('--list', 60))).forEach((s, i) => console.log(dayOf(i), s)); process.exit(); }
@@ -56,7 +56,7 @@ if (process.argv.includes('--retime')) {
     const wx = c.bike || c.atc || map === 'oval' ? 'dry' : k < 0.72 ? 'dry' : k < 0.88 || off ? 'rain' : 'snow';
     const tod = pick([['day', 5], ['morning', 2], ['evening', 2], ['night', c.bike || c.atc ? 0 : 1.3]], t => t[1])[0];
     // The parts: tires for the ground, now and then a mildly tuned car, otherwise stock
-    const kit = c.bike || c.atc ? '' : wx === 'snow' ? 'w' : off ? (c.awd && c.tier === 3 || rnd() < 0.4 ? 'g' : 'd') : wx === 'dry' && rnd() < 0.2 ? 's' : '';
+    const kit = c.bike || c.atc ? '-' : wx === 'snow' ? 'w' : off ? (c.awd && c.tier === 3 || rnd() < 0.4 ? 'g' : 'd') : wx === 'dry' && rnd() < 0.2 ? 's' : '-';
     const q = { car: c.id, map, laps: 1, tod, wx, kit }; let r = time(q);
     if (r.t && r.t < 70) { q.laps = r.t < 45 ? 3 : 2; r = time(q); }
     if (!r.t || r.off > 1.5 || r.pen || r.tips > 0 || r.t > 210 || r.t > r.ideal * 1.2 || r.t < r.ideal * 0.88) { if (++wide > 14) { console.log('passed over', c.id); left.splice(left.indexOf(c), 1); wide = 0; } continue; }

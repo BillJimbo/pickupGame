@@ -1,0 +1,38 @@
+/* The daily challenge (372-daily.js): its line on the home menu, and its card, which shares the Driving School's screen */
+#title #dailyBtn{grid-area:daily;display:flex;align-items:center;gap:4px 14px;padding:11px 16px;text-align:left;background:#241c10;border:1px solid #5a451f;border-radius:4px}
+#title #dailyBtn:hover,#title #dailyBtn:focus-visible{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+#dailyBtn b{flex:none;font:700 22px/1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.02em;color:var(--accent)}
+#dailyBtn span{flex:1;min-width:0;font-size:12.5px;line-height:1.35;color:#cfc5b0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#dailyBtn i{flex:none;font-style:normal;font-size:12.5px;white-space:nowrap}
+#lessons #dailyCard{width:min(820px,100%);margin:auto}
+#dailyCard[hidden],#schoolCard[hidden]{display:none}
+#dailyCard h1{margin:4px 0 2px;text-wrap:balance}
+#dailyCard .dy-sub{margin:0;color:#cfc5b0;line-height:1.5}
+.dy-pics{display:grid;grid-template-columns:3fr 2fr;gap:12px;margin:14px 0}
+.dy-pics>div{height:170px;display:flex;align-items:center;justify-content:center;background:var(--panel);border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.dy-pics svg{width:94%;height:92%}
+.dy-times{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 14px}
+.dy-times>div{padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:4px;min-width:0}
+.dy-times small{display:block;font-size:12px;color:var(--dim)}
+.dy-times b{display:block;margin-top:3px;font:700 25px/1.1 "Barlow Condensed",Impact,sans-serif;font-variant-numeric:tabular-nums}
+.dy-times .won{border-color:currentColor}
+.dy-3{color:#efc04a}.dy-2{color:#c9cdd2}.dy-1{color:#d08a52}.dy-0{color:var(--ink)}
+.dy-act{display:flex;flex-wrap:wrap;gap:10px}
+.dy-act button,.dy-res button{font:inherit;padding:11px 18px;min-height:44px;color:inherit;background:transparent;border:1px solid var(--line);border-radius:4px;cursor:pointer}
+.dy-act button:hover,.dy-res button:hover{border-color:var(--accent)}
+.dy-act #dyGo{flex:1 1 220px;background:var(--accent);border-color:var(--accent);color:#1a1200;font:700 24px/1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.03em}
+.dy-week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:6px 0 12px;padding:0;list-style:none}
+.dy-week li{padding:7px 4px;text-align:center;border:1px solid var(--line);border-radius:4px;font-size:12px;min-width:0}
+.dy-week small{display:block;color:var(--dim)}
+.dy-week b{display:block;margin-top:2px;font-weight:600;font-variant-numeric:tabular-nums}
+.dy-h{margin:16px 0 0;font-size:13px}
+.dy-note{margin:0;font-size:12px;line-height:1.55;color:var(--dim)}
+.dy-res{display:flex;gap:8px;flex-wrap:wrap}
+#dyText{width:100%;box-sizing:border-box;margin-top:10px;font:inherit;font-size:12px;color:inherit;background:#0f0d0a;border:1px solid var(--line);border-radius:4px;padding:8px}
+#lessons{overflow-y:auto}
+@media (max-height:620px) and (min-width:641px){#title #dailyBtn{padding:6px 12px}#dailyBtn b{font-size:18px}.dy-pics>div{height:110px}}
+@media (max-width:640px){
+  #title #dailyBtn{flex-wrap:wrap;padding:10px 12px}#dailyBtn b{flex:1}#dailyBtn span{order:3;flex:1 0 100%}
+  .dy-pics>div{height:104px}.dy-times{grid-template-columns:repeat(3,1fr);gap:8px}.dy-times>div{padding:8px 9px}.dy-times>:last-child{grid-column:1/-1}.dy-times b{font-size:21px}
+  .dy-week{gap:4px}.dy-week li{padding:6px 1px;font-size:11px}.dy-act button:not(#dyGo){flex:1}
+}

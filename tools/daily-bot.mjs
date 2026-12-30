@@ -26,7 +26,7 @@ function botRun(d, pace) {
   for (const k in KEYS) KEYS[k] = false;
   TOUCH.thr = TOUCH.brk = TOUCH.clu = TOUCH.st = 0; THR_HOLD = CLU_HOLD = null;
   LESSON = null; CAREER_CAR = null; RACE = null; MP = false; MP_RACE = null; GHOST_RACE = false; SHOWCASE = false; EVT = -1;
-  DAILY = Object.assign({day: '2000-01-01', tod: 'day', wx: 'dry', kit: '', sec: 0, ghost: null}, d); DAILY.mods = DAILY_KITS[DAILY.kit];
+  DAILY = Object.assign({day: '2000-01-01', tod: 'day', wx: 'dry', kit: '-', sec: 0, ghost: null}, d); DAILY.mods = DAILY_KITS[DAILY.kit];
   chooseCar(d.car);
   RX.armed = true; RX.t = -1.5;
   const DT = 1 / 120, R = cutRef(), at = i => R.loop ? ((i % R.n) + R.n) % R.n : clamp(i, 0, R.n - 1);
@@ -82,7 +82,7 @@ function botBest(d) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const G = loadBot();
   for (const a of process.argv.slice(2)) {
-    const [car, map, laps = 1, tod = 'day', wx = 'dry', kit = ''] = a.split(':'), t0 = Date.now();
+    const [car, map, laps = 1, tod = 'day', wx = 'dry', kit = '-'] = a.split(':'), t0 = Date.now();
     const r = JSON.parse(G.run(`JSON.stringify(botBest(${JSON.stringify({ car, map, laps: +laps, tod, wx, kit })}))`));
     console.log(a.padEnd(34), r.fail ? 'FAILED: ' + r.fail : `${r.t.toFixed(1)} s, line ${r.ideal.toFixed(1)}, off ${r.off.toFixed(1)}, cuts ${r.pen.toFixed(1)}, tipped ${r.tips.toFixed(1)}, pace ${r.p}`, ` (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
   }

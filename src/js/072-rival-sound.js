@@ -215,8 +215,8 @@ function rvVoice(o, m, I) {
   V.pan = c.createStereoPanner ? c.createStereoPanner() : null;
   V.eg.connect(V.lp); V.lp.connect(V.g);
   if (V.pan) { V.g.connect(V.pan); V.pan.connect(RV.bus); } else V.g.connect(RV.bus);
-  // the tires as they sound from the roadside, on this surface (073)
-  V.ts = c.createBufferSource(); V.ts.buffer = roadSide(c, isDirt() ? 'dirt' : S.rain && !snowing() ? 'wet' : 'dry'); V.ts.loop = true; V.tg = c.createGain(); V.tg.gain.value = 0;
+  const st = tierOf((o.mods || {}).winter);   // the tires as they sound from the roadside, on this surface (073); only ghosts say if they have studs
+  V.ts = c.createBufferSource(); V.ts.buffer = roadSide(c, isDirt() ? 'dirt' : st > 1 && !snowing() ? (st > 2 ? 'spikes' : 'studs') : S.rain > 0.4 && !snowing() ? 'wet' : 'dry'); V.ts.loop = true; V.tg = c.createGain(); V.tg.gain.value = 0;
   V.gnd = roadGround(c); V.ts.connect(V.tg); V.tg.connect(V.gnd.x); V.gnd.o.connect(V.lp); V.ts.start(c.currentTime, Math.random() * 2.5);
   V.born = true; return V;
 }
@@ -316,7 +316,7 @@ function rivalSound() {
     // Tires and the air it pushes, with a rush of it as something goes by close and fast
     const roll = Math.pow(m.v / 25, 1.35), rush = Math.pow(clamp(1 - d / 16, 0, 1), 2) * clamp(rel / 40, 0, 1.5);
     // (the tires fall away faster than the engine does: they are down at the road, and it soaks them up)
-    V.tg.gain.setTargetAtTime((K.tire * roll * (S.rain ? (snowing() ? 0.6 : 1.35) : 1) * 1.15 / (1 + d / 35) + K.tire * 0.4 * rush + 0.5 * (q.slide || 0)) * (I.horse ? 0.4 : I.bike ? 0.55 : I.kg > 6000 ? 1.4 : 1), t, 0.05);
+    V.tg.gain.setTargetAtTime((K.tire * roll * (1 + (wxFlakes() ? -0.4 : 0.35) * (S.rain || 0)) * 1.15 / (1 + d / 35) + K.tire * 0.4 * rush + 0.5 * (q.slide || 0)) * (I.horse ? 0.4 : I.bike ? 0.55 : I.kg > 6000 ? 1.4 : 1), t, 0.05);
     V.gnd.set(d, t, tau);
     V.ts.playbackRate.setTargetAtTime(clamp(0.9 + m.v / 250 + 0.1 * (q.slide || 0), 0.85, 1.3) * dop, t, tau);
     if (I.horse) rvStride(V, m, I, dop, dt, t);

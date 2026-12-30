@@ -149,6 +149,7 @@ function drawModelOf(b, opt) {
   DENT_ON = SHOWCASE ? WEAR_CAR && dentState(WEAR_CAR.dents, b) : DRAW_PLAYER ? playerDentState() : otherDentState(b); DENT_DZ = (COSM_DRAW && COSM_DRAW.rideDz) || 0;   // (crash damage: 143-dents.js; other cars', 144; the home menu's: your story car's own)
   if (tun) NIGHT_K = 1;   // (by day in the open world's tunnel: dimmer than out in the sun)
   if (night) NIGHT_K = nightCarLevel(S.x, S.y);   // (Midnight City: the parts darken, and its lamps come on)
+  if (FLAME_LIT.size) flameDraw(b, true);   // (backfire flames: 192)
   if (SETTINGS.models === 'real' && GLC.rec && smoothDrawCar(b, opt)) { /* recorded: drawn by glsRender with the scenery */ }
   else if (C && C.shape) queued(() => drawShapeModelRaw(C));
   else if (b === 'ram') drawRamModel();
@@ -156,6 +157,7 @@ function drawModelOf(b, opt) {
   if (tun) NIGHT_K = null;
   if (night) { NIGHT_K = null; drawCarLights(b); }
   else if (!SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? S.lightsOn || flashOwn() || (NIGHT_CAR && NIGHT_CAR.brake) : isDusk() || (NIGHT_CAR && (NIGHT_CAR.brake || NIGHT_CAR.blink || NIGHT_CAR.flash)))) drawCarLights(b, true);   // (glowing over the time of day's grade)
+  if (FLAME_LIT.size) flameDraw(b, false);
   RIGID = null; COSM_DRAW = null; CFG.body = keepBody; DENT_ON = null; DENT_CELL = 0;
 }
 // The player's car from outside, whichever it is
@@ -232,9 +234,10 @@ function drawBooms() {
 const DUST = [];
 // Spray in the wet: a fine mist thrown up behind a car's wheels at speed (yours, and the field's in a race)
 function spray(x, y, h, v) {
+  const thick = Math.min(1, S.rain) * 0.5;   // (less off a road that is only damp)
   if (v < 6 || DUST.length > 420) return;
   const c = Math.cos(h), s = Math.sin(h), n = v > 18 ? 2 : 1;
-  for (let k = 0; k < n; k++) for (const side of [-0.9, 0.9]) if (Math.random() < 0.5) DUST.push({
+  for (let k = 0; k < n; k++) for (const side of [-0.9, 0.9]) if (Math.random() < thick) DUST.push({
     x: x - c * 1.9 - s * side + (Math.random() - 0.5) * 0.4, y: y - s * 1.9 + c * side + (Math.random() - 0.5) * 0.4, z: 0.2,
     vx: c * v * 0.25 + (Math.random() - 0.5) * 1.5, vy: s * v * 0.25 + (Math.random() - 0.5) * 1.5, vz: 0.6 + Math.random() * 1.2, life: 0.7, col: '205,210,216', a: 0.2, grow: 1.0
   });
@@ -317,13 +320,14 @@ function wxProj(x, y, z, near) {
 // Inside your own car in the cockpit view nothing falls: drops nearer than the windshield are not drawn there
 const wxNear = () => VIEW === 'cockpit' ? 1.6 : 0.3;
 function drawRain(dt) {
-  if (snowing()) return drawSnow(dt);
+  const wf = wxFall();
+  if (wxFlakes()) return drawSnow(dt);
   const haze = ctx.createLinearGradient(0, HOR - VH * 0.25, 0, VH);
   const hz = isNightMap() ? [30, 28, 44] : [150, 158, 168];   // (at night the rain's haze is dark, with a little city glow)
-  haze.addColorStop(0, `rgba(${hz},${0.5 * S.rain})`); haze.addColorStop(0.35, `rgba(${hz.map(v => v - 10)},${0.28 * S.rain})`); haze.addColorStop(1, `rgba(${hz.map(v => v - 22)},${0.12 * S.rain})`);
+  haze.addColorStop(0, `rgba(${hz},${0.5 * wf})`); haze.addColorStop(0.35, `rgba(${hz.map(v => v - 10)},${0.28 * wf})`); haze.addColorStop(1, `rgba(${hz.map(v => v - 22)},${0.12 * wf})`);
   ctx.fillStyle = haze; ctx.fillRect(0, 0, VW, VH);
   wxCamStep(dt);
-  const n = Math.round((LOWG() ? 300 : 800) * S.rain), far = 28, near = wxNear(), C = WX_CAM, c = Math.cos(CAMYAW), s = Math.sin(CAMYAW);
+  const n = Math.round((LOWG() ? 300 : 800) * wf), far = 28, near = wxNear(), C = WX_CAM, c = Math.cos(CAMYAW), s = Math.sin(CAMYAW);
   if (RAIN.length > n) RAIN.length = n;
   while (RAIN.length < n) { const d = {fall: 8 + Math.random() * 2.5}; wxSpawn(d, far, 6); RAIN.push(d); }
   const wind = [0.8, 0.4];
@@ -350,11 +354,12 @@ function drawRain(dt) {
 // Snow (rain on the mountain pass): a pale haze and flakes drifting down slowly, weaving side to side; they stream past
 // and streak at speed
 function drawSnow(dt) {
+  const wf = wxFall();
   const haze = ctx.createLinearGradient(0, HOR - VH * 0.3, 0, VH);
-  haze.addColorStop(0, 'rgba(225,230,236,0.55)'); haze.addColorStop(0.4, 'rgba(215,220,228,0.25)'); haze.addColorStop(1, 'rgba(210,215,222,0.08)');
+  haze.addColorStop(0, `rgba(225,230,236,${0.55 * wf})`); haze.addColorStop(0.4, `rgba(215,220,228,${0.25 * wf})`); haze.addColorStop(1, `rgba(210,215,222,${0.08 * wf})`);
   ctx.fillStyle = haze; ctx.fillRect(0, 0, VW, VH);
   wxCamStep(dt);
-  const n = LOWG() ? 350 : 950, far = 34, EX = 0.015,   // (a shorter exposure than rain: a slow flake is a dot, a passing one a streak)
+  const n = Math.round((LOWG() ? 350 : 950) * wf), far = 34, EX = 0.015,   // (a shorter exposure than rain: a slow flake is a dot, a passing one a streak)
     near = wxNear(), C = WX_CAM, t = performance.now() / 1000, c = Math.cos(CAMYAW), s = Math.sin(CAMYAW);
   if (FLAKES.length > n) FLAKES.length = n;
   while (FLAKES.length < n) { const f = {r: 0.012 + Math.random() * 0.02, fall: 0.8 + Math.random() * 0.7, ph: Math.random() * 6}; wxSpawn(f, far, 4); FLAKES.push(f); }
@@ -439,6 +444,7 @@ function puff(n, col, alpha, size, speed, at) {
   });
 }
 function updateExhaust(dt) {
+  flameStep(dt);   // backfires (192)
   if (S.engineOn && !SHOWCASE && !CFG.electric) {
     if (S.rpm > CFG.idle * 1.3 && !S.puffed) { S.puffed = true; puff(6, [90, 90, 92], CFG.diesel ? 0.5 : 0.22, 0.4, 2); }   // the catch
     const load = S.thr, revs = clamp(S.rpm / CFG.redline, 0, 1);
@@ -717,7 +723,7 @@ function drawTerrain() {
   const c = Math.cos(CAMYAW), s = Math.sin(CAMYAW);
   const low = LOWG(), step = low ? 8 : SETTINGS.terrain === 'high' ? 3 : 4;   // column width in pixels: Low graphics, or the Settings' Classic ground detail
   const grow = low ? 1.05 : 1.035;   // low: wider columns, longer strides, cheaper shading
-  const snow = snowing(), wet = S.rain && !SHOWCASE && !snow ? 1 - 0.28 * S.rain : 1;   // wet ground is darker; snow is not
+  const snow = snowGround(), wet = SHOWCASE || snow ? 1 : wxDim(), cover = wxCover();   // wet ground is darker; snow is not
   const pass = !SHOWCASE && isPassMap();   // the mountain pass has its own ground and road colors
   const forest = !SHOWCASE && isFallMap();   // the forest stage and Old Notch Road: a floor of fallen leaves
   const nightG = isNightMap(), trailG = isTrailMap(), offG = isOffMap();
@@ -738,7 +744,8 @@ function drawTerrain() {
         const n = Math.hypot(gx, gy, 1);
         const dot = Math.max(0, (-gx * SD[0] - gy * SD[1] + SD[2]) / n);
         const sf = surfaceAt(wx, wy), b = (0.45 + 0.6 * dot) * wet;
-        const base = MAP_KIND === 'world' ? worldGroundRgb(wx, wy, sf) : trailG ? trailGround(wx, wy, sf) : offG ? offGround(wx, wy) : isRaceway() ? rwGround(wx, wy, sf, snow) : nightG ? nightGround(wx, wy, sf) : forest && sf === 0 ? forestFloor(wx, wy) : snow ? SNOW_PAL[sf] || SNOW_PAL[0] : pass ? (sf === 0 ? alpineGround(g, wx, wy) : PASS_PAL[sf] || TERRAIN_PAL[sf]) : TERRAIN_PAL[sf];
+        let base = MAP_KIND === 'world' ? worldGroundRgb(wx, wy, sf) : trailG ? trailGround(wx, wy, sf) : offG ? offGround(wx, wy) : isRaceway() ? rwGround(wx, wy, sf, snow) : nightG ? nightGround(wx, wy, sf) : forest && sf === 0 ? forestFloor(wx, wy) : snow ? SNOW_PAL[sf] || SNOW_PAL[0] : pass ? (sf === 0 ? alpineGround(g, wx, wy) : PASS_PAL[sf] || TERRAIN_PAL[sf]) : TERRAIN_PAL[sf];
+        if (cover) base = wxSnowOn(base, MAP_KIND === 'world' ? WS.sf : sf, cover);   // (snow building up or melting: 091)
         ctx.fillStyle = `rgb(${base[0] * b | 0},${base[1] * b | 0},${base[2] * b | 0})`;
         ctx.fillRect(x, Math.floor(y), step, Math.ceil(top - y) + 1);
         top = y;

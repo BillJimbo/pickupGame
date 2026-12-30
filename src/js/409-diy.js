@@ -88,7 +88,7 @@ function s3PartName(body, cat, val, eng) {
   if (cat === 'engine') return ENGINES[val].name;
   if (cat === 'box') return boxName(body, val);
   if (cat === 'fi') { const o = fiListFor(body, eng).find(x => x[0] === val); return o ? o[1] + ' kit' : val; }
-  const T = partTiersFor(cat, body, eng); return T.tiers[val].name + (cat === 'winter' ? '' : ` (${T.name.toLowerCase()})`);
+  const T = partTiersFor(cat, body, eng), n = T.tiers[val].name; return n + (cat === 'winter' || (TIRE_CATS.includes(cat) && /tire/i.test(n)) ? '' : ` (${T.name.toLowerCase()})`);
 }
 function s3Job(car, act, cat, raw) {
   const r = rosterOf(car), body = r.body, p = car.parts || {};
@@ -297,12 +297,17 @@ function s3PartsPage() {
   } else if (tab === 'perf' || tab === 'swap') {
     const r = rosterOf(car), p = car.parts || {}, out = [];
     const cats = tab === 'perf' ? partCatsFor(r.body, p.engine).filter(c => c !== 'stability').concat(fiListFor(r.body, p.engine).length > 1 ? ['fi'] : []) : ['engine', 'box'];
+    let tireHead = false;
     for (const cat of cats) {
       const vals = cat === 'engine' ? swapsFor(r.body).slice(1) : cat === 'box' ? boxesFor(r.body).filter(k => k !== factoryBox(r.body)) : cat === 'fi' ? fiListFor(r.body, p.engine).map(o => o[0]).filter(v => v !== 'none') : [1, 2, 3];
       const list = vals.filter(v => !ownedOf(car, cat).includes(v) && !partIsDiy(r.body, cat, v, p.engine));   // (no parts in it: nothing to order)
       if (!list.length) continue;
       const T = cat === 'engine' ? {name: 'Engine swaps'} : cat === 'box' ? {name: 'Transmissions'} : cat === 'fi' ? {name: 'Forced induction'} : partTiersFor(cat, r.body, p.engine);
-      out.push(`<h4 class="bs-h" style="margin:10px 0 4px">${T.name}</h4>`);
+      // (tires: one heading, with Road, Dirt and Winter under it)
+      const tire = TIRE_CATS.includes(cat), many = tire && tireCatsFor(r.body, p.engine).length > 1;
+      if (!tire || !tireHead) out.push(`<h4 class="bs-h" style="margin:10px 0 4px">${many ? 'Tires' : T.name}</h4>`);
+      if (tire) tireHead = true;
+      if (many) out.push(`<div class="bs-grp">${TIRE_GROUPS[cat]}</div>`);
       for (const v of list) {
         const J = s3Job(car, 'part', cat, v), sub = cat === 'engine' ? ENGINES[v].spec : cat === 'box' ? '' : cat === 'fi' ? fiStat(r.body, p.engine, v) : T.tiers[v].stat;
         out.push(row(`part:${cat}:${v}`, s3PartName(r.body, cat, v, p.engine), sub || '', J));

@@ -39,6 +39,7 @@ function frameBody(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   s3ClockTick(dt);   // the story's clock (408): the time of day moves on
+  wxTick(dt);        // and the weather (091)
   if (!PAUSED) SIG.t += dt;   // Downtown's traffic lights (330)
   if (GW.on) { gwFrame(dt); updateAudio(); return; }   // (audio too, so a drive's engine winds down behind a room)   // the walk-around garage (407) has the screen
   if (STUDIO) { studioFrame(dt); return; }   // a Studio replay or photo mode (409-studio.js) has the screen
@@ -57,6 +58,7 @@ function frameBody(now) {
     skidOthers(dt);   // the marks the rivals and the police leave (363)
     if (CAREER_CAR) careerTick(dt);
     wheelStep(dt);
+    bookStep(dt);   // the Collection Book counts your meters (409-collection-book.js)
   }
   if (EVT !== null) rpTick();   // a race: recorded for a replay, and its button put on the results (409-replays.js)
   if (HL.win && !PAUSED) hlFrame(dt);   // the car trailer's winch (409-trailer.js)
@@ -69,6 +71,8 @@ function frameBody(now) {
 // Leaving a drive for any menu: the engine goes off, the car stops and every running noise (grinding, boost, a held
 // throttle) is cleared, so nothing keeps sounding behind the menus. Any new drive starts from a fresh state.
 function endDrive() {
+  bookFlush();   // (the Collection Book's last meters)
+  DAILY = null;   // (the daily challenge is over: 372-daily.js)
   loadCancel();   // (a drive still waiting behind a loading screen is off)
   wkStop(); lookReset();   // (out of walking, if you were; the view to the front)
   Object.assign(S, {engineOn: false, rpm: 0, cranking: 0, grinding: false, cut: false, v: 0, ww: 0, vy: 0, r: 0, thr: 0, brake: 0,
@@ -173,7 +177,7 @@ function applyCarDefaults(id, eng) {
   CFG.launchGrip = C.launchGrip || 1;   // extra bite off the line, straight ahead only (launchBite, 090)
   CFG.curve = C.curve || null;   // only some engines have a table; never carry one over
   // Start every car stock; the Test Track garage fits mods on top afterwards
-  Object.assign(CFG, CFG_BASE, {dirtGrip: 0.62, dirtDrag: 1.2, overclockWear: 0, coolDrop: 0, coolTau: 1, tqMul: 1, revMul: 1, turbo: false, exhaust: false, boostPsi: 0, modNames: [], paint: null, bov: false, stockTurbo: false, diesel: false, sc: false, twin: false, boostGain: 0.45, spoolRate: 1.3});
+  Object.assign(CFG, CFG_BASE, {dirtGrip: 0.62, looseMul: 1, dirtDrag: 1.2, overclockWear: 0, coolDrop: 0, coolTau: 1, tqMul: 1, revMul: 1, turbo: false, exhaust: false, boostPsi: 0, modNames: [], paint: null, bov: false, stockTurbo: false, diesel: false, sc: false, twin: false, boostGain: 0.45, spoolRate: 1.3});
   // A factory turbo (the Cummins) is always fitted
   if (C.grip) { CFG.muF = C.grip[0]; CFG.muR = C.grip[1]; }
   if (!C.trikeTips) CFG.muF = CFG.muR;   // no front-grip handicap on anything but the three-wheelers

@@ -124,6 +124,7 @@ function worldLifeStep(dt) {
     // bends: no faster than about 0.3 g round them
     const k = wlBend(c);
     let want = k > 1e-4 ? Math.min(c.cruise, Math.sqrt(3 / k)) : c.cruise;
+    want *= wxSlow();   // (091: easing off on a wet road)
     // the car ahead in its lane, the Beltway's wrap included
     for (const o of WL.cars) {
       if (o === c || o.wreck) continue;
@@ -173,6 +174,7 @@ function worldLifeStep(dt) {
   }
   if (me.foot) wlPushWalker();
   nightWorldStep(dt);   // and Midnight City's traffic (185)
+  streetStep(dt);     // and its street racers (409-street)
   townLifeStep(dt);   // and the towns' own streets and sidewalks
   cowsStep(dt);       // and the cows in the fields
   lapsStep(dt);       // and drivers lapping the tracks
@@ -229,6 +231,7 @@ function worldLifeItems(items, dist) {
   slampItems(items, dist);
   parkLifeItems(items, dist);
   fairCrowdItems(items, dist);
+  streetItems(items, dist);
   policeItems(items, dist);
   if (WL.s !== S) return;
   for (const c of WL.cars) {
@@ -363,6 +366,7 @@ function townLifeStep(dt) {
     const a = TL.lines[c.li], len = TL_LEN(a);
     const k = wlBendT(c);
     let want = k > 1e-4 ? Math.min(c.cruise, Math.sqrt(2.5 / k)) : c.cruise;
+    want *= wxSlow();   // (091)
     for (const o of TL.cars) {   // the car ahead in its lane
       if (o === c || o.wreck) continue;
       const du = leadGap(c, o); if (du === null) continue;
@@ -651,7 +655,7 @@ function lapsStep(dt) {
       const dMe = Math.hypot(c.x - me.x, c.y - me.y);
       if (c.wreck) { const w = c.wreck, k = Math.exp(-1.4 * dt); c.x += w.vx * dt; c.y += w.vy * dt; c.h += w.spin * dt; c.fx = Math.cos(c.h); c.fy = Math.sin(c.h); w.vx *= k; w.vy *= k; w.spin *= k; w.t -= dt; if (w.t <= 0 && dMe > 150) lapSpawn(T, c, me); continue; }
       const i = Math.floor((((c.u % T.L) + T.L) % T.L) / 5) % T.n;
-      let want = Math.min(c.top, T.v[i] * c.pace);
+      let want = Math.min(c.top, T.v[i] * c.pace) * wxSlow();
       for (const o of T.cars) {   // queue behind a slower car on a similar line
         if (o === c || o.wreck || Math.abs(o.off - c.off) > 2.2) continue;
         let g = o.u - c.u; g = ((g % T.L) + T.L) % T.L;

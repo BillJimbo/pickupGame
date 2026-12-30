@@ -511,7 +511,7 @@ function addEventItems(items, dist) {
   // The ghost: the recorded car, see-through, where it was at this moment of its run
   if (RX.ghost) {
     const g = ghostPose(RX.ghost, Math.max(0, RX.t)), d = dist(g.x, g.y);
-    if (d < 350 && d > 1.5 && !hiddenByTerrain(g.x, g.y)) glcItem(items, d, g.x, g.y, () => { const a = ctx.globalAlpha; ctx.globalAlpha = 0.42; RIDE = g.tilt || g.wh ? {oz: elev(g.x, g.y) + g.hz, gu: g.gu || 0, gv: 0, tilt: g.tilt || 0, tv: g.tv || 0, wh: g.wh || 0} : g.hz > 0.02 ? {oz: elev(g.x, g.y) + Math.max(0, g.hz), gu: g.gu, gv: 0} : null; drawOther(RX.ghost.car, g.x, g.y, g.h, RX.ghost.paint || CARS[RX.ghost.car].paint, cosmOpt(RX.ghost.car, RX.ghost.mods)); RIDE = null; ctx.globalAlpha = a; });
+    if (d < 350 && d > 1.5 && !hiddenByTerrain(g.x, g.y)) glcItem(items, d, g.x, g.y, () => { const a = ctx.globalAlpha; ctx.globalAlpha = 0.42; RIDE = g.tilt || g.wh ? {oz: elev(g.x, g.y) + g.hz, gu: g.gu || 0, gv: 0, tilt: g.tilt || 0, tv: g.tv || 0, wh: g.wh || 0} : g.hz > 0.02 ? {oz: elev(g.x, g.y) + Math.max(0, g.hz), gu: g.gu, gv: 0} : null; FLAME_CAR = RX.ghost; drawOther(RX.ghost.car, g.x, g.y, g.h, RX.ghost.paint || CARS[RX.ghost.car].paint, cosmOpt(RX.ghost.car, RX.ghost.mods)); FLAME_CAR = null; RIDE = null; ctx.globalAlpha = a; });
   }
   // Gate posts either side of each checkpoint, with a flag on top: yellow for the next one, gray for the rest
   if (RX.cps) RX.cps.forEach((cu, k) => {
@@ -627,11 +627,13 @@ const PART_TIERS = {
     {name: 'Lightened flywheel', stat: 'Revs 35% quicker', note: 'Machined down a little. Snappier, still easy to drive.', price: 300, rev: 1.35, idle: 0.85},
     {name: 'Chromoly flywheel', stat: 'Revs 70% quicker', note: 'Much lighter. Quicker shifts, and easier to stall.', price: 650, rev: 1.7, idle: 0.7},
     {name: 'Racing aluminum', stat: 'Revs 130% quicker', note: 'Featherweight. The revs fly, and so do the stalls.', price: 1100, rev: 2.3, idle: 0.55}]},
+  // Road tires: grip is the gain on pavement only; loose is what is left off it (grass, dirt, the frozen trails) as a share of the
+  // stock tire, less with less tread (2026-12-30: the pavement gain used to count there too, so slicks beat all-terrains)
   tyres: {name: 'Tires', icon: 'tyre', tiers: [
     {name: 'Budget tires', stat: 'Factory grip', note: 'Whatever was cheapest at the time. Hard as rocks.'},
-    {name: 'Sport tires', stat: '+10% grip', note: 'A proper performance road tire.', price: 450, grip: 1.1},
-    {name: 'Semi-slicks', stat: '+20% grip', note: 'Barely any tread. Brilliant when warm, legal-ish.', price: 900, grip: 1.2},
-    {name: 'Racing slicks', stat: '+30% grip', note: 'No tread at all. Do not get caught in the rain.', price: 1600, grip: 1.3}]},
+    {name: 'Sport tires', stat: '+10% grip on pavement', note: 'A proper performance road tire.', price: 450, grip: 1.1, loose: 0.97},
+    {name: 'Semi-slicks', stat: '+20% grip on pavement', note: 'Barely any tread. Brilliant when warm, legal-ish.', price: 900, grip: 1.2, loose: 0.92},
+    {name: 'Racing slicks', stat: '+30% grip on pavement', note: 'No tread at all. Do not get caught in the rain.', price: 1600, grip: 1.3, loose: 0.85}]},
   // Dirt tires: how the car copes off the pavement (on grass and dirt). offGrip is the share of its grip it keeps there,
   // offDrag how hard the soft ground holds it back (m/s/s), road the small price paid on pavement. Stock road tread keeps
   // 62% (a street tire on loose gravel) and drags 1.2.
@@ -687,11 +689,37 @@ function gearSet(id, m) {
   return {fd, ratios, n};
 }
 const PART_CATS = Object.keys(PART_TIERS);
-// Parts that cannot be fitted together: road tire upgrades (sport tires to slicks) and dirt tires are both sets of tires,
-// so while one is above stock the other's upgrades are grayed out until it goes back to stock
+// Tires are three kinds in the save (road 'tyres', 'dirt' and 'winter', each stock or stage 1-3) but one menu: ten sets,
+// one on the car at a time. Putting one on takes the other kinds off, and each set keeps its own wear (310).
 const TIRE_CATS = ['tyres', 'dirt', 'winter'];
-const clashWith = (cat, m) => TIRE_CATS.includes(cat) ? TIRE_CATS.find(c => c !== cat && tierOf((m || {})[c]) > 0) : undefined;   // the other kind of tire that is on, if any
-const clashBlocked = (cat, m) => !!clashWith(cat, m);
+const TIRE_GROUPS = {tyres: 'Road', dirt: 'Dirt', winter: 'Winter'};
+const fitTires = (parts, cat, n) => { for (const c of TIRE_CATS) parts[c] = c === cat ? n : 0; };   // (n 0: back to stock)
+const tireCatsFor = (id, eng) => partCatsFor(id, eng).filter(c => TIRE_CATS.includes(c));
+// The sets the menu offers this car: stock first, then each kind's three stages (the ATC only has its balloon tires)
+const tireSetsFor = (id, eng) => tireCatsFor(id, eng).flatMap((cat, i) => partTiersFor(cat, id, eng).tiers.map((t, n) => ({cat, n, key: n ? cat + ':' + n : 'stock', t, icon: partTiersFor(cat, id, eng).icon})).slice(i ? 1 : 0));
+// What each set does on this car, for the cards: grip on a dry road, in the rain, on dirt, snow and ice, read from the
+// numbers applyMods sets for driving, so the menu can't disagree with the road. CFG is loaded for a moment, then put back.
+const TIRE_SURF = [['dry', 'Dry'], ['wet', 'Rain'], ['dirt', 'Dirt'], ['snow', 'Snow'], ['ice', 'Ice']];
+function tireFigures(id, parts) {
+  const snap = Object.assign({}, CFG), keepNext = $('next').textContent;
+  try {
+    const sets = tireSetsFor(id, parts.engine).map(set => {
+      const m = Object.assign({}, parts); fitTires(m, set.cat, set.n);
+      applyCarDefaults(id, m.engine); applyMods(id, m);
+      const dry = Math.min(CFG.muF, CFG.muR);
+      // (ice is the frozen trails' ice, 175, where a tire's snow figure counts too)
+      return Object.assign(set, {dry, wet: dry * CFG.wetGrip, dirt: dry * CFG.dirtGrip * CFG.looseMul * (CFG.suspDirt || 1), snow: dry * CFG.snowGrip, ice: dry * CFG.looseMul * (CFG.iceGrip || OFF_FEEL.ice[0]) * frostSnow()});
+    });
+    const best = {}; for (const [k] of TIRE_SURF) best[k] = Math.max(...sets.map(q => q[k]));
+    return {sets, best};
+  } finally {
+    for (const k of Object.keys(CFG)) if (!(k in snap)) delete CFG[k];
+    Object.assign(CFG, snap); $('next').textContent = keepNext;
+  }
+}
+// One set's five bars, each against the best set on that surface (100)
+const tireBars = (set, best) => `<span class="tire-bars">${TIRE_SURF.map(([k, name]) => { const v = Math.round(set[k] / best[k] * 100);
+  return `<span>${name}</span><i${v >= 100 ? ' class="top"' : ''}><u style="width:${v}%"></u></i><em>${v}</em>`; }).join('')}</span>`;
 const tierOf = v => v === true ? 1 : (v | 0);
 // Electric cars (the EV1) have no exhaust or flywheel, and in place of ECU tuning they get motor overclocking: like a
 // tune but far stronger, with a higher governor (revs: motor rpm, about 161 per mph), and the motor wears while it works
@@ -895,6 +923,29 @@ document.addEventListener('click', e => {
   paintCard(id);
 });
 const TT_INFO = new Set();   // which part rows have their details open ("car:category")
+const ttChip = (id, cat, n, t, on) => { const open = partUnlocked(id, cat, n);
+  return `<button type="button" class="t${n}${on ? ' on' : ''}" data-tier="${cat}:${n}" title="${t.name}: ${open ? t.stat : 'locked, buy it in the career'}"${open ? '' : ' disabled'}>${n ? n : 'S'}</button>`; };
+const ttCard = (id, cat, n, t, on, bars = '') => { const open = partUnlocked(id, cat, n);
+  return `<button type="button" class="tt-tier t${n}${on ? ' on' : ''}" data-tier="${cat}:${n}"${open ? '' : ' disabled'}>
+    <span class="lv">${n ? 'STAGE ' + n : 'STOCK'}${on ? ' · FITTED' : !open ? ' · LOCKED' : ''}</span>
+    <b>${t.name}</b><span class="stat">${t.stat || ''}</span>${bars}<small>${kt(t.note || '')}</small></button>`; };
+// The Tires row: stock, then stages 1-3 of each kind, and the cards with every set's grip (worked out only when open)
+function ttTireRow(id, m) {
+  const cats = tireCatsFor(id, m.engine), sets = tireSetsFor(id, m.engine), onKey = tireSetKey(m), on = sets.find(q => q.key === onKey) || sets[0];
+  const shown = TT_INFO.has(id + ':tires'), many = cats.length > 1;
+  const chip = q => ttChip(id, q.cat, q.n, q.t, q.key === on.key);
+  const more = `<button type="button" class="tt-more${shown ? ' on' : ''}" data-more="tires" title="Compare the sets" aria-expanded="${shown}">i</button>`;
+  const chips = many ? `<div>${chip(sets[0])}${more}</div>` + cats.map(c => `<div><em>${TIRE_GROUPS[c]}</em>${sets.filter(q => q.cat === c && q.n).map(chip).join('')}</div>`).join('')
+    : sets.map(chip).join('') + more;
+  let cards = '';
+  if (shown) {
+    const {sets: F, best} = tireFigures(id, m), card = q => ttCard(id, q.cat, q.n, q.t, q.key === on.key, tireBars(q, best));
+    cards = '<span class="tt-grp">Bars: grip next to the best set on that surface for this car (100).</span>'
+      + (many ? card(F[0]) + cats.map(c => `<span class="tt-grp">${TIRE_GROUPS[c]}</span>` + F.filter(q => q.cat === c && q.n).map(card).join('')).join('') : F.map(card).join(''));
+  }
+  return `<div class="tt-part"><svg class="ic"><use href="#ic-${on.icon}"/></svg><span>${many ? 'Tires' : partTiersFor(cats[0], id, m.engine).name}<small>${on.t.name}</small></span><div class="tt-chips${many ? ' tt-tchips' : ''}">${chips}</div></div>`
+    + `<div class="tt-info tt-tires"${shown ? '' : ' hidden'}>${cards}</div>`;
+}
 function buildModLists(root = document) {   // (root: just the cards inside it, such as a car-browser family just opened)
   root.querySelectorAll('[data-modcar]').forEach(box => {
     const m = ttMods(box.dataset.modcar);
@@ -910,18 +961,14 @@ function buildModLists(root = document) {   // (root: just the cards inside it, 
       '<div class="lbl">Forced induction</div>' + opts.map(([v, name, note]) =>
       `<label${partUnlocked(id, 'fi:' + fiKindFor(id, m.engine), v) ? '' : ' class="locked"'}><input type="radio" name="${grp}" data-fi="${v}"${fi === v ? ' checked' : ''}${partUnlocked(id, 'fi:' + fiKindFor(id, m.engine), v) ? '' : ' disabled'}><span><b>${name}</b><small>${note}</small></span></label>`).join('') +
       '<div class="lbl" style="margin-top:6px">Parts</div>' + partCatsFor(id, m.engine).map(cat => {
+        if (TIRE_CATS.includes(cat)) return cat === tireCatsFor(id, m.engine)[0] ? ttTireRow(id, m) : '';   // (one row for every kind)
         const P = partTiersFor(cat, id, m.engine), cur = tierOf(m[cat]);
         const shown = TT_INFO.has(id + ':' + cat);
         return `<div class="tt-part"><svg class="ic"><use href="#ic-${P.icon}"/></svg><span>${P.name}</span><div class="tt-chips">` +
-          P.tiers.map((t, n) => { const open = partUnlocked(id, cat, n), clash = n > 0 && clashBlocked(cat, m);
-            const why = !open ? 'locked, buy it in the career' : clash ? `take the ${PART_TIERS[clashWith(cat, m)].name.toLowerCase()} off first` : t.stat;
-            return `<button type="button" class="t${n}${n === cur ? ' on' : ''}" data-tier="${cat}:${n}" title="${t.name}: ${why}"${open && !clash ? '' : ' disabled'}>${n ? n : 'S'}</button>`; }).join('') +
+          P.tiers.map((t, n) => ttChip(id, cat, n, t, n === cur)).join('') +
           `<button type="button" class="tt-more${shown ? ' on' : ''}" data-more="${cat}" title="What each stage does" aria-expanded="${shown}">i</button></div></div>` +
           // The details, as in Bill's Shop: a card per stage with its name, what it does and the full note; click one to fit it
-          `<div class="tt-info"${shown ? '' : ' hidden'}>` + P.tiers.map((t, n) => { const open = partUnlocked(id, cat, n), clash = n > 0 && clashBlocked(cat, m);
-            return `<button type="button" class="tt-tier t${n}${n === cur ? ' on' : ''}" data-tier="${cat}:${n}"${open && !clash ? '' : ' disabled'}>
-              <span class="lv">${n ? 'STAGE ' + n : 'STOCK'}${n === cur ? ' · FITTED' : !open ? ' · LOCKED' : clash ? ' · REMOVE ' + PART_TIERS[clashWith(cat, m)].name.toUpperCase() + ' FIRST' : ''}</span>
-              <b>${t.name}</b><span class="stat">${t.stat || ''}</span><small>${kt(t.note || '')}</small></button>`; }).join('') + '</div>';
+          `<div class="tt-info"${shown ? '' : ' hidden'}>` + P.tiers.map((t, n) => ttCard(id, cat, n, t, n === cur)).join('') + '</div>';
       }).join('') +
       (tierOf(m.transmission) ? `<div class="tt-gears">${gearPanel(id, m, 'data-gearreset')}</div>` : partCatsFor(id, m.engine).includes('transmission') ? '<div class="sub" style="font-size:11.5px">Gearing stage 1 or up to set the gear ratios.</div>' : '');
     if (tierOf(m.transmission)) gearReadouts(id, m, box);
@@ -954,6 +1001,7 @@ document.addEventListener('click', e => {
   if (!b) return;
   const key = b.closest('[data-modcar]').dataset.modcar + ':' + b.dataset.more, open = !TT_INFO.has(key);
   if (open) TT_INFO.add(key); else TT_INFO.delete(key);
+  if (b.dataset.more === 'tires') return buildModLists();   // (its cards are only worked out when open)
   b.classList.toggle('on', open); b.setAttribute('aria-expanded', open);
   b.closest('.tt-part').nextElementSibling.hidden = !open;
 });
@@ -962,9 +1010,9 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-tier]');
   if (!b) return;
   const box = b.closest('[data-modcar]'), [cat, n] = b.dataset.tier.split(':'), m = modsFor(box.dataset.modcar);
-  if (Number(n) > 0 && clashBlocked(cat, m)) return;
-  m[cat] = Number(n); saveMods();
-  if (cat === 'transmission' || TIRE_CATS.includes(cat) || b.classList.contains('tt-tier')) { buildModLists(); return; }   // the gearing panel comes and goes; tire chips gray out; the cards relabel
+  if (TIRE_CATS.includes(cat)) fitTires(m, cat, Number(n)); else m[cat] = Number(n);
+  saveMods();
+  if (cat === 'transmission' || TIRE_CATS.includes(cat) || b.classList.contains('tt-tier')) { buildModLists(); return; }   // the gearing panel comes and goes; the tire row and cards relabel
   box.querySelectorAll(`.tt-chips [data-tier^="${cat}:"]`).forEach(x => x.classList.toggle('on', x === b));
   const info = b.closest('.tt-part').nextElementSibling;
   if (info && info.classList.contains('tt-info')) buildModLists();
@@ -1008,11 +1056,13 @@ function applyMods(id, mm) {
   const fw = partTiersFor('flywheel', id, m.engine).tiers[tierOf(m.flywheel)], ty = partTiersFor('tyres', id, m.engine).tiers[tierOf(m.tyres)];
   const su = partCatsFor(id, m.engine).includes('suspension') ? PART_TIERS.suspension.tiers[tierOf(m.suspension)] : {};
   if (fw.rev && !EV) { CFG.revMul = fw.rev; CFG.idleTq *= fw.idle; }
-  if (ty.grip && !tierOf(m.dirt) && !tierOf(m.winter)) { CFG.muF *= ty.grip; CFG.muR *= ty.grip; }   // one set of tires: dirt tires replace road ones
+  // A set's pavement figure (a road tire's grip, a dirt tire's road) is for pavement: off it looseMul (090) takes it back out,
+  // leaving the dirt figure, or for a road tire its loose share
+  if (ty.grip && !tierOf(m.dirt) && !tierOf(m.winter)) { CFG.muF *= ty.grip; CFG.muR *= ty.grip; CFG.looseMul = (ty.loose || 1) / ty.grip; }   // one set of tires: dirt tires replace road ones
   const dt = PART_TIERS.dirt.tiers[tierOf(m.dirt)];
   // A machine built for the dirt (the ATC's balloon tires) starts from its own off-road figures
   CFG.dirtGrip = Math.max(dt.offGrip || 0.62, CFG.offGrip || 0); CFG.dirtDrag = Math.min(dt.offDrag ?? 1.2, CFG.offDrag ?? 9);
-  if (dt.road) { CFG.muF *= dt.road; CFG.muR *= dt.road; }
+  if (dt.road) { CFG.muF *= dt.road; CFG.muR *= dt.road; CFG.looseMul = 1 / dt.road; }
   // Winter tires: a fast car gives up more, since its own sticky rubber comes off for them
   const wnt = isAtc(id) || CARS[id].horse ? 0 : tierOf(m.winter), wn = PART_TIERS.winter.tiers[wnt], muOwn = CFG.muR;
   if (wnt) {

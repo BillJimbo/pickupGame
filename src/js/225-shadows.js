@@ -54,10 +54,11 @@ const shadowQ = () => SETTINGS.renderer === 'classic' ? 'off' : (SETTINGS.shadow
 const SH_TOD = {day: 1, morning: 0.7, evening: 0.5, night: 0};
 function shadowStrength() {
   if (SHOWCASE) return SHOW.sky === 'sunset' ? 0.55 : 1;
-  if (S.rain || isNightMap() || isFreewayMap()) return 0;
+  const sunny = wxSun();   // (none under rain clouds)
+  if (!sunny || isNightMap() || isFreewayMap()) return 0;
   const M = todMixNow();
   const k = M ? SH_TOD[M.k1] + (SH_TOD[M.k2] - SH_TOD[M.k1]) * M.w : SH_TOD[todNow()];
-  return (k || 0) * (snowing() ? 0.85 : 1) * (SUN.live ? smooth01(0.03, 0.14, SUN.dir[2]) : 1);   // (fading out as the sun nears the horizon)
+  return (k || 0) * sunny * (snowing() ? 0.85 : 1) * (SUN.live ? smooth01(0.03, 0.14, SUN.dir[2]) : 1);   // (fading out as the sun nears the horizon)
 }
 // The functions every receiving shader includes (fragment side). ls: the point in the sun's box, [-1, 1] each way;
 // n: the surface's normal (world), ndl: how squarely it faces the sun

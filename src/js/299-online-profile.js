@@ -19,7 +19,8 @@ const ONLINE_CFG = {key: 'AIzaSyD6-TbHlNcB_4GvQrjl-U9j14ji7eLvcF4', project: 'mo
 const ONLINE_V = 1;        // raise this when a save changes so that an older game could not read it: older games then leave the profile alone
 const ON_KEY = 'pt-online', ON_TIMES = 'pt-online-t';   // kept on this device only: not in SAVE_KEYS, so never in an exported save
 const ON_PIECE = 300000, ON_PIECES = 8, ON_EVERY = 180e3;   // (a piece is at most 900 KB as bytes; Firestore's limit is 1 MiB)
-const ON_PARTS = {story: 'pt-story3d', career: 'pt-career', lessons: 'pt-lessons', mods: 'pt-mods', favs: 'pt-ttfav', drift: 'pt-drift', world: 'pt-world', settings: 'pt-settings'};
+const ON_PARTS = {story: 'pt-story3d', career: 'pt-career', lessons: 'pt-lessons', mods: 'pt-mods', favs: 'pt-ttfav', drift: 'pt-drift', world: 'pt-world', settings: 'pt-settings', book: 'pt-book'};
+const ON_BOOK_WAIT = 3600e3;   // the online rules refused the Collection Book (not published yet): leave it on the device this long
 const ON_ASK = ['story', 'career'];   // when both sides changed one of these, the player chooses; the small ones are joined (onMerge)
 // The settings that follow the player. The rest suit the device: graphics, sound volumes, touch, the camera, pedals, gears
 const ON_SETTINGS = ['units', 'line', 'police', 'wayLine', 'tips', 'onlineSig', 'radioDj', 'engineSound', 'binds'];
@@ -63,6 +64,7 @@ function onPart(p) {
   const t = saveRead(ON_PARTS[p]);
   if (t === null) return '';
   if (p === 'settings') return JSON.stringify(onPickSettings(onJson(t)));
+  if (p === 'book' && !bookAny(t)) return '';   // (an empty book is no book)
   if (p === 'story' && !ON.me.base?.story) { const D = onJson(t); if (!D || !D.introSeen) return ''; }   // (a story nobody has begun is no story)
   return t;
 }
@@ -79,6 +81,7 @@ async function onSnap() {
 // Small things changed on both sides are joined: nothing passed, starred, visited or set up is lost, and this device has the last word
 function onMerge(p, here, there) {
   const a = onJson(here), b = onJson(there);
+  if (p === 'book') return bookJoin(here, there);
   if (p === 'lessons') return String(Math.max(+a || 0, +b || 0));
   if (p === 'favs') return Array.isArray(a) && Array.isArray(b) ? JSON.stringify([...new Set([...b, ...a])]) : here;
   if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return here;
@@ -194,8 +197,20 @@ function onCut(t) {
   }
   return L;
 }
-// Send parts up (text '' takes the part away), if the head is still H
+// Send parts up (text '' takes the part away), if the head is still H. Rules published before the Collection Book (in
+// tools/firestore.rules) refuse the whole commit for it, so the rest is then sent without it
 async function onUp(H, send, hash) {
+  try { return await onCommit(H, send, hash); }
+  catch (e) {
+    if (e.code !== 'PERMISSION_DENIED' || !('book' in send)) throw e;
+    const rest = {...send}; delete rest.book;
+    if (Object.keys(rest).length || !H) await onCommit(H, rest, hash);
+    else { ON.me.upd = H.upd; delete ON.me.pend; }
+    ON.me.noBook = Date.now(); onKeepMe();
+  }
+}
+const onBookHeld = () => Date.now() - (ON.me.noBook || 0) < ON_BOOK_WAIT;
+async function onCommit(H, send, hash) {
   const F = {name: {stringValue: ON.me.name || 'Driver'}, v: {integerValue: String(ONLINE_V)}}, writes = [], times = onTimes();
   for (const p in H ? H.parts : {}) if (!(p in send)) F[p] = {stringValue: `${H.parts[p].h}.${H.parts[p].n}.${H.parts[p].t}`};
   for (const p in send) {
@@ -236,7 +251,7 @@ async function onSyncDo({pick, look, again} = {}) {
   const S1 = await onSnap(), L = S1.hash, other = M.was && M.was !== M.uid;
   // The usual case: this page has the head as it was left, so just send what changed
   if (!look && !pick && !other && M.upd && ON.head && ON.head.upd === M.upd && M.name) {
-    const send = {}; for (const p in L) if (L[p] !== (M.base[p] || '')) send[p] = S1.text[p];
+    const send = {}; for (const p in L) if (L[p] !== (M.base[p] || '') && !(p === 'book' && onBookHeld())) send[p] = S1.text[p];
     if (!Object.keys(send).length) return onDone();
     try { await onUp(ON.head, send, L); return onDone(); }
     catch (e) { if (!/^(FAILED_PRECONDITION|ALREADY_EXISTS|NOT_FOUND|ABORTED)$/.test(e.code)) throw e; }   // (another device was here: look)
@@ -250,9 +265,12 @@ async function onSyncDo({pick, look, again} = {}) {
   const C = {}; for (const p in ON_PARTS) C[p] = H && H.parts[p] ? H.parts[p].h : '';
   const up = [], down = [], both = [];
   for (const p in ON_PARTS) {
+    if (p === 'book' && !C[p] && onBookHeld()) continue;
     let B = M.base[p]; if (M.pend && M.pend[p] !== undefined && M.pend[p] === C[p]) B = M.base[p] = C[p];
     if (L[p] === C[p]) M.base[p] = C[p];
     else if (other) both.push(p);
+    // The Collection Book only grows: it is never taken away, and two different copies are always joined
+    else if (p === 'book') (!C[p] || B !== undefined && C[p] === B ? up : !L[p] ? down : both).push(p);
     else if (B !== undefined && L[p] === B) down.push(p);
     else if (B !== undefined && C[p] === B) up.push(p);
     else if (B === undefined && !L[p]) down.push(p);

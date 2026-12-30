@@ -206,7 +206,7 @@ function scLight() {
   for (let i = 0; i < 3; i++) o[i] = mul ? Math.min(1, mul[i] / 255 + 0.07) : 1;
   const k = isNightMap() ? (nightCover(S.x, S.y) === 2 ? 0.2 : 0.35) : NIGHT_WORLD && NIGHT_TUNNEL ? 0.45 : 1;
   if (isNightMap()) { o[0] = k; o[1] = k * 0.95; o[2] = k * 1.1; } else if (k < 1) for (let i = 0; i < 3; i++) o[i] *= k;
-  if (S.rain) for (let i = 0; i < 3; i++) o[i] *= 0.88;
+  const cl = wxCloud(); if (cl) for (let i = 0; i < 3; i++) o[i] *= 1 - 0.12 * cl;
   return o;
 }
 const SC_ID = [1, 0, 0, 0, 1, 0, 0, 0, 1];
@@ -249,7 +249,7 @@ function drawSmoothCab() {
     gl.uniform3fv(L.uFC, loc([GSH.sc[0] - P.ox - GOX, GSH.sc[1] - P.oy - GOY, GSH.sc[2] - P.oz]));
   }
   gl.uniform3fv(L.uTod, tod); gl.uniform1f(L.uFine, full && !LOWG() ? 1 : 0);
-  const overcast = S.rain || shadowStrength() < 0.05 ? 1.12 : 1; gl.uniform3f(L.uSky, 0.97 * overcast, overcast, 1.05 * overcast);
+  const overcast = (S.wx ? wxCloud() > 0.99 : S.rain) || shadowStrength() < 0.05 ? 1.12 : S.wx ? 1 + 0.12 * (1 - wxSun()) : 1; gl.uniform3f(L.uSky, 0.97 * overcast, overcast, 1.05 * overcast);
   const dark = tod[1] < 0.62 && !CFG.horse ? clamp((0.62 - tod[1]) / 0.35, 0, 1) : 0; gl.uniform4f(L.uGlow, G.ws - 0.56, E.v, G.D + 0.05, S.engineOn || S.lightsOn ? dark : 0);
   gl.uniform4f(L.uA, G.ws, G.belt, G.rf, G.top); gl.uniform4f(L.uB, G.hw, G.lean, K.ub, K.truck ? G.rt : G.rb); gl.uniform4f(L.uD, G.rt, K.truck ? G.hw - 0.27 : G.hw - 0.14, G.belt + (K.truck ? 0.05 : 0.01), G.open ? 1 : 0);
   gl.uniform4f(L.uE, K.face - 0.01, G.belt + 0.03, E.u - 0.22, G.sz + 0.58);

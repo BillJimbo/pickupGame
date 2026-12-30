@@ -63,6 +63,7 @@ function showLessons() {
     const open = i <= passed, done = i < passed;
     return `<button class="mode" data-les="${i}" type="button"${open ? '' : ' disabled'}><b>${i + 1}. ${les.name}${done ? ' ✓' : ''}</b><span>${open ? les.goal : 'Pass the earlier lessons to unlock.'}</span></button>`;
   }).join('');
+  $('dailyCard').hidden = true; $('schoolCard').hidden = false;   // (the daily challenge's card shares this screen: 372-daily.js)
   $('lessons').hidden = false;
 }
 $('lessonList').addEventListener('click', e => {
@@ -210,6 +211,7 @@ function reset() {
     for (const q of willowData().mail) { if (q.x0 === undefined) { q.x0 = q.x; q.y0 = q.y; } q.x = q.x0; q.y = q.y0; q.down = false; }
   }
   if (TT_MAP === 'world') worldSpawn();   // the open world: at Willow Bend
+  wxBegin();   // changing weather, if it was picked, and the story's (091)
   if (TT_MAP === 'city') { S.x = 312; S.y = 2 * CITY_GAP + 2; S.h = 0; }   // downtown: outside Gino's on Main St
   if (netOn() && NET.me && (ogOn() || NET.me !== 'h')) {   // online: each joiner starts a few car lengths behind the host, staggered
     const k = ogOn() ? OGME.slot : Number(NET.me.slice(1)) || 1, back = 8 * k, side = k % 2 ? -2 : k ? 2 : 0;   // (in a game, by your place in it: 381)

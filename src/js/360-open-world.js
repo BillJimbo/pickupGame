@@ -344,7 +344,7 @@ function worldCountryRgb(x, y) {
 function worldGroundRgb(x, y, sf) {
   if (WS.x !== x || WS.y !== y) sf = worldSurface(x, y);
   const R = WS.R;
-  if (snowing()) {   // snow: white ground, the roads plowed (dark asphalt, white and yellow lines, snowy shoulders), the river open
+  if (snowGround()) {   // snow: white ground, the roads plowed (dark asphalt, white and yellow lines, snowy shoulders), the river open
     const s0 = R && !WS.conn ? WS.sf : sf;   // (a county road's paint, or the region's own surface)
     if (s0 === 1 || s0 === 3 || s0 === 4) return SNOW_PAL[s0];
     if (s0 === 18) return SNOW_PAL[4];
@@ -943,6 +943,7 @@ function drawWorldHud(dt) {
   wayMini(x0, y0, size, k);   // the way to the waypoint (361)
   s3MiniMarks(x0, y0, size, k);   // the story's places
   policeMini(x0, y0, size, k);   // patrol cars (367)
+  streetMini(x0, y0, size, k);   // street racers (409-street)
   // you: an arrow, pointing your way
   ctx.translate(x0 + size / 2, y0 + size / 2); ctx.rotate(S.h);
   ctx.fillStyle = '#ff9a2e'; ctx.beginPath(); ctx.moveTo(7, 0); ctx.lineTo(-5, -4.5); ctx.lineTo(-3, 0); ctx.lineTo(-5, 4.5); ctx.closePath(); ctx.fill();
@@ -950,6 +951,7 @@ function drawWorldHud(dt) {
   ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 1; ctx.strokeRect(x0 + 0.5, y0 + 0.5, size - 1, size - 1);
   s3Hud();   // the story's prompt and money
   policeHud(dt);   // a chase's panel (367)
+  streetHud(dt);   // a street race's (409-street)
   wmGuide(dt);   // the next turn (361)
   if (W.banner) {   // the region's name as you arrive
     const b = W.banner; b.t += dt;

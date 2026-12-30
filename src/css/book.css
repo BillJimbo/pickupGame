@@ -1,0 +1,85 @@
+/* The Collection Book (409-collection-book.js): a full page over the home menu or the story's computer */
+#book{position:fixed;inset:0;z-index:28;box-sizing:border-box;overflow:hidden auto;background:#0f0d0a;overscroll-behavior:contain;
+  padding:0 max(clamp(14px,3vw,44px),env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(clamp(14px,3vw,44px),env(safe-area-inset-left))}
+#book[hidden]{display:none}
+body.pad #book{padding-bottom:70px}
+#book button{margin:0;font:inherit;font-size:13px;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:4px;padding:7px 12px;min-height:34px;cursor:pointer}
+#book button:hover{border-color:var(--accent)}
+#book button.on{background:var(--accent);border-color:var(--accent);color:#1a1200}
+#book button:focus-visible,#book .bk-card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.bk-head{position:sticky;top:0;z-index:2;background:#0f0d0a;padding:max(14px,env(safe-area-inset-top)) 0 10px;border-bottom:1px solid var(--line)}
+.bk-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#book h1{margin:0;font:700 30px/1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.03em}
+.bk-total{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap;margin-top:8px}
+.bk-total b{font:700 34px/1 "Barlow Condensed",Impact,sans-serif;color:var(--accent);font-variant-numeric:tabular-nums}
+.bk-total span{font-size:13px}
+.bk-total .bk-bar{flex:1 1 160px;align-self:center;height:8px}
+.bk-total small{font-size:12px;color:var(--dim)}
+.bk-bar{display:block;height:4px;border-radius:4px;background:#2a2419;overflow:hidden;font-style:normal}
+.bk-bar s{display:block;height:100%;background:var(--accent)}
+.bk-tip{margin:12px 0;font-size:12.5px;color:var(--dim)}
+.bk-nations{display:flex;flex-wrap:wrap;gap:6px}
+#book .bk-nations button{display:flex;align-items:center;gap:7px}
+.bk-nations small{opacity:.75;font-variant-numeric:tabular-nums}
+.bk-show{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+#book .bk-show button{font-size:12px;min-height:30px;padding:5px 10px}
+#book .cm-flag{width:21px;height:14px;flex:none;border-radius:2px}
+#book h2{display:flex;align-items:center;gap:10px;margin:28px 0 0;font:700 26px/1.1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.03em}
+#book h2 small{font:400 12px "IBM Plex Mono",monospace;color:var(--dim)}
+#book h3{display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:6px 10px;margin:18px 0 0;font:700 21px/1.1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.03em}
+#book h3 small{font:400 12px "IBM Plex Mono",monospace;color:var(--dim)}
+#book h3 .bk-bar{grid-column:1/-1}
+#book h4{margin:14px 0 0;font:600 12px "IBM Plex Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:#b9ae99}
+#book h4 small{color:var(--dim);letter-spacing:0}
+.bk-grid{display:grid;gap:8px;margin-top:8px;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.bk-card{position:relative;display:flex;flex-direction:column;gap:3px;min-width:0;padding:10px 11px 11px;background:#191510;border:1px solid #2d261b;border-radius:4px}
+.bk-card.have{background:#1d1812;border-color:var(--line);cursor:pointer}
+.bk-card.own{border-color:#8a6a2a}
+.bk-art{aspect-ratio:240/110;display:flex;align-items:center;justify-content:center;margin-bottom:4px}
+.bk-art svg,.bk-art img{display:block;width:100%;height:100%;object-fit:contain}
+.bk-tags{position:absolute;top:8px;right:8px;display:flex;gap:4px}
+.bk-tags em{padding:2px 6px;border-radius:3px;font:600 10px "IBM Plex Mono",monospace;font-style:normal;letter-spacing:.06em;text-transform:uppercase}
+.bk-own{background:var(--accent);color:#1a1200}
+.bk-drv{background:#24301c;color:var(--ok);border:1px solid #3d5230}
+.bk-name{font:700 19px/1.1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.02em}
+.bk-card.miss .bk-name{color:#8c8170}
+.bk-figs{font-size:12px;color:#cfc5b0}
+.bk-eng{font-size:11.5px;color:#b9ae99}
+.bk-blurb{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font-size:11.5px;line-height:1.45;color:var(--dim)}
+.bk-card.open .bk-blurb{display:block;color:#b9ae99}
+.bk-log{margin-top:3px;font-size:11px;color:var(--dim)}
+.bk-card.have .bk-log{color:#a99d86}
+.bk-none{margin:30px 0;color:var(--dim);font-size:13px}
+/* The first time a car goes in, over a menu or a room */
+#bookMsg{position:fixed;left:50%;top:max(58px,env(safe-area-inset-top));z-index:90;transform:translate(-50%,-8px);max-width:min(560px,92vw);box-sizing:border-box;padding:9px 16px;
+  background:rgba(12,14,16,.92);border-left:3px solid var(--ok);border-radius:4px;font-size:13px;color:var(--ink);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,transform .25s,visibility .25s}
+#bookMsg.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
+#title .hm-sys #bookBtn{color:var(--ink)}
+#bookBtn b{color:var(--accent);font-variant-numeric:tabular-nums}
+#title .hm-sys #bookBtn:hover{color:var(--accent)}
+/* Small screens: the nations in one line to swipe along */
+@media (max-width:640px),(max-height:520px){
+  .bk-nations{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:3px;margin:0 -3px}
+  #book .bk-nations button{flex:none}
+}
+/* Phones: two cards a row when there is room for them, one below that */
+@media (max-width:640px){
+  #book h1{font-size:25px}
+  .bk-total b{font-size:28px}
+  .bk-total small{flex-basis:100%}
+  .bk-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+  .bk-card{padding:8px}
+  .bk-name{font-size:16.5px}
+  .bk-figs{font-size:11px}
+  .bk-tags{top:5px;right:5px}
+}
+@media (max-height:520px){
+  .bk-head{padding-top:max(8px,env(safe-area-inset-top));padding-bottom:6px}
+  .bk-total{margin-top:3px}
+  .bk-total b{font-size:24px}
+  #book h1{font-size:22px}
+}
+@media (prefers-reduced-motion:reduce){#bookMsg{transition:none}}
+/* In the story's rooms every panel is hidden but the computer (main.css): the book and its note show through */
+html body.gw>#book:not(#cv):not(#gwHelp):not(#s3pc):not(#touch):not([hidden]){display:block!important}
+html body.gw>#bookMsg:not(#cv):not(#gwHelp):not(#s3pc):not(#touch):not(#book){display:block!important}
