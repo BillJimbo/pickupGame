@@ -61810,7 +61810,7 @@ function s3TryRace() {
   const list = S3_RACES.filter(e => e.venue === F.k && !(e.ch > s3ChapterNow()) && !(e.duel && !s3RaceOpen(e)) && !(e.cup && !s3RaceOpen(e)));
   const cards = list.sort((a, b) => s3RaceOpen(b) - s3RaceOpen(a)).map(e => {
     const open = s3RaceOpen(e), C = S3_CLASS[e.cls], ok = open && C.ok(CAREER_CAR) && CAREER.money >= e.fee;
-    const why = !open ? s3RaceLock(e) : !C.ok(CAREER_CAR) ? C.why(CAREER_CAR) : CAREER.money < e.fee ? 'Not enough money' : '';
+    const why = !open ? s3RaceLock(e) : !C.ok(CAREER_CAR) ? C.why(CAREER_CAR) : CAREER.money < e.fee ? `You have ${fmt$(CAREER.money)}` : '';
     return s3RaceCard(e, `<div class="cr-row"><span class="cr-price">${e.fee ? (e.duel ? 'Stake ' : 'Entry ') + fmt$(e.fee) : 'Free entry'}</span><button class="cr-btn" data-s3race="${e.id}"${ok ? '' : ' disabled'}>${why || 'Line up'}</button></div>`);
   }).join('');
   $('overlay').querySelector('.lbl').textContent = s3VenueName(F.k);
@@ -61947,8 +61947,10 @@ function s3RacesPage() {
   const card = e => {
     const open = s3RaceOpen(e), car = open && s3TowCar(e), can = car && !shut && CAREER.money >= S3_TOW + e.fee;
     const act = !open ? `<span class="sub">${s3RaceLock(e)}</span>` : !car ? `<span class="sub" style="color:#e2774f">Nothing in your unit fits: ${e.series.rule.toLowerCase()}</span>`
-      : `<button class="cr-btn" data-pc="rd-tow" data-id="${e.id}"${can ? '' : ' disabled'}>${shut ? 'Opens at ' + s3HourText(S3_HOURS.fair[0]) : can ? `Tow the ${rosterOf(car).name} there · ${fmt$(S3_TOW)}` : 'Not enough cash'}</button>`;
-    return s3RaceCard(e, `<div class="cr-row"><span class="cr-price">${e.fee ? (e.duel ? 'Stake ' : 'Entry ') + fmt$(e.fee) : 'Free entry'}</span>${act}</div>`);
+      : `<button class="cr-btn" data-pc="rd-tow" data-id="${e.id}"${can ? '' : ' disabled'}>${shut ? 'Opens at ' + s3HourText(S3_HOURS.fair[0]) : can || CAREER.money >= e.fee ? `Tow the ${rosterOf(car).name} there · ${fmt$(S3_TOW)}` : `You have ${fmt$(CAREER.money)}`}</button>`;
+    // Enough to enter but not for the tow as well: say so (it read "Not enough cash" beside a fee you could pay)
+    const drive = car && !shut && !can && CAREER.money >= e.fee ? `<div class="sub" style="color:#e2774f">${e.fee ? `You can pay the ${e.duel ? 'stake' : 'entry'}, but not the ${fmt$(S3_TOW)} tow as well.` : `The tow is ${fmt$(S3_TOW)}, and you have ${fmt$(CAREER.money)}.`} Drive there instead: that's free.</div>` : '';
+    return s3RaceCard(e, `<div class="cr-row"><span class="cr-price">${e.fee ? (e.duel ? 'Stake ' : 'Entry ') + fmt$(e.fee) : 'Free entry'}</span>${act}</div>${drive}`);
   };
   const G = s3Goal(), shown = S3_CHAPTERS.map((c, i) => i > now ? '' : `<details${i === now ? ' open' : ''} style="margin-bottom:12px"><summary style="cursor:pointer;color:#ffe48a;font:700 20px 'Barlow Condensed',sans-serif">${i + 1}. ${c.title}${s3Won(c.trophy) && i < 4 || (i === 4 && CAREER.cupWon) ? ' · trophy won' : ''}</summary>
     <p class="pc-tip">${c.text}${i === 4 ? ' ' + s3CupTable() : ''}</p><div class="cr-list">${S3_RACES.filter(e => e.ch === i).map(card).join('')}</div></details>`).reverse().join('');
