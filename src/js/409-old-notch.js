@@ -13,7 +13,7 @@ function s3StageField(ev) {
     for (let i = n; i >= 0; i--) { const k = K[Math.floor((u0 + i * du) / 2)] || 0, vc = Math.min(ai.vTop || 99, k > 1e-4 ? Math.sqrt(ai.latG / k) : 99); lim[i] = i === n ? vc : Math.min(vc, Math.sqrt(lim[i + 1] ** 2 + 2 * ai.brk * du)); }
     let v = 0, t = ai.react; const cps = [];
     for (let i = 0; i < n; i++) {
-      const a = Math.min(ai.P / (ai.kg * Math.max(v, 3)), ai.trac) - (0.15 + 0.00035 * ai.drag * v * v) - 9.81 * grade[i + 1];
+      const a = rivalPullNow(ai, v, du / Math.max(v, 2)) - (0.15 + 0.00035 * ai.drag * v * v) - 9.81 * grade[i + 1];
       const next = Math.min(lim[i + 1], Math.sqrt(Math.max(4, v * v + 2 * a * du)));
       t += du / Math.max(1, (v + next) / 2); v = next;
       if (cps.length < 3 && u0 + (i + 1) * du >= RX.cps[cps.length]) cps.push(t);

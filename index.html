@@ -51925,11 +51925,10 @@ function makeField(ev, me) {
     // On the dirt course they keep only their dirt share of grip (an ATC's balloon tires keep nearly all of it)
     const mu = (C.grip ? C.grip[0] : 0.95) * (isDirtMap(ev.map) ? C.offGrip || 0.62 : 1) * (ev.rain ? (isSnowEv(ev) ? 0.42 : 0.74) : 1);   // wet roads (snow: about 42%): their road tires keep about 74%
     return {name: who ? who.name : names[i], cast: who ? who.key : null, r, skill, glow: NEON[i % NEON.length], body: r.body, paint: who ? who.paint || r.paint : Math.random() < 0.5 ? r.paint : paints[Math.floor(Math.random() * paints.length)][1],
-      // Average power through the gears is about two thirds of peak; a quicker driver uses more of it
-      // (aiPower: a series whose field runs built machines, like the Diesel Drag's tuned Cummins)
-      P: r.hp * 745.7 * 0.64 * (0.9 + 0.1 * skill) * (se.aiPower || 1), kg: C.mass, latG: aiLatG(C, mu, skill) * (ev.map === 'oval' || ev.map === 'ovalR' ? 1.6 : 1), brk: 7 * mu * skill,   // (braking follows the tires' grip, already cut for rain or dirt in mu)
+      // It pulls as the car itself does (rivalPull, 401); aiPower: a series whose field runs built machines, like the
+      // Diesel Drag's tuned Cummins. road: the share of its dry-road grip there is to launch on
+      q: rivalPull(r.body), power: se.aiPower || 1, kg: C.mass, road: mu / (C.grip ? C.grip[0] : 0.95), latG: aiLatG(C, mu, skill) * (ev.map === 'oval' || ev.map === 'ovalR' ? 1.6 : 1), brk: 7 * mu * skill,   // (braking follows the tires' grip, already cut for rain or dirt in mu)
         // (the speedway's banking: much faster through the turns)
-      trac: isBike(r.body) ? Math.min(9.81 * mu * 0.85, (C.wheelieA || 9) * 0.95) : 9.81 * mu * (C.drive === 'awd' ? 0.9 : C.drive === 'front' ? 0.55 : 0.6),
       react: 0.25 + Math.random() * 0.45 * (1.1 - skill), u: 0, v: 0, lat: 0, lane: 0, latT: 0, fin: null, hit: 0,
       // Air drag as the car's own (a brick or a rider in the wind slows sooner), and its top speed in top gear at redline
       drag: C.dragMul || 1, soft: isDirtMap(ev.map) ? (C.offDrag ?? 1.2) : 0, vTop: C.redline * Math.PI / 30 * C.r / (C.ratios[Object.keys(C.ratios).length - 1] * C.fd)};
@@ -52131,7 +52130,7 @@ function aiStep(ai, dt) {
   }
   const nightMap = isNightMap();
   if (hasBlocks()) vAllow = Math.min(vAllow, aiTrail(ai)) * (RX.ev.pace || 1);   // (the off-road trails: what stands in the road, bogs, ice; pace: how hard this race's field pushes there)
-  let a = Math.min(ai.P * (nightMap ? nightBand(ai) : 1) / (ai.kg * Math.max(v, 3)), ai.trac) - (0.15 + (ai.soft || 0) + 0.00035 * (ai.drag || 1) * v * v) - 9.81 * gradeAhead(pose.x, pose.y, pose.h);
+  let a = rivalPullNow(ai, v, dt) * (nightMap ? nightBand(ai) : 1) - (0.15 + (ai.soft || 0) + 0.00035 * (ai.drag || 1) * v * v) - 9.81 * gradeAhead(pose.x, pose.y, pose.h);
   if (hasBlocks() && v < 3) a = Math.max(a, 0.6);   // (stopped on a dune's face or a ledge too steep to pull away on: it still crawls over, never sits there for good)
   if (ai.vTop && v > ai.vTop) a = Math.min(a, 0);
   if (v > vAllow) a = -Math.min(ai.brk, (v - vAllow) * 3 + 1); else if (v > vAllow - 0.5) a = Math.min(a, 0);
@@ -52407,6 +52406,44 @@ function giveCelica() {
   const c = {uid: CAREER.nextUid++, id: 'celica91', year: 1991, engine: 84, body: 80, rust: 6, oil: 80, miles: 112000, paint: null,
     parts: {fi: 'none', exhaust: 1, tyres: 1}, owned: {exhaust: [1], tyres: [1]}, partsSpent: 0};
   CAREER.cars.push(c); CAREER.current = c.uid; careerSave();
+}
+/* ---------- how the rivals put their power down ---------- */
+// A rival pulls as hard as the same car does for you: its own torque curve through its own gears, converter and tires, read
+// off the dyno's model of the driveline (406, which physics() agrees with). It loses time to gear changes and waits for
+// its turbo too. (Rivals used to make 64% of peak power at every speed: too slow in anything quick, seconds too fast on
+// small bikes, and blind to any change in the driveline.)
+const RIVAL_DV = 0.25, RIVAL_PULL = new Map();
+// Per car, worked out once: the hardest pull at each speed (N, with its gear and revs), and the launch the tires allow
+function rivalPull(body) {
+  let q = RIVAL_PULL.get(body);
+  if (q) return q;
+  const D = dynoData(body, {}, null).s, A = D.aero, C = CARS[body], K = A.gripK, h = (C.cgH ?? 0.8) / A.wb, g = 9.81;
+  // (weight moves back as it pulls away: more grip for driven rear wheels, less for front ones)
+  const grip = A.drv === 'awd' ? K * g : A.drv === 'front' ? K * g * A.b / A.wb / (1 + K * h) : K * g * A.a / A.wb / Math.max(0.3, 1 - K * h);
+  // (a small Honda's centrifugal clutch slips until about 3,600 rpm, passing half as much at 3,000)
+  const pull = C.autoClutch ? D.pull.map(e => Object.assign({}, e, {F: e.F * clamp((e.rpm - 2400) / 1200, 0.5, 1)})) : D.pull;
+  q = {pull, kg: A.mT, grip: C.wheelieA ? Math.min(grip, C.wheelieA * 0.95) : grip,
+    auto: D.kind !== 'manual', shift: D.kind === 'manual' ? (isBike(body) ? 0.12 : 0.3) : D.kind === 'auto' ? D.shiftT : D.kind === 'dct' ? 0.1 : 0, dip: D.kind === 'auto' ? AUTO_DIP : 0.85,
+    turbo: C.stockTurbo ? {lo: C.spoolLo, hi: C.spoolHi, rate: C.spoolRate || 1.3, off: C.offBoost || 0.5} : null};
+  RIVAL_PULL.set(body, q);
+  return q;
+}
+// The most it can speed up at v (m/s/s, before drag and hills), over a step of dt. Skill (0 to 1) is in how close it gets to
+// the car's best: the launch, the gear changes and the last of the power. grip: the road's share of dry grip.
+function rivalPullNow(ai, v, dt) {
+  const q = ai.q, e = q.pull[Math.min(q.pull.length - 1, Math.round(v / RIVAL_DV))], sk = ai.skill;
+  let F = Math.max(0, e.F) * ai.power * (0.8 + 0.17 * sk) * (q.auto ? 0.96 : 1);   // (an automatic's cars lose a little more on the road than on the dyno)
+  if (e.g > (ai.gear || 1)) { ai.shT = q.shift * (q.auto ? 1 : 1 + 2.5 * (1 - sk)); ai.gear = e.g; ai.vG = v; }   // (a slower hand on the lever)
+  else if (v < (ai.vG || 0) * 0.9) { ai.gear = Math.max(1, e.g); ai.vG = v; }   // (down again only once it has really slowed, not for the speed lost in the change)
+  if (ai.shT > 0) { ai.shT -= dt; F *= q.auto ? q.dip : 0; }
+  if (q.turbo) {   // (the turbo's speed follows the revs, as turboStep; spinning up once it is off the line)
+    const T = q.turbo, want = spoolAt(e.rpm, T.lo, T.hi); ai.spool = ai.spool || 0;
+    ai.spool += (want - ai.spool) * Math.min(1, dt * (want > ai.spool ? T.rate : 0.7));
+    F *= 1 - (1 - T.off) * clamp(want - ai.spool, 0, 1);
+  }
+  // Off the line the clutch (or converter) takes the load up over most of a second, a little longer in slower hands
+  ai.go = (ai.go || 0) + dt;
+  return Math.min(F / q.kg, q.grip * ai.road * (0.8 + 0.2 * sk)) * Math.min(1, 0.1 + ai.go / (0.9 + 1.2 * (1 - sk)));
 }
 /* ---------- Drift battles at the drift park ---------- */
 // Two cars, two runs. In the first you lead and they chase, in the second you swap. Judges score every painted zone:
@@ -53731,7 +53768,7 @@ function dynoSetup(id, m, car) {
   const kpm = ratio => ratio / r * 30 / Math.PI;                  // engine rpm per m/s of road speed through it
   const eff = kind === 'ev' ? 0.95 : DRIVE_EFF[kind];
   const up = kind === 'auto' ? autoUpAt() : kind === 'dct' ? red - 250 : red;   // where it changes up flat out (autoShift); a manual at the redline
-  const launch = Math.min(CFG.tqPeak || 3500, red * 0.6), cvtPeak = C ? Math.min(CFG.hpRpm || red * 0.85, red - 450) : 0;
+  const launch = CFG.autoClutch ? Math.min(3000, red * 0.6) : Math.min(CFG.tqPeak || 3500, red * 0.6), cvtPeak = C ? Math.min(CFG.hpRpm || red * 0.85, red - 450) : 0;
   const limK = rpm => EV ? 1 : 1 - clamp((rpm - (red - 150)) / 200, 0, 1);   // the soft limiter (engTorque)
   const hy = CFG.hybrid, assist = rpm => hy && (kind === 'manual' || kind === 'cvt') && rpm > 1000 && rpm < red - 300 ? Math.min(hy.motorNm, hy.kW * 1000 / (Math.max(rpm, 800) * Math.PI / 30)) : 0;
   // The force at the driven wheels flat out in gear g at v m/s, and the revs. slip: a manual's clutch slipping at its
@@ -53788,7 +53825,8 @@ function dynoSetup(id, m, car) {
     engName: (ENGINES[CFG.engineKey] || {}).name || '', boxName: boxName(id, CFG.box), eff,
     n, ratios: Array.from({length: n}, (_, i) => R(i + 1)), fd, r, up, stall: CFG.stallRpm || 2300, cvt: C ? {lo: C.lo * fd, hi: C.hi * fd, launch: C.launch, peak: cvtPeak} : null,
     vGear: Array.from({length: n}, (_, i) => red / kpm(R(i + 1))), vTop, gTop, onLimit: rpmTop > red - (EV ? 260 : 160),
-    aero: {dfF, dfR, M, mT, dm, a: CFG.a, b: CFG.b, wb, lat, gripK, drv}, run, tract
+    aero: {dfF, dfR, M, mT, dm, a: CFG.a, b: CFG.b, wb, lat, gripK, drv}, run, tract,
+    pull: Array.from({length: 481}, (_, i) => best(i * 0.25, true)), shiftT   // (the hardest pull every 0.25 m/s, for the rivals: 401)
   };
 }
 // Both builds' figures (cached: the same build gives the same charts), with CFG, the speedometer text and the three
@@ -57528,7 +57566,7 @@ function s3StageField(ev) {
     for (let i = n; i >= 0; i--) { const k = K[Math.floor((u0 + i * du) / 2)] || 0, vc = Math.min(ai.vTop || 99, k > 1e-4 ? Math.sqrt(ai.latG / k) : 99); lim[i] = i === n ? vc : Math.min(vc, Math.sqrt(lim[i + 1] ** 2 + 2 * ai.brk * du)); }
     let v = 0, t = ai.react; const cps = [];
     for (let i = 0; i < n; i++) {
-      const a = Math.min(ai.P / (ai.kg * Math.max(v, 3)), ai.trac) - (0.15 + 0.00035 * ai.drag * v * v) - 9.81 * grade[i + 1];
+      const a = rivalPullNow(ai, v, du / Math.max(v, 2)) - (0.15 + 0.00035 * ai.drag * v * v) - 9.81 * grade[i + 1];
       const next = Math.min(lim[i + 1], Math.sqrt(Math.max(4, v * v + 2 * a * du)));
       t += du / Math.max(1, (v + next) / 2); v = next;
       if (cps.length < 3 && u0 + (i + 1) * du >= RX.cps[cps.length]) cps.push(t);
