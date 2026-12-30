@@ -669,6 +669,7 @@ function gwAim() {
   if (!best) {
     let bd = 9;
     for (const sp of GW.spots) {
+      if (sp.kind === 'tool' && best && best.spot.kind !== 'tool') continue;   // (your tools give way to what you can use)
       const dd = Math.hypot(sp.x - GW.x, sp.y - GW.y);
       if (dd > (sp.r || 2.2) || dd > bd) continue;
       const a = Math.atan2(sp.y - GW.y, sp.x - GW.x), d = Math.abs(((a - GW.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
