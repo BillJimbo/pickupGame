@@ -412,7 +412,7 @@ function bfItems(P, items, dist, glS) {
   const w = bfWho(id); if (w && d < 130) { const me = WK.on ? WK : S; if (Math.hypot(me.x - w.x, me.y - w.y) < 14) w.h += wrapA(Math.atan2(me.y - w.y, me.x - w.x) - w.h) * 0.08; w.lod = d > 45; glcItem(items, dist(w.x, w.y), w.x, w.y, () => drawPed(w)); }
 }
 // Is the camera under a barn's roof? (no rain in there: 220; and it drums on the roof: 070)
-function bfRoof() {
+function bfUnder() {
   if (!WK.on || MAP_KIND !== 'world' || !WORLD || !WORLD.pads) return false;
   const P = padAt(CAMX, CAMY); if (!P || !P.barn) return false;
   const [a, b] = bfLocal(P, CAMX, CAMY), L = bfFrame(P).L; return Math.abs(a) < L.w / 2 && b > 0 && b < L.d;

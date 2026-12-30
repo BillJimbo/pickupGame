@@ -25035,7 +25035,7 @@ function updateAudio() {
     AU.washG.gain.setTargetAtTime(0.3 * w * AU.washSurge, t, 0.05);
     AU.sprayG.gain.setTargetAtTime(0.045 * w * clamp(Math.abs(S.v) / 14, 0.2, 1.2), t, 0.08);
   }
-  AU.rainG.gain.setTargetAtTime(SHOWCASE || PAUSED ? 0 : GW.on || bfRoof() ? 0.035 * wxRoof() : S.finished ? 0 : (wxFlakes() ? 0.008 : 0.035) * wxFall(), t, 0.3);   // rain (snow: just a hush)
+  AU.rainG.gain.setTargetAtTime(SHOWCASE || PAUSED ? 0 : GW.on ? 0.035 * wxRoof() : bfUnder() ? 0.014 * wxFall() : S.finished ? 0 : (wxFlakes() ? 0.008 : 0.035) * wxFall(), t, 0.3);   // rain (snow: just a hush)
   ambStep(t);   // birdsong, crickets, the city's hum, the wind
   {
     // (a horse and a buggy have no tires to squeal, and no gravel crunch under them: their hooves make the sound)
@@ -36872,7 +36872,7 @@ function draw(dt) {
   // On WebGL the particles are recorded before the world goes in, so scenery and cars hide what is behind them
   if (glS) { GLC.rec = true; drawBooms(); drawTyreSmoke(); drawDust(); GLC.rec = false; if (isTrailMap()) trailRipples(); if (MAP_KIND === 'world') worldEach(300, R => { if (R.kind === 'trail') trailRipples(); }); }
   // Rain or snow falls over the finished picture; the autumn leaves, on a dry day, go in with the world (after the dust, so over it)
-  const wet = wxFall() && !SHOWCASE && !(isNightMap() && nightCover(CAMX, CAMY) === 2) && !bfRoof();   // (bfRoof: in a barn, 409-z-barn-finds)
+  const wet = wxFall() && !SHOWCASE && !(isNightMap() && nightCover(CAMX, CAMY) === 2) && !bfUnder();   // (bfUnder: in a barn, 409-z-barn-finds)
   if (!wet && isFallMap() && !SHOWCASE) addLeafItems(items, dt);
   items.sort((a, b) => b.d - a.d);
   if (glS) glsRender(items, dt); else for (const it of items) it.fn();
@@ -66968,7 +66968,7 @@ function bfItems(P, items, dist, glS) {
   const w = bfWho(id); if (w && d < 130) { const me = WK.on ? WK : S; if (Math.hypot(me.x - w.x, me.y - w.y) < 14) w.h += wrapA(Math.atan2(me.y - w.y, me.x - w.x) - w.h) * 0.08; w.lod = d > 45; glcItem(items, dist(w.x, w.y), w.x, w.y, () => drawPed(w)); }
 }
 // Is the camera under a barn's roof? (no rain in there: 220; and it drums on the roof: 070)
-function bfRoof() {
+function bfUnder() {
   if (!WK.on || MAP_KIND !== 'world' || !WORLD || !WORLD.pads) return false;
   const P = padAt(CAMX, CAMY); if (!P || !P.barn) return false;
   const [a, b] = bfLocal(P, CAMX, CAMY), L = bfFrame(P).L; return Math.abs(a) < L.w / 2 && b > 0 && b < L.d;

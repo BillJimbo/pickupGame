@@ -1249,7 +1249,7 @@ function updateAudio() {
     AU.washG.gain.setTargetAtTime(0.3 * w * AU.washSurge, t, 0.05);
     AU.sprayG.gain.setTargetAtTime(0.045 * w * clamp(Math.abs(S.v) / 14, 0.2, 1.2), t, 0.08);
   }
-  AU.rainG.gain.setTargetAtTime(SHOWCASE || PAUSED ? 0 : GW.on || bfRoof() ? 0.035 * wxRoof() : S.finished ? 0 : (wxFlakes() ? 0.008 : 0.035) * wxFall(), t, 0.3);   // rain (snow: just a hush)
+  AU.rainG.gain.setTargetAtTime(SHOWCASE || PAUSED ? 0 : GW.on ? 0.035 * wxRoof() : bfUnder() ? 0.014 * wxFall() : S.finished ? 0 : (wxFlakes() ? 0.008 : 0.035) * wxFall(), t, 0.3);   // rain (snow: just a hush)
   ambStep(t);   // birdsong, crickets, the city's hum, the wind
   {
     // (a horse and a buggy have no tires to squeal, and no gravel crunch under them: their hooves make the sound)
