@@ -114,6 +114,7 @@ function wkStop() {
 }
 // A frame on foot: look, walk, footsteps (the car's physics waits)
 function wkStep(dt) {
+  bfStep(); if (bfHold()) { S.t += dt; worldLifeStep(dt); return; }   // (watching the cover come off: 409-z-barn-finds)
   const K = WK.keys, k = c => !!K[c];
   WK.yaw += ((k('ArrowRight') ? 1 : 0) - (k('ArrowLeft') ? 1 : 0)) * 1.9 * dt;
   WK.pitch = clamp(WK.pitch + ((k('ArrowUp') ? 1 : 0) - (k('ArrowDown') ? 1 : 0)) * 1.2 * dt, -0.7, 0.7);
@@ -134,6 +135,7 @@ function wkStep(dt) {
 }
 // The camera while walking (from setCam): a person's eye, bobbing a little with each step
 function wkCam() {
+  if (bfCam()) return;
   F = VH * 0.85;
   CAMX = WK.x; CAMY = WK.y; CAMYAW = WK.yaw;
   CAMZ = elev(WK.x, WK.y) + WK_EYE + Math.abs(Math.sin(WK.bob)) * 0.035;
@@ -149,6 +151,7 @@ const wkRide = () => isBike(CFG.body) ? 'bike' : CFG.trikeTips ? 'trike' : 'car'
 // E (or T) on foot: get back in, or go inside a place
 function wkUse() {
   hlKeep();
+  if (bfUse()) return;   // (a barn: its doors, the cover, the owner: 409-z-barn-finds)
   if (s3MeetUse()) return;   // (looking a seller's car over, or talking to them: 409-meetups)
   if (hlUse()) return;   // (the car trailer: 409-trailer)
   if (wkNearCar()) { wkStop(); sfx('switch'); log(`Back ${CFG.trikeTips ? 'on' : 'in'} the ${wkRide()}. Press {k:crank} to start.`); return; }
@@ -189,6 +192,7 @@ function wkCarMark(x, y) {
 }
 // The prompt on foot (from s3Hud)
 function wkPrompt() {
+  if (BF.act || bfLook()) return bfPrompt();   // (409-z-barn-finds)
   const m = s3MeetPrompt(); if (m) return padRoom(m);
   const h = hlPrompt(); if (h) return h;
   if (wkNearCar()) return padRoom(CFG.trikeTips ? 'E: get on' : 'E: get in');

@@ -41,7 +41,7 @@ function showPause() {
   const run = pauseRun(), items = [['go', WK.on ? 'Keep walking' : run ? 'Keep going' : 'Keep driving'],
     ogLive() && ['ogre', OG.g === 'tag' ? OG.it === NET.me ? 'Back to the start' : 'Back to the start (+10 s as it)' : ogIsCop(ogMine()) ? 'Back to the start' : 'Give up and go to the start'],
     pauseAgain() && ['again', LESSON !== null ? 'Restart the lesson' : EVT !== null ? 'Restart the run' : 'Restart the drive'], ['settings', 'Settings'],
-    !WK.on && !ogOn() && ['photo', 'Photo mode'], MAP_KIND === 'world' && ['map', 'World map'], s3WaitOn() && ['wait', 'Wait'],
+    !WK.on && !ogOn() && ['photo', 'Photo mode'], MAP_KIND === 'world' && ['map', 'World map'], s3WaitOn() && ['wait', 'Wait'], bfMenuOn() && ['rumors', 'Rumors'],
     ['back', run ? EVT === -1 ? 'Quit the run' : RACE !== null ? 'Quit the delivery' : 'Quit the race' : SM3.on ? 'Back to your unit' : LESSON !== null ? 'Back to the lessons' : CAREER_CAR ? 'Back to the career' : 'Back to the garage'],
     ['title', 'Title screen']].filter(Boolean);
   const where = [WK.on ? 'On foot' : CFG.name, pausePlace(), S.rain ? snowing() ? 'Snow' : 'Rain' : ''].filter(Boolean).join(' · ');
@@ -80,6 +80,7 @@ function leaveDrive(dest) {
 function pausePick(k) {
   if (k === 'settings') { openSettings(); return; }
   if (k === 'wait') { s3WaitShow(); return; }   // (409-wait.js)
+  if (k === 'rumors') { bfShow(); return; }     // (409-z-barn-finds.js)
   if (k === 'back' && SM3.on && copsOn()) { resumeRace(); copsSayNo(); return; }   // (no way out of a chase: 367)
   if (k === 'back' || k === 'title') { const dest = k === 'title' ? 'title' : 'races'; if (pauseRun()) askQuitRace(dest); else leaveDrive(dest); return; }
   if (k === 'quit') { const dest = PAUSE.ask; $('pause').hidden = true; quitRace(dest); return; }

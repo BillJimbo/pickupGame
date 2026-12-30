@@ -59,6 +59,7 @@ function frameBody(now) {
     wheelStep(dt);
   }
   if (EVT !== null) rpTick();   // a race: recorded for a replay, and its button put on the results (409-replays.js)
+  if ((BF.act || BF.puffs.length) && !PAUSED) bfFrameStep(dt);   // (a barn's doors or a car's cover moving: 409-z-barn-finds)
   if (HL.win && !PAUSED) hlFrame(dt);   // the car trailer's winch (409-trailer.js)
   ogFrame();   // online games (381)
   netTick();   // online: send where you are

@@ -157,6 +157,7 @@ function s3MeetNight(old) {
 
 // ---- Out in the world: where the car and its seller stand (worked out once for each car and world)
 function s3MeetPlace(id, f) {
+  if (id.startsWith('bf:')) return bfPlace(id.slice(3), f);   // (a car in a barn: 409-z-barn-finds)
   const Q = S3_MEETS[id], half = (f.u1 - f.u0) / 2, off = (f.u1 + f.u0) / 2; let x, y, dx, dy;   // (dx, dy: the way it points, out toward the road)
   if (Q.yard) { const P = (s3PadsOf() || []).find(q => q.id === id); if (!P) return null; [x, y] = s3World(P, Q.yard[0], P.v0 + Q.yard[1]); dx = P.hy; dy = -P.hx; }
   else {

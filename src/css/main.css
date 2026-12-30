@@ -541,3 +541,6 @@ body.studio #cv{cursor:grab}
 .pz-keys dt{color:var(--accent);white-space:nowrap} .pz-keys dd{margin:0;color:var(--ink)}
 .pz-card .pz-foot{margin:16px 0 0;color:var(--dim);font-size:12px}
 @media (max-width:620px){.pz-cols{grid-template-columns:1fr}.pz-keys,.pz-foot{display:none}}
+/* Rumors (409-z-barn-finds.js): on the pause screen, and in Your Season */
+.bf-list{max-height:52vh;overflow:auto;margin:0 0 12px} .bf-list .cr-list{display:block}
+.bf-card{margin-bottom:10px} .bf-card p{margin:8px 0 0;font-size:14px;line-height:1.45} .bf-card .bf-now{color:#ffe48a} .bf-card .cr-row{margin-top:8px}

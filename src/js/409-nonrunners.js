@@ -147,7 +147,8 @@ function dcFixed(car, act, cat) {
   if (!car.nr) return false;
   const k = car.nr.k;
   if (!(act === 'svc' && cat === k || act === 'part' && (k === 'engine' && cat === 'engine' || k === 'trans' && cat === 'box'))) return false;
-  delete car.nr; if (k === 'engine') car.engine = Math.max(car.engine, 85);   // (another engine put in, not a rebuild: a good used one)
+  delete car.nr; if (car.find) bfRuns(car);   // (a barn find: 409-z-barn-finds)
+  if (k === 'engine') car.engine = Math.max(car.engine, 85);   // (another engine put in, not a rebuild: a good used one)
   if (!CAREER.current) CAREER.current = car.uid;
   return true;
 }

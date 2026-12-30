@@ -460,7 +460,7 @@ function s3JournalPage() {
   const folk = Object.keys(S3_CAST).filter(k => R[k]).map(k => `<div class="pp-row"><div><b>${S3_CAST[k].name}</b><div class="sub">${S3_CAST[k].who}</div></div><span class="cr-price">${R[k].beat} : ${R[k].lost}</span><span class="sub">you : them</span></div>`).join('');
   return `<p class="pc-tip">${bet}</p><h4 class="bs-h" style="color:#ffe48a">${now > 4 ? 'After the Cup' : `Chapter ${now + 1}: ${S3_CHAPTERS[now].title}`}</h4><p class="pc-tip">${now > 4 ? 'Duels, drags and whatever you feel like driving.' : S3_CHAPTERS[now].text}</p>
     <div class="cr-list">${cups}${s3MxOpen() ? `<div class="cr-card" style="opacity:${s3Won('mx5') ? 1 : 0.5}"><h3>${s3Won('mx5') ? medalIcon(1) : ''}Quarry Hill National</h3><div class="sub">${s3Won('mx5') ? 'Won' : 'Two wheels, on the side'}</div></div>` : ''}${s3TrailsCup()}</div>${folk ? `<h4 class="bs-h" style="color:#ffe48a;margin-top:14px">The regulars</h4>${folk}` : ''}
-    <h4 class="bs-h" style="color:#ffe48a;margin-top:14px">Watch again</h4><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="cr-btn ghost" data-pc="rd-play" data-id="intro">The unit</button>${seen.map(b => `<button class="cr-btn ghost" data-pc="rd-play" data-id="${b.id}">${b.title}</button>`).join('')}</div>`;
+    ${bfJournal()}<h4 class="bs-h" style="color:#ffe48a;margin-top:14px">Watch again</h4><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="cr-btn ghost" data-pc="rd-play" data-id="intro">The unit</button>${seen.map(b => `<button class="cr-btn ghost" data-pc="rd-play" data-id="${b.id}">${b.title}</button>`).join('')}</div>`;
 }
 
 // ---- The story's scenes. One plays at a time, when its moment has come: after a race, on waking, on coming home

@@ -103,20 +103,28 @@ const s3World = (P, u, v) => [P.px + P.hx * u - P.hy * v, P.py + P.hy * u + P.hx
 const S3L = {u: 0, v: 0};
 function s3Local(P, x, y) { const dx = x - P.px, dy = y - P.py; S3L.u = dx * P.hx + dy * P.hy; S3L.v = -dx * P.hy + dy * P.hx; return S3L; }
 const s3PadsOf = () => (WORLD && WORLD.pads) || null;
+// The pads near a point (within 28 m of their boxes): a grid of 128 m cells, since the height of every bit of ground asks
+const PADS_NONE = [];
+function padsBy(PS, x, y) {
+  let G = PS.cells;
+  if (!G) { G = PS.cells = new Map(); for (const P of PS) for (let i = Math.floor((P.bb[0] - 28) / 128); i <= Math.floor((P.bb[2] + 28) / 128); i++) for (let j = Math.floor((P.bb[1] - 28) / 128); j <= Math.floor((P.bb[3] + 28) / 128); j++) { const k = i * 4096 + j, L = G.get(k); if (L) L.push(P); else G.set(k, [P]); } }
+  return G.get(Math.floor(x / 128) * 4096 + Math.floor(y / 128)) || PADS_NONE;
+}
 // The pad a point is on (from the road's edge back), or null
 function padAt(x, y) {
   const PS = s3PadsOf(); if (!PS) return null;
-  for (const P of PS) {
+  for (const P of padsBy(PS, x, y)) {
     if (x < P.bb[0] || x > P.bb[2] || y < P.bb[1] || y > P.bb[3]) continue;
     const q = s3Local(P, x, y);
     if (Math.abs(q.u) <= P.w / 2 && q.v >= P.v0 - 0.3 && q.v <= P.v1) return P;
   }
   return null;
 }
-// Within m of a pad (trees kept off)
+// Within m (up to 28) of a pad (trees kept off; a barn's pad sorts out its own trees, bfTrees in 409-z-barn-finds)
 function padNear(x, y, m) {
   const PS = s3PadsOf(); if (!PS) return false;
-  for (const P of PS) {
+  for (const P of padsBy(PS, x, y)) {
+    if (P.barn) continue;
     if (x < P.bb[0] - m || x > P.bb[2] + m || y < P.bb[1] - m || y > P.bb[3] + m) continue;
     const q = s3Local(P, x, y);
     if (Math.abs(q.u) <= P.w / 2 + m && q.v >= P.v0 - m && q.v <= P.v1 + m) return true;
@@ -126,7 +134,7 @@ function padNear(x, y, m) {
 // The land leveled under each pad, easing back into it over 26 m
 function padElev(x, y, n) {
   const PS = s3PadsOf(); if (!PS) return n;
-  for (const P of PS) {
+  for (const P of padsBy(PS, x, y)) {
     if (x < P.bb[0] - 28 || x > P.bb[2] + 28 || y < P.bb[1] - 28 || y > P.bb[3] + 28) continue;
     const q = s3Local(P, x, y), du = Math.max(0, Math.abs(q.u) - P.w / 2), dv = q.v < P.v0 ? P.v0 - q.v : q.v > P.v1 ? q.v - P.v1 : 0, d = Math.hypot(du, dv);
     if (d >= 26) continue;
@@ -139,6 +147,7 @@ function padElev(x, y, n) {
 function padSurface(x, y) {
   const P = padAt(x, y);
   if (!P) return 0;
+  if (P.barn) { const q = s3Local(P, x, y); return bfSurface(P, q.u, q.v); }   // (a lane, a yard and a dirt floor: 409-z-barn-finds)
   if (P.meet) return 19;   // (a seller's yard: gravel, 409-meetups)
   const q = s3Local(P, x, y), u = q.u, v = q.v;
   for (const b of P.blds) if (u > b[0] - 1.6 && u < b[1] + 1.6 && v > b[2] - 1.6 && v < b[3] + 0.2 && b[7] !== 'pole') return 2;
@@ -257,7 +266,7 @@ function s3LotCars(P) {
 // On the graphics chip (baked with the world's scenery) and on Classic (items in the depth sort)
 function s3Bake(B) {
   const PS = s3PadsOf(); if (!PS) return;
-  for (const P of PS) { B.obj(P.cx, P.cy, 399); s3DrawPlace(P); }
+  for (const P of PS) { if (P.barn) { bfBake(B, P); continue; } B.obj(P.cx, P.cy, 399); s3DrawPlace(P); }
   s3VenueBake(B); s3GarBake(B);
 }
 function s3WorldItems(items, dist, glS) {
@@ -266,6 +275,7 @@ function s3WorldItems(items, dist, glS) {
   for (const P of PS) {
     const d = dist(P.cx, P.cy);
     if (d > 420) continue;
+    if (P.barn) { bfItems(P, items, dist, glS); continue; }   // (409-z-barn-finds.js)
     if (!glS) items.push({d: d + 10, fn: () => s3DrawPlace(P)});
     if (d < 220) for (const c of s3LotCars(P)) glcItem(items, dist(c.x, c.y), c.x, c.y, () => { PARKED_CAR = true; drawOther(c.body, c.x, c.y, c.h, c.paint); PARKED_CAR = false; });
   }
@@ -275,6 +285,7 @@ function s3WorldStep(dt) {
   s3PizzaStep(dt);   // a Gino's delivery run (409-pizza.js)
   s3MeetStep();      // a car you are off to see (409-meetups.js)
   hlStep();          // the car trailer, and cars waiting for a tow (409-trailer.js)
+  bfStep();          // barns you have heard of (409-z-barn-finds.js)
   const PS = s3PadsOf(); if (!PS || S.hz > 1) return;
   for (const P of PS) {
     if (S.x < P.bb[0] - 10 || S.x > P.bb[2] + 10 || S.y < P.bb[1] - 10 || S.y > P.bb[3] + 10) continue;
@@ -300,7 +311,7 @@ function s3WorldStep(dt) {
   }
   // your arrival: the place's name, once each time you come in
   const P = padAt(S.x, S.y);
-  if (P !== SM3.lastPad) { SM3.lastPad = P; if (P && WORLD) WORLD.banner = {text: P.name, t: 0}; }
+  if (P !== SM3.lastPad) { SM3.lastPad = P; if (P && WORLD && !P.barn) WORLD.banner = {text: P.name, t: 0}; }
 }
 // Inside the yellow box, nearly stopped: the place you can go into
 function s3ZoneHere() {
@@ -320,6 +331,7 @@ function s3MiniMarks(x0, y0, size, k) {
   }
   hlMini(x0, y0, size, k);       // your trailer, and cars waiting for a tow
   s3MeetMini(x0, y0, size, k);   // the car you are off to see
+  bfMini(x0, y0, size, k);       // where a rumor says to look, and barns found
   s3GoalMini(x0, y0, size, k);   // the star: where the story goes next
 }
 // A race venue on the maps: a checkered flag on a pole
@@ -334,6 +346,7 @@ function s3Mark(x, y, P, r) {
 // The prompt while driving: in a yellow box, or the way home
 function s3Hud() {
   if (!SM3.on) return;
+  if (bfHud()) return;   // (a barn find's card, as the cover comes off)
   const P = s3ZoneHere(), F = s3AtVenue(), G = !F && s3AtGinos();
   let t = WK.on ? wkPrompt() : hlPrompt() || (G ? (Math.abs(S.v) < 1.5 ? kt("{k:enter}: Gino's order board") : "Stop in the box for Gino's orders") : F ? (Math.abs(S.v) < 1.5 ? kt('{k:enter}: race entries') : 'Stop at the tent to enter a race') : P ? (Math.abs(S.v) < 1.5 ? kt(`{k:enter}: ${s3GarOf(P) ? s3GarPrompt(P) : 'go inside ' + P.name}`) : 'Stop in the box to go inside') : null);
   if (t && touchOn() && !PAD.live && /^\w+: /.test(t)) t = null;   // (a button says it on a phone)
@@ -453,7 +466,7 @@ const S3_UNIT_SPEC = {
       ...(car.nr ? [[car.nr.known ? `Doesn't run: ${DC_FAULTS[car.nr.k].name.toLowerCase()}` : "Doesn't run", '#e2774f', 15]] : []),
       GW.work && GW.work.car === car ? ['Hold E: ' + GW.work.name, '#e0b72a', 14] : car.nr ? [hlBy() ? 'E: put it on the trailer   R: work on it' : `R: ${car.nr.known ? 'work on it' : 'find out what is wrong'}`, '#9fd08a', 14] : ['E: drive it out   R: work on it' + (cur ? '' : '   C: make it the current car'), '#9fd08a', 14],
       [(PAD.live ? padName(8) : keyName(bindOf('photo'))) + ': photograph it', '#b8b4aa', 13],
-      car.keep && !CAREER.cupWon ? ["Bill's Corvette. Not for sale: the garage is riding on it", '#b8b4aa', 13] : SM3.confirm === car.uid ? [`Press X again to sell it to a dealer for ${fmt$(s3SellPrice(car))}`, '#e2774f', 14] : [`X: sell it (about ${fmt$(s3SellPrice(car))}${s3WorkPay(car) ? `, ${fmt$(s3WorkPay(car))} of it for your work` : ''})`, '#b8b4aa', 13]];
+      car.promise ? [car.promise, '#b8b4aa', 13] : car.keep && !CAREER.cupWon ? ["Bill's Corvette. Not for sale: the garage is riding on it", '#b8b4aa', 13] : SM3.confirm === car.uid ? [`Press X again to sell it to a dealer for ${fmt$(s3SellPrice(car))}`, '#e2774f', 14] : [`X: sell it (about ${fmt$(s3SellPrice(car))}${s3WorkPay(car) ? `, ${fmt$(s3WorkPay(car))} of it for your work` : ''})`, '#b8b4aa', 13]];
   },
   use(T, key) {
     if (!T) return;
@@ -468,6 +481,7 @@ const S3_UNIT_SPEC = {
     if (GW.work && GW.work.car === car) return;   // (E is held to do the job)
     if (key === 'E') { if (car.nr) hlGarLoad(car); else s3GarOut(car); }
     if (key === 'X') {   // selling, to a dealer who sends a truck: press twice
+      if (car.promise) { GW.msg = car.promise + '.'; GW.msgT = 4; return; }   // (409-z-barn-finds)
       if (car.keep && !CAREER.cupWon) { GW.msg = "You can't sell Bill's Corvette. The whole garage is riding on it."; GW.msgT = 4; return; }
       if (SM3.confirm !== car.uid) { SM3.confirm = car.uid; return; }
       SM3.confirm = null;

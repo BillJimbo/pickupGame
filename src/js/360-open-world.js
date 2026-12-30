@@ -756,7 +756,7 @@ function worldTrees() {
     const pine = rnd() < (Z.m > 0.3 ? 0.85 : Z.fl > 0.3 ? 0.12 : 0.22);
     out.push(makeTree(x, y, pine, rnd, {h: pine ? 9 + rnd() * 8 : 6 + rnd() * 8, peak: Z.fl > 0.4})); n++;
   }
-  return (W.trees = out);
+  return (W.trees = bfTrees(out));   // (the barns' own: 409-z-barn-finds)
 }
 // The step, in the region the car is in, or on the open road
 function worldCtxAt(x, y) {
