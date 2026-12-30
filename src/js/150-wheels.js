@@ -149,6 +149,7 @@ function drawModelOf(b, opt) {
   DENT_ON = SHOWCASE ? WEAR_CAR && dentState(WEAR_CAR.dents, b) : DRAW_PLAYER ? playerDentState() : otherDentState(b); DENT_DZ = (COSM_DRAW && COSM_DRAW.rideDz) || 0;   // (crash damage: 143-dents.js; other cars', 144; the home menu's: your story car's own)
   if (tun) NIGHT_K = 1;   // (by day in the open world's tunnel: dimmer than out in the sun)
   if (night) NIGHT_K = nightCarLevel(S.x, S.y);   // (Midnight City: the parts darken, and its lamps come on)
+  if (FLAME_LIT.size) flameDraw(b, true);   // (backfire flames: 192)
   if (SETTINGS.models === 'real' && GLC.rec && smoothDrawCar(b, opt)) { /* recorded: drawn by glsRender with the scenery */ }
   else if (C && C.shape) queued(() => drawShapeModelRaw(C));
   else if (b === 'ram') drawRamModel();
@@ -156,6 +157,7 @@ function drawModelOf(b, opt) {
   if (tun) NIGHT_K = null;
   if (night) { NIGHT_K = null; drawCarLights(b); }
   else if (!SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? S.lightsOn || flashOwn() || (NIGHT_CAR && NIGHT_CAR.brake) : isDusk() || (NIGHT_CAR && (NIGHT_CAR.brake || NIGHT_CAR.blink || NIGHT_CAR.flash)))) drawCarLights(b, true);   // (glowing over the time of day's grade)
+  if (FLAME_LIT.size) flameDraw(b, false);
   RIGID = null; COSM_DRAW = null; CFG.body = keepBody; DENT_ON = null; DENT_CELL = 0;
 }
 // The player's car from outside, whichever it is
@@ -439,6 +441,7 @@ function puff(n, col, alpha, size, speed, at) {
   });
 }
 function updateExhaust(dt) {
+  flameStep(dt);   // backfires (192)
   if (S.engineOn && !SHOWCASE && !CFG.electric) {
     if (S.rpm > CFG.idle * 1.3 && !S.puffed) { S.puffed = true; puff(6, [90, 90, 92], CFG.diesel ? 0.5 : 0.22, 0.4, 2); }   // the catch
     const load = S.thr, revs = clamp(S.rpm / CFG.redline, 0, 1);

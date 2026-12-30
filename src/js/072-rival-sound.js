@@ -215,8 +215,8 @@ function rvVoice(o, m, I) {
   V.pan = c.createStereoPanner ? c.createStereoPanner() : null;
   V.eg.connect(V.lp); V.lp.connect(V.g);
   if (V.pan) { V.g.connect(V.pan); V.pan.connect(RV.bus); } else V.g.connect(RV.bus);
-  // the tires as they sound from the roadside, on this surface (073)
-  V.ts = c.createBufferSource(); V.ts.buffer = roadSide(c, isDirt() ? 'dirt' : S.rain && !snowing() ? 'wet' : 'dry'); V.ts.loop = true; V.tg = c.createGain(); V.tg.gain.value = 0;
+  const st = tierOf((o.mods || {}).winter);   // the tires as they sound from the roadside, on this surface (073); only ghosts say if they have studs
+  V.ts = c.createBufferSource(); V.ts.buffer = roadSide(c, isDirt() ? 'dirt' : st > 1 && !snowing() ? (st > 2 ? 'spikes' : 'studs') : S.rain && !snowing() ? 'wet' : 'dry'); V.ts.loop = true; V.tg = c.createGain(); V.tg.gain.value = 0;
   V.gnd = roadGround(c); V.ts.connect(V.tg); V.tg.connect(V.gnd.x); V.gnd.o.connect(V.lp); V.ts.start(c.currentTime, Math.random() * 2.5);
   V.born = true; return V;
 }
