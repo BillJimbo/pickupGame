@@ -426,7 +426,8 @@ function racingEnvelope(lim) {
 }
 const RL_CACHE = new Map();
 const RL_COLS = [[60, 214, 76], [244, 208, 52], [238, 62, 46]];   // green, yellow, red
-function drawRacingLine() {
+// Have the line for the map you are on ready in RL (also what a cut corner is measured against: 402)
+function ensureRacingLine() {
   const key = MAP_KIND + ':' + CFG.RW + ':' + ROUTE_LEN.toFixed(1);
   if (RL.key !== key) {   // (each track's line is kept, so driving between the open world's tracks never rebuilds one)
     if (RL.key) RL_CACHE.set(RL.key, Object.assign({}, RL));
@@ -434,6 +435,9 @@ function drawRacingLine() {
     if (c) Object.assign(RL, c); else { RL.key = key; buildRacingLine(); }
     RL.key = key;
   }
+}
+function drawRacingLine() {
+  ensureRacingLine();
   if (!RL.n) return;
   const lim = racingLimits(); racingEnvelope(lim);
   const n = RL.n, u = nearestArc(S.x, S.y), p = pointAt(u);

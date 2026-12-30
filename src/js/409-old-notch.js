@@ -30,14 +30,14 @@ function s3StageBriefing(ev) {
     <p class="keys">The engine's running: clutch in, first gear, and go on green. Moving early costs 3 seconds. Esc or Backspace pauses.</p>`;
 }
 // Through checkpoint k (0 to 2): how you stand against everyone's time there
-function s3StageStand(k) { const me = RX.t + RX.jump, T = RX.stage.map(a => a.cps[k]).sort((a, b) => a - b); return {pos: T.filter(t => t < me).length + 1, gap: me - T[0]}; }
+function s3StageStand(k) { const me = RX.t + RX.jump + (RX.pen || 0), T = RX.stage.map(a => a.cps[k]).sort((a, b) => a - b); return {pos: T.filter(t => t < me).length + 1, gap: me - T[0]}; }
 function s3StageSplit(k) {
   const q = RX.split = s3StageStand(k), g = Math.abs(q.gap).toFixed(1);
   log(`Checkpoint ${k + 1} of 3: ${ordinal(q.pos)}, ${q.gap > 0 ? g + ' s off the best' : g + ' s up on the best'}.`, q.pos <= 3 ? 'ok' : 'warn');
 }
 function s3StageHud() {
   const q = RX.split, best = RX.stage[0];
-  return [`<li class="now"><span class="m">▸</span><span>Time <b>${RX.t > 0 ? s3StageClock(RX.t) : '0:00.0'}</b>${RX.jump ? ' (+3 s)' : ''}</span></li>`,
+  return [`<li class="now"><span class="m">▸</span><span>Time <b>${RX.t > 0 ? s3StageClock(RX.t) : '0:00.0'}</b>${RX.jump ? ' (+3 s)' : ''}${penHud()}</span></li>`,
     `<li><span class="m">·</span><span>${q ? `At checkpoint ${RX.cpNext}: <b>${ordinal(q.pos)} of ${RX.stage.length + 1}</b>, ${q.gap > 0 ? '+' : '−'}${Math.abs(q.gap).toFixed(1)} s` : 'Checkpoint 0 / 3'}</span></li>`,
     `<li><span class="m">·</span><span>To beat: ${best.name}, ${s3StageClock(best.fin)}</span></li>`].join('');
 }
