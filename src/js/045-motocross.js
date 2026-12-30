@@ -6,7 +6,7 @@
 // jumps from small to huge that you can hit in any order and either way, a bowl to carve and a steep hill to climb.
 // The hills are made of the ground itself: each track is a height grid (2 m, the same spacing as the WebGL ground's mesh, so
 // what you see is what you ride), worked out once from the route. Everything the dirt maps have applies (loose ground,
-// bales, the off-course penalty in races).
+// bales, the penalty for cutting the course in races).
 const MX_ROUTE = smoothLoop([[50, 0], [100, 0], [150, 0], [190, 8], [208, 32], [196, 58], [165, 66], [110, 64], [60, 62], [34, 72], [28, 94], [44, 112], [80, 114],
   [130, 108], [175, 104], [215, 112], [232, 140], [222, 170], [190, 182], [140, 180], [95, 176], [50, 182], [5, 184], [-32, 172], [-46, 142], [-36, 112], [-44, 80],
   [-62, 50], [-60, 18], [-35, 2], [0, 0]]);

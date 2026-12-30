@@ -200,6 +200,8 @@ body.snes canvas{image-rendering:crisp-edges;image-rendering:pixelated}
 #stats.hit{animation:dmghit .7s}
 @keyframes dmghit{0%{border-color:var(--bad);box-shadow:0 0 0 3px rgba(226,85,47,.6)}100%{border-color:var(--line);box-shadow:0 0 0 0 rgba(226,85,47,0)}}
 #bigMsg{position:fixed;top:18%;left:50%;transform:translateX(-50%);font:700 110px/1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.04em;text-shadow:0 4px 18px rgba(0,0,0,.6);pointer-events:none;z-index:4}
+#raceNote{position:fixed;top:30%;left:50%;transform:translateX(-50%);width:max-content;max-width:92vw;padding:4px 16px;background:rgba(12,14,16,.72);font:700 clamp(24px,4.6vw,44px)/1.15 "Barlow Condensed",Impact,sans-serif;text-align:center;pointer-events:none;z-index:4}
+#raceNote[hidden]{display:none}
 #drift{position:fixed;top:9%;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none;text-shadow:0 2px 10px rgba(0,0,0,.75);font-family:"Barlow Condensed",Impact,sans-serif;letter-spacing:.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
 #drift .dr-now{font-size:62px;font-weight:700;line-height:1;min-height:62px} #drift .dr-now.zone{color:var(--accent)} #drift .dr-now.msg{font-size:34px;line-height:62px} #drift .dr-now.ok{color:var(--ok)} #drift .dr-now.bad{color:var(--bad)}
 #drift .dr-sub{font-size:20px;min-height:24px} #drift .dr-lap{font-size:18px;opacity:.9}
@@ -22631,7 +22633,7 @@ const CITY_PLAZA = {x0: 0, y0: 0, x1: 120, y1: 120}, CITY_PARK = {x0: 360, y0: 3
 // jumps from small to huge that you can hit in any order and either way, a bowl to carve and a steep hill to climb.
 // The hills are made of the ground itself: each track is a height grid (2 m, the same spacing as the WebGL ground's mesh, so
 // what you see is what you ride), worked out once from the route. Everything the dirt maps have applies (loose ground,
-// bales, the off-course penalty in races).
+// bales, the penalty for cutting the course in races).
 const MX_ROUTE = smoothLoop([[50, 0], [100, 0], [150, 0], [190, 8], [208, 32], [196, 58], [165, 66], [110, 64], [60, 62], [34, 72], [28, 94], [44, 112], [80, 114],
   [130, 108], [175, 104], [215, 112], [232, 140], [222, 170], [190, 182], [140, 180], [95, 176], [50, 182], [5, 184], [-32, 172], [-46, 142], [-36, 112], [-44, 80],
   [-62, 50], [-60, 18], [-35, 2], [0, 0]]);
@@ -48573,18 +48575,18 @@ function ghostPose(g, t) {
 function ghostGap() {
   const g = RX.ghost, p = RX.prog;
   if (p <= 0) return null;
-  if (p >= g.p[g.p.length - 1]) return RX.t - g.time;
+  if (p >= g.p[g.p.length - 1]) return RX.t + (RX.pen || 0) - g.time;
   let lo = 0, hi = g.p.length - 1;
   while (lo < hi) { const mid = (lo + hi) >> 1; if (g.p[mid] < p) lo = mid + 1; else hi = mid; }
   const a = Math.max(0, lo - 1), f = g.p[lo] > g.p[a] ? (p - g.p[a]) / (g.p[lo] - g.p[a]) : 0;
-  return RX.t - (a + f * (lo - a)) * g.dt;
+  return RX.t + (RX.pen || 0) - (a + f * (lo - a)) * g.dt;
 }
 function ghostBriefing(ev) {
   const g = RX.ghost;
   return `<p>${mapLabel(ev)}, on your own against the clock. Standing start on green: moving off early costs 3 seconds.${ev.rain ? (isSnowEv(ev) ? ' <b>It is snowing.</b>' : ' <b>It is raining.</b>') : ''}</p>
     ${g ? `<p><b>The ghost:</b> ${g.driver ? g.driver + ', ' : ''}${fmtRun(g.time)} in the ${carLabel(g.car)} (${modsText(g.car, g.mods)}). It is the see-through car; the white ring on the map. Same car, same parts.</p>`
         : '<p>Your line is recorded. At the finish you can save it as a ghost file and send it to someone to race.</p>'}
-    <p>Pass the three checkpoints each lap. Esc or Backspace pauses.</p>`;
+    <p>Pass the three checkpoints each lap. Cutting the course costs the time it saves and a little more; running off and losing time costs nothing extra. Esc or Backspace pauses.</p>`;
 }
 const fmtRun = t => `${fmtClock(t)}.${String(Math.floor(t * 100 % 100)).padStart(2, '0')}`;
 function finishTimedRun() {
@@ -48600,7 +48602,7 @@ function finishTimedRun() {
   showOverlay(`${ev.name}: ${fmtRun(RX.done)}`,
     `${verdict}<table class="cr-table" style="margin-bottom:10px">${gl ? '<tr><td></td><td style="text-align:right">You</td><td style="text-align:right;color:var(--dim)">Ghost</td><td></td></tr>' : ''}${rows}</table>
      ${g && g.car !== TT_USED.id ? `<p style="color:var(--dim)">The ghost drove a ${carLabel(g.car)} · ${modsText(g.car, g.mods)}</p>` : ''}
-     <p>${carLabel(TT_USED.id)} · ${modsText(TT_USED.id, TT_USED.mods)}${RX.jump ? ' · includes 3 s for the jump start' : ''}${RX.pen ? ` · includes ${RX.pen.toFixed(1)} s off the course` : ''}</p>
+     <p>${carLabel(TT_USED.id)} · ${modsText(TT_USED.id, TT_USED.mods)}${RX.jump ? ' · includes 3 s for the jump start' : ''}${RX.pen ? ` · includes ${penText()}` : ''}</p>
      <p>Save this run as a ghost file and send it to a friend: they load it in the Test Track garage and race it, in your car with your parts or in any car they like.</p>
      <p style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="ghSave">Save ghost file</button><button type="button" id="ghRace" style="background:transparent;color:inherit;border:1px solid var(--line)">Race this ghost</button><button type="button" id="ghGarage" style="background:transparent;color:inherit;border:1px solid var(--line)">Back to the garage</button></p>`,
     'Run again', () => reset());
@@ -49874,7 +49876,7 @@ function mpResults() {
   $('overlay').querySelector('.lbl').textContent = 'Multiplayer';
   showOverlay(me === 1 ? 'You win!' : `You finished ${ordinal(me)}`,
     `<table class="cr-table" style="margin-bottom:10px">${rows}</table>
-     <p>${fmtRun(RX.done)}${RX.jump ? ' · includes 3 s for the jump start' : ''}${RX.pen ? ` · includes ${RX.pen.toFixed(1)} s off the course` : ''}</p>
+     <p>${fmtRun(RX.done)}${RX.jump ? ' · includes 3 s for the jump start' : ''}${RX.pen ? ` · includes ${penText()}` : ''}</p>
      ${waiting ? '<p style="color:var(--dim)">Waiting for the others to finish…</p>' : ''}`,
     'Back to the room', () => showGarage());
 }
@@ -52033,7 +52035,7 @@ function startEvent(i) {
 function playerPos() {
   const me = RX.done !== null ? RX.done : null;
   let ahead = 0;
-  for (const ai of RX.ais) if (me !== null ? (ai.fin !== null && ai.fin < me) : (ai.fin !== null || ai.u > RX.prog)) ahead++;
+  for (const ai of RX.ais) if (me !== null ? (ai.fin !== null ? ai.fin : RX.t + (RX.target - ai.u) / Math.max(ai.v, RX.ev.s3 ? 8 : 15)) < me : (ai.fin !== null || ai.u > RX.prog)) ahead++;
   return ahead + 1;
 }
 function renderEventHud() {
@@ -52044,14 +52046,14 @@ function renderEventHud() {
     $('checkList').innerHTML = [
       `<li class="now"><span class="m">▸</span><span>Position <b>${me} / ${st.length}</b></span></li>`,
       `<li><span class="m">·</span><span>Lap ${lapNow} / ${RX.laps} · checkpoint ${RX.lap < 0 ? 0 : RX.cpNext} / 3</span></li>`,
-      `<li><span class="m">·</span><span>Time ${RX.t > 0 ? fmtClock(RX.t) + '.' + Math.floor(RX.t * 10 % 10) : '0:00.0'}${RX.jump ? ' (+3 s)' : ''}${RX.pen ? ` (+${RX.pen.toFixed(1)} s off course)` : ''}</span></li>`
+      `<li><span class="m">·</span><span>Time ${RX.t > 0 ? fmtClock(RX.t) + '.' + Math.floor(RX.t * 10 % 10) : '0:00.0'}${RX.jump ? ' (+3 s)' : ''}${penHud()}</span></li>`
     ].join('');
     return;
   }
   if (RX.ev.ghostRun) {
     const gap = RX.ghost && RX.t > 0 ? ghostGap() : null;
     $('checkList').innerHTML = [
-      `<li class="now"><span class="m">▸</span><span>Time <b>${RX.t > 0 ? fmtClock(RX.t) + '.' + Math.floor(RX.t * 10 % 10) : '0:00.0'}</b>${RX.jump ? ' (+3 s)' : ''}${RX.pen ? ` (+${RX.pen.toFixed(1)} s off course)` : ''}</span></li>`,
+      `<li class="now"><span class="m">▸</span><span>Time <b>${RX.t > 0 ? fmtClock(RX.t) + '.' + Math.floor(RX.t * 10 % 10) : '0:00.0'}</b>${RX.jump ? ' (+3 s)' : ''}${penHud()}</span></li>`,
       `<li><span class="m">·</span><span>Lap ${lapNow} / ${RX.laps} · checkpoint ${RX.lap < 0 ? 0 : RX.cpNext} / 3</span></li>`,
       RX.ghost ? `<li><span class="m">·</span><span>Ghost ${gap === null ? '--' : `<b style="color:${gap <= 0 ? 'var(--ok)' : 'var(--bad)'}">${gap <= 0 ? '−' : '+'}${Math.abs(gap).toFixed(1)} s</b>`}</span></li>`
         : `<li><span class="m">·</span><span>Recording your ghost</span></li>`
@@ -52072,7 +52074,7 @@ function renderEventHud() {
     `<li class="now"><span class="m">▸</span><span>Position <b>${playerPos()} / ${n}</b></span></li>`,
     RX.kind === 'strip' ? `<li><span class="m">·</span><span>${Math.max(0, Math.min(Math.round(RX.target), Math.round(RX.prog)))} m of ${Math.round(RX.target)} m</span></li>`
       : `<li><span class="m">·</span><span>Lap ${lapNow} / ${RX.laps} · checkpoint ${RX.lap < 0 ? 0 : RX.cpNext} / 3</span></li>`,
-    `<li><span class="m">·</span><span>Time ${RX.t > 0 ? fmtClock(RX.t) + '.' + Math.floor(RX.t * 10 % 10) : '0:00.0'}${RX.jump ? ' (+3 s)' : ''}${RX.pen ? ` (+${RX.pen.toFixed(1)} s off course)` : ''}</span></li>`
+    `<li><span class="m">·</span><span>Time ${RX.t > 0 ? fmtClock(RX.t) + '.' + Math.floor(RX.t * 10 % 10) : '0:00.0'}${RX.jump ? ' (+3 s)' : ''}${penHud()}</span></li>`
   ].join('');
 }
 function bigMsg(text, col) { const b = $('bigMsg'); b.textContent = text; b.style.color = col || ''; b.hidden = !text; }
@@ -52095,6 +52097,7 @@ function eventTick(dt) {
       RX.cpNext++; sfx('clunk');
       if (RX.stage) s3StageSplit(RX.cpNext - 1); else log(RX.cpNext < 3 ? `Checkpoint ${RX.cpNext} of 3.` : 'Checkpoint 3 of 3. Bring it home.', 'ok');
     }
+    cutTick(dt, u, p);
     RX.prog = Math.max(0, (RX.cpNext < 3 ? Math.min(u, RX.cps[RX.cpNext] + 12) : u) - RX.u0);
     if (RX.prog >= RX.target && RX.done === null && RX.lapTimes && !RX.lapTimes.length) RX.lapTimes.push(RX.t);
   }
@@ -52116,6 +52119,7 @@ function eventTick(dt) {
       // in the lap to late in it (cutting across the infield) is not a crossing at all
       RX.lap--; RX.cpNext = RX.cpPrev ?? 0;
     }
+    cutTick(dt, u, p);   // (leaving the course: 402-track-cuts.js)
     // Your place in the race only counts as far as the next gate you still owe
     RX.lastU = u; RX.prog = RX.lap * L + (RX.lap >= 0 && RX.cpNext < 3 ? Math.min(u, RX.cps[RX.cpNext] + 12) : u);
   }
@@ -52126,12 +52130,6 @@ function eventTick(dt) {
     if (!driving) Object.assign(S, {x: RX.grid.x, y: RX.grid.y, h: RX.grid.h, v: 0, vy: 0, r: 0, ww: 0});
     else if (Math.hypot(S.x - RX.grid.x, S.y - RX.grid.y) > 1) { RX.jump = 3; log('Jump start. 3 seconds added to your time.', 'bad'); }
   }
-  // In the parking lot, leaving the painted course costs time: a second for every second outside the lines
-  if (isPlot() && S.off && RX.t > 0 && RX.done === null) { if (!RX.pen) log('Outside the lines: time penalty.', 'warn'); RX.pen = (RX.pen || 0) + dt; }
-  // On the dirt course, cutting across the field costs the same
-  if (isDirt() && S.off && RX.t > 0 && RX.done === null) { if (!RX.pen) log('Off the course: time penalty.', 'warn'); RX.pen = (RX.pen || 0) + dt; }
-  // On the airfield the runway and aprons are paved far wider than the course, so outside the cones counts, paved or not
-  if (MAP_KIND === 'airfield' && distToRoad(S.x, S.y) > CFG.RW + 1.5 && RX.t > 0 && RX.done === null) { if (!RX.pen) log('Outside the cones: time penalty.', 'warn'); RX.pen = (RX.pen || 0) + dt; }
   for (const ai of RX.ais) aiStep(ai, dt);
   if (RX.kind !== 'strip' && !isNightMap()) aiHitEachOther();   // (the racers knock each other too)
   // A timed run records where you are 20 times a second from the green light: the ghost
@@ -52143,7 +52141,7 @@ function eventTick(dt) {
     RX.rec.z.push(S.aloft ? +S.hz.toFixed(2) : tl ? +(S.sb.oz + S.sb.dz - elev(S.x, S.y)).toFixed(3) : 0); RX.rec.a.push(S.aloft ? +S.airGu.toFixed(3) : 0);   // (its air time: height over the ground and the body's slope)
   }
   if (RX.ev.s3) s3RaceChat(dt);   // the rivals' chatter (409-season.js)
-  if (RX.done === null && RX.prog >= RX.target) return finishEvent();
+  if (RX.done === null && RX.prog >= RX.target) { cutFinish(); return finishEvent(); }
   if (RX.t - RX.uiAt > 0.2) { RX.uiAt = RX.t; renderEventHud(); }
 }
 function aiStep(ai, dt) {
@@ -52308,6 +52306,7 @@ function aiHitPlayer(ai, pose) {
   const closing = -vn;
   if (closing > 0.8 && ai.hit <= 0) {
     if (ai.u > RX.prog - 1.5) RX.hits = (RX.hits || 0) + 1;   // (a clean race pays a bonus in the story; being run into from behind is not your doing)
+    if (RX.cut && ai.u < RX.prog + 1.5) RX.cut.knock = RX.t;   // (beside or behind you: not your doing if it puts you off, 402)
     RX.hitBy = ai;
     ai.hit = 0.5; damageBody(0.5 + closing * 0.5, hit.nx, hit.ny, closing * 0.75, 'car', hit.u); dentByYou(ai, -hit.nx, -hit.ny, closing * 0.75, hit.u, pose); sfx('clunk');
     if (closing > 2) log('Contact with ' + ai.name + '.', 'bad');
@@ -52357,19 +52356,20 @@ function finishEco() {
   showOverlay(`${ev.name}: ${medal}`,
     `<div class="cr-times" style="margin-bottom:10px">${[0, 1, 2].map(k => `<span>${medalIcon(k + 1)}${ev.eco[k]} mpg</span>`).join('')}</div>
      <p><b>${mpg > 999 ? '999+' : mpg.toFixed(1)} mpg</b> (${(L / (RX.target / 1e5)).toFixed(1)} L/100 km): ${L.toFixed(2)} liters over ${mi.toFixed(1)} miles.</p>
-     <p>Time ${fmtClock(RX.done)} against a limit of ${fmtClock(lim)}${RX.jump ? ' (with 3 s for the jump start)' : ''}${RX.pen ? ` (with ${RX.pen.toFixed(1)} s off the course)` : ''}.${late ? ` <b style="color:var(--bad)">Too slow: no medal, however little it burned.</b>${byFuel ? ` The fuel was good enough for ${['gold', 'silver', 'bronze'][byFuel - 1]}.` : ''}` : ''}</p>
+     <p>Time ${fmtClock(RX.done)} against a limit of ${fmtClock(lim)}${RX.jump ? ' (with 3 s for the jump start)' : ''}${RX.pen ? ` (with ${penText()})` : ''}.${late ? ` <b style="color:var(--bad)">Too slow: no medal, however little it burned.</b>${byFuel ? ` The fuel was good enough for ${['gold', 'silver', 'bronze'][byFuel - 1]}.` : ''}` : ''}</p>
      <p>${prize ? (paid ? `Prize money: <b>${fmt$(prize)}</b>.` : 'You already took prize money from this event today. Come back tomorrow.') : 'No prize money this time.'}</p>
      ${repGain ? `<p>Reputation <b>+${repGain}</b>.${lvAfter > lvBefore ? ` <b style="color:var(--ok)">Reputation level ${lvAfter}!</b>${newCat ? ` ${newCat.name} races are open.` : ''}` : ''}</p>` : ''}${fuelP}${cupP}${dayP}`,
     'Back to the career', () => careerGo('races'));
 }
 // A Test Track street race: just the result, no prize
 function finishStreetRun() {
-  S.nos = false; S.finished = true; RX.done = RX.t + RX.jump; bigMsg('');
+  S.nos = false; S.finished = true; RX.done = RX.t + RX.jump + (RX.pen || 0); bigMsg('');
   const rows = RX.ais.map(ai => ({name: `${ai.name} (${ai.r.name})`, t: ai.fin !== null ? ai.fin : RX.t + (RX.target - ai.u) / Math.max(ai.v, 15)})).concat([{name: 'You (' + CFG.name + ')', t: RX.done, me: true}]).sort((a, b) => a.t - b.t);
   const pos = rows.findIndex(r => r.me) + 1;
   $('overlay').querySelector('.lbl').textContent = 'Test Track';
   showOverlay(pos === 1 ? 'Race: you win!' : `Race: ${ordinal(pos)}`,
     `<table class="cr-table" style="margin-bottom:10px">${rows.map((r, k) => `<tr${r.me ? ' style="color:var(--accent)"' : ''}><td>${ordinal(k + 1)}</td><td>${r.name}</td><td style="text-align:right">${k === 0 ? fmtClock(r.t) : '+' + (r.t - rows[0].t).toFixed(1) + ' s'}</td></tr>`).join('')}</table>
+     ${RX.jump || RX.pen ? `<p>${RX.jump ? 'Includes 3 seconds for the jump start. ' : ''}${RX.pen ? `Includes ${penText()}.` : ''}</p>` : ''}
      <p style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="stGarage" style="background:transparent;color:inherit;border:1px solid var(--line)">Back to the garage</button></p>`,
     'Run again', () => reset());
   $('stGarage').onclick = () => showGarage();
@@ -52403,7 +52403,7 @@ function finishEvent() {
   showOverlay(pos === 1 ? `${ev.name}: you win!` : `${ev.name}: ${ordinal(pos)}`,
     `<table class="cr-table" style="margin-bottom:10px">${table}</table>
      ${strip ? `<p>Elapsed time ${RX.done.toFixed(2)} s, through the traps at ${Math.round(trap)} mph.</p>` : ''}
-     <p>${prize ? (paid ? `Prize money: <b>${fmt$(prize)}</b>.` : 'You already took prize money from this event today. Come back tomorrow.') : 'No prize money this time.'}${RX.jump ? ' Includes 3 seconds for the jump start.' : ''}${RX.pen ? ` Includes ${RX.pen.toFixed(1)} s for leaving the course.` : ''}</p>
+     <p>${prize ? (paid ? `Prize money: <b>${fmt$(prize)}</b>.` : 'You already took prize money from this event today. Come back tomorrow.') : 'No prize money this time.'}${RX.jump ? ' Includes 3 seconds for the jump start.' : ''}${RX.pen ? ` Includes ${penText()}.` : ''}</p>
      ${repGain ? `<p>Reputation <b>+${repGain}</b>.${lvAfter > lvBefore ? ` <b style="color:var(--ok)">Reputation level ${lvAfter}!</b>${newCat ? ` ${newCat.name} races are open.` : ''}` : ''}</p>` : ''}${fuelP}${cupP}${dayP}`,
     'Back to the career', () => careerGo('races'));
 }
@@ -52472,6 +52472,109 @@ function rivalPullNow(ai, v, dt) {
   // Off the line the clutch (or converter) takes the load up over most of a second, a little longer in slower hands
   ai.go = (ai.go || 0) + dt;
   return Math.min(F / q.kg, q.grip * ai.road * (0.8 + 0.2 * sk)) * Math.min(1, 0.1 + ai.go / (0.9 + 1.2 * (1 - sk)));
+}
+/* ---------- Leaving the course in a race: you pay for time gained, never for time lost ---------- */
+// One rule on every race course (not the drag strip, a drift battle or Midnight City's streets). The car is off when all
+// of it is past the edge. Nothing is charged while it is out there. Once it has been back on for a second, two questions:
+//   1. Was it a short cut? The distance driven is measured against the racing line's between the same two places.
+//      Running wide, spinning or driving straight off is a longer way round, so it is free, whatever the clock says.
+//   2. Did it save time? courseTime() works out how long this car needs to do that stretch on the course from the speed it
+//      left at. The speed it came back with counts too, for and against: rejoin slowly and that loss is taken off.
+// The penalty is the time saved plus a tenth and 0.2 s, once, with the reason on the screen. The reference is the racing
+// line's own speeds (410) made slower by how you have really been driving in this race (cut.pace), so a cut never pays
+// for a slower driver either.
+//   A checkpoint missed by the cut: nothing is worked out until you have been back for it, so its cost is counted in.
+//   Went back and drove the part you skipped: the penalty is taken off again.
+//   Knocked off by a racer beside or behind you: the first 3 s of any gain are forgiven.
+// Racers never need this: their place is a distance along the road and aiLane holds them inside its edges, so they
+// cannot cut a corner, pushed or not.
+const CUT_EDGE = 0.3, CUT_BACK = 1, CUT_MIN = 0.1;
+const cutsCount = () => RX && RX.kind !== 'strip' && !RX.db && !isNightMap();
+const penHud = () => RX.pen ? ` (+${RX.pen.toFixed(1)} s ${cutName()})` : '';
+const penText = () => `${RX.pen.toFixed(1)} s for ${cutName()}`;
+const cutName = () => MAP_KIND === 'airfield' ? 'cutting inside the cones' : isPlot() ? 'cutting across the lines' : 'cutting the course';
+// What this car can do round here, worked out once on the grid: the racing line's limits, and a lap's speeds along it
+function cutRef() {
+  ensureRacingLine();
+  const lim = racingLimits(); racingEnvelope(lim);
+  const n = RL.n, R = {n, loop: RL.loop, ds: RL.ds, F: RL.envF, G: RL.G, K: RL.K, lim, V: new Float32Array(n)};
+  let v = R.loop ? 15 : 1;
+  for (let k = 0; k < (R.loop ? 2 : 1); k++) for (let i = 0; i < n; i++) { R.V[i] = v; v = cutStep(R, i, v); }
+  return R;
+}
+// The speed at the next point of the line, flat out or as the bends allow
+function cutStep(R, i, v) {
+  const L = R.lim, use = Math.min(0.98, v * v * R.K[i] / (L.lat / 0.75)), q = Math.max(v, 3), j = i + 1 < R.n ? i + 1 : R.loop ? 0 : i;
+  const a = Math.min(L.trac * Math.sqrt(1 - use * use), L.P / (L.m * q)) - (0.15 + 0.00035 * (CFG.dragMul || 1) * v * v);
+  return Math.max(1, Math.min(R.F[j], L.vTop, Math.sqrt(Math.max(1, v * v + 2 * a * R.G[i]))));
+}
+// Seconds and meters along the line from u0 to u1 (progress, so it may run over the start line), starting at speed v
+function courseTime(R, u0, u1, v) {
+  let t = 0, m = 0;
+  const i1 = Math.round(u1 / R.ds);
+  for (let k = Math.round(u0 / R.ds); k < i1; k++) {
+    const i = R.loop ? ((k % R.n) + R.n) % R.n : clamp(k, 0, R.n - 1);
+    v = clamp(v, 1, Math.max(1, R.F[i])); const w = cutStep(R, i, v);
+    t += R.G[i] * 2 / (v + w); m += R.G[i]; v = w;
+  }
+  return {t, m, v};
+}
+// Every step of a race, from eventTick. u: the nearest point of the road, p: pointAt(u)
+function cutTick(dt, u, p) {
+  if (!cutsCount() || RX.done !== null) return;
+  const C = RX.cut || (RX.cut = {R: cutRef(), on: null, off: false, back: 0, path: 0, x: S.x, y: S.y, ot: 0, rt: 4, at: 4, last: null, knock: -9, said: 0});
+  C.path += Math.hypot(S.x - C.x, S.y - C.y); C.x = S.x; C.y = S.y;
+  if (RX.t <= 0) return;
+  const rh = S.h - Math.atan2(p.dy, p.dx), c = Math.cos(rh), s = Math.sin(rh), f = wkFoot(CFG.body), d = Math.hypot(S.x - p.x, S.y - p.y);
+  const U = (ROUTE_OPEN ? 0 : RX.lap * RX.L) + u, v = S.v * c - S.vy * s;   // how far round, not held back at a missed gate as RX.prog is; speed along the road
+  const out = d - f.w * Math.abs(c) - (f.u1 - f.u0) / 2 * Math.abs(s) > CFG.RW + CUT_EDGE;
+  const owed = RX.lap >= 0 && RX.cpNext < 3 && u > RX.cps[RX.cpNext] + 12;   // (past a gate not driven through)
+  if (!C.off) {
+    if (out) { C.off = true; C.back = 0; C.ot = 0; C.kn = RX.t - C.knock < 1.5; }
+    else {
+      C.on = {u: U, t: RX.t, v: Math.hypot(S.v, S.vy)}; C.path = 0;   // (the whole speed, whichever way it points: a car already turned in for the cut would have kept it on the road)
+      // How you really go against the line's own speeds, on the course and moving
+      const V = C.R.V[Math.min(C.R.n - 1, Math.floor(u / C.R.ds))];
+      if (v > V * 0.25) { C.at += dt; C.rt += v * dt / V; }
+      // Gone back to where the last cut began: it is given back
+      if (C.last && U < C.last.u0 + 12) { RX.pen = Math.max(0, RX.pen - C.last.pen); raceNote('You went back: penalty removed', '#95c46e'); C.last = null; renderEventHud(); }
+      else if (C.last && U > C.last.u1 + 400) C.last = null;
+      return;
+    }
+  }
+  if (out) C.ot += dt;
+  C.back = d > CFG.RW || owed ? 0 : C.back + dt;
+  if (C.back >= CUT_BACK) cutJudge(C, U, v);
+}
+// Back on the course (or over the finish line): what was the time off it worth?
+function cutJudge(C, U, v) {
+  const a = C.on; C.off = false;
+  if (!a) return;
+  // (said twice a race at most, and only after a real trip off)
+  const T = RX.t - a.t, path = C.path, quiet = () => { if (C.ot > 1 && RX.prog < RX.target && ++C.said < 3) log('Off the course, no time gained: no penalty.'); };
+  C.on = {u: U, t: RX.t, v}; C.path = 0;
+  if (U <= a.u) return;
+  const q = courseTime(C.R, a.u, U, a.v);
+  if (q.m - path < 1.5) return quiet();   // (no shorter than the road)
+  const pace = clamp(C.at / C.rt, 1, hasBlocks() ? 4 : 2.2);
+  // From here on: this car at the speed it has now, and at the speed the road would have given it. Over 400 m, or to the flag
+  const end = ROUTE_OPEN ? RX.uEnd : RX.target, on = Math.max(U, Math.min(end, U + 400)), rest = courseTime(C.R, U, on, q.v).t - courseTime(C.R, U, on, v).t;
+  let gain = q.t * pace - T + rest;
+  if (C.kn && gain < 3) return quiet();
+  if (gain < CUT_MIN) return quiet();
+  const pen = Math.ceil((gain * 1.1 + 0.2) * 10) / 10;
+  RX.pen = (RX.pen || 0) + pen; C.last = {u0: a.u, u1: U, pen};
+  const why = MAP_KIND === 'airfield' ? 'Cut inside the cones' : isPlot() ? 'Cut across the lines' : U - a.u > 300 ? 'Took a short cut' : 'Cut the corner';
+  raceNote(`${why}: +${pen.toFixed(1)} s`, '#f0a030'); sfx('clunk'); renderEventHud();
+}
+// Over the finish line while off the course, or only just back
+function cutFinish() { const C = RX.cut; if (C && C.off && C.on) cutJudge(C, ROUTE_OPEN ? RX.uEnd : RX.target, S.v); }
+// A line across the screen for a few seconds
+let RACE_NOTE = 0;
+function raceNote(text, col) {
+  let el = $('raceNote');
+  if (!el) { el = document.createElement('div'); el.id = 'raceNote'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+  el.textContent = text; el.style.color = col; el.hidden = false; clearTimeout(RACE_NOTE); RACE_NOTE = setTimeout(() => { el.hidden = true; }, 3500);
 }
 /* ---------- Drift battles at the drift park ---------- */
 // Two cars, two runs. In the first you lead and they chase, in the second you swap. Judges score every painted zone:
@@ -58391,14 +58494,14 @@ function s3StageBriefing(ev) {
     <p class="keys">The engine's running: clutch in, first gear, and go on green. Moving early costs 3 seconds. Esc or Backspace pauses.</p>`;
 }
 // Through checkpoint k (0 to 2): how you stand against everyone's time there
-function s3StageStand(k) { const me = RX.t + RX.jump, T = RX.stage.map(a => a.cps[k]).sort((a, b) => a - b); return {pos: T.filter(t => t < me).length + 1, gap: me - T[0]}; }
+function s3StageStand(k) { const me = RX.t + RX.jump + (RX.pen || 0), T = RX.stage.map(a => a.cps[k]).sort((a, b) => a - b); return {pos: T.filter(t => t < me).length + 1, gap: me - T[0]}; }
 function s3StageSplit(k) {
   const q = RX.split = s3StageStand(k), g = Math.abs(q.gap).toFixed(1);
   log(`Checkpoint ${k + 1} of 3: ${ordinal(q.pos)}, ${q.gap > 0 ? g + ' s off the best' : g + ' s up on the best'}.`, q.pos <= 3 ? 'ok' : 'warn');
 }
 function s3StageHud() {
   const q = RX.split, best = RX.stage[0];
-  return [`<li class="now"><span class="m">▸</span><span>Time <b>${RX.t > 0 ? s3StageClock(RX.t) : '0:00.0'}</b>${RX.jump ? ' (+3 s)' : ''}</span></li>`,
+  return [`<li class="now"><span class="m">▸</span><span>Time <b>${RX.t > 0 ? s3StageClock(RX.t) : '0:00.0'}</b>${RX.jump ? ' (+3 s)' : ''}${penHud()}</span></li>`,
     `<li><span class="m">·</span><span>${q ? `At checkpoint ${RX.cpNext}: <b>${ordinal(q.pos)} of ${RX.stage.length + 1}</b>, ${q.gap > 0 ? '+' : '−'}${Math.abs(q.gap).toFixed(1)} s` : 'Checkpoint 0 / 3'}</span></li>`,
     `<li><span class="m">·</span><span>To beat: ${best.name}, ${s3StageClock(best.fin)}</span></li>`].join('');
 }
@@ -59032,7 +59135,7 @@ function s3FinishRace() {
     `<table class="cr-table" style="margin-bottom:10px">${table}</table>
      ${firstWin && trophy >= 0 && trophy < 4 ? `<p style="color:var(--ok)"><b>You won the ${S3_CHAPTERS[trophy].name} trophy.</b> ${s3Trophies()} of the 4 the County Cup asks for.</p>` : firstWin && ev.mx === 5 ? '<p style="color:var(--ok)"><b>You won the Quarry Hill National.</b> It is a boot, in brass, and it goes on your desk.</p>' : firstWin && ev.brass ? `<p style="color:var(--ok)"><b>${ev.brass}</b></p>` : ''}
      ${ev.duel ? '' : `<p>${prize ? `Prize money <b>${fmt$(prize)}</b>.` : 'No prize money this time.'}${hole ? ` Led lap one <b>+${fmt$(hole)}</b>.` : ''}${clean ? ` Clean race <b>+${fmt$(clean)}</b>.` : field ? ` No clean-race bonus: contact ${RX.hits} ${RX.hits === 1 ? 'time' : 'times'}.` : ''}</p>`}
-     ${RX.jump || RX.pen ? `<p>${RX.jump ? 'Includes 3 seconds for the jump start. ' : ''}${RX.pen ? `Includes ${RX.pen.toFixed(1)} s off the course.` : ''}</p>` : ''}
+     ${RX.jump || RX.pen ? `<p>${RX.jump ? 'Includes 3 seconds for the jump start. ' : ''}${RX.pen ? `Includes ${penText()}.` : ''}</p>` : ''}
      ${extra}${word}${opened.length ? `<p style="color:var(--ok)">Open now: ${opened.map(e => `<b>${e.name}</b> (${s3VenueName(e.venue)})`).join(', ')}.</p>` : trophy >= 0 && trophy < 4 && !s3Won(ev.id) ? '<p>It takes a win to get the trophy.</p>' : ''}${fuelP}
      <div class="cr-row" style="gap:8px;margin-top:8px">${againOk ? `<button class="cr-btn" type="button" data-s3after="again">Race it again${ev.fee ? ' · ' + fmt$(ev.fee) : ''}</button>` : '<span></span>'}<button class="cr-btn ghost" type="button" data-s3after="home">Tow it home</button></div>`,
     'Back to the track', () => s3AfterRace());
@@ -61909,7 +62012,8 @@ function racingEnvelope(lim) {
 }
 const RL_CACHE = new Map();
 const RL_COLS = [[60, 214, 76], [244, 208, 52], [238, 62, 46]];   // green, yellow, red
-function drawRacingLine() {
+// Have the line for the map you are on ready in RL (also what a cut corner is measured against: 402)
+function ensureRacingLine() {
   const key = MAP_KIND + ':' + CFG.RW + ':' + ROUTE_LEN.toFixed(1);
   if (RL.key !== key) {   // (each track's line is kept, so driving between the open world's tracks never rebuilds one)
     if (RL.key) RL_CACHE.set(RL.key, Object.assign({}, RL));
@@ -61917,6 +62021,9 @@ function drawRacingLine() {
     if (c) Object.assign(RL, c); else { RL.key = key; buildRacingLine(); }
     RL.key = key;
   }
+}
+function drawRacingLine() {
+  ensureRacingLine();
   if (!RL.n) return;
   const lim = racingLimits(); racingEnvelope(lim);
   const n = RL.n, u = nearestArc(S.x, S.y), p = pointAt(u);

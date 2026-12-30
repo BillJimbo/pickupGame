@@ -386,7 +386,7 @@ function s3FinishRace() {
     `<table class="cr-table" style="margin-bottom:10px">${table}</table>
      ${firstWin && trophy >= 0 && trophy < 4 ? `<p style="color:var(--ok)"><b>You won the ${S3_CHAPTERS[trophy].name} trophy.</b> ${s3Trophies()} of the 4 the County Cup asks for.</p>` : firstWin && ev.mx === 5 ? '<p style="color:var(--ok)"><b>You won the Quarry Hill National.</b> It is a boot, in brass, and it goes on your desk.</p>' : firstWin && ev.brass ? `<p style="color:var(--ok)"><b>${ev.brass}</b></p>` : ''}
      ${ev.duel ? '' : `<p>${prize ? `Prize money <b>${fmt$(prize)}</b>.` : 'No prize money this time.'}${hole ? ` Led lap one <b>+${fmt$(hole)}</b>.` : ''}${clean ? ` Clean race <b>+${fmt$(clean)}</b>.` : field ? ` No clean-race bonus: contact ${RX.hits} ${RX.hits === 1 ? 'time' : 'times'}.` : ''}</p>`}
-     ${RX.jump || RX.pen ? `<p>${RX.jump ? 'Includes 3 seconds for the jump start. ' : ''}${RX.pen ? `Includes ${RX.pen.toFixed(1)} s off the course.` : ''}</p>` : ''}
+     ${RX.jump || RX.pen ? `<p>${RX.jump ? 'Includes 3 seconds for the jump start. ' : ''}${RX.pen ? `Includes ${penText()}.` : ''}</p>` : ''}
      ${extra}${word}${opened.length ? `<p style="color:var(--ok)">Open now: ${opened.map(e => `<b>${e.name}</b> (${s3VenueName(e.venue)})`).join(', ')}.</p>` : trophy >= 0 && trophy < 4 && !s3Won(ev.id) ? '<p>It takes a win to get the trophy.</p>' : ''}${fuelP}
      <div class="cr-row" style="gap:8px;margin-top:8px">${againOk ? `<button class="cr-btn" type="button" data-s3after="again">Race it again${ev.fee ? ' · ' + fmt$(ev.fee) : ''}</button>` : '<span></span>'}<button class="cr-btn ghost" type="button" data-s3after="home">Tow it home</button></div>`,
     'Back to the track', () => s3AfterRace());

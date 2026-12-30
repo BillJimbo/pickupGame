@@ -350,7 +350,7 @@ function startEvent(i) {
 function playerPos() {
   const me = RX.done !== null ? RX.done : null;
   let ahead = 0;
-  for (const ai of RX.ais) if (me !== null ? (ai.fin !== null && ai.fin < me) : (ai.fin !== null || ai.u > RX.prog)) ahead++;
+  for (const ai of RX.ais) if (me !== null ? (ai.fin !== null ? ai.fin : RX.t + (RX.target - ai.u) / Math.max(ai.v, RX.ev.s3 ? 8 : 15)) < me : (ai.fin !== null || ai.u > RX.prog)) ahead++;
   return ahead + 1;
 }
 function renderEventHud() {
@@ -361,14 +361,14 @@ function renderEventHud() {
     $('checkList').innerHTML = [
       `<li class="now"><span class="m">▸</span><span>Position <b>${me} / ${st.length}</b></span></li>`,
       `<li><span class="m">·</span><span>Lap ${lapNow} / ${RX.laps} · checkpoint ${RX.lap < 0 ? 0 : RX.cpNext} / 3</span></li>`,
-      `<li><span class="m">·</span><span>Time ${RX.t > 0 ? fmtClock(RX.t) + '.' + Math.floor(RX.t * 10 % 10) : '0:00.0'}${RX.jump ? ' (+3 s)' : ''}${RX.pen ? ` (+${RX.pen.toFixed(1)} s off course)` : ''}</span></li>`
+      `<li><span class="m">·</span><span>Time ${RX.t > 0 ? fmtClock(RX.t) + '.' + Math.floor(RX.t * 10 % 10) : '0:00.0'}${RX.jump ? ' (+3 s)' : ''}${penHud()}</span></li>`
     ].join('');
     return;
   }
   if (RX.ev.ghostRun) {
     const gap = RX.ghost && RX.t > 0 ? ghostGap() : null;
     $('checkList').innerHTML = [
-      `<li class="now"><span class="m">▸</span><span>Time <b>${RX.t > 0 ? fmtClock(RX.t) + '.' + Math.floor(RX.t * 10 % 10) : '0:00.0'}</b>${RX.jump ? ' (+3 s)' : ''}${RX.pen ? ` (+${RX.pen.toFixed(1)} s off course)` : ''}</span></li>`,
+      `<li class="now"><span class="m">▸</span><span>Time <b>${RX.t > 0 ? fmtClock(RX.t) + '.' + Math.floor(RX.t * 10 % 10) : '0:00.0'}</b>${RX.jump ? ' (+3 s)' : ''}${penHud()}</span></li>`,
       `<li><span class="m">·</span><span>Lap ${lapNow} / ${RX.laps} · checkpoint ${RX.lap < 0 ? 0 : RX.cpNext} / 3</span></li>`,
       RX.ghost ? `<li><span class="m">·</span><span>Ghost ${gap === null ? '--' : `<b style="color:${gap <= 0 ? 'var(--ok)' : 'var(--bad)'}">${gap <= 0 ? '−' : '+'}${Math.abs(gap).toFixed(1)} s</b>`}</span></li>`
         : `<li><span class="m">·</span><span>Recording your ghost</span></li>`
@@ -389,7 +389,7 @@ function renderEventHud() {
     `<li class="now"><span class="m">▸</span><span>Position <b>${playerPos()} / ${n}</b></span></li>`,
     RX.kind === 'strip' ? `<li><span class="m">·</span><span>${Math.max(0, Math.min(Math.round(RX.target), Math.round(RX.prog)))} m of ${Math.round(RX.target)} m</span></li>`
       : `<li><span class="m">·</span><span>Lap ${lapNow} / ${RX.laps} · checkpoint ${RX.lap < 0 ? 0 : RX.cpNext} / 3</span></li>`,
-    `<li><span class="m">·</span><span>Time ${RX.t > 0 ? fmtClock(RX.t) + '.' + Math.floor(RX.t * 10 % 10) : '0:00.0'}${RX.jump ? ' (+3 s)' : ''}${RX.pen ? ` (+${RX.pen.toFixed(1)} s off course)` : ''}</span></li>`
+    `<li><span class="m">·</span><span>Time ${RX.t > 0 ? fmtClock(RX.t) + '.' + Math.floor(RX.t * 10 % 10) : '0:00.0'}${RX.jump ? ' (+3 s)' : ''}${penHud()}</span></li>`
   ].join('');
 }
 function bigMsg(text, col) { const b = $('bigMsg'); b.textContent = text; b.style.color = col || ''; b.hidden = !text; }
@@ -412,6 +412,7 @@ function eventTick(dt) {
       RX.cpNext++; sfx('clunk');
       if (RX.stage) s3StageSplit(RX.cpNext - 1); else log(RX.cpNext < 3 ? `Checkpoint ${RX.cpNext} of 3.` : 'Checkpoint 3 of 3. Bring it home.', 'ok');
     }
+    cutTick(dt, u, p);
     RX.prog = Math.max(0, (RX.cpNext < 3 ? Math.min(u, RX.cps[RX.cpNext] + 12) : u) - RX.u0);
     if (RX.prog >= RX.target && RX.done === null && RX.lapTimes && !RX.lapTimes.length) RX.lapTimes.push(RX.t);
   }
@@ -433,6 +434,7 @@ function eventTick(dt) {
       // in the lap to late in it (cutting across the infield) is not a crossing at all
       RX.lap--; RX.cpNext = RX.cpPrev ?? 0;
     }
+    cutTick(dt, u, p);   // (leaving the course: 402-track-cuts.js)
     // Your place in the race only counts as far as the next gate you still owe
     RX.lastU = u; RX.prog = RX.lap * L + (RX.lap >= 0 && RX.cpNext < 3 ? Math.min(u, RX.cps[RX.cpNext] + 12) : u);
   }
@@ -443,12 +445,6 @@ function eventTick(dt) {
     if (!driving) Object.assign(S, {x: RX.grid.x, y: RX.grid.y, h: RX.grid.h, v: 0, vy: 0, r: 0, ww: 0});
     else if (Math.hypot(S.x - RX.grid.x, S.y - RX.grid.y) > 1) { RX.jump = 3; log('Jump start. 3 seconds added to your time.', 'bad'); }
   }
-  // In the parking lot, leaving the painted course costs time: a second for every second outside the lines
-  if (isPlot() && S.off && RX.t > 0 && RX.done === null) { if (!RX.pen) log('Outside the lines: time penalty.', 'warn'); RX.pen = (RX.pen || 0) + dt; }
-  // On the dirt course, cutting across the field costs the same
-  if (isDirt() && S.off && RX.t > 0 && RX.done === null) { if (!RX.pen) log('Off the course: time penalty.', 'warn'); RX.pen = (RX.pen || 0) + dt; }
-  // On the airfield the runway and aprons are paved far wider than the course, so outside the cones counts, paved or not
-  if (MAP_KIND === 'airfield' && distToRoad(S.x, S.y) > CFG.RW + 1.5 && RX.t > 0 && RX.done === null) { if (!RX.pen) log('Outside the cones: time penalty.', 'warn'); RX.pen = (RX.pen || 0) + dt; }
   for (const ai of RX.ais) aiStep(ai, dt);
   if (RX.kind !== 'strip' && !isNightMap()) aiHitEachOther();   // (the racers knock each other too)
   // A timed run records where you are 20 times a second from the green light: the ghost
@@ -460,7 +456,7 @@ function eventTick(dt) {
     RX.rec.z.push(S.aloft ? +S.hz.toFixed(2) : tl ? +(S.sb.oz + S.sb.dz - elev(S.x, S.y)).toFixed(3) : 0); RX.rec.a.push(S.aloft ? +S.airGu.toFixed(3) : 0);   // (its air time: height over the ground and the body's slope)
   }
   if (RX.ev.s3) s3RaceChat(dt);   // the rivals' chatter (409-season.js)
-  if (RX.done === null && RX.prog >= RX.target) return finishEvent();
+  if (RX.done === null && RX.prog >= RX.target) { cutFinish(); return finishEvent(); }
   if (RX.t - RX.uiAt > 0.2) { RX.uiAt = RX.t; renderEventHud(); }
 }
 function aiStep(ai, dt) {
@@ -625,6 +621,7 @@ function aiHitPlayer(ai, pose) {
   const closing = -vn;
   if (closing > 0.8 && ai.hit <= 0) {
     if (ai.u > RX.prog - 1.5) RX.hits = (RX.hits || 0) + 1;   // (a clean race pays a bonus in the story; being run into from behind is not your doing)
+    if (RX.cut && ai.u < RX.prog + 1.5) RX.cut.knock = RX.t;   // (beside or behind you: not your doing if it puts you off, 402)
     RX.hitBy = ai;
     ai.hit = 0.5; damageBody(0.5 + closing * 0.5, hit.nx, hit.ny, closing * 0.75, 'car', hit.u); dentByYou(ai, -hit.nx, -hit.ny, closing * 0.75, hit.u, pose); sfx('clunk');
     if (closing > 2) log('Contact with ' + ai.name + '.', 'bad');
@@ -674,19 +671,20 @@ function finishEco() {
   showOverlay(`${ev.name}: ${medal}`,
     `<div class="cr-times" style="margin-bottom:10px">${[0, 1, 2].map(k => `<span>${medalIcon(k + 1)}${ev.eco[k]} mpg</span>`).join('')}</div>
      <p><b>${mpg > 999 ? '999+' : mpg.toFixed(1)} mpg</b> (${(L / (RX.target / 1e5)).toFixed(1)} L/100 km): ${L.toFixed(2)} liters over ${mi.toFixed(1)} miles.</p>
-     <p>Time ${fmtClock(RX.done)} against a limit of ${fmtClock(lim)}${RX.jump ? ' (with 3 s for the jump start)' : ''}${RX.pen ? ` (with ${RX.pen.toFixed(1)} s off the course)` : ''}.${late ? ` <b style="color:var(--bad)">Too slow: no medal, however little it burned.</b>${byFuel ? ` The fuel was good enough for ${['gold', 'silver', 'bronze'][byFuel - 1]}.` : ''}` : ''}</p>
+     <p>Time ${fmtClock(RX.done)} against a limit of ${fmtClock(lim)}${RX.jump ? ' (with 3 s for the jump start)' : ''}${RX.pen ? ` (with ${penText()})` : ''}.${late ? ` <b style="color:var(--bad)">Too slow: no medal, however little it burned.</b>${byFuel ? ` The fuel was good enough for ${['gold', 'silver', 'bronze'][byFuel - 1]}.` : ''}` : ''}</p>
      <p>${prize ? (paid ? `Prize money: <b>${fmt$(prize)}</b>.` : 'You already took prize money from this event today. Come back tomorrow.') : 'No prize money this time.'}</p>
      ${repGain ? `<p>Reputation <b>+${repGain}</b>.${lvAfter > lvBefore ? ` <b style="color:var(--ok)">Reputation level ${lvAfter}!</b>${newCat ? ` ${newCat.name} races are open.` : ''}` : ''}</p>` : ''}${fuelP}${cupP}${dayP}`,
     'Back to the career', () => careerGo('races'));
 }
 // A Test Track street race: just the result, no prize
 function finishStreetRun() {
-  S.nos = false; S.finished = true; RX.done = RX.t + RX.jump; bigMsg('');
+  S.nos = false; S.finished = true; RX.done = RX.t + RX.jump + (RX.pen || 0); bigMsg('');
   const rows = RX.ais.map(ai => ({name: `${ai.name} (${ai.r.name})`, t: ai.fin !== null ? ai.fin : RX.t + (RX.target - ai.u) / Math.max(ai.v, 15)})).concat([{name: 'You (' + CFG.name + ')', t: RX.done, me: true}]).sort((a, b) => a.t - b.t);
   const pos = rows.findIndex(r => r.me) + 1;
   $('overlay').querySelector('.lbl').textContent = 'Test Track';
   showOverlay(pos === 1 ? 'Race: you win!' : `Race: ${ordinal(pos)}`,
     `<table class="cr-table" style="margin-bottom:10px">${rows.map((r, k) => `<tr${r.me ? ' style="color:var(--accent)"' : ''}><td>${ordinal(k + 1)}</td><td>${r.name}</td><td style="text-align:right">${k === 0 ? fmtClock(r.t) : '+' + (r.t - rows[0].t).toFixed(1) + ' s'}</td></tr>`).join('')}</table>
+     ${RX.jump || RX.pen ? `<p>${RX.jump ? 'Includes 3 seconds for the jump start. ' : ''}${RX.pen ? `Includes ${penText()}.` : ''}</p>` : ''}
      <p style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="stGarage" style="background:transparent;color:inherit;border:1px solid var(--line)">Back to the garage</button></p>`,
     'Run again', () => reset());
   $('stGarage').onclick = () => showGarage();
@@ -720,7 +718,7 @@ function finishEvent() {
   showOverlay(pos === 1 ? `${ev.name}: you win!` : `${ev.name}: ${ordinal(pos)}`,
     `<table class="cr-table" style="margin-bottom:10px">${table}</table>
      ${strip ? `<p>Elapsed time ${RX.done.toFixed(2)} s, through the traps at ${Math.round(trap)} mph.</p>` : ''}
-     <p>${prize ? (paid ? `Prize money: <b>${fmt$(prize)}</b>.` : 'You already took prize money from this event today. Come back tomorrow.') : 'No prize money this time.'}${RX.jump ? ' Includes 3 seconds for the jump start.' : ''}${RX.pen ? ` Includes ${RX.pen.toFixed(1)} s for leaving the course.` : ''}</p>
+     <p>${prize ? (paid ? `Prize money: <b>${fmt$(prize)}</b>.` : 'You already took prize money from this event today. Come back tomorrow.') : 'No prize money this time.'}${RX.jump ? ' Includes 3 seconds for the jump start.' : ''}${RX.pen ? ` Includes ${penText()}.` : ''}</p>
      ${repGain ? `<p>Reputation <b>+${repGain}</b>.${lvAfter > lvBefore ? ` <b style="color:var(--ok)">Reputation level ${lvAfter}!</b>${newCat ? ` ${newCat.name} races are open.` : ''}` : ''}</p>` : ''}${fuelP}${cupP}${dayP}`,
     'Back to the career', () => careerGo('races'));
 }

@@ -48,18 +48,18 @@ function ghostPose(g, t) {
 function ghostGap() {
   const g = RX.ghost, p = RX.prog;
   if (p <= 0) return null;
-  if (p >= g.p[g.p.length - 1]) return RX.t - g.time;
+  if (p >= g.p[g.p.length - 1]) return RX.t + (RX.pen || 0) - g.time;
   let lo = 0, hi = g.p.length - 1;
   while (lo < hi) { const mid = (lo + hi) >> 1; if (g.p[mid] < p) lo = mid + 1; else hi = mid; }
   const a = Math.max(0, lo - 1), f = g.p[lo] > g.p[a] ? (p - g.p[a]) / (g.p[lo] - g.p[a]) : 0;
-  return RX.t - (a + f * (lo - a)) * g.dt;
+  return RX.t + (RX.pen || 0) - (a + f * (lo - a)) * g.dt;
 }
 function ghostBriefing(ev) {
   const g = RX.ghost;
   return `<p>${mapLabel(ev)}, on your own against the clock. Standing start on green: moving off early costs 3 seconds.${ev.rain ? (isSnowEv(ev) ? ' <b>It is snowing.</b>' : ' <b>It is raining.</b>') : ''}</p>
     ${g ? `<p><b>The ghost:</b> ${g.driver ? g.driver + ', ' : ''}${fmtRun(g.time)} in the ${carLabel(g.car)} (${modsText(g.car, g.mods)}). It is the see-through car; the white ring on the map. Same car, same parts.</p>`
         : '<p>Your line is recorded. At the finish you can save it as a ghost file and send it to someone to race.</p>'}
-    <p>Pass the three checkpoints each lap. Esc or Backspace pauses.</p>`;
+    <p>Pass the three checkpoints each lap. Cutting the course costs the time it saves and a little more; running off and losing time costs nothing extra. Esc or Backspace pauses.</p>`;
 }
 const fmtRun = t => `${fmtClock(t)}.${String(Math.floor(t * 100 % 100)).padStart(2, '0')}`;
 function finishTimedRun() {
@@ -75,7 +75,7 @@ function finishTimedRun() {
   showOverlay(`${ev.name}: ${fmtRun(RX.done)}`,
     `${verdict}<table class="cr-table" style="margin-bottom:10px">${gl ? '<tr><td></td><td style="text-align:right">You</td><td style="text-align:right;color:var(--dim)">Ghost</td><td></td></tr>' : ''}${rows}</table>
      ${g && g.car !== TT_USED.id ? `<p style="color:var(--dim)">The ghost drove a ${carLabel(g.car)} · ${modsText(g.car, g.mods)}</p>` : ''}
-     <p>${carLabel(TT_USED.id)} · ${modsText(TT_USED.id, TT_USED.mods)}${RX.jump ? ' · includes 3 s for the jump start' : ''}${RX.pen ? ` · includes ${RX.pen.toFixed(1)} s off the course` : ''}</p>
+     <p>${carLabel(TT_USED.id)} · ${modsText(TT_USED.id, TT_USED.mods)}${RX.jump ? ' · includes 3 s for the jump start' : ''}${RX.pen ? ` · includes ${penText()}` : ''}</p>
      <p>Save this run as a ghost file and send it to a friend: they load it in the Test Track garage and race it, in your car with your parts or in any car they like.</p>
      <p style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="ghSave">Save ghost file</button><button type="button" id="ghRace" style="background:transparent;color:inherit;border:1px solid var(--line)">Race this ghost</button><button type="button" id="ghGarage" style="background:transparent;color:inherit;border:1px solid var(--line)">Back to the garage</button></p>`,
     'Run again', () => reset());

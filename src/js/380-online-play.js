@@ -373,7 +373,7 @@ function mpResults() {
   $('overlay').querySelector('.lbl').textContent = 'Multiplayer';
   showOverlay(me === 1 ? 'You win!' : `You finished ${ordinal(me)}`,
     `<table class="cr-table" style="margin-bottom:10px">${rows}</table>
-     <p>${fmtRun(RX.done)}${RX.jump ? ' · includes 3 s for the jump start' : ''}${RX.pen ? ` · includes ${RX.pen.toFixed(1)} s off the course` : ''}</p>
+     <p>${fmtRun(RX.done)}${RX.jump ? ' · includes 3 s for the jump start' : ''}${RX.pen ? ` · includes ${penText()}` : ''}</p>
      ${waiting ? '<p style="color:var(--dim)">Waiting for the others to finish…</p>' : ''}`,
     'Back to the room', () => showGarage());
 }
