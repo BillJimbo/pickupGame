@@ -592,6 +592,8 @@ function careerRace(i) {
 // Mods, fitted in the Test Track garage. They never apply in the driving school, which always uses a stock pickup.
 // Tuning parts in tiers, like the forced induction: 0 is stock, then three steps up. Saved as the tier number
 // (older saves stored true, which reads as tier 1). price is per tier 1 car; tier 2 and 3 cars pay more.
+// diy: a job with no parts in it (taking weight out, changing the mixture, timing or map). In the story it is free if you
+// have the tools and the skill (2026-12-29, the user); Bill still charges its price in the older menu career (partIsDiy, 409-diy.js).
 const PART_TIERS = {
   exhaust: {name: 'Exhaust', icon: 'exhaust', tiers: [
     {name: 'Stock muffler', stat: 'Factory', note: 'Quiet, restrictive, and probably held on with a coat hanger.'},
@@ -602,8 +604,8 @@ const PART_TIERS = {
   // carbureted 22R) has no ECU to tune, so there it is ignition timing and stiffer valve springs: the valves float later.
   ecu: {name: 'ECU tuning', icon: 'chip', tiers: [
     {name: 'Stock ECU', stat: 'Factory', note: 'Tuned for emissions and economy, with a cautious rev limit.'},
-    {name: 'Street chip', stat: '+4% power, +300 rpm', note: 'A reflashed chip: sharper timing and fuel, and a higher limiter.', price: 350, tq: 1.04, revs: 300},
-    {name: 'Performance tune', stat: '+7% power, +600 rpm', note: 'A full tune on the dyno. It pulls harder and keeps pulling.', price: 900, tq: 1.07, revs: 600},
+    {name: 'Street chip', stat: '+4% power, +300 rpm', note: 'The factory chip reflashed: sharper timing and fuel, and a higher limiter.', price: 350, diy: true, tq: 1.04, revs: 300},
+    {name: 'Performance tune', stat: '+7% power, +600 rpm', note: 'The whole fuel and spark map redone, one test pull at a time. It pulls harder and keeps pulling.', price: 900, diy: true, tq: 1.07, revs: 600},
     {name: 'Standalone ECU', stat: '+10% power, +900 rpm', note: 'A race computer that runs everything. Rev it to the moon.', price: 1800, tq: 1.1, revs: 900}]},
   // Cooling: lowers the temperature the engine settles at (cool, in C) and lets it shed heat faster once you ease off
   // (tau scales the cool-down time). Combustion engines only.
@@ -651,7 +653,7 @@ const PART_TIERS = {
   // stripped race shell with a cage. mass is the share of the car's weight left (yaw inertia shrinks with it).
   weight: {name: 'Weight reduction', icon: 'weight', tiers: [
     {name: 'Stock weight', stat: 'Factory', note: 'Every speaker, carpet and seat it left the factory with.'},
-    {name: 'Stripped interior', stat: '-5% weight', note: 'Rear seats, carpet, sound deadening and the spare wheel out. Louder inside, quicker everywhere.', price: 400, mass: 0.95},
+    {name: 'Stripped interior', stat: '-5% weight', note: 'Rear seats, carpet, sound deadening and the spare wheel out. Road noise pours in, and it is quicker everywhere.', price: 400, diy: true, mass: 0.95},
     {name: 'Lightweight panels', stat: '-10% weight', note: 'A fibreglass hood and trunk lid, plastic side windows and thin glass. It flexes, it rattles, it flies.', price: 1400, mass: 0.9},
     {name: 'Race shell', stat: '-15% weight', note: 'Everything you can unbolt, gone. One bucket seat, a cage and a fire extinguisher.', price: 3200, mass: 0.85}]},
   // Gearing: stage 1 makes the final drive adjustable (a shorter one pulls harder in every gear and tops out sooner);
@@ -699,20 +701,20 @@ const BOOM_FUEL = {name: 'Energy drinks', icon: 'can', tiers: [
   {name: 'Triple espresso', stat: '+60% power, +10 mph, +40% breath', note: 'Three shots and no sleep. A blue blur that will not last long.', price: 2600, tq: 1.6, vAdd: 4.5, stam: 1.4, wear: 0.15}]};
 const OVERCLOCK = {name: 'Motor overclocking', icon: 'chip', tiers: [
   {name: 'Stock controller', stat: 'Factory', note: 'Gentle on the motor and the battery. Governed to 80 mph.'},
-  {name: 'Controller reflash', stat: '+25% power, +10 mph', note: 'More current to the motor and a higher governor. The windings run warm and wear slowly.', price: 1200, tq: 1.25, revs: 1600, wear: 0.02},
-  {name: 'Overclocked inverter', stat: '+50% power, +20 mph', note: 'The inverter pushed well past its rating. The motor wears steadily under power.', price: 3000, tq: 1.5, revs: 3200, wear: 0.06},
+  {name: 'Controller reflash', stat: '+25% power, +10 mph', note: 'More current to the motor and a higher governor. The windings run warm and wear slowly.', price: 1200, diy: true, tq: 1.25, revs: 1600, wear: 0.02},
+  {name: 'Overclocked inverter', stat: '+50% power, +20 mph', note: 'Bigger switches and heavier cables in the inverter, then pushed well past its rating. The motor wears steadily under power.', price: 3000, tq: 1.5, revs: 3200, wear: 0.06},
   {name: 'Full overclock', stat: '+90% power, +35 mph', note: 'Everything the windings can take and then some. It eats the motor while you use it.', price: 6000, tq: 1.9, revs: 5600, wear: 0.15}]};
 // Engines with no ECU tune differently: a carbureted one gets jets, timing, a bigger carb and then race carbs; one on
 // mechanical injection (Bosch CIS, or a diesel's injection pump) gets its mixture and timing, then the head and cam.
 // The same gains and rev rises as ECU tuning, kept in the same 'ecu' save slot.
 const CARB_TUNE = {name: 'Carb tuning', icon: 'carb', tiers: [
   {name: 'Stock carburetor', stat: 'Factory', note: 'Set up for smog and economy, and a little out of tune after all these years.'},
-  {name: 'Rejet and timing', stat: '+4% power, +300 rpm', note: 'Bigger jets, more ignition advance and a freer air filter. A proper tune-up with a timing light.', price: 300, tq: 1.04, revs: 300},
+  {name: 'Rejet and timing', stat: '+4% power, +300 rpm', note: 'The jets drilled out a size, a richer mixture and more ignition advance. A proper tune-up with a drill bit and a timing light.', price: 300, diy: true, tq: 1.04, revs: 300},
   {name: 'Bigger carb and intake', stat: '+7% power, +600 rpm', note: 'A bigger carburetor on a high-rise intake manifold. It breathes, and it drinks.', price: 800, tq: 1.07, revs: 600},
   {name: 'Race carbs and a hot cam', stat: '+10% power, +900 rpm', note: 'Twin carbs (or dual quads on a V8), a lumpy cam and stiffer valve springs. Rough at idle, wild up top.', price: 1600, tq: 1.1, revs: 900}]};
 const MECH_TUNE = {name: 'Injection tuning', icon: 'carb', tiers: [
   {name: 'Stock injection', stat: 'Factory', note: 'Mechanical fuel injection, set up at the factory and left alone since.'},
-  {name: 'Mixture and timing', stat: '+4% power, +300 rpm', note: 'The fuel mixture (or the diesel pump\'s fuel screw) turned up and the timing advanced.', price: 300, tq: 1.04, revs: 300},
+  {name: 'Mixture and timing', stat: '+4% power, +300 rpm', note: 'The fuel mixture (or the diesel pump\'s fuel screw) turned up and the timing advanced.', price: 300, diy: true, tq: 1.04, revs: 300},
   {name: 'Ported head and cam', stat: '+7% power, +600 rpm', note: 'A ported head, a sportier cam and the fuel turned up to match.', price: 800, tq: 1.07, revs: 600},
   {name: 'Full race head', stat: '+10% power, +900 rpm', note: 'Big valves, a hot cam and the injection reworked to feed it. Loud and thirsty.', price: 1600, tq: 1.1, revs: 900}]};
 const fuelOf = (id, eng) => CARS[id] ? effCar(id, eng).fuel : null;
@@ -723,12 +725,12 @@ const isElectric = (id, eng) => !!(CARS[id] && effCar(id, eng).electric);
 const ATC_PARTS = {
   exhaust: {name: 'Exhaust pipe', icon: 'exhaust', tiers: [
     {name: 'Stock muffler', stat: 'Factory', note: 'Quiet enough for the neighbors, spark arrestor and all.'},
-    {name: 'Spark arrestor out', stat: '+6% power, louder', note: 'Pull the baffle. Free power, and the whole valley hears it.', price: 40, tq: 1.06},
+    {name: 'Spark arrestor out', stat: '+6% power, louder', note: 'Pull the baffle. Free power, and the whole valley hears it.', price: 40, diy: true, tq: 1.06},
     {name: 'Aftermarket pipe', stat: '+12% power', note: 'A chrome pipe out of the back of a dirt-bike magazine.', price: 120, tq: 1.12},
     {name: 'Expansion chamber', stat: '+18% power', note: 'Tuned for the top end. It howls like a two-stroke wishes it could.', price: 260, tq: 1.18}]},
   ecu: {name: 'Carb and big bore', icon: 'engine', tiers: [
     {name: 'Stock 105cc', stat: 'Factory', note: 'The little single as Honda built it. Unkillable.'},
-    {name: 'Rejet and open filter', stat: '+8% power', note: 'Bigger jets and an oiled foam filter. It breathes.', price: 60, tq: 1.08},
+    {name: 'Rejet and open airbox', stat: '+8% power', note: 'The jet drilled out a size and holes cut in the airbox lid. It breathes.', price: 60, diy: true, tq: 1.08},
     {name: '125cc big-bore kit', stat: '+25% power', note: 'A bigger barrel and piston. Same trike, more shove.', price: 180, tq: 1.25},
     {name: '145cc stroker and hot cam', stat: '+45% power', note: 'Stroker crank, hot cam and a big carb. A farm toy no more.', price: 380, tq: 1.45}]},
   flywheel: {name: 'Flywheel', icon: 'flywheel', tiers: [
@@ -1022,6 +1024,7 @@ function applyMods(id, mm) {
   if (su.stiff) { CFG.Cf *= su.stiff; CFG.Cr *= su.stiff; }
   if (su.grip) { CFG.muF *= su.grip; CFG.muR *= su.grip; }
   const wt = partCatsFor(id, m.engine).includes('weight') ? PART_TIERS.weight.tiers[tierOf(m.weight)] : {};
+  CFG.dirtTire = dtt; CFG.bare = isBike(id) ? 0 : tierOf(m.weight);   // how much of the cabin's carpet and sound deadening is gone (the road noise inside, 073)
   if (wt.mass) { CFG.mass *= wt.mass; CFG.Iz *= wt.mass; }   // lighter: quicker, stops shorter, turns in quicker
   CFG.suspCg = su.cg || 1; CFG.suspPitch = su.pitch || 1; CFG.suspDirt = su.dirt || 1;
   const box = boxOf(id, m);

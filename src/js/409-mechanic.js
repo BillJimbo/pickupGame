@@ -84,10 +84,12 @@ const MG_ROUGH = {
 };
 const mgRough = W => W.act === 'svc' && !CARS[rosterOf(W.car).body].horse ? MG_ROUGH[W.ds.kind] : null;
 const mgLight = W => W.act === 'cosm' || W.act === 'svc' && W.ds.kind === 'fuel';   // (nothing a buyer pays more for)
+// Clean work is worth something on the car only when a kit or a new part went in: not a free job or a refit, which could be done over and over
+const mgAdds = W => W.kit ??= !mgLight(W) && !!(s3Job(W.car, W.act, ...(W.act === 'part' ? W.ds.key.split(':') : [W.ds.kind])) || {}).item;
 const mgWaste = (g, W) => Math.min(MG_WASTE_MAX, MG.waste + (g === 'rough' && !mgRough(W) && W.act !== 'diag' ? 10 : 0));
 function mgDone() {   // the last stage is over
   const g = mgGrade(), W = MG.W, G = mgGame(), cost = mgWaste(g, W), R = mgRough(W), money = cost ? ` ${fmt$(cost)} of wasted material.` : ''; MG.end = {g, t: 0}; mgHush();
-  MG.end.text = g === 'clean' ? ['Clean work', G.good + (mgLight(W) ? '' : ' It adds a little to what the car is worth.')] : g === 'ok' ? ['Good enough', G.fair + money] : ['Rough work', G.bad + '.' + (R ? ' ' + R[0] : '') + money];
+  MG.end.text = g === 'clean' ? ['Clean work', G.good + (!mgAdds(W) ? '' : ' It adds a little to what the car is worth.')] : g === 'ok' ? ['Good enough', G.fair + money] : ['Rough work', G.bad + '.' + (R ? ' ' + R[0] : '') + money];
 }
 function mgNextStage(q) {
   MG.qs[MG.si] = q; mgHush(); let n = MG.si + 1;
@@ -104,7 +106,7 @@ function mgResult(W, car) {
   if (!W.grade) return '';
   const pay = Math.min(W.waste || 0, Math.max(0, CAREER.money)), R = mgRough(W); CAREER.money -= pay;
   if (W.grade === 'rough' && R) R[1](car);
-  if (W.grade === 'clean') { CAREER.mech = CAREER.mech || {}; for (const k of W.games) CAREER.mech[k] = (CAREER.mech[k] || 0) + 1; if (!mgLight(W)) car.care = Math.min(MG_CARE_MAX, (car.care || 0) + 1); }
+  if (W.grade === 'clean') { CAREER.mech = CAREER.mech || {}; for (const k of W.games) CAREER.mech[k] = (CAREER.mech[k] || 0) + 1; if (mgAdds(W)) car.care = Math.min(MG_CARE_MAX, (car.care || 0) + 1); }
   return (W.grade === 'clean' ? ' Clean work.' : '') + (pay ? ` ${fmt$(pay)} of wasted material.` : '');
 }
 

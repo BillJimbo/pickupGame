@@ -20,7 +20,7 @@ function s3MineSpare(car) {
   for (const [key, list] of Object.entries(car.owned || {})) {
     const cat = key.split(':')[0]; if (cat === 'tyres' || cat === 'dirt') continue;
     const on = cat === 'fi' ? (key === ownedKey(car, 'fi') ? p.fi : null) : cat === 'engine' || cat === 'box' ? p[cat] : tierOf(p[cat]);
-    for (const v of list) if (v !== on && !(cat === 'engine' && v === car.factoryEngine)) { const name = s3MineName(car, key, v); if (name) out.push({key, val: v, name}); }
+    for (const v of list) if (v !== on && !(cat === 'engine' && v === car.factoryEngine)) { const name = !partIsDiy(rosterOf(car).body, cat, v, p.engine) && s3MineName(car, key, v); if (name) out.push({key, val: v, name}); }
   }
   return out;
 }
@@ -34,7 +34,9 @@ function s3PartNew(car, key, val) {
   return s3ItemPrice(car, `part:${cat}:${val}`) || 0;
 }
 const s3PartWorth = (car, key, val) => Math.round(s3PartNew(car, key, val) * S3_SELL * (key === 'tyres' || key === 'dirt' ? setTread(car, key + ':' + val) / 100 : 1));
-const s3ShelfWorth = it => Math.round((it.price ?? (S3_UNI[it.key] || {}).price ?? 0) * S3_SELL);
+// (one bought before its job became free goes back for all it cost)
+const s3ShelfFree = it => { const [k, cat, v] = it.key.split(':'); return k === 'part' && partIsDiy(it.body, cat, s3Val(cat, v), ((CAREER.cars.find(c => c.uid === it.uid) || {}).parts || {}).engine); };
+const s3ShelfWorth = it => Math.round((it.price ?? (S3_UNI[it.key] || {}).price ?? 0) * (s3ShelfFree(it) ? 1 : S3_SELL));
 function s3SellPart(car, key, val) {   // a spare one of this car's: what it brought, or 0
   const list = (car.owned || {})[key], cat = key.split(':')[0], tire = key === 'tyres' || key === 'dirt', i = list ? list.indexOf(val) : -1;
   if (i < 0 || (tire ? tireSetKey(car.parts) === key + ':' + val : !s3MineSpare(car).some(q => q.key === key && q.val === val))) return 0;
@@ -98,6 +100,7 @@ function s3MinePage() {
 function s3MineFits(it) {
   if (it.key.startsWith('tool:')) return 'Tool';
   if (S3_UNI[it.key]) return 'Fits any car';
+  if (s3ShelfFree(it)) return 'Not needed any more: that job is free now. Sell it back for all it cost';
   if (!/^(svc|panel):|^paint$/.test(it.key)) return CAREER.cars.some(c => rosterOf(c).body === it.body) ? 'Ready to fit' : "Doesn't fit any car you have now";
   const car = CAREER.cars.find(c => c.uid === it.uid);
   if (car && it.set && it.set !== tireSetKey(car.parts)) return `Put the ${s3TireSet(car, it.set)} on to use it`;

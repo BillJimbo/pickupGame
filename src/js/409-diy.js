@@ -76,6 +76,13 @@ const S3_PART = {
   nitrous: {skill: 'bolt', tools: ['hand'], secs: 5}, weight: {skill: 'basics', tools: ['hand'], secs: 8},
   wheelie: {skill: 'bolt', tools: ['hand'], secs: 6}
 };
+// A job that needs no parts (diy in the tier tables, 410): stripping the interior, the mixture and timing, a reflash. Free here,
+// with the tools and the skill, so it is not on CrankCase and there is nothing to sell afterward
+function partIsDiy(body, cat, val, eng) {
+  if (S3_PART[cat] === undefined && cat !== 'ecu') return false;
+  const T = cat === 'engine' || cat === 'box' || cat === 'fi' ? null : partTiersFor(cat, body, eng), t = T && T.tiers[val];
+  return !!(t && t.diy);
+}
 const s3Val = (cat, raw) => cat === 'fi' || cat === 'engine' || cat === 'box' ? String(raw) : Number(raw);
 function s3PartName(body, cat, val, eng) {
   if (cat === 'engine') return ENGINES[val].name;
@@ -97,9 +104,10 @@ function s3Job(car, act, cat, raw) {
     const T = partTiersFor('ecu', body, p.engine);
     J = CARS[body].horse ? {skill: 'basics', tools: [], secs: 3} : {skill: 'bolt', tools: [T === PART_TIERS.ecu || T === OVERCLOCK ? 'laptop' : 'hand'], secs: T === PART_TIERS.ecu || T === OVERCLOCK ? 4 : 7};
   }
-  const name = stock ? 'Refit the stock ' + (cat === 'fi' ? 'setup' : cat === 'engine' ? 'engine' : cat === 'box' ? 'transmission' : partTiersFor(cat, body, p.engine)?.name.toLowerCase() || cat)
+  const free = !stock && partIsDiy(body, cat, val, p.engine);
+  const name = free ? s3PartName(body, cat, val, p.engine) : stock ? 'Refit the stock ' + (cat === 'fi' ? 'setup' : cat === 'engine' ? 'engine' : cat === 'box' ? 'transmission' : partTiersFor(cat, body, p.engine)?.name.toLowerCase() || cat)
     : (owned ? 'Refit ' : 'Fit ') + s3PartName(body, cat, val, p.engine);
-  return Object.assign({}, J, {name, item: stock || owned ? null : `part:${cat}:${val}`, stock});
+  return Object.assign({}, J, {name, item: stock || owned || free ? null : `part:${cat}:${val}`, stock, free});
 }
 // A part's price on CrankCase: what Bill charged, less his labor. Kits are sized to the car's wear when ordered.
 // A set of tires is a set of tires: the kit costs a full one, and fitting it pays back what the old set has left
@@ -126,7 +134,7 @@ function s3ItemPrice(car, key) {
   if (cat === 'engine') return swapPrice(r.body, val).engine;
   if (cat === 'box') return Math.round(boxPrice(r.body, val) * tm * 0.6);
   if (cat === 'fi') return Math.round(fiPricesFor(r.body, p.engine)[val] * tm * 0.7);
-  return Math.round(partTiersFor(cat, r.body, p.engine).tiers[val].price * tm * 0.7);
+  return partIsDiy(r.body, cat, val, p.engine) ? 0 : Math.round(partTiersFor(cat, r.body, p.engine).tiers[val].price * tm * 0.7);
 }
 // The part for this job in your stock: kits go with the car they were ordered for, parts with its model
 function s3FindItem(car, key, pending = false) {
@@ -154,7 +162,7 @@ function s3Gate(car, act, cat, raw) {
   if (!why.length && fee > CAREER.money) why.push(`The bay is ${fmt$(fee)}`);
   else if (!why.length && fee + more > CAREER.money) why.push(`Worse than when you ordered the kit: needs ${fmt$(more)} more in parts`);
   const rn = J.item === 'svc:rust' && item ? Math.min(s3UniCount(J.item), rustPatches(car)) : 0;
-  const label = (rn ? `Use ${rn} of ${rustPatches(car)} patch${rustPatches(car) === 1 ? '' : 'es'} needed` : act === 'svc' || act === 'paint' || act === 'panel' ? 'Do it' : J.stock ? 'Refit stock' : item ? 'Install' : 'Fit (owned)') + (fee ? ` · ${fmt$(fee)}` : '');
+  const label = (rn ? `Use ${rn} of ${rustPatches(car)} patch${rustPatches(car) === 1 ? '' : 'es'} needed` : act === 'svc' || act === 'paint' || act === 'panel' ? 'Do it' : J.stock ? 'Refit stock' : J.free ? 'Do it: no parts needed' : item ? 'Install' : 'Fit (owned)') + (fee ? ` · ${fmt$(fee)}` : '');
   return {ok: !why.length, why: why.join(' · '), label: label + (more ? ` · ${fmt$(more)} more parts` : ''), J, item, fee, more};
 }
 function s3GateHtml(g, attrs) {
@@ -239,6 +247,7 @@ function s3FinishJob(W) {
   for (let i = 1; i < rn; i++) CAREER.inv.splice(CAREER.inv.findIndex(it => it !== g.item && it.key === 'svc:rust' && it.arrive <= CAREER.day), 1);
   if (g.item) { CAREER.inv.splice(CAREER.inv.indexOf(g.item), 1); if (W.act === 'part') car.partsSpent = (car.partsSpent || 0) + g.item.price; }
   CAREER.money += back - g.fee - (g.more || 0);
+  W.kit = !!g.item;   // (mgAdds)
   const how = mgResult(W, car);   // (done by hand: how well, 409-mechanic.js)
   if (rn) car.rust = Math.min(car.rust, rust0);   // (rough welding never leaves more rust than there was)
   const runs = dcFixed(car, W.act, cat);   // (a car that didn't run: 409-nonrunners.js)
@@ -290,7 +299,7 @@ function s3PartsPage() {
     const cats = tab === 'perf' ? partCatsFor(r.body, p.engine).filter(c => c !== 'stability').concat(fiListFor(r.body, p.engine).length > 1 ? ['fi'] : []) : ['engine', 'box'];
     for (const cat of cats) {
       const vals = cat === 'engine' ? swapsFor(r.body).slice(1) : cat === 'box' ? boxesFor(r.body).filter(k => k !== factoryBox(r.body)) : cat === 'fi' ? fiListFor(r.body, p.engine).map(o => o[0]).filter(v => v !== 'none') : [1, 2, 3];
-      const list = vals.filter(v => !ownedOf(car, cat).includes(v));
+      const list = vals.filter(v => !ownedOf(car, cat).includes(v) && !partIsDiy(r.body, cat, v, p.engine));   // (no parts in it: nothing to order)
       if (!list.length) continue;
       const T = cat === 'engine' ? {name: 'Engine swaps'} : cat === 'box' ? {name: 'Transmissions'} : cat === 'fi' ? {name: 'Forced induction'} : partTiersFor(cat, r.body, p.engine);
       out.push(`<h4 class="bs-h" style="margin:10px 0 4px">${T.name}</h4>`);
@@ -299,7 +308,7 @@ function s3PartsPage() {
         out.push(row(`part:${cat}:${v}`, s3PartName(r.body, cat, v, p.engine), sub || '', J));
       }
     }
-    body = `<p class="pc-tip">Parts that fit the ${r.name}. Parts you already own aren't listed.${tab === 'swap' ? ' The big jobs need a lift: Bill\'s bay has one.' : ''}</p>` + (out.join('') || '<p class="sub">Nothing more for this one.</p>');
+    body = `<p class="pc-tip">Parts that fit the ${r.name}. Parts you already own aren't listed, and neither are jobs that need no parts: a stripped interior, or changing the mixture, timing or engine map. Those are free at the car if you have the tools.${tab === 'swap' ? ' The big jobs need a lift: Bill\'s bay has one.' : ''}</p>` + (out.join('') || '<p class="sub">Nothing more for this one.</p>');
   } else if (tab === 'tools') {
     body = `<p class="pc-tip">Tools come the next morning and stand in every garage you have. Bill's bay has all of them.</p>` + S3_TOOLS.map(t => {
       const own = CAREER.tools.includes(t.id), pend = CAREER.inv.find(it => it.key === 'tool:' + t.id), short = t.price > CAREER.money;

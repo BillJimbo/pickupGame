@@ -24951,6 +24951,7 @@ function updateAudio() {
   eslTick(rpm, load, worn, lug, DOP, DOPV);
   updateRattles(rpm, load, fire, t);
   rivalSound();   // and everybody else's cars (072)
+  roadNoise(t);   // the road under you, from inside (073)
 }
 // Rattles and creaks from a worn body (CFG.rattle) and rust (CFG.rust), 0 to 1, set when a career car is driven.
 // A loose panel buzzes when the engine shakes at the body's resonance (worst around 2,000 rpm and at a rough idle);
@@ -25800,6 +25801,43 @@ function rvStride(V, m, I, dop, dt, t) {
   }
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden && AU) for (const V of RV.v) rvFree(V, AU.c.currentTime); });   // (no frames in a hidden tab: nothing would tell them to stop)
+/* ---------- Road noise: the tires on the road, heard from inside the car ---------- */
+// 2026-12-29, the user: a stripped interior should "increase interior road noise if it does not already". There was none,
+// so every car has some now, only in the cockpit view: quiet with its carpet, seats and sound deadening in, loud without
+// (CFG.bare, the weight reduction stage: 1 a stripped interior, 2 thin glass and panels as well, 3 a bare race shell).
+// Three bands of one noise loop: the boom of the body (low), the roar of the tread (around 800 Hz) and the hiss of air and
+// grit (high). Carpet and felt stop the high bands far better than the low one, so a stripped car is brighter as well as
+// louder, and stones off a dirt road ping against its bare floor.
+const ROADN = {c: null, walk: 0};
+const RN_BARE = [[1, 1, 1], [1.5, 2.6, 3.6], [1.65, 3.1, 5], [1.9, 3.8, 6.5]];   // boom, roar and hiss by stage
+const RN_DIRT = [1, 1.15, 1.5, 1.3];   // dirt tires by stage: the blocks hum on pavement
+function roadNoiseInit() {
+  const c = AU.c, n = c.sampleRate * 3, nb = c.createBuffer(1, n, c.sampleRate), d = nb.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  const src = c.createBufferSource(); src.buffer = nb; src.loop = true;
+  const out = c.createGain(); out.gain.value = 0; out.connect(AU.master);
+  const band = (type, f, q) => { const b = c.createBiquadFilter(), g = c.createGain(); b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.value = 0; src.connect(b); b.connect(g); g.connect(out); return {b, g: g.gain}; };
+  Object.assign(ROADN, {c, out, boom: band('lowpass', 130, 0.7), roar: band('bandpass', 700, 0.6), hiss: band('highpass', 2600, 0.5)});
+  src.start();
+}
+function roadNoise(t) {
+  const v = Math.abs(S.v), inside = VIEW === 'cockpit' && !SHOWCASE && !PAUSED && !S.finished && !WK.on && $('title').hidden && !(typeof GW !== 'undefined' && GW.on)
+    && !CFG.horse && !CFG.trikeTips && !isBike(CFG.body);
+  const on = inside && v > 0.5 && S.hz < 0.05;
+  if (!on && ROADN.c !== AU.c) return;   // (made the first time it is needed)
+  if (ROADN.c !== AU.c) roadNoiseInit();
+  const B = RN_BARE[clamp(CFG.bare || 0, 0, 3)], dirt = onDirt() && !isPlot();
+  // about 9 dB for each doubling of speed, as real tires do, and never quite steady
+  ROADN.walk = clamp(ROADN.walk + (Math.random() - 0.5) * 0.12, -1, 1);
+  const lvl = Math.pow(clamp(v / 30, 0, 1.7), 1.5) * (1 + 0.1 * ROADN.walk);
+  ROADN.out.gain.setTargetAtTime(on ? lvl : 0, t, on ? 0.08 : 0.04);
+  ROADN.boom.g.setTargetAtTime(0.55 * B[0] * (dirt ? 1.7 : 1), t, 0.1);
+  ROADN.roar.g.setTargetAtTime(0.085 * B[1] * (dirt ? 0.8 : RN_DIRT[clamp(CFG.dirtTire || 0, 0, 3)]), t, 0.1);
+  ROADN.hiss.g.setTargetAtTime(0.011 * B[2] * (S.rain && !snowing() ? 1.8 : 1), t, 0.1);
+  ROADN.roar.b.frequency.setTargetAtTime((dirt ? 380 : 620) + 9 * v, t, 0.1);
+  if (on && dirt && CFG.bare && v > 5 && Math.random() < 0.05 * CFG.bare * clamp(v / 20, 0, 1))
+    burst(0.008 + Math.random() * 0.012, 1800 + Math.random() * 2600, 7, 0.05 + 0.07 * Math.random());
+}
 /* ---------- engine and drivetrain ---------- */
 function stall() {
   S.engineOn = false; S.rpm = 0; S.stalls++;
@@ -42606,7 +42644,7 @@ function applyCarDefaults(id, eng) {
   // The car with its engine (a swapped one if fitted). Settings only some cars have go back to their defaults first,
   // so nothing carries over from the last car.
   const C = effCar(id, eng);
-  Object.assign(CFG, {ownLook: null, travel: null, mid: false, rearEngine: false, antiLag: 0, dirtBike: false, noLights: false, manualName: null, named: false, lowRange: null, lowOn: false, partTime: false, bodyRoll: 0, leafHop: false, heavySteer: false, brakeMul: 1, semi: false, Ks: 6000, mw: 60, snowBase: null, wade: null, fuel: null, abs: false, tcs: false, rearAssist: null, horse: null, thrusters: null, tank: 0, eff: null, tireWear: 1, wetGrip: 0.74, snowGrip: 0.38, slideDrop: null, inertia: 3, offBoost: null, cam: null, hybrid: null, eAxle: null, aircooled: false, autoClutch: false, shiftTime: null, sequential: false, noReverse: false, cvt: null, pizzaCare: 1, nosHp: 0, nosSecs: 0, suspCg: 1, suspPitch: 1, suspDirt: 1, offGrip: null, offDrag: null, ix: null, rider: null, overRev: null, trikeTips: false, tipAccel: null, wheelieA: null, rollMul: 1, auto: false, dct: false, box: 'manual', stallRpm: 2300, electric: false, battery: null, dragMul: 1, awdFront: null, frontDriveShare: undefined, grip: null, stiff: null, cgH: 0.8, twinTurbo: false, bovStock: false, rattle: 0, rust: 0, oilBurn: 0, llt: 0.12, dfF: 0, dfR: 0, mRot: 0, rideDz: 0, cosmParts: null, cosmKey: null, topId: null, wheelStyle: null, glass: null}, C);   // (dfF ... glass: the cosmetic parts, 405-cosmetics.js)
+  Object.assign(CFG, {bare: 0, dirtTire: 0, ownLook: null, travel: null, mid: false, rearEngine: false, antiLag: 0, dirtBike: false, noLights: false, manualName: null, named: false, lowRange: null, lowOn: false, partTime: false, bodyRoll: 0, leafHop: false, heavySteer: false, brakeMul: 1, semi: false, Ks: 6000, mw: 60, snowBase: null, wade: null, fuel: null, abs: false, tcs: false, rearAssist: null, horse: null, thrusters: null, tank: 0, eff: null, tireWear: 1, wetGrip: 0.74, snowGrip: 0.38, slideDrop: null, inertia: 3, offBoost: null, cam: null, hybrid: null, eAxle: null, aircooled: false, autoClutch: false, shiftTime: null, sequential: false, noReverse: false, cvt: null, pizzaCare: 1, nosHp: 0, nosSecs: 0, suspCg: 1, suspPitch: 1, suspDirt: 1, offGrip: null, offDrag: null, ix: null, rider: null, overRev: null, trikeTips: false, tipAccel: null, wheelieA: null, rollMul: 1, auto: false, dct: false, box: 'manual', stallRpm: 2300, electric: false, battery: null, dragMul: 1, awdFront: null, frontDriveShare: undefined, grip: null, stiff: null, cgH: 0.8, twinTurbo: false, bovStock: false, rattle: 0, rust: 0, oilBurn: 0, llt: 0.12, dfF: 0, dfR: 0, mRot: 0, rideDz: 0, cosmParts: null, cosmKey: null, topId: null, wheelStyle: null, glass: null}, C);   // (dfF ... glass: the cosmetic parts, 405-cosmetics.js)
   // Handling balance from the car's layout (CFG.llt, the share of front cornering grip lost at 1 g as weight moves to the
   // outside tires): a nose-heavy front-drive car pushes wide at the limit, rear-drive cars with the engine in front are
   // in between, mid- and rear-engined cars turn in sharply and can step out on a lift, and tall trucks and SUVs, rolling
@@ -57374,6 +57412,13 @@ const S3_PART = {
   nitrous: {skill: 'bolt', tools: ['hand'], secs: 5}, weight: {skill: 'basics', tools: ['hand'], secs: 8},
   wheelie: {skill: 'bolt', tools: ['hand'], secs: 6}
 };
+// A job that needs no parts (diy in the tier tables, 410): stripping the interior, the mixture and timing, a reflash. Free here,
+// with the tools and the skill, so it is not on CrankCase and there is nothing to sell afterward
+function partIsDiy(body, cat, val, eng) {
+  if (S3_PART[cat] === undefined && cat !== 'ecu') return false;
+  const T = cat === 'engine' || cat === 'box' || cat === 'fi' ? null : partTiersFor(cat, body, eng), t = T && T.tiers[val];
+  return !!(t && t.diy);
+}
 const s3Val = (cat, raw) => cat === 'fi' || cat === 'engine' || cat === 'box' ? String(raw) : Number(raw);
 function s3PartName(body, cat, val, eng) {
   if (cat === 'engine') return ENGINES[val].name;
@@ -57395,9 +57440,10 @@ function s3Job(car, act, cat, raw) {
     const T = partTiersFor('ecu', body, p.engine);
     J = CARS[body].horse ? {skill: 'basics', tools: [], secs: 3} : {skill: 'bolt', tools: [T === PART_TIERS.ecu || T === OVERCLOCK ? 'laptop' : 'hand'], secs: T === PART_TIERS.ecu || T === OVERCLOCK ? 4 : 7};
   }
-  const name = stock ? 'Refit the stock ' + (cat === 'fi' ? 'setup' : cat === 'engine' ? 'engine' : cat === 'box' ? 'transmission' : partTiersFor(cat, body, p.engine)?.name.toLowerCase() || cat)
+  const free = !stock && partIsDiy(body, cat, val, p.engine);
+  const name = free ? s3PartName(body, cat, val, p.engine) : stock ? 'Refit the stock ' + (cat === 'fi' ? 'setup' : cat === 'engine' ? 'engine' : cat === 'box' ? 'transmission' : partTiersFor(cat, body, p.engine)?.name.toLowerCase() || cat)
     : (owned ? 'Refit ' : 'Fit ') + s3PartName(body, cat, val, p.engine);
-  return Object.assign({}, J, {name, item: stock || owned ? null : `part:${cat}:${val}`, stock});
+  return Object.assign({}, J, {name, item: stock || owned || free ? null : `part:${cat}:${val}`, stock, free});
 }
 // A part's price on CrankCase: what Bill charged, less his labor. Kits are sized to the car's wear when ordered.
 // A set of tires is a set of tires: the kit costs a full one, and fitting it pays back what the old set has left
@@ -57424,7 +57470,7 @@ function s3ItemPrice(car, key) {
   if (cat === 'engine') return swapPrice(r.body, val).engine;
   if (cat === 'box') return Math.round(boxPrice(r.body, val) * tm * 0.6);
   if (cat === 'fi') return Math.round(fiPricesFor(r.body, p.engine)[val] * tm * 0.7);
-  return Math.round(partTiersFor(cat, r.body, p.engine).tiers[val].price * tm * 0.7);
+  return partIsDiy(r.body, cat, val, p.engine) ? 0 : Math.round(partTiersFor(cat, r.body, p.engine).tiers[val].price * tm * 0.7);
 }
 // The part for this job in your stock: kits go with the car they were ordered for, parts with its model
 function s3FindItem(car, key, pending = false) {
@@ -57452,7 +57498,7 @@ function s3Gate(car, act, cat, raw) {
   if (!why.length && fee > CAREER.money) why.push(`The bay is ${fmt$(fee)}`);
   else if (!why.length && fee + more > CAREER.money) why.push(`Worse than when you ordered the kit: needs ${fmt$(more)} more in parts`);
   const rn = J.item === 'svc:rust' && item ? Math.min(s3UniCount(J.item), rustPatches(car)) : 0;
-  const label = (rn ? `Use ${rn} of ${rustPatches(car)} patch${rustPatches(car) === 1 ? '' : 'es'} needed` : act === 'svc' || act === 'paint' || act === 'panel' ? 'Do it' : J.stock ? 'Refit stock' : item ? 'Install' : 'Fit (owned)') + (fee ? ` · ${fmt$(fee)}` : '');
+  const label = (rn ? `Use ${rn} of ${rustPatches(car)} patch${rustPatches(car) === 1 ? '' : 'es'} needed` : act === 'svc' || act === 'paint' || act === 'panel' ? 'Do it' : J.stock ? 'Refit stock' : J.free ? 'Do it: no parts needed' : item ? 'Install' : 'Fit (owned)') + (fee ? ` · ${fmt$(fee)}` : '');
   return {ok: !why.length, why: why.join(' · '), label: label + (more ? ` · ${fmt$(more)} more parts` : ''), J, item, fee, more};
 }
 function s3GateHtml(g, attrs) {
@@ -57537,6 +57583,7 @@ function s3FinishJob(W) {
   for (let i = 1; i < rn; i++) CAREER.inv.splice(CAREER.inv.findIndex(it => it !== g.item && it.key === 'svc:rust' && it.arrive <= CAREER.day), 1);
   if (g.item) { CAREER.inv.splice(CAREER.inv.indexOf(g.item), 1); if (W.act === 'part') car.partsSpent = (car.partsSpent || 0) + g.item.price; }
   CAREER.money += back - g.fee - (g.more || 0);
+  W.kit = !!g.item;   // (mgAdds)
   const how = mgResult(W, car);   // (done by hand: how well, 409-mechanic.js)
   if (rn) car.rust = Math.min(car.rust, rust0);   // (rough welding never leaves more rust than there was)
   const runs = dcFixed(car, W.act, cat);   // (a car that didn't run: 409-nonrunners.js)
@@ -57588,7 +57635,7 @@ function s3PartsPage() {
     const cats = tab === 'perf' ? partCatsFor(r.body, p.engine).filter(c => c !== 'stability').concat(fiListFor(r.body, p.engine).length > 1 ? ['fi'] : []) : ['engine', 'box'];
     for (const cat of cats) {
       const vals = cat === 'engine' ? swapsFor(r.body).slice(1) : cat === 'box' ? boxesFor(r.body).filter(k => k !== factoryBox(r.body)) : cat === 'fi' ? fiListFor(r.body, p.engine).map(o => o[0]).filter(v => v !== 'none') : [1, 2, 3];
-      const list = vals.filter(v => !ownedOf(car, cat).includes(v));
+      const list = vals.filter(v => !ownedOf(car, cat).includes(v) && !partIsDiy(r.body, cat, v, p.engine));   // (no parts in it: nothing to order)
       if (!list.length) continue;
       const T = cat === 'engine' ? {name: 'Engine swaps'} : cat === 'box' ? {name: 'Transmissions'} : cat === 'fi' ? {name: 'Forced induction'} : partTiersFor(cat, r.body, p.engine);
       out.push(`<h4 class="bs-h" style="margin:10px 0 4px">${T.name}</h4>`);
@@ -57597,7 +57644,7 @@ function s3PartsPage() {
         out.push(row(`part:${cat}:${v}`, s3PartName(r.body, cat, v, p.engine), sub || '', J));
       }
     }
-    body = `<p class="pc-tip">Parts that fit the ${r.name}. Parts you already own aren't listed.${tab === 'swap' ? ' The big jobs need a lift: Bill\'s bay has one.' : ''}</p>` + (out.join('') || '<p class="sub">Nothing more for this one.</p>');
+    body = `<p class="pc-tip">Parts that fit the ${r.name}. Parts you already own aren't listed, and neither are jobs that need no parts: a stripped interior, or changing the mixture, timing or engine map. Those are free at the car if you have the tools.${tab === 'swap' ? ' The big jobs need a lift: Bill\'s bay has one.' : ''}</p>` + (out.join('') || '<p class="sub">Nothing more for this one.</p>');
   } else if (tab === 'tools') {
     body = `<p class="pc-tip">Tools come the next morning and stand in every garage you have. Bill's bay has all of them.</p>` + S3_TOOLS.map(t => {
       const own = CAREER.tools.includes(t.id), pend = CAREER.inv.find(it => it.key === 'tool:' + t.id), short = t.price > CAREER.money;
@@ -59447,10 +59494,12 @@ const MG_ROUGH = {
 };
 const mgRough = W => W.act === 'svc' && !CARS[rosterOf(W.car).body].horse ? MG_ROUGH[W.ds.kind] : null;
 const mgLight = W => W.act === 'cosm' || W.act === 'svc' && W.ds.kind === 'fuel';   // (nothing a buyer pays more for)
+// Clean work is worth something on the car only when a kit or a new part went in: not a free job or a refit, which could be done over and over
+const mgAdds = W => W.kit ??= !mgLight(W) && !!(s3Job(W.car, W.act, ...(W.act === 'part' ? W.ds.key.split(':') : [W.ds.kind])) || {}).item;
 const mgWaste = (g, W) => Math.min(MG_WASTE_MAX, MG.waste + (g === 'rough' && !mgRough(W) && W.act !== 'diag' ? 10 : 0));
 function mgDone() {   // the last stage is over
   const g = mgGrade(), W = MG.W, G = mgGame(), cost = mgWaste(g, W), R = mgRough(W), money = cost ? ` ${fmt$(cost)} of wasted material.` : ''; MG.end = {g, t: 0}; mgHush();
-  MG.end.text = g === 'clean' ? ['Clean work', G.good + (mgLight(W) ? '' : ' It adds a little to what the car is worth.')] : g === 'ok' ? ['Good enough', G.fair + money] : ['Rough work', G.bad + '.' + (R ? ' ' + R[0] : '') + money];
+  MG.end.text = g === 'clean' ? ['Clean work', G.good + (!mgAdds(W) ? '' : ' It adds a little to what the car is worth.')] : g === 'ok' ? ['Good enough', G.fair + money] : ['Rough work', G.bad + '.' + (R ? ' ' + R[0] : '') + money];
 }
 function mgNextStage(q) {
   MG.qs[MG.si] = q; mgHush(); let n = MG.si + 1;
@@ -59467,7 +59516,7 @@ function mgResult(W, car) {
   if (!W.grade) return '';
   const pay = Math.min(W.waste || 0, Math.max(0, CAREER.money)), R = mgRough(W); CAREER.money -= pay;
   if (W.grade === 'rough' && R) R[1](car);
-  if (W.grade === 'clean') { CAREER.mech = CAREER.mech || {}; for (const k of W.games) CAREER.mech[k] = (CAREER.mech[k] || 0) + 1; if (!mgLight(W)) car.care = Math.min(MG_CARE_MAX, (car.care || 0) + 1); }
+  if (W.grade === 'clean') { CAREER.mech = CAREER.mech || {}; for (const k of W.games) CAREER.mech[k] = (CAREER.mech[k] || 0) + 1; if (mgAdds(W)) car.care = Math.min(MG_CARE_MAX, (car.care || 0) + 1); }
   return (W.grade === 'clean' ? ' Clean work.' : '') + (pay ? ` ${fmt$(pay)} of wasted material.` : '');
 }
 
@@ -60336,7 +60385,7 @@ function s3MineSpare(car) {
   for (const [key, list] of Object.entries(car.owned || {})) {
     const cat = key.split(':')[0]; if (cat === 'tyres' || cat === 'dirt') continue;
     const on = cat === 'fi' ? (key === ownedKey(car, 'fi') ? p.fi : null) : cat === 'engine' || cat === 'box' ? p[cat] : tierOf(p[cat]);
-    for (const v of list) if (v !== on && !(cat === 'engine' && v === car.factoryEngine)) { const name = s3MineName(car, key, v); if (name) out.push({key, val: v, name}); }
+    for (const v of list) if (v !== on && !(cat === 'engine' && v === car.factoryEngine)) { const name = !partIsDiy(rosterOf(car).body, cat, v, p.engine) && s3MineName(car, key, v); if (name) out.push({key, val: v, name}); }
   }
   return out;
 }
@@ -60350,7 +60399,9 @@ function s3PartNew(car, key, val) {
   return s3ItemPrice(car, `part:${cat}:${val}`) || 0;
 }
 const s3PartWorth = (car, key, val) => Math.round(s3PartNew(car, key, val) * S3_SELL * (key === 'tyres' || key === 'dirt' ? setTread(car, key + ':' + val) / 100 : 1));
-const s3ShelfWorth = it => Math.round((it.price ?? (S3_UNI[it.key] || {}).price ?? 0) * S3_SELL);
+// (one bought before its job became free goes back for all it cost)
+const s3ShelfFree = it => { const [k, cat, v] = it.key.split(':'); return k === 'part' && partIsDiy(it.body, cat, s3Val(cat, v), ((CAREER.cars.find(c => c.uid === it.uid) || {}).parts || {}).engine); };
+const s3ShelfWorth = it => Math.round((it.price ?? (S3_UNI[it.key] || {}).price ?? 0) * (s3ShelfFree(it) ? 1 : S3_SELL));
 function s3SellPart(car, key, val) {   // a spare one of this car's: what it brought, or 0
   const list = (car.owned || {})[key], cat = key.split(':')[0], tire = key === 'tyres' || key === 'dirt', i = list ? list.indexOf(val) : -1;
   if (i < 0 || (tire ? tireSetKey(car.parts) === key + ':' + val : !s3MineSpare(car).some(q => q.key === key && q.val === val))) return 0;
@@ -60414,6 +60465,7 @@ function s3MinePage() {
 function s3MineFits(it) {
   if (it.key.startsWith('tool:')) return 'Tool';
   if (S3_UNI[it.key]) return 'Fits any car';
+  if (s3ShelfFree(it)) return 'Not needed any more: that job is free now. Sell it back for all it cost';
   if (!/^(svc|panel):|^paint$/.test(it.key)) return CAREER.cars.some(c => rosterOf(c).body === it.body) ? 'Ready to fit' : "Doesn't fit any car you have now";
   const car = CAREER.cars.find(c => c.uid === it.uid);
   if (car && it.set && it.set !== tireSetKey(car.parts)) return `Put the ${s3TireSet(car, it.set)} on to use it`;
@@ -65048,6 +65100,8 @@ function careerRace(i) {
 // Mods, fitted in the Test Track garage. They never apply in the driving school, which always uses a stock pickup.
 // Tuning parts in tiers, like the forced induction: 0 is stock, then three steps up. Saved as the tier number
 // (older saves stored true, which reads as tier 1). price is per tier 1 car; tier 2 and 3 cars pay more.
+// diy: a job with no parts in it (taking weight out, changing the mixture, timing or map). In the story it is free if you
+// have the tools and the skill (2026-12-29, the user); Bill still charges its price in the older menu career (partIsDiy, 409-diy.js).
 const PART_TIERS = {
   exhaust: {name: 'Exhaust', icon: 'exhaust', tiers: [
     {name: 'Stock muffler', stat: 'Factory', note: 'Quiet, restrictive, and probably held on with a coat hanger.'},
@@ -65058,8 +65112,8 @@ const PART_TIERS = {
   // carbureted 22R) has no ECU to tune, so there it is ignition timing and stiffer valve springs: the valves float later.
   ecu: {name: 'ECU tuning', icon: 'chip', tiers: [
     {name: 'Stock ECU', stat: 'Factory', note: 'Tuned for emissions and economy, with a cautious rev limit.'},
-    {name: 'Street chip', stat: '+4% power, +300 rpm', note: 'A reflashed chip: sharper timing and fuel, and a higher limiter.', price: 350, tq: 1.04, revs: 300},
-    {name: 'Performance tune', stat: '+7% power, +600 rpm', note: 'A full tune on the dyno. It pulls harder and keeps pulling.', price: 900, tq: 1.07, revs: 600},
+    {name: 'Street chip', stat: '+4% power, +300 rpm', note: 'The factory chip reflashed: sharper timing and fuel, and a higher limiter.', price: 350, diy: true, tq: 1.04, revs: 300},
+    {name: 'Performance tune', stat: '+7% power, +600 rpm', note: 'The whole fuel and spark map redone, one test pull at a time. It pulls harder and keeps pulling.', price: 900, diy: true, tq: 1.07, revs: 600},
     {name: 'Standalone ECU', stat: '+10% power, +900 rpm', note: 'A race computer that runs everything. Rev it to the moon.', price: 1800, tq: 1.1, revs: 900}]},
   // Cooling: lowers the temperature the engine settles at (cool, in C) and lets it shed heat faster once you ease off
   // (tau scales the cool-down time). Combustion engines only.
@@ -65107,7 +65161,7 @@ const PART_TIERS = {
   // stripped race shell with a cage. mass is the share of the car's weight left (yaw inertia shrinks with it).
   weight: {name: 'Weight reduction', icon: 'weight', tiers: [
     {name: 'Stock weight', stat: 'Factory', note: 'Every speaker, carpet and seat it left the factory with.'},
-    {name: 'Stripped interior', stat: '-5% weight', note: 'Rear seats, carpet, sound deadening and the spare wheel out. Louder inside, quicker everywhere.', price: 400, mass: 0.95},
+    {name: 'Stripped interior', stat: '-5% weight', note: 'Rear seats, carpet, sound deadening and the spare wheel out. Road noise pours in, and it is quicker everywhere.', price: 400, diy: true, mass: 0.95},
     {name: 'Lightweight panels', stat: '-10% weight', note: 'A fibreglass hood and trunk lid, plastic side windows and thin glass. It flexes, it rattles, it flies.', price: 1400, mass: 0.9},
     {name: 'Race shell', stat: '-15% weight', note: 'Everything you can unbolt, gone. One bucket seat, a cage and a fire extinguisher.', price: 3200, mass: 0.85}]},
   // Gearing: stage 1 makes the final drive adjustable (a shorter one pulls harder in every gear and tops out sooner);
@@ -65155,20 +65209,20 @@ const BOOM_FUEL = {name: 'Energy drinks', icon: 'can', tiers: [
   {name: 'Triple espresso', stat: '+60% power, +10 mph, +40% breath', note: 'Three shots and no sleep. A blue blur that will not last long.', price: 2600, tq: 1.6, vAdd: 4.5, stam: 1.4, wear: 0.15}]};
 const OVERCLOCK = {name: 'Motor overclocking', icon: 'chip', tiers: [
   {name: 'Stock controller', stat: 'Factory', note: 'Gentle on the motor and the battery. Governed to 80 mph.'},
-  {name: 'Controller reflash', stat: '+25% power, +10 mph', note: 'More current to the motor and a higher governor. The windings run warm and wear slowly.', price: 1200, tq: 1.25, revs: 1600, wear: 0.02},
-  {name: 'Overclocked inverter', stat: '+50% power, +20 mph', note: 'The inverter pushed well past its rating. The motor wears steadily under power.', price: 3000, tq: 1.5, revs: 3200, wear: 0.06},
+  {name: 'Controller reflash', stat: '+25% power, +10 mph', note: 'More current to the motor and a higher governor. The windings run warm and wear slowly.', price: 1200, diy: true, tq: 1.25, revs: 1600, wear: 0.02},
+  {name: 'Overclocked inverter', stat: '+50% power, +20 mph', note: 'Bigger switches and heavier cables in the inverter, then pushed well past its rating. The motor wears steadily under power.', price: 3000, tq: 1.5, revs: 3200, wear: 0.06},
   {name: 'Full overclock', stat: '+90% power, +35 mph', note: 'Everything the windings can take and then some. It eats the motor while you use it.', price: 6000, tq: 1.9, revs: 5600, wear: 0.15}]};
 // Engines with no ECU tune differently: a carbureted one gets jets, timing, a bigger carb and then race carbs; one on
 // mechanical injection (Bosch CIS, or a diesel's injection pump) gets its mixture and timing, then the head and cam.
 // The same gains and rev rises as ECU tuning, kept in the same 'ecu' save slot.
 const CARB_TUNE = {name: 'Carb tuning', icon: 'carb', tiers: [
   {name: 'Stock carburetor', stat: 'Factory', note: 'Set up for smog and economy, and a little out of tune after all these years.'},
-  {name: 'Rejet and timing', stat: '+4% power, +300 rpm', note: 'Bigger jets, more ignition advance and a freer air filter. A proper tune-up with a timing light.', price: 300, tq: 1.04, revs: 300},
+  {name: 'Rejet and timing', stat: '+4% power, +300 rpm', note: 'The jets drilled out a size, a richer mixture and more ignition advance. A proper tune-up with a drill bit and a timing light.', price: 300, diy: true, tq: 1.04, revs: 300},
   {name: 'Bigger carb and intake', stat: '+7% power, +600 rpm', note: 'A bigger carburetor on a high-rise intake manifold. It breathes, and it drinks.', price: 800, tq: 1.07, revs: 600},
   {name: 'Race carbs and a hot cam', stat: '+10% power, +900 rpm', note: 'Twin carbs (or dual quads on a V8), a lumpy cam and stiffer valve springs. Rough at idle, wild up top.', price: 1600, tq: 1.1, revs: 900}]};
 const MECH_TUNE = {name: 'Injection tuning', icon: 'carb', tiers: [
   {name: 'Stock injection', stat: 'Factory', note: 'Mechanical fuel injection, set up at the factory and left alone since.'},
-  {name: 'Mixture and timing', stat: '+4% power, +300 rpm', note: 'The fuel mixture (or the diesel pump\'s fuel screw) turned up and the timing advanced.', price: 300, tq: 1.04, revs: 300},
+  {name: 'Mixture and timing', stat: '+4% power, +300 rpm', note: 'The fuel mixture (or the diesel pump\'s fuel screw) turned up and the timing advanced.', price: 300, diy: true, tq: 1.04, revs: 300},
   {name: 'Ported head and cam', stat: '+7% power, +600 rpm', note: 'A ported head, a sportier cam and the fuel turned up to match.', price: 800, tq: 1.07, revs: 600},
   {name: 'Full race head', stat: '+10% power, +900 rpm', note: 'Big valves, a hot cam and the injection reworked to feed it. Loud and thirsty.', price: 1600, tq: 1.1, revs: 900}]};
 const fuelOf = (id, eng) => CARS[id] ? effCar(id, eng).fuel : null;
@@ -65179,12 +65233,12 @@ const isElectric = (id, eng) => !!(CARS[id] && effCar(id, eng).electric);
 const ATC_PARTS = {
   exhaust: {name: 'Exhaust pipe', icon: 'exhaust', tiers: [
     {name: 'Stock muffler', stat: 'Factory', note: 'Quiet enough for the neighbors, spark arrestor and all.'},
-    {name: 'Spark arrestor out', stat: '+6% power, louder', note: 'Pull the baffle. Free power, and the whole valley hears it.', price: 40, tq: 1.06},
+    {name: 'Spark arrestor out', stat: '+6% power, louder', note: 'Pull the baffle. Free power, and the whole valley hears it.', price: 40, diy: true, tq: 1.06},
     {name: 'Aftermarket pipe', stat: '+12% power', note: 'A chrome pipe out of the back of a dirt-bike magazine.', price: 120, tq: 1.12},
     {name: 'Expansion chamber', stat: '+18% power', note: 'Tuned for the top end. It howls like a two-stroke wishes it could.', price: 260, tq: 1.18}]},
   ecu: {name: 'Carb and big bore', icon: 'engine', tiers: [
     {name: 'Stock 105cc', stat: 'Factory', note: 'The little single as Honda built it. Unkillable.'},
-    {name: 'Rejet and open filter', stat: '+8% power', note: 'Bigger jets and an oiled foam filter. It breathes.', price: 60, tq: 1.08},
+    {name: 'Rejet and open airbox', stat: '+8% power', note: 'The jet drilled out a size and holes cut in the airbox lid. It breathes.', price: 60, diy: true, tq: 1.08},
     {name: '125cc big-bore kit', stat: '+25% power', note: 'A bigger barrel and piston. Same trike, more shove.', price: 180, tq: 1.25},
     {name: '145cc stroker and hot cam', stat: '+45% power', note: 'Stroker crank, hot cam and a big carb. A farm toy no more.', price: 380, tq: 1.45}]},
   flywheel: {name: 'Flywheel', icon: 'flywheel', tiers: [
@@ -65478,6 +65532,7 @@ function applyMods(id, mm) {
   if (su.stiff) { CFG.Cf *= su.stiff; CFG.Cr *= su.stiff; }
   if (su.grip) { CFG.muF *= su.grip; CFG.muR *= su.grip; }
   const wt = partCatsFor(id, m.engine).includes('weight') ? PART_TIERS.weight.tiers[tierOf(m.weight)] : {};
+  CFG.dirtTire = dtt; CFG.bare = isBike(id) ? 0 : tierOf(m.weight);   // how much of the cabin's carpet and sound deadening is gone (the road noise inside, 073)
   if (wt.mass) { CFG.mass *= wt.mass; CFG.Iz *= wt.mass; }   // lighter: quicker, stops shorter, turns in quicker
   CFG.suspCg = su.cg || 1; CFG.suspPitch = su.pitch || 1; CFG.suspDirt = su.dirt || 1;
   const box = boxOf(id, m);
