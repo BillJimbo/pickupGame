@@ -175,7 +175,7 @@ function applyCarDefaults(id, eng) {
   CFG.launchGrip = C.launchGrip || 1;   // extra bite off the line, straight ahead only (launchBite, 090)
   CFG.curve = C.curve || null;   // only some engines have a table; never carry one over
   // Start every car stock; the Test Track garage fits mods on top afterwards
-  Object.assign(CFG, CFG_BASE, {dirtGrip: 0.62, dirtDrag: 1.2, overclockWear: 0, coolDrop: 0, coolTau: 1, tqMul: 1, revMul: 1, turbo: false, exhaust: false, boostPsi: 0, modNames: [], paint: null, bov: false, stockTurbo: false, diesel: false, sc: false, twin: false, boostGain: 0.45, spoolRate: 1.3});
+  Object.assign(CFG, CFG_BASE, {dirtGrip: 0.62, looseMul: 1, dirtDrag: 1.2, overclockWear: 0, coolDrop: 0, coolTau: 1, tqMul: 1, revMul: 1, turbo: false, exhaust: false, boostPsi: 0, modNames: [], paint: null, bov: false, stockTurbo: false, diesel: false, sc: false, twin: false, boostGain: 0.45, spoolRate: 1.3});
   // A factory turbo (the Cummins) is always fitted
   if (C.grip) { CFG.muF = C.grip[0]; CFG.muR = C.grip[1]; }
   if (!C.trikeTips) CFG.muF = CFG.muR;   // no front-grip handicap on anything but the three-wheelers

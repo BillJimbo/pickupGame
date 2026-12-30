@@ -154,7 +154,11 @@ function bikeKit(m) {
   const hu = E.k === 'flat' ? ue + 0.34 : ue + 0.22, hz = E.k === 'flat' ? zE0 + 0.08 : zt + Hc * 0.75;   // the exhaust port
 
   // ---- The exhaust (on the right unless said)
-  const P = m.pipe, pk = m.pk || 'c';
+  const P = m.pipe, pk = m.pk || 'c', pl = uR - (m.pl ?? 0.12) - 0.02, pz0 = (m.pz ?? gc + 0.05) + 0.01;
+  // Where the gases come out, [u, v, z], for the backfire flames (192)
+  const tips = {trail: [[uR - 0.16, 0.16, 0.6]], low: [[pl, 0.13, pz0]], twin: [[pl, 0.16, pz0], [pl, -0.16, pz0]], pair: [[pl, 0.16, pz0], [pl, -0.16, pz0]], four: [[uR - 0.17, 0.19, gc + 0.15], [uR - 0.17, -0.19, gc + 0.15], [uR - 0.2, 0.19, gc + 0.25], [uR - 0.2, -0.19, gc + 0.25]],
+    chamber: [[uR - 0.24, 0.15, seat - 0.19]], mx4: [[uR - 0.25, 0.16, seat - 0.225]], sport: [[uR - 0.12, 0.21, m.canZ || gc + 0.36]], under: [[uR - 0.24, 0.06, seat - 0.085], [uR - 0.24, -0.06, seat - 0.085]], stub: [[-0.36, 0.095, gc + 0.02]],
+    side: [[uR - 0.16, 0.17, zE0 + 0.07], [uR - 0.08, 0.17, zE0 + 0.18]]}[P];
   if (P === 'trail') {   // up and over the engine on the right, a heat shield over a high muffler
     tube(pk, [hu, 0.06, hz + 0.02], [ue + 0.1, 0.14, 0.42], 0.035, 1); tube(pk, [ue + 0.1, 0.14, 0.42], [-0.2, 0.15, 0.56], 0.035, 1); box('k', uR - 0.12, -0.18, 0.12, 0.2, 0.55, 0.65); box('c', uR - 0.02, -0.12, 0.2, 0.212, 0.545, 0.655); box('c', uR - 0.16, uR - 0.12, 0.14, 0.18, 0.58, 0.62);
   } else if (P === 'low' || P === 'twin' || P === 'pair') {
@@ -254,7 +258,7 @@ function bikeKit(m) {
   const dash = m.dash || 'none', fixed = m.fair === 'full' || m.fair === 'tour' || m.fair === 'beak', gauge = m.gauge || {u: fixed ? uc + 0.12 : uc + 0.02, z: fixed ? zc + 0.09 : zc + 0.08, fixed};
   const ez = Math.min(hz0 + 0.17, gauge.z + 0.5), eye = {u: +Math.min(hx + 0.07, gauge.u - (ez - gauge.z) / 0.72).toFixed(3), v: 0, z: +ez.toFixed(3)};
   return {
-    shape: {trike: true, bike: true, track: 0, tw: twR, twF, rF, hub: m.hub || '#b9bab6', cast: !!m.cast, gz: +(hz0 + 0.05).toFixed(3), axles: [+uR.toFixed(3), +uF.toFixed(3)], parts: B.concat(T, R), cardZoom: m.zoom},
+    shape: {trike: true, bike: true, track: 0, tw: twR, twF, rF, hub: m.hub || '#b9bab6', cast: !!m.cast, gz: +(hz0 + 0.05).toFixed(3), axles: [+uR.toFixed(3), +uF.toFixed(3)], parts: B.concat(T, R), cardZoom: m.zoom, tips},
     ix: {bike: {kit: true, eye: {u: eye.u, z: eye.z}, bar: {u: ub, z: zb, hw}, pivot: fu(zc), front: {u: uF, r: rF, w: twF}, knees: {u: kn[0], v: kv, z: kn[1] + 0.06}, B, T,
       dash, gauge}},
     cab: {eye, hor: m.hor ?? 0.32},

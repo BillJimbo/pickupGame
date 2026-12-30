@@ -226,6 +226,7 @@ function netPoseIn(id, m) {
   P.last = now; P.car = m.car; P.map = String(m.map).slice(0, 20); P.paint = /^#[0-9a-f]{6}$/i.test(m.paint) ? m.paint : CARS[m.car].paint;
   const ck = m.car + '|' + m.cm;
   if (P.cmk !== ck) { P.cmk = ck; P.cosm = cosmUnpack(m.car, m.cm); }   // (their cosmetic parts: a string of tier digits, checked; 405-cosmetics.js)
+  if (num(m.fn)) { P.fn = m.fn; P.fa = num(m.fa) ? clamp(m.fa, 0, 1) : 0.5; }   // (backfire flames: how many so far, and the last one's strength; 192)
   if (num(m.p)) P.prog = m.p;   // (in a race: how far round, for the positions)
   P.buf.push({t: m.t, x: m.x, y: m.y, h: m.h, v: num(m.v) ? clamp(m.v, -200, 200) : 0, z: num(m.z) ? clamp(m.z, 0, 500) : 0, a: num(m.a) ? clamp(m.a, -7, 7) : 0});
   if (P.buf.length > 40) P.buf.shift();
@@ -259,6 +260,7 @@ function netTick() {
   const m = {k: 'p', t: +now.toFixed(3), x: r2(S.x), y: r2(S.y), h: +S.h.toFixed(3), v: r2(S.v), z: S.aloft ? r2(S.hz) : 0, a: S.aloft ? +S.airGu.toFixed(3) : 0,
     car: TT_USED ? TT_USED.id : CFG.body, paint: CFG.paint, map: MAP_KIND, cm: TT_USED ? cosmPack(TT_USED.id, TT_USED.mods) : ''};
   if (mpRacing()) m.p = Math.round(RX.done !== null ? RX.target + 1 : RX.prog);
+  if (FLAME_COUNT) { m.fn = FLAME_COUNT; m.fa = +FLAME_AMP.toFixed(2); }
   if (ogOn()) ogPoseOut(m);
   if (NET.host) { m.id = 'h'; netAll('pose', m); } else for (const L of Object.values(NET.links)) netSendTo(L, 'pose', m);
 }
@@ -279,7 +281,7 @@ function addNetItems(items, dist) {
     if (d < 400 && !(GLC.on ? false : hiddenByTerrain(q.x, q.y))) glcItem(items, d, q.x, q.y, () => {
       RIDE = q.z > 0.02 ? {oz: elev(q.x, q.y) + q.z, gu: q.a, gv: 0} : null;
       const fl = ogFlash(P); if (fl !== null) NIGHT_CAR = {flash: fl};
-      drawOther(P.car, q.x, q.y, q.h, P.paint, P.cosm); RIDE = null; if (fl !== null) NIGHT_CAR = null;
+      FLAME_CAR = P; drawOther(P.car, q.x, q.y, q.h, P.paint, P.cosm); FLAME_CAR = null; RIDE = null; if (fl !== null) NIGHT_CAR = null;
     });
   }
   ogGlows();   // (the light bars of players who are cops)

@@ -419,6 +419,18 @@ body.snes canvas{image-rendering:crisp-edges;image-rendering:pixelated}
 .bs-tier .stat{font-weight:600;color:var(--tc)}
 .bs-tier .sub{font-size:12px;color:var(--dim)}
 .bs-tier.fit{border-color:var(--tc);background:rgba(240,169,58,.06)}
+/* Tires: ten sets in one menu, three to a row under Road, Dirt and Winter, each with its grip as bars */
+.bs-tiers.tires{grid-template-columns:repeat(3,minmax(0,1fr))}
+.bs-tirekey{grid-column:span 2;align-self:center;margin:0;padding:0 8px;font-size:12.5px;color:var(--dim)}
+.bs-grp{grid-column:1/-1;margin:6px 0 0;font:700 18px/1.1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.bs-tier .name{display:flex;align-items:center;gap:8px}
+.bs-tier .name .ic{width:30px;height:30px;flex:none;color:var(--tc)}
+.tire-bars{display:grid;grid-template-columns:34px minmax(0,1fr) 24px;gap:3px 6px;align-items:center;font:500 10.5px/1.2 "IBM Plex Mono",monospace;color:var(--dim);margin:2px 0}
+.tire-bars i{height:6px;background:rgba(225,214,190,.14);border-radius:3px;overflow:hidden}
+.tire-bars u{display:block;height:100%;background:var(--dim);border-radius:3px}
+.tire-bars i.top u{background:var(--accent)}
+.tire-bars em{font-style:normal;text-align:right;color:var(--ink)}
+@media (max-width:640px){.bs-tiers.tires{grid-template-columns:minmax(0,1fr)}.bs-tirekey{grid-column:1}}
 .bs-fitted{font:600 12px/1 "IBM Plex Mono",monospace;letter-spacing:.1em;color:var(--tc);border:1px solid var(--tc);border-radius:3px;padding:6px 10px}
 /* The racing transmission: a slider per gear, with its top speed as a bar */
 .bs-gears{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--tc,#e2552f);border-radius:4px;padding:14px;margin-top:12px;display:flex;flex-direction:column;gap:8px}
@@ -466,6 +478,13 @@ body.on-title #stats,body.on-title #dash,body.on-title #pedals,body.on-title #lo
 .tt-tier b{font-size:12.5px}
 .tt-tier .stat{font-size:11.5px;color:var(--ok)}
 .tt-tier small{font-size:11px;color:var(--dim);line-height:1.35}
+.tt-part span small{display:block;font-size:11px;color:var(--dim)}
+.tt-chips.tt-tchips{flex-direction:column;align-items:flex-end}
+.tt-tchips>div{display:flex;gap:3px;align-items:center;padding-right:29px}
+.tt-tchips>div:first-child{padding-right:0}
+.tt-tchips>div:first-child>button:first-child{margin-right:83px}   /* (S, 1-3 and i in line with the other parts' chips) */
+.tt-tchips em{font-style:normal;font-size:11px;color:var(--dim);margin-right:4px}
+.tt-grp{grid-column:1/-1;font-size:11.5px;color:var(--dim);margin-top:4px}
 .tt-spec{display:block;color:var(--dim);font-size:11.5px;margin:-2px 0 6px}
 .mapPick{display:flex;gap:8px;align-items:center;margin:0 0 14px;flex-wrap:wrap}
 .mapPick button{background:var(--panel);border:1px solid var(--line);color:inherit;font:inherit;padding:6px 14px;border-radius:3px;cursor:pointer}
@@ -1118,6 +1137,9 @@ body.touch #lessons{align-items:safe center}
 body.touch #garage h1,body.touch .set-card h1,body.touch .cr-top h1{font-size:28px;margin:2px 0 8px}
 body.touch .tt-chips button{padding:7px 10px}
 body.touch .tt-chips .tt-more{width:30px;height:30px;padding:0}
+body.touch .tt-tchips>div{padding-right:37px}
+body.touch .tt-tchips>div:first-child{padding-right:0}
+body.touch .tt-tchips>div:first-child>button:first-child{margin-right:95px}
 body.touch .car-card .tt-paint .sw{width:30px;height:30px}
 body.touch .fam-gens button{padding:7px 10px}
 body.touch .tt-fav,body.touch .cr-fav{width:36px;height:36px}
@@ -2313,7 +2335,11 @@ function bikeKit(m) {
   const hu = E.k === 'flat' ? ue + 0.34 : ue + 0.22, hz = E.k === 'flat' ? zE0 + 0.08 : zt + Hc * 0.75;   // the exhaust port
 
   // ---- The exhaust (on the right unless said)
-  const P = m.pipe, pk = m.pk || 'c';
+  const P = m.pipe, pk = m.pk || 'c', pl = uR - (m.pl ?? 0.12) - 0.02, pz0 = (m.pz ?? gc + 0.05) + 0.01;
+  // Where the gases come out, [u, v, z], for the backfire flames (192)
+  const tips = {trail: [[uR - 0.16, 0.16, 0.6]], low: [[pl, 0.13, pz0]], twin: [[pl, 0.16, pz0], [pl, -0.16, pz0]], pair: [[pl, 0.16, pz0], [pl, -0.16, pz0]], four: [[uR - 0.17, 0.19, gc + 0.15], [uR - 0.17, -0.19, gc + 0.15], [uR - 0.2, 0.19, gc + 0.25], [uR - 0.2, -0.19, gc + 0.25]],
+    chamber: [[uR - 0.24, 0.15, seat - 0.19]], mx4: [[uR - 0.25, 0.16, seat - 0.225]], sport: [[uR - 0.12, 0.21, m.canZ || gc + 0.36]], under: [[uR - 0.24, 0.06, seat - 0.085], [uR - 0.24, -0.06, seat - 0.085]], stub: [[-0.36, 0.095, gc + 0.02]],
+    side: [[uR - 0.16, 0.17, zE0 + 0.07], [uR - 0.08, 0.17, zE0 + 0.18]]}[P];
   if (P === 'trail') {   // up and over the engine on the right, a heat shield over a high muffler
     tube(pk, [hu, 0.06, hz + 0.02], [ue + 0.1, 0.14, 0.42], 0.035, 1); tube(pk, [ue + 0.1, 0.14, 0.42], [-0.2, 0.15, 0.56], 0.035, 1); box('k', uR - 0.12, -0.18, 0.12, 0.2, 0.55, 0.65); box('c', uR - 0.02, -0.12, 0.2, 0.212, 0.545, 0.655); box('c', uR - 0.16, uR - 0.12, 0.14, 0.18, 0.58, 0.62);
   } else if (P === 'low' || P === 'twin' || P === 'pair') {
@@ -2413,7 +2439,7 @@ function bikeKit(m) {
   const dash = m.dash || 'none', fixed = m.fair === 'full' || m.fair === 'tour' || m.fair === 'beak', gauge = m.gauge || {u: fixed ? uc + 0.12 : uc + 0.02, z: fixed ? zc + 0.09 : zc + 0.08, fixed};
   const ez = Math.min(hz0 + 0.17, gauge.z + 0.5), eye = {u: +Math.min(hx + 0.07, gauge.u - (ez - gauge.z) / 0.72).toFixed(3), v: 0, z: +ez.toFixed(3)};
   return {
-    shape: {trike: true, bike: true, track: 0, tw: twR, twF, rF, hub: m.hub || '#b9bab6', cast: !!m.cast, gz: +(hz0 + 0.05).toFixed(3), axles: [+uR.toFixed(3), +uF.toFixed(3)], parts: B.concat(T, R), cardZoom: m.zoom},
+    shape: {trike: true, bike: true, track: 0, tw: twR, twF, rF, hub: m.hub || '#b9bab6', cast: !!m.cast, gz: +(hz0 + 0.05).toFixed(3), axles: [+uR.toFixed(3), +uF.toFixed(3)], parts: B.concat(T, R), cardZoom: m.zoom, tips},
     ix: {bike: {kit: true, eye: {u: eye.u, z: eye.z}, bar: {u: ub, z: zb, hw}, pivot: fu(zc), front: {u: uF, r: rF, w: twF}, knees: {u: kn[0], v: kv, z: kn[1] + 0.06}, B, T,
       dash, gauge}},
     cab: {eye, hor: m.hor ?? 0.32},
@@ -25741,8 +25767,8 @@ function rvVoice(o, m, I) {
   V.pan = c.createStereoPanner ? c.createStereoPanner() : null;
   V.eg.connect(V.lp); V.lp.connect(V.g);
   if (V.pan) { V.g.connect(V.pan); V.pan.connect(RV.bus); } else V.g.connect(RV.bus);
-  // the tires as they sound from the roadside, on this surface (073)
-  V.ts = c.createBufferSource(); V.ts.buffer = roadSide(c, isDirt() ? 'dirt' : S.rain && !snowing() ? 'wet' : 'dry'); V.ts.loop = true; V.tg = c.createGain(); V.tg.gain.value = 0;
+  const st = tierOf((o.mods || {}).winter);   // the tires as they sound from the roadside, on this surface (073); only ghosts say if they have studs
+  V.ts = c.createBufferSource(); V.ts.buffer = roadSide(c, isDirt() ? 'dirt' : st > 1 && !snowing() ? (st > 2 ? 'spikes' : 'studs') : S.rain && !snowing() ? 'wet' : 'dry'); V.ts.loop = true; V.tg = c.createGain(); V.tg.gain.value = 0;
   V.gnd = roadGround(c); V.ts.connect(V.tg); V.tg.connect(V.gnd.x); V.gnd.o.connect(V.lp); V.ts.start(c.currentTime, Math.random() * 2.5);
   V.born = true; return V;
 }
@@ -25898,8 +25924,13 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && AU)
 // arrives a moment after the straight one and cancels some of it, at pitches that sweep down as the car nears and back up as
 // it leaves: the swoosh of a pass (roadGround). Your own car plays it in the other views (roadBody 2, a bike in all of
 // them); the other cars' voices (072) play loops made from the same curve (roadSide).
+//
+// Studded tires (CFG.studs 2, ice racing studs 3) click on bare pavement. From recordings of Finnish cars at a crawl, in town
+// and on the road: every stud makes the same tiny tick, from 1 to 6 kHz and gone in a millisecond or two, most of them faint
+// and a few 24 dB louder. At a crawl you can count them, in town they run into a crackle, on the road into a harsh hiss. So
+// each stud has its place on the tire (loop 'studs'), and its tick (roadTick) keeps its pitch whatever the speed.
 const ROADN = {c: null};
-const ROADN_V = 20;   // the loops are recorded at 20 m/s, 24000 samples a second
+const ROADN_V = 20, ROADN_SV = 3;   // the loops are recorded at 20 m/s, 24000 samples a second (the studs at 3, so a tick at a crawl is still sharp)
 // What the body lets in, dB at these frequencies: with carpet, felt and seats, and bare
 const ROADN_HZ = [25, 40, 63, 100, 160, 250, 400, 630, 1000, 1600, 2500, 4000, 8000];
 // (the third row is outside: solved so the loops come out as ROADN_SIDE)
@@ -25908,12 +25939,14 @@ const ROADN_IN = [[-0.5, -6.5, -7, -5.5, -4.5, -5, -7, -12.5, -16, -28.5, -39, -
 const ROADN_SIDE = {hz: [63, 125, 250, 400, 500, 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000, 6300, 8000],
   dry: [-21, -19, -14, -15, -14, -11, -8, -6, -7, -8.5, -12, -15, -19, -22, -30, -34], wet: [-24, -21, -17, -16, -15, -13, -9, -6, -7, -8.5, -12, -13, -13, -14, -19, -22],
   dirt: [-14, -10, -9, -9, -9, -9, -9, -9, -10, -12, -14, -16, -18, -21, -26, -29]};
+const ROADN_STUD = [0.55, 0.28, 0.07];   // the studs' level through each body (as ROADN_IN: they ring through the floor more than the curve lets in)
 const ROADN_G = [1, 0.96, 1.1, 1.24], ROADN_TOP = [0, 0, 1.5, 3];   // by weight reduction stage: how loud, and more top (dB) through thin glass
 // One loop of road, two channels (the left wheels and the right). Every kind has its own length, so they never repeat together.
 //   road: the shape of the surface, which shakes the body    grit: the stones in the asphalt against the tread
 //   hum: the big blocks of dirt tires on pavement            dirt: lumps, and loose stones thrown at the floor
+//   studs, spikes: studded tires and ice racing ones, each stud hitting the road
 function roadLoop(c, kind) {
-  const sr = 24000, meters = {road: 130, grit: 100, hum: 100, dirt: 118}[kind], n = Math.round(meters / ROADN_V * sr), m = n / meters;
+  const sr = 24000, stud = kind === 'studs' || kind === 'spikes', meters = {road: 130, grit: 100, hum: 100, dirt: 118}[kind] || 24, n = Math.round(meters / (stud ? ROADN_SV : ROADN_V) * sr), m = n / meters;
   const rnd = (a, b) => a + Math.random() * (b - a), b = c.createBuffer(2, n, sr);
   // a bump of half-width w samples at p, wrapping round the loop's end
   const hit = (d, p, w, a) => { for (let i = Math.ceil(p - w); i <= p + w; i++) { const u = (i - p) / w; d[((i % n) + n) % n] += a * (1 - u * u) * (1 - u * u); } };
@@ -25932,6 +25965,10 @@ function roadLoop(c, kind) {
       const L = Array.from({length: 26}, () => rnd(0.82, 1.2)), sum = L.reduce((p, q) => p + q, 0), t = n / turns; let at = 0;
       const B = L.map(l => { const p = at / sum; at += l; return [p, l, rnd(0.75, 1.25)]; });
       for (let r = 0; r < turns; r++) for (const [p, l, a] of B) hit(d, (r + p) * t + rnd(-0.003, 0.003) * m, 0.03 * m * l, a * rnd(0.8, 1.2));
+    }
+    else if (stud) for (const turns of ch ? [13, 12] : [12, 11]) {   // (turns in 24 m) some studs sit proud, some are worn down
+      const k = kind === 'studs' ? 100 : 240, B = Array.from({length: k}, (_, i) => [(i + rnd(-0.4, 0.4)) / k, Math.exp(1.5 * (rnd(-1, 1) + rnd(-1, 1) + rnd(-1, 1)))]);
+      for (let q = 0; q < turns; q++) for (const [p, a] of B) if (Math.random() < 0.85) hit(d, (q + p) * n / turns + rnd(-20, 20), 1.6, a * rnd(0, 1.5) ** 2 * (Math.random() < 0.5 ? -1 : 1));   // (the road under each is different every turn)
     }
     else {
       const a = low(white(), 60), e = white(); for (let i = 0; i < n; i++) d[i] = 0.6 * a[i] + 0.05 * e[i];
@@ -25957,7 +25994,7 @@ function roadFft(re, im) {
 function roadSide(c, kind) {
   if (ROADN.sideC !== c) { ROADN.sideC = c; ROADN.side = {}; }
   if (ROADN.side[kind]) return ROADN.side[kind];
-  const sr = 22050, N = 65536, re = new Float64Array(N), im = new Float64Array(N), H = ROADN_SIDE.hz, T = ROADN_SIDE[kind];
+  const sr = 22050, N = 65536, re = new Float64Array(N), im = new Float64Array(N), H = ROADN_SIDE.hz, T = ROADN_SIDE[kind] || ROADN_SIDE.dry;
   for (let i = 20, j = 0; i < N / 2; i++) {
     const f = i * sr / N; while (j < H.length - 2 && f > H[j + 1]) j++;
     const u = Math.log(f / H[j]) / Math.log(H[j + 1] / H[j]), a = Math.pow(10, (T[j] + (T[j + 1] - T[j]) * u) / 20) / Math.sqrt(f), p = Math.random() * 6.283;
@@ -25967,9 +26004,24 @@ function roadSide(c, kind) {
   const b = c.createBuffer(1, N, sr), d = b.getChannelData(0), W = [[38, 0.1], [39, 0.08], [76, 0.06], [115, 0.05]].concat(kind === 'dirt' ? [[7, 0.12], [17, 0.15], [29, 0.15], [61, 0.12]] : []).map(([k, a]) => [k, a, Math.random() * 6.283]);
   let s = 0, w = 1;
   for (let i = 0; i < N; i++) { if (!(i & 15)) { w = 1; for (const [k, a, p] of W) w += a * Math.sin(6.283185307 * k * i / N + p); } d[i] = re[i] * w; s += d[i] * d[i]; }
+  if (kind === 'studs' || kind === 'spikes') {   // at 25 m/s: each tick laid in with its own strength
+    const T = roadTick({sampleRate: sr, createBuffer: c.createBuffer.bind(c)}).getChannelData(0), amp = Math.sqrt(s / N) * (kind === 'studs' ? 1.1 : 1.8);
+    for (let k = 0; k < 9000; k++) { const p = Math.random() * N | 0, a = amp * Math.exp(1.05 * (Math.random() * 6 - 3) * 0.6) * (Math.random() < 0.5 ? -1 : 1); for (let i = 0; i < T.length; i++) d[(p + i) % N] += a * T[i]; }
+  }
   if (kind === 'dirt') for (let k = 0; k < 500; k++) { const p = Math.random() * N | 0, m = 6 + Math.random() * 30 | 0, a = Math.sqrt(s / N) * (Math.random() * 2 - 1) * Math.min(5, 0.8 / Math.sqrt(Math.random())); for (let i = 0; i < m; i++) d[(p + i) % N] += a * Math.sin(3.1416 * i / m) * (i % 7 < 4 ? 1 : -0.6); }
-  s = 0.1 / Math.sqrt(s / N); for (let i = 0; i < N; i++) d[i] *= s;
+  s = 0.1 / Math.sqrt(s / N); for (let i = 0; i < N; i++) d[i] *= s;   // (s from before any ticks, so studs come on top of the tire)
   return ROADN.side[kind] = b;
+}
+// One stud's tick: a short ring, with a faint tail off the underside of the car
+function roadTick(c) {
+  const sr = c.sampleRate, n = sr * 0.014 | 0, b = c.createBuffer(2, n, sr), M = [[880, 0.5, 1.4], [1240, 1, 1.1], [1750, 0.9, 0.9], [2500, 0.55, 0.7], [3500, 0.36, 0.55], [4700, 0.26, 0.45], [6300, 0.15, 0.35], [8800, 0.08, 0.25]];
+  for (let ch = 0; ch < 2; ch++) {
+    const d = b.getChannelData(ch); let y = 0, e = 0;
+    M.forEach(([f, a, ms], i) => { const w = 6.283 * f * (ch ? 1.03 : 1) / sr, k = Math.exp(-1000 / (ms * sr)); let g = a * (i & 1 ? -1 : 1); for (let j = 0; j < n; j++) { d[j] += g * Math.sin(w * j); g *= k; } });
+    for (let j = 0; j < n; j++) { y += 0.35 * (Math.random() * 2 - 1 - y); d[j] += 0.5 * y * Math.exp(-j / (0.004 * sr)) * Math.min(1, (n - j) / (n * 0.3)); e += d[j] * d[j]; }
+    e = 1 / Math.sqrt(e); for (let j = 0; j < n; j++) d[j] *= e;
+  }
+  return b;
 }
 // The straight sound and the one off the ground, a moment later: the nearer the car the later, and alongside it is lost in
 // the four tires' own. set(d, t): how far off the car is, in meters
@@ -26012,9 +26064,18 @@ function roadChain(c, dest) {
   roadPart(N, 'road'); roadPart(N, 'grit');
   return N;
 }
+// The studs' ticks go into the car like the rest of the road, or straight out to you when you hear it from outside
+function roadTicks(N, g) {
+  if (!N.tick) {
+    N.tick = N.c.createConvolver(); N.tick.normalize = false; N.tick.buffer = roadTick(N.c); N.tickIn = N.c.createGain(); N.tickOut = N.c.createGain();
+    N.tickIn.gain.value = N.tickOut.gain.value = 0; N.tick.connect(N.tickIn); N.tickIn.connect(N.sum); N.tick.connect(N.tickOut); N.tickOut.connect(N.gnd.x);
+  }
+  g.connect(N.tick);
+}
 function roadPart(N, kind) {
   // played twice at once, one a hair faster, so what you hear never comes round again (100 m is only 2 seconds at 120 mph)
-  const g = N.c.createGain(), b = roadLoop(N.c, kind); g.gain.value = 0; g.connect(N.sum);
+  const g = N.c.createGain(), b = roadLoop(N.c, kind); g.gain.value = 0; if (kind !== 'studs' && kind !== 'spikes') g.connect(N.sum);
+  if (kind === 'studs' || kind === 'spikes') roadTicks(N, g);
   const s = [0, 1].map(() => { const x = N.c.createBufferSource(); x.buffer = b; x.loop = true; x.connect(g); x.start(0, Math.random() * b.duration); return x; });
   N.src[kind] = {s, g};
 }
@@ -26033,10 +26094,14 @@ function roadStep(N, t, q) {
   N.gnd.set(q.out ? q.far : 0, t);
   if (q.dirt && !N.src.dirt) roadPart(N, 'dirt');
   if (q.tread && !q.dirt && !N.src.hum) roadPart(N, 'hum');
+  const sk = q.studs > 2 ? 'spikes' : 'studs';
+  if (q.studs > 1 && q.bite > 0 && !N.src[sk]) roadPart(N, sk);
+  if (N.tick) { N.tickIn.gain.setTargetAtTime(q.out ? 0 : 1, t, 0.02); N.tickOut.gain.setTargetAtTime(q.out ? 1 : 0, t, 0.02); }
   N.patch += (Math.random() - 0.5) * Math.sqrt(v * dt) * 0.12 - N.patch * v * dt / 60;   // the road is a little smoother here, rougher there
   const r = v < 31 ? v / 31 : Math.min(bare ? 1.15 : 1.3, 1 + (v - 31) / 90), rough = Math.exp(clamp(N.patch, -0.5, 0.5));
-  const G = {road: 0.35 * Math.pow(r, 1.2) * rough * (q.dirt ? 0.25 : 1), grit: q.dirt ? 0 : Math.pow(r, 2.3) * (1 + (rough - 1) * 0.4), hum: q.dirt || !q.tread ? 0 : [0, 0.12, 0.35, 0.25][q.tread] * Math.pow(r, 1.6), dirt: q.dirt ? 0.42 * Math.pow(r, 1.4) * rough : 0};
-  for (const k in N.src) { N.src[k].s.forEach((x, i) => x.playbackRate.setTargetAtTime(clamp(v / ROADN_V * (q.out ? q.dop : 1), 0.02, 4) * (1 + 0.043 * i), t, 0.06)); N.src[k].g.gain.setTargetAtTime(G[k], t, 0.1); }
+  const G = {road: 0.35 * Math.pow(r, 1.2) * rough * (q.dirt ? 0.25 : 1), grit: q.dirt ? 0 : Math.pow(r, 2.3) * (1 + (rough - 1) * 0.4), hum: q.dirt || !q.tread ? 0 : [0, 0.12, 0.35, 0.25][q.tread] * Math.pow(r, 1.6), dirt: q.dirt ? 0.42 * Math.pow(r, 1.4) * rough : 0, studs: 0, spikes: 0};
+  if (q.studs > 1) G[sk] = q.bite * ROADN_STUD[b] * (sk === 'spikes' ? 1.8 : 1) * Math.pow(r, 0.75);
+  for (const k in N.src) { N.src[k].s.forEach((x, i) => x.playbackRate.setTargetAtTime(clamp(v / (k === 'studs' || k === 'spikes' ? ROADN_SV : ROADN_V) * (q.out ? q.dop : 1), 0.02, 20) * (1 + 0.043 * i), t, 0.06)); N.src[k].g.gain.setTargetAtTime(G[k], t, 0.1); }
   N.top.gain.setTargetAtTime(q.out ? (q.dirt ? 3 : q.wet ? 8 : 0) : ROADN_TOP[bare] + (q.dirt ? 6 : q.wet ? 5 : 0), t, 0.1);
   if (!on || v < 2 || (N.next -= v * dt) > 0) return;
   // a crack, a joint or a patch: the front wheels, then the rear ones a wheelbase later
@@ -26054,7 +26119,8 @@ function roadNoise(t, dop = 1, dopv = 1) {
   const dirt = onDirt() && !isPlot(), bare = clamp(CFG.bare || 0, 0, 3), cine = VIEW === 'cinema', far = VIEW === 'cockpit' ? 1.5 : VIEW === 'bumper' ? 2.5 : clamp(Math.hypot(S.x - CAMX, S.y - CAMY), 2.5, 300);
   // Outside: a bike has two thin tires; from the trackside it falls away with distance a little faster than the engine
   const vol = 1.7 * (open ? 0.6 : 1) * (CFG.mass > 6000 ? 1.4 : 1) * (snowing() ? 0.5 : 1) * (cine ? dopv * 1.2 / (1 + far / 45) : VIEW === 'bumper' ? 1.25 : 1);
-  roadStep(ROADN.N, t, {on, v, dirt, bare, out, far, vol, dop, tread: clamp(CFG.dirtTire || 0, 0, 3), wb: CFG.wb || 2.6, wet: S.rain && !snowing()});
+  roadStep(ROADN.N, t, {on, v, dirt, bare, out, far, vol, dop, tread: clamp(CFG.dirtTire || 0, 0, 3), wb: CFG.wb || 2.6, wet: S.rain && !snowing(),
+    studs: CFG.studs || 0, bite: dirt ? (S.offK === 'ice' && isOffMap(MAP_KIND === 'world' ? (WORLD.ctx || {}).kind : MAP_KIND) ? 0.35 : 0.06) : snowing() ? 0.12 : 1});   // (snow swallows the ticks, ice takes them softly)
   if (on && !out && dirt && bare && v > 5 && Math.random() < 0.05 * bare * clamp(v / 20, 0, 1))   // stones off the bare floor
     burst(0.008 + Math.random() * 0.012, 1800 + Math.random() * 2600, 7, 0.05 + 0.07 * Math.random());
 }
@@ -26955,7 +27021,7 @@ const tempFrac = () => S.temp <= 90 ? clamp(0.5 * (S.temp - 40) / 50, 0, 0.5) : 
 const idleLump = () => { const P = SOUND[CFG.engineKey] || SOUND[CFG.body] || SOUND.pickup; return P.lope || 0; };
 // Off the road (grass and dirt; not the open driving-school lot or the parking lot) the tires keep only part of their
 // grip (CFG.dirtGrip, better with dirt tires), for traction, cornering and braking alike
-const surfGrip = () => (onDirt() ? (CFG.dirtGrip || 0.62) * (CFG.suspDirt || 1) : 1) * (MAP_KIND === 'frost' ? 1 / (CFG.dirtGrip || 0.62) : tireGrip()) * (S.water > 0.1 ? 0.8 : 1) * (isOffMap() ? offGrip() : 1);   // stiff suspension skips over rough ground
+const surfGrip = () => (onDirt() ? (CFG.dirtGrip || 0.62) * (CFG.looseMul || 1) * (CFG.suspDirt || 1) : 1) * (MAP_KIND === 'frost' ? 1 / (CFG.dirtGrip || 0.62) : tireGrip()) * (S.water > 0.1 ? 0.8 : 1) * (isOffMap() ? offGrip() : 1);   // stiff suspension skips over rough ground
 // What the tires have left: worn tread loses up to 10% of the grip in the dry. In the rain (S.rain) grip falls to the
 // compound's wet figure (CFG.wetGrip), and worn tread clears much less water: a bald tire keeps 60% of that.
 // Snow: the Test Track's and open world's Snow weather on any map (S.snow), or rain up on the mountain pass
@@ -30576,6 +30642,7 @@ function drawModelOf(b, opt) {
   DENT_ON = SHOWCASE ? WEAR_CAR && dentState(WEAR_CAR.dents, b) : DRAW_PLAYER ? playerDentState() : otherDentState(b); DENT_DZ = (COSM_DRAW && COSM_DRAW.rideDz) || 0;   // (crash damage: 143-dents.js; other cars', 144; the home menu's: your story car's own)
   if (tun) NIGHT_K = 1;   // (by day in the open world's tunnel: dimmer than out in the sun)
   if (night) NIGHT_K = nightCarLevel(S.x, S.y);   // (Midnight City: the parts darken, and its lamps come on)
+  if (FLAME_LIT.size) flameDraw(b, true);   // (backfire flames: 192)
   if (SETTINGS.models === 'real' && GLC.rec && smoothDrawCar(b, opt)) { /* recorded: drawn by glsRender with the scenery */ }
   else if (C && C.shape) queued(() => drawShapeModelRaw(C));
   else if (b === 'ram') drawRamModel();
@@ -30583,6 +30650,7 @@ function drawModelOf(b, opt) {
   if (tun) NIGHT_K = null;
   if (night) { NIGHT_K = null; drawCarLights(b); }
   else if (!SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? S.lightsOn || flashOwn() || (NIGHT_CAR && NIGHT_CAR.brake) : isDusk() || (NIGHT_CAR && (NIGHT_CAR.brake || NIGHT_CAR.blink || NIGHT_CAR.flash)))) drawCarLights(b, true);   // (glowing over the time of day's grade)
+  if (FLAME_LIT.size) flameDraw(b, false);
   RIGID = null; COSM_DRAW = null; CFG.body = keepBody; DENT_ON = null; DENT_CELL = 0;
 }
 // The player's car from outside, whichever it is
@@ -30866,6 +30934,7 @@ function puff(n, col, alpha, size, speed, at) {
   });
 }
 function updateExhaust(dt) {
+  flameStep(dt);   // backfires (192)
   if (S.engineOn && !SHOWCASE && !CFG.electric) {
     if (S.rpm > CFG.idle * 1.3 && !S.puffed) { S.puffed = true; puff(6, [90, 90, 92], CFG.diesel ? 0.5 : 0.22, 0.4, 2); }   // the catch
     const load = S.thr, revs = clamp(S.rpm / CFG.redline, 0, 1);
@@ -32271,7 +32340,8 @@ const OFF_FEEL = {'': [1.1, -0.7, 0], mud: [0.88, -0.6, 0.32], ice: [0.42, -1, 0
 const OFF_TOLD = {mud: 'Mud hole. Keep it rolling in a low gear, and don\'t stop in the middle.', ice: 'Ice! Off the pedals, small movements.', drift: 'A drift across the road. Carry some speed into it.', soft: 'Soft sand. Keep your foot in it.', planks: 'A plank bridge. Line it up: it is only as wide as it looks.', corduroy: 'A log road. It will shake.', wade: 'The road is flooded here. Stay between the posts.', log: 'A log across the trail. Ease the wheels over it.', jump: 'A crest. The far side is steep.'};
 // Grip of the ground itself (surfGrip): snow by the tires' own snow figures, never quite as bad as a snowed-on road since
 // the trail is packed and cold; the other trails are ordinary loose ground
-const offGrip = () => (S.offFeel ? S.offK === 'ice' && CFG.iceGrip ? CFG.iceGrip : S.offFeel[0] : 1) * (MAP_KIND === 'frost' ? clamp((CFG.snowGrip || 0.38) * 1.4, 0.44, CFG.snowTop || 0.7) * (0.75 + 0.25 * clamp((S.tread ?? 100) / 100, 0, 1)) : 1);
+const frostSnow = () => clamp((CFG.snowGrip || 0.38) * 1.4, 0.44, CFG.snowTop || 0.7);   // (the tire menu's ice bar reads this too, 410)
+const offGrip = () => (S.offFeel ? S.offK === 'ice' && CFG.iceGrip ? CFG.iceGrip : S.offFeel[0] : 1) * (MAP_KIND === 'frost' ? frostSnow() * (0.75 + 0.25 * clamp((S.tread ?? 100) / 100, 0, 1)) : 1);
 const offDrag = () => S.offFeel ? S.offFeel[1] + S.offFeel[2] * Math.abs(S.v) - (MAP_KIND === 'frost' ? 0.4 : 0) : MAP_KIND === 'dunes' && Math.abs(S.offO || 0) > OFFROAD.dunes.rw ? 0.7 : 0;
 function offStep(dt) {
   const K = MAP_KIND, Q = OFFROAD[K], D = offData(), L = offLook(S.x, S.y), kd = OFF_KINDS[L.k], down = !(S.hz > 0.05), v = Math.abs(S.v);
@@ -34023,6 +34093,225 @@ function glcUpload() {
   send(GLC.vbo, GLC.o, GLC.n); send(GLC.tbo, GLC.t, GLC.nT); send(GLC.gbo, GLC.g, GLC.nG);
 }
 
+/* ---------- backfire flames ---------- */
+// Unburned fuel reaching a hot, open exhaust goes off at the tailpipe: a short lick of flame, with a bang. Whether a car
+// can do it is worked out from what it is (flameFit), when it does from how it is being driven (flameStep: lifting off at
+// high revs, a gear change with the foot in, the rev limiter, anti-lag, letting off the nitrous), where from the model's own
+// tailpipes (flamePipes). Every flame plays its own pop: yours through the modeled engine's pipes. The fine crackle inside
+// the engine voice (070) is left as it was, without flames. Looks and sound only: nothing here is read by the physics.
+// Never more than three in any second, so it cannot strobe.
+
+// How readily a car flames as it left the factory (0 to 1), for the ones known for it: carbureted or lightly silenced
+// exotics, homologation turbos, rotaries (their exhaust runs hottest and richest), and the solid-lifter big cams of the 60s
+const FLAME_CARS = {
+  countach85: 0.75, f40: 0.7, diablo91: 0.55, testarossa85: 0.3, f355: 0.3, fd93: 0.4, fc88: 0.25, rx8: 0.25, viper96: 0.25, hellcat15: 0.3,
+  quattro83: 0.3, evo6: 0.2, integrale92: 0.15, r32: 0.2, r34: 0.2, wrx99: 0.15, supra4: 0.15, chevelle70: 0.3, camaro69: 0.3, cuda70: 0.3, vette2: 0.2, vette3: 0.2, duc916: 0.15
+};
+const FLAME_ROTARY = new Set(['fd93', 'fc88', 'rx8']), FLAME_BIGCAM = new Set(['camaro69', 'chevelle70', 'cuda70', 'vette2', 'vette3']);
+// What a car can do: {k how readily (0: never), size (m of flame at its biggest), nos (after the nitrous), al anti-lag}.
+// C: its figures with its engine in (effCar); key: the engine's own id; q: ex exhaust stage 0-3, ecu tune 0-3, turbo, more (a
+// bigger turbo or blower than it came with), nos (the shot, hp)
+function flameFit(id, C, key, q) {
+  const none = {k: 0, size: 0, nos: 0, al: 0}, hp = parseFloat(C && C.hp) || 0;
+  if (!C || !C.mass || C.electric || C.diesel || C.horse || C.hybrid || hp < 15) return none;
+  if (eslPresetFor(key, {cyl: C.cyl, diesel: C.diesel, redline: C.redline, fuel: C.fuel, turbo: C.stockTurbo, body: id}) === 'cr250') return none;   // (a two-stroke's chamber keeps its fire in)
+  const ex = clamp(q.ex || 0, 0, 3), turbo = !!(C.stockTurbo || q.turbo), hpT = hp / C.mass * 1000, sporty = clamp((hpT - 70) / 90, 0, 1), quick = hpT >= 138 && (C.cgH ?? 0.5) < 0.65;   // (quick: a performance car, not a strong truck)
+  const open = [0, 0.12, 0.45, 0.85][ex];
+  const rich = Math.min(1.15, 0.5 + (turbo ? 0.3 : 0) + (FLAME_ROTARY.has(key) ? 0.3 : 0) + (C.fuel === 'carb' ? 0.15 : 0) + (FLAME_BIGCAM.has(key) ? 0.2 : 0) + 0.07 * (q.ecu || 0));
+  let k = ex === 1 ? (quick ? open * rich : 0) : open * rich * (0.4 + 0.6 * sporty);
+  if (!ex && quick && ((q.ecu || 0) >= 2 || q.more)) k = 0.08;   // a strong tune on a quick car, through its own mufflers: now and then
+  if (key === id) k = Math.max(k, (FLAME_CARS[id] || 0) * (1 + 0.2 * ex));
+  if (C.antiLag) k = Math.max(k, 0.8);
+  const size = clamp(0.32 + hp / 750, 0.3, 1.05) * (turbo ? 1.12 : 1) * (C.shape && C.shape.bike ? 0.6 : 1);
+  return {k: k < 0.04 ? 0 : Math.min(1, k), size, nos: q.nos ? 0.35 + 0.6 * open : 0, al: C.antiLag || 0};
+}
+// Yours, from the live settings, worked out again only when something is changed
+let FLAME_OWN = null, FLAME_SIG = '';
+function flameOwn() {
+  const ecu = CFG.limiter === false ? 0 : clamp(Math.round((CFG.redline - (CFG.redZone || CFG.redline)) / 300), 0, 3), sig = [CFG.body, CFG.engineKey, CFG.exhaust, ecu, CFG.turbo, CFG.sc, CFG.boostPsi, CFG.nosHp].join('|');
+  if (sig === FLAME_SIG) return FLAME_OWN;
+  const C = effCar(CFG.body, CFG.engineKey);
+  FLAME_SIG = sig;
+  return FLAME_OWN = flameFit(CFG.body, C, CFG.engineKey || CFG.body, {ex: Number(CFG.exhaust) || 0, ecu, turbo: CFG.turbo, more: (CFG.turbo || CFG.sc) && (CFG.boostPsi || 0) > ((C && C.boostPsi) || 0) + 1, nos: CFG.nosHp});
+}
+const FLAME_FITS = new Map();
+function flameFitOf(body, eng, ex) {
+  const key = body + '|' + (eng || '') + '|' + ex; let f = FLAME_FITS.get(key);
+  if (!f) { const e = eng && ENGINES[eng] ? eng : body; FLAME_FITS.set(key, f = flameFit(body, effCar(body, eng), e, {ex})); }
+  return f;
+}
+// Where the tailpipes end, [along, across, up], from the box model: a motorcycle's kit says (tips, 022); a car's are the
+// small bright parts lowest at the very back, which leaves out bumper ends and lamp rings. None found: one under the tail
+const FLAME_TIPS = {};
+function flamePipes(b) {
+  if (FLAME_TIPS[b]) return FLAME_TIPS[b];
+  const sh = (CARS[b] && CARS[b].shape) || {}, P = sh.parts || [];
+  if (sh.tips) return FLAME_TIPS[b] = sh.tips;
+  const u0 = P.length ? Math.min(...P.map(q => q[1])) : -2.2, out = [];
+  let c = P.filter(q => { const w = q[4] - q[3], h = q[6] - q[5]; return q[0] === 'c' && w <= 0.26 && w >= 0.03 && h <= 0.15 && h >= 0.03 && q[5] < 0.56 && q[1] < u0 + 0.4 && q[2] - q[1] >= 0.04 && q[2] - q[1] < 0.9; })
+    .map(q => [q[1], (q[3] + q[4]) / 2, (q[5] + q[6]) / 2]);
+  if (c.length) { const z = Math.min(...c.map(q => q[2])); c = c.filter(q => q[2] < z + 0.07); const u = Math.min(...c.map(q => q[0])); c = c.filter(q => q[0] < u + 0.15); }
+  for (const q of c) if (out.length < 4 && !out.some(o => Math.abs(o[1] - q[1]) < 0.05)) out.push(q);
+  return FLAME_TIPS[b] = out.length ? out : [[u0, sh.trike ? 0.12 : 0.5, 0.3]];
+}
+
+/* ---------- when ---------- */
+// One car's state, kept by the game's own object for it (yours by S, so a new drive starts clean): on (the foot was in), ld how
+// hard it was just pulling, hot the exhaust, pend flames on their way [seconds to go, strength], past when the last ones were
+const FLAMES = new WeakMap(), FLAME_LIT = new Set();
+let FLAME_T = 0, FLAME_CAR = null, FLAME_COUNT = 0, FLAME_AMP = 0;   // (FLAME_CAR: whose car drawOther is drawing, where DENT_CAR does not say; the count and strength of your own, sent online)
+function flameState(o) { let f = FLAMES.get(o); if (!f) FLAMES.set(o, f = {on: false, ld: 0, hot: 0, gear: null, cut: false, nos: false, pend: [], past: [], burn: null}); return f; }
+// Light one, unless there have been three in the last second. a: its strength, 0 to 1
+function flameLight(o, f, fit, a, d) {
+  f.past = f.past.filter(t => FLAME_T - t < 1 && t <= FLAME_T);
+  if (f.past.length >= 3 || (f.past.length && FLAME_T - f.past[f.past.length - 1] < 0.09)) return false;
+  f.past.push(FLAME_T);
+  a = clamp(a, 0.12, 1);
+  f.burn = {t: 0, life: 0.07 + 0.07 * a + 0.05 * Math.random(), a, len: fit.size * (0.3 + 0.7 * a) * (0.8 + 0.4 * Math.random()), seed: Math.random() * 100,
+    each: [0, 1, 2, 3].map(() => Math.random() < 0.22 ? 0.25 : 0.65 + 0.35 * Math.random())};   // (the pipes never quite match)
+  FLAME_LIT.add(f);
+  if (o === S) { FLAME_COUNT++; FLAME_AMP = a; flamePop(a, 0, 0); } else flamePop(a, d.d, d.side);
+  return true;
+}
+// A few flames after a lift: the first at once, perhaps another or two dying away
+function flameQueue(f, a, kick) {
+  f.pend.push([0.02 + Math.random() * 0.1, a]);
+  if (Math.random() < kick) f.pend.push([0.16 + Math.random() * 0.25, a * (0.5 + 0.3 * Math.random())]);
+  if (Math.random() < kick * 0.5) f.pend.push([0.45 + Math.random() * 0.4, a * (0.3 + 0.3 * Math.random())]);
+}
+// dt seconds of one engine. e: rpm, x (0 idle to 1 redline), thr, gear, cut, nos, spool (anti-lag's turbo is turning)
+function flameEngine(o, f, fit, e, dt, d) {
+  const pull = e.thr * clamp((e.x - 0.3) / 0.5, 0, 1), roll = Math.random;
+  f.ld += (pull - f.ld) * (1 - Math.exp(-dt / (pull > f.ld ? 0.3 : 0.45)));
+  f.hot = clamp(f.hot + (pull > 0.4 ? dt / 2.5 : -dt / 9), 0, 1);
+  const ready = f.ld * (0.35 + 0.65 * f.hot), amp = () => (0.3 + 0.7 * fit.k) * (0.45 + 0.55 * ready) * (0.55 + 0.6 * roll());
+  if (e.thr > 0.5) f.on = true;
+  if (fit.k) {
+    if (f.on && e.thr < 0.15) { f.on = false; if (e.x > 0.5 && ready > 0.25 && roll() < fit.k * ready * 1.7) flameQueue(f, amp(), fit.k); }   // the lift
+    else if (f.gear !== null && e.gear !== f.gear && e.gear && e.thr > 0.5 && e.x > 0.55 && roll() < fit.k * ready * 0.9) f.pend.push([0.02 + 0.06 * roll(), amp() * 0.8]);   // a shift with the foot in
+    if (e.cut && e.thr > 0.5 && roll() < (f.cut ? fit.k * 2.4 * dt : fit.k * 0.7) * (0.4 + 0.6 * f.hot)) f.pend.push([0.03 * roll(), amp()]);   // on the limiter
+    if (fit.al && e.spool && e.thr < 0.15 && f.hot > 0.15 && !f.pend.length && roll() < 3.2 * fit.al * dt) f.pend.push([0, (0.35 + 0.65 * roll()) * (0.5 + 0.5 * f.hot)]);   // anti-lag, burning its fuel in the pipe
+  }
+  if (fit.nos && f.nos && !e.nos && e.x > 0.35) flameQueue(f, fit.nos * (0.7 + 0.5 * roll()), 0.4);   // off the nitrous
+  if (e.thr < 0.5 || e.gear !== f.gear) f.on = f.on && e.thr >= 0.15;
+  f.gear = e.gear || f.gear; f.cut = e.cut; f.nos = e.nos;
+  for (let i = f.pend.length - 1; i >= 0; i--) {
+    const p = f.pend[i]; if ((p[0] -= dt) > 0) continue;
+    f.pend.splice(i, 1); if (e.x > 0.28) flameLight(o, f, fit, p[1], d);
+  }
+}
+function flameStep(dt) {   // every drawn frame, from updateExhaust
+  if (dt <= 0 || (STUDIO && STUDIO.kind === 'photo')) return;   // (photo mode: one that is burning stays, for the picture)
+  FLAME_T += dt;
+  for (const f of FLAME_LIT) if (!f.burn || (f.burn.t += dt) >= f.burn.life) { f.burn = null; FLAME_LIT.delete(f); }
+  if (SHOWCASE || PAUSED) return;
+  // Yours: only a warm engine (a replay's always is)
+  const fit = flameOwn();
+  if (fit.k || fit.nos) {
+    const f = flameState(S);
+    if (S.engineOn && (S.temp >= WARM_AT || STUDIO)) flameEngine(S, f, fit, {x: (S.rpm - CFG.idle) / (CFG.redline - CFG.idle), thr: S.thr, gear: CFG.auto && S.gear === 1 ? S.agear : S.gear, cut: !!S.cut, nos: !!S.nos, spool: CFG.turbo && S.rpm > CFG.spoolLo}, dt);
+    else { f.pend.length = 0; f.on = false; f.ld = 0; }
+  }
+  // The others in a race, a rival in a drift battle, the ghost, and the cars lapping a track: from the revs worked out for
+  // their sound (072), so a car too far off to hear never flames. Traffic and the police drive gently, in cars that would not
+  if (EVT !== null && RX) {
+    for (const ai of RX.ais) flameOther(ai, ai.body, null, RX.db ? 2 : 1, dt);
+    const G = RX.ghost; if (G && RX.t < G.time) flameOther(G, G.car, G.mods && G.mods.engine, G.mods ? Number(G.mods.exhaust) || 0 : 0, dt);
+  }
+  if (MAP_KIND === 'world' && LAPS.s === S) for (const T of LAPS.tracks.values()) for (const c of T.cars) if (!c.wreck) flameOther(c, c.body, null, 1, dt);
+  if (typeof netOn === 'function' && netOn()) for (const P of Object.values(NET.peers)) flameNet(P, dt);
+}
+function flameFrom(x, y) { const dx = x - CAMX, dy = y - CAMY, d = Math.hypot(dx, dy); return {d, side: d ? (dy * Math.cos(CAMYAW) - dx * Math.sin(CAMYAW)) / d : 0}; }
+function flameOther(o, body, eng, ex, dt) {
+  const fit = flameFitOf(body, eng, ex), m = fit.k && RV.mem.get(o);
+  if (!m || RV.n - m.n > 2 || !(m.rpm > 0)) return;
+  const at = flameFrom(m.x, m.y); if (at.d > 90) return;
+  const C = effCar(body, eng);
+  flameEngine(o, flameState(o), fit, {x: (m.rpm - C.idle) / (C.redline - C.idle), thr: m.load, gear: m.gear + 1, cut: false, nos: false, spool: m.rpm > (C.spoolLo || 0)}, dt, at);
+}
+// Another player: their own game says when (fn, how many so far; fa, how strong), so theirs come when theirs do. It is
+// held back as long as their car is (NET_DELAY)
+function flameNet(P, dt) {
+  const f = flameState(P);
+  if (P.fn !== undefined && P.fn !== f.fn) { if (f.fn !== undefined && P.fn > f.fn) f.pend.push([NET_DELAY, P.fa]); f.fn = P.fn; }
+  for (let i = f.pend.length - 1; i >= 0; i--) {
+    const p = f.pend[i]; if ((p[0] -= dt) > 0) continue;
+    f.pend.splice(i, 1);
+    const C = CARS[P.car], q = P.map === MAP_KIND && C && !C.electric && !C.horse && netPoseAt(P); if (!q) continue;
+    const at = flameFrom(q.x, q.y), hp = parseFloat(C.hp) || 100;
+    if (at.d < 90) flameLight(P, f, {size: clamp(0.32 + hp / 750, 0.3, 1.05) * (C.shape && C.shape.bike ? 0.6 : 1)}, p[1], at);
+  }
+}
+
+/* ---------- the pop ---------- */
+// Yours goes off inside the modeled engine's own pipes (the voice's pop, 070, bigger than its crackle), so it sounds like
+// that car's exhaust and is muffled in the cab. Classic engine sound and other cars: a thump with a crack on top
+function flamePop(a, d, side) {
+  if (!AU || PAUSED || SETTINGS.volume <= 0) return;
+  if (!d && eslOn()) { ESL.post({type: 'ctl', popT: 1, popAmp: 0.6 + 1.1 * a, popMore: Math.random() < 0.35 ? 1 : 0}); return; }
+  const c = AU.c, t = c.currentTime, n = Math.floor(c.sampleRate * 0.12), s = c.createBufferSource(), b = c.createBuffer(1, n, c.sampleRate), x = b.getChannelData(0), g = c.createGain(), lp = c.createBiquadFilter();
+  const w = 2 * Math.PI * (75 + 45 * Math.random()) / c.sampleRate; let l = 0;
+  for (let i = 0; i < n; i++) { const q = i / c.sampleRate; l += 0.35 * (Math.random() * 2 - 1 - l); x[i] = Math.min(1, q / 0.0007) * (1.6 * l * Math.exp(-q / 0.011) + 0.8 * Math.sin(w * i) * Math.exp(-q / 0.028)) * Math.min(1, (n - i) / 300); }
+  s.buffer = b; lp.type = 'lowpass'; lp.frequency.value = (VIEW === 'cockpit' && !WK.on ? 1100 : 3800) / (1 + (d || 0) / 60);
+  g.gain.value = (0.25 + 0.55 * a) * (d ? 7 / Math.max(d, 6) * rvVol() : 1);
+  s.connect(lp); lp.connect(g); let out = g;
+  if (d && c.createStereoPanner) { out = c.createStereoPanner(); out.pan.value = clamp(side * 0.7, -0.7, 0.7); g.connect(out); }
+  out.connect(d && RV.bus && RV.c === c ? RV.bus : AU.master); s.onended = () => out.disconnect(); s.start(t);
+}
+
+/* ---------- the look ---------- */
+// Drawn with the car (drawModelOf, 150), in its own frame, so it leans, pitches and leaves the ground with it. A string of
+// soft blobs from the pipe back: blue at the lip, near white, yellow, then orange as it cools and lets go. On WebGL they
+// are hidden by whatever stands in front; Classic paints them before the car when you see its nose, after it otherwise.
+const FLAME_RAMP = [[0, 70, 120, 255, 0.75], [0.14, 150, 185, 255, 0.85], [0.28, 255, 240, 190, 1], [0.55, 255, 190, 70, 1], [0.8, 255, 118, 30, 0.9], [1, 235, 70, 18, 0.5]];
+const FLAME_LAMP = [[150, 180, 255], [255, 214, 130], [255, 120, 36]];   // (their glow after dark: only three colors, since each keeps a sprite, 180)
+function flameColor(t) {
+  let i = 0; while (i < FLAME_RAMP.length - 2 && t > FLAME_RAMP[i + 1][0]) i++;
+  const a = FLAME_RAMP[i], b = FLAME_RAMP[i + 1], k = clamp((t - a[0]) / (b[0] - a[0]), 0, 1);
+  return [1, 2, 3].map(j => Math.round(a[j] + (b[j] - a[j]) * k)).concat(a[4] + (b[4] - a[4]) * k);
+}
+function flameDraw(b, before) {
+  const o = DRAW_PLAYER ? S : FLAME_CAR || DENT_CAR, f = o && FLAMES.get(o), B = f && f.burn, R = RIGID;
+  if (!B || !R || GLS_REC || SHOWCASE || PARKED_CAR) return;
+  const ex = CAMX - R.ox, ey = CAMY - R.oy, dist = Math.hypot(ex, ey), back = -(ex * R.fx + ey * R.fy) / (dist || 1);   // (back: 1 looking at its tail)
+  if (dist > 110 || (GLC.rec ? before : before !== back < -0.05)) return;
+  const low = LOWG() || TOUCH_DEV, N = low ? 6 : 11, dark = isDusk() || isNightMap(), T = B.t / B.life, e = Math.min(1, T / 0.18) * Math.pow(1 - T, 0.7), dz = (COSM_DRAW && COSM_DRAW.rideDz) || 0, pt = DRAW_PLAYER ? BODY_PITCH : 0, see = ctx.globalAlpha;
+  const pipes = flamePipes(b), glow = dark && back > -0.05 && (DRAW_PLAYER || !hiddenByTerrain(R.ox, R.oy));
+  const gz = elev(R.ox, R.oy);
+  const blob = (q, r, c, a) => {
+    if (GLC.rec) glcDisc(q[0], q[1], q[2], r, c[0], c[1], c[2], clamp(a, 0, 1), 0);
+    else {
+      const p = projZ(q[0], q[1], q[2]); if (!p || p[2] < 1) return;
+      const px = Math.max(1, r * F / p[2]), g = ctx.createRadialGradient(p[0], p[1], 0, p[0], p[1], px), s = `${c[0]},${c[1]},${c[2]}`;
+      g.addColorStop(0, `rgba(${s},${clamp(a, 0, 1)})`); g.addColorStop(1, `rgba(${s},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p[0], p[1], px, 0, Math.PI * 2); ctx.fill();
+    }
+    if (glow) { const l = FLAME_LAMP[c[2] > 200 ? 0 : c[1] > 170 ? 1 : 2]; LAMP_Q.push({x: q[0] + GOX, y: q[1] + GOY, z: q[2] - gz, rad: r * 1.5, r: l[0], g: l[1], b: l[2], a: a * 0.32, flare: 0}); }
+  };
+  ctx.globalAlpha = 1;
+  pipes.forEach((P, n) => {
+    const k = B.each[n] * (pipes.length > 2 ? 0.8 : 1), L = B.len * k * (0.55 + 0.45 * Math.min(1, T * 3)), off = T * T * 0.45 * L, r0 = 0.04 + 0.085 * L;
+    for (let i = N - 1; i >= 0; i--) {   // (the far end first: the hot root lies over it)
+      const t = i / (N - 1), w = Math.sin(B.seed + n * 7 + i * 2.3 + B.t * 60) * 0.09 * L * t, c = flameColor(clamp(t + T * 0.25, 0, 1));
+      const q = rigidPt(R, P[0] - 0.02 - off - L * t, P[1] + w, P[2] + dz + 0.1 * L * t * t + Math.cos(B.seed * 3 + n + i * 1.9) * 0.05 * L * t, pt);
+      blob(q, r0 * (0.6 + 1.2 * Math.sin(Math.PI * (0.1 + 0.8 * t))) * (0.85 + 0.3 * Math.abs(Math.sin(B.seed * 5 + i * 3.1 + n))), c, c[3] * e * see);
+      if (!low && t > 0.08 && t < 0.66) blob(q, r0 * (0.95 - 0.5 * t), [255, 247, 214], e * see);
+    }
+  });
+  // At night, a soft light on the road and the bumper
+  if (dark && !low) {
+    const u = Math.min(...pipes.map(P => P[0])), v = pipes.reduce((s, P) => s + P[1], 0) / pipes.length, q = rigidPt(R, u - 0.35 * B.len, v, 0.3, pt), a = 0.3 * B.a * e * see;
+    if (glow) LAMP_Q.push({x: q[0] + GOX, y: q[1] + GOY, z: q[2] - elev(q[0], q[1]), rad: 0.9 + 1.1 * B.len, r: 255, g: 140, b: 50, a: a * 1.1, flare: 0});
+    if (GLC.rec) flamePool(q[0], q[1], 1.1 + 1.4 * B.len, a);
+  }
+  ctx.globalAlpha = see;
+}
+// The pool of light: a fan laid on the ground
+function flamePool(x, y, r, a) {
+  const L = GLC.g, f = L.f, u = L.u; if (GLC.nG > GLC_V - 36) return;
+  const mid = (Math.round(clamp(a, 0, 1) * 255) << 24 | 60 << 16 | 150 << 8 | 255) >>> 0, rim = (60 << 16 | 150 << 8 | 255) >>> 0;
+  const put = (X, Y, c) => { const o = GLC.nG * 7; f[o] = X + GOX; f[o + 1] = Y + GOY; f[o + 2] = elev(X, Y) + 0.04; u[o + 3] = c; f[o + 4] = x + GOX; f[o + 5] = y + GOY; f[o + 6] = 399; GLC.nG++; };
+  for (let i = 0; i < 10; i++) { const a0 = i / 10 * 6.2832, a1 = (i + 1) / 10 * 6.2832; put(x, y, mid); put(x + Math.cos(a0) * r, y + Math.sin(a0) * r, rim); put(x + Math.cos(a1) * r, y + Math.sin(a1) * r, rim); }
+}
 /* ---------- smooth bodies: the "Realistic" car models (WebGL) ---------- */
 // With Settings > Car models on Realistic, the WebGL renderer draws every car that can take one (smoothCapable) as a
 // smooth, curved, lit body instead of its boxes; Retro, the 2D renderer and anything too far away keep the boxes of
@@ -42909,7 +43198,7 @@ function applyCarDefaults(id, eng) {
   CFG.launchGrip = C.launchGrip || 1;   // extra bite off the line, straight ahead only (launchBite, 090)
   CFG.curve = C.curve || null;   // only some engines have a table; never carry one over
   // Start every car stock; the Test Track garage fits mods on top afterwards
-  Object.assign(CFG, CFG_BASE, {dirtGrip: 0.62, dirtDrag: 1.2, overclockWear: 0, coolDrop: 0, coolTau: 1, tqMul: 1, revMul: 1, turbo: false, exhaust: false, boostPsi: 0, modNames: [], paint: null, bov: false, stockTurbo: false, diesel: false, sc: false, twin: false, boostGain: 0.45, spoolRate: 1.3});
+  Object.assign(CFG, CFG_BASE, {dirtGrip: 0.62, looseMul: 1, dirtDrag: 1.2, overclockWear: 0, coolDrop: 0, coolTau: 1, tqMul: 1, revMul: 1, turbo: false, exhaust: false, boostPsi: 0, modNames: [], paint: null, bov: false, stockTurbo: false, diesel: false, sc: false, twin: false, boostGain: 0.45, spoolRate: 1.3});
   // A factory turbo (the Cummins) is always fitted
   if (C.grip) { CFG.muF = C.grip[0]; CFG.muR = C.grip[1]; }
   if (!C.trikeTips) CFG.muF = CFG.muR;   // no front-grip handicap on anything but the three-wheelers
@@ -43800,7 +44089,7 @@ function rigCar(car) {
     cooling: C.aircooled ? P(engX + M(0.25), 0.5) : P(fa[0] + M(trike ? 0.15 : 0.6), trike ? 0.6 : 0.5),
     nitrous: lay === 'front' ? P(ra[0] - M(0.35), 0.78) : P(fa[0] + M(0.3), 0.72),
     flywheel: P((engX + boxX) / 2, lowZ), box: P(boxX, lowZ - 0.12), transmission: P(boxX - M(0.12), lowZ - 0.05),
-    exhaust: P(ra[0] - M(trike ? 0.45 : 0.95), 0.28), tyres: P(fa[0], fa[2] / k), dirt: P(ra[0], ra[2] / k), winter: P(ra[0] + M(0.12), ra[2] / k + 0.12),
+    exhaust: P(ra[0] - M(trike ? 0.45 : 0.95), 0.28), tires: P(fa[0], fa[2] / k),
     suspension: P(fa[0], 2 * fa[2] / k + 0.08), weight: P((ra[0] + fa[0]) / 2, trike ? 0.5 : 0.75), stability: P((ra[0] + fa[0]) / 2 - M(0.1), 1.1), wheelie: P(ra[0] - M(0.6), 0.45)}};
 }
 // Draws the rig's arrows once the page is laid out (and again when the window changes size): from the side of each
@@ -43902,7 +44191,12 @@ function crBill() {
     .concat([
                 {id: 'fi', name: 'Forced induction', icon: fiCur === 'none' ? 'turbo' : FI_ICON[fiCur], level: fiOpts.findIndex(o => o[0] === fiCur), max: fiOpts.length - 1,
                  fitted: fiOpts.find(o => o[0] === fiCur)[1]}])
-    .concat(partCatsFor(r.body, p.engine).map(c => { const T = partTiersFor(c, r.body, p.engine); return {id: c, name: T.name, icon: T.icon, level: tierOf(p[c]), max: 3, fitted: T.tiers[tierOf(p[c])].name}; }));
+    .concat(partCatsFor(r.body, p.engine).flatMap(c => {
+      if (TIRE_CATS.includes(c)) {   // one Tires tile for every kind, showing the set that is on
+        const kinds = tireCatsFor(r.body, p.engine), on = tireSetsFor(r.body, p.engine).find(q => q.key === tireSetKey(p));
+        return c === kinds[0] && on ? [{id: 'tires', name: kinds.length > 1 ? 'Tires' : partTiersFor(c, r.body, p.engine).name, icon: on.icon, level: on.n, max: 3, fitted: on.t.name}] : [];
+      }
+      const T = partTiersFor(c, r.body, p.engine); return [{id: c, name: T.name, icon: T.icon, level: tierOf(p[c]), max: 3, fitted: T.tiers[tierOf(p[c])].name}]; }));
   if (!cats.find(c => c.id === CR_PART_CAT)) CR_PART_CAT = 'fi';
   const pips = (lv, max) => `<span class="pips t${lv}">${Array.from({length: max}, (_, i) => `<i class="${i < lv ? 'f' : ''}"></i>`).join('')}</span>`;
   // The rig: tiles for parts at the back of the car on the left, the front on the right, each column top to bottom
@@ -43913,7 +44207,7 @@ function crBill() {
   const colL = side.slice(0, half).sort((a, b) => a.y - b.y), colR = side.slice(half).sort((a, b) => a.y - b.y);
   const catTiles = `<div class="bs-rig" id="bsRig"><div class="col l">${colL.map(o => tile(o.c)).join('')}</div>
     <div class="car">${rig.svg}<div class="lift"></div></div><div class="col r">${colR.map(o => tile(o.c)).join('')}</div><svg class="arrows"></svg></div>`;
-  const owned = ownedOf(car, CR_PART_CAT);
+  const tires = CR_PART_CAT === 'tires' ? tireFigures(r.body, p) : null;
   const kgDiff = k => { const d = ENGINES[k].kg - ENGINES[r.body].kg; return d ? ` · ${d > 0 ? '+' : ''}${d} kg` : ''; };
   const opts = CR_PART_CAT === 'engine'
     ? engines.map((k, n) => ({key: k, n: n ? Math.min(4, n) : 0, name: ENGINES[k].name + (n ? '' : ' (original)'),
@@ -43927,25 +44221,31 @@ function crBill() {
           : 'The factory dual-clutch: shifts in a tenth of a second.', fitted: boxCur === k, label: n ? 'SWAP' : 'FACTORY'}))
     : CR_PART_CAT === 'fi'
     ? fiOpts.map(([v, name, note], n) => ({key: v, n, name, note, stat: fiStat(r.body, p.engine, v), icon: FI_ICON[v], price: v === 'none' ? 0 : fiPrices[v] * tm, fitted: fiCur === v}))
+    : tires
+    ? tires.sets.map(q => ({cat: q.cat, key: q.n, n: q.n, set: q.key, fig: q, name: q.t.name, note: q.t.note, stat: q.t.stat, icon: q.icon, price: (q.t.price || 0) * tm, fitted: tireSetKey(p) === q.key}))
     : partTiersFor(CR_PART_CAT, r.body, p.engine).tiers.map((t, n) => ({key: n, n, name: t.name, note: t.note, stat: t.stat, icon: partTiersFor(CR_PART_CAT, r.body, p.engine).icon, price: (t.price || 0) * tm, fitted: tierOf(p[CR_PART_CAT]) === n}));
-  const clashCat = clashWith(CR_PART_CAT, p), clash = clashBlocked(CR_PART_CAT, p);
   const tierCards = opts.map(o => {
-    const have = o.n === 0 || owned.includes(o.key), blocked = clash && o.n > 0 && !o.fitted;
-    const g = SM3.on && !o.fitted && !blocked ? s3Gate(car, 'part', CR_PART_CAT, o.key) : null;   // (the story: you fit it yourself)
+    const cat = o.cat || CR_PART_CAT, have = o.n === 0 || ownedOf(car, cat).includes(o.key);
+    const g = SM3.on && !o.fitted ? s3Gate(car, 'part', cat, o.key) : null;   // (the story: you fit it yourself)
     const action = o.fitted ? '<span class="bs-fitted">Fitted</span>'
-      : blocked ? `<span class="sub">Take the ${PART_TIERS[clashCat].name.toLowerCase()} off first</span>`
-      : g && !(g.lesson && g.ok) ? s3GateHtml(g, `data-act="part" data-key="${CR_PART_CAT}:${o.key}"`)
-      : have ? `<button class="cr-btn ghost" data-act="part" data-key="${CR_PART_CAT}:${o.key}">${o.n === 0 ? 'Refit stock' : 'Fit (owned)'}</button>`
-      : `<button class="cr-btn" data-act="part" data-key="${CR_PART_CAT}:${o.key}"${CAREER.money >= o.price ? '' : ' disabled'}>${fmt$(o.price)}</button>`;
+      : g && !(g.lesson && g.ok) ? s3GateHtml(g, `data-act="part" data-key="${cat}:${o.key}"`)
+      : have ? `<button class="cr-btn ghost" data-act="part" data-key="${cat}:${o.key}">${o.n === 0 ? 'Refit stock' : 'Fit (owned)'}</button>`
+      : `<button class="cr-btn" data-act="part" data-key="${cat}:${o.key}"${CAREER.money >= o.price ? '' : ' disabled'}>${fmt$(o.price)}</button>`;
     const label = o.label || (o.n === 0 ? 'STOCK' : CR_PART_CAT === 'fi' ? 'OPTION ' + o.n : 'STAGE ' + o.n);
-    // How much is left of each set of tires you own (none on a stock card that reads Fitted while the other kind is on)
-    const tires = TIRE_CATS.includes(CR_PART_CAT), setKey = tires ? tireSetKey({[CR_PART_CAT]: o.n}) : '';
-    const wear = tires && have && !(o.fitted && setKey !== tireSetKey(p)) ? `<span class="sub">${Math.round(setTread(car, setKey))}% left</span>` : '';
-    return `<div class="bs-tier t${o.n}${o.fitted ? ' fit' : ''}"${blocked ? ' style="opacity:0.45"' : ''}>
+    // (tires) how much is left of each set you own, and what each set grips on
+    const wear = o.fig && have ? `<span class="sub">${Math.round(setTread(car, o.set))}% left</span>` : '';
+    const top = o.fig ? `<div class="name">${ic(o.icon)}<b>${o.name}</b></div>` : `${ic(o.icon, 'big')}<b>${o.name}</b>`;
+    return `<div class="bs-tier t${o.n}${o.fitted ? ' fit' : ''}">
       <div class="cr-row"><span class="lv">${label}</span>${o.n && CR_PART_CAT !== 'engine' ? pips(o.n, CR_PART_CAT === 'fi' ? fiOpts.length - 1 : 3) : ''}</div>
-      ${ic(o.icon, 'big')}<b>${o.name}</b><span class="stat">${o.stat}</span><span class="sub">${kt(o.note)}</span>
+      ${top}<span class="stat">${o.stat}</span>${o.fig ? tireBars(o.fig, tires.best) : ''}<span class="sub">${kt(o.note)}</span>
       <div class="cr-row" style="margin-top:auto">${action}${wear}</div></div>`;
-  }).join('');
+  });
+  // Tires: a key to the bars beside the stock set, then the sets under Road, Dirt and Winter (the ATC has one kind)
+  const kinds = tires ? tireCatsFor(r.body, p.engine) : [];
+  const tierHtml = kinds.length > 1
+    ? `<div class="bs-tiers tires">${tierCards[0]}<p class="bs-tirekey">One set is on at a time: pick any of them to swap it straight on. The bars show each set's grip next to the best set on that surface for this car (100 is the best). Each set you own keeps its own tread.</p>`
+      + kinds.map(c => `<h5 class="bs-grp">${TIRE_GROUPS[c]}</h5>` + tierCards.filter((h, i) => opts[i].cat === c && opts[i].n).join('')).join('') + '</div>'
+    : `<div class="bs-tiers">${tierCards.join('')}</div>`;
   const gears = CR_PART_CAT === 'transmission' && tierOf(p.transmission) ? gearPanel(r.body, p, 'data-act="gearreset"') : '';
   const head = `<p class="cr-bill">${SM3.on ? s3BenchLine(car) : line}</p>
   <div class="cr-row" style="margin-bottom:6px">${SM3.on ? `<span class="sub" style="color:var(--ink)">${s3Place() === 'bills' ? 'On the lift' : 'Working on'}: <b>${carTitle(car)}</b></span><button class="cr-btn" id="s3ShopDone" type="button">Done (Esc)</button>` : `<label class="sub" style="color:var(--ink)">Car on the lift:
@@ -43970,7 +44270,7 @@ function crBill() {
   ${panelShopHtml(car)}
   <h4 class="bs-h">${ic('turbo')}Tuning parts</h4>
   ${catTiles}
-  <div class="bs-tiers">${tierCards}</div>${gears}
+  ${tierHtml}${gears}
   ${cosmShopHtml(car)}
   ${dynoShopHtml(car)}`;   // (the cosmetic mods rig, 405-cosmetics.js; the dyno and charts, 406-dyno.js)
 }
@@ -44051,9 +44351,11 @@ function crApplyJob(c, act, ds, free = false) {
       // Stock and parts already owned go on for free; anything else is bought, kept, and fitted
       const [cat, raw] = b.dataset.key.split(':'), val = cat === 'fi' || cat === 'engine' || cat === 'box' ? raw : Number(raw);
       c.parts = c.parts || {};
+      // Tires: whatever is on counts as owned before it comes off (older saves list a set only once it is asked for)
+      const tire = TIRE_CATS.includes(cat);
+      if (tire) for (const k of TIRE_CATS) { const L = ownedOf(c, k), on = tierOf(c.parts[k]); if (on && !L.includes(on)) L.push(on); }
       const owned = ownedOf(c, cat), stock = val === 'none' || val === 0 || val === r.body || (cat === 'box' && val === factoryBox(r.body));
       const wasOn = tireSetKey(c.parts), bought = !stock && !owned.includes(val);
-      if (!stock && clashBlocked(cat, c.parts)) return false;   // road, dirt and winter tires: one set at a time
       if (!stock && !owned.includes(val)) {
         const price = cat === 'engine' ? swapPrice(r.body, val).total : cat === 'box' ? boxPrice(r.body, val) * tm : (cat === 'fi' ? fiPricesFor(r.body, c.parts.engine)[val] : partTiersFor(cat, r.body, c.parts.engine).tiers[val].price) * tm;
         if (!pay(price)) return false;
@@ -44066,6 +44368,7 @@ function crApplyJob(c, act, ds, free = false) {
         if (val === r.body) delete c.parts.engine; else c.parts.engine = val;
         if (fiKindFor(r.body, c.parts.engine) !== before) c.parts.fi = 'none';
       } else if (cat === 'box') { if (val === factoryBox(r.body)) delete c.parts.box; else c.parts.box = val; }
+      else if (tire) fitTires(c.parts, cat, val);
       else c.parts[cat] = val;
       const nowOn = tireSetKey(c.parts);
       if (nowOn !== wasOn) {   // a different set of tires: it goes on as worn as it came off (new only if just bought)
@@ -50855,6 +51158,7 @@ function netPoseIn(id, m) {
   P.last = now; P.car = m.car; P.map = String(m.map).slice(0, 20); P.paint = /^#[0-9a-f]{6}$/i.test(m.paint) ? m.paint : CARS[m.car].paint;
   const ck = m.car + '|' + m.cm;
   if (P.cmk !== ck) { P.cmk = ck; P.cosm = cosmUnpack(m.car, m.cm); }   // (their cosmetic parts: a string of tier digits, checked; 405-cosmetics.js)
+  if (num(m.fn)) { P.fn = m.fn; P.fa = num(m.fa) ? clamp(m.fa, 0, 1) : 0.5; }   // (backfire flames: how many so far, and the last one's strength; 192)
   if (num(m.p)) P.prog = m.p;   // (in a race: how far round, for the positions)
   P.buf.push({t: m.t, x: m.x, y: m.y, h: m.h, v: num(m.v) ? clamp(m.v, -200, 200) : 0, z: num(m.z) ? clamp(m.z, 0, 500) : 0, a: num(m.a) ? clamp(m.a, -7, 7) : 0});
   if (P.buf.length > 40) P.buf.shift();
@@ -50888,6 +51192,7 @@ function netTick() {
   const m = {k: 'p', t: +now.toFixed(3), x: r2(S.x), y: r2(S.y), h: +S.h.toFixed(3), v: r2(S.v), z: S.aloft ? r2(S.hz) : 0, a: S.aloft ? +S.airGu.toFixed(3) : 0,
     car: TT_USED ? TT_USED.id : CFG.body, paint: CFG.paint, map: MAP_KIND, cm: TT_USED ? cosmPack(TT_USED.id, TT_USED.mods) : ''};
   if (mpRacing()) m.p = Math.round(RX.done !== null ? RX.target + 1 : RX.prog);
+  if (FLAME_COUNT) { m.fn = FLAME_COUNT; m.fa = +FLAME_AMP.toFixed(2); }
   if (ogOn()) ogPoseOut(m);
   if (NET.host) { m.id = 'h'; netAll('pose', m); } else for (const L of Object.values(NET.links)) netSendTo(L, 'pose', m);
 }
@@ -50908,7 +51213,7 @@ function addNetItems(items, dist) {
     if (d < 400 && !(GLC.on ? false : hiddenByTerrain(q.x, q.y))) glcItem(items, d, q.x, q.y, () => {
       RIDE = q.z > 0.02 ? {oz: elev(q.x, q.y) + q.z, gu: q.a, gv: 0} : null;
       const fl = ogFlash(P); if (fl !== null) NIGHT_CAR = {flash: fl};
-      drawOther(P.car, q.x, q.y, q.h, P.paint, P.cosm); RIDE = null; if (fl !== null) NIGHT_CAR = null;
+      FLAME_CAR = P; drawOther(P.car, q.x, q.y, q.h, P.paint, P.cosm); FLAME_CAR = null; RIDE = null; if (fl !== null) NIGHT_CAR = null;
     });
   }
   ogGlows();   // (the light bars of players who are cops)
@@ -57996,7 +58301,7 @@ function s3PartName(body, cat, val, eng) {
   if (cat === 'engine') return ENGINES[val].name;
   if (cat === 'box') return boxName(body, val);
   if (cat === 'fi') { const o = fiListFor(body, eng).find(x => x[0] === val); return o ? o[1] + ' kit' : val; }
-  const T = partTiersFor(cat, body, eng); return T.tiers[val].name + (cat === 'winter' ? '' : ` (${T.name.toLowerCase()})`);
+  const T = partTiersFor(cat, body, eng), n = T.tiers[val].name; return n + (cat === 'winter' || (TIRE_CATS.includes(cat) && /tire/i.test(n)) ? '' : ` (${T.name.toLowerCase()})`);
 }
 function s3Job(car, act, cat, raw) {
   const r = rosterOf(car), body = r.body, p = car.parts || {};
@@ -58205,12 +58510,17 @@ function s3PartsPage() {
   } else if (tab === 'perf' || tab === 'swap') {
     const r = rosterOf(car), p = car.parts || {}, out = [];
     const cats = tab === 'perf' ? partCatsFor(r.body, p.engine).filter(c => c !== 'stability').concat(fiListFor(r.body, p.engine).length > 1 ? ['fi'] : []) : ['engine', 'box'];
+    let tireHead = false;
     for (const cat of cats) {
       const vals = cat === 'engine' ? swapsFor(r.body).slice(1) : cat === 'box' ? boxesFor(r.body).filter(k => k !== factoryBox(r.body)) : cat === 'fi' ? fiListFor(r.body, p.engine).map(o => o[0]).filter(v => v !== 'none') : [1, 2, 3];
       const list = vals.filter(v => !ownedOf(car, cat).includes(v) && !partIsDiy(r.body, cat, v, p.engine));   // (no parts in it: nothing to order)
       if (!list.length) continue;
       const T = cat === 'engine' ? {name: 'Engine swaps'} : cat === 'box' ? {name: 'Transmissions'} : cat === 'fi' ? {name: 'Forced induction'} : partTiersFor(cat, r.body, p.engine);
-      out.push(`<h4 class="bs-h" style="margin:10px 0 4px">${T.name}</h4>`);
+      // (tires: one heading, with Road, Dirt and Winter under it)
+      const tire = TIRE_CATS.includes(cat), many = tire && tireCatsFor(r.body, p.engine).length > 1;
+      if (!tire || !tireHead) out.push(`<h4 class="bs-h" style="margin:10px 0 4px">${many ? 'Tires' : T.name}</h4>`);
+      if (tire) tireHead = true;
+      if (many) out.push(`<div class="bs-grp">${TIRE_GROUPS[cat]}</div>`);
       for (const v of list) {
         const J = s3Job(car, 'part', cat, v), sub = cat === 'engine' ? ENGINES[v].spec : cat === 'box' ? '' : cat === 'fi' ? fiStat(r.body, p.engine, v) : T.tiers[v].stat;
         out.push(row(`part:${cat}:${v}`, s3PartName(r.body, cat, v, p.engine), sub || '', J));
@@ -65593,7 +65903,7 @@ function addEventItems(items, dist) {
   // The ghost: the recorded car, see-through, where it was at this moment of its run
   if (RX.ghost) {
     const g = ghostPose(RX.ghost, Math.max(0, RX.t)), d = dist(g.x, g.y);
-    if (d < 350 && d > 1.5 && !hiddenByTerrain(g.x, g.y)) glcItem(items, d, g.x, g.y, () => { const a = ctx.globalAlpha; ctx.globalAlpha = 0.42; RIDE = g.tilt || g.wh ? {oz: elev(g.x, g.y) + g.hz, gu: g.gu || 0, gv: 0, tilt: g.tilt || 0, tv: g.tv || 0, wh: g.wh || 0} : g.hz > 0.02 ? {oz: elev(g.x, g.y) + Math.max(0, g.hz), gu: g.gu, gv: 0} : null; drawOther(RX.ghost.car, g.x, g.y, g.h, RX.ghost.paint || CARS[RX.ghost.car].paint, cosmOpt(RX.ghost.car, RX.ghost.mods)); RIDE = null; ctx.globalAlpha = a; });
+    if (d < 350 && d > 1.5 && !hiddenByTerrain(g.x, g.y)) glcItem(items, d, g.x, g.y, () => { const a = ctx.globalAlpha; ctx.globalAlpha = 0.42; RIDE = g.tilt || g.wh ? {oz: elev(g.x, g.y) + g.hz, gu: g.gu || 0, gv: 0, tilt: g.tilt || 0, tv: g.tv || 0, wh: g.wh || 0} : g.hz > 0.02 ? {oz: elev(g.x, g.y) + Math.max(0, g.hz), gu: g.gu, gv: 0} : null; FLAME_CAR = RX.ghost; drawOther(RX.ghost.car, g.x, g.y, g.h, RX.ghost.paint || CARS[RX.ghost.car].paint, cosmOpt(RX.ghost.car, RX.ghost.mods)); FLAME_CAR = null; RIDE = null; ctx.globalAlpha = a; });
   }
   // Gate posts either side of each checkpoint, with a flag on top: yellow for the next one, gray for the rest
   if (RX.cps) RX.cps.forEach((cu, k) => {
@@ -65709,11 +66019,13 @@ const PART_TIERS = {
     {name: 'Lightened flywheel', stat: 'Revs 35% quicker', note: 'Machined down a little. Snappier, still easy to drive.', price: 300, rev: 1.35, idle: 0.85},
     {name: 'Chromoly flywheel', stat: 'Revs 70% quicker', note: 'Much lighter. Quicker shifts, and easier to stall.', price: 650, rev: 1.7, idle: 0.7},
     {name: 'Racing aluminum', stat: 'Revs 130% quicker', note: 'Featherweight. The revs fly, and so do the stalls.', price: 1100, rev: 2.3, idle: 0.55}]},
+  // Road tires: grip is the gain on pavement only; loose is what is left off it (grass, dirt, the frozen trails) as a share of the
+  // stock tire, less with less tread (2026-12-30: the pavement gain used to count there too, so slicks beat all-terrains)
   tyres: {name: 'Tires', icon: 'tyre', tiers: [
     {name: 'Budget tires', stat: 'Factory grip', note: 'Whatever was cheapest at the time. Hard as rocks.'},
-    {name: 'Sport tires', stat: '+10% grip', note: 'A proper performance road tire.', price: 450, grip: 1.1},
-    {name: 'Semi-slicks', stat: '+20% grip', note: 'Barely any tread. Brilliant when warm, legal-ish.', price: 900, grip: 1.2},
-    {name: 'Racing slicks', stat: '+30% grip', note: 'No tread at all. Do not get caught in the rain.', price: 1600, grip: 1.3}]},
+    {name: 'Sport tires', stat: '+10% grip on pavement', note: 'A proper performance road tire.', price: 450, grip: 1.1, loose: 0.97},
+    {name: 'Semi-slicks', stat: '+20% grip on pavement', note: 'Barely any tread. Brilliant when warm, legal-ish.', price: 900, grip: 1.2, loose: 0.92},
+    {name: 'Racing slicks', stat: '+30% grip on pavement', note: 'No tread at all. Do not get caught in the rain.', price: 1600, grip: 1.3, loose: 0.85}]},
   // Dirt tires: how the car copes off the pavement (on grass and dirt). offGrip is the share of its grip it keeps there,
   // offDrag how hard the soft ground holds it back (m/s/s), road the small price paid on pavement. Stock road tread keeps
   // 62% (a street tire on loose gravel) and drags 1.2.
@@ -65769,11 +66081,37 @@ function gearSet(id, m) {
   return {fd, ratios, n};
 }
 const PART_CATS = Object.keys(PART_TIERS);
-// Parts that cannot be fitted together: road tire upgrades (sport tires to slicks) and dirt tires are both sets of tires,
-// so while one is above stock the other's upgrades are grayed out until it goes back to stock
+// Tires are three kinds in the save (road 'tyres', 'dirt' and 'winter', each stock or stage 1-3) but one menu: ten sets,
+// one on the car at a time. Putting one on takes the other kinds off, and each set keeps its own wear (310).
 const TIRE_CATS = ['tyres', 'dirt', 'winter'];
-const clashWith = (cat, m) => TIRE_CATS.includes(cat) ? TIRE_CATS.find(c => c !== cat && tierOf((m || {})[c]) > 0) : undefined;   // the other kind of tire that is on, if any
-const clashBlocked = (cat, m) => !!clashWith(cat, m);
+const TIRE_GROUPS = {tyres: 'Road', dirt: 'Dirt', winter: 'Winter'};
+const fitTires = (parts, cat, n) => { for (const c of TIRE_CATS) parts[c] = c === cat ? n : 0; };   // (n 0: back to stock)
+const tireCatsFor = (id, eng) => partCatsFor(id, eng).filter(c => TIRE_CATS.includes(c));
+// The sets the menu offers this car: stock first, then each kind's three stages (the ATC only has its balloon tires)
+const tireSetsFor = (id, eng) => tireCatsFor(id, eng).flatMap((cat, i) => partTiersFor(cat, id, eng).tiers.map((t, n) => ({cat, n, key: n ? cat + ':' + n : 'stock', t, icon: partTiersFor(cat, id, eng).icon})).slice(i ? 1 : 0));
+// What each set does on this car, for the cards: grip on a dry road, in the rain, on dirt, snow and ice, read from the
+// numbers applyMods sets for driving, so the menu can't disagree with the road. CFG is loaded for a moment, then put back.
+const TIRE_SURF = [['dry', 'Dry'], ['wet', 'Rain'], ['dirt', 'Dirt'], ['snow', 'Snow'], ['ice', 'Ice']];
+function tireFigures(id, parts) {
+  const snap = Object.assign({}, CFG), keepNext = $('next').textContent;
+  try {
+    const sets = tireSetsFor(id, parts.engine).map(set => {
+      const m = Object.assign({}, parts); fitTires(m, set.cat, set.n);
+      applyCarDefaults(id, m.engine); applyMods(id, m);
+      const dry = Math.min(CFG.muF, CFG.muR);
+      // (ice is the frozen trails' ice, 175, where a tire's snow figure counts too)
+      return Object.assign(set, {dry, wet: dry * CFG.wetGrip, dirt: dry * CFG.dirtGrip * CFG.looseMul * (CFG.suspDirt || 1), snow: dry * CFG.snowGrip, ice: dry * CFG.looseMul * (CFG.iceGrip || OFF_FEEL.ice[0]) * frostSnow()});
+    });
+    const best = {}; for (const [k] of TIRE_SURF) best[k] = Math.max(...sets.map(q => q[k]));
+    return {sets, best};
+  } finally {
+    for (const k of Object.keys(CFG)) if (!(k in snap)) delete CFG[k];
+    Object.assign(CFG, snap); $('next').textContent = keepNext;
+  }
+}
+// One set's five bars, each against the best set on that surface (100)
+const tireBars = (set, best) => `<span class="tire-bars">${TIRE_SURF.map(([k, name]) => { const v = Math.round(set[k] / best[k] * 100);
+  return `<span>${name}</span><i${v >= 100 ? ' class="top"' : ''}><u style="width:${v}%"></u></i><em>${v}</em>`; }).join('')}</span>`;
 const tierOf = v => v === true ? 1 : (v | 0);
 // Electric cars (the EV1) have no exhaust or flywheel, and in place of ECU tuning they get motor overclocking: like a
 // tune but far stronger, with a higher governor (revs: motor rpm, about 161 per mph), and the motor wears while it works
@@ -65977,6 +66315,29 @@ document.addEventListener('click', e => {
   paintCard(id);
 });
 const TT_INFO = new Set();   // which part rows have their details open ("car:category")
+const ttChip = (id, cat, n, t, on) => { const open = partUnlocked(id, cat, n);
+  return `<button type="button" class="t${n}${on ? ' on' : ''}" data-tier="${cat}:${n}" title="${t.name}: ${open ? t.stat : 'locked, buy it in the career'}"${open ? '' : ' disabled'}>${n ? n : 'S'}</button>`; };
+const ttCard = (id, cat, n, t, on, bars = '') => { const open = partUnlocked(id, cat, n);
+  return `<button type="button" class="tt-tier t${n}${on ? ' on' : ''}" data-tier="${cat}:${n}"${open ? '' : ' disabled'}>
+    <span class="lv">${n ? 'STAGE ' + n : 'STOCK'}${on ? ' · FITTED' : !open ? ' · LOCKED' : ''}</span>
+    <b>${t.name}</b><span class="stat">${t.stat || ''}</span>${bars}<small>${kt(t.note || '')}</small></button>`; };
+// The Tires row: stock, then stages 1-3 of each kind, and the cards with every set's grip (worked out only when open)
+function ttTireRow(id, m) {
+  const cats = tireCatsFor(id, m.engine), sets = tireSetsFor(id, m.engine), onKey = tireSetKey(m), on = sets.find(q => q.key === onKey) || sets[0];
+  const shown = TT_INFO.has(id + ':tires'), many = cats.length > 1;
+  const chip = q => ttChip(id, q.cat, q.n, q.t, q.key === on.key);
+  const more = `<button type="button" class="tt-more${shown ? ' on' : ''}" data-more="tires" title="Compare the sets" aria-expanded="${shown}">i</button>`;
+  const chips = many ? `<div>${chip(sets[0])}${more}</div>` + cats.map(c => `<div><em>${TIRE_GROUPS[c]}</em>${sets.filter(q => q.cat === c && q.n).map(chip).join('')}</div>`).join('')
+    : sets.map(chip).join('') + more;
+  let cards = '';
+  if (shown) {
+    const {sets: F, best} = tireFigures(id, m), card = q => ttCard(id, q.cat, q.n, q.t, q.key === on.key, tireBars(q, best));
+    cards = '<span class="tt-grp">Bars: grip next to the best set on that surface for this car (100).</span>'
+      + (many ? card(F[0]) + cats.map(c => `<span class="tt-grp">${TIRE_GROUPS[c]}</span>` + F.filter(q => q.cat === c && q.n).map(card).join('')).join('') : F.map(card).join(''));
+  }
+  return `<div class="tt-part"><svg class="ic"><use href="#ic-${on.icon}"/></svg><span>${many ? 'Tires' : partTiersFor(cats[0], id, m.engine).name}<small>${on.t.name}</small></span><div class="tt-chips${many ? ' tt-tchips' : ''}">${chips}</div></div>`
+    + `<div class="tt-info tt-tires"${shown ? '' : ' hidden'}>${cards}</div>`;
+}
 function buildModLists(root = document) {   // (root: just the cards inside it, such as a car-browser family just opened)
   root.querySelectorAll('[data-modcar]').forEach(box => {
     const m = ttMods(box.dataset.modcar);
@@ -65992,18 +66353,14 @@ function buildModLists(root = document) {   // (root: just the cards inside it, 
       '<div class="lbl">Forced induction</div>' + opts.map(([v, name, note]) =>
       `<label${partUnlocked(id, 'fi:' + fiKindFor(id, m.engine), v) ? '' : ' class="locked"'}><input type="radio" name="${grp}" data-fi="${v}"${fi === v ? ' checked' : ''}${partUnlocked(id, 'fi:' + fiKindFor(id, m.engine), v) ? '' : ' disabled'}><span><b>${name}</b><small>${note}</small></span></label>`).join('') +
       '<div class="lbl" style="margin-top:6px">Parts</div>' + partCatsFor(id, m.engine).map(cat => {
+        if (TIRE_CATS.includes(cat)) return cat === tireCatsFor(id, m.engine)[0] ? ttTireRow(id, m) : '';   // (one row for every kind)
         const P = partTiersFor(cat, id, m.engine), cur = tierOf(m[cat]);
         const shown = TT_INFO.has(id + ':' + cat);
         return `<div class="tt-part"><svg class="ic"><use href="#ic-${P.icon}"/></svg><span>${P.name}</span><div class="tt-chips">` +
-          P.tiers.map((t, n) => { const open = partUnlocked(id, cat, n), clash = n > 0 && clashBlocked(cat, m);
-            const why = !open ? 'locked, buy it in the career' : clash ? `take the ${PART_TIERS[clashWith(cat, m)].name.toLowerCase()} off first` : t.stat;
-            return `<button type="button" class="t${n}${n === cur ? ' on' : ''}" data-tier="${cat}:${n}" title="${t.name}: ${why}"${open && !clash ? '' : ' disabled'}>${n ? n : 'S'}</button>`; }).join('') +
+          P.tiers.map((t, n) => ttChip(id, cat, n, t, n === cur)).join('') +
           `<button type="button" class="tt-more${shown ? ' on' : ''}" data-more="${cat}" title="What each stage does" aria-expanded="${shown}">i</button></div></div>` +
           // The details, as in Bill's Shop: a card per stage with its name, what it does and the full note; click one to fit it
-          `<div class="tt-info"${shown ? '' : ' hidden'}>` + P.tiers.map((t, n) => { const open = partUnlocked(id, cat, n), clash = n > 0 && clashBlocked(cat, m);
-            return `<button type="button" class="tt-tier t${n}${n === cur ? ' on' : ''}" data-tier="${cat}:${n}"${open && !clash ? '' : ' disabled'}>
-              <span class="lv">${n ? 'STAGE ' + n : 'STOCK'}${n === cur ? ' · FITTED' : !open ? ' · LOCKED' : clash ? ' · REMOVE ' + PART_TIERS[clashWith(cat, m)].name.toUpperCase() + ' FIRST' : ''}</span>
-              <b>${t.name}</b><span class="stat">${t.stat || ''}</span><small>${kt(t.note || '')}</small></button>`; }).join('') + '</div>';
+          `<div class="tt-info"${shown ? '' : ' hidden'}>` + P.tiers.map((t, n) => ttCard(id, cat, n, t, n === cur)).join('') + '</div>';
       }).join('') +
       (tierOf(m.transmission) ? `<div class="tt-gears">${gearPanel(id, m, 'data-gearreset')}</div>` : partCatsFor(id, m.engine).includes('transmission') ? '<div class="sub" style="font-size:11.5px">Gearing stage 1 or up to set the gear ratios.</div>' : '');
     if (tierOf(m.transmission)) gearReadouts(id, m, box);
@@ -66036,6 +66393,7 @@ document.addEventListener('click', e => {
   if (!b) return;
   const key = b.closest('[data-modcar]').dataset.modcar + ':' + b.dataset.more, open = !TT_INFO.has(key);
   if (open) TT_INFO.add(key); else TT_INFO.delete(key);
+  if (b.dataset.more === 'tires') return buildModLists();   // (its cards are only worked out when open)
   b.classList.toggle('on', open); b.setAttribute('aria-expanded', open);
   b.closest('.tt-part').nextElementSibling.hidden = !open;
 });
@@ -66044,9 +66402,9 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-tier]');
   if (!b) return;
   const box = b.closest('[data-modcar]'), [cat, n] = b.dataset.tier.split(':'), m = modsFor(box.dataset.modcar);
-  if (Number(n) > 0 && clashBlocked(cat, m)) return;
-  m[cat] = Number(n); saveMods();
-  if (cat === 'transmission' || TIRE_CATS.includes(cat) || b.classList.contains('tt-tier')) { buildModLists(); return; }   // the gearing panel comes and goes; tire chips gray out; the cards relabel
+  if (TIRE_CATS.includes(cat)) fitTires(m, cat, Number(n)); else m[cat] = Number(n);
+  saveMods();
+  if (cat === 'transmission' || TIRE_CATS.includes(cat) || b.classList.contains('tt-tier')) { buildModLists(); return; }   // the gearing panel comes and goes; the tire row and cards relabel
   box.querySelectorAll(`.tt-chips [data-tier^="${cat}:"]`).forEach(x => x.classList.toggle('on', x === b));
   const info = b.closest('.tt-part').nextElementSibling;
   if (info && info.classList.contains('tt-info')) buildModLists();
@@ -66090,11 +66448,13 @@ function applyMods(id, mm) {
   const fw = partTiersFor('flywheel', id, m.engine).tiers[tierOf(m.flywheel)], ty = partTiersFor('tyres', id, m.engine).tiers[tierOf(m.tyres)];
   const su = partCatsFor(id, m.engine).includes('suspension') ? PART_TIERS.suspension.tiers[tierOf(m.suspension)] : {};
   if (fw.rev && !EV) { CFG.revMul = fw.rev; CFG.idleTq *= fw.idle; }
-  if (ty.grip && !tierOf(m.dirt) && !tierOf(m.winter)) { CFG.muF *= ty.grip; CFG.muR *= ty.grip; }   // one set of tires: dirt tires replace road ones
+  // A set's pavement figure (a road tire's grip, a dirt tire's road) is for pavement: off it looseMul (090) takes it back out,
+  // leaving the dirt figure, or for a road tire its loose share
+  if (ty.grip && !tierOf(m.dirt) && !tierOf(m.winter)) { CFG.muF *= ty.grip; CFG.muR *= ty.grip; CFG.looseMul = (ty.loose || 1) / ty.grip; }   // one set of tires: dirt tires replace road ones
   const dt = PART_TIERS.dirt.tiers[tierOf(m.dirt)];
   // A machine built for the dirt (the ATC's balloon tires) starts from its own off-road figures
   CFG.dirtGrip = Math.max(dt.offGrip || 0.62, CFG.offGrip || 0); CFG.dirtDrag = Math.min(dt.offDrag ?? 1.2, CFG.offDrag ?? 9);
-  if (dt.road) { CFG.muF *= dt.road; CFG.muR *= dt.road; }
+  if (dt.road) { CFG.muF *= dt.road; CFG.muR *= dt.road; CFG.looseMul = 1 / dt.road; }
   // Winter tires: a fast car gives up more, since its own sticky rubber comes off for them
   const wnt = isAtc(id) || CARS[id].horse ? 0 : tierOf(m.winter), wn = PART_TIERS.winter.tiers[wnt], muOwn = CFG.muR;
   if (wnt) {
