@@ -15,7 +15,7 @@
 // (ON.me.base), which tells who has changed since: one side, and the other follows; both, and the player is asked.
 // The three values below are public identifiers, made to stand in a page. The rules in tools/firestore.rules are what
 // protects the saves.
-const ONLINE_CFG = {key: '', project: '', client: ''};
+const ONLINE_CFG = {key: 'AIzaSyD6-TbHlNcB_4GvQrjl-U9j14ji7eLvcF4', project: 'money-shift-bfead', client: '804483664198-1ve8ibq26iu2uvhl33j4tn6p1k8a1feh.apps.googleusercontent.com'};
 const ONLINE_V = 1;        // raise this when a save changes so that an older game could not read it: older games then leave the profile alone
 const ON_KEY = 'pt-online', ON_TIMES = 'pt-online-t';   // kept on this device only: not in SAVE_KEYS, so never in an exported save
 const ON_PIECE = 300000, ON_PIECES = 8, ON_EVERY = 180e3;   // (a piece is at most 900 KB as bytes; Firestore's limit is 1 MiB)
