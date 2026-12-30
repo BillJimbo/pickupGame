@@ -528,7 +528,7 @@ function rigCar(car) {
     cooling: C.aircooled ? P(engX + M(0.25), 0.5) : P(fa[0] + M(trike ? 0.15 : 0.6), trike ? 0.6 : 0.5),
     nitrous: lay === 'front' ? P(ra[0] - M(0.35), 0.78) : P(fa[0] + M(0.3), 0.72),
     flywheel: P((engX + boxX) / 2, lowZ), box: P(boxX, lowZ - 0.12), transmission: P(boxX - M(0.12), lowZ - 0.05),
-    exhaust: P(ra[0] - M(trike ? 0.45 : 0.95), 0.28), tyres: P(fa[0], fa[2] / k), dirt: P(ra[0], ra[2] / k),
+    exhaust: P(ra[0] - M(trike ? 0.45 : 0.95), 0.28), tyres: P(fa[0], fa[2] / k), dirt: P(ra[0], ra[2] / k), winter: P(ra[0] + M(0.12), ra[2] / k + 0.12),
     suspension: P(fa[0], 2 * fa[2] / k + 0.08), weight: P((ra[0] + fa[0]) / 2, trike ? 0.5 : 0.75), stability: P((ra[0] + fa[0]) / 2 - M(0.1), 1.1), wheelie: P(ra[0] - M(0.6), 0.45)}};
 }
 // Draws the rig's arrows once the page is laid out (and again when the window changes size): from the side of each
@@ -656,18 +656,18 @@ function crBill() {
     : CR_PART_CAT === 'fi'
     ? fiOpts.map(([v, name, note], n) => ({key: v, n, name, note, stat: fiStat(r.body, p.engine, v), icon: FI_ICON[v], price: v === 'none' ? 0 : fiPrices[v] * tm, fitted: fiCur === v}))
     : partTiersFor(CR_PART_CAT, r.body, p.engine).tiers.map((t, n) => ({key: n, n, name: t.name, note: t.note, stat: t.stat, icon: partTiersFor(CR_PART_CAT, r.body, p.engine).icon, price: (t.price || 0) * tm, fitted: tierOf(p[CR_PART_CAT]) === n}));
-  const clashCat = PART_CLASH[CR_PART_CAT], clash = clashBlocked(CR_PART_CAT, p);
+  const clashCat = clashWith(CR_PART_CAT, p), clash = clashBlocked(CR_PART_CAT, p);
   const tierCards = opts.map(o => {
     const have = o.n === 0 || owned.includes(o.key), blocked = clash && o.n > 0 && !o.fitted;
     const g = SM3.on && !o.fitted && !blocked ? s3Gate(car, 'part', CR_PART_CAT, o.key) : null;   // (the story: you fit it yourself)
     const action = o.fitted ? '<span class="bs-fitted">Fitted</span>'
-      : blocked ? `<span class="sub">Refit stock ${PART_TIERS[clashCat].name.toLowerCase()} first</span>`
+      : blocked ? `<span class="sub">Take the ${PART_TIERS[clashCat].name.toLowerCase()} off first</span>`
       : g && !(g.lesson && g.ok) ? s3GateHtml(g, `data-act="part" data-key="${CR_PART_CAT}:${o.key}"`)
       : have ? `<button class="cr-btn ghost" data-act="part" data-key="${CR_PART_CAT}:${o.key}">${o.n === 0 ? 'Refit stock' : 'Fit (owned)'}</button>`
       : `<button class="cr-btn" data-act="part" data-key="${CR_PART_CAT}:${o.key}"${CAREER.money >= o.price ? '' : ' disabled'}>${fmt$(o.price)}</button>`;
     const label = o.label || (o.n === 0 ? 'STOCK' : CR_PART_CAT === 'fi' ? 'OPTION ' + o.n : 'STAGE ' + o.n);
     // How much is left of each set of tires you own (none on a stock card that reads Fitted while the other kind is on)
-    const tires = CR_PART_CAT === 'tyres' || CR_PART_CAT === 'dirt', setKey = tires ? tireSetKey({[CR_PART_CAT]: o.n}) : '';
+    const tires = TIRE_CATS.includes(CR_PART_CAT), setKey = tires ? tireSetKey({[CR_PART_CAT]: o.n}) : '';
     const wear = tires && have && !(o.fitted && setKey !== tireSetKey(p)) ? `<span class="sub">${Math.round(setTread(car, setKey))}% left</span>` : '';
     return `<div class="bs-tier t${o.n}${o.fitted ? ' fit' : ''}"${blocked ? ' style="opacity:0.45"' : ''}>
       <div class="cr-row"><span class="lv">${label}</span>${o.n && CR_PART_CAT !== 'engine' ? pips(o.n, CR_PART_CAT === 'fi' ? fiOpts.length - 1 : 3) : ''}</div>
@@ -781,7 +781,7 @@ function crApplyJob(c, act, ds, free = false) {
       c.parts = c.parts || {};
       const owned = ownedOf(c, cat), stock = val === 'none' || val === 0 || val === r.body || (cat === 'box' && val === factoryBox(r.body));
       const wasOn = tireSetKey(c.parts), bought = !stock && !owned.includes(val);
-      if (!stock && clashBlocked(cat, c.parts)) return false;   // sport tires and dirt tires: one set at a time
+      if (!stock && clashBlocked(cat, c.parts)) return false;   // road, dirt and winter tires: one set at a time
       if (!stock && !owned.includes(val)) {
         const price = cat === 'engine' ? swapPrice(r.body, val).total : cat === 'box' ? boxPrice(r.body, val) * tm : (cat === 'fi' ? fiPricesFor(r.body, c.parts.engine)[val] : partTiersFor(cat, r.body, c.parts.engine).tiers[val].price) * tm;
         if (!pay(price)) return false;

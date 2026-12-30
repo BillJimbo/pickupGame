@@ -297,7 +297,7 @@ const OFF_FEEL = {'': [1.1, -0.7, 0], mud: [0.88, -0.6, 0.32], ice: [0.42, -1, 0
 const OFF_TOLD = {mud: 'Mud hole. Keep it rolling in a low gear, and don\'t stop in the middle.', ice: 'Ice! Off the pedals, small movements.', drift: 'A drift across the road. Carry some speed into it.', soft: 'Soft sand. Keep your foot in it.', planks: 'A plank bridge. Line it up: it is only as wide as it looks.', corduroy: 'A log road. It will shake.', wade: 'The road is flooded here. Stay between the posts.', log: 'A log across the trail. Ease the wheels over it.', jump: 'A crest. The far side is steep.'};
 // Grip of the ground itself (surfGrip): snow by the tires' own snow figures, never quite as bad as a snowed-on road since
 // the trail is packed and cold; the other trails are ordinary loose ground
-const offGrip = () => (S.offFeel ? S.offFeel[0] : 1) * (MAP_KIND === 'frost' ? clamp((CFG.snowGrip || 0.38) * 1.4, 0.44, 0.7) * (0.75 + 0.25 * clamp((S.tread ?? 100) / 100, 0, 1)) : 1);
+const offGrip = () => (S.offFeel ? S.offK === 'ice' && CFG.iceGrip ? CFG.iceGrip : S.offFeel[0] : 1) * (MAP_KIND === 'frost' ? clamp((CFG.snowGrip || 0.38) * 1.4, 0.44, CFG.snowTop || 0.7) * (0.75 + 0.25 * clamp((S.tread ?? 100) / 100, 0, 1)) : 1);
 const offDrag = () => S.offFeel ? S.offFeel[1] + S.offFeel[2] * Math.abs(S.v) - (MAP_KIND === 'frost' ? 0.4 : 0) : MAP_KIND === 'dunes' && Math.abs(S.offO || 0) > OFFROAD.dunes.rw ? 0.7 : 0;
 function offStep(dt) {
   const K = MAP_KIND, Q = OFFROAD[K], D = offData(), L = offLook(S.x, S.y), kd = OFF_KINDS[L.k], down = !(S.hz > 0.05), v = Math.abs(S.v);

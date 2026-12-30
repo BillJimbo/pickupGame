@@ -133,7 +133,7 @@ body.snes canvas{image-rendering:crisp-edges;image-rendering:pixelated}
 .bs-rig .car::after{content:'';position:absolute;left:6%;right:6%;bottom:18px;height:12px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(0,0,0,.55),rgba(0,0,0,0) 70%)}
 .bs-rig .car .lift{position:absolute;left:14%;right:14%;bottom:12px;height:6px;background:#3a332a;border-radius:2px}
 .bs-rig svg.arrows{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:2}
-@media (max-width:760px){.bs-rig{grid-template-columns:1fr 1fr;gap:8px}.bs-rig .car{grid-column:1/-1;order:-1}.bs-rig svg.arrows{display:none}}
+@media (max-width:760px){.bs-rig{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.bs-rig .car{grid-column:1/-1;order:-1}.bs-rig svg.arrows{display:none}}
 .bs-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:4px 0 14px}
 .bs-stat{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
 .bs-stat .lv{font:600 11px/1 "IBM Plex Mono",monospace;letter-spacing:.12em;color:var(--dim)}

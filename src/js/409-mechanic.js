@@ -49,7 +49,7 @@ function mgFor(W) {
   const stages = W.act === 'svc' ? (cat === 'tires' ? wheel() : cat === 'engine' ? head() : cat === 'body' ? dent() : cat === 'rust' ? weld('rust', 'Patch, top seam', 'Patch, second seam') : cat === 'trans' ? line('box') : null)
     : W.act === 'panel' ? (cat === 'rough' ? dent(true) : /^quarter/.test(cat) ? weld('panel', 'Quarter panel seam') : panel[cat] ? bracket(panel[cat]) : null)
     : W.act !== 'part' ? null
-    : cat === 'tyres' || cat === 'dirt' || cat === 'suspension' ? wheel()
+    : TIRE_CATS.includes(cat) || cat === 'suspension' ? wheel()
     : cat === 'flywheel' ? [{draw: 'flywheel', title: 'Flywheel', spec: 75, at: mgRing(6, 0.34)}].concat(bike ? [] : line('box'))
     : cat === 'engine' ? line('engine') : cat === 'box' ? line('box') : cat === 'transmission' ? (bike ? wheel() : line('box'))
     : cat === 'exhaust' ? weld('pipe', 'Exhaust pipe', 'Tailpipe')
