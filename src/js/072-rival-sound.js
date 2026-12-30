@@ -5,7 +5,7 @@
 // oscillator each, and they keep the real thing's firing order, pipes and roughness. A voice (rvVoice) plays the loop
 // nearest the car's revs, bent to the exact revs, with the tires' roar under it, through one filter and a panner:
 //   loop -> on / off the gas -> engine level \
-//                              tire noise  -> distance filter -> distance gain -> pan -> RV.bus -> limiter -> AU.master
+//       tire noise + its echo off the road    -> distance filter -> distance gain -> pan -> RV.bus -> limiter -> AU.master
 // The revs and gears are worked out from how the car moves (rvDrive): the game's other cars only have a speed.
 // Only the nearest few get a voice (rvMax), and a voice exists only while its car is heard: rivalSound(), called from
 // updateAudio every frame, builds and fades them. When nothing should sound, there is nothing running.
@@ -19,12 +19,12 @@ const rvVol = () => Math.pow(clamp(SETTINGS.rivalVol, 0, 100) / 60, 1.3);
 // (share of the way from idle to redline; null: by how hard it is being driven), shift how long a change takes (s), ex the
 // exhaust stage (ESL_EXHAUST)
 const RV_KIND = {
-  race:    {g: 1,    tire: 0.32, far: 260, up: 0.93, shift: 0.17, ex: 1},
-  lap:     {g: 0.75, tire: 0.36, far: 240, up: 0.86, shift: 0.22, ex: 1},
-  net:     {g: 0.95, tire: 0.36, far: 240, up: null, shift: 0.24, ex: 0},
-  cop:     {g: 0.8,  tire: 0.45, far: 200, up: 0.8,  shift: 0.3,  ex: 0},
-  ghost:   {g: 0.42, tire: 0.14, far: 150, up: null, shift: 0.22, ex: 0},
-  traffic: {g: 0.4,  tire: 0.62, far: 130, up: 0.36, shift: 0.42, ex: 0}
+  race:    {g: 1,    tire: 0.22, far: 260, up: 0.93, shift: 0.17, ex: 1},
+  lap:     {g: 0.75, tire: 0.27, far: 240, up: 0.86, shift: 0.22, ex: 1},
+  net:     {g: 0.95, tire: 0.3, far: 240, up: null, shift: 0.24, ex: 0},
+  cop:     {g: 0.8,  tire: 0.42, far: 200, up: 0.8,  shift: 0.3,  ex: 0},
+  ghost:   {g: 0.42, tire: 0.12, far: 150, up: null, shift: 0.22, ex: 0},
+  traffic: {g: 0.65, tire: 0.54, far: 130, up: 0.36, shift: 0.42, ex: 0}
 };
 
 /* ---------- the banks: each kind of engine run once and kept as loops ---------- */
@@ -185,17 +185,6 @@ function rvDrive(m, I, K, v, dt, grid) {
 }
 
 /* ---------- the voices ---------- */
-// The tires' roar, the same loop for every car: noise shaped like a tire on asphalt heard from the roadside (most of it
-// from 300 to 1,200 Hz, little hiss), swelling and ebbing a little
-function rvTireBuffer(c) {
-  if (RV.tire && RV.tireC === c) return RV.tire;
-  const sr = RV_SR, n = sr * 3, xf = 4000, x = new Float32Array(n + xf), b = c.createBuffer(1, n, sr), o = b.getChannelData(0), f = q => 1 - Math.exp(-2 * Math.PI * q / sr), a1 = f(950), a2 = f(2600), a3 = f(170);
-  let y1 = 0, y2 = 0, y3 = 0, s = 0;
-  for (let i = 0; i < n + xf; i++) { const w = Math.random() * 2 - 1; y1 += a1 * (w - y1); y2 += a2 * (y1 - y2); y3 += a3 * (y2 - y3); x[i] = (y2 - y3) * (1 + 0.12 * Math.sin(i / sr * 6.9 * 2) + 0.1 * Math.sin(i / sr * 17.1)); }
-  for (let i = 0; i < n; i++) { const k = i / xf; o[i] = i < xf ? x[i] * Math.sqrt(k) + x[n + i] * Math.sqrt(1 - k) : x[i]; s += o[i] * o[i]; }
-  s = 0.1 / Math.sqrt(s / n); for (let i = 0; i < n; i++) o[i] *= s;
-  RV.tireC = c; return RV.tire = b;
-}
 // A hoof coming down (three takes each on pavement and dirt), or Boom's light foot: a thud, with a clack on the pavement
 function rvHoof(c, paved, biped) {
   if (!RV.hoof || RV.hoofC !== c) { RV.hoof = {}; RV.hoofC = c; }
@@ -226,8 +215,9 @@ function rvVoice(o, m, I) {
   V.pan = c.createStereoPanner ? c.createStereoPanner() : null;
   V.eg.connect(V.lp); V.lp.connect(V.g);
   if (V.pan) { V.g.connect(V.pan); V.pan.connect(RV.bus); } else V.g.connect(RV.bus);
-  V.ts = c.createBufferSource(); V.ts.buffer = rvTireBuffer(c); V.ts.loop = true; V.tg = c.createGain(); V.tg.gain.value = 0;
-  V.ts.connect(V.tg); V.tg.connect(V.lp); V.ts.start(c.currentTime, Math.random() * 2.5);
+  // the tires as they sound from the roadside, on this surface (073)
+  V.ts = c.createBufferSource(); V.ts.buffer = roadSide(c, isDirt() ? 'dirt' : S.rain && !snowing() ? 'wet' : 'dry'); V.ts.loop = true; V.tg = c.createGain(); V.tg.gain.value = 0;
+  V.gnd = roadGround(c); V.ts.connect(V.tg); V.tg.connect(V.gnd.x); V.gnd.o.connect(V.lp); V.ts.start(c.currentTime, Math.random() * 2.5);
   V.born = true; return V;
 }
 function rvLayerOff(y, t, tau) { y.g.gain.setTargetAtTime(0, t, tau); try { y.s.stop(t + tau * 8); } catch (e) {} }
@@ -247,7 +237,7 @@ function rvFree(V, t) {   // fade out, then take it apart (V.die: when it is sil
   try { V.ts.stop(V.die); } catch (e) {}
   if (V.lay) try { V.lay.s.stop(V.die); } catch (e) {}
 }
-function rvReap(t) { for (let i = RV.v.length - 1; i >= 0; i--) { const V = RV.v[i]; if (V.die && t >= V.die) { (V.pan || V.g).disconnect(); V.g.disconnect(); V.lp.disconnect(); V.eg.disconnect(); V.tg.disconnect(); RV.v.splice(i, 1); } } }
+function rvReap(t) { for (let i = RV.v.length - 1; i >= 0; i--) { const V = RV.v[i]; if (V.die && t >= V.die) { (V.pan || V.g).disconnect(); V.g.disconnect(); V.lp.disconnect(); V.eg.disconnect(); V.tg.disconnect(); V.gnd.o.disconnect(); RV.v.splice(i, 1); } } }
 
 /* ---------- which cars can be heard ---------- */
 // Every other car that is really there now, near enough to matter: {o (the game's own object for it), body, x, y, kind, v (null:
@@ -325,8 +315,10 @@ function rivalSound() {
     if (V.pan) V.pan.pan.setTargetAtTime(clamp(side * 0.7 * clamp(d / 5, 0.3, 1), -0.7, 0.7), t, tau);
     // Tires and the air it pushes, with a rush of it as something goes by close and fast
     const roll = Math.pow(m.v / 25, 1.35), rush = Math.pow(clamp(1 - d / 16, 0, 1), 2) * clamp(rel / 40, 0, 1.5);
-    V.tg.gain.setTargetAtTime((K.tire * roll * (S.rain ? 1.35 : 1) + K.tire * 0.9 * rush + 0.5 * (q.slide || 0)) * (I.horse ? 0.4 : 1), t, 0.05);
-    V.ts.playbackRate.setTargetAtTime(clamp(0.62 + m.v / 60 + 0.25 * (q.slide || 0), 0.5, 1.5) * dop, t, tau);
+    // (the tires fall away faster than the engine does: they are down at the road, and it soaks them up)
+    V.tg.gain.setTargetAtTime((K.tire * roll * (S.rain ? (snowing() ? 0.6 : 1.35) : 1) * 1.15 / (1 + d / 35) + K.tire * 0.4 * rush + 0.5 * (q.slide || 0)) * (I.horse ? 0.4 : I.bike ? 0.55 : I.kg > 6000 ? 1.4 : 1), t, 0.05);
+    V.gnd.set(d, t, tau);
+    V.ts.playbackRate.setTargetAtTime(clamp(0.9 + m.v / 250 + 0.1 * (q.slide || 0), 0.85, 1.3) * dop, t, tau);
     if (I.horse) rvStride(V, m, I, dop, dt, t);
     else {
       if (!V.bank) V.bank = rvBank(I);
