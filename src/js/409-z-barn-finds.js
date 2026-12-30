@@ -18,7 +18,7 @@
 //
 // Prices: set so that a find you restore pays about what the same work on a dead Marketplace car of that value does
 // (70 to 75% of the car's price, by a run of 500 of those), with a little more for the search on the two cheap ones.
-const BF_DUST = '#a39478', BF_NEW = 1;   // (BF_NEW: whole days between two rumors)
+const BF_DUST = '#a39478', BF_DIM = 3.9, BF_NEW = 1;   // (BF_DIM: how lit a car in a barn is, as NIGHT_K; BF_NEW: whole days between two rumors)
 const BF_FINDS = {
   galaxie: {car: {id: 'galaxie63', year: 1963, engine: 38, body: 48, rust: 34, miles: 61200, nr: 'pump'}, dust: 0.5,
     at: {ends: ['rally', 'circuit'], t: 0.676, side: -1}, xy: [1889, 5125], title: "Harlan's Ford", from: 'Bill', scene: 'bill',
@@ -41,7 +41,7 @@ const BF_FINDS = {
       ['Opal', 'He met me at the mailbox in it every day for nineteen years. Then one day he walked.'], ['You', 'Is he still up there?'],
       ['Opal', 'He is eighty-eight and he does not answer the telephone. High up, in the big trees, off the Cedar Hollow road. Four mailboxes in a row. Tell him I sent you, dear.']],
     hints: ['Up in the big trees, off a road out of Cedar Hollow. Look for four mailboxes in a row.', 'Between Cedar Hollow and the Mountain Pass. The barn is small and gray, and its door faces along the road, not at it.',
-      'The road from Cedar Hollow to the Mountain Pass, about halfway, on the uphill (north) side.'],
+      'The road from Cedar Hollow to the Mountain Pass, about halfway, on the north side.'],
     owner: {name: 'Cyrus Beck', shirt: '#8a5a3a', pants: '#3a4a5a', skin: '#e8b890', hair: '#e8e4dc', hat: '#6a5a3a', tall: 1.7}, ask: 4800, want: {ask: 3000, at: 'mstand', item: 'a crate of peaches', place: 'the Mendes Farm Stand, north of the Beltway'},
     hello: ['"Opal sent you? Then you may as well see it."', '"The man at the dock laughed at me. He isn\'t laughing now. He\'s dead."'],
     pitch: '"Forty-eight hundred. Or bring me a crate of peaches from Carla Mendes\'s stand. I have not had a decent peach since I stopped driving. Do that and it\'s three thousand."', bye: '"I\'m not going anywhere. Neither is that."', got: '"Now THAT is a peach. Three thousand, and we shake on it."', sold: '"Keep it muddy. It gets sad when it\'s clean."',
@@ -96,9 +96,9 @@ const BF_FINDS = {
     at: {ends: ['coyote', 'trail'], t: 0.446, side: 1}, xy: [4802, 8086], title: 'The one that got away', from: 'Hank', scene: 'bfHank',
     when: () => s3Won('ds3'),
     tell: [['Hank', 'Boggs here. Retired. You didn\'t hear this from me.'], ['You', "You're calling me, Hank."],
-      ['Hank', "July of 1979. Green Charger, no lights, a hundred and thirty across the badlands with me behind it. It went over a rise. I went over the same rise. No Charger. Thirty-one years I wore that badge and I lost ONE car."], ['You', 'You want me to arrest it?'],
+      ['Hank', "July of 1979. Green Charger, no lights, a hundred and thirty across the southern flats with me behind it. It went over a rise. I went over the same rise. No Charger. Thirty-one years I wore that badge and I lost ONE car."], ['You', 'You want me to arrest it?'],
       ['Hank', "I want to know where it WENT, son. It's out there under a roof. Has to be. There was an old yellow school bus sitting by the road right where I lost it. That's all I ever had."]],
-    hints: ['Out in the badlands, where Hank lost it in 1979. An old yellow school bus sits by the road there.', "It's north of Red Mesa. A long low barn with a rusty tin roof, all one slope.",
+    hints: ['Out on the southern flats, where Hank lost it in 1979. An old yellow school bus sits by the road there.', "It's north of Red Mesa. A long low barn with a rusty tin roof, all one slope.",
       'The long road from Coyote Hills to Boulder Canyon, a little under halfway, on the south side.'],
     owner: {name: 'Junior Cobb', shirt: '#4a5a3a', pants: '#2a3550', skin: '#d9a77a', hair: '#c8c4ba', hat: '#8a3a2a', tall: 1.82}, ask: 26000, want: {ask: 18000, at: 'mbody', item: "Hank's signed statement", place: "Dugan's Body Shop, on the road north from Willow Bend"},
     hello: ['"Hank Boggs sent you? Is he still sore?"', '"I turned in, I shut the doors and I sat right there with my hand on the hood until he quit driving by."'],
@@ -246,7 +246,8 @@ function bfMesh(P) {
         const A = at(a, o), B = at(b, o); M.face(l, [[...A, lo], [...B, lo], [...B, Math.max(lo, tb)], [...A, Math.max(lo, ta)]], n, col(i, m), 1);
       }
     };
-    cut(-0.6, s => top(s) - 0.05, 0, 1.25, () => mixc(inner, '#3a3026', rnd() * 0.5), -0.08);   // the inside
+    cut(-0.6, s => top(s) + 0.05, 0, 1.25, () => mixc(inner, '#3a3026', rnd() * 0.5), -0.08);   // the inside
+    if (st !== 'steel') for (let s = s0 + 0.5 + rnd(); s < s1 - 0.4; s += 0.7 + rnd() * 1.3) if (!door || Math.abs(s) > q + 0.3) { const lo = st === 'stone' ? 1.4 : 0.3 + rnd() * 0.8, hi = Math.min(top(s) - 0.4, lo + 1 + rnd() * 2.4), A = at(s, -0.1), B = at(s + 0.012 + rnd() * 0.016, -0.1); if (hi > lo) M.face(0, [[...A, lo], [...B, lo], [...B, hi], [...A, hi]], n, '#fff6dc', 1.7); }   // (daylight between the boards)
     const plank = i => mixc(L.col, rnd() < 0.18 ? '#8d8578' : rnd() < 0.5 ? '#ffffff' : '#000000', rnd() < 0.1 ? 0.3 : rnd() * 0.09), steel = i => mixc(L.col, i % 2 ? '#ffffff' : '#000000', 0.08 + rnd() * 0.04);
     const low = st === 'log' ? L.h : st === 'stone' ? 1.25 : -0.6;
     if (st === 'log') for (let r = 0, h = -0.3; h < L.h - 0.05; r++, h += 0.34) {
@@ -353,7 +354,7 @@ function bfCloth(P, body, k) {
   };
   const cols = ['#9c917c', '#968b76', '#a2977f', '#8f8470'];
   for (let i = 0; i < NU; i++) for (let j = 0; j < NV; j++) q4(G2[i][j], G2[i + 1][j], G2[i + 1][j + 1], G2[i][j + 1], cols[(i * 3 + j * 5) % 11 === 0 ? 3 : (i + j) % 3]);
-  for (const i of [0, NU]) { const lo = G2[i].map(p => [p[0], p[1], z + 0.04]); for (let j = 1; j < NV - 1; j++) q4(G2[i][j], G2[i][j + 1], lo[j + 1], lo[j], '#857a67'); }   // (down over the nose and the tail)
+  for (const i of [0, NU]) { const lo = G2[i].map(p => [p[0], p[1], z + 0.04]); for (let j = 0; j < NV; j++) q4(G2[i][j], G2[i][j + 1], lo[j + 1], lo[j], '#857a67'); }   // (down over the nose and the tail)
   P.clothK = k; return (P.clothF = out);
 }
 
@@ -381,7 +382,7 @@ const bfHere = id => { const b = SM3.on && bfOf(id); if (!b || !b.uid) return tr
 const bfPaintOf = F => mixHex(mixHex(rosterOf(F.car).paint, BF_DUST, F.dust), '#6b4226', F.car.rust / 100 * 0.6);
 function bfDrawCar(id) {
   const F = BF_FINDS[id], body = rosterOf(F.car).body, p = bfPlace(id, wkFoot(body)), was = NIGHT_K; if (!F.look1) F.look1 = bfList(F);
-  if (NIGHT_K === null) NIGHT_K = 2.7;   // (indoors: 409-trailer's hlDraw does the same for one that is yours)
+  if (NIGHT_K === null) NIGHT_K = BF_DIM;   // (indoors: 409-trailer's hlDraw does the same for one that is yours)
   PARKED_CAR = 'empty'; WEAR_CAR = F.look1; drawOther(body, p.x, p.y, p.h, bfPaintOf(F)); WEAR_CAR = null; PARKED_CAR = false; NIGHT_K = was;
 }
 function bfItems(P, items, dist, glS) {
@@ -391,7 +392,8 @@ function bfItems(P, items, dist, glS) {
     glcItem(items, dist(dc[0], dc[1]), dc[0], dc[1], () => bfPut(bfDoor(P, k)));
     if (car && ck > 0 && !mine) glcItem(items, dist(pos.x, pos.y), pos.x, pos.y, () => bfDrawCar(id));
     if (car || ck >= 1 && show) glcItem(items, dist(pos.x, pos.y) + 0.2, pos.x, pos.y, () => bfPut(bfCloth(P, body, ck)));
-    if (show && d < 30) glcItem(items, d, m[0], m[1], () => bfMotes(P, k));
+    if (show && d < 60) glcItem(items, d, m[0], m[1], () => bfLight(P, k));
+    if (show && d < 30) glcItem(items, d - 3, m[0], m[1], () => bfMotes(P, k));
   }
   if (!glS) {   // Classic: what is behind first. The inside faces, then what is in there, then the outside ones
     items.push({d, fn: () => {
@@ -411,6 +413,14 @@ function bfWho(id) {
   const P = bfPad(id); if (!P) return null;
   if (P.who) return P.who;
   const G = bfFrame(P), q = G.pt(-1.75, -1.1); return (P.who = Object.assign({ph: 0, stop: 1, cheer: 0, pants: '#2a3550', hat: null}, BF_FINDS[id].owner, {x: q[0], y: q[1], h: G.h + Math.PI * 0.8}));
+}
+// The light that comes in with the doors open: daylight across the floor, or at night the lamp over the shelf
+const bfDay = () => { const M = todMixNow(); return M ? (M.k1 === 'night' ? 0 : 1 - M.w) + (M.k2 === 'night' ? 0 : M.w) : todNow() === 'night' ? 0 : 1; };
+function bfLight(P, k) {
+  const G = bfFrame(P), day = bfDay(), z = bfBase(P), cp = {x: G.x, y: G.y, hx: -G.B[0], hy: -G.B[1]}, was = ctx.globalAlpha;   // (its u axis points out of the doors)
+  for (let i = 0; i < 16; i++) { const w = G.dw / 2 * (0.9 + i * 0.022); ctx.globalAlpha = was * k * (0.018 + 0.02 * day); drawBox(cp, -0.5 - i * 0.44, 0, -w, w, 0.01, 0.012 + i * 0.0012, '#ffeccc', '#ffeccc', '#ffeccc', null); }
+  ctx.globalAlpha = was;
+  if (day < 0.6) { const p = G.pt(0, G.L.d - 0.9); glcHalo(p[0], p[1], z + 2.75, 0.3, 255, 214, 150, 0.9 * k * (1 - day)); }
 }
 // Dust: specks hanging in the light from the doors, and clouds off the cover
 function bfMotes(P, k) {
@@ -449,9 +459,9 @@ const bfHold = () => !!(BF.act && BF.act.kind === 'tarp');   // (you stand and w
 function bfCam() {
   const A = BF.act; if (!A || A.kind !== 'tarp' || !WORLD) return false;
   const P = bfPad(A.id), G = bfFrame(P), body = rosterOf(BF_FINDS[A.id].car).body, o = bfPlace(A.id, wkFoot(body)), e = smooth01(0, 7.5, A.t), z = bfBase(P);
-  const p = G.pt(1.9 - 0.6 * e, -3.7 + 2.5 * e), m = [o.x, o.y], k = smooth01(0, 0.9, A.t), fx = A.from.x, fy = A.from.y; CAMX = fx + (p[0] - fx) * k; CAMY = fy + (p[1] - fy) * k;
+  const p = G.pt(1.35 - 0.25 * e, -2.6 + 1.5 * e), m = [o.x, o.y], k = smooth01(0, 0.9, A.t), fx = A.from.x, fy = A.from.y; CAMX = fx + (p[0] - fx) * k; CAMY = fy + (p[1] - fy) * k;
   const yaw = Math.atan2(m[1] - CAMY, m[0] - CAMX); CAMYAW = A.from.yaw + wrapA(yaw - A.from.yaw) * k; CAMZ = z + WK_EYE + (1.42 - WK_EYE + 0.12 * e) * k; F = VH * (0.85 + 0.13 * e * k);
-  HOR = VH * (0.5 - 0.075 * k) + Math.tan(A.from.pitch) * F * (1 - k); return true;
+  HOR = VH * (0.5 - 0.14 * k) + Math.tan(A.from.pitch) * F * (1 - k); return true;
 }
 
 // ---- What you are looking at on foot: {say, run}, or null

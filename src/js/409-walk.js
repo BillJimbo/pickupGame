@@ -183,8 +183,8 @@ function wkSpawnDone() {
 function wkAsS(fn) {
   if (!WK.on) return fn();
   const k = [S.x, S.y, S.h]; S.x = WK.x; S.y = WK.y; S.h = WK.yaw;
-  WK.car = {x: k[0], y: k[1]};
-  try { fn(); } finally { [S.x, S.y, S.h] = k; }
+  WK.car = {x: k[0], y: k[1]}; WK.was = k;
+  try { fn(); } finally { [S.x, S.y, S.h] = k; WK.was = null; }
 }
 function wkCarMark(x, y) {
   ctx.fillStyle = '#ffe48a'; ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5;
@@ -192,6 +192,7 @@ function wkCarMark(x, y) {
 }
 // The prompt on foot (from s3Hud)
 function wkPrompt() {
+  if (WK.was) { const w = WK.was, k = [S.x, S.y, S.h]; [S.x, S.y, S.h] = w; WK.was = null; try { return wkPrompt(); } finally { [S.x, S.y, S.h] = k; WK.was = w; } }   // (asked from inside wkAsS, by the readouts: the car is where it is parked, not under you)
   if (BF.act || bfLook()) return bfPrompt();   // (409-z-barn-finds)
   const m = s3MeetPrompt(); if (m) return padRoom(m);
   const h = hlPrompt(); if (h) return h;
