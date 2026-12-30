@@ -62258,7 +62258,8 @@ function srRoute() {
   for (let i = n * 2 - 1; i >= 0; i--) { run = k[i % n] > 0.004 ? 0 : run + 2; if (i < n) st[i] = run; }
   const K = SR.K = {W: WORLD, L, k, st, straight: u => st[Math.floor((((u % L) + L) % L) / 2) % n]};
   K.places = SR_PLACES.map(([name, x, y]) => ({name, u: nearestArc(x, y)}));
-  K.spots = []; for (let u = 0; u < L; u += 24) if (srSprint(u) && nightHw(u) > 7 && nightHw(u + 20) > 7) K.spots.push(u);
+  K.spots = []; K.long = [];   // (where they stand at the curb; long: room for light to light too)
+  for (let u = 0; u < L; u += 24) if (!nightOneWay(u) && nightHw(u) > 7 && nightHw(u + 40) > 7 && K.straight(u - 12) > 70) { K.spots.push(u); if (srSprint(u)) K.long.push(u); }
   return K;
 }
 // Light to light from u: a quarter mile, or what the street leaves room for with the braking after it (0: too short)
@@ -62300,8 +62301,8 @@ function srSpawn(first) {
   if (!N.met && !SR.cars.some(a => a.reg)) reg = SR_REGS[B.reg < SR_REGS.length ? B.reg : Math.floor(Math.random() * SR_REGS.length)];
   if (!reg && N.n + SR.cars.filter(a => !a.reg && !a.done).length >= SR_NIGHT) return;
   for (let k = 0; k < 12; k++) {
-    const u = K.spots[Math.floor(Math.random() * K.spots.length)], p = routePose(u, srCurb(u)), d = Math.hypot(p.x - S.x, p.y - S.y);
-    if (d < (first ? 90 : 260) || S.ntr.some(t => !t.wreck && Math.abs(wrapGap(t.u - u, K.L)) < (t.sr ? 120 : 12) && t.lat > 0)) continue;
+    const from = Math.random() < 0.65 ? K.long : K.spots, u = from[Math.floor(Math.random() * from.length)], p = routePose(u, srCurb(u)), d = Math.hypot(p.x - S.x, p.y - S.y);
+    if (d < (first ? 90 : 260) || S.ntr.some(t => !t.wreck && Math.abs(wrapGap(t.u - u, K.L)) < (t.sr ? 80 : 12) && t.lat > 0)) continue;
     const a = srCar(reg); a.u = u; a.lat = a.latT = a.laneT = srCurb(u); srPose(a);
     SR.cars.push(a); S.ntr.push(a); return;
   }
@@ -62331,7 +62332,7 @@ function srDrive(a, dt) {
     acc = rivalPullNow(a, a.v, dt) - (0.15 + 0.00035 * a.drag * a.v * a.v) - 9.81 * gradeAhead(a.x, a.y, a.h);
     if (a.v > a.vTop) acc = Math.min(acc, 0);
     if (a.v > a.va) acc = -Math.min(a.brk, (a.v - a.va) * 3 + 1); else if (a.v > a.va - 0.5) acc = Math.min(acc, 0);
-    srWith(a, () => nightAi(a, a.v, dt)); if (a.panic) acc = -a.brk;
+    srWith(a, () => nightAi(a, a.v, dt)); if (a.panic) acc = a.v < 2.5 ? 1.5 : -a.brk;   // (hemmed in at a standstill it noses its way out)
     a.v = Math.max(0, a.v + acc * dt);
   } else {
     // Cruising, waiting at the curb, or pulling up: like the rest of the traffic, only tidier
@@ -62388,7 +62389,7 @@ function streetStep(dt) {
     for (const a of SR.cars) {
       if ((a.mode === 'wait' || a.mode === 'cruise') && (a.t -= dt) <= 0 && Math.hypot(a.x - x, a.y - y) > 45) {
         if (a.mode === 'wait') { a.mode = 'cruise'; a.t = 25 + Math.random() * 25; a.to = null; }
-        else if (srSprint(a.u) && nightHw(a.u + 20) > 7) { a.mode = 'wait'; a.t = 40 + Math.random() * 50; a.to = null; }   // (at the curb again, somewhere a race can start)
+        else if (!nightOneWay(a.u) && nightHw(a.u + 40) > 7 && SR.K.straight(a.u) > 70) { a.mode = 'wait'; a.t = 40 + Math.random() * 50; a.to = null; }   // (at the curb again, somewhere a race can start)
       }
       srDrive(a, dt);
     }
@@ -62400,7 +62401,7 @@ function streetStep(dt) {
     if (callPolice(2, {why: 'Somebody called in the race.'})) srEnd('cops');
   }
   if (COP.units.length && COP.s === S) srSweep(R);
-  if (night && !SR.told && SR.cars.length && !WK.on && boxDist(R, S.x, S.y) < 5) { SR.told = true; log('Street racers are out: the purple dots on the map. Pull up beside one and {k:horn} (the horn) or {k:flash} (flash your lights).'); }
+  if (night && !SR.told && SR.cars.length && !WK.on && boxDist(R, S.x, S.y) < 5) { SR.told = true; log('Street racers are out: the purple dots on the map. Pull up beside one and press {k:horn} (horn) or {k:flash} (flash your lights).'); }
 }
 // The cars behind one standing at the curb go round it
 function srMakeRoom() {
