@@ -79,10 +79,10 @@ function wxTestPlan(seed) {
 
 // ---- The story's days: about three in ten see rain, a few more are gray, the rest are clear. Never snow. The first two
 // days are always clear. All of it is over, and dry, by midnight, so each day stands on its own
-const WX_DAYS = new Map();
+const WX_DAYS = new Map(), WX_SEED = 144;   // (the seed: picked so the first month has a fair spread, its first rain on day 4)
 function wxDay(day) {
   if (WX_DAYS.has(day)) return WX_DAYS.get(day);
-  const rnd = seeded(day * 48611 + 977), r = rnd(), F = [];
+  const rnd = seeded(day * 48611 + WX_SEED), r = rnd(), F = [];
   let kind = day <= 2 ? 'clear' : r < 0.3 ? 'rain' : r < 0.52 ? 'cloud' : 'clear';
   if (kind === 'rain') {
     const long = rnd() < 0.3, two = !long && rnd() < 0.3;
@@ -95,6 +95,10 @@ function wxDay(day) {
     const up = 60 + rnd() * 90;
     F.push({t: 365 + rnd() * 240, up, rain: 0, hold: 150 + rnd() * 330, part: 90 + rnd() * 60, cover: 0.55 + rnd() * 0.3, snow: false});
   }
+  // (all dry again by midnight: a second shower that would not be is left out, a late rain comes earlier)
+  if (F.length > 1 && wxEnd(F[1]) > 1260) F.pop();
+  const late = F.length ? wxEnd(F[F.length - 1]) - 1260 : 0;
+  if (late > 0) for (const f of F) { f.t -= late; if (f.rain) f.rain -= late; }
   const T = Object.assign(wxTable(F, 1440), {kind, day});
   if (WX_DAYS.size > 40) WX_DAYS.clear();
   WX_DAYS.set(day, T);
