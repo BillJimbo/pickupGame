@@ -163,7 +163,8 @@ function dirtShape(id) {
   if (s) return s;
   const B = dentShape(id), C = CARS[id], sh = C.shape || C.sideShape, bike = !!(sh.bike || sh.trike), top = Math.max(...sh.parts.filter(q => !riderPart(q, sh)).map(q => q[6]));
   const glass = sh.parts.some(q => q[0] === 'g') && !bike;
-  s = {fa: B.fa, ra: B.ra, r: C.r || 0.3, u0: B.u0, u1: B.u1, belt: glass ? B.belt : Math.max(0.6, top * 0.7), ws: glass ? B.ws : bike ? 99 : B.ws, H: Math.max(top, B.top), wipe: glass ? B.w : 0};
+  const ps = sh.parts.filter(q => q[0] === 'p' || q[0] === 's'), main = ps.length ? ps.reduce((m, q) => (q[2] - q[1]) * (q[6] - q[5]) > (m[2] - m[1]) * (m[6] - m[5]) ? q : m) : null;
+  s = {sill: main ? clamp(main[5], 0.1, B.belt - 0.3) : 0.15, fa: B.fa, ra: B.ra, r: C.r || 0.3, u0: B.u0, u1: B.u1, belt: glass ? B.belt : Math.max(0.6, top * 0.7), ws: glass ? B.ws : bike ? 99 : B.ws, H: Math.max(top, B.top), wipe: glass ? B.w : 0};
   DIRT_SHAPES.set(id, s);
   return s;
 }
@@ -171,7 +172,7 @@ function dirtPack(a, H, id, r, dz = 0) {
   const D = H[0], k = H[1], B = dirtShape(id), c = D.mc, e = D.dc;
   a[0] = D.m * k; a[1] = D.d * k; a[2] = D.s; a[3] = D.w; a[4] = c[0] / 255; a[5] = c[1] / 255; a[6] = c[2] / 255; a[7] = D.mw;
   a[8] = e[0] / 255; a[9] = e[1] / 255; a[10] = e[2] / 255; a[11] = LOWG() ? 0 : 1; a[12] = D.sh; a[13] = D.p * k; a[14] = B.wipe; a[15] = B.ws;
-  a[16] = B.fa; a[17] = B.ra; a[18] = r || B.r; a[19] = B.H + dz; a[20] = B.u0; a[21] = B.u1; a[22] = B.belt + dz; a[23] = dz;
+  a[16] = B.fa; a[17] = B.ra; a[18] = r || B.r; a[19] = B.H + dz; a[20] = B.u0; a[21] = B.u1; a[22] = B.belt + dz; a[23] = B.sill + dz;
   return a;
 }
 // A reused array for a car drawn this frame (back to the first at the start of the frame, from glcBegin)
@@ -183,7 +184,7 @@ const DIRT_NONE = new Float32Array(24);
 // mc: color and how much of it is lit whatever the sun does; mp: reflection, at grazing angles, highlight, its tightness;
 // N: the normal in the world, roughened by drops
 const DIRT_GLSL = `
-  uniform vec4 uK[6];   // [mud, dust, snow, wet] [mud color, how wet] [dust color, detail] [hood snow, packed snow, wiped glass's half width, foot of the windshield] [front axle, rear axle, tire radius, height] [tail, nose, belt, body raised by]
+  uniform vec4 uK[6];   // [mud, dust, snow, wet] [mud color, how wet] [dust color, detail] [hood snow, packed snow, wiped glass's half width, foot of the windshield] [front axle, rear axle, tire radius, height] [tail, nose, belt, bottom of the painted body]
   float kh(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
   float kn(vec3 p) {
     vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -193,25 +194,29 @@ const DIRT_GLSL = `
   void carDirt(vec3 b, vec3 n, float kind, float dist, inout vec4 mc, inout vec4 mp, inout vec3 N) {
     float mud = uK[0].x, dust = uK[0].y, wet = uK[0].w, r = uK[4].z, belt = uK[5].z, H = uK[4].w;
     float fine = uK[2].w * (1.0 - smoothstep(7.0, 22.0, dist));
-    float n1 = kn(b * 3.3 + 9.0), n2 = kn(b * 11.0 + 3.0), n3 = fine > 0.0 ? mix(0.5, kn(b * 34.0), fine) : 0.5, n4 = fine > 0.0 ? mix(0.5, kn(b * 88.0), fine) : 0.5;
-    float up = smoothstep(0.35, 0.8, n.z), da, arch, low, tail, fan = 0.0, a, pk;   // a: how much mud lands here, pk: packed snow
+    vec3 bq = vec3(0.8 * b.x + 0.6 * b.z, 0.0, 0.8 * b.z - 0.6 * b.x); bq = vec3(bq.x, 0.8 * b.y + 0.6 * bq.z, 0.8 * bq.z - 0.6 * b.y);   // (turned, or the noise's own grid shows on flat panels)
+    float n1 = kn(bq * 3.3 + 9.0), n2 = kn(bq * 11.0 + 3.0), n3 = fine > 0.0 ? mix(0.5, kn(bq * 34.0), fine) : 0.5, n4 = fine > 0.0 ? mix(0.5, kn(bq * 88.0), fine) : 0.5;
+    float up = smoothstep(0.35, 0.8, n.z), da, arch, low, tail, fan = 0.0, st = 0.5, a, pk;   // a: how much mud lands here, pk: packed snow
     if (kind > 2.5 && kind < 3.5) {
       float rr = length(b.xz), tread = smoothstep(0.9, 0.99, rr);
       arch = 1.0; low = 1.0; tail = 0.0;
-      a = mix(0.62, 1.0, smoothstep(0.5, 0.8, rr)) + 0.25 * tread; pk = 0.55 + 0.5 * smoothstep(0.55, 1.0, rr);
+      a = mix(0.62, 1.0, smoothstep(0.5, 0.8, rr)) + 0.25 * tread; pk = 0.5 + 0.22 * smoothstep(0.55, 0.9, rr) - 0.16 * tread;
     } else {
       vec2 df = vec2(b.x - uK[4].x, b.z - r), dr = vec2(b.x - uK[4].y, b.z - r);
       da = min(length(df), length(dr)) / r;
       arch = 1.0 - smoothstep(1.0, 1.75 + 0.7 * mud, da);
-      low = 1.0 - smoothstep(0.12, max(0.3, (0.42 + 0.75 * mud) * belt), b.z);
+      float hs = uK[5].w; low = 1.0 - smoothstep(hs - 0.05, hs + (0.3 + 0.8 * mud) * (belt - hs), b.z);
       // thrown back in a fan behind each wheel, rising as it goes
       vec2 tf = vec2(-df.x, -dr.x) / 1.5; vec2 on = step(0.0, tf) * max(vec2(0.0), 1.0 - tf);
       vec2 hi = r * (1.0 + 1.5 * tf); vec2 fv = on * (1.0 - smoothstep(hi * 0.55, hi * 1.35, vec2(b.z)));
       fan = max(fv.x, fv.y);
+      // spray leaves streaks pointing away from the wheel that threw it
+      vec2 nw = length(df) < length(dr) ? df : dr;
+      st = mix(kn(vec3(b.x * 2.2, b.y * 9.0, b.z * 9.0) + 21.0), kn(vec3(atan(nw.y, -nw.x) * 11.0 + 40.0, length(nw) * 2.6, b.y + 6.0)), step(abs(n.z), 0.6) * step(abs(n.x), 0.6));
       tail = (1.0 - smoothstep(0.02, 0.45, b.x - uK[5].x)) * (1.0 - smoothstep(belt * 0.75, belt * 1.35, b.z));
-      a = max(max(low * 0.78, arch), max(fan * 0.95, tail * 0.85));
+      a = max(max(low * 0.92, arch), max(fan * 0.95, tail * 0.85));
       // a hard run in deep mud reaches everything
-      a = max(a, smoothstep(0.55, 1.0, mud) * (0.72 - 0.3 * smoothstep(belt * 0.8, H, b.z)));
+      a = max(a, smoothstep(0.5, 1.0, mud) * mix(0.52, 0.26, smoothstep(belt * 0.7, H * 0.95, b.z)));
       pk = max(max(arch * 1.05, low * 0.62), max(fan * 0.6, tail * 0.55)) * (1.0 - 0.6 * up);
     }
     // the windshield's two wiped arcs stay nearly clear
@@ -228,11 +233,11 @@ const DIRT_GLSL = `
     // Rain: darker cloth and rubber, glossier paint, drops standing on it and runs down the sides
     if (wet > 0.0) {
       float runs = (1.0 - up) * smoothstep(0.58, 0.8, kn(vec3(b.x * 34.0, b.y * 34.0, b.z * 2.2))) * uK[2].w * (1.0 - smoothstep(10.0, 28.0, dist));
-      float drop = fine * smoothstep(0.62, 0.7, kn(b * vec3(58.0, 58.0, 44.0) + 5.0)) * (kind > 2.5 ? 0.0 : 1.0);
-      mc.rgb *= 1.0 - wet * (kind > 2.5 ? 0.3 : 0.17) * (1.0 - mc.w) - wet * runs * 0.1;
+      float drop = fine * smoothstep(0.62, 0.7, kn(b * vec3(62.0, 62.0, 50.0) + 5.0)) * (kind > 2.5 ? 0.0 : 0.7);
+      mc.rgb *= 1.0 - wet * (kind > 2.5 ? 0.3 : 0.17) * (1.0 - mc.w) - wet * runs * 0.055;
       mp += wet * vec4(kind > 0.5 && kind < 1.5 ? 0.0 : 0.05, 0.16, 0.35, 0.0); mp.w = mix(mp.w, max(mp.w, 70.0), wet * 0.7);
       mc.rgb += wet * drop * vec3(0.075, 0.08, 0.085); mp.z += wet * drop * 0.5;
-      N = normalize(N + wet * (drop * 0.35 + runs * 0.14) * (vec3(n3, n4, n2) - 0.5));
+      N = normalize(N + wet * (drop * 0.35 + runs * 0.14) * (kind > 0.5 && kind < 1.5 ? 0.25 : 1.0) * (vec3(n3, n4, n2) - 0.5));
     }
     // Dust: a film, heavy at the back, low down and on whatever faces up
     if (dust > 0.0) {
@@ -243,8 +248,8 @@ const DIRT_GLSL = `
     // Mud: a smear, spatter round its edges, and caked where enough of it landed
     if (mud > 0.0) {
       a *= mud * mix(1.0, soft, 0.5) * keep;
-      float film = smoothstep(0.03, 0.7, a) * 0.62 * (0.55 + 0.9 * n1) + (1.0 - fine) * 0.1 * a;
-      float t = a * 1.3 + (n1 - 0.5) * 0.62 + (n2 - 0.5) * 0.46 + (n3 - 0.5) * 0.26 + (n4 - 0.5) * 0.12, cake = smoothstep(0.47, 0.57, t);
+      float film = smoothstep(0.03, 0.62, a) * 0.74 * (0.45 + 0.5 * n1 + 0.6 * st) + (1.0 - fine) * 0.1 * a;
+      float t = a * 1.42 + (n1 - 0.5) * 0.3 + (n2 - 0.5) * 0.3 + (st - 0.5) * 0.4 + (n3 - 0.5) * 0.42 + (n4 - 0.5) * 0.24, cake = smoothstep(0.5, 0.68, t);
       float th = 0.8 - 0.3 * min(1.0, a * 1.5), spat = fine * smoothstep(th, th + 0.05, n3 * 0.62 + n4 * 0.3 + n2 * 0.08) * smoothstep(0.02, 0.16, a);
       float cov = clamp(max(film, max(cake * 0.97, spat * 0.92)), 0.0, 1.0), w = clamp(uK[1].w * (0.75 + 0.5 * n1), 0.0, 1.0);
       vec3 col = mix(uK[1].rgb * 1.62 + 0.075, uK[1].rgb * 0.86, w) * (0.8 + 0.26 * n2 + 0.2 * n3 * cake);
@@ -318,7 +323,7 @@ const DIRT_BOX_GLSL = `
 function dirtMix(col, kind, face, u, z, B, H, night) {   // face: 0 side, 1 top, 2 end
   const D = H[0], k = H[1], q = glsCol(col), c = [q[0], q[1], q[2]], soft = [1, 0.35, 0.6, 1, 0.55][kind];
   const m = D.m * k, d = D.d * k, wheel = kind === 3, da = Math.min(Math.hypot(u - B.fa, z - B.r), Math.hypot(u - B.ra, z - B.r)) / B.r, n = 0.5 + 0.5 * Math.sin(u * 7.3 + z * 13.1) * Math.sin(u * 3.1 - z * 9.7);
-  const low = wheel ? 1 : 1 - smooth01(0.12, Math.max(0.3, (0.42 + 0.75 * m) * B.belt), z), arch = wheel ? 1 : 1 - smooth01(1, 2.1, da), tail = wheel ? 0 : (1 - smooth01(0.02, 0.45, u - B.u0)) * (1 - smooth01(B.belt * 0.75, B.belt * 1.35, z));
+  const low = wheel ? 1 : 1 - smooth01(B.sill - 0.05, B.sill + (0.3 + 0.8 * m) * (B.belt - B.sill), z), arch = wheel ? 1 : 1 - smooth01(1, 2.1, da), tail = wheel ? 0 : (1 - smooth01(0.02, 0.45, u - B.u0)) * (1 - smooth01(B.belt * 0.75, B.belt * 1.35, z));
   const shade = face === 1 ? 1 : face === 2 ? 0.78 : 0.88, to = (rgb, a) => { for (let i = 0; i < 3; i++) c[i] += (rgb[i] * shade - c[i]) * a; };
   if (D.w > 0) for (let i = 0; i < 3; i++) c[i] *= 1 - 0.16 * D.w;
   if (d > 0) to(D.dc, clamp(d * (0.3 + 0.3 * (face === 1) + 0.38 * low + 0.4 * tail), 0, 0.8) * soft);
