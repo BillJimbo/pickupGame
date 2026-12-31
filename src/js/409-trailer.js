@@ -21,7 +21,7 @@ const HL_CAP = {
   lc25: 1900, lc40: 2200, lc55: 2500, lc60: 2500, lc70: 3500, lc80: 2900, lc100: 2950, lc200: 3850, lc250: 2720, lc300: 3500
 };
 const hlLb = kg => `${(Math.round(kg * 2.205 / 50) * 50).toLocaleString('en-US')} lb`;
-const hlCap = body => HL_CAP[body] || 0;
+const hlCap = body => HL_CAP[body] || (CARS[body] && CARS[body].tow) || 0;   // (a newer truck gives its own as car.tow)
 const hlBall = body => wkFoot(body).u0 - 0.15;   // where its hitch is
 const hlCar = uid => (uid && CAREER.cars.find(c => c.uid === uid)) || null;
 function hlT() {
