@@ -41,7 +41,7 @@ function mgFor(W) {
     return short ? [s('Cylinder head, final pass', 65)] : [s('Cylinder head, first pass', 30), s('Cylinder head, final pass', 65)];
   };
   const at4 = [[-0.5, -0.36], [0.5, -0.36], [0.5, 0.36], [-0.5, 0.36]], bracket = title => [{draw: 'bracket', title, spec: title === 'Bumper bracket' ? 40 : 18, at: at4}];
-  const dent = rough => rough ? [{game: 'dent', title: 'The dent', rough}] : mgBodyStages(W.car);   // (beaten straight: only a hammer. All the bodywork: two games, by the damage, 409-mechanic-dents)
+  const dent = rough => rough ? [{game: 'dent', title: 'The dent', rough}] : mgBodyStages();   // (beaten straight: only a hammer. All the bodywork: two games, at random, 409-mechanic-dents)
   const weld = (look, a, b) => mgShort('weld') || !b ? [{game: 'weld', title: a, look}] : [{game: 'weld', title: a, look}, {game: 'weld', title: b, look}];
   const line = what => bike ? bracket('Engine mounts') : [{game: 'line', title: what === 'engine' ? 'Engine to transmission' : 'Transmission to engine', what}];
   const spray = () => { const from = W.car.paint || r.paint || '#7a7d82', to = W.ds.col || r.paint || '#7a7d82', gray = '#8a8d8f'; return mgShort('spray') ? [{game: 'spray', title: 'Color coat', from: gray, to}] : [{game: 'spray', title: 'Primer', from, to: gray, flat: true}, {game: 'spray', title: 'Color coat', from: gray, to}]; };
@@ -102,7 +102,7 @@ function mgNextStage(q) {
 function mgFinish() {
   const W = MG.W, g = MG.end.g;
   W.grade = g; W.waste = mgWaste(g, W); W.games = [...new Set(MG.stages.map(D => D.game || 'bolts'))];
-  if (MG.stages[0].bw) { CAREER.mech = CAREER.mech || {}; CAREER.mech.bw = (CAREER.mech.bw || 0) + 1; }
+  if (MG.stages[0].bw) mbRoll = null;   // (the next body job rolls its own two games)
   mgClose(); if (W.cust) jcDone(W); else if (W.act === 'diag') dcFound(W); else s3FinishJob(W);
 }
 // From s3FinishJob, once the part is on: returns a few words for the message

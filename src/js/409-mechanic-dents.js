@@ -1,27 +1,20 @@
-/* ---------- Mechanic games: filler and sanding, the dent puller, and which dent gets which ---------- */
+/* ---------- Mechanic games: filler and sanding, the dent puller, and which two a job gets ---------- */
 // The user: "make a second mini game for bodywork, hammering out dents gets old fast", and of the choices: "Small dents get
-// filler and sanding, deep creases get the puller, and hammering stays for the ones in between." Both games are made as
+// filler and sanding, deep creases get the puller, and hammering stays for the ones in between." (That last part is gone: see mgBodyKinds.) Both games are made as
 // those in 409-mechanic-body.js are (its head says how), on the same panel under the same lights:
 //   fill    spread filler into a low spot, then block it flat. Calm: long strokes, never standing still
 //   pull    weld pins along a crease, then tap as the slide hammer's weight crosses the green. Quick
 // Which one: mgBodyStages (asked by mgFor, 409-mechanic). Filler, block, pins and puller are part of the body kit: nothing to buy.
-const MB_SHALLOW = 0.075, MB_DEEP = 0.11;   // (a dent's depth in meters, car.dents [5])
 const MB_TITLE = {pull: 'The deep crease', dent: 'The dent', fill: 'The low spot'}, MB_ORDER = ['pull', 'dent', 'fill'];
-// The two games of a whole-body job, always two different ones, in the order a body shop would: pull, hammer, fill.
-// The car's own dents decide where it has any left; a car bought worn has none stored, so its condition stands in for them.
-// CAREER.mech.bw counts finished body jobs, and turns through what fits, so the same kind of car does not always play the same.
-function mgBodyKinds(car) {
-  const n = (CAREER.mech && CAREER.mech.bw) || 0, body = rosterOf(car).body;
-  const L = (carDents(car) || []).filter(q => panelsOf([q], body).length).map(q => q[5]).sort((a, b) => b - a);
-  const w = car.body, D = L.length ? L : w < 42 ? [0.16, 0.1, 0.05] : w < 78 ? [0.1, 0.05] : [0.05];
-  const kinds = [...new Set(D.map(d => d < MB_SHALLOW ? 'fill' : d > MB_DEEP ? 'pull' : 'dent'))], first = kinds[0];
-  // the second: another of its dents, or what a body shop would do next. Every third job in between has a dent no hammer gets behind: pulled, and filled
-  if (first === 'dent' && n % 3 === 2) return ['pull', 'fill'];
-  const next = {pull: ['fill', 'dent'], dent: ['fill', 'pull'], fill: ['dent', 'pull']}[first], own = kinds[1 + n % 2] || kinds[1];
-  const second = own && n % 3 < (L.length ? 2 : 1) ? own : next[n % 2];
-  return MB_ORDER.filter(k => k === first || k === second);
+// The two games of a whole-body job, any two of the three, in the order a body shop would: pull, hammer, fill. Random since the
+// user asked ("make it random which minigame it is"); it went by the depth of the dents before. The roll is kept until a body
+// job is finished (mgFinish clears it), so putting the tools down does not roll again.
+let mbRoll = null;
+function mgBodyKinds() {
+  if (!mbRoll) { const out = Math.floor(Math.random() * 3); mbRoll = MB_ORDER.filter((k, i) => i !== out); }
+  return mbRoll;
 }
-const mgBodyStages = car => mgBodyKinds(car).map(game => ({game, title: MB_TITLE[game], bw: 1}));
+const mgBodyStages = () => mgBodyKinds().map(game => ({game, title: MB_TITLE[game], bw: 1}));
 
 // The panel round the work, with a gap each side and its edges in shadow, as the hammer game has it
 function mbPanel(g, G) {
