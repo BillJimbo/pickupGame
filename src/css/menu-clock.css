@@ -4,4 +4,6 @@
 #s3say.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
 @media (prefers-reduced-motion:reduce){#s3say{transition:none}}
 html body.gw>#s3say:not(#cv):not(#gwHelp):not(#s3pc):not(#touch):not(#book){display:block!important}
-.wm-now{color:var(--dim);font-size:13px;font-variant-numeric:tabular-nums;margin:0 10px 0 auto}
+.wm-head{flex-wrap:wrap}
+.wm-now{order:3;flex:1 0 100%;color:var(--dim);font-size:13px;font-variant-numeric:tabular-nums}
+.wm-now:empty{display:none}

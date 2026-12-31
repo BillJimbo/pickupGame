@@ -357,7 +357,7 @@ function s3Hud() {
   // money, day and the way home, under the minimap
   const {size, x0} = mapBox(200, 0.22), xr = x0 + size, s = `${fmt$(CAREER.money)}  ·  ${s3Today()}  ·  ${s3TimeText()}`, h = kt('Esc or Backspace: pause');
   ctx.font = '500 12px "IBM Plex Mono", monospace'; ctx.textAlign = 'right';
-  const tc = touchOn(), bw = tc ? ctx.measureText(s).width + 12 : size, bh = tc ? 20 : 34;   // (on a phone the way home is in the menu)
+  const tc = touchOn(), bw = tc ? ctx.measureText(s).width + 12 : Math.max(size, ctx.measureText(s).width + 12), bh = tc ? 20 : 34;   // (on a phone the way home is in the menu)
   ctx.fillStyle = 'rgba(12,14,16,0.6)'; ctx.fillRect(xr - bw, 12 + size, bw, bh);
   ctx.fillStyle = '#e0b72a'; ctx.fillText(s, xr - 6, 12 + size + 15); if (!tc) { ctx.fillStyle = 'rgba(232,230,224,0.75)'; ctx.fillText(h, xr - 6, 12 + size + 29); }
   ctx.restore();

@@ -24,7 +24,7 @@ function s3ClockRuns() {
 
 // ---- Hands on something: a button or slider held down (or just let go), a list open
 addEventListener('pointerdown', () => { MC.down = true; }, true);
-for (const t of ['pointerup', 'pointercancel', 'blur']) addEventListener(t, () => { MC.down = false; MC.upT = performance.now(); }, true);
+for (const t of ['pointerup', 'pointercancel', 'blur']) addEventListener(t, e => { if (t === 'blur' && e.target !== window) return; MC.down = false; MC.upT = performance.now(); }, true);   // (blur: the window's, not a button's)
 const mcBusy = () => MC.down || performance.now() - MC.upT < 80 || (document.activeElement || {}).tagName === 'SELECT';
 // The clock's next minute: it stops just short of 6 am while your hands are busy, ten seconds at most
 function mcHold(m0, m1, dt) {
@@ -70,6 +70,7 @@ function mcDraw(note) {
 }
 // 6 am with a page up (from s3ClockTick)
 function mcNewDay(t) {
+  t = t.trim();
   if (!mcOpen()) { if (GW.on) { GW.msg = t; GW.msgT = 7; } else log(t); return; }
   if (SM3.pc && mkSite()) {   // (the ads are new and some auctions have closed: the one you were reading may be gone)
     if (MKP.open && mkOpenIx() < 0) { t += SM3.pc === 'auction' ? ' The auction you were looking at has closed.' : ' The ad you were reading has come down.'; MKP.open = null; MKP.top = 0; mkBody().scrollTop = 0; }
@@ -77,7 +78,7 @@ function mcNewDay(t) {
     if (SM3.pc === 'market') { MKP.top = 0; if (!MKP.open) mkBody().scrollTop = 0; }
     const at = document.activeElement; if (at && at.dataset && at.dataset.i !== undefined) at.blur();   // (never left on the same place in a new list)
   }
-  if (SM3.pc) mcDraw(t.trim()); else { mcDraw(); mcSay(t, 12); }
+  if (SM3.pc) mcDraw(t); else { mcDraw(); mcSay(t, 12); }
   MC.guard = performance.now() + 600;
 }
 
