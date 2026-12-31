@@ -92,7 +92,7 @@ function s3MinePage() {
   }).join('');
   return `<p class="pc-tip">Fit parts and do repairs at a car: look at it and ${touchOn() && !PAD.live ? "use its Work button" : padRoom("press R")}. CrankCase buys back kits and spare parts at half price, and tires by the tread left. To sell a part that is on a car, take it off first. Stock parts always stay with the car.</p>
     ${head('On the shelf')}${shelf.length ? stack(shelf, true) : '<p class="sub">Nothing waiting to be used.</p>'}
-    ${way.length ? head('Arriving tomorrow') + stack(way) : ''}
+    ${way.length ? head('On the way') + stack(way) : ''}
     ${head('On and for your cars')}${cars ? `<div class="cr-list">${cars}</div>` : '<p class="sub">No cars.</p>'}
     ${head('Tools')}${CAREER.tools.map(id => s3Tool(id)).filter(Boolean).map(t => row(t.name, t.what)).join('') || '<p class="sub">None.</p>'}`;
 }

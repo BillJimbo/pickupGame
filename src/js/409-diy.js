@@ -1,6 +1,6 @@
 /* ---------- Story mode: doing the work yourself ----------
    In the story you fix and build your own cars. Uncle Bill teaches you how (lessons at his garage), the parts
-   and tools come from CrankCase Parts (an app on the unit's computer, delivered the next morning), and the work needs the
+   and tools come from CrankCase Parts (an app on the unit's computer, delivered in about ten minutes), and the work needs the
    right tools in the place you do it. The storage unit has whatever tools you have bought, except a lift (the roof is too
    low); Bill's bay has all of his for a fee a job. The bench is the career's Bill's Shop page (crBill) with every button
    checked here (s3Gate): skill, tools, part. Pick a job, close the bench, and do it by hand in a close-up of the work
@@ -155,7 +155,7 @@ function s3Gate(car, act, cat, raw) {
   let item = null;
   if (J.item) {
     item = s3FindItem(car, J.item);
-    if (!item) why.push(s3FindItem(car, J.item, true) ? 'Part on order: here tomorrow' : `Order it on CrankCase (${fmt$(s3ItemPrice(car, J.item))})`);
+    if (!item) why.push(s3FindItem(car, J.item, true) ? 'Part on order: ' + s3DueText(s3FindItem(car, J.item, true)).toLowerCase() : `Order it on CrankCase (${fmt$(s3ItemPrice(car, J.item))})`);
   }
   const fee = at === 'bills' ? s3BayFee() : 0;
   const more = s3KitMore(car, J.item || '', item);   // (worse than when the kit was ordered)
@@ -257,12 +257,33 @@ function s3FinishJob(W) {
 }
 S3_UNIT_SPEC.hud = s3WorkHud; S3_BILLS_SPEC.hud = s3WorkHud;
 
-// Deliveries, each morning: tools go on the shelf, parts and kits into your stock
-function s3Deliver() {
-  s3DiyInit();
-  const got = CAREER.inv.filter(it => it.arrive === CAREER.day);
-  for (const it of got.filter(i => i.key.startsWith('tool:'))) { CAREER.tools.push(it.key.slice(5)); CAREER.inv.splice(CAREER.inv.indexOf(it), 1); }
-  return got.length ? [`CrankCase dropped off ${got.length === 1 ? got[0].name : got.length + ' boxes'}.`] : [];
+// Deliveries: a courier, about ten minutes of the story's clock after you order (2026-12-31, the user: "make crankcase just
+// deliver things in like 10 minutes"; it used to be the next morning). An order keeps arrive as tomorrow, which is what the
+// rest of the code reads as "on its way", with due the minute it comes; an order from before has no due and gets one now.
+// Tools go on the shelf, parts and kits into your stock.
+const PP_MIN = 10;
+const s3NowMin = () => CAREER.day * 1440 + s3Clock();
+const s3DueText = it => { const m = Math.ceil((it.due === undefined ? s3NowMin() + PP_MIN : it.due) - s3NowMin()); return m <= 1 ? 'Any minute now' : `Here in ${m} min`; };
+const s3Dropped = got => got.length ? [`CrankCase dropped off ${got.length === 1 ? 'your order: ' + got[0].name : got.length + ' boxes'}.`] : [];
+function s3TakeIn(got) {
+  for (const it of got) { it.arrive = CAREER.day; delete it.due; if (it.key.startsWith('tool:')) { CAREER.tools.push(it.key.slice(5)); CAREER.inv.splice(CAREER.inv.indexOf(it), 1); } }
+  return s3Dropped(got);
+}
+function s3DeliverDue() {   // (as the clock runs, 408; after waiting, 409-wait; and after a job, 409-work-time)
+  if (!CAREER.inv || !CAREER.inv.length) return [];
+  const now = s3NowMin(), got = [];
+  for (const it of CAREER.inv) if (it.arrive > CAREER.day) { if (it.due === undefined) it.due = now + PP_MIN; if (it.due <= now) got.push(it); }
+  return got.length ? s3TakeIn(got) : got;
+}
+function s3Deliver() { s3DiyInit(); return s3TakeIn(CAREER.inv.filter(it => it.arrive === CAREER.day)); }   // (a new day: what was still on its way)
+// It came while you were about: said, and a new tool stands in the garage you are in
+function s3DropTick() {
+  const n = (CAREER.tools || []).length, got = s3DeliverDue(); if (!got.length) return;
+  careerSave(); sfx('ding');
+  if (!GW.on) return log(got[0], 'ok');
+  const msg = (GW.msgT > 0 && GW.msg ? GW.msg + ' ' : '') + got[0];
+  if (CAREER.tools.length > n && s3Place() === 'unit' && !GW.work && !MG.on && !SM3.talk) { const p = {x: GW.x, y: GW.y, yaw: GW.yaw, pitch: GW.pitch}; s3GarAgain(); Object.assign(GW, p); }
+  GW.msg = msg; GW.msgT = 5;
 }
 
 // ---- CrankCase Parts: the parts site on the unit's computer
@@ -280,7 +301,7 @@ function s3PartsPage() {
     const price = s3ItemPrice(car, key), have = s3FindItem(car, key), pend = s3FindItem(car, key, true), short = price > CAREER.money;
     return `<div class="pp-row"><div><b>${name}</b><div class="sub">${sub}</div><div class="sub" style="color:#8fa3b8">${needs(J)}</div></div>
       <span class="cr-price">${fmt$(price)}</span>
-      <button class="cr-btn" data-pc="pp-buy" data-key="${key}"${have || pend || short ? ' disabled' : ''}>${have ? 'In your stock' : pend ? 'Arrives tomorrow' : short ? 'Not enough cash' : 'Order'}</button></div>`;
+      <button class="cr-btn" data-pc="pp-buy" data-key="${key}"${have || pend || short ? ' disabled' : ''}>${have ? 'In your stock' : pend ? s3DueText(pend) : short ? 'Not enough cash' : 'Order'}</button></div>`;
   };
   let body = '';
   const uni = tab !== 'kits' ? '' : `<h4 class="bs-h" style="margin:10px 0 4px">Fits any car</h4>` + Object.entries(S3_UNI).map(([key, U]) => {
@@ -316,14 +337,14 @@ function s3PartsPage() {
     }
     body = `<p class="pc-tip">Parts that fit the ${r.name}. Parts you already own aren't listed, and neither are jobs that need no parts: a stripped interior, or changing the mixture, timing or engine map. Those are free at the car if you have the tools.${tab === 'swap' ? ' The big jobs need a lift: Bill\'s bay has one.' : ''}</p>` + (out.join('') || '<p class="sub">Nothing more for this one.</p>');
   } else if (tab === 'tools') {
-    body = `<p class="pc-tip">Tools come the next morning and stand in every garage you have. Bill's bay has all of them.</p>` + S3_TOOLS.map(t => {
+    body = `<p class="pc-tip">Tools come in about ${PP_MIN} minutes and stand in every garage you have. Bill's bay has all of them.</p>` + S3_TOOLS.map(t => {
       const own = CAREER.tools.includes(t.id), pend = CAREER.inv.find(it => it.key === 'tool:' + t.id), short = t.price > CAREER.money;
       return `<div class="pp-row"><div><b>${t.name}</b><div class="sub">${t.what}</div></div><span class="cr-price">${fmt$(t.price)}</span>
-        <button class="cr-btn" data-pc="pp-tool" data-id="${t.id}"${own || pend || short || t.big ? ' disabled' : ''}>${own ? 'Owned' : pend ? 'Arrives tomorrow' : t.big ? 'No room for it yet' : short ? 'Not enough cash' : 'Order'}</button></div>`;
+        <button class="cr-btn" data-pc="pp-tool" data-id="${t.id}"${own || pend || short || t.big ? ' disabled' : ''}>${own ? 'Owned' : pend ? s3DueText(pend) : t.big ? 'No room for it yet' : short ? 'Not enough cash' : 'Order'}</button></div>`;
     }).join('');
   } else {
     const it = CAREER.inv.slice().sort((a, b) => a.arrive - b.arrive);
-    body = `<p class="pc-tip">Orders arrive at your unit the next morning.</p>` + (it.length ? it.map(i => `<div class="pp-row"><div><b>${s3InvName(i)}</b><div class="sub">${i.arrive > CAREER.day ? 'On the truck: arrives tomorrow' : 'In your stock'}</div></div><span class="cr-price">${fmt$(i.price)}</span><span></span></div>`).join('') : '<p class="sub">Nothing on order and nothing in stock.</p>');
+    body = `<p class="pc-tip">Orders arrive about ${PP_MIN} minutes after you place them, once you're away from the computer.</p>` + (it.length ? it.map(i => `<div class="pp-row"><div><b>${s3InvName(i)}</b><div class="sub">${i.arrive > CAREER.day ? 'On the truck: ' + s3DueText(i).toLowerCase() : 'In your stock'}</div></div><span class="cr-price">${fmt$(i.price)}</span><span></span></div>`).join('') : '<p class="sub">Nothing on order and nothing in stock.</p>');
   }
   return `<div class="cr-row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">${tabs}<span style="flex:1"></span>${carSel}</div>${body}`;
 }
@@ -331,8 +352,8 @@ function s3Order(car, key) {
   if (S3_UNI[key]) {
     const U = S3_UNI[key];
     if (U.price > CAREER.money || s3UniCount(key) + s3UniCount(key, true) >= (U.max || S3_UNI_MAX)) return '';
-    CAREER.money -= U.price; CAREER.inv.push({key, name: U.name, price: U.price, arrive: CAREER.day + 1}); careerSave();
-    return `Ordered: ${U.name}, ${fmt$(U.price)}. It arrives tomorrow morning and fits any car.`;
+    CAREER.money -= U.price; CAREER.inv.push({key, name: U.name, price: U.price, arrive: CAREER.day + 1, due: s3NowMin() + PP_MIN}); careerSave();
+    return `Ordered: ${U.name}, ${fmt$(U.price)}. It's here in about ${PP_MIN} minutes and fits any car.`;
   }
   if (!car) return '';
   const price = s3ItemPrice(car, key), r = rosterOf(car);
@@ -340,9 +361,9 @@ function s3Order(car, key) {
   const name = key.startsWith('panel:') ? `${PANEL_JOBS[key.slice(6)].name} for your ${carTitle(car)}` : key.startsWith('svc:') ? `${S3_SVC[key.slice(4)].name} kit for your ${carTitle(car)}${key === 'svc:tires' ? ` (${s3TireSet(car)})` : ''}` : key === 'paint' ? `Paint kit for your ${carTitle(car)}`
     : (() => { const [, cat, raw] = key.split(':'); return `${s3PartName(r.body, cat, s3Val(cat, raw), (car.parts || {}).engine)} for the ${r.name}`; })();
   CAREER.money -= price;
-  CAREER.inv.push(Object.assign({key, body: r.body, uid: car.uid, name, price, arrive: CAREER.day + 1}, key === 'svc:tires' ? {set: tireSetKey(car.parts)} : {}));
+  CAREER.inv.push(Object.assign({key, body: r.body, uid: car.uid, name, price, arrive: CAREER.day + 1, due: s3NowMin() + PP_MIN}, key === 'svc:tires' ? {set: tireSetKey(car.parts)} : {}));
   careerSave();
-  return `Ordered: ${name}, ${fmt$(price)}. It arrives at your unit tomorrow morning.`;
+  return `Ordered: ${name}, ${fmt$(price)}. It's here in about ${PP_MIN} minutes.`;
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('#s3pc [data-pc^="pp-"]');
@@ -353,8 +374,8 @@ document.addEventListener('click', e => {
   if (k === 'pp-tool') {
     const t = s3Tool(b.dataset.id);
     if (!t || t.big || CAREER.tools.includes(t.id) || t.price > CAREER.money || CAREER.inv.find(it => it.key === 'tool:' + t.id)) return;
-    CAREER.money -= t.price; CAREER.inv.push({key: 'tool:' + t.id, name: t.name, price: t.price, arrive: CAREER.day + 1}); careerSave();
-    return s3PcRender(`Ordered: ${t.name}, ${fmt$(t.price)}. It arrives tomorrow morning.`);
+    CAREER.money -= t.price; CAREER.inv.push({key: 'tool:' + t.id, name: t.name, price: t.price, arrive: CAREER.day + 1, due: s3NowMin() + PP_MIN}); careerSave();
+    return s3PcRender(`Ordered: ${t.name}, ${fmt$(t.price)}. It's here in about ${PP_MIN} minutes.`);
   }
 });
 document.addEventListener('change', e => { if (e.target.id === 'ppCar') { SM3.ppCar = Number(e.target.value); s3PcRender(); } });

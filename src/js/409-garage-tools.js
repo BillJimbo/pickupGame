@@ -1,6 +1,6 @@
 /* ---------- Story mode: the tools you own, standing in your garages ----------
    Every tool in CAREER.tools (S3_TOOLS, 409-diy.js) is a real thing in the room: against a wall, on the shelf or on the
-   bench. A tool on order is not in CAREER.tools until the morning it arrives, so it is not there before.
+   bench. A tool on order is not in CAREER.tools until it arrives, so it is not there before.
    S3_GT_AT says where each one goes in each garage. A garage's own furniture that already is that tool (the Main St bay's
    bench, jack and air; most of the warehouse) is only named (`has`), never drawn a second time. Bill's garage is his.
    The models are part of the room's one mesh, made in the room's build (s3GarUnitRack and s3GarDone, 409-garages.js, call
