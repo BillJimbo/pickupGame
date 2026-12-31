@@ -277,7 +277,7 @@ function padDrive(v, ax, down, dt) {
 function padLook(x, y, dt) {
   if (!lookDriving() || !lookOk()) return;
   const [a, b] = padStick(x, y), k = 1 - Math.exp(-dt / 0.09);
-  if (!a && !b) { if (PAD.looking) { LOOK.idle = 1.01; PAD.looking = false; } return; }
+  if (!a && !b) { if (PAD.looking) { LOOK.stick = true; PAD.looking = false; } return; }   // (let go: back sooner than after the mouse)
   PAD.looking = true; LOOK.idle = 0;
   const lim = VIEW === 'cockpit' ? 2.2 : Math.PI, up = SETTINGS.padInvert === 'on' ? b : -b;
   LOOK.yaw += (a * lim - LOOK.yaw) * k; LOOK.pitch += (clamp(up * 0.5, -0.5, 0.45) - LOOK.pitch) * k;

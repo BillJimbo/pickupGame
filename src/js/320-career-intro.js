@@ -5,7 +5,7 @@
 // skips the lot.
 const INTRO_STEPS = [
   {scene: 'work', who: 'You', text: 'Hey uncle Bill, Mom kicked me out. Do you know how I could make a few extra bucks to afford rent?', voice: {pitch: 1.3, rate: 1.05}},
-  {scene: 'bill', who: 'Bill', text: "Well, my buddy Gino is looking for a driver. Here's an old rig. Good luck.", voice: {pitch: 0.5, rate: 0.88}},
+  {scene: 'bill', who: 'Bill', text: "Well, my buddy Gino is looking for a driver. Here's an old rig. Good luck.", voice: {pitch: 0.5, rate: 0.86}},
   {scene: 'atc', who: '', text: 'Your first ride: a 1981 Honda ATC110. Money: $0. Gino\'s Pizza is waiting in the Races tab.'}
 ];
 let INTRO = null;
@@ -17,17 +17,44 @@ function playIntro(done, steps = INTRO_STEPS) {
   introNext();
   requestAnimationFrame(introFrame);
 }
+// ---- Voices ----
+// The browser fills its voice list late: empty at first, then (Chrome) only a few network voices, one of them "Google UK
+// English Female", and the computer's own voices half a second later. So the list is asked for as the page loads, the
+// first line waits for it (VOX_WAIT ms at most, once), and each speaker keeps the voice picked for them.
+const VOX = {pick: {}, t0: performance.now()}, VOX_WAIT = 2500;
+const voxList = () => { try { return speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)); } catch (e) { return []; } };
+const voxLocal = () => voxList().some(v => v.localService);
+const voxReady = (since = VOX.t0) => VOX.late || voxLocal() || performance.now() - since > VOX_WAIT;
+if (window.speechSynthesis) { voxList(); try { speechSynthesis.addEventListener('voiceschanged', voxList); } catch (e) {} }
+function voxFor(who) {
+  const vs = voxList(), kept = vs.find(v => v.voiceURI === VOX.pick[who]);
+  if (kept) return kept;
+  // Bill gets a man's voice (\b, so "female" does not count as "male"), the computer's own before a network one
+  const men = who === 'Bill' ? vs.filter(v => /\b(male|daniel|fred|alex|george|david)\b/i.test(v.name)) : [];
+  const v = men.find(x => x.localService) || men[0] || vs.find(x => x.default) || vs.find(x => x.localService) || vs[0];
+  if (v) VOX.pick[who] = v.voiceURI;
+  return v || null;
+}
 function introSay(st) {
-  INTRO.speechDone = true;
+  const I = INTRO, step = I.step;
+  const asked = performance.now();
+  I.speechDone = true;
   if (!st.voice || !window.speechSynthesis) return;
-  try {
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(st.text), vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
-    if (vs.length) u.voice = vs.find(v => /male|daniel|fred|alex|george|david/i.test(v.name) && st.who === 'Bill') || vs[0];
-    u.pitch = st.voice.pitch; u.rate = st.voice.rate; u.volume = SETTINGS.volume / 100;
-    INTRO.speechDone = false; u.onend = u.onerror = () => { if (INTRO) INTRO.speechDone = true; };
-    speechSynthesis.speak(u);
-  } catch (e) { INTRO.speechDone = true; }
+  const done = () => { if (INTRO === I && I.step === step) I.speechDone = true; };
+  const go = () => {
+    if (INTRO !== I || I.step !== step) return;   // (moved on while waiting for the voices)
+    if (!voxReady(asked)) { setTimeout(go, 100); return; }
+    if (!voxLocal()) VOX.late = true;   // (waited long enough: no line waits again)
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(st.text), v = voxFor(st.who);
+      if (v) u.voice = v;
+      u.pitch = st.voice.pitch; u.rate = st.voice.rate; u.volume = SETTINGS.volume / 100;
+      u.onend = u.onerror = done;
+      speechSynthesis.speak(u);
+    } catch (e) { done(); }
+  };
+  I.speechDone = false; go();
 }
 // Next line: fade through black when the scene changes, then type the line out
 function introNext() {

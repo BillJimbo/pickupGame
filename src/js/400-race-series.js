@@ -742,7 +742,7 @@ function cupReward(se) {
 const GIFT_STEPS = [
   {scene: 'bill', who: 'Bill', text: "I didn't know you had it in ya, kid...", voice: {pitch: 0.5, rate: 0.82}},
   {scene: 'billThink', who: 'Bill', text: '...', hold: 2600},
-  {scene: 'bill', who: 'Bill', text: 'You deserve this.', voice: {pitch: 0.5, rate: 0.8}},
+  {scene: 'bill', who: 'Bill', text: 'You deserve this.', voice: {pitch: 0.5, rate: 0.82}},
   {scene: 'celica', who: '', text: 'A 1991 Toyota Celica ST in aquamarine pearl. Decent shape, sport tires and a freer exhaust, and it is yours.'}
 ];
 function giveCelica() {

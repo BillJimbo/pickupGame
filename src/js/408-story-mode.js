@@ -63,11 +63,11 @@ function s3Off() {
 }
 const S3_INTRO = [
   {scene: 'work', who: 'You', text: "Uncle Bill, Mom wants the driveway back. I've got nowhere to keep a car. I don't even have a car.", voice: {pitch: 1.3, rate: 1.05}},
-  {scene: 'bill', who: 'Bill', text: "I rent a unit at Cedar Self Storage, right across the road. Two spaces and a cot. It's yours. My old three-wheeler is in there, and so is thirty-five hundred bucks your mother doesn't need to know about.", voice: {pitch: 0.5, rate: 0.88}},
-  {scene: 'bill', who: 'Bill', text: "They race those things at the Fairground, just up the river. Two laps of dirt, forty bucks to get in. Win a few and you can buy yourself something with a roof.", voice: {pitch: 0.5, rate: 0.88}},
+  {scene: 'bill', who: 'Bill', text: "I rent a unit at Cedar Self Storage, right across the road. Two spaces and a cot. It's yours. My old three-wheeler is in there, and so is thirty-five hundred bucks your mother doesn't need to know about.", voice: {pitch: 0.5, rate: 0.86}},
+  {scene: 'bill', who: 'Bill', text: "They race those things at the Fairground, just up the river. Two laps of dirt, forty bucks to get in. Win a few and you can buy yourself something with a roof.", voice: {pitch: 0.5, rate: 0.86}},
   {scene: 'bill', who: 'You', text: "You used to race, didn't you? What's under that cover in the back?", voice: {pitch: 1.3, rate: 1.05}},
   {scene: 'billThink', who: 'Bill', text: '...', hold: 2000},
-  {scene: 'bill', who: 'Bill', text: "Nothing you need to worry about. Go on, get out of here. And don't tip it over.", voice: {pitch: 0.5, rate: 0.88}},
+  {scene: 'bill', who: 'Bill', text: "Nothing you need to worry about. Go on, get out of here. And don't tip it over.", voice: {pitch: 0.5, rate: 0.86}},
   {scene: 's3ch1', who: '', text: 'A two-space unit, a 1981 ATC110 and $3,500. First stop: the Fairground, the checkered flag on the map.'}
 ];
 
