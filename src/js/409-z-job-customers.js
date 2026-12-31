@@ -32,8 +32,8 @@ const jcOn = () => { const W = SM3.on && CAREER && CAREER.work; return W && W.sh
 const jcMul = c => [1, 1.2, 1.45][rosterOf(c).tier - 1] || 1;
 const jcHas = k => k === 'basics' ? s3HasSkill('basics') : s3HasSkill(k);
 const jcPayFor = (k, car, rep) => jbRound(JC_JOBS[k].pay * jcMul(car) * (1 + 0.03 * rep));
-// Something else was wrong: you are paid for that job, and a dearer one than they feared leaves them glad enough to pay a third of the difference
-const jcPayReal = A => { const p = jcPayFor(A.real, A.car, jcRep()); return jbRound(p + Math.max(0, A.pay - p) * 0.33); };
+// Something else was wrong: you are paid for that job, and a dearer one than they feared leaves them glad enough to add a little of the difference
+const jcPayReal = A => { const p = jcPayFor(A.real, A.car, jcRep()); return jbRound(p + Math.max(0, A.pay - p) * 0.15); };
 const jcParts = (k, car) => jbRound(JC_JOBS[k].parts * [1, 1.5, 2.2][rosterOf(car).tier - 1]);
 const jcRep = () => (CAREER.work && CAREER.work.rep) || 0;
 const jcRepText = r => r >= 9 ? 'They ask for you by name.' : r >= 6 ? 'People tell their friends about you.' : r >= 3 ? 'Bill\'s customers like your work.' : 'Bill\'s customers don\'t know you yet.';
