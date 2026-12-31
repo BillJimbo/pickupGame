@@ -242,17 +242,17 @@ const worldDist = (x, y) => worldNearest(x, y);
 // Run fn with a region's own road, raster and frame in place (see the top of this block). Also used with WORLD.link,
 // the connecting roads (offset 0)
 function ctxApply(C) {
-  MAP_KIND = C.kind; SEGS = C.segs; ROUTE = C.route; ROUTE_LEN = C.routeLen; ROUTE_OPEN = C.open; CFG.RW = C.rw; CFG.offMax = 1e9;   // (no bogging down far from a road: it is an open world)
+  MAP_KIND = C.kind; SEGS = C.segs; ROUTE = C.route; ROUTE_LEN = C.routeLen; ROUTE_OPEN = C.open; CFG.RW = C.rw;
   RM.ox = C.rm.ox; RM.oy = C.rm.oy; RM.w = C.rm.w; RM.h = C.rm.h; RM.d = C.rm.d; RM.R = C.rm.R; DIRT_BALES = C.bales;
 }
 function withRegion(R, fn) {
-  const sv = [MAP_KIND, SEGS, ROUTE, ROUTE_LEN, ROUTE_OPEN, CFG.RW, CFG.offMax, RM.ox, RM.oy, RM.w, RM.h, RM.d, RM.R, DIRT_BALES, LOC, GOX, GOY];
+  const sv = [MAP_KIND, SEGS, ROUTE, ROUTE_LEN, ROUTE_OPEN, CFG.RW, RM.ox, RM.oy, RM.w, RM.h, RM.d, RM.R, DIRT_BALES, LOC, GOX, GOY];
   const ox = R.ox - GOX, oy = R.oy - GOY;   // (from wherever we are now)
   ctxApply(R); LOC = R; GOX = R.ox; GOY = R.oy;
   CAMX -= ox; CAMY -= oy; S.x -= ox; S.y -= oy; if (S.trl) { S.trl.x -= ox; S.trl.y -= oy; }
   try { return fn(); } finally {
     CAMX += ox; CAMY += oy; S.x += ox; S.y += oy; if (S.trl) { S.trl.x += ox; S.trl.y += oy; }
-    [MAP_KIND, SEGS, ROUTE, ROUTE_LEN, ROUTE_OPEN, CFG.RW, CFG.offMax, RM.ox, RM.oy, RM.w, RM.h, RM.d, RM.R, DIRT_BALES, LOC, GOX, GOY] = sv;
+    [MAP_KIND, SEGS, ROUTE, ROUTE_LEN, ROUTE_OPEN, CFG.RW, RM.ox, RM.oy, RM.w, RM.h, RM.d, RM.R, DIRT_BALES, LOC, GOX, GOY] = sv;
   }
 }
 // A light version for ground colors: just the region's kind and raster, nothing moved (fn gets local coordinates)

@@ -76,7 +76,6 @@ function setMap(kind) {
     : kind === 'airfield' ? AIRFIELD_ROUTE : kind === 'pass' ? PASS_ROUTE : kind === 'passR' ? reversed(PASS_ROUTE) : CIRCUIT_ROUTE);
   DIRT_BALES.length = 0; if (isDirtMap(kind) && kind !== 'forest' && kind !== 'forestR' && kind !== 'trail' && !isOffMap(kind)) placeBales();   // (the forest stage has a crowd instead)
   FANS = null; AIRF_CONES = null; NIGHT = null; NIGHT_RT = null; NIGHT_H = null; TRAIL_D = null; OFF_D = null; NOTCH_RAILS = null;
-  CFG.offMax = kind === 'lot' || isPlot() ? 200 : OFFROAD[kind] && OFFROAD[kind].open ? 1e9 : 40;   // (the dunes are open country) the lot is open pavement, so it is not bogged down near the lines
   RM.d = null;
 }
 

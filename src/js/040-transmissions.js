@@ -112,7 +112,6 @@ for (const [id, v] of Object.entries(SAFETY)) if (CARS[id]) {
 // Settings shared by both cars, then the pickup's own figures until a car is chosen
 const CFG = Object.assign({
   RW: 5,                 // road half-width (one lane each way)
-  offMax: 40,            // beyond this distance from the road the truck is bogged down
   Ks: 6000, mw: 60,      // tire slip stiffness (N per m/s) and rear wheel mass-equivalent (kg)
   Cf: 60000, Cr: 60000,  // cornering stiffness per axle, N per radian of slip
   muF: 0.95, muR: 0.95,  // peak tire friction, the same front and rear

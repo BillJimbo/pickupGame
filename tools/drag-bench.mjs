@@ -37,7 +37,7 @@ function benchCar(id, box) {
   if (id === 'semi379') MODS[id].trailer = false;   // bobtail
   chooseCar(id);
   // (one long flat straight with no edges)
-  CFG.RW = 1e9; CFG.offMax = 1e9; S.traffic = [];
+  CFG.RW = 1e9; S.traffic = [];
   S.engineOn = true; S.started = true; S.rpm = CFG.idle; S.temp = 90; S.x = -190; S.y = 0; S.h = 0;
 }
 // The revs a gear is held to: where the next one pulls as hard, or just short of the redline, where engTorque starts to fade out
