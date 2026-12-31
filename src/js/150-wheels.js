@@ -745,6 +745,7 @@ function drawTerrain() {
         const dot = Math.max(0, (-gx * SD[0] - gy * SD[1] + SD[2]) / n);
         const sf = surfaceAt(wx, wy), b = (0.45 + 0.6 * dot) * wet;
         let base = MAP_KIND === 'world' ? worldGroundRgb(wx, wy, sf) : trailG ? trailGround(wx, wy, sf) : offG ? offGround(wx, wy) : isRaceway() ? rwGround(wx, wy, sf, snow) : nightG ? nightGround(wx, wy, sf) : forest && sf === 0 ? forestFloor(wx, wy) : snow ? SNOW_PAL[sf] || SNOW_PAL[0] : pass ? (sf === 0 ? alpineGround(g, wx, wy) : PASS_PAL[sf] || TERRAIN_PAL[sf]) : TERRAIN_PAL[sf];
+        if (SEA.on) base = seaTint(base);
         if (cover) base = wxSnowOn(base, MAP_KIND === 'world' ? WS.sf : sf, cover);   // (snow building up or melting: 091)
         ctx.fillStyle = `rgb(${base[0] * b | 0},${base[1] * b | 0},${base[2] * b | 0})`;
         ctx.fillRect(x, Math.floor(y), step, Math.ceil(top - y) + 1);

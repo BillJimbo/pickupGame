@@ -44,6 +44,10 @@ function groundFillRgb() {
 }
 function groundFillDry() {
   if (SHOWCASE) return [63, 91, 44];
+  if (SEA.on && MAP_KIND !== 'world' && !isTrailMap() && !isOffMap() && !isNightMap() && !snowGround()) { const c = groundFillPlain(); return (isFallMap() ? SEA.floor[1].map(v => v * 0.85) : seaTint(c)).map(Math.round); }   // (the story's season: 092)
+  return groundFillPlain();
+}
+function groundFillPlain() {
   if (isTrailMap()) return [143, 106, 72];
   if (isOffMap()) return snowGround() ? [196, 200, 206] : OFFROAD[MAP_KIND].fill;
   if (isNightMap()) return [13, 14, 20];
@@ -53,7 +57,7 @@ function groundFillDry() {
   if (MAP_KIND === 'coyote') return [122, 100, 62];
   if (isFallMap()) return [104, 76, 42];
   if (MAP_KIND === 'world') {   // the red country in the south, and a trail's own ground round it
-    const F = worldFar(), b = worldZones(CAMX, CAMY).b, c = mixRgb([63, 91, 44], [143, 106, 72], b);
+    const F = worldFar(), b = worldZones(CAMX, CAMY).b, c = mixRgb(SEA.on ? seaTint([63, 91, 44]) : [63, 91, 44], [143, 106, 72], b);
     return (F.fill ? mixRgb(c, F.fill, F.k) : c).map(Math.round);
   }
   return [63, 91, 44];
@@ -133,13 +137,15 @@ function glInit() {
       uniform sampler2D uTex; uniform sampler2D uAux; uniform sampler2D uDet; uniform sampler2D uAux2;
       uniform vec3 uSun; uniform float uWet; uniform float uDull; uniform float uSnow; uniform float uFar; uniform float uHaze; uniform vec3 uFill;
       uniform int uMode; uniform float uW; uniform vec3 uAsph; uniform vec3 uLine; uniform vec3 uShou; uniform vec3 uDirt; uniform vec3 uBerm; uniform vec3 uYel; uniform vec3 uGrav;
-      uniform float uShOn;
+      uniform float uShOn; uniform float uSea; uniform vec3 uRoadSn;
       varying vec2 vUV; varying vec3 vN; varying float vFwd; varying vec2 vD; varying vec2 vShL;
       float band(float d, float a, float b, float w) { return smoothstep(a - w, a + w, d) * (1.0 - smoothstep(b - w, b + w, d)); }
       // A road from the distance d to its center line: mode 1 paved track (white edge lines, gray shoulders), 2 dirt with
       // berms, 3 a country road with a double yellow and gravel; 4 a county road (dashed yellow center, white edges,
       // gravel), 5 the Beltway (a double yellow, dashed lane lines); f: where along the dashes (> 0 on a dash)
+      float gAsph, gTrk;   // (how much of the spot is roadway, and how squarely in a wheel track: the story's snow asks)
       void road(int md, float W, float d, float w, float f, out vec3 rc, out float rk, out float outer) {
+        gAsph = 1.0 - smoothstep(W - w, W + w, d); gTrk = 1.0 - smoothstep(0.16, 0.5, abs(abs(d - W * 0.5) - 0.8));
         if (md == 2) { outer = W + 1.2; rc = mix(uDirt, uBerm, smoothstep(W - 0.8 - w, W - 0.8 + w, d)); rk = 0.85; return; }
         outer = md == 1 ? W + 2.2 : md == 3 ? W + 1.1 : W + 1.2;
         float asph = 1.0 - smoothstep(W - w, W + w, d);
@@ -156,7 +162,7 @@ function glInit() {
       void main() {
         if (vFwd > uFar) discard;   // the ground stops where the ray march stopped; the sky's ground fill lies beyond
         vec4 t = texture2D(uTex, vUV), x = texture2D(uAux, vUV);
-        vec3 col = t.rgb; float k = t.a;
+        vec3 col = t.rgb; float k = t.a, onRoad = 0.0, cls = 0.0, trk = 0.0;
         if (uMode > 0) {   // the road drawn from the distance to its center line: sharp at any range
           int md = uMode; float W = uW, sc = 0.06, f = 0.0, cb = x.b * 255.0, rwy = uMode == 6 ? 1.0 : 0.0; vec4 x2 = vec4(0.0);
           if (uMode == 4) {   // the open world: which road from B (360's glWorldRoadAt)
@@ -184,8 +190,20 @@ function glInit() {
           // thin ghost of the road out in the grass beside every road
           float m = (1.0 - smoothstep(outer - w, outer + w, d)) * smoothstep(0.85, 0.99, x.g);
           col = mix(col, rc, m); k = mix(k, rk, m);
+          onRoad = m * gAsph; trk = gTrk; cls = uMode == 4 && rwy < 0.5 ? x2.b : 0.0;
         }
-        if (uSnow != 0.0) {   // changing snow (091), over everything but the plowed road (asphalt's detail strength is 0.45, concrete's 0.5); under 0 on the off-road trails, whose brown track shows through
+        if (uSea > 0.5) {   // the story's snow (092): so much on the open ground, and on each road what the plows have left of it
+          vec2 nz = vec2(texture2D(uDet, vD / 38.4).g, texture2D(uDet, vD / 96.0).b) * 0.6 + texture2D(uDet, vD / 6.4).g * 0.4;
+          float open = smoothstep(0.456, 0.496, k) * (1.0 - onRoad), gnd = abs(uSnow);
+          float rd = mix(uRoadSn.y, mix(uRoadSn.x, uRoadSn.z, smoothstep(0.3, 0.7, cls)), onRoad);
+          float bank = onRoad > 0.0 ? 0.0 : smoothstep(0.7, 0.95, x.g) * 0.15;   // (thrown up along the edge by the plow)
+          float am = mix(rd * (1.0 - 0.55 * trk * onRoad), min(1.0, gnd + bank * gnd), open), n = mix(nz.x, nz.y, 0.5);
+          float sk = am <= 0.0 ? 0.0 : smoothstep(n - 0.2, n + 0.2, am * 1.45 - 0.25);   // (it comes and goes in patches, not as a gray wash)
+          sk *= mix(0.9, 0.97, open);
+          if (uSnow < 0.0) sk *= 0.45 + 0.4 * smoothstep(-0.05, 0.02, col.g - col.r);
+          col *= 1.0 - 0.2 * (1.0 - open) * min(1.0, gnd * 2.0) * step(k, 0.7);   // (a plowed road is wet and dark with salt)
+          col = mix(col, mix(vec3(0.80, 0.82, 0.85), vec3(0.886, 0.902, 0.925), open), sk); k = mix(k, 0.3, sk);
+        } else if (uSnow != 0.0) {   // changing snow (091), over everything but the plowed road (asphalt's detail strength is 0.45, concrete's 0.5); under 0 on the off-road trails, whose brown track shows through
           float sk = uSnow < 0.0 ? -uSnow * (0.45 + 0.35 * smoothstep(-0.05, 0.02, col.g - col.r)) : uSnow * (0.08 + 0.92 * smoothstep(0.456, 0.496, k));
           col = mix(col, vec3(0.886, 0.902, 0.925), sk); k = mix(k, 0.3, sk);
         }
@@ -211,7 +229,7 @@ function glInit() {
     const U = n => gl.getUniformLocation(prog, n);
     Object.assign(GLT, {gl, cv: c, prog, ib, det: glDetailTex(gl), loc: {
       pos: gl.getAttribLocation(prog, 'aPos'), nrm: gl.getAttribLocation(prog, 'aNrm'), uv: gl.getAttribLocation(prog, 'aUV'),
-      cam: U('uCam'), cs: U('uCS'), F: U('uF'), ctr: U('uCtr'), size: U('uSize'), roll: U('uRoll'), sun: U('uSun'), wet: U('uWet'), dull: U('uDull'), snow: U('uSnow'), far: U('uFar'), tex: U('uTex'),
+      cam: U('uCam'), cs: U('uCS'), F: U('uF'), ctr: U('uCtr'), size: U('uSize'), roll: U('uRoll'), sun: U('uSun'), wet: U('uWet'), dull: U('uDull'), snow: U('uSnow'), sea: U('uSea'), roadSn: U('uRoadSn'), far: U('uFar'), tex: U('uTex'),
       aux: U('uAux'), detT: U('uDet'), to: U('uTO'), haze: U('uHaze'), fill: U('uFill'), mode: U('uMode'), W: U('uW'),
       asph: U('uAsph'), line: U('uLine'), shou: U('uShou'), dirt: U('uDirt'), berm: U('uBerm'), yel: U('uYel'), grav: U('uGrav'), aux2: U('uAux2'), shOn: U('uShOn'), shC: U('uShC'), shX: U('uShX'), shY: U('uShY')}});
     return true;
@@ -269,18 +287,18 @@ function glSegHash() {
 }
 // Tree shadows, gathered by tile: each tree's shadow lies away from the sun by the height of its crown (built once per drive)
 function glShadowIndex(SD) {
-  if (GLT.shFor === S.city) return GLT.shIdx;
+  if (GLT.shFor === S.city && GLT.shSea === SEA.key) return GLT.shIdx;
   const idx = new Map(), T = GLT_T, kx = -SD[0] / SD[2], ky = -SD[1] / SD[2];
   for (const t of S.city || []) {
     if (t.kind !== 'pine' && t.kind !== 'broad') continue;
     const pine = t.kind === 'pine', hc = pine ? t.h * 0.42 : t.trunk + (t.h - t.trunk) * 0.5;
-    const s = {x: t.cx + kx * hc, y: t.cy + ky * hc, R: t.r * (pine ? 0.85 : 1.05), dark: pine ? 0.5 : 0.44, broad: !pine};
+    const s = {x: t.cx + kx * hc, y: t.cy + ky * hc, R: t.r * (pine ? 0.85 : 1.05), dark: (pine ? 0.5 : 0.44) * (SEA.on && !seaTree(t) ? 0.3 : 1), broad: !pine};
     const m = s.R * 1.2;
     for (let i = Math.floor((s.x - m) / T); i <= Math.floor((s.x + m) / T); i++) for (let j = Math.floor((s.y - m) / T); j <= Math.floor((s.y + m) / T); j++) {
       const k = i + ',' + j; (idx.get(k) || idx.set(k, []).get(k)).push(s);
     }
   }
-  GLT.shFor = S.city; GLT.shIdx = idx;
+  GLT.shFor = S.city; GLT.shSea = SEA.key; GLT.shIdx = idx;
   return idx;
 }
 // Bake one tile: its mesh (heights, normals, texture coordinates), its color texture and its aux texture (road distance, shade).
@@ -339,7 +357,7 @@ function* glBakeTileGen(tx, ty, flags) {
     if (wr) {
       dCode = wr.r; near = wr.near ? 255 : 0; aux[(j * N + i) * 4 + 2] = wr.b;
       const oc = Math.max(0, Math.min(65535, Math.round(32768 + wr.o * 2048)));
-      aux2[o] = oc >> 8; aux2[o + 1] = oc & 255; if (wr.rwy) { aux2[o + 2] = wr.curb; aux2[o + 3] = 255; }
+      aux2[o] = oc >> 8; aux2[o + 1] = oc & 255; if (!wr.rwy) aux2[o + 2] = wr.back * 255; if (wr.rwy) { aux2[o + 2] = wr.curb; aux2[o + 3] = 255; }
     }
     if (wr && wr.paint >= 0) {   // under a road the shader paints (or a junction of two): its plain surface, no lines (360)
       if (wr.own) { WS.conn = false; WS.sf = wr.paint; c = worldGroundRgb(wx, wy, wr.paint); }
@@ -354,6 +372,7 @@ function* glBakeTileGen(tx, ty, flags) {
         c = [0, 1, 2].map(k => (a1[k] + a2[k] + a3[k] + a4[k]) / 4);
       }
     }
+    if (SEA.on) c = seaTint(c);   // (the story's season: 092)
     if (variety && ground === 0) {
       // Greener and drier patches, and bare earth where the ground is steep
       const n = det[(((Math.floor(wy / 0.7) & 255) * 256 + (Math.floor(wx / 0.7) & 255)) * 4) + 1] / 255 - 0.5;
@@ -390,8 +409,9 @@ function* glBakeTileGen(tx, ty, flags) {
     gl.generateMipmap(gl.TEXTURE_2D);
     return tex;
   };
-  return {vb, tex: mk(gl.RGBA, px), aux: mk(gl.RGBA, aux), aux2: aux2 ? mk(gl.RGBA, aux2) : null, used: GLT.frame, x0, y0};
+  return {vb, tex: mk(gl.RGBA, px), aux: mk(gl.RGBA, aux), aux2: aux2 ? mk(gl.RGBA, aux2) : null, used: GLT.frame, x0, y0, sea: SEA.key};
 }
+function glFreeTile(t) { const gl = GLT.gl; gl.deleteBuffer(t.vb); gl.deleteTexture(t.tex); gl.deleteTexture(t.aux); if (t.aux2) gl.deleteTexture(t.aux2); }
 function glDropTiles() { const gl = GLT.gl; for (const t of GLT.tiles.values()) { gl.deleteBuffer(t.vb); gl.deleteTexture(t.tex); gl.deleteTexture(t.aux); if (t.aux2) gl.deleteTexture(t.aux2); } GLT.tiles.clear(); GLT.bake = null; }
 // A tile needed now: the one under way finished if it is that one, else baked straight through
 function glBakeNow(tx, ty, id, flags) {
@@ -411,7 +431,7 @@ function glTerrain() {
   const crispMode = GLT_CRISP[MAP_KIND] || (MAP_KIND === 'world' ? 4 : 0);   // (the open world: its roads from 360's glWorldRoadAt, mode 4)
   const flags = {snow: snowGround(), pass: !SHOWCASE && isPassMap(), forest: !SHOWCASE && isFallMap(), crisp: crispMode > 0 && crispMode < 4,
     shade: !SHOWCASE && (!S.rain || !!S.wx) && todNow() !== 'night' && !isNightMap() && !isTrailMap() && !SUN.live};   // (the baked tree shadows point one fixed way: none while the story's sun moves)
-  const key = MAP_KIND + '|' + flags.snow + '|' + flags.pass + '|' + flags.forest + '|' + flags.shade;
+  const key = MAP_KIND + '|' + flags.snow + '|' + flags.pass + '|' + flags.forest + '|' + flags.shade + (SEA.on ? '|s' : '');
   if (key !== GLT.key || GLT.rm !== RM.d || (flags.shade && GLT.city !== S.city)) { glDropTiles(); GLT.key = key; GLT.rm = RM.d; GLT.city = S.city; }
   // The canvas: exactly the screen's pixels (the cockpit roll is turned in the shaders, uRoll, so it never grows; resized
   // only when the window or the resolution changes)
@@ -426,7 +446,8 @@ function glTerrain() {
   gl.uniform2f(L.ctr, VW / 2, HOR); gl.uniform2f(L.size, VW, VH); gl.uniform2f(L.roll, Math.cos(VIEW_ROLL), Math.sin(VIEW_ROLL));
   gl.uniform3f(L.sun, SD[0], SD[1], SD[2]); gl.uniform1f(L.far, glFar());
   gl.uniform1f(L.wet, SHOWCASE || flags.snow ? 1 : wxDim());
-  gl.uniform1f(L.dull, S.wx ? 1 - wxSun() : 0); gl.uniform1f(L.snow, isOffMap() ? -wxCover() : wxCover());   // (changing weather, 091: the baked tree shadows fade with the sun)
+  gl.uniform1f(L.dull, S.wx ? 1 - wxSun() : 0); gl.uniform1f(L.snow, isOffMap() ? -wxCover() : wxCover());
+  gl.uniform1f(L.sea, SEA.on && wxCover() > 0 ? 1 : 0); gl.uniform3f(L.roadSn, SEA.main, SEA.town, SEA.back);   // (changing weather, 091: the baked tree shadows fade with the sun)
   const fill = groundFillRgb();
   gl.uniform3f(L.fill, fill[0] / 255, fill[1] / 255, fill[2] / 255); gl.uniform1f(L.haze, isNightMap() ? 0.6 : 0.85);
   gl.uniform1i(L.mode, crispMode); gl.uniform1f(L.W, CFG.RW);
@@ -468,11 +489,13 @@ function glTerrain() {
     if (!GLT.bake) {
       let pick = -1;
       for (let pass = 1; pass >= 0 && pick < 0; pass--) for (let k = 0; k < nw; k++) { const i = order[k]; if (W[i * 3 + 2] === pass && !GLT.tiles.has(idOf(i))) { pick = i; break; } }
+      // (a new day's season: the tiles there are stay up, and are made again one at a time in its colors, 092)
+      if (pick < 0 && SEA.on) for (let k = 0; k < nw; k++) { const i = order[k], q = GLT.tiles.get(idOf(i)); if (q && q.sea !== SEA.key) { pick = i; break; } }
       if (pick < 0) break;
       GLT.bake = {id: idOf(pick), gen: glBakeTileGen(W[pick * 3], W[pick * 3 + 1], flags)};
     }
     const r = GLT.bake.gen.next();
-    if (r.done) { r.value.used = GLT.frame; GLT.tiles.set(GLT.bake.id, r.value); GLT.bake = null; }
+    if (r.done) { r.value.used = GLT.frame; const o = GLT.tiles.get(GLT.bake.id); if (o) glFreeTile(o); GLT.tiles.set(GLT.bake.id, r.value); GLT.bake = null; }
   }
   // (Baking binds each new texture on whichever unit is active, TEXTURE2 here, which knocked the detail noise off it:
   // every frame a tile finished, the whole ground drew with that tile's aux texture as its grain, and flickered. So the

@@ -1063,7 +1063,7 @@ function s3TimeText(m = s3Clock()) {
   return `${(h + 11) % 12 + 1}:${mm < 10 ? '0' : ''}${mm} ${h < 12 ? 'am' : 'pm'}`;
 }
 // Dark enough for the room windows to go black and lamps to show (the rooms are built when you walk in)
-const s3Night = () => { const h = s3Hour(); return h < 6 || h >= 19.25; };
+const s3Night = () => { const h = seaHour(s3Hour()); return h < 6 || h >= 19.25; };
 const s3Glass = (day, night) => SM3.on && s3Night() ? night : day;
 // Why a place won't let you in now (null: open)
 function s3Closed(id) {
@@ -1077,10 +1077,10 @@ function s3Closed(id) {
 }
 // The time of day the clock gives, onto the drive's state (S.todMix for the mixes, S.tod for whichever leads)
 function s3TodApply() {
-  const M = todFromHour(s3Hour());
+  const M = todFromHour(seaHour(s3Hour()));   // (092: the days are long in summer, short in winter)
   S.todMix = M; S.tod = M.w < 0.5 ? M.k1 : M.k2;
 }
-const s3TodKey = () => { const M = todFromHour(s3Hour()); return M.w < 0.5 ? M.k1 : M.k2; };
+const s3TodKey = () => { const M = todFromHour(seaHour(s3Hour())); return M.w < 0.5 ? M.k1 : M.k2; };
 // Each frame (from frameBody): the clock moves on while you are out in the world, in a race or walking round a room
 function s3ClockTick(dt) {
   if (!SM3.on || !CAREER || (STUDIO && STUDIO.race)) return;   // (watching a race again takes no time)

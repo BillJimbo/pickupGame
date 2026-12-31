@@ -28,14 +28,14 @@ function sunUpdate() {
     Object.assign(SUN, {saz: SUN_AZ, el: Math.asin(D[2]), dir: D, shade: D});
     return;
   }
-  const f = (s3Hour() - SUN_RISE) / (SUN_SET - SUN_RISE);
-  const az = -0.45 + f * (Math.PI + 0.9), el = f > 0 && f < 1 ? SUN_TOP * Math.sin(Math.PI * f) : -0.1;
+  const hr = seaHour(s3Hour()), f = (hr - SUN_RISE) / (SUN_SET - SUN_RISE);
+  const az = -0.45 + f * (Math.PI + 0.9), el = f > 0 && f < 1 ? seaSun().top * Math.sin(Math.PI * f) : -0.1;
   const es = Math.max(el, 0.95), ce = Math.cos(el), cs = Math.cos(es);
   SUN.az = az; SUN.saz = az; SUN.el = el; SUN.t = clamp(Math.tan(el), -0.2, 1.45);
   SUN.d3[0] = ce * Math.cos(az); SUN.d3[1] = ce * Math.sin(az); SUN.d3[2] = Math.sin(el); SUN.dir = SUN.d3;
   // The moon, taken as full, so it runs opposite the sun: up in the east-northeast at 6:45 pm, high in the south a little
   // before 1 am, down in the west-northwest at 6:45 am, on the same kind of arc
-  const hm = s3Hour() < 12 ? s3Hour() + 24 : s3Hour(), fm = (hm - 18.75) / 12;
+  const hm = hr < 12 ? hr + 24 : hr, fm = (hm - 18.75) / 12;
   SUN.maz = -0.45 + fm * (Math.PI + 0.9);
   SUN.mt = clamp(Math.tan(fm > 0 && fm < 1 ? 0.85 * Math.sin(Math.PI * fm) : -0.1), -0.2, 1.45);
   SUN.s3[0] = cs * Math.cos(az); SUN.s3[1] = cs * Math.sin(az); SUN.s3[2] = Math.sin(es); SUN.shade = SUN.s3;

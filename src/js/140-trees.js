@@ -53,6 +53,7 @@ function frustum(cx, cy, z0, z1, r0, r1, n, rot, rgb, lift, cap) {
 function drawTree(t, d) {
   const low = LOWG(), base = elev(t.cx, t.cy), far = low || d > 140;   // (low graphics: every tree drawn as a far one)
   const sn = wxCover();
+  if (SEA.on) { const c = seaTree(t); if (!c) return drawBareTree(t, base, !far, sn); t = Object.assign({}, t, {rgb: c}); }   // (the story's season: 092)
   if (sn) t = Object.assign({}, t, {rgb: t.rgb.map(v => v + (238 - v) * 0.38 * sn)});   // (building up: 091)
   else if (snowGround()) t = Object.assign({}, t, {rgb: t.snowRgb || (t.snowRgb = t.rgb.map(v => v + (238 - v) * 0.38))});   // dusted with snow
   frustum(t.cx, t.cy, base, base + t.trunk + (t.kind === 'pine' ? 0.3 : 0.6), t.tr, t.tr * 0.75, 4, t.rot, t.trunkRgb || TRUNK_RGB, 1, false);
@@ -79,6 +80,17 @@ function drawTree(t, d) {
       if (!behind) blob(lx, ly, t.lump.s, 1.04);
     } else blob(t.cx, t.cy, 1, 1);
   }
+}
+// A broadleaf in winter (092): its trunk, then each limb as a stroke
+function drawBareTree(t, base, near, sn) {
+  const c = (t.trunkRgb || TRUNK_RGB).map(v => v + (238 - v) * 0.3 * sn);
+  frustum(t.cx, t.cy, base, base + t.trunk, t.tr, t.tr * 0.75, 4, t.rot, c, 1, false);
+  ctx.strokeStyle = shadeRgb(c, 0.9); ctx.lineCap = 'round';
+  seaBranches(t, base, near, (x0, y0, z0, x1, y1, z1, r0, r1) => {
+    const a = projZ(x0, y0, z0), b = projZ(x1, y1, z1); if (!a || !b) return;
+    ctx.lineWidth = Math.max(0.7, (r0 + r1) * F / a[2]); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+  });
+  ctx.lineCap = 'butt';
 }
 function drawBuilding(b, near) {
   const cs = [[b.x0, b.y0], [b.x1, b.y0], [b.x1, b.y1], [b.x0, b.y1]];
