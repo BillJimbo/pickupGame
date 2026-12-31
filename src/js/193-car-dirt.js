@@ -13,7 +13,7 @@
 //               (GLC.dirt) drawn with its numbers set. A clean car goes through neither. Classic mixes the colors of the
 //               boxes instead, in bands (dirtQuad).
 const DIRT = {field: null, map: '', arrs: [], used: 0, cur: null, shape: null, box: false, kind: 0, now: 0, gT: 0, g: null, save: 0};
-const dirtNew = () => ({m: 0, mw: 0, mc: [74, 56, 40], d: 0, dc: [176, 156, 122], s: 0, sh: 0, p: 0, w: 0, old: 0});
+const dirtNew = () => ({m: 0, mw: 0, mc: [74, 56, 40], d: 0, dc: [176, 156, 122], s: 0, sh: 0, p: 0, w: 0, old: 0, wax: 0});
 const dirtClean = D => !D || (D.m < 0.012 && D.d < 0.012 && D.s < 0.012 && D.sh < 0.012 && D.p < 0.012 && D.w < 0.03);
 
 // ---- In the save: whole percentages and two colors, and nothing at all for a clean car. t: the story minute it was at, since
@@ -24,7 +24,7 @@ function dirtToSave(D) {
   const q = v => Math.round(clamp(v, 0, 1) * 100), o = {};
   if (q(D.m)) { o.m = q(D.m); o.c = dirtHex(D.mc); if (q(D.mw)) o.v = q(D.mw); }
   if (q(D.d)) { o.d = q(D.d); o.k = dirtHex(D.dc); if (q(D.old)) o.o = q(D.old); }
-  if (q(D.s)) o.s = q(D.s); if (q(D.sh)) o.h = q(D.sh); if (q(D.p)) o.p = q(D.p); if (q(D.w) > 2) o.w = q(D.w);
+  if (q(D.s)) o.s = q(D.s); if (q(D.sh)) o.h = q(D.sh); if (q(D.p)) o.p = q(D.p); if (q(D.w) > 2) o.w = q(D.w); if (q(D.wax)) o.x = q(D.wax);
   if (!Object.keys(o).length) return null;
   o.t = Math.round(dirtNow());
   return o;
@@ -33,7 +33,7 @@ function dirtFromSave(o) {
   const D = dirtNew();
   if (!o || typeof o !== 'object') return D;
   const n = k => clamp(Number(o[k]) || 0, 0, 100) / 100, rgb = (h, c) => /^[0-9a-f]{6}$/i.test(h) ? smCol('#' + h) : c;
-  D.m = n('m'); D.mw = n('v'); D.mc = rgb(o.c, D.mc); D.d = n('d'); D.dc = rgb(o.k, D.dc); D.s = n('s'); D.sh = n('h'); D.p = n('p'); D.w = n('w'); D.old = n('o');
+  D.m = n('m'); D.mw = n('v'); D.mc = rgb(o.c, D.mc); D.d = n('d'); D.dc = rgb(o.k, D.dc); D.s = n('s'); D.sh = n('h'); D.p = n('p'); D.w = n('w'); D.old = n('o'); D.wax = n('x');
   const gone = Math.max(0, dirtNow() - (Number(o.t) || 0)) / 60;   // (hours standing, in a garage or out of the way)
   D.mw = Math.max(0, D.mw - gone); D.w = Math.max(0, D.w - gone * 2); D.s = Math.max(0, D.s - gone); D.sh = Math.max(0, D.sh - gone); D.p = Math.max(0, D.p - gone * 0.7);
   return D;
@@ -55,13 +55,16 @@ function dirtMine() {
   return S.dirtS;
 }
 function dirtKeep(D) { if (!CAREER_CAR) return; const o = dirtToSave(D); if (o) CAREER_CAR.dirt = o; else delete CAREER_CAR.dirt; }
-// Washed, in your own garages and at Bill's in the story: a hose and a bucket, free, and it stands there wet for a while.
-// C does it, on the car you are looking at (the readouts' line for it, which touch and controllers read too: 408)
-function dirtWash(car) {
-  car.dirt = {w: 100, t: Math.round(dirtNow())}; if (S && S.dirtCar === car) S.dirtS = null;
+// Washed, in your own garages and at Bill's in the story, free. C does it, on the car you are looking at (the readouts' line for
+// it, which touch and controllers read too: 408): by hand (409-wash.js), or at once where that can't be drawn or you skip it
+function dirtWash(car) { if (!washOpen(car)) dirtWashNow(car); }
+function dirtWashNow(car) {
+  const x = car.dirt && car.dirt.x; car.dirt = {w: 100, t: Math.round(dirtNow())}; if (x) car.dirt.x = x; if (S && S.dirtCar === car) S.dirtS = null;
   sfx('splash', 0.35); setTimeout(() => sfx('splash', 0.2), 350); careerSave();
+  dirtRoomAgain(); GW.msg = 'Washed the ' + carTitle(car) + '. It cleans up nicely.'; GW.msgT = 3;
+}
+function dirtRoomAgain() {
   if (GW.on) { const sp = GW.spec, p = {x: GW.x, y: GW.y, yaw: GW.yaw, pitch: GW.pitch, work: GW.work}; gwEnter(sp); Object.assign(GW, p); }   // (the room made again, as after the bench: the box models' colors are baked in)
-  GW.msg = 'Washed the ' + carTitle(car) + '. It cleans up nicely.'; GW.msgT = 3;
 }
 const dirtWashLine = car => { const t = dirtSay(car); return t ? [[t + '   C: wash it', '#c9a36a', 14]] : []; };
 // In words, for the garage: '' for a car clean enough
@@ -125,7 +128,7 @@ function dirtGrow(D, dt, E) {
 const DIRT_E = {v: 0, spin: 0, loose: false, mud: false, snowy: false, wet: 0, fall: 0, flakes: false, water: 0, hot: 0, roof: false, cold: false, dusty: 1, g: null}, DIRT_F = {};
 function dirtStep(dt) {
   if (SHOWCASE || !S || dt <= 0 || CFG.horse || CFG.ball) return;
-  const E = DIRT_E, K = dirtMapKind(), Q = OFFROAD[K], D = dirtMine();
+  const E = DIRT_E, K = dirtMapKind(), Q = OFFROAD[K], D = dirtMine(), m0 = D.m, d0 = D.d;
   if ((DIRT.gT -= dt) <= 0) { DIRT.gT = 0.4; DIRT.g = dirtGround(); }
   const down = !(S.hz > 0.05), ice = Q && (S.offK === 'ice' || S.offK === 'planks');
   E.v = Math.hypot(S.v, S.vy || 0); E.spin = down && S.engineOn ? Math.max(0, Math.abs(S.ww || 0) - Math.abs(S.v)) : 0;
@@ -135,7 +138,7 @@ function dirtStep(dt) {
   E.fall = wxFall(); E.flakes = !!wxFlakes(); E.water = down ? S.water || 0 : 0; E.dusty = Q ? clamp(Q.dusty, 0.4, 1.4) : 1; E.g = DIRT.g;
   E.hot = CFG.electric ? 0 : clamp(((S.temp || 20) - 45) / 35, 0, 1) * (S.engineOn ? 1 : 0.5);
   E.roof = bfUnder() || (NIGHT_WORLD ? !!nightTunnelAt(S.x, S.y) : isNightMap() && nightCover(S.x, S.y) === 2);
-  dirtGrow(D, dt, E);
+  dirtGrow(D, dt, E); if (D.wax > 0) washWax(D, m0, d0, E.v, dt);   // (washed by hand: it sticks less for a while, 409-wash)
   if (CAREER_CAR && !STUDIO && (DIRT.save -= dt) <= 0) { DIRT.save = 1; dirtKeep(D); }
   // The rest of the traffic and the field, all as one car driven at a fair pace over the same ground
   const mk = MAP_KIND + '|' + K; let F = DIRT.field;
@@ -170,7 +173,7 @@ function dirtFor(b) {
 const DIRT_RP = 2;
 function dirtRecord(Q) {
   if ((Q.n - 1) % Math.round(DIRT_RP / RP_DT) || !S.dirtS) return;
-  const L = Q.head.dirt || (Q.head.dirt = []), o = dirtToSave(S.dirtS) || {}; delete o.t;
+  const L = Q.head.dirt || (Q.head.dirt = []), o = dirtToSave(S.dirtS) || {}; delete o.t; delete o.x;
   const s = JSON.stringify(o); if (s !== (Q.dirtWas || '{}')) { Q.dirtWas = s; L.push([Q.n - 1, o]); }
 }
 // (at sample i, k: eased in from the one before over those 2 s. The rivals drove the same race, so they get the same)
@@ -210,16 +213,26 @@ const dirtArr = () => DIRT.arrs[DIRT.used] ? DIRT.arrs[DIRT.used++] : (DIRT.arrs
 // mc: color and how much of it is lit whatever the sun does; mp: reflection, at grazing angles, highlight, its tightness;
 // N: the normal in the world, roughened by drops
 const DIRT_GLSL = `
+  #ifdef WASH
+  uniform sampler2D uWash; uniform vec4 uWb; uniform vec4 uWx; uniform vec3 uWo; uniform vec2 uWf;   // (being washed, 409-wash: what is left where)
+  #endif
   uniform vec4 uK[7];   // [mud, dust, snow, wet] [mud color, how wet] [dust color, detail] [hood snow, packed snow, wiped glass's half width, foot of the windshield] [front axle, rear axle, tire radius, height] [tail, nose, belt, bottom of the painted body] [settled dust, -, -, how many spots of rust]
   ${CAR_NOISE_GLSL}
   ${RUST_GLSL}
+  #ifdef WASH
+  ${WASH_GLSL}
+  #endif
   void carDirt(vec3 b, vec3 n, float kind, bool trim, float dist, inout vec4 mc, inout vec4 mp, inout vec3 N) {
-    float mud = uK[0].x, dust = uK[0].y, wet = uK[0].w, r = uK[4].z, belt = uK[5].z, H = uK[4].w;
+    float mud = uK[0].x, dust = uK[0].y, wet = uK[0].w, snT = uK[0].z, snH = uK[3].x, ps = uK[3].y, r = uK[4].z, belt = uK[5].z, H = uK[4].w;
     bool wheel = kind > 2.5 && kind < 3.5;
     float fine = uK[2].w * (1.0 - smoothstep(7.0, 22.0, dist));
     vec3 bq = vec3(0.8 * b.x + 0.6 * b.z, 0.0, 0.8 * b.z - 0.6 * b.x); bq = vec3(bq.x, 0.8 * b.y + 0.6 * bq.z, 0.8 * bq.z - 0.6 * b.y);   // (turned, or the noise's own grid shows on flat panels)
     float n1 = kn(bq * 3.3 + 9.0), n2 = kn(bq * 11.0 + 3.0), n3 = fine > 0.0 ? mix(0.5, kn(bq * 34.0), fine) : 0.5, n4 = fine > 0.0 ? mix(0.5, kn(bq * 88.0), fine) : 0.5;
     if (uK[6].w > 0.5 && kind < 0.5 && !trim) carRust(b, n, n1, n2, n3, n4, fine, mc, mp, N);   // (under whatever is on the car)
+    #ifdef WASH
+    vec4 wz = washAt(vP, n); float wk = clamp(wz.x + (n2 - 0.5) * 2.2 * wz.x * (1.0 - wz.x), 0.0, 1.0), wsn = clamp((wk - uWx.z) / (1.0 - uWx.z), 0.0, 1.0);
+    mud *= wk; dust *= wk; snT *= wsn; snH *= wsn; ps *= wsn; wet = max(wet, wz.z);
+    #endif
     float up = smoothstep(0.35, 0.8, n.z), da, arch, low, tail, fan = 0.0, st = 0.5, a, pk;   // a: how much mud lands here, pk: packed snow
     if (wheel) {
       float rr = length(b.xz), tread = smoothstep(0.9, 0.99, rr);
@@ -283,14 +296,13 @@ const DIRT_GLSL = `
       N = normalize(N + cake * fine * 0.3 * (vec3(n3, n4, n2) - 0.5));
     }
     // Snow and slush packed in low
-    float ps = uK[3].y;
     if (ps > 0.0 && kind < 3.5) {
       float t = pk * ps * 1.25 * soft * keep + ((n1 - 0.5) * 0.55 + (n2 - 0.5) * 0.4) * (wheel ? 0.6 : 1.0) + (n3 - 0.5) * 0.2, cov = wheel ? smoothstep(0.1, 0.78, t) * 0.8 : max(smoothstep(0.42, 0.66, t) * 0.94, smoothstep(0.05, 0.8, pk * ps) * 0.34 * keep);
       mc.rgb = mix(mc.rgb, vec3(0.77, 0.8, 0.84) * (0.84 + 0.2 * n2 + 0.08 * n3), cov); mc.w *= 1.0 - 0.6 * cov; mp *= 1.0 - 0.9 * cov;
     }
     // Snow lying on top: the hood its own amount, over a warm engine
     if (kind < 2.5) {
-      float hood = smoothstep(uK[3].w - 0.12, uK[3].w + 0.02, b.x) * (1.0 - smoothstep(belt + 0.05, belt + 0.25, b.z)), s = mix(uK[0].z, uK[3].x, hood);
+      float hood = smoothstep(uK[3].w - 0.12, uK[3].w + 0.02, b.x) * (1.0 - smoothstep(belt + 0.05, belt + 0.25, b.z)), s = mix(snT, snH, hood);
       if (s > 0.0) {
         float face = kind > 0.5 && kind < 1.5 ? smoothstep(0.3, 0.75, n.z) * max(keep, 0.12) : smoothstep(0.5, 0.78, n.z);
         float v = 0.5 + (n1 * 0.5 + n2 * 0.34 + n3 * 0.16 - 0.5) * 1.5, cov = face * max(smoothstep(0.0, 0.16, s * 1.35 - v), 0.45 * smoothstep(0.0, 0.5, s));
@@ -298,6 +310,9 @@ const DIRT_GLSL = `
         N = normalize(N + cov * 0.28 * (vec3(n2, n1, n3) - 0.5));
       }
     }
+    #ifdef WASH
+    washSuds(b, wz, wk, n1, n2, n3, n4, mc, mp, N);
+    #endif
   }`;
 
 // ---- The box models on the graphics chip
