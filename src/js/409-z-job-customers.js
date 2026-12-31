@@ -104,7 +104,7 @@ function jcDrop() {
 // ---- The lift, and the page at the car (from S3_BILLS_SPEC, 408)
 const jcLift = () => { const A = jcOn(); return A && JC.bay !== 'mine' ? A.car : null; };
 const jcIs = car => { const A = jcOn(); return !!A && A.car === car; };
-const jcMine = () => (SM3.out && hlOnTrailer(SM3.out.car)) || bwReady()[0] || bwJobCars()[0] || null;   // (what would be on the lift otherwise)
+const jcMine = () => (SM3.out && hlOnTrailer(SM3.out.car)) || null;   // (what would be on the lift otherwise)
 function jcLines(car) {
   const A = jcOn(), own = jcMine();
   return [[carTitle(car), '#e0b72a', 18], [`${JT_FOLK[A.who].name}'s car  ·  ${jcTitle(A)}  ·  ${fmt$(jcDue(A))}  ·  by ${jbDeadline(A.until)}`, '#b8b4aa', 14], [`E: ${A.found ? 'do the work' : 'find out what is wrong'}`, '#9fd08a', 14], ...(own ? [[`C: put your ${rosterOf(own).name} on the lift instead`, '#b8b4aa', 13]] : [])];
