@@ -1031,6 +1031,7 @@ function s3ClockTick(dt) {
   if (!covered && busy && dt > 0) {
     const m0 = s3Clock(), m1 = m0 + dt * S3_MIN_PER_SEC;
     CAREER.clock = m1;
+    s3DropTick();   // (CrankCase's courier: 409-diy)
     if (Math.floor(m1 / 60) !== Math.floor(m0 / 60)) careerSave();   // (kept every game hour)
     // a place closing while you are in it: told, not thrown out
     const at = GW.on && SM3.out && S3_HOURS[SM3.out.at];

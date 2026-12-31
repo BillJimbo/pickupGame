@@ -24,6 +24,7 @@ function workClock(min) {
   let notes = [], turned = false;
   CAREER.clock = s3Clock() + min;
   if (CAREER.clock >= S3_WAIT.turn) { notes = s3EndDay(); CAREER.clock -= 1440; turned = true; }
+  notes.push(...s3DeliverDue());
   return {turned, say: ` That took ${workText(min)}: it's ${s3TimeText()}${turned ? `, day ${CAREER.day}` : ''}.${notes.length ? ' ' + notes.join(' ') : ''}`};
 }
 // The room again after the work. A new day brings what it brings: a phone call, a visitor, an auction car in the garage

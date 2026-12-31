@@ -25,12 +25,13 @@ function s3WaitList() {
 }
 const s3WaitTo = to => s3TimeText(to) + (to >= S3_WAIT.turn ? `, day ${CAREER.day + 1}` : '');
 const s3WaitButtons = cls => s3WaitList().map(([to, n]) => `<button type="button"${cls ? ` class="${cls}"` : ''} data-wait="${to - s3Clock()}">${n} <small>${s3WaitTo(to)}</small></button>`).join('');
-const s3WaitNote = () => `It's ${s3TimeText()}, day ${CAREER.day}. Waiting past 6 am starts the next day: new listings, deliveries and any rent due. ${wxTodaySay()}`;
+const s3WaitNote = () => `It's ${s3TimeText()}, day ${CAREER.day}. Waiting past 6 am starts the next day: new listings and any rent due. ${wxTodaySay()}`;
 // The clock runs on. Returns what to tell you
 function s3WaitRun(min) {
   let notes = [];
   CAREER.clock = s3Clock() + min;
   if (CAREER.clock >= S3_WAIT.turn) { notes = s3EndDay(); CAREER.clock -= 1440; }
+  notes.push(...s3DeliverDue());
   if (!GW.on) {
     if (S.engineOn || S.cranking > 0) { S.engineOn = false; S.rpm = 0; S.cranking = 0; }
     S.v = 0; S.vy = 0; S.r = 0;
