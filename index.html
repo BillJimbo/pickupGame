@@ -9513,7 +9513,7 @@ defineCar('lightning01', {
   swaps: ['mustang03', 'mustang18', 'fe427', 'ls1', 'raptor11'], swapInto: ['f15077', 'mustang03', 'raptor11', 'f10056'],
   sound: ['v8', {lope: 0.16, pk1: [70, 12], gain: 1.2, sub: 0.3, rasp: 0.12}], esl: 'sbcY',
   autoBox: {gears: [2.71, 1.54, 1.0, 0.71], rev: 2.18, name: '4R100 four-speed automatic'}, factoryBox: 'auto', safety: 'abs', truck: true, parked: true,
-  cabin: {dash: 'truck', seat: 'sport', seatCol: '#2a2b2f', ins: '#4a4d54', pat: 'plain', rear: 'none', floor: 'carpet', doors: 2, cluster: 'pod', wheel: 'bag', win: 'power', hb: 'pedal', radio: 'cd', console: 'long', autoShift: 'column', gauge: {face: '#e6e6e0', ring: '#9a9da2', tick: '#1a1a1a', ink: '#1a1a1a', needle: '#e8331f', hub: '#2a2a2a', sub: '#3a3a3a'}}
+  cabin: {dash: 'truck', seat: 'sport', seatCol: '#2a2b2f', ins: '#4a4d54', pat: 'plain', rear: 'none', floor: 'carpet', doors: 2, cluster: 'pod', wheel: 'bag', win: 'power', hb: 'pedal', radio: 'cd', console: 'long', autoShift: 'column'}
 });
 T.cab3d('lightning01');
 }
@@ -15668,7 +15668,7 @@ defineLoft('fiat500', {
   // A red shield with four slanted bars, our own drawing
   badge: ['Fiat', '<rect x="8" y="9" width="24" height="22" rx="4" fill="#b8323a" stroke="#d8d8d8" stroke-width="1.8"/><path d="M13 26l2-12h3l-2 12zM18.500 26l2-12h3l-2 12zM24 26l2-12h3l-2 12z" fill="#eee8da"/>'],
   traffic: true, parked: true,
-  cabin: {dash: 'metal', cluster: 'single', wheel: 'horn', wheelCol: '#e8e2d0', seat: 'bucket', seatCol: '#8a2f2a', pat: 'pleat', rear: 'bench', floor: 'rubber', hb: 'lever', console: 'none', radio: 'none', hvac: 'pull', wing: true, knob: 'ball', liner: '#d8d2c2', headrest: false, atach: true}
+  cabin: {dash: 'metal', cluster: 'single', wheel: 'horn', wheelCol: '#e8e2d0', seat: 'bucket', seatCol: '#8a2f2a', pat: 'pleat', rear: 'bench', floor: 'rubber', hb: 'lever', console: 'none', radio: 'none', hvac: 'pull', wing: true, knob: 'ball', liner: '#d8d2c2', headrest: false}
 });
 }
 // The 2003-2005 Lincoln Aviator (here a 2004 with all-wheel drive): the Explorer's luxury cousin, with the Mustang
@@ -17598,7 +17598,7 @@ defineLoft('integrale92', {
   safety: 'abs',
   // A blue shield with a lance and a four-spoke wheel, our own drawing
   badge: ['Lancia', '<path d="M8 8h24v11c0 7-6 11-12 14C14 30 8 26 8 19z" fill="#1f3e8c" stroke="#d8d8d8" stroke-width="1.6"/><circle cx="19" cy="19" r="6.5" fill="none" stroke="#d8d8d8" stroke-width="1.6"/><path d="M12.5 19h13M19 12.5v13" stroke="#d8d8d8" stroke-width="1.2"/><path d="M11 28L29 11" stroke="#d9a420" stroke-width="2"/><path d="M29 11l-5 1.5 3.5 3.5z" fill="#d9a420"/>'],
-  cabin: {seat: 'sport', seatCol: '#5c5a52', ins: '#6e6b60', pat: 'plain', rear: 'bench', doors: 4, wheel: 'three', cluster: 'box', gauge: {face: '#0d0d0e', ring: '#2a2a2a', tick: '#e8c21c', ink: '#e8c21c', needle: '#ff5a1a', hub: '#3a3a3a', sub: '#b8a040'}, win: 'power'}
+  cabin: {seat: 'sport', seatCol: '#5c5a52', ins: '#6e6b60', pat: 'plain', rear: 'bench', doors: 4, wheel: 'three', cluster: 'box', win: 'power'}
 });
 }
 // The 1995 Land Rover Defender 90 station wagon, as sold in North America (1994, 1995 and 1997): the short-wheelbase
@@ -40940,13 +40940,13 @@ const CK_ERA = [
 // insert color), pat (pleat / stripe / plaid / perf / plain), rear (none / plus2 / bench / cargo / wall / jump / crew /
 // rows3 / side / sleeper / battery / shelf), doors, hardtop (no B pillar), roof (liner / sunroof / ttop / targa / glass),
 // liner, dash (metal / padded / twin / seventies / eighties / nineties / aughts / modern / truck / semi), accent (the
-// dash's trim strip), cluster (flat / box / pod / five / strip / single / tft / semi), gauge (dial colors), wheel (horn /
+// dash's trim strip), cluster (the hood over the gauges: semi and tft are wide; the gauges themselves are in 232 and 233), wheel (horn /
 // wood / four / three / bag / bag3 / modern / race / big / squircle), wheelCol, radio (am / 8trk / cass / cd / nav /
 // screen / big / none), hvac (pull / levers / knobs / auto), vents (none / rect / round / slot), win (crank / power),
 // wing (a vent window), floor (carpet / rubber / metal), console (none / short / long / high), knob (ball / tball /
 // sport / tall / race / golf / alu), autoShift (console / column / dash), hb (lever / pedal / pull / button / hydro),
 // and extras: cage, harness, grab (a grab bar on the passenger's dash), tcase (a transfer case lever), cb, police,
-// partition, spot, vase, dice, rag, hoodTach, atach (an aftermarket tach on the dash: cars that came without one),
+// partition, spot, vase, dice, rag, hoodTach (a car whose own gauges have no tachometer gets one on the dash by itself),
 // stackG (gauges in the center stack), pod3 (three gauges on the dash top), toggles, buttonWall, satPods, rally, dvd,
 // overhead, clock, splitWin, foldup, horn (an air horn's cord), photo
 const CABIN = {
@@ -40964,12 +40964,12 @@ const CABIN = {
   greta: {seat: 'sport', seatCol: '#232325', ins: '#3d9a3f', pat: 'stripe', rear: 'battery', win: 'power'},
   rabbit83: {seatCol: '#3c3a36', ins: '#5a554e', rear: 'cargo', win: 'crank'},
   rabbitpu: {seat: 'bucket', seatCol: '#3c3a36', rear: 'wall', floor: 'rubber', win: 'crank'},
-  caprice85: {seat: 'bench', seatCol: '#5a3530', ins: '#6e413a', pat: 'pleat', rear: 'bench', doors: 4, cluster: 'strip', atach: true, hb: 'pedal', autoShift: 'column', win: 'power', accent: '#6b4a32', liner: '#6a4a44', console: 'none'},
+  caprice85: {seat: 'bench', seatCol: '#5a3530', ins: '#6e413a', pat: 'pleat', rear: 'bench', doors: 4, cluster: 'strip', hb: 'pedal', autoShift: 'column', win: 'power', accent: '#6b4a32', liner: '#6a4a44', console: 'none'},
   grandam79: {seatCol: '#2a2a2e', pat: 'pleat', rear: 'bench', hb: 'pedal', accent: '#9a9ea2'},
   grandam87: {seatCol: '#2e2e33', ins: '#45454c', rear: 'bench', hb: 'lever', win: 'power'},
   grandam93: {seatCol: '#2e2e33', ins: '#45454c', rear: 'bench', wheel: 'four', win: 'power'},
   grandam01: {seatCol: '#34343a', ins: '#45454c', rear: 'bench', doors: 4, radio: 'cd'},
-  beetle67: {dash: 'metal', cluster: 'single', atach: true, wheel: 'horn', seat: 'bucket', seatCol: '#2c2c2e', pat: 'pleat', rear: 'bench', liner: '#e3dfd2', floor: 'rubber', hb: 'lever', console: 'none', grab: true, radio: 'am', hvac: 'pull', wing: true, knob: 'ball', heaterKnob: true},
+  beetle67: {dash: 'metal', cluster: 'single', wheel: 'horn', seat: 'bucket', seatCol: '#2c2c2e', pat: 'pleat', rear: 'bench', liner: '#e3dfd2', floor: 'rubber', hb: 'lever', console: 'none', grab: true, radio: 'am', hvac: 'pull', wing: true, knob: 'ball', heaterKnob: true},
   beetle99: {seatCol: '#2e2e33', ins: '#3c3c42', rear: 'bench', vase: '#e0457b', radio: 'cd', wheel: 'bag'},
   crv97: {seatCol: '#4e4e50', ins: '#66666a', rear: 'cargo', doors: 4, autoShift: 'column', win: 'power', console: 'none', tray: true},
   lesabre98: {seat: 'bench', seatCol: '#6a5a4a', ins: '#7a6a58', pat: 'pleat', rear: 'bench', doors: 4, autoShift: 'column', hb: 'pedal', accent: '#6b4226', console: 'none', liner: '#9a8e7e', win: 'power'},
@@ -40981,15 +40981,15 @@ const CABIN = {
   aviator04: {seatCol: '#6e4a2e', ins: '#7a5636', pat: 'perf', rear: 'rows3', doors: 4, accent: '#5a3418', radio: 'nav', clock: true, overhead: true, hb: 'pedal', liner: '#a89880'},
   brat85: {seatCol: '#4a3a2c', ins: '#5a4836', rear: 'wall', tcase: true, win: 'crank'},
   justy90: {seatCol: '#3a3a3e', ins: '#4c4c52', rear: 'cargo', win: 'crank'},
-  metro90: {seatCol: '#3a3a3e', ins: '#4a4a50', rear: 'cargo', win: 'crank', cluster: 'single', atach: true, radio: 'cass'},
+  metro90: {seatCol: '#3a3a3e', ins: '#4a4a50', rear: 'cargo', win: 'crank', cluster: 'single', radio: 'cass'},
   forester11: {seatCol: '#2c2c30', rear: 'cargo', doors: 4, radio: 'cd', dash: 'aughts', wheel: 'bag3'},
   pickup4x4: {seat: 'bucket', seatCol: '#383a3e', ins: '#5a3a2e', pat: 'stripe', rear: 'wall', floor: 'rubber', win: 'crank', tcase: true, cb: true, incline: true, slider: true, hb: 'pull', knob: 'ball'},
   semi379: {dash: 'semi', cluster: 'semi', seat: 'bucket', seatCol: '#3a2a22', ins: '#4a362a', pat: 'pleat', rear: 'sleeper', wheel: 'big', cb: true, horn: true, accent: '#8a6a3a', liner: '#7a6a58', hb: 'yellow', knob: 'tall', console: 'none', win: 'power', overhead: true},
   billtruck: {seat: 'bench', seatCol: '#3a3632', pat: 'pleat', rear: 'wall', floor: 'rubber', win: 'crank', rag: true, photo: true, knob: 'tall', hb: 'pull'},
-  f15077: {seat: 'bench', seatCol: '#4a3c30', ins: '#5a4a3a', pat: 'plaid', rear: 'wall', floor: 'rubber', cluster: 'strip', atach: true, wing: true, hb: 'pedal', knob: 'tall', accent: '#5a3a22', dash: 'truck'},
+  f15077: {seat: 'bench', seatCol: '#4a3c30', ins: '#5a4a3a', pat: 'plaid', rear: 'wall', floor: 'rubber', cluster: 'strip', wing: true, hb: 'pedal', knob: 'tall', accent: '#5a3a22', dash: 'truck'},
   insight00: {seatCol: '#3a3d44', ins: '#4a5060', rear: 'none', radio: 'cd', vents: 'round', wheel: 'bag'},
-  caprice66: {seat: 'bench', seatCol: '#22304a', ins: '#2c3c5a', pat: 'pleat', rear: 'bench', hardtop: true, cluster: 'strip', atach: true, wing: true, hb: 'pedal', knob: 'tball', console: 'none'},
-  galaxie63: {seat: 'bucket', seatCol: '#8a2a2a', ins: '#9a3434', pat: 'pleat', rear: 'bench', hardtop: true, cluster: 'strip', atach: true, wing: true, hb: 'pedal', liner: '#e2dccf', accent: '#c4c6c8'},
+  caprice66: {seat: 'bench', seatCol: '#22304a', ins: '#2c3c5a', pat: 'pleat', rear: 'bench', hardtop: true, cluster: 'strip', wing: true, hb: 'pedal', knob: 'tball', console: 'none'},
+  galaxie63: {seat: 'bucket', seatCol: '#8a2a2a', ins: '#9a3434', pat: 'pleat', rear: 'bench', hardtop: true, cluster: 'strip', wing: true, hb: 'pedal', liner: '#e2dccf', accent: '#c4c6c8'},
   caprice94: {seat: 'bench', seatCol: '#3a3a3e', pat: 'plain', rear: 'bench', doors: 4, police: true, partition: true, spot: true, floor: 'rubber', hb: 'pedal', autoShift: 'column', console: 'none'},
   roadster26: {seatCol: '#e4e1dc', ins: '#f0eeea', rear: 'plus2', roof: 'glass', radio: 'big', cluster: 'tft', wheel: 'squircle', accent: '#2a2c30', vents: 'slot', hvac: 'none'},
   ev1: {seatCol: '#3a3d44', ins: '#4a4e58', rear: 'none', radio: 'cd', autoShift: 'buttons', console: 'high'},
@@ -41034,7 +41034,7 @@ const CABIN = {
   corolla10: {seatCol: '#34353a', rear: 'bench', doors: 4},
   corolla16: {seatCol: '#2a2a2e', rear: 'bench', doors: 4, radio: 'screen', dash: 'modern'},
   corolla20: {seatCol: '#2c2c30', stitch: '#5a8ac4', rear: 'cargo', doors: 4, radio: 'screen'},
-  corolla68: {dash: 'metal', cluster: 'single', atach: true, seat: 'bench', seatCol: '#4a4440', pat: 'pleat', rear: 'bench', wing: true},
+  corolla68: {dash: 'metal', cluster: 'single', seat: 'bench', seatCol: '#4a4440', pat: 'pleat', rear: 'bench', wing: true},
   corolla72: {seatCol: '#2a2a2c', pat: 'pleat', rear: 'bench', wing: true, wheel: 'three'},
   corolla77: {seatCol: '#2c2a28', pat: 'pleat', rear: 'cargo', wheel: 'four', accent: '#5a3a22'},
   corolla81: {seatCol: '#3a3430', ins: '#4a4440', rear: 'cargo'},
@@ -41045,13 +41045,13 @@ const CABIN = {
   g8: {seatCol: '#2a2a2f', rear: 'bench', doors: 4, accent: '#8a8e94'},
   g8gxp: {seat: 'sport', seatCol: '#2a2a2f', stitch: '#c4161c', rear: 'bench', doors: 4, accent: '#8a8e94'},
   g6: {seatCol: '#2b2b30', rear: 'bench', doors: 4},
-  gto04: {seat: 'sport', seatCol: '#1e1e20', ins: '#2a2a2c', stitch: '#c4161c', rear: 'plus2', gauge: {face: '#0c0c0e', ring: '#7a7e84', tick: '#f2f2f2', ink: '#f2f2f2', needle: '#e8331f', hub: '#5a5e64', sub: '#e8331f'}},
+  gto04: {seat: 'sport', seatCol: '#1e1e20', ins: '#2a2a2c', stitch: '#c4161c', rear: 'plus2'},
   gto64: {seatCol: '#2a2826', pat: 'pleat', rear: 'bench', hardtop: true, wheel: 'horn', knob: 'tball', hb: 'pedal', accent: '#b9bcbf'},
   gto67: {seatCol: '#2a2826', pat: 'pleat', rear: 'bench', hardtop: true, wheel: 'wood', knob: 'tball', hb: 'pedal', accent: '#6b4226'},
   gto69: {dash: 'seventies', seatCol: '#2a2725', pat: 'pleat', rear: 'bench', hardtop: true, hoodTach: true, knob: 'tball', hb: 'pedal', accent: '#6b4226', wing: false},
   gto73: {seatCol: '#2a2622', pat: 'pleat', rear: 'bench', knob: 'tball', hb: 'pedal'},
   gto74: {seatCol: '#2a2622', pat: 'pleat', rear: 'bench', hb: 'pedal'},
-  lc25: {dash: 'metal', cluster: 'single', atach: true, seat: 'bench', seatCol: '#3a3a36', pat: 'pleat', rear: 'side', floor: 'metal', bare: true, tcase: true, wing: true, radio: 'none', hvac: 'pull', grab: true},
+  lc25: {dash: 'metal', cluster: 'single', seat: 'bench', seatCol: '#3a3a36', pat: 'pleat', rear: 'side', floor: 'metal', bare: true, tcase: true, wing: true, radio: 'none', hvac: 'pull', grab: true},
   lc40: {dash: 'metal', seat: 'bucket', seatCol: '#3a3632', pat: 'pleat', rear: 'side', floor: 'rubber', bare: true, tcase: true, grab: true, hb: 'pull'},
   lc55: {dash: 'metal', seat: 'bench', seatCol: '#4a4540', pat: 'pleat', rear: 'cargo', doors: 4, floor: 'rubber', tcase: true, wing: true, hb: 'pull'},
   lc60: {seatCol: '#7a6450', ins: '#8a7460', rear: 'cargo', doors: 4, tcase: true, win: 'power', liner: '#a8988a'},
@@ -41062,8 +41062,8 @@ const CABIN = {
   lc250: {seatCol: '#3c3b38', rear: 'cargo', doors: 4, radio: 'screen', cluster: 'tft', overhead: true},
   lc300: {seatCol: '#5a4434', pat: 'perf', rear: 'rows3', doors: 4, accent: '#3a2418', radio: 'big', cluster: 'tft', overhead: true},
   escape04: {seatCol: '#4a4a4c', ins: '#5a5a5e', rear: 'cargo', doors: 4, autoShift: 'column', console: 'short', hb: 'lever'},
-  mustang03: {seatCol: '#1e1e20', ins: '#2c2c2e', pat: 'stripe', rear: 'plus2', knob: 'alu', gauge: {face: '#e8e4d8', ring: '#b8bcc0', tick: '#1a1a1a', ink: '#1a1a1a', needle: '#e8331f', hub: '#2a2a2a', sub: '#3a3a3a'}, accent: '#9aa0a6'},
-  mustang07: {seatCol: '#1e1e20', rear: 'plus2', accent: '#a8adb2', gauge: {face: '#0e0e10', ring: '#c4c8cc', tick: '#f0f0f0', ink: '#f0f0f0', needle: '#ff5a1a', hub: '#c4c8cc', sub: '#9a9ea2'}},
+  mustang03: {seatCol: '#1e1e20', ins: '#2c2c2e', pat: 'stripe', rear: 'plus2', knob: 'alu', accent: '#9aa0a6'},
+  mustang07: {seatCol: '#1e1e20', rear: 'plus2', accent: '#a8adb2'},
   mustang18: {seat: 'sport', seatCol: '#1c1c1e', stitch: '#8a8e94', rear: 'plus2', toggles: true, radio: 'screen', accent: '#9aa0a6'},
   mustang24: {seat: 'sport', seatCol: '#1c1c1e', stitch: '#4a7ac4', rear: 'plus2', radio: 'big', cluster: 'tft', accent: '#3a3e44', wheel: 'flat'},
   mustang67: {dash: 'twin', seatCol: '#1e1d1c', pat: 'pleat', rear: 'plus2', hardtop: true, wheel: 'wood', knob: 'tball', hb: 'pedal', accent: '#b9bcbf', wing: true},
@@ -41072,7 +41072,7 @@ const CABIN = {
   tacoma18: {seatCol: '#2a2a2e', rear: 'crew', doors: 4, radio: 'screen'},
   tacoma24: {seatCol: '#262629', rear: 'crew', doors: 4, radio: 'screen', cluster: 'tft'},
   tacoma98: {seatCol: '#3b3c3f', rear: 'jump', tcase: true},
-  hilux69: {dash: 'metal', seat: 'bench', seatCol: '#3a3733', pat: 'pleat', rear: 'wall', floor: 'rubber', wing: true, hb: 'pull', radio: 'am', cluster: 'single', atach: true},
+  hilux69: {dash: 'metal', seat: 'bench', seatCol: '#3a3733', pat: 'pleat', rear: 'wall', floor: 'rubber', wing: true, hb: 'pull', radio: 'am', cluster: 'single'},
   hilux75: {seat: 'bench', seatCol: '#4a3c30', ins: '#5c4a3a', pat: 'plaid', rear: 'wall', floor: 'rubber', wing: true, hb: 'pull'},
   hilux81: {seatCol: '#4a3c30', ins: '#5c4a3a', pat: 'stripe', rear: 'wall', tcase: true, hb: 'pull'},
   hilux86: {seatCol: '#383a3e', ins: '#4a4c52', rear: 'jump', tcase: true},
