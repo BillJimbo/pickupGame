@@ -56,13 +56,10 @@ function drawKitBikeView() {
 // need them), 'one' speedometer, 'two' dials, 'lcd', 'sport' (a big tach and a digital speed) or 'tft'
 function bikeDash(kind, x, y, k) {
   const mph = UNITS === 'mph', spd = Math.abs(S.v) * (mph ? 2.23694 : 3.6), num = String(Math.round(spd)), g = S.gear === 0 ? 'N' : S.gear === -1 ? 'R' : String(S.gear) + (S.low ? 'L' : '');
-  const top = CFG._bkTop && CFG._bkTop.b === CFG.body + UNITS ? CFG._bkTop.v : (CFG._bkTop = {b: CFG.body + UNITS, v: bikeDialTop(mph)}).v, rev = S.rpm / CFG.gaugeMax, red = CFG.redZone / CFG.gaugeMax, hot = S.hot && Math.floor(S.t * 2.5) % 2 === 0;
+  const G = GC_BIKES[CFG.body] || {}, top = mph ? G.mph || bikeDialTop() : Math.ceil((G.mph || bikeDialTop()) * 1.609 / 20 - 0.15) * 20, st = G.st || 'us10', rev = S.rpm / CFG.gaugeMax, red = CFG.redZone / CFG.gaugeMax, hot = S.hot && Math.floor(S.t * 2.5) % 2 === 0;
   const txt = (s, px, py, h, col, f = '"Barlow Condensed", Impact, sans-serif', w = 700) => { ctx.fillStyle = col; ctx.font = `${w} ${Math.max(6, Math.round(h * k))}px ${f}`; ctx.fillText(s, px, py); };
-  const gearCol = S.gear === 0 ? '#5fc46a' : '#e8c84a', WH = {face: '#121212', ring: '#8c8d8a', tick: '#d8d6cc', ink: '#e8e6da', needle: '#e8542f', sub: '#a8a598'};
-  const dial = (px, r, what) => {
-    if (what === 's') dashGauge(px, y, r * k, spd / top, top / 20 > 9 ? top / 40 : top / 20, i => String(i * (top / 20 > 9 ? 40 : 20)), mph ? 'mph' : 'km/h', undefined, WH);
-    else { const n = CFG.gaugeMax / 1000; dashGauge(px, y, r * k, rev, n > 10 ? n / 2 : n, i => String(i * (n > 10 ? 2 : 1)), 'x1000', red, WH); }
-  };
+  const gearCol = S.gear === 0 ? '#5fc46a' : '#e8c84a';
+  const dial = (px, r, what) => { gcSolo(what === 's' ? 'speed' : 'tach', px, y, r * k, {st, max: top}); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; };   // (232, GC_BIKES in 233)
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   if (kind === 'none') {
     rrect(x - 0.055 * k, y - 0.026 * k, 0.11 * k, 0.05 * k, 0.006 * k, '#dcd9cc');
@@ -81,8 +78,9 @@ function bikeDash(kind, x, y, k) {
   if (hot) txt('HOT', x, y - 0.08 * k, 0.03, '#ff5a4a');
   if (ownLightsLit()) headlampIcon(x + 0.1 * k, y - 0.075 * k, 0.014 * k);
 }
-// The speedometer's top figure: the bike's fastest gear at the redline, rounded up to a multiple of 40 (or 20 when slow)
-function bikeDialTop(mph) {
-  const n = Object.keys(CFG.ratios).filter(q => +q > 0).length, v = CFG.redline * Math.PI / 30 / (CFG.ratios[n] * CFG.fd) * CFG.r * (mph ? 2.23694 : 3.6), s = v > 90 ? 40 : 20;
-  return Math.ceil(v * 0.95 / s) * s;
+// The speedometer's top figure: the bike's fastest gear at the redline, in mph, rounded up to a multiple of 20 (when it has no line in GC_BIKES)
+function bikeDialTop() {
+  if (CFG._bkTop && CFG._bkTop.b === CFG.body) return CFG._bkTop.v;
+  const n = Object.keys(CFG.ratios).filter(q => +q > 0).length, v = CFG.redline * Math.PI / 30 / (CFG.ratios[n] * CFG.fd) * CFG.r * 2.23694;
+  return (CFG._bkTop = {b: CFG.body, v: Math.ceil(v * 0.95 / 20) * 20}).v;
 }

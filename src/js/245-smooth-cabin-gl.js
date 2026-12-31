@@ -302,12 +302,10 @@ function scInstruments(K, E, H0, full) {
   if (LOOK.on && LOOK.c < -0.35) return;   // (looking back)
   cabFlat(E, H0, bu - 0.006, dv, D + 0.055, () => {
     if (ix.style) { cabDialsStyled({E, H0, ix, bu, D, driverV: dv, full}); return; }
-    const sp = cabPoint(E, H0, bu - 0.006, dv - 0.11, D + 0.055), tc = cabPoint(E, H0, bu - 0.006, dv + 0.11, D + 0.055), mid = cabPoint(E, H0, bu - 0.006, dv, D + 0.055);
-    if (!sp || !tc || !mid) return;
-    const r = 0.048 * mid.k;
-    if (ix.digital) digitalCluster(ix.digital, mid.x, mid.y, tc.x - sp.x + 3.3 * r, 2.4 * r); else ckCluster(K, sp, tc, mid, full);
+    const mid = cabPoint(E, H0, bu - 0.006, dv, D + 0.055);
+    if (mid) { if (ix.digital) cabDigital(ix.digital, mid); else gcDraw(mid.x, mid.y, 0.145 * mid.k); }   // (240, 232)
   }, 0.36, 0.16);
-  if (full) ckWidgets(K, E, H0);
+  ckWidgets(K, E, H0, full);
   const pu = K.face - 0.012 + (K.wrap ? K.wrap(hw - 0.12) : 0), pz = G.belt - 0.09;
   cabFlat(E, H0, pu, -hw + 0.125, pz, () => { const a = cabPoint(E, H0, pu, -hw + 0.055, pz + 0.05), b = cabPoint(E, H0, pu, -hw + 0.195, pz - 0.055); if (a && b) dashPedals(a.x, a.y, b.x - a.x, b.y - a.y, 'rgba(16,16,18,0.82)'); }, 0.1, 0.09);
   if (CFG.turbo || CFG.sc) cabFlat(E, H0, G.ws - 0.08, -hw + 0.13, G.belt + 0.1, () => { const p = cabPoint(E, H0, G.ws - 0.08, -hw + 0.13, G.belt + 0.1); if (p) pillarBoost(p.x, p.y, 0.028 * p.k); }, 0.07, 0.07);

@@ -52,6 +52,6 @@ defineLoft('integrale92', {
   safety: 'abs',
   // A blue shield with a lance and a four-spoke wheel, our own drawing
   badge: ['Lancia', '<path d="M8 8h24v11c0 7-6 11-12 14C14 30 8 26 8 19z" fill="#1f3e8c" stroke="#d8d8d8" stroke-width="1.6"/><circle cx="19" cy="19" r="6.5" fill="none" stroke="#d8d8d8" stroke-width="1.6"/><path d="M12.5 19h13M19 12.5v13" stroke="#d8d8d8" stroke-width="1.2"/><path d="M11 28L29 11" stroke="#d9a420" stroke-width="2"/><path d="M29 11l-5 1.5 3.5 3.5z" fill="#d9a420"/>'],
-  cabin: {seat: 'sport', seatCol: '#5c5a52', ins: '#6e6b60', pat: 'plain', rear: 'bench', doors: 4, wheel: 'three', cluster: 'box', gauge: {face: '#0d0d0e', ring: '#2a2a2a', tick: '#e8c21c', ink: '#e8c21c', needle: '#ff5a1a', hub: '#3a3a3a', sub: '#b8a040'}, win: 'power'}
+  cabin: {seat: 'sport', seatCol: '#5c5a52', ins: '#6e6b60', pat: 'plain', rear: 'bench', doors: 4, wheel: 'three', cluster: 'box', win: 'power'}
 });
 }
