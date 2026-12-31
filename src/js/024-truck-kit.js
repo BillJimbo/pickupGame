@@ -23,11 +23,17 @@ const TK = {
   flat: (h, top, z0, z1 = z0, c = 0.17) => [[-h, z0], [-h * 0.95, top - c], [-h * 0.68, top - 0.012], [-h * 0.5, top], [h * 0.5, top], [h * 0.68, top - 0.012], [h * 0.95, top - c], [h, z1]],
   // A round one: radius R about a center zc up, stopping at height z0
   round: (R, zc, z0, n = 12) => Array.from({length: n + 1}, (_, i) => { const a0 = Math.asin(clamp((z0 - zc) / R, -1, 1)), a = Math.PI - a0 - (Math.PI - 2 * a0) * i / n; return [+(R * Math.cos(a)).toFixed(4), +(zc + R * Math.sin(a)).toFixed(4)]; }),
+  // The nose the Syclone and the Typhoon share (n: the sheet metal's front, z: how far to lift it all)
+  sonoma: (T, n, tail) => { const {add} = T;
+    add('black', n - 0.02, n + 0.012, -0.8, 0.8, 0.6, 0.795, {t: 'round', rr: 0.012}); T.grid('trim', n + 0.02, 0.47, 0.61, 0.785, 4, 0, 0.012); add('acc1', n + 0.018, n + 0.026, -0.13, 0.13, 0.68, 0.73, {k: 'tr'});
+    add('lens', n + 0.006, n + 0.022, 0.52, 0.75, 0.665, 0.785, {t: 'round', rr: 0.012, lens: 1}); add('amber', n + 0.006, n + 0.018, 0.52, 0.75, 0.61, 0.65); add('amber', n - 0.1, n - 0.02, 0.846, 0.87, 0.64, 0.76);
+    T.bumper('paint', 1, n + 0.095, 0.85, 0.36, 0.585, {d: 0.13, sw: 0.045, rr: 0.035}); add('black', n + 0.088, n + 0.099, -0.32, 0.32, 0.4, 0.5); add('trim', n + 0.05, n + 0.098, -0.5, 0.5, 0.548, 0.562);
+    add('paint', n - 0.08, n + 0.08, -0.82, 0.82, 0.22, 0.38, {t: 'round', rr: 0.03}); add('black', n + 0.07, n + 0.084, -0.45, 0.45, 0.25, 0.34); add('trim', n + 0.07, n + 0.1, 0.53, 0.66, 0.385, 0.515, {t: 'cyl'}); add('lens', n + 0.085, n + 0.106, 0.545, 0.645, 0.4, 0.5, {t: 'cyl'}); },
   at: (P, u) => { if (u <= P[0][0]) return P[0][1]; for (let i = 1; i < P.length; i++) if (u <= P[i][0]) { const [a, x] = P[i - 1], [b, y] = P[i]; return x + (y - x) * (u - a) / (b - a || 1); } return P[P.length - 1][1]; }
 };
 const truckKit = s => {
   const K = offKit(), {box, add, dec} = K, F = s.wb / 2, R = -F, AX = [R, F], W = s.W, C = s.cab, B = s.bed, cw = C.W || W - 0.012;
-  const top = P => Math.max(...P.map(p => p[1])), zA = top(s.PF) + 0.07, zAr = top(s.PR) + 0.07, f0 = s.PF[0][0], f1 = s.PF[s.PF.length - 1][0], r0 = s.PR[0][0], r1 = s.PR[s.PR.length - 1][0];
+  const top = P => Math.max(...P.map(p => p[1])), zA = Math.min(top(s.PF) + 0.07, TK.at(s.fz, F + s.PF[s.PF.length - 1][0]) - 0.03), zAr = top(s.PR) + 0.07, f0 = s.PF[0][0], f1 = s.PF[s.PF.length - 1][0], r0 = s.PR[0][0], r1 = s.PR[s.PR.length - 1][0];
   const flF = s.flare && (s.flare.f || (s.flare.r ? null : s.flare)), flR = s.flare && (s.flare.r || (s.flare.f ? null : s.flare)), nb = s.nb ?? s.sill, tb = s.tb ?? s.sill, step = s.step || 0, hw = s.hw || W - 0.05;
   const fzAt = u => TK.at(s.fz, u), hzAt = u => TK.at(s.hz, u), u1 = C.u1;
   const seam = (u, z0, z1, w = cw) => { box('ks', u, u + 0.008, w, w + 0.004, z0, z1); dec('side', u, u + 0.007, z0, z1, 'seam'); };
@@ -36,15 +42,16 @@ const truckKit = s => {
   K.arch(F, s.PF, {v: [W - 0.16, W], zt: wide ? 0 : zA, flare: flF});
   if (wide) for (let i = 0; i < 26; i++) { const a = u1 + (s.nose - u1) * i / 26, b = u1 + (s.nose - u1) * (i + 1) / 26, d = (a + b) / 2 - F, z0 = d < f0 ? s.sill : d > f1 ? nb : TK.at(s.PF, d), z1 = fzAt(F + d);
     if (z1 > z0 + 0.005) box('p', a, b, W - step - 0.02, W, z0, z1); }
-  box('k', F + f0 + 0.01, F + f1 - 0.01, -(W - 0.18), W - 0.18, Math.min(0.5, s.sill), wide ? top(s.PF) - 0.03 : zA);
+  const wv = Math.min(W - 0.18, s.track - s.tw - 0.012), wr = Math.min(W - 0.14, wv);   // (the wells' half widths: clear of the tires)
+  box('k', F + f0 + 0.01, F + f1 - 0.01, -wv, wv, Math.min(0.5, s.sill), wide ? top(s.PF) - 0.03 : zA);
   K.sparts.push(['round', s.nose - 0.12, s.nose + 0.004, -(s.noseW || W) + 0.025 + (s.faceIn || 0), (s.noseW || W) - 0.025 - (s.faceIn || 0), nb, (wide ? fzAt(s.nose) : step ? hzAt(s.nose) : fzAt(s.nose)) - 0.006, 'paint', {rr: 0.03}]);   // (the smooth body's blunt nose, faced square)
-  const n = s.fn || 6;
+  const n = s.fn || 6, zN = Math.min(zA, fzAt(s.nose) - 0.03);
   if (!wide) for (let i = 0; i < n; i++) { const a = u1 + (s.nose - u1) * i / n, b = u1 + (s.nose - u1) * (i + 1) / n, z = fzAt((a + b) / 2);
-    box('p', a, b, -W, W, zA, z); }
-  if (wide) box('p', s.nose - 0.12, s.nose, -(W - step), W - step, nb, Math.min(fzAt(s.nose), hzAt(s.nose))); else if (F + f1 < s.nose) box('p', F + f1, s.nose, -W, W, nb, zA);
+    box('p', a, b, -W, W, Math.min(b > F + f1 ? zN : zA, z - 0.02), z); }
+  if (wide) box('p', s.nose - 0.12, s.nose, -(W - step), W - step, nb, Math.min(fzAt(s.nose), hzAt(s.nose))); else if (F + f1 < s.nose) box('p', F + f1, s.nose, -W, W, nb, zN);
   if (wide) box('p', u1 - 0.02, F + f0, -(W - step - 0.01), W - step - 0.01, s.sill, fzAt(F + f0));
   if (!wide && F + f0 > u1) box('p', u1, F + f0, W - 0.16, W, s.sill, zA);
-  if (!wide) box('k', u1 + 0.05, s.nose - 0.1, -(W - 0.22), W - 0.22, zA, Math.min(fzAt(u1), fzAt(s.nose)) - 0.05);
+  if (!wide) box('k', u1 + 0.05, s.nose - 0.1, -(W - 0.22), W - 0.22, zN - 0.02, Math.max(zN, Math.min(fzAt(u1), fzAt(s.nose)) - 0.05));
   const ch = C.foot + 0.02, hn = s.hoodU || s.nose - 0.01, m = s.hn || 5;
   for (let i = 0; i < m; i++) { const a = ch + (hn - ch) * i / m, b = ch + (hn - ch) * (i + 1) / m; box('p', a, b, -hw, hw, wide ? Math.max(nb, top(s.PF) - 0.04) : Math.min(fzAt(a), fzAt(b)) - 0.03, hzAt((a + b) / 2)); }
   if (!s.noCowl) box('k', C.foot - 0.04, ch + 0.07, -(hw - 0.06), hw - 0.06, hzAt(ch) - 0.01, hzAt(ch) + 0.012);
@@ -75,7 +82,7 @@ const truckKit = s => {
     if (kind !== 'step') {
       K.arch(R, s.PR, {v: [W - 0.12, W], zt: zAr, flare: kind === 'dually' ? null : flR});
       box('p', s.tail, B.u1, W - wl, W, zAr, B.rail); box('p', R + r1, B.u1, W - wl, W, s.sill, zAr); box('p', s.tail, R + r0, W - wl, W, tb, zAr);
-      box('k', R + r0 + 0.01, R + r1 - 0.01, -(W - 0.14), W - 0.14, Math.min(0.5, s.sill), Math.max(B.floor - 0.13, zAr));
+      box('k', R + r0 + 0.01, R + r1 - 0.01, -wr, wr, Math.min(0.5, s.sill), Math.max(B.floor - 0.13, zAr));
       if (B.tubs !== 0) add('under', R - 0.44, R + 0.44, W - wl - 0.24, W - wl + 0.01, B.floor, B.floor + 0.2, {k: 'bf', only: 'b'}), K.sparts.push(['box', R - 0.44, R + 0.44, W - wl - 0.24, W - wl + 0.01, B.floor, B.floor + 0.2, 'bed', {}]);
       if (B.cap) { box('k', s.tail + 0.01, B.u1, W - wl - 0.01, W + 0.004, B.rail, B.rail + 0.016); dec('top', s.tail + 0.02, B.u1 - 0.01, W - wl + 0.01, W - 0.02, 'trim'); }
       dec('side', B.u1, C.u0, s.sill + 0.02, B.rail - 0.005, 'trim'); dec('top', B.u1, C.u0, -(W - 0.02), W - 0.02, 'trim');
@@ -98,6 +105,11 @@ const truckKit = s => {
     }
     box('p', s.tail, s.tail + 0.05, -gate, gate, kind === 'step' ? B.floor - 0.1 : Math.min(tb + 0.12, B.floor - 0.1), B.rail - 0.006);
     if (kind !== 'step') { box('p', s.tail, s.tail + 0.07, gate + 0.006, W, tb, B.rail); dec('tail', gate, gate + 0.008, tb + 0.12, B.rail, 'seam'); }
+  }
+  if (!B) {   // no bed: the body side runs on to a wagon's back (the cab's u0 is then just ahead of the rear wheels)
+    K.arch(R, s.PR, {v: [W - 0.16, W], zt: zAr, flare: flR});
+    box('p', s.tail, C.u0, -W, W, zAr, s.belt); box('p', R + r1, C.u0, W - 0.16, W, s.sill, zAr); box('p', s.tail, R + r0, -W, W, tb, zAr);
+    box('k', R + r0 + 0.01, C.u0, -wv, wv, Math.min(0.5, s.sill), zAr);
   }
   // ---- underneath
   const rz = s.r - 0.02;
