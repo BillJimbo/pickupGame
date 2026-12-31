@@ -34642,12 +34642,12 @@ const dirtRgb = s => s.split(',').map(Number);
 // The mud and the dust of the ground at a point: the trails' own (046), or the color of the ground as it is painted
 function dirtGround() {
   const K = dirtMapKind(), Q = OFFROAD[K];
-  if (Q) return {mud: K === 'cedar' || K === 'bayou' ? [66, 50, 36] : dirtRgb(Q.clod[0]).map(v => v * 0.55), dust: dirtRgb(Q.dust)};
+  if (Q) return {mud: K === 'cedar' || K === 'bayou' ? [84, 61, 41] : dirtRgb(Q.clod[0]).map(v => v * 0.6), dust: dirtRgb(Q.dust)};
   let c = null;
   try { c = skidGround(S.x, S.y); } catch (e) { c = null; }
-  if (!c || !c.loose || c.c[2] > c.c[0]) return {mud: [78, 60, 44], dust: [178, 158, 124]};
-  const g = c.c;   // (already paler than the ground, as where a tire scraped it)
-  return {mud: [g[0] * 0.46, g[1] * 0.44, g[2] * 0.42], dust: [g[0] * 0.55 + 82, g[1] * 0.55 + 76, g[2] * 0.55 + 62].map(v => Math.min(225, v))};
+  if (!c || !c.loose || c.c[2] > c.c[0]) return {mud: [92, 68, 46], dust: [180, 154, 114]};
+  const dry = 1 / (1 - 0.28 * (S.rain || 0)), g = c.c.map(v => v * dry);   // (as when dry: the shader darkens what is wet. Already paler than the ground, as where a tire scraped it)
+  return {mud: [g[0] * 0.56, g[1] * 0.5, g[2] * 0.44], dust: [g[0] * 0.55 + 82, g[1] * 0.55 + 70, g[2] * 0.55 + 50].map(v => Math.min(225, v))};
 }
 const dirtTo = (c, to, k) => { for (let i = 0; i < 3; i++) c[i] += (to[i] - c[i]) * k; };
 const dirtAdd = (v, rate, top) => v < top ? Math.min(top, v + rate * (1.15 - v / top)) : v;   // (toward top, slower as it gets there)
@@ -34656,7 +34656,7 @@ const dirtAdd = (v, rate, top) => v < top ? Math.min(top, v + rate * (1.15 - v /
 function dirtGrow(D, dt, E) {
   const v = E.v, go = clamp(v / 9, 0, 1), fling = go + clamp(E.spin / 6, 0, 1) * 0.8;
   // Thrown up by the wheels
-  if (E.mud) { D.m = dirtAdd(D.m, 0.1 * fling * dt, 1); D.mw += (1 - D.mw) * Math.min(1, fling * dt * 1.5); if (E.g) dirtTo(D.mc, E.g.mud, Math.min(1, fling * dt)); }
+  if (E.mud) { D.m = dirtAdd(D.m, 0.16 * fling * dt, 1); D.mw += (1 - D.mw) * Math.min(1, fling * dt * 1.5); if (E.g) dirtTo(D.mc, E.g.mud, Math.min(1, fling * dt)); }
   else if (E.loose && !E.snowy && !E.water) {
     const w = clamp((E.wet - 0.15) / 0.5, 0, 1);
     if (w > 0) { D.m = dirtAdd(D.m, 0.02 * fling * w * dt, 0.8); D.mw += (1 - D.mw) * Math.min(1, fling * w * dt * 0.6); if (E.g) dirtTo(D.mc, E.g.mud, Math.min(1, fling * w * dt * 0.25)); }
@@ -34672,7 +34672,7 @@ function dirtGrow(D, dt, E) {
     const still = clamp(1 - v / 7, 0, 1);
     D.s = dirtAdd(D.s, 0.011 * snow * still * dt, 1); D.sh = dirtAdd(D.sh, 0.011 * snow * still * (1 - E.hot) * dt, 1);
   }
-  if (v > 6) { const off = (v - 6) * 0.0045 * dt; D.s = Math.max(0, D.s - off); D.sh = Math.max(0, D.sh - off * 1.3); }   // (blown off)
+  if (v > 6) { const off = (v - 6) * 0.0028 * dt; D.s = Math.max(0, D.s - off); D.sh = Math.max(0, D.sh - off * 1.3); }   // (blown off)
   if (E.hot > 0) D.sh = Math.max(0, D.sh - 0.022 * E.hot * dt);
   if (!E.cold && !snow) { const melt = 0.006 * dt * (1 + 5 * rain); D.s = Math.max(0, D.s - melt); D.sh = Math.max(0, D.sh - melt); }
   const wet = Math.max(rain > 0 ? 0.35 + 0.65 * rain : 0, spray, E.water > 0.05 ? 1 : 0);
@@ -34757,7 +34757,7 @@ function dirtShape(id) {
 }
 function dirtPack(a, H, id, r, dz = 0) {
   const D = H[0], k = H[1], B = dirtShape(id), c = D.mc, e = D.dc;
-  a[0] = D.m * k; a[1] = D.d * k; a[2] = D.s; a[3] = D.w; a[4] = c[0] / 255; a[5] = c[1] / 255; a[6] = c[2] / 255; a[7] = D.mw;
+  a[0] = D.m * k; a[1] = Math.pow(D.d * k, 0.8); a[2] = D.s; a[3] = D.w; a[4] = c[0] / 255; a[5] = c[1] / 255; a[6] = c[2] / 255; a[7] = D.mw;
   a[8] = e[0] / 255; a[9] = e[1] / 255; a[10] = e[2] / 255; a[11] = LOWG() ? 0 : 1; a[12] = D.sh; a[13] = D.p * k; a[14] = B.wipe; a[15] = B.ws;
   a[16] = B.fa; a[17] = B.ra; a[18] = r || B.r; a[19] = B.H + dz; a[20] = B.u0; a[21] = B.u1; a[22] = B.belt + dz; a[23] = B.sill + dz;
   return a;
@@ -34829,7 +34829,7 @@ const DIRT_GLSL = `
     }
     // Dust: a film, heavy at the back, low down and on whatever faces up
     if (dust > 0.0) {
-      float f = wheel ? 0.85 : 0.3 + 0.3 * up + 0.38 * low + 0.45 * tail + 0.22 * arch + 0.12 * smoothstep(uK[5].y, uK[5].x, b.x);
+      float f = wheel ? 0.85 : 0.48 + 0.28 * up + 0.36 * low + 0.42 * tail + 0.22 * arch + 0.12 * smoothstep(uK[5].y, uK[5].x, b.x);
       f = clamp(dust * f * (0.72 + 0.56 * n1) * (0.88 + 0.24 * n3), 0.0, 0.86) * mix(1.0, soft, 0.6) * keep;
       mc.rgb = mix(mc.rgb, uK[2].rgb * (0.94 + 0.12 * n2) * (1.0 - 0.42 * wet), f); mc.w *= 1.0 - 0.45 * f; mp *= vec4(1.0 - f, 1.0 - f, 1.0 - 0.95 * f, 1.0);
     }
@@ -34842,7 +34842,7 @@ const DIRT_GLSL = `
       float cov = clamp(max(film, max(cake * 0.97, spat * 0.92)), 0.0, 1.0), w = clamp(uK[1].w * (0.75 + 0.5 * n1), 0.0, 1.0);
       vec3 col = mix(uK[1].rgb * 1.62 + 0.075, uK[1].rgb * 0.86, w) * (0.62 + 0.34 * n1 + 0.26 * n2 + 0.2 * n3 * cake + 0.22 * (st - 0.5)) * mix(1.12, 0.94, cake);
       mc.rgb = mix(mc.rgb, col, cov); mc.w *= 1.0 - 0.7 * cov;
-      mp = mix(mp, vec4(0.0, 0.03 + 0.14 * w * cake, 0.4 * w * cake, 22.0), cov);
+      mp = mix(mp, vec4(0.0, 0.02 + 0.05 * w * cake, 0.3 * w * cake, 22.0), cov);
       N = normalize(N + cake * fine * 0.3 * (vec3(n3, n4, n2) - 0.5));
     }
     // Snow and slush packed in low
@@ -34899,7 +34899,8 @@ const DIRT_BOX_GLSL = `
     float kind = floor((1.0 - code) * 51.0 + 0.5), dist = length(vw);
     if (kind > 2.5 && kind < 3.5) { float ax = abs(b.x - uK[4].x) < abs(b.x - uK[4].y) ? uK[4].x : uK[4].y; b = vec3((b.x - ax) / uK[4].z, b.y, b.z / uK[4].z - 1.0); }
     else b = vec3(b.x + b.z * uKp, b.y, b.z - b.x * uKp);
-    float sh = m.z > 0.6 ? 0.98 : abs(m.x) > 0.6 ? 0.76 : 0.86;
+    if (kind > 0.5 && kind < 1.5 && m.z > 0.6) m = vec3(0.7, 0.0, 0.7);   // (a sloped windshield is made of steps: their tops are glass leaning back, not shelves)
+    float sh = N.z > 0.6 ? 0.98 : abs(m.x) > 0.6 ? 0.76 : 0.86;
     vec4 mc = vec4(c / (sh * uKn), 0.0), mp = vec4(0.0);
     carDirt(b, m, kind, dist, mc, mp, N);
     float shine = mp.y * 0.55 * pow(1.0 - abs(dot(normalize(vw), n)), 2.0) + mp.z * 0.1 * max(0.0, N.z);   // (wet: a little sky in it)
@@ -34918,7 +34919,7 @@ function dirtMix(col, kind, face, u, z, B, H, night) {   // face: 0 side, 1 top,
   if (m > 0) { const a = Math.max(low * 0.78, arch, tail * 0.85, smooth01(0.55, 1, m) * 0.5) * m * soft; to(D.mc.map(v => (v * 1.62 + 19) * (1 - D.mw) + v * 0.86 * D.mw), clamp(smooth01(0.05, 0.62, a * (0.75 + 0.5 * n)) * 0.94, 0, 1)); }
   if (D.p > 0 && kind !== 4) to([205, 211, 220], smooth01(0.25, 0.8, Math.max(arch, low * 0.6, tail * 0.5) * D.p * k * (0.7 + 0.6 * n)) * 0.85 * soft);
   const s = u > B.ws - 0.05 && z < B.belt + 0.15 ? D.sh : D.s;
-  if (s > 0 && face === 1 && kind < 3) to([238, 242, 250], smooth01(0.02, 0.75, s) * 0.96);
+  if (s > 0 && face === 1 && kind < 3) to([238, 242, 250], smooth01(0.02, 0.75, s) * (kind === 1 ? 0.2 : 0.96));   // (glass: the steps of a sloped windshield, not shelves)
   const o = `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
   return night === null ? o : nightTint(o, night);
 }
@@ -36062,7 +36063,7 @@ function smInit() {
         if (nv < 0.0) { N = -N; nv = -nv; }
         ${hp === 'highp' ? `if (uKon > 0.5 && (vB.w > -0.5 || vB.w < -1.5)) {   // mud, dust, snow, rain (193)
           float mi = floor(vB.w + 0.5), kd = mi < -1.5 ? 3.0 : mi > 1.5 && mi < 2.5 ? 1.0 : (mi > 5.5 && mi < 9.5) || (mi > 10.5 && mi < 12.5) || (mi > 37.5 && mi < 45.5) ? 2.0 : 0.0;
-          if (!((mi > 18.5 && mi < 19.5) || (mi > 26.5 && mi < 27.5))) {   // (not on the seats)
+          if (!((mi > 18.5 && mi < 19.5) || (mi > 26.5 && mi < 27.5 && vB.z < uK[4].w * 0.88))) {   // (not on the seats, but on a soft top)
             carDirt(vB.xyz + (kd > 2.5 ? vec3(0.0, floor(uW.x * 3.0) * 7.0, 0.0) : vec3(0.0)), vec3(dot(N, uFx), dot(N, uRx), dot(N, uUx)), kd, length(uCam - vP), mc, mp, N);
             nv = max(0.0, dot(N, V));
           }

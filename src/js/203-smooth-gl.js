@@ -155,7 +155,7 @@ function smInit() {
         if (nv < 0.0) { N = -N; nv = -nv; }
         ${hp === 'highp' ? `if (uKon > 0.5 && (vB.w > -0.5 || vB.w < -1.5)) {   // mud, dust, snow, rain (193)
           float mi = floor(vB.w + 0.5), kd = mi < -1.5 ? 3.0 : mi > 1.5 && mi < 2.5 ? 1.0 : (mi > 5.5 && mi < 9.5) || (mi > 10.5 && mi < 12.5) || (mi > 37.5 && mi < 45.5) ? 2.0 : 0.0;
-          if (!((mi > 18.5 && mi < 19.5) || (mi > 26.5 && mi < 27.5))) {   // (not on the seats)
+          if (!((mi > 18.5 && mi < 19.5) || (mi > 26.5 && mi < 27.5 && vB.z < uK[4].w * 0.88))) {   // (not on the seats, but on a soft top)
             carDirt(vB.xyz + (kd > 2.5 ? vec3(0.0, floor(uW.x * 3.0) * 7.0, 0.0) : vec3(0.0)), vec3(dot(N, uFx), dot(N, uRx), dot(N, uUx)), kd, length(uCam - vP), mc, mp, N);
             nv = max(0.0, dot(N, V));
           }
