@@ -9,7 +9,8 @@
 // cyl: how much of the old flat layout is kept, so the chase camera's sky does not jump as it starts to tilt.
 const SKG = {gl: null, bad: null, prog: null, sprog: null, q: null, tex: new Map(), drawn: false};
 const SKG_CAP = 640, SKG_M = 1.15;   // the overhead cloud picture: its size, and how far it reaches (1 / the tangent of the elevation)
-const skyTiltOn = () => tiltOK() && !SHOWCASE && !STUDIO && (CAMP !== 0 || (VIEW === 'walk' && WK.on) || (VIEW === 'cockpit' && has3dCab()));
+const skyFp = () => STUDIO ? rpInCar() : (VIEW === 'walk' && WK.on) || (VIEW === 'cockpit' && has3dCab());   // (a replay's driver's seat too)
+const skyTiltOn = () => tiltOK() && !SHOWCASE && (CAMP !== 0 || skyFp());
 function skgInit() {
   const gl = GLT.gl;
   if (SKG.gl === gl) return true;
@@ -131,7 +132,7 @@ function skyTilt() {
   if (!skyTiltOn() || !skgInit()) return false;
   const gl = GLT.gl, [k1, k2, w2, sun2] = skyBlendNow(), pw = Math.round(VW * DPR), ph = Math.round(VH * DPR), now = performance.now() / 1000;
   if (GLT.cv.width !== pw || GLT.cv.height !== ph) { GLT.cv.width = pw; GLT.cv.height = ph; }
-  const fp = VIEW === 'walk' || VIEW === 'cockpit', cyl = fp ? 0 : 1 - smooth01(0, 0.22, Math.abs(CAMP)), V = [VW / 2 / F, HOR / F, VW / F, VH / F], rc = Math.cos(VIEW_ROLL), rs = Math.sin(VIEW_ROLL);
+  const cyl = skyFp() ? 0 : 1 - smooth01(0, 0.22, Math.abs(CAMP)), V = [VW / 2 / F, HOR / F, VW / F, VH / F], rc = Math.cos(VIEW_ROLL), rs = Math.sin(VIEW_ROLL);
   gl.viewport(0, 0, pw, ph); gl.disable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
   gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   for (let i = 0; i < 8; i++) gl.disableVertexAttribArray(i);
