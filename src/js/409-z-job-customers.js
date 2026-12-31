@@ -32,6 +32,8 @@ const jcOn = () => { const W = SM3.on && CAREER && CAREER.work; return W && W.sh
 const jcMul = c => [1, 1.2, 1.45][rosterOf(c).tier - 1] || 1;
 const jcHas = k => k === 'basics' ? s3HasSkill('basics') : s3HasSkill(k);
 const jcPayFor = (k, car, rep) => jbRound(JC_JOBS[k].pay * jcMul(car) * (1 + 0.03 * rep));
+// Something else was wrong: you are paid for that job, and a dearer one than they feared leaves them glad enough to pay a third of the difference
+const jcPayReal = A => { const p = jcPayFor(A.real, A.car, jcRep()); return jbRound(p + Math.max(0, A.pay - p) * 0.33); };
 const jcParts = (k, car) => jbRound(JC_JOBS[k].parts * [1, 1.5, 2.2][rosterOf(car).tier - 1]);
 const jcRep = () => (CAREER.work && CAREER.work.rep) || 0;
 const jcRepText = r => r >= 9 ? 'They ask for you by name.' : r >= 6 ? 'People tell their friends about you.' : r >= 3 ? 'Bill\'s customers like your work.' : 'Bill\'s customers don\'t know you yet.';
@@ -42,7 +44,7 @@ function jcRoll(day) {
   const pool = ROSTER.filter(r => dcCan(r) && r.id !== 'billtruck' && r.price <= 9000 + rep * 9000), folk = JT_FOLK.map((_, i) => i);
   const add = skill => {
     const ks = K.filter(k => JC_JOBS[k].skill === skill && !out.some(j => j.k === k)); if (!ks.length) return;
-    const k = pick(ks), D = JC_JOBS[k], fine = rep >= 5 && out.length > 0 && rnd() < 0.6, cars = pool.filter(r => (!fine || r.price > 15000) && !out.some(j => j.car.id === r.id)), r = pick(cars.length ? cars : pool), yrs = r.years || [r.year, r.year];
+    const k = pick(ks), D = JC_JOBS[k], fine = rep >= 5 && out.length > 0 && rnd() < 0.6, cars = pool.filter(r => (!fine || r.price > 15000) && !out.some(j => j.car.id === r.id)), r = jtPick(cars.length ? cars : pool, rnd), yrs = r.years || [r.year, r.year];
     const car = {uid: 'cust', at: 'bills', id: r.id, year: yrs[0] + Math.floor(rnd() * (yrs[1] - yrs[0] + 1)), engine: Math.round(55 + rnd() * 30), body: k === 'dents' ? Math.round(30 + rnd() * 20) : Math.round(80 + rnd() * 15), rust: k === 'rust' ? Math.round(45 + rnd() * 25) : Math.round(rnd() * 20), oil: k === 'oil' ? 4 : 60,
       miles: Math.round((50 + rnd() * 130) * 1000), tread: k === 'tires' ? 6 : 60, paint: rnd() < 0.35 ? pick(PAINTS.filter(q => q[1]))[1] : null, parts: {fi: 'none'}, partsSpent: 0, wear: Math.floor(rnd() * 90000)};
     if (k === 'dents') inspectDents(car, rnd);
@@ -62,12 +64,12 @@ function jcRoll(day) {
 }
 const jcWhy = J => {
   const s = s3Skill(JC_JOBS[J.k].skill), miss = s.need.filter(n => !jcHas(n));
-  return jcOn() ? 'One customer at a time.' : jcHas(s.id) ? '' : `Learn ${s.name.toLowerCase()} from Bill first (${s.price ? fmt$(s.price) : 'free'}${miss.length ? `, after ${miss.map(n => s3Skill(n).name.toLowerCase()).join(' and ')}` : ''}).`;
+  return jcOn() ? 'One customer at a time.' : jcHas(s.id) ? '' : `Learn ${s.id === 'basics' ? 'the basics' : s.name.toLowerCase()} from Bill first (${s.price ? fmt$(s.price) : 'free, ask him at the garage'}${miss.length ? `, after ${miss.map(n => s3Skill(n).name.toLowerCase()).join(' and ')}` : ''}).`;
 };
 const jcSay = J => JC_JOBS[J.k].dead ? `"${dcSay(J.car)}" ${JC_THINK[J.k]}` : JC_JOBS[J.k].say[J.line || 0];
 const jcHrs = m => m < 60 ? `${m} minutes` : `${+(m / 60).toFixed(1)} hour${m === 60 ? '' : 's'}`.replace('.0', '');
 const jcRow = J => ({id: J.id, title: `${JC_JOBS[J.k].name}: ${carTitle(J.car)}`, said: `${JT_FOLK[J.who].name}: ${jcSay(J)}`, pay: fmt$(J.pay), place: `Bill's Garage, ${s3HourText(S3_HOURS.bills[0])} to ${s3HourText(S3_HOURS.bills[1])}`,
-  time: `${jcHrs(JC_JOBS[J.k].min)} of the day${JC_JOBS[J.k].big ? ', and a night for the parts to come' : ''}`, needs: `${s3Skill(JC_JOBS[J.k].skill).name.toLowerCase()}. Bill's bay and tools are free for this`, parts: `about ${fmt$(jcParts(J.k, J.car))}, on the customer`, why: jcWhy(J), btn: 'Take the car'});
+  time: `${jcHrs(JC_JOBS[J.k].min)} of the day${JC_JOBS[J.k].big ? ', and a night for the parts to come' : ''}`, needs: `${s3Skill(JC_JOBS[J.k].skill).name.toLowerCase()}. Bill's bay and tools are free for this${JC_JOBS[J.k].dead ? '. If something else turns out to be wrong, you are paid for that job instead' : ''}`, parts: `about ${fmt$(jcParts(J.k, J.car))}, on the customer`, why: jcWhy(J), btn: 'Take the car'});
 jobKind({
   id: 'shop', name: "Customers' cars at Bill's", icon: 'B', order: 20,
   intro: () => `You do the work in Bill's bay and get paid the labor when it is done. The customer pays for the parts, but a part the car didn't need comes out of your pay. ${jcRepText(jcRep())}`,
@@ -169,8 +171,8 @@ function jcDone(W) {
   A.cost += Math.round(W.waste || 0);
   if (W.act === 'diag') {
     A.found = true; A.car.nr.known = 1; const other = A.real !== A.k;
-    if (other) A.pay = Math.max(A.pay, jcPayFor(A.real, A.car, jcRep()));
-    careerSave(); s3WorkShown(''); return jcOpen(`"${DC_FAULTS[A.real].find}${other ? ` Not the ${JC_JOBS[A.k].name.toLowerCase()} at all. I called ${JT_FOLK[A.who].name.split(' ')[0]}: go ahead, ${fmt$(A.pay)} for the labor.` : ' They had it right, for once.'}"`);
+    const was = A.pay; if (other) A.pay = jcPayReal(A);
+    careerSave(); s3WorkShown(''); return jcOpen(`"${DC_FAULTS[A.real].find}${other ? ` Not the ${JC_JOBS[A.k].name.toLowerCase()} at all. I called ${JT_FOLK[A.who].name.split(' ')[0]}: go ahead, ${fmt$(A.pay)} for the labor.${A.pay < was ? ' That\'s less than the big job, and a lot of it is relief.' : ''}` : ' They had it right, for once.'}"`);
   }
   if (W.jk !== A.real) {   // not it
     A.tried[W.jk] = 1; A.cost += jcParts(W.jk, A.car); delete A.order; careerSave(); s3WorkShown('');

@@ -60,7 +60,7 @@ function bwPanel(title, html) {
   if (!SM3.shop || SM3.shop === 'lessons' || SM3.shop.uid !== undefined) SM3.shop = 'billwork';
   document.body.classList.add('s3shop');
   const lbl = document.querySelector('#career .cr-top .lbl'); if (lbl) lbl.textContent = "Bill's Garage";
-  $('career').hidden = false; $('crTitle').textContent = title; $('crBody').innerHTML = html;
+  $('career').hidden = false; $('crTitle').textContent = title; $('crBody').innerHTML = html; $('crDay').textContent = CAREER.day; $('crMoney').textContent = fmt$(CAREER.money);
 }
 const bwRow = (j, on) => `<div class="cr-row" style="border-bottom:1px solid var(--line);padding:8px 0;flex-wrap:nowrap">
   <button type="button" class="cr-btn${on ? '' : ' ghost'}" data-bw="tick" data-id="${j.id}" aria-pressed="${on}"${j.need ? ' disabled' : ''} style="min-width:92px">${j.need ? 'Needed' : on ? '✓ Added' : 'Add'}</button>

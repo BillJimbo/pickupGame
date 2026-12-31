@@ -91,6 +91,8 @@ const JT_RAY = {
 };
 
 // ---- The day's calls
+// A model line first, then one of it: there are a dozen Corollas, and one of nearly everything else
+function jtPick(L, rnd) { const G = {}; for (const r of L) { const k = r.id.replace(/[^a-z].*/, ''); (G[k] = G[k] || []).push(r); } const g = Object.values(G), a = g[Math.floor(rnd() * g.length)]; return a[Math.floor(rnd() * a.length)]; }
 const jtPool = () => jtPool.L || (jtPool.L = ROSTER.filter(r => dcCan(r) && r.id !== 'billtruck' && !hlCap(r.body) || r.id === 's1098'));
 function jtMakeCar(r, rnd, kind, fix) {
   const nice = r.price >= 45000, yrs = r.years || [r.year, r.year], pick = a => a[Math.floor(rnd() * a.length)];
@@ -116,19 +118,20 @@ function jtRoll(day) {
   const add = c => { c.id = `d${day}t${out.length}`; c.pay = jtPay(c, wx); used.add(c.spot); if (S3_MEETS[c.dest]) used.add(c.dest); out.push(c); };
   const roads = Object.keys(JT_ROAD), doors = Object.keys(JT_MEET);
   for (const k in JT_REG) {   // the regulars, on their days (Tyler sooner if the roads are bad)
-    const R = JT_REG[k], q = W.reg[k] || {n: 0, day: 0}, wait = q.day ? q.day + R.every - (k === 'tyler' && wx !== 'clear' && wx !== 'cloud' ? 3 : 0) : R.first; if (day < wait || W.tow && W.tow.reg === k) continue;
+    const R = JT_REG[k], q = W.reg[k] || (W.reg[k] = {n: 0, day: 0}), wait = q.day ? q.day + (q.no ? 3 : R.every) - (k === 'tyler' && wx !== 'clear' && wx !== 'cloud' ? 3 : 0) : R.first; if (day < wait || W.tow && W.tow.reg === k) continue;
     const spot = R.spot || pick(R.spots); if (used.has(spot) || used.has(R.dest)) continue;
+    q.day = day; q.no = 1;   // (no: nobody has come yet, so they ring again in three days)
     add({kind: R.kind, spot, dest: R.dest, reg: k, car: jtMakeCar(ROSTER.find(r => r.id === R.car.id), rnd, R.kind, R.car)});
   }
   const n = (wx === 'snow' ? 4 : wx === 'rain' ? 3 : 2) + (rnd() < 0.35 ? 1 : 0), pool = jtPool();
   for (let i = 0; i < n; i++) {
     const easy = i === 0, roll = rnd();   // (the first is close by and light, so any truck with a hitch has something to do)
     const kind = wx === 'snow' ? (roll < 0.65 ? 'slid' : roll < 0.8 ? 'crash' : 'dead') : wx === 'rain' ? (roll < 0.35 ? 'slid' : roll < 0.6 ? 'crash' : roll < 0.8 ? 'broke' : 'dead') : (roll < 0.45 ? 'broke' : roll < 0.78 ? 'dead' : 'crash');
-    const at = (kind === 'dead' ? doors : roads).filter(k => !used.has(k) && (!easy || jtRow(k)[1] < 160)); if (!at.length) continue;
+    const at = (kind === 'dead' ? doors : roads).filter(k => !used.has(k) && (easy ? jtRow(k)[1] < 160 : Math.min(jtMin({spot: k, dest: 'bills'}), jtMin({spot: k, dest: 'mtow'})) < 10.5)); if (!at.length) continue;   // (fit, below: no trip over about ten minutes)
     const spot = pick(at), nice = !easy && rnd() < 0.16, cars = pool.filter(r => (nice ? r.price >= 45000 : r.price < 30000) && !out.some(c => c.car.id === r.id) && (!easy || CARS[r.body].mass <= 1100));
     // where to: Bill's, Ray's yard, or home. A driveway call goes to somebody who can fix it
-    const homes = doors.filter(k => !k.startsWith('mall') && !used.has(k)), h = rnd(), dest = easy ? (h < 0.6 || !homes.length ? 'bills' : pick(homes.filter(k => jtGo(spot, k).s < 200).concat('bills'))) : kind === 'dead' ? (h < 0.65 ? 'bills' : 'mtow') : h < 0.4 ? 'bills' : h < 0.62 ? 'mtow' : homes.length ? pick(homes) : 'bills';
-    const c = {kind, spot, dest, who: who(), line: Math.floor(rnd() * 3), side: rnd() < 0.5 ? 1 : -1, car: jtMakeCar(pick(cars), rnd, kind)}; if (nice) c.nice = 1;
+    const fit = k => jtMin({spot, dest: k}) < 10.5, homes = doors.filter(k => !k.startsWith('mall') && !used.has(k) && fit(k)), h = rnd(), far = !fit('bills'), dest = far ? 'mtow' : easy ? (h < 0.6 || !homes.length ? 'bills' : pick(homes.filter(k => jtGo(spot, k).s < 200).concat('bills'))) : kind === 'dead' ? (h < 0.65 || !fit('mtow') ? 'bills' : 'mtow') : h < 0.4 ? 'bills' : h < 0.62 && fit('mtow') ? 'mtow' : homes.length ? pick(homes) : 'bills';
+    const c = {kind, spot, dest, who: who(), line: Math.floor(rnd() * 3), side: rnd() < 0.5 ? 1 : -1, car: jtMakeCar(jtPick(cars, rnd), rnd, kind)}; if (nice) c.nice = 1;
     add(c);
   }
   return out;
@@ -243,7 +246,7 @@ function jtDone(o) {
   const A = jtOn(), W = CAREER.work, pay = jtDue(A), late = CAREER.day > A.until, tip = A.cond >= 97 && !late ? jbRound(A.pay * 0.1) : 0, name = rosterOf(A.car).name;
   HL.win = null; CAREER.money += pay + tip; W.n.tow = (W.n.tow || 0) + 1;
   let say = A.cond >= 97 ? s3Pick(JT_RAY.clean) : A.cond < 80 ? s3Pick(JT_RAY.bent) : '';
-  if (A.reg) { say = jtRegLine(A, 'done'); const q = W.reg[A.reg] || (W.reg[A.reg] = {n: 0, day: 0}); q.n++; q.day = CAREER.day; }
+  if (A.reg) { say = jtRegLine(A, 'done'); const q = W.reg[A.reg] || (W.reg[A.reg] = {n: 0, day: 0}); q.n++; q.day = CAREER.day; delete q.no; }
   jtEnd(); JT.left = Object.assign({}, o, {car: Object.assign({}, o.car, {uid: 'left'})}); careerSave(); sfx('ding');
   log(`The ${name} is off. ${fmt$(pay)}${tip ? ` and ${fmt$(tip)} on top for not leaving a mark` : ''}${A.cond < 97 ? `: ${Math.round(100 - A.cond)}% worse than you found it` : ''}${late ? ', and late' : ''}. ${say}`, A.cond < 80 ? 'warn' : 'ok');
 }
