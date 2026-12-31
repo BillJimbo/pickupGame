@@ -364,7 +364,7 @@ function bfCloth(P, body, k) {
 // ---- Drawing
 // A face on the 2D canvas, cut off at the eye so walls you stand beside stay whole
 function bfPaint(f) {
-  const c = Math.cos(CAMYAW), s = Math.sin(CAMYAW), Q = f.p.map(p => { const dx = p[0] - CAMX, dy = p[1] - CAMY; return [dx * c + dy * s, dy * c - dx * s, p[2] - CAMZ]; }), N = 0.25, R = [];
+  const c = Math.cos(CAMYAW), s = Math.sin(CAMYAW), Q = f.p.map(p => { const dx = p[0] - CAMX, dy = p[1] - CAMY; const f0 = dx * c + dy * s, u = p[2] - CAMZ; return [f0 * CPC + u * CPS, dy * c - dx * s, u * CPC - f0 * CPS]; }), N = 0.25, R = [];
   for (let i = 0; i < Q.length; i++) { const a = Q[i], b = Q[(i + 1) % Q.length]; if (a[0] >= N) R.push(a); if ((a[0] >= N) !== (b[0] >= N)) { const t = (N - a[0]) / (b[0] - a[0]); R.push([N, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]); } }
   if (R.length > 2) seamFill(R.map(q => [VW / 2 + q[1] * F / q[0], HOR - q[2] * F / q[0]]), `rgb(${f.c[0] | 0},${f.c[1] | 0},${f.c[2] | 0})`);
 }

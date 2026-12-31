@@ -481,6 +481,39 @@ function polyFill(pts, col) {
   pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
   ctx.closePath(); ctx.fill();
 }
+// A shape lying in the world, near ones too: its corners as the camera has them (camSp), cut off at the lens, then filled.
+// (polyFill drops a shape with any corner behind the camera, so paint at your feet would vanish as you looked down at it)
+function camSp(wx, wy, dz, abs) {   // [right, up, depth], tilted; dz over the ground, or a height itself (abs)
+  const dx = wx - CAMX, dy = wy - CAMY, c = Math.cos(CAMYAW), s = Math.sin(CAMYAW), f = dx * c + dy * s, u = (abs ? dz : elev(wx, wy) + dz) - CAMZ;
+  return [dy * c - dx * s, u * CPC - f * CPS, f * CPC + u * CPS];
+}
+function clipFill(pts, col, near = 0.3) {
+  const c = clipNear(pts, near); if (c.length < 3) return false;
+  ctx.fillStyle = col; ctx.beginPath();
+  c.forEach((p, i) => { const x = VW / 2 + p[0] * F / p[2], y = HOR - p[1] * F / p[2]; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
+  ctx.closePath(); ctx.fill(); return true;
+}
+// Your own legs and shoes, when you look down at them on foot or in a room: L is the lens (F, and its middle's y), eye
+// how high you look from, step the walk's phase (they swing while it moves), k how light it is
+const OWN_LEGS = {step: 0, a: 0};
+function drawOwnLegs(p, L, eye, step, k) {
+  if (p > -0.62) return;
+  OWN_LEGS.a += ((step !== OWN_LEGS.step ? 1 : 0) - OWN_LEGS.a) * 0.15; OWN_LEGS.step = step;
+  const cp = Math.cos(p), sp = Math.sin(p), at = (f, r, h) => { const u = h - eye; return [r, u * cp - f * sp, f * cp + u * sp]; }, sh = c => `rgb(${c.map(v => Math.round(v * k)).join(',')})`;
+  const box = (f0, f1, r0, r1, h0, h1, col) => {
+    const face = (q, m) => { const c = clipNear(q.map(a => at(...a)), 0.08); if (c.length > 2) seamFill(c.map(a => [VW / 2 + a[0] * L.F / a[2], L.y - a[1] * L.F / a[2]]), sh(col.map(v => v * m))); };
+    if (f0 > 0) face([[f0, r0, h0], [f0, r1, h0], [f0, r1, h1], [f0, r0, h1]], 0.7); if (f1 < 0) face([[f1, r0, h0], [f1, r1, h0], [f1, r1, h1], [f1, r0, h1]], 0.75);
+    if (r0 > 0) face([[f0, r0, h0], [f1, r0, h0], [f1, r0, h1], [f0, r0, h1]], 0.62); if (r1 < 0) face([[f0, r1, h0], [f1, r1, h0], [f1, r1, h1], [f0, r1, h1]], 0.62);
+    face([[f0, r0, h1], [f1, r0, h1], [f1, r1, h1], [f0, r1, h1]], 1);
+  };
+  const jean = [58, 79, 110], shoe = [92, 84, 78], sole = [206, 200, 186];
+  for (const s of [-1, 1]) {
+    const w = Math.sin(step + (s > 0 ? Math.PI : 0)) * 0.13 * OWN_LEGS.a, r = s * 0.115, B = (f0, f1, a, h0, h1, c) => box(f0, f1, r - a, r + a, h0, h1, c);
+    B(-0.13 + w, 0.2 + w, 0.056, 0, 0.035, sole); B(-0.12 + w, 0.185 + w, 0.05, 0.035, 0.075, shoe); B(-0.12 + w, 0.08 + w, 0.05, 0.075, 0.11, shoe);
+    B(-0.15 + w, -0.01 + w, 0.056, 0.09, 0.45, jean); B(-0.2 + w * 0.6, -0.04 + w * 0.6, 0.068, 0.45, 0.8, jean);
+  }
+  box(-0.32, -0.07, -0.18, 0.18, 0.74, 0.87, jean);   // (the hips)
+}
 function fillStrip(a, b, col) { if (a.length >= 2 && b.length >= 2) polyFill(a.concat(b.slice().reverse()), col); }
 function strokeLine(a, col, w) {
   if (a.length < 2) return;

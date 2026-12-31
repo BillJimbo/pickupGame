@@ -142,7 +142,7 @@ function drawPickupInterior3D() {
   for (const [a, b] of [[-0.92, -0.8], [0.8, 0.92]]) Q([[1.66, a, 1.32], [1.66, b, 1.32], [1.32, b, 1.86], [1.32, a, 1.86]])('#1d1a17');
   Q([[1.36, -0.92, 1.8], [1.36, 0.92, 1.8], [1.28, 0.92, 1.87], [1.28, -0.92, 1.87]])('#2b2722');
   // The bench seat and the console-less floor (the cabin's walls, headliner and back wall were drawn first, from the kit)
-  if (K) ckDraw(K.mid, E, H0, full);
+  if (K) { ckDraw(K.mid, E, H0, full); if (LOOK.on) ckDraw(K.own, E, H0, full); }
   // Dials in the binnacle: speedo and tach, the gear letter and fuel
   cabFlat(E, H0, 1.33, -0.38, 1.37, () => {
   const mid = cabPoint(E, H0, 1.33, -0.38, 1.372);
@@ -263,7 +263,7 @@ function drawCab3D() {
   }
   if (K && ix.style) ckDraw(K.dash, E, H0, full);   // (the styled dashes draw their own stack: the kit adds only its extras there)
   // The passenger's seat and the console between the seats
-  if (K) ckDraw(K.mid, E, H0, full);
+  if (K) { ckDraw(K.mid, E, H0, full); if (LOOK.on) ckDraw(K.own, E, H0, full); }
   else {
     // (no cabin kit: the old plain cabin)
     for (const [a, b] of [[-hw, -hw + 0.1], [hw - 0.1, hw]]) Q([[ws, a, belt + 0.02], [ws, b, belt + 0.02], [rf, b, top], [rf, a, top]], trim);
@@ -477,6 +477,16 @@ function drawBikeView() {
     Q([T(u0, v0, z0), T(u1, v0, z0), T(u1, v0, z1), T(u0, v0, z1)], side); Q([T(u0, v1, z0), T(u1, v1, z0), T(u1, v1, z1), T(u0, v1, z1)], side);
     Q(c, top);
   };
+  // Behind and under you: the seat, the rear fender and wheel, and your boots on the pegs (looking down or round)
+  if (LOOK.on) {
+    const car = CARS[CFG.body], look = shapeLook(car, paint, null, false, false), rw = car.shape.axles[0], r = CFG.r || car.r, w = car.shape.track ? car.shape.track + car.shape.tw : car.shape.tw, tr = ['#141210', '#1f1d1b', '#1a1816'];
+    const back = car.shape.parts.filter(q => (q[1] + q[2]) / 2 < bk.tank[0] + 0.1 && !['rh', 'rj', 'rp', 'rs'].includes(q[0])).map(q => [look[q[0]] || look.p, ...q.slice(1)]);
+    for (const [a, b] of [[0.98, 0.42], [0.76, 0.78], [0.42, 0.98]]) for (const s of car.shape.track ? [-1, 1] : [0]) back.push([tr, rw - r * a, rw + r * a, s ? Math.min(s * (car.shape.track - car.shape.tw), s * w) : -w, s ? Math.max(s * (car.shape.track - car.shape.tw), s * w) : w, r - r * b, r + r * b]);
+    const far = q => Math.hypot(Math.max(q[1] - E.u, 0, E.u - q[2]), Math.max(q[3] - E.v, 0, E.v - q[4]), Math.max(q[5] - E.z, 0, E.z - q[6]));
+    back.sort((a, b) => far(b) - far(a)); for (const [c, ...q] of back) B(...q, {top: c[1], side: c[0], back: c[2], front: c[2], bottom: c[2]});
+    const kn = bk.knees, pg = kn.z * 0.45;
+    for (const s of [-1, 1]) { const v = s * (kn.v + 0.02); B(kn.u - 0.18, kn.u + 0.12, v - 0.05, v + 0.05, pg - 0.09, pg, {top: '#26221f', side: '#191614', back: '#191614'}); B(kn.u - 0.14, kn.u - 0.01, v - 0.055, v + 0.055, pg, kn.z - 0.12, {top: R.legs, side: tint(R.legs, -0.16), back: tint(R.legs, -0.08)}); }
+  }
   // The front tire (a fat balloon on the ATC), then its fender over it
   const f = bk.front, tw = f.w * 1.6;
   turnedBox(f.u - f.r, f.u + f.r, -tw, tw, 0, f.r * 2 - 0.02, '#1c1a18', '#141210');
@@ -488,7 +498,7 @@ function drawBikeView() {
   B(tu0, tu1, -tv, tv, tz0, tz1, {top: tint(paint, 0.08), side: tint(paint, -0.15), back: tint(paint, -0.1)});
   // The rider's knees and thighs in their trousers
   const kn = bk.knees;
-  for (const s of [-1, 1]) B(E.u + 0.05, kn.u + 0.08, s * kn.v - 0.07, s * kn.v + 0.07, kn.z - 0.12, kn.z, {top: tint(R.legs, 0.08), side: tint(R.legs, -0.12), back: R.legs});
+  for (const s of [-1, 1]) B(E.u + (LOOK.on ? -0.16 : 0.05), kn.u + 0.08, s * kn.v - 0.07, s * kn.v + 0.07, kn.z - 0.12, kn.z, {top: tint(R.legs, 0.08), side: tint(R.legs, -0.12), back: R.legs});
   // The headlight nacelle with its little readout, turned with the bars
   const bu = bk.bar.u, bz = bk.bar.z, hw = bk.bar.hw;
   turnedBox(bu + 0.02, bu + 0.12, -0.08, 0.08, bz - 0.06, bz + 0.07, '#1d1d1f', '#151517');
@@ -530,9 +540,9 @@ function drawHorseView() {
   const E = eyePos(), H0 = VH * CAB3D[CFG.body].hor, R = CFG.rider, car = CARS[CFG.body];
   const coat = (CFG.horse && CFG.horse.coat) || CFG.paint || car.paint, sh3 = c => ({top: tint(c, 0.12), side: tint(c, -0.1), back: c, front: tint(c, -0.2), bottom: tint(c, -0.3)});
   const col = {p: sh3(car.horse && car.horse.coat ? CFG.paint || car.paint : coat), hc: sh3(coat), k: sh3('#1a1614'), wd: sh3('#6b4a2c'), c: sh3('#c9a34a'), rk: sh3('#161413')};
-  const parts = car.shape.anim().filter(q => !['rh', 'rj', 'rp', 'rs'].includes(q[0]) && q[2] > E.u + 0.12 && q[0] !== 'rk')
+  const parts = car.shape.anim().filter(q => !['rh', 'rj', 'rp', 'rs'].includes(q[0]) && (LOOK.on || q[2] > E.u + 0.12) && q[0] !== 'rk')
     .sort((a, b) => Math.hypot((b[1] + b[2]) / 2 - E.u, (b[5] + b[6]) / 2 - E.z) - Math.hypot((a[1] + a[2]) / 2 - E.u, (a[5] + a[6]) / 2 - E.z));
-  for (const [k, u0, u1, v0, v1, z0, z1] of parts) cabBox(E, H0, Math.max(u0, E.u + 0.1), u1, v0, v1, z0, z1, col[k] || col.p);
+  for (const [k, u0, u1, v0, v1, z0, z1] of parts) cabBox(E, H0, LOOK.on ? u0 : Math.max(u0, E.u + 0.1), u1, v0, v1, z0, z1, col[k] || col.p);
   // Hands out in front holding the reins, which run to the bit
   const head = parts.find(q => q[0] === 'k' && q[1] > E.u + 1.2 && q[5] > 1.5) || [0, E.u + 1.6, E.u + 1.7, 0, 0, 1.7, 1.75];
   const bit = cabPoint(E, H0, head[1], 0, (head[5] + head[6]) / 2);

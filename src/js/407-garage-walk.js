@@ -564,6 +564,7 @@ function gwFrame(dt) {
   if (mgOn()) { mgFrame(dt); return; }   // (a close-up of the work has the screen: 409-mechanic.js)
   gwMove(dt);
   gwDraw();
+  { const c = gwCam(); drawOwnLegs(GW.pitch, {F: c.F, y: c.cy}, c.z, GW.step * Math.PI, 0.6); }   // (your own legs, looking down)
   gwHud(dt);
 }
 function gwMove(dt) {

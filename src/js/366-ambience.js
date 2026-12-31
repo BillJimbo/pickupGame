@@ -606,6 +606,7 @@ function slampItems(items, dist) {
 function slampPools(post) {
   if (MAP_KIND !== 'world' || !WORLD || !WORLD.regions || !isDark()) return;
   const W = slampBuild(), far = LOWG() ? 45 : 75, c = Math.cos(CAMYAW), s = Math.sin(CAMYAW), N = LOWG() ? 12 : 20;
+  const chip = hlgInit();   // (lit per pixel with the headlight beams, 181: whole even when you stand in one)
   ctx.save();
   ctx.globalCompositeOperation = post ? 'lighter' : 'color-dodge';
   for (let i = Math.floor((CAMX - far) / 32); i <= Math.floor((CAMX + far) / 32); i++) for (let j = Math.floor((CAMY - far) / 32); j <= Math.floor((CAMY + far) / 32); j++) {
@@ -615,6 +616,7 @@ function slampPools(post) {
       const cx = L.x + L.ax * 1.7, cy = L.y + L.ay * 1.7, d = Math.hypot(cx - CAMX, cy - CAMY);
       if (d > far || (cx - CAMX) * c + (cy - CAMY) * s < -12) continue;
       const fade = 1 - smooth01(far * 0.6, far, d), rad = 10;
+      if (chip) { if (!post) hlgPool(L, cx, cy, rad, fade); continue; }
       // the outline is the true circle on the ground; the falloff inside it is a radial gradient laid on the ground
       // through the projection's local slope at the middle (so it never shows as rings)
       const C = proj(cx, cy, 0.02), X = proj(cx + 2, cy, 0.02), Y = proj(cx, cy + 2, 0.02);

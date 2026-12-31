@@ -139,6 +139,7 @@ function glsBuilder() {
       q([u0, v1, z0], [u1, v1, z0], [u1, v1, z1], [u0, v1, z1], side);
       q([u0, v0, z0], [u1, v0, z0], [u1, v0, z1], [u0, v0, z1], side);
       q([u0, v0, z1], [u1, v0, z1], [u1, v1, z1], [u0, v1, z1], top);
+      if (z0 > 1.7) { const g = glsCol(side); q([u0, v0, z0], [u1, v0, z0], [u1, v1, z0], [u0, v1, z0], [g[0] * 0.72, g[1] * 0.72, g[2] * 0.72]); }   // (over your head: its underside)
     },
     chunks
   };
@@ -538,10 +539,10 @@ function lotPaint(x1, y1, x2, y2, w, col = '#ece8dc') {
   const nx = -dy / L * w / 2, ny = dx / L * w / 2;
   for (let i = 0; i < n; i++) {
     const ax = x1 + dx * i / n, ay = y1 + dy * i / n, bx = x1 + dx * (i + 1) / n, by = y1 + dy * (i + 1) / n;
-    const pts = [[ax + nx, ay + ny], [bx + nx, by + ny], [bx - nx, by - ny], [ax - nx, ay - ny]].map(([x, y]) => proj(x, y, 0.02));
-    if (pts.some(p => !p || p[2] < 1)) continue;
+    const pts = [[ax + nx, ay + ny], [bx + nx, by + ny], [bx - nx, by - ny], [ax - nx, ay - ny]].map(([x, y]) => camSp(x, y, 0.02));
+    if (pts.every(p => p[2] < 0.3)) continue;
     if (hiddenByTerrain(ax, ay) && hiddenByTerrain(bx, by)) continue;
-    polyFill(pts, col);
+    clipFill(pts, col);
   }
 }
 function drawLotMarks() {
@@ -781,6 +782,7 @@ function draw(dt) {
   // Dust, then a lens vignette
   if (!glS) drawDust();
   if (wet) drawRain(dt);
+  if (VIEW === 'walk' && WK.on && CAMP && !SHOWCASE) drawOwnLegs(CAMP, {F, y: HOR}, CAMZ - elev(CAMX, CAMY), WK.bob, 1);   // (your own legs, looking down)
   drawTodGrade();   // time of day: the colored light over everything in the world
   drawNetTags();    // online: names over the other players' cars
   if (rolled) { ctx.restore(); VIEW_PAD = 0; VIEW_ROLL = 0; }   // the cab, gauges and overlays are not rolled

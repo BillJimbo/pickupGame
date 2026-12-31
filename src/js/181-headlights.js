@@ -34,6 +34,11 @@ function hlgInit() {
       uniform vec4 uTint; varying vec4 vB; varying float vR;
       float g(float x) { return exp(-x * x); }
       void main() {
+        if (vB.z < 0.0) {   // (a street lamp's pool, hlgPool: d and x from its middle, over its radius)
+          float r = length(vB.xy), k = r < 0.3 ? mix(1.0, 0.75, r / 0.3) : r < 0.6 ? mix(0.75, 0.32, (r - 0.3) / 0.3) : r < 0.85 ? mix(0.32, 0.08, (r - 0.6) / 0.25) : max(0.0, mix(0.08, 0.0, (r - 0.85) / 0.15)), warm = step(uTint.a, 0.5);
+          k = clamp(k * vB.w * mix(0.55, 0.1, warm) + (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0 * step(r, 1.0), 0.0, 1.0);
+          gl_FragColor = vec4(mix(vec3(0.839, 0.745, 0.502), vec3(1.0, 0.839, 0.588), warm) * k, k); return;
+        }
         float d = vB.x, x = vB.y, hv = vB.z, w = hv + 0.6 + 9.5 * (1.0 - exp(-d / 13.0));
         if (x < 0.0) w *= 1.0 - 0.3 * smoothstep(20.0, 45.0, d);   // (dipped: less of it far out on the oncoming side)
         float I = smoothstep(0.0, 4.5, d) / (1.0 + d * d / 576.0) * (1.0 - smoothstep(34.0, ${HLG_FAR}.0, d));
@@ -123,6 +128,16 @@ function hlgBeam(x, y, h, front, hv, power, post) {
       q[o++] = px + GOX; q[o++] = py + GOY; q[o++] = elev(px, py) + 0.03; q[o++] = d; q[o++] = l; q[o++] = hv; q[o++] = power; q[o++] = near.length ? reach(gx / m, gy / m) : 99;
     }
   }
+  HLG.q.push(q);
+}
+// A street lamp's pool of light on the ground (slampPools, 366): a beam's grid laid square under the lamp and kept with it
+function hlgPool(L, cx, cy, rad, k) {
+  if (HLG.q.length >= HLG_MAX) return;
+  let q = L.pool;
+  if (!q) {
+    q = L.pool = new Float32Array((HLG_N + 1) * HLG_M * 8); let o = 0;
+    for (let i = 0; i <= HLG_N; i++) for (let j = 0; j < HLG_M; j++) { const a = i / HLG_N * 2 - 1, b = j / (HLG_M - 1) * 2 - 1, x = cx + a * rad, y = cy + b * rad; q[o++] = x; q[o++] = y; q[o++] = elev(x, y) + 0.03; q[o++] = a; q[o++] = b; q[o++] = -1; q[o++] = k; q[o++] = 99; }
+  } else if (q[6] !== k) for (let o = 6; o < q.length; o += 8) q[o] = k;
   HLG.q.push(q);
 }
 // Where on the screen the beams just gathered are: x, y, width, height in canvas pixels, or null when none is in view

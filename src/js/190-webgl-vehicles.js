@@ -53,6 +53,9 @@ function glcDentTile(au, av, az, bu, bv, bz, cu, cv, cz, du, dv, dz) {
   GQ_n += 2;
   glcPut(du, dv, dz, p);
 }
+// A box's underside, seen from below (a lamp's arm, an awning, a sign over your head): its side a shade darker
+const GLC_UNDER = new Map();
+function glcUnder(c) { let v = GLC_UNDER.get(c); if (!v) { if (GLC_UNDER.size > 600) GLC_UNDER.clear(); const g = glsCol(c); GLC_UNDER.set(c, v = `rgb(${g[0] * 0.72 | 0},${g[1] * 0.72 | 0},${g[2] * 0.72 | 0})`); } return v; }
 function glcBox(cp, u0, u1, v0, v1, z0, z1, side, top, end) {
   const R = RIGID, wdz = R && CUR_WHEEL ? wheelDz(R, u0, u1, v0, v1) : 0, rx = -cp.hy, ry = cp.hx, ex = CAMX - (R ? R.ox : cp.x), ey = CAMY - (R ? R.oy : cp.y), ez = CAMZ - (R ? R.oz : elev(cp.x, cp.y));
   // (which faces turn toward the eye, measured in the vehicle's own frame)
@@ -75,6 +78,7 @@ function glcBox(cp, u0, u1, v0, v1, z0, z1, side, top, end) {
   if (cv > v1) glcQuad(side, u0, v1, z0, u1, v1, z0, u1, v1, z1, u0, v1, z1);
   if (cv < v0) glcQuad(side, u0, v0, z0, u1, v0, z0, u1, v0, z1, u0, v0, z1);
   if (R && R.under && camZ < z0) glcQuad(end, u0, v0, z0, u1, v0, z0, u1, v1, z0, u0, v1, z0);   // (its underside, on a machine rolled over)
+  else if (!R && z0 > 1 && camZ < z0) glcQuad(z1 - z0 < 0.08 ? side : glcUnder(side), u0, v0, z0, u1, v0, z0, u1, v1, z0, u0, v1, z0);   // (overhead; a thin one is a lens or a light, as bright below)
   if (camZ > z1) glcQuad(top, u0, v0, z1, u1, v0, z1, u1, v1, z1, u0, v1, z1);
   if (alpha < 255) GLC.nT = GQ_n; else GLC.n = GQ_n;
 }
