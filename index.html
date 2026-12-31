@@ -34606,7 +34606,7 @@ function dirtFromSave(o) {
 // A story car's dirt for a picture of it standing somewhere (your garage, the home menu, the trailer): read once, kept
 const DIRT_READ = new WeakMap();
 function dirtOfCar(car) {
-  if (!car || !car.dirt) return null;
+  if (!car || !car.dirt || typeof car.dirt !== 'object') return null;
   let r = DIRT_READ.get(car.dirt); const t = Math.floor(dirtNow() / 5);   // (again as the story's clock goes on: it dries)
   if (!r || r.t !== t) { r = dirtFromSave(car.dirt); r.t = t; DIRT_READ.set(car.dirt, r); }
   return dirtClean(r) ? null : r;
@@ -34800,7 +34800,7 @@ const DIRT_GLSL = `
       fan = max(fv.x, fv.y);
       // spray leaves streaks pointing away from the wheel that threw it
       vec2 nw = length(df) < length(dr) ? df : dr;
-      st = mix(kn(vec3(b.x * 2.2, b.y * 9.0, b.z * 9.0) + 21.0), kn(vec3(atan(nw.y, -nw.x) * 11.0 + 40.0, length(nw) * 2.6, b.y + 6.0)), step(abs(n.z), 0.6) * step(abs(n.x), 0.6));
+      st = mud > 0.0 ? kn(abs(n.z) < 0.6 && abs(n.x) < 0.6 ? vec3(atan(nw.y, -nw.x) * 11.0 + 40.0, length(nw) * 2.6, b.y + 6.0) : vec3(b.x * 2.2, b.y * 9.0, b.z * 9.0) + 21.0) : 0.5;
       tail = (1.0 - smoothstep(0.02, 0.45, b.x - uK[5].x)) * (1.0 - smoothstep(belt * 0.75, belt * 1.35, b.z));
       a = max(max(low * 0.92, arch), max(fan * 0.95, tail * 0.85));
       // a hard run in deep mud reaches everything
@@ -34942,7 +34942,7 @@ function dirtBoxNow(P, cu, cv, cz, u0, u1, v0, v1, z0, z1, side, top, end) {
   if (cz > z1) seamFill([P(u0, v0, z1), P(u1, v0, z1), P(u1, v1, z1), P(u0, v1, z1)], dirtMix(top, K, 1, um, z1, DIRT.shape, DIRT.cur, N));
 }
 
-// ---- From the driver's seat: a rim of dust, mud or snow round the windshield, outside what the wipers reach. It never comes
+// ---- From the driver's seat: a rim of dust, mud or snow along the foot of the windshield, below what the wipers reach. It never comes
 // far enough in to be in the way. Same corners as cabCracks (143), and called beside it
 const cabDirtK = D => Math.max(D.m * 0.8, D.d * 0.6, D.s, D.sh * 0.8);
 const cabDirty = () => !!S.dirtS && !SHOWCASE && !CFG.horse && cabDirtK(S.dirtS) > 0.08;
@@ -34953,16 +34953,15 @@ function cabDirt(E, H0, wsU, belt, topU, top, hw) {
   const base = snow >= Math.max(D.m * 0.8, D.d * 0.6) ? [232, 237, 244] : D.m * 0.8 >= D.d * 0.6 ? D.mc.map(v => (v * 1.5 + 14) * (1 - D.mw) + v * 0.9 * D.mw) : D.dc, dim = scLight()[1], rgb = base.map(v => Math.round(v * dim));
   const x = ctx, al = 0.5 * smooth01(0.05, 0.7, k);
   x.save();
-  // (strips along the bottom, the top corners and the sides, each fading inward in three steps)
+  // (a strip along the bottom, where the wipers push it, fading upward in three steps. Not up the sides: a smooth cabin's
+  // pillars stand inside these corners, and it would hang in the side window)
   const strip = (pts, a) => { const q = pts.map(p => P(p[0], p[1])); if (q.some(p => !p)) return; x.fillStyle = `rgba(${rgb},${a.toFixed(3)})`; x.beginPath(); q.forEach((p, i) => i ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y)); x.closePath(); x.fill(); };
   for (let j = 1; j <= 3; j++) {
-    const w = 0.028 * j, h = 0.03 * j;
-    for (const s of [-1, 1]) strip([[s, 0], [s, 1], [s * (1 - w * 0.7), 1], [s * (1 - w * 1.4), 0.55], [s * (1 - w), 0]], al * 0.45);
-    strip([[-1, 0], [1, 0], [0.96, h * 1.3], [0.55, h * 0.7], [0.1, h * 1.5], [-0.3, h * 0.7], [-0.7, h * 0.9], [-0.97, h * 1.5]], al * 0.5);
-    strip([[1, 1], [0.62, 1], [0.86, 1 - h * 1.3], [1, 1 - h * 4]], al * 0.4); strip([[-1, 1], [-0.72, 1], [-0.9, 1 - h * 1.2], [-1, 1 - h * 3]], al * 0.4);
+    const h = 0.034 * j;
+    strip([[-0.86, 0], [0.86, 0], [0.8, h * 0.5], [0.7, h * 1.3], [0.55, h * 0.8], [0.1, h * 1.8], [-0.3, h * 0.8], [-0.62, h * 1.2], [-0.78, h * 0.5]], al * 0.5);
   }
   // spatter just inside the rim, always the same specks
-  if (!DIRT.specks) { const r = seeded(31), L = DIRT.specks = []; for (let i = 0; i < 90; i++) { const e = r(), t = r(), dpt = 0.02 + r() * r() * 0.13; L.push(e < 0.4 ? [t * 2 - 1, dpt, r()] : e < 0.8 ? [(e < 0.6 ? -1 : 1) * (1 - dpt * 0.8), t, r()] : [t * 2 - 1, 1 - dpt * 0.7, r()]); } }
+  if (!DIRT.specks) { const r = seeded(31), L = DIRT.specks = []; for (let i = 0; i < 90; i++) { const e = r(), t = r(); L.push([(e * 2 - 1) * 0.86, 0.02 + t * t * 0.15, r()]); } }
   x.fillStyle = `rgba(${rgb},${(al * 1.3).toFixed(3)})`; x.beginPath();
   const n = Math.round(90 * smooth01(0.08, 0.8, k));
   for (let i = 0; i < n; i++) { const q = DIRT.specks[i], p = P(q[0], q[1]); if (!p) continue; const R = VH / 700 * (0.8 + q[2] * 2); x.moveTo(p.x + R, p.y); x.arc(p.x, p.y, R, 0, 6.3); }
