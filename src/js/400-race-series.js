@@ -272,7 +272,8 @@ function makeField(ev, me) {
     return {name: who ? who.name : names[i], cast: who ? who.key : null, r, skill, glow: NEON[i % NEON.length], body: r.body, paint: who ? who.paint || r.paint : Math.random() < 0.5 ? r.paint : paints[Math.floor(Math.random() * paints.length)][1],
       // It pulls as the car itself does (rivalPull, 401); aiPower: a series whose field runs built machines, like the
       // Diesel Drag's tuned Cummins. road: the share of its dry-road grip there is to launch on
-      q: rivalPull(r.body), power: se.aiPower || 1, kg: C.mass, road: mu / (C.grip ? C.grip[0] : 0.95), latG: aiLatG(C, mu, skill) * (ev.map === 'oval' || ev.map === 'ovalR' ? 1.6 : 1), brk: 7 * mu * skill,   // (braking follows the tires' grip, already cut for rain or dirt in mu)
+      q: rivalPull(r.body), power: se.aiPower || 1, kg: C.mass, road: mu / (C.grip ? C.grip[0] : 0.95), latG: aiLatG(C, mu, skill) * (ev.map === 'oval' || ev.map === 'ovalR' ? 1.6 : 1) * (ev.rain ? 0.98 : 1), brk: 7 * mu * skill * (ev.rain ? 0.9 : 1), wet: ev.rain ? isSnowEv(ev) ? 2 : 1 : 0,   // (wet: 1 rain, 2 snow; they brake a little earlier and gentler, and slip now and then: aiWet, 401)
+        // (braking follows the tires' grip, already cut for rain or dirt in mu)
         // (the speedway's banking: much faster through the turns)
       react: 0.25 + Math.random() * 0.45 * (1.1 - skill), u: 0, v: 0, lat: 0, lane: 0, latT: 0, fin: null, hit: 0,
       // Air drag as the car's own (a brick or a rider in the wind slows sooner), and its top speed in top gear at redline
@@ -476,12 +477,14 @@ function aiStep(ai, dt) {
   if (hasBlocks() && v < 3) a = Math.max(a, 0.6);   // (stopped on a dune's face or a ledge too steep to pull away on: it still crawls over, never sits there for good)
   if (ai.vTop && v > ai.vTop) a = Math.min(a, 0);
   if (v > vAllow) a = -Math.min(ai.brk, (v - vAllow) * 3 + 1); else if (v > vAllow - 0.5) a = Math.min(a, 0);
+  if (ai.wet && RX.kappa) a = aiWet(ai, a, v, dt);
   // Room ahead: it picks the lane with the most room in front (you and the other racers), pulls out to pass a slower
   // car where a lane is clear, never swerves into a car alongside, and follows close behind when it can't get by
   if (nightMap) { nightAi(ai, v, dt); if (ai.panic) a = -ai.brk; }
   else if (RX.kind !== 'strip') aiLane(ai, dt);
   ai.lat += (ai.lv || 0) * dt; ai.lv = (ai.lv || 0) * Math.exp(-3 * dt);   // (sideways after a knock, dying away)
   if (!nightMap && ai.yaw) ai.yaw *= Math.exp(-3 * dt);   // (a twitch from a hit, straightening out)
+  if (ai.slip) aiSlide(ai, dt);
   if (isMxMap()) a = aiAir(ai, pose, a, dt);
   ai.v = Math.max(0, v + a * dt);
   const ah = aiAhead(ai);

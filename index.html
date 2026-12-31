@@ -57809,7 +57809,8 @@ function makeField(ev, me) {
     return {name: who ? who.name : names[i], cast: who ? who.key : null, r, skill, glow: NEON[i % NEON.length], body: r.body, paint: who ? who.paint || r.paint : Math.random() < 0.5 ? r.paint : paints[Math.floor(Math.random() * paints.length)][1],
       // It pulls as the car itself does (rivalPull, 401); aiPower: a series whose field runs built machines, like the
       // Diesel Drag's tuned Cummins. road: the share of its dry-road grip there is to launch on
-      q: rivalPull(r.body), power: se.aiPower || 1, kg: C.mass, road: mu / (C.grip ? C.grip[0] : 0.95), latG: aiLatG(C, mu, skill) * (ev.map === 'oval' || ev.map === 'ovalR' ? 1.6 : 1), brk: 7 * mu * skill,   // (braking follows the tires' grip, already cut for rain or dirt in mu)
+      q: rivalPull(r.body), power: se.aiPower || 1, kg: C.mass, road: mu / (C.grip ? C.grip[0] : 0.95), latG: aiLatG(C, mu, skill) * (ev.map === 'oval' || ev.map === 'ovalR' ? 1.6 : 1) * (ev.rain ? 0.98 : 1), brk: 7 * mu * skill * (ev.rain ? 0.9 : 1), wet: ev.rain ? isSnowEv(ev) ? 2 : 1 : 0,   // (wet: 1 rain, 2 snow; they brake a little earlier and gentler, and slip now and then: aiWet, 401)
+        // (braking follows the tires' grip, already cut for rain or dirt in mu)
         // (the speedway's banking: much faster through the turns)
       react: 0.25 + Math.random() * 0.45 * (1.1 - skill), u: 0, v: 0, lat: 0, lane: 0, latT: 0, fin: null, hit: 0,
       // Air drag as the car's own (a brick or a rider in the wind slows sooner), and its top speed in top gear at redline
@@ -58013,12 +58014,14 @@ function aiStep(ai, dt) {
   if (hasBlocks() && v < 3) a = Math.max(a, 0.6);   // (stopped on a dune's face or a ledge too steep to pull away on: it still crawls over, never sits there for good)
   if (ai.vTop && v > ai.vTop) a = Math.min(a, 0);
   if (v > vAllow) a = -Math.min(ai.brk, (v - vAllow) * 3 + 1); else if (v > vAllow - 0.5) a = Math.min(a, 0);
+  if (ai.wet && RX.kappa) a = aiWet(ai, a, v, dt);
   // Room ahead: it picks the lane with the most room in front (you and the other racers), pulls out to pass a slower
   // car where a lane is clear, never swerves into a car alongside, and follows close behind when it can't get by
   if (nightMap) { nightAi(ai, v, dt); if (ai.panic) a = -ai.brk; }
   else if (RX.kind !== 'strip') aiLane(ai, dt);
   ai.lat += (ai.lv || 0) * dt; ai.lv = (ai.lv || 0) * Math.exp(-3 * dt);   // (sideways after a knock, dying away)
   if (!nightMap && ai.yaw) ai.yaw *= Math.exp(-3 * dt);   // (a twitch from a hit, straightening out)
+  if (ai.slip) aiSlide(ai, dt);
   if (isMxMap()) a = aiAir(ai, pose, a, dt);
   ai.v = Math.max(0, v + a * dt);
   const ah = aiAhead(ai);
@@ -58330,6 +58333,34 @@ function rivalPullNow(ai, v, dt) {
   ai.go = (ai.go || 0) + dt;
   ai.spinK = v < 14 ? clamp(F / q.kg / Math.max(0.1, q.grip * ai.road) - 1, 0, 1) * clamp((14 - v) / 6, 0, 1) : 0;   // (more than the tires hold: they spin, and leave a mark, 363)
   return Math.min(F / (q.spin ? q.spin[Math.min(q.spin.length - 1, Math.round(v / RIVAL_DV))] : q.kg), q.grip * ai.road * (0.8 + 0.2 * sk)) * Math.min(1, 0.1 + ai.go / (0.9 + 1.2 * (1 - sk)));
+}
+
+/* ---------- Rivals on a wet or snowy track ---------- */
+// Wet races only (ai.wet: 1 rain, 2 snow; makeField has already cut their grip to what road tires keep). A rival feeds the
+// power in as a bend opens instead of using all the grip twice, and now and then gets it wrong: the tail steps out, or it
+// brakes too late and runs wide. Either costs it up to a second. A field of five has a handful of these in a race in the rain,
+// twice that in snow, the less skilled drivers more of them. a: what it means to do (m/s/s); gives back what it does
+function aiWet(ai, a, v, dt) {
+  const L = RX.L, k = RX.kappa[Math.floor(((ai.u % L) + L) % L / 2)] || 0, sn = ai.wet > 1, used = Math.min(1, v * v * k / ai.latG);
+  if (a > 0) a = Math.min(a, ai.q.grip * ai.road * Math.sqrt(1 - 0.8 * used * used));
+  const q = ai.slip;
+  if (q) return q.late ? q.t < 0.4 ? Math.max(a, -0.25 * ai.brk) : Math.min(a, -1) : Math.min(a, -1.8);   // (brakes on late; or off the power while it gathers the car up)
+  if (RX.t < 6 || RX.done !== null || ai.hz > 0) return a;
+  const rate = (sn ? 0.005 : 0.0025) * (0.4 + 5 * Math.max(0, 1 - ai.skill));
+  if (v > 14 && a < -0.6 * ai.brk) { if (Math.random() < rate * 1.5 * dt) aiSlip(ai, true); }
+  else if (v > 7 && (used > 0.5 || (a > 1.5 && v < 22)) && Math.random() < rate * dt) aiSlip(ai, false);
+  return a;
+}
+function aiSlip(ai, late) {
+  const p = routePose(ai.u, 0), q = routePose(ai.u + (late ? 35 : 10), 0), b = p.dx * q.dy - p.dy * q.dx;   // (b > 0: the road bends right)
+  ai.slip = {t: 0, T: late ? 1.5 : 1.1 + Math.random() * 0.5, late, side: Math.abs(b) > 0.02 ? Math.sign(b) : Math.random() < 0.5 ? 1 : -1, a: (late ? 0.05 : ai.wet > 1 ? 0.24 : 0.16) * (0.7 + Math.random() * 0.6)};
+}
+// Its nose into the bend and back past straight, while it slides toward the outside
+function aiSlide(ai, dt) {
+  const q = ai.slip, s = Math.min(1, (q.t += dt) / q.T), n = isNightMap();
+  if (!n) ai.yaw = q.side * q.a * Math.sin(2 * Math.PI * s) * (1 - 0.5 * s) + (ai.hit > 0 ? ai.yaw || 0 : 0);
+  if (s < 0.6) ai.lv = (ai.lv || 0) - q.side * (q.late ? 4 : 2.2) * dt;
+  if (s >= 1) { ai.slip = null; if (!n) ai.yaw = 0; }
 }
 /* ---------- Leaving the course in a race: you pay for time gained, never for time lost ---------- */
 // One rule on every race course (not the drag strip, a drift battle or Midnight City's streets). The car is off when all
@@ -68443,10 +68474,10 @@ function srPick() {
   return all.sort((a, b) => Math.abs(a.hp / a.kg - w) - Math.abs(b.hp / b.kg - w))[Math.floor(Math.random() * 3)];
 }
 function srCar(reg) {
-  const r = reg ? ROSTER.find(q => q.body === reg.body) : srPick(), C = CARS[r.body], skill = reg ? reg.skill : 0.8 + Math.random() * 0.1, wet = S.rain ? (snowing() ? 0.42 : 0.74) : 1;
-  const mu = (C.grip ? C.grip[0] : 0.95) * wet, paints = PAINTS.filter(q => q[1]), used = SR.cars.map(a => a.name), names = SR_NAMES.filter(n => !used.includes(n));
+  const r = reg ? ROSTER.find(q => q.body === reg.body) : srPick(), C = CARS[r.body], skill = reg ? reg.skill : 0.8 + Math.random() * 0.1;
+  const mu = C.grip ? C.grip[0] : 0.95, paints = PAINTS.filter(q => q[1]), used = SR.cars.map(a => a.name), names = SR_NAMES.filter(n => !used.includes(n));
   return {sr: true, reg: reg || null, name: reg ? reg.nick || reg.name.split(' ')[0] : names[Math.floor(Math.random() * names.length)], r, body: r.body, paint: reg ? reg.paint : Math.random() < 0.5 ? r.paint : paints[Math.floor(Math.random() * paints.length)][1],
-    stakes: reg ? null : SR_STAKES[clamp(r.tier, 1, 4)], skill, q: rivalPull(r.body), power: 1, kg: C.mass, road: mu / (C.grip ? C.grip[0] : 0.95), latG: aiLatG(C, mu, skill), brk: 7 * mu * skill, react: 0.2 + Math.random() * 0.3 * (1.1 - skill) * 3,
+    stakes: reg ? null : SR_STAKES[clamp(r.tier, 1, 4)], skill, q: rivalPull(r.body), power: 1, kg: C.mass, dry: {latG: aiLatG(C, mu, skill), brk: 7 * mu * skill}, road: 1, latG: 1, brk: 1, react: 0.2 + Math.random() * 0.3 * (1.1 - skill) * 3,
     drag: C.dragMul || 1, vTop: C.redline * Math.PI / 30 * C.r / (C.ratios[Object.keys(C.ratios).length - 1] * C.fd), glow: SR_GLOW[SR.cars.length % SR_GLOW.length],
     // (and what the traffic code reads of any car)
     u: 0, dir: 1, lat: 5.6, laneT: 5.6, latT: 5.6, home: 5.6, v: 0, vPrev: 0, cruise: 10, vT: 10, latV: 0, wob: 0, hit: 0, ev: 9, modeT: 0, blink: 0, blinkT: 0, wreck: null, d: 999, mode: 'wait', t: 20 + Math.random() * 40, va: 99, vaT: 0, done: false};
@@ -68482,6 +68513,7 @@ function srDrive(a, dt) {
   const K = SR.K, L = K.L, P = SR.me, racing = a.mode === 'race' && SR.race.t >= a.react, fast = a.mode === 'race';
   a.vPrev = a.v; a.hit = Math.max(0, a.hit - dt); a.blinkT = Math.max(0, a.blinkT - dt);
   if ((a.vaT -= dt) <= 0) {   // the fastest it can be going here and still make every bend ahead (as aiStep, ten times a second)
+    const w = wxHold(); a.road = w; a.latG = a.dry.latG * w; a.brk = a.dry.brk * w;   // (what the road gives now: it follows the weather)
     a.vaT = 0.1; a.va = 99; const g = fast ? a.latG : Math.min(4, a.latG);
     for (let d = 0; d <= 200; d += 5) { const k = K.k[Math.floor((((a.u + d) % L) + L) % L / 2)] || 0; if (k > 1e-4) a.va = Math.min(a.va, Math.sqrt(g / k + 2 * a.brk * Math.max(0, d - 4))); }
   }
