@@ -34607,8 +34607,8 @@ function dirtFromSave(o) {
 const DIRT_READ = new WeakMap();
 function dirtOfCar(car) {
   if (!car || !car.dirt) return null;
-  let r = DIRT_READ.get(car.dirt);
-  if (!r) DIRT_READ.set(car.dirt, r = dirtFromSave(car.dirt));
+  let r = DIRT_READ.get(car.dirt); const t = Math.floor(dirtNow() / 5);   // (again as the story's clock goes on: it dries)
+  if (!r || r.t !== t) { r = dirtFromSave(car.dirt); r.t = t; DIRT_READ.set(car.dirt, r); }
   return dirtClean(r) ? null : r;
 }
 // What your car carries now
@@ -34620,8 +34620,15 @@ function dirtMine() {
   return S.dirtS;
 }
 function dirtKeep(D) { if (!CAREER_CAR) return; const o = dirtToSave(D); if (o) CAREER_CAR.dirt = o; else delete CAREER_CAR.dirt; }
-// Washed: the car wash at the bench in the story (409-diy.js)
-function dirtWash(car) { if (!car) return; delete car.dirt; if (S && S.dirtCar === car) S.dirtS = null; }
+// Washed, in your own garages and at Bill's in the story: a hose and a bucket, free, and it stands there wet for a while.
+// C does it, on the car you are looking at (the readouts' line for it, which touch and controllers read too: 408)
+function dirtWash(car) {
+  car.dirt = {w: 100, t: Math.round(dirtNow())}; if (S && S.dirtCar === car) S.dirtS = null;
+  sfx('splash', 0.35); setTimeout(() => sfx('splash', 0.2), 350); careerSave();
+  if (GW.on) { const sp = GW.spec, p = {x: GW.x, y: GW.y, yaw: GW.yaw, pitch: GW.pitch, work: GW.work}; gwEnter(sp); Object.assign(GW, p); }   // (the room made again, as after the bench: the box models' colors are baked in)
+  GW.msg = 'Washed the ' + carTitle(car) + '. It cleans up nicely.'; GW.msgT = 3;
+}
+const dirtWashLine = car => { const t = dirtSay(car); return t ? [[t + '   C: wash it', '#c9a36a', 14]] : []; };
 // In words, for the garage: '' for a car clean enough
 function dirtSay(car) {
   const D = dirtOfCar(car); if (!D) return '';
@@ -34680,7 +34687,7 @@ function dirtGrow(D, dt, E) {
 }
 const DIRT_E = {v: 0, spin: 0, loose: false, mud: false, snowy: false, wet: 0, fall: 0, flakes: false, water: 0, hot: 0, roof: false, cold: false, dusty: 1, g: null}, DIRT_F = {};
 function dirtStep(dt) {
-  if (SHOWCASE || !S || dt <= 0) return;
+  if (SHOWCASE || !S || dt <= 0 || CFG.horse || CFG.ball) return;
   const E = DIRT_E, K = dirtMapKind(), Q = OFFROAD[K], D = dirtMine();
   if ((DIRT.gT -= dt) <= 0) { DIRT.gT = 0.4; DIRT.g = dirtGround(); }
   const down = !(S.hz > 0.05), ice = Q && (S.offK === 'ice' || S.offK === 'planks');
@@ -34711,13 +34718,28 @@ function dirtFor(b) {
   if (!C || C.horse || C.ball || !(C.shape || C.sideShape) || (C.shape && C.shape.anim)) return null;
   if (DRAW_PLAYER && !SHOWCASE) DIRT_HIT[0] = dirtMine();
   else if (WEAR_CAR) DIRT_HIT[0] = dirtOfCar(WEAR_CAR);   // (a story car of yours: the home menu, a Studio shoot, the trailer)
-  else if (SHOWCASE || STUDIO && !STUDIO.race) return null;
+  else if (SHOWCASE) return null;
   else {
     const F = DIRT.field; if (!F || F.S !== S) return null;
     DIRT_HIT[0] = PARKED_CAR ? F.still : F.go;
     if (!PARKED_CAR) { const s = (b.length * 7 + b.charCodeAt(0) * 3 + b.charCodeAt(b.length - 1) + (CFG.paint ? CFG.paint.charCodeAt(2) + CFG.paint.charCodeAt(5) : 0)) % 11; DIRT_HIT[1] = 0.6 + s * 0.045; }   // (each its own amount, the same every frame)
   }
   return dirtClean(DIRT_HIT[0]) ? null : DIRT_HIT;
+}
+
+// ---- In a replay (409-replays.js): how dirty it was, every 2 s while that changes, as in a save but with no clock
+const DIRT_RP = 2;
+function dirtRecord(Q) {
+  if ((Q.n - 1) % Math.round(DIRT_RP / RP_DT) || !S.dirtS) return;
+  const L = Q.head.dirt || (Q.head.dirt = []), o = dirtToSave(S.dirtS) || {}; delete o.t;
+  const s = JSON.stringify(o); if (s !== (Q.dirtWas || '{}')) { Q.dirtWas = s; L.push([Q.n - 1, o]); }
+}
+// (at sample i, k: eased in from the one before over those 2 s. The rivals drove the same race, so they get the same)
+function dirtReplay(h, at) {
+  const L = Array.isArray(h.dirt) ? h.dirt : [], step = DIRT_RP / h.dt; let j = -1; while (j + 1 < L.length && L[j + 1][0] - step <= at) j++;
+  const b = dirtFromSave(j < 0 ? null : L[j][1]), a = j < 1 ? null : dirtFromSave(L[j - 1][1]), k = j < 0 ? 1 : clamp((at - L[j][0]) / step + 1, 0, 1);
+  if (a) for (const q of ['m', 'mw', 'd', 's', 'sh', 'p', 'w']) b[q] = a[q] + (b[q] - a[q]) * k;
+  S.dirtS = b; S.dirtCar = CAREER_CAR; DIRT.field = {S, mk: '', go: b, still: dirtNew()};
 }
 
 // ---- To the shader
@@ -57216,7 +57238,16 @@ function gwCarBoxes(M, e) {
   DENT_CELL = 0.16;   // (set, the tiles no dent touches are drawn as one, 143: a bent car costs little)
   const W = (u, v) => [e.ox + e.fx * u - e.fy * v, e.oy + e.fy * u + e.fx * v];
   const along = Math.abs(e.fx) > 0.5;   // (the car lies along x: its front and back faces are the x faces)
-  const put = (u0, u1, v0, v1, z0, z1, cols) => {
+  const dirt = dirtOfCar(e.car), DB = dirt && dirtShape(e.id);   // (mud and dust, mixed into the colors as in Classic: 193)
+  const put = (u0, u1, v0, v1, z0, z1, cols, kind = 0) => {
+    if (dirt) {
+      const nz = z1 - z0 > 0.24 ? 3 : z1 - z0 > 0.1 ? 2 : 1, nu = Math.min(6, Math.ceil((u1 - u0) / 0.6)), bent = D && dentReaches(D, u0, u1, v0, v1, z0, z1);
+      if (!bent && (nz > 1 || nu > 1)) { for (let i = 0; i < nu; i++) for (let j = 0; j < nz; j++) one(u0 + (u1 - u0) * i / nu, u0 + (u1 - u0) * (i + 1) / nu, v0, v1, z0 + (z1 - z0) * j / nz, z0 + (z1 - z0) * (j + 1) / nz, cols, kind, j === nz - 1); return; }
+    }
+    one(u0, u1, v0, v1, z0, z1, cols, kind, true);
+  };
+  const one = (u0, u1, v0, v1, z0, z1, cols, kind, lid) => {
+    if (dirt) { const um = (u0 + u1) / 2, zm = (z0 + z1) / 2, f = (c, k, u, z) => dirtMix(c, kind, k, u, z, DB, [dirt, 1], null); cols = [f(cols[0], 0, um, zm), lid ? f(cols[1], 1, um, z1) : cols[1], f(cols[2] || cols[0], 2, um, zm)]; }
     if (D && dentReaches(D, u0, u1, v0, v1, z0, z1)) return gwDentBox(M, e, D, dz, u0, u1, v0, v1, z0 + dz, z1 + dz, cols);
     const a = W(u0, v0), c = W(u1, v1);
     const sideC = cols[0], topC = cols[1], endC = cols[2] || cols[0];
@@ -57230,25 +57261,25 @@ function gwCarBoxes(M, e) {
     const m = plan && plan.mods.get(i), q = (m && m.box) || p; let cols = look[p[0]] || look.p;
     if ((plan && m === null) || (D && D.mods.get(i) === null)) return;   // (knocked or fallen off)
     if ((m && m.broken) || (D && D.mods.has(i))) cols = [cols[0], cols[1], '#3a3630'];   // (a smashed lamp)
-    put(q[1], q[2], q[3], q[4], q[5], q[6], cols);
+    put(q[1], q[2], q[3], q[4], q[5], q[6], cols, DIRT_KIND[p[0]] || 0);
   });
   if (plan) for (const q of plan.patches) put(q.u0, q.u1, q.v0, q.v1, q.z0, q.z1, q.look);
   DENT_CELL = 0;
   if (sh.noWheels) return;
   const ws = (e.X && e.X.wheelStyle) || {}, r = ws.r || C.r || 0.3, tw = ws.w || sh.tw || 0.1, tr = (sh.track || 0.7) + (ws.track || 0), hub = ws.hub || sh.hub || '#8f9194';
   const face = ws.face || 0.68, ns = ws.spokes || 5, sw = 5 / ns;
-  const axles = sh.axles || [];
+  const axles = sh.axles || [], wd = c => dirt ? dirtMix(c, 3, 0, 0, 0, DB, [dirt, 1], null) : c, rub = wd('#1c1b1a'), hubC = wd(hub), spk = wd('#2b2a28');
   axles.forEach((u, i) => {
     const one = sh.bike || (sh.trike && i === axles.length - 1 && u === Math.max(...axles));
     const two = sh.duals && (u !== Math.max(...axles) || sh.allDuals) ? tw + 0.015 : 0;   // (dual tires)
     for (const v of one ? [0] : two ? [-tr - two, -tr + two, tr - two, tr + two] : [-tr, tr]) {
       const w = W(u, v), ax = along ? 'y' : 'x', c0 = (along ? w[1] : w[0]) - tw, c1 = (along ? w[1] : w[0]) + tw;
       const rr = one && sh.rF && u > 0 ? sh.rF : r;
-      gwCyl(M, ax, w[0], w[1], rr, rr, c0, c1, '#1c1b1a', '#1c1b1a', 11, 22);
+      gwCyl(M, ax, w[0], w[1], rr, rr, c0, c1, rub, rub, 11, 22);
       for (const [a, d] of [[c0 - 0.004, -1], [c1 + 0.004, 1]]) {
         const n = along ? [0, d, 0] : [d, 0, 0], P = (q, t, o = 0) => along ? [w[0] + Math.cos(t) * q * rr, a + d * o, rr + Math.sin(t) * q * rr] : [a + d * o, w[1] + Math.cos(t) * q * rr, rr + Math.sin(t) * q * rr];
-        for (let j = 0; j < 20; j++) gwTri(M, P(0, 0), P(face, j * Math.PI / 10), P(face, (j + 1) * Math.PI / 10), n, gwRgb(hub), 9);
-        for (let j = 0; j < ns; j++) { const t = 0.3 + j * Math.PI * 2 / ns, f = face - 0.1; gwQuad(M, P(0.2, t - 0.35 * sw, 0.003), P(f, t - 0.42 * sw, 0.003), P(f, t + 0.42 * sw, 0.003), P(0.2, t + 0.35 * sw, 0.003), n, gwRgb('#2b2a28'), 9); }
+        for (let j = 0; j < 20; j++) gwTri(M, P(0, 0), P(face, j * Math.PI / 10), P(face, (j + 1) * Math.PI / 10), n, gwRgb(hubC), 9);
+        for (let j = 0; j < ns; j++) { const t = 0.3 + j * Math.PI * 2 / ns, f = face - 0.1; gwQuad(M, P(0.2, t - 0.35 * sw, 0.003), P(f, t - 0.42 * sw, 0.003), P(f, t + 0.42 * sw, 0.003), P(0.2, t + 0.35 * sw, 0.003), n, gwRgb(spk), 9); }
       }
     }
   });
@@ -57717,6 +57748,7 @@ function gwDrawSmooth(cam, cars) {
     const dz = (X && X.rideDz) || 0, tr = (ws && ws.r) || C.r || 0.3;
     gl.uniform1f(L.uTr, tr);
     smDent(gl, L, dentState(car.dents, e.id));   // (its crash damage: 143-dents.js)
+    const dirt = dirtOfCar(car); smDirt(gl, L, dirt && dirtPack(e.dirtA || (e.dirtA = new Float32Array(24)), [dirt, 1], e.id, tr, dz));   // (and what it was driven through: 193)
     gl.uniform1f(L.uWheel, 0); gl.uniform3f(L.uO, e.ox, e.oy, dz);
     bind(g); range(g, m.groups.body);
     if (dmg) { bind(dmg); range(dmg, dmg.m.groups.body); }
@@ -57730,7 +57762,7 @@ function gwDrawSmooth(cam, cars) {
       gl.uniform1f(L.uWheel, 0);
     }
   }
-  smDent(gl, L, null);
+  smDent(gl, L, null); smDirt(gl, L, null);
 }
 // What the eye is on: a car within 4.5 m (a ray against its footprint and height), or the side door within 2.2 m
 function gwAim() {
@@ -58310,7 +58342,7 @@ function s3EnterUnit(msg, at = null, visit = false) {
 const S3_UNIT_W = 7.2, S3_UNIT_D = 10, S3_UNIT_H = 3.1;
 const S3_UNIT_SPEC = {
   kind: 'unit',
-  help: '<b>WASD</b> walk · <b>click</b>, then the mouse or arrows to look · <b>E</b> drive / use · <b>R</b> work on a car · <b>C</b> make current · <b>X</b> sell · <b>Esc</b> save and quit',
+  help: '<b>WASD</b> walk · <b>click</b>, then the mouse or arrows to look · <b>E</b> drive / use · <b>R</b> work on a car · <b>C</b> make current / wash · <b>X</b> sell · <b>Esc</b> save and quit',
   title: () => 'STORAGE UNIT 14  ·  CEDAR SELF STORAGE',
   status: () => s3GarStatus(),
   layout() {
@@ -58331,6 +58363,7 @@ const S3_UNIT_SPEC = {
       [`Engine ${dcHides(car) ? '?' : Math.round(car.engine) + '%'}  ·  Body ${Math.round(car.body)}%  ·  Rust ${Math.round(car.rust || 0)}%  ·  ${Math.round(car.miles).toLocaleString('en-US')} mi  ·  worth about ${fmt$(carValue(car))}`, '#b8b4aa', 14],
       ...(car.nr ? [[car.nr.known ? `Doesn't run: ${DC_FAULTS[car.nr.k].name.toLowerCase()}` : "Doesn't run", '#e2774f', 15]] : []),
       GW.work && GW.work.car === car ? ['Hold E: ' + GW.work.name, '#e0b72a', 14] : car.nr ? [hlBy() ? 'E: put it on the trailer   R: work on it' : `R: ${car.nr.known ? 'work on it' : 'find out what is wrong'}`, '#9fd08a', 14] : ['E: drive it out   R: work on it' + (cur ? '' : '   C: make it the current car'), '#9fd08a', 14],
+      ...(cur || car.nr ? dirtWashLine(car) : dirtSay(car) ? [[dirtSay(car), '#c9a36a', 14]] : []),   // (C makes it current first; 193)
       [(PAD.live ? padName(8) : keyName(bindOf('photo'))) + ': photograph it', '#b8b4aa', 13],
       car.promise ? [car.promise, '#b8b4aa', 13] : car.keep && !CAREER.cupWon ? ["Bill's Corvette. Not for sale: the garage is riding on it", '#b8b4aa', 13] : SM3.confirm === car.uid ? [`Press X again to sell it to a dealer for ${fmt$(s3SellPrice(car))}`, '#e2774f', 14] : [`X: sell it (about ${fmt$(s3SellPrice(car))}${s3WorkPay(car) ? `, ${fmt$(s3WorkPay(car))} of it for your work` : ''})`, '#b8b4aa', 13]];
   },
@@ -58342,6 +58375,7 @@ const S3_UNIT_SPEC = {
     }
     const car = T.car && T.car.car;
     if (!car) return;
+    if (key === 'C' && (car.nr || car.uid === CAREER.current) && dirtSay(car)) return dirtWash(car);
     if (key === 'C' && !car.nr && car.uid !== CAREER.current) { CAREER.current = car.uid; careerSave(); GW.msg = carTitle(car) + ' is your current car now'; GW.msgT = 3; }
     if (key === 'R') return s3ShopOpen(car);
     if (GW.work && GW.work.car === car) return;   // (E is held to do the job)
@@ -58767,9 +58801,10 @@ const S3_BILLS_SPEC = {
     if (car.job) return bwLines(car);
     return [[carTitle(car), '#e0b72a', 18],
       [`Engine ${dcHides(car) ? '?' : Math.round(car.engine) + '%'}  ·  Oil ${Math.round(car.oil)}%  ·  Body ${Math.round(car.body)}%  ·  Rust ${Math.round(car.rust || 0)}%  ·  Tires ${Math.round(treadOf(car))}%  ·  Fuel ${Math.round(tankLeft(car) / tankFor(rosterOf(car).body) * 100)}%`, '#b8b4aa', 14],
-      GW.work && GW.work.car === car ? ['Hold E: ' + GW.work.name, '#e0b72a', 14] : [`E: work on it in Bill's bay (${s3BayFee() ? fmt$(s3BayFee()) + ' a job' : 'free'}), or have Bill do it`, '#9fd08a', 14]];
+      GW.work && GW.work.car === car ? ['Hold E: ' + GW.work.name, '#e0b72a', 14] : [`E: work on it in Bill's bay (${s3BayFee() ? fmt$(s3BayFee()) + ' a job' : 'free'}), or have Bill do it`, '#9fd08a', 14], ...dirtWashLine(car)];
   },
   use(T, key) {
+    if (key === 'C' && T && T.car && !T.spot && !T.car.car.job && dirtSay(T.car.car)) return dirtWash(T.car.car);
     if (!T || key !== 'E') return;
     if (T.spot) {
       if (T.spot.kind === 'door') return s3LeaveBills();
@@ -63108,7 +63143,7 @@ function rpPush(Q, k) {
   let i = 0; run(i, me); i = me;
   for (let n = Q.ais.length; n--; i += 6) run(i, 6);
   for (let n = Q.ntr.length; n--; i += 3) run(i, 3);
-  Q.n++; rpDentWatch(Q);
+  Q.n++; rpDentWatch(Q); dirtRecord(Q);
 }
 // The samples that fell due in the d seconds since the last frame
 function rpFill(Q, d) { const T0 = Q.T; Q.T += d; while (Q.n * RP_DT <= Q.T) rpPush(Q, d > 0 ? clamp((Q.n * RP_DT - T0) / d, 0, 1) : 1); }
@@ -63373,6 +63408,7 @@ function rpPose(t, dt, cut) {
   S.ax = dt > 0 && !cut ? S.ax + ((S.v - v0) / dt - S.ax) * Math.min(1, dt * 8) : 0; S.ay = S.v * S.r; S.swA = S.steer * STEER_RATIO; S.t += dt; S.lurchG = S.gear;
   if (R.spd < 1) S.rpm *= 0.45 + 0.55 * R.spd;   // (slowed down, the engine drops to a growl, as in the Studio's films)
   if (!cut && S.gear !== Q.gear && dt > 0) sfx('clunk'); Q.gear = S.gear;
+  dirtReplay(h, i + k);   // (mud, dust and snow: 193)
   // Dents and knocks, up to this moment
   let at = -1; for (let e = 0; e < h.ev.length && h.ev[e][0] <= near; e++) at = e;
   if (at !== Q.evAt) {

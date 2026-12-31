@@ -60,7 +60,7 @@ function rpPush(Q, k) {
   let i = 0; run(i, me); i = me;
   for (let n = Q.ais.length; n--; i += 6) run(i, 6);
   for (let n = Q.ntr.length; n--; i += 3) run(i, 3);
-  Q.n++; rpDentWatch(Q);
+  Q.n++; rpDentWatch(Q); dirtRecord(Q);
 }
 // The samples that fell due in the d seconds since the last frame
 function rpFill(Q, d) { const T0 = Q.T; Q.T += d; while (Q.n * RP_DT <= Q.T) rpPush(Q, d > 0 ? clamp((Q.n * RP_DT - T0) / d, 0, 1) : 1); }
@@ -325,6 +325,7 @@ function rpPose(t, dt, cut) {
   S.ax = dt > 0 && !cut ? S.ax + ((S.v - v0) / dt - S.ax) * Math.min(1, dt * 8) : 0; S.ay = S.v * S.r; S.swA = S.steer * STEER_RATIO; S.t += dt; S.lurchG = S.gear;
   if (R.spd < 1) S.rpm *= 0.45 + 0.55 * R.spd;   // (slowed down, the engine drops to a growl, as in the Studio's films)
   if (!cut && S.gear !== Q.gear && dt > 0) sfx('clunk'); Q.gear = S.gear;
+  dirtReplay(h, i + k);   // (mud, dust and snow: 193)
   // Dents and knocks, up to this moment
   let at = -1; for (let e = 0; e < h.ev.length && h.ev[e][0] <= near; e++) at = e;
   if (at !== Q.evAt) {

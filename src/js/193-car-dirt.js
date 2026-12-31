@@ -42,8 +42,8 @@ function dirtFromSave(o) {
 const DIRT_READ = new WeakMap();
 function dirtOfCar(car) {
   if (!car || !car.dirt) return null;
-  let r = DIRT_READ.get(car.dirt);
-  if (!r) DIRT_READ.set(car.dirt, r = dirtFromSave(car.dirt));
+  let r = DIRT_READ.get(car.dirt); const t = Math.floor(dirtNow() / 5);   // (again as the story's clock goes on: it dries)
+  if (!r || r.t !== t) { r = dirtFromSave(car.dirt); r.t = t; DIRT_READ.set(car.dirt, r); }
   return dirtClean(r) ? null : r;
 }
 // What your car carries now
@@ -55,8 +55,15 @@ function dirtMine() {
   return S.dirtS;
 }
 function dirtKeep(D) { if (!CAREER_CAR) return; const o = dirtToSave(D); if (o) CAREER_CAR.dirt = o; else delete CAREER_CAR.dirt; }
-// Washed: the car wash at the bench in the story (409-diy.js)
-function dirtWash(car) { if (!car) return; delete car.dirt; if (S && S.dirtCar === car) S.dirtS = null; }
+// Washed, in your own garages and at Bill's in the story: a hose and a bucket, free, and it stands there wet for a while.
+// C does it, on the car you are looking at (the readouts' line for it, which touch and controllers read too: 408)
+function dirtWash(car) {
+  car.dirt = {w: 100, t: Math.round(dirtNow())}; if (S && S.dirtCar === car) S.dirtS = null;
+  sfx('splash', 0.35); setTimeout(() => sfx('splash', 0.2), 350); careerSave();
+  if (GW.on) { const sp = GW.spec, p = {x: GW.x, y: GW.y, yaw: GW.yaw, pitch: GW.pitch, work: GW.work}; gwEnter(sp); Object.assign(GW, p); }   // (the room made again, as after the bench: the box models' colors are baked in)
+  GW.msg = 'Washed the ' + carTitle(car) + '. It cleans up nicely.'; GW.msgT = 3;
+}
+const dirtWashLine = car => { const t = dirtSay(car); return t ? [[t + '   C: wash it', '#c9a36a', 14]] : []; };
 // In words, for the garage: '' for a car clean enough
 function dirtSay(car) {
   const D = dirtOfCar(car); if (!D) return '';
@@ -115,7 +122,7 @@ function dirtGrow(D, dt, E) {
 }
 const DIRT_E = {v: 0, spin: 0, loose: false, mud: false, snowy: false, wet: 0, fall: 0, flakes: false, water: 0, hot: 0, roof: false, cold: false, dusty: 1, g: null}, DIRT_F = {};
 function dirtStep(dt) {
-  if (SHOWCASE || !S || dt <= 0) return;
+  if (SHOWCASE || !S || dt <= 0 || CFG.horse || CFG.ball) return;
   const E = DIRT_E, K = dirtMapKind(), Q = OFFROAD[K], D = dirtMine();
   if ((DIRT.gT -= dt) <= 0) { DIRT.gT = 0.4; DIRT.g = dirtGround(); }
   const down = !(S.hz > 0.05), ice = Q && (S.offK === 'ice' || S.offK === 'planks');
@@ -146,13 +153,28 @@ function dirtFor(b) {
   if (!C || C.horse || C.ball || !(C.shape || C.sideShape) || (C.shape && C.shape.anim)) return null;
   if (DRAW_PLAYER && !SHOWCASE) DIRT_HIT[0] = dirtMine();
   else if (WEAR_CAR) DIRT_HIT[0] = dirtOfCar(WEAR_CAR);   // (a story car of yours: the home menu, a Studio shoot, the trailer)
-  else if (SHOWCASE || STUDIO && !STUDIO.race) return null;
+  else if (SHOWCASE) return null;
   else {
     const F = DIRT.field; if (!F || F.S !== S) return null;
     DIRT_HIT[0] = PARKED_CAR ? F.still : F.go;
     if (!PARKED_CAR) { const s = (b.length * 7 + b.charCodeAt(0) * 3 + b.charCodeAt(b.length - 1) + (CFG.paint ? CFG.paint.charCodeAt(2) + CFG.paint.charCodeAt(5) : 0)) % 11; DIRT_HIT[1] = 0.6 + s * 0.045; }   // (each its own amount, the same every frame)
   }
   return dirtClean(DIRT_HIT[0]) ? null : DIRT_HIT;
+}
+
+// ---- In a replay (409-replays.js): how dirty it was, every 2 s while that changes, as in a save but with no clock
+const DIRT_RP = 2;
+function dirtRecord(Q) {
+  if ((Q.n - 1) % Math.round(DIRT_RP / RP_DT) || !S.dirtS) return;
+  const L = Q.head.dirt || (Q.head.dirt = []), o = dirtToSave(S.dirtS) || {}; delete o.t;
+  const s = JSON.stringify(o); if (s !== (Q.dirtWas || '{}')) { Q.dirtWas = s; L.push([Q.n - 1, o]); }
+}
+// (at sample i, k: eased in from the one before over those 2 s. The rivals drove the same race, so they get the same)
+function dirtReplay(h, at) {
+  const L = Array.isArray(h.dirt) ? h.dirt : [], step = DIRT_RP / h.dt; let j = -1; while (j + 1 < L.length && L[j + 1][0] - step <= at) j++;
+  const b = dirtFromSave(j < 0 ? null : L[j][1]), a = j < 1 ? null : dirtFromSave(L[j - 1][1]), k = j < 0 ? 1 : clamp((at - L[j][0]) / step + 1, 0, 1);
+  if (a) for (const q of ['m', 'mw', 'd', 's', 'sh', 'p', 'w']) b[q] = a[q] + (b[q] - a[q]) * k;
+  S.dirtS = b; S.dirtCar = CAREER_CAR; DIRT.field = {S, mk: '', go: b, still: dirtNew()};
 }
 
 // ---- To the shader

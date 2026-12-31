@@ -129,7 +129,16 @@ function gwCarBoxes(M, e) {
   DENT_CELL = 0.16;   // (set, the tiles no dent touches are drawn as one, 143: a bent car costs little)
   const W = (u, v) => [e.ox + e.fx * u - e.fy * v, e.oy + e.fy * u + e.fx * v];
   const along = Math.abs(e.fx) > 0.5;   // (the car lies along x: its front and back faces are the x faces)
-  const put = (u0, u1, v0, v1, z0, z1, cols) => {
+  const dirt = dirtOfCar(e.car), DB = dirt && dirtShape(e.id);   // (mud and dust, mixed into the colors as in Classic: 193)
+  const put = (u0, u1, v0, v1, z0, z1, cols, kind = 0) => {
+    if (dirt) {
+      const nz = z1 - z0 > 0.24 ? 3 : z1 - z0 > 0.1 ? 2 : 1, nu = Math.min(6, Math.ceil((u1 - u0) / 0.6)), bent = D && dentReaches(D, u0, u1, v0, v1, z0, z1);
+      if (!bent && (nz > 1 || nu > 1)) { for (let i = 0; i < nu; i++) for (let j = 0; j < nz; j++) one(u0 + (u1 - u0) * i / nu, u0 + (u1 - u0) * (i + 1) / nu, v0, v1, z0 + (z1 - z0) * j / nz, z0 + (z1 - z0) * (j + 1) / nz, cols, kind, j === nz - 1); return; }
+    }
+    one(u0, u1, v0, v1, z0, z1, cols, kind, true);
+  };
+  const one = (u0, u1, v0, v1, z0, z1, cols, kind, lid) => {
+    if (dirt) { const um = (u0 + u1) / 2, zm = (z0 + z1) / 2, f = (c, k, u, z) => dirtMix(c, kind, k, u, z, DB, [dirt, 1], null); cols = [f(cols[0], 0, um, zm), lid ? f(cols[1], 1, um, z1) : cols[1], f(cols[2] || cols[0], 2, um, zm)]; }
     if (D && dentReaches(D, u0, u1, v0, v1, z0, z1)) return gwDentBox(M, e, D, dz, u0, u1, v0, v1, z0 + dz, z1 + dz, cols);
     const a = W(u0, v0), c = W(u1, v1);
     const sideC = cols[0], topC = cols[1], endC = cols[2] || cols[0];
@@ -143,25 +152,25 @@ function gwCarBoxes(M, e) {
     const m = plan && plan.mods.get(i), q = (m && m.box) || p; let cols = look[p[0]] || look.p;
     if ((plan && m === null) || (D && D.mods.get(i) === null)) return;   // (knocked or fallen off)
     if ((m && m.broken) || (D && D.mods.has(i))) cols = [cols[0], cols[1], '#3a3630'];   // (a smashed lamp)
-    put(q[1], q[2], q[3], q[4], q[5], q[6], cols);
+    put(q[1], q[2], q[3], q[4], q[5], q[6], cols, DIRT_KIND[p[0]] || 0);
   });
   if (plan) for (const q of plan.patches) put(q.u0, q.u1, q.v0, q.v1, q.z0, q.z1, q.look);
   DENT_CELL = 0;
   if (sh.noWheels) return;
   const ws = (e.X && e.X.wheelStyle) || {}, r = ws.r || C.r || 0.3, tw = ws.w || sh.tw || 0.1, tr = (sh.track || 0.7) + (ws.track || 0), hub = ws.hub || sh.hub || '#8f9194';
   const face = ws.face || 0.68, ns = ws.spokes || 5, sw = 5 / ns;
-  const axles = sh.axles || [];
+  const axles = sh.axles || [], wd = c => dirt ? dirtMix(c, 3, 0, 0, 0, DB, [dirt, 1], null) : c, rub = wd('#1c1b1a'), hubC = wd(hub), spk = wd('#2b2a28');
   axles.forEach((u, i) => {
     const one = sh.bike || (sh.trike && i === axles.length - 1 && u === Math.max(...axles));
     const two = sh.duals && (u !== Math.max(...axles) || sh.allDuals) ? tw + 0.015 : 0;   // (dual tires)
     for (const v of one ? [0] : two ? [-tr - two, -tr + two, tr - two, tr + two] : [-tr, tr]) {
       const w = W(u, v), ax = along ? 'y' : 'x', c0 = (along ? w[1] : w[0]) - tw, c1 = (along ? w[1] : w[0]) + tw;
       const rr = one && sh.rF && u > 0 ? sh.rF : r;
-      gwCyl(M, ax, w[0], w[1], rr, rr, c0, c1, '#1c1b1a', '#1c1b1a', 11, 22);
+      gwCyl(M, ax, w[0], w[1], rr, rr, c0, c1, rub, rub, 11, 22);
       for (const [a, d] of [[c0 - 0.004, -1], [c1 + 0.004, 1]]) {
         const n = along ? [0, d, 0] : [d, 0, 0], P = (q, t, o = 0) => along ? [w[0] + Math.cos(t) * q * rr, a + d * o, rr + Math.sin(t) * q * rr] : [a + d * o, w[1] + Math.cos(t) * q * rr, rr + Math.sin(t) * q * rr];
-        for (let j = 0; j < 20; j++) gwTri(M, P(0, 0), P(face, j * Math.PI / 10), P(face, (j + 1) * Math.PI / 10), n, gwRgb(hub), 9);
-        for (let j = 0; j < ns; j++) { const t = 0.3 + j * Math.PI * 2 / ns, f = face - 0.1; gwQuad(M, P(0.2, t - 0.35 * sw, 0.003), P(f, t - 0.42 * sw, 0.003), P(f, t + 0.42 * sw, 0.003), P(0.2, t + 0.35 * sw, 0.003), n, gwRgb('#2b2a28'), 9); }
+        for (let j = 0; j < 20; j++) gwTri(M, P(0, 0), P(face, j * Math.PI / 10), P(face, (j + 1) * Math.PI / 10), n, gwRgb(hubC), 9);
+        for (let j = 0; j < ns; j++) { const t = 0.3 + j * Math.PI * 2 / ns, f = face - 0.1; gwQuad(M, P(0.2, t - 0.35 * sw, 0.003), P(f, t - 0.42 * sw, 0.003), P(f, t + 0.42 * sw, 0.003), P(0.2, t + 0.35 * sw, 0.003), n, gwRgb(spk), 9); }
       }
     }
   });
@@ -630,6 +639,7 @@ function gwDrawSmooth(cam, cars) {
     const dz = (X && X.rideDz) || 0, tr = (ws && ws.r) || C.r || 0.3;
     gl.uniform1f(L.uTr, tr);
     smDent(gl, L, dentState(car.dents, e.id));   // (its crash damage: 143-dents.js)
+    const dirt = dirtOfCar(car); smDirt(gl, L, dirt && dirtPack(e.dirtA || (e.dirtA = new Float32Array(24)), [dirt, 1], e.id, tr, dz));   // (and what it was driven through: 193)
     gl.uniform1f(L.uWheel, 0); gl.uniform3f(L.uO, e.ox, e.oy, dz);
     bind(g); range(g, m.groups.body);
     if (dmg) { bind(dmg); range(dmg, dmg.m.groups.body); }
@@ -643,7 +653,7 @@ function gwDrawSmooth(cam, cars) {
       gl.uniform1f(L.uWheel, 0);
     }
   }
-  smDent(gl, L, null);
+  smDent(gl, L, null); smDirt(gl, L, null);
 }
 // What the eye is on: a car within 4.5 m (a ray against its footprint and height), or the side door within 2.2 m
 function gwAim() {
