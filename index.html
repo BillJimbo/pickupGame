@@ -36257,7 +36257,7 @@ const RUST_GLSL = `
     }
     if (f + run <= 0.0) return;
     float face = smoothstep(0.25, 0.5, abs(n.y)), t = f + ((n1 - 0.5) * 0.22 + (n2 - 0.5) * 0.5 + (n3 - 0.5) * 0.4 + (n4 - 0.5) * 0.16) * smoothstep(0.0, 0.25, f);
-    float bub = smoothstep(0.2, 0.36, t) * face, rust = smoothstep(0.34, 0.5, t) * face, hole = smoothstep(0.97, 1.03, t * 0.6 + deep * 0.52) * face * step(0.001, deep);
+    float bub = smoothstep(0.2, 0.36, t) * face, rust = smoothstep(0.34, 0.5, t) * face, hole = smoothstep(1.03, 1.09, t * 0.6 + deep * 0.52) * face * step(0.001, deep);
     float st = run * (0.35 + 0.65 * smoothstep(0.35, 0.7, kn(vec3(b.x * 46.0, 3.0, b.z * 3.0)))) * 0.3 * face;
     vec3 col = mix(vec3(0.58, 0.3, 0.12), vec3(0.27, 0.145, 0.085), smoothstep(0.42, 0.85, t + (n2 - 0.5) * 0.3)) * (0.72 + 0.34 * n3 + 0.24 * n4);
     mc.rgb = mix(mc.rgb, vec3(0.42, 0.24, 0.12), st);                             // rusty water run down from it
