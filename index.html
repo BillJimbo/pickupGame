@@ -51241,7 +51241,10 @@ function trPlan(A, at, dir, lane, B, ub, d2, l2, bl) {
 function trTo(o, u, len, closed) { let s = (u - o.u) * o.dir; if (closed) { s = ((s % len) + len) % len; if (s > len * 0.7) s -= len; } return s; }
 // Room to turn: nobody coming in the lane it joins, none in the one it crosses, nobody else turning there, and not you.
 // The longer it has waited (c.wt), the smaller the gap it takes
-function trGap(o, s, wt, c) { return s > -(o.Lh + c.Lh + 2) && s < Math.max(o.Lh + c.Lh + 4 + o.v * 1.4, o.v * (2.6 + WD.gap * 0.5) + 6 - wt * 2); }
+function trGap(o, s, wt, c) {
+  const fast = Math.max(0, o.v - 12) * 0.07;   // (from standing into fast traffic takes more room)
+  return s > -(o.Lh + c.Lh + 2) && s < Math.max(o.Lh + c.Lh + 4 + o.v * (1.4 + fast * 0.7), o.v * (2.6 + fast + WD.gap * 0.5) + 6 - wt * 2);
+}
 // The one before it still on its way in or out of town
 const trLast = (c, own) => own.some(o => o !== c && o.out && o.turn && o.turn.li === c.li && o.turn.dir === c.dir);
 function trBusy(c, J, cars, own, li, B) {
@@ -51249,7 +51252,7 @@ function trBusy(c, J, cars, own, li, B) {
   if (trLast(c, own)) return true;
   for (const o of cars) {
     if (o === c || o.li < 0 || o.wreck) continue;
-    if (o.turn && Math.hypot(o.x - J.x, o.y - J.y) < 13) return true;
+    if (o.turn && Math.hypot(o.x - J.x, o.y - J.y) < 16) return true;
     if (o.li !== li || o.out) continue;
     if (o.dir === J.dir ? Math.abs(o.lane - J.lane) < 1.5 && trGap(o, trTo(o, J.tu, bl, B.closed), wt, c) : J.left && !J.exit && trGap(o, trTo(o, J.u, bl, B.closed), wt, c)) return true;
   }
@@ -51297,7 +51300,7 @@ function trAhead(c, len, me, dMe, dt) {
   }
   if (J && J.exit) {
     let g = (J.at - c.u) * c.dir; if (Lk.closed) { g = ((g % len) + len) % len; if (g > len - 40) g -= len; }
-    if (trApproach(c, J, g, dt, () => trBusy(c, J, WL.cars, WL.cars, J.li, N.roads[J.li]))) trGo(c, J);
+    if (trApproach(c, J, g, dt, () => trBusy(c, J, WL.cars, WL.cars, J.li, N.roads[J.li]) || (J.left && lapsNear(Lk, J.at, c)))) trGo(c, J);
     else if (c.wt > 9) { c.wt = 0; c.next = null; }   // (no gap in all that time: on along the road instead)
     return J.want;
   }
@@ -51444,9 +51447,9 @@ function nightGates(me) {
   }
 }
 // A driver lapping the track, about to pass where a car means to come on
-function lapsNear(M, u) {
+function lapsNear(M, u, c) {   // (c: a car on the track itself, turning off across the racing line; someone queued behind it does not count)
   if (!M.one) return false;
-  for (const T of LAPS.tracks.values()) if (T.R.kind === M.kind) for (const o of T.cars) { let s = u - o.u; s = ((s % T.L) + T.L) % T.L; if (!o.wreck && (s < o.v * 3 + 10 || s > T.L - 10)) return true; }
+  for (const T of LAPS.tracks.values()) if (T.R.kind === M.kind) for (const o of T.cars) { if (c && Math.abs(o.off - c.lane) < c.w + o.w + 0.3) continue; let s = u - o.u; s = ((s % T.L) + T.L) % T.L; if (!o.wreck && (s < o.v * (3 + o.v * 0.05) + 10 || s > T.L - 10)) return true; }
   return false;
 }
 /* ---------- Open world life: traffic on the county roads and the Beltway ---------- */
@@ -51851,7 +51854,8 @@ function townLifeStep(dt) {
         if (left < 6) {
           // room to turn in: nobody in the lane it is turning into, nor halfway through a turn here (a car waiting at the
           // corner does not count, or two of them would wait for each other for good)
-          const busy = TL.cars.some(o => o !== c && !o.wreck && ((o.li === nx.li && o.dir === P.dir && Math.abs(o.u - u2) < 10) || (o.turn && Math.hypot(o.x - nx.x, o.y - nx.y) < 9)));
+          const busy = TL.cars.some(o => o !== c && !o.wreck && ((o.li === nx.li && o.dir === P.dir && !o.turn && trGap(o, trTo(o, u2, TL_LEN(b), b.loop), c.wt || 0, c)) || (P.blink < 0 && o.li === nx.li && o.dir !== P.dir && !o.turn && o.v > 0.5 && trGap(o, trTo(o, nx.u2, TL_LEN(b), b.loop), c.wt || 0, c)) || (P.blink < 0 && o.li === c.li && o.dir !== c.dir && !o.turn && o.v > 0.5 && trGap(o, trTo(o, nx.u, len, a.loop), 0, c)) || (o.turn && Math.hypot(o.x - nx.x, o.y - nx.y) < 9)));
+          if (busy && c.v < 0.5) c.wt = (c.wt || 0) + dt; else if (!busy) c.wt = 0;
           if (busy && atEnd) want = Math.min(want, left < 0.4 ? 0 : Math.sqrt(6 * left));   // (a T: it waits for a gap)
           else if (left <= 0) {
             c.nodeAt = nx;   // (no room at a crossroads: straight on)
@@ -52117,13 +52121,13 @@ function lapPass(T, c, dt) {
   if (c.home === undefined) c.home = c.off;
   let line = c.home, slow = null;
   for (const o of WL.cars) {
-    const off = o.turn && o.turn.li >= 0 && TR.roads[o.turn.li].kind === T.R.kind && o.turn.li !== o.li && o.turn.s < o.Lh * 2 + 6;   // (turning off it: its tail still here)
+    const off = o.turn && o.turn.li >= 0 && TR.roads[o.turn.li].kind === T.R.kind && o.turn.li !== o.li && o.turn.s < Math.max(o.Lh * 2 + 6, o.turn.L * 0.7);   // (turning off it: its tail still here)
     if (o.li < WORLD.links.length && !off || o.wreck || !off && TR.roads[o.li].kind !== T.R.kind) continue;
     let g = (off ? o.turn.u + o.turn.s : o.turn && o.turn.li !== o.li ? o.u - 0.7 * (o.turn.L - o.turn.s) : o.u) - c.u; g = ((g % T.L) + T.L) % T.L; if (g > T.L - 14) g -= T.L;
-    if (g > 20 + c.v * 2) continue;
+    if (g > 20 + c.v * (2 + c.v * 0.08)) continue;
     line = Math.min(line, o.lane - 3.6);
     const gap = g - c.Lh - o.Lh;
-    if (g > 0 && Math.abs(o.lane - c.off) < c.w + o.w + 0.3) slow = Math.min(slow === null ? 1e9 : slow, gap < 3 ? o.v * 0.8 : o.v + (gap - 6) * 0.5);
+    if (g > 0 && Math.abs(o.lane - c.off) < c.w + o.w + 0.3) slow = Math.min(slow === null ? 1e9 : slow, gap < 3 ? o.v * 0.8 : Math.min(o.v + (gap - 6) * 0.5, Math.sqrt(o.v * o.v + 9 * wxHold() * Math.max(0, gap - 5))));
   }
   c.off = approach(c.off, line, Math.min(1.6, c.v * 0.12) * dt);
   return slow;
