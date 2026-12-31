@@ -170,7 +170,8 @@ function trAhead(c, len, me, dMe, dt) {
   const N = TR, Lk = N.roads[c.li];
   if (c.turn) return c.turn.v;
   let J = c.next;
-  if (!J) {
+  if (!J && !((c.scan = (c.scan || 0) - Math.max(0.5, c.v) * dt) > 0)) {
+    c.scan = 4;   // (it looks every few meters)
     let near = null, ng = Lk.ring ? 140 : 75;   // the next county road off this one: taken or not, decided once on the way up to it
     for (const q of N.exits[c.li]) { let g = (q.u - c.u) * c.dir; if (Lk.closed) g = ((g % len) + len) % len; if (g > 30 && g < ng) { near = q; ng = g; } }
     if (!near) c.at = null;

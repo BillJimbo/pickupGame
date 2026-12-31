@@ -114,7 +114,7 @@ function worldLifeStep(dt) {
     let want = (k > 1e-4 ? Math.min(top, Math.sqrt(3 / k) * WD.bend) : top) * WD.slow;
     // the car ahead in its lane, the Beltway's wrap included
     for (const L of [WL.cars, coming]) for (const o of L) {
-      if (o === c || o.wreck || c.out) continue;
+      if (o === c || o.wreck || c.out || Math.abs(o.x - c.x) > 130 || Math.abs(o.y - c.y) > 130) continue;   // (too far off to matter)
       let g = o.li !== c.li && TR.twin[c.li] ? trTwin(c, o) : leadGap(c, o); if (g === null || (o.li === c.li && !o.out && Math.abs(o.lane - c.lane) > 1.5)) continue;
       if (Lk.closed) g = ((g % len) + len) % len;
       const gap = g - c.Lh - o.Lh;   // (bumper to bumper)
