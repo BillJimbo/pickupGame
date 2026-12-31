@@ -37981,9 +37981,10 @@ function glsInit() {
     ${dv ? DIRT_BOX_GLSL : ''}
     void main() {
       vec3 c = vCol.rgb; float al = vCol.a;
-      ${dv ? `if (uRoof > 0.0 && vCol.a > 0.5) {   // the story's snow, on whatever faces up: roofs, walls' tops, the crowns of trees (092)
+      ${dv ? `float step1 = uKon < 0.5 && al > 0.97 && al < 0.997 ? 1.0 : 0.0; if (step1 > 0.5) al = 1.0;   // (a house roof's stepped boxes: GLS_ROOFS)
+      if (uRoof > 0.0 && vCol.a > 0.5) {   // the story's snow, on whatever faces up: roofs, walls' tops, the crowns of trees (092)
         vec3 q = normalize(cross(dFdx(vW), dFdy(vW)));
-        c = mix(c, vec3(0.86, 0.88, 0.91), uRoof * smoothstep(0.35, 0.75, abs(q.z)) * 0.92);
+        c = mix(c, vec3(0.86, 0.88, 0.91), uRoof * max(smoothstep(0.35, 0.75, abs(q.z)), step1 * 0.88) * 0.92);
       }` : ''}
       ${dv ? `if (uKon > 0.5) {   // a dirty car's boxes (193): what each is made of is in the alpha
         vec3 n = normalize(cross(dFdx(vW), dFdy(vW)));
@@ -38009,6 +38010,9 @@ function glsInit() {
 }
 // A color as [r, g, b]: from [r, g, b], '#rrggbb' or 'rgb(r,g,b)' (the 2D code's shadeCol and tint make these)
 const GLS_COLS = new Map();
+// The colors the towns' houses are roofed in (340, 350). Their roofs are boxes in steps, mostly upright from the street, so box()
+// marks them (alpha 253, drawn solid) for the story's snow to lie on their sides as well
+const GLS_ROOFS = new Set(['#5a3d33', '#3e3e44', '#6b5440', '#4a3a2e', '#55402f', '#36383c', '#2e3a4a', '#5a4a3a', '#2f3a44', '#6a4b3a']);
 function glsCol(c) {
   if (typeof c !== 'string') return c;
   let v = GLS_COLS.get(c);
@@ -38038,7 +38042,7 @@ function glsBuilder() {
       const P = cur.parts[cur.parts.length - 1], c = glsCol(col), n0 = P.n;
       const packed = ((alpha & 255) << 24 | (Math.min(255, c[2]) & 255) << 16 | (Math.min(255, c[1]) & 255) << 8 | (Math.min(255, c[0]) & 255)) >>> 0;
       for (const p of pts) P.v.push(p[0] + GOX, p[1] + GOY, p[2], packed, cx, cy, reach);
-      const L = alpha < 255 ? P.t : P.o;
+      const L = alpha < 250 ? P.t : P.o;
       for (let i = 1; i < pts.length - 1; i++) L.push(n0, n0 + i, n0 + i + 1);
       P.n += pts.length;
     },
@@ -38066,7 +38070,8 @@ function glsBuilder() {
     box(cp, u0, u1, v0, v1, z0, z1, side, top, end) {
       const rx = -cp.hy, ry = cp.hx;
       const P = (u, v, z) => { const x = cp.x + cp.hx * u + rx * v, y = cp.y + cp.hy * u + ry * v; return [x, y, elev(x, y) + z]; };
-      const q = (a, b, c, d, col) => B.poly([P(...a), P(...b), P(...c), P(...d)], col);
+      const al = u1 - u0 > 1.5 && v1 - v0 > 0.8 && GLS_ROOFS.has(side) ? 253 : 255;   // (not a shutter or a door in the same color)
+      const q = (a, b, c, d, col) => B.poly([P(...a), P(...b), P(...c), P(...d)], col, al);
       q([u1, v0, z0], [u1, v1, z0], [u1, v1, z1], [u1, v0, z1], end);
       q([u0, v0, z0], [u0, v1, z0], [u0, v1, z1], [u0, v0, z1], end);
       q([u0, v1, z0], [u1, v1, z0], [u1, v1, z1], [u0, v1, z1], side);
