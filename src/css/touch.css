@@ -56,6 +56,7 @@ body.touch #dash,body.touch #pedals,body.touch .keys,body.touch #gwHelp,body.tou
 body.touch #stats{left:calc(max(12px,env(safe-area-inset-left)) + 62px);top:10px;width:auto;padding:8px 12px}
 body.touch #stats summary{gap:10px;min-height:28px}
 body.touch #log{left:max(12px,env(safe-area-inset-left));top:64px;transform:none;width:min(300px,40vw)}
+body.touch #draft{top:14px;left:38%}   /* the slipstream sign: between the damage chip and the map */
 body.touch #log div{padding:5px 8px;font-size:11.5px}
 body.touch #log div:nth-child(n+4){display:none}
 body.touch #check{right:max(12px,env(safe-area-inset-right));top:10px;width:200px;padding:7px 9px;font-size:12px}
