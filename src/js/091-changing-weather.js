@@ -26,7 +26,7 @@ const wxDim = () => S.wx ? 1 - 0.1 * S.wx.cloud - (S.wx.snow ? 0 : 0.18 * (S.rai
 // How much of the sun gets through (its shadows go with the first real cloud)
 const wxSun = () => S.wx ? 1 - smooth01(0.1, 0.8, S.wx.cloud) : S.rain ? 0 : 1;
 // Traffic and deputies ease off on a slippery road, by the share the racing AI already loses (0.74 in rain, 0.42 in snow).
-// Only when the weather changes: with a fixed choice they drive as they always have
+// In a free drive only (trafficWet, 093, where the rest of how they drive in the wet is)
 const wxHold = () => 1 - (wxFlakes() ? 0.58 : 0.26) * trafficWet();
 const wxSlow = () => Math.sqrt(wxHold());   // (the speed that goes with that grip round the same bend)
 
