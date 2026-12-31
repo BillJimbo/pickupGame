@@ -63076,7 +63076,8 @@ const MG_ROUGH = {
 const mgRough = W => W.act === 'svc' && !CARS[rosterOf(W.car).body].horse ? MG_ROUGH[W.ds.kind] : null;
 const mgLight = W => W.act === 'cosm' || W.act === 'svc' && W.ds.kind === 'fuel';   // (nothing a buyer pays more for)
 // Clean work is worth something on the car only when a kit or a new part went in: not a free job or a refit, which could be done over and over
-const mgAdds = W => W.kit ??= !mgLight(W) && !!(s3Job(W.car, W.act, ...(W.act === 'part' ? W.ds.key.split(':') : [W.ds.kind])) || {}).item;
+// (finding a fault is no job on the car, so it has no kit: asking for one stopped every right first guess from counting)
+const mgAdds = W => W.kit ??= W.act !== 'diag' && !mgLight(W) && !!(s3Job(W.car, W.act, ...(W.act === 'part' ? W.ds.key.split(':') : [W.ds.kind])) || {}).item;
 const mgWaste = (g, W) => Math.min(MG_WASTE_MAX, MG.waste + (g === 'rough' && !mgRough(W) && W.act !== 'diag' ? 10 : 0));
 function mgDone() {   // the last stage is over
   const g = mgGrade(), W = MG.W, G = mgGame(), cost = mgWaste(g, W), R = mgRough(W), money = cost ? ` ${fmt$(cost)} of wasted material.` : ''; MG.end = {g, t: 0}; mgHush();
