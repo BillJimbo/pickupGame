@@ -467,6 +467,7 @@ function lampSpots(b) {
 const LAMP_Q = [], NIGHT_LAMPS = [];
 function drawCarLights(b, post) {
   const s = lampSpots(b), c = Math.cos(S.h), sn = Math.sin(S.h), o = NIGHT_CAR || {}, dx = CAMX - S.x, dy = CAMY - S.y, d = Math.hypot(dx, dy) || 1, cs = (dx * c + dy * sn) / d;
+  const chip = hlgInit(); post = post || chip;   // (chip: every lamp goes in the queue, which hides it behind what stands in front, 181)
   if (post && !DRAW_PLAYER && hiddenByTerrain(S.x, S.y)) return;
   const R = RIGID, cdz = (COSM_DRAW && COSM_DRAW.rideDz) || 0;   // (cdz: a cosmetic ride height moves the lamps with the body)
   const at = (L) => { if (!R) return [S.x + c * L.u - sn * L.v, S.y + sn * L.u + c * L.v, L.z + cdz]; const q = rigidPt(R, L.u, L.v, L.z + cdz); return [q[0], q[1], q[2] - elev(q[0], q[1])]; };
@@ -474,7 +475,7 @@ function drawCarLights(b, post) {
   const tails = DRAW_PLAYER ? !!S.lightsOn : isDusk(), dark = fl ? 1 : isDark() ? 1 : isDusk() ? 0.6 : 0.3, face = Math.max(0, cs);
   const inCity = LOC && LOC.kind === 'night' && nightDark() > 0.02;   // (the open world's Midnight City after dark: with its other lights, hidden by whatever stands in front)
   const glow = (q, rad, r, g, bl, a, flare) => {
-    if (inCity) { NIGHT_LAMPS.push(q[0], q[1], q[2] + elev(q[0], q[1]), rad, r, g, bl, a); return; }
+    if (inCity && !chip) { NIGHT_LAMPS.push(q[0], q[1], q[2] + elev(q[0], q[1]), rad, r, g, bl, a); return; }
     if (post || flare) LAMP_Q.push({x: q[0] + GOX, y: q[1] + GOY, z: q[2], rad: post ? rad : 0, r, g, b: bl, a, flare: flare || 0});
     if (!post) drawGlow(q[0], q[1], q[2], rad, r, g, bl, a);
   };
@@ -519,6 +520,7 @@ function flareSprite() {
 }
 // Paint the queued lamps (after the grade, so they keep their own brightness)
 function drawLampQueue() {
+  if (hlgLamps()) { LAMP_Q.length = 0; return; }   // (on the graphics chip, hidden by what stands in front: 181-headlights. The rest is the Classic renderer's)
   if (!LAMP_Q.length) return;
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   for (const L of LAMP_Q) {
@@ -537,6 +539,7 @@ function drawLampQueue() {
 // falls on things; on Midnight City a faint warm fill is added. After the night grade (post) a faint warm fill again,
 // since the moonlight's blue would otherwise tint the whole pool.
 function drawBeam(x, y, h, front, hv, power, post) {
+  if (hlgInit()) return hlgBeam(x, y, h, front, hv, power, post);   // (smooth, on the graphics chip: 181-headlights)
   const c = Math.cos(h), s = Math.sin(h), rx = -s, ry = c, N = LOWG() ? 16 : 30, far = 58;
   const pts = [];
   for (let k = 0; k <= N; k++) {
@@ -586,6 +589,7 @@ function drawHeadBeams(post) {
       drawBeam(t.x, t.y, t.h, 2, 0.7, 0.7, post); n++;
     }
   }
+  hlgBeams(post);
 }
 // Light thrown on the road: reflections of lamps and neon on the damp road, every car's headlight beams, racers' underglow
 function drawNightGround() {
