@@ -18,7 +18,7 @@ const MK = {pics: new Map(), timer: 0, scene: null, ms: [], bad: 0};
 const mkLKey = l => `${l.id}:${l.year}:${l.miles}`;
 const mkSeed = (l, salt) => [...(mkLKey(l) + ':' + salt)].reduce((a, ch) => a * 31 + ch.charCodeAt(0) >>> 0, 11);
 const mkPicKey = (l, i) => `${mkLKey(l)}#${i}#${SETTINGS.models}${LOWG() ? 'L' : ''}`;
-const mkPhoto = (l, i) => MK.pics.get(mkPicKey(l, i)) || null;
+const mkPhoto = (l, i) => { const u = MK.pics.get(mkPicKey(l, i)); return u && u !== 'x' ? u : null; };
 
 // ---- Small tools for building things: a mesh turned and set down somewhere, and a flat many-sided patch
 function mkPut(M, src, x, y, a = 0, z = 0, k = 1) {
@@ -119,9 +119,9 @@ const MK_PROPS = {
 function mkTarp(e) {
   const M = gwMesh(), C = CARS[e.id], P = (C.shape || C.sideShape).parts.filter(p => !riderPart(p, C.shape || C.sideShape)), E = e.E, st = 0.16, pad = 0.42, nu = Math.ceil((E[1] - E[0] + pad * 2) / st), nv = Math.ceil((E[3] - E[2] + pad * 2) / st), U = i => E[0] - pad + i * st, V = j => E[2] - pad + j * st, W = nv + 1;
   let H = new Float32Array((nu + 1) * W); const rnd = seeded(77);
-  for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { let z = 0; for (const p of P) if (p[1] - 0.1 < U(i) && p[2] + 0.1 > U(i) && p[3] - 0.1 < V(j) && p[4] + 0.1 > V(j)) z = Math.max(z, p[6] + 0.03); H[i * W + j] = z; }
-  for (let n = 0; n < 5; n++) { const G = H.slice(); for (let i = 1; i < nu; i++) for (let j = 1; j < nv; j++) { const k = i * W + j, m = (H[k - 1] + H[k + 1] + H[k - W] + H[k + W]) / 4; G[k] = Math.max(H[k], m * 0.985); } H = G; }
-  for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const k = i * W + j; H[k] = Math.max(0.16 + rnd() * 0.05, H[k] + (rnd() - 0.5) * 0.035); }
+  for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { let z = 0; for (const p of P) if (p[1] - 0.1 < U(i) && p[2] + 0.1 > U(i) && p[3] - 0.1 < V(j) && p[4] + 0.1 > V(j)) z = Math.max(z, p[6] + 0.07); H[i * W + j] = z; }
+  const T = H.slice(); for (let n = 0; n < 5; n++) { const G = H.slice(); for (let i = 1; i < nu; i++) for (let j = 1; j < nv; j++) { const k = i * W + j, m = (H[k - 1] + H[k + 1] + H[k - W] + H[k + W]) / 4; G[k] = Math.max(H[k], m * 0.985); } H = G; }
+  for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const k = i * W + j; H[k] = Math.max(0.16 + rnd() * 0.05, H[k] + (T[k] ? rnd() * 0.03 : (rnd() - 0.5) * 0.04)); }
   const X = (i, j) => [e.ox + U(i), e.oy + V(j), H[i * W + j]], c = '#2f6fc0';
   for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
     if (Math.max(H[i * W + j], H[(i + 1) * W + j], H[i * W + j + 1], H[(i + 1) * W + j + 1]) < 0.24) continue;
@@ -134,23 +134,28 @@ function mkTarp(e) {
 // [{u, z, s: the side, r}], the same every time for a car. Laid on the skin itself (mkRustMesh)
 function mkRust(l) {
   const id = rosterOf(l).body, C = CARS[id], sh = C.shape || C.sideShape; if (!dentable(id) || !(l.rust > 12)) return [];
-  const rnd = seeded(mkSeed(l, 'rust')), ax = sh.axles, f = Math.max(...ax), b = Math.min(...ax), r = C.r || 0.3, worst = rnd() < 0.5 ? -1 : 1, out = [], n = Math.min(26, Math.round(l.rust / 3.4));
+  const rnd = seeded(mkSeed(l, 'rust')), ax = sh.axles, f = Math.max(...ax), b = Math.min(...ax), r = C.r || 0.3, worst = rnd() < 0.5 ? -1 : 1, out = [], n = Math.min(26, Math.round(l.rust / 3.4)), P = mkPanels(sh);
   for (let k = 0; k < n; k++) {
-    const s = rnd() < 0.72 ? worst : -worst, arch = rnd() < 0.5, a = rnd() < 0.65 ? b : f, t = Math.PI * (0.06 + rnd() * 0.88);
-    out.push(arch ? {u: a + Math.cos(t) * (r * 1.28 + rnd() * 0.05), z: r + Math.sin(t) * (r * 1.24 + rnd() * 0.05), s, r: 0.035 + rnd() * 0.06 * (0.5 + l.rust / 100)} : {u: b + r * 1.4 + rnd() * Math.max(0.2, f - b - r * 2.8), z: r * 0.85 + rnd() * 0.12, s, r: 0.03 + rnd() * 0.07 * (0.5 + l.rust / 100)});
+    const s = rnd() < 0.72 ? worst : -worst, arch = rnd() < 0.5, a = rnd() < 0.65 ? b : f, t = Math.PI * (0.06 + rnd() * 0.88), g = rnd(), up = rnd() * 0.12, size = rnd() * (0.5 + l.rust / 100);
+    const u = arch ? a + Math.cos(t) * (r * 1.28 + g * 0.05) : b + r * 1.4 + g * Math.max(0.2, f - b - r * 2.8), here = P.filter(p => p[1] <= u && p[2] >= u); if (!here.length) continue;
+    let z = arch ? r + Math.sin(t) * (r * 1.24 + g * 0.05) : Math.min(...here.map(p => p[5])) + 0.05 + up;   // (a sill is wherever this body ends: high on a truck)
+    if (!here.some(p => p[5] <= z && p[6] >= z)) { const top = here.map(p => p[5]).filter(q => q > z).sort((x, y) => x - y)[0]; if (top === undefined || top - z > 0.35) continue; z = top + 0.04; }   // (over a tall truck's tire: up to the metal)
+    out.push({u, z, s, r: (arch ? 0.035 : 0.03) + size * 0.065});
   }
   return out;
 }
+// The painted boxes that make up its sides (nothing narrow: bumper guards, mirrors, the dash)
+const mkPanels = sh => { const L = sh.parts.filter(q => q[0] === 'p' || q[0] === 's'), W = Math.max(...L.map(q => q[4])); return L.filter(q => q[4] > W * 0.72 && q[3] < 0.1); };
 function mkRustMesh(l, e) {
   const L = mkRust(l); if (!L.length) return null;
   const M = gwMesh(), rnd = seeded(mkSeed(l, 'blister')), C = CARS[e.id], sh = C.shape || C.sideShape, dz = (e.X && e.X.rideDz) || 0; let skin = null;
   if (e.smooth) { const Q = smoothLoft(smoothSpec(e.id)); skin = (u, z, s) => { const lo = Q.z0(u) + 0.015, hi = Q.zs(u); return z < lo - 0.09 || z > hi ? null : Math.abs(Q.side(u, Math.max(z, lo), s)[1]); }; }
-  else { const P = sh.parts.filter(q => q[0] === 'p' || q[0] === 's'); skin = (u, z) => { let v = 0; for (const p of P) if (p[1] <= u && p[2] >= u && p[5] <= z + 0.02 && p[6] >= z) v = Math.max(v, Math.abs(p[4])); return v || null; }; }
+  else { const P = mkPanels(sh); skin = (u, z) => { let v = 0; for (const p of P) if (p[1] <= u && p[2] >= u && p[5] <= z + 0.02 && p[6] >= z) v = Math.max(v, Math.abs(p[4])); return v || null; }; }
   for (const q of L) {
     const col = gwRgb(['#6e3f1c', '#8a4f22', '#5a3216'][Math.floor(rnd() * 3)]), n = 9, off = rnd() * 6, mid = skin(q.u, q.z, q.s); if (!mid) continue;
-    const ring = k => Array.from({length: n}, (_, i) => { const t = i / n * Math.PI * 2, r = q.r * k * (0.72 + 0.4 * Math.abs(Math.sin(i * 2.3 + off))), u = q.u + Math.cos(t) * r * 1.35, z = q.z + Math.sin(t) * r, v = skin(u, z, q.s) || mid; return [e.ox + u, e.oy + q.s * (v + 0.007), z + dz]; });
+    const ring = k => Array.from({length: n}, (_, i) => { const t = i / n * Math.PI * 2, r = q.r * k * (0.72 + 0.4 * Math.abs(Math.sin(i * 2.3 + off))), u = q.u + Math.cos(t) * r * 1.35, z = q.z + Math.sin(t) * r, v = skin(u, z, q.s); return v && Math.abs(v - mid) < 0.12 && [e.ox + u, e.oy + q.s * (v + 0.007), z + dz]; });
     const c0 = [e.ox + q.u, e.oy + q.s * (mid + 0.008), q.z + dz], A = ring(0.62), B = ring(1.25), nrm = [0, q.s, 0], V = (p, a) => M.v.push(...p, ...nrm, col[0], col[1], col[2], a, 0);
-    for (let i = 0; i < n; i++) { const j = (i + 1) % n; V(c0, 0.97); V(A[i], 0.92); V(A[j], 0.92); V(A[i], 0.92); V(B[i], 0); V(B[j], 0); V(A[i], 0.92); V(B[j], 0); V(A[j], 0.92); }
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; if (!A[i] || !A[j]) continue; V(c0, 0.97); V(A[i], 0.92); V(A[j], 0.92); if (!B[i] || !B[j]) continue; V(A[i], 0.92); V(B[i], 0); V(B[j], 0); V(A[i], 0.92); V(B[j], 0); V(A[j], 0.92); }
   }
   return M;
 }
@@ -160,7 +165,7 @@ function mkRustMesh(l, e) {
 function mkTurned(M, th, d) { const c = Math.cos(th), s = Math.sin(th), O = gwMesh(), v = M.v; for (let i = 0; i < v.length; i += 11) { const f = (x, z) => [x * c - z * s, x * s + z * c], [x, z] = f(v[i], v[i + 2]), [nx, nz] = f(v[i + 3], v[i + 5]); O.v.push(x + d, v[i + 1], z, nx, v[i + 4], nz, v[i + 6], v[i + 7], v[i + 8], v[i + 9], v[i + 10]); } return O; }
 function mkEngineMesh(l) {   // (x: toward the windshield, as you stand at the bumper; its looks from the engine's own health and oil)
   const M = gwMesh(), r = rosterOf(l), C = CARS[r.body], E = l.fe ? ENGINES[l.fe] || C : C, rnd = seeded(mkSeed(l, 'engine')), y = l.year || r.year || 1990, paint = mixHex(paintOf(l), '#6b4226', l.rust / 100 * 0.6), n = E.cyl || C.cyl || 4, bad = clamp((90 - (l.nr ? 45 : l.engine)) / 80, 0, 1);
-  const g = (c, k = 1) => mixHex(c, '#3a2e22', bad * 0.62 * k), box = (x0, x1, y0, y1, z0, z1, c, k = 9) => gwBox(M, x0, x1, y0, y1, z0, z1, c, k), tube = (pts, rr, c) => { for (let i = 1; i < pts.length; i++) for (let j = 0; j < 7; j++) { const k = j / 7, p = pts[i - 1].map((q, a) => q + (pts[i][a] - q) * k); mkBall(M, ...p, rr, c, 1, 11); } };
+  const g = (c, k = 1) => mixHex(c, '#3a2e22', bad * 0.62 * k), box = (x0, x1, y0, y1, z0, z1, c, k = 9) => gwBox(M, x0, x1, y0, y1, z0, z1, c, k), tube = (pts, rr, c) => { for (let i = 1; i < pts.length; i++) { const N = Math.ceil(Math.hypot(...pts[i].map((q, a) => q - pts[i - 1][a])) / rr / 1.1); for (let j = 0; j < N; j++) { const k = j / N, p = pts[i - 1].map((q, a) => q + (pts[i][a] - q) * k); mkBall(M, ...p, rr, c, 1, 11); } } };
   box(-0.75, 0.75, -0.72, 0.72, -0.5, -0.45, '#17181a', 0); for (const s of [-1, 1]) { box(-0.8, 0.8, s > 0 ? 0.72 : -1.05, s > 0 ? 1.05 : -0.72, -0.5, 0.2, paint); mkCap(s); }
   function mkCap(s) { gwCyl(M, 'z', 0.35, s * 0.62, 0, 0.13, -0.3, 0.08, g('#4a4d52'), g('#6d7177'), 9, 16); gwCyl(M, 'z', 0.35, s * 0.62, 0, 0.035, 0.08, 0.11, g('#b9bec2'), g('#b9bec2'), 9, 8); }
   box(0.72, 0.8, -0.8, 0.8, -0.5, 0.14, g(paint, 0.6)); box(-0.82, -0.7, -0.6, 0.6, -0.5, 0.02, '#1b1c1e', 14); box(-0.88, -0.8, -0.9, 0.9, -0.1, 0.08, g(paint, 0.5));
@@ -184,6 +189,7 @@ function mkCabinMesh(l) {
   const body = rosterOf(l).body, K = cabinKit(body); if (!K || !K.G) return null;
   const M = gwMesh(), G = K.G, ix = CARS[body].ix || {}, {ws, belt, hw} = G, E = G.eye, D = G.D || belt, dash = K.dashCol || ix.dash || '#1c1c1e', S = K.S, col = c => { const q = glsCol(c); return [q[0] / 255, q[1] / 255, q[2] / 255]; };
   for (const L of [K.shell, K.rear, K.dash, K.mid]) for (const f of L) { if (f.col.startsWith('rgba')) continue; const c = col(f.col), n = f.n || [0, 0, 1]; for (let i = 2; i < f.p.length; i++) gwTri(M, f.p[0], f.p[i - 1], f.p[i], n, c, 18); }
+  gwBox(M, G.tail, ws + 0.1, -hw - 0.04, hw + 0.04, G.fz - 0.12, G.fz - 0.02, '#141416', 18);   // (under the carpet, or daylight shows along its edge)
   const box = (u0, u1, v0, v1, z0, z1, c) => { const h = ckHexOf(c); gwBox(M, u0, u1, v0, v1, z0, z1, {top: tint(h, 0.1), side: tint(h, -0.04), xn: h}, 18); };
   box(ws - 0.42, ws + 0.02, -hw, hw, belt - 0.42, belt + 0.03, dash); box(ws - 0.52, ws - 0.42, -hw, hw, belt - 0.75, belt - 0.42, ckT(dash, -0.2)); box(ws - 0.5, ws - 0.3, E.v - 0.24, E.v + 0.24, belt - 0.16, belt + 0.1, ckT(dash, -0.12));
   const wc = [ws - 0.62, E.v, belt - 0.08], a = 0.42, R = 0.19, P = (t, r) => [wc[0] + Math.sin(a) * Math.sin(t) * r, wc[1] + Math.cos(t) * r, wc[2] + Math.cos(a) * Math.sin(t) * r], w = ckHexOf(S.wheelCol || '#151517');
@@ -199,7 +205,7 @@ const MK_LIGHT = {
   day: {sun: [0.5, -0.55, 0.75], a: 1.45, sky: 0.62, tone: [1, 1, 1], k: 1, amb: [0.5, 0.16], c: [1, 0.97, 0.9], top: '#4f94d4', low: '#cfe4ef'},
   noon: {sun: [0.2, 0.35, 1], a: 1.6, sky: 0.6, tone: [1.04, 1.03, 1], k: 1.05, amb: [0.5, 0.18], c: [1, 0.98, 0.94], top: '#3f8ad8', low: '#d6e8f0'},
   gray: {sun: [0.1, 0.2, 1], a: 0.75, sky: 0.85, tone: [0.86, 0.88, 0.9], k: 0.55, amb: [0.6, 0.25], c: [0.9, 0.95, 1], top: '#a4adb5', low: '#d4d8da'},
-  dusk: {sun: [0.85, -0.45, 0.24], a: 1.1, sky: 0.36, tone: [0.92, 0.76, 0.62], k: 0.9, amb: [0.4, 0.14], c: [1, 0.7, 0.42], top: '#5a5f92', low: '#f2a860'},
+  dusk: {sun: [0.85, -0.45, 0.24], a: 1.15, sky: 0.52, tone: [0.98, 0.82, 0.68], k: 0.95, amb: [0.5, 0.2], c: [1, 0.7, 0.42], top: '#5a5f92', low: '#f2a860'},
   dark: {sun: [0.3, 0.4, 1], a: 0.22, sky: 0.14, tone: [0.34, 0.36, 0.46], k: 0.4, amb: [0.5, 0.2], c: [0.6, 0.7, 1], top: '#141a2c', low: '#2c3346'},
   flash: {sun: null, a: 0, sky: 0, tone: [1, 0.99, 0.95], k: 1.15, amb: [0.16, 0.06], c: [1, 0.98, 0.93], top: '#04060a', low: '#0a0d14'}
 };
@@ -221,8 +227,8 @@ function mkRender(l, t) {
       if (eng) M = mkTurned(mkEngineMesh(l), 0.98, 1.62);
       else {
         const q = mkAs(l, () => mkCabinMesh(l)); if (!q) return null; sky = true;
-        // from the passenger's side, over the seat, at the wheel and the dash
-        const E = q.G.eye, x = E.u - 0.42 + (t.j || 0) * 0.1, y = -E.v + 0.12, z = Math.min(q.G.top - 0.12, E.z + 0.06), T = [q.wc[0] + 0.12, q.wc[1] * 0.5, q.wc[2] - 0.1]; lens = 0.62;
+        // from outside the open passenger's door, across its seat at the wheel and the dash
+        const E = q.G.eye, W = [-0.2 + (t.j || 0) * 0.12, 0.25, -0.1], x = E.u + W[0], y = q.G.hw + W[1], z = q.G.top + W[2], T = [q.wc[0] + 0.1, q.wc[1] * 0.4, q.wc[2] - 0.12]; lens = 0.6;
         M = q.M; cam = look(x, y, z, ...T, lens);
       }
       cam = cam || look(0, 0, 0, 1, 0, 0, lens);
@@ -232,20 +238,21 @@ function mkRender(l, t) {
       const S = mkScene(l, real), e = S.e, E = e.E, o = MK_O, hx = (E[1] - E[0]) / 2, uc = (E[0] + E[1]) / 2;
       const P = [E[0], E[1]].flatMap(u => [E[2], E[3]].flatMap(v => [0, E[4]].map(z => [e.ox + u, e.oy + v, z])));
       if (t.v === 'spot') {   // close up on a place on the car: t.p [u, v, z], t.n which way it faces
-        const [u, v, z] = t.p, sl = t.slant === undefined ? 0.5 : t.slant, a = Math.atan2(t.n[1], t.n[0]) + sl, d = t.near || 1.5; cam = look(e.ox + u + Math.cos(a) * d, e.oy + v + Math.sin(a) * d, Math.max(0.3, z + (t.up === undefined ? 0.35 : t.up)), e.ox + u, e.oy + v, z, 0.95);
+        const [u, v, z0] = t.p, z = z0 + ((e.X && e.X.rideDz) || 0), sl = t.slant === undefined ? 0.5 : t.slant, a = Math.atan2(t.n[1], t.n[0]) + sl, d = t.near || 1.5; cam = look(e.ox + u + Math.cos(a) * d, e.oy + v + Math.sin(a) * d, Math.max(0.3, z + (t.up === undefined ? 0.35 : t.up)), e.ox + u, e.oy + v, z, 0.95);
       } else {
         const a = (MK_VIEW[t.v] || 0) + (t.a || 0), z = t.z || Math.max(1.35, Math.min(1.62, E[4] + 0.35)), tz = E[4] * 0.45, lens = 1.02; let d = 2;
         for (; d < S.room - 0.9; d += 0.2) { const c = look(o + Math.cos(a) * d, o + Math.sin(a) * d, z, o, o, tz, lens); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, ok = true;
           for (const p of P) { const dx = p[0] - c.x, dy = p[1] - c.y, f = dx * c.c + dy * c.s; if (f < 0.4) { ok = false; break; } const px = c.cx + c.F * (dy * c.c - dx * c.s) / f, py = c.cy - c.F * (p[2] - c.z) / f; x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py); }
           if (ok && x1 - x0 < w * 0.86 && y1 - y0 < h * 0.74) break; }
+        if (CARS[e.b].shape && CARS[e.b].shape.bike) d *= 0.8;   // (a bike is thin inside the box measured round it)
         d *= t.dist || 1; cam = look(o + Math.cos(a) * d, o + Math.sin(a) * d, z, o, o, tz, lens); cam.d = d; cam.a = a;
       }
       const sun = Q.sun || [cam.x - o, cam.y - o, 0.35 * Math.hypot(cam.x - o, cam.y - o)], sl = Math.hypot(...sun), n = sun.map(q => q / sl), K = 3601, far = (d, a, c) => [o + d[0] * 200, o + d[1] * 200, d[2] * 200, a * K, c];
-      const lights = Q.sun ? [far(n, Q.a, Q.c), far([0, 0, 1], Q.sky, [0.8, 0.9, 1]), far([-cam.c, -cam.s, 0.25], Q.sky * 0.55, [0.95, 0.97, 1])] : [[cam.x, cam.y, cam.z + 0.08, 2.9, Q.c]];
+      const lights = Q.sun ? [far(n, Q.a, Q.c), far([0, 0, 1], Q.sky, [0.8, 0.9, 1]), far([-cam.c, -cam.s, 0.25], Q.sky * 0.95, [0.95, 0.97, 1])] : [[cam.x, cam.y, cam.z + 0.08, 1.5 + 0.075 * Math.min(12, cam.d || 1.5) ** 2 + 0.35 * (cam.d || 1.5), Q.c]];
       const cars = [], sh = gwMesh(); gwBlob(sh, e.bx[0] + 0.25, e.bx[1] - 0.25, e.bx[2] + 0.12, e.bx[3] - 0.12, 0.4, Q.sun ? 0.52 : 0.6, 0.02);
       if (Q.sun && Q.a > 0.9) { const k = Math.min(1.1, E[4] * 0.55 / n[2]); gwBlob(sh, e.bx[0] + 0.2 - Math.max(0, n[0]) * k, e.bx[1] - 0.2 - Math.min(0, n[0]) * k, e.bx[2] + 0.1 - Math.max(0, n[1]) * k, e.bx[3] - 0.1 - Math.min(0, n[1]) * k, 0.3, 0.3, 0.018); }
       if (t.tarp) cars.push({boxGpu: up(mkTarp(e))}); cars.push(e);
-      if (t.prop && cam.d) { const m = gwMesh(), q = gwMesh(), k = t.prop === 'dog' ? 0.52 : t.prop === 'wash' ? 0.42 : 0.4, d = Math.max(1.7, cam.d * k), off = t.prop === 'wash' ? 0 : (t.off || 0) * d * 0.3, a = cam.a; MK_PROPS[t.prop](q); mkPut(m, q, cam.x - Math.cos(a) * d - Math.sin(a) * off, cam.y - Math.sin(a) * d + Math.cos(a) * off, t.prop === 'bike' || t.prop === 'mower' ? a + 1.2 : a + (t.off || 0) * 0.3); cars.push({boxGpu: up(m)}); }
+      if (t.prop && cam.d) { const m = gwMesh(), q = gwMesh(), k = {dog: 0.52, wash: 0.42, mower: 0.55, bike: 0.52}[t.prop] || 0.4, d = Math.max(1.7, cam.d * k), off = t.prop === 'wash' ? 0 : (t.off || 0) * d * 0.3, a = cam.a; MK_PROPS[t.prop](q); mkPut(m, q, cam.x - Math.cos(a) * d - Math.sin(a) * off, cam.y - Math.sin(a) * d + Math.cos(a) * off, t.prop === 'bike' || t.prop === 'mower' ? a + 1.2 : a + (t.off || 0) * 0.3); cars.push({boxGpu: up(m)}); }
       R = {room: S.room3d, shade: up(sh), cars, marks: t.tarp ? null : S.marks, lights, L: 2 * o, W: 2 * o, sun: {dir: n, k: Q.k, amb: Q.amb, tone: Q.tone}};
     }
     // Into the top left corner of the canvas (made larger if it must be; the room's next frame sizes it again)
@@ -291,6 +298,7 @@ function mkAs(l, fn) {
 function mkSky(g, Q, y, t) {
   const rnd = seeded(((t.a || 0) * 1e4 | 0) + t.v.length * 77 + 5), s = g.createLinearGradient(0, Math.min(0, y - 380), 0, y); s.addColorStop(0, Q.top); s.addColorStop(1, Q.low); g.fillStyle = s; g.fillRect(0, 0, MK_W, MK_H);
   if (Q.a > 0.3) for (let i = 0; i < 5; i++) { const x = rnd() * MK_W, cy = y - 90 - rnd() * 190, k = 26 + rnd() * 50; g.fillStyle = `rgba(255,255,255,${(Q.a > 1 ? 0.2 : 0.1).toFixed(2)})`; for (let j = 0; j < 6; j++) { g.beginPath(); g.ellipse(x + (j - 2.5) * k * 0.6, cy - Math.sin(j) * k * 0.15, k * 0.62, k * 0.26, 0, 0, 7); g.fill(); } }
+  g.fillStyle = mixHex(Q.low, '#4a6a3a', Q.a > 0.3 ? 0.75 : 0.35); g.fillRect(0, y - 1, MK_W, MK_H);   // (fields, out to the horizon)
   g.fillStyle = mixHex(Q.low, '#2f4a34', 0.62); g.beginPath(); g.moveTo(0, y + 2); let q = 12 + rnd() * 10; for (let x = 0; x <= MK_W; x += 16) { q = clamp(q + (rnd() - 0.5) * 9, 9, 34); g.quadraticCurveTo(x - 8, y - q - 5, x, y - q); } g.lineTo(MK_W, y + 2); g.fill();
 }
 
@@ -339,7 +347,8 @@ const MK_CLOSE = {
       if (bike) { const G = GC_BIKES[CFG.body] || {}, one = !G.tach && !(CFG.gaugeMax > 9500); g.fillStyle = '#5d8a4a'; g.fillRect(0, 0, W, H * 0.2); g.strokeStyle = '#1b1b1d'; g.lineWidth = 34; g.lineCap = 'round'; g.beginPath(); g.moveTo(-20, H * 0.5); g.quadraticCurveTo(W / 2, H * 0.98, W + 20, H * 0.5); g.stroke();
         gcSolo('speed', one ? W / 2 : W * 0.31, H * 0.46, one ? 180 : 138, {st: G.st || 'us10', max: G.mph || bikeDialTop()}); if (!one) gcSolo('tach', W * 0.69, H * 0.46, 138, {st: G.st || 'us10'});
         g.textAlign = 'center'; g.textBaseline = 'middle'; gcOdoDraw(one ? W / 2 : W * 0.31, H * 0.46 + (one ? 112 : 86), 24, {}, GC.pics[0].C); return c; }
-      if ((CARS[CFG.body].ix || {}).digital) digitalCluster(CARS[CFG.body].ix.digital, W / 2, H * 0.44, W * 0.94, W * 0.3); else gcDraw(W / 2, H * 0.44, W * 0.94 / (gcBuild(CFG.body).line.l === 'semi' ? 3.6 : 3));
+      const bars = CARS[CFG.body].trikeTips; if ((CARS[CFG.body].ix || {}).digital) { digitalCluster(CARS[CFG.body].ix.digital, W / 2, H * 0.44, W * 0.94, W * 0.3); g.font = '700 19px "Courier New",monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#9fd8c8'; g.fillText('ODO ' + l.miles.toLocaleString('en-US'), W / 2, H * 0.44 + W * 0.15 + 26); } else gcDraw(W / 2, H * 0.44, W * 0.94 / (gcBuild(CFG.body).line.l === 'semi' ? 3.6 : 3));
+      if (bars) { g.strokeStyle = '#8c9196'; g.lineWidth = 26; g.lineCap = 'round'; g.beginPath(); g.moveTo(-20, H * 0.7); g.quadraticCurveTo(W / 2, H * 1.08, W + 20, H * 0.7); g.stroke(); return c; }   // (handlebars)
       g.strokeStyle = '#17181a'; g.lineWidth = 46; g.beginPath(); g.arc(W * 0.5, H * 1.72, W * 0.66, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); g.strokeStyle = 'rgba(255,255,255,0.09)'; g.lineWidth = 7; g.beginPath(); g.arc(W * 0.5, H * 1.72, W * 0.675, Math.PI * 1.1, Math.PI * 1.9); g.stroke();   // (the top of the steering wheel)
       return c;
     });
@@ -352,8 +361,10 @@ const MK_CLOSE = {
     for (const x of xs) { g.fillStyle = dark; g.fillRect(W * x - gap / 2, 0, gap, H); if (v < 0.45) { g.fillStyle = '#38383c'; g.fillRect(W * x - gap / 2, H * 0.24, gap, 16); g.fillRect(W * x - gap / 2, H * 0.86, gap, 16); } }   // (the wear bars, level with the rest once it is bald)
     if (v < 0.2) for (let i = 0; i < 9; i++) { g.strokeStyle = 'rgba(160,160,150,0.5)'; g.lineWidth = 1.2; g.beginPath(); const x = W * (0.6 + rnd() * 0.32), y = rnd() * H; g.moveTo(x, y); g.lineTo(x + 14 + rnd() * 20, y + (rnd() - 0.5) * 18); g.stroke(); }
     const s = g.createLinearGradient(0, 0, W, 0); s.addColorStop(0, 'rgba(0,0,0,0.75)'); s.addColorStop(0.25, 'rgba(0,0,0,0)'); s.addColorStop(0.75, 'rgba(255,255,255,0.05)'); s.addColorStop(1, 'rgba(0,0,0,0.7)'); g.fillStyle = s; g.fillRect(0, 0, W, H);
-    const px = W * xs[1], r = 92, base = H * 0.66, cy = base - r + 14 + deep * 78; g.save(); g.beginPath(); g.rect(0, 0, W, base); g.clip(); g.fillStyle = '#7a4522'; g.beginPath(); g.arc(px + 3, cy + 3, r, 0, 7); g.fill(); const q = g.createRadialGradient(px - 30, cy - 34, 8, px, cy, r); q.addColorStop(0, '#e8a870'); q.addColorStop(1, '#a8622e'); g.fillStyle = q; g.beginPath(); g.arc(px, cy, r - 2, 0, 7); g.fill(); g.strokeStyle = '#8a4f24'; g.lineWidth = 3; g.beginPath(); g.arc(px, cy, r - 8, 0, 7); g.stroke();
-    g.fillStyle = '#8a4f24'; g.beginPath(); g.moveTo(px - 30, cy - 50); g.quadraticCurveTo(px + 14, cy - 72, px + 32, cy - 40); g.lineTo(px + 40, cy - 12); g.lineTo(px + 30, cy - 8); g.lineTo(px + 28, cy + 24); g.quadraticCurveTo(px + 6, cy + 36, px - 2, cy + 22); g.lineTo(px + 6, cy + 60); g.lineTo(px - 44, cy + 66); g.quadraticCurveTo(px - 44, cy - 20, px - 30, cy - 50); g.fill(); g.font = '700 13px Georgia,serif'; g.textAlign = 'center'; g.fillText('IN GOD WE TRUST', px, cy - 70); g.restore();   // (Lincoln, head first into the groove: upside down would hide the joke)
+    const px = W * xs[1], r = 92, base = H * 0.66, cy = base - r + 14 + deep * 78; g.save(); g.beginPath(); g.rect(0, 0, W, base); g.clip(); g.translate(px, cy); g.rotate(Math.PI);   // (head first into the groove, as it is done)
+    g.fillStyle = '#7a4522'; g.beginPath(); g.arc(-3, -3, r, 0, 7); g.fill(); const q = g.createRadialGradient(30, 34, 8, 0, 0, r); q.addColorStop(0, '#e8a870'); q.addColorStop(1, '#a8622e'); g.fillStyle = q; g.beginPath(); g.arc(0, 0, r - 2, 0, 7); g.fill(); g.strokeStyle = '#8a4f24'; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, r - 8, 0, 7); g.stroke();
+    g.fillStyle = '#8a4f24'; g.beginPath(); g.moveTo(-30, -46); g.quadraticCurveTo(-4, -72, 26, -52); g.lineTo(33, -30); g.lineTo(43, -8); g.lineTo(32, -4); g.lineTo(33, 8); g.lineTo(27, 12); g.quadraticCurveTo(28, 38, 6, 34); g.lineTo(2, 44); g.quadraticCurveTo(34, 56, 42, 74); g.quadraticCurveTo(0, 96, -52, 66); g.quadraticCurveTo(-34, 44, -30, 20); g.quadraticCurveTo(-46, -16, -30, -46); g.fill();
+    g.font = '700 11px Georgia,serif'; g.textAlign = 'center'; g.fillText('LIBERTY', -56, 4); g.fillText('1996', 60, 40); g.restore();
     g.fillStyle = dark; g.fillRect(px - gap / 2, base, gap, 30);
     return c;
   },
@@ -365,7 +376,7 @@ const MK_CLOSE = {
     g.strokeStyle = 'rgba(120,110,95,0.4)'; g.lineWidth = 3; for (let i = 0; i < 7; i++) { g.beginPath(); g.moveTo(-230 + i * 70, -130); g.quadraticCurveTo(-200 + i * 66, 0, -240 + i * 80, 130); g.stroke(); }
     for (let i = 0; i < 5; i++) { const x = -150 + rnd() * 300, y = 40 + rnd() * 70, q = g.createRadialGradient(x, y, 4, x, y, 34 + rnd() * 34); q.addColorStop(0, oil + 'dd'); q.addColorStop(0.7, oil + '88'); q.addColorStop(1, oil + '00'); g.fillStyle = q; g.fillRect(-280, -170, 560, 340); }
     g.fillStyle = '#2a2826'; g.fillRect(-W, -24, W * 1.62, 22); g.fillStyle = '#b9bec2'; g.fillRect(-W, -30, W * 1.62, 22); g.fillStyle = '#e4e8ea'; g.fillRect(-W, -30, W * 1.62, 5); g.fillStyle = oil; g.fillRect(20, -31, W * 0.62 - 20, 24); g.fillStyle = 'rgba(255,255,255,0.28)'; g.fillRect(24, -28, W * 0.62 - 40, 4);
-    g.fillStyle = '#3a3d40'; for (const x of [150, 330]) { g.beginPath(); g.arc(x, -19, 4.5, 0, 7); g.fill(); } g.font = '700 14px Arial'; g.fillText('L', 128, -14); g.fillText('F', 344, -14); if (v < 0.35) { g.fillStyle = oil; g.beginPath(); g.ellipse(200, 2, 13, 20, 0, 0, 7); g.ellipse(300, -2, 9, 12, 0, 0, 7); g.fill(); }
+    g.fillStyle = '#3a3d40'; for (const x of [70, 232]) { g.beginPath(); g.arc(x, -19, 4.5, 0, 7); g.fill(); } g.font = '700 14px Arial'; g.fillText('L', 50, -14); g.fillText('F', 244, -14); if (v < 0.35) { g.fillStyle = oil; g.beginPath(); g.ellipse(200, 2, 13, 20, 0, 0, 7); g.ellipse(300, -2, 9, 12, 0, 0, 7); g.fill(); }
     g.restore(); return c;
   }
 };
@@ -377,7 +388,7 @@ function mkWork() {
   const L = SM3.pc && CAREER && CAREER.market && [...document.querySelectorAll('#s3pc img[data-mk]:not([src])')]; if (!L || !L.length) { mkSceneFree(); return; }
   const body = document.querySelector('#s3pc .pc-body').getBoundingClientRect(), seen = L.map(im => { const r = im.getBoundingClientRect(); return [im, (r.bottom > body.top && r.top < body.bottom ? 0 : 1000 + r.top) + (im.dataset.big ? -500 : 0)]; }).sort((a, b) => a[1] - b[1]);
   const im = seen[0][0], [i, k] = im.dataset.mk.split('.').map(Number), l = CAREER.market.list[i];
-  let url = l && mkPhoto(l, k);
+  let url = l && MK.pics.get(mkPicKey(l, k));
   if (l && !url) {
     const t0 = performance.now(), key = mkPicKey(l, k); let c = null;
     try { c = mkRender(l, mkShoot(l).shots[k]); } catch (e) { console.warn('Photo of ' + l.id + ' failed:', e && e.message); }

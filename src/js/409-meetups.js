@@ -99,11 +99,6 @@ const s3AskPrice = l => l.deal ? l.deal.price : l.price;
 // The least they will take now: what the car is worth to them, plus whatever they have not been caught at
 const s3MeetFloor = l => { const said = (l.deal && l.deal.said) || {}; let p = l.fair * l.ad.low; for (const k in l.ad.over) if (!said[k]) p += l.ad.over[k]; return s3Round$(p); };
 const s3Deal = l => l.deal || (l.deal = {price: l.price, pat: 3, said: {}});
-// The ad's picture: from before whatever it leaves out
-function s3AdPhoto(l) {
-  const H = l.ad.hide, seen = l.seen || {}, v = (k, d) => k in H && !seen[k] ? H[k] === null ? d : H[k] : l[k];
-  return marketPhoto(Object.assign({}, l, {price: s3AskPrice(l), body: v('body', 78), rust: v('rust', 22)}), rosterOf(l));
-}
 // The condition as you know it: the ad's word until you have seen for yourself
 function s3AdBars(l) {
   const r = rosterOf(l), horse = CARS[r.body].horse, seen = l.seen || {}, rows = [];
@@ -118,21 +113,8 @@ function s3AdBars(l) {
   return `<div class="cr-bars">${rows.join('')}</div>`;
 }
 
-// ---- Arranging it, on the computer (from s3PcRender's Marketplace page)
+// ---- Arranging it, on the computer (the Marketplace's pages are 409-market-page.js, its photos 409-market-photos.js)
 const s3Meet = () => { const L = SM3.on && CAREER && CAREER.market && CAREER.market.list; if (L) for (const l of L) if (l.meet && !l.sold && l.ad) return l; return null; };
-function s3MarketPage() {
-  const now = s3Meet();
-  return `<p class="pc-tip">Private sellers. The bars are what the ad says; ✓ marks what you have seen for yourself. Meet a seller to look the car over and talk about the price, or buy it unseen and have it dropped off at your unit. Cars that don't run are cheap, but they have to be hauled home and fixed.${s3Free() <= 0 ? ' <b style="color:#e2552f">Your unit has no space for another car.</b>' : ''} Bikes fit in beside the cars.</p>${dcWaitHtml()}<div class="cr-list">` +
-    s3Ads().map((l, i) => {
-      const r = rosterOf(l), price = s3AskPrice(l), short = price - CAREER.money, full = s3Free(l.id) <= 0, can = !l.sold && short <= 0 && !full;
-      return `<div class="cr-card">${s3AdPhoto(l)}<h3>${l.year || r.year} ${r.name}${l.feLabel ? ' ' + l.feLabel : ''}</h3>
-        <div class="sub">${l.miles.toLocaleString('en-US')} miles · ${l.fe ? ENGINES[l.fe].hp : r.hp} hp · ${r.drive}${l.fb === 'auto' ? ' · automatic' : ''}</div>${l.nr ? '<div style="color:#e2552f;font-weight:700">DOES NOT RUN</div>' : ''}${s3AdBars(l)}
-        <div class="note">${s3Seller(l).name}: "${l.note}"</div><div class="sub">At ${S3_MEETS[l.ad.spot].at}</div>
-        <div class="cr-row"><span class="cr-price">${fmt$(price)}</span>${l.sold ? '' : `<button class="cr-btn" data-pc="meet" data-i="${i}">${l === now ? 'Call it off' : 'Meet the seller'}</button>`}</div>
-        ${l === now ? `<div class="sub" style="color:#9fd08a">Meetup set: ${s3MeetWhen(l)}. It's on your map.</div>` : ''}
-        ${l.nr ? dcCardRows(l, i) : `<div class="cr-row"><span></span><button class="cr-btn ghost" data-pc="buy" data-i="${i}"${can ? '' : ' disabled'}>${l.sold ? 'Sold' : full ? 'Unit full' : short > 0 ? `Need ${fmt$(short)} more` : 'Buy it unseen'}</button></div>`}</div>`;
-    }).join('') + '</div>';
-}
 const s3MeetWhen = l => `${l.meet.until > CAREER.day ? 'today or tomorrow' : 'today'}, ${s3HourText(S3_HOURS.meet[0])} to ${s3HourText(S3_HOURS.meet[1])}`;
 document.addEventListener('click', e => {
   const b = e.target.closest('#s3pc [data-pc="meet"]');

@@ -1054,6 +1054,70 @@ body.touch #wmap .wm-zoom button{width:46px;height:46px}
 }
 /* A phone on its side: the whole panel scrolls, so the list is never squeezed to nothing */
 @media (max-height:480px){.wm-side{overflow-y:auto;gap:8px;padding:8px 10px}.wm-list{flex:none;overflow:visible}}
+/* The garage computer's Marketplace (409-market-page.js): a grid of ads, and a page for each with its photos */
+#s3pc .mk-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:-14px -16px 12px;padding:9px 16px;color:#fff;background:linear-gradient(#5c9be0 0,#2f6fc4 48%,#1f57a6 52%,#2f6fc4);border-bottom:3px solid #f0a030;text-shadow:0 1px 2px rgba(0,20,60,.6)}
+#s3pc .mk-head b{font-size:23px;letter-spacing:-.02em}
+#s3pc .mk-head span{font-size:13px}
+#s3pc .mk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(228px,1fr));gap:14px}
+#s3pc .mk-card{display:flex;flex-direction:column;gap:3px;margin:0;padding:7px 7px 10px;border:1px solid #b6c6d3;border-radius:6px;background:linear-gradient(#fff,#f4f8fb);box-shadow:0 1px 4px rgba(20,50,80,.2);color:var(--ink);text-align:left;font-size:13.5px;cursor:pointer}
+#s3pc .mk-card:hover{border-color:#e0700f;box-shadow:0 0 0 1px #e0700f,0 3px 9px rgba(20,50,80,.3)}
+#s3pc .mk-card.sold .mk-pic img,#s3pc .mk-card.sold .mk-drawn{filter:grayscale(1);opacity:.55}
+#s3pc .mk-pic{position:relative;display:block;aspect-ratio:4/3;overflow:hidden;border:1px solid #8fa3b4;background:#dbe3ea}
+#s3pc .mk-price{margin-top:4px;font-size:19px;line-height:1.1;color:#0b5a5e}
+#s3pc .mk-t{color:#1a4fa0;font-weight:700;line-height:1.25;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#s3pc .mk-card:hover .mk-t{text-decoration:underline}
+#s3pc .mk-card small{color:var(--dim);font-size:12px;line-height:1.3}
+#s3pc .mk-n,#s3pc .mk-tag{position:absolute;font-style:normal;font-size:11.5px;font-weight:700;line-height:1;padding:4px 7px;color:#fff;background:rgba(10,20,30,.72);border-radius:3px}
+#s3pc .mk-n{right:5px;bottom:5px}
+#s3pc .mk-tag{left:5px;top:5px}
+#s3pc .mk-tag.bad{background:#b32812}
+#s3pc .mk-tag.ok{background:#1f7a24}
+/* A photo not here yet: a gray page and a bar, like a slow line */
+#s3pc img[data-mk]{display:block;width:100%;height:100%;object-fit:cover;color:transparent;-webkit-user-select:none;user-select:none}
+#s3pc img[data-mk]:not([src]){background:linear-gradient(90deg,#c9d4dd 25%,#e6edf2 50%,#c9d4dd 75%) 0 0/300% 100%;animation:mkWait 1.2s linear infinite}
+@keyframes mkWait{from{background-position:100% 0}to{background-position:-50% 0}}
+@media (prefers-reduced-motion:reduce){#s3pc img[data-mk]:not([src]){animation:none}}
+#s3pc .mk-drawn{width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#e8eef3;overflow:hidden}
+#s3pc .mk-drawn>*{width:100%;height:auto;max-height:100%}
+#s3pc .mk-none{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#5a6b7a;font-weight:700;background:#dbe3ea}
+#s3pc .mk-none i{width:54px;height:38px;box-sizing:border-box;border:4px solid #93a5b4;border-radius:7px;background:radial-gradient(circle,#dbe3ea 0 6px,#93a5b4 6.500px 11px,transparent 11.500px)}
+
+#s3pc .mk-back{margin:0 0 10px}
+#s3pc .mk-ad{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(290px,1fr);gap:18px;align-items:start}
+#s3pc .mk-big{position:relative;aspect-ratio:4/3;max-height:58vh;max-width:100%;margin:0 auto;overflow:hidden;border:1px solid #6f8494;background:#1b2229;touch-action:pan-y}
+#s3pc .mk-big img[data-mk]{object-fit:contain}
+#s3pc .mk-go{position:absolute;left:8px;top:50%;width:44px;height:56px;margin:-28px 0 0;padding:0 0 6px;border:1px solid rgba(255,255,255,.8);border-radius:7px;color:#fff;font-size:36px;line-height:1;cursor:pointer;background:rgba(12,40,60,.62)}
+#s3pc .mk-go.next{left:auto;right:8px}
+#s3pc .mk-go:hover{background:rgba(200,90,10,.9)}
+#s3pc .mk-cap{display:flex;gap:12px;justify-content:space-between;align-items:baseline;padding:7px 2px;min-height:20px;font-style:italic;overflow-wrap:anywhere}
+#s3pc .mk-cap small{flex:none;font-style:normal;color:var(--dim);font-size:12.5px}
+#s3pc .mk-thumbs{display:flex;gap:7px;overflow-x:auto;padding:3px 3px 9px}
+#s3pc .mk-thumbs button{flex:none;width:92px;height:69px;margin:0;padding:0;border:1px solid #6f8494;border-radius:0;background:#cdd8e1;overflow:hidden;cursor:pointer}
+#s3pc .mk-thumbs button.on{outline:3px solid #e0700f;outline-offset:-1px}
+#s3pc .mk-miss{margin:4px 0 0;padding:8px 11px;background:#eef3f7;border:1px solid #c3d1dc;border-radius:5px;font-size:13px;color:#35465a}
+#s3pc .mk-r .bs-h{margin:14px 0 8px}
+#s3pc .mk-h{margin:0 0 6px;font:700 20px/1.2 "Trebuchet MS","Lucida Grande",Verdana,sans-serif;color:#1a4fa0;overflow-wrap:anywhere}
+#s3pc .mk-pr{justify-content:flex-start;gap:12px;margin:0 0 10px}
+#s3pc .mk-pr .cr-price{font-size:26px;color:#0b5a5e}
+#s3pc .mk-text{padding:10px 13px;background:#fff;border:1px solid #cbd8e2;border-radius:5px;overflow-wrap:anywhere}
+#s3pc .mk-text p{margin:0 0 7px}
+#s3pc .mk-text small{color:var(--dim);font-size:12.5px}
+#s3pc .mk-spec{margin-bottom:8px}
+#s3pc .mk-spec b{color:var(--ink);font-size:14px}
+#s3pc .mk-key{margin:8px 0 0}
+#s3pc .mk-set{margin-top:10px;font-weight:700}
+#s3pc .mk-do{display:grid;gap:9px;margin-top:12px}
+#s3pc .mk-do>.cr-btn{padding:10px 14px;font-size:14px}
+@media (max-width:860px){#s3pc .mk-ad{grid-template-columns:minmax(0,1fr)} #s3pc .mk-big{max-height:none}}
+@media (max-width:860px) and (max-height:480px){#s3pc .mk-big{max-height:70vh}}
+@media (max-width:700px),(max-height:480px){#s3pc .mk-head{margin:-10px -10px 10px;padding:8px 10px}}
+@media (max-width:640px){
+  #s3pc .mk-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  #s3pc .mk-card{padding:5px 5px 8px;font-size:12.5px}
+  #s3pc .mk-price{font-size:17px}
+  #s3pc .mk-thumbs button{width:76px;height:57px}
+}
+body.touch #s3pc .mk-back .cr-btn,body.touch #s3pc .mk-do .cr-btn{min-height:42px}
 /* the online profile's panel (299-online-profile.js) */
 #online{position:fixed;inset:0;z-index:31;background:rgba(10,8,6,.9);display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
 #online[hidden]{display:none}
@@ -60132,6 +60196,14 @@ function gwInitGL() {
           col *= mix(0.78, 1.0, smoothstep(0.002, 0.006, min(q.x, q.y))) * (0.96 + 0.05 * noise(floor(vP.xy / 0.6) * 3.1));
           spec = 0.9; shine = 120.0;
         } else if (k == 18) { gl_FragColor = vec4(col, 1.0); return; }   // a screen or a sign lit from inside
+        else if (k == 19) {   // grass: blades, clumps and worn patches (19 to 22 are outdoors: the Marketplace photos, 409-market-photos.js)
+          col *= 0.62 + 0.3 * noise(vP.xy * 26.0) + 0.22 * noise(vP.xy * vec2(70.0, 9.0)) + 0.2 * noise(vP.xy * 1.1);
+          col = mix(col, vec3(0.47, 0.42, 0.29), 0.45 * smoothstep(0.6, 0.85, noise(vP.xy * 0.7 + 40.0)));
+        } else if (k == 20) { col *= 0.66 + 0.34 * noise(vP.xy * 21.0) + 0.24 * noise(vP.xy * 7.0) - 0.12 * noise(vP.xy * 0.8); }   // gravel
+        else if (k == 21) {   // old asphalt: grain, patches and a few cracks
+          col *= 0.84 + 0.2 * noise(vP.xy * 60.0) + 0.14 * noise(vP.xy * 0.6);
+          col *= 1.0 - 0.35 * smoothstep(0.035, 0.0, abs(noise(vP.xy * 0.45 + 9.0) - 0.5));
+        } else if (k == 22) { col *= 0.76 + 0.24 * smoothstep(0.0, 0.16, fract(vP.z / 0.19)); }   // lap siding
         // light: the fixtures and windows (each a point with its own color), soft wrap, falling off with distance
         vec3 dif = vec3(0.0), spc = vec3(0.0);
         for (int i = 0; i < 16; i++) {
@@ -60272,6 +60344,13 @@ function gwDraw(cam = gwCam(), R = GW) {
   if (GLT.cv.width !== pw || GLT.cv.height !== ph) { GLT.cv.width = pw; GLT.cv.height = ph; }
   gl.viewport(0, 0, pw, ph); gl.disable(gl.SCISSOR_TEST);
   gl.clearColor(0.08, 0.08, 0.09, 1); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gwPaint(cam, R);
+  glBlit();
+}
+// The room and its cars, into whatever part of the canvas is set up (the Marketplace's photos too, 409-market-photos.js:
+// R.sun lights the smooth cars its own way, R.marks is a mesh laid over them)
+function gwPaint(cam, R) {
+  const gl = GLT.gl;
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND);
   for (let i = 0; i < 8; i++) gl.disableVertexAttribArray(i);
   // the room (and the box-model cars), then the shadows on the floor
@@ -60297,18 +60376,21 @@ function gwDraw(cam = gwCam(), R = GW) {
   gl.depthMask(true); gl.disable(gl.BLEND);
   gl.disableVertexAttribArray(3);
   // the smooth cars, with the smooth bodies' own shader and the same camera
-  if (R.cars.some(e => e.smooth)) gwDrawSmooth(cam, R.cars);
-  glBlit();
+  if (R.cars.some(e => e.smooth)) gwDrawSmooth(cam, R.cars, R.sun);
+  if (R.marks) {
+    gl.useProgram(GW.prog); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+    draw(R.marks); gl.depthMask(true); gl.disable(gl.BLEND); gl.disableVertexAttribArray(3);
+  }
 }
-function gwDrawSmooth(cam, cars) {
+function gwDrawSmooth(cam, cars, lit) {   // (lit: {dir, k, amb, tone}, or the garage's own fixtures)
   const gl = GLT.gl, L = CELG.loc;
   gl.useProgram(CELG.prog);
   gl.uniform3f(L.uCam, cam.x, cam.y, cam.z); gl.uniform2f(L.uCS, cam.c, cam.s); gl.uniform1f(L.uF, cam.F); gl.uniform2f(L.uCtr, cam.cx, cam.cy); gl.uniform2f(L.uSize, cam.w, cam.h);
   gl.uniform2f(L.uRoll, 1, 0); gl.uniform2f(L.uNF, 0.06, 150); gl.uniform3f(L.uClip, 0, 0, 0);
   // the light from overhead fixtures, a little from the windows' side; dimmer and warmer than outdoors
-  const sun = [0.25, 0.35, 0.9], sl = Math.hypot(...sun);
-  gl.uniform3f(L.uSun, sun[0] / sl, sun[1] / sl, sun[2] / sl); gl.uniform1f(L.uSunK, 0.85); gl.uniform2f(L.uAmb, 0.42, 0.2);
-  gl.uniform3f(L.uNight, 0.86, 0.85, 0.82); gl.uniform1f(L.uAlpha, 1); gl.uniform1f(L.uPt, 0); gl.uniform3f(L.uPod, 0, 0, 0);
+  const Q = lit || {dir: [0.25, 0.35, 0.9], k: 0.85, amb: [0.42, 0.2], tone: [0.86, 0.85, 0.82]}, sun = Q.dir, sl = Math.hypot(...sun);
+  gl.uniform3f(L.uSun, sun[0] / sl, sun[1] / sl, sun[2] / sl); gl.uniform1f(L.uSunK, Q.k); gl.uniform2f(L.uAmb, ...Q.amb);
+  gl.uniform3f(L.uNight, ...Q.tone); gl.uniform1f(L.uAlpha, 1); gl.uniform1f(L.uPt, 0); gl.uniform3f(L.uPod, 0, 0, 0);
   gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1); gl.enableVertexAttribArray(2);
   const bind = b => { gl.bindBuffer(gl.ARRAY_BUFFER, b.vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.ib);
     gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 28, 12); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 28, 24); };
@@ -61532,7 +61614,7 @@ function s3ClockTick(dt) {
 //   Buttons carry data-pc: an app's id opens it, home is the desktop, close is up from the desk, start is the Start menu.
 const PC_OS = 'Dipstick 2003';
 const PC_APPS = {
-  market: {name: 'Marketplace', say: 'Used cars from private sellers. Go and meet one, or buy unseen. A new lot every day.', page: () => s3MarketPage()},   // (409-meetups.js)
+  market: {name: 'Marketplace', say: 'Used cars from private sellers. Go and meet one, or buy unseen. A new lot every day.', page: () => s3MarketPage()},   // (409-market-page.js)
   auction: {name: 'BidRun Auctions', say: 'Older cars in like-new condition. Bid over a few days.', page: () => s3AuctionPage()},
   races: {name: 'RaceDay', say: 'Every race in the county, what it takes to enter, and a tow to the track.', page: () => s3RacesPage()},   // (409-season.js)
   jobs: {name: 'Job Board', say: "Paid work open today: cars to tow for Ray, customers' cars at Bill's, and Gino's.", page: () => jbPage()},   // (409-z-job-board.js)
@@ -61657,6 +61739,7 @@ function s3PcKey(e) {
   if (e.type !== 'keydown') return true;
   const boot = pcBootEnd(), esc = e.code === 'Escape' || e.code === 'Backquote';
   const v = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.code];
+  if (!boot && mkKey(e)) return true;   // (the Marketplace has a page within its page, and photos to flip: 409-market-page.js)
   if (esc) {   // (one step back at a time: the start-up, the menu, the window, the desk)
     e.preventDefault();
     if (boot) return true;
@@ -61683,7 +61766,7 @@ function s3PcRender(note = '') {
   const el = $('s3pc'), home = !PC_APPS[SM3.pc], A = PC_APPS[SM3.pc];
   note = s3HomeSay(note);   // ("your unit", if home is somewhere else now: the words only, never the page around them)
   const say = note ? `<div class="pc-note" role="status">${note}</div>` : '';
-  const page = home ? pcDesk() + say : `<div class="pc-app"><div class="pc-bar">${pcIcon(SM3.pc)}<b>${A.name}</b><button type="button" class="pc-x" data-pc="home">Close (Esc)</button></div>${say}<div class="pc-body">${s3HomeSay(A.page())}</div></div>`;
+  const page = home ? pcDesk() + say : `<div class="pc-app"><div class="pc-bar">${pcIcon(SM3.pc)}<b>${A.name}</b><button type="button" class="pc-x" data-pc="home">${SM3.pc === 'market' && MKP.open ? 'Close' : 'Close (Esc)'}</button></div>${say}<div class="pc-body">${s3HomeSay(A.page())}</div></div>`;
   const menu = `<div class="pc-menu" role="dialog" aria-label="Start menu" hidden><div class="pc-who">${pcIcon('key')}<span><b>${PC_OS}</b><small>${S3_GARAGES[s3GarIn()].name}</small></span></div>
     <div class="pc-list">${Object.entries(PC_APPS).map(([k, P]) => `<button type="button" data-pc="${k}">${pcIcon(k)}<span><b>${P.name}</b><small>${s3HomeSay(P.say)}</small></span></button>`).join('')}</div>
     <div class="pc-foot">${home ? '' : `<button type="button" data-pc="home">${pcIcon('desktop')}Desktop</button>`}<button type="button" data-pc="close">${pcIcon('leave')}Leave the desk</button></div></div>`;
@@ -63596,6 +63679,669 @@ function inspectDents(car, rnd) {
   if (!panelsOf(L, id).length) return;
   car.dents = L; car.dentLoss = Math.round(Math.min(24, (100 - car.body) * 0.42));
 }
+/* ---------- the Marketplace: what each seller photographs, and how they write ---------- */
+// A listing's photos and its wording, worked out from the listing itself (its ad, l.ad, and dice of its own from mkSeed),
+// so nothing about them is saved, they are the same every time, and older saves' listings have them too.
+//   mkShoot(l)  {q: how good a job the seller did, 0 to 1, shots: [take...], miss: [what no photo shows], title, text}
+// A take is what mkRender (409-market-photos.js) needs, plus cap: what the seller wrote under it.
+//
+// The rule: a photo never lies. It shows the car as it is; all a seller can do is leave a side out. So an open seller shows
+// you the dent, close up; a coy one leaves out what the ad does not mention; and a slick one only ever takes the good side
+// (mkTrouble says which that is). The page prints what is not pictured, which is the clue.
+
+// ---- The sellers' habits. q: how good at it; like: what tends to go wrong; by: the light they pick; say: how they write
+const MK_FOLK = {
+  walt: {q: 0.36, like: ['thumb', 'blur', 'tilt'], by: ['day', 'gray', 'noon'], say: 'story', dog: 1},
+  skip: {q: 0.56, like: ['crop', 'junk'], by: ['gray', 'day'], say: 'terse'},
+  carla: {q: 0.82, like: ['tilt'], by: ['day', 'noon'], say: 'plain'},
+  jonah: {q: 0.45, like: ['far', 'junk', 'dark'], by: ['gray', 'dusk'], say: 'lower'},
+  ray: {q: 0.6, like: ['night', 'far', 'crop'], by: ['flash', 'dusk', 'day'], say: 'dealer'},
+  priya: {q: 0.95, like: [], by: ['day', 'gray'], say: 'list'},
+  greg: {q: 0.88, like: ['tilt'], by: ['noon', 'day'], say: 'proud', stamp: 1},
+  marcus: {q: 0.72, like: ['art'], by: ['dusk'], say: 'arty'},
+  linda: {q: 0.78, like: ['tilt', 'thumb'], by: ['day', 'gray'], say: 'plain'},
+  tony: {q: 0.3, like: ['night', 'dark', 'blur'], by: ['flash', 'dark'], say: 'caps'},
+  hannah: {q: 0.52, like: ['sun', 'junk', 'tilt'], by: ['noon', 'day'], say: 'chatty', dog: 1},
+  omar: {q: 0.48, like: ['window', 'far', 'crop'], by: ['gray', 'day'], say: 'terse'},
+  beth: {q: 0.26, like: ['thumb', 'blur', 'sun'], by: ['noon', 'day'], say: 'chatty'},
+  dale: {q: 0.08, like: ['dark', 'crop', 'blur', 'junk'], by: ['day', 'dark', 'flash'], say: 'typo'}
+};
+const MK_BADQ = 0.22;   // (under this it is a truly bad ad: one photo, or none)
+const mkIs = l => { const C = CARS[rosterOf(l).body]; return {horse: !!C.horse, bike: !!(C.shape && C.shape.bike), elec: !!C.electric, C}; };
+const mkSideName = (l, s) => mkIs(l).bike || mkIs(l).horse ? s > 0 ? 'right side' : 'left side' : s > 0 ? "passenger's side" : "driver's side";
+
+// ---- What is wrong with it, by where it is: [{n: the way it faces, w: how bad, kind, p: where}]
+function mkFlaws(l) {
+  const id = rosterOf(l).body, C = CARS[id], sh = C.shape || C.sideShape, out = []; if (C.horse) return out;
+  for (const d of l.dents || []) out.push({kind: 'body', n: [-d[3], -d[4]], w: 0.35 + d[5] * 6, p: [d[0], d[1], d[2]], dent: 1});
+  if (l.body < 85 && sh) for (const p of damagePlan({body: id, shape: sh}, l.wear || 1, l.body, '#888888').patches) { const s = p.v0 + p.v1 > 0 ? 1 : -1; out.push({kind: 'body', n: [0, s], w: 0.12 + Math.min(0.5, (p.u1 - p.u0) * (p.z1 - p.z0)), p: [(p.u0 + p.u1) / 2, p.v0, (p.z0 + p.z1) / 2]}); }
+  for (const q of mkRust(l)) out.push({kind: 'rust', n: [0, q.s], w: q.r * 2.2, p: [q.u, null, q.z]});
+  return out;
+}
+// How much of it a photo from this angle gives away, of the kinds asked for
+const mkTrouble = (F, a, kinds) => F.reduce((t, f) => { const k = f.n[0] * Math.cos(a) + f.n[1] * Math.sin(a); return t + (kinds.includes(f.kind) && k > 0.2 ? f.w * k : 0); }, 0);
+
+// ---- The photo set
+function mkShoot(l) {
+  const A = l.ad, key = [mkLKey(l), A.spot, A.who, A.t, SETTINGS.models].join('|');
+  if (MK_SETS.has(key)) return MK_SETS.get(key);
+  if (MK_SETS.size > 60) MK_SETS.clear();
+  const S = mkMakeSet(l); MK_SETS.set(key, S); return S;
+}
+const MK_SETS = new Map();
+function mkMakeSet(l) {
+  const A = l.ad, H = A.hide || {}, W = MK_FOLK[A.who] || MK_FOLK.dale, rnd = seeded(mkSeed(l, 'shoot')), pick = a => a[Math.floor(rnd() * a.length)], one = p => rnd() < p, is = mkIs(l), F = mkFlaws(l), id = rosterOf(l).body, E = gwExtent(id), sh = is.C.shape || is.C.sideShape, r = is.C.r || 0.3;
+  const q = clamp(W.q + (rnd() - 0.5) * 0.3, 0.02, 1), light = pick(W.by), shots = [], secret = ['body', 'rust'].filter(k => k in H);
+  // the views that give away what the ad leaves out are left out too
+  const all = ['frontR', 'frontL', 'right', 'left', 'rearR', 'rearL', 'front', 'rear'], bad = v => mkTrouble(F, MK_VIEW[v], secret), least = Math.min(...all.map(bad)), ok = all.filter(v => !secret.length || bad(v) <= least + 0.08), has = v => ok.includes(v);
+  const side = secret.length ? (bad('right') <= bad('left') ? 1 : -1) : one(0.5) ? 1 : -1, LR = s => s > 0 ? 'R' : 'L', best = [`front${LR(side)}`, side > 0 ? 'right' : 'left', `rear${LR(side)}`, 'front', 'rear'].find(has) || ok[0];
+  const add = (v, o = {}) => { const t = {v, a: v in MK_VIEW ? (rnd() - 0.5) * 0.24 : 0, dist: 1, ...o, fx: {light, ...(o.fx || {})}}; if (W.stamp) t.fx.stamp = '1/ 1/98 12:0' + shots.length % 10 + 'AM'; shots.push(t); return t; };
+  const close = (p, n, o) => add('spot', {p, n: Math.hypot(...n) ? n : [0, 1], ...o}), wide = s => s * Math.max(Math.abs(E[2]), E[3]) * 0.93;
+  const wheel = (o = {}) => { const ax = sh.axles, u = one(0.6) ? Math.max(...ax) : Math.min(...ax); return close([u, is.bike ? 0 : wide(side), r], [0, side], {near: 1.35, slant: side * 0.35 * (u > 0 ? -1 : 1), up: 0.2, what: 'wheel', ...o}); };
+  const can = {engine: !is.horse && !is.bike && !('engine' in H), seats: !is.horse && !is.bike && mkHasCabin(id), gauges: !is.horse, tread: !is.horse && !('tread' in H), dipstick: !is.horse && !is.elec && !l.nr && !('oil' in H), motor: is.bike && !('engine' in H), face: is.horse};
+  const motor = o => close([(sh.axles[0] + sh.axles[1]) / 2, side * 0.12, 0.42], [0, side], {near: 1.15, slant: 0.3, up: 0.25, what: 'motor', ...o});
+  const face = o => close([E[1] - 0.25, 0, E[4] - 0.42], [1, side * 0.5], {near: 1.5, slant: 0.3, up: 0.05, what: 'face', ...o});
+
+  // ---- What goes wrong with a photo, by name; n: how badly
+  const spoil = (t, k, n = 1) => {
+    const f = t.fx, ang = t.v in MK_VIEW;
+    if (k === 'thumb') f.thumb = (one(0.5) ? 1 : -1) * (0.62 + rnd() * 0.35 * n); else if (k === 'tilt') f.tilt = (one(0.5) ? 1 : -1) * (0.07 + rnd() * 0.1 * n);
+    else if (k === 'blur') { if (one(0.5)) f.blur = 5 + rnd() * 6 * n; else f.shake = (0.35 + rnd() * 0.5) * n; } else if (k === 'dark') { f.light = 'dark'; f.under = 0.1 + rnd() * 0.2 * n; f.grain = 1; }
+    else if (k === 'night') { f.light = 'flash'; f.grain = 0.7; f.hot = 0.3 + rnd() * 0.4; } else if (k === 'sun') f.sun = 1;
+    else if (k === 'crop' && ang) { f.panX = (one(0.5) ? 1 : -1) * (0.22 + rnd() * 0.16 * n); f.panY = (rnd() - 0.3) * 0.2; t.dist *= 0.86; } else if (k === 'far' && has('front')) { t.v = 'front'; t.a = (one(0.5) ? 1 : -1) * 0.24; t.dist = 2.4 + rnd() * 1.4 * n; f.panX = (rnd() - 0.5) * 0.3; f.panY = 0.08; }
+    else if (k === 'junk' && ang) { t.prop = pick(['bins', 'mower', 'bike', 'pool', 'grill', 'wash']); t.off = rnd() - 0.5; } else if (k === 'window' && ang) { f.window = 1; t.dist *= 1.25; f.light = 'gray'; f.panX = 0; }
+    else if (k === 'art') { f.tilt = (one(0.5) ? 1 : -1) * (0.1 + rnd() * 0.14); if (ang) t.z = 0.55 + rnd() * 0.3; }
+    return t;
+  };
+
+  if (q < MK_BADQ) {   // ---- A truly bad ad: one photo of a kind, or none at all
+    const kinds = ['none', 'dark', 'crop', 'far', 'wheel', 'tarp', 'thumb', 'flash', 'window', 'junk', 'dash', 'smear'].filter(k => k !== 'dash' || can.gauges).filter(k => k !== 'tarp' || !is.horse).filter(k => k !== 'wheel' || !is.horse), k = pick(kinds);
+    if (k === 'dark') { const t = spoil(add(best), 'dark', 1.4); t.fx.tilt = 0.06; } else if (k === 'crop') { const t = spoil(add(best), 'crop'); t.fx.panX = Math.sign(t.fx.panX) * 0.44; t.dist = 0.72; }
+    else if (k === 'far') { const t = add(has('front') ? 'front' : best); spoil(t, 'far', 2); if (has('front')) t.dist = 4.6; else t.fx.blur = 9; } else if (k === 'wheel') spoil(wheel({near: 0.95}), 'tilt', 1.5); else if (k === 'tarp') add(best, {tarp: 1});
+    else if (k === 'thumb') { const t = spoil(add(best), 'thumb', 1.6); t.fx.thumb = Math.sign(t.fx.thumb) * 1.5; t.fx.blur = 5; } else if (k === 'flash') { const t = spoil(add(best), 'night'); t.fx.over = 0.12; t.dist = 1.25; } else if (k === 'window') spoil(add(best), 'window');
+    else if (k === 'junk') { const t = spoil(add(best), 'junk'); t.prop = pick(['wash', 'bins', 'pool']); t.off = 0.1; } else if (k === 'dash') add('gauges', {fx: {shake: 0.35}}); else if (k === 'smear') { const t = add(best); t.fx.smear = 1; t.fx.blur = 6; t.fx.sun = one(0.5) ? 1 : 0; }
+  } else if (A.t === 'slick') {   // ---- The same good corner, again and again
+    const n = q > 0.75 ? 6 : q > 0.45 ? 4 : 2;
+    for (let i = 0; i < n; i++) add(i === 2 && ok.length > 1 ? pick(ok) : best, {a: (i % 2 ? -1 : 1) * i * 0.045, dist: 1 + i * 0.07, z: i === 3 ? 0.7 : undefined});
+    if (can.seats && one(0.6)) add('seats'); if (can.gauges && one(0.4)) add('gauges'); if (can.engine && one(0.5) && !l.nr) add('engine'); if (can.face) face(); if (can.motor && one(0.5)) motor();
+  } else {   // ---- Everybody else: the outside, then the parts that matter, as far as they got
+    const out = [best, ...['frontL', 'rearR', 'left', 'right', 'rearL', 'frontR', 'rear', 'front'].filter(v => v !== best && has(v))], n = q > 0.8 ? 5 : q > 0.5 ? 3 : 2;
+    // (walk round it: whichever of the rest shows the most that is new)
+    const seen = [MK_VIEW[best]], list = [best]; while (list.length < n && list.length < out.length) { const v = out.filter(x => !list.includes(x)).map(x => [x, Math.min(...seen.map(s => Math.abs(angleWrapMk(MK_VIEW[x] - s))))]).sort((a, b) => b[1] - a[1])[0][0]; list.push(v); seen.push(MK_VIEW[v]); }
+    list.forEach(v => add(v));
+    if (q > 0.5) { if (can.face) face(); if (can.motor) motor(); if (can.engine) add('engine'); if (can.seats) add('seats'); }
+    if (q > 0.66 && can.gauges) add('gauges'); if (q > 0.8) { if (can.tread) add('tread'); if (can.dipstick) add('dipstick'); }
+    if (q <= 0.5 && one(0.5)) { const o = ['seats', 'gauges', 'engine'].filter(k => can[k]); if (o.length) add(pick(o)); }
+    // Nothing to hide: the worst of it, close up
+    if (A.t === 'open' && q > 0.4) {
+      const top = k => F.filter(f => f.kind === k).sort((a, b) => b.w - a.w)[0], d = F.filter(f => f.dent).sort((a, b) => b.w - a.w).slice(0, q > 0.8 ? 2 : 1), ru = l.rust > 25 && top('rust');
+      for (const f of d) close(f.p, f.n, {near: 1.55, slant: 0.65, what: 'dent', s: f.n}); if (ru) close([ru.p[0], wide(ru.n[1]), ru.p[2]], ru.n, {near: 1.3, slant: 0.35, up: 0.15, what: 'rust', s: ru.n});
+    } else if (q > 0.66 && !('tread' in H) && !is.horse && !is.bike) wheel();
+  }
+  // The ordinary bad luck of the so-so ones: some photos spoiled, never all of them past use
+  if (q >= MK_BADQ && W.like.length) shots.forEach((t, i) => {
+    if (one(q > 0.8 ? 0.12 : q > 0.5 ? 0.34 : 0.62)) spoil(t, pick(W.like), i ? 1.1 : 0.5);
+    if (W.dog && t.v in MK_VIEW && !t.prop && i && one(0.4)) { t.prop = 'dog'; t.off = rnd() - 0.5; }
+  });
+  shots.forEach((t, i) => { t.j = rnd() - 0.5; t.fx.jpg = q > 0.8 ? 0.86 : q > 0.4 ? 0.74 : 0.5; });
+  const S = {q, shots, miss: mkMissing(l, shots, is), who: A.who}; mkWords(l, S, W, rnd, is, F); return S;
+}
+const angleWrapMk = a => Math.atan2(Math.sin(a), Math.cos(a));
+const MK_CAB = new Map();   // (which cars have a cabin to photograph)
+function mkHasCabin(id) { if (!MK_CAB.has(id)) { let k = false; try { const K = !CARS[id].horse && !(CARS[id].shape && CARS[id].shape.bike) && cabinKit(id); k = !!(K && K.G && K.shell && K.shell.length && !CARS[id].atc && !CARS[id].trikeTips); } catch (e) { k = false; } MK_CAB.set(id, k); } return MK_CAB.get(id); }
+// What none of the photos shows. A photo too far gone to see anything in does not count
+function mkMissing(l, shots, is) {
+  const got = new Set();
+  for (const t of shots) {
+    const f = t.fx, a = t.v in MK_VIEW ? MK_VIEW[t.v] + (t.a || 0) : null; if (t.v === 'spot') got.add(t.what); else got.add(t.v);
+    if (a === null || t.tarp || f.light === 'dark' || t.dist > 3 || Math.abs(f.thumb || 0) > 1.2 || f.smear || Math.abs(f.panX || 0) > 0.4) continue;
+    if (Math.cos(a) > 0.3) got.add('nose'); if (Math.cos(a) < -0.3) got.add('tail'); if (Math.sin(a) > 0.3) got.add('R'); if (Math.sin(a) < -0.3) got.add('L');
+  }
+  const out = [], no = (k, t) => { if (!got.has(k)) out.push(t); };
+  no('nose', 'the front'); no('tail', 'the back'); no('R', `the ${mkSideName(l, 1)}`); no('L', `the ${mkSideName(l, -1)}`);
+  if (is.horse) return out;
+  if (is.bike) no('motor', 'the engine'); else { no('engine', is.elec ? 'the motor' : 'the engine'); if (mkHasCabin(rosterOf(l).body)) no('seats', 'the interior'); }
+  no('gauges', 'the odometer'); no('tread', 'the tires'); return out;
+}
+
+// ---- The words. Each way of writing: how it opens, how it ends, and what the photos are called
+const MK_SAY = {
+  story: {open: ['Had this one a good long while.', 'My neighbor said put it on the computer, so here it is.', 'Been in the barn, mostly.'], end: ['Come by after chores. The dog is friendly.', 'I am not much with a camera. Better to come see it.', 'Coffee is on. Bring boots.'], none: 'The camera is my granddaughter\'s and she took it back to school.',
+    cap: {out: ['There she is.', 'Same truck, other end.', 'That is the barn behind it.', 'Dog got in this one.'], seats: ['Inside. Sat in it many a morning.'], engine: ['The motor.'], gauges: ['The dials.'], dent: ['This is where I backed into the gate.'], rust: ['Rust. There is no use hiding it.']}},
+  terse: {open: ['For sale.', 'As pictured.', 'Selling.'], end: ['No trades.', 'Serious only.', 'Come look or don\'t.'], none: 'Photos on request.', cap: {out: [''], seats: [''], engine: ['Engine.'], gauges: ['Miles.'], dent: ['Dent.'], rust: ['Rust.']}},
+  plain: {open: ['Selling because we don\'t need it anymore.', 'Good honest vehicle, priced to go.', 'I need the space.'], end: ['Happy to answer questions.', 'You\'re welcome to look it over in daylight.', 'Please call before you come.'], none: 'Sorry, no photos yet. I will add some this weekend.',
+    cap: {out: ['From the front corner.', 'The other side.', 'Walking around it.', 'Another angle.'], front: ['Straight on.'], rear: ['The back.'], left: ['Driver\'s side.'], right: ['Passenger\'s side.'], seats: ['Interior.'], engine: ['Under the hood.'], gauges: ['Odometer, as of this morning.'], tread: ['Penny test on the front tire.'], dipstick: ['Oil, checked today.'], wheel: ['One of the wheels.'], dent: ['The dent on the {s}. You should know about it.'], rust: ['Rust on the {s}.']}},
+  lower: {open: ['selling this', 'dont drive it much out here', 'its been at the cabin'], end: ['no signal here so be patient', 'come up the dirt road till it stops', 'might trade for firewood splitter'], none: 'no pics phone is bad up here', cap: {out: ['', 'its the one in the middle', 'front ish'], seats: ['inside'], engine: ['motor'], gauges: ['miles'], dent: ['theres a dent'], rust: ['some rust']}},
+  dealer: {open: ['WOW! Where do I start?', 'You will NOT find another one like it.', 'Just in! Priced to MOVE!'], end: ['First with cash drives it home. Phone is ringing!', 'I have three people coming to see it today.', 'Don\'t think. Drive!'], none: 'Too hot to photograph! Come see it before it\'s gone!',
+    cap: {out: ['LOOK at that stance!', 'Her best side!', 'Same great car, one step to the left!', 'They don\'t make them like this!', 'Picture it in YOUR driveway!'], seats: ['Luxury!'], engine: ['Purrs!'], gauges: ['Barely broken in!'], dent: ['Character!'], rust: ['Patina!']}},
+  list: {open: ['Details below, photos in order, walking around clockwise.', 'I have tried to photograph everything you would ask about.'], end: ['If I missed anything, ask and I will photograph it.', 'Price is based on condition; I can show you the math.'], none: 'Photos to follow tonight.',
+    cap: {out: ['Exterior.'], front: ['Front, square on.'], rear: ['Rear, square on.'], left: ['Full driver\'s side.'], right: ['Full passenger\'s side.'], frontR: ['Front corner, passenger\'s side.'], frontL: ['Front corner, driver\'s side.'], rearR: ['Rear corner, passenger\'s side.'], rearL: ['Rear corner, driver\'s side.'], seats: ['Interior, from the passenger\'s door.'], engine: ['Engine bay, not cleaned for the photo.'], gauges: ['Odometer: {m}.'], tread: ['Tread depth, with a penny for scale. About {t}% left.'], dipstick: ['Dipstick, wiped once and dipped again.'], wheel: ['Wheel and tire.'], dent: ['Dent, {s}.'], rust: ['Corrosion, {s}.']}},
+  proud: {open: ['I have loved this machine.', 'Hate to see it go, but there is another one in the garage.', 'Washed it twice for these.'], end: ['To a good home only.', 'I may cry when you drive off. Ignore it.', 'Ask me about the wax I use.'], none: 'The camera ate the photos. New ones Sunday.',
+    cap: {out: ['What a shape.', 'Look at that line.', 'I could look at it all day.', 'And again from here.'], seats: ['Every mile of it from this seat.'], engine: ['The heart of it.'], gauges: ['Every mile a good one.'], tread: ['Lincoln approves, or he doesn\'t. You decide.'], dipstick: ['I check it every Sunday.'], wheel: ['Did the wheels with a toothbrush.'], dent: ['It hurts me to post this one.'], rust: ['The rust. I have made my peace with it.']}},
+  arty: {open: ['Shot at golden hour.', 'Some cars are transport. This is a mood.', 'Steel, light, distance.'], end: ['Serious lookers only. Bring your eyes.', 'Prints available.', 'Film grain is intentional.'], none: 'I am between cameras.',
+    cap: {out: ['Untitled no. 4', 'Departure', 'Study in light', 'What the road remembers', 'Waiting (ii)'], seats: ['Solitude, seated'], engine: ['Heart, exposed'], gauges: ['Time, measured'], tread: ['Lincoln, falling'], wheel: ['Circle'], dent: ['Memory, {s}'], rust: ['Autumn, {s}'], motor: ['Heart, exposed'], face: ['Portrait']}},
+  caps: {open: ['FOR SALE.', 'I KNOW WHAT I HAVE.', 'READ THE WHOLE AD.'], end: ['NO LOWBALLERS. I KNOW WHAT I HAVE.', 'IF THE AD IS UP IT IS STILL HERE.', 'DO NOT ASK IF IT IS AVAILABLE.'], none: 'CAMERA BROKE. COME LOOK AT IT.', cap: {out: ['HERE IT IS', 'STILL HERE', 'NOT DARK IN PERSON'], seats: ['SEATS. HAS THEM'], engine: ['ENGINE'], gauges: ['MILES'], dent: ['CAME LIKE THAT'], rust: ['ITS OLD']}},
+  chatty: {open: ['Hi neighbors!!', 'Ok so this is my first time selling anything on here!', 'Sad day!! We are finally letting it go.'], end: ['Kids say hi!', 'Text me, call me, honk, whatever!', 'I also have a couch if anybody needs a couch.'], none: 'Pics coming, the kids have the camera!!', cap: {out: ['Ta da!!', 'Oops, me again lol', 'Isn\'t it cute?', 'The light was so pretty!'], seats: ['We vacuumed!!'], engine: ['Engine-y things??'], gauges: ['So many adventures!'], dent: ['Ok so this happened.'], rust: ['A little crunchy here!'], face: ['Such a sweetie!!']}},
+  typo: {open: ['selling my vehical', 'runs when parked', 'somone buy this'], end: ['cash or good fishing rod', 'im home exept when im not', 'dont call after 7'], none: 'pics on requst', cap: {out: ['this is it', 'pic'], gauges: ['milage'], wheel: ['has 4 of these i think'], seats: [''], engine: ['']}}
+};
+const MK_FILES = ['DSC000{n}.JPG', 'IMG_00{n}.JPG', 'PICT00{n}.JPG', 'photo{n}.bmp', 'NEWPIC~{n}.JPG'];
+function mkWords(l, S, W, rnd, is, F) {
+  const A = l.ad, H = A.hide || {}, V = MK_SAY[W.say], pick = a => a[Math.floor(rnd() * a.length)], r = rosterOf(l), full = `${l.year || r.year} ${r.name}${l.feLabel ? ' ' + l.feLabel : ''}`, file = pick(MK_FILES), n0 = 10 + Math.floor(rnd() * 60), slick = A.t === 'slick', deck = {};
+  const deal = (k, a) => { if (!deck[k] || !deck[k].length) deck[k] = a.slice(); return deck[k].splice(Math.floor(rnd() * deck[k].length), 1)[0]; };   // (no caption twice until all are used)
+  S.shots.forEach((t, i) => {
+    const k = t.v === 'spot' ? t.what : t.v, ang = k in MK_VIEW, c = V.cap; let a = t.tarp ? {typo: ['its under there'], caps: ['UNDER THE TARP']}[W.say] || ['It\'s under there.'] : c[k] && !(is.bike && (k === 'left' || k === 'right')) ? c[k] : ang ? c.out : k === 'motor' ? c.engine : null;
+    if (t.prop === 'dog' && rnd() < 0.7) a = ['Dog not included.']; else if (t.prop === 'pool') a = ['Pool not included.'];
+    const s = t.s ? Math.abs(t.s[1]) > 0.5 ? mkSideName(l, Math.sign(t.s[1])) : t.s[0] > 0 ? 'front' : 'back' : '';
+    let q = a ? deal(k in c && !t.prop && !t.tarp ? k : t.prop || (t.tarp ? 'tarp' : 'out'), a) : ''; if (!/truck/i.test(r.cls || '') && q === 'Same truck, other end.') q = 'Same one, other end.'; if (is.horse && /car|made|wax/i.test(q)) q = '';
+    if (is.bike || is.horse) q = q.replace(/driver's/g, 'left').replace(/passenger's/g, 'right').replace('Engine bay', 'Engine').replace('Under the hood', 'The engine');
+    t.cap = q.replace('{s}', s).replace('{m}', l.miles.toLocaleString('en-US')).replace('{t}', treadOf(l)) || file.replace('{n}', n0 + i);
+  });
+  // what they own up to, what they brag about, and what a slick one says instead
+  const g = {engine: l.engine, body: l.body, rust: 100 - l.rust, oil: l.oil, tread: treadOf(l)}, own = [], brag = [];
+  const no = {engine: 'The engine is tired.', body: l.dents ? 'It has dents.' : 'The body has seen things.', rust: 'There is rust.', oil: 'It is due for an oil change.', tread: 'The tires are worn.'}, yes = {engine: 'It runs strong.', body: 'The body is straight.', rust: 'Hardly any rust.', tread: 'Plenty of tread on the tires.'};
+  for (const k of INSPECT_KEYS) { if (is.horse && k !== 'body' || k === 'engine' && l.nr || is.elec && k === 'oil') continue; if (k in H) { if (slick && yes[k]) brag.push(yes[k]); } else if (g[k] < (k === 'oil' ? 30 : k === 'tread' ? 40 : 64)) { if (A.t === 'open') own.push(no[k]); } else if (g[k] >= 80 && yes[k]) brag.push(yes[k]); }
+  if (is.horse) { own.length = brag.length = 0; if (A.t === 'open') own.push('Eats like a horse.'); }
+  const L = [pick(V.open), l.note, ...(W.say === 'typo' ? [] : own), ...brag.slice(0, slick ? 3 : 1)]; if (A.t === 'coy') L.push(pick(['A few things to talk about when you get here.', 'I didn\'t get a photo of everything.', 'Ask me about it in person.']));
+  if (!S.shots.length) L.push(V.none); L.push(pick(V.end));
+  const low = s => s.toLowerCase().replace(/['.]/g, ''), typo = s => low(s).replace(/ie/g, 'ei').replace(/ll/g, 'l').replace(/the /g, 'teh '), style = {caps: s => s.toUpperCase(), lower: low, typo}[W.say] || (s => s);
+  S.text = W.say === 'list' ? L.slice(0, 1).concat(L.slice(1, -1).map(s => '- ' + s), L.slice(-1)) : [L.map(style).join(W.say === 'lower' || W.say === 'typo' ? ', ' : ' ')];
+  const yy = String(l.year || r.year).slice(2), nm = r.name;
+  S.title = {caps: `${full} ${l.nr ? 'NOT RUNNING' : 'RUNS'} NO LOWBALLERS`.toUpperCase(), lower: `${yy} ${nm}`.toLowerCase(), typo: mkSlip(`${yy} ${nm}`.toLowerCase(), rnd), dealer: `*** ${full} *** ${pick(['MUST SEE', 'WONT LAST', 'L@@K'])}!`, list: `${full}, ${l.miles.toLocaleString('en-US')} miles`, proud: `My beautiful ${full}`, chatty: `${full}!! ${pick(['Needs a new home!', 'Please take it!', 'Great memories!'])}`, story: `${full}, been in the family`, arty: `${full}. ${pick(['Dusk.', 'Quiet.', 'Alone.'])}`}[W.say] || full;
+  if (l.nr && !/run/i.test(S.title)) S.title += W.say === 'lower' || W.say === 'typo' ? ' (dosent run)' : ' (not running)';
+}
+// A word typed in a hurry: two letters of the longest one change places
+function mkSlip(s, rnd) { const w = s.split(' '), i = w.reduce((m, q, j) => q.length > w[m].length ? j : m, 0), q = w[i]; if (q.length < 4 || /\d/.test(q)) return s; const k = 1 + Math.floor(rnd() * (q.length - 2)); w[i] = q[k] === q[k + 1] ? q.slice(0, k) + q.slice(k + 1) : q.slice(0, k) + q[k + 1] + q[k] + q.slice(k + 2); return w.join(' '); }
+/* ---------- the Marketplace: its pages on the garage computer ---------- */
+// The ads in a grid, and a page for each: its photos (409-market-photos.js), what the seller wrote (409-market-ads.js), the
+// condition as the ad has it (s3AdBars, 409-meetups.js) and the buttons to meet the seller or buy. MKP.open is the ad you
+// are looking at (its mkLKey), MKP.at the photo. Arrow keys: from ad to ad in the grid, from photo to photo in an ad; Esc
+// goes back to the grid. A finger swipes the photo. A controller has the buttons.
+const MKP = {open: null, at: 0, top: 0, list: 0};
+const mkName = l => { const r = rosterOf(l); return `${l.year || r.year} ${r.name}${l.feLabel ? ' ' + l.feLabel : ''}`; };
+const mkOpenIx = () => MKP.open ? s3Ads().findIndex(l => mkLKey(l) === MKP.open) : -1;
+const mkEsc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+// A photo's place on the page: the picture if it is ready, else it is asked for and turns up (mkWork)
+const mkImg = (l, i, k, big, alt) => { const u = mkPhoto(l, k); return `<img data-mk="${i}.${k}"${big ? ' data-big="1"' : ''} alt="${mkEsc(alt)}"${u ? ` src="${u}"` : ''} draggable="false">`; };
+const mkNoPhoto = '<div class="mk-none"><i></i>No photo</div>';
+function s3MarketPage() {
+  const i = mkOpenIx(); mkSoon();
+  if (i < 0) MKP.open = null;
+  return i < 0 ? mkGrid() : mkAdPage(s3Ads()[i], i);
+}
+function mkGrid() {
+  const now = s3Meet(), L = s3Ads();
+  return `<div class="mk-head"><b>Marketplace</b><span>${L.filter(l => !l.sold).length} vehicles for sale near you today</span></div>
+    <p class="pc-tip">Private sellers: they take their own photos and write their own ads, some better than others. A photo shows the car as it is, but nobody has to show you everything.${s3Free() <= 0 ? ' <b style="color:#e2552f">Your unit has no space for another car.</b>' : ''} Bikes fit in beside the cars.</p>${dcWaitHtml()}<div class="mk-grid">` +
+    L.map((l, i) => {
+      const S = mkShoot(l), n = S.shots.length;
+      return `<button type="button" class="mk-card${l.sold ? ' sold' : ''}" data-mkp="open" data-i="${i}"><span class="mk-pic">${n ? mkImg(l, i, 0, false, mkName(l)) : mkNoPhoto}${n > 1 ? `<i class="mk-n">${n} photos</i>` : ''}${l.sold ? '<i class="mk-tag bad">Sold</i>' : l === now ? '<i class="mk-tag ok">Meetup set</i>' : l.nr ? '<i class="mk-tag bad">Does not run</i>' : ''}</span>
+        <b class="mk-price">${fmt$(s3AskPrice(l))}</b><span class="mk-t">${mkEsc(S.title)}</span><small>${l.miles.toLocaleString('en-US')} miles · ${mkEsc(S3_MEETS[l.ad.spot].at.replace(/^the /, 'The ').split(',').slice(0, 2).join(','))}</small></button>`;
+    }).join('') + '</div>';
+}
+function mkAdPage(l, i) {
+  const S = mkShoot(l), n = S.shots.length, r = rosterOf(l), now = s3Meet(), price = s3AskPrice(l), short = price - CAREER.money, full = s3Free(l.id) <= 0, can = !l.sold && short <= 0 && !full, at = MKP.at = clamp(MKP.at, 0, Math.max(0, n - 1)), was = l.deal && l.deal.price < l.price;
+  const gal = n ? `<div class="mk-big">${mkImg(l, i, at, true, mkAlt(l, S, at))}${n > 1 ? '<button type="button" class="mk-go" data-mkp="prev" aria-label="Previous photo">‹</button><button type="button" class="mk-go next" data-mkp="next" aria-label="Next photo">›</button>' : ''}</div>
+    <div class="mk-cap" aria-live="polite">${mkCap(S, at)}</div>${n > 1 ? `<div class="mk-thumbs">${S.shots.map((t, k) => `<button type="button" data-mkp="shot" data-k="${k}"${k === at ? ' class="on" aria-current="true"' : ''} aria-label="Photo ${k + 1}">${mkImg(l, i, k, false, '')}</button>`).join('')}</div>` : ''}`
+    : `<div class="mk-big">${mkNoPhoto}</div><div class="mk-cap"><span>The seller posted no photos.</span></div>`;
+  return `<div class="mk-back"><button type="button" class="cr-btn ghost" data-mkp="back">‹ All listings (Esc)</button></div>
+    <div class="mk-ad"><div class="mk-l">${gal}<p class="mk-miss">${S.miss.length ? `<b>Not pictured:</b> ${S.miss.join(', ')}.` : '<b>Everything is pictured.</b>'}</p></div>
+    <div class="mk-r"><h3 class="mk-h">${mkEsc(S.title)}</h3><div class="cr-row mk-pr"><span class="cr-price">${fmt$(price)}</span>${was ? `<s class="sub">${fmt$(l.price)}</s>` : ''}${l.nr ? '<b class="mk-nr" style="color:#e2552f">DOES NOT RUN</b>' : ''}</div>
+      <div class="mk-text">${S.text.map(t => `<p>${mkEsc(t)}</p>`).join('')}<small>Posted by ${s3Seller(l).name}, at ${S3_MEETS[l.ad.spot].at}</small></div>
+      <h4 class="bs-h">Details</h4><div class="sub mk-spec"><b>${mkName(l)}</b><br>${l.miles.toLocaleString('en-US')} miles · ${l.fe ? ENGINES[l.fe].hp : r.hp} hp · ${r.drive}${l.fb === 'auto' ? ' · automatic' : ''}</div>${s3AdBars(l)}<p class="sub mk-key">The bars are what the ad says; ✓ marks what you have seen for yourself.</p>
+      ${l === now ? `<div class="mk-set" style="color:#9fd08a">Meetup set: ${s3MeetWhen(l)}. It's on your map.</div>` : ''}
+      <div class="mk-do">${l.sold ? '<button class="cr-btn ghost" disabled>Sold</button>' : `<button class="cr-btn" data-pc="meet" data-i="${i}">${l === now ? 'Call it off' : 'Meet the seller'}</button>${l.nr ? dcCardRows(l, i) : `<button class="cr-btn ghost" data-pc="buy" data-i="${i}"${can ? '' : ' disabled'}>${full ? 'Unit full' : short > 0 ? `Need ${fmt$(short)} more` : 'Buy it unseen'}</button>`}`}</div>
+      ${l.sold ? '' : `<p class="sub mk-key">${l.nr ? 'Cars that don\'t run are cheap, but they have to be hauled home and fixed.' : 'Meet the seller to look it over and talk about the price. Bought unseen, it is dropped off at your unit.'}</p>`}</div></div>`;
+}
+const mkCap = (S, k) => `<span>${mkEsc(S.shots[k].cap)}</span><small>${k + 1} of ${S.shots.length}</small>`;
+const mkAlt = (l, S, k) => `Photo ${k + 1} of ${S.shots.length} of the ${mkName(l)}: ${S.shots[k].cap}`;
+
+// ---- Getting about. Another photo only changes the picture, not the page, so the focus and the scrolling stay put
+function mkShow(k) {
+  const i = mkOpenIx(), box = $('s3pc').querySelector('.mk-l'); if (i < 0 || !box) return;
+  const l = s3Ads()[i], S = mkShoot(l), n = S.shots.length; if (n < 2) return;
+  MKP.at = (k + n) % n;
+  const old = box.querySelector('.mk-big img,.mk-big .mk-drawn'); if (old) old.outerHTML = mkImg(l, i, MKP.at, true, mkAlt(l, S, MKP.at));
+  box.querySelector('.mk-cap').innerHTML = mkCap(S, MKP.at);
+  box.querySelectorAll('.mk-thumbs button').forEach((b, j) => { b.classList.toggle('on', j === MKP.at); if (j === MKP.at) { b.setAttribute('aria-current', 'true'); const T = b.parentNode; T.scrollLeft = b.offsetLeft - T.offsetLeft - (T.clientWidth - b.offsetWidth) / 2; } else b.removeAttribute('aria-current'); });
+  mkSoon();
+}
+const mkBody = () => $('s3pc').querySelector('.pc-body');
+function mkOpen(i) {
+  const l = s3Ads()[i]; if (!l) return;
+  MKP.top = mkBody().scrollTop; MKP.list = i; MKP.open = mkLKey(l); MKP.at = 0; s3PcRender();
+  const b = $('s3pc').querySelector('.mk-go.next,[data-mkp="back"]'); if (b) b.focus({preventScroll: true, focusVisible: false});
+}
+function mkBack() {
+  MKP.open = null; s3PcRender(); mkBody().scrollTop = MKP.top;
+  const b = $('s3pc').querySelector(`.mk-card[data-i="${MKP.list}"]`); if (b) b.focus({preventScroll: true, focusVisible: false});
+}
+// Keys, from s3PcKey (408): true if it was one of ours
+function mkKey(e) {
+  if (SM3.pc !== 'market' || pcMenuUp()) return false;
+  const esc = e.code === 'Escape' || e.code === 'Backquote', v = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.code];
+  if (MKP.open) {
+    if (esc) { e.preventDefault(); mkBack(); return true; }
+    if (v && v[0]) { e.preventDefault(); mkShow(MKP.at + v[0]); return true; }
+    return false;
+  }
+  if (!v) return false;
+  const L = [...$('s3pc').querySelectorAll('.mk-card')], at = document.activeElement, to = L.includes(at) ? padNext(at, L, v[0], v[1]) : L[0];
+  if (to) { e.preventDefault(); to.focus({focusVisible: true, preventScroll: true}); to.scrollIntoView({block: 'nearest'}); }
+  return true;
+}
+document.addEventListener('click', e => {
+  const p = e.target.closest('#s3pc [data-pc]'); if (p && ['market', 'home', 'close'].includes(p.dataset.pc)) { MKP.open = null; MKP.top = 0; }   // (opened afresh: the grid, from the top)
+  const b = e.target.closest('#s3pc [data-mkp]'); if (!b || SM3.pc !== 'market') return;
+  const k = b.dataset.mkp;
+  if (k === 'open') mkOpen(+b.dataset.i); else if (k === 'back') mkBack(); else if (k === 'prev') mkShow(MKP.at - 1); else if (k === 'next') mkShow(MKP.at + 1); else if (k === 'shot') mkShow(+b.dataset.k);
+}, true);
+{ let x0 = null, y0 = 0;   // a finger across the photo
+  document.addEventListener('touchstart', e => { const t = e.touches[0]; x0 = e.touches.length === 1 && e.target.closest && e.target.closest('#s3pc .mk-big') ? t.clientX : null; y0 = t.clientY; }, {passive: true});
+  document.addEventListener('touchend', e => { const t = e.changedTouches[0]; if (x0 === null) return; const dx = t.clientX - x0; if (Math.abs(dx) > 40 && Math.abs(dx) > 1.5 * Math.abs(t.clientY - y0)) mkShow(MKP.at + (dx < 0 ? 1 : -1)); x0 = null; }, {passive: true});
+}
+/* ---------- the Marketplace: taking a seller's photos ---------- */
+// Renders one photo of a car for sale, from any angle, off screen. What to photograph, and how badly, is decided in
+// 409-market-ads.js; the page that shows them is 409-market-page.js. (The user, 2026-12-30: "having the sellers showing
+// various images of the vehicles... not all sellers show the same angles, some listings really suck".)
+//
+// How: the walk-around garage's renderer (gwPaint, 407) in a corner of the graphics canvas, with a little piece of the
+// seller's place built round the car (mkPlace): the farm, the driveway, the mall. So a photo shows the real car: its
+// paint, rust, dents, worn panels and wheels, as a smooth body or as boxes (Car models), and every kind of vehicle works.
+// Then the picture is spoiled in 2D as its seller spoils it: blur, a thumb, the flash, a date stamp.
+//   mkPhoto(l, i)     the photo's picture (a data URL) if it is ready, or null
+//   mkSoon()          renders the ones the page is showing (img[data-mk]) one at a time, the ones in sight first
+//   mkRender(l, t)    renders one now. t is a "take" from 409-market-ads.js:
+//     {v: view, a: angle, near, far, low, high, fx: {...}, prop, tarp, lite}
+// Nothing is saved: a photo comes from the listing's own numbers and dice, and is made again whenever it is needed.
+// Nothing of the drive is touched: the canvas is cleared for the room's next frame anyway, and mkAs puts CFG and S back.
+const MK_W = 640, MK_H = 480, MK_MAX = 90, MK_O = 1000;   // (MK_O: where the car stands in its scene, far from the "room's" walls)
+const MK = {pics: new Map(), timer: 0, scene: null, ms: [], bad: 0};
+const mkLKey = l => `${l.id}:${l.year}:${l.miles}`;
+const mkSeed = (l, salt) => [...(mkLKey(l) + ':' + salt)].reduce((a, ch) => a * 31 + ch.charCodeAt(0) >>> 0, 11);
+const mkPicKey = (l, i) => `${mkLKey(l)}#${i}#${SETTINGS.models}${LOWG() ? 'L' : ''}`;
+const mkPhoto = (l, i) => { const u = MK.pics.get(mkPicKey(l, i)); return u && u !== 'x' ? u : null; };
+
+// ---- Small tools for building things: a mesh turned and set down somewhere, and a flat many-sided patch
+function mkPut(M, src, x, y, a = 0, z = 0, k = 1) {
+  const c = Math.cos(a), s = Math.sin(a), v = src.v;
+  for (let i = 0; i < v.length; i += 11) M.v.push(x + k * (v[i] * c - v[i + 1] * s), y + k * (v[i] * s + v[i + 1] * c), z + k * v[i + 2], v[i + 3] * c - v[i + 4] * s, v[i + 3] * s + v[i + 4] * c, v[i + 5], v[i + 6], v[i + 7], v[i + 8], v[i + 9], v[i + 10]);
+}
+const mkFlat = (M, x0, x1, y0, y1, z, col, k) => gwQuad(M, [x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], [0, 0, 1], gwRgb(col), k);
+// A gabled roof over a box, its ridge along y (or x)
+function mkRoof(M, x0, x1, y0, y1, z, up, col, along = 'y', over = 0.35) {
+  x0 -= over; x1 += over; y0 -= over; y1 += over; const c = gwRgb(col), e = gwRgb('#d8d2c4');
+  if (along === 'y') { const m = (x0 + x1) / 2, n = Math.hypot(up, m - x0);
+    gwQuad(M, [x0, y0, z], [x0, y1, z], [m, y1, z + up], [m, y0, z + up], [-up / n, 0, (m - x0) / n], c, 22); gwQuad(M, [x1, y0, z], [x1, y1, z], [m, y1, z + up], [m, y0, z + up], [up / n, 0, (m - x0) / n], c, 22);
+    for (const [y, s] of [[y0 + over, -1], [y1 - over, 1]]) gwTri(M, [x0 + over, y, z], [x1 - over, y, z], [m, y, z + up], [0, s, 0], e, 22);
+  } else { const m = (y0 + y1) / 2, n = Math.hypot(up, m - y0);
+    gwQuad(M, [x0, y0, z], [x1, y0, z], [x1, m, z + up], [x0, m, z + up], [0, -up / n, (m - y0) / n], c, 22); gwQuad(M, [x0, y1, z], [x1, y1, z], [x1, m, z + up], [x0, m, z + up], [0, up / n, (m - y0) / n], c, 22);
+    for (const [x, s] of [[x0 + over, -1], [x1 - over, 1]]) gwTri(M, [x, y0 + over, z], [x, y1 - over, z], [x, m, z + up], [s, 0, 0], e, 22);
+  }
+}
+function mkTree(M, x, y, r, h, col = '#4f7d38') {
+  gwCyl(M, 'z', x, y, 0, r * 0.13, 0, h * 0.45, '#5a4632', '#5a4632', 0, 8);
+  for (const [dx, dy, z, k] of [[0, 0, 0.62, 1], [0.35, 0.2, 0.5, 0.75], [-0.35, -0.15, 0.55, 0.8], [0.05, -0.3, 0.8, 0.65]]) mkBall(M, x + dx * r, y + dy * r, z * h, r * k * 0.72, tint(col, (z - 0.6) * 0.3), 0.8);
+}
+function mkBall(M, x, y, z, r, col, sq = 1, k = 0) {
+  const c = gwRgb(col), n = 10, m = 6, P = (i, j) => { const t = i / n * Math.PI * 2, p = j / m * Math.PI - Math.PI / 2; return [x + Math.cos(t) * Math.cos(p) * r, y + Math.sin(t) * Math.cos(p) * r, z + Math.sin(p) * r * sq]; };
+  for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const t = (i + 0.5) / n * Math.PI * 2, p = (j + 0.5) / m * Math.PI - Math.PI / 2; gwQuad(M, P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), [Math.cos(t) * Math.cos(p), Math.sin(t) * Math.cos(p), Math.sin(p)], c, k); }
+}
+
+// ---- The seller's place, round a car standing at (MK_O, MK_O) with its nose to +x: the building is behind its tail, a road
+// ahead of it, a fence or hedge either side. hx, hy: how far the car reaches; back: where the building begins
+const MK_SIDING = ['#d8d2c0', '#a9b8c2', '#c9b58c', '#9aa88a', '#c4a08a', '#e4e0d6', '#8f9aa6'];
+function mkPlace(l, hx, room) {
+  const M = gwMesh(), o = MK_O, spot = l.ad.spot, back = o - room, rnd = seeded([...spot].reduce((a, c) => a * 31 + c.charCodeAt(0) >>> 0, 5)), pick = a => a[Math.floor(rnd() * a.length)];
+  const box = (x0, x1, y0, y1, z0, z1, c, k) => gwBox(M, o + x0, o + x1, o + y0, o + y1, z0, z1, c, k), B = -room, flat = (x0, x1, y0, y1, z, c, k) => mkFlat(M, o + x0, o + x1, o + y0, o + y1, z, c, k);
+  const rail = (y, c, z1 = 1.15) => { for (let x = -22; x <= 14; x += 2.4) box(x - 0.06, x + 0.06, y - 0.06, y + 0.06, 0, z1, c, 8); for (const z of [0.42, 0.85]) box(-22, 14, y - 0.03, y + 0.03, z, z + 0.13, c, 8); };
+  const hedge = (y, h, x0 = -20, x1 = 9) => { for (let x = x0; x < x1; x += 1.1) mkBall(M, o + x, o + y + (rnd() - 0.5) * 0.2, h * 0.5, 0.95, tint('#40662e', (rnd() - 0.5) * 0.12), h * 0.62); };
+  const win = (y, z0, z1, w = 0.6) => { box(B, B + 0.05, y - w - 0.08, y + w + 0.08, z0 - 0.08, z1 + 0.08, '#eeeae0', 0); box(B + 0.05, B + 0.07, y - w, y + w, z0, z1, '#31414f', 9); };
+  const door = (y, c, h = 2.1, w = 0.48) => box(B, B + 0.06, y - w, y + w, 0, h, c, 8);
+  const shut = (y, w, h, c) => { box(B, B + 0.07, y - w, y + w, 0, h, c, 7); box(B, B + 0.09, y - w - 0.1, y + w + 0.1, h, h + 0.12, '#eeeae0', 0); };
+  const road = (c = '#55565a') => flat(hx + 6.5, hx + 14, -70, 70, 0.012, c, 21), far = hx + 17;
+  const trees = (n, x0, x1, y0, y1) => { for (let i = 0; i < n; i++) mkTree(M, o + x0 + rnd() * (x1 - x0), o + y0 + rnd() * (y1 - y0), 1.9 + rnd() * 1.2, 5 + rnd() * 3, pick(['#4f7d38', '#5d8a3e', '#446e36', '#6d8a3a'])); };
+  const tires = (x, y, n) => { for (let i = 0; i < n; i++) gwCyl(M, 'z', o + x, o + y, 0, 0.33, i * 0.22, i * 0.22 + 0.2, '#1d1c1b', '#2a2928', 11, 16); };
+  if (S3_MEETS[spot] && S3_MEETS[spot].lot) {   // the mall: a big gray lot, painted stalls, the mall across it
+    flat(-70, 70, -70, 70, 0, '#717275', 21); for (let k = -7; k <= 7; k++) flat(-hx - 1, hx + 0.6, k * 3 - 1.55, k * 3 - 1.45, 0.01, '#e4e2da', 0); flat(-hx - 1.05, -hx - 0.95, -22, 20, 0.01, '#e4e2da', 0);
+    box(-52, -40, -48, 48, 0, 8, {side: '#c9bfa8', xp: '#d3c9b2'}, 0); box(-40, -39.7, -48, 48, 0, 3, '#4b5a66', 9); box(-40, -39.4, -48, 48, 3, 3.7, '#8a3a2c', 0); box(-40, -39.5, -9, 9, 4.4, 6.8, '#2f5d8f', 0); box(-39.5, -39.4, -7, 7, 5, 6.2, '#f4f1e8', 0);
+    for (const [x, y] of [[-14, 13], [-14, -14], [20, 14], [20, -13]]) { box(x - 0.4, x + 0.4, y - 0.4, y + 0.4, 0, 0.7, '#b9b4a8', 0); box(x - 0.08, x + 0.08, y - 0.08, y + 0.08, 0.7, 9, '#6d737b', 9); box(x - 0.9, x + 0.9, y - 0.2, y + 0.2, 9, 9.2, '#d9d6cc', 9); }
+    for (const [x, y, c] of [[-24, 6, '#8e9399'], [-24, -9, '#7d2a24'], [-24, 9.2, '#2c4a6a'], [26, 9, '#d8d4c8']]) { box(x - 2.1, x + 2.1, y - 0.85, y + 0.85, 0.3, 0.85, c, 9); box(x - 1.1, x + 0.8, y - 0.75, y + 0.75, 0.85, 1.4, '#232c35', 9); for (const u of [-1.3, 1.3]) gwCyl(M, 'y', o + x + u, o + y, 0.31, 0.31, o + y - 0.88, o + y + 0.88, '#1d1c1b', '#8c9196', 11, 12); }
+    box(-10, -9.2, 7.2, 7.9, 0.35, 1, '#b9bec2', 14); box(-9.3, -9.2, 7.2, 7.9, 1, 1.05, '#c4302b', 0);   // (a shopping cart nobody put back)
+    trees(8, 34, 44, -40, 40);
+  } else if (spot === 'mfarm') {
+    flat(-70, 70, -70, 70, 0, '#6f8f45', 19); flat(-room - 1, hx + 7, -4.6, 5, 0.01, '#a89a80', 20); road();
+    box(B - 9, B, -9, 2.5, 0, 4.8, {side: '#8f2f26'}, 8); mkRoof(M, o + B - 9, o + B, o - 9, o + 2.5, 4.8, 2.9, '#4a4038', 'x'); box(B, B + 0.06, -5.2, -1.4, 0, 3.4, '#e8e4da', 0); for (const y of [-4.3, -2.3]) box(B + 0.06, B + 0.12, y - 0.85, y + 0.85, 0.15, 3.25, '#7a251e', 8);
+    gwCyl(M, 'z', o + B - 3, o + 8.5, 0, 1.9, 0, 9, '#b9bec2', '#8c9196', 15, 20); mkBall(M, o + B - 3, o + 8.5, 9, 1.9, '#a9aeb2', 0.6, 9);
+    for (const [x, y, z] of [[B + 1.4, 4.2, 0], [B + 1.4, 5.7, 0], [B + 1.4, 4.9, 0.8]]) box(x - 0.5, x + 0.5, y - 0.65, y + 0.65, z, z + 0.78, {side: '#c9a94e', top: '#d8b95e'}, 8);
+    rail(8.6, '#e8e4da'); rail(-10.4, '#e8e4da'); trees(5, -26, 0, 15, 26); trees(5, -20, 5, -28, -16);
+  } else if (spot === 'mbody' || spot === 'mtow') {
+    const tow = spot === 'mtow'; flat(-70, 70, -70, 70, 0, tow ? '#6a675f' : '#77787a', tow ? 20 : 21); road();
+    if (tow) { box(B - 4, B, -8, 2, 0.4, 3, '#d8d3c6', 22); box(B, B + 0.05, -8, 2, 2.5, 2.95, '#e0a43a', 0); door(-3.2, '#5a3d2b', 2.4); win(-6, 1.3, 2.2); win(0, 1.3, 2.2); }
+    else { box(B - 9, B, -9, 7, 0, 4.4, {side: '#c9c3b6', top: '#5a5048'}, 0); for (const y of [-5.8, -1.4]) shut(y, 1.8, 3.2, '#d9d6cc'); door(3.4, '#2f5d8f'); win(5.4, 1, 2); box(B, B + 0.14, -7.4, 1.6, 3.5, 4.25, '#2f5d8f', 0); box(B + 0.14, B + 0.17, -6, 0.2, 3.72, 4.02, '#f4f1e8', 0); }
+    for (const y of [9.4, -11]) { for (let x = -22; x <= 12; x += 2.6) box(x - 0.035, x + 0.035, y - 0.035, y + 0.035, 0, 2.3, '#8c9196', 9); for (let z = 0.12; z < 2.3; z += 0.22) box(-22, 12, y - 0.008, y + 0.008, z, z + 0.022, '#9aa0a5', 9); for (let x = -22; x < 12; x += 0.3) box(x, x + 0.02, y - 0.008, y + 0.008, 0.1, 2.3, '#9aa0a5', 9); }
+    tires(-3.4, 8.3, 4); tires(-2.6, 8.4, 3); tires(-4.6, -9.6, 5); gwCyl(M, 'z', o + 1, o + 8.4, 0, 0.29, 0, 0.88, '#2a5d8f', '#1a1a1a', 9, 16); box(-8, -4.4, 10, 12, 0, 1.3, '#7a4a30', 9); trees(6, -20, 6, 16, 26); trees(5, -16, 6, -26, -17);
+  } else if (spot === 'mstand' || spot === 'mcabin') {
+    const st = spot === 'mstand'; flat(-70, 70, -70, 70, 0, st ? '#7a9248' : '#6a7d45', 19); flat(-room - 1, hx + 7, -5, 5, 0.01, st ? '#b0a284' : '#8f7a5a', 20); road();
+    if (st) { box(B - 6, B, -6, 6, 0, 3.4, '#e8e4da', 22); mkRoof(M, o + B - 6, o + B, o - 6, o + 6, 3.4, 1.9, '#5a3d33'); door(-1.4, '#3a7a3c'); win(-4, 1, 2.2); win(3, 1, 2.2);
+      for (let i = 0, y = 5.6; y < 10.4; y += 0.6, i++) box(-5.4, -2.6, y, y + 0.6, 2.4, 2.5, i % 2 ? '#f2eee4' : '#3a7a3c', 0); for (const x of [-5.3, -2.7]) for (const y of [5.7, 10.2]) box(x - 0.05, x + 0.05, y - 0.05, y + 0.05, 0, 2.4, '#8a5a32', 8);
+      box(-5, -3, 6.2, 9.8, 0, 0.9, '#a8743f', 8); ['#c4302b', '#e0a43a', '#3a7a3c', '#d8701f', '#c4302b'].forEach((c, i) => box(-4.8, -3.2, 6.3 + i * 0.7, 6.9 + i * 0.7, 0.9, 1.08, c, 0));
+    } else { box(B - 6, B, -6, 4, 0, 3, {side: '#7a5232'}, 22); mkRoof(M, o + B - 6, o + B, o - 6, o + 4, 3, 2.1, '#3e3e44'); door(-1.2, '#2d4a2f'); win(-4, 1, 2); win(2, 1, 2); box(B, B + 1.8, -6, 4, 0, 0.12, '#8a6a48', 8); box(B - 0.2, B + 2, -6.2, 4.2, 2.6, 2.74, '#3e3e44', 0); for (const y of [-5.8, -2.6, 0.4, 3.8]) box(B + 1.6, B + 1.75, y - 0.08, y + 0.08, 0.12, 2.6, '#6e4a2c', 8);
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 7 - i; j++) gwCyl(M, 'x', 0, o + 7.4 + j * 0.3 + i * 0.15, 0.15 + i * 0.27, 0.15, o - 5, o - 4.1, '#7a5230', '#c9a06a', 8, 8); }
+    rail(st ? 11.4 : 12, st ? '#8a7558' : '#6e5238'); trees(st ? 5 : 11, -26, 2, 14, 27); trees(st ? 5 : 10, -22, 6, -27, -11);
+  } else {   // a house in town: its garage door, the lawn, a hedge, the neighbors across
+    const c = pick(MK_SIDING), wb = spot.startsWith('wb:'), brick = rnd() < 0.3;
+    flat(-70, 70, -70, 70, 0, '#6c9442', 19); flat(-room, hx + 6.5, -2.9, 2.9, 0.01, '#b4b0a6', 1); flat(hx + 4.4, hx + 5.8, -70, 70, 0.012, '#c4c0b6', 1); road(); flat(far + 1, far + 40, -70, 70, 0.012, '#739b48', 19);
+    box(B - 8, B, -3.6, 11, 0, 3, brick ? '#9a5a44' : c, brick ? 3 : 22); mkRoof(M, o + B - 8, o + B, o - 3.6, o + 11, 3, 2.3, pick(['#4a4648', '#5e4a3c', '#3f4a52']), 'y'); shut(-0.2, 2.45, 2.3, '#ece8de'); door(4.4, pick(['#8a2a24', '#2d4a2f', '#24486e'])); win(6.6, 1, 2.2); win(9.2, 1, 2.2);
+    if (wb) mkTree(M, o - 4, o + 9.5, 2.1, 6); else hedge(7.6, 1.3); hedge(-6.2, 1.5);
+    gwCyl(M, 'z', o + B + 0.6, o - 3.3, 0, 0.28, 0, 0.95, '#3a5a3c', '#2c4630', 9, 14); box(hx + 4, hx + 4.1, 3.4, 3.5, 0, 1.05, '#6e4a2c', 8); box(hx + 3.8, hx + 4.3, 3.25, 3.65, 1.05, 1.32, '#e4e2da', 9);
+    for (const [y, cc] of [[-19, pick(MK_SIDING)], [1, pick(MK_SIDING)], [21, pick(MK_SIDING)]]) { box(far + 7, far + 15, y - 6, y + 6, 0, 3, cc, 22); mkRoof(M, o + far + 7, o + far + 15, o + y - 6, o + y + 6, 3, 2.2, '#54504e'); box(far + 6.94, far + 7, y - 4.6, y - 0.6, 0, 2.2, '#e4e0d6', 7); box(far + 6.94, far + 7, y + 2, y + 4, 1, 2.1, '#31414f', 9); }
+    trees(4, -24, -8, 15, 24); trees(5, -24, 0, -22, -10); trees(3, far + 2, far + 4, -30, 30);
+  }
+  if (l.nr) {   // it has not moved for a while: grass grown up round it
+    for (let i = 0; i < 260; i++) { const a = rnd() * Math.PI * 2, q = 0.96 + rnd() * 0.3, x = o + Math.cos(a) * hx * q, y = o + Math.sin(a) * 1.15 * q * (0.9 + rnd() * 0.3), h = 0.1 + rnd() * 0.32, w = 0.03 + rnd() * 0.03, t = rnd() * 3; gwTri(M, [x - Math.cos(t) * w, y - Math.sin(t) * w, 0], [x + Math.cos(t) * w, y + Math.sin(t) * w, 0], [x + (rnd() - 0.5) * 0.14, y + (rnd() - 0.5) * 0.14, h], [0.3, 0.2, 0.9], gwRgb(pick(['#6d8a3a', '#8a9448', '#5a7a30', '#a89a58'])), 0); }
+  }
+  return M;
+}
+
+// ---- What gets left in front of the car, or walks into the picture (each about the origin, facing +x)
+const MK_PROPS = {
+  bins(M) { for (const [y, c] of [[-0.42, '#3a5a3c'], [0.34, '#2f4a72']]) { gwBox(M, -0.3, 0.3, y - 0.28, y + 0.28, 0.08, 1.0, c, 9); gwBox(M, -0.34, 0.34, y - 0.32, y + 0.32, 1.0, 1.08, tint(c, 0.1), 9); gwCyl(M, 'y', -0.24, y, 0.1, 0.1, y - 0.3, y + 0.3, '#1b1b1b', '#333', 11, 10); } mkBall(M, 0.5, 0.2, 0.26, 0.3, '#1d1d20', 0.85, 9); },
+  mower(M) { gwBox(M, -0.4, 0.4, -0.28, 0.28, 0.12, 0.34, '#c4302b', 9); gwCyl(M, 'z', 0, 0, 0, 0.16, 0.34, 0.56, '#2a2a2c', '#4a4a4c', 9, 12); for (const x of [-0.32, 0.32]) for (const y of [-0.31, 0.31]) gwCyl(M, 'y', x, y, 0.12, 0.12, y - 0.04, y + 0.04, '#1b1b1b', '#8c9196', 11, 12); for (const y of [-0.22, 0.22]) { for (let i = 0; i < 8; i++) gwBox(M, -0.45 - i * 0.09, -0.35 - i * 0.09, y - 0.012, y + 0.012, 0.3 + i * 0.09, 0.4 + i * 0.09, '#3a3a3c', 9); } gwBox(M, -1.12, -1.06, -0.24, 0.24, 1.0, 1.05, '#1b1b1b', 9); },
+  dog(M) { const c = '#b9854a', d = '#8a5a2c'; gwBox(M, -0.34, 0.1, -0.12, 0.12, 0.16, 0.42, c, 0); gwBox(M, -0.02, 0.2, -0.11, 0.11, 0.24, 0.62, c, 0); gwBox(M, 0.1, 0.18, -0.09, -0.03, 0, 0.3, c, 0); gwBox(M, 0.1, 0.18, 0.03, 0.09, 0, 0.3, c, 0); gwBox(M, -0.34, -0.06, -0.15, -0.07, 0, 0.18, d, 0); gwBox(M, -0.34, -0.06, 0.07, 0.15, 0, 0.18, d, 0);
+    gwBox(M, 0.04, 0.27, -0.1, 0.1, 0.58, 0.78, c, 0); gwBox(M, 0.27, 0.4, -0.055, 0.055, 0.6, 0.69, '#d8b483', 0); gwBox(M, 0.4, 0.42, -0.025, 0.025, 0.65, 0.69, '#1b1b1b', 0); gwBox(M, 0.34, 0.39, -0.03, 0.03, 0.54, 0.6, '#d86a7a', 0); for (const y of [-0.06, 0.06]) gwBox(M, 0.268, 0.278, y - 0.015, y + 0.015, 0.7, 0.735, '#1b1410', 0); for (const y of [-0.13, 0.1]) gwBox(M, 0.06, 0.16, y, y + 0.03, 0.58, 0.76, d, 0); gwBox(M, -0.02, 0.21, -0.12, 0.12, 0.54, 0.58, '#c4302b', 0); gwBox(M, -0.62, -0.32, -0.03, 0.03, 0.2, 0.27, d, 0); },
+  bike(M) { for (const x of [-0.5, 0.5]) { for (let i = 0; i < 18; i++) { const t = i / 18 * Math.PI * 2; gwBox(M, x + Math.cos(t) * 0.3 - 0.035, x + Math.cos(t) * 0.3 + 0.035, -0.02, 0.02, 0.32 + Math.sin(t) * 0.3 - 0.035, 0.32 + Math.sin(t) * 0.3 + 0.035, '#1b1b1b', 11); } gwBox(M, x - 0.28, x + 0.28, -0.004, 0.004, 0.31, 0.33, '#c9cbcd', 9); gwBox(M, x - 0.01, x + 0.01, -0.004, 0.004, 0.04, 0.6, '#c9cbcd', 9); }
+    const t = (a, b) => { for (let i = 0; i < 9; i++) { const k = i / 8, x = a[0] + (b[0] - a[0]) * k, z = a[1] + (b[1] - a[1]) * k; gwBox(M, x - 0.035, x + 0.035, -0.02, 0.02, z - 0.035, z + 0.035, '#d86a9a', 9); } }; t([-0.5, 0.32], [-0.15, 0.7]); t([-0.15, 0.7], [0.38, 0.72]); t([-0.5, 0.32], [0, 0.3]); t([0, 0.3], [0.38, 0.72]); t([0, 0.3], [-0.15, 0.7]); t([0.5, 0.32], [0.36, 0.86]); gwBox(M, -0.3, -0.04, -0.06, 0.06, 0.76, 0.82, '#f4f1e8', 0); gwBox(M, 0.32, 0.4, -0.26, 0.26, 0.86, 0.9, '#c9cbcd', 9); },
+  pool(M) { for (const [z, c] of [[0.1, '#3a8ad0'], [0.27, '#f0d040'], [0.44, '#3a8ad0']]) for (let i = 0; i < 22; i++) { const t = i / 22 * Math.PI * 2; mkBall(M, Math.cos(t) * 1.05, Math.sin(t) * 1.05, z, 0.16, c, 0.65, 9); } gwCyl(M, 'z', 0, 0, 0, 1, 0.02, 0.34, '#8fd0ea', '#8fd0ea', 9, 20); mkBall(M, 0.3, -0.3, 0.42, 0.11, '#f0c020'); mkBall(M, 0.36, -0.3, 0.55, 0.07, '#f0c020'); },
+  grill(M) { gwBox(M, -0.24, 0.24, -0.36, 0.36, 0.1, 0.72, '#2a2a2c', 9); gwCyl(M, 'y', 0, 0, 0.78, 0.27, -0.38, 0.38, '#1b1b1d', '#2a2a2c', 9, 14); gwBox(M, 0.25, 0.3, -0.22, 0.22, 0.82, 0.86, '#c9cbcd', 9); gwBox(M, -0.2, 0.2, 0.38, 0.78, 0.7, 0.74, '#a8743f', 8); },
+  wash(M) { for (const y of [-2.3, 2.3]) gwBox(M, -0.04, 0.04, y - 0.04, y + 0.04, 0, 2.05, '#b9bec2', 9); gwBox(M, -0.008, 0.008, -2.3, 2.3, 2.0, 2.016, '#e4e2da', 0);
+    [[-2.05, 1.05, 1.0, '#e8e4da'], [-0.85, 0.5, 0.72, '#7a8a96'], [-0.2, 0.42, 0.5, '#c4302b'], [0.35, 1.2, 1.12, '#d9c8e0'], [1.7, 0.36, 0.7, '#2a3550']].forEach(([y, w, h, c]) => { for (let i = 0; i < 6; i++) { const a = y + w * i / 6, b = y + w * (i + 1) / 6, x = Math.sin(i * 1.9) * 0.03; gwBox(M, x - 0.008, x + 0.008, a, b, 2.0 - h, 2.0, tint(c, i % 2 ? -0.05 : 0.03), 0); } }); }
+};
+// A tarp thrown over it: the car's own heights on a grid, spread outward and let hang (blue, of course)
+function mkTarp(e) {
+  const M = gwMesh(), C = CARS[e.id], P = (C.shape || C.sideShape).parts.filter(p => !riderPart(p, C.shape || C.sideShape)), E = e.E, st = 0.16, pad = 0.42, nu = Math.ceil((E[1] - E[0] + pad * 2) / st), nv = Math.ceil((E[3] - E[2] + pad * 2) / st), U = i => E[0] - pad + i * st, V = j => E[2] - pad + j * st, W = nv + 1;
+  let H = new Float32Array((nu + 1) * W); const rnd = seeded(77);
+  for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { let z = 0; for (const p of P) if (p[1] - 0.1 < U(i) && p[2] + 0.1 > U(i) && p[3] - 0.1 < V(j) && p[4] + 0.1 > V(j)) z = Math.max(z, p[6] + 0.07); H[i * W + j] = z; }
+  const T = H.slice(); for (let n = 0; n < 5; n++) { const G = H.slice(); for (let i = 1; i < nu; i++) for (let j = 1; j < nv; j++) { const k = i * W + j, m = (H[k - 1] + H[k + 1] + H[k - W] + H[k + W]) / 4; G[k] = Math.max(H[k], m * 0.985); } H = G; }
+  for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const k = i * W + j; H[k] = Math.max(0.16 + rnd() * 0.05, H[k] + (T[k] ? rnd() * 0.03 : (rnd() - 0.5) * 0.04)); }
+  const X = (i, j) => [e.ox + U(i), e.oy + V(j), H[i * W + j]], c = '#2f6fc0';
+  for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
+    if (Math.max(H[i * W + j], H[(i + 1) * W + j], H[i * W + j + 1], H[(i + 1) * W + j + 1]) < 0.24) continue;
+    const a = X(i, j), b = X(i + 1, j), d = X(i, j + 1), n = [-(b[2] - a[2]) / st, -(d[2] - a[2]) / st, 1], q = Math.hypot(...n); gwQuad(M, a, b, X(i + 1, j + 1), d, n.map(x => x / q), gwRgb(tint(c, (rnd() - 0.5) * 0.05)), 9);
+  }
+  return M;
+}
+
+// ---- Rust that shows: blisters along the sills and round the arches, most of them down one side, by the rust it really has.
+// [{u, z, s: the side, r}], the same every time for a car. Laid on the skin itself (mkRustMesh)
+function mkRust(l) {
+  const id = rosterOf(l).body, C = CARS[id], sh = C.shape || C.sideShape; if (!dentable(id) || !(l.rust > 12)) return [];
+  const rnd = seeded(mkSeed(l, 'rust')), ax = sh.axles, f = Math.max(...ax), b = Math.min(...ax), r = C.r || 0.3, worst = rnd() < 0.5 ? -1 : 1, out = [], n = Math.min(26, Math.round(l.rust / 3.4)), P = mkPanels(sh);
+  for (let k = 0; k < n; k++) {
+    const s = rnd() < 0.72 ? worst : -worst, arch = rnd() < 0.5, a = rnd() < 0.65 ? b : f, t = Math.PI * (0.06 + rnd() * 0.88), g = rnd(), up = rnd() * 0.12, size = rnd() * (0.5 + l.rust / 100);
+    const u = arch ? a + Math.cos(t) * (r * 1.28 + g * 0.05) : b + r * 1.4 + g * Math.max(0.2, f - b - r * 2.8), here = P.filter(p => p[1] <= u && p[2] >= u); if (!here.length) continue;
+    let z = arch ? r + Math.sin(t) * (r * 1.24 + g * 0.05) : Math.min(...here.map(p => p[5])) + 0.05 + up;   // (a sill is wherever this body ends: high on a truck)
+    if (!here.some(p => p[5] <= z && p[6] >= z)) { const top = here.map(p => p[5]).filter(q => q > z).sort((x, y) => x - y)[0]; if (top === undefined || top - z > 0.35) continue; z = top + 0.04; }   // (over a tall truck's tire: up to the metal)
+    out.push({u, z, s, r: (arch ? 0.035 : 0.03) + size * 0.065});
+  }
+  return out;
+}
+// The painted boxes that make up its sides (nothing narrow: bumper guards, mirrors, the dash)
+const mkPanels = sh => { const L = sh.parts.filter(q => q[0] === 'p' || q[0] === 's'), W = Math.max(...L.map(q => q[4])); return L.filter(q => q[4] > W * 0.72 && q[3] < 0.1); };
+function mkRustMesh(l, e) {
+  const L = mkRust(l); if (!L.length) return null;
+  const M = gwMesh(), rnd = seeded(mkSeed(l, 'blister')), C = CARS[e.id], sh = C.shape || C.sideShape, dz = (e.X && e.X.rideDz) || 0; let skin = null;
+  if (e.smooth) { const Q = smoothLoft(smoothSpec(e.id)); skin = (u, z, s) => { const lo = Q.z0(u) + 0.015, hi = Q.zs(u); return z < lo - 0.09 || z > hi ? null : Math.abs(Q.side(u, Math.max(z, lo), s)[1]); }; }
+  else { const P = mkPanels(sh); skin = (u, z) => { let v = 0; for (const p of P) if (p[1] <= u && p[2] >= u && p[5] <= z + 0.02 && p[6] >= z) v = Math.max(v, Math.abs(p[4])); return v || null; }; }
+  for (const q of L) {
+    const col = gwRgb(['#6e3f1c', '#8a4f22', '#5a3216'][Math.floor(rnd() * 3)]), n = 9, off = rnd() * 6, mid = skin(q.u, q.z, q.s); if (!mid) continue;
+    const ring = k => Array.from({length: n}, (_, i) => { const t = i / n * Math.PI * 2, r = q.r * k * (0.72 + 0.4 * Math.abs(Math.sin(i * 2.3 + off))), u = q.u + Math.cos(t) * r * 1.35, z = q.z + Math.sin(t) * r, v = skin(u, z, q.s); return v && Math.abs(v - mid) < 0.12 && [e.ox + u, e.oy + q.s * (v + 0.007), z + dz]; });
+    const c0 = [e.ox + q.u, e.oy + q.s * (mid + 0.008), q.z + dz], A = ring(0.62), B = ring(1.25), nrm = [0, q.s, 0], V = (p, a) => M.v.push(...p, ...nrm, col[0], col[1], col[2], a, 0);
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; if (!A[i] || !A[j]) continue; V(c0, 0.97); V(A[i], 0.92); V(A[j], 0.92); if (!B[i] || !B[j]) continue; V(A[i], 0.92); V(B[i], 0); V(B[j], 0); V(A[i], 0.92); V(B[j], 0); V(A[j], 0.92); }
+  }
+  return M;
+}
+
+// ---- Under the hood, and the seats: built round the origin already turned, since the camera itself cannot look down
+// (it only shifts the picture, so a steep look would smear). th: how far down it looks
+function mkTurned(M, th, d) { const c = Math.cos(th), s = Math.sin(th), O = gwMesh(), v = M.v; for (let i = 0; i < v.length; i += 11) { const f = (x, z) => [x * c - z * s, x * s + z * c], [x, z] = f(v[i], v[i + 2]), [nx, nz] = f(v[i + 3], v[i + 5]); O.v.push(x + d, v[i + 1], z, nx, v[i + 4], nz, v[i + 6], v[i + 7], v[i + 8], v[i + 9], v[i + 10]); } return O; }
+function mkEngineMesh(l) {   // (x: toward the windshield, as you stand at the bumper; its looks from the engine's own health and oil)
+  const M = gwMesh(), r = rosterOf(l), C = CARS[r.body], E = l.fe ? ENGINES[l.fe] || C : C, rnd = seeded(mkSeed(l, 'engine')), y = l.year || r.year || 1990, paint = mixHex(paintOf(l), '#6b4226', l.rust / 100 * 0.6), n = E.cyl || C.cyl || 4, bad = clamp((90 - (l.nr ? 45 : l.engine)) / 80, 0, 1);
+  const g = (c, k = 1) => mixHex(c, '#3a2e22', bad * 0.62 * k), box = (x0, x1, y0, y1, z0, z1, c, k = 9) => gwBox(M, x0, x1, y0, y1, z0, z1, c, k), tube = (pts, rr, c) => { for (let i = 1; i < pts.length; i++) { const N = Math.ceil(Math.hypot(...pts[i].map((q, a) => q - pts[i - 1][a])) / rr / 1.1); for (let j = 0; j < N; j++) { const k = j / N, p = pts[i - 1].map((q, a) => q + (pts[i][a] - q) * k); mkBall(M, ...p, rr, c, 1, 11); } } };
+  box(-0.75, 0.75, -0.72, 0.72, -0.5, -0.45, '#17181a', 0); for (const s of [-1, 1]) { box(-0.8, 0.8, s > 0 ? 0.72 : -1.05, s > 0 ? 1.05 : -0.72, -0.5, 0.2, paint); mkCap(s); }
+  function mkCap(s) { gwCyl(M, 'z', 0.35, s * 0.62, 0, 0.13, -0.3, 0.08, g('#4a4d52'), g('#6d7177'), 9, 16); gwCyl(M, 'z', 0.35, s * 0.62, 0, 0.035, 0.08, 0.11, g('#b9bec2'), g('#b9bec2'), 9, 8); }
+  box(0.72, 0.8, -0.8, 0.8, -0.5, 0.14, g(paint, 0.6)); box(-0.82, -0.7, -0.6, 0.6, -0.5, 0.02, '#1b1c1e', 14); box(-0.88, -0.8, -0.9, 0.9, -0.1, 0.08, g(paint, 0.5));
+  if (C.electric) { box(-0.45, 0.45, -0.42, 0.42, -0.4, -0.05, '#c9cdd1'); box(-0.3, 0.3, -0.3, 0.3, -0.05, 0.02, '#2a2c30'); tube([[-0.5, 0.5, 0], [-0.1, 0.56, 0.05], [0.4, 0.3, 0.05]], 0.035, '#e8701a'); tube([[-0.5, 0.4, 0], [-0.1, 0.46, 0.05], [0.4, 0.2, 0.05]], 0.035, '#e8701a'); }
+  else {
+    const vee = n >= 8 || n === 6 && !C.straight && C.drive !== 'RWD' || E.v6, flat = /boxer|flat/.test(String(E.voice || C.voice || '')), cross = C.drive === 'front' && !vee, old = y < 1987, L = Math.min(1.05, 0.2 + (vee ? n / 2 : n) * 0.135), alu = g('#a9adb2'), iron = g('#5a4a42'), valve = g(old ? ['#2f5d8f', '#d8701f', '#3a7a3c', '#c9cbcd'][Math.floor(rnd() * 4)] : '#8d9298');
+    const at = (a0, a1, b0, b1, z0, z1, c, k) => cross ? box(b0, b1, a0, a1, z0, z1, c, k) : box(a0, a1, b0, b1, z0, z1, c, k);
+    at(-L / 2, L / 2, -0.2, 0.2, -0.48, vee ? -0.16 : -0.1, iron);
+    if (vee || flat) for (const s of [-1, 1]) { at(-L / 2, L / 2, s > 0 ? 0.18 : -0.36, s > 0 ? 0.36 : -0.18, flat ? -0.42 : -0.3, flat ? -0.22 : -0.08, valve); for (let i = 0; i < Math.ceil(n / 2); i++) { const a = -L / 2 + (i + 0.5) * L / Math.ceil(n / 2); at(a - 0.05, a + 0.05, s > 0 ? 0.36 : -0.44, s > 0 ? 0.44 : -0.36, -0.36, -0.28, g('#7a5236'), 9); tube(cross ? [[s * 0.3, a, -0.06], [s * 0.18, a * 0.8, 0], [0, 0.3, 0]] : [[a, s * 0.3, -0.06], [a * 0.8, s * 0.18, 0], [0.42, 0, 0]], 0.013, '#1b1b1d'); } }
+    else { at(-L / 2, L / 2, -0.09, 0.09, -0.1, 0.02, valve); at(-L / 2 + 0.05, L / 2 - 0.05, -0.02, 0.02, 0.02, 0.035, tint(ckHexOf(valve), 0.15)); for (let i = 0; i < n; i++) { const a = -L / 2 + (i + 0.5) * L / n; at(a - 0.04, a + 0.04, 0.1, 0.32, -0.2, -0.12, alu); at(a - 0.04, a + 0.04, -0.3, -0.1, -0.3, -0.2, g('#7a5236')); tube(cross ? [[0, a, 0.03], [-0.07, a, 0.07], [-0.12, 0.45, 0]] : [[a, 0, 0.03], [a, -0.09, 0.06], [0.4, -0.2, 0]], 0.012, '#1b1b1d'); } }
+    if (old) { gwCyl(M, 'z', 0, 0, 0, 0.23, 0.05, 0.14, g(vee ? '#c9cbcd' : '#2a2c30'), g(vee ? '#c9cbcd' : '#3a3d42'), 9, 24); gwCyl(M, 'z', 0, 0, 0, 0.025, 0.14, 0.17, '#c9cbcd', '#c9cbcd', 9, 8); } else if (y > 2003) { at(-L / 2, L / 2, -0.24, 0.24, 0.03, 0.09, '#232529', 0); at(-L / 4, L / 4, -0.05, 0.05, 0.09, 0.095, '#b9bec2', 9); } else at(-L / 3, L / 3, vee ? -0.13 : 0.2, vee ? 0.13 : 0.4, -0.08, 0.06, alu);
+    box(-0.55, -0.2, 0.42, 0.68, -0.2, 0.02, g('#232529')); tube([[-0.4, 0.45, -0.06], [-0.2, 0.3, 0.02], [0, 0.1, 0.02]], 0.06, '#1f2023'); gwCyl(M, 'x', 0, 0, -0.22, 0.12, -0.68, -0.6, g('#8d9298'), '#2a2c30', 9, 16); tube([[-0.72, -0.35, -0.02], [-0.5, -0.3, 0.04], [-0.25, -0.1, 0]], 0.035, '#1c1d1f'); tube([[-0.62, 0.05, -0.12], [-0.6, 0.22, -0.3], [-0.6, -0.12, -0.34], [-0.62, 0.05, -0.12]], 0.018, '#141415');
+    for (let i = 0; i < Math.round(bad * 26); i++) mkFlat(M, ...(q => [q[0], q[0] + 0.05 + rnd() * 0.12, q[1], q[1] + 0.05 + rnd() * 0.12])([-0.5 + rnd(), -0.6 + rnd() * 1.1]), -0.075 + rnd() * 0.004, rnd() < 0.5 ? '#1a120a' : '#3a2410', 9);   // (oil where it should not be)
+  }
+  const bx = -0.32; box(bx - 0.13, bx + 0.13, -0.66, -0.44, -0.26, -0.02, '#17181a', 0); box(bx - 0.125, bx + 0.125, -0.655, -0.445, -0.02, 0, C.electric ? '#2f6fd0' : '#c4302b', 0); for (const [q, c] of [[-0.08, '#c4302b'], [0.08, '#1b1b1d']]) gwCyl(M, 'z', bx + q, -0.55, 0, 0.022, 0, 0.035, c, '#b9bec2', 9, 8); tube([[bx - 0.08, -0.55, 0.03], [0.05, -0.62, -0.02], [0.3, -0.3, -0.2]], 0.014, '#c4302b');
+  gwBox(M, 0.42, 0.62, -0.42, -0.2, -0.1, 0.06, '#e8e4cf', 9); gwCyl(M, 'z', 0.52, -0.31, 0, 0.04, 0.06, 0.09, '#1b1b1d', '#2a2a2c', 9, 10); gwBox(M, 0.45, 0.66, 0.2, 0.36, -0.08, 0.05, '#dfe6e8', 9); gwCyl(M, 'z', 0.55, 0.28, 0, 0.035, 0.05, 0.075, '#2f6fd0', '#2f6fd0', 9, 10);
+  return M;
+}
+// The car's own cabin (cabinKit, 241), seen from the passenger's door: its flat faces, shaded already, with a wheel and dash
+function mkCabinMesh(l) {
+  const body = rosterOf(l).body, K = cabinKit(body); if (!K || !K.G) return null;
+  const M = gwMesh(), G = K.G, ix = CARS[body].ix || {}, {ws, belt, hw} = G, E = G.eye, D = G.D || belt, dash = K.dashCol || ix.dash || '#1c1c1e', S = K.S, col = c => { const q = glsCol(c); return [q[0] / 255, q[1] / 255, q[2] / 255]; };
+  for (const L of [K.shell, K.rear, K.dash, K.mid]) for (const f of L) { if (f.col.startsWith('rgba')) continue; const c = col(f.col), n = f.n || [0, 0, 1]; for (let i = 2; i < f.p.length; i++) gwTri(M, f.p[0], f.p[i - 1], f.p[i], n, c, 18); }
+  gwBox(M, G.tail, ws + 0.1, -hw - 0.04, hw + 0.04, G.fz - 0.12, G.fz - 0.02, '#141416', 18);   // (under the carpet, or daylight shows along its edge)
+  const box = (u0, u1, v0, v1, z0, z1, c) => { const h = ckHexOf(c); gwBox(M, u0, u1, v0, v1, z0, z1, {top: tint(h, 0.1), side: tint(h, -0.04), xn: h}, 18); };
+  box(ws - 0.42, ws + 0.02, -hw, hw, belt - 0.42, belt + 0.03, dash); box(ws - 0.52, ws - 0.42, -hw, hw, belt - 0.75, belt - 0.42, ckT(dash, -0.2)); box(ws - 0.5, ws - 0.3, E.v - 0.24, E.v + 0.24, belt - 0.16, belt + 0.1, ckT(dash, -0.12));
+  const wc = [ws - 0.62, E.v, belt - 0.08], a = 0.42, R = 0.19, P = (t, r) => [wc[0] + Math.sin(a) * Math.sin(t) * r, wc[1] + Math.cos(t) * r, wc[2] + Math.cos(a) * Math.sin(t) * r], w = ckHexOf(S.wheelCol || '#151517');
+  for (let i = 0; i < 40; i++) mkBall(M, ...P(i / 40 * Math.PI * 2, R), 0.0165, tint(w, 0.05 + 0.08 * Math.sin(i / 40 * Math.PI * 2)), 1, 18);
+  for (const t of S.wheel === 'three' ? [0, Math.PI, -Math.PI / 2] : [0.25, Math.PI - 0.25, -0.7, Math.PI + 0.7]) for (let k = 1; k < 9; k++) mkBall(M, ...P(t, R * k / 9), 0.014, tint(w, 0.03), 1, 18);
+  mkBall(M, ...wc, 0.055, tint(w, 0.1), 0.8, 18); ckTubeTo(M, wc, [ws - 0.42, E.v, belt - 0.14], 0.03, w);
+  return {M, G, wc};
+}
+function ckTubeTo(M, a, b, r, c) { for (let i = 0; i < 10; i++) mkBall(M, ...a.map((q, k) => q + (b[k] - q) * i / 9), r, c, 1, 18); }
+
+// ---- The light: [sun direction, how strong, sky light, smooth bodies' light, the sky's two colors]
+const MK_LIGHT = {
+  day: {sun: [0.5, -0.55, 0.75], a: 1.45, sky: 0.62, tone: [1, 1, 1], k: 1, amb: [0.5, 0.16], c: [1, 0.97, 0.9], top: '#4f94d4', low: '#cfe4ef'},
+  noon: {sun: [0.2, 0.35, 1], a: 1.6, sky: 0.6, tone: [1.04, 1.03, 1], k: 1.05, amb: [0.5, 0.18], c: [1, 0.98, 0.94], top: '#3f8ad8', low: '#d6e8f0'},
+  gray: {sun: [0.1, 0.2, 1], a: 0.75, sky: 0.85, tone: [0.86, 0.88, 0.9], k: 0.55, amb: [0.6, 0.25], c: [0.9, 0.95, 1], top: '#a4adb5', low: '#d4d8da'},
+  dusk: {sun: [0.85, -0.45, 0.24], a: 1.15, sky: 0.52, tone: [0.98, 0.82, 0.68], k: 0.95, amb: [0.5, 0.2], c: [1, 0.7, 0.42], top: '#5a5f92', low: '#f2a860'},
+  dark: {sun: [0.3, 0.4, 1], a: 0.22, sky: 0.14, tone: [0.34, 0.36, 0.46], k: 0.4, amb: [0.5, 0.2], c: [0.6, 0.7, 1], top: '#141a2c', low: '#2c3346'},
+  flash: {sun: null, a: 0, sky: 0, tone: [1, 0.99, 0.95], k: 1.15, amb: [0.16, 0.06], c: [1, 0.98, 0.93], top: '#04060a', low: '#0a0d14'}
+};
+// Where each view stands: the angle round the car from its nose, + to its right (the passenger's side)
+const MK_VIEW = {frontR: 0.62, frontL: -0.62, front: 0, right: Math.PI / 2, left: -Math.PI / 2, rearR: Math.PI - 0.62, rearL: 0.62 - Math.PI, rear: Math.PI};
+
+// ---- One photo. Returns a canvas, or null if the graphics chip cannot
+function mkRender(l, t) {
+  if (t.v in MK_CLOSE) return mkSpoil(MK_CLOSE[t.v](l, t), l, t);   // (drawn flat: the gauges, a tire, the dipstick)
+  if (!gwInitGL()) return null;
+  const real = SETTINGS.models === 'real' && smInit(), gl = GLT.gl, ss = LOWG() ? 1 : 1.75, w = Math.round(MK_W * ss), h = Math.round(MK_H * ss), junk = [];
+  const up = M => { const g = M && gwUpload(M); if (g) junk.push(g); return g; };
+  const Q = Object.assign({}, MK_LIGHT[t.fx.light] || MK_LIGHT.day), pitch = {dy: 0};
+  let cam, R, sky = true;
+  const look = (x, y, z, tx, ty, tz, lens) => { const d = Math.hypot(tx - x, ty - y) || 1e-3, F = w * lens; return {x, y, z, c: (tx - x) / d, s: (ty - y) / d, F, cx: w / 2 - (t.fx.panX || 0) * w, cy: h / 2 + (tz - z) / d * F - (t.fx.panY || 0) * h, w, h}; };
+  try {
+    if (t.v === 'engine' || t.v === 'seats') {
+      sky = false; const eng = t.v === 'engine'; let M, lens = 0.95;
+      if (eng) M = mkTurned(mkEngineMesh(l), 0.98, 1.62);
+      else {
+        const q = mkAs(l, () => mkCabinMesh(l)); if (!q) return null; sky = true;
+        // from outside the open passenger's door, across its seat at the wheel and the dash
+        const E = q.G.eye, W = [-0.2 + (t.j || 0) * 0.12, 0.25, -0.1], x = E.u + W[0], y = q.G.hw + W[1], z = q.G.top + W[2], T = [q.wc[0] + 0.1, q.wc[1] * 0.4, q.wc[2] - 0.12]; lens = 0.6;
+        M = q.M; cam = look(x, y, z, ...T, lens);
+      }
+      cam = cam || look(0, 0, 0, 1, 0, 0, lens);
+      R = {room: up(M), shade: null, cars: [], L: 0, W: 0, lights: [[cam.x, cam.y, cam.z + 0.6, 1.5, [1, 0.98, 0.94]], [cam.x + 0.9, cam.y - 1.1, cam.z + 1.4, 1.1, [1, 0.97, 0.9]]]};
+      R.L = R.W = 1e4;
+    } else {
+      const S = mkScene(l, real), e = S.e, E = e.E, o = MK_O, hx = (E[1] - E[0]) / 2, uc = (E[0] + E[1]) / 2;
+      const P = [E[0], E[1]].flatMap(u => [E[2], E[3]].flatMap(v => [0, E[4]].map(z => [e.ox + u, e.oy + v, z])));
+      if (t.v === 'spot') {   // close up on a place on the car: t.p [u, v, z], t.n which way it faces
+        const [u, v, z0] = t.p, z = z0 + ((e.X && e.X.rideDz) || 0), sl = t.slant === undefined ? 0.5 : t.slant, a = Math.atan2(t.n[1], t.n[0]) + sl, d = t.near || 1.5; cam = look(e.ox + u + Math.cos(a) * d, e.oy + v + Math.sin(a) * d, Math.max(0.3, z + (t.up === undefined ? 0.35 : t.up)), e.ox + u, e.oy + v, z, 0.95);
+      } else {
+        const a = (MK_VIEW[t.v] || 0) + (t.a || 0), z = t.z || Math.max(1.35, Math.min(1.62, E[4] + 0.35)), tz = E[4] * 0.45, lens = 1.02; let d = 2;
+        for (; d < S.room - 0.9; d += 0.2) { const c = look(o + Math.cos(a) * d, o + Math.sin(a) * d, z, o, o, tz, lens); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, ok = true;
+          for (const p of P) { const dx = p[0] - c.x, dy = p[1] - c.y, f = dx * c.c + dy * c.s; if (f < 0.4) { ok = false; break; } const px = c.cx + c.F * (dy * c.c - dx * c.s) / f, py = c.cy - c.F * (p[2] - c.z) / f; x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py); }
+          if (ok && x1 - x0 < w * 0.86 && y1 - y0 < h * 0.74) break; }
+        if (CARS[e.b].shape && CARS[e.b].shape.bike) d *= 0.8;   // (a bike is thin inside the box measured round it)
+        d *= t.dist || 1; cam = look(o + Math.cos(a) * d, o + Math.sin(a) * d, z, o, o, tz, lens); cam.d = d; cam.a = a;
+      }
+      const sun = Q.sun || [cam.x - o, cam.y - o, 0.35 * Math.hypot(cam.x - o, cam.y - o)], sl = Math.hypot(...sun), n = sun.map(q => q / sl), K = 3601, far = (d, a, c) => [o + d[0] * 200, o + d[1] * 200, d[2] * 200, a * K, c];
+      const lights = Q.sun ? [far(n, Q.a, Q.c), far([0, 0, 1], Q.sky, [0.8, 0.9, 1]), far([-cam.c, -cam.s, 0.25], Q.sky * 0.95, [0.95, 0.97, 1])] : [[cam.x, cam.y, cam.z + 0.08, 1.5 + 0.075 * Math.min(12, cam.d || 1.5) ** 2 + 0.35 * (cam.d || 1.5), Q.c]];
+      const cars = [], sh = gwMesh(); gwBlob(sh, e.bx[0] + 0.25, e.bx[1] - 0.25, e.bx[2] + 0.12, e.bx[3] - 0.12, 0.4, Q.sun ? 0.52 : 0.6, 0.02);
+      if (Q.sun && Q.a > 0.9) { const k = Math.min(1.1, E[4] * 0.55 / n[2]); gwBlob(sh, e.bx[0] + 0.2 - Math.max(0, n[0]) * k, e.bx[1] - 0.2 - Math.min(0, n[0]) * k, e.bx[2] + 0.1 - Math.max(0, n[1]) * k, e.bx[3] - 0.1 - Math.min(0, n[1]) * k, 0.3, 0.3, 0.018); }
+      if (t.tarp) cars.push({boxGpu: up(mkTarp(e))}); cars.push(e);
+      if (t.prop && cam.d) { const m = gwMesh(), q = gwMesh(), k = {dog: 0.52, wash: 0.42, mower: 0.55, bike: 0.52}[t.prop] || 0.4, d = Math.max(1.7, cam.d * k), off = t.prop === 'wash' ? 0 : (t.off || 0) * d * 0.3, a = cam.a; MK_PROPS[t.prop](q); mkPut(m, q, cam.x - Math.cos(a) * d - Math.sin(a) * off, cam.y - Math.sin(a) * d + Math.cos(a) * off, t.prop === 'bike' || t.prop === 'mower' ? a + 1.2 : a + (t.off || 0) * 0.3); cars.push({boxGpu: up(m)}); }
+      R = {room: S.room3d, shade: up(sh), cars, marks: t.tarp ? null : S.marks, lights, L: 2 * o, W: 2 * o, sun: {dir: n, k: Q.k, amb: Q.amb, tone: Q.tone}};
+    }
+    // Into the top left corner of the canvas (made larger if it must be; the room's next frame sizes it again)
+    const cv = GLT.cv; if (cv.width < w || cv.height < h) { cv.width = Math.max(cv.width, w); cv.height = Math.max(cv.height, h); }
+    gl.viewport(0, cv.height - h, w, h); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, cv.height - h, w, h); gl.colorMask(true, true, true, true); gl.depthMask(true);
+    if (sky) gl.clearColor(0, 0, 0, 0); else gl.clearColor(0.04, 0.045, 0.05, 1); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gwPaint(cam, R);
+    gl.disable(gl.SCISSOR_TEST);
+    const out = document.createElement('canvas'), g = out.getContext('2d'), k = 1 / ss; out.width = MK_W; out.height = MK_H;
+    if (sky) mkSky(g, Q, cam.cy * k, t);
+    g.imageSmoothingQuality = 'high'; g.drawImage(cv, 0, 0, w, h, 0, 0, MK_W, MK_H);
+    return mkSpoil(out, l, t);
+  } finally { if (!gl.isContextLost()) for (const q of junk) gl.deleteBuffer(q.b); }
+}
+// The car and its surroundings, kept while the photos of one listing are taken
+function mkScene(l, real) {
+  const key = mkLKey(l) + SETTINGS.models, S = MK.scene; if (S && S.key === key && S.gl === GLT.gl) return S;
+  mkSceneFree();
+  const e = gwCarEntry({car: l, x: MK_O, y: MK_O, h: 0}), hx = (e.E[1] - e.E[0]) / 2, room = hx + Math.max(8.5, hx * 2.1 + 3.4), up = M => M && M.v.length ? gwUpload(M) : null;
+  if (real && smoothCapable(e.id)) e.smooth = smSafe(e.id + ':0', () => smBody(e.id, 0, true)) || null;
+  if (!e.smooth) { const m = gwMesh(); gwCarBoxes(m, e); e.boxGpu = up(m); }
+  let marks = null; try { marks = mkRustMesh(l, e); } catch (x) { console.warn('Rust on ' + e.id + ':', x && x.message); }
+  return (MK.scene = {key, gl: GLT.gl, e, room, room3d: up(mkPlace(l, hx, room)), marks: up(marks)});
+}
+function mkSceneFree() { const S = MK.scene; MK.scene = null; if (S && S.gl === GLT.gl && !S.gl.isContextLost()) for (const g of [S.room3d, S.marks, S.e.boxGpu]) if (g) S.gl.deleteBuffer(g.b); }
+// Do something with the game set up as if this car were being driven, then put everything back
+function mkAs(l, fn) {
+  const cfg = {...CFG}, was = [S, CAREER_CAR, ctx, SHOWCASE, GC.build, GC.pics], r = rosterOf(l), tank = tankFor(r.body);
+  try {
+    applyCarDefaults(r.body, l.fe || undefined);
+    const box = l.fb || (CARS[r.body].box ?? FACTORY_BOX[r.body]); CFG.paint = mixHex(paintOf(l), '#6b4226', l.rust / 100 * 0.6); CFG.tank = tank;
+    if (box && !l.fe) { CFG.auto = !isManualBox(box); CFG.dct = box === 'dct'; }
+    CAREER_CAR = l; SHOWCASE = true; GC.build = {}; GC.pics = [];   // (SHOWCASE: always by daylight; the car's miles come from CAREER_CAR)
+    S = {v: 0, rpm: 0, t: 1, gear: 0, agear: 1, fuel: tank * (l.fuelPct ?? 50) / 100, soc: (l.fuelPct ?? 50) / 100, temp: 40, engineOn: false, health: l.engine, odo: 0, steer: 0, ima: 0, boost: 0};
+    return fn();
+  } finally {
+    [S, CAREER_CAR, ctx, SHOWCASE, GC.build, GC.pics] = was;
+    for (const k in CFG) if (!(k in cfg)) delete CFG[k]; Object.assign(CFG, cfg);
+  }
+}
+
+// ---- The sky behind it all, and what is far away
+function mkSky(g, Q, y, t) {
+  const rnd = seeded(((t.a || 0) * 1e4 | 0) + t.v.length * 77 + 5), s = g.createLinearGradient(0, Math.min(0, y - 380), 0, y); s.addColorStop(0, Q.top); s.addColorStop(1, Q.low); g.fillStyle = s; g.fillRect(0, 0, MK_W, MK_H);
+  if (Q.a > 0.3) for (let i = 0; i < 5; i++) { const x = rnd() * MK_W, cy = y - 90 - rnd() * 190, k = 26 + rnd() * 50; g.fillStyle = `rgba(255,255,255,${(Q.a > 1 ? 0.2 : 0.1).toFixed(2)})`; for (let j = 0; j < 6; j++) { g.beginPath(); g.ellipse(x + (j - 2.5) * k * 0.6, cy - Math.sin(j) * k * 0.15, k * 0.62, k * 0.26, 0, 0, 7); g.fill(); } }
+  g.fillStyle = mixHex(Q.low, '#4a6a3a', Q.a > 0.3 ? 0.75 : 0.35); g.fillRect(0, y - 1, MK_W, MK_H);   // (fields, out to the horizon)
+  g.fillStyle = mixHex(Q.low, '#2f4a34', 0.62); g.beginPath(); g.moveTo(0, y + 2); let q = 12 + rnd() * 10; for (let x = 0; x <= MK_W; x += 16) { q = clamp(q + (rnd() - 0.5) * 9, 9, 34); g.quadraticCurveTo(x - 8, y - q - 5, x, y - q); } g.lineTo(MK_W, y + 2); g.fill();
+}
+
+// ---- The ways to spoil a photo (t.fx), in the order a camera would: aim, shake and focus, light, then what is on the lens
+function mkSpoil(src, l, t) {
+  if (!src) return null;
+  const f = t.fx, W = MK_W, H = MK_H, rnd = seeded(mkSeed(l, 'fx' + t.v + (t.a || 0))), mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
+  let c = src;
+  const step = fn => { const n = mk(), g = n.getContext('2d'); g.imageSmoothingQuality = 'high'; fn(g); c = n; };
+  if (f.tilt) step(g => { const k = 1 + Math.abs(Math.sin(f.tilt)) * 1.15; g.translate(W / 2, H / 2); g.rotate(f.tilt); g.scale(k, k); g.drawImage(c, -W / 2, -H / 2); });
+  if (f.shake) step(g => { const n = 9; for (let i = 0; i < n; i++) { g.globalAlpha = 1 / (i + 1); const q = i / (n - 1) - 0.5; g.drawImage(c, q * f.shake * 60, Math.sin(q * 2.4) * f.shake * 16); } });
+  if (f.blur) for (let n = 0; n < 2; n++) { const k = f.blur * (n ? 0.7 : 1), s = document.createElement('canvas'), q = s.getContext('2d'); s.width = Math.max(24, W / k); s.height = Math.max(18, H / k); q.imageSmoothingQuality = 'high'; q.drawImage(c, 0, 0, s.width, s.height); step(g => g.drawImage(s, 0, 0, W, H)); }
+  if (c === src) c = src;
+  const g = c.getContext('2d'); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
+  const wash = (op, fill) => { g.globalCompositeOperation = op; g.fillStyle = fill; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; };
+  if (f.light === 'flash') { const q = g.createRadialGradient(W / 2, H * 0.52, W * 0.12, W / 2, H * 0.5, W * 0.66); q.addColorStop(0, 'rgba(255,250,235,0.14)'); q.addColorStop(0.5, 'rgba(0,0,0,0.05)'); q.addColorStop(1, 'rgba(0,0,8,0.8)'); g.fillStyle = q; g.fillRect(0, 0, W, H); const s = g.createRadialGradient(f.hot ? f.hot * W : W * 0.46, H * 0.5, 2, f.hot ? f.hot * W : W * 0.46, H * 0.5, 60); s.addColorStop(0, 'rgba(255,255,250,0.95)'); s.addColorStop(0.25, 'rgba(255,255,240,0.4)'); s.addColorStop(1, 'rgba(255,255,240,0)'); g.globalCompositeOperation = 'lighter'; g.fillStyle = s; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; }
+  if (f.under) wash('multiply', `rgb(${[1, 1, 1.06].map(q => Math.round(255 * Math.min(1, (1 - f.under) * q))).join(',')})`);
+  if (f.sun) {   // shot into the sun: everything washed out, rings across the frame
+    const x = W * (0.2 + rnd() * 0.6), y = H * 0.1, q = g.createRadialGradient(x, y, 6, x, y, W * 0.95); q.addColorStop(0, 'rgba(255,255,245,1)'); q.addColorStop(0.1, 'rgba(255,250,225,0.92)'); q.addColorStop(0.5, 'rgba(255,240,200,0.4)'); q.addColorStop(1, 'rgba(255,235,190,0.2)'); g.fillStyle = q; g.fillRect(0, 0, W, H);
+    g.globalCompositeOperation = 'lighter'; for (const [k, r, col] of [[0.5, 34, '90,140,60'], [0.85, 20, '150,90,60'], [1.25, 54, '50,90,140'], [1.6, 26, '140,120,40']]) { g.fillStyle = `rgba(${col},0.4)`; g.beginPath(); g.arc(x + (W / 2 - x) * k, y + (H / 2 - y) * k, r, 0, 7); g.fill(); } g.globalCompositeOperation = 'source-over';
+  }
+  if (f.over) wash('screen', `rgba(255,252,240,${f.over})`);
+  if (f.cast) wash('multiply', f.cast);
+  if (f.window) {   // taken from indoors, through the window: the frame, the curtain and the room in the glass
+    g.globalCompositeOperation = 'screen'; const q = g.createLinearGradient(0, 0, W, H); q.addColorStop(0, 'rgba(120,130,140,0.5)'); q.addColorStop(0.45, 'rgba(60,66,74,0.2)'); q.addColorStop(1, 'rgba(110,104,92,0.42)'); g.fillStyle = q; g.fillRect(0, 0, W, H); g.fillStyle = 'rgba(255,226,160,0.5)'; g.beginPath(); g.moveTo(W * 0.66, H * 0.2); g.lineTo(W * 0.82, H * 0.2); g.lineTo(W * 0.87, H * 0.36); g.lineTo(W * 0.61, H * 0.36); g.fill(); g.fillStyle = 'rgba(210,190,150,0.3)'; g.fillRect(W * 0.735, H * 0.36, 7, H * 0.4); g.globalCompositeOperation = 'source-over';
+    g.fillStyle = '#e9e5da'; g.fillRect(0, 0, W, 26); g.fillRect(0, 0, 30, H); g.fillRect(W * 0.47, 0, 22, H); g.fillStyle = '#c9c4b6'; g.fillRect(W * 0.47 + 18, 0, 4, H); g.fillRect(26, 0, 4, H); g.fillRect(0, 22, W, 4);
+    for (let i = 0; i < 7; i++) { g.fillStyle = i % 2 ? '#a5503e' : '#b8604c'; const x = W - 20 - i * 17; g.beginPath(); g.moveTo(x + 20, 0); g.lineTo(x, 0); g.quadraticCurveTo(x - 10 + i * 2, H * 0.6, x + 12 - i, H); g.lineTo(x + 32, H); g.fill(); }
+  }
+  if (f.smear) { g.globalCompositeOperation = 'screen'; for (let i = 0; i < 3; i++) { const x = W * (0.25 + rnd() * 0.5), y = H * (0.3 + rnd() * 0.4), q = g.createRadialGradient(x, y, 8, x, y, 130 + rnd() * 70); q.addColorStop(0, 'rgba(225,225,215,0.55)'); q.addColorStop(1, 'rgba(225,225,215,0)'); g.fillStyle = q; g.fillRect(0, 0, W, H); } g.globalCompositeOperation = 'source-over'; }
+  if (f.thumb) {   // whoever is holding the camera is in the picture
+    const skin = ckHexOf(s3Seller(l).skin || '#e8b890'), lit = f.light === 'flash' || f.light === 'day' || f.light === 'noon' ? 0 : -0.15, left = f.thumb < 0, k = Math.abs(f.thumb), x = left ? W * 0.02 : W * 0.98, y = H * (left ? 0.95 : 0.06), rr = W * 0.3 * k;
+    g.save(); g.translate(x, y); g.rotate(left ? -0.75 : 2.35); g.scale(1.55, 1); const q = g.createRadialGradient(rr * 0.12, 0, rr * 0.25, 0, 0, rr); q.addColorStop(0, tint(skin, 0.06 + lit)); q.addColorStop(0.62, tint(skin, -0.06 + lit)); q.addColorStop(0.84, tint(skin, -0.24 + lit)); q.addColorStop(1, ckHexOf(tint(skin, -0.3 + lit)) + '00'); g.fillStyle = q; g.beginPath(); g.arc(0, 0, rr, 0, 7); g.fill(); g.restore();
+  }
+  if (f.grain) { const n = 2600 * f.grain; for (let i = 0; i < n; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.1)'; const q = 1 + rnd() * 2.5; g.fillRect(rnd() * W, rnd() * H, q, q); } }
+  if (f.stamp) { g.font = '700 21px "Courier New",monospace'; g.textAlign = 'right'; g.shadowColor = '#ff5a00'; g.shadowBlur = 7; g.fillStyle = '#ffb04a'; g.fillText(f.stamp, W - 18, H - 18); }
+  g.restore(); return c;
+}
+
+// ---- Close-ups drawn flat, from the car's real figures: the gauges, a tire with a penny in it, the dipstick
+const mkPaper = () => { const c = document.createElement('canvas'); c.width = MK_W; c.height = MK_H; return c; };
+const MK_CLOSE = {
+  gauges(l) {   // its own cluster (232), key off, with its real miles and what is in the tank
+    const c = mkPaper(), g = c.getContext('2d'), bike = isBike(rosterOf(l).body), W = MK_W, H = MK_H, q = g.createLinearGradient(0, 0, 0, H); q.addColorStop(0, '#3a3b3e'); q.addColorStop(0.24, '#232427'); q.addColorStop(1, '#0e0e10'); g.fillStyle = q; g.fillRect(0, 0, W, H);
+    return mkAs(l, () => {
+      ctx = g;
+      if (bike) { const G = GC_BIKES[CFG.body] || {}, one = !G.tach && !(CFG.gaugeMax > 9500); g.fillStyle = '#5d8a4a'; g.fillRect(0, 0, W, H * 0.2); g.strokeStyle = '#1b1b1d'; g.lineWidth = 34; g.lineCap = 'round'; g.beginPath(); g.moveTo(-20, H * 0.5); g.quadraticCurveTo(W / 2, H * 0.98, W + 20, H * 0.5); g.stroke();
+        gcSolo('speed', one ? W / 2 : W * 0.31, H * 0.46, one ? 180 : 138, {st: G.st || 'us10', max: G.mph || bikeDialTop()}); if (!one) gcSolo('tach', W * 0.69, H * 0.46, 138, {st: G.st || 'us10'});
+        g.textAlign = 'center'; g.textBaseline = 'middle'; gcOdoDraw(one ? W / 2 : W * 0.31, H * 0.46 + (one ? 112 : 86), 24, {}, GC.pics[0].C); return c; }
+      const bars = CARS[CFG.body].trikeTips; if ((CARS[CFG.body].ix || {}).digital) { digitalCluster(CARS[CFG.body].ix.digital, W / 2, H * 0.44, W * 0.94, W * 0.3); g.font = '700 19px "Courier New",monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#9fd8c8'; g.fillText('ODO ' + l.miles.toLocaleString('en-US'), W / 2, H * 0.44 + W * 0.15 + 26); } else gcDraw(W / 2, H * 0.44, W * 0.94 / (gcBuild(CFG.body).line.l === 'semi' ? 3.6 : 3));
+      if (bars) { g.strokeStyle = '#8c9196'; g.lineWidth = 26; g.lineCap = 'round'; g.beginPath(); g.moveTo(-20, H * 0.7); g.quadraticCurveTo(W / 2, H * 1.08, W + 20, H * 0.7); g.stroke(); return c; }   // (handlebars)
+      g.strokeStyle = '#17181a'; g.lineWidth = 46; g.beginPath(); g.arc(W * 0.5, H * 1.72, W * 0.66, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); g.strokeStyle = 'rgba(255,255,255,0.09)'; g.lineWidth = 7; g.beginPath(); g.arc(W * 0.5, H * 1.72, W * 0.675, Math.PI * 1.1, Math.PI * 1.9); g.stroke();   // (the top of the steering wheel)
+      return c;
+    });
+  },
+  tread(l) {   // the penny test: the less tread, the more of Lincoln you see
+    const c = mkPaper(), g = c.getContext('2d'), v = treadOf(l) / 100, W = MK_W, H = MK_H, rnd = seeded(mkSeed(l, 'tread')); g.fillStyle = '#26262a'; g.fillRect(0, 0, W, H);
+    const deep = 0.12 + v * 0.88, gap = 10 + 20 * deep, dark = mixHex('#2f2f33', '#050506', deep), xs = [0.19, 0.4, 0.6, 0.81];
+    g.fillStyle = '#3a3a3f'; g.fillRect(W * 0.05, 0, W * 0.9, H);
+    for (let y = -60; y < H + 40; y += 58) for (let i = 0; i < 5; i++) { const x0 = i ? W * xs[i - 1] : W * 0.05, x1 = i < 4 ? W * xs[i] : W * 0.95, q = (i % 2 ? 24 : -10); g.strokeStyle = dark; g.lineWidth = Math.max(1.5, gap * 0.42); g.beginPath(); g.moveTo(x0, y + q); g.lineTo(x1, y + q + (i % 2 ? 22 : -22)); g.stroke(); }
+    for (const x of xs) { g.fillStyle = dark; g.fillRect(W * x - gap / 2, 0, gap, H); if (v < 0.45) { g.fillStyle = '#38383c'; g.fillRect(W * x - gap / 2, H * 0.24, gap, 16); g.fillRect(W * x - gap / 2, H * 0.86, gap, 16); } }   // (the wear bars, level with the rest once it is bald)
+    if (v < 0.2) for (let i = 0; i < 9; i++) { g.strokeStyle = 'rgba(160,160,150,0.5)'; g.lineWidth = 1.2; g.beginPath(); const x = W * (0.6 + rnd() * 0.32), y = rnd() * H; g.moveTo(x, y); g.lineTo(x + 14 + rnd() * 20, y + (rnd() - 0.5) * 18); g.stroke(); }
+    const s = g.createLinearGradient(0, 0, W, 0); s.addColorStop(0, 'rgba(0,0,0,0.75)'); s.addColorStop(0.25, 'rgba(0,0,0,0)'); s.addColorStop(0.75, 'rgba(255,255,255,0.05)'); s.addColorStop(1, 'rgba(0,0,0,0.7)'); g.fillStyle = s; g.fillRect(0, 0, W, H);
+    const px = W * xs[1], r = 92, base = H * 0.66, cy = base - r + 14 + deep * 78; g.save(); g.beginPath(); g.rect(0, 0, W, base); g.clip(); g.translate(px, cy); g.rotate(Math.PI);   // (head first into the groove, as it is done)
+    g.fillStyle = '#7a4522'; g.beginPath(); g.arc(-3, -3, r, 0, 7); g.fill(); const q = g.createRadialGradient(30, 34, 8, 0, 0, r); q.addColorStop(0, '#e8a870'); q.addColorStop(1, '#a8622e'); g.fillStyle = q; g.beginPath(); g.arc(0, 0, r - 2, 0, 7); g.fill(); g.strokeStyle = '#8a4f24'; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, r - 8, 0, 7); g.stroke();
+    g.fillStyle = '#8a4f24'; g.beginPath(); g.moveTo(-30, -46); g.quadraticCurveTo(-4, -72, 26, -52); g.lineTo(33, -30); g.lineTo(43, -8); g.lineTo(32, -4); g.lineTo(33, 8); g.lineTo(27, 12); g.quadraticCurveTo(28, 38, 6, 34); g.lineTo(2, 44); g.quadraticCurveTo(34, 56, 42, 74); g.quadraticCurveTo(0, 96, -52, 66); g.quadraticCurveTo(-34, 44, -30, 20); g.quadraticCurveTo(-46, -16, -30, -46); g.fill();
+    g.font = '700 11px Georgia,serif'; g.textAlign = 'center'; g.fillText('LIBERTY', -56, 4); g.fillText('1996', 60, 40); g.restore();
+    g.fillStyle = dark; g.fillRect(px - gap / 2, base, gap, 30);
+    return c;
+  },
+  dipstick(l) {
+    const c = mkPaper(), g = c.getContext('2d'), v = clamp(l.oil / 60, 0, 1), W = MK_W, H = MK_H, rnd = seeded(mkSeed(l, 'dip')), oil = v > 0.5 ? mixHex('#7a4a14', '#d89a2c', (v - 0.5) * 2) : mixHex('#0c0907', '#7a4a14', v * 2);
+    g.fillStyle = '#4a4640'; g.fillRect(0, 0, W, H); for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '20,18,16' : '120,116,108'},0.16)`; g.beginPath(); g.ellipse(rnd() * W, rnd() * H, 40 + rnd() * 120, 20 + rnd() * 60, rnd() * 3, 0, 7); g.fill(); }
+    g.save(); g.translate(W * 0.5, H * 0.54); g.rotate(-0.12);   // a rag, and what came off the stick
+    for (const [k, col] of [[1, '#b9b2a2'], [0.93, '#d9d3c4']]) { g.fillStyle = col; g.beginPath(); for (let i = 0; i <= 26; i++) { const t = i / 26 * Math.PI * 2, q = 1 + 0.07 * Math.sin(i * 2.7) + 0.05 * Math.sin(i * 5.1); g.lineTo(Math.sign(Math.cos(t)) * Math.pow(Math.abs(Math.cos(t)), 0.55) * 270 * q * k, Math.sign(Math.sin(t)) * Math.pow(Math.abs(Math.sin(t)), 0.55) * 160 * q * k); } g.fill(); }
+    g.strokeStyle = 'rgba(120,110,95,0.4)'; g.lineWidth = 3; for (let i = 0; i < 7; i++) { g.beginPath(); g.moveTo(-230 + i * 70, -130); g.quadraticCurveTo(-200 + i * 66, 0, -240 + i * 80, 130); g.stroke(); }
+    for (let i = 0; i < 5; i++) { const x = -150 + rnd() * 300, y = 40 + rnd() * 70, q = g.createRadialGradient(x, y, 4, x, y, 34 + rnd() * 34); q.addColorStop(0, oil + 'dd'); q.addColorStop(0.7, oil + '88'); q.addColorStop(1, oil + '00'); g.fillStyle = q; g.fillRect(-280, -170, 560, 340); }
+    g.fillStyle = '#2a2826'; g.fillRect(-W, -24, W * 1.62, 22); g.fillStyle = '#b9bec2'; g.fillRect(-W, -30, W * 1.62, 22); g.fillStyle = '#e4e8ea'; g.fillRect(-W, -30, W * 1.62, 5); g.fillStyle = oil; g.fillRect(20, -31, W * 0.62 - 20, 24); g.fillStyle = 'rgba(255,255,255,0.28)'; g.fillRect(24, -28, W * 0.62 - 40, 4);
+    g.fillStyle = '#3a3d40'; for (const x of [70, 232]) { g.beginPath(); g.arc(x, -19, 4.5, 0, 7); g.fill(); } g.font = '700 14px Arial'; g.fillText('L', 50, -14); g.fillText('F', 244, -14); if (v < 0.35) { g.fillStyle = oil; g.beginPath(); g.ellipse(200, 2, 13, 20, 0, 0, 7); g.ellipse(300, -2, 9, 12, 0, 0, 7); g.fill(); }
+    g.restore(); return c;
+  }
+};
+
+// ---- Taking them: one at a time on a timer, whichever the page needs that is in sight first
+function mkSoon() { if (!MK.timer) MK.timer = setTimeout(mkWork, 20); }
+function mkWork() {
+  MK.timer = 0;
+  const L = SM3.pc && CAREER && CAREER.market && [...document.querySelectorAll('#s3pc img[data-mk]:not([src])')]; if (!L || !L.length) { mkSceneFree(); return; }
+  const body = document.querySelector('#s3pc .pc-body').getBoundingClientRect(), seen = L.map(im => { const r = im.getBoundingClientRect(); return [im, (r.bottom > body.top && r.top < body.bottom ? 0 : 1000 + r.top) + (im.dataset.big ? -500 : 0)]; }).sort((a, b) => a[1] - b[1]);
+  const im = seen[0][0], [i, k] = im.dataset.mk.split('.').map(Number), l = CAREER.market.list[i];
+  let url = l && MK.pics.get(mkPicKey(l, k));
+  if (l && !url) {
+    const t0 = performance.now(), key = mkPicKey(l, k); let c = null;
+    try { c = mkRender(l, mkShoot(l).shots[k]); } catch (e) { console.warn('Photo of ' + l.id + ' failed:', e && e.message); }
+    const q = c && (mkShoot(l).shots[k].fx.jpg || 0.82); url = c ? c.toDataURL('image/jpeg', q) : 'x';   // ('x': it could not be taken)
+    MK.pics.set(key, url); while (MK.pics.size > MK_MAX) MK.pics.delete(MK.pics.keys().next().value);   // (the oldest go first)
+    MK.ms.push(performance.now() - t0); if (MK.ms.length > 60) MK.ms.shift(); if (!c) MK.bad++;
+  }
+  for (const e of L) if (e.dataset.mk === im.dataset.mk) { if (url && url !== 'x') e.src = url; else mkFail(e, l); }
+  mkSoon();
+}
+// No photo could be made (no WebGL): the old drawing, seen from the side, as the career's market has it
+function mkFail(im, l) { const d = document.createElement('div'); d.className = 'mk-drawn'; if (l) d.innerHTML = marketPhoto(l, rosterOf(l)); im.replaceWith(d); }
 /* ---------- Mechanic games: hammering out a dent, spraying, welding ---------- */
 // Three of the games of 409-mechanic.js (read its head first). Each is an object:
 //   start(D)               D is the stage from mgFor; sets up MG.g, its own state
@@ -64916,11 +65662,6 @@ const s3AskPrice = l => l.deal ? l.deal.price : l.price;
 // The least they will take now: what the car is worth to them, plus whatever they have not been caught at
 const s3MeetFloor = l => { const said = (l.deal && l.deal.said) || {}; let p = l.fair * l.ad.low; for (const k in l.ad.over) if (!said[k]) p += l.ad.over[k]; return s3Round$(p); };
 const s3Deal = l => l.deal || (l.deal = {price: l.price, pat: 3, said: {}});
-// The ad's picture: from before whatever it leaves out
-function s3AdPhoto(l) {
-  const H = l.ad.hide, seen = l.seen || {}, v = (k, d) => k in H && !seen[k] ? H[k] === null ? d : H[k] : l[k];
-  return marketPhoto(Object.assign({}, l, {price: s3AskPrice(l), body: v('body', 78), rust: v('rust', 22)}), rosterOf(l));
-}
 // The condition as you know it: the ad's word until you have seen for yourself
 function s3AdBars(l) {
   const r = rosterOf(l), horse = CARS[r.body].horse, seen = l.seen || {}, rows = [];
@@ -64935,21 +65676,8 @@ function s3AdBars(l) {
   return `<div class="cr-bars">${rows.join('')}</div>`;
 }
 
-// ---- Arranging it, on the computer (from s3PcRender's Marketplace page)
+// ---- Arranging it, on the computer (the Marketplace's pages are 409-market-page.js, its photos 409-market-photos.js)
 const s3Meet = () => { const L = SM3.on && CAREER && CAREER.market && CAREER.market.list; if (L) for (const l of L) if (l.meet && !l.sold && l.ad) return l; return null; };
-function s3MarketPage() {
-  const now = s3Meet();
-  return `<p class="pc-tip">Private sellers. The bars are what the ad says; ✓ marks what you have seen for yourself. Meet a seller to look the car over and talk about the price, or buy it unseen and have it dropped off at your unit. Cars that don't run are cheap, but they have to be hauled home and fixed.${s3Free() <= 0 ? ' <b style="color:#e2552f">Your unit has no space for another car.</b>' : ''} Bikes fit in beside the cars.</p>${dcWaitHtml()}<div class="cr-list">` +
-    s3Ads().map((l, i) => {
-      const r = rosterOf(l), price = s3AskPrice(l), short = price - CAREER.money, full = s3Free(l.id) <= 0, can = !l.sold && short <= 0 && !full;
-      return `<div class="cr-card">${s3AdPhoto(l)}<h3>${l.year || r.year} ${r.name}${l.feLabel ? ' ' + l.feLabel : ''}</h3>
-        <div class="sub">${l.miles.toLocaleString('en-US')} miles · ${l.fe ? ENGINES[l.fe].hp : r.hp} hp · ${r.drive}${l.fb === 'auto' ? ' · automatic' : ''}</div>${l.nr ? '<div style="color:#e2552f;font-weight:700">DOES NOT RUN</div>' : ''}${s3AdBars(l)}
-        <div class="note">${s3Seller(l).name}: "${l.note}"</div><div class="sub">At ${S3_MEETS[l.ad.spot].at}</div>
-        <div class="cr-row"><span class="cr-price">${fmt$(price)}</span>${l.sold ? '' : `<button class="cr-btn" data-pc="meet" data-i="${i}">${l === now ? 'Call it off' : 'Meet the seller'}</button>`}</div>
-        ${l === now ? `<div class="sub" style="color:#9fd08a">Meetup set: ${s3MeetWhen(l)}. It's on your map.</div>` : ''}
-        ${l.nr ? dcCardRows(l, i) : `<div class="cr-row"><span></span><button class="cr-btn ghost" data-pc="buy" data-i="${i}"${can ? '' : ' disabled'}>${l.sold ? 'Sold' : full ? 'Unit full' : short > 0 ? `Need ${fmt$(short)} more` : 'Buy it unseen'}</button></div>`}</div>`;
-    }).join('') + '</div>';
-}
 const s3MeetWhen = l => `${l.meet.until > CAREER.day ? 'today or tomorrow' : 'today'}, ${s3HourText(S3_HOURS.meet[0])} to ${s3HourText(S3_HOURS.meet[1])}`;
 document.addEventListener('click', e => {
   const b = e.target.closest('#s3pc [data-pc="meet"]');
