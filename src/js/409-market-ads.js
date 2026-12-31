@@ -42,10 +42,10 @@ const mkTrouble = (F, a, kinds) => F.reduce((t, f) => { const k = f.n[0] * Math.
 
 // ---- The photo set
 function mkShoot(l) {
-  const A = l.ad, key = [mkLKey(l), A.spot, A.who, A.t, SETTINGS.models].join('|');
+  const lot = mkIsLot(l), A = l.ad, key = lot ? 'lot' + mkLKey(l) : [mkLKey(l), A.spot, A.who, A.t, SETTINGS.models].join('|');   // (a BidRun lot: 409-market-z-bidrun.js)
   if (MK_SETS.has(key)) return MK_SETS.get(key);
   if (MK_SETS.size > 60) MK_SETS.clear();
-  const S = mkMakeSet(l); MK_SETS.set(key, S); return S;
+  const S = lot ? brShoot(l) : mkMakeSet(l); MK_SETS.set(key, S); return S;
 }
 const MK_SETS = new Map();
 function mkMakeSet(l) {

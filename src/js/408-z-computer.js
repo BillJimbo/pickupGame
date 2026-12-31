@@ -8,7 +8,7 @@
 const PC_OS = 'Dipstick 2003';
 const PC_APPS = {
   market: {name: 'Marketplace', say: 'Used cars from private sellers. Go and meet one, or buy unseen. A new lot every day.', page: () => s3MarketPage()},   // (409-market-page.js)
-  auction: {name: 'BidRun Auctions', say: 'Older cars in like-new condition. Bid over a few days.', page: () => s3AuctionPage()},
+  auction: {name: 'BidRun Auctions', say: 'Older cars in like-new condition. Bid over a few days.', page: () => s3AuctionPage()},   // (409-market-z-bidrun.js)
   races: {name: 'RaceDay', say: 'Every race in the county, what it takes to enter, and a tow to the track.', page: () => s3RacesPage()},   // (409-season.js)
   jobs: {name: 'Job Board', say: "Paid work open today: cars to tow for Ray, customers' cars at Bill's, and Gino's.", page: () => jbPage()},   // (409-z-job-board.js)
   journal: {name: 'Your Season', say: 'The story so far, your trophies, and how you stand against the regulars.', page: () => s3JournalPage()},
@@ -159,7 +159,7 @@ function s3PcRender(note = '') {
   const el = $('s3pc'), home = !PC_APPS[SM3.pc], A = PC_APPS[SM3.pc];
   note = s3HomeSay(note);   // ("your unit", if home is somewhere else now: the words only, never the page around them)
   const say = note ? `<div class="pc-note" role="status">${note}</div>` : '';
-  const page = home ? pcDesk() + say : `<div class="pc-app"><div class="pc-bar">${pcIcon(SM3.pc)}<b>${A.name}</b><button type="button" class="pc-x" data-pc="home">${SM3.pc === 'market' && MKP.open ? 'Close' : 'Close (Esc)'}</button></div>${say}<div class="pc-body">${s3HomeSay(A.page())}</div></div>`;
+  const page = home ? pcDesk() + say : `<div class="pc-app"><div class="pc-bar">${pcIcon(SM3.pc)}<b>${A.name}</b><button type="button" class="pc-x" data-pc="home">${mkSite() && MKP.open ? 'Close' : 'Close (Esc)'}</button></div>${say}<div class="pc-body">${s3HomeSay(A.page())}</div></div>`;
   const menu = `<div class="pc-menu" role="dialog" aria-label="Start menu" hidden><div class="pc-who">${pcIcon('key')}<span><b>${PC_OS}</b><small>${S3_GARAGES[s3GarIn()].name}</small></span></div>
     <div class="pc-list">${Object.entries(PC_APPS).map(([k, P]) => `<button type="button" data-pc="${k}">${pcIcon(k)}<span><b>${P.name}</b><small>${s3HomeSay(P.say)}</small></span></button>`).join('')}</div>
     <div class="pc-foot">${home ? '' : `<button type="button" data-pc="home">${pcIcon('desktop')}Desktop</button>`}<button type="button" data-pc="close">${pcIcon('leave')}Leave the desk</button></div></div>`;
@@ -183,22 +183,8 @@ document.addEventListener('click', e => {
     s3PcRender(`Bought: ${carTitle(c)}. The seller dropped it off at your unit.`);
     return;
   }
-  if (k === 'bid' || k === 'bidjump') { const a = CAREER.auctions[Number(b.dataset.i)]; const msg = s3Bid(a, k === 'bidjump' ? s3Jump(a) : 0); careerSave(); s3PcRender(msg); }
+  if (k === 'bid' || k === 'bidjump') { const a = CAREER.auctions[Number(b.dataset.i)]; const msg = s3Bid(a, k === 'bidjump' ? s3Jump(a) : 0); careerSave(); const y = mkBody().scrollTop; s3PcRender(msg); mkBody().scrollTop = y; const again = $('s3pc').querySelector('[data-pc="bid"]:not(:disabled),[data-mkp="back"]'); if (again) again.focus({preventScroll: true, focusVisible: false}); }   // (still at the same lot)
 });
-
-// ---- BidRun Auctions' page (the bidding itself is in 408-story-mode.js)
-function s3AuctionPage() {
-  return `<p class="pc-tip">Cars like new, bid on over a few days. Each auction closes at the end of its last day; if you lead then, it is yours (you need the money and a free space then).</p><div class="cr-list">` +
-    CAREER.auctions.map((a, i) => {
-      const r = rosterOf(a), left = a.endDay - CAREER.day, inc = s3Inc(a);
-      return `<div class="cr-card">${marketPhoto(a, r)}<h3>${a.year} ${r.name}</h3>
-          <div class="sub">${a.miles.toLocaleString('en-US')} miles · ${r.hp} hp · ${r.drive} · ${a.bids} bids</div>${condBars(a)}
-          <div class="note">"${a.note}"</div>
-          <div class="cr-row"><span class="cr-price">${fmt$(a.bid)}</span><span class="sub">${left <= 0 ? 'Closes tonight' : `Closes in ${left + 1} days`}${a.lead === 'you' ? ' · <b style="color:var(--ok)">YOU LEAD</b>' : a.lead ? ' · outbid' : ''}</span>
-          <button class="cr-btn" data-pc="bid" data-i="${i}"${a.lead === 'you' ? ' disabled' : ''}>${a.lead === 'you' ? 'Leading' : 'Bid ' + fmt$(a.bid + inc)}</button></div>
-          ${a.lead === 'you' ? '' : `<div class="cr-row"><span class="sub">Or jump ahead:</span><button class="cr-btn" data-pc="bidjump" data-i="${i}">Bid ${fmt$(s3Jump(a))}</button></div>`}</div>`;
-    }).join('') + '</div>';
-}
 
 // ---- The same picture on the monitor in the room (408 and 409-garages.js put it on the desk): sky, sun, hills, the taskbar
 function s3PcScreen(M) {

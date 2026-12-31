@@ -50,7 +50,8 @@ function mkBall(M, x, y, z, r, col, sq = 1, k = 0) {
 // ahead of it, a fence or hedge either side. hx, hy: how far the car reaches; back: where the building begins
 const MK_SIDING = ['#d8d2c0', '#a9b8c2', '#c9b58c', '#9aa88a', '#c4a08a', '#e4e0d6', '#8f9aa6'];
 function mkPlace(l, hx, room) {
-  const M = gwMesh(), o = MK_O, spot = l.ad.spot, back = o - room, rnd = seeded([...spot].reduce((a, c) => a * 31 + c.charCodeAt(0) >>> 0, 5)), pick = a => a[Math.floor(rnd() * a.length)];
+  const spot = mkSpotOf(l), own = BR_PLACES[spot]; if (own) { const Q = gwMesh(); own(Q, hx, room); return Q; }   // (BidRun's own places: 409-market-z-bidrun.js)
+  const M = gwMesh(), o = MK_O, back = o - room, rnd = seeded([...spot].reduce((a, c) => a * 31 + c.charCodeAt(0) >>> 0, 5)), pick = a => a[Math.floor(rnd() * a.length)];
   const box = (x0, x1, y0, y1, z0, z1, c, k) => gwBox(M, o + x0, o + x1, o + y0, o + y1, z0, z1, c, k), B = -room, flat = (x0, x1, y0, y1, z, c, k) => mkFlat(M, o + x0, o + x1, o + y0, o + y1, z, c, k);
   const rail = (y, c, z1 = 1.15) => { for (let x = -22; x <= 14; x += 2.4) box(x - 0.06, x + 0.06, y - 0.06, y + 0.06, 0, z1, c, 8); for (const z of [0.42, 0.85]) box(-22, 14, y - 0.03, y + 0.03, z, z + 0.13, c, 8); };
   const hedge = (y, h, x0 = -20, x1 = 9) => { for (let x = x0; x < x1; x += 1.1) mkBall(M, o + x, o + y + (rnd() - 0.5) * 0.2, h * 0.5, 0.95, tint('#40662e', (rnd() - 0.5) * 0.12), h * 0.62); };
@@ -240,7 +241,7 @@ function mkRender(l, t) {
       if (t.v === 'spot') {   // close up on a place on the car: t.p [u, v, z], t.n which way it faces
         const [u, v, z0] = t.p, z = z0 + ((e.X && e.X.rideDz) || 0), sl = t.slant === undefined ? 0.5 : t.slant, a = Math.atan2(t.n[1], t.n[0]) + sl, d = t.near || 1.5; cam = look(e.ox + u + Math.cos(a) * d, e.oy + v + Math.sin(a) * d, Math.max(0.3, z + (t.up === undefined ? 0.35 : t.up)), e.ox + u, e.oy + v, z, 0.95);
       } else {
-        const a = (MK_VIEW[t.v] || 0) + (t.a || 0), z = t.z || Math.max(1.35, Math.min(1.62, E[4] + 0.35)), tz = E[4] * 0.45, lens = 1.02; let d = 2;
+        const a = (MK_VIEW[t.v] || 0) + (t.a || 0), z = t.z || Math.max(1.35, Math.min(1.62, E[4] + 0.35)), tz = E[4] * 0.45, lens = t.lens || 1.02; let d = 2;
         for (; d < S.room - 0.9; d += 0.2) { const c = look(o + Math.cos(a) * d, o + Math.sin(a) * d, z, o, o, tz, lens); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, ok = true;
           for (const p of P) { const dx = p[0] - c.x, dy = p[1] - c.y, f = dx * c.c + dy * c.s; if (f < 0.4) { ok = false; break; } const px = c.cx + c.F * (dy * c.c - dx * c.s) / f, py = c.cy - c.F * (p[2] - c.z) / f; x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py); }
           if (ok && x1 - x0 < w * 0.86 && y1 - y0 < h * 0.74) break; }
@@ -296,6 +297,7 @@ function mkAs(l, fn) {
 
 // ---- The sky behind it all, and what is far away
 function mkSky(g, Q, y, t) {
+  if (Q.back) { const s = g.createLinearGradient(0, 0, 0, MK_H); s.addColorStop(0, Q.top); s.addColorStop(1, Q.low); g.fillStyle = s; g.fillRect(0, 0, MK_W, MK_H); return; }   // (indoors)
   const rnd = seeded(((t.a || 0) * 1e4 | 0) + t.v.length * 77 + 5), s = g.createLinearGradient(0, Math.min(0, y - 380), 0, y); s.addColorStop(0, Q.top); s.addColorStop(1, Q.low); g.fillStyle = s; g.fillRect(0, 0, MK_W, MK_H);
   if (Q.a > 0.3) for (let i = 0; i < 5; i++) { const x = rnd() * MK_W, cy = y - 90 - rnd() * 190, k = 26 + rnd() * 50; g.fillStyle = `rgba(255,255,255,${(Q.a > 1 ? 0.2 : 0.1).toFixed(2)})`; for (let j = 0; j < 6; j++) { g.beginPath(); g.ellipse(x + (j - 2.5) * k * 0.6, cy - Math.sin(j) * k * 0.15, k * 0.62, k * 0.26, 0, 0, 7); g.fill(); } }
   g.fillStyle = mixHex(Q.low, '#4a6a3a', Q.a > 0.3 ? 0.75 : 0.35); g.fillRect(0, y - 1, MK_W, MK_H);   // (fields, out to the horizon)
@@ -334,6 +336,7 @@ function mkSpoil(src, l, t) {
   }
   if (f.grain) { const n = 2600 * f.grain; for (let i = 0; i < n; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.1)'; const q = 1 + rnd() * 2.5; g.fillRect(rnd() * W, rnd() * H, q, q); } }
   if (f.stamp) { g.font = '700 21px "Courier New",monospace'; g.textAlign = 'right'; g.shadowColor = '#ff5a00'; g.shadowBlur = 7; g.fillStyle = '#ffb04a'; g.fillText(f.stamp, W - 18, H - 18); }
+  if (f.mark) { g.font = '700 15px Arial'; g.textAlign = 'right'; g.shadowColor = 'rgba(0,0,0,0.7)'; g.shadowBlur = 3; g.fillStyle = 'rgba(255,255,255,0.72)'; g.fillText(f.mark, W - 14, H - 13); }   // (BidRun's name on its photos)
   g.restore(); return c;
 }
 
@@ -344,7 +347,7 @@ const MK_CLOSE = {
     const c = mkPaper(), g = c.getContext('2d'), bike = isBike(rosterOf(l).body), W = MK_W, H = MK_H, q = g.createLinearGradient(0, 0, 0, H); q.addColorStop(0, '#3a3b3e'); q.addColorStop(0.24, '#232427'); q.addColorStop(1, '#0e0e10'); g.fillStyle = q; g.fillRect(0, 0, W, H);
     return mkAs(l, () => {
       ctx = g;
-      if (bike) { const G = GC_BIKES[CFG.body] || {}, one = !G.tach && !(CFG.gaugeMax > 9500); g.fillStyle = '#5d8a4a'; g.fillRect(0, 0, W, H * 0.2); g.strokeStyle = '#1b1b1d'; g.lineWidth = 34; g.lineCap = 'round'; g.beginPath(); g.moveTo(-20, H * 0.5); g.quadraticCurveTo(W / 2, H * 0.98, W + 20, H * 0.5); g.stroke();
+      if (bike) { const G = GC_BIKES[CFG.body] || {}, one = !G.tach && !(CFG.gaugeMax > 9500); g.fillStyle = mkIsLot(l) ? '#aeb2b6' : '#5d8a4a'; g.fillRect(0, 0, W, H * 0.2); g.strokeStyle = '#1b1b1d'; g.lineWidth = 34; g.lineCap = 'round'; g.beginPath(); g.moveTo(-20, H * 0.5); g.quadraticCurveTo(W / 2, H * 0.98, W + 20, H * 0.5); g.stroke();
         gcSolo('speed', one ? W / 2 : W * 0.31, H * 0.46, one ? 180 : 138, {st: G.st || 'us10', max: G.mph || bikeDialTop()}); if (!one) gcSolo('tach', W * 0.69, H * 0.46, 138, {st: G.st || 'us10'});
         g.textAlign = 'center'; g.textBaseline = 'middle'; gcOdoDraw(one ? W / 2 : W * 0.31, H * 0.46 + (one ? 112 : 86), 24, {}, GC.pics[0].C); return c; }
       const bars = CARS[CFG.body].trikeTips; if ((CARS[CFG.body].ix || {}).digital) { digitalCluster(CARS[CFG.body].ix.digital, W / 2, H * 0.44, W * 0.94, W * 0.3); g.font = '700 19px "Courier New",monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#9fd8c8'; g.fillText('ODO ' + l.miles.toLocaleString('en-US'), W / 2, H * 0.44 + W * 0.15 + 26); } else gcDraw(W / 2, H * 0.44, W * 0.94 / (gcBuild(CFG.body).line.l === 'semi' ? 3.6 : 3));
@@ -385,9 +388,9 @@ const MK_CLOSE = {
 function mkSoon() { if (!MK.timer) MK.timer = setTimeout(mkWork, 20); }
 function mkWork() {
   MK.timer = 0;
-  const L = SM3.pc && CAREER && CAREER.market && [...document.querySelectorAll('#s3pc img[data-mk]:not([src])')]; if (!L || !L.length) { mkSceneFree(); return; }
+  const L = SM3.pc && CAREER && [...document.querySelectorAll('#s3pc img[data-mk]:not([src])')]; if (!L || !L.length) { mkSceneFree(); return; }
   const body = document.querySelector('#s3pc .pc-body').getBoundingClientRect(), seen = L.map(im => { const r = im.getBoundingClientRect(); return [im, (r.bottom > body.top && r.top < body.bottom ? 0 : 1000 + r.top) + (im.dataset.big ? -500 : 0)]; }).sort((a, b) => a[1] - b[1]);
-  const im = seen[0][0], [i, k] = im.dataset.mk.split('.').map(Number), l = CAREER.market.list[i];
+  const im = seen[0][0], [i, k] = im.dataset.mk.split('.').map(Number), l = mkLots()[i];
   let url = l && MK.pics.get(mkPicKey(l, k));
   if (l && !url) {
     const t0 = performance.now(), key = mkPicKey(l, k); let c = null;
