@@ -1816,7 +1816,7 @@ const TOUCH = {st: 0, thr: 0, brk: 0, clu: 0};
 const PAD = {live: false, kind: 'xbox', key: '', id: '', gp: null, seen: {}, held: new Map(), walk: [0, 0], mode: '', root: null, rootId: '', cur: null, sign: '', signs: {}, rect: null, dir: '', reps: 0, repT: 0,
   look: 0, t: 0, bump: 0, grinds: 0, buzzT: 0, gate: 0, gateG: null, cap: null, wiz: null, woke: false, ana: false, sending: false, clicking: false, blocked: false};
 const PAD_DEFAULTS = {padShift: 'bumpers', padSteer: 'eased', padSens: 100, padDead: 12, padLook: 100, padInvert: 'off', padRumble: 'on'};
-const SETTINGS = Object.assign({}, PAD_DEFAULTS, {units: 'mph', cockpit: '3d', quality: 'full', sway: true, terrain: 'normal', renderer: 'gl', volume: 80, music: true, view: 'cockpit', tips: true, pixel: 'off', models: 'retro', engineSound: 'modeled', line: 'on', radioVol: 50, radioSt: -1, radioDj: 'on', gears: 'manual', touch: 'auto', touchSteer: 'slide', police: 'on', wayLine: 'on', skids: 'on', onlineSig: 'on'}, TOUCH_DEV ? {gfx: 'low', view: 'chase', gears: 'clutch'} : {},
+const SETTINGS = Object.assign({}, PAD_DEFAULTS, {units: 'mph', cockpit: '3d', quality: 'full', sway: true, terrain: 'normal', renderer: 'gl', volume: 80, music: true, view: 'cockpit', tips: true, pixel: 'off', models: 'retro', engineSound: 'modeled', line: 'on', radioVol: 50, radioSt: -1, radioDj: 'on', gears: 'manual', touch: 'auto', touchSteer: 'slide', police: 'on', wayLine: 'on', lookBack: 'normal', skids: 'on', onlineSig: 'on'}, TOUCH_DEV ? {gfx: 'low', view: 'chase', gears: 'clutch'} : {},
   (() => { try { return JSON.parse(localStorage.getItem('pt-settings')) || {}; } catch (e) { return {}; } })());
 // Are the on-screen controls (295) in use? (Up here: the very first resize asks)
 const touchOn = () => SETTINGS.touch === 'on' || (SETTINGS.touch !== 'off' && TOUCH_DEV);
@@ -44240,7 +44240,8 @@ const SET_TABS = [
     ['Camera', [
       {key: 'view', name: 'Start drives in', note: '{k:view} changes the camera during a drive.', opts: [['cockpit', 'Cockpit'], ['bumper', 'Bumper'], ['chase', 'Chase']]},
       {key: 'cockpit', name: 'Cockpit', note: 'The 3D cabs have real depth. Simple leaves out the small details for speed.', opts: [['2d', 'Classic 2D'], ['3d-simple', '3D simple'], ['3d-full', '3D detailed']]},
-      {key: 'sway', name: 'Head movement', note: 'Your head leans in corners and tips forward under braking.', opts: ON_OFF, needs: () => SETTINGS.cockpit === '2d' ? 'Only in the 3D cockpits.' : ''}]],
+      {key: 'sway', name: 'Head movement', note: 'Your head leans in corners and tips forward under braking.', opts: ON_OFF, needs: () => SETTINGS.cockpit === '2d' ? 'Only in the 3D cockpits.' : ''},
+      {key: 'lookBack', name: 'Camera return', note: 'How soon and how fast the view drifts back to the front after you look around.', opts: [['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast']]}]],
     ['Gears', [
       {key: 'gears', name: 'Clutch and gears', note: 'Auto clutch works the pedal for you. Automatic picks the gears too. Driving School always teaches the real thing.', opts: [['manual', 'Manual'], ['clutch', 'Auto clutch'], ['auto', 'Automatic']]}]],
     ['Open world', [
@@ -44950,7 +44951,7 @@ cv.addEventListener('pointermove', e => {
   if (mgOn()) {}   // (the finger aims: 409-mechanic.js)
   else if (GW.on) { GW.yaw += dx; GW.pitch = clamp(GW.pitch - dy, -0.62, 0.62); }
   else if (WK.on) { WK.yaw += dx; WK.pitch = clamp(WK.pitch - dy, -0.7, 0.7); }
-  else if (!STUDIO && lookDriving() && lookOk()) { const lim = VIEW === 'cockpit' ? 2.2 : Math.PI; LOOK.yaw = clamp(LOOK.yaw + dx, -lim, lim); LOOK.pitch = clamp(LOOK.pitch - dy, -0.5, 0.45); LOOK.idle = 0; }
+  else if (!STUDIO && lookDriving() && lookOk()) { const lim = VIEW === 'cockpit' ? 2.2 : Math.PI; LOOK.yaw = clamp(LOOK.yaw + dx, -lim, lim); LOOK.pitch = clamp(LOOK.pitch - dy, -0.5, 0.45); LOOK.idle = 0; LOOK.stick = false; }
 });
 for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, e => { if (TC.look && TC.look.id === e.pointerId) TC.look = null; });
 // Phones only allow sound once a finger has lifted, and must fall silent when the page is put away
@@ -45240,7 +45241,7 @@ function padDrive(v, ax, down, dt) {
 function padLook(x, y, dt) {
   if (!lookDriving() || !lookOk()) return;
   const [a, b] = padStick(x, y), k = 1 - Math.exp(-dt / 0.09);
-  if (!a && !b) { if (PAD.looking) { LOOK.idle = 1.01; PAD.looking = false; } return; }
+  if (!a && !b) { if (PAD.looking) { LOOK.stick = true; PAD.looking = false; } return; }   // (let go: back sooner than after the mouse)
   PAD.looking = true; LOOK.idle = 0;
   const lim = VIEW === 'cockpit' ? 2.2 : Math.PI, up = SETTINGS.padInvert === 'on' ? b : -b;
   LOOK.yaw += (a * lim - LOOK.yaw) * k; LOOK.pitch += (clamp(up * 0.5, -0.5, 0.45) - LOOK.pitch) * k;
@@ -46840,7 +46841,7 @@ const carTitle = car => { const r = rosterOf(car); return `${car.year || r.year}
 // skips the lot.
 const INTRO_STEPS = [
   {scene: 'work', who: 'You', text: 'Hey uncle Bill, Mom kicked me out. Do you know how I could make a few extra bucks to afford rent?', voice: {pitch: 1.3, rate: 1.05}},
-  {scene: 'bill', who: 'Bill', text: "Well, my buddy Gino is looking for a driver. Here's an old rig. Good luck.", voice: {pitch: 0.5, rate: 0.88}},
+  {scene: 'bill', who: 'Bill', text: "Well, my buddy Gino is looking for a driver. Here's an old rig. Good luck.", voice: {pitch: 0.5, rate: 0.86}},
   {scene: 'atc', who: '', text: 'Your first ride: a 1981 Honda ATC110. Money: $0. Gino\'s Pizza is waiting in the Races tab.'}
 ];
 let INTRO = null;
@@ -46852,17 +46853,44 @@ function playIntro(done, steps = INTRO_STEPS) {
   introNext();
   requestAnimationFrame(introFrame);
 }
+// ---- Voices ----
+// The browser fills its voice list late: empty at first, then (Chrome) only a few network voices, one of them "Google UK
+// English Female", and the computer's own voices half a second later. So the list is asked for as the page loads, the
+// first line waits for it (VOX_WAIT ms at most, once), and each speaker keeps the voice picked for them.
+const VOX = {pick: {}, t0: performance.now()}, VOX_WAIT = 2500;
+const voxList = () => { try { return speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)); } catch (e) { return []; } };
+const voxLocal = () => voxList().some(v => v.localService);
+const voxReady = (since = VOX.t0) => VOX.late || voxLocal() || performance.now() - since > VOX_WAIT;
+if (window.speechSynthesis) { voxList(); try { speechSynthesis.addEventListener('voiceschanged', voxList); } catch (e) {} }
+function voxFor(who) {
+  const vs = voxList(), kept = vs.find(v => v.voiceURI === VOX.pick[who]);
+  if (kept) return kept;
+  // Bill gets a man's voice (\b, so "female" does not count as "male"), the computer's own before a network one
+  const men = who === 'Bill' ? vs.filter(v => /\b(male|daniel|fred|alex|george|david)\b/i.test(v.name)) : [];
+  const v = men.find(x => x.localService) || men[0] || vs.find(x => x.default) || vs.find(x => x.localService) || vs[0];
+  if (v) VOX.pick[who] = v.voiceURI;
+  return v || null;
+}
 function introSay(st) {
-  INTRO.speechDone = true;
+  const I = INTRO, step = I.step;
+  const asked = performance.now();
+  I.speechDone = true;
   if (!st.voice || !window.speechSynthesis) return;
-  try {
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(st.text), vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
-    if (vs.length) u.voice = vs.find(v => /male|daniel|fred|alex|george|david/i.test(v.name) && st.who === 'Bill') || vs[0];
-    u.pitch = st.voice.pitch; u.rate = st.voice.rate; u.volume = SETTINGS.volume / 100;
-    INTRO.speechDone = false; u.onend = u.onerror = () => { if (INTRO) INTRO.speechDone = true; };
-    speechSynthesis.speak(u);
-  } catch (e) { INTRO.speechDone = true; }
+  const done = () => { if (INTRO === I && I.step === step) I.speechDone = true; };
+  const go = () => {
+    if (INTRO !== I || I.step !== step) return;   // (moved on while waiting for the voices)
+    if (!voxReady(asked)) { setTimeout(go, 100); return; }
+    if (!voxLocal()) VOX.late = true;   // (waited long enough: no line waits again)
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(st.text), v = voxFor(st.who);
+      if (v) u.voice = v;
+      u.pitch = st.voice.pitch; u.rate = st.voice.rate; u.volume = SETTINGS.volume / 100;
+      u.onend = u.onerror = done;
+      speechSynthesis.speak(u);
+    } catch (e) { done(); }
+  };
+  I.speechDone = false; go();
 }
 // Next line: fade through black when the scene changes, then type the line out
 function introNext() {
@@ -54812,9 +54840,10 @@ function radioLevel() {
 }
 // The host's line over the jingle. Cutscenes speak through the same browser voice, so never cut one of those off
 function radioSpeak(s, lv) {
-  if (SETTINGS.radioDj === 'off' || !window.speechSynthesis || INTRO || speechSynthesis.speaking) return;
+  if (SETTINGS.radioDj === 'off' || !window.speechSynthesis || INTRO || speechSynthesis.speaking || !voxReady()) return;
   try {
     const u = new SpeechSynthesisUtterance(s.lines[Math.floor(Math.random() * s.lines.length)]);
+    const v = voxFor('dj:' + s.id); if (v) u.voice = v;
     u.pitch = s.dj.pitch; u.rate = s.dj.rate; u.volume = clamp(1.6 * radioVol() * SETTINGS.volume / 100 * lv, 0, 1);
     u.onend = u.onerror = () => { if (RADIO.dj === u) RADIO.dj = null; };
     RADIO.dj = u; speechSynthesis.speak(u);
@@ -57943,7 +57972,7 @@ function cupReward(se) {
 const GIFT_STEPS = [
   {scene: 'bill', who: 'Bill', text: "I didn't know you had it in ya, kid...", voice: {pitch: 0.5, rate: 0.82}},
   {scene: 'billThink', who: 'Bill', text: '...', hold: 2600},
-  {scene: 'bill', who: 'Bill', text: 'You deserve this.', voice: {pitch: 0.5, rate: 0.8}},
+  {scene: 'bill', who: 'Bill', text: 'You deserve this.', voice: {pitch: 0.5, rate: 0.82}},
   {scene: 'celica', who: '', text: 'A 1991 Toyota Celica ST in aquamarine pearl. Decent shape, sport tires and a freer exhaust, and it is yours.'}
 ];
 function giveCelica() {
@@ -60812,11 +60841,11 @@ function s3Off() {
 }
 const S3_INTRO = [
   {scene: 'work', who: 'You', text: "Uncle Bill, Mom wants the driveway back. I've got nowhere to keep a car. I don't even have a car.", voice: {pitch: 1.3, rate: 1.05}},
-  {scene: 'bill', who: 'Bill', text: "I rent a unit at Cedar Self Storage, right across the road. Two spaces and a cot. It's yours. My old three-wheeler is in there, and so is thirty-five hundred bucks your mother doesn't need to know about.", voice: {pitch: 0.5, rate: 0.88}},
-  {scene: 'bill', who: 'Bill', text: "They race those things at the Fairground, just up the river. Two laps of dirt, forty bucks to get in. Win a few and you can buy yourself something with a roof.", voice: {pitch: 0.5, rate: 0.88}},
+  {scene: 'bill', who: 'Bill', text: "I rent a unit at Cedar Self Storage, right across the road. Two spaces and a cot. It's yours. My old three-wheeler is in there, and so is thirty-five hundred bucks your mother doesn't need to know about.", voice: {pitch: 0.5, rate: 0.86}},
+  {scene: 'bill', who: 'Bill', text: "They race those things at the Fairground, just up the river. Two laps of dirt, forty bucks to get in. Win a few and you can buy yourself something with a roof.", voice: {pitch: 0.5, rate: 0.86}},
   {scene: 'bill', who: 'You', text: "You used to race, didn't you? What's under that cover in the back?", voice: {pitch: 1.3, rate: 1.05}},
   {scene: 'billThink', who: 'Bill', text: '...', hold: 2000},
-  {scene: 'bill', who: 'Bill', text: "Nothing you need to worry about. Go on, get out of here. And don't tip it over.", voice: {pitch: 0.5, rate: 0.88}},
+  {scene: 'bill', who: 'Bill', text: "Nothing you need to worry about. Go on, get out of here. And don't tip it over.", voice: {pitch: 0.5, rate: 0.86}},
   {scene: 's3ch1', who: '', text: 'A two-space unit, a 1981 ATC110 and $3,500. First stop: the Fairground, the checkered flag on the map.'}
 ];
 
@@ -70773,15 +70802,25 @@ addEventListener('mousemove', e => {
 
 // ---- Mouse look while driving: with the mouse captured (in the story it stays captured from walking and the rooms, so
 // the browser's "pointer hidden" notice shows once; anywhere a click on the picture captures it), moving it turns your
-// head in the cockpit (the cab and the world together) or swings the chase and bumper cameras round. A second after
-// the mouse goes still the view eases back to the front. Not in the Classic 2D cockpit (it cannot turn).
+// head in the cockpit (the cab and the world together) or swings the chase and bumper cameras round. A little after the mouse
+// goes still the view drifts back to the front (lookStep). Not in the Classic 2D cockpit (it cannot turn).
 // (LOOK itself is declared in 100-renderer.js, beside VIEW: setCam runs at load)
-function lookReset() { LOOK.yaw = 0; LOOK.pitch = 0; LOOK.idle = 9; LOOK.on = false; LOOK.c = 1; LOOK.s = 0; LOOK.dy = 0; }
+function lookReset() { LOOK.yaw = 0; LOOK.pitch = 0; LOOK.idle = 9; LOOK.stick = false; LOOK.back = -1; LOOK.on = false; LOOK.c = 1; LOOK.s = 0; LOOK.dy = 0; }
 function lookOk() { return VIEW === 'chase' || VIEW === 'bumper' || (VIEW === 'cockpit' && has3dCab()); }
 function lookStep(dt) {
   if (SHOWCASE || !lookOk()) { lookReset(); return; }
   LOOK.idle += dt;
-  if (LOOK.idle > 1) { const k = 1 - Math.exp(-dt / 0.25); LOOK.yaw -= LOOK.yaw * k; LOOK.pitch -= LOOK.pitch * k; }
+  // Back to the front: hold, then drift back, starting and ending softly. Each step shrinks what is left by the curve's
+  // ratio, so anything else that sets the view (replays, a new camera) is not overwritten.
+  const [hold, time] = {slow: [3, 2], fast: [1, 0.8]}[SETTINGS.lookBack] || [2, 1.3];   // seconds held, seconds drifting back (setCam runs this at load, so no const up top)
+  if (LOOK.idle <= (LOOK.stick ? 0.15 : hold)) LOOK.back = -1;
+  else if (LOOK.yaw || LOOK.pitch) {
+    if (!(LOOK.back >= 0)) { LOOK.back = 0; LOOK.dur = time * (LOOK.stick ? 0.65 : 1) * (0.8 + 0.4 * Math.abs(LOOK.yaw) / Math.PI); }   // (longer from looking back)
+    const left = t => { const u = clamp(t / LOOK.dur, 0, 1); return 1 - u * u * (3 - 2 * u); };
+    const was = left(LOOK.back); LOOK.back += dt;
+    const k = was > 0 ? left(LOOK.back) / was : 0;
+    LOOK.yaw *= k; LOOK.pitch *= k;
+  } else LOOK.back = -1;
   if (Math.abs(LOOK.yaw) < 1e-4 && Math.abs(LOOK.pitch) < 1e-4) { LOOK.yaw = 0; LOOK.pitch = 0; }
   LOOK.on = VIEW === 'cockpit' && (LOOK.yaw !== 0 || LOOK.pitch !== 0);
   LOOK.c = Math.cos(LOOK.yaw); LOOK.s = Math.sin(LOOK.yaw);
@@ -70796,7 +70835,7 @@ addEventListener('mousemove', e => {
   if (!lookDriving() || document.pointerLockElement !== cv || !lookOk()) return;
   const lim = VIEW === 'cockpit' ? 2.2 : Math.PI;
   LOOK.yaw = clamp(LOOK.yaw + e.movementX * 0.0024, -lim, lim); LOOK.pitch = clamp(LOOK.pitch - e.movementY * 0.0024, -0.5, 0.45);
-  LOOK.idle = 0;
+  LOOK.idle = 0; LOOK.stick = false;
 });
 /* ---------- the time a job takes ---------- */
 // Work on your own car takes hours of the story's day (2026-12-31; the user asked if it passed time, and it only took as
