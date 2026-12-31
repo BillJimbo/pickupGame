@@ -68,6 +68,7 @@ function s3GinoBoard(G) {
   $('overlay').querySelector('.lbl').textContent = "Gino's Pizza";
   showOverlay(G.name, `${intro}${gift}<p>The clock starts as soon as you take an order. Each stop has a yellow box on the street and an orange marker over the roof; stop in the box and hold still to hand it over. Corner and brake gently: the boxes slide. Each job pays once a day.${s3PizzaSlack() > 1.03 ? ' <b>There is snow on the streets, so Gino has told everybody to expect a longer wait.</b>' : ''} You have ${fmt$(CAREER.money)}.</p>${out}${cards}`,
     'Not now', () => { $('overlay').hidden = true; });
+  SM3.board = {at: 'ginos', again: () => s3GinoBoard(G), shut: '"We\'re closing up. One last order, if you want it."'};
 }
 $('ovB').addEventListener('click', ev => {
   const b = ev.target.closest('[data-s3pizza]');

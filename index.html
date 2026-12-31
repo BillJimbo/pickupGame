@@ -1175,6 +1175,13 @@ body.touch #wmap .wm-zoom button{width:46px;height:46px}
   #s3pc .mk-thumbs button{width:76px;height:57px}
 }
 body.touch #s3pc .mk-back .cr-btn,body.touch #s3pc .mk-do .cr-btn{min-height:42px}
+/* News while a page of the story is up (409-z-menu-clock.js): over everything, and never in the way of a click */
+#s3say{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));z-index:89;transform:translate(-50%,-8px);width:max-content;max-width:min(560px,92vw);box-sizing:border-box;padding:9px 16px;
+  background:rgba(12,14,16,.94);border-left:3px solid var(--accent);border-radius:4px;font-size:14px;line-height:1.4;color:#e8e6e0;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,transform .25s,visibility .25s}
+#s3say.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){#s3say{transition:none}}
+html body.gw>#s3say:not(#cv):not(#gwHelp):not(#s3pc):not(#touch):not(#book){display:block!important}
+.wm-now{color:var(--dim);font-size:13px;font-variant-numeric:tabular-nums;margin:0 10px 0 auto}
 /* the online profile's panel (299-online-profile.js) */
 #online{position:fixed;inset:0;z-index:31;background:rgba(10,8,6,.9);display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
 #online[hidden]{display:none}
@@ -1630,7 +1637,7 @@ body.touch #studioUi .ph-sw button{width:34px;height:34px}
   <div class="career-inner">
     <header class="cr-top">
       <div><div class="lbl">Career</div><h1 id="crTitle">My Home</h1></div>
-      <div class="cr-stats"><span class="lbl">Day <b id="crDay">1</b></span><span class="lbl">Rep <b id="crRep">0</b></span><span class="cr-money" id="crMoney">$0</span></div>
+      <div class="cr-stats"><span class="lbl"><span id="crDayN">Day </span><b id="crDay">1</b></span><span class="lbl">Rep <b id="crRep">0</b></span><span class="cr-money" id="crMoney">$0</span></div>
     </header>
     <nav class="cr-nav" id="crNav">
       <button type="button" data-tab="home">Home</button>
@@ -29696,7 +29703,7 @@ function wxTodaySay() {
 // The forecast on the computer's desktop: the season, today and the next three days, and what winter asks of your tires
 function wxForecast() {
   const D = [0, 1, 2, 3].map(k => CAREER.day + k), tip = seaTireTip();
-  return `<div class="pc-wx"><b>Forecast</b><span class="wx-sea"><i>Time of year</i>${seasonSay(CAREER.day)}</span>${D.map((d, k) => { const T = wxDay(d); return `<span class="wx-${T.kind}"><i>${k === 0 ? 'Today' : k === 1 ? 'Tomorrow' : 'Day ' + d}</i>${wxDaySay(d)}</span>`; }).join('')}${tip ? `<span class="wx-tip">${tip}</span>` : ''}</div>`;
+  return `<div class="pc-wx"><b>Forecast</b><span class="wx-sea"><i>Time of year</i>${seasonSay(CAREER.day)}</span>${D.map((d, k) => { const T = wxDay(d); return `<span class="wx-${T.kind}"><i>${k === 0 ? 'Today' : k === 1 ? 'Tomorrow' : s3Date(d)}</i>${wxDaySay(d)}</span>`; }).join('')}${tip ? `<span class="wx-tip">${tip}</span>` : ''}</div>`;
 }
 // The pause screen's word for it
 const wxWord = () => {
@@ -29708,6 +29715,9 @@ const wxWord = () => {
 // again on day 57. Everything is worked out from the day's number, so there is nothing to save and a reload changes
 // nothing (091 does the same for the weather, and asks seasonOf what a day can bring).
 //
+// The names players see are made up (2026-12-31, the user: "make up new names for the seasons that resemble a combination of
+// the current ones"): each is its old name running into the next one's. The code and its comments keep the plain words.
+//
 // SEA is the season as it is now. Outside the story SEA.on is false and nothing here is ever asked: the Test Track, timed
 // runs, ghosts, the daily challenge, lessons and online play look and drive as they always have.
 //   the look    grass, fields, leaf floor and trees by the day (seaLook): baked into the ground's tiles and the trees'
@@ -29715,10 +29725,16 @@ const wxWord = () => {
 //               the trees turn, drop and come into leaf one by one. SEA.key changes when they must be baked again
 //   the snow    how much lies on open ground and on each kind of road (091's wxLay): laid over by the shaders (160, 220)
 //   the light   sunrise and sunset move (seaHour, SEA_SUN), and the winter sun stays low
-const SEASON_DAYS = 14, SEASONS = ['Spring', 'Summer', 'Fall', 'Winter'], SEA_YEAR = SEASON_DAYS * 4;
+const SEASON_DAYS = 14, SEASONS = ['Sprummer', 'Sumfall', 'Fallinter', 'Wintring'], SEA_YEAR = SEASON_DAYS * 4;
 // Which season a story day is in: i 0 to 3, d its day of the season (0 to 13), year from 0
 const seasonOf = day => { const n = Math.max(0, day - 1), k = n % SEA_YEAR; return {i: Math.floor(k / SEASON_DAYS), d: k % SEASON_DAYS, year: Math.floor(n / SEA_YEAR)}; };
-const seasonSay = day => { const q = seasonOf(day); return `${SEASONS[q.i]}, day ${q.d + 1} of ${SEASON_DAYS}`; };
+const seasonSay = day => { const q = seasonOf(day); return `${SEASONS[q.i]}, until ${s3Date(day - q.d + SEASON_DAYS - 1)}`; };
+// The story's date, mm/dd/yy (the user's wish, in place of "Day 12"). The save still counts days (CAREER.day); a year is 56 of
+// them, so the month is the season, 01 to 04, and its days run 01 to 14. Day 1 is 01/01/26: the dealer's new cars are 2026s.
+// s3Today is the date now: past midnight it is already the next one, though the story's day runs on until 6 am or bed.
+const S3_YEAR1 = 2026;
+const s3Date = day => { const q = seasonOf(day); return [q.i + 1, q.d + 1, (S3_YEAR1 + q.year) % 100].map(n => String(n).padStart(2, '0')).join('/'); };
+const s3Today = () => s3Date(wxNowDay()[0]);
 const seasonName = () => SM3.on && CAREER ? SEASONS[seasonOf(wxNowDay()[0]).i] : '';
 
 const SEA = {on: false, key: '', day: 0, w: [0, 1, 0, 0], turn: 0, leaf: 1, bloom: 0, grass: [1, 1, 1], fields: null, plains: null, floor: null,
@@ -29880,7 +29896,7 @@ const seaBareCars = () => CAREER.cars.filter(c => { const r = rosterOf(c); retur
 function seaTireTip() {
   const {i, d} = seasonOf(CAREER.day), n = seaNextSnow(6);
   if (!(i === 2 && d >= 9 || i === 3) || !n || !seaBareCars().length) return '';
-  return `Snow is expected ${n === CAREER.day ? 'today' : n === CAREER.day + 1 ? 'tomorrow' : 'on day ' + n}. Ordinary tires keep about a third of their grip on it, winter tires over half (${fmt$(PART_TIERS.winter.tiers[1].price)}, at Bill's Garage or CrankCase Parts on this computer).`;
+  return `Snow is expected ${n === CAREER.day ? 'today' : n === CAREER.day + 1 ? 'tomorrow' : 'on ' + s3Date(n)}. Ordinary tires keep about a third of their grip on it, winter tires over half (${fmt$(PART_TIERS.winter.tiers[1].price)}, at Bill's Garage or CrankCase Parts on this computer).`;
 }
 /* ---------- driver's-eye renderer ---------- */
 // Camera sits in the cab at the truck's position and heading. Projection is a plain pinhole model.
@@ -43766,6 +43782,7 @@ function dmgSmall(x, W, H, sh, tire) {
 let OV_RAW = null;   // what it was written from, so its hints can follow a change of controls (padHintsRefresh, 296)
 function showOverlay(title, html, btn, onBtn) {
   if (document.pointerLockElement) document.exitPointerLock();   // (a menu: the mouse is needed)
+  SM3.board = null;   // (a desk or an order board says so itself, after this: the story's clock runs on under those, 409-z-menu-clock.js)
   $('ovT').textContent = kt(title);
   $('ovB').innerHTML = kt(html); OV_RAW = {title, html, drawn: $('ovB').innerHTML};
   $('ovBtn').textContent = btn;
@@ -46028,7 +46045,7 @@ function onShow() {
 const onAct = (act, label, cls = '') => `<button type="button" class="set-btn${cls}" data-on="${act}">${label}</button>`;
 const ON_STORED = 'Stored online: an account number from Google, the name you pick here, and your saves. Not your email address or your Google name.';
 function onSide(title, A) {
-  const rows = ON.ask.show.map(p => { const a = A[p]; return `<div><small>${p === 'story' ? 'Story' : 'Career'}</small>` + (a ? `<b>Day ${a.day} · ${fmt$(a.money)}</b><span>${a.n} ${a.n === 1 ? 'vehicle' : 'vehicles'}${a.car ? ', driving the ' + onEsc(a.car) : ''}</span><span>Saved: ${onWhen(a.t)}</span>` : '<b>Nothing saved</b>') + '</div>'; }).join('');
+  const rows = ON.ask.show.map(p => { const a = A[p]; return `<div><small>${p === 'story' ? 'Story' : 'Career'}</small>` + (a ? `<b>${p === 'story' ? s3Date(a.day) : 'Day ' + a.day} · ${fmt$(a.money)}</b><span>${a.n} ${a.n === 1 ? 'vehicle' : 'vehicles'}${a.car ? ', driving the ' + onEsc(a.car) : ''}</span><span>Saved: ${onWhen(a.t)}</span>` : '<b>Nothing saved</b>') + '</div>'; }).join('');
   return `<section class="on-side"><h2>${title}</h2>${rows || '<div><b>No story or career</b></div>'}`;
 }
 function onRender() {
@@ -46121,7 +46138,7 @@ function onlineRows() {
   }
   if (!ON.baks) onBackups().then(L => { ON.baks = L; if (L.length && !$('settings').hidden && SET_TAB === 'data') renderSettings(); }, () => { ON.baks = []; });
   const L = (ON.baks || []).slice().reverse().map(b => {
-    const st = onAbout(p => (b.keys || {})[ON_PARTS[p]], () => 0), a = st.story || st.career, what = (b.why === 'online' ? 'From online' : b.why === 'restore' ? 'Before a backup was loaded' : 'From this device') + (a ? `: day ${a.day}, ${fmt$(a.money)}, ${a.n} ${a.n === 1 ? 'vehicle' : 'vehicles'}` : ': setups, favorites or settings');
+    const st = onAbout(p => (b.keys || {})[ON_PARTS[p]], () => 0), a = st.story || st.career, what = (b.why === 'online' ? 'From online' : b.why === 'restore' ? 'Before a backup was loaded' : 'From this device') + (a ? `: ${a === st.story ? s3Date(a.day) : 'day ' + a.day}, ${fmt$(a.money)}, ${a.n} ${a.n === 1 ? 'vehicle' : 'vehicles'}` : ': setups, favorites or settings');
     return ON.bak === b.id ? setRow('Load this backup?', 'It replaces the save here, which becomes a backup itself, and the game restarts.', setButton('data-onbak="no"', 'Cancel') + setButton(`data-onbak="yes-${b.id}"`, 'Yes, load it', ' danger'), ' ask')
       : setRow('Backup of ' + onWhen(b.at), what, setButton(`data-onbak="${b.id}"`, 'Load…'));
   }).join('');
@@ -46978,7 +46995,7 @@ let CR_TAB = 'home', CR_BILL_CAR = null, CR_SELL_ASK = null;   // CR_SELL_ASK: t
 function renderCareer(tab = CR_TAB) {
   requestAnimationFrame(() => { const c = tab === 'bill' && CAREER.cars.find(x => x.uid === CR_BILL_CAR); if (c && $('crBody').querySelector('[data-gb]')) gearReadouts(rosterOf(c).body, c.parts || {}, $('crBody')); });
   CR_TAB = tab;
-  $('crDay').textContent = CAREER.day;
+  crDayPut();
   $('crRep').textContent = repLevel();
   $('crMoney').textContent = fmt$(CAREER.money);
   document.querySelectorAll('#crNav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
@@ -50416,7 +50433,7 @@ function wmBuild() {
   el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'World map');
   el.innerHTML = `<div class="wm-map"><canvas id="wmCv" tabindex="-1" aria-label="The county's roads and places"></canvas>
     <div class="wm-zoom"><button type="button" data-wm="in" aria-label="Zoom in">+</button><button type="button" data-wm="out" aria-label="Zoom out">−</button><button type="button" data-wm="me" aria-label="Center on you">◎</button></div></div>
-    <div class="wm-side"><div class="wm-head"><b>World map</b><button type="button" data-wm="close">Close</button></div><div class="wm-chips"></div><div class="wm-card"></div><div class="wm-list"></div></div><p class="wm-help"></p>`;
+    <div class="wm-side"><div class="wm-head"><b>World map</b><span class="wm-now"></span><button type="button" data-wm="close">Close</button></div><div class="wm-chips"></div><div class="wm-card"></div><div class="wm-list"></div></div><p class="wm-help"></p>`;
   document.body.appendChild(el);
   WM.el = el; WM.cv = el.querySelector('canvas'); WM.g = WM.cv.getContext('2d');
   el.addEventListener('click', e => { const b = e.target.closest('[data-wm],[data-pin],[data-cat]'); if (b && !b.disabled) wkAsS(() => wmPick(b)); });
@@ -50473,7 +50490,7 @@ function wmOpen() {
   const first = !WM.k || WM.was !== WORLD; WM.was = WORLD;
   if (first) { const B = WORLD.bounds; WM.k = wmFit(); WM.x = (B[0] + B[2]) / 2; WM.y = (B[1] + B[3]) / 2; }   // (the first time, the whole county)
   else if (WM.k > wmFit() * 1.3) { WM.x = S.x; WM.y = S.y; }
-  WM.el.querySelector('.wm-help').textContent = wmHelpText();
+  WM.el.querySelector('.wm-help').textContent = wmHelpText(); mcMap();
   if (WM.cv.focus) WM.cv.focus({preventScroll: true});
 }
 function wmClose() {
@@ -50538,7 +50555,7 @@ function wmSide() {
     h = `<h3>${netEsc(c.title || c.name)}</h3>${c.sub ? `<p>${netEsc(c.sub)}</p>` : ''}<p>${distText(P.km * 1000)} by road · about ${minText(P.time)}</p>
       <div class="wm-acts">${mine ? '<button type="button" data-wm="clear">Clear waypoint</button>' : '<button type="button" data-wm="way" class="go">Set waypoint</button>'}
       ${c.spot || c.travel === false ? '' : `<button type="button" data-wm="travel"${why ? ' disabled' : ''}>Fast travel${SM3.on && !why ? ` · ${fmt$(P.cash)}` : ''}</button>`}</div>
-      ${why ? `<p class="why">${netEsc(why)}</p>` : !c.spot && c.travel !== false && SM3.on ? `<p>By flatbed: ${P.min} minutes. You'd be there at ${s3TimeText(s3Clock() + P.min)}.</p>` : ''}`;
+      ${why ? `<p class="why">${netEsc(why)}</p>` : !c.spot && c.travel !== false && SM3.on ? `<p>By flatbed: ${P.min} minutes. You'd be there at <span class="wm-eta" data-min="${P.min}">${s3TimeText(s3Clock() + P.min)}</span>.</p>` : ''}`;
   } else h = `<p>${PAD.live ? 'Move the cross over a place, or anywhere on the map, to choose it.' : `${touchOn() ? 'Tap' : 'Click'} a place, or anywhere on the map, to set a waypoint.`}</p>`;
   if (w && !(c && Math.hypot(w.x - c.x, w.y - c.y) < 1)) h += `<div class="wm-way"><span>Waypoint: ${netEsc(w.name === 'Waypoint' ? 'a spot on the map' : w.name)}${w.route ? ' · ' + distText(w.route.len - w.u) : ''}</span><button type="button" data-wm="clear">Clear</button></div>`;
   el.querySelector('.wm-card').innerHTML = h;
@@ -56947,7 +56964,7 @@ function homeRender() {
   const r = rosterOf(car);
   $('hmCar').textContent = `${car.year || r.year} ${r.name}`;
   $('hmLine').textContent = on ? homeChapter(D) : "Save Uncle Bill's garage";
-  $('hmStat').textContent = on ? `Day ${D.day || 1} · ${fmt$(D.money || 0)}` : '';
+  $('hmStat').textContent = on ? `${s3Date(D.day || 1)} · ${fmt$(D.money || 0)}` : '';
   $('hmGo').textContent = on ? 'Continue story' : 'Start the story';
   const n = loadProgress();
   $('hmSchool').textContent = n >= LESSONS.length ? 'Every lesson passed' : n ? `${n} of ${LESSONS.length} lessons passed` : 'Learn to drive stick';
@@ -60644,7 +60661,7 @@ addEventListener('mousemove', e => {
 // places in the world are flat paved pads beside county roads (S3_PLACES, made by s3Pads when the world is built):
 // the ground is leveled under them (worldElev), paved (worldSurface, and no grass drag in physics), kept clear of
 // trees, and their buildings are boxes (baked on WebGL, items on Classic) the car bumps into (s3WorldStep).
-const SM3 = {race: null, on: false, spawn: null, out: null, confirm: null, inZone: null, lastPad: null, pc: null};
+const SM3 = {race: null, on: false, spawn: null, out: null, confirm: null, inZone: null, lastPad: null, pc: null, board: null, page: null};
 const S3_KEY = 'pt-story3d', S3_START_MONEY = 3500;
 // The places: on a county road (link index, how far along it, which side), how wide along the road and how deep
 const S3_PLACES = [
@@ -60986,7 +61003,7 @@ function s3Hud() {
   ctx.save(); ctx.textAlign = 'center'; ctx.font = '600 20px "Barlow Condensed", system-ui, sans-serif';
   if (t) { const w = ctx.measureText(t).width + 36; ctx.fillStyle = 'rgba(12,14,16,0.72)'; ctx.fillRect(VW / 2 - w / 2, VH * 0.24 - 18, w, 36); ctx.fillStyle = '#ffe48a'; ctx.fillText(t, VW / 2, VH * 0.24 + 7); }
   // money, day and the way home, under the minimap
-  const {size, x0} = mapBox(200, 0.22), xr = x0 + size, s = `${fmt$(CAREER.money)}  ·  day ${CAREER.day}  ·  ${s3TimeText()}`, h = kt('Esc or Backspace: pause');
+  const {size, x0} = mapBox(200, 0.22), xr = x0 + size, s = `${fmt$(CAREER.money)}  ·  ${s3Today()}  ·  ${s3TimeText()}`, h = kt('Esc or Backspace: pause');
   ctx.font = '500 12px "IBM Plex Mono", monospace'; ctx.textAlign = 'right';
   const tc = touchOn(), bw = tc ? ctx.measureText(s).width + 12 : size, bh = tc ? 20 : 34;   // (on a phone the way home is in the menu)
   ctx.fillStyle = 'rgba(12,14,16,0.6)'; ctx.fillRect(xr - bw, 12 + size, bw, bh);
@@ -61221,10 +61238,10 @@ function s3Sleep() {
   CAREER.clock = s3GarWake();   // (up at 7 the next morning, whenever you lay down; 6 in a real bed)
   if (wxTodaySay()) notes.push(wxTodaySay());   // (091)
   careerSave();
-  if (s3StoryDue()) return s3EnterUnit(`Day ${CAREER.day}, ${s3TimeText()}. ` + notes.join(' '));   // (a phone call, a visitor)
+  if (s3StoryDue()) return s3EnterUnit(`It's ${s3TimeText()} on ${s3Today()}. ` + notes.join(' '));   // (a phone call, a visitor)
   s3GarAgain();   // (rebuilt: an auction won overnight is parked in it)
   Object.assign(GW, GW.spec.wake);   // (up off the cot)
-  GW.msg = `Day ${CAREER.day}, ${s3TimeText()}. ` + (notes.length ? notes.join(' ') : 'New listings on the computer.'); GW.msgT = 7;
+  GW.msg = `It's ${s3TimeText()} on ${s3Today()}. ` + (notes.length ? notes.join(' ') : 'New listings on the computer.'); GW.msgT = 7;
 }
 
 // ---- Buying: a car into the unit
@@ -61290,7 +61307,7 @@ function s3Bid(a, to) {
   a.bids++;
   if (a.rivalMax >= mine) { a.bid = Math.min(a.rivalMax, mine + s3Inc(a)); a.lead = 'rival'; a.bids++; return `Outbid: another bidder went to ${fmt$(a.bid)} at once.`; }
   a.bid = mine; a.lead = 'you';
-  return `You lead at ${fmt$(a.bid)}. It closes at the end of day ${a.endDay}.`;
+  return `You lead at ${fmt$(a.bid)}. It ${brLeft(a).replace('C', 'c')}.`;
 }
 function s3SettleAuctions(D) {
   const notes = [];
@@ -61351,7 +61368,7 @@ function s3DealerSpec(kind) {
         if (l.sold) return;
         const n = out.length, row = Math.floor(n / xs.length);
         if (row >= rows.length) return;
-        out.push({car: Object.assign({uid: -1 - i, parts: {}, label: ''}, l), x: xs[n % xs.length], y: rows[row], h: n % 2 ? Math.PI : 0, li: i});
+        out.push({car: Object.assign({uid: -1 - i, parts: {}, label: '', lot: l}, l), x: xs[n % xs.length], y: rows[row], h: n % 2 ? Math.PI : 0, li: i});
       });
       GW.L = L;
       return out;
@@ -61374,7 +61391,8 @@ function s3DealerSpec(kind) {
       if (CAREER.money < l.price || s3Free() <= 0) return;
       if (SM3.confirm !== l.uid) { SM3.confirm = l.uid; return; }
       SM3.confirm = null;
-      const stock = s3DealerStock(kind), src = stock[-1 - l.uid];
+      const src = l.lot;   // (the very car: the stock may have changed at 6 am with you in here)
+      if (src.sold) return;
       CAREER.money -= src.price; src.sold = true;
       const c = s3AddCar(src, kind === 'new' ? 'new dealer' : 'used dealer'); careerSave();
       gwEnter(s3DealerSpec(kind));
@@ -61454,7 +61472,7 @@ const S3_BILLS_SPEC = {
   kind: 'bills',
   help: '<b>WASD</b> walk · <b>click</b>, then the mouse to look · <b>E</b> work on the car / lessons with Bill · <b>Esc</b> back to your car',
   title: () => "BILL'S GARAGE",
-  status: () => `Day ${CAREER.day}  ·  ${s3TimeText()}  ·  closes ${s3HourText(S3_HOURS.bills[1])}  ·  ${fmt$(CAREER.money)}`,
+  status: () => `${s3Today()}  ·  ${s3TimeText()}  ·  closes ${s3HourText(S3_HOURS.bills[1])}  ·  ${fmt$(CAREER.money)}`,
   layout() {
     const car = jcLift() || SM3.out && hlOnTrailer(SM3.out.car) || bwReady()[0] || bwJobCars()[0];   // (or the car on its trailer, or one you left)
     return car ? [{car, x: S3_BILLS_L / 2 + 0.6, y: 5.0, h: Math.PI / 2, lift: true}] : [];
@@ -61622,8 +61640,8 @@ addEventListener('keydown', e => {
 $('modeStory').addEventListener('click', () => s3Start());
 
 // ---- The clock (2026-12-20): the story's day runs from 7 am, a game minute every real second (24 minutes a day), and
-// the world's light follows it (todFromHour in 100: dawn, day, dusk and night fading into each other). It stops while a
-// page or menu covers the game. Places keep hours; the storage unit never closes. Past midnight it is still the same
+// the world's light follows it (todFromHour in 100: dawn, day, dusk and night fading into each other). Since 2026-12-31
+// it runs in the story's own menus too, but not on the pause screen (409-z-menu-clock.js). Places keep hours; the storage unit never closes. Past midnight it is still the same
 // day until you sleep on the cot (up at 7 am); stay up until 6 am and the day turns over without you.
 const S3_WAKE = 7 * 60;            // minutes after midnight a story day starts
 const S3_MIN_PER_SEC = 1;          // game minutes a real second
@@ -61654,24 +61672,23 @@ function s3TodApply() {
   S.todMix = M; S.tod = M.w < 0.5 ? M.k1 : M.k2;
 }
 const s3TodKey = () => { const M = todFromHour(seaHour(s3Hour())); return M.w < 0.5 ? M.k1 : M.k2; };
-// Each frame (from frameBody): the clock moves on while you are out in the world, in a race or walking round a room
+// Each frame (from frameBody): the clock moves on while you are out in the world, in a race, walking round a room or in a menu there
 function s3ClockTick(dt) {
   if (!SM3.on || !CAREER || (STUDIO && STUDIO.race)) return;   // (watching a race again takes no time)
-  const covered = PAUSED || !$('overlay').hidden || !$('career').hidden || SM3.pc || !$('intro').hidden;
   const busy = GW.on || WK.on || (S && !S.finished);
-  if (!covered && busy && dt > 0) {
-    const m0 = s3Clock(), m1 = m0 + dt * S3_MIN_PER_SEC;
+  if (busy && dt > 0 && s3ClockRuns()) {   // (which pages stop it: 409-z-menu-clock.js)
+    const m0 = s3Clock(), m1 = mcHold(m0, m0 + dt * S3_MIN_PER_SEC, dt);
     CAREER.clock = m1;
     s3DropTick();   // (CrankCase's courier: 409-diy)
     if (Math.floor(m1 / 60) !== Math.floor(m0 / 60)) careerSave();   // (kept every game hour)
     // a place closing while you are in it: told, not thrown out
-    const at = GW.on && SM3.out && S3_HOURS[SM3.out.at];
-    if (at && m0 < at[1] * 60 && m1 >= at[1] * 60) { GW.msg = SM3.out.at === 'bills' ? 'Bill: "I\'m locking up after this one, kid."' : '"We\'re closing up. Take your time, but we\'re done for the day."'; GW.msgT = 5; }
+    const id = SM3.board && !$('overlay').hidden ? SM3.board.at : GW.on && SM3.out && SM3.out.at, at = S3_HOURS[id];
+    if (at && m0 < at[1] * 60 && m1 >= at[1] * 60) mcTell(id === 'bills' ? 'Bill: "I\'m locking up after this one, kid."' : SM3.board && SM3.board.shut || '"We\'re closing up. Take your time, but we\'re done for the day."', 5);
     if (m1 >= 1440 + 6 * 60) {   // up all night: the day turns over anyway
       const notes = s3EndDay(); CAREER.clock -= 1440; careerSave();
-      const t = `You stayed up all night. Day ${CAREER.day}. ` + notes.join(' ');
-      if (GW.on) { GW.msg = t; GW.msgT = 7; } else log(t);
+      mcNewDay(`You stayed up all night. It's ${s3Today()}. ` + notes.join(' '));
     }
+    mcTick();
   }
   if (!S || GW.on) return;
   s3TodApply();
@@ -61779,7 +61796,7 @@ const PC_WALL = `<svg class="pc-wall" viewBox="0 0 1200 800" preserveAspectRatio
 
 // ---- Sitting down and getting up
 function s3PcOpen(app = 'home') {
-  SM3.pc = app; GW.keys = {};
+  SM3.pc = app; GW.keys = {}; MC.room = mcRoom();
   if (document.pointerLockElement) document.exitPointerLock();
   pcArtPut();
   $('s3pc').hidden = false; document.body.classList.add('s3pc');
@@ -61788,7 +61805,7 @@ function s3PcOpen(app = 'home') {
   PC_UP = true;
 }
 function s3PcClose() { SM3.pc = null; const el = $('s3pc'); if (el) el.hidden = true; document.body.classList.remove('s3pc'); }
-const s3PcLeave = () => { s3PcClose(); if (GW.on && s3StoryDue()) s3EnterUnit(); };   // (up from the desk: buying your first car there brings Bill over)
+const s3PcLeave = () => { s3PcClose(); if (GW.on && s3StoryDue()) s3EnterUnit(); else mcRoomAgain(); };   // (up from the desk: buying your first car there brings Bill over)
 // Starting up: under a second (computer.css), the first time you sit down after opening the game. Any key or click ends it
 let PC_UP = false;
 function pcBoot() {
@@ -61831,7 +61848,7 @@ function s3PcKey(e) {
 function pcTray() {
   const N = wxStoryNow(), k = N.fall > 0.02 ? N.snow ? 'snow' : 'rain' : N.cloud > 0.5 ? 'cloud' : s3Night() ? 'moon' : 'sun', used = s3Spaces() - s3Free();
   const say = {snow: 'Snowing now', rain: 'Raining now', cloud: 'Cloudy now', moon: 'A clear night', sun: 'Clear now'}[k];
-  return `<div class="pc-tray"><span class="pc-now" title="${say}" role="img" aria-label="${say}">${pcIcon(k)}</span><span><b>${fmt$(CAREER.money)}</b><small title="Garage spaces in use at home">${used}/${s3Spaces()} spaces<i> at home</i></small></span><span><b>${s3TimeText()}</b><small>Day ${CAREER.day}</small></span></div>`;
+  return `<div class="pc-tray"><span class="pc-now" title="${say}" role="img" aria-label="${say}">${pcIcon(k)}</span><span><b>${fmt$(CAREER.money)}</b><small title="Garage spaces in use at home">${used}/${s3Spaces()} spaces<i> at home</i></small></span><span><b>${s3TimeText()}</b><small>${s3Today()}</small></span></div>`;
 }
 function pcDesk() {
   return `<div class="pc-body pc-desk"><div class="pc-icons">${Object.entries(PC_APPS).map(([k, A]) => `<button type="button" data-pc="${k}" title="${s3HomeSay(A.say)}">${pcIcon(k)}<b>${A.name}</b></button>`).join('')}</div>
@@ -61935,13 +61952,13 @@ const bwWhyNot = (car, total, n) => !n ? 'Tick what you want done' : car.at === 
   : total > CAREER.money ? `You need ${fmt$(total - CAREER.money)} more` : '';
 
 // ---- The pages over the room (the bench's panel, so keys, mouse, touch and a controller work as they do there)
-function bwPanel(title, html) {
-  GW.keys = {}; GW.work = null;
+function bwPanel(title, html, again = null) {   // (again: draws this page afresh, if a new day comes while it is up)
+  GW.keys = {}; GW.work = null; SM3.page = again;
   if (document.pointerLockElement) document.exitPointerLock();
   if (!SM3.shop || SM3.shop === 'lessons' || SM3.shop.uid !== undefined) SM3.shop = 'billwork';
   document.body.classList.add('s3shop');
   const lbl = document.querySelector('#career .cr-top .lbl'); if (lbl) lbl.textContent = "Bill's Garage";
-  $('career').hidden = false; $('crTitle').textContent = title; $('crBody').innerHTML = html; $('crDay').textContent = CAREER.day; $('crMoney').textContent = fmt$(CAREER.money);
+  $('career').hidden = false; $('crTitle').textContent = title; $('crBody').innerHTML = html; crDayPut(); $('crMoney').textContent = fmt$(CAREER.money);
 }
 const bwRow = (j, on) => `<div class="cr-row" style="border-bottom:1px solid var(--line);padding:8px 0;flex-wrap:nowrap">
   <button type="button" class="cr-btn${on ? '' : ' ghost'}" data-bw="tick" data-id="${j.id}" aria-pressed="${on}"${j.need ? ' disabled' : ''} style="min-width:92px">${j.need ? 'Needed' : on ? '✓ Added' : 'Add'}</button>
@@ -61961,8 +61978,8 @@ function bwOpen(car) {
       <div class="cr-row"><span>Parts</span><span>${fmt$(sum('parts'))}</span></div>
       <div class="cr-row"><span>Labor</span><span>${fmt$(sum('labor'))}</span></div>
       <div class="cr-row"><b>Total, paid now</b><b class="cr-price">${fmt$(sum('total'))}</b></div>
-      <div class="sub">Ready tomorrow (day ${CAREER.day + 1}), once you've slept. ${after} You have ${fmt$(CAREER.money)}.</div>
-      <div class="cr-row"><span class="sub">${why}</span><button type="button" class="cr-btn" data-bw="pay"${why ? ' disabled' : ''}>Pay ${fmt$(sum('total'))} and leave it</button></div></div>`);
+      <div class="sub">Ready in the morning, ${s3Date(CAREER.day + 1)}, once you've slept. ${after} You have ${fmt$(CAREER.money)}.</div>
+      <div class="cr-row"><span class="sub">${why}</span><button type="button" class="cr-btn" data-bw="pay"${why ? ' disabled' : ''}>Pay ${fmt$(sum('total'))} and leave it</button></div></div>`, () => bwOpen(car));
   $('career').scrollTop = top;
 }
 function bwLeave(car) {
@@ -62638,6 +62655,8 @@ S3_UNIT_SPEC.hud = s3WorkHud; S3_BILLS_SPEC.hud = s3WorkHud;
 const PP_MIN = 10;
 const s3NowMin = () => CAREER.day * 1440 + s3Clock();
 const s3DueText = it => { const m = Math.ceil((it.due === undefined ? s3NowMin() + PP_MIN : it.due) - s3NowMin()); return m <= 1 ? 'Any minute now' : `Here in ${m} min`; };
+// ... in a page, where it counts down (409-z-menu-clock.js writes it again each minute)
+const s3DueHtml = (it, low) => { if (it.due === undefined) it.due = s3NowMin() + PP_MIN; const t = s3DueText(it); return `<span data-due="${it.due}"${low ? ' data-low' : ''}>${low ? t.toLowerCase() : t}</span>`; };
 const s3Dropped = got => got.length ? [`CrankCase dropped off ${got.length === 1 ? 'your order: ' + got[0].name : got.length + ' boxes'}.`] : [];
 function s3TakeIn(got) {
   for (const it of got) { it.arrive = CAREER.day; delete it.due; if (it.key.startsWith('tool:')) { CAREER.tools.push(it.key.slice(5)); CAREER.inv.splice(CAREER.inv.indexOf(it), 1); } }
@@ -62654,6 +62673,7 @@ function s3Deliver() { s3DiyInit(); return s3TakeIn(CAREER.inv.filter(it => it.a
 function s3DropTick() {
   const n = (CAREER.tools || []).length, got = s3DeliverDue(); if (!got.length) return;
   careerSave(); sfx('ding');
+  if (mcOpen()) { mcSay(got[0]); if (!SM3.pc || SM3.pc === 'parts' || SM3.pc === 'mine') MC.again = true; return; }   // (a page is up: told on it, and its buttons brought up to date)
   if (!GW.on) return log(got[0], 'ok');
   const msg = (GW.msgT > 0 && GW.msg ? GW.msg + ' ' : '') + got[0];
   if (CAREER.tools.length > n && s3Place() === 'unit' && !GW.work && !MG.on && !SM3.talk) { const p = {x: GW.x, y: GW.y, yaw: GW.yaw, pitch: GW.pitch}; s3GarAgain(); Object.assign(GW, p); }
@@ -62675,7 +62695,7 @@ function s3PartsPage() {
     const price = s3ItemPrice(car, key), have = s3FindItem(car, key), pend = s3FindItem(car, key, true), short = price > CAREER.money;
     return `<div class="pp-row"><div><b>${name}</b><div class="sub">${sub}</div><div class="sub" style="color:#8fa3b8">${needs(J)}</div></div>
       <span class="cr-price">${fmt$(price)}</span>
-      <button class="cr-btn" data-pc="pp-buy" data-key="${key}"${have || pend || short ? ' disabled' : ''}>${have ? 'In your stock' : pend ? s3DueText(pend) : short ? 'Not enough cash' : 'Order'}</button></div>`;
+      <button class="cr-btn" data-pc="pp-buy" data-key="${key}"${have || pend || short ? ' disabled' : ''}>${have ? 'In your stock' : pend ? s3DueHtml(pend) : short ? 'Not enough cash' : 'Order'}</button></div>`;
   };
   let body = '';
   const uni = tab !== 'kits' ? '' : `<h4 class="bs-h" style="margin:10px 0 4px">Fits any car</h4>` + Object.entries(S3_UNI).map(([key, U]) => {
@@ -62714,11 +62734,11 @@ function s3PartsPage() {
     body = `<p class="pc-tip">Tools come in about ${PP_MIN} minutes and stand in every garage you have. Bill's bay has all of them.</p>` + S3_TOOLS.map(t => {
       const own = CAREER.tools.includes(t.id), pend = CAREER.inv.find(it => it.key === 'tool:' + t.id), short = t.price > CAREER.money;
       return `<div class="pp-row"><div><b>${t.name}</b><div class="sub">${t.what}</div></div><span class="cr-price">${fmt$(t.price)}</span>
-        <button class="cr-btn" data-pc="pp-tool" data-id="${t.id}"${own || pend || short || t.big ? ' disabled' : ''}>${own ? 'Owned' : pend ? s3DueText(pend) : t.big ? 'No room for it yet' : short ? 'Not enough cash' : 'Order'}</button></div>`;
+        <button class="cr-btn" data-pc="pp-tool" data-id="${t.id}"${own || pend || short || t.big ? ' disabled' : ''}>${own ? 'Owned' : pend ? s3DueHtml(pend) : t.big ? 'No room for it yet' : short ? 'Not enough cash' : 'Order'}</button></div>`;
     }).join('');
   } else {
     const it = CAREER.inv.slice().sort((a, b) => a.arrive - b.arrive);
-    body = `<p class="pc-tip">Orders arrive about ${PP_MIN} minutes after you place them, once you're away from the computer.</p>` + (it.length ? it.map(i => `<div class="pp-row"><div><b>${s3InvName(i)}</b><div class="sub">${i.arrive > CAREER.day ? 'On the truck: ' + s3DueText(i).toLowerCase() : 'In your stock'}</div></div><span class="cr-price">${fmt$(i.price)}</span><span></span></div>`).join('') : '<p class="sub">Nothing on order and nothing in stock.</p>');
+    body = `<p class="pc-tip">Orders arrive about ${PP_MIN} minutes after you place them, and the clock runs while you sit here.</p>` + (it.length ? it.map(i => `<div class="pp-row"><div><b>${s3InvName(i)}</b><div class="sub">${i.arrive > CAREER.day ? 'On the truck: ' + s3DueHtml(i, true) : 'In your stock'}</div></div><span class="cr-price">${fmt$(i.price)}</span><span></span></div>`).join('') : '<p class="sub">Nothing on order and nothing in stock.</p>');
   }
   return `<div class="cr-row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">${tabs}<span style="flex:1"></span>${carSel}</div>${body}`;
 }
@@ -63218,7 +63238,7 @@ function s3GarSpotLines(sp) {
   const at = s3GarIn(), k = sp.kind, home = s3HomeId() === at;
   if (k === 'pc') return [['Computer', '#e8e6e0', 18], ['E: cars, auctions, races, parts and garages', '#9fd08a', 14]];
   if (k === 'keys') return [['Key rack', '#e8e6e0', 18], [home ? 'This is home: you sleep here, and new cars come here' : 'Not home: you sleep, and get deliveries, somewhere else', '#b8b4aa', 14], ['E: your garages', '#9fd08a', 14]];
-  if (k === 'cot') return [[sp.name || 'Cot', '#e8e6e0', 18], home ? [`E: sleep until ${s3HourText(s3GarWake() / 60)} (end day ${CAREER.day})`, '#9fd08a', 14] : ['E: make this home, to sleep here', '#9fd08a', 14]];
+  if (k === 'cot') return [[sp.name || 'Cot', '#e8e6e0', 18], home ? [`E: sleep until ${s3HourText(s3GarWake() / 60)} (${s3Date(CAREER.day + 1)})`, '#9fd08a', 14] : ['E: make this home, to sleep here', '#9fd08a', 14]];
   if (k === 'door' && !SM3.out && bwReady().length) return [['Roll-up door', '#e8e6e0', 18], ["E: a ride to Bill's, your car is ready", '#9fd08a', 14]];
   if (k === 'door') return SM3.out ? [['Roll-up door', '#e8e6e0', 18], [`E: back out to the ${rosterOf(SM3.out.car).name}`, '#9fd08a', 14]] : [['Roll-up door', '#e8e6e0', 18], ['Pick a car and press E to drive it out.  Esc: save and quit', '#b8b4aa', 14]];
   if (k === 'lift') return [['Two-post lift', '#e8e6e0', 18], [s3GarDark(at) ? 'The power is off until the rent is paid' : 'Your current car goes on it. Transmission and engine swaps can be done here', '#b8b4aa', 14]];
@@ -63240,7 +63260,7 @@ function s3GarHome(id) {
   GW.msg = `${S3_GARAGES[id].name} is home now. You sleep here, and new cars come here.`; GW.msgT = 5;
 }
 const s3GarWake = () => s3GarIn() === 'house' ? 6 * 60 : S3_WAKE;
-const s3GarStatus = () => { const at = s3GarIn(), G = S3_GARAGES[at]; return `Day ${CAREER.day}, ${seasonName().toLowerCase()}  ·  ${s3TimeText()}  ·  ${fmt$(CAREER.money)}  ·  ${G.cars - s3GarFree(at)}/${G.cars} cars, ${G.bikes - s3GarFree(at, true)}/${G.bikes} bikes${s3HomeId() === at ? '  ·  home' : ''}`; };
+const s3GarStatus = () => { const at = s3GarIn(), G = S3_GARAGES[at]; return `${s3Today()}, ${seasonName()}  ·  ${s3TimeText()}  ·  ${fmt$(CAREER.money)}  ·  ${G.cars - s3GarFree(at)}/${G.cars} cars, ${G.bikes - s3GarFree(at, true)}/${G.bikes} bikes${s3HomeId() === at ? '  ·  home' : ''}`; };
 
 // ---- The Garages page on the computer (and the key rack)
 function s3GaragesPage() {
@@ -63290,6 +63310,7 @@ function s3GarBoard(P) {
       <p class="sub">You have ${fmt$(CAREER.money)}. ${G.rent ? 'Rent comes out each morning. You can give it up any time it is empty.' : 'It is yours for good, with nothing to pay after.'} You keep ${s3HomeSay('your unit') === 'your unit' ? 'your unit' : 'your other garages'} too.</p>`;
   $('overlay').querySelector('.lbl').textContent = G.rent ? 'For rent' : 'For sale';
   showOverlay(P.id === 'office' ? 'Cedar Self Storage' : G.name, body, mine ? 'Thanks' : 'Not now', () => { $('overlay').hidden = true; });
+  SM3.board = {again: () => s3GarBoard(P)};
 }
 $('ovB').addEventListener('click', ev => {
   const b = ev.target.closest('[data-s3gar]');
@@ -66589,6 +66610,7 @@ function s3GinoBoard(G) {
   $('overlay').querySelector('.lbl').textContent = "Gino's Pizza";
   showOverlay(G.name, `${intro}${gift}<p>The clock starts as soon as you take an order. Each stop has a yellow box on the street and an orange marker over the roof; stop in the box and hold still to hand it over. Corner and brake gently: the boxes slide. Each job pays once a day.${s3PizzaSlack() > 1.03 ? ' <b>There is snow on the streets, so Gino has told everybody to expect a longer wait.</b>' : ''} You have ${fmt$(CAREER.money)}.</p>${out}${cards}`,
     'Not now', () => { $('overlay').hidden = true; });
+  SM3.board = {at: 'ginos', again: () => s3GinoBoard(G), shut: '"We\'re closing up. One last order, if you want it."'};
 }
 $('ovB').addEventListener('click', ev => {
   const b = ev.target.closest('[data-s3pizza]');
@@ -67499,6 +67521,7 @@ function s3TryRace() {
   $('overlay').querySelector('.lbl').textContent = s3VenueName(F.k);
   showOverlay('Sign-in tent', `<p>${list.length ? `You're ${isBike(rosterOf(CAREER_CAR).body) || s3Trike(rosterOf(CAREER_CAR).body) ? 'on' : 'in'} the ${carTitle(CAREER_CAR)}, ${carHp(CAREER_CAR)} hp. Pay here and you're on the grid.` : 'Nothing for you here yet. RaceDay on your computer has every race and what opens it.'} You have ${fmt$(CAREER.money)}.</p>${cards}`,
     'Not now', () => { $('overlay').hidden = true; });
+  SM3.board = {at: 'fair', again: s3TryRace, shut: '"Last call! Sign now or come back tomorrow."'};
 }
 $('ovB').addEventListener('click', ev => {
   const b = ev.target.closest('[data-s3race],[data-s3after]');
@@ -69833,7 +69856,7 @@ function hlDesk(q) {
   else rows.push(btn('sell', `Sell yours back · ${fmt$(HL_BACK)}`, T.load ? 'Unload the car first' : !here ? 'Your trailer is not here' : ''));
   HL.lot = q;
   s3MeetOpen('Car trailers', `<p>An open car hauler with two axles, a winch and ramps. It carries anything up to 18 feet long.</p>
-    <p>${!T ? `Rent is ${fmt$(HL_RENT)} now and ${fmt$(HL_RENT)} each morning until you bring it back here or to ${q.id === 'mtow' ? 'Cedar Self Storage' : 'Lomax Towing'}.` : T.own ? 'You own one.' : `You have one on rent since day ${T.day}.`} ${cap ? `Your ${rosterOf(CAREER_CAR).name} can pull ${hlLb(cap)}. The empty trailer is ${hlLb(HL_KG)}, and a small car adds about 2,100 lb.${pack < 3 ? ` A full tow package, a part from CrankCase, takes it to ${hlLb(hlCap(CFG.body) * PART_TIERS.tow.tiers[3].tow)}.` : ''}` : 'It takes a truck or a big SUV to pull it.'}</p>
+    <p>${!T ? `Rent is ${fmt$(HL_RENT)} now and ${fmt$(HL_RENT)} each morning until you bring it back here or to ${q.id === 'mtow' ? 'Cedar Self Storage' : 'Lomax Towing'}.` : T.own ? 'You own one.' : `You have one on rent since ${s3Date(T.day)}.`} ${cap ? `Your ${rosterOf(CAREER_CAR).name} can pull ${hlLb(cap)}. The empty trailer is ${hlLb(HL_KG)}, and a small car adds about 2,100 lb.${pack < 3 ? ` A full tow package, a part from CrankCase, takes it to ${hlLb(hlCap(CFG.body) * PART_TIERS.tow.tiers[3].tow)}.` : ''}` : 'It takes a truck or a big SUV to pull it.'}</p>
     <div class="cr-row" style="justify-content:flex-start;gap:8px;flex-wrap:wrap">${rows.join('')}</div><p class="sub">You have ${fmt$(m)}.</p>`, 'Done', s3MeetClose);
   $('overlay').querySelector('.lbl').textContent = q.name;
 }
@@ -70134,7 +70157,7 @@ S3_BEATS.push(
   {id: 'opal', title: 'Special delivery', due: () => s3Podium('rk2'), steps: [
     s3Line('s3opal', 'Opal', 'Unit fourteen? Letter for you. It went to unit forty first, so it has had an adventure.'),
     s3Line('s3opal', 'You', "I didn't know the mail came out here."),
-    s3Line('s3opal', 'Opal', 'It does not, dear. I retired in the spring. Forty-one years on Rural Route 9. That one is on my own time.'),
+    s3Line('s3opal', 'Opal', 'It does not, dear. I retired in Sprummer. Forty-one years on Rural Route 9. That one is on my own time.'),
     s3Line('s3opal', 'You', "It's from... the Route 9 Trail Club?"),
     s3Line('s3opal', 'Opal', 'That is me, mostly. We race the old mail trails. The cedars, the bayou, the dunes, and the ridge if it will have you. Low gear, light foot. Bring something with a frame under it.'),
     s3Card('s3trcard', 'Trail races are open to trucks, SUVs and four-wheel drives, starting at Cedar Hollow in the far northwest. RaceDay on your computer can tow you there.')]},
@@ -70145,9 +70168,9 @@ S3_BEATS.push(
     s3Line('bill', 'Bill', "Once. Don't ask her about it. And roll into the mud, kid, don't charge it. Speed's like money: it goes quicker than you think in a hole.")]},
   {id: 'opalLate', title: 'The late one', due: () => s3Podium('tr3'), steps: [
     s3Line('s3opalCab', 'You', "What's in the box?"), s3Line('s3opalCab', 'Opal', 'December of ninety-three. A parcel for the warden at the refuge hut, up on Frostbite Ridge. I got as far as the lake, and then there was no road. Only white.'),
-    s3Line('s3opalCab', 'You', 'You turned around?'), s3Line('s3opalCab', 'Opal', 'I turned around. By spring the warden had gone, and left no address. It has ridden with me ever since.'),
+    s3Line('s3opalCab', 'You', 'You turned around?'), s3Line('s3opalCab', 'Opal', 'I turned around. By Sprummer the warden had gone, and left no address. It has ridden with me ever since.'),
     s3Line('s3opalCab', 'You', "Thirty-three years? It's wearing a seat belt."), s3Line('s3opalCab', 'Opal', 'It is a parcel, dear, not an animal.'),
-    s3Line('s3opalCab', 'Opal', 'The Winter Mail goes right past that hut, and somebody has had a light on up there since the fall. Get there before me and you may carry it to the door.')]},
+    s3Line('s3opalCab', 'Opal', 'The Winter Mail goes right past that hut, and somebody has had a light on up there since Fallinter. Get there before me and you may carry it to the door.')]},
   {id: 'opalDone', title: 'Delivered', due: () => s3Won('tr4'), steps: [
     s3Line('s3hut', 'You', "You're the warden?"), s3Line('s3hut', 'Ranger', "My mother was. I took the job in September. Is that... that's my grandmother's handwriting."),
     s3Line('s3hut', 'Opal', 'Rural Route 9. I am sorry for the delay.'), s3Line('s3hut', 'You', 'So what is it?'),
@@ -70412,9 +70435,9 @@ function s3WaitList() {
   if (m < dark - 5) L.push([dark, 'Until dark']);
   return L.sort((a, b) => a[0] - b[0]);
 }
-const s3WaitTo = to => s3TimeText(to) + (to >= S3_WAIT.turn ? `, day ${CAREER.day + 1}` : '');
-const s3WaitButtons = cls => s3WaitList().map(([to, n]) => `<button type="button"${cls ? ` class="${cls}"` : ''} data-wait="${to - s3Clock()}">${n} <small>${s3WaitTo(to)}</small></button>`).join('');
-const s3WaitNote = () => `It's ${s3TimeText()}, day ${CAREER.day}. Waiting past 6 am starts the next day: new listings and any rent due. ${wxTodaySay()}`;
+const s3WaitTo = to => s3TimeText(to) + (to >= 1440 && s3Clock() < 1440 ? `, ${s3Date(CAREER.day + 1)}` : '');
+const s3WaitButtons = cls => s3WaitList().map(([to, n]) => `<button type="button"${cls ? ` class="${cls}"` : ''} data-wait="${to}">${n} <small>${s3WaitTo(to)}</small></button>`).join('');
+const s3WaitNote = () => `It's ${s3TimeText()} on ${s3Today()}. Waiting past 6 am starts the next day: new listings and any rent due. ${wxTodaySay()}`;
 // The clock runs on. Returns what to tell you
 function s3WaitRun(min) {
   let notes = [];
@@ -70428,7 +70451,7 @@ function s3WaitRun(min) {
     s3TodApply(); WM.fade = 1;   // (up from black, as fast travel arrives)
   }
   careerSave(); sfx('ding');
-  return `It's ${s3TimeText()}${notes.length || min >= 600 ? `, day ${CAREER.day}` : ''}. ` + notes.join(' ');
+  return `It's ${s3TimeText()}${notes.length || min >= 600 ? ` on ${s3Today()}` : ''}. ` + notes.join(' ');
 }
 // On the pause screen: its own page of it, with Esc going back
 function s3WaitShow() {
@@ -70440,7 +70463,7 @@ function s3WaitShow() {
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('#pause [data-wait], #s3pc [data-wait]'); if (!b || !SM3.on || s3WaitWhy()) return;
-  const say = s3WaitRun(Number(b.dataset.wait));
+  const say = s3WaitRun(Math.max(0, Number(b.dataset.wait) - s3Clock()));
   if (!GW.on) { resumeRace(); log(say, 'ok'); return; }
   // At the computer: up from the desk, into the room as it looks at the new hour
   s3PcClose();
@@ -70734,7 +70757,7 @@ function workClock(min) {
   CAREER.clock = s3Clock() + min;
   if (CAREER.clock >= S3_WAIT.turn) { notes = s3EndDay(); CAREER.clock -= 1440; turned = true; }
   notes.push(...s3DeliverDue());
-  return {turned, say: ` That took ${workText(min)}: it's ${s3TimeText()}${turned ? `, day ${CAREER.day}` : ''}.${notes.length ? ' ' + notes.join(' ') : ''}`};
+  return {turned, say: ` That took ${workText(min)}: it's ${s3TimeText()}${turned ? ` on ${s3Today()}` : ''}.${notes.length ? ' ' + notes.join(' ') : ''}`};
 }
 // The room again after the work. A new day brings what it brings: a phone call, a visitor, an auction car in the garage
 function workShown(msg, C) {
@@ -70858,7 +70881,7 @@ const BF_FINDS = {
     tell: [['Dex', "This isn't a race thing. Can I... My dad had a brother. Teddy. Nobody talks about him."], ['You', 'Okay.'],
       ['Dex', "He bought a car in 1970, the fastest thing they made. He had it one summer. Then he got his draft letter, and he put it in a barn and asked Dad to keep it for him. He didn't come back."], ['You', "I'm sorry, Dex."],
       ['Dex', "Dad pays somebody to mow the lane. He's never opened the doors. I asked him where it was and he left the room. It's up in the woods by Old Notch Road, there's a stone wall. I think somebody should turn the key. I think it should be you."]],
-    hints: ['In the hardwoods up by Old Notch Road, the ones that go gold in the fall. Behind an old stone wall. Somebody still mows the lane.', 'On the way up to Old Notch Road. A big dark barn on stone footings.',
+    hints: ['In the hardwoods up by Old Notch Road, the ones that go gold in Fallinter. Behind an old stone wall. Somebody still mows the lane.', 'On the way up to Old Notch Road. A big dark barn on stone footings.',
       'The road from the airfield up to Old Notch Road, a little past halfway. It is on your left as you climb.'],
     owner: {name: 'Vic Dexter', shirt: '#d8ccb0', pants: '#d8ccb0', skin: '#d89a6c', hair: '#cfd0d2', tall: 1.8}, ask: 4400, keep: true,
     hello: ['"I was wondering which of you two it would be."', '"It\'s smaller than I remember."'],
@@ -71368,7 +71391,7 @@ function bfRowsHtml(pc) {
     const F = BF_FINDS[id], b = bfOf(id), W = F.want, ask = bfCanAsk(b);
     const state = b.off ? `You found it: ${bfName(F)}. ${F.owner.name} is asking ${fmt$(bfPrice(id))}.${W && b.err === 1 ? ` Or fetch ${W.item} from ${W.place}.` : W && b.err === 2 ? ` You have ${W.item}.` : ''}` : b.seen ? 'You have found the barn. It is on your map. Go and open it.' : b.lv >= 2 ? 'The circle on the map is where to look.' : '';
     const foot = b.off || b.seen ? '' : ask ? `<button type="button" class="cr-btn ghost" data-bf="${id}">Ask ${F.from} again</button>` : `<span class="sub">${b.lv >= 3 ? `That is all ${F.from} knows.` : `Ask ${F.from} again tomorrow if you can't find it.`}</span>`;
-    return `<div class="cr-card bf-card"><h3>${F.title}</h3><div class="sub">${F.from} told you on day ${b.h}</div>${b.off ? '' : F.hints.slice(0, b.lv).map(h => `<p>${h}</p>`).join('')}${state ? `<p class="bf-now">${state}</p>` : ''}${foot ? `<div class="cr-row">${foot}</div>` : ''}</div>`;
+    return `<div class="cr-card bf-card"><h3>${F.title}</h3><div class="sub">${F.from} told you on ${s3Date(b.h)}</div>${b.off ? '' : F.hints.slice(0, b.lv).map(h => `<p>${h}</p>`).join('')}${state ? `<p class="bf-now">${state}</p>` : ''}${foot ? `<div class="cr-row">${foot}</div>` : ''}</div>`;
   };
   const kept = done.map(id => { const F = BF_FINDS[id], b = bfOf(id), c = CAREER.cars.find(q => q.uid === b.uid); return `<div class="pp-row"><div><b>${bfName(F)}</b><div class="sub">${F.story.join(' ')}</div></div><span class="sub">${!c ? 'Sold' : c.spot ? 'Waiting for a tow' : c.nr ? "Doesn't run yet" : 'Running'}</span></div>`; }).join('');
   return (todo.length ? `<div class="cr-list">${todo.map(card).join('')}</div>` : pc ? '' : '<p>Nothing new. People talk when they see you around.</p>') + (kept ? `<h4 class="bs-h" style="color:#ffe48a;margin-top:12px">Found</h4>${kept}` : '');
@@ -71542,7 +71565,7 @@ S3_BEATS.push(
   {id: 'kitEnd', title: 'The other shell', due: () => s3Won('kd4'), steps: [
     s3Line('dkSlide', 'Kit', "Okay. Okay! That's what it was supposed to look like."),
     s3Line('dkKit', 'You', 'What are you going to drive now?'),
-    s3Line('dkKit', 'Kit', "There's another shell behind the woodpile. No engine, no floor, one door. Give me till spring."),
+    s3Line('dkKit', 'Kit', "There's another shell behind the woodpile. No engine, no floor, one door. Give me till Sprummer."),
     s3Card('dkPark', 'The park is open every evening now. There is a sign, and a line for the ribs.')]}
 );
 // The park before dawn: the brick smokehouse with its stack going, the floodlights, the bank
@@ -71696,7 +71719,7 @@ jobKind({
    no garage space, not yours to sell or race, no car.care (W.kit is false), and nothing for the Collection Book.
    Each job also takes hours off the day (min), so there is only so much of it in a day. */
 const JC_JOBS = {
-  oil: {name: 'Oil change', skill: 'basics', act: 'svc', kind: 'oil', pay: 180, min: 40, parts: 45, say: ['"It\'s due. It was due in spring, too."', '"The little can on the dash lit up. Is that the oil or a genie?"']},
+  oil: {name: 'Oil change', skill: 'basics', act: 'svc', kind: 'oil', pay: 180, min: 40, parts: 45, say: ['"It\'s due. It was due in Sprummer, too."', '"The little can on the dash lit up. Is that the oil or a genie?"']},
   tires: {name: 'New tires', skill: 'basics', act: 'svc', kind: 'tires', pay: 260, min: 60, parts: 320, say: ['"I can see air through one of them."', '"Four new ones, please. My brother-in-law says two. Four."']},
   brakes: {name: 'Front brakes', skill: 'basics', act: 'part', key: 'brakes:1', pay: 300, min: 90, parts: 140, say: ['"It grinds when I stop. It used to squeal. I miss the squeal."', '"I start braking a street early now."']},
   battery: {name: 'Battery', skill: 'basics', act: 'svc', kind: 'battery', pay: 200, min: 40, parts: 110, dead: true},
@@ -71810,7 +71833,7 @@ function jcListOpen() {
   const L = (jbWork().list.shop || []).filter(J => !J.gone);
   bwPanel("Customers' cars", `<p class="cr-bill">"I've got two hands and nine cars. Do it right and they pay you. Do it wrong and they pay me to do it again."</p>
     <div class="cr-row" style="margin-bottom:8px"><span class="sub">The customer pays for the parts. A part the car didn't need comes out of your pay. ${jcRepText(jcRep())}</span><button class="cr-btn ghost" id="s3ShopDone" type="button">Done (Esc)</button></div>
-    <div class="cr-list">${L.map(J => { const r = jcRow(J); return jbCard({id: 'shop'}, Object.assign(r, {html: `<div class="cr-row"><span class="jb-why">${r.why}</span><button type="button" class="cr-btn" data-jc="take" data-id="${J.id}"${r.why ? ' disabled' : ''}>${r.btn}</button></div>`})); }).join('')}</div>`);
+    <div class="cr-list">${L.map(J => { const r = jcRow(J); return jbCard({id: 'shop'}, Object.assign(r, {html: `<div class="cr-row"><span class="jb-why">${r.why}</span><button type="button" class="cr-btn" data-jc="take" data-id="${J.id}"${r.why ? ' disabled' : ''}>${r.btn}</button></div>`})); }).join('')}</div>`, jcListOpen);
   $('career').scrollTop = 0;
 }
 function jcOpen(note = '') {
@@ -71824,7 +71847,7 @@ function jcOpen(note = '') {
     <div class="cr-row" style="margin-bottom:8px"><b>${carTitle(A.car)}</b><button class="cr-btn ghost" id="s3ShopDone" type="button">Done (Esc)</button></div>
     <div class="cr-card"><div class="note">${JT_FOLK[A.who].name}: ${jcSay(A)}</div>${work}</div>
     <div class="cr-card" style="margin-top:12px">${jcRowHtml('Labor, paid to you when it is done', fmt$(A.pay))}${A.cost ? jcRowHtml('Parts it didn\'t need, and waste', '−' + fmt$(A.cost)) : ''}${jcRowHtml('Clean work', 'up to ' + fmt$(jbRound(A.pay * 0.2)) + ' tip')}${jcRowHtml('Wanted back', jbDeadline(A.until))}
-      <div class="cr-row"><span class="sub">The parts it needs are on the customer.</span>${btn('drop', 'Give it back', '', true)}</div></div>`);
+      <div class="cr-row"><span class="sub">The parts it needs are on the customer.</span>${btn('drop', 'Give it back', '', true)}</div></div>`, () => jcOpen());
   $('career').scrollTop = 0;
 }
 document.addEventListener('click', e => {
@@ -72200,6 +72223,134 @@ function jtHud(x1, y, size) {
   F(1, ''); ctx.fillStyle = '#ffc48a'; ctx.fillText(head, x1 - w + 9, y + 18); F(0, ''); ctx.fillStyle = '#e8e6e0'; ctx.fillText(where, x1 - w + 9, y + 33); ctx.fillStyle = A.on && A.cond < 97 ? '#ff9a7a' : 'rgba(232,230,224,0.8)'; ctx.fillText(sub, x1 - w + 9, y + 48); ctx.restore();
   return true;
 }
+/* ---------- the story's clock in its menus ---------- */
+// The clock (408) runs on while you are in a menu of the story's own (2026-12-31, the user: "add time passing when in menus (not
+// pause menu)"): the garage computer, the workbench, Bill's pages, the order board at Gino's, a sign-in tent, the storage office and
+// the big map. It stands still on the pause screen and its pages (Wait, Rumors, the phone's menu behind the three bars), the
+// settings, a loading screen, a cutscene or anybody talking to you, a race's own cards, and in a hidden tab.
+// What follows from it:
+//   each game minute the clocks, dates and countdowns on the page are written again in place, nothing else (mcTick)
+//   news (a place closing, a delivery) comes on a strip that covers no button and takes no click (mcSay)
+//   a new day at 6 am draws the page again (mcNewDay), with its scrolling, focus, open sections and photo kept (mcKeep). It waits
+//   while a button is held down or a list is open (mcHold), so nothing changes between press and release; and the page takes no
+//   click for a moment after, so one meant for what was there before can't buy, bid on or sell what is there now
+//   the room behind is made again as you get up, if the day or your tools changed (mcRoomAgain)
+const MC = {again: false, askT: 0, min: -1, gate: '', wait: 0, guard: 0, room: '', down: false, upT: -1e9, sayT: 0};
+const MC_TURN = (24 + 6) * 60;
+const mcBoardUp = () => !!SM3.board && !$('overlay').hidden;
+const mcOpen = () => !!SM3.pc || (!!SM3.shop && !$('career').hidden) || mcBoardUp() || WM.open;
+// Does the story's clock run now? (408 asks, each frame)
+function s3ClockRuns() {
+  if (LOAD.on || INTRO || document.hidden || SM3.talk || !$('settings').hidden || !$('intro').hidden) return false;
+  if (PAUSED) return WM.open && EVT === null && RACE === null;
+  if (!$('overlay').hidden) return !!SM3.board;
+  return $('career').hidden || !!SM3.shop;
+}
+
+// ---- Hands on something: a button or slider held down (or just let go), a list open
+addEventListener('pointerdown', () => { MC.down = true; }, true);
+for (const t of ['pointerup', 'pointercancel', 'blur']) addEventListener(t, () => { MC.down = false; MC.upT = performance.now(); }, true);
+const mcBusy = () => MC.down || performance.now() - MC.upT < 80 || (document.activeElement || {}).tagName === 'SELECT';
+// The clock's next minute: it stops just short of 6 am while your hands are busy, ten seconds at most
+function mcHold(m0, m1, dt) {
+  if (m1 < MC_TURN || !mcOpen() || !mcBusy() || (MC.wait += dt) > 10) { MC.wait = 0; return m1; }
+  return Math.max(m0, MC_TURN - 0.01);
+}
+addEventListener('click', e => {
+  if (performance.now() < MC.guard && e.target.closest && e.target.closest('#s3pc,#career,#overlay')) { e.stopImmediatePropagation(); e.preventDefault(); }
+}, true);
+
+// ---- Telling you something without moving the page
+function mcSay(text, secs = 6) {
+  let el = $('s3say');
+  if (!el) { el = document.createElement('div'); el.id = 's3say'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+  el.textContent = s3HomeSay(text); el.classList.add('on');
+  clearTimeout(MC.sayT); MC.sayT = setTimeout(() => el.classList.remove('on'), secs * 1000);
+}
+function mcTell(text, secs) { if (mcOpen()) mcSay(text, secs + 1); else if (GW.on) { GW.msg = text; GW.msgT = secs; } else log(text); }
+
+// ---- Drawing the page again
+const mcSig = e => e.tagName + '#' + e.id + JSON.stringify(e.dataset);
+function mcKeep(root, box, draw) {
+  const at = document.activeElement, sig = at && root.contains(at) ? mcSig(at) : '', top = box().scrollTop, thumbs = root.querySelector('.mk-thumbs'), left = thumbs ? thumbs.scrollLeft : 0;
+  const det = new Map([...root.querySelectorAll('details')].map(d => [(d.querySelector('summary') || d).textContent, d.open]));
+  draw();
+  for (const d of root.querySelectorAll('details')) { const o = det.get((d.querySelector('summary') || d).textContent); if (o !== undefined) d.open = o; }
+  box().scrollTop = top;
+  const th = root.querySelector('.mk-thumbs'); if (th) th.scrollLeft = left;
+  const to = sig && [...root.querySelectorAll('button,select,input,summary,[tabindex]')].find(e => !e.disabled && mcSig(e) === sig);
+  if (to) to.focus({preventScroll: true, focusVisible: false});
+}
+function mcDraw(note) {
+  MC.again = false; MC.min = -1;
+  if (SM3.pc) {
+    const el = $('s3pc'), menu = pcMenuUp(), old = el.querySelector('.pc-note');
+    mcKeep(el, mkBody, () => s3PcRender(note !== undefined ? note : old ? old.innerHTML : ''));
+    if (menu) pcStart(true);
+  } else if (SM3.shop && !$('career').hidden) {
+    const sh = SM3.shop, car = typeof sh === 'object';
+    if (car && !CAREER.cars.includes(sh)) return s3ShopClose();
+    mcKeep($('career'), () => $('career'), () => { if (car) { renderCareer('bill'); $('crTitle').textContent = 'Workbench'; } else if (sh === 'lessons') s3LessonsOpen(); else if (SM3.page) SM3.page(); });
+  } else if (mcBoardUp() && !s3Closed(SM3.board.at)) mcKeep($('overlay'), () => $('overlay'), SM3.board.again);   // (closed: the old board stays, to be put away)
+}
+// 6 am with a page up (from s3ClockTick)
+function mcNewDay(t) {
+  if (!mcOpen()) { if (GW.on) { GW.msg = t; GW.msgT = 7; } else log(t); return; }
+  if (SM3.pc && mkSite()) {   // (the ads are new and some auctions have closed: the one you were reading may be gone)
+    if (MKP.open && mkOpenIx() < 0) { t += SM3.pc === 'auction' ? ' The auction you were looking at has closed.' : ' The ad you were reading has come down.'; MKP.open = null; MKP.top = 0; mkBody().scrollTop = 0; }
+    else if (MKP.open) MKP.list = mkOpenIx();
+    if (SM3.pc === 'market') { MKP.top = 0; if (!MKP.open) mkBody().scrollTop = 0; }
+    const at = document.activeElement; if (at && at.dataset && at.dataset.i !== undefined) at.blur();   // (never left on the same place in a new list)
+  }
+  if (SM3.pc) mcDraw(t.trim()); else { mcDraw(); mcSay(t, 12); }
+  MC.guard = performance.now() + 600;
+}
+
+// ---- Each frame the clock runs with a page up
+function mcTick() {
+  if (!mcOpen()) { MC.min = -1; MC.gate = ''; MC.again = false; return; }
+  // pages with buttons that go by opening hours
+  const gate = SM3.pc === 'races' ? 'r' + (!!s3Closed('fair') || s3Clock() + 30 >= S3_HOURS.fair[1] * 60) : SM3.shop === 'billwork' ? 'b' + !!s3Closed('bills') : '';
+  if (gate && MC.gate[0] === gate[0] && MC.gate !== gate) MC.again = true;
+  MC.gate = gate;
+  if (!MC.again) MC.askT = performance.now();
+  else if (!mcBusy() || performance.now() - MC.askT > 10000) mcDraw();
+  const m = Math.floor(s3Clock()); if (m === MC.min) return;
+  MC.min = m;
+  if (SM3.pc) {
+    const el = $('s3pc'), tray = el.querySelector('.pc-tray'), html = pcTray();
+    if (tray) { const d = document.createElement('div'); d.innerHTML = html; if (d.firstElementChild.outerHTML !== tray.outerHTML) tray.replaceWith(d.firstElementChild); }
+    if (SM3.pc === 'wait') mcWait();
+    for (const s of el.querySelectorAll('[data-due]')) { const t = s3DueText({due: +s.dataset.due}); s.textContent = 'low' in s.dataset ? t.toLowerCase() : t; }
+  } else if (SM3.shop) { crDayPut(); $('crMoney').textContent = fmt$(CAREER.money); }
+  else if (WM.open) mcMap();
+}
+// The Wait page: its times move on, its buttons stay where they are (unless there is one more or fewer)
+function mcWait() {
+  const box = mkBody(), d = document.createElement('div'); d.innerHTML = s3HomeSay(s3WaitPage());
+  const a = [...box.querySelectorAll('[data-wait]')], b = [...d.querySelectorAll('[data-wait]')];
+  if (a.length !== b.length || !a.length) { if (a.length || b.length) MC.again = true; return; }
+  a.forEach((q, i) => { q.dataset.wait = b[i].dataset.wait; q.innerHTML = b[i].innerHTML; });
+  const p = box.querySelector('.pc-tip'); if (p) p.innerHTML = d.querySelector('.pc-tip').innerHTML;
+}
+// The big map: the date and time at its head, and when a flatbed would have you there
+function mcMap() {
+  if (!WM.el) return;
+  WM.el.querySelector('.wm-now').textContent = SM3.on ? `${s3Today()} · ${s3TimeText()}` : '';
+  const q = WM.el.querySelector('.wm-eta'); if (q && SM3.on) q.textContent = s3TimeText(s3Clock() + +q.dataset.min);
+}
+// The head of the workbench and Bill's pages: the date and time in the story, the day's number in the older career
+function crDayPut() {
+  $('crDayN').textContent = SM3.on ? '' : 'Day ';
+  $('crDay').textContent = SM3.on ? `${s3Today()} · ${s3TimeText()}` : CAREER.day;
+}
+
+// ---- The room behind the computer, as it was when you sat down
+const mcRoom = () => `${CAREER.day}|${(CAREER.tools || []).length}`;
+function mcRoomAgain() {   // (up from the desk: an auction car has come, or a new tool stands there)
+  if (!GW.on || !MC.room || MC.room === mcRoom()) return;
+  const p = {x: GW.x, y: GW.y, yaw: GW.yaw, pitch: GW.pitch}; s3GarAgain(); Object.assign(GW, p); MC.room = mcRoom();
+}
 /* ---------- The seasons in the story: Bill calls ahead (092 has the seasons themselves) ---------- */
 // Two calls, each once. A save from before there were seasons is told what time of year it has woken up in. And in the last
 // days of the first fall you play, days before any snow, Bill says to get winter tires (every fall and winter after that, the
@@ -72208,18 +72359,18 @@ S3_SCENES.billCall = bfCall('Uncle Bill', '#b8322a');
 S3_BEATS.push({id: 'seasonsNew', title: 'The time of year', due: () => CAREER.wx0 > 1,
   get steps() {
     const {i, d} = seasonOf(CAREER.day), left = SEASON_DAYS - d;
-    const now = ["Spring. Everything's coming up green and it rains every time I wash the truck.", "Summer. Hot, dry, and light until all hours. Watch for a storm in the afternoon.",
-      "Fall. The leaves are turning, and it rains. Winter's behind it.", "Winter. The snow is late this year. It'll come. Give it a few days."][i];
+    const now = ["Sprummer. Everything's coming up green and it rains every time I wash the truck.", "Sumfall. Hot, dry, and light until all hours. Watch for a storm in the afternoon.",
+      "Fallinter. The leaves are turning, and it rains. Wintring's right behind it.", "Wintring. The snow is late this year. It'll come. Give it a few days."][i];
     return [s3Line('billCall', 'Bill', 'You looked out the window lately, kid?'), s3Line('billCall', 'You', 'Why? What did I miss?'), s3Line('billCall', 'Bill', now),
-      s3Card('billCall', `The county has seasons now, ${SEASON_DAYS} days each. It is day ${d + 1} of ${SEASONS[i].toLowerCase()}, with ${left === 1 ? 'one day' : left + ' days'} to go. The forecast is on your computer.`)];
+      s3Card('billCall', `The county has seasons now, ${SEASON_DAYS} days each. It is ${s3Date(CAREER.day)}, and ${SEASONS[i]} has ${left === 1 ? 'one day' : left + ' days'} to go. The month in the date is the season: ${SEASONS.map((n, k) => `0${k + 1} ${n}`).join(', ')}. The forecast is on your computer.`)];
   }});
 S3_BEATS.push({id: 'winterTires', title: 'Before the snow', due: () => { const {i, d} = seasonOf(CAREER.day); return (i === 2 && d >= 10 || i === 3) && seaBareCars().length > 0; },
   get steps() {
     const n = seaNextSnow(9), p = PART_TIERS.winter.tiers;
     return [s3Line('billCall', 'Bill', 'You got winter tires for that thing?'), s3Line('billCall', 'You', "It has tires. They're round."),
       s3Line('billCall', 'Bill', "Snow's coming. They plow the big roads first, then the towns. Nobody gets to the back roads for a day or two. On what you've got, you'll be going to work sideways."),
-      s3Line('billCall', 'You', 'I like sideways.'), s3Line('billCall', 'Bill', "You like it when you picked it. Get the tires. And take them off in the spring, they're no good in the heat."),
-      s3Card('billCall', `${n ? `The first snow is expected on day ${n}. ` : ''}Winter tires are ${fmt$(p[1].price)} and studded ones ${fmt$(p[2].price)}, at Bill's Garage or CrankCase Parts. Ordinary tires will still get you home, slowly.`)];
+      s3Line('billCall', 'You', 'I like sideways.'), s3Line('billCall', 'Bill', "You like it when you picked it. Get the tires. And take them off come Sprummer, they're no good in the heat."),
+      s3Card('billCall', `${n ? `The first snow is expected on ${s3Date(n)}. ` : ''}Winter tires are ${fmt$(p[1].price)} and studded ones ${fmt$(p[2].price)}, at Bill's Garage or CrankCase Parts. Ordinary tires will still get you home, slowly.`)];
   }});
 /* ---------- the story ---------- */
 // Story beats: short cutscenes (played by playIntro) at milestones in the career. Each beat has a trigger (due), its

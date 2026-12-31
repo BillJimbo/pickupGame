@@ -3,6 +3,9 @@
 // again on day 57. Everything is worked out from the day's number, so there is nothing to save and a reload changes
 // nothing (091 does the same for the weather, and asks seasonOf what a day can bring).
 //
+// The names players see are made up (2026-12-31, the user: "make up new names for the seasons that resemble a combination of
+// the current ones"): each is its old name running into the next one's. The code and its comments keep the plain words.
+//
 // SEA is the season as it is now. Outside the story SEA.on is false and nothing here is ever asked: the Test Track, timed
 // runs, ghosts, the daily challenge, lessons and online play look and drive as they always have.
 //   the look    grass, fields, leaf floor and trees by the day (seaLook): baked into the ground's tiles and the trees'
@@ -10,10 +13,16 @@
 //               the trees turn, drop and come into leaf one by one. SEA.key changes when they must be baked again
 //   the snow    how much lies on open ground and on each kind of road (091's wxLay): laid over by the shaders (160, 220)
 //   the light   sunrise and sunset move (seaHour, SEA_SUN), and the winter sun stays low
-const SEASON_DAYS = 14, SEASONS = ['Spring', 'Summer', 'Fall', 'Winter'], SEA_YEAR = SEASON_DAYS * 4;
+const SEASON_DAYS = 14, SEASONS = ['Sprummer', 'Sumfall', 'Fallinter', 'Wintring'], SEA_YEAR = SEASON_DAYS * 4;
 // Which season a story day is in: i 0 to 3, d its day of the season (0 to 13), year from 0
 const seasonOf = day => { const n = Math.max(0, day - 1), k = n % SEA_YEAR; return {i: Math.floor(k / SEASON_DAYS), d: k % SEASON_DAYS, year: Math.floor(n / SEA_YEAR)}; };
-const seasonSay = day => { const q = seasonOf(day); return `${SEASONS[q.i]}, day ${q.d + 1} of ${SEASON_DAYS}`; };
+const seasonSay = day => { const q = seasonOf(day); return `${SEASONS[q.i]}, until ${s3Date(day - q.d + SEASON_DAYS - 1)}`; };
+// The story's date, mm/dd/yy (the user's wish, in place of "Day 12"). The save still counts days (CAREER.day); a year is 56 of
+// them, so the month is the season, 01 to 04, and its days run 01 to 14. Day 1 is 01/01/26: the dealer's new cars are 2026s.
+// s3Today is the date now: past midnight it is already the next one, though the story's day runs on until 6 am or bed.
+const S3_YEAR1 = 2026;
+const s3Date = day => { const q = seasonOf(day); return [q.i + 1, q.d + 1, (S3_YEAR1 + q.year) % 100].map(n => String(n).padStart(2, '0')).join('/'); };
+const s3Today = () => s3Date(wxNowDay()[0]);
 const seasonName = () => SM3.on && CAREER ? SEASONS[seasonOf(wxNowDay()[0]).i] : '';
 
 const SEA = {on: false, key: '', day: 0, w: [0, 1, 0, 0], turn: 0, leaf: 1, bloom: 0, grass: [1, 1, 1], fields: null, plains: null, floor: null,
@@ -175,5 +184,5 @@ const seaBareCars = () => CAREER.cars.filter(c => { const r = rosterOf(c); retur
 function seaTireTip() {
   const {i, d} = seasonOf(CAREER.day), n = seaNextSnow(6);
   if (!(i === 2 && d >= 9 || i === 3) || !n || !seaBareCars().length) return '';
-  return `Snow is expected ${n === CAREER.day ? 'today' : n === CAREER.day + 1 ? 'tomorrow' : 'on day ' + n}. Ordinary tires keep about a third of their grip on it, winter tires over half (${fmt$(PART_TIERS.winter.tiers[1].price)}, at Bill's Garage or CrankCase Parts on this computer).`;
+  return `Snow is expected ${n === CAREER.day ? 'today' : n === CAREER.day + 1 ? 'tomorrow' : 'on ' + s3Date(n)}. Ordinary tires keep about a third of their grip on it, winter tires over half (${fmt$(PART_TIERS.winter.tiers[1].price)}, at Bill's Garage or CrankCase Parts on this computer).`;
 }

@@ -451,7 +451,7 @@ function onShow() {
 const onAct = (act, label, cls = '') => `<button type="button" class="set-btn${cls}" data-on="${act}">${label}</button>`;
 const ON_STORED = 'Stored online: an account number from Google, the name you pick here, and your saves. Not your email address or your Google name.';
 function onSide(title, A) {
-  const rows = ON.ask.show.map(p => { const a = A[p]; return `<div><small>${p === 'story' ? 'Story' : 'Career'}</small>` + (a ? `<b>Day ${a.day} · ${fmt$(a.money)}</b><span>${a.n} ${a.n === 1 ? 'vehicle' : 'vehicles'}${a.car ? ', driving the ' + onEsc(a.car) : ''}</span><span>Saved: ${onWhen(a.t)}</span>` : '<b>Nothing saved</b>') + '</div>'; }).join('');
+  const rows = ON.ask.show.map(p => { const a = A[p]; return `<div><small>${p === 'story' ? 'Story' : 'Career'}</small>` + (a ? `<b>${p === 'story' ? s3Date(a.day) : 'Day ' + a.day} · ${fmt$(a.money)}</b><span>${a.n} ${a.n === 1 ? 'vehicle' : 'vehicles'}${a.car ? ', driving the ' + onEsc(a.car) : ''}</span><span>Saved: ${onWhen(a.t)}</span>` : '<b>Nothing saved</b>') + '</div>'; }).join('');
   return `<section class="on-side"><h2>${title}</h2>${rows || '<div><b>No story or career</b></div>'}`;
 }
 function onRender() {
@@ -544,7 +544,7 @@ function onlineRows() {
   }
   if (!ON.baks) onBackups().then(L => { ON.baks = L; if (L.length && !$('settings').hidden && SET_TAB === 'data') renderSettings(); }, () => { ON.baks = []; });
   const L = (ON.baks || []).slice().reverse().map(b => {
-    const st = onAbout(p => (b.keys || {})[ON_PARTS[p]], () => 0), a = st.story || st.career, what = (b.why === 'online' ? 'From online' : b.why === 'restore' ? 'Before a backup was loaded' : 'From this device') + (a ? `: day ${a.day}, ${fmt$(a.money)}, ${a.n} ${a.n === 1 ? 'vehicle' : 'vehicles'}` : ': setups, favorites or settings');
+    const st = onAbout(p => (b.keys || {})[ON_PARTS[p]], () => 0), a = st.story || st.career, what = (b.why === 'online' ? 'From online' : b.why === 'restore' ? 'Before a backup was loaded' : 'From this device') + (a ? `: ${a === st.story ? s3Date(a.day) : 'day ' + a.day}, ${fmt$(a.money)}, ${a.n} ${a.n === 1 ? 'vehicle' : 'vehicles'}` : ': setups, favorites or settings');
     return ON.bak === b.id ? setRow('Load this backup?', 'It replaces the save here, which becomes a backup itself, and the game restarts.', setButton('data-onbak="no"', 'Cancel') + setButton(`data-onbak="yes-${b.id}"`, 'Yes, load it', ' danger'), ' ask')
       : setRow('Backup of ' + onWhen(b.at), what, setButton(`data-onbak="${b.id}"`, 'Load…'));
   }).join('');

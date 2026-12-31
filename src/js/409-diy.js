@@ -264,6 +264,8 @@ S3_UNIT_SPEC.hud = s3WorkHud; S3_BILLS_SPEC.hud = s3WorkHud;
 const PP_MIN = 10;
 const s3NowMin = () => CAREER.day * 1440 + s3Clock();
 const s3DueText = it => { const m = Math.ceil((it.due === undefined ? s3NowMin() + PP_MIN : it.due) - s3NowMin()); return m <= 1 ? 'Any minute now' : `Here in ${m} min`; };
+// ... in a page, where it counts down (409-z-menu-clock.js writes it again each minute)
+const s3DueHtml = (it, low) => { if (it.due === undefined) it.due = s3NowMin() + PP_MIN; const t = s3DueText(it); return `<span data-due="${it.due}"${low ? ' data-low' : ''}>${low ? t.toLowerCase() : t}</span>`; };
 const s3Dropped = got => got.length ? [`CrankCase dropped off ${got.length === 1 ? 'your order: ' + got[0].name : got.length + ' boxes'}.`] : [];
 function s3TakeIn(got) {
   for (const it of got) { it.arrive = CAREER.day; delete it.due; if (it.key.startsWith('tool:')) { CAREER.tools.push(it.key.slice(5)); CAREER.inv.splice(CAREER.inv.indexOf(it), 1); } }
@@ -280,6 +282,7 @@ function s3Deliver() { s3DiyInit(); return s3TakeIn(CAREER.inv.filter(it => it.a
 function s3DropTick() {
   const n = (CAREER.tools || []).length, got = s3DeliverDue(); if (!got.length) return;
   careerSave(); sfx('ding');
+  if (mcOpen()) { mcSay(got[0]); if (!SM3.pc || SM3.pc === 'parts' || SM3.pc === 'mine') MC.again = true; return; }   // (a page is up: told on it, and its buttons brought up to date)
   if (!GW.on) return log(got[0], 'ok');
   const msg = (GW.msgT > 0 && GW.msg ? GW.msg + ' ' : '') + got[0];
   if (CAREER.tools.length > n && s3Place() === 'unit' && !GW.work && !MG.on && !SM3.talk) { const p = {x: GW.x, y: GW.y, yaw: GW.yaw, pitch: GW.pitch}; s3GarAgain(); Object.assign(GW, p); }
@@ -301,7 +304,7 @@ function s3PartsPage() {
     const price = s3ItemPrice(car, key), have = s3FindItem(car, key), pend = s3FindItem(car, key, true), short = price > CAREER.money;
     return `<div class="pp-row"><div><b>${name}</b><div class="sub">${sub}</div><div class="sub" style="color:#8fa3b8">${needs(J)}</div></div>
       <span class="cr-price">${fmt$(price)}</span>
-      <button class="cr-btn" data-pc="pp-buy" data-key="${key}"${have || pend || short ? ' disabled' : ''}>${have ? 'In your stock' : pend ? s3DueText(pend) : short ? 'Not enough cash' : 'Order'}</button></div>`;
+      <button class="cr-btn" data-pc="pp-buy" data-key="${key}"${have || pend || short ? ' disabled' : ''}>${have ? 'In your stock' : pend ? s3DueHtml(pend) : short ? 'Not enough cash' : 'Order'}</button></div>`;
   };
   let body = '';
   const uni = tab !== 'kits' ? '' : `<h4 class="bs-h" style="margin:10px 0 4px">Fits any car</h4>` + Object.entries(S3_UNI).map(([key, U]) => {
@@ -340,11 +343,11 @@ function s3PartsPage() {
     body = `<p class="pc-tip">Tools come in about ${PP_MIN} minutes and stand in every garage you have. Bill's bay has all of them.</p>` + S3_TOOLS.map(t => {
       const own = CAREER.tools.includes(t.id), pend = CAREER.inv.find(it => it.key === 'tool:' + t.id), short = t.price > CAREER.money;
       return `<div class="pp-row"><div><b>${t.name}</b><div class="sub">${t.what}</div></div><span class="cr-price">${fmt$(t.price)}</span>
-        <button class="cr-btn" data-pc="pp-tool" data-id="${t.id}"${own || pend || short || t.big ? ' disabled' : ''}>${own ? 'Owned' : pend ? s3DueText(pend) : t.big ? 'No room for it yet' : short ? 'Not enough cash' : 'Order'}</button></div>`;
+        <button class="cr-btn" data-pc="pp-tool" data-id="${t.id}"${own || pend || short || t.big ? ' disabled' : ''}>${own ? 'Owned' : pend ? s3DueHtml(pend) : t.big ? 'No room for it yet' : short ? 'Not enough cash' : 'Order'}</button></div>`;
     }).join('');
   } else {
     const it = CAREER.inv.slice().sort((a, b) => a.arrive - b.arrive);
-    body = `<p class="pc-tip">Orders arrive about ${PP_MIN} minutes after you place them, once you're away from the computer.</p>` + (it.length ? it.map(i => `<div class="pp-row"><div><b>${s3InvName(i)}</b><div class="sub">${i.arrive > CAREER.day ? 'On the truck: ' + s3DueText(i).toLowerCase() : 'In your stock'}</div></div><span class="cr-price">${fmt$(i.price)}</span><span></span></div>`).join('') : '<p class="sub">Nothing on order and nothing in stock.</p>');
+    body = `<p class="pc-tip">Orders arrive about ${PP_MIN} minutes after you place them, and the clock runs while you sit here.</p>` + (it.length ? it.map(i => `<div class="pp-row"><div><b>${s3InvName(i)}</b><div class="sub">${i.arrive > CAREER.day ? 'On the truck: ' + s3DueHtml(i, true) : 'In your stock'}</div></div><span class="cr-price">${fmt$(i.price)}</span><span></span></div>`).join('') : '<p class="sub">Nothing on order and nothing in stock.</p>');
   }
   return `<div class="cr-row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">${tabs}<span style="flex:1"></span>${carSel}</div>${body}`;
 }

@@ -165,7 +165,7 @@ function s3GarSpotLines(sp) {
   const at = s3GarIn(), k = sp.kind, home = s3HomeId() === at;
   if (k === 'pc') return [['Computer', '#e8e6e0', 18], ['E: cars, auctions, races, parts and garages', '#9fd08a', 14]];
   if (k === 'keys') return [['Key rack', '#e8e6e0', 18], [home ? 'This is home: you sleep here, and new cars come here' : 'Not home: you sleep, and get deliveries, somewhere else', '#b8b4aa', 14], ['E: your garages', '#9fd08a', 14]];
-  if (k === 'cot') return [[sp.name || 'Cot', '#e8e6e0', 18], home ? [`E: sleep until ${s3HourText(s3GarWake() / 60)} (end day ${CAREER.day})`, '#9fd08a', 14] : ['E: make this home, to sleep here', '#9fd08a', 14]];
+  if (k === 'cot') return [[sp.name || 'Cot', '#e8e6e0', 18], home ? [`E: sleep until ${s3HourText(s3GarWake() / 60)} (${s3Date(CAREER.day + 1)})`, '#9fd08a', 14] : ['E: make this home, to sleep here', '#9fd08a', 14]];
   if (k === 'door' && !SM3.out && bwReady().length) return [['Roll-up door', '#e8e6e0', 18], ["E: a ride to Bill's, your car is ready", '#9fd08a', 14]];
   if (k === 'door') return SM3.out ? [['Roll-up door', '#e8e6e0', 18], [`E: back out to the ${rosterOf(SM3.out.car).name}`, '#9fd08a', 14]] : [['Roll-up door', '#e8e6e0', 18], ['Pick a car and press E to drive it out.  Esc: save and quit', '#b8b4aa', 14]];
   if (k === 'lift') return [['Two-post lift', '#e8e6e0', 18], [s3GarDark(at) ? 'The power is off until the rent is paid' : 'Your current car goes on it. Transmission and engine swaps can be done here', '#b8b4aa', 14]];
@@ -187,7 +187,7 @@ function s3GarHome(id) {
   GW.msg = `${S3_GARAGES[id].name} is home now. You sleep here, and new cars come here.`; GW.msgT = 5;
 }
 const s3GarWake = () => s3GarIn() === 'house' ? 6 * 60 : S3_WAKE;
-const s3GarStatus = () => { const at = s3GarIn(), G = S3_GARAGES[at]; return `Day ${CAREER.day}, ${seasonName().toLowerCase()}  ·  ${s3TimeText()}  ·  ${fmt$(CAREER.money)}  ·  ${G.cars - s3GarFree(at)}/${G.cars} cars, ${G.bikes - s3GarFree(at, true)}/${G.bikes} bikes${s3HomeId() === at ? '  ·  home' : ''}`; };
+const s3GarStatus = () => { const at = s3GarIn(), G = S3_GARAGES[at]; return `${s3Today()}, ${seasonName()}  ·  ${s3TimeText()}  ·  ${fmt$(CAREER.money)}  ·  ${G.cars - s3GarFree(at)}/${G.cars} cars, ${G.bikes - s3GarFree(at, true)}/${G.bikes} bikes${s3HomeId() === at ? '  ·  home' : ''}`; };
 
 // ---- The Garages page on the computer (and the key rack)
 function s3GaragesPage() {
@@ -237,6 +237,7 @@ function s3GarBoard(P) {
       <p class="sub">You have ${fmt$(CAREER.money)}. ${G.rent ? 'Rent comes out each morning. You can give it up any time it is empty.' : 'It is yours for good, with nothing to pay after.'} You keep ${s3HomeSay('your unit') === 'your unit' ? 'your unit' : 'your other garages'} too.</p>`;
   $('overlay').querySelector('.lbl').textContent = G.rent ? 'For rent' : 'For sale';
   showOverlay(P.id === 'office' ? 'Cedar Self Storage' : G.name, body, mine ? 'Thanks' : 'Not now', () => { $('overlay').hidden = true; });
+  SM3.board = {again: () => s3GarBoard(P)};
 }
 $('ovB').addEventListener('click', ev => {
   const b = ev.target.closest('[data-s3gar]');

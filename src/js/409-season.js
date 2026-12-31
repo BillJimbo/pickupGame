@@ -299,6 +299,7 @@ function s3TryRace() {
   $('overlay').querySelector('.lbl').textContent = s3VenueName(F.k);
   showOverlay('Sign-in tent', `<p>${list.length ? `You're ${isBike(rosterOf(CAREER_CAR).body) || s3Trike(rosterOf(CAREER_CAR).body) ? 'on' : 'in'} the ${carTitle(CAREER_CAR)}, ${carHp(CAREER_CAR)} hp. Pay here and you're on the grid.` : 'Nothing for you here yet. RaceDay on your computer has every race and what opens it.'} You have ${fmt$(CAREER.money)}.</p>${cards}`,
     'Not now', () => { $('overlay').hidden = true; });
+  SM3.board = {at: 'fair', again: s3TryRace, shut: '"Last call! Sign now or come back tomorrow."'};
 }
 $('ovB').addEventListener('click', ev => {
   const b = ev.target.closest('[data-s3race],[data-s3after]');

@@ -96,7 +96,7 @@ S3_BEATS.push(
   {id: 'opal', title: 'Special delivery', due: () => s3Podium('rk2'), steps: [
     s3Line('s3opal', 'Opal', 'Unit fourteen? Letter for you. It went to unit forty first, so it has had an adventure.'),
     s3Line('s3opal', 'You', "I didn't know the mail came out here."),
-    s3Line('s3opal', 'Opal', 'It does not, dear. I retired in the spring. Forty-one years on Rural Route 9. That one is on my own time.'),
+    s3Line('s3opal', 'Opal', 'It does not, dear. I retired in Sprummer. Forty-one years on Rural Route 9. That one is on my own time.'),
     s3Line('s3opal', 'You', "It's from... the Route 9 Trail Club?"),
     s3Line('s3opal', 'Opal', 'That is me, mostly. We race the old mail trails. The cedars, the bayou, the dunes, and the ridge if it will have you. Low gear, light foot. Bring something with a frame under it.'),
     s3Card('s3trcard', 'Trail races are open to trucks, SUVs and four-wheel drives, starting at Cedar Hollow in the far northwest. RaceDay on your computer can tow you there.')]},
@@ -107,9 +107,9 @@ S3_BEATS.push(
     s3Line('bill', 'Bill', "Once. Don't ask her about it. And roll into the mud, kid, don't charge it. Speed's like money: it goes quicker than you think in a hole.")]},
   {id: 'opalLate', title: 'The late one', due: () => s3Podium('tr3'), steps: [
     s3Line('s3opalCab', 'You', "What's in the box?"), s3Line('s3opalCab', 'Opal', 'December of ninety-three. A parcel for the warden at the refuge hut, up on Frostbite Ridge. I got as far as the lake, and then there was no road. Only white.'),
-    s3Line('s3opalCab', 'You', 'You turned around?'), s3Line('s3opalCab', 'Opal', 'I turned around. By spring the warden had gone, and left no address. It has ridden with me ever since.'),
+    s3Line('s3opalCab', 'You', 'You turned around?'), s3Line('s3opalCab', 'Opal', 'I turned around. By Sprummer the warden had gone, and left no address. It has ridden with me ever since.'),
     s3Line('s3opalCab', 'You', "Thirty-three years? It's wearing a seat belt."), s3Line('s3opalCab', 'Opal', 'It is a parcel, dear, not an animal.'),
-    s3Line('s3opalCab', 'Opal', 'The Winter Mail goes right past that hut, and somebody has had a light on up there since the fall. Get there before me and you may carry it to the door.')]},
+    s3Line('s3opalCab', 'Opal', 'The Winter Mail goes right past that hut, and somebody has had a light on up there since Fallinter. Get there before me and you may carry it to the door.')]},
   {id: 'opalDone', title: 'Delivered', due: () => s3Won('tr4'), steps: [
     s3Line('s3hut', 'You', "You're the warden?"), s3Line('s3hut', 'Ranger', "My mother was. I took the job in September. Is that... that's my grandmother's handwriting."),
     s3Line('s3hut', 'Opal', 'Rural Route 9. I am sorry for the delay.'), s3Line('s3hut', 'You', 'So what is it?'),

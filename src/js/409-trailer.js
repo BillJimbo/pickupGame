@@ -132,7 +132,7 @@ function hlDesk(q) {
   else rows.push(btn('sell', `Sell yours back · ${fmt$(HL_BACK)}`, T.load ? 'Unload the car first' : !here ? 'Your trailer is not here' : ''));
   HL.lot = q;
   s3MeetOpen('Car trailers', `<p>An open car hauler with two axles, a winch and ramps. It carries anything up to 18 feet long.</p>
-    <p>${!T ? `Rent is ${fmt$(HL_RENT)} now and ${fmt$(HL_RENT)} each morning until you bring it back here or to ${q.id === 'mtow' ? 'Cedar Self Storage' : 'Lomax Towing'}.` : T.own ? 'You own one.' : `You have one on rent since day ${T.day}.`} ${cap ? `Your ${rosterOf(CAREER_CAR).name} can pull ${hlLb(cap)}. The empty trailer is ${hlLb(HL_KG)}, and a small car adds about 2,100 lb.${pack < 3 ? ` A full tow package, a part from CrankCase, takes it to ${hlLb(hlCap(CFG.body) * PART_TIERS.tow.tiers[3].tow)}.` : ''}` : 'It takes a truck or a big SUV to pull it.'}</p>
+    <p>${!T ? `Rent is ${fmt$(HL_RENT)} now and ${fmt$(HL_RENT)} each morning until you bring it back here or to ${q.id === 'mtow' ? 'Cedar Self Storage' : 'Lomax Towing'}.` : T.own ? 'You own one.' : `You have one on rent since ${s3Date(T.day)}.`} ${cap ? `Your ${rosterOf(CAREER_CAR).name} can pull ${hlLb(cap)}. The empty trailer is ${hlLb(HL_KG)}, and a small car adds about 2,100 lb.${pack < 3 ? ` A full tow package, a part from CrankCase, takes it to ${hlLb(hlCap(CFG.body) * PART_TIERS.tow.tiers[3].tow)}.` : ''}` : 'It takes a truck or a big SUV to pull it.'}</p>
     <div class="cr-row" style="justify-content:flex-start;gap:8px;flex-wrap:wrap">${rows.join('')}</div><p class="sub">You have ${fmt$(m)}.</p>`, 'Done', s3MeetClose);
   $('overlay').querySelector('.lbl').textContent = q.name;
 }

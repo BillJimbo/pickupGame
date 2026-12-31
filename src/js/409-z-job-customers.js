@@ -11,7 +11,7 @@
    no garage space, not yours to sell or race, no car.care (W.kit is false), and nothing for the Collection Book.
    Each job also takes hours off the day (min), so there is only so much of it in a day. */
 const JC_JOBS = {
-  oil: {name: 'Oil change', skill: 'basics', act: 'svc', kind: 'oil', pay: 180, min: 40, parts: 45, say: ['"It\'s due. It was due in spring, too."', '"The little can on the dash lit up. Is that the oil or a genie?"']},
+  oil: {name: 'Oil change', skill: 'basics', act: 'svc', kind: 'oil', pay: 180, min: 40, parts: 45, say: ['"It\'s due. It was due in Sprummer, too."', '"The little can on the dash lit up. Is that the oil or a genie?"']},
   tires: {name: 'New tires', skill: 'basics', act: 'svc', kind: 'tires', pay: 260, min: 60, parts: 320, say: ['"I can see air through one of them."', '"Four new ones, please. My brother-in-law says two. Four."']},
   brakes: {name: 'Front brakes', skill: 'basics', act: 'part', key: 'brakes:1', pay: 300, min: 90, parts: 140, say: ['"It grinds when I stop. It used to squeal. I miss the squeal."', '"I start braking a street early now."']},
   battery: {name: 'Battery', skill: 'basics', act: 'svc', kind: 'battery', pay: 200, min: 40, parts: 110, dead: true},
@@ -125,7 +125,7 @@ function jcListOpen() {
   const L = (jbWork().list.shop || []).filter(J => !J.gone);
   bwPanel("Customers' cars", `<p class="cr-bill">"I've got two hands and nine cars. Do it right and they pay you. Do it wrong and they pay me to do it again."</p>
     <div class="cr-row" style="margin-bottom:8px"><span class="sub">The customer pays for the parts. A part the car didn't need comes out of your pay. ${jcRepText(jcRep())}</span><button class="cr-btn ghost" id="s3ShopDone" type="button">Done (Esc)</button></div>
-    <div class="cr-list">${L.map(J => { const r = jcRow(J); return jbCard({id: 'shop'}, Object.assign(r, {html: `<div class="cr-row"><span class="jb-why">${r.why}</span><button type="button" class="cr-btn" data-jc="take" data-id="${J.id}"${r.why ? ' disabled' : ''}>${r.btn}</button></div>`})); }).join('')}</div>`);
+    <div class="cr-list">${L.map(J => { const r = jcRow(J); return jbCard({id: 'shop'}, Object.assign(r, {html: `<div class="cr-row"><span class="jb-why">${r.why}</span><button type="button" class="cr-btn" data-jc="take" data-id="${J.id}"${r.why ? ' disabled' : ''}>${r.btn}</button></div>`})); }).join('')}</div>`, jcListOpen);
   $('career').scrollTop = 0;
 }
 function jcOpen(note = '') {
@@ -139,7 +139,7 @@ function jcOpen(note = '') {
     <div class="cr-row" style="margin-bottom:8px"><b>${carTitle(A.car)}</b><button class="cr-btn ghost" id="s3ShopDone" type="button">Done (Esc)</button></div>
     <div class="cr-card"><div class="note">${JT_FOLK[A.who].name}: ${jcSay(A)}</div>${work}</div>
     <div class="cr-card" style="margin-top:12px">${jcRowHtml('Labor, paid to you when it is done', fmt$(A.pay))}${A.cost ? jcRowHtml('Parts it didn\'t need, and waste', '−' + fmt$(A.cost)) : ''}${jcRowHtml('Clean work', 'up to ' + fmt$(jbRound(A.pay * 0.2)) + ' tip')}${jcRowHtml('Wanted back', jbDeadline(A.until))}
-      <div class="cr-row"><span class="sub">The parts it needs are on the customer.</span>${btn('drop', 'Give it back', '', true)}</div></div>`);
+      <div class="cr-row"><span class="sub">The parts it needs are on the customer.</span>${btn('drop', 'Give it back', '', true)}</div></div>`, () => jcOpen());
   $('career').scrollTop = 0;
 }
 document.addEventListener('click', e => {

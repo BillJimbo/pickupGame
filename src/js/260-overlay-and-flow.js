@@ -2,6 +2,7 @@
 let OV_RAW = null;   // what it was written from, so its hints can follow a change of controls (padHintsRefresh, 296)
 function showOverlay(title, html, btn, onBtn) {
   if (document.pointerLockElement) document.exitPointerLock();   // (a menu: the mouse is needed)
+  SM3.board = null;   // (a desk or an order board says so itself, after this: the story's clock runs on under those, 409-z-menu-clock.js)
   $('ovT').textContent = kt(title);
   $('ovB').innerHTML = kt(html); OV_RAW = {title, html, drawn: $('ovB').innerHTML};
   $('ovBtn').textContent = btn;

@@ -251,7 +251,7 @@ let CR_TAB = 'home', CR_BILL_CAR = null, CR_SELL_ASK = null;   // CR_SELL_ASK: t
 function renderCareer(tab = CR_TAB) {
   requestAnimationFrame(() => { const c = tab === 'bill' && CAREER.cars.find(x => x.uid === CR_BILL_CAR); if (c && $('crBody').querySelector('[data-gb]')) gearReadouts(rosterOf(c).body, c.parts || {}, $('crBody')); });
   CR_TAB = tab;
-  $('crDay').textContent = CAREER.day;
+  crDayPut();
   $('crRep').textContent = repLevel();
   $('crMoney').textContent = fmt$(CAREER.money);
   document.querySelectorAll('#crNav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));

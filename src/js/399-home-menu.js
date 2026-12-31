@@ -31,7 +31,7 @@ function homeRender() {
   const r = rosterOf(car);
   $('hmCar').textContent = `${car.year || r.year} ${r.name}`;
   $('hmLine').textContent = on ? homeChapter(D) : "Save Uncle Bill's garage";
-  $('hmStat').textContent = on ? `Day ${D.day || 1} · ${fmt$(D.money || 0)}` : '';
+  $('hmStat').textContent = on ? `${s3Date(D.day || 1)} · ${fmt$(D.money || 0)}` : '';
   $('hmGo').textContent = on ? 'Continue story' : 'Start the story';
   const n = loadProgress();
   $('hmSchool').textContent = n >= LESSONS.length ? 'Every lesson passed' : n ? `${n} of ${LESSONS.length} lessons passed` : 'Learn to drive stick';

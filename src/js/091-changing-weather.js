@@ -241,7 +241,7 @@ function wxTodaySay() {
 // The forecast on the computer's desktop: the season, today and the next three days, and what winter asks of your tires
 function wxForecast() {
   const D = [0, 1, 2, 3].map(k => CAREER.day + k), tip = seaTireTip();
-  return `<div class="pc-wx"><b>Forecast</b><span class="wx-sea"><i>Time of year</i>${seasonSay(CAREER.day)}</span>${D.map((d, k) => { const T = wxDay(d); return `<span class="wx-${T.kind}"><i>${k === 0 ? 'Today' : k === 1 ? 'Tomorrow' : 'Day ' + d}</i>${wxDaySay(d)}</span>`; }).join('')}${tip ? `<span class="wx-tip">${tip}</span>` : ''}</div>`;
+  return `<div class="pc-wx"><b>Forecast</b><span class="wx-sea"><i>Time of year</i>${seasonSay(CAREER.day)}</span>${D.map((d, k) => { const T = wxDay(d); return `<span class="wx-${T.kind}"><i>${k === 0 ? 'Today' : k === 1 ? 'Tomorrow' : s3Date(d)}</i>${wxDaySay(d)}</span>`; }).join('')}${tip ? `<span class="wx-tip">${tip}</span>` : ''}</div>`;
 }
 // The pause screen's word for it
 const wxWord = () => {

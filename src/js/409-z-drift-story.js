@@ -72,7 +72,7 @@ S3_BEATS.push(
   {id: 'kitEnd', title: 'The other shell', due: () => s3Won('kd4'), steps: [
     s3Line('dkSlide', 'Kit', "Okay. Okay! That's what it was supposed to look like."),
     s3Line('dkKit', 'You', 'What are you going to drive now?'),
-    s3Line('dkKit', 'Kit', "There's another shell behind the woodpile. No engine, no floor, one door. Give me till spring."),
+    s3Line('dkKit', 'Kit', "There's another shell behind the woodpile. No engine, no floor, one door. Give me till Sprummer."),
     s3Card('dkPark', 'The park is open every evening now. There is a sign, and a line for the ribs.')]}
 );
 // The park before dawn: the brick smokehouse with its stack going, the floodlights, the bank
