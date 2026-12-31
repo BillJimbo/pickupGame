@@ -387,7 +387,7 @@ function buildRacingLine() {
   // ...then each point takes the tightest of its neighbors within 10 m, so the smoothing never softens a bend's apex
   const K3 = new Float32Array(n);
   for (let i = 0; i < n; i++) { let m = 0; for (let j = -5; j <= 5; j++) m = Math.max(m, K2[at(i + j)]); K3[i] = m; }
-  Object.assign(RL, {n, loop, X, Y, K: K3, G, envKey: null, col: new Uint8Array(n)});
+  Object.assign(RL, {n, loop, X, Y, K: K3, G, P: null, envKey: null, col: new Uint8Array(n)});
 }
 // What the car can do right now: cornering grip, braking, its power and its top speed in top gear
 function racingLimits() {
@@ -436,7 +436,7 @@ function ensureRacingLine() {
     RL.key = key;
   }
 }
-function drawRacingLine() {
+function drawRacingLine(dt) {
   ensureRacingLine();
   if (!RL.n) return;
   const lim = racingLimits(); racingEnvelope(lim);
@@ -446,7 +446,7 @@ function drawRacingLine() {
   const env = dir > 0 ? RL.envF : RL.envB, i0 = Math.round(u / RL.ds);
   // Carry your speed forward along the line. Green: flat out (speed grows by the car's power, held by traction, less the
   // drag). Red: over the envelope, so braking (speed falls along it). Yellow: at the limit of a long bend, holding it
-  const N = Math.min(140, Math.round(Math.max(120, Math.abs(S.v) * 7) / RL.ds)), idx = [], st = [];
+  const N = Math.min(140, Math.round(Math.max(120, Math.abs(S.v) * 7) / RL.ds)), st = [];
   let vp = Math.abs(S.v);
   for (let j = 0; j <= N; j++) {
     let i = i0 + dir * j;
@@ -465,7 +465,7 @@ function drawRacingLine() {
       s = use > 0.65 && lim.P / (lim.m * Math.max(vp, 3)) > lim.trac * Math.sqrt(1 - use * use) * 1.35 ? 1 : 0;
       vp = Math.min(vAcc, en);
     }
-    idx.push(i); st.push(s);
+    st.push(s);
   }
   // Runs shorter than 6 m take the color before them, so the line does not flicker
   for (let j = 1; j < st.length; j++) if (st[j] !== st[j - 1]) { let k = j; while (k < st.length && st[k] === st[j]) k++; if (k - j < 3 && k < st.length) for (let q = j; q < k; q++) st[q] = st[j - 1]; }
@@ -474,20 +474,7 @@ function drawRacingLine() {
     const back = Math.round(Math.max(4, Math.abs(S.v) * 0.45) / RL.ds);
     for (let k = j - 1; k >= Math.max(0, j - back) && st[k] === 0; k--) st[k] = 1;
   }
-  // Paint it: a ribbon about a meter wide on the road, fading out with distance; the color eases between states
-  const W = 0.6, C = RL_COLS;
-  let cr = null;
-  for (let j = 1; j < idx.length - 1; j++) {
-    const i = idx[j], k = idx[j + 1], c = C[st[j]];
-    cr = cr ? cr.map((v, q) => v + (c[q] - v) * 0.45) : c.slice();
-    if (j < 2) continue;   // (starts just ahead of the car)
-    const dx = RL.X[k] - RL.X[i], dy = RL.Y[k] - RL.Y[i], l = Math.hypot(dx, dy) || 1, ox = -dy / l * W, oy = dx / l * W;
-    const pts = [[RL.X[i] + ox, RL.Y[i] + oy], [RL.X[k] + ox, RL.Y[k] + oy], [RL.X[k] - ox, RL.Y[k] - oy], [RL.X[i] - ox, RL.Y[i] - oy]].map(([x, y]) => proj(x, y, 0.04));
-    if (pts.some(q => !q || q[2] < 1.2)) continue;
-    if (j % 4 === 0 && hiddenByTerrain(RL.X[i], RL.Y[i])) continue;
-    const fade = clamp(1 - j / idx.length, 0, 1);
-    polyFill(pts, `rgba(${cr[0] | 0},${cr[1] | 0},${cr[2] | 0},${(0.3 + 0.4 * fade).toFixed(2)})`);
-  }
+  linePaint(st, u, dir, dt);   // a smooth copy of the line, its colors eased (364)
 }
 function drawEventMarks() {
   if (RX.kind === 'strip') {
