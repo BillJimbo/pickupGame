@@ -39551,29 +39551,29 @@ const GC_LAY = {
   trio: c => { const m = c.c || 'tach', o = m === 'tach' ? 'speed' : 'tach', s = c.flip ? 1 : -1, r = c.sr || 0.38, x = 0.5 + r;
     return [gcD(o, s * x, 0.05, r), {t: 'pod', x: -s * x, y: 0.05, r}, gcD(c.g1 || 'temp', -s * x, 0.05 - r * 0.42, r * 0.5, {bare: 1}), gcD(c.g2 || 'fuel', -s * x, 0.05 + r * 0.42, r * 0.5, {bare: 1}), gcD(m, 0, 0, 0.48), gcGear(-0.53, -0.4, 0.12), gcLamps(0.53, -0.44, 1, 0.055)]; },
   // three pods with a pair of gauges each side of one big speedometer (no tachometer)
-  pods3: c => [{t: 'pod', x: -0.95, y: 0, r: 0.4, sq: c.sq}, gcD('temp', -0.95, -0.17, 0.2, {bare: 1}), gcD('oil', -0.95, 0.19, 0.2, {bare: 1}), gcD('speed', 0, 0, 0.47, {sq: c.sq}), {t: 'pod', x: 0.95, y: 0, r: 0.4, sq: c.sq}, gcD('fuel', 0.95, -0.17, 0.2, {bare: 1}), gcD('volt', 0.95, 0.19, 0.2, {bare: 1}), gcGear(-0.5, -0.4, 0.12), gcLamps(0.5, -0.44, 1, 0.055)],
+  pods3: c => [{t: 'pod', x: -1.0, y: 0, r: 0.37, sq: c.sq}, gcD('temp', -1.0, -0.16, 0.19, {bare: 1}), gcD('oil', -1.0, 0.18, 0.19, {bare: 1}), gcD('speed', 0, 0, 0.47, {sq: c.sq}), {t: 'pod', x: 1.0, y: 0, r: 0.37, sq: c.sq}, gcD('fuel', 1.0, -0.16, 0.19, {bare: 1}), gcD('volt', 1.0, 0.18, 0.19, {bare: 1}), gcGear(-0.55, -0.36, 0.13), gcLamps(0.55, -0.4, 1, 0.055)],
   // the 911's five, overlapping, the tachometer in the middle
-  five911: c => [gcD('fuel', -1.24, 0.06, 0.24), gcD('clock', 1.24, 0.06, 0.24), {t: 'pod', x: -0.77, y: 0.03, r: 0.36}, gcD('oilt', -0.77, -0.13, 0.18, {bare: 1}), gcD('oil', -0.77, 0.19, 0.18, {bare: 1}), gcD('speed', 0.77, 0.03, 0.36), gcD('tach', 0, 0, 0.48), gcGear(0, 0.28, 0.13), gcLamps(0.44, -0.44, 2, 0.055)],
+  five911: c => [gcD('fuel', -1.24, 0.06, 0.24), gcD('clock', 1.24, 0.06, 0.24), {t: 'pod', x: -0.77, y: 0.03, r: 0.36}, gcD('oilt', -0.77, -0.13, 0.18, {bare: 1}), gcD('oil', -0.77, 0.19, 0.18, {bare: 1}), gcD('speed', 0.77, 0.03, 0.36), gcD('tach', 0, 0, 0.48), gcGear(-0.53, -0.42, 0.12), gcLamps(0.5, -0.44, 1, 0.055)],
   // four or five equal pods in a row
-  row4: c => { const w = c.row || ['fuel', 'speed', 'tach', 'temp'], n = w.length, d = n === 4 ? 0.73 : 0.58, r = d * 0.49, out = []; w.forEach((k, i) => { const x = (i - (n - 1) / 2) * d; if (k.includes('+')) { const [a, b] = k.split('+'); out.push({t: 'pod', x, y: 0, r}, gcD(a, x, -r * 0.4, r * 0.48, {bare: 1}), gcD(b, x, r * 0.44, r * 0.48, {bare: 1})); } else out.push(gcD(k, x, 0, r)); }); out.push(gcGear(n % 2 ? d / 2 : 0, -0.41, 0.12), gcLamps(d, -0.44, 1, 0.055)); return out; },
+  row4: c => { const w = c.row || ['fuel', 'speed', 'tach', 'temp'], n = w.length, d = n === 3 ? 0.92 : n === 4 ? 0.7 : 0.56, r = Math.min(d * 0.49, 0.44), out = []; w.forEach((k, i) => { const x = (i - (n - 1) / 2) * d; if (k.includes('+')) { const [a, b] = k.split('+'); out.push({t: 'pod', x, y: 0, r}, gcD(a, x, -r * 0.4, r * 0.48, {bare: 1}), gcD(b, x, r * 0.44, r * 0.48, {bare: 1})); } else out.push(gcD(k, x, 0, r)); }); out.push(gcGear(n % 2 ? d / 2 : 0, -0.41, 0.12), gcLamps(n === 3 ? -d / 2 : d, -0.44, 1, 0.055)); return out; },
   // the Charger's: two big, then four small in a row
-  two4: c => [gcD(c.tl ? 'tach' : 'speed', -0.98, 0, 0.43), gcD(c.tl ? 'speed' : 'tach', -0.1, 0, 0.43), ...['fuel', 'temp', 'oil', 'amp'].map((k, i) => gcD(k, 0.49 + i * 0.29, -0.08, 0.14)), gcGear(0.49, 0.27, 0.15), gcLamps(0.8, 0.22, 2)],
+  two4: c => [gcD(c.tl ? 'tach' : 'speed', -0.98, 0, 0.43), gcD(c.tl ? 'speed' : 'tach', -0.1, 0, 0.43), ...['fuel', 'temp', 'oil', 'amp'].map((k, i) => gcD(k, 0.47 + (i % 2) * 0.05 + i * 0.235, i % 2 ? 0.15 : -0.17, 0.165)), gcGear(0.43, 0.32, 0.14), gcLamps(1.2, -0.36, 1, 0.055)],
   // a big speedometer with four small ones in a square beside it, and the other big dial at the far end
   four1: c => { const s = c.flip ? -1 : 1; return [gcD('fuel', -1.2 * s, -0.22, 0.19), gcD('temp', -0.79 * s, -0.22, 0.19), gcD('volt', -1.2 * s, 0.2, 0.19), gcD('oil', -0.79 * s, 0.2, 0.19), gcD('speed', -0.08 * s, 0, 0.47), ...(c.noTach ? [gcD('clock', 0.85 * s, 0, 0.36)] : [gcD('tach', 0.86 * s, 0, 0.4)]), gcGear(0.41 * s, -0.4, 0.12), gcLamps(1.34 * s, -0.2, 1, 0.06)]; },
   // one big speedometer with everything in it (c.in: the small gauges in its foot)
-  one: c => [gcD('speed', 0, 0, 0.49), ...(c.sm ? c.sm.map((k, i) => gcD(k, i ? 0.92 : -0.92, 0.08, 0.27)) : []), ...(c.in ? c.in.map((k, i, a) => gcD(k, (i - (a.length - 1) / 2) * 0.32, 0.26, 0.13, {bare: 1})) : []), gcGear(c.sm ? 0.55 : 0.66, -0.36, 0.14), gcLamps(c.sm ? -0.57 : 0.66, -0.4 + (c.sm ? 0 : 0.18), 1)],
+  one: c => [gcD('speed', 0, 0, 0.49, c.in ? {a0: -112, a1: 112, odoY: -0.27, unitY: -0.42} : {}), ...(c.sm ? c.sm.map((k, i) => gcD(k, i ? 0.92 : -0.92, 0.08, 0.27)) : []), ...(c.in ? c.in.map((k, i, a) => gcD(k, a.length > 2 ? (i - 1) * 0.235 : (i ? 0.145 : -0.145), a.length > 2 ? (i === 1 ? 0.32 : 0.27) : 0.27, a.length > 2 ? 0.115 : 0.135, {bare: 1})) : []), gcGear(c.sm ? 0.55 : 0.66, -0.36, 0.14), gcLamps(c.sm ? -0.57 : 0.66, -0.4 + (c.sm ? 0 : 0.18), 1)],
   // a half-round speedometer with little windows under it (1950s trucks, the FJ40, the Fiat 500)
   half: c => [{t: 'd', k: 'speed', x: 0, y: 0.32, r: 0.76, a0: -72, a1: 72, fan: 0.42}, ...(c.win || ['oil', 'fuel', 'temp', 'amp']).map((k, i, a) => { const n = a.length, w = n > 2 ? 0.44 : 0.5, side = i < n / 2 ? -1 : 1, j = n > 2 ? (i < n / 2 ? n / 2 - 1 - i : i - n / 2) : 0; return gcBar(k, side * (0.3 + j * 0.5), 0.36, w, 0.17); }), gcGear(1.0, -0.2, 0.17), gcLamps(-1.0, -0.28, 1)],
   // a strip speedometer right across with a needle that slides or swings, small gauges under it
-  strip: c => [{t: 'strip', k: 'speed', x: 0, y: -0.2, w: 2.3, h: 0.42, bow: c.bow || 0, slide: c.slide}, ...(c.win || ['fuel', 'temp']).map((k, i, a) => gcBar(k, a.length === 2 ? (i ? 0.72 : -0.72) : (i - (a.length - 1) / 2) * 0.62, 0.2, a.length === 2 ? 0.66 : 0.54, 0.2)), gcGear(0, 0.17, 0.17), gcLamps(1.22, 0.14)],
+  strip: c => [{t: 'strip', k: 'speed', x: 0, y: -0.2, w: 2.3, h: 0.42, bow: c.bow || 0, slide: c.slide}, ...(c.win || ['fuel', 'temp']).map((k, i, a) => gcBar(k, a.length === 2 ? (i ? 0.72 : -0.72) : (i - (a.length - 1) / 2) * 0.6 - 0.05, 0.2, a.length === 2 ? 0.66 : 0.54, 0.2)), c.win && c.win.length > 2 ? gcGear(1.31, 0.13, 0.14) : gcGear(0, 0.17, 0.17), c.win && c.win.length > 2 ? gcLamps(1.31, 0.25, 1, 0.055) : gcLamps(1.22, 0.14)],
   // strip speedometer over two round gauge pods (1963 Galaxie)
   stripPods: c => [{t: 'strip', k: 'speed', x: 0, y: -0.12, w: 1.86, h: 0.46, bow: 0}, gcD('fuel', -1.18, 0, 0.24), gcD('temp', 1.18, 0, 0.24), gcGear(0, 0.25, 0.17), gcLamps(-0.34, 0.22, 2)],
   // the first Corvette's arch over a round tachometer
   arch: c => [{t: 'd', k: 'speed', x: 0, y: 0.46, r: 0.94, a0: -66, a1: 66, fan: 0.66}, gcD('tach', 0, 0.16, 0.31), gcD('temp', -1.05, 0.23, 0.165), gcD('oil', -0.68, 0.33, 0.14), gcD('volt', 0.68, 0.33, 0.14), gcD('fuel', 1.05, 0.23, 0.165), gcGear(1.2, -0.2, 0.17), gcLamps(-1.2, -0.28, 1)],
   // the 1990-96 Corvette: a sweeping tachometer, digital speed on an orange display, four small gauges
-  c4: c => [{t: 'd', k: 'tach', x: -0.62, y: 0.3, r: 0.72, a0: -80, a1: 22, fan: 0.6, nob: 1}, {t: 'lcd', x: 0, y: -0.1, w: 0.52, h: 0.5, c: '#ff8a2a', b: '#3a1606'}, gcNum(0, -0.14, 0.3, {c: '#1c0a02', on: '#ff8a2a'}), gcD('fuel', 0.5, -0.25, 0.18, {bare: 1}), gcD('oil', 0.86, -0.17, 0.18, {bare: 1}), gcD('temp', 1.12, 0.03, 0.18, {bare: 1}), gcD('volt', 1.3, 0.28, 0.17, {bare: 1}), gcOdo(0, 0.09, 0.08, {lcd: '#1c0a02', b: '#ff8a2a'}), gcGear(0.42, 0.24, 0.17), gcLamps(0.68, 0.2, 2, 0.065)],
+  c4: c => [{t: 'd', k: 'tach', x: -0.62, y: 0.3, r: 0.72, a0: -80, a1: 22, fan: 0.6, nob: 1}, {t: 'lcd', x: 0, y: -0.1, w: 0.52, h: 0.5, c: '#ff8a2a', b: '#3a1606'}, gcNum(0, -0.14, 0.3, {c: '#1c0a02', on: '#ff8a2a'}), gcD('fuel', 0.48, -0.25, 0.18, {bare: 1}), gcD('oil', 0.82, -0.19, 0.18, {bare: 1}), gcD('temp', 1.09, 0.0, 0.18, {bare: 1}), gcD('volt', 1.25, 0.27, 0.17, {bare: 1}), gcOdo(0, 0.09, 0.08, {lcd: '#1c0a02', b: '#ff8a2a'}), gcGear(0.42, 0.24, 0.17), gcLamps(0.68, 0.2, 2, 0.065)],
   // the S2000: an arc of lit segments over a digital speed
-  s2k: c => [{t: 'seg', x: 0, y: 0.98, r: 1.34, a0: -52, a1: 52, w: 0.13, c: '#ff8a1a', hi: '#ff3a20'}, gcNum(0.02, 0.1, 0.4, {on: '#ff5a1a'}), {t: 'segv', k: 'temp', x: -1.12, y: 0.3, w: 0.36, h: 0.07, c: '#ff8a1a'}, {t: 'segv', k: 'fuel', x: 1.12, y: 0.3, w: 0.36, h: 0.07, c: '#ff8a1a'}, gcOdo(0.62, 0.22, 0.09, {lcd: '#ff5a1a'}), gcGear(-0.5, 0.12, 0.2), gcLamps(-0.84, 0.0, 1, 0.065)],
+  s2k: c => [{t: 'seg', x: 0, y: 0.98, r: 1.34, a0: -52, a1: 52, w: 0.13, c: '#ff8a1a', hi: '#ff3a20'}, gcNum(0.02, 0.1, 0.4, {on: '#ff5a1a'}), {t: 'segv', k: 'temp', x: -1.16, y: 0.4, w: 0.36, h: 0.06, c: '#ff8a1a'}, {t: 'segv', k: 'fuel', x: 1.16, y: 0.4, w: 0.36, h: 0.06, c: '#ff8a1a'}, gcOdo(0, 0.4, 0.085, {lcd: '#ff5a1a'}), gcGear(-0.5, 0.12, 0.2), gcLamps(-0.84, 0.0, 1, 0.065)],
   // screens
   scrRound: c => [gcD('tach', 0, 0, 0.49, {digit: 1, r0: 0.6}), {t: 'card', x: -1.0, y: 0, w: 0.76, h: 0.72}, {t: 'card', x: 1.0, y: 0, w: 0.76, h: 0.72}, gcD('temp', -1.0, -0.16, 0.2, {bare: 1}), gcD('oil', -1.0, 0.2, 0.2, {bare: 1}), gcD('fuel', 1.0, -0.16, 0.2, {bare: 1}), gcD(CFG.turbo || CFG.sc ? 'boost' : 'volt', 1.0, 0.2, 0.2, {bare: 1}), gcGear(0, -0.23, 0.14), gcLamps(0.56, -0.43, 1, 0.055)],
   scrTwin: c => [gcD(c.tl ? 'tach' : 'speed', -0.86, 0, 0.46, c.tl ? {} : {digit: 1, r0: 0.55}), gcD(c.tl ? 'speed' : 'tach', 0.86, 0, 0.46, c.tl ? {digit: 1, r0: 0.55} : {}), {t: 'card', x: 0, y: 0.0, w: 0.72, h: 0.8}, gcGear(0, -0.24, 0.26), gcD('fuel', -0.17, 0.12, 0.16, {bare: 1}), gcD('temp', 0.17, 0.12, 0.16, {bare: 1}), gcOdo(0, 0.33, 0.075, {lcd: 1}), gcLamps(0.3, -0.33, 1, 0.06)],
@@ -39586,7 +39586,7 @@ const GC_LAY = {
   // the big truck: speedometer and tachometer, and a wall of small gauges running on toward the door
   semi: c => [gcD('speed', -0.52, 0, 0.42), gcD('tach', 0.55, 0, 0.42), ...['air', 'air', 'oil', 'temp', 'fuel', 'volt', 'pyro', 'boost'].map((k, i) => gcD(k, -1.12 - (i % 4) * 0.33, i < 4 ? -0.2 : 0.2, 0.155)), gcGear(0.02, -0.34, 0.14), gcLamps(0.02, -0.2)],
   // the VW Cabrio's and the 1991 Celica's, as their dashes have them
-  vw3: c => [gcD('tach', -0.82, 0.03, 0.42), gcD('speed', 0.82, 0.03, 0.42), gcD('temp', -0.82, 0.29, 0.13, {bare: 1}), gcD('fuel', 0.82, 0.29, 0.13, {bare: 1}), {t: 'dots', x: 0, y: -0.3}, gcGear(0, 0.12, 0.16), gcLamps(0.24, -0.2), gcOdo(0, 0.34, 0.075, {lcd: '#9fd8a8', b: '#0d1a10'})],
+  vw3: c => [gcD('tach', -0.82, 0.03, 0.42, {unitY: -0.24}), gcD('speed', 0.82, 0.03, 0.42, {unitY: -0.24}), gcD('temp', -0.82, 0.3, 0.13, {bare: 1}), gcD('fuel', 0.82, 0.3, 0.13, {bare: 1}), {t: 'dots', x: 0, y: -0.3}, gcGear(0, 0.12, 0.16), gcLamps(0.24, -0.2), gcOdo(0, 0.34, 0.075, {lcd: '#9fd8a8', b: '#0d1a10'})],
   t180: c => [gcD('speed', -0.6, 0.02, 0.44), gcD('tach', 0.6, 0.02, 0.44), gcD('fuel', -1.24, 0.1, 0.18), gcD('temp', 1.24, 0.1, 0.18), gcGear(0, -0.32, 0.16), gcLamps(0, -0.14)]
 };
 // The small gauges: where the needle is (0 to 1), what stands on the scale, the word on it, and the red part
@@ -39642,6 +39642,7 @@ function gcBuild(body) {
     if (I.k === 'speed') {
       Object.assign(I, {max: top, step, first: five ? 5 : 0, unit: kph ? 'km/h' : 'MPH', val: gcMph, hi: line.hi55 && !kph ? 55 : 0, dual: st.dual && line.dual !== 0});
       const o = line.sp; if (o && I.t === 'd' && !I.fan) Object.assign(I, o);
+      if (I.a1 - I.a0 <= 200 && !I.fan && top >= 120 && I.step === 10) I.step = 20;
       I.over = line.over !== undefined ? line.over : top <= 85 && !kph ? 0.13 : 0.03;
     } else if (I.k === 'tach') {
       const n = rMax / 1000, big = n > 12 ? 2000 : n <= 4 && !line.semi ? 500 : 1000;
@@ -39727,7 +39728,7 @@ function gcFace(g, I, C, st, X, Y, R, d) {
     else if (st.rk === 'hatch') { g.strokeStyle = C.red; g.lineWidth = Math.max(1, R * 0.03); const n = Math.max(3, Math.round((I.max - I.red) / I.max * 40)); for (let i = 0; i <= n; i++) { const a = A(I.red + (I.max - I.red) * i / n), p = gcAt(X, Y, a, R * 0.8), q = gcAt(X, Y, a, R * out); g.beginPath(); g.moveTo(...p); g.lineTo(...q); g.stroke(); } }
   }
   if (C.glow > 0.3) { g.shadowColor = C.ink; g.shadowBlur = R * 0.05 * C.glow; }
-  const want = st.num * R * (I.fan ? 0.86 : I.digit || I.r0 > 0.5 ? 0.86 : 1) * (I.sq ? 0.95 : 1);
+  const want = st.num * R * (I.fan ? (I.fan > 0.6 ? 0.5 : I.nob ? 0.7 : 0.6) : I.digit || I.r0 > 0.5 ? 0.86 : 1) * (I.sq ? 0.95 : 1);
   const N = gcNumbers(g, st, I, want, d, (v, w, h) => { const a = A(v), s = Math.abs(Math.sin(a * Math.PI / 180)), c = Math.abs(Math.cos(a * Math.PI / 180)); return gcAt(X, Y, a, R * 0.815 - Math.max(h * 0.62, (s * w + c * h) / 2 + R * 0.03)); });
   I.num = N; I.px = {X, Y, R};
   const len = R * 0.9 * Math.abs(I.a1 - I.a0) * Math.PI / 180 / I.max;
@@ -39747,7 +39748,7 @@ function gcFace(g, I, C, st, X, Y, R, d) {
     for (let q = s0; q <= tp; q += s0) { const a = A(q / k), t = gcAt(X, Y, a, rn - px * 0.3), p = gcAt(X, Y, a, inner), e = gcAt(X, Y, a, inner + R * 0.035); g.fillText(String(q), t[0], t[1]); g.beginPath(); g.moveTo(...p); g.lineTo(...e); g.stroke(); }
   }
   // what it reads
-  if (css > 24 && !I.digit && !I.r0) { gcFont(g, st, Math.max(R * 0.1, 5.2 * d), 500); g.fillStyle = gcMix(C.ink, C.face, 0.25); const p = I.fan ? [X, Y - R * (I.fan + 0.05)] : [X, Y + R * (I.k === 'speed' ? I.unitY ?? 0.34 : 0.5)]; if (!I.fan || I.fan < 0.6 || I.nob) g.fillText(I.unit, p[0], p[1]); }
+  if (css > 24 && !I.digit && !I.r0 && !I.nou) { gcFont(g, st, Math.max(R * 0.1, 5.2 * d), 500); g.fillStyle = gcMix(C.ink, C.face, 0.25); const p = I.nob ? gcAt(X, Y, -28, R * 0.5) : I.fan ? [X, Y - R * (I.fan + 0.05)] : [X, Y + R * (I.unitY ?? (I.k === 'speed' ? 0.34 : 0.5))]; if (!I.fan || I.fan < 0.6 || I.nob) g.fillText(I.unit, p[0], p[1]); }
 }
 // A small gauge's scale: end marks, ticks, its word and its red part
 function gcSmallFace(g, I, C, st, X, Y, R, d) {
@@ -39791,11 +39792,12 @@ function gcPaint(B, U, d, L) {
     else if (I.t === 'd') gcFace(g, I, C, st, X, Y, R, d);
     else if (I.t === 'strip') gcStripFace(g, I, C, st, X, Y, U, d);
     else if (I.t === 'b') {
-      const w = I.w * U, h = I.h * U, q = I.small, px = Math.max(h * 0.34, 5 * d); gcRR(g, X - w / 2, Y - h / 2, w, h, h * 0.16, C.face); g.strokeStyle = C.ring || 'rgba(255,255,255,0.16)'; g.lineWidth = Math.max(1, U * 0.008); g.stroke();
+      const w = I.w * U, h = I.h * U, q = I.small, px = Math.max(Math.min(h * 0.34, w * 0.15), 4.4 * d); gcRR(g, X - w / 2, Y - h / 2, w, h, h * 0.16, C.face); g.strokeStyle = C.ring || 'rgba(255,255,255,0.16)'; g.lineWidth = Math.max(1, U * 0.008); g.stroke();
       g.strokeStyle = C.ink; for (let i = 0; i <= 4; i++) { const x = X - w * 0.4 + w * 0.8 * i / 4; g.lineWidth = Math.max(1, U * (i % 2 ? 0.006 : 0.011)); g.beginPath(); g.moveTo(x, Y - h * 0.4); g.lineTo(x, Y - h * (i % 2 ? 0.24 : 0.14)); g.stroke(); }
       if (q.red) { g.fillStyle = C.red; g.fillRect(X - w * 0.4 + w * 0.8 * q.red[0], Y - h * 0.42, w * 0.8 * (q.red[1] - q.red[0]), h * 0.1); }
-      g.fillStyle = C.ink; g.textBaseline = 'middle'; g.textAlign = 'center'; gcFont(g, st, px); const lab = typeof q.l === 'function' ? q.l() : q.l; g.fillText(lab[0], X - w * 0.38, Y + h * 0.22); g.fillText(lab[2], X + w * 0.38, Y + h * 0.22); gcFont(g, st, px * 0.92, 500); g.fillText(q.w, X, Y + h * 0.24);
+      g.fillStyle = C.ink; g.textBaseline = 'middle'; g.textAlign = 'center'; gcFont(g, st, px); const lab = typeof q.l === 'function' ? q.l() : q.l; g.fillText(lab[0], X - w * 0.38, Y + h * 0.22); g.fillText(lab[2], X + w * 0.38, Y + h * 0.22); gcFont(g, st, px * 0.88, 500); if (g.measureText(q.w).width < w * 0.58) g.fillText(q.w, X, Y + h * 0.24);
     }
+    else if (I.t === 'gear' && st.panel && st.panel.k !== 'screen') gcRR(g, X - I.s * U * 0.62, Y - I.s * U * 0.58, I.s * U * 1.24, I.s * U * 1.12, U * 0.02, '#0a0a0b');
     else if (I.t === 'seg') {   // the numbers round a lit tachometer
       const max = B.rMax || CFG.gaugeMax, n = max / 1000; gcFont(g, st, Math.max(0.1 * U, 7 * d), 700); g.fillStyle = '#ffb06a'; g.textAlign = 'center'; g.textBaseline = 'middle'; for (let i = 0; i <= n; i += n > 12 ? 2 : 1) { const p = gcAt(X, Y, I.a0 + (I.a1 - I.a0) * i / n, R - 0.17 * U); g.fillText(String(i), p[0], p[1]); }
     }
@@ -39803,11 +39805,11 @@ function gcPaint(B, U, d, L) {
   return {cv: c, C, ox, oy};
 }
 function gcStripFace(g, I, C, st, X, Y, U, d) {
-  const w = I.w * U, h = I.h * U, x0 = X - w / 2, y0 = Y - h / 2, xv = v => X + w * (-0.465 + 0.93 * v / I.max);
+  const w = I.w * U, h = I.h * U, x0 = X - w / 2, y0 = Y - h / 2, xv = v => X + w * (-0.44 + 0.88 * v / I.max);
   if (!I.fill) { gcRR(g, x0, y0, w, h, U * 0.03, C.face); g.strokeStyle = C.ring || 'rgba(255,255,255,0.16)'; g.lineWidth = Math.max(1, U * 0.014); g.stroke(); }
-  const bow = v => { const t = v / I.max * 2 - 1; return I.bow * U * t * t; }, ny = Y - h * (I.fill ? -0.32 : 0.16), N = gcNumbers(g, st, I, h * (I.fill ? 0.3 : 0.34), d, v => [xv(v), ny + bow(v)]);
+  const bow = v => { const t = v / I.max * 2 - 1; return I.bow * U * t * t; }, ny = Y - h * (I.fill ? -0.32 : 0.16), N = gcNumbers(g, st, I, h * (I.fill ? 0.3 : 0.28), d, v => [xv(v), ny + bow(v)]);
   I.num = N; if (C.glow > 0.3) { g.shadowColor = C.ink; g.shadowBlur = U * 0.03 * C.glow; }
-  if (!I.fill) for (const [v, k] of gcTicks(I, N.step, w * 0.93 / I.max)) { const x = xv(v), yb = Y + h * 0.1 + bow(v); g.strokeStyle = C.ink; g.lineWidth = Math.max(0.8, U * (k === 0 ? 0.013 : 0.007)); g.beginPath(); g.moveTo(x, yb); g.lineTo(x, yb + h * (k === 0 ? 0.24 : k === 1 ? 0.17 : 0.12)); g.stroke(); }
+  if (!I.fill) for (const [v, k] of gcTicks(I, N.step, w * 0.88 / I.max)) { const x = xv(v), yb = Y + h * 0.1 + bow(v); g.strokeStyle = C.ink; g.lineWidth = Math.max(0.8, U * (k === 0 ? 0.013 : 0.007)); g.beginPath(); g.moveTo(x, yb); g.lineTo(x, yb + h * (k === 0 ? 0.24 : k === 1 ? 0.17 : 0.12)); g.stroke(); }
   g.textAlign = 'center'; g.textBaseline = 'middle'; gcFont(g, st, N.px); for (const q of N.list) { g.fillStyle = I.hi && q.v === I.hi ? '#ff8a2a' : I.red !== undefined && q.v >= I.red ? C.red : C.ink; g.fillText(q.s, q.x, q.y); }
   g.shadowBlur = 0;
 }
@@ -39879,13 +39881,13 @@ function gcDraw(cx, cy, h) {
     const x = cx + I.x * U, y = cy + I.y * U;
     if (I.t === 'd') {
       const r = I.r * U;
-      if (I.k === 'speed' && !I.digit && !B.list.some(q => q.t === 'odo')) { if (I.fan) gcOdoDraw(x, y - r * (I.fan > 0.6 ? 0.6 : 0.3), r * 0.09, {}, C); else gcOdoDraw(x, y + r * (I.odoY ?? 0.62), r * 0.135, lcd ? {lcd: st.face[1] > '8' ? '#1a2a1a' : '#ffb060', b: st.face[1] > '8' ? '#9fb09a' : '#0d0906'} : {}, C); }
+      if (I.k === 'speed' && !I.digit && !B.list.some(q => q.t === 'odo')) { if (I.fan) gcOdoDraw(x, y - r * (I.fan > 0.6 ? 0.685 : 0.3), r * (I.fan > 0.6 ? 0.055 : 0.09), {}, C); else gcOdoDraw(x, y + r * (I.odoY ?? 0.62), r * 0.135, lcd ? {lcd: st.face[1] > '8' ? '#1a2a1a' : '#ffb060', b: st.face[1] > '8' ? '#9fb09a' : '#0d0906'} : {}, C); }
       if (I.k === 'clock') { const m = gcMins(); for (const [f, len] of [[m / 720, 0.5], [m % 60 / 60, 0.8]]) gcNeedle(x, y, r * len / 0.78, f * 360, I, {need: C.ink, hub: C.hub}, st); continue; }
       gcNeedle(x, I.small ? y + I.pv * r : y, r, gcAngle(I, I.val()), I, C, st);
       if (I.digit) { ctx.fillStyle = C.ink; ctx.font = `700 ${(r * 0.52).toFixed(1)}px ${GC_FONT[st.font]}`; ctx.fillText(String(Math.round(gcMph())), x, y + (I.k === 'tach' ? r * 0.1 : 0)); ctx.font = `500 ${(r * 0.13).toFixed(1)}px ${GC_FONT[st.font]}`; ctx.fillText(UNITS === 'mph' ? 'MPH' : 'km/h', x, y + r * (I.k === 'tach' ? 0.42 : 0.34)); }
     } else if (I.t === 'strip') {
-      const w = I.w * U, hh = I.h * U, f = clamp(I.val() / I.max, 0, 1.03), xv = x + w * (-0.465 + 0.93 * f);
-      if (I.fill) { const n = 48, fr = I.red / I.max; for (let i = 0; i < n; i++) { const q = (i + 0.5) / n; ctx.fillStyle = q < f ? (q > fr ? C.red : '#6fc4ff') : q > fr ? '#3a1210' : '#15222e'; ctx.fillRect(x + w * (-0.465 + 0.93 * i / n), y - hh * 0.42, w * 0.93 / n * 0.72, hh * 0.5); } }
+      const w = I.w * U, hh = I.h * U, f = clamp(I.val() / I.max, 0, 1.03), xv = x + w * (-0.44 + 0.88 * f);
+      if (I.fill) { const n = 48, fr = I.red / I.max; for (let i = 0; i < n; i++) { const q = (i + 0.5) / n; ctx.fillStyle = q < f ? (q > fr ? C.red : '#6fc4ff') : q > fr ? '#3a1210' : '#15222e'; ctx.fillRect(x + w * (-0.44 + 0.88 * i / n), y - hh * 0.42, w * 0.88 / n * 0.72, hh * 0.5); } }
       else if (I.slide) { ctx.fillStyle = C.need; ctx.fillRect(xv - Math.max(1, U * 0.008), y - hh * 0.46, Math.max(2, U * 0.016), hh * 0.92); }
       else { ctx.strokeStyle = C.need; ctx.lineWidth = Math.max(1.4, U * 0.016); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(xv, y + hh * 0.0); ctx.lineTo(x + (xv - x) * 0.72, y + hh * 0.49); ctx.stroke(); }
     } else if (I.t === 'b') { const xv = x + I.w * U * (-0.4 + 0.8 * clamp(I.val(), 0, 1)); ctx.fillStyle = C.need; ctx.fillRect(xv - Math.max(0.8, U * 0.007), y - I.h * U * 0.44, Math.max(1.6, U * 0.014), I.h * U * 0.5); }
@@ -39946,19 +39948,19 @@ Object.assign(GC_LAY, {
   // four little windows in two stacks either side of the dials (1980s and 90s Toyota trucks, the BRAT)
   boxes4: c => { const a = c.tl ? 0.47 : -0.47; return [gcD('speed', a, 0, 0.44), gcD('tach', -a, 0, 0.44), gcBar('oil', -1.17, -0.2, 0.4, 0.26), gcBar('volt', -1.17, 0.13, 0.4, 0.26), gcBar('fuel', 1.17, -0.2, 0.4, 0.26), gcBar('temp', 1.17, 0.13, 0.4, 0.26), gcGear(0, -0.4, 0.13), gcLamps(-1.17, 0.36, 2, 0.055)]; },
   // square dials with a pair of gauges down each side (the 1984-88 Toyota SR5 trucks)
-  cols: c => { const a = c.tl ? 0.46 : -0.46; return [gcD('speed', a, 0, 0.44, {sq: 1}), gcD('tach', -a, 0, 0.44, {sq: 1}), gcD('oil', -1.14, -0.2, 0.2, {bare: 1}), gcD('temp', -1.14, 0.22, 0.2, {bare: 1}), gcD('volt', 1.14, -0.2, 0.2, {bare: 1}), gcD('fuel', 1.14, 0.22, 0.2, {bare: 1}), gcGear(0, 0.32, 0.12), gcLamps(-1.33, -0.36, 1, 0.055)]; },
+  cols: c => { const a = c.tl ? 0.5 : -0.5; return [gcD('speed', a, 0, 0.42, {sq: 1}), gcD('tach', -a, 0, 0.42, {sq: 1}), gcD('oil', -1.14, -0.2, 0.2, {bare: 1}), gcD('temp', -1.14, 0.22, 0.2, {bare: 1}), gcD('volt', 1.14, -0.2, 0.2, {bare: 1}), gcD('fuel', 1.14, 0.22, 0.2, {bare: 1}), gcGear(0, 0.34, 0.12), gcLamps(0, -0.4, 1, 0.05)]; },
   // the Grand National: a wide strip speedometer over fuel, a lit tachometer, boost and temperature
   gn: c => [{t: 'strip', k: 'speed', x: 0, y: -0.22, w: 2.3, h: 0.42, bow: 0.05, slide: 1}, gcBar('fuel', -0.9, 0.15, 0.46, 0.2), gcBar('boost', 0.36, 0.15, 0.46, 0.2), gcBar('temp', 0.9, 0.15, 0.46, 0.2), {t: 'strip', k: 'tach', x: -0.28, y: 0.17, w: 0.66, h: 0.24, bow: 0, fill: 1}, gcGear(-1.27, 0.14, 0.17), gcLamps(1.3, 0.12)],
   // the police Caprice: a certified digital speedometer between four gauges
-  cop: c => [{t: 'lcd', x: 0, y: -0.07, w: 0.92, h: 0.56, c: '#0c2420'}, gcNum(-0.04, -0.09, 0.44, {on: '#7ff0c8'}), gcD('volt', -0.98, -0.23, 0.2, {sq: 1}), gcD('oil', -0.98, 0.22, 0.2, {sq: 1}), gcD('temp', 0.98, -0.23, 0.2, {sq: 1}), gcD('fuel', 0.98, 0.22, 0.2, {sq: 1}), gcOdo(0, 0.31, 0.09, {}), gcGear(0.63, -0.1, 0.18), gcLamps(-0.62, -0.18, 1, 0.065)],
+  cop: c => [{t: 'lcd', x: 0, y: -0.07, w: 1.24, h: 0.56, c: '#0c2420'}, gcNum(-0.1, -0.09, 0.44, {on: '#7ff0c8'}), gcD('volt', -0.98, -0.23, 0.2, {sq: 1}), gcD('oil', -0.98, 0.22, 0.2, {sq: 1}), gcD('temp', 0.98, -0.23, 0.2, {sq: 1}), gcD('fuel', 0.98, 0.22, 0.2, {sq: 1}), gcOdo(0, 0.31, 0.09, {}), gcGear(0.44, 0.33, 0.17), gcLamps(-0.44, 0.27, 1, 0.065)],
   // the DeLorean: four square panels, volts and temperature, speed, revs, oil and fuel
-  dmc: c => [{t: 'pod', x: -1.12, y: 0, r: 0.3, sq: 1}, gcD('volt', -1.12, -0.13, 0.16, {bare: 1}), gcD('temp', -1.12, 0.16, 0.16, {bare: 1}), gcD('speed', -0.38, 0, 0.42, {sq: 1}), gcD('tach', 0.48, 0, 0.42, {sq: 1}), {t: 'pod', x: 1.22, y: 0, r: 0.3, sq: 1}, gcD('oil', 1.22, -0.13, 0.16, {bare: 1}), gcD('fuel', 1.22, 0.16, 0.16, {bare: 1}), gcGear(-1.12, 0.4, 0.12), gcLamps(1.22, 0.39, 2, 0.055)],
+  dmc: c => [{t: 'pod', x: -1.17, y: 0, r: 0.3, sq: 1}, gcD('volt', -1.17, -0.13, 0.16, {bare: 1}), gcD('temp', -1.17, 0.16, 0.16, {bare: 1}), gcD('speed', -0.43, 0, 0.42, {sq: 1}), gcD('tach', 0.43, 0, 0.42, {sq: 1}), {t: 'pod', x: 1.17, y: 0, r: 0.3, sq: 1}, gcD('oil', 1.17, -0.13, 0.16, {bare: 1}), gcD('fuel', 1.17, 0.16, 0.16, {bare: 1}), gcGear(-1.17, 0.4, 0.12), gcLamps(1.17, 0.39, 2, 0.055)],
   // a round speedometer between little windows (1950 Power Wagon)
   pw: c => [gcD('speed', 0, 0, 0.48), gcBar('amp', -0.92, -0.14, 0.62, 0.24), gcBar('oil', -0.92, 0.17, 0.62, 0.24), gcBar('fuel', 0.92, -0.14, 0.62, 0.24), gcBar('temp', 0.92, 0.17, 0.62, 0.24), gcGear(-0.56, -0.38, 0.14), gcLamps(0.6, -0.42)],
   // 1967-72 Chevrolet trucks: big dials at the ends, a small one between and four along the bottom
   c10: c => [gcD('speed', -0.92, -0.02, 0.45), gcD('tach', 0.92, -0.02, 0.45), gcD('volt', 0, -0.26, 0.2), gcD('temp', -0.33, 0.2, 0.17), gcD('oil', 0, 0.22, 0.17), gcD('fuel', 0.33, 0.2, 0.17), gcGear(-0.36, -0.26, 0.15), gcLamps(0.37, -0.3)],
   // the Syclone: a pod of four, the speedometer, and the tachometer with the boost gauge in it
-  syc: c => [{t: 'pod', x: -0.9, y: 0.04, r: 0.42}, gcD('fuel', -1.07, -0.12, 0.145, {bare: 1}), gcD('temp', -0.73, -0.12, 0.145, {bare: 1}), gcD('oil', -1.07, 0.21, 0.145, {bare: 1}), gcD('volt', -0.73, 0.21, 0.145, {bare: 1}), gcD('speed', 0, -0.02, 0.46), gcD('tach', 0.9, 0.04, 0.42, {a0: -120, a1: 90}), gcD('boost', 0.98, 0.26, 0.13, {bare: 1}), gcGear(-0.48, -0.4, 0.12), gcLamps(0.48, -0.42, 1, 0.055)],
+  syc: c => [{t: 'pod', x: -0.9, y: 0.04, r: 0.42}, gcD('fuel', -1.07, -0.12, 0.145, {bare: 1}), gcD('temp', -0.73, -0.12, 0.145, {bare: 1}), gcD('oil', -1.07, 0.21, 0.145, {bare: 1}), gcD('volt', -0.73, 0.21, 0.145, {bare: 1}), gcD('speed', 0, -0.02, 0.46), gcD('tach', 0.9, 0.04, 0.42, {a0: -120, a1: 90, unitY: -0.33}), gcD('boost', 0.96, 0.27, 0.14, {bare: 1}), gcGear(-0.48, -0.4, 0.12), gcLamps(0.48, -0.42, 1, 0.055)],
   // the Countach's scattered dials
   count: c => [gcD('speed', -0.95, 0, 0.46), gcD('oilt', -0.27, -0.2, 0.18), gcD('oil', -0.27, 0.23, 0.18), gcD('tach', 0.42, 0, 0.46), gcD('temp', 1.13, -0.21, 0.19), gcD('fuel', 1.16, 0.22, 0.19), gcGear(-0.02, -0.41, 0.11), gcLamps(0.0, 0.42, 1, 0.055)],
   // the Integrale: five small dials in two rows between the big ones
@@ -39968,9 +39970,9 @@ Object.assign(GC_LAY, {
   // the Volvo 240: a square speedometer, a smaller tachometer, and upright gauges at the end
   volvo: c => [gcD('speed', -0.86, 0, 0.45, {sq: 1}), gcD('tach', 0.08, 0.06, 0.36), gcBar('temp', 0.95, -0.26, 0.72, 0.2), gcBar('fuel', 0.95, 0.0, 0.72, 0.2), gcBar('volt', 0.95, 0.26, 0.72, 0.2), gcGear(-0.3, -0.36, 0.14), gcLamps(0.42, -0.4, 1, 0.06)],
   // the New Beetle: one big speedometer with the tachometer and fuel gauge inside it
-  newb: c => [gcD('speed', 0, 0.02, 0.5, {a0: -112, a1: 112, odoY: -0.28, unitY: -0.46}), gcD('tach', -0.17, 0.27, 0.19, {a0: -110, a1: 110, nou: 1}), gcD('fuel', 0.2, 0.27, 0.15), gcGear(0.72, -0.2, 0.18), gcLamps(-0.72, -0.24)],
+  newb: c => [gcD('speed', 0, 0, 0.5, {a0: -104, a1: 104, odoY: -0.27, unitY: -0.43}), gcD('tach', -0.165, 0.285, 0.155, {a0: -110, a1: 110, nou: 1}), gcD('fuel', 0.165, 0.285, 0.14), gcGear(0.72, -0.2, 0.18), gcLamps(-0.72, -0.24)],
   // the RX-8: a big tachometer with the speed in digits inside it
-  rx8: c => [{t: 'pod', x: -0.93, y: 0.05, r: 0.4}, gcD('oil', -0.93, -0.12, 0.2, {bare: 1}), gcD('temp', -0.93, 0.23, 0.2, {bare: 1}), {t: 'pod', x: 0.93, y: 0.05, r: 0.4}, gcD('fuel', 0.93, -0.08, 0.24, {bare: 1}), gcOdo(0.93, 0.24, 0.09, {lcd: '#ff9a8a', b: '#1a0808'}), gcD('tach', 0, 0, 0.49, {a0: -120, a1: 105}), gcNum(0.16, 0.24, 0.2, {on: '#ff8a7a'}), gcGear(-0.53, -0.4, 0.12), gcLamps(0.53, -0.42, 1, 0.055)],
+  rx8: c => [{t: 'pod', x: -0.93, y: 0.05, r: 0.4}, gcD('oil', -0.93, -0.12, 0.2, {bare: 1}), gcD('temp', -0.93, 0.23, 0.2, {bare: 1}), {t: 'pod', x: 0.93, y: 0.05, r: 0.4}, gcD('fuel', 0.93, -0.08, 0.24, {bare: 1}), gcOdo(0.93, 0.24, 0.09, {lcd: '#ff9a8a', b: '#1a0808'}), gcD('tach', 0, 0, 0.49, {a0: -120, a1: 105, unitY: -0.33}), gcNum(0.14, 0.26, 0.2, {on: '#ff8a7a'}), gcGear(-0.53, -0.4, 0.12), gcLamps(0.53, -0.42, 1, 0.055)],
   // the Mustang II: a pair of big squares, small ones between
   sq2: c => [gcD(c.tl ? 'tach' : 'speed', -0.82, 0, 0.45, {sq: 1}), gcD(c.tl ? 'speed' : 'tach', 0.82, 0, 0.45, {sq: 1}), {t: 'pod', x: 0, y: 0, r: 0.33, sq: 1}, gcD('temp', 0, -0.14, 0.18, {bare: 1}), gcD('fuel', 0, 0.18, 0.18, {bare: 1}), gcGear(0, -0.41, 0.12), gcLamps(0, 0.42, 3, 0.055)]
 });
@@ -40064,7 +40066,7 @@ const GC_CARS = {
   forester11: {l: 'trio', s: 'subNew', mph: 140, c: 'speed', st: {night: '#e8f0ff', rk: 'band'}},
   // Volkswagen, BMW, Porsche, Audi, Mercedes
   beetle67: {l: 'one', s: 'vwOld', mph: 90, noTach: 1, sp: {a0: -122, a1: 122}},   // photo
-  beetle99: {l: 'newb', s: 'vwBlue', mph: 160, st: {core: null, ring: '#7a7f86'}},   // photo
+  beetle99: {l: 'newb', s: 'vwBlue', mph: 160, st: {core: null, ring: '#7a7f86', dual: null}},   // photo
   beetle13: {l: 'trio', s: 'vwNew', mph: 160, c: 'speed'},
   gti84: {l: 'twinV', s: 'vw80', mph: 120, st: {ring: '#a8241c', ringW: 0.025}},
   cabrio90: {l: 'twinV', s: 'vw80', mph: 120, sq: 1},
@@ -40081,7 +40083,7 @@ const GC_CARS = {
   quattro83: {l: 'sq2', s: 'audi', mph: 160},   // photo
   merc190e: {l: 'trio', s: 'merc', mph: 160, c: 'speed', flip: 1, sr: 0.41},   // photo
   // Italy, Britain, Sweden
-  gtv1750: {l: 'duo', s: 'alfa', mph: 140, sp: {a0: -165, a1: 128}, ta: {a0: -165, a1: 128}},   // photo
+  gtv1750: {l: 'duo', s: 'alfa', mph: 140, sp: {a0: -165, a1: 122, odoY: 0.4, unitY: -0.33}, ta: {a0: -165, a1: 122, unitY: -0.33}},   // photo
   integrale92: {l: 'lancia', s: 'lancia', mph: 160},   // photo
   fiat500: {l: 'half', s: 'fiat', mph: 80, win: ['fuel', 'oil'], noTach: 1},   // photo
   f355: {l: 'twinV', s: 'ferW', mph: 200},   // photo
@@ -40172,7 +40174,7 @@ const GC_CARS = {
   viper96: {l: 'duo', s: 'srtWhite', mph: 200, tl: 1, st: {night: '#9ff0c0', ring: '#2a2c30'}},   // photo
   hellcat15: {l: 'scrMid', s: 'hellcat', mph: 200, tl: 1, scol: '#ff3a28'},   // photo
   cherokee93: {l: 'twin4', s: 'jeep', mph: 100, tl: 1, st: {ring: null}},   // photo
-  jeepcj7: {l: 'one', s: 'jeep', mph: 85, five: 1, hi55: 1, in: ['temp', 'fuel'], sm: ['oil', 'volt'], noTach: 1},   // photo
+  jeepcj7: {l: 'one', dual: 0, s: 'jeep', mph: 85, five: 1, hi55: 1, in: ['temp', 'fuel'], sm: ['oil', 'volt'], noTach: 1},   // photo
   jkrubicon: {l: 'twin', s: 'jeep00', mph: 120, st: {ring: '#c9cdd1'}},   // photo
   // The rest
   dmc81: {l: 'dmc', s: 'us80', mph: 85, five: 1, hi55: 1, r100: 1, st: {need: '#f4f4f0', night: '#a8f0b8', dual: '#5f8fc4'}},   // photo

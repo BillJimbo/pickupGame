@@ -10,19 +10,19 @@ Object.assign(GC_LAY, {
   // four little windows in two stacks either side of the dials (1980s and 90s Toyota trucks, the BRAT)
   boxes4: c => { const a = c.tl ? 0.47 : -0.47; return [gcD('speed', a, 0, 0.44), gcD('tach', -a, 0, 0.44), gcBar('oil', -1.17, -0.2, 0.4, 0.26), gcBar('volt', -1.17, 0.13, 0.4, 0.26), gcBar('fuel', 1.17, -0.2, 0.4, 0.26), gcBar('temp', 1.17, 0.13, 0.4, 0.26), gcGear(0, -0.4, 0.13), gcLamps(-1.17, 0.36, 2, 0.055)]; },
   // square dials with a pair of gauges down each side (the 1984-88 Toyota SR5 trucks)
-  cols: c => { const a = c.tl ? 0.46 : -0.46; return [gcD('speed', a, 0, 0.44, {sq: 1}), gcD('tach', -a, 0, 0.44, {sq: 1}), gcD('oil', -1.14, -0.2, 0.2, {bare: 1}), gcD('temp', -1.14, 0.22, 0.2, {bare: 1}), gcD('volt', 1.14, -0.2, 0.2, {bare: 1}), gcD('fuel', 1.14, 0.22, 0.2, {bare: 1}), gcGear(0, 0.32, 0.12), gcLamps(-1.33, -0.36, 1, 0.055)]; },
+  cols: c => { const a = c.tl ? 0.5 : -0.5; return [gcD('speed', a, 0, 0.42, {sq: 1}), gcD('tach', -a, 0, 0.42, {sq: 1}), gcD('oil', -1.14, -0.2, 0.2, {bare: 1}), gcD('temp', -1.14, 0.22, 0.2, {bare: 1}), gcD('volt', 1.14, -0.2, 0.2, {bare: 1}), gcD('fuel', 1.14, 0.22, 0.2, {bare: 1}), gcGear(0, 0.34, 0.12), gcLamps(0, -0.4, 1, 0.05)]; },
   // the Grand National: a wide strip speedometer over fuel, a lit tachometer, boost and temperature
   gn: c => [{t: 'strip', k: 'speed', x: 0, y: -0.22, w: 2.3, h: 0.42, bow: 0.05, slide: 1}, gcBar('fuel', -0.9, 0.15, 0.46, 0.2), gcBar('boost', 0.36, 0.15, 0.46, 0.2), gcBar('temp', 0.9, 0.15, 0.46, 0.2), {t: 'strip', k: 'tach', x: -0.28, y: 0.17, w: 0.66, h: 0.24, bow: 0, fill: 1}, gcGear(-1.27, 0.14, 0.17), gcLamps(1.3, 0.12)],
   // the police Caprice: a certified digital speedometer between four gauges
-  cop: c => [{t: 'lcd', x: 0, y: -0.07, w: 0.92, h: 0.56, c: '#0c2420'}, gcNum(-0.04, -0.09, 0.44, {on: '#7ff0c8'}), gcD('volt', -0.98, -0.23, 0.2, {sq: 1}), gcD('oil', -0.98, 0.22, 0.2, {sq: 1}), gcD('temp', 0.98, -0.23, 0.2, {sq: 1}), gcD('fuel', 0.98, 0.22, 0.2, {sq: 1}), gcOdo(0, 0.31, 0.09, {}), gcGear(0.63, -0.1, 0.18), gcLamps(-0.62, -0.18, 1, 0.065)],
+  cop: c => [{t: 'lcd', x: 0, y: -0.07, w: 1.24, h: 0.56, c: '#0c2420'}, gcNum(-0.1, -0.09, 0.44, {on: '#7ff0c8'}), gcD('volt', -0.98, -0.23, 0.2, {sq: 1}), gcD('oil', -0.98, 0.22, 0.2, {sq: 1}), gcD('temp', 0.98, -0.23, 0.2, {sq: 1}), gcD('fuel', 0.98, 0.22, 0.2, {sq: 1}), gcOdo(0, 0.31, 0.09, {}), gcGear(0.44, 0.33, 0.17), gcLamps(-0.44, 0.27, 1, 0.065)],
   // the DeLorean: four square panels, volts and temperature, speed, revs, oil and fuel
-  dmc: c => [{t: 'pod', x: -1.12, y: 0, r: 0.3, sq: 1}, gcD('volt', -1.12, -0.13, 0.16, {bare: 1}), gcD('temp', -1.12, 0.16, 0.16, {bare: 1}), gcD('speed', -0.38, 0, 0.42, {sq: 1}), gcD('tach', 0.48, 0, 0.42, {sq: 1}), {t: 'pod', x: 1.22, y: 0, r: 0.3, sq: 1}, gcD('oil', 1.22, -0.13, 0.16, {bare: 1}), gcD('fuel', 1.22, 0.16, 0.16, {bare: 1}), gcGear(-1.12, 0.4, 0.12), gcLamps(1.22, 0.39, 2, 0.055)],
+  dmc: c => [{t: 'pod', x: -1.17, y: 0, r: 0.3, sq: 1}, gcD('volt', -1.17, -0.13, 0.16, {bare: 1}), gcD('temp', -1.17, 0.16, 0.16, {bare: 1}), gcD('speed', -0.43, 0, 0.42, {sq: 1}), gcD('tach', 0.43, 0, 0.42, {sq: 1}), {t: 'pod', x: 1.17, y: 0, r: 0.3, sq: 1}, gcD('oil', 1.17, -0.13, 0.16, {bare: 1}), gcD('fuel', 1.17, 0.16, 0.16, {bare: 1}), gcGear(-1.17, 0.4, 0.12), gcLamps(1.17, 0.39, 2, 0.055)],
   // a round speedometer between little windows (1950 Power Wagon)
   pw: c => [gcD('speed', 0, 0, 0.48), gcBar('amp', -0.92, -0.14, 0.62, 0.24), gcBar('oil', -0.92, 0.17, 0.62, 0.24), gcBar('fuel', 0.92, -0.14, 0.62, 0.24), gcBar('temp', 0.92, 0.17, 0.62, 0.24), gcGear(-0.56, -0.38, 0.14), gcLamps(0.6, -0.42)],
   // 1967-72 Chevrolet trucks: big dials at the ends, a small one between and four along the bottom
   c10: c => [gcD('speed', -0.92, -0.02, 0.45), gcD('tach', 0.92, -0.02, 0.45), gcD('volt', 0, -0.26, 0.2), gcD('temp', -0.33, 0.2, 0.17), gcD('oil', 0, 0.22, 0.17), gcD('fuel', 0.33, 0.2, 0.17), gcGear(-0.36, -0.26, 0.15), gcLamps(0.37, -0.3)],
   // the Syclone: a pod of four, the speedometer, and the tachometer with the boost gauge in it
-  syc: c => [{t: 'pod', x: -0.9, y: 0.04, r: 0.42}, gcD('fuel', -1.07, -0.12, 0.145, {bare: 1}), gcD('temp', -0.73, -0.12, 0.145, {bare: 1}), gcD('oil', -1.07, 0.21, 0.145, {bare: 1}), gcD('volt', -0.73, 0.21, 0.145, {bare: 1}), gcD('speed', 0, -0.02, 0.46), gcD('tach', 0.9, 0.04, 0.42, {a0: -120, a1: 90}), gcD('boost', 0.98, 0.26, 0.13, {bare: 1}), gcGear(-0.48, -0.4, 0.12), gcLamps(0.48, -0.42, 1, 0.055)],
+  syc: c => [{t: 'pod', x: -0.9, y: 0.04, r: 0.42}, gcD('fuel', -1.07, -0.12, 0.145, {bare: 1}), gcD('temp', -0.73, -0.12, 0.145, {bare: 1}), gcD('oil', -1.07, 0.21, 0.145, {bare: 1}), gcD('volt', -0.73, 0.21, 0.145, {bare: 1}), gcD('speed', 0, -0.02, 0.46), gcD('tach', 0.9, 0.04, 0.42, {a0: -120, a1: 90, unitY: -0.33}), gcD('boost', 0.96, 0.27, 0.14, {bare: 1}), gcGear(-0.48, -0.4, 0.12), gcLamps(0.48, -0.42, 1, 0.055)],
   // the Countach's scattered dials
   count: c => [gcD('speed', -0.95, 0, 0.46), gcD('oilt', -0.27, -0.2, 0.18), gcD('oil', -0.27, 0.23, 0.18), gcD('tach', 0.42, 0, 0.46), gcD('temp', 1.13, -0.21, 0.19), gcD('fuel', 1.16, 0.22, 0.19), gcGear(-0.02, -0.41, 0.11), gcLamps(0.0, 0.42, 1, 0.055)],
   // the Integrale: five small dials in two rows between the big ones
@@ -32,9 +32,9 @@ Object.assign(GC_LAY, {
   // the Volvo 240: a square speedometer, a smaller tachometer, and upright gauges at the end
   volvo: c => [gcD('speed', -0.86, 0, 0.45, {sq: 1}), gcD('tach', 0.08, 0.06, 0.36), gcBar('temp', 0.95, -0.26, 0.72, 0.2), gcBar('fuel', 0.95, 0.0, 0.72, 0.2), gcBar('volt', 0.95, 0.26, 0.72, 0.2), gcGear(-0.3, -0.36, 0.14), gcLamps(0.42, -0.4, 1, 0.06)],
   // the New Beetle: one big speedometer with the tachometer and fuel gauge inside it
-  newb: c => [gcD('speed', 0, 0.02, 0.5, {a0: -112, a1: 112, odoY: -0.28, unitY: -0.46}), gcD('tach', -0.17, 0.27, 0.19, {a0: -110, a1: 110, nou: 1}), gcD('fuel', 0.2, 0.27, 0.15), gcGear(0.72, -0.2, 0.18), gcLamps(-0.72, -0.24)],
+  newb: c => [gcD('speed', 0, 0, 0.5, {a0: -104, a1: 104, odoY: -0.27, unitY: -0.43}), gcD('tach', -0.165, 0.285, 0.155, {a0: -110, a1: 110, nou: 1}), gcD('fuel', 0.165, 0.285, 0.14), gcGear(0.72, -0.2, 0.18), gcLamps(-0.72, -0.24)],
   // the RX-8: a big tachometer with the speed in digits inside it
-  rx8: c => [{t: 'pod', x: -0.93, y: 0.05, r: 0.4}, gcD('oil', -0.93, -0.12, 0.2, {bare: 1}), gcD('temp', -0.93, 0.23, 0.2, {bare: 1}), {t: 'pod', x: 0.93, y: 0.05, r: 0.4}, gcD('fuel', 0.93, -0.08, 0.24, {bare: 1}), gcOdo(0.93, 0.24, 0.09, {lcd: '#ff9a8a', b: '#1a0808'}), gcD('tach', 0, 0, 0.49, {a0: -120, a1: 105}), gcNum(0.16, 0.24, 0.2, {on: '#ff8a7a'}), gcGear(-0.53, -0.4, 0.12), gcLamps(0.53, -0.42, 1, 0.055)],
+  rx8: c => [{t: 'pod', x: -0.93, y: 0.05, r: 0.4}, gcD('oil', -0.93, -0.12, 0.2, {bare: 1}), gcD('temp', -0.93, 0.23, 0.2, {bare: 1}), {t: 'pod', x: 0.93, y: 0.05, r: 0.4}, gcD('fuel', 0.93, -0.08, 0.24, {bare: 1}), gcOdo(0.93, 0.24, 0.09, {lcd: '#ff9a8a', b: '#1a0808'}), gcD('tach', 0, 0, 0.49, {a0: -120, a1: 105, unitY: -0.33}), gcNum(0.14, 0.26, 0.2, {on: '#ff8a7a'}), gcGear(-0.53, -0.4, 0.12), gcLamps(0.53, -0.42, 1, 0.055)],
   // the Mustang II: a pair of big squares, small ones between
   sq2: c => [gcD(c.tl ? 'tach' : 'speed', -0.82, 0, 0.45, {sq: 1}), gcD(c.tl ? 'speed' : 'tach', 0.82, 0, 0.45, {sq: 1}), {t: 'pod', x: 0, y: 0, r: 0.33, sq: 1}, gcD('temp', 0, -0.14, 0.18, {bare: 1}), gcD('fuel', 0, 0.18, 0.18, {bare: 1}), gcGear(0, -0.41, 0.12), gcLamps(0, 0.42, 3, 0.055)]
 });
@@ -128,7 +128,7 @@ const GC_CARS = {
   forester11: {l: 'trio', s: 'subNew', mph: 140, c: 'speed', st: {night: '#e8f0ff', rk: 'band'}},
   // Volkswagen, BMW, Porsche, Audi, Mercedes
   beetle67: {l: 'one', s: 'vwOld', mph: 90, noTach: 1, sp: {a0: -122, a1: 122}},   // photo
-  beetle99: {l: 'newb', s: 'vwBlue', mph: 160, st: {core: null, ring: '#7a7f86'}},   // photo
+  beetle99: {l: 'newb', s: 'vwBlue', mph: 160, st: {core: null, ring: '#7a7f86', dual: null}},   // photo
   beetle13: {l: 'trio', s: 'vwNew', mph: 160, c: 'speed'},
   gti84: {l: 'twinV', s: 'vw80', mph: 120, st: {ring: '#a8241c', ringW: 0.025}},
   cabrio90: {l: 'twinV', s: 'vw80', mph: 120, sq: 1},
@@ -145,7 +145,7 @@ const GC_CARS = {
   quattro83: {l: 'sq2', s: 'audi', mph: 160},   // photo
   merc190e: {l: 'trio', s: 'merc', mph: 160, c: 'speed', flip: 1, sr: 0.41},   // photo
   // Italy, Britain, Sweden
-  gtv1750: {l: 'duo', s: 'alfa', mph: 140, sp: {a0: -165, a1: 128}, ta: {a0: -165, a1: 128}},   // photo
+  gtv1750: {l: 'duo', s: 'alfa', mph: 140, sp: {a0: -165, a1: 122, odoY: 0.4, unitY: -0.33}, ta: {a0: -165, a1: 122, unitY: -0.33}},   // photo
   integrale92: {l: 'lancia', s: 'lancia', mph: 160},   // photo
   fiat500: {l: 'half', s: 'fiat', mph: 80, win: ['fuel', 'oil'], noTach: 1},   // photo
   f355: {l: 'twinV', s: 'ferW', mph: 200},   // photo
@@ -236,7 +236,7 @@ const GC_CARS = {
   viper96: {l: 'duo', s: 'srtWhite', mph: 200, tl: 1, st: {night: '#9ff0c0', ring: '#2a2c30'}},   // photo
   hellcat15: {l: 'scrMid', s: 'hellcat', mph: 200, tl: 1, scol: '#ff3a28'},   // photo
   cherokee93: {l: 'twin4', s: 'jeep', mph: 100, tl: 1, st: {ring: null}},   // photo
-  jeepcj7: {l: 'one', s: 'jeep', mph: 85, five: 1, hi55: 1, in: ['temp', 'fuel'], sm: ['oil', 'volt'], noTach: 1},   // photo
+  jeepcj7: {l: 'one', dual: 0, s: 'jeep', mph: 85, five: 1, hi55: 1, in: ['temp', 'fuel'], sm: ['oil', 'volt'], noTach: 1},   // photo
   jkrubicon: {l: 'twin', s: 'jeep00', mph: 120, st: {ring: '#c9cdd1'}},   // photo
   // The rest
   dmc81: {l: 'dmc', s: 'us80', mph: 85, five: 1, hi55: 1, r100: 1, st: {need: '#f4f4f0', night: '#a8f0b8', dual: '#5f8fc4'}},   // photo
