@@ -84,14 +84,14 @@ function wxTestPlan(seed) {
 //   fall     long gray rain                                      winter   snow every few days, cold rain at either end
 // The first two days of the story are always clear. Rain is over, and the road dry, by midnight. Snow stays: how much lies
 // on the open ground and on each kind of road carries over from one day to the next (wxLay)
-const WX_DAYS = new Map(), WX_SEED = 200;   // (the seed: picked so the first year has a fair spread, its first rain in the first week)
+const WX_DAYS = new Map(), WX_SEED = 1413;   // (the seed: picked so the first year has a fair spread, its first rain in the first week)
 let WX_FROM = 0;   // (no snow before this day: an older save's few days of warning, seaGrace in 092)
 // A winter's snowfalls, by the day of the winter (0 to 13): the first on its third or fourth day, then one every two to
 // four days, and none in the last two, so it has all but gone when spring comes
 const wxWinter = year => {
   const rnd = seeded(year * 7907 + WX_SEED), D = {};
   for (let d = 2 + Math.floor(rnd() * 2), n = 0; d <= 11; d += 2 + Math.floor(rnd() * 3), n++) {
-    const hold = 80 + rnd() * 170;   // (the first comes by day, so you see it start; later ones may come in the night)
+    const hold = 110 + rnd() * 170;   // (the first comes by day, so you see it start; later ones may come in the night)
     D[d] = {hold, peak: 0.6 + rnd() * 0.4, t: n && rnd() < 0.45 ? 5 + rnd() * 90 : 380 + rnd() * (620 - hold)};
   }
   return D;
@@ -132,9 +132,9 @@ function wxDay(day) {
 }
 // The snow on the ground through a day (0 to 1), from what lay there at midnight: cover on open ground, and on the main
 // roads, the town streets and the back roads. The plows go round the main roads all through a storm and have them black
-// two or three hours after it; the towns take an evening; a back road waits until the next day. The sun takes a little off
+// two or three hours after it; the towns take the rest of the day; a back road stays white into the next day or the one after. The sun takes a little off
 // the fields, rain a lot, and the last days of winter the rest
-const WX_LAID = ['cover', 'main', 'town', 'back'], WX_PLOW = {main: 80, town: 160, back: 700};   // (minutes for a plow to clear about two thirds of it)
+const WX_LAID = ['cover', 'main', 'town', 'back'], WX_PLOW = {main: 110, town: 260, back: 1500};   // (minutes for a plow to clear about two thirds of it)
 function wxLay(T, day) {
   const {i: sea, d} = seasonOf(day);
   if (sea !== 3 && !(sea === 0 && d < 4 && day > 56)) return;
@@ -244,5 +244,5 @@ function wxForecast() {
 // The pause screen's word for it
 const wxWord = () => {
   if (!S.wx) return S.rain ? snowing() ? 'Snow' : 'Rain' : '';
-  return S.wx.fall > 0.03 ? S.wx.snow ? 'Snow' : S.wx.fall < 0.3 ? 'Drizzle' : 'Rain' : S.rain > 0.05 ? S.wx.snow ? 'Snow on the ground' : 'Wet road' : S.wx.cloud > 0.4 ? 'Cloudy' : '';
+  return S.wx.fall > 0.03 ? S.wx.snow ? 'Snow' : S.wx.fall < 0.3 ? 'Drizzle' : 'Rain' : S.wx.story && SEA.cover > 0.1 ? S.rain > 0.12 ? 'Snow on the road' : 'Snow on the ground' : S.rain > 0.05 ? S.wx.snow ? 'Snow on the ground' : 'Wet road' : S.wx.cloud > 0.4 ? 'Cloudy' : '';
 };

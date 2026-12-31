@@ -44,7 +44,7 @@ function showPause() {
     !WK.on && !ogOn() && ['photo', 'Photo mode'], MAP_KIND === 'world' && ['map', 'World map'], s3WaitOn() && ['wait', 'Wait'], bfMenuOn() && ['rumors', 'Rumors'],
     ['back', run ? EVT === -1 ? 'Quit the run' : RACE !== null ? 'Quit the delivery' : 'Quit the race' : SM3.on ? 'Back to your unit' : LESSON !== null ? 'Back to the lessons' : CAREER_CAR ? 'Back to the career' : DAILY ? 'Back to the challenge' : 'Back to the garage'],
     ['title', 'Title screen']].filter(Boolean);
-  const where = [WK.on ? 'On foot' : CFG.name, pausePlace(), wxWord()].filter(Boolean).join(' · ');
+  const where = [WK.on ? 'On foot' : CFG.name, pausePlace(), seasonName(), wxWord()].filter(Boolean).join(' · ');
   $('pause').innerHTML = `<div class="pz-card" role="dialog" aria-label="Paused"><div class="lbl">${netEsc(pauseMode())}</div><h2>Paused</h2><p class="pz-where">${netEsc(where)}</p>
     ${MP ? `<p class="pz-note">${mpRacing() ? 'The race goes on without you.' : ogLive() ? 'The game goes on while you wait here.' : 'Everyone else keeps driving.'}</p>` : ''}
     <div class="pz-cols"><div class="pz-menu">${items.map(([k, n]) => `<button type="button" data-pz="${k}">${n}</button>`).join('')}</div>

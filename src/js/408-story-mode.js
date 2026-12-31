@@ -35,6 +35,7 @@ function s3Load() {
   try { D = JSON.parse(saveRead(S3_KEY)); } catch (e) {}
   if (!D || !D.story3d) D = s3New();
   s3GarLoad(D);   // (which garage each car is in: 409-garages.js)
+  if (!D.wx0) D.wx0 = D.day;   // (the day this save first saw the seasons: one from before them has three days before any snow, 092)
   D.unit = D.unit || {spaces: 2}; if (!(D.clock >= 0)) D.clock = S3_WAKE; D.auctions = D.auctions || []; D.dealers = D.dealers || {}; D.story = D.story || {};
   fix4x4Year(D);
   if (!D.market || D.market.day !== D.day) D.market = {day: D.day, list: makeMarket(D.day)};

@@ -778,6 +778,8 @@ body.s3pc #gwHelp{display:none}
 #s3pc .pc-wx b{font:700 20px "Barlow Condensed",sans-serif}
 #s3pc .pc-wx i{font-style:normal;color:#8fa0b0;margin-right:7px}
 #s3pc .pc-wx .wx-rain{color:#9fc3e6}
+#s3pc .pc-wx .wx-snow{color:#dfeaf5}
+#s3pc .pc-wx .wx-tip{flex-basis:100%;color:#ffe48a}
 
 /* Bill's Garage in the story (408): the career's Bill's Shop page over the 3D room, without the career's tabs */
 html body.gw.s3shop>#career:not(#cv):not(#gwHelp):not(#s3pc){display:block!important}
@@ -26242,7 +26244,7 @@ const WARMTH = {}, WARM_AT = 60;
 const warmKey = () => CAREER_CAR ? 'c' + CAREER_CAR.uid : TT_USED ? TT_USED.id : '';
 const storyMin = () => CAREER_CAR && CAREER ? (CAREER.day || 0) * 1440 + s3Clock() : 0;
 function parkedTemp() {
-  const w = WARMTH[warmKey()], air = S.snow ? -5 : 20;
+  const w = WARMTH[warmKey()], air = SEA.on ? seaAir() : S.snow ? -5 : 20;
   if (!w) return air;
   const s = Math.max((performance.now() - w.at) / 1000, storyMin() - w.min);
   return air + Math.max(0, w.temp - air) * Math.exp(-Math.max(0, s) / 150);
@@ -28176,14 +28178,14 @@ function wxTestPlan(seed) {
 //   fall     long gray rain                                      winter   snow every few days, cold rain at either end
 // The first two days of the story are always clear. Rain is over, and the road dry, by midnight. Snow stays: how much lies
 // on the open ground and on each kind of road carries over from one day to the next (wxLay)
-const WX_DAYS = new Map(), WX_SEED = 200;   // (the seed: picked so the first year has a fair spread, its first rain in the first week)
+const WX_DAYS = new Map(), WX_SEED = 1413;   // (the seed: picked so the first year has a fair spread, its first rain in the first week)
 let WX_FROM = 0;   // (no snow before this day: an older save's few days of warning, seaGrace in 092)
 // A winter's snowfalls, by the day of the winter (0 to 13): the first on its third or fourth day, then one every two to
 // four days, and none in the last two, so it has all but gone when spring comes
 const wxWinter = year => {
   const rnd = seeded(year * 7907 + WX_SEED), D = {};
   for (let d = 2 + Math.floor(rnd() * 2), n = 0; d <= 11; d += 2 + Math.floor(rnd() * 3), n++) {
-    const hold = 80 + rnd() * 170;   // (the first comes by day, so you see it start; later ones may come in the night)
+    const hold = 110 + rnd() * 170;   // (the first comes by day, so you see it start; later ones may come in the night)
     D[d] = {hold, peak: 0.6 + rnd() * 0.4, t: n && rnd() < 0.45 ? 5 + rnd() * 90 : 380 + rnd() * (620 - hold)};
   }
   return D;
@@ -28224,9 +28226,9 @@ function wxDay(day) {
 }
 // The snow on the ground through a day (0 to 1), from what lay there at midnight: cover on open ground, and on the main
 // roads, the town streets and the back roads. The plows go round the main roads all through a storm and have them black
-// two or three hours after it; the towns take an evening; a back road waits until the next day. The sun takes a little off
+// two or three hours after it; the towns take the rest of the day; a back road stays white into the next day or the one after. The sun takes a little off
 // the fields, rain a lot, and the last days of winter the rest
-const WX_LAID = ['cover', 'main', 'town', 'back'], WX_PLOW = {main: 80, town: 160, back: 700};   // (minutes for a plow to clear about two thirds of it)
+const WX_LAID = ['cover', 'main', 'town', 'back'], WX_PLOW = {main: 110, town: 260, back: 1500};   // (minutes for a plow to clear about two thirds of it)
 function wxLay(T, day) {
   const {i: sea, d} = seasonOf(day);
   if (sea !== 3 && !(sea === 0 && d < 4 && day > 56)) return;
@@ -28336,7 +28338,7 @@ function wxForecast() {
 // The pause screen's word for it
 const wxWord = () => {
   if (!S.wx) return S.rain ? snowing() ? 'Snow' : 'Rain' : '';
-  return S.wx.fall > 0.03 ? S.wx.snow ? 'Snow' : S.wx.fall < 0.3 ? 'Drizzle' : 'Rain' : S.rain > 0.05 ? S.wx.snow ? 'Snow on the ground' : 'Wet road' : S.wx.cloud > 0.4 ? 'Cloudy' : '';
+  return S.wx.fall > 0.03 ? S.wx.snow ? 'Snow' : S.wx.fall < 0.3 ? 'Drizzle' : 'Rain' : S.wx.story && SEA.cover > 0.1 ? S.rain > 0.12 ? 'Snow on the road' : 'Snow on the ground' : S.rain > 0.05 ? S.wx.snow ? 'Snow on the ground' : 'Wet road' : S.wx.cloud > 0.4 ? 'Cloudy' : '';
 };
 /* ---------- The seasons (the story only) ---------- */
 // Four seasons of 14 story days each: day 1 is the first of spring, day 15 of summer, 29 of fall, 43 of winter, and round
@@ -28358,8 +28360,8 @@ const seasonName = () => SM3.on && CAREER ? SEASONS[seasonOf(wxNowDay()[0]).i] :
 
 const SEA = {on: false, key: '', day: 0, w: [0, 1, 0, 0], turn: 0, leaf: 1, bloom: 0, grass: [1, 1, 1], fields: null, plains: null, floor: null,
   cover: 0, main: 0, town: 0, back: 0, hold: null};   // (hold: {day, clock} while a race replay is watched: that day's season)
-// The grass, as a share of its summer color, spring to winter: fresh, full, tawny, and asleep (straw and brown)
-const SEA_GRASS = [[1.12, 1.2, 1.0], [1, 1, 1], [1.5, 1.06, 1.16], [1.62, 1.03, 1.52]];
+// The grass, as a share of the green it has always been (74, 106, 48), spring to winter: fresh, a little sunburned, tawny, and asleep (straw and brown)
+const SEA_GRASS = [[1.2, 1.3, 1.06], [1.1, 1.0, 0.94], [1.5, 1.06, 1.16], [1.62, 1.03, 1.52]];
 // The farm's six kinds of field (360's FIELD_RGB is the summer), the dry plains and the forest floor's leaves (110)
 const SEA_FIELDS = [
   [[122, 146, 70], [92, 142, 58], [116, 90, 62], [112, 146, 66], [104, 150, 62], [126, 98, 68]],
@@ -28393,7 +28395,7 @@ function seaLook(day) {
 function seaUpdate() {
   const H = SEA.hold;
   if (SHOWCASE || !(H || (SM3.on && CAREER))) { if (SEA.on) { SEA.on = false; SEA.key = ''; SEA.cover = SEA.main = SEA.town = SEA.back = 0; } return; }
-  if (!H) seaGrace(CAREER.wx0 > 1 ? CAREER.wx0 + 3 : 0);
+  seaGrace(H ? H.from || 0 : CAREER.wx0 > 1 ? CAREER.wx0 + 3 : 0);
   const [day, m] = H ? [H.day, H.clock] : wxNowDay(), N = wxAt(day, m);
   if (!SEA.on || SEA.day !== day) { Object.assign(SEA, seaLook(day)); SEA.day = day; SEA.on = true; }
   SEA.cover = S && S.wxWas ? 0 : N.cover;   // (none in a photo that has been given other weather)
@@ -28456,7 +28458,7 @@ function seaTree(t) {
   const own = t.autumn || t.peak;   // (the fall woods' trees carry their fall colors: green for the rest of the year)
   let rgb = own ? SEA_LEAVES[Math.floor(b * SEA_LEAVES.length)] : t.rgb;
   if (SEA.w[0]) rgb = seaMix(rgb, [132, 168, 72], 0.42 * SEA.w[0]);   // young leaves
-  if (SEA.bloom && !own && c < 0.24) rgb = seaMix(rgb, SEA_BLOSSOM[Math.floor(b * 3)], 0.9 * smooth01(0, 0.5, SEA.bloom - c));
+  if (SEA.bloom && !own && c < 0.34) rgb = seaMix(rgb, SEA_BLOSSOM[Math.floor(b * 3)], 0.9 * smooth01(0, 0.5, SEA.bloom - c));
   if (SEA.turn) rgb = seaMix(rgb, own ? t.rgb : SEA_TURNED[Math.floor(b * SEA_TURNED.length)], smooth01(0, 0.45, SEA.turn * 1.45 - c));
   if (SEA.w[3] > 0.3) rgb = seaMix(rgb, [116, 82, 52], 0.7);   // (the few that hang on, brown)
   return (t.seaRgb = rgb);
@@ -28495,6 +28497,9 @@ function seaHour(h) {
 function seaClockOf(h) { let a = 12.5, b = 24; for (let k = 0; k < 24; k++) { const m = (a + b) / 2; if (seaHour(m) < h) a = m; else b = m; } return a; }
 // By day the sky takes the season too: pale and low in winter, a softer blue in fall. The fall woods' own sky is for the fall
 const seaSky = k => !SEA.on ? k : k === 'autumn' && SEA.w[2] >= 0.5 ? k : k === 'day' || k === 'autumn' ? (SEA.w[3] >= 0.5 ? 'winter' : SEA.w[2] >= 0.5 ? 'fallday' : 'day') : k;
+
+// The air on a story morning, C: what an engine left standing cools to (080). Summer is the figure it always was
+const seaAir = () => SEA.w[0] * 13 + SEA.w[1] * 20 + SEA.w[2] * 11 + SEA.w[3] * -3;
 
 // ---- In words
 // How the roads are, with snow about
@@ -41983,7 +41988,7 @@ function showPause() {
     !WK.on && !ogOn() && ['photo', 'Photo mode'], MAP_KIND === 'world' && ['map', 'World map'], s3WaitOn() && ['wait', 'Wait'], bfMenuOn() && ['rumors', 'Rumors'],
     ['back', run ? EVT === -1 ? 'Quit the run' : RACE !== null ? 'Quit the delivery' : 'Quit the race' : SM3.on ? 'Back to your unit' : LESSON !== null ? 'Back to the lessons' : CAREER_CAR ? 'Back to the career' : DAILY ? 'Back to the challenge' : 'Back to the garage'],
     ['title', 'Title screen']].filter(Boolean);
-  const where = [WK.on ? 'On foot' : CFG.name, pausePlace(), wxWord()].filter(Boolean).join(' · ');
+  const where = [WK.on ? 'On foot' : CFG.name, pausePlace(), seasonName(), wxWord()].filter(Boolean).join(' · ');
   $('pause').innerHTML = `<div class="pz-card" role="dialog" aria-label="Paused"><div class="lbl">${netEsc(pauseMode())}</div><h2>Paused</h2><p class="pz-where">${netEsc(where)}</p>
     ${MP ? `<p class="pz-note">${mpRacing() ? 'The race goes on without you.' : ogLive() ? 'The game goes on while you wait here.' : 'Everyone else keeps driving.'}</p>` : ''}
     <div class="pz-cols"><div class="pz-menu">${items.map(([k, n]) => `<button type="button" data-pz="${k}">${n}</button>`).join('')}</div>
@@ -57810,6 +57815,7 @@ function s3Load() {
   try { D = JSON.parse(saveRead(S3_KEY)); } catch (e) {}
   if (!D || !D.story3d) D = s3New();
   s3GarLoad(D);   // (which garage each car is in: 409-garages.js)
+  if (!D.wx0) D.wx0 = D.day;   // (the day this save first saw the seasons: one from before them has three days before any snow, 092)
   D.unit = D.unit || {spaces: 2}; if (!(D.clock >= 0)) D.clock = S3_WAKE; D.auctions = D.auctions || []; D.dealers = D.dealers || {}; D.story = D.story || {};
   fix4x4Year(D);
   if (!D.market || D.market.day !== D.day) D.market = {day: D.day, list: makeMarket(D.day)};
@@ -60218,7 +60224,7 @@ function s3GarHome(id) {
   GW.msg = `${S3_GARAGES[id].name} is home now. You sleep here, and new cars come here.`; GW.msgT = 5;
 }
 const s3GarWake = () => s3GarIn() === 'house' ? 6 * 60 : S3_WAKE;
-const s3GarStatus = () => { const at = s3GarIn(), G = S3_GARAGES[at]; return `Day ${CAREER.day}  ·  ${s3TimeText()}  ·  ${fmt$(CAREER.money)}  ·  ${G.cars - s3GarFree(at)}/${G.cars} cars, ${G.bikes - s3GarFree(at, true)}/${G.bikes} bikes${s3HomeId() === at ? '  ·  home' : ''}`; };
+const s3GarStatus = () => { const at = s3GarIn(), G = S3_GARAGES[at]; return `Day ${CAREER.day}, ${seasonName().toLowerCase()}  ·  ${s3TimeText()}  ·  ${fmt$(CAREER.money)}  ·  ${G.cars - s3GarFree(at)}/${G.cars} cars, ${G.bikes - s3GarFree(at, true)}/${G.bikes} bikes${s3HomeId() === at ? '  ·  home' : ''}`; };
 
 // ---- The Garages page on the computer (and the key rack)
 function s3GaragesPage() {
@@ -62772,7 +62778,7 @@ function s3GinoBoard(G) {
     <div class="sub">${SP.drop} of ${SP.spots.length} stops done · clock ${fmtClock(SP.t)} · pizza ${Math.round(SP.pizza)}%</div>
     <div class="cr-row"><span class="sub">Can't make it? Gino can send someone else.</span><button class="cr-btn" data-s3pizza="cancel">Give the order back</button></div></div>` : '';
   const cards = G.jobs.map(id => {
-    const j = s3JobById(id), rec = CAREER.jobs[id], open = s3JobOpen(j), tg = jobTargets(j), best = jobPlace(j, rec);
+    const j = s3JobById(id), rec = CAREER.jobs[id], open = s3JobOpen(j), tg = s3PizzaTimes(j, s3PizzaSlack()), best = jobPlace(j, rec);
     const paid = rec && rec.paidDay === CAREER.day, ok = open && !SP;
     const why = !open ? `Locked: ${s3JobLock(j)}` : SP ? 'One order at a time' : '';
     return `<div class="cr-card" style="margin:6px 0;text-align:left"><h3>${best ? medalIcon(best) : ''}${j.name}</h3>
@@ -62781,7 +62787,7 @@ function s3GinoBoard(G) {
       <div class="cr-row"><span class="cr-price">${paid ? 'Paid today: practice only' : `Pays ${fmt$(j.base)} + up to ${fmt$(j.tip)} in tips`}</span><button class="cr-btn" data-s3pizza="${id}"${ok ? '' : ' disabled'}>${why || 'Take the order'}</button></div></div>`;
   }).join('');
   $('overlay').querySelector('.lbl').textContent = "Gino's Pizza";
-  showOverlay(G.name, `${intro}${gift}<p>The clock starts as soon as you take an order. Each stop has a yellow box on the street and an orange marker over the roof; stop in the box and hold still to hand it over. Corner and brake gently: the boxes slide. Each job pays once a day. You have ${fmt$(CAREER.money)}.</p>${out}${cards}`,
+  showOverlay(G.name, `${intro}${gift}<p>The clock starts as soon as you take an order. Each stop has a yellow box on the street and an orange marker over the roof; stop in the box and hold still to hand it over. Corner and brake gently: the boxes slide. Each job pays once a day.${s3PizzaSlack() > 1.03 ? ' <b>There is snow on the streets, so Gino has told everybody to expect a longer wait.</b>' : ''} You have ${fmt$(CAREER.money)}.</p>${out}${cards}`,
     'Not now', () => { $('overlay').hidden = true; });
 }
 $('ovB').addEventListener('click', ev => {
@@ -62811,10 +62817,14 @@ function s3PizzaAbandon(msg) {
   if (msg) log(msg, 'warn');
 }
 
+// Snow in the streets: everybody waits a little longer, up to a third (the times on the board, and the medals by them)
+const s3PizzaSlack = () => 1 + 0.35 * Math.max(SEA.town, SEA.main);
+const s3PizzaTimes = (job, k) => { const g = jobTargets(job); return {gold: g.gold * k, silver: g.silver * k, bronze: g.bronze * k}; };
+
 // ---- Every physics step of a run (from s3WorldStep): the clock, the pizzas' wear, and the next drop's box
 function s3PizzaStep(dt) {
   if (!SP || !SM3.on || S.finished || !$('overlay').hidden || !$('career').hidden) return;
-  SP.t += dt;
+  SP.t += dt; SP.slack = Math.max(SP.slack || 1, s3PizzaSlack());
   // the same loads as the career's raceTick (390): sustained cornering, hard braking, rough ground, a transmission lurch
   const k = Math.min(1, dt / 0.35);
   SP.lat += (Math.abs(S.v * S.r) - SP.lat) * k; SP.brk += (-S.ax - SP.brk) * k;
@@ -62840,8 +62850,8 @@ function s3PizzaStep(dt) {
 }
 // The last drop: the medal, the pay and Gino's word, then back to driving
 function s3PizzaFinish() {
-  const job = SP.job, t = SP.t, pct = SP.pizza, tg = jobTargets(job);
-  const tPlace = timePlace(job, t), place = runPlace(job, t, pct);
+  const job = SP.job, t = SP.t, pct = SP.pizza, sk = SP.slack || 1, tg = s3PizzaTimes(job, sk);
+  const tPlace = timePlace(job, t / sk), place = runPlace(job, t / sk, pct);
   const medal = place ? ['Gold', 'Silver', 'Bronze'][place - 1] : tPlace ? 'No medal' : 'Late';
   const capNote = tPlace && place !== tPlace ? `<p style="color:var(--bad)">Fast enough for ${['gold', 'silver', 'bronze'][tPlace - 1]}, but the pizzas arrived at ${Math.round(pct)}%: ${place ? `that only earns ${medal.toLowerCase()}` : 'no medal for that'}. (80% keeps any medal, 60% earns silver at best, 40% bronze.)</p>` : '';
   const factor = {Gold: 1, Silver: 0.6, Bronze: 0.3, 'No medal': 0, Late: 0}[medal], care = pct / 100;
@@ -62930,7 +62940,7 @@ function s3PizzaMini(x0, y0, size, k) {
 // The run's card under the money line: the stops, the clock against the next medal, the pizzas
 function s3PizzaHud(x1, y) {
   if (!SP) return;
-  const job = SP.job, tg = jobTargets(job), t = SP.t;
+  const job = SP.job, tg = s3PizzaTimes(job, SP.slack || 1), t = SP.t;
   const next = t <= tg.gold ? ['Gold', tg.gold] : t <= tg.silver ? ['Silver', tg.silver] : t <= tg.bronze ? ['Bronze', tg.bronze] : null;
   const way = h => { const a = wrapA(Math.atan2(h.y - S.y, h.x - S.x) - S.h); return Math.abs(a) < 0.6 ? 'ahead' : Math.abs(a) > 2.5 ? 'behind' : a > 0 ? 'right' : 'left'; };
   const rows = SP.spots.map((s, i) => {
@@ -62995,7 +63005,7 @@ function rpNew() {
   const ais = RX.ais, ntr = isNightMap() ? S.ntr || [] : [], W = RP_ME.length + ais.length * RP_AI.length + ntr.length * RP_TR.length, cc = CAREER_CAR;
   return {W, ais, ntr, S, n: 0, T: 0, t: RX.t, rows: new Float32Array(W * 1024), was: new Float64Array(W), now: new Float64Array(W), first: true, segs: [], ev: [], sig: [], over: false,
     head: {v: RP_V, dt: RP_DT, map: RX.ev.map, len: Math.round(ROUTE_LEN), car: TT_USED ? TT_USED.id : CFG.body, mods: JSON.parse(JSON.stringify(TT_USED && TT_USED.mods || {})), paint: CFG.paint || null,
-      own: cc ? JSON.parse(JSON.stringify(cc)) : null, tod: S.tod || 'day', rain: S.rain || 0, snow: !!S.snow, start: {fuel: S.fuel, temp: S.temp, tread: S.tread, health: S.health, soc: S.soc},
+      own: cc ? JSON.parse(JSON.stringify(cc)) : null, tod: S.tod || 'day', sea: SM3.on && CAREER ? {day: wxNowDay()[0], clock: Math.round(wxNowDay()[1]), from: WX_FROM} : null, rain: S.rain || 0, snow: !!S.snow, start: {fuel: S.fuel, temp: S.temp, tread: S.tread, health: S.health, soc: S.soc},
       rx: {kind: RX.kind, L: RX.L, laps: RX.laps, target: RX.target, cps: RX.cps, u0: RX.u0, uEnd: RX.uEnd},
       ais: ais.map(a => ({name: a.name, body: a.body, paint: a.paint || null, glow: a.glow || null})), ntr: ntr.map(t => ({body: t.body, paint: t.paint}))}};
 }
@@ -63238,7 +63248,7 @@ function rpWatch(P, here) {
   S = Object.assign({}, S, h.start, {tod: h.tod, rain: h.rain, snow: h.snow, finished: false, started: true, dead: false, sb: null, tip: null, trailerKg: 0, debris: [], dents: [], dentRun: undefined, camG: undefined, camRoll: 0, overT: 0, cranking: 0, stallT: 0, roll: 0, crash: null, ntr: null});
   RX = Object.assign({ev: {map: h.map, laps: h.rx.laps, rain: h.rain, snow: h.snow, series: {name: 'Replay'}}, t: 0, armed: true, jump: 0, done: null, lap: -1, cpNext: 0, prog: 0, lat: 0, ghost: P.ghost || null, ais: h.ais.map(a => Object.assign({r: {name: ''}, u: 0, v: 0, hz: 0, gu: 0, fin: null, rp: {x: 0, y: 0, h: 0, dx: 1, dy: 0}}, a))}, h.rx);
   if (!RX.cps) RX.cps = null;
-  EVT = RP_EVT;
+  EVT = RP_EVT; SEA.hold = h.sea || null; seaUpdate();   // (a story race: that day's season, 092)
   if (h.ntr.length) S.ntr = h.ntr.map((t, k) => P.ntr[k] && {body: t.body, paint: t.paint, x: 0, y: 0, h: 0, v: 9, vPrev: 9, blinkT: 0, d: 0, c: P.ntr[k]}).filter(Boolean);
   // (g: your line in a ghost's shape, for the Studio's cameras, which look ahead along it)
   STUDIO = {kind: 'replay', race: {P, here, keep, evAt: -1, i: -1, gear: 0, uiT: 4, len: Math.round(ROUTE_LEN) !== h.len}, g: {x: P.me.x, y: P.me.y, h: P.me.h, dt: h.dt, time: h.end, car: h.car, map: h.map, laps: h.rx.laps}, t: 0, end: h.end, prev: {x: P.me.x[0], y: P.me.y[0], h: P.me.h[0]},
@@ -63253,7 +63263,7 @@ function rpWatch(P, here) {
 function rpExit() {
   const R = STUDIO; if (!R || !R.race) return;
   const rec = R.rec && R.rec.state !== 'inactive' ? R.rec : null;
-  STUDIO = null; PAUSED = false; document.body.classList.remove('studio', 'rp-calm'); $('replayUi').hidden = true;
+  STUDIO = null; PAUSED = false; SEA.hold = null; document.body.classList.remove('studio', 'rp-calm'); $('replayUi').hidden = true;
   rpClean(true); camS = null;
   const K = R.race.keep;
   if (K) { S = K.S; RX = K.RX; EVT = K.EVT; CAREER_CAR = K.CAREER_CAR; VIEW = K.VIEW; $('overlay').hidden = false; return; }   // (the results again, just as they were)
@@ -63712,7 +63722,7 @@ function s3Briefing(ev, ais) {
   const rest = ais.filter(a => !a.cast), strip = ev.map === 'strip';
   if (ev.stage) return s3StageBriefing(ev);
   const cup = ev.cup ? `<p>${s3CupTable()}</p>` : '';
-  return `${fuelWarn(RX.target)}<p>${s3VenueName(ev.venue)}, ${s3LapText(ev)}. ${ais.length === 1 ? `Just you and ${ais[0].name}, in ${ais[0].cast ? 'their' : 'a'} ${ais[0].r.year} ${ais[0].r.name}.` : 'You start at the back of the grid.'}${ev.map === 'night' ? ' <b>The traffic is real and it is not paying attention.</b>' : ''}${ev.rain ? ' <b>It is raining, and it will for the whole race: brake early.</b>' : ''}</p>
+  return `${fuelWarn(RX.target)}<p>${s3VenueName(ev.venue)}, ${s3LapText(ev)}. ${ais.length === 1 ? `Just you and ${ais[0].name}, in ${ais[0].cast ? 'their' : 'a'} ${ais[0].r.year} ${ais[0].r.name}.` : 'You start at the back of the grid.'}${ev.map === 'night' ? ' <b>The traffic is real and it is not paying attention.</b>' : ''}${ev.rain ? ' <b>It is raining, and it will for the whole race: brake early.</b>' : ''}${ev.plowed ? ' <b>The snow has been plowed off and the track salted, so it grips as it always does.</b>' : ''}</p>
     ${talk}${ais.length > 1 ? `<p><b>The field:</b> ${ais.map(a => `${a.name} (${a.r.year} ${a.r.name})`).join(', ')}.</p>` : ''}${cup}
     <p>${s3PrizeText(ev)}.${strip || ais.length < 2 ? '' : ` A clean race, with no contact, adds ${fmt$(s3Bonus(ev, 0.2))}; leading at the end of lap one adds ${fmt$(s3Bonus(ev, 0.1))}.`}</p>
     <p class="keys">The engine's running: clutch in, first gear, and go on green. Moving early costs 3 seconds. Esc or Backspace pauses.</p>`;
@@ -66577,7 +66587,8 @@ function s3WaitWhy() {
 function s3WaitList() {
   const m = s3Clock(), L = [[m + 60, 'Wait 1 hour'], [m + 180, 'Wait 3 hours']];
   L.push([m < S3_WAIT.open ? S3_WAIT.open : 1440 + S3_WAIT.open, 'Until the shops open']);
-  if (m < S3_WAIT.dark - 5) L.push([S3_WAIT.dark, 'Until dark']);
+  const dark = Math.round(seaClockOf(S3_WAIT.dark / 60) * 12) * 5;   // (sooner in winter, later in summer: 092)
+  if (m < dark - 5) L.push([dark, 'Until dark']);
   return L.sort((a, b) => a[0] - b[0]);
 }
 const s3WaitTo = to => s3TimeText(to) + (to >= S3_WAIT.turn ? `, day ${CAREER.day + 1}` : '');
@@ -66987,8 +66998,8 @@ const BF_FINDS = {
     when: () => CAREER.cupWon,
     tell: [['Dex', "This isn't a race thing. Can I... My dad had a brother. Teddy. Nobody talks about him."], ['You', 'Okay.'],
       ['Dex', "He bought a car in 1970, the fastest thing they made. He had it one summer. Then he got his draft letter, and he put it in a barn and asked Dad to keep it for him. He didn't come back."], ['You', "I'm sorry, Dex."],
-      ['Dex', "Dad pays somebody to mow the lane. He's never opened the doors. I asked him where it was and he left the room. It's up in the fall woods, there's a stone wall. I think somebody should turn the key. I think it should be you."]],
-    hints: ['In the fall woods, behind an old stone wall. Somebody still mows the lane.', 'On the way up to Old Notch Road. A big dark barn on stone footings.',
+      ['Dex', "Dad pays somebody to mow the lane. He's never opened the doors. I asked him where it was and he left the room. It's up in the woods by Old Notch Road, there's a stone wall. I think somebody should turn the key. I think it should be you."]],
+    hints: ['In the hardwoods up by Old Notch Road, the ones that go gold in the fall. Behind an old stone wall. Somebody still mows the lane.', 'On the way up to Old Notch Road. A big dark barn on stone footings.',
       'The road from the airfield up to Old Notch Road, a little past halfway. It is on your left as you climb.'],
     owner: {name: 'Vic Dexter', shirt: '#d8ccb0', pants: '#d8ccb0', skin: '#d89a6c', hair: '#cfd0d2', tall: 1.8}, ask: 4400, keep: true,
     hello: ['"I was wondering which of you two it would be."', '"It\'s smaller than I remember."'],
@@ -67717,6 +67728,27 @@ Object.assign(S3_SCENES, {
     }
   }
 });
+/* ---------- The seasons in the story: Bill calls ahead (092 has the seasons themselves) ---------- */
+// Two calls, each once. A save from before there were seasons is told what time of year it has woken up in. And in the last
+// days of the first fall you play, days before any snow, Bill says to get winter tires (every fall and winter after that, the
+// forecast on the computer says so by itself: seaTireTip)
+S3_SCENES.billCall = bfCall('Uncle Bill', '#b8322a');
+S3_BEATS.push({id: 'seasonsNew', title: 'The time of year', due: () => CAREER.wx0 > 1,
+  get steps() {
+    const {i, d} = seasonOf(CAREER.day), left = SEASON_DAYS - d;
+    const now = ["Spring. Everything's coming up green and it rains every time I wash the truck.", "Summer. Hot, dry, and light until all hours. Watch for a storm in the afternoon.",
+      "Fall. The leaves are turning, and it rains. Winter's behind it.", "Winter. The snow is late this year. It'll come. Give it a few days."][i];
+    return [s3Line('billCall', 'Bill', 'You looked out the window lately, kid?'), s3Line('billCall', 'You', 'Why? What did I miss?'), s3Line('billCall', 'Bill', now),
+      s3Card('billCall', `The county has seasons now, ${SEASON_DAYS} days each. It is day ${d + 1} of ${SEASONS[i].toLowerCase()}, with ${left === 1 ? 'one day' : left + ' days'} to go. The forecast is on your computer.`)];
+  }});
+S3_BEATS.push({id: 'winterTires', title: 'Before the snow', due: () => { const {i, d} = seasonOf(CAREER.day); return (i === 2 && d >= 10 || i === 3) && seaBareCars().length > 0; },
+  get steps() {
+    const n = seaNextSnow(9), p = PART_TIERS.winter.tiers;
+    return [s3Line('billCall', 'Bill', 'You got winter tires for that thing?'), s3Line('billCall', 'You', "It has tires. They're round."),
+      s3Line('billCall', 'Bill', "Snow's coming. They plow the big roads first, then the towns. Nobody gets to the back roads for a day or two. On what you've got, you'll be going to work sideways."),
+      s3Line('billCall', 'You', 'I like sideways.'), s3Line('billCall', 'Bill', "You like it when you picked it. Get the tires. And take them off in the spring, they're no good in the heat."),
+      s3Card('billCall', `${n ? `The first snow is expected on day ${n}. ` : ''}Winter tires are ${fmt$(p[1].price)} and studded ones ${fmt$(p[2].price)}, at Bill's Garage or CrankCase Parts. Ordinary tires will still get you home, slowly.`)];
+  }});
 /* ---------- the story ---------- */
 // Story beats: short cutscenes (played by playIntro) at milestones in the career. Each beat has a trigger (due), its
 // lines and scenes, and sometimes a gift the first time it plays (reward). CAREER.story records the beats already seen.

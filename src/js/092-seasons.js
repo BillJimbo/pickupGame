@@ -18,8 +18,8 @@ const seasonName = () => SM3.on && CAREER ? SEASONS[seasonOf(wxNowDay()[0]).i] :
 
 const SEA = {on: false, key: '', day: 0, w: [0, 1, 0, 0], turn: 0, leaf: 1, bloom: 0, grass: [1, 1, 1], fields: null, plains: null, floor: null,
   cover: 0, main: 0, town: 0, back: 0, hold: null};   // (hold: {day, clock} while a race replay is watched: that day's season)
-// The grass, as a share of its summer color, spring to winter: fresh, full, tawny, and asleep (straw and brown)
-const SEA_GRASS = [[1.12, 1.2, 1.0], [1, 1, 1], [1.5, 1.06, 1.16], [1.62, 1.03, 1.52]];
+// The grass, as a share of the green it has always been (74, 106, 48), spring to winter: fresh, a little sunburned, tawny, and asleep (straw and brown)
+const SEA_GRASS = [[1.2, 1.3, 1.06], [1.1, 1.0, 0.94], [1.5, 1.06, 1.16], [1.62, 1.03, 1.52]];
 // The farm's six kinds of field (360's FIELD_RGB is the summer), the dry plains and the forest floor's leaves (110)
 const SEA_FIELDS = [
   [[122, 146, 70], [92, 142, 58], [116, 90, 62], [112, 146, 66], [104, 150, 62], [126, 98, 68]],
@@ -53,7 +53,7 @@ function seaLook(day) {
 function seaUpdate() {
   const H = SEA.hold;
   if (SHOWCASE || !(H || (SM3.on && CAREER))) { if (SEA.on) { SEA.on = false; SEA.key = ''; SEA.cover = SEA.main = SEA.town = SEA.back = 0; } return; }
-  if (!H) seaGrace(CAREER.wx0 > 1 ? CAREER.wx0 + 3 : 0);
+  seaGrace(H ? H.from || 0 : CAREER.wx0 > 1 ? CAREER.wx0 + 3 : 0);
   const [day, m] = H ? [H.day, H.clock] : wxNowDay(), N = wxAt(day, m);
   if (!SEA.on || SEA.day !== day) { Object.assign(SEA, seaLook(day)); SEA.day = day; SEA.on = true; }
   SEA.cover = S && S.wxWas ? 0 : N.cover;   // (none in a photo that has been given other weather)
@@ -116,7 +116,7 @@ function seaTree(t) {
   const own = t.autumn || t.peak;   // (the fall woods' trees carry their fall colors: green for the rest of the year)
   let rgb = own ? SEA_LEAVES[Math.floor(b * SEA_LEAVES.length)] : t.rgb;
   if (SEA.w[0]) rgb = seaMix(rgb, [132, 168, 72], 0.42 * SEA.w[0]);   // young leaves
-  if (SEA.bloom && !own && c < 0.24) rgb = seaMix(rgb, SEA_BLOSSOM[Math.floor(b * 3)], 0.9 * smooth01(0, 0.5, SEA.bloom - c));
+  if (SEA.bloom && !own && c < 0.34) rgb = seaMix(rgb, SEA_BLOSSOM[Math.floor(b * 3)], 0.9 * smooth01(0, 0.5, SEA.bloom - c));
   if (SEA.turn) rgb = seaMix(rgb, own ? t.rgb : SEA_TURNED[Math.floor(b * SEA_TURNED.length)], smooth01(0, 0.45, SEA.turn * 1.45 - c));
   if (SEA.w[3] > 0.3) rgb = seaMix(rgb, [116, 82, 52], 0.7);   // (the few that hang on, brown)
   return (t.seaRgb = rgb);
@@ -155,6 +155,9 @@ function seaHour(h) {
 function seaClockOf(h) { let a = 12.5, b = 24; for (let k = 0; k < 24; k++) { const m = (a + b) / 2; if (seaHour(m) < h) a = m; else b = m; } return a; }
 // By day the sky takes the season too: pale and low in winter, a softer blue in fall. The fall woods' own sky is for the fall
 const seaSky = k => !SEA.on ? k : k === 'autumn' && SEA.w[2] >= 0.5 ? k : k === 'day' || k === 'autumn' ? (SEA.w[3] >= 0.5 ? 'winter' : SEA.w[2] >= 0.5 ? 'fallday' : 'day') : k;
+
+// The air on a story morning, C: what an engine left standing cools to (080). Summer is the figure it always was
+const seaAir = () => SEA.w[0] * 13 + SEA.w[1] * 20 + SEA.w[2] * 11 + SEA.w[3] * -3;
 
 // ---- In words
 // How the roads are, with snow about
