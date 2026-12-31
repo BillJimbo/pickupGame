@@ -13,11 +13,11 @@
    is no fast travel with it (jtBlock). The board's distances come from a table, since the computer can ask before the world
    has been built.
    The table: miles and seconds by road to Bill's, to Lomax Towing, to Maple Grove and to Willow Bend (netRoute's own). */
-const JT_ROAD = {   // spots along the county roads: straight, level, clear both sides, and away from the junctions
+const JT_ROAD = {   // spots along the county roads: straight, level, clear both sides, and away from the junctions. steep: the way there climbs a dirt hill of 12% or more, too much for a two-wheel-drive truck and a trailer in the snow. (No spots by way of the forest or the motocross park: their hills stop a small truck in the dry too)
   a1: {x: 3998, y: 4729, at: 'the road from Willow Bend to the Beltway', T: [0.3, 22, 3.8, 337, 1.6, 165, 0.7, 102]},
   a2: {x: 4289, y: 5275, at: 'the lower road from Willow Bend to the Beltway', T: [0.4, 36, 3.9, 336, 1.6, 163, 1.1, 142]},
-  a3: {x: 3312, y: 3629, at: 'the pass road, north of Willow Bend', T: [1.4, 156, 4.5, 426, 2.3, 253, 1, 114]},
-  a4: {x: 3286, y: 2704, at: 'the pass road, up in the foothills', T: [2, 203, 5.1, 472, 2.9, 300, 1.6, 161]},
+  a3: {steep: 1, x: 3312, y: 3629, at: 'the pass road, north of Willow Bend', T: [1.4, 156, 4.5, 426, 2.3, 253, 1, 114]},
+  a4: {steep: 1, x: 3286, y: 2704, at: 'the pass road, up in the foothills', T: [2, 203, 5.1, 472, 2.9, 300, 1.6, 161]},
   a5: {x: 5543, y: 4065, at: 'the valley road, north of the Beltway', T: [1.1, 78, 2.9, 283, 1.1, 134, 2.1, 202]},
   a6: {x: 5463, y: 3079, at: 'the valley road, on the way to the forest', T: [1.7, 128, 3.7, 331, 1.7, 184, 2.7, 252]},
   a7: {x: 8432, y: 5132, at: 'the airfield road, east of the mall', T: [3, 273, 0.5, 42, 3, 329, 4, 397]},
@@ -25,19 +25,16 @@ const JT_ROAD = {   // spots along the county roads: straight, level, clear both
   a9: {x: 7609, y: 6547, at: 'the speedway road', T: [3.2, 203, 2.4, 252, 3.2, 259, 4.2, 327]},
   b1: {x: 8951, y: 4095, at: 'the road up to Old Notch', T: [4.3, 360, 0.9, 83, 4.3, 415, 5.2, 483]},
   b2: {x: 2598, y: 5611, at: 'the farm road, southwest of Willow Bend', T: [1.6, 169, 5, 470, 2.8, 297, 0.9, 126]},
-  b3: {x: 3744, y: 3829, at: 'the quarry road', T: [1.2, 119, 4.1, 388, 1.9, 215, 1.1, 129]},
-  b4: {x: 4060, y: 2043, at: 'the mountain road, below the pass', T: [3.3, 285, 5.2, 488, 3.2, 340, 2.7, 264]},
+  b3: {steep: 1, x: 3744, y: 3829, at: 'the quarry road', T: [1.2, 119, 4.1, 388, 1.9, 215, 1.1, 129]},
   b5: {x: 6983, y: 7673, at: 'the canyon road', T: [3.2, 204, 3, 289, 3.5, 286, 4.2, 328]},
   b6: {x: 4049, y: 6433, at: 'the bayou road', T: [1.4, 94, 4.8, 394, 1.6, 176, 2.3, 218]},
   b7: {x: 7238, y: 5070, at: 'the Beltway, by the mall exit', T: [2.1, 128, 1.5, 187, 2.1, 184, 3.1, 252]},
   b8: {x: 5713, y: 5059, at: 'the road from Maple Grove to Downtown', T: [1.3, 130, 2.9, 325, 0.5, 76, 2.2, 253]},
   b9: {x: 11089, y: 4795, at: 'the road into Midnight City', T: [4.9, 446, 1.4, 131, 4.9, 502, 5.9, 570]},
   c1: {x: 10724, y: 6024, at: 'the road to the motorsport park', T: [5, 432, 4.1, 383, 5, 488, 6, 556]},
-  c2: {x: 2316, y: 3655, at: 'the back road past the quarry', T: [2.2, 276, 5.1, 545, 2.9, 372, 1.6, 239]},
   c3: {x: 5640, y: 7341, at: 'the south side of the Beltway', T: [2.2, 137, 3.6, 314, 2.5, 219, 3.2, 261]},
   c4: {x: 4552, y: 5732, at: 'the west side of the Beltway', T: [0.6, 40, 4, 341, 1.1, 136, 1.6, 164]},
   c5: {x: 3789, y: 7128, at: 'the badlands road', T: [1.9, 129, 4.8, 400, 2.2, 211, 2.9, 253]},
-  c6: {x: 6630, y: 1964, at: 'the mountain road to Old Notch', T: [3.1, 273, 5.1, 476, 3.1, 328, 4.1, 397]}
 };
 const JT_MEET = {   // the same for the driveways and lots of S3_MEETS (the yards have people of their own)
   mall1: [2.6, 195, 0.9, 120, 2.6, 251, 3.6, 319], mall2: [2.7, 209, 1.2, 186, 2.7, 264, 3.6, 332],
@@ -106,7 +103,7 @@ function jtMakeCar(r, rnd, kind, fix) {
 // wheel, more of it with the car on, and more again for a heavy one, a ditch, snow, or something you'd rather not scratch
 function jtPay(c, wx) {
   const out = jtGo(c.spot, 'bills'), back = jtGo(c.spot, c.dest), m = CARS[rosterOf(c.car).body].mass;
-  return jbRound((300 + 3 * out.s + 5 * back.s) * (1 + 0.2 * clamp((m - 1000) / 1200, 0, 1)) * JT_KINDS[c.kind].mul * (wx === 'snow' ? 1.15 : 1) * (c.nice ? 1.2 : 1));
+  return jbRound((220 + 3 * out.s + 5 * back.s) * (1 + 0.2 * clamp((m - 1000) / 1200, 0, 1)) * JT_KINDS[c.kind].mul * (wx === 'snow' ? 1.15 : 1) * (c.nice ? 1.2 : 1));
 }
 const jtMin = c => (jtGo(c.spot, 'bills').s + jtGo(c.spot, c.dest).s + 75) / 60;   // (minutes at the wheel, starting from Bill's or your unit)
 function jtRoll(day) {
@@ -116,10 +113,10 @@ function jtRoll(day) {
   if (W.tow) { used.add(W.tow.spot); used.add(W.tow.dest); }
   const folk = JT_FOLK.map((_, i) => i), who = () => folk.splice(Math.floor(rnd() * folk.length), 1)[0];
   const add = c => { c.id = `d${day}t${out.length}`; c.pay = jtPay(c, wx); used.add(c.spot); if (S3_MEETS[c.dest]) used.add(c.dest); out.push(c); };
-  const roads = Object.keys(JT_ROAD), doors = Object.keys(JT_MEET);
+  const snowy = wx === 'snow', roads = Object.keys(JT_ROAD).filter(k => !(snowy && JT_ROAD[k].steep)), doors = Object.keys(JT_MEET);
   for (const k in JT_REG) {   // the regulars, on their days (Tyler sooner if the roads are bad)
     const R = JT_REG[k], q = W.reg[k] || (W.reg[k] = {n: 0, day: 0}), wait = q.day ? q.day + (q.no ? 3 : R.every) - (k === 'tyler' && wx !== 'clear' && wx !== 'cloud' ? 3 : 0) : R.first; if (day < wait || W.tow && W.tow.reg === k) continue;
-    const spot = R.spot || pick(R.spots); if (used.has(spot) || used.has(R.dest)) continue;
+    const spot = R.spot || pick(R.spots.filter(q => !(snowy && JT_ROAD[q].steep))); if (used.has(spot) || used.has(R.dest)) continue;
     q.day = day; q.no = 1;   // (no: nobody has come yet, so they ring again in three days)
     add({kind: R.kind, spot, dest: R.dest, reg: k, car: jtMakeCar(ROSTER.find(r => r.id === R.car.id), rnd, R.kind, R.car)});
   }
