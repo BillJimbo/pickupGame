@@ -30175,8 +30175,38 @@ let VW = innerWidth, VH = innerHeight, DPR = Math.min(window.devicePixelRatio ||
 let F = 0, HOR = 0;
 // Camera: 'cockpit' sits in the cab, 'chase' sits 9 m behind the truck and 3.2 m up, 'cinema' stands trackside ahead of it and cuts to a new spot after each pass. V cycles them.
 let VIEW = 'cockpit';
-const LOOK = {yaw: 0, pitch: 0, idle: 9, on: false, c: 1, s: 0, dy: 0};   // mouse look while driving (409-walk.js)
+const LOOK = {yaw: 0, pitch: 0, idle: 9, on: false, c: 1, s: 0, dy: 0, dx: 0, p: 0, cp: 1, sp: 0};   // mouse look while driving (409-walk.js)
 let CAMX = 0, CAMY = 0, CAMZ = 0, CAMYAW = 0;
+// The camera's tilt: how far it looks up (radians, minus: down), and its cosine and sine. A true turn of the camera, so
+// things keep their shape wherever you look. HOR stays where the lens's middle is on the screen (and still slides a
+// little for hills, braking and a wheelie, as it always has). Only the WebGL renderer can (tiltOK); Classic slides the
+// picture (LOOK.dy) and so keeps to small angles. Every place that puts a world point on the screen uses camPt or, on
+// the graphics chip, TILT_GLSL's tilt(), set by tiltGL: the two are the same sums.
+let CAMP = 0, CPC = 1, CPS = 0;
+function camTilt(p) { CAMP = p; CPC = Math.cos(p); CPS = Math.sin(p); }
+// Can this renderer tilt? (var READY: the page sizes itself, and so asks, while the script is still loading)
+var TILT_READY;
+const tiltOK = () => !!TILT_READY && glsOn();
+// The farthest you can look up and down, radians: on foot and in rooms, and from the seat (your lap to the roof lining).
+// Without a true tilt, the old small angles that hide how a slid picture stretches
+function pitchLim(room) {
+  if (room || (VIEW === 'walk' && WK.on)) return room || tiltOK() ? [-1.4, 1.4] : [-0.7, 0.7];
+  return VIEW === 'cockpit' && tiltOK() ? [-1.15, 1.05] : [-0.5, 0.45];
+}
+// Where the level horizon crosses the middle of the screen
+const horY = () => HOR + Math.tan(clamp(CAMP, -1.45, 1.45)) * F;
+// f forward, r right and u up from the eye, m, to [x, y, how deep into the picture]; null nearer than near
+function camPt(f, r, u, near = 1) {
+  const d = CAMP ? f * CPC + u * CPS : f;
+  if (d < near) return null;
+  return [VW / 2 + r * F / d, HOR - (CAMP ? u * CPC - f * CPS : u) * F / d, d];
+}
+// (uTilt: the tilt's sine, and 1 less its cosine, so a program nobody has told looks level)
+const TILT_GLSL = 'uniform vec2 uTilt; void tilt(inout float f, inout float u) { float g = f; f += u * uTilt.x - f * uTilt.y; u -= g * uTilt.x + u * uTilt.y; }';
+function tiltGL(gl, prog, p = CAMP) {
+  if (prog.uTilt === undefined) prog.uTilt = gl.getUniformLocation(prog, 'uTilt');
+  gl.uniform2f(prog.uTilt, Math.sin(p), 1 - Math.cos(p));
+}
 let STUDIO = null;   // the Studio's replay or photo mode while one runs (409-studio.js): {kind: 'replay' | 'photo', ...}
 let camS = null;   // smoothed chase camera: position and heading follow the truck with a short lag
 const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -30417,11 +30447,12 @@ function bumperSpot(body) {
 }
 const CAM_TILT = 1.4;   // how much more the view pitches than the slope itself: a hill is felt, not just seen
 function setCam(dt = 0) {
-  F = VH * 0.9;
+  F = VH * 0.9; camTilt(0);
   if (SHOWCASE) { showcaseCam(dt); return; }
   if (STUDIO && studioCam(dt)) return;   // the Studio's own cameras (409-studio.js)
   if (VIEW === 'walk' && WK.on) { wkCam(); return; }   // on foot in the story (409-walk.js)
   lookStep(dt);   // mouse look while driving (409-walk.js): LOOK.yaw / LOOK.pitch, eased back to the front
+  camTilt(LOOK.p);
   // The view tilts with the slope (CAM_TILT times it, and the chase camera sinks on a climb and rises on a drop): the grade over the length of the car, eased and limited, so the whole
   // picture does not leap up and down at every ledge and bump. (Tilting is only a shift of the picture, which starts to
   // look warped at big angles.) The cockpit follows sooner than the chase camera.
@@ -30612,16 +30643,47 @@ addEventListener('resize', resize); resize();
 function proj(wx, wy, wz = 0) {
   const dx = wx - CAMX, dy = wy - CAMY, c = Math.cos(CAMYAW), s = Math.sin(CAMYAW);
   const fwd = dx * c + dy * s;
-  if (fwd < 1) return null;
-  const lat = dy * c - dx * s;           // positive = right of the truck
-  const ground = elev(wx, wy) + wz;
-  return [VW / 2 + lat * F / fwd, HOR + (CAMZ - ground) * F / fwd, fwd];
+  if (!CAMP && fwd < 1) return null;
+  return camPt(fwd, dy * c - dx * s, elev(wx, wy) + wz - CAMZ);   // (the second: positive = right of the truck)
 }
 function polyFill(pts, col) {
   if (pts.length < 3 || pts.some(p => !p)) return;
   ctx.fillStyle = col; ctx.beginPath();
   pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
   ctx.closePath(); ctx.fill();
+}
+// A shape lying in the world, near ones too: its corners as the camera has them (camSp), cut off at the lens, then filled.
+// (polyFill drops a shape with any corner behind the camera, so paint at your feet would vanish as you looked down at it)
+function camSp(wx, wy, dz, abs) {   // [right, up, depth], tilted; dz over the ground, or a height itself (abs)
+  const dx = wx - CAMX, dy = wy - CAMY, c = Math.cos(CAMYAW), s = Math.sin(CAMYAW), f = dx * c + dy * s, u = (abs ? dz : elev(wx, wy) + dz) - CAMZ;
+  return [dy * c - dx * s, u * CPC - f * CPS, f * CPC + u * CPS];
+}
+function clipFill(pts, col, near = 0.3) {
+  const c = clipNear(pts, near); if (c.length < 3) return false;
+  ctx.fillStyle = col; ctx.beginPath();
+  c.forEach((p, i) => { const x = VW / 2 + p[0] * F / p[2], y = HOR - p[1] * F / p[2]; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
+  ctx.closePath(); ctx.fill(); return true;
+}
+// Your own legs and shoes, when you look down at them on foot or in a room: L is the lens (F, and its middle's y), eye
+// how high you look from, step the walk's phase (they swing while it moves), k how light it is
+const OWN_LEGS = {step: 0, a: 0};
+function drawOwnLegs(p, L, eye, step, k) {
+  if (p > -0.62) return;
+  OWN_LEGS.a += ((step !== OWN_LEGS.step ? 1 : 0) - OWN_LEGS.a) * 0.15; OWN_LEGS.step = step;
+  const cp = Math.cos(p), sp = Math.sin(p), at = (f, r, h) => { const u = h - eye; return [r, u * cp - f * sp, f * cp + u * sp]; }, sh = c => `rgb(${c.map(v => Math.round(v * k)).join(',')})`;
+  const box = (f0, f1, r0, r1, h0, h1, col) => {
+    const face = (q, m) => { const c = clipNear(q.map(a => at(...a)), 0.08); if (c.length > 2) seamFill(c.map(a => [VW / 2 + a[0] * L.F / a[2], L.y - a[1] * L.F / a[2]]), sh(col.map(v => v * m))); };
+    if (f0 > 0) face([[f0, r0, h0], [f0, r1, h0], [f0, r1, h1], [f0, r0, h1]], 0.7); if (f1 < 0) face([[f1, r0, h0], [f1, r1, h0], [f1, r1, h1], [f1, r0, h1]], 0.75);
+    if (r0 > 0) face([[f0, r0, h0], [f1, r0, h0], [f1, r0, h1], [f0, r0, h1]], 0.62); if (r1 < 0) face([[f0, r1, h0], [f1, r1, h0], [f1, r1, h1], [f0, r1, h1]], 0.62);
+    face([[f0, r0, h1], [f1, r0, h1], [f1, r1, h1], [f0, r1, h1]], 1);
+  };
+  const jean = [58, 79, 110], shoe = [92, 84, 78], sole = [206, 200, 186];
+  for (const s of [-1, 1]) {
+    const w = Math.sin(step + (s > 0 ? Math.PI : 0)) * 0.13 * OWN_LEGS.a, r = s * 0.115, B = (f0, f1, a, h0, h1, c) => box(f0, f1, r - a, r + a, h0, h1, c);
+    B(-0.13 + w, 0.2 + w, 0.056, 0, 0.035, sole); B(-0.12 + w, 0.185 + w, 0.05, 0.035, 0.075, shoe); B(-0.12 + w, 0.08 + w, 0.05, 0.075, 0.11, shoe);
+    B(-0.15 + w, -0.01 + w, 0.056, 0.09, 0.45, jean); B(-0.2 + w * 0.6, -0.04 + w * 0.6, 0.068, 0.45, 0.8, jean);
+  }
+  box(-0.32, -0.07, -0.18, 0.18, 0.74, 0.87, jean);   // (the hips)
 }
 function fillStrip(a, b, col) { if (a.length >= 2 && b.length >= 2) polyFill(a.concat(b.slice().reverse()), col); }
 function strokeLine(a, col, w) {
@@ -31081,6 +31143,7 @@ function skyBgStep(Q) {
 }
 function drawSky() {
   sunUpdate();   // (where the sun is this frame: 225)
+  if (skyTilt()) return;   // (on the graphics chip, for a camera that tilts: 106)
   const [k1, k2, w2, sun2] = skyBlendNow();
   const P = VIEW_PAD, W2 = VW + 2 * P;   // wider than the screen while the cockpit view is rolled, so no corner is left bare
   if (P) ctx.translate(-P, 0);
@@ -31103,6 +31166,176 @@ function drawSky() {
     gr.addColorStop(0, skyCss(c[0], c[2] * deck)); gr.addColorStop(1, skyCss(c[1], c[2] * deck));
     ctx.fillStyle = gr; ctx.fillRect(-P, -P, W2, HOR + 2 + P);
   }
+}
+/* ---------- The sky for a camera that tilts ---------- */
+// The painted sky (105) lays its pictures flat on the screen, which only works looking level: tilted, or far off to the
+// side, it would not turn with the ground. In the first person views (and whenever the camera is tilted) the same
+// pictures are put up by the graphics chip instead: each pixel works out which way it looks, takes the azimuth and the
+// tangent of the elevation, and reads them. So the sun, the clouds and the far hills turn exactly with the world.
+// It goes into the WebGL ground's canvas before the ground (glTerrain leaves it there), so it costs no copy of its own.
+// What a level view never showed is made here: the clouds overhead, from the same deck (skyCapStep), the sky's color
+// up to the zenith, and stars to the top.
+// cyl: how much of the old flat layout is kept, so the chase camera's sky does not jump as it starts to tilt.
+const SKG = {gl: null, bad: null, prog: null, sprog: null, q: null, tex: new Map(), drawn: false};
+const SKG_CAP = 640, SKG_M = 1.15;   // the overhead cloud picture: its size, and how far it reaches (1 / the tangent of the elevation)
+const skyFp = () => STUDIO ? rpInCar() : (VIEW === 'walk' && WK.on) || (VIEW === 'cockpit' && has3dCab());   // (a replay's driver's seat too)
+const skyTiltOn = () => tiltOK() && !SHOWCASE && (CAMP !== 0 || skyFp());
+function skgInit() {
+  const gl = GLT.gl;
+  if (SKG.gl === gl) return true;
+  if (SKG.bad === gl) return false;
+  try {
+    if (!(gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT).precision > 0)) throw new Error('no highp');
+    const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+    const link = (vs, fs) => {
+      const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+      const U = {}; for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) { const k = gl.getActiveUniform(p, i).name; U[k] = gl.getUniformLocation(p, k); }
+      return {p, U};
+    };
+    SKG.prog = link(`attribute vec2 aP; varying vec2 vQ; uniform vec4 uV; uniform vec2 uRoll;
+      // uV: the lens's middle, and the screen's size over F. vQ: right and up of the middle, over F, the roll taken out
+      void main() { vec2 q = vec2((aP.x * 0.5 + 0.5) * uV.z - uV.x, uV.y - (0.5 - aP.y * 0.5) * uV.w); vQ = vec2(q.x * uRoll.x - q.y * uRoll.y, q.y * uRoll.x + q.x * uRoll.y); gl_Position = vec4(aP, 0.999, 1.0); }`, `
+      precision highp float; varying vec2 vQ;
+      uniform sampler2D uBg; uniform sampler2D uCl; uniform sampler2D uCap; uniform sampler2D uRg;
+      uniform vec2 uP; uniform float uYaw; uniform float uCyl; uniform float uPart; uniform float uA; uniform float uPx;
+      uniform vec3 uZen; uniform vec4 uSun; uniform vec3 uSunC; uniform vec3 uGlow; uniform vec4 uCloud; uniform float uRgOn; uniform vec4 uFill; uniform vec4 uD0; uniform vec4 uD1;
+      const float PI2 = 6.2831853;
+      void over(inout vec4 c, vec3 rgb, float a) { c = vec4(rgb * a, a) + c * (1.0 - a); }
+      void main() {
+        float f = uP.x - vQ.y * uP.y, h = uP.y + vQ.y * uP.x;   // (the look, level again: ahead, and up)
+        float az = atan(vQ.x, f), t = h / max(length(vec2(vQ.x, f)), 1e-5);
+        if (uCyl > 0.0) { az = mix(az, vQ.x, uCyl); t = mix(t, (vQ.y * uP.x + uP.y) / max(uP.x - vQ.y * uP.y, 0.05), uCyl); }
+        float u = fract((az + uYaw) / PI2);
+        vec4 c = vec4(0.0);
+        if (uPart != 2.0) {   // the sky itself, its own color on up to the zenith
+          vec3 b = texture2D(uBg, vec2(u, clamp((${SKY_T1.toFixed(3)} - t) / ${(SKY_T1 - SKY_T0).toFixed(3)}, 0.004, 0.996))).rgb;
+          c = vec4(mix(b, uZen, smoothstep(1.0, 3.2, t)), 1.0);
+        }
+        if (uPart != 1.0) {
+          if (uSun.w > 0.0) {   // the sun or the moon: a disc with a glow round it
+            float d = uSun.x, e = atan(uSun.y); vec3 S = vec3(cos(e) * cos(d), cos(e) * sin(d), sin(e)), el = vec3(0.0);
+            float a = az + uYaw, ce = 1.0 / sqrt(1.0 + t * t); vec3 L = vec3(ce * cos(a), ce * sin(a), t * ce), R = vec3(-sin(d), cos(d), 0.0), P = cross(S, R);
+            float z = dot(L, S);
+            if (z > 0.2) {
+              vec2 q = vec2(dot(L, R), -dot(L, P)) / z / uSun.z; float r = length(q), moon = uSun.w > 1.5 ? 1.0 : 0.0;
+              float g = clamp((r - 0.6) / ((moon > 0.5 ? 6.0 : 11.0) - 0.6), 0.0, 1.0), k0 = moon > 0.5 ? 0.3 : 0.75, k1 = moon > 0.5 ? 0.08 : 0.22;
+              over(c, mix(uSunC, uGlow, min(1.0, g / 0.35)), g < 0.35 ? mix(k0, k1, g / 0.35) : mix(k1, 0.0, (g - 0.35) / 0.65));
+              float aa = uPx / uSun.z, disc = 1.0 - smoothstep(1.0 - aa, 1.0 + aa, r);
+              vec3 sc = uSunC;
+              if (moon > 0.5) { float m = max(max(1.0 - smoothstep(0.28 - aa, 0.28 + aa, length(q - vec2(-0.3, -0.2))), 1.0 - smoothstep(0.22 - aa, 0.22 + aa, length(q - vec2(0.28, 0.25)))), 1.0 - smoothstep(0.14 - aa, 0.14 + aa, length(q - vec2(0.1, -0.45)))); sc = mix(sc, vec3(0.588, 0.62, 0.698), 0.45 * m); }
+              over(c, sc, disc);
+            }
+          }
+          if (uCloud.x > 0.0 && t > 0.0) {   // the clouds: the ring round the sky, and the same deck overhead
+            float a = az + uYaw - uCloud.y, k = uCloud.z > 0.5 ? smoothstep(0.93, 1.05, t) : 0.0; vec4 q = vec4(0.0);
+            if (k < 1.0 && t < ${SKY_CT.toFixed(3)}) q = texture2D(uCl, vec2(fract(a / PI2), 1.0 - t / ${SKY_CT.toFixed(3)})) * (1.0 - k) * (uCloud.z > 0.5 ? 1.0 : 1.0 - smoothstep(0.85, 1.08, t));
+            if (k > 0.0) q += texture2D(uCap, vec2(cos(a), sin(a)) / t / ${(2 * SKG_M).toFixed(3)} + 0.5) * k;
+            c = q * uCloud.x + c * (1.0 - q.a * uCloud.x);
+          }
+          if (uRgOn > 0.5 && t < ${SKY_RT.toFixed(3)}) { vec4 q = texture2D(uRg, vec2(u, clamp((${SKY_RT.toFixed(3)} - t) / ${(SKY_RT - SKY_T0).toFixed(3)}, 0.0, 1.0))); c = q + c * (1.0 - q.a); }
+        }
+        c *= uA;
+        if (uFill.a > 0.0) {   // the ground's color below the horizon (the far WebGL ground fades into it), then an overcast
+          float g = 1.0 - smoothstep(-0.5, 0.5, t / uPx); over(c, uFill.rgb, g);
+          if (uD0.a > 0.0) { vec4 d = mix(uD1, uD0, clamp(t / 0.8, 0.0, 1.0)); over(c, d.rgb, d.a * (1.0 - g)); }
+        }
+        gl_FragColor = c;
+      }`);
+    SKG.sprog = link(`attribute vec4 aS; attribute vec4 aC;   // aS: azimuth, tangent of the elevation, size, twinkle. aC: color and strength
+      uniform vec2 uP; uniform float uYaw; uniform vec4 uV; uniform vec2 uRoll; uniform vec3 uN; varying vec4 vC;
+      void main() {
+        float a = mod(aS.x - uYaw + 3.14159265, 6.2831853) - 3.14159265, x0 = cos(a), y0 = sin(a), d = x0 * uP.x + aS.y * uP.y, h = aS.y * uP.x - x0 * uP.y;
+        vC = aC; vC.a *= uN.y * (0.8 + 0.2 * sin(uN.x * 2.3 + aS.w)) * clamp(aS.y / 0.12, 0.0, 1.0); vC.rgb *= vC.a; gl_PointSize = aS.z * uN.z;
+        if (d < 0.05) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+        vec2 q = vec2(y0, h) / d; q = vec2(q.x * uRoll.x + q.y * uRoll.y, q.y * uRoll.x - q.x * uRoll.y);
+        gl_Position = vec4((uV.x + q.x) / uV.z * 2.0 - 1.0, 1.0 - (uV.y - q.y) / uV.w * 2.0, 0.999, 1.0);
+      }`, 'precision mediump float; varying vec4 vC; void main() { gl_FragColor = vC; }');
+    SKG.q = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, SKG.q); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    SKG.tex = new Map(); SKG.gl = gl;
+  } catch (e) { SKG.bad = gl; console.warn('Sky shader:', e.message || e); return false; }
+  return true;
+}
+// A picture on the chip under a name; sent again when it is another canvas (a sky baked again for a new hour)
+function skgTex(unit, name, c) {
+  const gl = GLT.gl; let T = SKG.tex.get(name);
+  gl.activeTexture(gl.TEXTURE0 + unit);
+  if (!T) { T = {t: gl.createTexture(), c: null}; SKG.tex.set(name, T); gl.bindTexture(gl.TEXTURE_2D, T.t); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); }
+  gl.bindTexture(gl.TEXTURE_2D, T.t);
+  if (T.c !== c) {
+    T.c = c; gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  }
+}
+// The clouds overhead: 105's deck (skyCloudStep's sums) seen from straight below, a square of it instead of a ring
+function skyCapStep(Q, budget) {
+  const K = Q.K, C = K.cloud, N = SKG_CAP; let J = Q.cap;
+  if (!J) { const c = skyCanvas(N, N); J = Q.cap = {c, y: 0, im: c.getContext('2d').createImageData(N, N), done: false}; }
+  if (J.done) return;
+  const d = J.im.data, t0 = performance.now(), sAz = skySunAz(K), sc = 1 / C.size, c0 = 1 - C.cover, lx = Math.cos(sAz) * 0.16, ly = Math.sin(sAz) * 0.16, foot = 2 * SKG_M / N * C.h * sc;
+  while (J.y < N && performance.now() - t0 < budget) {
+    const y = J.y++, py = ((y + 0.5) / N * 2 - 1) * SKG_M;
+    for (let x = 0; x < N; x++) {
+      const px = ((x + 0.5) / N * 2 - 1) * SKG_M, wx = px * C.h * sc, wy = py * C.h * sc, n = skyFbm(wx, wy, 5, foot);
+      if (n <= c0) continue;
+      const dens = clamp((n - c0) / 0.2, 0, 1), n2 = skyFbm(wx + lx, wy + ly, 3, foot);
+      let col = skyMix(C.shade, C.lit, clamp(1.1 - 0.3 * dens - 0.55 * clamp((n2 - c0) / 0.25, 0, 1), 0, 1));
+      const sunK = clamp(K.glowK * 0.55 * Math.exp(-skyAngle(K, Math.atan2(py, px), 1 / Math.max(1e-3, Math.hypot(px, py))) / 0.35), 0, 0.8);
+      if (sunK > 0.01) col = skyMix(col, K.glow, sunK * (1.15 - dens));
+      const i = (y * N + x) * 4;
+      d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = dens * C.alpha * 255;
+    }
+  }
+  if (J.y >= N) { J.c.getContext('2d').putImageData(J.im, 0, 0); J.im = null; J.done = true; }
+}
+function skgStars(Q) {
+  const gl = GLT.gl;
+  if (Q.sbuf && Q.sbuf.gl === gl) return Q.sbuf;
+  const f = new Float32Array(Q.stars.length * 8);
+  Q.stars.forEach((s, i) => { const c = glsCol(s.c); f.set([s.a, s.t, s.sz, s.tw, c[0] / 255, c[1] / 255, c[2] / 255, s.al], i * 8); });
+  const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, f, gl.STATIC_DRAW);
+  return (Q.sbuf = {gl, b, n: Q.stars.length});
+}
+// The whole sky into the cleared WebGL canvas. False: this frame's is painted in 2D after all
+function skyTilt() {
+  if (!skyTiltOn() || !skgInit()) return false;
+  const gl = GLT.gl, [k1, k2, w2, sun2] = skyBlendNow(), pw = Math.round(VW * DPR), ph = Math.round(VH * DPR), now = performance.now() / 1000;
+  if (GLT.cv.width !== pw || GLT.cv.height !== ph) { GLT.cv.width = pw; GLT.cv.height = ph; }
+  const cyl = skyFp() ? 0 : 1 - smooth01(0, 0.22, Math.abs(CAMP)), V = [VW / 2 / F, HOR / F, VW / F, VH / F], rc = Math.cos(VIEW_ROLL), rs = Math.sin(VIEW_ROLL);
+  gl.viewport(0, 0, pw, ph); gl.disable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  for (let i = 0; i < 8; i++) gl.disableVertexAttribArray(i);
+  const kinds = [[k1, 1, true]]; if (k2 && w2 > 0.01) kinds.push([k2, w2, !!sun2]);
+  const fill = groundFillRgb(), deck = wxCloud(), dk = deck ? (isNightMap() ? [[8, 9, 16], [24, 24, 34], 0.75] : wxFlakes() ? [[176, 182, 192], [214, 218, 224], 0.88] : [[84, 92, 104], [140, 146, 154], 0.86]) : null;   // (drawSky's own)
+  kinds.forEach(([name, a, sun], i) => {
+    const Q = skyKind(name), K = Q.K, last = i === kinds.length - 1, P = SKG.prog, U = P.U;
+    if (Q.cl && Q.cl.done) { Q.fade = Math.min(1, Q.fade + 0.03); if (CAMP > 0.1 || !Q.cap || !Q.cap.done) skyCapStep(Q, LOWG() ? 1 : CAMP > 0.3 ? 4 : 2); }
+    const quad = part => {
+      gl.useProgram(P.p);
+      gl.uniform4f(U.uV, ...V); gl.uniform2f(U.uRoll, rc, rs); gl.uniform2f(U.uP, CPC, CPS); gl.uniform1f(U.uYaw, CAMYAW); gl.uniform1f(U.uCyl, cyl); gl.uniform1f(U.uPart, part); gl.uniform1f(U.uA, a); gl.uniform1f(U.uPx, 1 / F / DPR);
+      const z = skyColor(K, SKY_T1, 1.5), v = (u, c, w) => gl.uniform4f(u, c[0] / 255, c[1] / 255, c[2] / 255, w);
+      gl.uniform3f(U.uZen, z[0] / 255, z[1] / 255, z[2] / 255); gl.uniform4f(U.uSun, skySunAzNow(K), skySunTNow(K), K.sunR, sun ? K.moon ? 2 : 1 : 0);
+      gl.uniform3f(U.uSunC, K.sun[0] / 255, K.sun[1] / 255, K.sun[2] / 255); gl.uniform3f(U.uGlow, K.glow[0] / 255, K.glow[1] / 255, K.glow[2] / 255);
+      const cl = Q.cl && Q.cl.done, cap = cl && Q.cap && Q.cap.done;
+      gl.uniform4f(U.uCloud, cl ? Q.fade : 0, now * 0.0026, cap ? 1 : 0, 0); gl.uniform1f(U.uRgOn, Q.rg ? 1 : 0);
+      v(U.uFill, fill, last && part !== 1 ? 1 : 0); v(U.uD0, dk ? dk[0] : fill, dk ? dk[2] * deck : 0); v(U.uD1, dk ? dk[1] : fill, dk ? dk[2] * deck : 0);
+      const blank = SKG.blank || (SKG.blank = skyCanvas(1, 1));
+      skgTex(0, 'bg' + name, Q.bg); skgTex(1, cl ? 'cl' + name : 'none', cl ? Q.cl.c : blank); skgTex(2, cap ? 'cap' + name : 'none', cap ? Q.cap.c : blank); skgTex(3, Q.rg ? 'rg' + name : 'none', Q.rg || blank);
+      gl.uniform1i(U.uBg, 0); gl.uniform1i(U.uCl, 1); gl.uniform1i(U.uCap, 2); gl.uniform1i(U.uRg, 3); gl.activeTexture(gl.TEXTURE0);
+      const A = gl.getAttribLocation(P.p, 'aP'); gl.bindBuffer(gl.ARRAY_BUFFER, SKG.q); gl.enableVertexAttribArray(A); gl.vertexAttribPointer(A, 2, gl.FLOAT, false, 0, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disableVertexAttribArray(A);
+    };
+    if (!Q.stars) { quad(0); return; }
+    quad(1);
+    const T = SKG.sprog, W = T.U, B = skgStars(Q), s0 = gl.getAttribLocation(T.p, 'aS'), s1 = gl.getAttribLocation(T.p, 'aC');
+    gl.useProgram(T.p); gl.uniform4f(W.uV, ...V); gl.uniform2f(W.uRoll, rc, rs); gl.uniform2f(W.uP, CPC, CPS); gl.uniform1f(W.uYaw, CAMYAW); gl.uniform3f(W.uN, now % 6283, a, DPR);
+    gl.bindBuffer(gl.ARRAY_BUFFER, B.b); gl.enableVertexAttribArray(s0); gl.enableVertexAttribArray(s1); gl.vertexAttribPointer(s0, 4, gl.FLOAT, false, 32, 0); gl.vertexAttribPointer(s1, 4, gl.FLOAT, false, 32, 16);
+    gl.drawArrays(gl.POINTS, 0, B.n); gl.disableVertexAttribArray(s0); gl.disableVertexAttribArray(s1);
+    quad(2);
+  });
+  gl.disable(gl.BLEND);
+  SKG.drawn = true;
+  return true;
 }
 /* ---------- the forest stage ---------- */
 // A Group B style forest rally stage in autumn ('forest', 'forestR'): narrow gravel through dense woods, with the crowd
@@ -31221,13 +31454,13 @@ function addLeafItems(items, dt) {
     }
     const dx = f.x - CAMX, dy = f.y - CAMY, fwd = dx * c + dy * s, lat = dy * c - dx * s;
     if (fwd < -2 || fwd > 60 || Math.abs(lat) > 12 + fwd * 1.1) { leafSpawn(f, false); continue; }
-    if (fwd > 0.6) vis.push([fwd, f, lat]);   // (the graphics chip cuts everything off at half a meter)
+    const dp = CAMP ? fwd * CPC + (f.z - CAMZ) * CPS : fwd; if (dp > 0.6) vis.push([dp, f, lat, fwd]);   // (the graphics chip cuts everything off at half a meter)
   }
   // Farthest first, each a small tumbling oval, gone by 0.6 m from the lens and by 60 m out
   vis.sort((a, b) => b[0] - a[0]);
   const near = [1e9, 1e9, 1e9, 1e9];
-  for (const [fwd, f, lat] of vis) {
-    const x = VW / 2 + lat * F / fwd, y = HOR + (CAMZ - f.z) * F / fwd, r = Math.min(40, f.s * F / fwd);
+  for (const [fwd, f, lat, along] of vis) {   // (fwd: how deep in the picture)
+    const [x, y] = camPt(along, lat, f.z - CAMZ, 0.5), r = Math.min(40, f.s * F / fwd);
     if (r < 0.5 || x < -50 - VIEW_PAD || x > VW + 50 + VIEW_PAD || y < -50 - VIEW_PAD || y > VH + 50 + VIEW_PAD) continue;
     const a = f.lie ? f.ph : t * f.spin + f.ph, flat = f.lie ? 0.35 : Math.abs(Math.sin(a * 0.7)) * 0.7 + 0.3;
     const al = clamp((fwd - 0.6) / 0.6, 0, 1) * clamp((60 - fwd) / 15, 0, 1), d = Math.hypot(f.x - CAMX, f.y - CAMY);
@@ -31270,8 +31503,8 @@ function glcLeaf(f, fwd, r, a, w, al) {
   const up = CAMZ - P[0] - P[1] * CAMX - P[2] * CAMY;
   let kMin = 1;
   for (let i = 0; i < n; i++) {
-    const e = i / n * 6.2832, u = Math.cos(e) * r, v = Math.sin(e) * w, R = (u * ca - v * sa) * m, o = i * 3;   // (the screen's y runs down)
-    const x = f.x - s * R - CAMX, y = f.y + c * R - CAMY, z = f.z - (u * sa + v * ca) * m - CAMZ;
+    const e = i / n * 6.2832, u = Math.cos(e) * r, v = Math.sin(e) * w, R = (u * ca - v * sa) * m, o = i * 3,   // (the screen's y runs down)
+    U = (u * sa + v * ca) * m, x = f.x - s * R + c * CPS * U - CAMX, y = f.y + c * R + s * CPS * U - CAMY, z = f.z - CPC * U - CAMZ;
     // k: how far along its line of sight, camera to corner, the corner meets the ground
     const k = up > LEAF_LIFT ? clamp((up - LEAF_LIFT) / Math.max(0.01, P[1] * x + P[2] * y - z), 0.7, 1.25) : 1, kk = f.lie ? k : 1;
     kMin = Math.min(kMin, k);
@@ -31660,8 +31893,7 @@ function makeTree(cx, cy, pine, rnd, extra) {
 function projZ(wx, wy, z) {
   const dx = wx - CAMX, dy = wy - CAMY, c = Math.cos(CAMYAW), s = Math.sin(CAMYAW);
   const fwd = dx * c + dy * s;
-  if (fwd < 1) return null;
-  return [VW / 2 + (dy * c - dx * s) * F / fwd, HOR + (CAMZ - z) * F / fwd, fwd];
+  return camPt(fwd, dy * c - dx * s, z - CAMZ);
 }
 const SUN_V = [Math.cos(SUN_AZ), Math.sin(SUN_AZ)];
 const shadeRgb = (c, l) => `rgb(${Math.min(255, c[0] * l) | 0},${Math.min(255, c[1] * l) | 0},${Math.min(255, c[2] * l) | 0})`;
@@ -32964,22 +33196,24 @@ function wxCamStep(dt) {
 // between the ground and above the top of the view
 // (top: a drop that reached the ground starts again at the top, so they stay spread evenly up and down)
 function wxSpawn(p, far, topUp, top) {
-  const c = Math.cos(CAMYAW), s = Math.sin(CAMYAW), fwd = 0.4 + Math.random() ** 1.5 * far, side = (Math.random() - 0.5) * (4 + fwd * 1.8);
+  const c = Math.cos(CAMYAW), s = Math.sin(CAMYAW); let fwd = 0.4 + Math.random() ** 1.5 * far, side = (Math.random() - 0.5) * (4 + fwd * 1.8), w = wxWide();
+  if (w && Math.random() < w * 0.75) { fwd = (Math.random() - 0.35) * 12; side = (Math.random() - 0.5) * 12; }   // (looking up or down: all round you)
   p.x = CAMX + c * fwd - s * side; p.y = CAMY + s * fwd + c * side;
-  const g = elev(p.x, p.y), hi = Math.max(0.5, CAMZ - g + topUp + fwd * 0.5); p.z = g + (top ? hi * (0.9 + Math.random() * 0.1) : Math.random() * hi);
+  const g = elev(p.x, p.y), hi = Math.max(0.5, CAMZ - g + topUp + Math.max(0, fwd) * 0.5 + 8 * Math.max(0, CPS)); p.z = g + (top ? hi * (0.9 + Math.random() * 0.1) : Math.random() * hi);
 }
+// How far the camera is tilted up or down, 0 to 1, for where the drops fall
+const wxWide = () => smooth01(0.25, 0.8, Math.abs(CAMP));
 // Where a world point lands on the screen ([x, y, forward]), with a near plane close to the lens; null behind it
 function wxProj(x, y, z, near) {
   const dx = x - CAMX, dy = y - CAMY, c = Math.cos(CAMYAW), s = Math.sin(CAMYAW), fwd = dx * c + dy * s;
-  if (fwd < near) return null;
-  return [VW / 2 + (dy * c - dx * s) * F / fwd, HOR + (CAMZ - z) * F / fwd, fwd];
+  return camPt(fwd, dy * c - dx * s, z - CAMZ, near);
 }
 // Inside your own car in the cockpit view nothing falls: drops nearer than the windshield are not drawn there
 const wxNear = () => VIEW === 'cockpit' ? 1.6 : 0.3;
 function drawRain(dt) {
   const wf = wxFall();
   if (wxFlakes()) return drawSnow(dt);
-  const haze = ctx.createLinearGradient(0, HOR - VH * 0.25, 0, VH);
+  const hy = horY(), haze = ctx.createLinearGradient(0, hy - VH * 0.25, 0, hy + VH - HOR);
   const hz = isNightMap() ? [30, 28, 44] : [150, 158, 168];   // (at night the rain's haze is dark, with a little city glow)
   haze.addColorStop(0, `rgba(${hz},${0.5 * wf})`); haze.addColorStop(0.35, `rgba(${hz.map(v => v - 10)},${0.28 * wf})`); haze.addColorStop(1, `rgba(${hz.map(v => v - 22)},${0.12 * wf})`);
   ctx.fillStyle = haze; ctx.fillRect(0, 0, VW, VH);
@@ -32987,13 +33221,13 @@ function drawRain(dt) {
   const n = Math.round((LOWG() ? 300 : 800) * wf), far = 28, near = wxNear(), C = WX_CAM, c = Math.cos(CAMYAW), s = Math.sin(CAMYAW);
   if (RAIN.length > n) RAIN.length = n;
   while (RAIN.length < n) { const d = {fall: 8 + Math.random() * 2.5}; wxSpawn(d, far, 6); RAIN.push(d); }
-  const wind = [0.8, 0.4];
+  const wind = [0.8, 0.4], wide = 5 * wxWide();
   // Two strokes: the far drops faint and thin, the near ones a little brighter
   const paths = [new Path2D(), new Path2D()];
   for (const d of RAIN) {
     d.x += wind[0] * dt; d.y += wind[1] * dt; d.z -= d.fall * dt;
     const dx = d.x - CAMX, dy = d.y - CAMY, fwd = dx * c + dy * s, lat = dy * c - dx * s;
-    if (fwd < -1 || fwd > far + 4 || Math.abs(lat) > 3 + fwd * 1.0) { wxSpawn(d, far, 6); continue; }
+    if (fwd < -1 - wide || fwd > far + 4 || Math.abs(lat) > 3 + wide * 1.5 + fwd * 1.0) { wxSpawn(d, far, 6); continue; }
     if (d.z < elev(d.x, d.y)) { wxSpawn(d, far, 6, true); continue; }
     // The streak: where the drop is, and where it was against the camera a moment ago
     const a = wxProj(d.x, d.y, d.z, near);
@@ -33012,7 +33246,7 @@ function drawRain(dt) {
 // and streak at speed
 function drawSnow(dt) {
   const wf = wxFall();
-  const haze = ctx.createLinearGradient(0, HOR - VH * 0.3, 0, VH);
+  const hy = horY(), haze = ctx.createLinearGradient(0, hy - VH * 0.3, 0, hy + VH - HOR);
   haze.addColorStop(0, `rgba(225,230,236,${0.55 * wf})`); haze.addColorStop(0.4, `rgba(215,220,228,${0.25 * wf})`); haze.addColorStop(1, `rgba(210,215,222,${0.08 * wf})`);
   ctx.fillStyle = haze; ctx.fillRect(0, 0, VW, VH);
   wxCamStep(dt);
@@ -33020,7 +33254,7 @@ function drawSnow(dt) {
     near = wxNear(), C = WX_CAM, t = performance.now() / 1000, c = Math.cos(CAMYAW), s = Math.sin(CAMYAW);
   if (FLAKES.length > n) FLAKES.length = n;
   while (FLAKES.length < n) { const f = {r: 0.012 + Math.random() * 0.02, fall: 0.8 + Math.random() * 0.7, ph: Math.random() * 6}; wxSpawn(f, far, 4); FLAKES.push(f); }
-  const wind = [0.6, 0.3];
+  const wind = [0.6, 0.3], wide = 5 * wxWide();
   ctx.strokeStyle = 'rgba(250,252,255,0.85)'; ctx.lineCap = 'round';
   // Flakes in three sizes on screen, each size one stroke (a dot when still, a streak at speed)
   const paths = [new Path2D(), new Path2D(), new Path2D()], widths = [1.4, 2.6, 4.4];
@@ -33028,7 +33262,7 @@ function drawSnow(dt) {
     const wx = Math.sin(t * 1.3 + f.ph) * 0.5, wy = Math.cos(t * 0.9 + f.ph * 1.7) * 0.3;   // weaving
     f.x += (wind[0] + wx) * dt; f.y += (wind[1] + wy) * dt; f.z -= f.fall * dt;
     const dx = f.x - CAMX, dy = f.y - CAMY, fwd = dx * c + dy * s, lat = dy * c - dx * s;
-    if (fwd < -1 || fwd > far + 4 || Math.abs(lat) > 3 + fwd * 1.0) { wxSpawn(f, far, 4); continue; }
+    if (fwd < -1 - wide || fwd > far + 4 || Math.abs(lat) > 3 + wide * 1.5 + fwd * 1.0) { wxSpawn(f, far, 4); continue; }
     if (f.z < elev(f.x, f.y)) { wxSpawn(f, far, 4, true); continue; }
     const a = wxProj(f.x, f.y, f.z, near);
     if (!a || a[0] < -50 || a[0] > VW + 50 || a[1] < -50 || a[1] > VH + 50) continue;
@@ -33497,18 +33731,18 @@ function glInit() {
     gl.attachShader(prog, sh(gl.VERTEX_SHADER, `
       attribute vec3 aPos; attribute vec3 aNrm; attribute vec2 aUV;
       uniform vec3 uCam; uniform vec2 uCS; uniform float uF; uniform vec2 uCtr; uniform vec2 uSize; uniform vec2 uTO; uniform vec2 uRoll;
-      uniform vec3 uShC; uniform vec3 uShX; uniform vec3 uShY;
+      uniform vec3 uShC; uniform vec3 uShX; uniform vec3 uShY; ${TILT_GLSL}
       varying vec2 vUV; varying vec3 vN; varying float vFwd; varying vec2 vD; varying vec2 vShL;
       void main() {
         float dx = aPos.x - uCam.x, dy = aPos.y - uCam.y;
-        float f = dx * uCS.x + dy * uCS.y, r = dy * uCS.x - dx * uCS.y, u = aPos.z - uCam.z;
+        float f = dx * uCS.x + dy * uCS.y, r = dy * uCS.x - dx * uCS.y, u = aPos.z - uCam.z; vFwd = f; tilt(f, u);   // (vFwd: along the ground, whatever way the camera is tilted)
         // proj(): x = ctr.x + F r / f, y = ctr.y - F u / f, as clip coordinates with w = f (so it is perspective-correct);
         // the offset from ctr turned by the cockpit roll (uRoll: its cos and sin), as the 2D canvas turns its painting
         float near = 0.5, far = 2000.0;
         gl_Position = vec4((2.0 * uCtr.x / uSize.x - 1.0) * f + 2.0 * uF * (r * uRoll.x + u * uRoll.y) / uSize.x,
                            (1.0 - 2.0 * uCtr.y / uSize.y) * f + 2.0 * uF * (u * uRoll.x - r * uRoll.y) / uSize.y,
                            (f * (far + near) - 2.0 * far * near) / (far - near), f);
-        vUV = aUV; vN = aNrm; vFwd = f;
+        vUV = aUV; vN = aNrm;
         vD = aPos.xy - uTO;   // world position less a multiple of the noise's repeat, so the numbers stay small
         vec3 sq = aPos - uShC; vShL = vec2(dot(sq, uShX), dot(sq, uShY));   // (where it lies in the sun's shadow map, 225)
       }`));
@@ -33847,12 +34081,13 @@ function glTerrain() {
   const pw = Math.round(VW * DPR), ph = Math.round(VH * DPR);
   if (GLT.cv.width !== pw || GLT.cv.height !== ph) { GLT.cv.width = pw; GLT.cv.height = ph; }
   gl.viewport(0, 0, pw, ph);
-  gl.clearColor(0, 0, 0, 0); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.clearColor(0, 0, 0, 0); gl.clearDepth(1); gl.depthMask(true); gl.clear((SKG.drawn ? 0 : gl.COLOR_BUFFER_BIT) | gl.DEPTH_BUFFER_BIT);   // (the tilted sky is in it already: 106)
+  SKG.drawn = false;
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.CULL_FACE);
   gl.useProgram(GLT.prog);
   const c = Math.cos(CAMYAW), s = Math.sin(CAMYAW), SD = SUN.shade;
   gl.uniform3f(L.cam, CAMX, CAMY, CAMZ); gl.uniform2f(L.cs, c, s); gl.uniform1f(L.F, F);
-  gl.uniform2f(L.ctr, VW / 2, HOR); gl.uniform2f(L.size, VW, VH); gl.uniform2f(L.roll, Math.cos(VIEW_ROLL), Math.sin(VIEW_ROLL));
+  tiltGL(gl, GLT.prog); gl.uniform2f(L.ctr, VW / 2, HOR); gl.uniform2f(L.size, VW, VH); gl.uniform2f(L.roll, Math.cos(VIEW_ROLL), Math.sin(VIEW_ROLL));
   gl.uniform3f(L.sun, SD[0], SD[1], SD[2]); gl.uniform1f(L.far, glFar());
   gl.uniform1f(L.wet, SHOWCASE || flags.snow ? 1 : wxDim());
   gl.uniform1f(L.dull, S.wx ? 1 - wxSun() : 0); gl.uniform1f(L.snow, isOffMap() ? -wxCover() : wxCover());
@@ -35428,21 +35663,21 @@ function drawNightGround() {
   const D = nightData(), c = Math.cos(CAMYAW), s = Math.sin(CAMYAW), wetK = 1 + 0.5 * (S.rain || 0), far = LOWG() ? 70 : 130;
   const wd = NIGHT_WORLD, colY = wd ? 'rgb(222,176,58)' : 'rgb(150,118,40)', colW = wd ? 'rgb(226,224,216)' : 'rgb(112,112,118)', colX = wd ? 'rgb(228,226,220)' : 'rgb(118,118,122)';   // (paint in daylight)
   // The lanes, painted crisply near the camera: a double yellow line down the middle, white dashes between the lanes each way
-  const reach = LOWG() ? 70 : 150, u0 = Math.floor(nearestArc(CAMX, CAMY) / 3) * 3, L = ROUTE_LEN, pt = (u, o) => { const q = roadside(((u % L) + L) % L, o); return proj(q.x, q.y, 0.01); };
+  const reach = LOWG() ? 70 : 150, u0 = Math.floor(nearestArc(CAMX, CAMY) / 3) * 3, L = ROUTE_LEN, pt = (u, o) => { const q = roadside(((u % L) + L) % L, o); return camSp(q.x, q.y, 0.01); };
   for (let u = u0 - reach; u < u0 + reach; u += 3) {
     const q = roadside(((u % L) + L) % L, 0);
     if ((q.x - CAMX) * c + (q.y - CAMY) * s < -6) continue;
     const oneWay = nightOneWay(u), hw = nightHw(u);
-    if (!oneWay) for (const o of [-0.2, 0.2]) polyFill([pt(u, o - 0.06), pt(u, o + 0.06), pt(u + 3.1, o + 0.06), pt(u + 3.1, o - 0.06)], colY);
-    else if (hw > 6 && (((u % 12) + 12) % 12) === 0) polyFill([pt(u, -0.07), pt(u, 0.07), pt(u + 4, 0.07), pt(u + 4, -0.07)], colW);
-    if ((((u % 12) + 12) % 12) === 0 && hw > 6) for (const o of [-3.75, 3.75]) polyFill([pt(u, o - 0.07), pt(u, o + 0.07), pt(u + 4, o + 0.07), pt(u + 4, o - 0.07)], colW);
+    if (!oneWay) for (const o of [-0.2, 0.2]) clipFill([pt(u, o - 0.06), pt(u, o + 0.06), pt(u + 3.1, o + 0.06), pt(u + 3.1, o - 0.06)], colY);
+    else if (hw > 6 && (((u % 12) + 12) % 12) === 0) clipFill([pt(u, -0.07), pt(u, 0.07), pt(u + 4, 0.07), pt(u + 4, -0.07)], colW);
+    if ((((u % 12) + 12) % 12) === 0 && hw > 6) for (const o of [-3.75, 3.75]) clipFill([pt(u, o - 0.07), pt(u, o + 0.07), pt(u + 4, o + 0.07), pt(u + 4, o - 0.07)], colW);
   }
   // Crosswalks where the streets meet
   for (const q of D.crossings) {
     const mx = q.x - q.dx * q.back, my = q.y - q.dy * q.back;
     if (Math.hypot(mx - CAMX, my - CAMY) > 110 || (mx - CAMX) * c + (my - CAMY) * s < -8) continue;
-    const rx = -q.dy, ry = q.dx, Z = (al, o) => proj(mx + q.dx * al + rx * o, my + q.dy * al + ry * o, 0.015);
-    for (let o = -q.hw + 0.6; o < q.hw - 0.8; o += 1.9) polyFill([Z(-1.5, o), Z(-1.5, o + 0.9), Z(1.5, o + 0.9), Z(1.5, o)], colX);
+    const rx = -q.dy, ry = q.dx, Z = (al, o) => camSp(mx + q.dx * al + rx * o, my + q.dy * al + ry * o, 0.015);
+    for (let o = -q.hw + 0.6; o < q.hw - 0.8; o += 1.9) clipFill([Z(-1.5, o), Z(-1.5, o + 0.9), Z(1.5, o + 0.9), Z(1.5, o)], colX);
   }
   const inTunnel = nightCover(CAMX, CAMY) === 2, lit = wd ? nightDark() : 1;
   if (lit <= 0) return;   // (by day no light is thrown on the road)
@@ -35454,10 +35689,14 @@ function drawNightGround() {
     if (f < 4 || f > far) return;
     const p = proj(x, y, 0);
     if (!p) return;
-    const k = F / p[2], w = rad * k, len = Math.min(VH - p[1] + 8, h * 1.5 * k);
+    const k = F / p[2], w = rad * k, len = CAMP ? h * 1.5 * k : Math.min(VH - p[1] + 8, h * 1.5 * k);
     if (p[0] < -w || p[0] > VW + w || len < 2) return;
     ctx.globalAlpha = Math.min(1, alpha * wetK * lit * Math.min(1, (far - f) / 30));
-    ctx.drawImage(glowSprite(r, g, b), p[0] - w, p[1] - len * 0.1, w * 2, len);
+    if (!CAMP) { ctx.drawImage(glowSprite(r, g, b), p[0] - w, p[1] - len * 0.1, w * 2, len); return; }
+    // (tilted, straight down is toward the point under your feet, not down the screen)
+    const e = camPt(f, dy * c - dx * s, elev(x, y) - h * 1.5 - CAMZ, 0.5); if (!e) return;
+    ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(Math.atan2(e[1] - p[1], e[0] - p[0]) - Math.PI / 2);
+    const ln = Math.min(Math.hypot(e[0] - p[0], e[1] - p[1]), VH * 1.5); ctx.drawImage(glowSprite(r, g, b), -w, -ln * 0.1, w * 2, ln); ctx.restore();
   };
   if (inTunnel) { for (const h of D.halos) if (h.reach === 170) streak(h.x, h.y, 6, 1.1, 255, 170, 90, 0.3); }
   else {
@@ -35470,9 +35709,9 @@ function drawNightGround() {
       const p = aiPose(ai), d = Math.hypot(p.x - CAMX, p.y - CAMY);
       if (d > 140) continue;
       // The racers' underglow: a pool of color under the car
-      const cc = Math.cos(p.h), sn = Math.sin(p.h), ring = k => Array.from({length: 12}, (_, i) => { const a = i / 12 * Math.PI * 2, u = Math.cos(a) * 3.1 * k, v = Math.sin(a) * 1.75 * k; return proj(p.x + cc * u - sn * v, p.y + sn * u + cc * v, 0.03); });
+      const cc = Math.cos(p.h), sn = Math.sin(p.h), ring = k => Array.from({length: 12}, (_, i) => { const a = i / 12 * Math.PI * 2, u = Math.cos(a) * 3.1 * k, v = Math.sin(a) * 1.75 * k; return camSp(p.x + cc * u - sn * v, p.y + sn * u + cc * v, 0.03); });
       const [r, g, b] = ai.glow || [47, 230, 255];
-      polyFill(ring(1.25), `rgba(${r},${g},${b},0.16)`); polyFill(ring(0.9), `rgba(${r},${g},${b},0.34)`);
+      clipFill(ring(1.25), `rgba(${r},${g},${b},0.16)`); clipFill(ring(0.9), `rgba(${r},${g},${b},0.34)`);
     }
   }
   ctx.restore();
@@ -35770,8 +36009,8 @@ function glsNightGlows() {
     for (let i = 0; i < 10; i++) {
       const a0 = i / 10 * Math.PI * 2, a1 = (i + 1) / 10 * Math.PI * 2;
       put(x, y, z, mid, ax, ay);
-      put(x + rx * Math.cos(a0) * R, y + ry * Math.cos(a0) * R, z + Math.sin(a0) * R, rim, ax, ay);
-      put(x + rx * Math.cos(a1) * R, y + ry * Math.cos(a1) * R, z + Math.sin(a1) * R, rim, ax, ay);
+      put(x + rx * Math.cos(a0) * R - c * CPS * Math.sin(a0) * R, y + ry * Math.cos(a0) * R - s * CPS * Math.sin(a0) * R, z + CPC * Math.sin(a0) * R, rim, ax, ay);
+      put(x + rx * Math.cos(a1) * R - c * CPS * Math.sin(a1) * R, y + ry * Math.cos(a1) * R - s * CPS * Math.sin(a1) * R, z + CPC * Math.sin(a1) * R, rim, ax, ay);
     }
   };
   for (const l of D.lamps) {
@@ -35816,7 +36055,7 @@ function glsNightGlows() {
 const HLG = {gl: null, beam: null, lamp: null, vb: null, bb: null, ib: null, lb: null, bad: null, q: [], n: 0, box: null, fill: false, walls: null, v: new Float32Array(4096)};
 const HLG_N = 26, HLG_M = 13, HLG_FAR = 58, HLG_MAX = 40;   // a beam's rows along it and columns across, how far it reaches, m, and the most drawn at once
 const HLG_VS = `
-  uniform vec3 uCam; uniform vec2 uCS; uniform float uF; uniform vec2 uCtr; uniform vec2 uSize; uniform vec2 uRoll;
+  uniform vec3 uCam; uniform vec2 uCS; uniform float uF; uniform vec2 uCtr; uniform vec2 uSize; uniform vec2 uRoll; ${TILT_GLSL}
   // the scenery's camera and depth (220). pull: tested as if it stood that much nearer, m
   vec4 place(float f, float r, float u, float pull) {
     float near = 0.5, far = 2000.0, g = max(f - pull, 0.51);
@@ -35840,10 +36079,15 @@ function hlgInit() {
     HLG.beam = make(`
       attribute vec3 aPos; attribute vec4 aB; attribute float aR;   // aB: meters ahead, meters to the right, half the lamps' spread, strength. aR: how far to a wall that way
       varying vec4 vB; varying float vR;
-      void main() { vec3 q = aPos - uCam; float f = dot(q.xy, uCS); vB = aB; vR = aR; gl_Position = place(f, q.y * uCS.x - q.x * uCS.y, q.z, 0.4 + 0.05 * f); }`, `
+      void main() { vec3 q = aPos - uCam; float f = dot(q.xy, uCS); tilt(f, q.z); vB = aB; vR = aR; gl_Position = place(f, q.y * uCS.x - q.x * uCS.y, q.z, 0.4 + 0.05 * f); }`, `
       uniform vec4 uTint; varying vec4 vB; varying float vR;
       float g(float x) { return exp(-x * x); }
       void main() {
+        if (vB.z < 0.0) {   // (a street lamp's pool, hlgPool: d and x from its middle, over its radius)
+          float r = length(vB.xy), k = r < 0.3 ? mix(1.0, 0.75, r / 0.3) : r < 0.6 ? mix(0.75, 0.32, (r - 0.3) / 0.3) : r < 0.85 ? mix(0.32, 0.08, (r - 0.6) / 0.25) : max(0.0, mix(0.08, 0.0, (r - 0.85) / 0.15)), warm = step(uTint.a, 0.5);
+          k = clamp(k * vB.w * mix(0.55, 0.1, warm) + (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0 * step(r, 1.0), 0.0, 1.0);
+          gl_FragColor = vec4(mix(vec3(0.839, 0.745, 0.502), vec3(1.0, 0.839, 0.588), warm) * k, k); return;
+        }
         float d = vB.x, x = vB.y, hv = vB.z, w = hv + 0.6 + 9.5 * (1.0 - exp(-d / 13.0));
         if (x < 0.0) w *= 1.0 - 0.3 * smoothstep(20.0, 45.0, d);   // (dipped: less of it far out on the oncoming side)
         float I = smoothstep(0.0, 4.5, d) / (1.0 + d * d / 576.0) * (1.0 - smoothstep(34.0, ${HLG_FAR}.0, d));
@@ -35858,7 +36102,7 @@ function hlgInit() {
       attribute vec3 aPos; attribute vec4 aS; attribute vec4 aCol;   // aS: the corner (-1 to 1), half width and height, m
       varying vec2 vS; varying vec4 vC;
       void main() {
-        vec3 q = aPos - uCam; float f = dot(q.xy, uCS), px = max(f, 1.0) / uF, flare = aS.z > aS.w * 1.5 ? 1.0 : 0.0;
+        vec3 q = aPos - uCam; float f = dot(q.xy, uCS); tilt(f, q.z); float px = max(f, 1.0) / uF, flare = aS.z > aS.w * 1.5 ? 1.0 : 0.0;
         vec2 h = flare > 0.5 ? max(aS.zw, vec2(8.0, 0.36) * px) : max(aS.zw, vec2(1.5 * px));
         vS = aS.xy; vC = vec4(aCol.rgb, flare > 0.5 ? -aCol.a : aCol.a);
         gl_Position = f < 1.0 ? vec4(2.0, 2.0, 2.0, 1.0) : place(f, q.y * uCS.x - q.x * uCS.y + aS.x * h.x, q.z + aS.y * h.y, max(1.3, 0.05 * f));
@@ -35886,7 +36130,7 @@ function hlgSend(P, len, count, tint, onto) {
   const gl = GLT.gl, U = P.U;
   if (!onto) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
   gl.useProgram(P.p);
-  gl.uniform3f(U.uCam, CAMX, CAMY, CAMZ); gl.uniform2f(U.uCS, Math.cos(CAMYAW), Math.sin(CAMYAW)); gl.uniform1f(U.uF, F); gl.uniform2f(U.uCtr, VW / 2, HOR); gl.uniform2f(U.uSize, VW, VH); gl.uniform2f(U.uRoll, Math.cos(VIEW_ROLL), Math.sin(VIEW_ROLL));
+  tiltGL(gl, P.p); gl.uniform3f(U.uCam, CAMX, CAMY, CAMZ); gl.uniform2f(U.uCS, Math.cos(CAMYAW), Math.sin(CAMYAW)); gl.uniform1f(U.uF, F); gl.uniform2f(U.uCtr, VW / 2, HOR); gl.uniform2f(U.uSize, VW, VH); gl.uniform2f(U.uRoll, Math.cos(VIEW_ROLL), Math.sin(VIEW_ROLL));
   if (tint) gl.uniform4f(U.uTint, ...tint);
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   gl.bindBuffer(gl.ARRAY_BUFFER, tint ? HLG.bb : HLG.vb); if (len) gl.bufferData(gl.ARRAY_BUFFER, HLG.v.subarray(0, len), gl.DYNAMIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, tint ? HLG.ib : HLG.lb);
@@ -35935,17 +36179,27 @@ function hlgBeam(x, y, h, front, hv, power, post) {
   }
   HLG.q.push(q);
 }
+// A street lamp's pool of light on the ground (slampPools, 366): a beam's grid laid square under the lamp and kept with it
+function hlgPool(L, cx, cy, rad, k) {
+  if (HLG.q.length >= HLG_MAX) return;
+  let q = L.pool;
+  if (!q) {
+    q = L.pool = new Float32Array((HLG_N + 1) * HLG_M * 8); let o = 0;
+    for (let i = 0; i <= HLG_N; i++) for (let j = 0; j < HLG_M; j++) { const a = i / HLG_N * 2 - 1, b = j / (HLG_M - 1) * 2 - 1, x = cx + a * rad, y = cy + b * rad; q[o++] = x; q[o++] = y; q[o++] = elev(x, y) + 0.03; q[o++] = a; q[o++] = b; q[o++] = -1; q[o++] = k; q[o++] = 99; }
+  } else if (q[6] !== k) for (let o = 6; o < q.length; o += 8) q[o] = k;
+  HLG.q.push(q);
+}
 // Where on the screen the beams just gathered are: x, y, width, height in canvas pixels, or null when none is in view
 function hlgBox() {
   const c = Math.cos(CAMYAW), s = Math.sin(CAMYAW), v = HLG.v, n = HLG.n * (HLG_N + 1) * HLG_M * 8, W = GLT.cv.width, H = GLT.cv.height, K = W / VW;
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   for (let r = 0; r < n; r += HLG_M * 8) for (const o of [r, r + (HLG_M >> 1) * 8, r + (HLG_M - 1) * 8]) {   // (each row's two ends and its middle)
-    const dx = v[o] - CAMX, dy = v[o + 1] - CAMY, f = dx * c + dy * s, l = dy * c - dx * s, h = CAMZ - v[o + 2];
+    const dx = v[o] - CAMX, dy = v[o + 1] - CAMY, f0 = dx * c + dy * s, l = dy * c - dx * s, h0 = v[o + 2] - CAMZ, f = f0 * CPC + h0 * CPS, h = f0 * CPS - h0 * CPC;   // (tilted, as camPt)
     if (f < 0.6) { if (f > -8) { y1 = VH; if (l < 0) x0 = Math.min(x0, 0); else x1 = Math.max(x1, VW); } continue; }   // (beside or under the camera: to the edge)
     const X = VW / 2 + l * F / f, Y = HOR + h * F / f; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y);
   }
   if (y0 > VH) return null;
-  if (VIEW_ROLL) return [0, 0, W, H];
+  if (VIEW_ROLL || CAMP) return [0, 0, W, H];
   x0 = Math.max(0, Math.floor(x0 * K) - 6); y0 = Math.max(0, Math.floor(y0 * K) - 12); x1 = Math.min(W, Math.ceil(x1 * K) + 6); y1 = Math.min(H, Math.ceil(y1 * K) + 6);
   return x1 > x0 && y1 > y0 ? [x0, y0, x1 - x0, y1 - y0] : null;
 }
@@ -36384,7 +36638,7 @@ function nightEmissive() {
   if (near) withRegion(R, glsNightGlows);
   gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
   gl.useProgram(GLS.prog);
-  gl.uniform3f(L.cam, CAMX, CAMY, CAMZ); gl.uniform2f(L.cs, c, s); gl.uniform1f(L.F, F); gl.uniform2f(L.ctr, VW / 2, HOR); gl.uniform2f(L.size, VW, VH);
+  tiltGL(gl, GLS.prog); gl.uniform3f(L.cam, CAMX, CAMY, CAMZ); gl.uniform2f(L.cs, c, s); gl.uniform1f(L.F, F); gl.uniform2f(L.ctr, VW / 2, HOR); gl.uniform2f(L.size, VW, VH);
   gl.uniform2f(L.roll, Math.cos(VIEW_ROLL), Math.sin(VIEW_ROLL)); gl.uniform2f(L.slice, 0, 1e9);
   if (L.sh) gl.uniform1f(L.sh.uShK, 0);
   gl.enableVertexAttribArray(L.pos); gl.enableVertexAttribArray(L.col); gl.enableVertexAttribArray(L.c);
@@ -36519,6 +36773,9 @@ function glcDentTile(au, av, az, bu, bv, bz, cu, cv, cz, du, dv, dz) {
   GQ_n += 2;
   glcPut(du, dv, dz, p);
 }
+// A box's underside, seen from below (a lamp's arm, an awning, a sign over your head): its side a shade darker
+const GLC_UNDER = new Map();
+function glcUnder(c) { let v = GLC_UNDER.get(c); if (!v) { if (GLC_UNDER.size > 600) GLC_UNDER.clear(); const g = glsCol(c); GLC_UNDER.set(c, v = `rgb(${g[0] * 0.72 | 0},${g[1] * 0.72 | 0},${g[2] * 0.72 | 0})`); } return v; }
 function glcBox(cp, u0, u1, v0, v1, z0, z1, side, top, end) {
   const R = RIGID, wdz = R && CUR_WHEEL ? wheelDz(R, u0, u1, v0, v1) : 0, rx = -cp.hy, ry = cp.hx, ex = CAMX - (R ? R.ox : cp.x), ey = CAMY - (R ? R.oy : cp.y), ez = CAMZ - (R ? R.oz : elev(cp.x, cp.y));
   // (which faces turn toward the eye, measured in the vehicle's own frame)
@@ -36541,6 +36798,7 @@ function glcBox(cp, u0, u1, v0, v1, z0, z1, side, top, end) {
   if (cv > v1) glcQuad(side, u0, v1, z0, u1, v1, z0, u1, v1, z1, u0, v1, z1);
   if (cv < v0) glcQuad(side, u0, v0, z0, u1, v0, z0, u1, v0, z1, u0, v0, z1);
   if (R && R.under && camZ < z0) glcQuad(end, u0, v0, z0, u1, v0, z0, u1, v1, z0, u0, v1, z0);   // (its underside, on a machine rolled over)
+  else if (!R && z0 > 1 && camZ < z0) glcQuad(z1 - z0 < 0.08 ? side : glcUnder(side), u0, v0, z0, u1, v0, z0, u1, v1, z0, u0, v1, z0);   // (overhead; a thin one is a lens or a light, as bright below)
   if (camZ > z1) glcQuad(top, u0, v0, z1, u1, v0, z1, u1, v1, z1, u0, v1, z1);
   if (alpha < 255) GLC.nT = GQ_n; else GLC.n = GQ_n;
 }
@@ -36573,8 +36831,8 @@ function glcDisc(x, y, z, R, r, g, b, aMid, aRim) {
   for (let i = 0; i < n; i++) {
     const a0 = i / n * 6.2832, a1 = (i + 1) / n * 6.2832;
     put(x, y, z, mid);
-    put(x - s * Math.cos(a0) * R, y + c * Math.cos(a0) * R, z + Math.sin(a0) * R, rim);
-    put(x - s * Math.cos(a1) * R, y + c * Math.cos(a1) * R, z + Math.sin(a1) * R, rim);
+    put(x - s * Math.cos(a0) * R - c * CPS * Math.sin(a0) * R, y + c * Math.cos(a0) * R - s * CPS * Math.sin(a0) * R, z + CPC * Math.sin(a0) * R, rim);
+    put(x - s * Math.cos(a1) * R - c * CPS * Math.sin(a1) * R, y + c * Math.cos(a1) * R - s * CPS * Math.sin(a1) * R, z + CPC * Math.sin(a1) * R, rim);
   }
 }
 // A particle's color, as the 2D code keeps it: an [r, g, b] array or 'r,g,b' text
@@ -36604,8 +36862,8 @@ function glcHalo(x, y, z, rad, r, g, b, alpha) {
     for (let i = 0; i < 10 && GLC.nG < GLC_V - 3; i++) {
       const a0 = i / 10 * Math.PI * 2, a1 = (i + 1) / 10 * Math.PI * 2;
       put(px, py, pz, mid);
-      put(px - s * Math.cos(a0) * R, py + c * Math.cos(a0) * R, pz + Math.sin(a0) * R, rim);
-      put(px - s * Math.cos(a1) * R, py + c * Math.cos(a1) * R, pz + Math.sin(a1) * R, rim);
+      put(px - s * Math.cos(a0) * R - c * CPS * Math.sin(a0) * R, py + c * Math.cos(a0) * R - s * CPS * Math.sin(a0) * R, pz + CPC * Math.sin(a0) * R, rim);
+      put(px - s * Math.cos(a1) * R - c * CPS * Math.sin(a1) * R, py + c * Math.cos(a1) * R - s * CPS * Math.sin(a1) * R, pz + CPC * Math.sin(a1) * R, rim);
     }
   };
   disc(R0, r, g, b, 0.62 * alpha);
@@ -38378,7 +38636,7 @@ function smInit(wash) {   // (wash: a second shader that also reads the wash's m
       uniform vec3 uCam; uniform vec2 uCS; uniform float uF; uniform vec2 uCtr; uniform vec2 uSize; uniform vec2 uRoll;
       uniform vec3 uO; uniform vec3 uFx; uniform vec3 uRx; uniform vec3 uUx; uniform float uPt;
       uniform float uWheel; uniform vec4 uW; uniform float uSide; uniform float uTr; uniform float uWdz; uniform vec3 uPod;
-      uniform vec2 uNF; uniform mat3 uRot; uniform vec3 uPiv;
+      uniform vec2 uNF; uniform mat3 uRot; uniform vec3 uPiv; ${TILT_GLSL}
       uniform vec4 uMc[${SM_NMAT}]; uniform vec4 uMp[${SM_NMAT}];
       uniform float uShP; uniform vec3 uSC; uniform vec3 uSX; uniform vec3 uSY; uniform vec3 uSZ;
       varying vec3 vN; varying vec3 vP; varying vec4 vMc; varying vec4 vMp; varying float vG; varying vec4 vB;
@@ -38425,7 +38683,7 @@ function smInit(wash) {   // (wash: a second shader that also reads the wash's m
         vG = aM > 1.5 && aM < 2.5 ? 1.0 : 0.0;
         int mi = int(aM + 0.5); vMc = uMc[mi]; vMp = uMp[mi];
         float dx = w.x - uCam.x, dy = w.y - uCam.y;
-        float f = dx * uCS.x + dy * uCS.y, r = dy * uCS.x - dx * uCS.y, u = w.z - uCam.z;
+        float f = dx * uCS.x + dy * uCS.y, r = dy * uCS.x - dx * uCS.y, u = w.z - uCam.z; tilt(f, u);
         float near = uNF.x, far = uNF.y;   // (0.5 and 2000 m: the same camera and depth as the ground and the scenery; the cockpit's own near plane is 3 cm)
         gl_Position = vec4((2.0 * uCtr.x / uSize.x - 1.0) * f + 2.0 * uF * (r * uRoll.x + u * uRoll.y) / uSize.x,
                            (1.0 - 2.0 * uCtr.y / uSize.y) * f + 2.0 * uF * (u * uRoll.x - r * uRoll.y) / uSize.y,
@@ -38704,7 +38962,7 @@ function smoothDraw(near, far, cam, shadow) {
   }
   const gl = GLT.gl, L = CELG.loc;
   gl.useProgram(CELG.prog);
-  gl.uniform3f(L.uCam, CAMX, CAMY, CAMZ); gl.uniform2f(L.uCS, cam.c, cam.s); gl.uniform1f(L.uF, F); gl.uniform2f(L.uCtr, cam.cx, cam.cy); gl.uniform2f(L.uSize, cam.w, cam.h);
+  tiltGL(gl, CELG.prog); gl.uniform3f(L.uCam, CAMX, CAMY, CAMZ); gl.uniform2f(L.uCS, cam.c, cam.s); gl.uniform1f(L.uF, F); gl.uniform2f(L.uCtr, cam.cx, cam.cy); gl.uniform2f(L.uSize, cam.w, cam.h);
   gl.uniform2f(L.uRoll, Math.cos(cam.roll || 0), Math.sin(cam.roll || 0));
   gl.uniform3f(L.uSun, Math.cos(SUN.saz) * 0.68, Math.sin(SUN.saz) * 0.68, 0.73);   // (the sun's bearing, following the story's clock: 225)
   gl.uniform2f(L.uNF, 0.5, 2000); gl.uniform3f(L.uClip, 0, 0, 0); gl.uniform1f(L.uSunK, 1); gl.uniform2f(L.uAmb, 0.46, 0.16);
@@ -39018,13 +39276,13 @@ function glsInit() {
   gl.attachShader(prog, sh(gl.VERTEX_SHADER, `
     attribute vec3 aPos; attribute vec4 aCol; attribute vec3 aC;
     uniform vec3 uCam; uniform vec2 uCS; uniform float uF; uniform vec2 uCtr; uniform vec2 uSize; uniform vec2 uSlice; uniform vec2 uRoll;
-    uniform vec3 uSC; uniform vec3 uSX; uniform vec3 uSY; uniform vec3 uSZ; uniform float uSnow;
+    uniform vec3 uSC; uniform vec3 uSX; uniform vec3 uSY; uniform vec3 uSZ; uniform float uSnow; ${TILT_GLSL}
     varying vec4 vCol; varying vec3 vL; varying vec3 vW;
     void main() {
       float d = length(aC.xy - uCam.xy), sd = aC.z > 400.0 ? d + 1000000.0 : d;
       if (d > aC.z || sd < uSlice.x || sd >= uSlice.y) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vCol = vec4(0.0); return; }
       float dx = aPos.x - uCam.x, dy = aPos.y - uCam.y;
-      float f = dx * uCS.x + dy * uCS.y, r = dy * uCS.x - dx * uCS.y, u = aPos.z - uCam.z;
+      float f = dx * uCS.x + dy * uCS.y, r = dy * uCS.x - dx * uCS.y, u = aPos.z - uCam.z; tilt(f, u);
       float near = 0.5, far = 2000.0;   // (the same camera and depth as the ground's shader)
       gl_Position = vec4((2.0 * uCtr.x / uSize.x - 1.0) * f + 2.0 * uF * (r * uRoll.x + u * uRoll.y) / uSize.x,
                          (1.0 - 2.0 * uCtr.y / uSize.y) * f + 2.0 * uF * (u * uRoll.x - r * uRoll.y) / uSize.y,
@@ -39139,6 +39397,7 @@ function glsBuilder() {
       q([u0, v1, z0], [u1, v1, z0], [u1, v1, z1], [u0, v1, z1], side);
       q([u0, v0, z0], [u1, v0, z0], [u1, v0, z1], [u0, v0, z1], side);
       q([u0, v0, z1], [u1, v0, z1], [u1, v1, z1], [u0, v1, z1], top);
+      if (z0 > 1.7) { const g = glsCol(side); q([u0, v0, z0], [u1, v0, z0], [u1, v1, z0], [u0, v1, z0], [g[0] * 0.72, g[1] * 0.72, g[2] * 0.72]); }   // (over your head: its underside)
     },
     chunks
   };
@@ -39448,7 +39707,7 @@ function glsRender(items, dt) {
   // One slice: only the scenery whose center lies in [near, far); the depth stays, so it still sorts with what went before
   // (the canvas is the screen's size; the cockpit roll is turned in the shader, VIEW_ROLL, so the copy is 1:1)
   gl.useProgram(GLS.prog);
-  gl.uniform3f(L.cam, CAMX, CAMY, CAMZ); gl.uniform2f(L.cs, c, s); gl.uniform1f(L.F, F); gl.uniform2f(L.ctr, VW / 2, HOR); gl.uniform2f(L.size, VW, VH);
+  tiltGL(gl, GLS.prog); gl.uniform3f(L.cam, CAMX, CAMY, CAMZ); gl.uniform2f(L.cs, c, s); gl.uniform1f(L.F, F); gl.uniform2f(L.ctr, VW / 2, HOR); gl.uniform2f(L.size, VW, VH);
   gl.uniform2f(L.roll, Math.cos(VIEW_ROLL), Math.sin(VIEW_ROLL));
   if (GSH.on) { shadowBox(gl, L.sc, L.sx, L.sy, L.sz); gl.uniform3f(L.sun, GSH.sd[0], GSH.sd[1], GSH.sd[2]); }
   shadowUniforms(gl, L.sh);
@@ -39542,10 +39801,10 @@ function lotPaint(x1, y1, x2, y2, w, col = '#ece8dc') {
   const nx = -dy / L * w / 2, ny = dx / L * w / 2;
   for (let i = 0; i < n; i++) {
     const ax = x1 + dx * i / n, ay = y1 + dy * i / n, bx = x1 + dx * (i + 1) / n, by = y1 + dy * (i + 1) / n;
-    const pts = [[ax + nx, ay + ny], [bx + nx, by + ny], [bx - nx, by - ny], [ax - nx, ay - ny]].map(([x, y]) => proj(x, y, 0.02));
-    if (pts.some(p => !p || p[2] < 1)) continue;
+    const pts = [[ax + nx, ay + ny], [bx + nx, by + ny], [bx - nx, by - ny], [ax - nx, ay - ny]].map(([x, y]) => camSp(x, y, 0.02));
+    if (pts.every(p => p[2] < 0.3)) continue;
     if (hiddenByTerrain(ax, ay) && hiddenByTerrain(bx, by)) continue;
-    polyFill(pts, col);
+    clipFill(pts, col);
   }
 }
 function drawLotMarks() {
@@ -39702,8 +39961,9 @@ function draw(dt) {
   S.camRoll = (S.camRoll || 0) + (roll - (S.camRoll || 0)) * Math.min(1, dt * 8);
   if (STUDIO && STUDIO.kind === 'photo') S.camRoll = STUDIO.cam.roll;   // (photo mode's tilt)
   const rolled = Math.abs(S.camRoll) > 0.003 && (VIEW === 'cockpit' || VIEW === 'bumper' || (STUDIO && STUDIO.kind === 'photo')) && !SHOWCASE;
-  VIEW_PAD = rolled ? rollPad(S.camRoll) : 0; VIEW_ROLL = rolled ? S.camRoll : 0;
-  if (rolled) { ctx.save(); ctx.translate(VW / 2, HOR); ctx.rotate(S.camRoll); ctx.translate(-VW / 2, -HOR); }
+  const tr = S.camRoll * CPC;   // (looking at your lap or the sky, less of the roll is across the picture)
+  VIEW_PAD = rolled ? rollPad(tr) : 0; VIEW_ROLL = rolled ? tr : 0;
+  if (rolled) { ctx.save(); ctx.translate(VW / 2, HOR); ctx.rotate(tr); ctx.translate(-VW / 2, -HOR); }
   drawSky();
   updateTyreSmoke(dt); updateExhaust(dt);
   if (S.hover && !SHOWCASE && Math.random() < 0.7) { const c = [[1.2, -0.7], [1.2, 0.7], [-1.2, -0.7], [-1.2, 0.7]][Math.floor(Math.random() * 4)]; puff(1, [236, 240, 244], 0.4, 0.7, S.v, [c[0], c[1], 0.05]); }   // the lift jets
@@ -39784,6 +40044,7 @@ function draw(dt) {
   // Dust, then a lens vignette
   if (!glS) drawDust();
   if (wet) drawRain(dt);
+  if (VIEW === 'walk' && WK.on && CAMP && !SHOWCASE) drawOwnLegs(CAMP, {F, y: HOR}, CAMZ - elev(CAMX, CAMY), WK.bob, 1);   // (your own legs, looking down)
   drawTodGrade();   // time of day: the colored light over everything in the world
   drawNetTags();    // online: names over the other players' cars
   if (rolled) { ctx.restore(); VIEW_PAD = 0; VIEW_ROLL = 0; }   // the cab, gauges and overlays are not rolled
@@ -39949,11 +40210,11 @@ function shadowInit() {
     // The ground's shadow layer: the ground's own mesh and camera (the same sums as its shader, so the depths match),
     // black and see-through by how much sunlight the point loses
     GSH.over = link(`attribute vec3 aPos; attribute vec3 aNrm; ${LS}
-      uniform vec3 uCam; uniform vec2 uCS; uniform float uF; uniform vec2 uCtr; uniform vec2 uSize; uniform vec2 uRoll;
+      uniform vec3 uCam; uniform vec2 uCS; uniform float uF; uniform vec2 uCtr; uniform vec2 uSize; uniform vec2 uRoll; ${TILT_GLSL}
       varying vec3 vL; varying vec3 vN;
       void main() {
         float dx = aPos.x - uCam.x, dy = aPos.y - uCam.y;
-        float f = dx * uCS.x + dy * uCS.y, r = dy * uCS.x - dx * uCS.y, u = aPos.z - uCam.z;
+        float f = dx * uCS.x + dy * uCS.y, r = dy * uCS.x - dx * uCS.y, u = aPos.z - uCam.z; tilt(f, u);
         float near = 0.5, far = 2000.0;
         gl_Position = vec4((2.0 * uCtr.x / uSize.x - 1.0) * f + 2.0 * uF * (r * uRoll.x + u * uRoll.y) / uSize.x,
                            (1.0 - 2.0 * uCtr.y / uSize.y) * f + 2.0 * uF * (u * uRoll.x - r * uRoll.y) / uSize.y,
@@ -40079,7 +40340,7 @@ function shadowOverlay() {
   gl.useProgram(GSH.over);
   shadowBox(gl, O.uSC, O.uSX, O.uSY, O.uSZ);
   shadowUniforms(gl, O.f);
-  gl.uniform3f(O.uCam, CAMX, CAMY, CAMZ); gl.uniform2f(O.uCS, c, s); gl.uniform1f(O.uF, F);
+  tiltGL(gl, GSH.over); gl.uniform3f(O.uCam, CAMX, CAMY, CAMZ); gl.uniform2f(O.uCS, c, s); gl.uniform1f(O.uF, F);
   gl.uniform2f(O.uCtr, VW / 2, HOR); gl.uniform2f(O.uSize, VW, VH); gl.uniform2f(O.uRoll, Math.cos(VIEW_ROLL), Math.sin(VIEW_ROLL));
   gl.uniform3f(O.uSun, GSH.sd[0], GSH.sd[1], GSH.sd[2]); gl.uniform3f(O.uSunL, SUN.shade[0], SUN.shade[1], SUN.shade[2]);
   gl.depthMask(false); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
@@ -41304,7 +41565,9 @@ function cabSpec(body) { return body === CFG.body && cabGLOn() ? scGeo(body) : C
 // The eye's view of a point in the car's frame: [right, up, forward], in meters
 function cabCam(E, u, v, z) {
   const x = v - E.v, f = u - E.u;
-  return LOOK.on ? [x * LOOK.c - f * LOOK.s, z - E.z, x * LOOK.s + f * LOOK.c] : [x, z - E.z, f];   // (mouse look: the head turned by LOOK.yaw, 409-walk.js)
+  if (!LOOK.on) return [x, z - E.z, f];
+  const g = x * LOOK.s + f * LOOK.c, h = z - E.z;   // (mouse look: the head turned by LOOK.yaw and tilted by LOOK.p, 409-walk.js)
+  return [x * LOOK.c - f * LOOK.s, h * LOOK.cp - g * LOOK.sp, g * LOOK.cp + h * LOOK.sp];
 }
 // Clips a polygon (in eye space) to what is in front of the near plane
 function clipNear(pts, near = 0.04) {
@@ -41316,7 +41579,7 @@ function clipNear(pts, near = 0.04) {
   }
   return out;
 }
-function cabScreen(H0, c) { return [VW / 2 + c[0] * F / c[2], H0 + LOOK.dy - c[1] * F / c[2]]; }
+function cabScreen(H0, c) { return [VW / 2 + LOOK.dx + c[0] * F / c[2], H0 + LOOK.dy - c[1] * F / c[2]]; }
 // A flat polygon in the car's frame, filled; darkened with the time of day (`cabShade`, 241) unless lit (a display, a lamp)
 function cabPoly(E, H0, pts, col, lit) {
   const c = clipNear(pts.map(p => cabCam(E, ...p)));
@@ -41345,15 +41608,18 @@ function cabFlat(E, H0, u, v, z, fn, hv = 0.2, hz = 0.13) {
   const nv = Math.max(2, Math.ceil(2 * hv / 0.09)), nz = Math.max(2, Math.ceil(2 * hz / 0.09)), A = FLAT.A, B = FLAT.B;
   // the grid's corners in the turned picture (A) and the straight-ahead one (B)
   const keep = [LOOK.on, LOOK.dy];
+  // (the straight-ahead picture slid so that a widget low on the dash or out by the far door is on the canvas too)
+  LOOK.on = false; LOOK.dy = 0; const mid = cabPoint(E, H0, u, v, z); let sx0 = 0, sy0 = 0;
+  if (mid) { const mx = Math.min(VW * 0.35, hv * mid.k), my = Math.min(VH * 0.35, hz * mid.k); sx0 = clamp(mid.x, mx, VW - mx) - mid.x; sy0 = clamp(mid.y, my, VH - my) - mid.y; }
   let n = 0, any = false, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nv; i++, n++) {
     const pv = v - hv + 2 * hv * i / nv, pz = z + hz - 2 * hz * j / nz;
-    LOOK.on = keep[0]; LOOK.dy = keep[1]; A[n] = cabPoint(E, H0, u, pv, pz);
-    LOOK.on = false; LOOK.dy = 0; const b = B[n] = cabPoint(E, H0, u, pv, pz);
+    LOOK.on = keep[0]; LOOK.dy = keep[1]; LOOK.dx = 0; A[n] = cabPoint(E, H0, u, pv, pz);
+    LOOK.on = false; LOOK.dy = sy0; LOOK.dx = sx0; const b = B[n] = cabPoint(E, H0, u, pv, pz);
     if (b) { x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x); y1 = Math.max(y1, b.y); }
     if (A[n]) any = true;
   }
-  LOOK.on = keep[0]; LOOK.dy = keep[1];
+  LOOK.on = keep[0]; LOOK.dy = keep[1]; LOOK.dx = 0;
   if (!any || x1 < x0) return;
   // the widget, drawn straight ahead into the scratch canvas (the same size and transform as the screen)
   if (!FLAT.cv) { FLAT.cv = document.createElement('canvas'); FLAT.x = FLAT.cv.getContext('2d'); }
@@ -41364,8 +41630,8 @@ function cabFlat(E, H0, u, v, z, fn, hv = 0.2, hz = 0.13) {
   if (sw <= 0 || sh <= 0) return;
   fx.setTransform(1, 0, 0, 1, 0, 0); fx.clearRect(sx, sy, sw, sh);
   fx.save(); fx.setTransform(m);
-  ctx = fx; LOOK.on = false; LOOK.dy = 0;
-  try { fn(); } finally { ctx = main; LOOK.on = keep[0]; LOOK.dy = keep[1]; fx.restore(); }
+  ctx = fx; LOOK.on = false; LOOK.dy = sy0; LOOK.dx = sx0;
+  try { fn(); } finally { ctx = main; LOOK.on = keep[0]; LOOK.dy = keep[1]; LOOK.dx = 0; fx.restore(); }
   // each triangle of the grid copied onto the screen with the mapping its three corners give
   const tri = (a0, a1, a2, b0, b1, b2) => {
     if (!a0 || !a1 || !a2 || !b0 || !b1 || !b2) return;
@@ -41430,7 +41696,7 @@ function drawPickupInterior3D() {
   for (const [a, b] of [[-0.92, -0.8], [0.8, 0.92]]) Q([[1.66, a, 1.32], [1.66, b, 1.32], [1.32, b, 1.86], [1.32, a, 1.86]])('#1d1a17');
   Q([[1.36, -0.92, 1.8], [1.36, 0.92, 1.8], [1.28, 0.92, 1.87], [1.28, -0.92, 1.87]])('#2b2722');
   // The bench seat and the console-less floor (the cabin's walls, headliner and back wall were drawn first, from the kit)
-  if (K) ckDraw(K.mid, E, H0, full);
+  if (K) { ckDraw(K.mid, E, H0, full); if (LOOK.on) ckDraw(K.own, E, H0, full); }
   // Dials in the binnacle: speedo and tach, the gear letter and fuel
   cabFlat(E, H0, 1.33, -0.38, 1.37, () => {
   const mid = cabPoint(E, H0, 1.33, -0.38, 1.372);
@@ -41551,7 +41817,7 @@ function drawCab3D() {
   }
   if (K && ix.style) ckDraw(K.dash, E, H0, full);   // (the styled dashes draw their own stack: the kit adds only its extras there)
   // The passenger's seat and the console between the seats
-  if (K) ckDraw(K.mid, E, H0, full);
+  if (K) { ckDraw(K.mid, E, H0, full); if (LOOK.on) ckDraw(K.own, E, H0, full); }
   else {
     // (no cabin kit: the old plain cabin)
     for (const [a, b] of [[-hw, -hw + 0.1], [hw - 0.1, hw]]) Q([[ws, a, belt + 0.02], [ws, b, belt + 0.02], [rf, b, top], [rf, a, top]], trim);
@@ -41765,6 +42031,16 @@ function drawBikeView() {
     Q([T(u0, v0, z0), T(u1, v0, z0), T(u1, v0, z1), T(u0, v0, z1)], side); Q([T(u0, v1, z0), T(u1, v1, z0), T(u1, v1, z1), T(u0, v1, z1)], side);
     Q(c, top);
   };
+  // Behind and under you: the seat, the rear fender and wheel, and your boots on the pegs (looking down or round)
+  if (LOOK.on) {
+    const car = CARS[CFG.body], look = shapeLook(car, paint, null, false, false), rw = car.shape.axles[0], r = CFG.r || car.r, w = car.shape.track ? car.shape.track + car.shape.tw : car.shape.tw, tr = ['#141210', '#1f1d1b', '#1a1816'];
+    const back = car.shape.parts.filter(q => (q[1] + q[2]) / 2 < bk.tank[0] + 0.1 && !['rh', 'rj', 'rp', 'rs'].includes(q[0])).map(q => [look[q[0]] || look.p, ...q.slice(1)]);
+    for (const [a, b] of [[0.98, 0.42], [0.76, 0.78], [0.42, 0.98]]) for (const s of car.shape.track ? [-1, 1] : [0]) back.push([tr, rw - r * a, rw + r * a, s ? Math.min(s * (car.shape.track - car.shape.tw), s * w) : -w, s ? Math.max(s * (car.shape.track - car.shape.tw), s * w) : w, r - r * b, r + r * b]);
+    const far = q => Math.hypot(Math.max(q[1] - E.u, 0, E.u - q[2]), Math.max(q[3] - E.v, 0, E.v - q[4]), Math.max(q[5] - E.z, 0, E.z - q[6]));
+    back.sort((a, b) => far(b) - far(a)); for (const [c, ...q] of back) B(...q, {top: c[1], side: c[0], back: c[2], front: c[2], bottom: c[2]});
+    const kn = bk.knees, pg = kn.z * 0.45;
+    for (const s of [-1, 1]) { const v = s * (kn.v + 0.02); B(kn.u - 0.18, kn.u + 0.12, v - 0.05, v + 0.05, pg - 0.09, pg, {top: '#26221f', side: '#191614', back: '#191614'}); B(kn.u - 0.14, kn.u - 0.01, v - 0.055, v + 0.055, pg, kn.z - 0.12, {top: R.legs, side: tint(R.legs, -0.16), back: tint(R.legs, -0.08)}); }
+  }
   // The front tire (a fat balloon on the ATC), then its fender over it
   const f = bk.front, tw = f.w * 1.6;
   turnedBox(f.u - f.r, f.u + f.r, -tw, tw, 0, f.r * 2 - 0.02, '#1c1a18', '#141210');
@@ -41776,7 +42052,7 @@ function drawBikeView() {
   B(tu0, tu1, -tv, tv, tz0, tz1, {top: tint(paint, 0.08), side: tint(paint, -0.15), back: tint(paint, -0.1)});
   // The rider's knees and thighs in their trousers
   const kn = bk.knees;
-  for (const s of [-1, 1]) B(E.u + 0.05, kn.u + 0.08, s * kn.v - 0.07, s * kn.v + 0.07, kn.z - 0.12, kn.z, {top: tint(R.legs, 0.08), side: tint(R.legs, -0.12), back: R.legs});
+  for (const s of [-1, 1]) B(E.u + (LOOK.on ? -0.16 : 0.05), kn.u + 0.08, s * kn.v - 0.07, s * kn.v + 0.07, kn.z - 0.12, kn.z, {top: tint(R.legs, 0.08), side: tint(R.legs, -0.12), back: R.legs});
   // The headlight nacelle with its little readout, turned with the bars
   const bu = bk.bar.u, bz = bk.bar.z, hw = bk.bar.hw;
   turnedBox(bu + 0.02, bu + 0.12, -0.08, 0.08, bz - 0.06, bz + 0.07, '#1d1d1f', '#151517');
@@ -41818,9 +42094,9 @@ function drawHorseView() {
   const E = eyePos(), H0 = VH * CAB3D[CFG.body].hor, R = CFG.rider, car = CARS[CFG.body];
   const coat = (CFG.horse && CFG.horse.coat) || CFG.paint || car.paint, sh3 = c => ({top: tint(c, 0.12), side: tint(c, -0.1), back: c, front: tint(c, -0.2), bottom: tint(c, -0.3)});
   const col = {p: sh3(car.horse && car.horse.coat ? CFG.paint || car.paint : coat), hc: sh3(coat), k: sh3('#1a1614'), wd: sh3('#6b4a2c'), c: sh3('#c9a34a'), rk: sh3('#161413')};
-  const parts = car.shape.anim().filter(q => !['rh', 'rj', 'rp', 'rs'].includes(q[0]) && q[2] > E.u + 0.12 && q[0] !== 'rk')
+  const parts = car.shape.anim().filter(q => !['rh', 'rj', 'rp', 'rs'].includes(q[0]) && (LOOK.on || q[2] > E.u + 0.12) && q[0] !== 'rk')
     .sort((a, b) => Math.hypot((b[1] + b[2]) / 2 - E.u, (b[5] + b[6]) / 2 - E.z) - Math.hypot((a[1] + a[2]) / 2 - E.u, (a[5] + a[6]) / 2 - E.z));
-  for (const [k, u0, u1, v0, v1, z0, z1] of parts) cabBox(E, H0, Math.max(u0, E.u + 0.1), u1, v0, v1, z0, z1, col[k] || col.p);
+  for (const [k, u0, u1, v0, v1, z0, z1] of parts) cabBox(E, H0, LOOK.on ? u0 : Math.max(u0, E.u + 0.1), u1, v0, v1, z0, z1, col[k] || col.p);
   // Hands out in front holding the reins, which run to the bit
   const head = parts.find(q => q[0] === 'k' && q[1] > E.u + 1.2 && q[5] > 1.5) || [0, E.u + 1.6, E.u + 1.7, 0, 0, 1.7, 1.75];
   const bit = cabPoint(E, H0, head[1], 0, (head[5] + head[6]) / 2);
@@ -42444,6 +42720,13 @@ function ckBuild(K, paint) {
   const md = K.mid, cu = E.u + 0.05;   // (the seat's middle)
   ckSeat(K, md, cu, S.seat === 'bench' ? null : pv, paint);
   ckConsole(K, md, paint);
+  // Your own seat, seen looking down at your lap: its cushion and the foot of its back (the smooth cabins have a whole one)
+  if (!CK.B) {
+    const w0 = S.seat === 'bench' ? -hw + 0.06 : dv - 0.26, w1 = S.seat === 'bench' ? E.v + 0.24 : dv + 0.26, z = G.sz, o = K.own = [];
+    ckBox(o, cu - 0.22, cu + 0.27, w0, w1, z - 0.14, z, S.seatCol);
+    if (S.seat !== 'bench') ckQuad(o, [[cu - 0.18, w0 + 0.08, z + 0.002], [cu + 0.23, w0 + 0.08, z + 0.002], [cu + 0.23, w1 - 0.08, z + 0.002], [cu - 0.18, w1 - 0.08, z + 0.002]], S.ins);
+    ckSlab(o, cu - 0.2, z - 0.02, cu - 0.28, z + 0.26, w0, w1, 0.12, ckT(S.seatCol, -0.06));
+  }
 }
 // The passenger's seat, or a bench across the cab (your own seat is under you: only its far edge shows)
 function ckSeat(K, out, cu, vc, paint) {
@@ -43843,12 +44126,12 @@ function scInit() {
     const VS = `
       invariant gl_Position;
       attribute vec3 aP; attribute vec3 aN; attribute vec4 aC; attribute vec4 aX; attribute vec2 aT;
-      uniform vec3 uCam; uniform vec2 uCS; uniform float uF; uniform vec2 uCtr; uniform vec2 uSize; uniform vec3 uPiv; uniform mat3 uRot; uniform vec3 uOff;
+      uniform vec3 uCam; uniform vec2 uCS; uniform float uF; uniform vec2 uCtr; uniform vec2 uSize; uniform vec3 uPiv; uniform mat3 uRot; uniform vec3 uOff; ${TILT_GLSL}
       varying vec3 vP; varying vec3 vN; varying vec3 vL; varying vec3 vM; varying vec4 vC; varying vec4 vX; varying vec2 vT;
       void main() {
         vec3 p = uPiv + uRot * (aP - uPiv) + uOff;
         vP = p; vN = uRot * aN; vL = aP; vM = aN; vC = aC; vX = aX; vT = aT;
-        float dx = p.x - uCam.x, dy = p.y - uCam.y, f = dx * uCS.x + dy * uCS.y, r = dy * uCS.x - dx * uCS.y, u = p.z - uCam.z;
+        float dx = p.x - uCam.x, dy = p.y - uCam.y, f = dx * uCS.x + dy * uCS.y, r = dy * uCS.x - dx * uCS.y, u = p.z - uCam.z; tilt(f, u);
         gl_Position = vec4((2.0 * uCtr.x / uSize.x - 1.0) * f + 2.0 * uF * r / uSize.x, (1.0 - 2.0 * uCtr.y / uSize.y) * f + 2.0 * uF * u / uSize.y, (f * 80.03 - 4.8) / 79.97, f);
       }`;
     const prog = gl.createProgram();
@@ -44039,7 +44322,7 @@ function drawSmoothCab() {
   const C = scCabin();
   if (!C) { if (CFG.body === 'pickup') drawPickupInterior3D(); else drawCab3D(); return; }
   const gl = GLT.gl, L = SCG.loc, K = C.K, G = K.G, S2 = K.S, E = eyePos(), H0 = VH * G.hor, full = SETTINGS.quality === 'full', tod = scLight(), car = CARS[CFG.body];
-  const lc = LOOK.on ? LOOK.c : 1, ls = LOOK.on ? LOOK.s : 0, hy = H0 + LOOK.dy;
+  const lc = LOOK.on ? LOOK.c : 1, ls = LOOK.on ? LOOK.s : 0, hy = H0 + LOOK.dy, lp = LOOK.on ? LOOK.p : 0;
   gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.CULL_FACE);
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -44048,7 +44331,7 @@ function drawSmoothCab() {
   if (smoothCapable(CFG.body)) {
     const B = CELG.loc, Lx = Math.cos(SUN.saz) * 0.68, Ly = Math.sin(SUN.saz) * 0.68;
     gl.useProgram(CELG.prog);
-    gl.uniform3f(B.uCam, E.u, E.v, E.z); gl.uniform2f(B.uCS, lc, ls); gl.uniform1f(B.uF, F); gl.uniform2f(B.uCtr, VW / 2, hy); gl.uniform2f(B.uSize, VW, VH); gl.uniform2f(B.uRoll, 1, 0);
+    tiltGL(gl, CELG.prog, lp); gl.uniform3f(B.uCam, E.u, E.v, E.z); gl.uniform2f(B.uCS, lc, ls); gl.uniform1f(B.uF, F); gl.uniform2f(B.uCtr, VW / 2, hy); gl.uniform2f(B.uSize, VW, VH); gl.uniform2f(B.uRoll, 1, 0);
     gl.uniform2f(B.uNF, 0.03, 80); gl.uniform3f(B.uO, 0, 0, 0); gl.uniform3f(B.uFx, 1, 0, 0); gl.uniform3f(B.uRx, 0, 1, 0); gl.uniform3f(B.uUx, 0, 0, 1); gl.uniform1f(B.uPt, 0); gl.uniform1f(B.uShP, 0); gl.uniform1f(B.sh.uShK, 0);
     gl.uniform3f(B.uSun, Lx * c + Ly * s, -Lx * s + Ly * c, 0.73); gl.uniform1f(B.uAlpha, 1); gl.uniform1f(B.uTr, CFG.r);
     gl.uniform3fv(B.uNight, tod); gl.uniform1f(B.uSunK, 1); gl.uniform2f(B.uAmb, 0.46, 0.16);
@@ -44062,7 +44345,7 @@ function drawSmoothCab() {
   if ((st && st.glass[0] > 0.03) || cabDirty()) { glBlit(); cabCracks(E, H0, G.ws, G.belt + 0.03, G.rf, G.top, G.hw); cabDirt(E, H0, G.ws, G.belt + 0.03, G.rf, G.top, G.hw); gl.clear(gl.COLOR_BUFFER_BIT); }   // (and dirt round its edges: 193)
   // the cabin
   gl.useProgram(SCG.prog);
-  gl.uniform3f(L.uCam, E.u, E.v, E.z); gl.uniform2f(L.uCS, lc, ls); gl.uniform1f(L.uF, F); gl.uniform2f(L.uCtr, VW / 2, hy); gl.uniform2f(L.uSize, VW, VH);
+  tiltGL(gl, SCG.prog, lp); gl.uniform3f(L.uCam, E.u, E.v, E.z); gl.uniform2f(L.uCS, lc, ls); gl.uniform1f(L.uF, F); gl.uniform2f(L.uCtr, VW / 2, hy); gl.uniform2f(L.uSize, VW, VH);
   // the sun and its shadow map, turned into the car's own frame (which pitches and leans with the body)
   const P = rigidPlane(CFG.body), d = SUN.dir, loc = v => [v[0] * P.fx + v[1] * P.fy + v[2] * P.fz, v[0] * P.rx + v[1] * P.ry + v[2] * P.rz, v[0] * P.ux + v[1] * P.uy + v[2] * P.uz];
   gl.uniform3fv(L.uSun, loc(d)); gl.uniform1f(L.uSunS, shadowStrength());
@@ -44087,7 +44370,7 @@ function drawSmoothCab() {
   const still = () => { part('cabin'); part('fix'); if (CFG.turbo || CFG.sc) part('boost'); };
   gl.disable(gl.BLEND);
   const Q = SCG.preLoc; gl.useProgram(SCG.pre); gl.colorMask(false, false, false, false);
-  gl.uniform3f(Q.uCam, E.u, E.v, E.z); gl.uniform2f(Q.uCS, lc, ls); gl.uniform1f(Q.uF, F); gl.uniform2f(Q.uCtr, VW / 2, hy); gl.uniform2f(Q.uSize, VW, VH);
+  tiltGL(gl, SCG.pre, lp); gl.uniform3f(Q.uCam, E.u, E.v, E.z); gl.uniform2f(Q.uCS, lc, ls); gl.uniform1f(Q.uF, F); gl.uniform2f(Q.uCtr, VW / 2, hy); gl.uniform2f(Q.uSize, VW, VH);
   gl.uniform3f(Q.uPiv, 0, 0, 0); gl.uniform3f(Q.uOff, 0, 0, 0); gl.uniformMatrix3fv(Q.uRot, false, SC_ID);
   still(); gl.colorMask(true, true, true, true); gl.useProgram(SCG.prog);
   turn(); still(); gl.enable(gl.BLEND);
@@ -44148,6 +44431,7 @@ function scButtons(K, E, H0) {
 // The page sizes itself, and so asks for the cockpit's eye, while the script is still loading: until this line has run the
 // answer is the flat cab. (var, so that asking before then gives undefined rather than an error)
 var CABS_READY = true;
+TILT_READY = true;   // (100's tiltOK, for the same reason)
 /* ---------- The dashboard screens' map: the real roads round the car, heading up ---------- */
 // Drawn by ckWidgets (241) for every 'screen' widget, in the Smooth cabins (245) and the Retro ones (240). In the open
 // world the roads are the whole county's network (roadNet, 361); on a single map, its own pieces (SEGS); the parking lot
@@ -45440,9 +45724,9 @@ cv.addEventListener('pointermove', e => {
   const L = TC.look; if (!L || e.pointerId !== L.id) return;
   const k = 0.0052, dx = (e.clientX - L.x) * k, dy = (e.clientY - L.y) * k; L.x = e.clientX; L.y = e.clientY;
   if (mgOn()) {}   // (the finger aims: 409-mechanic.js)
-  else if (GW.on) { GW.yaw += dx; GW.pitch = clamp(GW.pitch - dy, -0.62, 0.62); }
-  else if (WK.on) { WK.yaw += dx; WK.pitch = clamp(WK.pitch - dy, -0.7, 0.7); }
-  else if (!STUDIO && lookDriving() && lookOk()) { const lim = VIEW === 'cockpit' ? 2.2 : Math.PI; LOOK.yaw = clamp(LOOK.yaw + dx, -lim, lim); LOOK.pitch = clamp(LOOK.pitch - dy, -0.5, 0.45); LOOK.idle = 0; LOOK.stick = false; }
+  else if (GW.on) { GW.yaw += dx; GW.pitch = clamp(GW.pitch - dy, ...pitchLim(true)); }
+  else if (WK.on) { WK.yaw += dx; WK.pitch = clamp(WK.pitch - dy, ...pitchLim()); }
+  else if (!STUDIO && lookDriving() && lookOk()) { const lim = VIEW === 'cockpit' ? 2.2 : Math.PI; LOOK.yaw = clamp(LOOK.yaw + dx, -lim, lim); LOOK.pitch = clamp(LOOK.pitch - dy, ...pitchLim()); LOOK.idle = 0; LOOK.stick = false; }
 });
 for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, e => { if (TC.look && TC.look.id === e.pointerId) TC.look = null; });
 // Phones only allow sound once a finger has lifted, and must fall silent when the page is put away
@@ -45735,7 +46019,7 @@ function padLook(x, y, dt) {
   if (!a && !b) { if (PAD.looking) { LOOK.stick = true; PAD.looking = false; } return; }   // (let go: back sooner than after the mouse)
   PAD.looking = true; LOOK.idle = 0;
   const lim = VIEW === 'cockpit' ? 2.2 : Math.PI, up = SETTINGS.padInvert === 'on' ? b : -b;
-  LOOK.yaw += (a * lim - LOOK.yaw) * k; LOOK.pitch += (clamp(up * 0.5, -0.5, 0.45) - LOOK.pitch) * k;
+  LOOK.yaw += (a * lim - LOOK.yaw) * k; const [dn, hi] = pitchLim(); LOOK.pitch += ((up > 0 ? up * hi : -up * dn) - LOOK.pitch) * k;
 }
 // The right stick as the lever: a push toward a gear's place in the gate selects it, and the lever stays there when the
 // stick springs back. The place has to hold still a moment, so a flick across the gate does not catch the gear beside it
@@ -45761,8 +46045,8 @@ function padWalkStep(mode, v, ax, down, dt) {
   if (mode === 'room' && mgOn()) { PAD.walk[0] = PAD.walk[1] = 0; return mgPad(v, ax, down, dt); }   // (a mechanic game)
   if (PAUSED) { PAD.walk[0] = PAD.walk[1] = 0; return; }
   [PAD.walk[0], PAD.walk[1]] = padStick(ax[0], ax[1]);
-  const [a, b] = padStick(ax[2], ax[3]), k = (SETTINGS.padLook ?? 100) / 100 * dt, sq = q => q * (0.35 + 0.65 * Math.abs(q)), W = mode === 'room' ? GW : WK, lim = mode === 'room' ? 0.62 : 0.7;
-  W.yaw += sq(a) * 2.7 * k; W.pitch = clamp(W.pitch + sq(b) * (SETTINGS.padInvert === 'on' ? 1 : -1) * 1.7 * k, -lim, lim);
+  const [a, b] = padStick(ax[2], ax[3]), k = (SETTINGS.padLook ?? 100) / 100 * dt, sq = q => q * (0.35 + 0.65 * Math.abs(q)), W = mode === 'room' ? GW : WK;
+  W.yaw += sq(a) * 2.7 * k; W.pitch = clamp(W.pitch + sq(b) * (SETTINGS.padInvert === 'on' ? 1 : -1) * 2.7 * k, ...pitchLim(mode === 'room'));
   for (const q of down) {
     if (q === 0) padHold(q, '=KeyE');
     else if (q === 7 || q === 10) padHold(q, '=ShiftLeft');
@@ -51325,7 +51609,7 @@ function drawWayLine() {
   if (MAP_KIND !== 'world' || SETTINGS.wayLine === 'off' || !w || !w.route || WK.on || STUDIO || S.finished) return false;
   const L = wayLinePts(w.route), {ds, ahead, half, gap} = WAY_LINE, i0 = Math.ceil((w.u + 3) / ds), i1 = Math.min(L.n - 1, i0 + ahead / ds);
   const cc = Math.cos(CAMYAW), cs = Math.sin(CAMYAW);   // (proj, with the height kept: elev is too slow to ask 300 times a frame)
-  const at = (x, y, z) => { const dx = x - CAMX, dy = y - CAMY, fwd = dx * cc + dy * cs; return fwd < 1.2 ? null : [VW / 2 + (dy * cc - dx * cs) * F / fwd, HOR + (CAMZ - z) * F / fwd, fwd]; };
+  const at = (x, y, z) => { const dx = x - CAMX, dy = y - CAMY, fwd = dx * cc + dy * cs; return camPt(fwd, dy * cc - dx * cs, z - CAMZ, 1.2); };
   const high = (i, s) => { const Z = L.Z[s > 0 ? 1 : 0]; if (Z[i] !== Z[i]) Z[i] = elev(L.X[i] - L.TY[i] * half * s, L.Y[i] + L.TX[i] * half * s) + 0.05; return Z[i]; };
   const edge = (i, s) => at(L.X[i] - L.TY[i] * half * s, L.Y[i] + L.TX[i] * half * s, high(i, s));
   // The ribbon, in bands that fade with distance. Each band is one shape, so no seams show between its pieces
@@ -51559,12 +51843,12 @@ function skidInit() {
     const p = gl.createProgram();
     gl.attachShader(p, sh(gl.VERTEX_SHADER, `
       attribute vec3 aPos; attribute vec4 aCol; attribute vec2 aX;
-      uniform vec3 uCam; uniform vec2 uCS; uniform float uF; uniform vec2 uCtr; uniform vec2 uSize; uniform vec2 uRoll; uniform vec3 uRing;
+      uniform vec3 uCam; uniform vec2 uCS; uniform float uF; uniform vec2 uCtr; uniform vec2 uSize; uniform vec2 uRoll; uniform vec3 uRing; ${TILT_GLSL}
       varying vec4 vCol; varying vec2 vE;
       void main() {
         float age = mod(uRing.x - aX.x + uRing.y, uRing.y);   // (how many pieces ago it was laid)
         float dx = aPos.x - uCam.x, dy = aPos.y - uCam.y;
-        float f = dx * uCS.x + dy * uCS.y, r = dy * uCS.x - dx * uCS.y, u = aPos.z - uCam.z;
+        float f = dx * uCS.x + dy * uCS.y, r = dy * uCS.x - dx * uCS.y, u = aPos.z - uCam.z; tilt(f, u);
         float a = aCol.a * (1.0 - smoothstep(uRing.z * 0.67, uRing.z, age + 1.0)) * (1.0 - smoothstep(110.0, 210.0, length(vec2(dx, dy))));
         if (age >= uRing.z) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vCol = vec4(0.0); vE = vec2(0.0); return; }
         float near = 0.5, far = 2000.0;   // (the same camera and depth as the ground's shader)
@@ -51610,7 +51894,7 @@ function skidOverlay() {
     gl.bufferSubData(gl.ARRAY_BUFFER, SKID.lo * 4 * B, SKID.f.subarray(SKID.lo * 4 * SK_ST, (SKID.hi + 1) * 4 * SK_ST));
     SKID.lo = SK_CAP; SKID.hi = -1;
   }
-  gl.uniform3f(L.uCam, CAMX, CAMY, CAMZ); gl.uniform2f(L.uCS, Math.cos(CAMYAW), Math.sin(CAMYAW)); gl.uniform1f(L.uF, F);
+  tiltGL(gl, SKID.prog); gl.uniform3f(L.uCam, CAMX, CAMY, CAMZ); gl.uniform2f(L.uCS, Math.cos(CAMYAW), Math.sin(CAMYAW)); gl.uniform1f(L.uF, F);
   gl.uniform2f(L.uCtr, VW / 2, HOR); gl.uniform2f(L.uSize, VW, VH); gl.uniform2f(L.uRoll, Math.cos(VIEW_ROLL), Math.sin(VIEW_ROLL));
   gl.uniform3f(L.uRing, (SKID.n - 1) % SK_CAP, SK_CAP, SK_SHOWN());
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -51756,10 +52040,10 @@ function lineInit() {
     // (the camera, the depth and its small pull toward the eye are the skid marks', 363)
     gl.attachShader(p, sh(gl.VERTEX_SHADER, `
       attribute vec3 aPos; attribute vec4 aCol; attribute float aX;
-      uniform vec3 uCam; uniform vec2 uCS; uniform float uF; uniform vec2 uCtr; uniform vec2 uSize; uniform vec2 uRoll;
+      uniform vec3 uCam; uniform vec2 uCS; uniform float uF; uniform vec2 uCtr; uniform vec2 uSize; uniform vec2 uRoll; ${TILT_GLSL}
       varying vec4 vCol; varying float vE;
       void main() {
-        float dx = aPos.x - uCam.x, dy = aPos.y - uCam.y, f = dx * uCS.x + dy * uCS.y, r = dy * uCS.x - dx * uCS.y, u = aPos.z - uCam.z;
+        float dx = aPos.x - uCam.x, dy = aPos.y - uCam.y, f = dx * uCS.x + dy * uCS.y, r = dy * uCS.x - dx * uCS.y, u = aPos.z - uCam.z; tilt(f, u);
         float near = 0.5, far = 2000.0, back = 1.0 / (1.0 - clamp(0.09 / max(uCam.z - aPos.z, 0.5), 0.004, 0.18));
         gl_Position = vec4((2.0 * uCtr.x / uSize.x - 1.0) * f + 2.0 * uF * (r * uRoll.x + u * uRoll.y) / uSize.x,
                            (1.0 - 2.0 * uCtr.y / uSize.y) * f + 2.0 * uF * (u * uRoll.x - r * uRoll.y) / uSize.y,
@@ -51785,7 +52069,7 @@ function lineOverlay() {
   const gl = LP.gl, U = LP.loc; if (gl !== GLT.gl) return;
   gl.useProgram(LP.prog);
   gl.bindBuffer(gl.ARRAY_BUFFER, LP.vb); gl.bufferData(gl.ARRAY_BUFFER, LP.v.subarray(0, LP.n * 24), gl.DYNAMIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, LP.ib);
-  gl.uniform3f(U.uCam, CAMX, CAMY, CAMZ); gl.uniform2f(U.uCS, Math.cos(CAMYAW), Math.sin(CAMYAW)); gl.uniform1f(U.uF, F);
+  tiltGL(gl, LP.prog); gl.uniform3f(U.uCam, CAMX, CAMY, CAMZ); gl.uniform2f(U.uCS, Math.cos(CAMYAW), Math.sin(CAMYAW)); gl.uniform1f(U.uF, F);
   gl.uniform2f(U.uCtr, VW / 2, HOR); gl.uniform2f(U.uSize, VW, VH); gl.uniform2f(U.uRoll, Math.cos(VIEW_ROLL), Math.sin(VIEW_ROLL));
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   for (let i = 0; i < 3; i++) gl.enableVertexAttribArray(i);
@@ -52996,12 +53280,13 @@ function addBirdItems(items, dt) {
   const c = Math.cos(CAMYAW), s = Math.sin(CAMYAW);
   for (const f of BIRDS.flocks) for (const b of f.birds) {
     const dx = b.x - CAMX, dy = b.y - CAMY, fwd = dx * c + dy * s, lat = dy * c - dx * s;
-    if (fwd < 1 || fwd > 340 || Math.abs(lat) > fwd * 1.3 + 5) continue;
-    const x = VW / 2 + lat * F / fwd, y = HOR + (CAMZ - b.z) * F / fwd;
+    if (CAMP ? fwd > 340 : fwd < 1 || fwd > 340 || Math.abs(lat) > fwd * 1.3 + 5) continue;
+    const q = camPt(fwd, lat, b.z - CAMZ); if (!q) continue;
+    const x = q[0], y = q[1], dp = q[2];
     if (x < -30 || x > VW + 30 || y < -30 || y > VH + 30) continue;
     if (birdHidden(b.x, b.y, b.z + 0.1)) continue;
-    const w = Math.max(f.ground ? 1.6 : 2.2, f.span * F / fwd), al = clamp((340 - fwd) / 60, 0, 1);   // (never smaller than a couple of pixels, so a far flock still reads)
-    glcItem(items, Math.hypot(dx, dy), b.x, b.y, () => { if (GLC.rec) glcBird(f, b, w * fwd / F, al); else paintBird(f, b, x, y, w, al); });
+    const w = Math.max(f.ground ? 1.6 : 2.2, f.span * F / dp), al = clamp((340 - fwd) / 60, 0, 1);   // (never smaller than a couple of pixels, so a far flock still reads)
+    glcItem(items, Math.hypot(dx, dy), b.x, b.y, () => { if (GLC.rec) glcBird(f, b, w * dp / F, al); else paintBird(f, b, x, y, w, al); });
   }
 }
 // A bird painted at (x, y) on the screen, w pixels across (Classic)
@@ -53026,7 +53311,7 @@ function glcBird(f, b, m, al) {
   const c = Math.cos(CAMYAW), s = Math.sin(CAMYAW), L = GLC.g, q = glsCol(f.col), col = (Math.round(al * 255) << 24 | q[2] << 16 | q[1] << 8 | q[0]) >>> 0;
   if (GLC.nG > GLC_V - 90) return;
   // (r to the right, u up, in widths of the bird)
-  const put = (r, u) => { const o = GLC.nG * 7, g = L.f; g[o] = b.x - s * r * m + GOX; g[o + 1] = b.y + c * r * m + GOY; g[o + 2] = b.z + u * m; L.u[o + 3] = col; g[o + 4] = GLC.cx; g[o + 5] = GLC.cy; g[o + 6] = GLC.reach; GLC.nG++; };
+  const put = (r, u) => { const o = GLC.nG * 7, g = L.f; g[o] = b.x - s * r * m - c * CPS * u * m + GOX; g[o + 1] = b.y + c * r * m - s * CPS * u * m + GOY; g[o + 2] = b.z + CPC * u * m; L.u[o + 3] = col; g[o + 4] = GLC.cx; g[o + 5] = GLC.cy; g[o + 6] = GLC.reach; GLC.nG++; };
   const oval = (r, u, R, U, n) => { for (let i = 0; i < n; i++) { const a0 = i / n * 6.2832, a1 = (i + 1) / n * 6.2832; put(r, u); put(r + Math.cos(a0) * R, u + Math.sin(a0) * U); put(r + Math.cos(a1) * R, u + Math.sin(a1) * U); } };
   if (f.ground) {
     const pk = b.peck < 0.35 ? 0.12 : 0, hd = Math.cos(b.h - CAMYAW) > 0 ? -1 : 1;
@@ -53358,7 +53643,7 @@ function drawWindowLights() {
   W.f = (W.f || 0) + 1;
   const c = Math.cos(CAMYAW), s = Math.sin(CAMYAW), far = LOWG() ? 70 : 110, farO = LOWG() ? 140 : 240, a = tod === 'night' ? 1 : 0.6;
   const warm = WIN_PATH.warm, cool = WIN_PATH.cool; warm.length = 0; cool.length = 0;
-  const P = (x, y, z) => { const dx = x - CAMX, dy = y - CAMY, f = dx * c + dy * s; if (f < 0.5) return null; return [VW / 2 + (dy * c - dx * s) * F / f, HOR + (CAMZ - z) * F / f, f]; };
+  const P = (x, y, z) => { const dx = x - CAMX, dy = y - CAMY; return camPt(dx * c + dy * s, dy * c - dx * s, z - CAMZ, 0.5); };   // (Classic's, so never tilted)
   ctx.save();
   for (const H of W.houses) {
     const reach = H.cols.length ? farO : far;
@@ -53484,6 +53769,7 @@ function slampItems(items, dist) {
 function slampPools(post) {
   if (MAP_KIND !== 'world' || !WORLD || !WORLD.regions || !isDark()) return;
   const W = slampBuild(), far = LOWG() ? 45 : 75, c = Math.cos(CAMYAW), s = Math.sin(CAMYAW), N = LOWG() ? 12 : 20;
+  const chip = hlgInit();   // (lit per pixel with the headlight beams, 181: whole even when you stand in one)
   ctx.save();
   ctx.globalCompositeOperation = post ? 'lighter' : 'color-dodge';
   for (let i = Math.floor((CAMX - far) / 32); i <= Math.floor((CAMX + far) / 32); i++) for (let j = Math.floor((CAMY - far) / 32); j <= Math.floor((CAMY + far) / 32); j++) {
@@ -53493,6 +53779,7 @@ function slampPools(post) {
       const cx = L.x + L.ax * 1.7, cy = L.y + L.ay * 1.7, d = Math.hypot(cx - CAMX, cy - CAMY);
       if (d > far || (cx - CAMX) * c + (cy - CAMY) * s < -12) continue;
       const fade = 1 - smooth01(far * 0.6, far, d), rad = 10;
+      if (chip) { if (!post) hlgPool(L, cx, cy, rad, fade); continue; }
       // the outline is the true circle on the ground; the falloff inside it is a radial gradient laid on the ground
       // through the projection's local slope at the middle (so it never shows as rings)
       const C = proj(cx, cy, 0.02), X = proj(cx + 2, cy, 0.02), Y = proj(cx, cy + 2, 0.02);
@@ -53766,11 +54053,11 @@ function wglInit() {
     const hp = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT).precision > 0 ? 'highp' : 'mediump', p = gl.createProgram();
     gl.attachShader(p, sh(gl.VERTEX_SHADER, `
       attribute vec3 aPos; attribute vec3 aCol; attribute vec4 aUV; attribute vec2 aT; attribute vec2 aK;   // aUV: where on the pane, and its size, m; aT: along the wall; aK: kind + a number of its own, reach
-      uniform vec3 uCam; uniform vec2 uCS; uniform float uF; uniform vec2 uCtr; uniform vec2 uSize; uniform vec2 uRoll;
+      uniform vec3 uCam; uniform vec2 uCS; uniform float uF; uniform vec2 uCtr; uniform vec2 uSize; uniform vec2 uRoll; ${TILT_GLSL}
       varying vec3 vC; varying vec4 vU; varying vec3 vV; varying vec2 vK;
       void main() {
         vec3 q = aPos - uCam;
-        float f = q.x * uCS.x + q.y * uCS.y, r = q.y * uCS.x - q.x * uCS.y, u = q.z, near = 0.5, far = 2000.0;   // (the same camera and depth as the scenery's)
+        float f = q.x * uCS.x + q.y * uCS.y, r = q.y * uCS.x - q.x * uCS.y, u = q.z, near = 0.5, far = 2000.0; tilt(f, u);   // (the same camera and depth as the scenery's)
         gl_Position = vec4((2.0 * uCtr.x / uSize.x - 1.0) * f + 2.0 * uF * (r * uRoll.x + u * uRoll.y) / uSize.x,
                            (1.0 - 2.0 * uCtr.y / uSize.y) * f + 2.0 * uF * (u * uRoll.x - r * uRoll.y) / uSize.y,
                            (f * (far + near) - 2.0 * far * near) / (far - near), f);
@@ -53898,7 +54185,7 @@ function wglDraw(list) {
     const dx = q.x - CAMX, dy = q.y - CAMY; if (dx * c + dy * s < -100 || Math.hypot(dx, dy) > q.reach + 100) continue;
     if (!n) {
       gl.useProgram(WGL.prog);
-      gl.uniform3f(L.cam, CAMX, CAMY, CAMZ); gl.uniform2f(L.cs, c, s); gl.uniform1f(L.F, F); gl.uniform2f(L.ctr, VW / 2, HOR); gl.uniform2f(L.size, VW, VH); gl.uniform2f(L.roll, Math.cos(VIEW_ROLL), Math.sin(VIEW_ROLL));
+      tiltGL(gl, WGL.prog); gl.uniform3f(L.cam, CAMX, CAMY, CAMZ); gl.uniform2f(L.cs, c, s); gl.uniform1f(L.F, F); gl.uniform2f(L.ctr, VW / 2, HOR); gl.uniform2f(L.size, VW, VH); gl.uniform2f(L.roll, Math.cos(VIEW_ROLL), Math.sin(VIEW_ROLL));
       for (const [a] of L.a) gl.enableVertexAttribArray(a);
       gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(false); gl.disable(gl.CULL_FACE);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -6);
@@ -57586,7 +57873,7 @@ function smShot(id, paint, w, h, X, side) {
   gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.depthMask(true);
   gl.clearColor(0, 0, 0, 0); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.useProgram(CELG.prog);
-  gl.uniform3f(L.uCam, cx, cy, cz); gl.uniform2f(L.uCS, c, s); gl.uniform1f(L.uF, Fp); gl.uniform2f(L.uCtr, ctrX, ctrY); gl.uniform2f(L.uSize, w, h);
+  tiltGL(gl, CELG.prog, 0); gl.uniform3f(L.uCam, cx, cy, cz); gl.uniform2f(L.uCS, c, s); gl.uniform1f(L.uF, Fp); gl.uniform2f(L.uCtr, ctrX, ctrY); gl.uniform2f(L.uSize, w, h);
   gl.uniform2f(L.uRoll, 1, 0); gl.uniform2f(L.uNF, 0.1, 400); gl.uniform3f(L.uClip, 0, 0, 0); gl.uniform1f(L.uSunK, 1); gl.uniform2f(L.uAmb, 0.5, 0.16);
   const sun = [0.45, 0.55, 0.7], sl = Math.hypot(...sun); gl.uniform3f(L.uSun, sun[0] / sl, sun[1] / sl, sun[2] / sl);   // (from the camera's side, up and toward the front)
   gl.uniform3f(L.uNight, 1, 1, 1); gl.uniform1f(L.uAlpha, 1); gl.uniform1f(L.uPt, 0); gl.uniform1f(L.uTr, tr);
@@ -61022,8 +61309,8 @@ if (typeof MutationObserver !== 'undefined') new MutationObserver(() => {   // (
 // block, pegboard, roll-up door slats, wood) and the lights (the nearest 16 fluorescent fixtures and the daylight from
 // the windows) are worked out per pixel. Cars that can take a smooth body (Settings > Car models: Realistic) are drawn
 // by the smooth shader (203) with the same camera, built one a frame as you walk in; the rest, and every car until
-// its smooth body is ready, are boxes from its shape in the room's shader. The camera is the game's: no true pitch,
-// looking up and down shifts the picture (uCtr), so both shaders share one depth buffer exactly.
+// its smooth body is ready, are boxes from its shape in the room's shader. The camera is the game's, truly tilted
+// (uTilt, TILT_GLSL in 100), and both shaders share one depth buffer exactly.
 // The main loop hands its frames here while GW.on (frame, 300-main-loop.js).
 const GW = {on: false, x: 0, y: 0, yaw: 0, pitch: 0, bob: 0, step: 0, keys: {}, drag: null, L: 20, gl: null, prog: null, loc: null, room: null, shade: null,
   cars: [], obst: [], lights: [], door: null, spots: [], target: null, msg: '', msgT: 0, fail: false, last: 0, W: 15, spec: null};
@@ -61402,12 +61689,12 @@ function gwProgram(gl, wash) {
     const prog = gl.createProgram();
     gl.attachShader(prog, sh(gl.VERTEX_SHADER, `
       attribute vec3 aP; attribute vec3 aN; attribute vec4 aC; attribute float aK;
-      uniform vec3 uCam; uniform vec2 uCS; uniform float uF; uniform vec2 uCtr; uniform vec2 uSize; uniform vec2 uNF;
+      uniform vec3 uCam; uniform vec2 uCS; uniform float uF; uniform vec2 uCtr; uniform vec2 uSize; uniform vec2 uNF; ${TILT_GLSL}
       varying vec3 vP; varying vec3 vN; varying vec4 vC; varying float vK;
       void main() {
         vP = aP; vN = aN; vC = aC; vK = aK;
         float dx = aP.x - uCam.x, dy = aP.y - uCam.y;
-        float f = dx * uCS.x + dy * uCS.y, r = dy * uCS.x - dx * uCS.y, u = aP.z - uCam.z;
+        float f = dx * uCS.x + dy * uCS.y, r = dy * uCS.x - dx * uCS.y, u = aP.z - uCam.z; tilt(f, u);
         float near = uNF.x, far = uNF.y;
         gl_Position = vec4((2.0 * uCtr.x / uSize.x - 1.0) * f + 2.0 * uF * r / uSize.x,
                            (1.0 - 2.0 * uCtr.y / uSize.y) * f + 2.0 * uF * u / uSize.y,
@@ -61583,12 +61870,13 @@ function gwFrame(dt) {
   if (mgOn()) { mgFrame(dt); return; }   // (a close-up of the work has the screen: 409-mechanic.js)
   gwMove(dt);
   gwDraw();
+  { const c = gwCam(); drawOwnLegs(GW.pitch, {F: c.F, y: c.cy}, c.z, GW.step * Math.PI, 0.6); }   // (your own legs, looking down)
   gwHud(dt);
 }
 function gwMove(dt) {
   const K = GW.keys, k = c => !!K[c];
   const turn = (k('ArrowLeft') ? -1 : 0) + (k('ArrowRight') ? 1 : 0), look = (k('ArrowUp') ? 1 : 0) + (k('ArrowDown') ? -1 : 0);
-  GW.yaw += turn * 1.9 * dt; GW.pitch = clamp(GW.pitch + look * 1.2 * dt, -0.62, 0.62);
+  GW.yaw += turn * 1.9 * dt; GW.pitch = clamp(GW.pitch + look * 1.9 * dt, ...pitchLim(true));
   const [fwd, side, pace] = padPace((k('KeyW') ? 1 : 0) - (k('KeyS') ? 1 : 0), (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0));   // (a controller's stick: 296)
   const sp = ((k('ShiftLeft') || k('ShiftRight')) ? 3.6 : 1.7) * pace, len = Math.hypot(fwd, side) || 1;
   const c = Math.cos(GW.yaw), s = Math.sin(GW.yaw);
@@ -61611,10 +61899,10 @@ function gwCollide() {
     if (m === pl) GW.x = x0; else if (m === pr) GW.x = x1; else if (m === pd) GW.y = y0; else GW.y = y1;
   }
 }
-// The camera for this frame (the game's: forward f, right r, up; looking up or down moves the center line)
+// The camera for this frame (the game's: forward f, right r, up, tilted by p)
 function gwCam() {
   const F = VH * 0.78, c = Math.cos(GW.yaw), s = Math.sin(GW.yaw);
-  return {x: GW.x, y: GW.y, z: GW_EYE + GW.bob, c, s, F, cx: VW / 2, cy: VH / 2 + F * Math.tan(GW.pitch), w: VW, h: VH};
+  return {x: GW.x, y: GW.y, z: GW_EYE + GW.bob, c, s, F, p: GW.pitch, cx: VW / 2, cy: VH / 2, w: VW, h: VH};
 }
 // (cam and R, a room's {room, shade, cars, lights, L, W}, are this garage's own unless given: the home menu's, 399)
 function gwDraw(cam = gwCam(), R = GW) {
@@ -61635,7 +61923,7 @@ function gwPaint(cam, R) {
   // the room (and the box-model cars), then the shadows on the floor
   gl.useProgram(GW.prog);
   const L = GW.loc;
-  gl.uniform3f(L.uCam, cam.x, cam.y, cam.z); gl.uniform2f(L.uCS, cam.c, cam.s); gl.uniform1f(L.uF, cam.F);
+  tiltGL(gl, GW.prog, cam.p || 0); gl.uniform3f(L.uCam, cam.x, cam.y, cam.z); gl.uniform2f(L.uCS, cam.c, cam.s); gl.uniform1f(L.uF, cam.F);
   gl.uniform2f(L.uCtr, cam.cx, cam.cy); gl.uniform2f(L.uSize, cam.w, cam.h); gl.uniform2f(L.uNF, 0.06, 150);
   gl.uniform2f(L.uRoom, R.L, R.W);
   // the 16 lights nearest the eye
@@ -61665,7 +61953,7 @@ function gwPaint(cam, R) {
 function gwDrawSmooth(cam, cars, lit) {   // (lit: {dir, k, amb, tone}, or the garage's own fixtures)
   const gl = GLT.gl, L = CELG.loc;
   gl.useProgram(CELG.prog);
-  gl.uniform3f(L.uCam, cam.x, cam.y, cam.z); gl.uniform2f(L.uCS, cam.c, cam.s); gl.uniform1f(L.uF, cam.F); gl.uniform2f(L.uCtr, cam.cx, cam.cy); gl.uniform2f(L.uSize, cam.w, cam.h);
+  tiltGL(gl, CELG.prog, cam.p || 0); gl.uniform3f(L.uCam, cam.x, cam.y, cam.z); gl.uniform2f(L.uCS, cam.c, cam.s); gl.uniform1f(L.uF, cam.F); gl.uniform2f(L.uCtr, cam.cx, cam.cy); gl.uniform2f(L.uSize, cam.w, cam.h);
   gl.uniform2f(L.uRoll, 1, 0); gl.uniform2f(L.uNF, 0.06, 150); gl.uniform3f(L.uClip, 0, 0, 0);
   // the light from overhead fixtures, a little from the windows' side; dimmer and warmer than outdoors
   const Q = lit || {dir: [0.25, 0.35, 0.9], k: 0.85, amb: [0.42, 0.2], tone: [0.86, 0.85, 0.82]}, sun = Q.dir, sl = Math.hypot(...sun);
@@ -61833,7 +62121,7 @@ addEventListener('mousemove', e => {
   if (document.pointerLockElement === cv) { mx = e.movementX; my = e.movementY; }
   else if (GW.drag) { mx = e.clientX - GW.drag.x; my = e.clientY - GW.drag.y; GW.drag = {x: e.clientX, y: e.clientY}; }
   else return;
-  GW.yaw += mx * 0.0024; GW.pitch = clamp(GW.pitch - my * 0.0024, -0.62, 0.62);
+  GW.yaw += mx * 0.0024; GW.pitch = clamp(GW.pitch - my * 0.0024, ...pitchLim(true));
 });
 /* ---------- Story mode (first person, open world) ---------- */
 // The new story mode, started 2026-12-14: everything happens in first person or behind the wheel in the open world.
@@ -71761,7 +72049,7 @@ function wkStep(dt) {
   bfStep(); if (bfHold()) { S.t += dt; worldLifeStep(dt); return; }   // (watching the cover come off: 409-z-barn-finds)
   const K = WK.keys, k = c => !!K[c];
   WK.yaw += ((k('ArrowRight') ? 1 : 0) - (k('ArrowLeft') ? 1 : 0)) * 1.9 * dt;
-  WK.pitch = clamp(WK.pitch + ((k('ArrowUp') ? 1 : 0) - (k('ArrowDown') ? 1 : 0)) * 1.2 * dt, -0.7, 0.7);
+  WK.pitch = clamp(WK.pitch + ((k('ArrowUp') ? 1 : 0) - (k('ArrowDown') ? 1 : 0)) * 1.9 * dt, ...pitchLim());
   const [fwd, side, pace] = padPace((k('KeyW') ? 1 : 0) - (k('KeyS') ? 1 : 0), (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0));   // (a controller's stick: 296)
   const run = k('ShiftLeft') || k('ShiftRight'), sp = (run ? 4.5 : 1.7) * pace, len = Math.hypot(fwd, side) || 1;
   const c = Math.cos(WK.yaw), s = Math.sin(WK.yaw);
@@ -71777,13 +72065,15 @@ function wkStep(dt) {
   S.t += dt;
   worldLifeStep(dt);   // the traffic keeps moving while you walk (365)
 }
+// The camera tilted by p with the horizon's place k down the screen (Classic slides the picture instead)
+function walkTilt(p, k = 0.5) { if (tiltOK()) { camTilt(p); HOR = VH * k; } else HOR = VH * k + Math.tan(clamp(p, -0.7, 0.7)) * F; }
 // The camera while walking (from setCam): a person's eye, bobbing a little with each step
 function wkCam() {
   if (bfCam()) return;
   F = VH * 0.85;
   CAMX = WK.x; CAMY = WK.y; CAMYAW = WK.yaw;
   CAMZ = elev(WK.x, WK.y) + WK_EYE + Math.abs(Math.sin(WK.bob)) * 0.035;
-  HOR = VH * 0.5 + Math.tan(WK.pitch) * F;
+  walkTilt(WK.pitch);
 }
 // Which place's yellow box the walker stands in
 function wkZone() {
@@ -71869,7 +72159,7 @@ addEventListener('mousemove', e => {
   if (document.pointerLockElement === cv) { mx = e.movementX; my = e.movementY; }
   else if (WK.drag) { mx = e.clientX - WK.drag.x; my = e.clientY - WK.drag.y; WK.drag = {x: e.clientX, y: e.clientY}; }
   else return;
-  WK.yaw += mx * 0.0024; WK.pitch = clamp(WK.pitch - my * 0.0024, -0.7, 0.7);
+  WK.yaw += mx * 0.0024; WK.pitch = clamp(WK.pitch - my * 0.0024, ...pitchLim());
 });
 
 // ---- Mouse look while driving: with the mouse captured (in the story it stays captured from walking and the rooms, so
@@ -71877,7 +72167,7 @@ addEventListener('mousemove', e => {
 // head in the cockpit (the cab and the world together) or swings the chase and bumper cameras round. A little after the mouse
 // goes still the view drifts back to the front (lookStep). Not in the Classic 2D cockpit (it cannot turn).
 // (LOOK itself is declared in 100-renderer.js, beside VIEW: setCam runs at load)
-function lookReset() { LOOK.yaw = 0; LOOK.pitch = 0; LOOK.idle = 9; LOOK.stick = false; LOOK.back = -1; LOOK.on = false; LOOK.c = 1; LOOK.s = 0; LOOK.dy = 0; }
+function lookReset() { LOOK.yaw = 0; LOOK.pitch = 0; LOOK.idle = 9; LOOK.stick = false; LOOK.back = -1; LOOK.on = false; LOOK.c = 1; LOOK.s = 0; LOOK.dy = LOOK.p = LOOK.sp = 0; LOOK.cp = 1; }
 function lookOk() { return VIEW === 'chase' || VIEW === 'bumper' || (VIEW === 'cockpit' && has3dCab()); }
 function lookStep(dt) {
   if (SHOWCASE || !lookOk()) { lookReset(); return; }
@@ -71896,7 +72186,9 @@ function lookStep(dt) {
   if (Math.abs(LOOK.yaw) < 1e-4 && Math.abs(LOOK.pitch) < 1e-4) { LOOK.yaw = 0; LOOK.pitch = 0; }
   LOOK.on = VIEW === 'cockpit' && (LOOK.yaw !== 0 || LOOK.pitch !== 0);
   LOOK.c = Math.cos(LOOK.yaw); LOOK.s = Math.sin(LOOK.yaw);
-  LOOK.dy = Math.tan(LOOK.pitch) * F;
+  // Up and down: a true tilt of the camera (camTilt) and of the head in the cab (cabCam), or on Classic a slid picture
+  const t = tiltOK(), q = clamp(LOOK.pitch, ...pitchLim());
+  LOOK.p = t ? q : 0; LOOK.cp = Math.cos(LOOK.p); LOOK.sp = Math.sin(LOOK.p); LOOK.dy = t ? 0 : Math.tan(q) * F;
 }
 function lookDriving() { return !GW.on && !WK.on && !SHOWCASE && $('title').hidden && $('overlay').hidden && !PAUSED && !S.finished; }
 cv.addEventListener('mousedown', () => {
@@ -71906,7 +72198,7 @@ cv.addEventListener('mousedown', () => {
 addEventListener('mousemove', e => {
   if (!lookDriving() || document.pointerLockElement !== cv || !lookOk()) return;
   const lim = VIEW === 'cockpit' ? 2.2 : Math.PI;
-  LOOK.yaw = clamp(LOOK.yaw + e.movementX * 0.0024, -lim, lim); LOOK.pitch = clamp(LOOK.pitch - e.movementY * 0.0024, -0.5, 0.45);
+  LOOK.yaw = clamp(LOOK.yaw + e.movementX * 0.0024, -lim, lim); LOOK.pitch = clamp(LOOK.pitch - e.movementY * 0.0024, ...pitchLim());
   LOOK.idle = 0; LOOK.stick = false;
 });
 /* ---------- Story mode: washing a car by hand ---------- */
@@ -72705,7 +72997,7 @@ function bfCloth(P, body, k) {
 // ---- Drawing
 // A face on the 2D canvas, cut off at the eye so walls you stand beside stay whole
 function bfPaint(f) {
-  const c = Math.cos(CAMYAW), s = Math.sin(CAMYAW), Q = f.p.map(p => { const dx = p[0] - CAMX, dy = p[1] - CAMY; return [dx * c + dy * s, dy * c - dx * s, p[2] - CAMZ]; }), N = 0.25, R = [];
+  const c = Math.cos(CAMYAW), s = Math.sin(CAMYAW), Q = f.p.map(p => { const dx = p[0] - CAMX, dy = p[1] - CAMY; const f0 = dx * c + dy * s, u = p[2] - CAMZ; return [f0 * CPC + u * CPS, dy * c - dx * s, u * CPC - f0 * CPS]; }), N = 0.25, R = [];
   for (let i = 0; i < Q.length; i++) { const a = Q[i], b = Q[(i + 1) % Q.length]; if (a[0] >= N) R.push(a); if ((a[0] >= N) !== (b[0] >= N)) { const t = (N - a[0]) / (b[0] - a[0]); R.push([N, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]); } }
   if (R.length > 2) seamFill(R.map(q => [VW / 2 + q[1] * F / q[0], HOR - q[2] * F / q[0]]), `rgb(${f.c[0] | 0},${f.c[1] | 0},${f.c[2] | 0})`);
 }
@@ -72845,7 +73137,7 @@ function bfCam() {
   const P = bfPad(A.id), G = bfFrame(P), body = rosterOf(BF_FINDS[A.id].car).body, o = bfPlace(A.id, wkFoot(body)), e = smooth01(0, 7.5, A.t), z = bfBase(P);
   const p = G.pt(1.35 - 0.25 * e, -2.6 + 1.5 * e), m = [o.x, o.y], k = smooth01(0, 0.9, A.t), fx = A.from.x, fy = A.from.y; CAMX = fx + (p[0] - fx) * k; CAMY = fy + (p[1] - fy) * k;
   const yaw = Math.atan2(m[1] - CAMY, m[0] - CAMX); CAMYAW = A.from.yaw + wrapA(yaw - A.from.yaw) * k; CAMZ = z + WK_EYE + (1.42 - WK_EYE + 0.12 * e) * k; F = VH * (0.85 + 0.13 * e * k);
-  HOR = VH * (0.5 - 0.14 * k) + Math.tan(A.from.pitch) * F * (1 - k); return true;
+  walkTilt(A.from.pitch * (1 - k), 0.5 - 0.14 * k); return true;
 }
 
 // ---- What you are looking at on foot: {say, run}, or null

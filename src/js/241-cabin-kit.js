@@ -541,6 +541,13 @@ function ckBuild(K, paint) {
   const md = K.mid, cu = E.u + 0.05;   // (the seat's middle)
   ckSeat(K, md, cu, S.seat === 'bench' ? null : pv, paint);
   ckConsole(K, md, paint);
+  // Your own seat, seen looking down at your lap: its cushion and the foot of its back (the smooth cabins have a whole one)
+  if (!CK.B) {
+    const w0 = S.seat === 'bench' ? -hw + 0.06 : dv - 0.26, w1 = S.seat === 'bench' ? E.v + 0.24 : dv + 0.26, z = G.sz, o = K.own = [];
+    ckBox(o, cu - 0.22, cu + 0.27, w0, w1, z - 0.14, z, S.seatCol);
+    if (S.seat !== 'bench') ckQuad(o, [[cu - 0.18, w0 + 0.08, z + 0.002], [cu + 0.23, w0 + 0.08, z + 0.002], [cu + 0.23, w1 - 0.08, z + 0.002], [cu - 0.18, w1 - 0.08, z + 0.002]], S.ins);
+    ckSlab(o, cu - 0.2, z - 0.02, cu - 0.28, z + 0.26, w0, w1, 0.12, ckT(S.seatCol, -0.06));
+  }
 }
 // The passenger's seat, or a bench across the cab (your own seat is under you: only its far edge shows)
 function ckSeat(K, out, cu, vc, paint) {

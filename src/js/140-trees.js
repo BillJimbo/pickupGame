@@ -28,8 +28,7 @@ function makeTree(cx, cy, pine, rnd, extra) {
 function projZ(wx, wy, z) {
   const dx = wx - CAMX, dy = wy - CAMY, c = Math.cos(CAMYAW), s = Math.sin(CAMYAW);
   const fwd = dx * c + dy * s;
-  if (fwd < 1) return null;
-  return [VW / 2 + (dy * c - dx * s) * F / fwd, HOR + (CAMZ - z) * F / fwd, fwd];
+  return camPt(fwd, dy * c - dx * s, z - CAMZ);
 }
 const SUN_V = [Math.cos(SUN_AZ), Math.sin(SUN_AZ)];
 const shadeRgb = (c, l) => `rgb(${Math.min(255, c[0] * l) | 0},${Math.min(255, c[1] * l) | 0},${Math.min(255, c[2] * l) | 0})`;

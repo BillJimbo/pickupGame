@@ -6,7 +6,7 @@
 const HLG = {gl: null, beam: null, lamp: null, vb: null, bb: null, ib: null, lb: null, bad: null, q: [], n: 0, box: null, fill: false, walls: null, v: new Float32Array(4096)};
 const HLG_N = 26, HLG_M = 13, HLG_FAR = 58, HLG_MAX = 40;   // a beam's rows along it and columns across, how far it reaches, m, and the most drawn at once
 const HLG_VS = `
-  uniform vec3 uCam; uniform vec2 uCS; uniform float uF; uniform vec2 uCtr; uniform vec2 uSize; uniform vec2 uRoll;
+  uniform vec3 uCam; uniform vec2 uCS; uniform float uF; uniform vec2 uCtr; uniform vec2 uSize; uniform vec2 uRoll; ${TILT_GLSL}
   // the scenery's camera and depth (220). pull: tested as if it stood that much nearer, m
   vec4 place(float f, float r, float u, float pull) {
     float near = 0.5, far = 2000.0, g = max(f - pull, 0.51);
@@ -30,10 +30,15 @@ function hlgInit() {
     HLG.beam = make(`
       attribute vec3 aPos; attribute vec4 aB; attribute float aR;   // aB: meters ahead, meters to the right, half the lamps' spread, strength. aR: how far to a wall that way
       varying vec4 vB; varying float vR;
-      void main() { vec3 q = aPos - uCam; float f = dot(q.xy, uCS); vB = aB; vR = aR; gl_Position = place(f, q.y * uCS.x - q.x * uCS.y, q.z, 0.4 + 0.05 * f); }`, `
+      void main() { vec3 q = aPos - uCam; float f = dot(q.xy, uCS); tilt(f, q.z); vB = aB; vR = aR; gl_Position = place(f, q.y * uCS.x - q.x * uCS.y, q.z, 0.4 + 0.05 * f); }`, `
       uniform vec4 uTint; varying vec4 vB; varying float vR;
       float g(float x) { return exp(-x * x); }
       void main() {
+        if (vB.z < 0.0) {   // (a street lamp's pool, hlgPool: d and x from its middle, over its radius)
+          float r = length(vB.xy), k = r < 0.3 ? mix(1.0, 0.75, r / 0.3) : r < 0.6 ? mix(0.75, 0.32, (r - 0.3) / 0.3) : r < 0.85 ? mix(0.32, 0.08, (r - 0.6) / 0.25) : max(0.0, mix(0.08, 0.0, (r - 0.85) / 0.15)), warm = step(uTint.a, 0.5);
+          k = clamp(k * vB.w * mix(0.55, 0.1, warm) + (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0 * step(r, 1.0), 0.0, 1.0);
+          gl_FragColor = vec4(mix(vec3(0.839, 0.745, 0.502), vec3(1.0, 0.839, 0.588), warm) * k, k); return;
+        }
         float d = vB.x, x = vB.y, hv = vB.z, w = hv + 0.6 + 9.5 * (1.0 - exp(-d / 13.0));
         if (x < 0.0) w *= 1.0 - 0.3 * smoothstep(20.0, 45.0, d);   // (dipped: less of it far out on the oncoming side)
         float I = smoothstep(0.0, 4.5, d) / (1.0 + d * d / 576.0) * (1.0 - smoothstep(34.0, ${HLG_FAR}.0, d));
@@ -48,7 +53,7 @@ function hlgInit() {
       attribute vec3 aPos; attribute vec4 aS; attribute vec4 aCol;   // aS: the corner (-1 to 1), half width and height, m
       varying vec2 vS; varying vec4 vC;
       void main() {
-        vec3 q = aPos - uCam; float f = dot(q.xy, uCS), px = max(f, 1.0) / uF, flare = aS.z > aS.w * 1.5 ? 1.0 : 0.0;
+        vec3 q = aPos - uCam; float f = dot(q.xy, uCS); tilt(f, q.z); float px = max(f, 1.0) / uF, flare = aS.z > aS.w * 1.5 ? 1.0 : 0.0;
         vec2 h = flare > 0.5 ? max(aS.zw, vec2(8.0, 0.36) * px) : max(aS.zw, vec2(1.5 * px));
         vS = aS.xy; vC = vec4(aCol.rgb, flare > 0.5 ? -aCol.a : aCol.a);
         gl_Position = f < 1.0 ? vec4(2.0, 2.0, 2.0, 1.0) : place(f, q.y * uCS.x - q.x * uCS.y + aS.x * h.x, q.z + aS.y * h.y, max(1.3, 0.05 * f));
@@ -76,7 +81,7 @@ function hlgSend(P, len, count, tint, onto) {
   const gl = GLT.gl, U = P.U;
   if (!onto) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
   gl.useProgram(P.p);
-  gl.uniform3f(U.uCam, CAMX, CAMY, CAMZ); gl.uniform2f(U.uCS, Math.cos(CAMYAW), Math.sin(CAMYAW)); gl.uniform1f(U.uF, F); gl.uniform2f(U.uCtr, VW / 2, HOR); gl.uniform2f(U.uSize, VW, VH); gl.uniform2f(U.uRoll, Math.cos(VIEW_ROLL), Math.sin(VIEW_ROLL));
+  tiltGL(gl, P.p); gl.uniform3f(U.uCam, CAMX, CAMY, CAMZ); gl.uniform2f(U.uCS, Math.cos(CAMYAW), Math.sin(CAMYAW)); gl.uniform1f(U.uF, F); gl.uniform2f(U.uCtr, VW / 2, HOR); gl.uniform2f(U.uSize, VW, VH); gl.uniform2f(U.uRoll, Math.cos(VIEW_ROLL), Math.sin(VIEW_ROLL));
   if (tint) gl.uniform4f(U.uTint, ...tint);
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   gl.bindBuffer(gl.ARRAY_BUFFER, tint ? HLG.bb : HLG.vb); if (len) gl.bufferData(gl.ARRAY_BUFFER, HLG.v.subarray(0, len), gl.DYNAMIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, tint ? HLG.ib : HLG.lb);
@@ -125,17 +130,27 @@ function hlgBeam(x, y, h, front, hv, power, post) {
   }
   HLG.q.push(q);
 }
+// A street lamp's pool of light on the ground (slampPools, 366): a beam's grid laid square under the lamp and kept with it
+function hlgPool(L, cx, cy, rad, k) {
+  if (HLG.q.length >= HLG_MAX) return;
+  let q = L.pool;
+  if (!q) {
+    q = L.pool = new Float32Array((HLG_N + 1) * HLG_M * 8); let o = 0;
+    for (let i = 0; i <= HLG_N; i++) for (let j = 0; j < HLG_M; j++) { const a = i / HLG_N * 2 - 1, b = j / (HLG_M - 1) * 2 - 1, x = cx + a * rad, y = cy + b * rad; q[o++] = x; q[o++] = y; q[o++] = elev(x, y) + 0.03; q[o++] = a; q[o++] = b; q[o++] = -1; q[o++] = k; q[o++] = 99; }
+  } else if (q[6] !== k) for (let o = 6; o < q.length; o += 8) q[o] = k;
+  HLG.q.push(q);
+}
 // Where on the screen the beams just gathered are: x, y, width, height in canvas pixels, or null when none is in view
 function hlgBox() {
   const c = Math.cos(CAMYAW), s = Math.sin(CAMYAW), v = HLG.v, n = HLG.n * (HLG_N + 1) * HLG_M * 8, W = GLT.cv.width, H = GLT.cv.height, K = W / VW;
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   for (let r = 0; r < n; r += HLG_M * 8) for (const o of [r, r + (HLG_M >> 1) * 8, r + (HLG_M - 1) * 8]) {   // (each row's two ends and its middle)
-    const dx = v[o] - CAMX, dy = v[o + 1] - CAMY, f = dx * c + dy * s, l = dy * c - dx * s, h = CAMZ - v[o + 2];
+    const dx = v[o] - CAMX, dy = v[o + 1] - CAMY, f0 = dx * c + dy * s, l = dy * c - dx * s, h0 = v[o + 2] - CAMZ, f = f0 * CPC + h0 * CPS, h = f0 * CPS - h0 * CPC;   // (tilted, as camPt)
     if (f < 0.6) { if (f > -8) { y1 = VH; if (l < 0) x0 = Math.min(x0, 0); else x1 = Math.max(x1, VW); } continue; }   // (beside or under the camera: to the edge)
     const X = VW / 2 + l * F / f, Y = HOR + h * F / f; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y);
   }
   if (y0 > VH) return null;
-  if (VIEW_ROLL) return [0, 0, W, H];
+  if (VIEW_ROLL || CAMP) return [0, 0, W, H];
   x0 = Math.max(0, Math.floor(x0 * K) - 6); y0 = Math.max(0, Math.floor(y0 * K) - 12); x1 = Math.min(W, Math.ceil(x1 * K) + 6); y1 = Math.min(H, Math.ceil(y1 * K) + 6);
   return x1 > x0 && y1 > y0 ? [x0, y0, x1 - x0, y1 - y0] : null;
 }

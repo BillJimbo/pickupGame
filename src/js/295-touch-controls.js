@@ -192,9 +192,9 @@ cv.addEventListener('pointermove', e => {
   const L = TC.look; if (!L || e.pointerId !== L.id) return;
   const k = 0.0052, dx = (e.clientX - L.x) * k, dy = (e.clientY - L.y) * k; L.x = e.clientX; L.y = e.clientY;
   if (mgOn()) {}   // (the finger aims: 409-mechanic.js)
-  else if (GW.on) { GW.yaw += dx; GW.pitch = clamp(GW.pitch - dy, -0.62, 0.62); }
-  else if (WK.on) { WK.yaw += dx; WK.pitch = clamp(WK.pitch - dy, -0.7, 0.7); }
-  else if (!STUDIO && lookDriving() && lookOk()) { const lim = VIEW === 'cockpit' ? 2.2 : Math.PI; LOOK.yaw = clamp(LOOK.yaw + dx, -lim, lim); LOOK.pitch = clamp(LOOK.pitch - dy, -0.5, 0.45); LOOK.idle = 0; LOOK.stick = false; }
+  else if (GW.on) { GW.yaw += dx; GW.pitch = clamp(GW.pitch - dy, ...pitchLim(true)); }
+  else if (WK.on) { WK.yaw += dx; WK.pitch = clamp(WK.pitch - dy, ...pitchLim()); }
+  else if (!STUDIO && lookDriving() && lookOk()) { const lim = VIEW === 'cockpit' ? 2.2 : Math.PI; LOOK.yaw = clamp(LOOK.yaw + dx, -lim, lim); LOOK.pitch = clamp(LOOK.pitch - dy, ...pitchLim()); LOOK.idle = 0; LOOK.stick = false; }
 });
 for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, e => { if (TC.look && TC.look.id === e.pointerId) TC.look = null; });
 // Phones only allow sound once a finger has lifted, and must fall silent when the page is put away

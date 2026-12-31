@@ -362,6 +362,7 @@ function skyBgStep(Q) {
 }
 function drawSky() {
   sunUpdate();   // (where the sun is this frame: 225)
+  if (skyTilt()) return;   // (on the graphics chip, for a camera that tilts: 106)
   const [k1, k2, w2, sun2] = skyBlendNow();
   const P = VIEW_PAD, W2 = VW + 2 * P;   // wider than the screen while the cockpit view is rolled, so no corner is left bare
   if (P) ctx.translate(-P, 0);

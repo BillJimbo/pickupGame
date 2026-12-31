@@ -18,13 +18,13 @@ function glsInit() {
   gl.attachShader(prog, sh(gl.VERTEX_SHADER, `
     attribute vec3 aPos; attribute vec4 aCol; attribute vec3 aC;
     uniform vec3 uCam; uniform vec2 uCS; uniform float uF; uniform vec2 uCtr; uniform vec2 uSize; uniform vec2 uSlice; uniform vec2 uRoll;
-    uniform vec3 uSC; uniform vec3 uSX; uniform vec3 uSY; uniform vec3 uSZ; uniform float uSnow;
+    uniform vec3 uSC; uniform vec3 uSX; uniform vec3 uSY; uniform vec3 uSZ; uniform float uSnow; ${TILT_GLSL}
     varying vec4 vCol; varying vec3 vL; varying vec3 vW;
     void main() {
       float d = length(aC.xy - uCam.xy), sd = aC.z > 400.0 ? d + 1000000.0 : d;
       if (d > aC.z || sd < uSlice.x || sd >= uSlice.y) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vCol = vec4(0.0); return; }
       float dx = aPos.x - uCam.x, dy = aPos.y - uCam.y;
-      float f = dx * uCS.x + dy * uCS.y, r = dy * uCS.x - dx * uCS.y, u = aPos.z - uCam.z;
+      float f = dx * uCS.x + dy * uCS.y, r = dy * uCS.x - dx * uCS.y, u = aPos.z - uCam.z; tilt(f, u);
       float near = 0.5, far = 2000.0;   // (the same camera and depth as the ground's shader)
       gl_Position = vec4((2.0 * uCtr.x / uSize.x - 1.0) * f + 2.0 * uF * (r * uRoll.x + u * uRoll.y) / uSize.x,
                          (1.0 - 2.0 * uCtr.y / uSize.y) * f + 2.0 * uF * (u * uRoll.x - r * uRoll.y) / uSize.y,
@@ -139,6 +139,7 @@ function glsBuilder() {
       q([u0, v1, z0], [u1, v1, z0], [u1, v1, z1], [u0, v1, z1], side);
       q([u0, v0, z0], [u1, v0, z0], [u1, v0, z1], [u0, v0, z1], side);
       q([u0, v0, z1], [u1, v0, z1], [u1, v1, z1], [u0, v1, z1], top);
+      if (z0 > 1.7) { const g = glsCol(side); q([u0, v0, z0], [u1, v0, z0], [u1, v1, z0], [u0, v1, z0], [g[0] * 0.72, g[1] * 0.72, g[2] * 0.72]); }   // (over your head: its underside)
     },
     chunks
   };
@@ -448,7 +449,7 @@ function glsRender(items, dt) {
   // One slice: only the scenery whose center lies in [near, far); the depth stays, so it still sorts with what went before
   // (the canvas is the screen's size; the cockpit roll is turned in the shader, VIEW_ROLL, so the copy is 1:1)
   gl.useProgram(GLS.prog);
-  gl.uniform3f(L.cam, CAMX, CAMY, CAMZ); gl.uniform2f(L.cs, c, s); gl.uniform1f(L.F, F); gl.uniform2f(L.ctr, VW / 2, HOR); gl.uniform2f(L.size, VW, VH);
+  tiltGL(gl, GLS.prog); gl.uniform3f(L.cam, CAMX, CAMY, CAMZ); gl.uniform2f(L.cs, c, s); gl.uniform1f(L.F, F); gl.uniform2f(L.ctr, VW / 2, HOR); gl.uniform2f(L.size, VW, VH);
   gl.uniform2f(L.roll, Math.cos(VIEW_ROLL), Math.sin(VIEW_ROLL));
   if (GSH.on) { shadowBox(gl, L.sc, L.sx, L.sy, L.sz); gl.uniform3f(L.sun, GSH.sd[0], GSH.sd[1], GSH.sd[2]); }
   shadowUniforms(gl, L.sh);
@@ -542,10 +543,10 @@ function lotPaint(x1, y1, x2, y2, w, col = '#ece8dc') {
   const nx = -dy / L * w / 2, ny = dx / L * w / 2;
   for (let i = 0; i < n; i++) {
     const ax = x1 + dx * i / n, ay = y1 + dy * i / n, bx = x1 + dx * (i + 1) / n, by = y1 + dy * (i + 1) / n;
-    const pts = [[ax + nx, ay + ny], [bx + nx, by + ny], [bx - nx, by - ny], [ax - nx, ay - ny]].map(([x, y]) => proj(x, y, 0.02));
-    if (pts.some(p => !p || p[2] < 1)) continue;
+    const pts = [[ax + nx, ay + ny], [bx + nx, by + ny], [bx - nx, by - ny], [ax - nx, ay - ny]].map(([x, y]) => camSp(x, y, 0.02));
+    if (pts.every(p => p[2] < 0.3)) continue;
     if (hiddenByTerrain(ax, ay) && hiddenByTerrain(bx, by)) continue;
-    polyFill(pts, col);
+    clipFill(pts, col);
   }
 }
 function drawLotMarks() {
@@ -702,8 +703,9 @@ function draw(dt) {
   S.camRoll = (S.camRoll || 0) + (roll - (S.camRoll || 0)) * Math.min(1, dt * 8);
   if (STUDIO && STUDIO.kind === 'photo') S.camRoll = STUDIO.cam.roll;   // (photo mode's tilt)
   const rolled = Math.abs(S.camRoll) > 0.003 && (VIEW === 'cockpit' || VIEW === 'bumper' || (STUDIO && STUDIO.kind === 'photo')) && !SHOWCASE;
-  VIEW_PAD = rolled ? rollPad(S.camRoll) : 0; VIEW_ROLL = rolled ? S.camRoll : 0;
-  if (rolled) { ctx.save(); ctx.translate(VW / 2, HOR); ctx.rotate(S.camRoll); ctx.translate(-VW / 2, -HOR); }
+  const tr = S.camRoll * CPC;   // (looking at your lap or the sky, less of the roll is across the picture)
+  VIEW_PAD = rolled ? rollPad(tr) : 0; VIEW_ROLL = rolled ? tr : 0;
+  if (rolled) { ctx.save(); ctx.translate(VW / 2, HOR); ctx.rotate(tr); ctx.translate(-VW / 2, -HOR); }
   drawSky();
   updateTyreSmoke(dt); updateExhaust(dt);
   if (S.hover && !SHOWCASE && Math.random() < 0.7) { const c = [[1.2, -0.7], [1.2, 0.7], [-1.2, -0.7], [-1.2, 0.7]][Math.floor(Math.random() * 4)]; puff(1, [236, 240, 244], 0.4, 0.7, S.v, [c[0], c[1], 0.05]); }   // the lift jets
@@ -784,6 +786,7 @@ function draw(dt) {
   // Dust, then a lens vignette
   if (!glS) drawDust();
   if (wet) drawRain(dt);
+  if (VIEW === 'walk' && WK.on && CAMP && !SHOWCASE) drawOwnLegs(CAMP, {F, y: HOR}, CAMZ - elev(CAMX, CAMY), WK.bob, 1);   // (your own legs, looking down)
   drawTodGrade();   // time of day: the colored light over everything in the world
   drawNetTags();    // online: names over the other players' cars
   if (rolled) { ctx.restore(); VIEW_PAD = 0; VIEW_ROLL = 0; }   // the cab, gauges and overlays are not rolled

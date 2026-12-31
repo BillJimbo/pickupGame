@@ -4,8 +4,38 @@ let VW = innerWidth, VH = innerHeight, DPR = Math.min(window.devicePixelRatio ||
 let F = 0, HOR = 0;
 // Camera: 'cockpit' sits in the cab, 'chase' sits 9 m behind the truck and 3.2 m up, 'cinema' stands trackside ahead of it and cuts to a new spot after each pass. V cycles them.
 let VIEW = 'cockpit';
-const LOOK = {yaw: 0, pitch: 0, idle: 9, on: false, c: 1, s: 0, dy: 0};   // mouse look while driving (409-walk.js)
+const LOOK = {yaw: 0, pitch: 0, idle: 9, on: false, c: 1, s: 0, dy: 0, dx: 0, p: 0, cp: 1, sp: 0};   // mouse look while driving (409-walk.js)
 let CAMX = 0, CAMY = 0, CAMZ = 0, CAMYAW = 0;
+// The camera's tilt: how far it looks up (radians, minus: down), and its cosine and sine. A true turn of the camera, so
+// things keep their shape wherever you look. HOR stays where the lens's middle is on the screen (and still slides a
+// little for hills, braking and a wheelie, as it always has). Only the WebGL renderer can (tiltOK); Classic slides the
+// picture (LOOK.dy) and so keeps to small angles. Every place that puts a world point on the screen uses camPt or, on
+// the graphics chip, TILT_GLSL's tilt(), set by tiltGL: the two are the same sums.
+let CAMP = 0, CPC = 1, CPS = 0;
+function camTilt(p) { CAMP = p; CPC = Math.cos(p); CPS = Math.sin(p); }
+// Can this renderer tilt? (var READY: the page sizes itself, and so asks, while the script is still loading)
+var TILT_READY;
+const tiltOK = () => !!TILT_READY && glsOn();
+// The farthest you can look up and down, radians: on foot and in rooms, and from the seat (your lap to the roof lining).
+// Without a true tilt, the old small angles that hide how a slid picture stretches
+function pitchLim(room) {
+  if (room || (VIEW === 'walk' && WK.on)) return room || tiltOK() ? [-1.4, 1.4] : [-0.7, 0.7];
+  return VIEW === 'cockpit' && tiltOK() ? [-1.15, 1.05] : [-0.5, 0.45];
+}
+// Where the level horizon crosses the middle of the screen
+const horY = () => HOR + Math.tan(clamp(CAMP, -1.45, 1.45)) * F;
+// f forward, r right and u up from the eye, m, to [x, y, how deep into the picture]; null nearer than near
+function camPt(f, r, u, near = 1) {
+  const d = CAMP ? f * CPC + u * CPS : f;
+  if (d < near) return null;
+  return [VW / 2 + r * F / d, HOR - (CAMP ? u * CPC - f * CPS : u) * F / d, d];
+}
+// (uTilt: the tilt's sine, and 1 less its cosine, so a program nobody has told looks level)
+const TILT_GLSL = 'uniform vec2 uTilt; void tilt(inout float f, inout float u) { float g = f; f += u * uTilt.x - f * uTilt.y; u -= g * uTilt.x + u * uTilt.y; }';
+function tiltGL(gl, prog, p = CAMP) {
+  if (prog.uTilt === undefined) prog.uTilt = gl.getUniformLocation(prog, 'uTilt');
+  gl.uniform2f(prog.uTilt, Math.sin(p), 1 - Math.cos(p));
+}
 let STUDIO = null;   // the Studio's replay or photo mode while one runs (409-studio.js): {kind: 'replay' | 'photo', ...}
 let camS = null;   // smoothed chase camera: position and heading follow the truck with a short lag
 const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -246,11 +276,12 @@ function bumperSpot(body) {
 }
 const CAM_TILT = 1.4;   // how much more the view pitches than the slope itself: a hill is felt, not just seen
 function setCam(dt = 0) {
-  F = VH * 0.9;
+  F = VH * 0.9; camTilt(0);
   if (SHOWCASE) { showcaseCam(dt); return; }
   if (STUDIO && studioCam(dt)) return;   // the Studio's own cameras (409-studio.js)
   if (VIEW === 'walk' && WK.on) { wkCam(); return; }   // on foot in the story (409-walk.js)
   lookStep(dt);   // mouse look while driving (409-walk.js): LOOK.yaw / LOOK.pitch, eased back to the front
+  camTilt(LOOK.p);
   // The view tilts with the slope (CAM_TILT times it, and the chase camera sinks on a climb and rises on a drop): the grade over the length of the car, eased and limited, so the whole
   // picture does not leap up and down at every ledge and bump. (Tilting is only a shift of the picture, which starts to
   // look warped at big angles.) The cockpit follows sooner than the chase camera.
@@ -441,16 +472,47 @@ addEventListener('resize', resize); resize();
 function proj(wx, wy, wz = 0) {
   const dx = wx - CAMX, dy = wy - CAMY, c = Math.cos(CAMYAW), s = Math.sin(CAMYAW);
   const fwd = dx * c + dy * s;
-  if (fwd < 1) return null;
-  const lat = dy * c - dx * s;           // positive = right of the truck
-  const ground = elev(wx, wy) + wz;
-  return [VW / 2 + lat * F / fwd, HOR + (CAMZ - ground) * F / fwd, fwd];
+  if (!CAMP && fwd < 1) return null;
+  return camPt(fwd, dy * c - dx * s, elev(wx, wy) + wz - CAMZ);   // (the second: positive = right of the truck)
 }
 function polyFill(pts, col) {
   if (pts.length < 3 || pts.some(p => !p)) return;
   ctx.fillStyle = col; ctx.beginPath();
   pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
   ctx.closePath(); ctx.fill();
+}
+// A shape lying in the world, near ones too: its corners as the camera has them (camSp), cut off at the lens, then filled.
+// (polyFill drops a shape with any corner behind the camera, so paint at your feet would vanish as you looked down at it)
+function camSp(wx, wy, dz, abs) {   // [right, up, depth], tilted; dz over the ground, or a height itself (abs)
+  const dx = wx - CAMX, dy = wy - CAMY, c = Math.cos(CAMYAW), s = Math.sin(CAMYAW), f = dx * c + dy * s, u = (abs ? dz : elev(wx, wy) + dz) - CAMZ;
+  return [dy * c - dx * s, u * CPC - f * CPS, f * CPC + u * CPS];
+}
+function clipFill(pts, col, near = 0.3) {
+  const c = clipNear(pts, near); if (c.length < 3) return false;
+  ctx.fillStyle = col; ctx.beginPath();
+  c.forEach((p, i) => { const x = VW / 2 + p[0] * F / p[2], y = HOR - p[1] * F / p[2]; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
+  ctx.closePath(); ctx.fill(); return true;
+}
+// Your own legs and shoes, when you look down at them on foot or in a room: L is the lens (F, and its middle's y), eye
+// how high you look from, step the walk's phase (they swing while it moves), k how light it is
+const OWN_LEGS = {step: 0, a: 0};
+function drawOwnLegs(p, L, eye, step, k) {
+  if (p > -0.62) return;
+  OWN_LEGS.a += ((step !== OWN_LEGS.step ? 1 : 0) - OWN_LEGS.a) * 0.15; OWN_LEGS.step = step;
+  const cp = Math.cos(p), sp = Math.sin(p), at = (f, r, h) => { const u = h - eye; return [r, u * cp - f * sp, f * cp + u * sp]; }, sh = c => `rgb(${c.map(v => Math.round(v * k)).join(',')})`;
+  const box = (f0, f1, r0, r1, h0, h1, col) => {
+    const face = (q, m) => { const c = clipNear(q.map(a => at(...a)), 0.08); if (c.length > 2) seamFill(c.map(a => [VW / 2 + a[0] * L.F / a[2], L.y - a[1] * L.F / a[2]]), sh(col.map(v => v * m))); };
+    if (f0 > 0) face([[f0, r0, h0], [f0, r1, h0], [f0, r1, h1], [f0, r0, h1]], 0.7); if (f1 < 0) face([[f1, r0, h0], [f1, r1, h0], [f1, r1, h1], [f1, r0, h1]], 0.75);
+    if (r0 > 0) face([[f0, r0, h0], [f1, r0, h0], [f1, r0, h1], [f0, r0, h1]], 0.62); if (r1 < 0) face([[f0, r1, h0], [f1, r1, h0], [f1, r1, h1], [f0, r1, h1]], 0.62);
+    face([[f0, r0, h1], [f1, r0, h1], [f1, r1, h1], [f0, r1, h1]], 1);
+  };
+  const jean = [58, 79, 110], shoe = [92, 84, 78], sole = [206, 200, 186];
+  for (const s of [-1, 1]) {
+    const w = Math.sin(step + (s > 0 ? Math.PI : 0)) * 0.13 * OWN_LEGS.a, r = s * 0.115, B = (f0, f1, a, h0, h1, c) => box(f0, f1, r - a, r + a, h0, h1, c);
+    B(-0.13 + w, 0.2 + w, 0.056, 0, 0.035, sole); B(-0.12 + w, 0.185 + w, 0.05, 0.035, 0.075, shoe); B(-0.12 + w, 0.08 + w, 0.05, 0.075, 0.11, shoe);
+    B(-0.15 + w, -0.01 + w, 0.056, 0.09, 0.45, jean); B(-0.2 + w * 0.6, -0.04 + w * 0.6, 0.068, 0.45, 0.8, jean);
+  }
+  box(-0.32, -0.07, -0.18, 0.18, 0.74, 0.87, jean);   // (the hips)
 }
 function fillStrip(a, b, col) { if (a.length >= 2 && b.length >= 2) polyFill(a.concat(b.slice().reverse()), col); }
 function strokeLine(a, col, w) {

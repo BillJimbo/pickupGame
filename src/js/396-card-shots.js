@@ -49,7 +49,7 @@ function smShot(id, paint, w, h, X, side) {
   gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.depthMask(true);
   gl.clearColor(0, 0, 0, 0); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.useProgram(CELG.prog);
-  gl.uniform3f(L.uCam, cx, cy, cz); gl.uniform2f(L.uCS, c, s); gl.uniform1f(L.uF, Fp); gl.uniform2f(L.uCtr, ctrX, ctrY); gl.uniform2f(L.uSize, w, h);
+  tiltGL(gl, CELG.prog, 0); gl.uniform3f(L.uCam, cx, cy, cz); gl.uniform2f(L.uCS, c, s); gl.uniform1f(L.uF, Fp); gl.uniform2f(L.uCtr, ctrX, ctrY); gl.uniform2f(L.uSize, w, h);
   gl.uniform2f(L.uRoll, 1, 0); gl.uniform2f(L.uNF, 0.1, 400); gl.uniform3f(L.uClip, 0, 0, 0); gl.uniform1f(L.uSunK, 1); gl.uniform2f(L.uAmb, 0.5, 0.16);
   const sun = [0.45, 0.55, 0.7], sl = Math.hypot(...sun); gl.uniform3f(L.uSun, sun[0] / sl, sun[1] / sl, sun[2] / sl);   // (from the camera's side, up and toward the front)
   gl.uniform3f(L.uNight, 1, 1, 1); gl.uniform1f(L.uAlpha, 1); gl.uniform1f(L.uPt, 0); gl.uniform1f(L.uTr, tr);

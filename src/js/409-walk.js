@@ -117,7 +117,7 @@ function wkStep(dt) {
   bfStep(); if (bfHold()) { S.t += dt; worldLifeStep(dt); return; }   // (watching the cover come off: 409-z-barn-finds)
   const K = WK.keys, k = c => !!K[c];
   WK.yaw += ((k('ArrowRight') ? 1 : 0) - (k('ArrowLeft') ? 1 : 0)) * 1.9 * dt;
-  WK.pitch = clamp(WK.pitch + ((k('ArrowUp') ? 1 : 0) - (k('ArrowDown') ? 1 : 0)) * 1.2 * dt, -0.7, 0.7);
+  WK.pitch = clamp(WK.pitch + ((k('ArrowUp') ? 1 : 0) - (k('ArrowDown') ? 1 : 0)) * 1.9 * dt, ...pitchLim());
   const [fwd, side, pace] = padPace((k('KeyW') ? 1 : 0) - (k('KeyS') ? 1 : 0), (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0));   // (a controller's stick: 296)
   const run = k('ShiftLeft') || k('ShiftRight'), sp = (run ? 4.5 : 1.7) * pace, len = Math.hypot(fwd, side) || 1;
   const c = Math.cos(WK.yaw), s = Math.sin(WK.yaw);
@@ -133,13 +133,15 @@ function wkStep(dt) {
   S.t += dt;
   worldLifeStep(dt);   // the traffic keeps moving while you walk (365)
 }
+// The camera tilted by p with the horizon's place k down the screen (Classic slides the picture instead)
+function walkTilt(p, k = 0.5) { if (tiltOK()) { camTilt(p); HOR = VH * k; } else HOR = VH * k + Math.tan(clamp(p, -0.7, 0.7)) * F; }
 // The camera while walking (from setCam): a person's eye, bobbing a little with each step
 function wkCam() {
   if (bfCam()) return;
   F = VH * 0.85;
   CAMX = WK.x; CAMY = WK.y; CAMYAW = WK.yaw;
   CAMZ = elev(WK.x, WK.y) + WK_EYE + Math.abs(Math.sin(WK.bob)) * 0.035;
-  HOR = VH * 0.5 + Math.tan(WK.pitch) * F;
+  walkTilt(WK.pitch);
 }
 // Which place's yellow box the walker stands in
 function wkZone() {
@@ -225,7 +227,7 @@ addEventListener('mousemove', e => {
   if (document.pointerLockElement === cv) { mx = e.movementX; my = e.movementY; }
   else if (WK.drag) { mx = e.clientX - WK.drag.x; my = e.clientY - WK.drag.y; WK.drag = {x: e.clientX, y: e.clientY}; }
   else return;
-  WK.yaw += mx * 0.0024; WK.pitch = clamp(WK.pitch - my * 0.0024, -0.7, 0.7);
+  WK.yaw += mx * 0.0024; WK.pitch = clamp(WK.pitch - my * 0.0024, ...pitchLim());
 });
 
 // ---- Mouse look while driving: with the mouse captured (in the story it stays captured from walking and the rooms, so
@@ -233,7 +235,7 @@ addEventListener('mousemove', e => {
 // head in the cockpit (the cab and the world together) or swings the chase and bumper cameras round. A little after the mouse
 // goes still the view drifts back to the front (lookStep). Not in the Classic 2D cockpit (it cannot turn).
 // (LOOK itself is declared in 100-renderer.js, beside VIEW: setCam runs at load)
-function lookReset() { LOOK.yaw = 0; LOOK.pitch = 0; LOOK.idle = 9; LOOK.stick = false; LOOK.back = -1; LOOK.on = false; LOOK.c = 1; LOOK.s = 0; LOOK.dy = 0; }
+function lookReset() { LOOK.yaw = 0; LOOK.pitch = 0; LOOK.idle = 9; LOOK.stick = false; LOOK.back = -1; LOOK.on = false; LOOK.c = 1; LOOK.s = 0; LOOK.dy = LOOK.p = LOOK.sp = 0; LOOK.cp = 1; }
 function lookOk() { return VIEW === 'chase' || VIEW === 'bumper' || (VIEW === 'cockpit' && has3dCab()); }
 function lookStep(dt) {
   if (SHOWCASE || !lookOk()) { lookReset(); return; }
@@ -252,7 +254,9 @@ function lookStep(dt) {
   if (Math.abs(LOOK.yaw) < 1e-4 && Math.abs(LOOK.pitch) < 1e-4) { LOOK.yaw = 0; LOOK.pitch = 0; }
   LOOK.on = VIEW === 'cockpit' && (LOOK.yaw !== 0 || LOOK.pitch !== 0);
   LOOK.c = Math.cos(LOOK.yaw); LOOK.s = Math.sin(LOOK.yaw);
-  LOOK.dy = Math.tan(LOOK.pitch) * F;
+  // Up and down: a true tilt of the camera (camTilt) and of the head in the cab (cabCam), or on Classic a slid picture
+  const t = tiltOK(), q = clamp(LOOK.pitch, ...pitchLim());
+  LOOK.p = t ? q : 0; LOOK.cp = Math.cos(LOOK.p); LOOK.sp = Math.sin(LOOK.p); LOOK.dy = t ? 0 : Math.tan(q) * F;
 }
 function lookDriving() { return !GW.on && !WK.on && !SHOWCASE && $('title').hidden && $('overlay').hidden && !PAUSED && !S.finished; }
 cv.addEventListener('mousedown', () => {
@@ -262,6 +266,6 @@ cv.addEventListener('mousedown', () => {
 addEventListener('mousemove', e => {
   if (!lookDriving() || document.pointerLockElement !== cv || !lookOk()) return;
   const lim = VIEW === 'cockpit' ? 2.2 : Math.PI;
-  LOOK.yaw = clamp(LOOK.yaw + e.movementX * 0.0024, -lim, lim); LOOK.pitch = clamp(LOOK.pitch - e.movementY * 0.0024, -0.5, 0.45);
+  LOOK.yaw = clamp(LOOK.yaw + e.movementX * 0.0024, -lim, lim); LOOK.pitch = clamp(LOOK.pitch - e.movementY * 0.0024, ...pitchLim());
   LOOK.idle = 0; LOOK.stick = false;
 });

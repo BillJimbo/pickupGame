@@ -280,7 +280,7 @@ function padLook(x, y, dt) {
   if (!a && !b) { if (PAD.looking) { LOOK.stick = true; PAD.looking = false; } return; }   // (let go: back sooner than after the mouse)
   PAD.looking = true; LOOK.idle = 0;
   const lim = VIEW === 'cockpit' ? 2.2 : Math.PI, up = SETTINGS.padInvert === 'on' ? b : -b;
-  LOOK.yaw += (a * lim - LOOK.yaw) * k; LOOK.pitch += (clamp(up * 0.5, -0.5, 0.45) - LOOK.pitch) * k;
+  LOOK.yaw += (a * lim - LOOK.yaw) * k; const [dn, hi] = pitchLim(); LOOK.pitch += ((up > 0 ? up * hi : -up * dn) - LOOK.pitch) * k;
 }
 // The right stick as the lever: a push toward a gear's place in the gate selects it, and the lever stays there when the
 // stick springs back. The place has to hold still a moment, so a flick across the gate does not catch the gear beside it
@@ -306,8 +306,8 @@ function padWalkStep(mode, v, ax, down, dt) {
   if (mode === 'room' && mgOn()) { PAD.walk[0] = PAD.walk[1] = 0; return mgPad(v, ax, down, dt); }   // (a mechanic game)
   if (PAUSED) { PAD.walk[0] = PAD.walk[1] = 0; return; }
   [PAD.walk[0], PAD.walk[1]] = padStick(ax[0], ax[1]);
-  const [a, b] = padStick(ax[2], ax[3]), k = (SETTINGS.padLook ?? 100) / 100 * dt, sq = q => q * (0.35 + 0.65 * Math.abs(q)), W = mode === 'room' ? GW : WK, lim = mode === 'room' ? 0.62 : 0.7;
-  W.yaw += sq(a) * 2.7 * k; W.pitch = clamp(W.pitch + sq(b) * (SETTINGS.padInvert === 'on' ? 1 : -1) * 1.7 * k, -lim, lim);
+  const [a, b] = padStick(ax[2], ax[3]), k = (SETTINGS.padLook ?? 100) / 100 * dt, sq = q => q * (0.35 + 0.65 * Math.abs(q)), W = mode === 'room' ? GW : WK;
+  W.yaw += sq(a) * 2.7 * k; W.pitch = clamp(W.pitch + sq(b) * (SETTINGS.padInvert === 'on' ? 1 : -1) * 2.7 * k, ...pitchLim(mode === 'room'));
   for (const q of down) {
     if (q === 0) padHold(q, '=KeyE');
     else if (q === 7 || q === 10) padHold(q, '=ShiftLeft');

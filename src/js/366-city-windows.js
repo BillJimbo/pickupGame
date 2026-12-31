@@ -16,11 +16,11 @@ function wglInit() {
     const hp = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT).precision > 0 ? 'highp' : 'mediump', p = gl.createProgram();
     gl.attachShader(p, sh(gl.VERTEX_SHADER, `
       attribute vec3 aPos; attribute vec3 aCol; attribute vec4 aUV; attribute vec2 aT; attribute vec2 aK;   // aUV: where on the pane, and its size, m; aT: along the wall; aK: kind + a number of its own, reach
-      uniform vec3 uCam; uniform vec2 uCS; uniform float uF; uniform vec2 uCtr; uniform vec2 uSize; uniform vec2 uRoll;
+      uniform vec3 uCam; uniform vec2 uCS; uniform float uF; uniform vec2 uCtr; uniform vec2 uSize; uniform vec2 uRoll; ${TILT_GLSL}
       varying vec3 vC; varying vec4 vU; varying vec3 vV; varying vec2 vK;
       void main() {
         vec3 q = aPos - uCam;
-        float f = q.x * uCS.x + q.y * uCS.y, r = q.y * uCS.x - q.x * uCS.y, u = q.z, near = 0.5, far = 2000.0;   // (the same camera and depth as the scenery's)
+        float f = q.x * uCS.x + q.y * uCS.y, r = q.y * uCS.x - q.x * uCS.y, u = q.z, near = 0.5, far = 2000.0; tilt(f, u);   // (the same camera and depth as the scenery's)
         gl_Position = vec4((2.0 * uCtr.x / uSize.x - 1.0) * f + 2.0 * uF * (r * uRoll.x + u * uRoll.y) / uSize.x,
                            (1.0 - 2.0 * uCtr.y / uSize.y) * f + 2.0 * uF * (u * uRoll.x - r * uRoll.y) / uSize.y,
                            (f * (far + near) - 2.0 * far * near) / (far - near), f);
@@ -148,7 +148,7 @@ function wglDraw(list) {
     const dx = q.x - CAMX, dy = q.y - CAMY; if (dx * c + dy * s < -100 || Math.hypot(dx, dy) > q.reach + 100) continue;
     if (!n) {
       gl.useProgram(WGL.prog);
-      gl.uniform3f(L.cam, CAMX, CAMY, CAMZ); gl.uniform2f(L.cs, c, s); gl.uniform1f(L.F, F); gl.uniform2f(L.ctr, VW / 2, HOR); gl.uniform2f(L.size, VW, VH); gl.uniform2f(L.roll, Math.cos(VIEW_ROLL), Math.sin(VIEW_ROLL));
+      tiltGL(gl, WGL.prog); gl.uniform3f(L.cam, CAMX, CAMY, CAMZ); gl.uniform2f(L.cs, c, s); gl.uniform1f(L.F, F); gl.uniform2f(L.ctr, VW / 2, HOR); gl.uniform2f(L.size, VW, VH); gl.uniform2f(L.roll, Math.cos(VIEW_ROLL), Math.sin(VIEW_ROLL));
       for (const [a] of L.a) gl.enableVertexAttribArray(a);
       gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(false); gl.disable(gl.CULL_FACE);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -6);

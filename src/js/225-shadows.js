@@ -147,11 +147,11 @@ function shadowInit() {
     // The ground's shadow layer: the ground's own mesh and camera (the same sums as its shader, so the depths match),
     // black and see-through by how much sunlight the point loses
     GSH.over = link(`attribute vec3 aPos; attribute vec3 aNrm; ${LS}
-      uniform vec3 uCam; uniform vec2 uCS; uniform float uF; uniform vec2 uCtr; uniform vec2 uSize; uniform vec2 uRoll;
+      uniform vec3 uCam; uniform vec2 uCS; uniform float uF; uniform vec2 uCtr; uniform vec2 uSize; uniform vec2 uRoll; ${TILT_GLSL}
       varying vec3 vL; varying vec3 vN;
       void main() {
         float dx = aPos.x - uCam.x, dy = aPos.y - uCam.y;
-        float f = dx * uCS.x + dy * uCS.y, r = dy * uCS.x - dx * uCS.y, u = aPos.z - uCam.z;
+        float f = dx * uCS.x + dy * uCS.y, r = dy * uCS.x - dx * uCS.y, u = aPos.z - uCam.z; tilt(f, u);
         float near = 0.5, far = 2000.0;
         gl_Position = vec4((2.0 * uCtr.x / uSize.x - 1.0) * f + 2.0 * uF * (r * uRoll.x + u * uRoll.y) / uSize.x,
                            (1.0 - 2.0 * uCtr.y / uSize.y) * f + 2.0 * uF * (u * uRoll.x - r * uRoll.y) / uSize.y,
@@ -277,7 +277,7 @@ function shadowOverlay() {
   gl.useProgram(GSH.over);
   shadowBox(gl, O.uSC, O.uSX, O.uSY, O.uSZ);
   shadowUniforms(gl, O.f);
-  gl.uniform3f(O.uCam, CAMX, CAMY, CAMZ); gl.uniform2f(O.uCS, c, s); gl.uniform1f(O.uF, F);
+  tiltGL(gl, GSH.over); gl.uniform3f(O.uCam, CAMX, CAMY, CAMZ); gl.uniform2f(O.uCS, c, s); gl.uniform1f(O.uF, F);
   gl.uniform2f(O.uCtr, VW / 2, HOR); gl.uniform2f(O.uSize, VW, VH); gl.uniform2f(O.uRoll, Math.cos(VIEW_ROLL), Math.sin(VIEW_ROLL));
   gl.uniform3f(O.uSun, GSH.sd[0], GSH.sd[1], GSH.sd[2]); gl.uniform3f(O.uSunL, SUN.shade[0], SUN.shade[1], SUN.shade[2]);
   gl.depthMask(false); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);

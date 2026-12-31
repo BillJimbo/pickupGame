@@ -117,12 +117,13 @@ function addBirdItems(items, dt) {
   const c = Math.cos(CAMYAW), s = Math.sin(CAMYAW);
   for (const f of BIRDS.flocks) for (const b of f.birds) {
     const dx = b.x - CAMX, dy = b.y - CAMY, fwd = dx * c + dy * s, lat = dy * c - dx * s;
-    if (fwd < 1 || fwd > 340 || Math.abs(lat) > fwd * 1.3 + 5) continue;
-    const x = VW / 2 + lat * F / fwd, y = HOR + (CAMZ - b.z) * F / fwd;
+    if (CAMP ? fwd > 340 : fwd < 1 || fwd > 340 || Math.abs(lat) > fwd * 1.3 + 5) continue;
+    const q = camPt(fwd, lat, b.z - CAMZ); if (!q) continue;
+    const x = q[0], y = q[1], dp = q[2];
     if (x < -30 || x > VW + 30 || y < -30 || y > VH + 30) continue;
     if (birdHidden(b.x, b.y, b.z + 0.1)) continue;
-    const w = Math.max(f.ground ? 1.6 : 2.2, f.span * F / fwd), al = clamp((340 - fwd) / 60, 0, 1);   // (never smaller than a couple of pixels, so a far flock still reads)
-    glcItem(items, Math.hypot(dx, dy), b.x, b.y, () => { if (GLC.rec) glcBird(f, b, w * fwd / F, al); else paintBird(f, b, x, y, w, al); });
+    const w = Math.max(f.ground ? 1.6 : 2.2, f.span * F / dp), al = clamp((340 - fwd) / 60, 0, 1);   // (never smaller than a couple of pixels, so a far flock still reads)
+    glcItem(items, Math.hypot(dx, dy), b.x, b.y, () => { if (GLC.rec) glcBird(f, b, w * dp / F, al); else paintBird(f, b, x, y, w, al); });
   }
 }
 // A bird painted at (x, y) on the screen, w pixels across (Classic)
@@ -147,7 +148,7 @@ function glcBird(f, b, m, al) {
   const c = Math.cos(CAMYAW), s = Math.sin(CAMYAW), L = GLC.g, q = glsCol(f.col), col = (Math.round(al * 255) << 24 | q[2] << 16 | q[1] << 8 | q[0]) >>> 0;
   if (GLC.nG > GLC_V - 90) return;
   // (r to the right, u up, in widths of the bird)
-  const put = (r, u) => { const o = GLC.nG * 7, g = L.f; g[o] = b.x - s * r * m + GOX; g[o + 1] = b.y + c * r * m + GOY; g[o + 2] = b.z + u * m; L.u[o + 3] = col; g[o + 4] = GLC.cx; g[o + 5] = GLC.cy; g[o + 6] = GLC.reach; GLC.nG++; };
+  const put = (r, u) => { const o = GLC.nG * 7, g = L.f; g[o] = b.x - s * r * m - c * CPS * u * m + GOX; g[o + 1] = b.y + c * r * m - s * CPS * u * m + GOY; g[o + 2] = b.z + CPC * u * m; L.u[o + 3] = col; g[o + 4] = GLC.cx; g[o + 5] = GLC.cy; g[o + 6] = GLC.reach; GLC.nG++; };
   const oval = (r, u, R, U, n) => { for (let i = 0; i < n; i++) { const a0 = i / n * 6.2832, a1 = (i + 1) / n * 6.2832; put(r, u); put(r + Math.cos(a0) * R, u + Math.sin(a0) * U); put(r + Math.cos(a1) * R, u + Math.sin(a1) * U); } };
   if (f.ground) {
     const pk = b.peck < 0.35 ? 0.12 : 0, hd = Math.cos(b.h - CAMYAW) > 0 ? -1 : 1;
@@ -479,7 +480,7 @@ function drawWindowLights() {
   W.f = (W.f || 0) + 1;
   const c = Math.cos(CAMYAW), s = Math.sin(CAMYAW), far = LOWG() ? 70 : 110, farO = LOWG() ? 140 : 240, a = tod === 'night' ? 1 : 0.6;
   const warm = WIN_PATH.warm, cool = WIN_PATH.cool; warm.length = 0; cool.length = 0;
-  const P = (x, y, z) => { const dx = x - CAMX, dy = y - CAMY, f = dx * c + dy * s; if (f < 0.5) return null; return [VW / 2 + (dy * c - dx * s) * F / f, HOR + (CAMZ - z) * F / f, f]; };
+  const P = (x, y, z) => { const dx = x - CAMX, dy = y - CAMY; return camPt(dx * c + dy * s, dy * c - dx * s, z - CAMZ, 0.5); };   // (Classic's, so never tilted)
   ctx.save();
   for (const H of W.houses) {
     const reach = H.cols.length ? farO : far;
@@ -605,6 +606,7 @@ function slampItems(items, dist) {
 function slampPools(post) {
   if (MAP_KIND !== 'world' || !WORLD || !WORLD.regions || !isDark()) return;
   const W = slampBuild(), far = LOWG() ? 45 : 75, c = Math.cos(CAMYAW), s = Math.sin(CAMYAW), N = LOWG() ? 12 : 20;
+  const chip = hlgInit();   // (lit per pixel with the headlight beams, 181: whole even when you stand in one)
   ctx.save();
   ctx.globalCompositeOperation = post ? 'lighter' : 'color-dodge';
   for (let i = Math.floor((CAMX - far) / 32); i <= Math.floor((CAMX + far) / 32); i++) for (let j = Math.floor((CAMY - far) / 32); j <= Math.floor((CAMY + far) / 32); j++) {
@@ -614,6 +616,7 @@ function slampPools(post) {
       const cx = L.x + L.ax * 1.7, cy = L.y + L.ay * 1.7, d = Math.hypot(cx - CAMX, cy - CAMY);
       if (d > far || (cx - CAMX) * c + (cy - CAMY) * s < -12) continue;
       const fade = 1 - smooth01(far * 0.6, far, d), rad = 10;
+      if (chip) { if (!post) hlgPool(L, cx, cy, rad, fade); continue; }
       // the outline is the true circle on the ground; the falloff inside it is a radial gradient laid on the ground
       // through the projection's local slope at the middle (so it never shows as rings)
       const C = proj(cx, cy, 0.02), X = proj(cx + 2, cy, 0.02), Y = proj(cx, cy + 2, 0.02);

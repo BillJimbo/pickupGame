@@ -600,21 +600,21 @@ function drawNightGround() {
   const D = nightData(), c = Math.cos(CAMYAW), s = Math.sin(CAMYAW), wetK = 1 + 0.5 * (S.rain || 0), far = LOWG() ? 70 : 130;
   const wd = NIGHT_WORLD, colY = wd ? 'rgb(222,176,58)' : 'rgb(150,118,40)', colW = wd ? 'rgb(226,224,216)' : 'rgb(112,112,118)', colX = wd ? 'rgb(228,226,220)' : 'rgb(118,118,122)';   // (paint in daylight)
   // The lanes, painted crisply near the camera: a double yellow line down the middle, white dashes between the lanes each way
-  const reach = LOWG() ? 70 : 150, u0 = Math.floor(nearestArc(CAMX, CAMY) / 3) * 3, L = ROUTE_LEN, pt = (u, o) => { const q = roadside(((u % L) + L) % L, o); return proj(q.x, q.y, 0.01); };
+  const reach = LOWG() ? 70 : 150, u0 = Math.floor(nearestArc(CAMX, CAMY) / 3) * 3, L = ROUTE_LEN, pt = (u, o) => { const q = roadside(((u % L) + L) % L, o); return camSp(q.x, q.y, 0.01); };
   for (let u = u0 - reach; u < u0 + reach; u += 3) {
     const q = roadside(((u % L) + L) % L, 0);
     if ((q.x - CAMX) * c + (q.y - CAMY) * s < -6) continue;
     const oneWay = nightOneWay(u), hw = nightHw(u);
-    if (!oneWay) for (const o of [-0.2, 0.2]) polyFill([pt(u, o - 0.06), pt(u, o + 0.06), pt(u + 3.1, o + 0.06), pt(u + 3.1, o - 0.06)], colY);
-    else if (hw > 6 && (((u % 12) + 12) % 12) === 0) polyFill([pt(u, -0.07), pt(u, 0.07), pt(u + 4, 0.07), pt(u + 4, -0.07)], colW);
-    if ((((u % 12) + 12) % 12) === 0 && hw > 6) for (const o of [-3.75, 3.75]) polyFill([pt(u, o - 0.07), pt(u, o + 0.07), pt(u + 4, o + 0.07), pt(u + 4, o - 0.07)], colW);
+    if (!oneWay) for (const o of [-0.2, 0.2]) clipFill([pt(u, o - 0.06), pt(u, o + 0.06), pt(u + 3.1, o + 0.06), pt(u + 3.1, o - 0.06)], colY);
+    else if (hw > 6 && (((u % 12) + 12) % 12) === 0) clipFill([pt(u, -0.07), pt(u, 0.07), pt(u + 4, 0.07), pt(u + 4, -0.07)], colW);
+    if ((((u % 12) + 12) % 12) === 0 && hw > 6) for (const o of [-3.75, 3.75]) clipFill([pt(u, o - 0.07), pt(u, o + 0.07), pt(u + 4, o + 0.07), pt(u + 4, o - 0.07)], colW);
   }
   // Crosswalks where the streets meet
   for (const q of D.crossings) {
     const mx = q.x - q.dx * q.back, my = q.y - q.dy * q.back;
     if (Math.hypot(mx - CAMX, my - CAMY) > 110 || (mx - CAMX) * c + (my - CAMY) * s < -8) continue;
-    const rx = -q.dy, ry = q.dx, Z = (al, o) => proj(mx + q.dx * al + rx * o, my + q.dy * al + ry * o, 0.015);
-    for (let o = -q.hw + 0.6; o < q.hw - 0.8; o += 1.9) polyFill([Z(-1.5, o), Z(-1.5, o + 0.9), Z(1.5, o + 0.9), Z(1.5, o)], colX);
+    const rx = -q.dy, ry = q.dx, Z = (al, o) => camSp(mx + q.dx * al + rx * o, my + q.dy * al + ry * o, 0.015);
+    for (let o = -q.hw + 0.6; o < q.hw - 0.8; o += 1.9) clipFill([Z(-1.5, o), Z(-1.5, o + 0.9), Z(1.5, o + 0.9), Z(1.5, o)], colX);
   }
   const inTunnel = nightCover(CAMX, CAMY) === 2, lit = wd ? nightDark() : 1;
   if (lit <= 0) return;   // (by day no light is thrown on the road)
@@ -626,10 +626,14 @@ function drawNightGround() {
     if (f < 4 || f > far) return;
     const p = proj(x, y, 0);
     if (!p) return;
-    const k = F / p[2], w = rad * k, len = Math.min(VH - p[1] + 8, h * 1.5 * k);
+    const k = F / p[2], w = rad * k, len = CAMP ? h * 1.5 * k : Math.min(VH - p[1] + 8, h * 1.5 * k);
     if (p[0] < -w || p[0] > VW + w || len < 2) return;
     ctx.globalAlpha = Math.min(1, alpha * wetK * lit * Math.min(1, (far - f) / 30));
-    ctx.drawImage(glowSprite(r, g, b), p[0] - w, p[1] - len * 0.1, w * 2, len);
+    if (!CAMP) { ctx.drawImage(glowSprite(r, g, b), p[0] - w, p[1] - len * 0.1, w * 2, len); return; }
+    // (tilted, straight down is toward the point under your feet, not down the screen)
+    const e = camPt(f, dy * c - dx * s, elev(x, y) - h * 1.5 - CAMZ, 0.5); if (!e) return;
+    ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(Math.atan2(e[1] - p[1], e[0] - p[0]) - Math.PI / 2);
+    const ln = Math.min(Math.hypot(e[0] - p[0], e[1] - p[1]), VH * 1.5); ctx.drawImage(glowSprite(r, g, b), -w, -ln * 0.1, w * 2, ln); ctx.restore();
   };
   if (inTunnel) { for (const h of D.halos) if (h.reach === 170) streak(h.x, h.y, 6, 1.1, 255, 170, 90, 0.3); }
   else {
@@ -642,9 +646,9 @@ function drawNightGround() {
       const p = aiPose(ai), d = Math.hypot(p.x - CAMX, p.y - CAMY);
       if (d > 140) continue;
       // The racers' underglow: a pool of color under the car
-      const cc = Math.cos(p.h), sn = Math.sin(p.h), ring = k => Array.from({length: 12}, (_, i) => { const a = i / 12 * Math.PI * 2, u = Math.cos(a) * 3.1 * k, v = Math.sin(a) * 1.75 * k; return proj(p.x + cc * u - sn * v, p.y + sn * u + cc * v, 0.03); });
+      const cc = Math.cos(p.h), sn = Math.sin(p.h), ring = k => Array.from({length: 12}, (_, i) => { const a = i / 12 * Math.PI * 2, u = Math.cos(a) * 3.1 * k, v = Math.sin(a) * 1.75 * k; return camSp(p.x + cc * u - sn * v, p.y + sn * u + cc * v, 0.03); });
       const [r, g, b] = ai.glow || [47, 230, 255];
-      polyFill(ring(1.25), `rgba(${r},${g},${b},0.16)`); polyFill(ring(0.9), `rgba(${r},${g},${b},0.34)`);
+      clipFill(ring(1.25), `rgba(${r},${g},${b},0.16)`); clipFill(ring(0.9), `rgba(${r},${g},${b},0.34)`);
     }
   }
   ctx.restore();
@@ -942,8 +946,8 @@ function glsNightGlows() {
     for (let i = 0; i < 10; i++) {
       const a0 = i / 10 * Math.PI * 2, a1 = (i + 1) / 10 * Math.PI * 2;
       put(x, y, z, mid, ax, ay);
-      put(x + rx * Math.cos(a0) * R, y + ry * Math.cos(a0) * R, z + Math.sin(a0) * R, rim, ax, ay);
-      put(x + rx * Math.cos(a1) * R, y + ry * Math.cos(a1) * R, z + Math.sin(a1) * R, rim, ax, ay);
+      put(x + rx * Math.cos(a0) * R - c * CPS * Math.sin(a0) * R, y + ry * Math.cos(a0) * R - s * CPS * Math.sin(a0) * R, z + CPC * Math.sin(a0) * R, rim, ax, ay);
+      put(x + rx * Math.cos(a1) * R - c * CPS * Math.sin(a1) * R, y + ry * Math.cos(a1) * R - s * CPS * Math.sin(a1) * R, z + CPC * Math.sin(a1) * R, rim, ax, ay);
     }
   };
   for (const l of D.lamps) {

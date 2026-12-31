@@ -19,12 +19,12 @@ function scInit() {
     const VS = `
       invariant gl_Position;
       attribute vec3 aP; attribute vec3 aN; attribute vec4 aC; attribute vec4 aX; attribute vec2 aT;
-      uniform vec3 uCam; uniform vec2 uCS; uniform float uF; uniform vec2 uCtr; uniform vec2 uSize; uniform vec3 uPiv; uniform mat3 uRot; uniform vec3 uOff;
+      uniform vec3 uCam; uniform vec2 uCS; uniform float uF; uniform vec2 uCtr; uniform vec2 uSize; uniform vec3 uPiv; uniform mat3 uRot; uniform vec3 uOff; ${TILT_GLSL}
       varying vec3 vP; varying vec3 vN; varying vec3 vL; varying vec3 vM; varying vec4 vC; varying vec4 vX; varying vec2 vT;
       void main() {
         vec3 p = uPiv + uRot * (aP - uPiv) + uOff;
         vP = p; vN = uRot * aN; vL = aP; vM = aN; vC = aC; vX = aX; vT = aT;
-        float dx = p.x - uCam.x, dy = p.y - uCam.y, f = dx * uCS.x + dy * uCS.y, r = dy * uCS.x - dx * uCS.y, u = p.z - uCam.z;
+        float dx = p.x - uCam.x, dy = p.y - uCam.y, f = dx * uCS.x + dy * uCS.y, r = dy * uCS.x - dx * uCS.y, u = p.z - uCam.z; tilt(f, u);
         gl_Position = vec4((2.0 * uCtr.x / uSize.x - 1.0) * f + 2.0 * uF * r / uSize.x, (1.0 - 2.0 * uCtr.y / uSize.y) * f + 2.0 * uF * u / uSize.y, (f * 80.03 - 4.8) / 79.97, f);
       }`;
     const prog = gl.createProgram();
@@ -215,7 +215,7 @@ function drawSmoothCab() {
   const C = scCabin();
   if (!C) { if (CFG.body === 'pickup') drawPickupInterior3D(); else drawCab3D(); return; }
   const gl = GLT.gl, L = SCG.loc, K = C.K, G = K.G, S2 = K.S, E = eyePos(), H0 = VH * G.hor, full = SETTINGS.quality === 'full', tod = scLight(), car = CARS[CFG.body];
-  const lc = LOOK.on ? LOOK.c : 1, ls = LOOK.on ? LOOK.s : 0, hy = H0 + LOOK.dy;
+  const lc = LOOK.on ? LOOK.c : 1, ls = LOOK.on ? LOOK.s : 0, hy = H0 + LOOK.dy, lp = LOOK.on ? LOOK.p : 0;
   gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.CULL_FACE);
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -224,7 +224,7 @@ function drawSmoothCab() {
   if (smoothCapable(CFG.body)) {
     const B = CELG.loc, Lx = Math.cos(SUN.saz) * 0.68, Ly = Math.sin(SUN.saz) * 0.68;
     gl.useProgram(CELG.prog);
-    gl.uniform3f(B.uCam, E.u, E.v, E.z); gl.uniform2f(B.uCS, lc, ls); gl.uniform1f(B.uF, F); gl.uniform2f(B.uCtr, VW / 2, hy); gl.uniform2f(B.uSize, VW, VH); gl.uniform2f(B.uRoll, 1, 0);
+    tiltGL(gl, CELG.prog, lp); gl.uniform3f(B.uCam, E.u, E.v, E.z); gl.uniform2f(B.uCS, lc, ls); gl.uniform1f(B.uF, F); gl.uniform2f(B.uCtr, VW / 2, hy); gl.uniform2f(B.uSize, VW, VH); gl.uniform2f(B.uRoll, 1, 0);
     gl.uniform2f(B.uNF, 0.03, 80); gl.uniform3f(B.uO, 0, 0, 0); gl.uniform3f(B.uFx, 1, 0, 0); gl.uniform3f(B.uRx, 0, 1, 0); gl.uniform3f(B.uUx, 0, 0, 1); gl.uniform1f(B.uPt, 0); gl.uniform1f(B.uShP, 0); gl.uniform1f(B.sh.uShK, 0);
     gl.uniform3f(B.uSun, Lx * c + Ly * s, -Lx * s + Ly * c, 0.73); gl.uniform1f(B.uAlpha, 1); gl.uniform1f(B.uTr, CFG.r);
     gl.uniform3fv(B.uNight, tod); gl.uniform1f(B.uSunK, 1); gl.uniform2f(B.uAmb, 0.46, 0.16);
@@ -238,7 +238,7 @@ function drawSmoothCab() {
   if ((st && st.glass[0] > 0.03) || cabDirty()) { glBlit(); cabCracks(E, H0, G.ws, G.belt + 0.03, G.rf, G.top, G.hw); cabDirt(E, H0, G.ws, G.belt + 0.03, G.rf, G.top, G.hw); gl.clear(gl.COLOR_BUFFER_BIT); }   // (and dirt round its edges: 193)
   // the cabin
   gl.useProgram(SCG.prog);
-  gl.uniform3f(L.uCam, E.u, E.v, E.z); gl.uniform2f(L.uCS, lc, ls); gl.uniform1f(L.uF, F); gl.uniform2f(L.uCtr, VW / 2, hy); gl.uniform2f(L.uSize, VW, VH);
+  tiltGL(gl, SCG.prog, lp); gl.uniform3f(L.uCam, E.u, E.v, E.z); gl.uniform2f(L.uCS, lc, ls); gl.uniform1f(L.uF, F); gl.uniform2f(L.uCtr, VW / 2, hy); gl.uniform2f(L.uSize, VW, VH);
   // the sun and its shadow map, turned into the car's own frame (which pitches and leans with the body)
   const P = rigidPlane(CFG.body), d = SUN.dir, loc = v => [v[0] * P.fx + v[1] * P.fy + v[2] * P.fz, v[0] * P.rx + v[1] * P.ry + v[2] * P.rz, v[0] * P.ux + v[1] * P.uy + v[2] * P.uz];
   gl.uniform3fv(L.uSun, loc(d)); gl.uniform1f(L.uSunS, shadowStrength());
@@ -263,7 +263,7 @@ function drawSmoothCab() {
   const still = () => { part('cabin'); part('fix'); if (CFG.turbo || CFG.sc) part('boost'); };
   gl.disable(gl.BLEND);
   const Q = SCG.preLoc; gl.useProgram(SCG.pre); gl.colorMask(false, false, false, false);
-  gl.uniform3f(Q.uCam, E.u, E.v, E.z); gl.uniform2f(Q.uCS, lc, ls); gl.uniform1f(Q.uF, F); gl.uniform2f(Q.uCtr, VW / 2, hy); gl.uniform2f(Q.uSize, VW, VH);
+  tiltGL(gl, SCG.pre, lp); gl.uniform3f(Q.uCam, E.u, E.v, E.z); gl.uniform2f(Q.uCS, lc, ls); gl.uniform1f(Q.uF, F); gl.uniform2f(Q.uCtr, VW / 2, hy); gl.uniform2f(Q.uSize, VW, VH);
   gl.uniform3f(Q.uPiv, 0, 0, 0); gl.uniform3f(Q.uOff, 0, 0, 0); gl.uniformMatrix3fv(Q.uRot, false, SC_ID);
   still(); gl.colorMask(true, true, true, true); gl.useProgram(SCG.prog);
   turn(); still(); gl.enable(gl.BLEND);
@@ -324,3 +324,4 @@ function scButtons(K, E, H0) {
 // The page sizes itself, and so asks for the cockpit's eye, while the script is still loading: until this line has run the
 // answer is the flat cab. (var, so that asking before then gives undefined rather than an error)
 var CABS_READY = true;
+TILT_READY = true;   // (100's tiltOK, for the same reason)
