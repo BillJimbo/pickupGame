@@ -910,6 +910,7 @@ function eslStarter() {
 function eslOn() { return SETTINGS.engineSound !== 'classic' && ESL && ESL.ready && !CFG.electric && !CFG.horse; }
 function eslTick(rpm, load, worn, lug, dop, dopv) {
   if (!ESL || !ESL.ready) return;
+  if (ESL.mg) { if (mgOn() && MG.g === ESL.mg) return; ESL.mg = null; ESL.post({type: 'ctl', off: true, keyOn: false}); }   // (lent to the first start of a rebuilt engine: 409-mechanic-engine)
   const on = eslOn(), t = AU.c.currentTime;
   ESL.g.gain.setTargetAtTime(on ? 1.2 * dopv * Math.min(1.25, ESL_EXHAUST[clamp(Number(CFG.exhaust) || 0, 0, 3)].gain * dentFx().loud) : 0, t, 0.05);   // (louder exhausts get their extra level here, after the limiter)   // about as loud as the old voice under load (quieter at idle, as a real one is)
   if (!on) { if (ESL.sig) { ESL.post({type: 'ctl', off: true}); ESL.sig = ''; } return; }
