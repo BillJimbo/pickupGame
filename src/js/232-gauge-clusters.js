@@ -176,9 +176,9 @@ const GC_LAY = {
   // the Tesla's: a thin digital speed, a power bar and the battery
   tesla: c => [gcNum(0, -0.12, 0.5, {on: '#f4f6f8', thin: 1}), {t: 'power', x: 0, y: 0.28, w: 1.7, h: 0.05}, {t: 'segv', k: 'fuel', x: 1.05, y: -0.12, w: 0.42, h: 0.12, solid: 1, c: '#5fc46a'}, gcGear(-1.05, -0.12, 0.26), gcLamps(-0.7, -0.16, 1, 0.065)],
   // the big truck: speedometer and tachometer, and a wall of small gauges running on toward the door
-  semi: c => [gcD('speed', -0.52, 0, 0.42), gcD('tach', 0.55, 0, 0.42), ...['air', 'air', 'oil', 'temp', 'fuel', 'volt', 'pyro', 'boost'].map((k, i) => gcD(k, -1.12 - (i % 4) * 0.33, i < 4 ? -0.2 : 0.2, 0.155)), gcGear(0.02, -0.34, 0.14), gcLamps(0.02, -0.2)],
+  semi: c => [gcD('speed', -0.26, 0, 0.42), gcD('tach', 0.77, 0, 0.42), ...['air', 'air', 'oil', 'temp', 'fuel', 'volt', 'pyro', 'boost'].map((k, i) => gcD(k, -0.83 - (i % 4) * 0.315, i < 4 ? -0.2 : 0.2, 0.155)), gcGear(0.255, -0.36, 0.13), gcLamps(0.255, -0.24, 1, 0.055)],
   // the VW Cabrio's and the 1991 Celica's, as their dashes have them
-  vw3: c => [gcD('tach', -0.82, 0.03, 0.42, {unitY: -0.24}), gcD('speed', 0.82, 0.03, 0.42, {unitY: -0.24}), gcD('temp', -0.82, 0.3, 0.13, {bare: 1}), gcD('fuel', 0.82, 0.3, 0.13, {bare: 1}), {t: 'dots', x: 0, y: -0.3}, gcGear(0, 0.12, 0.16), gcLamps(0.24, -0.2), gcOdo(0, 0.34, 0.075, {lcd: '#9fd8a8', b: '#0d1a10'})],
+  vw3: c => [gcD('tach', -0.82, -0.05, 0.42, {unitY: -0.24}), gcD('speed', 0.82, -0.05, 0.42, {unitY: -0.24}), gcD('temp', -0.82, 0.22, 0.13, {bare: 1}), gcD('fuel', 0.82, 0.22, 0.13, {bare: 1}), {t: 'dots', x: 0, y: -0.3}, gcGear(0, 0.12, 0.16), gcLamps(0.24, -0.2), gcOdo(0, 0.34, 0.075, {lcd: '#9fd8a8', b: '#0d1a10'})],
   t180: c => [gcD('speed', -0.6, 0.02, 0.44), gcD('tach', 0.6, 0.02, 0.44), gcD('fuel', -1.24, 0.1, 0.18), gcD('temp', 1.24, 0.1, 0.18), gcGear(0, -0.32, 0.16), gcLamps(0, -0.14)]
 };
 // The small gauges: where the needle is (0 to 1), what stands on the scale, the word on it, and the red part
@@ -245,7 +245,7 @@ function gcBuild(body) {
     if (I.t === 'd' && !I.small) { if (I.a0 === undefined) I.a0 = st.a0 ?? -135; if (I.a1 === undefined) I.a1 = st.a1 ?? 135; if (I.sq === undefined) I.sq = line.sq; }
     if (I.small && I.t === 'd') gcSmallArc(I, st, line);
   }
-  return (GC.build = {key, body, list, st, line, ext: line.l === 'semi' ? [-2.42, 1.5] : [-1.5, 1.5], tach: list.some(I => I.k === 'tach' || I.t === 'seg')});
+  return (GC.build = {key, body, list, st, line, ext: line.l === 'semi' ? [-2.05, 1.35] : [-1.5, 1.5], tach: list.some(I => I.k === 'tach' || I.t === 'seg')});
 }
 // How a small gauge's needle swings: a fan over a pivot low in the dial, half a turn, or most of the way round
 function gcSmallArc(I, st, line) {
@@ -523,7 +523,7 @@ function gcSolo(k, x, y, r, o = {}) {
 }
 // The Classic 2D dashes: the cluster as large as it goes in the recess drawn for it, and a tachometer on the dash if it has none
 function gcFlat(x, y, w, h) {
-  const ix = CARS[CFG.body].ix || {}, U = Math.min(h * 0.96, w / 3), cx = x + w / 2, cy = y + h / 2;
+  const ix = CARS[CFG.body].ix || {}, U = Math.min(h * 0.96, w / (gcBuild(CFG.body).line.l === 'semi' ? 4 : 3)), cx = x + w / 2, cy = y + h / 2;
   if (ix.digital) { digitalCluster(ix.digital, cx, cy, Math.min(w * 0.96, h * 3.1), h * 0.86); return; }
   gcDraw(cx, cy, U);
   if (gcNoTach(CFG.body)) gcSolo('tach', x + w + h * 0.36, y - h * 0.02, h * 0.36, {st: 'atach'});

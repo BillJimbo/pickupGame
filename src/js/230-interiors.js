@@ -168,7 +168,7 @@ function drawPickupInterior() {
   ctx.fillStyle = '#0f0d0b'; ctx.beginPath(); ctx.arc(kx, ky, m * 0.026, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#3a352e'; ctx.beginPath(); ctx.arc(kx - m * 0.008, ky - m * 0.008, m * 0.008, 0, Math.PI * 2); ctx.fill();
   // A big, thin-rimmed four-spoke wheel
-  wheel(W * 0.5, H * 0.955, m * 0.21, m * 0.026, [0, Math.PI, Math.PI * 0.62, Math.PI * 0.38], m * 0.022, m * 0.06, '#151310', '#24201c');
+  wheel(W * 0.5, H * 1.005, m * 0.21, m * 0.026, [0, Math.PI, Math.PI * 0.62, Math.PI * 0.38], m * 0.022, m * 0.06, '#151310', '#24201c');
 }
 
 // 1991 Celica: sitting low under a raked windshield and a low roof, a curved pod over the dials, a center console
@@ -217,7 +217,7 @@ function drawCelicaInterior() {
   rrect(W * 0.295, dashY + H * 0.005, W * 0.41, H * 0.18, m * 0.03, '#0b0b0c');
   gcFlat(W * 0.295, dashY + H * 0.005, W * 0.41, H * 0.18);   // (232)
   // A smaller, thick-rimmed three-spoke sport wheel
-  wheel(W * 0.5, H * 0.965, m * 0.18, m * 0.034, [0, Math.PI, Math.PI / 2], m * 0.03, m * 0.05, '#121214', '#1f1f22');
+  wheel(W * 0.5, H * 1.015, m * 0.18, m * 0.034, [0, Math.PI, Math.PI / 2], m * 0.03, m * 0.05, '#121214', '#1f1f22');
 }
 // Pedal readout set into the dash: clutch (with its bite zone), brake and throttle, and the K/J hold levels
 function dashPedals(x, y, w, h, bg) {
@@ -301,7 +301,7 @@ function drawRamInterior() {
   ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(kx, ky); ctx.stroke();
   rrect(kx - m * 0.026, ky - m * 0.03, m * 0.052, m * 0.05, m * 0.02, '#111214');
   // A big four-spoke wheel with an airbag pad
-  wheel(W * 0.5, H * 0.95, m * 0.22, m * 0.032, [0, Math.PI, Math.PI * 0.65, Math.PI * 0.35], m * 0.03, m * 0.085, '#1a1b1e', '#2a2c30');
+  wheel(W * 0.5, H * 1.000, m * 0.22, m * 0.032, [0, Math.PI, Math.PI * 0.65, Math.PI * 0.35], m * 0.03, m * 0.085, '#1a1b1e', '#2a2c30');
 }
 // The roster cars share one cabin, set up per car (ix): how much hood shows and what is on it, an open top or a roof,
 // upright or raked pillars, the dash colors, a curved pod or a square binnacle over the dials, and the wheel.
@@ -398,6 +398,6 @@ function drawSportInterior(ix) {
     rrect(W * 0.295, dashY + H * 0.005, W * 0.41, H * 0.18, m * 0.03, '#0b0b0c');
     gcFlat(W * 0.295, dashY + H * 0.005, W * 0.41, H * 0.18);
   }
-  if (ix.wheel === 3) wheel(W * 0.5, H * 0.965, m * 0.18, m * 0.034, [0, Math.PI, Math.PI / 2], m * 0.03, m * 0.05, '#121214', '#1f1f22');
-  else wheel(W * 0.5, H * 0.96, m * 0.19, m * 0.03, [0, Math.PI, Math.PI * 0.62, Math.PI * 0.38], m * 0.026, m * 0.07, '#141416', '#232326');
+  if (ix.wheel === 3) wheel(W * 0.5, H * 1.015, m * 0.18, m * 0.034, [0, Math.PI, Math.PI / 2], m * 0.03, m * 0.05, '#121214', '#1f1f22');
+  else wheel(W * 0.5, H * 1.010, m * 0.19, m * 0.03, [0, Math.PI, Math.PI * 0.62, Math.PI * 0.38], m * 0.026, m * 0.07, '#141416', '#232326');
 }
