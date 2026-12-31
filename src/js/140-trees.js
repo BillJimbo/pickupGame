@@ -405,7 +405,7 @@ function drawShapeModelRaw(car) {
   const paint = (SHOWCASE ? SHOW.car.paint : (CFG.body === car.body || (car.topOf && CARS[CFG.body] === car)) && CFG.paint) || car.paint;   // (or its copy with the top changed: 404-tops.js)
   // Lit lamps: the headlamp lenses white-hot, the tail lamps a brighter red
   const lit = !SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? ownLightsLit() : otherLit(car.body === 'celica'));
-  const tail = !SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? S.lightsOn || (NIGHT_CAR && NIGHT_CAR.brake) : isDusk() || !!(NIGHT_CAR && NIGHT_CAR.brake));
+  const tail = !SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? S.lightsOn || (NIGHT_CAR && NIGHT_CAR.brake) : othersLit() || !!(NIGHT_CAR && NIGHT_CAR.brake));
   const look = shapeLook(car, paint, COSM_DRAW && COSM_DRAW.glass, lit, tail), P = look.p, keyOf = SHAPE_KEY_OF;
   // Wheels: a tire at each corner, sized from the car's rolling radius
   QFIRST = true;

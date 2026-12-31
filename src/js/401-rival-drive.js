@@ -41,3 +41,31 @@ function rivalPullNow(ai, v, dt) {
   ai.spinK = v < 14 ? clamp(F / q.kg / Math.max(0.1, q.grip * ai.road) - 1, 0, 1) * clamp((14 - v) / 6, 0, 1) : 0;   // (more than the tires hold: they spin, and leave a mark, 363)
   return Math.min(F / (q.spin ? q.spin[Math.min(q.spin.length - 1, Math.round(v / RIVAL_DV))] : q.kg), q.grip * ai.road * (0.8 + 0.2 * sk)) * Math.min(1, 0.1 + ai.go / (0.9 + 1.2 * (1 - sk)));
 }
+
+/* ---------- Rivals on a wet or snowy track ---------- */
+// Wet races only (ai.wet: 1 rain, 2 snow; makeField has already cut their grip to what road tires keep). A rival feeds the
+// power in as a bend opens instead of using all the grip twice, and now and then gets it wrong: the tail steps out, or it
+// brakes too late and runs wide. Either costs it up to a second. A field of five has a handful of these in a race in the rain,
+// twice that in snow, the less skilled drivers more of them. a: what it means to do (m/s/s); gives back what it does
+function aiWet(ai, a, v, dt) {
+  const L = RX.L, k = RX.kappa[Math.floor(((ai.u % L) + L) % L / 2)] || 0, sn = ai.wet > 1, used = Math.min(1, v * v * k / ai.latG);
+  if (a > 0) a = Math.min(a, ai.q.grip * ai.road * Math.sqrt(1 - 0.8 * used * used));
+  const q = ai.slip;
+  if (q) return q.late ? q.t < 0.4 ? Math.max(a, -0.25 * ai.brk) : Math.min(a, -1) : Math.min(a, -1.8);   // (brakes on late; or off the power while it gathers the car up)
+  if (RX.t < 6 || RX.done !== null || ai.hz > 0) return a;
+  const rate = (sn ? 0.005 : 0.0025) * (0.4 + 5 * Math.max(0, 1 - ai.skill));
+  if (v > 14 && a < -0.6 * ai.brk) { if (Math.random() < rate * 1.5 * dt) aiSlip(ai, true); }
+  else if (v > 7 && (used > 0.5 || (a > 1.5 && v < 22)) && Math.random() < rate * dt) aiSlip(ai, false);
+  return a;
+}
+function aiSlip(ai, late) {
+  const p = routePose(ai.u, 0), q = routePose(ai.u + (late ? 35 : 10), 0), b = p.dx * q.dy - p.dy * q.dx;   // (b > 0: the road bends right)
+  ai.slip = {t: 0, T: late ? 1.5 : 1.1 + Math.random() * 0.5, late, side: Math.abs(b) > 0.02 ? Math.sign(b) : Math.random() < 0.5 ? 1 : -1, a: (late ? 0.05 : ai.wet > 1 ? 0.24 : 0.16) * (0.7 + Math.random() * 0.6)};
+}
+// Its nose into the bend and back past straight, while it slides toward the outside
+function aiSlide(ai, dt) {
+  const q = ai.slip, s = Math.min(1, (q.t += dt) / q.T), n = isNightMap();
+  if (!n) ai.yaw = q.side * q.a * Math.sin(2 * Math.PI * s) * (1 - 0.5 * s) + (ai.hit > 0 ? ai.yaw || 0 : 0);
+  if (s < 0.6) ai.lv = (ai.lv || 0) - q.side * (q.late ? 4 : 2.2) * dt;
+  if (s >= 1) { ai.slip = null; if (!n) ai.yaw = 0; }
+}
