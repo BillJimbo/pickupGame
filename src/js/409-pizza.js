@@ -57,7 +57,7 @@ function s3GinoBoard(G) {
     <div class="sub">${SP.drop} of ${SP.spots.length} stops done · clock ${fmtClock(SP.t)} · pizza ${Math.round(SP.pizza)}%</div>
     <div class="cr-row"><span class="sub">Can't make it? Gino can send someone else.</span><button class="cr-btn" data-s3pizza="cancel">Give the order back</button></div></div>` : '';
   const cards = G.jobs.map(id => {
-    const j = s3JobById(id), rec = CAREER.jobs[id], open = s3JobOpen(j), tg = jobTargets(j), best = jobPlace(j, rec);
+    const j = s3JobById(id), rec = CAREER.jobs[id], open = s3JobOpen(j), tg = s3PizzaTimes(j, s3PizzaSlack()), best = jobPlace(j, rec);
     const paid = rec && rec.paidDay === CAREER.day, ok = open && !SP;
     const why = !open ? `Locked: ${s3JobLock(j)}` : SP ? 'One order at a time' : '';
     return `<div class="cr-card" style="margin:6px 0;text-align:left"><h3>${best ? medalIcon(best) : ''}${j.name}</h3>
@@ -66,7 +66,7 @@ function s3GinoBoard(G) {
       <div class="cr-row"><span class="cr-price">${paid ? 'Paid today: practice only' : `Pays ${fmt$(j.base)} + up to ${fmt$(j.tip)} in tips`}</span><button class="cr-btn" data-s3pizza="${id}"${ok ? '' : ' disabled'}>${why || 'Take the order'}</button></div></div>`;
   }).join('');
   $('overlay').querySelector('.lbl').textContent = "Gino's Pizza";
-  showOverlay(G.name, `${intro}${gift}<p>The clock starts as soon as you take an order. Each stop has a yellow box on the street and an orange marker over the roof; stop in the box and hold still to hand it over. Corner and brake gently: the boxes slide. Each job pays once a day. You have ${fmt$(CAREER.money)}.</p>${out}${cards}`,
+  showOverlay(G.name, `${intro}${gift}<p>The clock starts as soon as you take an order. Each stop has a yellow box on the street and an orange marker over the roof; stop in the box and hold still to hand it over. Corner and brake gently: the boxes slide. Each job pays once a day.${s3PizzaSlack() > 1.03 ? ' <b>There is snow on the streets, so Gino has told everybody to expect a longer wait.</b>' : ''} You have ${fmt$(CAREER.money)}.</p>${out}${cards}`,
     'Not now', () => { $('overlay').hidden = true; });
 }
 $('ovB').addEventListener('click', ev => {
@@ -96,10 +96,14 @@ function s3PizzaAbandon(msg) {
   if (msg) log(msg, 'warn');
 }
 
+// Snow in the streets: everybody waits a little longer, up to a third (the times on the board, and the medals by them)
+const s3PizzaSlack = () => 1 + 0.35 * Math.max(SEA.town, SEA.main);
+const s3PizzaTimes = (job, k) => { const g = jobTargets(job); return {gold: g.gold * k, silver: g.silver * k, bronze: g.bronze * k}; };
+
 // ---- Every physics step of a run (from s3WorldStep): the clock, the pizzas' wear, and the next drop's box
 function s3PizzaStep(dt) {
   if (!SP || !SM3.on || S.finished || !$('overlay').hidden || !$('career').hidden) return;
-  SP.t += dt;
+  SP.t += dt; SP.slack = Math.max(SP.slack || 1, s3PizzaSlack());
   // the same loads as the career's raceTick (390): sustained cornering, hard braking, rough ground, a transmission lurch
   const k = Math.min(1, dt / 0.35);
   SP.lat += (Math.abs(S.v * S.r) - SP.lat) * k; SP.brk += (-S.ax - SP.brk) * k;
@@ -125,8 +129,8 @@ function s3PizzaStep(dt) {
 }
 // The last drop: the medal, the pay and Gino's word, then back to driving
 function s3PizzaFinish() {
-  const job = SP.job, t = SP.t, pct = SP.pizza, tg = jobTargets(job);
-  const tPlace = timePlace(job, t), place = runPlace(job, t, pct);
+  const job = SP.job, t = SP.t, pct = SP.pizza, sk = SP.slack || 1, tg = s3PizzaTimes(job, sk);
+  const tPlace = timePlace(job, t / sk), place = runPlace(job, t / sk, pct);
   const medal = place ? ['Gold', 'Silver', 'Bronze'][place - 1] : tPlace ? 'No medal' : 'Late';
   const capNote = tPlace && place !== tPlace ? `<p style="color:var(--bad)">Fast enough for ${['gold', 'silver', 'bronze'][tPlace - 1]}, but the pizzas arrived at ${Math.round(pct)}%: ${place ? `that only earns ${medal.toLowerCase()}` : 'no medal for that'}. (80% keeps any medal, 60% earns silver at best, 40% bronze.)</p>` : '';
   const factor = {Gold: 1, Silver: 0.6, Bronze: 0.3, 'No medal': 0, Late: 0}[medal], care = pct / 100;
@@ -215,7 +219,7 @@ function s3PizzaMini(x0, y0, size, k) {
 // The run's card under the money line: the stops, the clock against the next medal, the pizzas
 function s3PizzaHud(x1, y) {
   if (!SP) return;
-  const job = SP.job, tg = jobTargets(job), t = SP.t;
+  const job = SP.job, tg = s3PizzaTimes(job, SP.slack || 1), t = SP.t;
   const next = t <= tg.gold ? ['Gold', tg.gold] : t <= tg.silver ? ['Silver', tg.silver] : t <= tg.bronze ? ['Bronze', tg.bronze] : null;
   const way = h => { const a = wrapA(Math.atan2(h.y - S.y, h.x - S.x) - S.h); return Math.abs(a) < 0.6 ? 'ahead' : Math.abs(a) > 2.5 ? 'behind' : a > 0 ? 'right' : 'left'; };
   const rows = SP.spots.map((s, i) => {

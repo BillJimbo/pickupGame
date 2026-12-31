@@ -18,7 +18,8 @@ function s3WaitWhy() {
 function s3WaitList() {
   const m = s3Clock(), L = [[m + 60, 'Wait 1 hour'], [m + 180, 'Wait 3 hours']];
   L.push([m < S3_WAIT.open ? S3_WAIT.open : 1440 + S3_WAIT.open, 'Until the shops open']);
-  if (m < S3_WAIT.dark - 5) L.push([S3_WAIT.dark, 'Until dark']);
+  const dark = Math.round(seaClockOf(S3_WAIT.dark / 60) * 12) * 5;   // (sooner in winter, later in summer: 092)
+  if (m < dark - 5) L.push([dark, 'Until dark']);
   return L.sort((a, b) => a[0] - b[0]);
 }
 const s3WaitTo = to => s3TimeText(to) + (to >= S3_WAIT.turn ? `, day ${CAREER.day + 1}` : '');

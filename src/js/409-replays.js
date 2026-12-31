@@ -38,7 +38,7 @@ function rpNew() {
   const ais = RX.ais, ntr = isNightMap() ? S.ntr || [] : [], W = RP_ME.length + ais.length * RP_AI.length + ntr.length * RP_TR.length, cc = CAREER_CAR;
   return {W, ais, ntr, S, n: 0, T: 0, t: RX.t, rows: new Float32Array(W * 1024), was: new Float64Array(W), now: new Float64Array(W), first: true, segs: [], ev: [], sig: [], over: false,
     head: {v: RP_V, dt: RP_DT, map: RX.ev.map, len: Math.round(ROUTE_LEN), car: TT_USED ? TT_USED.id : CFG.body, mods: JSON.parse(JSON.stringify(TT_USED && TT_USED.mods || {})), paint: CFG.paint || null,
-      own: cc ? JSON.parse(JSON.stringify(cc)) : null, tod: S.tod || 'day', rain: S.rain || 0, snow: !!S.snow, start: {fuel: S.fuel, temp: S.temp, tread: S.tread, health: S.health, soc: S.soc},
+      own: cc ? JSON.parse(JSON.stringify(cc)) : null, tod: S.tod || 'day', sea: SM3.on && CAREER ? {day: wxNowDay()[0], clock: Math.round(wxNowDay()[1]), from: WX_FROM} : null, rain: S.rain || 0, snow: !!S.snow, start: {fuel: S.fuel, temp: S.temp, tread: S.tread, health: S.health, soc: S.soc},
       rx: {kind: RX.kind, L: RX.L, laps: RX.laps, target: RX.target, cps: RX.cps, u0: RX.u0, uEnd: RX.uEnd},
       ais: ais.map(a => ({name: a.name, body: a.body, paint: a.paint || null, glow: a.glow || null})), ntr: ntr.map(t => ({body: t.body, paint: t.paint}))}};
 }
@@ -281,7 +281,7 @@ function rpWatch(P, here) {
   S = Object.assign({}, S, h.start, {tod: h.tod, rain: h.rain, snow: h.snow, finished: false, started: true, dead: false, sb: null, tip: null, trailerKg: 0, debris: [], dents: [], dentRun: undefined, camG: undefined, camRoll: 0, overT: 0, cranking: 0, stallT: 0, roll: 0, crash: null, ntr: null});
   RX = Object.assign({ev: {map: h.map, laps: h.rx.laps, rain: h.rain, snow: h.snow, series: {name: 'Replay'}}, t: 0, armed: true, jump: 0, done: null, lap: -1, cpNext: 0, prog: 0, lat: 0, ghost: P.ghost || null, ais: h.ais.map(a => Object.assign({r: {name: ''}, u: 0, v: 0, hz: 0, gu: 0, fin: null, rp: {x: 0, y: 0, h: 0, dx: 1, dy: 0}}, a))}, h.rx);
   if (!RX.cps) RX.cps = null;
-  EVT = RP_EVT;
+  EVT = RP_EVT; SEA.hold = h.sea || null; seaUpdate();   // (a story race: that day's season, 092)
   if (h.ntr.length) S.ntr = h.ntr.map((t, k) => P.ntr[k] && {body: t.body, paint: t.paint, x: 0, y: 0, h: 0, v: 9, vPrev: 9, blinkT: 0, d: 0, c: P.ntr[k]}).filter(Boolean);
   // (g: your line in a ghost's shape, for the Studio's cameras, which look ahead along it)
   STUDIO = {kind: 'replay', race: {P, here, keep, evAt: -1, i: -1, gear: 0, uiT: 4, len: Math.round(ROUTE_LEN) !== h.len}, g: {x: P.me.x, y: P.me.y, h: P.me.h, dt: h.dt, time: h.end, car: h.car, map: h.map, laps: h.rx.laps}, t: 0, end: h.end, prev: {x: P.me.x[0], y: P.me.y[0], h: P.me.h[0]},
@@ -296,7 +296,7 @@ function rpWatch(P, here) {
 function rpExit() {
   const R = STUDIO; if (!R || !R.race) return;
   const rec = R.rec && R.rec.state !== 'inactive' ? R.rec : null;
-  STUDIO = null; PAUSED = false; document.body.classList.remove('studio', 'rp-calm'); $('replayUi').hidden = true;
+  STUDIO = null; PAUSED = false; SEA.hold = null; document.body.classList.remove('studio', 'rp-calm'); $('replayUi').hidden = true;
   rpClean(true); camS = null;
   const K = R.race.keep;
   if (K) { S = K.S; RX = K.RX; EVT = K.EVT; CAREER_CAR = K.CAREER_CAR; VIEW = K.VIEW; $('overlay').hidden = false; return; }   // (the results again, just as they were)

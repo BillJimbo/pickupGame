@@ -35,6 +35,7 @@ function s3Load() {
   try { D = JSON.parse(saveRead(S3_KEY)); } catch (e) {}
   if (!D || !D.story3d) D = s3New();
   s3GarLoad(D);   // (which garage each car is in: 409-garages.js)
+  if (!D.wx0) D.wx0 = D.day;   // (the day this save first saw the seasons: one from before them has three days before any snow, 092)
   D.unit = D.unit || {spaces: 2}; if (!(D.clock >= 0)) D.clock = S3_WAKE; D.auctions = D.auctions || []; D.dealers = D.dealers || {}; D.story = D.story || {};
   fix4x4Year(D);
   if (!D.market || D.market.day !== D.day) D.market = {day: D.day, list: makeMarket(D.day)};
@@ -1066,7 +1067,7 @@ function s3TimeText(m = s3Clock()) {
   return `${(h + 11) % 12 + 1}:${mm < 10 ? '0' : ''}${mm} ${h < 12 ? 'am' : 'pm'}`;
 }
 // Dark enough for the room windows to go black and lamps to show (the rooms are built when you walk in)
-const s3Night = () => { const h = s3Hour(); return h < 6 || h >= 19.25; };
+const s3Night = () => { const h = seaHour(s3Hour()); return h < 6 || h >= 19.25; };
 const s3Glass = (day, night) => SM3.on && s3Night() ? night : day;
 // Why a place won't let you in now (null: open)
 function s3Closed(id) {
@@ -1080,10 +1081,10 @@ function s3Closed(id) {
 }
 // The time of day the clock gives, onto the drive's state (S.todMix for the mixes, S.tod for whichever leads)
 function s3TodApply() {
-  const M = todFromHour(s3Hour());
+  const M = todFromHour(seaHour(s3Hour()));   // (092: the days are long in summer, short in winter)
   S.todMix = M; S.tod = M.w < 0.5 ? M.k1 : M.k2;
 }
-const s3TodKey = () => { const M = todFromHour(s3Hour()); return M.w < 0.5 ? M.k1 : M.k2; };
+const s3TodKey = () => { const M = todFromHour(seaHour(s3Hour())); return M.w < 0.5 ? M.k1 : M.k2; };
 // Each frame (from frameBody): the clock moves on while you are out in the world, in a race or walking round a room
 function s3ClockTick(dt) {
   if (!SM3.on || !CAREER || (STUDIO && STUDIO.race)) return;   // (watching a race again takes no time)

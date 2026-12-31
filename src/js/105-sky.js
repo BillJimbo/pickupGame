@@ -81,6 +81,13 @@ const SKY_KINDS = {
     cloud: {cover: 0.2, h: 2600, size: 1600, lit: [255, 255, 255], shade: [170, 176, 190], alpha: 0.85, seed: 7},
     ranges: [{shape: 'mesas', base: 0.012, amp: 0.085, R: 3, cut: 0.52, seed: 61, col: [196, 150, 126], bands: true},
       {shape: 'mesas', base: 0.006, amp: 0.06, R: 5, cut: 0.55, seed: 73, col: [150, 88, 62], bands: true}]},
+  // The story's winter and fall by day (092): a low white sun in a thin blue sky over bare hills; a softer blue over gold ones
+  winter: {zen: [74, 118, 176], mid: [152, 184, 212], hor: [226, 230, 232], sunT: 0.4, sun: [255, 250, 232], sunR: 0.013, glow: [255, 240, 214], glowK: 0.6,
+    cloud: {cover: 0.5, h: 2100, size: 1700, lit: [246, 247, 250], shade: [158, 168, 184], alpha: 0.85, seed: 21},
+    ranges: [{shape: 'hills', base: 0.055, amp: 0.1, R: 2.2, seed: 11, col: [178, 188, 200]}, {shape: 'hills', base: 0.025, amp: 0.045, R: 3.5, seed: 29, col: [138, 136, 134], trees: 0.004}]},
+  fallday: {zen: [52, 106, 186], mid: [130, 172, 212], hor: [230, 226, 212], sunT: 0.5, sun: [255, 248, 224], sunR: 0.012, glow: [255, 232, 190], glowK: 0.65,
+    cloud: {cover: 0.42, h: 1900, size: 1450, lit: [255, 250, 240], shade: [152, 158, 174], alpha: 0.92, seed: 22},
+    ranges: [{shape: 'hills', base: 0.055, amp: 0.1, R: 2.2, seed: 11, col: [160, 164, 170]}, {shape: 'hills', base: 0.025, amp: 0.045, R: 3.5, seed: 29, col: [142, 112, 78], trees: 0.003}]},
   // The off-road trails: a pale morning over fir ridges, a hot white-blue desert sky over far dunes, a hazy swamp
   snowfield: {zen: [30, 90, 184], mid: [104, 160, 216], hor: [218, 230, 240], sunT: 0.6, sun: [255, 254, 246], sunR: 0.012, glow: [255, 250, 232], glowK: 0.55,
     cloud: {cover: 0.34, h: 2300, size: 1200, lit: [255, 255, 255], shade: [166, 182, 204], alpha: 0.9, seed: 14},
@@ -106,7 +113,7 @@ function skyKindNow() {
   if (isRaceway() && tod === 'day') return RACEWAYS[MAP_KIND].sky;
   if (tod !== 'day') return TOD[tod].sky;
   if (isOffMap()) return OFFROAD[MAP_KIND].sky;
-  return isPassMap() ? 'alpine' : isForestMap() ? 'autumn' : 'day';
+  return isPassMap() ? 'alpine' : seaSky(isForestMap() ? 'autumn' : 'day');
 }
 const skySunAz = K => SUN_AZ + (K.moonAz || K.sunAz || 0);   // (the morning sun rises across the sky from where it sets)
 // The sky's color looking at elevation t, at an angle th from the sun
@@ -307,8 +314,8 @@ function skyZones() {
   const fl = Math.max(Z.fl, smooth01(1500, 800, Math.hypot(CAMX - F0[0], CAMY - F0[1])));
   let near = 0, sky = null;
   if (WORLD) for (const R of WORLD.regions) if (OFFROAD[R.kind]) { const k = smooth01(700, 60, boxDist(R, CAMX, CAMY)); if (k > near) { near = k; sky = OFFROAD[R.kind].sky; } }
-  const w = [['autumn', fl], ['alpine', Z.m * (1 - fl)], ['canyon', Z.b]];
-  w.push(['day', Math.max(0, 1 - w[0][1] - w[1][1] - w[2][1])]);
+  const w = [[seaSky('autumn'), fl], ['alpine', Z.m * (1 - fl)], ['canyon', Z.b]];
+  w.push([seaSky('day'), Math.max(0, 1 - w[0][1] - w[1][1] - w[2][1])]);
   if (near > 0) { for (const e of w) e[1] *= 1 - near; w.push([sky, near]); }
   return w;
 }
@@ -323,14 +330,17 @@ function skyBlendNow() {
   const k = skyKindNow();
   if (MAP_KIND !== 'world' || SHOWCASE || todNow() !== 'day') return [k, null, 0];
   const w = skyZones();
+  if (w[0][0] === w[3][0]) { w[3][1] += w[0][1]; w[0][1] = 0; }   // (out of the fall, the woods share the country's sky: 092)
   w.sort((a, b) => b[1] - a[1]);
   const s = w[0][1] + w[1][1];
   return s > 0 ? [w[0][0], w[1][0], w[1][1] / s] : ['day', null, 0];
 }
 // The leading day sky here (for the clock's mixes): the country's strongest by day, or the map's own
 function skyDayHere() {
-  if (MAP_KIND !== 'world') return isTrailMap() || MAP_KIND === 'coyote' ? 'canyon' : isOffMap() ? OFFROAD[MAP_KIND].sky : isRaceway() ? RACEWAYS[MAP_KIND].sky : isPassMap() ? 'alpine' : isForestMap() ? 'autumn' : 'day';
-  return skyZones().reduce((a, b) => b[1] > a[1] ? b : a)[0];
+  if (MAP_KIND !== 'world') return isTrailMap() || MAP_KIND === 'coyote' ? 'canyon' : isOffMap() ? OFFROAD[MAP_KIND].sky : isRaceway() ? RACEWAYS[MAP_KIND].sky : isPassMap() ? 'alpine' : seaSky(isForestMap() ? 'autumn' : 'day');
+  const w = skyZones();
+  if (w[0][0] === w[3][0]) { w[3][1] += w[0][1]; w[0][1] = 0; }
+  return w.reduce((a, b) => b[1] > a[1] ? b : a)[0];
 }
 let SKY_OFF = null;   // the second sky while two are blended (screen sized, made when first needed)
 // The sun or the moon where the story's clock puts it (SUN, 225), else the kind's own place

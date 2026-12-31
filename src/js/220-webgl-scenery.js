@@ -38,11 +38,16 @@ function glsInit() {
   const hp = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT).precision > 0, dv = !!gl.getExtension('OES_standard_derivatives');
   gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, (dv ? '#extension GL_OES_standard_derivatives : enable\n' : '') + `
     precision ${hp ? 'highp' : 'mediump'} float; varying vec4 vCol; varying vec3 vL; varying vec3 vW;
-    uniform vec3 uSun;
+    uniform vec3 uSun; uniform float uRoof;
     ${SHADOW_GLSL}
     ${dv ? DIRT_BOX_GLSL : ''}
     void main() {
       vec3 c = vCol.rgb; float al = vCol.a;
+      ${dv ? `float step1 = uKon < 0.5 && al > 0.97 && al < 0.997 ? 1.0 : 0.0; if (step1 > 0.5) al = 1.0;   // (a house roof's stepped boxes: GLS_ROOFS)
+      if (uRoof > 0.0 && vCol.a > 0.5) {   // the story's snow, on whatever faces up: roofs, walls' tops, the crowns of trees (092)
+        vec3 q = normalize(cross(dFdx(vW), dFdy(vW)));
+        c = mix(c, vec3(0.86, 0.88, 0.91), uRoof * max(smoothstep(0.35, 0.75, abs(q.z)), step1 * 0.88) * 0.92);
+      }` : ''}
       ${dv ? `if (uKon > 0.5) {   // a dirty car's boxes (193): what each is made of is in the alpha
         vec3 n = normalize(cross(dFdx(vW), dFdy(vW)));
         if (dot(n, vW) > 0.0) n = -n;
@@ -62,11 +67,14 @@ function glsInit() {
   const U = n => gl.getUniformLocation(prog, n);
   GLS.loc = {pos: gl.getAttribLocation(prog, 'aPos'), col: gl.getAttribLocation(prog, 'aCol'), c: gl.getAttribLocation(prog, 'aC'),
     cam: U('uCam'), cs: U('uCS'), F: U('uF'), ctr: U('uCtr'), size: U('uSize'), slice: U('uSlice'), roll: U('uRoll'),
-    sc: U('uSC'), sx: U('uSX'), sy: U('uSY'), sz: U('uSZ'), sun: U('uSun'), snow: U('uSnow'), kOn: U('uKon'), K: U('uK'), kO: U('uKo'), kF: U('uKf'), kR: U('uKr'), kU: U('uKu'), kP: U('uKp'), kN: U('uKn'), sh: shadowLocs(gl, prog)};
+    sc: U('uSC'), sx: U('uSX'), sy: U('uSY'), sz: U('uSZ'), sun: U('uSun'), snow: U('uSnow'), roof: U('uRoof'), kOn: U('uKon'), K: U('uK'), kO: U('uKo'), kF: U('uKf'), kR: U('uKr'), kU: U('uKu'), kP: U('uKp'), kN: U('uKn'), sh: shadowLocs(gl, prog)};
   GLS.dyn = gl.createBuffer();
 }
 // A color as [r, g, b]: from [r, g, b], '#rrggbb' or 'rgb(r,g,b)' (the 2D code's shadeCol and tint make these)
 const GLS_COLS = new Map();
+// The colors the towns' houses are roofed in (340, 350). Their roofs are boxes in steps, mostly upright from the street, so box()
+// marks them (alpha 253, drawn solid) for the story's snow to lie on their sides as well
+const GLS_ROOFS = new Set(['#5a3d33', '#3e3e44', '#6b5440', '#4a3a2e', '#55402f', '#36383c', '#2e3a4a', '#5a4a3a', '#2f3a44', '#6a4b3a']);
 function glsCol(c) {
   if (typeof c !== 'string') return c;
   let v = GLS_COLS.get(c);
@@ -96,7 +104,7 @@ function glsBuilder() {
       const P = cur.parts[cur.parts.length - 1], c = glsCol(col), n0 = P.n;
       const packed = ((alpha & 255) << 24 | (Math.min(255, c[2]) & 255) << 16 | (Math.min(255, c[1]) & 255) << 8 | (Math.min(255, c[0]) & 255)) >>> 0;
       for (const p of pts) P.v.push(p[0] + GOX, p[1] + GOY, p[2], packed, cx, cy, reach);
-      const L = alpha < 255 ? P.t : P.o;
+      const L = alpha < 250 ? P.t : P.o;
       for (let i = 1; i < pts.length - 1; i++) L.push(n0, n0 + i, n0 + i + 1);
       P.n += pts.length;
     },
@@ -124,7 +132,8 @@ function glsBuilder() {
     box(cp, u0, u1, v0, v1, z0, z1, side, top, end) {
       const rx = -cp.hy, ry = cp.hx;
       const P = (u, v, z) => { const x = cp.x + cp.hx * u + rx * v, y = cp.y + cp.hy * u + ry * v; return [x, y, elev(x, y) + z]; };
-      const q = (a, b, c, d, col) => B.poly([P(...a), P(...b), P(...c), P(...d)], col);
+      const al = u1 - u0 > 1.5 && v1 - v0 > 0.8 && GLS_ROOFS.has(side) ? 253 : 255;   // (not a shutter or a door in the same color)
+      const q = (a, b, c, d, col) => B.poly([P(...a), P(...b), P(...c), P(...d)], col, al);
       q([u1, v0, z0], [u1, v1, z0], [u1, v1, z1], [u1, v0, z1], end);
       q([u0, v0, z0], [u0, v1, z0], [u0, v1, z1], [u0, v0, z1], end);
       q([u0, v1, z0], [u1, v1, z0], [u1, v1, z1], [u0, v1, z1], side);
@@ -155,6 +164,7 @@ function glsFrustum(B, cx, cy, z0, z1, r0, r1, n, rot, rgb, lift, cap) {
 }
 // One tree, the same shapes as drawTree at its near detail (Low: its far detail, two pine layers, no second lump)
 function glsTree(B, t, snow, low) {
+  if (SEA.on) { const c = seaTree(t); if (!c) return glsBareTree(B, t, low); t = Object.assign({}, t, {rgb: c}); }   // (the story's season: 092)
   const base = elev(t.cx, t.cy), rgb = snow ? t.rgb.map(v => v + (238 - v) * 0.38) : t.rgb;
   B.obj(t.cx, t.cy, low ? 150 : 260);
   glsFrustum(B, t.cx, t.cy, base, base + t.trunk + (t.kind === 'pine' ? 0.3 : 0.6), t.tr, t.tr * 0.75, 4, t.rot, t.trunkRgb || TRUNK_RGB, 1, false);
@@ -173,6 +183,22 @@ function glsTree(B, t, snow, low) {
     blob(t.cx, t.cy, 1, 1);
     if (t.lump && !low) blob(t.cx + Math.cos(t.lump.a) * t.r * 0.6, t.cy + Math.sin(t.lump.a) * t.r * 0.6, t.lump.s, 1);
   }
+}
+// A broadleaf in winter, as drawBareTree: each limb a thin three-sided spike
+const GLS_LEG = new Float64Array(9);
+function glsBareTree(B, t, low) {
+  const base = elev(t.cx, t.cy), c = t.trunkRgb || TRUNK_RGB, Q = GLS_LEG;
+  B.obj(t.cx, t.cy, low ? 150 : 260);
+  glsFrustum(B, t.cx, t.cy, base, base + t.trunk, t.tr, t.tr * 0.75, 4, t.rot, c, 1, false);
+  seaBranches(t, base, !low, (x0, y0, z0, x1, y1, z1, r0) => {
+    // (across the limb: one way level, the other up and down, so it shows from every side)
+    const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, h = Math.hypot(dx, dy) || 1e-3, L = Math.hypot(h, dz), ux = -dy / h, uy = dx / h, vx = -dx / h * dz / L, vy = -dy / h * dz / L, vz = h / L;
+    for (let k = 0; k < 3; k++) {
+      const a = k * 2.0944, b = a + 2.0944, l = 0.72 + 0.28 * Math.sin((a + b) / 2), put = (o, q) => { const p = Math.cos(q) * r0, s = Math.sin(q) * r0; Q[o] = x0 + ux * p + vx * s; Q[o + 1] = y0 + uy * p + vy * s; Q[o + 2] = z0 + vz * s; };
+      put(0, a); put(3, b); Q[6] = x1; Q[7] = y1; Q[8] = z1;
+      B.polyN(Q, 3, c[0] * l, c[1] * l, c[2] * l);
+    }
+  });
 }
 // The speedway: its walls and fence (6 m pieces), then the stands, crowd and light towers, as the 2D drawing laid them out
 function glsStadium(B, low) {
@@ -319,7 +345,7 @@ function glsTreeCells(snow, low) {
   for (const cell of cells) {
     const dx = cell.x - CAMX, dy = cell.y - CAMY, d = Math.hypot(dx, dy), r = cell.reach + 91;
     cell.d = d;
-    if (cell.ch) { if (d > r + GLS_TREE_DROP) glsTreeDrop(cell); continue; }
+    if (cell.ch) { if (d > r + GLS_TREE_DROP) glsTreeDrop(cell); else if (cell.old) want.push(cell); continue; }
     if (d <= r && dx * c + dy * s >= -91) glsTreeBake(cell, snow, low);
     else if (d <= r + GLS_TREE_AHEAD) want.push(cell);
   }
@@ -330,6 +356,8 @@ function glsTreeCells(snow, low) {
   want.length = 0;
 }
 function glsTreeBake(cell, snow, low) {
+  if (cell.ch) glsTreeDrop(cell);   // (last season's)
+  cell.old = false;
   const B = glsBuilder();
   for (const t of cell.trees) glsTree(B, t, snow, low);
   for (const ch of B.chunks.values()) { glsUpload(ch); GLS.chunks.push(ch); cell.ch = ch; }
@@ -391,6 +419,7 @@ function glsRender(items, dt) {
   const gl = GLT.gl, L = GLS.loc, T = GLT, low = LOWG(), snow = snowGround();
   const key = MAP_KIND + '|' + snow + '|' + low;
   if (key !== GLS.key || (GLS.city !== S.city && !isNightMap())) { glsBuild(snow, low); GLS.key = key; GLS.city = S.city; }
+  if (GLS.sea !== SEA.key) { GLS.sea = SEA.key; if (GLS.cells) for (const q of GLS.cells) q.old = !!q.ch; }   // (a new day's season: the trees made again, 092)
   glsTreeCells(snow, low);
   if (NIGHT_WORLD) nightCellsStep(low);   // (Midnight City in the open world, baked as you come near: 185)
   if (isForestMap() && !SHOWCASE) glsFans(dt); else { GLS.dynN = 0; GLS.fanDs = null; }
@@ -424,17 +453,20 @@ function glsRender(items, dt) {
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.CULL_FACE);
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   const CELG_CAM = {c, s, cx: VW / 2, cy: HOR, w: VW, h: VH, roll: VIEW_ROLL};
+  const roof = SEA.on && !low ? smooth01(0.08, 0.6, wxCover()) : 0;
   const slice = (near, far) => {
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     if (SKID.pend) skidOverlay();   // (the first slice: the skid marks lie on the ground, 363)
     if (GSH.pend) { shadowOverlay(); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); }   // (the first slice: the ground's shadows go down first)
     gl.uniform2f(L.slice, near, far);
     gl.depthMask(true);
+    gl.uniform1f(L.roof, roof);
     for (const ch of vis) for (const p of ch.parts) {
       if (!p.nO) continue;
       gl.bindBuffer(gl.ARRAY_BUFFER, p.vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, p.ib); attribs();
       gl.drawElements(gl.TRIANGLES, p.nO, gl.UNSIGNED_SHORT, 0);
     }
+    if (roof) gl.uniform1f(L.roof, 0);   // (not the cars and people)
     if (GLS.dynN) { gl.bindBuffer(gl.ARRAY_BUFFER, GLS.dyn); attribs(); gl.drawArrays(gl.TRIANGLES, 0, GLS.dynN); }
     if (GLC.n) { gl.bindBuffer(gl.ARRAY_BUFFER, GLC.vbo); attribs(); dirtDraw(gl, L); }
     if (SMG.n) smoothDraw(near, far, CELG_CAM);   // the smooth bodies (Realistic), with their own shader
@@ -739,7 +771,7 @@ function draw(dt) {
   if (glS) { GLC.rec = true; drawBooms(); drawTyreSmoke(); drawDust(); GLC.rec = false; if (isTrailMap()) trailRipples(); if (MAP_KIND === 'world') worldEach(300, R => { if (R.kind === 'trail') trailRipples(); }); }
   // Rain or snow falls over the finished picture; the autumn leaves, on a dry day, go in with the world (after the dust, so over it)
   const wet = wxFall() && !SHOWCASE && !(isNightMap() && nightCover(CAMX, CAMY) === 2) && !bfUnder();   // (bfUnder: in a barn, 409-z-barn-finds)
-  if (!wet && isFallMap() && !SHOWCASE) addLeafItems(items, dt);
+  if (!wet && isFallMap() && !SHOWCASE && !(SEA.on && (SEA.w[2] < 0.5 || SEA.cover > 0.3))) addLeafItems(items, dt);
   items.sort((a, b) => b.d - a.d);
   if (glS) glsRender(items, dt); else for (const it of items) it.fn();
   if (!glS) { drawBooms(); drawTyreSmoke(); }

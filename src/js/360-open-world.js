@@ -268,7 +268,7 @@ function linkPaintOf(g, d, u) {
   if (g.ring) return d < 0.3 ? 18 : Math.abs(d - 3.75) < 0.25 && u % 12 < 4.5 ? 3 : d < rw - 0.8 ? 1 : d < rw - 0.15 ? 3 : d < rw ? 1 : 19;
   return d < 0.25 && u % 12 < 5 ? 18 : d < rw - 0.8 ? 1 : d < rw - 0.15 ? 3 : d < rw ? 1 : 19;   // (a dashed yellow center line, white edge lines, gravel)
 }
-const LP_OPEN = [];
+const LP_OPEN = [], LP_LINK = {i: -1};   // (LP_LINK: which road linkPaint found last, -1 for none, for the snow on it: 092)
 function linkPaint(x, y) {
   const G = WORLD.lg, C = 16, maxD = LINK_RWMAX + 1.2;
   const i0 = Math.max(0, Math.floor((x - maxD - G.x0) / C)), i1 = Math.min(G.nx - 1, Math.floor((x + maxD - G.x0) / C));
@@ -284,6 +284,7 @@ function linkPaint(x, y) {
       if (d > 0.5 && d < g.rw - 0.8 && !(g.ring && Math.abs(d - 3.75) < 0.3)) { if (!opens.includes(g.link)) opens.push(g.link); }
     }
   }
+  LP_LINK.i = bs ? bs.link : -1;
   if (!bs) return 0;
   const c = linkPaintOf(bs, best, bs.cu + bt);
   return c !== 1 && opens.some(l => l !== bs.link) ? 1 : c;
@@ -295,7 +296,7 @@ function worldSurface(x, y) {
   const W = WORLD;
   WS.x = x; WS.y = y; WS.R = null; WS.w = 0; WS.sf = 0; WS.conn = false;
   const ps = padSurface(x, y);   // (the story's places: paved lots, 408)
-  if (ps) { WS.conn = true; return ps; }
+  if (ps) { WS.conn = true; LP_LINK.i = -1; return ps; }
   const csf = linkPaint(x, y);
   for (const R of W.regions) { const w = regionW(R, x, y); if (w > WS.w) { WS.w = w; WS.R = R; } }
   if (WS.R) {
@@ -323,7 +324,7 @@ function fieldRgb(x, y) {
   const a = 0.21, u = x * Math.cos(a) + y * Math.sin(a), v = -x * Math.sin(a) + y * Math.cos(a);
   const fx = Math.floor(u / 170), fy = Math.floor(v / 115), eu = u - fx * 170, ev = v - fy * 115;
   if (eu < 3 || ev < 3) return [82, 108, 56];   // the hedges and tracks between fields
-  const hs = Math.abs((fx * 73856093) ^ (fy * 19349663)), c = FIELD_RGB[hs % 6];
+  const hs = Math.abs((fx * 73856093) ^ (fy * 19349663)), c = (SEA.on ? SEA.fields : FIELD_RGB)[hs % 6];
   const row = (hs >> 4) & 1 ? eu : ev, k = row % 3 < 1.4 ? 0.92 : 1;   // crop rows one way or the other
   return [c[0] * k, c[1] * k, c[2] * k];
 }
@@ -333,7 +334,7 @@ function worldCountryRgb(x, y) {
   const h = worldLand(x, y), Z = ZN;   // (worldLand leaves the zones in ZN)
   let c = TERRAIN_PAL[0];
   if (Z.f > 0.02) c = mixRgb(c, fieldRgb(x, y), smooth01(0.2, 0.7, Z.f));
-  if (Z.p > 0.02) c = mixRgb(c, [158, 160, 96], Z.p * 0.85);
+  if (Z.p > 0.02) c = mixRgb(c, SEA.on ? SEA.plains : [158, 160, 96], Z.p * 0.85);
   if (Z.fl > 0.02) c = mixRgb(c, [128, 110, 70], Z.fl * 0.55);
   if (Z.m > 0.02) { c = mixRgb(c, [146, 138, 122], smooth01(30, 48, h) * Z.m); c = mixRgb(c, [234, 238, 240], smooth01(52, 60, h)); }
   if (Z.b > 0.02) c = mixRgb(c, mixRgb([190, 130, 88], [162, 102, 70], smooth01(6, 12, h - 3)), Z.b);
@@ -380,7 +381,7 @@ function worldGrid(segs, C, B) {
 // (county roads 0-63, the Beltway 64-127: the signed distance to the nearest dash end, so the dash ends are sharp too) or,
 // on a track, its mode and half width; G marks the texels the shader paints (mode 4 in 160). Junctions, town streets
 // and the story's paved lots are left to the color texture, as before.
-const GWR = {near: false, r: 128, b: 0, o: 0, paint: -1, own: false, rwy: false, curb: 0};   // (own: the paint is the region's own surface code; rwy, curb: a raceway and its curbs' stripes)
+const GWR = {near: false, r: 128, b: 0, o: 0, paint: -1, own: false, rwy: false, curb: 0, back: 0};   // (own: the paint is the region's own surface code; rwy, curb: a raceway and its curbs' stripes)
 // The road pieces within reach of a tile (null: none), split into 4 m blocks of texels (16 x 16 a tile)
 function glWorldBlocks(x0, y0, T) {
   const W = WORLD; if (!W || !W.ag16) return null;
@@ -424,7 +425,7 @@ function glWorldRoadAt(x, y, list) {
   // What the color texture holds here: under a road the shader paints, and at a junction of two such roads, the road's
   // plain surface with no lines (so nothing blurry shows, and the two meet asphalt to asphalt); -1 keeps the old paint
   // (a town's streets, a story lot)
-  GWR.paint = -1; GWR.own = false; GWR.rwy = mode === 6; GWR.curb = 0;
+  GWR.back = R ? seaKindBack(R.kind) : seaLinkBack(bg.link); GWR.paint = -1; GWR.own = false; GWR.rwy = mode === 6; GWR.curb = 0;
   if (mode > 0 && (near || junc) && !town) {
     const sh = outer - rw - 0.4;
     GWR.paint = mode === 2 ? (be < -0.8 ? 6 : be < sh ? 7 : 0) : be < 0 ? 1 : mode === 6 ? 0 : be < sh ? (mode === 1 ? 2 : 19) : 0;

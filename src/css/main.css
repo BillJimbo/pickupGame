@@ -479,6 +479,8 @@ body.s3pc #gwHelp{display:none}
 #s3pc .pc-wx b{font:700 20px "Barlow Condensed",sans-serif}
 #s3pc .pc-wx i{font-style:normal;color:#8fa0b0;margin-right:7px}
 #s3pc .pc-wx .wx-rain{color:#9fc3e6}
+#s3pc .pc-wx .wx-snow{color:#dfeaf5}
+#s3pc .pc-wx .wx-tip{flex-basis:100%;color:#ffe48a}
 
 /* Bill's Garage in the story (408): the career's Bill's Shop page over the 3D room, without the career's tabs */
 html body.gw.s3shop>#career:not(#cv):not(#gwHelp):not(#s3pc){display:block!important}

@@ -68,7 +68,7 @@ const WARMTH = {}, WARM_AT = 60;
 const warmKey = () => CAREER_CAR ? 'c' + CAREER_CAR.uid : TT_USED ? TT_USED.id : '';
 const storyMin = () => CAREER_CAR && CAREER ? (CAREER.day || 0) * 1440 + s3Clock() : 0;
 function parkedTemp() {
-  const w = WARMTH[warmKey()], air = S.snow ? -5 : 20;
+  const w = WARMTH[warmKey()], air = SEA.on ? seaAir() : S.snow ? -5 : 20;
   if (!w) return air;
   const s = Math.max((performance.now() - w.at) / 1000, storyMin() - w.min);
   return air + Math.max(0, w.temp - air) * Math.exp(-Math.max(0, s) / 150);

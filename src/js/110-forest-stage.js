@@ -62,7 +62,7 @@ const isFallMap = () => isForestMap() || isNotchMap();   // autumn woods: the fo
 const LEAF_FLOOR = [[122, 78, 38], [146, 102, 44], [96, 70, 42], [104, 98, 52], [160, 86, 36]];
 function forestFloor(wx, wy) {   // a speckled carpet of fallen leaves
   const h = Math.sin(Math.floor(wx / 2.5) * 12.9898 + Math.floor(wy / 2.5) * 78.233) * 43758.5453;
-  return LEAF_FLOOR[Math.floor((h - Math.floor(h)) * LEAF_FLOOR.length)];
+  return (SEA.on ? SEA.floor : LEAF_FLOOR)[Math.floor((h - Math.floor(h)) * LEAF_FLOOR.length)];
 }
 // Falling leaves (the forest stage and Old Notch Road): each leaf is a real thing in the world, at a place and a height,
 // drifting down on a light breeze with a flutter and a tumble, then lying on the ground a moment before it is gone. They
