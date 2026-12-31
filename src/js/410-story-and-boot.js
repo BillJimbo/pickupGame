@@ -446,7 +446,8 @@ function drawRacingLine(dt) {
   const env = dir > 0 ? RL.envF : RL.envB, i0 = Math.round(u / RL.ds);
   // Carry your speed forward along the line. Green: flat out (speed grows by the car's power, held by traction, less the
   // drag). Red: over the envelope, so braking (speed falls along it). Yellow: at the limit of a long bend, holding it
-  const N = Math.min(140, Math.round(Math.max(120, Math.abs(S.v) * 7) / RL.ds)), st = [];
+  const N = Math.min(260, Math.round(Math.max(120, Math.abs(S.v) * 8) / RL.ds)), st = [];   // (eight seconds ahead, up to 520 m)
+  const step = (i, k) => RL.loop ? ((i + k) % n + n) % n : clamp(i + k, 0, n - 1);
   let vp = Math.abs(S.v);
   for (let j = 0; j <= N; j++) {
     let i = i0 + dir * j;
@@ -459,7 +460,10 @@ function drawRacingLine(dt) {
     const vAcc = vp >= lim.vTop ? vp : Math.sqrt(Math.max(0, vp * vp + 2 * a * dd));
     let s;
     if (vp >= e - 0.3) {   // on (or over) the envelope: braking if a bend ahead is what holds it down, holding if this bend is
-      s = vp > e + 1 || e < RL.vk[i] - 0.5 ? 2 : 1;   // (too fast for this very bend is braking too)
+      // (too fast for this very bend is braking too, and so is a bend that tightens: over the next 16 m the speed has to fall
+      // by more than lifting off gives. That used to be yellow until you were over the limit, so the red came up under the car)
+      const ef = env[step(i, dir * 8)], drop = (e * e - ef * ef) / 32;
+      s = vp > e + 1 || e < RL.vk[i] - 0.5 || drop > 0.6 + 0.00035 * (CFG.dragMul || 1) * e * e ? 2 : 1;
       vp = Math.min(vAcc, Math.max(en, Math.sqrt(Math.max(0, vp * vp - 2 * lim.brake * dd))));
     } else {   // below it: flat out, unless the car has more power than the cornering tires can put down (feed it in: yellow)
       s = use > 0.65 && lim.P / (lim.m * Math.max(vp, 3)) > lim.trac * Math.sqrt(1 - use * use) * 1.35 ? 1 : 0;
@@ -469,6 +473,8 @@ function drawRacingLine(dt) {
   }
   // Runs shorter than 6 m take the color before them, so the line does not flicker
   for (let j = 1; j < st.length; j++) if (st[j] !== st[j - 1]) { let k = j; while (k < st.length && st[k] === st[j]) k++; if (k - j < 3 && k < st.length) for (let q = j; q < k; q++) st[q] = st[j - 1]; }
+  // One long stop stays one red: a yellow gap of up to 12 m inside it is filled
+  for (let j = 1, r = -9; j < st.length; j++) if (st[j] === 2) { if (r >= 0 && j - r > 1 && j - r <= 7 && !st.slice(r + 1, j).includes(0)) st.fill(2, r + 1, j); r = j; }
   // Lift a moment before every braking zone: the half second of road before the red goes yellow
   for (let j = 1; j < st.length; j++) if (st[j] === 2 && st[j - 1] !== 2) {
     const back = Math.round(Math.max(4, Math.abs(S.v) * 0.45) / RL.ds);

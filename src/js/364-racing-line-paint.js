@@ -7,7 +7,7 @@
 //   - the colors (linePaint): each spot of road keeps its own and eases to a new one, so nothing jumps or flickers
 //   - on WebGL a ribbon with soft edges, drawn in the same picture as the skid marks (glsRender), so it costs no copy of
 //     its own and hills hide it exactly; Classic fills one shape with a gradient in 2D
-const LP_BAND = 0.6, LP_W = 0.68, LP_MAX = 400;   // how far the copy may leave RL's line, half the ribbon's width (its rim is soft), m; the most points drawn
+const LP_BAND = 0.6, LP_W = 0.68, LP_MAX = 540;   // how far the copy may leave RL's line, half the ribbon's width (its rim is soft), m; the most points drawn
 const LP = {pend: false, n: 0, gl: null, bad: null, prog: null, loc: null, vb: null, ib: null, v: new Float32Array(LP_MAX * 3 * 8), tick: 0};
 // Solve (1 + k D'D) p = q for a band of open points, D the third difference; factored once, used every round
 function lineSolver(m, k) {
@@ -63,7 +63,7 @@ function linePath() {
 // Paint it. st: what to do at each of RL's points from the one the car is at (0 green, 1 yellow, 2 red), u: where the car is
 function linePaint(st, u, dir, dt) {
   if (!RL.P) linePath();
-  const P = RL.P, n = P.n, loop = RL.loop, gl = glsOn() && lineInit(), far = (st.length - 1) * RL.ds, i0 = Math.round(u / P.d), N = Math.min(LP_MAX, Math.floor(far / P.d));
+  const P = RL.P, n = P.n, loop = RL.loop, gl = glsOn() && lineInit(), far = (st.length - 1) * RL.ds, gf = glFar(), i0 = Math.round(u / P.d), N = Math.min(LP_MAX, Math.floor(far / P.d));
   const kc = 1 - Math.exp(-(dt || 0) / 0.12), tick = ++LP.tick, V = LP.v, q0 = Math.round(u / RL.ds) * RL.ds;
   if (!P.z || P.zw !== LOC) { P.zw = LOC; P.z = new Float32Array(n * 3).fill(NaN); }   // the ground under it, asked once a spot (a track has other heights in the open world)
   const lay = [];
@@ -75,7 +75,7 @@ function linePaint(st, u, dir, dt) {
     for (let k = Math.ceil(s - 2.5); k <= s + 2.5; k++) { const g = 2.5 - Math.abs(k - s); a += st[clamp(k, 0, st.length - 1)] * g; w += g; }
     a /= w || 1;
     P.c[i] = P.seen[i] === tick - 1 ? P.c[i] + (a - P.c[i]) * kc : a;
-    const m = Math.abs(i0 * P.d + dir * j * P.d - u), t = m / far, al = 0.72 * smooth01(2.6, 8, m) * (1 - smooth01(0.55, 0.98, t));
+    const m = Math.abs(i0 * P.d + dir * j * P.d - u), t = m / far, al = 0.72 * smooth01(2.6, 8, m) * (1 - smooth01(0.55, 0.98, t)) * (1 - smooth01(gf * 0.78, gf * 0.96, Math.hypot(P.x[i] - CAMX, P.y[i] - CAMY)));   // (gone before the ground itself ends)
     const x = P.x[i], y = P.y[i], zi = i * 3, seen = P.seen[i] === tick - 1; P.seen[i] = tick;
     if (P.z[zi] !== P.z[zi]) for (let e = 0; e < 3; e++) P.z[zi + e] = elev(x + P.ox[i] * LP_W * (e - 1), y + P.oy[i] * LP_W * (e - 1)) + 0.04;
     if (!gl) {   // (Classic: a hill in the way, asked every eighth point, and eased too)

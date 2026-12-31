@@ -51144,7 +51144,7 @@ function skidPaint() {
 //   - the colors (linePaint): each spot of road keeps its own and eases to a new one, so nothing jumps or flickers
 //   - on WebGL a ribbon with soft edges, drawn in the same picture as the skid marks (glsRender), so it costs no copy of
 //     its own and hills hide it exactly; Classic fills one shape with a gradient in 2D
-const LP_BAND = 0.6, LP_W = 0.68, LP_MAX = 400;   // how far the copy may leave RL's line, half the ribbon's width (its rim is soft), m; the most points drawn
+const LP_BAND = 0.6, LP_W = 0.68, LP_MAX = 540;   // how far the copy may leave RL's line, half the ribbon's width (its rim is soft), m; the most points drawn
 const LP = {pend: false, n: 0, gl: null, bad: null, prog: null, loc: null, vb: null, ib: null, v: new Float32Array(LP_MAX * 3 * 8), tick: 0};
 // Solve (1 + k D'D) p = q for a band of open points, D the third difference; factored once, used every round
 function lineSolver(m, k) {
@@ -51200,7 +51200,7 @@ function linePath() {
 // Paint it. st: what to do at each of RL's points from the one the car is at (0 green, 1 yellow, 2 red), u: where the car is
 function linePaint(st, u, dir, dt) {
   if (!RL.P) linePath();
-  const P = RL.P, n = P.n, loop = RL.loop, gl = glsOn() && lineInit(), far = (st.length - 1) * RL.ds, i0 = Math.round(u / P.d), N = Math.min(LP_MAX, Math.floor(far / P.d));
+  const P = RL.P, n = P.n, loop = RL.loop, gl = glsOn() && lineInit(), far = (st.length - 1) * RL.ds, gf = glFar(), i0 = Math.round(u / P.d), N = Math.min(LP_MAX, Math.floor(far / P.d));
   const kc = 1 - Math.exp(-(dt || 0) / 0.12), tick = ++LP.tick, V = LP.v, q0 = Math.round(u / RL.ds) * RL.ds;
   if (!P.z || P.zw !== LOC) { P.zw = LOC; P.z = new Float32Array(n * 3).fill(NaN); }   // the ground under it, asked once a spot (a track has other heights in the open world)
   const lay = [];
@@ -51212,7 +51212,7 @@ function linePaint(st, u, dir, dt) {
     for (let k = Math.ceil(s - 2.5); k <= s + 2.5; k++) { const g = 2.5 - Math.abs(k - s); a += st[clamp(k, 0, st.length - 1)] * g; w += g; }
     a /= w || 1;
     P.c[i] = P.seen[i] === tick - 1 ? P.c[i] + (a - P.c[i]) * kc : a;
-    const m = Math.abs(i0 * P.d + dir * j * P.d - u), t = m / far, al = 0.72 * smooth01(2.6, 8, m) * (1 - smooth01(0.55, 0.98, t));
+    const m = Math.abs(i0 * P.d + dir * j * P.d - u), t = m / far, al = 0.72 * smooth01(2.6, 8, m) * (1 - smooth01(0.55, 0.98, t)) * (1 - smooth01(gf * 0.78, gf * 0.96, Math.hypot(P.x[i] - CAMX, P.y[i] - CAMY)));   // (gone before the ground itself ends)
     const x = P.x[i], y = P.y[i], zi = i * 3, seen = P.seen[i] === tick - 1; P.seen[i] = tick;
     if (P.z[zi] !== P.z[zi]) for (let e = 0; e < 3; e++) P.z[zi + e] = elev(x + P.ox[i] * LP_W * (e - 1), y + P.oy[i] * LP_W * (e - 1)) + 0.04;
     if (!gl) {   // (Classic: a hill in the way, asked every eighth point, and eased too)
@@ -72927,7 +72927,8 @@ function drawRacingLine(dt) {
   const env = dir > 0 ? RL.envF : RL.envB, i0 = Math.round(u / RL.ds);
   // Carry your speed forward along the line. Green: flat out (speed grows by the car's power, held by traction, less the
   // drag). Red: over the envelope, so braking (speed falls along it). Yellow: at the limit of a long bend, holding it
-  const N = Math.min(140, Math.round(Math.max(120, Math.abs(S.v) * 7) / RL.ds)), st = [];
+  const N = Math.min(260, Math.round(Math.max(120, Math.abs(S.v) * 8) / RL.ds)), st = [];   // (eight seconds ahead, up to 520 m)
+  const step = (i, k) => RL.loop ? ((i + k) % n + n) % n : clamp(i + k, 0, n - 1);
   let vp = Math.abs(S.v);
   for (let j = 0; j <= N; j++) {
     let i = i0 + dir * j;
@@ -72940,7 +72941,10 @@ function drawRacingLine(dt) {
     const vAcc = vp >= lim.vTop ? vp : Math.sqrt(Math.max(0, vp * vp + 2 * a * dd));
     let s;
     if (vp >= e - 0.3) {   // on (or over) the envelope: braking if a bend ahead is what holds it down, holding if this bend is
-      s = vp > e + 1 || e < RL.vk[i] - 0.5 ? 2 : 1;   // (too fast for this very bend is braking too)
+      // (too fast for this very bend is braking too, and so is a bend that tightens: over the next 16 m the speed has to fall
+      // by more than lifting off gives. That used to be yellow until you were over the limit, so the red came up under the car)
+      const ef = env[step(i, dir * 8)], drop = (e * e - ef * ef) / 32;
+      s = vp > e + 1 || e < RL.vk[i] - 0.5 || drop > 0.6 + 0.00035 * (CFG.dragMul || 1) * e * e ? 2 : 1;
       vp = Math.min(vAcc, Math.max(en, Math.sqrt(Math.max(0, vp * vp - 2 * lim.brake * dd))));
     } else {   // below it: flat out, unless the car has more power than the cornering tires can put down (feed it in: yellow)
       s = use > 0.65 && lim.P / (lim.m * Math.max(vp, 3)) > lim.trac * Math.sqrt(1 - use * use) * 1.35 ? 1 : 0;
@@ -72950,6 +72954,8 @@ function drawRacingLine(dt) {
   }
   // Runs shorter than 6 m take the color before them, so the line does not flicker
   for (let j = 1; j < st.length; j++) if (st[j] !== st[j - 1]) { let k = j; while (k < st.length && st[k] === st[j]) k++; if (k - j < 3 && k < st.length) for (let q = j; q < k; q++) st[q] = st[j - 1]; }
+  // One long stop stays one red: a yellow gap of up to 12 m inside it is filled
+  for (let j = 1, r = -9; j < st.length; j++) if (st[j] === 2) { if (r >= 0 && j - r > 1 && j - r <= 7 && !st.slice(r + 1, j).includes(0)) st.fill(2, r + 1, j); r = j; }
   // Lift a moment before every braking zone: the half second of road before the red goes yellow
   for (let j = 1; j < st.length; j++) if (st[j] === 2 && st[j - 1] !== 2) {
     const back = Math.round(Math.max(4, Math.abs(S.v) * 0.45) / RL.ds);
