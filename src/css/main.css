@@ -562,4 +562,4 @@ body.studio #cv{cursor:grab}
 .jb-dl div{display:grid;grid-template-columns:72px minmax(0,1fr);gap:8px}
 .jb-dl dt{color:var(--dim)} .jb-dl dd{margin:0}
 .jb-why{flex:1;min-width:0;font-size:13px;color:#e3a24a}
-.jb-nice{font:600 12px system-ui,sans-serif;color:#ffd23a;margin-left:4px}
+.jb-nice{display:block;font:600 12px system-ui,sans-serif;color:#ffd23a}

@@ -69,7 +69,7 @@ const jcWhy = J => {
 const jcSay = J => JC_JOBS[J.k].dead ? `"${dcSay(J.car)}" ${JC_THINK[J.k]}` : JC_JOBS[J.k].say[J.line || 0];
 const jcHrs = m => m < 60 ? `${m} minutes` : `${+(m / 60).toFixed(1)} hour${m === 60 ? '' : 's'}`.replace('.0', '');
 const jcRow = J => ({id: J.id, title: `${JC_JOBS[J.k].name}: ${carTitle(J.car)}`, said: `${JT_FOLK[J.who].name}: ${jcSay(J)}`, pay: fmt$(J.pay), place: `Bill's Garage, ${s3HourText(S3_HOURS.bills[0])} to ${s3HourText(S3_HOURS.bills[1])}`,
-  time: `${jcHrs(JC_JOBS[J.k].min)} of the day${JC_JOBS[J.k].big ? ', and a night for the parts to come' : ''}`, needs: `${s3Skill(JC_JOBS[J.k].skill).name.toLowerCase()}. Bill's bay and tools are free for this${JC_JOBS[J.k].dead ? '. If something else turns out to be wrong, you are paid for that job instead' : ''}`, parts: `about ${fmt$(jcParts(J.k, J.car))}, on the customer`, why: jcWhy(J), btn: 'Take the car'});
+  time: `${jcHrs(JC_JOBS[J.k].min)} of the day${JC_JOBS[J.k].big ? ', and a night for the parts to come' : ''}`, needs: `${JC_JOBS[J.k].skill === 'basics' ? 'the basics' : s3Skill(JC_JOBS[J.k].skill).name.toLowerCase() + ', from Bill'}. His bay and tools are free for this${JC_JOBS[J.k].dead ? '. If something else turns out to be wrong, you are paid for that job instead' : ''}`, parts: `about ${fmt$(jcParts(J.k, J.car))}, on the customer`, why: jcWhy(J), btn: 'Take the car'});
 jobKind({
   id: 'shop', name: "Customers' cars at Bill's", icon: 'B', order: 20,
   intro: () => `You do the work in Bill's bay and get paid the labor when it is done. The customer pays for the parts, but a part the car didn't need comes out of your pay. ${jcRepText(jcRep())}`,

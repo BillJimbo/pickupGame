@@ -24,7 +24,7 @@ const JT_ROAD = {   // spots along the county roads: straight, level, clear both
   a8: {x: 8648, y: 5464, at: 'the drag strip road', T: [3.1, 254, 1.7, 231, 3.1, 309, 4.1, 377]},
   a9: {x: 7609, y: 6547, at: 'the speedway road', T: [3.2, 203, 2.4, 252, 3.2, 259, 4.2, 327]},
   b1: {x: 8951, y: 4095, at: 'the road up to Old Notch', T: [4.3, 360, 0.9, 83, 4.3, 415, 5.2, 483]},
-  b2: {x: 2598, y: 5611, at: 'the farm road, southwest of Willow Bend', T: [1.6, 169, 5, 470, 2.8, 297, 0.9, 126]},
+  b2: {x: 2598, y: 5611, at: 'the farm road, southwest of Willow Bend', T: [1.6, 124, 5, 425, 2.8, 252, 0.9, 81]},
   b3: {steep: 1, x: 3744, y: 3829, at: 'the quarry road', T: [1.2, 119, 4.1, 388, 1.9, 215, 1.1, 129]},
   b5: {x: 6983, y: 7673, at: 'the canyon road', T: [3.2, 204, 3, 289, 3.5, 286, 4.2, 328]},
   b6: {x: 4049, y: 6433, at: 'the bayou road', T: [1.4, 94, 4.8, 394, 1.6, 176, 2.3, 218]},
@@ -115,9 +115,9 @@ function jtRoll(day) {
   const add = c => { c.id = `d${day}t${out.length}`; c.pay = jtPay(c, wx); used.add(c.spot); if (S3_MEETS[c.dest]) used.add(c.dest); out.push(c); };
   const snowy = wx === 'snow', roads = Object.keys(JT_ROAD).filter(k => !(snowy && JT_ROAD[k].steep)), doors = Object.keys(JT_MEET);
   for (const k in JT_REG) {   // the regulars, on their days (Tyler sooner if the roads are bad)
-    const R = JT_REG[k], q = W.reg[k] || (W.reg[k] = {n: 0, day: 0}), wait = q.day ? q.day + (q.no ? 3 : R.every) - (k === 'tyler' && wx !== 'clear' && wx !== 'cloud' ? 3 : 0) : R.first; if (day < wait || W.tow && W.tow.reg === k) continue;
+    const R = JT_REG[k], q = W.reg[k] || (W.reg[k] = {n: 0, day: 0}), wait = q.day ? q.day + (q.no ? 6 : R.every) - (k === 'tyler' && !q.no && wx !== 'clear' && wx !== 'cloud' ? 3 : 0) : R.first; if (day < wait || W.tow && W.tow.reg === k) continue;
     const spot = R.spot || pick(R.spots.filter(q => !(snowy && JT_ROAD[q].steep))); if (used.has(spot) || used.has(R.dest)) continue;
-    q.day = day; q.no = 1;   // (no: nobody has come yet, so they ring again in three days)
+    q.day = day; q.no = 1;   // (no: nobody has come yet, so they ring again in six days)
     add({kind: R.kind, spot, dest: R.dest, reg: k, car: jtMakeCar(ROSTER.find(r => r.id === R.car.id), rnd, R.kind, R.car)});
   }
   const n = (wx === 'snow' ? 4 : wx === 'rain' ? 3 : 2) + (rnd() < 0.35 ? 1 : 0), pool = jtPool();
@@ -320,7 +320,7 @@ function jtMarks() {
 function jtHud(x1, y, size) {
   const A = jtOn(), P = A && EVT === null && jtPlaces(); if (!P) return false;
   const q = A.on ? P.to : P.o, a = wrapA(Math.atan2(q.y - S.y, q.x - S.x) - S.h), d = Math.hypot(q.x - S.x, q.y - S.y), T = CAREER.hauler;
-  const head = `${A.on ? 'Tow' : 'Fetch'}: ${rosterOf(A.car).name}`, where = `${A.on ? jtCap(jtAt(A.dest)).replace(/,.*/, '') : jtFirst(A)} · ${jtMi(d / 1609.34)} ${Math.abs(a) < 0.6 ? 'ahead' : Math.abs(a) > 2.5 ? 'behind' : a > 0 ? 'right' : 'left'}`;
+  const head = `${A.on ? 'Tow' : 'Fetch'}: ${rosterOf(A.car).name}`, where = `${A.on ? jtCap(jtAt(A.dest)).replace(/,.*/, '') : jtFirst(A)} · ${d < 90 ? 'close by,' : jtMi(d / 1609.34)} ${Math.abs(a) < 0.6 ? 'ahead' : Math.abs(a) > 2.5 ? 'behind' : a > 0 ? 'right' : 'left'}`;
   const sub = A.on ? hlOn() ? `Car ${Math.round(A.cond)}% · ${fmt$(jtDue(A))} · ${jbDeadline(A.until)}` : 'It is on your trailer: go and hitch it' : S.trk ? `${fmt$(jtDue(A))} · ${jbDeadline(A.until)}` : T ? 'Hitch your trailer first' : 'Rent a trailer first (T on the map)';
   ctx.save(); ctx.textAlign = 'left'; const F = (b, s) => { ctx.font = b ? '700 14px "Barlow Condensed", system-ui, sans-serif' : '500 11.5px system-ui, sans-serif'; return ctx.measureText(s).width; };
   const w = Math.max(size, F(1, head) + 18, F(0, where) + 16, F(0, sub) + 16); ctx.fillStyle = 'rgba(12,14,16,0.72)'; ctx.fillRect(x1 - w, y, w, 56); ctx.fillStyle = HL_COL; ctx.fillRect(x1 - w, y, 3, 56);
