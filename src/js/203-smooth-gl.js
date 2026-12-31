@@ -156,7 +156,7 @@ function smInit() {
         ${hp === 'highp' ? `if (uKon > 0.5 && (vB.w > -0.5 || vB.w < -1.5)) {   // mud, dust, snow, rain (193)
           float mi = floor(vB.w + 0.5), kd = mi < -1.5 ? 3.0 : mi > 1.5 && mi < 2.5 ? 1.0 : (mi > 5.5 && mi < 9.5) || (mi > 10.5 && mi < 12.5) || (mi > 37.5 && mi < 45.5) ? 2.0 : 0.0;
           if (!((mi > 18.5 && mi < 19.5) || (mi > 26.5 && mi < 27.5 && vB.z < uK[4].w * 0.88))) {   // (not on the seats, but on a soft top)
-            carDirt(vB.xyz + (kd > 2.5 ? vec3(0.0, floor(uW.x * 3.0) * 7.0, 0.0) : vec3(0.0)), vec3(dot(N, uFx), dot(N, uRx), dot(N, uUx)), kd, length(uCam - vP), mc, mp, N);
+            carDirt(vB.xyz + (kd > 2.5 ? vec3(0.0, floor(uW.x * 3.0) * 7.0, 0.0) : vec3(0.0)), vec3(dot(N, uFx), dot(N, uRx), dot(N, uUx)), kd, !(mi > -0.5 && (mi < 0.5 || (mi > 3.5 && mi < 4.5) || (mi > 28.5 && mi < 37.5))), length(uCam - vP), mc, mp, N);
             nv = max(0.0, dot(N, V));
           }
         }` : ''}
@@ -178,7 +178,7 @@ function smInit() {
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
     const U = k => gl.getUniformLocation(prog, k);
     CELG.loc = {};
-    for (const k of ['uCam', 'uCS', 'uF', 'uCtr', 'uSize', 'uRoll', 'uO', 'uFx', 'uRx', 'uUx', 'uPt', 'uWheel', 'uW', 'uSide', 'uTr', 'uWdz', 'uPod', 'uNF', 'uRot', 'uPiv', 'uClip', 'uClip2', 'uSunK', 'uAmb', 'uMc', 'uMp', 'uSun', 'uNight', 'uAlpha', 'uShP', 'uSC', 'uSX', 'uSY', 'uSZ', 'uFC', 'uDn', 'uDB', 'uDZ', 'uDG', 'uDW', 'uD0', 'uD1', 'uD2', 'uKon', 'uK']) CELG.loc[k] = U(k)
+    for (const k of ['uCam', 'uCS', 'uF', 'uCtr', 'uSize', 'uRoll', 'uO', 'uFx', 'uRx', 'uUx', 'uPt', 'uWheel', 'uW', 'uSide', 'uTr', 'uWdz', 'uPod', 'uNF', 'uRot', 'uPiv', 'uClip', 'uClip2', 'uSunK', 'uAmb', 'uMc', 'uMp', 'uSun', 'uNight', 'uAlpha', 'uShP', 'uSC', 'uSX', 'uSY', 'uSZ', 'uFC', 'uDn', 'uDB', 'uDZ', 'uDG', 'uDW', 'uD0', 'uD1', 'uD2', 'uKon', 'uK', 'uRs']) CELG.loc[k] = U(k)
     CELG.loc.sh = hp === 'highp' ? shadowLocs(gl, prog) : {uShK: U('uShK')};
     CELG.prog = prog;
     SMG.uint = (typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext) || !!gl.getExtension('OES_element_index_uint');
@@ -319,7 +319,7 @@ function smoothDrawCar(b, opt) {
   let c = SMG.recs[SMG.n];
   if (!c) c = SMG.recs[SMG.n] = {o: new Float32Array(3), ob: new Float32Array(3), f: new Float32Array(3), r: new Float32Array(3), u: new Float32Array(3), night: new Float32Array(3), wh: new Float32Array(16 * 6)};
   SMG.n++;
-  c.dirt = DIRT.cur ? dirtPack(dirtArr(), DIRT.cur, b, tr, (X && X.rideDz) || 0) : null;   // (193-car-dirt.js)
+  c.dirt = DIRT.cur ? dirtPack(dirtArr(), DIRT.cur, b, tr, (X && X.rideDz) || 0, 0) : null;   // (193-car-dirt.js)
   c.dent = DENT_ON;   // (crash damage: 143-dents.js, 144-other-dents.js)
   c.gpu = body; c.d = d; c.pt = BODY_PITCH; c.tr = tr; c.alpha = ctx.globalAlpha; c.pop = pop; c.popInfo = m.pop; c.dmg = dmg;
   c.mt = smMatFor(sp, m, paint, lit, tail, plan, dmg, ws && ws.hub, X && X.glass);
@@ -427,7 +427,7 @@ function smDent(gl, L, st) {
   gl.uniform4fv(L.uDG, st.glass); gl.uniform4f(L.uDW, (B.ws + B.rg) / 2, B.ws, (B.belt + B.top) / 2, B.w);
 }
 // The same for its dirt (193: dirtPack's numbers)
-function smDirt(gl, L, a) { if (!L.uKon) return; gl.uniform1f(L.uKon, a ? 1 : 0); if (a) gl.uniform4fv(L.uK, a); }
+function smDirt(gl, L, a) { if (!L.uKon) return; gl.uniform1f(L.uKon, a ? 1 : 0); if (a) { gl.uniform4fv(L.uK, a); if (a.rust) gl.uniform4fv(L.uRs, a.rust); } }
 const smGpuId = g => { let id = SMG.ids.get(g); if (id === undefined) { id = SMG.ids.size; SMG.ids.set(g, id); } return id; };
 // The body beyond the glass for a smooth cockpit (its shader already set up from the eye, cut away inside the cabin)
 function smoothCabBody(id, paint, pop) {

@@ -164,7 +164,7 @@ function s3MeetScene() {
   const c = Math.cos(p.h), s = Math.sin(p.h), w = f.w + 1.25; let who = null;
   for (const [u, v] of [[f.u1 - 0.6, -w], [f.u1 - 0.6, w], [f.u0 + 0.5, -w], [f.u0 + 0.5, w], [f.u1 + 1.4, 1.2]]) { const x = p.x + c * u - s * v, y = p.y + s * u + c * v; if (!who || (who.bad && s3MeetFree(x, y))) who = {x, y, bad: !s3MeetFree(x, y)}; if (!who.bad) break; }
   const L = s3Seller(l), n = l.paint || rosterOf(l).paint;
-  return (SM3.mt = {l, W: WORLD, body, x: p.x, y: p.y, h: p.h, hx: c, hy: s, u0: f.u0, u1: f.u1, w: f.w, paint: mixHex(n, '#6b4226', l.rust / 100 * 0.6),
+  return (SM3.mt = {l, W: WORLD, body, x: p.x, y: p.y, h: p.h, hx: c, hy: s, u0: f.u0, u1: f.u1, w: f.w, paint: rustPaint(n, l.rust),
     ped: Object.assign({ph: 0, stop: 1, cheer: 0, pants: '#2a3550', hat: null}, L, {x: who.x, y: who.y, h: p.h}), told: false});
 }
 const s3MeetNear = m => { const M = s3MeetScene(); if (!M) return null; const me = WK.on ? WK : S; return Math.abs(me.x - M.x) < m && Math.abs(me.y - M.y) < m && Math.hypot(me.x - M.x, me.y - M.y) < m ? M : null; };

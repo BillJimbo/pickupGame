@@ -92,7 +92,8 @@ function mkPlace(l, hx, room) {
     const c = pick(MK_SIDING), wb = spot.startsWith('wb:'), brick = rnd() < 0.3;
     flat(-70, 70, -70, 70, 0, '#6c9442', 19); flat(-room, hx + 6.5, -2.9, 2.9, 0.01, '#b4b0a6', 1); flat(hx + 4.4, hx + 5.8, -70, 70, 0.012, '#c4c0b6', 1); road(); flat(far + 1, far + 40, -70, 70, 0.012, '#739b48', 19);
     box(B - 8, B, -3.6, 11, 0, 3, brick ? '#9a5a44' : c, brick ? 3 : 22); mkRoof(M, o + B - 8, o + B, o - 3.6, o + 11, 3, 2.3, pick(['#4a4648', '#5e4a3c', '#3f4a52']), 'y'); shut(-0.2, 2.45, 2.3, '#ece8de'); door(4.4, pick(['#8a2a24', '#2d4a2f', '#24486e'])); win(6.6, 1, 2.2); win(9.2, 1, 2.2);
-    if (wb) mkTree(M, o - 4, o + 9.5, 2.1, 6); else hedge(7.6, 1.3); hedge(-6.2, 1.5);
+    const hg = hx * 2.5 + 3;   // (hedges clear of where a long car's side is photographed from)
+    if (wb) mkTree(M, o - 4, o + 9.5, 2.1, 6); else hedge(Math.max(7.6, hg), 1.3); hedge(-Math.max(6.2, hg), 1.5);
     gwCyl(M, 'z', o + B + 0.6, o - 3.3, 0, 0.28, 0, 0.95, '#3a5a3c', '#2c4630', 9, 14); box(hx + 4, hx + 4.1, 3.4, 3.5, 0, 1.05, '#6e4a2c', 8); box(hx + 3.8, hx + 4.3, 3.25, 3.65, 1.05, 1.32, '#e4e2da', 9);
     for (const [y, cc] of [[-19, pick(MK_SIDING)], [1, pick(MK_SIDING)], [21, pick(MK_SIDING)]]) { box(far + 7, far + 15, y - 6, y + 6, 0, 3, cc, 22); mkRoof(M, o + far + 7, o + far + 15, o + y - 6, o + y + 6, 3, 2.2, '#54504e'); box(far + 6.94, far + 7, y - 4.6, y - 0.6, 0, 2.2, '#e4e0d6', 7); box(far + 6.94, far + 7, y + 2, y + 4, 1, 2.1, '#31414f', 9); }
     trees(4, -24, -8, 15, 24); trees(5, -24, 0, -22, -10); trees(3, far + 2, far + 4, -30, 30);
@@ -131,41 +132,14 @@ function mkTarp(e) {
   return M;
 }
 
-// ---- Rust that shows: blisters along the sills and round the arches, most of them down one side, by the rust it really has.
-// [{u, z, s: the side, r}], the same every time for a car. Laid on the skin itself (mkRustMesh)
-function mkRust(l) {
-  const id = rosterOf(l).body, C = CARS[id], sh = C.shape || C.sideShape; if (!dentable(id) || !(l.rust > 12)) return [];
-  const rnd = seeded(mkSeed(l, 'rust')), ax = sh.axles, f = Math.max(...ax), b = Math.min(...ax), r = C.r || 0.3, worst = rnd() < 0.5 ? -1 : 1, out = [], n = Math.min(26, Math.round(l.rust / 3.4)), P = mkPanels(sh);
-  for (let k = 0; k < n; k++) {
-    const s = rnd() < 0.72 ? worst : -worst, arch = rnd() < 0.5, a = rnd() < 0.65 ? b : f, t = Math.PI * (0.06 + rnd() * 0.88), g = rnd(), up = rnd() * 0.12, size = rnd() * (0.5 + l.rust / 100);
-    const u = arch ? a + Math.cos(t) * (r * 1.28 + g * 0.05) : b + r * 1.4 + g * Math.max(0.2, f - b - r * 2.8), here = P.filter(p => p[1] <= u && p[2] >= u); if (!here.length) continue;
-    let z = arch ? r + Math.sin(t) * (r * 1.24 + g * 0.05) : Math.min(...here.map(p => p[5])) + 0.05 + up;   // (a sill is wherever this body ends: high on a truck)
-    if (!here.some(p => p[5] <= z && p[6] >= z)) { const top = here.map(p => p[5]).filter(q => q > z).sort((x, y) => x - y)[0]; if (top === undefined || top - z > 0.35) continue; z = top + 0.04; }   // (over a tall truck's tire: up to the metal)
-    out.push({u, z, s, r: (arch ? 0.035 : 0.03) + size * 0.065});
-  }
-  return out;
-}
-// The painted boxes that make up its sides (nothing narrow: bumper guards, mirrors, the dash)
-const mkPanels = sh => { const L = sh.parts.filter(q => q[0] === 'p' || q[0] === 's'), W = Math.max(...L.map(q => q[4])); return L.filter(q => q[4] > W * 0.72 && q[3] < 0.1); };
-function mkRustMesh(l, e) {
-  const L = mkRust(l); if (!L.length) return null;
-  const M = gwMesh(), rnd = seeded(mkSeed(l, 'blister')), C = CARS[e.id], sh = C.shape || C.sideShape, dz = (e.X && e.X.rideDz) || 0; let skin = null;
-  if (e.smooth) { const Q = smoothLoft(smoothSpec(e.id)); skin = (u, z, s) => { const lo = Q.z0(u) + 0.015, hi = Q.zs(u); return z < lo - 0.09 || z > hi ? null : Math.abs(Q.side(u, Math.max(z, lo), s)[1]); }; }
-  else { const P = mkPanels(sh); skin = (u, z) => { let v = 0; for (const p of P) if (p[1] <= u && p[2] >= u && p[5] <= z + 0.02 && p[6] >= z) v = Math.max(v, Math.abs(p[4])); return v || null; }; }
-  for (const q of L) {
-    const col = gwRgb(['#6e3f1c', '#8a4f22', '#5a3216'][Math.floor(rnd() * 3)]), n = 9, off = rnd() * 6, mid = skin(q.u, q.z, q.s); if (!mid) continue;
-    const ring = k => Array.from({length: n}, (_, i) => { const t = i / n * Math.PI * 2, r = q.r * k * (0.72 + 0.4 * Math.abs(Math.sin(i * 2.3 + off))), u = q.u + Math.cos(t) * r * 1.35, z = q.z + Math.sin(t) * r, v = skin(u, z, q.s); return v && Math.abs(v - mid) < 0.12 && [e.ox + u, e.oy + q.s * (v + 0.007), z + dz]; });
-    const c0 = [e.ox + q.u, e.oy + q.s * (mid + 0.008), q.z + dz], A = ring(0.62), B = ring(1.25), nrm = [0, q.s, 0], V = (p, a) => M.v.push(...p, ...nrm, col[0], col[1], col[2], a, 0);
-    for (let i = 0; i < n; i++) { const j = (i + 1) % n; if (!A[i] || !A[j]) continue; V(c0, 0.97); V(A[i], 0.92); V(A[j], 0.92); if (!B[i] || !B[j]) continue; V(A[i], 0.92); V(B[i], 0); V(B[j], 0); V(A[i], 0.92); V(B[j], 0); V(A[j], 0.92); }
-  }
-  return M;
-}
+// ---- Rust that shows: the car's own spots, drawn on it as they are on the road (192-car-rust.js)
+const mkRust = l => rustSpots(l, rosterOf(l).body);
 
 // ---- Under the hood, and the seats: built round the origin already turned, since the camera itself cannot look down
 // (it only shifts the picture, so a steep look would smear). th: how far down it looks
 function mkTurned(M, th, d) { const c = Math.cos(th), s = Math.sin(th), O = gwMesh(), v = M.v; for (let i = 0; i < v.length; i += 11) { const f = (x, z) => [x * c - z * s, x * s + z * c], [x, z] = f(v[i], v[i + 2]), [nx, nz] = f(v[i + 3], v[i + 5]); O.v.push(x + d, v[i + 1], z, nx, v[i + 4], nz, v[i + 6], v[i + 7], v[i + 8], v[i + 9], v[i + 10]); } return O; }
 function mkEngineMesh(l) {   // (x: toward the windshield, as you stand at the bumper; its looks from the engine's own health and oil)
-  const M = gwMesh(), r = rosterOf(l), C = CARS[r.body], E = l.fe ? ENGINES[l.fe] || C : C, rnd = seeded(mkSeed(l, 'engine')), y = l.year || r.year || 1990, paint = mixHex(paintOf(l), '#6b4226', l.rust / 100 * 0.6), n = E.cyl || C.cyl || 4, bad = clamp((90 - (l.nr ? 45 : l.engine)) / 80, 0, 1);
+  const M = gwMesh(), r = rosterOf(l), C = CARS[r.body], E = l.fe ? ENGINES[l.fe] || C : C, rnd = seeded(mkSeed(l, 'engine')), y = l.year || r.year || 1990, paint = rustPaint(paintOf(l), l.rust), n = E.cyl || C.cyl || 4, bad = clamp((90 - (l.nr ? 45 : l.engine)) / 80, 0, 1);
   const g = (c, k = 1) => mixHex(c, '#3a2e22', bad * 0.62 * k), box = (x0, x1, y0, y1, z0, z1, c, k = 9) => gwBox(M, x0, x1, y0, y1, z0, z1, c, k), tube = (pts, rr, c) => { for (let i = 1; i < pts.length; i++) { const N = Math.ceil(Math.hypot(...pts[i].map((q, a) => q - pts[i - 1][a])) / rr / 1.1); for (let j = 0; j < N; j++) { const k = j / N, p = pts[i - 1].map((q, a) => q + (pts[i][a] - q) * k); mkBall(M, ...p, rr, c, 1, 11); } } };
   box(-0.75, 0.75, -0.72, 0.72, -0.5, -0.45, '#17181a', 0); for (const s of [-1, 1]) { box(-0.8, 0.8, s > 0 ? 0.72 : -1.05, s > 0 ? 1.05 : -0.72, -0.5, 0.2, paint); mkCap(s); }
   function mkCap(s) { gwCyl(M, 'z', 0.35, s * 0.62, 0, 0.13, -0.3, 0.08, g('#4a4d52'), g('#6d7177'), 9, 16); gwCyl(M, 'z', 0.35, s * 0.62, 0, 0.035, 0.08, 0.11, g('#b9bec2'), g('#b9bec2'), 9, 8); }
@@ -254,7 +228,7 @@ function mkRender(l, t) {
       if (Q.sun && Q.a > 0.9) { const k = Math.min(1.1, E[4] * 0.55 / n[2]); gwBlob(sh, e.bx[0] + 0.2 - Math.max(0, n[0]) * k, e.bx[1] - 0.2 - Math.min(0, n[0]) * k, e.bx[2] + 0.1 - Math.max(0, n[1]) * k, e.bx[3] - 0.1 - Math.min(0, n[1]) * k, 0.3, 0.3, 0.018); }
       if (t.tarp) cars.push({boxGpu: up(mkTarp(e))}); cars.push(e);
       if (t.prop && cam.d) { const m = gwMesh(), q = gwMesh(), k = {dog: 0.52, wash: 0.42, mower: 0.55, bike: 0.52}[t.prop] || 0.4, d = Math.max(1.7, cam.d * k), off = t.prop === 'wash' ? 0 : (t.off || 0) * d * 0.3, a = cam.a; MK_PROPS[t.prop](q); mkPut(m, q, cam.x - Math.cos(a) * d - Math.sin(a) * off, cam.y - Math.sin(a) * d + Math.cos(a) * off, t.prop === 'bike' || t.prop === 'mower' ? a + 1.2 : a + (t.off || 0) * 0.3); cars.push({boxGpu: up(m)}); }
-      R = {room: S.room3d, shade: up(sh), cars, marks: t.tarp ? null : S.marks, lights, L: 2 * o, W: 2 * o, sun: {dir: n, k: Q.k, amb: Q.amb, tone: Q.tone}};
+      R = {room: S.room3d, shade: up(sh), cars, lights, L: 2 * o, W: 2 * o, sun: {dir: n, k: Q.k, amb: Q.amb, tone: Q.tone}};
     }
     // Into the top left corner of the canvas (made larger if it must be; the room's next frame sizes it again)
     const cv = GLT.cv; if (cv.width < w || cv.height < h) { cv.width = Math.max(cv.width, w); cv.height = Math.max(cv.height, h); }
@@ -275,16 +249,15 @@ function mkScene(l, real) {
   const e = gwCarEntry({car: l, x: MK_O, y: MK_O, h: 0}), hx = (e.E[1] - e.E[0]) / 2, room = hx + Math.max(8.5, hx * 2.1 + 3.4), up = M => M && M.v.length ? gwUpload(M) : null;
   if (real && smoothCapable(e.id)) e.smooth = smSafe(e.id + ':0', () => smBody(e.id, 0, true)) || null;
   if (!e.smooth) { const m = gwMesh(); gwCarBoxes(m, e); e.boxGpu = up(m); }
-  let marks = null; try { marks = mkRustMesh(l, e); } catch (x) { console.warn('Rust on ' + e.id + ':', x && x.message); }
-  return (MK.scene = {key, gl: GLT.gl, e, room, room3d: up(mkPlace(l, hx, room)), marks: up(marks)});
+  return (MK.scene = {key, gl: GLT.gl, e, room, room3d: up(mkPlace(l, hx, room))});
 }
-function mkSceneFree() { const S = MK.scene; MK.scene = null; if (S && S.gl === GLT.gl && !S.gl.isContextLost()) for (const g of [S.room3d, S.marks, S.e.boxGpu]) if (g) S.gl.deleteBuffer(g.b); }
+function mkSceneFree() { const S = MK.scene; MK.scene = null; if (S && S.gl === GLT.gl && !S.gl.isContextLost()) for (const g of [S.room3d, S.e.boxGpu]) if (g) S.gl.deleteBuffer(g.b); }
 // Do something with the game set up as if this car were being driven, then put everything back
 function mkAs(l, fn) {
   const cfg = {...CFG}, was = [S, CAREER_CAR, ctx, SHOWCASE, GC.build, GC.pics], r = rosterOf(l), tank = tankFor(r.body);
   try {
     applyCarDefaults(r.body, l.fe || undefined);
-    const box = l.fb || (CARS[r.body].box ?? FACTORY_BOX[r.body]); CFG.paint = mixHex(paintOf(l), '#6b4226', l.rust / 100 * 0.6); CFG.tank = tank;
+    const box = l.fb || (CARS[r.body].box ?? FACTORY_BOX[r.body]); CFG.paint = rustPaint(paintOf(l), l.rust); CFG.tank = tank;
     if (box && !l.fe) { CFG.auto = !isManualBox(box); CFG.dct = box === 'dct'; }
     CAREER_CAR = l; SHOWCASE = true; GC.build = {}; GC.pics = [];   // (SHOWCASE: always by daylight; the car's miles come from CAREER_CAR)
     S = {v: 0, rpm: 0, t: 1, gear: 0, agear: 1, fuel: tank * (l.fuelPct ?? 50) / 100, soc: (l.fuelPct ?? 50) / 100, temp: 40, engineOn: false, health: l.engine, odo: 0, steer: 0, ima: 0, boost: 0};
