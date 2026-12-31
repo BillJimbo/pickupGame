@@ -67,7 +67,7 @@ function glsInit() {
   const U = n => gl.getUniformLocation(prog, n);
   GLS.loc = {pos: gl.getAttribLocation(prog, 'aPos'), col: gl.getAttribLocation(prog, 'aCol'), c: gl.getAttribLocation(prog, 'aC'),
     cam: U('uCam'), cs: U('uCS'), F: U('uF'), ctr: U('uCtr'), size: U('uSize'), slice: U('uSlice'), roll: U('uRoll'),
-    sc: U('uSC'), sx: U('uSX'), sy: U('uSY'), sz: U('uSZ'), sun: U('uSun'), snow: U('uSnow'), roof: U('uRoof'), kOn: U('uKon'), K: U('uK'), kO: U('uKo'), kF: U('uKf'), kR: U('uKr'), kU: U('uKu'), kP: U('uKp'), kN: U('uKn'), sh: shadowLocs(gl, prog)};
+    sc: U('uSC'), sx: U('uSX'), sy: U('uSY'), sz: U('uSZ'), sun: U('uSun'), snow: U('uSnow'), roof: U('uRoof'), kOn: U('uKon'), K: U('uK'), Rs: U('uRs'), kO: U('uKo'), kF: U('uKf'), kR: U('uKr'), kU: U('uKu'), kP: U('uKp'), kN: U('uKn'), sh: shadowLocs(gl, prog)};
   GLS.dyn = gl.createBuffer();
 }
 // A color as [r, g, b]: from [r, g, b], '#rrggbb' or 'rgb(r,g,b)' (the 2D code's shadeCol and tint make these)
