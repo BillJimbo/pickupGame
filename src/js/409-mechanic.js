@@ -63,7 +63,7 @@ function mgFor(W) {
 // ---- Opening, closing, and what the work was worth
 function mgOpen(W) {
   const stages = mgFor(W); if (!stages) return false;
-  Object.assign(MG, {on: true, W, stages, si: 0, x: VW / 2, y: VH / 2, mouse: false, was: true, waste: 0, end: null, say: '', sayT: 0, t: 0, qs: []});
+  Object.assign(MG, {on: true, W, stages, si: 0, x: VW / 2, y: VH / 2, mouse: false, was: true, waste: 0, end: null, say: '', sayT: 0, t: 0, qs: [], min: workMinOf(W)});
   GW.keys = {}; document.body.classList.add('mg');
   mgStage(0);
   return true;
@@ -378,7 +378,7 @@ function mgWrench(g, b, nr, A) {
 function mgHud(g) {
   const F = (n, w = 600) => { g.font = `${w} ${n}px "Barlow Condensed", system-ui, sans-serif`; }, D = MG.D, info = D.game ? MG.g ? mgGame().info() : '' : `${D.spec} lb-ft  ·  ${MG.B.filter(b => b.st).length} of ${MG.B.length}`;
   // top left, clear of a phone's buttons: the job, and how far along
-  F(21); const t1 = MG.W.name, t2 = `${D.title}  ·  ${info}`; const w1 = g.measureText(t1).width; F(16, 500); const w = Math.max(w1, g.measureText(t2).width) + 28, x0 = 14, y0 = touchOn() && !PAD.live ? 62 : 14;
+  F(21); const t1 = `${MG.W.name}  ·  ${workText(MG.min)}`, t2 = `${D.title}  ·  ${info}`; const w1 = g.measureText(t1).width; F(16, 500); const w = Math.max(w1, g.measureText(t2).width) + 28, x0 = 14, y0 = touchOn() && !PAD.live ? 62 : 14;
   if (D.game !== 'meter' || VH > 520) { g.textAlign = 'left'; g.fillStyle = 'rgba(12,14,16,0.78)'; g.fillRect(x0, y0, w, 58); g.fillStyle = '#e0b72a'; F(21); g.fillText(t1, x0 + 14, y0 + 8); g.fillStyle = '#d8d5ce'; F(16, 500); g.fillText(t2, x0 + 14, y0 + 33); }   // (on a phone it would cover the battery)
   g.textAlign = 'center';
   const box = (t, y, size, col) => { F(size); const bw = g.measureText(t).width + 30; g.fillStyle = 'rgba(12,14,16,0.8)'; g.fillRect(VW / 2 - bw / 2, y, bw, size + 14); g.fillStyle = col; g.fillText(t, VW / 2, y + 7); };

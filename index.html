@@ -62536,7 +62536,7 @@ function s3Gate(car, act, cat, raw) {
   else if (!why.length && fee + more > CAREER.money) why.push(`Worse than when you ordered the kit: needs ${fmt$(more)} more in parts`);
   const rn = J.item === 'svc:rust' && item ? Math.min(s3UniCount(J.item), rustPatches(car)) : 0;
   const label = (rn ? `Use ${rn} of ${rustPatches(car)} patch${rustPatches(car) === 1 ? '' : 'es'} needed` : act === 'svc' || act === 'paint' || act === 'panel' ? 'Do it' : J.stock ? 'Refit stock' : J.free ? 'Do it: no parts needed' : item ? 'Install' : 'Fit (owned)') + (fee ? ` · ${fmt$(fee)}` : '');
-  return {ok: !why.length, why: why.join(' · '), label: label + (more ? ` · ${fmt$(more)} more parts` : ''), J, item, fee, more};
+  return {ok: !why.length, why: why.join(' · '), label: label + ` · ${workText(workMin(car, act, cat))}` + (more ? ` · ${fmt$(more)} more parts` : ''), J, item, fee, more};
 }
 function s3GateHtml(g, attrs) {
   return g.ok ? `<button class="cr-btn" ${attrs}>${g.label}</button>` : `<span class="sub s3why">${g.why}</span>`;
@@ -62579,7 +62579,7 @@ function s3LightJob(car, act, ds, name) {
 function s3LightDone(W) {
   const [cat, n] = (W.ds.key || '').split(':');
   if ((W.act === 'cosm' ? cosmFit(W.car, cat, Number(n)) : crApplyJob(W.car, W.act, W.ds)) === false) { GW.msg = 'Could not finish: not enough cash.'; GW.msgT = 4; return; }
-  const how = mgResult(W, W.car); careerSave(); s3WorkShown(`Done: ${W.name}.${how}`);
+  const how = mgResult(W, W.car), C = workClock(workMinOf(W)); careerSave(); workShown(`Done: ${W.name}.${how}`, C);
 }
 function s3WorkShown(msg) {   // the room again, with the car as it is now
   const sp = GW.spec, p = {x: GW.x, y: GW.y, yaw: GW.yaw, pitch: GW.pitch};
@@ -62613,7 +62613,7 @@ function s3FinishJob(W) {
   const car = W.car, [cat, raw] = W.act === 'part' ? W.ds.key.split(':') : [W.ds.kind];
   const g = s3Gate(car, W.act, cat, raw);
   if (!g || !g.ok) { GW.msg = 'Could not finish: ' + (g ? g.why : 'nothing to do'); GW.msgT = 4; return; }
-  const rust0 = car.rust, rn = g.J.item === 'svc:rust' ? Math.min(s3UniCount('svc:rust'), rustPatches(car)) : 0;   // (rust: as many patches as it needs, or you have)
+  const rust0 = car.rust, min = workMin(car, W.act, cat), rn = g.J.item === 'svc:rust' ? Math.min(s3UniCount('svc:rust'), rustPatches(car)) : 0;   // (rust: as many patches as it needs, or you have)
   if (rn) W.ds.pts = rn * RUST_PTS;
   const back = g.J.item === 'svc:tires' ? s3TireBack(car, g.item) : 0;
   if (crApplyJob(car, W.act, W.ds, true) === false) { GW.msg = 'Nothing to do there.'; GW.msgT = 3; return; }
@@ -62624,8 +62624,9 @@ function s3FinishJob(W) {
   const how = mgResult(W, car);   // (done by hand: how well, 409-mechanic.js)
   if (rn) car.rust = Math.min(car.rust, rust0);   // (rough welding never leaves more rust than there was)
   const runs = dcFixed(car, W.act, cat);   // (a car that didn't run: 409-nonrunners.js)
+  const C = workClock(min);   // (the hours it took: 409-work-time.js)
   careerSave();
-  s3WorkShown(`Done: ${W.name}.${runs ? ' It runs!' : ''}${how}${back ? ` You got ${fmt$(back)} for the old set.` : ''}${g.more ? ` It took ${fmt$(g.more)} more in parts.` : ''}` + (g.fee ? ` Bill takes ${fmt$(g.fee)} for the bay.` : ''));
+  workShown(`Done: ${W.name}.${runs ? ' It runs!' : ''}${how}${back ? ` You got ${fmt$(back)} for the old set.` : ''}${g.more ? ` It took ${fmt$(g.more)} more in parts.` : ''}` + (g.fee ? ` Bill takes ${fmt$(g.fee)} for the bay.` : ''), C);
 }
 S3_UNIT_SPEC.hud = s3WorkHud; S3_BILLS_SPEC.hud = s3WorkHud;
 
@@ -65316,7 +65317,7 @@ function mgFor(W) {
 // ---- Opening, closing, and what the work was worth
 function mgOpen(W) {
   const stages = mgFor(W); if (!stages) return false;
-  Object.assign(MG, {on: true, W, stages, si: 0, x: VW / 2, y: VH / 2, mouse: false, was: true, waste: 0, end: null, say: '', sayT: 0, t: 0, qs: []});
+  Object.assign(MG, {on: true, W, stages, si: 0, x: VW / 2, y: VH / 2, mouse: false, was: true, waste: 0, end: null, say: '', sayT: 0, t: 0, qs: [], min: workMinOf(W)});
   GW.keys = {}; document.body.classList.add('mg');
   mgStage(0);
   return true;
@@ -65631,7 +65632,7 @@ function mgWrench(g, b, nr, A) {
 function mgHud(g) {
   const F = (n, w = 600) => { g.font = `${w} ${n}px "Barlow Condensed", system-ui, sans-serif`; }, D = MG.D, info = D.game ? MG.g ? mgGame().info() : '' : `${D.spec} lb-ft  ·  ${MG.B.filter(b => b.st).length} of ${MG.B.length}`;
   // top left, clear of a phone's buttons: the job, and how far along
-  F(21); const t1 = MG.W.name, t2 = `${D.title}  ·  ${info}`; const w1 = g.measureText(t1).width; F(16, 500); const w = Math.max(w1, g.measureText(t2).width) + 28, x0 = 14, y0 = touchOn() && !PAD.live ? 62 : 14;
+  F(21); const t1 = `${MG.W.name}  ·  ${workText(MG.min)}`, t2 = `${D.title}  ·  ${info}`; const w1 = g.measureText(t1).width; F(16, 500); const w = Math.max(w1, g.measureText(t2).width) + 28, x0 = 14, y0 = touchOn() && !PAD.live ? 62 : 14;
   if (D.game !== 'meter' || VH > 520) { g.textAlign = 'left'; g.fillStyle = 'rgba(12,14,16,0.78)'; g.fillRect(x0, y0, w, 58); g.fillStyle = '#e0b72a'; F(21); g.fillText(t1, x0 + 14, y0 + 8); g.fillStyle = '#d8d5ce'; F(16, 500); g.fillText(t2, x0 + 14, y0 + 33); }   // (on a phone it would cover the battery)
   g.textAlign = 'center';
   const box = (t, y, size, col) => { F(size); const bw = g.measureText(t).width + 30; g.fillStyle = 'rgba(12,14,16,0.8)'; g.fillRect(VW / 2 - bw / 2, y, bw, size + 14); g.fillStyle = col; g.fillText(t, VW / 2, y + 7); };
@@ -66430,14 +66431,14 @@ document.addEventListener('click', e => {
 });
 function dcFound(W) {   // (from mgFinish)
   GW.work = null; if (!W.car.nr) return;
-  const how = mgResult(W, W.car); W.car.nr.known = 1; careerSave(); GW.msg = `${DC_FAULTS[W.car.nr.k].name}.${how} The bench has the job that fixes it.`; GW.msgT = 5;
+  const how = mgResult(W, W.car); W.car.nr.known = 1; const say = `${DC_FAULTS[W.car.nr.k].name}.${how} The bench has the job that fixes it.`, C = workClock(WORK_MIN.diag); careerSave(); workShown(say, C);
 }
 function dcBenchHtml(car) {
   if (!car.nr) return '';
   if (!car.nr.known) {   // you find out with a meter (409-mechanic-drive.js), or Bill tells you for a few dollars
     const s = dcAskWhy();
     return `<div class="cr-card" style="border-color:var(--bad);margin-bottom:12px"><h3>It doesn't run</h3><div class="sub">"${dcSay(car)}" Find out what is wrong before you buy any parts.</div>
-      <div class="cr-row" style="justify-content:flex-start"><button type="button" class="cr-btn" data-dcb="find">Find the fault</button><button type="button" class="cr-btn ghost" data-dcb="ask"${s ? ' disabled' : ''}>${s || `Ask Bill · ${fmt$(DC_ASK)}`}</button></div></div>`;
+      <div class="cr-row" style="justify-content:flex-start"><button type="button" class="cr-btn" data-dcb="find">Find the fault · ${workText(WORK_MIN.diag)}</button><button type="button" class="cr-btn ghost" data-dcb="ask"${s ? ' disabled' : ''}>${s || `Ask Bill · ${fmt$(DC_ASK)}`}</button></div></div>`;
   }
   const F = DC_FAULTS[car.nr.k], J = S3_SVC[car.nr.k], g = s3Gate(car, 'svc', car.nr.k);
   return `<div class="cr-card" style="border-color:var(--bad);margin-bottom:12px"><h3>It doesn't run: ${F.name.toLowerCase()}</h3><div class="sub">${F.find} ${J.fx ? J.what : ''}</div>
@@ -70683,6 +70684,42 @@ addEventListener('mousemove', e => {
   LOOK.yaw = clamp(LOOK.yaw + e.movementX * 0.0024, -lim, lim); LOOK.pitch = clamp(LOOK.pitch - e.movementY * 0.0024, -0.5, 0.45);
   LOOK.idle = 0;
 });
+/* ---------- the time a job takes ---------- */
+// Work on your own car takes hours of the story's day (2026-12-31; the user asked if it passed time, and it only took as
+// long as the hand work did). Where a customer brings in the same job (409-z-job-customers) the hours are the same. The
+// bench's button and the corner of the hand work say how long; the clock moves when the job is done, never for tools put
+// down or a bolt done over. Past 6 am the day turns over, as when you wait or stay up. Bill stays until you are finished.
+const WORK_MIN = {
+  svc: {oil: 40, patch: 30, tires: 60, engine: 420, battery: 40, starter: 90, pump: 100, trans: 300, fuel: 5},
+  part: {engine: 480, box: 300, fi: 240, exhaust: 100, flywheel: 240, transmission: 210, suspension: 150, tyres: 60, dirt: 60, winter: 60, cooling: 90, nitrous: 90, brakes: 90, weight: 120, wheelie: 60, tow: 90},
+  panel: {rough: 30, bumperF: 60, bumperR: 60, hood: 60, trunk: 60, fenderL: 90, fenderR: 90, doorL: 120, doorR: 120, quarterL: 180, quarterR: 180, lampsF: 40, lampsR: 30, glass: 90},
+  paint: 360, cosm: 40, diag: 30, other: 60
+};
+// Minutes for a job as the car is now (cat: the kind of service, the panel, or the part's category)
+function workMin(car, act, cat) {
+  if (act === 'svc' && cat === 'rust') return 40 + 25 * clamp(Math.min(rustPatches(car), s3UniCount('svc:rust') || 99), 1, 10);   // (by the patches going on)
+  if (act === 'svc' && cat === 'body') return Math.round((60 + clamp(100 - car.body, 0, 100) * 2.4) / 10) * 10;   // (by how bent it is)
+  if (act === 'part' && cat === 'ecu') { const b = rosterOf(car).body, T = partTiersFor('ecu', b, (car.parts || {}).engine); return CARS[b].horse ? 10 : T === PART_TIERS.ecu || T === OVERCLOCK ? 30 : 45; }   // (a reflash, or a carburetor by ear)
+  const W = WORK_MIN[act]; return typeof W === 'number' ? W : W && W[cat] || WORK_MIN.other;
+}
+const workCat = W => W.act === 'part' || W.act === 'cosm' ? (W.ds.key || '').split(':')[0] : W.ds && W.ds.kind;
+const workMinOf = W => W.cust ? W.act === 'diag' ? WORK_MIN.diag : JC_JOBS[W.jk].min : workMin(W.car, W.act, workCat(W));
+const workText = m => { const h = Math.floor(m / 60), r = Math.round(m % 60); return (h ? `${h} hr` : '') + (h && r ? ' ' : '') + (r || !h ? `${r} min` : ''); };
+// The clock runs on. {say, turned}: words for the message, and whether a new day started
+function workClock(min) {
+  let notes = [], turned = false;
+  CAREER.clock = s3Clock() + min;
+  if (CAREER.clock >= S3_WAIT.turn) { notes = s3EndDay(); CAREER.clock -= 1440; turned = true; }
+  return {turned, say: ` That took ${workText(min)}: it's ${s3TimeText()}${turned ? `, day ${CAREER.day}` : ''}.${notes.length ? ' ' + notes.join(' ') : ''}`};
+}
+// The room again after the work. A new day brings what it brings: a phone call, a visitor, an auction car in the garage
+function workShown(msg, C) {
+  s3WorkShown(msg + C.say); GW.msgT = C.turned ? 8 : 6;
+  if (!C.turned || s3Place() === 'bills') return;
+  if (s3StoryDue()) return s3EnterUnit(GW.msg);
+  const p = {x: GW.x, y: GW.y, yaw: GW.yaw, pitch: GW.pitch, msg: GW.msg, msgT: 8};
+  s3GarAgain(); Object.assign(GW, p);
+}
 /* ---------- Story mode: barn finds ---------- */
 // Seven good old cars stand forgotten in barns beside the county's back roads (2026-12-30). Someone tells you about one, in
 // words, not with a pin; you go and look for the barn; you open the doors, pull the cover off, and talk to whoever owns it.
@@ -71789,7 +71826,7 @@ function jcWork(A, W) {
 // The work is over (from mgFinish), with W.grade and W.waste: found something, fixed it, or put in a part it didn't need
 function jcDone(W) {
   GW.work = null; const A = jcOn(); if (!A || W.car !== A.car) return;
-  const D = JC_JOBS[W.jk], min = W.act === 'diag' ? 30 : D.min;
+  const D = JC_JOBS[W.jk], min = workMinOf(W);
   CAREER.clock = Math.max(s3Clock(), Math.min(s3Clock() + min, 22 * 60));
   if (W.grade === 'clean') { CAREER.mech = CAREER.mech || {}; for (const g of W.games) CAREER.mech[g] = (CAREER.mech[g] || 0) + 1; }   // (practice counts wherever you get it)
   A.cost += Math.round(W.waste || 0);

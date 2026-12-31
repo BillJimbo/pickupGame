@@ -129,14 +129,14 @@ document.addEventListener('click', e => {
 });
 function dcFound(W) {   // (from mgFinish)
   GW.work = null; if (!W.car.nr) return;
-  const how = mgResult(W, W.car); W.car.nr.known = 1; careerSave(); GW.msg = `${DC_FAULTS[W.car.nr.k].name}.${how} The bench has the job that fixes it.`; GW.msgT = 5;
+  const how = mgResult(W, W.car); W.car.nr.known = 1; const say = `${DC_FAULTS[W.car.nr.k].name}.${how} The bench has the job that fixes it.`, C = workClock(WORK_MIN.diag); careerSave(); workShown(say, C);
 }
 function dcBenchHtml(car) {
   if (!car.nr) return '';
   if (!car.nr.known) {   // you find out with a meter (409-mechanic-drive.js), or Bill tells you for a few dollars
     const s = dcAskWhy();
     return `<div class="cr-card" style="border-color:var(--bad);margin-bottom:12px"><h3>It doesn't run</h3><div class="sub">"${dcSay(car)}" Find out what is wrong before you buy any parts.</div>
-      <div class="cr-row" style="justify-content:flex-start"><button type="button" class="cr-btn" data-dcb="find">Find the fault</button><button type="button" class="cr-btn ghost" data-dcb="ask"${s ? ' disabled' : ''}>${s || `Ask Bill · ${fmt$(DC_ASK)}`}</button></div></div>`;
+      <div class="cr-row" style="justify-content:flex-start"><button type="button" class="cr-btn" data-dcb="find">Find the fault · ${workText(WORK_MIN.diag)}</button><button type="button" class="cr-btn ghost" data-dcb="ask"${s ? ' disabled' : ''}>${s || `Ask Bill · ${fmt$(DC_ASK)}`}</button></div></div>`;
   }
   const F = DC_FAULTS[car.nr.k], J = S3_SVC[car.nr.k], g = s3Gate(car, 'svc', car.nr.k);
   return `<div class="cr-card" style="border-color:var(--bad);margin-bottom:12px"><h3>It doesn't run: ${F.name.toLowerCase()}</h3><div class="sub">${F.find} ${J.fx ? J.what : ''}</div>
