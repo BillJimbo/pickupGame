@@ -23,8 +23,8 @@ const DENT_KEEP_GLSL = `float dBit(float m, float ib) { return mod(floor(m * ib)
         float mid = fr * (ct * dBit(m, 0.25) + (1.0 - ct) * dBit(m, 0.0625 * r)) + (1.0 - fr) * (re * (ct * dBit(m, 0.125) + (1.0 - ct) * dBit(m, 0.00390625 * r)) + (1.0 - re) * dBit(m, 0.015625 * r));
         return 1.0 - (bf * dBit(m, 1.0) + (1.0 - bf) * (br * dBit(m, 0.5) + (1.0 - br) * mid));
       }`;
-function smInit() {
-  if (CELG.ok !== null) return CELG.ok;
+function smInit(wash) {   // (wash: a second shader that also reads the wash's map of the car, returned and not kept: 409-wash)
+  if (!wash && CELG.ok !== null) return CELG.ok;
   const gl = GLT.gl;
   try {
     const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
@@ -92,6 +92,7 @@ function smInit() {
         if (uShP > 0.5) { vec3 q = w - uSC; gl_Position = vec4(dot(q, uSX), dot(q, uSY), dot(q, uSZ), 1.0); }   // (drawn as the sun sees it, into the shadow map: 225)
       }`));
     gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, `
+      ${wash ? '#define WASH 1' : ''}
       precision ${hp} float;
       varying vec3 vN; varying vec3 vP; varying vec4 vMc; varying vec4 vMp; varying float vG;
       uniform vec3 uCam; uniform vec3 uSun; uniform vec3 uNight; uniform float uAlpha; uniform vec3 uClip; uniform vec3 uClip2; uniform float uSunK; uniform vec2 uAmb;
@@ -177,13 +178,14 @@ function smInit() {
     gl.linkProgram(prog);
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
     const U = k => gl.getUniformLocation(prog, k);
-    CELG.loc = {};
-    for (const k of ['uCam', 'uCS', 'uF', 'uCtr', 'uSize', 'uRoll', 'uO', 'uFx', 'uRx', 'uUx', 'uPt', 'uWheel', 'uW', 'uSide', 'uTr', 'uWdz', 'uPod', 'uNF', 'uRot', 'uPiv', 'uClip', 'uClip2', 'uSunK', 'uAmb', 'uMc', 'uMp', 'uSun', 'uNight', 'uAlpha', 'uShP', 'uSC', 'uSX', 'uSY', 'uSZ', 'uFC', 'uDn', 'uDB', 'uDZ', 'uDG', 'uDW', 'uD0', 'uD1', 'uD2', 'uKon', 'uK', 'uRs']) CELG.loc[k] = U(k)
+    const Q = wash ? {} : CELG; Q.loc = {};
+    for (const k of ['uCam', 'uCS', 'uF', 'uCtr', 'uSize', 'uRoll', 'uO', 'uFx', 'uRx', 'uUx', 'uPt', 'uWheel', 'uW', 'uSide', 'uTr', 'uWdz', 'uPod', 'uNF', 'uRot', 'uPiv', 'uClip', 'uClip2', 'uSunK', 'uAmb', 'uMc', 'uMp', 'uSun', 'uNight', 'uAlpha', 'uShP', 'uSC', 'uSX', 'uSY', 'uSZ', 'uFC', 'uDn', 'uDB', 'uDZ', 'uDG', 'uDW', 'uD0', 'uD1', 'uD2', 'uKon', 'uK', 'uRs']) Q.loc[k] = U(k);
+    if (wash) { Q.prog = prog; Q.loc.sh = shadowLocs(gl, prog); return Q; }
     CELG.loc.sh = hp === 'highp' ? shadowLocs(gl, prog) : {uShK: U('uShK')};
     CELG.prog = prog;
     SMG.uint = (typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext) || !!gl.getExtension('OES_element_index_uint');
     CELG.ok = true;
-  } catch (e) { console.warn('Smooth bodies unavailable:', e.message); CELG.ok = false; }
+  } catch (e) { if (wash) throw e; console.warn('Smooth bodies unavailable:', e.message); CELG.ok = false; }
   return CELG.ok;
 }
 function celgInit() { return smInit(); }   // (the old name, used by the Celica's cockpit and box model)

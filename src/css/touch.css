@@ -52,6 +52,8 @@
 /* The page around them */
 body.touch{-webkit-text-size-adjust:100%;overscroll-behavior:none;touch-action:manipulation}
 body.touch #cv{touch-action:none}
+body.mgwash #tcStick{display:none!important}
+body.mgwash #tcActs{flex-direction:row!important;max-width:none!important}body.mgwash #tcActs .tc-b{padding:9px 14px;white-space:nowrap}
 body.touch #dash,body.touch #pedals,body.touch .keys,body.touch #gwHelp,body.touch .set-foot span{display:none!important}
 body.touch #stats{left:calc(max(12px,env(safe-area-inset-left)) + 62px);top:10px;width:auto;padding:8px 12px}
 body.touch #stats summary{gap:10px;min-height:28px}
