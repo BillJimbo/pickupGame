@@ -129,6 +129,7 @@ the missing or malformed field, so `node tools/build.mjs --check` fails at once.
 | `truck` / `suv` | | `isTruck` / `SUVS` (race series) | no |
 | `traffic` / `parked` | | `NIGHT_TRAFFIC_CARS` / `WB_PARKED` | no |
 | `cabin` | | `CABIN[id]` (241, the smooth cabin) | worked out |
+| `gauges` | | `GC_CARS[id]` (233, the gauge cluster) | worked out from make, year and top speed |
 | `badge` | | `MAKE_BADGE` (310), as `[make, svg]`: our own drawing, never a real logo | none |
 
 Worked example (shortened, figures illustrative; the real `src/js/025-cars/corolla/corolla85.js` is the full model with
@@ -409,6 +410,18 @@ may already be `rgb(...)`.
 **Steering wheels**: the rim and spokes come from points on the wheel's plane (`rimPt`); everything in the middle (pad, badge,
 buttons) must be drawn inside `onWheel(E, H0, C, tilt, rot, k => ...)` (240), which lays the canvas on that same plane, turned
 with the rim. Never `ctx.rotate(rot)` by hand: the canvas's y runs down, so that turns the pad backward (it did until 2026-12-23).
+
+### Gauge clusters (`232-gauge-clusters.js`, `233-gauge-cars.js`)
+
+One system draws every car's gauges in all three cockpit settings: `gcDraw(cx, cy, h)`, h pixels high and three times as
+wide. A car's line in `GC_CARS` (or `gauges: {...}` in its `defineCar`) picks a layout, a style and the speedometer's last
+number, and changes what differs: `gauges: {l: 'twin4', s: 'us80', mph: 85, five: 1, hi55: 1, st: {need: '#ffb82a'}}`. The keys
+are in the comment above `GC_CARS`; layouts are `GC_LAY`, styles `GC_ST` (face, ink, needle, ring, night lighting, lettering,
+panel). With no line, `gcAuto` works one out. Look up the real cluster first; give it the real last number, even if the car can
+go faster (the needle then stops at the peg). The faces are painted once and kept (`gcPic`, again when the size or the light
+changes); only needles, lamps, digits and the odometer are drawn each frame, so nothing that moves may go in `gcPaint`. `gcNumbers`
+leaves numbers out when they would touch, so the same line works on a phone. The tachometer follows `CFG.gaugeMax` and
+`CFG.redZone`, so engine swaps need nothing. `gcSolo` draws one dial alone (motorcycles, with `GC_BIKES`; add-on gauges).
 
 ### Smooth cabins (`243-smooth-cabins.js`, `244-smooth-cabin-dash.js`, `245-smooth-cabin-gl.js`)
 

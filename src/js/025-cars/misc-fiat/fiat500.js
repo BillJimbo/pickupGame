@@ -56,6 +56,6 @@ defineLoft('fiat500', {
   // A red shield with four slanted bars, our own drawing
   badge: ['Fiat', '<rect x="8" y="9" width="24" height="22" rx="4" fill="#b8323a" stroke="#d8d8d8" stroke-width="1.8"/><path d="M13 26l2-12h3l-2 12zM18.500 26l2-12h3l-2 12zM24 26l2-12h3l-2 12z" fill="#eee8da"/>'],
   traffic: true, parked: true,
-  cabin: {dash: 'metal', cluster: 'single', wheel: 'horn', wheelCol: '#e8e2d0', seat: 'bucket', seatCol: '#8a2f2a', pat: 'pleat', rear: 'bench', floor: 'rubber', hb: 'lever', console: 'none', radio: 'none', hvac: 'pull', wing: true, knob: 'ball', liner: '#d8d2c2', headrest: false, atach: true}
+  cabin: {dash: 'metal', cluster: 'single', wheel: 'horn', wheelCol: '#e8e2d0', seat: 'bucket', seatCol: '#8a2f2a', pat: 'pleat', rear: 'bench', floor: 'rubber', hb: 'lever', console: 'none', radio: 'none', hvac: 'pull', wing: true, knob: 'ball', liner: '#d8d2c2', headrest: false}
 });
 }
