@@ -16,35 +16,6 @@ function rrect(x, y, w, h, r, col) {
   ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
   ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); ctx.fill();
 }
-// A small dial with a needle: fuel or temperature
-function miniGauge(cx, cy, r, frac, label) {
-  ctx.fillStyle = '#0d0c0b'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#3a3630'; ctx.lineWidth = Math.max(1, r * 0.08); ctx.stroke();
-  const a0 = -Math.PI * 0.75, a1 = -Math.PI * 0.25;
-  ctx.strokeStyle = '#8c8170'; ctx.lineWidth = Math.max(1, r * 0.06);
-  ctx.beginPath(); ctx.arc(cx, cy + r * 0.25, r * 0.75, a0, a1); ctx.stroke();
-  if (label === 'TEMP') {
-    // The red zone past the warning point, and C and H at the ends
-    const ar = a0 + (a1 - a0) * (5 / 6);
-    ctx.strokeStyle = '#c4161c'; ctx.lineWidth = Math.max(1.5, r * 0.12);
-    ctx.beginPath(); ctx.arc(cx, cy + r * 0.25, r * 0.75, ar, a1); ctx.stroke();
-    ctx.fillStyle = '#8c8170'; ctx.font = `${Math.round(r * 0.28)}px "IBM Plex Mono", monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('C', cx + Math.cos(a0) * r * 0.75, cy + r * 0.25 + Math.sin(a0) * r * 0.75 + r * 0.22);
-    ctx.fillText('H', cx + Math.cos(a1) * r * 0.75, cy + r * 0.25 + Math.sin(a1) * r * 0.75 + r * 0.22);
-  }
-  const a = a0 + (a1 - a0) * frac;
-  ctx.strokeStyle = '#e2552f'; ctx.lineWidth = Math.max(1.5, r * 0.08); ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(cx, cy + r * 0.25); ctx.lineTo(cx + Math.cos(a) * r * 0.75, cy + r * 0.25 + Math.sin(a) * r * 0.75); ctx.stroke();
-  ctx.fillStyle = '#8c8170'; ctx.font = `${Math.round(r * 0.32)}px "IBM Plex Mono", monospace`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, cx, cy + r * 0.6);
-}
-// Tach and speedo, using the car's gauge range and the chosen speed units
-// (st: the dial colors, for the 3D cabs' era-styled faces; none gives the usual ones)
-function clusterGauges(tx, sx, y, r, st) {
-  dashGauge(tx, y, r, S.rpm / CFG.gaugeMax, CFG.gaugeMax / 1000, k => String(k), 'RPM x1000', CFG.redZone / CFG.gaugeMax, st);
-  if (UNITS === 'mph') dashGauge(sx, y, r, Math.abs(S.v) * 2.23694 / 125, 5, k => String(k * 25), 'MPH', undefined, st);
-  else dashGauge(sx, y, r, Math.abs(S.v) * 3.6 / 200, 5, k => String(k * 40), 'KM/H', undefined, st);
-}
 // Digital clusters for the cars that had them, drawn in a dark panel centered on (cx, cy), w by h pixels.
 // 'insight': the first Insight's blue display. A big digital speedometer under an arc of tach segments; on the left
 // the IMA bars (green ASSIST up, amber CHRG down) and the battery level; on the right the fuel level and an instant
@@ -111,43 +82,6 @@ function digitalCluster(kind, cx, cy, w, h) {
     ctx.save(); ctx.translate(2 * cx, 0); ctx.scale(-1, 1); bar(cx, py, pw * 0.5, ph, 6, Math.max(0, -ima) * 2, '#4f9fdf', false); ctx.restore();
     bar(x0 + w * 0.22, y0 + h * 0.84, w * 0.62, h * 0.1, 16, S.soc, S.soc < 0.2 ? '#ff5a4a' : ink, false);
     if (S.engineOn) { ctx.fillStyle = '#5fc46a'; ctx.font = font(h * 0.12); ctx.fillText('READY', x0 + w * 0.12, cy); }
-  }
-}
-// Gear letter in the cluster, small, between the dials
-function clusterGear(x, y, size) {
-  ctx.fillStyle = '#e8c84a'; ctx.font = `700 ${Math.round(size)}px "Barlow Condensed", Impact, sans-serif`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(S.gear === 0 ? 'N' : S.gear === -1 ? 'R' : CFG.electric ? 'D' : CFG.cvt ? 'D' : CFG.auto ? 'D' + (S.agear || 1) : String(S.gear), x, y);
-  // The temperature warning light, blinking beside the gear letter when the engine runs hot
-  if (S.hot && Math.floor(S.t * 2.5) % 2 === 0) {
-    rrect(x + size * 0.75, y - size * 0.32, size * 1.5, size * 0.64, size * 0.12, '#c4161c');
-    ctx.fillStyle = '#fff'; ctx.font = `700 ${Math.round(size * 0.38)}px "IBM Plex Mono", monospace`;
-    ctx.fillText('TEMP', x + size * 1.5, y + size * 0.02);
-  }
-  // The IMA readout under the gear letter: battery charge, a green bar while the motor assists and a blue one while it
-  // charges, and AUTO STOP while the engine rests
-  if (CFG.hybrid || CFG.electric || CFG.eAxle || CFG.rearAssist) {
-    const w = size * 2.6, h = size * 0.2, bx = x - w / 2, by = y + size * 0.62;
-    rrect(bx, by, w, h, h * 0.3, '#1a1d22');
-    rrect(bx, by, Math.max(h, w * clamp(S.soc, 0, 1)), h, h * 0.3, S.soc < 0.2 ? '#c4161c' : '#d8d4c4');
-    if (Math.abs(S.ima) > 0.02) { ctx.fillStyle = S.ima > 0 ? '#5fc46a' : '#4f9fdf'; ctx.fillRect(x, by + h * 1.4, (S.ima > 0 ? 1 : -1) * w / 2 * Math.min(1, Math.abs(S.ima)), h * 0.7); }
-    if (S.autoStop) { ctx.fillStyle = '#5fc46a'; ctx.font = `700 ${Math.round(size * 0.34)}px "IBM Plex Mono", monospace`; ctx.fillText('AUTO STOP', x, by + h * 3.4); }
-  }
-  // The traction light (cars with ABS or traction control): the orange skidding-car symbol, lit while either works and for
-  // 3 seconds after, under the gear letter's left side
-  const lamp = (txt, col, row) => { rrect(x - size * 2.25, y + size * (0.42 + row * 0.7), size * 1.5, size * 0.58, size * 0.12, col);
-    ctx.fillStyle = '#fff'; ctx.font = `700 ${Math.round(size * 0.36)}px "IBM Plex Mono", monospace`; ctx.fillText(txt, x - size * 1.5, y + size * (0.71 + row * 0.7)); };
-  const trac = tractionLit();
-  if (trac) tractionIcon(x - size * 1.5, y + size * 0.6, size * 0.95);
-  if (S.low) lamp('4LO', '#2f9e5a', trac ? 1 : 0);   // the transfer case in low range
-  else if (S.fwd) lamp('4WD', '#2f9e5a', trac ? 1 : 0);   // a part-time transfer case in 4H
-  if (S.regenMode) lamp('REGEN', S.regenOn ? '#2f9e5a' : '#25502f', trac ? 1 : 0);   // Greta's regen mode (bright while it is charging)
-  if ((flashOwn() ?? S.lightsOn) && !CFG.horse) headlampIcon(x + size * 1.5, y + size * 0.72, size * 0.9);   // the green headlight symbol
-  // VTEC light on the other side, lit while the engine is on the high cam
-  if (S.vtec) {
-    rrect(x - size * 2.25, y - size * 0.32, size * 1.5, size * 0.64, size * 0.12, '#3fa34d');
-    ctx.fillStyle = '#fff'; ctx.font = `700 ${Math.round(size * 0.38)}px "IBM Plex Mono", monospace`;
-    ctx.fillText('VTEC', x - size * 1.5, y + size * 0.02);
   }
 }
 // The headlight symbol in green: a lens shape with four beams to its left, centered on (x, y), s across
@@ -225,10 +159,7 @@ function drawPickupInterior() {
   // Instrument binnacle: a square hood over speedo and tach in front of the driver
   rrect(W * 0.3, dashY - H * 0.06, W * 0.4, H * 0.24, m * 0.02, '#1c1916');
   rrect(W * 0.315, dashY - H * 0.035, W * 0.37, H * 0.2, m * 0.012, '#0e0c0a');
-  const gr = m * 0.075, gy = dashY + H * 0.06;
-  clusterGauges(W * 0.585, W * 0.415, gy, gr);
-  clusterGear(W * 0.5, gy - gr * 0.62, gr * 0.5);
-  miniGauge(W * 0.5, gy + gr * 0.55, gr * 0.32, fuelFrac(), 'FUEL');
+  gcFlat(W * 0.315, dashY - H * 0.035, W * 0.37, H * 0.2);   // (232)
   // Long floor shifter in the middle of the cab, its ball knob moving through the gate
   const [ox, oy] = shiftOffset(W * 0.035, H * 0.04);
   const bx = W * 0.75, by = H * 1.02, kx = W * 0.715 + ox, ky = H * 0.8 + oy;
@@ -284,11 +215,7 @@ function drawCelicaInterior() {
   ctx.moveTo(W * 0.28, dashY + H * 0.2); ctx.lineTo(W * 0.28, dashY + H * 0.01);
   ctx.quadraticCurveTo(W * 0.5, dashY - H * 0.1, W * 0.72, dashY + H * 0.01); ctx.lineTo(W * 0.72, dashY + H * 0.2); ctx.closePath(); ctx.fill();
   rrect(W * 0.295, dashY + H * 0.005, W * 0.41, H * 0.18, m * 0.03, '#0b0b0c');
-  const gr = m * 0.072, gy = dashY + H * 0.085;
-  clusterGauges(W * 0.435, W * 0.565, gy, gr);
-  clusterGear(W * 0.5, gy - gr * 0.55, gr * 0.42);
-  miniGauge(W * 0.335, gy + gr * 0.15, gr * 0.42, fuelFrac(), 'FUEL');
-  miniGauge(W * 0.665, gy + gr * 0.15, gr * 0.42, tempFrac(), 'TEMP');
+  gcFlat(W * 0.295, dashY + H * 0.005, W * 0.41, H * 0.18);   // (232)
   // A smaller, thick-rimmed three-spoke sport wheel
   wheel(W * 0.5, H * 0.965, m * 0.18, m * 0.034, [0, Math.PI, Math.PI / 2], m * 0.03, m * 0.05, '#121214', '#1f1f22');
 }
@@ -328,7 +255,7 @@ function gatePlate(x, y, w, h, bg) {
 // Aftermarket boost gauge in a pod on the driver's A-pillar, fitted with the turbo kit
 function pillarBoost(x, y, r) {
   ctx.fillStyle = '#0d0c0b'; ctx.beginPath(); ctx.arc(x, y, r * 1.3, 0, Math.PI * 2); ctx.fill();
-  miniGauge(x, y, r, clamp(boostNow(), 0, 1), 'BOOST');
+  gcSolo('boost', x, y, r * 1.2, {st: 'atach'});   // (232)
 }
 // 2007 Ram 3500: sitting very high over a long red hood with a raised center, a big square dash in slate gray,
 // a four-dial cluster, a four-spoke wheel with an airbag pad and the tall G56 stick in the middle
@@ -365,13 +292,7 @@ function drawRamInterior() {
   // Instrument cluster: a deep hood over tach and speedo, with fuel, temp, oil and volts at the corners
   rrect(W * 0.285, dashY - H * 0.07, W * 0.43, H * 0.25, m * 0.03, '#2a2c30');
   rrect(W * 0.3, dashY - H * 0.045, W * 0.4, H * 0.21, m * 0.02, '#0e0f10');
-  const gr = m * 0.075, gy = dashY + H * 0.055;
-  clusterGauges(W * 0.415, W * 0.585, gy, gr);
-  clusterGear(W * 0.5, gy - gr * 0.62, gr * 0.5);
-  miniGauge(W * 0.335, gy - gr * 0.45, gr * 0.36, fuelFrac(), 'FUEL');
-  miniGauge(W * 0.665, gy - gr * 0.45, gr * 0.36, tempFrac(), 'TEMP');
-  miniGauge(W * 0.335, gy + gr * 0.65, gr * 0.36, S.engineOn ? clamp(0.3 + S.rpm / 6000, 0, 1) : 0, 'OIL');
-  miniGauge(W * 0.665, gy + gr * 0.65, gr * 0.36, S.engineOn ? 0.62 : 0.45, 'VOLTS');
+  gcFlat(W * 0.3, dashY - H * 0.045, W * 0.4, H * 0.21);   // (232)
   // The tall G56 stick
   const [ox, oy] = shiftOffset(W * 0.04, H * 0.045);
   const bx = W * 0.81, by = H * 1.02, kx = W * 0.79 + ox, ky = H * 0.84 + oy;   // right of the cluster, clear of the wheel
@@ -464,25 +385,18 @@ function drawSportInterior(ix) {
   }
   gatePlate(W * 0.87, dashY + H * 0.12, W * 0.12, H * 0.17, tint(ix.dash, -0.1));
   dashPedals(W * 0.16, dashY + H * 0.06, W * 0.11, H * 0.17, tint(ix.dash, -0.1));
-  const gr = m * 0.072;
   if (ix.cluster === 'box') {
     // A square binnacle over the dials
     rrect(W * 0.3, dashY - H * 0.05, W * 0.4, H * 0.23, m * 0.02, tint(ix.dash, -0.15));
     rrect(W * 0.315, dashY - H * 0.027, W * 0.37, H * 0.19, m * 0.012, '#0b0b0c');
-    const gy = dashY + H * 0.065;
-    clusterGauges(W * 0.43, W * 0.57, gy, gr);
-    clusterGear(W * 0.5, gy - gr * 0.6, gr * 0.45);
-    miniGauge(W * 0.345, gy, gr * 0.4, fuelFrac(), 'FUEL'); miniGauge(W * 0.655, gy, gr * 0.4, tempFrac(), 'TEMP');
+    gcFlat(W * 0.315, dashY - H * 0.027, W * 0.37, H * 0.19);   // (232)
   } else {
     // A curved pod over the dials
     ctx.fillStyle = tint(ix.dash, -0.15); ctx.beginPath();
     ctx.moveTo(W * 0.28, dashY + H * 0.2); ctx.lineTo(W * 0.28, dashY + H * 0.01);
     ctx.quadraticCurveTo(W * 0.5, dashY - H * 0.1, W * 0.72, dashY + H * 0.01); ctx.lineTo(W * 0.72, dashY + H * 0.2); ctx.closePath(); ctx.fill();
     rrect(W * 0.295, dashY + H * 0.005, W * 0.41, H * 0.18, m * 0.03, '#0b0b0c');
-    const gy = dashY + H * 0.085;
-    clusterGauges(W * 0.435, W * 0.565, gy, gr);
-    clusterGear(W * 0.5, gy - gr * 0.55, gr * 0.42);
-    miniGauge(W * 0.335, gy + gr * 0.15, gr * 0.42, fuelFrac(), 'FUEL'); miniGauge(W * 0.665, gy + gr * 0.15, gr * 0.42, tempFrac(), 'TEMP');
+    gcFlat(W * 0.295, dashY + H * 0.005, W * 0.41, H * 0.18);
   }
   if (ix.wheel === 3) wheel(W * 0.5, H * 0.965, m * 0.18, m * 0.034, [0, Math.PI, Math.PI / 2], m * 0.03, m * 0.05, '#121214', '#1f1f22');
   else wheel(W * 0.5, H * 0.96, m * 0.19, m * 0.03, [0, Math.PI, Math.PI * 0.62, Math.PI * 0.38], m * 0.026, m * 0.07, '#141416', '#232326');

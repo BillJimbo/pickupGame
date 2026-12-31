@@ -131,8 +131,8 @@ function drawPickupInterior3D() {
   if (full) for (const v of [0.3, 0.52]) { B(1.395, 1.4, v, v + 0.18, 1.22, 1.3, {back: '#141210'}); for (let k = 1; k < 4; k++) B(1.393, 1.395, v, v + 0.18, 1.22 + k * 0.02, 1.223 + k * 0.02, {back: '#2e2a25'}); }
   B(1.395, 1.4, 0.3, 0.7, 1.08, 1.18, {back: '#141210'}); B(1.393, 1.395, 0.37, 0.63, 1.12, 1.145, {back: '#6b8f4e'});
   // The binnacle: a square hood over the dials in front of the driver
-  B(1.34, 1.48, -0.64, -0.12, 1.3, 1.44, {top: trim, back: dark, side: trim});
-  B(1.335, 1.34, -0.6, -0.16, 1.31, 1.42, {back: '#0e0c0a'});
+  B(1.34, 1.48, -0.64, -0.12, 1.29, 1.455, {top: trim, back: dark, side: trim});
+  B(1.335, 1.34, -0.61, -0.15, 1.3, 1.445, {back: '#0e0c0a'});
   // Pillars and the header over the glass
   for (const [a, b] of [[-0.92, -0.8], [0.8, 0.92]]) Q([[1.66, a, 1.32], [1.66, b, 1.32], [1.32, b, 1.86], [1.32, a, 1.86]])('#1d1a17');
   Q([[1.36, -0.92, 1.8], [1.36, 0.92, 1.8], [1.28, 0.92, 1.87], [1.28, -0.92, 1.87]])('#2b2722');
@@ -140,13 +140,8 @@ function drawPickupInterior3D() {
   if (K) ckDraw(K.mid, E, H0, full);
   // Dials in the binnacle: speedo and tach, the gear letter and fuel
   cabFlat(E, H0, 1.33, -0.38, 1.37, () => {
-  const sp = cabPoint(E, H0, 1.33, -0.5, 1.37), tc = cabPoint(E, H0, 1.33, -0.26, 1.37), mid = cabPoint(E, H0, 1.33, -0.38, 1.37);
-  if (sp && tc && mid) {
-    const r = 0.045 * mid.k;
-    clusterGauges(tc.x, sp.x, mid.y, r);
-    clusterGear(mid.x, mid.y - r * 0.5, r * 0.45);
-    miniGauge(mid.x, mid.y + r * 0.45, r * 0.3, fuelFrac(), 'FUEL');
-  }
+  const mid = cabPoint(E, H0, 1.33, -0.38, 1.372);
+  if (mid) gcDraw(mid.x, mid.y, 0.14 * mid.k);   // (232)
   }, 0.26, 0.1);
   // The pedal readout low on the dash, and the boost gauge on the pillar if fitted
   cabFlat(E, H0, 1.39, -0.76, 1.21, () => { const pd0 = cabPoint(E, H0, 1.39, -0.86, 1.3), pd1 = cabPoint(E, H0, 1.39, -0.67, 1.12);
@@ -259,7 +254,7 @@ function drawCab3D() {
   const bw = K && (K.S.cluster === 'semi' || K.S.cluster === 'tft') ? 0.3 : 0.24;
   B(bu, ws - 0.3, driverV - bw, driverV + bw, bz, D + 0.14, {top: deep, back: tint(ix.dash, -0.35), side: deep});
   if (ix.cluster === 'pod') B(bu + 0.02, ws - 0.3, driverV - bw + 0.05, driverV + bw - 0.05, D + 0.14, D + 0.17, {top: deep, back: deep, side: deep});
-  B(bu - 0.005, bu, driverV - bw + 0.03, driverV + bw - 0.03, bz + 0.01, D + 0.12, {back: '#0b0b0c'});
+  B(bu - 0.005, bu, driverV - bw + 0.02, driverV + bw - 0.02, bz + 0.008, D + 0.13, {back: '#0b0b0c'});
   }
   if (K && ix.style) ckDraw(K.dash, E, H0, full);   // (the styled dashes draw their own stack: the kit adds only its extras there)
   // The passenger's seat and the console between the seats
@@ -271,18 +266,9 @@ function drawCab3D() {
   }
   // Dials, gear letter, fuel and temperature in the binnacle
   cabFlat(E, H0, bu - 0.006, driverV, D + 0.055, () => {
-  const sp = cabPoint(E, H0, bu - 0.006, driverV - 0.11, D + 0.055), tc = cabPoint(E, H0, bu - 0.006, driverV + 0.11, D + 0.055), mid = cabPoint(E, H0, bu - 0.006, driverV, D + 0.055);
+  const mid = cabPoint(E, H0, bu - 0.006, driverV, D + 0.055);
   if (ix.style) cabDialsStyled(CX);
-  else if (sp && tc && mid) {
-    const r = 0.048 * mid.k;
-    if (ix.digital) digitalCluster(ix.digital, mid.x, mid.y, tc.x - sp.x + 3.3 * r, 2.4 * r);
-    else if (K) ckCluster(K, sp, tc, mid, full);
-    else {
-    clusterGauges(tc.x, sp.x, mid.y, r);
-    clusterGear(mid.x, mid.y - r * 0.55, r * 0.42);
-    if (full) { miniGauge(sp.x - r * 1.55, mid.y + r * 0.15, r * 0.5, fuelFrac(), 'FUEL'); miniGauge(tc.x + r * 1.55, mid.y + r * 0.15, r * 0.5, tempFrac(), 'TEMP'); }
-    }
-  }
+  else if (mid) { if (ix.digital) cabDigital(ix.digital, mid); else gcDraw(mid.x, mid.y, 0.145 * mid.k); }   // (232)
   }, 0.36, 0.16);
   // Live extras: screens, a clock, a dash-top tach, gauges in the stack
   if (K && full) ckWidgets(K, E, H0);
@@ -465,33 +451,11 @@ function cabDashT180(CX) {
 // fuel in its foot, white on black with red needles, a strip of warning lamps and the gear between them. Celica:
 // speedometer left, tachometer right, white on black with orange needles, small fuel and temperature dials outboard
 function cabDialsStyled(CX) {
-  const {E, H0, ix, bu, D, driverV: dv, full} = CX;
-  const L = cabPoint(E, H0, bu - 0.006, dv - 0.115, D + 0.05), R = cabPoint(E, H0, bu - 0.006, dv + 0.115, D + 0.05), M = cabPoint(E, H0, bu - 0.006, dv, D + 0.05);
-  if (!L || !R || !M) return;
-  const r = 0.056 * M.k;
-  const tach = (x, st) => dashGauge(x, M.y, r, S.rpm / CFG.gaugeMax, CFG.gaugeMax / 1000, k => String(k), 'RPM x1000', CFG.redZone / CFG.gaugeMax, st);
-  const speed = (x, st) => UNITS === 'mph' ? dashGauge(x, M.y, r, Math.abs(S.v) * 2.23694 / 140, 7, k => String(k * 20), 'MPH', undefined, st)
-    : dashGauge(x, M.y, r, Math.abs(S.v) * 3.6 / 220, 11, k => k % 2 ? '' : String(k * 20), 'KM/H', undefined, st);
-  if (ix.style === 'vw') {
-    const st = {face: '#09090a', ring: '#1e1e21', tick: '#e8e8e4', ink: '#f2f2ee', needle: '#e3401b', hub: '#2a2a2e', sub: '#9a9a9e'};
-    tach(L.x, st); speed(R.x, st);
-    // the small gauges set into the foot of each dial
-    if (full) { miniGauge(L.x, M.y + r * 0.62, r * 0.3, tempFrac(), 'TEMP'); miniGauge(R.x, M.y + r * 0.62, r * 0.3, fuelFrac(), 'FUEL'); }
-    // the warning lamps between the dials (dark until lit), and the gear
-    const lamps = [['#c4161c', S.engineOn ? 0 : 1], ['#ff8a1a', tractionLit() ? 1 : 0], ['#5fc46a', S.regenMode ? 1 : 0], ['#2f6fd0', 0]];   // (the green one: Greta's regen mode)
-    lamps.forEach(([c, on], i) => { ctx.fillStyle = on ? c : 'rgba(255,255,255,0.08)'; ctx.beginPath(); ctx.arc(M.x, M.y - r * 0.75 + i * r * 0.22, Math.max(1.5, r * 0.06), 0, Math.PI * 2); ctx.fill(); });
-    clusterGear(M.x, M.y + r * 0.35, r * 0.36);
-    // the odometer strip
-    const od = String(Math.round(48000 + (S.odo || 0) / 1609)).padStart(6, '0');
-    ctx.fillStyle = '#0d1a10'; ctx.fillRect(M.x - r * 0.4, M.y + r * 0.78, r * 0.8, r * 0.18);
-    ctx.fillStyle = '#9fd8a8'; ctx.font = `${Math.round(r * 0.14)}px "IBM Plex Mono", monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(od, M.x, M.y + r * 0.87);
-  } else {
-    const st = {face: '#0b0c0e', ring: '#26282d', tick: '#e2e2dc', ink: '#ececE6', needle: '#ff6a1a', hub: '#3a3c42', sub: '#a0a2a8'};
-    speed(L.x, st); tach(R.x, st);
-    clusterGear(M.x, M.y - r * 0.2, r * 0.38);
-    if (full) { miniGauge(L.x - r * 1.45, M.y + r * 0.2, r * 0.42, fuelFrac(), 'FUEL'); miniGauge(R.x + r * 1.45, M.y + r * 0.2, r * 0.42, tempFrac(), 'TEMP'); }
-  }
+  const {E, H0, bu, D, driverV: dv} = CX, M = cabPoint(E, H0, bu - 0.006, dv, D + 0.055);
+  if (M) gcDraw(M.x, M.y, 0.145 * M.k);   // (the layouts vw3 and t180 in 232)
 }
+// The Insight's and the EV1's digital displays, m the middle of the binnacle
+function cabDigital(kind, m) { digitalCluster(kind, m.x, m.y, 0.378 * m.k, 0.115 * m.k); }
 // The rider's view on a three-wheeler: no cab at all, just the sky, the machine under you and the rider's own body. The
 // front wheel and its fender (and the Mazda-Go's girder fork) turn with the bars, the bars turn in the rider's gloved
 // hands, the knees and the tank sit below, and the only instrument is a little readout on the headlight (gear, speed).

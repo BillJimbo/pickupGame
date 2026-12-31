@@ -302,10 +302,8 @@ function scInstruments(K, E, H0, full) {
   if (LOOK.on && LOOK.c < -0.35) return;   // (looking back)
   cabFlat(E, H0, bu - 0.006, dv, D + 0.055, () => {
     if (ix.style) { cabDialsStyled({E, H0, ix, bu, D, driverV: dv, full}); return; }
-    const sp = cabPoint(E, H0, bu - 0.006, dv - 0.11, D + 0.055), tc = cabPoint(E, H0, bu - 0.006, dv + 0.11, D + 0.055), mid = cabPoint(E, H0, bu - 0.006, dv, D + 0.055);
-    if (!sp || !tc || !mid) return;
-    const r = 0.048 * mid.k;
-    if (ix.digital) digitalCluster(ix.digital, mid.x, mid.y, tc.x - sp.x + 3.3 * r, 2.4 * r); else ckCluster(K, sp, tc, mid, full);
+    const mid = cabPoint(E, H0, bu - 0.006, dv, D + 0.055);
+    if (mid) { if (ix.digital) cabDigital(ix.digital, mid); else gcDraw(mid.x, mid.y, 0.145 * mid.k); }   // (240, 232)
   }, 0.36, 0.16);
   if (full) ckWidgets(K, E, H0);
   const pu = K.face - 0.012 + (K.wrap ? K.wrap(hw - 0.12) : 0), pz = G.belt - 0.09;

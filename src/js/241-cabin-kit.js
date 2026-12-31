@@ -130,17 +130,6 @@ const CK_ERA = [
   {dash: 'aughts', cluster: 'pod', wheel: 'bag3', seat: 'bucket', pat: 'plain', radio: 'cd', hvac: 'knobs', vents: 'round', win: 'power', handle: 'silver', floor: 'carpet', hb: 'lever', headrest: true, console: 'long', knob: 'sport', hazard: true, speakers: true, cups: true, accent: '#8e9196'},
   {dash: 'modern', cluster: 'pod', wheel: 'modern', seat: 'sport', pat: 'perf', radio: 'screen', hvac: 'auto', vents: 'slot', win: 'power', handle: 'silver', floor: 'carpet', hb: 'button', headrest: true, console: 'high', knob: 'sport', hazard: true, speakers: true, cups: true, accent: '#7d8288', ambient: true}
 ];
-// Gauge faces by era (for dashGauge): chrome-ringed in the 50s and 60s, black with orange needles through the 80s,
-// white-on-black with red needles after, silver rings in the 2000s
-const CK_GAUGE = [
-  {face: '#16140f', ring: '#c9c9c2', tick: '#e8e4d8', ink: '#efe9da', needle: '#ff8a2a', hub: '#c9c9c2', sub: '#b0a890'},
-  {face: '#121212', ring: '#c4c6c8', tick: '#e8e6e0', ink: '#f2efe6', needle: '#ff8a2a', hub: '#c4c6c8', sub: '#a8a49a'},
-  {face: '#0e0e0e', ring: '#2a2a2a', tick: '#dcd6c8', ink: '#e8e2d0', needle: '#ff7a1a', hub: '#3a3a3a', sub: '#a09a8c'},
-  {face: '#0b0b0c', ring: '#232326', tick: '#e8e8e8', ink: '#f0f0f0', needle: '#ff5a1a', hub: '#3a3a3e', sub: '#9a9a9e'},
-  {face: '#0a0a0b', ring: '#1d1d20', tick: '#f0f0f0', ink: '#f6f6f6', needle: '#e8331f', hub: '#2a2a2e', sub: '#a0a0a4'},
-  {face: '#101114', ring: '#8a8e94', tick: '#e8eef4', ink: '#eef2f6', needle: '#ff4020', hub: '#5a5e64', sub: '#a4aab0'},
-  {face: '#06080b', ring: '#2c3a48', tick: '#cfe4ff', ink: '#dcecff', needle: '#ff3b30', hub: '#2c3a48', sub: '#8fa8c0'}
-];
 // Each car's own touches over its era's defaults. Keys: seat (bench / bucket / sport / race), seatCol, ins (the seat's
 // insert color), pat (pleat / stripe / plaid / perf / plain), rear (none / plus2 / bench / cargo / wall / jump / crew /
 // rows3 / side / sleeper / battery / shelf), doors, hardtop (no B pillar), roof (liner / sunroof / ttop / targa / glass),
@@ -306,7 +295,7 @@ function cabinStyle(body) {
   S.carpet = S.floor === 'rubber' ? '#1e1e1f' : S.floor === 'metal' ? '#3a3c3e' : ckT(S.dashCol, 0.04);
   const lum = c => { const g = glsCol(c); return (g[0] + g[1] + g[2]) / 765; };
   S.liner = S.liner || (era >= 6 && lum(S.trim) < 0.2 ? '#3a3a3c' : lum(S.trim) > 0.25 ? ckT(S.trim, 0.3) : era >= 3 ? '#8f8e8a' : '#cfc9bb');
-  S.gauge = Object.assign({}, CK_GAUGE[era], S.gauge || {});
+  S.atach = !S.hoodTach && gcNoTach(body);   // (no tachometer in its own cluster, 233: it gets one on the dash)
   if (!S.doors) S.doors = suv && body !== 'lc40' && body !== 'lc25' && body !== 'runner86' ? 4 : 2;
   S.wheelCol = S.wheelCol || (S.wheel === 'wood' ? '#6b3f1f' : S.wheel === 'race' ? '#2c2c2e' : '#151517');
   return S;
@@ -727,13 +716,12 @@ function ckWidgets(K, E, H0) {
       cabFlat(E, H0, w.u, w.v, w.z, () => {
         const p = cabPoint(E, H0, w.u, w.v, w.z); if (!p) return;
         const r = w.r * p.k;
-        if (w.k === 'atach' || w.k === 'hoodtach') dashGauge(p.x, p.y, r, S.rpm / CFG.gaugeMax, CFG.gaugeMax / 1000, k => String(k), 'RPM', CFG.redZone / CFG.gaugeMax, {face: '#0a0a0a', ring: '#8a8e94', tick: '#e8e8e8', ink: '#f0f0f0', needle: '#ff6a1a', hub: '#8a8e94', sub: '#9a9a9e'});
+        if (w.k === 'atach' || w.k === 'hoodtach') gcSolo('tach', p.x, p.y, r, {st: 'atach'});   // (232)
         else if (w.k === 'clock') ckClock(p.x, p.y, r);
         else if (w.k === 'incline') { ctx.fillStyle = '#e8e4d8'; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill(); ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(-(S.camRoll || 0) * 2); ctx.fillStyle = '#2a2a2c'; ctx.fillRect(-r * 0.7, -r * 0.08, r * 1.4, r * 0.3); ctx.restore(); }
         else if (w.k === 'gauge') {
           if (w.what === 'clock') ckClock(p.x, p.y, r);
-          else { const f = w.what === 'oil' ? clamp(0.25 + S.rpm / CFG.redline * 0.55, 0, 1) * (S.engineOn ? 1 : 0) : w.what === 'volt' ? (S.engineOn ? 0.62 : 0.48) : clamp((S.boost || 0) * (CFG.turbo || CFG.sc ? 1 : 0), 0, 1);
-            dashGauge(p.x, p.y, r, f, 4, () => '', w.what === 'oil' ? 'OIL' : w.what === 'volt' ? 'VOLTS' : 'BOOST', undefined, K.S.gauge); }
+          else gcSolo(w.what, p.x, p.y, r, {st: gcBuild(CFG.body).line.s});
         }
       }, w.r * 1.5, w.r * 1.5);
     }
@@ -747,56 +735,6 @@ function ckClock(x, y, r) {
   ctx.strokeStyle = '#1a1a1a'; ctx.lineCap = 'round';
   ctx.lineWidth = Math.max(1, r * 0.1); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.sin(hA) * r * 0.5, y - Math.cos(hA) * r * 0.5); ctx.stroke();
   ctx.lineWidth = Math.max(1, r * 0.06); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.sin(mA) * r * 0.8, y - Math.cos(mA) * r * 0.8); ctx.stroke();
-}
-// The main cluster, by kind, round (dv) in the binnacle: the generic twin dials, five dials in a row, a sweep speedometer,
-// one big speedometer, a screen, or a semi's wall of gauges
-function ckCluster(K, sp, tc, mid, full) {
-  const st = K.S.gauge, r = 0.048 * mid.k;
-  const speed = (x, y, rr) => UNITS === 'mph' ? dashGauge(x, y, rr, Math.abs(S.v) * 2.23694 / 125, 5, k => String(k * 25), 'MPH', undefined, st) : dashGauge(x, y, rr, Math.abs(S.v) * 3.6 / 200, 5, k => String(k * 40), 'KM/H', undefined, st);
-  const tach = (x, y, rr) => dashGauge(x, y, rr, S.rpm / CFG.gaugeMax, CFG.gaugeMax / 1000, k => String(k), 'RPM x1000', CFG.redZone / CFG.gaugeMax, st);
-  const kind = K.S.cluster;
-  if (kind === 'five') {
-    const step = (tc.x - sp.x) * 0.95;
-    speed(mid.x - step * 0.55, mid.y, r * 0.9); tach(mid.x + step * 0.55, mid.y, r * 0.95);
-    if (full) { miniGauge(mid.x - step * 1.12, mid.y + r * 0.2, r * 0.42, fuelFrac(), 'FUEL'); miniGauge(mid.x + step * 1.12, mid.y + r * 0.2, r * 0.45, tempFrac(), 'TEMP'); miniGauge(mid.x, mid.y + r * 0.62, r * 0.34, S.engineOn ? 0.6 : 0.1, 'OIL'); }
-    clusterGear(mid.x, mid.y - r * 0.45, r * 0.4);
-  } else if (kind === 'strip' || kind === 'single') {
-    if (kind === 'single') speed(mid.x, mid.y, r * 1.25);
-    else {
-      // a sweep speedometer: a band with a red bar that runs along it
-      const w = (tc.x - sp.x) * 1.5, h = r * 0.55, x0 = mid.x - w / 2, y0 = mid.y - r * 0.55;
-      rrect(x0, y0, w, h, 2, st.face || '#111');
-      const top = UNITS === 'mph' ? 120 : 200, val = Math.abs(S.v) * (UNITS === 'mph' ? 2.23694 : 3.6);
-      ctx.fillStyle = st.ink; ctx.font = `${Math.max(6, Math.round(h * 0.32))}px "IBM Plex Mono", monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      for (let k = 0; k <= 6; k++) { const xx = x0 + w * 0.06 + (w * 0.88) * k / 6; ctx.fillRect(xx - 0.5, y0 + h * 0.62, 1, h * 0.3); ctx.fillText(String(Math.round(top * k / 6)), xx, y0 + h * 0.3); }
-      ctx.fillStyle = '#e8331f'; ctx.fillRect(x0 + w * 0.06, y0 + h * 0.66, (w * 0.88) * clamp(val / top, 0, 1), h * 0.22);
-    }
-    clusterGear(mid.x + (kind === 'single' ? r * 1.9 : 0), mid.y + (kind === 'single' ? 0 : r * 0.35), r * 0.38);
-    if (full) { miniGauge(sp.x - r * (kind === 'single' ? 0.6 : 0.2), mid.y + r * 0.55, r * 0.42, fuelFrac(), 'FUEL'); miniGauge(tc.x + r * (kind === 'single' ? 0.6 : 0.2), mid.y + r * 0.55, r * 0.42, tempFrac(), 'TEMP'); }
-  } else if (kind === 'tft') {
-    // a screen: two rings drawn as light on dark, the speed in big numbers between them
-    const w = (tc.x - sp.x) * 1.9, h = r * 2.3;
-    rrect(mid.x - w / 2, mid.y - h / 2, w, h, h * 0.12, '#04060a');
-    const ring = {face: '#04060a', ring: '#04060a', tick: '#8fb4d8', ink: '#cfe4ff', needle: '#ff3b30', hub: '#04060a', sub: '#6f8aa6'};
-    tach(tc.x + r * 0.3, mid.y, r * 0.95); dashGauge(sp.x - r * 0.3, mid.y, r * 0.95, Math.abs(S.v) * (UNITS === 'mph' ? 2.23694 / 160 : 3.6 / 260), 8, k => String(k * (UNITS === 'mph' ? 20 : 30)), UNITS === 'mph' ? 'MPH' : 'KM/H', undefined, ring);
-    ctx.fillStyle = '#eaf4ff'; ctx.font = `700 ${Math.max(8, Math.round(r * 0.7))}px "Barlow Condensed", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(String(Math.round(Math.abs(S.v) * (UNITS === 'mph' ? 2.23694 : 3.6))), mid.x, mid.y - r * 0.2);
-    clusterGear(mid.x, mid.y + r * 0.55, r * 0.34);
-    if (full) { miniGauge(mid.x - r * 0.75, mid.y + r * 0.75, r * 0.3, fuelFrac(), 'FUEL'); miniGauge(mid.x + r * 0.75, mid.y + r * 0.75, r * 0.3, tempFrac(), 'TEMP'); }
-  } else if (kind === 'semi') {
-    tach(tc.x, mid.y, r * 1.05); speed(sp.x, mid.y, r * 1.05);
-    clusterGear(mid.x, mid.y - r * 0.6, r * 0.4);
-    if (full) {
-      const labels = ['AIR', 'AIR', 'OIL', 'TEMP', 'FUEL', 'VOLTS', 'PYRO', 'BOOST'];
-      labels.forEach((L, i) => { const row = i < 4 ? 0 : 1, col = i % 4, x = sp.x - r * 1.6 - col * r * 0.85, y = mid.y - r * 0.45 + row * r * 0.95;
-        const f = L === 'FUEL' ? fuelFrac() : L === 'TEMP' ? tempFrac() : L === 'BOOST' ? clamp(S.boost || 0, 0, 1) : L === 'PYRO' ? clamp(S.thr * S.rpm / CFG.redline, 0, 1) : L === 'AIR' ? 0.8 : 0.6;
-        miniGauge(x, y, r * 0.38, f, L); });
-    }
-  } else {
-    clusterGauges(tc.x, sp.x, mid.y, r, st);
-    clusterGear(mid.x, mid.y - r * 0.55, r * 0.42);
-    if (full) { miniGauge(sp.x - r * 1.55, mid.y + r * 0.15, r * 0.5, fuelFrac(), 'FUEL'); miniGauge(tc.x + r * 1.55, mid.y + r * 0.15, r * 0.5, tempFrac(), 'TEMP'); }
-  }
 }
 // The steering wheel, by style: a thin two-spoke with a chrome horn ring, a wooden rim on three alloy spokes, the 80s
 // four-spoke, a sporty three-spoke, the 90s airbag wheel, a 2000s three-spoke with buttons, a modern flat-bottomed one, a
