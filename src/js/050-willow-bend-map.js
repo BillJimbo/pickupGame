@@ -271,7 +271,7 @@ function makeCity() {
 
 function newState() {
   return {
-    vy: 0, r: 0, ax: 0, ww: 0, spin: false, x: 0, y: 0, h: Math.atan2(ROUTE[1][1] - ROUTE[0][1], ROUTE[1][0] - ROUTE[0][0]), v: 0, steer: 0,
+    vy: 0, r: 0, ax: 0, ww: 0, tow: 0, spin: false, x: 0, y: 0, h: Math.atan2(ROUTE[1][1] - ROUTE[0][1], ROUTE[1][0] - ROUTE[0][0]), v: 0, steer: 0,
     rpm: 0, thr: 0, brake: 0, clutch: 0, fade: 0,
     // Engine health (100 new, 0 finished; a career car brings its own), temperature in C, and the body's pitch
     health: CAREER_CAR ? CAREER_CAR.engine : 100, soc: CFG.electric ? 0.95 : CFG.eAxle || CFG.rearAssist ? 0.8 : 0.6, ima: 0, autoStop: false, hz: 0, vz: 0, airTank: 1, thrust: false, fuel: CAREER_CAR && CAREER_CAR.fuel !== undefined ? Math.min(CAREER_CAR.fuel, CFG.tank || 50) : CFG.tank || 50, fuelUsed: 0, fuelRate: 0,

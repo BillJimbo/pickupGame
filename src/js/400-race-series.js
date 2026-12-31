@@ -446,6 +446,7 @@ function eventTick(dt) {
     if (!driving) Object.assign(S, {x: RX.grid.x, y: RX.grid.y, h: RX.grid.h, v: 0, vy: 0, r: 0, ww: 0});
     else if (Math.hypot(S.x - RX.grid.x, S.y - RX.grid.y) > 1) { RX.jump = 3; log('Jump start. 3 seconds added to your time.', 'bad'); }
   }
+  draftRace(dt);   // who is in whose slipstream (094)
   for (const ai of RX.ais) aiStep(ai, dt);
   if (RX.kind !== 'strip' && !isNightMap()) aiHitEachOther();   // (the racers knock each other too)
   // A timed run records where you are 20 times a second from the green light: the ghost
@@ -472,7 +473,7 @@ function aiStep(ai, dt) {
   }
   const nightMap = isNightMap();
   if (hasBlocks()) vAllow = Math.min(vAllow, aiTrail(ai)) * (RX.ev.pace || 1);   // (the off-road trails: what stands in the road, bogs, ice; pace: how hard this race's field pushes there)
-  let a = rivalPullNow(ai, v, dt) * (nightMap ? nightBand(ai) : 1) - (0.15 + (ai.soft || 0) + 0.00035 * (ai.drag || 1) * v * v) - 9.81 * gradeAhead(pose.x, pose.y, pose.h);
+  let a = rivalPullNow(ai, v, dt) * (nightMap ? nightBand(ai) : 1) - (0.15 + (ai.soft || 0) + 0.00035 * (ai.drag || 1) * draftAi(ai, dt) * v * v) - 9.81 * gradeAhead(pose.x, pose.y, pose.h);
   if (hasBlocks() && v < 3) a = Math.max(a, 0.6);   // (stopped on a dune's face or a ledge too steep to pull away on: it still crawls over, never sits there for good)
   if (ai.vTop && v > ai.vTop) a = Math.min(a, 0);
   if (v > vAllow) a = -Math.min(ai.brk, (v - vAllow) * 3 + 1); else if (v > vAllow - 0.5) a = Math.min(a, 0);
@@ -544,6 +545,7 @@ function aiLane(ai, dt) {
       bodies.push({o: null, u: ai.u + m, lat: b.lat, v: 0, L: b.L, w: b.w, rock: true});
       const e = d.w + b.w + 0.42; cands.push(b.lat - e, b.lat + e);
     }
+    const tuck = draftTuck(ai, bodies); if (tuck) cands.push(tuck.lat);   // (a car worth sitting behind for its slipstream, 094)
     let best = null;
     for (const c0 of cands) {
       const c = clamp(c0, -half, half);
@@ -555,9 +557,9 @@ function aiLane(ai, dt) {
         const lo = Math.min(ai.lat, c) - side, hi = Math.max(ai.lat, c) + side;
         if (b.rock && du > -(d.L + b.L) / 2 && du < 14 + ai.v * 1.6 && Math.abs(b.lat - c) < d.w + b.w + 0.2) shut = 40;
         if (Math.abs(du) < (d.L + b.L) / 2 - 0.2 && b.lat > lo && b.lat < hi && Math.abs(b.lat - ai.lat) > 0.3) room = -1;
-        else if (du > 0 && Math.abs(b.lat - c) < side && b.v < ai.v + 2) room = Math.min(room, du - (d.L + b.L) / 2 - Math.max(0, b.v - ai.v) * 2);
+        else if (du > 0 && b !== tuck && Math.abs(b.lat - c) < side && b.v < ai.v + 2) room = Math.min(room, du - (d.L + b.L) / 2 - Math.max(0, b.v - ai.v) * 2);
       }
-      const score = room - shut + (Math.abs(c - ai.lat) < 0.3 ? 6 : 0) + (Math.abs(c - ai.lane) < 0.3 ? 2 : 0);
+      const score = room - shut + (Math.abs(c - ai.lat) < 0.3 ? 6 : 0) + (Math.abs(c - ai.lane) < 0.3 ? 2 : 0) + (tuck && Math.abs(c - tuck.lat) < 0.35 ? 14 : 0);
       if (!best || score > best.score) best = {c, score};
     }
     ai.latT = best.c;

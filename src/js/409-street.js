@@ -124,7 +124,8 @@ function srDrive(a, dt) {
   }
   let acc;
   if (racing) {
-    acc = rivalPullNow(a, a.v, dt) - (0.15 + 0.00035 * a.drag * a.v * a.v) - 9.81 * gradeAhead(a.x, a.y, a.h);
+    if ((a.drT = (a.drT || 0) - dt) <= 0) { a.drT = 0.05; a.towT = srWith(a, () => draftFor(draftField(), a)); }   // (your slipstream, and the traffic's: 094)
+    acc = rivalPullNow(a, a.v, dt) - (0.15 + 0.00035 * a.drag * draftAi(a, dt) * a.v * a.v) - 9.81 * gradeAhead(a.x, a.y, a.h);
     if (a.v > a.vTop) acc = Math.min(acc, 0);
     if (a.v > a.va) acc = -Math.min(a.brk, (a.v - a.va) * 3 + 1); else if (a.v > a.va - 0.5) acc = Math.min(acc, 0);
     srWith(a, () => nightAi(a, a.v, dt)); if (a.panic) acc = a.v < 2.5 ? 1.5 : -a.brk;   // (hemmed in at a standstill it noses its way out)

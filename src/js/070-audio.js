@@ -1333,6 +1333,7 @@ function updateAudio() {
   updateRattles(rpm, load, fire, t);
   rivalSound();   // and everybody else's cars (072)
   roadNoise(t, DOP, DOPV);   // the road under you, from inside and out (073)
+  draftSound(t);   // the air of a car close ahead (094)
 }
 // Rattles and creaks from a worn body (CFG.rattle) and rust (CFG.rust), 0 to 1, set when a career car is driven.
 // A loose panel buzzes when the engine shakes at the body's resonance (worst around 2,000 rpm and at a rough idle);
