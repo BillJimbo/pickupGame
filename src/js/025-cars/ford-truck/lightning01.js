@@ -40,7 +40,7 @@ defineCar('lightning01', {
   swaps: ['mustang03', 'mustang18', 'fe427', 'ls1', 'raptor11'], swapInto: ['f15077', 'mustang03', 'raptor11', 'f10056'],
   sound: ['v8', {lope: 0.16, pk1: [70, 12], gain: 1.2, sub: 0.3, rasp: 0.12}], esl: 'sbcY',
   autoBox: {gears: [2.71, 1.54, 1.0, 0.71], rev: 2.18, name: '4R100 four-speed automatic'}, factoryBox: 'auto', safety: 'abs', truck: true, parked: true,
-  cabin: {dash: 'truck', seat: 'sport', seatCol: '#2a2b2f', ins: '#4a4d54', pat: 'plain', rear: 'none', floor: 'carpet', doors: 2, cluster: 'pod', wheel: 'bag', win: 'power', hb: 'pedal', radio: 'cd', console: 'long', autoShift: 'column', gauge: {face: '#e6e6e0', ring: '#9a9da2', tick: '#1a1a1a', ink: '#1a1a1a', needle: '#e8331f', hub: '#2a2a2a', sub: '#3a3a3a'}}
+  cabin: {dash: 'truck', seat: 'sport', seatCol: '#2a2b2f', ins: '#4a4d54', pat: 'plain', rear: 'none', floor: 'carpet', doors: 2, cluster: 'pod', wheel: 'bag', win: 'power', hb: 'pedal', radio: 'cd', console: 'long', autoShift: 'column'}
 });
 T.cab3d('lightning01');
 }

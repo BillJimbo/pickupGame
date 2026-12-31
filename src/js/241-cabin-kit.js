@@ -130,28 +130,17 @@ const CK_ERA = [
   {dash: 'aughts', cluster: 'pod', wheel: 'bag3', seat: 'bucket', pat: 'plain', radio: 'cd', hvac: 'knobs', vents: 'round', win: 'power', handle: 'silver', floor: 'carpet', hb: 'lever', headrest: true, console: 'long', knob: 'sport', hazard: true, speakers: true, cups: true, accent: '#8e9196'},
   {dash: 'modern', cluster: 'pod', wheel: 'modern', seat: 'sport', pat: 'perf', radio: 'screen', hvac: 'auto', vents: 'slot', win: 'power', handle: 'silver', floor: 'carpet', hb: 'button', headrest: true, console: 'high', knob: 'sport', hazard: true, speakers: true, cups: true, accent: '#7d8288', ambient: true}
 ];
-// Gauge faces by era (for dashGauge): chrome-ringed in the 50s and 60s, black with orange needles through the 80s,
-// white-on-black with red needles after, silver rings in the 2000s
-const CK_GAUGE = [
-  {face: '#16140f', ring: '#c9c9c2', tick: '#e8e4d8', ink: '#efe9da', needle: '#ff8a2a', hub: '#c9c9c2', sub: '#b0a890'},
-  {face: '#121212', ring: '#c4c6c8', tick: '#e8e6e0', ink: '#f2efe6', needle: '#ff8a2a', hub: '#c4c6c8', sub: '#a8a49a'},
-  {face: '#0e0e0e', ring: '#2a2a2a', tick: '#dcd6c8', ink: '#e8e2d0', needle: '#ff7a1a', hub: '#3a3a3a', sub: '#a09a8c'},
-  {face: '#0b0b0c', ring: '#232326', tick: '#e8e8e8', ink: '#f0f0f0', needle: '#ff5a1a', hub: '#3a3a3e', sub: '#9a9a9e'},
-  {face: '#0a0a0b', ring: '#1d1d20', tick: '#f0f0f0', ink: '#f6f6f6', needle: '#e8331f', hub: '#2a2a2e', sub: '#a0a0a4'},
-  {face: '#101114', ring: '#8a8e94', tick: '#e8eef4', ink: '#eef2f6', needle: '#ff4020', hub: '#5a5e64', sub: '#a4aab0'},
-  {face: '#06080b', ring: '#2c3a48', tick: '#cfe4ff', ink: '#dcecff', needle: '#ff3b30', hub: '#2c3a48', sub: '#8fa8c0'}
-];
 // Each car's own touches over its era's defaults. Keys: seat (bench / bucket / sport / race), seatCol, ins (the seat's
 // insert color), pat (pleat / stripe / plaid / perf / plain), rear (none / plus2 / bench / cargo / wall / jump / crew /
 // rows3 / side / sleeper / battery / shelf), doors, hardtop (no B pillar), roof (liner / sunroof / ttop / targa / glass),
 // liner, dash (metal / padded / twin / seventies / eighties / nineties / aughts / modern / truck / semi), accent (the
-// dash's trim strip), cluster (flat / box / pod / five / strip / single / tft / semi), gauge (dial colors), wheel (horn /
+// dash's trim strip), cluster (the hood over the gauges: semi and tft are wide; the gauges themselves are in 232 and 233), wheel (horn /
 // wood / four / three / bag / bag3 / modern / race / big / squircle), wheelCol, radio (am / 8trk / cass / cd / nav /
 // screen / big / none), hvac (pull / levers / knobs / auto), vents (none / rect / round / slot), win (crank / power),
 // wing (a vent window), floor (carpet / rubber / metal), console (none / short / long / high), knob (ball / tball /
 // sport / tall / race / golf / alu), autoShift (console / column / dash), hb (lever / pedal / pull / button / hydro),
 // and extras: cage, harness, grab (a grab bar on the passenger's dash), tcase (a transfer case lever), cb, police,
-// partition, spot, vase, dice, rag, hoodTach, atach (an aftermarket tach on the dash: cars that came without one),
+// partition, spot, vase, dice, rag, hoodTach (a car whose own gauges have no tachometer gets one on the dash by itself),
 // stackG (gauges in the center stack), pod3 (three gauges on the dash top), toggles, buttonWall, satPods, rally, dvd,
 // overhead, clock, splitWin, foldup, horn (an air horn's cord), photo
 const CABIN = {
@@ -169,12 +158,12 @@ const CABIN = {
   greta: {seat: 'sport', seatCol: '#232325', ins: '#3d9a3f', pat: 'stripe', rear: 'battery', win: 'power'},
   rabbit83: {seatCol: '#3c3a36', ins: '#5a554e', rear: 'cargo', win: 'crank'},
   rabbitpu: {seat: 'bucket', seatCol: '#3c3a36', rear: 'wall', floor: 'rubber', win: 'crank'},
-  caprice85: {seat: 'bench', seatCol: '#5a3530', ins: '#6e413a', pat: 'pleat', rear: 'bench', doors: 4, cluster: 'strip', atach: true, hb: 'pedal', autoShift: 'column', win: 'power', accent: '#6b4a32', liner: '#6a4a44', console: 'none'},
+  caprice85: {seat: 'bench', seatCol: '#5a3530', ins: '#6e413a', pat: 'pleat', rear: 'bench', doors: 4, cluster: 'strip', hb: 'pedal', autoShift: 'column', win: 'power', accent: '#6b4a32', liner: '#6a4a44', console: 'none'},
   grandam79: {seatCol: '#2a2a2e', pat: 'pleat', rear: 'bench', hb: 'pedal', accent: '#9a9ea2'},
   grandam87: {seatCol: '#2e2e33', ins: '#45454c', rear: 'bench', hb: 'lever', win: 'power'},
   grandam93: {seatCol: '#2e2e33', ins: '#45454c', rear: 'bench', wheel: 'four', win: 'power'},
   grandam01: {seatCol: '#34343a', ins: '#45454c', rear: 'bench', doors: 4, radio: 'cd'},
-  beetle67: {dash: 'metal', cluster: 'single', atach: true, wheel: 'horn', seat: 'bucket', seatCol: '#2c2c2e', pat: 'pleat', rear: 'bench', liner: '#e3dfd2', floor: 'rubber', hb: 'lever', console: 'none', grab: true, radio: 'am', hvac: 'pull', wing: true, knob: 'ball', heaterKnob: true},
+  beetle67: {dash: 'metal', cluster: 'single', wheel: 'horn', seat: 'bucket', seatCol: '#2c2c2e', pat: 'pleat', rear: 'bench', liner: '#e3dfd2', floor: 'rubber', hb: 'lever', console: 'none', grab: true, radio: 'am', hvac: 'pull', wing: true, knob: 'ball', heaterKnob: true},
   beetle99: {seatCol: '#2e2e33', ins: '#3c3c42', rear: 'bench', vase: '#e0457b', radio: 'cd', wheel: 'bag'},
   crv97: {seatCol: '#4e4e50', ins: '#66666a', rear: 'cargo', doors: 4, autoShift: 'column', win: 'power', console: 'none', tray: true},
   lesabre98: {seat: 'bench', seatCol: '#6a5a4a', ins: '#7a6a58', pat: 'pleat', rear: 'bench', doors: 4, autoShift: 'column', hb: 'pedal', accent: '#6b4226', console: 'none', liner: '#9a8e7e', win: 'power'},
@@ -186,15 +175,15 @@ const CABIN = {
   aviator04: {seatCol: '#6e4a2e', ins: '#7a5636', pat: 'perf', rear: 'rows3', doors: 4, accent: '#5a3418', radio: 'nav', clock: true, overhead: true, hb: 'pedal', liner: '#a89880'},
   brat85: {seatCol: '#4a3a2c', ins: '#5a4836', rear: 'wall', tcase: true, win: 'crank'},
   justy90: {seatCol: '#3a3a3e', ins: '#4c4c52', rear: 'cargo', win: 'crank'},
-  metro90: {seatCol: '#3a3a3e', ins: '#4a4a50', rear: 'cargo', win: 'crank', cluster: 'single', atach: true, radio: 'cass'},
+  metro90: {seatCol: '#3a3a3e', ins: '#4a4a50', rear: 'cargo', win: 'crank', cluster: 'single', radio: 'cass'},
   forester11: {seatCol: '#2c2c30', rear: 'cargo', doors: 4, radio: 'cd', dash: 'aughts', wheel: 'bag3'},
   pickup4x4: {seat: 'bucket', seatCol: '#383a3e', ins: '#5a3a2e', pat: 'stripe', rear: 'wall', floor: 'rubber', win: 'crank', tcase: true, cb: true, incline: true, slider: true, hb: 'pull', knob: 'ball'},
   semi379: {dash: 'semi', cluster: 'semi', seat: 'bucket', seatCol: '#3a2a22', ins: '#4a362a', pat: 'pleat', rear: 'sleeper', wheel: 'big', cb: true, horn: true, accent: '#8a6a3a', liner: '#7a6a58', hb: 'yellow', knob: 'tall', console: 'none', win: 'power', overhead: true},
   billtruck: {seat: 'bench', seatCol: '#3a3632', pat: 'pleat', rear: 'wall', floor: 'rubber', win: 'crank', rag: true, photo: true, knob: 'tall', hb: 'pull'},
-  f15077: {seat: 'bench', seatCol: '#4a3c30', ins: '#5a4a3a', pat: 'plaid', rear: 'wall', floor: 'rubber', cluster: 'strip', atach: true, wing: true, hb: 'pedal', knob: 'tall', accent: '#5a3a22', dash: 'truck'},
+  f15077: {seat: 'bench', seatCol: '#4a3c30', ins: '#5a4a3a', pat: 'plaid', rear: 'wall', floor: 'rubber', cluster: 'strip', wing: true, hb: 'pedal', knob: 'tall', accent: '#5a3a22', dash: 'truck'},
   insight00: {seatCol: '#3a3d44', ins: '#4a5060', rear: 'none', radio: 'cd', vents: 'round', wheel: 'bag'},
-  caprice66: {seat: 'bench', seatCol: '#22304a', ins: '#2c3c5a', pat: 'pleat', rear: 'bench', hardtop: true, cluster: 'strip', atach: true, wing: true, hb: 'pedal', knob: 'tball', console: 'none'},
-  galaxie63: {seat: 'bucket', seatCol: '#8a2a2a', ins: '#9a3434', pat: 'pleat', rear: 'bench', hardtop: true, cluster: 'strip', atach: true, wing: true, hb: 'pedal', liner: '#e2dccf', accent: '#c4c6c8'},
+  caprice66: {seat: 'bench', seatCol: '#22304a', ins: '#2c3c5a', pat: 'pleat', rear: 'bench', hardtop: true, cluster: 'strip', wing: true, hb: 'pedal', knob: 'tball', console: 'none'},
+  galaxie63: {seat: 'bucket', seatCol: '#8a2a2a', ins: '#9a3434', pat: 'pleat', rear: 'bench', hardtop: true, cluster: 'strip', wing: true, hb: 'pedal', liner: '#e2dccf', accent: '#c4c6c8'},
   caprice94: {seat: 'bench', seatCol: '#3a3a3e', pat: 'plain', rear: 'bench', doors: 4, police: true, partition: true, spot: true, floor: 'rubber', hb: 'pedal', autoShift: 'column', console: 'none'},
   roadster26: {seatCol: '#e4e1dc', ins: '#f0eeea', rear: 'plus2', roof: 'glass', radio: 'big', cluster: 'tft', wheel: 'squircle', accent: '#2a2c30', vents: 'slot', hvac: 'none'},
   ev1: {seatCol: '#3a3d44', ins: '#4a4e58', rear: 'none', radio: 'cd', autoShift: 'buttons', console: 'high'},
@@ -239,7 +228,7 @@ const CABIN = {
   corolla10: {seatCol: '#34353a', rear: 'bench', doors: 4},
   corolla16: {seatCol: '#2a2a2e', rear: 'bench', doors: 4, radio: 'screen', dash: 'modern'},
   corolla20: {seatCol: '#2c2c30', stitch: '#5a8ac4', rear: 'cargo', doors: 4, radio: 'screen'},
-  corolla68: {dash: 'metal', cluster: 'single', atach: true, seat: 'bench', seatCol: '#4a4440', pat: 'pleat', rear: 'bench', wing: true},
+  corolla68: {dash: 'metal', cluster: 'single', seat: 'bench', seatCol: '#4a4440', pat: 'pleat', rear: 'bench', wing: true},
   corolla72: {seatCol: '#2a2a2c', pat: 'pleat', rear: 'bench', wing: true, wheel: 'three'},
   corolla77: {seatCol: '#2c2a28', pat: 'pleat', rear: 'cargo', wheel: 'four', accent: '#5a3a22'},
   corolla81: {seatCol: '#3a3430', ins: '#4a4440', rear: 'cargo'},
@@ -250,13 +239,13 @@ const CABIN = {
   g8: {seatCol: '#2a2a2f', rear: 'bench', doors: 4, accent: '#8a8e94'},
   g8gxp: {seat: 'sport', seatCol: '#2a2a2f', stitch: '#c4161c', rear: 'bench', doors: 4, accent: '#8a8e94'},
   g6: {seatCol: '#2b2b30', rear: 'bench', doors: 4},
-  gto04: {seat: 'sport', seatCol: '#1e1e20', ins: '#2a2a2c', stitch: '#c4161c', rear: 'plus2', gauge: {face: '#0c0c0e', ring: '#7a7e84', tick: '#f2f2f2', ink: '#f2f2f2', needle: '#e8331f', hub: '#5a5e64', sub: '#e8331f'}},
+  gto04: {seat: 'sport', seatCol: '#1e1e20', ins: '#2a2a2c', stitch: '#c4161c', rear: 'plus2'},
   gto64: {seatCol: '#2a2826', pat: 'pleat', rear: 'bench', hardtop: true, wheel: 'horn', knob: 'tball', hb: 'pedal', accent: '#b9bcbf'},
   gto67: {seatCol: '#2a2826', pat: 'pleat', rear: 'bench', hardtop: true, wheel: 'wood', knob: 'tball', hb: 'pedal', accent: '#6b4226'},
   gto69: {dash: 'seventies', seatCol: '#2a2725', pat: 'pleat', rear: 'bench', hardtop: true, hoodTach: true, knob: 'tball', hb: 'pedal', accent: '#6b4226', wing: false},
   gto73: {seatCol: '#2a2622', pat: 'pleat', rear: 'bench', knob: 'tball', hb: 'pedal'},
   gto74: {seatCol: '#2a2622', pat: 'pleat', rear: 'bench', hb: 'pedal'},
-  lc25: {dash: 'metal', cluster: 'single', atach: true, seat: 'bench', seatCol: '#3a3a36', pat: 'pleat', rear: 'side', floor: 'metal', bare: true, tcase: true, wing: true, radio: 'none', hvac: 'pull', grab: true},
+  lc25: {dash: 'metal', cluster: 'single', seat: 'bench', seatCol: '#3a3a36', pat: 'pleat', rear: 'side', floor: 'metal', bare: true, tcase: true, wing: true, radio: 'none', hvac: 'pull', grab: true},
   lc40: {dash: 'metal', seat: 'bucket', seatCol: '#3a3632', pat: 'pleat', rear: 'side', floor: 'rubber', bare: true, tcase: true, grab: true, hb: 'pull'},
   lc55: {dash: 'metal', seat: 'bench', seatCol: '#4a4540', pat: 'pleat', rear: 'cargo', doors: 4, floor: 'rubber', tcase: true, wing: true, hb: 'pull'},
   lc60: {seatCol: '#7a6450', ins: '#8a7460', rear: 'cargo', doors: 4, tcase: true, win: 'power', liner: '#a8988a'},
@@ -267,8 +256,8 @@ const CABIN = {
   lc250: {seatCol: '#3c3b38', rear: 'cargo', doors: 4, radio: 'screen', cluster: 'tft', overhead: true},
   lc300: {seatCol: '#5a4434', pat: 'perf', rear: 'rows3', doors: 4, accent: '#3a2418', radio: 'big', cluster: 'tft', overhead: true},
   escape04: {seatCol: '#4a4a4c', ins: '#5a5a5e', rear: 'cargo', doors: 4, autoShift: 'column', console: 'short', hb: 'lever'},
-  mustang03: {seatCol: '#1e1e20', ins: '#2c2c2e', pat: 'stripe', rear: 'plus2', knob: 'alu', gauge: {face: '#e8e4d8', ring: '#b8bcc0', tick: '#1a1a1a', ink: '#1a1a1a', needle: '#e8331f', hub: '#2a2a2a', sub: '#3a3a3a'}, accent: '#9aa0a6'},
-  mustang07: {seatCol: '#1e1e20', rear: 'plus2', accent: '#a8adb2', gauge: {face: '#0e0e10', ring: '#c4c8cc', tick: '#f0f0f0', ink: '#f0f0f0', needle: '#ff5a1a', hub: '#c4c8cc', sub: '#9a9ea2'}},
+  mustang03: {seatCol: '#1e1e20', ins: '#2c2c2e', pat: 'stripe', rear: 'plus2', knob: 'alu', accent: '#9aa0a6'},
+  mustang07: {seatCol: '#1e1e20', rear: 'plus2', accent: '#a8adb2'},
   mustang18: {seat: 'sport', seatCol: '#1c1c1e', stitch: '#8a8e94', rear: 'plus2', toggles: true, radio: 'screen', accent: '#9aa0a6'},
   mustang24: {seat: 'sport', seatCol: '#1c1c1e', stitch: '#4a7ac4', rear: 'plus2', radio: 'big', cluster: 'tft', accent: '#3a3e44', wheel: 'flat'},
   mustang67: {dash: 'twin', seatCol: '#1e1d1c', pat: 'pleat', rear: 'plus2', hardtop: true, wheel: 'wood', knob: 'tball', hb: 'pedal', accent: '#b9bcbf', wing: true},
@@ -277,7 +266,7 @@ const CABIN = {
   tacoma18: {seatCol: '#2a2a2e', rear: 'crew', doors: 4, radio: 'screen'},
   tacoma24: {seatCol: '#262629', rear: 'crew', doors: 4, radio: 'screen', cluster: 'tft'},
   tacoma98: {seatCol: '#3b3c3f', rear: 'jump', tcase: true},
-  hilux69: {dash: 'metal', seat: 'bench', seatCol: '#3a3733', pat: 'pleat', rear: 'wall', floor: 'rubber', wing: true, hb: 'pull', radio: 'am', cluster: 'single', atach: true},
+  hilux69: {dash: 'metal', seat: 'bench', seatCol: '#3a3733', pat: 'pleat', rear: 'wall', floor: 'rubber', wing: true, hb: 'pull', radio: 'am', cluster: 'single'},
   hilux75: {seat: 'bench', seatCol: '#4a3c30', ins: '#5c4a3a', pat: 'plaid', rear: 'wall', floor: 'rubber', wing: true, hb: 'pull'},
   hilux81: {seatCol: '#4a3c30', ins: '#5c4a3a', pat: 'stripe', rear: 'wall', tcase: true, hb: 'pull'},
   hilux86: {seatCol: '#383a3e', ins: '#4a4c52', rear: 'jump', tcase: true},
@@ -306,7 +295,7 @@ function cabinStyle(body) {
   S.carpet = S.floor === 'rubber' ? '#1e1e1f' : S.floor === 'metal' ? '#3a3c3e' : ckT(S.dashCol, 0.04);
   const lum = c => { const g = glsCol(c); return (g[0] + g[1] + g[2]) / 765; };
   S.liner = S.liner || (era >= 6 && lum(S.trim) < 0.2 ? '#3a3a3c' : lum(S.trim) > 0.25 ? ckT(S.trim, 0.3) : era >= 3 ? '#8f8e8a' : '#cfc9bb');
-  S.gauge = Object.assign({}, CK_GAUGE[era], S.gauge || {});
+  S.atach = !S.hoodTach && gcNoTach(body);   // (no tachometer in its own cluster, 233: it gets one on the dash)
   if (!S.doors) S.doors = suv && body !== 'lc40' && body !== 'lc25' && body !== 'runner86' ? 4 : 2;
   S.wheelCol = S.wheelCol || (S.wheel === 'wood' ? '#6b3f1f' : S.wheel === 'race' ? '#2c2c2e' : '#151517');
   return S;
@@ -704,8 +693,9 @@ function ckDashExtras(K, dd, paint, P) {
 }
 
 // ---- Live instruments that are not the main dials: drawn flat over the dash each frame
-function ckWidgets(K, E, H0) {
+function ckWidgets(K, E, H0, full = true) {   // (in the simple cockpit only an add-on tachometer: you shift by it)
   for (const w of K.w) {
+    if (!full && w.k !== 'atach' && w.k !== 'hoodtach') continue;
     if (w.k === 'screen') {
       const a = cabPoint(E, H0, w.u, w.v0, w.z1), b = cabPoint(E, H0, w.u + (w.lean ? 0.0 : 0), w.v1, w.z0);
       if (!a || !b || b.x <= a.x) continue;
@@ -727,13 +717,12 @@ function ckWidgets(K, E, H0) {
       cabFlat(E, H0, w.u, w.v, w.z, () => {
         const p = cabPoint(E, H0, w.u, w.v, w.z); if (!p) return;
         const r = w.r * p.k;
-        if (w.k === 'atach' || w.k === 'hoodtach') dashGauge(p.x, p.y, r, S.rpm / CFG.gaugeMax, CFG.gaugeMax / 1000, k => String(k), 'RPM', CFG.redZone / CFG.gaugeMax, {face: '#0a0a0a', ring: '#8a8e94', tick: '#e8e8e8', ink: '#f0f0f0', needle: '#ff6a1a', hub: '#8a8e94', sub: '#9a9a9e'});
+        if (w.k === 'atach' || w.k === 'hoodtach') gcSolo('tach', p.x, p.y, r, {st: 'atach'});   // (232)
         else if (w.k === 'clock') ckClock(p.x, p.y, r);
         else if (w.k === 'incline') { ctx.fillStyle = '#e8e4d8'; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill(); ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(-(S.camRoll || 0) * 2); ctx.fillStyle = '#2a2a2c'; ctx.fillRect(-r * 0.7, -r * 0.08, r * 1.4, r * 0.3); ctx.restore(); }
         else if (w.k === 'gauge') {
           if (w.what === 'clock') ckClock(p.x, p.y, r);
-          else { const f = w.what === 'oil' ? clamp(0.25 + S.rpm / CFG.redline * 0.55, 0, 1) * (S.engineOn ? 1 : 0) : w.what === 'volt' ? (S.engineOn ? 0.62 : 0.48) : clamp((S.boost || 0) * (CFG.turbo || CFG.sc ? 1 : 0), 0, 1);
-            dashGauge(p.x, p.y, r, f, 4, () => '', w.what === 'oil' ? 'OIL' : w.what === 'volt' ? 'VOLTS' : 'BOOST', undefined, K.S.gauge); }
+          else gcSolo(w.what, p.x, p.y, r, {st: gcBuild(CFG.body).line.s});
         }
       }, w.r * 1.5, w.r * 1.5);
     }
@@ -747,56 +736,6 @@ function ckClock(x, y, r) {
   ctx.strokeStyle = '#1a1a1a'; ctx.lineCap = 'round';
   ctx.lineWidth = Math.max(1, r * 0.1); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.sin(hA) * r * 0.5, y - Math.cos(hA) * r * 0.5); ctx.stroke();
   ctx.lineWidth = Math.max(1, r * 0.06); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.sin(mA) * r * 0.8, y - Math.cos(mA) * r * 0.8); ctx.stroke();
-}
-// The main cluster, by kind, round (dv) in the binnacle: the generic twin dials, five dials in a row, a sweep speedometer,
-// one big speedometer, a screen, or a semi's wall of gauges
-function ckCluster(K, sp, tc, mid, full) {
-  const st = K.S.gauge, r = 0.048 * mid.k;
-  const speed = (x, y, rr) => UNITS === 'mph' ? dashGauge(x, y, rr, Math.abs(S.v) * 2.23694 / 125, 5, k => String(k * 25), 'MPH', undefined, st) : dashGauge(x, y, rr, Math.abs(S.v) * 3.6 / 200, 5, k => String(k * 40), 'KM/H', undefined, st);
-  const tach = (x, y, rr) => dashGauge(x, y, rr, S.rpm / CFG.gaugeMax, CFG.gaugeMax / 1000, k => String(k), 'RPM x1000', CFG.redZone / CFG.gaugeMax, st);
-  const kind = K.S.cluster;
-  if (kind === 'five') {
-    const step = (tc.x - sp.x) * 0.95;
-    speed(mid.x - step * 0.55, mid.y, r * 0.9); tach(mid.x + step * 0.55, mid.y, r * 0.95);
-    if (full) { miniGauge(mid.x - step * 1.12, mid.y + r * 0.2, r * 0.42, fuelFrac(), 'FUEL'); miniGauge(mid.x + step * 1.12, mid.y + r * 0.2, r * 0.45, tempFrac(), 'TEMP'); miniGauge(mid.x, mid.y + r * 0.62, r * 0.34, S.engineOn ? 0.6 : 0.1, 'OIL'); }
-    clusterGear(mid.x, mid.y - r * 0.45, r * 0.4);
-  } else if (kind === 'strip' || kind === 'single') {
-    if (kind === 'single') speed(mid.x, mid.y, r * 1.25);
-    else {
-      // a sweep speedometer: a band with a red bar that runs along it
-      const w = (tc.x - sp.x) * 1.5, h = r * 0.55, x0 = mid.x - w / 2, y0 = mid.y - r * 0.55;
-      rrect(x0, y0, w, h, 2, st.face || '#111');
-      const top = UNITS === 'mph' ? 120 : 200, val = Math.abs(S.v) * (UNITS === 'mph' ? 2.23694 : 3.6);
-      ctx.fillStyle = st.ink; ctx.font = `${Math.max(6, Math.round(h * 0.32))}px "IBM Plex Mono", monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      for (let k = 0; k <= 6; k++) { const xx = x0 + w * 0.06 + (w * 0.88) * k / 6; ctx.fillRect(xx - 0.5, y0 + h * 0.62, 1, h * 0.3); ctx.fillText(String(Math.round(top * k / 6)), xx, y0 + h * 0.3); }
-      ctx.fillStyle = '#e8331f'; ctx.fillRect(x0 + w * 0.06, y0 + h * 0.66, (w * 0.88) * clamp(val / top, 0, 1), h * 0.22);
-    }
-    clusterGear(mid.x + (kind === 'single' ? r * 1.9 : 0), mid.y + (kind === 'single' ? 0 : r * 0.35), r * 0.38);
-    if (full) { miniGauge(sp.x - r * (kind === 'single' ? 0.6 : 0.2), mid.y + r * 0.55, r * 0.42, fuelFrac(), 'FUEL'); miniGauge(tc.x + r * (kind === 'single' ? 0.6 : 0.2), mid.y + r * 0.55, r * 0.42, tempFrac(), 'TEMP'); }
-  } else if (kind === 'tft') {
-    // a screen: two rings drawn as light on dark, the speed in big numbers between them
-    const w = (tc.x - sp.x) * 1.9, h = r * 2.3;
-    rrect(mid.x - w / 2, mid.y - h / 2, w, h, h * 0.12, '#04060a');
-    const ring = {face: '#04060a', ring: '#04060a', tick: '#8fb4d8', ink: '#cfe4ff', needle: '#ff3b30', hub: '#04060a', sub: '#6f8aa6'};
-    tach(tc.x + r * 0.3, mid.y, r * 0.95); dashGauge(sp.x - r * 0.3, mid.y, r * 0.95, Math.abs(S.v) * (UNITS === 'mph' ? 2.23694 / 160 : 3.6 / 260), 8, k => String(k * (UNITS === 'mph' ? 20 : 30)), UNITS === 'mph' ? 'MPH' : 'KM/H', undefined, ring);
-    ctx.fillStyle = '#eaf4ff'; ctx.font = `700 ${Math.max(8, Math.round(r * 0.7))}px "Barlow Condensed", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(String(Math.round(Math.abs(S.v) * (UNITS === 'mph' ? 2.23694 : 3.6))), mid.x, mid.y - r * 0.2);
-    clusterGear(mid.x, mid.y + r * 0.55, r * 0.34);
-    if (full) { miniGauge(mid.x - r * 0.75, mid.y + r * 0.75, r * 0.3, fuelFrac(), 'FUEL'); miniGauge(mid.x + r * 0.75, mid.y + r * 0.75, r * 0.3, tempFrac(), 'TEMP'); }
-  } else if (kind === 'semi') {
-    tach(tc.x, mid.y, r * 1.05); speed(sp.x, mid.y, r * 1.05);
-    clusterGear(mid.x, mid.y - r * 0.6, r * 0.4);
-    if (full) {
-      const labels = ['AIR', 'AIR', 'OIL', 'TEMP', 'FUEL', 'VOLTS', 'PYRO', 'BOOST'];
-      labels.forEach((L, i) => { const row = i < 4 ? 0 : 1, col = i % 4, x = sp.x - r * 1.6 - col * r * 0.85, y = mid.y - r * 0.45 + row * r * 0.95;
-        const f = L === 'FUEL' ? fuelFrac() : L === 'TEMP' ? tempFrac() : L === 'BOOST' ? clamp(S.boost || 0, 0, 1) : L === 'PYRO' ? clamp(S.thr * S.rpm / CFG.redline, 0, 1) : L === 'AIR' ? 0.8 : 0.6;
-        miniGauge(x, y, r * 0.38, f, L); });
-    }
-  } else {
-    clusterGauges(tc.x, sp.x, mid.y, r, st);
-    clusterGear(mid.x, mid.y - r * 0.55, r * 0.42);
-    if (full) { miniGauge(sp.x - r * 1.55, mid.y + r * 0.15, r * 0.5, fuelFrac(), 'FUEL'); miniGauge(tc.x + r * 1.55, mid.y + r * 0.15, r * 0.5, tempFrac(), 'TEMP'); }
-  }
 }
 // The steering wheel, by style: a thin two-spoke with a chrome horn ring, a wooden rim on three alloy spokes, the 80s
 // four-spoke, a sporty three-spoke, the 90s airbag wheel, a 2000s three-spoke with buttons, a modern flat-bottomed one, a

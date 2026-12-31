@@ -129,6 +129,7 @@ the missing or malformed field, so `node tools/build.mjs --check` fails at once.
 | `truck` / `suv` | | `isTruck` / `SUVS` (race series) | no |
 | `traffic` / `parked` | | `NIGHT_TRAFFIC_CARS` / `WB_PARKED` | no |
 | `cabin` | | `CABIN[id]` (241, the smooth cabin) | worked out |
+| `gauges` | | `GC_CARS[id]` (233, the gauge cluster) | worked out from make, year and top speed |
 | `badge` | | `MAKE_BADGE` (310), as `[make, svg]`: our own drawing, never a real logo | none |
 
 Worked example (shortened, figures illustrative; the real `src/js/025-cars/corolla/corolla85.js` is the full model with
@@ -410,6 +411,18 @@ may already be `rgb(...)`.
 buttons) must be drawn inside `onWheel(E, H0, C, tilt, rot, k => ...)` (240), which lays the canvas on that same plane, turned
 with the rim. Never `ctx.rotate(rot)` by hand: the canvas's y runs down, so that turns the pad backward (it did until 2026-12-23).
 
+### Gauge clusters (`232-gauge-clusters.js`, `233-gauge-cars.js`)
+
+One system draws every car's gauges in all three cockpit settings: `gcDraw(cx, cy, h)`, h pixels high and three times as
+wide. A car's line in `GC_CARS` (or `gauges: {...}` in its `defineCar`) picks a layout, a style and the speedometer's last
+number, and changes what differs: `gauges: {l: 'twin4', s: 'us80', mph: 85, five: 1, hi55: 1, st: {need: '#ffb82a'}}`. The keys
+are in the comment above `GC_CARS`; layouts are `GC_LAY`, styles `GC_ST` (face, ink, needle, ring, night lighting, lettering,
+panel). With no line, `gcAuto` works one out. Look up the real cluster first; give it the real last number, even if the car can
+go faster (the needle then stops at the peg). The faces are painted once and kept (`gcPic`, again when the size or the light
+changes); only needles, lamps, digits and the odometer are drawn each frame, so nothing that moves may go in `gcPaint`. `gcNumbers`
+leaves numbers out when they would touch, so the same line works on a phone. The tachometer follows `CFG.gaugeMax` and
+`CFG.redZone`, so engine swaps need nothing. `gcSolo` draws one dial alone (motorcycles, with `GC_BIKES`; add-on gauges).
+
 ### Smooth cabins (`243-smooth-cabins.js`, `244-smooth-cabin-dash.js`, `245-smooth-cabin-gl.js`)
 
 With Car models: Realistic, a 3D cockpit and the WebGL renderer, every car with a cabin (not the bikes, trikes, horse, buggy or
@@ -499,6 +512,7 @@ the camera (`VIEW` 'walk'), its own capture key listener; `SM3.foot` keeps the p
 Open-world traffic (`365-world-life.js`, `WL`): cars on the county roads and the Beltway, kept round you, stepped from `worldPhysics` and `wkStep`, drawn from `worldItems`; town cars, pedestrians and parked cars in the same file (`TL`, `townLifeStep`, `drawPed`, `tlParked`), and drivers lapping the tracks (`LAPS`, `lapsStep`, `lapsItems`).
 The towns (`330-downtown.js`, `340-maple-grove.js`): streets as polylines (`CITY_LINES`, `MG_LINES`, built in 040 by `townStreets`), the raster painted by `townRoadMap` (150), buildings and houses placed along them with road frames; `townSolids`/`solidStep` (330) make them solid for driving and walking (Willow Bend uses `solidStep` too); Downtown's traffic lights (`CITY_SIGNALS`, `sigState`) are obeyed by 365's town cars and pedestrians.
 Midnight City in the world (`185-midnight-daylight.js`): the night map's layout with a daytime look that follows the clock. Use `isNightCity()` for "is it this layout" and `isNightMap()` for "is it always midnight" (false in the open world, `NIGHT_WORLD`). A new color in `nightData` (180) needs a daytime one in `nightDaylight`; anything that glows carries `em` and is drawn by `nightEmissive`, added after the time of day's grade. New things standing in the city go in `nightSolids` and `nightCellList`.
+Lit windows at night (`366-city-windows.js`): `winBuild` (366-ambience) says which are lit in Downtown and the two suburbs, `win`/`wc` on a decor polygon does in Midnight City (180), and `wglPane` makes each one rectangle whose room is worked out in the shader. Drawn after the grade against the world's depth; `drawWindowLights`' flat panes are only for the Classic renderer.
 Birds, cows, lit windows at night (`drawWindowLights`, from `drawTodGrade`), street lamps (`SLAMP`: poles through `worldLifeItems`, pools from `drawHeadBeams`, glows from `drawTodGrade`) and ambient sound (`366-ambience.js`): cows (`COWS`, `cowsStep`, `cowsItems`, through `glcItem`), `drawBirds` (from `draw`, 2D after the world, kept out of towns since it draws over the picture) and `ambStep` (from `updateAudio`).
 The clock (end of 408): `CAREER.clock` (minutes after midnight) runs in `s3ClockTick` from `frameBody`; `s3TodApply` puts the time of day on `S.todMix`/`S.tod`, which 100's `todFromHour`, `todMulNow` and 105's `skyBlendNow` mix continuously; opening hours in `S3_HOURS` / `s3Closed`; `s3EndDay` turns a day over (from the cot, or at 6 am with no sleep); `lifeBusy`/`pedBusy` (365) thin the traffic at night.
 Gino's Pizza in the story (`409-pizza.js`, `SP`): the town delivery jobs in the open world, ordered at the towns' own Gino's shops (T in the yellow box), stepped from `s3WorldStep`, drawn through `s3WorldItems`, the maps' story marks and `s3Hud`.

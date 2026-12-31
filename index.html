@@ -2168,7 +2168,7 @@ function defineCar(id, def) {
   if (CARS[id] || CAR_DEFS[id]) bad('a car with this id already exists');
   if (!def || typeof def !== 'object') bad('the second argument must be the definition object');
   const KEYS = ['car', 'roster', 'family', 'gen', 'engine', 'maker', 'engineCost', 'swaps', 'swapInto', 'sound', 'esl', 'starter', 'autoBox',
-    'factoryBox', 'dct', 'cvt', 'safety', 'cab', 'truck', 'suv', 'traffic', 'parked', 'cabin', 'badge'];
+    'factoryBox', 'dct', 'cvt', 'safety', 'cab', 'truck', 'suv', 'traffic', 'parked', 'cabin', 'gauges', 'badge'];
   for (const k of Object.keys(def)) if (!KEYS.includes(k)) bad(`unknown field '${k}' (the fields are: ${KEYS.join(' ')})`);
   const num = v => typeof v === 'number' && isFinite(v), str = v => typeof v === 'string' && v.length > 0, obj = v => !!v && typeof v === 'object' && !Array.isArray(v);
   const nums = n => v => Array.isArray(v) && (!n || v.length === n) && v.length > 0 && v.every(num);
@@ -9526,7 +9526,7 @@ defineCar('lightning01', {
   swaps: ['mustang03', 'mustang18', 'fe427', 'ls1', 'raptor11'], swapInto: ['f15077', 'mustang03', 'raptor11', 'f10056'],
   sound: ['v8', {lope: 0.16, pk1: [70, 12], gain: 1.2, sub: 0.3, rasp: 0.12}], esl: 'sbcY',
   autoBox: {gears: [2.71, 1.54, 1.0, 0.71], rev: 2.18, name: '4R100 four-speed automatic'}, factoryBox: 'auto', safety: 'abs', truck: true, parked: true,
-  cabin: {dash: 'truck', seat: 'sport', seatCol: '#2a2b2f', ins: '#4a4d54', pat: 'plain', rear: 'none', floor: 'carpet', doors: 2, cluster: 'pod', wheel: 'bag', win: 'power', hb: 'pedal', radio: 'cd', console: 'long', autoShift: 'column', gauge: {face: '#e6e6e0', ring: '#9a9da2', tick: '#1a1a1a', ink: '#1a1a1a', needle: '#e8331f', hub: '#2a2a2a', sub: '#3a3a3a'}}
+  cabin: {dash: 'truck', seat: 'sport', seatCol: '#2a2b2f', ins: '#4a4d54', pat: 'plain', rear: 'none', floor: 'carpet', doors: 2, cluster: 'pod', wheel: 'bag', win: 'power', hb: 'pedal', radio: 'cd', console: 'long', autoShift: 'column'}
 });
 T.cab3d('lightning01');
 }
@@ -15681,7 +15681,7 @@ defineLoft('fiat500', {
   // A red shield with four slanted bars, our own drawing
   badge: ['Fiat', '<rect x="8" y="9" width="24" height="22" rx="4" fill="#b8323a" stroke="#d8d8d8" stroke-width="1.8"/><path d="M13 26l2-12h3l-2 12zM18.500 26l2-12h3l-2 12zM24 26l2-12h3l-2 12z" fill="#eee8da"/>'],
   traffic: true, parked: true,
-  cabin: {dash: 'metal', cluster: 'single', wheel: 'horn', wheelCol: '#e8e2d0', seat: 'bucket', seatCol: '#8a2f2a', pat: 'pleat', rear: 'bench', floor: 'rubber', hb: 'lever', console: 'none', radio: 'none', hvac: 'pull', wing: true, knob: 'ball', liner: '#d8d2c2', headrest: false, atach: true}
+  cabin: {dash: 'metal', cluster: 'single', wheel: 'horn', wheelCol: '#e8e2d0', seat: 'bucket', seatCol: '#8a2f2a', pat: 'pleat', rear: 'bench', floor: 'rubber', hb: 'lever', console: 'none', radio: 'none', hvac: 'pull', wing: true, knob: 'ball', liner: '#d8d2c2', headrest: false}
 });
 }
 // The 2003-2005 Lincoln Aviator (here a 2004 with all-wheel drive): the Explorer's luxury cousin, with the Mustang
@@ -17611,7 +17611,7 @@ defineLoft('integrale92', {
   safety: 'abs',
   // A blue shield with a lance and a four-spoke wheel, our own drawing
   badge: ['Lancia', '<path d="M8 8h24v11c0 7-6 11-12 14C14 30 8 26 8 19z" fill="#1f3e8c" stroke="#d8d8d8" stroke-width="1.6"/><circle cx="19" cy="19" r="6.5" fill="none" stroke="#d8d8d8" stroke-width="1.6"/><path d="M12.5 19h13M19 12.5v13" stroke="#d8d8d8" stroke-width="1.2"/><path d="M11 28L29 11" stroke="#d9a420" stroke-width="2"/><path d="M29 11l-5 1.5 3.5 3.5z" fill="#d9a420"/>'],
-  cabin: {seat: 'sport', seatCol: '#5c5a52', ins: '#6e6b60', pat: 'plain', rear: 'bench', doors: 4, wheel: 'three', cluster: 'box', gauge: {face: '#0d0d0e', ring: '#2a2a2a', tick: '#e8c21c', ink: '#e8c21c', needle: '#ff5a1a', hub: '#3a3a3a', sub: '#b8a040'}, win: 'power'}
+  cabin: {seat: 'sport', seatCol: '#5c5a52', ins: '#6e6b60', pat: 'plain', rear: 'bench', doors: 4, wheel: 'three', cluster: 'box', win: 'power'}
 });
 }
 // The 1995 Land Rover Defender 90 station wagon, as sold in North America (1994, 1995 and 1997): the short-wheelbase
@@ -19223,7 +19223,7 @@ CARS.roadster26 = rosterCar('roadster26', {
     // The short fastback: the rear window falling between the black sail panels to the deck
     full('g', -1.25, -0.95, 0.62, 0.9, 1.09), full('g', -1.55, -1.25, 0.58, 0.9, 1.0),
     sym('rk', -1.25, -0.95, 0.62, 0.86, 0.88, 1.07), sym('rk', -1.55, -1.25, 0.58, 0.88, 0.88, 0.99), full('p', -1.8, -1.55, 0.88, 0.9, 0.95))},
-  ix: {dash: '#141518', trim: '#202226', hoodY: 0.68, wheel: 3, cluster: 'pod', wrap: true, digital: 'ev1'},
+  ix: {dash: '#141518', trim: '#202226', hoodY: 0.68, wheel: 3, cluster: 'pod', wrap: true},
   // The smooth body: a low, smooth nose with no grille rising to the high fender crests over the front wheels, the hood
   // low between them; the windshield raked far back into the black canopy with its glass roof, a short roof falling to
   // a fastback, the broad haunches swelling out over the rear wheels (wv), the short tail with its ducktail. The lamps,
@@ -30113,7 +30113,7 @@ function todMulNow() {
 const TODM_OUT = [255, 255, 255];
 function drawTodGrade() {
   const mul = todMulNow();
-  if (!mul) { drawLampQueue(); return; }
+  if (!mul) { wglNightMap(); drawLampQueue(); return; }   // (Midnight City's own map: its lit windows, 366-city-windows)
   const P = VIEW_PAD + 2;
   ctx.save();
   ctx.globalCompositeOperation = 'multiply';
@@ -32586,37 +32586,6 @@ function addExhaustItems(items, dist) {
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(q[0], q[1], rad, 0, Math.PI * 2); ctx.fill();
   }});
 }
-// Gauges set into the dashboard in the cab view: tachometer, speedometer and gear
-// st (optional): a car's own dial colors {face, ring, tick, ink, needle, hub, sub}: a VW's white on black with red needles
-function dashGauge(cx, cy, r, frac, N, labelOf, label, redFrom, st) {
-  st = st || {};
-  ctx.fillStyle = st.face || '#0f0c09'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = st.ring || '#4a4031'; ctx.lineWidth = Math.max(2, r * 0.06); ctx.stroke();
-  const ang = f => (-135 + clamp(f, 0, 1) * 270) * Math.PI / 180;
-  const pt = (f, rad) => [cx + Math.sin(ang(f)) * rad, cy - Math.cos(ang(f)) * rad];
-  if (redFrom !== undefined) {
-    ctx.strokeStyle = '#8c2a18'; ctx.lineWidth = r * 0.1;
-    ctx.beginPath(); ctx.arc(cx, cy, r * 0.78, ang(redFrom) - Math.PI / 2, ang(1) - Math.PI / 2); ctx.stroke();
-  }
-  ctx.strokeStyle = st.tick || '#8c8170'; ctx.lineWidth = Math.max(1, r * 0.03);
-  for (let k = 0; k <= N; k++) {
-    const a = pt(k / N, r * 0.8), b = pt(k / N, r * 0.92);
-    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
-    const t = pt(k / N, r * 0.6);
-    ctx.fillStyle = st.ink || '#c9c0ad'; ctx.font = `${Math.round(r * 0.16)}px "IBM Plex Mono", monospace`;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(labelOf(k), t[0], t[1]);
-  }
-  for (let k = 0; k < N; k++) {
-    const a = pt((k + 0.5) / N, r * 0.87), b = pt((k + 0.5) / N, r * 0.92);
-    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
-  }
-  const n = pt(frac, r * 0.8);
-  ctx.strokeStyle = st.needle || '#e2552f'; ctx.lineWidth = Math.max(2, r * 0.05); ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(n[0], n[1]); ctx.stroke();
-  ctx.fillStyle = st.hub || '#eae2cf'; ctx.beginPath(); ctx.arc(cx, cy, r * 0.08, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = st.sub || '#8c8170'; ctx.font = `${Math.round(r * 0.14)}px "IBM Plex Mono", monospace`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, cx, cy - r * 0.32);
-}
 
 
 // ---- Terrain: a heightfield ray march, column by column, so hills hide what is behind them ----
@@ -33098,6 +33067,7 @@ function glReset() {
   Object.assign(GLT, {ok: null, gl: null, prog: null, key: '', det: null, ib: null, loc: null, bake: null});
   GLT.tiles.clear();
   Object.assign(GLS, {prog: null, loc: null, key: '', city: null, parts: [], chunks: [], dyn: null, glow: null, fail: false});
+  Object.assign(WGL, {prog: null, bad: false, loc: null, ib: null, key: null, chunks: []});   // (the lit windows, 366-city-windows)
   GLC.o = null;
   Object.assign(CELG, {ok: null, prog: null, loc: null});
   SMG.bodies.clear(); SMG.wheels.clear(); SMG.extra.clear(); SMG.extraW = new WeakMap(); SMG.dmg.clear();
@@ -34414,20 +34384,21 @@ function nightData(only) {
     for (const f of faces) {
       // A point on this face: a meters to the viewer's right of its middle, at height z, standing t proud of the wall
       const P = (a, z, t) => [b.x + f.c[0] + f.ax[0] * a + f.n[0] * t, b.y + f.c[1] + f.ax[1] * a + f.n[1] * t, z];
-      const add = (a0, a1, z0, z1, t, col, fine) => b.decor.push({pts: [P(a0, z0, t), P(a1, z0, t), P(a1, z1, t), P(a0, z1, t)], col, nx: f.n[0], ny: f.n[1], fine});
+      const add = (a0, a1, z0, z1, t, col, fine) => { const q = {pts: [P(a0, z0, t), P(a1, z0, t), P(a1, z1, t), P(a0, z1, t)], col, nx: f.n[0], ny: f.n[1], fine}; b.decor.push(q); return q; };
+      const win = (q, k) => { q.win = k; q.wc = q.col; };   // (a lit window: 1 an office's, 2 a home's, 3 a shop's; drawn with a room behind it, 366-city-windows)
       const lit = f.main ? 0.4 : 0.24, half = f.len / 2 - 1;
       for (let z = (b.z0 || 0) + 6.4; z < b.h - 2; z += 3.6) {
         add(-half, half, z - 0.2, z + 1.9, 0.05, 'rgb(13,17,28)', true);   // a band of dark glass, then its lit windows
         for (let a = -half + 1.5; a < half - 1; a += 3.2) {
           if (rnd() > lit) continue;
           const q = rnd(), col = q < 0.6 ? 'rgb(255,212,138)' : q < 0.8 ? 'rgb(176,208,255)' : q < 0.9 ? 'rgb(120,226,214)' : 'rgb(150,120,80)';
-          add(a - 1, a + 1, z, z + 1.7, 0.1, col, rnd() < 0.7);
+          win(add(a - 1, a + 1, z, z + 1.7, 0.1, col, rnd() < 0.7), 1);
         }
       }
       if (!f.main || !front) continue;
       // The street: a lit shopfront, and most blocks have a neon sign over it
       add(-half, half, 0.3, 3.5, 0.08, 'rgb(62,52,44)');
-      for (let a = -half + 1; a < half - 2; a += 5.5) add(a, a + 4.6, 0.7, 3.2, 0.12, rnd() < 0.7 ? 'rgb(255,226,170)' : 'rgb(190,226,255)');
+      for (let a = -half + 1; a < half - 2; a += 5.5) win(add(a, a + 4.6, 0.7, 3.2, 0.12, rnd() < 0.7 ? 'rgb(255,226,170)' : 'rgb(190,226,255)'), 3);
       const n = NEON[Math.floor(rnd() * NEON.length)], ns = rgbS(...n), word = NIGHT_WORDS[Math.floor(rnd() * NIGHT_WORDS.length)];
       const vertical = b.h > 24 && rnd() < 0.4;
       if (rnd() > 0.72) continue;
@@ -35405,13 +35376,13 @@ function nightSolids(put) {
 const NCITY = {cells: null, far: null};
 const NIGHT_NEAR = () => LOWG() ? 520 : 950;
 function nightCellList() {
-  const D = NIGHT, R = nightRegion(), M = new Map(), low = LOWG();
+  const D = NIGHT, R = nightRegion(), M = new Map(), low = LOWG(), rooms = wglInit();   // (rooms: the lit windows go in a mesh of their own, 366-city-windows; without it they are plain panes)
   const add = (x, y, fn) => {
     const i = Math.floor((x + R.ox) / GLS_CHUNK), j = Math.floor((y + R.oy) / GLS_CHUNK), k = i + ',' + j;
-    let c = M.get(k); if (!c) M.set(k, c = {x: (i + 0.5) * GLS_CHUNK, y: (j + 0.5) * GLS_CHUNK, d: 0, fns: [], ch: null, em: null});
+    let c = M.get(k); if (!c) M.set(k, c = {x: (i + 0.5) * GLS_CHUNK, y: (j + 0.5) * GLS_CHUNK, d: 0, fns: [], ch: null, em: null, wn: null});
     c.fns.push(fn);
   };
-  for (const b of D.buildings) add(b.x, b.y, (B, E) => {
+  for (const b of D.buildings) add(b.x, b.y, (B, E, v) => {
     const cp = {x: b.x, y: b.y, hx: b.hx, hy: b.hy}, z0 = b.z0 || 0;
     B.obj(b.x, b.y, NIGHT_NEAR() + 60);
     B.box(cp, -b.w / 2, b.w / 2, -b.d / 2, b.d / 2, z0, b.h, b.side, b.top, b.end);
@@ -35421,10 +35392,10 @@ function nightCellList() {
     if (b.awn) { const v0 = b.s * b.d / 2, v1 = b.s * (b.d / 2 + 1.15); B.box(cp, -b.w / 2 + 1, b.w / 2 - 1, Math.min(v0, v1), Math.max(v0, v1), 3.3, 3.55, b.awn, b.awn, b.awn); }
     for (const q of b.decor) if (!q.fine) B.poly(q.pts, q.col);
     E.obj(b.x, b.y, low ? 300 : NIGHT_NEAR() + 60);
-    for (const q of b.decor) if (q.em && !q.fine) E.poly(q.pts, q.em);
+    for (const q of b.decor) if (q.em && !q.fine) { if (rooms && q.win) wglNight(v, q, low ? 300 : NIGHT_NEAR() + 60); else E.poly(q.pts, q.em); }
     if (low) return;
     B.obj(b.x, b.y, 340); E.obj(b.x, b.y, 399);
-    for (const q of b.decor) if (q.fine) { if (!q.band) B.poly(q.pts, q.col); if (q.em) E.poly(q.pts, q.em); }
+    for (const q of b.decor) if (q.fine) { if (!q.band) B.poly(q.pts, q.col); if (q.em) { if (rooms && q.win) wglNight(v, q, 399); else E.poly(q.pts, q.em); } }
   });
   for (const q of D.barrier) add(q.x, q.y, B => { B.obj(q.x, q.y, low ? 120 : 330); nightBarrier(q, B.box); });
   for (const w of D.rwalls) add(w.x, w.y, B => { B.obj(w.x, w.y, 600); B.poly(w.p, 'rgb(158,154,146)'); });
@@ -35442,9 +35413,10 @@ function nightCellList() {
   return [...M.values()];
 }
 function nightCellBake(c) {
-  const B = glsBuilder(), E = glsBuilder();
+  const B = glsBuilder(), E = glsBuilder(), v = [];
   GLS_REC = null;
-  withRegion(nightRegion(), () => { for (const f of c.fns) f(B, E); });
+  withRegion(nightRegion(), () => { for (const f of c.fns) f(B, E, v); });
+  if (v.length) c.wn = wglUpload(c.x, c.y, v, NIGHT_NEAR() + 60);
   for (const ch of B.chunks.values()) { glsUpload(ch); GLS.chunks.push(ch); c.ch = ch; }
   for (const ch of E.chunks.values()) { glsUpload(ch); c.em = ch; }
   c.done = true;
@@ -35458,7 +35430,7 @@ function nightCellsStep(low) {
     if (C.some(c => c.done)) for (const c of C) {
       if (!c.done) continue;
       const i = GLS.chunks.indexOf(c.ch); if (i >= 0) GLS.chunks.splice(i, 1);
-      nightFreeEm(c.ch); nightFreeEm(c.em); c.ch = c.em = null; c.done = false;
+      nightFreeEm(c.ch); nightFreeEm(c.em); wglFree(c.wn); c.ch = c.em = c.wn = null; c.done = false;
     }
     return;
   }
@@ -35475,7 +35447,7 @@ function nightCellsStep(low) {
 // The skyline from afar: each block as a hazy box, and a scatter of lit windows on it for the night. Called while the
 // world's scenery is baked (360), which also throws the old cells away
 function nightBakeFar(B) {
-  if (NCITY.cells) for (const c of NCITY.cells) nightFreeEm(c.em);
+  if (NCITY.cells) for (const c of NCITY.cells) { nightFreeEm(c.em); wglFree(c.wn); }
   nightFreeEm(NCITY.far);
   NCITY.cells = nightCellList(); NCITY.far = null;
   const E = glsBuilder(), rnd = seeded(99), hz = [176, 190, 206], mix = c => { const q = glsCol(c); return rgbS(...q.map((v, i) => v + (hz[i] - v) * 0.5)); };
@@ -35530,7 +35502,8 @@ function nightEmissive() {
   gl.depthMask(true);
   gl.disableVertexAttribArray(L.pos); gl.disableVertexAttribArray(L.col); gl.disableVertexAttribArray(L.c);
   gl.disable(gl.BLEND);
-  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = k; ctx.drawImage(GLT.cv, 0, 0); ctx.restore();
+  wglDraw(NCITY.cells.map(q => q.wn));   // the lit windows, a room behind each
+  wglAdd(k);
 }
 // The cars up on the overpasses: simple shapes above the parapets (their lamps come from nightViaLights after dark)
 const NIGHT_VIA_PAINT = ['#b8b4aa', '#8a2f2a', '#2f4a6e', '#d8d4ca', '#3a3d42', '#5a6b52', '#7a8a96'];
@@ -39068,35 +39041,6 @@ function rrect(x, y, w, h, r, col) {
   ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
   ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); ctx.fill();
 }
-// A small dial with a needle: fuel or temperature
-function miniGauge(cx, cy, r, frac, label) {
-  ctx.fillStyle = '#0d0c0b'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#3a3630'; ctx.lineWidth = Math.max(1, r * 0.08); ctx.stroke();
-  const a0 = -Math.PI * 0.75, a1 = -Math.PI * 0.25;
-  ctx.strokeStyle = '#8c8170'; ctx.lineWidth = Math.max(1, r * 0.06);
-  ctx.beginPath(); ctx.arc(cx, cy + r * 0.25, r * 0.75, a0, a1); ctx.stroke();
-  if (label === 'TEMP') {
-    // The red zone past the warning point, and C and H at the ends
-    const ar = a0 + (a1 - a0) * (5 / 6);
-    ctx.strokeStyle = '#c4161c'; ctx.lineWidth = Math.max(1.5, r * 0.12);
-    ctx.beginPath(); ctx.arc(cx, cy + r * 0.25, r * 0.75, ar, a1); ctx.stroke();
-    ctx.fillStyle = '#8c8170'; ctx.font = `${Math.round(r * 0.28)}px "IBM Plex Mono", monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('C', cx + Math.cos(a0) * r * 0.75, cy + r * 0.25 + Math.sin(a0) * r * 0.75 + r * 0.22);
-    ctx.fillText('H', cx + Math.cos(a1) * r * 0.75, cy + r * 0.25 + Math.sin(a1) * r * 0.75 + r * 0.22);
-  }
-  const a = a0 + (a1 - a0) * frac;
-  ctx.strokeStyle = '#e2552f'; ctx.lineWidth = Math.max(1.5, r * 0.08); ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(cx, cy + r * 0.25); ctx.lineTo(cx + Math.cos(a) * r * 0.75, cy + r * 0.25 + Math.sin(a) * r * 0.75); ctx.stroke();
-  ctx.fillStyle = '#8c8170'; ctx.font = `${Math.round(r * 0.32)}px "IBM Plex Mono", monospace`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, cx, cy + r * 0.6);
-}
-// Tach and speedo, using the car's gauge range and the chosen speed units
-// (st: the dial colors, for the 3D cabs' era-styled faces; none gives the usual ones)
-function clusterGauges(tx, sx, y, r, st) {
-  dashGauge(tx, y, r, S.rpm / CFG.gaugeMax, CFG.gaugeMax / 1000, k => String(k), 'RPM x1000', CFG.redZone / CFG.gaugeMax, st);
-  if (UNITS === 'mph') dashGauge(sx, y, r, Math.abs(S.v) * 2.23694 / 125, 5, k => String(k * 25), 'MPH', undefined, st);
-  else dashGauge(sx, y, r, Math.abs(S.v) * 3.6 / 200, 5, k => String(k * 40), 'KM/H', undefined, st);
-}
 // Digital clusters for the cars that had them, drawn in a dark panel centered on (cx, cy), w by h pixels.
 // 'insight': the first Insight's blue display. A big digital speedometer under an arc of tach segments; on the left
 // the IMA bars (green ASSIST up, amber CHRG down) and the battery level; on the right the fuel level and an instant
@@ -39163,43 +39107,6 @@ function digitalCluster(kind, cx, cy, w, h) {
     ctx.save(); ctx.translate(2 * cx, 0); ctx.scale(-1, 1); bar(cx, py, pw * 0.5, ph, 6, Math.max(0, -ima) * 2, '#4f9fdf', false); ctx.restore();
     bar(x0 + w * 0.22, y0 + h * 0.84, w * 0.62, h * 0.1, 16, S.soc, S.soc < 0.2 ? '#ff5a4a' : ink, false);
     if (S.engineOn) { ctx.fillStyle = '#5fc46a'; ctx.font = font(h * 0.12); ctx.fillText('READY', x0 + w * 0.12, cy); }
-  }
-}
-// Gear letter in the cluster, small, between the dials
-function clusterGear(x, y, size) {
-  ctx.fillStyle = '#e8c84a'; ctx.font = `700 ${Math.round(size)}px "Barlow Condensed", Impact, sans-serif`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(S.gear === 0 ? 'N' : S.gear === -1 ? 'R' : CFG.electric ? 'D' : CFG.cvt ? 'D' : CFG.auto ? 'D' + (S.agear || 1) : String(S.gear), x, y);
-  // The temperature warning light, blinking beside the gear letter when the engine runs hot
-  if (S.hot && Math.floor(S.t * 2.5) % 2 === 0) {
-    rrect(x + size * 0.75, y - size * 0.32, size * 1.5, size * 0.64, size * 0.12, '#c4161c');
-    ctx.fillStyle = '#fff'; ctx.font = `700 ${Math.round(size * 0.38)}px "IBM Plex Mono", monospace`;
-    ctx.fillText('TEMP', x + size * 1.5, y + size * 0.02);
-  }
-  // The IMA readout under the gear letter: battery charge, a green bar while the motor assists and a blue one while it
-  // charges, and AUTO STOP while the engine rests
-  if (CFG.hybrid || CFG.electric || CFG.eAxle || CFG.rearAssist) {
-    const w = size * 2.6, h = size * 0.2, bx = x - w / 2, by = y + size * 0.62;
-    rrect(bx, by, w, h, h * 0.3, '#1a1d22');
-    rrect(bx, by, Math.max(h, w * clamp(S.soc, 0, 1)), h, h * 0.3, S.soc < 0.2 ? '#c4161c' : '#d8d4c4');
-    if (Math.abs(S.ima) > 0.02) { ctx.fillStyle = S.ima > 0 ? '#5fc46a' : '#4f9fdf'; ctx.fillRect(x, by + h * 1.4, (S.ima > 0 ? 1 : -1) * w / 2 * Math.min(1, Math.abs(S.ima)), h * 0.7); }
-    if (S.autoStop) { ctx.fillStyle = '#5fc46a'; ctx.font = `700 ${Math.round(size * 0.34)}px "IBM Plex Mono", monospace`; ctx.fillText('AUTO STOP', x, by + h * 3.4); }
-  }
-  // The traction light (cars with ABS or traction control): the orange skidding-car symbol, lit while either works and for
-  // 3 seconds after, under the gear letter's left side
-  const lamp = (txt, col, row) => { rrect(x - size * 2.25, y + size * (0.42 + row * 0.7), size * 1.5, size * 0.58, size * 0.12, col);
-    ctx.fillStyle = '#fff'; ctx.font = `700 ${Math.round(size * 0.36)}px "IBM Plex Mono", monospace`; ctx.fillText(txt, x - size * 1.5, y + size * (0.71 + row * 0.7)); };
-  const trac = tractionLit();
-  if (trac) tractionIcon(x - size * 1.5, y + size * 0.6, size * 0.95);
-  if (S.low) lamp('4LO', '#2f9e5a', trac ? 1 : 0);   // the transfer case in low range
-  else if (S.fwd) lamp('4WD', '#2f9e5a', trac ? 1 : 0);   // a part-time transfer case in 4H
-  if (S.regenMode) lamp('REGEN', S.regenOn ? '#2f9e5a' : '#25502f', trac ? 1 : 0);   // Greta's regen mode (bright while it is charging)
-  if ((flashOwn() ?? S.lightsOn) && !CFG.horse) headlampIcon(x + size * 1.5, y + size * 0.72, size * 0.9);   // the green headlight symbol
-  // VTEC light on the other side, lit while the engine is on the high cam
-  if (S.vtec) {
-    rrect(x - size * 2.25, y - size * 0.32, size * 1.5, size * 0.64, size * 0.12, '#3fa34d');
-    ctx.fillStyle = '#fff'; ctx.font = `700 ${Math.round(size * 0.38)}px "IBM Plex Mono", monospace`;
-    ctx.fillText('VTEC', x - size * 1.5, y + size * 0.02);
   }
 }
 // The headlight symbol in green: a lens shape with four beams to its left, centered on (x, y), s across
@@ -39277,10 +39184,7 @@ function drawPickupInterior() {
   // Instrument binnacle: a square hood over speedo and tach in front of the driver
   rrect(W * 0.3, dashY - H * 0.06, W * 0.4, H * 0.24, m * 0.02, '#1c1916');
   rrect(W * 0.315, dashY - H * 0.035, W * 0.37, H * 0.2, m * 0.012, '#0e0c0a');
-  const gr = m * 0.075, gy = dashY + H * 0.06;
-  clusterGauges(W * 0.585, W * 0.415, gy, gr);
-  clusterGear(W * 0.5, gy - gr * 0.62, gr * 0.5);
-  miniGauge(W * 0.5, gy + gr * 0.55, gr * 0.32, fuelFrac(), 'FUEL');
+  gcFlat(W * 0.315, dashY - H * 0.035, W * 0.37, H * 0.2);   // (232)
   // Long floor shifter in the middle of the cab, its ball knob moving through the gate
   const [ox, oy] = shiftOffset(W * 0.035, H * 0.04);
   const bx = W * 0.75, by = H * 1.02, kx = W * 0.715 + ox, ky = H * 0.8 + oy;
@@ -39289,7 +39193,7 @@ function drawPickupInterior() {
   ctx.fillStyle = '#0f0d0b'; ctx.beginPath(); ctx.arc(kx, ky, m * 0.026, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#3a352e'; ctx.beginPath(); ctx.arc(kx - m * 0.008, ky - m * 0.008, m * 0.008, 0, Math.PI * 2); ctx.fill();
   // A big, thin-rimmed four-spoke wheel
-  wheel(W * 0.5, H * 0.955, m * 0.21, m * 0.026, [0, Math.PI, Math.PI * 0.62, Math.PI * 0.38], m * 0.022, m * 0.06, '#151310', '#24201c');
+  wheel(W * 0.5, H * 1.005, m * 0.21, m * 0.026, [0, Math.PI, Math.PI * 0.62, Math.PI * 0.38], m * 0.022, m * 0.06, '#151310', '#24201c');
 }
 
 // 1991 Celica: sitting low under a raked windshield and a low roof, a curved pod over the dials, a center console
@@ -39336,13 +39240,9 @@ function drawCelicaInterior() {
   ctx.moveTo(W * 0.28, dashY + H * 0.2); ctx.lineTo(W * 0.28, dashY + H * 0.01);
   ctx.quadraticCurveTo(W * 0.5, dashY - H * 0.1, W * 0.72, dashY + H * 0.01); ctx.lineTo(W * 0.72, dashY + H * 0.2); ctx.closePath(); ctx.fill();
   rrect(W * 0.295, dashY + H * 0.005, W * 0.41, H * 0.18, m * 0.03, '#0b0b0c');
-  const gr = m * 0.072, gy = dashY + H * 0.085;
-  clusterGauges(W * 0.435, W * 0.565, gy, gr);
-  clusterGear(W * 0.5, gy - gr * 0.55, gr * 0.42);
-  miniGauge(W * 0.335, gy + gr * 0.15, gr * 0.42, fuelFrac(), 'FUEL');
-  miniGauge(W * 0.665, gy + gr * 0.15, gr * 0.42, tempFrac(), 'TEMP');
+  gcFlat(W * 0.295, dashY + H * 0.005, W * 0.41, H * 0.18);   // (232)
   // A smaller, thick-rimmed three-spoke sport wheel
-  wheel(W * 0.5, H * 0.965, m * 0.18, m * 0.034, [0, Math.PI, Math.PI / 2], m * 0.03, m * 0.05, '#121214', '#1f1f22');
+  wheel(W * 0.5, H * 1.015, m * 0.18, m * 0.034, [0, Math.PI, Math.PI / 2], m * 0.03, m * 0.05, '#121214', '#1f1f22');
 }
 // Pedal readout set into the dash: clutch (with its bite zone), brake and throttle, and the K/J hold levels
 function dashPedals(x, y, w, h, bg) {
@@ -39380,7 +39280,7 @@ function gatePlate(x, y, w, h, bg) {
 // Aftermarket boost gauge in a pod on the driver's A-pillar, fitted with the turbo kit
 function pillarBoost(x, y, r) {
   ctx.fillStyle = '#0d0c0b'; ctx.beginPath(); ctx.arc(x, y, r * 1.3, 0, Math.PI * 2); ctx.fill();
-  miniGauge(x, y, r, clamp(boostNow(), 0, 1), 'BOOST');
+  gcSolo('boost', x, y, r * 1.2, {st: 'atach'});   // (232)
 }
 // 2007 Ram 3500: sitting very high over a long red hood with a raised center, a big square dash in slate gray,
 // a four-dial cluster, a four-spoke wheel with an airbag pad and the tall G56 stick in the middle
@@ -39417,13 +39317,7 @@ function drawRamInterior() {
   // Instrument cluster: a deep hood over tach and speedo, with fuel, temp, oil and volts at the corners
   rrect(W * 0.285, dashY - H * 0.07, W * 0.43, H * 0.25, m * 0.03, '#2a2c30');
   rrect(W * 0.3, dashY - H * 0.045, W * 0.4, H * 0.21, m * 0.02, '#0e0f10');
-  const gr = m * 0.075, gy = dashY + H * 0.055;
-  clusterGauges(W * 0.415, W * 0.585, gy, gr);
-  clusterGear(W * 0.5, gy - gr * 0.62, gr * 0.5);
-  miniGauge(W * 0.335, gy - gr * 0.45, gr * 0.36, fuelFrac(), 'FUEL');
-  miniGauge(W * 0.665, gy - gr * 0.45, gr * 0.36, tempFrac(), 'TEMP');
-  miniGauge(W * 0.335, gy + gr * 0.65, gr * 0.36, S.engineOn ? clamp(0.3 + S.rpm / 6000, 0, 1) : 0, 'OIL');
-  miniGauge(W * 0.665, gy + gr * 0.65, gr * 0.36, S.engineOn ? 0.62 : 0.45, 'VOLTS');
+  gcFlat(W * 0.3, dashY - H * 0.045, W * 0.4, H * 0.21);   // (232)
   // The tall G56 stick
   const [ox, oy] = shiftOffset(W * 0.04, H * 0.045);
   const bx = W * 0.81, by = H * 1.02, kx = W * 0.79 + ox, ky = H * 0.84 + oy;   // right of the cluster, clear of the wheel
@@ -39432,7 +39326,7 @@ function drawRamInterior() {
   ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(kx, ky); ctx.stroke();
   rrect(kx - m * 0.026, ky - m * 0.03, m * 0.052, m * 0.05, m * 0.02, '#111214');
   // A big four-spoke wheel with an airbag pad
-  wheel(W * 0.5, H * 0.95, m * 0.22, m * 0.032, [0, Math.PI, Math.PI * 0.65, Math.PI * 0.35], m * 0.03, m * 0.085, '#1a1b1e', '#2a2c30');
+  wheel(W * 0.5, H * 1.000, m * 0.22, m * 0.032, [0, Math.PI, Math.PI * 0.65, Math.PI * 0.35], m * 0.03, m * 0.085, '#1a1b1e', '#2a2c30');
 }
 // The roster cars share one cabin, set up per car (ix): how much hood shows and what is on it, an open top or a roof,
 // upright or raked pillars, the dash colors, a curved pod or a square binnacle over the dials, and the wheel.
@@ -39516,29 +39410,810 @@ function drawSportInterior(ix) {
   }
   gatePlate(W * 0.87, dashY + H * 0.12, W * 0.12, H * 0.17, tint(ix.dash, -0.1));
   dashPedals(W * 0.16, dashY + H * 0.06, W * 0.11, H * 0.17, tint(ix.dash, -0.1));
-  const gr = m * 0.072;
   if (ix.cluster === 'box') {
     // A square binnacle over the dials
     rrect(W * 0.3, dashY - H * 0.05, W * 0.4, H * 0.23, m * 0.02, tint(ix.dash, -0.15));
     rrect(W * 0.315, dashY - H * 0.027, W * 0.37, H * 0.19, m * 0.012, '#0b0b0c');
-    const gy = dashY + H * 0.065;
-    clusterGauges(W * 0.43, W * 0.57, gy, gr);
-    clusterGear(W * 0.5, gy - gr * 0.6, gr * 0.45);
-    miniGauge(W * 0.345, gy, gr * 0.4, fuelFrac(), 'FUEL'); miniGauge(W * 0.655, gy, gr * 0.4, tempFrac(), 'TEMP');
+    gcFlat(W * 0.315, dashY - H * 0.027, W * 0.37, H * 0.19);   // (232)
   } else {
     // A curved pod over the dials
     ctx.fillStyle = tint(ix.dash, -0.15); ctx.beginPath();
     ctx.moveTo(W * 0.28, dashY + H * 0.2); ctx.lineTo(W * 0.28, dashY + H * 0.01);
     ctx.quadraticCurveTo(W * 0.5, dashY - H * 0.1, W * 0.72, dashY + H * 0.01); ctx.lineTo(W * 0.72, dashY + H * 0.2); ctx.closePath(); ctx.fill();
     rrect(W * 0.295, dashY + H * 0.005, W * 0.41, H * 0.18, m * 0.03, '#0b0b0c');
-    const gy = dashY + H * 0.085;
-    clusterGauges(W * 0.435, W * 0.565, gy, gr);
-    clusterGear(W * 0.5, gy - gr * 0.55, gr * 0.42);
-    miniGauge(W * 0.335, gy + gr * 0.15, gr * 0.42, fuelFrac(), 'FUEL'); miniGauge(W * 0.665, gy + gr * 0.15, gr * 0.42, tempFrac(), 'TEMP');
+    gcFlat(W * 0.295, dashY + H * 0.005, W * 0.41, H * 0.18);
   }
-  if (ix.wheel === 3) wheel(W * 0.5, H * 0.965, m * 0.18, m * 0.034, [0, Math.PI, Math.PI / 2], m * 0.03, m * 0.05, '#121214', '#1f1f22');
-  else wheel(W * 0.5, H * 0.96, m * 0.19, m * 0.03, [0, Math.PI, Math.PI * 0.62, Math.PI * 0.38], m * 0.026, m * 0.07, '#141416', '#232326');
+  if (ix.wheel === 3) wheel(W * 0.5, H * 1.015, m * 0.18, m * 0.034, [0, Math.PI, Math.PI / 2], m * 0.03, m * 0.05, '#121214', '#1f1f22');
+  else wheel(W * 0.5, H * 1.010, m * 0.19, m * 0.03, [0, Math.PI, Math.PI * 0.62, Math.PI * 0.38], m * 0.026, m * 0.07, '#141416', '#232326');
 }
+/* ---------- gauge clusters ---------- */
+// Every car's instruments, described as data and drawn the same way in all three cockpits (3D, simple and Classic 2D).
+// A cluster is a layout (GC_LAY: which instruments, where), a style (GC_ST: faces, numbers, needles, night lighting) and
+// the car's own figures (GC_CARS in 233: the speedometer's top number, the step between numbers and so on). A car with no line
+// gets a sensible one from its year, make, class, redline and real top speed (gcAuto). Everything that stands still is
+// painted once into a picture kept until something changes (the car, the size, the units, the light); each frame then
+// only draws that picture, the needles, the lamps and the odometer.
+//
+// Places are in cluster units: the panel is 1 high and 3 wide, (0, 0) in its middle, x to the right, y down.
+// Angles are degrees clockwise from straight up.
+const GC = {pics: [], build: {}, nBuilt: 0};
+const GC_FONT = {
+  sans: 'Helvetica, Arial, sans-serif', cond: '"Barlow Condensed", "Arial Narrow", sans-serif', mono: '"IBM Plex Mono", monospace',
+  fut: 'Futura, "Century Gothic", "Trebuchet MS", sans-serif', serif: 'Georgia, "Times New Roman", serif', wide: 'Eurostile, Microgramma, "Helvetica Neue", Verdana, sans-serif',
+  din: '"DIN Alternate", Bahnschrift, "Barlow Condensed", sans-serif'
+};
+// ---- Styles. face, ink (numbers and ticks), need (needle), hub, ring (rim; none if missing), red (redline), night (the lit
+// numbers' color), nneed (the needle at night), dual (color of the small ring in the other unit), font, fw (weight), num
+// (number height, share of the dial's radius), nk (needle: line / taper / blade / wedge), rk (redline: band / hatch / line /
+// num), sm (small gauges: fan / round / half), sub (small lettering), panel (what the dials are set in)
+const GC_BASE = {face: '#0b0b0c', ink: '#f0efe9', need: '#ff5a1a', hub: '#26262a', red: '#c4241c', night: '#f4f1e4', font: 'sans', fw: 700, num: 0.17, nk: 'taper', rk: 'band', sm: 'fan'};
+const GC_ST = {
+  atach: {face: '#0a0a0b', ink: '#f4f2ea', need: '#ff4a1a', ring: '#b8babd', hub: '#1c1c1e', night: '#fff2d0', fw: 700, rk: 'band'},   // an add-on tachometer
+  // America, by decade
+  us50: {face: '#1d2a2c', ink: '#efe9d2', need: '#e8431f', hub: '#c9c9c2', ring: '#c9c9c2', night: '#bfe8b8', font: 'fut', fw: 500, rk: 'line'},
+  us60: {face: '#101213', ink: '#eceade', need: '#ff6a1a', hub: '#b9bbbd', ring: '#c4c6c8', night: '#8fe6c4', font: 'fut', fw: 500, rk: 'line', sm: 'half'},
+  us70: {face: '#0d0d0d', ink: '#e9e4d2', need: '#ff6a1a', hub: '#2c2c2c', ring: '#3a3a3a', night: '#8fe08a', font: 'sans', fw: 500, sm: 'fan'},
+  us80: {face: '#0a0b0d', ink: '#f0f0ee', need: '#ff6a1a', hub: '#1c1c1e', night: '#9fe8b0', dual: '#5f8fc4', fw: 500, num: 0.16},
+  us90: {face: '#0a0a0c', ink: '#f2f2f2', need: '#ff4a1a', hub: '#1c1c1e', night: '#8ff0c0', dual: '#7f8f9f', fw: 500},
+  us00: {face: '#101114', ink: '#f4f4f4', need: '#ff3a20', hub: '#1c1c20', ring: '#8d9298', night: '#e6f2ff', dual: '#93a0ad', fw: 700},
+  us10: {face: '#0a0c0f', ink: '#f4f6f8', need: '#ff3a20', hub: '#16181c', ring: '#7e858d', night: '#eaf4ff', dual: '#8b98a6', fw: 700, font: 'din'},
+  gmTruck: {face: '#0c0c0c', ink: '#efece2', need: '#ff6a1a', hub: '#1a1a1a', ring: '#1f1f1f', night: '#8fe08a', dual: '#9a8f6a', fw: 500},
+  corv60: {face: '#101418', ink: '#eef0ea', need: '#e8431f', hub: '#c9cbcd', ring: '#c9cbcd', night: '#9fe8c0', font: 'fut', fw: 500, rk: 'line', sm: 'half'},
+  corv70: {face: '#0b0c0d', ink: '#e8efe6', need: '#ff4a20', hub: '#1c1c1e', ring: '#55585c', night: '#8fe6a8', font: 'fut', fw: 500, rk: 'hatch', sm: 'round'},
+  c4: {face: '#0c0c0f', ink: '#f2b84a', need: '#ffb020', hub: '#141416', night: '#ffa62a', red: '#ff5a2a', fw: 700, nk: 'line', sm: 'fan'},
+  corvNew: {face: '#24262a', ink: '#f2f4f6', need: '#ff2a1a', hub: '#1a1a1c', ring: '#0e0e10', night: '#f0f6ff', dual: '#9aa4ae', fw: 700, rk: 'hatch', sm: 'round'},
+  c6: {face: '#1d1f22', ink: '#f2f6f8', need: '#ff2a1a', hub: '#2a2c30', ring: '#a4a9ae', night: '#bfe8ff', dual: '#7fb0c4', fw: 700, rk: 'hatch', sm: 'round'},
+  pont60: {face: '#0f1f26', ink: '#e8efe8', need: '#ff6a1a', hub: '#c4c6c8', ring: '#c9cbcd', night: '#7fe0d8', font: 'fut', fw: 500, rk: 'band', sm: 'half', panel: {k: 'wood', c: '#7a4a22'}},
+  pontRed: {face: '#0a0a0b', ink: '#eeeeea', need: '#ff7a1a', hub: '#1c1c1e', night: '#ff4a30', nneed: '#ffb04a', red: '#d8281c', fw: 700},
+  turned: {face: '#0c0c0c', ink: '#f0eee4', need: '#ff6a1a', hub: '#1a1a1a', ring: '#2a2a2a', night: '#ff6a40', fw: 500, panel: {k: 'turned', c: '#b4b0a4'}, sm: 'fan', dual: '#9a968a'},
+  mopar: {face: '#0c0e10', ink: '#eceee8', need: '#ff6a1a', hub: '#2a2a2c', ring: '#b4b8bc', night: '#9fe8d0', font: 'fut', fw: 500, rk: 'band', sm: 'half'},
+  mopar80: {face: '#0b0c0d', ink: '#efefe8', need: '#ff7a1a', hub: '#1c1c1e', ring: '#8a7a5a', night: '#8fe0b0', dual: '#c49a4a', fw: 500, panel: {k: 'wood', c: '#6a4426'}},
+  dodgeWhite: {face: '#e6e6e2', ink: '#17181a', need: '#e8281a', hub: '#1c1c1e', ring: '#9aa0a6', night: '#7fe8e0', red: '#d8281c', fw: 700, sm: 'round'},
+  fordGreen: {face: '#0a0c0c', ink: '#eef0ec', need: '#ff5a1a', hub: '#1c1c1e', night: '#5fe88a', dual: '#6f9f84', fw: 500, num: 0.16},
+  mach: {face: '#141518', ink: '#f2f4f4', need: '#ff4a1a', hub: '#1c1c1e', ring: '#9aa0a6', night: '#6fd8e8', fw: 700, font: 'cond', num: 0.21, rk: 'line'},
+  stang05: {face: '#3a4048', ink: '#f2f4f6', need: '#ff3a1a', hub: '#1c1c20', ring: '#d4d8dc', ringW: 0.09, night: '#8fd0ff', fw: 700, sm: 'fan', rk: 'line', font: 'cond', num: 0.2},
+  srtWhite: {face: '#dcdcd8', ink: '#1b1b1d', need: '#e0201a', hub: '#1c1c1e', ring: '#b8bcc0', night: '#ff5a40', red: '#e0201a', fw: 700, sm: 'round'},
+  hellcat: {face: '#0a0a0b', ink: '#f2f2f2', need: '#ff2a1a', hub: '#141416', ring: '#a81c16', ringW: 0.1, night: '#ffffff', red: '#ff2a1a', fw: 700, sm: 'fan', font: 'din'},
+  g8: {face: '#141416', ink: '#f2f2f2', need: '#f4f4f4', hub: '#1c1c1e', ring: '#3a3a3e', night: '#ff5a48', nneed: '#ffffff', core: '#b8241c', fw: 700, sm: 'fan', rk: 'line'},
+  gtoRed: {face: '#8a1c20', ink: '#f6f2ee', need: '#ffffff', hub: '#2a2a2c', ring: '#c4c8cc', night: '#ffe0d8', nneed: '#ffffff', red: '#ffd0c0', fw: 700, sm: 'fan', rk: 'line'},
+  luxo: {face: '#0c0b0c', ink: '#f4efe4', need: '#ff3a30', hub: '#1c1c1e', ring: '#6a6460', night: '#f4f0e8', fw: 500, font: 'sans', num: 0.15, rk: 'line'},
+  // Germany
+  vwOld: {face: '#17181a', ink: '#ecebe2', need: '#e8e4d0', hub: '#c4c6c2', ring: '#c9cbc6', night: '#f0ecd0', core: '#8a8d8a', fw: 500, font: 'fut', nk: 'line'},
+  vw80: {face: '#0b0b0c', ink: '#f2f2ee', need: '#ff5a20', hub: '#1c1c1e', night: '#f4c04a', dual: '#c49a4a', fw: 700, rk: 'line', sm: 'fan'},
+  vw90: {face: '#09090a', ink: '#f2f2ee', need: '#e3401b', hub: '#2a2a2e', ring: '#1e1e21', night: '#f2f2ee', dual: '#c4642a', fw: 700, sm: 'fan'},
+  vwBlue: {face: '#0b0b0e', ink: '#f2f2f4', need: '#ff3a20', hub: '#c4c6c8', ring: '#5a5e64', night: '#6fa0ff', nneed: '#ff4a3a', dual: '#8f96a0', fw: 700, sm: 'fan'},
+  vwNew: {face: '#0c0c0e', ink: '#f6f6f6', need: '#ff2a1a', hub: '#a4a8ac', ring: '#b8bcc0', night: '#f6f6f6', dual: '#a0a4a8', fw: 700, sm: 'fan', rk: 'hatch'},
+  bmw80: {face: '#0b0b0c', ink: '#f4f4ee', need: '#ff5a1a', hub: '#141416', night: '#ff7a2a', nneed: '#ff5a1a', red: '#d8281c', dual: '#c46a3a', fw: 700, num: 0.165, nk: 'blade', rk: 'hatch', sm: 'fan'},
+  bmw90: {face: '#0c0c0e', ink: '#f4f4f0', need: '#ff4a1a', hub: '#1a1a1c', ring: '#8d9196', ringW: 0.035, night: '#ff7a30', nneed: '#ff5a1a', red: '#d8281c', dual: '#b4653a', fw: 700, num: 0.165, nk: 'blade', sm: 'fan'},
+  bmwM: {face: '#54575c', ink: '#f6f6f6', need: '#ff2a1a', hub: '#2a2a2c', ring: '#c9cdd1', ringW: 0.04, night: '#ffa04a', nneed: '#ff3a1a', red: '#ff2a1a', fw: 700, num: 0.165, nk: 'blade', sm: 'fan'},
+  por: {face: '#0a0a0b', ink: '#f2f2ec', need: '#ff6a2a', hub: '#0e0e10', ring: '#141416', night: '#f2efe0', red: '#e0281c', dual: '#d0c8b0', fw: 700, num: 0.17, nk: 'blade', rk: 'line', sm: 'half', font: 'din'},
+  p944: {face: '#0b0b0d', ink: '#f0efe8', need: '#ff7a1a', hub: '#1a1a1c', ring: '#232326', night: '#ffb45a', red: '#e0281c', dual: '#b0a890', fw: 500, rk: 'line', sm: 'fan', font: 'din'},
+  audi: {face: '#0a0a0b', ink: '#f2f0ea', need: '#ff4a1a', hub: '#1a1a1c', night: '#ffe0a0', dual: '#c4502a', red: '#ff6a1a', fw: 700, rk: 'band'},
+  merc: {face: '#0b0b0c', ink: '#f2efe4', need: '#ff8a1a', hub: '#141416', ring: '#1c1c1f', night: '#f4e8c0', dual: '#a8a08c', fw: 500, nk: 'blade', rk: 'line', sm: 'half', num: 0.15},
+  // Italy, Britain, Sweden
+  alfa: {face: '#0c0d0e', ink: '#f0efe8', need: '#f0efe8', hub: '#141416', ring: '#a4a8ac', night: '#a8f0b0', fw: 500, nk: 'line', rk: 'band', font: 'sans', num: 0.16, sm: 'half'},
+  fiat: {face: '#d8d4c4', ink: '#22221f', need: '#d8281c', hub: '#3a3a36', night: '#f0e6b0', font: 'fut', fw: 700, num: 0.24, nk: 'line'},
+  ferO: {face: '#0c0b0a', ink: '#ff8a2a', need: '#ff6a1a', hub: '#141416', ring: '#1f1f22', night: '#ff8a2a', red: '#e8281c', fw: 700, num: 0.15, sm: 'half', font: 'sans'},
+  ferW: {face: '#0a0a0b', ink: '#f4f4ee', need: '#ff4a1a', hub: '#141416', ring: '#c4c8cc', ringW: 0.035, night: '#5ff0a0', red: '#e8281c', fw: 700, num: 0.15, sm: 'half'},
+  ferF: {face: '#0a0a0b', ink: '#f2efe6', need: '#ff7a1a', hub: '#141416', ring: '#26262a', night: '#ffb060', red: '#e8281c', fw: 700, num: 0.15, sm: 'half'},
+  lambo: {face: '#0a0b0b', ink: '#dff0dc', need: '#ff6a1a', hub: '#141416', ring: '#8a8e92', night: '#7fe8a0', red: '#e8281c', fw: 700, num: 0.15, sm: 'half'},
+  lamboY: {face: '#0a0b0c', ink: '#f2f2ea', need: '#ffd020', hub: '#141416', ring: '#3a3a3e', night: '#a8f0d0', red: '#e8281c', fw: 700, num: 0.15, sm: 'half'},
+  lancia: {face: '#0b0b0c', ink: '#f4d02a', need: '#ffd020', hub: '#141416', ring: '#1c1c1e', night: '#ffd43a', nneed: '#ff7a1a', red: '#ff3a1a', fw: 700, num: 0.15, nk: 'line', sm: 'round', panel: {k: 'flat', c: '#4a4c50'}},
+  smiths: {face: '#141516', ink: '#f2f0e6', need: '#f2f0e6', hub: '#1c1c1e', ring: '#5a5c5e', night: '#a0f0b0', dual: '#a8a698', fw: 500, nk: 'line', sm: 'half', rk: 'line'},
+  volvo: {face: '#0c0d0e', ink: '#f0f0ea', need: '#ff7a1a', hub: '#1c1c1e', night: '#b8f0b0', dual: '#a8a89c', fw: 500, rk: 'line', sm: 'fan'},
+  // Japan
+  jp60: {face: '#121314', ink: '#e8e6da', need: '#ff6a1a', hub: '#c4c6c8', ring: '#c4c6c8', night: '#a8e8b0', font: 'fut', fw: 500, sm: 'half', rk: 'line', core: '#2a2c2e'},
+  jp70: {face: '#0d0d0e', ink: '#ece8da', need: '#ff6a1a', hub: '#26262a', ring: '#5a5c5e', night: '#8fe08a', font: 'sans', fw: 500, sm: 'half', rk: 'band', dual: '#8a8a7e'},
+  toy80: {face: '#0c0d0f', ink: '#eeeee6', need: '#ff6a1a', hub: '#1c1c1f', night: '#6fe07a', dual: '#c49a3a', fw: 500, num: 0.16, rk: 'band', sm: 'fan'},
+  toy90: {face: '#0b0b0d', ink: '#f2f2ee', need: '#ff5a1a', hub: '#1c1c1f', night: '#7fe88a', dual: '#8f9890', fw: 500, num: 0.165, sm: 'fan'},
+  toy00: {face: '#0b0c0e', ink: '#f4f4f0', need: '#ff4a1a', hub: '#1c1c1f', ring: '#4a4e54', night: '#ff9a4a', dual: '#9a9690', fw: 700, sm: 'fan', rk: 'line'},
+  opti: {face: '#0b0c10', ink: '#f4f8ff', need: '#ff3a20', hub: '#1c1c20', ring: '#6a7078', night: '#e8f4ff', dual: '#7f98b4', fw: 700, sm: 'fan', rk: 'line', font: 'din'},
+  lcOld: {face: '#15171a', ink: '#f0f0ea', need: '#e8431f', hub: '#1c1c1e', night: '#c4f0b0', font: 'fut', fw: 700, num: 0.22, panel: {k: 'flat', c: '#b4b2a8'}, nk: 'line'},
+  sup4: {face: '#0a0a0b', ink: '#f4f4f0', need: '#ff5a1a', hub: '#1a1a1c', ring: '#26262a', night: '#f0b860', red: '#c4241c', fw: 700, sm: 'fan', rk: 'band', font: 'sans'},
+  honda80: {face: '#0b0b0c', ink: '#f4f4f0', need: '#ff5a1a', hub: '#1c1c1e', night: '#ffb04a', dual: '#8f8f88', fw: 500, sm: 'fan', rk: 'band', num: 0.165},
+  acura: {face: '#0a0a0b', ink: '#f6f6f2', need: '#ff6a1a', hub: '#1a1a1c', night: '#ffa83a', dual: '#9a968a', fw: 700, sm: 'fan', rk: 'band'},
+  typeR: {face: '#101012', ink: '#f6f6f0', need: '#ffd02a', hub: '#1a1a1c', night: '#ffb04a', nneed: '#ffd02a', dual: '#9a968a', fw: 700, sm: 'fan', rk: 'num', ring: '#26262a'},
+  crv: {face: '#16181b', ink: '#f4f6f8', need: '#ff2a1a', hub: '#1c1c20', ring: '#c4c8cc', ringW: 0.045, night: '#8fb4ff', dual: '#9aa4ae', fw: 700, sm: 'fan', rk: 'line'},
+  nis80: {face: '#0c0d0f', ink: '#f0f0ec', need: '#ff6a1a', hub: '#1c1c1f', night: '#9ff0b0', dual: '#8a948c', fw: 500, sm: 'fan', rk: 'line', num: 0.16},
+  nisZ: {face: '#0b0b0d', ink: '#f2f2ee', need: '#ff3a1a', hub: '#1c1c1f', night: '#ff9a4a', dual: '#a48a6a', fw: 500, sm: 'fan', rk: 'line', num: 0.16},
+  gtr: {face: '#0b0b0d', ink: '#f2f2ec', need: '#ff4a1a', hub: '#1c1c1f', ring: '#2a2a2e', night: '#ffb060', fw: 700, sm: 'round', rk: 'line', num: 0.16},
+  r34: {face: '#0c0d10', ink: '#f0f4e8', need: '#ff4a1a', hub: '#1c1c1f', ring: '#8d9298', ringW: 0.05, night: '#b8f04a', red: '#d8281c', fw: 700, sm: 'round', rk: 'line', num: 0.16},
+  s15: {face: '#d6d8da', ink: '#1a1a1c', need: '#e8281a', hub: '#1c1c1e', ring: '#8a8e94', night: '#ffb46a', red: '#d8281c', fw: 700, sm: 'round', rk: 'band'},
+  z33: {face: '#0c0c0e', ink: '#f4f2ea', need: '#ff4a1a', hub: '#1c1c1f', ring: '#a4a8ac', ringW: 0.07, night: '#ff8a3a', red: '#e8281c', fw: 700, sm: 'fan', rk: 'line', font: 'din'},
+  maz80: {face: '#0c0b0b', ink: '#f2efe6', need: '#ff4a1a', hub: '#1c1c1e', night: '#ff6a30', dual: '#c4502a', fw: 500, sm: 'fan', rk: 'line', num: 0.16},
+  miata: {face: '#0b0b0d', ink: '#f4f4ee', need: '#ff5a1a', hub: '#1c1c1e', ring: '#b0b4b8', ringW: 0.03, night: '#8ff0b8', fw: 500, sm: 'half', rk: 'band', num: 0.165},
+  fd: {face: '#0a0a0b', ink: '#f4f2ec', need: '#ff3a1a', hub: '#1c1c1e', ring: '#5a5c60', ringW: 0.03, night: '#ff5a40', nneed: '#ffffff', fw: 700, sm: 'half', rk: 'line', num: 0.16},
+  rx8: {face: '#0a0a0c', ink: '#f6f6f6', need: '#ff2a1a', hub: '#1c1c20', ring: '#9aa0a6', ringW: 0.05, night: '#ff6a5a', nneed: '#ffffff', fw: 700, rk: 'band', font: 'din', sm: 'fan'},
+  sub80: {face: '#17191b', ink: '#eeeeE6', need: '#ffd24a', hub: '#1c1c1e', night: '#8fe89a', dual: '#c49a3a', fw: 500, sm: 'fan', rk: 'band'},
+  subRed: {face: '#0b0b0d', ink: '#f4f2ee', need: '#ff3a1a', hub: '#1c1c1f', night: '#ff4a38', nneed: '#ffd0c0', dual: '#a8604a', fw: 700, sm: 'fan', rk: 'band'},
+  wrx: {face: '#d8dadc', ink: '#17181a', need: '#e8281a', hub: '#1c1c1e', night: '#ff6a50', red: '#d8281c', fw: 700, sm: 'fan', rk: 'num', ring: '#6a6e74'},
+  subNew: {face: '#0a0a0c', ink: '#f4f2f0', need: '#ff2a1a', hub: '#1c1c20', ring: '#8d9298', night: '#ff4a40', nneed: '#ffffff', dual: '#a86a60', fw: 700, sm: 'fan', rk: 'hatch', font: 'din'},
+  evo: {face: '#101114', ink: '#f6f6f2', need: '#ff2a1a', hub: '#1c1c1f', ring: '#3a3a3e', night: '#ff9a5a', red: '#ff2a1a', fw: 700, sm: 'round', rk: 'num'},
+  cheap: {face: '#101113', ink: '#ecece6', need: '#ff6a1a', hub: '#1c1c1e', night: '#9fe89a', dual: '#5f9fc4', fw: 500, num: 0.17, sm: 'half'},
+  jeep: {face: '#0c0d0d', ink: '#eeece2', need: '#ff6a1a', hub: '#1c1c1e', ring: '#8a8e90', night: '#8fe08a', dual: '#6fa0b4', fw: 500, sm: 'fan'},
+  jeep00: {face: '#101214', ink: '#f2f4f4', need: '#ff4a1a', hub: '#1c1c1e', ring: '#b0b4b8', night: '#8fe8c0', dual: '#8fa49c', fw: 700, sm: 'fan', rk: 'line'},
+  // Screens: lit day and night
+  scr: {face: '#070a0f', ink: '#e8f2ff', need: '#ff3a2a', hub: '#0e141c', night: '#e8f2ff', screen: true, fw: 700, font: 'din', rk: 'band', nk: 'line', sm: 'fan', dual: '#5f7f9f', panel: {k: 'screen', c: '#05080c'}},
+  scrBlue: {face: '#08111f', ink: '#e4f0ff', need: '#6fc4ff', hub: '#0e1a2c', ring: '#2a5f9a', night: '#e4f0ff', red: '#ff4a30', screen: true, fw: 700, font: 'din', rk: 'band', nk: 'line', sm: 'fan', panel: {k: 'screen', c: '#060c16'}},
+  scrRed: {face: '#0a0607', ink: '#fbeeee', need: '#ff2a1a', hub: '#1c0e0e', ring: '#8a1c18', night: '#fbeeee', red: '#ff2a1a', yel: '#ffb020', screen: true, fw: 700, font: 'din', rk: 'band', nk: 'line', sm: 'fan', panel: {k: 'screen', c: '#100708'}},
+  scrGR: {face: '#060708', ink: '#f2f4f4', need: '#ff2a1a', hub: '#101214', ring: '#5a5e62', night: '#f2f4f4', red: '#ff2a1a', screen: true, fw: 700, font: 'din', rk: 'band', nk: 'line', sm: 'fan', panel: {k: 'screen', c: '#040506'}},
+  scrGreen: {face: '#081008', ink: '#eef6e4', need: '#c4f04a', hub: '#0e160e', ring: '#6f9f2a', night: '#eef6e4', red: '#ff4a30', yel: '#f0d02a', screen: true, fw: 700, font: 'din', rk: 'band', nk: 'line', sm: 'fan', panel: {k: 'screen', c: '#060906'}},
+  semi: {face: '#101112', ink: '#f2f0e6', need: '#ff6a1a', hub: '#1c1c1e', ring: '#c9cbcd', ringW: 0.08, night: '#a0f0b0', dual: '#9a968a', fw: 500, sm: 'half', rk: 'band', panel: {k: 'wood', c: '#5a3318'}}
+};
+
+// ---- Layouts: a list of instruments. dial(what, x, y, r, extra); what: speed, tach, or a small gauge. The first argument
+// of each layout is the car's line, for the few things that differ (tl: tachometer on the left)
+const gcD = (k, x, y, r, o) => Object.assign({t: 'd', k, x, y, r}, o);
+const gcBar = (k, x, y, w, h, o) => Object.assign({t: 'b', k, x, y, w, h}, o);
+const gcGear = (x, y, s) => ({t: 'gear', x, y, s});
+const gcLamps = (x, y, n = 1, s = 0.075) => ({t: 'lamps', x, y, n, s});   // n: how many side by side before the next row
+const gcOdo = (x, y, h, o) => Object.assign({t: 'odo', x, y, h}, o);
+const gcNum = (x, y, h, o) => Object.assign({t: 'num', x, y, h}, o);
+const gcTwo = (a, b, x, y, r, o) => [gcD(a, x, y, r, o), gcD(b, x, y, r, o)];
+const GC_LAY = {
+  // two big dials; a small one at each end
+  twin: c => { const a = c.tl ? 0.55 : -0.55; return [gcD('speed', a, 0, 0.45), gcD('tach', -a, 0, 0.45), gcD(c.g1 || 'fuel', -1.22, 0.1, 0.2), gcD(c.g2 || 'temp', 1.22, 0.1, 0.2), gcGear(0, -0.36, 0.16), gcLamps(0, -0.2)]; },
+  // two big dials; two small ones stacked at each end
+  twin4: c => { const a = c.tl ? 0.47 : -0.47; return [gcD('speed', a, 0, 0.42), gcD('tach', -a, 0, 0.42), gcD('fuel', -1.12, -0.22, 0.19), gcD('temp', -1.16, 0.22, 0.19), gcD(c.g1 || 'oil', 1.12, -0.22, 0.19), gcD(c.g2 || 'volt', 1.16, 0.22, 0.19), gcGear(0, -0.38, 0.13), gcLamps(0, -0.26, 1, 0.06)]; },
+  // two big dials apart, small ones stacked between
+  twinV: c => { const a = c.tl ? 0.8 : -0.8; return [gcD('speed', a, 0, 0.46), gcD('tach', -a, 0, 0.46), gcD(c.g1 || 'temp', 0, -0.24, 0.21), gcD(c.g2 || 'fuel', 0, 0.23, 0.21), gcGear(-0.27, -0.4, 0.13), gcLamps(0.27, -0.42, 1, 0.06)]; },
+  // two big dials apart, four small ones in a square between
+  mid4: c => { const a = c.tl ? 0.88 : -0.88; return [gcD('speed', a, 0, 0.46), gcD('tach', -a, 0, 0.46), gcD('fuel', -0.2, -0.2, 0.185), gcD('temp', 0.2, -0.2, 0.185), gcD('oil', -0.2, 0.2, 0.185), gcD('volt', 0.2, 0.2, 0.185), gcGear(-0.42, -0.41, 0.12), gcLamps(0.42, -0.43, 1, 0.055)]; },
+  // two big dials apart and three small ones in an arch between (the third-generation Camaro)
+  arch3: c => [gcD('speed', -0.85, 0.02, 0.46), gcD('tach', 0.85, 0.02, 0.46), gcD('oil', -0.24, 0.02, 0.15), gcD('temp', 0, -0.26, 0.17), gcD('volt', 0.24, 0.02, 0.15), gcD('fuel', 0, 0.2, 0.13), gcGear(-0.36, -0.36, 0.13), gcLamps(0.36, -0.42, 1, 0.055)],
+  // small ones at the left, then the two big dials
+  left2: c => [gcD(c.g1 || 'temp', -1.12, -0.22, 0.2), gcD(c.g2 || 'fuel', -1.16, 0.23, 0.2), gcD(c.tl ? 'tach' : 'speed', -0.36, 0, 0.46), gcD(c.tl ? 'speed' : 'tach', 0.66, 0, 0.46), gcGear(1.27, -0.12, 0.16), gcLamps(1.27, 0.05)],
+  left3: c => [gcD('oil', -1.16, -0.23, 0.18), gcD('fuel', -1.22, 0.18, 0.18), gcD('temp', -0.86, 0.29, 0.16), gcD('tach', -0.28, 0, 0.47), gcD('speed', 0.7, 0.03, 0.42), gcGear(1.26, -0.1, 0.16), gcLamps(1.27, 0.07)],
+  left4: c => [gcD('temp', -1.24, -0.2, 0.17), gcD('oil', -0.86, -0.24, 0.17), gcD('fuel', -1.24, 0.2, 0.17), gcD(CFG.turbo || CFG.sc ? 'boost' : 'volt', -0.86, 0.2, 0.17), gcD(c.tl ? 'tach' : 'speed', -0.17, 0, 0.46), gcD(c.tl ? 'speed' : 'tach', 0.8, 0, 0.46), gcGear(1.34, 0, 0.13), gcLamps(1.35, 0.13, 1, 0.055)],
+  // the two big dials, then small ones at the right
+  right2: c => [gcD(c.tl ? 'tach' : 'speed', -0.82, 0, 0.46), gcD(c.tl ? 'speed' : 'tach', 0.18, 0, 0.46), gcD(c.g1 || 'temp', 0.9, -0.22, 0.2), gcD(c.g2 || 'fuel', 0.94, 0.23, 0.2), gcGear(1.27, -0.12, 0.15), gcLamps(1.28, 0.04, 1, 0.065)],
+  // three in a row: a big one in the middle (c.c: what it is), the other to one side, fuel and temperature sharing the third
+  trio: c => { const m = c.c || 'tach', o = m === 'tach' ? 'speed' : 'tach', s = c.flip ? 1 : -1, r = c.sr || 0.38, x = 0.5 + r;
+    return [gcD(o, s * x, 0.05, r), {t: 'pod', x: -s * x, y: 0.05, r}, gcD(c.g1 || 'temp', -s * x, 0.05 - r * 0.42, r * 0.5, {bare: 1}), gcD(c.g2 || 'fuel', -s * x, 0.05 + r * 0.42, r * 0.5, {bare: 1}), gcD(m, 0, 0, 0.48), gcGear(-0.53, -0.4, 0.12), gcLamps(0.53, -0.44, 1, 0.055)]; },
+  // three pods with a pair of gauges each side of one big speedometer (no tachometer)
+  pods3: c => [{t: 'pod', x: -1.0, y: 0, r: 0.37, sq: c.sq}, gcD('temp', -1.0, -0.16, 0.19, {bare: 1}), gcD('oil', -1.0, 0.18, 0.19, {bare: 1}), gcD('speed', 0, 0, 0.47, {sq: c.sq}), {t: 'pod', x: 1.0, y: 0, r: 0.37, sq: c.sq}, gcD('fuel', 1.0, -0.16, 0.19, {bare: 1}), gcD('volt', 1.0, 0.18, 0.19, {bare: 1}), gcGear(-0.55, -0.36, 0.13), gcLamps(0.55, -0.4, 1, 0.055)],
+  // the 911's five, overlapping, the tachometer in the middle
+  five911: c => [gcD('fuel', -1.24, 0.06, 0.24), gcD('clock', 1.24, 0.06, 0.24), {t: 'pod', x: -0.77, y: 0.03, r: 0.36}, gcD('oilt', -0.77, -0.13, 0.18, {bare: 1}), gcD('oil', -0.77, 0.19, 0.18, {bare: 1}), gcD('speed', 0.77, 0.03, 0.36), gcD('tach', 0, 0, 0.48), gcGear(-0.53, -0.42, 0.12), gcLamps(0.5, -0.44, 1, 0.055)],
+  // four or five equal pods in a row
+  row4: c => { const w = c.row || ['fuel', 'speed', 'tach', 'temp'], n = w.length, d = n === 3 ? 0.92 : n === 4 ? 0.7 : 0.56, r = Math.min(d * 0.49, 0.44), out = []; w.forEach((k, i) => { const x = (i - (n - 1) / 2) * d; if (k.includes('+')) { const [a, b] = k.split('+'); out.push({t: 'pod', x, y: 0, r}, gcD(a, x, -r * 0.4, r * 0.48, {bare: 1}), gcD(b, x, r * 0.44, r * 0.48, {bare: 1})); } else out.push(gcD(k, x, 0, r)); }); out.push(gcGear(n % 2 ? d / 2 : 0, -0.41, 0.12), gcLamps(n === 3 ? -d / 2 : d, -0.44, 1, 0.055)); return out; },
+  // the Charger's: two big, then four small in a row
+  two4: c => [gcD(c.tl ? 'tach' : 'speed', -0.98, 0, 0.43), gcD(c.tl ? 'speed' : 'tach', -0.1, 0, 0.43), ...['fuel', 'temp', 'oil', 'amp'].map((k, i) => gcD(k, 0.47 + (i % 2) * 0.05 + i * 0.235, i % 2 ? 0.15 : -0.17, 0.165)), gcGear(1.27, -0.33, 0.14), gcLamps(0.55, 0.3, 1, 0.055)],
+  // a big speedometer with four small ones in a square beside it, and the other big dial at the far end
+  four1: c => { const s = c.flip ? -1 : 1; return [gcD('fuel', -1.2 * s, -0.22, 0.19), gcD('temp', -0.79 * s, -0.22, 0.19), gcD('volt', -1.2 * s, 0.2, 0.19), gcD('oil', -0.79 * s, 0.2, 0.19), gcD('speed', -0.08 * s, 0, 0.47), ...(c.noTach ? [gcD('clock', 0.85 * s, 0, 0.36)] : [gcD('tach', 0.86 * s, 0, 0.4)]), gcGear(0.41 * s, -0.4, 0.12), gcLamps(1.34 * s, -0.2, 1, 0.06)]; },
+  // one big speedometer with everything in it (c.in: the small gauges in its foot)
+  one: c => [gcD('speed', 0, 0, 0.49, c.in ? {a0: -112, a1: 112, odoY: -0.27, unitY: -0.42} : {}), ...(c.sm ? c.sm.map((k, i) => gcD(k, i ? 0.92 : -0.92, 0.08, 0.27)) : []), ...(c.in ? c.in.map((k, i, a) => gcD(k, a.length > 2 ? (i - 1) * 0.235 : (i ? 0.145 : -0.145), a.length > 2 ? (i === 1 ? 0.32 : 0.27) : 0.27, a.length > 2 ? 0.115 : 0.135, {bare: 1})) : []), gcGear(c.sm ? 0.55 : 0.66, -0.36, 0.14), gcLamps(c.sm ? -0.57 : 0.66, -0.4 + (c.sm ? 0 : 0.18), 1)],
+  // a half-round speedometer with little windows under it (1950s trucks, the FJ40, the Fiat 500)
+  half: c => [{t: 'd', k: 'speed', x: 0, y: 0.32, r: 0.76, a0: -72, a1: 72, fan: 0.42}, ...(c.win || ['oil', 'fuel', 'temp', 'amp']).map((k, i, a) => { const n = a.length, w = n > 2 ? 0.44 : 0.5, side = i < n / 2 ? -1 : 1, j = n > 2 ? (i < n / 2 ? n / 2 - 1 - i : i - n / 2) : 0; return gcBar(k, side * (0.3 + j * 0.5), 0.36, w, 0.17); }), gcGear(1.0, -0.2, 0.17), gcLamps(-1.0, -0.28, 1)],
+  // a strip speedometer right across with a needle that slides or swings, small gauges under it
+  strip: c => [{t: 'strip', k: 'speed', x: 0, y: -0.2, w: 2.3, h: 0.42, bow: c.bow || 0, slide: c.slide}, ...(c.win || ['fuel', 'temp']).map((k, i, a) => gcBar(k, a.length === 2 ? (i ? 0.72 : -0.72) : (i - (a.length - 1) / 2) * 0.6 - 0.05, 0.2, a.length === 2 ? 0.66 : 0.54, 0.2)), c.win && c.win.length > 2 ? gcGear(1.31, 0.13, 0.14) : gcGear(0, 0.17, 0.17), c.win && c.win.length > 2 ? gcLamps(1.31, 0.25, 1, 0.055) : gcLamps(1.22, 0.14)],
+  // strip speedometer over two round gauge pods (1963 Galaxie)
+  stripPods: c => [{t: 'strip', k: 'speed', x: 0, y: -0.12, w: 1.86, h: 0.46, bow: 0}, gcD('fuel', -1.18, 0, 0.24), gcD('temp', 1.18, 0, 0.24), gcGear(0, 0.25, 0.17), gcLamps(-0.34, 0.22, 2)],
+  // the first Corvette's arch over a round tachometer
+  arch: c => [{t: 'd', k: 'speed', x: 0, y: 0.46, r: 0.94, a0: -66, a1: 66, fan: 0.66}, gcD('tach', 0, 0.16, 0.31), gcD('temp', -1.05, 0.23, 0.165), gcD('oil', -0.68, 0.33, 0.14), gcD('volt', 0.68, 0.33, 0.14), gcD('fuel', 1.05, 0.23, 0.165), gcGear(1.2, -0.2, 0.17), gcLamps(-1.2, -0.28, 1)],
+  // the 1990-96 Corvette: a sweeping tachometer, digital speed on an orange display, four small gauges
+  c4: c => [{t: 'd', k: 'tach', x: -0.62, y: 0.3, r: 0.72, a0: -80, a1: 22, fan: 0.6, nob: 1}, {t: 'lcd', x: 0, y: -0.1, w: 0.52, h: 0.5, c: '#ff8a2a', b: '#3a1606'}, gcNum(0, -0.14, 0.3, {c: '#1c0a02', on: '#ff8a2a'}), gcD('fuel', 0.48, -0.25, 0.18, {bare: 1}), gcD('oil', 0.82, -0.19, 0.18, {bare: 1}), gcD('temp', 1.09, 0.0, 0.18, {bare: 1}), gcD('volt', 1.25, 0.27, 0.17, {bare: 1}), gcOdo(0, 0.09, 0.08, {lcd: '#1c0a02', b: '#ff8a2a'}), gcGear(0.42, 0.24, 0.17), gcLamps(0.68, 0.2, 2, 0.065)],
+  // the S2000: an arc of lit segments over a digital speed
+  s2k: c => [{t: 'seg', x: 0, y: 0.98, r: 1.34, a0: -52, a1: 52, w: 0.13, c: '#ff8a1a', hi: '#ff3a20'}, gcNum(0.02, 0.1, 0.4, {on: '#ff5a1a'}), {t: 'segv', k: 'temp', x: -1.16, y: 0.4, w: 0.36, h: 0.06, c: '#ff8a1a'}, {t: 'segv', k: 'fuel', x: 1.16, y: 0.4, w: 0.36, h: 0.06, c: '#ff8a1a'}, gcOdo(0, 0.4, 0.085, {lcd: '#ff5a1a'}), gcGear(-0.5, 0.12, 0.2), gcLamps(-0.84, 0.0, 1, 0.065)],
+  // screens
+  scrRound: c => [gcD('tach', 0, 0, 0.49, {digit: 1, r0: 0.6}), {t: 'card', x: -1.0, y: 0, w: 0.76, h: 0.72}, {t: 'card', x: 1.0, y: 0, w: 0.76, h: 0.72}, gcD('temp', -1.0, -0.16, 0.2, {bare: 1}), gcD('oil', -1.0, 0.2, 0.2, {bare: 1}), gcD('fuel', 1.0, -0.16, 0.2, {bare: 1}), gcD(CFG.turbo || CFG.sc ? 'boost' : 'volt', 1.0, 0.2, 0.2, {bare: 1}), gcGear(0, -0.23, 0.14), gcLamps(0.56, -0.43, 1, 0.055)],
+  scrTwin: c => [gcD(c.tl ? 'tach' : 'speed', -0.86, 0, 0.46, c.tl ? {} : {digit: 1, r0: 0.55}), gcD(c.tl ? 'speed' : 'tach', 0.86, 0, 0.46, c.tl ? {digit: 1, r0: 0.55} : {}), {t: 'card', x: 0, y: 0.0, w: 0.72, h: 0.8}, gcGear(0, -0.24, 0.26), gcD('fuel', -0.17, 0.12, 0.16, {bare: 1}), gcD('temp', 0.17, 0.12, 0.16, {bare: 1}), gcOdo(0, 0.33, 0.075, {lcd: 1}), gcLamps(0.3, -0.33, 1, 0.06)],
+  scrArc: c => [gcD('tach', -0.86, 0.04, 0.45, {a0: -140, a1: 60, r0: 0.62, gearIn: 1}), {t: 'd', k: 'speed', x: 0.86, y: 0.04, r: 0.45, a0: -60, a1: 140, r0: 0.62, digit: 1}, ...['fuel', 'temp', 'oil', 'volt'].map((k, i) => gcD(k, (i - 1.5) * 0.24, -0.2, 0.115, {bare: 1, nw: 1})), {t: 'card', x: 0, y: 0.18, w: 0.8, h: 0.34}, gcOdo(0, 0.24, 0.08, {lcd: 1}), gcLamps(0, 0.06, 2, 0.055), gcGear(-0.86, 0.04, 0.24)],
+  scrBar: c => [{t: 'strip', k: 'tach', x: 0, y: -0.3, w: 2.4, h: 0.3, bow: 0, fill: 1}, gcNum(0, 0.16, 0.42, {}), gcGear(-0.6, 0.16, 0.34), {t: 'segv', k: 'temp', x: -1.12, y: 0.32, w: 0.4, h: 0.06}, {t: 'segv', k: 'fuel', x: 1.12, y: 0.32, w: 0.4, h: 0.06}, gcOdo(0.72, 0.1, 0.08, {lcd: 1}), gcLamps(0.6, 0.2, 2, 0.065)],
+  // a pair of dials either side of a small screen with the digital speed
+  scrMid: c => { const a = c.tl ? 0.87 : -0.87; return [gcD('speed', a, 0, 0.46), gcD('tach', -a, 0, 0.46), {t: 'card', x: 0, y: -0.02, w: 0.7, h: 0.78, c: '#06080c'}, gcNum(0, -0.12, 0.26, {on: '#f2f6fa'}), gcGear(0, 0.12, 0.17), {t: 'segv', k: 'temp', x: -0.17, y: 0.28, w: 0.26, h: 0.045, c: c.scol}, {t: 'segv', k: 'fuel', x: 0.17, y: 0.28, w: 0.26, h: 0.045, c: c.scol}, gcLamps(0, -0.37, 2, 0.05)]; },
+  // the Tesla's: a thin digital speed, a power bar and the battery
+  tesla: c => [gcNum(0, -0.12, 0.5, {on: '#f4f6f8', thin: 1}), {t: 'power', x: 0, y: 0.28, w: 1.7, h: 0.05}, {t: 'segv', k: 'fuel', x: 1.05, y: -0.12, w: 0.42, h: 0.12, solid: 1, c: '#5fc46a'}, gcGear(-1.05, -0.12, 0.26), gcLamps(-0.7, -0.16, 1, 0.065)],
+  // the big truck: speedometer and tachometer, and a wall of small gauges running on toward the door
+  semi: c => [gcD('speed', -0.26, 0, 0.42), gcD('tach', 0.77, 0, 0.42), ...['air', 'air', 'oil', 'temp', 'fuel', 'volt', 'pyro', 'boost'].map((k, i) => gcD(k, -0.83 - (i % 4) * 0.315, i < 4 ? -0.2 : 0.2, 0.155)), gcGear(0.255, -0.36, 0.13), gcLamps(0.255, -0.24, 1, 0.055)],
+  // the VW Cabrio's and the 1991 Celica's, as their dashes have them
+  vw3: c => [gcD('tach', -0.82, -0.05, 0.42, {unitY: -0.24}), gcD('speed', 0.82, -0.05, 0.42, {unitY: -0.24}), gcD('temp', -0.82, 0.22, 0.13, {bare: 1}), gcD('fuel', 0.82, 0.22, 0.13, {bare: 1}), {t: 'dots', x: 0, y: -0.3}, gcGear(0, 0.12, 0.16), gcLamps(0.24, -0.2), gcOdo(0, 0.34, 0.075, {lcd: '#9fd8a8', b: '#0d1a10'})],
+  t180: c => [gcD('speed', -0.6, 0.02, 0.44), gcD('tach', 0.6, 0.02, 0.44), gcD('fuel', -1.24, 0.1, 0.18), gcD('temp', 1.24, 0.1, 0.18), gcGear(0, -0.32, 0.16), gcLamps(0, -0.14)]
+};
+// The small gauges: where the needle is (0 to 1), what stands on the scale, the word on it, and the red part
+const gcOil = () => S.engineOn ? clamp(0.25 + S.rpm / CFG.redline * 0.55, 0, 1) : 0;
+const GC_SMALL = {
+  fuel: {f: () => fuelFrac(), l: ['E', '', 'F'], w: 'FUEL', red: [0, 0.1]},
+  temp: {f: () => tempFrac(), l: ['C', '', 'H'], n: ['100', '', '260'], w: 'TEMP', red: [5 / 6, 1]},
+  oil: {f: gcOil, l: ['0', '40', '80'], w: 'OIL', red: [0, 0.1]},
+  oilt: {f: () => tempFrac() * 0.9, l: ['60', '', '150'], w: 'OIL °C', red: [0.86, 1]},
+  volt: {f: () => S.engineOn ? 0.62 : 0.42, l: ['8', '', '18'], w: 'VOLTS'},
+  amp: {f: () => S.engineOn ? 0.58 : 0.42, l: ['−', '0', '+'], w: 'AMPS'},
+  boost: {f: () => clamp(boostNow() * (CFG.boostPsi || 0) / gcBoostTop(), 0, 1), l: () => ['0', '', String(gcBoostTop())], w: 'BOOST'},
+  vac: {f: () => S.engineOn ? clamp(0.85 - S.thr * 0.7, 0, 1) : 0, l: ['', '', ''], w: 'ECON'},
+  air: {f: () => S.engineOn ? 0.8 : 0.7, l: ['0', '', '150'], w: 'AIR', red: [0, 0.4]},
+  pyro: {f: () => clamp(S.thr * S.rpm / CFG.redline, 0, 1), l: ['', '', ''], w: 'PYRO', red: [0.85, 1]},
+  clock: {f: () => 0, l: ['', '', ''], w: ''}
+};
+const gcBoostTop = () => Math.max(10, Math.ceil(((CFG.boostPsi || 0) + 2) / 5) * 5);
+const gcMins = () => typeof SM3 !== 'undefined' && SM3.on && CAREER && CAREER.clock !== undefined ? CAREER.clock : (() => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); })();
+const gcMph = () => Math.abs(S.v) * (UNITS === 'mph' ? 2.23694 : 3.6);
+
+// ---- A car's cluster, worked out from its line (or its year, make and speed), for the units and engine it has now
+// What a car's own top speed is, in mph, near enough: the power against the air, or its gearing if that runs out first
+function gcTopSpeed(car) {
+  const P = (parseFloat(car.hp) || 100) * 746 * 0.85, A = (car.cda || car.dragA || 0.72) * 0.6, m = car.mass || 1400; let v = 5;
+  while (v < 130 && (m * 0.12 + A * v * v) * v < P) v += 0.5;
+  const n = car.ratios && Math.max(...Object.keys(car.ratios).map(Number)), g = n > 0 && car.fd && car.redline ? car.redline * Math.PI / 30 / (car.ratios[n] * car.fd) * (car.r || 0.31) : 999;
+  return Math.min(v, g) * 2.23694;
+}
+function gcAuto(body) {
+  const car = CARS[body], y = car.year || 1990, r = ROSTER.find(q => q.body === body), make = r ? r.name.split(' ')[0] : '', truck = r ? isTruck(r) : false, top = gcTopSpeed(car);
+  const us = ['Chevrolet', 'Pontiac', 'Ford', 'Buick', 'Lincoln', 'Dodge', 'Ram', 'Jeep', 'GMC', 'Oldsmobile', 'Plymouth', 'Cadillac', 'Chrysler', 'Mercury', 'AMC'].includes(make);
+  const st = us ? y < 1960 ? 'us50' : y < 1970 ? (make === 'Dodge' || make === 'Plymouth' ? 'mopar' : make === 'Pontiac' ? 'pont60' : 'us60') : y < 1980 ? 'us70' : y < 1990 ? 'us80' : y < 2000 ? 'us90' : y < 2010 ? 'us00' : y < 2020 ? 'us10' : 'scrBlue'
+    : make === 'BMW' ? y < 1990 ? 'bmw80' : y < 2000 ? 'bmw90' : 'bmwM' : make === 'Porsche' ? 'por' : make === 'Audi' ? 'audi' : make === 'Mercedes-Benz' ? 'merc' : make === 'Volkswagen' ? y < 1975 ? 'vwOld' : y < 1993 ? 'vw80' : y < 2010 ? 'vwBlue' : 'vwNew'
+    : make === 'Ferrari' ? 'ferF' : make === 'Lamborghini' ? 'lambo' : make === 'Alfa' ? 'alfa' : make === 'Volvo' ? 'volvo' : make === 'Honda' || make === 'Acura' ? y < 2001 ? 'honda80' : 'crv' : make === 'Nissan' ? y < 1995 ? 'nis80' : 'z33'
+    : make === 'Mazda' ? y < 1992 ? 'maz80' : 'fd' : make === 'Subaru' ? y < 1990 ? 'sub80' : y < 2010 ? 'subRed' : 'subNew' : y < 1970 ? 'jp60' : y < 1980 ? 'jp70' : y < 1990 ? 'toy80' : y < 2000 ? 'toy90' : y < 2020 ? 'toy00' : 'scr';
+  const l = y < 1960 ? 'half' : y < 1970 ? (truck ? 'one' : us ? 'strip' : 'one') : y < 1980 ? (truck ? 'pods3' : 'twin') : y >= 2020 ? 'scrTwin' : truck ? 'twin4' : 'twin';
+  const mph = us && y >= 1979 && y < 1985 ? 85 : [60, 80, 100, 120, 140, 160, 180, 200, 220].find(q => q >= top * 0.97) || 240;
+  return {l, s: st, mph};
+}
+// Speedometer steps that divide evenly: what is numbered, and the ticks between
+function gcBuild(body) {
+  const key = body + UNITS + CFG.gaugeMax + '|' + CFG.redZone + CFG.engineKey + (CFG.turbo || CFG.sc ? CFG.boostPsi : 0) + (CFG.electric ? 'e' : '');
+  if (GC.build.key === key) return GC.build;
+  const line = Object.assign(gcAuto(body), typeof GC_CARS !== 'undefined' ? GC_CARS[body] : null), st = Object.assign({}, GC_BASE, GC_ST[line.s], line.st), mph = UNITS === 'mph';
+  const stock = CFG.engineKey === body || !CFG.engineKey, kph = !mph;
+  const list = GC_LAY[line.l](line).map(I => Object.assign({}, I));
+  // the speedometer's figures: to line.mph by line.step (or by tens, twenties when it goes past 140), odd fives if line.five
+  const top = kph ? line.kph || Math.ceil(line.mph * 1.609 / 20 - 0.15) * 20 : line.mph, five = line.five && !kph, step = kph ? 20 : line.step || (top > 140 ? 20 : 10);
+  const rMax = Math.max(stock && line.rpm ? line.rpm * 1000 : 0, CFG.gaugeMax);
+  for (const I of list) {
+    I.st = st;
+    if (I.k === 'speed') {
+      Object.assign(I, {max: top, step, first: five ? 5 : 0, unit: kph ? 'km/h' : 'MPH', val: gcMph, hi: line.hi55 && !kph ? 55 : 0, dual: st.dual && line.dual !== 0});
+      const o = line.sp; if (o && I.t === 'd' && !I.fan) Object.assign(I, o);
+      if (I.a1 - I.a0 <= 200 && !I.fan && top >= 120 && I.step === 10) I.step = 20;
+      I.over = line.over !== undefined ? line.over : top <= 85 && !kph ? 0.13 : 0.03;
+    } else if (I.k === 'tach') {
+      const n = rMax / 1000, big = n > 12 ? 2000 : n <= 4 && !line.semi ? 500 : 1000;
+      Object.assign(I, {max: rMax, step: big, first: 0, unit: line.r100 ? 'RPM x100' : line.runit || 'RPM x1000', div: line.r100 ? 100 : 1000, val: () => S.rpm, red: CFG.redZone, over: 0.03});
+      if (line.r100) I.step = Math.max(1000, big);
+      const o = line.ta; if (o && I.t === 'd' && !I.fan) Object.assign(I, o);
+    } else if (I.k && GC_SMALL[I.k]) { const q = GC_SMALL[I.k]; Object.assign(I, {max: 1, val: q.f, small: q, over: 0}); }
+    if (I.t === 'd' && !I.small) { if (I.a0 === undefined) I.a0 = st.a0 ?? -135; if (I.a1 === undefined) I.a1 = st.a1 ?? 135; if (I.sq === undefined) I.sq = line.sq; }
+    if (I.small && I.t === 'd') gcSmallArc(I, st, line);
+  }
+  return (GC.build = {key, body, list, st, line, ext: line.l === 'semi' ? [-2.05, 1.35] : [-1.5, 1.5], tach: list.some(I => I.k === 'tach' || I.t === 'seg')});
+}
+// How a small gauge's needle swings: a fan over a pivot low in the dial, half a turn, or most of the way round
+function gcSmallArc(I, st, line) {
+  const m = I.bare ? 'fan' : line.small || st.sm;
+  if (I.k === 'clock') { I.a0 = 0; I.a1 = 360; I.pv = 0; return; }
+  if (m === 'round') { I.a0 = -120; I.a1 = 120; I.pv = 0; } else if (m === 'half') { I.a0 = -78; I.a1 = 78; I.pv = 0.12; } else { I.a0 = -52; I.a1 = 52; I.pv = 0.42; }
+}
+// Where a needle points: the value's angle in degrees, held at the peg a little past the last number
+const gcAngle = (I, v) => I.a0 + (I.a1 - I.a0) * clamp(v / I.max, 0, 1 + (I.over || 0));
+// Which cars have no tachometer of their own (they get one on the dash, since you shift by it)
+const gcNoTach = body => { const c = GC_CARS[body] || gcAuto(body); return !!GC_LAY[c.l] && !!CARS[body] && (c.noTach || ['half', 'strip', 'stripPods', 'one', 'pods3'].includes(c.l) || (c.l === 'row4' && !!c.row && !c.row.includes('tach'))); };
+
+// ---- The light: how dark it is where the car is (0 to 1), and whether the instruments are lit
+function gcLight() {
+  const mul = SHOWCASE ? null : todMulNow(), d = !SHOWCASE && isNightMap() ? 0.9 : mul ? clamp((0.86 - mul[1] / 255) / 0.42, 0, 1) : 0;
+  return {d: Math.round(d * 6) / 6, lit: !!(S.lightsOn || (typeof flashOwn === 'function' && flashOwn()))};
+}
+const gcMix = (a, b, t) => { const p = glsCol(a), q = glsCol(b); return rgbS(p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t); };
+function gcColors(st, L) {
+  if (st.screen) return {face: st.face, ink: st.ink, need: st.need, ring: st.ring, dual: st.dual, red: st.red, hub: st.hub, core: st.core, yel: st.yel, L, glow: 0};
+  const f = glsCol(st.face), light = f[0] + f[1] + f[2] > 380, d = L.d, dim = c => c ? gcMix(c, '#050506', d * 0.86) : c, up = light ? (d > 0.45 ? 1 : 0) : d;
+  const on = L.lit ? st.night : '#77766f';
+  return {face: dim(st.face), ink: gcMix(st.ink, on, up), need: gcMix(st.need, L.lit ? st.nneed || st.need : '#8a4a2a', d), ring: dim(st.ring), dual: st.dual && gcMix(st.dual, L.lit ? gcMix(st.night, '#101010', 0.4) : '#4a4a46', up),
+    red: gcMix(st.red, L.lit ? '#ff3a28' : '#5a1a14', d), hub: dim(st.hub), core: dim(st.core), yel: st.yel, L, glow: L.lit ? d : 0};
+}
+
+// ---- Painting the faces (into the kept picture; everything here is in the picture's own pixels, d of them to a CSS pixel)
+const gcAt = (X, Y, a, r) => [X + Math.sin(a * Math.PI / 180) * r, Y - Math.cos(a * Math.PI / 180) * r];
+function gcFont(g, st, px, w) { g.font = `${w || st.fw} ${Math.max(4, px).toFixed(1)}px ${GC_FONT[st.font] || GC_FONT.sans}`; }
+function gcRR(g, x, y, w, h, r, col) { r = Math.max(0, Math.min(r, w / 2, h / 2)); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); if (col) { g.fillStyle = col; g.fill(); } }
+// How many numbers fit: the wanted step, doubled until no two neighbors touch at a readable size. place(v) gives a number's
+// middle; the result keeps each number's box, which the tests read
+function gcNumbers(g, st, I, want, d, place) {
+  const div = I.div || 1, small = Math.max(want * 0.82, 7.4 * d);
+  const more = I.k === 'speed' && I.step === 20 ? [1, 2, 3, 4, 8] : [1, 2, 4, 5, 8];   // 20, 40, 60... or 10, 20, 40, 50...
+  for (let k = 0, step = I.step; k < 5; step = I.step * more[++k]) for (const px of k ? [Math.max(want, 7.4 * d)] : [Math.max(want, 7.4 * d), small]) {
+    gcFont(g, st, px);
+    const out = []; let ok = true;
+    for (let v = I.first || 0; v <= I.max + 1e-6; v += step) {
+      const s = String(+(v / div).toFixed(1)), w = g.measureText(s).width, h = px * 0.74, [x, y] = place(v, w, h), p = out[out.length - 1];
+      if (p && Math.abs(p.x - x) < (p.w + w) / 2 + px * 0.16 && Math.abs(p.y - y) < (p.h + h) / 2 + px * 0.12) { ok = false; break; }
+      out.push({v, s, x, y, w, h});
+    }
+    if (ok || k === 4) return {step, px, list: out};
+  }
+}
+function gcTicks(I, step, len) {   // the ticks between the numbers: [value, 0 long / 1 middle / 2 short]; len: pixels per unit of value
+  const T = [], subs = I.k === 'tach' ? (step / I.step >= 2 ? [2, 4, 10] : [5, 4, 2]) : step === 60 ? [6, 3] : step === 50 ? [5] : step >= 40 ? [8, 4, 2] : step >= 20 ? [10, 4, 2] : [5, 2];
+  const n = subs.find(q => step / q * len >= 3.4) || 1, mid = n % 2 ? 0 : n / 2;
+  for (let v = (I.first || 0) - (I.first ? step : 0), i = 0; v <= I.max + 1e-6; v = (I.first || 0) - (I.first ? step : 0) + ++i * step / n) if (v >= -1e-6) T.push([v, i % n === 0 ? 0 : i % n === mid ? 1 : 2]);
+  return T;
+}
+function gcFace(g, I, C, st, X, Y, R, d) {
+  const sm = !!I.small, out = I.sq ? 0.93 : 0.94, A = v => I.a0 + (I.a1 - I.a0) * v / I.max;
+  if (I.fan) {   // a half-round window
+    const a = (I.a0 - 7) * Math.PI / 180 - Math.PI / 2, b = (I.a1 + 7) * Math.PI / 180 - Math.PI / 2;
+    if (!I.nob) { g.beginPath(); g.arc(X, Y, R, a, b); g.arc(X, Y, R * I.fan * 0.92, b, a, true); g.closePath(); g.fillStyle = C.face; g.fill(); if (C.ring) { g.strokeStyle = C.ring; g.lineWidth = R * 0.03; g.stroke(); } }
+  } else if (!I.bare) {
+    if (I.sq) { gcRR(g, X - R, Y - R, 2 * R, 2 * R, R * 0.1, C.face); g.strokeStyle = C.ring || 'rgba(255,255,255,0.14)'; g.lineWidth = Math.max(1, R * 0.02); g.stroke(); }
+    else {
+      g.fillStyle = C.face; g.beginPath(); g.arc(X, Y, R, 0, 7); g.fill();
+      if (C.core && !sm) { g.fillStyle = C.core; g.beginPath(); g.arc(X, Y, R * (st.core === '#b8241c' ? 0.7 : 0.45), 0, 7); g.fill(); if (st.core === '#b8241c') { g.fillStyle = C.face; g.beginPath(); g.arc(X, Y, R * 0.44, 0, 7); g.fill(); } }
+      if (C.ring) { const w = Math.max(1, R * (st.ringW || 0.045)); g.strokeStyle = C.ring; g.lineWidth = w; g.beginPath(); g.arc(X, Y, R - w / 2, 0, 7); g.stroke(); }
+    }
+  }
+  if (sm) { gcSmallFace(g, I, C, st, X, Y, R, d); return; }
+  const arc = (r, v0, v1, w, col) => { g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'butt'; g.beginPath(); g.arc(X, Y, r, (A(v0) - 90) * Math.PI / 180, (A(v1) - 90) * Math.PI / 180); g.stroke(); };
+  // the redline, in the car's own way
+  if (I.red !== undefined && I.red < I.max) {
+    if (C.yel) arc(R * 0.89, I.red * 0.92, I.red, R * 0.09, C.yel);
+    if (st.rk === 'band') arc(R * 0.89, I.red, I.max, R * 0.1, C.red);
+    else if (st.rk === 'line') arc(R * 0.925, I.red, I.max, Math.max(1.5, R * 0.035), C.red);
+    else if (st.rk === 'hatch') { g.strokeStyle = C.red; g.lineWidth = Math.max(1, R * 0.03); const n = Math.max(3, Math.round((I.max - I.red) / I.max * 40)); for (let i = 0; i <= n; i++) { const a = A(I.red + (I.max - I.red) * i / n), p = gcAt(X, Y, a, R * 0.8), q = gcAt(X, Y, a, R * out); g.beginPath(); g.moveTo(...p); g.lineTo(...q); g.stroke(); } }
+  }
+  if (C.glow > 0.3) { g.shadowColor = C.ink; g.shadowBlur = R * 0.05 * C.glow; }
+  const want = st.num * R * (I.fan ? (I.fan > 0.6 ? 0.5 : I.nob ? 0.7 : 0.6) : I.digit || I.r0 > 0.5 ? 0.86 : 1) * (I.sq ? 0.95 : 1);
+  const N = gcNumbers(g, st, I, want, d, (v, w, h) => { const a = A(v), s = Math.abs(Math.sin(a * Math.PI / 180)), c = Math.abs(Math.cos(a * Math.PI / 180)); return gcAt(X, Y, a, R * 0.815 - Math.max(h * 0.62, (s * w + c * h) / 2 + R * 0.03)); });
+  I.num = N; I.px = {X, Y, R};
+  const len = R * 0.9 * Math.abs(I.a1 - I.a0) * Math.PI / 180 / I.max;
+  for (const [v, k] of gcTicks(I, N.step, len)) {
+    const a = A(v), hot = I.red !== undefined && v >= I.red - 1, p = gcAt(X, Y, a, R * (k === 0 ? 0.83 : k === 1 ? 0.86 : 0.89)), q = gcAt(X, Y, a, R * out);
+    g.strokeStyle = hot && st.rk !== 'line' && st.rk !== 'hatch' ? (st.rk === 'num' ? C.red : C.ink) : C.ink; g.lineCap = 'butt'; g.lineWidth = Math.max(0.8, R * (k === 0 ? 0.03 : k === 1 ? 0.02 : 0.012));
+    g.beginPath(); g.moveTo(...p); g.lineTo(...q); g.stroke();
+  }
+  g.textAlign = 'center'; g.textBaseline = 'middle'; gcFont(g, st, N.px);
+  for (const q of N.list) { g.fillStyle = (I.hi && q.v === I.hi) ? '#ff8a2a' : I.red !== undefined && q.v >= I.red && st.rk === 'num' ? C.red : C.ink; g.fillText(q.s, q.x, q.y + N.px * 0.04); }
+  g.shadowBlur = 0;
+  // the small ring in the other unit
+  const css = R / d;
+  if (I.dual && C.dual && css >= 46 && !I.fan && !I.digit) {
+    const mph = UNITS === 'mph', k = mph ? 1.609 : 1 / 1.609, tp = I.max * k, s0 = mph ? (tp > 200 ? 40 : 20) : 20, px = Math.max(R * 0.088, 5.6 * d), inner = R * 0.815 - N.px * 1.35, rn = inner - px * 0.95;
+    gcFont(g, st, px, 500); g.fillStyle = C.dual; g.strokeStyle = C.dual; g.lineWidth = Math.max(0.7, R * 0.012);
+    for (let q = s0; q <= tp; q += s0) { const a = A(q / k), t = gcAt(X, Y, a, rn - px * 0.3), p = gcAt(X, Y, a, inner), e = gcAt(X, Y, a, inner + R * 0.035); g.fillText(String(q), t[0], t[1]); g.beginPath(); g.moveTo(...p); g.lineTo(...e); g.stroke(); }
+  }
+  // what it reads
+  if (css > 24 && !I.digit && !I.r0 && !I.nou) { gcFont(g, st, Math.max(R * 0.1, 5.2 * d), 500); g.fillStyle = gcMix(C.ink, C.face, 0.25); const p = I.nob ? gcAt(X, Y, -28, R * 0.5) : I.fan ? [X, Y - R * (I.fan + 0.05)] : [X, Y + R * (I.unitY ?? (I.k === 'speed' ? 0.34 : 0.5))]; const u = I.fan ? I.unit : [I.unit, I.k === 'tach' ? I.unit.split(' ')[1] || '' : ''].find(t => g.measureText(t).width < R * (I.k === 'tach' ? 0.74 : 0.5)); if (u && (!I.fan || I.fan < 0.6 || I.nob)) g.fillText(u, p[0], p[1]); }   // (left out where it would run into the numbers)
+}
+// A small gauge's scale: end marks, ticks, its word and its red part
+function gcSmallFace(g, I, C, st, X, Y, R, d) {
+  const q = I.small, cy = Y + I.pv * R, sr = R * (I.pv > 0.3 ? 1.12 : I.pv > 0 ? 0.86 : 0.8), css = R / d, rad = a => (a - 90) * Math.PI / 180;
+  if (I.k === 'clock') { g.strokeStyle = C.ink; for (let i = 0; i < 12; i++) { const a = i * 30, p = gcAt(X, Y, a, R * (i % 3 ? 0.78 : 0.68)), e = gcAt(X, Y, a, R * 0.88); g.lineWidth = Math.max(1, R * (i % 3 ? 0.03 : 0.06)); g.beginPath(); g.moveTo(...p); g.lineTo(...e); g.stroke(); } return; }
+  g.lineCap = 'butt'; g.lineWidth = Math.max(1, R * 0.05); g.strokeStyle = C.ink; g.beginPath(); g.arc(X, cy, sr, rad(I.a0), rad(I.a1)); g.stroke();
+  if (q.red) { g.strokeStyle = C.red; g.lineWidth = Math.max(1.6, R * 0.13); g.beginPath(); g.arc(X, cy, sr - R * 0.05, rad(I.a0 + (I.a1 - I.a0) * q.red[0]), rad(I.a0 + (I.a1 - I.a0) * q.red[1])); g.stroke(); }
+  g.strokeStyle = C.ink;
+  for (let i = 0; i <= 4; i++) { const a = I.a0 + (I.a1 - I.a0) * i / 4, p = gcAt(X, cy, a, sr - R * (i % 2 ? 0.12 : 0.22)), e = gcAt(X, cy, a, sr); g.lineWidth = Math.max(1, R * (i % 2 ? 0.04 : 0.07)); g.beginPath(); g.moveTo(...p); g.lineTo(...e); g.stroke(); }
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = C.ink;
+  const px = Math.max(R * 0.27, 5.4 * d); if (css < 7) return;
+  if (css > 9.5) {
+    const L = typeof q.l === 'function' ? q.l() : q.l; gcFont(g, st, px, 700);
+    for (const [i, a] of [[0, I.a0], [2, I.a1]]) { const p = I.pv > 0.3 ? gcAt(X, cy, a * 0.93, sr - R * 0.44) : I.pv > 0 ? [X + (i ? 1 : -1) * R * 0.6, cy + R * 0.22] : gcAt(X, cy, a, sr - R * 0.4); g.fillText(L[i], p[0], p[1]); }
+  }
+  if (!I.nw) { gcFont(g, st, Math.max(R * 0.22, 4.8 * d), 500); g.fillStyle = gcMix(C.ink, C.face, 0.2); g.fillText(q.w, X, Y + R * (I.pv > 0.3 ? 0.72 : I.pv > 0 ? 0.62 : 0.6)); }
+}
+function gcPanel(g, P, C, x0, y0, w, h, U) {
+  const dim = c => gcMix(c, '#050506', P.k === 'screen' ? 0 : C.L.d * 0.8), r = U * 0.2;
+  gcRR(g, x0, y0, w, h, r, dim(P.c));
+  if (P.k === 'screen') return;
+  g.save(); gcRR(g, x0, y0, w, h, r); g.clip();
+  if (P.k === 'wood') for (let i = 0; i < 26; i++) { const y = y0 + h * (i + 0.5) / 26 + Math.sin(i * 2.4) * U * 0.012; g.strokeStyle = i % 3 ? 'rgba(20,8,0,0.16)' : 'rgba(255,200,140,0.09)'; g.lineWidth = U * (0.006 + 0.008 * ((i * 7) % 5) / 5); g.beginPath(); g.moveTo(x0, y); g.bezierCurveTo(x0 + w * 0.3, y + U * 0.05 * Math.sin(i * 1.7), x0 + w * 0.65, y - U * 0.06 * Math.cos(i * 1.1), x0 + w, y + U * 0.02); g.stroke(); }
+  else if (P.k === 'turned') { const s = U * 0.115; for (let j = 0; j * s < h + s; j++) for (let i = 0; i * s < w + s; i++) { const cx = x0 + i * s + (j % 2) * s / 2, cy = y0 + j * s; g.lineWidth = U * 0.008; for (let k = 1; k < 4; k++) { g.strokeStyle = k % 2 ? 'rgba(0,0,0,0.22)' : 'rgba(255,255,255,0.3)'; g.beginPath(); g.arc(cx, cy, s * 0.17 * k, 0, 7); g.stroke(); } } }
+  else if (P.k === 'brushed') for (let i = 0; i < 60; i++) { g.strokeStyle = i % 2 ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)'; g.lineWidth = U * 0.006; const y = y0 + h * ((i * 37) % 60) / 60; g.beginPath(); g.moveTo(x0, y); g.lineTo(x0 + w, y); g.stroke(); }
+  g.restore();
+  g.strokeStyle = 'rgba(0,0,0,0.5)'; g.lineWidth = U * 0.012; gcRR(g, x0, y0, w, h, r); g.stroke();
+}
+// The whole standing picture: U pixels to a cluster unit, d pixels to a CSS pixel
+function gcPaint(B, U, d, L) {
+  const c = document.createElement('canvas'), [e0, e1] = B.ext, st = B.st, C = gcColors(st, L);
+  c.width = Math.ceil((e1 - e0) * U); c.height = Math.ceil(U * 1.04);
+  const g = c.getContext('2d'), ox = -e0 * U, oy = c.height / 2;
+  g.lineJoin = 'round';
+  if (st.panel) gcPanel(g, st.panel, C, ox + (e0 + 0.09) * U, oy - 0.495 * U, (e1 - e0 - 0.18) * U, 0.99 * U, U);
+  for (const I of B.list) {
+    const X = ox + I.x * U, Y = oy + I.y * U, R = I.r * U;
+    if (I.t === 'pod') { g.fillStyle = C.face; if (I.sq) gcRR(g, X - R, Y - R, 2 * R, 2 * R, R * 0.1, C.face); else { g.beginPath(); g.arc(X, Y, R, 0, 7); g.fill(); } g.strokeStyle = C.ring || 'rgba(255,255,255,0.14)'; g.lineWidth = Math.max(1, R * (I.sq ? 0.02 : st.ringW || 0.045)); if (I.sq) gcRR(g, X - R, Y - R, 2 * R, 2 * R, R * 0.1); else { g.beginPath(); g.arc(X, Y, R - g.lineWidth / 2, 0, 7); } g.stroke(); }
+    else if (I.t === 'card') { gcRR(g, X - I.w * U / 2, Y - I.h * U / 2, I.w * U, I.h * U, U * 0.05, I.c || gcMix(st.face, '#ffffff', 0.045)); }
+    else if (I.t === 'lcd') { gcRR(g, X - I.w * U / 2, Y - I.h * U / 2, I.w * U, I.h * U, U * 0.03, L.lit || L.d < 0.3 ? I.c : gcMix(I.c, '#000000', 0.4)); }
+    else if (I.t === 'd') gcFace(g, I, C, st, X, Y, R, d);
+    else if (I.t === 'strip') gcStripFace(g, I, C, st, X, Y, U, d);
+    else if (I.t === 'b') {
+      const w = I.w * U, h = I.h * U, q = I.small, px = Math.max(Math.min(h * 0.34, w * 0.15), 4.4 * d); gcRR(g, X - w / 2, Y - h / 2, w, h, h * 0.16, C.face); g.strokeStyle = C.ring || 'rgba(255,255,255,0.16)'; g.lineWidth = Math.max(1, U * 0.008); g.stroke();
+      g.strokeStyle = C.ink; for (let i = 0; i <= 4; i++) { const x = X - w * 0.4 + w * 0.8 * i / 4; g.lineWidth = Math.max(1, U * (i % 2 ? 0.006 : 0.011)); g.beginPath(); g.moveTo(x, Y - h * 0.4); g.lineTo(x, Y - h * (i % 2 ? 0.24 : 0.14)); g.stroke(); }
+      if (q.red) { g.fillStyle = C.red; g.fillRect(X - w * 0.4 + w * 0.8 * q.red[0], Y - h * 0.42, w * 0.8 * (q.red[1] - q.red[0]), h * 0.1); }
+      g.fillStyle = C.ink; g.textBaseline = 'middle'; g.textAlign = 'center'; gcFont(g, st, px); const lab = typeof q.l === 'function' ? q.l() : q.l; g.fillText(lab[0], X - w * 0.38, Y + h * 0.22); g.fillText(lab[2], X + w * 0.38, Y + h * 0.22); gcFont(g, st, px * 0.88, 500); if (g.measureText(q.w).width < w * 0.58) g.fillText(q.w, X, Y + h * 0.24);
+    }
+    else if (I.t === 'gear' && st.panel && st.panel.k !== 'screen') gcRR(g, X - I.s * U * 0.62, Y - I.s * U * 0.58, I.s * U * 1.24, I.s * U * 1.12, U * 0.02, '#0a0a0b');
+    else if (I.t === 'seg') {   // the numbers round a lit tachometer
+      const max = B.rMax || CFG.gaugeMax, n = max / 1000; gcFont(g, st, Math.max(0.1 * U, 7 * d), 700); g.fillStyle = '#ffb06a'; g.textAlign = 'center'; g.textBaseline = 'middle'; for (let i = 0; i <= n; i += n > 12 ? 2 : 1) { const p = gcAt(X, Y, I.a0 + (I.a1 - I.a0) * i / n, R - 0.17 * U); g.fillText(String(i), p[0], p[1]); }
+    }
+  }
+  return {cv: c, C, ox, oy};
+}
+function gcStripFace(g, I, C, st, X, Y, U, d) {
+  const w = I.w * U, h = I.h * U, x0 = X - w / 2, y0 = Y - h / 2, xv = v => X + w * (-0.44 + 0.88 * v / I.max);
+  if (!I.fill) { gcRR(g, x0, y0, w, h, U * 0.03, C.face); g.strokeStyle = C.ring || 'rgba(255,255,255,0.16)'; g.lineWidth = Math.max(1, U * 0.014); g.stroke(); }
+  const bow = v => { const t = v / I.max * 2 - 1; return I.bow * U * t * t; }, ny = Y - h * (I.fill ? -0.32 : 0.16), N = gcNumbers(g, st, I, h * (I.fill ? 0.3 : 0.28), d, v => [xv(v), ny + bow(v)]);
+  I.num = N; if (C.glow > 0.3) { g.shadowColor = C.ink; g.shadowBlur = U * 0.03 * C.glow; }
+  if (!I.fill) for (const [v, k] of gcTicks(I, N.step, w * 0.88 / I.max)) { const x = xv(v), yb = Y + h * 0.1 + bow(v); g.strokeStyle = C.ink; g.lineWidth = Math.max(0.8, U * (k === 0 ? 0.013 : 0.007)); g.beginPath(); g.moveTo(x, yb); g.lineTo(x, yb + h * (k === 0 ? 0.24 : k === 1 ? 0.17 : 0.12)); g.stroke(); }
+  g.textAlign = 'center'; g.textBaseline = 'middle'; gcFont(g, st, N.px); for (const q of N.list) { g.fillStyle = I.hi && q.v === I.hi ? '#ff8a2a' : I.red !== undefined && q.v >= I.red ? C.red : C.ink; g.fillText(q.s, q.x, q.y); }
+  g.shadowBlur = 0;
+}
+
+// ---- Each frame: the kept picture, then what moves
+function gcPic(B, U, d, key) {
+  const L = gcLight(), k = `${key}|${B.st.screen ? 0 : L.d + (L.lit ? 'l' : '')}|${d}`;
+  let P = GC.pics.find(p => p.k === k && Math.abs(p.U / U - 1) < 0.04);
+  if (!P) {
+    P = Object.assign(gcPaint(B, U * d, d, L), {k, U}); GC.nBuilt++;
+    GC.pics = GC.pics.filter(p => p.k !== k); GC.pics.push(P); if (GC.pics.length > 9) GC.pics.shift();
+  }
+  return P;
+}
+function gcNeedle(x, y, r, a, I, C, st) {
+  const t = a * Math.PI / 180, s = Math.sin(t), c = Math.cos(t), kind = st.nk, w = Math.max(1.1, r * (I.small ? 0.075 : kind === 'line' ? 0.028 : kind === 'blade' ? 0.05 : kind === 'wedge' ? 0.065 : 0.042)), r0 = I.r0 ? r * I.r0 : I.fan ? r * I.fan : I.small ? 0 : -r * 0.2, r1 = r * (I.small ? (I.pv > 0.3 ? 1.05 : 0.78) : 0.9);
+  const P = (q, o) => [x + s * q + c * o, y - c * q + s * o], tip = kind === 'taper' || kind === 'wedge' ? 0.35 : 0.8;
+  ctx.fillStyle = C.need; ctx.beginPath(); ctx.moveTo(...P(r0, -w)); ctx.lineTo(...P(r1 - w, -w * tip)); ctx.lineTo(...P(r1, 0)); ctx.lineTo(...P(r1 - w, w * tip)); ctx.lineTo(...P(r0, w)); ctx.closePath(); ctx.fill();
+  if (!I.r0 && !I.fan) { ctx.fillStyle = C.hub; ctx.beginPath(); ctx.arc(x, y, r * (I.small ? 0.14 : 0.1), 0, Math.PI * 2); ctx.fill(); }
+}
+const gcGearText = () => S.gear === 0 ? 'N' : S.gear === -1 ? 'R' : CFG.electric || CFG.cvt ? 'D' : CFG.auto ? 'D' + (S.agear || 1) : String(S.gear);
+// The warning lamps that are lit now: [text, color] or a symbol. Oil and battery come on with the engine stopped, as in a real car
+function gcLampList() {
+  const L = [], blink = Math.floor(S.t * 2.5) % 2 === 0;
+  if (S.hot && blink) L.push(['TEMP', '#c4161c']);
+  if (!S.engineOn && !CFG.electric && !S.autoStop) L.push(['OIL', '#c4161c'], ['BATT', '#c4161c']);
+  if (S.handOn) L.push(['BRAKE', '#c4161c']);
+  if (S.vtec) L.push(['VTEC', '#3fa34d']);
+  if (tractionLit()) L.push(['trac']);
+  if (S.low) L.push(['4LO', '#2f9e5a']); else if (S.fwd) L.push(['4WD', '#2f9e5a']);
+  if (S.regenMode) L.push(['REGEN', S.regenOn ? '#2f9e5a' : '#25502f']);
+  if (S.autoStop) L.push(['STOP', '#2f9e5a']);
+  if (fuelFrac() < 0.1) L.push(['FUEL', '#c47a10']);
+  if ((flashOwn() ?? S.lightsOn) && !CFG.horse) L.push(['head']);
+  return L;
+}
+function gcLampDraw(x, y, U, I) {
+  const L = gcLampList(), h = I.s * U, w = h * 2.3;
+  L.slice(0, 6).forEach(([t, col], i) => {
+    const px = x + (i % I.n - (I.n - 1) / 2) * w * 1.08, py = y + Math.floor(i / I.n) * h * 1.2;
+    if (t === 'trac') tractionIcon(px, py - h * 0.1, h * 1.2); else if (t === 'head') headlampIcon(px, py, h * 1.25);
+    else { rrect(px - w / 2, py - h / 2, w, h, h * 0.2, col); ctx.fillStyle = '#fff'; ctx.font = `700 ${(h * 0.74).toFixed(1)}px "Barlow Condensed", "Arial Narrow", sans-serif`; ctx.fillText(t, px, py + h * 0.04); }
+  });
+}
+// The miles on it: the story car's own, or a figure that suits its age; this drive's distance on top
+function gcMiles() {
+  if (typeof CAREER_CAR !== 'undefined' && CAREER_CAR && CAREER_CAR.miles !== undefined) return CAREER_CAR.miles + (S.odo || 0) / 1609.34;
+  let h = 7; for (const c of CFG.body) h = (h * 31 + c.charCodeAt(0)) % 9973;
+  return clamp(2026 - ((CARS[CFG.body] || {}).year || 1990), 0.2, 14) * (2600 + h % 5200) + h % 997 + (S.odo || 0) / 1609.34;
+}
+function gcOdoDraw(x, y, h, o, C) {
+  const v = gcMiles() * (UNITS === 'mph' ? 1 : 1.609), s = String(Math.floor(v) % 1000000), w = h * 3.7;
+  if (h < 3.4) return;
+  if (o.lcd) { if (o.b) rrect(x - w / 2, y - h / 2, w, h, h * 0.15, o.b); ctx.fillStyle = o.lcd === 1 ? C.ink : o.lcd; ctx.font = `500 ${(h * 0.92).toFixed(1)}px "IBM Plex Mono", monospace`; ctx.fillText(s, x, y + h * 0.05); return; }
+  const n = 6, cw = w / n, t = (s + Math.floor(v * 10) % 10).padStart(n, '0').slice(-n);   // drums: five digits and the tenths, white on black, the last black on white
+  ctx.fillStyle = C.L.d > 0.4 ? '#16161a' : '#050506'; ctx.fillRect(x - w / 2, y - h / 2, w, h);
+  ctx.fillStyle = C.L.d > 0.4 ? '#8a8880' : '#d8d6ce'; ctx.fillRect(x + w / 2 - cw, y - h / 2, cw, h);
+  ctx.font = `500 ${(h * 0.86).toFixed(1)}px "IBM Plex Mono", monospace`;
+  for (let i = 0; i < n; i++) { ctx.fillStyle = i === n - 1 ? '#101012' : C.L.d > 0.4 ? gcMix(C.ink, '#000000', 0.25) : '#e4e2da'; ctx.fillText(t[i], x - w / 2 + cw * (i + 0.5), y + h * 0.05); }
+}
+// The cluster, its middle at (cx, cy) on the screen, h pixels high (and three times as wide)
+function gcDraw(cx, cy, h) {
+  if (!(h > 4) || !isFinite(cx + cy + h) || h > 4000) return;
+  const B = gcBuild(CFG.body), d = ctx.getTransform().a || 1, P = gcPic(B, h, d, B.key), C = P.C, st = B.st, U = h, z = U / P.U / d;
+  ctx.drawImage(P.cv, cx - P.ox * z, cy - P.oy * z, P.cv.width * z, P.cv.height * z);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const lcd = (CARS[CFG.body].year || 1990) >= 1998;
+  for (const I of B.list) {
+    const x = cx + I.x * U, y = cy + I.y * U;
+    if (I.t === 'd') {
+      const r = I.r * U;
+      if (I.k === 'speed' && !I.digit && !B.list.some(q => q.t === 'odo')) { if (I.fan) gcOdoDraw(x, y - r * (I.fan > 0.6 ? 0.685 : 0.3), r * (I.fan > 0.6 ? 0.055 : 0.09), {}, C); else gcOdoDraw(x, y + r * (I.odoY ?? 0.62), r * 0.135, lcd ? {lcd: st.face[1] > '8' ? '#1a2a1a' : '#ffb060', b: st.face[1] > '8' ? '#9fb09a' : '#0d0906'} : {}, C); }
+      if (I.k === 'clock') { const m = gcMins(); for (const [f, len] of [[m / 720, 0.5], [m % 60 / 60, 0.8]]) gcNeedle(x, y, r * len / 0.78, f * 360, I, {need: C.ink, hub: C.hub}, st); continue; }
+      gcNeedle(x, I.small ? y + I.pv * r : y, r, gcAngle(I, I.val()), I, C, st);
+      if (I.digit) { ctx.fillStyle = C.ink; ctx.font = `700 ${(r * 0.52).toFixed(1)}px ${GC_FONT[st.font]}`; ctx.fillText(String(Math.round(gcMph())), x, y + (I.k === 'tach' ? r * 0.1 : 0)); ctx.font = `500 ${(r * 0.13).toFixed(1)}px ${GC_FONT[st.font]}`; ctx.fillText(UNITS === 'mph' ? 'MPH' : 'km/h', x, y + r * (I.k === 'tach' ? 0.42 : 0.34)); }
+    } else if (I.t === 'strip') {
+      const w = I.w * U, hh = I.h * U, f = clamp(I.val() / I.max, 0, 1.03), xv = x + w * (-0.44 + 0.88 * f);
+      if (I.fill) { const n = 48, fr = I.red / I.max; for (let i = 0; i < n; i++) { const q = (i + 0.5) / n; ctx.fillStyle = q < f ? (q > fr ? C.red : '#6fc4ff') : q > fr ? '#3a1210' : '#15222e'; ctx.fillRect(x + w * (-0.44 + 0.88 * i / n), y - hh * 0.42, w * 0.88 / n * 0.72, hh * 0.5); } }
+      else if (I.slide) { ctx.fillStyle = C.need; ctx.fillRect(xv - Math.max(1, U * 0.008), y - hh * 0.46, Math.max(2, U * 0.016), hh * 0.92); }
+      else { ctx.strokeStyle = C.need; ctx.lineWidth = Math.max(1.4, U * 0.016); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(xv, y + hh * 0.0); ctx.lineTo(x + (xv - x) * 0.72, y + hh * 0.49); ctx.stroke(); }
+    } else if (I.t === 'b') { const xv = x + I.w * U * (-0.4 + 0.8 * clamp(I.val(), 0, 1)); ctx.fillStyle = C.need; ctx.fillRect(xv - Math.max(0.8, U * 0.007), y - I.h * U * 0.44, Math.max(1.6, U * 0.014), I.h * U * 0.5); }
+    else if (I.t === 'num') { ctx.fillStyle = I.c || I.on || C.ink; ctx.font = `${I.thin ? 500 : 700} ${(I.h * U).toFixed(1)}px ${GC_FONT.din}`; ctx.fillText(String(Math.round(gcMph())), x, y); ctx.font = `500 ${(Math.max(I.h * 0.24, 0.07) * U).toFixed(1)}px ${GC_FONT.din}`; if (I.h > 0.35) ctx.fillText(UNITS === 'mph' ? 'mph' : 'km/h', x + I.h * U * 1.02, y + I.h * U * 0.2); }
+    else if (I.t === 'odo') gcOdoDraw(x, y, I.h * U, I, C);
+    else if (I.t === 'gear') { ctx.fillStyle = st.screen ? C.ink : C.L.d > 0.4 && C.L.lit ? gcMix('#e8c84a', st.night, 0.35) : '#e8c84a'; ctx.font = `700 ${(I.s * U).toFixed(1)}px "Barlow Condensed", Impact, sans-serif`; ctx.fillText(gcGearText(), x, y); gcCharge(x, y + I.s * U * 0.6, I.s * U); }
+    else if (I.t === 'lamps') gcLampDraw(x, y, U, I);
+    else if (I.t === 'seg') { const n = 40, f = clamp(S.rpm / CFG.gaugeMax, 0, 1), fr = CFG.redZone / CFG.gaugeMax; ctx.lineCap = 'butt'; ctx.lineWidth = I.w * U; for (let i = 0; i < n; i++) { const q = (i + 0.5) / n, a = k => (I.a0 + (I.a1 - I.a0) * k / n - 90) * Math.PI / 180; ctx.strokeStyle = q < f ? (q > fr ? I.hi : I.c) : q > fr ? '#3c120c' : '#2a1a10'; ctx.beginPath(); ctx.arc(x, y, I.r * U, a(i), a(i + 0.78)); ctx.stroke(); } }
+    else if (I.t === 'segv') { const q = GC_SMALL[I.k], f = clamp(q.f(), 0, 1), n = I.solid ? 1 : 9, w = I.w * U, hh = I.h * U, bad = I.k === 'temp' ? f > 0.83 : f < 0.12, c = bad ? '#ff4a30' : I.c || '#8fc4f0';
+      if (I.solid) { rrect(x - w / 2, y - hh / 2, w, hh, hh * 0.25, '#23282e'); rrect(x - w / 2, y - hh / 2, Math.max(hh * 0.4, w * f), hh, hh * 0.25, c); } else for (let i = 0; i < n; i++) { ctx.fillStyle = i < Math.round(f * n) ? c : 'rgba(255,255,255,0.1)'; ctx.fillRect(x - w / 2 + w * i / n, y - hh / 2, w / n * 0.76, hh); }
+      ctx.fillStyle = c; ctx.font = `700 ${Math.max(hh * 0.95, U * 0.07).toFixed(1)}px "Barlow Condensed", sans-serif`; ctx.fillText(I.solid ? Math.round(f * 100) + '%' : q.w, x, y - hh / 2 - Math.max(hh * 0.6, U * 0.05)); }
+    else if (I.t === 'power') { const p = clamp(S.ima || 0, -1, 1), w = I.w * U, hh = I.h * U; rrect(x - w / 2, y - hh / 2, w, hh, hh / 2, '#22262b'); if (p > 0.01) rrect(x, y - hh / 2, w / 2 * p, hh, hh / 2, '#e8eaec'); else if (p < -0.01) rrect(x + w / 2 * p, y - hh / 2, -w / 2 * p, hh, hh / 2, '#5fc46a'); }
+    else if (I.t === 'dots') [['#c4161c', S.engineOn ? 0 : 1], ['#ff8a1a', tractionLit() ? 1 : 0], ['#5fc46a', S.regenMode ? 1 : 0], ['#2f6fd0', S.lightsOn ? 1 : 0]].forEach(([c, on], i) => { ctx.fillStyle = on ? c : 'rgba(255,255,255,0.08)'; ctx.beginPath(); ctx.arc(x, y + i * U * 0.085, Math.max(1.5, U * 0.024), 0, Math.PI * 2); ctx.fill(); });
+  }
+}
+// A hybrid's (or an electric car's) charge under the gear letter, with what the motor is doing
+function gcCharge(x, y, s) {
+  if (!(CFG.hybrid || CFG.electric || CFG.eAxle || CFG.rearAssist)) return;
+  const w = s * 1.7, h = Math.max(2, s * 0.16), bx = x - w / 2;
+  rrect(bx, y, w, h, h * 0.3, '#1a1d22'); rrect(bx, y, Math.max(h, w * clamp(S.soc, 0, 1)), h, h * 0.3, S.soc < 0.2 ? '#c4161c' : '#d8d4c4');
+  if (Math.abs(S.ima) > 0.02) { ctx.fillStyle = S.ima > 0 ? '#5fc46a' : '#4f9fdf'; ctx.fillRect(x, y + h * 1.4, (S.ima > 0 ? 1 : -1) * w / 2 * Math.min(1, Math.abs(S.ima)), h * 0.7); }
+}
+// One dial by itself, with the same faces: an add-on tachometer, a gauge in the center stack, a motorcycle's clock.
+// o: {st, max, step, unit, red, div, top}
+const GC_SOLO = {};
+function gcSolo(k, x, y, r, o = {}) {
+  if (!(r > 2) || !isFinite(x + y + r)) return;
+  const key = `solo${k}|${o.st || ''}|${UNITS}|${o.max || 0}|${k === 'tach' ? CFG.gaugeMax + '/' + CFG.redZone : k === 'boost' ? CFG.boostPsi : ''}`;
+  let B = GC_SOLO[key];
+  if (!B) {
+    const st = Object.assign({}, GC_BASE, GC_ST[o.st], {panel: null}), I = gcD(k, 0, 0, 0.5, {st});
+    if (k === 'speed') Object.assign(I, {max: o.max, step: o.step || (o.max > 140 ? 20 : 10), first: 0, unit: UNITS === 'mph' ? 'mph' : 'km/h', val: gcMph, over: 0.03, a0: o.a0 ?? -135, a1: o.a1 ?? 135});
+    else if (k === 'tach') { const n = CFG.gaugeMax / 1000; Object.assign(I, {max: CFG.gaugeMax, step: n > 12 ? 2000 : 1000, first: 0, unit: 'RPM x1000', div: 1000, val: () => S.rpm, red: CFG.redZone, over: 0.03, a0: o.a0 ?? -135, a1: o.a1 ?? 135}); }
+    else { Object.assign(I, {max: 1, val: GC_SMALL[k].f, small: GC_SMALL[k], over: 0}); gcSmallArc(I, st, {}); }
+    B = GC_SOLO[key] = {key, list: [I], st, line: {}, ext: [-0.52, 0.52]};
+  }
+  const d = ctx.getTransform().a || 1, U = r * 2, P = gcPic(B, U, d, key), I = B.list[0], z = U / P.U / d;
+  ctx.drawImage(P.cv, x - P.ox * z, y - P.oy * z, P.cv.width * z, P.cv.height * z);
+  if (k === 'clock') { const m = gcMins(); for (const [f, len] of [[m / 720, 0.5], [m % 60 / 60, 0.8]]) gcNeedle(x, y, r * len / 0.78, f * 360, I, {need: P.C.ink, hub: P.C.hub}, B.st); return; }
+  gcNeedle(x, I.small ? y + I.pv * r : y, r, gcAngle(I, I.val()), I, P.C, B.st);
+}
+// The Classic 2D dashes: the cluster as large as it goes in the recess drawn for it, and a tachometer on the dash if it has none
+function gcFlat(x, y, w, h) {
+  const ix = CARS[CFG.body].ix || {}, U = Math.min(h * 0.96, w / (gcBuild(CFG.body).line.l === 'semi' ? 4 : 3)), cx = x + w / 2, cy = y + h / 2;
+  if (ix.digital) { digitalCluster(ix.digital, cx, cy, Math.min(w * 0.96, h * 3.1), h * 0.86); return; }
+  gcDraw(cx, cy, U);
+  if (gcNoTach(CFG.body)) gcSolo('tach', x + w + h * 0.36, y - h * 0.02, h * 0.36, {st: 'atach'});
+}
+/* ---------- each car's gauges ---------- */
+// One-off layouts, for clusters like no other (the rest are GC_LAY in 232)
+Object.assign(GC_LAY, {
+  // just the two big dials and a fuel gauge: the other gauges are in the center stack
+  duo: c => { const a = (c.tl ? 1 : -1) * 0.76; return [gcD('speed', a, 0, 0.48), gcD('tach', -a, 0, 0.48), gcD(c.g1 || 'fuel', 0, 0.14, 0.2), gcGear(0, -0.24, 0.18), gcLamps(-0.24, -0.42, 1, 0.055)]; },
+  // a dial of small gauges beside the speedometer (1968 Corolla)
+  duoC: c => [{t: 'pod', x: -0.72, y: 0, r: 0.47}, gcD('temp', -0.92, -0.08, 0.19, {bare: 1}), gcD('fuel', -0.52, -0.08, 0.19, {bare: 1}), gcD('oil', -0.72, 0.24, 0.16, {bare: 1}), gcD('speed', 0.72, 0, 0.47), gcGear(0, -0.3, 0.17), gcLamps(0, -0.14)],
+  // the first Miata: oil pressure up in the middle, fuel and temperature low at the ends
+  miata: c => [gcD('tach', -0.52, 0.02, 0.44), gcD('speed', 0.52, 0.02, 0.44), gcD('oil', 0, -0.29, 0.17), gcD('temp', -1.18, 0.2, 0.2), gcD('fuel', 1.18, 0.2, 0.2), gcGear(-1.16, -0.18, 0.16), gcLamps(1.16, -0.2, 1, 0.065)],
+  // four little windows in two stacks either side of the dials (1980s and 90s Toyota trucks, the BRAT)
+  boxes4: c => { const a = c.tl ? 0.47 : -0.47; return [gcD('speed', a, 0, 0.44), gcD('tach', -a, 0, 0.44), gcBar('oil', -1.17, -0.2, 0.4, 0.26), gcBar('volt', -1.17, 0.13, 0.4, 0.26), gcBar('fuel', 1.17, -0.2, 0.4, 0.26), gcBar('temp', 1.17, 0.13, 0.4, 0.26), gcGear(0, -0.4, 0.13), gcLamps(-1.17, 0.36, 2, 0.055)]; },
+  // square dials with a pair of gauges down each side (the 1984-88 Toyota SR5 trucks)
+  cols: c => { const a = c.tl ? 0.5 : -0.5; return [gcD('speed', a, 0, 0.42, {sq: 1}), gcD('tach', -a, 0, 0.42, {sq: 1}), gcD('oil', -1.14, -0.2, 0.2, {bare: 1}), gcD('temp', -1.14, 0.22, 0.2, {bare: 1}), gcD('volt', 1.14, -0.2, 0.2, {bare: 1}), gcD('fuel', 1.14, 0.22, 0.2, {bare: 1}), gcGear(0, 0.34, 0.12), gcLamps(0, -0.4, 1, 0.05)]; },
+  // the Grand National: a wide strip speedometer over fuel, a lit tachometer, boost and temperature
+  gn: c => [{t: 'strip', k: 'speed', x: 0, y: -0.22, w: 2.3, h: 0.42, bow: 0.05, slide: 1}, gcBar('fuel', -0.9, 0.15, 0.46, 0.2), gcBar('boost', 0.36, 0.15, 0.46, 0.2), gcBar('temp', 0.9, 0.15, 0.46, 0.2), {t: 'strip', k: 'tach', x: -0.28, y: 0.17, w: 0.66, h: 0.24, bow: 0, fill: 1}, gcGear(-1.27, 0.14, 0.17), gcLamps(1.3, 0.12)],
+  // the police Caprice: a certified digital speedometer between four gauges
+  cop: c => [{t: 'lcd', x: 0, y: -0.07, w: 1.24, h: 0.56, c: '#0c2420'}, gcNum(-0.1, -0.09, 0.44, {on: '#7ff0c8'}), gcD('volt', -0.98, -0.23, 0.2, {sq: 1}), gcD('oil', -0.98, 0.22, 0.2, {sq: 1}), gcD('temp', 0.98, -0.23, 0.2, {sq: 1}), gcD('fuel', 0.98, 0.22, 0.2, {sq: 1}), gcOdo(0, 0.31, 0.09, {}), gcGear(0.44, 0.33, 0.17), gcLamps(-0.44, 0.27, 1, 0.065)],
+  // the DeLorean: four square panels, volts and temperature, speed, revs, oil and fuel
+  dmc: c => [{t: 'pod', x: -1.17, y: 0, r: 0.3, sq: 1}, gcD('volt', -1.17, -0.13, 0.16, {bare: 1}), gcD('temp', -1.17, 0.16, 0.16, {bare: 1}), gcD('speed', -0.43, 0, 0.42, {sq: 1}), gcD('tach', 0.43, 0, 0.42, {sq: 1}), {t: 'pod', x: 1.17, y: 0, r: 0.3, sq: 1}, gcD('oil', 1.17, -0.13, 0.16, {bare: 1}), gcD('fuel', 1.17, 0.16, 0.16, {bare: 1}), gcGear(-1.17, 0.4, 0.12), gcLamps(1.17, 0.39, 2, 0.055)],
+  // a round speedometer between little windows (1950 Power Wagon)
+  pw: c => [gcD('speed', 0, 0, 0.48), gcBar('amp', -0.92, -0.14, 0.62, 0.24), gcBar('oil', -0.92, 0.17, 0.62, 0.24), gcBar('fuel', 0.92, -0.14, 0.62, 0.24), gcBar('temp', 0.92, 0.17, 0.62, 0.24), gcGear(-0.56, -0.38, 0.14), gcLamps(0.6, -0.42)],
+  // 1967-72 Chevrolet trucks: big dials at the ends, a small one between and four along the bottom
+  c10: c => [gcD('speed', -0.92, -0.02, 0.45), gcD('tach', 0.92, -0.02, 0.45), gcD('volt', 0, -0.26, 0.2), gcD('temp', -0.33, 0.2, 0.17), gcD('oil', 0, 0.22, 0.17), gcD('fuel', 0.33, 0.2, 0.17), gcGear(-0.36, -0.26, 0.15), gcLamps(0.37, -0.3)],
+  // the Syclone: a pod of four, the speedometer, and the tachometer with the boost gauge in it
+  syc: c => [{t: 'pod', x: -0.9, y: 0.04, r: 0.42}, gcD('fuel', -1.07, -0.12, 0.145, {bare: 1}), gcD('temp', -0.73, -0.12, 0.145, {bare: 1}), gcD('oil', -1.07, 0.21, 0.145, {bare: 1}), gcD('volt', -0.73, 0.21, 0.145, {bare: 1}), gcD('speed', 0, -0.02, 0.46), gcD('tach', 0.9, 0.04, 0.42, {a0: -120, a1: 90, unitY: -0.33}), gcD('boost', 0.96, 0.27, 0.14, {bare: 1}), gcGear(-0.48, -0.4, 0.12), gcLamps(0.48, -0.42, 1, 0.055)],
+  // the Countach's scattered dials
+  count: c => [gcD('speed', -0.95, 0, 0.46), gcD('oilt', -0.27, -0.2, 0.18), gcD('oil', -0.27, 0.23, 0.18), gcD('tach', 0.42, 0, 0.46), gcD('temp', 1.13, -0.21, 0.19), gcD('fuel', 1.16, 0.22, 0.19), gcGear(-0.02, -0.41, 0.11), gcLamps(0.0, 0.42, 1, 0.055)],
+  // the Integrale: five small dials in two rows between the big ones
+  lancia: c => [gcD('speed', -0.98, 0, 0.43), gcD('tach', 0.98, 0, 0.43), gcD('boost', -0.19, -0.23, 0.17), gcD('oilt', 0.19, -0.23, 0.17), gcD('oil', -0.37, 0.18, 0.17), gcD('temp', 0, 0.2, 0.17), gcD('fuel', 0.37, 0.18, 0.17), gcGear(-0.48, -0.36, 0.13), gcLamps(0.48, -0.4, 1, 0.055)],
+  // the Defender: a big speedometer and a row of three
+  def: c => [gcD('speed', -0.88, 0, 0.47), gcD('fuel', -0.1, -0.12, 0.24), gcD('temp', 0.45, -0.12, 0.24), gcD('clock', 1.0, -0.12, 0.24), gcGear(-0.33, -0.38, 0.14), gcLamps(0.42, 0.22, 3)],
+  // the Volvo 240: a square speedometer, a smaller tachometer, and upright gauges at the end
+  volvo: c => [gcD('speed', -0.86, 0, 0.45, {sq: 1}), gcD('tach', 0.08, 0.06, 0.36), gcBar('temp', 0.95, -0.26, 0.72, 0.2), gcBar('fuel', 0.95, 0.0, 0.72, 0.2), gcBar('volt', 0.95, 0.26, 0.72, 0.2), gcGear(-0.3, -0.36, 0.14), gcLamps(0.42, -0.4, 1, 0.06)],
+  // the New Beetle: one big speedometer with the tachometer and fuel gauge inside it
+  newb: c => [gcD('speed', 0, 0, 0.5, {a0: -104, a1: 104, odoY: -0.27, unitY: -0.43}), gcD('tach', -0.165, 0.285, 0.155, {a0: -110, a1: 110, nou: 1}), gcD('fuel', 0.165, 0.285, 0.14), gcGear(0.72, -0.2, 0.18), gcLamps(-0.72, -0.24)],
+  // the RX-8: a big tachometer with the speed in digits inside it
+  rx8: c => [{t: 'pod', x: -0.93, y: 0.05, r: 0.4}, gcD('oil', -0.93, -0.12, 0.2, {bare: 1}), gcD('temp', -0.93, 0.23, 0.2, {bare: 1}), {t: 'pod', x: 0.93, y: 0.05, r: 0.4}, gcD('fuel', 0.93, -0.08, 0.24, {bare: 1}), gcOdo(0.93, 0.24, 0.09, {lcd: '#ff9a8a', b: '#1a0808'}), gcD('tach', 0, 0, 0.49, {a0: -120, a1: 105, unitY: -0.33}), gcNum(0.14, 0.26, 0.2, {on: '#ff8a7a'}), gcGear(-0.53, -0.4, 0.12), gcLamps(0.53, -0.42, 1, 0.055)],
+  // the Mustang II: a pair of big squares, small ones between
+  sq2: c => [gcD(c.tl ? 'tach' : 'speed', -0.82, 0, 0.45, {sq: 1}), gcD(c.tl ? 'speed' : 'tach', 0.82, 0, 0.45, {sq: 1}), {t: 'pod', x: 0, y: 0, r: 0.33, sq: 1}, gcD('temp', 0, -0.14, 0.18, {bare: 1}), gcD('fuel', 0, 0.18, 0.18, {bare: 1}), gcGear(0, -0.41, 0.12), gcLamps(0, 0.42, 3, 0.055)]
+});
+// Each car's line over what its year and make would give it. l: layout, s: style, mph: the speedometer's last number, step:
+// between numbers (else 10, or 20 past 140), five: numbered 5, 15, 25... (as many American ones were), hi55: 55 in orange (the
+// law from 1979), over: how far past the last number the needle can go, tl: tachometer on the left, noTach: none (it gets one
+// on the dash), rpm: the tachometer's last number in thousands, r100: marked in hundreds, sq: square faces, g1 / g2 / row /
+// win / in / sm: which small gauges, st: changes to the style, sp / ta: changes to the speedometer / the tachometer.
+// "photo" marks the ones laid out from pictures of the real cluster; the others share a style by maker and age.
+const GC_CARS = {
+  // Toyota
+  pickup: {l: 'boxes4', s: 'toy90', mph: 110, tl: 1},   // photo
+  billtruck: {l: 'boxes4', s: 'toy90', mph: 100, st: {need: '#ffd24a', ink: '#e4dfcc', night: '#b8d88a'}},
+  pickup4x4: {l: 'cols', s: 'toy80', mph: 110, tl: 1},   // photo
+  runner86: {l: 'cols', s: 'toy80', mph: 100, tl: 1, st: {need: '#ffd24a'}},
+  hilux86: {l: 'cols', s: 'toy80', mph: 120, tl: 1, st: {rk: 'line', ink: '#dfe8ee'}},
+  celica: {l: 't180', s: 'toy90', mph: 140, st: {face: '#0b0c0e', ring: '#26282d', need: '#ff6a1a'}},
+  alltrac91: {l: 't180', s: 'toy90', mph: 160, st: {face: '#0b0c0e', ring: '#26282d', need: '#ff4a1a'}},
+  ae86: {l: 'twin4', s: 'toy80', mph: 140, tl: 1, sq: 0},   // photo
+  mr291: {l: 'twin4', s: 'toy90', mph: 160, tl: 1, g1: 'boost', st: {ring: '#2f3136', night: '#ffb45a'}},   // photo
+  supra3: {l: 'left4', s: 'toy80', mph: 160, tl: 1, st: {night: '#ffa04a', ring: '#2a2c30'}},   // photo
+  supra4: {l: 'trio', s: 'sup4', mph: 180, c: 'tach', sr: 0.42},   // photo
+  jzx100: {l: 'left2', s: 'toy90', mph: 160, tl: 1, st: {night: '#ff7a3a', ink: '#f6e8dc', ring: '#6a6e74'}},   // photo
+  gr86: {l: 'scrRound', s: 'scrGR', mph: 160},   // photo
+  grcorolla23: {l: 'scrRound', s: 'scrGR', mph: 180, st: {ring: '#d8dadc', need: '#f2f4f4', panel: {k: 'screen', c: '#0b0d10'}}},   // photo
+  corolla68: {l: 'duoC', s: 'jp60', mph: 100, noTach: 1},   // photo
+  corolla72: {l: 'duo', s: 'jp70', mph: 120, st: {ring: '#c4c6c8'}},
+  corolla77: {l: 'two4', s: 'jp70', mph: 110, st: {panel: {k: 'wood', c: '#5a3a20'}}},   // photo
+  corolla81: {l: 'twin4', s: 'toy80', mph: 85, sq: 1},
+  corolla85: {l: 'one', s: 'toy80', mph: 85, sm: ['temp', 'fuel'], noTach: 1},
+  corolla90: {l: 'twin', s: 'toy90', mph: 140, tl: 1},
+  corolla95: {l: 'twinV', s: 'toy90', mph: 120, st: {night: '#8ff0c0'}},
+  corolla00: {l: 'one', s: 'toy90', mph: 120, sm: ['temp', 'fuel'], noTach: 1, st: {ring: '#3a3d42'}},
+  corolla05: {l: 'twin', s: 'toy00', mph: 140, tl: 1, st: {ring: '#c4502a', night: '#ff6a4a', need: '#ff3a1a'}},
+  corolla10: {l: 'right2', s: 'toy00', mph: 140, tl: 1},
+  corolla16: {l: 'scrMid', s: 'opti', mph: 140, tl: 1, st: {night: '#7fb8ff', ring: '#3f6f9f'}, scol: '#7fb8ff'},
+  corolla20: {l: 'scrRound', s: 'scr', mph: 160, st: {ring: '#3f6f9f'}},
+  runner92: {l: 'twin4', s: 'toy90', mph: 110, tl: 1},
+  runner99: {l: 'twin', s: 'toy90', mph: 110, tl: 1, st: {need: '#ffd24a', night: '#ffb45a'}},
+  runner06: {l: 'trio', s: 'toy00', mph: 120, c: 'speed', st: {core: '#6a4a2a', ring: '#a4a8ac', night: '#ff8a3a'}},   // photo
+  runner14: {l: 'trio', s: 'opti', mph: 120, c: 'speed', st: {ring: '#c4c8cc'}},
+  runner25: {l: 'scrRound', s: 'scr', mph: 120, st: {need: '#ff8a2a', ring: '#8a5a2a'}},
+  tacoma98: {l: 'twin', s: 'toy90', mph: 120, tl: 1, st: {need: '#ffd24a', rk: 'line'}},   // photo
+  tacoma09: {l: 'trio', s: 'toy00', mph: 120, c: 'speed'},
+  tacoma18: {l: 'scrMid', s: 'toy00', mph: 120, tl: 1, scol: '#ff9a4a'},
+  tacoma24: {l: 'scrArc', s: 'scr', mph: 120, st: {need: '#ff8a2a', ring: '#8a5a2a'}},
+  t100: {l: 'twin4', s: 'toy90', mph: 110, tl: 1, st: {need: '#ffd24a', rk: 'line'}},
+  tundra03: {l: 'trio', s: 'toy90', mph: 120, c: 'speed', st: {ring: '#3a3d42', night: '#ffa85a'}},
+  tundra10: {l: 'scrMid', s: 'opti', mph: 120, tl: 1, st: {night: '#ffa04a'}, scol: '#ffa04a'},
+  tundra22: {l: 'scrTwin', s: 'scr', mph: 120, tl: 1},   // photo
+  hilux69: {l: 'one', s: 'jp60', mph: 90, sm: ['temp', 'fuel'], sq: 1, noTach: 1, st: {core: null}},
+  hilux75: {l: 'right2', s: 'jp70', mph: 100},
+  hilux81: {l: 'sq2', s: 'toy80', mph: 85, hi55: 1},
+  lc25: {l: 'one', s: 'jp60', mph: 80, in: ['fuel', 'temp'], noTach: 1, st: {panel: null}},
+  lc40: {l: 'half', s: 'lcOld', mph: 100, win: ['oil', 'fuel', 'temp', 'amp'], noTach: 1},   // photo
+  lc55: {l: 'strip', s: 'lcOld', mph: 100, win: ['oil', 'fuel', 'temp', 'amp'], slide: 1, noTach: 1},
+  lc60: {l: 'trio', s: 'toy80', mph: 110, c: 'speed', sr: 0.36, st: {ink: '#dfe8f4', ring: '#3a4048'}},   // photo
+  lc70: {l: 'right2', s: 'toy90', mph: 110, kph: 180, tl: 1},
+  lc80: {l: 'twin4', s: 'toy90', mph: 120, tl: 1, st: {need: '#ffb82a', night: '#ffc06a'}},   // photo
+  lc100: {l: 'twin4', s: 'opti', mph: 130, tl: 1},
+  lc200: {l: 'scrMid', s: 'opti', mph: 140, tl: 1, st: {ring: '#c4c8cc'}},
+  lc250: {l: 'scrTwin', s: 'scr', mph: 120, tl: 1, st: {need: '#e8f2ff', ring: '#5a6470'}},
+  lc300: {l: 'scrRound', s: 'scr', mph: 140, st: {need: '#f0c878', ring: '#8a7448', ink: '#f6efe0'}},
+  // Honda and Acura
+  civic88: {l: 'twinV', s: 'honda80', mph: 140, tl: 1},   // photo
+  crv97: {l: 'twin', s: 'honda80', mph: 120, tl: 1},
+  crv03: {l: 'twin', s: 'crv', mph: 140, tl: 1},   // photo
+  crv07: {l: 'scrMid', s: 'crv', mph: 140, tl: 1, scol: '#8fb4ff', st: {ring: '#6f7fe0'}},   // photo
+  odyssey10: {l: 'trio', s: 'crv', mph: 160, c: 'speed', st: {ring: '#3f62d0', ringW: 0.06}},   // photo
+  integra97: {l: 'twin', s: 'typeR', mph: 160, tl: 1},   // photo
+  nsx91: {l: 'left2', s: 'acura', mph: 180, tl: 1, st: {need: '#ff5a1a'}},   // photo
+  s2000: {l: 's2k', s: 'acura', mph: 160},   // photo
+  // Mazda, Mitsubishi, Nissan, Subaru
+  miata90: {l: 'miata', s: 'miata', mph: 140},   // photo
+  fc88: {l: 'left4', s: 'maz80', mph: 160, tl: 1},   // photo
+  fd93: {l: 'left3', s: 'fd', mph: 180},   // photo
+  rx8: {l: 'rx8', s: 'rx8', mph: 160},   // photo
+  evo6: {l: 'right2', s: 'evo', mph: 180, tl: 1},   // photo
+  s13: {l: 'twin', s: 'nis80', mph: 160, g1: 'fuel', g2: 'temp'},   // photo
+  z3290: {l: 'twin', s: 'nisZ', mph: 160, g1: 'temp', g2: 'fuel', st: {ring: '#26262a', rk: 'band'}},   // photo
+  r32: {l: 'twin4', s: 'gtr', mph: 200, kph: 320, g1: 'boost', g2: 'volt'},   // photo (the Nismo dial: the home market's stopped at 180 km/h)
+  r34: {l: 'twin', s: 'r34', mph: 180, kph: 300, tl: 1, st: {panel: {k: 'brushed', c: '#74787c'}}},   // photo
+  silvia15: {l: 'trio', s: 's15', mph: 160, c: 'tach', sr: 0.4},   // photo
+  z33: {l: 'trio', s: 'z33', mph: 160, c: 'tach', flip: 1, sr: 0.4},   // photo
+  brat85: {l: 'boxes4', s: 'sub80', mph: 85},   // photo
+  justy90: {l: 'twinV', s: 'cheap', mph: 110},
+  wrx99: {l: 'twin', s: 'wrx', mph: 160},   // photo
+  wrc99: {l: 'scrBar', s: 'scrGR', mph: 160},
+  wrx16: {l: 'scrMid', s: 'subNew', mph: 160, tl: 1, scol: '#ff6a5a'},   // photo
+  svx92: {l: 'twin4', s: 'subRed', mph: 160, tl: 1},   // photo
+  forester11: {l: 'trio', s: 'subNew', mph: 140, c: 'speed', st: {night: '#e8f0ff', rk: 'band'}},
+  // Volkswagen, BMW, Porsche, Audi, Mercedes
+  beetle67: {l: 'one', s: 'vwOld', mph: 90, noTach: 1, sp: {a0: -122, a1: 122}},   // photo
+  beetle99: {l: 'newb', s: 'vwBlue', mph: 160, st: {core: null, ring: '#7a7f86', dual: null}},   // photo
+  beetle13: {l: 'trio', s: 'vwNew', mph: 160, c: 'speed'},
+  gti84: {l: 'twinV', s: 'vw80', mph: 120, st: {ring: '#a8241c', ringW: 0.025}},
+  cabrio90: {l: 'twinV', s: 'vw80', mph: 120, sq: 1},
+  rabbit83: {l: 'sq2', s: 'vw80', mph: 85},
+  rabbitpu: {l: 'duoC', s: 'vw80', mph: 85, noTach: 1},
+  cabrio01: {l: 'vw3', s: 'vw90', mph: 140, step: 20},
+  greta: {l: 'vw3', s: 'vw90', mph: 140, step: 20, st: {need: '#5fd06a', nneed: '#6fe07a'}},
+  e30m3: {l: 'twin', s: 'bmw80', mph: 160},   // photo
+  e36m3: {l: 'twin', s: 'bmw90', mph: 160},   // photo
+  e46m3: {l: 'twin', s: 'bmwM', mph: 180},   // photo
+  e39m5: {l: 'twin', s: 'bmw90', mph: 180, st: {ring: '#c9cdd1', ringW: 0.06, night: '#ff9a4a', face: '#121214'}},   // photo
+  c964: {l: 'five911', s: 'por', mph: 180},   // photo
+  p944t: {l: 'twin4', s: 'p944', mph: 180},   // photo
+  quattro83: {l: 'sq2', s: 'audi', mph: 160},   // photo
+  merc190e: {l: 'trio', s: 'merc', mph: 160, c: 'speed', flip: 1, sr: 0.41},   // photo
+  // Italy, Britain, Sweden
+  gtv1750: {l: 'duo', s: 'alfa', mph: 140, sp: {a0: -165, a1: 122, odoY: 0.4, unitY: -0.33}, ta: {a0: -165, a1: 122, unitY: -0.33}},   // photo
+  integrale92: {l: 'lancia', s: 'lancia', mph: 160},   // photo
+  fiat500: {l: 'half', s: 'fiat', mph: 80, win: ['fuel', 'oil'], noTach: 1},   // photo
+  f355: {l: 'twinV', s: 'ferW', mph: 200},   // photo
+  f40: {l: 'twin', s: 'ferF', mph: 220, g1: 'oil', g2: 'fuel'},   // photo
+  testarossa85: {l: 'twinV', s: 'ferO', mph: 200, st: {panel: {k: 'flat', c: '#1e1f22'}}},   // photo
+  countach85: {l: 'count', s: 'lambo', mph: 200, st: {panel: {k: 'brushed', c: '#8f8878'}}},   // photo
+  diablo91: {l: 'mid4', s: 'lamboY', mph: 220},   // photo
+  defender90: {l: 'def', s: 'smiths', mph: 100, noTach: 1},   // photo
+  volvo242t: {l: 'volvo', s: 'volvo', mph: 120},   // photo
+  // Chevrolet, GMC, Geo
+  vette1: {l: 'arch', s: 'corv60', mph: 160, step: 10},   // photo
+  vette2: {l: 'twin4', s: 'corv60', mph: 160},   // photo
+  vette3: {l: 'duo', s: 'corv70', mph: 160},   // photo
+  vette4: {l: 'c4', s: 'c4', mph: 180},   // photo
+  vette5: {l: 'twin4', s: 'corvNew', mph: 200, tl: 1},   // photo
+  vette6: {l: 'twin4', s: 'c6', mph: 200, tl: 1},   // photo
+  vette7: {l: 'trio', s: 'us10', mph: 200, c: 'tach', ta: {digit: 1, r0: 0.6}, st: {ring: '#3a3d42', rk: 'band', yel: '#f0b020'}},   // photo
+  vette8: {l: 'scrRound', s: 'scrRed', mph: 200},   // photo
+  camaro69: {l: 'duo', s: 'us60', mph: 120, sq: 1, st: {rk: 'band', night: '#8fe6a8', ring: '#8a8e92'}},   // photo
+  camaro86: {l: 'arch3', s: 'us80', mph: 145, five: 1, step: 10, st: {rk: 'hatch', night: '#ffb45a'}},   // photo
+  chevelle70: {l: 'twin4', s: 'us70', mph: 120, st: {ring: '#b4b6b8', night: '#8fe6a8'}},   // photo
+  caprice66: {l: 'strip', s: 'us60', mph: 120, noTach: 1, win: ['fuel', 'temp']},   // photo
+  caprice85: {l: 'pods3', s: 'us80', mph: 85, sq: 1, hi55: 1, noTach: 1, st: {panel: {k: 'wood', c: '#5a3a24'}}},   // photo
+  caprice94: {l: 'cop', s: 'us90', mph: 140, noTach: 1},   // photo
+  c1072: {l: 'c10', s: 'gmTruck', mph: 100, st: {ring: '#c4c6c8', panel: {k: 'wood', c: '#4a2f1c'}}},   // photo
+  k5blazer72: {l: 'c10', s: 'gmTruck', mph: 100, st: {ring: '#c4c6c8'}},   // photo (the C10's)
+  c1085: {l: 'four1', s: 'gmTruck', mph: 85, hi55: 1, st: {panel: {k: 'brushed', c: '#9a9c9e'}}},   // photo
+  ss454: {l: 'pods3', s: 'us80', mph: 110, sq: 1, noTach: 1, st: {need: '#ff4a1a'}},   // photo
+  s1098: {l: 'twin4', s: 'us90', mph: 100, tl: 1, st: {need: '#ffb82a', ring: '#3a3d42'}},   // photo
+  duramax06: {l: 'four1', s: 'us00', mph: 120, flip: 1, st: {ring: '#6a6e74', night: '#b8d8ff'}},   // photo
+  silverado24: {l: 'scrTwin', s: 'scrBlue', mph: 140, tl: 1},
+  metro90: {l: 'one', s: 'cheap', mph: 85, five: 1, sm: ['fuel', 'temp'], noTach: 1},   // photo
+  syclone91: {l: 'syc', s: 'us90', mph: 120, st: {need: '#ffb82a', night: '#ffc06a', ring: '#2a2c30'}},   // photo
+  typhoon92: {l: 'syc', s: 'us90', mph: 120, st: {need: '#ffb82a', night: '#ffc06a', ring: '#2a2c30'}},   // photo (the Syclone's)
+  // Pontiac, Buick, Oldsmobile
+  gto64: {l: 'row4', s: 'pont60', mph: 120, row: ['fuel+volt', 'speed', 'temp+oil', 'tach']},   // photo
+  gto67: {l: 'row4', s: 'pont60', mph: 120, row: ['fuel+volt', 'speed', 'tach', 'temp+oil'], st: {panel: {k: 'wood', c: '#93602f'}, face: '#0e1418'}},   // photo
+  gto69: {l: 'row4', s: 'pont60', mph: 140, step: 20, row: ['fuel+volt', 'speed', 'temp+oil'], noTach: 1, st: {panel: {k: 'wood', c: '#54321c'}, face: '#0f1113'}},
+  gto73: {l: 'row4', s: 'us70', mph: 120, row: ['fuel+volt', 'speed', 'tach', 'temp+oil'], st: {panel: {k: 'turned', c: '#a8a498'}}},
+  gto74: {l: 'twinV', s: 'us70', mph: 120, st: {panel: {k: 'wood', c: '#4f331f'}}},
+  grandam73: {l: 'four1', s: 'us70', mph: 120, flip: 1, st: {panel: {k: 'wood', c: '#6f3f20'}, ring: '#8a8c8e'}},   // photo
+  grandam79: {l: 'four1', s: 'us70', mph: 100, st: {panel: {k: 'brushed', c: '#85888b'}}},
+  grandam87: {l: 'trio', s: 'pontRed', mph: 120, c: 'speed', flip: 1, sr: 0.4},   // photo
+  grandam93: {l: 'twin4', s: 'pontRed', mph: 130, tl: 1},   // photo
+  grandam01: {l: 'twin', s: 'pontRed', mph: 120, tl: 1, st: {ring: '#4a4d52', need: '#ff8a2a', rk: 'hatch'}},   // photo
+  g6: {l: 'trio', s: 'pontRed', mph: 140, c: 'speed', st: {ring: '#b8bcc0', ringW: 0.07, need: '#ff2a1a', face: '#26282c'}},   // photo
+  g8: {l: 'scrMid', s: 'g8', mph: 180, tl: 1, scol: '#ff4a38'},   // photo
+  g8gxp: {l: 'scrMid', s: 'g8', mph: 180, tl: 1, scol: '#ff4a38', st: {ring: '#a4a8ac'}},   // photo
+  gto04: {l: 'twin', s: 'gtoRed', mph: 180, tl: 1, g1: 'temp', g2: 'fuel'},   // photo
+  transam77: {l: 'twinV', s: 'turned', mph: 100, tl: 1, over: 0.12},   // photo
+  gn87: {l: 'gn', s: 'us80', mph: 85, five: 1, hi55: 1, st: {need: '#ff8a2a', night: '#e8f0ff'}},   // photo
+  lesabre98: {l: 'twin4', s: 'us90', mph: 110, st: {night: '#8fe8d0', num: 0.15, fw: 500, rk: 'line'}},   // photo
+  olds442: {l: 'trio', s: 'us60', mph: 120, c: 'speed', flip: 1, sr: 0.42, st: {panel: {k: 'wood', c: '#4a2c1a'}}},   // photo
+  // Ford and Lincoln
+  galaxie63: {l: 'stripPods', s: 'us60', mph: 120, slide: 1, noTach: 1, st: {face: '#d6d4c8', ink: '#1c1d1e', need: '#d8281c'}},   // photo
+  mustang67: {l: 'twinV', s: 'us60', mph: 120, g1: 'oil', st: {panel: {k: 'brushed', c: '#34363a'}}},   // photo
+  mustang78: {l: 'sq2', s: 'us70', mph: 120, st: {panel: {k: 'wood', c: '#5a3a24'}}},
+  fox87: {l: 'twin4', s: 'fordGreen', mph: 85, tl: 1, five: 1, hi55: 1, st: {yel: '#e8b820'}},   // photo
+  mustang03: {l: 'twin4', s: 'mach', mph: 150, step: 10},   // photo
+  mustang07: {l: 'mid4', s: 'stang05', mph: 140, tl: 1},   // photo
+  mustang18: {l: 'scrMid', s: 'us10', mph: 160, tl: 1, scol: '#8fd0ff', st: {ring: '#c9cdd1', ringW: 0.06}},
+  mustang24: {l: 'scrTwin', s: 'scrGreen', mph: 180, tl: 1},   // photo
+  f10056: {l: 'half', s: 'us50', mph: 100, noTach: 1},   // photo
+  f15077: {l: 'pods3', s: 'fordGreen', mph: 100, sq: 1, noTach: 1, st: {ring: '#7a5a3a', need: '#ff7a1a'}},   // photo
+  f25096: {l: 'four1', s: 'fordGreen', mph: 100},   // photo
+  f35097: {l: 'four1', s: 'fordGreen', mph: 100},   // (the F-250's)
+  lightning01: {l: 'twin4', s: 'dodgeWhite', mph: 140, st: {night: '#6fe0a0', sm: 'fan', ring: '#5a5e64'}},   // photo
+  ranger94: {l: 'twin', s: 'fordGreen', mph: 100, tl: 1, sq: 1},
+  f15024: {l: 'scrArc', s: 'scrBlue', mph: 120},
+  raptor11: {l: 'twin4', s: 'us10', mph: 120, tl: 1, st: {need: '#ff7a1a', ring: '#b85a1a', night: '#ffc48a'}},
+  bronco72: {l: 'one', s: 'us70', mph: 100, in: ['fuel', 'temp', 'oil'], noTach: 1, st: {ring: '#c4c6c8', night: '#a8e8b0'}},   // photo
+  bronco21: {l: 'scrArc', s: 'scrBlue', mph: 140, st: {ring: '#3f8fa0', need: '#ff8a3a', panel: {k: 'screen', c: '#071318'}}},   // photo
+  explorer91: {l: 'twin4', s: 'fordGreen', mph: 110, tl: 1},   // photo
+  explorer98: {l: 'twin', s: 'us90', mph: 120, tl: 1, st: {night: '#6fe8a0', ring: '#3a3d42'}},
+  aviator04: {l: 'trio', s: 'luxo', mph: 140, c: 'speed'},   // photo
+  escape04: {l: 'right2', s: 'us00', mph: 120, tl: 1, st: {ring: '#5a5e64', night: '#8ff0b0'}},
+  // Dodge, Plymouth, Ram, Jeep
+  charger69: {l: 'two4', s: 'mopar', mph: 150, step: 10, tl: 1, st: {panel: {k: 'flat', c: '#232527'}}},   // photo
+  challenger70: {l: 'row4', s: 'mopar', mph: 150, row: ['speed', 'tach', 'fuel+temp', 'oil+amp'], st: {panel: {k: 'wood', c: '#7a4a26'}}},   // photo
+  cuda70: {l: 'row4', s: 'mopar', mph: 150, row: ['speed', 'tach', 'fuel+temp', 'clock'], st: {panel: {k: 'flat', c: '#1c1d1f'}, need: '#ff4a1a'}},
+  lilred78: {l: 'four1', s: 'mopar80', mph: 100, st: {panel: {k: 'brushed', c: '#a8a49a'}, ring: '#3a3a3a'}},   // photo
+  powerwagon50: {l: 'pw', s: 'us50', mph: 90, noTach: 1, st: {face: '#111213', ink: '#ece6cf'}},   // photo
+  ram91: {l: 'pods3', s: 'mopar80', mph: 100, noTach: 1},   // photo
+  dakotart98: {l: 'twin4', s: 'us90', mph: 120, tl: 1, st: {night: '#8fe0b0', rk: 'line'}},   // photo
+  ramsrt10: {l: 'twin4', s: 'srtWhite', mph: 180, tl: 1},   // photo
+  ram: {l: 'twin4', s: 'dodgeWhite', mph: 120, tl: 1},   // photo
+  trx21: {l: 'scrMid', s: 'hellcat', mph: 140, tl: 1, st: {ring: '#8d9298', ringW: 0.05, night: '#f4f4f4'}, scol: '#ff4a38'},   // photo
+  viper96: {l: 'duo', s: 'srtWhite', mph: 200, tl: 1, st: {night: '#9ff0c0', ring: '#2a2c30'}},   // photo
+  hellcat15: {l: 'scrMid', s: 'hellcat', mph: 200, tl: 1, scol: '#ff3a28'},   // photo
+  cherokee93: {l: 'twin4', s: 'jeep', mph: 100, tl: 1, st: {ring: null}},   // photo
+  jeepcj7: {l: 'one', dual: 0, s: 'jeep', mph: 85, five: 1, hi55: 1, in: ['temp', 'fuel'], sm: ['oil', 'volt'], noTach: 1},   // photo
+  jkrubicon: {l: 'twin', s: 'jeep00', mph: 120, st: {ring: '#c9cdd1'}},   // photo
+  // The rest
+  dmc81: {l: 'dmc', s: 'us80', mph: 85, five: 1, hi55: 1, r100: 1, st: {need: '#f4f4f0', night: '#a8f0b8', dual: '#5f8fc4'}},   // photo
+  semi379: {l: 'semi', s: 'semi', mph: 80},   // photo
+  roadster26: {l: 'tesla', s: 'scr', mph: 240, st: {panel: {k: 'screen', c: '#0c0e11'}}}
+};
+mergeCarDefs(GC_CARS, d => d.gauges);   // the cars added with defineCar that carry their own line (see 020-roster-cars.js)
+// The motorcycles' and three-wheelers' clocks: the last number in mph, and a style
+const GC_BIKES = {
+  cb750: {mph: 150, st: 'bikeGreen'}, bonnie69: {mph: 150, st: 'smiths'}, sportster: {mph: 120, st: 'us10'}, klr650: {mph: 110, st: 'jp70'}, duc916: {mph: 180, st: 'ferF'}, gsxr750: {mph: 180, st: 'dodgeWhite'},
+  hayabusa: {mph: 220, st: 'evo'}, yzfr1: {mph: 180, st: 'bikeWhite'}, ninja400: {mph: 140, st: 'us10'}, goldwing: {mph: 160, st: 'opti'}, cub50: {mph: 50, st: 'bikeCream'}, ct50: {mph: 50, st: 'jp60'}, ct70: {mph: 60, st: 'jp60'},
+  ct90: {mph: 60, st: 'jp70'}, ct200: {mph: 60, st: 'bikeCream'}, ct110: {mph: 60, st: 'jp70'}, ct125: {mph: 70, st: 'jp70'}, ct185: {mph: 70, st: 'jp70'}, ct200ag: {mph: 70, st: 'cheap'}, ct250: {mph: 85, st: 'toy80'}, ctx200: {mph: 80, st: 'cheap'}, motra: {mph: 50, st: 'jp70'}
+};
+Object.assign(GC_ST, {
+  bikeGreen: {face: '#16463e', ink: '#eef4ea', need: '#f4f4ee', hub: '#1c1c1e', ring: '#3a3a3c', night: '#a8f0d0', fw: 500, rk: 'band', nk: 'line'},
+  bikeWhite: {face: '#e2e2de', ink: '#17181a', need: '#e8281a', hub: '#1c1c1e', ring: '#3a3d42', night: '#ffb46a', fw: 700, rk: 'band'},
+  bikeCream: {face: '#ddd6bf', ink: '#2a2722', need: '#c4281c', hub: '#3a3a36', ring: '#c4c6c8', night: '#f4e6a8', font: 'fut', fw: 500}
+});
 /* ---------- 3D cabs ---------- */
 // A cab modeled in the car's own frame (u forward from the car's center, v to the right, z up from the ground) and
 // projected from the driver's eye, so it has real depth instead of being a picture laid over the screen. The pitch of
@@ -39672,8 +40347,8 @@ function drawPickupInterior3D() {
   if (full) for (const v of [0.3, 0.52]) { B(1.395, 1.4, v, v + 0.18, 1.22, 1.3, {back: '#141210'}); for (let k = 1; k < 4; k++) B(1.393, 1.395, v, v + 0.18, 1.22 + k * 0.02, 1.223 + k * 0.02, {back: '#2e2a25'}); }
   B(1.395, 1.4, 0.3, 0.7, 1.08, 1.18, {back: '#141210'}); B(1.393, 1.395, 0.37, 0.63, 1.12, 1.145, {back: '#6b8f4e'});
   // The binnacle: a square hood over the dials in front of the driver
-  B(1.34, 1.48, -0.64, -0.12, 1.3, 1.44, {top: trim, back: dark, side: trim});
-  B(1.335, 1.34, -0.6, -0.16, 1.31, 1.42, {back: '#0e0c0a'});
+  B(1.34, 1.48, -0.64, -0.12, 1.29, 1.455, {top: trim, back: dark, side: trim});
+  B(1.335, 1.34, -0.61, -0.15, 1.3, 1.445, {back: '#0e0c0a'});
   // Pillars and the header over the glass
   for (const [a, b] of [[-0.92, -0.8], [0.8, 0.92]]) Q([[1.66, a, 1.32], [1.66, b, 1.32], [1.32, b, 1.86], [1.32, a, 1.86]])('#1d1a17');
   Q([[1.36, -0.92, 1.8], [1.36, 0.92, 1.8], [1.28, 0.92, 1.87], [1.28, -0.92, 1.87]])('#2b2722');
@@ -39681,13 +40356,8 @@ function drawPickupInterior3D() {
   if (K) ckDraw(K.mid, E, H0, full);
   // Dials in the binnacle: speedo and tach, the gear letter and fuel
   cabFlat(E, H0, 1.33, -0.38, 1.37, () => {
-  const sp = cabPoint(E, H0, 1.33, -0.5, 1.37), tc = cabPoint(E, H0, 1.33, -0.26, 1.37), mid = cabPoint(E, H0, 1.33, -0.38, 1.37);
-  if (sp && tc && mid) {
-    const r = 0.045 * mid.k;
-    clusterGauges(tc.x, sp.x, mid.y, r);
-    clusterGear(mid.x, mid.y - r * 0.5, r * 0.45);
-    miniGauge(mid.x, mid.y + r * 0.45, r * 0.3, fuelFrac(), 'FUEL');
-  }
+  const mid = cabPoint(E, H0, 1.33, -0.38, 1.372);
+  if (mid) gcDraw(mid.x, mid.y, 0.14 * mid.k);   // (232)
   }, 0.26, 0.1);
   // The pedal readout low on the dash, and the boost gauge on the pillar if fitted
   cabFlat(E, H0, 1.39, -0.76, 1.21, () => { const pd0 = cabPoint(E, H0, 1.39, -0.86, 1.3), pd1 = cabPoint(E, H0, 1.39, -0.67, 1.12);
@@ -39800,7 +40470,7 @@ function drawCab3D() {
   const bw = K && (K.S.cluster === 'semi' || K.S.cluster === 'tft') ? 0.3 : 0.24;
   B(bu, ws - 0.3, driverV - bw, driverV + bw, bz, D + 0.14, {top: deep, back: tint(ix.dash, -0.35), side: deep});
   if (ix.cluster === 'pod') B(bu + 0.02, ws - 0.3, driverV - bw + 0.05, driverV + bw - 0.05, D + 0.14, D + 0.17, {top: deep, back: deep, side: deep});
-  B(bu - 0.005, bu, driverV - bw + 0.03, driverV + bw - 0.03, bz + 0.01, D + 0.12, {back: '#0b0b0c'});
+  B(bu - 0.005, bu, driverV - bw + 0.02, driverV + bw - 0.02, bz + 0.008, D + 0.13, {back: '#0b0b0c'});
   }
   if (K && ix.style) ckDraw(K.dash, E, H0, full);   // (the styled dashes draw their own stack: the kit adds only its extras there)
   // The passenger's seat and the console between the seats
@@ -39812,21 +40482,12 @@ function drawCab3D() {
   }
   // Dials, gear letter, fuel and temperature in the binnacle
   cabFlat(E, H0, bu - 0.006, driverV, D + 0.055, () => {
-  const sp = cabPoint(E, H0, bu - 0.006, driverV - 0.11, D + 0.055), tc = cabPoint(E, H0, bu - 0.006, driverV + 0.11, D + 0.055), mid = cabPoint(E, H0, bu - 0.006, driverV, D + 0.055);
+  const mid = cabPoint(E, H0, bu - 0.006, driverV, D + 0.055);
   if (ix.style) cabDialsStyled(CX);
-  else if (sp && tc && mid) {
-    const r = 0.048 * mid.k;
-    if (ix.digital) digitalCluster(ix.digital, mid.x, mid.y, tc.x - sp.x + 3.3 * r, 2.4 * r);
-    else if (K) ckCluster(K, sp, tc, mid, full);
-    else {
-    clusterGauges(tc.x, sp.x, mid.y, r);
-    clusterGear(mid.x, mid.y - r * 0.55, r * 0.42);
-    if (full) { miniGauge(sp.x - r * 1.55, mid.y + r * 0.15, r * 0.5, fuelFrac(), 'FUEL'); miniGauge(tc.x + r * 1.55, mid.y + r * 0.15, r * 0.5, tempFrac(), 'TEMP'); }
-    }
-  }
+  else if (mid) { if (ix.digital) cabDigital(ix.digital, mid); else gcDraw(mid.x, mid.y, 0.145 * mid.k); }   // (232)
   }, 0.36, 0.16);
   // Live extras: screens, a clock, a dash-top tach, gauges in the stack
-  if (K && full) ckWidgets(K, E, H0);
+  if (K) ckWidgets(K, E, H0, full);
   // The pedal readout at the left of the dash face (the shift lever itself shows the gear; no gate diagram)
   cabFlat(E, H0, ws - 0.425, -hw + 0.12, D + 0.02, () => { const pd0 = cabPoint(E, H0, ws - 0.425, -hw + 0.05, D + 0.08), pd1 = cabPoint(E, H0, ws - 0.425, -hw + 0.2, D - 0.04);
   if (pd0 && pd1) dashPedals(pd0.x, pd0.y, pd1.x - pd0.x, pd1.y - pd0.y, deep); }, 0.1, 0.09);
@@ -40006,33 +40667,11 @@ function cabDashT180(CX) {
 // fuel in its foot, white on black with red needles, a strip of warning lamps and the gear between them. Celica:
 // speedometer left, tachometer right, white on black with orange needles, small fuel and temperature dials outboard
 function cabDialsStyled(CX) {
-  const {E, H0, ix, bu, D, driverV: dv, full} = CX;
-  const L = cabPoint(E, H0, bu - 0.006, dv - 0.115, D + 0.05), R = cabPoint(E, H0, bu - 0.006, dv + 0.115, D + 0.05), M = cabPoint(E, H0, bu - 0.006, dv, D + 0.05);
-  if (!L || !R || !M) return;
-  const r = 0.056 * M.k;
-  const tach = (x, st) => dashGauge(x, M.y, r, S.rpm / CFG.gaugeMax, CFG.gaugeMax / 1000, k => String(k), 'RPM x1000', CFG.redZone / CFG.gaugeMax, st);
-  const speed = (x, st) => UNITS === 'mph' ? dashGauge(x, M.y, r, Math.abs(S.v) * 2.23694 / 140, 7, k => String(k * 20), 'MPH', undefined, st)
-    : dashGauge(x, M.y, r, Math.abs(S.v) * 3.6 / 220, 11, k => k % 2 ? '' : String(k * 20), 'KM/H', undefined, st);
-  if (ix.style === 'vw') {
-    const st = {face: '#09090a', ring: '#1e1e21', tick: '#e8e8e4', ink: '#f2f2ee', needle: '#e3401b', hub: '#2a2a2e', sub: '#9a9a9e'};
-    tach(L.x, st); speed(R.x, st);
-    // the small gauges set into the foot of each dial
-    if (full) { miniGauge(L.x, M.y + r * 0.62, r * 0.3, tempFrac(), 'TEMP'); miniGauge(R.x, M.y + r * 0.62, r * 0.3, fuelFrac(), 'FUEL'); }
-    // the warning lamps between the dials (dark until lit), and the gear
-    const lamps = [['#c4161c', S.engineOn ? 0 : 1], ['#ff8a1a', tractionLit() ? 1 : 0], ['#5fc46a', S.regenMode ? 1 : 0], ['#2f6fd0', 0]];   // (the green one: Greta's regen mode)
-    lamps.forEach(([c, on], i) => { ctx.fillStyle = on ? c : 'rgba(255,255,255,0.08)'; ctx.beginPath(); ctx.arc(M.x, M.y - r * 0.75 + i * r * 0.22, Math.max(1.5, r * 0.06), 0, Math.PI * 2); ctx.fill(); });
-    clusterGear(M.x, M.y + r * 0.35, r * 0.36);
-    // the odometer strip
-    const od = String(Math.round(48000 + (S.odo || 0) / 1609)).padStart(6, '0');
-    ctx.fillStyle = '#0d1a10'; ctx.fillRect(M.x - r * 0.4, M.y + r * 0.78, r * 0.8, r * 0.18);
-    ctx.fillStyle = '#9fd8a8'; ctx.font = `${Math.round(r * 0.14)}px "IBM Plex Mono", monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(od, M.x, M.y + r * 0.87);
-  } else {
-    const st = {face: '#0b0c0e', ring: '#26282d', tick: '#e2e2dc', ink: '#ececE6', needle: '#ff6a1a', hub: '#3a3c42', sub: '#a0a2a8'};
-    speed(L.x, st); tach(R.x, st);
-    clusterGear(M.x, M.y - r * 0.2, r * 0.38);
-    if (full) { miniGauge(L.x - r * 1.45, M.y + r * 0.2, r * 0.42, fuelFrac(), 'FUEL'); miniGauge(R.x + r * 1.45, M.y + r * 0.2, r * 0.42, tempFrac(), 'TEMP'); }
-  }
+  const {E, H0, bu, D, driverV: dv} = CX, M = cabPoint(E, H0, bu - 0.006, dv, D + 0.055);
+  if (M) gcDraw(M.x, M.y, 0.145 * M.k);   // (the layouts vw3 and t180 in 232)
 }
+// The Insight's and the EV1's digital displays, m the middle of the binnacle
+function cabDigital(kind, m) { digitalCluster(kind, m.x, m.y, 0.378 * m.k, 0.115 * m.k); }
 // The rider's view on a three-wheeler: no cab at all, just the sky, the machine under you and the rider's own body. The
 // front wheel and its fender (and the Mazda-Go's girder fork) turn with the bars, the bars turn in the rider's gloved
 // hands, the knees and the tank sit below, and the only instrument is a little readout on the headlight (gear, speed).
@@ -40317,28 +40956,17 @@ const CK_ERA = [
   {dash: 'aughts', cluster: 'pod', wheel: 'bag3', seat: 'bucket', pat: 'plain', radio: 'cd', hvac: 'knobs', vents: 'round', win: 'power', handle: 'silver', floor: 'carpet', hb: 'lever', headrest: true, console: 'long', knob: 'sport', hazard: true, speakers: true, cups: true, accent: '#8e9196'},
   {dash: 'modern', cluster: 'pod', wheel: 'modern', seat: 'sport', pat: 'perf', radio: 'screen', hvac: 'auto', vents: 'slot', win: 'power', handle: 'silver', floor: 'carpet', hb: 'button', headrest: true, console: 'high', knob: 'sport', hazard: true, speakers: true, cups: true, accent: '#7d8288', ambient: true}
 ];
-// Gauge faces by era (for dashGauge): chrome-ringed in the 50s and 60s, black with orange needles through the 80s,
-// white-on-black with red needles after, silver rings in the 2000s
-const CK_GAUGE = [
-  {face: '#16140f', ring: '#c9c9c2', tick: '#e8e4d8', ink: '#efe9da', needle: '#ff8a2a', hub: '#c9c9c2', sub: '#b0a890'},
-  {face: '#121212', ring: '#c4c6c8', tick: '#e8e6e0', ink: '#f2efe6', needle: '#ff8a2a', hub: '#c4c6c8', sub: '#a8a49a'},
-  {face: '#0e0e0e', ring: '#2a2a2a', tick: '#dcd6c8', ink: '#e8e2d0', needle: '#ff7a1a', hub: '#3a3a3a', sub: '#a09a8c'},
-  {face: '#0b0b0c', ring: '#232326', tick: '#e8e8e8', ink: '#f0f0f0', needle: '#ff5a1a', hub: '#3a3a3e', sub: '#9a9a9e'},
-  {face: '#0a0a0b', ring: '#1d1d20', tick: '#f0f0f0', ink: '#f6f6f6', needle: '#e8331f', hub: '#2a2a2e', sub: '#a0a0a4'},
-  {face: '#101114', ring: '#8a8e94', tick: '#e8eef4', ink: '#eef2f6', needle: '#ff4020', hub: '#5a5e64', sub: '#a4aab0'},
-  {face: '#06080b', ring: '#2c3a48', tick: '#cfe4ff', ink: '#dcecff', needle: '#ff3b30', hub: '#2c3a48', sub: '#8fa8c0'}
-];
 // Each car's own touches over its era's defaults. Keys: seat (bench / bucket / sport / race), seatCol, ins (the seat's
 // insert color), pat (pleat / stripe / plaid / perf / plain), rear (none / plus2 / bench / cargo / wall / jump / crew /
 // rows3 / side / sleeper / battery / shelf), doors, hardtop (no B pillar), roof (liner / sunroof / ttop / targa / glass),
 // liner, dash (metal / padded / twin / seventies / eighties / nineties / aughts / modern / truck / semi), accent (the
-// dash's trim strip), cluster (flat / box / pod / five / strip / single / tft / semi), gauge (dial colors), wheel (horn /
+// dash's trim strip), cluster (the hood over the gauges: semi and tft are wide; the gauges themselves are in 232 and 233), wheel (horn /
 // wood / four / three / bag / bag3 / modern / race / big / squircle), wheelCol, radio (am / 8trk / cass / cd / nav /
 // screen / big / none), hvac (pull / levers / knobs / auto), vents (none / rect / round / slot), win (crank / power),
 // wing (a vent window), floor (carpet / rubber / metal), console (none / short / long / high), knob (ball / tball /
 // sport / tall / race / golf / alu), autoShift (console / column / dash), hb (lever / pedal / pull / button / hydro),
 // and extras: cage, harness, grab (a grab bar on the passenger's dash), tcase (a transfer case lever), cb, police,
-// partition, spot, vase, dice, rag, hoodTach, atach (an aftermarket tach on the dash: cars that came without one),
+// partition, spot, vase, dice, rag, hoodTach (a car whose own gauges have no tachometer gets one on the dash by itself),
 // stackG (gauges in the center stack), pod3 (three gauges on the dash top), toggles, buttonWall, satPods, rally, dvd,
 // overhead, clock, splitWin, foldup, horn (an air horn's cord), photo
 const CABIN = {
@@ -40356,12 +40984,12 @@ const CABIN = {
   greta: {seat: 'sport', seatCol: '#232325', ins: '#3d9a3f', pat: 'stripe', rear: 'battery', win: 'power'},
   rabbit83: {seatCol: '#3c3a36', ins: '#5a554e', rear: 'cargo', win: 'crank'},
   rabbitpu: {seat: 'bucket', seatCol: '#3c3a36', rear: 'wall', floor: 'rubber', win: 'crank'},
-  caprice85: {seat: 'bench', seatCol: '#5a3530', ins: '#6e413a', pat: 'pleat', rear: 'bench', doors: 4, cluster: 'strip', atach: true, hb: 'pedal', autoShift: 'column', win: 'power', accent: '#6b4a32', liner: '#6a4a44', console: 'none'},
+  caprice85: {seat: 'bench', seatCol: '#5a3530', ins: '#6e413a', pat: 'pleat', rear: 'bench', doors: 4, cluster: 'strip', hb: 'pedal', autoShift: 'column', win: 'power', accent: '#6b4a32', liner: '#6a4a44', console: 'none'},
   grandam79: {seatCol: '#2a2a2e', pat: 'pleat', rear: 'bench', hb: 'pedal', accent: '#9a9ea2'},
   grandam87: {seatCol: '#2e2e33', ins: '#45454c', rear: 'bench', hb: 'lever', win: 'power'},
   grandam93: {seatCol: '#2e2e33', ins: '#45454c', rear: 'bench', wheel: 'four', win: 'power'},
   grandam01: {seatCol: '#34343a', ins: '#45454c', rear: 'bench', doors: 4, radio: 'cd'},
-  beetle67: {dash: 'metal', cluster: 'single', atach: true, wheel: 'horn', seat: 'bucket', seatCol: '#2c2c2e', pat: 'pleat', rear: 'bench', liner: '#e3dfd2', floor: 'rubber', hb: 'lever', console: 'none', grab: true, radio: 'am', hvac: 'pull', wing: true, knob: 'ball', heaterKnob: true},
+  beetle67: {dash: 'metal', cluster: 'single', wheel: 'horn', seat: 'bucket', seatCol: '#2c2c2e', pat: 'pleat', rear: 'bench', liner: '#e3dfd2', floor: 'rubber', hb: 'lever', console: 'none', grab: true, radio: 'am', hvac: 'pull', wing: true, knob: 'ball', heaterKnob: true},
   beetle99: {seatCol: '#2e2e33', ins: '#3c3c42', rear: 'bench', vase: '#e0457b', radio: 'cd', wheel: 'bag'},
   crv97: {seatCol: '#4e4e50', ins: '#66666a', rear: 'cargo', doors: 4, autoShift: 'column', win: 'power', console: 'none', tray: true},
   lesabre98: {seat: 'bench', seatCol: '#6a5a4a', ins: '#7a6a58', pat: 'pleat', rear: 'bench', doors: 4, autoShift: 'column', hb: 'pedal', accent: '#6b4226', console: 'none', liner: '#9a8e7e', win: 'power'},
@@ -40373,15 +41001,15 @@ const CABIN = {
   aviator04: {seatCol: '#6e4a2e', ins: '#7a5636', pat: 'perf', rear: 'rows3', doors: 4, accent: '#5a3418', radio: 'nav', clock: true, overhead: true, hb: 'pedal', liner: '#a89880'},
   brat85: {seatCol: '#4a3a2c', ins: '#5a4836', rear: 'wall', tcase: true, win: 'crank'},
   justy90: {seatCol: '#3a3a3e', ins: '#4c4c52', rear: 'cargo', win: 'crank'},
-  metro90: {seatCol: '#3a3a3e', ins: '#4a4a50', rear: 'cargo', win: 'crank', cluster: 'single', atach: true, radio: 'cass'},
+  metro90: {seatCol: '#3a3a3e', ins: '#4a4a50', rear: 'cargo', win: 'crank', cluster: 'single', radio: 'cass'},
   forester11: {seatCol: '#2c2c30', rear: 'cargo', doors: 4, radio: 'cd', dash: 'aughts', wheel: 'bag3'},
   pickup4x4: {seat: 'bucket', seatCol: '#383a3e', ins: '#5a3a2e', pat: 'stripe', rear: 'wall', floor: 'rubber', win: 'crank', tcase: true, cb: true, incline: true, slider: true, hb: 'pull', knob: 'ball'},
   semi379: {dash: 'semi', cluster: 'semi', seat: 'bucket', seatCol: '#3a2a22', ins: '#4a362a', pat: 'pleat', rear: 'sleeper', wheel: 'big', cb: true, horn: true, accent: '#8a6a3a', liner: '#7a6a58', hb: 'yellow', knob: 'tall', console: 'none', win: 'power', overhead: true},
   billtruck: {seat: 'bench', seatCol: '#3a3632', pat: 'pleat', rear: 'wall', floor: 'rubber', win: 'crank', rag: true, photo: true, knob: 'tall', hb: 'pull'},
-  f15077: {seat: 'bench', seatCol: '#4a3c30', ins: '#5a4a3a', pat: 'plaid', rear: 'wall', floor: 'rubber', cluster: 'strip', atach: true, wing: true, hb: 'pedal', knob: 'tall', accent: '#5a3a22', dash: 'truck'},
+  f15077: {seat: 'bench', seatCol: '#4a3c30', ins: '#5a4a3a', pat: 'plaid', rear: 'wall', floor: 'rubber', cluster: 'strip', wing: true, hb: 'pedal', knob: 'tall', accent: '#5a3a22', dash: 'truck'},
   insight00: {seatCol: '#3a3d44', ins: '#4a5060', rear: 'none', radio: 'cd', vents: 'round', wheel: 'bag'},
-  caprice66: {seat: 'bench', seatCol: '#22304a', ins: '#2c3c5a', pat: 'pleat', rear: 'bench', hardtop: true, cluster: 'strip', atach: true, wing: true, hb: 'pedal', knob: 'tball', console: 'none'},
-  galaxie63: {seat: 'bucket', seatCol: '#8a2a2a', ins: '#9a3434', pat: 'pleat', rear: 'bench', hardtop: true, cluster: 'strip', atach: true, wing: true, hb: 'pedal', liner: '#e2dccf', accent: '#c4c6c8'},
+  caprice66: {seat: 'bench', seatCol: '#22304a', ins: '#2c3c5a', pat: 'pleat', rear: 'bench', hardtop: true, cluster: 'strip', wing: true, hb: 'pedal', knob: 'tball', console: 'none'},
+  galaxie63: {seat: 'bucket', seatCol: '#8a2a2a', ins: '#9a3434', pat: 'pleat', rear: 'bench', hardtop: true, cluster: 'strip', wing: true, hb: 'pedal', liner: '#e2dccf', accent: '#c4c6c8'},
   caprice94: {seat: 'bench', seatCol: '#3a3a3e', pat: 'plain', rear: 'bench', doors: 4, police: true, partition: true, spot: true, floor: 'rubber', hb: 'pedal', autoShift: 'column', console: 'none'},
   roadster26: {seatCol: '#e4e1dc', ins: '#f0eeea', rear: 'plus2', roof: 'glass', radio: 'big', cluster: 'tft', wheel: 'squircle', accent: '#2a2c30', vents: 'slot', hvac: 'none'},
   ev1: {seatCol: '#3a3d44', ins: '#4a4e58', rear: 'none', radio: 'cd', autoShift: 'buttons', console: 'high'},
@@ -40426,7 +41054,7 @@ const CABIN = {
   corolla10: {seatCol: '#34353a', rear: 'bench', doors: 4},
   corolla16: {seatCol: '#2a2a2e', rear: 'bench', doors: 4, radio: 'screen', dash: 'modern'},
   corolla20: {seatCol: '#2c2c30', stitch: '#5a8ac4', rear: 'cargo', doors: 4, radio: 'screen'},
-  corolla68: {dash: 'metal', cluster: 'single', atach: true, seat: 'bench', seatCol: '#4a4440', pat: 'pleat', rear: 'bench', wing: true},
+  corolla68: {dash: 'metal', cluster: 'single', seat: 'bench', seatCol: '#4a4440', pat: 'pleat', rear: 'bench', wing: true},
   corolla72: {seatCol: '#2a2a2c', pat: 'pleat', rear: 'bench', wing: true, wheel: 'three'},
   corolla77: {seatCol: '#2c2a28', pat: 'pleat', rear: 'cargo', wheel: 'four', accent: '#5a3a22'},
   corolla81: {seatCol: '#3a3430', ins: '#4a4440', rear: 'cargo'},
@@ -40437,13 +41065,13 @@ const CABIN = {
   g8: {seatCol: '#2a2a2f', rear: 'bench', doors: 4, accent: '#8a8e94'},
   g8gxp: {seat: 'sport', seatCol: '#2a2a2f', stitch: '#c4161c', rear: 'bench', doors: 4, accent: '#8a8e94'},
   g6: {seatCol: '#2b2b30', rear: 'bench', doors: 4},
-  gto04: {seat: 'sport', seatCol: '#1e1e20', ins: '#2a2a2c', stitch: '#c4161c', rear: 'plus2', gauge: {face: '#0c0c0e', ring: '#7a7e84', tick: '#f2f2f2', ink: '#f2f2f2', needle: '#e8331f', hub: '#5a5e64', sub: '#e8331f'}},
+  gto04: {seat: 'sport', seatCol: '#1e1e20', ins: '#2a2a2c', stitch: '#c4161c', rear: 'plus2'},
   gto64: {seatCol: '#2a2826', pat: 'pleat', rear: 'bench', hardtop: true, wheel: 'horn', knob: 'tball', hb: 'pedal', accent: '#b9bcbf'},
   gto67: {seatCol: '#2a2826', pat: 'pleat', rear: 'bench', hardtop: true, wheel: 'wood', knob: 'tball', hb: 'pedal', accent: '#6b4226'},
   gto69: {dash: 'seventies', seatCol: '#2a2725', pat: 'pleat', rear: 'bench', hardtop: true, hoodTach: true, knob: 'tball', hb: 'pedal', accent: '#6b4226', wing: false},
   gto73: {seatCol: '#2a2622', pat: 'pleat', rear: 'bench', knob: 'tball', hb: 'pedal'},
   gto74: {seatCol: '#2a2622', pat: 'pleat', rear: 'bench', hb: 'pedal'},
-  lc25: {dash: 'metal', cluster: 'single', atach: true, seat: 'bench', seatCol: '#3a3a36', pat: 'pleat', rear: 'side', floor: 'metal', bare: true, tcase: true, wing: true, radio: 'none', hvac: 'pull', grab: true},
+  lc25: {dash: 'metal', cluster: 'single', seat: 'bench', seatCol: '#3a3a36', pat: 'pleat', rear: 'side', floor: 'metal', bare: true, tcase: true, wing: true, radio: 'none', hvac: 'pull', grab: true},
   lc40: {dash: 'metal', seat: 'bucket', seatCol: '#3a3632', pat: 'pleat', rear: 'side', floor: 'rubber', bare: true, tcase: true, grab: true, hb: 'pull'},
   lc55: {dash: 'metal', seat: 'bench', seatCol: '#4a4540', pat: 'pleat', rear: 'cargo', doors: 4, floor: 'rubber', tcase: true, wing: true, hb: 'pull'},
   lc60: {seatCol: '#7a6450', ins: '#8a7460', rear: 'cargo', doors: 4, tcase: true, win: 'power', liner: '#a8988a'},
@@ -40454,8 +41082,8 @@ const CABIN = {
   lc250: {seatCol: '#3c3b38', rear: 'cargo', doors: 4, radio: 'screen', cluster: 'tft', overhead: true},
   lc300: {seatCol: '#5a4434', pat: 'perf', rear: 'rows3', doors: 4, accent: '#3a2418', radio: 'big', cluster: 'tft', overhead: true},
   escape04: {seatCol: '#4a4a4c', ins: '#5a5a5e', rear: 'cargo', doors: 4, autoShift: 'column', console: 'short', hb: 'lever'},
-  mustang03: {seatCol: '#1e1e20', ins: '#2c2c2e', pat: 'stripe', rear: 'plus2', knob: 'alu', gauge: {face: '#e8e4d8', ring: '#b8bcc0', tick: '#1a1a1a', ink: '#1a1a1a', needle: '#e8331f', hub: '#2a2a2a', sub: '#3a3a3a'}, accent: '#9aa0a6'},
-  mustang07: {seatCol: '#1e1e20', rear: 'plus2', accent: '#a8adb2', gauge: {face: '#0e0e10', ring: '#c4c8cc', tick: '#f0f0f0', ink: '#f0f0f0', needle: '#ff5a1a', hub: '#c4c8cc', sub: '#9a9ea2'}},
+  mustang03: {seatCol: '#1e1e20', ins: '#2c2c2e', pat: 'stripe', rear: 'plus2', knob: 'alu', accent: '#9aa0a6'},
+  mustang07: {seatCol: '#1e1e20', rear: 'plus2', accent: '#a8adb2'},
   mustang18: {seat: 'sport', seatCol: '#1c1c1e', stitch: '#8a8e94', rear: 'plus2', toggles: true, radio: 'screen', accent: '#9aa0a6'},
   mustang24: {seat: 'sport', seatCol: '#1c1c1e', stitch: '#4a7ac4', rear: 'plus2', radio: 'big', cluster: 'tft', accent: '#3a3e44', wheel: 'flat'},
   mustang67: {dash: 'twin', seatCol: '#1e1d1c', pat: 'pleat', rear: 'plus2', hardtop: true, wheel: 'wood', knob: 'tball', hb: 'pedal', accent: '#b9bcbf', wing: true},
@@ -40464,7 +41092,7 @@ const CABIN = {
   tacoma18: {seatCol: '#2a2a2e', rear: 'crew', doors: 4, radio: 'screen'},
   tacoma24: {seatCol: '#262629', rear: 'crew', doors: 4, radio: 'screen', cluster: 'tft'},
   tacoma98: {seatCol: '#3b3c3f', rear: 'jump', tcase: true},
-  hilux69: {dash: 'metal', seat: 'bench', seatCol: '#3a3733', pat: 'pleat', rear: 'wall', floor: 'rubber', wing: true, hb: 'pull', radio: 'am', cluster: 'single', atach: true},
+  hilux69: {dash: 'metal', seat: 'bench', seatCol: '#3a3733', pat: 'pleat', rear: 'wall', floor: 'rubber', wing: true, hb: 'pull', radio: 'am', cluster: 'single'},
   hilux75: {seat: 'bench', seatCol: '#4a3c30', ins: '#5c4a3a', pat: 'plaid', rear: 'wall', floor: 'rubber', wing: true, hb: 'pull'},
   hilux81: {seatCol: '#4a3c30', ins: '#5c4a3a', pat: 'stripe', rear: 'wall', tcase: true, hb: 'pull'},
   hilux86: {seatCol: '#383a3e', ins: '#4a4c52', rear: 'jump', tcase: true},
@@ -40493,7 +41121,7 @@ function cabinStyle(body) {
   S.carpet = S.floor === 'rubber' ? '#1e1e1f' : S.floor === 'metal' ? '#3a3c3e' : ckT(S.dashCol, 0.04);
   const lum = c => { const g = glsCol(c); return (g[0] + g[1] + g[2]) / 765; };
   S.liner = S.liner || (era >= 6 && lum(S.trim) < 0.2 ? '#3a3a3c' : lum(S.trim) > 0.25 ? ckT(S.trim, 0.3) : era >= 3 ? '#8f8e8a' : '#cfc9bb');
-  S.gauge = Object.assign({}, CK_GAUGE[era], S.gauge || {});
+  S.atach = !S.hoodTach && gcNoTach(body);   // (no tachometer in its own cluster, 233: it gets one on the dash)
   if (!S.doors) S.doors = suv && body !== 'lc40' && body !== 'lc25' && body !== 'runner86' ? 4 : 2;
   S.wheelCol = S.wheelCol || (S.wheel === 'wood' ? '#6b3f1f' : S.wheel === 'race' ? '#2c2c2e' : '#151517');
   return S;
@@ -40891,8 +41519,9 @@ function ckDashExtras(K, dd, paint, P) {
 }
 
 // ---- Live instruments that are not the main dials: drawn flat over the dash each frame
-function ckWidgets(K, E, H0) {
+function ckWidgets(K, E, H0, full = true) {   // (in the simple cockpit only an add-on tachometer: you shift by it)
   for (const w of K.w) {
+    if (!full && w.k !== 'atach' && w.k !== 'hoodtach') continue;
     if (w.k === 'screen') {
       const a = cabPoint(E, H0, w.u, w.v0, w.z1), b = cabPoint(E, H0, w.u + (w.lean ? 0.0 : 0), w.v1, w.z0);
       if (!a || !b || b.x <= a.x) continue;
@@ -40914,13 +41543,12 @@ function ckWidgets(K, E, H0) {
       cabFlat(E, H0, w.u, w.v, w.z, () => {
         const p = cabPoint(E, H0, w.u, w.v, w.z); if (!p) return;
         const r = w.r * p.k;
-        if (w.k === 'atach' || w.k === 'hoodtach') dashGauge(p.x, p.y, r, S.rpm / CFG.gaugeMax, CFG.gaugeMax / 1000, k => String(k), 'RPM', CFG.redZone / CFG.gaugeMax, {face: '#0a0a0a', ring: '#8a8e94', tick: '#e8e8e8', ink: '#f0f0f0', needle: '#ff6a1a', hub: '#8a8e94', sub: '#9a9a9e'});
+        if (w.k === 'atach' || w.k === 'hoodtach') gcSolo('tach', p.x, p.y, r, {st: 'atach'});   // (232)
         else if (w.k === 'clock') ckClock(p.x, p.y, r);
         else if (w.k === 'incline') { ctx.fillStyle = '#e8e4d8'; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill(); ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(-(S.camRoll || 0) * 2); ctx.fillStyle = '#2a2a2c'; ctx.fillRect(-r * 0.7, -r * 0.08, r * 1.4, r * 0.3); ctx.restore(); }
         else if (w.k === 'gauge') {
           if (w.what === 'clock') ckClock(p.x, p.y, r);
-          else { const f = w.what === 'oil' ? clamp(0.25 + S.rpm / CFG.redline * 0.55, 0, 1) * (S.engineOn ? 1 : 0) : w.what === 'volt' ? (S.engineOn ? 0.62 : 0.48) : clamp((S.boost || 0) * (CFG.turbo || CFG.sc ? 1 : 0), 0, 1);
-            dashGauge(p.x, p.y, r, f, 4, () => '', w.what === 'oil' ? 'OIL' : w.what === 'volt' ? 'VOLTS' : 'BOOST', undefined, K.S.gauge); }
+          else gcSolo(w.what, p.x, p.y, r, {st: gcBuild(CFG.body).line.s});
         }
       }, w.r * 1.5, w.r * 1.5);
     }
@@ -40934,56 +41562,6 @@ function ckClock(x, y, r) {
   ctx.strokeStyle = '#1a1a1a'; ctx.lineCap = 'round';
   ctx.lineWidth = Math.max(1, r * 0.1); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.sin(hA) * r * 0.5, y - Math.cos(hA) * r * 0.5); ctx.stroke();
   ctx.lineWidth = Math.max(1, r * 0.06); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.sin(mA) * r * 0.8, y - Math.cos(mA) * r * 0.8); ctx.stroke();
-}
-// The main cluster, by kind, round (dv) in the binnacle: the generic twin dials, five dials in a row, a sweep speedometer,
-// one big speedometer, a screen, or a semi's wall of gauges
-function ckCluster(K, sp, tc, mid, full) {
-  const st = K.S.gauge, r = 0.048 * mid.k;
-  const speed = (x, y, rr) => UNITS === 'mph' ? dashGauge(x, y, rr, Math.abs(S.v) * 2.23694 / 125, 5, k => String(k * 25), 'MPH', undefined, st) : dashGauge(x, y, rr, Math.abs(S.v) * 3.6 / 200, 5, k => String(k * 40), 'KM/H', undefined, st);
-  const tach = (x, y, rr) => dashGauge(x, y, rr, S.rpm / CFG.gaugeMax, CFG.gaugeMax / 1000, k => String(k), 'RPM x1000', CFG.redZone / CFG.gaugeMax, st);
-  const kind = K.S.cluster;
-  if (kind === 'five') {
-    const step = (tc.x - sp.x) * 0.95;
-    speed(mid.x - step * 0.55, mid.y, r * 0.9); tach(mid.x + step * 0.55, mid.y, r * 0.95);
-    if (full) { miniGauge(mid.x - step * 1.12, mid.y + r * 0.2, r * 0.42, fuelFrac(), 'FUEL'); miniGauge(mid.x + step * 1.12, mid.y + r * 0.2, r * 0.45, tempFrac(), 'TEMP'); miniGauge(mid.x, mid.y + r * 0.62, r * 0.34, S.engineOn ? 0.6 : 0.1, 'OIL'); }
-    clusterGear(mid.x, mid.y - r * 0.45, r * 0.4);
-  } else if (kind === 'strip' || kind === 'single') {
-    if (kind === 'single') speed(mid.x, mid.y, r * 1.25);
-    else {
-      // a sweep speedometer: a band with a red bar that runs along it
-      const w = (tc.x - sp.x) * 1.5, h = r * 0.55, x0 = mid.x - w / 2, y0 = mid.y - r * 0.55;
-      rrect(x0, y0, w, h, 2, st.face || '#111');
-      const top = UNITS === 'mph' ? 120 : 200, val = Math.abs(S.v) * (UNITS === 'mph' ? 2.23694 : 3.6);
-      ctx.fillStyle = st.ink; ctx.font = `${Math.max(6, Math.round(h * 0.32))}px "IBM Plex Mono", monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      for (let k = 0; k <= 6; k++) { const xx = x0 + w * 0.06 + (w * 0.88) * k / 6; ctx.fillRect(xx - 0.5, y0 + h * 0.62, 1, h * 0.3); ctx.fillText(String(Math.round(top * k / 6)), xx, y0 + h * 0.3); }
-      ctx.fillStyle = '#e8331f'; ctx.fillRect(x0 + w * 0.06, y0 + h * 0.66, (w * 0.88) * clamp(val / top, 0, 1), h * 0.22);
-    }
-    clusterGear(mid.x + (kind === 'single' ? r * 1.9 : 0), mid.y + (kind === 'single' ? 0 : r * 0.35), r * 0.38);
-    if (full) { miniGauge(sp.x - r * (kind === 'single' ? 0.6 : 0.2), mid.y + r * 0.55, r * 0.42, fuelFrac(), 'FUEL'); miniGauge(tc.x + r * (kind === 'single' ? 0.6 : 0.2), mid.y + r * 0.55, r * 0.42, tempFrac(), 'TEMP'); }
-  } else if (kind === 'tft') {
-    // a screen: two rings drawn as light on dark, the speed in big numbers between them
-    const w = (tc.x - sp.x) * 1.9, h = r * 2.3;
-    rrect(mid.x - w / 2, mid.y - h / 2, w, h, h * 0.12, '#04060a');
-    const ring = {face: '#04060a', ring: '#04060a', tick: '#8fb4d8', ink: '#cfe4ff', needle: '#ff3b30', hub: '#04060a', sub: '#6f8aa6'};
-    tach(tc.x + r * 0.3, mid.y, r * 0.95); dashGauge(sp.x - r * 0.3, mid.y, r * 0.95, Math.abs(S.v) * (UNITS === 'mph' ? 2.23694 / 160 : 3.6 / 260), 8, k => String(k * (UNITS === 'mph' ? 20 : 30)), UNITS === 'mph' ? 'MPH' : 'KM/H', undefined, ring);
-    ctx.fillStyle = '#eaf4ff'; ctx.font = `700 ${Math.max(8, Math.round(r * 0.7))}px "Barlow Condensed", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(String(Math.round(Math.abs(S.v) * (UNITS === 'mph' ? 2.23694 : 3.6))), mid.x, mid.y - r * 0.2);
-    clusterGear(mid.x, mid.y + r * 0.55, r * 0.34);
-    if (full) { miniGauge(mid.x - r * 0.75, mid.y + r * 0.75, r * 0.3, fuelFrac(), 'FUEL'); miniGauge(mid.x + r * 0.75, mid.y + r * 0.75, r * 0.3, tempFrac(), 'TEMP'); }
-  } else if (kind === 'semi') {
-    tach(tc.x, mid.y, r * 1.05); speed(sp.x, mid.y, r * 1.05);
-    clusterGear(mid.x, mid.y - r * 0.6, r * 0.4);
-    if (full) {
-      const labels = ['AIR', 'AIR', 'OIL', 'TEMP', 'FUEL', 'VOLTS', 'PYRO', 'BOOST'];
-      labels.forEach((L, i) => { const row = i < 4 ? 0 : 1, col = i % 4, x = sp.x - r * 1.6 - col * r * 0.85, y = mid.y - r * 0.45 + row * r * 0.95;
-        const f = L === 'FUEL' ? fuelFrac() : L === 'TEMP' ? tempFrac() : L === 'BOOST' ? clamp(S.boost || 0, 0, 1) : L === 'PYRO' ? clamp(S.thr * S.rpm / CFG.redline, 0, 1) : L === 'AIR' ? 0.8 : 0.6;
-        miniGauge(x, y, r * 0.38, f, L); });
-    }
-  } else {
-    clusterGauges(tc.x, sp.x, mid.y, r, st);
-    clusterGear(mid.x, mid.y - r * 0.55, r * 0.42);
-    if (full) { miniGauge(sp.x - r * 1.55, mid.y + r * 0.15, r * 0.5, fuelFrac(), 'FUEL'); miniGauge(tc.x + r * 1.55, mid.y + r * 0.15, r * 0.5, tempFrac(), 'TEMP'); }
-  }
 }
 // The steering wheel, by style: a thin two-spoke with a chrome horn ring, a wooden rim on three alloy spokes, the 80s
 // four-spoke, a sporty three-spoke, the 90s airbag wheel, a 2000s three-spoke with buttons, a modern flat-bottomed one, a
@@ -41148,13 +41726,10 @@ function drawKitBikeView() {
 // need them), 'one' speedometer, 'two' dials, 'lcd', 'sport' (a big tach and a digital speed) or 'tft'
 function bikeDash(kind, x, y, k) {
   const mph = UNITS === 'mph', spd = Math.abs(S.v) * (mph ? 2.23694 : 3.6), num = String(Math.round(spd)), g = S.gear === 0 ? 'N' : S.gear === -1 ? 'R' : String(S.gear) + (S.low ? 'L' : '');
-  const top = CFG._bkTop && CFG._bkTop.b === CFG.body + UNITS ? CFG._bkTop.v : (CFG._bkTop = {b: CFG.body + UNITS, v: bikeDialTop(mph)}).v, rev = S.rpm / CFG.gaugeMax, red = CFG.redZone / CFG.gaugeMax, hot = S.hot && Math.floor(S.t * 2.5) % 2 === 0;
+  const G = GC_BIKES[CFG.body] || {}, top = mph ? G.mph || bikeDialTop() : Math.ceil((G.mph || bikeDialTop()) * 1.609 / 20 - 0.15) * 20, st = G.st || 'us10', rev = S.rpm / CFG.gaugeMax, red = CFG.redZone / CFG.gaugeMax, hot = S.hot && Math.floor(S.t * 2.5) % 2 === 0;
   const txt = (s, px, py, h, col, f = '"Barlow Condensed", Impact, sans-serif', w = 700) => { ctx.fillStyle = col; ctx.font = `${w} ${Math.max(6, Math.round(h * k))}px ${f}`; ctx.fillText(s, px, py); };
-  const gearCol = S.gear === 0 ? '#5fc46a' : '#e8c84a', WH = {face: '#121212', ring: '#8c8d8a', tick: '#d8d6cc', ink: '#e8e6da', needle: '#e8542f', sub: '#a8a598'};
-  const dial = (px, r, what) => {
-    if (what === 's') dashGauge(px, y, r * k, spd / top, top / 20 > 9 ? top / 40 : top / 20, i => String(i * (top / 20 > 9 ? 40 : 20)), mph ? 'mph' : 'km/h', undefined, WH);
-    else { const n = CFG.gaugeMax / 1000; dashGauge(px, y, r * k, rev, n > 10 ? n / 2 : n, i => String(i * (n > 10 ? 2 : 1)), 'x1000', red, WH); }
-  };
+  const gearCol = S.gear === 0 ? '#5fc46a' : '#e8c84a';
+  const dial = (px, r, what) => { gcSolo(what === 's' ? 'speed' : 'tach', px, y, r * k, {st, max: top}); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; };   // (232, GC_BIKES in 233)
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   if (kind === 'none') {
     rrect(x - 0.055 * k, y - 0.026 * k, 0.11 * k, 0.05 * k, 0.006 * k, '#dcd9cc');
@@ -41173,10 +41748,11 @@ function bikeDash(kind, x, y, k) {
   if (hot) txt('HOT', x, y - 0.08 * k, 0.03, '#ff5a4a');
   if (ownLightsLit()) headlampIcon(x + 0.1 * k, y - 0.075 * k, 0.014 * k);
 }
-// The speedometer's top figure: the bike's fastest gear at the redline, rounded up to a multiple of 40 (or 20 when slow)
-function bikeDialTop(mph) {
-  const n = Object.keys(CFG.ratios).filter(q => +q > 0).length, v = CFG.redline * Math.PI / 30 / (CFG.ratios[n] * CFG.fd) * CFG.r * (mph ? 2.23694 : 3.6), s = v > 90 ? 40 : 20;
-  return Math.ceil(v * 0.95 / s) * s;
+// The speedometer's top figure: the bike's fastest gear at the redline, in mph, rounded up to a multiple of 20 (when it has no line in GC_BIKES)
+function bikeDialTop() {
+  if (CFG._bkTop && CFG._bkTop.b === CFG.body) return CFG._bkTop.v;
+  const n = Object.keys(CFG.ratios).filter(q => +q > 0).length, v = CFG.redline * Math.PI / 30 / (CFG.ratios[n] * CFG.fd) * CFG.r * 2.23694;
+  return (CFG._bkTop = {b: CFG.body, v: Math.ceil(v * 0.95 / 20) * 20}).v;
 }
 /* ---------- Smooth cabins: every car's interior as a real, lit 3D room (Car models: Realistic) ---------- */
 // With Car models on Realistic and the WebGL renderer, the 3D cockpit of every car with a cabin is a smooth mesh instead
@@ -42473,12 +43049,10 @@ function scInstruments(K, E, H0, full) {
   if (LOOK.on && LOOK.c < -0.35) return;   // (looking back)
   cabFlat(E, H0, bu - 0.006, dv, D + 0.055, () => {
     if (ix.style) { cabDialsStyled({E, H0, ix, bu, D, driverV: dv, full}); return; }
-    const sp = cabPoint(E, H0, bu - 0.006, dv - 0.11, D + 0.055), tc = cabPoint(E, H0, bu - 0.006, dv + 0.11, D + 0.055), mid = cabPoint(E, H0, bu - 0.006, dv, D + 0.055);
-    if (!sp || !tc || !mid) return;
-    const r = 0.048 * mid.k;
-    if (ix.digital) digitalCluster(ix.digital, mid.x, mid.y, tc.x - sp.x + 3.3 * r, 2.4 * r); else ckCluster(K, sp, tc, mid, full);
+    const mid = cabPoint(E, H0, bu - 0.006, dv, D + 0.055);
+    if (mid) { if (ix.digital) cabDigital(ix.digital, mid); else gcDraw(mid.x, mid.y, 0.145 * mid.k); }   // (240, 232)
   }, 0.36, 0.16);
-  if (full) ckWidgets(K, E, H0);
+  ckWidgets(K, E, H0, full);
   const pu = K.face - 0.012 + (K.wrap ? K.wrap(hw - 0.12) : 0), pz = G.belt - 0.09;
   cabFlat(E, H0, pu, -hw + 0.125, pz, () => { const a = cabPoint(E, H0, pu, -hw + 0.055, pz + 0.05), b = cabPoint(E, H0, pu, -hw + 0.195, pz - 0.055); if (a && b) dashPedals(a.x, a.y, b.x - a.x, b.y - a.y, 'rgba(16,16,18,0.82)'); }, 0.1, 0.09);
   if (CFG.turbo || CFG.sc) cabFlat(E, H0, G.ws - 0.08, -hw + 0.13, G.belt + 0.1, () => { const p = cabPoint(E, H0, G.ws - 0.08, -hw + 0.13, G.belt + 0.1); if (p) pillarBoost(p.x, p.y, 0.028 * p.k); }, 0.07, 0.07);
@@ -51142,8 +51716,10 @@ function winBlocked(px, py, pz, own) {
 }
 function drawWindowLights() {
   const tod = todNow();
-  if (SHOWCASE || !(tod === 'night' || tod === 'evening') || isNightMap()) return;
+  if (SHOWCASE || isNightMap()) return;
   if (MAP_KIND !== 'world' && MAP_KIND !== 'suburb' && MAP_KIND !== 'willow' && MAP_KIND !== 'city') return;
+  const dk = nightDark(); if (dk > 0.02 && wglWindows(dk)) return;   // (on the graphics chip, with rooms behind them: 366-city-windows. The rest is the Classic renderer's)
+  if (!(tod === 'night' || tod === 'evening')) return;
   const W = winBuild(); if (!W.houses.length) return;
   W.f = (W.f || 0) + 1;
   const c = Math.cos(CAMYAW), s = Math.sin(CAMYAW), far = LOWG() ? 70 : 110, farO = LOWG() ? 140 : 240, a = tod === 'night' ? 1 : 0.6;
@@ -51525,6 +52101,227 @@ function fairCrowdItems(items, dist) {
     glcItem(items, d, p.x, p.y, () => drawPed(q));
   }
 }
+/* ---------- Lit windows on the graphics chip ---------- */
+// Every lit window in the towns and in Midnight City is one rectangle a few centimeters proud of the glass, drawn after the
+// time of day's grade against the world's depth, so trees, cars and other buildings hide it as they should. (They used to be
+// flat rectangles painted over the finished picture: they shone through trees, and came and went a column at a time.)
+// What is behind the glass is worked out in the shader for each pixel: the line of sight goes on into a box the size of a
+// room and lands on its back wall, a side wall, the floor or the ceiling with its lamp. So one rectangle shows a room with
+// depth, which shifts as you drive past. Kinds: 0 an office, 1 a home, 2 a shop, 3 a shop's light on the sidewalk.
+// Far off, where a room would only be noise, it fades to its own average color.
+const WGL = {prog: null, bad: false, loc: null, ib: null, key: null, chunks: [], sm: null};
+const WGL_FLOATS = 14, WGL_MAX = 16000;   // floats a corner; windows to a mesh (16-bit indices)
+function wglInit() {
+  if (WGL.prog || WGL.bad) return !WGL.bad;
+  const gl = GLT.gl; if (!gl) return false;
+  try {
+    const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+    const hp = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT).precision > 0 ? 'highp' : 'mediump', p = gl.createProgram();
+    gl.attachShader(p, sh(gl.VERTEX_SHADER, `
+      attribute vec3 aPos; attribute vec3 aCol; attribute vec4 aUV; attribute vec2 aT; attribute vec2 aK;   // aUV: where on the pane, and its size, m; aT: along the wall; aK: kind + a number of its own, reach
+      uniform vec3 uCam; uniform vec2 uCS; uniform float uF; uniform vec2 uCtr; uniform vec2 uSize; uniform vec2 uRoll;
+      varying vec3 vC; varying vec4 vU; varying vec3 vV; varying vec2 vK;
+      void main() {
+        vec3 q = aPos - uCam;
+        float f = q.x * uCS.x + q.y * uCS.y, r = q.y * uCS.x - q.x * uCS.y, u = q.z, near = 0.5, far = 2000.0;   // (the same camera and depth as the scenery's)
+        gl_Position = vec4((2.0 * uCtr.x / uSize.x - 1.0) * f + 2.0 * uF * (r * uRoll.x + u * uRoll.y) / uSize.x,
+                           (1.0 - 2.0 * uCtr.y / uSize.y) * f + 2.0 * uF * (u * uRoll.x - r * uRoll.y) / uSize.y,
+                           (f * (far + near) - 2.0 * far * near) / (far - near), f);
+        vC = aCol; vU = aUV; vV = vec3(dot(q.xy, aT), q.z, q.y * aT.x - q.x * aT.y);
+        vK = vec2(aK.x, 1.0 - smoothstep(0.8, 1.0, length(q.xy) / aK.y));
+      }`));
+    gl.attachShader(p, sh(gl.FRAGMENT_SHADER, `
+      precision ${hp} float; uniform float uF;
+      varying vec3 vC; varying vec4 vU; varying vec3 vV; varying vec2 vK;
+      float h1(float n) { return fract(sin(n * 91.345 + 4.1) * 4375.85); }
+      float h2(vec2 q) { return fract(sin(dot(q, vec2(12.99, 78.23))) * 4375.85); }
+      // a bar of half width w at x = 0, its edge softened over a pixel; thinner than a pixel it goes faint, not jagged
+      float bar(float x, float w, float px) { return clamp((w - abs(x)) / px + 0.5, 0.0, 1.0) * min(1.0, 2.0 * w / px); }
+      void main() {
+        if (vK.y <= 0.0) discard;
+        float kind = floor(vK.x + 0.001), s = fract(vK.x) * 97.0, W = vU.z, H = vU.w;
+        vec2 u = vU.xy;
+        if (kind > 2.5) {   // light through a shopfront onto the sidewalk: u.y is how far out
+          float a = smoothstep(0.0, 1.6, u.x) * smoothstep(0.0, 1.6, W - u.x) * (1.0 - smoothstep(0.0, H, u.y));
+          gl_FragColor = vec4(vC * a * 0.30 * vK.y, 0.0); return;
+        }
+        vec3 V = vec3(vV.xy, max(abs(vV.z), 1e-3));
+        float L = length(V), pv = L / uF, face = V.z / L, pu = pv / max(face, 0.06);   // (a pixel's size on the pane, up and along)
+        vec3 d = vec3(clamp(V.xy / V.z, -30.0, 30.0), 1.0);
+        float shop = step(1.5, kind), home = step(0.5, kind) * (1.0 - shop);
+        // the room: a little wider than its window, floor below the sill, ceiling above the top
+        float m = shop > 0.5 ? 0.1 : 0.5 + 0.5 * h1(s), D = shop > 0.5 ? 6.0 : 3.0 + 2.5 * h1(s + 1.0), fl = shop > 0.5 ? -0.3 : -0.85, ce = H + (shop > 0.5 ? 0.25 : 0.4);
+        float tu = (d.x > 0.0 ? W + m - u.x : -m - u.x) / (abs(d.x) < 1e-4 ? 1e-4 : d.x), tv = (d.y > 0.0 ? ce - u.y : fl - u.y) / (abs(d.y) < 1e-4 ? 1e-4 : d.y);
+        float t = min(min(abs(tu), abs(tv)), D);
+        vec3 p = vec3(u + d.xy * t, t);
+        vec3 wall = mix(vec3(0.86, 0.83, 0.78), 0.55 + 0.45 * vec3(h1(s + 2.0), h1(s + 3.0), h1(s + 4.0)), home * 0.6), c;
+        vec3 o = p - vec3(shop > 0.5 ? floor(p.x / 3.0) * 3.0 + 1.5 : W * 0.5, ce - 0.3, shop > 0.5 ? 2.5 : D * 0.5);
+        float li = 1.15 / (1.0 + 0.2 * dot(o, o));   // (how much of the lamp's light reaches it)
+        if (t >= D) {
+          c = wall * (shop > 0.5 ? 0.8 : 1.0);
+          if (shop > 0.5) {   // shelves of goods along the back
+            vec2 g = vec2(p.x / 0.42, (p.y - fl) / 0.55), k = floor(g), e = fract(g);
+            if (k.y < 4.0) c = e.y < 0.12 ? vec3(0.5) : e.y < 0.35 + 0.6 * h2(k) && e.x > 0.1 ? mix(vec3(0.3 + 0.4 * h2(k + 1.3)), vec3(h2(k + 3.1), h2(k + 5.7), h2(k + 9.2)), 0.45) : vec3(0.3);
+          } else {   // a picture, or a door
+            float x = W * (0.2 + 0.6 * h1(s + 5.0));
+            if (h1(s + 6.0) < 0.55 && abs(p.x - x) < 0.42 && abs(p.y - H * 0.55) < 0.3) c *= 0.35 + 0.5 * vec3(h1(s + 7.0), h1(s + 8.0), h1(s + 9.0));
+          }
+        } else if (abs(tv) < abs(tu)) {
+          if (d.y > 0.0) {   // the ceiling, with its lamps
+            c = vec3(0.8);
+            vec2 g = shop > 0.5 ? abs(fract(p.xz / vec2(1.5, 1.7)) - 0.5) * vec2(1.5, 1.7) : abs(p.xz - vec2(W * 0.5, D * 0.42));
+            float on = home > 0.5 ? 1.0 - smoothstep(0.16, 0.3, length(g)) : (1.0 - smoothstep(0.42, 0.5, g.x)) * (1.0 - smoothstep(0.1, 0.17, g.y));
+            c = mix(c * li, vec3(2.0), on); li = 1.0;
+          } else c = home > 0.5 ? vec3(0.42, 0.3, 0.2) : vec3(0.34, 0.35, 0.37);
+        } else c = wall * 0.78;
+        c *= 0.18 + li;
+        // what stands in the room, a little way in: a desk and a screen, a couch back, a plant; in a shop, things on show
+        vec2 q = u + d.xy * (shop > 0.5 ? 0.8 : 1.3);
+        if (t > (shop > 0.5 ? 0.8 : 1.3)) {
+          if (shop > 0.5) {
+            float k = floor(q.x / 1.15), x = (fract(q.x / 1.15) - 0.5) * 1.15, r = h1(k + s);
+            float top = 0.35 + 0.95 * h1(k + s + 1.7), wd = r < 0.3 ? 0.0 : r < 0.65 ? 0.17 + 0.05 * sin(q.y * 7.0) : 0.4;
+            if (q.y < top && abs(x) < wd) c = mix(vec3(0.12 + 0.55 * h1(k + s + 5.0)), vec3(h1(k + s + 2.0), h1(k + s + 3.0), h1(k + s + 4.0)), 0.35) * (0.62 + 0.25 * q.y) * (1.0 - 0.9 * abs(x));
+          } else {
+            float x0 = W * h1(s + 10.0), r = h1(s + 11.0), base = r < 0.75 ? 0.1 + 0.12 * h1(s + 12.0) : -1.0;
+            if (q.y < base) c *= 0.2;
+            if (r < 0.5 && home < 0.5 && abs(q.x - x0) < 0.3 && q.y > base + 0.05 && q.y < base + 0.42) c = vec3(0.16, 0.2, 0.26);
+            if (r > 0.6 && length((q - vec2(x0, base + 0.38)) * vec2(1.0, 0.7)) < 0.24 + 0.07 * sin(q.x * 23.0) * cos(q.y * 19.0)) c *= vec3(0.12, 0.2, 0.1);
+          }
+        }
+        // too far to make a room out: its average
+        float lod = smoothstep(0.05, 0.22, max(pv, pu * 0.35));
+        c = mix(c, vec3(shop > 0.5 ? 0.62 : 0.6), lod);
+        // on the glass itself: blinds part of the way down, or curtains at the sides, lit through from behind
+        float b = h1(s + 13.0);
+        if (home > 0.5) {
+          float cw = W * (0.12 + 0.2 * h1(s + 14.0)), e = min(u.x, W - u.x), fold = 0.8 + 0.2 * sin(u.x * 38.0) * (1.0 - lod);
+          vec3 cl = mix(vec3(0.8, 0.72, 0.6), 0.4 + 0.5 * vec3(h1(s + 15.0), h1(s + 16.0), h1(s + 17.0)), 0.5);
+          if (b < 0.75) c = mix(c, cl * 0.52 * fold, clamp((cw - e) / pu + 0.5, 0.0, 1.0));
+          else c = cl * 0.6 * fold;   // (drawn right across)
+        } else if (shop < 0.5 && b < 0.42) {
+          float dn = H * (b < 0.1 ? 1.0 : 0.2 + 0.55 * h1(s + 18.0)), st = 0.5 + 0.5 * sin(u.y * 78.0);
+          vec3 cl = vec3(0.5, 0.49, 0.45) * (1.0 - 0.45 * st * (1.0 - smoothstep(0.01, 0.035, pv)));
+          c = mix(c, cl, clamp((u.y - (H - dn)) / pv + 0.5, 0.0, 1.0));
+        }
+        // the frame and its bars
+        float fr = max(bar(min(u.x, W - u.x), shop > 0.5 ? 0.09 : 0.06, pu), bar(min(u.y, H - u.y), shop > 0.5 ? 0.09 : 0.06, pv));
+        float n = floor(W / (shop > 0.5 ? 2.3 : 1.15) + 0.5);
+        if (n > 1.5) { float g = W / n, x = (fract(u.x / g + 0.5) - 0.5) * g; if (u.x > g * 0.5 && u.x < W - g * 0.5) fr = max(fr, bar(x, shop > 0.5 ? 0.05 : 0.035, pu)); }
+        if (home > 0.5) fr = max(fr, max(bar(u.y - H * 0.5, 0.03, pv), n < 1.5 ? bar(u.x - W * 0.5, 0.03, pu) : 0.0));
+        if (shop > 0.5) fr = max(fr, bar(u.y - (H - 0.55), 0.04, pv));
+        c *= 1.0 - 0.94 * fr;
+        // from the side the glass gives back the street more than it shows the room
+        c *= mix(1.0, 0.45, pow(1.0 - face, 4.0));
+        c *= vC * (shop > 0.5 ? 1.2 : 0.8 + 0.75 * h1(s + 19.0));
+        c = c * 1.12 / (1.0 + 0.12 * c);
+        gl_FragColor = vec4(c, 1.0) * vK.y;
+      }`));
+    gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    const A = n => gl.getAttribLocation(p, n), U = n => gl.getUniformLocation(p, n), ix = new Uint16Array(WGL_MAX * 6);
+    for (let i = 0; i < WGL_MAX; i++) ix.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3], i * 6);
+    WGL.ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, WGL.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.STATIC_DRAW);
+    WGL.loc = {a: [[A('aPos'), 3], [A('aCol'), 3], [A('aUV'), 4], [A('aT'), 2], [A('aK'), 2]], cam: U('uCam'), cs: U('uCS'), F: U('uF'), ctr: U('uCtr'), size: U('uSize'), roll: U('uRoll')};
+    WGL.prog = p;
+  } catch (e) { WGL.bad = true; console.warn('window shader', e); }
+  return !WGL.bad;
+}
+// One lit window into v: along its foot from a to b ([x, y, z], z up from the sea), h tall. Its own number, for what is in it,
+// comes from where it stands, so it is the same room every time
+function wglPane(v, a, b, h, kind, c, reach) {
+  const w = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, tx = (b[0] - a[0]) / w, ty = (b[1] - a[1]) / w, n = Math.sin(a[0] * 12.99 + a[1] * 78.23 + a[2] * 37.72) * 43758.5, k = kind + 0.01 + 0.97 * (n - Math.floor(n));
+  for (const [p, u, z] of [[a, 0, 0], [b, w, 0], [b, w, h], [a, 0, h]]) v.push(p[0] + GOX, p[1] + GOY, p[2] + z, c[0] / 255, c[1] / 255, c[2] / 255, u, z, w, h, tx, ty, k, reach);
+}
+// A shop's light on the sidewalk: from its foot a-b out along (nx, ny)
+function wglSpill(v, a, b, nx, ny, out, c, reach) {
+  const w = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, P = (p, o) => { const x = p[0] + nx * o, y = p[1] + ny * o; return [x, y, elev(x, y) + 0.05]; };
+  for (const [p, u, o] of [[P(a, 0.05), 0, 0], [P(b, 0.05), w, 0], [P(b, out), w, out], [P(a, out), 0, out]]) v.push(p[0] + GOX, p[1] + GOY, p[2], c[0] / 255, c[1] / 255, c[2] / 255, u, o, w, out, 1, 0, 3.01, reach);
+}
+function wglUpload(x, y, v, reach) {   // onto the chip, in as many meshes as it takes
+  const gl = GLT.gl, parts = [], step = WGL_MAX * 4 * WGL_FLOATS;
+  for (let i = 0; i < v.length; i += step) { const q = new Float32Array(v.slice(i, i + step)), vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, q, gl.STATIC_DRAW); parts.push({vb, n: q.length / WGL_FLOATS / 4 * 6}); }
+  return {x, y, reach, parts};
+}
+function wglFree(c) { if (c && GLT.gl) for (const p of c.parts) GLT.gl.deleteBuffer(p.vb); }
+// The chunks in view into the canvas, over whatever is in it, against the world's depth. Returns how many windows were sent
+function wglDraw(list) {
+  const gl = GLT.gl, L = WGL.loc, c = Math.cos(CAMYAW), s = Math.sin(CAMYAW); let n = 0;
+  for (const q of list) {
+    if (!q) continue;
+    const dx = q.x - CAMX, dy = q.y - CAMY; if (dx * c + dy * s < -100 || Math.hypot(dx, dy) > q.reach + 100) continue;
+    if (!n) {
+      gl.useProgram(WGL.prog);
+      gl.uniform3f(L.cam, CAMX, CAMY, CAMZ); gl.uniform2f(L.cs, c, s); gl.uniform1f(L.F, F); gl.uniform2f(L.ctr, VW / 2, HOR); gl.uniform2f(L.size, VW, VH); gl.uniform2f(L.roll, Math.cos(VIEW_ROLL), Math.sin(VIEW_ROLL));
+      for (const [a] of L.a) gl.enableVertexAttribArray(a);
+      gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(false); gl.disable(gl.CULL_FACE);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -6);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, WGL.ib);
+    }
+    for (const p of q.parts) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, p.vb); let o = 0; for (const [a, k] of L.a) { gl.vertexAttribPointer(a, k, gl.FLOAT, false, WGL_FLOATS * 4, o); o += k * 4; }
+      gl.drawElements(gl.TRIANGLES, p.n, gl.UNSIGNED_SHORT, 0); n += p.n / 6;
+    }
+  }
+  if (n) { for (const [a] of L.a) gl.disableVertexAttribArray(a); gl.disable(gl.POLYGON_OFFSET_FILL); gl.depthMask(true); gl.disable(gl.BLEND); }
+  return n;
+}
+// What glows, from the canvas onto the picture, k strong, and a soft bloom round it (the same picture an eighth the size)
+function wglAdd(k) {
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = k; ctx.drawImage(GLT.cv, 0, 0);
+  if (!LOWG() && !PIXEL()) {
+    const w = Math.ceil(GLT.cv.width / 8), h = Math.ceil(GLT.cv.height / 8), S8 = WGL.sm || (WGL.sm = document.createElement('canvas')), g = S8.getContext('2d');
+    if (S8.width !== w || S8.height !== h) { S8.width = w; S8.height = h; }
+    g.globalCompositeOperation = 'copy'; g.imageSmoothingQuality = 'medium'; g.drawImage(GLT.cv, 0, 0, w, h);
+    ctx.globalAlpha = 0.3 * k; ctx.imageSmoothingEnabled = true; ctx.drawImage(S8, 0, 0, w * 8, h * 8);
+  }
+  ctx.restore();
+}
+// The towns' windows (Downtown, Maple Grove, Willow Bend), from winBuild's list (366-ambience), meshed once in 128 m chunks
+const WGL_WARM = [[255, 214, 148], [255, 200, 122], [255, 230, 184], [255, 240, 214]], WGL_COOL = [[214, 230, 255], [232, 240, 255], [255, 244, 226]];
+function wglTowns() {
+  const W = winBuild(), low = LOWG(), key = WINL.key; if (WGL.key === key && WGL.low === low) return;
+  for (const c of WGL.chunks) wglFree(c);
+  WGL.key = key; WGL.low = low; WGL.chunks = [];
+  const M = new Map(), rnd = seeded(5151);
+  for (const H of W.houses) {
+    const i = Math.floor(H.x / 128), j = Math.floor(H.y / 128), k = i + ',' + j, office = H.cols.length > 0 || H.wins.some(w => w.shop), reach = office ? (low ? 200 : 399) : (low ? 150 : 300);
+    let c = M.get(k); if (!c) M.set(k, c = {x: (i + 0.5) * 128, y: (j + 0.5) * 128, v: [], reach: 0}); c.reach = Math.max(c.reach, reach);
+    const P = (u, v, z) => { const x = H.x + H.hx * u - H.hy * v, y = H.y + H.hy * u + H.hx * v; return [x, y, elev(x, y) + z]; };
+    for (const q of H.cols) for (const z of q.ws) { const L = q.cool || rnd() < 0.12 ? WGL_COOL : WGL_WARM; wglPane(c.v, P(q.u0, H.v - 0.02, z + 0.02), P(q.u1, H.v - 0.02, z + 0.02), 1.36, 0, L[Math.floor(rnd() * L.length)], reach); }
+    for (const w of H.wins) {
+      const a = P(w.u0, w.v - 0.02, w.z0), b = P(w.u1, w.v - 0.02, w.z0); wglPane(c.v, a, b, w.z1 - w.z0, w.shop ? 2 : 1, w.c, reach);
+      if (w.shop && !low) wglSpill(c.v, a, b, H.hy, -H.hx, 4.5, w.c, Math.min(reach, 160));
+    }
+  }
+  for (const c of M.values()) if (c.v.length) WGL.chunks.push(wglUpload(c.x, c.y, c.v, c.reach));
+}
+// Each frame after the grade (from drawWindowLights). false: not here, let the flat ones be painted (the Classic renderer)
+function wglWindows(k) {
+  if (!glsOn() || !wglInit()) return false;
+  wglTowns(); const gl = GLT.gl; if (!WGL.chunks.some(q => Math.hypot(q.x - CAMX, q.y - CAMY) < q.reach + 100)) return true;
+  gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+  if (wglDraw(WGL.chunks)) wglAdd(k);
+  return true;
+}
+// Midnight City where it is always midnight (its own circuit, the Freeway): the same windows, laid over the plain panes its
+// scenery is baked with (from drawTodGrade; there is no grade there)
+function wglNightMap() {
+  if (!isNightMap() || SHOWCASE || !glsOn() || !wglInit()) return;
+  const D = nightData(), low = LOWG();
+  if (WGL.key !== D || WGL.low !== low) {
+    for (const c of WGL.chunks) wglFree(c);
+    WGL.key = D; WGL.low = low; const M = new Map();
+    for (const b of D.buildings) {
+      const i = Math.floor(b.x / 128), j = Math.floor(b.y / 128), k = i + ',' + j; let c = M.get(k); if (!c) M.set(k, c = {x: (i + 0.5) * 128, y: (j + 0.5) * 128, v: [], reach: 0}); c.reach = Math.max(c.reach, b.reach);
+      for (const q of b.decor) if (q.win && !(low && q.fine)) wglNight(c.v, q, b.reach);
+    }
+    WGL.chunks = [...M.values()].filter(c => c.v.length).map(c => wglUpload(c.x, c.y, c.v, c.reach));
+  }
+  const gl = GLT.gl; gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); if (!wglDraw(WGL.chunks)) return;
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(GLT.cv, 0, 0); ctx.restore();
+}
+// Midnight City's decor polygon q (180: the windows carry win, their kind + 1, and wc, their color) as a window here
+function wglNight(v, q, reach) { wglPane(v, q.pts[0], q.pts[1], q.pts[2][2] - q.pts[0][2], q.win - 1, glsCol(q.wc), reach); }
 /* ---------- the county sheriff: patrol cars, chases, heat, getting away and getting busted ---------- */
 // Open world only. A couple of the county's traffic cars (365's WL.cars), and one in the town you are near (TL.cars), are
 // sheriff's patrol cars: they drive like everybody else until they see you well over the limit or see you hit somebody.
@@ -63102,7 +63899,8 @@ const MG_ROUGH = {
 const mgRough = W => W.act === 'svc' && !CARS[rosterOf(W.car).body].horse ? MG_ROUGH[W.ds.kind] : null;
 const mgLight = W => W.act === 'cosm' || W.act === 'svc' && W.ds.kind === 'fuel';   // (nothing a buyer pays more for)
 // Clean work is worth something on the car only when a kit or a new part went in: not a free job or a refit, which could be done over and over
-const mgAdds = W => W.kit ??= !mgLight(W) && !!(s3Job(W.car, W.act, ...(W.act === 'part' ? W.ds.key.split(':') : [W.ds.kind])) || {}).item;
+// (finding a fault is no job on the car, so it has no kit: asking for one stopped every right first guess from counting)
+const mgAdds = W => W.kit ??= W.act !== 'diag' && !mgLight(W) && !!(s3Job(W.car, W.act, ...(W.act === 'part' ? W.ds.key.split(':') : [W.ds.kind])) || {}).item;
 const mgWaste = (g, W) => Math.min(MG_WASTE_MAX, MG.waste + (g === 'rough' && !mgRough(W) && W.act !== 'diag' ? 10 : 0));
 function mgDone() {   // the last stage is over
   const g = mgGrade(), W = MG.W, G = mgGame(), cost = mgWaste(g, W), R = mgRough(W), money = cost ? ` ${fmt$(cost)} of wasted material.` : ''; MG.end = {g, t: 0}; mgHush();

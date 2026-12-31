@@ -495,37 +495,6 @@ function addExhaustItems(items, dist) {
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(q[0], q[1], rad, 0, Math.PI * 2); ctx.fill();
   }});
 }
-// Gauges set into the dashboard in the cab view: tachometer, speedometer and gear
-// st (optional): a car's own dial colors {face, ring, tick, ink, needle, hub, sub}: a VW's white on black with red needles
-function dashGauge(cx, cy, r, frac, N, labelOf, label, redFrom, st) {
-  st = st || {};
-  ctx.fillStyle = st.face || '#0f0c09'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = st.ring || '#4a4031'; ctx.lineWidth = Math.max(2, r * 0.06); ctx.stroke();
-  const ang = f => (-135 + clamp(f, 0, 1) * 270) * Math.PI / 180;
-  const pt = (f, rad) => [cx + Math.sin(ang(f)) * rad, cy - Math.cos(ang(f)) * rad];
-  if (redFrom !== undefined) {
-    ctx.strokeStyle = '#8c2a18'; ctx.lineWidth = r * 0.1;
-    ctx.beginPath(); ctx.arc(cx, cy, r * 0.78, ang(redFrom) - Math.PI / 2, ang(1) - Math.PI / 2); ctx.stroke();
-  }
-  ctx.strokeStyle = st.tick || '#8c8170'; ctx.lineWidth = Math.max(1, r * 0.03);
-  for (let k = 0; k <= N; k++) {
-    const a = pt(k / N, r * 0.8), b = pt(k / N, r * 0.92);
-    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
-    const t = pt(k / N, r * 0.6);
-    ctx.fillStyle = st.ink || '#c9c0ad'; ctx.font = `${Math.round(r * 0.16)}px "IBM Plex Mono", monospace`;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(labelOf(k), t[0], t[1]);
-  }
-  for (let k = 0; k < N; k++) {
-    const a = pt((k + 0.5) / N, r * 0.87), b = pt((k + 0.5) / N, r * 0.92);
-    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
-  }
-  const n = pt(frac, r * 0.8);
-  ctx.strokeStyle = st.needle || '#e2552f'; ctx.lineWidth = Math.max(2, r * 0.05); ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(n[0], n[1]); ctx.stroke();
-  ctx.fillStyle = st.hub || '#eae2cf'; ctx.beginPath(); ctx.arc(cx, cy, r * 0.08, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = st.sub || '#8c8170'; ctx.font = `${Math.round(r * 0.14)}px "IBM Plex Mono", monospace`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, cx, cy - r * 0.32);
-}
 
 
 // ---- Terrain: a heightfield ray march, column by column, so hills hide what is behind them ----

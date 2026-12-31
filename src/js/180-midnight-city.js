@@ -144,20 +144,21 @@ function nightData(only) {
     for (const f of faces) {
       // A point on this face: a meters to the viewer's right of its middle, at height z, standing t proud of the wall
       const P = (a, z, t) => [b.x + f.c[0] + f.ax[0] * a + f.n[0] * t, b.y + f.c[1] + f.ax[1] * a + f.n[1] * t, z];
-      const add = (a0, a1, z0, z1, t, col, fine) => b.decor.push({pts: [P(a0, z0, t), P(a1, z0, t), P(a1, z1, t), P(a0, z1, t)], col, nx: f.n[0], ny: f.n[1], fine});
+      const add = (a0, a1, z0, z1, t, col, fine) => { const q = {pts: [P(a0, z0, t), P(a1, z0, t), P(a1, z1, t), P(a0, z1, t)], col, nx: f.n[0], ny: f.n[1], fine}; b.decor.push(q); return q; };
+      const win = (q, k) => { q.win = k; q.wc = q.col; };   // (a lit window: 1 an office's, 2 a home's, 3 a shop's; drawn with a room behind it, 366-city-windows)
       const lit = f.main ? 0.4 : 0.24, half = f.len / 2 - 1;
       for (let z = (b.z0 || 0) + 6.4; z < b.h - 2; z += 3.6) {
         add(-half, half, z - 0.2, z + 1.9, 0.05, 'rgb(13,17,28)', true);   // a band of dark glass, then its lit windows
         for (let a = -half + 1.5; a < half - 1; a += 3.2) {
           if (rnd() > lit) continue;
           const q = rnd(), col = q < 0.6 ? 'rgb(255,212,138)' : q < 0.8 ? 'rgb(176,208,255)' : q < 0.9 ? 'rgb(120,226,214)' : 'rgb(150,120,80)';
-          add(a - 1, a + 1, z, z + 1.7, 0.1, col, rnd() < 0.7);
+          win(add(a - 1, a + 1, z, z + 1.7, 0.1, col, rnd() < 0.7), 1);
         }
       }
       if (!f.main || !front) continue;
       // The street: a lit shopfront, and most blocks have a neon sign over it
       add(-half, half, 0.3, 3.5, 0.08, 'rgb(62,52,44)');
-      for (let a = -half + 1; a < half - 2; a += 5.5) add(a, a + 4.6, 0.7, 3.2, 0.12, rnd() < 0.7 ? 'rgb(255,226,170)' : 'rgb(190,226,255)');
+      for (let a = -half + 1; a < half - 2; a += 5.5) win(add(a, a + 4.6, 0.7, 3.2, 0.12, rnd() < 0.7 ? 'rgb(255,226,170)' : 'rgb(190,226,255)'), 3);
       const n = NEON[Math.floor(rnd() * NEON.length)], ns = rgbS(...n), word = NIGHT_WORDS[Math.floor(rnd() * NIGHT_WORDS.length)];
       const vertical = b.h > 24 && rnd() < 0.4;
       if (rnd() > 0.72) continue;

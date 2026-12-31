@@ -163,13 +163,13 @@ function nightSolids(put) {
 const NCITY = {cells: null, far: null};
 const NIGHT_NEAR = () => LOWG() ? 520 : 950;
 function nightCellList() {
-  const D = NIGHT, R = nightRegion(), M = new Map(), low = LOWG();
+  const D = NIGHT, R = nightRegion(), M = new Map(), low = LOWG(), rooms = wglInit();   // (rooms: the lit windows go in a mesh of their own, 366-city-windows; without it they are plain panes)
   const add = (x, y, fn) => {
     const i = Math.floor((x + R.ox) / GLS_CHUNK), j = Math.floor((y + R.oy) / GLS_CHUNK), k = i + ',' + j;
-    let c = M.get(k); if (!c) M.set(k, c = {x: (i + 0.5) * GLS_CHUNK, y: (j + 0.5) * GLS_CHUNK, d: 0, fns: [], ch: null, em: null});
+    let c = M.get(k); if (!c) M.set(k, c = {x: (i + 0.5) * GLS_CHUNK, y: (j + 0.5) * GLS_CHUNK, d: 0, fns: [], ch: null, em: null, wn: null});
     c.fns.push(fn);
   };
-  for (const b of D.buildings) add(b.x, b.y, (B, E) => {
+  for (const b of D.buildings) add(b.x, b.y, (B, E, v) => {
     const cp = {x: b.x, y: b.y, hx: b.hx, hy: b.hy}, z0 = b.z0 || 0;
     B.obj(b.x, b.y, NIGHT_NEAR() + 60);
     B.box(cp, -b.w / 2, b.w / 2, -b.d / 2, b.d / 2, z0, b.h, b.side, b.top, b.end);
@@ -179,10 +179,10 @@ function nightCellList() {
     if (b.awn) { const v0 = b.s * b.d / 2, v1 = b.s * (b.d / 2 + 1.15); B.box(cp, -b.w / 2 + 1, b.w / 2 - 1, Math.min(v0, v1), Math.max(v0, v1), 3.3, 3.55, b.awn, b.awn, b.awn); }
     for (const q of b.decor) if (!q.fine) B.poly(q.pts, q.col);
     E.obj(b.x, b.y, low ? 300 : NIGHT_NEAR() + 60);
-    for (const q of b.decor) if (q.em && !q.fine) E.poly(q.pts, q.em);
+    for (const q of b.decor) if (q.em && !q.fine) { if (rooms && q.win) wglNight(v, q, low ? 300 : NIGHT_NEAR() + 60); else E.poly(q.pts, q.em); }
     if (low) return;
     B.obj(b.x, b.y, 340); E.obj(b.x, b.y, 399);
-    for (const q of b.decor) if (q.fine) { if (!q.band) B.poly(q.pts, q.col); if (q.em) E.poly(q.pts, q.em); }
+    for (const q of b.decor) if (q.fine) { if (!q.band) B.poly(q.pts, q.col); if (q.em) { if (rooms && q.win) wglNight(v, q, 399); else E.poly(q.pts, q.em); } }
   });
   for (const q of D.barrier) add(q.x, q.y, B => { B.obj(q.x, q.y, low ? 120 : 330); nightBarrier(q, B.box); });
   for (const w of D.rwalls) add(w.x, w.y, B => { B.obj(w.x, w.y, 600); B.poly(w.p, 'rgb(158,154,146)'); });
@@ -200,9 +200,10 @@ function nightCellList() {
   return [...M.values()];
 }
 function nightCellBake(c) {
-  const B = glsBuilder(), E = glsBuilder();
+  const B = glsBuilder(), E = glsBuilder(), v = [];
   GLS_REC = null;
-  withRegion(nightRegion(), () => { for (const f of c.fns) f(B, E); });
+  withRegion(nightRegion(), () => { for (const f of c.fns) f(B, E, v); });
+  if (v.length) c.wn = wglUpload(c.x, c.y, v, NIGHT_NEAR() + 60);
   for (const ch of B.chunks.values()) { glsUpload(ch); GLS.chunks.push(ch); c.ch = ch; }
   for (const ch of E.chunks.values()) { glsUpload(ch); c.em = ch; }
   c.done = true;
@@ -216,7 +217,7 @@ function nightCellsStep(low) {
     if (C.some(c => c.done)) for (const c of C) {
       if (!c.done) continue;
       const i = GLS.chunks.indexOf(c.ch); if (i >= 0) GLS.chunks.splice(i, 1);
-      nightFreeEm(c.ch); nightFreeEm(c.em); c.ch = c.em = null; c.done = false;
+      nightFreeEm(c.ch); nightFreeEm(c.em); wglFree(c.wn); c.ch = c.em = c.wn = null; c.done = false;
     }
     return;
   }
@@ -233,7 +234,7 @@ function nightCellsStep(low) {
 // The skyline from afar: each block as a hazy box, and a scatter of lit windows on it for the night. Called while the
 // world's scenery is baked (360), which also throws the old cells away
 function nightBakeFar(B) {
-  if (NCITY.cells) for (const c of NCITY.cells) nightFreeEm(c.em);
+  if (NCITY.cells) for (const c of NCITY.cells) { nightFreeEm(c.em); wglFree(c.wn); }
   nightFreeEm(NCITY.far);
   NCITY.cells = nightCellList(); NCITY.far = null;
   const E = glsBuilder(), rnd = seeded(99), hz = [176, 190, 206], mix = c => { const q = glsCol(c); return rgbS(...q.map((v, i) => v + (hz[i] - v) * 0.5)); };
@@ -288,7 +289,8 @@ function nightEmissive() {
   gl.depthMask(true);
   gl.disableVertexAttribArray(L.pos); gl.disableVertexAttribArray(L.col); gl.disableVertexAttribArray(L.c);
   gl.disable(gl.BLEND);
-  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = k; ctx.drawImage(GLT.cv, 0, 0); ctx.restore();
+  wglDraw(NCITY.cells.map(q => q.wn));   // the lit windows, a room behind each
+  wglAdd(k);
 }
 // The cars up on the overpasses: simple shapes above the parapets (their lamps come from nightViaLights after dark)
 const NIGHT_VIA_PAINT = ['#b8b4aa', '#8a2f2a', '#2f4a6e', '#d8d4ca', '#3a3d42', '#5a6b52', '#7a8a96'];

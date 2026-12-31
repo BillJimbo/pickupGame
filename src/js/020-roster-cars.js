@@ -313,7 +313,7 @@ function defineCar(id, def) {
   if (CARS[id] || CAR_DEFS[id]) bad('a car with this id already exists');
   if (!def || typeof def !== 'object') bad('the second argument must be the definition object');
   const KEYS = ['car', 'roster', 'family', 'gen', 'engine', 'maker', 'engineCost', 'swaps', 'swapInto', 'sound', 'esl', 'starter', 'autoBox',
-    'factoryBox', 'dct', 'cvt', 'safety', 'cab', 'truck', 'suv', 'traffic', 'parked', 'cabin', 'badge'];
+    'factoryBox', 'dct', 'cvt', 'safety', 'cab', 'truck', 'suv', 'traffic', 'parked', 'cabin', 'gauges', 'badge'];
   for (const k of Object.keys(def)) if (!KEYS.includes(k)) bad(`unknown field '${k}' (the fields are: ${KEYS.join(' ')})`);
   const num = v => typeof v === 'number' && isFinite(v), str = v => typeof v === 'string' && v.length > 0, obj = v => !!v && typeof v === 'object' && !Array.isArray(v);
   const nums = n => v => Array.isArray(v) && (!n || v.length === n) && v.length > 0 && v.every(num);

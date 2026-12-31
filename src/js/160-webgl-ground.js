@@ -247,6 +247,7 @@ function glReset() {
   Object.assign(GLT, {ok: null, gl: null, prog: null, key: '', det: null, ib: null, loc: null, bake: null});
   GLT.tiles.clear();
   Object.assign(GLS, {prog: null, loc: null, key: '', city: null, parts: [], chunks: [], dyn: null, glow: null, fail: false});
+  Object.assign(WGL, {prog: null, bad: false, loc: null, ib: null, key: null, chunks: []});   // (the lit windows, 366-city-windows)
   GLC.o = null;
   Object.assign(CELG, {ok: null, prog: null, loc: null});
   SMG.bodies.clear(); SMG.wheels.clear(); SMG.extra.clear(); SMG.extraW = new WeakMap(); SMG.dmg.clear();
