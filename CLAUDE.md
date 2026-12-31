@@ -542,6 +542,7 @@ against `racingEnvelope`'s ideal lap: the best one 6-13% off it.
   sentence, or null). Anything timed or at stake in the open world needs a block.
 - `367-police.js`: `callPolice(heat, {why, onEnd})`, `copsOn()`; `copsSayNo()` at the top of anything that takes you indoors,
   into a race or a job, or home.
+- Mechanic mini games: `409-mechanic.js` (shared parts, `mgFor` says which job has which), `-body` (hammer, spray, weld), `-dents` (filler and sanding, dent puller, and `mgBodyKinds`, which picks between them and the hammer), `-drive`, `-quick`. Each file but the first is one object of games, loaded before it.
 - `409-garages.js`: `car.at` is where a car is kept; `s3EnterUnit(msg)` goes home, `s3HomeSay(text)` names it.
 - `144-other-dents.js`: `dentByYou` / `dentOther`, and `DENT_CAR = c` right before `drawOther(...)`. `DENT_PANELS` is in saves:
   never reorder it.

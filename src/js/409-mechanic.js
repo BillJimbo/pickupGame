@@ -2,8 +2,8 @@
 // Picking a job at the bench opens a close-up of the work, and you do it by hand, every time (the user's choice: no holding E
 // past it, and no setting for it). Every job has one, the quick ones too (409-mechanic-quick.js).
 // This file has what every game shares (opening and closing, one way to aim and one button, the grade and what it changes)
-// and the first game: torquing bolts. The rest are in 409-mechanic-body.js (dent, spray, weld) and 409-mechanic-drive.js (line,
-// meter). Everything is drawn on the 2D canvas over the garage.
+// and the first game: torquing bolts. The rest are in 409-mechanic-body.js (dent, spray, weld), 409-mechanic-dents.js (fill,
+// pull) and 409-mechanic-drive.js (line, meter). Everything is drawn on the 2D canvas over the garage.
 //
 //   MG              the game being played: {on, W (GW.work), kind, stages, si, x, y (the aim, screen px), press, ...}
 //   mgFor(W)        the job's stages, each with its game (none said: bolts)
@@ -11,10 +11,10 @@
 //   mgOpen(W)       starts it; mgClose() puts the garage back; mgFrame(dt) from gwFrame (407)
 //   Aim: the mouse, the arrow keys or WASD, a finger on the picture, the left stick. Work: click, Space, the button, a trigger or A.
 //   W.grade         'clean', 'ok' or 'rough', and W.waste, dollars of spoiled hardware: used by mgResult (from s3FinishJob)
-// Saved: CAREER.mech = {bolts: 3, dent: 1, ...}, how many times each game was done clean (from the first on, the short version), car.care = clean jobs on a car
+// Saved: CAREER.mech = {bolts: 3, dent: 1, ...}, how many times each game was done clean (from the first on, the short version) and bw, body jobs finished (409-mechanic-dents), car.care = clean jobs on a car
 // (each is worth 1% of its price, up to 5: carValue in 310).
 const MG = {on: false}, MG_CARE_MAX = 5, MG_ROUGH_ENGINE = 92, MG_WASTE_MAX = 24;
-const MG_GAMES = Object.assign({bolts: {aim: 'pick a bolt', work: 'tighten, let go at the click', btn: 'Hold to pull', key: 0.95, good: 'Every bolt to spec.', fair: 'It will hold.', bad: 'Uneven'}}, MG_BODY, MG_DRIVE, MG_QUICK);
+const MG_GAMES = Object.assign({bolts: {aim: 'pick a bolt', work: 'tighten, let go at the click', btn: 'Hold to pull', key: 0.95, good: 'Every bolt to spec.', fair: 'It will hold.', bad: 'Uneven'}}, MG_BODY, MG_DENTS, MG_DRIVE, MG_QUICK);
 const mgGame = () => MG_GAMES[MG.D.game || 'bolts'], mgShort = k => !!(CAREER.mech && CAREER.mech[k]);
 const mgOn = () => MG.on && GW.on && GW.work === MG.W;
 
@@ -41,7 +41,7 @@ function mgFor(W) {
     return short ? [s('Cylinder head, final pass', 65)] : [s('Cylinder head, first pass', 30), s('Cylinder head, final pass', 65)];
   };
   const at4 = [[-0.5, -0.36], [0.5, -0.36], [0.5, 0.36], [-0.5, 0.36]], bracket = title => [{draw: 'bracket', title, spec: title === 'Bumper bracket' ? 40 : 18, at: at4}];
-  const dent = rough => mgShort('dent') || rough ? [{game: 'dent', title: 'The dent', rough}] : [{game: 'dent', title: 'First dent'}, {game: 'dent', title: 'Second dent'}];
+  const dent = rough => rough ? [{game: 'dent', title: 'The dent', rough}] : mgBodyStages(W.car);   // (beaten straight: only a hammer. All the bodywork: two games, by the damage, 409-mechanic-dents)
   const weld = (look, a, b) => mgShort('weld') || !b ? [{game: 'weld', title: a, look}] : [{game: 'weld', title: a, look}, {game: 'weld', title: b, look}];
   const line = what => bike ? bracket('Engine mounts') : [{game: 'line', title: what === 'engine' ? 'Engine to transmission' : 'Transmission to engine', what}];
   const spray = () => { const from = W.car.paint || r.paint || '#7a7d82', to = W.ds.col || r.paint || '#7a7d82', gray = '#8a8d8f'; return mgShort('spray') ? [{game: 'spray', title: 'Color coat', from: gray, to}] : [{game: 'spray', title: 'Primer', from, to: gray, flat: true}, {game: 'spray', title: 'Color coat', from: gray, to}]; };
@@ -102,6 +102,7 @@ function mgNextStage(q) {
 function mgFinish() {
   const W = MG.W, g = MG.end.g;
   W.grade = g; W.waste = mgWaste(g, W); W.games = [...new Set(MG.stages.map(D => D.game || 'bolts'))];
+  if (MG.stages[0].bw) { CAREER.mech = CAREER.mech || {}; CAREER.mech.bw = (CAREER.mech.bw || 0) + 1; }
   mgClose(); if (W.cust) jcDone(W); else if (W.act === 'diag') dcFound(W); else s3FinishJob(W);
 }
 // From s3FinishJob, once the part is on: returns a few words for the message
@@ -187,6 +188,7 @@ function mgSounds() {
     home: [0, 1].map(() => make(0.26, [[wob(92), 0.035, 1], [wob(176), 0.03, 0.9], [wob(410), 0.016, 0.7], [wob(980), 0.008, 0.45], [wob(2200), 0.004, 0.25]], [1.1, 0.004, 0.5], [0.028, 0.35])),
     crack: [0, 1].map(() => make(0.2, [[wob(190), 0.028, 1], [wob(470), 0.018, 0.8], [wob(1150), 0.01, 0.6], [wob(2700), 0.005, 0.4]], [1.2, 0.004, 0.45]))
   };
+  Object.assign(MG_SND, mbSounds(make, wob, c));
   return MG_SND;
 }
 function mgPlay(id, gain, when = 0, rate = 1) {
@@ -200,7 +202,8 @@ function mgPlay(id, gain, when = 0, rate = 1) {
 const MG_LOOPS = {
   air: (d, sr) => { let a = 0, b = 0, w = 0; for (let i = 0; i < d.length; i++) { const x = Math.random() * 2 - 1; a += (x - a) * 0.62; b += (a - b) * 0.16; w += ((Math.random() * 2 - 1) - w) * 0.0009; d[i] = (a - b) * (0.75 + 6 * w); } },
   arc: (d, sr) => mgSnaps(d, sr, 105, 0.25, 0.0021, 0.5, 0.16), pop: (d, sr) => mgSnaps(d, sr, 26, 0.95, 0.0034, 0.34, 0.05),
-  burn: (d, sr) => { let a = 0, b = 0; for (let i = 0; i < d.length; i++) { a += ((Math.random() * 2 - 1) - a) * 0.12; b += (a - b) * 0.02; d[i] = a - b; } }
+  burn: (d, sr) => { let a = 0, b = 0; for (let i = 0; i < d.length; i++) { a += ((Math.random() * 2 - 1) - a) * 0.12; b += (a - b) * 0.02; d[i] = a - b; } },
+  ...MB_LOOPS
 };
 function mgSnaps(d, sr, rate, ragged, len, dull, hiss) {
   let t = 0, lp = 0, h = 0; const e = new Float32Array(d.length);
@@ -386,7 +389,7 @@ function mgHud(g) {
   F(21); const t1 = `${MG.W.name}  ·  ${workText(MG.min)}`, t2 = `${D.title}  ·  ${info}`; const w1 = g.measureText(t1).width; F(16, 500); const w = Math.max(w1, g.measureText(t2).width) + 28, x0 = 14, y0 = touchOn() && !PAD.live ? 62 : 14;
   if (D.game !== 'meter' || VH > 520) { g.textAlign = 'left'; g.fillStyle = 'rgba(12,14,16,0.78)'; g.fillRect(x0, y0, w, 58); g.fillStyle = '#e0b72a'; F(21); g.fillText(t1, x0 + 14, y0 + 8); g.fillStyle = '#d8d5ce'; F(16, 500); g.fillText(t2, x0 + 14, y0 + 33); }   // (on a phone it would cover the battery)
   g.textAlign = 'center';
-  const box = (t, y, size, col) => { F(size); const bw = g.measureText(t).width + 30; g.fillStyle = 'rgba(12,14,16,0.8)'; g.fillRect(VW / 2 - bw / 2, y, bw, size + 14); g.fillStyle = col; g.fillText(t, VW / 2, y + 7); };
+  const box = (t, y, size, col) => { F(size); size = Math.min(size, size * (VW - 44) / g.measureText(t).width); F(size); const bw = g.measureText(t).width + 30; g.fillStyle = 'rgba(12,14,16,0.8)'; g.fillRect(VW / 2 - bw / 2, y, bw, size + 14); g.fillStyle = col; g.fillText(t, VW / 2, y + 7); };
   if (MG.end) {
     const E = MG.end, k = Math.min(1, E.t * 5), h = 118; g.globalAlpha = k;
     F(19, 500); const bw = Math.min(VW - 20, Math.max(360, g.measureText(E.text[1]).width + 48)), y = VH / 2 - h / 2;
@@ -396,7 +399,7 @@ function mgHud(g) {
     g.globalAlpha = 1; return;
   }
   if (MG.sayT > 0) { g.globalAlpha = Math.min(1, MG.sayT * 2); box(MG.say, 14 + (VW < 760 ? y0 + 56 : 0), 20, MG.sayBad ? '#f0906a' : '#e8e6e0'); g.globalAlpha = 1; }
-  if (!touchOn() || PAD.live) box(`${PAD.live ? 'Left stick' : 'Mouse or arrow keys'}: ${mgGame().aim}    Hold ${mgBtn()}: ${mgGame().work}    ${PAD.live ? padName(1) : 'Esc'}: put it down`, VH - 44, 16, '#b8b4aa');
+  if (!touchOn() || PAD.live) box(`${PAD.live ? 'Left stick' : 'Mouse or arrow keys'}: ${mgGame().aim}    ${mgGame().verb || 'Hold'} ${mgBtn()}: ${mgGame().work}    ${PAD.live ? padName(1) : 'Esc'}: put it down`, VH - 44, 16, '#b8b4aa');
 }
 
 // ---- The parts, drawn head on, in units of R from the middle

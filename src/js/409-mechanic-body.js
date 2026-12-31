@@ -3,7 +3,7 @@
 //   start(D)               D is the stage from mgFor; sets up MG.g, its own state
 //   step(dt, press, fresh) one frame; ends the stage with mgNextStage([scores 0-1])
 //   draw(g)                the whole picture (the readouts go over it, mgHud)
-//   aim, work, btn         words for the hints; key: how fast the arrow keys and the stick move the aim, screen heights a second
+//   aim, work, btn         words for the hints (verb: 'Tap' where it is not 'Hold'); key: how fast the arrow keys and the stick move the aim, screen heights a second
 //   good, fair, bad        a line for each grade. MG.U is the unit here: 1.6 U each way across, 1 U up and down from MG.cx, MG.cy
 const MGX = 1.6, MGY = 1;
 const mgRgb = h => { const n = parseInt((h || '#7a7d82').slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
