@@ -298,7 +298,7 @@ function s3PartsPage() {
   const tabs = [['kits', 'Repair kits'], ['perf', 'Performance'], ['swap', 'Engines and transmissions'], ['tools', 'Tools'], ['orders', 'Orders']]
     .map(([k, n]) => `<button class="cr-btn${tab === k ? '' : ' ghost'}" data-pc="pp-tab" data-t="${k}">${n}</button>`).join(' ');
   const carSel = car && tab !== 'tools' && tab !== 'orders' ? `<label class="sub">For your <select id="ppCar" style="font:inherit;background:#1f2a36;color:#e8e6e0;border:1px solid #31404f;padding:3px">
-    ${CAREER.cars.map(c => `<option value="${c.uid}"${c === car ? ' selected' : ''}>${carTitle(c)}${c.job ? " (at Bill's)" : ''}</option>`).join('')}</select></label>` : '';
+    ${CAREER.cars.map(c => `<option value="${c.uid}"${c === car ? ' selected' : ''}>${carTitle(c)}</option>`).join('')}</select></label>` : '';
   const needs = J => J ? `Needs ${s3Skill(J.skill).name.toLowerCase()}${J.tools.length ? ' · ' + J.tools.map(t => s3Tool(t).name.toLowerCase()).join(', ') : ''}` : '';
   const row = (key, name, sub, J) => {
     const price = s3ItemPrice(car, key), have = s3FindItem(car, key), pend = s3FindItem(car, key, true), short = price > CAREER.money;
@@ -399,7 +399,7 @@ function s3LessonsOpen(note = '') {
       ${have ? `<div class="sub" style="font-style:italic">${k.say}</div>` : ''}<div class="cr-row"><span></span>${btn}</div></div>`;
   }).join('');
   $('crBody').innerHTML = `<p class="cr-bill">${note || s3BillAdvice() || (CAREER.skills.length ? '"What do you want to learn today, kid?"' : '"I\'m not doing your work for you. But I\'ll show you how. Start with the basics."')}</p>
-    ${jcBillHtml()}${bwBillList()}<div class="cr-row" style="margin-bottom:8px"><span class="sub">Lessons go in order. The work needs the tools too: order them on CrankCase, or use my bay (${s3BayFee() ? fmt$(s3BayFee()) + ' a job' : 'free'}).</span><button class="cr-btn" id="s3ShopDone" type="button">Done (Esc)</button></div>
+    ${jcBillHtml()}<div class="cr-row" style="margin-bottom:8px"><span class="sub">Lessons go in order. The work needs the tools too: order them on CrankCase, or use my bay (${s3BayFee() ? fmt$(s3BayFee()) + ' a job' : 'free'}).</span><button class="cr-btn" id="s3ShopDone" type="button">Done (Esc)</button></div>
     <div class="bs-svc">${cards}</div>`;
   $('career').scrollTop = 0;
 }

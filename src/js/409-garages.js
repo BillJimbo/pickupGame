@@ -25,9 +25,8 @@ const s3HasGar = id => id === 'storage' || !!((CAREER.garages || {})[id]);
 const s3HomeId = () => CAREER.home && s3HasGar(CAREER.home) ? CAREER.home : 'storage';
 const s3GarIn = () => SM3.gar || s3HomeId();   // the garage you are in (or home, out of one)
 const s3CarAt = c => c.at === 'tow' ? 'tow' : c.at && s3HasGar(c.at) ? c.at : s3HomeId();   // (a car just given to you has no place yet: it goes home)
-const s3CarsAt = id => CAREER.cars.filter(c => !c.job && s3CarAt(c) === id);   // (at Bill's: 409-bill-work)
-const s3GarHeld = id => CAREER.cars.filter(c => s3CarAt(c) === id);   // (with the ones at Bill's: their spaces are kept)
-const s3GarFree = (id, bike) => S3_GARAGES[id][bike ? 'bikes' : 'cars'] - s3GarHeld(id).filter(c => s3IsBike(c) === !!bike).length;
+const s3CarsAt = id => CAREER.cars.filter(c => s3CarAt(c) === id);
+const s3GarFree = (id, bike) => S3_GARAGES[id][bike ? 'bikes' : 'cars'] - s3CarsAt(id).filter(c => s3IsBike(c) === !!bike).length;
 // "your unit" in the story's messages, as the place that is home now
 const s3HomeSay = t => { const w = S3_GARAGES[s3HomeId()].word; return w === 'unit' ? t : t.replace(/\b([Yy])our (?:storage )?unit\b/g, (m, y) => `${y}our ${w}`); };
 // A save from before there were garages: everything stands in the first unit
@@ -166,7 +165,6 @@ function s3GarSpotLines(sp) {
   if (k === 'pc') return [['Computer', '#e8e6e0', 18], ['E: cars, auctions, races, parts and garages', '#9fd08a', 14]];
   if (k === 'keys') return [['Key rack', '#e8e6e0', 18], [home ? 'This is home: you sleep here, and new cars come here' : 'Not home: you sleep, and get deliveries, somewhere else', '#b8b4aa', 14], ['E: your garages', '#9fd08a', 14]];
   if (k === 'cot') return [[sp.name || 'Cot', '#e8e6e0', 18], home ? [`E: sleep until ${s3HourText(s3GarWake() / 60)} (${s3Date(CAREER.day + 1)})`, '#9fd08a', 14] : ['E: make this home, to sleep here', '#9fd08a', 14]];
-  if (k === 'door' && !SM3.out && bwReady().length) return [['Roll-up door', '#e8e6e0', 18], ["E: a ride to Bill's, your car is ready", '#9fd08a', 14]];
   if (k === 'door') return SM3.out ? [['Roll-up door', '#e8e6e0', 18], [`E: back out to the ${rosterOf(SM3.out.car).name}`, '#9fd08a', 14]] : [['Roll-up door', '#e8e6e0', 18], ['Pick a car and press E to drive it out.  Esc: save and quit', '#b8b4aa', 14]];
   if (k === 'lift') return [['Two-post lift', '#e8e6e0', 18], [s3GarDark(at) ? 'The power is off until the rent is paid' : 'Your current car goes on it. Transmission and engine swaps can be done here', '#b8b4aa', 14]];
   return sp.lines || [];
@@ -176,7 +174,6 @@ function s3GarSpotUse(sp) {
   if (sp.kind === 'pc') return s3PcOpen();
   if (sp.kind === 'keys') return s3PcOpen('garages');
   if (sp.kind === 'door' && SM3.out) return void s3GarLeave();
-  if (sp.kind === 'door' && bwReady().length) return bwRide();
   if (sp.kind !== 'cot') return;
   if (s3HomeId() !== at) return s3GarHome(at);
   s3Sleep();
@@ -193,7 +190,7 @@ const s3GarStatus = () => { const at = s3GarIn(), G = S3_GARAGES[at]; return `${
 function s3GaragesPage() {
   const at = s3GarIn(), home = s3HomeId(), out = SM3.out;
   const rows = Object.keys(S3_GARAGES).map(id => {
-    const G = S3_GARAGES[id], g = CAREER.garages[id], mine = s3HasGar(id), cars = mine ? s3GarHeld(id) : [];
+    const G = S3_GARAGES[id], g = CAREER.garages[id], mine = s3HasGar(id), cars = mine ? s3CarsAt(id) : [];
     if (!mine) return `<div class="pp-row"><div><b>${G.name}</b><div class="sub">${G.what}</div><div class="sub" style="color:#8fa3b8">${G.cars} cars, ${G.bikes} bikes · ${G.where}</div></div>
       <span class="cr-price">${G.rent ? fmt$(G.rent) + ' a day' : fmt$(G.price)}</span><span class="sub">${G.rent ? `${fmt$(G.down)} to move in.` : 'For sale.'} ${id === 'unit4' ? 'Ask at the office.' : 'Sign there: it is on the map.'}</span></div>`;
     const b = [];
@@ -202,10 +199,10 @@ function s3GaragesPage() {
     if (g && g.owed) b.push(`<button class="cr-btn" data-pc="gar-pay" data-id="${id}"${CAREER.money > 0 ? '' : ' disabled'}>Pay the rent you owe · ${fmt$(g.owed)}</button>`);
     else if (G.rent) b.push(cars.length ? '<span class="sub">Empty it to give it up</span>' : `<button class="cr-btn ghost" data-pc="gar-end" data-id="${id}">${SM3.garEnd === id ? 'Yes, give it up' : 'Give it up'}</button>`);
     return `<div class="pp-row"><div><b>${G.name}</b>${id === home ? ' <b style="color:#ffe48a">HOME</b>' : ''}${id === at ? ' <span class="sub">(you are here)</span>' : ''}
-      <div class="sub">${cars.length ? cars.map(c => carTitle(c) + (c.job ? " (at Bill's)" : '')).join(', ') : 'No cars here'}</div><div class="sub" style="color:#8fa3b8">${G.cars - s3GarFree(id)}/${G.cars} cars, ${G.bikes - s3GarFree(id, true)}/${G.bikes} bikes${G.rent ? ` · ${fmt$(G.rent)} a day` : ''}</div></div><span></span>
+      <div class="sub">${cars.length ? cars.map(c => carTitle(c)).join(', ') : 'No cars here'}</div><div class="sub" style="color:#8fa3b8">${G.cars - s3GarFree(id)}/${G.cars} cars, ${G.bikes - s3GarFree(id, true)}/${G.bikes} bikes${G.rent ? ` · ${fmt$(G.rent)} a day` : ''}</div></div><span></span>
       <span style="display:flex;flex-direction:column;gap:5px">${b.join('')}</span></div>`;
   }).join('');
-  return `<p class="pc-tip">Home is where you sleep and where new cars are delivered. To move a car, drive it over and park it in the yellow box.</p>${bwGarHtml()}${rows}`;
+  return `<p class="pc-tip">Home is where you sleep and where new cars are delivered. To move a car, drive it over and park it in the yellow box.</p>${rows}`;
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('#s3pc [data-pc^="gar-"]');
@@ -216,7 +213,7 @@ document.addEventListener('click', e => {
   if (k === 'gar-home') { s3GarHome(id); return s3PcRender(`${S3_GARAGES[id].name} is home now.`); }
   if (k === 'gar-ride' && !SM3.out) return s3GarRide(id);
   if (k === 'gar-pay' && g) { const p = Math.min(CAREER.money, g.owed); CAREER.money -= p; g.owed -= p; careerSave(); return s3PcRender(g.owed ? `Paid ${fmt$(p)}. You still owe ${fmt$(g.owed)}.` : 'All paid up.'); }
-  if (k === 'gar-end' && g && !g.owed && !s3GarHeld(id).length) {
+  if (k === 'gar-end' && g && !g.owed && !s3CarsAt(id).length) {
     if (!sure) { SM3.garEnd = id; return s3PcRender(`Give up ${s3GarThe(id)}? The ${fmt$(S3_GARAGES[id].down)} is not returned.`); }
     s3GarSettle(); delete CAREER.garages[id]; if (CAREER.home === id) CAREER.home = 'storage';
     careerSave();
@@ -398,7 +395,7 @@ function s3GarShelf(R, x0, x1, y0, y1, h = 1.9) {
 }
 const s3GarLine = (M, x0, x1, y0, y1, c = '#e0b72a') => gwQuad(M, [x0, y0, 0.002], [x1, y0, 0.002], [x1, y1, 0.002], [x0, y1, 0.002], [0, 0, 1], gwRgb(c), 1);
 // A room finished: your tools in it (409-garage-tools.js), and where you stand
-const s3GarDone = (R, spawn) => Object.assign(s3GtPut(s3GarIn(), R), {spawn, msg: s3CarsAt(s3GarIn()).length ? '' : bwEmptySay() || 'Empty. Drive a car over and park it here.'});
+const s3GarDone = (R, spawn) => Object.assign(s3GtPut(s3GarIn(), R), {spawn, msg: s3CarsAt(s3GarIn()).length ? '' : 'Empty. Drive a car over and park it here.'});
 // The first unit gets a key rack too, by its door
 function s3GarUnitRack(B) { s3GarRack({M: B.M, spots: B.spots}, 0.42); return s3GtPut('storage', B); }   // (and your tools: 409-garage-tools.js)
 S3_UNIT_SPEC.wake = {x: S3_UNIT_W - 1.4, y: 1.8, yaw: Math.PI * 0.6};

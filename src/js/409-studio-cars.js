@@ -16,7 +16,7 @@ function stStory() {
   try { fix4x4Year(D); s3GarLoad(D); } catch (e) { return null; }
   return D;
 }
-const stWhere = c => c.job ? "At Bill's" : c.at === 'tow' ? (c.spot ? "Still at the seller's" : 'On your trailer') : (S3_GARAGES[c.at] || S3_GARAGES.storage).name;
+const stWhere = c => c.at === 'tow' ? (c.spot ? "Still at the seller's" : 'On your trailer') : (S3_GARAGES[c.at] || S3_GARAGES.storage).name;
 const stOwn = (D = stStory()) => D ? D.cars.filter(c => c && rosterOf(c) && CARS[rosterOf(c).body]) : [];
 const stRust = c => rustPaint(paintOf(c), c.rust);
 // A pick made into a car for the picture: {body, paint, own (the story car's copy, or null), opt (its cosmetics), name, pick}

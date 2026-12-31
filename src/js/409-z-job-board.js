@@ -40,7 +40,7 @@ function jbDay() {
 const jbDeadline = until => { const d = until - CAREER.day; return d < 0 ? 'late' : d === 0 ? 'today' : d === 1 ? 'tomorrow night' : `in ${d} days`; };
 
 // ---- What there is to pull a trailer with
-const jbTrucks = () => CAREER.cars.filter(c => !c.job && !s3Dead(c) && hlLimit(c) > HL_KG).sort((a, b) => hlLimit(b) - hlLimit(a));
+const jbTrucks = () => CAREER.cars.filter(c => !s3Dead(c) && hlLimit(c) > HL_KG).sort((a, b) => hlLimit(b) - hlLimit(a));
 // Two that would do it, the cheapest first: "a 1990 Ford F-150 ..."
 function jbTruckFor(kg) {
   const L = ROSTER.filter(r => hlCap(r.body) >= kg && !r.special && r.price > 0).sort((a, b) => a.price - b.price), out = [];
