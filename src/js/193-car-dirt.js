@@ -193,11 +193,12 @@ const DIRT_GLSL = `
   }
   void carDirt(vec3 b, vec3 n, float kind, float dist, inout vec4 mc, inout vec4 mp, inout vec3 N) {
     float mud = uK[0].x, dust = uK[0].y, wet = uK[0].w, r = uK[4].z, belt = uK[5].z, H = uK[4].w;
+    bool wheel = kind > 2.5 && kind < 3.5;
     float fine = uK[2].w * (1.0 - smoothstep(7.0, 22.0, dist));
     vec3 bq = vec3(0.8 * b.x + 0.6 * b.z, 0.0, 0.8 * b.z - 0.6 * b.x); bq = vec3(bq.x, 0.8 * b.y + 0.6 * bq.z, 0.8 * bq.z - 0.6 * b.y);   // (turned, or the noise's own grid shows on flat panels)
     float n1 = kn(bq * 3.3 + 9.0), n2 = kn(bq * 11.0 + 3.0), n3 = fine > 0.0 ? mix(0.5, kn(bq * 34.0), fine) : 0.5, n4 = fine > 0.0 ? mix(0.5, kn(bq * 88.0), fine) : 0.5;
     float up = smoothstep(0.35, 0.8, n.z), da, arch, low, tail, fan = 0.0, st = 0.5, a, pk;   // a: how much mud lands here, pk: packed snow
-    if (kind > 2.5 && kind < 3.5) {
+    if (wheel) {
       float rr = length(b.xz), tread = smoothstep(0.9, 0.99, rr);
       arch = 1.0; low = 1.0; tail = 0.0;
       a = mix(0.62, 1.0, smoothstep(0.5, 0.8, rr)) + 0.25 * tread; pk = 0.5 + 0.22 * smoothstep(0.55, 0.9, rr) - 0.16 * tread;
@@ -241,7 +242,7 @@ const DIRT_GLSL = `
     }
     // Dust: a film, heavy at the back, low down and on whatever faces up
     if (dust > 0.0) {
-      float f = kind > 2.5 && kind < 3.5 ? 0.85 : 0.3 + 0.3 * up + 0.38 * low + 0.45 * tail + 0.22 * arch + 0.12 * smoothstep(uK[5].y, uK[5].x, b.x);
+      float f = wheel ? 0.85 : 0.3 + 0.3 * up + 0.38 * low + 0.45 * tail + 0.22 * arch + 0.12 * smoothstep(uK[5].y, uK[5].x, b.x);
       f = clamp(dust * f * (0.72 + 0.56 * n1) * (0.88 + 0.24 * n3), 0.0, 0.86) * mix(1.0, soft, 0.6) * keep;
       mc.rgb = mix(mc.rgb, uK[2].rgb * (0.94 + 0.12 * n2) * (1.0 - 0.42 * wet), f); mc.w *= 1.0 - 0.45 * f; mp *= vec4(1.0 - f, 1.0 - f, 1.0 - 0.95 * f, 1.0);
     }
@@ -249,10 +250,10 @@ const DIRT_GLSL = `
     if (mud > 0.0) {
       a *= mud * mix(1.0, soft, 0.5) * keep;
       float film = smoothstep(0.03, 0.62, a) * 0.74 * (0.45 + 0.5 * n1 + 0.6 * st) + (1.0 - fine) * 0.1 * a;
-      float t = a * 1.42 + (n1 - 0.5) * 0.3 + (n2 - 0.5) * 0.3 + (st - 0.5) * 0.4 + (n3 - 0.5) * 0.42 + (n4 - 0.5) * 0.24, cake = smoothstep(0.5, 0.68, t);
-      float th = 0.8 - 0.3 * min(1.0, a * 1.5), spat = fine * smoothstep(th, th + 0.05, n3 * 0.62 + n4 * 0.3 + n2 * 0.08) * smoothstep(0.02, 0.16, a);
+      float t = a * 1.42 + (n1 - 0.5) * 0.3 + (n2 - 0.5) * 0.3 + (st - 0.5) * 0.5 + (n3 - 0.5) * 0.3 + (n4 - 0.5) * 0.14, cake = smoothstep(0.46, 0.74, t);
+      float th = 0.8 - 0.24 * min(1.0, a * 1.5), spat = fine * smoothstep(th, th + 0.05, n3 * 0.62 + n4 * 0.3 + n2 * 0.08) * smoothstep(0.02, 0.16, a);
       float cov = clamp(max(film, max(cake * 0.97, spat * 0.92)), 0.0, 1.0), w = clamp(uK[1].w * (0.75 + 0.5 * n1), 0.0, 1.0);
-      vec3 col = mix(uK[1].rgb * 1.62 + 0.075, uK[1].rgb * 0.86, w) * (0.8 + 0.26 * n2 + 0.2 * n3 * cake);
+      vec3 col = mix(uK[1].rgb * 1.62 + 0.075, uK[1].rgb * 0.86, w) * (0.62 + 0.34 * n1 + 0.26 * n2 + 0.2 * n3 * cake + 0.22 * (st - 0.5)) * mix(1.12, 0.94, cake);
       mc.rgb = mix(mc.rgb, col, cov); mc.w *= 1.0 - 0.7 * cov;
       mp = mix(mp, vec4(0.0, 0.03 + 0.14 * w * cake, 0.4 * w * cake, 22.0), cov);
       N = normalize(N + cake * fine * 0.3 * (vec3(n3, n4, n2) - 0.5));
@@ -260,7 +261,7 @@ const DIRT_GLSL = `
     // Snow and slush packed in low
     float ps = uK[3].y;
     if (ps > 0.0 && kind < 3.5) {
-      float t = pk * ps * 1.25 * soft * keep + (n1 - 0.5) * 0.55 + (n2 - 0.5) * 0.4 + (n3 - 0.5) * 0.2, cov = max(smoothstep(0.46, 0.6, t) * 0.96, smoothstep(0.05, 0.8, pk * ps) * 0.3 * keep);
+      float t = pk * ps * 1.25 * soft * keep + ((n1 - 0.5) * 0.55 + (n2 - 0.5) * 0.4) * (wheel ? 0.6 : 1.0) + (n3 - 0.5) * 0.2, cov = wheel ? smoothstep(0.1, 0.78, t) * 0.8 : max(smoothstep(0.42, 0.66, t) * 0.94, smoothstep(0.05, 0.8, pk * ps) * 0.34 * keep);
       mc.rgb = mix(mc.rgb, vec3(0.77, 0.8, 0.84) * (0.84 + 0.2 * n2 + 0.08 * n3), cov); mc.w *= 1.0 - 0.6 * cov; mp *= 1.0 - 0.9 * cov;
     }
     // Snow lying on top: the hood its own amount, over a warm engine
