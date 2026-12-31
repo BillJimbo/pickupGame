@@ -64093,19 +64093,18 @@ function s3TakeIn(got) {
   return s3Dropped(got);
 }
 function s3DeliverDue() {   // (as the clock runs, 408; after waiting, 409-wait; and after a job, 409-work-time)
-  if (!CAREER.inv || !CAREER.inv.length) return [];
-  const now = s3NowMin(), got = [];
-  for (const it of CAREER.inv) if (it.arrive > CAREER.day) { if (it.due === undefined) it.due = now + PP_MIN; if (it.due <= now) got.push(it); }
-  return got.length ? s3TakeIn(got) : got;
+  const now = s3NowMin(), got = [], bills = jcPartsDue(now);   // (and Bill's, for the customer's car you are on)
+  for (const it of CAREER.inv || []) if (it.arrive > CAREER.day) { if (it.due === undefined) it.due = now + PP_MIN; if (it.due <= now) got.push(it); }
+  return got.length ? s3TakeIn(got).concat(bills) : bills;
 }
 function s3Deliver() { s3DiyInit(); return s3TakeIn(CAREER.inv.filter(it => it.arrive === CAREER.day)); }   // (a new day: what was still on its way)
 // It came while you were about: said, and a new tool stands in the garage you are in
 function s3DropTick() {
   const n = (CAREER.tools || []).length, got = s3DeliverDue(); if (!got.length) return;
   careerSave(); sfx('ding');
-  if (mcOpen()) { mcSay(got[0]); if (!SM3.pc || SM3.pc === 'parts' || SM3.pc === 'mine') MC.again = true; return; }   // (a page is up: told on it, and its buttons brought up to date)
-  if (!GW.on) return log(got[0], 'ok');
-  const msg = (GW.msgT > 0 && GW.msg ? GW.msg + ' ' : '') + got[0];
+  if (mcOpen()) { mcSay(got.join(' ')); if (!SM3.pc || SM3.pc === 'parts' || SM3.pc === 'mine' || SM3.pc === 'jobs') MC.again = true; return; }   // (a page is up: told on it, and its buttons brought up to date)
+  if (!GW.on) return log(got.join(' '), 'ok');
+  const msg = (GW.msgT > 0 && GW.msg ? GW.msg + ' ' : '') + got.join(' ');
   if (CAREER.tools.length > n && s3Place() === 'unit' && !GW.work && !MG.on && !SM3.talk) { const p = {x: GW.x, y: GW.y, yaw: GW.yaw, pitch: GW.pitch}; s3GarAgain(); Object.assign(GW, p); }
   GW.msg = msg; GW.msgT = 5;
 }
@@ -73822,7 +73821,7 @@ jobKind({
      customers have it wrong (real, below), and then they pay for the job it really is.
      Clean work gets a tip, and word gets round (CAREER.work.rep, 0 to 10): better cars, better pay. Rough work costs you.
    The car you are on is CAREER.work.shop: {id, k (what they asked for, JC_JOBS), real (what it is), found, tried, who, line,
-   car, pay, until, order (the day its parts come), cost (parts you wasted)}. Its car lives only here, never in CAREER.cars:
+   car, pay, until, order (the day its parts come: tomorrow means on their way, and due is the minute), cost (parts you wasted)}. Its car lives only here, never in CAREER.cars:
    no garage space, not yours to sell or race, no car.care (W.kit is false), and nothing for the Collection Book.
    Each job also takes hours off the day (min), so there is only so much of it in a day. */
 const JC_JOBS = {
@@ -73884,7 +73883,7 @@ const jcWhy = J => {
 const jcSay = J => JC_JOBS[J.k].dead ? `"${dcSay(J.car)}" ${JC_THINK[J.k]}` : JC_JOBS[J.k].say[J.line || 0];
 const jcHrs = m => m < 60 ? `${m} minutes` : `${+(m / 60).toFixed(1)} hour${m === 60 ? '' : 's'}`.replace('.0', '');
 const jcRow = J => ({id: J.id, title: `${JC_JOBS[J.k].name}: ${carTitle(J.car)}`, said: `${JT_FOLK[J.who].name}: ${jcSay(J)}`, pay: fmt$(J.pay), place: `Bill's Garage, ${s3HourText(S3_HOURS.bills[0])} to ${s3HourText(S3_HOURS.bills[1])}`,
-  time: `${jcHrs(JC_JOBS[J.k].min)} of the day${JC_JOBS[J.k].big ? ', and a night for the parts to come' : ''}`, needs: `${JC_JOBS[J.k].skill === 'basics' ? 'the basics' : s3Skill(JC_JOBS[J.k].skill).name.toLowerCase() + ', from Bill'}. His bay and tools are free for this${JC_JOBS[J.k].dead ? '. If something else turns out to be wrong, you are paid for that job instead' : ''}`, parts: `about ${fmt$(jcParts(J.k, J.car))}, on the customer`, why: jcWhy(J), btn: 'Take the car'});
+  time: `${jcHrs(JC_JOBS[J.k].min)} of the day${JC_JOBS[J.k].big ? `, and ${PP_MIN} minutes for the parts to come` : ''}`, needs: `${JC_JOBS[J.k].skill === 'basics' ? 'the basics' : s3Skill(JC_JOBS[J.k].skill).name.toLowerCase() + ', from Bill'}. His bay and tools are free for this${JC_JOBS[J.k].dead ? '. If something else turns out to be wrong, you are paid for that job instead' : ''}`, parts: `about ${fmt$(jcParts(J.k, J.car))}, on the customer`, why: jcWhy(J), btn: 'Take the car'});
 jobKind({
   id: 'shop', name: "Customers' cars at Bill's", icon: 'B', order: 20,
   intro: () => `You do the work in Bill's bay and get paid the labor when it is done. The customer pays for the parts, but a part the car didn't need comes out of your pay. ${jcRepText(jcRep())}`,
@@ -73904,12 +73903,21 @@ jobKind({
   day(notes) {
     const A = jcOn(); if (!A) return;
     if (CAREER.day > A.until) { CAREER.work.shop = null; jcRepAdd(-2); notes.push(`${JT_FOLK[A.who].name} got tired of waiting and took the ${rosterOf(A.car).name} back. No pay, and word gets round.`); }
-    else if (A.order === CAREER.day) notes.push(`The parts for ${JT_FOLK[A.who].name.split(' ')[0]}'s ${rosterOf(A.car).name} are at Bill's.`);
+    else if (A.order === CAREER.day) { delete A.due; notes.push(jcPartsSay(A)); }
   }
 });
 const jcRepAdd = d => { CAREER.work.rep = clamp(+(jcRep() + d).toFixed(1), 0, 10); };
 const jcTitle = A => A.found ? JC_JOBS[A.real].name : `"${JC_JOBS[A.k].name}"`;   // (in their words until you have found out)
-const jcState = A => !A.found ? 'not looked at yet: find the fault' : A.order > CAREER.day ? 'the parts come in the morning' : 'ready for you to do';
+// The parts Bill orders for a big job come as CrankCase's do, PP_MIN minutes after (2026-12-31, the user: "make parts for bills
+// shop jobs come in 10 minutes too"; it was the next morning). An older save's order gets its minute when first asked about
+const jcPartsSay = A => `The parts for ${JT_FOLK[A.who].name.split(' ')[0]}'s ${rosterOf(A.car).name} are at Bill's.`;
+function jcPartsDue(now) {   // (from s3DeliverDue, 409-diy)
+  const A = jcOn(); if (!A || !(A.order > CAREER.day)) return [];
+  if (A.due === undefined) A.due = now + PP_MIN;
+  if (A.due > now) return [];
+  A.order = CAREER.day; delete A.due; return [jcPartsSay(A)];
+}
+const jcState = A => !A.found ? 'not looked at yet: find the fault' : A.order > CAREER.day ? 'parts on the way, ' + s3DueHtml(A, true) : 'ready for you to do';
 const jcDue = A => Math.max(0, A.pay - A.cost);
 function jcDrop() {
   const A = jcOn(); if (!A) return ''; CAREER.work.shop = null; jcRepAdd(-1);
@@ -73947,7 +73955,7 @@ function jcOpen(note = '') {
   const A = jcOn(); if (!A) return jcListOpen();
   const D = JC_JOBS[A.k], shut = s3Closed('bills') ? 'Bill has locked up for the night' : '', btn = (k, t, why, ghost) => `<button type="button" class="cr-btn${ghost ? ' ghost' : ''}" data-jc="${k}"${why ? ' disabled' : ''}>${why || t}</button>`;
   const job = (k, sub) => { const q = JC_JOBS[k], wait = q.big && A.order === undefined, soon = A.order > CAREER.day;
-    return `<div class="cr-row" style="border-top:1px solid var(--line);padding-top:10px"><span style="flex:1;min-width:0"><b>${q.name}</b><span class="sub" style="display:block">${sub} Parts ${fmt$(jcParts(k, A.car))}, ${jcHrs(q.min)}.</span></span>${wait ? btn('order', 'Order the parts', shut) : btn('do:' + k, 'Do it', shut || (soon ? 'Parts come in the morning' : ''))}</div>`; };
+    return `<div class="cr-row" style="border-top:1px solid var(--line);padding-top:10px"><span style="flex:1;min-width:0"><b>${q.name}</b><span class="sub" style="display:block">${sub} Parts ${fmt$(jcParts(k, A.car))}, ${jcHrs(q.min)}.</span></span>${wait ? btn('order', 'Order the parts', shut) : btn('do:' + k, 'Do it', shut || (soon ? 'Parts ' + s3DueHtml(A, true) : ''))}</div>`; };
   const work = !A.found ? `<div class="cr-row" style="border-top:1px solid var(--line);padding-top:10px"><span style="flex:1;min-width:0"><b>Find the fault</b><span class="sub" style="display:block">Test it before you buy parts: the customer is only guessing. ${jcHrs(30)}.</span></span>${btn('find', 'Find the fault', shut)}</div>${A.tried[A.k] ? '' : job(A.k, 'What they asked for. If that isn\'t it, the part comes out of your pay.')}`
     : job(A.real, A.real === A.k ? '' : 'Not what they thought, and they said yes to it.');
   bwPanel(`${JT_FOLK[A.who].name.split(' ')[0]}'s ${rosterOf(A.car).name}`, `<p class="cr-bill">${note || (A.found ? '"Take your time. It costs less than doing it twice."' : '"They tell you what\'s wrong. Then you find out what\'s wrong."')}</p>
@@ -73966,7 +73974,7 @@ document.addEventListener('click', e => {
   if (k === 'open') { if (JC.bay === 'mine') jcSwap('cust'); return jcOpen(); }
   if (k === 'drop') { const say = jcDrop(); careerSave(); jcSwap(null); GW.msg = say; GW.msgT = 6; return; }
   if (s3Closed('bills')) return;
-  if (k === 'order') { A.order = CAREER.day + 1; careerSave(); sfx('ding'); return jcOpen('"Ordered. The truck comes before the coffee. Get some sleep."'); }
+  if (k === 'order') { A.order = CAREER.day + 1; A.due = s3NowMin() + PP_MIN; careerSave(); sfx('ding'); return jcOpen('"Ordered. Ten minutes. The parts guy drives like he stole it."'); }
   if (k === 'find' && !A.found) return jcWork(A, {act: 'diag', ds: {}, name: 'Find the fault'});
   if (k === 'do' && JC_JOBS[id] && (id === A.real && A.found || id === A.k && !A.found && !A.tried[id]) && !(JC_JOBS[id].big && !(A.order <= CAREER.day))) return jcWork(A, {act: JC_JOBS[id].act, ds: JC_JOBS[id].key ? {key: JC_JOBS[id].key} : {kind: JC_JOBS[id].kind}, name: JC_JOBS[id].name, jk: id});
 });
@@ -73990,7 +73998,7 @@ function jcDone(W) {
     careerSave(); s3WorkShown(''); return jcOpen(`"${DC_FAULTS[A.real].find}${other ? ` Not the ${JC_JOBS[A.k].name.toLowerCase()} at all. I called ${JT_FOLK[A.who].name.split(' ')[0]}: go ahead, ${fmt$(A.pay)} for the labor.${A.pay < was ? ' That\'s less than the big job, and a lot of it is relief.' : ''}` : ' They had it right, for once.'}"`);
   }
   if (W.jk !== A.real) {   // not it
-    A.tried[W.jk] = 1; A.cost += jcParts(W.jk, A.car); delete A.order; careerSave(); s3WorkShown('');
+    A.tried[W.jk] = 1; A.cost += jcParts(W.jk, A.car); delete A.order; delete A.due; careerSave(); s3WorkShown('');
     return jcOpen(`"New ${D.name.toLowerCase()}, and it still won't run. That part's on you, kid. Now find out what it really is."`);
   }
   const clean = W.grade === 'clean', rough = W.grade === 'rough', tip = clean ? jbRound(A.pay * 0.2) : 0, less = rough ? jbRound(A.pay * 0.35) : 0, got = Math.max(0, A.pay + tip - less - A.cost);
@@ -74429,10 +74437,11 @@ function mcTick() {
     const el = $('s3pc'), tray = el.querySelector('.pc-tray'), html = pcTray();
     if (tray) { const d = document.createElement('div'); d.innerHTML = html; if (d.firstElementChild.outerHTML !== tray.outerHTML) tray.replaceWith(d.firstElementChild); }
     if (SM3.pc === 'wait') mcWait();
-    for (const s of el.querySelectorAll('[data-due]')) { const t = s3DueText({due: +s.dataset.due}); s.textContent = 'low' in s.dataset ? t.toLowerCase() : t; }
-  } else if (SM3.shop) { crDayPut(); $('crMoney').textContent = fmt$(CAREER.money); }
+    mcDue(el);
+  } else if (SM3.shop) { crDayPut(); $('crMoney').textContent = fmt$(CAREER.money); mcDue($('career')); }
   else if (WM.open) mcMap();
 }
+function mcDue(el) { for (const s of el.querySelectorAll('[data-due]')) { const t = s3DueText({due: +s.dataset.due}); s.textContent = 'low' in s.dataset ? t.toLowerCase() : t; } }
 // The Wait page: its times move on, its buttons stay where they are (unless there is one more or fewer)
 function mcWait() {
   const box = mkBody(), d = document.createElement('div'); d.innerHTML = s3HomeSay(s3WaitPage());

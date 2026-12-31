@@ -97,10 +97,11 @@ function mcTick() {
     const el = $('s3pc'), tray = el.querySelector('.pc-tray'), html = pcTray();
     if (tray) { const d = document.createElement('div'); d.innerHTML = html; if (d.firstElementChild.outerHTML !== tray.outerHTML) tray.replaceWith(d.firstElementChild); }
     if (SM3.pc === 'wait') mcWait();
-    for (const s of el.querySelectorAll('[data-due]')) { const t = s3DueText({due: +s.dataset.due}); s.textContent = 'low' in s.dataset ? t.toLowerCase() : t; }
-  } else if (SM3.shop) { crDayPut(); $('crMoney').textContent = fmt$(CAREER.money); }
+    mcDue(el);
+  } else if (SM3.shop) { crDayPut(); $('crMoney').textContent = fmt$(CAREER.money); mcDue($('career')); }
   else if (WM.open) mcMap();
 }
+function mcDue(el) { for (const s of el.querySelectorAll('[data-due]')) { const t = s3DueText({due: +s.dataset.due}); s.textContent = 'low' in s.dataset ? t.toLowerCase() : t; } }
 // The Wait page: its times move on, its buttons stay where they are (unless there is one more or fewer)
 function mcWait() {
   const box = mkBody(), d = document.createElement('div'); d.innerHTML = s3HomeSay(s3WaitPage());

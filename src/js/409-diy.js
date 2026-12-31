@@ -272,19 +272,18 @@ function s3TakeIn(got) {
   return s3Dropped(got);
 }
 function s3DeliverDue() {   // (as the clock runs, 408; after waiting, 409-wait; and after a job, 409-work-time)
-  if (!CAREER.inv || !CAREER.inv.length) return [];
-  const now = s3NowMin(), got = [];
-  for (const it of CAREER.inv) if (it.arrive > CAREER.day) { if (it.due === undefined) it.due = now + PP_MIN; if (it.due <= now) got.push(it); }
-  return got.length ? s3TakeIn(got) : got;
+  const now = s3NowMin(), got = [], bills = jcPartsDue(now);   // (and Bill's, for the customer's car you are on)
+  for (const it of CAREER.inv || []) if (it.arrive > CAREER.day) { if (it.due === undefined) it.due = now + PP_MIN; if (it.due <= now) got.push(it); }
+  return got.length ? s3TakeIn(got).concat(bills) : bills;
 }
 function s3Deliver() { s3DiyInit(); return s3TakeIn(CAREER.inv.filter(it => it.arrive === CAREER.day)); }   // (a new day: what was still on its way)
 // It came while you were about: said, and a new tool stands in the garage you are in
 function s3DropTick() {
   const n = (CAREER.tools || []).length, got = s3DeliverDue(); if (!got.length) return;
   careerSave(); sfx('ding');
-  if (mcOpen()) { mcSay(got[0]); if (!SM3.pc || SM3.pc === 'parts' || SM3.pc === 'mine') MC.again = true; return; }   // (a page is up: told on it, and its buttons brought up to date)
-  if (!GW.on) return log(got[0], 'ok');
-  const msg = (GW.msgT > 0 && GW.msg ? GW.msg + ' ' : '') + got[0];
+  if (mcOpen()) { mcSay(got.join(' ')); if (!SM3.pc || SM3.pc === 'parts' || SM3.pc === 'mine' || SM3.pc === 'jobs') MC.again = true; return; }   // (a page is up: told on it, and its buttons brought up to date)
+  if (!GW.on) return log(got.join(' '), 'ok');
+  const msg = (GW.msgT > 0 && GW.msg ? GW.msg + ' ' : '') + got.join(' ');
   if (CAREER.tools.length > n && s3Place() === 'unit' && !GW.work && !MG.on && !SM3.talk) { const p = {x: GW.x, y: GW.y, yaw: GW.yaw, pitch: GW.pitch}; s3GarAgain(); Object.assign(GW, p); }
   GW.msg = msg; GW.msgT = 5;
 }
