@@ -165,7 +165,7 @@ function jcWork(A, W) {
 // The work is over (from mgFinish), with W.grade and W.waste: found something, fixed it, or put in a part it didn't need
 function jcDone(W) {
   GW.work = null; const A = jcOn(); if (!A || W.car !== A.car) return;
-  const D = JC_JOBS[W.jk], min = W.act === 'diag' ? 30 : D.min;
+  const D = JC_JOBS[W.jk], min = workMinOf(W);
   CAREER.clock = Math.max(s3Clock(), Math.min(s3Clock() + min, 22 * 60));
   if (W.grade === 'clean') { CAREER.mech = CAREER.mech || {}; for (const g of W.games) CAREER.mech[g] = (CAREER.mech[g] || 0) + 1; }   // (practice counts wherever you get it)
   A.cost += Math.round(W.waste || 0);

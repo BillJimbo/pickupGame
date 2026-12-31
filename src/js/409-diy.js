@@ -163,7 +163,7 @@ function s3Gate(car, act, cat, raw) {
   else if (!why.length && fee + more > CAREER.money) why.push(`Worse than when you ordered the kit: needs ${fmt$(more)} more in parts`);
   const rn = J.item === 'svc:rust' && item ? Math.min(s3UniCount(J.item), rustPatches(car)) : 0;
   const label = (rn ? `Use ${rn} of ${rustPatches(car)} patch${rustPatches(car) === 1 ? '' : 'es'} needed` : act === 'svc' || act === 'paint' || act === 'panel' ? 'Do it' : J.stock ? 'Refit stock' : J.free ? 'Do it: no parts needed' : item ? 'Install' : 'Fit (owned)') + (fee ? ` · ${fmt$(fee)}` : '');
-  return {ok: !why.length, why: why.join(' · '), label: label + (more ? ` · ${fmt$(more)} more parts` : ''), J, item, fee, more};
+  return {ok: !why.length, why: why.join(' · '), label: label + ` · ${workText(workMin(car, act, cat))}` + (more ? ` · ${fmt$(more)} more parts` : ''), J, item, fee, more};
 }
 function s3GateHtml(g, attrs) {
   return g.ok ? `<button class="cr-btn" ${attrs}>${g.label}</button>` : `<span class="sub s3why">${g.why}</span>`;
@@ -206,7 +206,7 @@ function s3LightJob(car, act, ds, name) {
 function s3LightDone(W) {
   const [cat, n] = (W.ds.key || '').split(':');
   if ((W.act === 'cosm' ? cosmFit(W.car, cat, Number(n)) : crApplyJob(W.car, W.act, W.ds)) === false) { GW.msg = 'Could not finish: not enough cash.'; GW.msgT = 4; return; }
-  const how = mgResult(W, W.car); careerSave(); s3WorkShown(`Done: ${W.name}.${how}`);
+  const how = mgResult(W, W.car), C = workClock(workMinOf(W)); careerSave(); workShown(`Done: ${W.name}.${how}`, C);
 }
 function s3WorkShown(msg) {   // the room again, with the car as it is now
   const sp = GW.spec, p = {x: GW.x, y: GW.y, yaw: GW.yaw, pitch: GW.pitch};
@@ -240,7 +240,7 @@ function s3FinishJob(W) {
   const car = W.car, [cat, raw] = W.act === 'part' ? W.ds.key.split(':') : [W.ds.kind];
   const g = s3Gate(car, W.act, cat, raw);
   if (!g || !g.ok) { GW.msg = 'Could not finish: ' + (g ? g.why : 'nothing to do'); GW.msgT = 4; return; }
-  const rust0 = car.rust, rn = g.J.item === 'svc:rust' ? Math.min(s3UniCount('svc:rust'), rustPatches(car)) : 0;   // (rust: as many patches as it needs, or you have)
+  const rust0 = car.rust, min = workMin(car, W.act, cat), rn = g.J.item === 'svc:rust' ? Math.min(s3UniCount('svc:rust'), rustPatches(car)) : 0;   // (rust: as many patches as it needs, or you have)
   if (rn) W.ds.pts = rn * RUST_PTS;
   const back = g.J.item === 'svc:tires' ? s3TireBack(car, g.item) : 0;
   if (crApplyJob(car, W.act, W.ds, true) === false) { GW.msg = 'Nothing to do there.'; GW.msgT = 3; return; }
@@ -251,8 +251,9 @@ function s3FinishJob(W) {
   const how = mgResult(W, car);   // (done by hand: how well, 409-mechanic.js)
   if (rn) car.rust = Math.min(car.rust, rust0);   // (rough welding never leaves more rust than there was)
   const runs = dcFixed(car, W.act, cat);   // (a car that didn't run: 409-nonrunners.js)
+  const C = workClock(min);   // (the hours it took: 409-work-time.js)
   careerSave();
-  s3WorkShown(`Done: ${W.name}.${runs ? ' It runs!' : ''}${how}${back ? ` You got ${fmt$(back)} for the old set.` : ''}${g.more ? ` It took ${fmt$(g.more)} more in parts.` : ''}` + (g.fee ? ` Bill takes ${fmt$(g.fee)} for the bay.` : ''));
+  workShown(`Done: ${W.name}.${runs ? ' It runs!' : ''}${how}${back ? ` You got ${fmt$(back)} for the old set.` : ''}${g.more ? ` It took ${fmt$(g.more)} more in parts.` : ''}` + (g.fee ? ` Bill takes ${fmt$(g.fee)} for the bay.` : ''), C);
 }
 S3_UNIT_SPEC.hud = s3WorkHud; S3_BILLS_SPEC.hud = s3WorkHud;
 
