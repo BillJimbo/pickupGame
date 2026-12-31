@@ -313,8 +313,8 @@ function smoothDrawCar(b, opt) {
   const worn = car.shape ? wornCar(player) : null, plan = worn && damagePlan(car, wearSeed(worn), wearBody(worn), paint);
   const dmg = plan && plan.patches.length ? smDmgGpu(b, plan) : null;
   const pop = m.pop ? smPop() : 0;
-  const lit = !SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? ownLightsLit() : NIGHT_CAR && NIGHT_CAR.flash != null ? !!NIGHT_CAR.flash : isDusk() && (!m.pop || pop > 0.85));
-  const tail = !SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? !!S.lightsOn || !!(NIGHT_CAR && NIGHT_CAR.brake) : isDusk() || !!(NIGHT_CAR && NIGHT_CAR.brake));
+  const lit = !SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? ownLightsLit() : NIGHT_CAR && NIGHT_CAR.flash != null ? !!NIGHT_CAR.flash : othersLit() && (!m.pop || pop > 0.85));
+  const tail = !SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? !!S.lightsOn || !!(NIGHT_CAR && NIGHT_CAR.brake) : othersLit() || !!(NIGHT_CAR && NIGHT_CAR.brake));
   // the record (reused frame to frame)
   let c = SMG.recs[SMG.n];
   if (!c) c = SMG.recs[SMG.n] = {o: new Float32Array(3), ob: new Float32Array(3), f: new Float32Array(3), r: new Float32Array(3), u: new Float32Array(3), night: new Float32Array(3), wh: new Float32Array(16 * 6)};

@@ -1634,7 +1634,7 @@ function lightsInit() { S.lightsOn = isDusk() && !CFG.horse; S.popOn = S.lightsO
 const noLamps = b => !!(CARS[b] && CARS[b].noLights);   // (a motocross bike)
 const ownLightsLit = () => (flashOwn() ?? (S.lightsOn ? 1 : 0)) === 1 && !noLamps(CFG.body) && !CFG.horse && (CFG.body !== 'celica' || (S.pop || 0) > 0.85);   // (the pop-ups must be up)
 // Another car's headlamps: on from the evening, and by a flash (NIGHT_CAR.flash 1 or 0, a player online: 381)
-const otherLit = pop => NIGHT_CAR && NIGHT_CAR.flash !== undefined && NIGHT_CAR.flash !== null ? !!NIGHT_CAR.flash : isDusk() && (!pop || celPop() > 0.85);
+const otherLit = pop => NIGHT_CAR && NIGHT_CAR.flash !== undefined && NIGHT_CAR.flash !== null ? !!NIGHT_CAR.flash : othersLit() && (!pop || celPop() > 0.85);
 function lightsKey() {
   if (SHOWCASE || !S) return;
   if (noLamps(CFG.body)) { log('No lights on a race bike.'); return; }

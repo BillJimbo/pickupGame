@@ -476,7 +476,7 @@ function drawCarLights(b, post) {
   const R = RIGID, cdz = (COSM_DRAW && COSM_DRAW.rideDz) || 0;   // (cdz: a cosmetic ride height moves the lamps with the body)
   const at = (L) => { if (!R) return [S.x + c * L.u - sn * L.v, S.y + sn * L.u + c * L.v, L.z + cdz]; const q = rigidPt(R, L.u, L.v, L.z + cdz); return [q[0], q[1], q[2] - elev(q[0], q[1])]; };
   const front = DRAW_PLAYER ? ownLightsLit() : otherLit(b === 'celica'), fl = DRAW_PLAYER ? flashOwn() : o.flash;   // (others' lamps from the evening; a Celica's only while its pop-ups are up)
-  const tails = DRAW_PLAYER ? !!S.lightsOn : isDusk(), dark = fl ? 1 : isDark() ? 1 : isDusk() ? 0.6 : 0.3, face = Math.max(0, cs);
+  const tails = DRAW_PLAYER ? !!S.lightsOn : othersLit(), dark = fl ? 1 : isDark() ? 1 : isDusk() ? 0.6 : 0.3, face = Math.max(0, cs);
   const inCity = LOC && LOC.kind === 'night' && nightDark() > 0.02;   // (the open world's Midnight City after dark: with its other lights, hidden by whatever stands in front)
   const glow = (q, rad, r, g, bl, a, flare) => {
     if (inCity && !chip) { NIGHT_LAMPS.push(q[0], q[1], q[2] + elev(q[0], q[1]), rad, r, g, bl, a); return; }
@@ -656,7 +656,7 @@ function addNightItems(items, dist, glS) {
     if (t.x === undefined) continue;
     t.d = dist(t.x, t.y);
     if (t.d > (low ? 130 : 240) || !front(t.x, t.y, 8)) continue;
-    glcItem(items, t.d, t.x, t.y, () => { NIGHT_CAR = {brake: t.v < t.vPrev - 0.01 || t.v < 2, blink: t.blinkT > 0 ? t.blink : 0}; DENT_CAR = t; drawOther(t.body, t.x, t.y, t.h, t.paint); NIGHT_CAR = null; });
+    glcItem(items, t.d, t.x, t.y, () => { NIGHT_CAR = {brake: t.v < t.vPrev - 0.01 || t.v < 2, blink: t.blinkT > 0 ? t.blink : 0, on: EVT === null ? wetLamps(t) : undefined}; DENT_CAR = t; drawOther(t.body, t.x, t.y, t.h, t.paint); NIGHT_CAR = null; });
   }
   if (NIGHT_WORLD && !SHOWCASE) nightViaCars(items, dist);   // (the cars up on the overpasses, by day too)
   if (glS) return;
@@ -761,6 +761,7 @@ function trafficStep(dt) {
   if (!S.ntr) S.ntr = makeNightTraffic();
   const L = ROUTE_LEN, held = EVT !== null && RX && (!RX.armed || RX.t < 0);   // the street is clear and still until the green light
   const pc = Math.cos(S.h), ps = Math.sin(S.h), pvx = S.v * pc - S.vy * ps, pvy = S.v * ps + S.vy * pc;
+  const wet = EVT === null ? wetDrive().w : 0;   // (a free drive only: races and timed runs keep their traffic as it was)
   const cityMe = NIGHT_WORLD && (WK.on ? {x: WK.x - GOX, y: WK.y - GOY, v: 0, foot: true} : {x: S.x, y: S.y, v: S.v, foot: false});
   for (const t of S.ntr) {
     if (t.sr) continue;   // (a street racer drives by 409-street.js)
@@ -786,7 +787,7 @@ function trafficStep(dt) {
     for (const o of S.ntr) {
       if (o === t || o.dir !== t.dir || o.wreck || Math.abs(o.lat - t.lat) > 2.2) continue;
       const g = wrapGap((o.u - t.u) * t.dir, L);
-      if (g > 0 && g < 11) want = Math.min(want, o.v * (g < 7 ? 0.5 : 1));
+      if (g > 0 && g < 11 + wet * 1.3 * t.v) want = Math.min(want, o.v * (g < 7 + wet * 0.35 * t.v ? 0.5 : 1));   // (a longer gap in the wet: 093)
     }
     // The highway is one way: an oncoming car turns off at its end (held there until you are clear) and comes back on the
     // far side. Coming off it, a car goes back to the right-hand lanes; on a ramp they all squeeze in.
@@ -797,8 +798,8 @@ function trafficStep(dt) {
     }
     if (!ow && t.dir > 0 && t.laneT < 0 && t.modeT <= 0) t.laneT = t.home > 0 ? t.home : 1.9;
     if (cityMe) want = nightManners(t, want, cityMe, dt);   // (in the open world: slowing for corners, and for you)
-    if (S.wx) want = Math.min(want, t.cruise * wxSlow());   // (easing off on a wet road, 091)
-    t.v = approach(t.v, want, (want < t.v ? 7 : 2.6) * dt);
+    if (wet) want = Math.min(want, t.cruise * WD.slow);   // (easing off on a wet road, 093)
+    t.v = approach(t.v, want, (want < t.v ? wet && want > t.v - 4 ? WD.brk : 7 : 2.6 - 0.8 * wet) * dt);
     t.wob += dt;
     const target = clamp(t.laneT, -hwNow + 1.6, hwNow - 1.6) + Math.sin(t.wob * 0.7) * 0.35, lv = clamp((target - t.lat) * 1.3, -2.8, 2.8);
     t.latV = approach(t.latV, t.v > 0.5 ? lv : 0, 7 * dt);

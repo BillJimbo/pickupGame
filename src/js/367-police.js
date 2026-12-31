@@ -484,7 +484,7 @@ function policeItems(items, dist) {
   if (COP.s !== S) return;
   for (const u of COP.units) {
     const d = dist(u.x, u.y); if (d > 420) continue;
-    glcItem(items, d, u.x, u.y, () => { NIGHT_CAR = {brake: wlBraking(u)}; if (typeof dentOther === 'function') DENT_CAR = u; drawOther(u.body, u.x, u.y, u.h, COP_PAINT); NIGHT_CAR = null; });
+    glcItem(items, d, u.x, u.y, () => { NIGHT_CAR = {brake: wlBraking(u), on: wetLamps(u)}; if (typeof dentOther === 'function') DENT_CAR = u; drawOther(u.body, u.x, u.y, u.h, COP_PAINT); NIGHT_CAR = null; });
     if (u.mode !== 'leave' || u.t < 3) copGlow(u);
   }
   if (COP.whoop && COP.whoop.c.x !== undefined) copGlow(COP.whoop.c);   // (a warning: the patrol car's lights for a second)

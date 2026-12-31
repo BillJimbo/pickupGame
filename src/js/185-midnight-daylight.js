@@ -316,7 +316,7 @@ function nightWorldStep(dt) {
   const me = wlMe();
   if (boxDist(R, me.x, me.y) > 450) { S.ntr = null; return; }
   NIGHT_TUNNEL = nightTunnelAt(me.x, me.y);
-  withRegion(R, () => trafficStep(dt));
+  withRegion(R, () => { trafficStep(dt); nightGates(me); });   // (and in and out by the county roads: 364)
 }
 // On an ordinary day they signal the way they mean to go, stay on their own side and now and then ease off
 function nightCalmWhim(t) {
@@ -332,8 +332,9 @@ function nightCalmWhim(t) {
 // stand in its lane (a horn if you stay there)
 function nightManners(t, want, me, dt) {
   const L = ROUTE_LEN, ah = 6 + t.v * 1.3, p = pointAt((((t.u + t.dir * ah) % L) + L) % L), ang = Math.abs(wrapA(Math.atan2(p.dy, p.dx) - Math.atan2(t.hy || 0, t.hx || 1)));
-  if (ang > 0.05 && t.hx !== undefined) want = Math.min(want, Math.max(5, Math.sqrt(4.5 * ah / ang)));
+  if (ang > 0.05 && t.hx !== undefined) want = Math.min(want, Math.max(5, Math.sqrt(4.5 * ah / ang)) * WD.bend * WD.slow);
   if (t.x === undefined) return want;
+  if (t.dir > 0) for (const o of WL.cars) if (o.out && o.out.k === 'night') { const g = wrapGap(o.out.u - o.turn.L + o.turn.s - t.u, L); if (g > 0 && g < 12 + t.v && t.lat < 3.8) want = Math.min(want, g < 9 ? 0 : o.v); }   // (a county car on its way in ahead: 364)
   const ex = me.x - t.x, ey = me.y - t.y, c = Math.cos(t.h), s = Math.sin(t.h), al = ex * c + ey * s, sd = -ex * s + ey * c;
   if (al > 0 && al < 45 && Math.abs(sd) < (me.foot ? 1.5 : 1.9)) {
     const v = me.foot ? 0 : Math.max(0, me.v * Math.cos(S.h - t.h));
