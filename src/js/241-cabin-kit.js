@@ -693,8 +693,9 @@ function ckDashExtras(K, dd, paint, P) {
 }
 
 // ---- Live instruments that are not the main dials: drawn flat over the dash each frame
-function ckWidgets(K, E, H0) {
+function ckWidgets(K, E, H0, full = true) {   // (in the simple cockpit only an add-on tachometer: you shift by it)
   for (const w of K.w) {
+    if (!full && w.k !== 'atach' && w.k !== 'hoodtach') continue;
     if (w.k === 'screen') {
       const a = cabPoint(E, H0, w.u, w.v0, w.z1), b = cabPoint(E, H0, w.u + (w.lean ? 0.0 : 0), w.v1, w.z0);
       if (!a || !b || b.x <= a.x) continue;

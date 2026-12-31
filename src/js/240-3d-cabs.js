@@ -271,7 +271,7 @@ function drawCab3D() {
   else if (mid) { if (ix.digital) cabDigital(ix.digital, mid); else gcDraw(mid.x, mid.y, 0.145 * mid.k); }   // (232)
   }, 0.36, 0.16);
   // Live extras: screens, a clock, a dash-top tach, gauges in the stack
-  if (K && full) ckWidgets(K, E, H0);
+  if (K) ckWidgets(K, E, H0, full);
   // The pedal readout at the left of the dash face (the shift lever itself shows the gear; no gate diagram)
   cabFlat(E, H0, ws - 0.425, -hw + 0.12, D + 0.02, () => { const pd0 = cabPoint(E, H0, ws - 0.425, -hw + 0.05, D + 0.08), pd1 = cabPoint(E, H0, ws - 0.425, -hw + 0.2, D - 0.04);
   if (pd0 && pd1) dashPedals(pd0.x, pd0.y, pd1.x - pd0.x, pd1.y - pd0.y, deep); }, 0.1, 0.09);

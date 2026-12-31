@@ -28,7 +28,7 @@ Object.assign(GC_LAY, {
   // the Integrale: five small dials in two rows between the big ones
   lancia: c => [gcD('speed', -0.98, 0, 0.43), gcD('tach', 0.98, 0, 0.43), gcD('boost', -0.19, -0.23, 0.17), gcD('oilt', 0.19, -0.23, 0.17), gcD('oil', -0.37, 0.18, 0.17), gcD('temp', 0, 0.2, 0.17), gcD('fuel', 0.37, 0.18, 0.17), gcGear(-0.48, -0.36, 0.13), gcLamps(0.48, -0.4, 1, 0.055)],
   // the Defender: a big speedometer and a row of three
-  def: c => [gcD('speed', -0.88, 0, 0.47), gcD('fuel', -0.1, -0.12, 0.24), gcD('temp', 0.45, -0.12, 0.24), gcD('clock', 1.0, -0.12, 0.24), gcGear(-0.24, 0.3, 0.17), gcLamps(0.42, 0.28, 3)],
+  def: c => [gcD('speed', -0.88, 0, 0.47), gcD('fuel', -0.1, -0.12, 0.24), gcD('temp', 0.45, -0.12, 0.24), gcD('clock', 1.0, -0.12, 0.24), gcGear(-0.33, -0.38, 0.14), gcLamps(0.42, 0.22, 3)],
   // the Volvo 240: a square speedometer, a smaller tachometer, and upright gauges at the end
   volvo: c => [gcD('speed', -0.86, 0, 0.45, {sq: 1}), gcD('tach', 0.08, 0.06, 0.36), gcBar('temp', 0.95, -0.26, 0.72, 0.2), gcBar('fuel', 0.95, 0.0, 0.72, 0.2), gcBar('volt', 0.95, 0.26, 0.72, 0.2), gcGear(-0.3, -0.36, 0.14), gcLamps(0.42, -0.4, 1, 0.06)],
   // the New Beetle: one big speedometer with the tachometer and fuel gauge inside it
