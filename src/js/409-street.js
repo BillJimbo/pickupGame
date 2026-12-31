@@ -80,10 +80,10 @@ function srPick() {
   return all.sort((a, b) => Math.abs(a.hp / a.kg - w) - Math.abs(b.hp / b.kg - w))[Math.floor(Math.random() * 3)];
 }
 function srCar(reg) {
-  const r = reg ? ROSTER.find(q => q.body === reg.body) : srPick(), C = CARS[r.body], skill = reg ? reg.skill : 0.8 + Math.random() * 0.1, wet = S.rain ? (snowing() ? 0.42 : 0.74) : 1;
-  const mu = (C.grip ? C.grip[0] : 0.95) * wet, paints = PAINTS.filter(q => q[1]), used = SR.cars.map(a => a.name), names = SR_NAMES.filter(n => !used.includes(n));
+  const r = reg ? ROSTER.find(q => q.body === reg.body) : srPick(), C = CARS[r.body], skill = reg ? reg.skill : 0.8 + Math.random() * 0.1;
+  const mu = C.grip ? C.grip[0] : 0.95, paints = PAINTS.filter(q => q[1]), used = SR.cars.map(a => a.name), names = SR_NAMES.filter(n => !used.includes(n));
   return {sr: true, reg: reg || null, name: reg ? reg.nick || reg.name.split(' ')[0] : names[Math.floor(Math.random() * names.length)], r, body: r.body, paint: reg ? reg.paint : Math.random() < 0.5 ? r.paint : paints[Math.floor(Math.random() * paints.length)][1],
-    stakes: reg ? null : SR_STAKES[clamp(r.tier, 1, 4)], skill, q: rivalPull(r.body), power: 1, kg: C.mass, road: mu / (C.grip ? C.grip[0] : 0.95), latG: aiLatG(C, mu, skill), brk: 7 * mu * skill, react: 0.2 + Math.random() * 0.3 * (1.1 - skill) * 3,
+    stakes: reg ? null : SR_STAKES[clamp(r.tier, 1, 4)], skill, q: rivalPull(r.body), power: 1, kg: C.mass, dry: {latG: aiLatG(C, mu, skill), brk: 7 * mu * skill}, road: 1, latG: 1, brk: 1, react: 0.2 + Math.random() * 0.3 * (1.1 - skill) * 3,
     drag: C.dragMul || 1, vTop: C.redline * Math.PI / 30 * C.r / (C.ratios[Object.keys(C.ratios).length - 1] * C.fd), glow: SR_GLOW[SR.cars.length % SR_GLOW.length],
     // (and what the traffic code reads of any car)
     u: 0, dir: 1, lat: 5.6, laneT: 5.6, latT: 5.6, home: 5.6, v: 0, vPrev: 0, cruise: 10, vT: 10, latV: 0, wob: 0, hit: 0, ev: 9, modeT: 0, blink: 0, blinkT: 0, wreck: null, d: 999, mode: 'wait', t: 20 + Math.random() * 40, va: 99, vaT: 0, done: false};
@@ -119,12 +119,14 @@ function srDrive(a, dt) {
   const K = SR.K, L = K.L, P = SR.me, racing = a.mode === 'race' && SR.race.t >= a.react, fast = a.mode === 'race';
   a.vPrev = a.v; a.hit = Math.max(0, a.hit - dt); a.blinkT = Math.max(0, a.blinkT - dt);
   if ((a.vaT -= dt) <= 0) {   // the fastest it can be going here and still make every bend ahead (as aiStep, ten times a second)
+    const w = wxHold(); a.road = w; a.latG = a.dry.latG * w; a.brk = a.dry.brk * w;   // (what the road gives now: it follows the weather)
     a.vaT = 0.1; a.va = 99; const g = fast ? a.latG : Math.min(4, a.latG);
     for (let d = 0; d <= 200; d += 5) { const k = K.k[Math.floor((((a.u + d) % L) + L) % L / 2)] || 0; if (k > 1e-4) a.va = Math.min(a.va, Math.sqrt(g / k + 2 * a.brk * Math.max(0, d - 4))); }
   }
   let acc;
   if (racing) {
-    acc = rivalPullNow(a, a.v, dt) - (0.15 + 0.00035 * a.drag * a.v * a.v) - 9.81 * gradeAhead(a.x, a.y, a.h);
+    if ((a.drT = (a.drT || 0) - dt) <= 0) { a.drT = 0.05; a.towT = srWith(a, () => draftFor(draftField(), a)); }   // (your slipstream, and the traffic's: 094)
+    acc = rivalPullNow(a, a.v, dt) - (0.15 + 0.00035 * a.drag * draftAi(a, dt) * a.v * a.v) - 9.81 * gradeAhead(a.x, a.y, a.h);
     if (a.v > a.vTop) acc = Math.min(acc, 0);
     if (a.v > a.va) acc = -Math.min(a.brk, (a.v - a.va) * 3 + 1); else if (a.v > a.va - 0.5) acc = Math.min(acc, 0);
     srWith(a, () => nightAi(a, a.v, dt)); if (a.panic) acc = a.v < 2.5 ? 1.5 : -a.brk;   // (hemmed in at a standstill it noses its way out)

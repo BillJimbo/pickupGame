@@ -110,7 +110,10 @@ function uturn(Lk, c, end, ring) {
 // How far ahead the car o is of c along c's road, or null if it is not on it: a car just starting a turn off this road
 // still counts, until its tail is clear
 function leadGap(c, o) {
-  if (o.li === c.li && o.dir === c.dir) return (o.u - c.u) * c.dir;
+  if (o.li === c.li && o.dir === c.dir && !(o.out && o.turn)) {
+    const du = (o.u - c.u) * c.dir; if (!o.turn || o.turn.li === o.li || du < 0) return du;
+    return Math.max(0.5, du - 0.7 * Math.min(18, o.turn.L - o.turn.s));   // (still coming round onto this road: stop short of where it crosses, not of where it will end up)
+  }
   const T = o.turn;
-  return T && T.li === c.li && T.dir === c.dir && T.s < o.Lh * 2 + 2 ? (T.u + T.s * T.dir - c.u) * c.dir : null;
+  return T && T.li === c.li && T.dir === c.dir && T.s < o.Lh * 2 + 6 ? (T.u + T.s * T.dir - c.u) * c.dir : null;
 }

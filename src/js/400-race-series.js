@@ -272,7 +272,8 @@ function makeField(ev, me) {
     return {name: who ? who.name : names[i], cast: who ? who.key : null, r, skill, glow: NEON[i % NEON.length], body: r.body, paint: who ? who.paint || r.paint : Math.random() < 0.5 ? r.paint : paints[Math.floor(Math.random() * paints.length)][1],
       // It pulls as the car itself does (rivalPull, 401); aiPower: a series whose field runs built machines, like the
       // Diesel Drag's tuned Cummins. road: the share of its dry-road grip there is to launch on
-      q: rivalPull(r.body), power: se.aiPower || 1, kg: C.mass, road: mu / (C.grip ? C.grip[0] : 0.95), latG: aiLatG(C, mu, skill) * (ev.map === 'oval' || ev.map === 'ovalR' ? 1.6 : 1), brk: 7 * mu * skill,   // (braking follows the tires' grip, already cut for rain or dirt in mu)
+      q: rivalPull(r.body), power: se.aiPower || 1, kg: C.mass, road: mu / (C.grip ? C.grip[0] : 0.95), latG: aiLatG(C, mu, skill) * (ev.map === 'oval' || ev.map === 'ovalR' ? 1.6 : 1) * (ev.rain ? 0.98 : 1), brk: 7 * mu * skill * (ev.rain ? 0.9 : 1), wet: ev.rain ? isSnowEv(ev) ? 2 : 1 : 0,   // (wet: 1 rain, 2 snow; they brake a little earlier and gentler, and slip now and then: aiWet, 401)
+        // (braking follows the tires' grip, already cut for rain or dirt in mu)
         // (the speedway's banking: much faster through the turns)
       react: 0.25 + Math.random() * 0.45 * (1.1 - skill), u: 0, v: 0, lat: 0, lane: 0, latT: 0, fin: null, hit: 0,
       // Air drag as the car's own (a brick or a rider in the wind slows sooner), and its top speed in top gear at redline
@@ -446,6 +447,7 @@ function eventTick(dt) {
     if (!driving) Object.assign(S, {x: RX.grid.x, y: RX.grid.y, h: RX.grid.h, v: 0, vy: 0, r: 0, ww: 0});
     else if (Math.hypot(S.x - RX.grid.x, S.y - RX.grid.y) > 1) { RX.jump = 3; log('Jump start. 3 seconds added to your time.', 'bad'); }
   }
+  draftRace(dt);   // who is in whose slipstream (094)
   for (const ai of RX.ais) aiStep(ai, dt);
   if (RX.kind !== 'strip' && !isNightMap()) aiHitEachOther();   // (the racers knock each other too)
   // A timed run records where you are 20 times a second from the green light: the ghost
@@ -472,16 +474,18 @@ function aiStep(ai, dt) {
   }
   const nightMap = isNightMap();
   if (hasBlocks()) vAllow = Math.min(vAllow, aiTrail(ai)) * (RX.ev.pace || 1);   // (the off-road trails: what stands in the road, bogs, ice; pace: how hard this race's field pushes there)
-  let a = rivalPullNow(ai, v, dt) * (nightMap ? nightBand(ai) : 1) - (0.15 + (ai.soft || 0) + 0.00035 * (ai.drag || 1) * v * v) - 9.81 * gradeAhead(pose.x, pose.y, pose.h);
+  let a = rivalPullNow(ai, v, dt) * (nightMap ? nightBand(ai) : 1) - (0.15 + (ai.soft || 0) + 0.00035 * (ai.drag || 1) * draftAi(ai, dt) * v * v) - 9.81 * gradeAhead(pose.x, pose.y, pose.h);
   if (hasBlocks() && v < 3) a = Math.max(a, 0.6);   // (stopped on a dune's face or a ledge too steep to pull away on: it still crawls over, never sits there for good)
   if (ai.vTop && v > ai.vTop) a = Math.min(a, 0);
   if (v > vAllow) a = -Math.min(ai.brk, (v - vAllow) * 3 + 1); else if (v > vAllow - 0.5) a = Math.min(a, 0);
+  if (ai.wet && RX.kappa) a = aiWet(ai, a, v, dt);
   // Room ahead: it picks the lane with the most room in front (you and the other racers), pulls out to pass a slower
   // car where a lane is clear, never swerves into a car alongside, and follows close behind when it can't get by
   if (nightMap) { nightAi(ai, v, dt); if (ai.panic) a = -ai.brk; }
   else if (RX.kind !== 'strip') aiLane(ai, dt);
   ai.lat += (ai.lv || 0) * dt; ai.lv = (ai.lv || 0) * Math.exp(-3 * dt);   // (sideways after a knock, dying away)
   if (!nightMap && ai.yaw) ai.yaw *= Math.exp(-3 * dt);   // (a twitch from a hit, straightening out)
+  if (ai.slip) aiSlide(ai, dt);
   if (isMxMap()) a = aiAir(ai, pose, a, dt);
   ai.v = Math.max(0, v + a * dt);
   const ah = aiAhead(ai);
@@ -544,6 +548,7 @@ function aiLane(ai, dt) {
       bodies.push({o: null, u: ai.u + m, lat: b.lat, v: 0, L: b.L, w: b.w, rock: true});
       const e = d.w + b.w + 0.42; cands.push(b.lat - e, b.lat + e);
     }
+    const tuck = draftTuck(ai, bodies); if (tuck) cands.push(tuck.lat);   // (a car worth sitting behind for its slipstream, 094)
     let best = null;
     for (const c0 of cands) {
       const c = clamp(c0, -half, half);
@@ -555,9 +560,9 @@ function aiLane(ai, dt) {
         const lo = Math.min(ai.lat, c) - side, hi = Math.max(ai.lat, c) + side;
         if (b.rock && du > -(d.L + b.L) / 2 && du < 14 + ai.v * 1.6 && Math.abs(b.lat - c) < d.w + b.w + 0.2) shut = 40;
         if (Math.abs(du) < (d.L + b.L) / 2 - 0.2 && b.lat > lo && b.lat < hi && Math.abs(b.lat - ai.lat) > 0.3) room = -1;
-        else if (du > 0 && Math.abs(b.lat - c) < side && b.v < ai.v + 2) room = Math.min(room, du - (d.L + b.L) / 2 - Math.max(0, b.v - ai.v) * 2);
+        else if (du > 0 && b !== tuck && Math.abs(b.lat - c) < side && b.v < ai.v + 2) room = Math.min(room, du - (d.L + b.L) / 2 - Math.max(0, b.v - ai.v) * 2);
       }
-      const score = room - shut + (Math.abs(c - ai.lat) < 0.3 ? 6 : 0) + (Math.abs(c - ai.lane) < 0.3 ? 2 : 0);
+      const score = room - shut + (Math.abs(c - ai.lat) < 0.3 ? 6 : 0) + (Math.abs(c - ai.lane) < 0.3 ? 2 : 0) + (tuck && Math.abs(c - tuck.lat) < 0.35 ? 14 : 0);
       if (!best || score > best.score) best = {c, score};
     }
     ai.latT = best.c;

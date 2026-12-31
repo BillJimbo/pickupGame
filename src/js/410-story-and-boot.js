@@ -387,7 +387,7 @@ function buildRacingLine() {
   // ...then each point takes the tightest of its neighbors within 10 m, so the smoothing never softens a bend's apex
   const K3 = new Float32Array(n);
   for (let i = 0; i < n; i++) { let m = 0; for (let j = -5; j <= 5; j++) m = Math.max(m, K2[at(i + j)]); K3[i] = m; }
-  Object.assign(RL, {n, loop, X, Y, K: K3, G, P: null, envKey: null, col: new Uint8Array(n)});
+  Object.assign(RL, {n, loop, X, Y, K: K3, G, P: null, grade: null, planKey: null, envKey: null, col: new Uint8Array(n)});
 }
 // What the car can do right now: cornering grip, braking, its power and its top speed in top gear
 function racingLimits() {
@@ -424,6 +424,36 @@ function racingEnvelope(lim) {
   }
   Object.assign(RL, {envKey: key, envF: F, envB: B, vk});
 }
+// What the colors go by: a plan a person on a keyboard can drive. racingEnvelope brakes at 80% all the way into the bend,
+// which is right for timing a lap but not for advice: the key is all or nothing, and with the tires turning too a car
+// without ABS locks its front wheels and goes straight on. So here braking and cornering share the grip (planBrake: how
+// much of the braking is left at a share c of the cornering grip), which ends the braking before the turn-in, and the
+// road's rise and fall counts. RL.pF, RL.pB: the fastest at each point going forward / backward along the route
+const PLAN = {abs: [0.2, 0.45], not: [0.2, 0.4], lat: 0.9, react: 0.28, coast: 0.7, over: [1, 1.18]};
+// (abs, not: with and without ABS, braking falls from all of it to none between these shares; lat: the corner speed aimed for,
+// as a share of racingLimits' cornering; coast: how much of the slowing from lifting off is counted on; over: how far past the
+// plan you may be in a bend before it goes red, from a gentle bend, where the brakes still work, to a hard one)
+const planBrake = c => { const q = CFG.abs || CFG.trikeTips || CFG.horse ? PLAN.abs : PLAN.not; return clamp((q[1] - c) / (q[1] - q[0]), 0, 1); };
+function racingPlan(lim) {
+  const n = RL.n, loop = RL.loop, at = i => loop ? ((i % n) + n) % n : clamp(i, 0, n - 1);
+  if (!RL.grade || RL.gradeOf !== LOC) {   // the slope along the line, over 12 m (a track has other heights in the open world)
+    const z = new Float32Array(n); for (let i = 0; i < n; i++) z[i] = elev(RL.X[i], RL.Y[i]);
+    RL.grade = new Float32Array(n); RL.gradeOf = LOC; RL.planKey = null;
+    for (let i = 0; i < n; i++) { let d = 0; for (let k = -3; k < 3; k++) d += RL.G[at(i + k)]; RL.grade[i] = clamp((z[at(i + 3)] - z[at(i - 3)]) / Math.max(d, 1), -0.25, 0.25); }
+  }
+  const key = [RL.envKey, !!CFG.abs, CFG.dragMul].join();
+  if (RL.planKey === key) return;
+  const pk = new Float32Array(n), F = new Float32Array(n), B = new Float32Array(n), full = lim.lat / 0.68, lat = lim.lat * PLAN.lat;
+  for (let i = 0; i < n; i++) pk[i] = Math.min(lim.vTop, Math.sqrt(lat / Math.max(RL.K[i], 1e-5)));
+  F.set(pk); B.set(pk);
+  // the speed at a point from the speed at the next one along: braking with what the bend leaves, or just lifting off
+  const back = (v, i, up) => { const v2 = v * v, dec = lim.brake * planBrake(v2 * RL.K[i] / full) + PLAN.coast * (0.5 + 0.00035 * (CFG.dragMul || 1) * v2) + 9.81 * up; return Math.sqrt(v2 + 2 * Math.max(0, dec) * RL.G[i]); };
+  for (let p = 0; p < (loop ? 2 : 1); p++) {
+    for (let j = n - 1; j >= 0; j--) if (loop || j + 1 < n) F[j] = Math.min(F[j], back(F[at(j + 1)], j, RL.grade[j]));
+    for (let j = 0; j < n; j++) if (loop || j > 0) B[j] = Math.min(B[j], back(B[at(j - 1)], at(j - 1), -RL.grade[j]));
+  }
+  Object.assign(RL, {planKey: key, pF: F, pB: B, pk});
+}
 const RL_CACHE = new Map();
 const RL_COLS = [[60, 214, 76], [244, 208, 52], [238, 62, 46]];   // green, yellow, red
 // Have the line for the map you are on ready in RL (also what a cut corner is measured against: 402)
@@ -439,11 +469,11 @@ function ensureRacingLine() {
 function drawRacingLine(dt) {
   ensureRacingLine();
   if (!RL.n) return;
-  const lim = racingLimits(); racingEnvelope(lim);
+  const lim = racingLimits(); racingEnvelope(lim); racingPlan(lim);
   const n = RL.n, u = nearestArc(S.x, S.y), p = pointAt(u);
   const dir = Math.cos(S.h) * p.dx + Math.sin(S.h) * p.dy >= 0 || Math.abs(S.v) < 0.5 && !RL.back ? 1 : -1;
   RL.back = dir < 0;
-  const env = dir > 0 ? RL.envF : RL.envB, i0 = Math.round(u / RL.ds);
+  const env = dir > 0 ? RL.pF : RL.pB, i0 = Math.round(u / RL.ds);
   // Carry your speed forward along the line. Green: flat out (speed grows by the car's power, held by traction, less the
   // drag). Red: over the envelope, so braking (speed falls along it). Yellow: at the limit of a long bend, holding it
   const N = Math.min(260, Math.round(Math.max(120, Math.abs(S.v) * 8) / RL.ds)), st = [];   // (eight seconds ahead, up to 520 m)
@@ -456,14 +486,15 @@ function drawRacingLine(dt) {
     const e = env[i], en = nx >= 0 && nx < n ? env[nx] : e;
     // (in a bend the tires are busy cornering, so there is less grip left to put the power down: the friction circle)
     const use = Math.min(0.98, vp * vp * RL.K[i] / (lim.lat / 0.75));
-    const a = Math.min(lim.trac * Math.sqrt(1 - use * use), lim.P / (lim.m * Math.max(vp, 3))) - (0.15 + 0.00035 * (CFG.dragMul || 1) * vp * vp);
+    const a = Math.min(lim.trac * Math.sqrt(1 - use * use), lim.P / (lim.m * Math.max(vp, 3))) - (0.15 + 0.00035 * (CFG.dragMul || 1) * vp * vp) - 9.81 * dir * RL.grade[i];
     const vAcc = vp >= lim.vTop ? vp : Math.sqrt(Math.max(0, vp * vp + 2 * a * dd));
     let s;
     if (vp >= e - 0.3) {   // on (or over) the envelope: braking if a bend ahead is what holds it down, holding if this bend is
-      // (too fast for this very bend is braking too, and so is a bend that tightens: over the next 16 m the speed has to fall
-      // by more than lifting off gives. That used to be yellow until you were over the limit, so the red came up under the car)
-      const ef = env[step(i, dir * 8)], drop = (e * e - ef * ef) / 32;
-      s = vp > e + 1 || e < RL.vk[i] - 0.5 || drop > 0.6 + 0.00035 * (CFG.dragMul || 1) * e * e ? 2 : 1;
+      // (so is a bend that tightens, where over the next 16 m the speed has to fall by more than lifting off gives)
+      // Already turning and a little too fast is yellow, not red: the tires hold it if you lift, and a stab of the brake
+      // would take the steering away. Red there only when it is well past what the bend takes
+      const ef = env[step(i, dir * 8)], drop = (e * e - ef * ef) / 32, c = e * e * RL.K[i] / (lim.lat / 0.68), turning = planBrake(c) < 0.5;
+      s = turning ? vp > e * (PLAN.over[0] + (PLAN.over[1] - PLAN.over[0]) * clamp(vp * vp * RL.K[i] / (lim.lat / 0.68) / (CFG.abs ? 1.6 : 1) * 5 - 1.5, 0, 1)) + 0.7 ? 2 : 1 : vp > e + 1 || e < RL.pk[i] - 0.5 || drop > 0.6 + 0.00035 * (CFG.dragMul || 1) * e * e ? 2 : 1;
       vp = Math.min(vAcc, Math.max(en, Math.sqrt(Math.max(0, vp * vp - 2 * lim.brake * dd))));
     } else {   // below it: flat out, unless the car has more power than the cornering tires can put down (feed it in: yellow)
       s = use > 0.65 && lim.P / (lim.m * Math.max(vp, 3)) > lim.trac * Math.sqrt(1 - use * use) * 1.35 ? 1 : 0;
@@ -475,6 +506,9 @@ function drawRacingLine(dt) {
   for (let j = 1; j < st.length; j++) if (st[j] !== st[j - 1]) { let k = j; while (k < st.length && st[k] === st[j]) k++; if (k - j < 3 && k < st.length) for (let q = j; q < k; q++) st[q] = st[j - 1]; }
   // One long stop stays one red: a yellow gap of up to 12 m inside it is filled
   for (let j = 1, r = -9; j < st.length; j++) if (st[j] === 2) { if (r >= 0 && j - r > 1 && j - r <= 7 && !st.slice(r + 1, j).includes(0)) st.fill(2, r + 1, j); r = j; }
+  // A person needs a moment: the red begins that much sooner (seeing it, and half of the pedal's travel, 3 a second)
+  const lead = PLAN.react + 0.17 * 100 / (SETTINGS.brakeRate || 100);
+  for (let j = 1; j < st.length; j++) if (st[j] === 2 && st[j - 1] !== 2) for (let k = j - 1, m = Math.round(Math.max(Math.abs(S.v), 5) * lead / RL.ds); k >= Math.max(0, j - m); k--) st[k] = 2;
   // Lift a moment before every braking zone: the half second of road before the red goes yellow
   for (let j = 1; j < st.length; j++) if (st[j] === 2 && st[j - 1] !== 2) {
     const back = Math.round(Math.max(4, Math.abs(S.v) * 0.45) / RL.ds);

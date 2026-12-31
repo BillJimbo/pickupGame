@@ -24,6 +24,8 @@ const LOAD_TIPS = [
   ['{k:map} opens the world map in the open world. Drive to a place once and you can fast travel there.'],
   ['{k:ebrake} is the e-brake. Set it when you stop on a slope.'],
   ['Rain and snow cut your grip. Brake earlier than you think.'],
+  ['Close behind another car there is less air to push through. Tuck in on the straight, then pull out to pass.'],
+  ['Trucks and vans leave the biggest slipstream. It needs speed: below about 50 mph there is hardly any.'],
   ['Wheelspin and sliding wear out tires faster than anything else.'],
   ['Mid- and rear-engined cars can swing the tail out if you lift off in a corner.'],
   ['A heavy nose pushes wide at the limit. Slow down on the way in, then use the gas on the way out.'],

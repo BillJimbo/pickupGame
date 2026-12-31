@@ -380,7 +380,7 @@ function setCam(dt = 0) {
       // Rough ground shakes the cab, more the faster you go (a mix of quick jolts and slower heaves)
       const rough = onDirt() && !S.hz ? clamp(Math.abs(S.v) / 16, 0, 1.3) : 0;
       const jolt = rough ? 0.008 * (Math.random() - 0.5) * rough + (S.bz || 0) : 0;   // fine buzz plus the bumps' spring
-      SWAY.z = on * shake + jolt;
+      SWAY.z = on * (shake + draftShake()) + jolt;   // (and a little buffeting in another car's wake, 094)
       SWAY.vb = on && rough ? (S.bl || 0) : 0;   // (kept apart from SWAY.v, which eases toward its own target)
       const e = eyePos(), c = Math.cos(S.h), sn = Math.sin(S.h);
       CAMX = S.x + c * e.u - sn * e.v; CAMY = S.y + sn * e.u + c * e.v; CAMYAW = S.h + (LOOK.on ? LOOK.yaw : 0);

@@ -129,7 +129,7 @@ function gwCarBoxes(M, e) {
   DENT_CELL = 0.16;   // (set, the tiles no dent touches are drawn as one, 143: a bent car costs little)
   const W = (u, v) => [e.ox + e.fx * u - e.fy * v, e.oy + e.fy * u + e.fx * v];
   const along = Math.abs(e.fx) > 0.5;   // (the car lies along x: its front and back faces are the x faces)
-  const dirt = dirtOfCar(e.car), DB = dirt && dirtShape(e.id);   // (mud and dust, mixed into the colors as in Classic: 193)
+  const dirt = M.wash ? null : dirtOfCar(e.car), DB = dirt && dirtShape(e.id), pat = kind => M.wash ? 30 + kind : kind ? 9 : 23;   // (mud and dust, mixed into the colors as in Classic: 193)
   const put = (u0, u1, v0, v1, z0, z1, cols, kind = 0) => {
     if (dirt) {
       const nz = z1 - z0 > 0.24 ? 3 : z1 - z0 > 0.1 ? 2 : 1, nu = Math.min(6, Math.ceil((u1 - u0) / 0.6)), bent = D && dentReaches(D, u0, u1, v0, v1, z0, z1);
@@ -139,13 +139,13 @@ function gwCarBoxes(M, e) {
   };
   const one = (u0, u1, v0, v1, z0, z1, cols, kind, lid) => {
     if (dirt) { const um = (u0 + u1) / 2, zm = (z0 + z1) / 2, f = (c, k, u, z) => dirtMix(c, kind, k, u, z, DB, [dirt, 1], null); cols = [f(cols[0], 0, um, zm), lid ? f(cols[1], 1, um, z1) : cols[1], f(cols[2] || cols[0], 2, um, zm)]; }
-    if (D && dentReaches(D, u0, u1, v0, v1, z0, z1)) return gwDentBox(M, e, D, dz, u0, u1, v0, v1, z0 + dz, z1 + dz, cols, kind ? 9 : 23);
+    if (D && dentReaches(D, u0, u1, v0, v1, z0, z1)) return gwDentBox(M, e, D, dz, u0, u1, v0, v1, z0 + dz, z1 + dz, cols, pat(kind));
     const a = W(u0, v0), c = W(u1, v1);
     const sideC = cols[0], topC = cols[1], endC = cols[2] || cols[0];
     const F = {top: topC, side: sideC};
     // the u faces (front and back) get the end color
     if (along) { F.xp = F.xn = endC; } else { F.yp = F.yn = endC; }
-    gwBox(M, Math.min(a[0], c[0]), Math.max(a[0], c[0]), Math.min(a[1], c[1]), Math.max(a[1], c[1]), z0 + dz, z1 + dz, F, kind ? 9 : 23);
+    gwBox(M, Math.min(a[0], c[0]), Math.max(a[0], c[0]), Math.min(a[1], c[1]), Math.max(a[1], c[1]), z0 + dz, z1 + dz, F, pat(kind));
   };
   parts.forEach((p, i) => {
     if (riderPart(p, sh)) return;   // (parked: nobody aboard)
@@ -166,11 +166,11 @@ function gwCarBoxes(M, e) {
     for (const v of one ? [0] : two ? [-tr - two, -tr + two, tr - two, tr + two] : [-tr, tr]) {
       const w = W(u, v), ax = along ? 'y' : 'x', c0 = (along ? w[1] : w[0]) - tw, c1 = (along ? w[1] : w[0]) + tw;
       const rr = one && sh.rF && u > 0 ? sh.rF : r;
-      gwCyl(M, ax, w[0], w[1], rr, rr, c0, c1, rub, rub, 11, 22);
+      gwCyl(M, ax, w[0], w[1], rr, rr, c0, c1, rub, rub, M.wash ? 33 : 11, 22);
       for (const [a, d] of [[c0 - 0.004, -1], [c1 + 0.004, 1]]) {
         const n = along ? [0, d, 0] : [d, 0, 0], P = (q, t, o = 0) => along ? [w[0] + Math.cos(t) * q * rr, a + d * o, rr + Math.sin(t) * q * rr] : [a + d * o, w[1] + Math.cos(t) * q * rr, rr + Math.sin(t) * q * rr];
-        for (let j = 0; j < 20; j++) gwTri(M, P(0, 0), P(face, j * Math.PI / 10), P(face, (j + 1) * Math.PI / 10), n, gwRgb(hubC), 9);
-        for (let j = 0; j < ns; j++) { const t = 0.3 + j * Math.PI * 2 / ns, f = face - 0.1; gwQuad(M, P(0.2, t - 0.35 * sw, 0.003), P(f, t - 0.42 * sw, 0.003), P(f, t + 0.42 * sw, 0.003), P(0.2, t + 0.35 * sw, 0.003), n, gwRgb(spk), 9); }
+        for (let j = 0; j < 20; j++) gwTri(M, P(0, 0), P(face, j * Math.PI / 10), P(face, (j + 1) * Math.PI / 10), n, gwRgb(hubC), M.wash ? 33 : 9);
+        for (let j = 0; j < ns; j++) { const t = 0.3 + j * Math.PI * 2 / ns, f = face - 0.1; gwQuad(M, P(0.2, t - 0.35 * sw, 0.003), P(f, t - 0.42 * sw, 0.003), P(f, t + 0.42 * sw, 0.003), P(0.2, t + 0.35 * sw, 0.003), n, gwRgb(spk), M.wash ? 33 : 9); }
       }
     }
   });
@@ -378,8 +378,13 @@ function gwInitGL() {
   if (!gwStale()) return true;
   if (GLT.ok === null) GLT.ok = glInit();
   if (!GLT.ok || !GLT.gl) return false;
-  const gl = GLT.gl;
   try {
+    const P = gwProgram(GLT.gl); GW.loc = P.loc; GW.prog = P.prog; GW.gl = GLT.gl; GW.room = GW.shade = null; for (const c of GW.cars) c.boxGpu = null;   // (what was on an old context is gone)
+    return true;
+  } catch (e) { console.warn('Garage shader failed:', e.message); return false; }
+}
+// The room's shader (wash: with the car's dirt in it as well, pattern 30 and up: 409-wash)
+function gwProgram(gl, wash) {
     const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
     const hp = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT).precision > 0 ? 'highp' : 'mediump';
     const prog = gl.createProgram();
@@ -397,14 +402,16 @@ function gwInitGL() {
                            (f * (far + near) - 2.0 * far * near) / (far - near), f);
       }`));
     gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, `
+      ${wash ? '#define WASH 1' : ''}
       precision ${hp} float;
       varying vec3 vP; varying vec3 vN; varying vec4 vC; varying float vK;
       uniform vec3 uCam; uniform vec4 uL[16]; uniform vec3 uLC[16]; uniform vec2 uRoom;
       float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
-      ${hp === 'highp' ? `uniform vec4 uK[7]; uniform vec4 uCar; ${CAR_NOISE_GLSL} ${RUST_GLSL}` : ''}
+      ${hp !== 'highp' ? '' : wash ? `uniform vec4 uCar; ${DIRT_GLSL}` : `uniform vec4 uK[7]; uniform vec4 uCar; ${CAR_NOISE_GLSL} ${RUST_GLSL}`}
       void main() {
+        ${wash ? 'if (uWx.w > 0.5) { gl_FragColor = vec4(0.0); return; }' : ''}
         int k = int(vK + 0.5);
         if (k == 12) { gl_FragColor = vec4(0.0, 0.0, 0.0, vC.a); return; }   // a contact shadow
         vec3 col = vC.rgb, N = normalize(vN), V = normalize(uCam - vP);
@@ -418,6 +425,7 @@ function gwInitGL() {
             carRust(b, m, kn(q * 3.3 + 9.0), kn(q * 11.0 + 3.0), kn(q * 34.0), kn(q * 88.0), 0.0, mc, mp, Nr); col = mc.rgb; if (distance(col, vC.rgb) > 0.08) k = 0;
           }` : ''}
         }
+        ${wash ? WASH_BOX_GLSL : ''}
         if (k == 1) {   // sealed concrete: grain, broad mottling, oil stains, saw-cut joints every 4 m, a soft sheen
           float n1 = noise(vP.xy * 3.0), n2 = noise(vP.xy * 0.35), n3 = noise(vP.xy * 37.0);
           col *= 0.86 + 0.1 * n2 + 0.05 * n1 + 0.06 * n3;
@@ -426,6 +434,7 @@ function gwInitGL() {
           vec2 g = abs(fract(vP.xy / 4.0 + 0.5) - 0.5) * 4.0;
           col *= mix(0.6, 1.0, smoothstep(0.004, 0.012, min(g.x, g.y)));
           spec = 0.35 + 0.25 * st; shine = 70.0;
+          ${wash ? WASH_FLOOR_GLSL : ''}
         } else if (k == 2 || k == 3) {   // painted concrete block, 16 x 8 inch courses, running bond
           float a = k == 2 ? vP.x : vP.y, row = floor(vP.z / 0.2032);
           float bx = fract((a + mod(row, 2.0) * 0.2032) / 0.4064), bz = fract(vP.z / 0.2032);
@@ -484,11 +493,9 @@ function gwInitGL() {
     gl.bindAttribLocation(prog, 0, 'aP'); gl.bindAttribLocation(prog, 1, 'aN'); gl.bindAttribLocation(prog, 2, 'aC'); gl.bindAttribLocation(prog, 3, 'aK');
     gl.linkProgram(prog);
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
-    GW.loc = {};
-    for (const k of ['uCam', 'uCS', 'uF', 'uCtr', 'uSize', 'uNF', 'uL', 'uLC', 'uRoom', 'uK', 'uRs', 'uCar']) GW.loc[k] = gl.getUniformLocation(prog, k);
-    GW.prog = prog; GW.gl = gl; GW.room = GW.shade = null; for (const c of GW.cars) c.boxGpu = null;   // (what was on an old context is gone)
-    return true;
-  } catch (e) { console.warn('Garage shader failed:', e.message); return false; }
+    const loc = {};
+    for (const k of ['uCam', 'uCS', 'uF', 'uCtr', 'uSize', 'uNF', 'uL', 'uLC', 'uRoom', 'uK', 'uRs', 'uCar']) loc[k] = gl.getUniformLocation(prog, k);
+    return {prog, loc};
 }
 function gwUpload(M) {
   if (!M.v.length) return null;
@@ -632,8 +639,9 @@ function gwPaint(cam, R) {
     gl.drawArrays(gl.TRIANGLES, 0, g.n); };
   draw(R.room);
   for (const e of R.cars) if (!e.smooth) {
-    const rs = L.uK && e.id && e.car && rustArr(e.car, e.id, (e.X && e.X.rideDz) || 0); if (L.uK) { GW_K[27] = rs ? rs.count : 0; gl.uniform4fv(L.uK, GW_K); }   // (its rust: 192)
+    const rs = L.uK && e.id && e.car && rustArr(e.car, e.id, (e.X && e.X.rideDz) || 0); if (L.uK) { GW_K[27] = rs ? rs.count : 0; gl.uniform4fv(L.uK, e.washK || GW_K); }   // (its rust: 192)
     if (rs) { gl.uniform4fv(L.uRs, rs); gl.uniform4f(L.uCar, e.ox, e.oy, e.fx, e.fy); }
+    if (e.washK) { gl.uniform4f(L.uWx, 0, 0, 0, 1); gl.colorMask(false, false, false, false); draw(e.boxGpu); gl.colorMask(true, true, true, true); gl.uniform4fv(L.uWx, e.washX); }   // (its depth first: its dirt is worked out once for each pixel, not for every box behind it)
     draw(e.boxGpu);
   }
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
@@ -668,7 +676,7 @@ function gwDrawSmooth(cam, cars, lit) {   // (lit: {dir, k, amb, tone}, or the g
     const dz = (X && X.rideDz) || 0, tr = (ws && ws.r) || C.r || 0.3;
     gl.uniform1f(L.uTr, tr);
     smDent(gl, L, dentState(car.dents, e.id));   // (its crash damage: 143-dents.js)
-    const dirt = dirtOfCar(car), rusty = car.rust > RUST_FROM ? car : null; smDirt(gl, L, dirt || rusty ? dirtPack(e.dirtA || (e.dirtA = new Float32Array(DIRT_N)), [dirt || DIRT_NONE, 1, rusty], e.id, tr, dz, 0) : null);   // (and what it was driven through: 193)
+    const dirt = e.washD || dirtOfCar(car), rusty = car.rust > RUST_FROM ? car : null; smDirt(gl, L, dirt || rusty ? dirtPack(e.dirtA || (e.dirtA = new Float32Array(DIRT_N)), [dirt || DIRT_NONE, 1, rusty], e.id, tr, dz, 0) : null);   // (and what it was driven through: 193)
     gl.uniform1f(L.uWheel, 0); gl.uniform3f(L.uO, e.ox, e.oy, dz);
     bind(g); range(g, m.groups.body);
     if (dmg) { bind(dmg); range(dmg, dmg.m.groups.body); }

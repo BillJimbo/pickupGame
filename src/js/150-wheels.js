@@ -159,7 +159,7 @@ function drawModelOf(b, opt) {
   if (DIRT.cur) { dirtBoxes(n0, b, RIGID); DIRT.cur = null; DIRT.box = false; }
   if (tun) NIGHT_K = null;
   if (night) { NIGHT_K = null; drawCarLights(b); }
-  else if (!SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? S.lightsOn || flashOwn() || (NIGHT_CAR && NIGHT_CAR.brake) : isDusk() || (NIGHT_CAR && (NIGHT_CAR.brake || NIGHT_CAR.blink || NIGHT_CAR.flash)))) drawCarLights(b, true);   // (glowing over the time of day's grade)
+  else if (!SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? S.lightsOn || flashOwn() || (NIGHT_CAR && NIGHT_CAR.brake) : othersLit() || (NIGHT_CAR && (NIGHT_CAR.brake || NIGHT_CAR.blink || NIGHT_CAR.flash)))) drawCarLights(b, true);   // (glowing over the time of day's grade)
   if (FLAME_LIT.size) flameDraw(b, false);
   RIGID = null; COSM_DRAW = null; CFG.body = keepBody; DENT_ON = null; DENT_CELL = 0;
 }
@@ -253,6 +253,7 @@ function drawDust() {
   }
   // On loose ground: dust from every wheel, thicker while sliding or spinning; and stones and clods flung back from the
   // driven wheels when they spin or the car slides
+  wetSpray();   // (the traffic's: 093)
   const sliding = S.spin || S.lockF || S.lockR || (S.tireUse || 0) > 0.9 || Math.abs(Math.atan2(S.vy, Math.max(1, Math.abs(S.v)))) > 0.15;
   const OD = isOffMap() ? OFFROAD[MAP_KIND] : null, clods = OD ? OD.clod : ['92,78,60', '120,100,74'];   // (the off-road trails throw up their own ground: snow, sand, mud)
   const dry = !(S.water > 0.05) && !(OD && (S.offK === 'ice' || S.offK === 'planks'));   // (a river throws up water, not dust)
