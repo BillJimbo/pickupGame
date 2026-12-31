@@ -681,7 +681,7 @@ const PART_TIERS = {
     {name: 'Factory hitch', stat: '', note: 'A ball on the bumper and good intentions.', tow: 1, hold: 1, sag: 1, cool: 0},
     {name: 'Heavy-duty hitch', stat: '', note: 'A frame-mounted receiver and a hitch that spreads the weight over both axles. The trailer pushes the truck about less.', price: 300, tow: 1.15, hold: 0.85, sag: 0.85, cool: 0},
     {name: 'Hitch and rear springs', stat: '', note: 'Adds helper springs at the back. The tail stops sagging, and it takes more speed to start a sway.', price: 600, tow: 1.2, hold: 0.7, sag: 0.4, cool: 0},
-    {name: 'Full tow package', stat: '', note: 'Adds a transmission cooler, so long climbs with a load run about 10 °C cooler.', price: 950, tow: 1.25, hold: 0.7, sag: 0.4, cool: 10}]}
+    {name: 'Hitch, springs and cooler', stat: '', note: 'Adds a transmission cooler, so long climbs with a load run about 10 °C cooler.', price: 950, tow: 1.25, hold: 0.7, sag: 0.4, cool: 10}]}
 };
 // The gears a car runs with its transmission part: stock, a shorter final drive, closer ratios (each gear pulled toward
 // top gear: ratio' = top x (ratio / top)^close). A hand-set final drive (m.gearTune.fd) counts from stage 1, hand-set

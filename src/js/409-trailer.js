@@ -21,6 +21,8 @@ const HL_CAP = {
   lc25: 1900, lc40: 2200, lc55: 2500, lc60: 2500, lc70: 3500, lc80: 2900, lc100: 2950, lc200: 3850, lc250: 2720, lc300: 3500
 };
 const hlLb = kg => `${(Math.round(kg * 2.205 / 50) * 50).toLocaleString('en-US')} lb`;
+// A load that is too heavy, in pounds: never the same rounded figure as the limit it is over
+const hlOver = (kg, cap) => `${Math.max(Math.ceil(kg * 2.205 / 50) * 50, Math.round(cap * 2.205 / 50) * 50 + 50).toLocaleString('en-US')} lb`;
 const hlCap = body => HL_CAP[body] || (CARS[body] && CARS[body].tow) || 0;   // (a newer truck gives its own as car.tow)
 // One truck's own limit, with its tow package (PART_TIERS.tow, 410). hlTows: worth a package at all (a Syclone could not pull even the empty trailer)
 const hlTows = body => hlCap(body) * 1.25 > HL_KG + 200;
@@ -42,7 +44,7 @@ function hlT() {
 const hlLoad = () => { const T = hlT(); return T && T.load ? hlCar(T.load) : null; };
 const hlKg = car => HL_KG + (car ? CARS[rosterOf(car).body].mass : 0);
 const hlOn = () => { const T = hlT(); return T && CAREER_CAR && T.on === CAREER_CAR.uid && MAP_KIND === 'world' && EVT === null ? T : null; };   // (hitched to what you are driving)
-const hlWeak = (truck, car) => { const c = hlLimit(truck), kg = hlKg(car); return c >= kg ? '' : c ? `Too heavy: that is ${hlLb(kg)}, and this pulls ${hlLb(c)}.${hlPackHint(truck, kg)}` : 'This has no tow hitch. It takes a truck or a big SUV.'; };
+const hlWeak = (truck, car) => { const c = hlLimit(truck), kg = hlKg(car); return c >= kg ? '' : c ? `Too heavy: that is ${hlOver(kg, c)}, and this pulls ${hlLb(c)}.${hlPackHint(truck, kg)}` : 'This has no tow hitch. It takes a truck or a big SUV.'; };
 
 // ---- On the road
 // The numbers physics reads: how far back the ball is, coupler to axles, the share of its weight on the hitch, what it

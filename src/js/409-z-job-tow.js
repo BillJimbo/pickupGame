@@ -142,7 +142,7 @@ function jtWhy(c) {
   const kg = hlKg(c.car), T = jbTrucks(), best = T[0], cap = hlLimit(best);
   if (jtOn()) return 'One call at a time.';
   if (!best) return `You need a truck that pulls ${hlLb(kg)}, like a ${jbTruckFor(kg)}.`;
-  if (cap < kg) return `Too heavy: ${hlLb(kg)} with the trailer, and your ${rosterOf(best).name} pulls ${hlLb(cap)}.${hlPackHint(best, kg) || ` A ${jbTruckFor(kg)} would do it.`}`;
+  if (cap < kg) return `Too heavy: ${hlOver(kg, cap)} with the trailer, and your ${rosterOf(best).name} pulls ${hlLb(cap)}.${hlPackHint(best, kg) || ` A ${jbTruckFor(kg)} would do it.`}`;
   if (!CAREER.hauler && CAREER.money < HL_RENT) return `You need a trailer, and the rent is ${fmt$(HL_RENT)} a day.`;
   return '';
 }
