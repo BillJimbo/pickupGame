@@ -51167,14 +51167,14 @@ function lineOverlay() {
   gl.depthMask(true); gl.useProgram(GLS.prog);
 }
 // Classic: one shape for as long as the road runs up the screen, filled with a gradient up it (separate pieces show their
-// seams), first a little wider and faint, for a soft rim
+// seams), three times, each a little narrower, for a soft rim
 function linePaint2D(lay) {
   const P = RL.P, c = Math.cos(CAMYAW), s = Math.sin(CAMYAW); let A = [];
   const at = (x, y, z) => { const dx = x - CAMX, dy = y - CAMY, f = dx * c + dy * s; return f < 1 ? null : [VW / 2 + (dy * c - dx * s) * F / f, HOR + (CAMZ - z) * F / f]; };
   const flush = () => {
     if (A.length > 1) {
       const y0 = A[0].y, y1 = A[A.length - 1].y, h = y0 - y1;
-      for (const [w, k] of [[1, 0.4], [0.76, 0.66]]) {
+      for (const [w, k] of [[1, 0.3], [0.86, 0.4], [0.72, 0.6]]) {
         let col; const rgba = q => { const v = lineColor(P.c[q.i]); return `rgba(${v[0] | 0},${v[1] | 0},${v[2] | 0},${(q.a * k).toFixed(3)})`; };
         if (h > 0.5) { col = ctx.createLinearGradient(0, y0, 0, y1); let last = -1; for (const q of A) { const t = clamp((y0 - q.y) / h, 0, 1); if (t - last > 0.012 || q === A[A.length - 1]) { col.addColorStop(t, rgba(q)); last = t; } } } else col = rgba(A[0]);
         const side = e => A.map(q => [(q.l[0] + q.r[0]) / 2 + (q.r[0] - q.l[0]) / 2 * w * e, (q.l[1] + q.r[1]) / 2 + (q.r[1] - q.l[1]) / 2 * w * e]);
