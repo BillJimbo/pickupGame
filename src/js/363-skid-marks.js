@@ -201,12 +201,12 @@ function skidInit() {
     const p = gl.createProgram();
     gl.attachShader(p, sh(gl.VERTEX_SHADER, `
       attribute vec3 aPos; attribute vec4 aCol; attribute vec2 aX;
-      uniform vec3 uCam; uniform vec2 uCS; uniform float uF; uniform vec2 uCtr; uniform vec2 uSize; uniform vec2 uRoll; uniform vec3 uRing;
+      uniform vec3 uCam; uniform vec2 uCS; uniform float uF; uniform vec2 uCtr; uniform vec2 uSize; uniform vec2 uRoll; uniform vec3 uRing; ${TILT_GLSL}
       varying vec4 vCol; varying vec2 vE;
       void main() {
         float age = mod(uRing.x - aX.x + uRing.y, uRing.y);   // (how many pieces ago it was laid)
         float dx = aPos.x - uCam.x, dy = aPos.y - uCam.y;
-        float f = dx * uCS.x + dy * uCS.y, r = dy * uCS.x - dx * uCS.y, u = aPos.z - uCam.z;
+        float f = dx * uCS.x + dy * uCS.y, r = dy * uCS.x - dx * uCS.y, u = aPos.z - uCam.z; tilt(f, u);
         float a = aCol.a * (1.0 - smoothstep(uRing.z * 0.67, uRing.z, age + 1.0)) * (1.0 - smoothstep(110.0, 210.0, length(vec2(dx, dy))));
         if (age >= uRing.z) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vCol = vec4(0.0); vE = vec2(0.0); return; }
         float near = 0.5, far = 2000.0;   // (the same camera and depth as the ground's shader)
@@ -252,7 +252,7 @@ function skidOverlay() {
     gl.bufferSubData(gl.ARRAY_BUFFER, SKID.lo * 4 * B, SKID.f.subarray(SKID.lo * 4 * SK_ST, (SKID.hi + 1) * 4 * SK_ST));
     SKID.lo = SK_CAP; SKID.hi = -1;
   }
-  gl.uniform3f(L.uCam, CAMX, CAMY, CAMZ); gl.uniform2f(L.uCS, Math.cos(CAMYAW), Math.sin(CAMYAW)); gl.uniform1f(L.uF, F);
+  tiltGL(gl, SKID.prog); gl.uniform3f(L.uCam, CAMX, CAMY, CAMZ); gl.uniform2f(L.uCS, Math.cos(CAMYAW), Math.sin(CAMYAW)); gl.uniform1f(L.uF, F);
   gl.uniform2f(L.uCtr, VW / 2, HOR); gl.uniform2f(L.uSize, VW, VH); gl.uniform2f(L.uRoll, Math.cos(VIEW_ROLL), Math.sin(VIEW_ROLL));
   gl.uniform3f(L.uRing, (SKID.n - 1) % SK_CAP, SK_CAP, SK_SHOWN());
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);

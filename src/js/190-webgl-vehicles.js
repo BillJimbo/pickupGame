@@ -107,8 +107,8 @@ function glcDisc(x, y, z, R, r, g, b, aMid, aRim) {
   for (let i = 0; i < n; i++) {
     const a0 = i / n * 6.2832, a1 = (i + 1) / n * 6.2832;
     put(x, y, z, mid);
-    put(x - s * Math.cos(a0) * R, y + c * Math.cos(a0) * R, z + Math.sin(a0) * R, rim);
-    put(x - s * Math.cos(a1) * R, y + c * Math.cos(a1) * R, z + Math.sin(a1) * R, rim);
+    put(x - s * Math.cos(a0) * R - c * CPS * Math.sin(a0) * R, y + c * Math.cos(a0) * R - s * CPS * Math.sin(a0) * R, z + CPC * Math.sin(a0) * R, rim);
+    put(x - s * Math.cos(a1) * R - c * CPS * Math.sin(a1) * R, y + c * Math.cos(a1) * R - s * CPS * Math.sin(a1) * R, z + CPC * Math.sin(a1) * R, rim);
   }
 }
 // A particle's color, as the 2D code keeps it: an [r, g, b] array or 'r,g,b' text
@@ -138,8 +138,8 @@ function glcHalo(x, y, z, rad, r, g, b, alpha) {
     for (let i = 0; i < 10 && GLC.nG < GLC_V - 3; i++) {
       const a0 = i / 10 * Math.PI * 2, a1 = (i + 1) / 10 * Math.PI * 2;
       put(px, py, pz, mid);
-      put(px - s * Math.cos(a0) * R, py + c * Math.cos(a0) * R, pz + Math.sin(a0) * R, rim);
-      put(px - s * Math.cos(a1) * R, py + c * Math.cos(a1) * R, pz + Math.sin(a1) * R, rim);
+      put(px - s * Math.cos(a0) * R - c * CPS * Math.sin(a0) * R, py + c * Math.cos(a0) * R - s * CPS * Math.sin(a0) * R, pz + CPC * Math.sin(a0) * R, rim);
+      put(px - s * Math.cos(a1) * R - c * CPS * Math.sin(a1) * R, py + c * Math.cos(a1) * R - s * CPS * Math.sin(a1) * R, pz + CPC * Math.sin(a1) * R, rim);
     }
   };
   disc(R0, r, g, b, 0.62 * alpha);

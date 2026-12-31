@@ -11,7 +11,9 @@ function cabSpec(body) { return body === CFG.body && cabGLOn() ? scGeo(body) : C
 // The eye's view of a point in the car's frame: [right, up, forward], in meters
 function cabCam(E, u, v, z) {
   const x = v - E.v, f = u - E.u;
-  return LOOK.on ? [x * LOOK.c - f * LOOK.s, z - E.z, x * LOOK.s + f * LOOK.c] : [x, z - E.z, f];   // (mouse look: the head turned by LOOK.yaw, 409-walk.js)
+  if (!LOOK.on) return [x, z - E.z, f];
+  const g = x * LOOK.s + f * LOOK.c, h = z - E.z;   // (mouse look: the head turned by LOOK.yaw and tilted by LOOK.p, 409-walk.js)
+  return [x * LOOK.c - f * LOOK.s, h * LOOK.cp - g * LOOK.sp, g * LOOK.cp + h * LOOK.sp];
 }
 // Clips a polygon (in eye space) to what is in front of the near plane
 function clipNear(pts, near = 0.04) {
@@ -23,7 +25,7 @@ function clipNear(pts, near = 0.04) {
   }
   return out;
 }
-function cabScreen(H0, c) { return [VW / 2 + c[0] * F / c[2], H0 + LOOK.dy - c[1] * F / c[2]]; }
+function cabScreen(H0, c) { return [VW / 2 + LOOK.dx + c[0] * F / c[2], H0 + LOOK.dy - c[1] * F / c[2]]; }
 // A flat polygon in the car's frame, filled; darkened with the time of day (`cabShade`, 241) unless lit (a display, a lamp)
 function cabPoly(E, H0, pts, col, lit) {
   const c = clipNear(pts.map(p => cabCam(E, ...p)));
@@ -52,15 +54,18 @@ function cabFlat(E, H0, u, v, z, fn, hv = 0.2, hz = 0.13) {
   const nv = Math.max(2, Math.ceil(2 * hv / 0.09)), nz = Math.max(2, Math.ceil(2 * hz / 0.09)), A = FLAT.A, B = FLAT.B;
   // the grid's corners in the turned picture (A) and the straight-ahead one (B)
   const keep = [LOOK.on, LOOK.dy];
+  // (the straight-ahead picture slid so that a widget low on the dash or out by the far door is on the canvas too)
+  LOOK.on = false; LOOK.dy = 0; const mid = cabPoint(E, H0, u, v, z); let sx0 = 0, sy0 = 0;
+  if (mid) { const mx = Math.min(VW * 0.35, hv * mid.k), my = Math.min(VH * 0.35, hz * mid.k); sx0 = clamp(mid.x, mx, VW - mx) - mid.x; sy0 = clamp(mid.y, my, VH - my) - mid.y; }
   let n = 0, any = false, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nv; i++, n++) {
     const pv = v - hv + 2 * hv * i / nv, pz = z + hz - 2 * hz * j / nz;
-    LOOK.on = keep[0]; LOOK.dy = keep[1]; A[n] = cabPoint(E, H0, u, pv, pz);
-    LOOK.on = false; LOOK.dy = 0; const b = B[n] = cabPoint(E, H0, u, pv, pz);
+    LOOK.on = keep[0]; LOOK.dy = keep[1]; LOOK.dx = 0; A[n] = cabPoint(E, H0, u, pv, pz);
+    LOOK.on = false; LOOK.dy = sy0; LOOK.dx = sx0; const b = B[n] = cabPoint(E, H0, u, pv, pz);
     if (b) { x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x); y1 = Math.max(y1, b.y); }
     if (A[n]) any = true;
   }
-  LOOK.on = keep[0]; LOOK.dy = keep[1];
+  LOOK.on = keep[0]; LOOK.dy = keep[1]; LOOK.dx = 0;
   if (!any || x1 < x0) return;
   // the widget, drawn straight ahead into the scratch canvas (the same size and transform as the screen)
   if (!FLAT.cv) { FLAT.cv = document.createElement('canvas'); FLAT.x = FLAT.cv.getContext('2d'); }
@@ -71,8 +76,8 @@ function cabFlat(E, H0, u, v, z, fn, hv = 0.2, hz = 0.13) {
   if (sw <= 0 || sh <= 0) return;
   fx.setTransform(1, 0, 0, 1, 0, 0); fx.clearRect(sx, sy, sw, sh);
   fx.save(); fx.setTransform(m);
-  ctx = fx; LOOK.on = false; LOOK.dy = 0;
-  try { fn(); } finally { ctx = main; LOOK.on = keep[0]; LOOK.dy = keep[1]; fx.restore(); }
+  ctx = fx; LOOK.on = false; LOOK.dy = sy0; LOOK.dx = sx0;
+  try { fn(); } finally { ctx = main; LOOK.on = keep[0]; LOOK.dy = keep[1]; LOOK.dx = 0; fx.restore(); }
   // each triangle of the grid copied onto the screen with the mapping its three corners give
   const tri = (a0, a1, a2, b0, b1, b2) => {
     if (!a0 || !a1 || !a2 || !b0 || !b1 || !b2) return;

@@ -941,8 +941,8 @@ function glsNightGlows() {
     for (let i = 0; i < 10; i++) {
       const a0 = i / 10 * Math.PI * 2, a1 = (i + 1) / 10 * Math.PI * 2;
       put(x, y, z, mid, ax, ay);
-      put(x + rx * Math.cos(a0) * R, y + ry * Math.cos(a0) * R, z + Math.sin(a0) * R, rim, ax, ay);
-      put(x + rx * Math.cos(a1) * R, y + ry * Math.cos(a1) * R, z + Math.sin(a1) * R, rim, ax, ay);
+      put(x + rx * Math.cos(a0) * R - c * CPS * Math.sin(a0) * R, y + ry * Math.cos(a0) * R - s * CPS * Math.sin(a0) * R, z + CPC * Math.sin(a0) * R, rim, ax, ay);
+      put(x + rx * Math.cos(a1) * R - c * CPS * Math.sin(a1) * R, y + ry * Math.cos(a1) * R - s * CPS * Math.sin(a1) * R, z + CPC * Math.sin(a1) * R, rim, ax, ay);
     }
   };
   for (const l of D.lamps) {

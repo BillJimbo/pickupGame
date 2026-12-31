@@ -37,7 +37,7 @@ function smInit() {
       uniform vec3 uCam; uniform vec2 uCS; uniform float uF; uniform vec2 uCtr; uniform vec2 uSize; uniform vec2 uRoll;
       uniform vec3 uO; uniform vec3 uFx; uniform vec3 uRx; uniform vec3 uUx; uniform float uPt;
       uniform float uWheel; uniform vec4 uW; uniform float uSide; uniform float uTr; uniform float uWdz; uniform vec3 uPod;
-      uniform vec2 uNF; uniform mat3 uRot; uniform vec3 uPiv;
+      uniform vec2 uNF; uniform mat3 uRot; uniform vec3 uPiv; ${TILT_GLSL}
       uniform vec4 uMc[${SM_NMAT}]; uniform vec4 uMp[${SM_NMAT}];
       uniform float uShP; uniform vec3 uSC; uniform vec3 uSX; uniform vec3 uSY; uniform vec3 uSZ;
       varying vec3 vN; varying vec3 vP; varying vec4 vMc; varying vec4 vMp; varying float vG; varying vec4 vB;
@@ -84,7 +84,7 @@ function smInit() {
         vG = aM > 1.5 && aM < 2.5 ? 1.0 : 0.0;
         int mi = int(aM + 0.5); vMc = uMc[mi]; vMp = uMp[mi];
         float dx = w.x - uCam.x, dy = w.y - uCam.y;
-        float f = dx * uCS.x + dy * uCS.y, r = dy * uCS.x - dx * uCS.y, u = w.z - uCam.z;
+        float f = dx * uCS.x + dy * uCS.y, r = dy * uCS.x - dx * uCS.y, u = w.z - uCam.z; tilt(f, u);
         float near = uNF.x, far = uNF.y;   // (0.5 and 2000 m: the same camera and depth as the ground and the scenery; the cockpit's own near plane is 3 cm)
         gl_Position = vec4((2.0 * uCtr.x / uSize.x - 1.0) * f + 2.0 * uF * (r * uRoll.x + u * uRoll.y) / uSize.x,
                            (1.0 - 2.0 * uCtr.y / uSize.y) * f + 2.0 * uF * (u * uRoll.x - r * uRoll.y) / uSize.y,
@@ -361,7 +361,7 @@ function smoothDraw(near, far, cam, shadow) {
   }
   const gl = GLT.gl, L = CELG.loc;
   gl.useProgram(CELG.prog);
-  gl.uniform3f(L.uCam, CAMX, CAMY, CAMZ); gl.uniform2f(L.uCS, cam.c, cam.s); gl.uniform1f(L.uF, F); gl.uniform2f(L.uCtr, cam.cx, cam.cy); gl.uniform2f(L.uSize, cam.w, cam.h);
+  tiltGL(gl, CELG.prog); gl.uniform3f(L.uCam, CAMX, CAMY, CAMZ); gl.uniform2f(L.uCS, cam.c, cam.s); gl.uniform1f(L.uF, F); gl.uniform2f(L.uCtr, cam.cx, cam.cy); gl.uniform2f(L.uSize, cam.w, cam.h);
   gl.uniform2f(L.uRoll, Math.cos(cam.roll || 0), Math.sin(cam.roll || 0));
   gl.uniform3f(L.uSun, Math.cos(SUN.saz) * 0.68, Math.sin(SUN.saz) * 0.68, 0.73);   // (the sun's bearing, following the story's clock: 225)
   gl.uniform2f(L.uNF, 0.5, 2000); gl.uniform3f(L.uClip, 0, 0, 0); gl.uniform1f(L.uSunK, 1); gl.uniform2f(L.uAmb, 0.46, 0.16);

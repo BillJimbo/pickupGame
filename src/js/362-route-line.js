@@ -33,7 +33,7 @@ function drawWayLine() {
   if (MAP_KIND !== 'world' || SETTINGS.wayLine === 'off' || !w || !w.route || WK.on || STUDIO || S.finished) return false;
   const L = wayLinePts(w.route), {ds, ahead, half, gap} = WAY_LINE, i0 = Math.ceil((w.u + 3) / ds), i1 = Math.min(L.n - 1, i0 + ahead / ds);
   const cc = Math.cos(CAMYAW), cs = Math.sin(CAMYAW);   // (proj, with the height kept: elev is too slow to ask 300 times a frame)
-  const at = (x, y, z) => { const dx = x - CAMX, dy = y - CAMY, fwd = dx * cc + dy * cs; return fwd < 1.2 ? null : [VW / 2 + (dy * cc - dx * cs) * F / fwd, HOR + (CAMZ - z) * F / fwd, fwd]; };
+  const at = (x, y, z) => { const dx = x - CAMX, dy = y - CAMY, fwd = dx * cc + dy * cs; return camPt(fwd, dy * cc - dx * cs, z - CAMZ, 1.2); };
   const high = (i, s) => { const Z = L.Z[s > 0 ? 1 : 0]; if (Z[i] !== Z[i]) Z[i] = elev(L.X[i] - L.TY[i] * half * s, L.Y[i] + L.TX[i] * half * s) + 0.05; return Z[i]; };
   const edge = (i, s) => at(L.X[i] - L.TY[i] * half * s, L.Y[i] + L.TX[i] * half * s, high(i, s));
   // The ribbon, in bands that fade with distance. Each band is one shape, so no seams show between its pieces

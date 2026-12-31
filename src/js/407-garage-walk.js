@@ -10,8 +10,8 @@
 // block, pegboard, roll-up door slats, wood) and the lights (the nearest 16 fluorescent fixtures and the daylight from
 // the windows) are worked out per pixel. Cars that can take a smooth body (Settings > Car models: Realistic) are drawn
 // by the smooth shader (203) with the same camera, built one a frame as you walk in; the rest, and every car until
-// its smooth body is ready, are boxes from its shape in the room's shader. The camera is the game's: no true pitch,
-// looking up and down shifts the picture (uCtr), so both shaders share one depth buffer exactly.
+// its smooth body is ready, are boxes from its shape in the room's shader. The camera is the game's, truly tilted
+// (uTilt, TILT_GLSL in 100), and both shaders share one depth buffer exactly.
 // The main loop hands its frames here while GW.on (frame, 300-main-loop.js).
 const GW = {on: false, x: 0, y: 0, yaw: 0, pitch: 0, bob: 0, step: 0, keys: {}, drag: null, L: 20, gl: null, prog: null, loc: null, room: null, shade: null,
   cars: [], obst: [], lights: [], door: null, spots: [], target: null, msg: '', msgT: 0, fail: false, last: 0, W: 15, spec: null};
@@ -385,12 +385,12 @@ function gwInitGL() {
     const prog = gl.createProgram();
     gl.attachShader(prog, sh(gl.VERTEX_SHADER, `
       attribute vec3 aP; attribute vec3 aN; attribute vec4 aC; attribute float aK;
-      uniform vec3 uCam; uniform vec2 uCS; uniform float uF; uniform vec2 uCtr; uniform vec2 uSize; uniform vec2 uNF;
+      uniform vec3 uCam; uniform vec2 uCS; uniform float uF; uniform vec2 uCtr; uniform vec2 uSize; uniform vec2 uNF; ${TILT_GLSL}
       varying vec3 vP; varying vec3 vN; varying vec4 vC; varying float vK;
       void main() {
         vP = aP; vN = aN; vC = aC; vK = aK;
         float dx = aP.x - uCam.x, dy = aP.y - uCam.y;
-        float f = dx * uCS.x + dy * uCS.y, r = dy * uCS.x - dx * uCS.y, u = aP.z - uCam.z;
+        float f = dx * uCS.x + dy * uCS.y, r = dy * uCS.x - dx * uCS.y, u = aP.z - uCam.z; tilt(f, u);
         float near = uNF.x, far = uNF.y;
         gl_Position = vec4((2.0 * uCtr.x / uSize.x - 1.0) * f + 2.0 * uF * r / uSize.x,
                            (1.0 - 2.0 * uCtr.y / uSize.y) * f + 2.0 * uF * u / uSize.y,
@@ -569,7 +569,7 @@ function gwFrame(dt) {
 function gwMove(dt) {
   const K = GW.keys, k = c => !!K[c];
   const turn = (k('ArrowLeft') ? -1 : 0) + (k('ArrowRight') ? 1 : 0), look = (k('ArrowUp') ? 1 : 0) + (k('ArrowDown') ? -1 : 0);
-  GW.yaw += turn * 1.9 * dt; GW.pitch = clamp(GW.pitch + look * 1.2 * dt, -0.62, 0.62);
+  GW.yaw += turn * 1.9 * dt; GW.pitch = clamp(GW.pitch + look * 1.9 * dt, ...pitchLim(true));
   const [fwd, side, pace] = padPace((k('KeyW') ? 1 : 0) - (k('KeyS') ? 1 : 0), (k('KeyD') ? 1 : 0) - (k('KeyA') ? 1 : 0));   // (a controller's stick: 296)
   const sp = ((k('ShiftLeft') || k('ShiftRight')) ? 3.6 : 1.7) * pace, len = Math.hypot(fwd, side) || 1;
   const c = Math.cos(GW.yaw), s = Math.sin(GW.yaw);
@@ -592,10 +592,10 @@ function gwCollide() {
     if (m === pl) GW.x = x0; else if (m === pr) GW.x = x1; else if (m === pd) GW.y = y0; else GW.y = y1;
   }
 }
-// The camera for this frame (the game's: forward f, right r, up; looking up or down moves the center line)
+// The camera for this frame (the game's: forward f, right r, up, tilted by p)
 function gwCam() {
   const F = VH * 0.78, c = Math.cos(GW.yaw), s = Math.sin(GW.yaw);
-  return {x: GW.x, y: GW.y, z: GW_EYE + GW.bob, c, s, F, cx: VW / 2, cy: VH / 2 + F * Math.tan(GW.pitch), w: VW, h: VH};
+  return {x: GW.x, y: GW.y, z: GW_EYE + GW.bob, c, s, F, p: GW.pitch, cx: VW / 2, cy: VH / 2, w: VW, h: VH};
 }
 // (cam and R, a room's {room, shade, cars, lights, L, W}, are this garage's own unless given: the home menu's, 399)
 function gwDraw(cam = gwCam(), R = GW) {
@@ -616,7 +616,7 @@ function gwPaint(cam, R) {
   // the room (and the box-model cars), then the shadows on the floor
   gl.useProgram(GW.prog);
   const L = GW.loc;
-  gl.uniform3f(L.uCam, cam.x, cam.y, cam.z); gl.uniform2f(L.uCS, cam.c, cam.s); gl.uniform1f(L.uF, cam.F);
+  tiltGL(gl, GW.prog, cam.p || 0); gl.uniform3f(L.uCam, cam.x, cam.y, cam.z); gl.uniform2f(L.uCS, cam.c, cam.s); gl.uniform1f(L.uF, cam.F);
   gl.uniform2f(L.uCtr, cam.cx, cam.cy); gl.uniform2f(L.uSize, cam.w, cam.h); gl.uniform2f(L.uNF, 0.06, 150);
   gl.uniform2f(L.uRoom, R.L, R.W);
   // the 16 lights nearest the eye
@@ -645,7 +645,7 @@ function gwPaint(cam, R) {
 function gwDrawSmooth(cam, cars, lit) {   // (lit: {dir, k, amb, tone}, or the garage's own fixtures)
   const gl = GLT.gl, L = CELG.loc;
   gl.useProgram(CELG.prog);
-  gl.uniform3f(L.uCam, cam.x, cam.y, cam.z); gl.uniform2f(L.uCS, cam.c, cam.s); gl.uniform1f(L.uF, cam.F); gl.uniform2f(L.uCtr, cam.cx, cam.cy); gl.uniform2f(L.uSize, cam.w, cam.h);
+  tiltGL(gl, CELG.prog, cam.p || 0); gl.uniform3f(L.uCam, cam.x, cam.y, cam.z); gl.uniform2f(L.uCS, cam.c, cam.s); gl.uniform1f(L.uF, cam.F); gl.uniform2f(L.uCtr, cam.cx, cam.cy); gl.uniform2f(L.uSize, cam.w, cam.h);
   gl.uniform2f(L.uRoll, 1, 0); gl.uniform2f(L.uNF, 0.06, 150); gl.uniform3f(L.uClip, 0, 0, 0);
   // the light from overhead fixtures, a little from the windows' side; dimmer and warmer than outdoors
   const Q = lit || {dir: [0.25, 0.35, 0.9], k: 0.85, amb: [0.42, 0.2], tone: [0.86, 0.85, 0.82]}, sun = Q.dir, sl = Math.hypot(...sun);
@@ -813,5 +813,5 @@ addEventListener('mousemove', e => {
   if (document.pointerLockElement === cv) { mx = e.movementX; my = e.movementY; }
   else if (GW.drag) { mx = e.clientX - GW.drag.x; my = e.clientY - GW.drag.y; GW.drag = {x: e.clientX, y: e.clientY}; }
   else return;
-  GW.yaw += mx * 0.0024; GW.pitch = clamp(GW.pitch - my * 0.0024, -0.62, 0.62);
+  GW.yaw += mx * 0.0024; GW.pitch = clamp(GW.pitch - my * 0.0024, ...pitchLim(true));
 });

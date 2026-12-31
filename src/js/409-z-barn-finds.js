@@ -504,7 +504,7 @@ function bfCam() {
   const P = bfPad(A.id), G = bfFrame(P), body = rosterOf(BF_FINDS[A.id].car).body, o = bfPlace(A.id, wkFoot(body)), e = smooth01(0, 7.5, A.t), z = bfBase(P);
   const p = G.pt(1.35 - 0.25 * e, -2.6 + 1.5 * e), m = [o.x, o.y], k = smooth01(0, 0.9, A.t), fx = A.from.x, fy = A.from.y; CAMX = fx + (p[0] - fx) * k; CAMY = fy + (p[1] - fy) * k;
   const yaw = Math.atan2(m[1] - CAMY, m[0] - CAMX); CAMYAW = A.from.yaw + wrapA(yaw - A.from.yaw) * k; CAMZ = z + WK_EYE + (1.42 - WK_EYE + 0.12 * e) * k; F = VH * (0.85 + 0.13 * e * k);
-  HOR = VH * (0.5 - 0.14 * k) + Math.tan(A.from.pitch) * F * (1 - k); return true;
+  walkTilt(A.from.pitch * (1 - k), 0.5 - 0.14 * k); return true;
 }
 
 // ---- What you are looking at on foot: {say, run}, or null

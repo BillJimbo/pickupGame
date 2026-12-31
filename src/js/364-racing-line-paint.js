@@ -100,10 +100,10 @@ function lineInit() {
     // (the camera, the depth and its small pull toward the eye are the skid marks', 363)
     gl.attachShader(p, sh(gl.VERTEX_SHADER, `
       attribute vec3 aPos; attribute vec4 aCol; attribute float aX;
-      uniform vec3 uCam; uniform vec2 uCS; uniform float uF; uniform vec2 uCtr; uniform vec2 uSize; uniform vec2 uRoll;
+      uniform vec3 uCam; uniform vec2 uCS; uniform float uF; uniform vec2 uCtr; uniform vec2 uSize; uniform vec2 uRoll; ${TILT_GLSL}
       varying vec4 vCol; varying float vE;
       void main() {
-        float dx = aPos.x - uCam.x, dy = aPos.y - uCam.y, f = dx * uCS.x + dy * uCS.y, r = dy * uCS.x - dx * uCS.y, u = aPos.z - uCam.z;
+        float dx = aPos.x - uCam.x, dy = aPos.y - uCam.y, f = dx * uCS.x + dy * uCS.y, r = dy * uCS.x - dx * uCS.y, u = aPos.z - uCam.z; tilt(f, u);
         float near = 0.5, far = 2000.0, back = 1.0 / (1.0 - clamp(0.09 / max(uCam.z - aPos.z, 0.5), 0.004, 0.18));
         gl_Position = vec4((2.0 * uCtr.x / uSize.x - 1.0) * f + 2.0 * uF * (r * uRoll.x + u * uRoll.y) / uSize.x,
                            (1.0 - 2.0 * uCtr.y / uSize.y) * f + 2.0 * uF * (u * uRoll.x - r * uRoll.y) / uSize.y,
@@ -129,7 +129,7 @@ function lineOverlay() {
   const gl = LP.gl, U = LP.loc; if (gl !== GLT.gl) return;
   gl.useProgram(LP.prog);
   gl.bindBuffer(gl.ARRAY_BUFFER, LP.vb); gl.bufferData(gl.ARRAY_BUFFER, LP.v.subarray(0, LP.n * 24), gl.DYNAMIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, LP.ib);
-  gl.uniform3f(U.uCam, CAMX, CAMY, CAMZ); gl.uniform2f(U.uCS, Math.cos(CAMYAW), Math.sin(CAMYAW)); gl.uniform1f(U.uF, F);
+  tiltGL(gl, LP.prog); gl.uniform3f(U.uCam, CAMX, CAMY, CAMZ); gl.uniform2f(U.uCS, Math.cos(CAMYAW), Math.sin(CAMYAW)); gl.uniform1f(U.uF, F);
   gl.uniform2f(U.uCtr, VW / 2, HOR); gl.uniform2f(U.uSize, VW, VH); gl.uniform2f(U.uRoll, Math.cos(VIEW_ROLL), Math.sin(VIEW_ROLL));
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   for (let i = 0; i < 3; i++) gl.enableVertexAttribArray(i);

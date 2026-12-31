@@ -310,22 +310,24 @@ function wxCamStep(dt) {
 // between the ground and above the top of the view
 // (top: a drop that reached the ground starts again at the top, so they stay spread evenly up and down)
 function wxSpawn(p, far, topUp, top) {
-  const c = Math.cos(CAMYAW), s = Math.sin(CAMYAW), fwd = 0.4 + Math.random() ** 1.5 * far, side = (Math.random() - 0.5) * (4 + fwd * 1.8);
+  const c = Math.cos(CAMYAW), s = Math.sin(CAMYAW); let fwd = 0.4 + Math.random() ** 1.5 * far, side = (Math.random() - 0.5) * (4 + fwd * 1.8), w = wxWide();
+  if (w && Math.random() < w * 0.75) { fwd = (Math.random() - 0.35) * 12; side = (Math.random() - 0.5) * 12; }   // (looking up or down: all round you)
   p.x = CAMX + c * fwd - s * side; p.y = CAMY + s * fwd + c * side;
-  const g = elev(p.x, p.y), hi = Math.max(0.5, CAMZ - g + topUp + fwd * 0.5); p.z = g + (top ? hi * (0.9 + Math.random() * 0.1) : Math.random() * hi);
+  const g = elev(p.x, p.y), hi = Math.max(0.5, CAMZ - g + topUp + Math.max(0, fwd) * 0.5 + 8 * Math.max(0, CPS)); p.z = g + (top ? hi * (0.9 + Math.random() * 0.1) : Math.random() * hi);
 }
+// How far the camera is tilted up or down, 0 to 1, for where the drops fall
+const wxWide = () => smooth01(0.25, 0.8, Math.abs(CAMP));
 // Where a world point lands on the screen ([x, y, forward]), with a near plane close to the lens; null behind it
 function wxProj(x, y, z, near) {
   const dx = x - CAMX, dy = y - CAMY, c = Math.cos(CAMYAW), s = Math.sin(CAMYAW), fwd = dx * c + dy * s;
-  if (fwd < near) return null;
-  return [VW / 2 + (dy * c - dx * s) * F / fwd, HOR + (CAMZ - z) * F / fwd, fwd];
+  return camPt(fwd, dy * c - dx * s, z - CAMZ, near);
 }
 // Inside your own car in the cockpit view nothing falls: drops nearer than the windshield are not drawn there
 const wxNear = () => VIEW === 'cockpit' ? 1.6 : 0.3;
 function drawRain(dt) {
   const wf = wxFall();
   if (wxFlakes()) return drawSnow(dt);
-  const haze = ctx.createLinearGradient(0, HOR - VH * 0.25, 0, VH);
+  const hy = horY(), haze = ctx.createLinearGradient(0, hy - VH * 0.25, 0, hy + VH - HOR);
   const hz = isNightMap() ? [30, 28, 44] : [150, 158, 168];   // (at night the rain's haze is dark, with a little city glow)
   haze.addColorStop(0, `rgba(${hz},${0.5 * wf})`); haze.addColorStop(0.35, `rgba(${hz.map(v => v - 10)},${0.28 * wf})`); haze.addColorStop(1, `rgba(${hz.map(v => v - 22)},${0.12 * wf})`);
   ctx.fillStyle = haze; ctx.fillRect(0, 0, VW, VH);
@@ -333,13 +335,13 @@ function drawRain(dt) {
   const n = Math.round((LOWG() ? 300 : 800) * wf), far = 28, near = wxNear(), C = WX_CAM, c = Math.cos(CAMYAW), s = Math.sin(CAMYAW);
   if (RAIN.length > n) RAIN.length = n;
   while (RAIN.length < n) { const d = {fall: 8 + Math.random() * 2.5}; wxSpawn(d, far, 6); RAIN.push(d); }
-  const wind = [0.8, 0.4];
+  const wind = [0.8, 0.4], wide = 5 * wxWide();
   // Two strokes: the far drops faint and thin, the near ones a little brighter
   const paths = [new Path2D(), new Path2D()];
   for (const d of RAIN) {
     d.x += wind[0] * dt; d.y += wind[1] * dt; d.z -= d.fall * dt;
     const dx = d.x - CAMX, dy = d.y - CAMY, fwd = dx * c + dy * s, lat = dy * c - dx * s;
-    if (fwd < -1 || fwd > far + 4 || Math.abs(lat) > 3 + fwd * 1.0) { wxSpawn(d, far, 6); continue; }
+    if (fwd < -1 - wide || fwd > far + 4 || Math.abs(lat) > 3 + wide * 1.5 + fwd * 1.0) { wxSpawn(d, far, 6); continue; }
     if (d.z < elev(d.x, d.y)) { wxSpawn(d, far, 6, true); continue; }
     // The streak: where the drop is, and where it was against the camera a moment ago
     const a = wxProj(d.x, d.y, d.z, near);
@@ -358,7 +360,7 @@ function drawRain(dt) {
 // and streak at speed
 function drawSnow(dt) {
   const wf = wxFall();
-  const haze = ctx.createLinearGradient(0, HOR - VH * 0.3, 0, VH);
+  const hy = horY(), haze = ctx.createLinearGradient(0, hy - VH * 0.3, 0, hy + VH - HOR);
   haze.addColorStop(0, `rgba(225,230,236,${0.55 * wf})`); haze.addColorStop(0.4, `rgba(215,220,228,${0.25 * wf})`); haze.addColorStop(1, `rgba(210,215,222,${0.08 * wf})`);
   ctx.fillStyle = haze; ctx.fillRect(0, 0, VW, VH);
   wxCamStep(dt);
@@ -366,7 +368,7 @@ function drawSnow(dt) {
     near = wxNear(), C = WX_CAM, t = performance.now() / 1000, c = Math.cos(CAMYAW), s = Math.sin(CAMYAW);
   if (FLAKES.length > n) FLAKES.length = n;
   while (FLAKES.length < n) { const f = {r: 0.012 + Math.random() * 0.02, fall: 0.8 + Math.random() * 0.7, ph: Math.random() * 6}; wxSpawn(f, far, 4); FLAKES.push(f); }
-  const wind = [0.6, 0.3];
+  const wind = [0.6, 0.3], wide = 5 * wxWide();
   ctx.strokeStyle = 'rgba(250,252,255,0.85)'; ctx.lineCap = 'round';
   // Flakes in three sizes on screen, each size one stroke (a dot when still, a streak at speed)
   const paths = [new Path2D(), new Path2D(), new Path2D()], widths = [1.4, 2.6, 4.4];
@@ -374,7 +376,7 @@ function drawSnow(dt) {
     const wx = Math.sin(t * 1.3 + f.ph) * 0.5, wy = Math.cos(t * 0.9 + f.ph * 1.7) * 0.3;   // weaving
     f.x += (wind[0] + wx) * dt; f.y += (wind[1] + wy) * dt; f.z -= f.fall * dt;
     const dx = f.x - CAMX, dy = f.y - CAMY, fwd = dx * c + dy * s, lat = dy * c - dx * s;
-    if (fwd < -1 || fwd > far + 4 || Math.abs(lat) > 3 + fwd * 1.0) { wxSpawn(f, far, 4); continue; }
+    if (fwd < -1 - wide || fwd > far + 4 || Math.abs(lat) > 3 + wide * 1.5 + fwd * 1.0) { wxSpawn(f, far, 4); continue; }
     if (f.z < elev(f.x, f.y)) { wxSpawn(f, far, 4, true); continue; }
     const a = wxProj(f.x, f.y, f.z, near);
     if (!a || a[0] < -50 || a[0] > VW + 50 || a[1] < -50 || a[1] > VH + 50) continue;

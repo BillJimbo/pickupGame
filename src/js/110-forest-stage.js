@@ -115,13 +115,13 @@ function addLeafItems(items, dt) {
     }
     const dx = f.x - CAMX, dy = f.y - CAMY, fwd = dx * c + dy * s, lat = dy * c - dx * s;
     if (fwd < -2 || fwd > 60 || Math.abs(lat) > 12 + fwd * 1.1) { leafSpawn(f, false); continue; }
-    if (fwd > 0.6) vis.push([fwd, f, lat]);   // (the graphics chip cuts everything off at half a meter)
+    const dp = CAMP ? fwd * CPC + (f.z - CAMZ) * CPS : fwd; if (dp > 0.6) vis.push([dp, f, lat, fwd]);   // (the graphics chip cuts everything off at half a meter)
   }
   // Farthest first, each a small tumbling oval, gone by 0.6 m from the lens and by 60 m out
   vis.sort((a, b) => b[0] - a[0]);
   const near = [1e9, 1e9, 1e9, 1e9];
-  for (const [fwd, f, lat] of vis) {
-    const x = VW / 2 + lat * F / fwd, y = HOR + (CAMZ - f.z) * F / fwd, r = Math.min(40, f.s * F / fwd);
+  for (const [fwd, f, lat, along] of vis) {   // (fwd: how deep in the picture)
+    const [x, y] = camPt(along, lat, f.z - CAMZ, 0.5), r = Math.min(40, f.s * F / fwd);
     if (r < 0.5 || x < -50 - VIEW_PAD || x > VW + 50 + VIEW_PAD || y < -50 - VIEW_PAD || y > VH + 50 + VIEW_PAD) continue;
     const a = f.lie ? f.ph : t * f.spin + f.ph, flat = f.lie ? 0.35 : Math.abs(Math.sin(a * 0.7)) * 0.7 + 0.3;
     const al = clamp((fwd - 0.6) / 0.6, 0, 1) * clamp((60 - fwd) / 15, 0, 1), d = Math.hypot(f.x - CAMX, f.y - CAMY);
@@ -164,8 +164,8 @@ function glcLeaf(f, fwd, r, a, w, al) {
   const up = CAMZ - P[0] - P[1] * CAMX - P[2] * CAMY;
   let kMin = 1;
   for (let i = 0; i < n; i++) {
-    const e = i / n * 6.2832, u = Math.cos(e) * r, v = Math.sin(e) * w, R = (u * ca - v * sa) * m, o = i * 3;   // (the screen's y runs down)
-    const x = f.x - s * R - CAMX, y = f.y + c * R - CAMY, z = f.z - (u * sa + v * ca) * m - CAMZ;
+    const e = i / n * 6.2832, u = Math.cos(e) * r, v = Math.sin(e) * w, R = (u * ca - v * sa) * m, o = i * 3,   // (the screen's y runs down)
+    U = (u * sa + v * ca) * m, x = f.x - s * R + c * CPS * U - CAMX, y = f.y + c * R + s * CPS * U - CAMY, z = f.z - CPC * U - CAMZ;
     // k: how far along its line of sight, camera to corner, the corner meets the ground
     const k = up > LEAF_LIFT ? clamp((up - LEAF_LIFT) / Math.max(0.01, P[1] * x + P[2] * y - z), 0.7, 1.25) : 1, kk = f.lie ? k : 1;
     kMin = Math.min(kMin, k);

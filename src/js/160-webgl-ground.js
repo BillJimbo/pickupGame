@@ -113,18 +113,18 @@ function glInit() {
     gl.attachShader(prog, sh(gl.VERTEX_SHADER, `
       attribute vec3 aPos; attribute vec3 aNrm; attribute vec2 aUV;
       uniform vec3 uCam; uniform vec2 uCS; uniform float uF; uniform vec2 uCtr; uniform vec2 uSize; uniform vec2 uTO; uniform vec2 uRoll;
-      uniform vec3 uShC; uniform vec3 uShX; uniform vec3 uShY;
+      uniform vec3 uShC; uniform vec3 uShX; uniform vec3 uShY; ${TILT_GLSL}
       varying vec2 vUV; varying vec3 vN; varying float vFwd; varying vec2 vD; varying vec2 vShL;
       void main() {
         float dx = aPos.x - uCam.x, dy = aPos.y - uCam.y;
-        float f = dx * uCS.x + dy * uCS.y, r = dy * uCS.x - dx * uCS.y, u = aPos.z - uCam.z;
+        float f = dx * uCS.x + dy * uCS.y, r = dy * uCS.x - dx * uCS.y, u = aPos.z - uCam.z; vFwd = f; tilt(f, u);   // (vFwd: along the ground, whatever way the camera is tilted)
         // proj(): x = ctr.x + F r / f, y = ctr.y - F u / f, as clip coordinates with w = f (so it is perspective-correct);
         // the offset from ctr turned by the cockpit roll (uRoll: its cos and sin), as the 2D canvas turns its painting
         float near = 0.5, far = 2000.0;
         gl_Position = vec4((2.0 * uCtr.x / uSize.x - 1.0) * f + 2.0 * uF * (r * uRoll.x + u * uRoll.y) / uSize.x,
                            (1.0 - 2.0 * uCtr.y / uSize.y) * f + 2.0 * uF * (u * uRoll.x - r * uRoll.y) / uSize.y,
                            (f * (far + near) - 2.0 * far * near) / (far - near), f);
-        vUV = aUV; vN = aNrm; vFwd = f;
+        vUV = aUV; vN = aNrm;
         vD = aPos.xy - uTO;   // world position less a multiple of the noise's repeat, so the numbers stay small
         vec3 sq = aPos - uShC; vShL = vec2(dot(sq, uShX), dot(sq, uShY));   // (where it lies in the sun's shadow map, 225)
       }`));
@@ -439,12 +439,13 @@ function glTerrain() {
   const pw = Math.round(VW * DPR), ph = Math.round(VH * DPR);
   if (GLT.cv.width !== pw || GLT.cv.height !== ph) { GLT.cv.width = pw; GLT.cv.height = ph; }
   gl.viewport(0, 0, pw, ph);
-  gl.clearColor(0, 0, 0, 0); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.clearColor(0, 0, 0, 0); gl.clearDepth(1); gl.depthMask(true); gl.clear((SKG.drawn ? 0 : gl.COLOR_BUFFER_BIT) | gl.DEPTH_BUFFER_BIT);   // (the tilted sky is in it already: 106)
+  SKG.drawn = false;
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.CULL_FACE);
   gl.useProgram(GLT.prog);
   const c = Math.cos(CAMYAW), s = Math.sin(CAMYAW), SD = SUN.shade;
   gl.uniform3f(L.cam, CAMX, CAMY, CAMZ); gl.uniform2f(L.cs, c, s); gl.uniform1f(L.F, F);
-  gl.uniform2f(L.ctr, VW / 2, HOR); gl.uniform2f(L.size, VW, VH); gl.uniform2f(L.roll, Math.cos(VIEW_ROLL), Math.sin(VIEW_ROLL));
+  tiltGL(gl, GLT.prog); gl.uniform2f(L.ctr, VW / 2, HOR); gl.uniform2f(L.size, VW, VH); gl.uniform2f(L.roll, Math.cos(VIEW_ROLL), Math.sin(VIEW_ROLL));
   gl.uniform3f(L.sun, SD[0], SD[1], SD[2]); gl.uniform1f(L.far, glFar());
   gl.uniform1f(L.wet, SHOWCASE || flags.snow ? 1 : wxDim());
   gl.uniform1f(L.dull, S.wx ? 1 - wxSun() : 0); gl.uniform1f(L.snow, isOffMap() ? -wxCover() : wxCover());
