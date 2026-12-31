@@ -280,7 +280,8 @@ function gcRR(g, x, y, w, h, r, col) { r = Math.max(0, Math.min(r, w / 2, h / 2)
 // middle; the result keeps each number's box, which the tests read
 function gcNumbers(g, st, I, want, d, place) {
   const div = I.div || 1, small = Math.max(want * 0.82, 7.4 * d);
-  for (let step = I.step, k = 0; k < 4; step *= 2, k++) for (const px of k ? [Math.max(want, 7.4 * d)] : [Math.max(want, 7.4 * d), small]) {
+  const more = I.k === 'speed' && I.step === 20 ? [1, 2, 3, 4, 8] : [1, 2, 4, 5, 8];   // 20, 40, 60... or 10, 20, 40, 50...
+  for (let k = 0, step = I.step; k < 5; step = I.step * more[++k]) for (const px of k ? [Math.max(want, 7.4 * d)] : [Math.max(want, 7.4 * d), small]) {
     gcFont(g, st, px);
     const out = []; let ok = true;
     for (let v = I.first || 0; v <= I.max + 1e-6; v += step) {
@@ -288,11 +289,11 @@ function gcNumbers(g, st, I, want, d, place) {
       if (p && Math.abs(p.x - x) < (p.w + w) / 2 + px * 0.16 && Math.abs(p.y - y) < (p.h + h) / 2 + px * 0.12) { ok = false; break; }
       out.push({v, s, x, y, w, h});
     }
-    if (ok || k === 3) return {step, px, list: out};
+    if (ok || k === 4) return {step, px, list: out};
   }
 }
 function gcTicks(I, step, len) {   // the ticks between the numbers: [value, 0 long / 1 middle / 2 short]; len: pixels per unit of value
-  const T = [], subs = I.k === 'tach' ? (step / I.step >= 2 ? [2, 4, 10] : [5, 4, 2]) : step >= 40 ? [8, 4, 2] : step >= 20 ? [10, 4, 2] : [5, 2];
+  const T = [], subs = I.k === 'tach' ? (step / I.step >= 2 ? [2, 4, 10] : [5, 4, 2]) : step === 60 ? [6, 3] : step === 50 ? [5] : step >= 40 ? [8, 4, 2] : step >= 20 ? [10, 4, 2] : [5, 2];
   const n = subs.find(q => step / q * len >= 3.4) || 1, mid = n % 2 ? 0 : n / 2;
   for (let v = (I.first || 0) - (I.first ? step : 0), i = 0; v <= I.max + 1e-6; v = (I.first || 0) - (I.first ? step : 0) + ++i * step / n) if (v >= -1e-6) T.push([v, i % n === 0 ? 0 : i % n === mid ? 1 : 2]);
   return T;
@@ -340,7 +341,7 @@ function gcFace(g, I, C, st, X, Y, R, d) {
     for (let q = s0; q <= tp; q += s0) { const a = A(q / k), t = gcAt(X, Y, a, rn - px * 0.3), p = gcAt(X, Y, a, inner), e = gcAt(X, Y, a, inner + R * 0.035); g.fillText(String(q), t[0], t[1]); g.beginPath(); g.moveTo(...p); g.lineTo(...e); g.stroke(); }
   }
   // what it reads
-  if (css > 24 && !I.digit && !I.r0 && !I.nou) { gcFont(g, st, Math.max(R * 0.1, 5.2 * d), 500); g.fillStyle = gcMix(C.ink, C.face, 0.25); const p = I.nob ? gcAt(X, Y, -28, R * 0.5) : I.fan ? [X, Y - R * (I.fan + 0.05)] : [X, Y + R * (I.unitY ?? (I.k === 'speed' ? 0.34 : 0.5))]; if (!I.fan || I.fan < 0.6 || I.nob) g.fillText(I.unit, p[0], p[1]); }
+  if (css > 24 && !I.digit && !I.r0 && !I.nou) { gcFont(g, st, Math.max(R * 0.1, 5.2 * d), 500); g.fillStyle = gcMix(C.ink, C.face, 0.25); const p = I.nob ? gcAt(X, Y, -28, R * 0.5) : I.fan ? [X, Y - R * (I.fan + 0.05)] : [X, Y + R * (I.unitY ?? (I.k === 'speed' ? 0.34 : 0.5))]; const u = I.fan ? I.unit : [I.unit, I.k === 'tach' ? I.unit.split(' ')[1] || '' : ''].find(t => g.measureText(t).width < R * (I.k === 'tach' ? 0.74 : 0.5)); if (u && (!I.fan || I.fan < 0.6 || I.nob)) g.fillText(u, p[0], p[1]); }   // (left out where it would run into the numbers)
 }
 // A small gauge's scale: end marks, ticks, its word and its red part
 function gcSmallFace(g, I, C, st, X, Y, R, d) {
