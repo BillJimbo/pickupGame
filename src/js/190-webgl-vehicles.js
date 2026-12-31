@@ -6,11 +6,11 @@
 // wins where two faces lie in the same plane, as it did when painted last. A shadow is still painted in 2D, which now
 // lands on the ground under everything, since this all happens before the first slice is copied in. Car lamps become
 // halos facing the camera. On the Classic renderer none of this runs and the models paint themselves as before.
-const GLC = {on: false, rec: false, cx: 0, cy: 0, seq: 0, reach: 399, ds: [], n: 0, nT: 0, nG: 0, o: null, t: null, g: null, vbo: null, tbo: null, gbo: null};
+const GLC = {on: false, rec: false, cx: 0, cy: 0, seq: 0, reach: 399, ds: [], n: 0, nT: 0, nG: 0, o: null, t: null, g: null, vbo: null, tbo: null, gbo: null, dirt: [], nDirt: 0};   // (dirt: the stretches of the solid list that are dirty cars, 193)
 const GLC_V = 180000;   // vertices kept for each list (a car is about 700)
 function glcList() { const b = new ArrayBuffer(GLC_V * 28); return {f: new Float32Array(b), u: new Uint32Array(b)}; }
 function glcBegin(on) {
-  GLC.on = on; GLC.rec = false; GLC.ds.length = 0; GLC.n = GLC.nT = GLC.nG = 0; smFrame(on);   // (smFrame: the smooth bodies' records, cap and idle building)
+  GLC.on = on; GLC.rec = false; GLC.ds.length = 0; GLC.n = GLC.nT = GLC.nG = GLC.nDirt = 0; DIRT.used = 0; smFrame(on);   // (smFrame: the smooth bodies' records, cap and idle building)
   if (on && !GLC.o) { const gl = GLT.gl; GLC.o = glcList(); GLC.t = glcList(); GLC.g = glcList(); GLC.vbo = gl.createBuffer(); GLC.tbo = gl.createBuffer(); GLC.gbo = gl.createBuffer(); }
 }
 // A vehicle (or anything else made of boxes) for this frame: recorded now on WebGL, or left to the painter on Classic
@@ -58,7 +58,7 @@ function glcBox(cp, u0, u1, v0, v1, z0, z1, side, top, end) {
   // (which faces turn toward the eye, measured in the vehicle's own frame)
   const cu = R ? ex * R.fx + ey * R.fy + ez * R.fz : ex * cp.hx + ey * cp.hy, cv = R ? ex * R.rx + ey * R.ry + ez * R.rz : ex * rx + ey * ry, camZ = R ? ex * R.ux + ey * R.uy + ez * R.uz : ez;
   const alpha = Math.round(ctx.globalAlpha * 255), L = alpha < 255 ? GLC.t : GLC.o;
-  GQ_R = R; GQ_cp = cp; GQ_rx = rx; GQ_ry = ry; GQ_pt = CUR_PITCH; GQ_wdz = wdz; GQ_k = 1 - GLC.seq++ * 1.5e-5; GQ_a = alpha; GQ_f = L.f; GQ_u = L.u;
+  GQ_R = R; GQ_cp = cp; GQ_rx = rx; GQ_ry = ry; GQ_pt = CUR_PITCH; GQ_wdz = wdz; GQ_k = 1 - GLC.seq++ * 1.5e-5; GQ_a = alpha === 255 && DIRT.box ? DIRT_CODE[CUR_WHEEL ? 3 : DIRT.now] : alpha; GQ_f = L.f; GQ_u = L.u;
   GQ_n = alpha < 255 ? GLC.nT : GLC.n;
   if (DENT_ON && !CUR_WHEEL && R && dentReaches(DENT_ON, u0, u1, v0, v1, z0 - DENT_DZ, z1 - DENT_DZ)) {   // (pushed in here: 143-dents.js)
     const st = DENT_ON, dz = DENT_DZ, T = glcDentTile;
@@ -84,7 +84,7 @@ function glcFaces(cp, wdz, polys) {
   let n = alpha < 255 ? GLC.nT : GLC.n;
   for (const [pts, col] of polys) {
     if (n > GLC_V - pts.length * 3) break;
-    const k = 1 - GLC.seq++ * 1.5e-5, q = glsCol(NIGHT_K !== null ? nightTint(col, NIGHT_K) : col), c = (alpha << 24 | Math.min(255, q[2]) << 16 | Math.min(255, q[1]) << 8 | Math.min(255, q[0])) >>> 0;
+    const k = 1 - GLC.seq++ * 1.5e-5, q = glsCol(NIGHT_K !== null ? nightTint(col, NIGHT_K) : col), c = ((alpha === 255 && DIRT.box ? DIRT_CODE[3] : alpha) << 24 | Math.min(255, q[2]) << 16 | Math.min(255, q[1]) << 8 | Math.min(255, q[0])) >>> 0;
     const W = pts.map(([U, V, Z]) => { if (R) { const w = rigidPt(R, U, V, Z, 0); w[2] += wdz; return w; } const x = cp.x + cp.hx * U + rx * V, y = cp.y + cp.hy * U + ry * V; return [x, y, elev(x, y) + Z + LIFT]; });
     const put = w => { const o = n * 7; f[o] = CAMX + (w[0] - CAMX) * k + GOX; f[o + 1] = CAMY + (w[1] - CAMY) * k + GOY; f[o + 2] = CAMZ + (w[2] - CAMZ) * k; u[o + 3] = c; f[o + 4] = cx; f[o + 5] = cy; f[o + 6] = GLC.reach; n++; };
     for (let i = 1; i < W.length - 1; i++) { put(W[0]); put(W[i]); put(W[i + 1]); }

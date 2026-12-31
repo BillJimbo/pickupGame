@@ -445,7 +445,7 @@ function s3EnterUnit(msg, at = null, visit = false) {
 const S3_UNIT_W = 7.2, S3_UNIT_D = 10, S3_UNIT_H = 3.1;
 const S3_UNIT_SPEC = {
   kind: 'unit',
-  help: '<b>WASD</b> walk · <b>click</b>, then the mouse or arrows to look · <b>E</b> drive / use · <b>R</b> work on a car · <b>C</b> make current · <b>X</b> sell · <b>Esc</b> save and quit',
+  help: '<b>WASD</b> walk · <b>click</b>, then the mouse or arrows to look · <b>E</b> drive / use · <b>R</b> work on a car · <b>C</b> make current / wash · <b>X</b> sell · <b>Esc</b> save and quit',
   title: () => 'STORAGE UNIT 14  ·  CEDAR SELF STORAGE',
   status: () => s3GarStatus(),
   layout() {
@@ -466,6 +466,7 @@ const S3_UNIT_SPEC = {
       [`Engine ${dcHides(car) ? '?' : Math.round(car.engine) + '%'}  ·  Body ${Math.round(car.body)}%  ·  Rust ${Math.round(car.rust || 0)}%  ·  ${Math.round(car.miles).toLocaleString('en-US')} mi  ·  worth about ${fmt$(carValue(car))}`, '#b8b4aa', 14],
       ...(car.nr ? [[car.nr.known ? `Doesn't run: ${DC_FAULTS[car.nr.k].name.toLowerCase()}` : "Doesn't run", '#e2774f', 15]] : []),
       GW.work && GW.work.car === car ? ['Hold E: ' + GW.work.name, '#e0b72a', 14] : car.nr ? [hlBy() ? 'E: put it on the trailer   R: work on it' : `R: ${car.nr.known ? 'work on it' : 'find out what is wrong'}`, '#9fd08a', 14] : ['E: drive it out   R: work on it' + (cur ? '' : '   C: make it the current car'), '#9fd08a', 14],
+      ...(cur || car.nr ? dirtWashLine(car) : dirtSay(car) ? [[dirtSay(car), '#c9a36a', 14]] : []),   // (C makes it current first; 193)
       [(PAD.live ? padName(8) : keyName(bindOf('photo'))) + ': photograph it', '#b8b4aa', 13],
       car.promise ? [car.promise, '#b8b4aa', 13] : car.keep && !CAREER.cupWon ? ["Bill's Corvette. Not for sale: the garage is riding on it", '#b8b4aa', 13] : SM3.confirm === car.uid ? [`Press X again to sell it to a dealer for ${fmt$(s3SellPrice(car))}`, '#e2774f', 14] : [`X: sell it (about ${fmt$(s3SellPrice(car))}${s3WorkPay(car) ? `, ${fmt$(s3WorkPay(car))} of it for your work` : ''})`, '#b8b4aa', 13]];
   },
@@ -477,6 +478,7 @@ const S3_UNIT_SPEC = {
     }
     const car = T.car && T.car.car;
     if (!car) return;
+    if (key === 'C' && (car.nr || car.uid === CAREER.current) && dirtSay(car)) return dirtWash(car);
     if (key === 'C' && !car.nr && car.uid !== CAREER.current) { CAREER.current = car.uid; careerSave(); GW.msg = carTitle(car) + ' is your current car now'; GW.msgT = 3; }
     if (key === 'R') return s3ShopOpen(car);
     if (GW.work && GW.work.car === car) return;   // (E is held to do the job)
@@ -902,9 +904,10 @@ const S3_BILLS_SPEC = {
     if (car.job) return bwLines(car);
     return [[carTitle(car), '#e0b72a', 18],
       [`Engine ${dcHides(car) ? '?' : Math.round(car.engine) + '%'}  ·  Oil ${Math.round(car.oil)}%  ·  Body ${Math.round(car.body)}%  ·  Rust ${Math.round(car.rust || 0)}%  ·  Tires ${Math.round(treadOf(car))}%  ·  Fuel ${Math.round(tankLeft(car) / tankFor(rosterOf(car).body) * 100)}%`, '#b8b4aa', 14],
-      GW.work && GW.work.car === car ? ['Hold E: ' + GW.work.name, '#e0b72a', 14] : [`E: work on it in Bill's bay (${s3BayFee() ? fmt$(s3BayFee()) + ' a job' : 'free'}), or have Bill do it`, '#9fd08a', 14]];
+      GW.work && GW.work.car === car ? ['Hold E: ' + GW.work.name, '#e0b72a', 14] : [`E: work on it in Bill's bay (${s3BayFee() ? fmt$(s3BayFee()) + ' a job' : 'free'}), or have Bill do it`, '#9fd08a', 14], ...dirtWashLine(car)];
   },
   use(T, key) {
+    if (key === 'C' && T && T.car && !T.spot && !T.car.car.job && dirtSay(T.car.car)) return dirtWash(T.car.car);
     if (!T || key !== 'E') return;
     if (T.spot) {
       if (T.spot.kind === 'door') return s3LeaveBills();

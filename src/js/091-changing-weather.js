@@ -19,6 +19,8 @@ const wxFlakes = () => S.wx ? S.wx.snow : snowing();
 // The fixed Snow's white ground is baked into the map; changing snow is laid over the picture instead, by how much there is
 const snowGround = () => !S.wx && snowing();
 const wxCover = () => SEA.on ? seaCoverHere() : S.wx && S.wx.snow && !SHOWCASE && !isNightMap() && !isTrailMap() && MAP_KIND !== 'frost' ? S.rain || 0 : 0;
+// How much snow is under the wheels (in the story a plowed road is bare in the middle of white fields)
+const wxUnder = () => SEA.on ? (wxFlakes() ? S.rain || 0 : 0) : wxCover();
 // The ground's darkness, wet and under cloud (the fixed Rain's 0.72 when both are full)
 const wxDim = () => S.wx ? 1 - 0.1 * S.wx.cloud - (S.wx.snow ? 0 : 0.18 * (S.rain || 0)) : 1 - 0.28 * (S.rain || 0);
 // How much of the sun gets through (its shadows go with the first real cloud)

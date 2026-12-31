@@ -141,12 +141,12 @@ function queued(fn) {
   q.sort((a, b) => b.d - a.d);
   for (const e of q) {
     if (e.wh) { CUR_PITCH = 0; CUR_WHEEL = true; drawWheelNow(e.cp, e.u0, e.u1, e.v0, e.v1, e.z0, e.z1, e.side); CUR_WHEEL = false; }
-    else { CUR_PITCH = e.pz; CUR_WHEEL = e.wheel; drawBoxNow(e.cp, e.u0, e.u1, e.v0, e.v1, e.z0, e.z1, e.side, e.top, e.end, e.lamps); CUR_PITCH = 0; CUR_WHEEL = false; }
+    else { CUR_PITCH = e.pz; CUR_WHEEL = e.wheel; DIRT.now = e.dk; drawBoxNow(e.cp, e.u0, e.u1, e.v0, e.v1, e.z0, e.z1, e.side, e.top, e.end, e.lamps); CUR_PITCH = 0; CUR_WHEEL = false; DIRT.now = 0; }
   }
   MQ_USED = base;   // (a queue drawn inside fn has already given its entries back)
 }
 function mqEntry(d) {
-  const e = MQ_POOL[MQ_USED] || (MQ_POOL[MQ_USED] = {d: 0, wh: false, cp: null, u0: 0, u1: 0, v0: 0, v1: 0, z0: 0, z1: 0, side: null, top: null, end: null, lamps: null, pz: 0, wheel: false});
+  const e = MQ_POOL[MQ_USED] || (MQ_POOL[MQ_USED] = {d: 0, wh: false, cp: null, u0: 0, u1: 0, v0: 0, v1: 0, z0: 0, z1: 0, side: null, top: null, end: null, lamps: null, pz: 0, wheel: false, dk: 0});
   MQ_USED++; e.d = d; MODEL_Q.push(e);
   return e;
 }
@@ -165,7 +165,7 @@ function drawBox(cp, u0, u1, v0, v1, z0, z1, side, top, end, lamps) {
   const e = mqEntry(QFIRST ? 1e9 : QKEY !== null ? QKEY + near : near);
   e.wh = false; e.cp = cp; e.u0 = u0; e.u1 = u1; e.v0 = v0; e.v1 = v1; e.z0 = z0; e.z1 = z1; e.side = side; e.top = top; e.end = end; e.lamps = lamps;
   e.pz = QFIRST ? 0 : BODY_PITCH;   // wheels stay put; the body pitches over them
-  e.wheel = QFIRST;
+  e.wheel = QFIRST; e.dk = DIRT.kind;   // (what it is made of, for the dirt: 193)
 }
 let CUR_WHEEL = false;   // a wheel is being drawn: it stays on the ground within its travel while the body moves on its springs
 const wheelDz = (R, u0, u1, v0, v1) => { const q = rigidPt(R, (u0 + u1) / 2, (v0 + v1) / 2, 0); return clamp(elev(q[0], q[1]) - q[2], -R.td, R.tb); };
@@ -179,6 +179,7 @@ function drawBoxNow(cp, u0, u1, v0, v1, z0, z1, side, top, end, lamps) {
   const cu = R ? ex * R.fx + ey * R.fy + ez * R.fz : ex * cp.hx + ey * cp.hy;
   const cv = R ? ex * R.rx + ey * R.ry + ez * R.rz : ex * rx + ey * ry;
   const camZ = R ? ex * R.ux + ey * R.uy + ez * R.uz : ez;
+  if (DIRT.cur && !CUR_WHEEL && R && ctx.globalAlpha > 0.99) return dirtBoxNow(P, cu, cv, camZ, u0, u1, v0, v1, z0, z1, side, top, end);   // (dirty: 193)
   const quad = (a, b, c, d, col) => seamFill([P(...a), P(...b), P(...c), P(...d)], NIGHT_K !== null ? nightTint(col, NIGHT_K) : col);
   const dot = (u, v, z, col) => {
     const p = P(u, v, z);
@@ -265,7 +266,7 @@ function drawRamModelRaw() {
   for (const s of [-1, 1]) drawBox(cp, -3.24, -3.2, s > 0 ? 0.78 : -1.0, s > 0 ? 1.0 : -0.78, 1.1, 1.45, '#c23a2a', '#c23a2a', '#e04a32', null);
   // Crew cab: the body up to the window line, then glass, then the roof
   drawBox(cp, -0.6, 1.4, -0.98, 0.98, 1.1, 1.55, red, rt, rb, null);
-  QKEY = -5e8; drawBox(cp, -0.5, 1.25, -0.95, 0.95, 1.55, 1.92, '#141b23', '#1c2630', '#141b23', null); QKEY = null;
+  QKEY = -5e8; DIRT.kind = 1; drawBox(cp, -0.5, 1.25, -0.95, 0.95, 1.55, 1.92, '#141b23', '#1c2630', '#141b23', null); DIRT.kind = 0; QKEY = null;
   QKEY = -1e9; drawBox(cp, -0.55, 1.18, -0.93, 0.93, 1.92, 2.0, red, rt, rb, null); QKEY = null;
   // Tow mirrors on the doors
   for (const s of [-1, 1]) drawBox(cp, 1.0, 1.18, s > 0 ? 1.0 : -1.38, s > 0 ? 1.38 : -1.0, 1.5, 1.82, '#1b1a18', '#2a2825', '#1b1a18', null);
@@ -434,9 +435,10 @@ function drawShapeModelRaw(car) {
     if (d && d.box) { [, u0, u1, v0, v1, z0, z1] = d.box; z0 += cdz; z1 += cdz; }   // (a loose part, moved with the body)
     if ((d && d.broken) || (D && D.mods.has(idx))) c = [c[0], c[1], '#3a3630'];   // the lamp lens smashed: dark
     QKEY = ord ? ord[idx] : keyOf[k] ?? null;
+    if (DIRT.cur) DIRT.kind = DIRT_KIND[k] || 0;
     drawBox(cp, u0, u1, v0, v1, z0, z1, c[0], c[1], c[2], null);
   });
-  QKEY = null;
+  QKEY = null; DIRT.kind = 0;
   if (plan) drawDamagePatches(cp, cdz ? cosmShiftPlan(plan, cdz) : plan);
 }
 

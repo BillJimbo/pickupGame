@@ -40,8 +40,8 @@ function smInit() {
       uniform vec2 uNF; uniform mat3 uRot; uniform vec3 uPiv;
       uniform vec4 uMc[${SM_NMAT}]; uniform vec4 uMp[${SM_NMAT}];
       uniform float uShP; uniform vec3 uSC; uniform vec3 uSX; uniform vec3 uSY; uniform vec3 uSZ;
-      varying vec3 vN; varying vec3 vP; varying vec4 vMc; varying vec4 vMp; varying float vG;
-      ${ND ? `uniform vec4 uD0[${ND}]; uniform vec4 uD1[${ND}]; uniform vec4 uD2[${ND}]; uniform float uDn; uniform vec4 uDB; uniform vec4 uDZ; uniform vec4 uDW; varying vec4 vB;
+      varying vec3 vN; varying vec3 vP; varying vec4 vMc; varying vec4 vMp; varying float vG; varying vec4 vB;
+      ${ND ? `uniform vec4 uD0[${ND}]; uniform vec4 uD1[${ND}]; uniform vec4 uD2[${ND}]; uniform float uDn; uniform vec4 uDB; uniform vec4 uDZ; uniform vec4 uDW;
       ${DENT_KEEP_GLSL}` : ''}
       void main() {
         vec3 p = aP, n = aN; float pt = uPt;
@@ -63,8 +63,9 @@ function smInit() {
           n = vec3(m.x * c2 - m.y * s2, m.x * s2 + m.y * c2, m.z);
           pt = 0.0;
         }
-        ${ND ? `vB = vec4(p, uWheel > 0.5 && (uWheel < 1.5 || uWheel > 2.5) ? -1.0 : aM);
-        if (uDn > 0.5 && vB.w > -0.5) {   // the body pushed in by each dent (dentAt in 143 is the same sum)
+        // (where it is on the car, and its material: for the dents and the dirt, 193. A wheel is given round its own axle, w -2; what is in the cabin -1)
+        vB = uWheel > 0.5 && uWheel < 1.5 ? vec4(aP, -2.0) : vec4(p, uWheel > 2.5 ? -1.0 : aM);
+        ${ND ? `if (uDn > 0.5 && vB.w > -0.5) {   // the body pushed in by each dent (dentAt in 143 is the same sum)
           float wob = 1.0 + 0.24 * sin(p.x * 9.0 + p.z * 7.0) * sin(p.y * 8.0 + p.z * 5.0); vec3 q0 = p;
           for (int i = 0; i < ${ND}; i++) {
             if (float(i) >= uDn) break;
@@ -95,7 +96,8 @@ function smInit() {
       varying vec3 vN; varying vec3 vP; varying vec4 vMc; varying vec4 vMp; varying float vG;
       uniform vec3 uCam; uniform vec3 uSun; uniform vec3 uNight; uniform float uAlpha; uniform vec3 uClip; uniform vec3 uClip2; uniform float uSunK; uniform vec2 uAmb;
       uniform vec3 uFC;
-      ${ND ? `uniform vec4 uD0[${ND}]; uniform vec4 uD1[${ND}]; uniform vec4 uD2[${ND}]; uniform float uDn; uniform vec4 uDB; uniform vec4 uDZ; uniform vec4 uDG; uniform vec4 uDW; uniform vec3 uFx; uniform vec3 uRx; uniform vec3 uUx; varying vec4 vB;
+      ${hp === 'highp' ? `uniform vec3 uFx; uniform vec3 uRx; uniform vec3 uUx; uniform vec4 uW; uniform float uKon; varying vec4 vB; ${DIRT_GLSL}` : ''}
+      ${ND ? `uniform vec4 uD0[${ND}]; uniform vec4 uD1[${ND}]; uniform vec4 uD2[${ND}]; uniform float uDn; uniform vec4 uDB; uniform vec4 uDZ; uniform vec4 uDG; uniform vec4 uDW;
       ${DENT_KEEP_GLSL}
       float dH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float dNo(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(dH(i), dH(i + vec2(1.0, 0.0)), f.x), mix(dH(i + vec2(0.0, 1.0)), dH(i + 1.0), f.x), f.y); }
@@ -151,6 +153,13 @@ function smInit() {
           }
         }` : ''}
         if (nv < 0.0) { N = -N; nv = -nv; }
+        ${hp === 'highp' ? `if (uKon > 0.5 && (vB.w > -0.5 || vB.w < -1.5)) {   // mud, dust, snow, rain (193)
+          float mi = floor(vB.w + 0.5), kd = mi < -1.5 ? 3.0 : mi > 1.5 && mi < 2.5 ? 1.0 : (mi > 5.5 && mi < 9.5) || (mi > 10.5 && mi < 12.5) || (mi > 37.5 && mi < 45.5) ? 2.0 : 0.0;
+          if (!((mi > 18.5 && mi < 19.5) || (mi > 26.5 && mi < 27.5 && vB.z < uK[4].w * 0.88))) {   // (not on the seats, but on a soft top)
+            carDirt(vB.xyz + (kd > 2.5 ? vec3(0.0, floor(uW.x * 3.0) * 7.0, 0.0) : vec3(0.0)), vec3(dot(N, uFx), dot(N, uRx), dot(N, uUx)), kd, length(uCam - vP), mc, mp, N);
+            nv = max(0.0, dot(N, V));
+          }
+        }` : ''}
         float dif = max(0.0, dot(N, uSun));
         float vis = 1.0;
         if (uShK > 0.0 && dif > 0.0) { vec3 q = vP - uFC; vis = shadowVis(vec3(dot(q, uFX), dot(q, uFY), dot(q, uFZ)), N, dif); dif *= vis; }   // (another thing's shadow: 225)
@@ -169,7 +178,7 @@ function smInit() {
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
     const U = k => gl.getUniformLocation(prog, k);
     CELG.loc = {};
-    for (const k of ['uCam', 'uCS', 'uF', 'uCtr', 'uSize', 'uRoll', 'uO', 'uFx', 'uRx', 'uUx', 'uPt', 'uWheel', 'uW', 'uSide', 'uTr', 'uWdz', 'uPod', 'uNF', 'uRot', 'uPiv', 'uClip', 'uClip2', 'uSunK', 'uAmb', 'uMc', 'uMp', 'uSun', 'uNight', 'uAlpha', 'uShP', 'uSC', 'uSX', 'uSY', 'uSZ', 'uFC', 'uDn', 'uDB', 'uDZ', 'uDG', 'uDW', 'uD0', 'uD1', 'uD2']) CELG.loc[k] = U(k)
+    for (const k of ['uCam', 'uCS', 'uF', 'uCtr', 'uSize', 'uRoll', 'uO', 'uFx', 'uRx', 'uUx', 'uPt', 'uWheel', 'uW', 'uSide', 'uTr', 'uWdz', 'uPod', 'uNF', 'uRot', 'uPiv', 'uClip', 'uClip2', 'uSunK', 'uAmb', 'uMc', 'uMp', 'uSun', 'uNight', 'uAlpha', 'uShP', 'uSC', 'uSX', 'uSY', 'uSZ', 'uFC', 'uDn', 'uDB', 'uDZ', 'uDG', 'uDW', 'uD0', 'uD1', 'uD2', 'uKon', 'uK']) CELG.loc[k] = U(k)
     CELG.loc.sh = hp === 'highp' ? shadowLocs(gl, prog) : {uShK: U('uShK')};
     CELG.prog = prog;
     SMG.uint = (typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext) || !!gl.getExtension('OES_element_index_uint');
@@ -310,6 +319,7 @@ function smoothDrawCar(b, opt) {
   let c = SMG.recs[SMG.n];
   if (!c) c = SMG.recs[SMG.n] = {o: new Float32Array(3), ob: new Float32Array(3), f: new Float32Array(3), r: new Float32Array(3), u: new Float32Array(3), night: new Float32Array(3), wh: new Float32Array(16 * 6)};
   SMG.n++;
+  c.dirt = DIRT.cur ? dirtPack(dirtArr(), DIRT.cur, b, tr, (X && X.rideDz) || 0) : null;   // (193-car-dirt.js)
   c.dent = DENT_ON;   // (crash damage: 143-dents.js, 144-other-dents.js)
   c.gpu = body; c.d = d; c.pt = BODY_PITCH; c.tr = tr; c.alpha = ctx.globalAlpha; c.pop = pop; c.popInfo = m.pop; c.dmg = dmg;
   c.mt = smMatFor(sp, m, paint, lit, tail, plan, dmg, ws && ws.hub, X && X.glass);
@@ -363,11 +373,12 @@ function smoothDraw(near, far, cam, shadow) {
   const bind = g => { gl.bindBuffer(gl.ARRAY_BUFFER, g.vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.ib); attr(); };
   const range = (g, grp) => { if (grp[1]) gl.drawElements(gl.TRIANGLES, grp[1], g.type, grp[0] * g.sz); };
   gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1); gl.enableVertexAttribArray(2);
-  let bound = null, mt = null, dent = null;
-  smDent(gl, L, null);
+  let bound = null, mt = null, dent = null, dirt = null;
+  smDent(gl, L, null); smDirt(gl, L, null);
   const frame = (c, o) => { gl.uniform3fv(L.uO, o); gl.uniform3fv(L.uFx, c.f); gl.uniform3fv(L.uRx, c.r); gl.uniform3fv(L.uUx, c.u); gl.uniform1f(L.uPt, c.pt);
     if (c.mt !== mt) { mt = c.mt; gl.uniform4fv(L.uMc, mt.mc); gl.uniform4fv(L.uMp, mt.mp); }
     if (c.dent !== dent) smDent(gl, L, dent = c.dent);
+    if (c.dirt !== dirt && !shadow) smDirt(gl, L, dirt = c.dirt);
     gl.uniform3fv(L.uNight, c.night); gl.uniform1f(L.uAlpha, c.alpha); gl.uniform1f(L.uTr, c.tr); };
   gl.uniform1f(L.uWheel, 0);
   for (let i = 0; i < n; i++) {
@@ -400,6 +411,7 @@ function smoothDraw(near, far, cam, shadow) {
     }
   }
   if (dent) smDent(gl, L, null);
+  if (dirt) smDirt(gl, L, null);
   gl.uniform1f(L.uWheel, 0); gl.uniform1f(L.uShP, 0); gl.uniform1f(L.sh.uShK, 0);   // (the cockpit and the card pictures use this program too: no shadows there)
   gl.useProgram(GLS.prog);   // (back to the scenery's program; its draws set their own attribute pointers)
 }
@@ -414,6 +426,8 @@ function smDent(gl, L, st) {
   gl.uniform4f(L.uDB, st.bf, st.sf / B.w, st.br, st.sr / B.w); gl.uniform4f(L.uDZ, B.u1, B.u0, B.zf, B.zr);
   gl.uniform4fv(L.uDG, st.glass); gl.uniform4f(L.uDW, (B.ws + B.rg) / 2, B.ws, (B.belt + B.top) / 2, B.w);
 }
+// The same for its dirt (193: dirtPack's numbers)
+function smDirt(gl, L, a) { if (!L.uKon) return; gl.uniform1f(L.uKon, a ? 1 : 0); if (a) gl.uniform4fv(L.uK, a); }
 const smGpuId = g => { let id = SMG.ids.get(g); if (id === undefined) { id = SMG.ids.size; SMG.ids.set(g, id); } return id; };
 // The body beyond the glass for a smooth cockpit (its shader already set up from the eye, cut away inside the cabin)
 function smoothCabBody(id, paint, pop) {
@@ -422,6 +436,7 @@ function smoothCabBody(id, paint, pop) {
   const gl = GLT.gl, L = CELG.loc, m = g.m, mt = smMatFor(m.spec, m, paint, false, false, null, null, null), G = m.groups;
   gl.uniform4fv(L.uMc, mt.mc); gl.uniform4fv(L.uMp, mt.mp); gl.uniform1f(L.uWheel, 0);
   smDent(gl, L, playerDentState());   // (your crumpled hood, through the windshield)
+  const dirt = dirtClean(S.dirtS) ? null : dirtPack(dirtArr(), [S.dirtS, 1], id, CFG.r); smDirt(gl, L, dirt);   // (and what is on it)
   gl.bindBuffer(gl.ARRAY_BUFFER, g.vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.ib);
   gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 28, 12); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 28, 24);
   gl.drawElements(gl.TRIANGLES, G.body[1], g.type, G.body[0] * g.sz);
@@ -431,5 +446,5 @@ function smoothCabBody(id, paint, pop) {
     gl.drawElements(gl.TRIANGLES, G.pods[1], g.type, G.pods[0] * g.sz);
     gl.uniform1f(L.uWheel, 0);
   }
-  smDent(gl, L, null);
+  smDent(gl, L, null); smDirt(gl, L, null);
 }
