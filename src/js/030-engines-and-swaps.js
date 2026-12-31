@@ -97,7 +97,8 @@ mergeCarDefs(SWAPS, (d, id) => {
     if (!CARS[c]) throw new Error(`defineCar('${id}'): swapInto lists '${c}', which is not a car`);
     if (!(SWAPS[c] = SWAPS[c] || []).includes(id)) SWAPS[c].push(id);
   }
-  return d.swaps.length ? d.swaps.slice() : undefined;
+  // (a car that loaded earlier may have put its engine in this one's list already: keep those too)
+  const all = [...new Set(d.swaps.concat(SWAPS[id] || []))]; return all.length ? all : undefined;
 });
 // Swap prices: the engine itself, plus Bill's labor to fit it. The engine costs what it is worth, whatever it goes
 // into (the 2JZ and the RB26 carry a legend premium). Labor depends on how hard the job is: a swap within the same
