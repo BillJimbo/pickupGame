@@ -301,15 +301,19 @@ function nightData(only) {
       }
     }
   }
-  // The street lamps stand behind the barriers, every 36 m, with an arm reaching over the road; none on a corner's arc
-  for (let u = 6, k = 0; u < L; u += 36, k++) {
-    const side = k % 2 ? 1 : -1, q = pointAt(u), hw = nightHw(u);
+  // The street lamps stand behind the barriers, every 36 m, with an arm reaching over the road; none on a
+  // corner's arc, and none in the mouth of a side street: it slides along the wall to the nearest clear spot
+  for (let u0 = 6, k = 0; u0 < L; u0 += 36, k++) for (const du of [0, 4, -4, 8, -8, 12, -12]) {
+    const u = u0 + du, side = k % 2 ? 1 : -1; if (u < 0 || u >= L) continue;
+    const q = pointAt(u), hw = nightHw(u);
     let e = hw + 4.4;
     for (const g of legs) { const t = clamp((q.x - g.ax) * g.dx + (q.y - g.ay) * g.dy, 0, g.len); if (Math.hypot(g.ax + g.dx * t - q.x, g.ay + g.dy * t - q.y) < 1) e = legEdge(g, t); }
     const p = roadside(u, side * (e + 0.6));
-    if (nightInside(p.x, p.y, 0) || nightCover(p.x, p.y)) continue;
+    if (nightInside(p.x, p.y, 0) || nightCover(p.x, p.y)) break;
+    if (inStub(p.x, p.y, 0.6)) continue;
     const reach = Math.min(3.6, hw * 0.55);
     lamps.push({x: p.x, y: p.y, hx: p.dx, hy: p.dy, side, reach, lx: p.x - p.rx * side * reach, ly: p.y - p.ry * side * reach, z: nightElev(p.x - p.rx * side, p.y - p.ry * side) + 9.0});
+    break;
   }
   // Flashing amber signals over the closed-off corners
   for (const q of crossings) if (q.back > 0 && q.hw > 7) {
