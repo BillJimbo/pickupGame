@@ -283,7 +283,7 @@ function hlDraw(items, dist) {
   if (!SM3.on) return;
   const one = (p, paint) => { const [x, y] = hlDir(p, -3.6), d = dist(x, y); if (d < 300) glcItem(items, d, x, y, () => { PARKED_CAR = p.on ? false : 'empty'; drawOther('hauler18', p.x, p.y, p.h, paint); PARKED_CAR = false; }); return d; };
   const car = (c, x, y, h, ride, near = 0) => { const d = dist(x, y); if (d > 300) return; const b = rosterOf(c).body, o = {body: b, x, y, h, dents: c.dents, dentRun: S.dentRun};
-    glcItem(items, d - near, x, y, () => { const n = NIGHT_K; if (n === null && c.spot && c.find) NIGHT_K = BF_DIM; PARKED_CAR = 'empty'; WEAR_CAR = c; DENT_CAR = o; RIDE = ride; drawOther(b, x, y, h, mixHex(paintOf(c), '#6b4226', (c.rust || 0) / 100 * 0.6)); RIDE = null; WEAR_CAR = null; PARKED_CAR = false; NIGHT_K = n; }); };
+    glcItem(items, d - near, x, y, () => { const n = NIGHT_K; if (n === null && c.spot && c.find) NIGHT_K = BF_DIM; PARKED_CAR = 'empty'; WEAR_CAR = c; DENT_CAR = o; RIDE = ride; drawOther(b, x, y, h, rustPaint(paintOf(c), c.rust)); RIDE = null; WEAR_CAR = null; PARKED_CAR = false; NIGHT_K = n; }); };
   for (const q of hlLots()) if (hlSpare(q)) { one(q, '#d8692a'); }
   for (const q of hlLots()) if (dist(q.x, q.y) < 160) { const [x, y] = hlDir(q, 1.2, 2.1), cp = {x, y, hx: Math.cos(q.h), hy: Math.sin(q.h)};   // a sign and a key box on a post
     glcItem(items, dist(x, y), x, y, () => { const B = (a, b, c, e, z0, z1, col) => drawBox(cp, a, b, c, e, z0, z1, col, col, col, null); B(-0.04, 0.04, -0.04, 0.04, 0, 1.9, '#8c8f93'); B(-0.05, 0.05, -0.5, 0.5, 1.35, 1.95, '#d8692a'); B(0.05, 0.065, -0.36, 0.36, 1.68, 1.82, '#f4f1e8'); B(0.05, 0.065, -0.22, 0.22, 1.45, 1.57, '#f4f1e8'); B(0.04, 0.16, -0.12, 0.12, 0.95, 1.2, '#3a5a8a'); }); }

@@ -149,19 +149,21 @@ function dirtStep(dt) {
   O.v = 0; O.hot = 0; O.spin = 0; O.mud = false; dirtGrow(F.still, dt, O);
 }
 // Whose dirt the car being drawn shows (from drawModelOf), with how much of it: [state, share], or null for a clean one
-const DIRT_HIT = [null, 1];
+const DIRT_HIT = [null, 1, null], DIRT_NONE = dirtNew();   // (and whose rust: 192)
 function dirtFor(b) {
-  const C = CARS[b]; DIRT_HIT[0] = null; DIRT_HIT[1] = 1;
+  const C = CARS[b]; DIRT_HIT[0] = null; DIRT_HIT[1] = 1; DIRT_HIT[2] = null;
   if (!C || C.horse || C.ball || !(C.shape || C.sideShape) || (C.shape && C.shape.anim)) return null;
+  DIRT_HIT[2] = rustOf();
   if (DRAW_PLAYER && !SHOWCASE) DIRT_HIT[0] = dirtMine();
   else if (WEAR_CAR) DIRT_HIT[0] = dirtOfCar(WEAR_CAR);   // (a story car of yours: the home menu, a Studio shoot, the trailer)
   else if (SHOWCASE) return null;
   else {
-    const F = DIRT.field; if (!F || F.S !== S) return null;
-    DIRT_HIT[0] = PARKED_CAR ? F.still : F.go;
+    const F = DIRT.field;
+    DIRT_HIT[0] = !F || F.S !== S ? null : PARKED_CAR ? F.still : F.go;
     if (!PARKED_CAR) { const s = (b.length * 7 + b.charCodeAt(0) * 3 + b.charCodeAt(b.length - 1) + (CFG.paint ? CFG.paint.charCodeAt(2) + CFG.paint.charCodeAt(5) : 0)) % 11; DIRT_HIT[1] = 0.6 + s * 0.045; }   // (each its own amount, the same every frame)
   }
-  return dirtClean(DIRT_HIT[0]) ? null : DIRT_HIT;
+  if (dirtClean(DIRT_HIT[0])) { if (!DIRT_HIT[2]) return null; DIRT_HIT[0] = DIRT_NONE; }   // (clean, but rusty)
+  return DIRT_HIT;
 }
 
 // ---- In a replay (409-replays.js): how dirty it was, every 2 s while that changes, as in a save but with no clock
@@ -192,11 +194,12 @@ function dirtShape(id) {
   DIRT_SHAPES.set(id, s);
   return s;
 }
-function dirtPack(a, H, id, r, dz = 0) {
+function dirtPack(a, H, id, r, dz = 0, rdz = dz) {   // (rdz: how far the rust goes up with the body, 0 for a smooth one, whose own frame moves)
   const D = H[0], k = H[1], B = dirtShape(id), c = D.mc, e = D.dc;
   a[0] = D.m * k; a[1] = Math.pow(D.d * k, 0.8); a[2] = D.s; a[3] = D.w; a[4] = c[0] / 255; a[5] = c[1] / 255; a[6] = c[2] / 255; a[7] = D.mw;
   a[8] = e[0] / 255; a[9] = e[1] / 255; a[10] = e[2] / 255; a[11] = LOWG() ? 0 : 1; a[12] = D.sh; a[13] = D.p * k; a[14] = B.wipe; a[15] = B.ws;
   a[16] = B.fa; a[17] = B.ra; a[18] = r || B.r; a[19] = B.H + dz; a[20] = B.u0; a[21] = B.u1; a[22] = B.belt + dz; a[23] = B.sill + dz; a[24] = D.old;
+  a.rust = H[2] ? rustArr(H[2], id, rdz) : null; a[27] = a.rust ? a.rust.count : 0;
   return a;
 }
 // A reused array for a car drawn this frame (back to the first at the start of the frame, from glcBegin)
@@ -207,19 +210,16 @@ const dirtArr = () => DIRT.arrs[DIRT.used] ? DIRT.arrs[DIRT.used++] : (DIRT.arrs
 // mc: color and how much of it is lit whatever the sun does; mp: reflection, at grazing angles, highlight, its tightness;
 // N: the normal in the world, roughened by drops
 const DIRT_GLSL = `
-  uniform vec4 uK[7];   // [mud, dust, snow, wet] [mud color, how wet] [dust color, detail] [hood snow, packed snow, wiped glass's half width, foot of the windshield] [front axle, rear axle, tire radius, height] [tail, nose, belt, bottom of the painted body] [settled dust, share]
-  float kh(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
-  float kn(vec3 p) {
-    vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(mix(kh(i), kh(i + vec3(1.0, 0.0, 0.0)), f.x), mix(kh(i + vec3(0.0, 1.0, 0.0)), kh(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
-               mix(mix(kh(i + vec3(0.0, 0.0, 1.0)), kh(i + vec3(1.0, 0.0, 1.0)), f.x), mix(kh(i + vec3(0.0, 1.0, 1.0)), kh(i + 1.0), f.x), f.y), f.z);
-  }
-  void carDirt(vec3 b, vec3 n, float kind, float dist, inout vec4 mc, inout vec4 mp, inout vec3 N) {
+  uniform vec4 uK[7];   // [mud, dust, snow, wet] [mud color, how wet] [dust color, detail] [hood snow, packed snow, wiped glass's half width, foot of the windshield] [front axle, rear axle, tire radius, height] [tail, nose, belt, bottom of the painted body] [settled dust, -, -, how many spots of rust]
+  ${CAR_NOISE_GLSL}
+  ${RUST_GLSL}
+  void carDirt(vec3 b, vec3 n, float kind, bool trim, float dist, inout vec4 mc, inout vec4 mp, inout vec3 N) {
     float mud = uK[0].x, dust = uK[0].y, wet = uK[0].w, r = uK[4].z, belt = uK[5].z, H = uK[4].w;
     bool wheel = kind > 2.5 && kind < 3.5;
     float fine = uK[2].w * (1.0 - smoothstep(7.0, 22.0, dist));
     vec3 bq = vec3(0.8 * b.x + 0.6 * b.z, 0.0, 0.8 * b.z - 0.6 * b.x); bq = vec3(bq.x, 0.8 * b.y + 0.6 * bq.z, 0.8 * bq.z - 0.6 * b.y);   // (turned, or the noise's own grid shows on flat panels)
     float n1 = kn(bq * 3.3 + 9.0), n2 = kn(bq * 11.0 + 3.0), n3 = fine > 0.0 ? mix(0.5, kn(bq * 34.0), fine) : 0.5, n4 = fine > 0.0 ? mix(0.5, kn(bq * 88.0), fine) : 0.5;
+    if (uK[6].w > 0.5 && kind < 0.5 && !trim) carRust(b, n, n1, n2, n3, n4, fine, mc, mp, N);   // (under whatever is on the car)
     float up = smoothstep(0.35, 0.8, n.z), da, arch, low, tail, fan = 0.0, st = 0.5, a, pk;   // a: how much mud lands here, pk: packed snow
     if (wheel) {
       float rr = length(b.xz), tread = smoothstep(0.9, 0.99, rr);
@@ -304,7 +304,8 @@ const DIRT_GLSL = `
 // What a box is made of, by its part kind (140's part letters), and the code for it in the alpha of the solid list's colors,
 // which the shader otherwise takes as plain solid
 const DIRT_KIND = {g: 1, rg: 1, hl: 2, hlt: 2, tl: 2, pl: 2, am: 2, pu: 2, rh: 4, rj: 4, rp: 4, rs: 4};
-const DIRT_CODE = [255, 250, 245, 240, 235];
+const DIRT_CODE = [255, 250, 245, 240, 235, 253];   // (253: trim, which gets as dirty as paint but doesn't rust)
+const dirtKind = k => DIRT_KIND[k] || (k === 'p' || k === 's' || k === 'r' || k === 'bf' ? 0 : 5);
 // From drawModelOf once a car's faces are in the list, from n0 on
 function dirtBoxes(n0, b, R) {
   if (!DIRT.box || GLC.n <= n0 || !R) return;
@@ -320,7 +321,7 @@ function dirtDraw(gl, L) {
   if (L.kOn) for (let i = 0; i < GLC.nDirt; i++) {
     const e = GLC.dirt[i];
     if (e.a > at) gl.drawArrays(gl.TRIANGLES, at, e.a - at);
-    gl.uniform1f(L.kOn, 1); gl.uniform4fv(L.K, e.k); gl.uniform3f(L.kO, e.o[0] - CAMX, e.o[1] - CAMY, e.o[2] - CAMZ); gl.uniform3fv(L.kF, e.f); gl.uniform3fv(L.kR, e.r); gl.uniform3fv(L.kU, e.u); gl.uniform1f(L.kP, e.pt); gl.uniform3fv(L.kN, e.night);
+    gl.uniform1f(L.kOn, 1); gl.uniform4fv(L.K, e.k); if (e.k.rust) gl.uniform4fv(L.Rs, e.k.rust); gl.uniform3f(L.kO, e.o[0] - CAMX, e.o[1] - CAMY, e.o[2] - CAMZ); gl.uniform3fv(L.kF, e.f); gl.uniform3fv(L.kR, e.r); gl.uniform3fv(L.kU, e.u); gl.uniform1f(L.kP, e.pt); gl.uniform3fv(L.kN, e.night);
     gl.drawArrays(gl.TRIANGLES, e.a, e.b - e.a); gl.uniform1f(L.kOn, 0);
     at = e.b;
   }
@@ -339,7 +340,7 @@ const DIRT_BOX_GLSL = `
     if (kind > 0.5 && kind < 1.5 && m.z > 0.6) m = vec3(0.7, 0.0, 0.7);   // (a sloped windshield is made of steps: their tops are glass leaning back, not shelves)
     float sh = N.z > 0.6 ? 0.98 : abs(m.x) > 0.6 ? 0.76 : 0.86;
     vec4 mc = vec4(c / (sh * uKn), 0.0), mp = vec4(0.0);
-    carDirt(b, m, kind, dist, mc, mp, N);
+    carDirt(b, m, kind, code < 0.996 && code > 0.988, dist, mc, mp, N);
     float shine = mp.y * 0.55 * pow(1.0 - abs(dot(normalize(vw), n)), 2.0) + mp.z * 0.1 * max(0.0, N.z);   // (wet: a little sky in it)
     return (mc.rgb * sh + vec3(0.6, 0.68, 0.76) * shine) * uKn;
   }`;
@@ -347,7 +348,7 @@ const DIRT_BOX_GLSL = `
 // ---- Classic: each face mixed toward the dirt it would carry, a tall one in bands so that it is worst at the bottom
 // (from drawBoxNow, only while DIRT.cur is set)
 function dirtMix(col, kind, face, u, z, B, H, night) {   // face: 0 side, 1 top, 2 end
-  const D = H[0], k = H[1], q = glsCol(col), c = [q[0], q[1], q[2]], soft = [1, 0.35, 0.6, 1, 0.55][kind];
+  const D = H[0], k = H[1], q = glsCol(col), c = [q[0], q[1], q[2]], soft = [1, 0.35, 0.6, 1, 0.55, 1][kind];
   const m = D.m * k, d = D.d * k, wheel = kind === 3, da = Math.min(Math.hypot(u - B.fa, z - B.r), Math.hypot(u - B.ra, z - B.r)) / B.r, n = 0.5 + 0.5 * Math.sin(u * 7.3 + z * 13.1) * Math.sin(u * 3.1 - z * 9.7);
   const low = wheel ? 1 : 1 - smooth01(B.sill - 0.05, B.sill + (0.3 + 0.8 * m) * (B.belt - B.sill), z), arch = wheel ? 1 : 1 - smooth01(1, 2.1, da), tail = wheel ? 0 : (1 - smooth01(0.02, 0.45, u - B.u0)) * (1 - smooth01(B.belt * 0.75, B.belt * 1.35, z));
   const shade = face === 1 ? 1 : face === 2 ? 0.78 : 0.88, to = (rgb, a) => { for (let i = 0; i < 3; i++) c[i] += (rgb[i] * shade - c[i]) * a; };
@@ -356,7 +357,7 @@ function dirtMix(col, kind, face, u, z, B, H, night) {   // face: 0 side, 1 top,
   if (m > 0) { const a = Math.max(low * 0.78, arch, tail * 0.85, smooth01(0.55, 1, m) * 0.5) * m * soft; to(D.mc.map(v => (v * 1.62 + 19) * (1 - D.mw) + v * 0.86 * D.mw), clamp(smooth01(0.05, 0.62, a * (0.75 + 0.5 * n)) * 0.94, 0, 1)); }
   if (D.p > 0 && kind !== 4) to([205, 211, 220], smooth01(0.25, 0.8, Math.max(arch, low * 0.6, tail * 0.5) * D.p * k * (0.7 + 0.6 * n)) * 0.85 * soft);
   const s = u > B.ws - 0.05 && z < B.belt + 0.15 ? D.sh : D.s;
-  if (s > 0 && face === 1 && kind < 3) to([238, 242, 250], smooth01(0.02, 0.75, s) * (kind === 1 ? 0.2 : 0.96));   // (glass: the steps of a sloped windshield, not shelves)
+  if (s > 0 && face === 1 && (kind < 3 || kind === 5)) to([238, 242, 250], smooth01(0.02, 0.75, s) * (kind === 1 ? 0.2 : 0.96));   // (glass: the steps of a sloped windshield, not shelves)
   const o = `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
   return night === null ? o : nightTint(o, night);
 }

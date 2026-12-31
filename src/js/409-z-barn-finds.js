@@ -382,7 +382,7 @@ const bfDoorK = id => BF.act && BF.act.kind === 'door' && BF.act.id === id ? smo
 const bfClothK = id => { const A = BF.act; if (A && A.kind === 'tarp' && A.id === id) return clamp((A.t - 0.35) / 2.1, 0, 1); const b = SM3.on && bfOf(id); return b && b.off ? 1 : 0; };
 // Is the car still standing there: not yours yet, or yours and waiting for a tow
 const bfHere = id => { const b = SM3.on && bfOf(id); if (!b || !b.uid) return true; const c = CAREER.cars.find(q => q.uid === b.uid); return !!(c && c.at === 'tow' && c.spot === 'bf:' + id); };
-const bfPaintOf = F => mixHex(rosterOf(F.car).paint, '#6b4226', F.car.rust / 100 * 0.6);
+const bfPaintOf = F => rustPaint(rosterOf(F.car).paint, F.car.rust);
 function bfDrawCar(id) {
   const F = BF_FINDS[id], body = rosterOf(F.car).body, p = bfPlace(id, wkFoot(body)), was = NIGHT_K; if (!F.look1) F.look1 = Object.assign(bfList(F), {dirt: bfDust(F.dust)});
   if (NIGHT_K === null) NIGHT_K = BF_DIM;   // (indoors: 409-trailer's hlDraw does the same for one that is yours)

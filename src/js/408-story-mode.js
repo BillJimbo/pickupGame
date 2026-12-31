@@ -254,7 +254,7 @@ function s3LotCars(P) {
   const rnd = seeded(P.link * 131 + 7), pool = ROSTER.filter(r => !r.special && CARS[r.body] && CARS[r.body].shape && !CARS[r.body].horse && !(CARS[r.body].shape || {}).trike && !(CARS[r.body].shape || {}).bike);
   if (P.id === 'bills') {   // Bill's own white pickup by the lean-to, and a project car waiting
     const pk = s3World(P, 13, P.v0 + 8), pr = s3World(P, -12, P.v0 + 9);
-    return (P.lot = [{body: 'pickup', x: pk[0], y: pk[1], h: Math.atan2(-P.hx, P.hy) + Math.PI, paint: '#f2f2ee'}, {body: 'gti84', x: pr[0], y: pr[1], h: Math.atan2(-P.hx, P.hy) + Math.PI, paint: '#6b4226'}]);
+    return (P.lot = [{body: 'pickup', x: pk[0], y: pk[1], h: Math.atan2(-P.hx, P.hy) + Math.PI, paint: '#f2f2ee'}, {body: 'gti84', x: pr[0], y: pr[1], h: Math.atan2(-P.hx, P.hy) + Math.PI, paint: '#a8382a', rust: 64, wear: 84}]);
   }
   const out = [], n = P.id === 'storage' ? 2 : 4;
   for (let i = 0; i < n; i++) {
@@ -278,7 +278,7 @@ function s3WorldItems(items, dist, glS) {
     if (d > 420) continue;
     if (P.barn) { bfItems(P, items, dist, glS); continue; }   // (409-z-barn-finds.js)
     if (!glS) items.push({d: d + 10, fn: () => s3DrawPlace(P)});
-    if (d < 220) for (const c of s3LotCars(P)) glcItem(items, dist(c.x, c.y), c.x, c.y, () => { PARKED_CAR = true; drawOther(c.body, c.x, c.y, c.h, c.paint); PARKED_CAR = false; });
+    if (d < 220) for (const c of s3LotCars(P)) glcItem(items, dist(c.x, c.y), c.x, c.y, () => { PARKED_CAR = true; DENT_CAR = c.rust !== undefined || P.id === 'new' ? c : rustBeater(c); drawOther(c.body, c.x, c.y, c.h, c.paint); PARKED_CAR = false; });   // (an old one may have rust: 192)
   }
 }
 // The car against the buildings: two circles along it (as in Boulder Canyon), pushed out of each box in its frame
