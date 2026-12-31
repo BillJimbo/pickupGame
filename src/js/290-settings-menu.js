@@ -21,7 +21,8 @@ const SET_TABS = [
     ['Camera', [
       {key: 'view', name: 'Start drives in', note: '{k:view} changes the camera during a drive.', opts: [['cockpit', 'Cockpit'], ['bumper', 'Bumper'], ['chase', 'Chase']]},
       {key: 'cockpit', name: 'Cockpit', note: 'The 3D cabs have real depth. Simple leaves out the small details for speed.', opts: [['2d', 'Classic 2D'], ['3d-simple', '3D simple'], ['3d-full', '3D detailed']]},
-      {key: 'sway', name: 'Head movement', note: 'Your head leans in corners and tips forward under braking.', opts: ON_OFF, needs: () => SETTINGS.cockpit === '2d' ? 'Only in the 3D cockpits.' : ''}]],
+      {key: 'sway', name: 'Head movement', note: 'Your head leans in corners and tips forward under braking.', opts: ON_OFF, needs: () => SETTINGS.cockpit === '2d' ? 'Only in the 3D cockpits.' : ''},
+      {key: 'lookBack', name: 'Camera return', note: 'How soon and how fast the view drifts back to the front after you look around.', opts: [['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast']]}]],
     ['Gears', [
       {key: 'gears', name: 'Clutch and gears', note: 'Auto clutch works the pedal for you. Automatic picks the gears too. Driving School always teaches the real thing.', opts: [['manual', 'Manual'], ['clutch', 'Auto clutch'], ['auto', 'Automatic']]}]],
     ['Open world', [
