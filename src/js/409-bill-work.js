@@ -54,13 +54,13 @@ const bwWhyNot = (car, total, n) => !n ? 'Tick what you want done' : car.at === 
   : total > CAREER.money ? `You need ${fmt$(total - CAREER.money)} more` : '';
 
 // ---- The pages over the room (the bench's panel, so keys, mouse, touch and a controller work as they do there)
-function bwPanel(title, html) {
-  GW.keys = {}; GW.work = null;
+function bwPanel(title, html, again = null) {   // (again: draws this page afresh, if a new day comes while it is up)
+  GW.keys = {}; GW.work = null; SM3.page = again;
   if (document.pointerLockElement) document.exitPointerLock();
   if (!SM3.shop || SM3.shop === 'lessons' || SM3.shop.uid !== undefined) SM3.shop = 'billwork';
   document.body.classList.add('s3shop');
   const lbl = document.querySelector('#career .cr-top .lbl'); if (lbl) lbl.textContent = "Bill's Garage";
-  $('career').hidden = false; $('crTitle').textContent = title; $('crBody').innerHTML = html; $('crDay').textContent = CAREER.day; $('crMoney').textContent = fmt$(CAREER.money);
+  $('career').hidden = false; $('crTitle').textContent = title; $('crBody').innerHTML = html; crDayPut(); $('crMoney').textContent = fmt$(CAREER.money);
 }
 const bwRow = (j, on) => `<div class="cr-row" style="border-bottom:1px solid var(--line);padding:8px 0;flex-wrap:nowrap">
   <button type="button" class="cr-btn${on ? '' : ' ghost'}" data-bw="tick" data-id="${j.id}" aria-pressed="${on}"${j.need ? ' disabled' : ''} style="min-width:92px">${j.need ? 'Needed' : on ? '✓ Added' : 'Add'}</button>
@@ -80,8 +80,8 @@ function bwOpen(car) {
       <div class="cr-row"><span>Parts</span><span>${fmt$(sum('parts'))}</span></div>
       <div class="cr-row"><span>Labor</span><span>${fmt$(sum('labor'))}</span></div>
       <div class="cr-row"><b>Total, paid now</b><b class="cr-price">${fmt$(sum('total'))}</b></div>
-      <div class="sub">Ready tomorrow (day ${CAREER.day + 1}), once you've slept. ${after} You have ${fmt$(CAREER.money)}.</div>
-      <div class="cr-row"><span class="sub">${why}</span><button type="button" class="cr-btn" data-bw="pay"${why ? ' disabled' : ''}>Pay ${fmt$(sum('total'))} and leave it</button></div></div>`);
+      <div class="sub">Ready in the morning, ${s3Date(CAREER.day + 1)}, once you've slept. ${after} You have ${fmt$(CAREER.money)}.</div>
+      <div class="cr-row"><span class="sub">${why}</span><button type="button" class="cr-btn" data-bw="pay"${why ? ' disabled' : ''}>Pay ${fmt$(sum('total'))} and leave it</button></div></div>`, () => bwOpen(car));
   $('career').scrollTop = top;
 }
 function bwLeave(car) {

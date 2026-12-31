@@ -194,7 +194,7 @@ cv.addEventListener('pointermove', e => {
   if (mgOn()) {}   // (the finger aims: 409-mechanic.js)
   else if (GW.on) { GW.yaw += dx; GW.pitch = clamp(GW.pitch - dy, -0.62, 0.62); }
   else if (WK.on) { WK.yaw += dx; WK.pitch = clamp(WK.pitch - dy, -0.7, 0.7); }
-  else if (!STUDIO && lookDriving() && lookOk()) { const lim = VIEW === 'cockpit' ? 2.2 : Math.PI; LOOK.yaw = clamp(LOOK.yaw + dx, -lim, lim); LOOK.pitch = clamp(LOOK.pitch - dy, -0.5, 0.45); LOOK.idle = 0; }
+  else if (!STUDIO && lookDriving() && lookOk()) { const lim = VIEW === 'cockpit' ? 2.2 : Math.PI; LOOK.yaw = clamp(LOOK.yaw + dx, -lim, lim); LOOK.pitch = clamp(LOOK.pitch - dy, -0.5, 0.45); LOOK.idle = 0; LOOK.stick = false; }
 });
 for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, e => { if (TC.look && TC.look.id === e.pointerId) TC.look = null; });
 // Phones only allow sound once a finger has lifted, and must fall silent when the page is put away

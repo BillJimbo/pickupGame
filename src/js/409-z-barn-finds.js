@@ -112,7 +112,7 @@ const BF_FINDS = {
     tell: [['Dex', "This isn't a race thing. Can I... My dad had a brother. Teddy. Nobody talks about him."], ['You', 'Okay.'],
       ['Dex', "He bought a car in 1970, the fastest thing they made. He had it one summer. Then he got his draft letter, and he put it in a barn and asked Dad to keep it for him. He didn't come back."], ['You', "I'm sorry, Dex."],
       ['Dex', "Dad pays somebody to mow the lane. He's never opened the doors. I asked him where it was and he left the room. It's up in the woods by Old Notch Road, there's a stone wall. I think somebody should turn the key. I think it should be you."]],
-    hints: ['In the hardwoods up by Old Notch Road, the ones that go gold in the fall. Behind an old stone wall. Somebody still mows the lane.', 'On the way up to Old Notch Road. A big dark barn on stone footings.',
+    hints: ['In the hardwoods up by Old Notch Road, the ones that go gold in Fallinter. Behind an old stone wall. Somebody still mows the lane.', 'On the way up to Old Notch Road. A big dark barn on stone footings.',
       'The road from the airfield up to Old Notch Road, a little past halfway. It is on your left as you climb.'],
     owner: {name: 'Vic Dexter', shirt: '#d8ccb0', pants: '#d8ccb0', skin: '#d89a6c', hair: '#cfd0d2', tall: 1.8}, ask: 4400, keep: true,
     hello: ['"I was wondering which of you two it would be."', '"It\'s smaller than I remember."'],
@@ -382,7 +382,7 @@ const bfDoorK = id => BF.act && BF.act.kind === 'door' && BF.act.id === id ? smo
 const bfClothK = id => { const A = BF.act; if (A && A.kind === 'tarp' && A.id === id) return clamp((A.t - 0.35) / 2.1, 0, 1); const b = SM3.on && bfOf(id); return b && b.off ? 1 : 0; };
 // Is the car still standing there: not yours yet, or yours and waiting for a tow
 const bfHere = id => { const b = SM3.on && bfOf(id); if (!b || !b.uid) return true; const c = CAREER.cars.find(q => q.uid === b.uid); return !!(c && c.at === 'tow' && c.spot === 'bf:' + id); };
-const bfPaintOf = F => mixHex(rosterOf(F.car).paint, '#6b4226', F.car.rust / 100 * 0.6);
+const bfPaintOf = F => rustPaint(rosterOf(F.car).paint, F.car.rust);
 function bfDrawCar(id) {
   const F = BF_FINDS[id], body = rosterOf(F.car).body, p = bfPlace(id, wkFoot(body)), was = NIGHT_K; if (!F.look1) F.look1 = Object.assign(bfList(F), {dirt: bfDust(F.dust)});
   if (NIGHT_K === null) NIGHT_K = BF_DIM;   // (indoors: 409-trailer's hlDraw does the same for one that is yours)
@@ -622,7 +622,7 @@ function bfRowsHtml(pc) {
     const F = BF_FINDS[id], b = bfOf(id), W = F.want, ask = bfCanAsk(b);
     const state = b.off ? `You found it: ${bfName(F)}. ${F.owner.name} is asking ${fmt$(bfPrice(id))}.${W && b.err === 1 ? ` Or fetch ${W.item} from ${W.place}.` : W && b.err === 2 ? ` You have ${W.item}.` : ''}` : b.seen ? 'You have found the barn. It is on your map. Go and open it.' : b.lv >= 2 ? 'The circle on the map is where to look.' : '';
     const foot = b.off || b.seen ? '' : ask ? `<button type="button" class="cr-btn ghost" data-bf="${id}">Ask ${F.from} again</button>` : `<span class="sub">${b.lv >= 3 ? `That is all ${F.from} knows.` : `Ask ${F.from} again tomorrow if you can't find it.`}</span>`;
-    return `<div class="cr-card bf-card"><h3>${F.title}</h3><div class="sub">${F.from} told you on day ${b.h}</div>${b.off ? '' : F.hints.slice(0, b.lv).map(h => `<p>${h}</p>`).join('')}${state ? `<p class="bf-now">${state}</p>` : ''}${foot ? `<div class="cr-row">${foot}</div>` : ''}</div>`;
+    return `<div class="cr-card bf-card"><h3>${F.title}</h3><div class="sub">${F.from} told you on ${s3Date(b.h)}</div>${b.off ? '' : F.hints.slice(0, b.lv).map(h => `<p>${h}</p>`).join('')}${state ? `<p class="bf-now">${state}</p>` : ''}${foot ? `<div class="cr-row">${foot}</div>` : ''}</div>`;
   };
   const kept = done.map(id => { const F = BF_FINDS[id], b = bfOf(id), c = CAREER.cars.find(q => q.uid === b.uid); return `<div class="pp-row"><div><b>${bfName(F)}</b><div class="sub">${F.story.join(' ')}</div></div><span class="sub">${!c ? 'Sold' : c.spot ? 'Waiting for a tow' : c.nr ? "Doesn't run yet" : 'Running'}</span></div>`; }).join('');
   return (todo.length ? `<div class="cr-list">${todo.map(card).join('')}</div>` : pc ? '' : '<p>Nothing new. People talk when they see you around.</p>') + (kept ? `<h4 class="bs-h" style="color:#ffe48a;margin-top:12px">Found</h4>${kept}` : '');

@@ -271,6 +271,7 @@ function drawRamModelRaw() {
   // Tow mirrors on the doors
   for (const s of [-1, 1]) drawBox(cp, 1.0, 1.18, s > 0 ? 1.0 : -1.38, s > 0 ? 1.38 : -1.0, 1.5, 1.82, '#1b1a18', '#2a2825', '#1b1a18', null);
   if (dmg) drawDamagePatches(cp, dmg);
+  rustFlat(cp, 'ram');
 }
 // The Celica ST coupe: drawn from its parts list (CARS.celica.shape) like the roster cars
 // (smooth on WebGL within 70 m of the camera; farther off, on Classic, or if its shader fails, the box model)
@@ -435,10 +436,11 @@ function drawShapeModelRaw(car) {
     if (d && d.box) { [, u0, u1, v0, v1, z0, z1] = d.box; z0 += cdz; z1 += cdz; }   // (a loose part, moved with the body)
     if ((d && d.broken) || (D && D.mods.has(idx))) c = [c[0], c[1], '#3a3630'];   // the lamp lens smashed: dark
     QKEY = ord ? ord[idx] : keyOf[k] ?? null;
-    if (DIRT.cur) DIRT.kind = DIRT_KIND[k] || 0;
+    if (DIRT.cur) DIRT.kind = dirtKind(k);
     drawBox(cp, u0, u1, v0, v1, z0, z1, c[0], c[1], c[2], null);
   });
   QKEY = null; DIRT.kind = 0;
   if (plan) drawDamagePatches(cp, cdz ? cosmShiftPlan(plan, cdz) : plan);
+  if (!sh.anim) rustFlat(cp, car.body, cdz);   // (192: the shader does it where it can)
 }
 

@@ -205,7 +205,7 @@ function worldLifeItems(items, dist) {
     if (c.li < 0) continue;
     const d = dist(c.x, c.y);
     if (d > 420) continue;
-    glcItem(items, d, c.x, c.y, () => { NIGHT_CAR = {brake: wlBraking(c), blink: trBlink(c), on: wetLamps(c)}; DENT_CAR = c; drawOther(c.body, c.x, c.y, c.h, c.paint); NIGHT_CAR = null; });
+    glcItem(items, d, c.x, c.y, () => { NIGHT_CAR = {brake: wlBraking(c), blink: trBlink(c), on: wetLamps(c)}; DENT_CAR = rustBeater(c); drawOther(c.body, c.x, c.y, c.h, c.paint); NIGHT_CAR = null; });
   }
 }
 
@@ -486,7 +486,7 @@ function drawPed(p) {
 function townLifeItems(items, dist) {
   if (TL.s !== S) return;
   tlParkedItems(items, dist);
-  for (const c of TL.cars) { if (c.li < 0) continue; const d = dist(c.x, c.y); if (d < 400) glcItem(items, d, c.x, c.y, () => { NIGHT_CAR = {brake: wlBraking(c), blink: tlBlink(c), on: wetLamps(c)}; DENT_CAR = c; drawOther(c.body, c.x, c.y, c.h, c.paint); NIGHT_CAR = null; }); }
+  for (const c of TL.cars) { if (c.li < 0) continue; const d = dist(c.x, c.y); if (d < 400) glcItem(items, d, c.x, c.y, () => { NIGHT_CAR = {brake: wlBraking(c), blink: tlBlink(c), on: wetLamps(c)}; DENT_CAR = rustBeater(c); drawOther(c.body, c.x, c.y, c.h, c.paint); NIGHT_CAR = null; }); }
   const far = LOWG() ? 70 : 130;
   for (const p of TL.peds) { if (p.x === undefined) continue; const d = dist(p.x, p.y); if (d < far) { p.lod = d > 45; glcItem(items, d, p.x, p.y, () => drawPed(p)); } }
 }
@@ -582,7 +582,7 @@ function tlParkedItems(items, dist) {
     o.d = d; near.push(o);
   }
   if (near.length > N) { near.sort((a, b) => a.d - b.d); near.length = N; }
-  for (const o of near) glcItem(items, o.d, o.x, o.y, () => { PARKED_CAR = true; DENT_CAR = o; drawOther(o.body, o.x, o.y, o.h, o.paint); PARKED_CAR = false; });
+  for (const o of near) glcItem(items, o.d, o.x, o.y, () => { PARKED_CAR = true; DENT_CAR = rustBeater(o); drawOther(o.body, o.x, o.y, o.h, o.paint); PARKED_CAR = false; });
 }
 
 /* ---------- Drivers out practicing on the tracks ---------- */
@@ -692,7 +692,7 @@ function lapsItems(items, dist) {
   if (LAPS.s !== S) return;
   for (const T of LAPS.tracks.values()) for (const c of T.cars) {
     if (c.x === undefined) continue;
-    const d = dist(c.x, c.y); if (d < 450) glcItem(items, d, c.x, c.y, () => { NIGHT_CAR = {brake: wlBraking(c), on: wetLamps(c)}; DENT_CAR = c; drawOther(c.body, c.x, c.y, c.h, c.paint); NIGHT_CAR = null; });
+    const d = dist(c.x, c.y); if (d < 450) glcItem(items, d, c.x, c.y, () => { NIGHT_CAR = {brake: wlBraking(c), on: wetLamps(c)}; DENT_CAR = rustBeater(c); drawOther(c.body, c.x, c.y, c.h, c.paint); NIGHT_CAR = null; });
   }
 }
 

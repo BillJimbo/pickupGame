@@ -23,9 +23,9 @@ function s3WaitList() {
   if (m < dark - 5) L.push([dark, 'Until dark']);
   return L.sort((a, b) => a[0] - b[0]);
 }
-const s3WaitTo = to => s3TimeText(to) + (to >= S3_WAIT.turn ? `, day ${CAREER.day + 1}` : '');
-const s3WaitButtons = cls => s3WaitList().map(([to, n]) => `<button type="button"${cls ? ` class="${cls}"` : ''} data-wait="${to - s3Clock()}">${n} <small>${s3WaitTo(to)}</small></button>`).join('');
-const s3WaitNote = () => `It's ${s3TimeText()}, day ${CAREER.day}. Waiting past 6 am starts the next day: new listings and any rent due. ${wxTodaySay()}`;
+const s3WaitTo = to => s3TimeText(to) + (to >= 1440 && s3Clock() < 1440 ? `, ${s3Date(CAREER.day + 1)}` : '');
+const s3WaitButtons = cls => s3WaitList().map(([to, n]) => `<button type="button"${cls ? ` class="${cls}"` : ''} data-wait="${to}">${n} <small>${s3WaitTo(to)}</small></button>`).join('');
+const s3WaitNote = () => `It's ${s3TimeText()} on ${s3Today()}. Waiting past 6 am starts the next day: new listings and any rent due. ${wxTodaySay()}`;
 // The clock runs on. Returns what to tell you
 function s3WaitRun(min) {
   let notes = [];
@@ -39,7 +39,7 @@ function s3WaitRun(min) {
     s3TodApply(); WM.fade = 1;   // (up from black, as fast travel arrives)
   }
   careerSave(); sfx('ding');
-  return `It's ${s3TimeText()}${notes.length || min >= 600 ? `, day ${CAREER.day}` : ''}. ` + notes.join(' ');
+  return `It's ${s3TimeText()}${notes.length || min >= 600 ? ` on ${s3Today()}` : ''}. ` + notes.join(' ');
 }
 // On the pause screen: its own page of it, with Esc going back
 function s3WaitShow() {
@@ -51,7 +51,7 @@ function s3WaitShow() {
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('#pause [data-wait], #s3pc [data-wait]'); if (!b || !SM3.on || s3WaitWhy()) return;
-  const say = s3WaitRun(Number(b.dataset.wait));
+  const say = s3WaitRun(Math.max(0, Number(b.dataset.wait) - s3Clock()));
   if (!GW.on) { resumeRace(); log(say, 'ok'); return; }
   // At the computer: up from the desk, into the room as it looks at the new hour
   s3PcClose();

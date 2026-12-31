@@ -31,12 +31,12 @@ function homeRender() {
   const r = rosterOf(car);
   $('hmCar').textContent = `${car.year || r.year} ${r.name}`;
   $('hmLine').textContent = on ? homeChapter(D) : "Save Uncle Bill's garage";
-  $('hmStat').textContent = on ? `Day ${D.day || 1} · ${fmt$(D.money || 0)}` : '';
+  $('hmStat').textContent = on ? `${s3Date(D.day || 1)} · ${fmt$(D.money || 0)}` : '';
   $('hmGo').textContent = on ? 'Continue story' : 'Start the story';
   const n = loadProgress();
   $('hmSchool').textContent = n >= LESSONS.length ? 'Every lesson passed' : n ? `${n} of ${LESSONS.length} lessons passed` : 'Learn to drive stick';
   const opt = carLook(r.body, car.parts || {});
-  SHOW.car = {b: r.body, paint: mixHex(paintOf(car), '#6b4226', (car.rust || 0) / 100 * 0.6), opt, own: car, E: homeExtent(r.body, opt)};
+  SHOW.car = {b: r.body, paint: rustPaint(paintOf(car), car.rust), opt, own: car, E: homeExtent(r.body, opt)};
   // the garage's cars: this one in the middle and two more of yours behind it (built again only if they change)
   const rest = on && Array.isArray(D.cars) ? D.cars.filter(c => c !== car && rosterOf(c) && CARS[rosterOf(c).body]).slice(0, 2) : [], sign = JSON.stringify([car, rest, SETTINGS.models]);
   if (sign !== HOME.sign) { HOME.sign = sign; HOME.cars = [car, ...rest]; HOME.at = HOME.t = 0; homeRoomFree(); }   // (from the first scene: the road shows the car as it is now at once, while the garage is made)

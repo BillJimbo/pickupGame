@@ -23,8 +23,8 @@ const DENT_KEEP_GLSL = `float dBit(float m, float ib) { return mod(floor(m * ib)
         float mid = fr * (ct * dBit(m, 0.25) + (1.0 - ct) * dBit(m, 0.0625 * r)) + (1.0 - fr) * (re * (ct * dBit(m, 0.125) + (1.0 - ct) * dBit(m, 0.00390625 * r)) + (1.0 - re) * dBit(m, 0.015625 * r));
         return 1.0 - (bf * dBit(m, 1.0) + (1.0 - bf) * (br * dBit(m, 0.5) + (1.0 - br) * mid));
       }`;
-function smInit() {
-  if (CELG.ok !== null) return CELG.ok;
+function smInit(wash) {   // (wash: a second shader that also reads the wash's map of the car, returned and not kept: 409-wash)
+  if (!wash && CELG.ok !== null) return CELG.ok;
   const gl = GLT.gl;
   try {
     const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
@@ -92,6 +92,7 @@ function smInit() {
         if (uShP > 0.5) { vec3 q = w - uSC; gl_Position = vec4(dot(q, uSX), dot(q, uSY), dot(q, uSZ), 1.0); }   // (drawn as the sun sees it, into the shadow map: 225)
       }`));
     gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, `
+      ${wash ? '#define WASH 1' : ''}
       precision ${hp} float;
       varying vec3 vN; varying vec3 vP; varying vec4 vMc; varying vec4 vMp; varying float vG;
       uniform vec3 uCam; uniform vec3 uSun; uniform vec3 uNight; uniform float uAlpha; uniform vec3 uClip; uniform vec3 uClip2; uniform float uSunK; uniform vec2 uAmb;
@@ -156,7 +157,7 @@ function smInit() {
         ${hp === 'highp' ? `if (uKon > 0.5 && (vB.w > -0.5 || vB.w < -1.5)) {   // mud, dust, snow, rain (193)
           float mi = floor(vB.w + 0.5), kd = mi < -1.5 ? 3.0 : mi > 1.5 && mi < 2.5 ? 1.0 : (mi > 5.5 && mi < 9.5) || (mi > 10.5 && mi < 12.5) || (mi > 37.5 && mi < 45.5) ? 2.0 : 0.0;
           if (!((mi > 18.5 && mi < 19.5) || (mi > 26.5 && mi < 27.5 && vB.z < uK[4].w * 0.88))) {   // (not on the seats, but on a soft top)
-            carDirt(vB.xyz + (kd > 2.5 ? vec3(0.0, floor(uW.x * 3.0) * 7.0, 0.0) : vec3(0.0)), vec3(dot(N, uFx), dot(N, uRx), dot(N, uUx)), kd, length(uCam - vP), mc, mp, N);
+            carDirt(vB.xyz + (kd > 2.5 ? vec3(0.0, floor(uW.x * 3.0) * 7.0, 0.0) : vec3(0.0)), vec3(dot(N, uFx), dot(N, uRx), dot(N, uUx)), kd, !(mi > -0.5 && (mi < 0.5 || (mi > 3.5 && mi < 4.5) || (mi > 28.5 && mi < 37.5))), length(uCam - vP), mc, mp, N);
             nv = max(0.0, dot(N, V));
           }
         }` : ''}
@@ -177,13 +178,14 @@ function smInit() {
     gl.linkProgram(prog);
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
     const U = k => gl.getUniformLocation(prog, k);
-    CELG.loc = {};
-    for (const k of ['uCam', 'uCS', 'uF', 'uCtr', 'uSize', 'uRoll', 'uO', 'uFx', 'uRx', 'uUx', 'uPt', 'uWheel', 'uW', 'uSide', 'uTr', 'uWdz', 'uPod', 'uNF', 'uRot', 'uPiv', 'uClip', 'uClip2', 'uSunK', 'uAmb', 'uMc', 'uMp', 'uSun', 'uNight', 'uAlpha', 'uShP', 'uSC', 'uSX', 'uSY', 'uSZ', 'uFC', 'uDn', 'uDB', 'uDZ', 'uDG', 'uDW', 'uD0', 'uD1', 'uD2', 'uKon', 'uK']) CELG.loc[k] = U(k)
+    const Q = wash ? {} : CELG; Q.loc = {};
+    for (const k of ['uCam', 'uCS', 'uF', 'uCtr', 'uSize', 'uRoll', 'uO', 'uFx', 'uRx', 'uUx', 'uPt', 'uWheel', 'uW', 'uSide', 'uTr', 'uWdz', 'uPod', 'uNF', 'uRot', 'uPiv', 'uClip', 'uClip2', 'uSunK', 'uAmb', 'uMc', 'uMp', 'uSun', 'uNight', 'uAlpha', 'uShP', 'uSC', 'uSX', 'uSY', 'uSZ', 'uFC', 'uDn', 'uDB', 'uDZ', 'uDG', 'uDW', 'uD0', 'uD1', 'uD2', 'uKon', 'uK', 'uRs']) Q.loc[k] = U(k);
+    if (wash) { Q.prog = prog; Q.loc.sh = shadowLocs(gl, prog); return Q; }
     CELG.loc.sh = hp === 'highp' ? shadowLocs(gl, prog) : {uShK: U('uShK')};
     CELG.prog = prog;
     SMG.uint = (typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext) || !!gl.getExtension('OES_element_index_uint');
     CELG.ok = true;
-  } catch (e) { console.warn('Smooth bodies unavailable:', e.message); CELG.ok = false; }
+  } catch (e) { if (wash) throw e; console.warn('Smooth bodies unavailable:', e.message); CELG.ok = false; }
   return CELG.ok;
 }
 function celgInit() { return smInit(); }   // (the old name, used by the Celica's cockpit and box model)
@@ -319,7 +321,7 @@ function smoothDrawCar(b, opt) {
   let c = SMG.recs[SMG.n];
   if (!c) c = SMG.recs[SMG.n] = {o: new Float32Array(3), ob: new Float32Array(3), f: new Float32Array(3), r: new Float32Array(3), u: new Float32Array(3), night: new Float32Array(3), wh: new Float32Array(16 * 6)};
   SMG.n++;
-  c.dirt = DIRT.cur ? dirtPack(dirtArr(), DIRT.cur, b, tr, (X && X.rideDz) || 0) : null;   // (193-car-dirt.js)
+  c.dirt = DIRT.cur ? dirtPack(dirtArr(), DIRT.cur, b, tr, (X && X.rideDz) || 0, 0) : null;   // (193-car-dirt.js)
   c.dent = DENT_ON;   // (crash damage: 143-dents.js, 144-other-dents.js)
   c.gpu = body; c.d = d; c.pt = BODY_PITCH; c.tr = tr; c.alpha = ctx.globalAlpha; c.pop = pop; c.popInfo = m.pop; c.dmg = dmg;
   c.mt = smMatFor(sp, m, paint, lit, tail, plan, dmg, ws && ws.hub, X && X.glass);
@@ -427,7 +429,7 @@ function smDent(gl, L, st) {
   gl.uniform4fv(L.uDG, st.glass); gl.uniform4f(L.uDW, (B.ws + B.rg) / 2, B.ws, (B.belt + B.top) / 2, B.w);
 }
 // The same for its dirt (193: dirtPack's numbers)
-function smDirt(gl, L, a) { if (!L.uKon) return; gl.uniform1f(L.uKon, a ? 1 : 0); if (a) gl.uniform4fv(L.uK, a); }
+function smDirt(gl, L, a) { if (!L.uKon) return; gl.uniform1f(L.uKon, a ? 1 : 0); if (a) { gl.uniform4fv(L.uK, a); if (a.rust) gl.uniform4fv(L.uRs, a.rust); } }
 const smGpuId = g => { let id = SMG.ids.get(g); if (id === undefined) { id = SMG.ids.size; SMG.ids.set(g, id); } return id; };
 // The body beyond the glass for a smooth cockpit (its shader already set up from the eye, cut away inside the cabin)
 function smoothCabBody(id, paint, pop) {

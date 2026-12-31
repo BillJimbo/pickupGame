@@ -13,7 +13,7 @@
 // places in the world are flat paved pads beside county roads (S3_PLACES, made by s3Pads when the world is built):
 // the ground is leveled under them (worldElev), paved (worldSurface, and no grass drag in physics), kept clear of
 // trees, and their buildings are boxes (baked on WebGL, items on Classic) the car bumps into (s3WorldStep).
-const SM3 = {race: null, on: false, spawn: null, out: null, confirm: null, inZone: null, lastPad: null, pc: null};
+const SM3 = {race: null, on: false, spawn: null, out: null, confirm: null, inZone: null, lastPad: null, pc: null, board: null, page: null};
 const S3_KEY = 'pt-story3d', S3_START_MONEY = 3500;
 // The places: on a county road (link index, how far along it, which side), how wide along the road and how deep
 const S3_PLACES = [
@@ -63,11 +63,11 @@ function s3Off() {
 }
 const S3_INTRO = [
   {scene: 'work', who: 'You', text: "Uncle Bill, Mom wants the driveway back. I've got nowhere to keep a car. I don't even have a car.", voice: {pitch: 1.3, rate: 1.05}},
-  {scene: 'bill', who: 'Bill', text: "I rent a unit at Cedar Self Storage, right across the road. Two spaces and a cot. It's yours. My old three-wheeler is in there, and so is thirty-five hundred bucks your mother doesn't need to know about.", voice: {pitch: 0.5, rate: 0.88}},
-  {scene: 'bill', who: 'Bill', text: "They race those things at the Fairground, just up the river. Two laps of dirt, forty bucks to get in. Win a few and you can buy yourself something with a roof.", voice: {pitch: 0.5, rate: 0.88}},
+  {scene: 'bill', who: 'Bill', text: "I rent a unit at Cedar Self Storage, right across the road. Two spaces and a cot. It's yours. My old three-wheeler is in there, and so is thirty-five hundred bucks your mother doesn't need to know about.", voice: {pitch: 0.5, rate: 0.86}},
+  {scene: 'bill', who: 'Bill', text: "They race those things at the Fairground, just up the river. Two laps of dirt, forty bucks to get in. Win a few and you can buy yourself something with a roof.", voice: {pitch: 0.5, rate: 0.86}},
   {scene: 'bill', who: 'You', text: "You used to race, didn't you? What's under that cover in the back?", voice: {pitch: 1.3, rate: 1.05}},
   {scene: 'billThink', who: 'Bill', text: '...', hold: 2000},
-  {scene: 'bill', who: 'Bill', text: "Nothing you need to worry about. Go on, get out of here. And don't tip it over.", voice: {pitch: 0.5, rate: 0.88}},
+  {scene: 'bill', who: 'Bill', text: "Nothing you need to worry about. Go on, get out of here. And don't tip it over.", voice: {pitch: 0.5, rate: 0.86}},
   {scene: 's3ch1', who: '', text: 'A two-space unit, a 1981 ATC110 and $3,500. First stop: the Fairground, the checkered flag on the map.'}
 ];
 
@@ -254,7 +254,7 @@ function s3LotCars(P) {
   const rnd = seeded(P.link * 131 + 7), pool = ROSTER.filter(r => !r.special && CARS[r.body] && CARS[r.body].shape && !CARS[r.body].horse && !(CARS[r.body].shape || {}).trike && !(CARS[r.body].shape || {}).bike);
   if (P.id === 'bills') {   // Bill's own white pickup by the lean-to, and a project car waiting
     const pk = s3World(P, 13, P.v0 + 8), pr = s3World(P, -12, P.v0 + 9);
-    return (P.lot = [{body: 'pickup', x: pk[0], y: pk[1], h: Math.atan2(-P.hx, P.hy) + Math.PI, paint: '#f2f2ee'}, {body: 'gti84', x: pr[0], y: pr[1], h: Math.atan2(-P.hx, P.hy) + Math.PI, paint: '#6b4226'}]);
+    return (P.lot = [{body: 'pickup', x: pk[0], y: pk[1], h: Math.atan2(-P.hx, P.hy) + Math.PI, paint: '#f2f2ee'}, {body: 'gti84', x: pr[0], y: pr[1], h: Math.atan2(-P.hx, P.hy) + Math.PI, paint: '#a8382a', rust: 64, wear: 84}]);
   }
   const out = [], n = P.id === 'storage' ? 2 : 4;
   for (let i = 0; i < n; i++) {
@@ -278,7 +278,7 @@ function s3WorldItems(items, dist, glS) {
     if (d > 420) continue;
     if (P.barn) { bfItems(P, items, dist, glS); continue; }   // (409-z-barn-finds.js)
     if (!glS) items.push({d: d + 10, fn: () => s3DrawPlace(P)});
-    if (d < 220) for (const c of s3LotCars(P)) glcItem(items, dist(c.x, c.y), c.x, c.y, () => { PARKED_CAR = true; drawOther(c.body, c.x, c.y, c.h, c.paint); PARKED_CAR = false; });
+    if (d < 220) for (const c of s3LotCars(P)) glcItem(items, dist(c.x, c.y), c.x, c.y, () => { PARKED_CAR = true; DENT_CAR = c.rust !== undefined || P.id === 'new' ? c : rustBeater(c); drawOther(c.body, c.x, c.y, c.h, c.paint); PARKED_CAR = false; });   // (an old one may have rust: 192)
   }
 }
 // The car against the buildings: two circles along it (as in Boulder Canyon), pushed out of each box in its frame
@@ -355,9 +355,9 @@ function s3Hud() {
   ctx.save(); ctx.textAlign = 'center'; ctx.font = '600 20px "Barlow Condensed", system-ui, sans-serif';
   if (t) { const w = ctx.measureText(t).width + 36; ctx.fillStyle = 'rgba(12,14,16,0.72)'; ctx.fillRect(VW / 2 - w / 2, VH * 0.24 - 18, w, 36); ctx.fillStyle = '#ffe48a'; ctx.fillText(t, VW / 2, VH * 0.24 + 7); }
   // money, day and the way home, under the minimap
-  const {size, x0} = mapBox(200, 0.22), xr = x0 + size, s = `${fmt$(CAREER.money)}  ·  day ${CAREER.day}  ·  ${s3TimeText()}`, h = kt('Esc or Backspace: pause');
+  const {size, x0} = mapBox(200, 0.22), xr = x0 + size, s = `${fmt$(CAREER.money)}  ·  ${s3Today()}  ·  ${s3TimeText()}`, h = kt('Esc or Backspace: pause');
   ctx.font = '500 12px "IBM Plex Mono", monospace'; ctx.textAlign = 'right';
-  const tc = touchOn(), bw = tc ? ctx.measureText(s).width + 12 : size, bh = tc ? 20 : 34;   // (on a phone the way home is in the menu)
+  const tc = touchOn(), bw = tc ? ctx.measureText(s).width + 12 : Math.max(size, ctx.measureText(s).width + 12), bh = tc ? 20 : 34;   // (on a phone the way home is in the menu)
   ctx.fillStyle = 'rgba(12,14,16,0.6)'; ctx.fillRect(xr - bw, 12 + size, bw, bh);
   ctx.fillStyle = '#e0b72a'; ctx.fillText(s, xr - 6, 12 + size + 15); if (!tc) { ctx.fillStyle = 'rgba(232,230,224,0.75)'; ctx.fillText(h, xr - 6, 12 + size + 29); }
   ctx.restore();
@@ -590,10 +590,10 @@ function s3Sleep() {
   CAREER.clock = s3GarWake();   // (up at 7 the next morning, whenever you lay down; 6 in a real bed)
   if (wxTodaySay()) notes.push(wxTodaySay());   // (091)
   careerSave();
-  if (s3StoryDue()) return s3EnterUnit(`Day ${CAREER.day}, ${s3TimeText()}. ` + notes.join(' '));   // (a phone call, a visitor)
+  if (s3StoryDue()) return s3EnterUnit(`It's ${s3TimeText()} on ${s3Today()}. ` + notes.join(' '));   // (a phone call, a visitor)
   s3GarAgain();   // (rebuilt: an auction won overnight is parked in it)
   Object.assign(GW, GW.spec.wake);   // (up off the cot)
-  GW.msg = `Day ${CAREER.day}, ${s3TimeText()}. ` + (notes.length ? notes.join(' ') : 'New listings on the computer.'); GW.msgT = 7;
+  GW.msg = `It's ${s3TimeText()} on ${s3Today()}. ` + (notes.length ? notes.join(' ') : 'New listings on the computer.'); GW.msgT = 7;
 }
 
 // ---- Buying: a car into the unit
@@ -659,7 +659,7 @@ function s3Bid(a, to) {
   a.bids++;
   if (a.rivalMax >= mine) { a.bid = Math.min(a.rivalMax, mine + s3Inc(a)); a.lead = 'rival'; a.bids++; return `Outbid: another bidder went to ${fmt$(a.bid)} at once.`; }
   a.bid = mine; a.lead = 'you';
-  return `You lead at ${fmt$(a.bid)}. It closes at the end of day ${a.endDay}.`;
+  return `You lead at ${fmt$(a.bid)}. It ${brLeft(a).replace('C', 'c')}.`;
 }
 function s3SettleAuctions(D) {
   const notes = [];
@@ -720,7 +720,7 @@ function s3DealerSpec(kind) {
         if (l.sold) return;
         const n = out.length, row = Math.floor(n / xs.length);
         if (row >= rows.length) return;
-        out.push({car: Object.assign({uid: -1 - i, parts: {}, label: ''}, l), x: xs[n % xs.length], y: rows[row], h: n % 2 ? Math.PI : 0, li: i});
+        out.push({car: Object.assign({uid: -1 - i, parts: {}, label: '', lot: l}, l), x: xs[n % xs.length], y: rows[row], h: n % 2 ? Math.PI : 0, li: i});
       });
       GW.L = L;
       return out;
@@ -743,7 +743,8 @@ function s3DealerSpec(kind) {
       if (CAREER.money < l.price || s3Free() <= 0) return;
       if (SM3.confirm !== l.uid) { SM3.confirm = l.uid; return; }
       SM3.confirm = null;
-      const stock = s3DealerStock(kind), src = stock[-1 - l.uid];
+      const src = l.lot;   // (the very car: the stock may have changed at 6 am with you in here)
+      if (src.sold) return;
       CAREER.money -= src.price; src.sold = true;
       const c = s3AddCar(src, kind === 'new' ? 'new dealer' : 'used dealer'); careerSave();
       gwEnter(s3DealerSpec(kind));
@@ -823,7 +824,7 @@ const S3_BILLS_SPEC = {
   kind: 'bills',
   help: '<b>WASD</b> walk · <b>click</b>, then the mouse to look · <b>E</b> work on the car / lessons with Bill · <b>Esc</b> back to your car',
   title: () => "BILL'S GARAGE",
-  status: () => `Day ${CAREER.day}  ·  ${s3TimeText()}  ·  closes ${s3HourText(S3_HOURS.bills[1])}  ·  ${fmt$(CAREER.money)}`,
+  status: () => `${s3Today()}  ·  ${s3TimeText()}  ·  closes ${s3HourText(S3_HOURS.bills[1])}  ·  ${fmt$(CAREER.money)}`,
   layout() {
     const car = jcLift() || SM3.out && hlOnTrailer(SM3.out.car) || bwReady()[0] || bwJobCars()[0];   // (or the car on its trailer, or one you left)
     return car ? [{car, x: S3_BILLS_L / 2 + 0.6, y: 5.0, h: Math.PI / 2, lift: true}] : [];
@@ -991,8 +992,8 @@ addEventListener('keydown', e => {
 $('modeStory').addEventListener('click', () => s3Start());
 
 // ---- The clock (2026-12-20): the story's day runs from 7 am, a game minute every real second (24 minutes a day), and
-// the world's light follows it (todFromHour in 100: dawn, day, dusk and night fading into each other). It stops while a
-// page or menu covers the game. Places keep hours; the storage unit never closes. Past midnight it is still the same
+// the world's light follows it (todFromHour in 100: dawn, day, dusk and night fading into each other). Since 2026-12-31
+// it runs in the story's own menus too, but not on the pause screen (409-z-menu-clock.js). Places keep hours; the storage unit never closes. Past midnight it is still the same
 // day until you sleep on the cot (up at 7 am); stay up until 6 am and the day turns over without you.
 const S3_WAKE = 7 * 60;            // minutes after midnight a story day starts
 const S3_MIN_PER_SEC = 1;          // game minutes a real second
@@ -1023,24 +1024,23 @@ function s3TodApply() {
   S.todMix = M; S.tod = M.w < 0.5 ? M.k1 : M.k2;
 }
 const s3TodKey = () => { const M = todFromHour(seaHour(s3Hour())); return M.w < 0.5 ? M.k1 : M.k2; };
-// Each frame (from frameBody): the clock moves on while you are out in the world, in a race or walking round a room
+// Each frame (from frameBody): the clock moves on while you are out in the world, in a race, walking round a room or in a menu there
 function s3ClockTick(dt) {
   if (!SM3.on || !CAREER || (STUDIO && STUDIO.race)) return;   // (watching a race again takes no time)
-  const covered = PAUSED || !$('overlay').hidden || !$('career').hidden || SM3.pc || !$('intro').hidden;
   const busy = GW.on || WK.on || (S && !S.finished);
-  if (!covered && busy && dt > 0) {
-    const m0 = s3Clock(), m1 = m0 + dt * S3_MIN_PER_SEC;
+  if (busy && dt > 0 && s3ClockRuns()) {   // (which pages stop it: 409-z-menu-clock.js)
+    const m0 = s3Clock(), m1 = mcHold(m0, m0 + dt * S3_MIN_PER_SEC, dt);
     CAREER.clock = m1;
     s3DropTick();   // (CrankCase's courier: 409-diy)
     if (Math.floor(m1 / 60) !== Math.floor(m0 / 60)) careerSave();   // (kept every game hour)
     // a place closing while you are in it: told, not thrown out
-    const at = GW.on && SM3.out && S3_HOURS[SM3.out.at];
-    if (at && m0 < at[1] * 60 && m1 >= at[1] * 60) { GW.msg = SM3.out.at === 'bills' ? 'Bill: "I\'m locking up after this one, kid."' : '"We\'re closing up. Take your time, but we\'re done for the day."'; GW.msgT = 5; }
+    const id = SM3.board && !$('overlay').hidden ? SM3.board.at : GW.on && SM3.out && SM3.out.at, at = S3_HOURS[id];
+    if (at && m0 < at[1] * 60 && m1 >= at[1] * 60) mcTell(id === 'bills' ? 'Bill: "I\'m locking up after this one, kid."' : SM3.board && SM3.board.shut || '"We\'re closing up. Take your time, but we\'re done for the day."', 5);
     if (m1 >= 1440 + 6 * 60) {   // up all night: the day turns over anyway
       const notes = s3EndDay(); CAREER.clock -= 1440; careerSave();
-      const t = `You stayed up all night. Day ${CAREER.day}. ` + notes.join(' ');
-      if (GW.on) { GW.msg = t; GW.msgT = 7; } else log(t);
+      mcNewDay(`You stayed up all night. It's ${s3Today()}. ` + notes.join(' '));
     }
+    mcTick();
   }
   if (!S || GW.on) return;
   s3TodApply();

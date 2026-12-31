@@ -1,0 +1,9 @@
+/* News while a page of the story is up (409-z-menu-clock.js): over everything, and never in the way of a click */
+#s3say{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));z-index:89;transform:translate(-50%,-8px);width:max-content;max-width:min(560px,92vw);box-sizing:border-box;padding:9px 16px;
+  background:rgba(12,14,16,.94);border-left:3px solid var(--accent);border-radius:4px;font-size:14px;line-height:1.4;color:#e8e6e0;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,transform .25s,visibility .25s}
+#s3say.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){#s3say{transition:none}}
+html body.gw>#s3say:not(#cv):not(#gwHelp):not(#s3pc):not(#touch):not(#book){display:block!important}
+.wm-head{flex-wrap:wrap}
+.wm-now{order:3;flex:1 0 100%;color:var(--dim);font-size:13px;font-variant-numeric:tabular-nums}
+.wm-now:empty{display:none}

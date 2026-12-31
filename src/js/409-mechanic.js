@@ -70,6 +70,7 @@ function mgOpen(W) {
 }
 function mgClose() {
   if (!MG.on) return;
+  if (MG.g && MG.g.free) MG.g.free();
   MG.on = false; MG.mouse = false; MG.pic = null; MG.g = null; GW.keys = {}; mgHush(); document.body.classList.remove('mg');
 }
 function mgSay(t, bad) { MG.say = t; MG.sayT = 3.2; MG.sayBad = !!bad; }
@@ -116,6 +117,7 @@ function mgResult(W, car) {
 // (from the garage's own key handler, 407, before it does anything with the key)
 function mgKey(e) {
   if (!mgOn()) return false;
+  if (mgGame().onKey && mgGame().onKey(e)) return true;   // (the wash's own: 409-wash)
   if (e.code === 'Escape' || e.code === 'Backquote' || e.code === 'Backspace') { e.preventDefault(); mgClose(); GW.work = null; GW.msg = 'You put the tools down. Pick the job at the bench again to start over.'; GW.msgT = 3; return true; }
   if (/^Arrow|^Space$|^Enter$/.test(e.code)) e.preventDefault();
   if (e.code === 'KeyR' && !e.repeat && MG.end && MG.W.act !== 'diag') mgRedo();
@@ -135,13 +137,15 @@ for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { if (e
 function mgPad(v, ax, down, dt) {
   const [a, b] = padStick(ax[0], ax[1]), k = MG.U * 2.7 * mgGame().key * dt;
   MG.x = clamp(MG.x + a * k, 0, VW); MG.y = clamp(MG.y + b * k, 0, VH);
+  if (mgGame().pad) mgGame().pad(ax);
   for (const q of down) {
     if (q === 0 || q === 7) padHold(q, '=Space');
+    else if (mgGame().pad && (q === 4 || q === 5)) padHold(q, q === 4 ? '=KeyQ' : '=KeyE');
     else if (q === 2) padTap('=KeyR');
     else if (q === 1 || q === 9) { padTap('=Escape'); return; }
   }
 }
-const mgTouchActs = () => MG.end ? MG.end.g === 'clean' || MG.W.act === 'diag' ? [['=Space', 'Finish']] : [['=Space', 'Finish'], ['=KeyR', 'Do it over']] : [['=Space', mgGame().btn]];
+const mgTouchActs = () => mgGame().acts ? mgGame().acts() : MG.end ? MG.end.g === 'clean' || MG.W.act === 'diag' ? [['=Space', 'Finish']] : [['=Space', 'Finish'], ['=KeyR', 'Do it over']] : [['=Space', mgGame().btn]];
 const mgBtn = () => PAD.live ? padName(7) : touchOn() ? 'the button' : 'the mouse button or Space';
 
 // ---- The sounds: struck steel, each a handful of ringing modes and the short noise of the contact, made once
@@ -376,6 +380,7 @@ function mgWrench(g, b, nr, A) {
   }
 }
 function mgHud(g) {
+  if (mgGame().hud) return mgGame().hud(g);
   const F = (n, w = 600) => { g.font = `${w} ${n}px "Barlow Condensed", system-ui, sans-serif`; }, D = MG.D, info = D.game ? MG.g ? mgGame().info() : '' : `${D.spec} lb-ft  ·  ${MG.B.filter(b => b.st).length} of ${MG.B.length}`;
   // top left, clear of a phone's buttons: the job, and how far along
   F(21); const t1 = `${MG.W.name}  ·  ${workText(MG.min)}`, t2 = `${D.title}  ·  ${info}`; const w1 = g.measureText(t1).width; F(16, 500); const w = Math.max(w1, g.measureText(t2).width) + 28, x0 = 14, y0 = touchOn() && !PAD.live ? 62 : 14;

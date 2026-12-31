@@ -551,7 +551,7 @@ function wmBuild() {
   el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'World map');
   el.innerHTML = `<div class="wm-map"><canvas id="wmCv" tabindex="-1" aria-label="The county's roads and places"></canvas>
     <div class="wm-zoom"><button type="button" data-wm="in" aria-label="Zoom in">+</button><button type="button" data-wm="out" aria-label="Zoom out">−</button><button type="button" data-wm="me" aria-label="Center on you">◎</button></div></div>
-    <div class="wm-side"><div class="wm-head"><b>World map</b><button type="button" data-wm="close">Close</button></div><div class="wm-chips"></div><div class="wm-card"></div><div class="wm-list"></div></div><p class="wm-help"></p>`;
+    <div class="wm-side"><div class="wm-head"><b>World map</b><span class="wm-now"></span><button type="button" data-wm="close">Close</button></div><div class="wm-chips"></div><div class="wm-card"></div><div class="wm-list"></div></div><p class="wm-help"></p>`;
   document.body.appendChild(el);
   WM.el = el; WM.cv = el.querySelector('canvas'); WM.g = WM.cv.getContext('2d');
   el.addEventListener('click', e => { const b = e.target.closest('[data-wm],[data-pin],[data-cat]'); if (b && !b.disabled) wkAsS(() => wmPick(b)); });
@@ -608,7 +608,7 @@ function wmOpen() {
   const first = !WM.k || WM.was !== WORLD; WM.was = WORLD;
   if (first) { const B = WORLD.bounds; WM.k = wmFit(); WM.x = (B[0] + B[2]) / 2; WM.y = (B[1] + B[3]) / 2; }   // (the first time, the whole county)
   else if (WM.k > wmFit() * 1.3) { WM.x = S.x; WM.y = S.y; }
-  WM.el.querySelector('.wm-help').textContent = wmHelpText();
+  WM.el.querySelector('.wm-help').textContent = wmHelpText(); mcMap();
   if (WM.cv.focus) WM.cv.focus({preventScroll: true});
 }
 function wmClose() {
@@ -673,7 +673,7 @@ function wmSide() {
     h = `<h3>${netEsc(c.title || c.name)}</h3>${c.sub ? `<p>${netEsc(c.sub)}</p>` : ''}<p>${distText(P.km * 1000)} by road · about ${minText(P.time)}</p>
       <div class="wm-acts">${mine ? '<button type="button" data-wm="clear">Clear waypoint</button>' : '<button type="button" data-wm="way" class="go">Set waypoint</button>'}
       ${c.spot || c.travel === false ? '' : `<button type="button" data-wm="travel"${why ? ' disabled' : ''}>Fast travel${SM3.on && !why ? ` · ${fmt$(P.cash)}` : ''}</button>`}</div>
-      ${why ? `<p class="why">${netEsc(why)}</p>` : !c.spot && c.travel !== false && SM3.on ? `<p>By flatbed: ${P.min} minutes. You'd be there at ${s3TimeText(s3Clock() + P.min)}.</p>` : ''}`;
+      ${why ? `<p class="why">${netEsc(why)}</p>` : !c.spot && c.travel !== false && SM3.on ? `<p>By flatbed: ${P.min} minutes. You'd be there at <span class="wm-eta" data-min="${P.min}">${s3TimeText(s3Clock() + P.min)}</span>.</p>` : ''}`;
   } else h = `<p>${PAD.live ? 'Move the cross over a place, or anywhere on the map, to choose it.' : `${touchOn() ? 'Tap' : 'Click'} a place, or anywhere on the map, to set a waypoint.`}</p>`;
   if (w && !(c && Math.hypot(w.x - c.x, w.y - c.y) < 1)) h += `<div class="wm-way"><span>Waypoint: ${netEsc(w.name === 'Waypoint' ? 'a spot on the map' : w.name)}${w.route ? ' · ' + distText(w.route.len - w.u) : ''}</span><button type="button" data-wm="clear">Clear</button></div>`;
   el.querySelector('.wm-card').innerHTML = h;

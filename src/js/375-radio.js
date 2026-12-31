@@ -70,9 +70,10 @@ function radioLevel() {
 }
 // The host's line over the jingle. Cutscenes speak through the same browser voice, so never cut one of those off
 function radioSpeak(s, lv) {
-  if (SETTINGS.radioDj === 'off' || !window.speechSynthesis || INTRO || speechSynthesis.speaking) return;
+  if (SETTINGS.radioDj === 'off' || !window.speechSynthesis || INTRO || speechSynthesis.speaking || !voxReady()) return;
   try {
     const u = new SpeechSynthesisUtterance(s.lines[Math.floor(Math.random() * s.lines.length)]);
+    const v = voxFor('dj:' + s.id); if (v) u.voice = v;
     u.pitch = s.dj.pitch; u.rate = s.dj.rate; u.volume = clamp(1.6 * radioVol() * SETTINGS.volume / 100 * lv, 0, 1);
     u.onend = u.onerror = () => { if (RADIO.dj === u) RADIO.dj = null; };
     RADIO.dj = u; speechSynthesis.speak(u);

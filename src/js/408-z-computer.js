@@ -97,7 +97,7 @@ const PC_WALL = `<svg class="pc-wall" viewBox="0 0 1200 800" preserveAspectRatio
 
 // ---- Sitting down and getting up
 function s3PcOpen(app = 'home') {
-  SM3.pc = app; GW.keys = {};
+  SM3.pc = app; GW.keys = {}; MC.room = mcRoom();
   if (document.pointerLockElement) document.exitPointerLock();
   pcArtPut();
   $('s3pc').hidden = false; document.body.classList.add('s3pc');
@@ -106,7 +106,7 @@ function s3PcOpen(app = 'home') {
   PC_UP = true;
 }
 function s3PcClose() { SM3.pc = null; const el = $('s3pc'); if (el) el.hidden = true; document.body.classList.remove('s3pc'); }
-const s3PcLeave = () => { s3PcClose(); if (GW.on && s3StoryDue()) s3EnterUnit(); };   // (up from the desk: buying your first car there brings Bill over)
+const s3PcLeave = () => { s3PcClose(); if (GW.on && s3StoryDue()) s3EnterUnit(); else mcRoomAgain(); };   // (up from the desk: buying your first car there brings Bill over)
 // Starting up: under a second (computer.css), the first time you sit down after opening the game. Any key or click ends it
 let PC_UP = false;
 function pcBoot() {
@@ -149,7 +149,7 @@ function s3PcKey(e) {
 function pcTray() {
   const N = wxStoryNow(), k = N.fall > 0.02 ? N.snow ? 'snow' : 'rain' : N.cloud > 0.5 ? 'cloud' : s3Night() ? 'moon' : 'sun', used = s3Spaces() - s3Free();
   const say = {snow: 'Snowing now', rain: 'Raining now', cloud: 'Cloudy now', moon: 'A clear night', sun: 'Clear now'}[k];
-  return `<div class="pc-tray"><span class="pc-now" title="${say}" role="img" aria-label="${say}">${pcIcon(k)}</span><span><b>${fmt$(CAREER.money)}</b><small title="Garage spaces in use at home">${used}/${s3Spaces()} spaces<i> at home</i></small></span><span><b>${s3TimeText()}</b><small>Day ${CAREER.day}</small></span></div>`;
+  return `<div class="pc-tray"><span class="pc-now" title="${say}" role="img" aria-label="${say}">${pcIcon(k)}</span><span><b>${fmt$(CAREER.money)}</b><small title="Garage spaces in use at home">${used}/${s3Spaces()} spaces<i> at home</i></small></span><span><b>${s3TimeText()}</b><small>${s3Today()}</small></span></div>`;
 }
 function pcDesk() {
   return `<div class="pc-body pc-desk"><div class="pc-icons">${Object.entries(PC_APPS).map(([k, A]) => `<button type="button" data-pc="${k}" title="${s3HomeSay(A.say)}">${pcIcon(k)}<b>${A.name}</b></button>`).join('')}</div>
