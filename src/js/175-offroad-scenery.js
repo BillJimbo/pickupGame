@@ -130,7 +130,8 @@ function offData() {
   const K = MAP_KIND, Q = OFFROAD[K], H = Q.H || offHeights(K), L = ROUTE_LEN, W = Q.rw, rnd = seeded(9100 + K.charCodeAt(0) * 7), low = LOWG();
   const objs = [], stakes = [], water = [], grid = new Map(), road = [];
   const obj = (x, y, reach, R = 4) => { const o = {x, y, reach, R, polys: []}; objs.push(o); return o.polys; };
-  const solid = (x, y, r, h, msg = '') => { const R = {x, y, r, h, msg}, c = Math.ceil((r + 2) / 16); for (let a = -c; a <= c; a++) for (let b = -c; b <= c; b++) { const k = (Math.floor(x / 16) + a) + ',' + (Math.floor(y / 16) + b); (grid.get(k) || grid.set(k, []).get(k)).push(R); } return R; };
+  // (a solid spot belongs to the object just made, o: the open world leaves some out near its county roads, and both go together)
+  const solid = (x, y, r, h, msg = '', o = objs[objs.length - 1]) => { if (o && o.x === x && o.y === y) o.r = r; const R = {x, y, r, h, msg, o}, c = Math.ceil((r + 2) / 16); for (let a = -c; a <= c; a++) for (let b = -c; b <= c; b++) { const k = (Math.floor(x / 16) + a) + ',' + (Math.floor(y / 16) + b); (grid.get(k) || grid.set(k, []).get(k)).push(R); } return R; };
   const side = (u, o) => roadside(((u % L) + L) % L, o);
   const kindAt = u => H.kind[Math.min(H.kind.length - 1, Math.floor((((u % L) + L) % L) / L * H.kind.length))], wetAt = u => H.wet[Math.min(H.wet.length - 1, Math.floor((((u % L) + L) % L) / L * H.wet.length))];
   const freeAt = (u, m) => { for (let s = -m; s <= m; s += 2) if (kindAt(u + s) || wetAt(u + s) || H.logs.some(F => Math.abs(F.u - u - s) < 3)) return false; return true; };
@@ -204,7 +205,7 @@ function offData() {
     offCone(P, (x + sx) / 2, (y + sy) / 2, z + h * 0.62, z + h, r * 0.45, 0.01, n, rot, [236, 242, 250], 1, sx, sy); solid(x, y, r, h);
   }
   // The trees near the road are solid too
-  if (K !== 'dunes') for (const t of offWoods()) if (!t.small && Math.abs(offLook(t.cx, t.cy).o) < 22) solid(t.cx, t.cy, t.tr + 0.12, 8, 'Into a tree!');
+  if (K !== 'dunes') for (const t of offWoods()) if (!t.small && Math.abs(offLook(t.cx, t.cy).o) < 22) solid(t.cx, t.cy, t.tr + 0.12, 8, 'Into a tree!', null).tree = true;   // (solid while it is drawn: treeDrawn, 330)
 
   /* Fallen logs: across the road (046 raises the ground over them), and lying about in the woods */
   for (const F of H.logs) { const z = H.prof[F.i0 + 1], len = 2 * W + 3 + rnd() * 3, o = (rnd() - 0.5) * 2, r = F.up * 1.15; offLog(obj(F.x, F.y, 260, 8), F.x - F.dy * o, F.y + F.dx * o, z + F.up - r + 0.04, -F.dy, F.dx, len, r, K === 'cedar' ? [106, 80, 58] : [100, 88, 70]); }

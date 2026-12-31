@@ -34424,7 +34424,7 @@ function trailRocks(D) {
     if (!list) continue;
     for (const R of list) {
       const dx = px - R.x, dy = py - R.y, d = Math.hypot(dx, dy) || 0.01, over = R.r * 0.92 + 0.95 - d;
-      if (over <= 0 || S.hz > R.h) continue;   // (a jump can clear a low rock)
+      if (over <= 0 || S.hz > R.h || R.tree && !treeDrawn(R)) continue;   // (a jump can clear a low rock)
       const nx = dx / d, ny = dy / d;   // the way out of the rock
       S.x += nx * over; S.y += ny * over;
       let vx = S.v * c - S.vy * s, vy = S.v * s + S.vy * c;
@@ -34601,7 +34601,8 @@ function offData() {
   const K = MAP_KIND, Q = OFFROAD[K], H = Q.H || offHeights(K), L = ROUTE_LEN, W = Q.rw, rnd = seeded(9100 + K.charCodeAt(0) * 7), low = LOWG();
   const objs = [], stakes = [], water = [], grid = new Map(), road = [];
   const obj = (x, y, reach, R = 4) => { const o = {x, y, reach, R, polys: []}; objs.push(o); return o.polys; };
-  const solid = (x, y, r, h, msg = '') => { const R = {x, y, r, h, msg}, c = Math.ceil((r + 2) / 16); for (let a = -c; a <= c; a++) for (let b = -c; b <= c; b++) { const k = (Math.floor(x / 16) + a) + ',' + (Math.floor(y / 16) + b); (grid.get(k) || grid.set(k, []).get(k)).push(R); } return R; };
+  // (a solid spot belongs to the object just made, o: the open world leaves some out near its county roads, and both go together)
+  const solid = (x, y, r, h, msg = '', o = objs[objs.length - 1]) => { if (o && o.x === x && o.y === y) o.r = r; const R = {x, y, r, h, msg, o}, c = Math.ceil((r + 2) / 16); for (let a = -c; a <= c; a++) for (let b = -c; b <= c; b++) { const k = (Math.floor(x / 16) + a) + ',' + (Math.floor(y / 16) + b); (grid.get(k) || grid.set(k, []).get(k)).push(R); } return R; };
   const side = (u, o) => roadside(((u % L) + L) % L, o);
   const kindAt = u => H.kind[Math.min(H.kind.length - 1, Math.floor((((u % L) + L) % L) / L * H.kind.length))], wetAt = u => H.wet[Math.min(H.wet.length - 1, Math.floor((((u % L) + L) % L) / L * H.wet.length))];
   const freeAt = (u, m) => { for (let s = -m; s <= m; s += 2) if (kindAt(u + s) || wetAt(u + s) || H.logs.some(F => Math.abs(F.u - u - s) < 3)) return false; return true; };
@@ -34675,7 +34676,7 @@ function offData() {
     offCone(P, (x + sx) / 2, (y + sy) / 2, z + h * 0.62, z + h, r * 0.45, 0.01, n, rot, [236, 242, 250], 1, sx, sy); solid(x, y, r, h);
   }
   // The trees near the road are solid too
-  if (K !== 'dunes') for (const t of offWoods()) if (!t.small && Math.abs(offLook(t.cx, t.cy).o) < 22) solid(t.cx, t.cy, t.tr + 0.12, 8, 'Into a tree!');
+  if (K !== 'dunes') for (const t of offWoods()) if (!t.small && Math.abs(offLook(t.cx, t.cy).o) < 22) solid(t.cx, t.cy, t.tr + 0.12, 8, 'Into a tree!', null).tree = true;   // (solid while it is drawn: treeDrawn, 330)
 
   /* Fallen logs: across the road (046 raises the ground over them), and lying about in the woods */
   for (const F of H.logs) { const z = H.prof[F.i0 + 1], len = 2 * W + 3 + rnd() * 3, o = (rnd() - 0.5) * 2, r = F.up * 1.15; offLog(obj(F.x, F.y, 260, 8), F.x - F.dy * o, F.y + F.dx * o, z + F.up - r + 0.04, -F.dy, F.dx, len, r, K === 'cedar' ? [106, 80, 58] : [100, 88, 70]); }
@@ -48731,6 +48732,22 @@ function townSolids(kind) {
   }
   return (TOWN_SOLID[key] = {list, grid});
 }
+// Is a solid tree one that is drawn? A place's solid list has all its trees, but S.city leaves some out: in the open world those
+// too near a county road, a paved lot, a race venue or a barn, and on Gino's runs those on the plots. Those would be trees you
+// can hit and not see, so they are not solid either. Asked once a tree for each S.city.
+const TREE_AT = {city: null, at: new Map()}, treeKey = (x, y) => Math.floor(x / 8) * 100003 + Math.floor(y / 8);
+function treeDrawn(o) {
+  if (!S.city) return true;
+  if (o.city === S.city) return o.drawn;
+  if (TREE_AT.city !== S.city) {
+    TREE_AT.city = S.city; TREE_AT.at = new Map();
+    for (const t of S.city) if (t.kind) { const k = treeKey(t.cx, t.cy), L = TREE_AT.at.get(k); if (L) L.push(t); else TREE_AT.at.set(k, [t]); }
+  }
+  const x = o.x + GOX, y = o.y + GOY;
+  o.city = S.city; o.drawn = false;
+  for (const a of [-0.5, 0.5]) for (const b of [-0.5, 0.5]) for (const t of TREE_AT.at.get(treeKey(x + a, y + b)) || []) if (Math.abs(t.cx - x) < 0.4 && Math.abs(t.cy - y) < 0.4) o.drawn = true;
+  return o.drawn;
+}
 // Your car against solid things in a cell grid (Willow Bend's and the towns'): two circles along the car, each pushed
 // out of a trunk or the nearest side of a rectangle; the speed going in is taken away with a little bounce, a yaw kick,
 // a clunk and body damage over 1.5 m/s
@@ -48742,6 +48759,7 @@ function solidStep(grid) {
     if (!list) continue;
     for (const o of list) {
       if (LOC && o.what === 'barricade') continue;   // (in the open world the county roads go on)
+      if (o.what === 'tree' && !treeDrawn(o)) continue;
       let nx, ny, over;
       if (o.r !== undefined) {   // a tree trunk
         const dx = px - o.x, dy = py - o.y, d = Math.hypot(dx, dy) || 0.01;
@@ -50482,8 +50500,8 @@ function worldEnter() {
   // The off-road trails: nothing standing on a county road or outside the trail's own ground
   for (const R of WORLD.regions) if (OFFROAD[R.kind] && !R.offD) withRegion(R, () => {
     const D = offData(), ok = (x, y, r) => regionW(R, x + R.ox, y + R.oy) > 0.999 && !nearLink(x + R.ox, y + R.oy, r + 2.5) && !s3VenueNear(x + R.ox, y + R.oy, r + 6);   // (nor on a sign-in tent: 409-trails.js)
-    D.objs = D.objs.filter(o => ok(o.x, o.y, Math.min(o.R, 6))); D.stakes = D.stakes.filter(q => ok(q.x, q.y, 0));
-    for (const [k, L] of D.grid) D.grid.set(k, L.filter(o => ok(o.x, o.y, o.r)));
+    D.objs = D.objs.filter(o => (o.on = ok(o.x, o.y, Math.max(Math.min(o.R, 6), o.r || 0)))); D.stakes = D.stakes.filter(q => ok(q.x, q.y, 0));
+    for (const [k, L] of D.grid) D.grid.set(k, L.filter(q => q.o ? q.o.on : ok(q.x, q.y, q.r)));
     D.road = D.road.filter(b => { const p = roadside(b.u, b.lat); return ok(p.x, p.y, b.w); });
   });
   NOTCH_RAILS = null; AIRF_CONES = null; FANS = null;
@@ -72214,7 +72232,7 @@ function wkWorldGrid() {
       }
     } else if (isOffMap(R.kind)) {   // the trails' boulders, big trees, logs and cabins
       const seen = new Set();
-      if (R.offD) for (const L of R.offD.grid.values()) for (const o of L) if (!seen.has(o)) { seen.add(o); if (o.h > 0.7) put({x: o.x + ox, y: o.y + oy, r: o.r}, o.r + 1); }
+      if (R.offD) for (const L of R.offD.grid.values()) for (const o of L) if (!seen.has(o)) { seen.add(o); if (o.h > 0.7 && !o.tree) put({x: o.x + ox, y: o.y + oy, r: o.r}, o.r + 1); }
     } else if (R.kind === 'suburb' || R.kind === 'city' || R.kind === 'coyote' || R.kind === 'night' || isRaceway(R.kind)) {   // houses, buildings, the landmarks and the pond (330's townSolids; trees come below)
       for (const o of townSolids(R.kind).list) {
         if (o.what === 'tree') continue;

@@ -248,7 +248,7 @@ function trailRocks(D) {
     if (!list) continue;
     for (const R of list) {
       const dx = px - R.x, dy = py - R.y, d = Math.hypot(dx, dy) || 0.01, over = R.r * 0.92 + 0.95 - d;
-      if (over <= 0 || S.hz > R.h) continue;   // (a jump can clear a low rock)
+      if (over <= 0 || S.hz > R.h || R.tree && !treeDrawn(R)) continue;   // (a jump can clear a low rock)
       const nx = dx / d, ny = dy / d;   // the way out of the rock
       S.x += nx * over; S.y += ny * over;
       let vx = S.v * c - S.vy * s, vy = S.v * s + S.vy * c;

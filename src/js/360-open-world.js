@@ -711,8 +711,8 @@ function worldEnter() {
   // The off-road trails: nothing standing on a county road or outside the trail's own ground
   for (const R of WORLD.regions) if (OFFROAD[R.kind] && !R.offD) withRegion(R, () => {
     const D = offData(), ok = (x, y, r) => regionW(R, x + R.ox, y + R.oy) > 0.999 && !nearLink(x + R.ox, y + R.oy, r + 2.5) && !s3VenueNear(x + R.ox, y + R.oy, r + 6);   // (nor on a sign-in tent: 409-trails.js)
-    D.objs = D.objs.filter(o => ok(o.x, o.y, Math.min(o.R, 6))); D.stakes = D.stakes.filter(q => ok(q.x, q.y, 0));
-    for (const [k, L] of D.grid) D.grid.set(k, L.filter(o => ok(o.x, o.y, o.r)));
+    D.objs = D.objs.filter(o => (o.on = ok(o.x, o.y, Math.max(Math.min(o.R, 6), o.r || 0)))); D.stakes = D.stakes.filter(q => ok(q.x, q.y, 0));
+    for (const [k, L] of D.grid) D.grid.set(k, L.filter(q => q.o ? q.o.on : ok(q.x, q.y, q.r)));
     D.road = D.road.filter(b => { const p = roadside(b.u, b.lat); return ok(p.x, p.y, b.w); });
   });
   NOTCH_RAILS = null; AIRF_CONES = null; FANS = null;

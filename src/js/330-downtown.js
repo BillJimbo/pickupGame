@@ -67,6 +67,22 @@ function townSolids(kind) {
   }
   return (TOWN_SOLID[key] = {list, grid});
 }
+// Is a solid tree one that is drawn? A place's solid list has all its trees, but S.city leaves some out: in the open world those
+// too near a county road, a paved lot, a race venue or a barn, and on Gino's runs those on the plots. Those would be trees you
+// can hit and not see, so they are not solid either. Asked once a tree for each S.city.
+const TREE_AT = {city: null, at: new Map()}, treeKey = (x, y) => Math.floor(x / 8) * 100003 + Math.floor(y / 8);
+function treeDrawn(o) {
+  if (!S.city) return true;
+  if (o.city === S.city) return o.drawn;
+  if (TREE_AT.city !== S.city) {
+    TREE_AT.city = S.city; TREE_AT.at = new Map();
+    for (const t of S.city) if (t.kind) { const k = treeKey(t.cx, t.cy), L = TREE_AT.at.get(k); if (L) L.push(t); else TREE_AT.at.set(k, [t]); }
+  }
+  const x = o.x + GOX, y = o.y + GOY;
+  o.city = S.city; o.drawn = false;
+  for (const a of [-0.5, 0.5]) for (const b of [-0.5, 0.5]) for (const t of TREE_AT.at.get(treeKey(x + a, y + b)) || []) if (Math.abs(t.cx - x) < 0.4 && Math.abs(t.cy - y) < 0.4) o.drawn = true;
+  return o.drawn;
+}
 // Your car against solid things in a cell grid (Willow Bend's and the towns'): two circles along the car, each pushed
 // out of a trunk or the nearest side of a rectangle; the speed going in is taken away with a little bounce, a yaw kick,
 // a clunk and body damage over 1.5 m/s
@@ -78,6 +94,7 @@ function solidStep(grid) {
     if (!list) continue;
     for (const o of list) {
       if (LOC && o.what === 'barricade') continue;   // (in the open world the county roads go on)
+      if (o.what === 'tree' && !treeDrawn(o)) continue;
       let nx, ny, over;
       if (o.r !== undefined) {   // a tree trunk
         const dx = px - o.x, dy = py - o.y, d = Math.hypot(dx, dy) || 0.01;
