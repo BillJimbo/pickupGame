@@ -19,7 +19,7 @@ T.bumper('chrome', 1, 2.38, 0.985, 0.45, 0.61, {d: 0.1}); T.plate(2.38, 0.52, 1)
 add('acc1', -0.08, 0.6, 0.982, 0.99, 0.8, 0.86, {k: 'am'}); add('acc1', 0.04, 0.48, 0.982, 0.99, 0.72, 0.765, {k: 'am'}); add('acc1', 0.96, 2.16, 0.994, 1.0, 0.985, 0.995, {k: 'am'}); add('amber', 2.06, 2.14, 0.985, 1.003, 0.87, 0.91);
 for (const [a, b] of [[-2.27, -1.6], [-1.48, -0.82]]) add('acc2', a, b, 0.738, 0.756, 1.02, 1.09, {k: 'wd'}); add('acc2', -2.38, -0.7, 0.68, 0.755, 1.12, 1.15, {k: 'wd'});
 // ---- the stacks: chrome pipes in slotted shields, straight up behind the cab
-add('chrome', -0.615, -0.525, 0.83, 0.92, 0.5, 1.95, {t: 'cyl', axis: 'z'}); add('chrome', -0.64, -0.5, 0.805, 0.945, 0.86, 1.62, {t: 'cyl', axis: 'z', k: 's'}); for (let i = 0; i < 6; i++) add('trim', -0.61, -0.53, 0.94, 0.95, 0.94 + i * 0.105, 0.985 + i * 0.105, {});
+add('chrome', -0.615, -0.525, 0.83, 0.92, 0.5, 1.95, {t: 'cyl', axis: 'z'}); add('chrome', -0.64, -0.5, 0.805, 0.945, 0.86, 1.62, {t: 'cyl', axis: 'z', k: 'c'}); for (let i = 0; i < 6; i++) add('trim', -0.61, -0.53, 0.94, 0.95, 0.94 + i * 0.105, 0.985 + i * 0.105, {});
 add('under', -0.6, 0.6, 0.6, 0.7, 0.36, 0.46, {t: 'cyl'});
 T.mirror('chrome', 0.64, 1.15, {w: 0.15, h: 0.17, out: 0.09}); T.wipers();
 // ---- the tail: oak in a chrome frame across the gate, round-cornered lamps on the box, the chrome bumper
