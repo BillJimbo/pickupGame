@@ -2831,6 +2831,13 @@ const TK = {
     add('lens', n + 0.006, n + 0.022, 0.52, 0.75, 0.665, 0.785, {t: 'round', rr: 0.012, lens: 1}); add('amber', n + 0.006, n + 0.018, 0.52, 0.75, 0.61, 0.65); add('amber', n - 0.1, n - 0.02, 0.846, 0.87, 0.64, 0.76);
     T.bumper('paint', 1, n + 0.095, 0.85, 0.36, 0.585, {d: 0.13, sw: 0.045, rr: 0.035}); add('black', n + 0.088, n + 0.099, -0.32, 0.32, 0.4, 0.5); add('trim', n + 0.05, n + 0.098, -0.5, 0.5, 0.548, 0.562);
     add('paint', n - 0.08, n + 0.08, -0.82, 0.82, 0.22, 0.38, {t: 'round', rr: 0.03}); add('black', n + 0.07, n + 0.084, -0.45, 0.45, 0.25, 0.34); add('trim', n + 0.07, n + 0.1, 0.53, 0.66, 0.385, 0.515, {t: 'cyl'}); add('lens', n + 0.085, n + 0.106, 0.545, 0.645, 0.4, 0.5, {t: 'cyl'}); },
+  // The 1992-97 Ford F-series face (n: the sheet metal's front, z: how far to lift it): one long rounded front with the lamps
+  // and their amber corners flush in it, a chrome grille of two long openings, a wide chrome bumper
+  obs: (T, n, z) => { const {add} = T;
+    add('chrome', n - 0.01, n + 0.035, -0.64, 0.64, z + 0.79, z + 1.02, {t: 'round', rr: 0.02}); add('black', n + 0.033, n + 0.041, -0.6, 0.6, z + 0.82, z + 0.99); T.grid('chrome', n + 0.05, 0.6, z + 0.82, z + 0.99, 3, 9, 0.011); add('acc1', n + 0.046, n + 0.058, -0.09, 0.09, z + 0.935, z + 0.99, {t: 'round', rr: 0.02, k: 'tl'});
+    add('trim', n - 0.02, n + 0.02, 0.645, 0.97, z + 0.785, z + 1.025, {t: 'round', rr: 0.02}); add('lens', n, n + 0.032, 0.655, 0.875, z + 0.8, z + 1.01, {t: 'round', rr: 0.025, lens: 1}); add('amber', n - 0.12, n + 0.012, 0.88, 1.0, z + 0.8, z + 1.01, {t: 'round', rr: 0.02});
+    T.bumper('chrome', 1, n + 0.14, 1.0, z + 0.48, z + 0.71, {d: 0.13, sw: 0.05, rr: 0.03}); add('trim', n + 0.132, n + 0.146, -0.58, 0.58, z + 0.66, z + 0.7); add('black', n + 0.132, n + 0.144, 0.3, 0.55, z + 0.52, z + 0.6); T.plate(n + 0.142, z + 0.575, 1);
+    add('trim', n - 0.2, n + 0.06, -0.86, 0.86, z + 0.36, z + 0.49, {t: 'round', rr: 0.03}); },
   at: (P, u) => { if (u <= P[0][0]) return P[0][1]; for (let i = 1; i < P.length; i++) if (u <= P[i][0]) { const [a, x] = P[i - 1], [b, y] = P[i]; return x + (y - x) * (u - a) / (b - a || 1); } return P[P.length - 1][1]; }
 };
 const truckKit = s => {
@@ -2844,7 +2851,7 @@ const truckKit = s => {
   K.arch(F, s.PF, {v: [W - 0.16, W], zt: wide ? 0 : zA, flare: flF});
   if (wide) for (let i = 0; i < 26; i++) { const a = u1 + (s.nose - u1) * i / 26, b = u1 + (s.nose - u1) * (i + 1) / 26, d = (a + b) / 2 - F, z0 = d < f0 ? s.sill : d > f1 ? nb : TK.at(s.PF, d), z1 = fzAt(F + d);
     if (z1 > z0 + 0.005) box('p', a, b, W - step - 0.02, W, z0, z1); }
-  const wv = Math.min(W - 0.18, s.track - s.tw - 0.012), wr = Math.min(W - 0.14, wv);   // (the wells' half widths: clear of the tires)
+  const wv = Math.min(W - 0.18, s.track - s.tw - 0.012), wr = B && B.kind === 'dually' ? s.track - 2 * s.tw - 0.03 : Math.min(W - 0.14, wv);   // (the wells' half widths: clear of the tires)
   box('k', F + f0 + 0.01, F + f1 - 0.01, -wv, wv, Math.min(0.5, s.sill), wide ? top(s.PF) - 0.03 : zA);
   K.sparts.push(['round', s.nose - 0.12, s.nose + 0.004, -(s.noseW || W) + 0.025 + (s.faceIn || 0), (s.noseW || W) - 0.025 - (s.faceIn || 0), nb, (wide ? fzAt(s.nose) : step ? hzAt(s.nose) : fzAt(s.nose)) - 0.006, 'paint', {rr: 0.03}]);   // (the smooth body's blunt nose, faced square)
   const n = s.fn || 6, zN = Math.min(zA, fzAt(s.nose) - 0.03);
@@ -2918,7 +2925,7 @@ const truckKit = s => {
   K.frame(s.tail + 0.05, s.nose - 0.05, 0.42, 0.5, Math.max(0.3, s.sill - 0.08), s.sill + 0.05, s.tc !== undefined ? {tc: s.tc, ax: AX, dv: s.dv || 0.2, z: rz} : {tc: C.foot - 0.75, ax: null});
   if (s.front === 'solid') K.axle(F, s.dv || 0.2, {w: s.track - s.tw - 0.03, z: rz, sv: 0.46, coil: s.coil}); else if (s.front === 'ifs') K.ifs(F, {w: s.track - s.tw - 0.03, z: rz + 0.02});
   else { add('under', F - 0.08, F + 0.08, 0.3, s.track - s.tw - 0.03, rz - 0.12, rz - 0.06); add('under', F - 0.09, F + 0.09, -0.45, 0.45, rz - 0.08, rz + 0.02, {one: 1}); }
-  K.axle(R, 0, {w: s.track - s.tw - 0.03, z: rz, sv: 0.5, coil: s.rcoil});
+  K.axle(R, 0, {w: B && B.kind === 'dually' ? s.track - 2 * s.tw - 0.04 : s.track - s.tw - 0.03, z: rz, sv: 0.5, coil: s.rcoil});
   if (s.tc === undefined) add('under', R + 0.12, C.foot - 0.9, -0.035, 0.035, rz, rz + 0.07, {t: 'cyl', one: 1});
   // ---- tools for the car's own trim
   const T = Object.assign(K, {F, R, AX, seam, fzAt, hzAt});
@@ -5618,6 +5625,51 @@ defineCar('c1085', {
   cabin: {dash: 'truck', seat: 'bench', seatCol: '#6a2a2e', ins: '#7c383c', pat: 'stripe', rear: 'none', floor: 'carpet', doors: 2, cluster: 'five', wheel: 'four', win: 'crank', wing: true, hb: 'pedal', knob: 'tall', radio: 'cass', console: 'none', vents: 'rect', autoShift: 'column', accent: '#6b4a2c'}
 });
 T.cab3d('c1085');
+}
+// The 2006 Chevrolet Silverado 2500HD Crew Cab with the Duramax (LBZ, 2006-07): the 6.6 common-rail turbodiesel V8 (360 hp at
+// 3,200 rpm, 881 Nm / 650 lb-ft at 1,600), a ZF six-speed or the Allison automatic, 3.73 axles, part-time 4x4. 153 in between the
+// axles. The gear ratios, 2,870 kg weight, 6.02 m length, 2.03 width and 1.96 height are from memory. The look: a high hood with
+// a raised center, the painted bar with the gold badge across a dark grille, lamps stacked over their signals, four doors.
+{
+const T = truckKit({
+  wb: 3.886, W: 1.0, track: 0.83, tw: 0.124, r: 0.403, nose: 2.8, tail: -3.0, nb: 0.72, tb: 0.62, sill: 0.56, belt: 1.27,
+  PF: TK.flat(0.5, 0.95, 0.56, 0.7, 0.16), PR: TK.flat(0.5, 0.95, 0.56, 0.62, 0.16), flare: {m: 'paint', v: [0.975, 1.014], th: 0.034, zc: 0.49, out: 0.012, flat: 1},
+  fz: [[1.42, 1.25], [2.1, 1.235], [2.6, 1.18], [2.8, 1.12]], hz: [[1.36, 1.29], [1.8, 1.295], [2.45, 1.245], [2.72, 1.17], [2.8, 1.13]], hw: 0.8, hn: 7, fn: 7,
+  cab: {u0: -0.98, u1: 1.42, foot: 1.44, head: 0.84, top: 1.95, hb: 0.885, ht: 0.775, qr: -0.8, doors: [1.36, 0.26, -0.76], handles: [[0.34, 0.51], [-0.68, -0.51]], hm: 'paint', hzz: 1.12, pillars: [[0.18, 0.3, 'trim']], win: [1.37, 1.75, 0.7]},
+  bed: {u1: -1.03, rail: 1.29, floor: 0.92, wall: 0.1, gate: 0.74, cap: 1}, front: 'ifs', dv: 0.2, tc: 0.2
+});
+const {box, add, dec} = T;
+// ---- the face
+add('trim', 2.78, 2.822, -0.96, 0.96, 0.8, 1.1, {t: 'round', rr: 0.025}); add('black', 2.82, 2.828, -0.58, 0.58, 0.82, 1.08); T.grid('trim', 2.836, 0.57, 0.825, 1.075, 6, 7, 0.01); add('paint', 2.826, 2.85, -0.6, 0.6, 0.925, 0.985, {t: 'round', rr: 0.01}); add('acc1', 2.848, 2.86, -0.11, 0.11, 0.93, 0.98, {k: 'am'}); add('acc1', 2.848, 2.861, -0.045, 0.045, 0.912, 0.998, {k: 'am'});
+add('lens', 2.8, 2.836, 0.625, 0.9, 0.975, 1.085, {t: 'round', rr: 0.02, lens: 1}); add('lens', 2.8, 2.834, 0.625, 0.9, 0.9, 0.965, {t: 'round', rr: 0.012}); add('amber', 2.8, 2.832, 0.625, 0.9, 0.815, 0.888, {t: 'round', rr: 0.012}); add('amber', 2.7, 2.81, 0.905, 0.99, 0.82, 1.08, {t: 'round', rr: 0.02});
+T.bumper('chrome', 1, 2.93, 1.0, 0.56, 0.76, {d: 0.13, sw: 0.05, rr: 0.03}); add('trim', 2.915, 2.936, -0.62, 0.62, 0.72, 0.765); T.plate(2.932, 0.64, 1); add('trim', 2.55, 2.88, -0.88, 0.88, 0.4, 0.57, {t: 'round', rr: 0.03}); add('lens', 2.87, 2.89, 0.6, 0.76, 0.46, 0.54, {t: 'round', rr: 0.015}); add('trim', 2.86, 2.94, 0.365, 0.435, 0.42, 0.52, {t: 'cyl'});
+add('paint', 1.6, 2.62, -0.42, 0.42, 1.235, 1.33, {t: 'round', rr: 0.03, zf: 1.24});
+// ---- the sides
+T.side('paint', 0.72, 0.77, {t: 0.02, u1: 2.7}); add('chrome', 1.5, 1.86, 0.997, 1.007, 1.06, 1.09); add('acc1', 1.5, 1.72, 0.998, 1.008, 1.0, 1.035, {k: 'tl'}); add('trim', -0.95, 1.38, 0.92, 1.05, 0.44, 0.5, {t: 'cyl'});
+T.mirror('trim', 1.12, 1.3, {w: 0.2, h: 0.27, out: 0.09, d: 0.09, rr: 0.03}); T.wipers(); for (const v of [0.6]) add('amber', 0.74, 0.82, v - 0.05, v + 0.05, 1.945, 1.972); add('amber', 0.74, 0.82, -0.05, 0.05, 1.945, 1.972, {one: 1});
+// ---- the tail
+add('red', -3.022, -2.99, 0.79, 0.97, 0.98, 1.24, {t: 'round', rr: 0.015}); add('clear', -3.023, -2.992, 0.79, 0.97, 0.89, 0.975, {t: 'round', rr: 0.012}); add('red', -3.022, -2.99, 0.79, 0.97, 0.78, 0.885, {t: 'round', rr: 0.012}); add('trim', -3.018, -2.998, -0.12, 0.12, 1.16, 1.21); add('chrome', -3.014, -2.998, 0.36, 0.68, 0.86, 0.9);
+T.bumper('chrome', -1, -3.13, 0.98, 0.56, 0.74, {d: 0.14}); T.plate(-3.13, 0.65); add('trim', -3.12, -3.02, -0.4, 0.4, 0.735, 0.746); add('chrome', -3.05, -2.65, 0.6, 0.7, 0.42, 0.52, {t: 'cyl', one: 1});
+defineCar('duramax06', {
+  car: {
+    short: 'Silverado 2500HD', year: 2006, drive: 'rear', partTime: true, lowRange: 2.72, mass: 2870, r: 0.403, fd: 3.73, gears: [5.79, 3.31, 2.1, 1.31, 1.0, 0.72], rev: 5.38,
+    hp: 360, hpRpm: 3200, peakTq: 881, tqPeak: 1600, idle: 680, redline: 3450, gaugeMax: 5000, wb: 3.886, front: 0.6, cyl: 8, inertia: 2.9, diesel: true, stockTurbo: true, boostPsi: 26, spoolLo: 1200, spoolHi: 2000, offBoost: 0.6, stallRpm: 2000,
+    curve: [[0, 0], [600, 360], [900, 480], [1200, 690], [1600, 881], [2400, 881], [2800, 850], [3200, 801], [3450, 560], [3800, 200]],
+    grip: [0.75, 0.75], eyeH: 1.7, eyeHor: 0.47, paint: '#2c4a72', lowFrac: 0.7, idleTq: 0.5, cgH: 0.8, dragMul: 1.8, tank: 98, tow: 5900, bodyRoll: 0.07, offGrip: 0.82, offDrag: 0.3, wade: 0.7,
+    engine: '6.6 Duramax turbodiesel V8 (LBZ): 360 hp at 3,200 rpm, 881 Nm (650 lb-ft) at 1,600 rpm', note: 'The torque arrives all at once at 1,600 rpm: feed it in. Press {k:h} for 2H, 4H and 4L',
+    blurb: 'A 2006 Chevrolet Silverado 2500HD with the LBZ Duramax: the one diesel people want. It idles like a refrigerator, pulls like a locomotive, and has never once been sold by someone who was not sorry later.',
+    dims: {len: 6.02, wid: 2.03, hgt: 1.97}, shape: T.shape({hub: '#c9ccd0'}), smooth: T.smooth({mats: {acc1: '#c79a2e'}, wheel: {style: 'alloy', spokes: 6, hub: '#c9ccd0'}}),
+    ix: {dash: '#3f3d3a', trim: '#8a8070', hoodY: 0.64, wheel: 4, cluster: 'pod', upright: true, long: true}
+  },
+  roster: {tier: 3, name: 'Chevrolet Silverado 2500HD Duramax', price: 27000, years: [2006, 2007]},
+  family: 'Chevrolet C/K and Silverado', gen: '1st gen Silverado 2500HD (2001-07)',
+  engine: ['Duramax 6.6 turbodiesel V8 (LBZ)', 385], maker: 'gm', engineCost: 12000,
+  swaps: ['ss454', 'ls1', 'vette6'], swapInto: ['c1072', 'c1085', 'k5blazer72', 'ss454'],
+  sound: ['ram', {tick: 0.1, tickHz: 2400, lope: 0.12, pk1: [76, 10], pk2: [180, 7], gain: 1.05, whistle: 2.2}], esl: 'dmax66', starter: {hz: 48, chug: 10, depth: 0.36, whine: 1700, whineLv: 0.07, time: 0.9, flare: 1.15},
+  autoBox: {gears: [3.1, 1.81, 1.41, 1.0, 0.71, 0.61], rev: 4.49, name: 'Allison six-speed automatic'}, safety: 'abs', truck: true, traffic: true, parked: true,
+  cabin: {dash: 'truck', seat: 'bucket', seatCol: '#8a8070', ins: '#9b9180', pat: 'plain', rear: 'crew', floor: 'carpet', doors: 4, cluster: 'pod', wheel: 'bag', win: 'power', hb: 'pedal', knob: 'tall', radio: 'cd', console: 'high', overhead: true, autoShift: 'column'}
+});
+T.cab3d('duramax06');
 }
 // The 1990 Chevrolet 454 SS: the C1500 regular cab short bed with the 7.4 big block out of the one-ton trucks (230 hp at 3,600
 // rpm, 522 Nm / 385 lb-ft at 1,600), a Turbo 400 three-speed automatic, 3.73 axle, 275/60R15 tires. 117.5 in between the
@@ -8609,6 +8661,50 @@ defineCar('powerwagon50', {
 });
 T.cab3d('powerwagon50');
 }
+// The 1991 Dodge Ram W250 with the Cummins (first generation, 1989-93): the 5.9 twelve-valve turbodiesel six (160 hp at 2,500
+// rpm, 542 Nm / 400 lb-ft at 1,700), a Getrag five-speed, 3.54 axles, part-time four-wheel drive on leaf springs all round,
+// 2,320 kg. The gear and axle ratios, 131 in between the axles, 5.40 m long, 2.02 wide and 1.93 high are from memory. The
+// look: a 1972 body with square shoulders, the crosshair grille between two rectangular lamps, two-tone paint, a long bed.
+{
+const T = truckKit({
+  wb: 3.327, W: 1.0, track: 0.83, tw: 0.118, r: 0.403, nose: 2.47, tail: -2.74, nb: 0.72, tb: 0.66, sill: 0.62, belt: 1.29,
+  PF: TK.round(0.49, 0.45, 0.62), PR: TK.round(0.49, 0.45, 0.62), flare: {m: 'paint', v: [0.97, 1.01], th: 0.03, zc: 0.45, out: 0.012},
+  fz: [[1.12, 1.27], [1.8, 1.26], [2.47, 1.205]], hz: [[1.04, 1.3], [1.5, 1.3], [2.2, 1.26], [2.47, 1.215]], hw: 0.8,
+  cab: {u0: -0.26, u1: 1.13, foot: 1.1, head: 0.63, top: 1.93, hb: 0.88, ht: 0.79, qr: -0.08, doors: [1.07, -0.08], handles: [[-0.01, 0.15]], hm: 'chrome', hzz: 1.15, pillars: [[0.67, 0.69, 'chrome']], win: [1.38, 1.75, 0.68]},
+  bed: {u1: -0.31, rail: 1.29, floor: 0.92, wall: 0.1, gate: 0.74}, front: 'solid', dv: -0.25, tc: 0.15
+});
+const {box, add, dec} = T;
+// ---- the face: a chrome frame, the painted cross through four dark openings, rectangular lamps, signals beneath
+add('chrome', 2.46, 2.492, -0.96, 0.96, 0.84, 1.15, {t: 'round', rr: 0.012}); add('black', 2.491, 2.498, -0.61, 0.61, 0.865, 1.125); T.grid('trim', 2.506, 0.6, 0.87, 1.12, 7, 0, 0.009); add('chrome', 2.5, 2.516, -0.61, 0.61, 0.975, 1.012); add('chrome', 2.5, 2.516, -0.03, 0.03, 0.865, 1.125, {one: 1}); add('acc1', 2.514, 2.522, -0.05, 0.05, 0.965, 1.02, {k: 'tl'});
+add('black', 2.491, 2.497, 0.645, 0.93, 0.865, 1.125); add('lens', 2.496, 2.512, 0.665, 0.91, 0.95, 1.11, {t: 'round', rr: 0.012, lens: 1}); add('amber', 2.496, 2.506, 0.665, 0.91, 0.875, 0.935);
+T.bumper('chrome', 1, 2.61, 0.985, 0.6, 0.77, {d: 0.1}); T.plate(2.61, 0.68, 1); add('under', 2.25, 2.52, 0.42, 0.5, 0.58, 0.74); add('trim', 2.6, 2.66, 0.44, 0.48, 0.56, 0.66);
+// ---- the sides: silver below the moldings, the Turbo Diesel badges
+T.side('acc2', 0.72, 0.98, {flat: 1, k: 'dw', u1: 2.4}); T.side('chrome', 0.7, 0.72, {u1: 2.41}); T.side('chrome', 0.98, 0.995, {u1: 2.41}); add('chrome', 1.3, 1.66, 0.995, 1.006, 1.09, 1.12); add('acc1', 1.3, 1.5, 0.996, 1.007, 1.045, 1.075, {k: 'tl'}); add('amber', 2.28, 2.37, 0.99, 1.006, 1.06, 1.1); add('red', -2.66, -2.57, 0.99, 1.006, 1.06, 1.1, {k: 'tr'});
+T.mirror('chrome', 0.86, 1.34, {w: 0.18, h: 0.24, out: 0.12}); T.wipers();
+// ---- the tail
+add('chrome', -2.752, -2.73, 0.79, 0.965, 0.84, 1.23); add('red', -2.766, -2.74, 0.805, 0.95, 0.97, 1.21); add('clear', -2.766, -2.74, 0.805, 0.95, 0.86, 0.955); add('acc2', -2.75, -2.735, -0.72, 0.72, 0.84, 1.02, {k: 'w'}); add('chrome', -2.754, -2.74, -0.72, 0.72, 1.02, 1.034); add('trim', -2.758, -2.738, -0.1, 0.1, 1.18, 1.215);
+T.bumper('chrome', -1, -2.87, 0.96, 0.6, 0.76, {d: 0.13}); T.plate(-2.87, 0.68); add('trim', -2.85, -2.76, -0.4, 0.4, 0.755, 0.765); add('under', -2.8, -2.3, 0.62, 0.7, 0.46, 0.54, {t: 'cyl', one: 1});
+defineCar('ram91', {
+  car: {
+    short: 'Ram W250 Cummins', year: 1991, drive: 'rear', partTime: true, lowRange: 2.72, mass: 2320, r: 0.403, fd: 3.54, gears: [5.63, 3.38, 1.85, 1.0, 0.77], rev: 5.63,
+    hp: 160, hpRpm: 2500, peakTq: 542, tqPeak: 1700, idle: 780, redline: 2700, gaugeMax: 4000, wb: 3.327, front: 0.6, cyl: 6, inertia: 3.0, diesel: true, stockTurbo: true, boostPsi: 17, spoolLo: 1100, spoolHi: 1900, offBoost: 0.62, stallRpm: 1700,
+    curve: [[0, 0], [600, 260], [800, 330], [1100, 430], [1400, 510], [1700, 542], [2100, 510], [2500, 456], [2700, 330], [3000, 120]],
+    grip: [0.72, 0.72], eyeH: 1.68, eyeHor: 0.47, paint: '#7c1c24', lowFrac: 0.7, idleTq: 0.5, cgH: 0.8, dragMul: 1.9, tank: 114, tow: 4500, bodyRoll: 0.08, offGrip: 0.8, offDrag: 0.3, wade: 0.7, leafHop: 1,
+    engine: '5.9 Cummins twelve-valve turbodiesel six: 160 hp at 2,500 rpm, 542 Nm (400 lb-ft) at 1,700 rpm', note: 'All done by 2,700 rpm: short shift and let it pull. Press {k:h} for 2H, 4H and 4L',
+    blurb: 'A 1991 Dodge Ram W250: a tractor engine dropped into a truck body from 1972. It shook the mirrors, deafened the driver and changed what a pickup could tow. The engine will outlive the truck, and probably you.',
+    dims: {len: 5.4, wid: 2.02, hgt: 1.93}, shape: T.shape({hub: '#d2d4d5'}), smooth: T.smooth({mats: {acc1: '#c8232b', acc2: '#c4c6c6'}, wheel: {style: 'steel', hub: '#d2d4d5'}}),
+    ix: {dash: '#3b1d20', trim: '#4a2629', hoodY: 0.64, wheel: 4, cluster: 'box', upright: true, long: true}
+  },
+  roster: {tier: 2, name: 'Dodge Ram W250 Cummins', price: 17500, years: [1989, 1993]},
+  family: 'Dodge D-Series and Ram', gen: '1st gen Ram (1981-93)',
+  engine: ['Cummins 5.9 twelve-valve turbodiesel', 480], maker: 'chrysler', engineCost: 6500,
+  swaps: ['ram', 'lilred78'], swapInto: ['powerwagon50', 'lilred78', 'ram'],
+  sound: ['ram', {tick: 0.26, lope: 0.18, gain: 1.2, pk1: [58, 12], whistle: 1.3}], esl: 'cummins12', starter: {hz: 38, chug: 6, depth: 0.45, whine: 1450, whineLv: 0.07, time: 1.3, flare: 1.12},
+  autoBox: {gears: [2.45, 1.45, 1.0], rev: 2.22, name: 'LoadFlite three-speed automatic'}, truck: true, traffic: true,
+  cabin: {dash: 'truck', seat: 'bench', seatCol: '#5a2529', ins: '#6d3236', pat: 'stripe', wing: true, rear: 'none', floor: 'rubber', doors: 2, cluster: 'five', wheel: 'four', win: 'crank', hb: 'pedal', knob: 'tall', radio: 'cass', console: 'none', vents: 'rect', autoShift: 'column'}
+});
+T.cab3d('ram91');
+}
 // The 2004 Dodge Ram SRT-10 regular cab: the Viper's 8.3 V10 (500 hp at 5,600 rpm, 712 Nm / 525 lb-ft at 4,200) and its Tremec
 // six-speed in a half-ton pickup. 2,330 kg, 120.5 in between the axles, 2.03 m wide, 1.89 high, 305/40R22 tires. Published:
 // 4.9 s to 60, a 13.6 s quarter at 106, 154 mph (a record for a pickup). The 4.10 axle and the 5.16 m length are from memory.
@@ -9071,6 +9167,89 @@ defineCar('f10056', {
   cabin: {dash: 'metal', seat: 'bench', seatCol: '#3f6f6b', ins: '#d8d2c0', pat: 'pleat', rear: 'none', floor: 'rubber', doors: 2, cluster: 'flat', wheel: 'horn', win: 'crank', wing: true, hb: 'pull', radio: 'am', console: 'none', vents: 'none', autoShift: 'column'}
 });
 T.cab3d('f10056');
+}
+// The 1996 Ford F-250 XLT 4x4 with the Power Stroke (the last of the old body style, 1992-97): the International 7.3
+// turbodiesel V8 (215 hp at 3,000 rpm, 576 Nm / 425 lb-ft at 1,600), a ZF five-speed, 3.55 axles, part-time 4x4, 2,650 kg.
+// 133 in between the axles. The ratios, weight, 5.42 m length, 2.01 width and 1.92 height are from memory. The look: flat sides
+// with a full-length crease, flush lamps with amber corners, a chrome grille and bumper, two-tone green and tan, a long bed.
+{
+const T = truckKit({
+  wb: 3.378, W: 1.0, track: 0.83, tw: 0.12, r: 0.403, nose: 2.46, tail: -2.72, nb: 0.72, tb: 0.64, sill: 0.6, belt: 1.27,
+  PF: TK.flat(0.5, 0.94, 0.6, 0.72, 0.15), PR: TK.flat(0.5, 0.94, 0.6, 0.64, 0.15), flare: {m: 'paint', v: [0.975, 1.012], th: 0.03, zc: 0.5, out: 0.01, flat: 1},
+  fz: [[1.15, 1.25], [1.8, 1.24], [2.46, 1.15]], hz: [[1.08, 1.285], [1.5, 1.285], [2.2, 1.225], [2.46, 1.165]], hw: 0.8,
+  cab: {u0: -0.27, u1: 1.16, foot: 1.12, head: 0.62, top: 1.92, hb: 0.885, ht: 0.795, qr: -0.09, doors: [1.1, -0.09], handles: [[-0.02, 0.14]], hm: 'trim', hzz: 1.13, pillars: [], win: [1.37, 1.74, 0.7]},
+  bed: {u1: -0.32, rail: 1.27, floor: 0.9, wall: 0.1, gate: 0.74, cap: 1}, front: 'solid', dv: 0.25, tc: 0.15
+});
+const {box, add, dec} = T;
+TK.obs(T, 2.46, 0.13);
+// ---- the sides: tan below the molding, the crease, the diesel badges
+T.side('acc2', 0.62, 0.86, {flat: 1, k: 'dw', u1: 2.36}); T.side('trim', 0.86, 0.89, {t: 0.014, u1: 2.38}); T.side('chrome', 0.872, 0.878, {t: 0.018, u1: 2.38}); T.side('seam', 1.1, 1.107, {flat: 1, k: 'ks'}); add('chrome', 1.26, 1.62, 0.995, 1.006, 1.02, 1.05); add('acc1', 1.26, 1.4, 0.996, 1.007, 0.965, 1.0, {k: 'tl'}); add('red', -2.64, -2.56, 0.99, 1.006, 0.98, 1.02, {k: 'tr'});
+T.mirror('trim', 0.86, 1.3, {w: 0.19, h: 0.25, out: 0.1}); T.wipers();
+// ---- the tail
+add('red', -2.742, -2.71, 0.8, 0.97, 0.9, 1.2); add('clear', -2.743, -2.712, 0.8, 0.97, 0.8, 0.895); add('acc2', -2.732, -2.715, -0.72, 0.72, 0.8, 0.98, {k: 'w'}); add('chrome', -2.736, -2.72, -0.72, 0.72, 0.98, 0.992); add('trim', -2.738, -2.718, -0.12, 0.12, 1.15, 1.19);
+T.bumper('chrome', -1, -2.85, 0.97, 0.57, 0.73, {d: 0.13}); T.plate(-2.85, 0.65); add('trim', -2.84, -2.74, -0.4, 0.4, 0.725, 0.736); add('under', -2.75, -2.3, 0.62, 0.7, 0.44, 0.52, {t: 'cyl', one: 1});
+defineCar('f25096', {
+  car: {
+    short: 'F-250 Power Stroke', year: 1996, drive: 'rear', partTime: true, lowRange: 2.69, mass: 2650, r: 0.403, fd: 3.55, gears: [4.14, 2.37, 1.42, 1.0, 0.77], rev: 3.79,
+    hp: 215, hpRpm: 3000, peakTq: 576, tqPeak: 1600, idle: 680, redline: 3300, gaugeMax: 4500, wb: 3.378, front: 0.6, cyl: 8, inertia: 3.0, diesel: true, stockTurbo: true, boostPsi: 15, spoolLo: 1150, spoolHi: 2000, offBoost: 0.62, stallRpm: 1800,
+    curve: [[0, 0], [600, 300], [900, 385], [1200, 480], [1600, 576], [2200, 570], [2600, 545], [3000, 510], [3300, 360], [3700, 130]],
+    grip: [0.73, 0.73], eyeH: 1.67, eyeHor: 0.47, paint: '#1d4634', lowFrac: 0.7, idleTq: 0.5, cgH: 0.8, dragMul: 1.85, tank: 141, tow: 4500, bodyRoll: 0.08, offGrip: 0.8, offDrag: 0.3, wade: 0.7, leafHop: 1,
+    engine: '7.3 Power Stroke turbodiesel V8: 215 hp at 3,000 rpm, 576 Nm (425 lb-ft) at 1,600 rpm', note: 'You will hear it before you see it. Press {k:h} for 2H, 4H and 4L',
+    blurb: 'A 1996 Ford F-250 with the 7.3 Power Stroke: the farm truck every other farm truck is measured by. Half a million miles is broken in. The paint gave up years ago; the engine has not noticed.',
+    dims: {len: 5.42, wid: 2.02, hgt: 1.92}, shape: T.shape({hub: '#d6d8d9'}), smooth: T.smooth({mats: {acc1: '#a83226', acc2: '#b3a27c'}, wheel: {style: 'steel', hub: '#d6d8d9'}}), cols: {dw: '#b3a27c'},
+    ix: {dash: '#4b4438', trim: '#5d5546', hoodY: 0.64, wheel: 4, cluster: 'box', upright: true, long: true}
+  },
+  roster: {tier: 2, name: 'Ford F-250 Power Stroke', price: 16500, years: [1994, 1997]},
+  family: 'Ford Super Duty and Heavy F-Series', gen: 'F-250 (1992-97)',
+  engine: ['International 7.3 Power Stroke turbodiesel V8', 420], maker: 'ford', engineCost: 6800,
+  swaps: ['f15077', 'raptor11', 'fe427'], swapInto: ['f15077', 'raptor11'],
+  sound: ['ram', {tick: 0.22, tickHz: 2600, lope: 0.24, pk1: [70, 11], pk2: [165, 7], gain: 1.15, whistle: 1.6}], esl: 'psd73', starter: {hz: 42, chug: 9, depth: 0.42, whine: 1550, whineLv: 0.07, time: 1.3, flare: 1.15},
+  autoBox: {gears: [2.71, 1.54, 1.0, 0.71], rev: 2.18, name: 'E4OD four-speed automatic'}, safety: 'abs', truck: true, traffic: true,
+  cabin: {dash: 'truck', seat: 'bench', seatCol: '#8d8066', ins: '#a09274', pat: 'stripe', rear: 'none', floor: 'rubber', doors: 2, cluster: 'five', wheel: 'four', win: 'power', hb: 'pedal', knob: 'tall', radio: 'cass', console: 'none', vents: 'rect', autoShift: 'column'}
+});
+T.cab3d('f25096');
+}
+// The 1997 Ford F-350 Crew Cab dually: the 7.3 Power Stroke (215 hp at 3,000 rpm, 576 Nm / 425 lb-ft at 1,600), a ZF five-speed,
+// a 4.10 axle under four rear tires, rear-wheel drive, 2,950 kg. 168.4 in between the axles, 6.32 m long. The weight, axle, 2.42 m
+// width over the rear fenders and 1.88 height are from memory. The look: four doors and a full eight-foot bed, the
+// rear fenders swelling out over the second pair of tires, amber lamps along the roof, big towing mirrors.
+{
+const T = truckKit({
+  wb: 4.277, W: 1.0, track: 0.87, tw: 0.108, r: 0.395, nose: 2.93, tail: -3.22, nb: 0.66, tb: 0.58, sill: 0.54, belt: 1.21,
+  PF: TK.flat(0.49, 0.9, 0.54, 0.66, 0.15), PR: TK.flat(0.49, 0.9, 0.54, 0.6, 0.15), flare: {f: {m: 'paint', v: [0.975, 1.012], th: 0.03, zc: 0.47, out: 0.01, flat: 1}},
+  fz: [[1.62, 1.19], [2.27, 1.18], [2.93, 1.09]], hz: [[1.55, 1.225], [2.0, 1.225], [2.67, 1.165], [2.93, 1.105]], hw: 0.8,
+  cab: {u0: -0.72, u1: 1.63, foot: 1.59, head: 1.09, top: 1.87, hb: 0.885, ht: 0.795, qr: -0.54, doors: [1.57, 0.44, -0.52], handles: [[0.52, 0.68], [-0.44, -0.28]], hm: 'trim', hzz: 1.07, pillars: [[0.36, 0.48, 'paint']], win: [1.31, 1.69, 0.7]},
+  bed: {kind: 'dually', u1: -0.77, rail: 1.21, floor: 0.84, wall: 0.1, gate: 0.74, Wd: 1.2, cap: 1, tubs: 0}, front: '2wd'
+});
+const {box, add, dec} = T;
+TK.obs(T, 2.93, 0.07);
+// ---- the sides: the gray lower body, moldings, badges, running boards, roof lamps
+T.side('acc2', 0.56, 0.8, {flat: 1, k: 'dw', u1: 2.83, u0: -1.45}); T.side('trim', 0.8, 0.83, {t: 0.014, u1: 2.85, u0: -1.45}); T.side('seam', 1.04, 1.047, {flat: 1, k: 'ks'}); add('chrome', 1.74, 2.1, 0.995, 1.006, 0.96, 0.99); add('acc1', 1.74, 1.88, 0.996, 1.007, 0.905, 0.94, {k: 'tl'});
+add('chrome', -0.68, 1.6, 0.92, 1.05, 0.46, 0.52, {t: 'round', rr: 0.02}); for (const v of [0.24, 0.62]) add('amber', 1.0, 1.08, v - 0.05, v + 0.05, 1.865, 1.895); add('amber', 1.0, 1.08, -0.05, 0.05, 1.865, 1.895, {one: 1}); add('amber', -1.62, -1.54, 1.19, 1.21, 0.95, 0.99); add('red', -2.7, -2.62, 1.18, 1.21, 0.95, 0.99, {k: 'tr'});
+T.mirror('trim', 1.33, 1.24, {w: 0.17, h: 0.3, out: 0.075}); T.wipers();
+// ---- the tail
+add('red', -3.242, -3.21, 0.8, 0.97, 0.84, 1.14); add('clear', -3.243, -3.212, 0.8, 0.97, 0.74, 0.835); add('chrome', -3.236, -3.22, -0.72, 0.72, 0.92, 0.932); add('trim', -3.238, -3.218, -0.12, 0.12, 1.09, 1.13);
+T.bumper('chrome', -1, -3.35, 0.97, 0.51, 0.67, {d: 0.13}); T.plate(-3.35, 0.59); add('trim', -3.34, -3.24, -0.4, 0.4, 0.665, 0.676); add('trim', -3.42, -3.3, -0.06, 0.06, 0.42, 0.5, {one: 1}); add('under', -3.2, -2.8, 0.55, 0.63, 0.38, 0.46, {t: 'cyl', one: 1});
+defineCar('f35097', {
+  car: {
+    short: 'F-350 Dually', year: 1997, drive: 'rear', mass: 2950, r: 0.395, fd: 4.1, gears: [4.14, 2.37, 1.42, 1.0, 0.77], rev: 3.79, tractionMul: 1.2,
+    hp: 215, hpRpm: 3000, peakTq: 576, tqPeak: 1600, idle: 680, redline: 3300, gaugeMax: 4500, wb: 4.277, front: 0.57, cyl: 8, inertia: 3.0, diesel: true, stockTurbo: true, boostPsi: 15, spoolLo: 1150, spoolHi: 2000, offBoost: 0.62, stallRpm: 1800,
+    curve: [[0, 0], [600, 300], [900, 385], [1200, 480], [1600, 576], [2200, 570], [2600, 545], [3000, 510], [3300, 360], [3700, 130]],
+    grip: [0.73, 0.73], eyeH: 1.62, eyeHor: 0.47, paint: '#e2e1db', lowFrac: 0.7, idleTq: 0.5, cgH: 0.78, dragMul: 2.0, tank: 140, tow: 6000, bodyRoll: 0.07,
+    engine: '7.3 Power Stroke turbodiesel V8: 215 hp at 3,000 rpm, 576 Nm (425 lb-ft) at 1,600 rpm', note: 'Six tires, four doors and 21 feet of truck. Mind the rear fenders at the drive-through',
+    blurb: 'A 1997 Ford F-350 Crew Cab dually: room for the whole crew, the fifth-wheel and an opinion about everyone else on the road. It takes two parking spaces and has earned them.',
+    dims: {len: 6.32, wid: 2.42, hgt: 1.89}, shape: T.shape({hub: '#d6d8d9'}), smooth: T.smooth({mats: {acc1: '#a83226', acc2: '#84878b'}, wheel: {style: 'truck', hub: '#d6d8d9'}}), cols: {dw: '#84878b'},
+    ix: {dash: '#3c3e42', trim: '#4c4e53', hoodY: 0.64, wheel: 4, cluster: 'box', upright: true, long: true}
+  },
+  roster: {tier: 2, name: 'Ford F-350 Dually', price: 21000, years: [1994, 1997]},
+  family: 'Ford Super Duty and Heavy F-Series', gen: 'F-350 Crew Cab dually (1992-97)',
+  engine: ['International 7.3 Power Stroke V8 (F-350)', 420], maker: 'ford', engineCost: 6800,
+  swaps: ['raptor11', 'fe427'],
+  sound: ['ram', {tick: 0.22, tickHz: 2600, lope: 0.24, pk1: [70, 11], pk2: [165, 7], gain: 1.15, whistle: 1.6}], esl: 'psd73', starter: {hz: 42, chug: 9, depth: 0.42, whine: 1550, whineLv: 0.07, time: 1.3, flare: 1.15},
+  autoBox: {gears: [2.71, 1.54, 1.0, 0.71], rev: 2.18, name: 'E4OD four-speed automatic'}, safety: 'abs', truck: true,
+  cabin: {dash: 'truck', seat: 'bench', seatCol: '#6b6e74', ins: '#7d8086', pat: 'stripe', rear: 'bench', floor: 'rubber', doors: 4, cluster: 'five', wheel: 'four', win: 'power', hb: 'pedal', knob: 'tall', radio: 'cass', console: 'none', vents: 'rect', autoShift: 'column'}
+});
+T.cab3d('f35097');
 }
 // The 2001 Ford SVT F-150 Lightning (the second Lightning, 1999-2004): the 5.4 V8 with an Eaton supercharger at 8 psi (380 hp
 // at 4,750 rpm, 610 Nm / 450 lb-ft at 3,250), a 4R100 four-speed automatic, 3.73 axle, 295/45R18 tires, 2,120 kg. 119.7 in
@@ -25201,6 +25380,12 @@ const ESL_PRESETS = {
   'tdi':     { name: 'VW 1.9 TDI four (Mk3 Golf / Jetta)', stType: 'reduction', crankRpm: 220, comp: 1.6, ringTeeth: 130, catchN: 6, flare: 1.2, layout: 'i4_41', bov: 'none', idle: 850, redline: 4500, limit: 'governor', revUp: 2600, revDown: 2000, diesel: 0.4, turbo: 0.55, runner: 0.25, spread: 0.05, collector: 0.35, mid: 1.6, muffler: 0.6, chamber: 0.5, tail: 1.6, gasC: 420, pulse: 75, jitter: 0.08, bright: 0.75, mixIn: 0.6, mixMech: 0.85, tick: 0.25 },
   'cummins': { name: 'Cummins 6.7 turbodiesel six (the Ram)', stType: 'reduction', crankRpm: 180, comp: 1.8, ringTeeth: 159, catchN: 6, flare: 1.15, layout: 'i6_61', bov: 'none', idle: 750, redline: 3200, limit: 'governor', revUp: 1800, revDown: 1300, diesel: 0.4, turbo: 0.75, runner: 0.25, collector: 0.3, muffler: 0.6, chamber: 0.6, tail: 2.6, gasC: 420, pulse: 70, mixMech: 0.9, tick: 0.2, bright: 0.7 },
   'semi':    { name: 'Cat 3406E 14.6 big-rig diesel, stacks', stType: 'reduction', crankRpm: 150, comp: 1.9, ringTeeth: 172, catchN: 7, flare: 1.1, layout: 'i6_61', bov: 'none', idle: 650, redline: 2100, limit: 'governor', revUp: 900, revDown: 650, diesel: 0.4, turbo: 0.6, runner: 0.35, collector: 0.5, muffler: 0.2, chamber: 0.7, tail: 3.6, gasC: 420, pulse: 75, mixMech: 0.8, bright: 0.7 },
+  // the pickups' diesels: the first Cummins (12 valves, a mechanical pump: the loudest clatter of them), the International
+  // 7.3 V8 behind Ford's Power Stroke (oil-fired injectors, an uneven V8 beat under the rattle), and the Duramax (common
+  // rail and pilot injection: quiet at idle, mostly turbo when it pulls)
+  'cummins12': { name: 'Cummins 5.9 12-valve six (first-generation Ram)', stType: 'reduction', crankRpm: 170, comp: 1.8, ringTeeth: 159, catchN: 5, flare: 1.15, layout: 'i6_61', bov: 'none', idle: 780, redline: 2700, limit: 'governor', revUp: 1500, revDown: 1100, diesel: 0.55, turbo: 0.55, runner: 0.25, collector: 0.35, muffler: 0.48, chamber: 0.55, tail: 2.9, gasC: 420, pulse: 66, jitter: 0.14, mixMech: 1.1, tick: 0.32, bright: 0.8 },
+  'psd73':   { name: 'Power Stroke 7.3 turbodiesel V8', stType: 'reduction', crankRpm: 180, comp: 1.7, ringTeeth: 159, catchN: 6, flare: 1.2, layout: 'v8_cross', merge: 'y', bov: 'none', idle: 680, redline: 3300, limit: 'governor', revUp: 1900, revDown: 1400, diesel: 0.52, turbo: 0.7, runner: 0.3, spread: 0.12, collector: 0.4, muffler: 0.55, chamber: 0.6, tail: 2.8, gasC: 420, pulse: 70, jitter: 0.12, mixMech: 1.2, tick: 0.34, bright: 0.85 },
+  'dmax66':  { name: 'Duramax 6.6 turbodiesel V8', stType: 'reduction', crankRpm: 200, comp: 1.6, ringTeeth: 153, catchN: 4, flare: 1.2, layout: 'v8_cross', merge: 'y', bov: 'none', idle: 680, redline: 3400, limit: 'governor', revUp: 2300, revDown: 1700, diesel: 0.3, turbo: 0.9, runner: 0.25, spread: 0.08, collector: 0.35, muffler: 0.55, chamber: 0.65, tail: 2.4, gasC: 430, pulse: 76, jitter: 0.06, mixMech: 0.75, tick: 0.14, bright: 0.75 },
   'shadow':  { name: 'Honda V-twin 45° (VT1100)', stType: 'reduction', crankRpm: 350, comp: 1.3, ringTeeth: 90, catchN: 3, flare: 1.4, master: 0.4, layout: 'vtwin45', idle: 1000, redline: 5500, revUp: 5000, revDown: 3500, runner: 0.55, collector: 0.3, muffler: 0.5, chamber: 0.4, tail: 0.8, jitter: 0.2 },
   'atc':     { name: 'Honda 110 single (ATC110)', stType: 'kick', crankRpm: 400, comp: 1.4, ringTeeth: 90, catchN: 0, flare: 1.3, master: 0.4, layout: 'single', limit: 'float', idle: 1600, redline: 9000, revUp: 9000, revDown: 6000, runner: 0.4, collector: 0.25, muffler: 0.8, chamber: 0.5, tail: 0.45, gasC: 450, pulse: 120, bright: 0.55, mixMech: 0.6, tick: 0.12 },
   'cr250':   { name: 'Two-stroke single, expansion chamber (CR250)', stType: 'kick', crankRpm: 450, comp: 1.2, ringTeeth: 90, catchN: 0, flare: 1.2, master: 0.4, layout: 'single2', idle: 1600, redline: 10000, revUp: 15000, revDown: 9000, runner: 0.3, collector: 0.4, muffler: 0.35, chamber: 0.7, tail: 0.25, pulse: 60, bright: 1.3, mixMech: 0.4, tick: 0 },

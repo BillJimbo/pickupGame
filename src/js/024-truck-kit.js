@@ -29,6 +29,13 @@ const TK = {
     add('lens', n + 0.006, n + 0.022, 0.52, 0.75, 0.665, 0.785, {t: 'round', rr: 0.012, lens: 1}); add('amber', n + 0.006, n + 0.018, 0.52, 0.75, 0.61, 0.65); add('amber', n - 0.1, n - 0.02, 0.846, 0.87, 0.64, 0.76);
     T.bumper('paint', 1, n + 0.095, 0.85, 0.36, 0.585, {d: 0.13, sw: 0.045, rr: 0.035}); add('black', n + 0.088, n + 0.099, -0.32, 0.32, 0.4, 0.5); add('trim', n + 0.05, n + 0.098, -0.5, 0.5, 0.548, 0.562);
     add('paint', n - 0.08, n + 0.08, -0.82, 0.82, 0.22, 0.38, {t: 'round', rr: 0.03}); add('black', n + 0.07, n + 0.084, -0.45, 0.45, 0.25, 0.34); add('trim', n + 0.07, n + 0.1, 0.53, 0.66, 0.385, 0.515, {t: 'cyl'}); add('lens', n + 0.085, n + 0.106, 0.545, 0.645, 0.4, 0.5, {t: 'cyl'}); },
+  // The 1992-97 Ford F-series face (n: the sheet metal's front, z: how far to lift it): one long rounded front with the lamps
+  // and their amber corners flush in it, a chrome grille of two long openings, a wide chrome bumper
+  obs: (T, n, z) => { const {add} = T;
+    add('chrome', n - 0.01, n + 0.035, -0.64, 0.64, z + 0.79, z + 1.02, {t: 'round', rr: 0.02}); add('black', n + 0.033, n + 0.041, -0.6, 0.6, z + 0.82, z + 0.99); T.grid('chrome', n + 0.05, 0.6, z + 0.82, z + 0.99, 3, 9, 0.011); add('acc1', n + 0.046, n + 0.058, -0.09, 0.09, z + 0.935, z + 0.99, {t: 'round', rr: 0.02, k: 'tl'});
+    add('trim', n - 0.02, n + 0.02, 0.645, 0.97, z + 0.785, z + 1.025, {t: 'round', rr: 0.02}); add('lens', n, n + 0.032, 0.655, 0.875, z + 0.8, z + 1.01, {t: 'round', rr: 0.025, lens: 1}); add('amber', n - 0.12, n + 0.012, 0.88, 1.0, z + 0.8, z + 1.01, {t: 'round', rr: 0.02});
+    T.bumper('chrome', 1, n + 0.14, 1.0, z + 0.48, z + 0.71, {d: 0.13, sw: 0.05, rr: 0.03}); add('trim', n + 0.132, n + 0.146, -0.58, 0.58, z + 0.66, z + 0.7); add('black', n + 0.132, n + 0.144, 0.3, 0.55, z + 0.52, z + 0.6); T.plate(n + 0.142, z + 0.575, 1);
+    add('trim', n - 0.2, n + 0.06, -0.86, 0.86, z + 0.36, z + 0.49, {t: 'round', rr: 0.03}); },
   at: (P, u) => { if (u <= P[0][0]) return P[0][1]; for (let i = 1; i < P.length; i++) if (u <= P[i][0]) { const [a, x] = P[i - 1], [b, y] = P[i]; return x + (y - x) * (u - a) / (b - a || 1); } return P[P.length - 1][1]; }
 };
 const truckKit = s => {
@@ -42,7 +49,7 @@ const truckKit = s => {
   K.arch(F, s.PF, {v: [W - 0.16, W], zt: wide ? 0 : zA, flare: flF});
   if (wide) for (let i = 0; i < 26; i++) { const a = u1 + (s.nose - u1) * i / 26, b = u1 + (s.nose - u1) * (i + 1) / 26, d = (a + b) / 2 - F, z0 = d < f0 ? s.sill : d > f1 ? nb : TK.at(s.PF, d), z1 = fzAt(F + d);
     if (z1 > z0 + 0.005) box('p', a, b, W - step - 0.02, W, z0, z1); }
-  const wv = Math.min(W - 0.18, s.track - s.tw - 0.012), wr = Math.min(W - 0.14, wv);   // (the wells' half widths: clear of the tires)
+  const wv = Math.min(W - 0.18, s.track - s.tw - 0.012), wr = B && B.kind === 'dually' ? s.track - 2 * s.tw - 0.03 : Math.min(W - 0.14, wv);   // (the wells' half widths: clear of the tires)
   box('k', F + f0 + 0.01, F + f1 - 0.01, -wv, wv, Math.min(0.5, s.sill), wide ? top(s.PF) - 0.03 : zA);
   K.sparts.push(['round', s.nose - 0.12, s.nose + 0.004, -(s.noseW || W) + 0.025 + (s.faceIn || 0), (s.noseW || W) - 0.025 - (s.faceIn || 0), nb, (wide ? fzAt(s.nose) : step ? hzAt(s.nose) : fzAt(s.nose)) - 0.006, 'paint', {rr: 0.03}]);   // (the smooth body's blunt nose, faced square)
   const n = s.fn || 6, zN = Math.min(zA, fzAt(s.nose) - 0.03);
@@ -116,7 +123,7 @@ const truckKit = s => {
   K.frame(s.tail + 0.05, s.nose - 0.05, 0.42, 0.5, Math.max(0.3, s.sill - 0.08), s.sill + 0.05, s.tc !== undefined ? {tc: s.tc, ax: AX, dv: s.dv || 0.2, z: rz} : {tc: C.foot - 0.75, ax: null});
   if (s.front === 'solid') K.axle(F, s.dv || 0.2, {w: s.track - s.tw - 0.03, z: rz, sv: 0.46, coil: s.coil}); else if (s.front === 'ifs') K.ifs(F, {w: s.track - s.tw - 0.03, z: rz + 0.02});
   else { add('under', F - 0.08, F + 0.08, 0.3, s.track - s.tw - 0.03, rz - 0.12, rz - 0.06); add('under', F - 0.09, F + 0.09, -0.45, 0.45, rz - 0.08, rz + 0.02, {one: 1}); }
-  K.axle(R, 0, {w: s.track - s.tw - 0.03, z: rz, sv: 0.5, coil: s.rcoil});
+  K.axle(R, 0, {w: B && B.kind === 'dually' ? s.track - 2 * s.tw - 0.04 : s.track - s.tw - 0.03, z: rz, sv: 0.5, coil: s.rcoil});
   if (s.tc === undefined) add('under', R + 0.12, C.foot - 0.9, -0.035, 0.035, rz, rz + 0.07, {t: 'cyl', one: 1});
   // ---- tools for the car's own trim
   const T = Object.assign(K, {F, R, AX, seam, fzAt, hzAt});
