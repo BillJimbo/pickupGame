@@ -230,15 +230,25 @@ addEventListener('mousemove', e => {
 
 // ---- Mouse look while driving: with the mouse captured (in the story it stays captured from walking and the rooms, so
 // the browser's "pointer hidden" notice shows once; anywhere a click on the picture captures it), moving it turns your
-// head in the cockpit (the cab and the world together) or swings the chase and bumper cameras round. A second after
-// the mouse goes still the view eases back to the front. Not in the Classic 2D cockpit (it cannot turn).
+// head in the cockpit (the cab and the world together) or swings the chase and bumper cameras round. A little after the mouse
+// goes still the view drifts back to the front (lookStep). Not in the Classic 2D cockpit (it cannot turn).
 // (LOOK itself is declared in 100-renderer.js, beside VIEW: setCam runs at load)
-function lookReset() { LOOK.yaw = 0; LOOK.pitch = 0; LOOK.idle = 9; LOOK.on = false; LOOK.c = 1; LOOK.s = 0; LOOK.dy = 0; }
+function lookReset() { LOOK.yaw = 0; LOOK.pitch = 0; LOOK.idle = 9; LOOK.stick = false; LOOK.back = -1; LOOK.on = false; LOOK.c = 1; LOOK.s = 0; LOOK.dy = 0; }
 function lookOk() { return VIEW === 'chase' || VIEW === 'bumper' || (VIEW === 'cockpit' && has3dCab()); }
 function lookStep(dt) {
   if (SHOWCASE || !lookOk()) { lookReset(); return; }
   LOOK.idle += dt;
-  if (LOOK.idle > 1) { const k = 1 - Math.exp(-dt / 0.25); LOOK.yaw -= LOOK.yaw * k; LOOK.pitch -= LOOK.pitch * k; }
+  // Back to the front: hold, then drift back, starting and ending softly. Each step shrinks what is left by the curve's
+  // ratio, so anything else that sets the view (replays, a new camera) is not overwritten.
+  const [hold, time] = {slow: [3, 2], fast: [1, 0.8]}[SETTINGS.lookBack] || [2, 1.3];   // seconds held, seconds drifting back (setCam runs this at load, so no const up top)
+  if (LOOK.idle <= (LOOK.stick ? 0.15 : hold)) LOOK.back = -1;
+  else if (LOOK.yaw || LOOK.pitch) {
+    if (!(LOOK.back >= 0)) { LOOK.back = 0; LOOK.dur = time * (LOOK.stick ? 0.65 : 1) * (0.8 + 0.4 * Math.abs(LOOK.yaw) / Math.PI); }   // (longer from looking back)
+    const left = t => { const u = clamp(t / LOOK.dur, 0, 1); return 1 - u * u * (3 - 2 * u); };
+    const was = left(LOOK.back); LOOK.back += dt;
+    const k = was > 0 ? left(LOOK.back) / was : 0;
+    LOOK.yaw *= k; LOOK.pitch *= k;
+  } else LOOK.back = -1;
   if (Math.abs(LOOK.yaw) < 1e-4 && Math.abs(LOOK.pitch) < 1e-4) { LOOK.yaw = 0; LOOK.pitch = 0; }
   LOOK.on = VIEW === 'cockpit' && (LOOK.yaw !== 0 || LOOK.pitch !== 0);
   LOOK.c = Math.cos(LOOK.yaw); LOOK.s = Math.sin(LOOK.yaw);
@@ -253,5 +263,5 @@ addEventListener('mousemove', e => {
   if (!lookDriving() || document.pointerLockElement !== cv || !lookOk()) return;
   const lim = VIEW === 'cockpit' ? 2.2 : Math.PI;
   LOOK.yaw = clamp(LOOK.yaw + e.movementX * 0.0024, -lim, lim); LOOK.pitch = clamp(LOOK.pitch - e.movementY * 0.0024, -0.5, 0.45);
-  LOOK.idle = 0;
+  LOOK.idle = 0; LOOK.stick = false;
 });
