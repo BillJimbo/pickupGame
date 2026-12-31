@@ -114,7 +114,8 @@ const snowing = () => !!S.rain && !SHOWCASE && (S.wx ? S.wx.snow && S.rain > 0.5
 const isSnowEv = ev => !!ev.rain && (!!ev.snow || ev.map === 'pass' || ev.map === 'passR' || ev.map === 'frost');
 function tireGrip() {
   const t = clamp((S.tread ?? 100) / 100, 0, 1), dry = 0.9 + 0.1 * t, r = S.rain || 0;
-  const wetG = wxFlakes() ? CFG.snowGrip || 0.38 : CFG.wetGrip || 0.74;   // up on the mountain pass it falls as snow: each tire has its own snow figure
+  let wetG = wxFlakes() ? CFG.snowGrip || 0.38 : CFG.wetGrip || 0.74;   // up on the mountain pass it falls as snow: each tire has its own snow figure
+  if (SEA.on && r && wxFlakes()) wetG = Math.max(wetG, 0.37 * (1 - smooth01(2.5, 7, Math.abs(S.v))));   // the story's snow (092): at a crawl any tire finds something to bite, so slicks creep home up a 9% grade instead of leaving you stuck
   return r ? dry * (1 - r) + wetG * (0.6 + 0.4 * t) * r : dry;
 }
 // Three-wheelers roll, and tip: see rollStepPhys below. ROLL_WARN / ROLL_TIP are only the gauge's zones before a
