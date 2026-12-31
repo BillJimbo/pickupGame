@@ -7,7 +7,7 @@
 //   Buttons carry data-pc: an app's id opens it, home is the desktop, close is up from the desk, start is the Start menu.
 const PC_OS = 'Dipstick 2003';
 const PC_APPS = {
-  market: {name: 'Marketplace', say: 'Used cars from private sellers. Go and meet one, or buy unseen. A new lot every day.', page: () => s3MarketPage()},   // (409-meetups.js)
+  market: {name: 'Marketplace', say: 'Used cars from private sellers. Go and meet one, or buy unseen. A new lot every day.', page: () => s3MarketPage()},   // (409-market-page.js)
   auction: {name: 'BidRun Auctions', say: 'Older cars in like-new condition. Bid over a few days.', page: () => s3AuctionPage()},
   races: {name: 'RaceDay', say: 'Every race in the county, what it takes to enter, and a tow to the track.', page: () => s3RacesPage()},   // (409-season.js)
   jobs: {name: 'Job Board', say: "Paid work open today: cars to tow for Ray, customers' cars at Bill's, and Gino's.", page: () => jbPage()},   // (409-z-job-board.js)
@@ -132,6 +132,7 @@ function s3PcKey(e) {
   if (e.type !== 'keydown') return true;
   const boot = pcBootEnd(), esc = e.code === 'Escape' || e.code === 'Backquote';
   const v = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.code];
+  if (!boot && mkKey(e)) return true;   // (the Marketplace has a page within its page, and photos to flip: 409-market-page.js)
   if (esc) {   // (one step back at a time: the start-up, the menu, the window, the desk)
     e.preventDefault();
     if (boot) return true;
@@ -158,7 +159,7 @@ function s3PcRender(note = '') {
   const el = $('s3pc'), home = !PC_APPS[SM3.pc], A = PC_APPS[SM3.pc];
   note = s3HomeSay(note);   // ("your unit", if home is somewhere else now: the words only, never the page around them)
   const say = note ? `<div class="pc-note" role="status">${note}</div>` : '';
-  const page = home ? pcDesk() + say : `<div class="pc-app"><div class="pc-bar">${pcIcon(SM3.pc)}<b>${A.name}</b><button type="button" class="pc-x" data-pc="home">Close (Esc)</button></div>${say}<div class="pc-body">${s3HomeSay(A.page())}</div></div>`;
+  const page = home ? pcDesk() + say : `<div class="pc-app"><div class="pc-bar">${pcIcon(SM3.pc)}<b>${A.name}</b><button type="button" class="pc-x" data-pc="home">${SM3.pc === 'market' && MKP.open ? 'Close' : 'Close (Esc)'}</button></div>${say}<div class="pc-body">${s3HomeSay(A.page())}</div></div>`;
   const menu = `<div class="pc-menu" role="dialog" aria-label="Start menu" hidden><div class="pc-who">${pcIcon('key')}<span><b>${PC_OS}</b><small>${S3_GARAGES[s3GarIn()].name}</small></span></div>
     <div class="pc-list">${Object.entries(PC_APPS).map(([k, P]) => `<button type="button" data-pc="${k}">${pcIcon(k)}<span><b>${P.name}</b><small>${s3HomeSay(P.say)}</small></span></button>`).join('')}</div>
     <div class="pc-foot">${home ? '' : `<button type="button" data-pc="home">${pcIcon('desktop')}Desktop</button>`}<button type="button" data-pc="close">${pcIcon('leave')}Leave the desk</button></div></div>`;

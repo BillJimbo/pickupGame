@@ -1,0 +1,64 @@
+/* The garage computer's Marketplace (409-market-page.js): a grid of ads, and a page for each with its photos */
+#s3pc .mk-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:-14px -16px 12px;padding:9px 16px;color:#fff;background:linear-gradient(#5c9be0 0,#2f6fc4 48%,#1f57a6 52%,#2f6fc4);border-bottom:3px solid #f0a030;text-shadow:0 1px 2px rgba(0,20,60,.6)}
+#s3pc .mk-head b{font-size:23px;letter-spacing:-.02em}
+#s3pc .mk-head span{font-size:13px}
+#s3pc .mk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(228px,1fr));gap:14px}
+#s3pc .mk-card{display:flex;flex-direction:column;gap:3px;margin:0;padding:7px 7px 10px;border:1px solid #b6c6d3;border-radius:6px;background:linear-gradient(#fff,#f4f8fb);box-shadow:0 1px 4px rgba(20,50,80,.2);color:var(--ink);text-align:left;font-size:13.5px;cursor:pointer}
+#s3pc .mk-card:hover{border-color:#e0700f;box-shadow:0 0 0 1px #e0700f,0 3px 9px rgba(20,50,80,.3)}
+#s3pc .mk-card.sold .mk-pic img,#s3pc .mk-card.sold .mk-drawn{filter:grayscale(1);opacity:.55}
+#s3pc .mk-pic{position:relative;display:block;aspect-ratio:4/3;overflow:hidden;border:1px solid #8fa3b4;background:#dbe3ea}
+#s3pc .mk-price{margin-top:4px;font-size:19px;line-height:1.1;color:#0b5a5e}
+#s3pc .mk-t{color:#1a4fa0;font-weight:700;line-height:1.25;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#s3pc .mk-card:hover .mk-t{text-decoration:underline}
+#s3pc .mk-card small{color:var(--dim);font-size:12px;line-height:1.3}
+#s3pc .mk-n,#s3pc .mk-tag{position:absolute;font-style:normal;font-size:11.5px;font-weight:700;line-height:1;padding:4px 7px;color:#fff;background:rgba(10,20,30,.72);border-radius:3px}
+#s3pc .mk-n{right:5px;bottom:5px}
+#s3pc .mk-tag{left:5px;top:5px}
+#s3pc .mk-tag.bad{background:#b32812}
+#s3pc .mk-tag.ok{background:#1f7a24}
+/* A photo not here yet: a gray page and a bar, like a slow line */
+#s3pc img[data-mk]{display:block;width:100%;height:100%;object-fit:cover;color:transparent;-webkit-user-select:none;user-select:none}
+#s3pc img[data-mk]:not([src]){background:linear-gradient(90deg,#c9d4dd 25%,#e6edf2 50%,#c9d4dd 75%) 0 0/300% 100%;animation:mkWait 1.2s linear infinite}
+@keyframes mkWait{from{background-position:100% 0}to{background-position:-50% 0}}
+@media (prefers-reduced-motion:reduce){#s3pc img[data-mk]:not([src]){animation:none}}
+#s3pc .mk-drawn{width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#e8eef3;overflow:hidden}
+#s3pc .mk-drawn>*{width:100%;height:auto;max-height:100%}
+#s3pc .mk-none{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#5a6b7a;font-weight:700;background:#dbe3ea}
+#s3pc .mk-none i{width:54px;height:38px;box-sizing:border-box;border:4px solid #93a5b4;border-radius:7px;background:radial-gradient(circle,#dbe3ea 0 6px,#93a5b4 6.500px 11px,transparent 11.500px)}
+
+#s3pc .mk-back{margin:0 0 10px}
+#s3pc .mk-ad{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(290px,1fr);gap:18px;align-items:start}
+#s3pc .mk-big{position:relative;aspect-ratio:4/3;max-height:47vh;max-width:100%;margin:0 auto;overflow:hidden;border:1px solid #6f8494;background:#1b2229;touch-action:pan-y}
+#s3pc .mk-big img[data-mk]{object-fit:contain}
+#s3pc .mk-go{position:absolute;left:8px;top:50%;width:44px;height:56px;margin:-28px 0 0;padding:0 0 6px;border:1px solid rgba(255,255,255,.8);border-radius:7px;color:#fff;font-size:36px;line-height:1;cursor:pointer;background:rgba(12,40,60,.62)}
+#s3pc .mk-go.next{left:auto;right:8px}
+#s3pc .mk-go:hover{background:rgba(200,90,10,.9)}
+#s3pc .mk-cap{display:flex;gap:12px;justify-content:space-between;align-items:baseline;padding:7px 2px;min-height:20px;font-style:italic;overflow-wrap:anywhere}
+#s3pc .mk-cap small{flex:none;font-style:normal;color:var(--dim);font-size:12.5px}
+#s3pc .mk-thumbs{display:flex;gap:7px;overflow-x:auto;padding:3px 3px 9px}
+#s3pc .mk-thumbs button{flex:none;width:92px;height:69px;margin:0;padding:0;border:1px solid #6f8494;border-radius:0;background:#cdd8e1;overflow:hidden;cursor:pointer}
+#s3pc .mk-thumbs button.on{outline:3px solid #e0700f;outline-offset:-1px}
+#s3pc .mk-miss{margin:4px 0 0;padding:8px 11px;background:#eef3f7;border:1px solid #c3d1dc;border-radius:5px;font-size:13px;color:#35465a}
+#s3pc .mk-r .bs-h{margin:14px 0 8px}
+#s3pc .mk-h{margin:0 0 6px;font:700 20px/1.2 "Trebuchet MS","Lucida Grande",Verdana,sans-serif;color:#1a4fa0;overflow-wrap:anywhere}
+#s3pc .mk-pr{justify-content:flex-start;gap:12px;margin:0 0 10px}
+#s3pc .mk-pr .cr-price{font-size:26px;color:#0b5a5e}
+#s3pc .mk-text{padding:10px 13px;background:#fff;border:1px solid #cbd8e2;border-radius:5px;overflow-wrap:anywhere}
+#s3pc .mk-text p{margin:0 0 7px}
+#s3pc .mk-text small{color:var(--dim);font-size:12.5px}
+#s3pc .mk-spec{margin-bottom:8px}
+#s3pc .mk-spec b{color:var(--ink);font-size:14px}
+#s3pc .mk-key{margin:8px 0 0}
+#s3pc .mk-set{margin-top:10px;font-weight:700}
+#s3pc .mk-do{display:grid;gap:9px;margin-top:12px}
+#s3pc .mk-do>.cr-btn{padding:10px 14px;font-size:14px}
+@media (max-width:720px){#s3pc .mk-ad{grid-template-columns:minmax(0,1fr)} #s3pc .mk-big{max-height:none}}
+@media (max-height:480px){#s3pc .mk-ad{gap:12px} #s3pc .mk-big{max-height:62vh}}
+@media (max-width:700px),(max-height:480px){#s3pc .mk-head{margin:-10px -10px 10px;padding:8px 10px}}
+@media (max-width:640px){
+  #s3pc .mk-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  #s3pc .mk-card{padding:5px 5px 8px;font-size:12.5px}
+  #s3pc .mk-price{font-size:17px}
+  #s3pc .mk-thumbs button{width:76px;height:57px}
+}
+body.touch #s3pc .mk-back .cr-btn,body.touch #s3pc .mk-do .cr-btn{min-height:42px}

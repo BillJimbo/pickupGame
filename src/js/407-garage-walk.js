@@ -446,6 +446,14 @@ function gwInitGL() {
           col *= mix(0.78, 1.0, smoothstep(0.002, 0.006, min(q.x, q.y))) * (0.96 + 0.05 * noise(floor(vP.xy / 0.6) * 3.1));
           spec = 0.9; shine = 120.0;
         } else if (k == 18) { gl_FragColor = vec4(col, 1.0); return; }   // a screen or a sign lit from inside
+        else if (k == 19) {   // grass: blades, clumps and worn patches (19 to 22 are outdoors: the Marketplace photos, 409-market-photos.js)
+          col *= 0.62 + 0.3 * noise(vP.xy * 26.0) + 0.22 * noise(vP.xy * vec2(70.0, 9.0)) + 0.2 * noise(vP.xy * 1.1);
+          col = mix(col, vec3(0.47, 0.42, 0.29), 0.45 * smoothstep(0.6, 0.85, noise(vP.xy * 0.7 + 40.0)));
+        } else if (k == 20) { col *= 0.66 + 0.34 * noise(vP.xy * 21.0) + 0.24 * noise(vP.xy * 7.0) - 0.12 * noise(vP.xy * 0.8); }   // gravel
+        else if (k == 21) {   // old asphalt: grain, patches and a few cracks
+          col *= 0.84 + 0.2 * noise(vP.xy * 60.0) + 0.14 * noise(vP.xy * 0.6);
+          col *= 1.0 - 0.35 * smoothstep(0.035, 0.0, abs(noise(vP.xy * 0.45 + 9.0) - 0.5));
+        } else if (k == 22) { col *= 0.76 + 0.24 * smoothstep(0.0, 0.16, fract(vP.z / 0.19)); }   // lap siding
         // light: the fixtures and windows (each a point with its own color), soft wrap, falling off with distance
         vec3 dif = vec3(0.0), spc = vec3(0.0);
         for (int i = 0; i < 16; i++) {
@@ -586,6 +594,13 @@ function gwDraw(cam = gwCam(), R = GW) {
   if (GLT.cv.width !== pw || GLT.cv.height !== ph) { GLT.cv.width = pw; GLT.cv.height = ph; }
   gl.viewport(0, 0, pw, ph); gl.disable(gl.SCISSOR_TEST);
   gl.clearColor(0.08, 0.08, 0.09, 1); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gwPaint(cam, R);
+  glBlit();
+}
+// The room and its cars, into whatever part of the canvas is set up (the Marketplace's photos too, 409-market-photos.js:
+// R.sun lights the smooth cars its own way, R.marks is a mesh laid over them)
+function gwPaint(cam, R) {
+  const gl = GLT.gl;
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND);
   for (let i = 0; i < 8; i++) gl.disableVertexAttribArray(i);
   // the room (and the box-model cars), then the shadows on the floor
@@ -611,18 +626,21 @@ function gwDraw(cam = gwCam(), R = GW) {
   gl.depthMask(true); gl.disable(gl.BLEND);
   gl.disableVertexAttribArray(3);
   // the smooth cars, with the smooth bodies' own shader and the same camera
-  if (R.cars.some(e => e.smooth)) gwDrawSmooth(cam, R.cars);
-  glBlit();
+  if (R.cars.some(e => e.smooth)) gwDrawSmooth(cam, R.cars, R.sun);
+  if (R.marks) {
+    gl.useProgram(GW.prog); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+    draw(R.marks); gl.depthMask(true); gl.disable(gl.BLEND); gl.disableVertexAttribArray(3);
+  }
 }
-function gwDrawSmooth(cam, cars) {
+function gwDrawSmooth(cam, cars, lit) {   // (lit: {dir, k, amb, tone}, or the garage's own fixtures)
   const gl = GLT.gl, L = CELG.loc;
   gl.useProgram(CELG.prog);
   gl.uniform3f(L.uCam, cam.x, cam.y, cam.z); gl.uniform2f(L.uCS, cam.c, cam.s); gl.uniform1f(L.uF, cam.F); gl.uniform2f(L.uCtr, cam.cx, cam.cy); gl.uniform2f(L.uSize, cam.w, cam.h);
   gl.uniform2f(L.uRoll, 1, 0); gl.uniform2f(L.uNF, 0.06, 150); gl.uniform3f(L.uClip, 0, 0, 0);
   // the light from overhead fixtures, a little from the windows' side; dimmer and warmer than outdoors
-  const sun = [0.25, 0.35, 0.9], sl = Math.hypot(...sun);
-  gl.uniform3f(L.uSun, sun[0] / sl, sun[1] / sl, sun[2] / sl); gl.uniform1f(L.uSunK, 0.85); gl.uniform2f(L.uAmb, 0.42, 0.2);
-  gl.uniform3f(L.uNight, 0.86, 0.85, 0.82); gl.uniform1f(L.uAlpha, 1); gl.uniform1f(L.uPt, 0); gl.uniform3f(L.uPod, 0, 0, 0);
+  const Q = lit || {dir: [0.25, 0.35, 0.9], k: 0.85, amb: [0.42, 0.2], tone: [0.86, 0.85, 0.82]}, sun = Q.dir, sl = Math.hypot(...sun);
+  gl.uniform3f(L.uSun, sun[0] / sl, sun[1] / sl, sun[2] / sl); gl.uniform1f(L.uSunK, Q.k); gl.uniform2f(L.uAmb, ...Q.amb);
+  gl.uniform3f(L.uNight, ...Q.tone); gl.uniform1f(L.uAlpha, 1); gl.uniform1f(L.uPt, 0); gl.uniform3f(L.uPod, 0, 0, 0);
   gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1); gl.enableVertexAttribArray(2);
   const bind = b => { gl.bindBuffer(gl.ARRAY_BUFFER, b.vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.ib);
     gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 28, 12); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 28, 24); };
