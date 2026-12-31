@@ -289,7 +289,7 @@ function marketPhoto(l, r, opt = {}) {
   if (!C || !(C.shape || C.sideShape)) return '';
   const rnd = seeded(opt.seed ?? [...(l.id + l.miles)].reduce((a, ch) => a * 31 + ch.charCodeAt(0) >>> 0, 7)), sh = C.shape || C.sideShape;
   const base = l.paint || r.paint || sh.paint || '#9a9fa6';
-  const paint = mixHex(mixHex(base, '#6b4226', l.rust / 100 * 0.6), '#a8a49c', (100 - l.body) / 100 * 0.35);   // rust tints it as it does on the road
+  const paint = mixHex(rustPaint(base, l.rust), '#a8a49c', (100 - l.body) / 100 * 0.35);   // rust tints it as it does on the road
   // Condition marks, drawn in the side view's own coordinates (u along the car, z up, the ground at y 92)
   const X = u => 120 + u * 46, Y = z => 92 - z * 46, rr = C.r, ax = sh.axles.length ? sh.axles : [-0.7, 0.62], marks = [];   // (a horse: its legs)
   const front = Math.max(...ax), back = Math.min(...ax);
@@ -889,7 +889,7 @@ function applyCareerCar(car) {
   // A worn engine and old oil both cost power
   CFG.tqMul *= 0.85 + 0.15 * Math.min(1, car.oil / 40);   // old oil costs power (engine condition is applied live)
   // Paint, with rust showing through in proportion to how bad it is
-  CFG.paint = mixHex(paintOf(car), '#6b4226', car.rust / 100 * 0.6);
+  CFG.paint = rustPaint(paintOf(car), car.rust);
   // A battered body rattles and a rusty one creaks: nothing until about 90% body, then more and more
   CFG.rattle = clamp((Math.max(0, 90 - car.body) * 0.9 + car.rust * 0.6) / 100, 0, 1);
   CFG.rust = car.rust / 100;

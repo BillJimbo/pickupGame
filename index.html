@@ -31616,6 +31616,7 @@ function drawRamModelRaw() {
   // Tow mirrors on the doors
   for (const s of [-1, 1]) drawBox(cp, 1.0, 1.18, s > 0 ? 1.0 : -1.38, s > 0 ? 1.38 : -1.0, 1.5, 1.82, '#1b1a18', '#2a2825', '#1b1a18', null);
   if (dmg) drawDamagePatches(cp, dmg);
+  rustFlat(cp, 'ram');
 }
 // The Celica ST coupe: drawn from its parts list (CARS.celica.shape) like the roster cars
 // (smooth on WebGL within 70 m of the camera; farther off, on Classic, or if its shader fails, the box model)
@@ -31780,11 +31781,12 @@ function drawShapeModelRaw(car) {
     if (d && d.box) { [, u0, u1, v0, v1, z0, z1] = d.box; z0 += cdz; z1 += cdz; }   // (a loose part, moved with the body)
     if ((d && d.broken) || (D && D.mods.has(idx))) c = [c[0], c[1], '#3a3630'];   // the lamp lens smashed: dark
     QKEY = ord ? ord[idx] : keyOf[k] ?? null;
-    if (DIRT.cur) DIRT.kind = DIRT_KIND[k] || 0;
+    if (DIRT.cur) DIRT.kind = dirtKind(k);
     drawBox(cp, u0, u1, v0, v1, z0, z1, c[0], c[1], c[2], null);
   });
   QKEY = null; DIRT.kind = 0;
   if (plan) drawDamagePatches(cp, cdz ? cosmShiftPlan(plan, cdz) : plan);
+  if (!sh.anim) rustFlat(cp, car.body, cdz);   // (192: the shader does it where it can)
 }
 
 // The Classic renderer paints a model's boxes from far to near, judging each by its nearest point (drawBox, 140). On a
@@ -36187,6 +36189,111 @@ function glcUpload() {
   send(GLC.vbo, GLC.o, GLC.n); send(GLC.tbo, GLC.t, GLC.nT); send(GLC.gbo, GLC.g, GLC.nG);
 }
 
+/* ---------- rust on the cars ---------- */
+// Rust where cars really get it: round the wheel arches and along the sills, one side worse than the other (the user,
+// 2026-12-31, after the Marketplace's photos showed it and the car itself was only browner). Looks only.
+//   rustSpots(c)   a car's spots [{u, z, s: the side, r: how big, w: how much longer than tall}] from its rust (0 to 100) and
+//                  a seed that never changes (its wear number, or its model and year), so the ad's photos, the car you meet
+//                  and the car you own all have the same ones. Spot k comes at a set amount and grows from there, so a
+//                  repair shrinks them and takes away the newest first
+//   carRust()      in RUST_GLSL draws them per pixel in the dirt's shader (193: the smooth bodies' and the box models')
+//                  and in the walk-around garage's own (407: its box models, pattern 23)
+//   rustFlat       the same spots as small flat pieces: Classic, and any chip that can't do the shader
+const RUST_N = 16, RUST_FROM = 5, RUST_STEP = 4;   // (the most spots; how much rust the first one takes; and each one after)
+// A rusty car's paint is only a little duller: the rust itself is drawn on it
+const rustPaint = (paint, rust) => mixHex(paint, '#6b4226', (rust || 0) / 100 * 0.1);
+const rustSeed = c => c.wear !== undefined ? c.wear * 31 + 7 : [...`${c.id || c.body}:${c.year || ''}`].reduce((a, ch) => a * 31 + ch.charCodeAt(0) >>> 0, 7);
+// The painted panels that make up a car's sides (out as far as the widest, near enough)
+const rustPanels = sh => { const L = sh.parts.filter(q => q[0] === 'p' || q[0] === 's' || q[0] === 'bf'), W = Math.max(...L.map(q => q[4])); return L.filter(q => q[4] > W * 0.72); };
+const RUST_KEPT = new WeakMap();
+function rustSpots(c, id = c.body && CARS[c.body] ? c.body : rosterOf(c).body) {
+  if (!(c.rust > RUST_FROM)) return [];
+  const key = id + ':' + Math.round(c.rust * 2), was = RUST_KEPT.get(c); if (was && was.key === key) return was.L;
+  const C = CARS[id], sh = C && (C.shape || C.sideShape), L = [];
+  if (sh && dentable(id) && sh.axles && sh.axles.length > 1) {
+    const rnd = seeded(rustSeed(c)), f = Math.max(...sh.axles), b = Math.min(...sh.axles), r = C.r || 0.3, worst = rnd() < 0.5 ? -1 : 1, P = rustPanels(sh), W = Math.max(...P.map(p => p[4]));
+    const trim = sh.parts.filter(p => p[4] > W * 0.9 && !['p', 's', 'r', 'bf'].includes(p[0]) && !DECAL_SIDE[p[0]]), hid = (u, z) => trim.some(p => p[1] < u + 0.02 && p[2] > u - 0.02 && p[5] < z + 0.02 && p[6] > z - 0.02), metal = (u, z) => P.some(p => p[1] <= u && p[2] >= u && p[5] <= z && p[6] >= z);
+    for (let k = 0, n = 0; k < RUST_N * 3 && n < RUST_N; k++) {
+      const s = rnd() < 0.68 ? worst : -worst, arch = rnd() < 0.5, a = rnd() < 0.65 ? b : f, t = Math.PI * (0.06 + rnd() * 0.88), g = rnd(), up = rnd() * 0.07, big = rnd(), long = rnd();
+      const u = arch ? a + Math.cos(t) * (r * 1.27 + g * 0.05) : b + r * 1.4 + g * Math.max(0.2, f - b - r * 2.8), here = P.filter(p => p[1] <= u && p[2] >= u); if (!here.length) continue;
+      let z = arch ? r + Math.sin(t) * (r * 1.23 + g * 0.05) : Math.min(...here.map(p => p[5])) + 0.03 + up;   // (a sill is wherever this body ends: high on a truck)
+      if (!here.some(p => p[5] <= z && p[6] >= z)) { const top = here.map(p => p[5]).filter(q => q > z).sort((x, y) => x - y)[0]; if (top === undefined || top - z > 0.35) continue; z = top + 0.04; }   // (over a tall truck's tire: up to the metal)
+      let uu = u; for (let i = 0; i < 6 && hid(uu, z); i++) { if (arch) { uu += Math.cos(t) * 0.035; z += Math.sin(t) * 0.035; } else z += 0.035; }   // (out from under black cladding)
+      if (hid(uu, z) || !metal(uu, z)) continue;
+      const age = c.rust - RUST_FROM - RUST_STEP * n++; if (age <= 0) break;
+      L.push({u: uu, z, s, r: Math.min(0.14, 0.018 + (0.0012 + 0.0016 * big) * age + 0.012 * big * Math.min(1, age / 6)), w: arch ? 1.15 : 1.4 + long * 1.8});
+    }
+  }
+  RUST_KEPT.set(c, {key, L, arr: new Map()});
+  return L;
+}
+// For the shader: four numbers a spot, its side in the sign of its size; dz: how far a changed ride height moves the panels
+function rustArr(c, id, dz = 0) {
+  const L = rustSpots(c, id); if (!L.length) return null;
+  const K = RUST_KEPT.get(c); let a = K.arr.get(dz); if (a) return a;
+  a = new Float32Array(RUST_N * 4); L.forEach((q, i) => { a[i * 4] = q.u; a[i * 4 + 1] = q.z + dz; a[i * 4 + 2] = q.r * q.s; a[i * 4 + 3] = q.w; }); a.count = L.length; K.arr.set(dz, a);
+  return a;
+}
+// Smooth noise over a car (the dirt's too)
+const CAR_NOISE_GLSL = `
+  float kh(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+  float kn(vec3 p) {
+    vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(mix(kh(i), kh(i + vec3(1.0, 0.0, 0.0)), f.x), mix(kh(i + vec3(0.0, 1.0, 0.0)), kh(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
+               mix(mix(kh(i + vec3(0.0, 0.0, 1.0)), kh(i + vec3(1.0, 0.0, 1.0)), f.x), mix(kh(i + vec3(0.0, 1.0, 1.0)), kh(i + 1.0), f.x), f.y), f.z);
+  }`;
+// (needs uK[6].w, how many spots: 193)
+const RUST_GLSL = `
+  uniform vec4 uRs[${RUST_N}];   // [along, up, size (minus: the left side), how much longer than tall]
+  void carRust(vec3 b, vec3 n, float n1, float n2, float n3, float n4, float fine, inout vec4 mc, inout vec4 mp, inout vec3 N) {
+    float f = 0.0, run = 0.0, deep = 0.0;
+    for (int i = 0; i < ${RUST_N}; i++) {
+      if (float(i) >= uK[6].w) break;
+      vec4 q = uRs[i]; float r = abs(q.z);
+      if (q.z * b.y < 0.0) continue;
+      vec2 d = vec2((b.x - q.x) / q.w, b.z - q.y) / r; float k = max(0.0, 1.0 - dot(d, d) * 0.3);
+      f = 1.0 - (1.0 - f) * (1.0 - k * k); deep = max(deep, k * smoothstep(0.045, 0.1, r));   // (spots that meet run together)
+      run = max(run, (1.0 - smoothstep(0.3, 1.0, abs(d.x))) * step(d.y, 0.0) * (1.0 + max(-4.0, d.y) * 0.25) * smoothstep(0.025, 0.07, r));
+    }
+    if (f + run <= 0.0) return;
+    float face = smoothstep(0.25, 0.5, abs(n.y)), t = f + ((n1 - 0.5) * 0.22 + (n2 - 0.5) * 0.5 + (n3 - 0.5) * 0.4 + (n4 - 0.5) * 0.16) * smoothstep(0.0, 0.25, f);
+    float bub = smoothstep(0.2, 0.36, t) * face, rust = smoothstep(0.34, 0.5, t) * face, hole = smoothstep(0.97, 1.03, t * 0.6 + deep * 0.52) * face * step(0.001, deep);
+    float st = run * (0.35 + 0.65 * smoothstep(0.35, 0.7, kn(vec3(b.x * 46.0, 3.0, b.z * 3.0)))) * 0.3 * face;
+    vec3 col = mix(vec3(0.58, 0.3, 0.12), vec3(0.27, 0.145, 0.085), smoothstep(0.42, 0.85, t + (n2 - 0.5) * 0.3)) * (0.72 + 0.34 * n3 + 0.24 * n4);
+    mc.rgb = mix(mc.rgb, vec3(0.42, 0.24, 0.12), st);                             // rusty water run down from it
+    mc.rgb = mix(mc.rgb, mc.rgb * 0.72 + vec3(0.07, 0.035, 0.01), bub * 0.75);   // the paint lifting round it
+    mc.rgb = mix(mc.rgb, col, rust); mc.rgb = mix(mc.rgb, vec3(0.035, 0.028, 0.024), hole);   // and rusted right through
+    float all = max(rust, hole); mc.w *= 1.0 - all; mp = mix(mp, vec4(0.0, 0.02, 0.02, 12.0), all); mp.z *= 1.0 - 0.5 * bub;
+    N = normalize(N + (bub * 0.22 + rust * 0.2) * fine * (vec3(n3, n4, n2) - 0.5));
+  }`;
+
+// ---- Whose rust the car being drawn shows: yours, the one set in WEAR_CAR, or an old one out in traffic (DENT_CAR, 365)
+const rustOf = () => { const c = DRAW_PLAYER && !SHOWCASE ? CAREER_CAR || CFG.ownLook : WEAR_CAR || (SHOWCASE ? null : DENT_CAR); return c && c.rust > RUST_FROM ? c : null; };
+// About one in six of the county's cars from before 1996 has some, for as long as that car is around
+function rustBeater(c) {
+  if (c.rustB !== c.body + c.paint) {
+    c.rustB = c.body + c.paint; const C = CARS[c.body], y = C && C.year, k = 1 + Math.floor(Math.random() * 9999);
+    const h = seeded(k)(); c.wear = k; c.rust = y && y < 1996 && h < 0.17 ? Math.round(14 + h / 0.17 * 48) : 0;
+  }
+  return c;
+}
+
+// ---- Without the shader
+// How far out the side is at a point: of the box model, or of a smooth body (id)
+function rustSkin(id, sh) { const P = rustPanels(sh); return (u, z) => { let v = 0; for (const p of P) if (p[1] <= u && p[2] >= u && p[5] <= z + 0.02 && p[6] >= z) v = Math.max(v, Math.abs(p[4])); return v || null; }; }
+const RUST_COLS = ['#7a4522', '#5a3218', '#8a5228'];
+// Classic: from drawShapeModelRaw and the Ram's, after the body like the damage patches, only on the side facing the camera
+function rustFlat(cp, id, dz = 0) {
+  const c = rustOf(); if (!c || (GLC.rec && GLS.dv)) return;
+  const L = rustSpots(c, id); if (!L.length) return;
+  const C = CARS[id], skin = rustSkin(id, C.shape || C.sideShape), camV = -(CAMX - cp.x) * cp.hy + (CAMY - cp.y) * cp.hx; QKEY = -4.85e8;
+  L.forEach((q, i) => {
+    if (q.s * camV <= 0) return; const v = skin(q.u, q.z); if (!v) return;
+    const put = (du, d2, hu, hz, col, o) => { const a = q.s * v, e = q.s * (v + o); drawBox(cp, q.u + du - hu, q.u + du + hu, Math.min(a, e), Math.max(a, e), q.z + d2 - hz + dz, q.z + d2 + hz + dz, col, col, col, null); }, r = q.r;
+    put(0, 0, r * q.w, r * 0.55, RUST_COLS[i % 3], 0.012); put(r * 0.2, r * 0.1, r * q.w * 0.6, r * 0.95, RUST_COLS[(i + 1) % 3], 0.014); if (r > 0.07) put(0, 0, r * q.w * 0.4, r * 0.4, '#1a1310', 0.018);
+  });
+  QKEY = null;
+}
 /* ---------- backfire flames ---------- */
 // Unburned fuel reaching a hot, open exhaust goes off at the tailpipe: a short lick of flame, with a bang. Whether a car
 // can do it is worked out from what it is (flameFit), when it does from how it is being driven (flameStep: lifting off at
@@ -36557,19 +36664,21 @@ function dirtStep(dt) {
   O.v = 0; O.hot = 0; O.spin = 0; O.mud = false; dirtGrow(F.still, dt, O);
 }
 // Whose dirt the car being drawn shows (from drawModelOf), with how much of it: [state, share], or null for a clean one
-const DIRT_HIT = [null, 1];
+const DIRT_HIT = [null, 1, null], DIRT_NONE = dirtNew();   // (and whose rust: 192)
 function dirtFor(b) {
-  const C = CARS[b]; DIRT_HIT[0] = null; DIRT_HIT[1] = 1;
+  const C = CARS[b]; DIRT_HIT[0] = null; DIRT_HIT[1] = 1; DIRT_HIT[2] = null;
   if (!C || C.horse || C.ball || !(C.shape || C.sideShape) || (C.shape && C.shape.anim)) return null;
+  DIRT_HIT[2] = rustOf();
   if (DRAW_PLAYER && !SHOWCASE) DIRT_HIT[0] = dirtMine();
   else if (WEAR_CAR) DIRT_HIT[0] = dirtOfCar(WEAR_CAR);   // (a story car of yours: the home menu, a Studio shoot, the trailer)
   else if (SHOWCASE) return null;
   else {
-    const F = DIRT.field; if (!F || F.S !== S) return null;
-    DIRT_HIT[0] = PARKED_CAR ? F.still : F.go;
+    const F = DIRT.field;
+    DIRT_HIT[0] = !F || F.S !== S ? null : PARKED_CAR ? F.still : F.go;
     if (!PARKED_CAR) { const s = (b.length * 7 + b.charCodeAt(0) * 3 + b.charCodeAt(b.length - 1) + (CFG.paint ? CFG.paint.charCodeAt(2) + CFG.paint.charCodeAt(5) : 0)) % 11; DIRT_HIT[1] = 0.6 + s * 0.045; }   // (each its own amount, the same every frame)
   }
-  return dirtClean(DIRT_HIT[0]) ? null : DIRT_HIT;
+  if (dirtClean(DIRT_HIT[0])) { if (!DIRT_HIT[2]) return null; DIRT_HIT[0] = DIRT_NONE; }   // (clean, but rusty)
+  return DIRT_HIT;
 }
 
 // ---- In a replay (409-replays.js): how dirty it was, every 2 s while that changes, as in a save but with no clock
@@ -36600,11 +36709,12 @@ function dirtShape(id) {
   DIRT_SHAPES.set(id, s);
   return s;
 }
-function dirtPack(a, H, id, r, dz = 0) {
+function dirtPack(a, H, id, r, dz = 0, rdz = dz) {   // (rdz: how far the rust goes up with the body, 0 for a smooth one, whose own frame moves)
   const D = H[0], k = H[1], B = dirtShape(id), c = D.mc, e = D.dc;
   a[0] = D.m * k; a[1] = Math.pow(D.d * k, 0.8); a[2] = D.s; a[3] = D.w; a[4] = c[0] / 255; a[5] = c[1] / 255; a[6] = c[2] / 255; a[7] = D.mw;
   a[8] = e[0] / 255; a[9] = e[1] / 255; a[10] = e[2] / 255; a[11] = LOWG() ? 0 : 1; a[12] = D.sh; a[13] = D.p * k; a[14] = B.wipe; a[15] = B.ws;
   a[16] = B.fa; a[17] = B.ra; a[18] = r || B.r; a[19] = B.H + dz; a[20] = B.u0; a[21] = B.u1; a[22] = B.belt + dz; a[23] = B.sill + dz; a[24] = D.old;
+  a.rust = H[2] ? rustArr(H[2], id, rdz) : null; a[27] = a.rust ? a.rust.count : 0;
   return a;
 }
 // A reused array for a car drawn this frame (back to the first at the start of the frame, from glcBegin)
@@ -36615,19 +36725,16 @@ const dirtArr = () => DIRT.arrs[DIRT.used] ? DIRT.arrs[DIRT.used++] : (DIRT.arrs
 // mc: color and how much of it is lit whatever the sun does; mp: reflection, at grazing angles, highlight, its tightness;
 // N: the normal in the world, roughened by drops
 const DIRT_GLSL = `
-  uniform vec4 uK[7];   // [mud, dust, snow, wet] [mud color, how wet] [dust color, detail] [hood snow, packed snow, wiped glass's half width, foot of the windshield] [front axle, rear axle, tire radius, height] [tail, nose, belt, bottom of the painted body] [settled dust, share]
-  float kh(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
-  float kn(vec3 p) {
-    vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(mix(kh(i), kh(i + vec3(1.0, 0.0, 0.0)), f.x), mix(kh(i + vec3(0.0, 1.0, 0.0)), kh(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
-               mix(mix(kh(i + vec3(0.0, 0.0, 1.0)), kh(i + vec3(1.0, 0.0, 1.0)), f.x), mix(kh(i + vec3(0.0, 1.0, 1.0)), kh(i + 1.0), f.x), f.y), f.z);
-  }
-  void carDirt(vec3 b, vec3 n, float kind, float dist, inout vec4 mc, inout vec4 mp, inout vec3 N) {
+  uniform vec4 uK[7];   // [mud, dust, snow, wet] [mud color, how wet] [dust color, detail] [hood snow, packed snow, wiped glass's half width, foot of the windshield] [front axle, rear axle, tire radius, height] [tail, nose, belt, bottom of the painted body] [settled dust, -, -, how many spots of rust]
+  ${CAR_NOISE_GLSL}
+  ${RUST_GLSL}
+  void carDirt(vec3 b, vec3 n, float kind, bool trim, float dist, inout vec4 mc, inout vec4 mp, inout vec3 N) {
     float mud = uK[0].x, dust = uK[0].y, wet = uK[0].w, r = uK[4].z, belt = uK[5].z, H = uK[4].w;
     bool wheel = kind > 2.5 && kind < 3.5;
     float fine = uK[2].w * (1.0 - smoothstep(7.0, 22.0, dist));
     vec3 bq = vec3(0.8 * b.x + 0.6 * b.z, 0.0, 0.8 * b.z - 0.6 * b.x); bq = vec3(bq.x, 0.8 * b.y + 0.6 * bq.z, 0.8 * bq.z - 0.6 * b.y);   // (turned, or the noise's own grid shows on flat panels)
     float n1 = kn(bq * 3.3 + 9.0), n2 = kn(bq * 11.0 + 3.0), n3 = fine > 0.0 ? mix(0.5, kn(bq * 34.0), fine) : 0.5, n4 = fine > 0.0 ? mix(0.5, kn(bq * 88.0), fine) : 0.5;
+    if (uK[6].w > 0.5 && kind < 0.5 && !trim) carRust(b, n, n1, n2, n3, n4, fine, mc, mp, N);   // (under whatever is on the car)
     float up = smoothstep(0.35, 0.8, n.z), da, arch, low, tail, fan = 0.0, st = 0.5, a, pk;   // a: how much mud lands here, pk: packed snow
     if (wheel) {
       float rr = length(b.xz), tread = smoothstep(0.9, 0.99, rr);
@@ -36712,7 +36819,8 @@ const DIRT_GLSL = `
 // What a box is made of, by its part kind (140's part letters), and the code for it in the alpha of the solid list's colors,
 // which the shader otherwise takes as plain solid
 const DIRT_KIND = {g: 1, rg: 1, hl: 2, hlt: 2, tl: 2, pl: 2, am: 2, pu: 2, rh: 4, rj: 4, rp: 4, rs: 4};
-const DIRT_CODE = [255, 250, 245, 240, 235];
+const DIRT_CODE = [255, 250, 245, 240, 235, 253];   // (253: trim, which gets as dirty as paint but doesn't rust)
+const dirtKind = k => DIRT_KIND[k] || (k === 'p' || k === 's' || k === 'r' || k === 'bf' ? 0 : 5);
 // From drawModelOf once a car's faces are in the list, from n0 on
 function dirtBoxes(n0, b, R) {
   if (!DIRT.box || GLC.n <= n0 || !R) return;
@@ -36728,7 +36836,7 @@ function dirtDraw(gl, L) {
   if (L.kOn) for (let i = 0; i < GLC.nDirt; i++) {
     const e = GLC.dirt[i];
     if (e.a > at) gl.drawArrays(gl.TRIANGLES, at, e.a - at);
-    gl.uniform1f(L.kOn, 1); gl.uniform4fv(L.K, e.k); gl.uniform3f(L.kO, e.o[0] - CAMX, e.o[1] - CAMY, e.o[2] - CAMZ); gl.uniform3fv(L.kF, e.f); gl.uniform3fv(L.kR, e.r); gl.uniform3fv(L.kU, e.u); gl.uniform1f(L.kP, e.pt); gl.uniform3fv(L.kN, e.night);
+    gl.uniform1f(L.kOn, 1); gl.uniform4fv(L.K, e.k); if (e.k.rust) gl.uniform4fv(L.Rs, e.k.rust); gl.uniform3f(L.kO, e.o[0] - CAMX, e.o[1] - CAMY, e.o[2] - CAMZ); gl.uniform3fv(L.kF, e.f); gl.uniform3fv(L.kR, e.r); gl.uniform3fv(L.kU, e.u); gl.uniform1f(L.kP, e.pt); gl.uniform3fv(L.kN, e.night);
     gl.drawArrays(gl.TRIANGLES, e.a, e.b - e.a); gl.uniform1f(L.kOn, 0);
     at = e.b;
   }
@@ -36747,7 +36855,7 @@ const DIRT_BOX_GLSL = `
     if (kind > 0.5 && kind < 1.5 && m.z > 0.6) m = vec3(0.7, 0.0, 0.7);   // (a sloped windshield is made of steps: their tops are glass leaning back, not shelves)
     float sh = N.z > 0.6 ? 0.98 : abs(m.x) > 0.6 ? 0.76 : 0.86;
     vec4 mc = vec4(c / (sh * uKn), 0.0), mp = vec4(0.0);
-    carDirt(b, m, kind, dist, mc, mp, N);
+    carDirt(b, m, kind, code < 0.996 && code > 0.988, dist, mc, mp, N);
     float shine = mp.y * 0.55 * pow(1.0 - abs(dot(normalize(vw), n)), 2.0) + mp.z * 0.1 * max(0.0, N.z);   // (wet: a little sky in it)
     return (mc.rgb * sh + vec3(0.6, 0.68, 0.76) * shine) * uKn;
   }`;
@@ -36755,7 +36863,7 @@ const DIRT_BOX_GLSL = `
 // ---- Classic: each face mixed toward the dirt it would carry, a tall one in bands so that it is worst at the bottom
 // (from drawBoxNow, only while DIRT.cur is set)
 function dirtMix(col, kind, face, u, z, B, H, night) {   // face: 0 side, 1 top, 2 end
-  const D = H[0], k = H[1], q = glsCol(col), c = [q[0], q[1], q[2]], soft = [1, 0.35, 0.6, 1, 0.55][kind];
+  const D = H[0], k = H[1], q = glsCol(col), c = [q[0], q[1], q[2]], soft = [1, 0.35, 0.6, 1, 0.55, 1][kind];
   const m = D.m * k, d = D.d * k, wheel = kind === 3, da = Math.min(Math.hypot(u - B.fa, z - B.r), Math.hypot(u - B.ra, z - B.r)) / B.r, n = 0.5 + 0.5 * Math.sin(u * 7.3 + z * 13.1) * Math.sin(u * 3.1 - z * 9.7);
   const low = wheel ? 1 : 1 - smooth01(B.sill - 0.05, B.sill + (0.3 + 0.8 * m) * (B.belt - B.sill), z), arch = wheel ? 1 : 1 - smooth01(1, 2.1, da), tail = wheel ? 0 : (1 - smooth01(0.02, 0.45, u - B.u0)) * (1 - smooth01(B.belt * 0.75, B.belt * 1.35, z));
   const shade = face === 1 ? 1 : face === 2 ? 0.78 : 0.88, to = (rgb, a) => { for (let i = 0; i < 3; i++) c[i] += (rgb[i] * shade - c[i]) * a; };
@@ -36764,7 +36872,7 @@ function dirtMix(col, kind, face, u, z, B, H, night) {   // face: 0 side, 1 top,
   if (m > 0) { const a = Math.max(low * 0.78, arch, tail * 0.85, smooth01(0.55, 1, m) * 0.5) * m * soft; to(D.mc.map(v => (v * 1.62 + 19) * (1 - D.mw) + v * 0.86 * D.mw), clamp(smooth01(0.05, 0.62, a * (0.75 + 0.5 * n)) * 0.94, 0, 1)); }
   if (D.p > 0 && kind !== 4) to([205, 211, 220], smooth01(0.25, 0.8, Math.max(arch, low * 0.6, tail * 0.5) * D.p * k * (0.7 + 0.6 * n)) * 0.85 * soft);
   const s = u > B.ws - 0.05 && z < B.belt + 0.15 ? D.sh : D.s;
-  if (s > 0 && face === 1 && kind < 3) to([238, 242, 250], smooth01(0.02, 0.75, s) * (kind === 1 ? 0.2 : 0.96));   // (glass: the steps of a sloped windshield, not shelves)
+  if (s > 0 && face === 1 && (kind < 3 || kind === 5)) to([238, 242, 250], smooth01(0.02, 0.75, s) * (kind === 1 ? 0.2 : 0.96));   // (glass: the steps of a sloped windshield, not shelves)
   const o = `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
   return night === null ? o : nightTint(o, night);
 }
@@ -37908,7 +38016,7 @@ function smInit() {
         ${hp === 'highp' ? `if (uKon > 0.5 && (vB.w > -0.5 || vB.w < -1.5)) {   // mud, dust, snow, rain (193)
           float mi = floor(vB.w + 0.5), kd = mi < -1.5 ? 3.0 : mi > 1.5 && mi < 2.5 ? 1.0 : (mi > 5.5 && mi < 9.5) || (mi > 10.5 && mi < 12.5) || (mi > 37.5 && mi < 45.5) ? 2.0 : 0.0;
           if (!((mi > 18.5 && mi < 19.5) || (mi > 26.5 && mi < 27.5 && vB.z < uK[4].w * 0.88))) {   // (not on the seats, but on a soft top)
-            carDirt(vB.xyz + (kd > 2.5 ? vec3(0.0, floor(uW.x * 3.0) * 7.0, 0.0) : vec3(0.0)), vec3(dot(N, uFx), dot(N, uRx), dot(N, uUx)), kd, length(uCam - vP), mc, mp, N);
+            carDirt(vB.xyz + (kd > 2.5 ? vec3(0.0, floor(uW.x * 3.0) * 7.0, 0.0) : vec3(0.0)), vec3(dot(N, uFx), dot(N, uRx), dot(N, uUx)), kd, !(mi > -0.5 && (mi < 0.5 || (mi > 3.5 && mi < 4.5) || (mi > 28.5 && mi < 37.5))), length(uCam - vP), mc, mp, N);
             nv = max(0.0, dot(N, V));
           }
         }` : ''}
@@ -37930,7 +38038,7 @@ function smInit() {
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
     const U = k => gl.getUniformLocation(prog, k);
     CELG.loc = {};
-    for (const k of ['uCam', 'uCS', 'uF', 'uCtr', 'uSize', 'uRoll', 'uO', 'uFx', 'uRx', 'uUx', 'uPt', 'uWheel', 'uW', 'uSide', 'uTr', 'uWdz', 'uPod', 'uNF', 'uRot', 'uPiv', 'uClip', 'uClip2', 'uSunK', 'uAmb', 'uMc', 'uMp', 'uSun', 'uNight', 'uAlpha', 'uShP', 'uSC', 'uSX', 'uSY', 'uSZ', 'uFC', 'uDn', 'uDB', 'uDZ', 'uDG', 'uDW', 'uD0', 'uD1', 'uD2', 'uKon', 'uK']) CELG.loc[k] = U(k)
+    for (const k of ['uCam', 'uCS', 'uF', 'uCtr', 'uSize', 'uRoll', 'uO', 'uFx', 'uRx', 'uUx', 'uPt', 'uWheel', 'uW', 'uSide', 'uTr', 'uWdz', 'uPod', 'uNF', 'uRot', 'uPiv', 'uClip', 'uClip2', 'uSunK', 'uAmb', 'uMc', 'uMp', 'uSun', 'uNight', 'uAlpha', 'uShP', 'uSC', 'uSX', 'uSY', 'uSZ', 'uFC', 'uDn', 'uDB', 'uDZ', 'uDG', 'uDW', 'uD0', 'uD1', 'uD2', 'uKon', 'uK', 'uRs']) CELG.loc[k] = U(k)
     CELG.loc.sh = hp === 'highp' ? shadowLocs(gl, prog) : {uShK: U('uShK')};
     CELG.prog = prog;
     SMG.uint = (typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext) || !!gl.getExtension('OES_element_index_uint');
@@ -38071,7 +38179,7 @@ function smoothDrawCar(b, opt) {
   let c = SMG.recs[SMG.n];
   if (!c) c = SMG.recs[SMG.n] = {o: new Float32Array(3), ob: new Float32Array(3), f: new Float32Array(3), r: new Float32Array(3), u: new Float32Array(3), night: new Float32Array(3), wh: new Float32Array(16 * 6)};
   SMG.n++;
-  c.dirt = DIRT.cur ? dirtPack(dirtArr(), DIRT.cur, b, tr, (X && X.rideDz) || 0) : null;   // (193-car-dirt.js)
+  c.dirt = DIRT.cur ? dirtPack(dirtArr(), DIRT.cur, b, tr, (X && X.rideDz) || 0, 0) : null;   // (193-car-dirt.js)
   c.dent = DENT_ON;   // (crash damage: 143-dents.js, 144-other-dents.js)
   c.gpu = body; c.d = d; c.pt = BODY_PITCH; c.tr = tr; c.alpha = ctx.globalAlpha; c.pop = pop; c.popInfo = m.pop; c.dmg = dmg;
   c.mt = smMatFor(sp, m, paint, lit, tail, plan, dmg, ws && ws.hub, X && X.glass);
@@ -38179,7 +38287,7 @@ function smDent(gl, L, st) {
   gl.uniform4fv(L.uDG, st.glass); gl.uniform4f(L.uDW, (B.ws + B.rg) / 2, B.ws, (B.belt + B.top) / 2, B.w);
 }
 // The same for its dirt (193: dirtPack's numbers)
-function smDirt(gl, L, a) { if (!L.uKon) return; gl.uniform1f(L.uKon, a ? 1 : 0); if (a) gl.uniform4fv(L.uK, a); }
+function smDirt(gl, L, a) { if (!L.uKon) return; gl.uniform1f(L.uKon, a ? 1 : 0); if (a) { gl.uniform4fv(L.uK, a); if (a.rust) gl.uniform4fv(L.uRs, a.rust); } }
 const smGpuId = g => { let id = SMG.ids.get(g); if (id === undefined) { id = SMG.ids.size; SMG.ids.set(g, id); } return id; };
 // The body beyond the glass for a smooth cockpit (its shader already set up from the eye, cut away inside the cabin)
 function smoothCabBody(id, paint, pop) {
@@ -38476,7 +38584,7 @@ function glsInit() {
   const U = n => gl.getUniformLocation(prog, n);
   GLS.loc = {pos: gl.getAttribLocation(prog, 'aPos'), col: gl.getAttribLocation(prog, 'aCol'), c: gl.getAttribLocation(prog, 'aC'),
     cam: U('uCam'), cs: U('uCS'), F: U('uF'), ctr: U('uCtr'), size: U('uSize'), slice: U('uSlice'), roll: U('uRoll'),
-    sc: U('uSC'), sx: U('uSX'), sy: U('uSY'), sz: U('uSZ'), sun: U('uSun'), snow: U('uSnow'), roof: U('uRoof'), kOn: U('uKon'), K: U('uK'), kO: U('uKo'), kF: U('uKf'), kR: U('uKr'), kU: U('uKu'), kP: U('uKp'), kN: U('uKn'), sh: shadowLocs(gl, prog)};
+    sc: U('uSC'), sx: U('uSX'), sy: U('uSY'), sz: U('uSZ'), sun: U('uSun'), snow: U('uSnow'), roof: U('uRoof'), kOn: U('uKon'), K: U('uK'), Rs: U('uRs'), kO: U('uKo'), kF: U('uKf'), kR: U('uKr'), kU: U('uKu'), kP: U('uKp'), kN: U('uKn'), sh: shadowLocs(gl, prog)};
   GLS.dyn = gl.createBuffer();
 }
 // A color as [r, g, b]: from [r, g, b], '#rrggbb' or 'rgb(r,g,b)' (the 2D code's shadeCol and tint make these)
@@ -47016,7 +47124,7 @@ function marketPhoto(l, r, opt = {}) {
   if (!C || !(C.shape || C.sideShape)) return '';
   const rnd = seeded(opt.seed ?? [...(l.id + l.miles)].reduce((a, ch) => a * 31 + ch.charCodeAt(0) >>> 0, 7)), sh = C.shape || C.sideShape;
   const base = l.paint || r.paint || sh.paint || '#9a9fa6';
-  const paint = mixHex(mixHex(base, '#6b4226', l.rust / 100 * 0.6), '#a8a49c', (100 - l.body) / 100 * 0.35);   // rust tints it as it does on the road
+  const paint = mixHex(rustPaint(base, l.rust), '#a8a49c', (100 - l.body) / 100 * 0.35);   // rust tints it as it does on the road
   // Condition marks, drawn in the side view's own coordinates (u along the car, z up, the ground at y 92)
   const X = u => 120 + u * 46, Y = z => 92 - z * 46, rr = C.r, ax = sh.axles.length ? sh.axles : [-0.7, 0.62], marks = [];   // (a horse: its legs)
   const front = Math.max(...ax), back = Math.min(...ax);
@@ -47616,7 +47724,7 @@ function applyCareerCar(car) {
   // A worn engine and old oil both cost power
   CFG.tqMul *= 0.85 + 0.15 * Math.min(1, car.oil / 40);   // old oil costs power (engine condition is applied live)
   // Paint, with rust showing through in proportion to how bad it is
-  CFG.paint = mixHex(paintOf(car), '#6b4226', car.rust / 100 * 0.6);
+  CFG.paint = rustPaint(paintOf(car), car.rust);
   // A battered body rattles and a rusty one creaks: nothing until about 90% body, then more and more
   CFG.rattle = clamp((Math.max(0, 90 - car.body) * 0.9 + car.rust * 0.6) / 100, 0, 1);
   CFG.rust = car.rust / 100;
@@ -51265,7 +51373,7 @@ function worldLifeItems(items, dist) {
     if (c.li < 0) continue;
     const d = dist(c.x, c.y);
     if (d > 420) continue;
-    glcItem(items, d, c.x, c.y, () => { NIGHT_CAR = {brake: wlBraking(c)}; DENT_CAR = c; drawOther(c.body, c.x, c.y, c.h, c.paint); NIGHT_CAR = null; });
+    glcItem(items, d, c.x, c.y, () => { NIGHT_CAR = {brake: wlBraking(c)}; DENT_CAR = rustBeater(c); drawOther(c.body, c.x, c.y, c.h, c.paint); NIGHT_CAR = null; });
   }
 }
 
@@ -51527,7 +51635,7 @@ function drawPed(p) {
 function townLifeItems(items, dist) {
   if (TL.s !== S) return;
   tlParkedItems(items, dist);
-  for (const c of TL.cars) { if (c.li < 0) continue; const d = dist(c.x, c.y); if (d < 400) glcItem(items, d, c.x, c.y, () => { NIGHT_CAR = {brake: wlBraking(c), blink: tlBlink(c)}; DENT_CAR = c; drawOther(c.body, c.x, c.y, c.h, c.paint); NIGHT_CAR = null; }); }
+  for (const c of TL.cars) { if (c.li < 0) continue; const d = dist(c.x, c.y); if (d < 400) glcItem(items, d, c.x, c.y, () => { NIGHT_CAR = {brake: wlBraking(c), blink: tlBlink(c)}; DENT_CAR = rustBeater(c); drawOther(c.body, c.x, c.y, c.h, c.paint); NIGHT_CAR = null; }); }
   const far = LOWG() ? 70 : 130;
   for (const p of TL.peds) { if (p.x === undefined) continue; const d = dist(p.x, p.y); if (d < far) { p.lod = d > 45; glcItem(items, d, p.x, p.y, () => drawPed(p)); } }
 }
@@ -51623,7 +51731,7 @@ function tlParkedItems(items, dist) {
     o.d = d; near.push(o);
   }
   if (near.length > N) { near.sort((a, b) => a.d - b.d); near.length = N; }
-  for (const o of near) glcItem(items, o.d, o.x, o.y, () => { PARKED_CAR = true; DENT_CAR = o; drawOther(o.body, o.x, o.y, o.h, o.paint); PARKED_CAR = false; });
+  for (const o of near) glcItem(items, o.d, o.x, o.y, () => { PARKED_CAR = true; DENT_CAR = rustBeater(o); drawOther(o.body, o.x, o.y, o.h, o.paint); PARKED_CAR = false; });
 }
 
 /* ---------- Drivers out practicing on the tracks ---------- */
@@ -51704,7 +51812,7 @@ function lapsItems(items, dist) {
   if (LAPS.s !== S) return;
   for (const T of LAPS.tracks.values()) for (const c of T.cars) {
     if (c.x === undefined) continue;
-    const d = dist(c.x, c.y); if (d < 450) glcItem(items, d, c.x, c.y, () => { NIGHT_CAR = {brake: wlBraking(c)}; DENT_CAR = c; drawOther(c.body, c.x, c.y, c.h, c.paint); NIGHT_CAR = null; });
+    const d = dist(c.x, c.y); if (d < 450) glcItem(items, d, c.x, c.y, () => { NIGHT_CAR = {brake: wlBraking(c)}; DENT_CAR = rustBeater(c); drawOther(c.body, c.x, c.y, c.h, c.paint); NIGHT_CAR = null; });
   }
 }
 
@@ -56952,7 +57060,7 @@ function homeRender() {
   const n = loadProgress();
   $('hmSchool').textContent = n >= LESSONS.length ? 'Every lesson passed' : n ? `${n} of ${LESSONS.length} lessons passed` : 'Learn to drive stick';
   const opt = carLook(r.body, car.parts || {});
-  SHOW.car = {b: r.body, paint: mixHex(paintOf(car), '#6b4226', (car.rust || 0) / 100 * 0.6), opt, own: car, E: homeExtent(r.body, opt)};
+  SHOW.car = {b: r.body, paint: rustPaint(paintOf(car), car.rust), opt, own: car, E: homeExtent(r.body, opt)};
   // the garage's cars: this one in the middle and two more of yours behind it (built again only if they change)
   const rest = on && Array.isArray(D.cars) ? D.cars.filter(c => c !== car && rosterOf(c) && CARS[rosterOf(c).body]).slice(0, 2) : [], sign = JSON.stringify([car, rest, SETTINGS.models]);
   if (sign !== HOME.sign) { HOME.sign = sign; HOME.cars = [car, ...rest]; HOME.at = HOME.t = 0; homeRoomFree(); }   // (from the first scene: the road shows the car as it is now at once, while the garage is made)
@@ -59925,7 +60033,7 @@ function gwCarEntry(s) {
   const car = s.car, b = rosterOf(car).body, C = CARS[b];
   if (!C) return null;
   const X = carLook(b, car.parts || {}), id = (X && X.topId) || b;
-  const paint = mixHex(paintOf(car), '#6b4226', (car.rust || 0) / 100 * 0.6);
+  const paint = rustPaint(paintOf(car), car.rust);
   const E = gwExtent(id), fx = Math.cos(s.h), fy = Math.sin(s.h), uc = (E[0] + E[1]) / 2;
   const ox = s.x - fx * uc, oy = s.y - fy * uc;   // (the car's origin, so the middle of its length sits in the bay)
   // its footprint in the world (headings are multiples of 90 degrees, so it stays a box)
@@ -59934,9 +60042,9 @@ function gwCarEntry(s) {
   return {car, b, id, X, paint, ox, oy, fx, fy, E, bx, lift: !!s.lift, row: s.row, smooth: null, boxGpu: null, tried: false};
 }
 // A box of a parked car that a dent reaches, its faces in pushed-in tiles (dentQuad, 143) lit as the flat face would be
-function gwDentBox(M, e, D, dz, u0, u1, v0, v1, z0, z1, [side, top, end]) {
+function gwDentBox(M, e, D, dz, u0, u1, v0, v1, z0, z1, [side, top, end], k = 9) {
   const W = (u, v, z) => [e.ox + e.fx * u - e.fy * v, e.oy + e.fy * u + e.fx * v, z];
-  const face = (n, col, ...q) => dentQuad(D, dz, col, ...q, (a, b, c, d, f, g, h, i, j, k, l, m) => gwQuad(M, W(a, b, c), W(d, f, g), W(h, i, j), W(k, l, m), n, [DQ_R / 255, DQ_G / 255, DQ_B / 255], 9));
+  const face = (n, col, ...q) => dentQuad(D, dz, col, ...q, (a, b, c, d, f, g, h, i, j, k, l, m) => gwQuad(M, W(a, b, c), W(d, f, g), W(h, i, j), W(k, l, m), n, [DQ_R / 255, DQ_G / 255, DQ_B / 255], k));
   const f = [e.fx, e.fy, 0], r = [-e.fy, e.fx, 0], neg = n => n.map(x => -x);
   face(f, end || side, u1, v0, z0, u1, v1, z0, u1, v1, z1, u1, v0, z1); face(neg(f), end || side, u0, v0, z0, u0, v1, z0, u0, v1, z1, u0, v0, z1);
   face(r, side, u0, v1, z0, u1, v1, z0, u1, v1, z1, u0, v1, z1); face(neg(r), side, u0, v0, z0, u1, v0, z0, u1, v0, z1, u0, v0, z1);
@@ -59963,20 +60071,20 @@ function gwCarBoxes(M, e) {
   };
   const one = (u0, u1, v0, v1, z0, z1, cols, kind, lid) => {
     if (dirt) { const um = (u0 + u1) / 2, zm = (z0 + z1) / 2, f = (c, k, u, z) => dirtMix(c, kind, k, u, z, DB, [dirt, 1], null); cols = [f(cols[0], 0, um, zm), lid ? f(cols[1], 1, um, z1) : cols[1], f(cols[2] || cols[0], 2, um, zm)]; }
-    if (D && dentReaches(D, u0, u1, v0, v1, z0, z1)) return gwDentBox(M, e, D, dz, u0, u1, v0, v1, z0 + dz, z1 + dz, cols);
+    if (D && dentReaches(D, u0, u1, v0, v1, z0, z1)) return gwDentBox(M, e, D, dz, u0, u1, v0, v1, z0 + dz, z1 + dz, cols, kind ? 9 : 23);
     const a = W(u0, v0), c = W(u1, v1);
     const sideC = cols[0], topC = cols[1], endC = cols[2] || cols[0];
     const F = {top: topC, side: sideC};
     // the u faces (front and back) get the end color
     if (along) { F.xp = F.xn = endC; } else { F.yp = F.yn = endC; }
-    gwBox(M, Math.min(a[0], c[0]), Math.max(a[0], c[0]), Math.min(a[1], c[1]), Math.max(a[1], c[1]), z0 + dz, z1 + dz, F, 9);
+    gwBox(M, Math.min(a[0], c[0]), Math.max(a[0], c[0]), Math.min(a[1], c[1]), Math.max(a[1], c[1]), z0 + dz, z1 + dz, F, kind ? 9 : 23);
   };
   parts.forEach((p, i) => {
     if (riderPart(p, sh)) return;   // (parked: nobody aboard)
     const m = plan && plan.mods.get(i), q = (m && m.box) || p; let cols = look[p[0]] || look.p;
     if ((plan && m === null) || (D && D.mods.get(i) === null)) return;   // (knocked or fallen off)
     if ((m && m.broken) || (D && D.mods.has(i))) cols = [cols[0], cols[1], '#3a3630'];   // (a smashed lamp)
-    put(q[1], q[2], q[3], q[4], q[5], q[6], cols, DIRT_KIND[p[0]] || 0);
+    put(q[1], q[2], q[3], q[4], q[5], q[6], cols, dirtKind(p[0]));
   });
   if (plan) for (const q of plan.patches) put(q.u0, q.u1, q.v0, q.v1, q.z0, q.z1, q.look);
   DENT_CELL = 0;
@@ -60227,12 +60335,21 @@ function gwInitGL() {
       float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
+      ${hp === 'highp' ? `uniform vec4 uK[7]; uniform vec4 uCar; ${CAR_NOISE_GLSL} ${RUST_GLSL}` : ''}
       void main() {
         int k = int(vK + 0.5);
         if (k == 12) { gl_FragColor = vec4(0.0, 0.0, 0.0, vC.a); return; }   // a contact shadow
         vec3 col = vC.rgb, N = normalize(vN), V = normalize(uCam - vP);
         if (dot(N, V) < 0.0) N = -N;
         float spec = 0.0, shine = 40.0;
+        if (k == 23) {   // a car's paint, and the rust on it (192). uCar: where it stands and which way it points
+          k = 9;
+          ${hp === 'highp' ? `if (uK[6].w > 0.5) {
+            vec2 d = vP.xy - uCar.xy; vec3 b = vec3(dot(d, uCar.zw), d.y * uCar.z - d.x * uCar.w, vP.z), m = vec3(dot(N.xy, uCar.zw), N.y * uCar.z - N.x * uCar.w, N.z), Nr = m; vec4 mc = vec4(col, 0.0), mp = vec4(0.0);
+            vec3 q = vec3(0.8 * b.x + 0.6 * b.z, 0.0, 0.8 * b.z - 0.6 * b.x); q = vec3(q.x, 0.8 * b.y + 0.6 * q.z, 0.8 * q.z - 0.6 * b.y);
+            carRust(b, m, kn(q * 3.3 + 9.0), kn(q * 11.0 + 3.0), kn(q * 34.0), kn(q * 88.0), 0.0, mc, mp, Nr); col = mc.rgb; if (distance(col, vC.rgb) > 0.08) k = 0;
+          }` : ''}
+        }
         if (k == 1) {   // sealed concrete: grain, broad mottling, oil stains, saw-cut joints every 4 m, a soft sheen
           float n1 = noise(vP.xy * 3.0), n2 = noise(vP.xy * 0.35), n3 = noise(vP.xy * 37.0);
           col *= 0.86 + 0.1 * n2 + 0.05 * n1 + 0.06 * n3;
@@ -60300,7 +60417,7 @@ function gwInitGL() {
     gl.linkProgram(prog);
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
     GW.loc = {};
-    for (const k of ['uCam', 'uCS', 'uF', 'uCtr', 'uSize', 'uNF', 'uL', 'uLC', 'uRoom']) GW.loc[k] = gl.getUniformLocation(prog, k);
+    for (const k of ['uCam', 'uCS', 'uF', 'uCtr', 'uSize', 'uNF', 'uL', 'uLC', 'uRoom', 'uK', 'uRs', 'uCar']) GW.loc[k] = gl.getUniformLocation(prog, k);
     GW.prog = prog; GW.gl = gl; GW.room = GW.shade = null; for (const c of GW.cars) c.boxGpu = null;   // (what was on an old context is gone)
     return true;
   } catch (e) { console.warn('Garage shader failed:', e.message); return false; }
@@ -60422,7 +60539,8 @@ function gwDraw(cam = gwCam(), R = GW) {
   glBlit();
 }
 // The room and its cars, into whatever part of the canvas is set up (the Marketplace's photos too, 409-market-photos.js:
-// R.sun lights the smooth cars its own way, R.marks is a mesh laid over them)
+// R.sun lights the smooth cars its own way)
+const GW_K = new Float32Array(28);
 function gwPaint(cam, R) {
   const gl = GLT.gl;
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND);
@@ -60444,17 +60562,17 @@ function gwPaint(cam, R) {
     gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 44, 24); gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 44, 40);
     gl.drawArrays(gl.TRIANGLES, 0, g.n); };
   draw(R.room);
-  for (const e of R.cars) if (!e.smooth) draw(e.boxGpu);
+  for (const e of R.cars) if (!e.smooth) {
+    const rs = L.uK && e.id && e.car && rustArr(e.car, e.id, (e.X && e.X.rideDz) || 0); if (L.uK) { GW_K[27] = rs ? rs.count : 0; gl.uniform4fv(L.uK, GW_K); }   // (its rust: 192)
+    if (rs) { gl.uniform4fv(L.uRs, rs); gl.uniform4f(L.uCar, e.ox, e.oy, e.fx, e.fy); }
+    draw(e.boxGpu);
+  }
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
   draw(R.shade);
   gl.depthMask(true); gl.disable(gl.BLEND);
   gl.disableVertexAttribArray(3);
   // the smooth cars, with the smooth bodies' own shader and the same camera
   if (R.cars.some(e => e.smooth)) gwDrawSmooth(cam, R.cars, R.sun);
-  if (R.marks) {
-    gl.useProgram(GW.prog); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
-    draw(R.marks); gl.depthMask(true); gl.disable(gl.BLEND); gl.disableVertexAttribArray(3);
-  }
 }
 function gwDrawSmooth(cam, cars, lit) {   // (lit: {dir, k, amb, tone}, or the garage's own fixtures)
   const gl = GLT.gl, L = CELG.loc;
@@ -60481,7 +60599,7 @@ function gwDrawSmooth(cam, cars, lit) {   // (lit: {dir, k, amb, tone}, or the g
     const dz = (X && X.rideDz) || 0, tr = (ws && ws.r) || C.r || 0.3;
     gl.uniform1f(L.uTr, tr);
     smDent(gl, L, dentState(car.dents, e.id));   // (its crash damage: 143-dents.js)
-    const dirt = dirtOfCar(car); smDirt(gl, L, dirt && dirtPack(e.dirtA || (e.dirtA = new Float32Array(DIRT_N)), [dirt, 1], e.id, tr, dz));   // (and what it was driven through: 193)
+    const dirt = dirtOfCar(car), rusty = car.rust > RUST_FROM ? car : null; smDirt(gl, L, dirt || rusty ? dirtPack(e.dirtA || (e.dirtA = new Float32Array(DIRT_N)), [dirt || DIRT_NONE, 1, rusty], e.id, tr, dz, 0) : null);   // (and what it was driven through: 193)
     gl.uniform1f(L.uWheel, 0); gl.uniform3f(L.uO, e.ox, e.oy, dz);
     bind(g); range(g, m.groups.body);
     if (dmg) { bind(dmg); range(dmg, dmg.m.groups.body); }
@@ -60885,7 +61003,7 @@ function s3LotCars(P) {
   const rnd = seeded(P.link * 131 + 7), pool = ROSTER.filter(r => !r.special && CARS[r.body] && CARS[r.body].shape && !CARS[r.body].horse && !(CARS[r.body].shape || {}).trike && !(CARS[r.body].shape || {}).bike);
   if (P.id === 'bills') {   // Bill's own white pickup by the lean-to, and a project car waiting
     const pk = s3World(P, 13, P.v0 + 8), pr = s3World(P, -12, P.v0 + 9);
-    return (P.lot = [{body: 'pickup', x: pk[0], y: pk[1], h: Math.atan2(-P.hx, P.hy) + Math.PI, paint: '#f2f2ee'}, {body: 'gti84', x: pr[0], y: pr[1], h: Math.atan2(-P.hx, P.hy) + Math.PI, paint: '#6b4226'}]);
+    return (P.lot = [{body: 'pickup', x: pk[0], y: pk[1], h: Math.atan2(-P.hx, P.hy) + Math.PI, paint: '#f2f2ee'}, {body: 'gti84', x: pr[0], y: pr[1], h: Math.atan2(-P.hx, P.hy) + Math.PI, paint: '#a8382a', rust: 64, wear: 84}]);
   }
   const out = [], n = P.id === 'storage' ? 2 : 4;
   for (let i = 0; i < n; i++) {
@@ -60909,7 +61027,7 @@ function s3WorldItems(items, dist, glS) {
     if (d > 420) continue;
     if (P.barn) { bfItems(P, items, dist, glS); continue; }   // (409-z-barn-finds.js)
     if (!glS) items.push({d: d + 10, fn: () => s3DrawPlace(P)});
-    if (d < 220) for (const c of s3LotCars(P)) glcItem(items, dist(c.x, c.y), c.x, c.y, () => { PARKED_CAR = true; drawOther(c.body, c.x, c.y, c.h, c.paint); PARKED_CAR = false; });
+    if (d < 220) for (const c of s3LotCars(P)) glcItem(items, dist(c.x, c.y), c.x, c.y, () => { PARKED_CAR = true; DENT_CAR = c.rust !== undefined || P.id === 'new' ? c : rustBeater(c); drawOther(c.body, c.x, c.y, c.h, c.paint); PARKED_CAR = false; });   // (an old one may have rust: 192)
   }
 }
 // The car against the buildings: two circles along it (as in Boulder Canyon), pushed out of each box in its frame
@@ -64101,7 +64219,8 @@ function mkPlace(l, hx, room) {
     const c = pick(MK_SIDING), wb = spot.startsWith('wb:'), brick = rnd() < 0.3;
     flat(-70, 70, -70, 70, 0, '#6c9442', 19); flat(-room, hx + 6.5, -2.9, 2.9, 0.01, '#b4b0a6', 1); flat(hx + 4.4, hx + 5.8, -70, 70, 0.012, '#c4c0b6', 1); road(); flat(far + 1, far + 40, -70, 70, 0.012, '#739b48', 19);
     box(B - 8, B, -3.6, 11, 0, 3, brick ? '#9a5a44' : c, brick ? 3 : 22); mkRoof(M, o + B - 8, o + B, o - 3.6, o + 11, 3, 2.3, pick(['#4a4648', '#5e4a3c', '#3f4a52']), 'y'); shut(-0.2, 2.45, 2.3, '#ece8de'); door(4.4, pick(['#8a2a24', '#2d4a2f', '#24486e'])); win(6.6, 1, 2.2); win(9.2, 1, 2.2);
-    if (wb) mkTree(M, o - 4, o + 9.5, 2.1, 6); else hedge(7.6, 1.3); hedge(-6.2, 1.5);
+    const hg = hx * 2.5 + 3;   // (hedges clear of where a long car's side is photographed from)
+    if (wb) mkTree(M, o - 4, o + 9.5, 2.1, 6); else hedge(Math.max(7.6, hg), 1.3); hedge(-Math.max(6.2, hg), 1.5);
     gwCyl(M, 'z', o + B + 0.6, o - 3.3, 0, 0.28, 0, 0.95, '#3a5a3c', '#2c4630', 9, 14); box(hx + 4, hx + 4.1, 3.4, 3.5, 0, 1.05, '#6e4a2c', 8); box(hx + 3.8, hx + 4.3, 3.25, 3.65, 1.05, 1.32, '#e4e2da', 9);
     for (const [y, cc] of [[-19, pick(MK_SIDING)], [1, pick(MK_SIDING)], [21, pick(MK_SIDING)]]) { box(far + 7, far + 15, y - 6, y + 6, 0, 3, cc, 22); mkRoof(M, o + far + 7, o + far + 15, o + y - 6, o + y + 6, 3, 2.2, '#54504e'); box(far + 6.94, far + 7, y - 4.6, y - 0.6, 0, 2.2, '#e4e0d6', 7); box(far + 6.94, far + 7, y + 2, y + 4, 1, 2.1, '#31414f', 9); }
     trees(4, -24, -8, 15, 24); trees(5, -24, 0, -22, -10); trees(3, far + 2, far + 4, -30, 30);
@@ -64140,41 +64259,14 @@ function mkTarp(e) {
   return M;
 }
 
-// ---- Rust that shows: blisters along the sills and round the arches, most of them down one side, by the rust it really has.
-// [{u, z, s: the side, r}], the same every time for a car. Laid on the skin itself (mkRustMesh)
-function mkRust(l) {
-  const id = rosterOf(l).body, C = CARS[id], sh = C.shape || C.sideShape; if (!dentable(id) || !(l.rust > 12)) return [];
-  const rnd = seeded(mkSeed(l, 'rust')), ax = sh.axles, f = Math.max(...ax), b = Math.min(...ax), r = C.r || 0.3, worst = rnd() < 0.5 ? -1 : 1, out = [], n = Math.min(26, Math.round(l.rust / 3.4)), P = mkPanels(sh);
-  for (let k = 0; k < n; k++) {
-    const s = rnd() < 0.72 ? worst : -worst, arch = rnd() < 0.5, a = rnd() < 0.65 ? b : f, t = Math.PI * (0.06 + rnd() * 0.88), g = rnd(), up = rnd() * 0.12, size = rnd() * (0.5 + l.rust / 100);
-    const u = arch ? a + Math.cos(t) * (r * 1.28 + g * 0.05) : b + r * 1.4 + g * Math.max(0.2, f - b - r * 2.8), here = P.filter(p => p[1] <= u && p[2] >= u); if (!here.length) continue;
-    let z = arch ? r + Math.sin(t) * (r * 1.24 + g * 0.05) : Math.min(...here.map(p => p[5])) + 0.05 + up;   // (a sill is wherever this body ends: high on a truck)
-    if (!here.some(p => p[5] <= z && p[6] >= z)) { const top = here.map(p => p[5]).filter(q => q > z).sort((x, y) => x - y)[0]; if (top === undefined || top - z > 0.35) continue; z = top + 0.04; }   // (over a tall truck's tire: up to the metal)
-    out.push({u, z, s, r: (arch ? 0.035 : 0.03) + size * 0.065});
-  }
-  return out;
-}
-// The painted boxes that make up its sides (nothing narrow: bumper guards, mirrors, the dash)
-const mkPanels = sh => { const L = sh.parts.filter(q => q[0] === 'p' || q[0] === 's'), W = Math.max(...L.map(q => q[4])); return L.filter(q => q[4] > W * 0.72 && q[3] < 0.1); };
-function mkRustMesh(l, e) {
-  const L = mkRust(l); if (!L.length) return null;
-  const M = gwMesh(), rnd = seeded(mkSeed(l, 'blister')), C = CARS[e.id], sh = C.shape || C.sideShape, dz = (e.X && e.X.rideDz) || 0; let skin = null;
-  if (e.smooth) { const Q = smoothLoft(smoothSpec(e.id)); skin = (u, z, s) => { const lo = Q.z0(u) + 0.015, hi = Q.zs(u); return z < lo - 0.09 || z > hi ? null : Math.abs(Q.side(u, Math.max(z, lo), s)[1]); }; }
-  else { const P = mkPanels(sh); skin = (u, z) => { let v = 0; for (const p of P) if (p[1] <= u && p[2] >= u && p[5] <= z + 0.02 && p[6] >= z) v = Math.max(v, Math.abs(p[4])); return v || null; }; }
-  for (const q of L) {
-    const col = gwRgb(['#6e3f1c', '#8a4f22', '#5a3216'][Math.floor(rnd() * 3)]), n = 9, off = rnd() * 6, mid = skin(q.u, q.z, q.s); if (!mid) continue;
-    const ring = k => Array.from({length: n}, (_, i) => { const t = i / n * Math.PI * 2, r = q.r * k * (0.72 + 0.4 * Math.abs(Math.sin(i * 2.3 + off))), u = q.u + Math.cos(t) * r * 1.35, z = q.z + Math.sin(t) * r, v = skin(u, z, q.s); return v && Math.abs(v - mid) < 0.12 && [e.ox + u, e.oy + q.s * (v + 0.007), z + dz]; });
-    const c0 = [e.ox + q.u, e.oy + q.s * (mid + 0.008), q.z + dz], A = ring(0.62), B = ring(1.25), nrm = [0, q.s, 0], V = (p, a) => M.v.push(...p, ...nrm, col[0], col[1], col[2], a, 0);
-    for (let i = 0; i < n; i++) { const j = (i + 1) % n; if (!A[i] || !A[j]) continue; V(c0, 0.97); V(A[i], 0.92); V(A[j], 0.92); if (!B[i] || !B[j]) continue; V(A[i], 0.92); V(B[i], 0); V(B[j], 0); V(A[i], 0.92); V(B[j], 0); V(A[j], 0.92); }
-  }
-  return M;
-}
+// ---- Rust that shows: the car's own spots, drawn on it as they are on the road (192-car-rust.js)
+const mkRust = l => rustSpots(l, rosterOf(l).body);
 
 // ---- Under the hood, and the seats: built round the origin already turned, since the camera itself cannot look down
 // (it only shifts the picture, so a steep look would smear). th: how far down it looks
 function mkTurned(M, th, d) { const c = Math.cos(th), s = Math.sin(th), O = gwMesh(), v = M.v; for (let i = 0; i < v.length; i += 11) { const f = (x, z) => [x * c - z * s, x * s + z * c], [x, z] = f(v[i], v[i + 2]), [nx, nz] = f(v[i + 3], v[i + 5]); O.v.push(x + d, v[i + 1], z, nx, v[i + 4], nz, v[i + 6], v[i + 7], v[i + 8], v[i + 9], v[i + 10]); } return O; }
 function mkEngineMesh(l) {   // (x: toward the windshield, as you stand at the bumper; its looks from the engine's own health and oil)
-  const M = gwMesh(), r = rosterOf(l), C = CARS[r.body], E = l.fe ? ENGINES[l.fe] || C : C, rnd = seeded(mkSeed(l, 'engine')), y = l.year || r.year || 1990, paint = mixHex(paintOf(l), '#6b4226', l.rust / 100 * 0.6), n = E.cyl || C.cyl || 4, bad = clamp((90 - (l.nr ? 45 : l.engine)) / 80, 0, 1);
+  const M = gwMesh(), r = rosterOf(l), C = CARS[r.body], E = l.fe ? ENGINES[l.fe] || C : C, rnd = seeded(mkSeed(l, 'engine')), y = l.year || r.year || 1990, paint = rustPaint(paintOf(l), l.rust), n = E.cyl || C.cyl || 4, bad = clamp((90 - (l.nr ? 45 : l.engine)) / 80, 0, 1);
   const g = (c, k = 1) => mixHex(c, '#3a2e22', bad * 0.62 * k), box = (x0, x1, y0, y1, z0, z1, c, k = 9) => gwBox(M, x0, x1, y0, y1, z0, z1, c, k), tube = (pts, rr, c) => { for (let i = 1; i < pts.length; i++) { const N = Math.ceil(Math.hypot(...pts[i].map((q, a) => q - pts[i - 1][a])) / rr / 1.1); for (let j = 0; j < N; j++) { const k = j / N, p = pts[i - 1].map((q, a) => q + (pts[i][a] - q) * k); mkBall(M, ...p, rr, c, 1, 11); } } };
   box(-0.75, 0.75, -0.72, 0.72, -0.5, -0.45, '#17181a', 0); for (const s of [-1, 1]) { box(-0.8, 0.8, s > 0 ? 0.72 : -1.05, s > 0 ? 1.05 : -0.72, -0.5, 0.2, paint); mkCap(s); }
   function mkCap(s) { gwCyl(M, 'z', 0.35, s * 0.62, 0, 0.13, -0.3, 0.08, g('#4a4d52'), g('#6d7177'), 9, 16); gwCyl(M, 'z', 0.35, s * 0.62, 0, 0.035, 0.08, 0.11, g('#b9bec2'), g('#b9bec2'), 9, 8); }
@@ -64263,7 +64355,7 @@ function mkRender(l, t) {
       if (Q.sun && Q.a > 0.9) { const k = Math.min(1.1, E[4] * 0.55 / n[2]); gwBlob(sh, e.bx[0] + 0.2 - Math.max(0, n[0]) * k, e.bx[1] - 0.2 - Math.min(0, n[0]) * k, e.bx[2] + 0.1 - Math.max(0, n[1]) * k, e.bx[3] - 0.1 - Math.min(0, n[1]) * k, 0.3, 0.3, 0.018); }
       if (t.tarp) cars.push({boxGpu: up(mkTarp(e))}); cars.push(e);
       if (t.prop && cam.d) { const m = gwMesh(), q = gwMesh(), k = {dog: 0.52, wash: 0.42, mower: 0.55, bike: 0.52}[t.prop] || 0.4, d = Math.max(1.7, cam.d * k), off = t.prop === 'wash' ? 0 : (t.off || 0) * d * 0.3, a = cam.a; MK_PROPS[t.prop](q); mkPut(m, q, cam.x - Math.cos(a) * d - Math.sin(a) * off, cam.y - Math.sin(a) * d + Math.cos(a) * off, t.prop === 'bike' || t.prop === 'mower' ? a + 1.2 : a + (t.off || 0) * 0.3); cars.push({boxGpu: up(m)}); }
-      R = {room: S.room3d, shade: up(sh), cars, marks: t.tarp ? null : S.marks, lights, L: 2 * o, W: 2 * o, sun: {dir: n, k: Q.k, amb: Q.amb, tone: Q.tone}};
+      R = {room: S.room3d, shade: up(sh), cars, lights, L: 2 * o, W: 2 * o, sun: {dir: n, k: Q.k, amb: Q.amb, tone: Q.tone}};
     }
     // Into the top left corner of the canvas (made larger if it must be; the room's next frame sizes it again)
     const cv = GLT.cv; if (cv.width < w || cv.height < h) { cv.width = Math.max(cv.width, w); cv.height = Math.max(cv.height, h); }
@@ -64284,16 +64376,15 @@ function mkScene(l, real) {
   const e = gwCarEntry({car: l, x: MK_O, y: MK_O, h: 0}), hx = (e.E[1] - e.E[0]) / 2, room = hx + Math.max(8.5, hx * 2.1 + 3.4), up = M => M && M.v.length ? gwUpload(M) : null;
   if (real && smoothCapable(e.id)) e.smooth = smSafe(e.id + ':0', () => smBody(e.id, 0, true)) || null;
   if (!e.smooth) { const m = gwMesh(); gwCarBoxes(m, e); e.boxGpu = up(m); }
-  let marks = null; try { marks = mkRustMesh(l, e); } catch (x) { console.warn('Rust on ' + e.id + ':', x && x.message); }
-  return (MK.scene = {key, gl: GLT.gl, e, room, room3d: up(mkPlace(l, hx, room)), marks: up(marks)});
+  return (MK.scene = {key, gl: GLT.gl, e, room, room3d: up(mkPlace(l, hx, room))});
 }
-function mkSceneFree() { const S = MK.scene; MK.scene = null; if (S && S.gl === GLT.gl && !S.gl.isContextLost()) for (const g of [S.room3d, S.marks, S.e.boxGpu]) if (g) S.gl.deleteBuffer(g.b); }
+function mkSceneFree() { const S = MK.scene; MK.scene = null; if (S && S.gl === GLT.gl && !S.gl.isContextLost()) for (const g of [S.room3d, S.e.boxGpu]) if (g) S.gl.deleteBuffer(g.b); }
 // Do something with the game set up as if this car were being driven, then put everything back
 function mkAs(l, fn) {
   const cfg = {...CFG}, was = [S, CAREER_CAR, ctx, SHOWCASE, GC.build, GC.pics], r = rosterOf(l), tank = tankFor(r.body);
   try {
     applyCarDefaults(r.body, l.fe || undefined);
-    const box = l.fb || (CARS[r.body].box ?? FACTORY_BOX[r.body]); CFG.paint = mixHex(paintOf(l), '#6b4226', l.rust / 100 * 0.6); CFG.tank = tank;
+    const box = l.fb || (CARS[r.body].box ?? FACTORY_BOX[r.body]); CFG.paint = rustPaint(paintOf(l), l.rust); CFG.tank = tank;
     if (box && !l.fe) { CFG.auto = !isManualBox(box); CFG.dct = box === 'dct'; }
     CAREER_CAR = l; SHOWCASE = true; GC.build = {}; GC.pics = [];   // (SHOWCASE: always by daylight; the car's miles come from CAREER_CAR)
     S = {v: 0, rpm: 0, t: 1, gear: 0, agear: 1, fuel: tank * (l.fuelPct ?? 50) / 100, soc: (l.fuelPct ?? 50) / 100, temp: 40, engineOn: false, health: l.engine, odo: 0, steer: 0, ima: 0, boost: 0};
@@ -65921,7 +66012,7 @@ function s3MeetScene() {
   const c = Math.cos(p.h), s = Math.sin(p.h), w = f.w + 1.25; let who = null;
   for (const [u, v] of [[f.u1 - 0.6, -w], [f.u1 - 0.6, w], [f.u0 + 0.5, -w], [f.u0 + 0.5, w], [f.u1 + 1.4, 1.2]]) { const x = p.x + c * u - s * v, y = p.y + s * u + c * v; if (!who || (who.bad && s3MeetFree(x, y))) who = {x, y, bad: !s3MeetFree(x, y)}; if (!who.bad) break; }
   const L = s3Seller(l), n = l.paint || rosterOf(l).paint;
-  return (SM3.mt = {l, W: WORLD, body, x: p.x, y: p.y, h: p.h, hx: c, hy: s, u0: f.u0, u1: f.u1, w: f.w, paint: mixHex(n, '#6b4226', l.rust / 100 * 0.6),
+  return (SM3.mt = {l, W: WORLD, body, x: p.x, y: p.y, h: p.h, hx: c, hy: s, u0: f.u0, u1: f.u1, w: f.w, paint: rustPaint(n, l.rust),
     ped: Object.assign({ph: 0, stop: 1, cheer: 0, pants: '#2a3550', hat: null}, L, {x: who.x, y: who.y, h: p.h}), told: false});
 }
 const s3MeetNear = m => { const M = s3MeetScene(); if (!M) return null; const me = WK.on ? WK : S; return Math.abs(me.x - M.x) < m && Math.abs(me.y - M.y) < m && Math.hypot(me.x - M.x, me.y - M.y) < m ? M : null; };
@@ -68350,7 +68441,7 @@ function stStory() {
 }
 const stWhere = c => c.job ? "At Bill's" : c.at === 'tow' ? (c.spot ? "Still at the seller's" : 'On your trailer') : (S3_GARAGES[c.at] || S3_GARAGES.storage).name;
 const stOwn = (D = stStory()) => D ? D.cars.filter(c => c && rosterOf(c) && CARS[rosterOf(c).body]) : [];
-const stRust = c => mixHex(paintOf(c), '#6b4226', (c.rust || 0) / 100 * 0.6);
+const stRust = c => rustPaint(paintOf(c), c.rust);
 // A pick made into a car for the picture: {body, paint, own (the story car's copy, or null), opt (its cosmetics), name, pick}
 function stCar(q, D) {
   if (q.own !== undefined) {
@@ -69962,7 +70053,7 @@ function hlDraw(items, dist) {
   if (!SM3.on) return;
   const one = (p, paint) => { const [x, y] = hlDir(p, -3.6), d = dist(x, y); if (d < 300) glcItem(items, d, x, y, () => { PARKED_CAR = p.on ? false : 'empty'; drawOther('hauler18', p.x, p.y, p.h, paint); PARKED_CAR = false; }); return d; };
   const car = (c, x, y, h, ride, near = 0) => { const d = dist(x, y); if (d > 300) return; const b = rosterOf(c).body, o = {body: b, x, y, h, dents: c.dents, dentRun: S.dentRun};
-    glcItem(items, d - near, x, y, () => { const n = NIGHT_K; if (n === null && c.spot && c.find) NIGHT_K = BF_DIM; PARKED_CAR = 'empty'; WEAR_CAR = c; DENT_CAR = o; RIDE = ride; drawOther(b, x, y, h, mixHex(paintOf(c), '#6b4226', (c.rust || 0) / 100 * 0.6)); RIDE = null; WEAR_CAR = null; PARKED_CAR = false; NIGHT_K = n; }); };
+    glcItem(items, d - near, x, y, () => { const n = NIGHT_K; if (n === null && c.spot && c.find) NIGHT_K = BF_DIM; PARKED_CAR = 'empty'; WEAR_CAR = c; DENT_CAR = o; RIDE = ride; drawOther(b, x, y, h, rustPaint(paintOf(c), c.rust)); RIDE = null; WEAR_CAR = null; PARKED_CAR = false; NIGHT_K = n; }); };
   for (const q of hlLots()) if (hlSpare(q)) { one(q, '#d8692a'); }
   for (const q of hlLots()) if (dist(q.x, q.y) < 160) { const [x, y] = hlDir(q, 1.2, 2.1), cp = {x, y, hx: Math.cos(q.h), hy: Math.sin(q.h)};   // a sign and a key box on a post
     glcItem(items, dist(x, y), x, y, () => { const B = (a, b, c, e, z0, z1, col) => drawBox(cp, a, b, c, e, z0, z1, col, col, col, null); B(-0.04, 0.04, -0.04, 0.04, 0, 1.9, '#8c8f93'); B(-0.05, 0.05, -0.5, 0.5, 1.35, 1.95, '#d8692a'); B(0.05, 0.065, -0.36, 0.36, 1.68, 1.82, '#f4f1e8'); B(0.05, 0.065, -0.22, 0.22, 1.45, 1.57, '#f4f1e8'); B(0.04, 0.16, -0.12, 0.12, 0.95, 1.2, '#3a5a8a'); }); }
@@ -71104,7 +71195,7 @@ const bfDoorK = id => BF.act && BF.act.kind === 'door' && BF.act.id === id ? smo
 const bfClothK = id => { const A = BF.act; if (A && A.kind === 'tarp' && A.id === id) return clamp((A.t - 0.35) / 2.1, 0, 1); const b = SM3.on && bfOf(id); return b && b.off ? 1 : 0; };
 // Is the car still standing there: not yours yet, or yours and waiting for a tow
 const bfHere = id => { const b = SM3.on && bfOf(id); if (!b || !b.uid) return true; const c = CAREER.cars.find(q => q.uid === b.uid); return !!(c && c.at === 'tow' && c.spot === 'bf:' + id); };
-const bfPaintOf = F => mixHex(rosterOf(F.car).paint, '#6b4226', F.car.rust / 100 * 0.6);
+const bfPaintOf = F => rustPaint(rosterOf(F.car).paint, F.car.rust);
 function bfDrawCar(id) {
   const F = BF_FINDS[id], body = rosterOf(F.car).body, p = bfPlace(id, wkFoot(body)), was = NIGHT_K; if (!F.look1) F.look1 = Object.assign(bfList(F), {dirt: bfDust(F.dust)});
   if (NIGHT_K === null) NIGHT_K = BF_DIM;   // (indoors: 409-trailer's hlDraw does the same for one that is yours)
