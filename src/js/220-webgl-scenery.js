@@ -40,23 +40,29 @@ function glsInit() {
     precision ${hp ? 'highp' : 'mediump'} float; varying vec4 vCol; varying vec3 vL; varying vec3 vW;
     uniform vec3 uSun;
     ${SHADOW_GLSL}
+    ${dv ? DIRT_BOX_GLSL : ''}
     void main() {
-      vec3 c = vCol.rgb;
+      vec3 c = vCol.rgb; float al = vCol.a;
+      ${dv ? `if (uKon > 0.5) {   // a dirty car's boxes (193): what each is made of is in the alpha
+        vec3 n = normalize(cross(dFdx(vW), dFdy(vW)));
+        if (dot(n, vW) > 0.0) n = -n;
+        c = boxDirt(c, al, vW, n); al = 1.0;
+      }` : ''}
       ${dv ? `if (uShK > 0.0 && vCol.a > 0.5) {
         vec3 n = normalize(cross(dFdx(vW), dFdy(vW)));
         if (dot(n, vW) > 0.0) n = -n;
         float ndl = dot(n, uSun);
         if (ndl > 0.0) c *= 1.0 - uShK * (1.0 - shadowVis(vL, n, ndl)) * 0.45 * min(1.0, ndl * 1.6);
       }` : ''}
-      gl_FragColor = vec4(c * vCol.a, vCol.a);
+      gl_FragColor = vec4(c * al, al);
     }`));
   gl.linkProgram(prog);
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
-  GLS.prog = prog;
+  GLS.prog = prog; GLS.dv = dv;
   const U = n => gl.getUniformLocation(prog, n);
   GLS.loc = {pos: gl.getAttribLocation(prog, 'aPos'), col: gl.getAttribLocation(prog, 'aCol'), c: gl.getAttribLocation(prog, 'aC'),
     cam: U('uCam'), cs: U('uCS'), F: U('uF'), ctr: U('uCtr'), size: U('uSize'), slice: U('uSlice'), roll: U('uRoll'),
-    sc: U('uSC'), sx: U('uSX'), sy: U('uSY'), sz: U('uSZ'), sun: U('uSun'), snow: U('uSnow'), sh: shadowLocs(gl, prog)};
+    sc: U('uSC'), sx: U('uSX'), sy: U('uSY'), sz: U('uSZ'), sun: U('uSun'), snow: U('uSnow'), kOn: U('uKon'), K: U('uK'), kO: U('uKo'), kF: U('uKf'), kR: U('uKr'), kU: U('uKu'), kP: U('uKp'), kN: U('uKn'), sh: shadowLocs(gl, prog)};
   GLS.dyn = gl.createBuffer();
 }
 // A color as [r, g, b]: from [r, g, b], '#rrggbb' or 'rgb(r,g,b)' (the 2D code's shadeCol and tint make these)
@@ -430,7 +436,7 @@ function glsRender(items, dt) {
       gl.drawElements(gl.TRIANGLES, p.nO, gl.UNSIGNED_SHORT, 0);
     }
     if (GLS.dynN) { gl.bindBuffer(gl.ARRAY_BUFFER, GLS.dyn); attribs(); gl.drawArrays(gl.TRIANGLES, 0, GLS.dynN); }
-    if (GLC.n) { gl.bindBuffer(gl.ARRAY_BUFFER, GLC.vbo); attribs(); gl.drawArrays(gl.TRIANGLES, 0, GLC.n); }
+    if (GLC.n) { gl.bindBuffer(gl.ARRAY_BUFFER, GLC.vbo); attribs(); dirtDraw(gl, L); }
     if (SMG.n) smoothDraw(near, far, CELG_CAM);   // the smooth bodies (Realistic), with their own shader
     gl.depthMask(false);   // the see-through faces (the catch fence, the seat rows) after the solid ones
     for (const ch of vis) for (const p of ch.parts) {

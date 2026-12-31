@@ -235,7 +235,7 @@ function drawSmoothCab() {
   }
   // a cracked windshield: over the hood, under the mirror and pillars (so what is drawn so far is copied over first)
   const st = playerDentState();
-  if (st && st.glass[0] > 0.03) { glBlit(); cabCracks(E, H0, G.ws, G.belt + 0.03, G.rf, G.top, G.hw); gl.clear(gl.COLOR_BUFFER_BIT); }
+  if ((st && st.glass[0] > 0.03) || cabDirty()) { glBlit(); cabCracks(E, H0, G.ws, G.belt + 0.03, G.rf, G.top, G.hw); cabDirt(E, H0, G.ws, G.belt + 0.03, G.rf, G.top, G.hw); gl.clear(gl.COLOR_BUFFER_BIT); }   // (and dirt round its edges: 193)
   // the cabin
   gl.useProgram(SCG.prog);
   gl.uniform3f(L.uCam, E.u, E.v, E.z); gl.uniform2f(L.uCS, lc, ls); gl.uniform1f(L.uF, F); gl.uniform2f(L.uCtr, VW / 2, hy); gl.uniform2f(L.uSize, VW, VH);

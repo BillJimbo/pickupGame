@@ -29850,12 +29850,12 @@ function queued(fn) {
   q.sort((a, b) => b.d - a.d);
   for (const e of q) {
     if (e.wh) { CUR_PITCH = 0; CUR_WHEEL = true; drawWheelNow(e.cp, e.u0, e.u1, e.v0, e.v1, e.z0, e.z1, e.side); CUR_WHEEL = false; }
-    else { CUR_PITCH = e.pz; CUR_WHEEL = e.wheel; drawBoxNow(e.cp, e.u0, e.u1, e.v0, e.v1, e.z0, e.z1, e.side, e.top, e.end, e.lamps); CUR_PITCH = 0; CUR_WHEEL = false; }
+    else { CUR_PITCH = e.pz; CUR_WHEEL = e.wheel; DIRT.now = e.dk; drawBoxNow(e.cp, e.u0, e.u1, e.v0, e.v1, e.z0, e.z1, e.side, e.top, e.end, e.lamps); CUR_PITCH = 0; CUR_WHEEL = false; DIRT.now = 0; }
   }
   MQ_USED = base;   // (a queue drawn inside fn has already given its entries back)
 }
 function mqEntry(d) {
-  const e = MQ_POOL[MQ_USED] || (MQ_POOL[MQ_USED] = {d: 0, wh: false, cp: null, u0: 0, u1: 0, v0: 0, v1: 0, z0: 0, z1: 0, side: null, top: null, end: null, lamps: null, pz: 0, wheel: false});
+  const e = MQ_POOL[MQ_USED] || (MQ_POOL[MQ_USED] = {d: 0, wh: false, cp: null, u0: 0, u1: 0, v0: 0, v1: 0, z0: 0, z1: 0, side: null, top: null, end: null, lamps: null, pz: 0, wheel: false, dk: 0});
   MQ_USED++; e.d = d; MODEL_Q.push(e);
   return e;
 }
@@ -29874,7 +29874,7 @@ function drawBox(cp, u0, u1, v0, v1, z0, z1, side, top, end, lamps) {
   const e = mqEntry(QFIRST ? 1e9 : QKEY !== null ? QKEY + near : near);
   e.wh = false; e.cp = cp; e.u0 = u0; e.u1 = u1; e.v0 = v0; e.v1 = v1; e.z0 = z0; e.z1 = z1; e.side = side; e.top = top; e.end = end; e.lamps = lamps;
   e.pz = QFIRST ? 0 : BODY_PITCH;   // wheels stay put; the body pitches over them
-  e.wheel = QFIRST;
+  e.wheel = QFIRST; e.dk = DIRT.kind;   // (what it is made of, for the dirt: 193)
 }
 let CUR_WHEEL = false;   // a wheel is being drawn: it stays on the ground within its travel while the body moves on its springs
 const wheelDz = (R, u0, u1, v0, v1) => { const q = rigidPt(R, (u0 + u1) / 2, (v0 + v1) / 2, 0); return clamp(elev(q[0], q[1]) - q[2], -R.td, R.tb); };
@@ -29888,6 +29888,7 @@ function drawBoxNow(cp, u0, u1, v0, v1, z0, z1, side, top, end, lamps) {
   const cu = R ? ex * R.fx + ey * R.fy + ez * R.fz : ex * cp.hx + ey * cp.hy;
   const cv = R ? ex * R.rx + ey * R.ry + ez * R.rz : ex * rx + ey * ry;
   const camZ = R ? ex * R.ux + ey * R.uy + ez * R.uz : ez;
+  if (DIRT.cur && !CUR_WHEEL && R && ctx.globalAlpha > 0.99) return dirtBoxNow(P, cu, cv, camZ, u0, u1, v0, v1, z0, z1, side, top, end);   // (dirty: 193)
   const quad = (a, b, c, d, col) => seamFill([P(...a), P(...b), P(...c), P(...d)], NIGHT_K !== null ? nightTint(col, NIGHT_K) : col);
   const dot = (u, v, z, col) => {
     const p = P(u, v, z);
@@ -29974,7 +29975,7 @@ function drawRamModelRaw() {
   for (const s of [-1, 1]) drawBox(cp, -3.24, -3.2, s > 0 ? 0.78 : -1.0, s > 0 ? 1.0 : -0.78, 1.1, 1.45, '#c23a2a', '#c23a2a', '#e04a32', null);
   // Crew cab: the body up to the window line, then glass, then the roof
   drawBox(cp, -0.6, 1.4, -0.98, 0.98, 1.1, 1.55, red, rt, rb, null);
-  QKEY = -5e8; drawBox(cp, -0.5, 1.25, -0.95, 0.95, 1.55, 1.92, '#141b23', '#1c2630', '#141b23', null); QKEY = null;
+  QKEY = -5e8; DIRT.kind = 1; drawBox(cp, -0.5, 1.25, -0.95, 0.95, 1.55, 1.92, '#141b23', '#1c2630', '#141b23', null); DIRT.kind = 0; QKEY = null;
   QKEY = -1e9; drawBox(cp, -0.55, 1.18, -0.93, 0.93, 1.92, 2.0, red, rt, rb, null); QKEY = null;
   // Tow mirrors on the doors
   for (const s of [-1, 1]) drawBox(cp, 1.0, 1.18, s > 0 ? 1.0 : -1.38, s > 0 ? 1.38 : -1.0, 1.5, 1.82, '#1b1a18', '#2a2825', '#1b1a18', null);
@@ -30143,9 +30144,10 @@ function drawShapeModelRaw(car) {
     if (d && d.box) { [, u0, u1, v0, v1, z0, z1] = d.box; z0 += cdz; z1 += cdz; }   // (a loose part, moved with the body)
     if ((d && d.broken) || (D && D.mods.has(idx))) c = [c[0], c[1], '#3a3630'];   // the lamp lens smashed: dark
     QKEY = ord ? ord[idx] : keyOf[k] ?? null;
+    if (DIRT.cur) DIRT.kind = DIRT_KIND[k] || 0;
     drawBox(cp, u0, u1, v0, v1, z0, z1, c[0], c[1], c[2], null);
   });
-  QKEY = null;
+  QKEY = null; DIRT.kind = 0;
   if (plan) drawDamagePatches(cp, cdz ? cosmShiftPlan(plan, cdz) : plan);
 }
 
@@ -30807,6 +30809,7 @@ function drawWheelNow(cp, u, v, r, hw, spin, steer, W) {
     polys.push([ring(r * 0.17, o * 2, 0.3), W.cap]);
   }
   if (GLC.rec) { glcFaces(cp, wdz, polys); return; }
+  if (DIRT.cur) for (const q of polys) q[1] = dirtMix(q[1], 3, 0, u, 0.3 + (q[0][0][2] || 0) * 0.5, DIRT.shape, DIRT.cur, null);
   const P = R ? (a) => { const q = rigidPt(R, a[0], a[1], a[2], 0); return projZ(q[0], q[1], q[2] + wdz); }
     : (a) => proj(cp.x + cp.hx * a[0] + rx * a[1], cp.y + cp.hy * a[0] + ry * a[1], a[2] + LIFT);
   for (const [pts, col] of polys) seamFill(pts.map(P), NIGHT_K !== null ? nightTint(col, NIGHT_K) : col);
@@ -30873,10 +30876,12 @@ function drawModelOf(b, opt) {
   if (tun) NIGHT_K = 1;   // (by day in the open world's tunnel: dimmer than out in the sun)
   if (night) NIGHT_K = nightCarLevel(S.x, S.y);   // (Midnight City: the parts darken, and its lamps come on)
   if (FLAME_LIT.size) flameDraw(b, true);   // (backfire flames: 192)
+  const n0 = GLC.n; DIRT.cur = GLS_REC ? null : dirtFor(b); DIRT.box = !!DIRT.cur && GLC.rec && !!GLS.dv; if (DIRT.cur) DIRT.shape = dirtShape(b);   // (mud, dust, snow, rain: 193)
   if (SETTINGS.models === 'real' && GLC.rec && smoothDrawCar(b, opt)) { /* recorded: drawn by glsRender with the scenery */ }
   else if (C && C.shape) queued(() => drawShapeModelRaw(C));
   else if (b === 'ram') drawRamModel();
   else drawTruckModel();
+  if (DIRT.cur) { dirtBoxes(n0, b, RIGID); DIRT.cur = null; DIRT.box = false; }
   if (tun) NIGHT_K = null;
   if (night) { NIGHT_K = null; drawCarLights(b); }
   else if (!SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? S.lightsOn || flashOwn() || (NIGHT_CAR && NIGHT_CAR.brake) : isDusk() || (NIGHT_CAR && (NIGHT_CAR.brake || NIGHT_CAR.blink || NIGHT_CAR.flash)))) drawCarLights(b, true);   // (glowing over the time of day's grade)
@@ -34195,11 +34200,11 @@ function nightManners(t, want, me, dt) {
 // wins where two faces lie in the same plane, as it did when painted last. A shadow is still painted in 2D, which now
 // lands on the ground under everything, since this all happens before the first slice is copied in. Car lamps become
 // halos facing the camera. On the Classic renderer none of this runs and the models paint themselves as before.
-const GLC = {on: false, rec: false, cx: 0, cy: 0, seq: 0, reach: 399, ds: [], n: 0, nT: 0, nG: 0, o: null, t: null, g: null, vbo: null, tbo: null, gbo: null};
+const GLC = {on: false, rec: false, cx: 0, cy: 0, seq: 0, reach: 399, ds: [], n: 0, nT: 0, nG: 0, o: null, t: null, g: null, vbo: null, tbo: null, gbo: null, dirt: [], nDirt: 0};   // (dirt: the stretches of the solid list that are dirty cars, 193)
 const GLC_V = 180000;   // vertices kept for each list (a car is about 700)
 function glcList() { const b = new ArrayBuffer(GLC_V * 28); return {f: new Float32Array(b), u: new Uint32Array(b)}; }
 function glcBegin(on) {
-  GLC.on = on; GLC.rec = false; GLC.ds.length = 0; GLC.n = GLC.nT = GLC.nG = 0; smFrame(on);   // (smFrame: the smooth bodies' records, cap and idle building)
+  GLC.on = on; GLC.rec = false; GLC.ds.length = 0; GLC.n = GLC.nT = GLC.nG = GLC.nDirt = 0; DIRT.used = 0; smFrame(on);   // (smFrame: the smooth bodies' records, cap and idle building)
   if (on && !GLC.o) { const gl = GLT.gl; GLC.o = glcList(); GLC.t = glcList(); GLC.g = glcList(); GLC.vbo = gl.createBuffer(); GLC.tbo = gl.createBuffer(); GLC.gbo = gl.createBuffer(); }
 }
 // A vehicle (or anything else made of boxes) for this frame: recorded now on WebGL, or left to the painter on Classic
@@ -34247,7 +34252,7 @@ function glcBox(cp, u0, u1, v0, v1, z0, z1, side, top, end) {
   // (which faces turn toward the eye, measured in the vehicle's own frame)
   const cu = R ? ex * R.fx + ey * R.fy + ez * R.fz : ex * cp.hx + ey * cp.hy, cv = R ? ex * R.rx + ey * R.ry + ez * R.rz : ex * rx + ey * ry, camZ = R ? ex * R.ux + ey * R.uy + ez * R.uz : ez;
   const alpha = Math.round(ctx.globalAlpha * 255), L = alpha < 255 ? GLC.t : GLC.o;
-  GQ_R = R; GQ_cp = cp; GQ_rx = rx; GQ_ry = ry; GQ_pt = CUR_PITCH; GQ_wdz = wdz; GQ_k = 1 - GLC.seq++ * 1.5e-5; GQ_a = alpha; GQ_f = L.f; GQ_u = L.u;
+  GQ_R = R; GQ_cp = cp; GQ_rx = rx; GQ_ry = ry; GQ_pt = CUR_PITCH; GQ_wdz = wdz; GQ_k = 1 - GLC.seq++ * 1.5e-5; GQ_a = alpha === 255 && DIRT.box ? DIRT_CODE[CUR_WHEEL ? 3 : DIRT.now] : alpha; GQ_f = L.f; GQ_u = L.u;
   GQ_n = alpha < 255 ? GLC.nT : GLC.n;
   if (DENT_ON && !CUR_WHEEL && R && dentReaches(DENT_ON, u0, u1, v0, v1, z0 - DENT_DZ, z1 - DENT_DZ)) {   // (pushed in here: 143-dents.js)
     const st = DENT_ON, dz = DENT_DZ, T = glcDentTile;
@@ -34273,7 +34278,7 @@ function glcFaces(cp, wdz, polys) {
   let n = alpha < 255 ? GLC.nT : GLC.n;
   for (const [pts, col] of polys) {
     if (n > GLC_V - pts.length * 3) break;
-    const k = 1 - GLC.seq++ * 1.5e-5, q = glsCol(NIGHT_K !== null ? nightTint(col, NIGHT_K) : col), c = (alpha << 24 | Math.min(255, q[2]) << 16 | Math.min(255, q[1]) << 8 | Math.min(255, q[0])) >>> 0;
+    const k = 1 - GLC.seq++ * 1.5e-5, q = glsCol(NIGHT_K !== null ? nightTint(col, NIGHT_K) : col), c = ((alpha === 255 && DIRT.box ? DIRT_CODE[3] : alpha) << 24 | Math.min(255, q[2]) << 16 | Math.min(255, q[1]) << 8 | Math.min(255, q[0])) >>> 0;
     const W = pts.map(([U, V, Z]) => { if (R) { const w = rigidPt(R, U, V, Z, 0); w[2] += wdz; return w; } const x = cp.x + cp.hx * U + rx * V, y = cp.y + cp.hy * U + ry * V; return [x, y, elev(x, y) + Z + LIFT]; });
     const put = w => { const o = n * 7; f[o] = CAMX + (w[0] - CAMX) * k + GOX; f[o + 1] = CAMY + (w[1] - CAMY) * k + GOY; f[o + 2] = CAMZ + (w[2] - CAMZ) * k; u[o + 3] = c; f[o + 4] = cx; f[o + 5] = cy; f[o + 6] = GLC.reach; n++; };
     for (let i = 1; i < W.length - 1; i++) { put(W[0]); put(W[i]); put(W[i + 1]); }
@@ -34557,6 +34562,382 @@ function flamePool(x, y, r, a) {
   const mid = (Math.round(clamp(a, 0, 1) * 255) << 24 | 60 << 16 | 150 << 8 | 255) >>> 0, rim = (60 << 16 | 150 << 8 | 255) >>> 0;
   const put = (X, Y, c) => { const o = GLC.nG * 7; f[o] = X + GOX; f[o + 1] = Y + GOY; f[o + 2] = elev(X, Y) + 0.04; u[o + 3] = c; f[o + 4] = x + GOX; f[o + 5] = y + GOY; f[o + 6] = 399; GLC.nG++; };
   for (let i = 0; i < 10; i++) { const a0 = i / 10 * 6.2832, a1 = (i + 1) / 10 * 6.2832; put(x, y, mid); put(x + Math.cos(a0) * r, y + Math.sin(a0) * r, rim); put(x + Math.cos(a1) * r, y + Math.sin(a1) * r, rim); }
+}
+/* ---------- mud, dust, snow and rain on the cars ---------- */
+// Cars show what they were driven through. It is looks only: nothing here is read by the physics, the prices or the wear.
+//
+//   the state   a few numbers per car (dirtNew): mud and how wet it still is, dust, snow on top and on the hood, snow or
+//               slush packed low, how wet the paint is, and the colors of the mud and the dust, taken from the ground they
+//               came from. Yours is dirtMine(): S.dirtS, new and clean with every drive, and for a story car kept in the
+//               save as car.dirt (only while there is something on it).
+//   the step    dirtStep, once a frame (300): what the ground, the sky, water and speed do to it. The other cars share one
+//               state (DIRT.field), as if driven where you are, a little more or less on each (dirtFor).
+//   the picture carDirt() in DIRT_GLSL, worked out per pixel in the car's own frame from those numbers and a few of its
+//               measurements (dirtPack: 24 floats), so nothing is rebuilt. Both of the car shaders use it: the smooth bodies'
+//               (203) and the scenery's (220), which draws the box models: each dirty car's boxes are a stretch of the list
+//               (GLC.dirt) drawn with its numbers set. A clean car goes through neither. Classic mixes the colors of the
+//               boxes instead, in bands (dirtQuad).
+const DIRT = {field: null, map: '', arrs: [], used: 0, cur: null, shape: null, box: false, kind: 0, now: 0, gT: 0, g: null, save: 0};
+const dirtNew = () => ({m: 0, mw: 0, mc: [74, 56, 40], d: 0, dc: [176, 156, 122], s: 0, sh: 0, p: 0, w: 0});
+const dirtClean = D => !D || (D.m < 0.012 && D.d < 0.012 && D.s < 0.012 && D.sh < 0.012 && D.p < 0.012 && D.w < 0.03);
+
+// ---- In the save: whole percentages and two colors, and nothing at all for a clean car. t: the story minute it was at, since
+// a car left standing dries and its snow melts
+const dirtNow = () => CAREER && SM3.on ? (CAREER.day || 1) * 1440 + (CAREER.clock || 0) : 0;
+const dirtHex = c => c.map(v => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join('');
+function dirtToSave(D) {
+  const q = v => Math.round(clamp(v, 0, 1) * 100), o = {};
+  if (q(D.m)) { o.m = q(D.m); o.c = dirtHex(D.mc); if (q(D.mw)) o.v = q(D.mw); }
+  if (q(D.d)) { o.d = q(D.d); o.k = dirtHex(D.dc); }
+  if (q(D.s)) o.s = q(D.s); if (q(D.sh)) o.h = q(D.sh); if (q(D.p)) o.p = q(D.p); if (q(D.w) > 2) o.w = q(D.w);
+  if (!Object.keys(o).length) return null;
+  o.t = Math.round(dirtNow());
+  return o;
+}
+function dirtFromSave(o) {
+  const D = dirtNew();
+  if (!o || typeof o !== 'object') return D;
+  const n = k => clamp(Number(o[k]) || 0, 0, 100) / 100, rgb = (h, c) => /^[0-9a-f]{6}$/i.test(h) ? smCol('#' + h) : c;
+  D.m = n('m'); D.mw = n('v'); D.mc = rgb(o.c, D.mc); D.d = n('d'); D.dc = rgb(o.k, D.dc); D.s = n('s'); D.sh = n('h'); D.p = n('p'); D.w = n('w');
+  const gone = Math.max(0, dirtNow() - (Number(o.t) || 0)) / 60;   // (hours standing, in a garage or out of the way)
+  D.mw = Math.max(0, D.mw - gone); D.w = Math.max(0, D.w - gone * 2); D.s = Math.max(0, D.s - gone); D.sh = Math.max(0, D.sh - gone); D.p = Math.max(0, D.p - gone * 0.7);
+  return D;
+}
+// A story car's dirt for a picture of it standing somewhere (your garage, the home menu, the trailer): read once, kept
+const DIRT_READ = new WeakMap();
+function dirtOfCar(car) {
+  if (!car || !car.dirt) return null;
+  let r = DIRT_READ.get(car.dirt);
+  if (!r) DIRT_READ.set(car.dirt, r = dirtFromSave(car.dirt));
+  return dirtClean(r) ? null : r;
+}
+// What your car carries now
+function dirtMine() {
+  if (!S.dirtS || S.dirtCar !== CAREER_CAR) {   // (a new drive, or another car: clean, or as it was left)
+    S.dirtCar = CAREER_CAR; const own = CAREER_CAR || CFG.ownLook;
+    S.dirtS = own && own.dirt ? dirtFromSave(own.dirt) : dirtNew();
+  }
+  return S.dirtS;
+}
+function dirtKeep(D) { if (!CAREER_CAR) return; const o = dirtToSave(D); if (o) CAREER_CAR.dirt = o; else delete CAREER_CAR.dirt; }
+// Washed: the car wash at the bench in the story (409-diy.js)
+function dirtWash(car) { if (!car) return; delete car.dirt; if (S && S.dirtCar === car) S.dirtS = null; }
+// In words, for the garage: '' for a car clean enough
+function dirtSay(car) {
+  const D = dirtOfCar(car); if (!D) return '';
+  return D.m > 0.5 ? 'Covered in mud' : D.m > 0.12 ? 'Muddy' : D.d > 0.5 ? 'Thick with dust' : D.d > 0.15 ? 'Dusty' : D.p > 0.25 || D.s > 0.25 ? 'Snowy' : D.m + D.d > 0.06 ? 'A little dirty' : '';
+}
+
+// ---- What is happening to it
+// The kind of map you are on, seen through the open world
+const dirtMapKind = () => MAP_KIND === 'world' ? (WORLD && WORLD.ctx ? WORLD.ctx.kind : '') : MAP_KIND;
+const dirtRgb = s => s.split(',').map(Number);
+// The mud and the dust of the ground at a point: the trails' own (046), or the color of the ground as it is painted
+function dirtGround() {
+  const K = dirtMapKind(), Q = OFFROAD[K];
+  if (Q) return {mud: K === 'cedar' || K === 'bayou' ? [66, 50, 36] : dirtRgb(Q.clod[0]).map(v => v * 0.55), dust: dirtRgb(Q.dust)};
+  let c = null;
+  try { c = skidGround(S.x, S.y); } catch (e) { c = null; }
+  if (!c || !c.loose || c.c[2] > c.c[0]) return {mud: [78, 60, 44], dust: [178, 158, 124]};
+  const g = c.c;   // (already paler than the ground, as where a tire scraped it)
+  return {mud: [g[0] * 0.46, g[1] * 0.44, g[2] * 0.42], dust: [g[0] * 0.55 + 82, g[1] * 0.55 + 76, g[2] * 0.55 + 62].map(v => Math.min(225, v))};
+}
+const dirtTo = (c, to, k) => { for (let i = 0; i < 3; i++) c[i] += (to[i] - c[i]) * k; };
+const dirtAdd = (v, rate, top) => v < top ? Math.min(top, v + rate * (1.15 - v / top)) : v;   // (toward top, slower as it gets there)
+// One car's numbers a moment on. E: {v speed, spin wheelspin m/s, loose, mud (in a hole or a bog), snowy ground, wet road,
+// fall 0-1, flakes, water depth, hot (0-1, the hood's warmth), roof (something overhead), cold (snow stays)}
+function dirtGrow(D, dt, E) {
+  const v = E.v, go = clamp(v / 9, 0, 1), fling = go + clamp(E.spin / 6, 0, 1) * 0.8;
+  // Thrown up by the wheels
+  if (E.mud) { D.m = dirtAdd(D.m, 0.1 * fling * dt, 1); D.mw += (1 - D.mw) * Math.min(1, fling * dt * 1.5); if (E.g) dirtTo(D.mc, E.g.mud, Math.min(1, fling * dt)); }
+  else if (E.loose && !E.snowy && !E.water) {
+    const w = clamp((E.wet - 0.15) / 0.5, 0, 1);
+    if (w > 0) { D.m = dirtAdd(D.m, 0.02 * fling * w * dt, 0.8); D.mw += (1 - D.mw) * Math.min(1, fling * w * dt * 0.6); if (E.g) dirtTo(D.mc, E.g.mud, Math.min(1, fling * w * dt * 0.25)); }
+    if (w < 1) { D.d = dirtAdd(D.d, 0.013 * fling * (1 - w) * (E.dusty || 1) * dt, 0.95); if (E.g) dirtTo(D.dc, E.g.dust, Math.min(1, fling * dt * 0.12)); }
+  }
+  if (E.snowy) {
+    D.p = dirtAdd(D.p, 0.022 * fling * dt, 0.95);
+    if (!E.loose) { D.d = dirtAdd(D.d, 0.004 * go * dt, 0.38); dirtTo(D.dc, [150, 150, 150], Math.min(1, go * dt * 0.05)); }   // (a winter road's gray spray)
+  } else if (D.p > 0) D.p = Math.max(0, D.p - dt * (0.006 + 0.012 * go) * (E.cold ? 0.3 : 1));
+  // From the sky
+  const rain = E.roof || E.flakes ? 0 : E.fall, snow = E.roof || !E.flakes ? 0 : E.fall, spray = !E.loose && !E.flakes ? 0.75 * E.wet * go : 0;
+  if (snow > 0.03) {
+    const still = clamp(1 - v / 7, 0, 1);
+    D.s = dirtAdd(D.s, 0.011 * snow * still * dt, 1); D.sh = dirtAdd(D.sh, 0.011 * snow * still * (1 - E.hot) * dt, 1);
+  }
+  if (v > 6) { const off = (v - 6) * 0.0045 * dt; D.s = Math.max(0, D.s - off); D.sh = Math.max(0, D.sh - off * 1.3); }   // (blown off)
+  if (E.hot > 0) D.sh = Math.max(0, D.sh - 0.022 * E.hot * dt);
+  if (!E.cold && !snow) { const melt = 0.006 * dt * (1 + 5 * rain); D.s = Math.max(0, D.s - melt); D.sh = Math.max(0, D.sh - melt); }
+  const wet = Math.max(rain > 0 ? 0.35 + 0.65 * rain : 0, spray, E.water > 0.05 ? 1 : 0);
+  if (D.w < wet) D.w = Math.min(wet, D.w + dt * (E.water > 0.05 ? 1.5 : 0.16 * (0.3 + rain + spray))); else D.w = Math.max(wet, D.w - dt * (0.012 + 0.02 * go));
+  // Washed off: by rain slowly, by wading quickly, though never spotless out of a river
+  if (rain > 0.05) { D.d = Math.max(0, D.d - 0.011 * rain * dt); D.m = Math.max(0, D.m - 0.0045 * rain * dt); D.p = Math.max(0, D.p - 0.02 * rain * dt); D.mw += (1 - D.mw) * Math.min(1, dt * 0.2 * rain); }
+  if (E.water > 0.08) {
+    const k = clamp(E.water / 0.5, 0.2, 1) * (0.35 + go) * dt;
+    if (!E.mud) { if (D.m > 0.12) D.m = Math.max(0.12, D.m - 0.16 * k); D.mw = Math.min(1, D.mw + k); }
+    if (D.d > 0.08) D.d = Math.max(0.08, D.d - 0.2 * k); D.p = Math.max(0, D.p - 0.3 * k);
+  } else if (D.mw > 0 && !E.mud && rain < 0.05) D.mw = Math.max(0, D.mw - dt / (E.wet > 0.4 ? 220 : 75));   // (dry in a minute or so)
+}
+const DIRT_E = {v: 0, spin: 0, loose: false, mud: false, snowy: false, wet: 0, fall: 0, flakes: false, water: 0, hot: 0, roof: false, cold: false, dusty: 1, g: null}, DIRT_F = {};
+function dirtStep(dt) {
+  if (SHOWCASE || !S || dt <= 0) return;
+  const E = DIRT_E, K = dirtMapKind(), Q = OFFROAD[K], D = dirtMine();
+  if ((DIRT.gT -= dt) <= 0) { DIRT.gT = 0.4; DIRT.g = dirtGround(); }
+  const down = !(S.hz > 0.05), ice = Q && (S.offK === 'ice' || S.offK === 'planks');
+  E.v = Math.hypot(S.v, S.vy || 0); E.spin = down && S.engineOn ? Math.max(0, Math.abs(S.ww || 0) - Math.abs(S.v)) : 0;
+  E.cold = K === 'frost' || wxFlakes(); E.snowy = down && !ice && (K === 'frost' || snowing() || wxCover() > 0.3);
+  E.loose = down && !ice && onDirt(); E.mud = down && !!Q && S.offK === 'mud'; E.wet = wxFlakes() ? 0 : S.rain || 0;
+  if (K === 'bayou' && E.loose && !E.mud) E.wet = Math.max(E.wet, 0.34);   // (the swamp's road never quite dries)
+  E.fall = wxFall(); E.flakes = !!wxFlakes(); E.water = down ? S.water || 0 : 0; E.dusty = Q ? clamp(Q.dusty, 0.4, 1.4) : 1; E.g = DIRT.g;
+  E.hot = CFG.electric ? 0 : clamp(((S.temp || 20) - 45) / 35, 0, 1) * (S.engineOn ? 1 : 0.5);
+  E.roof = bfUnder() || (NIGHT_WORLD ? !!nightTunnelAt(S.x, S.y) : isNightMap() && nightCover(S.x, S.y) === 2);
+  dirtGrow(D, dt, E);
+  if (CAREER_CAR && !STUDIO && (DIRT.save -= dt) <= 0) { DIRT.save = 1; dirtKeep(D); }
+  // The rest of the traffic and the field, all as one car driven at a fair pace over the same ground
+  const mk = MAP_KIND + '|' + K; let F = DIRT.field;
+  if (!F || F.S !== S) { F = DIRT.field = {S, go: dirtNew(), still: dirtNew(), mk}; }
+  if (F.mk !== mk) { F.mk = mk; if (MAP_KIND === 'world') { F.go.m *= 0.3; F.go.d *= 0.3; } }   // (other cars, somewhere else)
+  const race = !!(RX && RX.ais && RX.ais.length), O = Object.assign(DIRT_F, E);
+  O.roof = false; O.spin = race ? 1 : 0; O.water = 0; O.hot = 1; O.snowy = K === 'frost' || snowing() || wxCover() > 0.3;
+  O.v = race ? Math.min(12, Math.max(E.v, 0)) : 11; O.loose = (isDirtMap(K) && !(K === 'coyote')) || (K === 'coyote' && E.loose); O.mud = !!Q && (K === 'cedar' || K === 'bayou') && race && E.mud;
+  dirtGrow(F.go, dt, O);
+  if (!race && F.go.d > 0.35) F.go.d = 0.35; if (!race && F.go.m > 0.4) F.go.m = 0.4;   // (traffic is never filthy)
+  O.v = 0; O.hot = 0; O.spin = 0; O.mud = false; dirtGrow(F.still, dt, O);
+}
+// Whose dirt the car being drawn shows (from drawModelOf), with how much of it: [state, share], or null for a clean one
+const DIRT_HIT = [null, 1];
+function dirtFor(b) {
+  const C = CARS[b]; DIRT_HIT[0] = null; DIRT_HIT[1] = 1;
+  if (!C || C.horse || C.ball || !(C.shape || C.sideShape) || (C.shape && C.shape.anim)) return null;
+  if (DRAW_PLAYER && !SHOWCASE) DIRT_HIT[0] = dirtMine();
+  else if (WEAR_CAR) DIRT_HIT[0] = dirtOfCar(WEAR_CAR);   // (a story car of yours: the home menu, a Studio shoot, the trailer)
+  else if (SHOWCASE || STUDIO && !STUDIO.race) return null;
+  else {
+    const F = DIRT.field; if (!F || F.S !== S) return null;
+    DIRT_HIT[0] = PARKED_CAR ? F.still : F.go;
+    if (!PARKED_CAR) { const s = (b.length * 7 + b.charCodeAt(0) * 3 + b.charCodeAt(b.length - 1) + (CFG.paint ? CFG.paint.charCodeAt(2) + CFG.paint.charCodeAt(5) : 0)) % 11; DIRT_HIT[1] = 0.6 + s * 0.045; }   // (each its own amount, the same every frame)
+  }
+  return dirtClean(DIRT_HIT[0]) ? null : DIRT_HIT;
+}
+
+// ---- To the shader
+// The car's measurements: its axles, the tire's radius, the ends, the belt line, the foot of the windshield, the roof
+const DIRT_SHAPES = new Map();
+function dirtShape(id) {
+  let s = DIRT_SHAPES.get(id);
+  if (s) return s;
+  const B = dentShape(id), C = CARS[id], sh = C.shape || C.sideShape, bike = !!(sh.bike || sh.trike), top = Math.max(...sh.parts.filter(q => !riderPart(q, sh)).map(q => q[6]));
+  const glass = sh.parts.some(q => q[0] === 'g') && !bike;
+  s = {fa: B.fa, ra: B.ra, r: C.r || 0.3, u0: B.u0, u1: B.u1, belt: glass ? B.belt : Math.max(0.6, top * 0.7), ws: glass ? B.ws : bike ? 99 : B.ws, H: Math.max(top, B.top), wipe: glass ? B.w : 0};
+  DIRT_SHAPES.set(id, s);
+  return s;
+}
+function dirtPack(a, H, id, r, dz = 0) {
+  const D = H[0], k = H[1], B = dirtShape(id), c = D.mc, e = D.dc;
+  a[0] = D.m * k; a[1] = D.d * k; a[2] = D.s; a[3] = D.w; a[4] = c[0] / 255; a[5] = c[1] / 255; a[6] = c[2] / 255; a[7] = D.mw;
+  a[8] = e[0] / 255; a[9] = e[1] / 255; a[10] = e[2] / 255; a[11] = LOWG() ? 0 : 1; a[12] = D.sh; a[13] = D.p * k; a[14] = B.wipe; a[15] = B.ws;
+  a[16] = B.fa; a[17] = B.ra; a[18] = r || B.r; a[19] = B.H + dz; a[20] = B.u0; a[21] = B.u1; a[22] = B.belt + dz; a[23] = dz;
+  return a;
+}
+// A reused array for a car drawn this frame (back to the first at the start of the frame, from glcBegin)
+const dirtArr = () => DIRT.arrs[DIRT.used] ? DIRT.arrs[DIRT.used++] : (DIRT.arrs[DIRT.used++] = new Float32Array(24));
+const DIRT_NONE = new Float32Array(24);
+
+// What a pixel of the car becomes. b: where it is in the car's frame (for a wheel, round its axle in tire radii); n: which
+// way it faces; kind 0 paint, trim and the rest, 1 glass, 2 a lamp, 3 a wheel, 4 a rider; dist: from the eye.
+// mc: color and how much of it is lit whatever the sun does; mp: reflection, at grazing angles, highlight, its tightness;
+// N: the normal in the world, roughened by drops
+const DIRT_GLSL = `
+  uniform vec4 uK[6];   // [mud, dust, snow, wet] [mud color, how wet] [dust color, detail] [hood snow, packed snow, wiped glass's half width, foot of the windshield] [front axle, rear axle, tire radius, height] [tail, nose, belt, body raised by]
+  float kh(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+  float kn(vec3 p) {
+    vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(mix(kh(i), kh(i + vec3(1.0, 0.0, 0.0)), f.x), mix(kh(i + vec3(0.0, 1.0, 0.0)), kh(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
+               mix(mix(kh(i + vec3(0.0, 0.0, 1.0)), kh(i + vec3(1.0, 0.0, 1.0)), f.x), mix(kh(i + vec3(0.0, 1.0, 1.0)), kh(i + 1.0), f.x), f.y), f.z);
+  }
+  void carDirt(vec3 b, vec3 n, float kind, float dist, inout vec4 mc, inout vec4 mp, inout vec3 N) {
+    float mud = uK[0].x, dust = uK[0].y, wet = uK[0].w, r = uK[4].z, belt = uK[5].z, H = uK[4].w;
+    float fine = uK[2].w * (1.0 - smoothstep(7.0, 22.0, dist));
+    float n1 = kn(b * 3.3 + 9.0), n2 = kn(b * 11.0 + 3.0), n3 = fine > 0.0 ? mix(0.5, kn(b * 34.0), fine) : 0.5, n4 = fine > 0.0 ? mix(0.5, kn(b * 88.0), fine) : 0.5;
+    float up = smoothstep(0.35, 0.8, n.z), da, arch, low, tail, fan = 0.0, a, pk;   // a: how much mud lands here, pk: packed snow
+    if (kind > 2.5 && kind < 3.5) {
+      float rr = length(b.xz), tread = smoothstep(0.9, 0.99, rr);
+      arch = 1.0; low = 1.0; tail = 0.0;
+      a = mix(0.62, 1.0, smoothstep(0.5, 0.8, rr)) + 0.25 * tread; pk = 0.55 + 0.5 * smoothstep(0.55, 1.0, rr);
+    } else {
+      vec2 df = vec2(b.x - uK[4].x, b.z - r), dr = vec2(b.x - uK[4].y, b.z - r);
+      da = min(length(df), length(dr)) / r;
+      arch = 1.0 - smoothstep(1.0, 1.75 + 0.7 * mud, da);
+      low = 1.0 - smoothstep(0.12, max(0.3, (0.42 + 0.75 * mud) * belt), b.z);
+      // thrown back in a fan behind each wheel, rising as it goes
+      vec2 tf = vec2(-df.x, -dr.x) / 1.5; vec2 on = step(0.0, tf) * max(vec2(0.0), 1.0 - tf);
+      vec2 hi = r * (1.0 + 1.5 * tf); vec2 fv = on * (1.0 - smoothstep(hi * 0.55, hi * 1.35, vec2(b.z)));
+      fan = max(fv.x, fv.y);
+      tail = (1.0 - smoothstep(0.02, 0.45, b.x - uK[5].x)) * (1.0 - smoothstep(belt * 0.75, belt * 1.35, b.z));
+      a = max(max(low * 0.78, arch), max(fan * 0.95, tail * 0.85));
+      // a hard run in deep mud reaches everything
+      a = max(a, smoothstep(0.55, 1.0, mud) * (0.72 - 0.3 * smoothstep(belt * 0.8, H, b.z)));
+      pk = max(max(arch * 1.05, low * 0.62), max(fan * 0.6, tail * 0.55)) * (1.0 - 0.6 * up);
+    }
+    // the windshield's two wiped arcs stay nearly clear
+    float keep = 1.0;
+    if (kind > 0.5 && kind < 1.5) {
+      if (uK[3].z > 0.0 && n.x > 0.2) {
+        float w = uK[3].z, h = (b.z - belt) / max(0.3, sqrt(max(0.0, 1.0 - n.z * n.z)));
+        vec2 p1 = vec2(b.y + 0.62 * w, h + 0.1), p2 = vec2(b.y - 0.08 * w, h + 0.1);
+        float R = 0.86 * w, s1 = (1.0 - smoothstep(R - 0.03, R + 0.01, length(p1))) * smoothstep(-0.02, 0.05, p1.y - 0.13), s2 = (1.0 - smoothstep(R - 0.03, R + 0.01, length(p2))) * smoothstep(-0.02, 0.05, p2.y - 0.13);
+        keep = 1.0 - 0.93 * max(s1, s2);
+      }
+    }
+    float soft = kind > 0.5 && kind < 1.5 ? 0.6 : kind > 1.5 && kind < 2.5 ? 0.75 : kind > 3.5 ? 0.6 : 1.0;
+    // Rain: darker cloth and rubber, glossier paint, drops standing on it and runs down the sides
+    if (wet > 0.0) {
+      float runs = (1.0 - up) * smoothstep(0.58, 0.8, kn(vec3(b.x * 34.0, b.y * 34.0, b.z * 2.2))) * uK[2].w * (1.0 - smoothstep(10.0, 28.0, dist));
+      float drop = fine * smoothstep(0.62, 0.7, kn(b * vec3(58.0, 58.0, 44.0) + 5.0)) * (kind > 2.5 ? 0.0 : 1.0);
+      mc.rgb *= 1.0 - wet * (kind > 2.5 ? 0.3 : 0.17) * (1.0 - mc.w) - wet * runs * 0.1;
+      mp += wet * vec4(kind > 0.5 && kind < 1.5 ? 0.0 : 0.05, 0.16, 0.35, 0.0); mp.w = mix(mp.w, max(mp.w, 70.0), wet * 0.7);
+      mc.rgb += wet * drop * vec3(0.075, 0.08, 0.085); mp.z += wet * drop * 0.5;
+      N = normalize(N + wet * (drop * 0.35 + runs * 0.14) * (vec3(n3, n4, n2) - 0.5));
+    }
+    // Dust: a film, heavy at the back, low down and on whatever faces up
+    if (dust > 0.0) {
+      float f = kind > 2.5 && kind < 3.5 ? 0.85 : 0.3 + 0.3 * up + 0.38 * low + 0.45 * tail + 0.22 * arch + 0.12 * smoothstep(uK[5].y, uK[5].x, b.x);
+      f = clamp(dust * f * (0.72 + 0.56 * n1) * (0.88 + 0.24 * n3), 0.0, 0.86) * mix(1.0, soft, 0.6) * keep;
+      mc.rgb = mix(mc.rgb, uK[2].rgb * (0.94 + 0.12 * n2) * (1.0 - 0.42 * wet), f); mc.w *= 1.0 - 0.45 * f; mp *= vec4(1.0 - f, 1.0 - f, 1.0 - 0.95 * f, 1.0);
+    }
+    // Mud: a smear, spatter round its edges, and caked where enough of it landed
+    if (mud > 0.0) {
+      a *= mud * mix(1.0, soft, 0.5) * keep;
+      float film = smoothstep(0.03, 0.7, a) * 0.62 * (0.55 + 0.9 * n1) + (1.0 - fine) * 0.1 * a;
+      float t = a * 1.3 + (n1 - 0.5) * 0.62 + (n2 - 0.5) * 0.46 + (n3 - 0.5) * 0.26 + (n4 - 0.5) * 0.12, cake = smoothstep(0.47, 0.57, t);
+      float th = 0.8 - 0.3 * min(1.0, a * 1.5), spat = fine * smoothstep(th, th + 0.05, n3 * 0.62 + n4 * 0.3 + n2 * 0.08) * smoothstep(0.02, 0.16, a);
+      float cov = clamp(max(film, max(cake * 0.97, spat * 0.92)), 0.0, 1.0), w = clamp(uK[1].w * (0.75 + 0.5 * n1), 0.0, 1.0);
+      vec3 col = mix(uK[1].rgb * 1.62 + 0.075, uK[1].rgb * 0.86, w) * (0.8 + 0.26 * n2 + 0.2 * n3 * cake);
+      mc.rgb = mix(mc.rgb, col, cov); mc.w *= 1.0 - 0.7 * cov;
+      mp = mix(mp, vec4(0.0, 0.03 + 0.14 * w * cake, 0.4 * w * cake, 22.0), cov);
+      N = normalize(N + cake * fine * 0.3 * (vec3(n3, n4, n2) - 0.5));
+    }
+    // Snow and slush packed in low
+    float ps = uK[3].y;
+    if (ps > 0.0 && kind < 3.5) {
+      float t = pk * ps * 1.25 * soft * keep + (n1 - 0.5) * 0.55 + (n2 - 0.5) * 0.4 + (n3 - 0.5) * 0.2, cov = max(smoothstep(0.46, 0.6, t) * 0.96, smoothstep(0.05, 0.8, pk * ps) * 0.3 * keep);
+      mc.rgb = mix(mc.rgb, vec3(0.77, 0.8, 0.84) * (0.84 + 0.2 * n2 + 0.08 * n3), cov); mc.w *= 1.0 - 0.6 * cov; mp *= 1.0 - 0.9 * cov;
+    }
+    // Snow lying on top: the hood its own amount, over a warm engine
+    if (kind < 2.5) {
+      float hood = smoothstep(uK[3].w - 0.12, uK[3].w + 0.02, b.x) * (1.0 - smoothstep(belt + 0.05, belt + 0.25, b.z)), s = mix(uK[0].z, uK[3].x, hood);
+      if (s > 0.0) {
+        float face = kind > 0.5 && kind < 1.5 ? smoothstep(0.3, 0.75, n.z) * max(keep, 0.12) : smoothstep(0.5, 0.78, n.z);
+        float v = 0.5 + (n1 * 0.5 + n2 * 0.34 + n3 * 0.16 - 0.5) * 1.5, cov = face * max(smoothstep(0.0, 0.16, s * 1.35 - v), 0.45 * smoothstep(0.0, 0.5, s));
+        mc.rgb = mix(mc.rgb, vec3(0.93, 0.95, 0.985) * (0.93 + 0.07 * n2 + 0.05 * n3), cov); mc.w = mix(mc.w, 0.1, cov); mp *= 1.0 - 0.95 * cov;
+        N = normalize(N + cov * 0.28 * (vec3(n2, n1, n3) - 0.5));
+      }
+    }
+  }`;
+
+// ---- The box models on the graphics chip
+// What a box is made of, by its part kind (140's part letters), and the code for it in the alpha of the solid list's colors,
+// which the shader otherwise takes as plain solid
+const DIRT_KIND = {g: 1, rg: 1, hl: 2, hlt: 2, tl: 2, pl: 2, am: 2, pu: 2, rh: 4, rj: 4, rp: 4, rs: 4};
+const DIRT_CODE = [255, 250, 245, 240, 235];
+// From drawModelOf once a car's faces are in the list, from n0 on
+function dirtBoxes(n0, b, R) {
+  if (!DIRT.box || GLC.n <= n0 || !R) return;
+  const L = GLC.dirt, i = GLC.nDirt++, e = L[i] || (L[i] = {a: 0, b: 0, o: [0, 0, 0], f: [0, 0, 0], r: [0, 0, 0], u: [0, 0, 0], pt: 0, k: null, night: [1, 1, 1]});
+  e.a = n0; e.b = GLC.n; e.o[0] = R.ox + GOX; e.o[1] = R.oy + GOY; e.o[2] = R.oz + LIFT; e.f[0] = R.fx; e.f[1] = R.fy; e.f[2] = R.fz; e.r[0] = R.rx; e.r[1] = R.ry; e.r[2] = R.rz; e.u[0] = R.ux; e.u[1] = R.uy; e.u[2] = R.uz;
+  const dz = (COSM_DRAW && COSM_DRAW.rideDz) || 0;
+  e.pt = BODY_PITCH; e.k = dirtPack(dirtArr(), DIRT.cur, b, CFG.body === b ? CFG.r : 0, dz);
+  const q = NIGHT_K !== null ? glsCol(nightTint('#c8c8c8', NIGHT_K)) : null; for (let j = 0; j < 3; j++) e.night[j] = q ? q[j] / 200 : 1;
+}
+// The solid list drawn, each dirty car's stretch of it with its own numbers (from glsRender's slices)
+function dirtDraw(gl, L) {
+  let at = 0;
+  if (L.kOn) for (let i = 0; i < GLC.nDirt; i++) {
+    const e = GLC.dirt[i];
+    if (e.a > at) gl.drawArrays(gl.TRIANGLES, at, e.a - at);
+    gl.uniform1f(L.kOn, 1); gl.uniform4fv(L.K, e.k); gl.uniform3f(L.kO, e.o[0] - CAMX, e.o[1] - CAMY, e.o[2] - CAMZ); gl.uniform3fv(L.kF, e.f); gl.uniform3fv(L.kR, e.r); gl.uniform3fv(L.kU, e.u); gl.uniform1f(L.kP, e.pt); gl.uniform3fv(L.kN, e.night);
+    gl.drawArrays(gl.TRIANGLES, e.a, e.b - e.a); gl.uniform1f(L.kOn, 0);
+    at = e.b;
+  }
+  if (GLC.n > at) gl.drawArrays(gl.TRIANGLES, at, GLC.n - at);
+}
+// In the scenery's pixel shader (220): the car's frame, and the color there. The faces are already lit when they get here,
+// each side in its own shade, so the dirt is shaded the same way
+const DIRT_BOX_GLSL = `
+  uniform float uKon; uniform vec3 uKo; uniform vec3 uKf; uniform vec3 uKr; uniform vec3 uKu; uniform float uKp; uniform vec3 uKn;
+  ${DIRT_GLSL}
+  vec3 boxDirt(vec3 c, float code, vec3 vw, vec3 n) {
+    vec3 q = vw - uKo, b = vec3(dot(q, uKf), dot(q, uKr), dot(q, uKu)), m = vec3(dot(n, uKf), dot(n, uKr), dot(n, uKu)), N = n;
+    float kind = floor((1.0 - code) * 51.0 + 0.5), dist = length(vw);
+    if (kind > 2.5 && kind < 3.5) { float ax = abs(b.x - uK[4].x) < abs(b.x - uK[4].y) ? uK[4].x : uK[4].y; b = vec3((b.x - ax) / uK[4].z, b.y, b.z / uK[4].z - 1.0); }
+    else b = vec3(b.x + b.z * uKp, b.y, b.z - b.x * uKp);
+    float sh = m.z > 0.6 ? 0.98 : abs(m.x) > 0.6 ? 0.76 : 0.86;
+    vec4 mc = vec4(c / (sh * uKn), 0.0), mp = vec4(0.0);
+    carDirt(b, m, kind, dist, mc, mp, N);
+    float shine = mp.y * 0.55 * pow(1.0 - abs(dot(normalize(vw), n)), 2.0) + mp.z * 0.1 * max(0.0, N.z);   // (wet: a little sky in it)
+    return (mc.rgb * sh + vec3(0.6, 0.68, 0.76) * shine) * uKn;
+  }`;
+
+// ---- Classic: each face mixed toward the dirt it would carry, a tall one in bands so that it is worst at the bottom
+// (from drawBoxNow, only while DIRT.cur is set)
+function dirtMix(col, kind, face, u, z, B, H, night) {   // face: 0 side, 1 top, 2 end
+  const D = H[0], k = H[1], q = glsCol(col), c = [q[0], q[1], q[2]], soft = [1, 0.35, 0.6, 1, 0.55][kind];
+  const m = D.m * k, d = D.d * k, wheel = kind === 3, da = Math.min(Math.hypot(u - B.fa, z - B.r), Math.hypot(u - B.ra, z - B.r)) / B.r, n = 0.5 + 0.5 * Math.sin(u * 7.3 + z * 13.1) * Math.sin(u * 3.1 - z * 9.7);
+  const low = wheel ? 1 : 1 - smooth01(0.12, Math.max(0.3, (0.42 + 0.75 * m) * B.belt), z), arch = wheel ? 1 : 1 - smooth01(1, 2.1, da), tail = wheel ? 0 : (1 - smooth01(0.02, 0.45, u - B.u0)) * (1 - smooth01(B.belt * 0.75, B.belt * 1.35, z));
+  const shade = face === 1 ? 1 : face === 2 ? 0.78 : 0.88, to = (rgb, a) => { for (let i = 0; i < 3; i++) c[i] += (rgb[i] * shade - c[i]) * a; };
+  if (D.w > 0) for (let i = 0; i < 3; i++) c[i] *= 1 - 0.16 * D.w;
+  if (d > 0) to(D.dc, clamp(d * (0.3 + 0.3 * (face === 1) + 0.38 * low + 0.4 * tail), 0, 0.8) * soft);
+  if (m > 0) { const a = Math.max(low * 0.78, arch, tail * 0.85, smooth01(0.55, 1, m) * 0.5) * m * soft; to(D.mc.map(v => (v * 1.62 + 19) * (1 - D.mw) + v * 0.86 * D.mw), clamp(smooth01(0.05, 0.62, a * (0.75 + 0.5 * n)) * 0.94, 0, 1)); }
+  if (D.p > 0 && kind !== 4) to([205, 211, 220], smooth01(0.25, 0.8, Math.max(arch, low * 0.6, tail * 0.5) * D.p * k * (0.7 + 0.6 * n)) * 0.85 * soft);
+  const s = u > B.ws - 0.05 && z < B.belt + 0.15 ? D.sh : D.s;
+  if (s > 0 && face === 1 && kind < 3) to([238, 242, 250], smooth01(0.02, 0.75, s) * 0.96);
+  const o = `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
+  return night === null ? o : nightTint(o, night);
+}
+// A side or an end from (ua, va) to (ub, vb), up from z0 to z1; P places a point, fill paints (drawBoxNow's own)
+function dirtBands(P, ua, va, ub, vb, z0, z1, col, face, kind, night) {
+  const H = DIRT.cur, B = DIRT.shape, h = z1 - z0, nz = h > 0.5 ? 4 : h > 0.24 ? 3 : h > 0.1 ? 2 : 1, len = Math.abs(ub - ua), nu = face === 0 && len > 0.7 ? Math.min(7, Math.ceil(len / 0.6)) : 1;
+  for (let i = 0; i < nu; i++) for (let j = 0; j < nz; j++) {
+    const u0 = ua + (ub - ua) * i / nu, u1 = ua + (ub - ua) * (i + 1) / nu, a = z0 + h * j / nz, b = z0 + h * (j + 1) / nz, w0 = nu > 1 ? va + (vb - va) * i / nu : va, w1 = nu > 1 ? va + (vb - va) * (i + 1) / nu : vb;
+    seamFill([P(u0, w0, a), P(u1, w1, a), P(u1, w1, b), P(u0, w0, b)], dirtMix(col, kind, face, (u0 + u1) / 2, (a + b) / 2, B, H, night));
+  }
+}
+
+// A whole box of a dirty car (from drawBoxNow, which has worked out where the eye is: cu, cv, cz)
+function dirtBoxNow(P, cu, cv, cz, u0, u1, v0, v1, z0, z1, side, top, end) {
+  const K = DIRT.now, N = NIGHT_K, um = (u0 + u1) / 2;
+  if (cu > u1) dirtBands(P, u1, v0, u1, v1, z0, z1, end, 2, K, N);
+  if (cu < u0) dirtBands(P, u0, v0, u0, v1, z0, z1, end, 2, K, N);
+  if (cv > v1) dirtBands(P, u0, v1, u1, v1, z0, z1, side, 0, K, N);
+  if (cv < v0) dirtBands(P, u0, v0, u1, v0, z0, z1, side, 0, K, N);
+  if (cz > z1) seamFill([P(u0, v0, z1), P(u1, v0, z1), P(u1, v1, z1), P(u0, v1, z1)], dirtMix(top, K, 1, um, z1, DIRT.shape, DIRT.cur, N));
+}
+
+// ---- From the driver's seat: a rim of dust, mud or snow round the windshield, outside what the wipers reach. It never comes
+// far enough in to be in the way. Same corners as cabCracks (143), and called beside it
+const cabDirtK = D => Math.max(D.m * 0.8, D.d * 0.6, D.s, D.sh * 0.8);
+const cabDirty = () => !!S.dirtS && !SHOWCASE && !CFG.horse && cabDirtK(S.dirtS) > 0.08;
+function cabDirt(E, H0, wsU, belt, topU, top, hw) {
+  if (!cabDirty()) return;
+  const D = S.dirtS, snow = Math.max(D.s, D.sh * 0.8), k = cabDirtK(D);
+  const P = (a, b) => cabPoint(E, H0, wsU + (topU - wsU) * b, a * hw, belt + (top - belt) * b);
+  const base = snow >= Math.max(D.m * 0.8, D.d * 0.6) ? [232, 237, 244] : D.m * 0.8 >= D.d * 0.6 ? D.mc.map(v => (v * 1.5 + 14) * (1 - D.mw) + v * 0.9 * D.mw) : D.dc, dim = scLight()[1], rgb = base.map(v => Math.round(v * dim));
+  const x = ctx, al = 0.5 * smooth01(0.05, 0.7, k);
+  x.save();
+  // (strips along the bottom, the top corners and the sides, each fading inward in three steps)
+  const strip = (pts, a) => { const q = pts.map(p => P(p[0], p[1])); if (q.some(p => !p)) return; x.fillStyle = `rgba(${rgb},${a.toFixed(3)})`; x.beginPath(); q.forEach((p, i) => i ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y)); x.closePath(); x.fill(); };
+  for (let j = 1; j <= 3; j++) {
+    const w = 0.028 * j, h = 0.03 * j;
+    for (const s of [-1, 1]) strip([[s, 0], [s, 1], [s * (1 - w * 0.7), 1], [s * (1 - w * 1.4), 0.55], [s * (1 - w), 0]], al * 0.45);
+    strip([[-1, 0], [1, 0], [0.96, h * 1.3], [0.55, h * 0.7], [0.1, h * 1.5], [-0.3, h * 0.7], [-0.7, h * 0.9], [-0.97, h * 1.5]], al * 0.5);
+    strip([[1, 1], [0.62, 1], [0.86, 1 - h * 1.3], [1, 1 - h * 4]], al * 0.4); strip([[-1, 1], [-0.72, 1], [-0.9, 1 - h * 1.2], [-1, 1 - h * 3]], al * 0.4);
+  }
+  // spatter just inside the rim, always the same specks
+  if (!DIRT.specks) { const r = seeded(31), L = DIRT.specks = []; for (let i = 0; i < 90; i++) { const e = r(), t = r(), dpt = 0.02 + r() * r() * 0.13; L.push(e < 0.4 ? [t * 2 - 1, dpt, r()] : e < 0.8 ? [(e < 0.6 ? -1 : 1) * (1 - dpt * 0.8), t, r()] : [t * 2 - 1, 1 - dpt * 0.7, r()]); } }
+  x.fillStyle = `rgba(${rgb},${(al * 1.3).toFixed(3)})`; x.beginPath();
+  const n = Math.round(90 * smooth01(0.08, 0.8, k));
+  for (let i = 0; i < n; i++) { const q = DIRT.specks[i], p = P(q[0], q[1]); if (!p) continue; const R = VH / 700 * (0.8 + q[2] * 2); x.moveTo(p.x + R, p.y); x.arc(p.x, p.y, R, 0, 6.3); }
+  x.fill(); x.restore();
 }
 /* ---------- smooth bodies: the "Realistic" car models (WebGL) ---------- */
 // With Settings > Car models on Realistic, the WebGL renderer draws every car that can take one (smoothCapable) as a
@@ -35538,8 +35919,8 @@ function smInit() {
       uniform vec2 uNF; uniform mat3 uRot; uniform vec3 uPiv;
       uniform vec4 uMc[${SM_NMAT}]; uniform vec4 uMp[${SM_NMAT}];
       uniform float uShP; uniform vec3 uSC; uniform vec3 uSX; uniform vec3 uSY; uniform vec3 uSZ;
-      varying vec3 vN; varying vec3 vP; varying vec4 vMc; varying vec4 vMp; varying float vG;
-      ${ND ? `uniform vec4 uD0[${ND}]; uniform vec4 uD1[${ND}]; uniform vec4 uD2[${ND}]; uniform float uDn; uniform vec4 uDB; uniform vec4 uDZ; uniform vec4 uDW; varying vec4 vB;
+      varying vec3 vN; varying vec3 vP; varying vec4 vMc; varying vec4 vMp; varying float vG; varying vec4 vB;
+      ${ND ? `uniform vec4 uD0[${ND}]; uniform vec4 uD1[${ND}]; uniform vec4 uD2[${ND}]; uniform float uDn; uniform vec4 uDB; uniform vec4 uDZ; uniform vec4 uDW;
       ${DENT_KEEP_GLSL}` : ''}
       void main() {
         vec3 p = aP, n = aN; float pt = uPt;
@@ -35561,8 +35942,9 @@ function smInit() {
           n = vec3(m.x * c2 - m.y * s2, m.x * s2 + m.y * c2, m.z);
           pt = 0.0;
         }
-        ${ND ? `vB = vec4(p, uWheel > 0.5 && (uWheel < 1.5 || uWheel > 2.5) ? -1.0 : aM);
-        if (uDn > 0.5 && vB.w > -0.5) {   // the body pushed in by each dent (dentAt in 143 is the same sum)
+        // (where it is on the car, and its material: for the dents and the dirt, 193. A wheel is given round its own axle, w -2; what is in the cabin -1)
+        vB = uWheel > 0.5 && uWheel < 1.5 ? vec4(aP, -2.0) : vec4(p, uWheel > 2.5 ? -1.0 : aM);
+        ${ND ? `if (uDn > 0.5 && vB.w > -0.5) {   // the body pushed in by each dent (dentAt in 143 is the same sum)
           float wob = 1.0 + 0.24 * sin(p.x * 9.0 + p.z * 7.0) * sin(p.y * 8.0 + p.z * 5.0); vec3 q0 = p;
           for (int i = 0; i < ${ND}; i++) {
             if (float(i) >= uDn) break;
@@ -35593,7 +35975,8 @@ function smInit() {
       varying vec3 vN; varying vec3 vP; varying vec4 vMc; varying vec4 vMp; varying float vG;
       uniform vec3 uCam; uniform vec3 uSun; uniform vec3 uNight; uniform float uAlpha; uniform vec3 uClip; uniform vec3 uClip2; uniform float uSunK; uniform vec2 uAmb;
       uniform vec3 uFC;
-      ${ND ? `uniform vec4 uD0[${ND}]; uniform vec4 uD1[${ND}]; uniform vec4 uD2[${ND}]; uniform float uDn; uniform vec4 uDB; uniform vec4 uDZ; uniform vec4 uDG; uniform vec4 uDW; uniform vec3 uFx; uniform vec3 uRx; uniform vec3 uUx; varying vec4 vB;
+      ${hp === 'highp' ? `uniform vec3 uFx; uniform vec3 uRx; uniform vec3 uUx; uniform vec4 uW; uniform float uKon; varying vec4 vB; ${DIRT_GLSL}` : ''}
+      ${ND ? `uniform vec4 uD0[${ND}]; uniform vec4 uD1[${ND}]; uniform vec4 uD2[${ND}]; uniform float uDn; uniform vec4 uDB; uniform vec4 uDZ; uniform vec4 uDG; uniform vec4 uDW;
       ${DENT_KEEP_GLSL}
       float dH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float dNo(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(dH(i), dH(i + vec2(1.0, 0.0)), f.x), mix(dH(i + vec2(0.0, 1.0)), dH(i + 1.0), f.x), f.y); }
@@ -35649,6 +36032,13 @@ function smInit() {
           }
         }` : ''}
         if (nv < 0.0) { N = -N; nv = -nv; }
+        ${hp === 'highp' ? `if (uKon > 0.5 && (vB.w > -0.5 || vB.w < -1.5)) {   // mud, dust, snow, rain (193)
+          float mi = floor(vB.w + 0.5), kd = mi < -1.5 ? 3.0 : mi > 1.5 && mi < 2.5 ? 1.0 : (mi > 5.5 && mi < 9.5) || (mi > 10.5 && mi < 12.5) || (mi > 37.5 && mi < 45.5) ? 2.0 : 0.0;
+          if (!((mi > 18.5 && mi < 19.5) || (mi > 26.5 && mi < 27.5))) {   // (not on the seats)
+            carDirt(vB.xyz + (kd > 2.5 ? vec3(0.0, floor(uW.x * 3.0) * 7.0, 0.0) : vec3(0.0)), vec3(dot(N, uFx), dot(N, uRx), dot(N, uUx)), kd, length(uCam - vP), mc, mp, N);
+            nv = max(0.0, dot(N, V));
+          }
+        }` : ''}
         float dif = max(0.0, dot(N, uSun));
         float vis = 1.0;
         if (uShK > 0.0 && dif > 0.0) { vec3 q = vP - uFC; vis = shadowVis(vec3(dot(q, uFX), dot(q, uFY), dot(q, uFZ)), N, dif); dif *= vis; }   // (another thing's shadow: 225)
@@ -35667,7 +36057,7 @@ function smInit() {
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
     const U = k => gl.getUniformLocation(prog, k);
     CELG.loc = {};
-    for (const k of ['uCam', 'uCS', 'uF', 'uCtr', 'uSize', 'uRoll', 'uO', 'uFx', 'uRx', 'uUx', 'uPt', 'uWheel', 'uW', 'uSide', 'uTr', 'uWdz', 'uPod', 'uNF', 'uRot', 'uPiv', 'uClip', 'uClip2', 'uSunK', 'uAmb', 'uMc', 'uMp', 'uSun', 'uNight', 'uAlpha', 'uShP', 'uSC', 'uSX', 'uSY', 'uSZ', 'uFC', 'uDn', 'uDB', 'uDZ', 'uDG', 'uDW', 'uD0', 'uD1', 'uD2']) CELG.loc[k] = U(k)
+    for (const k of ['uCam', 'uCS', 'uF', 'uCtr', 'uSize', 'uRoll', 'uO', 'uFx', 'uRx', 'uUx', 'uPt', 'uWheel', 'uW', 'uSide', 'uTr', 'uWdz', 'uPod', 'uNF', 'uRot', 'uPiv', 'uClip', 'uClip2', 'uSunK', 'uAmb', 'uMc', 'uMp', 'uSun', 'uNight', 'uAlpha', 'uShP', 'uSC', 'uSX', 'uSY', 'uSZ', 'uFC', 'uDn', 'uDB', 'uDZ', 'uDG', 'uDW', 'uD0', 'uD1', 'uD2', 'uKon', 'uK']) CELG.loc[k] = U(k)
     CELG.loc.sh = hp === 'highp' ? shadowLocs(gl, prog) : {uShK: U('uShK')};
     CELG.prog = prog;
     SMG.uint = (typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext) || !!gl.getExtension('OES_element_index_uint');
@@ -35808,6 +36198,7 @@ function smoothDrawCar(b, opt) {
   let c = SMG.recs[SMG.n];
   if (!c) c = SMG.recs[SMG.n] = {o: new Float32Array(3), ob: new Float32Array(3), f: new Float32Array(3), r: new Float32Array(3), u: new Float32Array(3), night: new Float32Array(3), wh: new Float32Array(16 * 6)};
   SMG.n++;
+  c.dirt = DIRT.cur ? dirtPack(dirtArr(), DIRT.cur, b, tr, (X && X.rideDz) || 0) : null;   // (193-car-dirt.js)
   c.dent = DENT_ON;   // (crash damage: 143-dents.js, 144-other-dents.js)
   c.gpu = body; c.d = d; c.pt = BODY_PITCH; c.tr = tr; c.alpha = ctx.globalAlpha; c.pop = pop; c.popInfo = m.pop; c.dmg = dmg;
   c.mt = smMatFor(sp, m, paint, lit, tail, plan, dmg, ws && ws.hub, X && X.glass);
@@ -35861,11 +36252,12 @@ function smoothDraw(near, far, cam, shadow) {
   const bind = g => { gl.bindBuffer(gl.ARRAY_BUFFER, g.vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.ib); attr(); };
   const range = (g, grp) => { if (grp[1]) gl.drawElements(gl.TRIANGLES, grp[1], g.type, grp[0] * g.sz); };
   gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1); gl.enableVertexAttribArray(2);
-  let bound = null, mt = null, dent = null;
-  smDent(gl, L, null);
+  let bound = null, mt = null, dent = null, dirt = null;
+  smDent(gl, L, null); smDirt(gl, L, null);
   const frame = (c, o) => { gl.uniform3fv(L.uO, o); gl.uniform3fv(L.uFx, c.f); gl.uniform3fv(L.uRx, c.r); gl.uniform3fv(L.uUx, c.u); gl.uniform1f(L.uPt, c.pt);
     if (c.mt !== mt) { mt = c.mt; gl.uniform4fv(L.uMc, mt.mc); gl.uniform4fv(L.uMp, mt.mp); }
     if (c.dent !== dent) smDent(gl, L, dent = c.dent);
+    if (c.dirt !== dirt && !shadow) smDirt(gl, L, dirt = c.dirt);
     gl.uniform3fv(L.uNight, c.night); gl.uniform1f(L.uAlpha, c.alpha); gl.uniform1f(L.uTr, c.tr); };
   gl.uniform1f(L.uWheel, 0);
   for (let i = 0; i < n; i++) {
@@ -35898,6 +36290,7 @@ function smoothDraw(near, far, cam, shadow) {
     }
   }
   if (dent) smDent(gl, L, null);
+  if (dirt) smDirt(gl, L, null);
   gl.uniform1f(L.uWheel, 0); gl.uniform1f(L.uShP, 0); gl.uniform1f(L.sh.uShK, 0);   // (the cockpit and the card pictures use this program too: no shadows there)
   gl.useProgram(GLS.prog);   // (back to the scenery's program; its draws set their own attribute pointers)
 }
@@ -35912,6 +36305,8 @@ function smDent(gl, L, st) {
   gl.uniform4f(L.uDB, st.bf, st.sf / B.w, st.br, st.sr / B.w); gl.uniform4f(L.uDZ, B.u1, B.u0, B.zf, B.zr);
   gl.uniform4fv(L.uDG, st.glass); gl.uniform4f(L.uDW, (B.ws + B.rg) / 2, B.ws, (B.belt + B.top) / 2, B.w);
 }
+// The same for its dirt (193: dirtPack's numbers)
+function smDirt(gl, L, a) { if (!L.uKon) return; gl.uniform1f(L.uKon, a ? 1 : 0); if (a) gl.uniform4fv(L.uK, a); }
 const smGpuId = g => { let id = SMG.ids.get(g); if (id === undefined) { id = SMG.ids.size; SMG.ids.set(g, id); } return id; };
 // The body beyond the glass for a smooth cockpit (its shader already set up from the eye, cut away inside the cabin)
 function smoothCabBody(id, paint, pop) {
@@ -35920,6 +36315,7 @@ function smoothCabBody(id, paint, pop) {
   const gl = GLT.gl, L = CELG.loc, m = g.m, mt = smMatFor(m.spec, m, paint, false, false, null, null, null), G = m.groups;
   gl.uniform4fv(L.uMc, mt.mc); gl.uniform4fv(L.uMp, mt.mp); gl.uniform1f(L.uWheel, 0);
   smDent(gl, L, playerDentState());   // (your crumpled hood, through the windshield)
+  const dirt = dirtClean(S.dirtS) ? null : dirtPack(dirtArr(), [S.dirtS, 1], id, CFG.r); smDirt(gl, L, dirt);   // (and what is on it)
   gl.bindBuffer(gl.ARRAY_BUFFER, g.vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.ib);
   gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 28, 12); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 28, 24);
   gl.drawElements(gl.TRIANGLES, G.body[1], g.type, G.body[0] * g.sz);
@@ -35929,7 +36325,7 @@ function smoothCabBody(id, paint, pop) {
     gl.drawElements(gl.TRIANGLES, G.pods[1], g.type, G.pods[0] * g.sz);
     gl.uniform1f(L.uWheel, 0);
   }
-  smDent(gl, L, null);
+  smDent(gl, L, null); smDirt(gl, L, null);
 }
 /* ---------- the smooth Celica's cockpit (WebGL) ---------- */
 // The 1991 Celica's own dashboard for the smooth cabins (243-245), built by hand rather than from the kit: the T180's gray
@@ -36180,23 +36576,29 @@ function glsInit() {
     precision ${hp ? 'highp' : 'mediump'} float; varying vec4 vCol; varying vec3 vL; varying vec3 vW;
     uniform vec3 uSun;
     ${SHADOW_GLSL}
+    ${dv ? DIRT_BOX_GLSL : ''}
     void main() {
-      vec3 c = vCol.rgb;
+      vec3 c = vCol.rgb; float al = vCol.a;
+      ${dv ? `if (uKon > 0.5) {   // a dirty car's boxes (193): what each is made of is in the alpha
+        vec3 n = normalize(cross(dFdx(vW), dFdy(vW)));
+        if (dot(n, vW) > 0.0) n = -n;
+        c = boxDirt(c, al, vW, n); al = 1.0;
+      }` : ''}
       ${dv ? `if (uShK > 0.0 && vCol.a > 0.5) {
         vec3 n = normalize(cross(dFdx(vW), dFdy(vW)));
         if (dot(n, vW) > 0.0) n = -n;
         float ndl = dot(n, uSun);
         if (ndl > 0.0) c *= 1.0 - uShK * (1.0 - shadowVis(vL, n, ndl)) * 0.45 * min(1.0, ndl * 1.6);
       }` : ''}
-      gl_FragColor = vec4(c * vCol.a, vCol.a);
+      gl_FragColor = vec4(c * al, al);
     }`));
   gl.linkProgram(prog);
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
-  GLS.prog = prog;
+  GLS.prog = prog; GLS.dv = dv;
   const U = n => gl.getUniformLocation(prog, n);
   GLS.loc = {pos: gl.getAttribLocation(prog, 'aPos'), col: gl.getAttribLocation(prog, 'aCol'), c: gl.getAttribLocation(prog, 'aC'),
     cam: U('uCam'), cs: U('uCS'), F: U('uF'), ctr: U('uCtr'), size: U('uSize'), slice: U('uSlice'), roll: U('uRoll'),
-    sc: U('uSC'), sx: U('uSX'), sy: U('uSY'), sz: U('uSZ'), sun: U('uSun'), snow: U('uSnow'), sh: shadowLocs(gl, prog)};
+    sc: U('uSC'), sx: U('uSX'), sy: U('uSY'), sz: U('uSZ'), sun: U('uSun'), snow: U('uSnow'), kOn: U('uKon'), K: U('uK'), kO: U('uKo'), kF: U('uKf'), kR: U('uKr'), kU: U('uKu'), kP: U('uKp'), kN: U('uKn'), sh: shadowLocs(gl, prog)};
   GLS.dyn = gl.createBuffer();
 }
 // A color as [r, g, b]: from [r, g, b], '#rrggbb' or 'rgb(r,g,b)' (the 2D code's shadeCol and tint make these)
@@ -36570,7 +36972,7 @@ function glsRender(items, dt) {
       gl.drawElements(gl.TRIANGLES, p.nO, gl.UNSIGNED_SHORT, 0);
     }
     if (GLS.dynN) { gl.bindBuffer(gl.ARRAY_BUFFER, GLS.dyn); attribs(); gl.drawArrays(gl.TRIANGLES, 0, GLS.dynN); }
-    if (GLC.n) { gl.bindBuffer(gl.ARRAY_BUFFER, GLC.vbo); attribs(); gl.drawArrays(gl.TRIANGLES, 0, GLC.n); }
+    if (GLC.n) { gl.bindBuffer(gl.ARRAY_BUFFER, GLC.vbo); attribs(); dirtDraw(gl, L); }
     if (SMG.n) smoothDraw(near, far, CELG_CAM);   // the smooth bodies (Realistic), with their own shader
     gl.depthMask(false);   // the see-through faces (the catch fence, the seat rows) after the solid ones
     for (const ch of vis) for (const p of ch.parts) {
@@ -37807,6 +38209,7 @@ function drawPickupInterior3D() {
   if (dst) cabDentBox(dst, E, H0, 1.75, 2.62, -0.92, 0.92, 0.42, 1.26, hoodC); else B(1.75, 2.62, -0.92, 0.92, 0.42, 1.26, hoodC);
   B(1.62, 1.75, -0.92, 0.92, 0.42, 1.28, {top: tint(paint, -0.28), back: tint(paint, -0.3)});
   if (dst) cabCracks(E, H0, 1.66, 1.32, 1.32, 1.84, 0.84);
+  cabDirt(E, H0, 1.66, 1.32, 1.32, 1.84, 0.84);   // (193)
   // Outside mirrors, seen past the pillars
   if (full) for (const s of [-1, 1]) B(1.42, 1.5, s > 0 ? 0.95 : -1.08, s > 0 ? 1.08 : -0.95, 1.4, 1.5, {back: '#5e7083', top: '#151310', side: '#151310', front: '#151310'});
   if (K) { ckDraw(K.shell, E, H0, full); ckDraw(K.rear, E, H0, full); }
@@ -37917,6 +38320,7 @@ function drawCab3D() {
   const dst = playerDentState();   // (crumpled in a crash: 143-dents.js)
   for (const [k, u0, u1, v0, v1, z0, z1] of fr) if (dst && dentReaches(dst, u0, u1, v0, v1, z0, z1)) cabDentBox(dst, E, H0, u0, u1, v0, v1, z0, z1, cabPartCols(k, paint)); else B(u0, u1, v0, v1, z0, z1, cabPartCols(k, paint));
   if (dst) cabCracks(E, H0, ws, belt + 0.03, rf, top, hw);
+  cabDirt(E, H0, ws, belt + 0.03, rf, top, hw);   // (193)
   // Outside mirrors on the doors
   if (full) for (const s of [-1, 1]) B(ws - 0.08, ws, s > 0 ? hw : -hw - 0.13, s > 0 ? hw + 0.13 : -hw, belt + 0.04, belt + 0.13,
     {back: '#5e7083', top: '#151310', side: '#151310', front: '#151310'});
@@ -40550,7 +40954,7 @@ function drawSmoothCab() {
   }
   // a cracked windshield: over the hood, under the mirror and pillars (so what is drawn so far is copied over first)
   const st = playerDentState();
-  if (st && st.glass[0] > 0.03) { glBlit(); cabCracks(E, H0, G.ws, G.belt + 0.03, G.rf, G.top, G.hw); gl.clear(gl.COLOR_BUFFER_BIT); }
+  if ((st && st.glass[0] > 0.03) || cabDirty()) { glBlit(); cabCracks(E, H0, G.ws, G.belt + 0.03, G.rf, G.top, G.hw); cabDirt(E, H0, G.ws, G.belt + 0.03, G.rf, G.top, G.hw); gl.clear(gl.COLOR_BUFFER_BIT); }   // (and dirt round its edges: 193)
   // the cabin
   gl.useProgram(SCG.prog);
   gl.uniform3f(L.uCam, E.u, E.v, E.z); gl.uniform2f(L.uCS, lc, ls); gl.uniform1f(L.uF, F); gl.uniform2f(L.uCtr, VW / 2, hy); gl.uniform2f(L.uSize, VW, VH);
@@ -43319,6 +43723,7 @@ function frameBody(now) {
   if (GW.on) { gwFrame(dt); updateAudio(); return; }   // (audio too, so a drive's engine winds down behind a room)   // the walk-around garage (407) has the screen
   if (STUDIO) { studioFrame(dt); return; }   // a Studio replay or photo mode (409-studio.js) has the screen
   vHoldStep(performance.now());
+  if (!S.finished && !PAUSED) dirtStep(dt);   // mud, dust, snow and rain on the cars (193), parked ones too
   if (WK.on) { if (!PAUSED) wkStep(dt); }   // on foot (409-walk.js): the parked car waits
   else if (!S.finished && !PAUSED) {
     const n = Math.max(1, Math.ceil(dt / (1 / 120)));

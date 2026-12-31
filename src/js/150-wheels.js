@@ -84,6 +84,7 @@ function drawWheelNow(cp, u, v, r, hw, spin, steer, W) {
     polys.push([ring(r * 0.17, o * 2, 0.3), W.cap]);
   }
   if (GLC.rec) { glcFaces(cp, wdz, polys); return; }
+  if (DIRT.cur) for (const q of polys) q[1] = dirtMix(q[1], 3, 0, u, 0.3 + (q[0][0][2] || 0) * 0.5, DIRT.shape, DIRT.cur, null);
   const P = R ? (a) => { const q = rigidPt(R, a[0], a[1], a[2], 0); return projZ(q[0], q[1], q[2] + wdz); }
     : (a) => proj(cp.x + cp.hx * a[0] + rx * a[1], cp.y + cp.hy * a[0] + ry * a[1], a[2] + LIFT);
   for (const [pts, col] of polys) seamFill(pts.map(P), NIGHT_K !== null ? nightTint(col, NIGHT_K) : col);
@@ -150,10 +151,12 @@ function drawModelOf(b, opt) {
   if (tun) NIGHT_K = 1;   // (by day in the open world's tunnel: dimmer than out in the sun)
   if (night) NIGHT_K = nightCarLevel(S.x, S.y);   // (Midnight City: the parts darken, and its lamps come on)
   if (FLAME_LIT.size) flameDraw(b, true);   // (backfire flames: 192)
+  const n0 = GLC.n; DIRT.cur = GLS_REC ? null : dirtFor(b); DIRT.box = !!DIRT.cur && GLC.rec && !!GLS.dv; if (DIRT.cur) DIRT.shape = dirtShape(b);   // (mud, dust, snow, rain: 193)
   if (SETTINGS.models === 'real' && GLC.rec && smoothDrawCar(b, opt)) { /* recorded: drawn by glsRender with the scenery */ }
   else if (C && C.shape) queued(() => drawShapeModelRaw(C));
   else if (b === 'ram') drawRamModel();
   else drawTruckModel();
+  if (DIRT.cur) { dirtBoxes(n0, b, RIGID); DIRT.cur = null; DIRT.box = false; }
   if (tun) NIGHT_K = null;
   if (night) { NIGHT_K = null; drawCarLights(b); }
   else if (!SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? S.lightsOn || flashOwn() || (NIGHT_CAR && NIGHT_CAR.brake) : isDusk() || (NIGHT_CAR && (NIGHT_CAR.brake || NIGHT_CAR.blink || NIGHT_CAR.flash)))) drawCarLights(b, true);   // (glowing over the time of day's grade)
