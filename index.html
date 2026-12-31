@@ -25049,8 +25049,9 @@ function makeNotchWoods() {
     const i0 = Math.floor(Math.min(g.ax, g.bx) / G), i1 = Math.floor(Math.max(g.ax, g.bx) / G), j0 = Math.floor(Math.min(g.ay, g.by) / G), j1 = Math.floor(Math.max(g.ay, g.by) / G);
     for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const k = i * 100003 + j; (segs.get(k) || segs.set(k, []).get(k)).push(g); }
   }
+  let hit = null;   // (the road piece road() found nearest)
   const road = (x, y) => { let b = 1e9; const ci = Math.floor(x / G), cj = Math.floor(y / G);
-    for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) for (const g of segs.get(i * 100003 + j) || []) b = Math.min(b, segDist(x, y, g.ax, g.ay, g.bx, g.by));
+    for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) for (const g of segs.get(i * 100003 + j) || []) { const d = segDist(x, y, g.ax, g.ay, g.bx, g.by); if (d < b) { b = d; hit = g; } }
     return b; };
   const ext = ROUTE.reduce((e, [x, y]) => [Math.min(e[0], x), Math.min(e[1], y), Math.max(e[2], x), Math.max(e[3], y)], [1e9, 1e9, -1e9, -1e9]);
   const put = t => { out.push(t); const k = Math.floor(t.cx / 8) * 100003 + Math.floor(t.cy / 8); (trees.get(k) || trees.set(k, []).get(k)).push(t); };
@@ -25080,10 +25081,14 @@ function makeNotchWoods() {
     const t = makeTree(cx, cy, pine, rnd, {h: pine ? 13 + rnd() * 9 : 12 + rnd() * 8, peak: true, birch});
     put(t);
   }
-  // Trimmed back from the guard rails: a low pine's trunk is bare to above the beam, and a shrub keeps to its own side
-  for (const t of out) if (t.trunk < 1.1) {
+  // Trimmed back from the guard rails: a tree whose boughs would reach one is bare to above the beam (it may stand lower,
+  // down the slope), and a shrub keeps to its own side
+  for (const t of out) if (t.trunk < 4) {
     const room = road(t.cx, t.cy) - CFG.RW - RAIL_GAP - 0.5;
-    if (t.r > room) { if (t.h > 6) t.trunk = 1.15; else t.r = Math.max(0.5, room); }
+    if (t.r <= room) continue;
+    const need = elev((hit.ax + hit.bx) / 2, (hit.ay + hit.by) / 2) + 1 - elev(t.cx, t.cy);
+    if (t.trunk >= need) continue;
+    if (t.h > 6) t.trunk = Math.min(t.h * 0.45, need); else t.r = Math.max(0.5, room);
   }
   return out;
 }
