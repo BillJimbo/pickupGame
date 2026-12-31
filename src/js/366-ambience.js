@@ -542,6 +542,11 @@ const WIN_PATH = {warm: [], cool: []};
 // road (painted with the headlight beams, under everything standing on the ground). One lamp in 25 is out, one in 40
 // flickers. Poles are solid, for your car and on foot.
 const SLAMP = {W: null, list: [], grid: new Map(), f: 0};
+// Room for a pole here: no road under it, a little to each side, or just behind it
+function slampClear(x, y, nx, ny) {
+  const road = (a, b) => { const s = surfaceAt(x + nx * a - ny * b, y + ny * a + nx * b); return s === 1 || s === 3 || s === 18; };
+  return !(road(0, 0) || road(0.3, 1.2) || road(0.3, -1.2) || road(1.5, 0));
+}
 function slampBuild() {
   if (SLAMP.W === WORLD) return SLAMP;
   SLAMP.W = WORLD; SLAMP.list = []; SLAMP.grid = new Map();
@@ -552,11 +557,19 @@ function slampBuild() {
     for (const line of town.lines) {
       const L = line.cum[line.cum.length - 1];
       let k = 0;
-      for (let u = sp / 2; u < L - 4; u += sp, k++) {
-        if (line.nodes.some(n => Math.abs(n.u - u) < 9)) continue;   // (none in a junction)
-        const p = wlAt(line, u), o = line.rw + 0.55;
+      for (let u0 = sp / 2; u0 < L - 4; u0 += sp, k++) {
+        if (line.nodes.some(n => Math.abs(n.u - u0) < 9)) continue;   // (none in a junction)
+        const o = line.rw + 0.55;
         for (const side of both ? [1, -1] : [k % 2 ? 1 : -1]) {
-          const nx = -p.dy * side, ny = p.dx * side, x = p.x + nx * o, y = p.y + ny * o;
+          // (never on asphalt: where a street crosses itself or a county road comes in there is no junction in the list, so
+          // the ground itself is asked, and the lamp slides along the curb to the nearest clear spot, or is left out)
+          let p, nx, ny, x, y, ok = false;
+          for (const du of [0, 4, -4, 8, -8, 12, -12, 16, -16]) {
+            const u = u0 + du; if (u < 2 || u > L - 2 || (du && line.nodes.some(n => Math.abs(n.u - u) < 9))) continue;
+            p = wlAt(line, u); nx = -p.dy * side; ny = p.dx * side; x = p.x + nx * o; y = p.y + ny * o;
+            if (slampClear(x, y, nx, ny)) { ok = true; break; }
+          }
+          if (!ok) continue;
           if (SLAMP.list.some(q => Math.abs(q.x - x) < 6 && Math.abs(q.y - y) < 6)) continue;   // (where two streets' lamps meet)
           const r = rnd(), Lm = {x, y, ax: -nx, ay: -ny, z: elev(x, y), out: r < 0.04, flick: r > 0.975, vis: true, f: -9};
           SLAMP.list.push(Lm);
