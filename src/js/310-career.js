@@ -334,6 +334,6 @@ function condBars(car) {
   const r = rosterOf(car), tank = tankFor(r.body), fuel = car.fuelPct !== undefined ? car.fuelPct : tankLeft(car) / tank * 100;   // a listing says fuelPct
   return `<div class="cr-bars">${row('Engine', car.engine)}${row('Body', car.body)}${row('Rust', car.rust, true)}${row('Oil life', car.oil)}${row('Tires', treadOf(car))}${CARS[r.body].electric ? '' : row('Fuel', fuel)}</div>`;
 }
-const paintOf = car => { const p = car.paint || rosterOf(car).paint; return car.dust ? mixHex(p, BF_DUST, car.dust) : p; };   // (dust: a barn find that has not run yet, 409-z-barn-finds)
+const paintOf = car => car.paint || rosterOf(car).paint;
 const carTitle = car => { const r = rosterOf(car); return `${car.year || r.year} ${r.name}${car.label ? ' ' + car.label : ''}`; };
 

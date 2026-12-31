@@ -9,7 +9,7 @@
 //   CAREER.barns {id: {h: day you heard, lv: hints so far (1 to 3), ask: day of the last one, seen, open, off (the cover), told
 //                (what the deal turned on), err (the errand: 1 said yes, 2 picked up), uid: your car, run: the day it ran}}. In the
 //                story's own save; a save without it has simply found nothing yet. Each step is saved as it happens
-//   car.find     the find's id; car.dust: how dusty its paint looks (paintOf, 310), until it runs; car.promise: never for sale
+//   car.find     the find's id; car.dirt: how dirty it is, as any car's (193): it comes with its years of dust (bfDust), until you wash it; car.promise: never for sale
 //   'bf:' + id   its place as a "seller's" spot, so a bought car waits there for a tow like any other (S3_MEETS, DC_XY)
 //
 // The barns are pads (S3_PLACES, barn: id) and stand there from the start, in every kind of open world drive. Without the rumor
@@ -127,6 +127,9 @@ const bfName = F => { const r = rosterOf(F.car); return `${F.car.year} ${r.name}
 const bfFirst = F => F.owner.name.split(' ')[0];
 const bfSay = (F, t) => log(`${bfFirst(F)}: ${t}`);
 // The car as a listing, the way s3AddCar and the condition bars want it
+// Its coat of dust, as a car's dirt is saved (193): d how much, k the color, o all of it settled over the years
+const bfDust = share => ({d: Math.round(clamp(62 + 65 * share, 0, 100)), k: BF_DUST.slice(1), o: 100});
+const bfOldDust = c => { if (c.dust && !c.dirt) c.dirt = bfDust(c.dust); delete c.dust; };   // (saves from before 2026-12-31 kept the dust as a paler paint: s3GarLoad)
 const bfList = F => Object.assign({oil: 5, tread: 8, fuelPct: 0, paint: null, wear: 4000 + F.xy[0]}, F.car, {nr: {k: F.car.nr, s: 4}});
 // A bought find stands at a "seller's" place. Not listed with the others, so no Marketplace ad is ever put in a barn
 for (const id of BF_IDS) {
@@ -379,9 +382,9 @@ const bfDoorK = id => BF.act && BF.act.kind === 'door' && BF.act.id === id ? smo
 const bfClothK = id => { const A = BF.act; if (A && A.kind === 'tarp' && A.id === id) return clamp((A.t - 0.35) / 2.1, 0, 1); const b = SM3.on && bfOf(id); return b && b.off ? 1 : 0; };
 // Is the car still standing there: not yours yet, or yours and waiting for a tow
 const bfHere = id => { const b = SM3.on && bfOf(id); if (!b || !b.uid) return true; const c = CAREER.cars.find(q => q.uid === b.uid); return !!(c && c.at === 'tow' && c.spot === 'bf:' + id); };
-const bfPaintOf = F => mixHex(mixHex(rosterOf(F.car).paint, BF_DUST, F.dust), '#6b4226', F.car.rust / 100 * 0.6);
+const bfPaintOf = F => mixHex(rosterOf(F.car).paint, '#6b4226', F.car.rust / 100 * 0.6);
 function bfDrawCar(id) {
-  const F = BF_FINDS[id], body = rosterOf(F.car).body, p = bfPlace(id, wkFoot(body)), was = NIGHT_K; if (!F.look1) F.look1 = bfList(F);
+  const F = BF_FINDS[id], body = rosterOf(F.car).body, p = bfPlace(id, wkFoot(body)), was = NIGHT_K; if (!F.look1) F.look1 = Object.assign(bfList(F), {dirt: bfDust(F.dust)});
   if (NIGHT_K === null) NIGHT_K = BF_DIM;   // (indoors: 409-trailer's hlDraw does the same for one that is yours)
   PARKED_CAR = 'empty'; WEAR_CAR = F.look1; drawOther(body, p.x, p.y, p.h, bfPaintOf(F)); WEAR_CAR = null; PARKED_CAR = false; NIGHT_K = was;
 }
@@ -562,15 +565,15 @@ $('ovB').addEventListener('click', ev => {
 function bfBuy(id) {
   const F = BF_FINDS[id], b = bfOf(id), p = bfPrice(id); if (!b || b.uid || !b.off || CAREER.money < p) return null;
   const l = bfList(F), c = s3AddCar(l, 'barn');
-  CAREER.money -= p; c.nr = Object.assign({}, l.nr, b.look ? {known: 1} : {}); c.at = 'tow'; c.spot = 'bf:' + id; c.find = id; c.dust = F.dust; if (F.keep) c.promise = "You gave Vic your word: Teddy's 'Cuda is not for sale";
+  CAREER.money -= p; c.nr = Object.assign({}, l.nr, b.look ? {known: 1} : {}); c.at = 'tow'; c.spot = 'bf:' + id; c.find = id; c.dirt = bfDust(F.dust); if (F.keep) c.promise = "You gave Vic your word: Teddy's 'Cuda is not for sale";
   if (CAREER.current === c.uid) CAREER.current = null;
   if (F.truth && !b.told) b.quiet = 1; b.uid = c.uid; b.day = CAREER.day; careerSave(); S3G.t = -1; sfx('ding');
   dcSoldTalk(c, null); const q = $('ovB').querySelector('p'); if (q) q.insertAdjacentHTML('beforebegin', `<p style="font-style:italic">${F.sold}</p>`);
   $('overlay').querySelector('.lbl').textContent = 'Barn find'; $('overlay').querySelector('h2').textContent = F.owner.name;
   return c;
 }
-// It runs (dcFixed): the dust comes off, and whoever told you hears of it (its scene, next time you are home)
-function bfRuns(car) { delete car.dust; const b = bfOf(car.find); if (b && !b.run) b.run = CAREER.day; }
+// It runs (dcFixed): whoever told you hears of it (its scene, next time you are home)
+function bfRuns(car) { const b = bfOf(car.find); if (b && !b.run) b.run = CAREER.day; }
 
 // ---- The search
 const BF_R = [0, 0, 950, 380];   // how wide a circle the map has at each hint (none for the first)

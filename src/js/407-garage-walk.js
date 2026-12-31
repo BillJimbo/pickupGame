@@ -639,7 +639,7 @@ function gwDrawSmooth(cam, cars) {
     const dz = (X && X.rideDz) || 0, tr = (ws && ws.r) || C.r || 0.3;
     gl.uniform1f(L.uTr, tr);
     smDent(gl, L, dentState(car.dents, e.id));   // (its crash damage: 143-dents.js)
-    const dirt = dirtOfCar(car); smDirt(gl, L, dirt && dirtPack(e.dirtA || (e.dirtA = new Float32Array(24)), [dirt, 1], e.id, tr, dz));   // (and what it was driven through: 193)
+    const dirt = dirtOfCar(car); smDirt(gl, L, dirt && dirtPack(e.dirtA || (e.dirtA = new Float32Array(DIRT_N)), [dirt, 1], e.id, tr, dz));   // (and what it was driven through: 193)
     gl.uniform1f(L.uWheel, 0); gl.uniform3f(L.uO, e.ox, e.oy, dz);
     bind(g); range(g, m.groups.body);
     if (dmg) { bind(dmg); range(dmg, dmg.m.groups.body); }

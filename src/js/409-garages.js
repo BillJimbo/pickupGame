@@ -36,6 +36,7 @@ function s3GarLoad(D) {
   for (const id in D.garages) if (!S3_GARAGES[id]) delete D.garages[id];
   if (!D.home || (D.home !== 'storage' && !D.garages[D.home])) D.home = 'storage';
   for (const c of D.cars) if (!c.at || (c.at !== 'storage' && c.at !== 'tow' && !D.garages[c.at])) c.at = D.home;   // (tow: at the seller's or on the trailer)
+  D.cars.forEach(bfOldDust);   // (409-z-barn-finds)
 }
 function s3GarSettle() { for (const c of CAREER.cars) c.at = s3CarAt(c); }   // (before home changes: gifts already delivered stay put)
 

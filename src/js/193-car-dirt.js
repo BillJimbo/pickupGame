@@ -8,12 +8,12 @@
 //   the step    dirtStep, once a frame (300): what the ground, the sky, water and speed do to it. The other cars share one
 //               state (DIRT.field), as if driven where you are, a little more or less on each (dirtFor).
 //   the picture carDirt() in DIRT_GLSL, worked out per pixel in the car's own frame from those numbers and a few of its
-//               measurements (dirtPack: 24 floats), so nothing is rebuilt. Both of the car shaders use it: the smooth bodies'
+//               measurements (dirtPack: 28 floats), so nothing is rebuilt. Both of the car shaders use it: the smooth bodies'
 //               (203) and the scenery's (220), which draws the box models: each dirty car's boxes are a stretch of the list
 //               (GLC.dirt) drawn with its numbers set. A clean car goes through neither. Classic mixes the colors of the
 //               boxes instead, in bands (dirtQuad).
 const DIRT = {field: null, map: '', arrs: [], used: 0, cur: null, shape: null, box: false, kind: 0, now: 0, gT: 0, g: null, save: 0};
-const dirtNew = () => ({m: 0, mw: 0, mc: [74, 56, 40], d: 0, dc: [176, 156, 122], s: 0, sh: 0, p: 0, w: 0});
+const dirtNew = () => ({m: 0, mw: 0, mc: [74, 56, 40], d: 0, dc: [176, 156, 122], s: 0, sh: 0, p: 0, w: 0, old: 0});
 const dirtClean = D => !D || (D.m < 0.012 && D.d < 0.012 && D.s < 0.012 && D.sh < 0.012 && D.p < 0.012 && D.w < 0.03);
 
 // ---- In the save: whole percentages and two colors, and nothing at all for a clean car. t: the story minute it was at, since
@@ -23,7 +23,7 @@ const dirtHex = c => c.map(v => clamp(Math.round(v), 0, 255).toString(16).padSta
 function dirtToSave(D) {
   const q = v => Math.round(clamp(v, 0, 1) * 100), o = {};
   if (q(D.m)) { o.m = q(D.m); o.c = dirtHex(D.mc); if (q(D.mw)) o.v = q(D.mw); }
-  if (q(D.d)) { o.d = q(D.d); o.k = dirtHex(D.dc); }
+  if (q(D.d)) { o.d = q(D.d); o.k = dirtHex(D.dc); if (q(D.old)) o.o = q(D.old); }
   if (q(D.s)) o.s = q(D.s); if (q(D.sh)) o.h = q(D.sh); if (q(D.p)) o.p = q(D.p); if (q(D.w) > 2) o.w = q(D.w);
   if (!Object.keys(o).length) return null;
   o.t = Math.round(dirtNow());
@@ -33,7 +33,7 @@ function dirtFromSave(o) {
   const D = dirtNew();
   if (!o || typeof o !== 'object') return D;
   const n = k => clamp(Number(o[k]) || 0, 0, 100) / 100, rgb = (h, c) => /^[0-9a-f]{6}$/i.test(h) ? smCol('#' + h) : c;
-  D.m = n('m'); D.mw = n('v'); D.mc = rgb(o.c, D.mc); D.d = n('d'); D.dc = rgb(o.k, D.dc); D.s = n('s'); D.sh = n('h'); D.p = n('p'); D.w = n('w');
+  D.m = n('m'); D.mw = n('v'); D.mc = rgb(o.c, D.mc); D.d = n('d'); D.dc = rgb(o.k, D.dc); D.s = n('s'); D.sh = n('h'); D.p = n('p'); D.w = n('w'); D.old = n('o');
   const gone = Math.max(0, dirtNow() - (Number(o.t) || 0)) / 60;   // (hours standing, in a garage or out of the way)
   D.mw = Math.max(0, D.mw - gone); D.w = Math.max(0, D.w - gone * 2); D.s = Math.max(0, D.s - gone); D.sh = Math.max(0, D.sh - gone); D.p = Math.max(0, D.p - gone * 0.7);
   return D;
@@ -67,7 +67,7 @@ const dirtWashLine = car => { const t = dirtSay(car); return t ? [[t + '   C: wa
 // In words, for the garage: '' for a car clean enough
 function dirtSay(car) {
   const D = dirtOfCar(car); if (!D) return '';
-  return D.m > 0.5 ? 'Covered in mud' : D.m > 0.12 ? 'Muddy' : D.d > 0.5 ? 'Thick with dust' : D.d > 0.15 ? 'Dusty' : D.p > 0.25 || D.s > 0.25 ? 'Snowy' : D.m + D.d > 0.06 ? 'A little dirty' : '';
+  return D.m > 0.5 ? 'Covered in mud' : D.m > 0.12 ? 'Muddy' : D.d > 0.5 ? D.old > 0.5 ? 'Under years of dust' : 'Thick with dust' : D.d > 0.15 ? 'Dusty' : D.p > 0.25 || D.s > 0.25 ? 'Snowy' : D.m + D.d > 0.06 ? 'A little dirty' : '';
 }
 
 // ---- What is happening to it
@@ -101,6 +101,8 @@ function dirtGrow(D, dt, E) {
     D.p = dirtAdd(D.p, 0.022 * fling * dt, 0.95);
     if (!E.loose) { D.d = dirtAdd(D.d, 0.004 * go * dt, 0.38); dirtTo(D.dc, [150, 150, 150], Math.min(1, go * dt * 0.05)); }   // (a winter road's gray spray)
   } else if (D.p > 0) D.p = Math.max(0, D.p - dt * (0.006 + 0.012 * go) * (E.cold ? 0.3 : 1));
+  // The dust of years in a barn (old: how much of it is that) blows off as it drives, down to what sticks, and the wipers clear the glass
+  if (D.old > 0 && v > 3) { const k = go * dt / 45; D.old = Math.max(0, D.old - k); if (D.d > 0.45) D.d = Math.max(0.45, D.d - k * 0.5); }
   // From the sky
   const rain = E.roof || E.flakes ? 0 : E.fall, snow = E.roof || !E.flakes ? 0 : E.fall, spray = !E.loose && !E.flakes ? 0.75 * E.wet * go : 0;
   if (snow > 0.03) {
@@ -173,13 +175,13 @@ function dirtRecord(Q) {
 function dirtReplay(h, at) {
   const L = Array.isArray(h.dirt) ? h.dirt : [], step = DIRT_RP / h.dt; let j = -1; while (j + 1 < L.length && L[j + 1][0] - step <= at) j++;
   const b = dirtFromSave(j < 0 ? null : L[j][1]), a = j < 1 ? null : dirtFromSave(L[j - 1][1]), k = j < 0 ? 1 : clamp((at - L[j][0]) / step + 1, 0, 1);
-  if (a) for (const q of ['m', 'mw', 'd', 's', 'sh', 'p', 'w']) b[q] = a[q] + (b[q] - a[q]) * k;
+  if (a) for (const q of ['m', 'mw', 'd', 's', 'sh', 'p', 'w', 'old']) b[q] = a[q] + (b[q] - a[q]) * k;
   S.dirtS = b; S.dirtCar = CAREER_CAR; DIRT.field = {S, mk: '', go: b, still: dirtNew()};
 }
 
 // ---- To the shader
 // The car's measurements: its axles, the tire's radius, the ends, the belt line, the foot of the windshield, the roof
-const DIRT_SHAPES = new Map();
+const DIRT_SHAPES = new Map(), DIRT_N = 28;   // (DIRT_N: how many numbers the shader gets)
 function dirtShape(id) {
   let s = DIRT_SHAPES.get(id);
   if (s) return s;
@@ -194,19 +196,18 @@ function dirtPack(a, H, id, r, dz = 0) {
   const D = H[0], k = H[1], B = dirtShape(id), c = D.mc, e = D.dc;
   a[0] = D.m * k; a[1] = Math.pow(D.d * k, 0.8); a[2] = D.s; a[3] = D.w; a[4] = c[0] / 255; a[5] = c[1] / 255; a[6] = c[2] / 255; a[7] = D.mw;
   a[8] = e[0] / 255; a[9] = e[1] / 255; a[10] = e[2] / 255; a[11] = LOWG() ? 0 : 1; a[12] = D.sh; a[13] = D.p * k; a[14] = B.wipe; a[15] = B.ws;
-  a[16] = B.fa; a[17] = B.ra; a[18] = r || B.r; a[19] = B.H + dz; a[20] = B.u0; a[21] = B.u1; a[22] = B.belt + dz; a[23] = B.sill + dz;
+  a[16] = B.fa; a[17] = B.ra; a[18] = r || B.r; a[19] = B.H + dz; a[20] = B.u0; a[21] = B.u1; a[22] = B.belt + dz; a[23] = B.sill + dz; a[24] = D.old;
   return a;
 }
 // A reused array for a car drawn this frame (back to the first at the start of the frame, from glcBegin)
-const dirtArr = () => DIRT.arrs[DIRT.used] ? DIRT.arrs[DIRT.used++] : (DIRT.arrs[DIRT.used++] = new Float32Array(24));
-const DIRT_NONE = new Float32Array(24);
+const dirtArr = () => DIRT.arrs[DIRT.used] ? DIRT.arrs[DIRT.used++] : (DIRT.arrs[DIRT.used++] = new Float32Array(DIRT_N));
 
 // What a pixel of the car becomes. b: where it is in the car's frame (for a wheel, round its axle in tire radii); n: which
 // way it faces; kind 0 paint, trim and the rest, 1 glass, 2 a lamp, 3 a wheel, 4 a rider; dist: from the eye.
 // mc: color and how much of it is lit whatever the sun does; mp: reflection, at grazing angles, highlight, its tightness;
 // N: the normal in the world, roughened by drops
 const DIRT_GLSL = `
-  uniform vec4 uK[6];   // [mud, dust, snow, wet] [mud color, how wet] [dust color, detail] [hood snow, packed snow, wiped glass's half width, foot of the windshield] [front axle, rear axle, tire radius, height] [tail, nose, belt, bottom of the painted body]
+  uniform vec4 uK[7];   // [mud, dust, snow, wet] [mud color, how wet] [dust color, detail] [hood snow, packed snow, wiped glass's half width, foot of the windshield] [front axle, rear axle, tire radius, height] [tail, nose, belt, bottom of the painted body] [settled dust, share]
   float kh(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
   float kn(vec3 p) {
     vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -249,7 +250,7 @@ const DIRT_GLSL = `
         float w = uK[3].z, h = (b.z - belt) / max(0.3, sqrt(max(0.0, 1.0 - n.z * n.z)));
         vec2 p1 = vec2(b.y + 0.62 * w, h + 0.1), p2 = vec2(b.y - 0.08 * w, h + 0.1);
         float R = 0.86 * w, s1 = (1.0 - smoothstep(R - 0.03, R + 0.01, length(p1))) * smoothstep(-0.02, 0.05, p1.y - 0.13), s2 = (1.0 - smoothstep(R - 0.03, R + 0.01, length(p2))) * smoothstep(-0.02, 0.05, p2.y - 0.13);
-        keep = 1.0 - 0.93 * max(s1, s2);
+        keep = 1.0 - 0.93 * max(s1, s2) * (1.0 - uK[6].x);   // (nobody has wiped a car in a barn)
       }
     }
     float soft = kind > 0.5 && kind < 1.5 ? 0.6 : kind > 1.5 && kind < 2.5 ? 0.75 : kind > 3.5 ? 0.6 : 1.0;
@@ -265,7 +266,8 @@ const DIRT_GLSL = `
     // Dust: a film, heavy at the back, low down and on whatever faces up
     if (dust > 0.0) {
       float f = wheel ? 0.85 : 0.48 + 0.28 * up + 0.36 * low + 0.42 * tail + 0.22 * arch + 0.12 * smoothstep(uK[5].y, uK[5].x, b.x);
-      f = clamp(dust * f * (0.72 + 0.56 * n1) * (0.88 + 0.24 * n3), 0.0, 0.86) * mix(1.0, soft, 0.6) * keep;
+      f = mix(f, 0.68 + 0.42 * up + 0.08 * low, uK[6].x);   // (settled from above over years, not thrown up)
+      f = clamp(dust * f * (0.72 + 0.56 * n1) * (0.88 + 0.24 * n3), 0.0, 0.86 + 0.07 * uK[6].x) * mix(1.0, soft, 0.6 - 0.25 * uK[6].x) * keep;
       mc.rgb = mix(mc.rgb, uK[2].rgb * (0.94 + 0.12 * n2) * (1.0 - 0.42 * wet), f); mc.w *= 1.0 - 0.45 * f; mp *= vec4(1.0 - f, 1.0 - f, 1.0 - 0.95 * f, 1.0);
     }
     // Mud: a smear, spatter round its edges, and caked where enough of it landed
@@ -350,7 +352,7 @@ function dirtMix(col, kind, face, u, z, B, H, night) {   // face: 0 side, 1 top,
   const low = wheel ? 1 : 1 - smooth01(B.sill - 0.05, B.sill + (0.3 + 0.8 * m) * (B.belt - B.sill), z), arch = wheel ? 1 : 1 - smooth01(1, 2.1, da), tail = wheel ? 0 : (1 - smooth01(0.02, 0.45, u - B.u0)) * (1 - smooth01(B.belt * 0.75, B.belt * 1.35, z));
   const shade = face === 1 ? 1 : face === 2 ? 0.78 : 0.88, to = (rgb, a) => { for (let i = 0; i < 3; i++) c[i] += (rgb[i] * shade - c[i]) * a; };
   if (D.w > 0) for (let i = 0; i < 3; i++) c[i] *= 1 - 0.16 * D.w;
-  if (d > 0) to(D.dc, clamp(d * (0.3 + 0.3 * (face === 1) + 0.38 * low + 0.4 * tail), 0, 0.8) * soft);
+  if (d > 0) to(D.dc, clamp(d * ((0.3 + 0.3 * (face === 1) + 0.38 * low + 0.4 * tail) * (1 - D.old) + (face === 1 ? 0.95 : 0.68) * D.old), 0, 0.88) * (soft + (1 - soft) * 0.4 * D.old));
   if (m > 0) { const a = Math.max(low * 0.78, arch, tail * 0.85, smooth01(0.55, 1, m) * 0.5) * m * soft; to(D.mc.map(v => (v * 1.62 + 19) * (1 - D.mw) + v * 0.86 * D.mw), clamp(smooth01(0.05, 0.62, a * (0.75 + 0.5 * n)) * 0.94, 0, 1)); }
   if (D.p > 0 && kind !== 4) to([205, 211, 220], smooth01(0.25, 0.8, Math.max(arch, low * 0.6, tail * 0.5) * D.p * k * (0.7 + 0.6 * n)) * 0.85 * soft);
   const s = u > B.ws - 0.05 && z < B.belt + 0.15 ? D.sh : D.s;
