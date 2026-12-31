@@ -535,7 +535,7 @@ function s3BuildUnit(slots) {
   gwBox(M, 0.05, 0.8, 1.0, 2.7, 0.72, 0.76, {side: '#6e5a42', top: '#8a7558'}, 8, 'x');
   for (const [lx, ly] of [[0.1, 1.05], [0.72, 1.05], [0.1, 2.62], [0.72, 2.62]]) gwBox(M, lx, lx + 0.03, ly, ly + 0.03, 0, 0.72, steel, 9);
   gwBox(M, 0.12, 0.2, 1.55, 2.05, 0.76, 1.16, '#2b2d30', 9);   // the monitor's back
-  gwBox(M, 0.2, 0.21, 1.58, 2.02, 0.79, 1.13, '#4fa3e0', 18);  // its screen, facing the room
+  s3PcScreen(M);  // its screen, facing the room (408-z-computer.js)
   gwBox(M, 0.12, 0.3, 1.74, 1.86, 0.76, 0.79, '#2b2d30', 9);
   gwBox(M, 0.34, 0.5, 1.5, 2.1, 0.76, 0.78, '#1d1f22', 9);     // the keyboard
   gwBox(M, 0.12, 0.5, 2.25, 2.45, 0.76, 1.2, '#1f2124', 9);   // the tower
@@ -675,77 +675,7 @@ function s3SettleAuctions(D) {
   return notes;
 }
 
-// ---- The computer: a desktop with two sites, as a page over the room
-function s3PcOpen(app = 'home') {
-  SM3.pc = app; GW.keys = {};
-  if (document.pointerLockElement) document.exitPointerLock();
-  $('s3pc').hidden = false; document.body.classList.add('s3pc');
-  s3PcRender();
-}
-function s3PcClose() { SM3.pc = null; const el = $('s3pc'); if (el) el.hidden = true; document.body.classList.remove('s3pc'); }
-const s3PcLeave = () => { s3PcClose(); if (GW.on && s3StoryDue()) s3EnterUnit(); };   // (up from the desk: buying your first car there brings Bill over)
-function s3PcKey(e) {
-  if (bookKey(e)) return true;   // (the Collection Book, open over it)
-  if (!SM3.pc) return false;
-  if (e.type === 'keydown' && (e.code === 'Escape' || e.code === 'Backquote')) { e.preventDefault(); if (SM3.pc === 'home') s3PcLeave(); else { SM3.pc = 'home'; s3PcRender(); } }
-  return true;
-}
-function s3PcRender(note = '') {
-  const el = $('s3pc'), app = SM3.pc;
-  const bar = `<div class="pc-bar"><b>${app === 'market' ? 'Marketplace' : app === 'auction' ? 'BidRun Auctions' : app === 'races' ? 'RaceDay' : app === 'parts' ? 'CrankCase Parts' : app === 'journal' ? 'Your Season' : app === 'garages' ? 'Garages' : app === 'wait' ? 'Clock' : app === 'mine' ? 'My Parts' : app === 'jobs' ? 'Job Board' : 'Desktop'}</b><span>${fmt$(CAREER.money)} · ${s3Spaces() - s3Free()}/${s3Spaces()} spaces at home · day ${CAREER.day}</span>
-    ${app !== 'home' ? '<button data-pc="home">Back</button>' : ''}<button data-pc="close">Close (Esc)</button></div>`;
-  let body = '';
-  if (app === 'home') {
-    body = wxForecast() + `<div class="pc-icons"><button data-pc="market"><i style="background:#2f7ad8">M</i><b>Marketplace</b><span>Used cars from private sellers. Go and meet one, or buy unseen. A new lot every day.</span></button>
-      <button data-pc="auction"><i style="background:#d8692a">B</i><b>BidRun Auctions</b><span>Older cars in like-new condition. Bid over a few days.</span></button>
-      <button data-pc="races"><i style="background:#3a9a4a">R</i><b>RaceDay</b><span>Every race in the county, what it takes to enter, and a tow to the track.</span></button>
-      <button data-pc="jobs"><i style="background:#2f8a7a">J</i><b>Job Board</b><span>Paid work open today: cars to tow for Ray, customers' cars at Bill's, and Gino's.</span></button>
-      <button data-pc="journal"><i style="background:#c79a1e">S</i><b>Your Season</b><span>The story so far, your trophies, and how you stand against the regulars.</span></button>
-      <button data-pc="parts"><i style="background:#b8322a">C</i><b>CrankCase Parts</b><span>Parts, repair kits and tools for your cars. Delivered to your unit the next morning.</span></button>
-      <button data-pc="mine"><i style="background:#8a6a3a">P</i><b>My Parts</b><span>Everything you own: kits on the shelf, what is on each car and what is spare, tires and tools.</span></button>
-      <button data-pc="garages"><i style="background:#6a5a8a">G</i><b>Garages</b><span>Your garages and what is in them, which one is home, and more space for rent or for sale.</span></button>
-      <button data-pc="book"><i style="background:#8a5a2a">&#9733;</i><b>Collection Book</b><span>Every car in the game, and the ones you have driven or owned.</span></button>
-      <button data-pc="wait"><i style="background:#3a7f86">W</i><b>Wait</b><span>Let some time go by: an hour or three, until dark, or until the shops open.</span></button></div>
-      <p class="pc-tip">Bill's note on the desk: "Sleep on the cot to end the day. New listings come in each morning. Dealers are east of the Beltway, by the mall. My garage is just across the road from you: come over and I'll teach you to wrench. Order parts and tools on CrankCase, and use my bay for the big jobs."</p>`;
-  } else if (app === 'market') {
-    body = s3MarketPage();   // (409-meetups.js)
-  } else if (app === 'auction') {
-    body = `<p class="pc-tip">Cars like new, bid on over a few days. Each auction closes at the end of its last day; if you lead then, it is yours (you need the money and a free space then).</p><div class="cr-list">` +
-      CAREER.auctions.map((a, i) => {
-        const r = rosterOf(a), left = a.endDay - CAREER.day, inc = s3Inc(a);
-        return `<div class="cr-card">${marketPhoto(a, r)}<h3>${a.year} ${r.name}</h3>
-          <div class="sub">${a.miles.toLocaleString('en-US')} miles · ${r.hp} hp · ${r.drive} · ${a.bids} bids</div>${condBars(a)}
-          <div class="note">"${a.note}"</div>
-          <div class="cr-row"><span class="cr-price">${fmt$(a.bid)}</span><span class="sub">${left <= 0 ? 'Closes tonight' : `Closes in ${left + 1} days`}${a.lead === 'you' ? ' · <b style="color:#9fd08a">YOU LEAD</b>' : a.lead ? ' · outbid' : ''}</span>
-          <button class="cr-btn" data-pc="bid" data-i="${i}"${a.lead === 'you' ? ' disabled' : ''}>${a.lead === 'you' ? 'Leading' : 'Bid ' + fmt$(a.bid + inc)}</button></div>
-          ${a.lead === 'you' ? '' : `<div class="cr-row"><span class="sub">Or jump ahead:</span><button class="cr-btn" data-pc="bidjump" data-i="${i}">Bid ${fmt$(s3Jump(a))}</button></div>`}</div>`;
-      }).join('') + '</div>';
-  }
-  else if (app === 'races') body = s3RacesPage();
-  else if (app === 'journal') body = s3JournalPage();
-  else if (app === 'parts') body = s3PartsPage();
-  else if (app === 'garages') body = s3GaragesPage();
-  else if (app === 'mine') body = s3MinePage();   // (409-my-parts.js)
-  else if (app === 'wait') body = s3WaitPage();   // (409-wait.js)
-  else if (app === 'jobs') body = jbPage();       // (409-z-job-board.js)
-  body = s3HomeSay(body); note = s3HomeSay(note);   // ("your unit", if home is somewhere else now)
-  el.innerHTML = `<div class="pc-win">${bar}${note ? `<div class="pc-note">${note}</div>` : ''}<div class="pc-body">${body}</div></div>`;
-}
-document.addEventListener('click', e => {
-  const b = e.target.closest('#s3pc [data-pc]');
-  if (!b || b.disabled) return;
-  const k = b.dataset.pc;
-  if (k === 'close') { s3PcLeave(); return; }
-  if (k === 'book') { bookOpen(); return; }
-  if (k === 'home' || k === 'market' || k === 'auction' || k === 'races' || k === 'parts' || k === 'journal' || k === 'garages' || k === 'wait' || k === 'mine' || k === 'jobs') { SM3.pc = k; s3PcRender(); return; }
-  if (k === 'buy') {
-    const c = s3MarketBuy(CAREER.market.list[Number(b.dataset.i)]); if (!c) return;   // (409-meetups.js)
-    s3GarAgain(); s3PcOpen('market');   // (rebuilt with the new car parked)
-    s3PcRender(`Bought: ${carTitle(c)}. The seller dropped it off at your unit.`);
-    return;
-  }
-  if (k === 'bid' || k === 'bidjump') { const a = CAREER.auctions[Number(b.dataset.i)]; const msg = s3Bid(a, k === 'bidjump' ? s3Jump(a) : 0); careerSave(); s3PcRender(msg); }
-});
+// ---- The computer is in 408-z-computer.js
 
 // ---- The dealers: a showroom you walk round. Used stock changes every three days, new stock is this year's models.
 function s3DealerStock(kind) {

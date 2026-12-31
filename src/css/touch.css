@@ -78,7 +78,6 @@ body.touch .tt-fav,body.touch .cr-fav{width:36px;height:36px}
 body.touch input,body.touch select{font-size:16px!important}
 body.touch .set-card{padding:12px 14px}
 body.touch #setNav{margin:6px 0 0;padding-bottom:8px}
-body.touch #s3pc .pc-win{width:100%;height:100%;border-width:4px;box-sizing:border-box}
 body.touch #studioUi button{min-height:38px}
 body.touch #studioUi .ph-sw button{width:34px;height:34px}
 @media (max-width:640px){
@@ -89,6 +88,5 @@ body.touch #studioUi .ph-sw button{width:34px;height:34px}
   body.touch #tcMid{bottom:190px!important}
   body.touch #tcL .tc-row{flex-wrap:wrap;max-width:44vw}
   body.touch #touch .big{width:66px;height:80px}
-  body.touch #s3pc .pp-row{grid-template-columns:1fr auto}
   body.touch .gr-row{grid-template-columns:70px 1fr 46px}
 }

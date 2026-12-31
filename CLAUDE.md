@@ -484,6 +484,8 @@ footprints too). Needs WebGL (an alert otherwise).
 
 ### Story mode (`408-story-mode.js`)
 
+The garage computer is in `408-z-computer.js` (a new app: one entry in `PC_APPS`, one drawing in `PC_ART`), styles in `css/computer.css`.
+
 The new first-person, open-world story (2026-12-14). Its own save `pt-story3d` in the career's format: while `SM3.on`,
 `CAREER` is that save (`careerSave` writes `S3_KEY`, `garageMax` returns `s3Spaces()`), and `showTitle` calls `s3Off`.
 Rooms are 407 room specs (`gwEnter(spec)`: `layout`, `build` returning `{M, S, obst, lights, W, spots, spawn, msg}`,
