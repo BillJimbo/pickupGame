@@ -65,7 +65,7 @@ const s3Round$ = p => { const s = s3MeetStep$(p); return Math.max(100, Math.roun
 
 // ---- The ad: made once for each listing (an older save's listings get theirs when they are next looked at)
 function s3Ads() {
-  const list = (CAREER.market && CAREER.market.list) || [], used = new Set(list.filter(l => l.ad).flatMap(l => [l.ad.spot, l.ad.who]).concat(dcWaiting().map(c => c.spot)));   // (places and people taken)
+  const list = (CAREER.market && CAREER.market.list) || [], used = new Set(list.filter(l => l.ad).flatMap(l => [l.ad.spot, l.ad.who]).concat(dcWaiting().map(c => c.spot), jtSpots()));   // (places and people taken; jtSpots: Ray's calls)
   for (const l of list) if (!l.ad || !S3_MEETS[l.ad.spot]) { s3Ad(l, used); used.add(l.ad.spot); used.add(l.ad.who); }
   return list;
 }

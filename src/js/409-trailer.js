@@ -23,7 +23,7 @@ const HL_CAP = {
 const hlLb = kg => `${(Math.round(kg * 2.205 / 50) * 50).toLocaleString('en-US')} lb`;
 const hlCap = body => HL_CAP[body] || (CARS[body] && CARS[body].tow) || 0;   // (a newer truck gives its own as car.tow)
 const hlBall = body => wkFoot(body).u0 - 0.15;   // where its hitch is
-const hlCar = uid => (uid && CAREER.cars.find(c => c.uid === uid)) || null;
+const hlCar = uid => (uid && (CAREER.cars.find(c => c.uid === uid) || jtCar(uid))) || null;   // (jtCar: a customer's car, on a call for Ray: 409-z-job-tow)
 function hlT() {
   const T = SM3.on && CAREER && CAREER.hauler; if (!T) return null;
   if (T.on && !hlCar(T.on)) { T.on = null; T.at = SM3.gar || s3HomeId(); }   // (sold: the trailer stays outside the garage)
@@ -150,19 +150,19 @@ function hlDay() {
 // ---- Cars waiting where you bought them, as things that stand in the world
 function hlWaits() {
   if (!WORLD || !WORLD.pads || !SM3.on) return [];
-  const L = dcWaiting(); if (!L.length) return L;
+  const L = dcWaiting(), J = jtWait(), jobs = J && !(HL.win && HL.win.o === J) ? [J] : []; if (!L.length) return jobs;   // (J: a customer's car: 409-z-job-tow)
   const M = WORLD.hlWait || (WORLD.hlWait = {});
   return L.map(car => {
     if (M[car.uid]) return M[car.uid];
     const body = rosterOf(car).body, f = wkFoot(body), p = s3MeetPlace(car.spot, f); if (!p) return null;
     return (M[car.uid] = {car, body, x: p.x, y: p.y, h: p.h, hx: Math.cos(p.h), hy: Math.sin(p.h), u0: f.u0, u1: f.u1, w: f.w});
-  }).filter(o => o && hlCar(o.car.uid) === o.car && (!HL.win || HL.win.o !== o));
+  }).filter(o => o && hlCar(o.car.uid) === o.car && (!HL.win || HL.win.o !== o)).concat(jobs);
 }
 // The waiting car behind the empty trailer, near enough for the cable
 function hlReach() {
   const T = hlOn(), p = T && !T.load && !HL.win && hlPose(); if (!p) return null;
   const [x, y] = hlDir(p, HL_TAIL); let best = null, bd = 11;
-  for (const o of hlWaits()) { const d = Math.hypot(o.x - x, o.y - y) - (o.car.find ? 13 : 0); if (d < bd) { bd = d; best = o; } }   // (out of a barn: the cable is run all the way in, so nobody has to back 40 m up a lane)
+  for (const o of hlWaits()) { const d = Math.hypot(o.x - x, o.y - y) - (o.car.find ? 13 : o.job ? JT_FAR : 0); if (d < bd) { bd = d; best = o; } }   // (out of a barn: the cable is run all the way in, so nobody has to back 40 m up a lane)
   return best;
 }
 function hlWinch(o) {
@@ -175,6 +175,7 @@ const hlSpotU = (body, flip) => { const f = wkFoot(body), mid = (f.u0 + f.u1) / 
 // Once a frame out in the world (from frameBody, driving or on foot)
 function hlFrame(dt) {
   const W = HL.win; if (!W) return;
+  if (W.out) return jtRoll2(dt);   // (a customer's car, coming off)
   const T = hlOn();
   if (!T || T.load || Math.abs(S.v) > 0.6 || W.o.car.at !== 'tow') { HL.win = null; if (T) log('The cable goes slack. Stop, and try again.', 'warn'); return; }
   W.t += dt; W.tick -= dt;
@@ -182,6 +183,7 @@ function hlFrame(dt) {
   if (W.t < HL_WINCH) return;
   const c = W.o.car; HL.win = null; delete c.spot; T.load = c.uid; T.flip = W.flip;
   hlApply(); careerSave(); sfx('clunk');
+  if (c.uid === 'tow') return jtLoaded();
   log(`The ${rosterOf(c).name} is on and strapped down. Take it to a garage with a space, or to Bill.`, 'ok');
 }
 // Where the car on the trailer (or on its way up) is: a pose for drawOther's RIDE, held on the deck
@@ -202,6 +204,7 @@ function hlCarPose(p, body, flip, W) {
 // ---- What T does at the wheel, and E on foot: {say, run}, or null
 function hlDrive() {
   if (!SM3.on || EVT !== null || MAP_KIND !== 'world' || HL.win || WK.on || Math.abs(S.v) > 0.8) return null;
+  const J = jtAct(); if (J) return J;   // (unloading a customer's car)
   const T = hlT(), p = T && T.on !== CAREER_CAR.uid ? hlPose() : null;
   if (p && hlCap(CFG.body)) {
     const [bx, by] = [S.x + Math.cos(S.h) * hlBall(CFG.body), S.y + Math.sin(S.h) * hlBall(CFG.body)], d = Math.hypot(bx - p.x, by - p.y), a = Math.abs(wrapA(S.h - p.h));
@@ -218,13 +221,14 @@ function hlFoot() {
     const bx = S.x + Math.cos(S.h) * hlBall(CFG.body), by = S.y + Math.sin(S.h) * hlBall(CFG.body);
     if (hlCap(CFG.body) && Math.hypot(bx - p.x, by - p.y) < 2.8 && Math.abs(wrapA(S.h - p.h)) < 1.1) return {say: 'pull the trailer onto the hitch', run: () => copsSayNo() || hlHitch(p)};
   }
+  const J = jtFoot(); if (J) return J;
   const o = hlWaits().find(q => near(q.x, q.y) < 4.2 && Math.abs(wrapA(Math.atan2(q.y - WK.y, q.x - WK.x) - WK.yaw)) < 1);
-  if (o) return hlReach() === o ? {say: `winch the ${rosterOf(o.car).name} onto the trailer`, run: () => hlWinch(o)} : {say: `getting the ${rosterOf(o.car).name} home`, run: () => copsSayNo() || dcSoldTalk(o.car)};
+  if (o) return hlReach() === o ? {say: `winch the ${rosterOf(o.car).name} onto the trailer`, run: () => hlWinch(o)} : o.job ? {say: `the ${rosterOf(o.car).name}`, run: jtTalk} : {say: `getting the ${rosterOf(o.car).name} home`, run: () => copsSayNo() || dcSoldTalk(o.car)};
   const q = hlLotAt(WK.x, WK.y, 5); return q ? {say: 'car trailers, to rent or buy', run: () => hlDesk(q)} : null;
 }
 const hlUse = () => { const A = WK.on ? hlFoot() : hlDrive(); if (!A) return false; A.run(); return true; };
 function hlPrompt() {
-  if (HL.win) return `Winching it on: ${Math.round(HL.win.t / HL_WINCH * 100)}%`;
+  if (HL.win) return HL.win.out ? `Rolling it off: ${Math.round((1 - HL.win.t / HL_WINCH) * 100)}%` : `Winching it on: ${Math.round(HL.win.t / HL_WINCH * 100)}%`;
   const A = WK.on ? hlFoot() : hlDrive(), G = hlAim();
   if (A && !(G && A.say.startsWith('car trailers'))) return WK.on ? padRoom('E: ' + A.say) : kt('{k:enter}: ' + A.say);
   return G ? `Back up to the trailer: ${G.d.toFixed(1)} m${Math.abs(G.off) > 0.5 ? `, ${Math.abs(G.off).toFixed(1)} m too far ${G.off > 0 ? 'right' : 'left'}` : ''}` : null;
@@ -247,6 +251,7 @@ function hlCam(dt) {
 // Stopping in a yellow box with a car on (from s3GarGo): it rolls into a space, if there is one. The line to show, or ''
 function hlUnload(id) {
   const T = hlOn(), c = T && hlLoad(); if (!c) return '';
+  if (c.uid === 'tow') return `The customer's ${rosterOf(c).name} stays on the trailer.`;   // (never into a garage of yours)
   if (s3GarFree(id, s3IsBike(c)) <= 0) return `No space in here for the ${rosterOf(c).name}: it stays on the trailer.`;
   T.load = null; T.flip = false; c.at = id; if (!CAREER.current && !c.nr) CAREER.current = c.uid;
   hlApply(); careerSave(); return `The ${rosterOf(c).name} is off the trailer.`;
@@ -271,6 +276,7 @@ function hlDraw(items, dist) {
   for (const q of hlLots()) if (dist(q.x, q.y) < 160) { const [x, y] = hlDir(q, 1.2, 2.1), cp = {x, y, hx: Math.cos(q.h), hy: Math.sin(q.h)};   // a sign and a key box on a post
     glcItem(items, dist(x, y), x, y, () => { const B = (a, b, c, e, z0, z1, col) => drawBox(cp, a, b, c, e, z0, z1, col, col, col, null); B(-0.04, 0.04, -0.04, 0.04, 0, 1.9, '#8c8f93'); B(-0.05, 0.05, -0.5, 0.5, 1.35, 1.95, '#d8692a'); B(0.05, 0.065, -0.36, 0.36, 1.68, 1.82, '#f4f1e8'); B(0.05, 0.065, -0.22, 0.22, 1.45, 1.57, '#f4f1e8'); B(0.04, 0.16, -0.12, 0.12, 0.95, 1.2, '#3a5a8a'); }); }
   for (const o of hlWaits()) if (GLC.on || !o.car.find) car(o.car, o.x, o.y, o.h, null);   // (in a barn on Classic: drawn between its walls, bfItems)
+  jtDraw(items, dist, car);   // (a call for Ray: its driver, the marker, where to unload)
   const T = hlT(), p = hlPose(); if (!T || !p) return;
   one(p, T.own ? '#4a5a6a' : '#d8692a');
   const c = hlLoad(), W = HL.win;
@@ -281,6 +287,7 @@ function hlDraw(items, dist) {
 // Solid: the standing trailer's deck and the waiting cars, for your car and on foot
 function hlSolids() {
   const L = hlWaits().slice(), add = p => L.push({x: p.x, y: p.y, hx: Math.cos(p.h), hy: Math.sin(p.h), u0: HL_TAIL, u1: -1.35, w: 1.25}), p = hlPose();
+  if (JT.left) L.push(JT.left);
   if (p && !p.on) add(p); for (const q of hlLots()) if (hlSpare(q)) add(q);
   return L;
 }
@@ -303,9 +310,9 @@ function hlMark(x, y, r, t) {
 }
 function hlMarks() {
   if (!SM3.on || !WORLD || !WORLD.pads) return [];
-  const out = hlWaits().map(o => ({id: 'wait:' + o.car.uid, name: `Your ${carTitle(o.car)}`, cat: 'meet', x: o.x, y: o.y, sub: 'Waiting for a tow', t: 'C'})), p = hlPose();
+  const out = hlWaits().filter(o => !o.job).map(o => ({id: 'wait:' + o.car.uid, name: `Your ${carTitle(o.car)}`, cat: 'meet', x: o.x, y: o.y, sub: 'Waiting for a tow', t: 'C'})), p = hlPose();
   if (p && !p.on) out.push({id: 'trailer', name: hlT().own ? 'Your trailer' : 'Your rented trailer', cat: 'meet', x: p.x, y: p.y, sub: hlLoad() ? `With the ${rosterOf(hlLoad()).name} on it` : 'Back a truck up to it', t: 'T'});
-  return out;
+  return out.concat(jtMarks());
 }
 function hlMini(x0, y0, size, k) {
   ctx.save(); for (const m of hlMarks()) hlMark(clamp(x0 + size / 2 + (m.x - S.x) * k, x0 + 7, x0 + size - 7), clamp(y0 + size / 2 + (m.y - S.y) * k, y0 + 7, y0 + size - 7), 5.5, m.t); ctx.restore();
@@ -313,6 +320,6 @@ function hlMini(x0, y0, size, k) {
 addMapIcons(() => hlMarks().concat(SM3.on ? hlLots().map(q => ({id: 'hl:' + q.id, name: `Car trailers, ${q.name}`, cat: 'shop', x: q.x, y: q.y, sub: `${fmt$(HL_RENT)} a day, or ${fmt$(HL_PRICE)}`, t: 'T'})) : []).map(m => Object.assign(m, {draw: (x, y, r) => hlMark(x, y, r * 0.9, m.t)})));
 addTravelBlock(() => HL.win ? 'Not while the winch is running.' : null);
 // What Bill puts on his lift: the car on the trailer, if there is one behind what you came in
-const hlOnTrailer = out => { const T = hlT(), c = hlLoad(); return c && out && T.on === out.uid ? c : out; };
+const hlOnTrailer = out => { const T = hlT(), c = hlLoad(); return c && c.uid !== 'tow' && out && T.on === out.uid ? c : out; };
 // Is the empty trailer here, in or outside the garage you are in? (for the line on a dead car)
 const hlBy = () => { const T = hlT(), on = T && T.on && hlCar(T.on); return !!on && !T.load && ((SM3.out && SM3.out.car === on) || s3CarAt(on) === s3GarIn()); };

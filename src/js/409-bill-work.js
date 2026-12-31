@@ -89,6 +89,7 @@ function bwLeave(car) {
   if (car.job || bwWhyNot(car, total, P.length) || copsSayNo()) return false;
   const T = hlT(), at = car.at === 'tow' ? bwRoomFor(car) : s3CarAt(car), drove = !!(SM3.out && SM3.out.car === car);
   if (T && T.load === car.uid) { T.load = null; T.flip = false; }
+  jtStay(null);   // (with a customer's car on it, it stands right here: 409-z-job-tow)
   if (T && T.on === car.uid) { T.on = null; T.at = at; }   // (your trailer doesn't stay hitched to a car on the lift)
   car.at = at; delete car.spot;
   for (const j of P) for (const it of j.own ? [].concat(j.own) : []) CAREER.inv.splice(CAREER.inv.indexOf(it), 1);

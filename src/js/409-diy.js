@@ -219,7 +219,7 @@ function s3WorkShown(msg) {   // the room again, with the car as it is now
 function s3WorkHud(dt, T) {
   const W = GW.work;
   if (!W) return;
-  if (W.spec !== GW.spec || !CAREER.cars.includes(W.car)) { GW.work = null; return; }
+  if (W.spec !== GW.spec || !W.cust && !CAREER.cars.includes(W.car)) { GW.work = null; return; }
   const on = GW.keys.KeyE && T && T.car && T.car.car === W.car;
   if (on) {
     W.t += dt; W.tick -= dt;
@@ -374,7 +374,7 @@ function s3LessonsOpen(note = '') {
       ${have ? `<div class="sub" style="font-style:italic">${k.say}</div>` : ''}<div class="cr-row"><span></span>${btn}</div></div>`;
   }).join('');
   $('crBody').innerHTML = `<p class="cr-bill">${note || s3BillAdvice() || (CAREER.skills.length ? '"What do you want to learn today, kid?"' : '"I\'m not doing your work for you. But I\'ll show you how. Start with the basics."')}</p>
-    ${bwBillList()}<div class="cr-row" style="margin-bottom:8px"><span class="sub">Lessons go in order. The work needs the tools too: order them on CrankCase, or use my bay (${s3BayFee() ? fmt$(s3BayFee()) + ' a job' : 'free'}).</span><button class="cr-btn" id="s3ShopDone" type="button">Done (Esc)</button></div>
+    ${jcBillHtml()}${bwBillList()}<div class="cr-row" style="margin-bottom:8px"><span class="sub">Lessons go in order. The work needs the tools too: order them on CrankCase, or use my bay (${s3BayFee() ? fmt$(s3BayFee()) + ' a job' : 'free'}).</span><button class="cr-btn" id="s3ShopDone" type="button">Done (Esc)</button></div>
     <div class="bs-svc">${cards}</div>`;
   $('career').scrollTop = 0;
 }

@@ -9,7 +9,8 @@ const s3WaitOn = () => SM3.on && !!CAREER && EVT === null && RACE === null && LE
 // Why you can't wait now, or null
 function s3WaitWhy() {
   if (SP) return 'You have pizzas to deliver first.';
-  for (const fn of addTravelBlock.list || []) { const t = fn(); if (t) return t; }
+  for (const fn of addTravelBlock.list || []) { if (fn.travel) continue; const t = fn();   // (travel: only fast travel minds)
+    if (t) return t; }
   if (SM3.talk) return "Not with someone waiting on you.";
   if (!GW.on && !WK.on && Math.hypot(S.v, S.vy || 0) > 1) return 'Stop first.';
   return null;

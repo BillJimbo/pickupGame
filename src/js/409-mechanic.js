@@ -23,6 +23,7 @@ const mgOn = () => MG.on && GW.on && GW.work === MG.W;
 const mgRing = (n, r, a0 = -Math.PI / 2) => Array.from({length: n}, (_, i) => [Math.cos(a0 + i * 2 * Math.PI / n) * r, Math.sin(a0 + i * 2 * Math.PI / n) * r]);
 function mgFor(W) {
   if (!W) return null;
+  if (W.stages) return W.stages;   // (a customer's brakes: 409-z-job-customers)
   const r = rosterOf(W.car), C = CARS[r.body], sh = C.shape || C.sideShape || {}, cat = W.act === 'part' || W.act === 'cosm' ? W.ds.key.split(':')[0] : W.ds.kind;
   if (C.horse) return mqStages(W, cat, C);   // (nobody torques a horse)
   const bike = !!(sh.bike || sh.trike || sh.anim), short = mgShort('bolts');
@@ -99,7 +100,7 @@ function mgNextStage(q) {
 function mgFinish() {
   const W = MG.W, g = MG.end.g;
   W.grade = g; W.waste = mgWaste(g, W); W.games = [...new Set(MG.stages.map(D => D.game || 'bolts'))];
-  mgClose(); if (W.act === 'diag') dcFound(W); else s3FinishJob(W);
+  mgClose(); if (W.cust) jcDone(W); else if (W.act === 'diag') dcFound(W); else s3FinishJob(W);
 }
 // From s3FinishJob, once the part is on: returns a few words for the message
 function mgResult(W, car) {
