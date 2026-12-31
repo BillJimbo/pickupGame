@@ -197,8 +197,8 @@ function glInit() {
           float open = smoothstep(0.456, 0.496, k) * (1.0 - onRoad), gnd = abs(uSnow);
           float rd = mix(uRoadSn.y, mix(uRoadSn.x, uRoadSn.z, smoothstep(0.3, 0.7, cls)), onRoad);
           float bank = onRoad > 0.0 ? 0.0 : smoothstep(0.7, 0.95, x.g) * 0.15;   // (thrown up along the edge by the plow)
-          float am = mix(rd * (1.0 - 0.55 * trk * onRoad), min(1.0, gnd + bank * gnd), open), n = mix(nz.x, nz.y, 0.5);
-          float sk = am <= 0.0 ? 0.0 : smoothstep(n - 0.2, n + 0.2, am * 1.45 - 0.25);   // (it comes and goes in patches, not as a gray wash)
+          float am = mix(rd * (1.0 - 0.65 * trk * onRoad), min(1.0, gnd + bank * gnd), open), n = mix(nz.x, nz.y, 0.5);
+          float sk = am <= 0.0 ? 0.0 : smoothstep(n - 0.2, n + 0.2, am * 1.3 - 0.1);   // (it comes and goes in patches, not as a gray wash)
           sk *= mix(0.9, 0.97, open);
           if (uSnow < 0.0) sk *= 0.45 + 0.4 * smoothstep(-0.05, 0.02, col.g - col.r);
           col *= 1.0 - 0.2 * (1.0 - open) * min(1.0, gnd * 2.0) * step(k, 0.7);   // (a plowed road is wet and dark with salt)

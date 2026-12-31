@@ -24,7 +24,7 @@ const SEA_GRASS = [[1.2, 1.3, 1.06], [1.1, 1.0, 0.94], [1.5, 1.06, 1.16], [1.62,
 const SEA_FIELDS = [
   [[122, 146, 70], [92, 142, 58], [116, 90, 62], [112, 146, 66], [104, 150, 62], [126, 98, 68]],
   null,
-  [[206, 180, 100], [170, 154, 84], [116, 90, 62], [196, 164, 88], [150, 134, 76], [146, 114, 76]],
+  [[190, 160, 104], [170, 154, 84], [116, 90, 62], [196, 164, 88], [150, 134, 76], [146, 114, 76]],
   [[150, 136, 100], [126, 116, 78], [108, 86, 64], [142, 130, 96], [116, 112, 74], [116, 96, 74]]];
 const SEA_PLAINS = [[136, 158, 86], [158, 160, 96], [176, 156, 92], [160, 144, 104]];
 const SEA_FLOOR = [[[96, 92, 50], [84, 98, 46], [92, 80, 50], [78, 104, 48], [104, 92, 52]], [[76, 100, 46], [84, 108, 48], [82, 88, 46], [70, 96, 44], [92, 102, 52]], null, [[112, 88, 62], [124, 98, 66], [96, 76, 56], [104, 94, 70], [116, 84, 58]]];
@@ -100,7 +100,7 @@ function seaSnowOn(c, sf) {
   const road = (DET_K[sf] ?? 0.8) <= 0.46, dirt = sf === 6 || sf === 7;
   let k = MAP_KIND === 'world' ? seaSnowOf(sf) : isOffMap() ? SEA.cover * (c[1] > c[0] - 5 ? 0.8 : 0.45) : road || dirt ? 0 : SEA.cover;
   if (road) { k *= 0.85; const d = 1 - 0.2 * Math.min(1, SEA.cover * 2) * (1 - k); c = [c[0] * d, c[1] * d, c[2] * d]; }
-  return k ? mix3(c, SEA_WHITE, Math.min(1, k * 1.25)) : c;
+  return k ? mix3(c, SEA_WHITE, road ? k * 0.8 : Math.min(1, k * 1.25)) : c;   // (a snowed-over road stays a little grayer than the land, so it can be followed)
 }
 
 // ---- The trees. Each one turns, drops its leaves and comes out again in its own time (seaDice: three dice of its own)
