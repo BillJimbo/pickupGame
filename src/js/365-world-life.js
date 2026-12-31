@@ -2,8 +2,8 @@
 // Everyday cars drive the open world's connecting roads (WORLD.links) and the Beltway, both ways, keeping right. They
 // live only round you: a few dozen, put down 250-600 m away out of sight and taken away again past 800 m, so the whole
 // 44 km of road seems busy. Each one follows its road's center line at a lane offset, slows for bends, follows the car
-// ahead (and you), carries on at a junction onto the road it meets, and waits at a road's end (a town street) until you
-// are gone. Hitting one trades momentum by weight like a racer (400's aiHitPlayer), and a hard hit spins it off.
+// ahead (and you), and at a junction or a road's end carries on: onto another road, through a pass or a track, into a town
+// or out of one (364 has the roads and the junctions, 093 how they all drive in the wet). Hitting one trades momentum by weight like a racer (400's aiHitPlayer), and a hard hit spins it off.
 const WL = {cars: [], s: null, ends: null, hornT: 0};
 const WL_N = () => LOWG() ? 14 : 26;
 // Fewer out at night: the share of the day's traffic (and of the people on the sidewalks) by the time of day
@@ -32,30 +32,13 @@ function wlAt(Lk, u) {
   WLP.dx = (b[0] - a[0]) / len; WLP.dy = (b[1] - a[1]) / len; WLP.x = a[0] + (b[0] - a[0]) * f; WLP.y = a[1] + (b[1] - a[1]) * f;
   return WLP;
 }
-// Where each open road's ends meet another road: {li, u} of the nearest point of any other road within 16 m
-function wlEnds() {
-  if (WL.ends && WL.ends.W === WORLD) return WL.ends;
-  const L = WORLD.links, E = {W: WORLD, a: [], b: []};
-  L.forEach((Lk, li) => {
-    if (Lk.closed) return;
-    for (const [side, p] of [['a', Lk.pts[0]], ['b', Lk.pts[Lk.pts.length - 1]]]) {
-      let best = null;
-      L.forEach((M, mi) => {
-        if (mi === li) return;
-        const c = wlCum(M);
-        M.pts.forEach((q, k) => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d < 16 && (!best || d < best.d)) best = {d, li: mi, u: c[k]}; });
-      });
-      E[side][li] = best;
-    }
-  });
-  return (WL.ends = E);
-}
 // A lane for a road: the Beltway has two each way (1.9 and 5.6 m right of the middle), the rest one
 const wlLane = (Lk, fast) => Lk.ring ? (fast ? 1.9 : 5.6) : Math.min(1.9, Lk.rw * 0.47);
 function wlPose(c) {
-  if (c.turn) { turnPose(c); return; }   // (a turn under way: 145)
-  const p = wlSmooth(WORLD.links[c.li], c.u), dx = p.dx * c.dir, dy = p.dy * c.dir;
+  if (c.turn) { turnPose(c); wetPose(c); return; }   // (a turn under way: 145)
+  const p = wlSmooth(TR.roads[c.li], c.u), dx = p.dx * c.dir, dy = p.dy * c.dir;
   c.x = p.x - dy * c.lane; c.y = p.y + dx * c.lane; c.h = Math.atan2(dy, dx); c.fx = dx; c.fy = dy;
+  wetPose(c);
 }
 // Set off on a turn (145): T the curve, then the road, place and direction the car has at its end. Its old road is noted, so
 // the car behind waits for its tail to clear
@@ -74,21 +57,24 @@ function wlSpawn(c, me) {
     if (d < 250 || d > 600) continue;
     if (tries < 30 && ((x - me.x) * cf + (y - me.y) * sf) > 0 && d < 450) continue;   // (not popping up in front of you)
     const Lk = WORLD.links[g.link];
-    if (tries < 30 && WL.cars.some(o => o !== c && o.li >= 0 && Math.hypot(o.x - x, o.y - y) < 25)) continue;   // (nor on top of another car)
+    if (WL.cars.some(o => o !== c && o.li >= 0 && Math.hypot(o.x - x, o.y - y) < 25)) continue;   // (nor on top of another car)
+    const best = Math.max(TR.w[g.link][0], TR.w[g.link][1]), dir = trDir(g.link);   // (the way it goes: seldom to a dead end, 364)
+    const go = (dir > 0 ? trLen(Lk) - g.cu - t : g.cu + t); if (!Lk.closed && go < 80) continue;   // (with room to slow for the road's end)
+    if (best < 0.1 && WL.cars.filter(o => o !== c && o.li >= 0 && o.dead).length > 1) continue;   // (out where every way is a dead end, two cars at most)
     const body = c.body && Math.random() < 0.3 ? c.body : (B => B[Math.floor(Math.random() * B.length)])(NIGHT_TRAFFIC_CARS.filter(b => CARS[b]));
     const paints = PAINTS.filter(q => q[1]), R = ROSTER.find(r => r.body === body);
-    Object.assign(c, {li: g.link, u: g.cu + t, dir: Math.random() < 0.5 ? 1 : -1, fast: Math.random() < 0.5, v: 0, wreck: null, dents: null, wait: 0, hit: 0, turn: null, next: null,
+    Object.assign(c, {li: g.link, u: g.cu + t, dir, dead: best < 0.1, fast: Math.random() < 0.5, v: 0, wreck: null, dents: null, wait: 0, hit: 0, turn: null, next: null, out: null, at: null, from: null, wt: 0, slip: null, late: 0,
       cruise: (Lk.ring ? 25 : 19) + Math.random() * 6 - (c.fast ? 0 : 2), body, paint: Math.random() < 0.5 && R ? R.paint : paints[Math.floor(Math.random() * paints.length)][1],
       kg: CARS[body].mass || 1400, w: wkFoot(body).w, Lh: (f => (f.u1 - f.u0) / 2)(wkFoot(body))});
     c.lane = wlLane(Lk, c.fast); c.v = c.cruise * 0.9;
     wlPose(c);
     return true;
   }
-  c.li = -1; return false;
+  c.li = -1; c.idle = 0.5; return false;   // (nowhere just now: tried again in half a second)
 }
 // How hard the road bends in the next 40 m (radians per meter)
 function wlBend(c) {
-  const Lk = WORLD.links[c.li], p = wlAt(Lk, c.u), a = Math.atan2(p.dy, p.dx), q = wlAt(Lk, c.u + c.dir * 35), b = Math.atan2(q.dy, q.dx);
+  const Lk = TR.roads[c.li], p = wlAt(Lk, c.u), a = Math.atan2(p.dy, p.dx), q = wlAt(Lk, c.u + c.dir * 35), b = Math.atan2(q.dy, q.dx);
   return Math.abs(wrapA(b - a)) / 35;
 }
 // A car horn from where a car is: two detuned square waves through a low-pass, quieter with distance
@@ -104,13 +90,14 @@ function wlHorn(x, y, len) {
 function worldLifeStep(dt) {
   if (MAP_KIND !== 'world' || !WORLD || !WORLD.linkSegs) return;
   if (WL.s !== S) { WL.s = S; WL.cars = []; }   // (a new drive: a fresh lot of traffic)
-  const me = wlMe(), N = Math.round(WL_N() * lifeBusy());
+  trNet(); wetDrive();
+  const me = wlMe(), N = Math.round(WL_N() * lifeBusy()), coming = trComing(TL.s === S ? TL.cars : [], 'county');
   WL.hornT = Math.max(0, WL.hornT - dt);
   while (WL.cars.length < N) { const c = {}; wlSpawn(c, me); WL.cars.push(c); }
   WL.cars = lifeTrim(WL.cars, N, me, 400);
-  const ends = wlEnds();
+  let moved = false;
   for (const c of WL.cars) {
-    if (c.li < 0) { wlSpawn(c, me); continue; }
+    if (c.li < 0) { if (!((c.idle -= dt) > 0)) wlSpawn(c, me); continue; }
     const dMe = Math.hypot(c.x - me.x, c.y - me.y);
     if (dMe > 800) { wlSpawn(c, me); continue; }
     c.hit = Math.max(0, c.hit - dt);
@@ -120,58 +107,38 @@ function worldLifeStep(dt) {
       if (w.t <= 0 && dMe > 120) wlSpawn(c, me);
       continue;
     }
-    const Lk = WORLD.links[c.li], len = wlCum(Lk)[wlCum(Lk).length - 1];
+    const Lk = TR.roads[c.li], len = trLen(Lk);
     // bends: no faster than about 0.3 g round them
-    const k = wlBend(c);
-    let want = k > 1e-4 ? Math.min(c.cruise, Math.sqrt(3 / k)) : c.cruise;
-    want *= wxSlow();   // (091: easing off on a wet road)
+    const k = wlBend(c), top = Lk.top ? Math.min(c.cruise, Lk.top) : c.cruise;
+    wetSlip(c, k, dt);   // (093)
+    let want = (k > 1e-4 ? Math.min(top, Math.sqrt(3 / k) * WD.bend) : top) * WD.slow;
     // the car ahead in its lane, the Beltway's wrap included
-    for (const o of WL.cars) {
-      if (o === c || o.wreck) continue;
-      let g = leadGap(c, o); if (g === null || (o.li === c.li && Math.abs(o.lane - c.lane) > 1.5)) continue;
+    for (const L of [WL.cars, coming]) for (const o of L) {
+      if (o === c || o.wreck || c.out || Math.abs(o.x - c.x) > 130 || Math.abs(o.y - c.y) > 130) continue;   // (too far off to matter)
+      let g = o.li !== c.li && TR.twin[c.li] ? trTwin(c, o) : leadGap(c, o); if (g === null || (o.li === c.li && !o.out && Math.abs(o.lane - c.lane) > 1.5)) continue;
       if (Lk.closed) g = ((g % len) + len) % len;
       const gap = g - c.Lh - o.Lh;   // (bumper to bumper)
-      if (g > 0 && gap < 36) want = Math.min(want, gap < 3 ? 0 : o.v + (gap - 7) * 0.5);
+      if (g > 0 && gap < 110) want = Math.min(want, wetFollow(c, gap, o.v, 3, 7));
     }
+    if (Lk.venue) want = Math.min(want, lapsAhead(c, Lk, len));   // (someone lapping the track)
     // you, ahead in its path (on foot too): it slows behind you, stops, and leans on the horn if you stay there
     const ex = me.x - c.x, ey = me.y - c.y, al = ex * c.fx + ey * c.fy - hlTail(c), sd = -ex * c.fy + ey * c.fx;
-    if (al > 0 && al < 45 && Math.abs(sd) < c.w + (me.foot ? 0.6 : 1.1)) {
+    if (al > 0 && al < 45 + WD.far && Math.abs(sd) < c.w + (me.foot ? 0.6 : 1.1)) {
       const myV = me.foot ? 0 : Math.max(0, me.v * Math.cos(S.h - c.h));
-      want = Math.min(want, al < c.Lh + 4 ? 0 : myV + (al - c.Lh - 6) * 0.6);
+      want = Math.min(want, al < c.Lh + 4 ? 0 : myV + (al - c.Lh - 6) * 0.6, WD.w ? wetFollow(c, al - c.Lh, myV, 4, 6) : 1e9);
       if (c.v < 1 && al < 14) { c.wait += dt; if (c.wait > 2) { wlHorn(c.x, c.y, 0.35 + Math.random() * 0.5); c.wait = -2 - Math.random() * 3; } }
     } else c.wait = 0;
-    // a road's end: round onto the road it meets once there is room, or (a town street) round in the road and back
-    const end = c.dir > 0 ? len : 0, g = Lk.closed || c.turn ? 1e9 : (end - c.u) * c.dir;
-    if (g < 45) {
-      const e = (c.dir > 0 ? ends.b : ends.a)[c.li];
-      if (e) {
-        const M = WORLD.links[e.li], mlen = wlCum(M)[wlCum(M).length - 1];
-        if (!c.next) {
-          const dir = M.closed || (e.u > 2 && e.u < mlen - 2) ? (Math.random() < 0.5 ? 1 : -1) : e.u < 2 ? 1 : -1, lane = wlLane(M, c.fast);
-          const w = q => ({x: q.x, y: q.y, dx: q.dx, dy: q.dy}), A = w(wlAt(Lk, end)), N = w(wlAt(M, e.u));
-          c.next = Object.assign(turnSpan(A, {dx: A.dx * c.dir, dy: A.dy * c.dir}, c.lane, N, {dx: N.dx * dir, dy: N.dy * dir}, lane, Math.min(Lk.rw - c.lane, M.rw - lane), 10), {dir, lane, M});
-        }
-        const q = c.next, left = g - q.g, u = e.u + q.dir * q.e;
-        want = Math.min(want, Math.sqrt(q.v * q.v + 5 * Math.max(0, left)));
-        if (left < 12) {
-          // room to join: nobody in that lane within 14 m of where it comes on (else it waits at the junction)
-          const busy = WL.cars.some(o => o !== c && o.li === e.li && o.dir === q.dir && !o.wreck && Math.abs(o.u - u) < 14);
-          if (busy) { want = Math.min(want, left < 0.4 ? 0 : Math.sqrt(6 * left)); if (c.v < 0.3 && Math.random() < dt / 3) c.next = null; }
-          else if (left <= 0) wlTurn(c, makeTurn([{x: c.x, y: c.y, h: c.h}, lanePose(M, u, q.dir, q.lane)], q.v), e.li, M.closed ? u : clamp(u, 0, mlen), q.dir, q.lane);
-        }
-      } else {
-        want = Math.min(want, Math.sqrt(9 + 5 * Math.max(0, g - uturnSpan())));
-        if (g <= uturnSpan() && dMe > 260) { wlSpawn(c, me); continue; }   // (too far off to see: another driver elsewhere)
-        if (g <= uturnSpan()) wlTurn(c, uturn(Lk, c, end), c.li, end - c.dir * 13, -c.dir, c.lane);
-      }
-    }
-    if (c.turn) want = Math.min(want, c.turn.v);
-    c.v = approach(c.v, Math.max(0, want), (want < c.v ? 6 : 2) * dt);
-    if (!c.turn) c.u += c.v * c.dir * dt;
-    else if ((c.turn.s += c.v * dt) >= c.turn.L) c.turn = null;
+    // the junctions and the road's end (364)
+    const jn = trAhead(c, len, me, dMe, dt);
+    if (jn < 0) continue;   // (taken away: another driver elsewhere)
+    want = Math.min(want, jn);
+    wetSpeed(c, want, dt);
+    if (!c.turn) { c.u += c.v * c.dir * dt; if (Lk.closed) c.u = ((c.u % len) + len) % len; }
+    else if ((c.turn.s += c.v * dt) >= c.turn.L) { if (c.out) { moved = c.gone = true; continue; } c.turn = null; }
     wlPose(c);
     if (!me.foot && dMe < 8) wlHit(c);
   }
+  if (moved) { const go = WL.cars.filter(c => c.gone); WL.cars = WL.cars.filter(c => !c.gone); for (const c of go) { c.gone = false; trMove(c); } }   // (into a town or the city)
   if (me.foot) wlPushWalker();
   nightWorldStep(dt);   // and Midnight City's traffic (185)
   streetStep(dt);     // and its street racers (409-street)
@@ -238,7 +205,7 @@ function worldLifeItems(items, dist) {
     if (c.li < 0) continue;
     const d = dist(c.x, c.y);
     if (d > 420) continue;
-    glcItem(items, d, c.x, c.y, () => { NIGHT_CAR = {brake: wlBraking(c)}; DENT_CAR = rustBeater(c); drawOther(c.body, c.x, c.y, c.h, c.paint); NIGHT_CAR = null; });
+    glcItem(items, d, c.x, c.y, () => { NIGHT_CAR = {brake: wlBraking(c), blink: trBlink(c), on: wetLamps(c)}; DENT_CAR = rustBeater(c); drawOther(c.body, c.x, c.y, c.h, c.paint); NIGHT_CAR = null; });
   }
 }
 
@@ -267,7 +234,10 @@ function townLines() {
       const pts = pl.map(([x, y]) => [x + R.ox, y + R.oy]);
       TL.lines.push({pts, closed: !!closed, loop: !!closed, ring: ring && {cx: ring.cx + R.ox, cy: ring.cy + R.oy, R: ring.R}, rw: R.rw, walk: side, town: TL.towns.length, nodes: []});
     }
-    TL.towns.push({R, box: R.box, lines: TL.lines.slice(first)});
+    const T = {R, box: R.box, lines: TL.lines.slice(first)};
+    // Willow Bend's county roads: cars only (no houses or sidewalks, so nobody walks there and no street lamps)
+    if (R.kind === 'willow') for (const {pl} of WB_LINES.filter(L => L.bare)) TL.lines.push({pts: pl.map(([x, y]) => [x + R.ox, y + R.oy]), closed: false, loop: false, ring: null, rw: R.rw, walk: side, town: TL.towns.length, nodes: []});
+    T.drive = TL.lines.slice(first); TL.towns.push(T);
   }
   // the junctions: line pieces that cross, and a line's end lying on another line
   const L = TL.lines;
@@ -299,16 +269,22 @@ function townLines() {
     }
   }
   for (const a of L) a.nodes.sort((p, q) => p.u - q.u);
+  // For the cars, a street ending on another is a junction on that one too, so they can turn off it as well as onto it
+  // (kept apart from `nodes`, which the street lamps and parked cars are laid out by)
+  for (const a of L) a.drive = a.nodes.slice();
+  L.forEach((a, i) => { for (const n of a.nodes) { const b = L[n.li]; if (!b.drive.some(q => q.li === i && Math.abs(q.u - n.u2) < 3)) b.drive.push({u: n.u2, li: i, u2: n.u, x: n.x, y: n.y, thru: n.u2 > 2 && n.u2 < b.cum[b.cum.length - 1] - 2}); } });
+  for (const a of L) a.drive.sort((p, q) => p.u - q.u);
   // Downtown's traffic lights (330): each junction that has one carries it
-  for (const T of TL.towns) if (T.R.kind === 'city') for (const a of T.lines) for (const n of a.nodes)
+  for (const T of TL.towns) if (T.R.kind === 'city') for (const a of T.lines) for (const n of a.drive)
     n.sig = CITY_SIGNALS.find(q => Math.abs(q.x + T.R.ox - n.x) < 2 && Math.abs(q.y + T.R.oy - n.y) < 2) || null;
   return TL;
 }
 const TL_LEN = a => a.cum[a.cum.length - 1];
 function tlPose(c) {
-  if (c.turn) { turnPose(c); return; }
+  if (c.turn) { turnPose(c); wetPose(c); return; }
   const p = wlSmooth(TL.lines[c.li], c.u), dx = p.dx * c.dir, dy = p.dy * c.dir;
   c.x = p.x - dy * c.lane; c.y = p.y + dx * c.lane; c.h = Math.atan2(dy, dx); c.fx = dx; c.fy = dy;
+  wetPose(c);
 }
 const PED_SHIRTS = ['#c4302b', '#2f6fd0', '#e8e4da', '#3a7a3c', '#e0a43a', '#6b3fa0', '#1b1b1b', '#d86a9a', '#7a8a96', '#b85a2a'];
 const PED_PANTS = ['#2a3550', '#1b1b1b', '#5a4a3a', '#7a7468', '#3a4a5a', '#c8b89a'];
@@ -319,11 +295,12 @@ const tlPick = A => A[Math.floor(Math.random() * A.length)];
 function tlTown(me) { let best = null, bd = 700; for (const T of TL.towns) { const d = boxDist(T.R, me.x, me.y); if (d < bd) { bd = d; best = T; } } return best; }
 function tlSpawnCar(c, T, me) {
   for (let tries = 0; tries < 30; tries++) {
-    const a = T.lines[Math.floor(Math.random() * T.lines.length)], li = TL.lines.indexOf(a), u = Math.min(14, TL_LEN(a) / 2) + Math.random() * Math.max(0, TL_LEN(a) - 28), p = wlAt(a, u);
+    const a = T.drive[Math.floor(Math.random() * T.drive.length)], li = TL.lines.indexOf(a), u = Math.min(14, TL_LEN(a) / 2) + Math.random() * Math.max(0, TL_LEN(a) - 28), p = wlAt(a, u);
     const d = Math.hypot(p.x - me.x, p.y - me.y);
     if (d < 70 && tries < 25) continue;
+    if (TL.cars.some(o => o !== c && o.li >= 0 && Math.hypot(o.x - p.x, o.y - p.y) < 16)) continue;   // (not on top of another car)
     const body = tlPick(NIGHT_TRAFFIC_CARS.filter(b => CARS[b])), R = ROSTER.find(r => r.body === body), paints = PAINTS.filter(q => q[1]);
-    Object.assign(c, {li, u, dir: Math.random() < 0.5 ? 1 : -1, lane: Math.min(1.9, a.rw * 0.47), v: 8, cruise: 10 + Math.random() * 3.5, wreck: null, dents: null, wait: 0, hit: 0, turn: null, plan: null, nodeAt: null, stopAt: null, town: T,
+    Object.assign(c, {li, u, dir: Math.random() < 0.5 ? 1 : -1, lane: Math.min(1.9, a.rw * 0.47), v: 8, cruise: 10 + Math.random() * 3.5, wreck: null, dents: null, wait: 0, hit: 0, turn: null, plan: null, nodeAt: null, stopAt: null, town: T, out: null, gate: null, gp: null, wt: 0, slip: null, late: 0,
       body, paint: Math.random() < 0.5 && R ? R.paint : tlPick(paints)[1], kg: CARS[body].mass || 1400, w: wkFoot(body).w, Lh: (f => (f.u1 - f.u0) / 2)(wkFoot(body))});
     tlPose(c); return;
   }
@@ -349,7 +326,7 @@ function townLifeStep(dt) {
   if (MAP_KIND !== 'world' || !WORLD || !WORLD.regions) return;
   townLines();
   if (TL.s !== S) { TL.s = S; TL.cars = []; TL.peds = []; }
-  const me = wlMe(), T = tlTown(me);
+  const me = wlMe(), T = TL.now = tlTown(me);
   if (!T) { TL.cars.length = 0; TL.peds.length = 0; return; }
   if (T.R.kind === 'city' || T.R.kind === 'suburb') { if (me.foot) tlParkedWalker(); else tlParkedStep(); }
   const big = T.R.kind === 'night', city = T.R.kind === 'city' || big, NC = big ? 0 : Math.round((LOWG() ? 5 : city ? 12 : 10) * lifeBusy()), NP = Math.round((LOWG() ? (city ? 16 : 10) : city ? 36 : 22) * (big ? Math.max(0.7, pedBusy()) : pedBusy()));   // (downtown is busier; fewer at night)
@@ -357,7 +334,10 @@ function townLifeStep(dt) {
   if (was && was.town !== T) { TL.cars = []; TL.peds = []; }   // (another town: start over)
   while (TL.cars.length < NC) { const c = {}; tlSpawnCar(c, T, me); TL.cars.push(c); }
   while (TL.peds.length < NP) { const p = {}; tlSpawnPed(p, T, me, true); TL.peds.push(p); }
-  TL.cars = lifeTrim(TL.cars, NC, me, 250); TL.peds = lifeTrim(TL.peds, NP, me, 110);
+  const coming = trComing(WL.cars, 'town'); let moved = false;
+  TL.full = TL.cars.length > NC + 2;   // (more came in than went out: the surplus goes as soon as it is out of sight, and fewer set off this way, 364)
+  TL.cars = lifeTrim(TL.cars, NC, me, 250);
+  if (TL.full) TL.cars = TL.cars.filter((c, i) => i < NC || c.out || trSeen(c) || Math.hypot(c.x - me.x, c.y - me.y) < 90); TL.peds = lifeTrim(TL.peds, NP, me, 110);
   for (const c of TL.cars) {
     if (c.li < 0) { tlSpawnCar(c, T, me); continue; }
     const dMe = Math.hypot(c.x - me.x, c.y - me.y);
@@ -365,46 +345,50 @@ function townLifeStep(dt) {
     if (c.wreck) { const w = c.wreck, k = Math.exp(-1.4 * dt); c.x += w.vx * dt; c.y += w.vy * dt; c.h += w.spin * dt; w.vx *= k; w.vy *= k; w.spin *= k; w.t -= dt; if (w.t <= 0 && dMe > 80) tlSpawnCar(c, T, me); continue; }
     const a = TL.lines[c.li], len = TL_LEN(a);
     const k = wlBendT(c);
-    let want = k > 1e-4 ? Math.min(c.cruise, Math.sqrt(2.5 / k)) : c.cruise;
-    want *= wxSlow();   // (091)
-    for (const o of TL.cars) {   // the car ahead in its lane
-      if (o === c || o.wreck) continue;
-      const du = leadGap(c, o); if (du === null) continue;
+    wetSlip(c, k, dt);   // (093)
+    let want = (k > 1e-4 ? Math.min(c.cruise, Math.sqrt(2.5 / k) * WD.bend) : c.cruise) * WD.slow;
+    for (const L of [TL.cars, coming]) for (const o of L) {   // the car ahead in its lane
+      if (o === c || o.wreck || c.out) continue;
+      let du = leadGap(c, o); if (du === null) continue;
+      if (a.loop) { du = ((du % len) + len) % len; if (du > len / 2) du -= len; }
       const gap = du - c.Lh - o.Lh;
-      if (gap > -c.Lh && gap < 30) want = Math.min(want, gap < 2.5 ? 0 : o.v + (gap - 6) * 0.5);
+      if (du > 0 && gap < 30 + WD.far) want = Math.min(want, wetFollow(c, gap, o.v, 2.5, 6));
     }
     const ex = me.x - c.x, ey = me.y - c.y, al = ex * c.fx + ey * c.fy - hlTail(c), sd = -ex * c.fy + ey * c.fx;
-    if (al > 0 && al < 35 && Math.abs(sd) < c.w + (me.foot ? 0.6 : 1.1)) {
+    if (al > 0 && al < 35 + WD.far && Math.abs(sd) < c.w + (me.foot ? 0.6 : 1.1)) {
       const myV = me.foot ? 0 : Math.max(0, me.v * Math.cos(S.h - c.h));
-      want = Math.min(want, al < c.Lh + 3.5 ? 0 : myV + (al - c.Lh - 5) * 0.6);
+      want = Math.min(want, al < c.Lh + 3.5 ? 0 : myV + (al - c.Lh - 5) * 0.6, WD.w ? wetFollow(c, al - c.Lh, myV, 3.5, 5) : 1e9);
       if (c.v < 1 && al < 12) { c.wait += dt; if (c.wait > 2) { wlHorn(c.x, c.y, 0.3 + Math.random() * 0.4); c.wait = -3 - Math.random() * 3; } }
     } else c.wait = 0;
     // pedestrians crossing in front: it waits for them
-    for (const p of TL.peds) { const px = p.x - c.x, py = p.y - c.y, pa = px * c.fx + py * c.fy; if (pa > 0 && pa < 9 && Math.abs(-px * c.fy + py * c.fx) < c.w + 0.5) want = 0; }
+    for (const p of TL.peds) { const px = p.x - c.x, py = p.y - c.y, pa = px * c.fx + py * c.fy; if (pa > 0 && pa < (c.turn ? c.Lh + 2.5 : 9) && Math.abs(-px * c.fy + py * c.fx) < c.w + 0.5) want = 0; }
     // the next junction ahead: slow for it, give way to a car already in it, and maybe turn there
+    const out = tlGate(c, a, len, dt);   // (or out of town by a county road: 364)
+    if (out !== false) want = Math.min(want, out);
     let nx = null;
-    if (!c.turn) for (const n of a.nodes) { const g = (n.u - c.u) * c.dir; if (g > -0.01 && (!nx || g < (nx.u - c.u) * c.dir)) nx = n; }
+    if (!c.turn) for (const n of a.drive) { const g = (n.u - c.u) * c.dir; if (g > -0.01 && (!nx || g < (nx.u - c.u) * c.dir)) nx = n; }
+    if (nx && c.gp && (nx.u - c.gp.at) * c.dir > -1) nx = null;
     if (nx) {
       const g = (nx.u - c.u) * c.dir;
-      if (g < 25 && !nx.sig) want = Math.min(want, 4 + g * 0.35);
+      if (g < 25 && !nx.sig && !nx.thru) want = Math.min(want, (4 + g * 0.35) * WD.bend);
       if (T.R.kind === 'suburb' && c.stopAt !== nx) {   // Maple Grove's all-way stops: a full stop at the line, a breath, then on
         const left = g - (a.rw + 1.3 + c.Lh);
         if (left < -1.5) c.stopAt = nx;   // (put down past the line: carry on)
         else {
-          want = Math.min(want, left < 0.4 ? 0 : Math.sqrt(2 * 3 * left));
+          want = Math.min(want, left < 0.4 ? 0 : Math.sqrt(1.2 * WD.ease * left));
           if (c.v < 0.4 && left < 1.2) { c.stopT = (c.stopT || 0) + dt; if (c.stopT > 0.9 + Math.random() * 0.02) { c.stopAt = nx; c.stopT = 0; } }
         }
       }
       if (nx.sig) {   // a traffic light: through on green at speed; on red, or yellow with room to stop, it stops at the stop bar
         const st = sigState(nx.sig, Math.abs(c.fx) > Math.abs(c.fy)), stop = CFG_TOWN_RW_CITY + 5.4 + c.Lh, left = g - stop;
         if (g < 25 && st !== 'g') want = Math.min(want, 4 + g * 0.35);
-        if (left > -0.5 && (st === 'r' || (st === 'y' && left > c.v * c.v / 8))) want = Math.min(want, left < 0.3 ? 0 : Math.sqrt(2 * 3.5 * left));
+        if (left > -0.5 && (st === 'r' || (st === 'y' && left > c.v * c.v / 8))) want = Math.min(want, left < 0.3 ? 0 : Math.sqrt(1.4 * WD.ease * left));
       }
       if (g < 14 && g > 3 && !(nx.sig && sigState(nx.sig, Math.abs(c.fx) > Math.abs(c.fy)) === 'g') && TL.cars.some(o => o !== c && o.li !== c.li && !o.wreck && Math.hypot(o.x - nx.x, o.y - nx.y) < 8 && o.v > 0.5)) want = 0;
       const atEnd = !a.loop && (c.dir > 0 ? nx.u > len - 1 : nx.u < 1);
       if (g < 40 && (!c.plan || c.plan.nx !== nx)) {   // decide the turn 40 m out, so the blinker can say so
         const b = TL.lines[nx.li], blen = TL_LEN(b), dir = nx.u2 < 1 ? 1 : nx.u2 > blen - 1 ? -1 : Math.random() < 0.5 ? 1 : -1;
-        const go = atEnd || Math.random() < 0.35;
+        const go = atEnd || Math.random() < (nx.thru ? 0.25 : 0.35);
         const lane = Math.min(1.9, b.rw * 0.47), n = wlAt(a, nx.u), d1 = {dx: n.dx * c.dir, dy: n.dy * c.dir}, A = {x: n.x, y: n.y}, N = wlAt(b, nx.u2);
         c.plan = Object.assign(turnSpan(A, d1, c.lane, {x: N.x, y: N.y}, {dx: N.dx * dir, dy: N.dy * dir}, lane, a.rw - lane, a.rw + 4), {nx, dir, go, lane});
         c.plan.blink = go ? c.plan.side : 0;
@@ -412,11 +396,12 @@ function townLifeStep(dt) {
       const P = c.plan;
       if (P && P.nx === nx && P.go && c.nodeAt !== nx) {   // turning here: slowing for it, then round once there is room
         const left = g - P.g, b = TL.lines[nx.li], u2 = clamp(nx.u2 + P.dir * P.e, 0, TL_LEN(b));
-        want = Math.min(want, Math.sqrt(P.v * P.v + 5 * Math.max(0, left)));
+        want = Math.min(want, Math.sqrt(P.v * P.v + WD.ease * Math.max(0, left)));
         if (left < 6) {
           // room to turn in: nobody in the lane it is turning into, nor halfway through a turn here (a car waiting at the
           // corner does not count, or two of them would wait for each other for good)
-          const busy = TL.cars.some(o => o !== c && !o.wreck && ((o.li === nx.li && o.dir === P.dir && Math.abs(o.u - u2) < 10) || (o.turn && Math.hypot(o.x - nx.x, o.y - nx.y) < 9)));
+          const busy = TL.cars.some(o => o !== c && !o.wreck && ((o.li === nx.li && o.dir === P.dir && !o.turn && trGap(o, trTo(o, u2, TL_LEN(b), b.loop), c.wt || 0, c)) || (P.blink < 0 && o.li === nx.li && o.dir !== P.dir && !o.turn && o.v > 0.5 && trGap(o, trTo(o, nx.u2, TL_LEN(b), b.loop), c.wt || 0, c)) || (P.blink < 0 && o.li === c.li && o.dir !== c.dir && !o.turn && o.v > 0.5 && trGap(o, trTo(o, nx.u, len, a.loop), 0, c)) || (o.turn && Math.hypot(o.x - nx.x, o.y - nx.y) < 9)));
+          if (busy && c.v < 0.5) c.wt = (c.wt || 0) + dt; else if (!busy) c.wt = 0;
           if (busy && atEnd) want = Math.min(want, left < 0.4 ? 0 : Math.sqrt(6 * left));   // (a T: it waits for a gap)
           else if (left <= 0) {
             c.nodeAt = nx;   // (no room at a crossroads: straight on)
@@ -430,21 +415,22 @@ function townLifeStep(dt) {
       }
     }
     const end = c.dir > 0 ? len : 0, ge = (end - c.u) * c.dir;
-    if (!c.turn && ge < 40 && (a.loop || !a.nodes.some(n => Math.abs(n.u - end) < 1))) {   // no road on from here
+    if (!c.turn && !c.gp && ge < 40 && (a.loop || !a.drive.some(n => Math.abs(n.u - end) < 1))) {   // no road on from here
       if (a.loop) { if (ge <= 0) { c.u = len - end; c.nodeAt = c.plan = c.stopAt = null; } }   // (a loop: round again)
       else {   // a dead end or cul-de-sac: round and back
         const span = uturnSpan(a.ring && c.dir > 0);
-        want = Math.min(want, Math.sqrt(9 + 5 * Math.max(0, ge - span)));
+        want = Math.min(want, Math.sqrt(9 + WD.ease * Math.max(0, ge - span)));
         if (ge <= span) { const T = uturn(a, c, end, c.dir > 0 && a.ring); c.nodeAt = c.plan = null; wlTurn(c, T, c.li, end - c.dir * span, -c.dir, c.lane); }
       }
     }
     if (c.turn) want = Math.min(want, c.turn.v);
-    c.v = approach(c.v, Math.max(0, want), (want < c.v ? 6 : 2) * dt);
+    wetSpeed(c, want, dt);
     if (!c.turn) c.u += c.v * c.dir * dt;
-    else if ((c.turn.s += c.v * dt) >= c.turn.L) c.turn = null;
+    else if ((c.turn.s += c.v * dt) >= c.turn.L) { if (c.out) { moved = c.gone = true; continue; } c.turn = null; }
     tlPose(c);
     if (!me.foot && dMe < 8) wlHit(c);
   }
+  if (moved) { const go = TL.cars.filter(c => c.gone); TL.cars = TL.cars.filter(c => !c.gone); for (const c of go) { c.gone = false; trMove(c); } }   // (out of town)
   // People: strolling, stopping now and then, round at the ends, out of the way of a moving car
   for (const p of TL.peds) {
     const a = TL.lines[p.li], len = TL_LEN(a);
@@ -500,7 +486,7 @@ function drawPed(p) {
 function townLifeItems(items, dist) {
   if (TL.s !== S) return;
   tlParkedItems(items, dist);
-  for (const c of TL.cars) { if (c.li < 0) continue; const d = dist(c.x, c.y); if (d < 400) glcItem(items, d, c.x, c.y, () => { NIGHT_CAR = {brake: wlBraking(c), blink: tlBlink(c)}; DENT_CAR = rustBeater(c); drawOther(c.body, c.x, c.y, c.h, c.paint); NIGHT_CAR = null; }); }
+  for (const c of TL.cars) { if (c.li < 0) continue; const d = dist(c.x, c.y); if (d < 400) glcItem(items, d, c.x, c.y, () => { NIGHT_CAR = {brake: wlBraking(c), blink: tlBlink(c), on: wetLamps(c)}; DENT_CAR = rustBeater(c); drawOther(c.body, c.x, c.y, c.h, c.paint); NIGHT_CAR = null; }); }
   const far = LOWG() ? 70 : 130;
   for (const p of TL.peds) { if (p.x === undefined) continue; const d = dist(p.x, p.y); if (d < far) { p.lod = d > 45; glcItem(items, d, p.x, p.y, () => drawPed(p)); } }
 }
@@ -633,6 +619,7 @@ function lapSpawn(T, c, me) {
   for (let k = 0; k < 12; k++) { const p = wlAt(T.Lk, u); if (Math.hypot(p.x - me.x, p.y - me.y) > 160 && !T.cars.some(o => o !== c && Math.abs(o.u - u) < 40)) break; u = Math.random() * T.L; }
   Object.assign(c, {u, off: (Math.random() - 0.5) * Math.min(3, T.rw), pace: 0.82 + Math.random() * 0.15, v: 15, body, paint: R ? R.paint : '#c0c0c0',
     kg: CARS[body].mass || 1300, w: f.w, Lh: (f.u1 - f.u0) / 2, top: Math.min(75, (CARS[body].hp || 200) * 0.12 + 30), wreck: null, dents: null, hit: 0, fx: 1, fy: 0, li: 0});
+  c.home = c.off;
   lapPose(T, c);
 }
 function lapPose(T, c) {
@@ -655,17 +642,18 @@ function lapsStep(dt) {
       const dMe = Math.hypot(c.x - me.x, c.y - me.y);
       if (c.wreck) { const w = c.wreck, k = Math.exp(-1.4 * dt); c.x += w.vx * dt; c.y += w.vy * dt; c.h += w.spin * dt; c.fx = Math.cos(c.h); c.fy = Math.sin(c.h); w.vx *= k; w.vy *= k; w.spin *= k; w.t -= dt; if (w.t <= 0 && dMe > 150) lapSpawn(T, c, me); continue; }
       const i = Math.floor((((c.u % T.L) + T.L) % T.L) / 5) % T.n;
-      let want = Math.min(c.top, T.v[i] * c.pace) * wxSlow();
+      let want = Math.min(c.top, T.v[i] * c.pace) * WD.slow;
+      const slow = lapPass(T, c, dt); if (slow !== null) want = Math.min(want, slow);   // (everyday traffic on its way through)
       for (const o of T.cars) {   // queue behind a slower car on a similar line
         if (o === c || o.wreck || Math.abs(o.off - c.off) > 2.2) continue;
         let g = o.u - c.u; g = ((g % T.L) + T.L) % T.L;
         const gap = g - c.Lh - o.Lh;
-        if (gap < 25) want = Math.min(want, gap < 3 ? o.v * 0.8 : o.v + (gap - 8) * 0.4);
+        if (gap < 25 + WD.far) want = Math.min(want, gap < 3 ? o.v * 0.8 : o.v + (gap - 8 - WD.gap * c.v) * 0.4);
       }
       // you, on the track ahead of it: it lifts (and stops if you are stopped in its way)
       const ex = me.x - c.x, ey = me.y - c.y, al = ex * c.fx + ey * c.fy - hlTail(c), sd = -ex * c.fy + ey * c.fx;
       if (al > 0 && al < 45 && Math.abs(sd) < c.w + 1.4) { const myV = me.foot ? 0 : Math.max(0, me.v * Math.cos(S.h - c.h)); want = Math.min(want, al < c.Lh + 4 ? 0 : myV + (al - c.Lh - 6) * 0.5); }
-      c.v = approach(c.v, want, (want < c.v ? 7 : 3.5) * dt);
+      c.v = approach(c.v, want, (want < c.v ? 7 * wxHold() : 3.5 * WD.slow) * dt);
       c.u = (c.u + c.v * dt) % T.L;
       lapPose(T, c);
       if (!me.foot && dMe < 8) wlHit(c);
@@ -673,11 +661,38 @@ function lapsStep(dt) {
     }
   }
 }
+// A driver lapping the track comes up on everyday traffic (one way, the same way, in the right-hand lane): out to the left
+// of it and past, back to their own line after. Null, or the speed to keep while there is no room to
+function lapPass(T, c, dt) {
+  if (c.home === undefined) c.home = c.off;
+  let line = c.home, slow = null;
+  for (const o of WL.cars) {
+    const off = o.turn && o.turn.li >= 0 && TR.roads[o.turn.li].kind === T.R.kind && o.turn.li !== o.li && o.turn.s < Math.max(o.Lh * 2 + 6, o.turn.L * 0.7);   // (turning off it: its tail still here)
+    if (o.li < WORLD.links.length && !off || o.wreck || !off && TR.roads[o.li].kind !== T.R.kind) continue;
+    let g = (off ? o.turn.u + o.turn.s : o.turn && o.turn.li !== o.li ? o.u - 0.7 * (o.turn.L - o.turn.s) : o.u) - c.u; g = ((g % T.L) + T.L) % T.L; if (g > T.L - 14) g -= T.L;
+    if (g > 20 + c.v * (2 + c.v * 0.08)) continue;
+    line = Math.min(line, o.lane - 3.6);
+    const gap = g - c.Lh - o.Lh;
+    if (g > 0 && Math.abs(o.lane - c.off) < c.w + o.w + 0.3) slow = Math.min(slow === null ? 1e9 : slow, gap < 3 ? o.v * 0.8 : Math.min(o.v + (gap - 6) * 0.5, Math.sqrt(o.v * o.v + 9 * wxHold() * Math.max(0, gap - 5))));
+  }
+  c.off = approach(c.off, line, Math.min(1.6, c.v * 0.12) * dt);
+  return slow;
+}
+// And the other way about: a lapping driver ahead in everyday traffic's lane
+function lapsAhead(c, Lk, len) {
+  let want = 1e9;
+  for (const T of LAPS.tracks.values()) if (T.R.kind === Lk.kind) for (const o of T.cars) {
+    if (o.wreck || Math.abs(o.off - c.lane) > c.w + o.w + 0.2) continue;
+    const g = (((o.u - c.u) % len) + len) % len, gap = g - c.Lh - o.Lh;
+    if (gap < 36 + WD.far) want = Math.min(want, wetFollow(c, gap, o.v, 3, 7));
+  }
+  return want;
+}
 function lapsItems(items, dist) {
   if (LAPS.s !== S) return;
   for (const T of LAPS.tracks.values()) for (const c of T.cars) {
     if (c.x === undefined) continue;
-    const d = dist(c.x, c.y); if (d < 450) glcItem(items, d, c.x, c.y, () => { NIGHT_CAR = {brake: wlBraking(c)}; DENT_CAR = rustBeater(c); drawOther(c.body, c.x, c.y, c.h, c.paint); NIGHT_CAR = null; });
+    const d = dist(c.x, c.y); if (d < 450) glcItem(items, d, c.x, c.y, () => { NIGHT_CAR = {brake: wlBraking(c), on: wetLamps(c)}; DENT_CAR = rustBeater(c); drawOther(c.body, c.x, c.y, c.h, c.paint); NIGHT_CAR = null; });
   }
 }
 
@@ -692,6 +707,8 @@ function wlBraking(c) {
   return now - (c.bkT || -1e9) < 350;
 }
 
+// A county car's: on from 40 m before the turn it means to take until it is round it
+function trBlink(c) { const J = c.next; return c.turn ? c.turn.blink || 0 : J && !J.on && J.side && (c.v < 1 || Math.abs(J.at - c.u) < 45) ? J.side : 0; }
 // A town car's blinker: on from its plan to turn at the next junction (made 40 m out) until it is round the corner
 function tlBlink(c) {
   return c.turn ? c.turn.blink || 0 : c.plan && c.plan.go && c.nodeAt !== c.plan.nx ? c.plan.blink : 0;
