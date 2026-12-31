@@ -471,8 +471,10 @@ function winBlocked(px, py, pz, own) {
 }
 function drawWindowLights() {
   const tod = todNow();
-  if (SHOWCASE || !(tod === 'night' || tod === 'evening') || isNightMap()) return;
+  if (SHOWCASE || isNightMap()) return;
   if (MAP_KIND !== 'world' && MAP_KIND !== 'suburb' && MAP_KIND !== 'willow' && MAP_KIND !== 'city') return;
+  const dk = nightDark(); if (dk > 0.02 && wglWindows(dk)) return;   // (on the graphics chip, with rooms behind them: 366-city-windows. The rest is the Classic renderer's)
+  if (!(tod === 'night' || tod === 'evening')) return;
   const W = winBuild(); if (!W.houses.length) return;
   W.f = (W.f || 0) + 1;
   const c = Math.cos(CAMYAW), s = Math.sin(CAMYAW), far = LOWG() ? 70 : 110, farO = LOWG() ? 140 : 240, a = tod === 'night' ? 1 : 0.6;

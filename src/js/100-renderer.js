@@ -499,7 +499,7 @@ function todMulNow() {
 const TODM_OUT = [255, 255, 255];
 function drawTodGrade() {
   const mul = todMulNow();
-  if (!mul) { drawLampQueue(); return; }
+  if (!mul) { wglNightMap(); drawLampQueue(); return; }   // (Midnight City's own map: its lit windows, 366-city-windows)
   const P = VIEW_PAD + 2;
   ctx.save();
   ctx.globalCompositeOperation = 'multiply';
