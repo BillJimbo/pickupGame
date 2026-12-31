@@ -24075,12 +24075,13 @@ const OPEN_MAPS = ['notch', 'notchR'];
 // the shoulder, fading in over 14 m; and the hillside itself (see notchTerrain). The distance is
 // found once for a 2 m grid over the whole map (nearest road point, passed cell to cell in two sweeps), then the heights
 // are stored, so elev is a cheap lookup; about 100 ms when the map is first loaded.
-const NOTCH_RW = 3.3;
+const NOTCH_RW = 3.3, NOTCH_LEVEL = 2.9;   // (level this far past the pavement: with only 1.2 m, a 2 m cell of this grid that reached
+// the hillside lifted or dropped the pavement's edge too, and the white lines rippled)
 let NOTCH_H = null;
 function notchTerrain(x, y, d, s = 0, side = 1) {
   const lng = 11 * Math.sin(x / 170 + 0.6) * Math.cos(y / 150);
   const sh = 5 * Math.sin(x / 70 - y / 90 + 1.7) + 2.2 * Math.sin(x / 41 + 1.3) * Math.sin(y / 57 - 0.4);
-  const t = Math.max(0, Math.min(140, d - (NOTCH_RW + 1.2)));
+  const t = Math.max(0, Math.min(140, d - (NOTCH_RW + NOTCH_LEVEL)));
   // The road is cut into a hillside: the ground climbs on one side and falls away on the other. Which side is uphill
   // (up, +1 or -1, s being the distance along the road) changes every few hundred meters as the road rounds a spur, and
   // how steep the hill is wanders too. Uphill: a bank climbing 10-16 m within 30 m; downhill: a slope dropping 10-15 m
@@ -25078,6 +25079,11 @@ function makeNotchWoods() {
     if (clash) continue;
     const t = makeTree(cx, cy, pine, rnd, {h: pine ? 13 + rnd() * 9 : 12 + rnd() * 8, peak: true, birch});
     put(t);
+  }
+  // Trimmed back from the guard rails: a low pine's trunk is bare to above the beam, and a shrub keeps to its own side
+  for (const t of out) if (t.trunk < 1.1) {
+    const room = road(t.cx, t.cy) - CFG.RW - RAIL_GAP - 0.5;
+    if (t.r > room) { if (t.h > 6) t.trunk = 1.15; else t.r = Math.max(0.5, room); }
   }
   return out;
 }
@@ -28027,7 +28033,7 @@ function ovalWalls(dt) {
 // Old Notch Road's guard rails: galvanized W-beam rails on wooden posts, 0.75 m past the pavement's edge, along the outside
 // of every bend tighter than about 85 m and wherever the ground falls away beside the road instead of rising (more than
 // 3.2 m down 8 m past the edge). Each 2 m of road says whether it has a rail on either side; runs are stretched 16 m past where they
-// are needed, short gaps are filled and short runs dropped, as a highway crew would. They are solid: a car reaching one is
+// are needed, short gaps are filled and short runs dropped, as a highway crew would. How they look on WebGL is in 182. They are solid: a car reaching one is
 // put back on the road, losing the speed going into it (see notchRailStep), with a clang and a dent in a career car.
 let NOTCH_RAILS = null;
 const RAIL_GAP = 0.75;
@@ -28040,7 +28046,7 @@ function notchRails() {
     let dh = head(u + 12) - head(u - 12); dh = Math.atan2(Math.sin(dh), Math.cos(dh));
     if (Math.abs(dh / 24) > 1 / 85) raw[dh > 0 ? 0 : 1][i] = 1;   // the outside of a bend (bending toward + puts the outside on -)
     const c = roadside(u, 0), z = elev(c.x, c.y);
-    for (const sd of [0, 1]) { const q = roadside(u, (sd ? 1 : -1) * (W + 8)); if (elev(q.x, q.y) < z - 3.2) raw[sd][i] = 1; }
+    for (const sd of [0, 1]) { const q = roadside(u, (sd ? 1 : -1) * (W + 8 + NOTCH_LEVEL - 1.2)); if (elev(q.x, q.y) < z - 3.2) raw[sd][i] = 1; }
   }
   const on = [new Uint8Array(n), new Uint8Array(n)], pieces = [];
   for (const sd of [0, 1]) {
@@ -28052,7 +28058,7 @@ function notchRails() {
     const sg = sd ? 1 : -1;
     for (let i = 0; i < n; i++) if (b[i]) {   // the rail in 4 m pieces
       let j = i; while (j < n && b[j]) j++;
-      for (let u = i * 2; u + 4 <= (j - 1) * 2 + 2; u += 4) { const q = roadside(u + 2, sg * (W + RAIL_GAP)); pieces.push({x: q.x, y: q.y, hx: q.dx, hy: q.dy, o: sg}); }
+      for (let u = i * 2; u + 4 <= (j - 1) * 2 + 2; u += 4) { const q = roadside(u + 2, sg * (W + RAIL_GAP)); pieces.push({x: q.x, y: q.y, hx: q.dx, hy: q.dy, o: sg, u}); }
       i = j;
     }
   }
@@ -28086,14 +28092,14 @@ function notchRailStep(dt) {
 // graphics chip through glcItem). Rail pieces are drawn within 170 m (110 on Low graphics)
 function addNotchItems(items, dist) {
   const R = notchRails(), reach = LOWG() ? 110 : 170, c = Math.cos(CAMYAW), s = Math.sin(CAMYAW);
-  for (const q of R.pieces) {
+  if (!glsOn()) for (const q of R.pieces) {   // (on WebGL they are baked with the trees: 182)
     const dx = q.x - CAMX, dy = q.y - CAMY;
     if (Math.abs(dx) > reach || Math.abs(dy) > reach || dx * c + dy * s < -6) continue;
     const d = Math.hypot(dx, dy);
     if (d > reach || !GLC.on && d > 40 && hiddenByTerrain(q.x, q.y)) continue;
     glcItem(items, d, q.x, q.y, () => {
-      drawBox(q, -2.04, 2.04, -0.05, 0.05, 0.5, 0.8, '#a6abaf', '#c8cccf', '#8e9397', null);   // the beam
-      for (const pu of [-1, 1]) drawBox(q, pu - 0.08, pu + 0.08, q.o * 0.13 - 0.08, q.o * 0.13 + 0.08, 0, 0.74, '#5b4532', '#6e5640', '#4e3b2b', null);   // the posts, behind it
+      drawBox(q, -2.04, 2.04, -0.05, 0.05, 0.47, 0.77, '#7d8d9b', '#9dadba', '#6b7985', null);   // the beam
+      for (const pu of [-1, 1]) drawBox(q, pu - 0.08, pu + 0.08, q.o * 0.13 - 0.08, q.o * 0.13 + 0.08, 0, 0.8, '#8a5230', '#a06a42', '#74442a', null);   // the posts, behind it
     });
   }
   for (const u of LOC ? [] : [5, ROUTE_LEN - 5]) {   // ROAD CLOSED (none in the open world, where both ends lead on): a striped board on two legs across the road at each end
@@ -33397,6 +33403,7 @@ function glInit() {
     // 25 ms with them and 17 without at 1440 x 900 x 2. The picture is kept for the frame's slices of scenery.)
     const gl = c.getContext('webgl', {alpha: true, antialias: !LOWG() && !PIXEL() && DPR < 1.5, depth: true, premultipliedAlpha: true, preserveDrawingBuffer: true});
     if (!gl) return false;
+    const lod = !!gl.getExtension('EXT_shader_texture_lod');   // (for reading a texel exactly: roadOff)
     const deriv = !!gl.getExtension('OES_standard_derivatives');   // (for anti-aliased road lines; nearly every browser has it)
     const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
     const prog = gl.createProgram();
@@ -33418,7 +33425,7 @@ function glInit() {
         vD = aPos.xy - uTO;   // world position less a multiple of the noise's repeat, so the numbers stay small
         vec3 sq = aPos - uShC; vShL = vec2(dot(sq, uShX), dot(sq, uShY));   // (where it lies in the sun's shadow map, 225)
       }`));
-    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, (deriv ? '#extension GL_OES_standard_derivatives : enable\n#define FW(x) fwidth(x)\n' : '#define FW(x) 0.04\n') + `
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, (deriv ? '#extension GL_OES_standard_derivatives : enable\n#define FW(x) fwidth(x)\n' : '#define FW(x) 0.04\n') + (lod ? '#extension GL_EXT_shader_texture_lod : enable\n#define EXACT\n' : '') + `
       #ifdef GL_FRAGMENT_PRECISION_HIGH
       precision highp float;
       #else
@@ -33449,15 +33456,30 @@ function glInit() {
         rc = mix(rc, uYel, y); rk = mix(rk, 0.12, y);
         if (md == 5) { float l = (1.0 - smoothstep(0.075 - w, 0.075 + w, abs(d - 3.75))) * dash; rc = mix(rc, uLine, l); rk = mix(rk, 0.12, l); }
       }
+      // The offset from the road's center line, 16 bits in two of a texel's bytes. The chip's own blending of the two rounds
+      // the high one, about a centimeter, which showed as saw teeth along the lines near the camera: there the four texels
+      // are read exactly and blended here. (At a tile's rim the last two are carried on, so a line crosses it straight)
+      #ifdef EXACT
+      float roadTex(vec2 c) { vec4 s = texture2DLodEXT(uAux2, (c + 0.5) / ${GLT_N}.0, 0.0); return (floor(s.r * 255.0 + 0.5) * 256.0 + floor(s.g * 255.0 + 0.5) - 32768.0) / 2048.0; }
+      #endif
+      float roadOff(vec4 x2) {
+        #ifdef EXACT
+        if (vFwd < 40.0) {
+          vec2 p = vUV * ${GLT_N}.0 - 0.5, b = clamp(floor(p), 0.0, ${GLT_N}.0 - 2.0), f = p - b;
+          return mix(mix(roadTex(b), roadTex(b + vec2(1.0, 0.0)), f.x), mix(roadTex(b + vec2(0.0, 1.0)), roadTex(b + vec2(1.0, 1.0)), f.x), f.y);
+        }
+        #endif
+        return (x2.r * 65280.0 + x2.g * 255.0 - 32768.0) / 2048.0;
+      }
       void main() {
         if (vFwd > uFar) discard;   // the ground stops where the ray march stopped; the sky's ground fill lies beyond
         vec4 t = texture2D(uTex, vUV), x = texture2D(uAux, vUV);
         vec3 col = t.rgb; float k = t.a, onRoad = 0.0, cls = 0.0, trk = 0.0;
         if (uMode > 0) {   // the road drawn from the distance to its center line: sharp at any range
           int md = uMode; float W = uW, sc = 0.06, f = 0.0, cb = x.b * 255.0, rwy = uMode == 6 ? 1.0 : 0.0; vec4 x2 = vec4(0.0);
+          if (uMode < 5) x2 = texture2D(uAux2, vUV);   // (its offset in 16 bits; on a raceway in the open world, A set and its curbs in B)
           if (uMode == 4) {   // the open world: which road from B (360's glWorldRoadAt)
             float bc = x.b * 255.0;
-            x2 = texture2D(uAux2, vUV);   // (its offset in 16 bits; on a raceway, A set and its curbs in B)
             if (x2.a > 0.6) { md = 1; W = (bc - 128.0) / 8.0; rwy = 1.0; cb = x2.b * 255.0; }
             else if (bc < 63.5) { md = 4; W = 4.0; sc = 0.05; f = (bc - 32.0) * 0.05; }
             else if (bc < 127.5) { md = 5; W = 7.5; sc = 0.075; f = (bc - 96.0) * 0.05; }
@@ -33465,7 +33487,7 @@ function glInit() {
           }
           if (uMode == 6) { md = 1; sc = 0.09; }
           float d = abs(x.r * 255.0 - 128.0) * sc;
-          if (uMode == 4) { d = abs((x2.r * 65280.0 + x2.g * 255.0 - 32768.0) / 2048.0); }
+          if (uMode < 5) d = abs(roadOff(x2));
           float w = FW(d) * 0.7 + 0.008, outer;
           vec3 rc; float rk;
           road(md, W, d, w, f, rc, rk, outer);
@@ -33568,6 +33590,7 @@ function crispRgb(sf, flags) {
 function glSegHash() {
   if (GLT.segFor === RM.d) return GLT.segHash;   // (SEGS is refilled in place for each map; the raster is rebuilt)
   const H = new Map(), C = 16;
+  if (isNotchMap()) smoothRoad(SEGS);   // (182)
   for (const g of SEGS) {
     const bx = g.ax + g.dx * g.len, by = g.ay + g.dy * g.len;
     for (let i = Math.floor(Math.min(g.ax, bx) / C) - 1; i <= Math.floor(Math.max(g.ax, bx) / C) + 1; i++)
@@ -33620,7 +33643,7 @@ function* glBakeTileGen(tx, ty, flags) {
   const ow = isWorld();
   const WB = ow ? glWorldBlocks(x0, y0, T) : null;   // (the open world's roads near this tile, for sharp lines: 360)
   // (and their signed offsets in 16 bits, R high and G low, 0.5 mm a step: 8 bits made the lines wobble up close)
-  const aux2 = WB ? new Uint8Array(N * N * 4) : null;
+  const aux2 = WB || crisp ? new Uint8Array(N * N * 4) : null;
   if (aux2) for (let p = 0; p < N * N; p++) aux2[p * 4] = aux2[p * 4 + 1] = 128;   // (B and A stay 0: no raceway, no curb)
   const variety = !flags.snow && !isNightMap() && !isTrailMap() && !isOffMap();
   const bank = flags.pass ? [122, 116, 104] : raceway && RACEWAYS[MAP_KIND].desert ? [158, 94, 62] : flags.forest ? [98, 74, 48] : [126, 104, 76];
@@ -33629,13 +33652,21 @@ function* glBakeTileGen(tx, ty, flags) {
     if (i === 0 && j && !(j & 3)) yield;   // (a piece: four rows of texels)
     const wx = x0 + (i + 0.5) * r, wy = y0 + (j + 0.5) * r, o = (j * N + i) * 4, sf = surfaceAt(wx, wy);
     let dCode = 255, near = 0;   // (255: far from the road; near: this texel's offset was worked out)
-    if (crisp && (sf || surfaceAt(wx + 0.75, wy) || surfaceAt(wx - 0.75, wy) || surfaceAt(wx, wy + 0.75) || surfaceAt(wx, wy - 0.75))) {
+    if (crisp) {
       // The signed offset from the center line (right +), from the nearest piece: signed, so it passes smoothly through zero
-      // between texels and the center line comes out as clean as the edges. 6 cm steps about 128, so +/-7.6 m
-      let b = 1e9, bg = null;
-      const ci = Math.floor(wx / 16), cj = Math.floor(wy / 16);
-      for (const g of H.get(ci * 65536 + cj) || []) { const dd = segDist(wx, wy, g.ax, g.ay, g.ax + g.dx * g.len, g.ay + g.dy * g.len); if (dd < b) { b = dd; bg = g; } }
-      if (bg) { const side = (wx - bg.ax) * -bg.dy + (wy - bg.ay) * bg.dx >= 0 ? 1 : -1; dCode = Math.max(1, Math.min(255, 128 + Math.round(side * b / 0.06))); near = 255; }
+      // between texels and the center line comes out as clean as the edges. Worked out a texel or two past where the shader
+      // may paint too (in the ring), so no texel it paints is blended with one that has no offset: that drew a thin crooked
+      // ghost of the white line up the bank
+      const in1 = sf || surfaceAt(wx + 0.75, wy) || surfaceAt(wx - 0.75, wy) || surfaceAt(wx, wy + 0.75) || surfaceAt(wx, wy - 0.75);
+      if (in1 || surfaceAt(wx + 1.6, wy) || surfaceAt(wx - 1.6, wy) || surfaceAt(wx, wy + 1.6) || surfaceAt(wx, wy - 1.6) || surfaceAt(wx + 1.2, wy + 1.2) || surfaceAt(wx - 1.2, wy + 1.2) || surfaceAt(wx + 1.2, wy - 1.2) || surfaceAt(wx - 1.2, wy - 1.2)) {
+        let b = 1e9, bg = null;
+        const ci = Math.floor(wx / 16), cj = Math.floor(wy / 16);
+        for (const g of H.get(ci * 65536 + cj) || []) { const dd = segDist(wx, wy, g.ax, g.ay, g.ax + g.dx * g.len, g.ay + g.dy * g.len); if (dd < b) { b = dd; bg = g; } }
+        if (bg) {
+          const q = bg.sub ? smoothOff(bg, wx, wy) : ((wx - bg.ax) * -bg.dy + (wy - bg.ay) * bg.dx >= 0 ? 1 : -1) * b, oc = Math.max(0, Math.min(65535, Math.round(32768 + q * 2048)));
+          dCode = Math.max(1, Math.min(255, 128 + Math.round(q / 0.06))); near = in1 ? 255 : 0; aux2[o] = oc >> 8; aux2[o + 1] = oc & 255;
+        }
+      }
     }
     if (raceway) {   // (a raceway: its own offsets, 9 cm steps so a wide road fits, and the curbs' stripes in B)
       const L = rwLook(wx, wy), a = Math.abs(L.o); near = 0; dCode = 255;
@@ -35890,6 +35921,115 @@ function hlgLamps() {
   x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); x1 = Math.min(GLT.cv.width, Math.ceil(x1)); y1 = Math.min(GLT.cv.height, Math.ceil(y1));
   if (x1 > x0 && y1 > y0) hlgPut('lighter', [x0, y0, x1 - x0, y1 - y0], 1);
   return true;
+}
+/* ---------- Old Notch Road up close: a smooth edge and its guard rails ---------- */
+// The user: "make the guardrail on old notch road one of the ones with wood and metal like the image shown, and also
+// smooth out the edges of the road as they are currently jagged". The road itself (NOTCH_ROUTE, SEGS), where the rails
+// stand and what they do to a car (080) are as they were, so saved ghosts stay valid; this is only how they are drawn.
+//
+// The route is a point every 6 m joined by straight pieces, which showed as corners in the lines and edges of a tight
+// bend. smoothRoad gives each piece the curve through its neighbors (Catmull-Rom, at most 17 cm off the straight piece),
+// and the ground's painter (160, and 360 in the open world) measures from that.
+function smoothRoad(segs) {
+  if (!segs.length || segs[0].sub) return segs;   // (SEGS is refilled in place: the mark is on its pieces, not on the list)
+  const N = 6;
+  segs.forEach((g, i) => {
+    const a = segs[i - 1], b = segs[i + 1];
+    g.pv = a || null; g.nx = b || null;
+    g.cr = [a ? [a.ax, a.ay] : [2 * g.ax - g.bx, 2 * g.ay - g.by], [g.ax, g.ay], [g.bx, g.by], b ? [b.bx, b.by] : [2 * g.bx - g.ax, 2 * g.by - g.ay]];
+    g.sub = [];
+    let p = [g.ax, g.ay];
+    for (let k = 1; k <= N; k++) { const q = crAt(g.cr, k / N), len = Math.hypot(q.x - p[0], q.y - p[1]) || 1e-6; g.sub.push({ax: p[0], ay: p[1], dx: (q.x - p[0]) / len, dy: (q.y - p[1]) / len, len}); p = [q.x, q.y]; }
+  });
+  return segs;
+}
+// A spot on a piece's curve, t from 0 to 1, and which way the road runs there
+function crAt(c, t) {
+  const f = k => 0.5 * (2 * c[1][k] + (c[2][k] - c[0][k]) * t + (2 * c[0][k] - 5 * c[1][k] + 4 * c[2][k] - c[3][k]) * t * t + (3 * c[1][k] - c[0][k] - 3 * c[2][k] + c[3][k]) * t * t * t);
+  const g = k => 0.5 * (c[2][k] - c[0][k] + 2 * (2 * c[0][k] - 5 * c[1][k] + 4 * c[2][k] - c[3][k]) * t + 3 * (3 * c[1][k] - c[0][k] - 3 * c[2][k] + c[3][k]) * t * t);
+  const dx = g(0), dy = g(1), n = Math.hypot(dx, dy) || 1;
+  return {x: f(0), y: f(1), dx: dx / n, dy: dy / n};
+}
+// How far a spot is from the smooth center line, right of it over 0, given the straight piece nearest to it
+function smoothOff(g, x, y) {
+  let b = 1e18, side = 1;
+  for (const q of [g.pv, g, g.nx]) if (q) for (const s of q.sub) {
+    const px = x - s.ax, py = y - s.ay, t = Math.max(0, Math.min(s.len, px * s.dx + py * s.dy)), ex = px - s.dx * t, ey = py - s.dy * t, d = ex * ex + ey * ey;
+    if (d < b) { b = d; side = py * s.dx - px * s.dy >= 0 ? 1 : -1; }
+  }
+  return side * Math.sqrt(b);
+}
+// The road at u meters along it, on the smooth line
+function smoothPointAt(u) {
+  smoothRoad(SEGS);
+  let lo = 0, hi = SEGS.length - 1;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (u <= SEGS[m].u0 + SEGS[m].len) hi = m; else lo = m + 1; }
+  const g = SEGS[lo];
+  return crAt(g.cr, clamp((u - g.u0) / g.len, 0, 1));
+}
+
+// ---- The guard rails: a blue-gray W-beam bolted to chunky, weathered wooden posts, from the user's photo. Baked with the
+// trees near you (glsBuild files them in the same cells), in 4 m pieces that share their ends, so a run is one unbroken
+// ribbon round a bend. Each end of a run turns away from the road. Classic draws them as boxes (addNotchItems, 080).
+// The beam's section, from the top: how far it stands out toward the road, and its height
+const RAIL_W = [[0, 0.775], [0.075, 0.735], [0.08, 0.675], [0.005, 0.635], [0.005, 0.595], [0.08, 0.555], [0.075, 0.495], [0, 0.455]];
+const RAIL_STEEL = [128, 145, 160], RAIL_WOODS = [[156, 92, 50], [142, 80, 42], [166, 104, 60], [130, 78, 46]];
+// The pieces, in the world's own coordinates (the frame the trees are in)
+function notchRailPieces() {
+  const P = notchRails().pieces, out = [], at = (u, o, e) => {
+    const q = smoothPointAt(u), a = CFG.RW + RAIL_GAP + 0.7 * e * e, nx = -q.dy * o, ny = q.dx * o, x = q.x + nx * a, y = q.y + ny * a;
+    const px = x + nx * 0.3, py = y + ny * 0.3;
+    return {x: x + GOX, y: y + GOY, z: elev(q.x + nx * (CFG.RW + 0.3), q.y + ny * (CFG.RW + 0.3)), zp: elev(px, py), nx, ny, dx: q.dx, dy: q.dy};
+  };
+  for (let i = 0; i < P.length; i++) {
+    const q = P[i], first = !P[i - 1] || P[i - 1].o !== q.o || P[i - 1].u !== q.u - 4, last = !P[i + 1] || P[i + 1].o !== q.o || P[i + 1].u !== q.u + 4;
+    const e = k => Math.max(first ? 1 - k / 2 : 0, last ? k / 2 - 1 : 0);   // (0 along the run, 1 at its very end)
+    const p = [0, 1, 2, 3, 4].map(k => at(q.u + k, q.o, e(k)));
+    out.push({kind: 'rail', cx: p[2].x, cy: p[2].y, p, first, last, n: i});
+  }
+  return out;
+}
+const RAIL_Q = new Float64Array(12);
+function glsRail(B, t, low) {
+  const Q = RAIL_Q, S3 = RAIL_STEEL, nearK = low ? 2 : 1;
+  B.obj(t.cx, t.cy, low ? 120 : 200);
+  const quad = (a, b, c, d, r, g, bl) => { Q.set(a, 0); Q.set(b, 3); Q.set(c, 6); Q.set(d, 9); B.polyN(Q, 4, r, g, bl); };
+  const pt = (p, v, z) => [p.x - p.nx * v, p.y - p.ny * v, p.z + z];   // (v: toward the road)
+  for (let k = 0; k < 4; k += nearK) {
+    const a = t.p[k], b = t.p[k + nearK];
+    for (let i = 0; i < RAIL_W.length - 1; i++) {
+      const [v0, z0] = RAIL_W[i], [v1, z1] = RAIL_W[i + 1], n = Math.hypot(v1 - v0, z0 - z1), up = (v1 - v0) / n, out = (z0 - z1) / n;   // (which way the strip looks: up, and out to the road)
+      const l = 0.6 + 0.3 * up + 0.24 * Math.max(0, out * -(a.nx * SUN_V[0] + a.ny * SUN_V[1])) - (i === 3 ? 0.12 : 0);
+      quad(pt(a, v0, z0), pt(b, v0, z0), pt(b, v1, z1), pt(a, v1, z1), S3[0] * l, S3[1] * l, S3[2] * l);
+    }
+  }
+  // the end of a run: a flat plate rounded away from the road
+  for (const [on, p, s] of [[t.first, t.p[0], -1], [t.last, t.p[4], 1]]) if (on) {
+    const m = {x: p.x + p.dx * s * 0.28 + p.nx * 0.1, y: p.y + p.dy * s * 0.28 + p.ny * 0.1, z: p.z, nx: p.nx, ny: p.ny};
+    quad(pt(p, 0.02, 0.79), pt(m, 0.02, 0.77), pt(m, 0.02, 0.46), pt(p, 0.02, 0.44), S3[0] * 0.78, S3[1] * 0.78, S3[2] * 0.78);
+  }
+  // The posts, 2 m apart: a block between the beam and the post, both square timber, no two quite alike
+  for (const k of t.last ? [0, 2, 4] : [0, 2]) {
+    const p = t.p[k], h = Math.sin(t.cx * 7.13 + t.cy * 3.7 + k * 2.1) * 4375.85, r = h - Math.floor(h), W = RAIL_WOODS[Math.floor(r * 4)], top = 0.8 + 0.05 * (r * 7 % 1), zb = Math.min(p.zp, p.z) - p.z - 0.15;
+    const c = (u, v, z) => [p.x + p.dx * u + p.nx * v, p.y + p.dy * u + p.ny * v, p.z + z];
+    const timber = (u0, u1, v0, v1, z0, z1, m, n, back) => {
+      const face = (ax, av, bx, bv, nx, ny, N) => {   // (its grain: upright strips, each a shade of its own, on the faces that show)
+        const l = (0.62 + 0.42 * Math.max(0, nx * SUN_V[0] + ny * SUN_V[1])) * m; if (low) N = Math.min(N, 1);
+        for (let i = 0; i < N; i++) {
+          const f = i / N, g = (i + 1) / N, s = l * (low ? 1 : 0.9 + 0.2 * ((r * 13 + i * 0.37 + av * 3) % 1));
+          quad(c(ax + (bx - ax) * f, av + (bv - av) * f, z0), c(ax + (bx - ax) * g, av + (bv - av) * g, z0), c(ax + (bx - ax) * g, av + (bv - av) * g, z1), c(ax + (bx - ax) * f, av + (bv - av) * f, z1), W[0] * s, W[1] * s, W[2] * s);
+        }
+      };
+      face(u0, v0, u1, v0, -p.nx, -p.ny, 1); face(u0, v1, u1, v1, p.nx, p.ny, back); face(u0, v0, u0, v1, -p.dx, -p.dy, n); face(u1, v0, u1, v1, p.dx, p.dy, n);
+      const l = 1.04 * m; quad(c(u0, v0, z1), c(u1, v0, z1), c(u1, v1, z1), c(u0, v1, z1), W[0] * l * 0.94, W[1] * l, W[2] * l * 1.12);   // (the cut top, grayer)
+    };
+    timber(-0.1, 0.1, 0.01, 0.17, 0.42, top - 0.02, 0.92, 2, 0);   // (its back is against the post)
+    timber(-0.1, 0.1, 0.18, 0.4, zb, top, 1, 3, 2);
+    if (low) continue;
+    const q = (u, z, v) => pt({x: p.x + p.dx * u, y: p.y + p.dy * u, z: p.z, nx: p.nx, ny: p.ny}, v, z);
+    if (k === 0 && t.n % 3 === 0) quad(q(-0.05, 0.64, 0.05), q(0.05, 0.64, 0.05), q(0.05, 0.59, 0.05), q(-0.05, 0.59, 0.05), 226, 206, 140);   // a reflector in the valley of every sixth post
+    else quad(q(-0.02, 0.632, 0.02), q(0.02, 0.632, 0.02), q(0.02, 0.598, 0.02), q(-0.02, 0.598, 0.02), 74, 82, 90);   // the bolt
+  }
 }
 /* ---------- Midnight City in the open world ---------- */
 // On its own maps Midnight City is always at midnight: its night colors are built into every block, sign and patch of road
@@ -38935,6 +39075,7 @@ function glsFrustum(B, cx, cy, z0, z1, r0, r1, n, rot, rgb, lift, cap) {
 }
 // One tree, the same shapes as drawTree at its near detail (Low: its far detail, two pine layers, no second lump)
 function glsTree(B, t, snow, low) {
+  if (t.kind === 'rail') return glsRail(B, t, low);   // (Old Notch Road's guard rails are baked with its trees: 182)
   if (SEA.on) { const c = seaTree(t); if (!c) return glsBareTree(B, t, low); t = Object.assign({}, t, {rgb: c}); }   // (the story's season: 092)
   const base = elev(t.cx, t.cy), rgb = snow ? t.rgb.map(v => v + (238 - v) * 0.38) : t.rgb;
   B.obj(t.cx, t.cy, low ? 150 : 260);
@@ -38963,7 +39104,9 @@ function glsBareTree(B, t, low) {
   glsFrustum(B, t.cx, t.cy, base, base + t.trunk, t.tr, t.tr * 0.75, 4, t.rot, c, 1, false);
   seaBranches(t, base, !low, (x0, y0, z0, x1, y1, z1, r0) => {
     // (across the limb: one way level, the other up and down, so it shows from every side)
-    const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, h = Math.hypot(dx, dy) || 1e-3, L = Math.hypot(h, dz), ux = -dy / h, uy = dx / h, vx = -dx / h * dz / L, vy = -dy / h * dz / L, vz = h / L;
+    // (the trunk carried up runs straight up, no way across it: without its own answer it came out with no width at all, and
+    // the limbs hung in the air)
+    const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, h = Math.hypot(dx, dy), L = Math.hypot(h, dz), ex = h > 1e-6 ? dx / h : 1, ey = h > 1e-6 ? dy / h : 0, ux = -ey, uy = ex, vx = -ex * dz / L, vy = -ey * dz / L, vz = h / L;
     for (let k = 0; k < 3; k++) {
       const a = k * 2.0944, b = a + 2.0944, l = 0.72 + 0.28 * Math.sin((a + b) / 2), put = (o, q) => { const p = Math.cos(q) * r0, s = Math.sin(q) * r0; Q[o] = x0 + ux * p + vx * s; Q[o + 1] = y0 + uy * p + vy * s; Q[o + 2] = z0 + vz * s; };
       put(0, a); put(3, b); Q[6] = x1; Q[7] = y1; Q[8] = z1;
@@ -39059,7 +39202,8 @@ function glsBuild(snow, low) {
   for (const c of GLS.chunks) for (const p of c.parts) { gl.deleteBuffer(p.vb); gl.deleteBuffer(p.ib); }
   const B = glsBuilder(), cells = new Map();
   GLS.cells = [];
-  for (const b of S.city) {
+  const R = MAP_KIND === 'world' && WORLD.regions.find(q => q.kind === 'notch'), rails = isNotchMap() ? notchRailPieces() : R ? withRegion(R, notchRailPieces) : [];   // (Old Notch Road's guard rails: 182)
+  for (const b of rails.length ? S.city.concat(rails) : S.city) {
     if (b.kind) {
       const x = b.cx + GOX, y = b.cy + GOY, k = Math.floor(x / GLS_CHUNK) + ',' + Math.floor(y / GLS_CHUNK);   // (as B.obj files it)
       let cell = cells.get(k);
@@ -49667,7 +49811,8 @@ function glWorldRoadAt(x, y, list) {
   if (!bg || be > 4) return null;   // (out past the painted part, so its neighbors always have a true offset)
   const R = bg.r < NR ? W.regions[bg.r] : null, mode = R ? GLT_CRISP[R.kind] || 0 : bg.ring ? 5 : 4;
   const rw = R ? R.rw : bg.rw, key = R ? -1 - bg.r : bg.link;
-  const side = (x - bg.ax) * -bg.dy + (y - bg.ay) * bg.dx >= 0 ? 1 : -1;
+  let side = (x - bg.ax) * -bg.dy + (y - bg.ay) * bg.dx >= 0 ? 1 : -1;
+  if (bg.src) { const o = smoothOff(bg.src, x - R.ox, y - R.oy); side = o < 0 ? -1 : 1; bd = Math.abs(o); be = bd - R.rw; }   // (Old Notch Road's smooth line: 182)
   // what the shader paints out to (the end of the shoulder), and whether another road is close: a junction, left as it was
   const outer = mode === 1 ? rw + 2.2 : mode === 3 ? rw + 1.1 : mode === 6 ? rw + 1 : rw + 1.2;
   let near = mode > 0 && bd < outer + 0.6, junc = false, town = false;
@@ -49908,7 +50053,8 @@ function worldBuild() {
   W.lg = worldGrid(linkSegs, 16, W.bounds);
   // Every piece of road in the world, in world coordinates, for distances and for knowing which region the car is in
   const all = linkSegs.slice();
-  for (const R of W.regions) for (const g of R.segs) all.push({ax: g.ax + R.ox, ay: g.ay + R.oy, bx: g.bx + R.ox, by: g.by + R.oy, len: g.len, dx: g.dx, dy: g.dy, u0: 0, r: R.idx});
+  for (const R of W.regions) if (R.kind === 'notch') smoothRoad(R.segs);
+  for (const R of W.regions) for (const g of R.segs) all.push({src: g.sub ? g : null, ax: g.ax + R.ox, ay: g.ay + R.oy, bx: g.bx + R.ox, by: g.by + R.oy, len: g.len, dx: g.dx, dy: g.dy, u0: 0, r: R.idx});
   W.ag = worldGrid(all, 32, W.bounds); W.ag16 = worldGrid(all, 16, W.bounds);
   W.dn = new Float64Array(W.regions.length + 1);
   const dummy = {ox: 0, oy: 0, w: 1, h: 1, d: new Uint8Array(1), R: 0.5};

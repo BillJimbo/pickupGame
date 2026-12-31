@@ -164,6 +164,7 @@ function glsFrustum(B, cx, cy, z0, z1, r0, r1, n, rot, rgb, lift, cap) {
 }
 // One tree, the same shapes as drawTree at its near detail (Low: its far detail, two pine layers, no second lump)
 function glsTree(B, t, snow, low) {
+  if (t.kind === 'rail') return glsRail(B, t, low);   // (Old Notch Road's guard rails are baked with its trees: 182)
   if (SEA.on) { const c = seaTree(t); if (!c) return glsBareTree(B, t, low); t = Object.assign({}, t, {rgb: c}); }   // (the story's season: 092)
   const base = elev(t.cx, t.cy), rgb = snow ? t.rgb.map(v => v + (238 - v) * 0.38) : t.rgb;
   B.obj(t.cx, t.cy, low ? 150 : 260);
@@ -192,7 +193,9 @@ function glsBareTree(B, t, low) {
   glsFrustum(B, t.cx, t.cy, base, base + t.trunk, t.tr, t.tr * 0.75, 4, t.rot, c, 1, false);
   seaBranches(t, base, !low, (x0, y0, z0, x1, y1, z1, r0) => {
     // (across the limb: one way level, the other up and down, so it shows from every side)
-    const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, h = Math.hypot(dx, dy) || 1e-3, L = Math.hypot(h, dz), ux = -dy / h, uy = dx / h, vx = -dx / h * dz / L, vy = -dy / h * dz / L, vz = h / L;
+    // (the trunk carried up runs straight up, no way across it: without its own answer it came out with no width at all, and
+    // the limbs hung in the air)
+    const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, h = Math.hypot(dx, dy), L = Math.hypot(h, dz), ex = h > 1e-6 ? dx / h : 1, ey = h > 1e-6 ? dy / h : 0, ux = -ey, uy = ex, vx = -ex * dz / L, vy = -ey * dz / L, vz = h / L;
     for (let k = 0; k < 3; k++) {
       const a = k * 2.0944, b = a + 2.0944, l = 0.72 + 0.28 * Math.sin((a + b) / 2), put = (o, q) => { const p = Math.cos(q) * r0, s = Math.sin(q) * r0; Q[o] = x0 + ux * p + vx * s; Q[o + 1] = y0 + uy * p + vy * s; Q[o + 2] = z0 + vz * s; };
       put(0, a); put(3, b); Q[6] = x1; Q[7] = y1; Q[8] = z1;
@@ -288,7 +291,8 @@ function glsBuild(snow, low) {
   for (const c of GLS.chunks) for (const p of c.parts) { gl.deleteBuffer(p.vb); gl.deleteBuffer(p.ib); }
   const B = glsBuilder(), cells = new Map();
   GLS.cells = [];
-  for (const b of S.city) {
+  const R = MAP_KIND === 'world' && WORLD.regions.find(q => q.kind === 'notch'), rails = isNotchMap() ? notchRailPieces() : R ? withRegion(R, notchRailPieces) : [];   // (Old Notch Road's guard rails: 182)
+  for (const b of rails.length ? S.city.concat(rails) : S.city) {
     if (b.kind) {
       const x = b.cx + GOX, y = b.cy + GOY, k = Math.floor(x / GLS_CHUNK) + ',' + Math.floor(y / GLS_CHUNK);   // (as B.obj files it)
       let cell = cells.get(k);

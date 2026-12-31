@@ -467,7 +467,7 @@ function ovalWalls(dt) {
 // Old Notch Road's guard rails: galvanized W-beam rails on wooden posts, 0.75 m past the pavement's edge, along the outside
 // of every bend tighter than about 85 m and wherever the ground falls away beside the road instead of rising (more than
 // 3.2 m down 8 m past the edge). Each 2 m of road says whether it has a rail on either side; runs are stretched 16 m past where they
-// are needed, short gaps are filled and short runs dropped, as a highway crew would. They are solid: a car reaching one is
+// are needed, short gaps are filled and short runs dropped, as a highway crew would. How they look on WebGL is in 182. They are solid: a car reaching one is
 // put back on the road, losing the speed going into it (see notchRailStep), with a clang and a dent in a career car.
 let NOTCH_RAILS = null;
 const RAIL_GAP = 0.75;
@@ -480,7 +480,7 @@ function notchRails() {
     let dh = head(u + 12) - head(u - 12); dh = Math.atan2(Math.sin(dh), Math.cos(dh));
     if (Math.abs(dh / 24) > 1 / 85) raw[dh > 0 ? 0 : 1][i] = 1;   // the outside of a bend (bending toward + puts the outside on -)
     const c = roadside(u, 0), z = elev(c.x, c.y);
-    for (const sd of [0, 1]) { const q = roadside(u, (sd ? 1 : -1) * (W + 8)); if (elev(q.x, q.y) < z - 3.2) raw[sd][i] = 1; }
+    for (const sd of [0, 1]) { const q = roadside(u, (sd ? 1 : -1) * (W + 8 + NOTCH_LEVEL - 1.2)); if (elev(q.x, q.y) < z - 3.2) raw[sd][i] = 1; }
   }
   const on = [new Uint8Array(n), new Uint8Array(n)], pieces = [];
   for (const sd of [0, 1]) {
@@ -492,7 +492,7 @@ function notchRails() {
     const sg = sd ? 1 : -1;
     for (let i = 0; i < n; i++) if (b[i]) {   // the rail in 4 m pieces
       let j = i; while (j < n && b[j]) j++;
-      for (let u = i * 2; u + 4 <= (j - 1) * 2 + 2; u += 4) { const q = roadside(u + 2, sg * (W + RAIL_GAP)); pieces.push({x: q.x, y: q.y, hx: q.dx, hy: q.dy, o: sg}); }
+      for (let u = i * 2; u + 4 <= (j - 1) * 2 + 2; u += 4) { const q = roadside(u + 2, sg * (W + RAIL_GAP)); pieces.push({x: q.x, y: q.y, hx: q.dx, hy: q.dy, o: sg, u}); }
       i = j;
     }
   }
@@ -526,14 +526,14 @@ function notchRailStep(dt) {
 // graphics chip through glcItem). Rail pieces are drawn within 170 m (110 on Low graphics)
 function addNotchItems(items, dist) {
   const R = notchRails(), reach = LOWG() ? 110 : 170, c = Math.cos(CAMYAW), s = Math.sin(CAMYAW);
-  for (const q of R.pieces) {
+  if (!glsOn()) for (const q of R.pieces) {   // (on WebGL they are baked with the trees: 182)
     const dx = q.x - CAMX, dy = q.y - CAMY;
     if (Math.abs(dx) > reach || Math.abs(dy) > reach || dx * c + dy * s < -6) continue;
     const d = Math.hypot(dx, dy);
     if (d > reach || !GLC.on && d > 40 && hiddenByTerrain(q.x, q.y)) continue;
     glcItem(items, d, q.x, q.y, () => {
-      drawBox(q, -2.04, 2.04, -0.05, 0.05, 0.5, 0.8, '#a6abaf', '#c8cccf', '#8e9397', null);   // the beam
-      for (const pu of [-1, 1]) drawBox(q, pu - 0.08, pu + 0.08, q.o * 0.13 - 0.08, q.o * 0.13 + 0.08, 0, 0.74, '#5b4532', '#6e5640', '#4e3b2b', null);   // the posts, behind it
+      drawBox(q, -2.04, 2.04, -0.05, 0.05, 0.47, 0.77, '#7d8d9b', '#9dadba', '#6b7985', null);   // the beam
+      for (const pu of [-1, 1]) drawBox(q, pu - 0.08, pu + 0.08, q.o * 0.13 - 0.08, q.o * 0.13 + 0.08, 0, 0.8, '#8a5230', '#a06a42', '#74442a', null);   // the posts, behind it
     });
   }
   for (const u of LOC ? [] : [5, ROUTE_LEN - 5]) {   // ROAD CLOSED (none in the open world, where both ends lead on): a striped board on two legs across the road at each end

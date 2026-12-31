@@ -232,6 +232,11 @@ function makeNotchWoods() {
     const t = makeTree(cx, cy, pine, rnd, {h: pine ? 13 + rnd() * 9 : 12 + rnd() * 8, peak: true, birch});
     put(t);
   }
+  // Trimmed back from the guard rails: a low pine's trunk is bare to above the beam, and a shrub keeps to its own side
+  for (const t of out) if (t.trunk < 1.1) {
+    const room = road(t.cx, t.cy) - CFG.RW - RAIL_GAP - 0.5;
+    if (t.r > room) { if (t.h > 6) t.trunk = 1.15; else t.r = Math.max(0.5, room); }
+  }
   return out;
 }
 function makeCity() {

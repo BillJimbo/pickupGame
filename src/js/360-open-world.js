@@ -410,7 +410,8 @@ function glWorldRoadAt(x, y, list) {
   if (!bg || be > 4) return null;   // (out past the painted part, so its neighbors always have a true offset)
   const R = bg.r < NR ? W.regions[bg.r] : null, mode = R ? GLT_CRISP[R.kind] || 0 : bg.ring ? 5 : 4;
   const rw = R ? R.rw : bg.rw, key = R ? -1 - bg.r : bg.link;
-  const side = (x - bg.ax) * -bg.dy + (y - bg.ay) * bg.dx >= 0 ? 1 : -1;
+  let side = (x - bg.ax) * -bg.dy + (y - bg.ay) * bg.dx >= 0 ? 1 : -1;
+  if (bg.src) { const o = smoothOff(bg.src, x - R.ox, y - R.oy); side = o < 0 ? -1 : 1; bd = Math.abs(o); be = bd - R.rw; }   // (Old Notch Road's smooth line: 182)
   // what the shader paints out to (the end of the shoulder), and whether another road is close: a junction, left as it was
   const outer = mode === 1 ? rw + 2.2 : mode === 3 ? rw + 1.1 : mode === 6 ? rw + 1 : rw + 1.2;
   let near = mode > 0 && bd < outer + 0.6, junc = false, town = false;
@@ -651,7 +652,8 @@ function worldBuild() {
   W.lg = worldGrid(linkSegs, 16, W.bounds);
   // Every piece of road in the world, in world coordinates, for distances and for knowing which region the car is in
   const all = linkSegs.slice();
-  for (const R of W.regions) for (const g of R.segs) all.push({ax: g.ax + R.ox, ay: g.ay + R.oy, bx: g.bx + R.ox, by: g.by + R.oy, len: g.len, dx: g.dx, dy: g.dy, u0: 0, r: R.idx});
+  for (const R of W.regions) if (R.kind === 'notch') smoothRoad(R.segs);
+  for (const R of W.regions) for (const g of R.segs) all.push({src: g.sub ? g : null, ax: g.ax + R.ox, ay: g.ay + R.oy, bx: g.bx + R.ox, by: g.by + R.oy, len: g.len, dx: g.dx, dy: g.dy, u0: 0, r: R.idx});
   W.ag = worldGrid(all, 32, W.bounds); W.ag16 = worldGrid(all, 16, W.bounds);
   W.dn = new Float64Array(W.regions.length + 1);
   const dummy = {ox: 0, oy: 0, w: 1, h: 1, d: new Uint8Array(1), R: 0.5};

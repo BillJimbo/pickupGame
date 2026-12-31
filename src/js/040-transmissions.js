@@ -283,12 +283,13 @@ const OPEN_MAPS = ['notch', 'notchR'];
 // the shoulder, fading in over 14 m; and the hillside itself (see notchTerrain). The distance is
 // found once for a 2 m grid over the whole map (nearest road point, passed cell to cell in two sweeps), then the heights
 // are stored, so elev is a cheap lookup; about 100 ms when the map is first loaded.
-const NOTCH_RW = 3.3;
+const NOTCH_RW = 3.3, NOTCH_LEVEL = 2.9;   // (level this far past the pavement: with only 1.2 m, a 2 m cell of this grid that reached
+// the hillside lifted or dropped the pavement's edge too, and the white lines rippled)
 let NOTCH_H = null;
 function notchTerrain(x, y, d, s = 0, side = 1) {
   const lng = 11 * Math.sin(x / 170 + 0.6) * Math.cos(y / 150);
   const sh = 5 * Math.sin(x / 70 - y / 90 + 1.7) + 2.2 * Math.sin(x / 41 + 1.3) * Math.sin(y / 57 - 0.4);
-  const t = Math.max(0, Math.min(140, d - (NOTCH_RW + 1.2)));
+  const t = Math.max(0, Math.min(140, d - (NOTCH_RW + NOTCH_LEVEL)));
   // The road is cut into a hillside: the ground climbs on one side and falls away on the other. Which side is uphill
   // (up, +1 or -1, s being the distance along the road) changes every few hundred meters as the road rounds a spur, and
   // how steep the hill is wanders too. Uphill: a bank climbing 10-16 m within 30 m; downhill: a slope dropping 10-15 m

@@ -107,6 +107,7 @@ function glInit() {
     // 25 ms with them and 17 without at 1440 x 900 x 2. The picture is kept for the frame's slices of scenery.)
     const gl = c.getContext('webgl', {alpha: true, antialias: !LOWG() && !PIXEL() && DPR < 1.5, depth: true, premultipliedAlpha: true, preserveDrawingBuffer: true});
     if (!gl) return false;
+    const lod = !!gl.getExtension('EXT_shader_texture_lod');   // (for reading a texel exactly: roadOff)
     const deriv = !!gl.getExtension('OES_standard_derivatives');   // (for anti-aliased road lines; nearly every browser has it)
     const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
     const prog = gl.createProgram();
@@ -128,7 +129,7 @@ function glInit() {
         vD = aPos.xy - uTO;   // world position less a multiple of the noise's repeat, so the numbers stay small
         vec3 sq = aPos - uShC; vShL = vec2(dot(sq, uShX), dot(sq, uShY));   // (where it lies in the sun's shadow map, 225)
       }`));
-    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, (deriv ? '#extension GL_OES_standard_derivatives : enable\n#define FW(x) fwidth(x)\n' : '#define FW(x) 0.04\n') + `
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, (deriv ? '#extension GL_OES_standard_derivatives : enable\n#define FW(x) fwidth(x)\n' : '#define FW(x) 0.04\n') + (lod ? '#extension GL_EXT_shader_texture_lod : enable\n#define EXACT\n' : '') + `
       #ifdef GL_FRAGMENT_PRECISION_HIGH
       precision highp float;
       #else
@@ -159,15 +160,30 @@ function glInit() {
         rc = mix(rc, uYel, y); rk = mix(rk, 0.12, y);
         if (md == 5) { float l = (1.0 - smoothstep(0.075 - w, 0.075 + w, abs(d - 3.75))) * dash; rc = mix(rc, uLine, l); rk = mix(rk, 0.12, l); }
       }
+      // The offset from the road's center line, 16 bits in two of a texel's bytes. The chip's own blending of the two rounds
+      // the high one, about a centimeter, which showed as saw teeth along the lines near the camera: there the four texels
+      // are read exactly and blended here. (At a tile's rim the last two are carried on, so a line crosses it straight)
+      #ifdef EXACT
+      float roadTex(vec2 c) { vec4 s = texture2DLodEXT(uAux2, (c + 0.5) / ${GLT_N}.0, 0.0); return (floor(s.r * 255.0 + 0.5) * 256.0 + floor(s.g * 255.0 + 0.5) - 32768.0) / 2048.0; }
+      #endif
+      float roadOff(vec4 x2) {
+        #ifdef EXACT
+        if (vFwd < 40.0) {
+          vec2 p = vUV * ${GLT_N}.0 - 0.5, b = clamp(floor(p), 0.0, ${GLT_N}.0 - 2.0), f = p - b;
+          return mix(mix(roadTex(b), roadTex(b + vec2(1.0, 0.0)), f.x), mix(roadTex(b + vec2(0.0, 1.0)), roadTex(b + vec2(1.0, 1.0)), f.x), f.y);
+        }
+        #endif
+        return (x2.r * 65280.0 + x2.g * 255.0 - 32768.0) / 2048.0;
+      }
       void main() {
         if (vFwd > uFar) discard;   // the ground stops where the ray march stopped; the sky's ground fill lies beyond
         vec4 t = texture2D(uTex, vUV), x = texture2D(uAux, vUV);
         vec3 col = t.rgb; float k = t.a, onRoad = 0.0, cls = 0.0, trk = 0.0;
         if (uMode > 0) {   // the road drawn from the distance to its center line: sharp at any range
           int md = uMode; float W = uW, sc = 0.06, f = 0.0, cb = x.b * 255.0, rwy = uMode == 6 ? 1.0 : 0.0; vec4 x2 = vec4(0.0);
+          if (uMode < 5) x2 = texture2D(uAux2, vUV);   // (its offset in 16 bits; on a raceway in the open world, A set and its curbs in B)
           if (uMode == 4) {   // the open world: which road from B (360's glWorldRoadAt)
             float bc = x.b * 255.0;
-            x2 = texture2D(uAux2, vUV);   // (its offset in 16 bits; on a raceway, A set and its curbs in B)
             if (x2.a > 0.6) { md = 1; W = (bc - 128.0) / 8.0; rwy = 1.0; cb = x2.b * 255.0; }
             else if (bc < 63.5) { md = 4; W = 4.0; sc = 0.05; f = (bc - 32.0) * 0.05; }
             else if (bc < 127.5) { md = 5; W = 7.5; sc = 0.075; f = (bc - 96.0) * 0.05; }
@@ -175,7 +191,7 @@ function glInit() {
           }
           if (uMode == 6) { md = 1; sc = 0.09; }
           float d = abs(x.r * 255.0 - 128.0) * sc;
-          if (uMode == 4) { d = abs((x2.r * 65280.0 + x2.g * 255.0 - 32768.0) / 2048.0); }
+          if (uMode < 5) d = abs(roadOff(x2));
           float w = FW(d) * 0.7 + 0.008, outer;
           vec3 rc; float rk;
           road(md, W, d, w, f, rc, rk, outer);
@@ -278,6 +294,7 @@ function crispRgb(sf, flags) {
 function glSegHash() {
   if (GLT.segFor === RM.d) return GLT.segHash;   // (SEGS is refilled in place for each map; the raster is rebuilt)
   const H = new Map(), C = 16;
+  if (isNotchMap()) smoothRoad(SEGS);   // (182)
   for (const g of SEGS) {
     const bx = g.ax + g.dx * g.len, by = g.ay + g.dy * g.len;
     for (let i = Math.floor(Math.min(g.ax, bx) / C) - 1; i <= Math.floor(Math.max(g.ax, bx) / C) + 1; i++)
@@ -330,7 +347,7 @@ function* glBakeTileGen(tx, ty, flags) {
   const ow = isWorld();
   const WB = ow ? glWorldBlocks(x0, y0, T) : null;   // (the open world's roads near this tile, for sharp lines: 360)
   // (and their signed offsets in 16 bits, R high and G low, 0.5 mm a step: 8 bits made the lines wobble up close)
-  const aux2 = WB ? new Uint8Array(N * N * 4) : null;
+  const aux2 = WB || crisp ? new Uint8Array(N * N * 4) : null;
   if (aux2) for (let p = 0; p < N * N; p++) aux2[p * 4] = aux2[p * 4 + 1] = 128;   // (B and A stay 0: no raceway, no curb)
   const variety = !flags.snow && !isNightMap() && !isTrailMap() && !isOffMap();
   const bank = flags.pass ? [122, 116, 104] : raceway && RACEWAYS[MAP_KIND].desert ? [158, 94, 62] : flags.forest ? [98, 74, 48] : [126, 104, 76];
@@ -339,13 +356,21 @@ function* glBakeTileGen(tx, ty, flags) {
     if (i === 0 && j && !(j & 3)) yield;   // (a piece: four rows of texels)
     const wx = x0 + (i + 0.5) * r, wy = y0 + (j + 0.5) * r, o = (j * N + i) * 4, sf = surfaceAt(wx, wy);
     let dCode = 255, near = 0;   // (255: far from the road; near: this texel's offset was worked out)
-    if (crisp && (sf || surfaceAt(wx + 0.75, wy) || surfaceAt(wx - 0.75, wy) || surfaceAt(wx, wy + 0.75) || surfaceAt(wx, wy - 0.75))) {
+    if (crisp) {
       // The signed offset from the center line (right +), from the nearest piece: signed, so it passes smoothly through zero
-      // between texels and the center line comes out as clean as the edges. 6 cm steps about 128, so +/-7.6 m
-      let b = 1e9, bg = null;
-      const ci = Math.floor(wx / 16), cj = Math.floor(wy / 16);
-      for (const g of H.get(ci * 65536 + cj) || []) { const dd = segDist(wx, wy, g.ax, g.ay, g.ax + g.dx * g.len, g.ay + g.dy * g.len); if (dd < b) { b = dd; bg = g; } }
-      if (bg) { const side = (wx - bg.ax) * -bg.dy + (wy - bg.ay) * bg.dx >= 0 ? 1 : -1; dCode = Math.max(1, Math.min(255, 128 + Math.round(side * b / 0.06))); near = 255; }
+      // between texels and the center line comes out as clean as the edges. Worked out a texel or two past where the shader
+      // may paint too (in the ring), so no texel it paints is blended with one that has no offset: that drew a thin crooked
+      // ghost of the white line up the bank
+      const in1 = sf || surfaceAt(wx + 0.75, wy) || surfaceAt(wx - 0.75, wy) || surfaceAt(wx, wy + 0.75) || surfaceAt(wx, wy - 0.75);
+      if (in1 || surfaceAt(wx + 1.6, wy) || surfaceAt(wx - 1.6, wy) || surfaceAt(wx, wy + 1.6) || surfaceAt(wx, wy - 1.6) || surfaceAt(wx + 1.2, wy + 1.2) || surfaceAt(wx - 1.2, wy + 1.2) || surfaceAt(wx + 1.2, wy - 1.2) || surfaceAt(wx - 1.2, wy - 1.2)) {
+        let b = 1e9, bg = null;
+        const ci = Math.floor(wx / 16), cj = Math.floor(wy / 16);
+        for (const g of H.get(ci * 65536 + cj) || []) { const dd = segDist(wx, wy, g.ax, g.ay, g.ax + g.dx * g.len, g.ay + g.dy * g.len); if (dd < b) { b = dd; bg = g; } }
+        if (bg) {
+          const q = bg.sub ? smoothOff(bg, wx, wy) : ((wx - bg.ax) * -bg.dy + (wy - bg.ay) * bg.dx >= 0 ? 1 : -1) * b, oc = Math.max(0, Math.min(65535, Math.round(32768 + q * 2048)));
+          dCode = Math.max(1, Math.min(255, 128 + Math.round(q / 0.06))); near = in1 ? 255 : 0; aux2[o] = oc >> 8; aux2[o + 1] = oc & 255;
+        }
+      }
     }
     if (raceway) {   // (a raceway: its own offsets, 9 cm steps so a wide road fits, and the curbs' stripes in B)
       const L = rwLook(wx, wy), a = Math.abs(L.o); near = 0; dCode = 255;
