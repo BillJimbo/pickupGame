@@ -64,7 +64,7 @@ function jbPage() {
     : wx === 'snow' ? 'It is snowing, so Ray\'s phone won\'t stop. New work goes up every morning.' : wx === 'rain' ? 'Rain today, and cars in ditches. New work goes up every morning.' : 'New work goes up every morning.';
   return `<p class="pc-tip">${tip}</p>${on.length ? `<h4 class="bs-h jb-h">You are on</h4><div class="cr-list">${on.join('')}</div>` : ''}` + Ks.map(K => {
     const rows = K.rows(W.list[K.id] || []);
-    return `<h4 class="bs-h jb-h"><i>${K.icon}</i>${K.name}</h4><p class="pc-tip">${K.intro()}</p>${rows.length ? `<div class="cr-list">${rows.map(r => jbCard(K, r)).join('')}</div>` : '<p class="sub">Nothing left today. More in the morning.</p>'}`;
+    return `<h4 class="bs-h jb-h">${pcIcon('job-' + K.id) || `<i>${K.icon}</i>`}${K.name}</h4><p class="pc-tip">${K.intro()}</p>${rows.length ? `<div class="cr-list">${rows.map(r => jbCard(K, r)).join('')}</div>` : '<p class="sub">Nothing left today. More in the morning.</p>'}`;
   }).join('');
 }
 document.addEventListener('click', e => {

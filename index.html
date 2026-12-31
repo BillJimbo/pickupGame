@@ -184,6 +184,182 @@ body.touch #garage .cm-crumbs button{padding:11px 6px}
 body.touch #garage .cm-back{min-height:40px}
 body.touch #garage #cmClear{width:40px}
 @media (prefers-reduced-motion:reduce){#cmLand,.cm-land,.cm-lines,.cm-tags,.cm-panel,.zoomed .cm-panel,.zoomed .cm-tags,.zoomed .cm-lines{transition:none}.cm-panel{transform:none}}
+/* The garage computer (408-z-computer.js): an early-2000s desktop over the storage unit, with glossy bars and buttons.
+   Everything here is under #s3pc, since the cards, rows and buttons in its windows are shared with the career's pages. */
+#s3pc{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:rgba(6,8,10,.55)}
+#s3pc[hidden],#s3pc [hidden]{display:none!important}
+body.s3pc #gwHelp{display:none}
+body.pad #s3pc{padding-bottom:44px;box-sizing:border-box}
+/* The monitor. The colors the pages use are set again here for a light window */
+#s3pc .pc-win{--ink:#1c2733;--dim:#526173;--accent:#b04a00;--line:#b9c8d6;--panel:#fff;--ok:#1f7a24;--bad:#bb2413;--warn:#8f5a00;color-scheme:light;
+  position:relative;width:min(1240px,95vw);height:min(840px,92vh);max-height:100%;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;isolation:isolate;background:#4f9a34;color:var(--ink);
+  border:14px solid #30343a;border-radius:16px;box-shadow:inset 0 0 0 2px #14171b,0 0 0 2px #50565e,0 24px 70px rgba(0,0,0,.7);font:400 13.5px/1.45 "Trebuchet MS","Lucida Grande",Verdana,sans-serif}
+#s3pc .pc-win button,#s3pc .pc-win select{font-family:inherit}
+#s3pc .pc-wall{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+#s3pc .pc-ic{width:20px;height:20px;flex:none;display:block;overflow:visible}
+#s3pc .pc-room{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+#s3pc button:focus-visible,#s3pc summary:focus-visible,#s3pc select:focus-visible{outline:3px solid #ffb52e;outline-offset:1px}
+
+/* The desktop: icons in columns down the left, the forecast and Bill's note on the right */
+#s3pc .pc-body{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;box-sizing:border-box;padding:14px 16px 20px}
+#s3pc .pc-desk{display:flex;gap:18px;padding:14px}
+#s3pc .pc-icons{flex:1;min-width:0;display:grid;grid-auto-flow:column;grid-template-rows:repeat(auto-fill,104px);grid-auto-columns:112px;gap:6px;align-content:start}
+#s3pc .pc-icons button{display:flex;flex-direction:column;align-items:center;gap:6px;margin:0;padding:8px 4px;border:1px solid transparent;border-radius:7px;background:none;color:#fff;font-size:13px;line-height:1.2;text-align:center;cursor:pointer}
+#s3pc .pc-icons .pc-ic{width:52px;height:52px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+#s3pc .pc-icons b{font-weight:700;text-shadow:0 1px 2px #06243f,0 0 4px #06243f,0 0 7px rgba(6,36,63,.8)}
+#s3pc .pc-icons button:hover,#s3pc .pc-icons button:focus-visible{background:linear-gradient(rgba(255,255,255,.42),rgba(20,90,150,.38));border-color:rgba(255,255,255,.75)}
+#s3pc .pc-side{width:262px;flex:none;display:flex;flex-direction:column;gap:14px;height:max-content}
+#s3pc .pc-wx{display:grid;gap:5px;padding:0 12px 10px;border:1px solid rgba(255,255,255,.85);border-radius:10px;background:linear-gradient(rgba(255,255,255,.93),rgba(222,240,250,.9));box-shadow:0 3px 9px rgba(0,30,60,.35);overflow:hidden;font-size:12.5px;line-height:1.35}
+#s3pc .pc-wx>b{margin:0 -12px 3px;padding:6px 12px;color:#fff;font-size:14px;text-shadow:0 1px 1px rgba(0,0,0,.45);background:linear-gradient(#3da9ad,#13787c 48%,#0c6468 52%,#17878b)}
+#s3pc .pc-wx span{display:grid;grid-template-columns:84px 1fr;gap:8px}
+#s3pc .pc-wx i{font-style:normal;color:var(--dim)}
+#s3pc .pc-wx .wx-rain{color:#1a5c9e}
+#s3pc .pc-wx .wx-snow{color:#33609a}
+#s3pc .pc-wx .wx-tip{display:block;color:#8a4300;font-weight:700}
+#s3pc .pc-sticky{padding:12px 14px 16px;transform:rotate(-1.2deg);background:linear-gradient(165deg,#fff7a8,#ffe663 85%,#f2d244);color:#4a3a08;box-shadow:0 4px 9px rgba(0,20,40,.35);border-radius:2px 2px 14px 2px;font:400 13.5px/1.4 "Marker Felt","Segoe Print","Bradley Hand","Trebuchet MS",cursive}
+#s3pc .pc-sticky b{display:block;margin-bottom:3px;font-size:16px}
+
+/* A window */
+#s3pc .pc-app{flex:1;min-height:0;margin:10px 14px;display:flex;flex-direction:column;border:3px solid #0f6d71;border-top:0;border-radius:10px 10px 5px 5px;background:#0f6d71;box-shadow:0 8px 22px rgba(0,20,40,.5);overflow:hidden}
+#s3pc .pc-bar{display:flex;align-items:center;gap:9px;margin:0 -3px;padding:5px 6px 5px 11px;color:#fff;background:linear-gradient(#7fd6d6 0,#36a3a6 9%,#17868a 48%,#0c6a6e 52%,#17888c 92%,#0a5a5e)}
+#s3pc .pc-bar .pc-ic{width:24px;height:24px}
+#s3pc .pc-bar b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+#s3pc .pc-x{margin:0;padding:5px 12px;border:1px solid #fff;border-radius:5px;color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;text-shadow:0 1px 1px rgba(0,0,0,.5);background:linear-gradient(#e8806c,#cf3c24 48%,#b32812 52%,#c93b22)}
+#s3pc .pc-x:hover{filter:brightness(1.12)}
+#s3pc .pc-app>.pc-body{background:linear-gradient(#f3f8fb,#e3edf4)}
+#s3pc .pc-note{padding:8px 14px;background:linear-gradient(#fffde0,#fff3b0);border-bottom:1px solid #d9bf57;color:#4a3a08;font-weight:700}
+#s3pc .pc-desk+.pc-note{position:absolute;right:14px;bottom:10px;max-width:340px;border:1px solid #b99a2c;border-radius:9px;box-shadow:0 3px 10px rgba(0,0,0,.4)}
+
+/* The taskbar, the Start menu and the tray */
+#s3pc .pc-task{position:relative;display:flex;align-items:stretch;height:42px;flex:none;color:#fff;background:linear-gradient(#8adcdc 0,#2b999d 8%,#14797d 50%,#0b6266 54%,#14797d 94%,#07484b)}
+#s3pc .pc-task b{text-shadow:0 1px 1px rgba(0,0,0,.5)}
+#s3pc .pc-start{display:flex;align-items:center;gap:7px;margin:0;padding:0 20px 0 12px;border:0;border-radius:0 16px 16px 0;color:#fff;font-size:18px;cursor:pointer;background:linear-gradient(#ffd9a0 0,#f59a3a 12%,#e0700f 50%,#c45c06 54%,#e27a1c);box-shadow:inset -2px 0 3px rgba(90,40,0,.5),2px 0 5px rgba(0,0,0,.4)}
+#s3pc .pc-start .pc-ic{width:24px;height:24px}
+#s3pc .pc-start:hover{filter:brightness(1.08)}
+#s3pc .pc-start.on{filter:brightness(.86)}
+#s3pc .pc-open{flex:1;min-width:0;display:flex;align-items:center;padding:0 10px}
+#s3pc .pc-open span{display:flex;align-items:center;gap:7px;min-width:0;max-width:210px;padding:5px 14px 5px 9px;border-radius:5px;background:linear-gradient(#0a5659,#0e6b6f);box-shadow:inset 0 1px 4px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.25)}
+#s3pc .pc-open b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+#s3pc .pc-tray{display:flex;align-items:center;gap:16px;padding:0 14px;background:linear-gradient(#aee6f0 0,#3f9fc6 8%,#1f7fae 50%,#136a96 54%,#1f7fae);box-shadow:inset 2px 0 3px rgba(0,40,70,.4);white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+#s3pc .pc-tray .pc-ic{width:26px;height:26px}
+#s3pc .pc-tray b,#s3pc .pc-tray small{display:block;line-height:1.2}
+#s3pc .pc-tray b{font-size:13.5px}
+#s3pc .pc-tray small{font-size:11.5px;color:#fff}
+#s3pc .pc-tray i{font-style:normal}
+#s3pc .pc-leave{display:flex;align-items:center;gap:6px;margin:0;padding:0 14px;border:0;color:#fff;font-size:13px;cursor:pointer;background:linear-gradient(#aee6f0 0,#3f9fc6 8%,#1f7fae 50%,#136a96 54%,#1f7fae);border-left:1px solid rgba(0,40,70,.45)}
+#s3pc .pc-leave:hover{filter:brightness(1.15)}
+#s3pc .pc-menu{position:absolute;left:0;bottom:42px;z-index:3;width:min(660px,100%);max-height:calc(100% - 46px);box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;border:2px solid #0b6266;border-radius:0 11px 0 0;background:#fff;box-shadow:4px -3px 16px rgba(0,0,0,.45)}
+#s3pc .pc-who{display:flex;align-items:center;gap:11px;flex:none;padding:9px 14px;color:#fff;background:linear-gradient(#ffd9a0 0,#f59a3a 9%,#d96a0c 50%,#bd5806 54%,#d9701a);text-shadow:0 1px 1px rgba(0,0,0,.5)}
+#s3pc .pc-who .pc-ic{width:32px;height:32px}
+#s3pc .pc-who b{display:block;font-size:17px;line-height:1.15}
+#s3pc .pc-who small{font-size:12.5px}
+#s3pc .pc-list{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:2px;padding:6px;background:linear-gradient(90deg,#fff 50%,#e4f1f6 50%)}
+#s3pc .pc-list button{display:flex;align-items:center;gap:10px;margin:0;padding:7px 8px;border:0;border-radius:5px;background:none;color:var(--ink);text-align:left;cursor:pointer}
+#s3pc .pc-list .pc-ic{width:34px;height:34px}
+#s3pc .pc-list b{display:block;font-size:14px}
+#s3pc .pc-list small{display:block;font-size:11.5px;line-height:1.3;color:var(--dim)}
+#s3pc .pc-list button:hover,#s3pc .pc-list button:focus-visible{background:linear-gradient(#2b8fb8,#136a96);color:#fff}
+#s3pc .pc-list button:hover small,#s3pc .pc-list button:focus-visible small{color:#fff}
+#s3pc .pc-foot{flex:none;display:flex;justify-content:flex-end;gap:8px;padding:6px 10px;background:linear-gradient(#2b999d,#0b6266)}
+#s3pc .pc-foot button{display:flex;align-items:center;gap:7px;margin:0;padding:6px 11px;border:0;border-radius:5px;background:none;color:#fff;font-size:13px;font-weight:700;cursor:pointer}
+#s3pc .pc-foot button:hover,#s3pc .pc-foot button:focus-visible{background:rgba(255,255,255,.22)}
+
+/* Starting up, once: it fades by itself in under a second */
+#s3pc .pc-boot{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;color:#fff;background:radial-gradient(circle at 50% 40%,#1f8a8e,#06363a 75%);animation:pcBoot .85s ease-in both}
+#s3pc .pc-boot .pc-ic{width:74px;height:74px}
+#s3pc .pc-boot b{font-size:34px;line-height:1}
+#s3pc .pc-boot i{width:190px;height:12px;border:2px solid #cfeeee;border-radius:8px;overflow:hidden}
+#s3pc .pc-boot s{display:block;height:100%;background:linear-gradient(#ffd9a0,#e0700f);animation:pcFill .6s linear both}
+@keyframes pcBoot{0%,82%{opacity:1}100%{opacity:0}}
+@keyframes pcFill{from{width:0}to{width:100%}}
+
+/* What the pages are made of */
+#s3pc .pc-tip{margin:0 0 12px;color:#35465a;font-size:13.5px}
+#s3pc .pc-app>.pc-body>.pc-tip:first-child{padding:9px 13px;background:linear-gradient(#fff,#dcedf6);border:1px solid #a9c9dc;border-left:5px solid #2b8fb8;border-radius:5px}
+#s3pc .bs-h,#s3pc summary{font:700 18px/1.2 "Trebuchet MS","Lucida Grande",Verdana,sans-serif!important;letter-spacing:0;color:#0b5a5e!important}
+#s3pc .bs-h{padding-bottom:4px;border-bottom:2px solid #8cc7c9}
+#s3pc .bs-grp{font:700 13.5px/1.2 "Trebuchet MS","Lucida Grande",Verdana,sans-serif;letter-spacing:.03em;margin:10px 0 2px}
+#s3pc summary{padding:7px 12px;margin-bottom:10px;border:1px solid #9fb9ca;border-radius:6px;background:linear-gradient(#fff,#e6f0f6 48%,#d3e2ec 52%,#e8f1f7)}
+#s3pc .cr-card{border-radius:7px;background:linear-gradient(#fff,#f7fafc);box-shadow:0 1px 4px rgba(20,50,80,.2)}
+#s3pc .cr-card h3{font:700 17px/1.2 "Trebuchet MS","Lucida Grande",Verdana,sans-serif}
+#s3pc .cr-card[style*="opacity:0.5"]{opacity:1!important;filter:none;background:#e6ebef;box-shadow:none}
+#s3pc .cr-card[style*="opacity:0.5"] h3{color:var(--dim)}
+#s3pc .sub{color:var(--dim);font-size:12.5px}
+#s3pc .cr-price{font:700 20px/1 "Trebuchet MS","Lucida Grande",Verdana,sans-serif}
+#s3pc .cr-bar{background:#cdd8e1;box-shadow:inset 0 1px 2px rgba(0,0,0,.25)}
+#s3pc .cr-btn{margin:0;border:1px solid #8a4300;border-radius:6px;padding:7px 14px;color:#fff;font-size:13px;font-weight:700;line-height:1.25;text-shadow:0 1px 1px rgba(80,30,0,.6);background:linear-gradient(#ee9a4c 0,#cc5f0a 48%,#b04a00 52%,#c25a08);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 1px 2px rgba(0,0,0,.25)}
+#s3pc .cr-btn.ghost{border-color:#7f97a9;color:#1b3a52;text-shadow:0 1px 0 #fff;background:linear-gradient(#fff,#eaf1f6 48%,#d3e0ea 52%,#e6eff5)}
+#s3pc .cr-btn:hover{filter:brightness(1.07)}
+#s3pc .cr-btn:active{filter:brightness(.92);box-shadow:inset 0 2px 4px rgba(0,0,0,.3)}
+#s3pc .cr-btn:disabled{opacity:1;filter:none;border-color:#b4bfc9;color:#56616d;text-shadow:none;background:#dfe5ea;box-shadow:none}
+/* CrankCase's sections, as tabs */
+#s3pc .cr-btn[data-pc=pp-tab]{border-radius:7px 7px 0 0;border-color:#8fa8ba;border-bottom:0;margin-bottom:-9px;padding-bottom:9px}
+#s3pc .cr-btn[data-pc=pp-tab]:not(.ghost){background:#fff;color:#9c4200;text-shadow:none;border-top:3px solid #e0700f;box-shadow:none}
+#s3pc .pc-body>.cr-row:first-child{border-bottom:1px solid #8fa8ba;padding-bottom:8px;margin-bottom:12px!important}
+#s3pc select{background:#fff!important;color:var(--ink)!important;border:1px solid #7f97a9!important;border-radius:4px}
+#s3pc .pp-row{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;padding:9px 12px;background:#fff;border:1px solid #cbd8e2;border-bottom-width:0}
+#s3pc .pp-row:nth-child(even){background:#f3f8fb}
+#s3pc .pp-row:last-child,#s3pc .pp-row:not(:has(+.pp-row)){border-bottom-width:1px}
+#s3pc .pp-row .cr-price{min-width:70px;text-align:right}
+#s3pc .pc-wait small{opacity:1}
+#s3pc .jb-h .pc-ic{width:30px;height:30px}
+#s3pc .jb-why,#s3pc .s3why{color:#8a4300}
+#s3pc .jb-nice{color:#8a5a00;font-family:inherit}
+#s3pc .jb-card.no .jb-top{opacity:1}
+#s3pc .jb-card.no :is(h3,.cr-price){color:var(--dim)}
+#s3pc .jb-card.on{border:2px solid #e0700f}
+#s3pc .bf-card .bf-now{color:#8a4300}
+/* The pages write some colors themselves, for the dark window this used to be: the same ones, dark enough for white */
+#s3pc .pc-app [style*="#ffe48a"]{color:#9c4200!important}
+#s3pc .pc-app [style*="#8fa3b8"]{color:var(--dim)!important}
+#s3pc .pc-app :is([style*="color:#9fd08a"],[style*="color:#95c46e"]){color:var(--ok)!important}
+#s3pc .pc-app :is([style*="#e2774f"],[style*="color:#e2552f"],[style*="color:#c8553d"]){color:var(--bad)!important}
+#s3pc .pc-app [style*="color:#e3a24a"]{color:#8a4300!important}
+
+/* A narrow window, then phones: the page fills the screen, and the desktop's icons go in rows */
+@media (max-width:980px),(max-height:560px){
+  #s3pc .pc-icons{grid-auto-flow:row;grid-template-rows:none;grid-auto-columns:auto;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));grid-auto-rows:min-content}
+  #s3pc .pc-list small{display:none}
+  #s3pc .pc-list{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));background:#fff}
+  #s3pc .pc-tray i,#s3pc .pc-leave b{display:none}
+  #s3pc .pc-tray{gap:12px;padding:0 10px}
+  #s3pc .pc-list .pc-ic{width:28px;height:28px}
+}
+@media (max-width:700px),(max-height:480px){
+  #s3pc{align-items:stretch;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:#14171b;box-sizing:border-box}
+  #s3pc .pc-win{width:100%;height:100%;border-width:3px;border-radius:6px;box-shadow:none}
+  #s3pc .pc-app{margin:0;border-width:0;border-radius:0}
+  #s3pc .pc-bar{margin:0}
+  #s3pc .pc-desk{gap:12px;padding:8px}
+  #s3pc .pc-icons .pc-ic{width:44px;height:44px}
+  #s3pc .pc-body{padding:10px 10px 16px}
+}
+@media (max-width:640px){
+  #s3pc .pc-desk{flex-direction:column}
+  #s3pc .pc-icons{flex:none;grid-template-columns:repeat(4,1fr)}
+  #s3pc .pc-icons button{font-size:12px;padding:8px 1px}
+  #s3pc .pc-side{width:auto}
+  #s3pc .pc-start{padding:0 14px 0 9px;font-size:16px}
+  #s3pc .pc-open{padding:0 6px}
+  #s3pc .pc-open span{padding:5px 7px}
+  #s3pc .pc-open b{display:none}
+  #s3pc .pp-row{grid-template-columns:1fr auto}
+  #s3pc .pp-row>:nth-child(3){grid-column:1/-1}
+  #s3pc .pp-row>:empty{display:none}
+  #s3pc .pc-body>.cr-row:first-child{justify-content:flex-start}
+  #s3pc .cr-list{grid-template-columns:minmax(0,1fr)}
+  #s3pc .cr-btn[data-pc=pp-tab]{margin-bottom:0;padding-bottom:7px;border-bottom:1px solid #8fa8ba;border-radius:6px}
+}
+/* Fingers: nothing to press is under 40 px */
+body.touch #s3pc .pc-x,body.touch #s3pc .pc-foot button,body.touch #s3pc .pc-list button,body.touch #s3pc summary,body.touch #s3pc select{min-height:40px}
+body.touch #s3pc summary{box-sizing:border-box;padding-top:9px}
+body.touch #s3pc .pc-task{height:46px}
+body.touch #s3pc .pc-menu{bottom:46px;max-height:calc(100% - 50px)}
+body.touch #s3pc .pc-leave{min-width:46px;justify-content:center}
+@media (max-width:380px){#s3pc .pc-open span{display:none}}
+/* In the story's rooms every panel is hidden but the computer (main.css). A controller's ring, its line of buttons and the panel it opens a list in show over the computer too */
+html body.gw.s3pc>:is(#padRing,#padBar):not(#cv):not(#gwHelp):not(#s3pc):not(#touch):not([hidden]){display:block!important}
+html body.gw.s3pc>#padList:not(#cv):not(#gwHelp):not(#s3pc):not(#touch):not([hidden]){display:flex!important}
 /* The daily challenge (372-daily.js): its line on the home menu, and its card, which shares the Driving School's screen */
 #title #dailyBtn{grid-area:daily;display:flex;align-items:center;gap:4px 14px;padding:11px 16px;text-align:left;background:#241c10;border:1px solid #5a451f;border-radius:4px}
 #title #dailyBtn:hover,#title #dailyBtn:focus-visible{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
@@ -755,31 +931,8 @@ body.gw #cv{cursor:crosshair}
 body.mg #gwHelp{display:none}body.mg #cv{cursor:none;touch-action:none}
 #gwHelp b{color:#e0b72a;font-weight:500}
 
-/* Story mode (408): the title card, and the computer in the storage unit */
-#s3pc{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:rgba(6,8,10,.55)}
-#s3pc[hidden]{display:none}
+/* The computer in the storage unit has its own file: computer.css */
 body.s3pc #gwHelp{display:none}
-#s3pc .pc-win{width:min(1180px,94vw);height:min(820px,90vh);display:flex;flex-direction:column;background:#14181c;border:10px solid #2b2d30;border-radius:8px;box-shadow:0 20px 60px rgba(0,0,0,.6);overflow:hidden}
-#s3pc .pc-bar{display:flex;align-items:center;gap:12px;padding:8px 12px;background:#1f2a36;border-bottom:1px solid #31404f;color:#e8e6e0}
-#s3pc .pc-bar b{font:700 20px "Barlow Condensed",Impact,sans-serif}
-#s3pc .pc-bar span{flex:1;font:500 13px "IBM Plex Mono",monospace;color:#b8c4d0}
-#s3pc .pc-bar button{background:#31404f;color:#e8e6e0;border:0;border-radius:3px;padding:6px 12px;font:inherit;cursor:pointer}
-#s3pc .pc-bar button:hover{background:#3d5063}
-#s3pc .pc-note{padding:9px 14px;background:#24402a;color:#d6f0c8;font-size:14px}
-#s3pc .pc-body{flex:1;overflow:auto;padding:16px;background:linear-gradient(160deg,#1b2a3a,#121820)}
-#s3pc .pc-tip{color:#b8c4d0;font-size:13.5px;margin:0 0 12px}
-#s3pc .pc-icons{display:flex;gap:18px;flex-wrap:wrap;margin:10px 0 24px}
-#s3pc .pc-icons button{width:250px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:6px;color:#e8e6e0;font:inherit;text-align:left;cursor:pointer}
-#s3pc .pc-icons button:hover{background:rgba(255,255,255,.12)}
-#s3pc .pc-icons i{width:54px;height:54px;border-radius:12px;display:flex;align-items:center;justify-content:center;font:700 28px "Barlow Condensed",sans-serif;font-style:normal;color:#fff}
-#s3pc .pc-icons b{font:700 22px "Barlow Condensed",sans-serif}
-#s3pc .pc-icons span{font-size:13px;color:#b8c4d0}
-#s3pc .pc-wx{display:flex;gap:8px 26px;flex-wrap:wrap;align-items:baseline;margin:2px 0 14px;font-size:14px;color:#e8e6e0}
-#s3pc .pc-wx b{font:700 20px "Barlow Condensed",sans-serif}
-#s3pc .pc-wx i{font-style:normal;color:#8fa0b0;margin-right:7px}
-#s3pc .pc-wx .wx-rain{color:#9fc3e6}
-#s3pc .pc-wx .wx-snow{color:#dfeaf5}
-#s3pc .pc-wx .wx-tip{flex-basis:100%;color:#ffe48a}
 
 /* Bill's Garage in the story (408): the career's Bill's Shop page over the 3D room, without the career's tabs */
 html body.gw.s3shop>#career:not(#cv):not(#gwHelp):not(#s3pc){display:block!important}
@@ -788,9 +941,6 @@ body.s3shop #crNav,body.s3shop .cr-stats .lbl:nth-child(2),body.s3shop #gwHelp{d
 
 /* Story mode: doing the work yourself (409): what a job still needs, and CrankCase's rows */
 .s3why{color:#e2a04f}
-#s3pc .pp-row{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;padding:8px 10px;border-bottom:1px solid #26313c}
-#s3pc .pp-row b{color:#e8e6e0}
-#s3pc .pp-row .cr-price{min-width:70px;text-align:right}
 
 /* The Studio's small pieces (409-studio.js); its pages and the photo dock are in studio.css */
 .st-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -1207,7 +1357,6 @@ body.touch .tt-fav,body.touch .cr-fav{width:36px;height:36px}
 body.touch input,body.touch select{font-size:16px!important}
 body.touch .set-card{padding:12px 14px}
 body.touch #setNav{margin:6px 0 0;padding-bottom:8px}
-body.touch #s3pc .pc-win{width:100%;height:100%;border-width:4px;box-sizing:border-box}
 body.touch #studioUi button{min-height:38px}
 body.touch #studioUi .ph-sw button{width:34px;height:34px}
 @media (max-width:640px){
@@ -1218,7 +1367,6 @@ body.touch #studioUi .ph-sw button{width:34px;height:34px}
   body.touch #tcMid{bottom:190px!important}
   body.touch #tcL .tc-row{flex-wrap:wrap;max-width:44vw}
   body.touch #touch .big{width:66px;height:80px}
-  body.touch #s3pc .pp-row{grid-template-columns:1fr auto}
   body.touch .gr-row{grid-template-columns:70px 1fr 46px}
 }
 </style>
@@ -60862,7 +61010,7 @@ function s3BuildUnit(slots) {
   gwBox(M, 0.05, 0.8, 1.0, 2.7, 0.72, 0.76, {side: '#6e5a42', top: '#8a7558'}, 8, 'x');
   for (const [lx, ly] of [[0.1, 1.05], [0.72, 1.05], [0.1, 2.62], [0.72, 2.62]]) gwBox(M, lx, lx + 0.03, ly, ly + 0.03, 0, 0.72, steel, 9);
   gwBox(M, 0.12, 0.2, 1.55, 2.05, 0.76, 1.16, '#2b2d30', 9);   // the monitor's back
-  gwBox(M, 0.2, 0.21, 1.58, 2.02, 0.79, 1.13, '#4fa3e0', 18);  // its screen, facing the room
+  s3PcScreen(M);  // its screen, facing the room (408-z-computer.js)
   gwBox(M, 0.12, 0.3, 1.74, 1.86, 0.76, 0.79, '#2b2d30', 9);
   gwBox(M, 0.34, 0.5, 1.5, 2.1, 0.76, 0.78, '#1d1f22', 9);     // the keyboard
   gwBox(M, 0.12, 0.5, 2.25, 2.45, 0.76, 1.2, '#1f2124', 9);   // the tower
@@ -61002,77 +61150,7 @@ function s3SettleAuctions(D) {
   return notes;
 }
 
-// ---- The computer: a desktop with two sites, as a page over the room
-function s3PcOpen(app = 'home') {
-  SM3.pc = app; GW.keys = {};
-  if (document.pointerLockElement) document.exitPointerLock();
-  $('s3pc').hidden = false; document.body.classList.add('s3pc');
-  s3PcRender();
-}
-function s3PcClose() { SM3.pc = null; const el = $('s3pc'); if (el) el.hidden = true; document.body.classList.remove('s3pc'); }
-const s3PcLeave = () => { s3PcClose(); if (GW.on && s3StoryDue()) s3EnterUnit(); };   // (up from the desk: buying your first car there brings Bill over)
-function s3PcKey(e) {
-  if (bookKey(e)) return true;   // (the Collection Book, open over it)
-  if (!SM3.pc) return false;
-  if (e.type === 'keydown' && (e.code === 'Escape' || e.code === 'Backquote')) { e.preventDefault(); if (SM3.pc === 'home') s3PcLeave(); else { SM3.pc = 'home'; s3PcRender(); } }
-  return true;
-}
-function s3PcRender(note = '') {
-  const el = $('s3pc'), app = SM3.pc;
-  const bar = `<div class="pc-bar"><b>${app === 'market' ? 'Marketplace' : app === 'auction' ? 'BidRun Auctions' : app === 'races' ? 'RaceDay' : app === 'parts' ? 'CrankCase Parts' : app === 'journal' ? 'Your Season' : app === 'garages' ? 'Garages' : app === 'wait' ? 'Clock' : app === 'mine' ? 'My Parts' : app === 'jobs' ? 'Job Board' : 'Desktop'}</b><span>${fmt$(CAREER.money)} · ${s3Spaces() - s3Free()}/${s3Spaces()} spaces at home · day ${CAREER.day}</span>
-    ${app !== 'home' ? '<button data-pc="home">Back</button>' : ''}<button data-pc="close">Close (Esc)</button></div>`;
-  let body = '';
-  if (app === 'home') {
-    body = wxForecast() + `<div class="pc-icons"><button data-pc="market"><i style="background:#2f7ad8">M</i><b>Marketplace</b><span>Used cars from private sellers. Go and meet one, or buy unseen. A new lot every day.</span></button>
-      <button data-pc="auction"><i style="background:#d8692a">B</i><b>BidRun Auctions</b><span>Older cars in like-new condition. Bid over a few days.</span></button>
-      <button data-pc="races"><i style="background:#3a9a4a">R</i><b>RaceDay</b><span>Every race in the county, what it takes to enter, and a tow to the track.</span></button>
-      <button data-pc="jobs"><i style="background:#2f8a7a">J</i><b>Job Board</b><span>Paid work open today: cars to tow for Ray, customers' cars at Bill's, and Gino's.</span></button>
-      <button data-pc="journal"><i style="background:#c79a1e">S</i><b>Your Season</b><span>The story so far, your trophies, and how you stand against the regulars.</span></button>
-      <button data-pc="parts"><i style="background:#b8322a">C</i><b>CrankCase Parts</b><span>Parts, repair kits and tools for your cars. Delivered to your unit the next morning.</span></button>
-      <button data-pc="mine"><i style="background:#8a6a3a">P</i><b>My Parts</b><span>Everything you own: kits on the shelf, what is on each car and what is spare, tires and tools.</span></button>
-      <button data-pc="garages"><i style="background:#6a5a8a">G</i><b>Garages</b><span>Your garages and what is in them, which one is home, and more space for rent or for sale.</span></button>
-      <button data-pc="book"><i style="background:#8a5a2a">&#9733;</i><b>Collection Book</b><span>Every car in the game, and the ones you have driven or owned.</span></button>
-      <button data-pc="wait"><i style="background:#3a7f86">W</i><b>Wait</b><span>Let some time go by: an hour or three, until dark, or until the shops open.</span></button></div>
-      <p class="pc-tip">Bill's note on the desk: "Sleep on the cot to end the day. New listings come in each morning. Dealers are east of the Beltway, by the mall. My garage is just across the road from you: come over and I'll teach you to wrench. Order parts and tools on CrankCase, and use my bay for the big jobs."</p>`;
-  } else if (app === 'market') {
-    body = s3MarketPage();   // (409-meetups.js)
-  } else if (app === 'auction') {
-    body = `<p class="pc-tip">Cars like new, bid on over a few days. Each auction closes at the end of its last day; if you lead then, it is yours (you need the money and a free space then).</p><div class="cr-list">` +
-      CAREER.auctions.map((a, i) => {
-        const r = rosterOf(a), left = a.endDay - CAREER.day, inc = s3Inc(a);
-        return `<div class="cr-card">${marketPhoto(a, r)}<h3>${a.year} ${r.name}</h3>
-          <div class="sub">${a.miles.toLocaleString('en-US')} miles · ${r.hp} hp · ${r.drive} · ${a.bids} bids</div>${condBars(a)}
-          <div class="note">"${a.note}"</div>
-          <div class="cr-row"><span class="cr-price">${fmt$(a.bid)}</span><span class="sub">${left <= 0 ? 'Closes tonight' : `Closes in ${left + 1} days`}${a.lead === 'you' ? ' · <b style="color:#9fd08a">YOU LEAD</b>' : a.lead ? ' · outbid' : ''}</span>
-          <button class="cr-btn" data-pc="bid" data-i="${i}"${a.lead === 'you' ? ' disabled' : ''}>${a.lead === 'you' ? 'Leading' : 'Bid ' + fmt$(a.bid + inc)}</button></div>
-          ${a.lead === 'you' ? '' : `<div class="cr-row"><span class="sub">Or jump ahead:</span><button class="cr-btn" data-pc="bidjump" data-i="${i}">Bid ${fmt$(s3Jump(a))}</button></div>`}</div>`;
-      }).join('') + '</div>';
-  }
-  else if (app === 'races') body = s3RacesPage();
-  else if (app === 'journal') body = s3JournalPage();
-  else if (app === 'parts') body = s3PartsPage();
-  else if (app === 'garages') body = s3GaragesPage();
-  else if (app === 'mine') body = s3MinePage();   // (409-my-parts.js)
-  else if (app === 'wait') body = s3WaitPage();   // (409-wait.js)
-  else if (app === 'jobs') body = jbPage();       // (409-z-job-board.js)
-  body = s3HomeSay(body); note = s3HomeSay(note);   // ("your unit", if home is somewhere else now)
-  el.innerHTML = `<div class="pc-win">${bar}${note ? `<div class="pc-note">${note}</div>` : ''}<div class="pc-body">${body}</div></div>`;
-}
-document.addEventListener('click', e => {
-  const b = e.target.closest('#s3pc [data-pc]');
-  if (!b || b.disabled) return;
-  const k = b.dataset.pc;
-  if (k === 'close') { s3PcLeave(); return; }
-  if (k === 'book') { bookOpen(); return; }
-  if (k === 'home' || k === 'market' || k === 'auction' || k === 'races' || k === 'parts' || k === 'journal' || k === 'garages' || k === 'wait' || k === 'mine' || k === 'jobs') { SM3.pc = k; s3PcRender(); return; }
-  if (k === 'buy') {
-    const c = s3MarketBuy(CAREER.market.list[Number(b.dataset.i)]); if (!c) return;   // (409-meetups.js)
-    s3GarAgain(); s3PcOpen('market');   // (rebuilt with the new car parked)
-    s3PcRender(`Bought: ${carTitle(c)}. The seller dropped it off at your unit.`);
-    return;
-  }
-  if (k === 'bid' || k === 'bidjump') { const a = CAREER.auctions[Number(b.dataset.i)]; const msg = s3Bid(a, k === 'bidjump' ? s3Jump(a) : 0); careerSave(); s3PcRender(msg); }
-});
+// ---- The computer is in 408-z-computer.js
 
 // ---- The dealers: a showroom you walk round. Used stock changes every three days, new stock is this year's models.
 function s3DealerStock(kind) {
@@ -61445,6 +61523,218 @@ function s3ClockTick(dt) {
     if (!SM3.duskTold) { SM3.duskTold = true; log("It's getting dark. {k:lights} turns on your headlights."); }
   } else if (!isDusk()) SM3.duskTold = false;
 }
+/* ---------- the garage computer: a desktop from the early 2000s ---------- */
+// The page over the room when you sit down at the desk (2026-12-30; the user: "add symbols to the apps, and make it looks like
+// a real OS", and of the styles offered, "Early 2000s"). "Dipstick 2003" is made up, and so is every picture in it: a desktop
+// with a wallpaper and icons, a taskbar with a Start menu and a tray, and one window at a time. Styles: css/computer.css.
+// A new app is one entry in PC_APPS and one picture in PC_ART. The pages themselves are drawn by the files named beside them.
+//   SM3.pc is what is open ('home' is the desktop, null is not at the computer), and s3PcRender(note) draws it again.
+//   Buttons carry data-pc: an app's id opens it, home is the desktop, close is up from the desk, start is the Start menu.
+const PC_OS = 'Dipstick 2003';
+const PC_APPS = {
+  market: {name: 'Marketplace', say: 'Used cars from private sellers. Go and meet one, or buy unseen. A new lot every day.', page: () => s3MarketPage()},   // (409-meetups.js)
+  auction: {name: 'BidRun Auctions', say: 'Older cars in like-new condition. Bid over a few days.', page: () => s3AuctionPage()},
+  races: {name: 'RaceDay', say: 'Every race in the county, what it takes to enter, and a tow to the track.', page: () => s3RacesPage()},   // (409-season.js)
+  jobs: {name: 'Job Board', say: "Paid work open today: cars to tow for Ray, customers' cars at Bill's, and Gino's.", page: () => jbPage()},   // (409-z-job-board.js)
+  journal: {name: 'Your Season', say: 'The story so far, your trophies, and how you stand against the regulars.', page: () => s3JournalPage()},
+  parts: {name: 'CrankCase Parts', say: 'Parts, repair kits and tools for your cars. Delivered to your unit the next morning.', page: () => s3PartsPage()},   // (409-diy.js)
+  mine: {name: 'My Parts', say: 'Everything you own: kits on the shelf, what is on each car and what is spare, tires and tools.', page: () => s3MinePage()},   // (409-my-parts.js)
+  garages: {name: 'Garages', say: 'Your garages and what is in them, which one is home, and more space for rent or for sale.', page: () => s3GaragesPage()},   // (409-garages.js)
+  book: {name: 'Collection Book', say: 'Every car in the game, and the ones you have driven or owned.', open: () => bookOpen()},   // (a full page of its own, over this one)
+  wait: {name: 'Wait', say: 'Let some time go by: an hour or three, until dark, or until the shops open.', page: () => s3WaitPage()},   // (409-wait.js)
+};
+
+// ---- The pictures, each on a 48 by 48 square. g(color) is one of the glossy fills below, light at the top
+const PC_FILLS = {blue: ['#9fd4ff', '#1f63c4'], red: ['#ff9a86', '#b3201a'], orange: ['#ffd08a', '#e0670f'], green: ['#b9ec8a', '#2f8a2a'], gold: ['#fff0a0', '#d08a0c'], steel: ['#ffffff', '#8493a4'],
+  dark: ['#7d8896', '#262c35'], brown: ['#dba56a', '#7a4617'], purple: ['#cdb8ff', '#5a3fa8'], white: ['#ffffff', '#d3dde8'], teal: ['#9defe4', '#0f7f80'], sky: ['#e8f7ff', '#7cc0ee']};
+const pcG = c => `url(#pcg-${c})`;
+const PC_ART = (() => {
+  const g = pcG, sh = (x = 24, w = 18) => `<ellipse cx="${x}" cy="44.500" rx="${w}" ry="2.500" fill="#000" opacity=".22"/>`, W = (d, o = 0.55) => `<path d="${d}" fill="#fff" opacity="${o}"/>`;
+  const wheel = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#20242a"/><circle cx="${x}" cy="${y}" r="${r * 0.52}" fill="${g('steel')}"/>`;
+  const cloud = (f = 'white') => `<path d="M13 34a8 8 0 0 1 .6-16A11 11 0 0 1 34.500 16.500 8.800 8.800 0 0 1 35.500 34Z" fill="${g(f)}" stroke="#7f95ab" stroke-width="1.500"/>${W('M15.500 21.500a8 8 0 0 1 8-7.500c4 0 7 2.500 8 5.500-5-2-11-1-16 2Z', 0.8)}`;
+  const flag = [];   // (the checkered cloth, in columns that follow its wave)
+  for (let c = 0; c < 5; c++) for (let r = 0; r < 4; r++) if ((c + r) % 2 === 0) {
+    const x = k => 12 + k * 6.4, y = (k, j) => 8 + Math.sin(k * 1.25) * 2.4 + j * 5.6; flag.push(`M${x(c)} ${y(c, r).toFixed(1)}L${x(c + 1)} ${y(c + 1, r).toFixed(1)}V${y(c + 1, r + 1).toFixed(1)}L${x(c)} ${y(c, r + 1).toFixed(1)}Z`); }
+  const cloth = 'M12 8C19 13 23 11 28 7.500S38 7 44 8.500V31C38 29 33 26.500 28 30S18 35 12 30.400Z';
+  return {
+    // a car with a price tag hanging off it
+    market: `${sh(23, 20)}<path d="M3 37V29q0-3 3.500-3.600L11 24.500l5-7.500q1.500-2 4-2h9q2.500 0 4.200 1.800L40 24l3 1.200q2 .8 2 3V37q0 2-2 2H5q-2 0-2-2Z" fill="${g('blue')}" stroke="#123f80" stroke-width="1.500"/><path d="M15 24.500l3.800-5.500q.7-1 2-1H24v6.500Zm11.500 0V18H29q1.300 0 2.200 1l4.800 5.500Z" fill="${g('sky')}" stroke="#123f80"/>${W('M5 28.500q12-2.500 38 0v1.500q-22-2-38 1Z')}${wheel(12.5, 39, 5.4)}${wheel(35.5, 39, 5.4)}
+      <path d="M28 4.500 39 3.500a2.500 2.500 0 0 1 2.700 2.200L43 17a3 3 0 0 1-.9 2.400l-8 8a2.600 2.600 0 0 1-3.700 0L20.500 17.500a2.600 2.600 0 0 1 0-3.700l5.300-8.200Z" fill="${g('orange')}" stroke="#96400a" stroke-width="1.500"/><circle cx="37.300" cy="8.700" r="2.200" fill="#fff" stroke="#96400a"/><path d="m27 15 6 6m-3-9 5 5" stroke="#fff" stroke-width="2.200" stroke-linecap="round"/>`,
+    // a gavel coming down on its block
+    auction: `${sh(27, 17)}<path d="M22 37.500h21a2 2 0 0 1 2 2V43H20v-3.500a2 2 0 0 1 2-2Z" fill="${g('brown')}" stroke="#54300e" stroke-width="1.500"/><path d="M24.500 20.500 42 36.500a2.700 2.700 0 0 1-3.800 3.800L21 24Z" transform="rotate(180 24 24) translate(4 5)" fill="${g('gold')}" stroke="#8a5a08" stroke-width="1.500"/>
+      <g transform="rotate(-45 28 17)"><rect x="17" y="9" width="22" height="16" rx="1.500" fill="${g('brown')}" stroke="#54300e" stroke-width="1.500"/><rect x="14" y="7" width="6" height="20" rx="2" fill="${g('orange')}" stroke="#7a3a08" stroke-width="1.500"/><rect x="36" y="7" width="6" height="20" rx="2" fill="${g('orange')}" stroke="#7a3a08" stroke-width="1.500"/>${W('M20 10.500h16v3H20Z', 0.45)}</g>`,
+    races: `${sh(16, 11)}<path d="${cloth}" fill="#fff"/><path d="${flag.join('')}" fill="#1d2229"/><path d="${cloth}" fill="${g('shine')}" stroke="#39424d" stroke-width="1.500"/><rect x="8.500" y="5" width="4" height="39" rx="2" fill="${g('red')}" stroke="#7a1410"/><circle cx="10.500" cy="5" r="3.500" fill="${g('gold')}" stroke="#8a5a08"/>`,
+    jobs: `${sh()}<rect x="7" y="6" width="34" height="38" rx="3.500" fill="${g('brown')}" stroke="#54300e" stroke-width="1.500"/><path d="M11 11h26v29H11Z" fill="${g('white')}" stroke="#8c99a8"/><path d="M17 9V6.500h3.500a3.600 3.600 0 0 1 7 0H31V9q0 4-3 4h-8q-3 0-3-4Z" fill="${g('steel')}" stroke="#4c5866" stroke-width="1.500"/><path d="M23 19.500h11M23 27h11M23 34.500h8" stroke="#6b7a8c" stroke-width="2.400"/><path d="m13.500 19 2.300 2.500L20 16.500m-6.500 10 2.300 2.500 4.200-5m-6.500 10 2.300 2.500 4.200-5" fill="none" stroke="#2c9a2c" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/>`,
+    journal: `${sh(24, 13)}<path d="M13 9H5q-.5 13 11 15l1-3.500Q9 19.500 9 12.500h4Zm22 0h8q.5 13-11 15l-1-3.500q8-1 8-8h-4Z" fill="${g('gold')}" stroke="#8a5a08" stroke-width="1.300"/><path d="M12 5h24q1 21-9 24v5h-6v-5Q11 26 12 5Z" fill="${g('gold')}" stroke="#8a5a08" stroke-width="1.500"/><path d="M17 33.500h14l2 4H15Z" fill="${g('gold')}" stroke="#8a5a08"/><rect x="12" y="37.500" width="24" height="7" rx="1.500" fill="${g('dark')}" stroke="#15181d"/>${W('M15 7h5q-.5 12 4 19-9-4-9-19Z', 0.6)}<path d="m27 10 1.600 3.300 3.600.5-2.600 2.500.6 3.600-3.200-1.700-3.200 1.700.6-3.600-2.600-2.500 3.600-.5Z" fill="#c4700a"/>`,
+    // a piston on its rod, and a wrench across it
+    parts: `${sh()}<path d="M20 21h8l2.500 13a7 7 0 1 1-13 0Z" fill="${g('steel')}" stroke="#4c5866" stroke-width="1.500"/><circle cx="24" cy="37" r="3.300" fill="#39424d"/><path d="M11 7q13-4.500 26 0v17q-13 4-26 0Z" fill="${g('steel')}" stroke="#4c5866" stroke-width="1.500"/><path d="M11 11.500q13 4 26 0m-26 4.500q13 4 26 0" fill="none" stroke="#39424d" stroke-width="2.200"/>${W('M14 7.500q4-1.500 6-1.500v18q-4-.3-6-1Z', 0.7)}
+      <path d="M44.500 21.500a8 8 0 0 1-10.300 8.300L20.500 43.600a3.400 3.400 0 0 1-4.900-4.800l13.900-13.700a8 8 0 0 1 9.200-10l-4.300 4.500 1 4 4 1Z" fill="${g('red')}" stroke="#7a1410" stroke-width="1.500"/>`,
+    // steel shelves: boxes, a tire and an oil bottle
+    mine: `${sh(24, 20)}<path d="M4 4h4v40H4Zm36 0h4v40h-4Z" fill="${g('blue')}" stroke="#123f80"/><rect x="10" y="9" width="12" height="11" fill="${g('brown')}" stroke="#54300e" stroke-width="1.300"/><path d="M14.500 9h3v5h-3Z" fill="#f4e2b8"/><rect x="24" y="12" width="13" height="8" fill="${g('orange')}" stroke="#96400a" stroke-width="1.300"/>${wheel(17, 31.500, 7)}<path d="M28 26.500v-3h4v3q4 1.500 4 5V38H27v-7Z" fill="${g('green')}" stroke="#1d5a1a" stroke-width="1.300"/><path d="M27 32h9v3.500h-9Z" fill="#fff"/><path d="M2 20h44v4H2Zm0 18.500h44v4H2Z" fill="${g('steel')}" stroke="#4c5866" stroke-width="1.200"/>`,
+    garages: `${sh(24, 20)}<path d="M6 19h36v24.500H6Z" fill="${g('white')}" stroke="#6b7a8c" stroke-width="1.500"/><path d="M24 3 46 18.500 43.500 22 24 9 4.500 22 2 18.500Z" fill="${g('red')}" stroke="#7a1410" stroke-width="1.500" stroke-linejoin="round"/><path d="M11 22.500h26v21H11Z" fill="${g('purple')}" stroke="#38266e" stroke-width="1.500"/><path d="M11 27.500h26M11 32.500h26M11 37.500h26" stroke="#38266e" stroke-width="1.500"/><path d="M14 23.800h5v2.600h-5Zm7.500 0h5v2.600h-5Zm7.500 0h5v2.600h-5Z" fill="#dff4ff"/><rect x="21" y="39" width="6" height="2.500" rx="1.200" fill="${g('gold')}"/>`,
+    book: `${sh(25, 17)}<path d="M8 8q0-4 4-4h28v33H12q-4 0-4 4Z" fill="${g('red')}" stroke="#7a1410" stroke-width="1.500"/><path d="M12 37h28v6.500H12a3.200 3.200 0 0 1 0-6.500Z" fill="${g('white')}" stroke="#7a1410" stroke-width="1.500"/><path d="M13 39.500h26M13 41.500h26" stroke="#9aa7b5" stroke-width=".8"/><path d="M12.500 4.800h2.500V37h-2.500Z" fill="#7a1410" opacity=".55"/>${W('M16.500 5.500H38v6Q26 12 16.500 18Z', 0.35)}<path d="m27.500 10 3 6.300 6.900.9-5 4.800 1.300 6.900-6.200-3.400-6.200 3.400 1.300-6.900-5-4.800 6.900-.9Z" fill="${g('gold')}" stroke="#8a5a08" stroke-width="1.200" stroke-linejoin="round"/>`,
+    // an alarm clock
+    wait: `${sh(24, 14)}<path d="m13 38-4 5.500m26-5.500 4 5.500" stroke="#39424d" stroke-width="3.500" stroke-linecap="round"/><path d="M5 15a7 7 0 0 1 11-8Zm38 0A7 7 0 0 0 32 7Z" fill="${g('gold')}" stroke="#8a5a08" stroke-width="1.300"/><circle cx="24" cy="25" r="17.500" fill="${g('teal')}" stroke="#0a5455" stroke-width="1.500"/><circle cx="24" cy="25" r="12.800" fill="${g('white')}" stroke="#0a5455"/><path d="M24 14.500v2.500m0 16v2.500M13.500 25H16m16 0h2.500" stroke="#5a6877" stroke-width="2"/><path d="M24 17.500V25l5.500 3.500" fill="none" stroke="#1d2229" stroke-width="2.800" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="25" r="1.800" fill="#d8301f"/>`,
+    // ---- the system's own: Start's key, the desktop, the way out
+    key: `<circle cx="16" cy="17" r="12" fill="${g('white')}" stroke="#7a3a08" stroke-width="2"/><circle cx="13.500" cy="14" r="4" fill="#a8500c"/><path d="m23 21.500 3.500-3L45 37v7h-7.500v-4H33v-4.500h-4.500V31Z" fill="${g('white')}" stroke="#7a3a08" stroke-width="2" stroke-linejoin="round"/>`,
+    desktop: `<rect x="3" y="5" width="42" height="30" rx="3" fill="${g('dark')}" stroke="#15181d" stroke-width="1.500"/><path d="M6.500 8.500h35v23h-35Z" fill="${g('sky')}"/><path d="M6.500 25q9-7 18-2t17-3v11.500h-35Z" fill="${g('green')}"/><path d="M19 35h10l2 6h4v3H13v-3h4Z" fill="${g('steel')}" stroke="#4c5866"/>`,
+    leave: `<path d="M9 4h22v40H9Z" fill="${g('dark')}" stroke="#15181d" stroke-width="1.500"/><path d="M9 4 24 9v35H9Z" fill="${g('orange')}" stroke="#7a3a08" stroke-width="1.500"/><circle cx="20.500" cy="26" r="1.800" fill="#fff"/><path d="M28 20.500h8V15l9 9.500-9 9.500v-5.500h-8Z" fill="${g('green')}" stroke="#1d5a1a" stroke-width="1.500" stroke-linejoin="round"/>`,
+    // ---- the tray
+    sun: `<path d="M24 2v7m0 30v7M2 24h7m30 0h7M8.500 8.500l5 5m21 21 5 5m0-31-5 5m-21 21-5 5" stroke="#ffc21f" stroke-width="4" stroke-linecap="round"/><circle cx="24" cy="24" r="11" fill="${g('gold')}" stroke="#d08a0c" stroke-width="1.500"/>`,
+    moon: `<path d="M31 5a20 20 0 1 0 12 27A17 17 0 0 1 31 5Z" fill="${g('gold')}" stroke="#b98a1a" stroke-width="1.500"/>`,
+    cloud: cloud(),
+    rain: `${cloud('steel')}<path d="m16 37-2.500 7m11-7L22 44m11-7-2.500 7" stroke="#4aa8ff" stroke-width="3.500" stroke-linecap="round"/>`,
+    snow: `${cloud('steel')}<g fill="#fff" stroke="#6fa8d8"><circle cx="14" cy="40" r="3"/><circle cx="24" cy="42" r="3"/><circle cx="34" cy="40" r="3"/></g>`,
+    // ---- the Job Board's own headings
+    'job-tow': `${sh(24, 20)}<path d="M3 26h22v-9h9q2 0 3 1.500l4.500 7.500q3.500 1 3.500 4V38H3Z" fill="${g('orange')}" stroke="#96400a" stroke-width="1.500"/><path d="M28.500 20H34l3.500 6h-9Z" fill="${g('sky')}" stroke="#96400a"/><path d="M19 26 5 9.500M5 9.500V16q0 3 2.500 3" fill="none" stroke="#39424d" stroke-width="3" stroke-linecap="round"/>${wheel(12, 38.500, 5.500)}${wheel(36, 38.500, 5.500)}`,
+    'job-shop': `<path d="M43 10a11 11 0 0 1-14.500 13.500L15 38.500a5 5 0 0 1-7-7L21.500 18A11 11 0 0 1 35 4l-6.500 6.500 1.500 6 6 1.500Z" fill="${g('steel')}" stroke="#4c5866" stroke-width="2"/><circle cx="11.500" cy="35" r="1.800" fill="#39424d"/>`,
+    'job-pizza': `<path d="M4 13Q24 0 44 13l-3 5.500Q24 8 7 18.500Z" fill="${g('brown')}" stroke="#54300e" stroke-width="1.500"/><path d="M7.500 18.500Q24 8.500 40.500 18.500L25 45Z" fill="${g('gold')}" stroke="#b0700a" stroke-width="1.500"/><circle cx="19" cy="20" r="3.600" fill="${g('red')}"/><circle cx="30" cy="21" r="3.600" fill="${g('red')}"/><circle cx="24.500" cy="31" r="3.600" fill="${g('red')}"/>`,
+  };
+})();
+// The pictures go into the page once, the first time the computer is used; after that each is a <use>
+function pcArtPut() {
+  if ($('pcArt')) return;
+  const fills = Object.entries(PC_FILLS).map(([k, [a, b]]) => `<linearGradient id="pcg-${k}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`).join('')
+    + '<linearGradient id="pcg-shine" x1="0" y1="0" x2="1" y2=".3"><stop stop-color="#fff" stop-opacity=".1"/><stop offset=".45" stop-color="#5a6a7a" stop-opacity=".35"/><stop offset=".7" stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="#5a6a7a" stop-opacity=".25"/></linearGradient>';
+  document.body.insertAdjacentHTML('beforeend', `<svg id="pcArt" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${fills}</defs>${Object.entries(PC_ART).map(([k, a]) => `<symbol id="pci-${k}" viewBox="0 0 48 48">${a}</symbol>`).join('')}</svg>`);
+}
+const pcIcon = k => PC_ART[k] ? `<svg class="pc-ic" aria-hidden="true"><use href="#pci-${k}"/></svg>` : '';
+
+// The wallpaper: the county on a good morning, the road over the hills to the water tower, and Bill's old truck on it
+const PC_WALL = `<svg class="pc-wall" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs>
+  <linearGradient id="pcw-s" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#2f86d8"/><stop offset=".6" stop-color="#a6dcf6"/><stop offset=".72" stop-color="#fdf3d2"/></linearGradient>
+  <linearGradient id="pcw-1" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#9cc8a4"/><stop offset="1" stop-color="#6fae7c"/></linearGradient>
+  <linearGradient id="pcw-2" x1="0" y1="0" x2=".3" y2="1"><stop stop-color="#a8d860"/><stop offset="1" stop-color="#4f9a34"/></linearGradient>
+  <linearGradient id="pcw-3" x1="0" y1="0" x2="-.2" y2="1"><stop stop-color="#8fd048"/><stop offset=".5" stop-color="#4ba02e"/><stop offset="1" stop-color="#2a7424"/></linearGradient>
+  <radialGradient id="pcw-g"><stop stop-color="#fffbe0"/><stop offset="1" stop-color="#fff3c0" stop-opacity="0"/></radialGradient></defs>
+  <path d="M0 0h1200v800H0Z" fill="url(#pcw-s)"/><circle cx="905" cy="395" r="230" fill="url(#pcw-g)"/><circle cx="905" cy="395" r="42" fill="#fffdf0"/>
+  <g fill="#fff"><path opacity=".9" d="M610 150q8-34 44-30 16-36 58-26 34-18 58 14 40-4 46 32 26 22-10 26H620q-30-2-10-16Z"/><path opacity=".75" d="M250 250q6-22 30-20 14-26 44-16 26-10 40 12 28 0 28 20 16 14-8 16H262q-26 0-12-12Z"/><path opacity=".8" d="M980 236q4-18 24-16 12-20 36-12 20-6 30 10 22 0 22 16 12 10-6 12H988q-18 0-8-10Z"/></g>
+  <path d="M0 520Q130 440 290 492T600 470T900 480T1200 440V800H0Z" fill="url(#pcw-1)"/>
+  <g transform="translate(330 424)" stroke="#6d7f8c" stroke-width="3" fill="none"><path d="M8 34 0 92m40-58 8 58M24 38v54M5 62l36 14M43 62 7 76"/><path d="M2 12q22-22 44 0v18q-22 14-44 0Z" fill="#eef3f6"/><path d="M4 21q20 8 40 0" stroke="#d0502a" stroke-width="5"/></g>
+  <path d="M0 610Q260 470 560 560T1200 500V800H0Z" fill="url(#pcw-2)"/>
+  <g fill="#3a7f32"><circle cx="1050" cy="502" r="21"/><circle cx="1078" cy="494" r="26"/><circle cx="1108" cy="499" r="20"/><circle cx="196" cy="528" r="15"/><circle cx="216" cy="521" r="19"/></g>
+  <path d="M0 720Q380 540 760 640T1200 610V800H0Z" fill="url(#pcw-3)"/>
+  <path d="M640 800Q720 720 850 690T872 640Q800 612 700 604L709 599Q830 606 900 636T900 700Q800 740 790 800Z" fill="#5d646b"/><path d="M712 800Q760 726 866 694T886 638" fill="none" stroke="#ffd75a" stroke-width="4" stroke-dasharray="20 15"/>
+  <path d="M700 604Q650 588 618 566l5-2q36 24 86 35Z" fill="#6c747b"/>
+  <g transform="translate(772 672) rotate(-13)"><ellipse cx="46" cy="42" rx="52" ry="6" opacity=".25"/><path d="M0 18h40V4q0-4 4-4h16q4 0 6 3l9 13 15 3q5 1 5 6v12H0Z" fill="#d0402a"/><path d="M0 18h95v5H0Z" fill="#f2e6cc"/><path d="M45 4h14l9 13H45Z" fill="#cfeaf6"/><circle cx="19" cy="37" r="9" fill="#22262b"/><circle cx="19" cy="37" r="4" fill="#dfe5ea"/><circle cx="74" cy="37" r="9" fill="#22262b"/><circle cx="74" cy="37" r="4" fill="#dfe5ea"/></g>
+  <g stroke="#f4efe2" stroke-width="6" stroke-linecap="round"><path d="M60 742v-44m80 12v-46m84 18v-46m88 18v-46m92 24v-46"/><path fill="none" stroke-width="4" d="M20 728q200-86 440-104M20 744q200-86 440-104"/></g>
+  <g fill="#fff"><circle cx="520" cy="742" r="4"/><circle cx="560" cy="764" r="4"/><circle cx="470" cy="772" r="4"/><circle cx="960" cy="752" r="4"/><circle cx="1010" cy="726" r="4"/><circle cx="1080" cy="764" r="4"/></g><g fill="#ffd83a"><circle cx="540" cy="752" r="4"/><circle cx="980" cy="776" r="4"/><circle cx="1050" cy="744" r="4"/><circle cx="420" cy="756" r="4"/></g></svg>`;
+
+// ---- Sitting down and getting up
+function s3PcOpen(app = 'home') {
+  SM3.pc = app; GW.keys = {};
+  if (document.pointerLockElement) document.exitPointerLock();
+  pcArtPut();
+  $('s3pc').hidden = false; document.body.classList.add('s3pc');
+  s3PcRender();
+  if (app === 'home' && !PC_UP) pcBoot();
+  PC_UP = true;
+}
+function s3PcClose() { SM3.pc = null; const el = $('s3pc'); if (el) el.hidden = true; document.body.classList.remove('s3pc'); }
+const s3PcLeave = () => { s3PcClose(); if (GW.on && s3StoryDue()) s3EnterUnit(); };   // (up from the desk: buying your first car there brings Bill over)
+// Starting up: under a second (computer.css), the first time you sit down after opening the game. Any key or click ends it
+let PC_UP = false;
+function pcBoot() {
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const w = $('s3pc').querySelector('.pc-win'); if (!w) return;
+  w.insertAdjacentHTML('beforeend', `<div class="pc-boot">${pcIcon('key')}<b>${PC_OS}</b><span>Checking the oil...</span><i><s></s></i></div>`);
+  w.lastElementChild.addEventListener('animationend', e => { if (e.target.classList.contains('pc-boot')) e.target.remove(); });
+}
+function pcBootEnd() { const b = $('s3pc').querySelector('.pc-boot'); if (b) b.remove(); return !!b; }
+
+// ---- The Start menu. It opens over the page without drawing it again, so nothing you scrolled to is lost
+const pcMenu = () => $('s3pc').querySelector('.pc-menu');
+const pcMenuUp = () => { const m = pcMenu(); return !!m && !m.hidden; };
+function pcStart(on = !pcMenuUp()) {
+  const m = pcMenu(), b = $('s3pc').querySelector('.pc-start'); if (!m || !b) return;
+  const had = m.contains(document.activeElement);
+  m.hidden = !on; b.classList.toggle('on', on); b.setAttribute('aria-expanded', on);
+  if (on) { m.scrollTop = 0; m.querySelector('button').focus({preventScroll: true, focusVisible: false}); } else if (had) b.focus({preventScroll: true, focusVisible: false});
+}
+function s3PcKey(e) {
+  if (bookKey(e)) return true;   // (the Collection Book, open over it)
+  if (!SM3.pc) return false;
+  if (e.type !== 'keydown') return true;
+  const boot = pcBootEnd(), esc = e.code === 'Escape' || e.code === 'Backquote';
+  const v = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.code];
+  if (esc) {   // (one step back at a time: the start-up, the menu, the window, the desk)
+    e.preventDefault();
+    if (boot) return true;
+    if (pcMenuUp()) pcStart(false); else if (SM3.pc === 'home') s3PcLeave(); else { SM3.pc = 'home'; s3PcRender(); }
+  } else if (v && (pcMenuUp() || SM3.pc === 'home')) {   // (the arrows go from icon to icon; in a window they scroll as ever)
+    e.preventDefault();
+    const box = pcMenuUp() ? pcMenu() : $('s3pc').querySelector('.pc-win'), L = padItems(box), at = document.activeElement, to = L.includes(at) ? padNext(at, L, v[0], v[1]) : L[0];
+    if (to) { to.focus({focusVisible: true, preventScroll: true}); to.scrollIntoView({block: 'nearest'}); }
+  }
+  return true;
+}
+
+// ---- Drawing it
+function pcTray() {
+  const N = wxStoryNow(), k = N.fall > 0.02 ? N.snow ? 'snow' : 'rain' : N.cloud > 0.5 ? 'cloud' : s3Night() ? 'moon' : 'sun', used = s3Spaces() - s3Free();
+  const say = {snow: 'Snowing now', rain: 'Raining now', cloud: 'Cloudy now', moon: 'A clear night', sun: 'Clear now'}[k];
+  return `<div class="pc-tray"><span class="pc-now" title="${say}" role="img" aria-label="${say}">${pcIcon(k)}</span><span><b>${fmt$(CAREER.money)}</b><small title="Garage spaces in use at home">${used}/${s3Spaces()} spaces<i> at home</i></small></span><span><b>${s3TimeText()}</b><small>Day ${CAREER.day}</small></span></div>`;
+}
+function pcDesk() {
+  return `<div class="pc-body pc-desk"><div class="pc-icons">${Object.entries(PC_APPS).map(([k, A]) => `<button type="button" data-pc="${k}" title="${s3HomeSay(A.say)}">${pcIcon(k)}<b>${A.name}</b></button>`).join('')}</div>
+    <div class="pc-side">${wxForecast()}<div class="pc-sticky"><b>From Bill</b>Sleep on the cot to end the day. New listings come in each morning. Dealers are east of the Beltway, by the mall. My garage is just across the road from you: come over and I'll teach you to wrench. Order parts and tools on CrankCase, and use my bay for the big jobs.</div></div></div>`;
+}
+function s3PcRender(note = '') {
+  const el = $('s3pc'), home = !PC_APPS[SM3.pc], A = PC_APPS[SM3.pc];
+  note = s3HomeSay(note);   // ("your unit", if home is somewhere else now: the words only, never the page around them)
+  const say = note ? `<div class="pc-note" role="status">${note}</div>` : '';
+  const page = home ? pcDesk() + say : `<div class="pc-app"><div class="pc-bar">${pcIcon(SM3.pc)}<b>${A.name}</b><button type="button" class="pc-x" data-pc="home">Close (Esc)</button></div>${say}<div class="pc-body">${s3HomeSay(A.page())}</div></div>`;
+  const menu = `<div class="pc-menu" role="dialog" aria-label="Start menu" hidden><div class="pc-who">${pcIcon('key')}<span><b>${PC_OS}</b><small>${S3_GARAGES[s3GarIn()].name}</small></span></div>
+    <div class="pc-list">${Object.entries(PC_APPS).map(([k, P]) => `<button type="button" data-pc="${k}">${pcIcon(k)}<span><b>${P.name}</b><small>${s3HomeSay(P.say)}</small></span></button>`).join('')}</div>
+    <div class="pc-foot">${home ? '' : `<button type="button" data-pc="home">${pcIcon('desktop')}Desktop</button>`}<button type="button" data-pc="close">${pcIcon('leave')}Leave the desk</button></div></div>`;
+  el.innerHTML = `<div class="pc-win">${PC_WALL}<div class="pc-room">${page}</div>${menu}<div class="pc-task"><button type="button" class="pc-start" data-pc="start" aria-haspopup="true" aria-expanded="false">${pcIcon('key')}<b>Start</b></button>
+    <div class="pc-open">${home ? '' : `<span>${pcIcon(SM3.pc)}<b>${A.name}</b></span>`}</div>${pcTray()}<button type="button" class="pc-leave" data-pc="close" title="Leave the desk">${pcIcon('leave')}<b>${home ? 'Leave (Esc)' : 'Leave'}</b></button></div></div>`;
+}
+document.addEventListener('click', e => {
+  if (!SM3.pc || !e.target.closest('#s3pc')) return;
+  if (pcBootEnd() && e.isTrusted) return;   // (a click during the start-up only ends it)
+  const b = e.target.closest('[data-pc]');
+  if (pcMenuUp() && !e.target.closest('.pc-menu') && !(b && b.dataset.pc === 'start')) pcStart(false);   // (a click anywhere else puts the menu away)
+  if (!b || b.disabled) return;
+  const k = b.dataset.pc, A = PC_APPS[k];
+  if (k === 'start') { pcStart(); return; }
+  if (k === 'close') { s3PcLeave(); return; }
+  if (A && A.open) { pcStart(false); A.open(); return; }
+  if (k === 'home' || A) { SM3.pc = k; s3PcRender(); return; }
+  if (k === 'buy') {
+    const c = s3MarketBuy(CAREER.market.list[Number(b.dataset.i)]); if (!c) return;   // (409-meetups.js)
+    s3GarAgain(); s3PcOpen('market');   // (rebuilt with the new car parked)
+    s3PcRender(`Bought: ${carTitle(c)}. The seller dropped it off at your unit.`);
+    return;
+  }
+  if (k === 'bid' || k === 'bidjump') { const a = CAREER.auctions[Number(b.dataset.i)]; const msg = s3Bid(a, k === 'bidjump' ? s3Jump(a) : 0); careerSave(); s3PcRender(msg); }
+});
+
+// ---- BidRun Auctions' page (the bidding itself is in 408-story-mode.js)
+function s3AuctionPage() {
+  return `<p class="pc-tip">Cars like new, bid on over a few days. Each auction closes at the end of its last day; if you lead then, it is yours (you need the money and a free space then).</p><div class="cr-list">` +
+    CAREER.auctions.map((a, i) => {
+      const r = rosterOf(a), left = a.endDay - CAREER.day, inc = s3Inc(a);
+      return `<div class="cr-card">${marketPhoto(a, r)}<h3>${a.year} ${r.name}</h3>
+          <div class="sub">${a.miles.toLocaleString('en-US')} miles · ${r.hp} hp · ${r.drive} · ${a.bids} bids</div>${condBars(a)}
+          <div class="note">"${a.note}"</div>
+          <div class="cr-row"><span class="cr-price">${fmt$(a.bid)}</span><span class="sub">${left <= 0 ? 'Closes tonight' : `Closes in ${left + 1} days`}${a.lead === 'you' ? ' · <b style="color:var(--ok)">YOU LEAD</b>' : a.lead ? ' · outbid' : ''}</span>
+          <button class="cr-btn" data-pc="bid" data-i="${i}"${a.lead === 'you' ? ' disabled' : ''}>${a.lead === 'you' ? 'Leading' : 'Bid ' + fmt$(a.bid + inc)}</button></div>
+          ${a.lead === 'you' ? '' : `<div class="cr-row"><span class="sub">Or jump ahead:</span><button class="cr-btn" data-pc="bidjump" data-i="${i}">Bid ${fmt$(s3Jump(a))}</button></div>`}</div>`;
+    }).join('') + '</div>';
+}
+
+// ---- The same picture on the monitor in the room (408 and 409-garages.js put it on the desk): sky, sun, hills, the taskbar
+function s3PcScreen(M) {
+  gwBox(M, 0.2, 0.21, 1.58, 2.02, 0.79, 1.13, '#5fb4ee', 18);
+  gwBox(M, 0.21, 0.211, 1.58, 2.02, 0.815, 0.9, '#58a838', 18);
+  gwBox(M, 0.21, 0.212, 1.72, 2.02, 0.9, 0.93, '#7cc44a', 18); gwBox(M, 0.21, 0.212, 1.8, 1.93, 0.93, 0.945, '#7cc44a', 18);
+  gwBox(M, 0.21, 0.212, 1.8, 1.92, 1.05, 1.075, '#f4fbff', 18); gwBox(M, 0.21, 0.212, 1.83, 1.89, 1.075, 1.09, '#f4fbff', 18);
+  gwBox(M, 0.21, 0.213, 1.58, 2.02, 0.79, 0.815, '#12777c', 18);
+  for (let i = 0; i < 6; i++) { const c = ['#2f7ad8', '#d8692a', '#3a9a4a', '#e0b72a', '#b8322a', '#6a5a8a'][i], y = PC_LEFT(0.03 + (i > 2 ? 0.045 : 0)), z = 1.08 - i % 3 * 0.05; gwBox(M, 0.21, 0.213, y - 0.011, y + 0.011, z, z + 0.022, c, 18); }
+  gwBox(M, 0.21, 0.214, PC_LEFT(0.035) - 0.035, PC_LEFT(0.035) + 0.035, 0.79, 0.815, '#f08a24', 18);
+}
+const PC_LEFT = d => 2.02 - d;   // (how far in from the screen's left edge, as you sit at it)
 /* ---------- Story mode: having Bill do the work ----------
    At Bill's, the bench has a "Have Bill do it" button: pick the repairs, see one quote (parts, labor, total), pay it, and
    leave the car. No skills, tools or CrankCase order: Bill gets the parts, and uses yours if you own the right one. It is
@@ -62951,7 +63241,7 @@ function s3GarDesk(R, wood = '#6e5a42', top = '#8a7558') {
   const M = R.M, steel = '#5b6066';
   gwBox(M, 0.05, 0.8, 1.0, 2.7, 0.72, 0.76, {side: wood, top}, 8, 'x');
   for (const [x, y] of [[0.1, 1.05], [0.72, 1.05], [0.1, 2.62], [0.72, 2.62]]) gwBox(M, x, x + 0.03, y, y + 0.03, 0, 0.72, steel, 9);
-  gwBox(M, 0.12, 0.2, 1.55, 2.05, 0.76, 1.16, '#2b2d30', 9); gwBox(M, 0.2, 0.21, 1.58, 2.02, 0.79, 1.13, '#4fa3e0', 18); gwBox(M, 0.12, 0.3, 1.74, 1.86, 0.76, 0.79, '#2b2d30', 9);
+  gwBox(M, 0.12, 0.2, 1.55, 2.05, 0.76, 1.16, '#2b2d30', 9); s3PcScreen(M); gwBox(M, 0.12, 0.3, 1.74, 1.86, 0.76, 0.79, '#2b2d30', 9);
   gwBox(M, 0.34, 0.5, 1.5, 2.1, 0.76, 0.78, '#1d1f22', 9); gwBox(M, 0.12, 0.5, 2.25, 2.45, 0.76, 1.2, '#1f2124', 9);
   gwBox(M, 0.95, 1.4, 1.6, 2.05, 0.42, 0.46, '#2a3a5a', 9); gwBox(M, 1.36, 1.4, 1.6, 2.05, 0.46, 0.9, '#2a3a5a', 9);
   for (const [x, y] of [[0.98, 1.63], [0.98, 2.02], [1.37, 1.63], [1.37, 2.02]]) gwBox(M, x - 0.015, x + 0.015, y - 0.015, y + 0.015, 0, 0.42, steel, 9);
@@ -70384,7 +70674,7 @@ function jbPage() {
     : wx === 'snow' ? 'It is snowing, so Ray\'s phone won\'t stop. New work goes up every morning.' : wx === 'rain' ? 'Rain today, and cars in ditches. New work goes up every morning.' : 'New work goes up every morning.';
   return `<p class="pc-tip">${tip}</p>${on.length ? `<h4 class="bs-h jb-h">You are on</h4><div class="cr-list">${on.join('')}</div>` : ''}` + Ks.map(K => {
     const rows = K.rows(W.list[K.id] || []);
-    return `<h4 class="bs-h jb-h"><i>${K.icon}</i>${K.name}</h4><p class="pc-tip">${K.intro()}</p>${rows.length ? `<div class="cr-list">${rows.map(r => jbCard(K, r)).join('')}</div>` : '<p class="sub">Nothing left today. More in the morning.</p>'}`;
+    return `<h4 class="bs-h jb-h">${pcIcon('job-' + K.id) || `<i>${K.icon}</i>`}${K.name}</h4><p class="pc-tip">${K.intro()}</p>${rows.length ? `<div class="cr-list">${rows.map(r => jbCard(K, r)).join('')}</div>` : '<p class="sub">Nothing left today. More in the morning.</p>'}`;
   }).join('');
 }
 document.addEventListener('click', e => {

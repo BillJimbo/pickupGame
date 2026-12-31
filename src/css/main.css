@@ -456,31 +456,8 @@ body.gw #cv{cursor:crosshair}
 body.mg #gwHelp{display:none}body.mg #cv{cursor:none;touch-action:none}
 #gwHelp b{color:#e0b72a;font-weight:500}
 
-/* Story mode (408): the title card, and the computer in the storage unit */
-#s3pc{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:rgba(6,8,10,.55)}
-#s3pc[hidden]{display:none}
+/* The computer in the storage unit has its own file: computer.css */
 body.s3pc #gwHelp{display:none}
-#s3pc .pc-win{width:min(1180px,94vw);height:min(820px,90vh);display:flex;flex-direction:column;background:#14181c;border:10px solid #2b2d30;border-radius:8px;box-shadow:0 20px 60px rgba(0,0,0,.6);overflow:hidden}
-#s3pc .pc-bar{display:flex;align-items:center;gap:12px;padding:8px 12px;background:#1f2a36;border-bottom:1px solid #31404f;color:#e8e6e0}
-#s3pc .pc-bar b{font:700 20px "Barlow Condensed",Impact,sans-serif}
-#s3pc .pc-bar span{flex:1;font:500 13px "IBM Plex Mono",monospace;color:#b8c4d0}
-#s3pc .pc-bar button{background:#31404f;color:#e8e6e0;border:0;border-radius:3px;padding:6px 12px;font:inherit;cursor:pointer}
-#s3pc .pc-bar button:hover{background:#3d5063}
-#s3pc .pc-note{padding:9px 14px;background:#24402a;color:#d6f0c8;font-size:14px}
-#s3pc .pc-body{flex:1;overflow:auto;padding:16px;background:linear-gradient(160deg,#1b2a3a,#121820)}
-#s3pc .pc-tip{color:#b8c4d0;font-size:13.5px;margin:0 0 12px}
-#s3pc .pc-icons{display:flex;gap:18px;flex-wrap:wrap;margin:10px 0 24px}
-#s3pc .pc-icons button{width:250px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:6px;color:#e8e6e0;font:inherit;text-align:left;cursor:pointer}
-#s3pc .pc-icons button:hover{background:rgba(255,255,255,.12)}
-#s3pc .pc-icons i{width:54px;height:54px;border-radius:12px;display:flex;align-items:center;justify-content:center;font:700 28px "Barlow Condensed",sans-serif;font-style:normal;color:#fff}
-#s3pc .pc-icons b{font:700 22px "Barlow Condensed",sans-serif}
-#s3pc .pc-icons span{font-size:13px;color:#b8c4d0}
-#s3pc .pc-wx{display:flex;gap:8px 26px;flex-wrap:wrap;align-items:baseline;margin:2px 0 14px;font-size:14px;color:#e8e6e0}
-#s3pc .pc-wx b{font:700 20px "Barlow Condensed",sans-serif}
-#s3pc .pc-wx i{font-style:normal;color:#8fa0b0;margin-right:7px}
-#s3pc .pc-wx .wx-rain{color:#9fc3e6}
-#s3pc .pc-wx .wx-snow{color:#dfeaf5}
-#s3pc .pc-wx .wx-tip{flex-basis:100%;color:#ffe48a}
 
 /* Bill's Garage in the story (408): the career's Bill's Shop page over the 3D room, without the career's tabs */
 html body.gw.s3shop>#career:not(#cv):not(#gwHelp):not(#s3pc){display:block!important}
@@ -489,9 +466,6 @@ body.s3shop #crNav,body.s3shop .cr-stats .lbl:nth-child(2),body.s3shop #gwHelp{d
 
 /* Story mode: doing the work yourself (409): what a job still needs, and CrankCase's rows */
 .s3why{color:#e2a04f}
-#s3pc .pp-row{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;padding:8px 10px;border-bottom:1px solid #26313c}
-#s3pc .pp-row b{color:#e8e6e0}
-#s3pc .pp-row .cr-price{min-width:70px;text-align:right}
 
 /* The Studio's small pieces (409-studio.js); its pages and the photo dock are in studio.css */
 .st-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}

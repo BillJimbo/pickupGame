@@ -1,0 +1,176 @@
+/* The garage computer (408-z-computer.js): an early-2000s desktop over the storage unit, with glossy bars and buttons.
+   Everything here is under #s3pc, since the cards, rows and buttons in its windows are shared with the career's pages. */
+#s3pc{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:rgba(6,8,10,.55)}
+#s3pc[hidden],#s3pc [hidden]{display:none!important}
+body.s3pc #gwHelp{display:none}
+body.pad #s3pc{padding-bottom:44px;box-sizing:border-box}
+/* The monitor. The colors the pages use are set again here for a light window */
+#s3pc .pc-win{--ink:#1c2733;--dim:#526173;--accent:#b04a00;--line:#b9c8d6;--panel:#fff;--ok:#1f7a24;--bad:#bb2413;--warn:#8f5a00;color-scheme:light;
+  position:relative;width:min(1240px,95vw);height:min(840px,92vh);max-height:100%;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;isolation:isolate;background:#4f9a34;color:var(--ink);
+  border:14px solid #30343a;border-radius:16px;box-shadow:inset 0 0 0 2px #14171b,0 0 0 2px #50565e,0 24px 70px rgba(0,0,0,.7);font:400 13.5px/1.45 "Trebuchet MS","Lucida Grande",Verdana,sans-serif}
+#s3pc .pc-win button,#s3pc .pc-win select{font-family:inherit}
+#s3pc .pc-wall{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+#s3pc .pc-ic{width:20px;height:20px;flex:none;display:block;overflow:visible}
+#s3pc .pc-room{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+#s3pc button:focus-visible,#s3pc summary:focus-visible,#s3pc select:focus-visible{outline:3px solid #ffb52e;outline-offset:1px}
+
+/* The desktop: icons in columns down the left, the forecast and Bill's note on the right */
+#s3pc .pc-body{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;box-sizing:border-box;padding:14px 16px 20px}
+#s3pc .pc-desk{display:flex;gap:18px;padding:14px}
+#s3pc .pc-icons{flex:1;min-width:0;display:grid;grid-auto-flow:column;grid-template-rows:repeat(auto-fill,104px);grid-auto-columns:112px;gap:6px;align-content:start}
+#s3pc .pc-icons button{display:flex;flex-direction:column;align-items:center;gap:6px;margin:0;padding:8px 4px;border:1px solid transparent;border-radius:7px;background:none;color:#fff;font-size:13px;line-height:1.2;text-align:center;cursor:pointer}
+#s3pc .pc-icons .pc-ic{width:52px;height:52px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+#s3pc .pc-icons b{font-weight:700;text-shadow:0 1px 2px #06243f,0 0 4px #06243f,0 0 7px rgba(6,36,63,.8)}
+#s3pc .pc-icons button:hover,#s3pc .pc-icons button:focus-visible{background:linear-gradient(rgba(255,255,255,.42),rgba(20,90,150,.38));border-color:rgba(255,255,255,.75)}
+#s3pc .pc-side{width:262px;flex:none;display:flex;flex-direction:column;gap:14px;height:max-content}
+#s3pc .pc-wx{display:grid;gap:5px;padding:0 12px 10px;border:1px solid rgba(255,255,255,.85);border-radius:10px;background:linear-gradient(rgba(255,255,255,.93),rgba(222,240,250,.9));box-shadow:0 3px 9px rgba(0,30,60,.35);overflow:hidden;font-size:12.5px;line-height:1.35}
+#s3pc .pc-wx>b{margin:0 -12px 3px;padding:6px 12px;color:#fff;font-size:14px;text-shadow:0 1px 1px rgba(0,0,0,.45);background:linear-gradient(#3da9ad,#13787c 48%,#0c6468 52%,#17878b)}
+#s3pc .pc-wx span{display:grid;grid-template-columns:84px 1fr;gap:8px}
+#s3pc .pc-wx i{font-style:normal;color:var(--dim)}
+#s3pc .pc-wx .wx-rain{color:#1a5c9e}
+#s3pc .pc-wx .wx-snow{color:#33609a}
+#s3pc .pc-wx .wx-tip{display:block;color:#8a4300;font-weight:700}
+#s3pc .pc-sticky{padding:12px 14px 16px;transform:rotate(-1.2deg);background:linear-gradient(165deg,#fff7a8,#ffe663 85%,#f2d244);color:#4a3a08;box-shadow:0 4px 9px rgba(0,20,40,.35);border-radius:2px 2px 14px 2px;font:400 13.5px/1.4 "Marker Felt","Segoe Print","Bradley Hand","Trebuchet MS",cursive}
+#s3pc .pc-sticky b{display:block;margin-bottom:3px;font-size:16px}
+
+/* A window */
+#s3pc .pc-app{flex:1;min-height:0;margin:10px 14px;display:flex;flex-direction:column;border:3px solid #0f6d71;border-top:0;border-radius:10px 10px 5px 5px;background:#0f6d71;box-shadow:0 8px 22px rgba(0,20,40,.5);overflow:hidden}
+#s3pc .pc-bar{display:flex;align-items:center;gap:9px;margin:0 -3px;padding:5px 6px 5px 11px;color:#fff;background:linear-gradient(#7fd6d6 0,#36a3a6 9%,#17868a 48%,#0c6a6e 52%,#17888c 92%,#0a5a5e)}
+#s3pc .pc-bar .pc-ic{width:24px;height:24px}
+#s3pc .pc-bar b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+#s3pc .pc-x{margin:0;padding:5px 12px;border:1px solid #fff;border-radius:5px;color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;text-shadow:0 1px 1px rgba(0,0,0,.5);background:linear-gradient(#e8806c,#cf3c24 48%,#b32812 52%,#c93b22)}
+#s3pc .pc-x:hover{filter:brightness(1.12)}
+#s3pc .pc-app>.pc-body{background:linear-gradient(#f3f8fb,#e3edf4)}
+#s3pc .pc-note{padding:8px 14px;background:linear-gradient(#fffde0,#fff3b0);border-bottom:1px solid #d9bf57;color:#4a3a08;font-weight:700}
+#s3pc .pc-desk+.pc-note{position:absolute;right:14px;bottom:10px;max-width:340px;border:1px solid #b99a2c;border-radius:9px;box-shadow:0 3px 10px rgba(0,0,0,.4)}
+
+/* The taskbar, the Start menu and the tray */
+#s3pc .pc-task{position:relative;display:flex;align-items:stretch;height:42px;flex:none;color:#fff;background:linear-gradient(#8adcdc 0,#2b999d 8%,#14797d 50%,#0b6266 54%,#14797d 94%,#07484b)}
+#s3pc .pc-task b{text-shadow:0 1px 1px rgba(0,0,0,.5)}
+#s3pc .pc-start{display:flex;align-items:center;gap:7px;margin:0;padding:0 20px 0 12px;border:0;border-radius:0 16px 16px 0;color:#fff;font-size:18px;cursor:pointer;background:linear-gradient(#ffd9a0 0,#f59a3a 12%,#e0700f 50%,#c45c06 54%,#e27a1c);box-shadow:inset -2px 0 3px rgba(90,40,0,.5),2px 0 5px rgba(0,0,0,.4)}
+#s3pc .pc-start .pc-ic{width:24px;height:24px}
+#s3pc .pc-start:hover{filter:brightness(1.08)}
+#s3pc .pc-start.on{filter:brightness(.86)}
+#s3pc .pc-open{flex:1;min-width:0;display:flex;align-items:center;padding:0 10px}
+#s3pc .pc-open span{display:flex;align-items:center;gap:7px;min-width:0;max-width:210px;padding:5px 14px 5px 9px;border-radius:5px;background:linear-gradient(#0a5659,#0e6b6f);box-shadow:inset 0 1px 4px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.25)}
+#s3pc .pc-open b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+#s3pc .pc-tray{display:flex;align-items:center;gap:16px;padding:0 14px;background:linear-gradient(#aee6f0 0,#3f9fc6 8%,#1f7fae 50%,#136a96 54%,#1f7fae);box-shadow:inset 2px 0 3px rgba(0,40,70,.4);white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+#s3pc .pc-tray .pc-ic{width:26px;height:26px}
+#s3pc .pc-tray b,#s3pc .pc-tray small{display:block;line-height:1.2}
+#s3pc .pc-tray b{font-size:13.5px}
+#s3pc .pc-tray small{font-size:11.5px;color:#fff}
+#s3pc .pc-tray i{font-style:normal}
+#s3pc .pc-leave{display:flex;align-items:center;gap:6px;margin:0;padding:0 14px;border:0;color:#fff;font-size:13px;cursor:pointer;background:linear-gradient(#aee6f0 0,#3f9fc6 8%,#1f7fae 50%,#136a96 54%,#1f7fae);border-left:1px solid rgba(0,40,70,.45)}
+#s3pc .pc-leave:hover{filter:brightness(1.15)}
+#s3pc .pc-menu{position:absolute;left:0;bottom:42px;z-index:3;width:min(660px,100%);max-height:calc(100% - 46px);box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;border:2px solid #0b6266;border-radius:0 11px 0 0;background:#fff;box-shadow:4px -3px 16px rgba(0,0,0,.45)}
+#s3pc .pc-who{display:flex;align-items:center;gap:11px;flex:none;padding:9px 14px;color:#fff;background:linear-gradient(#ffd9a0 0,#f59a3a 9%,#d96a0c 50%,#bd5806 54%,#d9701a);text-shadow:0 1px 1px rgba(0,0,0,.5)}
+#s3pc .pc-who .pc-ic{width:32px;height:32px}
+#s3pc .pc-who b{display:block;font-size:17px;line-height:1.15}
+#s3pc .pc-who small{font-size:12.5px}
+#s3pc .pc-list{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:2px;padding:6px;background:linear-gradient(90deg,#fff 50%,#e4f1f6 50%)}
+#s3pc .pc-list button{display:flex;align-items:center;gap:10px;margin:0;padding:7px 8px;border:0;border-radius:5px;background:none;color:var(--ink);text-align:left;cursor:pointer}
+#s3pc .pc-list .pc-ic{width:34px;height:34px}
+#s3pc .pc-list b{display:block;font-size:14px}
+#s3pc .pc-list small{display:block;font-size:11.5px;line-height:1.3;color:var(--dim)}
+#s3pc .pc-list button:hover,#s3pc .pc-list button:focus-visible{background:linear-gradient(#2b8fb8,#136a96);color:#fff}
+#s3pc .pc-list button:hover small,#s3pc .pc-list button:focus-visible small{color:#fff}
+#s3pc .pc-foot{flex:none;display:flex;justify-content:flex-end;gap:8px;padding:6px 10px;background:linear-gradient(#2b999d,#0b6266)}
+#s3pc .pc-foot button{display:flex;align-items:center;gap:7px;margin:0;padding:6px 11px;border:0;border-radius:5px;background:none;color:#fff;font-size:13px;font-weight:700;cursor:pointer}
+#s3pc .pc-foot button:hover,#s3pc .pc-foot button:focus-visible{background:rgba(255,255,255,.22)}
+
+/* Starting up, once: it fades by itself in under a second */
+#s3pc .pc-boot{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;color:#fff;background:radial-gradient(circle at 50% 40%,#1f8a8e,#06363a 75%);animation:pcBoot .85s ease-in both}
+#s3pc .pc-boot .pc-ic{width:74px;height:74px}
+#s3pc .pc-boot b{font-size:34px;line-height:1}
+#s3pc .pc-boot i{width:190px;height:12px;border:2px solid #cfeeee;border-radius:8px;overflow:hidden}
+#s3pc .pc-boot s{display:block;height:100%;background:linear-gradient(#ffd9a0,#e0700f);animation:pcFill .6s linear both}
+@keyframes pcBoot{0%,82%{opacity:1}100%{opacity:0}}
+@keyframes pcFill{from{width:0}to{width:100%}}
+
+/* What the pages are made of */
+#s3pc .pc-tip{margin:0 0 12px;color:#35465a;font-size:13.5px}
+#s3pc .pc-app>.pc-body>.pc-tip:first-child{padding:9px 13px;background:linear-gradient(#fff,#dcedf6);border:1px solid #a9c9dc;border-left:5px solid #2b8fb8;border-radius:5px}
+#s3pc .bs-h,#s3pc summary{font:700 18px/1.2 "Trebuchet MS","Lucida Grande",Verdana,sans-serif!important;letter-spacing:0;color:#0b5a5e!important}
+#s3pc .bs-h{padding-bottom:4px;border-bottom:2px solid #8cc7c9}
+#s3pc .bs-grp{font:700 13.5px/1.2 "Trebuchet MS","Lucida Grande",Verdana,sans-serif;letter-spacing:.03em;margin:10px 0 2px}
+#s3pc summary{padding:7px 12px;margin-bottom:10px;border:1px solid #9fb9ca;border-radius:6px;background:linear-gradient(#fff,#e6f0f6 48%,#d3e2ec 52%,#e8f1f7)}
+#s3pc .cr-card{border-radius:7px;background:linear-gradient(#fff,#f7fafc);box-shadow:0 1px 4px rgba(20,50,80,.2)}
+#s3pc .cr-card h3{font:700 17px/1.2 "Trebuchet MS","Lucida Grande",Verdana,sans-serif}
+#s3pc .cr-card[style*="opacity:0.5"]{opacity:1!important;filter:none;background:#e6ebef;box-shadow:none}
+#s3pc .cr-card[style*="opacity:0.5"] h3{color:var(--dim)}
+#s3pc .sub{color:var(--dim);font-size:12.5px}
+#s3pc .cr-price{font:700 20px/1 "Trebuchet MS","Lucida Grande",Verdana,sans-serif}
+#s3pc .cr-bar{background:#cdd8e1;box-shadow:inset 0 1px 2px rgba(0,0,0,.25)}
+#s3pc .cr-btn{margin:0;border:1px solid #8a4300;border-radius:6px;padding:7px 14px;color:#fff;font-size:13px;font-weight:700;line-height:1.25;text-shadow:0 1px 1px rgba(80,30,0,.6);background:linear-gradient(#ee9a4c 0,#cc5f0a 48%,#b04a00 52%,#c25a08);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 1px 2px rgba(0,0,0,.25)}
+#s3pc .cr-btn.ghost{border-color:#7f97a9;color:#1b3a52;text-shadow:0 1px 0 #fff;background:linear-gradient(#fff,#eaf1f6 48%,#d3e0ea 52%,#e6eff5)}
+#s3pc .cr-btn:hover{filter:brightness(1.07)}
+#s3pc .cr-btn:active{filter:brightness(.92);box-shadow:inset 0 2px 4px rgba(0,0,0,.3)}
+#s3pc .cr-btn:disabled{opacity:1;filter:none;border-color:#b4bfc9;color:#56616d;text-shadow:none;background:#dfe5ea;box-shadow:none}
+/* CrankCase's sections, as tabs */
+#s3pc .cr-btn[data-pc=pp-tab]{border-radius:7px 7px 0 0;border-color:#8fa8ba;border-bottom:0;margin-bottom:-9px;padding-bottom:9px}
+#s3pc .cr-btn[data-pc=pp-tab]:not(.ghost){background:#fff;color:#9c4200;text-shadow:none;border-top:3px solid #e0700f;box-shadow:none}
+#s3pc .pc-body>.cr-row:first-child{border-bottom:1px solid #8fa8ba;padding-bottom:8px;margin-bottom:12px!important}
+#s3pc select{background:#fff!important;color:var(--ink)!important;border:1px solid #7f97a9!important;border-radius:4px}
+#s3pc .pp-row{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;padding:9px 12px;background:#fff;border:1px solid #cbd8e2;border-bottom-width:0}
+#s3pc .pp-row:nth-child(even){background:#f3f8fb}
+#s3pc .pp-row:last-child,#s3pc .pp-row:not(:has(+.pp-row)){border-bottom-width:1px}
+#s3pc .pp-row .cr-price{min-width:70px;text-align:right}
+#s3pc .pc-wait small{opacity:1}
+#s3pc .jb-h .pc-ic{width:30px;height:30px}
+#s3pc .jb-why,#s3pc .s3why{color:#8a4300}
+#s3pc .jb-nice{color:#8a5a00;font-family:inherit}
+#s3pc .jb-card.no .jb-top{opacity:1}
+#s3pc .jb-card.no :is(h3,.cr-price){color:var(--dim)}
+#s3pc .jb-card.on{border:2px solid #e0700f}
+#s3pc .bf-card .bf-now{color:#8a4300}
+/* The pages write some colors themselves, for the dark window this used to be: the same ones, dark enough for white */
+#s3pc .pc-app [style*="#ffe48a"]{color:#9c4200!important}
+#s3pc .pc-app [style*="#8fa3b8"]{color:var(--dim)!important}
+#s3pc .pc-app :is([style*="color:#9fd08a"],[style*="color:#95c46e"]){color:var(--ok)!important}
+#s3pc .pc-app :is([style*="#e2774f"],[style*="color:#e2552f"],[style*="color:#c8553d"]){color:var(--bad)!important}
+#s3pc .pc-app [style*="color:#e3a24a"]{color:#8a4300!important}
+
+/* A narrow window, then phones: the page fills the screen, and the desktop's icons go in rows */
+@media (max-width:980px),(max-height:560px){
+  #s3pc .pc-icons{grid-auto-flow:row;grid-template-rows:none;grid-auto-columns:auto;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));grid-auto-rows:min-content}
+  #s3pc .pc-list small{display:none}
+  #s3pc .pc-list{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));background:#fff}
+  #s3pc .pc-tray i,#s3pc .pc-leave b{display:none}
+  #s3pc .pc-tray{gap:12px;padding:0 10px}
+  #s3pc .pc-list .pc-ic{width:28px;height:28px}
+}
+@media (max-width:700px),(max-height:480px){
+  #s3pc{align-items:stretch;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:#14171b;box-sizing:border-box}
+  #s3pc .pc-win{width:100%;height:100%;border-width:3px;border-radius:6px;box-shadow:none}
+  #s3pc .pc-app{margin:0;border-width:0;border-radius:0}
+  #s3pc .pc-bar{margin:0}
+  #s3pc .pc-desk{gap:12px;padding:8px}
+  #s3pc .pc-icons .pc-ic{width:44px;height:44px}
+  #s3pc .pc-body{padding:10px 10px 16px}
+}
+@media (max-width:640px){
+  #s3pc .pc-desk{flex-direction:column}
+  #s3pc .pc-icons{flex:none;grid-template-columns:repeat(4,1fr)}
+  #s3pc .pc-icons button{font-size:12px;padding:8px 1px}
+  #s3pc .pc-side{width:auto}
+  #s3pc .pc-start{padding:0 14px 0 9px;font-size:16px}
+  #s3pc .pc-open{padding:0 6px}
+  #s3pc .pc-open span{padding:5px 7px}
+  #s3pc .pc-open b{display:none}
+  #s3pc .pp-row{grid-template-columns:1fr auto}
+  #s3pc .pp-row>:nth-child(3){grid-column:1/-1}
+  #s3pc .pp-row>:empty{display:none}
+  #s3pc .pc-body>.cr-row:first-child{justify-content:flex-start}
+  #s3pc .cr-list{grid-template-columns:minmax(0,1fr)}
+  #s3pc .cr-btn[data-pc=pp-tab]{margin-bottom:0;padding-bottom:7px;border-bottom:1px solid #8fa8ba;border-radius:6px}
+}
+/* Fingers: nothing to press is under 40 px */
+body.touch #s3pc .pc-x,body.touch #s3pc .pc-foot button,body.touch #s3pc .pc-list button,body.touch #s3pc summary,body.touch #s3pc select{min-height:40px}
+body.touch #s3pc summary{box-sizing:border-box;padding-top:9px}
+body.touch #s3pc .pc-task{height:46px}
+body.touch #s3pc .pc-menu{bottom:46px;max-height:calc(100% - 50px)}
+body.touch #s3pc .pc-leave{min-width:46px;justify-content:center}
+@media (max-width:380px){#s3pc .pc-open span{display:none}}
+/* In the story's rooms every panel is hidden but the computer (main.css). A controller's ring, its line of buttons and the panel it opens a list in show over the computer too */
+html body.gw.s3pc>:is(#padRing,#padBar):not(#cv):not(#gwHelp):not(#s3pc):not(#touch):not([hidden]){display:block!important}
+html body.gw.s3pc>#padList:not(#cv):not(#gwHelp):not(#s3pc):not(#touch):not([hidden]){display:flex!important}
