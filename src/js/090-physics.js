@@ -87,7 +87,7 @@ function engineWear(dt, ratio) {
   const worn = 1 - S.health / 100, revs = S.engineOn ? S.rpm / CFG.redZone : 0;
   const rv = Math.min(revs, 1.05);   // floating past the redline (the 22R) heats it no faster than the redline
   const lite = CFG.trikeTips ? 0.35 : 1;   // a small air-cooled single in open air: the three-wheelers run far cooler under load
-  const teq = S.engineOn ? 84 + (CFG.aircooled ? 0 : dentFx().heat) - (CFG.coolDrop || 0) - (CFG.trikeTips ? 6 : 0) + 10 * age * lite + 24 * worn * (0.3 + 0.7 * rv) * lite
+  const teq = S.engineOn ? 84 + (CFG.aircooled ? 0 : dentFx().heat) - (CFG.coolDrop || 0) - (S.trk ? S.trk.cool : 0) - (CFG.trikeTips ? 6 : 0) + 10 * age * lite + 24 * worn * (0.3 + 0.7 * rv) * lite
     + heatWork(dt, rv) * lite - 18 * clamp(Math.abs(S.v) / 25, 0, 1) + (S.nos ? 14 : 0) : 25;   // nitrous burns hotter
   S.temp += (teq - S.temp) * Math.min(1, dt / (!S.engineOn ? 150 : teq > S.temp ? 16 : 35 * (CFG.coolTau || 1)));
   const hot = S.temp > 110;
@@ -1122,7 +1122,7 @@ function physics(dt) {
   fuelStep(dt);
   const tempWas = S.temp; engineWear(dt, ratio); coldStep(tempWas);
   // Body pitch: the nose lifts under acceleration and dips under braking, on a slightly springy suspension
-  const pitchT = clamp(S.ax * 0.0045, -0.035, 0.035) * (CFG.suspPitch || 1);   // stiffer suspension: a flatter body
+  const pitchT = clamp(S.ax * 0.0045, -0.035, 0.035) * (CFG.suspPitch || 1) + (S.trk ? S.trk.sag : 0);   // stiffer suspension: a flatter body (sag: a trailer on the hitch sinks the tail)
   S.pitchV += ((pitchT - S.pitch) * 60 - S.pitchV * 10) * dt;
   S.pitch += S.pitchV * dt;
   if (S.started) S.elapsed += dt;

@@ -673,7 +673,15 @@ const PART_TIERS = {
     {name: 'Stock gearing', stat: 'Factory ratios', note: 'Long gears, picked for fuel economy and quiet cruising.'},
     {name: 'Adjustable final drive', stat: 'Set the final drive', note: 'Shorter for acceleration, taller for top speed. Starts 12% shorter.', price: 500, fd: 1.12},
     {name: 'Close-ratio gears', stat: 'Gears 15% closer', note: 'Smaller drops in revs between gears, and an adjustable final drive.', price: 1600, close: 0.85, fd: 1.06},
-    {name: 'Racing transmission', stat: 'Fully adjustable', note: 'Set every gear and the final drive yourself, Gran Turismo style.', price: 3500, close: 0.85, fd: 1.08, custom: true}]}
+    {name: 'Racing transmission', stat: 'Fully adjustable', note: 'Set every gear and the final drive yourself, Gran Turismo style.', price: 3500, close: 0.85, fd: 1.08, custom: true}]},
+  // Towing (2026-12-30, the user: "how can i increase towing capacity"): only for what has a hitch (hlTows, 409-trailer.js, which
+  // also uses the numbers). tow raises the limit; hold: how much of the trailer's shove and sway is left; sag: how far the
+  // tail sinks; cool: C off the engine while pulling. stat is filled in with the truck's own limit in pounds (towTiers)
+  tow: {name: 'Tow package', icon: 'tow', tiers: [
+    {name: 'Factory hitch', stat: '', note: 'A ball on the bumper and good intentions.', tow: 1, hold: 1, sag: 1, cool: 0},
+    {name: 'Heavy-duty hitch', stat: '', note: 'A frame-mounted receiver and a hitch that spreads the weight over both axles. The trailer pushes the truck about less.', price: 300, tow: 1.15, hold: 0.85, sag: 0.85, cool: 0},
+    {name: 'Hitch and rear springs', stat: '', note: 'Adds helper springs at the back. The tail stops sagging, and it takes more speed to start a sway.', price: 600, tow: 1.2, hold: 0.7, sag: 0.4, cool: 0},
+    {name: 'Full tow package', stat: '', note: 'Adds a transmission cooler, so long climbs with a load run about 10 °C cooler.', price: 950, tow: 1.25, hold: 0.7, sag: 0.4, cool: 10}]}
 };
 // The gears a car runs with its transmission part: stock, a shorter final drive, closer ratios (each gear pulled toward
 // top gear: ratio' = top x (ratio / top)^close). A hand-set final drive (m.gearTune.fd) counts from stage 1, hand-set
@@ -831,10 +839,12 @@ const BIKE_PARTS = {
   winter: bikeTiers('winter', 'Winter tires', [['Stock tires', 'Two wheels and snow. Good luck.'], ['Winter tires', 'Soft blocks full of slits. You still want both feet ready.', 130], ['Studded tires', 'Carbide studs down the middle and the shoulders. It leans on snow.', 180], ['Ice racing studs', 'Hundreds of steel screws a tire, as raced on frozen lakes. Keep them off the pavement, and off your leg.', 290]]),
   dirt: bikeTiers('dirt', 'Dirt tires', [['Stock tires', 'Made for the ground it was made for.'], ['Dual-sport tires', 'Blocks that still behave on the road.', 110], ['Knobbies', 'Tall soft knobs that dig in and hook up.', 160], ['Desert race tires', 'Stiff sidewalls and spaced-out knobs. The best of both.', 260]])
 };
-const partCatsFor = (id, eng) => CARS[id] && CARS[id].horse ? ['ecu'] : isAtc(id) ? Object.keys(ATC_PARTS)
+const towTiers = id => (towTiers.M || (towTiers.M = {}))[id] || (towTiers.M[id] = Object.assign({}, PART_TIERS.tow, {tiers: PART_TIERS.tow.tiers.map((t, n) => Object.assign({}, t, {stat: `Pulls ${hlLb(hlCap(id) * t.tow)}${n ? ` (+${Math.round(t.tow * 100 - 100)}%)` : ''}, trailer included`}))}));
+const partCatsFor = (id, eng) => { const L = partCatsAll(id, eng); return hlTows(id) ? L : L.filter(c => c !== 'tow'); };
+const partCatsAll = (id, eng) => CARS[id] && CARS[id].horse ? ['ecu'] : isAtc(id) ? Object.keys(ATC_PARTS)
   : isElectric(id, eng) ? PART_CATS.filter(c => c !== 'exhaust' && c !== 'flywheel' && c !== 'cooling' && c !== 'nitrous')
   : CARS[id] && CARS[id].rearAssist ? PART_CATS.filter(c => c !== 'nitrous') : PART_CATS;   // (Greta's X button is her rear motor)
-const partTiersFor = (cat, id, eng) => isAtc(id) && ATC_PARTS[cat] ? ATC_PARTS[cat] : isBike(id) && BIKE_PARTS[cat] ? BIKE_PARTS[cat] : cat === 'ecu' && CARS[id] && CARS[id].horse ? (CARS[id].horse.biped ? BOOM_FUEL : STEROIDS) : cat === 'ecu' && isElectric(id, eng) ? OVERCLOCK
+const partTiersFor = (cat, id, eng) => cat === 'tow' ? towTiers(id) : isAtc(id) && ATC_PARTS[cat] ? ATC_PARTS[cat] : isBike(id) && BIKE_PARTS[cat] ? BIKE_PARTS[cat] : cat === 'ecu' && CARS[id] && CARS[id].horse ? (CARS[id].horse.biped ? BOOM_FUEL : STEROIDS) : cat === 'ecu' && isElectric(id, eng) ? OVERCLOCK
   : cat === 'ecu' && fuelOf(id, eng) ? (fuelOf(id, eng) === 'carb' ? CARB_TUNE : MECH_TUNE) : PART_TIERS[cat];
 // The names of the tuning parts fitted, for the garage cards and the trial sheet
 function tierNames(m, id) { return partCatsFor(id, m.engine).filter(c => tierOf(m[c])).map(c => partTiersFor(c, id, m.engine).tiers[tierOf(m[c])].name); }

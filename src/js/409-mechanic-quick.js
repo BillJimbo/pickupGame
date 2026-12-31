@@ -300,6 +300,10 @@ function mqStages(W, cat, C, wheel, bracket) {
   if (cat === 'ecu') { const carb = !C.electric && !!fuelOf(rosterOf(W.car).body, (W.car.parts || {}).engine); return [{game: 'tune', look: carb ? 'carb' : 'laptop', title: C.electric ? 'Motor controller' : carb ? 'Mixture and timing' : 'Engine map', cells: C.electric ? ['Launch', 'Cruise', 'Full power'] : ['Idle', 'Cruise', 'Full gas'], ends: C.electric ? ['WEAK', 'HOT'] : ['LEAN', 'RICH']}]; }
   if (cat === 'cooling') return [hoses('Radiator hoses', n(RED, 'top hose', 'TOP'), n('#4a7fc0', 'bottom hose', 'LOW')), {game: 'pour', look: 'coolant', title: 'Fresh coolant'}];
   if (cat === 'nitrous') return [hoses('Nitrous lines', n('#4a7fc0', 'nitrous', 'N2O'), n(RED, 'fuel', 'FUEL'), n('#c98a22', 'switch wire', 'ARM'))];
+  if (cat === 'tow') {
+    const n1 = +W.ds.key.split(':')[1], bolts = (title, spec) => Object.assign({}, bracket(title)[0], {spec});
+    return n1 ? [bolts('Hitch to the frame', 75)].concat(n1 > 1 ? [bolts('Helper springs', 40)] : [], n1 > 2 ? [hoses('Transmission cooler', n(RED, 'hot line', 'HOT'), n('#4a7fc0', 'return line', 'RET'))] : []) : [bolts('Factory hitch', 40)];
+  }
   if (cat === 'weight') return [{game: 'press', look: 'clip', title: 'Trim clips', say: 'Pop every clip: hold, and let go in the green.', over: 'That clip snapped.'}];
   return bracket(cat === 'wheelie' ? 'Wheelie bar mounts' : 'Mounting bolts');
 }

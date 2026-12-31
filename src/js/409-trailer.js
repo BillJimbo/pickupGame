@@ -22,6 +22,15 @@ const HL_CAP = {
 };
 const hlLb = kg => `${(Math.round(kg * 2.205 / 50) * 50).toLocaleString('en-US')} lb`;
 const hlCap = body => HL_CAP[body] || (CARS[body] && CARS[body].tow) || 0;   // (a newer truck gives its own as car.tow)
+// One truck's own limit, with its tow package (PART_TIERS.tow, 410). hlTows: worth a package at all (a Syclone could not pull even the empty trailer)
+const hlTows = body => hlCap(body) * 1.25 > HL_KG + 200;
+const hlPack = car => PART_TIERS.tow.tiers[car && car.parts && hlTows(rosterOf(car).body) ? tierOf(car.parts.tow) : 0];
+const hlLimit = car => car ? Math.round(hlCap(rosterOf(car).body) * hlPack(car).tow) : 0;
+// The stage that would make it strong enough, for a truck that falls just short
+function hlPackHint(truck, kg) {
+  const b = rosterOf(truck).body, n = hlTows(b) ? PART_TIERS.tow.tiers.findIndex((t, i) => i > tierOf((truck.parts || {}).tow) && Math.round(hlCap(b) * t.tow) >= kg) : -1;
+  return n > 0 ? ` ${n < 3 ? `Stage ${n} of the tow package` : 'The full tow package'} would do it: ${hlLb(hlCap(b) * PART_TIERS.tow.tiers[n].tow)}.` : '';
+}
 const hlBall = body => wkFoot(body).u0 - 0.15;   // where its hitch is
 const hlCar = uid => (uid && (CAREER.cars.find(c => c.uid === uid) || jtCar(uid))) || null;   // (jtCar: a customer's car, on a call for Ray: 409-z-job-tow)
 function hlT() {
@@ -33,17 +42,18 @@ function hlT() {
 const hlLoad = () => { const T = hlT(); return T && T.load ? hlCar(T.load) : null; };
 const hlKg = car => HL_KG + (car ? CARS[rosterOf(car).body].mass : 0);
 const hlOn = () => { const T = hlT(); return T && CAREER_CAR && T.on === CAREER_CAR.uid && MAP_KIND === 'world' && EVT === null ? T : null; };   // (hitched to what you are driving)
-const hlWeak = (body, car) => { const c = hlCap(body), kg = hlKg(car); return c >= kg ? '' : c ? `Too heavy: that is ${hlLb(kg)}, and this pulls ${hlLb(c)}.` : 'This has no tow hitch. It takes a truck or a big SUV.'; };
+const hlWeak = (truck, car) => { const c = hlLimit(truck), kg = hlKg(car); return c >= kg ? '' : c ? `Too heavy: that is ${hlLb(kg)}, and this pulls ${hlLb(c)}.${hlPackHint(truck, kg)}` : 'This has no tow hitch. It takes a truck or a big SUV.'; };
 
 // ---- On the road
 // The numbers physics reads: how far back the ball is, coupler to axles, the share of its weight on the hitch, what it
 // takes from the brakes, its drag, and the speed it starts to sway at (lower the nearer the truck is to its limit)
 function hlApply() {
   const T = hlOn(); if (!T) { S.trk = null; S.trailerKg = 0; return; }
-  const car = hlLoad(), kg = hlKg(car), r = kg / CFG.mass;
+  const car = hlLoad(), kg = hlKg(car), r = kg / CFG.mass, P = hlPack(CAREER_CAR);
   S.trailerKg = kg;
   S.trk = {kg, L: HL_L, pinU: hlBall(CFG.body), nose: 0.12, brake: 1 - 0.27 * Math.min(1.4, r), air: car ? 1.4 : 1.18, r, lim: 78 * Math.PI / 180,
-    vSway: car ? clamp(40 - 12 * kg / Math.max(kg, hlCap(CFG.body)) - 2 * r, 23, 38) : 40};
+    vSway: car ? clamp(40 - 12 * kg / Math.max(kg, hlLimit(CAREER_CAR)) - 2 * r + (1 - P.hold) * 5, 23, 38) : 40,
+    hold: P.hold, sag: 0.013 * Math.min(1.3, r) * P.sag, cool: P.cool};   // (the tow package: hold on the shove and the sway, sag the tail's drop in radians, cool in C)
 }
 function hlSet(h) { S.trlH = h; const H = trailerHitch(), L = trlOf().L; S.trl = {x: H.x - Math.cos(h) * L, y: H.y - Math.sin(h) * L}; S.trSw = 0; }
 // Each step with it on (from trailerStep): a swinging trailer shoves the truck's tail about. Under braking it pushes along
@@ -51,12 +61,12 @@ function hlSet(h) { S.trlH = h; const H = trailerHitch(), L = trlOf().L; S.trl =
 function hlPull(dt, th) {
   const K = S.trk, v = S.v, rel = wrapA(th - S.h);
   if (Math.abs(v) < 1) { S.trSw = 0; return; }
-  const push = K.kg * 0.3 * Math.max(0, -(S.ax || 0)) * Math.sign(v), side = push * Math.sin(rel);
+  const push = K.kg * 0.3 * Math.max(0, -(S.ax || 0)) * Math.sign(v), side = push * Math.sin(rel) * K.hold;
   S.vy += (side / CFG.mass - 0.16 * K.r * v * S.r) * dt; S.r += K.pinU * side / CFG.Iz * dt;
   const over = Math.abs(v) - K.vSway;
   S.trSw = clamp((S.trSw || 0) + ((over > 0 ? 0.04 + over * 0.05 : -0.9) * (S.trSw || 0) + (over > 0 ? 0.004 + Math.abs(S.r) * 0.05 : 0)) * dt, 0, 0.45);
   S.trSwP = (S.trSwP || 0) + dt * 4.2;
-  if (S.trSw > 0.002) S.r += Math.cos(S.trSwP) * S.trSw * 2.4 * Math.min(1.3, K.r) * dt;
+  if (S.trSw > 0.002) S.r += Math.cos(S.trSwP) * S.trSw * 2.4 * Math.min(1.3, K.r) * K.hold * dt;
   if (S.trSw > 0.07 && !(S.t - S.trSwT < 6)) { S.trSwT = S.t; log('The trailer is swaying! Ease off and let it settle.', 'warn'); }
 }
 // (traffic behind you stops behind the trailer, not in it: 365)
@@ -92,7 +102,7 @@ function hlSpawn(foot) {
 const hlKeep = () => { const T = hlOn(); if (T && S.trk) T.hd = +S.trlH.toFixed(3); };   // (its angle, as you walk away from it)
 
 function hlHitch(p) {
-  const T = hlT(), car = hlLoad(), why = hlWeak(CFG.body, car); if (why) { log(why, 'bad'); return; }
+  const T = hlT(), car = hlLoad(), why = hlWeak(CAREER_CAR, car); if (why) { log(why, 'bad'); return; }
   T.on = CAREER_CAR.uid; delete T.x; delete T.y; delete T.h; delete T.at;
   hlApply(); hlSet(p.h); careerSave(); sfx('clunk');
   log(`Hitched up. ${car ? `The ${rosterOf(car).name} is on it: leave plenty of room to stop.` : 'Swing wide in the turns, it cuts the corner.'}`, 'ok');
@@ -112,7 +122,7 @@ function hlLots() {
 const hlSpare = q => { const p = hlPose(); return !p || Math.hypot(p.x - q.x, p.y - q.y) > 24; };   // (your own is not standing in its place)
 const hlLotAt = (x, y, m) => hlLots().find(q => { const [cx, cy] = hlDir(q, -2); return Math.hypot(cx - x, cy - y) < m; }) || null;
 function hlDesk(q) {
-  const T = hlT(), p = hlPose(), here = p && Math.hypot(p.x - q.x, p.y - q.y) < 45, m = CAREER.money, cap = CAREER_CAR ? hlCap(CFG.body) : 0;
+  const T = hlT(), p = hlPose(), here = p && Math.hypot(p.x - q.x, p.y - q.y) < 45, m = CAREER.money, cap = hlLimit(CAREER_CAR), pack = CAREER_CAR && hlTows(CFG.body) ? tierOf((CAREER_CAR.parts || {}).tow) : 3;
   const btn = (k, t, off) => `<button type="button" class="cr-btn" data-s3mt="hl-${k}"${off ? ' disabled' : ''}>${off || t}</button>`, need = c => m < c ? `Need ${fmt$(c - m)} more` : '';
   const rows = [];
   if (!T) rows.push(btn('rent', `Rent it · ${fmt$(HL_RENT)} a day`, need(HL_RENT)), btn('buy', `Buy one · ${fmt$(HL_PRICE)}`, need(HL_PRICE)));
@@ -120,7 +130,7 @@ function hlDesk(q) {
   else rows.push(btn('sell', `Sell yours back · ${fmt$(HL_BACK)}`, T.load ? 'Unload the car first' : !here ? 'Your trailer is not here' : ''));
   HL.lot = q;
   s3MeetOpen('Car trailers', `<p>An open car hauler with two axles, a winch and ramps. It carries anything up to 18 feet long.</p>
-    <p>${!T ? `Rent is ${fmt$(HL_RENT)} now and ${fmt$(HL_RENT)} each morning until you bring it back here or to ${q.id === 'mtow' ? 'Cedar Self Storage' : 'Lomax Towing'}.` : T.own ? 'You own one.' : `You have one on rent since day ${T.day}.`} ${cap ? `Your ${rosterOf(CAREER_CAR).name} can pull ${hlLb(cap)}. The empty trailer is ${hlLb(HL_KG)}, and a small car adds about 2,100 lb.` : 'It takes a truck or a big SUV to pull it.'}</p>
+    <p>${!T ? `Rent is ${fmt$(HL_RENT)} now and ${fmt$(HL_RENT)} each morning until you bring it back here or to ${q.id === 'mtow' ? 'Cedar Self Storage' : 'Lomax Towing'}.` : T.own ? 'You own one.' : `You have one on rent since day ${T.day}.`} ${cap ? `Your ${rosterOf(CAREER_CAR).name} can pull ${hlLb(cap)}. The empty trailer is ${hlLb(HL_KG)}, and a small car adds about 2,100 lb.${pack < 3 ? ` A full tow package, a part from CrankCase, takes it to ${hlLb(hlCap(CFG.body) * PART_TIERS.tow.tiers[3].tow)}.` : ''}` : 'It takes a truck or a big SUV to pull it.'}</p>
     <div class="cr-row" style="justify-content:flex-start;gap:8px;flex-wrap:wrap">${rows.join('')}</div><p class="sub">You have ${fmt$(m)}.</p>`, 'Done', s3MeetClose);
   $('overlay').querySelector('.lbl').textContent = q.name;
 }
@@ -167,7 +177,7 @@ function hlReach() {
 }
 function hlWinch(o) {
   if (copsSayNo()) return;
-  const why = hlWeak(CFG.body, o.car); if (why) { log(why, 'bad'); return; }
+  const why = hlWeak(CAREER_CAR, o.car); if (why) { log(why, 'bad'); return; }
   const p = hlPose(); HL.win = {o, t: 0, tick: 0, flip: Math.abs(wrapA(o.h - p.h)) > Math.PI / 2};
   S.v = 0; log(`Winching the ${rosterOf(o.car).name} on. Stay where you are.`);
 }
@@ -261,7 +271,7 @@ function hlGarLoad(car) {
   const T = hlT(), on = T && T.on && hlCar(T.on), here = on && ((SM3.out && SM3.out.car === on) || s3CarAt(on) === s3GarIn());
   const say = t => { GW.msg = t; GW.msgT = 5; };
   if (!here || T.load) return say(car.nr.known ? `It doesn't run: ${DC_FAULTS[car.nr.k].name.toLowerCase()}. Press R to work on it.` : "It doesn't run. Press R to find out why.");
-  const why = hlWeak(rosterOf(on).body, car); if (why) return say(why);
+  const why = hlWeak(on, car); if (why) return say(why);
   T.load = car.uid; T.flip = false; car.at = 'tow'; careerSave(); s3GarAgain();
   say(`The ${rosterOf(car).name} is on the trailer, behind the ${rosterOf(on).name}.`);
 }

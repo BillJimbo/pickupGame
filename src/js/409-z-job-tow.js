@@ -139,10 +139,10 @@ const jtSay = c => c.reg ? jtRegLine(c, 'say') : JT_KINDS[c.kind].say[c.line || 
 const jtSpots = () => { const W = SM3.on && CAREER && CAREER.work; if (!W) return []; return (W.day === CAREER.day && W.list.tow || []).concat(W.tow || []).flatMap(c => [c.spot, c.dest]); };   // (so no seller stands there too: s3Ads)
 // Why you can't take it: no truck, too heavy, no money for a trailer
 function jtWhy(c) {
-  const kg = hlKg(c.car), T = jbTrucks(), best = T[0], cap = best ? hlCap(rosterOf(best).body) : 0;
+  const kg = hlKg(c.car), T = jbTrucks(), best = T[0], cap = hlLimit(best);
   if (jtOn()) return 'One call at a time.';
   if (!best) return `You need a truck that pulls ${hlLb(kg)}, like a ${jbTruckFor(kg)}.`;
-  if (cap < kg) return `Too heavy: ${hlLb(kg)} with the trailer, and your ${rosterOf(best).name} pulls ${hlLb(cap)}. A ${jbTruckFor(kg)} would do it.`;
+  if (cap < kg) return `Too heavy: ${hlLb(kg)} with the trailer, and your ${rosterOf(best).name} pulls ${hlLb(cap)}.${hlPackHint(best, kg) || ` A ${jbTruckFor(kg)} would do it.`}`;
   if (!CAREER.hauler && CAREER.money < HL_RENT) return `You need a trailer, and the rent is ${fmt$(HL_RENT)} a day.`;
   return '';
 }
@@ -287,7 +287,7 @@ function jtFoot() {
 }
 function jtTalk() {
   if (copsSayNo()) return; const A = jtOn(); if (!A || A.on) return;
-  const kg = hlKg(A.car), T = hlOn(), why = !T ? 'Bring your truck with a car trailer on the back. They rent at Cedar Self Storage and at Lomax Towing.' : T.load ? 'There is a car on your trailer already.' : hlWeak(CFG.body, A.car) || 'Get the back of the trailer close to the car, then press {k:enter} at the wheel, or E by the car.';
+  const kg = hlKg(A.car), T = hlOn(), why = !T ? 'Bring your truck with a car trailer on the back. They rent at Cedar Self Storage and at Lomax Towing.' : T.load ? 'There is a car on your trailer already.' : hlWeak(CAREER_CAR, A.car) || 'Get the back of the trailer close to the car, then press {k:enter} at the wheel, or E by the car.';
   s3MeetOpen(jtWho(A).name, `<p style="font-style:italic">${jtSay(A)}</p><p><b>${carTitle(A.car)}</b>, to ${jtAt(A.dest)} by ${jbDeadline(A.until)}. ${fmt$(jtDue(A))}, less if you bend it. With the trailer it is ${hlLb(kg)}.</p><p>${kt(why)}</p>
     <div class="cr-row" style="justify-content:flex-start"><button type="button" class="cr-btn ghost" data-s3mt="jt-drop">Give the call back to Ray</button></div>`, "I'm on it", s3MeetClose);
   $('overlay').querySelector('.lbl').textContent = "Ray's towing";
