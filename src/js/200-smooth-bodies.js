@@ -621,7 +621,7 @@ const WHEEL_X = {
   wire: {pat: '100', lip: 'chrome', cap: 'chrome', face: [[0.62, 0.097], [0.58, 0.07], [0.44, 0.078], [0.27, 0.094], [0.17, 0.112], [0.1, 0.13], [0, 0.134]]},
   fan: {pat: '11110', lip: 'rim', cap: 'black', twist: 0.55, face: [[0.62, 0.097], [0.585, 0.103], [0.44, 0.107], [0.3, 0.109], [0.19, 0.111], [0.12, 0.116], [0, 0.118]]},
   twin: {pat: '1101100000', lip: 'chrome', cap: 'rimdk', face: [[0.62, 0.097], [0.575, 0.082], [0.43, 0.09], [0.29, 0.096], [0.17, 0.1], [0.11, 0.106], [0, 0.108]]},
-  big: {pat: '11100', lip: 'chrome', cap: 'chrome', metal: 'chrome', from: 0.79, face: [[0.79, 0.097], [0.75, 0.1], [0.55, 0.098], [0.34, 0.098], [0.2, 0.103], [0.12, 0.11], [0, 0.112]]}
+  big: {pat: '11100', lip: 'chrome', cap: 'chrome', metal: 'chrome', from: 0.79, face: [[0.79, 0.097], [0.75, 0.07], [0.55, 0.092], [0.34, 0.115], [0.2, 0.128], [0.12, 0.134], [0, 0.136]]}
 };
 // A wheel's metal as [from, to] in turns (0 to 1), its runs of 1s joined up; gaps: the see-through parts instead
 function wheelRuns(style, spokes, gaps) {

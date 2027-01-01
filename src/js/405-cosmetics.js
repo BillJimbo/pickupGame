@@ -536,7 +536,7 @@ function cosmSummary(id, m) {
   if (!X) return 'Stock: no cosmetic parts fitted.';
   const C = CARS[id], T = cosmTotals(X), cda0 = C.mass * 0.00035 * (C.dragMul || 1) / 0.6125, out = [];
   if (Math.round(T.kg)) out.push(`${T.kg > 0 ? '+' : ''}${Math.round(T.kg)} kg`);
-  if (Math.abs(X.rideDz) > 0.004) out.push(`sits ${Math.round(Math.abs(X.rideDz) * 100)} cm ${X.rideDz > 0 ? 'higher' : 'lower'}`);
+  if (Math.abs(X.rideDz) >= 0.005) out.push(`sits ${Math.round(Math.abs(X.rideDz) * 100)} cm ${X.rideDz > 0 ? 'higher' : 'lower'}`);
   if (Math.abs(T.F) >= 1 || Math.abs(T.R) >= 1) out.push(`downforce at ${UNITS === 'kph' ? '160 km/h' : '100 mph'}: ${Math.round(T.F)} N front, ${Math.round(T.R)} N rear`);
   if (Math.abs(T.cda) > 0.001) out.push(`drag ${T.cda > 0 ? '+' : ''}${Math.round(T.cda / cda0 * 100)}%`);
   if (X.rr !== 1) out.push(`gearing ${+((X.rr - 1) * 100).toFixed(1)}% longer`);

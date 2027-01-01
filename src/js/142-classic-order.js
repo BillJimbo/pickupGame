@@ -35,9 +35,10 @@ function ringBreak(done, wait, sure, under, near) {
 }
 // The parts' sort keys for a camera at (cu, cv, cz) in the car's frame, the far ones highest; null when it is not worth it
 function classicKeys(car, parts, cu, cv, cz) {
-  if (!car.shape.ordered || GLC.rec || GLS_REC || !MODEL_Q || Math.hypot(cu, cv) > 28) return null;
+  const ck = COSM_DRAW && COSM_DRAW.cosmParts ? COSM_DRAW.cosmKey || 'x' : '';   // (any car with cosmetic parts on gets it too: lamps and bars on the nose were painted over)
+  if (!car.shape.ordered && !ck || GLC.rec || GLS_REC || !MODEL_Q || Math.hypot(cu, cv) > 28) return null;
   const old = CLASSIC_ORD.get(car.body), n = parts.length;
-  if (old && old.n === n && Math.hypot(cu - old.cu, cv - old.cv, cz - old.cz) < 0.12) return old.keys;
+  if (old && old.n === n && old.ck === ck && Math.hypot(cu - old.cu, cv - old.cv, cz - old.cz) < 0.12) return old.keys;
   const c = [cu, cv, cz], wait = new Int32Array(n), sure = new Int32Array(n), over = Array.from({length: n}, () => []), under = Array.from({length: n}, () => []), near = parts.map(p => Math.hypot(cu - clamp(cu, p[1], p[2]), cv - clamp(cv, p[3], p[4]), cz - clamp(cz, p[5], p[6])));
   // How a box looks from here: its bearing either side and up and down, so that boxes well apart on the screen are left alone
   const D = Math.hypot(cu, cv) || 1, fx = -cu / D, fy = -cv / D;
@@ -58,6 +59,6 @@ function classicKeys(car, parts, cu, cv, cz) {
     done[at] = 1; keys[at] = (n - k) * 1000;
     for (const q of over[at]) { const j = q >> 1; sure[j] -= q & 1; if (--wait[j] === 0 && !done[j]) ready.push(j); }
   }
-  CLASSIC_ORD.set(car.body, {n, cu, cv, cz, keys});
+  CLASSIC_ORD.set(car.body, {n, ck, cu, cv, cz, keys});
   return keys;
 }
