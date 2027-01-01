@@ -29,6 +29,7 @@ const LOAD_TIPS = [
   ['Wheelspin and sliding wear out tires faster than anything else.'],
   ['Mid- and rear-engined cars can swing the tail out if you lift off in a corner.'],
   ['A heavy nose pushes wide at the limit. Slow down on the way in, then use the gas on the way out.'],
+  ['Hot brakes fade. On a long way down, a low gear does the work for them.'],
   ['Dents are not just looks: a bent car grips, brakes and runs a little worse.'],
   ['A hard-working engine runs hot. Air over the radiator cools it, so ease off and keep rolling.']];
 

@@ -1612,6 +1612,7 @@ body.touch #studioUi .ph-sw button{width:34px;height:34px}
   <symbol id="ic-body" viewBox="0 0 48 48"><path d="M6 10h20v10H6z"/><path d="M26 13h8v4h-8"/><path d="M14 20v24"/><path d="M30 34c4-6 10-6 14 0"/></symbol>
   <symbol id="ic-paint" viewBox="0 0 48 48"><rect x="10" y="18" width="18" height="27" rx="3"/><path d="M14 18v-6h10v6"/><path d="M19 12V7h6"/><path d="M33 6l5-2M33 11h7M33 16l5 2"/></symbol>
   <symbol id="ic-gearbox" viewBox="0 0 48 48"><path d="M10 10v28M24 10v28M38 10v14M10 24h28"/><circle cx="10" cy="10" r="3"/><circle cx="24" cy="10" r="3"/><circle cx="38" cy="10" r="3"/><circle cx="10" cy="38" r="3"/><circle cx="24" cy="38" r="3"/><circle cx="38" cy="38" r="5"/></symbol>
+  <symbol id="ic-brakes" viewBox="0 0 48 48"><circle cx="22" cy="25" r="16"/><circle cx="22" cy="25" r="6"/><path d="M22 13v2M22 35v2M10 25h2M13.5 16.5l1.5 1.5M13.5 33.5l1.5-1.5M30.5 33.5L29 32"/><path d="M29 8a19 19 0 0 1 12 19l-9 0a10 10 0 0 0-6-10z" fill="currentColor" fill-opacity=".25"/></symbol>
   <symbol id="ic-radiator" viewBox="0 0 48 48"><rect x="7" y="10" width="34" height="28" rx="2"/><path d="M13 10v28M19 10v28M25 10v28M31 10v28M37 10v28"/><circle cx="24" cy="24" r="8"/><path d="M24 16v16M16 24h16"/></symbol>
   <symbol id="ic-nitrous" viewBox="0 0 48 48"><rect x="15" y="14" width="18" height="30" rx="7"/><path d="M20 14v-5h8v5M18 9h12M24 6v3"/><path d="M15 27h18M15 33h18"/></symbol>
   <symbol id="ic-carb" viewBox="0 0 48 48"><rect x="12" y="20" width="24" height="18" rx="2"/><ellipse cx="24" cy="14" rx="10" ry="4"/><path d="M14 14v6M34 14v6M12 29h-6M36 29h6M18 38v5M30 38v5"/><circle cx="24" cy="29" r="4"/></symbol>
@@ -2096,6 +2097,7 @@ const LOAD_TIPS = [
   ['Wheelspin and sliding wear out tires faster than anything else.'],
   ['Mid- and rear-engined cars can swing the tail out if you lift off in a corner.'],
   ['A heavy nose pushes wide at the limit. Slow down on the way in, then use the gas on the way out.'],
+  ['Hot brakes fade. On a long way down, a low gear does the work for them.'],
   ['Dents are not just looks: a bent car grips, brakes and runs a little worse.'],
   ['A hard-working engine runs hot. Air over the radiator cools it, so ease off and keep rolling.']];
 
@@ -25239,7 +25241,7 @@ function makeCity() {
 function newState() {
   return {
     vy: 0, r: 0, ax: 0, ww: 0, tow: 0, spin: false, x: 0, y: 0, h: Math.atan2(ROUTE[1][1] - ROUTE[0][1], ROUTE[1][0] - ROUTE[0][0]), v: 0, steer: 0,
-    rpm: 0, thr: 0, brake: 0, clutch: 0, fade: 0,
+    rpm: 0, thr: 0, brake: 0, clutch: 0,
     // Engine health (100 new, 0 finished; a career car brings its own), temperature in C, and the body's pitch
     health: CAREER_CAR ? CAREER_CAR.engine : 100, soc: CFG.electric ? 0.95 : CFG.eAxle || CFG.rearAssist ? 0.8 : 0.6, ima: 0, autoStop: false, hz: 0, vz: 0, airTank: 1, thrust: false, fuel: CAREER_CAR && CAREER_CAR.fuel !== undefined ? Math.min(CAREER_CAR.fuel, CFG.tank || 50) : CFG.tank || 50, fuelUsed: 0, fuelRate: 0,
     tread: CAREER_CAR && CAREER_CAR.tread !== undefined ? CAREER_CAR.tread : 100, rain: 0, temp: 72, hot: false, beepAt: 0, dead: false, overT: 0, wrongT: 0, pitch: 0, pitchV: 0,
@@ -29009,6 +29011,7 @@ const launchBite = () => Math.min(CFG.launchGrip || 1, Math.max(1, LAUNCH_MU / C
 // a little harder than the car corners as on real cars (from 60 mph, counting the pedal going down: the old pickup on
 // its skinny tires about 180 ft, an AE86 160, a C8 120)
 const brakeBase = () => 0.95 * 9.81 * (CFG.muF + CFG.muR) / 2;
+const brakeEase = d => d - Math.min(0.43 * S.brake * S.brake, 0.19 * d);
 // Steering speeds at the road wheels, radians a second: winding on (full lock, 0.5, in about 0.7 s) and unwinding
 // Tire wear scale on the raw formula below. 0.16 makes a set last 2.5 times as long as 0.4 did (the user: "i want tires to last longer").
 const TIRE_LIFE = 0.16;
@@ -29156,7 +29159,6 @@ function physics(dt) {
   // itself still goes straight: dentState, 143)
   const FX = dentFx();
   S.swA = S.steer * STEER_RATIO + FX.bent * (0.23 + 0.02 * clamp(Math.abs(S.v) / 25, 0, 1) * Math.sin(S.t * 41));
-  S.fade = clamp(S.fade + dt * (S.brake * 0.15 - 0.05), 0, 1);
 
   if (S.cranking > 0) {
     S.cranking -= dt;
@@ -29373,8 +29375,10 @@ function physics(dt) {
   // The brakes stop the car as hard as the tires let them (brakeBase: 88% of their grip), so grippier tires or stiffer
   // suspension stop it shorter and worse ones (dirt tread on pavement) longer
   // (studs grip ice and snow harder than they grip a road, so their brakes may work past the dry figure; every other tire stops at it)
-  const brakeDec = S.brake * brakeBase() * (1 - 0.45 * S.fade) * Math.max(CFG.studs ? SG : 0, Math.min(1, SG + 0.1)) * FX.brake * (CFG.horse ? 0.45 : 1) * (CFG.brakeMul || 1) * (S.trk ? S.trk.brake : S.trailerKg ? 0.85 : 1)
-    * (1 + (DFf + DFr) / (CFG.mass * 9.81));   // (reining a horse back is gentler than brakes; a big truck's air brakes stop it slower, and slower still loaded; downforce presses the tires on harder)
+  // (how much of it is there depends on how hot the brakes are: bkBite, 095. brakeEase: a pedal held hard gives up a little
+  // over the stop, on any brakes; it keeps the stopping distances as they were matched to real figures)
+  const bkBite = brakeBite(), brakeDec = bkBite * (CFG.brakes ? CFG.brakes.bite : 1) * brakeEase(S.brake * brakeBase() * Math.max(CFG.studs ? SG : 0, Math.min(1, SG + 0.1)) * FX.brake * (CFG.horse ? 0.45 : 1) * (CFG.brakeMul || 1) * (S.trk ? S.trk.brake : S.trailerKg ? 0.85 : 1)
+    * (1 + (DFf + DFr) / (CFG.mass * 9.81)));   // (reining a horse back is gentler than brakes; a big truck's air brakes stop it slower, and slower still loaded; downforce presses the tires on harder)
   // The e-brake holds a parked car; on the move it locks the rear wheels instead (in the tire section below)
   const handLock = S.hand && Math.abs(S.v) > 1.5 && !air && !CFG.horse, handDec = S.hand && !handLock ? 4.5 : 0;
   // A semi's trailer (S.trailerKg): its weight is pushed and pulled along with the tractor, so the drive and the engine
@@ -29407,14 +29411,15 @@ function physics(dt) {
   // Brake balance: up to 40% goes to the rear, but a proportioning valve holds the rear brakes to about 70% of what
   // the rear tires can carry once the weight has shifted forward (less any engine braking already on them), so the rear
   // keeps some sideways grip and the car does not swap ends under hard braking. The rest goes to the front.
-  const FzrBrake = CFG.mass * (9.81 * CFG.a + Math.min(0, S.ax) * cgB) / CFG.wb + DFr;
+  const bkR = CFG.brakes ? S.bkKR ?? 1 : 1, FzrBrake = CFG.mass * (9.81 * CFG.a + Math.min(0, S.ax) * cgB) / CFG.wb + DFr;
   const engRear = Math.max(0, -sv * (1 - fS) * (Fd + Fb));
   // (a rear-heavy car, engine in the back or the middle, has its brakes biased to suit: up to 80% of its rear weight share)
   const rearShare = CFG.trikeTips ? 0.4 : Math.max(0.4, 0.8 * CFG.a / CFG.wb);
   // ...and while the rear tires are busy cornering (their sideways force last step, S.fyR) the rear brakes back off in
   // proportion, the way brake-force distribution does, so braking in a turn cannot swing the tail out
   const latR = Math.min(1, Math.abs(S.fyR || 0) / Math.max(1, CFG.muR * SG * FzrBrake)), latK = Math.sqrt(1 - latR * latR);
-  const rearB = Math.min(rearShare * Math.abs(Bn), Math.max(0, (CFG.trikeTips ? 0.4 : CFG.rearEngine || CFG.mid ? 0.85 : 0.7) * CFG.muR * SG * FzrBrake * latK - engRear));   // (rear-heavy cars stay straight under braking, so their rears may do more)   // three-wheelers: their light rear gets less
+  // (each axle pulls by its own brakes' heat: rears faded less than the fronts do more of the work)
+  const rearB = bkR * Math.min(rearShare * Math.abs(Bn) / bkBite, Math.max(0, (CFG.trikeTips ? 0.4 : CFG.rearEngine || CFG.mid ? 0.85 : 0.7) * CFG.muR * SG * FzrBrake * latK - engRear));   // (rear-heavy cars stay straight under braking, so their rears may do more)   // three-wheelers: their light rear gets less
   let Br = -sv * rearB, Bf = Bn - Br;
   // Lockup and ABS. The brakes can ask the front tires for more than they can give, more so while they are also
   // cornering (their sideways force last step, S.fyF, uses up part of the grip) or on a slippery surface. Without ABS the
@@ -29446,6 +29451,7 @@ function physics(dt) {
   if (S.lockR) Br = -0.65 * capR * Vx / sR;
   // The speed was already worked out with the planned braking; put the difference right
   if (S.lockF || S.lockR || S.absAct) S.v += (Bf + Br - Bplan) / CFG.mass * dt;
+  brakeHeat(dt, air ? 0 : (S.lockF ? 0.5 : 1) * Math.abs(Bf), S.lockR ? 0.35 * Math.abs(Br) : air ? 0 : Math.abs(Br));   // (095; a skidding front wheel keeps catching and slipping, so half of it still goes into the brakes, and the e-brake's shoes drag and slip before the wheels stop)
   const Fxf = fS * (Fd - Fra + Fb) + Bf, Fxr = (1 - fS) * (Fd - Fra + Fb) + Fra + Br;
   S.ax = (Fxf + Fxr) / CFG.mass;
   const Fzr = CFG.mass * (9.81 * CFG.a + S.ax * (S.ax < 0 ? cgB : cgH)) / CFG.wb + DFr, Fzf = CFG.mass * 9.81 + DFf + DFr - Fzr;
@@ -30279,6 +30285,207 @@ function draftSound(t) {
   const N = DRAFT.N; N.w = clamp(N.w + (Math.random() - 0.5) * 0.5, 0.45, 1.35);
   N.g.gain.setTargetAtTime(k * 0.16 * N.w * (VIEW === 'cockpit' ? 1 : 0.75), t, 0.05);
   N.f.frequency.setTargetAtTime(150 + 130 * N.w + 2.2 * Math.abs(S.v), t, 0.06);
+}
+/* ---------- Brake heat ---------- */
+// The user (2026-12-31): "add brake heat and brake mods/upgrades", and how much it should matter: "Realistic: normal driving
+// never fades them. Hard laps, mountain descents and towing do, sooner in old drum-brake cars than in modern ones."
+// Each axle's brakes have a temperature (S.bkF, S.bkR, in C). The braking they really do (force x speed, so weight, speed,
+// a trailer and a hill all count) goes in as heat; the air takes it out, faster with road speed. Engine braking and
+// regeneration put nothing in, and a skidding front wheel half. Past `on` the axle loses bite, down to `low` of it at `full`.
+//   c     heat capacity of the axle's brakes, J per C per kg of car (they are sized to the car), before the axle's share
+//   cool  how well they shed heat, 1 for a vented disc
+//   rear  the share of c a rear axle gets, its brakes being smaller
+const BRAKE_KINDS = {
+  drum: {name: 'drums', c: 4.3, rear: 0.8, cool: 0.7, on: 205, full: 450, low: 0.45},
+  disc: {name: 'solid discs', c: 3.7, rear: 0.75, cool: 0.9, on: 330, full: 640, low: 0.47},
+  vented: {name: 'vented discs', c: 4.7, rear: 0.7, cool: 1, on: 430, full: 740, low: 0.5},
+  big: {name: 'big vented discs', c: 6.4, rear: 0.75, cool: 1.25, on: 560, full: 880, low: 0.55},
+  ceramic: {name: 'carbon-ceramic discs', c: 5.8, rear: 0.75, cool: 1.35, on: 820, full: 1150, low: 0.6}
+};
+// Cars whose brakes the rule below (brakeKindOf) would get wrong: [front, rear]
+const BRAKES = {
+  vette2: ['vented', 'vented'], vette3: ['vented', 'vented'], gtv1750: ['disc', 'disc'], camaro69: ['disc', 'drum'], mustang67: ['disc', 'drum'],
+  challenger70: ['drum', 'drum'], cuda70: ['drum', 'drum'], hilux69: ['drum', 'drum'], bronco72: ['drum', 'drum'],
+  dmc81: ['disc', 'disc'], quattro83: ['vented', 'disc'], volvo242t: ['disc', 'disc'], ae86: ['vented', 'disc'], defender90: ['disc', 'disc'],
+  testarossa85: ['vented', 'vented'], countach85: ['vented', 'vented'], supra3: ['vented', 'vented'], p944t: ['vented', 'vented'], diablo91: ['vented', 'vented'],
+  f40: ['big', 'big'], f355: ['big', 'big'], nsx91: ['vented', 'vented'], viper96: ['big', 'vented'], wrc99: ['big', 'big'], evo6: ['big', 'vented'], roadster26: ['ceramic', 'ceramic'],
+  miata90: ['vented', 'disc'], mr291: ['vented', 'disc'], corolla90: ['vented', 'disc'], s13: ['vented', 'disc'], celica: ['vented', 'drum'], caprice85: ['disc', 'drum'],
+  caprice94: ['vented', 'disc'], metro90: ['disc', 'drum'], justy90: ['disc', 'drum'], insight00: ['disc', 'drum'], ev1: ['disc', 'drum'],
+  crv97: ['vented', 'drum'], explorer91: ['vented', 'drum'], syclone91: ['vented', 'drum'], typhoon92: ['vented', 'drum'], corolla16: ['vented', 'disc'],
+  lc80: ['vented', 'disc'], lc100: ['vented', 'disc'], raptor11: ['vented', 'vented'], trx21: ['big', 'big'], ramsrt10: ['big', 'big'], lightning01: ['vented', 'vented'], vette5: ['vented', 'vented'],
+  // the work machines of the two-wheeled world keep their drums to this day
+  ct110: ['drum', 'drum'], ct125: ['drum', 'drum'], ct185: ['drum', 'drum'], ct200ag: ['drum', 'drum'], ctx200: ['drum', 'drum'], ct250: ['drum', 'drum'], motra: ['drum', 'drum'], crf50: ['drum', 'drum'], elsinore: ['drum', 'drum'],
+  cb750: ['disc', 'drum'], duc916: ['big', 'disc'], r1250gs: ['big', 'disc'], atc110: ['drum', 'drum'], semi379: ['drum', 'drum']
+};
+// Trucks and cheap cars that kept drums behind long after sports cars had given them up
+const DRUM_REAR = new Set(['hilux86', 't100', 'tacoma98', 'tacoma09', 'tacoma18', 'tundra03', 's1098', 'ranger94', 'dakotart98', 'f25096', 'f35097', 'cherokee93', 'ss454', 'ram91', 'runner92', 'runner99', 'escape04',
+  'lesabre98', 'grandam93', 'grandam01', 'corolla95', 'corolla00', 'corolla05', 'corolla10', 'pickup', 'billtruck', 'gn87', 'fox87', 'camaro86', 'civic88']);
+function brakeKindOf(id) {
+  const C = CARS[id] || {};
+  if (BRAKES[id]) return BRAKES[id];
+  const y = C.year || (ROSTER.find(r => r.body === id) || {}).year || 1990, grip = C.grip ? C.grip[1] : 0.95, hp = parseFloat(C.hp) || 100, trucky = (C.cgH ?? 0.5) >= 0.65 || C.mass > 2100;
+  if (isBike(id)) return y < 1976 ? ['drum', 'drum'] : hp > 110 ? ['big', 'disc'] : ['disc', 'disc'];
+  if (y < 1970) return ['drum', 'drum'];
+  if (y < 1985) return ['disc', 'drum'];
+  if (DRUM_REAR.has(id)) return ['vented', 'drum'];
+  if (!trucky && y >= 1990 && (grip >= 1.1 || hp >= 400)) return ['big', 'big'];
+  if (y >= 2000 || grip >= 0.96 || hp / C.mass > 0.12) return ['vented', y >= 2005 && (hp >= 300 || grip >= 1.02) ? 'vented' : 'disc'];
+  return ['vented', 'drum'];
+}
+// The stages (PART_TIERS.brakes, 410): what each adds to the brakes the car came with. on: C later; least: and no sooner
+// than this; c and cool: times the heat they hold and shed; bite: a cold stop, hardly changed, since the tires set it
+// (conv: more, for drums swapped for discs); raw: the bite of race pads below 50 C, back to full by 110
+const BRAKE_STAGE = [{}, {on: 65, c: 1.05, cool: 1.1, bite: 1.01}, {on: 90, least: 500, c: 1.35, cool: 1.35, bite: 1.02, conv: 1.05}, {on: 190, least: 680, c: 1.65, cool: 2, bite: 1.035, conv: 1.06, raw: 0.955}];
+const BRAKE_AIR = 20;
+// A car's brakes with a stage fitted: {f, r: {c (J/C), cool, on, full, low, kind}, bite, raw}
+function brakeSpec(id, stage = 0) {
+  const C = CARS[id], M = brakeSpec.M || (brakeSpec.M = new Map()), key = id + stage; let B = M.get(key); if (B) return B;
+  const T = BRAKE_STAGE[stage] || {}, was = brakeKindOf(id), m = C.mass || 1400;
+  // (a big old sedan got the same brakes as a small one and a light car has some to spare: they grow slower than the weight.
+  // A big rig has drums on every axle, half a meter across)
+  const size = m * (C.semi ? 1.5 : clamp(Math.pow(1500 / m, 0.25), 0.88, 1.3));
+  const axle = (kind, rear) => {
+    const K = BRAKE_KINDS[stage >= 2 && kind === 'drum' ? (rear ? 'disc' : 'vented') : kind], on = Math.max(K.on + (T.on || 0), (T.least || 0) - (rear ? 60 : 0));
+    return {kind: K, c: size * K.c * (rear ? K.rear : 1) * (T.c || 1), cool: K.cool * (T.cool || 1), on, full: on + (K.full - K.on) * (stage ? 1.1 : 1), low: K.low + 0.03 * stage, drum: K === BRAKE_KINDS.drum};
+  };
+  B = {f: axle(was[0], false), r: axle(was[1], true), bite: was[0] === 'drum' && T.conv || (was[1] === 'drum' && T.conv ? (T.conv + T.bite) / 2 : T.bite || 1), raw: T.raw || 1, stage};
+  M.set(key, B); return B;
+}
+const brakeBiteAt = (A, T) => { if (T <= A.on) return 1; const t = Math.min(1, (T - A.on) / (A.full - A.on)); return 1 - (1 - A.low) * t * t * (3 - 2 * t); };
+// What an axle loses to the air in a second, in C: still air takes little. Glowing discs radiate a good deal besides
+const brakeCool = (A, T, v) => (T - BRAKE_AIR) * A.cool * (0.002 + 0.0012 * Math.pow(v, 0.6)) + (A.drum || T < 250 ? 0 : 1.6e-12 * Math.pow(T + 273, 4));
+
+// Your own, each physics step: how much of the braking is there. Sets S.bkKF, S.bkKR (each axle's share of its bite) and
+// returns the whole car's. The front did S.bkSh of the work last step.
+function brakeBite() {
+  const B = CFG.brakes;
+  if (!B || CFG.horse) return 1;
+  if (S.bkF === undefined) brakeStart();
+  let raw = 1;
+  if (B.raw < 1 && S.bkF < 110) {
+    raw = B.raw + (1 - B.raw) * clamp((S.bkF - 50) / 60, 0, 1);
+    if (!S.bkRaw && raw < 0.975 && S.brake > 0.8 && Math.abs(S.v) > 18 && !SHOWCASE) { S.bkRaw = true; log('Race pads are weak when cold. A few hard stops wake them up.', 'warn'); }
+  }
+  S.bkKF = brakeBiteAt(B.f, S.bkF) * raw; S.bkKR = brakeBiteAt(B.r, S.bkR) * raw;
+  const sh = S.bkSh ?? 0.7;
+  return S.bkKF * sh + S.bkKR * (1 - sh);
+}
+// The heat of this step. Ff, Fr: what the front and rear brakes really pulled, N (nothing on an axle whose wheels are locked)
+function brakeHeat(dt, Ff, Fr) {
+  const B = CFG.brakes;
+  if (!B || CFG.horse || S.bkF === undefined) return;
+  const v = Math.abs(S.v), all = Ff + Fr;
+  // (behind a trailer the truck's own brakes do their full share while the whole rig slows less: S.trk.brake, 409-trailer)
+  // (the big rig's tractor has three of the five axles, so three fifths of the whole load's braking)
+  let k = S.trk ? 1 / S.trk.brake : S.trailerKg ? 0.6 * (CFG.mass + S.trailerKg) / CFG.mass : 1;
+  // (a hybrid's motor takes some of the slowing off the pads)
+  if (all > 1 && S.brake > 0.1 && v > 3) { const regen = CFG.rearAssist ? Math.min(1500, CFG.rearAssist.kW * 500 / v) * S.brake : CFG.hybrid && S.soc < 0.8 ? 0.7 * CFG.hybrid.kW * 1000 * S.brake / v : 0; k *= Math.max(0.2, 1 - regen / all); }
+  if (S.brake > 0.05 && all > 1) S.bkSh = (S.bkSh ?? 0.7) + (Ff / all - (S.bkSh ?? 0.7)) * Math.min(1, dt * 8);
+  S.bkF = clamp(S.bkF + (Ff * k * v / B.f.c - brakeCool(B.f, S.bkF, v)) * dt, BRAKE_AIR, 1200);
+  S.bkR = clamp(S.bkR + (Fr * k * v / B.r.c - brakeCool(B.r, S.bkR, v)) * dt, BRAKE_AIR, 1200);
+  if (SHOWCASE || !S.started) return;
+  const w = WARMTH[warmKey()]; if (w) { w.bk = [S.bkF, S.bkR]; }   // (kept for when you get back in: 080)
+  // Words for it, once each time they get hot
+  const bite = brakeBiteAt(B.f, S.bkF) * (S.bkSh ?? 0.7) + brakeBiteAt(B.r, S.bkR) * (1 - (S.bkSh ?? 0.7));
+  if (S.brake > 0.3 && v > 4) {
+    if (!S.bkTold && bite < 0.93) { S.bkTold = 1; log(CFG.electric ? 'The brakes are fading: they are too hot. Brake earlier and give them a rest.' : 'The brakes are fading: they are too hot. Brake earlier, use lower gears and let them cool.', 'warn'); }
+    else if (S.bkTold === 1 && bite < 0.7) { S.bkTold = 2; log('The brakes are smoking hot and nearly gone! Slow down and let them cool.', 'bad'); }
+  }
+  if (S.bkTold && S.bkF < B.f.on - 50 && S.bkR < B.r.on - 50) { S.bkTold = 0; log('The brakes have cooled down.', 'ok'); }
+}
+// How warm they start: as you left them a moment ago, or as the drive here left them. On a grid, a lap's worth
+function brakeStart() {
+  const w = EVT === null && RACE === null ? WARMTH[warmKey()] : null, k = w && w.bk ? Math.exp(-Math.max(0, (performance.now() - w.at) / 1000, storyMin() - w.min) * 0.006) : 0;
+  S.bkF = k ? BRAKE_AIR + (w.bk[0] - BRAKE_AIR) * k : 50; S.bkR = k ? BRAKE_AIR + (w.bk[1] - BRAKE_AIR) * k : 45;
+}
+// What is left of them, in tenths and rounded down, for the racing line's braking points (racingPlan, 410)
+function brakeLine() {
+  const B = CFG.brakes; if (!B || S.bkF === undefined) return 1;
+  const k = brakeBiteAt(B.f, S.bkF) * 0.68 + brakeBiteAt(B.r, S.bkR) * 0.32, was = S.bkLine || 1;
+  return S.bkLine = k > 0.985 ? 1 : k < was || k > was + 0.15 ? Math.max(0.3, Math.floor(k * 10) / 10) : was;
+}
+// The worst of the two axles for the readout: {t (C), lv: 0 fine, 1 getting hot, 2 fading}
+function brakeTemp() {
+  const B = CFG.brakes;
+  if (!B || CFG.horse || S.bkF === undefined) return null;
+  const a = (S.bkF - BRAKE_AIR) / (B.f.on - BRAKE_AIR), b = (S.bkR - BRAKE_AIR) / (B.r.on - BRAKE_AIR), m = Math.max(a, b);
+  return {t: a >= b ? S.bkF : S.bkR, lv: m >= 1.08 ? 2 : m >= 0.8 ? 1 : 0};
+}
+// A rival's, in the car as it left the factory: simpler, only the fronts get hot, and a little less than yours would at their
+// pace (they never lift early to save them). dec: what its brakes are taking off, m/s/s
+const rivalBite = (B, T) => 0.32 + 0.68 * brakeBiteAt(B.f, T);
+function rivalBrakes(ai, dec, v, dt) {
+  const B = brakeSpec(ai.body, 0), A = B.f; if (CARS[ai.body].horse) return;
+  if (ai.brk0 === undefined) { ai.brk0 = ai.brk; ai.bk = 50; }
+  ai.bk = Math.max(BRAKE_AIR, ai.bk + (Math.max(0, dec) * ai.kg * 0.5 * v / A.c - brakeCool(A, ai.bk, v)) * dt);
+  ai.brk = ai.brk0 * rivalBite(B, ai.bk);   // (it knows its brakes: it plans its braking by this, so it brakes earlier)
+}
+
+// How many full stops in a row, from 100 mph (or near a slower machine's top speed) ten seconds apart, before a tenth of
+// the bite is gone: the figure on the shop's cards
+function brakeStops(id, stage) {
+  const M = brakeStops.M || (brakeStops.M = new Map()), key = id + stage; if (M.has(key)) return M.get(key);
+  const C = CARS[id], B = brakeSpec(id, stage), g = C.grip ? C.grip[1] : 0.95, top = C.redline * Math.PI / 30 * C.r / (Math.min(...Object.values(C.ratios)) * C.fd), v0 = Math.min(44.7, top * 0.8, 44.7 * Math.pow(parseFloat(C.hp) / C.mass / 0.05, 1 / 3));
+  const dec = 0.9 * 9.81 * g * (C.brakeMul || 1), E = 0.5 * C.mass * v0 * v0, rest = 10;
+  let f = 50, r = 45, n = 0;
+  while (n < 40) {
+    const k = brakeBiteAt(B.f, f) * 0.68 + brakeBiteAt(B.r, r) * 0.32; if (k < 0.9) break;
+    f += E * 0.68 / B.f.c; r += E * 0.32 / B.r.c; n++;
+    for (const [dt, v] of [[v0 / dec, v0 / 2], [rest, v0 * 0.65]]) { f -= brakeCool(B.f, f, v) * dt; r -= brakeCool(B.r, r, v) * dt; }
+  }
+  const o = {n, mph: Math.round(v0 * 2.23694 / 5) * 5}; M.set(key, o); return o;
+}
+
+// ---- Smoke off them, and discs that glow
+const bkReplay = () => !!STUDIO && STUDIO.kind === 'replay';   // (a replay moves the cars without physics: the heat it was left with is not that moment's)
+function brakeSmoke(dt) {   // every drawn frame, from updateExhaust (150)
+  const B = CFG.brakes; if (!B || S.bkF === undefined || SHOWCASE || PAUSED || bkReplay()) return;
+  for (const [A, T, front] of [[B.f, S.bkF, true], [B.r, S.bkR, false]]) {
+    const x = (T - A.on) / (A.full - A.on); if (x < 0.55) continue;
+    for (const [u, v] of smokeWheels(front)) if (Math.random() < Math.min(1, (x - 0.4) * 1.3) * 9 * dt) puff(1, [200, 198, 192], 0.2 + 0.16 * Math.min(1, x), 0.42, 0.4, [u, v, CFG.r || 0.3]);
+  }
+}
+// Iron starts to show a dull red near 500 C, orange by 800. Each disc is a soft ring in the plane of its wheel, seen through the
+// spokes; bright in the dark, faint by day. Drums keep theirs to themselves.
+const BRAKE_RAMP = [[500, 120, 12, 4], [620, 205, 34, 8], [760, 255, 92, 20], [900, 255, 158, 52]];
+function brakeGlow(b) {
+  const B = CFG.brakes, R = RIGID;
+  if (!DRAW_PLAYER || SHOWCASE || bkReplay() || PARKED_CAR || GLS_REC || !B || !R || b !== CFG.body && !(CFG.topId === b) || Math.max(B.f.drum ? 0 : S.bkF || 0, B.r.drum ? 0 : S.bkR || 0) < 500) return;
+  const C = CARS[b], sh = C.shape || C.sideShape || {}, ex = CAMX - R.ox, ey = CAMY - R.oy, ez = CAMZ - R.oz, dist = Math.hypot(ex, ey); if (dist > 70) return;
+  const side = ex * R.rx + ey * R.ry + ez * R.rz, dark = isNightMap() || isDark() ? 1 : isDusk() ? 0.75 : 0.38, N = LOWG() ? 10 : 16, tw = sh.tw || 0.12;
+  for (const [A, T, front] of [[B.f, S.bkF, true], [B.r, S.bkR, false]]) {
+    if (A.drum || T < 500) continue;
+    let i = 1; while (i < BRAKE_RAMP.length - 1 && T > BRAKE_RAMP[i][0]) i++;
+    const p = BRAKE_RAMP[i - 1], q = BRAKE_RAMP[i], k = clamp((T - p[0]) / (q[0] - p[0]), 0, 1), c = [1, 2, 3].map(j => Math.round(p[j] + (q[j] - p[j]) * k)), a = clamp((T - 490) / 260, 0, 1) * dark * 0.9;
+    const r = front && sh.rF || CFG.r || 0.31, rd = r * (sh.bike ? 0.62 : 1), st = front ? clamp(S.steer || 0, -0.6, 0.6) : 0, cs = Math.cos(st), sn = Math.sin(st);
+    for (const [u, v] of smokeWheels(front)) for (const sd of v ? [Math.sign(v)] : [-1, 1]) {
+      if (side * sd < Math.abs(v)) continue;   // (the far side's are behind the car)
+      const out = sd * (front && sh.twF || tw) + sd * 0.016, at = (rr, an) => { const du = Math.cos(an) * rr, z = r + Math.sin(an) * rr; return rigidPt(R, u + du * cs - out * sn, v + du * sn + out * cs, z, 0); };
+      brakeRing(at, rd, N, c, a);
+      if (dark > 0.5) {   // (and its light, queued as a lamp: those are drawn after the picture is darkened for the night. ring: how narrow the disc looks from here)
+        const q0 = at(0, 0), e = at(r, 0), vx = q0[0] - CAMX, vy = q0[1] - CAMY;
+        LAMP_Q.push({x: q0[0] + GOX, y: q0[1] + GOY, z: q0[2] - elev(q0[0], q0[1]), rad: rd * 0.74, r: c[0], g: c[1], b: c[2], a: a * 0.62, ring: clamp(Math.abs((e[0] - q0[0]) * vy - (e[1] - q0[1]) * vx) / (r * Math.hypot(vx, vy) || 1), 0.08, 1)});
+      }
+    }
+  }
+}
+function brakeRing(at, r, N, c, a) {
+  const rings = [[0.2, 0], [0.3, 0.75], [0.52, 1], [0.63, 0]];
+  if (GLC.rec) {
+    const L = GLC.g, f = L.f, u = L.u; if (GLC.nG > GLC_V - N * 18) return;
+    const m = at(0, 0), col = k => (Math.round(a * k * 255) << 24 | c[2] << 16 | c[1] << 8 | c[0]) >>> 0;
+    const put = (p, k) => { const o = GLC.nG * 7; f[o] = p[0] + GOX; f[o + 1] = p[1] + GOY; f[o + 2] = p[2]; u[o + 3] = col(k); f[o + 4] = m[0] + GOX; f[o + 5] = m[1] + GOY; f[o + 6] = 399; GLC.nG++; };
+    for (let j = 0; j < 3; j++) for (let i = 0; i < N; i++) {
+      const a0 = i / N * 6.2832, a1 = (i + 1) / N * 6.2832, [r0, k0] = rings[j], [r1, k1] = rings[j + 1], A = at(r0 * r, a0), B = at(r0 * r, a1), C = at(r1 * r, a0), D = at(r1 * r, a1);
+      put(A, k0); put(C, k1); put(D, k1); put(A, k0); put(D, k1); put(B, k0);
+    }
+    return;
+  }
+  const ring = rr => Array.from({length: N}, (_, i) => at(rr * r, i / N * 6.2832)).map(p => projZ(p[0], p[1], p[2])), o = ring(0.58), n = ring(0.25);
+  if (o.concat(n).some(p => !p || p[2] < 1)) return;
+  ctx.fillStyle = `rgba(${c.join()},${(a * 0.8).toFixed(3)})`; ctx.beginPath();
+  for (const P of [o, n.reverse()]) { P.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); }
+  ctx.fill();
 }
 /* ---------- driver's-eye renderer ---------- */
 // Camera sits in the cab at the truck's position and heading. Projection is a plain pinhole model.
@@ -33164,6 +33371,7 @@ function drawModelOf(b, opt) {
   if (night) { NIGHT_K = null; drawCarLights(b); }
   else if (!SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? S.lightsOn || flashOwn() || (NIGHT_CAR && NIGHT_CAR.brake) : othersLit() || (NIGHT_CAR && (NIGHT_CAR.brake || NIGHT_CAR.blink || NIGHT_CAR.flash)))) drawCarLights(b, true);   // (glowing over the time of day's grade)
   if (FLAME_LIT.size) flameDraw(b, false);
+  brakeGlow(b);   // (discs hot enough to shine: 095)
   RIGID = null; COSM_DRAW = null; CFG.body = keepBody; DENT_ON = null; DENT_CELL = 0;
 }
 // The player's car from outside, whichever it is
@@ -33454,6 +33662,7 @@ function puff(n, col, alpha, size, speed, at) {
 }
 function updateExhaust(dt) {
   flameStep(dt);   // backfires (192)
+  brakeSmoke(dt);   // (095)
   if (S.engineOn && !SHOWCASE && !CFG.electric) {
     if (S.rpm > CFG.idle * 1.3 && !S.puffed) { S.puffed = true; puff(6, [90, 90, 92], CFG.diesel ? 0.5 : 0.22, 0.4, 2); }   // the catch
     const load = S.thr, revs = clamp(S.rpm / CFG.redline, 0, 1);
@@ -36230,7 +36439,8 @@ function hlgInit() {
       void main() {
         float r = length(vS); if (r >= 1.0) discard;
         vec3 c; float a;
-        if (vC.a < 0.0) { a = r < 0.25 ? mix(0.9, 0.35, r * 4.0) : 0.35 * pow(1.0 - (r - 0.25) / 0.75, 1.6); c = mix(vec3(1.0, 0.98, 0.92), vec3(0.8, 0.87, 1.0), min(1.0, r * 3.0)); a *= -vC.a; }
+        if (vC.a > 1.5) { a = (vC.a - 2.0) * smoothstep(0.18, 0.45, r) * (1.0 - smoothstep(0.66, 1.0, r)); c = vC.rgb; }   // (a hot brake disc: a ring)
+        else if (vC.a < 0.0) { a = r < 0.25 ? mix(0.9, 0.35, r * 4.0) : 0.35 * pow(1.0 - (r - 0.25) / 0.75, 1.6); c = mix(vec3(1.0, 0.98, 0.92), vec3(0.8, 0.87, 1.0), min(1.0, r * 3.0)); a *= -vC.a; }
         else { float e = 1.0 - r, core = 1.0 - smoothstep(0.03, 0.17, r); a = (0.95 * exp(-r * r * 26.0) + 0.3 * e * e * e + 0.16 * e * e) * vC.a; c = mix(vC.rgb, vec3(1.0), core * 0.85); }
         gl_FragColor = vec4(c * min(a, 1.0), min(a, 1.0));
       }`, [['aPos', 3], ['aS', 4], ['aCol', 4]]);
@@ -36369,7 +36579,7 @@ function hlgLamps() {
   };
   for (const L of LAMP_Q) {
     const p = proj(L.x, L.y, L.z); if (!p || p[2] > 400) continue;
-    if (L.rad) one(L, p, L.rad, L.rad, L.r, L.g, L.b, Math.min(1, L.a));
+    if (L.rad) one(L, p, L.rad * (L.ring || 1), L.rad, L.r, L.g, L.b, Math.min(1, L.a) + (L.ring ? 2 : 0));   // (ring: a glowing brake disc, 095)
     if (L.flare && p[0] > -200 && p[0] < VW + 200 && !hlgHidden(L)) one(L, p, 5.2, 0.234, 255, 250, 235, 0.55 * L.flare);
   }
   const fill = HLG.fill, B = HLG.box, K = GLT.cv.width / VW; HLG.fill = false;
@@ -44722,6 +44932,7 @@ function dmgHud() {
   if (CFG.horse) figs.push(['Health', Math.round(S.health) + '%', S.health < 40 ? 2 : S.health < 70 ? 1 : 0], [CFG.horse.biped ? 'Breath' : 'Wind', Math.round(S.soc * 100) + '%', S.soc < 0.2 ? 2 : 0]);
   else {
     figs.push([CFG.electric ? 'Motor' : 'Engine', S.hot ? 'HOT' : Math.round(S.health) + '%', S.hot || S.health < 40 ? 2 : S.health < 70 ? 1 : 0], ['Tires', Math.round(S.tread) + '%', S.tread < 30 ? 2 : S.tread < 60 ? 1 : 0]);
+    const bk = brakeTemp(); if (bk && bk.lv) figs.push(['Brakes', bk.lv > 1 ? 'FADING' : 'HOT', bk.lv]);   // (only when there is something to say: 095)
     if (!CFG.electric) { const f = clamp((S.fuel || 0) / (CFG.tank || 50), 0, 1); figs.push(['Fuel', Math.round(f * 100) + '%', f < 0.12 ? 2 : f < 0.25 ? 1 : 0]); }
     if (CFG.electric || CFG.rearAssist || CFG.eAxle || CFG.hybrid) figs.push(['Battery', Math.round(S.soc * 100) + '%', S.soc < 0.2 ? 2 : (S.ima || 0) > 0.02 ? 3 : (S.ima || 0) < -0.02 || S.regenOn ? 4 : 0]);   // (green while it drives, blue while it charges)
     if (CFG.nosHp) figs.push(['Nitrous', Math.round(S.nosLeft * 100) + '%', S.nos ? 4 : 0]);
@@ -44849,6 +45060,7 @@ function xsRows() {
   const W = XS.win, kw = W.length ? W.reduce((a, s) => a + s.kw, 0) / W.length : 0, p = metric ? kw : kw * 1.34102;
   rows.push(['power', 'Power now', (p < 10 ? p.toFixed(1) : Math.round(p)) + (metric ? ' kW' : ' hp')]);
   rows.push(['temp', ev ? 'Motor temp' : 'Engine temp', metric ? Math.round(S.temp) + ' °C' : Math.round(S.temp * 9 / 5 + 32) + ' °F', S.hot ? 'var(--bad)' : '']);
+  const bk = brakeTemp(); if (bk) rows.push(['brakes', 'Brake temp', metric ? Math.round(bk.t) + ' °C' : Math.round(bk.t * 9 / 5 + 32) + ' °F', ['', 'var(--accent)', 'var(--bad)'][bk.lv]]);   // (the hotter axle: 095)
   if (CFG.turbo || CFG.sc) { const psi = boostNow() * CFG.boostPsi; rows.push(['boost', 'Boost', metric ? (psi * 0.0689476).toFixed(2) + ' bar' : psi.toFixed(1) + ' psi']); }
   if (!ev && !CFG.auto) rows.push(['stalls', 'Stalls', String(S.stalls || 0)], ['grinds', 'Gear crunches', String(S.grinds || 0)]);
   return rows;
@@ -47514,6 +47726,7 @@ function applyCarDefaults(id, eng) {
     CFG.Cf = kf * C.mass * 9.81 * C.b / C.wb; CFG.Cr = 14 * C.mass * 9.81 * C.a / C.wb;
   }
   CFG.muBrake0 = CFG.muF + CFG.muR;   // the stock tires' grip: braking scales from here as tires and suspension change it
+  CFG.brakes = C.horse || !C.r ? null : brakeSpec(id, 0);   // drums or discs, and how much heat they take (095)
   CFG.stockSC = !!C.stockSC;
   if (C.stockSC) Object.assign(CFG, {sc: true, boostPsi: C.boostPsi});   // a factory supercharger: its whine and its boost gauge
   if (C.stockTurbo) Object.assign(CFG, {turbo: true, stockTurbo: true, boostPsi: C.boostPsi, spoolLo: C.spoolLo, spoolHi: C.spoolHi, spool0: [C.spoolLo, C.spoolHi],
@@ -48418,7 +48631,7 @@ function rigCar(car) {
     nitrous: lay === 'front' ? P(ra[0] - M(0.35), 0.78) : P(fa[0] + M(0.3), 0.72),
     flywheel: P((engX + boxX) / 2, lowZ), box: P(boxX, lowZ - 0.12), transmission: P(boxX - M(0.12), lowZ - 0.05),
     exhaust: P(ra[0] - M(trike ? 0.45 : 0.95), 0.28), tow: P(ra[0] - M(1.1), 0.5), tires: P(fa[0], fa[2] / k),
-    suspension: P(fa[0], 2 * fa[2] / k + 0.08), weight: P((ra[0] + fa[0]) / 2, trike ? 0.5 : 0.75), stability: P((ra[0] + fa[0]) / 2 - M(0.1), 1.1), wheelie: P(ra[0] - M(0.6), 0.45)}};
+    brakes: P(ra[0], ra[2] / k), suspension: P(fa[0], 2 * fa[2] / k + 0.08), weight: P((ra[0] + fa[0]) / 2, trike ? 0.5 : 0.75), stability: P((ra[0] + fa[0]) / 2 - M(0.1), 1.1), wheelie: P(ra[0] - M(0.6), 0.45)}};
 }
 // Draws the rig's arrows once the page is laid out (and again when the window changes size): from the side of each
 // category tile that faces the car to its part, the chosen category's in the accent color
@@ -48476,7 +48689,7 @@ function carStats(car) {
     const lat100 = lat * Math.min(Math.max(0.05, 1 + (CFG.dfF || 0) * V2 / (m * 9.81 * CFG.b / wb)) ** 0.8, Math.max(0.05, 1 + (CFG.dfR || 0) * V2 / (m * 9.81 * CFG.a / wb)) ** 0.8);
     // (the stop: the brakes work harder as downforce adds load, b(v) = brake x (1 + c v^2), so the distance from 60 is
     // ln(1 + c V^2) / (2 brake c))
-    const brake = brakeBase(), c = ((CFG.dfF || 0) + (CFG.dfR || 0)) / (m * 9.81), stop = c > 1e-7 ? Math.log(1 + c * 26.82 ** 2) / (2 * brake * c) : 26.82 * 26.82 / (2 * brake);
+    const brake = brakeBase() * (CFG.brakes ? CFG.brakes.bite : 1), c = ((CFG.dfF || 0) + (CFG.dfR || 0)) / (m * 9.81), stop = c > 1e-7 ? Math.log(1 + c * 26.82 ** 2) / (2 * brake * c) : 26.82 * 26.82 / (2 * brake);
     return {hp: Math.round(hp), nos: CFG.nosHp || 0, lat, lat100, t60, top, stop, kg: CFG.mass, kg0: CARS[r.body].mass};
   } finally {
     for (const k of Object.keys(CFG)) if (!(k in snap)) delete CFG[k];
@@ -59297,7 +59510,9 @@ function aiStep(ai, dt) {
   ai.lat += (ai.lv || 0) * dt; ai.lv = (ai.lv || 0) * Math.exp(-3 * dt);   // (sideways after a knock, dying away)
   if (!nightMap && ai.yaw) ai.yaw *= Math.exp(-3 * dt);   // (a twitch from a hit, straightening out)
   if (ai.slip) aiSlide(ai, dt);
-  if (isMxMap()) a = aiAir(ai, pose, a, dt); else if (RX.kind !== 'strip') a = knGrass(ai, a);
+  if (isMxMap()) a = aiAir(ai, pose, a, dt);
+  rivalBrakes(ai, a < -0.8 ? -a - 0.15 - 0.00035 * (ai.drag || 1) * v * v - 9.81 * gradeAhead(pose.x, pose.y, pose.h) : 0, v, dt);   // (theirs get hot and fade as yours do: 095)
+  if (!isMxMap() && RX.kind !== 'strip') a = knGrass(ai, a);   // (after the brakes: the grass's drag heats nothing)
   ai.v = Math.max(0, v + a * dt);
   const ah = aiAhead(ai);
   if (ah && RX.done === null) {   // right behind someone in its lane: no faster than they go, easing off as the gap closes
@@ -64297,7 +64512,7 @@ const S3_PART = {
   suspension: {skill: 'chassis', tools: ['jack', 'air'], secs: 8}, tyres: {skill: 'chassis', tools: ['jack', 'tire'], secs: 6},
   dirt: {skill: 'chassis', tools: ['jack', 'tire'], secs: 6}, winter: {skill: 'chassis', tools: ['jack', 'tire'], secs: 6}, cooling: {skill: 'bolt', tools: ['hand'], secs: 6},
   nitrous: {skill: 'bolt', tools: ['hand'], secs: 5}, weight: {skill: 'basics', tools: ['hand'], secs: 8},
-  wheelie: {skill: 'bolt', tools: ['hand'], secs: 6}, tow: {skill: 'bolt', tools: ['hand', 'jack'], secs: 7}
+  brakes: {skill: 'bolt', tools: ['hand', 'jack'], secs: 8}, wheelie: {skill: 'bolt', tools: ['hand'], secs: 6}, tow: {skill: 'bolt', tools: ['hand', 'jack'], secs: 7}
 };
 // A job that needs no parts (diy in the tier tables, 410): stripping the interior, the mixture and timing, a reflash. Free here,
 // with the tools and the skill, so it is not on CrankCase and there is nothing to sell afterward
@@ -67516,7 +67731,7 @@ const ME_DRAW = {
 //   smooth  sweep over every spot: window film, a window's seal, a horse's coat
 // mqStages(W, ...) says which job has which, and every job has one: anything new gets four bolts. On a phone these can be
 // worked with one finger on the picture (tap), as well as with the button.
-const MQ_LIQ = {oil: ['#c98a22', '#6e430c'], coolant: ['#4fc46c', '#1c6b35'], fuel: ['#ecd28a', '#a98432'], feed: ['#d9b45a', '#8a6420']};
+const MQ_LIQ = {oil: ['#c98a22', '#6e430c'], coolant: ['#4fc46c', '#1c6b35'], fuel: ['#ecd28a', '#a98432'], brake: ['#e6c766', '#8f6a1c'], feed: ['#d9b45a', '#8a6420']};
 const mqScore = (bad, a, b) => bad <= a ? 1 : bad <= b ? 0.75 : 0.4;
 // Drawing in units of U from the middle, over the dim garage
 function mqKit(g) {
@@ -67586,7 +67801,7 @@ const MG_QUICK = {
       // the jug: it tips as it pours, its spout where you aim
       g.save(); g.translate(x * U, y * U); g.rotate(-0.25 - 0.5 * G.flow); const body = G.look === 'fuel' ? ['#d8362b', '#7c1812'] : G.look === 'feed' ? ['#b9b2a2', '#6c675b'] : G.look === 'coolant' ? ['#e8e4d6', '#9a978c'] : ['#3b4a5c', '#171d26'];
       poly([[0, -0.03], [0.22, -0.16], [0.28, -0.05], [0.03, 0.05]], body[1]); rr(0.18, -0.5, 0.62, 0.66, 0.07, lin(0.18, -0.5, 0.8, 0.1, body[0], body[1])); rr(0.42, -0.6, 0.3, 0.16, 0.05, body[1]); rr(0.48, -0.55, 0.18, 0.07, 0.03, '#17181a'); rr(0.27, -0.33, 0.44, 0.3, 0.03, 'rgba(255,255,255,0.85)');
-      text(G.look === 'fuel' ? 'GAS' : G.look === 'oil' ? '5W-30' : G.look === 'feed' ? 'OATS' : 'COOLANT', 0.49, -0.18, G.look === 'coolant' ? 0.1 : 0.13, '#22252a'); g.restore();
+      text(G.look === 'fuel' ? 'GAS' : G.look === 'oil' ? '5W-30' : G.look === 'feed' ? 'OATS' : G.look === 'brake' ? 'DOT 4' : 'COOLANT', 0.49, -0.18, G.look === 'coolant' ? 0.1 : 0.13, '#22252a'); g.restore();
       // the sight glass, with its two lines
       const h = 1.15, yb = 0.62, Y = v => yb - v / 1.12 * h; rr(1.13, yb - h - 0.05, 0.3, h + 0.1, 0.06, 'rgba(10,12,14,0.85)'); rr(1.18, yb - h, 0.2, h, 0.03, '#23272b'); rr(1.18, Y(G.hi), 0.2, Y(G.lo) - Y(G.hi), 0, 'rgba(159,208,138,0.38)');
       const l = Math.min(1.12, G.lvl); rr(1.18, Y(l), 0.2, yb - Y(l), 0.02, lin(1.18, 0, 1.38, 0, dk, c, dk)); for (const v of [G.lo, G.hi]) rr(1.13, Y(v) - 0.008, 0.3, 0.016, 0, '#9fd08a'); rr(1.21, yb - h, 0.03, h, 0.01, 'rgba(255,255,255,0.22)'); text('FULL', 1.28, Y(G.hi) - 0.075 < yb - h - 0.02 ? yb + 0.13 : Y(G.hi) - 0.075, 0.09, '#d8d5ce');
@@ -67807,6 +68022,11 @@ function mqStages(W, cat, C, wheel, bracket) {
   }
   if (cat === 'ecu') { const carb = !C.electric && !!fuelOf(rosterOf(W.car).body, (W.car.parts || {}).engine); return [{game: 'tune', look: carb ? 'carb' : 'laptop', title: C.electric ? 'Motor controller' : carb ? 'Mixture and timing' : 'Engine map', cells: C.electric ? ['Launch', 'Cruise', 'Full power'] : ['Idle', 'Cruise', 'Full gas'], ends: C.electric ? ['WEAK', 'HOT'] : ['LEAN', 'RICH']}]; }
   if (cat === 'cooling') return [hoses('Radiator hoses', n(RED, 'top hose', 'TOP'), n('#4a7fc0', 'bottom hose', 'LOW')), {game: 'pour', look: 'coolant', title: 'Fresh coolant'}];
+  // (the caliper, or putting the old drum back on, then the fluid. The big kits go on at both ends)
+  if (cat === 'brakes') {
+    const n1 = +W.ds.key.split(':')[1], cal = t => Object.assign({}, bracket(t)[0], {spec: 75});
+    return [cal(n1 ? n1 > 1 ? 'Front caliper bracket' : 'Caliper bracket' : 'Factory brakes')].concat(n1 > 1 ? [cal('Rear caliper bracket')] : [], [{game: 'pour', look: 'brake', title: 'Fresh brake fluid'}]);
+  }
   if (cat === 'nitrous') return [hoses('Nitrous lines', n('#4a7fc0', 'nitrous', 'N2O'), n(RED, 'fuel', 'FUEL'), n('#c98a22', 'switch wire', 'ARM'))];
   if (cat === 'tow') {
     const n1 = +W.ds.key.split(':')[1], bolts = (title, spec) => Object.assign({}, bracket(title)[0], {spec});
@@ -70593,7 +70813,7 @@ function srDrive(a, dt) {
   a.vPrev = a.v; a.hit = Math.max(0, a.hit - dt); a.blinkT = Math.max(0, a.blinkT - dt);
   const loose = !!a.kn;   // (knocked loose by you: 401-rival-knock.js)
   if ((a.vaT -= dt) <= 0) {   // the fastest it can be going here and still make every bend ahead (as aiStep, ten times a second)
-    const w = wxHold(); a.road = w; a.latG = a.dry.latG * w; a.brk = a.dry.brk * w;   // (what the road gives now: it follows the weather)
+    const w = wxHold(); a.road = w; a.latG = a.dry.latG * w; a.brk = a.brk0 = a.dry.brk * w; if (a.bk) a.brk *= rivalBite(brakeSpec(a.body), a.bk);   // (what the road gives now: it follows the weather)
     a.vaT = 0.1; a.va = 99; const g = fast ? a.latG : Math.min(4, a.latG);
     for (let d = 0; d <= 200; d += 5) { const k = K.k[Math.floor((((a.u + d) % L) + L) % L / 2)] || 0; if (k > 1e-4) a.va = Math.min(a.va, Math.sqrt(g / k + 2 * a.brk * Math.max(0, d - 4))); }
   }
@@ -70605,8 +70825,10 @@ function srDrive(a, dt) {
     if (a.v > a.vTop) acc = Math.min(acc, 0);
     if (a.v > a.va) acc = -Math.min(a.brk, (a.v - a.va) * 3 + 1); else if (a.v > a.va - 0.5) acc = Math.min(acc, 0);
     srWith(a, () => nightAi(a, a.v, dt)); if (a.panic) acc = a.v < 2.5 ? 1.5 : -a.brk;   // (hemmed in at a standstill it noses its way out)
+    rivalBrakes(a, acc < -0.8 ? -acc - 0.15 - 0.00035 * a.drag * a.v * a.v - 9.81 * gradeAhead(a.x, a.y, a.h) : 0, a.v, dt);   // (095)
     a.v = Math.max(0, a.v + acc * dt);
   } else {
+    a.bk = 50;   // (cruising cools them)
     // Cruising, waiting at the curb, or pulling up: like the rest of the traffic, only tidier
     const stop = a.mode === 'wait' || a.mode === 'hail' || a.mode === 'line', gapMe = wrapGap(P.u - a.u, L);
     let want = stop ? 0 : Math.min(a.va, nightOneWay(a.u) ? 24 : 12), lat = a.mode === 'cruise' || a.mode === 'done' ? 1.9 : srCurb(a.u);
@@ -72982,7 +73204,7 @@ function s3WaitRun(min) {
   if (!GW.on) {
     if (S.engineOn || S.cranking > 0) { S.engineOn = false; S.rpm = 0; S.cranking = 0; }
     S.v = 0; S.vy = 0; S.r = 0;
-    S.temp = Math.min(S.temp, parkedTemp()); S.warm = false;
+    S.temp = Math.min(S.temp, parkedTemp()); S.warm = false; if (S.bkF !== undefined) brakeStart();
     s3TodApply(); WM.fade = 1;   // (up from black, as fast travel arrives)
   }
   careerSave(); sfx('ding');
@@ -76031,7 +76253,7 @@ function racingLimits() {
   const sg = surfGrip(), bank = MAP_KIND === 'oval' || MAP_KIND === 'ovalR' ? 1.45 : 1;
   let lat = 9.81 * Math.min(CFG.muF, CFG.muR) * sg * 0.68 * bank;   // (0.68 since the front-grip handicap went: cars now hold about 0.9 of their tires' grip)   // (a margin under the limit, for a person on a keyboard: skid pad bots held 0.71-0.97 of it)
   if (CFG.trikeTips) lat = Math.min(lat, (CFG.tipAccel || 8) * 0.8);   // three-wheelers and the bike lean over long before the tires go
-  const brake = brakeBase() * Math.max(CFG.studs ? sg : 0, Math.min(1, sg + 0.1)) * (CFG.horse ? 0.45 : 1) * (CFG.brakeMul || 1) * 0.8;
+  const brake = brakeBase() * Math.max(CFG.studs ? sg : 0, Math.min(1, sg + 0.1)) * (CFG.horse ? 0.45 : 1) * (CFG.brakeMul || 1) * (CFG.brakes ? CFG.brakes.bite : 1) * 0.8;
   let vTop = 90;
   if (CFG.horse) vTop = CFG.horse.vTop;
   else if (CFG.ratios && CFG.fd && CFG.r) {
@@ -76078,13 +76300,14 @@ function racingPlan(lim) {
     RL.grade = new Float32Array(n); RL.gradeOf = LOC; RL.planKey = null;
     for (let i = 0; i < n; i++) { let d = 0; for (let k = -3; k < 3; k++) d += RL.G[at(i + k)]; RL.grade[i] = clamp((z[at(i + 3)] - z[at(i - 3)]) / Math.max(d, 1), -0.25, 0.25); }
   }
-  const key = [RL.envKey, !!CFG.abs, CFG.dragMul].join();
+  // (hot brakes: the colors come earlier as they fade, in steps, so the plan is not worked out again every frame: 095)
+  const fade = brakeLine(), key = [RL.envKey, !!CFG.abs, CFG.dragMul, fade].join();
   if (RL.planKey === key) return;
   const pk = new Float32Array(n), F = new Float32Array(n), B = new Float32Array(n), full = lim.lat / 0.68, lat = lim.lat * PLAN.lat;
   for (let i = 0; i < n; i++) pk[i] = Math.min(lim.vTop, Math.sqrt(lat / Math.max(RL.K[i], 1e-5)));
   F.set(pk); B.set(pk);
   // the speed at a point from the speed at the next one along: braking with what the bend leaves, or just lifting off
-  const back = (v, i, up) => { const v2 = v * v, dec = lim.brake * planBrake(v2 * RL.K[i] / full) + PLAN.coast * (0.5 + 0.00035 * (CFG.dragMul || 1) * v2) + 9.81 * up; return Math.sqrt(v2 + 2 * Math.max(0, dec) * RL.G[i]); };
+  const back = (v, i, up) => { const v2 = v * v, dec = lim.brake * fade * planBrake(v2 * RL.K[i] / full) + PLAN.coast * (0.5 + 0.00035 * (CFG.dragMul || 1) * v2) + 9.81 * up; return Math.sqrt(v2 + 2 * Math.max(0, dec) * RL.G[i]); };
   for (let p = 0; p < (loop ? 2 : 1); p++) {
     for (let j = n - 1; j >= 0; j--) if (loop || j + 1 < n) F[j] = Math.min(F[j], back(F[at(j + 1)], j, RL.grade[j]));
     for (let j = 0; j < n; j++) if (loop || j > 0) B[j] = Math.min(B[j], back(B[at(j - 1)], at(j - 1), -RL.grade[j]));
@@ -76324,6 +76547,13 @@ const PART_TIERS = {
     {name: 'Sport springs', stat: '+5% grip, 15% less weight shift', note: 'Lowered springs and fresh dampers. Sharper turn-in and less nose dive. A little skittish on dirt.', price: 700, stiff: 1.2, grip: 1.05, cg: 0.85, pitch: 0.7, dirt: 0.96},
     {name: 'Coilovers', stat: '+10% grip, 30% less weight shift', note: 'Adjustable height and damping. Flat, keen and planted under braking. Bounces about on dirt.', price: 1500, stiff: 1.4, grip: 1.1, cg: 0.7, pitch: 0.5, dirt: 0.91},
     {name: 'Racing suspension', stat: '+15% grip, 45% less weight shift', note: 'Rose joints and stiff springs. Every bump comes through the seat, and it skips across dirt like a stone.', price: 2800, stiff: 1.6, grip: 1.15, cg: 0.55, pitch: 0.35, dirt: 0.86}]},
+  // Brakes (2026-12-31, the user: "add brake heat and brake mods/upgrades"): how much heat they take before they fade. What each
+  // stage does is BRAKE_STAGE (095); names, notes and figures go by what the car came with, drums or discs (brakeTiers)
+  brakes: {name: 'Brakes', icon: 'brakes', tiers: [
+    {name: 'Factory brakes', stat: 'Factory', note: ''},
+    {name: 'Performance pads and fluid', stat: '', note: 'Tougher pads, and fluid that does not boil. They take more heat before they fade.', price: 250},
+    {name: 'Big vented discs', stat: '', note: 'Wider discs with cooling vanes and four-piston calipers. They hold 35% more heat and shed it 35% faster.', price: 950},
+    {name: 'Racing brakes and ducts', stat: '', note: 'Race discs, calipers and pads, with ducts feeding them air. They hold 65% more heat and cool twice as fast. The pads are weak until a few hard stops warm them up.', price: 2200}]},
   // Weight reduction: out with the rear seats, carpet and sound deadening, then lightweight panels and glass, then a
   // stripped race shell with a cage. mass is the share of the car's weight left (yaw inertia shrinks with it).
   weight: {name: 'Weight reduction', icon: 'weight', tiers: [
@@ -76504,11 +76734,27 @@ const BIKE_PARTS = {
   dirt: bikeTiers('dirt', 'Dirt tires', [['Stock tires', 'Made for the ground it was made for.'], ['Dual-sport tires', 'Blocks that still behave on the road.', 110], ['Knobbies', 'Tall soft knobs that dig in and hook up.', 160], ['Desert race tires', 'Stiff sidewalls and spaced-out knobs. The best of both.', 260]])
 };
 const towTiers = id => (towTiers.M || (towTiers.M = {}))[id] || (towTiers.M[id] = Object.assign({}, PART_TIERS.tow, {tiers: PART_TIERS.tow.tiers.map((t, n) => Object.assign({}, t, {stat: `Pulls ${hlLb(hlCap(id) * t.tow)}${n ? ` (+${Math.round(t.tow * 100 - 100)}%)` : ''}, trailer included`}))}));
+// The brakes' cards, for this car: what it has now, and how many hard stops in a row each stage is good for (brakeStops, 095)
+function brakeTiers(id) {
+  const M = brakeTiers.M || (brakeTiers.M = {}); if (M[id]) return M[id];
+  const [f, r] = brakeKindOf(id), bike = isBike(id), drums = f === 'drum', g = (CARS[id].grip || [0, 0.95])[1];
+  const ft = n => Math.round(26.82 ** 2 / (2 * 0.95 * 9.81 * g * (CARS[id].brakeMul || 1)) * 3.28084 * (1 - 1 / brakeSpec(id, n).bite));
+  const name = [null, drums ? 'Heavy-duty shoes and fluid' : null, drums ? 'Disc brake conversion' : bike ? 'Bigger discs' : f === 'ceramic' ? 'Bigger ceramic discs' : r === 'drum' ? 'Big discs, front and rear' : null, bike ? 'Race discs and calipers' : null];
+  const note = [drums ? 'Drums all round. Fine around town, but they hold their heat: a few hard stops in a row and they fade.' : `${BRAKE_KINDS[f].name[0].toUpperCase() + BRAKE_KINDS[f].name.slice(1)} ${r === f ? 'front and rear' : 'in front, ' + BRAKE_KINDS[r].name + ' behind'}. ${f === 'big' || f === 'ceramic' ? 'Made to be used hard.' : 'Plenty for the road. Hard laps and long steep hills will find their limit.'}`,
+    drums ? 'Harder linings and fresh fluid. Still drums, but good for a few more hard stops.' : null,
+    drums ? 'The drums come off and vented discs go on, with calipers to match. Shorter stops, and they shake off the heat.' : bike ? 'Larger discs and stiffer calipers. They hold 35% more heat and shed it 35% faster.' : r === 'drum' ? 'Wider vented discs in front, and discs in place of the rear drums. They hold more heat and shed it faster.' : null,
+    bike ? 'Race discs, calipers and pads. They hold 65% more heat and cool twice as fast. The pads are weak until a few hard stops warm them up.' : null];
+  return M[id] = Object.assign({}, PART_TIERS.brakes, {tiers: PART_TIERS.brakes.tiers.map((t, n) => {
+    const q = brakeStops(id, n), few = q.n > 20 ? '20+' : q.n;
+    return Object.assign({}, t, name[n] ? {name: name[n]} : {}, note[n] ? {note: note[n]} : {}, n ? {price: bike ? [0, 60, 280, 750][n] : t.price} : {},
+      {stat: `Good for ${few} hard stop${q.n === 1 ? '' : 's'} in a row from ${q.mph} mph${n && ft(n) > 0 ? `, 60-0 ${ft(n)} ft shorter${n > 2 ? ' once warm' : ''}` : ''}`});
+  })});
+}
 const partCatsFor = (id, eng) => { const L = partCatsAll(id, eng); return hlTows(id) ? L : L.filter(c => c !== 'tow'); };
 const partCatsAll = (id, eng) => CARS[id] && CARS[id].horse ? ['ecu'] : isAtc(id) ? Object.keys(ATC_PARTS)
   : isElectric(id, eng) ? PART_CATS.filter(c => c !== 'exhaust' && c !== 'flywheel' && c !== 'cooling' && c !== 'nitrous')
   : CARS[id] && CARS[id].rearAssist ? PART_CATS.filter(c => c !== 'nitrous') : PART_CATS;   // (Greta's X button is her rear motor)
-const partTiersFor = (cat, id, eng) => cat === 'tow' ? towTiers(id) : isAtc(id) && ATC_PARTS[cat] ? ATC_PARTS[cat] : isBike(id) && BIKE_PARTS[cat] ? BIKE_PARTS[cat] : cat === 'ecu' && CARS[id] && CARS[id].horse ? (CARS[id].horse.biped ? BOOM_FUEL : STEROIDS) : cat === 'ecu' && isElectric(id, eng) ? OVERCLOCK
+const partTiersFor = (cat, id, eng) => cat === 'tow' ? towTiers(id) : cat === 'brakes' && CARS[id].r && !CARS[id].horse ? brakeTiers(id) : isAtc(id) && ATC_PARTS[cat] ? ATC_PARTS[cat] : isBike(id) && BIKE_PARTS[cat] ? BIKE_PARTS[cat] : cat === 'ecu' && CARS[id] && CARS[id].horse ? (CARS[id].horse.biped ? BOOM_FUEL : STEROIDS) : cat === 'ecu' && isElectric(id, eng) ? OVERCLOCK
   : cat === 'ecu' && fuelOf(id, eng) ? (fuelOf(id, eng) === 'carb' ? CARB_TUNE : MECH_TUNE) : PART_TIERS[cat];
 // The names of the tuning parts fitted, for the garage cards and the trial sheet
 function tierNames(m, id) { return partCatsFor(id, m.engine).filter(c => tierOf(m[c])).map(c => partTiersFor(c, id, m.engine).tiers[tierOf(m[c])].name); }
@@ -76766,6 +77012,7 @@ function applyMods(id, mm) {
   CFG.slideDrop = dtt || wnt ? 0.06 : trike ? 0.06 : [0.08, 0.08, 0.09, 0.1][tt];
   if (su.stiff) { CFG.Cf *= su.stiff; CFG.Cr *= su.stiff; }
   if (su.grip) { CFG.muF *= su.grip; CFG.muR *= su.grip; }
+  if (CFG.brakes) CFG.brakes = brakeSpec(id, partCatsFor(id, m.engine).includes('brakes') ? tierOf(m.brakes) : 0);   // (095)
   const wt = partCatsFor(id, m.engine).includes('weight') ? PART_TIERS.weight.tiers[tierOf(m.weight)] : {};
   CFG.dirtTire = dtt; CFG.bare = isBike(id) ? 0 : tierOf(m.weight);   // how much of the cabin's carpet and sound deadening is gone (the road noise inside, 073)
   if (wt.mass) { CFG.mass *= wt.mass; CFG.Iz *= wt.mass; }   // lighter: quicker, stops shorter, turns in quicker

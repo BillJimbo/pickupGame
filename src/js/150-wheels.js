@@ -168,6 +168,7 @@ function drawModelOf(b, opt) {
   if (night) { NIGHT_K = null; drawCarLights(b); }
   else if (!SHOWCASE && !PARKED_CAR && (DRAW_PLAYER ? S.lightsOn || flashOwn() || (NIGHT_CAR && NIGHT_CAR.brake) : othersLit() || (NIGHT_CAR && (NIGHT_CAR.brake || NIGHT_CAR.blink || NIGHT_CAR.flash)))) drawCarLights(b, true);   // (glowing over the time of day's grade)
   if (FLAME_LIT.size) flameDraw(b, false);
+  brakeGlow(b);   // (discs hot enough to shine: 095)
   RIGID = null; COSM_DRAW = null; CFG.body = keepBody; DENT_ON = null; DENT_CELL = 0;
 }
 // The player's car from outside, whichever it is
@@ -458,6 +459,7 @@ function puff(n, col, alpha, size, speed, at) {
 }
 function updateExhaust(dt) {
   flameStep(dt);   // backfires (192)
+  brakeSmoke(dt);   // (095)
   if (S.engineOn && !SHOWCASE && !CFG.electric) {
     if (S.rpm > CFG.idle * 1.3 && !S.puffed) { S.puffed = true; puff(6, [90, 90, 92], CFG.diesel ? 0.5 : 0.22, 0.4, 2); }   // the catch
     const load = S.thr, revs = clamp(S.rpm / CFG.redline, 0, 1);

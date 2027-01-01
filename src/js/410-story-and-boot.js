@@ -394,7 +394,7 @@ function racingLimits() {
   const sg = surfGrip(), bank = MAP_KIND === 'oval' || MAP_KIND === 'ovalR' ? 1.45 : 1;
   let lat = 9.81 * Math.min(CFG.muF, CFG.muR) * sg * 0.68 * bank;   // (0.68 since the front-grip handicap went: cars now hold about 0.9 of their tires' grip)   // (a margin under the limit, for a person on a keyboard: skid pad bots held 0.71-0.97 of it)
   if (CFG.trikeTips) lat = Math.min(lat, (CFG.tipAccel || 8) * 0.8);   // three-wheelers and the bike lean over long before the tires go
-  const brake = brakeBase() * Math.max(CFG.studs ? sg : 0, Math.min(1, sg + 0.1)) * (CFG.horse ? 0.45 : 1) * (CFG.brakeMul || 1) * 0.8;
+  const brake = brakeBase() * Math.max(CFG.studs ? sg : 0, Math.min(1, sg + 0.1)) * (CFG.horse ? 0.45 : 1) * (CFG.brakeMul || 1) * (CFG.brakes ? CFG.brakes.bite : 1) * 0.8;
   let vTop = 90;
   if (CFG.horse) vTop = CFG.horse.vTop;
   else if (CFG.ratios && CFG.fd && CFG.r) {
@@ -441,13 +441,14 @@ function racingPlan(lim) {
     RL.grade = new Float32Array(n); RL.gradeOf = LOC; RL.planKey = null;
     for (let i = 0; i < n; i++) { let d = 0; for (let k = -3; k < 3; k++) d += RL.G[at(i + k)]; RL.grade[i] = clamp((z[at(i + 3)] - z[at(i - 3)]) / Math.max(d, 1), -0.25, 0.25); }
   }
-  const key = [RL.envKey, !!CFG.abs, CFG.dragMul].join();
+  // (hot brakes: the colors come earlier as they fade, in steps, so the plan is not worked out again every frame: 095)
+  const fade = brakeLine(), key = [RL.envKey, !!CFG.abs, CFG.dragMul, fade].join();
   if (RL.planKey === key) return;
   const pk = new Float32Array(n), F = new Float32Array(n), B = new Float32Array(n), full = lim.lat / 0.68, lat = lim.lat * PLAN.lat;
   for (let i = 0; i < n; i++) pk[i] = Math.min(lim.vTop, Math.sqrt(lat / Math.max(RL.K[i], 1e-5)));
   F.set(pk); B.set(pk);
   // the speed at a point from the speed at the next one along: braking with what the bend leaves, or just lifting off
-  const back = (v, i, up) => { const v2 = v * v, dec = lim.brake * planBrake(v2 * RL.K[i] / full) + PLAN.coast * (0.5 + 0.00035 * (CFG.dragMul || 1) * v2) + 9.81 * up; return Math.sqrt(v2 + 2 * Math.max(0, dec) * RL.G[i]); };
+  const back = (v, i, up) => { const v2 = v * v, dec = lim.brake * fade * planBrake(v2 * RL.K[i] / full) + PLAN.coast * (0.5 + 0.00035 * (CFG.dragMul || 1) * v2) + 9.81 * up; return Math.sqrt(v2 + 2 * Math.max(0, dec) * RL.G[i]); };
   for (let p = 0; p < (loop ? 2 : 1); p++) {
     for (let j = n - 1; j >= 0; j--) if (loop || j + 1 < n) F[j] = Math.min(F[j], back(F[at(j + 1)], j, RL.grade[j]));
     for (let j = 0; j < n; j++) if (loop || j > 0) B[j] = Math.min(B[j], back(B[at(j - 1)], at(j - 1), -RL.grade[j]));
@@ -687,6 +688,13 @@ const PART_TIERS = {
     {name: 'Sport springs', stat: '+5% grip, 15% less weight shift', note: 'Lowered springs and fresh dampers. Sharper turn-in and less nose dive. A little skittish on dirt.', price: 700, stiff: 1.2, grip: 1.05, cg: 0.85, pitch: 0.7, dirt: 0.96},
     {name: 'Coilovers', stat: '+10% grip, 30% less weight shift', note: 'Adjustable height and damping. Flat, keen and planted under braking. Bounces about on dirt.', price: 1500, stiff: 1.4, grip: 1.1, cg: 0.7, pitch: 0.5, dirt: 0.91},
     {name: 'Racing suspension', stat: '+15% grip, 45% less weight shift', note: 'Rose joints and stiff springs. Every bump comes through the seat, and it skips across dirt like a stone.', price: 2800, stiff: 1.6, grip: 1.15, cg: 0.55, pitch: 0.35, dirt: 0.86}]},
+  // Brakes (2026-12-31, the user: "add brake heat and brake mods/upgrades"): how much heat they take before they fade. What each
+  // stage does is BRAKE_STAGE (095); names, notes and figures go by what the car came with, drums or discs (brakeTiers)
+  brakes: {name: 'Brakes', icon: 'brakes', tiers: [
+    {name: 'Factory brakes', stat: 'Factory', note: ''},
+    {name: 'Performance pads and fluid', stat: '', note: 'Tougher pads, and fluid that does not boil. They take more heat before they fade.', price: 250},
+    {name: 'Big vented discs', stat: '', note: 'Wider discs with cooling vanes and four-piston calipers. They hold 35% more heat and shed it 35% faster.', price: 950},
+    {name: 'Racing brakes and ducts', stat: '', note: 'Race discs, calipers and pads, with ducts feeding them air. They hold 65% more heat and cool twice as fast. The pads are weak until a few hard stops warm them up.', price: 2200}]},
   // Weight reduction: out with the rear seats, carpet and sound deadening, then lightweight panels and glass, then a
   // stripped race shell with a cage. mass is the share of the car's weight left (yaw inertia shrinks with it).
   weight: {name: 'Weight reduction', icon: 'weight', tiers: [
@@ -867,11 +875,27 @@ const BIKE_PARTS = {
   dirt: bikeTiers('dirt', 'Dirt tires', [['Stock tires', 'Made for the ground it was made for.'], ['Dual-sport tires', 'Blocks that still behave on the road.', 110], ['Knobbies', 'Tall soft knobs that dig in and hook up.', 160], ['Desert race tires', 'Stiff sidewalls and spaced-out knobs. The best of both.', 260]])
 };
 const towTiers = id => (towTiers.M || (towTiers.M = {}))[id] || (towTiers.M[id] = Object.assign({}, PART_TIERS.tow, {tiers: PART_TIERS.tow.tiers.map((t, n) => Object.assign({}, t, {stat: `Pulls ${hlLb(hlCap(id) * t.tow)}${n ? ` (+${Math.round(t.tow * 100 - 100)}%)` : ''}, trailer included`}))}));
+// The brakes' cards, for this car: what it has now, and how many hard stops in a row each stage is good for (brakeStops, 095)
+function brakeTiers(id) {
+  const M = brakeTiers.M || (brakeTiers.M = {}); if (M[id]) return M[id];
+  const [f, r] = brakeKindOf(id), bike = isBike(id), drums = f === 'drum', g = (CARS[id].grip || [0, 0.95])[1];
+  const ft = n => Math.round(26.82 ** 2 / (2 * 0.95 * 9.81 * g * (CARS[id].brakeMul || 1)) * 3.28084 * (1 - 1 / brakeSpec(id, n).bite));
+  const name = [null, drums ? 'Heavy-duty shoes and fluid' : null, drums ? 'Disc brake conversion' : bike ? 'Bigger discs' : f === 'ceramic' ? 'Bigger ceramic discs' : r === 'drum' ? 'Big discs, front and rear' : null, bike ? 'Race discs and calipers' : null];
+  const note = [drums ? 'Drums all round. Fine around town, but they hold their heat: a few hard stops in a row and they fade.' : `${BRAKE_KINDS[f].name[0].toUpperCase() + BRAKE_KINDS[f].name.slice(1)} ${r === f ? 'front and rear' : 'in front, ' + BRAKE_KINDS[r].name + ' behind'}. ${f === 'big' || f === 'ceramic' ? 'Made to be used hard.' : 'Plenty for the road. Hard laps and long steep hills will find their limit.'}`,
+    drums ? 'Harder linings and fresh fluid. Still drums, but good for a few more hard stops.' : null,
+    drums ? 'The drums come off and vented discs go on, with calipers to match. Shorter stops, and they shake off the heat.' : bike ? 'Larger discs and stiffer calipers. They hold 35% more heat and shed it 35% faster.' : r === 'drum' ? 'Wider vented discs in front, and discs in place of the rear drums. They hold more heat and shed it faster.' : null,
+    bike ? 'Race discs, calipers and pads. They hold 65% more heat and cool twice as fast. The pads are weak until a few hard stops warm them up.' : null];
+  return M[id] = Object.assign({}, PART_TIERS.brakes, {tiers: PART_TIERS.brakes.tiers.map((t, n) => {
+    const q = brakeStops(id, n), few = q.n > 20 ? '20+' : q.n;
+    return Object.assign({}, t, name[n] ? {name: name[n]} : {}, note[n] ? {note: note[n]} : {}, n ? {price: bike ? [0, 60, 280, 750][n] : t.price} : {},
+      {stat: `Good for ${few} hard stop${q.n === 1 ? '' : 's'} in a row from ${q.mph} mph${n && ft(n) > 0 ? `, 60-0 ${ft(n)} ft shorter${n > 2 ? ' once warm' : ''}` : ''}`});
+  })});
+}
 const partCatsFor = (id, eng) => { const L = partCatsAll(id, eng); return hlTows(id) ? L : L.filter(c => c !== 'tow'); };
 const partCatsAll = (id, eng) => CARS[id] && CARS[id].horse ? ['ecu'] : isAtc(id) ? Object.keys(ATC_PARTS)
   : isElectric(id, eng) ? PART_CATS.filter(c => c !== 'exhaust' && c !== 'flywheel' && c !== 'cooling' && c !== 'nitrous')
   : CARS[id] && CARS[id].rearAssist ? PART_CATS.filter(c => c !== 'nitrous') : PART_CATS;   // (Greta's X button is her rear motor)
-const partTiersFor = (cat, id, eng) => cat === 'tow' ? towTiers(id) : isAtc(id) && ATC_PARTS[cat] ? ATC_PARTS[cat] : isBike(id) && BIKE_PARTS[cat] ? BIKE_PARTS[cat] : cat === 'ecu' && CARS[id] && CARS[id].horse ? (CARS[id].horse.biped ? BOOM_FUEL : STEROIDS) : cat === 'ecu' && isElectric(id, eng) ? OVERCLOCK
+const partTiersFor = (cat, id, eng) => cat === 'tow' ? towTiers(id) : cat === 'brakes' && CARS[id].r && !CARS[id].horse ? brakeTiers(id) : isAtc(id) && ATC_PARTS[cat] ? ATC_PARTS[cat] : isBike(id) && BIKE_PARTS[cat] ? BIKE_PARTS[cat] : cat === 'ecu' && CARS[id] && CARS[id].horse ? (CARS[id].horse.biped ? BOOM_FUEL : STEROIDS) : cat === 'ecu' && isElectric(id, eng) ? OVERCLOCK
   : cat === 'ecu' && fuelOf(id, eng) ? (fuelOf(id, eng) === 'carb' ? CARB_TUNE : MECH_TUNE) : PART_TIERS[cat];
 // The names of the tuning parts fitted, for the garage cards and the trial sheet
 function tierNames(m, id) { return partCatsFor(id, m.engine).filter(c => tierOf(m[c])).map(c => partTiersFor(c, id, m.engine).tiers[tierOf(m[c])].name); }
@@ -1129,6 +1153,7 @@ function applyMods(id, mm) {
   CFG.slideDrop = dtt || wnt ? 0.06 : trike ? 0.06 : [0.08, 0.08, 0.09, 0.1][tt];
   if (su.stiff) { CFG.Cf *= su.stiff; CFG.Cr *= su.stiff; }
   if (su.grip) { CFG.muF *= su.grip; CFG.muR *= su.grip; }
+  if (CFG.brakes) CFG.brakes = brakeSpec(id, partCatsFor(id, m.engine).includes('brakes') ? tierOf(m.brakes) : 0);   // (095)
   const wt = partCatsFor(id, m.engine).includes('weight') ? PART_TIERS.weight.tiers[tierOf(m.weight)] : {};
   CFG.dirtTire = dtt; CFG.bare = isBike(id) ? 0 : tierOf(m.weight);   // how much of the cabin's carpet and sound deadening is gone (the road noise inside, 073)
   if (wt.mass) { CFG.mass *= wt.mass; CFG.Iz *= wt.mass; }   // lighter: quicker, stops shorter, turns in quicker

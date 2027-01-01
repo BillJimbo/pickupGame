@@ -74,7 +74,7 @@ const S3_PART = {
   suspension: {skill: 'chassis', tools: ['jack', 'air'], secs: 8}, tyres: {skill: 'chassis', tools: ['jack', 'tire'], secs: 6},
   dirt: {skill: 'chassis', tools: ['jack', 'tire'], secs: 6}, winter: {skill: 'chassis', tools: ['jack', 'tire'], secs: 6}, cooling: {skill: 'bolt', tools: ['hand'], secs: 6},
   nitrous: {skill: 'bolt', tools: ['hand'], secs: 5}, weight: {skill: 'basics', tools: ['hand'], secs: 8},
-  wheelie: {skill: 'bolt', tools: ['hand'], secs: 6}, tow: {skill: 'bolt', tools: ['hand', 'jack'], secs: 7}
+  brakes: {skill: 'bolt', tools: ['hand', 'jack'], secs: 8}, wheelie: {skill: 'bolt', tools: ['hand'], secs: 6}, tow: {skill: 'bolt', tools: ['hand', 'jack'], secs: 7}
 };
 // A job that needs no parts (diy in the tier tables, 410): stripping the interior, the mixture and timing, a reflash. Free here,
 // with the tools and the skill, so it is not on CrankCase and there is nothing to sell afterward
