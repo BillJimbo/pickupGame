@@ -42,7 +42,7 @@ function introSay(st) {
   if (!st.voice || !window.speechSynthesis) return;
   const done = () => { if (INTRO === I && I.step === step) I.speechDone = true; };
   const go = () => {
-    if (INTRO !== I || I.step !== step) return;   // (moved on while waiting for the voices)
+    if (INTRO !== I || I.step !== step || I.hush === step) return;   // (moved on, or skipped, while waiting for the voices)
     if (!voxReady(asked)) { setTimeout(go, 100); return; }
     if (!voxLocal()) VOX.late = true;   // (waited long enough: no line waits again)
     try {
@@ -69,7 +69,12 @@ function introNext() {
 function introAdvance() {
   const I = INTRO; if (!I || I.fadeDir) return;
   const st = I.steps[I.step];
-  if (st && I.chars < st.text.length) { I.chars = st.text.length; return; }   // first press finishes the typing
+  // The first press puts the whole line up and cuts its voice off, and leaves it there long enough to read
+  if (st && I.chars < st.text.length) {
+    I.chars = st.text.length; I.hush = I.step; I.speechDone = true; I.endAt = performance.now() + 1400 + st.text.length * 45;
+    if (window.speechSynthesis) speechSynthesis.cancel();
+    return;
+  }
   if (window.speechSynthesis) speechSynthesis.cancel();
   introNext();
 }
