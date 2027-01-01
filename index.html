@@ -23844,12 +23844,45 @@ const CVT_OPTION = {
 };
 mergeCarDefs(CVT_OPTION, d => d.cvt);
 // Aftermarket manual swaps (box 'alt'): a different manual with its own ratios and shift gate, in place of the factory one.
-// The Galaxie's three on the tree can make way for a modern six-speed (a Tremec T-56 Magnum kit's ratios) on a floor
-// shifter, with a new crossmember, driveshaft and hydraulic clutch.
-const ALT_MANUAL = {
-  galaxie63: {gears: [2.66, 1.78, 1.3, 1.0, 0.8, 0.63], rev: 2.9, gate: 'l6', price: 3200, name: 'six-speed manual swap (Tremec)',
-    note: 'A modern six-speed on a floor shifter: a closer first, two overdrives for the highway, and a new crossmember, driveshaft and hydraulic clutch to fit it.'}
+// Every car and truck whose own manual has four gears or fewer can have a modern six-speed on a floor shifter (the user,
+// 2026-12-31; a five-speed is good enough as it is). The kits are real transmissions, by what they have to fit behind:
+//   v8     Tremec T-56 Magnum, for the V8 cars
+//   tall   Tremec TR-6060, a shorter first for V8 cars with a tall (low number) axle, and the Bronco
+//   truck  ZF S6-650: keeps the crawling first gear the old truck four-speeds have
+//   jeep   the later Wrangler's NSG370;  cruiser  the FJ Cruiser's RA60F
+//   small  the Aisin AZ6 (Miata, Silvia), for small rear-drive cars and trucks
+//   subaru the STI's six-speed, for the BRAT, and turned around in the back of a Beetle
+//   fiat   a gearset for the Fiat 500's own little transaxle
+const SIX_KITS = {
+  v8: {gears: [2.66, 1.78, 1.3, 1.0, 0.8, 0.63], rev: 2.9, price: 3200, name: 'six-speed manual (Tremec)',
+    note: 'A modern six-speed on a floor shifter: closer gears, two overdrives for the highway, and a new crossmember, driveshaft and hydraulic clutch to fit it.'},
+  tall: {gears: [2.97, 2.07, 1.43, 1.0, 0.84, 0.57], rev: 3.28, price: 3200, name: 'six-speed manual (Tremec TR-6060)',
+    note: 'A modern six-speed on a floor shifter: a short first gear to get it moving, two overdrives for the highway, and a new crossmember, driveshaft and hydraulic clutch to fit it.'},
+  truck: {gears: [5.79, 3.31, 2.1, 1.31, 1.0, 0.72], rev: 5.38, price: 2900, name: 'six-speed manual (ZF)',
+    note: 'A heavy-duty truck six-speed: first still crawls and pulls stumps, the gaps between the rest are smaller, and there is an overdrive for the highway.'},
+  jeep: {gears: [4.46, 2.61, 1.72, 1.25, 1.0, 0.84], rev: 4.06, price: 2600, name: 'six-speed manual (Wrangler)',
+    note: 'The six-speed from a much newer Wrangler: closer gears, an overdrive, and low range still works.'},
+  cruiser: {gears: [4.171, 2.19, 1.488, 1.193, 1.0, 0.799], rev: 3.5, price: 2600, name: 'six-speed manual (FJ Cruiser)',
+    note: 'The six-speed from an FJ Cruiser, on an adapter plate: closer gears, and an overdrive so the highway is not a punishment.'},
+  small: {gears: [3.626, 2.188, 1.541, 1.213, 1.0, 0.767], rev: 3.437, price: 2000, name: 'six-speed manual (Aisin)',
+    note: 'The light six-speed from a Miata: short, close gears that keep a small engine busy, and an overdrive for the highway.'},
+  subaru: {gears: [3.636, 2.235, 1.521, 1.137, 0.971, 0.756], rev: 3.545, price: 2400, name: 'six-speed manual (Subaru STI)',
+    note: 'The six-speed from an Impreza STI: closer gears and two overdrives.'},
+  fiat: {gears: [3.7, 2.35, 1.65, 1.24, 0.98, 0.8], rev: 5.14, price: 1400, name: 'six-speed gearset',
+    note: 'Six gears squeezed into the little factory transaxle, so eighteen horsepower never has far to fall between them.'}
 };
+// The cars whose kit is not the one sixKit would pick from the gears and the torque
+const SIX_FOR = {caprice85: 'tall', grandam79: 'tall', gto74: 'tall', mustang78: 'tall', bronco72: 'tall', jeepcj7: 'jeep', lc25: 'cruiser', lc40: 'cruiser', lc55: 'cruiser',
+  brat85: 'subaru', beetle67: 'subaru', fiat500: 'fiat'};
+// Which six-speed fits this car, or nothing: not for five speeds and up, foot and sequential shifters, electric cars and
+// animals (one gear), or the little Mazda-Go delivery trikes
+function sixKit(id) {
+  const C = CARS[id], n = C.ratios ? Object.keys(C.ratios).filter(k => Number(k) > 0).length : 0;
+  if (n < 3 || n > 4 || ![GATES.p4, GATES.h3, GATES.col3].includes(C.gate) || id === 'mazdago' || id === 'ginogo') return null;
+  return SIX_FOR[id] || (C.ratios[1] > 5 ? 'truck' : C.peakTq > 300 ? 'v8' : 'small');
+}
+const ALT_MANUAL = {};
+for (const id in CARS) { const k = sixKit(id); if (k) ALT_MANUAL[id] = Object.assign({gate: 'l6'}, SIX_KITS[k]); }
 // The gears a transmission runs before any gearing parts: an aftermarket manual's own, or the car's
 function baseRatios(id, box) {
   const A = box === 'alt' && ALT_MANUAL[id];
@@ -48252,7 +48285,7 @@ function gearInput(e, body, m, root) {
   // Only what was moved is stored: a final drive set at stage 1 leaves the gears to whichever transmission is fitted later
   const tune = m.gearTune || (m.gearTune = {fd: gs.fd});
   if (key === 'fd') tune.fd = Number(e.target.value);
-  else { tune.r = tune.r || Object.assign({}, gs.ratios); tune.r[key] = Number(e.target.value); }
+  else { if (!tune.r || Object.keys(tune.r).length !== gs.n) tune.r = Object.assign({}, gs.ratios); tune.r[key] = Number(e.target.value); }
   root.querySelector(`[data-gv="${key}"]`).textContent = Number(e.target.value).toFixed(2);
   gearReadouts(body, m, root);
 }
@@ -48417,7 +48450,7 @@ function crBill() {
         note: ENGINES[k].spec + '.' + (n ? ` Engine ${fmt$(swapPrice(r.body, k).engine)}, fitting ${fmt$(swapPrice(r.body, k).labor)}.` : ''), fitted: eng === k, label: n ? 'SWAP' : 'ORIGINAL'}))
     : CR_PART_CAT === 'box'
     ? boxes.map((k, n) => ({key: k, n: n ? 3 : 0, name: boxName(r.body, k) + (n ? '' : ' (factory)'), icon: 'gearbox', price: n ? boxPrice(r.body, k) * tm : 0,
-        stat: k === 'dct' ? 'Shifts itself, quicker than you' : k === 'auto' ? 'Shifts itself, a little slower' : k === 'alt' ? 'You shift: six gears, two overdrives' : 'You shift: quicker, more fun',
+        stat: k === 'dct' ? 'Shifts itself, quicker than you' : k === 'auto' ? 'Shifts itself, a little slower' : k === 'alt' ? `You shift: six gears, ${ALT_MANUAL[r.body].gears.filter(g => g < 0.95).length > 1 ? 'two overdrives' : 'one overdrive'}` : 'You shift: quicker, more fun',
         note: k === 'alt' ? ALT_MANUAL[r.body].note : k === 'manual' ? (n ? 'An aftermarket manual conversion: a clutch pedal, a shifter and a lot of fabrication.' : 'Three pedals, as it left the factory.')
           : k === 'auto' ? (n ? 'The factory automatic option: no clutch, R, N and D, and a torque converter that blunts the pull a little.' : 'As it left the factory: no clutch, R, N and D.')
           : 'The factory dual-clutch: shifts in a tenth of a second.', fitted: boxCur === k, label: n ? 'SWAP' : 'FACTORY'}))
@@ -59505,7 +59538,8 @@ function aiSlide(ai, dt) {
   if (s >= 1) { ai.slip = null; if (!n) ai.yaw = 0; }
 }
 /* ---------- Leaving the course in a race: you pay for time gained, never for time lost ---------- */
-// One rule on every race course (not the drag strip, a drift battle or Midnight City's streets). The car is off when all
+// One rule on every race course (not the drag strip, a drift battle, Midnight City's streets or the speedway, whose apron
+// is yours to use: the inner wall keeps you out of the infield). The car is off when all
 // of it is past the edge. Nothing is charged while it is out there. Once it has been back on for a second, two questions:
 //   1. Was it a short cut? The distance driven is measured against the racing line's between the same two places.
 //      Running wide, spinning or driving straight off is a longer way round, so it is free, whatever the clock says.
@@ -59520,7 +59554,7 @@ function aiSlide(ai, dt) {
 // Racers never need this: their place is a distance along the road and aiLane holds them inside its edges, so they
 // cannot cut a corner, pushed or not.
 const CUT_EDGE = 0.3, CUT_BACK = 1, CUT_MIN = 0.1;
-const cutsCount = () => RX && RX.kind !== 'strip' && !RX.db && !isNightMap();
+const cutsCount = () => RX && RX.kind !== 'strip' && !RX.db && !isNightMap() && !isOvalMap();
 const penHud = () => RX.pen ? ` (+${RX.pen.toFixed(1)} s ${cutName()})` : '';
 const penText = () => `${RX.pen.toFixed(1)} s for ${cutName()}`;
 const cutName = () => MAP_KIND === 'airfield' ? 'cutting inside the cones' : isPlot() ? 'cutting across the lines' : 'cutting the course';
@@ -75760,7 +75794,7 @@ const PART_TIERS = {
 };
 // The gears a car runs with its transmission part: stock, a shorter final drive, closer ratios (each gear pulled toward
 // top gear: ratio' = top x (ratio / top)^close). A hand-set final drive (m.gearTune.fd) counts from stage 1, hand-set
-// gears (m.gearTune.r) only with the racing transmission.
+// gears (m.gearTune.r) only with the racing transmission, and only on a box with as many gears as the one they were set on.
 function gearSet(id, m) {
   const C = CARS[id], t = PART_TIERS.transmission.tiers[tierOf(m && m.transmission)], B = baseRatios(id, boxOf(id, m)), n = Object.keys(B).length - 1;
   const top = B[n], ratios = {};
@@ -75768,7 +75802,7 @@ function gearSet(id, m) {
   let fd = +(C.fd * (t.fd || 1)).toFixed(3);
   const tune = m && m.gearTune;
   if (tune && tierOf(m.transmission) && tune.fd) fd = tune.fd;
-  if (tune && t.custom && tune.r) for (let g = 1; g <= n; g++) ratios[g] = tune.r[g] ?? ratios[g];
+  if (tune && t.custom && tune.r && Object.keys(tune.r).length === n) for (let g = 1; g <= n; g++) ratios[g] = tune.r[g] ?? ratios[g];
   return {fd, ratios, n};
 }
 const PART_CATS = Object.keys(PART_TIERS);

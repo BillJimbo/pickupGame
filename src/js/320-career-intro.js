@@ -516,7 +516,7 @@ function gearInput(e, body, m, root) {
   // Only what was moved is stored: a final drive set at stage 1 leaves the gears to whichever transmission is fitted later
   const tune = m.gearTune || (m.gearTune = {fd: gs.fd});
   if (key === 'fd') tune.fd = Number(e.target.value);
-  else { tune.r = tune.r || Object.assign({}, gs.ratios); tune.r[key] = Number(e.target.value); }
+  else { if (!tune.r || Object.keys(tune.r).length !== gs.n) tune.r = Object.assign({}, gs.ratios); tune.r[key] = Number(e.target.value); }
   root.querySelector(`[data-gv="${key}"]`).textContent = Number(e.target.value).toFixed(2);
   gearReadouts(body, m, root);
 }
@@ -681,7 +681,7 @@ function crBill() {
         note: ENGINES[k].spec + '.' + (n ? ` Engine ${fmt$(swapPrice(r.body, k).engine)}, fitting ${fmt$(swapPrice(r.body, k).labor)}.` : ''), fitted: eng === k, label: n ? 'SWAP' : 'ORIGINAL'}))
     : CR_PART_CAT === 'box'
     ? boxes.map((k, n) => ({key: k, n: n ? 3 : 0, name: boxName(r.body, k) + (n ? '' : ' (factory)'), icon: 'gearbox', price: n ? boxPrice(r.body, k) * tm : 0,
-        stat: k === 'dct' ? 'Shifts itself, quicker than you' : k === 'auto' ? 'Shifts itself, a little slower' : k === 'alt' ? 'You shift: six gears, two overdrives' : 'You shift: quicker, more fun',
+        stat: k === 'dct' ? 'Shifts itself, quicker than you' : k === 'auto' ? 'Shifts itself, a little slower' : k === 'alt' ? `You shift: six gears, ${ALT_MANUAL[r.body].gears.filter(g => g < 0.95).length > 1 ? 'two overdrives' : 'one overdrive'}` : 'You shift: quicker, more fun',
         note: k === 'alt' ? ALT_MANUAL[r.body].note : k === 'manual' ? (n ? 'An aftermarket manual conversion: a clutch pedal, a shifter and a lot of fabrication.' : 'Three pedals, as it left the factory.')
           : k === 'auto' ? (n ? 'The factory automatic option: no clutch, R, N and D, and a torque converter that blunts the pull a little.' : 'As it left the factory: no clutch, R, N and D.')
           : 'The factory dual-clutch: shifts in a tenth of a second.', fitted: boxCur === k, label: n ? 'SWAP' : 'FACTORY'}))

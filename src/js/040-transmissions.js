@@ -39,12 +39,45 @@ const CVT_OPTION = {
 };
 mergeCarDefs(CVT_OPTION, d => d.cvt);
 // Aftermarket manual swaps (box 'alt'): a different manual with its own ratios and shift gate, in place of the factory one.
-// The Galaxie's three on the tree can make way for a modern six-speed (a Tremec T-56 Magnum kit's ratios) on a floor
-// shifter, with a new crossmember, driveshaft and hydraulic clutch.
-const ALT_MANUAL = {
-  galaxie63: {gears: [2.66, 1.78, 1.3, 1.0, 0.8, 0.63], rev: 2.9, gate: 'l6', price: 3200, name: 'six-speed manual swap (Tremec)',
-    note: 'A modern six-speed on a floor shifter: a closer first, two overdrives for the highway, and a new crossmember, driveshaft and hydraulic clutch to fit it.'}
+// Every car and truck whose own manual has four gears or fewer can have a modern six-speed on a floor shifter (the user,
+// 2026-12-31; a five-speed is good enough as it is). The kits are real transmissions, by what they have to fit behind:
+//   v8     Tremec T-56 Magnum, for the V8 cars
+//   tall   Tremec TR-6060, a shorter first for V8 cars with a tall (low number) axle, and the Bronco
+//   truck  ZF S6-650: keeps the crawling first gear the old truck four-speeds have
+//   jeep   the later Wrangler's NSG370;  cruiser  the FJ Cruiser's RA60F
+//   small  the Aisin AZ6 (Miata, Silvia), for small rear-drive cars and trucks
+//   subaru the STI's six-speed, for the BRAT, and turned around in the back of a Beetle
+//   fiat   a gearset for the Fiat 500's own little transaxle
+const SIX_KITS = {
+  v8: {gears: [2.66, 1.78, 1.3, 1.0, 0.8, 0.63], rev: 2.9, price: 3200, name: 'six-speed manual (Tremec)',
+    note: 'A modern six-speed on a floor shifter: closer gears, two overdrives for the highway, and a new crossmember, driveshaft and hydraulic clutch to fit it.'},
+  tall: {gears: [2.97, 2.07, 1.43, 1.0, 0.84, 0.57], rev: 3.28, price: 3200, name: 'six-speed manual (Tremec TR-6060)',
+    note: 'A modern six-speed on a floor shifter: a short first gear to get it moving, two overdrives for the highway, and a new crossmember, driveshaft and hydraulic clutch to fit it.'},
+  truck: {gears: [5.79, 3.31, 2.1, 1.31, 1.0, 0.72], rev: 5.38, price: 2900, name: 'six-speed manual (ZF)',
+    note: 'A heavy-duty truck six-speed: first still crawls and pulls stumps, the gaps between the rest are smaller, and there is an overdrive for the highway.'},
+  jeep: {gears: [4.46, 2.61, 1.72, 1.25, 1.0, 0.84], rev: 4.06, price: 2600, name: 'six-speed manual (Wrangler)',
+    note: 'The six-speed from a much newer Wrangler: closer gears, an overdrive, and low range still works.'},
+  cruiser: {gears: [4.171, 2.19, 1.488, 1.193, 1.0, 0.799], rev: 3.5, price: 2600, name: 'six-speed manual (FJ Cruiser)',
+    note: 'The six-speed from an FJ Cruiser, on an adapter plate: closer gears, and an overdrive so the highway is not a punishment.'},
+  small: {gears: [3.626, 2.188, 1.541, 1.213, 1.0, 0.767], rev: 3.437, price: 2000, name: 'six-speed manual (Aisin)',
+    note: 'The light six-speed from a Miata: short, close gears that keep a small engine busy, and an overdrive for the highway.'},
+  subaru: {gears: [3.636, 2.235, 1.521, 1.137, 0.971, 0.756], rev: 3.545, price: 2400, name: 'six-speed manual (Subaru STI)',
+    note: 'The six-speed from an Impreza STI: closer gears and two overdrives.'},
+  fiat: {gears: [3.7, 2.35, 1.65, 1.24, 0.98, 0.8], rev: 5.14, price: 1400, name: 'six-speed gearset',
+    note: 'Six gears squeezed into the little factory transaxle, so eighteen horsepower never has far to fall between them.'}
 };
+// The cars whose kit is not the one sixKit would pick from the gears and the torque
+const SIX_FOR = {caprice85: 'tall', grandam79: 'tall', gto74: 'tall', mustang78: 'tall', bronco72: 'tall', jeepcj7: 'jeep', lc25: 'cruiser', lc40: 'cruiser', lc55: 'cruiser',
+  brat85: 'subaru', beetle67: 'subaru', fiat500: 'fiat'};
+// Which six-speed fits this car, or nothing: not for five speeds and up, foot and sequential shifters, electric cars and
+// animals (one gear), or the little Mazda-Go delivery trikes
+function sixKit(id) {
+  const C = CARS[id], n = C.ratios ? Object.keys(C.ratios).filter(k => Number(k) > 0).length : 0;
+  if (n < 3 || n > 4 || ![GATES.p4, GATES.h3, GATES.col3].includes(C.gate) || id === 'mazdago' || id === 'ginogo') return null;
+  return SIX_FOR[id] || (C.ratios[1] > 5 ? 'truck' : C.peakTq > 300 ? 'v8' : 'small');
+}
+const ALT_MANUAL = {};
+for (const id in CARS) { const k = sixKit(id); if (k) ALT_MANUAL[id] = Object.assign({gate: 'l6'}, SIX_KITS[k]); }
 // The gears a transmission runs before any gearing parts: an aftermarket manual's own, or the car's
 function baseRatios(id, box) {
   const A = box === 'alt' && ALT_MANUAL[id];
