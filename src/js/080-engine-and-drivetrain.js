@@ -14,6 +14,8 @@ function damageBody(amount, nx, ny, sp, kind, ou) {
   if (amount <= 0 || SHOWCASE) return;
   if (PAD.live) padBump(amount, sp);   // (a controller feels it: 296)
   if (sp > 4) amount *= 1 + (sp - 4) / 9;   // (a hard crash costs much more than a few taps: the energy in it)
+  // (a bull bar or a steel bumper takes part of a hit to the nose: 405-cosmetics.js)
+  if (CFG.guard && nx !== undefined) { const k = CFG.guard * clamp(-(nx * Math.cos(S.h) + ny * Math.sin(S.h)) * 1.4, 0, 1); amount *= 1 - k; sp = Math.min(sp, 1 + Math.max(0, sp - 1) * (1 - k)); }
   jtHurt(amount);   // (a customer's car on the trailer feels it too: 409-z-job-tow)
   const bends = dentable(CFG.body), before = CAREER_CAR ? CAREER_CAR.body : S.shell ?? 100, now = Math.max(0, before - amount);
   if (CAREER_CAR) { CAREER_CAR.body = now; if (bends) CAREER_CAR.dentLoss = (CAREER_CAR.dentLoss || 0) + before - now; } else S.shell = now;

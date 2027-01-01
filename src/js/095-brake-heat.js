@@ -65,7 +65,8 @@ function brakeSpec(id, stage = 0) {
 }
 const brakeBiteAt = (A, T) => { if (T <= A.on) return 1; const t = Math.min(1, (T - A.on) / (A.full - A.on)); return 1 - (1 - A.low) * t * t * (3 - 2 * t); };
 // What an axle loses to the air in a second, in C: still air takes little. Glowing discs radiate a good deal besides
-const brakeCool = (A, T, v) => (T - BRAKE_AIR) * A.cool * (0.002 + 0.0012 * Math.pow(v, 0.6)) + (A.drum || T < 250 ? 0 : 1.6e-12 * Math.pow(T + 273, 4));
+// (fan: what turbofan wheels add, the share at 80 mph and up, growing with the speed: 405-cosmetics.js)
+const brakeCool = (A, T, v, fan = 0) => (T - BRAKE_AIR) * A.cool * (0.002 + 0.0012 * Math.pow(v, 0.6)) * (1 + fan * Math.min(1, v / 36)) + (A.drum || T < 250 ? 0 : 1.6e-12 * Math.pow(T + 273, 4));
 
 // Your own, each physics step: how much of the braking is there. Sets S.bkKF, S.bkKR (each axle's share of its bite) and
 // returns the whole car's. The front did S.bkSh of the work last step.
@@ -93,8 +94,8 @@ function brakeHeat(dt, Ff, Fr) {
   // (a hybrid's motor takes some of the slowing off the pads)
   if (all > 1 && S.brake > 0.1 && v > 3) { const regen = CFG.rearAssist ? Math.min(1500, CFG.rearAssist.kW * 500 / v) * S.brake : CFG.hybrid && S.soc < 0.8 ? 0.7 * CFG.hybrid.kW * 1000 * S.brake / v : 0; k *= Math.max(0.2, 1 - regen / all); }
   if (S.brake > 0.05 && all > 1) S.bkSh = (S.bkSh ?? 0.7) + (Ff / all - (S.bkSh ?? 0.7)) * Math.min(1, dt * 8);
-  S.bkF = clamp(S.bkF + (Ff * k * v / B.f.c - brakeCool(B.f, S.bkF, v)) * dt, BRAKE_AIR, 1200);
-  S.bkR = clamp(S.bkR + (Fr * k * v / B.r.c - brakeCool(B.r, S.bkR, v)) * dt, BRAKE_AIR, 1200);
+  S.bkF = clamp(S.bkF + (Ff * k * v / B.f.c - brakeCool(B.f, S.bkF, v, CFG.brakeFan)) * dt, BRAKE_AIR, 1200);
+  S.bkR = clamp(S.bkR + (Fr * k * v / B.r.c - brakeCool(B.r, S.bkR, v, CFG.brakeFan)) * dt, BRAKE_AIR, 1200);
   if (SHOWCASE || !S.started) return;
   const w = WARMTH[warmKey()]; if (w) { w.bk = [S.bkF, S.bkR]; }   // (kept for when you get back in: 080)
   // Words for it, once each time they get hot

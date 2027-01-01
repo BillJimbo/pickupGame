@@ -39,12 +39,12 @@ function hlgInit() {
           k = clamp(k * vB.w * mix(0.55, 0.1, warm) + (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0 * step(r, 1.0), 0.0, 1.0);
           gl_FragColor = vec4(mix(vec3(0.839, 0.745, 0.502), vec3(1.0, 0.839, 0.588), warm) * k, k); return;
         }
-        float d = vB.x, x = vB.y, hv = vB.z, w = hv + 0.6 + 9.5 * (1.0 - exp(-d / 13.0));
-        if (x < 0.0) w *= 1.0 - 0.3 * smoothstep(20.0, 45.0, d);   // (dipped: less of it far out on the oncoming side)
+        float d = vB.x, x = vB.y, aim = step(5.0, vB.z), hv = vB.z - 10.0 * aim, w = hv + 0.6 + 9.5 * (1.0 - exp(-d / 13.0));
+        if (x < 0.0 && aim < 0.5) w *= 1.0 - 0.3 * smoothstep(20.0, 45.0, d);   // (dipped: less of it far out on the oncoming side)
         float I = smoothstep(0.0, 4.5, d) / (1.0 + d * d / 576.0) * (1.0 - smoothstep(34.0, ${HLG_FAR}.0, d));
         float s = 1.0 - smoothstep(0.15, 1.0, abs(x) / w), b = 0.4 + 0.085 * d;
         float two = (g((x - hv * 1.15) / b) + g((x + hv * 1.15) / b)) * exp(-d / 16.0);   // the two lamps, apart close by, one light farther on
-        float lk = x < 0.0 ? 1.0 - 0.5 * smoothstep(24.0, 48.0, d) * smoothstep(0.0, 3.0, -x) : 1.0;
+        float lk = x < 0.0 && aim < 0.5 ? 1.0 - 0.5 * smoothstep(24.0, 48.0, d) * smoothstep(0.0, 3.0, -x) : 1.0;
         float a = I * lk * (s * 0.78 + two * 0.34) * vB.w * uTint.a * (1.0 - smoothstep(vR, vR + 0.6, length(vB.xy)));
         a += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 200.0;   // (a grain finer than one step of color, so the falloff shows no rings)
         a = clamp(a, 0.0, 1.0); gl_FragColor = vec4(uTint.rgb * a, a);
@@ -104,13 +104,15 @@ function hlgWalls() {
 }
 // A beam, kept until the frame's last is in (from drawBeam: x, y in the frame of whatever is being drawn). The faint fill
 // after the grade lies on the same ground, so it uses the beams already sent
-function hlgBeam(x, y, h, front, hv, power, post) {
+// X: an extra lamp's beam (405-cosmetics.js), the same light stretched: {d: times as far, w: times as wide}, and not dipped
+function hlgBeam(x, y, h, front, hv, power, post, X) {
   if (post || HLG.q.length >= HLG_MAX) return;
+  const kd = X ? X.d : 1, kw = X ? X.w : 1, far = HLG_FAR * kd; if (X) hv /= kw;
   const c = Math.cos(h), s = Math.sin(h), lx = x + c * front + GOX, ly = y + s * front + GOY, near = [];
   for (const w of HLG.walls || (HLG.walls = hlgWalls())) {
     // (the lamp in the wall's own frame. A car standing inside a garage lights what is in front of it)
     const ex = lx - w[0], ey = ly - w[1], u = ex * w[2] + ey * w[3], v = -ex * w[3] + ey * w[2], du = Math.max(w[4] - u, 0, u - w[5]), dv = Math.max(w[6] - v, 0, v - w[7]);
-    if ((du || dv) && du * du + dv * dv < HLG_FAR * HLG_FAR) near.push([u, v, w]);
+    if ((du || dv) && du * du + dv * dv < far * far) near.push([u, v, w]);
   }
   const reach = (dx, dy) => {
     let best = 99;
@@ -125,8 +127,8 @@ function hlgBeam(x, y, h, front, hv, power, post) {
   for (let i = 0; i <= HLG_N; i++) {
     const d = HLG_FAR * (i / HLG_N) ** 1.5, w = hv + 0.6 + 9.5 * (1 - Math.exp(-d / 13));
     for (let j = 0; j < HLG_M; j++) {
-      const l = (j / (HLG_M - 1) * 2 - 1) * w, gx = c * d - s * l, gy = s * d + c * l, px = x + c * front + gx, py = y + s * front + gy, m = Math.hypot(gx, gy) || 1;
-      q[o++] = px + GOX; q[o++] = py + GOY; q[o++] = elev(px, py) + 0.03; q[o++] = d; q[o++] = l; q[o++] = hv; q[o++] = power; q[o++] = near.length ? reach(gx / m, gy / m) : 99;
+      const l = (j / (HLG_M - 1) * 2 - 1) * w, D = d * kd, K = l * kw, gx = c * D - s * K, gy = s * D + c * K, px = x + c * front + gx, py = y + s * front + gy, m = Math.hypot(gx, gy) || 1;
+      q[o++] = px + GOX; q[o++] = py + GOY; q[o++] = elev(px, py) + 0.03; q[o++] = d; q[o++] = l; q[o++] = X ? hv + 10 : hv; q[o++] = power; q[o++] = near.length ? reach(gx / m, gy / m) * (X ? Math.hypot(d, l) / m || 1 : 1) : 199;   // (in the stretched beam's own measure)
     }
   }
   HLG.q.push(q);
