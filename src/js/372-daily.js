@@ -46,7 +46,7 @@ function dailyStreak(d, today) {
   return n;
 }
 function dailyGhost(D) {
-  try { const o = JSON.parse(localStorage.getItem(DAILY_GHOST)); if (o && o.day === D.day && o.run.car === D.car && o.run.map === D.map && o.run.laps === D.laps) return readGhost(JSON.stringify(o.run)); } catch (e) {}
+  try { const o = JSON.parse(localStorage.getItem(DAILY_GHOST)); if (o && o.day === D.day && o.run.car === D.car && o.run.map === D.map && o.run.laps === D.laps) { const g = readGhost(JSON.stringify(o.run)); return ghostOldStart(g) ? null : g; } } catch (e) {}
   return null;
 }
 

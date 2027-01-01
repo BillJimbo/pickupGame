@@ -291,8 +291,11 @@ const AIRFIELD_ROUTE = smoothLoop([[70, 0], [120, 0], [400, 0], [700, 0], [770, 
   [300, 230], [150, 240], [80, 236], [35, 210], [18, 160], [14, 100], [16, 62], [24, 32], [42, 10]]);   // the west end: one long sweeping corner onto the start straight
 // The mountain pass: 2.4 km of narrow pavement (8 m) switching back over big hills (elev is 2.6 times the usual
 // there), with blind crests, hairpins and long downhill sweepers
-const PASS_ROUTE = smoothLoop([[0, 0], [180, -30], [300, 20], [330, 120], [260, 170], [200, 240], [260, 320], [380, 330], [450, 260], [540, 280],
+const PASS_LOOP = smoothLoop([[0, 0], [180, -30], [300, 20], [330, 120], [260, 170], [200, 240], [260, 320], [380, 330], [450, 260], [540, 280],
   [560, 380], [470, 450], [330, 470], [200, 430], [90, 470], [-30, 430], [-60, 320], [0, 240], [-80, 170], [-120, 80], [-60, 20]]);
+// Its start and finish line (2027-01-01, the user: "move the start line"): on the long, nearly level straight in the south.
+// It was at (0, 0), on a crest at the top of a climb of one in four, so the field stood on the hill and could not see the road
+const PASS_ROUTE = (k => PASS_LOOP.slice(k).concat(PASS_LOOP.slice(0, k)))(PASS_LOOP.reduce((b, p, i, L) => Math.hypot(p[0] - 418, p[1] - 464) < Math.hypot(L[b][0] - 418, L[b][1] - 464) ? i : b, 0));
 // The forest stage: 3.3 km of narrow gravel through autumn woods on a steep hillside, Group B style: switchback hairpins
 // (down to about a 14 m radius) climbing the hill, a run of esses, a chicane, two more hairpins and a fast run home.
 // Separate from the gravel rally stage above. Closest stretches of road: 38 m apart (two hairpin legs).

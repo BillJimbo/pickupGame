@@ -122,6 +122,8 @@ function readGhost(text) {
     z: num(o.z) && o.z.length === o.x.length ? o.z : null, a: num(o.a) && o.a.length === o.x.length ? o.a : null,
     l: num(o.l) && o.l.length === o.x.length ? o.l : null, t: num(o.t) && o.t.length === o.x.length ? o.t : null, w: num(o.w) && o.w.length === o.x.length ? o.w : null};   // (older ghosts have no air time: they stay on the ground)
 }
+// A run of the mountain pass from before its start line moved (2027-01-01): it can still be watched, but not raced
+const ghostOldStart = g => g.map === 'pass' && Math.hypot(g.x[0] - PASS_ROUTE[0][0], g.y[0] - PASS_ROUTE[0][1]) > 100;
 function renderGhostInfo(err) {
   const box = $('ghostInfo');
   if (err) { updateTTSetup(); box.innerHTML = `<div class="row"><span style="color:var(--bad)">${err}</span><button type="button" data-gh="clear">OK</button></div>`; return; }
@@ -177,7 +179,7 @@ $('ghostFile').addEventListener('change', e => {
   const f = e.target.files[0]; e.target.value = '';
   if (!f) return;
   if (f.size > 8e6) return renderGhostInfo('That file is too big to be a ghost.');
-  f.text().then(t => { GHOST = readGhost(t); renderGhostInfo(); }).catch(err => { GHOST = null; renderGhostInfo(err instanceof SyntaxError ? 'That file could not be read as a ghost.' : err.message); });
+  f.text().then(t => { const g = readGhost(t); if (ghostOldStart(g)) throw new Error('This ghost starts from the mountain pass\'s old start line, so it can\'t be raced. The Studio can still play it.'); GHOST = g; renderGhostInfo(); }).catch(err => { GHOST = null; renderGhostInfo(err instanceof SyntaxError ? 'That file could not be read as a ghost.' : err.message); });
 });
 $('ghostInfo').addEventListener('click', e => {
   const b = e.target.closest('[data-gh]');
