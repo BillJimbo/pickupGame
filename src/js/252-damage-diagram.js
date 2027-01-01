@@ -17,6 +17,7 @@ function dmgHud() {
   if (CFG.horse) figs.push(['Health', Math.round(S.health) + '%', S.health < 40 ? 2 : S.health < 70 ? 1 : 0], [CFG.horse.biped ? 'Breath' : 'Wind', Math.round(S.soc * 100) + '%', S.soc < 0.2 ? 2 : 0]);
   else {
     figs.push([CFG.electric ? 'Motor' : 'Engine', S.hot ? 'HOT' : Math.round(S.health) + '%', S.hot || S.health < 40 ? 2 : S.health < 70 ? 1 : 0], ['Tires', Math.round(S.tread) + '%', S.tread < 30 ? 2 : S.tread < 60 ? 1 : 0]);
+    const bk = brakeTemp(); if (bk && bk.lv) figs.push(['Brakes', bk.lv > 1 ? 'FADING' : 'HOT', bk.lv]);   // (only when there is something to say: 095)
     if (!CFG.electric) { const f = clamp((S.fuel || 0) / (CFG.tank || 50), 0, 1); figs.push(['Fuel', Math.round(f * 100) + '%', f < 0.12 ? 2 : f < 0.25 ? 1 : 0]); }
     if (CFG.electric || CFG.rearAssist || CFG.eAxle || CFG.hybrid) figs.push(['Battery', Math.round(S.soc * 100) + '%', S.soc < 0.2 ? 2 : (S.ima || 0) > 0.02 ? 3 : (S.ima || 0) < -0.02 || S.regenOn ? 4 : 0]);   // (green while it drives, blue while it charges)
     if (CFG.nosHp) figs.push(['Nitrous', Math.round(S.nosLeft * 100) + '%', S.nos ? 4 : 0]);

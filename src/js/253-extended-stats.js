@@ -64,6 +64,7 @@ function xsRows() {
   const W = XS.win, kw = W.length ? W.reduce((a, s) => a + s.kw, 0) / W.length : 0, p = metric ? kw : kw * 1.34102;
   rows.push(['power', 'Power now', (p < 10 ? p.toFixed(1) : Math.round(p)) + (metric ? ' kW' : ' hp')]);
   rows.push(['temp', ev ? 'Motor temp' : 'Engine temp', metric ? Math.round(S.temp) + ' °C' : Math.round(S.temp * 9 / 5 + 32) + ' °F', S.hot ? 'var(--bad)' : '']);
+  const bk = brakeTemp(); if (bk) rows.push(['brakes', 'Brake temp', metric ? Math.round(bk.t) + ' °C' : Math.round(bk.t * 9 / 5 + 32) + ' °F', ['', 'var(--accent)', 'var(--bad)'][bk.lv]]);   // (the hotter axle: 095)
   if (CFG.turbo || CFG.sc) { const psi = boostNow() * CFG.boostPsi; rows.push(['boost', 'Boost', metric ? (psi * 0.0689476).toFixed(2) + ' bar' : psi.toFixed(1) + ' psi']); }
   if (!ev && !CFG.auto) rows.push(['stalls', 'Stalls', String(S.stalls || 0)], ['grinds', 'Gear crunches', String(S.grinds || 0)]);
   return rows;

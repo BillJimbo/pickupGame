@@ -556,7 +556,7 @@ function rigCar(car) {
     nitrous: lay === 'front' ? P(ra[0] - M(0.35), 0.78) : P(fa[0] + M(0.3), 0.72),
     flywheel: P((engX + boxX) / 2, lowZ), box: P(boxX, lowZ - 0.12), transmission: P(boxX - M(0.12), lowZ - 0.05),
     exhaust: P(ra[0] - M(trike ? 0.45 : 0.95), 0.28), tow: P(ra[0] - M(1.1), 0.5), tires: P(fa[0], fa[2] / k),
-    suspension: P(fa[0], 2 * fa[2] / k + 0.08), weight: P((ra[0] + fa[0]) / 2, trike ? 0.5 : 0.75), stability: P((ra[0] + fa[0]) / 2 - M(0.1), 1.1), wheelie: P(ra[0] - M(0.6), 0.45)}};
+    brakes: P(ra[0], ra[2] / k), suspension: P(fa[0], 2 * fa[2] / k + 0.08), weight: P((ra[0] + fa[0]) / 2, trike ? 0.5 : 0.75), stability: P((ra[0] + fa[0]) / 2 - M(0.1), 1.1), wheelie: P(ra[0] - M(0.6), 0.45)}};
 }
 // Draws the rig's arrows once the page is laid out (and again when the window changes size): from the side of each
 // category tile that faces the car to its part, the chosen category's in the accent color
@@ -614,7 +614,7 @@ function carStats(car) {
     const lat100 = lat * Math.min(Math.max(0.05, 1 + (CFG.dfF || 0) * V2 / (m * 9.81 * CFG.b / wb)) ** 0.8, Math.max(0.05, 1 + (CFG.dfR || 0) * V2 / (m * 9.81 * CFG.a / wb)) ** 0.8);
     // (the stop: the brakes work harder as downforce adds load, b(v) = brake x (1 + c v^2), so the distance from 60 is
     // ln(1 + c V^2) / (2 brake c))
-    const brake = brakeBase(), c = ((CFG.dfF || 0) + (CFG.dfR || 0)) / (m * 9.81), stop = c > 1e-7 ? Math.log(1 + c * 26.82 ** 2) / (2 * brake * c) : 26.82 * 26.82 / (2 * brake);
+    const brake = brakeBase() * (CFG.brakes ? CFG.brakes.bite : 1), c = ((CFG.dfF || 0) + (CFG.dfR || 0)) / (m * 9.81), stop = c > 1e-7 ? Math.log(1 + c * 26.82 ** 2) / (2 * brake * c) : 26.82 * 26.82 / (2 * brake);
     return {hp: Math.round(hp), nos: CFG.nosHp || 0, lat, lat100, t60, top, stop, kg: CFG.mass, kg0: CARS[r.body].mass};
   } finally {
     for (const k of Object.keys(CFG)) if (!(k in snap)) delete CFG[k];

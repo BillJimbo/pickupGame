@@ -194,6 +194,7 @@ function applyCarDefaults(id, eng) {
     CFG.Cf = kf * C.mass * 9.81 * C.b / C.wb; CFG.Cr = 14 * C.mass * 9.81 * C.a / C.wb;
   }
   CFG.muBrake0 = CFG.muF + CFG.muR;   // the stock tires' grip: braking scales from here as tires and suspension change it
+  CFG.brakes = C.horse || !C.r ? null : brakeSpec(id, 0);   // drums or discs, and how much heat they take (095)
   CFG.stockSC = !!C.stockSC;
   if (C.stockSC) Object.assign(CFG, {sc: true, boostPsi: C.boostPsi});   // a factory supercharger: its whine and its boost gauge
   if (C.stockTurbo) Object.assign(CFG, {turbo: true, stockTurbo: true, boostPsi: C.boostPsi, spoolLo: C.spoolLo, spoolHi: C.spoolHi, spool0: [C.spoolLo, C.spoolHi],

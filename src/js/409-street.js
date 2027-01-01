@@ -119,7 +119,7 @@ function srDrive(a, dt) {
   const K = SR.K, L = K.L, P = SR.me, racing = a.mode === 'race' && SR.race.t >= a.react, fast = a.mode === 'race';
   a.vPrev = a.v; a.hit = Math.max(0, a.hit - dt); a.blinkT = Math.max(0, a.blinkT - dt);
   if ((a.vaT -= dt) <= 0) {   // the fastest it can be going here and still make every bend ahead (as aiStep, ten times a second)
-    const w = wxHold(); a.road = w; a.latG = a.dry.latG * w; a.brk = a.dry.brk * w;   // (what the road gives now: it follows the weather)
+    const w = wxHold(); a.road = w; a.latG = a.dry.latG * w; a.brk = a.brk0 = a.dry.brk * w; if (a.bk) a.brk *= rivalBite(brakeSpec(a.body), a.bk);   // (what the road gives now: it follows the weather)
     a.vaT = 0.1; a.va = 99; const g = fast ? a.latG : Math.min(4, a.latG);
     for (let d = 0; d <= 200; d += 5) { const k = K.k[Math.floor((((a.u + d) % L) + L) % L / 2)] || 0; if (k > 1e-4) a.va = Math.min(a.va, Math.sqrt(g / k + 2 * a.brk * Math.max(0, d - 4))); }
   }
@@ -130,8 +130,10 @@ function srDrive(a, dt) {
     if (a.v > a.vTop) acc = Math.min(acc, 0);
     if (a.v > a.va) acc = -Math.min(a.brk, (a.v - a.va) * 3 + 1); else if (a.v > a.va - 0.5) acc = Math.min(acc, 0);
     srWith(a, () => nightAi(a, a.v, dt)); if (a.panic) acc = a.v < 2.5 ? 1.5 : -a.brk;   // (hemmed in at a standstill it noses its way out)
+    rivalBrakes(a, acc < -0.8 ? -acc - 0.15 - 0.00035 * a.drag * a.v * a.v - 9.81 * gradeAhead(a.x, a.y, a.h) : 0, a.v, dt);   // (095)
     a.v = Math.max(0, a.v + acc * dt);
   } else {
+    a.bk = 50;   // (cruising cools them)
     // Cruising, waiting at the curb, or pulling up: like the rest of the traffic, only tidier
     const stop = a.mode === 'wait' || a.mode === 'hail' || a.mode === 'line', gapMe = wrapGap(P.u - a.u, L);
     let want = stop ? 0 : Math.min(a.va, nightOneWay(a.u) ? 24 : 12), lat = a.mode === 'cruise' || a.mode === 'done' ? 1.9 : srCurb(a.u);

@@ -8,7 +8,7 @@
 //   smooth  sweep over every spot: window film, a window's seal, a horse's coat
 // mqStages(W, ...) says which job has which, and every job has one: anything new gets four bolts. On a phone these can be
 // worked with one finger on the picture (tap), as well as with the button.
-const MQ_LIQ = {oil: ['#c98a22', '#6e430c'], coolant: ['#4fc46c', '#1c6b35'], fuel: ['#ecd28a', '#a98432'], feed: ['#d9b45a', '#8a6420']};
+const MQ_LIQ = {oil: ['#c98a22', '#6e430c'], coolant: ['#4fc46c', '#1c6b35'], fuel: ['#ecd28a', '#a98432'], brake: ['#e6c766', '#8f6a1c'], feed: ['#d9b45a', '#8a6420']};
 const mqScore = (bad, a, b) => bad <= a ? 1 : bad <= b ? 0.75 : 0.4;
 // Drawing in units of U from the middle, over the dim garage
 function mqKit(g) {
@@ -299,6 +299,11 @@ function mqStages(W, cat, C, wheel, bracket) {
   }
   if (cat === 'ecu') { const carb = !C.electric && !!fuelOf(rosterOf(W.car).body, (W.car.parts || {}).engine); return [{game: 'tune', look: carb ? 'carb' : 'laptop', title: C.electric ? 'Motor controller' : carb ? 'Mixture and timing' : 'Engine map', cells: C.electric ? ['Launch', 'Cruise', 'Full power'] : ['Idle', 'Cruise', 'Full gas'], ends: C.electric ? ['WEAK', 'HOT'] : ['LEAN', 'RICH']}]; }
   if (cat === 'cooling') return [hoses('Radiator hoses', n(RED, 'top hose', 'TOP'), n('#4a7fc0', 'bottom hose', 'LOW')), {game: 'pour', look: 'coolant', title: 'Fresh coolant'}];
+  // (the caliper, or putting the old drum back on, then the fluid. The big kits go on at both ends)
+  if (cat === 'brakes') {
+    const n1 = +W.ds.key.split(':')[1], cal = t => Object.assign({}, bracket(t)[0], {spec: 75});
+    return [cal(n1 ? n1 > 1 ? 'Front caliper bracket' : 'Caliper bracket' : 'Factory brakes')].concat(n1 > 1 ? [cal('Rear caliper bracket')] : [], [{game: 'pour', look: 'brake', title: 'Fresh brake fluid'}]);
+  }
   if (cat === 'nitrous') return [hoses('Nitrous lines', n('#4a7fc0', 'nitrous', 'N2O'), n(RED, 'fuel', 'FUEL'), n('#c98a22', 'switch wire', 'ARM'))];
   if (cat === 'tow') {
     const n1 = +W.ds.key.split(':')[1], bolts = (title, spec) => Object.assign({}, bracket(title)[0], {spec});

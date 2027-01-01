@@ -487,6 +487,7 @@ function aiStep(ai, dt) {
   if (!nightMap && ai.yaw) ai.yaw *= Math.exp(-3 * dt);   // (a twitch from a hit, straightening out)
   if (ai.slip) aiSlide(ai, dt);
   if (isMxMap()) a = aiAir(ai, pose, a, dt);
+  rivalBrakes(ai, a < -0.8 ? -a - 0.15 - 0.00035 * (ai.drag || 1) * v * v - 9.81 * gradeAhead(pose.x, pose.y, pose.h) : 0, v, dt);   // (theirs get hot and fade as yours do: 095)
   ai.v = Math.max(0, v + a * dt);
   const ah = aiAhead(ai);
   if (ah && RX.done === null) {   // right behind someone in its lane: no faster than they go, easing off as the gap closes

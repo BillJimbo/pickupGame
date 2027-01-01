@@ -534,6 +534,7 @@ const launchBite = () => Math.min(CFG.launchGrip || 1, Math.max(1, LAUNCH_MU / C
 // a little harder than the car corners as on real cars (from 60 mph, counting the pedal going down: the old pickup on
 // its skinny tires about 180 ft, an AE86 160, a C8 120)
 const brakeBase = () => 0.95 * 9.81 * (CFG.muF + CFG.muR) / 2;
+const brakeEase = d => d - Math.min(0.43 * S.brake * S.brake, 0.19 * d);
 // Steering speeds at the road wheels, radians a second: winding on (full lock, 0.5, in about 0.7 s) and unwinding
 // Tire wear scale on the raw formula below. 0.16 makes a set last 2.5 times as long as 0.4 did (the user: "i want tires to last longer").
 const TIRE_LIFE = 0.16;
@@ -681,7 +682,6 @@ function physics(dt) {
   // itself still goes straight: dentState, 143)
   const FX = dentFx();
   S.swA = S.steer * STEER_RATIO + FX.bent * (0.23 + 0.02 * clamp(Math.abs(S.v) / 25, 0, 1) * Math.sin(S.t * 41));
-  S.fade = clamp(S.fade + dt * (S.brake * 0.15 - 0.05), 0, 1);
 
   if (S.cranking > 0) {
     S.cranking -= dt;
@@ -898,8 +898,10 @@ function physics(dt) {
   // The brakes stop the car as hard as the tires let them (brakeBase: 88% of their grip), so grippier tires or stiffer
   // suspension stop it shorter and worse ones (dirt tread on pavement) longer
   // (studs grip ice and snow harder than they grip a road, so their brakes may work past the dry figure; every other tire stops at it)
-  const brakeDec = S.brake * brakeBase() * (1 - 0.45 * S.fade) * Math.max(CFG.studs ? SG : 0, Math.min(1, SG + 0.1)) * FX.brake * (CFG.horse ? 0.45 : 1) * (CFG.brakeMul || 1) * (S.trk ? S.trk.brake : S.trailerKg ? 0.85 : 1)
-    * (1 + (DFf + DFr) / (CFG.mass * 9.81));   // (reining a horse back is gentler than brakes; a big truck's air brakes stop it slower, and slower still loaded; downforce presses the tires on harder)
+  // (how much of it is there depends on how hot the brakes are: bkBite, 095. brakeEase: a pedal held hard gives up a little
+  // over the stop, on any brakes; it keeps the stopping distances as they were matched to real figures)
+  const bkBite = brakeBite(), brakeDec = bkBite * (CFG.brakes ? CFG.brakes.bite : 1) * brakeEase(S.brake * brakeBase() * Math.max(CFG.studs ? SG : 0, Math.min(1, SG + 0.1)) * FX.brake * (CFG.horse ? 0.45 : 1) * (CFG.brakeMul || 1) * (S.trk ? S.trk.brake : S.trailerKg ? 0.85 : 1)
+    * (1 + (DFf + DFr) / (CFG.mass * 9.81)));   // (reining a horse back is gentler than brakes; a big truck's air brakes stop it slower, and slower still loaded; downforce presses the tires on harder)
   // The e-brake holds a parked car; on the move it locks the rear wheels instead (in the tire section below)
   const handLock = S.hand && Math.abs(S.v) > 1.5 && !air && !CFG.horse, handDec = S.hand && !handLock ? 4.5 : 0;
   // A semi's trailer (S.trailerKg): its weight is pushed and pulled along with the tractor, so the drive and the engine
@@ -932,14 +934,15 @@ function physics(dt) {
   // Brake balance: up to 40% goes to the rear, but a proportioning valve holds the rear brakes to about 70% of what
   // the rear tires can carry once the weight has shifted forward (less any engine braking already on them), so the rear
   // keeps some sideways grip and the car does not swap ends under hard braking. The rest goes to the front.
-  const FzrBrake = CFG.mass * (9.81 * CFG.a + Math.min(0, S.ax) * cgB) / CFG.wb + DFr;
+  const bkR = CFG.brakes ? S.bkKR ?? 1 : 1, FzrBrake = CFG.mass * (9.81 * CFG.a + Math.min(0, S.ax) * cgB) / CFG.wb + DFr;
   const engRear = Math.max(0, -sv * (1 - fS) * (Fd + Fb));
   // (a rear-heavy car, engine in the back or the middle, has its brakes biased to suit: up to 80% of its rear weight share)
   const rearShare = CFG.trikeTips ? 0.4 : Math.max(0.4, 0.8 * CFG.a / CFG.wb);
   // ...and while the rear tires are busy cornering (their sideways force last step, S.fyR) the rear brakes back off in
   // proportion, the way brake-force distribution does, so braking in a turn cannot swing the tail out
   const latR = Math.min(1, Math.abs(S.fyR || 0) / Math.max(1, CFG.muR * SG * FzrBrake)), latK = Math.sqrt(1 - latR * latR);
-  const rearB = Math.min(rearShare * Math.abs(Bn), Math.max(0, (CFG.trikeTips ? 0.4 : CFG.rearEngine || CFG.mid ? 0.85 : 0.7) * CFG.muR * SG * FzrBrake * latK - engRear));   // (rear-heavy cars stay straight under braking, so their rears may do more)   // three-wheelers: their light rear gets less
+  // (each axle pulls by its own brakes' heat: rears faded less than the fronts do more of the work)
+  const rearB = bkR * Math.min(rearShare * Math.abs(Bn) / bkBite, Math.max(0, (CFG.trikeTips ? 0.4 : CFG.rearEngine || CFG.mid ? 0.85 : 0.7) * CFG.muR * SG * FzrBrake * latK - engRear));   // (rear-heavy cars stay straight under braking, so their rears may do more)   // three-wheelers: their light rear gets less
   let Br = -sv * rearB, Bf = Bn - Br;
   // Lockup and ABS. The brakes can ask the front tires for more than they can give, more so while they are also
   // cornering (their sideways force last step, S.fyF, uses up part of the grip) or on a slippery surface. Without ABS the
@@ -971,6 +974,7 @@ function physics(dt) {
   if (S.lockR) Br = -0.65 * capR * Vx / sR;
   // The speed was already worked out with the planned braking; put the difference right
   if (S.lockF || S.lockR || S.absAct) S.v += (Bf + Br - Bplan) / CFG.mass * dt;
+  brakeHeat(dt, S.lockF || air ? 0 : Math.abs(Bf), S.lockR ? 0.35 * Math.abs(Br) : air ? 0 : Math.abs(Br));   // (095; the e-brake's shoes drag and slip before the wheels stop)
   const Fxf = fS * (Fd - Fra + Fb) + Bf, Fxr = (1 - fS) * (Fd - Fra + Fb) + Fra + Br;
   S.ax = (Fxf + Fxr) / CFG.mass;
   const Fzr = CFG.mass * (9.81 * CFG.a + S.ax * (S.ax < 0 ? cgB : cgH)) / CFG.wb + DFr, Fzf = CFG.mass * 9.81 + DFf + DFr - Fzr;
