@@ -29386,7 +29386,7 @@ function physics(dt) {
   if (S.lockR) Br = -0.65 * capR * Vx / sR;
   // The speed was already worked out with the planned braking; put the difference right
   if (S.lockF || S.lockR || S.absAct) S.v += (Bf + Br - Bplan) / CFG.mass * dt;
-  brakeHeat(dt, S.lockF || air ? 0 : Math.abs(Bf), S.lockR ? 0.35 * Math.abs(Br) : air ? 0 : Math.abs(Br));   // (095; the e-brake's shoes drag and slip before the wheels stop)
+  brakeHeat(dt, air ? 0 : (S.lockF ? 0.5 : 1) * Math.abs(Bf), S.lockR ? 0.35 * Math.abs(Br) : air ? 0 : Math.abs(Br));   // (095; a skidding front wheel keeps catching and slipping, so half of it still goes into the brakes, and the e-brake's shoes drag and slip before the wheels stop)
   const Fxf = fS * (Fd - Fra + Fb) + Bf, Fxr = (1 - fS) * (Fd - Fra + Fb) + Fra + Br;
   S.ax = (Fxf + Fxr) / CFG.mass;
   const Fzr = CFG.mass * (9.81 * CFG.a + S.ax * (S.ax < 0 ? cgB : cgH)) / CFG.wb + DFr, Fzf = CFG.mass * 9.81 + DFf + DFr - Fzr;
@@ -30333,11 +30333,11 @@ function brakeStart() {
   const w = EVT === null && RACE === null ? WARMTH[warmKey()] : null, k = w && w.bk ? Math.exp(-Math.max(0, (performance.now() - w.at) / 1000, storyMin() - w.min) * 0.006) : 0;
   S.bkF = k ? BRAKE_AIR + (w.bk[0] - BRAKE_AIR) * k : 50; S.bkR = k ? BRAKE_AIR + (w.bk[1] - BRAKE_AIR) * k : 45;
 }
-// What is left of them, in tenths, for the racing line's braking points (racingPlan, 410)
+// What is left of them, in tenths and rounded down, for the racing line's braking points (racingPlan, 410)
 function brakeLine() {
   const B = CFG.brakes; if (!B || S.bkF === undefined) return 1;
   const k = brakeBiteAt(B.f, S.bkF) * 0.68 + brakeBiteAt(B.r, S.bkR) * 0.32, was = S.bkLine || 1;
-  return S.bkLine = Math.abs(k - was) > 0.07 || k > 0.985 ? Math.max(0.3, Math.round(k * 10) / 10) : was;
+  return S.bkLine = k > 0.985 ? 1 : k < was || k > was + 0.15 ? Math.max(0.3, Math.floor(k * 10) / 10) : was;
 }
 // The worst of the two axles for the readout: {t (C), lv: 0 fine, 1 getting hot, 2 fading}
 function brakeTemp() {
@@ -30372,8 +30372,9 @@ function brakeStops(id, stage) {
 }
 
 // ---- Smoke off them, and discs that glow
+const bkReplay = () => !!STUDIO && STUDIO.kind === 'replay';   // (a replay moves the cars without physics: the heat it was left with is not that moment's)
 function brakeSmoke(dt) {   // every drawn frame, from updateExhaust (150)
-  const B = CFG.brakes; if (!B || S.bkF === undefined || SHOWCASE || PAUSED) return;
+  const B = CFG.brakes; if (!B || S.bkF === undefined || SHOWCASE || PAUSED || bkReplay()) return;
   for (const [A, T, front] of [[B.f, S.bkF, true], [B.r, S.bkR, false]]) {
     const x = (T - A.on) / (A.full - A.on); if (x < 0.55) continue;
     for (const [u, v] of smokeWheels(front)) if (Math.random() < Math.min(1, (x - 0.4) * 1.3) * 9 * dt) puff(1, [200, 198, 192], 0.2 + 0.16 * Math.min(1, x), 0.42, 0.4, [u, v, CFG.r || 0.3]);
@@ -30384,19 +30385,22 @@ function brakeSmoke(dt) {   // every drawn frame, from updateExhaust (150)
 const BRAKE_RAMP = [[500, 120, 12, 4], [620, 205, 34, 8], [760, 255, 92, 20], [900, 255, 158, 52]];
 function brakeGlow(b) {
   const B = CFG.brakes, R = RIGID;
-  if (!DRAW_PLAYER || SHOWCASE || PARKED_CAR || GLS_REC || !B || !R || b !== CFG.body && !(CFG.topId === b) || Math.max(B.f.drum ? 0 : S.bkF || 0, B.r.drum ? 0 : S.bkR || 0) < 500) return;
+  if (!DRAW_PLAYER || SHOWCASE || bkReplay() || PARKED_CAR || GLS_REC || !B || !R || b !== CFG.body && !(CFG.topId === b) || Math.max(B.f.drum ? 0 : S.bkF || 0, B.r.drum ? 0 : S.bkR || 0) < 500) return;
   const C = CARS[b], sh = C.shape || C.sideShape || {}, ex = CAMX - R.ox, ey = CAMY - R.oy, ez = CAMZ - R.oz, dist = Math.hypot(ex, ey); if (dist > 70) return;
   const side = ex * R.rx + ey * R.ry + ez * R.rz, dark = isNightMap() || isDark() ? 1 : isDusk() ? 0.75 : 0.38, N = LOWG() ? 10 : 16, tw = sh.tw || 0.12;
   for (const [A, T, front] of [[B.f, S.bkF, true], [B.r, S.bkR, false]]) {
     if (A.drum || T < 500) continue;
     let i = 1; while (i < BRAKE_RAMP.length - 1 && T > BRAKE_RAMP[i][0]) i++;
     const p = BRAKE_RAMP[i - 1], q = BRAKE_RAMP[i], k = clamp((T - p[0]) / (q[0] - p[0]), 0, 1), c = [1, 2, 3].map(j => Math.round(p[j] + (q[j] - p[j]) * k)), a = clamp((T - 490) / 260, 0, 1) * dark * 0.9;
-    const r = front && sh.rF || CFG.r || 0.31, st = front ? clamp(S.steer || 0, -0.6, 0.6) : 0, cs = Math.cos(st), sn = Math.sin(st);
+    const r = front && sh.rF || CFG.r || 0.31, rd = r * (sh.bike ? 0.62 : 1), st = front ? clamp(S.steer || 0, -0.6, 0.6) : 0, cs = Math.cos(st), sn = Math.sin(st);
     for (const [u, v] of smokeWheels(front)) for (const sd of v ? [Math.sign(v)] : [-1, 1]) {
       if (side * sd < Math.abs(v)) continue;   // (the far side's are behind the car)
       const out = sd * (front && sh.twF || tw) + sd * 0.016, at = (rr, an) => { const du = Math.cos(an) * rr, z = r + Math.sin(an) * rr; return rigidPt(R, u + du * cs - out * sn, v + du * sn + out * cs, z, 0); };
-      brakeRing(at, r, N, c, a);
-      if (dark > 0.5 && a > 0.3 && !LOWG()) { const q0 = at(0, 0); LAMP_Q.push({x: q0[0] + GOX, y: q0[1] + GOY, z: q0[2] - elev(q0[0], q0[1]), rad: r * 1.5, r: 255, g: 118, b: 36, a: a * 0.22, flare: 0}); }
+      brakeRing(at, rd, N, c, a);
+      if (dark > 0.5) {   // (and its light, queued as a lamp: those are drawn after the picture is darkened for the night. ring: how narrow the disc looks from here)
+        const q0 = at(0, 0), e = at(r, 0), vx = q0[0] - CAMX, vy = q0[1] - CAMY;
+        LAMP_Q.push({x: q0[0] + GOX, y: q0[1] + GOY, z: q0[2] - elev(q0[0], q0[1]), rad: rd * 0.74, r: c[0], g: c[1], b: c[2], a: a * 0.62, ring: clamp(Math.abs((e[0] - q0[0]) * vy - (e[1] - q0[1]) * vx) / (r * Math.hypot(vx, vy) || 1), 0.08, 1)});
+      }
     }
   }
 }
@@ -36363,7 +36367,8 @@ function hlgInit() {
       void main() {
         float r = length(vS); if (r >= 1.0) discard;
         vec3 c; float a;
-        if (vC.a < 0.0) { a = r < 0.25 ? mix(0.9, 0.35, r * 4.0) : 0.35 * pow(1.0 - (r - 0.25) / 0.75, 1.6); c = mix(vec3(1.0, 0.98, 0.92), vec3(0.8, 0.87, 1.0), min(1.0, r * 3.0)); a *= -vC.a; }
+        if (vC.a > 1.5) { a = (vC.a - 2.0) * smoothstep(0.18, 0.45, r) * (1.0 - smoothstep(0.66, 1.0, r)); c = vC.rgb; }   // (a hot brake disc: a ring)
+        else if (vC.a < 0.0) { a = r < 0.25 ? mix(0.9, 0.35, r * 4.0) : 0.35 * pow(1.0 - (r - 0.25) / 0.75, 1.6); c = mix(vec3(1.0, 0.98, 0.92), vec3(0.8, 0.87, 1.0), min(1.0, r * 3.0)); a *= -vC.a; }
         else { float e = 1.0 - r, core = 1.0 - smoothstep(0.03, 0.17, r); a = (0.95 * exp(-r * r * 26.0) + 0.3 * e * e * e + 0.16 * e * e) * vC.a; c = mix(vC.rgb, vec3(1.0), core * 0.85); }
         gl_FragColor = vec4(c * min(a, 1.0), min(a, 1.0));
       }`, [['aPos', 3], ['aS', 4], ['aCol', 4]]);
@@ -36502,7 +36507,7 @@ function hlgLamps() {
   };
   for (const L of LAMP_Q) {
     const p = proj(L.x, L.y, L.z); if (!p || p[2] > 400) continue;
-    if (L.rad) one(L, p, L.rad, L.rad, L.r, L.g, L.b, Math.min(1, L.a));
+    if (L.rad) one(L, p, L.rad * (L.ring || 1), L.rad, L.r, L.g, L.b, Math.min(1, L.a) + (L.ring ? 2 : 0));   // (ring: a glowing brake disc, 095)
     if (L.flare && p[0] > -200 && p[0] < VW + 200 && !hlgHidden(L)) one(L, p, 5.2, 0.234, 255, 250, 235, 0.55 * L.flare);
   }
   const fill = HLG.fill, B = HLG.box, K = GLT.cv.width / VW; HLG.fill = false;
@@ -67630,7 +67635,7 @@ const MG_QUICK = {
       // the jug: it tips as it pours, its spout where you aim
       g.save(); g.translate(x * U, y * U); g.rotate(-0.25 - 0.5 * G.flow); const body = G.look === 'fuel' ? ['#d8362b', '#7c1812'] : G.look === 'feed' ? ['#b9b2a2', '#6c675b'] : G.look === 'coolant' ? ['#e8e4d6', '#9a978c'] : ['#3b4a5c', '#171d26'];
       poly([[0, -0.03], [0.22, -0.16], [0.28, -0.05], [0.03, 0.05]], body[1]); rr(0.18, -0.5, 0.62, 0.66, 0.07, lin(0.18, -0.5, 0.8, 0.1, body[0], body[1])); rr(0.42, -0.6, 0.3, 0.16, 0.05, body[1]); rr(0.48, -0.55, 0.18, 0.07, 0.03, '#17181a'); rr(0.27, -0.33, 0.44, 0.3, 0.03, 'rgba(255,255,255,0.85)');
-      text(G.look === 'fuel' ? 'GAS' : G.look === 'oil' ? '5W-30' : G.look === 'feed' ? 'OATS' : 'COOLANT', 0.49, -0.18, G.look === 'coolant' ? 0.1 : 0.13, '#22252a'); g.restore();
+      text(G.look === 'fuel' ? 'GAS' : G.look === 'oil' ? '5W-30' : G.look === 'feed' ? 'OATS' : G.look === 'brake' ? 'DOT 4' : 'COOLANT', 0.49, -0.18, G.look === 'coolant' ? 0.1 : 0.13, '#22252a'); g.restore();
       // the sight glass, with its two lines
       const h = 1.15, yb = 0.62, Y = v => yb - v / 1.12 * h; rr(1.13, yb - h - 0.05, 0.3, h + 0.1, 0.06, 'rgba(10,12,14,0.85)'); rr(1.18, yb - h, 0.2, h, 0.03, '#23272b'); rr(1.18, Y(G.hi), 0.2, Y(G.lo) - Y(G.hi), 0, 'rgba(159,208,138,0.38)');
       const l = Math.min(1.12, G.lvl); rr(1.18, Y(l), 0.2, yb - Y(l), 0.02, lin(1.18, 0, 1.38, 0, dk, c, dk)); for (const v of [G.lo, G.hi]) rr(1.13, Y(v) - 0.008, 0.3, 0.016, 0, '#9fd08a'); rr(1.21, yb - h, 0.03, h, 0.01, 'rgba(255,255,255,0.22)'); text('FULL', 1.28, Y(G.hi) - 0.075 < yb - h - 0.02 ? yb + 0.13 : Y(G.hi) - 0.075, 0.09, '#d8d5ce');

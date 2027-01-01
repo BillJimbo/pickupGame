@@ -78,7 +78,7 @@ const MG_QUICK = {
       // the jug: it tips as it pours, its spout where you aim
       g.save(); g.translate(x * U, y * U); g.rotate(-0.25 - 0.5 * G.flow); const body = G.look === 'fuel' ? ['#d8362b', '#7c1812'] : G.look === 'feed' ? ['#b9b2a2', '#6c675b'] : G.look === 'coolant' ? ['#e8e4d6', '#9a978c'] : ['#3b4a5c', '#171d26'];
       poly([[0, -0.03], [0.22, -0.16], [0.28, -0.05], [0.03, 0.05]], body[1]); rr(0.18, -0.5, 0.62, 0.66, 0.07, lin(0.18, -0.5, 0.8, 0.1, body[0], body[1])); rr(0.42, -0.6, 0.3, 0.16, 0.05, body[1]); rr(0.48, -0.55, 0.18, 0.07, 0.03, '#17181a'); rr(0.27, -0.33, 0.44, 0.3, 0.03, 'rgba(255,255,255,0.85)');
-      text(G.look === 'fuel' ? 'GAS' : G.look === 'oil' ? '5W-30' : G.look === 'feed' ? 'OATS' : 'COOLANT', 0.49, -0.18, G.look === 'coolant' ? 0.1 : 0.13, '#22252a'); g.restore();
+      text(G.look === 'fuel' ? 'GAS' : G.look === 'oil' ? '5W-30' : G.look === 'feed' ? 'OATS' : G.look === 'brake' ? 'DOT 4' : 'COOLANT', 0.49, -0.18, G.look === 'coolant' ? 0.1 : 0.13, '#22252a'); g.restore();
       // the sight glass, with its two lines
       const h = 1.15, yb = 0.62, Y = v => yb - v / 1.12 * h; rr(1.13, yb - h - 0.05, 0.3, h + 0.1, 0.06, 'rgba(10,12,14,0.85)'); rr(1.18, yb - h, 0.2, h, 0.03, '#23272b'); rr(1.18, Y(G.hi), 0.2, Y(G.lo) - Y(G.hi), 0, 'rgba(159,208,138,0.38)');
       const l = Math.min(1.12, G.lvl); rr(1.18, Y(l), 0.2, yb - Y(l), 0.02, lin(1.18, 0, 1.38, 0, dk, c, dk)); for (const v of [G.lo, G.hi]) rr(1.13, Y(v) - 0.008, 0.3, 0.016, 0, '#9fd08a'); rr(1.21, yb - h, 0.03, h, 0.01, 'rgba(255,255,255,0.22)'); text('FULL', 1.28, Y(G.hi) - 0.075 < yb - h - 0.02 ? yb + 0.13 : Y(G.hi) - 0.075, 0.09, '#d8d5ce');

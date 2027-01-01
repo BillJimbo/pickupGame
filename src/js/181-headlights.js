@@ -62,7 +62,8 @@ function hlgInit() {
       void main() {
         float r = length(vS); if (r >= 1.0) discard;
         vec3 c; float a;
-        if (vC.a < 0.0) { a = r < 0.25 ? mix(0.9, 0.35, r * 4.0) : 0.35 * pow(1.0 - (r - 0.25) / 0.75, 1.6); c = mix(vec3(1.0, 0.98, 0.92), vec3(0.8, 0.87, 1.0), min(1.0, r * 3.0)); a *= -vC.a; }
+        if (vC.a > 1.5) { a = (vC.a - 2.0) * smoothstep(0.18, 0.45, r) * (1.0 - smoothstep(0.66, 1.0, r)); c = vC.rgb; }   // (a hot brake disc: a ring)
+        else if (vC.a < 0.0) { a = r < 0.25 ? mix(0.9, 0.35, r * 4.0) : 0.35 * pow(1.0 - (r - 0.25) / 0.75, 1.6); c = mix(vec3(1.0, 0.98, 0.92), vec3(0.8, 0.87, 1.0), min(1.0, r * 3.0)); a *= -vC.a; }
         else { float e = 1.0 - r, core = 1.0 - smoothstep(0.03, 0.17, r); a = (0.95 * exp(-r * r * 26.0) + 0.3 * e * e * e + 0.16 * e * e) * vC.a; c = mix(vC.rgb, vec3(1.0), core * 0.85); }
         gl_FragColor = vec4(c * min(a, 1.0), min(a, 1.0));
       }`, [['aPos', 3], ['aS', 4], ['aCol', 4]]);
@@ -201,7 +202,7 @@ function hlgLamps() {
   };
   for (const L of LAMP_Q) {
     const p = proj(L.x, L.y, L.z); if (!p || p[2] > 400) continue;
-    if (L.rad) one(L, p, L.rad, L.rad, L.r, L.g, L.b, Math.min(1, L.a));
+    if (L.rad) one(L, p, L.rad * (L.ring || 1), L.rad, L.r, L.g, L.b, Math.min(1, L.a) + (L.ring ? 2 : 0));   // (ring: a glowing brake disc, 095)
     if (L.flare && p[0] > -200 && p[0] < VW + 200 && !hlgHidden(L)) one(L, p, 5.2, 0.234, 255, 250, 235, 0.55 * L.flare);
   }
   const fill = HLG.fill, B = HLG.box, K = GLT.cv.width / VW; HLG.fill = false;

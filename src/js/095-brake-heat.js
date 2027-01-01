@@ -2,8 +2,8 @@
 // The user (2026-12-31): "add brake heat and brake mods/upgrades", and how much it should matter: "Realistic: normal driving
 // never fades them. Hard laps, mountain descents and towing do, sooner in old drum-brake cars than in modern ones."
 // Each axle's brakes have a temperature (S.bkF, S.bkR, in C). The braking they really do (force x speed, so weight, speed,
-// a trailer and a hill all count) goes in as heat; the air takes it out, faster with road speed. Engine braking, regeneration
-// and a locked wheel's sliding tire put nothing in. Past `on` the axle loses bite, down to `low` of it at `full`.
+// a trailer and a hill all count) goes in as heat; the air takes it out, faster with road speed. Engine braking and
+// regeneration put nothing in, and a skidding front wheel half. Past `on` the axle loses bite, down to `low` of it at `full`.
 //   c     heat capacity of the axle's brakes, J per C per kg of car (they are sized to the car), before the axle's share
 //   cool  how well they shed heat, 1 for a vented disc
 //   rear  the share of c a rear axle gets, its brakes being smaller
@@ -110,11 +110,11 @@ function brakeStart() {
   const w = EVT === null && RACE === null ? WARMTH[warmKey()] : null, k = w && w.bk ? Math.exp(-Math.max(0, (performance.now() - w.at) / 1000, storyMin() - w.min) * 0.006) : 0;
   S.bkF = k ? BRAKE_AIR + (w.bk[0] - BRAKE_AIR) * k : 50; S.bkR = k ? BRAKE_AIR + (w.bk[1] - BRAKE_AIR) * k : 45;
 }
-// What is left of them, in tenths, for the racing line's braking points (racingPlan, 410)
+// What is left of them, in tenths and rounded down, for the racing line's braking points (racingPlan, 410)
 function brakeLine() {
   const B = CFG.brakes; if (!B || S.bkF === undefined) return 1;
   const k = brakeBiteAt(B.f, S.bkF) * 0.68 + brakeBiteAt(B.r, S.bkR) * 0.32, was = S.bkLine || 1;
-  return S.bkLine = Math.abs(k - was) > 0.07 || k > 0.985 ? Math.max(0.3, Math.round(k * 10) / 10) : was;
+  return S.bkLine = k > 0.985 ? 1 : k < was || k > was + 0.15 ? Math.max(0.3, Math.floor(k * 10) / 10) : was;
 }
 // The worst of the two axles for the readout: {t (C), lv: 0 fine, 1 getting hot, 2 fading}
 function brakeTemp() {
@@ -149,8 +149,9 @@ function brakeStops(id, stage) {
 }
 
 // ---- Smoke off them, and discs that glow
+const bkReplay = () => !!STUDIO && STUDIO.kind === 'replay';   // (a replay moves the cars without physics: the heat it was left with is not that moment's)
 function brakeSmoke(dt) {   // every drawn frame, from updateExhaust (150)
-  const B = CFG.brakes; if (!B || S.bkF === undefined || SHOWCASE || PAUSED) return;
+  const B = CFG.brakes; if (!B || S.bkF === undefined || SHOWCASE || PAUSED || bkReplay()) return;
   for (const [A, T, front] of [[B.f, S.bkF, true], [B.r, S.bkR, false]]) {
     const x = (T - A.on) / (A.full - A.on); if (x < 0.55) continue;
     for (const [u, v] of smokeWheels(front)) if (Math.random() < Math.min(1, (x - 0.4) * 1.3) * 9 * dt) puff(1, [200, 198, 192], 0.2 + 0.16 * Math.min(1, x), 0.42, 0.4, [u, v, CFG.r || 0.3]);
@@ -161,19 +162,22 @@ function brakeSmoke(dt) {   // every drawn frame, from updateExhaust (150)
 const BRAKE_RAMP = [[500, 120, 12, 4], [620, 205, 34, 8], [760, 255, 92, 20], [900, 255, 158, 52]];
 function brakeGlow(b) {
   const B = CFG.brakes, R = RIGID;
-  if (!DRAW_PLAYER || SHOWCASE || PARKED_CAR || GLS_REC || !B || !R || b !== CFG.body && !(CFG.topId === b) || Math.max(B.f.drum ? 0 : S.bkF || 0, B.r.drum ? 0 : S.bkR || 0) < 500) return;
+  if (!DRAW_PLAYER || SHOWCASE || bkReplay() || PARKED_CAR || GLS_REC || !B || !R || b !== CFG.body && !(CFG.topId === b) || Math.max(B.f.drum ? 0 : S.bkF || 0, B.r.drum ? 0 : S.bkR || 0) < 500) return;
   const C = CARS[b], sh = C.shape || C.sideShape || {}, ex = CAMX - R.ox, ey = CAMY - R.oy, ez = CAMZ - R.oz, dist = Math.hypot(ex, ey); if (dist > 70) return;
   const side = ex * R.rx + ey * R.ry + ez * R.rz, dark = isNightMap() || isDark() ? 1 : isDusk() ? 0.75 : 0.38, N = LOWG() ? 10 : 16, tw = sh.tw || 0.12;
   for (const [A, T, front] of [[B.f, S.bkF, true], [B.r, S.bkR, false]]) {
     if (A.drum || T < 500) continue;
     let i = 1; while (i < BRAKE_RAMP.length - 1 && T > BRAKE_RAMP[i][0]) i++;
     const p = BRAKE_RAMP[i - 1], q = BRAKE_RAMP[i], k = clamp((T - p[0]) / (q[0] - p[0]), 0, 1), c = [1, 2, 3].map(j => Math.round(p[j] + (q[j] - p[j]) * k)), a = clamp((T - 490) / 260, 0, 1) * dark * 0.9;
-    const r = front && sh.rF || CFG.r || 0.31, st = front ? clamp(S.steer || 0, -0.6, 0.6) : 0, cs = Math.cos(st), sn = Math.sin(st);
+    const r = front && sh.rF || CFG.r || 0.31, rd = r * (sh.bike ? 0.62 : 1), st = front ? clamp(S.steer || 0, -0.6, 0.6) : 0, cs = Math.cos(st), sn = Math.sin(st);
     for (const [u, v] of smokeWheels(front)) for (const sd of v ? [Math.sign(v)] : [-1, 1]) {
       if (side * sd < Math.abs(v)) continue;   // (the far side's are behind the car)
       const out = sd * (front && sh.twF || tw) + sd * 0.016, at = (rr, an) => { const du = Math.cos(an) * rr, z = r + Math.sin(an) * rr; return rigidPt(R, u + du * cs - out * sn, v + du * sn + out * cs, z, 0); };
-      brakeRing(at, r, N, c, a);
-      if (dark > 0.5 && a > 0.3 && !LOWG()) { const q0 = at(0, 0); LAMP_Q.push({x: q0[0] + GOX, y: q0[1] + GOY, z: q0[2] - elev(q0[0], q0[1]), rad: r * 1.5, r: 255, g: 118, b: 36, a: a * 0.22, flare: 0}); }
+      brakeRing(at, rd, N, c, a);
+      if (dark > 0.5) {   // (and its light, queued as a lamp: those are drawn after the picture is darkened for the night. ring: how narrow the disc looks from here)
+        const q0 = at(0, 0), e = at(r, 0), vx = q0[0] - CAMX, vy = q0[1] - CAMY;
+        LAMP_Q.push({x: q0[0] + GOX, y: q0[1] + GOY, z: q0[2] - elev(q0[0], q0[1]), rad: rd * 0.74, r: c[0], g: c[1], b: c[2], a: a * 0.62, ring: clamp(Math.abs((e[0] - q0[0]) * vy - (e[1] - q0[1]) * vx) / (r * Math.hypot(vx, vy) || 1), 0.08, 1)});
+      }
     }
   }
 }

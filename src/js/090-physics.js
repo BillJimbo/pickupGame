@@ -974,7 +974,7 @@ function physics(dt) {
   if (S.lockR) Br = -0.65 * capR * Vx / sR;
   // The speed was already worked out with the planned braking; put the difference right
   if (S.lockF || S.lockR || S.absAct) S.v += (Bf + Br - Bplan) / CFG.mass * dt;
-  brakeHeat(dt, S.lockF || air ? 0 : Math.abs(Bf), S.lockR ? 0.35 * Math.abs(Br) : air ? 0 : Math.abs(Br));   // (095; the e-brake's shoes drag and slip before the wheels stop)
+  brakeHeat(dt, air ? 0 : (S.lockF ? 0.5 : 1) * Math.abs(Bf), S.lockR ? 0.35 * Math.abs(Br) : air ? 0 : Math.abs(Br));   // (095; a skidding front wheel keeps catching and slipping, so half of it still goes into the brakes, and the e-brake's shoes drag and slip before the wheels stop)
   const Fxf = fS * (Fd - Fra + Fb) + Bf, Fxr = (1 - fS) * (Fd - Fra + Fb) + Fra + Br;
   S.ax = (Fxf + Fxr) / CFG.mass;
   const Fzr = CFG.mass * (9.81 * CFG.a + S.ax * (S.ax < 0 ? cgB : cgH)) / CFG.wb + DFr, Fzf = CFG.mass * 9.81 + DFf + DFr - Fzr;
