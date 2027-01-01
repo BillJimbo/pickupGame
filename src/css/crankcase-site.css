@@ -1,0 +1,132 @@
+/* CrankCase Parts on the garage computer (409-z-crankcase.js): a parts store's site of its time, navy, yellow and red.
+   Then the cart's page (.sc, 409-z-cart.js), which Curb Appeal uses too, in its own colors */
+#s3pc .pc-body:has(.cc){background:#dfe3ea;padding:0}
+#s3pc .cc{--navy:#14295a;color:#1b2434;min-height:100%;box-sizing:border-box;padding-bottom:14px;font-family:Verdana,"DejaVu Sans",Geneva,sans-serif;font-size:13px}
+#s3pc .cc-top{display:flex;align-items:center;gap:16px;padding:12px 16px;background:linear-gradient(#1f3d80,#14295a);border-bottom:5px solid #d3202a}
+#s3pc .cc-logo{display:flex;align-items:center;gap:8px;margin:0;padding:0;border:0;background:none;cursor:pointer;color:#ffd21f}
+#s3pc .cc-logo b{font:900 27px/1 "Arial Black",Impact,sans-serif;letter-spacing:-.03em}
+#s3pc .cc-logo i{padding:4px 7px;font:800 14px/1 Arial,sans-serif;letter-spacing:.04em;color:#fff;background:#d3202a}
+#s3pc .cc-line{color:#d5def2;font-size:12.5px}
+#s3pc .cc-cart{display:flex;align-items:center;gap:8px;margin:0 0 0 auto;padding:9px 15px;border:1px solid #a37c00;border-radius:3px;font-size:14px;font-weight:700;white-space:nowrap;cursor:pointer;color:#14295a;background:linear-gradient(#ffe773,#ffd21f 50%,#f2bd00)}
+#s3pc .cc-cart:hover{filter:brightness(1.06)}
+#s3pc .cc-cart.on{background:#fff}
+#s3pc .cc-car{display:flex;align-items:center;gap:14px;padding:6px 16px;background:#ffd21f;border-bottom:1px solid #b18d00}
+#s3pc .cc-side{flex:none;width:104px;line-height:0}
+#s3pc .cc-side svg{position:static;display:block;width:100%;height:auto;max-height:46px}
+#s3pc .cc-car label{display:flex;align-items:center;gap:9px;flex-wrap:wrap;min-width:0;font-weight:700;color:#14295a}
+#s3pc .cc-car select{max-width:100%;padding:6px 8px;font:inherit}
+#s3pc .cc-cols{display:grid;grid-template-columns:206px minmax(0,1fr);gap:16px;padding:14px 16px 0;align-items:start}
+#s3pc .cc-nav{display:flex;flex-direction:column;background:#fff;border:1px solid #a9b3c6}
+#s3pc .cc-nav h4{margin:0;padding:6px 10px;font-size:12.5px;color:#fff;background:#14295a}
+#s3pc .cc-nav button{display:flex;align-items:center;gap:8px;margin:0;padding:7px 10px;border:0;border-bottom:1px solid #dde2eb;border-radius:0;font-size:12.5px;text-align:left;color:#1d3f8f;background:#fff;cursor:pointer}
+#s3pc .cc-nav button:hover{background:#eef2fa;text-decoration:underline}
+#s3pc .cc-nav button.on{font-weight:700;color:#14295a;background:#ffe98c}
+#s3pc .cc-nav .ic{width:18px;height:18px;flex:none}
+#s3pc .cc-main{min-width:0}
+#s3pc .cc-main h3{margin:0 0 8px;padding-bottom:5px;font:700 18px/1.2 Verdana,Geneva,sans-serif;color:#14295a;border-bottom:3px solid #d3202a}
+#s3pc .cc-main *+h3{margin-top:18px}
+#s3pc .cc-main h4{margin:12px 0 6px;font-size:14px;color:#14295a}
+#s3pc .cc-tip{margin:0 0 10px;line-height:1.5;color:#3a465c}
+#s3pc .cc-tip.good{padding:10px 12px;font-weight:700;color:#175a1c;background:#e2f3df;border:1px solid #8fc48a}
+#s3pc .cc-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+#s3pc .cc-tiles button{display:flex;align-items:center;gap:10px;margin:0;padding:10px;min-height:54px;border:1px solid #a9b3c6;border-radius:0;text-align:left;font-size:13px;color:#14295a;background:linear-gradient(#fff,#eef1f7);cursor:pointer}
+#s3pc .cc-tiles button:hover{border-color:#14295a;background:#fff6cf}
+#s3pc .cc-tiles .ic{width:28px;height:28px;flex:none;color:#d3202a}
+#s3pc .cc-row{display:grid;grid-template-columns:54px minmax(0,1fr) 168px;gap:13px;margin-bottom:8px;padding:11px 12px;background:#fff;border:1px solid #b9c2d2}
+#s3pc .cc-pic{display:flex;align-items:center;justify-content:center;width:54px;height:54px;color:#14295a;background:#eef1f7;border:1px solid #cdd4e0}
+#s3pc .cc-pic .ic{width:32px;height:32px}
+#s3pc .cc-what b{display:block;font-size:14.5px;line-height:1.25;color:#14295a}
+#s3pc .cc-what p{margin:4px 0 0;line-height:1.45;color:#3a465c}
+#s3pc .cc-stat{display:block;margin-top:3px;font-weight:700;color:#a3121b}
+#s3pc .cc-needs{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:6px;font-size:12px;color:#4c586e}
+#s3pc .cc-needs i{font-style:normal}
+#s3pc .cc-needs .ok{color:#1c6a22}
+#s3pc .cc-needs .no{color:#a3121b}
+#s3pc .cc-buy{display:flex;flex-direction:column;align-items:flex-end;gap:7px;text-align:right}
+#s3pc .cc-buy em{font-style:normal;font-size:12px;font-weight:700;color:#1c6a22}
+#s3pc .cc-buy strong{font-size:20px;line-height:1;color:#1b2434}
+#s3pc .cc-buy strong small{font-size:12px;font-weight:400}
+#s3pc .cc-row:is(.fitted,.owned,.free,.shelf,.way){background:#eef5ec;border-color:#a8c8a4}
+#s3pc .cc-row:is(.full,.big,.none) em{color:#5a6478}
+#s3pc .cc-row.cart{background:#fff8d9;border-color:#d1a800}
+#s3pc .cc-add{width:100%;margin:auto 0 0;padding:8px 10px;border:1px solid #8d1017;border-radius:3px;font-size:13px;font-weight:700;color:#fff;cursor:pointer;background:linear-gradient(#e8434c,#d3202a 50%,#b5141d)}
+#s3pc .cc-add:hover{filter:brightness(1.08)}
+#s3pc .cc-add.in{color:#14295a;border-color:#8a97b0;background:linear-gradient(#fff,#e3e8f1)}
+#s3pc .cc-order{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px;padding:9px 12px;background:#fff;border:1px solid #b9c2d2;border-bottom-width:0}
+#s3pc .cc-order:not(:has(+.cc-order)){border-bottom-width:1px;margin-bottom:10px}
+#s3pc .cc-order i{font-style:normal;font-weight:700}
+#s3pc .cc-foot{margin:16px 16px 0;padding-top:10px;text-align:center;font-size:12px;color:#4c586e;border-top:1px solid #a9b3c6}
+
+/* The cart */
+#s3pc .sc{--edge:#b9c2d2;--row:#fff;--soft:#4c586e;--warn:#a3121b;--go:linear-gradient(#e8434c,#d3202a 50%,#b5141d);--goink:#fff;--btn:linear-gradient(#fff,#e3e8f1);--btnink:#14295a}
+#s3pc .cs .sc{--edge:#55428a;--row:#251a42;--soft:#b9aed6;--warn:#ffb35c;--go:linear-gradient(#ecff8e,#c8f032 48%,#a9d012 52%,#c4ec34);--goink:#171126;--btn:#43306f;--btnink:#fff;max-width:900px;margin:0 auto}
+#s3pc .cs .sc h3{margin:4px 0 10px;font:italic 800 23px/1.15 "Trebuchet MS","Arial Black",sans-serif;color:#fff}
+#s3pc .sc-row{display:grid;grid-template-columns:minmax(0,1fr) auto 84px auto;gap:14px;align-items:center;padding:10px 12px;background:var(--row);border:1px solid var(--edge);border-bottom-width:0}
+#s3pc .sc-row:last-child{border-bottom-width:1px}
+#s3pc .sc-row b{font-size:14px}
+#s3pc .sc-row small{display:block;margin-top:2px;font-size:12px;color:var(--soft)}
+#s3pc .sc-row small.sc-why{font-weight:700;color:var(--warn)}
+#s3pc .sc-row.bad>div>b{text-decoration:line-through;opacity:.75}
+#s3pc .sc-price{font-size:16px;font-weight:700;text-align:right}
+#s3pc .sc-n{display:flex;align-items:center;gap:4px}
+#s3pc .sc-n b{min-width:26px;text-align:center}
+#s3pc .sc-n button,#s3pc .sc-out,#s3pc .sc-back{margin:0;border:1px solid var(--edge,#8a97b0);border-radius:3px;cursor:pointer;color:var(--btnink,#14295a);background:var(--btn,linear-gradient(#fff,#e3e8f1))}
+#s3pc .sc-n button{padding:0;width:32px;height:32px;font-size:18px;line-height:1}
+#s3pc .sc-n button:disabled{opacity:.45;cursor:not-allowed}
+#s3pc .sc-out{padding:7px 11px;font-size:12.5px;font-weight:700}
+#s3pc .sc-sum{display:grid;gap:4px;width:min(320px,100%);margin:14px 0 0 auto}
+#s3pc .sc-sum div{display:flex;justify-content:space-between;gap:20px;color:var(--soft)}
+#s3pc .sc-sum div:first-child{font-size:20px;font-weight:700;color:inherit}
+#s3pc .sc-sum .sc-short{font-weight:700;color:var(--warn)}
+#s3pc .sc-tell{margin:10px 0 0;text-align:right;font-weight:700;color:var(--warn)}
+#s3pc .sc-go{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin-top:14px}
+#s3pc .sc-back{padding:10px 16px;font-size:14px;font-weight:700}
+#s3pc .sc-buy{margin:0;padding:10px 22px;border:1px solid rgba(0,0,0,.4);border-radius:3px;font-size:16px;font-weight:800;cursor:pointer;color:var(--goink);background:var(--go)}
+#s3pc .sc-buy:hover{filter:brightness(1.07)}
+#s3pc .sc-buy:disabled{filter:none;cursor:not-allowed;color:#56616d;background:#dfe5ea;border-color:#b4bfc9}
+#s3pc .sc-note{margin:12px 0 0;text-align:right;font-size:12px;color:var(--soft)}
+/* Curb Appeal's button to it */
+#s3pc .cs-cart{display:flex;align-items:center;gap:8px;margin:0;padding:8px 14px;border:1px solid #c8f032;border-radius:5px;font-size:14px;font-weight:700;white-space:nowrap;cursor:pointer;color:#c8f032;background:#171126}
+#s3pc .cs-cart:hover,#s3pc .cs-cart.on{color:#171126;background:#c8f032}
+#s3pc .cs-cart span{margin:0;font-style:normal;color:inherit;display:inline}
+#s3pc .cs-buy.in{color:#fff;border-color:#8f66cf;background:#43306f}
+/* The workbench: a blocked job's reason over its cart buttons */
+body.s3shop #career .cr-row:has([data-cart]){flex-wrap:wrap;gap:6px 10px}
+@media (max-width:760px){
+  #s3pc .cc-top{flex-wrap:wrap;gap:8px 12px;padding:9px 10px}
+  #s3pc .cc-line{display:none}
+  #s3pc .cc-logo b{font-size:21px}
+  #s3pc .cc-cart{padding:8px 11px;font-size:13px}
+  #s3pc .cc-car{padding:5px 10px}
+  #s3pc .cc-side{width:74px}
+  #s3pc .cc-cols{grid-template-columns:minmax(0,1fr);gap:10px;padding:0 10px}
+  #s3pc .cc-nav{position:sticky;top:0;z-index:1;flex-direction:row;overflow-x:auto;margin:0 -10px;border-width:0 0 1px}
+  #s3pc .cc-nav h4{display:none}
+  #s3pc .cc-nav button{flex:none;min-height:44px;border-bottom:0;border-right:1px solid #dde2eb;white-space:nowrap}
+  #s3pc .cc-row{grid-template-columns:40px minmax(0,1fr);gap:10px}
+  #s3pc .cc-pic{width:40px;height:40px}
+  #s3pc .cc-pic .ic{width:24px;height:24px}
+  #s3pc .cc-buy{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;align-items:center}
+  #s3pc .cc-buy em{margin-right:auto;text-align:left}
+  #s3pc .cc-add{width:auto;margin:0;min-height:42px;padding:8px 16px}
+  #s3pc .cc-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #s3pc .cc-order{grid-template-columns:minmax(0,1fr) auto}
+  #s3pc .cc-order span{grid-column:1/-1;grid-row:2}
+  #s3pc .sc-row{display:flex;flex-wrap:wrap;gap:8px 12px}
+  #s3pc .sc-row>span:empty{display:none}
+  #s3pc .sc-row>div{flex:1 0 100%}
+  #s3pc .sc-price{flex:1;text-align:left}
+  #s3pc .sc-go button{flex:1 1 auto}
+  #s3pc .cs-top .cs-cart{width:100%;justify-content:center}
+  #s3pc .cs-top .cs-cart span{display:inline}
+  #s3pc :is(.cs-car,.cc-car) label{width:100%;min-width:0}
+  #s3pc :is(.cs-car,.cc-car) select{width:100%;min-width:0;box-sizing:border-box}
+}
+body.touch #s3pc :is(.cc-logo,.sc-n button,.sc-out,.cc-nav button,.cs-cart,.cc-cart){min-height:42px}
+body.touch #s3pc .sc-n button{width:42px}
+/* The car list gives way to the cart beside it */
+@media (min-width:761px){
+  #s3pc .cs-car{flex:1 1 0;min-width:0;justify-content:flex-end}
+  #s3pc .cs-car label{flex-wrap:nowrap;min-width:0;white-space:nowrap}
+  #s3pc .cs-car select{min-width:0;flex:0 1 auto;text-overflow:ellipsis}
+}

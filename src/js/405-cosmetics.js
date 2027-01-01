@@ -633,7 +633,7 @@ function cosmShopHtml(car) {
     const q = SM3.on && fits && !have && price ? csState(car, cat, n) : null;   // (the story: parts are ordered from Curb Appeal, 409-z-cosmetic-site.js, and fitted once they are here)
     const action = fitted ? '<span class="bs-fitted">Fitted</span>' : q && s3FindItem(car, csKey(cat, n)) ? `<button class="cr-btn" data-act="cosm" data-key="${cat}:${n}">Install</button>`
       : q && q.k === 'way' ? `<span class="sub">On order: ${s3DueHtml(q.it, true)}</span>`
-      : q ? `<button class="cr-btn" data-act="cosmbuy" data-key="${cat}:${n}"${CAREER.money >= q.price ? '' : ' disabled'}>Order · ${fmt$(q.price)}</button>` : !fits ? `<span class="sub">Does not fit a ${COSM_KIND_NAME[B.kind]}</span>`
+      : q ? cartBtn(car, csKey(cat, n)) : !fits ? `<span class="sub">Does not fit a ${COSM_KIND_NAME[B.kind]}</span>`
       : have ? `<button class="cr-btn ghost" data-act="cosm" data-key="${cat}:${n}">${n ? 'Fit (owned)' : 'Refit stock'}</button>`
       : `<button class="cr-btn" data-act="cosm" data-key="${cat}:${n}"${CAREER.money >= price ? '' : ' disabled'}>${fmt$(price)}</button>`;
     return `<div class="bs-tier t${n}${fitted ? ' fit' : ''}"${fits ? '' : ' style="opacity:0.45"'}>
@@ -641,17 +641,16 @@ function cosmShopHtml(car) {
       ${ic(T.icon, 'big')}<b>${tv.name}</b><span class="stat">${tv.stat || ''}</span><span class="sub">${tv.note || ''}</span>
       <div class="cr-row" style="margin-top:auto">${action}</div></div>`;
   }).join('');
-  return `<h4 class="bs-h">${ic('wing')}Cosmetic mods</h4><p class="sub bs-csum">${cosmSummary(id, p)}${SM3.on ? ` New parts come from Curb Appeal in about ${PP_MIN} minutes. To see one on the car first, look at its site on a garage computer.` : ''}</p>${rig}<div class="bs-tiers">${cards}</div>`;
+  return `<h4 class="bs-h">${ic('wing')}Cosmetic mods</h4><p class="sub bs-csum">${cosmSummary(id, p)}${SM3.on ? ` New parts come from Curb Appeal. Put them in its cart here, and order on a garage computer, where you can also see them on the car first.` : ''}</p>${rig}<div class="bs-tiers">${cards}</div>`;
 }
 // Clicks in the cosmetic rig, caught on the way down: the change is made here and the career's own click handler then
 // saves and redraws (it does that for any data-act it does not know). A purchase that cannot go ahead stops there.
 $('career').addEventListener('click', e => {
-  const b = e.target.closest('[data-act="ccat"], [data-act="cosm"], [data-act="cosmbuy"]');
+  const b = e.target.closest('[data-act="ccat"], [data-act="cosm"]');
   if (!b || b.disabled) return;
   if (b.dataset.act === 'ccat') { CR_COSM_CAT = b.dataset.cat; return; }
   const c = CAREER.cars.find(x => x.uid === CR_BILL_CAR), [cat, raw] = (b.dataset.key || '').split(':'), n = Number(raw), r = c && rosterOf(c);
   if (!c || !COSM_TIERS[cat] || !cosmFits(r.body, cat, n)) { e.stopPropagation(); return; }
-  if (b.dataset.act === 'cosmbuy') { const say = SM3.on && csOrder(c, cat, n); if (!say) { e.stopPropagation(); return; } sfx('ding'); mcSay(say); return; }
   if (SM3.on && SM3.shop && n && !ownedOf(c, cat).includes(n) && csPrice(c, cat, n) && !s3FindItem(c, csKey(cat, n))) { e.stopImmediatePropagation(); return; }
   if (SM3.on && SM3.shop) { e.stopImmediatePropagation(); return s3LightJob(c, 'cosm', {key: b.dataset.key}, cosmTierOf(r.body, cat, n).name); }   // (the story: you fit it yourself, 409-diy.js)
   if (!cosmFit(c, cat, n)) e.stopPropagation();

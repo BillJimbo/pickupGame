@@ -81,10 +81,6 @@ function s3PanelJob(id) {
   const J = PANEL_JOBS[id]; return J ? {skill: J.work, tools: PANEL_TOOLS[J.work], secs: J.secs, name: 'Replace: ' + J.name.toLowerCase(), item: 'panel:' + id} : null;
 }
 const s3PanelPrice = (car, id) => Math.max(Math.round(PANEL_JOBS[id].min * tierMul(rosterOf(car).tier) * 0.3), Math.round(panelCost(car, id) * 0.45));
-function s3PanelRows(car, row) {   // (the parts site's rows for what is bent now)
-  const l = panelList(car); if (!l.length) return '';
-  return '<h4 class="bs-h" style="margin:10px 0 4px">Body panels</h4>' + l.map(q => row('panel:' + q.id, PANEL_JOBS[q.id].name, q.id === 'glass' ? 'Glass and seals.' : q.id.startsWith('lamps') ? 'Lamps, bulbs and trim.' : 'A straight one, painted to match.', s3PanelJob(q.id))).join('');
-}
 // The shop's section: the car from above with its bent panels colored in, the quick job, and a tile for each panel
 const PANEL_MAP = {bumperF: [8, 2, 44, 6], hood: [18, 10, 24, 26], fenderL: [8, 10, 8, 26], fenderR: [44, 10, 8, 26], doorL: [8, 38, 8, 38], doorR: [44, 38, 8, 38],
   trunk: [18, 78, 24, 22], quarterL: [8, 78, 8, 22], quarterR: [44, 78, 8, 22], bumperR: [8, 102, 44, 6], glass: [18, 38, 24, 38], lampsF: [12, 8, 36, 2], lampsR: [12, 100, 36, 2]};

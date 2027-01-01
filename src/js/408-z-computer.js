@@ -108,7 +108,7 @@ function s3PcOpen(app = 'home') {
   if (app === 'home' && !PC_UP) pcBoot();
   PC_UP = true;
 }
-function s3PcClose() { SM3.pc = null; const el = $('s3pc'); if (el) el.hidden = true; document.body.classList.remove('s3pc'); }
+function s3PcClose() { SM3.pc = null; CART.open = ''; const el = $('s3pc'); if (el) el.hidden = true; document.body.classList.remove('s3pc'); }
 const s3PcLeave = () => { s3PcClose(); if (GW.on && s3StoryDue()) s3EnterUnit(); else mcRoomAgain(); };   // (up from the desk: buying your first car there brings Bill over)
 // Starting up: under a second (computer.css), the first time you sit down after opening the game. Any key or click ends it
 let PC_UP = false;
@@ -135,6 +135,7 @@ function s3PcKey(e) {
   if (e.type !== 'keydown') return true;
   const boot = pcBootEnd(), esc = e.code === 'Escape' || e.code === 'Backquote';
   const v = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.code];
+  if (!boot && cartKey(e)) return true;   // (out of a shop's cart: 409-z-cart.js)
   if (!boot && csPadKey(e)) return true;   // (left and right turn the car on Curb Appeal: 409-z-cosmetic-site.js)
   if (!boot && mkKey(e)) return true;   // (the Marketplace has a page within its page, and photos to flip: 409-market-page.js)
   if (esc) {   // (one step back at a time: the start-up, the menu, the window, the desk)
@@ -163,7 +164,7 @@ function s3PcRender(note = '') {
   const el = $('s3pc'), home = !PC_APPS[SM3.pc], A = PC_APPS[SM3.pc];
   note = s3HomeSay(note);   // ("your unit", if home is somewhere else now: the words only, never the page around them)
   const say = note ? `<div class="pc-note" role="status">${note}</div>` : '';
-  const page = home ? pcDesk() + say : `<div class="pc-app"><div class="pc-bar">${pcIcon(SM3.pc)}<b>${A.name}</b><button type="button" class="pc-x" data-pc="home">${mkSite() && MKP.open ? 'Close' : 'Close (Esc)'}</button></div>${say}<div class="pc-body">${s3HomeSay(A.page())}</div></div>`;
+  const page = home ? pcDesk() + say : `<div class="pc-app"><div class="pc-bar">${pcIcon(SM3.pc)}<b>${A.name}</b><button type="button" class="pc-x" data-pc="home">${mkSite() && MKP.open || CART.open ? 'Close' : 'Close (Esc)'}</button></div>${say}<div class="pc-body">${s3HomeSay(A.page())}</div></div>`;
   const menu = `<div class="pc-menu" role="dialog" aria-label="Start menu" hidden><div class="pc-who">${pcIcon('key')}<span><b>${PC_OS}</b><small>${S3_GARAGES[s3GarIn()].name}</small></span></div>
     <div class="pc-list">${Object.entries(PC_APPS).map(([k, P]) => `<button type="button" data-pc="${k}">${pcIcon(k)}<span><b>${P.name}</b><small>${s3HomeSay(P.say)}</small></span></button>`).join('')}</div>
     <div class="pc-foot">${home ? '' : `<button type="button" data-pc="home">${pcIcon('desktop')}Desktop</button>`}<button type="button" data-pc="close">${pcIcon('leave')}Leave the desk</button></div></div>`;

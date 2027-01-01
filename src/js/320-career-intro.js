@@ -717,7 +717,7 @@ function crBill() {
   <div class="cr-row" style="margin-bottom:6px">${SM3.on ? `<span class="sub" style="color:var(--ink)">${s3Place() === 'bills' ? 'On the lift' : 'Working on'}: <b>${carTitle(car)}</b></span><button class="cr-btn" id="s3ShopDone" type="button">Done (Esc)</button>` : `<label class="sub" style="color:var(--ink)">Car on the lift:
     <select id="crBillCar" style="margin-left:6px;font:inherit;background:var(--panel);color:inherit;border:1px solid var(--line);padding:4px">
       ${CAREER.cars.map(c => `<option value="${c.uid}"${c.uid === car.uid ? ' selected' : ''}>${carTitle(c)}</option>`).join('')}</select></label>`}
-    <span class="sub">${partsList(car).length ? 'Fitted: ' + partsList(car).join(', ') : 'Bone stock'}</span></div>`;
+    <span class="sub">${partsList(car).length ? 'Fitted: ' + partsList(car).join(', ') : 'Bone stock'}</span></div>${SM3.on ? cartBenchLine() : ''}`;
   if (SM3.on && dcHides(car)) return head + bwBenchHtml(car) + dcBenchHtml(car);   // (it doesn't run and you don't know why: find that out first, 409-nonrunners.js)
   return head + `
   ${statsStrip(car)}
@@ -731,7 +731,7 @@ function crBill() {
     ${svc('rust', 'rust', 'Rust repair', 'Cut out the rot and weld in new metal. Stops the creaks.', car.rust, true, car.rust <= 0)}
     ${svc('body', 'body', 'Bodywork', 'Dents, cracked panels and loose trim. Stops the rattles, and puts right what a crash did to its cooling, cornering and top speed.', car.body, false, car.body >= 100)}
     <div class="bs-tile"><div class="top">${ic('paint')}<div><b>Paint</b><div class="sub">${gp ? (gp.ok ? 'Pick a color to spray it.' : `<span class="s3why">${gp.why}</span>`) : `A full respray, ${fmt$(repairCost(car, 'paint'))}.`} Rust shows through until it is repaired.</div></div></div>
-      <div class="cr-paints">${paints}</div></div>
+      <div class="cr-paints">${paints}</div>${gp ? `<div class="cr-row"><span></span>${cartGateBtns(gp)}</div>` : ''}</div>
   </div>
   ${panelShopHtml(car)}
   <h4 class="bs-h">${ic('turbo')}Tuning parts</h4>
