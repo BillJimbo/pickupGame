@@ -157,7 +157,7 @@ function drawBox(cp, u0, u1, v0, v1, z0, z1, side, top, end, lamps) {
   // Sort by the box's nearest point to the camera, so a big box is judged by the face that is actually in front
   const rx = -cp.hy, ry = cp.hx;
   const lu = (CAMX - cp.x) * cp.hx + (CAMY - cp.y) * cp.hy, lv = (CAMX - cp.x) * rx + (CAMY - cp.y) * ry;
-  if (cp !== MQ_CP || cp.x !== MQ_X || cp.y !== MQ_Y) { MQ_CP = cp; MQ_X = cp.x; MQ_Y = cp.y; MQ_Z = elev(cp.x, cp.y); }
+  if (cp !== MQ_CP || cp.x !== MQ_X || cp.y !== MQ_Y) { MQ_CP = cp; MQ_X = cp.x; MQ_Y = cp.y; MQ_Z = cp.zb === undefined ? elev(cp.x, cp.y) : cp.zb; }
   const camZ = CAMZ - MQ_Z;
   // Parts given a fixed key keep their place in the order; parts that share a key sort among themselves by distance
   const near = Math.hypot(lu - clamp(lu, u0, u1), lv - clamp(lv, v0, v1), camZ - clamp(camZ, z0, z1));
@@ -173,8 +173,9 @@ function drawBoxNow(cp, u0, u1, v0, v1, z0, z1, side, top, end, lamps) {
   if (GLC.rec) return glcBox(cp, u0, u1, v0, v1, z0, z1, side, top, end);   // (on the graphics chip: see GLC)
   const rx = -cp.hy, ry = cp.hx, pt = CUR_PITCH;
   const R = RIGID, wdz = R && CUR_WHEEL ? wheelDz(R, u0, u1, v0, v1) : 0, P = R ? (u, v, z) => { const q = rigidPt(R, u, v, z, pt); return projZ(q[0], q[1], q[2] + wdz); }
+    : cp.zb !== undefined ? (u, v, z) => projZ(cp.x + cp.hx * u + rx * v, cp.y + cp.hy * u + ry * v, cp.zb + z)
     : (u, v, z) => proj(cp.x + cp.hx * u + rx * v, cp.y + cp.hy * u + ry * v, z + u * pt + LIFT);
-  const ex = CAMX - cp.x, ey = CAMY - cp.y, ez = CAMZ - (R ? R.oz : elev(cp.x, cp.y));
+  const ex = CAMX - cp.x, ey = CAMY - cp.y, ez = CAMZ - (R ? R.oz : cp.zb !== undefined ? cp.zb : elev(cp.x, cp.y));
   const cu = R ? ex * R.fx + ey * R.fy + ez * R.fz : ex * cp.hx + ey * cp.hy;
   const cv = R ? ex * R.rx + ey * R.ry + ez * R.rz : ex * rx + ey * ry;
   const camZ = R ? ex * R.ux + ey * R.uy + ez * R.uz : ez;

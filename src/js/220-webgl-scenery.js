@@ -131,7 +131,7 @@ function glsBuilder() {
     // The 2D code's own box, in a car-style frame: its corners stand on the ground under each (as proj() does)
     box(cp, u0, u1, v0, v1, z0, z1, side, top, end) {
       const rx = -cp.hy, ry = cp.hx;
-      const P = (u, v, z) => { const x = cp.x + cp.hx * u + rx * v, y = cp.y + cp.hy * u + ry * v; return [x, y, elev(x, y) + z]; };
+      const P = (u, v, z) => { const x = cp.x + cp.hx * u + rx * v, y = cp.y + cp.hy * u + ry * v; return [x, y, (cp.zb === undefined ? elev(x, y) : cp.zb) + z]; };   // (zb: a frame with a height of its own, over sloping ground)
       const al = u1 - u0 > 1.5 && v1 - v0 > 0.8 && GLS_ROOFS.has(side) ? 253 : 255;   // (not a shutter or a door in the same color)
       const q = (a, b, c, d, col) => B.poly([P(...a), P(...b), P(...c), P(...d)], col, al);
       q([u1, v0, z0], [u1, v1, z0], [u1, v1, z1], [u1, v0, z1], end);
@@ -165,6 +165,7 @@ function glsFrustum(B, cx, cy, z0, z1, r0, r1, n, rot, rgb, lift, cap) {
 }
 // One tree, the same shapes as drawTree at its near detail (Low: its far detail, two pine layers, no second lump)
 function glsTree(B, t, snow, low) {
+  if (low && t.lite) return;   // (one of a thick wood that Low leaves out: 409-z-hillside-house)
   if (t.kind === 'rail') return glsRail(B, t, low);   // (Old Notch Road's guard rails are baked with its trees: 182)
   if (SEA.on) { const c = seaTree(t); if (!c) return glsBareTree(B, t, low); t = Object.assign({}, t, {rgb: c}); }   // (the story's season: 092)
   const base = elev(t.cx, t.cy), rgb = snow ? t.rgb.map(v => v + (238 - v) * 0.38) : t.rgb;
@@ -767,7 +768,7 @@ function draw(dt) {
   if (!glS) for (const b of S.city) {
     if ((b.cx - CAMX) * cfx + (b.cy - CAMY) * cfy < -8) continue;   // behind the camera: never on screen
     const d = dist(b.cx, b.cy);
-    if (d < treeFar && !hiddenByTerrain(b.cx, b.cy)) items.push({d, fn: () => b.kind ? drawTree(b, d) : drawBuilding(b, false)});
+    if (d < treeFar && !b.lite && !hiddenByTerrain(b.cx, b.cy)) items.push({d, fn: () => b.kind ? drawTree(b, d) : drawBuilding(b, false)});
   }
   for (const car of SHOWCASE ? [] : S.traffic) {
     const cp = carPos(car), d = dist(cp.x, cp.y);

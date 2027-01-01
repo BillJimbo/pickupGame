@@ -118,14 +118,14 @@ function stRoomBuild(id, cars) {
   finally { [CAREER, SM3.on, SM3.gar, SM3.out, GW.L] = was; }
   const es = slots.map(gwCarEntry).filter(Boolean).sort((a, b) => a.car.phI - b.car.phI);
   for (const e of es) { const [x0, x1, y0, y1] = e.bx, m = gwMesh(); gwBlob(B.S, x0 + 0.25, x1 - 0.25, y0 + 0.15, y1 - 0.15, 0.45, 0.5); gwCarBoxes(m, e); e.boxGpu = gwUpload(m); }
-  return {gl: GLT.gl, id, x0: id === 'house' ? S3_HOUSE.in + 0.1 : 0, L, W: B.W || GW_WD, H: ST_ROOF[id] || 3, lights: B.lights, cars: es, room: gwUpload(B.M), shade: gwUpload(B.S), real: SETTINGS.models === 'real' && smInit()};
+  return {gl: GLT.gl, id, x0: id === 'house' ? S3_HOUSE.in + 0.1 : 0, L, W: B.W || GW_WD, H: ST_ROOF[id] || 3, lights: B.lights, cars: es, obst: B.obst || [], room: gwUpload(B.M), shade: gwUpload(B.S), real: SETTINGS.models === 'real' && smInit()};
 }
 // A garage is tight: start in the corner with the most room that still sees the cars' noses, with a wide lens
 function stRoomCam(R) {
   const q = R.room, T = stRoomTarget(R), B = q.cars.map(e => e.bx), g = clamp(T.len * 0.9, 2.2, 4.5); let best = null;
   const x0 = Math.max(q.x0 + 0.4, Math.min(...B.map(b => b[0])) - g), x1 = Math.min(q.L - 0.4, Math.max(...B.map(b => b[1])) + g), y0 = Math.max(0.4, Math.min(...B.map(b => b[2])) - g), y1 = Math.min(q.W - 0.4, Math.max(...B.map(b => b[3])) + g);
   for (const [x, y] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]) {
-    const d = Math.hypot(x - T.x, y - T.y), a = Math.atan2(y - T.y, x - T.x) - T.h, yaw = Math.atan2(Math.sin(a), Math.cos(a)), k = d + Math.cos(yaw) * 2.5 - (q.cars.some(e => x > e.bx[0] - 0.3 && x < e.bx[1] + 0.3 && y > e.bx[2] - 0.3 && y < e.bx[3] + 0.3) ? 6 : 0);
+    const d = Math.hypot(x - T.x, y - T.y), a = Math.atan2(y - T.y, x - T.x) - T.h, yaw = Math.atan2(Math.sin(a), Math.cos(a)), k = d + Math.cos(yaw) * 2.5 - (q.cars.some(e => x > e.bx[0] - 0.3 && x < e.bx[1] + 0.3 && y > e.bx[2] - 0.3 && y < e.bx[3] + 0.3) ? 6 : 0) - (q.obst.some(o => x > o[0] - 0.2 && x < o[1] + 0.2 && y > o[2] - 0.2 && y < o[3] + 0.2) ? 8 : 0);   // (nor inside a tool chest)
     if (!best || k > best.k) best = {k, d, yaw};
   }
   Object.assign(R.cam, {yaw: best.yaw, dist: Math.max(2.2, best.d), z: Math.min(2.1, q.H - 0.5), aim: 0.55, pan: 0, roll: 0, lens: 0.62});

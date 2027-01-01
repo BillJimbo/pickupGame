@@ -186,7 +186,7 @@ function riverCarve(x, y, h) {
 function worldElev(x, y) {
   const n = s3TentElev(x, y, padElev(x, y, worldNatural(x, y))), c = linkNear(x, y, LINK_RWMAX + 22);
   if (!c || c.s <= 0) return n;
-  const f = c.s * (1 - smooth01(c.rw + 1.5, c.rw + 1.5 + c.b, c.d));
+  const f = c.s * (1 - smooth01(c.rw + 1.5, c.rw + 1.5 + (PADE.own ? c.b + (Math.min(c.b, 4) - c.b) * PADE.own : c.b), c.d));
   return n + (c.z - n) * f;
 }
 // The nearest piece of connecting road within maxD (its distance, how far along its road, the road's height, how
@@ -759,7 +759,7 @@ function worldTrees() {
     const pine = rnd() < (Z.m > 0.3 ? 0.85 : Z.fl > 0.3 ? 0.12 : 0.22);
     out.push(makeTree(x, y, pine, rnd, {h: pine ? 9 + rnd() * 8 : 6 + rnd() * 8, peak: Z.fl > 0.4})); n++;
   }
-  return (W.trees = bfTrees(out));   // (the barns' own: 409-z-barn-finds)
+  return (W.trees = hhTrees(bfTrees(out)));   // (the barns' own: 409-z-barn-finds; the hillside house's: 409-z-hillside-house)
 }
 // The step, in the region the car is in, or on the open road
 function worldCtxAt(x, y) {

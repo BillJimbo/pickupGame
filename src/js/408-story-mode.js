@@ -133,13 +133,16 @@ function padNear(x, y, m) {
   return false;
 }
 // The land leveled under each pad, easing back into it over 26 m
+const PADE = {own: 0};   // (how much of the last point asked about is a place with land of its own: the road's strip blends short of it, 360)
 function padElev(x, y, n) {
+  PADE.own = 0;
   const PS = s3PadsOf(); if (!PS) return n;
   for (const P of padsBy(PS, x, y)) {
     if (x < P.bb[0] - 28 || x > P.bb[2] + 28 || y < P.bb[1] - 28 || y > P.bb[3] + 28) continue;
     const q = s3Local(P, x, y), du = Math.max(0, Math.abs(q.u) - P.w / 2), dv = q.v < P.v0 ? P.v0 - q.v : q.v > P.v1 ? q.v - P.v1 : 0, d = Math.hypot(du, dv);
     if (d >= 26) continue;
     const z = P.z0 + (P.z1 - P.z0) * clamp(q.u / P.w + 0.5, 0, 1), w = 1 - smooth01(1, 26, d);
+    if (P.land) { n += (P.land(clamp(q.u, -P.w / 2, P.w / 2), clamp(q.v, P.v0, P.v1), z) - n) * w; PADE.own = w; continue; }   // (a hillside laid out by the place: 409-z-hillside-house)
     n += (z - n) * w;
   }
   return n;
@@ -151,6 +154,7 @@ function padSurface(x, y) {
   if (P.barn) { const q = s3Local(P, x, y); return bfSurface(P, q.u, q.v); }   // (a lane, a yard and a dirt floor: 409-z-barn-finds)
   if (P.meet) return 19;   // (a seller's yard: gravel, 409-meetups)
   const q = s3Local(P, x, y), u = q.u, v = q.v;
+  if (P.surf) return P.surf(u, v);   // (a place that lays out its own drive: 409-z-hillside-house)
   for (const b of P.blds) if (u > b[0] - 1.6 && u < b[1] + 1.6 && v > b[2] - 1.6 && v < b[3] + 0.2 && b[7] !== 'pole') return 2;
   // parking stalls: a row along the road edge (painted lines every 2.8 m, 5.5 m long), on the dealers' lots
   if (P.id !== 'storage') {
@@ -193,6 +197,7 @@ function s3DrawPlace(P) {
   const cp = P.cp, box = (u0, u1, v0, v1, z0, z1, side, top, end) => drawBox(cp, u0, u1, v0, v1, z0, z1, side, top || side, end || side);
   for (const b of P.blds) {
     const [u0, u1, v0, v1, h, col, roof, kind] = b;
+    if (kind === 'own') continue;   // (solid, and drawn by the place itself)
     if (kind === 'pole') {   // a tall sign: a blue panel on two legs
       box(u0 + 0.2, u0 + 0.5, v0 + 0.4, v0 + 0.8, 0, h - 3, '#7c8288'); box(u1 - 0.5, u1 - 0.2, v0 + 0.4, v0 + 0.8, 0, h - 3, '#7c8288');
       box(u0, u1, v0, v1, h - 3.2, h, '#1f4fa0', '#173c7c', '#1f4fa0'); box(u0 + 0.2, u1 - 0.2, v0 - 0.03, v1 + 0.03, h - 2.0, h - 1.2, '#f2f2ee');
@@ -267,7 +272,7 @@ function s3LotCars(P) {
 // On the graphics chip (baked with the world's scenery) and on Classic (items in the depth sort)
 function s3Bake(B) {
   const PS = s3PadsOf(); if (!PS) return;
-  for (const P of PS) { if (P.barn) { bfBake(B, P); continue; } B.obj(P.cx, P.cy, 399); s3DrawPlace(P); }
+  for (const P of PS) { if (P.barn) { bfBake(B, P); continue; } B.obj(P.cx, P.cy, 399); s3DrawPlace(P); if (P.bake) P.bake(P, B); }
   s3VenueBake(B); s3GarBake(B);
 }
 function s3WorldItems(items, dist, glS) {
@@ -277,7 +282,8 @@ function s3WorldItems(items, dist, glS) {
     const d = dist(P.cx, P.cy);
     if (d > 420) continue;
     if (P.barn) { bfItems(P, items, dist, glS); continue; }   // (409-z-barn-finds.js)
-    if (!glS) items.push({d: d + 10, fn: () => s3DrawPlace(P)});
+    if (P.items) P.items(P, items, dist, glS, d);   // (what moves there, and on Classic the place in parts)
+    if (!glS) items.push({d: d + 10 + (P.items ? 60 : 0), fn: () => s3DrawPlace(P)});
     if (d < 220) for (const c of s3LotCars(P)) glcItem(items, dist(c.x, c.y), c.x, c.y, () => { PARKED_CAR = true; DENT_CAR = c.rust !== undefined || P.id === 'new' ? c : rustBeater(c); drawOther(c.body, c.x, c.y, c.h, c.paint); PARKED_CAR = false; });   // (an old one may have rust: 192)
   }
 }

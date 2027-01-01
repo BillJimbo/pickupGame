@@ -448,6 +448,7 @@ function winBuild() {
     addRect(H, h.rects);
     WINL.houses.push(H);
   }
+  if (MAP_KIND === 'world') for (const H of hhWindows()) { addRect(H, H.own); WINL.houses.push(H); }   // (the hillside house: 409)
   return WINL;
 }
 // Is anything between the camera and this point? Another house, or a car (yours in the chase views, a parked car, town

@@ -43,7 +43,7 @@ function skidTires(body, ws) {
 }
 
 // What a tire is on, and the color it leaves there: {loose, c}. Surfaces by the ground's own numbers (surfaceAt, 150)
-const SK_LOOSE = new Set([0, 6, 7, 8, 14, 15, 19, 20, 21, 22, 24, 25, 27]);   // (grass, dirt, gravel, sand)
+const SK_LOOSE = new Set([0, 6, 7, 8, 14, 15, 19, 20, 21, 22, 24, 25, 27, 30, 31, 32]);   // (grass, dirt, gravel, sand)
 const SK_RUBBER = {loose: false, c: [9, 9, 9]};
 function skidGround(x, y) {
   if (!RM.d && MAP_KIND !== 'world') buildRoadMap();   // (a slide before the map's first picture)

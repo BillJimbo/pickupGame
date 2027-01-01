@@ -98,7 +98,7 @@ function seaSnowAt(x, y) {
 }
 // ... from the surface just asked for (360's WS and linkPaint keep what they found)
 function seaSnowOf(sf) {
-  if (WS.conn) return !sf ? SEA.cover : LP_LINK.i < 0 ? SEA.town : sf === 19 ? Math.max(SEA.cover * 0.8, SEA.back) : seaLinkBack(LP_LINK.i) ? SEA.back : SEA.main;
+  if (WS.conn) return !sf || sf >= 30 ? SEA.cover : LP_LINK.i < 0 ? SEA.town : sf === 19 ? Math.max(SEA.cover * 0.8, SEA.back) : seaLinkBack(LP_LINK.i) ? SEA.back : SEA.main;
   if (!WS.sf || !WS.R) return SEA.cover;
   const k = WS.R.kind;
   return k === 'willow' || k === 'suburb' || k === 'city' || k === 'night' ? (DET_K[WS.sf] > 0.6 ? SEA.cover : SEA.town) : seaKindBack(k) ? SEA.back : SEA.main;
@@ -125,7 +125,7 @@ function seaTree(t) {
   const own = t.autumn || t.peak;   // (the fall woods' trees carry their fall colors: green for the rest of the year)
   let rgb = own ? SEA_LEAVES[Math.floor(b * SEA_LEAVES.length)] : t.rgb;
   if (SEA.w[0]) rgb = seaMix(rgb, [132, 168, 72], 0.42 * SEA.w[0]);   // young leaves
-  if (SEA.bloom && !own && c < 0.34) rgb = seaMix(rgb, SEA_BLOSSOM[Math.floor(b * 3)], 0.9 * smooth01(0, 0.5, SEA.bloom - c));
+  if (SEA.bloom && !own && !t.mossy && c < 0.34) rgb = seaMix(rgb, SEA_BLOSSOM[Math.floor(b * 3)], 0.9 * smooth01(0, 0.5, SEA.bloom - c));
   if (SEA.turn) rgb = seaMix(rgb, own ? t.rgb : SEA_TURNED[Math.floor(b * SEA_TURNED.length)], smooth01(0, 0.45, SEA.turn * 1.45 - c));
   if (SEA.w[3] > 0.3) rgb = seaMix(rgb, [116, 82, 52], 0.7);   // (the few that hang on, brown)
   return (t.seaRgb = rgb);
