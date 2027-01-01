@@ -35,7 +35,7 @@ function s3WaitRun(min) {
   if (!GW.on) {
     if (S.engineOn || S.cranking > 0) { S.engineOn = false; S.rpm = 0; S.cranking = 0; }
     S.v = 0; S.vy = 0; S.r = 0;
-    S.temp = Math.min(S.temp, parkedTemp()); S.warm = false; if (S.bkF !== undefined) brakeStart();
+    S.temp = Math.min(S.temp, parkedTemp()); S.warm = false; if (S.bkF !== undefined) brakeStart(); if (S.trF !== undefined) tireStart();
     s3TodApply(); WM.fade = 1;   // (up from black, as fast travel arrives)
   }
   careerSave(); sfx('ding');

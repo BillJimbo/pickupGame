@@ -29000,6 +29000,9 @@ function physics(dt) {
   S.bzv = ((S.bzv || 0) + (-(S.bz || 0) * 190 - (S.bzv || 0) * 15) * dt); S.bz = (S.bz || 0) + S.bzv * dt;   // the springs settle
   S.blv = ((S.blv || 0) + (-(S.bl || 0) * 140 - (S.blv || 0) * 13) * dt); S.bl = (S.bl || 0) + S.blv * dt;
   const air = S.hz > 0.02 || !!S.tip, SG = air ? 0 : surfGrip() * bankGrip * (1 + clamp(S.gw || 0, -0.07, 0.07));   // in the air the tires have nothing to grip
+  // (and each axle's tires by their heat, 096: SGF and SGR, SGD for the driven wheels)
+  tireHeatGrip();
+  const SGF = SG * S.tkF, SGR = SG * S.tkR;
   camStep(dt);
   hybridStep(dt);
   if (CFG.horse) horseStride(dt);
@@ -29056,7 +29059,7 @@ function physics(dt) {
   // the bars go as far as that turn needs (the bike's own geometry, v squared over the corner, plus the tires' slip). So
   // steering alone never drops it; steering and a fistful of brake or throttle together still can.
   if (CFG.trikeTips && CARS[CFG.body].shape.bike) {
-    const loose = onDirt(), ay = Math.max(2, 9.81 * CFG.muR * surfGrip() * bankGrip * (loose ? 0.97 : BIKE_TURN)), v2 = Math.max(1, S.v * S.v);
+    const loose = onDirt(), ay = Math.max(2, 9.81 * CFG.muR * surfGrip() * Math.min(S.tkF, S.tkR) * bankGrip * (loose ? 0.97 : BIKE_TURN)), v2 = Math.max(1, S.v * S.v);
     const most = Math.min(lockMax, CFG.wb * ay / v2 + 0.034 * ay / 9.81) * (S.wh > 0.06 ? 0.3 : 1), tgt = stT * most, back = stT === 0 || tgt * S.steer < 0;
     S.steer = approach(S.steer, tgt, dt * Math.max(most, Math.abs(S.steer)) / (back ? 0.22 : 0.36) * DS('steerRate'));
   } else if (CFG.trikeTips || CFG.horse) S.steer = approach(S.steer, stT * lockMax * tk, dt * 1.4 * DS('steerRate') * tk * rateK);
@@ -29236,7 +29239,7 @@ function physics(dt) {
   // Any excess spins the wheels up: the revs climb while the truck barely moves.
   // The driven axle is the rear on the pickup and the front on the Celica. Acceleration shifts weight off the front.
   // All-wheel drive sends a share of the drive (fS) to the front and grips with the whole car's weight
-  const FWD = CFG.drive === 'front', AWD = CFG.drive === 'awd', fS = FWD ? 1 : AWD ? (CFG.awdFront ?? 0.35) : 0;
+  const FWD = CFG.drive === 'front', AWD = CFG.drive === 'awd', fS = FWD ? 1 : AWD ? (CFG.awdFront ?? 0.35) : 0, SGD = fS * SGF + (1 - fS) * SGR;
   const cgH = CFG.cgH ?? 0.8;                // center of gravity height, meters: how far weight shifts as the car speeds up or brakes
   const cgB = cgH * (CFG.suspCg || 1);      // under braking, stiffer suspension holds the nose up: less weight leaves the rear
   // Aero downforce from cosmetic parts (405-cosmetics.js): N per (m/s)^2 on each axle (CFG.dfF, dfR), so it grows with the
@@ -29260,8 +29263,8 @@ function physics(dt) {
   // Two wheels: leaned over, the back tire is busy cornering, and what is left of its grip is what the throttle gets
   // (never less than a third: open it wide and the tail comes round, up to the limit a rider can hold, below)
   const bike = !!(CFG.trikeTips && CARS[CFG.body].shape.bike);
-  if (bike && !air) slipShare = Math.max(0.34, Math.sqrt(Math.max(0, 1 - Math.min(1, Math.abs(S.fyR || 0) / Math.max(1, CFG.muR * SG * FzDrive)) ** 2))) * clamp((loose ? 1.2 : 1.35) - (S.bikeSl || 0), 0.06, 1);   // (S.bikeSl: how near the tail is to that limit; the rider's wrist eases off as it gets there, so a slide settles instead of growing)
-  const tMax = CFG.muR * LONG_MU * SG * tm * FzDrive * slipShare;
+  if (bike && !air) slipShare = Math.max(0.34, Math.sqrt(Math.max(0, 1 - Math.min(1, Math.abs(S.fyR || 0) / Math.max(1, CFG.muR * SGR * FzDrive)) ** 2))) * clamp((loose ? 1.2 : 1.35) - (S.bikeSl || 0), 0.06, 1);   // (S.bikeSl: how near the tail is to that limit; the rider's wrist eases off as it gets there, so a slide settles instead of growing)
+  const tMax = CFG.muR * LONG_MU * SGD * tm * FzDrive * slipShare;
   // A semi's loaded trailer puts several times the weight on its drive tires: they grip stiffer, and the wheels and
   // driveline it turns weigh more (kept in step, so the wheel speed never overshoots in one step)
   const semiK = S.trailerKg && !S.trk ? 2.5 : 1, KsE = CFG.Ks * semiK, mwE = CFG.mw * semiK;
@@ -29284,7 +29287,7 @@ function physics(dt) {
   // fades as the driven tires take up cornering, so the skidpad, slides and power out of a bend are as they were
   const bite = S.wx ? 1 + (launchBite() - 1) * Math.max(0, 1 - 5 * S.rain) : launchBite();   // (changing weather, 091: gone by the time the road is properly damp)
   if (bite > 1 && S.ww > S.v && S.v > -0.5 && !onDirt() && (!S.rain || S.wx) && !air) {
-    const lat = Math.abs((FWD ? S.fyF : S.fyR) || 0) / Math.max(1, CFG.muR * SG * FzDrive), over = KsE * (S.ww - S.v) / Math.max(1, tMax * bite);
+    const lat = Math.abs((FWD ? S.fyF : S.fyR) || 0) / Math.max(1, CFG.muR * SGD * FzDrive), over = KsE * (S.ww - S.v) / Math.max(1, tMax * bite);
     biteK = 1 + (bite - 1) * clamp(1.2 - 4 * lat, 0, 1) * clamp(1 - (over - 1.15) / 1.15, 0, 1);
     tPk *= biteK;
   }
@@ -29303,7 +29306,7 @@ function physics(dt) {
   Fd = Ftyre; Fb = 0;   // from here on, only the tire force reaches the road
   if (CFG.eAxle) Fd += eAxleForce(dt);
   // Greta's rear motor pushes through the rear tires, so it is kept apart from the front drive in the friction circle
-  const Fra = CFG.rearAssist ? rearAssistForce(dt, CFG.mass * (9.81 * CFG.a + Math.max(0, S.ax) * (CFG.cgH ?? 0.8)) / CFG.wb + DFr, SG) : 0;
+  const Fra = CFG.rearAssist ? rearAssistForce(dt, CFG.mass * (9.81 * CFG.a + Math.max(0, S.ax) * (CFG.cgH ?? 0.8)) / CFG.wb + DFr, SGR) : 0;
   Fd += Fra;
   if (S.ww - S.v > 4 && !S.spin && !air && !CFG.horse) { S.spin = true; if (MAP_KIND !== 'drift' && !driftHere()) log('Wheelspin. Ease off the throttle.', 'warn'); }   // (at the drift park it is the point)
   else if (S.ww - S.v < 1) S.spin = false;
@@ -29314,7 +29317,7 @@ function physics(dt) {
   // (studs grip ice and snow harder than they grip a road, so their brakes may work past the dry figure; every other tire stops at it)
   // (how much of it is there depends on how hot the brakes are: bkBite, 095. brakeEase: a pedal held hard gives up a little
   // over the stop, on any brakes; it keeps the stopping distances as they were matched to real figures)
-  const bkBite = brakeBite(), brakeDec = bkBite * (CFG.brakes ? CFG.brakes.bite : 1) * brakeEase(S.brake * brakeBase() * Math.max(CFG.studs ? SG : 0, Math.min(1, SG + 0.1)) * FX.brake * (CFG.horse ? 0.45 : 1) * (CFG.brakeMul || 1) * (S.trk ? S.trk.brake : S.trailerKg ? 0.85 : 1)
+  const bkBite = brakeBite(), brakeDec = bkBite * (CFG.brakes ? CFG.brakes.bite : 1) * brakeEase(S.brake * brakeBase() * (0.65 * S.tkF + 0.35 * S.tkR) * Math.max(CFG.studs ? SG : 0, Math.min(1, SG + 0.1)) * FX.brake * (CFG.horse ? 0.45 : 1) * (CFG.brakeMul || 1) * (S.trk ? S.trk.brake : S.trailerKg ? 0.85 : 1)
     * (1 + (DFf + DFr) / (CFG.mass * 9.81)));   // (reining a horse back is gentler than brakes; a big truck's air brakes stop it slower, and slower still loaded; downforce presses the tires on harder)
   // The e-brake holds a parked car; on the move it locks the rear wheels instead (in the tire section below)
   const handLock = S.hand && Math.abs(S.v) > 1.5 && !air && !CFG.horse, handDec = S.hand && !handLock ? 4.5 : 0;
@@ -29354,9 +29357,9 @@ function physics(dt) {
   const rearShare = CFG.trikeTips ? 0.4 : Math.max(0.4, 0.8 * CFG.a / CFG.wb);
   // ...and while the rear tires are busy cornering (their sideways force last step, S.fyR) the rear brakes back off in
   // proportion, the way brake-force distribution does, so braking in a turn cannot swing the tail out
-  const latR = Math.min(1, Math.abs(S.fyR || 0) / Math.max(1, CFG.muR * SG * FzrBrake)), latK = Math.sqrt(1 - latR * latR);
+  const latR = Math.min(1, Math.abs(S.fyR || 0) / Math.max(1, CFG.muR * SGR * FzrBrake)), latK = Math.sqrt(1 - latR * latR);
   // (each axle pulls by its own brakes' heat: rears faded less than the fronts do more of the work)
-  const rearB = bkR * Math.min(rearShare * Math.abs(Bn) / bkBite, Math.max(0, (CFG.trikeTips ? 0.4 : CFG.rearEngine || CFG.mid ? 0.85 : 0.7) * CFG.muR * SG * FzrBrake * latK - engRear));   // (rear-heavy cars stay straight under braking, so their rears may do more)   // three-wheelers: their light rear gets less
+  const rearB = bkR * Math.min(rearShare * Math.abs(Bn) / bkBite, Math.max(0, (CFG.trikeTips ? 0.4 : CFG.rearEngine || CFG.mid ? 0.85 : 0.7) * CFG.muR * SGR * FzrBrake * latK - engRear));   // (rear-heavy cars stay straight under braking, so their rears may do more)   // three-wheelers: their light rear gets less
   let Br = -sv * rearB, Bf = Bn - Br;
   // Lockup and ABS. The brakes can ask the front tires for more than they can give, more so while they are also
   // cornering (their sideways force last step, S.fyF, uses up part of the grip) or on a slippery surface. Without ABS the
@@ -29368,7 +29371,7 @@ function physics(dt) {
   // for cornering only, so braking is limited by the tire's full grip (capFL, the larger of the two): a friction
   // ellipse, longer along the car than across it
   const FzrE = CFG.mass * (9.81 * CFG.a + S.ax * (S.ax < 0 ? cgB : cgH)) / CFG.wb + DFr, FzfE = CFG.mass * 9.81 + DFf + DFr - FzrE;
-  const muLF = Math.max(CFG.muF, CFG.muR) * LONG_MU, capF = CFG.muF * SG * FzfE, capFL = muLF * SG * FzfE, capR = CFG.muR * SG * FzrE;
+  const muLF = Math.max(CFG.muF, CFG.muR) * LONG_MU, capF = CFG.muF * SGF * FzfE, capFL = muLF * SGF * FzfE, capR = CFG.muR * SGR * FzrE;
   const latUse = capF > 0 ? Math.min(1, Math.abs(S.fyF || 0) / capF) : 0;
   const availF = capFL * Math.sqrt(1 - latUse * latUse), demF = Math.abs(Bf), Bplan = Bf + Br;
   S.bRatio = capFL > 0 ? demF / capFL : 0;   // (how hard the brakes ask the front tires: about 0.8-0.95 in a straight stop)
@@ -29413,12 +29416,12 @@ function physics(dt) {
   // grip lost at 1 g), which is what keeps a real car from swapping ends when you lift or flick the wheel
   const latG = Math.min(1.2, Math.abs(Vx * Yr) / 9.81), tn = clamp(S.steer / 0.08, -1, 1),
     lltF = (1 - (CFG.llt ?? 0) * latG) * (1 - 0.03 * (FX.fL * (1 + tn) + FX.fR * (1 - tn)));   // (a bent front corner: the outside wheel counts most)
-  const FyfMax = Math.sqrt(Math.max(0, (CFG.muF * lltF * SG * FzfG) ** 2 - FxfC ** 2));
+  const FyfMax = Math.sqrt(Math.max(0, (CFG.muF * lltF * SGF * FzfG) ** 2 - FxfC ** 2));
   // After a handbrake pull the rear tires are sliding, and a sliding tire grips a little less than one that is just
   // rolling, so for a moment (S.driftT) the rear holds about 10% less while it is still well out of line: the drift carries
   S.driftT = S.lockR ? 0.6 : Math.max(0, (S.driftT || 0) - dt);
   const driftMu = S.driftT > 0 && Math.abs(alphaR) > 0.08 ? 1 - 0.1 * Math.min(1, S.driftT / 0.4) : 1;
-  let FyrMax = Math.sqrt(Math.max(0, (CFG.muR * driftMu * SG * FzrG) ** 2 - (0.92 * FxrC) ** 2));   // spinning wheels still keep a little sideways grip, so a slide can be caught
+  let FyrMax = Math.sqrt(Math.max(0, (CFG.muR * driftMu * SGR * FzrG) ** 2 - (0.92 * FxrC) ** 2));   // spinning wheels still keep a little sideways grip, so a slide can be caught
   // A tire can only push back until it stops sliding. Without this limit, at low speed the stiff tire model overshoots
   // every step (most of all on light cars and stiff suspension) and the car wobbles itself slowly round. Each axle may
   // take away at most half of its own sideways slip velocity per step, so the two together never overshoot.
@@ -29428,12 +29431,12 @@ function physics(dt) {
   // drive asks, measured by how fast they slide each way over the road; S.vsR is kept for the traction next step)
   // Only the sliding past the tire's peak counts (its peak slip angle, grip over cornering stiffness, with a fifth to
   // spare): in ordinary hard cornering the tires are not sliding and keep their whole grip for the drive out of the bend
-  const aPk = CFG.muR * SG * FzrG / Math.max(1, CFG.Cr * (loose ? 0.5 : 1)) * 1.2;
+  const aPk = CFG.muR * SGR * FzrG / Math.max(1, CFG.Cr * (loose ? 0.5 : 1)) * 1.2;
   S.vsR = Math.max(0, Math.abs(vSideR) - Math.abs(Vx) * Math.tan(Math.min(1.2, aPk)));
-  S.vsF = Math.max(0, Math.abs(vSideF) - Math.abs(Vx) * Math.tan(Math.min(1.2, CFG.muF * SG * FzfG / Math.max(1, CFG.Cf * (loose ? 0.5 : 1)) * 1.2)));   // (the front tires' the same way; only the skid marks read it, 363)
+  S.vsF = Math.max(0, Math.abs(vSideF) - Math.abs(Vx) * Math.tan(Math.min(1.2, CFG.muF * SGF * FzfG / Math.max(1, CFG.Cf * (loose ? 0.5 : 1)) * 1.2)));   // (the front tires' the same way; only the skid marks read it, 363)
   if (!FWD && !S.lockR && !CFG.trikeTips && !CFG.horse && S.vsR > 0) {
     const sx = Math.abs(S.ww - Vx) + 0.4, lat = S.vsR;
-    FyrMax = Math.max(FyrMax, CFG.muR * driftMu * SG * FzrG * 0.95 * lat / Math.hypot(sx, lat));
+    FyrMax = Math.max(FyrMax, CFG.muR * driftMu * SGR * FzrG * 0.95 * lat / Math.hypot(sx, lat));
   }
   const capFy = 0.5 * Math.abs(vSideF) / dt / (1 / CFG.mass + CFG.a * CFG.a / CFG.Iz), capRy = 0.5 * Math.abs(vSideR) / dt / (1 / CFG.mass + CFG.b * CFG.b / CFG.Iz);
   // A locked wheel ignores the steering: its sideways force is just the slide's friction against the way it moves
@@ -29447,11 +29450,14 @@ function physics(dt) {
   const Fyf = S.lockF ? fade * clamp(-0.8 * capFL * vFy / sF, -capFy, capFy) : fade * clamp(-CFG.Cf * stiffK * alphaF, -Math.min(FyfPk, capFy), Math.min(FyfPk, capFy));
   const Fyr = S.lockR ? fade * clamp(-0.65 * capR * vRy / sR, -capRy, capRy) : fade * clamp(-CFG.Cr * stiffK * alphaR, -Math.min(FyrPk, capRy), Math.min(FyrPk, capRy));
   S.fyF = Fyf; S.fyR = Fyr;
+  // What the sliding puts into the tires (096): sideways, the brakes' small slip (all of it, on a locked wheel) and wheelspin
+  const spinQ = air ? 0 : Math.abs(Fd - Fra) * Math.abs(S.ww - S.v), slipQ = (B, cap) => 0.08 * Math.abs(Vx) * B * B / Math.max(1, cap);
+  tireHeat(dt, air ? 0 : S.lockF ? Math.hypot(Bf, Fyf) * sF : Math.abs(Fyf * vSideF) + slipQ(Bf, capFL) + fS * spinQ, air ? 0 : S.lockR ? Math.hypot(Br, Fyr) * sR : Math.abs(Fyr * vSideR) + slipQ(Br, capR) + (1 - fS) * spinQ);
   if (S.absAct || S.tcsAct || (CFG.electric && S.tcs)) S.tracT = S.t;   // the traction light: when ABS or traction control last worked
   // Tire wear (% of tread a second): a little from rolling, much more the harder the tires work near their grip
   // (cornering, braking and traction together), and fastest while they spin; less on a cool wet road
   if (Math.abs(S.v) > 0.5 || Math.abs(S.ww - S.v) > 1) {
-    const useF = Math.hypot(Fyf, FxfC) / Math.max(1, CFG.muF * SG * Fzf), useR = Math.hypot(Fyr, FxrC) / Math.max(1, CFG.muR * SG * Fzr);
+    const useF = Math.hypot(Fyf, FxfC) / Math.max(1, CFG.muF * SGF * Fzf), useR = Math.hypot(Fyr, FxrC) / Math.max(1, CFG.muR * SGR * Fzr);
     const use = Math.max(useF, useR), sp = Math.min(Math.abs(S.v), 40) / 20;
     S.tireUse = use;
     S.tread = Math.max(0, S.tread - TIRE_LIFE * (CFG.tireWear || 1) * (0.0045 * sp + 0.18 * Math.max(0, use - 0.55) ** 2 * sp + 0.06 * Math.min(Math.abs(S.ww - S.v), 15)) * dt * (1 - 0.4 * (S.rain || 0)));
@@ -29460,7 +29466,7 @@ function physics(dt) {
   // round (how a front- or all-wheel-drive car claws through a corner on the throttle), and a little less of it is
   // forward. Without it, flat out with the fronts spinning they only plowed straight on. The front's sideways total is
   // still held to what its tires can carry (it gives back the grip the pull took, it never adds to it).
-  const FdrvF = !S.lockF && fS > 0 && Vx > 0.5 ? fade * fS * Math.max(0, Fd - Fra) : 0, FyCapF = CFG.muF * lltF * SG * FzfG;
+  const FdrvF = !S.lockF && fS > 0 && Vx > 0.5 ? fade * fS * Math.max(0, Fd - Fra) : 0, FyCapF = CFG.muF * lltF * SGF * FzfG;
   const FyDrv = FdrvF ? clamp(Fyf + FdrvF * Math.sin(stF), -FyCapF, FyCapF) - clamp(Fyf, -FyCapF, FyCapF) : 0;
   if (FdrvF) S.v -= FdrvF * (1 - Math.cos(stF)) / CFG.mass * dt;
   S.r += ((CFG.a * (Fyf + FyDrv) - CFG.b * Fyr) / CFG.Iz) * dt;
@@ -29473,7 +29479,7 @@ function physics(dt) {
     const v = Math.max(2, Math.abs(Vx)), lim = (loose ? 0.4 : 0.14) * v, sl = S.vy - CFG.b * S.r, over = Math.abs(sl) - lim;
     S.bikeOver = over > 0 && Math.abs(Vx) > 5; S.bikeSl = Math.abs(sl) / lim;
     if (over > 0) S.vy -= Math.sign(sl) * over * Math.min(1, dt * 12);
-    const rMax = 1.05 * CFG.muR * SG * 9.81 / v + 0.1;
+    const rMax = 1.05 * CFG.muR * SGR * 9.81 / v + 0.1;
     if (Math.abs(S.r) > rMax) S.r += (Math.sign(S.r) * rMax - S.r) * Math.min(1, dt * 20);
   }
   S.r = clamp(S.r, -3, 3);
@@ -30423,6 +30429,86 @@ function brakeRing(at, r, N, c, a) {
   ctx.fillStyle = `rgba(${c.join()},${(a * 0.8).toFixed(3)})`; ctx.beginPath();
   for (const P of [o, n.reverse()]) { P.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); }
   ctx.fill();
+}
+/* ---------- Tire heat ---------- */
+// The user (2026-12-31): "add tire heat too", as realistic as the brakes: an ordinary tire never asks you to think about it,
+// a slick is weak until it is warm, and any tire goes greasy when it is overheated.
+// Each axle's tires have a temperature (S.trF, S.trR, in C). Rubber sliding over the road heats them (force x the speed it
+// slides at: cornering, braking, wheelspin, a locked wheel), rolling adds a little, and so do hot brakes. Air, speed and a
+// wet road cool them. S.tkF and S.tkR are what is left of each axle's grip: always 1 or less, so every figure tuned to a
+// real test (skidpad, 0-60, stops) is the tire at its best, and a stock tire is at its best from cold.
+//   cold  the temperature where it is at its weakest (raw: the share of its grip it has there)
+//   warm  full grip from here
+//   hot   greasy from here, down to `low` of its grip 50 C on
+const TIRE_KINDS = {
+  street: {cold: 0, warm: 0, raw: 1, hot: 108, low: 0.88},
+  sport: {cold: 5, warm: 40, raw: 0.96, hot: 112, low: 0.88},
+  semi: {cold: 10, warm: 60, raw: 0.92, hot: 116, low: 0.87},
+  slick: {cold: 10, warm: 68, raw: 0.84, hot: 122, low: 0.86},
+  terrain: {cold: 0, warm: 0, raw: 1, hot: 100, low: 0.87},
+  mud: {cold: 0, warm: 0, raw: 1, hot: 90, low: 0.85},
+  rally: {cold: 0, warm: 0, raw: 1, hot: 100, low: 0.87},
+  winter: {cold: 0, warm: 0, raw: 1, hot: 66, low: 0.85},
+  balloon: {cold: 0, warm: 0, raw: 1, hot: 95, low: 0.88},
+  truck: {cold: 0, warm: 0, raw: 1, hot: 118, low: 0.9}
+};
+const TIRE_GREASE = 50;
+// The set a car is on: {k: its kind, c: the heat an axle's tires hold, J/C}. A heavy car's tires are bigger, but not by as much
+// as it weighs, and a grippy car's are wider, so an old muscle car cooks its tires long before a modern
+// sports car does. A bike's are small for its weight
+function tireSpec(id, m = {}) {
+  const C = CARS[id]; if (C.horse) return null;
+  const dt = tierOf(m.dirt), wt = tierOf(m.winter), ty = tierOf(m.tyres), mu = C.grip ? C.grip[1] : 0.95;
+  const k = isAtc(id) ? 'balloon' : dt ? ['', 'terrain', 'mud', 'rally'][dt] : wt ? 'winter' : ty ? ['', 'sport', 'semi', 'slick'][ty] : C.semi ? 'truck' : 'street';
+  return {k: TIRE_KINDS[k], name: k, c: (isBike(id) ? 2000 : 3000) * Math.pow((C.mass || 1300) / 1300, 0.7) * Math.pow(clamp(mu, 0.7, 1.4) / 0.95, 1.5)};
+}
+const tireGripAt = (K, T) => {
+  if (T < K.warm) { const u = Math.min(1.2, (K.warm - T) / (K.warm - K.cold)); return 1 - (1 - K.raw) * u; }
+  if (T <= K.hot) return 1;
+  const u = Math.min(1, (T - K.hot) / TIRE_GREASE); return 1 - (1 - K.low) * u * u * (3 - 2 * u);
+};
+const tireAir = () => (SEA.on ? seaAir() : S.snow ? -5 : 20) - 4 * (S.rain || 0);
+// Before the forces of a step: how much of each axle's grip its heat leaves. On loose ground and in the wet the surface decides
+// more than the rubber does, so it counts for less there
+function tireHeatGrip() {
+  const W = CFG.tire;
+  if (!W || S.ball || MAP_KIND === 'frost') { S.tkF = S.tkR = 1; return; }
+  if (S.trF === undefined || EVT !== null && RX && RX.armed === false) tireStart();   // (they stay in their blankets until you line up)
+  const less = (onDirt() ? 0.25 : 1) * (1 - 0.8 * Math.min(1, S.rain || 0));
+  S.tkF = 1 - (1 - tireGripAt(W.k, S.trF)) * less; S.tkR = 1 - (1 - tireGripAt(W.k, S.trR)) * less;
+}
+// The heat of a step. qF, qR: each axle's sliding, in watts (N x m/s)
+function tireHeat(dt, qF, qR) {
+  const W = CFG.tire; if (!W || S.trF === undefined) return;
+  const v = Math.abs(S.v), A = tireAir(), loose = onDirt(), share = loose ? 0.15 : 0.5 * (1 - 0.4 * (S.rain || 0));
+  const roll = CFG.mass * 9.81 * 0.004 * v, cool = 0.006 + 0.0016 * Math.pow(v, 0.7) * (1 + 1.5 * (S.rain || 0)) + (loose ? 0.004 : 0);
+  const step = (T, q, bk) => { const over = Math.max(0, T - W.k.hot); return clamp(T + ((q * share + roll) / W.c - (T - A) * cool - 0.002 * over * over + Math.max(0, (bk || 0) - 80) * 0.0004) * dt, -30, 260); };
+  S.trF = step(S.trF, qF, S.bkF); S.trR = step(S.trR, qR, S.bkR);
+  if (SHOWCASE || !S.started) return;
+  const w = WARMTH[warmKey()]; if (w) w.tr = [S.trF, S.trR];   // (kept for when you get back in: 080)
+  const k = Math.min(S.tkF, S.tkR), drift = MAP_KIND === 'drift' || driftHere();
+  if (!S.trTold && k < 0.96 && Math.max(S.trF, S.trR) > W.k.hot) { S.trTold = true; if (!drift) log('Your tires are too hot and going greasy. Ease off for a bit and the grip comes back.', 'warn'); }
+  if (!S.trCold && k < 0.95 && Math.max(S.trF, S.trR) < W.k.warm && (S.tireUse || 0) > 0.8 && v > 9 && !loose) { S.trCold = true; log(W.name === 'slick' ? 'Cold slicks: they wake up after a few corners. Easy until then.' : 'These tires grip best warm. Give them a few corners.', 'warn'); }
+}
+// How warm they start: as you left them, or as cold as the day, so a burnout before a run is worth doing on soft tires. A race,
+// timed run or online game starts with them ready: nobody is held on a grid on cold slicks
+function tireStart() {
+  const K = CFG.tire.k, A = tireAir(), race = EVT !== null || RACE !== null || ogOn();
+  if (race) { S.trF = S.trR = Math.max(A, 40, K.warm + 5); return; }
+  const w = WARMTH[warmKey()], k = w && w.tr ? Math.exp(-Math.max(0, (performance.now() - w.at) / 1000, storyMin() - w.min) * 0.006) : 0;
+  S.trF = k ? A + (w.tr[0] - A) * k : A; S.trR = k ? A + (w.tr[1] - A) * k : A;
+}
+// What the racing line counts on, in steps of a fiftieth rounded down, so it is not worked out again every frame (410)
+function tireLine() {
+  if (!CFG.tire || S.tkF === undefined) return 1;
+  const k = Math.min(S.tkF, S.tkR), was = S.tkLine || 1;
+  return S.tkLine = k > 0.995 ? 1 : k < was || k > was + 0.03 ? Math.floor(k * 50) / 50 : was;
+}
+// For the readout: the axle that is furthest from its best, or else the hotter. lv: -1 cold, 0 good, 1 getting hot, 2 greasy
+function tireTemp() {
+  const W = CFG.tire; if (!W || S.trF === undefined || S.ball) return null;
+  const T = tireGripAt(W.k, S.trF) < tireGripAt(W.k, S.trR) ? S.trF : tireGripAt(W.k, S.trF) > tireGripAt(W.k, S.trR) ? S.trR : Math.max(S.trF, S.trR), K = W.k;
+  return {t: T, lv: tireGripAt(K, T) < 0.985 ? (T < K.warm ? -1 : 2) : T > K.hot - 12 ? 1 : 0};
 }
 /* ---------- driver's-eye renderer ---------- */
 // Camera sits in the cab at the truck's position and heading. Projection is a plain pinhole model.
@@ -33553,6 +33639,10 @@ function updateTyreSmoke(dt) {
   if ((S.lockF || S.lockR) && !onDirt() && Math.abs(S.v) > 3) for (const [on, front] of [[S.lockF, true], [S.lockR, false]]) if (on) for (const [u, v] of smokeWheels(front)) {
     if (Math.random() < 0.35) TYRE_SMOKE.push({x: S.x + c * u - s * v, y: S.y + s * u + c * v, z: 0.3,
       vx: (Math.random() - 0.5) * 1.5, vy: (Math.random() - 0.5) * 1.5, vz: 0.6 + Math.random(), age: 0});
+  }
+  // Overheated tires smoke in a slide, driven or not (096)
+  if (CFG.tire && S.trF !== undefined && !onDirt() && !S.rain) for (const [T, slip, front] of [[S.trF, S.vsF, true], [S.trR, S.vsR, false]]) if (T > CFG.tire.k.hot && slip > 1.5) for (const [u, v] of smokeWheels(front)) {
+    if (Math.random() < 0.2) TYRE_SMOKE.push({x: S.x + c * u - s * v, y: S.y + s * u + c * v, z: 0.3, vx: (Math.random() - 0.5) * 1.5, vy: (Math.random() - 0.5) * 1.5, vz: 0.6 + Math.random(), age: 0});
   }
   for (let i = TYRE_SMOKE.length - 1; i >= 0; i--) {
     const p = TYRE_SMOKE[i];
@@ -44844,6 +44934,7 @@ function dmgHud() {
   else {
     figs.push([CFG.electric ? 'Motor' : 'Engine', S.hot ? 'HOT' : Math.round(S.health) + '%', S.hot || S.health < 40 ? 2 : S.health < 70 ? 1 : 0], ['Tires', Math.round(S.tread) + '%', S.tread < 30 ? 2 : S.tread < 60 ? 1 : 0]);
     const bk = brakeTemp(); if (bk && bk.lv) figs.push(['Brakes', bk.lv > 1 ? 'FADING' : 'HOT', bk.lv]);   // (only when there is something to say: 095)
+    const tr = tireTemp(); if (tr && tr.lv) figs.push(['Grip', tr.lv > 1 ? 'GREASY' : tr.lv < 0 ? 'COLD' : 'HOT', tr.lv < 0 ? 4 : tr.lv]);   // (the same: 096)
     if (!CFG.electric) { const f = clamp((S.fuel || 0) / (CFG.tank || 50), 0, 1); figs.push(['Fuel', Math.round(f * 100) + '%', f < 0.12 ? 2 : f < 0.25 ? 1 : 0]); }
     if (CFG.electric || CFG.rearAssist || CFG.eAxle || CFG.hybrid) figs.push(['Battery', Math.round(S.soc * 100) + '%', S.soc < 0.2 ? 2 : (S.ima || 0) > 0.02 ? 3 : (S.ima || 0) < -0.02 || S.regenOn ? 4 : 0]);   // (green while it drives, blue while it charges)
     if (CFG.nosHp) figs.push(['Nitrous', Math.round(S.nosLeft * 100) + '%', S.nos ? 4 : 0]);
@@ -44972,6 +45063,7 @@ function xsRows() {
   rows.push(['power', 'Power now', (p < 10 ? p.toFixed(1) : Math.round(p)) + (metric ? ' kW' : ' hp')]);
   rows.push(['temp', ev ? 'Motor temp' : 'Engine temp', metric ? Math.round(S.temp) + ' °C' : Math.round(S.temp * 9 / 5 + 32) + ' °F', S.hot ? 'var(--bad)' : '']);
   const bk = brakeTemp(); if (bk) rows.push(['brakes', 'Brake temp', metric ? Math.round(bk.t) + ' °C' : Math.round(bk.t * 9 / 5 + 32) + ' °F', ['', 'var(--accent)', 'var(--bad)'][bk.lv]]);   // (the hotter axle: 095)
+  const tr = tireTemp(); if (tr) rows.push(['tires', 'Tire temp', metric ? Math.round(tr.t) + ' °C' : Math.round(tr.t * 9 / 5 + 32) + ' °F', {'-1': '#7db4e8', 0: '', 1: 'var(--accent)', 2: 'var(--bad)'}[tr.lv]]);   // (blue: too cold to grip its best. 096)
   if (CFG.turbo || CFG.sc) { const psi = boostNow() * CFG.boostPsi; rows.push(['boost', 'Boost', metric ? (psi * 0.0689476).toFixed(2) + ' bar' : psi.toFixed(1) + ' psi']); }
   if (!ev && !CFG.auto) rows.push(['stalls', 'Stalls', String(S.stalls || 0)], ['grinds', 'Gear crunches', String(S.grinds || 0)]);
   return rows;
@@ -47637,7 +47729,7 @@ function applyCarDefaults(id, eng) {
     CFG.Cf = kf * C.mass * 9.81 * C.b / C.wb; CFG.Cr = 14 * C.mass * 9.81 * C.a / C.wb;
   }
   CFG.muBrake0 = CFG.muF + CFG.muR;   // the stock tires' grip: braking scales from here as tires and suspension change it
-  CFG.brakes = C.horse || !C.r ? null : brakeSpec(id, 0);   // drums or discs, and how much heat they take (095)
+  CFG.brakes = C.horse || !C.r ? null : brakeSpec(id, 0); CFG.tire = tireSpec(id);   // drums or discs, and how much heat they take (095)
   CFG.stockSC = !!C.stockSC;
   if (C.stockSC) Object.assign(CFG, {sc: true, boostPsi: C.boostPsi});   // a factory supercharger: its whine and its boost gauge
   if (C.stockTurbo) Object.assign(CFG, {turbo: true, stockTurbo: true, boostPsi: C.boostPsi, spoolLo: C.spoolLo, spoolHi: C.spoolHi, spool0: [C.spoolLo, C.spoolHi],
@@ -73046,7 +73138,7 @@ function s3WaitRun(min) {
   if (!GW.on) {
     if (S.engineOn || S.cranking > 0) { S.engineOn = false; S.rpm = 0; S.cranking = 0; }
     S.v = 0; S.vy = 0; S.r = 0;
-    S.temp = Math.min(S.temp, parkedTemp()); S.warm = false; if (S.bkF !== undefined) brakeStart();
+    S.temp = Math.min(S.temp, parkedTemp()); S.warm = false; if (S.bkF !== undefined) brakeStart(); if (S.trF !== undefined) tireStart();
     s3TodApply(); WM.fade = 1;   // (up from black, as fast travel arrives)
   }
   careerSave(); sfx('ding');
@@ -75942,10 +76034,10 @@ function buildRacingLine() {
 }
 // What the car can do right now: cornering grip, braking, its power and its top speed in top gear
 function racingLimits() {
-  const sg = surfGrip(), bank = MAP_KIND === 'oval' || MAP_KIND === 'ovalR' ? 1.45 : 1;
+  const hot = tireLine(), sg = surfGrip() * hot, bank = MAP_KIND === 'oval' || MAP_KIND === 'ovalR' ? 1.45 : 1;
   let lat = 9.81 * Math.min(CFG.muF, CFG.muR) * sg * 0.68 * bank;   // (0.68 since the front-grip handicap went: cars now hold about 0.9 of their tires' grip)   // (a margin under the limit, for a person on a keyboard: skid pad bots held 0.71-0.97 of it)
   if (CFG.trikeTips) lat = Math.min(lat, (CFG.tipAccel || 8) * 0.8);   // three-wheelers and the bike lean over long before the tires go
-  const brake = brakeBase() * Math.max(CFG.studs ? sg : 0, Math.min(1, sg + 0.1)) * (CFG.horse ? 0.45 : 1) * (CFG.brakeMul || 1) * (CFG.brakes ? CFG.brakes.bite : 1) * 0.8;
+  const brake = brakeBase() * hot * Math.max(CFG.studs ? sg : 0, Math.min(1, sg / hot + 0.1)) * (CFG.horse ? 0.45 : 1) * (CFG.brakeMul || 1) * (CFG.brakes ? CFG.brakes.bite : 1) * 0.8;
   let vTop = 90;
   if (CFG.horse) vTop = CFG.horse.vTop;
   else if (CFG.ratios && CFG.fd && CFG.r) {
@@ -76211,8 +76303,8 @@ const PART_TIERS = {
   tyres: {name: 'Tires', icon: 'tyre', tiers: [
     {name: 'Budget tires', stat: 'Factory grip', note: 'Whatever was cheapest at the time. Hard as rocks.'},
     {name: 'Sport tires', stat: '+10% grip on pavement', note: 'A proper performance road tire.', price: 450, grip: 1.1, loose: 0.97},
-    {name: 'Semi-slicks', stat: '+20% grip on pavement', note: 'Barely any tread. Brilliant when warm, legal-ish.', price: 900, grip: 1.2, loose: 0.92},
-    {name: 'Racing slicks', stat: '+30% grip on pavement', note: 'No tread at all. Do not get caught in the rain.', price: 1600, grip: 1.3, loose: 0.85}]},
+    {name: 'Semi-slicks', stat: '+20% grip on pavement', note: 'Barely any tread. A little weak until they are warm, then brilliant. Legal-ish.', price: 900, grip: 1.2, loose: 0.92},
+    {name: 'Racing slicks', stat: '+30% grip on pavement', note: 'No tread at all. They slide about until a few corners have warmed them up. Do not get caught in the rain.', price: 1600, grip: 1.3, loose: 0.85}]},
   // Dirt tires: how the car copes off the pavement (on grass and dirt). offGrip is the share of its grip it keeps there,
   // offDrag how hard the soft ground holds it back (m/s/s), road the small price paid on pavement. Stock road tread keeps
   // 62% (a street tire on loose gravel) and drags 1.2.
@@ -76227,7 +76319,7 @@ const PART_TIERS = {
   // any other tire); ice the share kept on ice (OFF_FEEL's 0.42 for any other tire); wet the share in the rain. Studs hold where nothing else does and skate on bare pavement, more so the longer they are.
   winter: {name: 'Winter tires', icon: 'snowtire', tiers: [
     {name: 'All-season tread', stat: 'Factory', note: 'Fine until it snows. Then it is a sled.'},
-    {name: 'Winter tires', stat: 'Snow grip +40 to 75%, ice grip x2, dry road -6%', note: 'Soft rubber full of little slits that bite into snow. No studs, so they stay quiet and civil on the road. A sports car gives up more, about 15%.', price: 380, road: 0.94, snow: 0.6, top: 0.86, ice: 0.52, wet: 0.77, wear: 1.2, offGrip: 0.7, offDrag: 0.95},
+    {name: 'Winter tires', stat: 'Snow grip +40 to 75%, ice grip x2, dry road -6%', note: 'Soft rubber full of little slits that bite into snow. No studs, so they stay quiet and civil on the road, but drive hard on a dry one and they soon go greasy. A sports car gives up more, about 15%.', price: 380, road: 0.94, snow: 0.6, top: 0.86, ice: 0.52, wet: 0.77, wear: 1.2, offGrip: 0.7, offDrag: 0.95},
     {name: 'Studded winter tires', stat: 'Snow grip +50 to 90%, ice grip x3, dry road -12%', note: 'A hundred carbide studs in each tire. They dig into ice where nothing else will, and slip on dry pavement: leave more room to stop.', price: 520, road: 0.88, snow: 0.66, top: 0.98, ice: 0.82, wet: 0.7, wear: 1.35, offGrip: 0.74, offDrag: 0.85},
     {name: 'Ice racing studs', stat: 'Snow grip +70 to 110%, ice grip x4, dry road -27%', note: 'Long steel spikes, made for racing on frozen lakes. Ice stops mattering. On bare pavement it is like driving on marbles, and it ruins them.', price: 950, road: 0.72, snow: 0.73, top: 1.25, ice: 1.05, wet: 0.55, wear: 2.6, offGrip: 0.8, offDrag: 0.6}]},
   // Suspension: stiff (how quickly the tires build up cornering force: sharper turn-in), grip (the tires kept flat on the
@@ -76421,7 +76513,7 @@ const BIKE_PARTS = {
   weight: bikeTiers('weight', 'Weight reduction', [['Stock weight', 'Every bracket, guard and reflector it left the factory with.'], ['Stripped', 'Passenger pegs, reflectors, tool kit, plate hanger and stands off.', 60], ['Light parts', 'A lithium battery, aluminum bars and sprockets, titanium bolts.', 450], ['Works bike', 'Magnesium covers, a carbon subframe and a very small seat.', 1400]]),
   transmission: bikeTiers('transmission', 'Gearing', [['Stock sprockets', 'Factory gearing.'], ['Sprocket set', 'A tooth off the front or three on the back: shorter for pulling, taller for speed. Starts 12% shorter.', 70], ['Close-ratio gears', 'Smaller drops in revs between gears, and any sprockets you like.', 480], ['Race gear cluster', 'Every gear and the final drive set by hand.', 1100]]),
   suspension: bikeTiers('suspension', 'Suspension', [['Stock suspension', 'Set up for somebody lighter who rides slower.'], ['Springs and oil', 'Springs for your weight and fresh fork oil. Sharper turn-in, less dive.', 160], ['Revalved', 'New valving front and rear, set up at the track.', 420], ['Race fork and shock', 'The good stuff, with more clickers than you have fingers.', 1200]]),
-  tyres: bikeTiers('tyres', 'Tires', [['Stock tires', 'Whatever came on it, squared off in the middle.'], ['Sport tires', 'Rounder, softer, stickier.', 180], ['Track-day tires', 'Barely grooved. They want to be warm.', 320], ['Race slicks', 'No tread at all. Do not get caught in the rain.', 480]]),
+  tyres: bikeTiers('tyres', 'Tires', [['Stock tires', 'Whatever came on it, squared off in the middle.'], ['Sport tires', 'Rounder, softer, stickier.', 180], ['Track-day tires', 'Barely grooved. They want to be warm.', 320], ['Race slicks', 'No tread at all. Slippery until a few corners have warmed them up. Do not get caught in the rain.', 480]]),
   winter: bikeTiers('winter', 'Winter tires', [['Stock tires', 'Two wheels and snow. Good luck.'], ['Winter tires', 'Soft blocks full of slits. You still want both feet ready.', 130], ['Studded tires', 'Carbide studs down the middle and the shoulders. It leans on snow.', 180], ['Ice racing studs', 'Hundreds of steel screws a tire, as raced on frozen lakes. Keep them off the pavement, and off your leg.', 290]]),
   dirt: bikeTiers('dirt', 'Dirt tires', [['Stock tires', 'Made for the ground it was made for.'], ['Dual-sport tires', 'Blocks that still behave on the road.', 110], ['Knobbies', 'Tall soft knobs that dig in and hook up.', 160], ['Desert race tires', 'Stiff sidewalls and spaced-out knobs. The best of both.', 260]])
 };
@@ -76706,6 +76798,7 @@ function applyMods(id, mm) {
   if (su.grip) { CFG.muF *= su.grip; CFG.muR *= su.grip; }
   if (CFG.brakes) CFG.brakes = brakeSpec(id, partCatsFor(id, m.engine).includes('brakes') ? tierOf(m.brakes) : 0);   // (095)
   const wt = partCatsFor(id, m.engine).includes('weight') ? PART_TIERS.weight.tiers[tierOf(m.weight)] : {};
+  CFG.tire = tireSpec(id, m);   // (096)
   CFG.dirtTire = dtt; CFG.bare = isBike(id) ? 0 : tierOf(m.weight);   // how much of the cabin's carpet and sound deadening is gone (the road noise inside, 073)
   if (wt.mass) { CFG.mass *= wt.mass; CFG.Iz *= wt.mass; }   // lighter: quicker, stops shorter, turns in quicker
   CFG.suspCg = su.cg || 1; CFG.suspPitch = su.pitch || 1; CFG.suspDirt = su.dirt || 1;
