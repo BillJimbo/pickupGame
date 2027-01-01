@@ -323,7 +323,7 @@ const patchesLeft = (car, key = tireSetKey(car.parts)) => PATCH.max - ((key === 
 const patchWhyNot = car => treadOf(car) >= PATCH.upTo - 5 ? 'Nothing to do' : patchesLeft(car) <= 0 ? `Patched ${PATCH.max} times: it needs a new set` : '';
 function tireSetPrice(car) {
   const p = car.parts || {}, d = tierOf(p.dirt), t = tierOf(p.tyres), w = tierOf(p.winter);
-  return (w ? [180, 340, 460, 800][w] : d ? [180, 400, 650, 700][d] : [180, 360, 600, 900][t]) * tierMul(rosterOf(car).tier);
+  return (w ? [180, 340, 460, 800][w] : d ? [180, 400, 650, 700][d] : [180, 360, 600, 900, 1300][t]) * tierMul(rosterOf(car).tier);
 }
 const condColor = v => v > 70 ? '#95c46e' : v > 40 ? '#e3a24a' : '#c8553d';
 function condBars(car) {

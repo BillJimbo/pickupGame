@@ -158,26 +158,7 @@ function wheelieStep(dt) {
     if (S.tip) { S.tip.w *= 2.5; log('Looped it!', 'bad'); }
   }
 }
-// Cars: only the real recipe lifts a car's front wheels. An older rear-drive car (soft springs, a live axle: built before
-// 1985), modified well past its stock power (or on the bottle), on tires that hold the launch. The acceleration it takes
-// comes from the weight on the front (carLiftA), about 0.64 g at 50/50 (just under what slicks hold in this game, so it takes big power and the tires both), so tail-heavy cars lift first; a modern car stays down
-// however fast it is. A launch only, fading by about 60 mph, never past CAR_LIFT_MAX (15 degrees), so it cannot go over.
-const CAR_LIFT_MAX = 0.26;
-const carLiftA = () => 9.81 * 1.28 * (CFG.b / CFG.wb) * (CFG.rearEngine ? 0.88 : 1);   // (an engine hung out back helps: a bit less again)
-function carLiftStep(dt) {
-  if (CFG.trikeTips || CFG.horse || CFG.electric || CFG.drive !== 'rear' || !S.sb) return;
-  const C = CARS[CFG.body];
-  if (!C || !(C.year < 1985)) return;
-  const made = ((CFG.hpEst || 0) + (S.nos ? CFG.nosHp || 0 : 0)) / Math.max(1, parseFloat(C.hp) || CFG.hpEst || 1);   // (how far past stock)
-  const aim = made < 1.2 || S.aloft || S.v < 0 ? 0 : CAR_LIFT_MAX * clamp((S.ax - carLiftA()) / 1.5, 0, 1) * clamp(1 - (S.v - 10) / 16, 0, 1);
-  if (!aim && !S.wh) return;
-  S.wh = S.wh || 0; S.whV = S.whV || 0;
-  S.whV += (40 * (aim - S.wh) - 9 * S.whV) * dt; S.wh += S.whV * dt;
-  if (S.wh <= 0) { if (S.whV < -0.5) { sfx('clunk'); S.sb.pv = (S.sb.pv || 0) + S.whV * 0.25; } S.wh = 0; S.whV = 0; }
-  if (S.wh > CAR_LIFT_MAX) { S.wh = CAR_LIFT_MAX; S.whV = 0; }
-  if (S.wh > 0.05 && !S.whTold) { S.whTold = true; log('Front wheels up!', 'ok'); }
-  S.sb.wh = S.wh;
-}
+// (cars: carLiftStep, 097-car-wheelies.js)
 // Three-wheelers roll as a rigid body (2026-12-20; it was a spring toward an angle set by the sideways force). The
 // machine can only tip over the line through an outside rear tire's contact and the front tire's (a delta trike tips
 // diagonally), so what pushes it over is the inertial force across that line: cornering, and braking too, since braking
@@ -529,7 +510,8 @@ const LONG_MU = 1.1;
 // so a skidpad figure alone (which sets muR) leaves such a car short of traction. Never past a drag slick's grip, so
 // stickier tires from the shop add less of it.
 const LAUNCH_MU = 1.4;
-const launchBite = () => Math.min(CFG.launchGrip || 1, Math.max(1, LAUNCH_MU / CFG.muR));
+// Drag slicks (CFG.dragMu): the same bite, up to what warm drag rubber really pulls in a straight line, whatever the car
+const launchBite = () => CFG.dragMu ? Math.max(1, CFG.dragMu / (CFG.muR * LONG_MU)) : Math.min(CFG.launchGrip || 1, Math.max(1, LAUNCH_MU / CFG.muR));
 // How hard a car brakes on its tires (m/s/s, full pedal, dry): 95% of its tires' grip, so stopping follows the tires,
 // a little harder than the car corners as on real cars (from 60 mph, counting the pedal going down: the old pickup on
 // its skinny tires about 180 ft, an AE86 160, a C8 120)
@@ -831,9 +813,12 @@ function physics(dt) {
   // Aero downforce from cosmetic parts (405-cosmetics.js): N per (m/s)^2 on each axle (CFG.dfF, dfR), so it grows with the
   // square of the speed. It loads the tires (drive, braking, cornering) but not the car's mass. None in the air, none stock.
   const q2 = air ? 0 : S.v * S.v, DFf = (CFG.dfF || 0) * q2, DFr = (CFG.dfR || 0) * q2;
+  // With the front wheels off the ground (097) the rears carry the whole car and no more, less what rests on a wheelie bar or
+  // the tail (S.whN). Below that point, and on anything with two or three wheels, this changes nothing.
+  const FzAll = CFG.mass * 9.81 + DFf + DFr - (S.whN || 0), FzTop = CFG.trikeTips || CFG.horse ? Infinity : FzAll, upK = CFG.trikeTips ? 1 : clamp(1 - (S.wh || 0) / 0.02, 0, 1);
   const FzDrive = FWD ? Math.max(0, CFG.mass * (9.81 * CFG.b - Math.max(0, S.ax) * cgH) / CFG.wb + DFf)
                 : AWD ? CFG.mass * 9.81 + DFf + DFr
-                      : CFG.mass * (9.81 * CFG.a + Math.max(0, S.ax) * cgH) / CFG.wb + DFr + (S.trailerKg || 0) * 9.81 * (S.trk ? S.trk.nose : 0.5);   // (half a semi trailer's weight sits on the fifth wheel, over the drive axles)
+                      : Math.min(FzTop, CFG.mass * (9.81 * CFG.a + Math.max(0, S.ax) * cgH) / CFG.wb + DFr) + (S.trailerKg || 0) * 9.81 * (S.trk ? S.trk.nose : 0.5);   // (half a semi trailer's weight sits on the fifth wheel, over the drive axles)
   const tm = CFG.tractionMul || 1;           // drive grip multiplier: 1 is normal, 1000 is infinite
   // Combined slip (2026-12-20, "make drifting better"): a sliding tire's grip points against the way it slides over the
   // road. With the tail out the driven rear tires slide sideways (S.vsR, their sideways slip speed last step) as well as
@@ -890,7 +875,7 @@ function physics(dt) {
   const aCar = Number.isFinite(S.ax) ? S.ax : 0;
   S.ww += (aCar + (Fd + Fb - Ftyre - mwE * aCar) / (mwE + engJ)) * dt;
   Fd = Ftyre; Fb = 0;   // from here on, only the tire force reaches the road
-  if (CFG.eAxle) Fd += eAxleForce(dt);
+  if (CFG.eAxle) Fd += eAxleForce(dt) * upK;   // (its front motor has nothing to push on with the front wheels up)
   // Greta's rear motor pushes through the rear tires, so it is kept apart from the front drive in the friction circle
   const Fra = CFG.rearAssist ? rearAssistForce(dt, CFG.mass * (9.81 * CFG.a + Math.max(0, S.ax) * (CFG.cgH ?? 0.8)) / CFG.wb + DFr, SGR) : 0;
   Fd += Fra;
@@ -956,7 +941,7 @@ function physics(dt) {
   // The front tires' cornering grip (muF) is trimmed below the rears' on purpose, so cars understeer gently; that trim is
   // for cornering only, so braking is limited by the tire's full grip (capFL, the larger of the two): a friction
   // ellipse, longer along the car than across it
-  const FzrE = CFG.mass * (9.81 * CFG.a + S.ax * (S.ax < 0 ? cgB : cgH)) / CFG.wb + DFr, FzfE = CFG.mass * 9.81 + DFf + DFr - FzrE;
+  const FzrE = Math.min(FzTop, CFG.mass * (9.81 * CFG.a + S.ax * (S.ax < 0 ? cgB : cgH)) / CFG.wb + DFr), FzfE = (FzAll - FzrE) * upK;   // (upK: nothing left on front wheels in the air, to steer or to brake)
   const muLF = Math.max(CFG.muF, CFG.muR) * LONG_MU, capF = CFG.muF * SGF * FzfE, capFL = muLF * SGF * FzfE, capR = CFG.muR * SGR * FzrE;
   const latUse = capF > 0 ? Math.min(1, Math.abs(S.fyF || 0) / capF) : 0;
   const availF = capFL * Math.sqrt(1 - latUse * latUse), demF = Math.abs(Bf), Bplan = Bf + Br;
@@ -984,12 +969,12 @@ function physics(dt) {
   // For cornering grip the weight shift lags (the body takes about a quarter of a second to pitch onto its springs), so a
   // stab of the brakes or a lift mid-corner moves grip from the rear to the front over a moment, not in one step
   S.axL = (S.axL ?? S.ax) + (S.ax - (S.axL ?? S.ax)) * Math.min(1, dt / 0.25);
-  const FzrL = CFG.mass * (9.81 * CFG.a + S.axL * (S.axL < 0 ? cgB : cgH)) / CFG.wb + DFr, FzfL = CFG.mass * 9.81 + DFf + DFr - FzrL;
+  const FzrL = Math.min(FzTop, CFG.mass * (9.81 * CFG.a + S.axL * (S.axL < 0 ? cgB : cgH)) / CFG.wb + DFr), FzfL = FzAll - FzrL;
   // ...and a tire grips a little more per kilo when lightly loaded and a little less when heavily loaded (load
   // sensitivity), so the axle the weight leaves loses less than its share: grip goes with load to the power 0.8
   // (downforce counts as load here too, against the static loads below: so it adds grip a little less than in proportion)
   const Fzr0 = CFG.mass * 9.81 * CFG.a / CFG.wb, Fzf0 = CFG.mass * 9.81 - Fzr0;
-  const FzfG = Fzf0 * Math.pow(Math.max(0.05, FzfL / Fzf0), 0.8), FzrG = Fzr0 * Math.pow(Math.max(0.05, FzrL / Fzr0), 0.8);
+  const FzfG = Fzf0 * Math.pow(Math.max(0.05, FzfL / Fzf0), 0.8) * upK, FzrG = Fzr0 * Math.pow(Math.max(0.05, FzrL / Fzr0), 0.8);
   // Friction circle: what sideways grip is left after longitudinal force
   // (a friction ellipse: the tires grip LONG_MU times harder along the car, so a force along it counts that much less)
   // (the whole of the front wheels' pull counts against their grip, as on a real tire: front-drive cars used to count only
@@ -1132,7 +1117,7 @@ function physics(dt) {
   fuelStep(dt);
   const tempWas = S.temp; engineWear(dt, ratio); coldStep(tempWas);
   // Body pitch: the nose lifts under acceleration and dips under braking, on a slightly springy suspension
-  const pitchT = clamp(S.ax * 0.0045, -0.035, 0.035) * (CFG.suspPitch || 1) + (S.trk ? S.trk.sag : 0);   // stiffer suspension: a flatter body (sag: a trailer on the hitch sinks the tail)
+  const pitchT = clamp(S.ax * 0.0045, -0.035, 0.035) * (CFG.suspPitch || 1) * (S.wh > 0 && S.whTop ? Math.max(0, 1 - S.wh / S.whTop) : 1) + (S.trk ? S.trk.sag : 0);   // stiffer suspension: a flatter body (sag: a trailer on the hitch sinks the tail)
   S.pitchV += ((pitchT - S.pitch) * 60 - S.pitchV * 10) * dt;
   S.pitch += S.pitchV * dt;
   if (S.started) S.elapsed += dt;

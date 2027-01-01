@@ -152,6 +152,7 @@ function s3Gate(car, act, cat, raw) {
   const why = [];
   if (!s3HasSkill(J.skill)) why.push(`Learn ${s3Skill(J.skill).name.toLowerCase()} from Bill`);
   for (const t of J.tools) if (!s3ToolHere(t)) why.push(t === 'lift' ? 'Needs a lift: Bill\'s bay, or a garage with one' : `Needs ${/^[aeiou]/i.test(s3Tool(t).name) ? 'an' : 'a'} ${s3Tool(t).name.toLowerCase()}`);
+  if (act === 'part' && cat === 'wheelie' && Number(raw) && CAREER.hauler && CAREER.hauler.on === car.uid) why.push('Unhitch the trailer first');
   let item = null;
   if (J.item) {
     item = s3FindItem(car, J.item);

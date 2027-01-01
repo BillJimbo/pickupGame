@@ -224,7 +224,7 @@ const cosmTier = (id, m, cat) => { const n = tierOf(m && m[cat]); return n > 0 &
 // The tiers fitted as a string of digits in COSM_CATS order ('' when stock): the build's key and the online packet
 function cosmSig(id, m) {
   if (!m || !cosmCapable(id)) return '';
-  const s = COSM_CATS.map(c => cosmTier(id, m, c)).join('');
+  const s = COSM_CATS.map(c => cosmTier(id, m, c)).join('') + barTier(id, m);   // (the last digit: a car's wheelie bar, a tuning part drawn and weighed with these, 097)
   return /[1-9]/.test(s) ? s : '';
 }
 const cosmNames = (id, m) => COSM_CATS.filter(c => cosmTier(id, m, c)).map(c => cosmTierOf(id, c, cosmTier(id, m, c)).name);
@@ -397,6 +397,8 @@ function cosmBuild(id, m) {
     for (const ua of G.axles) { const uu = ua - R * 1.1; sym(rally ? 'w' : 'k', uu - 0.012, uu, v0, v1, zb, 2 * r0 * (rally ? 0.9 : 0.8)); }
     item(t.flaps, G.mid, r0);
   }
+  const bar = +sig[COSM_CATS.length] || 0;
+  if (bar) { const Q = barGeom(id, bar, rideDz); parts.push(...barParts(id, bar, rideDz)); item(PART_TIERS.wheelie.tiers[bar], G.uR - Q.L * 0.6, 0.25); }
   if (t.tint) item(t.tint, (G.ru0 + G.ru1) / 2, Math.max(G.roofZ, 1) - 0.25);
   // The wheels as drawn: radius, tire half-width (0: the car's own), extra track each side, and the rim's look
   let ws = null;
@@ -474,7 +476,7 @@ const cosmPack = (id, m) => cosmSig(id, m);
 function cosmUnpack(id, s) {
   if (typeof s !== 'string' || !/^\d{1,16}$/.test(s) || !CARS[id]) return null;
   const m = {};
-  COSM_CATS.forEach((c, i) => { if (+s[i]) m[c] = +s[i]; });
+  COSM_CATS.forEach((c, i) => { if (+s[i]) m[c] = +s[i]; }); m.wheelie = +s[COSM_CATS.length] || 0;
   return cosmBuild(id, m);
 }
 // A copy of a car for sideSvg with its cosmetic parts on (the body moved by the ride height, the extra parts, the
