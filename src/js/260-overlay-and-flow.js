@@ -33,6 +33,7 @@ function mapIcon(kind) {
   else if (kind === 'rally') add(RALLY_ROUTE, true);
   else if (kind === 'forest') add(FOREST_ROUTE, true);
   else if (kind === 'notch') add(NOTCH_ROUTE, false);
+  else if (kind === 'coast') { const R = COAST_ROUTE; add(R, false); add(R.filter((p, i) => i % 24 === 0).map(([x, y], i) => [x - 330 - 90 * Math.sin(i * 1.7), y]), false, true); }
   else if (kind === 'night') add(NIGHT_CITY.route, true);
   else if (kind === 'freeway') add(NIGHT_FREE.route, true);
   else if (kind === 'trail') { add(TRAIL_ROUTE, true); for (const R of TRAIL_RIVERS) add(R.pts, false, true); }

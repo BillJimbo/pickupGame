@@ -573,6 +573,7 @@ function drawTodGrade() {
   if (NIGHT_WORLD) nightEmissive();   // Midnight City's windows, neon and lamps in the open world (185)
   drawWindowLights();   // lit windows in the towns (366)
   slampGlows();         // and the street lamps' heads
+  coastGlows();         // the Coast Highway's lighthouse (184)
   bfLampLight();        // the lamp in an open barn (409-z-barn-finds)
   rwGlows();            // the drift park's floodlights (177)
   townSignalGlows();    // and Downtown's traffic lights (330)

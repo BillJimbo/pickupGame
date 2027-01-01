@@ -38,7 +38,7 @@ function glsInit() {
   const hp = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT).precision > 0, dv = !!gl.getExtension('OES_standard_derivatives');
   gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, (dv ? '#extension GL_OES_standard_derivatives : enable\n' : '') + `
     precision ${hp ? 'highp' : 'mediump'} float; varying vec4 vCol; varying vec3 vL; varying vec3 vW;
-    uniform vec3 uSun; uniform float uRoof;
+    uniform vec3 uSun; uniform float uRoof; uniform float uAir; uniform vec3 uAirC;
     ${SHADOW_GLSL}
     ${dv ? DIRT_BOX_GLSL : ''}
     void main() {
@@ -59,6 +59,7 @@ function glsInit() {
         float ndl = dot(n, uSun);
         if (ndl > 0.0) c *= 1.0 - uShK * (1.0 - shadowVis(vL, n, ndl)) * 0.45 * min(1.0, ndl * 1.6);
       }` : ''}
+      if (uAir > 0.0) c = mix(c, uAirC, 1.0 - exp(-length(vW) * uAir));   // (the haze off the sea: 184)
       gl_FragColor = vec4(c * al, al);
     }`));
   gl.linkProgram(prog);
@@ -293,7 +294,7 @@ function glsBuild(snow, low) {
   for (const c of GLS.chunks) for (const p of c.parts) { gl.deleteBuffer(p.vb); gl.deleteBuffer(p.ib); }
   const B = glsBuilder(), cells = new Map();
   GLS.cells = [];
-  const R = MAP_KIND === 'world' && WORLD.regions.find(q => q.kind === 'notch'), rails = isNotchMap() ? notchRailPieces() : R ? withRegion(R, notchRailPieces) : [];   // (Old Notch Road's guard rails: 182)
+  const R = MAP_KIND === 'world' && WORLD.regions.find(q => q.kind === 'notch'), rails = isNotchMap() ? notchRailPieces() : isCoastMap() ? coastRailPieces() : R ? withRegion(R, notchRailPieces) : [];   // (Old Notch Road's guard rails: 182)
   for (const b of rails.length ? S.city.concat(rails) : S.city) {
     if (b.kind) {
       const x = b.cx + GOX, y = b.cy + GOY, k = Math.floor(x / GLS_CHUNK) + ',' + Math.floor(y / GLS_CHUNK);   // (as B.obj files it)
@@ -455,6 +456,7 @@ function glsRender(items, dt) {
   if (GSH.on) { shadowBox(gl, L.sc, L.sx, L.sy, L.sz); gl.uniform3f(L.sun, GSH.sd[0], GSH.sd[1], GSH.sd[2]); }
   shadowUniforms(gl, L.sh);
   gl.enableVertexAttribArray(L.pos); gl.enableVertexAttribArray(L.col); gl.enableVertexAttribArray(L.c);
+  airUniforms(gl, GLS.prog, oceanFor() ? airNow() : null);
   const attribs = () => { gl.vertexAttribPointer(L.pos, 3, gl.FLOAT, false, 28, 0); gl.vertexAttribPointer(L.col, 4, gl.UNSIGNED_BYTE, true, 28, 12); gl.vertexAttribPointer(L.c, 3, gl.FLOAT, false, 28, 16); };
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.CULL_FACE);
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -736,6 +738,7 @@ function draw(dt) {
   if (isDirt()) addDirtItems(items, dist);
   if (isMxMap()) addMxItems(items, dist);
   if (isNotchMap()) addNotchItems(items, dist);
+  if (isCoastMap()) addCoastItems(items, dist);
   if (isOvalMap() && !glS) addOvalItems(items, dist);
   if (MAP_KIND === 'airfield') addAirfieldItems(items, dist);
   if (isForestMap() && !SHOWCASE && !glS) addFanItems(items, dist, dt);

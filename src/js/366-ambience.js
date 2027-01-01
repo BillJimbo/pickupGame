@@ -246,6 +246,7 @@ function ambStep(t) {
   const gust = 0.6 + 0.4 * Math.sin(t * 0.31) * Math.sin(t * 0.13 + 1);
   AMB.wind.gain.setTargetAtTime((0.03 + 0.12 * W.hills + (rain ? 0.05 : 0) + (snow ? 0.05 : 0)) * gust * (W.city ? 0.4 : 1), t, 0.8);
   AMB.windBP.frequency.setTargetAtTime(300 + 260 * gust + 200 * W.hills, t, 0.8);
+  coastSurf(t);   // the sea, on the Coast Highway (184)
   const crick = (night || eve) && !rain && !snow && !W.city && !isNightMap() ? (night ? 0.006 : 0.0035) * W.open : 0;
   AMB.cr.forEach((g, i) => g.gain.setTargetAtTime(crick * (1 - i * 0.25), t, 1.5));
   // birdsong: busiest in the morning, none at night, in the rain or in the city

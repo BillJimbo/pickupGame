@@ -139,7 +139,7 @@ function bootDone() { const el = document.getElementById('boot'); if (el && el.r
 addEventListener('error', bootDone);   // (an error while starting up: show whatever there is)
 
 // Where each kind of place is and how long its first picture takes on a quick computer (first visit, later visits), ms
-const LOAD_COST = {world: [1500, 380], notch: [280, 80], freeway: [260, 260], night: [160, 110], trail: [280, 100], cedar: [300, 100],
+const LOAD_COST = {world: [1500, 380], notch: [280, 80], coast: [700, 120], freeway: [260, 260], night: [160, 110], trail: [280, 100], cedar: [300, 100],
   frost: [280, 100], dunes: [260, 90], bayou: [300, 100], suburb: [180, 130], willow: [180, 130],
   lakeside: [180, 80], kestrel: [180, 80], mesa: [200, 80], drift: [170, 80]};
 function loadDest(map, o) {

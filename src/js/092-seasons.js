@@ -84,7 +84,7 @@ function seaTint(c) {
 // How the snow lies: 0 a main road (the Beltway, the roads between the towns, every paved track's own road), 1 a back
 // road (up into the mountains, the woods, the badlands and the farms). The towns' streets are a kind of their own
 const SEA_LOWLAND = new Set(['ring', 'willow', 'suburb', 'city', 'lot', 'plot', 'airfield', 'strip', 'short', 'night', 'oval', 'drift']);
-const SEA_WILD = new Set(['pass', 'rally', 'forest', 'notch', 'trail', 'mx', 'coyote', 'cedar', 'frost', 'bayou', 'dunes', 'dirt']);
+const SEA_WILD = new Set(['pass', 'rally', 'forest', 'notch', 'coast', 'trail', 'mx', 'coyote', 'cedar', 'frost', 'bayou', 'dunes', 'dirt']);
 function seaLinkBack(li) {
   const Lk = WORLD.links[li]; if (!Lk || Lk.closed) return 0;
   if (Lk.back === undefined) { const low = e => e.link ? e.link.every(k => SEA_LOWLAND.has(k)) : SEA_LOWLAND.has(e.r); Lk.back = low(Lk.a) && low(Lk.b) ? 0 : 1; }
@@ -119,6 +119,7 @@ const seaMix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k,
 function seaTree(t) {
   if (t.sea === SEA.key) return t.seaRgb;
   t.sea = SEA.key;
+  if (t.evergreen && t.kind !== 'pine') return (t.seaRgb = t.rgb);   // (the coast's salal)
   if (t.kind === 'pine') return (t.seaRgb = seaMix(t.rgb, [44, 66, 54], 0.45 * SEA.w[3]));
   const a = seaDice(t, 1), b = seaDice(t, 2), c = seaDice(t, 3);
   if (a > SEA.leaf) return (t.seaRgb = null);

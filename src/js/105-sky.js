@@ -109,6 +109,7 @@ function skyKindNow() {
   if (SHOWCASE) return SHOW.sky;
   if (isNightMap()) return 'city';
   const tod = todNow();
+  if (isCoastMap()) return coastSky(tod);   // (184)
   if ((isTrailMap() || MAP_KIND === 'coyote') && tod === 'day') return 'canyon';
   if (isRaceway() && tod === 'day') return RACEWAYS[MAP_KIND].sky;
   if (tod !== 'day') return TOD[tod].sky;

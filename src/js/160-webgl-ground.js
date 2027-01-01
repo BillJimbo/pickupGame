@@ -12,7 +12,7 @@ const GLT = {ok: null, gl: null, cv: null, prog: null, tiles: new Map(), key: ''
 const GLT_T = 64, GLT_G = 32, GLT_N = 128, GLT_FAR = 240, GLT_RING = 160;
 // (Boulder Canyon sees much further: its hills were cut off short against the sky. Low graphics: 70% as far)
 // (In the open world: as far as the nearest trail's own map, coming up to one, or its rocks would hang in the sky)
-const glFar = () => (isTrailMap() ? 460 : isOffMap() ? OFFROAD[MAP_KIND].far : isRaceway() ? 400 : MAP_KIND === 'world' ? worldFar().far : GLT_FAR) * (LOWG() ? 0.7 : 1);
+const glFar = () => (isTrailMap() ? 460 : isOffMap() ? OFFROAD[MAP_KIND].far : isCoastMap() ? 300 : isRaceway() ? 400 : MAP_KIND === 'world' ? worldFar().far : GLT_FAR) * (LOWG() ? 0.7 : 1);
 const WFAR = {far: 240, k: 0, fill: null};
 function worldFar() {
   WFAR.far = GLT_FAR; WFAR.k = 0; WFAR.fill = null;
@@ -34,7 +34,7 @@ function worldFar() {
 // (blades and speckle on grass, grain in asphalt, stones in gravel, bits of leaf), scaled per surface by the color
 // texture's alpha (DET_K), plus broad patches at every distance. Baking also works in greener and drier patches of grass,
 // bare earth on steep banks and darker creases, and the far ground fades into the horizon's color (groundFillRgb).
-const GLT_CRISP = {circuit: 1, circuitR: 1, short: 1, shortR: 1, pass: 1, passR: 1, dirt: 2, mx: 2, coyote: 2, rally: 2, rallyR: 2, forest: 2, forestR: 2, notch: 3, notchR: 3};
+const GLT_CRISP = {circuit: 1, circuitR: 1, short: 1, shortR: 1, pass: 1, passR: 1, dirt: 2, mx: 2, coyote: 2, rally: 2, rallyR: 2, forest: 2, forestR: 2, notch: 3, notchR: 3, coast: 3, coastR: 3};
 for (const k in RACEWAYS) GLT_CRISP[k] = 6;   // (the raceways: asphalt, white edges, red and white curbs)
 const DET_K = {0: 1, 1: 0.45, 2: 0.5, 3: 0.12, 4: 0.12, 5: 0.12, 6: 0.85, 7: 0.9, 8: 0.9, 9: 0.45, 10: 0.5, 11: 0.4, 12: 0.45, 13: 0.45, 14: 0.9, 15: 0.9, 16: 0.45, 17: 0.12, 18: 0.12, 19: 0.95, 20: 0.7, 26: 0.15, 27: 1, 28: 0.45, 29: 0.4, 30: 1, 31: 1, 32: 0.8};
 // The color beyond the end of the ground (the sky's ground fill), which the far ground fades into
@@ -49,6 +49,7 @@ function groundFillDry() {
 }
 function groundFillPlain() {
   if (isTrailMap()) return [143, 106, 72];
+  if (isCoastMap()) return [84, 112, 126];   // (the sea: only Classic shows it, 184)
   if (isOffMap()) return snowGround() ? [196, 200, 206] : OFFROAD[MAP_KIND].fill;
   if (isNightMap()) return [13, 14, 20];
   if (snowGround()) return [196, 200, 206];
@@ -115,8 +116,9 @@ function glInit() {
       attribute vec3 aPos; attribute vec3 aNrm; attribute vec2 aUV;
       uniform vec3 uCam; uniform vec2 uCS; uniform float uF; uniform vec2 uCtr; uniform vec2 uSize; uniform vec2 uTO; uniform vec2 uRoll;
       uniform vec3 uShC; uniform vec3 uShX; uniform vec3 uShY; ${TILT_GLSL}
-      varying vec2 vUV; varying vec3 vN; varying float vFwd; varying vec2 vD; varying vec2 vShL;
+      varying vec2 vUV; varying vec3 vN; varying float vFwd; varying vec2 vD; varying vec2 vShL; varying float vZ;
       void main() {
+        vZ = aPos.z;
         float dx = aPos.x - uCam.x, dy = aPos.y - uCam.y;
         float f = dx * uCS.x + dy * uCS.y, r = dy * uCS.x - dx * uCS.y, u = aPos.z - uCam.z; vFwd = f; tilt(f, u);   // (vFwd: along the ground, whatever way the camera is tilted)
         // proj(): x = ctr.x + F r / f, y = ctr.y - F u / f, as clip coordinates with w = f (so it is perspective-correct);
@@ -138,8 +140,8 @@ function glInit() {
       uniform sampler2D uTex; uniform sampler2D uAux; uniform sampler2D uDet; uniform sampler2D uAux2;
       uniform vec3 uSun; uniform float uWet; uniform float uDull; uniform float uSnow; uniform float uFar; uniform float uHaze; uniform vec3 uFill;
       uniform int uMode; uniform float uW; uniform vec3 uAsph; uniform vec3 uLine; uniform vec3 uShou; uniform vec3 uDirt; uniform vec3 uBerm; uniform vec3 uYel; uniform vec3 uGrav;
-      uniform float uShOn; uniform float uSea; uniform vec3 uRoadSn;
-      varying vec2 vUV; varying vec3 vN; varying float vFwd; varying vec2 vD; varying vec2 vShL;
+      uniform float uShOn; uniform float uSea; uniform vec3 uRoadSn; uniform float uAir; uniform vec3 uAirC;
+      varying vec2 vUV; varying vec3 vN; varying float vFwd; varying vec2 vD; varying vec2 vShL; varying float vZ;
       float band(float d, float a, float b, float w) { return smoothstep(a - w, a + w, d) * (1.0 - smoothstep(b - w, b + w, d)); }
       // A road from the distance d to its center line: mode 1 paved track (white edge lines, gray shoulders), 2 dirt with
       // berms, 3 a country road with a double yellow and gravel; 4 a county road (dashed yellow center, white edges,
@@ -226,10 +228,23 @@ function glInit() {
         float near = 1.0 - smoothstep(10.0, 45.0, vFwd);
         float fine = texture2D(uDet, vD / 6.4).r - 0.5, clump = texture2D(uDet, vD / 6.4).g - 0.5, broad = texture2D(uDet, vD / 96.0).b - 0.5;
         col *= 1.0 + k * (near * (0.42 * fine + 0.32 * clump) + 0.16 * broad);
+        vec3 nn = normalize(vN);
+        if (uAir > 0.0) {   // rock faces on the coast (184): laid-down beds, ledges and cracks, which the color texture, painted from above, smears out
+          float st = (1.0 - smoothstep(0.52, 0.8, nn.z)) * (1.0 - onRoad);
+          if (st > 0.0) {
+            vec2 h = vec2(abs(nn.x) > abs(nn.y) ? vD.y : vD.x, vZ + vD.x * 0.12);
+            float lay = texture2D(uDet, vec2(h.x / 96.0, h.y / 9.6)).b - 0.5, crag = texture2D(uDet, h / vec2(19.2, 9.6)).g - 0.5, crack = texture2D(uDet, h / vec2(6.4, 12.8) + 0.37).g, up = texture2D(uDet, vec2(h.x / 96.0, h.y / 9.6 + 0.03)).b - 0.5 - lay;
+            float fd = 1.0 / (1.0 + vFwd * 0.008);
+            col *= 1.0 + st * (0.95 * lay + 0.9 * crag + 0.5 * (crack - 0.5) * fd - 0.55 * smoothstep(0.62, 0.72, crack) * fd);
+            col = mix(col, vec3(0.25, 0.30, 0.14), st * 0.55 * smoothstep(0.05, 0.2, crag + lay * 0.6) * smoothstep(6.0, 14.0, vZ));   // (moss on the ledges)
+            nn = normalize(nn + st * vec3(crag * 0.9, crag * 0.5, up * 7.0 + crack - 0.5) * fd);
+          }
+        }
         // the baked tree shadows (A), except inside the sun's shadow map, where the real ones are laid over the ground (225)
         col *= mix(mix(x.a, 1.0, uDull), 1.0, uShOn * (1.0 - smoothstep(0.8, 0.98, max(abs(vShL.x), abs(vShL.y)))));
-        col *= (0.45 + 0.6 * max(0.0, dot(normalize(vN), uSun))) * uWet;
-        gl_FragColor = vec4(mix(col, uFill, smoothstep(uFar * 0.55, uFar, vFwd) * uHaze), 1.0);
+        col *= (0.45 + 0.6 * max(0.0, dot(nn, uSun))) * uWet;
+        col = mix(col, uFill, smoothstep(uFar * 0.55, uFar, vFwd) * uHaze);
+        gl_FragColor = vec4(uAir > 0.0 ? mix(col, uAirC, 1.0 - exp(-vFwd * uAir)) : col, 1.0);   // (the haze off the sea: 184)
       }`));
     gl.linkProgram(prog);
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
@@ -274,6 +289,7 @@ function glReset() {
 function groundRgb(wx, wy, flags, sfo) {
   if (MAP_KIND === 'world') return worldGroundRgb(wx, wy, sfo);
   const sf = sfo ?? surfaceAt(wx, wy);
+  if (isCoastMap() && !sf) return coastGround(wx, wy, sf, flags.snow);   // (184)
   if (isTrailMap()) return trailGround(wx, wy, sf);
   if (isOffMap()) { const c = offGround(wx, wy); return flags.snow && MAP_KIND !== 'frost' && !(offElev(wx, wy) < OFFROAD[MAP_KIND].zw) ? mix3(c, [228, 234, 242], Math.abs(OL.o) < CFG.RW ? 0.45 : 0.8) : c; }   // (snowed on: the track shows through)
   if (isRaceway()) return rwGround(wx, wy, sf, flags.snow);
@@ -294,7 +310,7 @@ function crispRgb(sf, flags) {
 function glSegHash() {
   if (GLT.segFor === RM.d) return GLT.segHash;   // (SEGS is refilled in place for each map; the raster is rebuilt)
   const H = new Map(), C = 16;
-  if (isNotchMap()) smoothRoad(SEGS);   // (182)
+  if (isNotchMap() || isCoastMap()) smoothRoad(SEGS);   // (182)
   for (const g of SEGS) {
     const bx = g.ax + g.dx * g.len, by = g.ay + g.dy * g.len;
     for (let i = Math.floor(Math.min(g.ax, bx) / C) - 1; i <= Math.floor(Math.max(g.ax, bx) / C) + 1; i++)
@@ -319,12 +335,16 @@ function glShadowIndex(SD) {
   GLT.shFor = S.city; GLT.shSea = SEA.key; GLT.shIdx = idx;
   return idx;
 }
+const SURF = (x, y) => surfaceAt(x, y);
 // Bake one tile: its mesh (heights, normals, texture coordinates), its color texture and its aux texture (road distance, shade).
 // glBakeTileGen does it a piece at a time (it yields every few rows of texels: a tile takes 2-5 ms on most maps but 16 ms
 // in the open world, where every texel asks which region and road it is near), so glTerrain can spread a far tile over
 // several frames; glBakeTile runs it straight through
-function glBakeTile(tx, ty, flags) { const g = glBakeTileGen(tx, ty, flags); let r; while (!(r = g.next()).done); return r.value; }
-function* glBakeTileGen(tx, ty, flags) {
+function glBakeTile(tx, ty, flags, deck) { const g = glBakeTileGen(tx, ty, flags, deck); let r; while (!(r = g.next()).done); return r.value; }
+// (deck: a piece of the Coast Highway's bridge, {x, y, dx, dy, hl, hw, z}: the same tile, its mesh laid on the deck instead of
+// the ground, tx and ty its corner in tiles; the ground's own tiles there leave the road and the deck out)
+function* glBakeTileGen(tx, ty, flags, deck) {
+  const coast = isCoastMap(), elev = coast && !deck ? coastBed : ELEV, surfaceAt = coast && !deck ? coastUnder : SURF;
   const gl = GLT.gl, G = GLT_G, N = GLT_N, T = GLT_T, x0 = tx * T, y0 = ty * T, step = T / G, G3 = G + 3;
   // Heights on the mesh's grid with a border of one, for the normals and the creases
   const hz = new Float32Array(G3 * G3);
@@ -342,6 +362,7 @@ function* glBakeTileGen(tx, ty, flags) {
   }
   const grid = (A, fx, fy) => { const i = Math.min(G - 1, Math.floor(fx)), j = Math.min(G - 1, Math.floor(fy)), tx2 = fx - i, ty2 = fy - j, W = G + 1;
     return (A[j * W + i] * (1 - tx2) + A[j * W + i + 1] * tx2) * (1 - ty2) + (A[(j + 1) * W + i] * (1 - tx2) + A[(j + 1) * W + i + 1] * tx2) * ty2; };
+  if (deck) for (let j = 0, k = 0; j <= G; j++) for (let i = 0; i <= G; i++, k += 8) { const a = (i / G * 2 - 1) * deck.hl, b = (j / G * 2 - 1) * deck.hw, x = deck.x + deck.dx * a - deck.dy * b, y = deck.y + deck.dy * a + deck.dx * b; v.set([x, y, deck.z, 0, 0, 1, (x - x0) / T, (y - y0) / T], k); }
   const px = new Uint8Array(N * N * 4), aux = new Uint8Array(N * N * 4), r = T / N;
   const raceway = isRaceway(), crisp = flags.crisp && !raceway, H = crisp ? glSegHash() : null, det = GLT.detPx;
   const ow = isWorld();
@@ -388,7 +409,7 @@ function* glBakeTileGen(tx, ty, flags) {
     if (wr && wr.paint >= 0) {   // under a road the shader paints (or a junction of two): its plain surface, no lines (360)
       if (wr.own) { WS.conn = false; WS.sf = wr.paint; c = worldGroundRgb(wx, wy, wr.paint); }
       else if (wr.paint) { WS.conn = true; c = worldGroundRgb(wx, wy, wr.paint); } else { WS.conn = false; WS.sf = 0; c = worldGroundRgb(wx, wy, 0); }
-    } else c = groundRgb(wx, wy, flags, ground);
+    } else c = deck ? [150, 146, 134] : groundRgb(wx, wy, flags, ground);
     if (ow && !(wr && wr.paint >= 0) && (sf || roadNear(wx, wy, 8) < 8)) {
       // In the open world no road is painted by the shader, so a line thinner than a texel would be hit or missed at
       // random (a checkerboard): near a road, where the texel's quarters disagree, average their four colors instead
@@ -399,7 +420,7 @@ function* glBakeTileGen(tx, ty, flags) {
       }
     }
     if (SEA.on) c = seaTint(c);   // (the story's season: 092)
-    if (variety && ground === 0) {
+    if (variety && ground === 0 && !coast) {
       // Greener and drier patches, and bare earth where the ground is steep
       const n = det[(((Math.floor(wy / 0.7) & 255) * 256 + (Math.floor(wx / 0.7) & 255)) * 4) + 1] / 255 - 0.5;
       const steep = Math.max(0, Math.min(1, (0.95 - grid(nzA, i * G / N, j * G / N)) / 0.17)) * 0.6;
@@ -412,7 +433,7 @@ function* glBakeTileGen(tx, ty, flags) {
   }
   // Tree shadows: soft discs, dappled under the broadleaf trees, darker where crowns overlap
   if (flags.shade) {
-    for (const s of glShadowIndex(SUN_DIR_DAY).get(tx + ',' + ty) || []) {
+    for (const s of glShadowIndex(coast ? SUN_DIR_COAST : SUN_DIR_DAY).get(tx + ',' + ty) || []) {
       const m = s.R * 1.15, i0 = Math.max(0, Math.floor((s.x - m - x0) / r)), i1 = Math.min(N - 1, Math.ceil((s.x + m - x0) / r)), j0 = Math.max(0, Math.floor((s.y - m - y0) / r)), j1 = Math.min(N - 1, Math.ceil((s.y + m - y0) / r));
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
         const wx = x0 + (i + 0.5) * r, wy = y0 + (j + 0.5) * r, q = Math.hypot(wx - s.x, wy - s.y) / s.R;
@@ -475,8 +496,9 @@ function glTerrain() {
   gl.uniform1f(L.wet, SHOWCASE || flags.snow ? 1 : wxDim());
   gl.uniform1f(L.dull, S.wx ? 1 - wxSun() : 0); gl.uniform1f(L.snow, isOffMap() ? -wxCover() : wxCover());
   gl.uniform1f(L.sea, SEA.on && wxCover() > 0 ? 1 : 0); gl.uniform3f(L.roadSn, SEA.main, SEA.town, SEA.back);   // (changing weather, 091: the baked tree shadows fade with the sun)
-  const fill = groundFillRgb();
-  gl.uniform3f(L.fill, fill[0] / 255, fill[1] / 255, fill[2] / 255); gl.uniform1f(L.haze, isNightMap() ? 0.6 : 0.85);
+  const fill = groundFillRgb(), sea = oceanFor();
+  airUniforms(gl, GLT.prog, sea ? airNow() : null);
+  gl.uniform3f(L.fill, fill[0] / 255, fill[1] / 255, fill[2] / 255); gl.uniform1f(L.haze, sea ? 0 : isNightMap() ? 0.6 : 0.85);
   gl.uniform1i(L.mode, crispMode); gl.uniform1f(L.W, CFG.RW);
   shadowSetup(); gl.useProgram(GLT.prog); shadowGround(gl, L);   // (the sun's shadow map for this frame, 225)
   if (crispMode) {
@@ -542,6 +564,7 @@ function glTerrain() {
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.tex);
     gl.drawElements(gl.TRIANGLES, GLT_G * GLT_G * 6, gl.UNSIGNED_SHORT, 0);
   }
+  if (isCoastMap()) coastDeck(gl, L, flags);   // the bridge's deck (184)
   // The ring out of view: kept from being dropped
   for (let k = 0; k < nw; k++) { const i = order[k]; if (W[i * 3 + 2]) continue; const t = GLT.tiles.get(idOf(i)); if (t) t.used = GLT.frame; }
   // Too many kept: drop the ones unseen longest
@@ -550,6 +573,7 @@ function glTerrain() {
     for (const [id, t] of old) { gl.deleteBuffer(t.vb); gl.deleteTexture(t.tex); gl.deleteTexture(t.aux); if (t.aux2) gl.deleteTexture(t.aux2); GLT.tiles.delete(id); }
   }
   gl.disableVertexAttribArray(L.pos); gl.disableVertexAttribArray(L.nrm); gl.disableVertexAttribArray(L.uv);
+  if (sea) oceanDraw();   // the far coast and the sea (184)
   glBlit();   // into the 2D picture, where the ground has always gone
   return true;
 }
