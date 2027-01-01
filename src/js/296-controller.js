@@ -10,7 +10,7 @@ const PAD_N = 17;   // the standard layout: A B X Y LB RB LT RT View Menu L3 R3,
 const PAD_ACTS = [['throttle', 'Gas', 7], ['brake', 'Brake', 6], ['up', 'Shift up', 5], ['down', 'Shift down', 4], ['clutch', 'Clutch (hold)', 2], ['ebrake', 'E-brake', 0],
   ['x', 'Nitrous, thrusters, assist motor', 1], ['enter', 'Get out, go inside (story, stopped)', 1, 'story'], ['view', 'Change camera (hold: trackside)', 3], ['map', 'World map', 8], ['pause', 'Pause', 9],
   ['lights', 'Headlights (hold: flash)', 12], ['crank', 'Start or stop the engine', 13], ['radio', 'Radio (hold: off)', 14], ['h', 'Special ability', 15],
-  ['horn', 'Horn', 10], ['chat', 'Quick chat (in an online room)', 11, 'online'], ['line', 'Racing line', 11], ['neutral', 'Neutral', -1], ['rev', 'Reverse', -1], ['photo', 'Photo mode', -1]]
+  ['horn', 'Horn', 10], ['chat', 'Quick chat (in an online room)', 11, 'online'], ['line', 'Racing line', 11], ['neutral', 'Neutral', -1], ['rev', 'Reverse', -1], ['photo', 'Photo mode', -1], ['stats', 'Extended stats', -1]]
   .filter(a => a[0] === 'pause' || ACTIONS.some(b => b[0] === a[0]));
 const padAct = id => PAD_ACTS.find(a => a[0] === id);
 const padBindOf = id => { const b = (SETTINGS.padBinds || {})[id], a = padAct(id); return Number.isInteger(b) ? b : a ? a[2] : -1; };

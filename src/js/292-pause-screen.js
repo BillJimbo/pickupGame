@@ -33,7 +33,7 @@ function pauseKeys() {
     ['{k:crank}', h ? 'Get ready' : 'Start or stop'], ['{k:ebrake}', 'E-brake'], !h && !CFG.noLights && ['{k:lights}', 'Headlights (hold: flash)'], ['{k:horn}', 'Horn'], MP && netOn() && ['{k:chat}', 'Quick chat'],
     (CFG.nosHp || CFG.thrusters || CFG.rearAssist) && ['{k:x}', CFG.nosHp ? 'Nitrous (hold)' : CFG.thrusters ? 'Thrusters (hold)' : 'Assist motor (hold)'],
     (CFG.partTime || CFG.lowRange || CFG.rearAssist || CFG.thrusters || h && h.biped) && ['{k:h}', CFG.partTime ? '2H, 4H, 4L' : CFG.lowRange ? 'Low range' : CFG.rearAssist ? 'Regen mode' : CFG.thrusters ? 'Hop (hold: fly)' : 'Ball (hold)'],
-    ['{k:view}', 'Camera (hold: trackside)'], ['{k:line}', 'Racing line'], ['{k:radio}', 'Radio (hold: off)'], ['{k:photo}', 'Photo mode'],
+    ['{k:view}', 'Camera (hold: trackside)'], ['{k:line}', 'Racing line'], ['{k:stats}', 'Extended stats'], ['{k:radio}', 'Radio (hold: off)'], ['{k:photo}', 'Photo mode'],
     MAP_KIND === 'world' && ['{k:map}', 'World map'], SM3.on && EVT === null && ['{k:enter}', 'Get out, go inside']].filter(Boolean);
 }
 function showPause() {
