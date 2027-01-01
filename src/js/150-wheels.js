@@ -565,7 +565,7 @@ function buildRoadMap() {
   }
   if (MAP_KIND === 'suburb' || MAP_KIND === 'city') { townRoadMap(); return; }
   const W = CFG.RW, SW = W + 2.2;
-  const nightMap = isNightCity(), notch = isNotchMap();
+  const nightMap = isNightCity(), notch = isNotchMap() || isCoastMap();
   NOTCH_PRIO = notch ? {0: 0, 19: 1, 1: 2, 3: 3, 18: 4} : null;
   SEGS.forEach((g, idx) => {
     const rx = -g.dy, ry = g.dx;
@@ -703,6 +703,7 @@ function surfaceAt(x, y) {
 // The sun's direction: low at sunset on the title, high at midday in the game modes
 const SUN_DIR_SUNSET = (() => { const a = 1.1, v = [Math.cos(a), Math.sin(a), 0.35], n = Math.hypot(...v); return v.map(c => c / n); })();
 const SUN_DIR_DAY = (() => { const a = 1.1, v = [Math.cos(a), Math.sin(a), 1.4], n = Math.hypot(...v); return v.map(c => c / n); })();
+const ELEV = (x, y) => elev(x, y);
 function drawTerrain() {
   if (!RM.d) buildRoadMap();
   if (SETTINGS.renderer !== 'classic' && glTerrain()) return;   // WebGL draws the ground on the graphics chip (see GLT)
@@ -714,7 +715,7 @@ function drawTerrain() {
   const snow = snowGround(), wet = SHOWCASE || snow ? 1 : wxDim(), cover = wxCover();   // wet ground is darker; snow is not
   const pass = !SHOWCASE && isPassMap();   // the mountain pass has its own ground and road colors
   const forest = !SHOWCASE && isFallMap();   // the forest stage and Old Notch Road: a floor of fallen leaves
-  const nightG = isNightMap(), trailG = isTrailMap(), offG = isOffMap();
+  const nightG = isNightMap(), trailG = isTrailMap(), offG = isOffMap(), coastG = isCoastMap(), elev = coastG ? coastTop : ELEV;   // (the Coast Highway: the sea is the floor of it, 184)
   for (let x = -VIEW_PAD; x < VW + VIEW_PAD; x += step) {   // (past the screen's sides while the cockpit view is rolled)
     const k = (x + 2 - VW / 2) / F;              // lateral ratio for this column
     let top = VH + VIEW_PAD;
@@ -732,7 +733,7 @@ function drawTerrain() {
         const n = Math.hypot(gx, gy, 1);
         const dot = Math.max(0, (-gx * SD[0] - gy * SD[1] + SD[2]) / n);
         const sf = surfaceAt(wx, wy), b = (0.45 + 0.6 * dot) * wet;
-        let base = MAP_KIND === 'world' ? worldGroundRgb(wx, wy, sf) : trailG ? trailGround(wx, wy, sf) : offG ? offGround(wx, wy) : isRaceway() ? rwGround(wx, wy, sf, snow) : nightG ? nightGround(wx, wy, sf) : forest && sf === 0 ? forestFloor(wx, wy) : snow ? SNOW_PAL[sf] || SNOW_PAL[0] : pass ? (sf === 0 ? alpineGround(g, wx, wy) : PASS_PAL[sf] || TERRAIN_PAL[sf]) : TERRAIN_PAL[sf];
+        let base = coastG ? coastClassic(wx, wy, sf, snow) : MAP_KIND === 'world' ? worldGroundRgb(wx, wy, sf) : trailG ? trailGround(wx, wy, sf) : offG ? offGround(wx, wy) : isRaceway() ? rwGround(wx, wy, sf, snow) : nightG ? nightGround(wx, wy, sf) : forest && sf === 0 ? forestFloor(wx, wy) : snow ? SNOW_PAL[sf] || SNOW_PAL[0] : pass ? (sf === 0 ? alpineGround(g, wx, wy) : PASS_PAL[sf] || TERRAIN_PAL[sf]) : TERRAIN_PAL[sf];
         if (SEA.on) base = seaTint(base);
         if (cover) base = wxSnowOn(base, MAP_KIND === 'world' && !(SEA.on && WS.conn) ? WS.sf : sf, cover);   // (snow building up or melting: 091)
         ctx.fillStyle = `rgb(${base[0] * b | 0},${base[1] * b | 0},${base[2] * b | 0})`;

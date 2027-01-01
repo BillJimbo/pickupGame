@@ -1075,6 +1075,7 @@ function physics(dt) {
 
   if (isOvalMap()) ovalWalls(dt);
   if (isNotchMap()) notchRailStep(dt);   // Old Notch Road's guard rails
+  if (isCoastMap()) coastStep(dt);   // the Coast Highway's rails, bridge and sea (048)
   if (isWillow()) willowStep(dt);   // Willow Bend's houses, fences, trees and parked cars
   if (MAP_KIND === 'suburb' || MAP_KIND === 'city' || MAP_KIND === 'coyote') solidStep(townSolids(MAP_KIND).grid);   // the towns' houses, buildings, trees and the pond (330)
   if (isRaceway()) racewayStep(dt);   // the raceways' walls, buildings, gravel and lake (177)

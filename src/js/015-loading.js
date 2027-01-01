@@ -139,12 +139,12 @@ function bootDone() { const el = document.getElementById('boot'); if (el && el.r
 addEventListener('error', bootDone);   // (an error while starting up: show whatever there is)
 
 // Where each kind of place is and how long its first picture takes on a quick computer (first visit, later visits), ms
-const LOAD_COST = {world: [1500, 380], notch: [280, 80], freeway: [260, 260], night: [160, 110], trail: [280, 100], cedar: [300, 100],
+const LOAD_COST = {world: [1500, 380], notch: [280, 80], coast: [700, 120], freeway: [260, 260], night: [160, 110], trail: [280, 100], cedar: [300, 100],
   frost: [280, 100], dunes: [260, 90], bayou: [300, 100], suburb: [180, 130], willow: [180, 130],
   lakeside: [180, 80], kestrel: [180, 80], mesa: [200, 80], drift: [170, 80]};
 function loadDest(map, o) {
   const base = map.replace(/R$/, ''), c = LOAD_COST[map] || LOAD_COST[base] || [60, 40];
-  const name = {world: 'Open World', lot: 'Training lot', suburb: 'Maple Grove', city: 'Downtown', willow: 'Willow Bend', notch: 'Old Notch Road',
+  const name = {world: 'Open World', lot: 'Training lot', suburb: 'Maple Grove', city: 'Downtown', willow: 'Willow Bend', notch: 'Old Notch Road', coast: 'Coast Highway',
     strip: 'Drag strip', freeway: 'Freeway', night: 'Midnight City'}[base] || MAP_NAMES[map] || MAP_NAMES[base] || '';
   // (the track already laid out and drawn costs next to nothing; a world built once costs only its return)
   const here = MAP_KIND === map && GLT.tiles && GLT.tiles.size > 0, built = map === 'world' && WORLD;

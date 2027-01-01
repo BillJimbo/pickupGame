@@ -24,7 +24,7 @@ const SUN = {live: false, az: SUN_AZ, t: 0.62, maz: SUN_AZ, mt: 0.33, saz: SUN_A
 function sunUpdate() {
   SUN.live = !SHOWCASE && typeof SM3 !== 'undefined' && SM3.on && !!S.todMix && !isNightMap();
   if (!SUN.live) {
-    const D = SHOWCASE && SHOW.sky === 'sunset' ? SUN_DIR_SUNSET : SUN_DIR_DAY;
+    const D = SHOWCASE && SHOW.sky === 'sunset' ? SUN_DIR_SUNSET : isCoastMap() ? SUN_DIR_COAST : SUN_DIR_DAY;
     Object.assign(SUN, {saz: SUN_AZ, el: Math.asin(D[2]), dir: D, shade: D});
     return;
   }
