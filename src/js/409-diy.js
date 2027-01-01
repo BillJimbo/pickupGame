@@ -198,14 +198,15 @@ $('career').addEventListener('click', e => {
   GW.msg = `${touchOn() && !PAD.live ? 'Hold the button by' : 'Hold E on'} the ${carTitle(car)}: ${GW.work.name}`; GW.msgT = 4;
 }, true);
 
-// Gas and cosmetic mods take no skill, tools or kit: straight to the work, and paid for when it is done
+// Gas and cosmetic mods take no skill or tools: straight to the work. Gas is paid for when it is done; a cosmetic part was paid
+// for when it was ordered (409-z-cosmetic-site.js), and comes off the shelf
 function s3LightJob(car, act, ds, name) {
   GW.work = {car, act, ds, name, secs: 0, t: 0, spec: GW.spec, tick: 0};
   s3ShopClose(); mgOpen(GW.work);
 }
 function s3LightDone(W) {
   const [cat, n] = (W.ds.key || '').split(':');
-  if ((W.act === 'cosm' ? cosmFit(W.car, cat, Number(n)) : crApplyJob(W.car, W.act, W.ds)) === false) { GW.msg = 'Could not finish: not enough cash.'; GW.msgT = 4; return; }
+  if ((W.act === 'cosm' ? cosmFit(W.car, cat, Number(n)) : crApplyJob(W.car, W.act, W.ds)) === false) { GW.msg = W.act === 'cosm' ? 'Could not finish: the part is not on your shelf.' : 'Could not finish: not enough cash.'; GW.msgT = 4; return; }
   const how = mgResult(W, W.car), C = workClock(workMinOf(W)); careerSave(); workShown(`Done: ${W.name}.${how}`, C);
 }
 function s3WorkShown(msg) {   // the room again, with the car as it is now
@@ -266,7 +267,7 @@ const s3NowMin = () => CAREER.day * 1440 + s3Clock();
 const s3DueText = it => { const m = Math.ceil((it.due === undefined ? s3NowMin() + PP_MIN : it.due) - s3NowMin()); return m <= 1 ? 'Any minute now' : `Here in ${m} min`; };
 // ... in a page, where it counts down (409-z-menu-clock.js writes it again each minute)
 const s3DueHtml = (it, low) => { if (it.due === undefined) it.due = s3NowMin() + PP_MIN; const t = s3DueText(it); return `<span data-due="${it.due}"${low ? ' data-low' : ''}>${low ? t.toLowerCase() : t}</span>`; };
-const s3Dropped = got => got.length ? [`CrankCase dropped off ${got.length === 1 ? 'your order: ' + got[0].name : got.length + ' boxes'}.`] : [];
+const s3Dropped = got => got.length ? [`${got.every(it => it.key.startsWith('cosm:')) ? 'Curb Appeal' : got.some(it => it.key.startsWith('cosm:')) ? 'The courier' : 'CrankCase'} dropped off ${got.length === 1 ? 'your order: ' + got[0].name : got.length + ' boxes'}.`] : [];
 function s3TakeIn(got) {
   for (const it of got) { it.arrive = CAREER.day; delete it.due; if (it.key.startsWith('tool:')) { CAREER.tools.push(it.key.slice(5)); CAREER.inv.splice(CAREER.inv.indexOf(it), 1); } }
   return s3Dropped(got);
@@ -281,7 +282,7 @@ function s3Deliver() { s3DiyInit(); return s3TakeIn(CAREER.inv.filter(it => it.a
 function s3DropTick() {
   const n = (CAREER.tools || []).length, got = s3DeliverDue(); if (!got.length) return;
   careerSave(); sfx('ding');
-  if (mcOpen()) { mcSay(got.join(' ')); if (!SM3.pc || SM3.pc === 'parts' || SM3.pc === 'mine' || SM3.pc === 'jobs') MC.again = true; return; }   // (a page is up: told on it, and its buttons brought up to date)
+  if (mcOpen()) { mcSay(got.join(' ')); if (!SM3.pc || SM3.pc === 'parts' || SM3.pc === 'looks' || SM3.pc === 'mine' || SM3.pc === 'jobs') MC.again = true; return; }   // (a page is up: told on it, and its buttons brought up to date)
   if (!GW.on) return log(got.join(' '), 'ok');
   const msg = (GW.msgT > 0 && GW.msg ? GW.msg + ' ' : '') + got.join(' ');
   if (CAREER.tools.length > n && s3Place() === 'unit' && !GW.work && !MG.on && !SM3.talk) { const p = {x: GW.x, y: GW.y, yaw: GW.yaw, pitch: GW.pitch}; s3GarAgain(); Object.assign(GW, p); }
@@ -345,7 +346,7 @@ function s3PartsPage() {
         <button class="cr-btn" data-pc="pp-tool" data-id="${t.id}"${own || pend || short || t.big ? ' disabled' : ''}>${own ? 'Owned' : pend ? s3DueHtml(pend) : t.big ? 'No room for it yet' : short ? 'Not enough cash' : 'Order'}</button></div>`;
     }).join('');
   } else {
-    const it = CAREER.inv.slice().sort((a, b) => a.arrive - b.arrive);
+    const it = CAREER.inv.filter(i => !i.key.startsWith('cosm:')).sort((a, b) => a.arrive - b.arrive);
     body = `<p class="pc-tip">Orders arrive about ${PP_MIN} minutes after you place them, and the clock runs while you sit here.</p>` + (it.length ? it.map(i => `<div class="pp-row"><div><b>${s3InvName(i)}</b><div class="sub">${i.arrive > CAREER.day ? 'On the truck: ' + s3DueHtml(i, true) : 'In your stock'}</div></div><span class="cr-price">${fmt$(i.price)}</span><span></span></div>`).join('') : '<p class="sub">Nothing on order and nothing in stock.</p>');
   }
   return `<div class="cr-row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">${tabs}<span style="flex:1"></span>${carSel}</div>${body}`;

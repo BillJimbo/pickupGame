@@ -11,7 +11,7 @@ function s3MineName(car, key, val) {
     const L = {diesel: FI_DIESEL, dieselNA: FI_DIESEL_NA, factory: FI_FACTORY, blown: FI_BLOWN, petrol: FI_PETROL}[key.slice(3)], o = (L || []).find(x => x[0] === val);
     return o ? o[1] + ' kit' + (key === ownedKey(car, 'fi') ? '' : ' (for another engine)') : null;
   }
-  const T = COSM_TIERS[cat] || partTiersFor(cat, body, eng), t = T && T.tiers[val];
+  const T = COSM_TIERS[cat] || partTiersFor(cat, body, eng), t = T && (COSM_TIERS[cat] && cosmCapable(body) ? cosmTierOf(body, cat, val) : T.tiers[val]);
   return t ? `${t.name} (${T.name.toLowerCase()})` : null;
 }
 // Owned, but not on the car now: [{key, val, name}]. Tires have their own lines
@@ -90,7 +90,7 @@ function s3MinePage() {
     return `<div class="cr-card"><h3>${carTitle(car)}</h3>${line('Fitted:', fit.length ? fit.join(', ') : 'nothing, bone stock')}${spare.length ? '' : line('Spare:', 'nothing')}${spare.map(q => `<div class="cr-row"><span class="sub"><span style="color:#8fa3b8">Spare:</span> ${q.name}</span>${s3SellBtn(`${car.uid}|${q.key}|${q.val}`, s3PartWorth(car, q.key, q.val))}</div>`).join('')}
       ${s3MineTires(car).map(t => `<div class="cr-row"><span class="sub">${t.name}${t.on ? ' (on the car)' : ''}</span><span class="sub"><b style="color:${condColor(t.w)}">${Math.round(t.w)}%</b> · ${t.n > 0 ? `${t.n} patch${t.n === 1 ? '' : 'es'} left` : 'no patches left'}${!t.on && t.cat !== 'stock' ? ' ' + s3SellBtn(`${car.uid}|${t.cat}|${t.v}`, s3PartWorth(car, t.cat, t.v)) : ''}</span></div>`).join('')}</div>`;
   }).join('');
-  return `<p class="pc-tip">Fit parts and do repairs at a car: look at it and ${touchOn() && !PAD.live ? "use its Work button" : padRoom("press R")}. CrankCase buys back kits and spare parts at half price, and tires by the tread left. To sell a part that is on a car, take it off first. Stock parts always stay with the car.</p>
+  return `<p class="pc-tip">Fit parts and do repairs at a car: look at it and ${touchOn() && !PAD.live ? "use its Work button" : padRoom("press R")}. CrankCase buys back kits and spare parts at half price, Curb Appeal's too, and tires by the tread left. To sell a part that is on a car, take it off first. Stock parts always stay with the car.</p>
     ${head('On the shelf')}${shelf.length ? stack(shelf, true) : '<p class="sub">Nothing waiting to be used.</p>'}
     ${way.length ? head('On the way') + stack(way) : ''}
     ${head('On and for your cars')}${cars ? `<div class="cr-list">${cars}</div>` : '<p class="sub">No cars.</p>'}

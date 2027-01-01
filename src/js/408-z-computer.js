@@ -13,6 +13,7 @@ const PC_APPS = {
   jobs: {name: 'Job Board', say: "Paid work open today: cars to tow for Ray, customers' cars at Bill's, and Gino's.", page: () => jbPage()},   // (409-z-job-board.js)
   journal: {name: 'Your Season', say: 'The story so far, your trophies, and how you stand against the regulars.', page: () => s3JournalPage()},
   parts: {name: 'CrankCase Parts', say: 'Parts, repair kits and tools for your cars. Delivered in about ten minutes.', page: () => s3PartsPage()},   // (409-diy.js)
+  looks: {name: 'Curb Appeal', say: 'Wheels, wings, tint and trim. See it on your own car, then order it.', page: () => csPage()},   // (409-z-cosmetic-site.js)
   mine: {name: 'My Parts', say: 'Everything you own: kits on the shelf, what is on each car and what is spare, tires and tools.', page: () => s3MinePage()},   // (409-my-parts.js)
   garages: {name: 'Garages', say: 'Your garages and what is in them, which one is home, and more space for rent or for sale.', page: () => s3GaragesPage()},   // (409-garages.js)
   book: {name: 'Collection Book', say: 'Every car in the game, and the ones you have driven or owned.', open: () => bookOpen()},   // (a full page of its own, over this one)
@@ -44,6 +45,8 @@ const PC_ART = (() => {
     // a piston on its rod, and a wrench across it
     parts: `${sh()}<path d="M20 21h8l2.500 13a7 7 0 1 1-13 0Z" fill="${g('steel')}" stroke="#4c5866" stroke-width="1.500"/><circle cx="24" cy="37" r="3.300" fill="#39424d"/><path d="M11 7q13-4.500 26 0v17q-13 4-26 0Z" fill="${g('steel')}" stroke="#4c5866" stroke-width="1.500"/><path d="M11 11.500q13 4 26 0m-26 4.500q13 4 26 0" fill="none" stroke="#39424d" stroke-width="2.200"/>${W('M14 7.500q4-1.500 6-1.500v18q-4-.3-6-1Z', 0.7)}
       <path d="M44.500 21.500a8 8 0 0 1-10.300 8.300L20.500 43.600a3.400 3.400 0 0 1-4.900-4.800l13.900-13.700a8 8 0 0 1 9.200-10l-4.300 4.500 1 4 4 1Z" fill="${g('red')}" stroke="#7a1410" stroke-width="1.500"/>`,
+    // a chrome wheel under a big wing
+    looks: `${sh(24, 15)}<circle cx="24" cy="29" r="15.500" fill="#20242a"/><circle cx="24" cy="29" r="11.500" fill="${g('steel')}" stroke="#4c5866"/><path d="M24 29 21.500 19h5Zm0 0 8.700-5.500 1.600 4.700Zm0 0 7.900 6.600-4 2.900Zm0 0-3.900 9.500-4-2.900Zm0 0-10.300-.8 1.600-4.700Z" fill="#2b2346"/><circle cx="24" cy="29" r="3.200" fill="${g('purple')}" stroke="#38266e"/><path d="M11 10v8m26-8v8" stroke="#38266e" stroke-width="3.500"/><path d="M3 5.500q21-5 42 0V11q-21-4.500-42 0Z" fill="${g('green')}" stroke="#1d5a1a" stroke-width="1.500"/><path d="M2 2.500h3.500V15H2Zm40.500 0H46V15h-3.500Z" fill="${g('purple')}" stroke="#38266e"/>`,
     // steel shelves: boxes, a tire and an oil bottle
     mine: `${sh(24, 20)}<path d="M4 4h4v40H4Zm36 0h4v40h-4Z" fill="${g('blue')}" stroke="#123f80"/><rect x="10" y="9" width="12" height="11" fill="${g('brown')}" stroke="#54300e" stroke-width="1.300"/><path d="M14.500 9h3v5h-3Z" fill="#f4e2b8"/><rect x="24" y="12" width="13" height="8" fill="${g('orange')}" stroke="#96400a" stroke-width="1.300"/>${wheel(17, 31.500, 7)}<path d="M28 26.500v-3h4v3q4 1.500 4 5V38H27v-7Z" fill="${g('green')}" stroke="#1d5a1a" stroke-width="1.300"/><path d="M27 32h9v3.500h-9Z" fill="#fff"/><path d="M2 20h44v4H2Zm0 18.500h44v4H2Z" fill="${g('steel')}" stroke="#4c5866" stroke-width="1.200"/>`,
     garages: `${sh(24, 20)}<path d="M6 19h36v24.500H6Z" fill="${g('white')}" stroke="#6b7a8c" stroke-width="1.500"/><path d="M24 3 46 18.500 43.500 22 24 9 4.500 22 2 18.500Z" fill="${g('red')}" stroke="#7a1410" stroke-width="1.500" stroke-linejoin="round"/><path d="M11 22.500h26v21H11Z" fill="${g('purple')}" stroke="#38266e" stroke-width="1.500"/><path d="M11 27.500h26M11 32.500h26M11 37.500h26" stroke="#38266e" stroke-width="1.500"/><path d="M14 23.800h5v2.600h-5Zm7.500 0h5v2.600h-5Zm7.500 0h5v2.600h-5Z" fill="#dff4ff"/><rect x="21" y="39" width="6" height="2.500" rx="1.200" fill="${g('gold')}"/>`,
@@ -132,6 +135,7 @@ function s3PcKey(e) {
   if (e.type !== 'keydown') return true;
   const boot = pcBootEnd(), esc = e.code === 'Escape' || e.code === 'Backquote';
   const v = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.code];
+  if (!boot && csPadKey(e)) return true;   // (left and right turn the car on Curb Appeal: 409-z-cosmetic-site.js)
   if (!boot && mkKey(e)) return true;   // (the Marketplace has a page within its page, and photos to flip: 409-market-page.js)
   if (esc) {   // (one step back at a time: the start-up, the menu, the window, the desk)
     e.preventDefault();
@@ -153,7 +157,7 @@ function pcTray() {
 }
 function pcDesk() {
   return `<div class="pc-body pc-desk"><div class="pc-icons">${Object.entries(PC_APPS).map(([k, A]) => `<button type="button" data-pc="${k}" title="${s3HomeSay(A.say)}">${pcIcon(k)}<b>${A.name}</b></button>`).join('')}</div>
-    <div class="pc-side">${wxForecast()}<div class="pc-sticky"><b>From Bill</b>Sleep on the cot to end the day. New listings come in each morning. Dealers are east of the Beltway, by the mall. My garage is just across the road from you: come over and I'll teach you to wrench. Order parts and tools on CrankCase, and use my bay for the big jobs.</div></div></div>`;
+    <div class="pc-side">${wxForecast()}<div class="pc-sticky"><b>From Bill</b>Sleep on the cot to end the day. New listings come in each morning. Dealers are east of the Beltway, by the mall. My garage is just across the road from you: come over and I'll teach you to wrench. Order parts and tools on CrankCase, and use my bay for the big jobs. Wheels and wings are on Curb Appeal, if you must.</div></div></div>`;
 }
 function s3PcRender(note = '') {
   const el = $('s3pc'), home = !PC_APPS[SM3.pc], A = PC_APPS[SM3.pc];

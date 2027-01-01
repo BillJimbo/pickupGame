@@ -75,6 +75,13 @@ function drawWheelNow(cp, u, v, r, hw, spin, steer, W) {
     if (!sees(n, c0)) continue;
     const ring = (rr, off, a0) => Array.from({length: N}, (_, i) => { const a = a0 + i / N * 6.2832 - spin; return L(Math.cos(a) * rr, sd * (hw + off), r + Math.sin(a) * rr); });
     polys.push([ring(r, 0, 0), W.side]);
+    if (W.x) {   // (a cosmetic wheel with a pattern of its own, WHEEL_X in 200: the lip, the dark behind, then each run of metal)
+      const R0 = r * (W.face || 0.62), sect = (a0, a1, q0, q1, off) => { const m = Math.max(1, Math.ceil((a1 - a0) / 0.5)), P = []; for (let j = 0; j <= m; j++) { const a = a0 + (a1 - a0) * j / m; P.push(L(Math.cos(a) * q1, sd * (hw + off), r + Math.sin(a) * q1)); } for (let j = q0 ? m : 0; j >= 0; j--) { const a = a0 + (a1 - a0) * j / m; P.push(L(Math.cos(a) * q0, sd * (hw + off), r + Math.sin(a) * q0)); if (!q0) break; } return P; };
+      polys.push([ring(R0, 0.005, 0), W.lip], [ring(R0 * 0.9, 0.009, 0), W.b]);
+      for (const [t0, t1] of wheelRuns(W.x, W.spokes)) polys.push([sect(t0 * 6.2832 - spin, t1 * 6.2832 - spin, 0, R0 * 0.9, 0.013), W.a]);
+      polys.push([ring(r * (W.x === 'wire' ? 0.13 : 0.16), 0.018, 0.3), W.cap]);
+      continue;
+    }
     const K = W.n, rr = r * (W.face || 0.62), o = 0.006;   // (face: a cosmetic rim's share of the radius, bigger for a plus-size wheel)
     for (let k = 0; k < K; k++) {
       const a0 = k / K * 6.2832 - spin, a1 = (k + 1) / K * 6.2832 - spin, pts = [L(0, sd * (hw + o), r)];

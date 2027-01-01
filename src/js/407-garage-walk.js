@@ -170,6 +170,7 @@ function gwCarBoxes(M, e) {
       for (const [a, d] of [[c0 - 0.004, -1], [c1 + 0.004, 1]]) {
         const n = along ? [0, d, 0] : [d, 0, 0], P = (q, t, o = 0) => along ? [w[0] + Math.cos(t) * q * rr, a + d * o, rr + Math.sin(t) * q * rr] : [a + d * o, w[1] + Math.cos(t) * q * rr, rr + Math.sin(t) * q * rr];
         for (let j = 0; j < 20; j++) gwTri(M, P(0, 0), P(face, j * Math.PI / 10), P(face, (j + 1) * Math.PI / 10), n, gwRgb(hubC), M.wash ? 33 : 9);
+        if (WHEEL_X[ws.style]) { for (const [t0, t1] of wheelRuns(ws.style, ns, true)) gwQuad(M, P(0.16, t0 * Math.PI * 2, 0.003), P(face * 0.9, t0 * Math.PI * 2, 0.003), P(face * 0.9, t1 * Math.PI * 2, 0.003), P(0.16, t1 * Math.PI * 2, 0.003), n, gwRgb(spk), M.wash ? 33 : 9); continue; }   // (a cosmetic wheel's own pattern)
         for (let j = 0; j < ns; j++) { const t = 0.3 + j * Math.PI * 2 / ns, f = face - 0.1; gwQuad(M, P(0.2, t - 0.35 * sw, 0.003), P(f, t - 0.42 * sw, 0.003), P(f, t + 0.42 * sw, 0.003), P(0.2, t + 0.35 * sw, 0.003), n, gwRgb(spk), M.wash ? 33 : 9); }
       }
     }

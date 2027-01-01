@@ -613,6 +613,22 @@ function smFinish(id, lod, raw) {
 // meters for a tire 0.19 m wide (the shader scales y to the car's tire). The tire's profile is turned round the axle;
 // the face is a cover, a dish, a steel wheel or spokes. Shared by every car with the same style.
 const SM_WHEEL = new Map();
+// The wheels sold as cosmetic parts only (405-cosmetics.js). pat: one spoke's share of the turn, in equal steps, 1 where there is
+// metal and 0 where you see through; the box wheels, the garage's and the card pictures read the same pattern (wheelRuns).
+// face: the profile from the tire in to the hub, 7 points as the others have (from: how far out the metal starts, for a big rim on
+// thin rubber); lip and cap: materials of the outer ring and the hub; twist: how far the spokes lean round, in radians
+const WHEEL_X = {
+  wire: {pat: '100', lip: 'chrome', cap: 'chrome', face: [[0.62, 0.097], [0.58, 0.07], [0.44, 0.078], [0.27, 0.094], [0.17, 0.112], [0.1, 0.13], [0, 0.134]]},
+  fan: {pat: '11110', lip: 'rim', cap: 'black', twist: 0.55, face: [[0.62, 0.097], [0.585, 0.103], [0.44, 0.107], [0.3, 0.109], [0.19, 0.111], [0.12, 0.116], [0, 0.118]]},
+  twin: {pat: '1101100000', lip: 'chrome', cap: 'rimdk', face: [[0.62, 0.097], [0.575, 0.082], [0.43, 0.09], [0.29, 0.096], [0.17, 0.1], [0.11, 0.106], [0, 0.108]]},
+  big: {pat: '11100', lip: 'chrome', cap: 'chrome', metal: 'chrome', from: 0.79, face: [[0.79, 0.097], [0.75, 0.1], [0.55, 0.098], [0.34, 0.098], [0.2, 0.103], [0.12, 0.11], [0, 0.112]]}
+};
+// A wheel's metal as [from, to] in turns (0 to 1), its runs of 1s joined up; gaps: the see-through parts instead
+function wheelRuns(style, spokes, gaps) {
+  const p = WHEEL_X[style].pat, n = p.length, out = [], on = gaps ? '0' : '1';
+  for (let i = 0; i < n; i++) if (p[i] === on && p[(i + n - 1) % n] !== on) { let j = i; while (p[(j + 1) % n] === on && j - i < n) j++; for (let k = 0; k < spokes; k++) out.push([(k + i / n) / spokes, (k + (j + 1) / n) / spokes]); }
+  return out;
+}
 function smoothWheelMesh(style = 'cover', spokes = 5, lod = 0) {
   const key = style + spokes + ':' + lod;
   let m = SM_WHEEL.get(key);
@@ -622,12 +638,15 @@ function smoothWheelMesh(style = 'cover', spokes = 5, lod = 0) {
     steel: [[0.62, 0.097], [0.56, 0.085], [0.44, 0.078], [0.32, 0.084], [0.22, 0.098], [0.13, 0.104], [0, 0.108]],
     truck: [[0.62, 0.097], [0.57, 0.072], [0.45, 0.06], [0.34, 0.064], [0.27, 0.09], [0.16, 0.11], [0, 0.114]],
     alloy: [[0.62, 0.097], [0.6, 0.104], [0.5, 0.101], [0.36, 0.097], [0.24, 0.101], [0.14, 0.108], [0, 0.11]]};
+  const Z = WHEEL_X[style];
+  if (Z) { FACE[style] = Z.face; if (Z.from) { tire[0][0] = Z.from - 0.02; tire[7][0] = Z.from; tire[6][0] = 0.93; tire[1][0] = 0.93; } }
   const prof = tire.concat(FACE[style] || FACE.alloy), np = prof.length;
   const profN = prof.map((q, k) => { const a = prof[Math.max(0, k - 1)], b = prof[Math.min(np - 1, k + 1)], nr = b[1] - a[1], nw = -(b[0] - a[0]), l = Math.hypot(nr, nw) || 1; return [nr / l, nw / l]; });   // square to the profile
   const alloy = !(style in FACE) || style === 'alloy', per0 = Math.max(2, Math.ceil(24 / spokes)), per = lod ? Math.max(2, Math.ceil(per0 / 2)) : per0;
-  const NS = alloy ? spokes * per : lod ? 12 : 24, M = SMOOTH_MATS;
+  const NS = Z ? spokes * Z.pat.length : alloy ? spokes * per : lod ? 12 : 24, M = SMOOTH_MATS;
   const matOf = (a, p) => {
     if (p < 7) return M.tire;
+    if (Z) return p <= 8 ? M[Z.lip] : p >= 12 ? M[Z.cap] : Z.pat[a % Z.pat.length] === '1' ? M[Z.metal || 'rim'] : M.rimdk;
     if (style === 'cover') return p === 9 && a % (lod ? 2 : 4) === 0 ? M.slot : M.cover;   // (six slots in the cover)
     if (style === 'dish') return M.rim;
     if (!alloy) return p === 10 && a % (lod ? 2 : 3) === 0 ? M.slot : p >= np - 3 ? M.chrome : M.rim;
@@ -636,7 +655,7 @@ function smoothWheelMesh(style = 'cover', spokes = 5, lod = 0) {
   };
   const g = {rows: NS + 1, cols: np, wrap: false, P: new Float64Array((NS + 1) * np * 3), N: new Float64Array((NS + 1) * np * 3), M: new Uint8Array(NS * (np - 1))};
   for (let a = 0; a <= NS; a++) for (let p = 0; p < np; p++) {
-    const an = a / NS * Math.PI * 2, c = Math.cos(an), s = Math.sin(an), o = (a * np + p) * 3;
+    const an = a / NS * Math.PI * 2 + (Z && Z.twist && p > 8 ? Z.twist * (1 - prof[p][0] / prof[8][0]) : 0), c = Math.cos(an), s = Math.sin(an), o = (a * np + p) * 3;
     g.P[o] = c * prof[p][0]; g.P[o + 1] = prof[p][1]; g.P[o + 2] = s * prof[p][0];
     g.N[o] = c * profN[p][0]; g.N[o + 1] = profN[p][1]; g.N[o + 2] = s * profN[p][0];
   }
