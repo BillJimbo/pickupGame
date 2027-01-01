@@ -424,16 +424,20 @@ function s3CupScore(ev, rows) {
 }
 
 // ---- RaceDay on the computer: every race, chapter by chapter, and a tow to the track
+// The tow only goes where you have already been (the user: "you cannot fast travel to a race from raceday unless you've
+// driven there first"): the same list of visited places as the map's fast travel, or a race run there
 const S3_TOW = 15;
+const s3BeenTo = k => !!wmSeen()['r:' + k] || S3_RACES.some(e => e.venue === k && s3RaceRec(e.id));
 const s3TowCar = e => { const C = S3_CLASS[e.cls], cur = CAREER.cars.find(c => c.uid === CAREER.current); return cur && C.ok(cur) ? cur : CAREER.cars.find(c => C.ok(c) && c.at !== 'tow') || null; };
 function s3RacesPage() {
   const now = s3ChapterNow(), shut = s3Closed('fair') || (s3Clock() + 30 >= S3_HOURS.fair[1] * 60 ? 'Too late today' : null);
   const card = e => {
-    const open = s3RaceOpen(e), car = open && s3TowCar(e), can = car && !shut && CAREER.money >= S3_TOW + e.fee;
+    const open = s3RaceOpen(e), car = open && s3TowCar(e), been = s3BeenTo(e.venue), can = car && !shut && CAREER.money >= S3_TOW + e.fee;
     const act = !open ? `<span class="sub">${s3RaceLock(e)}</span>` : !car ? `<span class="sub" style="color:#e2774f">Nothing in your unit fits: ${e.series.rule.toLowerCase()}</span>`
+      : !been ? `<button class="cr-btn" data-pc="rd-way" data-id="${e.id}"${SM3.rdWay === e.venue ? ' disabled>Waypoint set' : '>Set a waypoint'}</button>`
       : `<button class="cr-btn" data-pc="rd-tow" data-id="${e.id}"${can ? '' : ' disabled'}>${shut ? 'Opens at ' + s3HourText(S3_HOURS.fair[0]) : can || CAREER.money >= e.fee ? `Tow the ${rosterOf(car).name} there · ${fmt$(S3_TOW)}` : `You have ${fmt$(CAREER.money)}`}</button>`;
     // Enough to enter but not for the tow as well: say so (it read "Not enough cash" beside a fee you could pay)
-    const drive = car && !shut && !can && CAREER.money >= e.fee ? `<div class="sub" style="color:#e2774f">${e.fee ? `You can pay the ${e.duel ? 'stake' : 'entry'}, but not the ${fmt$(S3_TOW)} tow as well.` : `The tow is ${fmt$(S3_TOW)}, and you have ${fmt$(CAREER.money)}.`} Drive there instead: that's free.</div>` : '';
+    const drive = car && !been ? `<div class="sub">You haven't been to ${S3_VENUES[e.venue].name} yet. Drive there once, and you can take a tow after that.</div>` : car && !shut && !can && CAREER.money >= e.fee ? `<div class="sub" style="color:#e2774f">${e.fee ? `You can pay the ${e.duel ? 'stake' : 'entry'}, but not the ${fmt$(S3_TOW)} tow as well.` : `The tow is ${fmt$(S3_TOW)}, and you have ${fmt$(CAREER.money)}.`} Drive there instead: that's free.</div>` : '';
     return s3RaceCard(e, `<div class="cr-row"><span class="cr-price">${e.fee ? (e.duel ? 'Stake ' : 'Entry ') + fmt$(e.fee) : 'Free entry'}</span>${act}</div>${drive}`);
   };
   const G = s3Goal(), shown = S3_CHAPTERS.map((c, i) => i > now ? '' : `<details${i === now ? ' open' : ''} style="margin-bottom:12px"><summary style="cursor:pointer;color:#ffe48a;font:700 20px 'Barlow Condensed',sans-serif">${i + 1}. ${c.title}${s3Won(c.trophy) && i < 4 || (i === 4 && CAREER.cupWon) ? ' · trophy won' : ''}</summary>
@@ -441,7 +445,7 @@ function s3RacesPage() {
   const side = S3_RACES.filter(e => (e.side && s3RaceOpen(e)) || (e.duel && (s3RaceOpen(e) || s3Won(e.id))));
   const bikes = s3MxOpen() ? `<details${s3Won('mx5') ? '' : ' open'} style="margin-bottom:12px"><summary style="cursor:pointer;color:#ffe48a;font:700 20px 'Barlow Condensed',sans-serif">Two wheels${s3Won('mx5') ? ' · trophy won' : ''}</summary>
     <p class="pc-tip">Dirt bikes, on the side. Trail bikes up to 20 hp have the Fairground scramble; everything after that takes a proper dirt bike. The Marketplace always has one.</p><div class="cr-list">${S3_MX.filter(e => e.mx).map(card).join('')}</div></details>` : '';
-  return `<p class="pc-tip">${G ? `<b style="color:#ffe48a">${G.head}</b> · ${G.place} · ${G.sub}. ` : ''}Drive to a track and stop at its tent, or pay for a tow (half an hour). You enter there either way. Races run ${s3HourText(S3_HOURS.fair[0])} to ${s3HourText(S3_HOURS.fair[1])}.</p>${shown}${bikes}${s3TrailsPage(card)}
+  return `<p class="pc-tip">${G ? `<b style="color:#ffe48a">${G.head}</b> · ${G.place} · ${G.sub}. ` : ''}Drive to a track and stop at its tent, or pay for a tow (half an hour) to one you've already driven to. You enter there either way. Races run ${s3HourText(S3_HOURS.fair[0])} to ${s3HourText(S3_HOURS.fair[1])}.</p>${shown}${bikes}${s3TrailsPage(card)}
     ${side.length ? `<h4 class="bs-h" style="margin:6px 0;color:#ffe48a">On the side</h4><div class="cr-list">${side.map(card).join('')}</div>` : ''}`;
 }
 document.addEventListener('click', ev => {
@@ -449,11 +453,20 @@ document.addEventListener('click', ev => {
   if (!b || b.disabled || !SM3.on) return;
   if (b.dataset.pc === 'rd-play') { const q = b.dataset.id === 'intro' ? {steps: S3_INTRO} : S3_BEATS.find(x => x.id === b.dataset.id); if (q) { s3PcClose(); gwExit('none'); playIntro(() => s3EnterUnit(), q.steps); } return; }
   const e = s3RaceById(b.dataset.id), car = e && s3RaceOpen(e) && s3TowCar(e);
+  if (b.dataset.pc === 'rd-way') {
+    if (!e) return;
+    SM3.rdWay = e.venue; sfx('switch'); s3PcRender(); return;   // (the roads may not be loaded yet in a garage: s3RaceWay sets it as you drive out)
+  }
+  if (e && !s3BeenTo(e.venue)) return;
   if (!car || CAREER.money < S3_TOW || s3Closed('fair')) return;
   CAREER.money -= S3_TOW; CAREER.clock = s3Clock() + 30;
   s3Drive(car, 'v:' + e.venue);
   log(`The tow truck drops you at ${S3_VENUES[e.venue].name}. {k:enter} at the tent to enter.`, 'ok');
 });
+function s3RaceWay() {
+  const k = SM3.rdWay, F = k && s3Venue(k); if (!F) return;
+  SM3.rdWay = null; setWaypoint(F.x, F.y, s3VenueName(k));
+}
 // Your Season: the bet, the trophies, the regulars and the scenes so far
 function s3JournalPage() {
   const now = s3ChapterNow(), seen = S3_BEATS.filter(b => CAREER.story[b.id]), R = CAREER.rivals || {};

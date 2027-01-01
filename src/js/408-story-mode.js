@@ -411,6 +411,7 @@ function s3Spawn() {
 // The drive's start in the story: no overlay, a line of help
 function s3IntroLog() {
   $('overlay').hidden = true;
+  s3RaceWay();   // (the way to a race picked on RaceDay, first: you asked for it)
   jtWay();       // (the way to a call for Ray, marked: 409-z-job-tow)
   s3MeetWay();   // (the way to a meetup, marked)
   if (wkSpawnDone()) return;

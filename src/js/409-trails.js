@@ -99,7 +99,7 @@ S3_BEATS.push(
     s3Line('s3opal', 'Opal', 'It does not, dear. I retired in Sprummer. Forty-one years on Rural Route 9. That one is on my own time.'),
     s3Line('s3opal', 'You', "It's from... the Route 9 Trail Club?"),
     s3Line('s3opal', 'Opal', 'That is me, mostly. We race the old mail trails. The cedars, the bayou, the dunes, and the ridge if it will have you. Low gear, light foot. Bring something with a frame under it.'),
-    s3Card('s3trcard', 'Trail races are open to trucks, SUVs and four-wheel drives, starting at Cedar Hollow in the far northwest. RaceDay on your computer can tow you there.')]},
+    s3Card('s3trcard', 'Trail races are open to trucks, SUVs and four-wheel drives, starting at Cedar Hollow in the far northwest. RaceDay on your computer shows the way.')]},
   {id: 'opalBill', title: 'Swamp', due: () => s3Podium('tr2'), steps: [
     s3Line('bill', 'Bill', "That's swamp. There is swamp in my floor drain."), s3Line('bill', 'You', 'Opal Tibbs says hello.'),
     s3Line('bill', 'Bill', "Opal! She brought me every parts order for thirty years. Drove through the flood of eighty-six with a crankshaft on her lap."),
