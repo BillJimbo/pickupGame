@@ -25285,6 +25285,8 @@ function coastStep(dt) {
       railHit(dt, nx, ny, over, on === 2 ? 'Into the bridge!' : 'Into the guard rail!');
     }
   }
+  // (the land runs on past the barricades, but not for ever)
+  if (u < -500 || u > L + 500 || o < -490) { coastBack(clamp(u, 14, L - 14), rev, 'Nothing out there but fog and logging roads. Back to the highway.'); return; }
   const z = elev(S.x, S.y), depth = S.hz > 0.05 ? 0 : Math.max(0, -z);
   S.water = depth;
   waterStep(dt, Math.min(depth, wadeOf() * 0.97), 'Into the surf! It gets deep fast: back out before the water reaches the intake.');
@@ -25294,11 +25296,11 @@ function coastStep(dt) {
   S.lostT = lost ? (S.lostT || 0) + dt : 0;
   if (S.lostT > (depth > 0.9 ? 1.6 : 3)) coastBack(clamp(u, 14, L - 14), rev);
 }
-function coastBack(u, rev) {
+function coastBack(u, rev, msg = 'Hauled back up to the road.') {
   const p = roadside(rev ? ROUTE_LEN - u : u, COAST_RW / 2);
   Object.assign(S, {x: p.x, y: p.y, h: Math.atan2(p.dy, p.dx), v: 0, vy: 0, r: 0, ww: 0, hz: 0, vz: 0, lostT: 0, floodT: 0, water: 0, waterTold: false, deepTold: false, inWater: false});
   camS = null;
-  log('Hauled back up to the road.', 'warn');
+  log(msg, 'warn');
 }
 // Against something solid beside the road, (nx, ny) the way into it: put back to its face, the speed into it taken away
 function railHit(dt, nx, ny, over, msg) {
@@ -35041,6 +35043,7 @@ function glTerrain() {
     const r = GLT.bake.gen.next();
     if (r.done) { r.value.used = GLT.frame; const o = GLT.tiles.get(GLT.bake.id); if (o) glFreeTile(o); GLT.tiles.set(GLT.bake.id, r.value); GLT.bake = null; }
   }
+  if (sea) { GLT.hole = 1e9; for (let k = 0; k < nw; k++) { const i = order[k]; if (W[i * 3 + 2] && !GLT.tiles.has(idOf(i))) { GLT.hole = D[i] - T * 0.75; break; } } }   // (how near the first missing tile is: the far land stands in for it, 184)
   // (Baking binds each new texture on whichever unit is active, TEXTURE2 here, which knocked the detail noise off it:
   // every frame a tile finished, the whole ground drew with that tile's aux texture as its grain, and flickered. So the
   // detail texture is bound again after the baking, just before the tiles are drawn)
@@ -37450,7 +37453,7 @@ function oceanDraw() {
   for (let i = 0; i < 3; i++) gl.enableVertexAttribArray(i);
   if (isCoastMap()) {
     const M = coastFar(gl), U = cam(OCEAN.far, snap(CAMX), snap(CAMY)), low = LOWG();
-    gl.uniform3f(U.uSun, SD[0], SD[1], SD[2]); gl.uniform1f(U.uWet, wxDim()); gl.uniform1f(U.uNear, glFar() * 0.86); gl.uniform1f(U.uEdge, low ? 150 : 250); gl.uniform3f(U.uAirC, ...air.far); gl.uniform1f(U.uSnow, snowGround() ? 1 : wxCover());
+    gl.uniform3f(U.uSun, SD[0], SD[1], SD[2]); gl.uniform1f(U.uWet, wxDim()); gl.uniform1f(U.uNear, Math.min(glFar() * 0.86, GLT.hole)); gl.uniform1f(U.uEdge, low ? 150 : 250); gl.uniform3f(U.uAirC, ...air.far); gl.uniform1f(U.uSnow, snowGround() ? 1 : wxCover());
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, low ? M.ibLow : M.ib);
     const at = vb => { gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 20, 0); gl.vertexAttribPointer(1, 4, gl.UNSIGNED_BYTE, true, 20, 12); gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, 20, 16); };
     for (const q of M.chunks) { const dx = q.x - CAMX, dy = q.y - CAMY; if (dx * c + dy * s < -280 || dx * dx + dy * dy > 4.4e7) continue; at(q.vb); gl.drawElements(gl.TRIANGLES, low ? M.nLow : M.n, gl.UNSIGNED_SHORT, 0); }
@@ -37528,7 +37531,8 @@ function coastClassic(x, y, sf, snow) {
   const d = coastDepth(x, y);
   if (d <= 0) return coastGround(x, y, 0, snow);
   const t = performance.now() / 1000, f = (d * 0.62 + t * 0.105 + skyN(x / 40, y / 40)) % 1;
-  return d < 3.4 && f < 0.24 && skyN(x / 5, y / 5) > 0.35 ? [214, 222, 224] : mix3([96, 128, 122], [52, 84, 104], smooth01(0.2, 5, d));
+  const far = smooth01(50, 170, Math.hypot(x - CAMX, y - CAMY));   // (into the plain color past the end of the ground)
+  return d < 3.4 && f < 0.24 && skyN(x / 5, y / 5) > 0.35 ? mix3([214, 222, 224], [84, 112, 126], far * 0.6) : mix3(mix3([96, 128, 122], [62, 94, 112], smooth01(0.2, 5, d)), [84, 112, 126], far);
 }
 
 // ---- The far land, and everything standing that never moves
@@ -37712,8 +37716,8 @@ function coastRailPieces() {
 // What is put in the frame's list: the barricades at the ends; on Classic the rails, the rocks, the bridge's rail and the lighthouse too
 let COAST_BOXES = null;
 function addCoastItems(items, dist) {
-  for (const u of LOC ? [] : [5, ROUTE_LEN - 5]) {
-    const q = roadside(u, 0), d = dist(q.x, q.y); if (d > 300) continue;
+  for (const u of LOC ? [] : [0, ROUTE_LEN]) {   // (just past the ends: a car that has finished stops short of it)
+    const q0 = roadside(u, 0), e = u ? 2 : -2, q = {x: q0.x + q0.dx * e, y: q0.y + q0.dy * e, dx: q0.dx, dy: q0.dy}, d = dist(q.x, q.y); if (d > 300) continue;
     const cp = {x: q.x, y: q.y, hx: q.dx, hy: q.dy}, W = CFG.RW + 0.6;
     glcItem(items, d, q.x, q.y, () => {
       for (const v of [-W + 0.4, W - 0.4]) drawBox(cp, -0.06, 0.06, v - 0.06, v + 0.06, 0, 1.2, '#d8d4cc', '#e6e2da', '#c4c0b8', null);
@@ -37731,13 +37735,16 @@ function addCoastItems(items, dist) {
     const cp = {x: B.x + B.dx * a - B.dy * g * (COAST_BR.hw - 0.2), y: B.y + B.dy * a + B.dx * g * (COAST_BR.hw - 0.2), hx: B.dx, hy: B.dy}, d = dist(cp.x, cp.y); if (d > 140 || (cp.x - CAMX) * c + (cp.y - CAMY) * s < -6) continue;
     items.push({d, fn: () => drawBox(cp, -2.02, 2.02, -0.15, 0.15, 0, 0.95, '#b2aea0', '#c4c0b2', '#9c988a', null)});
   }
-  // The rocks as flat shapes against the sea: a rough outline is all a far one shows
+  // The rocks as flat shapes against the sea: a rough outline is all a far one shows. Classic has no depth, so each is cut
+  // off at the height the land in front of it hides
+  const over = (x, y, d) => { let m = -CAMZ / d; for (let i = 1; i < 24; i++) { const t = i / 24, k = (coastElev(CAMX + (x - CAMX) * t, CAMY + (y - CAMY) * t) - CAMZ) / (d * t); if (k > m) m = k; } return CAMZ + m * d; };
   for (const q of coastStacks()) {
     const d = dist(q.x, q.y); if (d > 1500 || (q.x - CAMX) * c + (q.y - CAMY) * s < 20) continue;
-    items.push({d, fn: () => { const pts = []; for (let k = 0; k <= 10; k++) { const f = k / 10 * 2 - 1, h = q.h * Math.pow(1 - Math.abs(f) ** 2.6, 0.6) * (0.75 + 0.5 * skyN(k * 1.3 + q.x, 2)), p = projZ(q.x - s * f * q.r, q.y + c * f * q.r, h); if (!p) return; pts.push(p); } polyFill(pts, d > 600 ? '#8d959a' : '#6a655c'); }});
+    const lo = Math.max(0, over(q.x, q.y, d)); if (lo > q.h * 0.85) continue;
+    items.push({d, fn: () => { const pts = []; for (let k = 0; k <= 10; k++) { const f = k / 10 * 2 - 1, h = q.h * Math.pow(1 - Math.abs(f) ** 2.6, 0.6) * (0.75 + 0.5 * skyN(k * 1.3 + q.x, 2)), p = projZ(q.x - s * f * q.r, q.y + c * f * q.r, Math.max(lo, h)); if (!p) return; pts.push(p); } polyFill(pts, d > 600 ? '#8d959a' : '#6a655c'); }});
   }
   const L = coastAt(COAST_LIGHT.u, COAST_LIGHT.o), d = dist(L.x, L.y), z = coastRaw(L.x, L.y);
-  if (d < 1500 && (L.x - CAMX) * c + (L.y - CAMY) * s > 5) items.push({d, fn: () => { const r = (w, z0, z1, w1, col) => { const P = [[-w, z0], [w, z0], [w1, z1], [-w1, z1]].map(([a, h]) => projZ(L.x - s * a, L.y + c * a, z + h)); if (P.every(Boolean)) polyFill(P, col); }; r(3.1, 0, 18, 2.1, '#e6e4dc'); r(3, 18, 18.6, 3, '#2e2e32'); r(1.6, 18.6, 21.4, 1.6, '#c8d4d2'); r(2, 21.4, 23.2, 0.2, '#9a3a2e'); }});
+  if (d < 1500 && over(L.x, L.y, d) < z + 9 && (L.x - CAMX) * c + (L.y - CAMY) * s > 5) items.push({d, fn: () => { const r = (w, z0, z1, w1, col) => { const P = [[-w, z0], [w, z0], [w1, z1], [-w1, z1]].map(([a, h]) => projZ(L.x - s * a, L.y + c * a, z + h)); if (P.every(Boolean)) polyFill(P, col); }; r(3.1, 0, 18, 2.1, '#e6e4dc'); r(3, 18, 18.6, 3, '#2e2e32'); r(1.6, 18.6, 21.4, 1.6, '#c8d4d2'); r(2, 21.4, 23.2, 0.2, '#9a3a2e'); }});
 }
 
 // ---- The sound of it: a low roar that swells and fades with the breakers, loudest down by the beach. From ambStep (366)

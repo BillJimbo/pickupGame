@@ -178,6 +178,8 @@ function coastStep(dt) {
       railHit(dt, nx, ny, over, on === 2 ? 'Into the bridge!' : 'Into the guard rail!');
     }
   }
+  // (the land runs on past the barricades, but not for ever)
+  if (u < -500 || u > L + 500 || o < -490) { coastBack(clamp(u, 14, L - 14), rev, 'Nothing out there but fog and logging roads. Back to the highway.'); return; }
   const z = elev(S.x, S.y), depth = S.hz > 0.05 ? 0 : Math.max(0, -z);
   S.water = depth;
   waterStep(dt, Math.min(depth, wadeOf() * 0.97), 'Into the surf! It gets deep fast: back out before the water reaches the intake.');
@@ -187,11 +189,11 @@ function coastStep(dt) {
   S.lostT = lost ? (S.lostT || 0) + dt : 0;
   if (S.lostT > (depth > 0.9 ? 1.6 : 3)) coastBack(clamp(u, 14, L - 14), rev);
 }
-function coastBack(u, rev) {
+function coastBack(u, rev, msg = 'Hauled back up to the road.') {
   const p = roadside(rev ? ROUTE_LEN - u : u, COAST_RW / 2);
   Object.assign(S, {x: p.x, y: p.y, h: Math.atan2(p.dy, p.dx), v: 0, vy: 0, r: 0, ww: 0, hz: 0, vz: 0, lostT: 0, floodT: 0, water: 0, waterTold: false, deepTold: false, inWater: false});
   camS = null;
-  log('Hauled back up to the road.', 'warn');
+  log(msg, 'warn');
 }
 // Against something solid beside the road, (nx, ny) the way into it: put back to its face, the speed into it taken away
 function railHit(dt, nx, ny, over, msg) {

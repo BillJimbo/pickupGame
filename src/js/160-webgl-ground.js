@@ -546,6 +546,7 @@ function glTerrain() {
     const r = GLT.bake.gen.next();
     if (r.done) { r.value.used = GLT.frame; const o = GLT.tiles.get(GLT.bake.id); if (o) glFreeTile(o); GLT.tiles.set(GLT.bake.id, r.value); GLT.bake = null; }
   }
+  if (sea) { GLT.hole = 1e9; for (let k = 0; k < nw; k++) { const i = order[k]; if (W[i * 3 + 2] && !GLT.tiles.has(idOf(i))) { GLT.hole = D[i] - T * 0.75; break; } } }   // (how near the first missing tile is: the far land stands in for it, 184)
   // (Baking binds each new texture on whichever unit is active, TEXTURE2 here, which knocked the detail noise off it:
   // every frame a tile finished, the whole ground drew with that tile's aux texture as its grain, and flickered. So the
   // detail texture is bound again after the baking, just before the tiles are drawn)
