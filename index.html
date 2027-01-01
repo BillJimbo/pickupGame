@@ -486,7 +486,7 @@ body.snes canvas{image-rendering:crisp-edges;image-rendering:pixelated}
 .panel{position:fixed;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:10px 12px;min-width:0}
 .lbl{font:500 11px/1.2 "IBM Plex Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
 .big{font:700 34px/1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.02em;font-variant-numeric:tabular-nums}
-#stats{top:12px;left:12px;width:184px}
+#stats{top:12px;left:12px;width:184px;box-sizing:border-box;overflow-y:auto;scrollbar-width:thin}
 #stats summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}
 #stats summary::-webkit-details-marker{display:none}
 #stats summary::after{content:"▾";color:var(--dim)}
@@ -497,6 +497,10 @@ body.snes canvas{image-rendering:crisp-edges;image-rendering:pixelated}
 #dmgFigs div{display:flex;flex-direction:column;border-bottom:1px solid var(--line);padding-bottom:3px}
 #dmgFigs span{font-size:10.5px;color:var(--dim)} #dmgFigs b{font:700 19px/1.1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.02em}
 #dmgFigs .f1{color:var(--accent)} #dmgFigs .f2{color:var(--bad)} #dmgFigs .f3{color:#7fd88a} #dmgFigs .f4{color:#7fc4ff}
+#xstats{margin-top:9px;border-top:1px solid var(--line);padding-top:8px}
+#xsRows{margin-top:5px;font-size:11px;line-height:1.5;font-variant-numeric:tabular-nums}
+#xsRows div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;white-space:nowrap}
+#xsRows span{color:var(--dim);font-size:10.5px} #xsRows b{font-weight:600}
 #stats.hit{animation:dmghit .7s}
 @keyframes dmghit{0%{border-color:var(--bad);box-shadow:0 0 0 3px rgba(226,85,47,.6)}100%{border-color:var(--line);box-shadow:0 0 0 0 rgba(226,85,47,0)}}
 #bigMsg{position:fixed;top:18%;left:50%;transform:translateX(-50%);font:700 110px/1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.04em;text-shadow:0 4px 18px rgba(0,0,0,.6);pointer-events:none;z-index:4}
@@ -1477,8 +1481,13 @@ body.mgwash #tcActs{flex-direction:row!important;max-width:none!important}body.m
 body.touch #dash,body.touch #pedals,body.touch .keys,body.touch #gwHelp,body.touch .set-foot span{display:none!important}
 body.touch #stats{left:calc(max(12px,env(safe-area-inset-left)) + 62px);top:10px;width:auto;padding:8px 12px}
 body.touch #stats summary{gap:10px;min-height:28px}
+/* side by side on a phone: the two headings take one row, and both open still clear the steering */
+body.touch #stats{display:flex;align-items:flex-start;gap:14px;touch-action:pan-y}
+body.touch #xstats{margin-top:0;border-top:0;padding-top:0}
+body.touch #xstats[open]{width:162px;border-left:1px solid var(--line);padding-left:10px}
+body.touch .xs-long{display:none}   /* just "Stats" on a phone: the room's bar sits beside it */
 body.touch #log{left:max(12px,env(safe-area-inset-left));top:64px;transform:none;width:min(300px,40vw)}
-body.touch #draft{top:14px;left:38%}   /* the slipstream sign: between the damage chip and the map */
+body.touch #draft{top:64px;left:50%}   /* the slipstream sign: under the top left headings and the online room's bar */
 body.touch #log div{padding:5px 8px;font-size:11.5px}
 body.touch #log div:nth-child(n+4){display:none}
 body.touch #check{right:max(12px,env(safe-area-inset-right));top:10px;width:200px;padding:7px 9px;font-size:12px}
@@ -1569,6 +1578,10 @@ body.touch #studioUi .ph-sw button{width:34px;height:34px}
   <details open>
     <summary class="lbl">Damage</summary>
     <div class="dmg"><canvas id="dmgCar" width="104" height="196" aria-label="Your car from above, its damaged panels colored"></canvas><div id="dmgFigs"></div></div>
+  </details>
+  <details id="xstats">
+    <summary class="lbl"><span><span class="xs-long">Extended </span>stats</span></summary>
+    <div id="xsRows"></div>
   </details>
   <span id="next" hidden></span>
 </div>
@@ -1840,7 +1853,7 @@ const TOUCH = {st: 0, thr: 0, brk: 0, clu: 0};
 const PAD = {live: false, kind: 'xbox', key: '', id: '', gp: null, seen: {}, held: new Map(), walk: [0, 0], mode: '', root: null, rootId: '', cur: null, sign: '', signs: {}, rect: null, dir: '', reps: 0, repT: 0,
   look: 0, t: 0, bump: 0, grinds: 0, buzzT: 0, gate: 0, gateG: null, cap: null, wiz: null, woke: false, ana: false, sending: false, clicking: false, blocked: false};
 const PAD_DEFAULTS = {padShift: 'bumpers', padSteer: 'eased', padSens: 100, padDead: 12, padLook: 100, padInvert: 'off', padRumble: 'on'};
-const SETTINGS = Object.assign({}, PAD_DEFAULTS, {units: 'mph', cockpit: '3d', quality: 'full', sway: true, terrain: 'normal', renderer: 'gl', volume: 80, music: true, view: 'cockpit', tips: true, pixel: 'off', models: 'retro', engineSound: 'modeled', line: 'on', radioVol: 50, radioSt: -1, radioDj: 'on', gears: 'manual', touch: 'auto', touchSteer: 'slide', police: 'on', wayLine: 'on', lookBack: 'normal', skids: 'on', onlineSig: 'on'}, TOUCH_DEV ? {gfx: 'low', view: 'chase', gears: 'clutch'} : {},
+const SETTINGS = Object.assign({}, PAD_DEFAULTS, {units: 'mph', cockpit: '3d', quality: 'full', sway: true, terrain: 'normal', renderer: 'gl', volume: 80, music: true, view: 'cockpit', tips: true, xstats: 'off', pixel: 'off', models: 'retro', engineSound: 'modeled', line: 'on', radioVol: 50, radioSt: -1, radioDj: 'on', gears: 'manual', touch: 'auto', touchSteer: 'slide', police: 'on', wayLine: 'on', lookBack: 'normal', skids: 'on', onlineSig: 'on'}, TOUCH_DEV ? {gfx: 'low', view: 'chase', gears: 'clutch'} : {},
   (() => { try { return JSON.parse(localStorage.getItem('pt-settings')) || {}; } catch (e) { return {}; } })());
 // Are the on-screen controls (295) in use? (Up here: the very first resize asks)
 const touchOn = () => SETTINGS.touch === 'on' || (SETTINGS.touch !== 'off' && TOUCH_DEV);
@@ -23831,12 +23844,45 @@ const CVT_OPTION = {
 };
 mergeCarDefs(CVT_OPTION, d => d.cvt);
 // Aftermarket manual swaps (box 'alt'): a different manual with its own ratios and shift gate, in place of the factory one.
-// The Galaxie's three on the tree can make way for a modern six-speed (a Tremec T-56 Magnum kit's ratios) on a floor
-// shifter, with a new crossmember, driveshaft and hydraulic clutch.
-const ALT_MANUAL = {
-  galaxie63: {gears: [2.66, 1.78, 1.3, 1.0, 0.8, 0.63], rev: 2.9, gate: 'l6', price: 3200, name: 'six-speed manual swap (Tremec)',
-    note: 'A modern six-speed on a floor shifter: a closer first, two overdrives for the highway, and a new crossmember, driveshaft and hydraulic clutch to fit it.'}
+// Every car and truck whose own manual has four gears or fewer can have a modern six-speed on a floor shifter (the user,
+// 2026-12-31; a five-speed is good enough as it is). The kits are real transmissions, by what they have to fit behind:
+//   v8     Tremec T-56 Magnum, for the V8 cars
+//   tall   Tremec TR-6060, a shorter first for V8 cars with a tall (low number) axle, and the Bronco
+//   truck  ZF S6-650: keeps the crawling first gear the old truck four-speeds have
+//   jeep   the later Wrangler's NSG370;  cruiser  the FJ Cruiser's RA60F
+//   small  the Aisin AZ6 (Miata, Silvia), for small rear-drive cars and trucks
+//   subaru the STI's six-speed, for the BRAT, and turned around in the back of a Beetle
+//   fiat   a gearset for the Fiat 500's own little transaxle
+const SIX_KITS = {
+  v8: {gears: [2.66, 1.78, 1.3, 1.0, 0.8, 0.63], rev: 2.9, price: 3200, name: 'six-speed manual (Tremec)',
+    note: 'A modern six-speed on a floor shifter: closer gears, two overdrives for the highway, and a new crossmember, driveshaft and hydraulic clutch to fit it.'},
+  tall: {gears: [2.97, 2.07, 1.43, 1.0, 0.84, 0.57], rev: 3.28, price: 3200, name: 'six-speed manual (Tremec TR-6060)',
+    note: 'A modern six-speed on a floor shifter: a short first gear to get it moving, two overdrives for the highway, and a new crossmember, driveshaft and hydraulic clutch to fit it.'},
+  truck: {gears: [5.79, 3.31, 2.1, 1.31, 1.0, 0.72], rev: 5.38, price: 2900, name: 'six-speed manual (ZF)',
+    note: 'A heavy-duty truck six-speed: first still crawls and pulls stumps, the gaps between the rest are smaller, and there is an overdrive for the highway.'},
+  jeep: {gears: [4.46, 2.61, 1.72, 1.25, 1.0, 0.84], rev: 4.06, price: 2600, name: 'six-speed manual (Wrangler)',
+    note: 'The six-speed from a much newer Wrangler: closer gears, an overdrive, and low range still works.'},
+  cruiser: {gears: [4.171, 2.19, 1.488, 1.193, 1.0, 0.799], rev: 3.5, price: 2600, name: 'six-speed manual (FJ Cruiser)',
+    note: 'The six-speed from an FJ Cruiser, on an adapter plate: closer gears, and an overdrive so the highway is not a punishment.'},
+  small: {gears: [3.626, 2.188, 1.541, 1.213, 1.0, 0.767], rev: 3.437, price: 2000, name: 'six-speed manual (Aisin)',
+    note: 'The light six-speed from a Miata: short, close gears that keep a small engine busy, and an overdrive for the highway.'},
+  subaru: {gears: [3.636, 2.235, 1.521, 1.137, 0.971, 0.756], rev: 3.545, price: 2400, name: 'six-speed manual (Subaru STI)',
+    note: 'The six-speed from an Impreza STI: closer gears and two overdrives.'},
+  fiat: {gears: [3.7, 2.35, 1.65, 1.24, 0.98, 0.8], rev: 5.14, price: 1400, name: 'six-speed gearset',
+    note: 'Six gears squeezed into the little factory transaxle, so eighteen horsepower never has far to fall between them.'}
 };
+// The cars whose kit is not the one sixKit would pick from the gears and the torque
+const SIX_FOR = {caprice85: 'tall', grandam79: 'tall', gto74: 'tall', mustang78: 'tall', bronco72: 'tall', jeepcj7: 'jeep', lc25: 'cruiser', lc40: 'cruiser', lc55: 'cruiser',
+  brat85: 'subaru', beetle67: 'subaru', fiat500: 'fiat'};
+// Which six-speed fits this car, or nothing: not for five speeds and up, foot and sequential shifters, electric cars and
+// animals (one gear), or the little Mazda-Go delivery trikes
+function sixKit(id) {
+  const C = CARS[id], n = C.ratios ? Object.keys(C.ratios).filter(k => Number(k) > 0).length : 0;
+  if (n < 3 || n > 4 || ![GATES.p4, GATES.h3, GATES.col3].includes(C.gate) || id === 'mazdago' || id === 'ginogo') return null;
+  return SIX_FOR[id] || (C.ratios[1] > 5 ? 'truck' : C.peakTq > 300 ? 'v8' : 'small');
+}
+const ALT_MANUAL = {};
+for (const id in CARS) { const k = sixKit(id); if (k) ALT_MANUAL[id] = Object.assign({gate: 'l6'}, SIX_KITS[k]); }
 // The gears a transmission runs before any gearing parts: an aftermarket manual's own, or the car's
 function baseRatios(id, box) {
   const A = box === 'alt' && ALT_MANUAL[id];
@@ -27944,7 +27990,9 @@ function evTorque(dt) {
   S.ima = T * w / (CFG.peakTq * base * Math.PI / 30);   // power as a share of the stock motor's full power (1 = full)
   // An overclocked motor wears while it works: the harder the throttle, the faster
   if (T > 0 && CFG.overclockWear) damageEngine(CFG.overclockWear * S.thr * dt);
+  const was = S.soc;
   S.soc = clamp(S.soc - T * w * dt / (B.kWh * 3.6e6) * (T > 0 ? 1 / 0.9 : 0.7), 0, 1);
+  S.kwhUsed = (S.kwhUsed || 0) + (was - S.soc) * B.kWh;   // energy this drive, regen taken off (the extended stats, 253)
   if (S.soc <= 0 && !S.flatTold) { S.flatTold = true; log('Battery flat. The car coasts to a stop.', 'bad'); }
   return T;
 }
@@ -44531,6 +44579,7 @@ function hud() {
   $('dash').style.display = VIEW === 'cockpit' || VIEW === 'walk' ? 'none' : 'flex';
   $('pedals').style.display = VIEW === 'cockpit' || VIEW === 'walk' ? 'none' : 'flex';   // in the cab the pedals and gate are on the dash
   dmgHud();   // the damage diagram, top left (252)
+  xsStep();   // and the extended stats under it (253)
   driftHud();   // the drift park's score (403)
   draftHud();   // the slipstream sign (094)
   $('spd').textContent = fmtSpeed();
@@ -44643,6 +44692,115 @@ function dmgSmall(x, W, H, sh, tire) {
   x.beginPath(); x.ellipse(W / 2, H / 2 + 4, 11, span * k * 0.42, 0, 0, Math.PI * 2); x.fill(); x.stroke();
   x.beginPath(); x.roundRect(W / 2 - 24, H / 2 - span * k * 0.3, 48, 5, 2.5); x.fill(); x.stroke();   // (handlebars, or shoulders)
 }
+/* ---------- extended stats ---------- */
+// The second part of the top left panel (#stats, under the damage diagram, 252): figures from the old trial sheet that
+// nothing else on screen shows: economy now and for this drive, fuel or energy used, distance, temperature, power, boost,
+// stalls and gear crunches. Closed unless opened (SETTINGS.xstats 'off' / 'on', also a row in Settings, which is how a
+// controller reaches it). Nothing is worked out while it is closed. Open, it samples the car's own counters every quarter
+// second of driving time, so "now" is what the last second really came to, and writes a row only when its text changes.
+const XS = {want: null, st: null, body: '', win: [], at: 0, keys: '', els: {}, max: null};
+const XS_MPG_TOP = 150, XS_L100_TOP = 99, XS_MIKWH_TOP = 15, XS_KWH100_TOP = 99;   // what coasting or crawling is held to
+// The power the engine or motor is putting out this moment, in kW: what reaches the drivetrain (S.engT, which is what the
+// fuel burned follows) and what any electric motor adds (S.ima, its share of that motor's full power)
+function xsPowerKw() {
+  const ima = Math.max(0, S.ima || 0), w = S.rpm * Math.PI / 30;
+  if (CFG.electric) return Math.abs(S.v) < 0.3 ? 0 : ima * CFG.peakTq * (CFG.tqPeak || 7000) * Math.PI / 30 / 1000;
+  const eng = S.engineOn ? Math.max(0, S.engT || 0) * w / 1000 : 0;
+  const motor = CFG.hybrid ? CFG.hybrid.motorNm * w / 1000 : CFG.eAxle ? CFG.eAxle.kW : CFG.rearAssist ? CFG.rearAssist.kW : 0;
+  return eng + ima * motor;
+}
+// A sample of the counters. A new drive, car or restart starts the window afresh, and so does a counter running backward
+function xsSample() {
+  const W = XS.win, last = W[W.length - 1], m = S.odo || 0, L = S.fuelUsed || 0;
+  if (XS.st !== S || XS.body !== CFG.body || (last && (S.t < last.t || m < last.m || L < last.L))) { XS.st = S; XS.body = CFG.body; W.length = 0; }
+  else if (last && S.t - last.t < 0.24) return;   // (paused or on foot, driving time stands still and the figures hold)
+  W.push({t: S.t, m, L, kwh: S.kwhUsed || 0, kw: xsPowerKw()});
+  if (W.length > 5) W.shift();
+}
+// Economy from meters covered and fuel (liters) or energy (kWh) spent. Miles go with mpg and mi/kWh, kilometers with the
+// per-100 forms; coasting on a shut-off fuel supply, and crawling, are held to a top figure
+function xsEconomy(m, used, electric) {
+  const metric = UNITS === 'kph', top = (v, max, d) => v >= max ? max + '+' : v.toFixed(d);
+  if (electric) {
+    if (used < 0) return 'regen';
+    if (metric) return top(used / (m / 1000) * 100, XS_KWH100_TOP, 1) + ' kWh/100';
+    return (used > 1e-7 ? top(m / 1609.34 / used, XS_MIKWH_TOP, 1) : XS_MIKWH_TOP + '+') + ' mi/kWh';
+  }
+  if (metric) return top(used / (m / 1000) * 100, XS_L100_TOP, 1) + ' L/100';
+  const mpg = ecoMpg(m / 1609.34, used);   // (400)
+  return top(mpg, XS_MPG_TOP, mpg < 10 ? 1 : 0) + ' mpg';
+}
+// Economy over the last second. Coming to it as rates per hour keeps ecoMpg's "no fuel at all" floor out of the way of
+// a small engine sipping at idle
+function xsNow() {
+  const W = XS.win, a = W[0], b = W[W.length - 1];
+  if (W.length < 2 || !(b.t > a.t)) return '--';
+  const hr = (b.t - a.t) / 3600, m = (b.m - a.m) / hr, used = (CFG.electric ? b.kwh - a.kwh : b.L - a.L) / hr;   // per hour
+  const off = !S.engineOn && !S.autoStop && !S.assist;
+  if (off) return '--';
+  if (m < 1600) return CFG.electric || UNITS === 'kph' ? '--' : '0 mpg';   // (standing, or all but)
+  return xsEconomy(m, used, CFG.electric);
+}
+function xsAverage() {
+  const m = S.odo || 0, used = CFG.electric ? S.kwhUsed || 0 : S.fuelUsed || 0;
+  if (m < 160) return '--';   // (a tenth of a mile before it means anything)
+  return xsEconomy(m, used, CFG.electric);
+}
+// The rows this car has: [key, label, text, color]. A horse or a buggy burns nothing and has no gears to crunch
+function xsRows() {
+  const metric = UNITS === 'kph', m = S.odo || 0, d = metric ? m / 1000 : m / 1609.34;
+  const dist = ['dist', 'Distance', d.toFixed(d < 10 ? 2 : 1) + (metric ? ' km' : ' mi')];
+  if (CFG.horse) return [dist];
+  const ev = CFG.electric, rows = [['now', ev ? 'Efficiency' : metric ? 'Fuel use' : 'Mileage', xsNow()], ['avg', 'This drive', xsAverage()]];
+  if (ev) rows.push(['used', 'Energy used', (S.kwhUsed || 0).toFixed(2) + ' kWh']);
+  else { const v = (S.fuelUsed || 0) / (metric ? 1 : 3.78541); rows.push(['used', 'Fuel used', v.toFixed(v < 10 ? 2 : 1) + (metric ? ' L' : ' gal')]); }
+  rows.push(dist);
+  const W = XS.win, kw = W.length ? W.reduce((a, s) => a + s.kw, 0) / W.length : 0, p = metric ? kw : kw * 1.34102;
+  rows.push(['power', 'Power now', (p < 10 ? p.toFixed(1) : Math.round(p)) + (metric ? ' kW' : ' hp')]);
+  rows.push(['temp', ev ? 'Motor temp' : 'Engine temp', metric ? Math.round(S.temp) + ' °C' : Math.round(S.temp * 9 / 5 + 32) + ' °F', S.hot ? 'var(--bad)' : '']);
+  if (CFG.turbo || CFG.sc) { const psi = boostNow() * CFG.boostPsi; rows.push(['boost', 'Boost', metric ? (psi * 0.0689476).toFixed(2) + ' bar' : psi.toFixed(1) + ' psi']); }
+  if (!ev && !CFG.auto) rows.push(['stalls', 'Stalls', String(S.stalls || 0)], ['grinds', 'Gear crunches', String(S.grinds || 0)]);
+  return rows;
+}
+// Both parts open are taller than a small window: the panel ends above the gauges (or the steering, on a touch screen)
+// and scrolls inside
+function xsFit(open) {
+  let max = '';
+  if (open) {
+    const below = [$('dash'), $('tcL')].map(e => e && e.getClientRects().length ? e.getBoundingClientRect() : null).filter(r => r && r.height);
+    const floor = below.length ? Math.min(...below.map(r => r.top)) : innerHeight;
+    max = Math.max(140, Math.round(floor - $('stats').getBoundingClientRect().top - 8)) + 'px';
+  }
+  if (max !== XS.max) $('stats').style.maxHeight = XS.max = max;
+}
+function xsStep() {
+  const d = $('xstats');
+  if (XS.want !== SETTINGS.xstats) { XS.want = SETTINGS.xstats; d.open = XS.want === 'on'; XS.at = 0; }   // (a saved or changed setting)
+  if (!d.open) { if (XS.max) xsFit(false); XS.win.length = 0; return; }
+  xsSample();
+  const now = performance.now();
+  if (now - XS.at < 250) return;
+  XS.at = now;
+  const rows = xsRows(), keys = rows.map(r => r[0] + r[1]).join();
+  if (keys !== XS.keys) {
+    XS.keys = keys; XS.els = {};
+    $('xsRows').innerHTML = rows.map(([k, label]) => `<div><span>${label}</span><b data-xs="${k}"></b></div>`).join('');
+    for (const b of $('xsRows').querySelectorAll('b')) XS.els[b.dataset.xs] = b;
+  }
+  for (const [k, , text, color] of rows) {
+    const b = XS.els[k];
+    if (b.textContent !== text) b.textContent = text;
+    if ((color || '') !== b.style.color) b.style.color = color || '';
+  }
+  xsFit(true);
+}
+$('xstats').addEventListener('toggle', () => {
+  const v = $('xstats').open ? 'on' : 'off';
+  if (v !== SETTINGS.xstats) { SETTINGS.xstats = v; saveSettings(); }
+  XS.want = v; XS.at = 0;
+});
+// A click on either heading must not leave it holding the keyboard: Space is the e-brake and Enter starts the engine
+$('stats').addEventListener('mousedown', e => { if (e.target.closest('summary')) e.preventDefault(); });
 /* ---------- overlay and flow ---------- */
 let OV_RAW = null;   // what it was written from, so its hints can follow a change of controls (padHintsRefresh, 296)
 function showOverlay(title, html, btn, onBtn) {
@@ -45024,7 +45182,8 @@ const SET_TABS = [
     ['On screen', [
       {key: 'units', name: 'Speed units', note: 'Miles or kilometers, everywhere in the game.', opts: [['mph', 'mph'], ['kph', 'km/h']]},
       {key: 'line', name: 'Racing line', note: 'Painted on the road ahead: green flat out, yellow lift, red brake. {k:line} switches it during a drive.', opts: ON_OFF},
-      {key: 'tips', name: 'Pop-up tips', note: 'Hints while you drive. Warnings about damage and penalties always show.', opts: ON_OFF}]],
+      {key: 'tips', name: 'Pop-up tips', note: 'Hints while you drive. Warnings about damage and penalties always show.', opts: ON_OFF},
+      {key: 'xstats', name: 'Extended stats', note: 'Mileage, fuel, distance, temperature and power, under the damage diagram.', opts: [['off', 'Closed'], ['on', 'Open']]}]],
     ['Multiplayer', [
       {key: 'onlineSig', name: 'Horns and messages', note: 'What other players send you. One player can be muted in the room\'s list.', opts: ON_OFF}]]]},
   {id: 'sound', name: 'Sound', groups: [
@@ -48126,7 +48285,7 @@ function gearInput(e, body, m, root) {
   // Only what was moved is stored: a final drive set at stage 1 leaves the gears to whichever transmission is fitted later
   const tune = m.gearTune || (m.gearTune = {fd: gs.fd});
   if (key === 'fd') tune.fd = Number(e.target.value);
-  else { tune.r = tune.r || Object.assign({}, gs.ratios); tune.r[key] = Number(e.target.value); }
+  else { if (!tune.r || Object.keys(tune.r).length !== gs.n) tune.r = Object.assign({}, gs.ratios); tune.r[key] = Number(e.target.value); }
   root.querySelector(`[data-gv="${key}"]`).textContent = Number(e.target.value).toFixed(2);
   gearReadouts(body, m, root);
 }
@@ -48291,7 +48450,7 @@ function crBill() {
         note: ENGINES[k].spec + '.' + (n ? ` Engine ${fmt$(swapPrice(r.body, k).engine)}, fitting ${fmt$(swapPrice(r.body, k).labor)}.` : ''), fitted: eng === k, label: n ? 'SWAP' : 'ORIGINAL'}))
     : CR_PART_CAT === 'box'
     ? boxes.map((k, n) => ({key: k, n: n ? 3 : 0, name: boxName(r.body, k) + (n ? '' : ' (factory)'), icon: 'gearbox', price: n ? boxPrice(r.body, k) * tm : 0,
-        stat: k === 'dct' ? 'Shifts itself, quicker than you' : k === 'auto' ? 'Shifts itself, a little slower' : k === 'alt' ? 'You shift: six gears, two overdrives' : 'You shift: quicker, more fun',
+        stat: k === 'dct' ? 'Shifts itself, quicker than you' : k === 'auto' ? 'Shifts itself, a little slower' : k === 'alt' ? `You shift: six gears, ${ALT_MANUAL[r.body].gears.filter(g => g < 0.95).length > 1 ? 'two overdrives' : 'one overdrive'}` : 'You shift: quicker, more fun',
         note: k === 'alt' ? ALT_MANUAL[r.body].note : k === 'manual' ? (n ? 'An aftermarket manual conversion: a clutch pedal, a shifter and a lot of fabrication.' : 'Three pedals, as it left the factory.')
           : k === 'auto' ? (n ? 'The factory automatic option: no clutch, R, N and D, and a torque converter that blunts the pull a little.' : 'As it left the factory: no clutch, R, N and D.')
           : 'The factory dual-clutch: shifts in a tenth of a second.', fitted: boxCur === k, label: n ? 'SWAP' : 'FACTORY'}))
@@ -59379,7 +59538,8 @@ function aiSlide(ai, dt) {
   if (s >= 1) { ai.slip = null; if (!n) ai.yaw = 0; }
 }
 /* ---------- Leaving the course in a race: you pay for time gained, never for time lost ---------- */
-// One rule on every race course (not the drag strip, a drift battle or Midnight City's streets). The car is off when all
+// One rule on every race course (not the drag strip, a drift battle, Midnight City's streets or the speedway, whose apron
+// is yours to use: the inner wall keeps you out of the infield). The car is off when all
 // of it is past the edge. Nothing is charged while it is out there. Once it has been back on for a second, two questions:
 //   1. Was it a short cut? The distance driven is measured against the racing line's between the same two places.
 //      Running wide, spinning or driving straight off is a longer way round, so it is free, whatever the clock says.
@@ -59394,7 +59554,7 @@ function aiSlide(ai, dt) {
 // Racers never need this: their place is a distance along the road and aiLane holds them inside its edges, so they
 // cannot cut a corner, pushed or not.
 const CUT_EDGE = 0.3, CUT_BACK = 1, CUT_MIN = 0.1;
-const cutsCount = () => RX && RX.kind !== 'strip' && !RX.db && !isNightMap();
+const cutsCount = () => RX && RX.kind !== 'strip' && !RX.db && !isNightMap() && !isOvalMap();
 const penHud = () => RX.pen ? ` (+${RX.pen.toFixed(1)} s ${cutName()})` : '';
 const penText = () => `${RX.pen.toFixed(1)} s for ${cutName()}`;
 const cutName = () => MAP_KIND === 'airfield' ? 'cutting inside the cones' : isPlot() ? 'cutting across the lines' : 'cutting the course';
@@ -75634,7 +75794,7 @@ const PART_TIERS = {
 };
 // The gears a car runs with its transmission part: stock, a shorter final drive, closer ratios (each gear pulled toward
 // top gear: ratio' = top x (ratio / top)^close). A hand-set final drive (m.gearTune.fd) counts from stage 1, hand-set
-// gears (m.gearTune.r) only with the racing transmission.
+// gears (m.gearTune.r) only with the racing transmission, and only on a box with as many gears as the one they were set on.
 function gearSet(id, m) {
   const C = CARS[id], t = PART_TIERS.transmission.tiers[tierOf(m && m.transmission)], B = baseRatios(id, boxOf(id, m)), n = Object.keys(B).length - 1;
   const top = B[n], ratios = {};
@@ -75642,7 +75802,7 @@ function gearSet(id, m) {
   let fd = +(C.fd * (t.fd || 1)).toFixed(3);
   const tune = m && m.gearTune;
   if (tune && tierOf(m.transmission) && tune.fd) fd = tune.fd;
-  if (tune && t.custom && tune.r) for (let g = 1; g <= n; g++) ratios[g] = tune.r[g] ?? ratios[g];
+  if (tune && t.custom && tune.r && Object.keys(tune.r).length === n) for (let g = 1; g <= n; g++) ratios[g] = tune.r[g] ?? ratios[g];
   return {fd, ratios, n};
 }
 const PART_CATS = Object.keys(PART_TIERS);

@@ -17,6 +17,7 @@ function hud() {
   $('dash').style.display = VIEW === 'cockpit' || VIEW === 'walk' ? 'none' : 'flex';
   $('pedals').style.display = VIEW === 'cockpit' || VIEW === 'walk' ? 'none' : 'flex';   // in the cab the pedals and gate are on the dash
   dmgHud();   // the damage diagram, top left (252)
+  xsStep();   // and the extended stats under it (253)
   driftHud();   // the drift park's score (403)
   draftHud();   // the slipstream sign (094)
   $('spd').textContent = fmtSpeed();

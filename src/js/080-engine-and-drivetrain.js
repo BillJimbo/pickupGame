@@ -374,7 +374,9 @@ function evTorque(dt) {
   S.ima = T * w / (CFG.peakTq * base * Math.PI / 30);   // power as a share of the stock motor's full power (1 = full)
   // An overclocked motor wears while it works: the harder the throttle, the faster
   if (T > 0 && CFG.overclockWear) damageEngine(CFG.overclockWear * S.thr * dt);
+  const was = S.soc;
   S.soc = clamp(S.soc - T * w * dt / (B.kWh * 3.6e6) * (T > 0 ? 1 / 0.9 : 0.7), 0, 1);
+  S.kwhUsed = (S.kwhUsed || 0) + (was - S.soc) * B.kWh;   // energy this drive, regen taken off (the extended stats, 253)
   if (S.soc <= 0 && !S.flatTold) { S.flatTold = true; log('Battery flat. The car coasts to a stop.', 'bad'); }
   return T;
 }

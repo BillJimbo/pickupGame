@@ -392,8 +392,8 @@ switch; the EV1's constant-power motor makes 147 hp against a stated 137; the 22
   mesh under 25 m, reduced to 80 m, only the nearest 12 besides yours; a mesh that fails to build stays boxes with a
   console warning). Not smooth: the Ram (no `shape`), the horse, buggy, Boom and the bikes and trikes.
 - Transmissions (`040-transmissions.js`): a car's boxes are `boxesFor(id)`: its factory box, a manual conversion, the
-  factory `auto`/`dct`/`cvt` options, and `alt`, an aftermarket manual with its own gears and gate from `ALT_MANUAL`
-  (the Galaxie's three on the tree, `gate: 'col3'`, can take a Tremec six-speed). Read a box's gears with
+  factory `auto`/`dct`/`cvt` options, and `alt`, an aftermarket six-speed from `ALT_MANUAL`, filled in by
+  `sixKit(id)` for every car whose own manual has three or four gears (kits in `SIX_KITS`, exceptions in `SIX_FOR`). Read a box's gears with
   `baseRatios(id, box)`, not `CARS[id].ratios`, and test for a clutch with `isManualBox(box)`.
 - Hard-coded checks by id still exist (`body === 'celica'`, `id === 'atc110'`, `r.body.startsWith('vette')` in the
   race series...): grep for the id before reusing or renaming one.
