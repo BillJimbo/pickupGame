@@ -1933,7 +1933,7 @@ body.touch #studioUi .ph-sw button{width:34px;height:34px}
       <button type="button" data-map="oval">Speedway</button>
       <button type="button" data-map="airfield">Airfield</button>
       <button type="button" data-map="pass">Mountain pass</button>
-      <button type="button" data-map="lakeside">Loon Lake Raceway</button>
+      <button type="button" data-map="lakeside">Pintail Lake Raceway</button>
       <button type="button" data-map="kestrel">Kestrel Ridge Raceway</button>
       <button type="button" data-map="mesa">Red Mesa Raceway</button>
       <button type="button" data-map="drift">Drift park</button>
@@ -24970,7 +24970,7 @@ const RACEWAYS = {
   drift: {name: 'Smokehouse Drift Park', label: 'Smokehouse Drift Park', on: 'Smokehouse Drift Park, where sideways scores', sign: 'SMOKEHOUSE', rw: 7, paved: 7, trees: 130, pit: [-10, 100], sky: 'day', drift: true,
     pts: [[0, 0, 0], [70, 0, 0], [140, 4, 0], [205, 32, 0], [228, 90, 0], [196, 142, 0], [138, 160, 0], [104, 196, 0], [128, 240, 0], [188, 258, 0], [222, 304, 0], [190, 352, 0], [120, 362, 0], [50, 344, 0],
       [16, 292, 0], [34, 236, 0], [24, 180, 0], [-34, 158, 0], [-92, 130, 0], [-112, 72, 0], [-86, 20, 0], [-40, 1, 0]]},
-  lakeside: {name: 'Loon Lake Raceway', label: 'Loon Lake Raceway', on: 'Loon Lake Raceway, short and twisty', sign: 'LOON LAKE', rw: 5.5, trees: 420, pit: [-20, 130], sky: 'day', lake: {x: 78, y: 190, rx: 88, ry: 66, z: 1.2},
+  lakeside: {name: 'Pintail Lake Raceway', label: 'Pintail Lake Raceway', on: 'Pintail Lake Raceway, short and twisty', sign: 'PINTAIL LAKE', rw: 5.5, trees: 420, pit: [-20, 130], sky: 'day', lake: {x: 78, y: 190, rx: 88, ry: 66, z: 1.2},
     pts: [[0, 0, 5], [70, 0, 5], [160, 0, 5], [245, 4, 6], [300, 36, 7], [298, 92, 6.5], [258, 134, 5], [264, 190, 4.5], [325, 218, 6], [382, 262, 8.5], [370, 330, 9], [300, 356, 7.5], [230, 326, 6], [165, 318, 4.5],
       [105, 350, 4.5], [35, 392, 6], [-55, 384, 8], [-104, 322, 8.5], [-78, 256, 6.5], [-82, 194, 5], [-142, 150, 5.5], [-172, 86, 6.5], [-134, 22, 6], [-70, 0, 5.2]]},
   kestrel: {name: 'Kestrel Ridge Raceway', label: 'Kestrel Ridge Raceway', on: 'Kestrel Ridge Raceway, fast and hilly', sign: 'KESTREL RIDGE', rw: 6, trees: 520, pit: [-110, 110], sky: 'day',
@@ -50653,10 +50653,10 @@ const WORLD_SPECS = [
   {kind: 'frost', name: 'Frostbite Ridge', c: [4520, 650], pad: 45, blend: 240},
   {kind: 'bayou', name: 'Blackwater Bayou', c: [3420, 6480], pad: 40, blend: 150},
   {kind: 'dunes', name: 'Sidewinder Dunes', c: [10300, 9200], pad: 45, blend: 260},
-  // The paved raceways and the drift park (047): the drift park on the plains between the mall and the airfield, Loon Lake
+  // The paved raceways and the drift park (047): the drift park on the plains between the mall and the airfield, Pintail Lake
   // in the farmland, Kestrel Ridge where the mountains begin, Red Mesa in the badlands
   {kind: 'drift', name: 'Smokehouse Drift Park', c: [8700, 4740], pad: 60, blend: 120},
-  {kind: 'lakeside', name: 'Loon Lake Raceway', c: [1500, 4640], pad: 60, blend: 160},
+  {kind: 'lakeside', name: 'Pintail Lake Raceway', c: [1500, 4640], pad: 60, blend: 160},
   {kind: 'kestrel', name: 'Kestrel Ridge Raceway', c: [6120, 3300], pad: 60, blend: 200},
   {kind: 'mesa', name: 'Red Mesa Raceway', c: [5100, 9100], pad: 60, blend: 220},
 ];
@@ -51401,7 +51401,7 @@ function worldPhysics(dt) {
   withRegion(C, () => { physics(dt); W.dirt = isDirt() || (S.off && !isPlot()); });
   // dust, smoke and sparks made during the step were placed in the region's frame
   if (C.ox || C.oy) [DUST, TYRE_SMOKE, EXHAUST, BOOMS].forEach((A, k) => { for (let i = n[k]; i < A.length; i++) { A[i].x += C.ox; A[i].y += C.oy; } });
-  // The river: deep enough to drown most engines (the canyon, the trails and Loon Lake have their own water)
+  // The river: deep enough to drown most engines (the canyon, the trails and Pintail Lake have their own water)
   if (C.kind !== 'trail' && !isOffMap(C.kind) && !(RACEWAYS[C.kind] && RACEWAYS[C.kind].lake) && !S.finished) {
     const r = riverNear(S.x, S.y), depth = r ? Math.max(0, r.z - worldElev(S.x, S.y)) : 0;
     S.water = S.hz > depth ? 0 : depth;
@@ -70638,7 +70638,7 @@ const s3Who = (key, body, paint, skill = 0) => ({key, body, name: S3_CAST[key].n
 // ---- The ladder
 const S3_CHAPTERS = [
   {title: 'Three Wheels', trophy: 's3t3', name: 'Three-Wheeler Cup', cls: 'trike', text: "Bill's old ATC and the Fairground's dirt course."},
-  {title: 'Four Wheels', trophy: 'rk3', name: 'Rookie Cup', cls: 'rookie', text: 'Buy a car making 150 hp or less, learn to work on it, and win at Loon Lake Raceway.'},
+  {title: 'Four Wheels', trophy: 'rk3', name: 'Rookie Cup', cls: 'rookie', text: 'Buy a car making 150 hp or less, learn to work on it, and win at Pintail Lake Raceway.'},
   {title: 'Loose Ground', trophy: 'ds3', name: 'Fall Colors Rally', cls: 'dirt', text: 'Gravel, hills and trees. Anything up to 300 hp; four driven wheels help.'},
   {title: 'The Hill', trophy: 'hl3', name: 'Cedar Hillclimb', cls: 'sport', text: 'The race Bill lost in 1978. Up to 400 hp.'},
   {title: 'The County Cup', trophy: 'cup3', name: 'County Cup', cls: 'open', text: "Four rounds, points in each, and Bill's garage for the winner."}
@@ -70650,7 +70650,7 @@ const S3_RACES = [
   {id: 's3t3', ch: 0, name: 'Three-Wheeler Cup', map: 'dirt', laps: 4, fee: 120, prize: 1200, cls: 'trike', pool: 'atc', skill: 0.77, need: 's3t2', cast: [s3Who('dex', 'atc110')], blurb: 'Four laps against the quickest locals. Win it and you have a trophy.'},
   {id: 'rk1', ch: 1, name: 'Club Sprint', map: 'short', laps: 3, fee: 60, prize: 600, cls: 'rookie', skill: 0.68, need: 's3t3', needWin: true, cast: [s3Who('june', 'miata90')], blurb: 'Three laps of the Motorsport Park in ordinary cars, driven like they were not.'},
   {id: 'rk2', ch: 1, name: 'Mall Lot Dash', map: 'plot', laps: 2, fee: 80, prize: 800, cls: 'rookie', skill: 0.65, need: 'rk1', cast: [s3Who('hank', 'caprice85'), s3Who('june', 'miata90')], blurb: 'Two laps between the painted lines of the mall parking lot. Leave the lines and it costs you time.'},
-  {id: 'rk3', ch: 1, name: 'Rookie Cup', map: 'lakeside', laps: 3, fee: 150, prize: 2200, cls: 'rookie', skill: 0.77, need: 'rk2', cast: [s3Who('dex', 's13'), s3Who('june', 'miata90')], blurb: 'Three laps of Loon Lake, short and twisty, for the second trophy. Mind the lake. Dex has something his dad took in on trade.'},
+  {id: 'rk3', ch: 1, name: 'Rookie Cup', map: 'lakeside', laps: 3, fee: 150, prize: 2200, cls: 'rookie', skill: 0.77, need: 'rk2', cast: [s3Who('dex', 's13'), s3Who('june', 'miata90')], blurb: 'Three laps of Pintail Lake, short and twisty, for the second trophy. Mind the lake. Dex has something his dad took in on trade.'},
   {id: 'ds1', ch: 2, name: 'Fairground Feature', map: 'dirt', laps: 4, fee: 120, prize: 1000, cls: 'dirt', skill: 0.72, need: 'rk3', needWin: true, cast: [s3Who('rosa', 'alltrac91')], blurb: 'The Fairground again, with four wheels and a lot more of everything.'},
   {id: 'ds2', ch: 2, name: 'Foothill Rally', map: 'rally', laps: 2, fee: 150, prize: 1400, cls: 'dirt', skill: 0.76, need: 'ds1', cast: [s3Who('rosa', 'wrx99')], blurb: 'Two laps of narrow gravel over the western foothills.'},
   {id: 'ds3', ch: 2, name: 'Fall Colors Rally', map: 'forest', laps: 2, fee: 250, prize: 3000, cls: 'dirt', skill: 0.79, need: 'ds2', cast: [s3Who('rosa', 'wrx99'), s3Who('dex', 'wrx16')], blurb: 'Two laps of the forest stage, with the whole county lining the road. The third trophy.'},
@@ -70706,7 +70706,7 @@ const S3_VENUES = {
   dirt: {name: 'the Fairground', col: '#c6262e'}, short: {name: 'the Motorsport Park', col: '#2a5aa8'}, plot: {name: 'the Mall parking lot', col: '#d8862a'},
   rally: {name: 'the Rally stage', col: '#7a4a2a'}, forest: {name: 'the Forest stage', col: '#b8561e'}, circuit: {name: 'the Country road circuit', col: '#2f7a3a'},
   airfield: {name: 'the Airfield', col: '#3a4a5a'}, pass: {name: 'the Mountain pass', col: '#4a6aa0'}, oval: {name: 'the Cedar Speedway', col: '#1c1c20'}, strip: {name: 'the Drag strip', col: '#8a1f6a'},
-  lakeside: {name: 'Loon Lake Raceway', col: '#1f6a7a', cars: true}, kestrel: {name: 'Kestrel Ridge Raceway', col: '#5a3a8a', cars: true, gap: 0.5}, mesa: {name: 'Red Mesa Raceway', col: '#b0402a', cars: true, gap: 0.5},
+  lakeside: {name: 'Pintail Lake Raceway', col: '#1f6a7a', cars: true}, kestrel: {name: 'Kestrel Ridge Raceway', col: '#5a3a8a', cars: true, gap: 0.5}, mesa: {name: 'Red Mesa Raceway', col: '#b0402a', cars: true, gap: 0.5},
   night: {name: 'Midnight City', col: '#3a2a6a', gap: 0.37}, notch: {name: 'Old Notch Road', col: '#a8641e', u: 730, side: -1, cars: true}
 };
 const s3VenueName = k => S3_VENUES[k].name.replace(/^the /, '');
@@ -74568,10 +74568,10 @@ const BF_FINDS = {
     at: {ends: ['rally', 'circuit'], t: 0.676, side: -1}, xy: [1889, 5125], title: "Harlan's Ford", from: 'Bill', scene: 'bill',
     when: () => CAREER.story.vic && CAREER.day >= 3 && CAREER.cars.length > 0,
     tell: [['Bill', "You remember Harlan Pruitt? No, you wouldn't. He bought a Ford in 1963. Brand new. Big red thing, bucket seats."], ['You', 'What happened to it?'],
-      ['Bill', "He put it in the barn the winter his knees went, and he shut the doors. That's the last anybody saw of it. Harlan's gone now. Edna still has the place, out past Loon Lake."], ['You', 'Would she sell it?'],
+      ['Bill', "He put it in the barn the winter his knees went, and he shut the doors. That's the last anybody saw of it. Harlan's gone now. Edna still has the place, out past Pintail Lake."], ['You', 'Would she sell it?'],
       ['Bill', "Go and ask. There used to be a blue mailbox. She says the barn isn't locked, it only looks it."]],
-    hints: ['Farm country, somewhere out past Loon Lake. There used to be a blue mailbox by the lane.', "It's south of Loon Lake, before you get to the old country circuit. The barn stands well back in the trees. Red once, Bill says.",
-      "The road from the Rally Stage down past Loon Lake to the country circuit. It's south of the lake, on the Willow Bend side."],
+    hints: ['Farm country, somewhere out past Pintail Lake. There used to be a blue mailbox by the lane.', "It's south of Pintail Lake, before you get to the old country circuit. The barn stands well back in the trees. Red once, Bill says.",
+      "The road from the Rally Stage down past Pintail Lake to the country circuit. It's south of the lake, on the Willow Bend side."],
     owner: {name: 'Edna Pruitt', shirt: '#7a9ab8', pants: '#5a4a5a', skin: '#f0c8a0', hair: '#e8e4dc', tall: 1.58}, ask: 850,
     hello: ['"Oh, there it is. I had forgotten how red it was."', '"Harlan washed it every Sunday. I washed everything else."'],
     pitch: '"I don\'t want it to go for parts. Eight hundred and fifty, and you make it run. He\'d like that."', bye: '"It has waited since 1981, dear. It can wait until you\'re ready."', sold: '"Take me past the lake in it one day. Not fast."',

@@ -43,10 +43,10 @@ const WORLD_SPECS = [
   {kind: 'frost', name: 'Frostbite Ridge', c: [4520, 650], pad: 45, blend: 240},
   {kind: 'bayou', name: 'Blackwater Bayou', c: [3420, 6480], pad: 40, blend: 150},
   {kind: 'dunes', name: 'Sidewinder Dunes', c: [10300, 9200], pad: 45, blend: 260},
-  // The paved raceways and the drift park (047): the drift park on the plains between the mall and the airfield, Loon Lake
+  // The paved raceways and the drift park (047): the drift park on the plains between the mall and the airfield, Pintail Lake
   // in the farmland, Kestrel Ridge where the mountains begin, Red Mesa in the badlands
   {kind: 'drift', name: 'Smokehouse Drift Park', c: [8700, 4740], pad: 60, blend: 120},
-  {kind: 'lakeside', name: 'Loon Lake Raceway', c: [1500, 4640], pad: 60, blend: 160},
+  {kind: 'lakeside', name: 'Pintail Lake Raceway', c: [1500, 4640], pad: 60, blend: 160},
   {kind: 'kestrel', name: 'Kestrel Ridge Raceway', c: [6120, 3300], pad: 60, blend: 200},
   {kind: 'mesa', name: 'Red Mesa Raceway', c: [5100, 9100], pad: 60, blend: 220},
 ];
@@ -791,7 +791,7 @@ function worldPhysics(dt) {
   withRegion(C, () => { physics(dt); W.dirt = isDirt() || (S.off && !isPlot()); });
   // dust, smoke and sparks made during the step were placed in the region's frame
   if (C.ox || C.oy) [DUST, TYRE_SMOKE, EXHAUST, BOOMS].forEach((A, k) => { for (let i = n[k]; i < A.length; i++) { A[i].x += C.ox; A[i].y += C.oy; } });
-  // The river: deep enough to drown most engines (the canyon, the trails and Loon Lake have their own water)
+  // The river: deep enough to drown most engines (the canyon, the trails and Pintail Lake have their own water)
   if (C.kind !== 'trail' && !isOffMap(C.kind) && !(RACEWAYS[C.kind] && RACEWAYS[C.kind].lake) && !S.finished) {
     const r = riverNear(S.x, S.y), depth = r ? Math.max(0, r.z - worldElev(S.x, S.y)) : 0;
     S.water = S.hz > depth ? 0 : depth;

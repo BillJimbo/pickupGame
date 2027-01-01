@@ -57,7 +57,7 @@ const s3Who = (key, body, paint, skill = 0) => ({key, body, name: S3_CAST[key].n
 // ---- The ladder
 const S3_CHAPTERS = [
   {title: 'Three Wheels', trophy: 's3t3', name: 'Three-Wheeler Cup', cls: 'trike', text: "Bill's old ATC and the Fairground's dirt course."},
-  {title: 'Four Wheels', trophy: 'rk3', name: 'Rookie Cup', cls: 'rookie', text: 'Buy a car making 150 hp or less, learn to work on it, and win at Loon Lake Raceway.'},
+  {title: 'Four Wheels', trophy: 'rk3', name: 'Rookie Cup', cls: 'rookie', text: 'Buy a car making 150 hp or less, learn to work on it, and win at Pintail Lake Raceway.'},
   {title: 'Loose Ground', trophy: 'ds3', name: 'Fall Colors Rally', cls: 'dirt', text: 'Gravel, hills and trees. Anything up to 300 hp; four driven wheels help.'},
   {title: 'The Hill', trophy: 'hl3', name: 'Cedar Hillclimb', cls: 'sport', text: 'The race Bill lost in 1978. Up to 400 hp.'},
   {title: 'The County Cup', trophy: 'cup3', name: 'County Cup', cls: 'open', text: "Four rounds, points in each, and Bill's garage for the winner."}
@@ -69,7 +69,7 @@ const S3_RACES = [
   {id: 's3t3', ch: 0, name: 'Three-Wheeler Cup', map: 'dirt', laps: 4, fee: 120, prize: 1200, cls: 'trike', pool: 'atc', skill: 0.77, need: 's3t2', cast: [s3Who('dex', 'atc110')], blurb: 'Four laps against the quickest locals. Win it and you have a trophy.'},
   {id: 'rk1', ch: 1, name: 'Club Sprint', map: 'short', laps: 3, fee: 60, prize: 600, cls: 'rookie', skill: 0.68, need: 's3t3', needWin: true, cast: [s3Who('june', 'miata90')], blurb: 'Three laps of the Motorsport Park in ordinary cars, driven like they were not.'},
   {id: 'rk2', ch: 1, name: 'Mall Lot Dash', map: 'plot', laps: 2, fee: 80, prize: 800, cls: 'rookie', skill: 0.65, need: 'rk1', cast: [s3Who('hank', 'caprice85'), s3Who('june', 'miata90')], blurb: 'Two laps between the painted lines of the mall parking lot. Leave the lines and it costs you time.'},
-  {id: 'rk3', ch: 1, name: 'Rookie Cup', map: 'lakeside', laps: 3, fee: 150, prize: 2200, cls: 'rookie', skill: 0.77, need: 'rk2', cast: [s3Who('dex', 's13'), s3Who('june', 'miata90')], blurb: 'Three laps of Loon Lake, short and twisty, for the second trophy. Mind the lake. Dex has something his dad took in on trade.'},
+  {id: 'rk3', ch: 1, name: 'Rookie Cup', map: 'lakeside', laps: 3, fee: 150, prize: 2200, cls: 'rookie', skill: 0.77, need: 'rk2', cast: [s3Who('dex', 's13'), s3Who('june', 'miata90')], blurb: 'Three laps of Pintail Lake, short and twisty, for the second trophy. Mind the lake. Dex has something his dad took in on trade.'},
   {id: 'ds1', ch: 2, name: 'Fairground Feature', map: 'dirt', laps: 4, fee: 120, prize: 1000, cls: 'dirt', skill: 0.72, need: 'rk3', needWin: true, cast: [s3Who('rosa', 'alltrac91')], blurb: 'The Fairground again, with four wheels and a lot more of everything.'},
   {id: 'ds2', ch: 2, name: 'Foothill Rally', map: 'rally', laps: 2, fee: 150, prize: 1400, cls: 'dirt', skill: 0.76, need: 'ds1', cast: [s3Who('rosa', 'wrx99')], blurb: 'Two laps of narrow gravel over the western foothills.'},
   {id: 'ds3', ch: 2, name: 'Fall Colors Rally', map: 'forest', laps: 2, fee: 250, prize: 3000, cls: 'dirt', skill: 0.79, need: 'ds2', cast: [s3Who('rosa', 'wrx99'), s3Who('dex', 'wrx16')], blurb: 'Two laps of the forest stage, with the whole county lining the road. The third trophy.'},
@@ -125,7 +125,7 @@ const S3_VENUES = {
   dirt: {name: 'the Fairground', col: '#c6262e'}, short: {name: 'the Motorsport Park', col: '#2a5aa8'}, plot: {name: 'the Mall parking lot', col: '#d8862a'},
   rally: {name: 'the Rally stage', col: '#7a4a2a'}, forest: {name: 'the Forest stage', col: '#b8561e'}, circuit: {name: 'the Country road circuit', col: '#2f7a3a'},
   airfield: {name: 'the Airfield', col: '#3a4a5a'}, pass: {name: 'the Mountain pass', col: '#4a6aa0'}, oval: {name: 'the Cedar Speedway', col: '#1c1c20'}, strip: {name: 'the Drag strip', col: '#8a1f6a'},
-  lakeside: {name: 'Loon Lake Raceway', col: '#1f6a7a', cars: true}, kestrel: {name: 'Kestrel Ridge Raceway', col: '#5a3a8a', cars: true, gap: 0.5}, mesa: {name: 'Red Mesa Raceway', col: '#b0402a', cars: true, gap: 0.5},
+  lakeside: {name: 'Pintail Lake Raceway', col: '#1f6a7a', cars: true}, kestrel: {name: 'Kestrel Ridge Raceway', col: '#5a3a8a', cars: true, gap: 0.5}, mesa: {name: 'Red Mesa Raceway', col: '#b0402a', cars: true, gap: 0.5},
   night: {name: 'Midnight City', col: '#3a2a6a', gap: 0.37}, notch: {name: 'Old Notch Road', col: '#a8641e', u: 730, side: -1, cars: true}
 };
 const s3VenueName = k => S3_VENUES[k].name.replace(/^the /, '');

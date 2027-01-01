@@ -9,7 +9,7 @@ const RACEWAYS = {
   drift: {name: 'Smokehouse Drift Park', label: 'Smokehouse Drift Park', on: 'Smokehouse Drift Park, where sideways scores', sign: 'SMOKEHOUSE', rw: 7, paved: 7, trees: 130, pit: [-10, 100], sky: 'day', drift: true,
     pts: [[0, 0, 0], [70, 0, 0], [140, 4, 0], [205, 32, 0], [228, 90, 0], [196, 142, 0], [138, 160, 0], [104, 196, 0], [128, 240, 0], [188, 258, 0], [222, 304, 0], [190, 352, 0], [120, 362, 0], [50, 344, 0],
       [16, 292, 0], [34, 236, 0], [24, 180, 0], [-34, 158, 0], [-92, 130, 0], [-112, 72, 0], [-86, 20, 0], [-40, 1, 0]]},
-  lakeside: {name: 'Loon Lake Raceway', label: 'Loon Lake Raceway', on: 'Loon Lake Raceway, short and twisty', sign: 'LOON LAKE', rw: 5.5, trees: 420, pit: [-20, 130], sky: 'day', lake: {x: 78, y: 190, rx: 88, ry: 66, z: 1.2},
+  lakeside: {name: 'Pintail Lake Raceway', label: 'Pintail Lake Raceway', on: 'Pintail Lake Raceway, short and twisty', sign: 'PINTAIL LAKE', rw: 5.5, trees: 420, pit: [-20, 130], sky: 'day', lake: {x: 78, y: 190, rx: 88, ry: 66, z: 1.2},
     pts: [[0, 0, 5], [70, 0, 5], [160, 0, 5], [245, 4, 6], [300, 36, 7], [298, 92, 6.5], [258, 134, 5], [264, 190, 4.5], [325, 218, 6], [382, 262, 8.5], [370, 330, 9], [300, 356, 7.5], [230, 326, 6], [165, 318, 4.5],
       [105, 350, 4.5], [35, 392, 6], [-55, 384, 8], [-104, 322, 8.5], [-78, 256, 6.5], [-82, 194, 5], [-142, 150, 5.5], [-172, 86, 6.5], [-134, 22, 6], [-70, 0, 5.2]]},
   kestrel: {name: 'Kestrel Ridge Raceway', label: 'Kestrel Ridge Raceway', on: 'Kestrel Ridge Raceway, fast and hilly', sign: 'KESTREL RIDGE', rw: 6, trees: 520, pit: [-110, 110], sky: 'day',
