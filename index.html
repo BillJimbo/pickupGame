@@ -30227,8 +30227,8 @@ function draftSound(t) {
 // The user (2026-12-31): "add brake heat and brake mods/upgrades", and how much it should matter: "Realistic: normal driving
 // never fades them. Hard laps, mountain descents and towing do, sooner in old drum-brake cars than in modern ones."
 // Each axle's brakes have a temperature (S.bkF, S.bkR, in C). The braking they really do (force x speed, so weight, speed,
-// a trailer and a hill all count) goes in as heat; the air takes it out, faster with road speed. Engine braking, regeneration
-// and a locked wheel's sliding tire put nothing in. Past `on` the axle loses bite, down to `low` of it at `full`.
+// a trailer and a hill all count) goes in as heat; the air takes it out, faster with road speed. Engine braking and
+// regeneration put nothing in, and a skidding front wheel half. Past `on` the axle loses bite, down to `low` of it at `full`.
 //   c     heat capacity of the axle's brakes, J per C per kg of car (they are sized to the car), before the axle's share
 //   cool  how well they shed heat, 1 for a vented disc
 //   rear  the share of c a rear axle gets, its brakes being smaller
