@@ -118,13 +118,15 @@ function srWith(a, fn) {
 function srDrive(a, dt) {
   const K = SR.K, L = K.L, P = SR.me, racing = a.mode === 'race' && SR.race.t >= a.react, fast = a.mode === 'race';
   a.vPrev = a.v; a.hit = Math.max(0, a.hit - dt); a.blinkT = Math.max(0, a.blinkT - dt);
+  const loose = !!a.kn;   // (knocked loose by you: 401-rival-knock.js)
   if ((a.vaT -= dt) <= 0) {   // the fastest it can be going here and still make every bend ahead (as aiStep, ten times a second)
     const w = wxHold(); a.road = w; a.latG = a.dry.latG * w; a.brk = a.dry.brk * w;   // (what the road gives now: it follows the weather)
     a.vaT = 0.1; a.va = 99; const g = fast ? a.latG : Math.min(4, a.latG);
     for (let d = 0; d <= 200; d += 5) { const k = K.k[Math.floor((((a.u + d) % L) + L) % L / 2)] || 0; if (k > 1e-4) a.va = Math.min(a.va, Math.sqrt(g / k + 2 * a.brk * Math.max(0, d - 4))); }
   }
   let acc;
-  if (racing) {
+  if (loose) a.latT = a.lat;
+  else if (racing) {
     if ((a.drT = (a.drT || 0) - dt) <= 0) { a.drT = 0.05; a.towT = srWith(a, () => draftFor(draftField(), a)); }   // (your slipstream, and the traffic's: 094)
     acc = rivalPullNow(a, a.v, dt) - (0.15 + 0.00035 * a.drag * draftAi(a, dt) * a.v * a.v) - 9.81 * gradeAhead(a.x, a.y, a.h);
     if (a.v > a.vTop) acc = Math.min(acc, 0);
@@ -145,8 +147,8 @@ function srDrive(a, dt) {
     a.latV = approach(a.latV, clamp((lat - a.lat) * 1.3, -1, 1) * Math.min(2.4, a.v * 0.3), 7 * dt); a.lat += a.latV * dt; a.latT = a.lat;
     a.nose = (a.nose || 0) + (Math.atan2(a.latV, Math.max(a.v, 3)) - (a.nose || 0)) * Math.min(1, dt * 12); a.yaw = (a.yaw || 0) * Math.exp(-3 * dt);
   }
-  a.lat += (a.lv || 0) * dt; a.lv = (a.lv || 0) * Math.exp(-3 * dt);
-  const du = a.v * dt; a.u = (a.u + du + L) % L; if (fast) SR.race.ru += du;
+  if (!loose) { a.lat += (a.lv || 0) * dt; a.lv = (a.lv || 0) * Math.exp(-3 * dt); }
+  const du = loose ? knStep(a, dt, a.x, a.y, a.hx, a.hy) : a.v * dt; a.u = (a.u + du + L) % L; if (fast) SR.race.ru += du;
   srPose(a);
   // Into the traffic: the other car goes spinning, and the racer loses speed (as the racers in 180)
   for (const t of S.ntr) {

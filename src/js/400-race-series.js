@@ -465,6 +465,11 @@ function eventTick(dt) {
 function aiStep(ai, dt) {
   if (RX.t < ai.react) return;
   const v = ai.v, pose = aiPose(ai);
+  if (ai.kn) {   // (knocked loose: 401-rival-knock.js)
+    ai.u += knStep(ai, dt, pose.x, pose.y, pose.dx, pose.dy); ai.hit = Math.max(0, ai.hit - dt);
+    if (ai.fin === null && ai.u >= RX.target) ai.fin = RX.t;
+    return aiHitPlayer(ai, aiPose(ai));
+  }
   // The fastest it can be going here and still make every corner in the next 160 m
   let vAllow = 999;
   if (RX.kappa) for (let d = 0; d <= 160; d += 5) {
@@ -486,7 +491,7 @@ function aiStep(ai, dt) {
   ai.lat += (ai.lv || 0) * dt; ai.lv = (ai.lv || 0) * Math.exp(-3 * dt);   // (sideways after a knock, dying away)
   if (!nightMap && ai.yaw) ai.yaw *= Math.exp(-3 * dt);   // (a twitch from a hit, straightening out)
   if (ai.slip) aiSlide(ai, dt);
-  if (isMxMap()) a = aiAir(ai, pose, a, dt);
+  if (isMxMap()) a = aiAir(ai, pose, a, dt); else if (RX.kind !== 'strip') a = knGrass(ai, a);
   ai.v = Math.max(0, v + a * dt);
   const ah = aiAhead(ai);
   if (ah && RX.done === null) {   // right behind someone in its lane: no faster than they go, easing off as the gap closes
@@ -570,7 +575,8 @@ function aiLane(ai, dt) {
   // easing across: the sideways speed builds and dies away, and the nose points the way the car is really going
   const most = Math.min(1.2 + ai.v * 0.06, 0.5 + ai.v * 0.35);
   ai.latV = approach(ai.latV || 0, clamp((ai.latT - ai.lat) * 1.8, -most, most), (3 + ai.v * 0.1) * dt);
-  ai.lat = clamp(ai.lat + ai.latV * dt, -half - 0.6, half + 0.6);
+  const edge = Math.max(half + 0.6, Math.min(Math.abs(ai.lat), CFG.RW + (isOvalMap() ? 8 : 2.5)));   // (knocked onto the grass: it drives back, not jumps)
+  ai.lat = clamp(ai.lat + ai.latV * dt, -edge, edge);
   ai.nose = (ai.nose || 0) + (Math.atan2(ai.latV, Math.max(ai.v, 4)) - (ai.nose || 0)) * Math.min(1, dt * 12);   // (eased: a rock can stop it dead)
 }
 // Racers knocking each other: overlapping footprints along the road are pushed apart, sideways if they are mostly side
@@ -591,7 +597,7 @@ function aiHitEachOther() {
 }
 // You and a racer: each car is two circles along its length (half its width round), so a glancing hit slides off and a
 // hit on a corner turns you. Pushed out of each other every step, with a momentum trade by weight along the line between
-// them (a little bounce); an off-center blow spins you, and the racer twitches and drifts sideways.
+// them (a little bounce); an off-center blow spins you, and the racer too: a light touch is a twitch, a hard one knocks it loose.
 function aiHitPlayer(ai, pose) {
   if (Math.abs((S.hz || 0) - (ai.hz || 0)) >= 0.6 || RX.done !== null) return;   // (hopping clears it)
   const dx = S.x - pose.x, dy = S.y - pose.y;
@@ -610,7 +616,7 @@ function aiHitPlayer(ai, pose) {
   S.x += hit.nx * hit.pen * kP; S.y += hit.ny * hit.pen * kP;
   ai.u -= (hit.nx * tx + hit.ny * ty) * hit.pen * kA; ai.lat -= (hit.nx * lx + hit.ny * ly) * hit.pen * kA;
   // the trade along the normal (only while closing)
-  const vPx = S.v * cP - S.vy * sP, vPy = S.v * sP + S.vy * cP, vAx = ai.v * tx + (ai.lv || 0) * lx, vAy = ai.v * ty + (ai.lv || 0) * ly;
+  const vPx = S.v * cP - S.vy * sP, vPy = S.v * sP + S.vy * cP, side = (ai.lv || 0) + (ai.dc || ai.kn ? 0 : ai.latV || 0), vAx = ai.kn ? ai.kn.vx : ai.v * tx + side * lx, vAy = ai.kn ? ai.kn.vy : ai.v * ty + side * ly;   // (side: its steering across the road counts too, or it would lean on you for nothing)
   const vn = (vPx - vAx) * hit.nx + (vPy - vAy) * hit.ny;
   if (vn >= 0) return;
   const J = -(1 + 0.15) * vn / (1 / mP + 1 / mA), jx = J * hit.nx, jy = J * hit.ny;
@@ -620,11 +626,20 @@ function aiHitPlayer(ai, pose) {
   const nPx = vPx + Fx / mP, nPy = vPy + Fy / mP, nAx = vAx - Fx / mA, nAy = vAy - Fy / mA;
   S.v = nPx * cP + nPy * sP; S.vy = -nPx * sP + nPy * cP; S.ww = S.v;
   ai.v = Math.max(0, nAx * tx + nAy * ty); ai.lv = clamp(nAx * lx + nAy * ly, -6, 6);
+  if (!ai.dc) { ai.latV = 0; ai.latT = ai.lat; if (!ai.sr) ai.laneT = 0.4; }   // (it doesn't steer straight back into you)
   // the spin: the blow's turning effect about your middle (eased for playability)
   const Iz = CFG.Iz || mP * 1.2, armX = hit.px - hit.nx * rP - S.x, armY = hit.py - hit.ny * rP - S.y;
   S.r = clamp(S.r + clamp((armX * Fy - armY * Fx) / Iz * 0.35, -0.9, 0.9), -3, 3);
-  if (!isNightMap()) ai.yaw = clamp((ai.yaw || 0) + clamp(-(armX * Fy - armY * Fx) / (mA * 1.2) * 0.3, -0.25, 0.25), -0.35, 0.35);
   const closing = -vn;
+  // and the racer's, about its own middle: a hard blow or a good twist knocks it loose (401-rival-knock.js), a light one is a twitch
+  if (ai.dc) ai.yaw = clamp((ai.yaw || 0) + clamp(-(armX * Fy - armY * Fx) / (mA * 1.2) * 0.3, -0.25, 0.25), -0.35, 0.35);
+  else {
+    const Ia = (dA.L * dA.L + 4 * rA * rA) / 12 * mA, qx = hit.px - hit.nx * rP - pose.x - cA * dA.uc, qy = hit.py - hit.ny * rP - pose.y - sA * dA.uc;
+    // (bumper to bumper the push is along the car, through the middle of the overlap: off to one side it turns it that way)
+    const end = Math.abs(hit.nx * cA + hit.ny * sA) > 0.75, sideBy = clamp((hit.py - pose.y) * cA - (hit.px - pose.x) * sA, -2 * rA, 2 * rA) / 2;
+    const tw = clamp((end ? sideBy * (Fx * cA + Fy * sA) : qy * Fx - qx * Fy) / Ia, -3, 3);
+    if (!knHit(ai, pose, nAx, nAy, tw, closing) && !isNightMap()) ai.yaw = clamp((ai.yaw || 0) + clamp(tw * 0.3, -0.25, 0.25), -0.35, 0.35);
+  }
   if (closing > 0.8 && ai.hit <= 0) {
     if (ai.u > RX.prog - 1.5) RX.hits = (RX.hits || 0) + 1;   // (a clean race pays a bonus in the story; being run into from behind is not your doing)
     if (RX.cut && ai.u < RX.prog + 1.5) RX.cut.knock = RX.t;   // (beside or behind you: not your doing if it puts you off, 402)
