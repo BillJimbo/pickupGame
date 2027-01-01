@@ -11,7 +11,7 @@ const coastOn = () => EVT !== null && !!RX && !!RX.armed && !!S && S.finished &&
 const raceDu = d => RX.coast && RX.kind !== 'strip' && !ROUTE_OPEN ? wrapGap(d, RX.L) : d;   // (the gap along the road, whatever lap each car is on)
 function coastStart() {
   const ev = RX.ev, L = RX.L, K = MAP_KIND, loose = isDirtMap(K), wet = S.snow ? 0.45 : S.rain ? 0.75 : 1, C = RX.coast = {S, t: 0, shotT: 0, shot: -1, side: 1};
-  C.cap = Math.min(rollTop() * 0.6, isMxMap() ? 8 : hasBlocks() ? 5 : K === 'plot' || K === 'plotR' ? 9 : isNightMap() ? 15 : loose ? 14 : isOvalMap() ? 32 : 22);
+  C.cap = Math.min(CFG.horse ? 6 : rollTop() * 0.6, isMxMap() ? 8 : hasBlocks() ? 5 : K === 'plot' || K === 'plotR' ? 9 : isNightMap() ? 15 : loose ? 14 : isOvalMap() ? 32 : 22);
   C.g = (loose ? 2.6 : 3.8) * wet; C.brk = (loose ? 3 : 4.5) * wet;
   C.dead = !!S.dead || !S.engineOn || (!CFG.electric && S.fuel <= 0);
   C.stop = C.dead ? 1.1 : 0;
@@ -98,7 +98,7 @@ function coastFrame(dt) {
   coastGear(dt, C);
   if (CARS[CFG.body].shape.bike) S.roll = (S.roll || 0) + (Math.atan(S.v * S.r / 9.81) * 180 / Math.PI * BIKE_LEAN - (S.roll || 0)) * Math.min(1, dt * 7);
   else if (CFG.trikeTips) { S.rollP = (S.rollP || 0) * ease; S.rollW = 0; S.roll = S.rollP * 180 / Math.PI; }
-  S.wh = Math.max(0, (S.wh || 0) - dt * 0.8); S.pitchV = 0; S.pitch = (S.pitch || 0) * ease;
+  S.wh = Math.max(0, (S.wh || 0) - dt * 0.8); S.whV = 0; S.pitchV = 0; S.pitch = (S.pitch || 0) * ease;
   rideStep(dt); wheelStep(dt); if (S.trailerKg) trailerStep(dt);
   if (CFG.trikeTips && S.sb) { S.sb.tilt = (CARS[CFG.body].shape.bike ? 1 : -1) * S.roll * Math.PI / 180; S.sb.tv = 0; S.sb.dz = 0; }
 }

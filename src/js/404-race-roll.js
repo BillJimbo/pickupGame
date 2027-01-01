@@ -67,7 +67,7 @@ function rollPose(dt) {
   for (const ai of RX.ais) { ai.u = ai.u0 - q.d; ai.v = q.v; }
   const u = R.u0 - q.d, p = routePose(((u % L) + L) % L, R.lat), h = Math.atan2(p.dy, p.dx);
   const acc = dt > 0 ? clamp((q.v - S.v) / dt, -4, 4) : 0, r = dt > 0 && R.h !== null ? clamp(wrapA(h - R.h) / dt, -1, 1) : 0; R.h = h;
-  Object.assign(S, {x: p.x, y: p.y, h, v: q.v, ww: q.v, vy: 0, ax: 0, wh: 0, aloft: false, hz: 0, brake: 0, hand: false, handPull: false, nos: false});
+  Object.assign(S, {x: p.x, y: p.y, h, v: q.v, ww: q.v, vy: 0, ax: 0, wh: 0, whV: 0, aloft: false, hz: 0, brake: 0, hand: false, handPull: false, nos: false});
   S.r = dt > 0 ? (S.r || 0) + (r - (S.r || 0)) * Math.min(1, dt * 10) : 0;
   S.steer = clamp(Math.atan(CFG.wb * S.r / Math.max(q.v, 4)), -0.4, 0.4);
   S.thr = approach(S.thr || 0, clamp(0.22 + acc * 0.12, 0.05, 0.6), dt * 1.5); S.clutch = 0;
