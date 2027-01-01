@@ -586,6 +586,9 @@ function physics(dt) {
   S.bzv = ((S.bzv || 0) + (-(S.bz || 0) * 190 - (S.bzv || 0) * 15) * dt); S.bz = (S.bz || 0) + S.bzv * dt;   // the springs settle
   S.blv = ((S.blv || 0) + (-(S.bl || 0) * 140 - (S.blv || 0) * 13) * dt); S.bl = (S.bl || 0) + S.blv * dt;
   const air = S.hz > 0.02 || !!S.tip, SG = air ? 0 : surfGrip() * bankGrip * (1 + clamp(S.gw || 0, -0.07, 0.07));   // in the air the tires have nothing to grip
+  // (and each axle's tires by their heat, 096: SGF and SGR, SGD for the driven wheels)
+  tireHeatGrip();
+  const SGF = SG * S.tkF, SGR = SG * S.tkR;
   camStep(dt);
   hybridStep(dt);
   if (CFG.horse) horseStride(dt);
@@ -642,7 +645,7 @@ function physics(dt) {
   // the bars go as far as that turn needs (the bike's own geometry, v squared over the corner, plus the tires' slip). So
   // steering alone never drops it; steering and a fistful of brake or throttle together still can.
   if (CFG.trikeTips && CARS[CFG.body].shape.bike) {
-    const loose = onDirt(), ay = Math.max(2, 9.81 * CFG.muR * surfGrip() * bankGrip * (loose ? 0.97 : BIKE_TURN)), v2 = Math.max(1, S.v * S.v);
+    const loose = onDirt(), ay = Math.max(2, 9.81 * CFG.muR * surfGrip() * Math.min(S.tkF, S.tkR) * bankGrip * (loose ? 0.97 : BIKE_TURN)), v2 = Math.max(1, S.v * S.v);
     const most = Math.min(lockMax, CFG.wb * ay / v2 + 0.034 * ay / 9.81) * (S.wh > 0.06 ? 0.3 : 1), tgt = stT * most, back = stT === 0 || tgt * S.steer < 0;
     S.steer = approach(S.steer, tgt, dt * Math.max(most, Math.abs(S.steer)) / (back ? 0.22 : 0.36) * DS('steerRate'));
   } else if (CFG.trikeTips || CFG.horse) S.steer = approach(S.steer, stT * lockMax * tk, dt * 1.4 * DS('steerRate') * tk * rateK);
@@ -822,7 +825,7 @@ function physics(dt) {
   // Any excess spins the wheels up: the revs climb while the truck barely moves.
   // The driven axle is the rear on the pickup and the front on the Celica. Acceleration shifts weight off the front.
   // All-wheel drive sends a share of the drive (fS) to the front and grips with the whole car's weight
-  const FWD = CFG.drive === 'front', AWD = CFG.drive === 'awd', fS = FWD ? 1 : AWD ? (CFG.awdFront ?? 0.35) : 0;
+  const FWD = CFG.drive === 'front', AWD = CFG.drive === 'awd', fS = FWD ? 1 : AWD ? (CFG.awdFront ?? 0.35) : 0, SGD = fS * SGF + (1 - fS) * SGR;
   const cgH = CFG.cgH ?? 0.8;                // center of gravity height, meters: how far weight shifts as the car speeds up or brakes
   const cgB = cgH * (CFG.suspCg || 1);      // under braking, stiffer suspension holds the nose up: less weight leaves the rear
   // Aero downforce from cosmetic parts (405-cosmetics.js): N per (m/s)^2 on each axle (CFG.dfF, dfR), so it grows with the
@@ -846,8 +849,8 @@ function physics(dt) {
   // Two wheels: leaned over, the back tire is busy cornering, and what is left of its grip is what the throttle gets
   // (never less than a third: open it wide and the tail comes round, up to the limit a rider can hold, below)
   const bike = !!(CFG.trikeTips && CARS[CFG.body].shape.bike);
-  if (bike && !air) slipShare = Math.max(0.34, Math.sqrt(Math.max(0, 1 - Math.min(1, Math.abs(S.fyR || 0) / Math.max(1, CFG.muR * SG * FzDrive)) ** 2))) * clamp((loose ? 1.2 : 1.35) - (S.bikeSl || 0), 0.06, 1);   // (S.bikeSl: how near the tail is to that limit; the rider's wrist eases off as it gets there, so a slide settles instead of growing)
-  const tMax = CFG.muR * LONG_MU * SG * tm * FzDrive * slipShare;
+  if (bike && !air) slipShare = Math.max(0.34, Math.sqrt(Math.max(0, 1 - Math.min(1, Math.abs(S.fyR || 0) / Math.max(1, CFG.muR * SGR * FzDrive)) ** 2))) * clamp((loose ? 1.2 : 1.35) - (S.bikeSl || 0), 0.06, 1);   // (S.bikeSl: how near the tail is to that limit; the rider's wrist eases off as it gets there, so a slide settles instead of growing)
+  const tMax = CFG.muR * LONG_MU * SGD * tm * FzDrive * slipShare;
   // A semi's loaded trailer puts several times the weight on its drive tires: they grip stiffer, and the wheels and
   // driveline it turns weigh more (kept in step, so the wheel speed never overshoots in one step)
   const semiK = S.trailerKg && !S.trk ? 2.5 : 1, KsE = CFG.Ks * semiK, mwE = CFG.mw * semiK;
@@ -870,7 +873,7 @@ function physics(dt) {
   // fades as the driven tires take up cornering, so the skidpad, slides and power out of a bend are as they were
   const bite = S.wx ? 1 + (launchBite() - 1) * Math.max(0, 1 - 5 * S.rain) : launchBite();   // (changing weather, 091: gone by the time the road is properly damp)
   if (bite > 1 && S.ww > S.v && S.v > -0.5 && !onDirt() && (!S.rain || S.wx) && !air) {
-    const lat = Math.abs((FWD ? S.fyF : S.fyR) || 0) / Math.max(1, CFG.muR * SG * FzDrive), over = KsE * (S.ww - S.v) / Math.max(1, tMax * bite);
+    const lat = Math.abs((FWD ? S.fyF : S.fyR) || 0) / Math.max(1, CFG.muR * SGD * FzDrive), over = KsE * (S.ww - S.v) / Math.max(1, tMax * bite);
     biteK = 1 + (bite - 1) * clamp(1.2 - 4 * lat, 0, 1) * clamp(1 - (over - 1.15) / 1.15, 0, 1);
     tPk *= biteK;
   }
@@ -889,7 +892,7 @@ function physics(dt) {
   Fd = Ftyre; Fb = 0;   // from here on, only the tire force reaches the road
   if (CFG.eAxle) Fd += eAxleForce(dt);
   // Greta's rear motor pushes through the rear tires, so it is kept apart from the front drive in the friction circle
-  const Fra = CFG.rearAssist ? rearAssistForce(dt, CFG.mass * (9.81 * CFG.a + Math.max(0, S.ax) * (CFG.cgH ?? 0.8)) / CFG.wb + DFr, SG) : 0;
+  const Fra = CFG.rearAssist ? rearAssistForce(dt, CFG.mass * (9.81 * CFG.a + Math.max(0, S.ax) * (CFG.cgH ?? 0.8)) / CFG.wb + DFr, SGR) : 0;
   Fd += Fra;
   if (S.ww - S.v > 4 && !S.spin && !air && !CFG.horse) { S.spin = true; if (MAP_KIND !== 'drift' && !driftHere()) log('Wheelspin. Ease off the throttle.', 'warn'); }   // (at the drift park it is the point)
   else if (S.ww - S.v < 1) S.spin = false;
@@ -900,7 +903,7 @@ function physics(dt) {
   // (studs grip ice and snow harder than they grip a road, so their brakes may work past the dry figure; every other tire stops at it)
   // (how much of it is there depends on how hot the brakes are: bkBite, 095. brakeEase: a pedal held hard gives up a little
   // over the stop, on any brakes; it keeps the stopping distances as they were matched to real figures)
-  const bkBite = brakeBite(), brakeDec = bkBite * (CFG.brakes ? CFG.brakes.bite : 1) * brakeEase(S.brake * brakeBase() * Math.max(CFG.studs ? SG : 0, Math.min(1, SG + 0.1)) * FX.brake * (CFG.horse ? 0.45 : 1) * (CFG.brakeMul || 1) * (S.trk ? S.trk.brake : S.trailerKg ? 0.85 : 1)
+  const bkBite = brakeBite(), brakeDec = bkBite * (CFG.brakes ? CFG.brakes.bite : 1) * brakeEase(S.brake * brakeBase() * (0.65 * S.tkF + 0.35 * S.tkR) * Math.max(CFG.studs ? SG : 0, Math.min(1, SG + 0.1)) * FX.brake * (CFG.horse ? 0.45 : 1) * (CFG.brakeMul || 1) * (S.trk ? S.trk.brake : S.trailerKg ? 0.85 : 1)
     * (1 + (DFf + DFr) / (CFG.mass * 9.81)));   // (reining a horse back is gentler than brakes; a big truck's air brakes stop it slower, and slower still loaded; downforce presses the tires on harder)
   // The e-brake holds a parked car; on the move it locks the rear wheels instead (in the tire section below)
   const handLock = S.hand && Math.abs(S.v) > 1.5 && !air && !CFG.horse, handDec = S.hand && !handLock ? 4.5 : 0;
@@ -940,9 +943,9 @@ function physics(dt) {
   const rearShare = CFG.trikeTips ? 0.4 : Math.max(0.4, 0.8 * CFG.a / CFG.wb);
   // ...and while the rear tires are busy cornering (their sideways force last step, S.fyR) the rear brakes back off in
   // proportion, the way brake-force distribution does, so braking in a turn cannot swing the tail out
-  const latR = Math.min(1, Math.abs(S.fyR || 0) / Math.max(1, CFG.muR * SG * FzrBrake)), latK = Math.sqrt(1 - latR * latR);
+  const latR = Math.min(1, Math.abs(S.fyR || 0) / Math.max(1, CFG.muR * SGR * FzrBrake)), latK = Math.sqrt(1 - latR * latR);
   // (each axle pulls by its own brakes' heat: rears faded less than the fronts do more of the work)
-  const rearB = bkR * Math.min(rearShare * Math.abs(Bn) / bkBite, Math.max(0, (CFG.trikeTips ? 0.4 : CFG.rearEngine || CFG.mid ? 0.85 : 0.7) * CFG.muR * SG * FzrBrake * latK - engRear));   // (rear-heavy cars stay straight under braking, so their rears may do more)   // three-wheelers: their light rear gets less
+  const rearB = bkR * Math.min(rearShare * Math.abs(Bn) / bkBite, Math.max(0, (CFG.trikeTips ? 0.4 : CFG.rearEngine || CFG.mid ? 0.85 : 0.7) * CFG.muR * SGR * FzrBrake * latK - engRear));   // (rear-heavy cars stay straight under braking, so their rears may do more)   // three-wheelers: their light rear gets less
   let Br = -sv * rearB, Bf = Bn - Br;
   // Lockup and ABS. The brakes can ask the front tires for more than they can give, more so while they are also
   // cornering (their sideways force last step, S.fyF, uses up part of the grip) or on a slippery surface. Without ABS the
@@ -954,7 +957,7 @@ function physics(dt) {
   // for cornering only, so braking is limited by the tire's full grip (capFL, the larger of the two): a friction
   // ellipse, longer along the car than across it
   const FzrE = CFG.mass * (9.81 * CFG.a + S.ax * (S.ax < 0 ? cgB : cgH)) / CFG.wb + DFr, FzfE = CFG.mass * 9.81 + DFf + DFr - FzrE;
-  const muLF = Math.max(CFG.muF, CFG.muR) * LONG_MU, capF = CFG.muF * SG * FzfE, capFL = muLF * SG * FzfE, capR = CFG.muR * SG * FzrE;
+  const muLF = Math.max(CFG.muF, CFG.muR) * LONG_MU, capF = CFG.muF * SGF * FzfE, capFL = muLF * SGF * FzfE, capR = CFG.muR * SGR * FzrE;
   const latUse = capF > 0 ? Math.min(1, Math.abs(S.fyF || 0) / capF) : 0;
   const availF = capFL * Math.sqrt(1 - latUse * latUse), demF = Math.abs(Bf), Bplan = Bf + Br;
   S.bRatio = capFL > 0 ? demF / capFL : 0;   // (how hard the brakes ask the front tires: about 0.8-0.95 in a straight stop)
@@ -999,12 +1002,12 @@ function physics(dt) {
   // grip lost at 1 g), which is what keeps a real car from swapping ends when you lift or flick the wheel
   const latG = Math.min(1.2, Math.abs(Vx * Yr) / 9.81), tn = clamp(S.steer / 0.08, -1, 1),
     lltF = (1 - (CFG.llt ?? 0) * latG) * (1 - 0.03 * (FX.fL * (1 + tn) + FX.fR * (1 - tn)));   // (a bent front corner: the outside wheel counts most)
-  const FyfMax = Math.sqrt(Math.max(0, (CFG.muF * lltF * SG * FzfG) ** 2 - FxfC ** 2));
+  const FyfMax = Math.sqrt(Math.max(0, (CFG.muF * lltF * SGF * FzfG) ** 2 - FxfC ** 2));
   // After a handbrake pull the rear tires are sliding, and a sliding tire grips a little less than one that is just
   // rolling, so for a moment (S.driftT) the rear holds about 10% less while it is still well out of line: the drift carries
   S.driftT = S.lockR ? 0.6 : Math.max(0, (S.driftT || 0) - dt);
   const driftMu = S.driftT > 0 && Math.abs(alphaR) > 0.08 ? 1 - 0.1 * Math.min(1, S.driftT / 0.4) : 1;
-  let FyrMax = Math.sqrt(Math.max(0, (CFG.muR * driftMu * SG * FzrG) ** 2 - (0.92 * FxrC) ** 2));   // spinning wheels still keep a little sideways grip, so a slide can be caught
+  let FyrMax = Math.sqrt(Math.max(0, (CFG.muR * driftMu * SGR * FzrG) ** 2 - (0.92 * FxrC) ** 2));   // spinning wheels still keep a little sideways grip, so a slide can be caught
   // A tire can only push back until it stops sliding. Without this limit, at low speed the stiff tire model overshoots
   // every step (most of all on light cars and stiff suspension) and the car wobbles itself slowly round. Each axle may
   // take away at most half of its own sideways slip velocity per step, so the two together never overshoot.
@@ -1014,12 +1017,12 @@ function physics(dt) {
   // drive asks, measured by how fast they slide each way over the road; S.vsR is kept for the traction next step)
   // Only the sliding past the tire's peak counts (its peak slip angle, grip over cornering stiffness, with a fifth to
   // spare): in ordinary hard cornering the tires are not sliding and keep their whole grip for the drive out of the bend
-  const aPk = CFG.muR * SG * FzrG / Math.max(1, CFG.Cr * (loose ? 0.5 : 1)) * 1.2;
+  const aPk = CFG.muR * SGR * FzrG / Math.max(1, CFG.Cr * (loose ? 0.5 : 1)) * 1.2;
   S.vsR = Math.max(0, Math.abs(vSideR) - Math.abs(Vx) * Math.tan(Math.min(1.2, aPk)));
-  S.vsF = Math.max(0, Math.abs(vSideF) - Math.abs(Vx) * Math.tan(Math.min(1.2, CFG.muF * SG * FzfG / Math.max(1, CFG.Cf * (loose ? 0.5 : 1)) * 1.2)));   // (the front tires' the same way; only the skid marks read it, 363)
+  S.vsF = Math.max(0, Math.abs(vSideF) - Math.abs(Vx) * Math.tan(Math.min(1.2, CFG.muF * SGF * FzfG / Math.max(1, CFG.Cf * (loose ? 0.5 : 1)) * 1.2)));   // (the front tires' the same way; only the skid marks read it, 363)
   if (!FWD && !S.lockR && !CFG.trikeTips && !CFG.horse && S.vsR > 0) {
     const sx = Math.abs(S.ww - Vx) + 0.4, lat = S.vsR;
-    FyrMax = Math.max(FyrMax, CFG.muR * driftMu * SG * FzrG * 0.95 * lat / Math.hypot(sx, lat));
+    FyrMax = Math.max(FyrMax, CFG.muR * driftMu * SGR * FzrG * 0.95 * lat / Math.hypot(sx, lat));
   }
   const capFy = 0.5 * Math.abs(vSideF) / dt / (1 / CFG.mass + CFG.a * CFG.a / CFG.Iz), capRy = 0.5 * Math.abs(vSideR) / dt / (1 / CFG.mass + CFG.b * CFG.b / CFG.Iz);
   // A locked wheel ignores the steering: its sideways force is just the slide's friction against the way it moves
@@ -1033,11 +1036,14 @@ function physics(dt) {
   const Fyf = S.lockF ? fade * clamp(-0.8 * capFL * vFy / sF, -capFy, capFy) : fade * clamp(-CFG.Cf * stiffK * alphaF, -Math.min(FyfPk, capFy), Math.min(FyfPk, capFy));
   const Fyr = S.lockR ? fade * clamp(-0.65 * capR * vRy / sR, -capRy, capRy) : fade * clamp(-CFG.Cr * stiffK * alphaR, -Math.min(FyrPk, capRy), Math.min(FyrPk, capRy));
   S.fyF = Fyf; S.fyR = Fyr;
+  // What the sliding puts into the tires (096): sideways, the brakes' small slip (all of it, on a locked wheel) and wheelspin
+  const spinQ = air ? 0 : Math.abs(Fd - Fra) * Math.abs(S.ww - S.v), slipQ = (B, cap) => 0.08 * Math.abs(Vx) * B * B / Math.max(1, cap);
+  tireHeat(dt, air ? 0 : S.lockF ? Math.hypot(Bf, Fyf) * sF : Math.abs(Fyf * vSideF) + slipQ(Bf, capFL) + fS * spinQ, air ? 0 : S.lockR ? Math.hypot(Br, Fyr) * sR : Math.abs(Fyr * vSideR) + slipQ(Br, capR) + (1 - fS) * spinQ);
   if (S.absAct || S.tcsAct || (CFG.electric && S.tcs)) S.tracT = S.t;   // the traction light: when ABS or traction control last worked
   // Tire wear (% of tread a second): a little from rolling, much more the harder the tires work near their grip
   // (cornering, braking and traction together), and fastest while they spin; less on a cool wet road
   if (Math.abs(S.v) > 0.5 || Math.abs(S.ww - S.v) > 1) {
-    const useF = Math.hypot(Fyf, FxfC) / Math.max(1, CFG.muF * SG * Fzf), useR = Math.hypot(Fyr, FxrC) / Math.max(1, CFG.muR * SG * Fzr);
+    const useF = Math.hypot(Fyf, FxfC) / Math.max(1, CFG.muF * SGF * Fzf), useR = Math.hypot(Fyr, FxrC) / Math.max(1, CFG.muR * SGR * Fzr);
     const use = Math.max(useF, useR), sp = Math.min(Math.abs(S.v), 40) / 20;
     S.tireUse = use;
     S.tread = Math.max(0, S.tread - TIRE_LIFE * (CFG.tireWear || 1) * (0.0045 * sp + 0.18 * Math.max(0, use - 0.55) ** 2 * sp + 0.06 * Math.min(Math.abs(S.ww - S.v), 15)) * dt * (1 - 0.4 * (S.rain || 0)));
@@ -1046,7 +1052,7 @@ function physics(dt) {
   // round (how a front- or all-wheel-drive car claws through a corner on the throttle), and a little less of it is
   // forward. Without it, flat out with the fronts spinning they only plowed straight on. The front's sideways total is
   // still held to what its tires can carry (it gives back the grip the pull took, it never adds to it).
-  const FdrvF = !S.lockF && fS > 0 && Vx > 0.5 ? fade * fS * Math.max(0, Fd - Fra) : 0, FyCapF = CFG.muF * lltF * SG * FzfG;
+  const FdrvF = !S.lockF && fS > 0 && Vx > 0.5 ? fade * fS * Math.max(0, Fd - Fra) : 0, FyCapF = CFG.muF * lltF * SGF * FzfG;
   const FyDrv = FdrvF ? clamp(Fyf + FdrvF * Math.sin(stF), -FyCapF, FyCapF) - clamp(Fyf, -FyCapF, FyCapF) : 0;
   if (FdrvF) S.v -= FdrvF * (1 - Math.cos(stF)) / CFG.mass * dt;
   S.r += ((CFG.a * (Fyf + FyDrv) - CFG.b * Fyr) / CFG.Iz) * dt;
@@ -1059,7 +1065,7 @@ function physics(dt) {
     const v = Math.max(2, Math.abs(Vx)), lim = (loose ? 0.4 : 0.14) * v, sl = S.vy - CFG.b * S.r, over = Math.abs(sl) - lim;
     S.bikeOver = over > 0 && Math.abs(Vx) > 5; S.bikeSl = Math.abs(sl) / lim;
     if (over > 0) S.vy -= Math.sign(sl) * over * Math.min(1, dt * 12);
-    const rMax = 1.05 * CFG.muR * SG * 9.81 / v + 0.1;
+    const rMax = 1.05 * CFG.muR * SGR * 9.81 / v + 0.1;
     if (Math.abs(S.r) > rMax) S.r += (Math.sign(S.r) * rMax - S.r) * Math.min(1, dt * 20);
   }
   S.r = clamp(S.r, -3, 3);

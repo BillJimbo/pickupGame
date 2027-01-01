@@ -421,6 +421,10 @@ function updateTyreSmoke(dt) {
     if (Math.random() < 0.35) TYRE_SMOKE.push({x: S.x + c * u - s * v, y: S.y + s * u + c * v, z: 0.3,
       vx: (Math.random() - 0.5) * 1.5, vy: (Math.random() - 0.5) * 1.5, vz: 0.6 + Math.random(), age: 0});
   }
+  // Overheated tires smoke in a slide, driven or not (096)
+  if (CFG.tire && S.trF !== undefined && !onDirt() && !S.rain) for (const [T, slip, front] of [[S.trF, S.vsF, true], [S.trR, S.vsR, false]]) if (T > CFG.tire.k.hot && slip > 1.5) for (const [u, v] of smokeWheels(front)) {
+    if (Math.random() < 0.2) TYRE_SMOKE.push({x: S.x + c * u - s * v, y: S.y + s * u + c * v, z: 0.3, vx: (Math.random() - 0.5) * 1.5, vy: (Math.random() - 0.5) * 1.5, vz: 0.6 + Math.random(), age: 0});
+  }
   for (let i = TYRE_SMOKE.length - 1; i >= 0; i--) {
     const p = TYRE_SMOKE[i];
     p.age += dt;

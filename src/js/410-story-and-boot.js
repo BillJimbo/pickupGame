@@ -391,10 +391,10 @@ function buildRacingLine() {
 }
 // What the car can do right now: cornering grip, braking, its power and its top speed in top gear
 function racingLimits() {
-  const sg = surfGrip(), bank = MAP_KIND === 'oval' || MAP_KIND === 'ovalR' ? 1.45 : 1;
+  const hot = tireLine(), sg = surfGrip() * hot, bank = MAP_KIND === 'oval' || MAP_KIND === 'ovalR' ? 1.45 : 1;
   let lat = 9.81 * Math.min(CFG.muF, CFG.muR) * sg * 0.68 * bank;   // (0.68 since the front-grip handicap went: cars now hold about 0.9 of their tires' grip)   // (a margin under the limit, for a person on a keyboard: skid pad bots held 0.71-0.97 of it)
   if (CFG.trikeTips) lat = Math.min(lat, (CFG.tipAccel || 8) * 0.8);   // three-wheelers and the bike lean over long before the tires go
-  const brake = brakeBase() * Math.max(CFG.studs ? sg : 0, Math.min(1, sg + 0.1)) * (CFG.horse ? 0.45 : 1) * (CFG.brakeMul || 1) * (CFG.brakes ? CFG.brakes.bite : 1) * 0.8;
+  const brake = brakeBase() * hot * Math.max(CFG.studs ? sg : 0, Math.min(1, sg / hot + 0.1)) * (CFG.horse ? 0.45 : 1) * (CFG.brakeMul || 1) * (CFG.brakes ? CFG.brakes.bite : 1) * 0.8;
   let vTop = 90;
   if (CFG.horse) vTop = CFG.horse.vTop;
   else if (CFG.ratios && CFG.fd && CFG.r) {
@@ -660,8 +660,8 @@ const PART_TIERS = {
   tyres: {name: 'Tires', icon: 'tyre', tiers: [
     {name: 'Budget tires', stat: 'Factory grip', note: 'Whatever was cheapest at the time. Hard as rocks.'},
     {name: 'Sport tires', stat: '+10% grip on pavement', note: 'A proper performance road tire.', price: 450, grip: 1.1, loose: 0.97},
-    {name: 'Semi-slicks', stat: '+20% grip on pavement', note: 'Barely any tread. Brilliant when warm, legal-ish.', price: 900, grip: 1.2, loose: 0.92},
-    {name: 'Racing slicks', stat: '+30% grip on pavement', note: 'No tread at all. Do not get caught in the rain.', price: 1600, grip: 1.3, loose: 0.85}]},
+    {name: 'Semi-slicks', stat: '+20% grip on pavement', note: 'Barely any tread. A little weak until they are warm, then brilliant. Legal-ish.', price: 900, grip: 1.2, loose: 0.92},
+    {name: 'Racing slicks', stat: '+30% grip on pavement', note: 'No tread at all. They slide about until a few corners have warmed them up. Do not get caught in the rain.', price: 1600, grip: 1.3, loose: 0.85}]},
   // Dirt tires: how the car copes off the pavement (on grass and dirt). offGrip is the share of its grip it keeps there,
   // offDrag how hard the soft ground holds it back (m/s/s), road the small price paid on pavement. Stock road tread keeps
   // 62% (a street tire on loose gravel) and drags 1.2.
@@ -676,7 +676,7 @@ const PART_TIERS = {
   // any other tire); ice the share kept on ice (OFF_FEEL's 0.42 for any other tire); wet the share in the rain. Studs hold where nothing else does and skate on bare pavement, more so the longer they are.
   winter: {name: 'Winter tires', icon: 'snowtire', tiers: [
     {name: 'All-season tread', stat: 'Factory', note: 'Fine until it snows. Then it is a sled.'},
-    {name: 'Winter tires', stat: 'Snow grip +40 to 75%, ice grip x2, dry road -6%', note: 'Soft rubber full of little slits that bite into snow. No studs, so they stay quiet and civil on the road. A sports car gives up more, about 15%.', price: 380, road: 0.94, snow: 0.6, top: 0.86, ice: 0.52, wet: 0.77, wear: 1.2, offGrip: 0.7, offDrag: 0.95},
+    {name: 'Winter tires', stat: 'Snow grip +40 to 75%, ice grip x2, dry road -6%', note: 'Soft rubber full of little slits that bite into snow. No studs, so they stay quiet and civil on the road, but drive hard on a dry one and they soon go greasy. A sports car gives up more, about 15%.', price: 380, road: 0.94, snow: 0.6, top: 0.86, ice: 0.52, wet: 0.77, wear: 1.2, offGrip: 0.7, offDrag: 0.95},
     {name: 'Studded winter tires', stat: 'Snow grip +50 to 90%, ice grip x3, dry road -12%', note: 'A hundred carbide studs in each tire. They dig into ice where nothing else will, and slip on dry pavement: leave more room to stop.', price: 520, road: 0.88, snow: 0.66, top: 0.98, ice: 0.82, wet: 0.7, wear: 1.35, offGrip: 0.74, offDrag: 0.85},
     {name: 'Ice racing studs', stat: 'Snow grip +70 to 110%, ice grip x4, dry road -27%', note: 'Long steel spikes, made for racing on frozen lakes. Ice stops mattering. On bare pavement it is like driving on marbles, and it ruins them.', price: 950, road: 0.72, snow: 0.73, top: 1.25, ice: 1.05, wet: 0.55, wear: 2.6, offGrip: 0.8, offDrag: 0.6}]},
   // Suspension: stiff (how quickly the tires build up cornering force: sharper turn-in), grip (the tires kept flat on the
@@ -870,7 +870,7 @@ const BIKE_PARTS = {
   weight: bikeTiers('weight', 'Weight reduction', [['Stock weight', 'Every bracket, guard and reflector it left the factory with.'], ['Stripped', 'Passenger pegs, reflectors, tool kit, plate hanger and stands off.', 60], ['Light parts', 'A lithium battery, aluminum bars and sprockets, titanium bolts.', 450], ['Works bike', 'Magnesium covers, a carbon subframe and a very small seat.', 1400]]),
   transmission: bikeTiers('transmission', 'Gearing', [['Stock sprockets', 'Factory gearing.'], ['Sprocket set', 'A tooth off the front or three on the back: shorter for pulling, taller for speed. Starts 12% shorter.', 70], ['Close-ratio gears', 'Smaller drops in revs between gears, and any sprockets you like.', 480], ['Race gear cluster', 'Every gear and the final drive set by hand.', 1100]]),
   suspension: bikeTiers('suspension', 'Suspension', [['Stock suspension', 'Set up for somebody lighter who rides slower.'], ['Springs and oil', 'Springs for your weight and fresh fork oil. Sharper turn-in, less dive.', 160], ['Revalved', 'New valving front and rear, set up at the track.', 420], ['Race fork and shock', 'The good stuff, with more clickers than you have fingers.', 1200]]),
-  tyres: bikeTiers('tyres', 'Tires', [['Stock tires', 'Whatever came on it, squared off in the middle.'], ['Sport tires', 'Rounder, softer, stickier.', 180], ['Track-day tires', 'Barely grooved. They want to be warm.', 320], ['Race slicks', 'No tread at all. Do not get caught in the rain.', 480]]),
+  tyres: bikeTiers('tyres', 'Tires', [['Stock tires', 'Whatever came on it, squared off in the middle.'], ['Sport tires', 'Rounder, softer, stickier.', 180], ['Track-day tires', 'Barely grooved. They want to be warm.', 320], ['Race slicks', 'No tread at all. Slippery until a few corners have warmed them up. Do not get caught in the rain.', 480]]),
   winter: bikeTiers('winter', 'Winter tires', [['Stock tires', 'Two wheels and snow. Good luck.'], ['Winter tires', 'Soft blocks full of slits. You still want both feet ready.', 130], ['Studded tires', 'Carbide studs down the middle and the shoulders. It leans on snow.', 180], ['Ice racing studs', 'Hundreds of steel screws a tire, as raced on frozen lakes. Keep them off the pavement, and off your leg.', 290]]),
   dirt: bikeTiers('dirt', 'Dirt tires', [['Stock tires', 'Made for the ground it was made for.'], ['Dual-sport tires', 'Blocks that still behave on the road.', 110], ['Knobbies', 'Tall soft knobs that dig in and hook up.', 160], ['Desert race tires', 'Stiff sidewalls and spaced-out knobs. The best of both.', 260]])
 };
@@ -1155,6 +1155,7 @@ function applyMods(id, mm) {
   if (su.grip) { CFG.muF *= su.grip; CFG.muR *= su.grip; }
   if (CFG.brakes) CFG.brakes = brakeSpec(id, partCatsFor(id, m.engine).includes('brakes') ? tierOf(m.brakes) : 0);   // (095)
   const wt = partCatsFor(id, m.engine).includes('weight') ? PART_TIERS.weight.tiers[tierOf(m.weight)] : {};
+  CFG.tire = tireSpec(id, m);   // (096)
   CFG.dirtTire = dtt; CFG.bare = isBike(id) ? 0 : tierOf(m.weight);   // how much of the cabin's carpet and sound deadening is gone (the road noise inside, 073)
   if (wt.mass) { CFG.mass *= wt.mass; CFG.Iz *= wt.mass; }   // lighter: quicker, stops shorter, turns in quicker
   CFG.suspCg = su.cg || 1; CFG.suspPitch = su.pitch || 1; CFG.suspDirt = su.dirt || 1;

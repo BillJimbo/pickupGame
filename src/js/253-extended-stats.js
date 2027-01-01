@@ -65,6 +65,7 @@ function xsRows() {
   rows.push(['power', 'Power now', (p < 10 ? p.toFixed(1) : Math.round(p)) + (metric ? ' kW' : ' hp')]);
   rows.push(['temp', ev ? 'Motor temp' : 'Engine temp', metric ? Math.round(S.temp) + ' °C' : Math.round(S.temp * 9 / 5 + 32) + ' °F', S.hot ? 'var(--bad)' : '']);
   const bk = brakeTemp(); if (bk) rows.push(['brakes', 'Brake temp', metric ? Math.round(bk.t) + ' °C' : Math.round(bk.t * 9 / 5 + 32) + ' °F', ['', 'var(--accent)', 'var(--bad)'][bk.lv]]);   // (the hotter axle: 095)
+  const tr = tireTemp(); if (tr) rows.push(['tires', 'Tire temp', metric ? Math.round(tr.t) + ' °C' : Math.round(tr.t * 9 / 5 + 32) + ' °F', {'-1': '#7db4e8', 0: '', 1: 'var(--accent)', 2: 'var(--bad)'}[tr.lv]]);   // (blue: too cold to grip its best. 096)
   if (CFG.turbo || CFG.sc) { const psi = boostNow() * CFG.boostPsi; rows.push(['boost', 'Boost', metric ? (psi * 0.0689476).toFixed(2) + ' bar' : psi.toFixed(1) + ' psi']); }
   if (!ev && !CFG.auto) rows.push(['stalls', 'Stalls', String(S.stalls || 0)], ['grinds', 'Gear crunches', String(S.grinds || 0)]);
   return rows;
