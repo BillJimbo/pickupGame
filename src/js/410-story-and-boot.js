@@ -712,7 +712,7 @@ const PART_TIERS = {
 };
 // The gears a car runs with its transmission part: stock, a shorter final drive, closer ratios (each gear pulled toward
 // top gear: ratio' = top x (ratio / top)^close). A hand-set final drive (m.gearTune.fd) counts from stage 1, hand-set
-// gears (m.gearTune.r) only with the racing transmission.
+// gears (m.gearTune.r) only with the racing transmission, and only on a box with as many gears as the one they were set on.
 function gearSet(id, m) {
   const C = CARS[id], t = PART_TIERS.transmission.tiers[tierOf(m && m.transmission)], B = baseRatios(id, boxOf(id, m)), n = Object.keys(B).length - 1;
   const top = B[n], ratios = {};
@@ -720,7 +720,7 @@ function gearSet(id, m) {
   let fd = +(C.fd * (t.fd || 1)).toFixed(3);
   const tune = m && m.gearTune;
   if (tune && tierOf(m.transmission) && tune.fd) fd = tune.fd;
-  if (tune && t.custom && tune.r) for (let g = 1; g <= n; g++) ratios[g] = tune.r[g] ?? ratios[g];
+  if (tune && t.custom && tune.r && Object.keys(tune.r).length === n) for (let g = 1; g <= n; g++) ratios[g] = tune.r[g] ?? ratios[g];
   return {fd, ratios, n};
 }
 const PART_CATS = Object.keys(PART_TIERS);

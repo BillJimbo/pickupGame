@@ -1,5 +1,6 @@
 /* ---------- Leaving the course in a race: you pay for time gained, never for time lost ---------- */
-// One rule on every race course (not the drag strip, a drift battle or Midnight City's streets). The car is off when all
+// One rule on every race course (not the drag strip, a drift battle, Midnight City's streets or the speedway, whose apron
+// is yours to use: the inner wall keeps you out of the infield). The car is off when all
 // of it is past the edge. Nothing is charged while it is out there. Once it has been back on for a second, two questions:
 //   1. Was it a short cut? The distance driven is measured against the racing line's between the same two places.
 //      Running wide, spinning or driving straight off is a longer way round, so it is free, whatever the clock says.
@@ -14,7 +15,7 @@
 // Racers never need this: their place is a distance along the road and aiLane holds them inside its edges, so they
 // cannot cut a corner, pushed or not.
 const CUT_EDGE = 0.3, CUT_BACK = 1, CUT_MIN = 0.1;
-const cutsCount = () => RX && RX.kind !== 'strip' && !RX.db && !isNightMap();
+const cutsCount = () => RX && RX.kind !== 'strip' && !RX.db && !isNightMap() && !isOvalMap();
 const penHud = () => RX.pen ? ` (+${RX.pen.toFixed(1)} s ${cutName()})` : '';
 const penText = () => `${RX.pen.toFixed(1)} s for ${cutName()}`;
 const cutName = () => MAP_KIND === 'airfield' ? 'cutting inside the cones' : isPlot() ? 'cutting across the lines' : 'cutting the course';
