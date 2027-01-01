@@ -91,7 +91,7 @@ function tcPick(k) {
   else if (k === 'title' || k === 'wait' || k === 'rumors') pausePick(k);
   else if (k === 'fs') toggleFullscreen();
   else if (k === 'ogre') ogRespawn();
-  else if (k === 'view') VIEW = VIEW === 'cinema' ? CINE_PREV : VIEW === 'chase' ? 'cockpit' : VIEW === 'cockpit' ? 'bumper' : 'chase', camS = null;
+  else if (k === 'view') VIEW = cineNow() ? VIEW : VIEW === 'cinema' ? CINE_PREV : VIEW === 'chase' ? 'cockpit' : VIEW === 'cockpit' ? 'bumper' : 'chase', camS = null;
   else if (k !== 'close') tcTap(k);
 }
 // Settings > Touch controls switched
@@ -113,6 +113,7 @@ function tcMode() {
   if (STUDIO) return STUDIO.kind === 'menu' || STUDIO.race ? 'off' : 'studio';   // (a race replay has its own bar)
   if (SHOWCASE || !$('title').hidden || !$('garage').hidden || !$('lessons').hidden) return 'off';
   if (WK.on) return 'walk';
+  if (rollFilm()) return 'off';   // (a tap on the picture skips)
   return S.finished ? 'off' : 'drive';
 }
 // Every frame: the right controls, and what is written on them

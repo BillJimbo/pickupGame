@@ -331,12 +331,13 @@ function startEvent(i) {
   $('overlay').querySelector('.lbl').textContent = ev.series.name;
   if (ev.drift) return dbStart(ev);   // (a drift battle: 403-drift-battles.js)
   renderEventHud();
-  const go = () => { $('overlay').hidden = true; Object.assign(S, {x: RX.grid.x, y: RX.grid.y, h: RX.grid.h, v: 0, vy: 0, r: 0, ww: 0}); RX.armed = true; RX.t = -3.6; };
+  RX.rolls = rollOk(ev);   // a rolling start (404-race-roll.js), or from a standstill
+  const go = () => { $('overlay').hidden = true; Object.assign(S, {x: RX.grid.x, y: RX.grid.y, h: RX.grid.h, v: 0, vy: 0, r: 0, ww: 0}); if (RX.rolls) return rollStart(); RX.armed = true; RX.t = -3.6; };
   if (ev.mp) { $('overlay').hidden = true; RX.armed = true; RX.t = netNow() - MP_RACE.goAt; log(`${mapLabel(ev)}, ${ev.laps} ${ev.laps === 1 ? 'lap' : 'laps'}. Engine running: clutch in, first gear, go on green.`); return; }   // (everyone's lights go out together)
   if (ev.ghostRun) return showOverlay(ev.name, ghostBriefing(ev), 'Line up', go);
   if (ev.ttStreet) return showOverlay(ev.name, `<p>${mapLabel(ev)}, against ${ais.map(a => `${a.name} (${a.r.year} ${a.r.name})`).join(', ')}.</p>
     ${ev.map === 'night' || ev.map === 'nightR' ? '<p><b>The traffic is real and it is not paying attention.</b> It runs both ways, changes lanes when it likes and stops for no reason. Stay out of the oncoming lanes unless they are clear.</p>' : ''}
-    <p class="keys">The engine's running: clutch in, first gear, and go on green. Esc or Backspace pauses.</p>`, 'Line up', go);
+    <p class="keys">${RX.rolls ? ROLL_BRIEF : "The engine's running: clutch in, first gear, and go on green."} Esc or Backspace pauses.</p>`, 'Line up', go);
   if (ev.s3) return showOverlay(ev.name, s3Briefing(ev, ais), 'Line up', go);   // (a story race: who is in it, and what they have to say)
   if (ev.eco) return showOverlay(ev.name, `${fuelWarn(RX.target)}<p>${mapLabel(ev)}, ${(RX.target / 1609.34).toFixed(1)} miles, on your own.</p>
     <p>Finish inside <b>${fmtClock(ecoLimit(ev))}</b> (an average of ${ev.ecoMph} mph) and the medal goes by the fuel you burn: gold at <b>${ev.eco[0]} mpg</b> or better, silver ${ev.eco[1]}, bronze ${ev.eco[2]}. Over the time limit, no medal at all.</p>
@@ -345,10 +346,10 @@ function startEvent(i) {
     <p class="keys">Same controls as Test Track. Esc or Backspace pauses.</p>`, 'Line up', go);
   showOverlay(ev.name, `${fuelWarn(RX.target)}${ev.rain && isSnowEv(ev) ? `<p style="color:#9fc3e6"><b>Snow on the road.</b> Road tires keep about a third of their grip, winter tires over half (yours: ${Math.round((CFG.snowGrip || 0.38) * 100)}%). Brake early and keep it smooth.</p>` : ev.rain ? `<p style="color:#9fc3e6"><b>It's pouring.</b> About a quarter less grip and longer stops. Treaded road tires cope; semi-slicks struggle and slicks are treacherous (yours: ${Math.round((CFG.wetGrip || 0.72) * 100)}% of their dry grip${S.tread < 70 ? `, less with ${Math.round(S.tread)}% tread left` : ''}). Brake early and keep it smooth.</p>` : ''}<p>${mapLabel(ev)} against ${ais.length === 1 ? 'one opponent' : ais.length + ' opponents'}${strip ? '' : '. You start at the back of the grid'}.</p>
     <p><b>The field:</b> ${ais.map(a => `${a.name} (${a.r.year} ${a.r.name})`).join(', ')}.</p>
-    <p>The engine's running. ${footOn() ? 'It waits in first: go on green.' : 'Clutch in, first gear, and go on green. Moving before green costs 3 seconds.'}</p>
+    <p>${RX.rolls ? ROLL_BRIEF : `The engine's running. ${footOn() ? 'It waits in first: go on green.' : 'Clutch in, first gear, and go on green. Moving before green costs 3 seconds.'}`}</p>
     <p><b>Prize:</b> ${fmt$(ev.prize)} for the win, ${fmt$(ev.prize * payFor(ev, 2))} for second${strip ? '' : `, ${fmt$(ev.prize * payFor(ev, 3))} for third`}.</p>
     <p class="keys">Same controls as Test Track. Esc or Backspace pauses.</p>`,
-    'Line up', () => { $('overlay').hidden = true; Object.assign(S, {x: RX.grid.x, y: RX.grid.y, h: RX.grid.h, v: 0, vy: 0, r: 0, ww: 0}); RX.armed = true; RX.t = -3.6; });
+    'Line up', () => { $('overlay').hidden = true; Object.assign(S, {x: RX.grid.x, y: RX.grid.y, h: RX.grid.h, v: 0, vy: 0, r: 0, ww: 0}); if (RX.rolls) return rollStart(); RX.armed = true; RX.t = -3.6; });
 }
 function playerPos() {
   const me = RX.done !== null ? RX.done : null;
@@ -466,7 +467,7 @@ function eventTick(dt) {
   if (RX.t - RX.uiAt > 0.2) { RX.uiAt = RX.t; renderEventHud(); }
 }
 function aiStep(ai, dt) {
-  if (RX.t < ai.react) return;
+  if (RX.t < ai.react) { if (RX.roll) ai.u += ai.v * dt; return; }   // (from a rolling start they hold their speed until they see the green)
   const v = ai.v, pose = aiPose(ai);
   if (ai.kn) {   // (knocked loose: 401-rival-knock.js)
     ai.u += knStep(ai, dt, pose.x, pose.y, pose.dx, pose.dy); ai.hit = Math.max(0, ai.hit - dt);
@@ -499,7 +500,7 @@ function aiStep(ai, dt) {
   if (!isMxMap() && RX.kind !== 'strip') a = knGrass(ai, a);   // (after the brakes: the grass's drag heats nothing)
   ai.v = Math.max(0, v + a * dt);
   const ah = aiAhead(ai);
-  if (ah && RX.done === null) {   // right behind someone in its lane: no faster than they go, easing off as the gap closes
+  if (ah && (RX.done === null || RX.coast)) {   // right behind someone in its lane: no faster than they go, easing off as the gap closes
     const room = ah.gap - 0.6 - ai.v * 0.12;
     if (room < 0) ai.v = Math.min(ai.v, Math.max(0, ah.v + room * 2));
   }
@@ -532,7 +533,7 @@ function aiDims(ai) {
 // Everyone in the race as {u, lat, v, L, w}: the racers and you (your progress and your place across the road)
 function raceBodies() {
   const f = wkFoot(CFG.body), out = RX.ais.map(o => { const d = aiDims(o); return {o, u: o.u, lat: o.lat, v: o.v, L: d.L, w: d.w}; });
-  out.push({o: null, u: RX.prog, lat: RX.lat, v: S.v, L: f.u1 - f.u0, w: f.w});
+  out.push({o: RX.coast ? RX.coast.me : null, u: RX.prog, lat: RX.lat, v: S.v, L: f.u1 - f.u0, w: f.w});
   return out;
 }
 // The nearest car ahead overlapping this one's line, and the gap between bumpers
@@ -540,7 +541,7 @@ function aiAhead(ai) {
   const d = aiDims(ai); let best = null;
   for (const b of raceBodies()) {
     if (b.o === ai) continue;
-    const du = b.u - ai.u, gap = du - (d.L + b.L) / 2;
+    const du = raceDu(b.u - ai.u), gap = du - (d.L + b.L) / 2;
     if (du <= 0 || gap > 30 || Math.abs(b.lat - ai.lat) > d.w + b.w + 0.25) continue;
     if (!best || gap < best.gap) best = {gap, v: b.v};
   }
@@ -565,7 +566,7 @@ function aiLane(ai, dt) {
       let room = 60, shut = 0;   // (shut: a lane with a rock close ahead is worse than waiting behind a car)
       for (const b of bodies) {
         if (b.o === ai) continue;
-        const du = b.u - ai.u, side = d.w + b.w + 0.4;
+        const du = raceDu(b.u - ai.u), side = d.w + b.w + 0.4;
         // anything between here and there (sweeping across): a car alongside shuts every lane past it
         const lo = Math.min(ai.lat, c) - side, hi = Math.max(ai.lat, c) + side;
         if (b.rock && du > -(d.L + b.L) / 2 && du < 14 + ai.v * 1.6 && Math.abs(b.lat - c) < d.w + b.w + 0.2) shut = 40;
@@ -589,7 +590,7 @@ function aiLane(ai, dt) {
 function aiHitEachOther() {
   const A = RX.ais;
   for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) {
-    const p = A[i], q = A[j], dp = aiDims(p), dq = aiDims(q), du = q.u - p.u, dl = q.lat - p.lat;
+    const p = A[i], q = A[j], dp = aiDims(p), dq = aiDims(q), du = raceDu(q.u - p.u), dl = q.lat - p.lat;
     const penU = (dp.L + dq.L) / 2 - Math.abs(du), penL = dp.w + dq.w - Math.abs(dl);
     if (penU <= 0 || penL <= 0) continue;
     if (penL < penU * 0.5) {   // side by side: shoved apart, a little speed lost to the scrape
@@ -604,7 +605,7 @@ function aiHitEachOther() {
 // hit on a corner turns you. Pushed out of each other every step, with a momentum trade by weight along the line between
 // them (a little bounce); an off-center blow spins you, and the racer too: a light touch is a twitch, a hard one knocks it loose.
 function aiHitPlayer(ai, pose) {
-  if (Math.abs((S.hz || 0) - (ai.hz || 0)) >= 0.6 || RX.done !== null) return;   // (hopping clears it)
+  if (Math.abs((S.hz || 0) - (ai.hz || 0)) >= 0.6 || RX.done !== null || RX.coast) return;   // (hopping clears it)
   const dx = S.x - pose.x, dy = S.y - pose.y;
   if (dx * dx + dy * dy > 100) return;
   const fP = wkFoot(CFG.body), dA = aiDims(ai), cP = Math.cos(S.h), sP = Math.sin(S.h), cA = Math.cos(pose.h), sA = Math.sin(pose.h);

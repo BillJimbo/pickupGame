@@ -765,6 +765,7 @@ function trafficStep(dt) {
   if (!S.ntr) S.ntr = makeNightTraffic();
   const L = ROUTE_LEN, held = EVT !== null && RX && (!RX.armed || RX.t < 0);   // the street is clear and still until the green light
   const pc = Math.cos(S.h), ps = Math.sin(S.h), pvx = S.v * pc - S.vy * ps, pvy = S.v * ps + S.vy * pc;
+  const coast = EVT !== null && RX && RX.coast;   // (driving on after the finish, 404: it keeps behind you and nothing counts)
   const wet = EVT === null ? wetDrive().w : 0;   // (a free drive only: races and timed runs keep their traffic as it was)
   const cityMe = NIGHT_WORLD && (WK.on ? {x: WK.x - GOX, y: WK.y - GOY, v: 0, foot: true} : {x: S.x, y: S.y, v: S.v, foot: false});
   for (const t of S.ntr) {
@@ -801,6 +802,7 @@ function trafficStep(dt) {
       if (Math.hypot(t.x - S.x, t.y - S.y) > 110) { t.u = (NIGHT_RT.ow0 - 8 + L) % L; t.lat = t.laneT = t.home; t.v = t.cruise; trafficPose(t); continue; }
     }
     if (!ow && t.dir > 0 && t.laneT < 0 && t.modeT <= 0) t.laneT = t.home > 0 ? t.home : 1.9;
+    if (coast) { const g = wrapGap((RX.prog - t.u) * t.dir, L); if (g > 0 && g < 14 && Math.abs(RX.lat - t.lat) < 2.4) want = Math.min(want, S.v * (g < 8 ? 0.6 : 1)); }
     if (cityMe) want = nightManners(t, want, cityMe, dt);   // (in the open world: slowing for corners, and for you)
     if (wet) want = Math.min(want, t.cruise * WD.slow);   // (easing off on a wet road, 093)
     t.v = approach(t.v, want, (want < t.v ? wet && want > t.v - 4 ? WD.brk : 7 : 2.6 - 0.8 * wet) * dt);
@@ -812,7 +814,7 @@ function trafficStep(dt) {
     trafficPose(t);
     // You: a box test in the traffic car's frame. (A hop clears it.)
     const dx = S.x - t.x, dy = S.y - t.y;
-    if (t.hit <= 0 && S.hz < 0.6 && dx * dx + dy * dy < 36) {
+    if (t.hit <= 0 && !coast && S.hz < 0.6 && dx * dx + dy * dy < 36) {
       const c = Math.cos(t.h), sn = Math.sin(t.h), al = dx * c + dy * sn, si = -dx * sn + dy * c;
       if (Math.abs(al) < 4 && Math.abs(si) < 1.9) {
         const tvx = c * t.v, tvy = sn * t.v, rel = Math.hypot(pvx - tvx, pvy - tvy), mp = CFG.mass, mt = 1450, share = mt / (mp + mt);
@@ -861,7 +863,7 @@ function nightAi(ai, v, dt) {
       if (g > -3 && g < look) obs.push(g, t.lat + (t.wreck ? 0 : t.latV * 0.35), t.wreck ? 0 : t.dir * t.v);
     }
     for (const o of RX.ais) if (o !== ai) { const g = wrapGap(o.u - ai.u, L); if (g > 0 && g < 26) obs.push(g, o.lat, o.v); }
-    if (RX.done === null) { const g = wrapGap(RX.prog - ai.u, L); if (g > -1 && g < 26) obs.push(g, RX.lat, S.v); }
+    if (RX.done === null && !RX.coast) { const g = wrapGap(RX.prog - ai.u, L); if (g > -1 && g < 26) obs.push(g, RX.lat, S.v); }
     const ttcFor = cand => {
       let best = 9;
       for (let i = 0; i < obs.length; i += 3) {

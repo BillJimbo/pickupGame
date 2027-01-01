@@ -325,7 +325,7 @@ $('settings').addEventListener('input', e => {
   SETTINGS[sk] = Number(e.target.value); saveSettings();
   $('settings').querySelector(`[data-slidev="${sk}"]`).textContent = SETTINGS[sk] + '%';
   if (sk !== 'volume') return;
-  if (AU) AU.master.gain.value = PAUSED ? 0 : 0.8 * SETTINGS.volume / 100;
+  if (AU) AU.master.gain.value = PAUSED ? 0 : 0.8 * SETTINGS.volume / 100 * (coastOn() ? COAST_VOL : 1);
   if (MUS_BUS) MUS_BUS.m.gain.value = 0.22 * SETTINGS.volume / 100 * (MUS_KIND ? MUS_TRACKS[MUS_KIND].gain : 1);
 });
 addEventListener('keydown', e => {
@@ -358,6 +358,7 @@ addEventListener('keydown', e => {
   if (e.repeat) return;
   if (PAUSED) return;   // nothing reaches the car
   KEYS[code] = true;
+  if (rollKey(e, code)) return;   // (rolling up to the line: held keys count from GO, 404)
   if (code === 'KeyK' || code === 'KeyJ') {
     const k = code === 'KeyK' ? 'K' : 'J';
     HOLD_WAS[k] = (k === 'K' ? THR_HOLD : CLU_HOLD) !== null;

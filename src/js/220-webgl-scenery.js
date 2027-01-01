@@ -793,7 +793,7 @@ function draw(dt) {
   const vig = ctx.createRadialGradient(VW / 2, VH * 0.5, VH * 0.3, VW / 2, VH * 0.5, Math.max(VW * 0.7, VH * 0.75));   // (the second on a phone held upright, or it turns into a porthole)
   vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(0,0,0,0.45)');
   ctx.fillStyle = vig; ctx.fillRect(0, 0, VW, VH);
-  if (STUDIO) { if (rpInCar()) drawInterior(); return; }   // (the Studio: no cockpit or HUD in a replay or a photo, but a race replay has its driver's seat)
+  if (STUDIO || cineNow()) { if (STUDIO && rpInCar()) drawInterior(); return; }   // (the Studio: no cockpit or HUD in a replay or a photo, but a race replay has its driver's seat)
   if (VIEW === 'cockpit' && !SHOWCASE) drawInterior();
   if (!WK.on) drawRollGauge();   // three-wheelers: the roll inclinometer, in either camera
   drawNosGauge();    // nitrous: what is left in the bottle

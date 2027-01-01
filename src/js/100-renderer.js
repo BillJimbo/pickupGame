@@ -3,6 +3,7 @@
 let VW = innerWidth, VH = innerHeight, DPR = Math.min(window.devicePixelRatio || 1, 2);
 let F = 0, HOR = 0;
 // Camera: 'cockpit' sits in the cab, 'chase' sits 9 m behind the truck and 3.2 m up, 'cinema' stands trackside ahead of it and cuts to a new spot after each pass. V cycles them.
+const CINE = {view: null, kind: ''};   // a film before or after a race (404-race-roll.js)
 let VIEW = 'cockpit';
 const LOOK = {yaw: 0, pitch: 0, idle: 9, on: false, c: 1, s: 0, dy: 0, dx: 0, p: 0, cp: 1, sp: 0};   // mouse look while driving (409-walk.js)
 let CAMX = 0, CAMY = 0, CAMZ = 0, CAMYAW = 0;
@@ -278,6 +279,7 @@ const CAM_TILT = 1.4;   // how much more the view pitches than the slope itself:
 function setCam(dt = 0) {
   F = VH * 0.9; camTilt(0);
   if (SHOWCASE) { showcaseCam(dt); return; }
+  if (cineCam(dt)) return;   // rolling up to the line, or driving on after the finish (404)
   if (STUDIO && studioCam(dt)) return;   // the Studio's own cameras (409-studio.js)
   if (VIEW === 'walk' && WK.on) { wkCam(); return; }   // on foot in the story (409-walk.js)
   lookStep(dt);   // mouse look while driving (409-walk.js): LOOK.yaw / LOOK.pitch, eased back to the front

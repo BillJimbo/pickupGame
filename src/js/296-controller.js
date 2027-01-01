@@ -202,6 +202,7 @@ function padStep(now, dt) {
   if (mode !== PAD.mode) { padRelease(); padMenuLeave(mode); PAD.mode = mode; }
   if (mode === 'drive') padDrive(v, ax, down, dt);
   else if (mode === 'walk' || mode === 'room') padWalkStep(mode, v, ax, down, dt);
+  else if (mode === 'roll') { if (down.includes(9)) padTap('=Escape'); else if (down.length) rollSkip(); }   // (a rolling start's film: any button but the menu's skips)
   else if (mode === 'intro') { if (down.includes(0)) padTap('=Space'); else if (down.includes(9)) padTap('=Escape'); }
   else if (mode === 'replay') { if (down.includes(1) || down.includes(9)) padTap('=Escape'); else if (down.length && STUDIO.race) rpWake(); }   // (any other button brings a race replay's bar back)
   else if (mode === 'over') { if (down.includes(0) || down.includes(1) || down.includes(9)) padTap('=Backspace'); }
@@ -217,6 +218,7 @@ function padMode() {
   if (STUDIO) return STUDIO.kind === 'photo' ? 'photo' : STUDIO.kind === 'replay' ? 'replay' : 'over';
   if (GW.on) return 'room';
   if (WK.on) return 'walk';
+  if (rollFilm()) return 'roll';
   return S.finished ? 'over' : 'drive';
 }
 function padGone() {

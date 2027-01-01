@@ -1350,6 +1350,17 @@ body.pad :focus-visible{outline:none!important}
 .k-pad,body.pad .k-key{display:none}body.pad .k-pad{display:inline}
 body.pad .set-foot span,body.pad .pz-foot,body.pad .wm-help,body.pad #career .career-inner>.keys,body.pad #lessons .keys,body.pad .garage-inner>.keys{display:none}
 body.pad .set-foot{justify-content:flex-end}
+/* A rolling start's film and the drive behind the results (404-race-roll.js, 404-z-race-coast.js): no gauges over them */
+body.cine :is(#stats,#xstats,#log,#draft,#drift,#check,#dash,#pedals,#raceNote,#bookMsg,#bigMsg){display:none!important}
+body.coast #overlay{background:rgba(18,15,12,.95);box-shadow:0 10px 50px rgba(0,0,0,.55)}
+#cine{position:fixed;inset:0;pointer-events:none;z-index:3;color:var(--ink)}
+#cine[hidden]{display:none}
+#cine::before,#cine::after{content:"";position:absolute;left:0;right:0;height:9vh;background:#000}
+#cine::before{top:0} #cine::after{bottom:0}
+.cine-t{position:absolute;left:max(24px,env(safe-area-inset-left));bottom:calc(9vh + 18px);display:flex;flex-direction:column;gap:2px;text-shadow:0 2px 12px rgba(0,0,0,.8);max-width:70vw}
+.cine-t b{font:700 clamp(26px,4.4vw,46px)/1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.02em}
+.cine-t span{font-size:13px}
+.cine-k{position:absolute;right:max(24px,env(safe-area-inset-right));bottom:0;height:9vh;display:flex;align-items:center;font-size:12px;color:var(--ink);z-index:1}
 /* Race replays (409-replays.js): the buttons on the results, the list in the Studio, and the bar under a replay */
 .rp-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 4px;padding-top:10px;border-top:1px solid var(--line)}
 .rp-row p{flex:1 1 100%;margin:0;font-size:12.5px}.rp-row p:empty{display:none}
@@ -26477,7 +26488,8 @@ function dopplerOf() {
 function updateAudio() {
   if (!AU) return;
   // Paused: the engine and everything else fade out, and come back with the game (the radio plays on quietly, 375)
-  if (AU.hush !== PAUSED) { AU.hush = PAUSED; AU.master.gain.setTargetAtTime(PAUSED ? 0 : 0.8 * SETTINGS.volume / 100, AU.c.currentTime, 0.06); }
+  const hush = PAUSED ? 'off' : coastOn() ? 'low' : 'on';   // (low: driving on behind the results, 404)
+  if (AU.hush !== hush) { const t = hush === 'low' ? 0.9 : 0.06; AU.hush = hush; AU.master.gain.cancelScheduledValues(AU.c.currentTime); AU.master.gain.setTargetAtTime(hush === 'off' ? 0 : 0.8 * SETTINGS.volume / 100 * (hush === 'low' ? COAST_VOL : 1), AU.c.currentTime, t); }
   copSound();   // the sirens (367)
   hornSound();   // horns (376)
   const [DOP, DOPV] = dopplerOf();
@@ -27745,6 +27757,7 @@ function creepLoad() {
 }
 // Switch the engine off on purpose: not a stall, so it isn't counted
 function shutOff() {
+  if (rollOn()) return;   // (not yours until the line: 404-race-roll.js)
   // In gear with the clutch engaged, the turning wheels keep the engine going: it can't be switched off
   if (!CFG.auto && S.gear !== 0 && S.clutch < 0.8 && rpmInGear(S.gear) > 300) { log('The wheels are turning the engine. Clutch in or neutral to switch off.', 'warn'); return; }
   S.engineOn = false; S.rpm = 0; S.cut = false; S.bumpArm = false;
@@ -27785,7 +27798,7 @@ function coldStep(t0) {
   w.temp = S.temp; w.at = performance.now(); w.min = storyMin();
 }
 function startEngine() {
-  if (S.tip) return;   // (not while it is rolling over or standing back up)
+  if (S.tip || rollOn()) return;   // (not while it is rolling over or standing back up)
   if (S.engineOn || S.cranking > 0 || S.finished) return;
   // An electric car has nothing to crank: the key just switches it to ready
   if (CFG.horse && CFG.horse.biped) { S.engineOn = true; S.started = true; sfx('quill'); log('Boom is ready. D ({k:g1}) and {k:throttle} to run, {k:brake} to slow down, hold {k:h} to curl into a ball.', 'ok'); return; }
@@ -27824,7 +27837,7 @@ function topGear() { return CFG.auto || CFG.electric ? 1 : Object.keys(CFG.ratio
 // clutch, as with the number keys. After a missed gear it steps from the gear the lever came out of, so pressing the
 // same key again (with the clutch in this time) tries that gear again.
 function shiftStep(d) {
-  if (S.tip || S.finished) return;
+  if (S.tip || S.finished || rollOn()) return;
   const cur = S.gear === 0 && S.grinding ? (S.grindFrom ?? S.grindG - d) : S.gear;
   // (with automatic shifting the forward gears are one D: down from any of them is neutral)
   const g = clamp(boxOn() && cur > 0 ? (d < 0 ? 0 : cur) : cur + d, -1, topGear());
@@ -27833,7 +27846,7 @@ function shiftStep(d) {
   shift(g);
 }
 function shift(g) {
-  if (S.tip) return;
+  if (S.tip || rollOn()) return;
   if (S.finished || (S.gear === g && !S.grinding)) return;
   if (g === -1 && CFG.noReverse) { log('No reverse on this one. Get off and push.', 'warn'); return; }
   // A sequential box goes one click at a time: asking for a gear further away (or one it hasn't got) takes the next gear
@@ -30585,6 +30598,7 @@ function tireTemp() {
 let VW = innerWidth, VH = innerHeight, DPR = Math.min(window.devicePixelRatio || 1, 2);
 let F = 0, HOR = 0;
 // Camera: 'cockpit' sits in the cab, 'chase' sits 9 m behind the truck and 3.2 m up, 'cinema' stands trackside ahead of it and cuts to a new spot after each pass. V cycles them.
+const CINE = {view: null, kind: ''};   // a film before or after a race (404-race-roll.js)
 let VIEW = 'cockpit';
 const LOOK = {yaw: 0, pitch: 0, idle: 9, on: false, c: 1, s: 0, dy: 0, dx: 0, p: 0, cp: 1, sp: 0};   // mouse look while driving (409-walk.js)
 let CAMX = 0, CAMY = 0, CAMZ = 0, CAMYAW = 0;
@@ -30860,6 +30874,7 @@ const CAM_TILT = 1.4;   // how much more the view pitches than the slope itself:
 function setCam(dt = 0) {
   F = VH * 0.9; camTilt(0);
   if (SHOWCASE) { showcaseCam(dt); return; }
+  if (cineCam(dt)) return;   // rolling up to the line, or driving on after the finish (404)
   if (STUDIO && studioCam(dt)) return;   // the Studio's own cameras (409-studio.js)
   if (VIEW === 'walk' && WK.on) { wkCam(); return; }   // on foot in the story (409-walk.js)
   lookStep(dt);   // mouse look while driving (409-walk.js): LOOK.yaw / LOOK.pitch, eased back to the front
@@ -36254,6 +36269,7 @@ function trafficStep(dt) {
   if (!S.ntr) S.ntr = makeNightTraffic();
   const L = ROUTE_LEN, held = EVT !== null && RX && (!RX.armed || RX.t < 0);   // the street is clear and still until the green light
   const pc = Math.cos(S.h), ps = Math.sin(S.h), pvx = S.v * pc - S.vy * ps, pvy = S.v * ps + S.vy * pc;
+  const coast = EVT !== null && RX && RX.coast;   // (driving on after the finish, 404: it keeps behind you and nothing counts)
   const wet = EVT === null ? wetDrive().w : 0;   // (a free drive only: races and timed runs keep their traffic as it was)
   const cityMe = NIGHT_WORLD && (WK.on ? {x: WK.x - GOX, y: WK.y - GOY, v: 0, foot: true} : {x: S.x, y: S.y, v: S.v, foot: false});
   for (const t of S.ntr) {
@@ -36290,6 +36306,7 @@ function trafficStep(dt) {
       if (Math.hypot(t.x - S.x, t.y - S.y) > 110) { t.u = (NIGHT_RT.ow0 - 8 + L) % L; t.lat = t.laneT = t.home; t.v = t.cruise; trafficPose(t); continue; }
     }
     if (!ow && t.dir > 0 && t.laneT < 0 && t.modeT <= 0) t.laneT = t.home > 0 ? t.home : 1.9;
+    if (coast) { const g = wrapGap((RX.prog - t.u) * t.dir, L); if (g > 0 && g < 14 && Math.abs(RX.lat - t.lat) < 2.4) want = Math.min(want, S.v * (g < 8 ? 0.6 : 1)); }
     if (cityMe) want = nightManners(t, want, cityMe, dt);   // (in the open world: slowing for corners, and for you)
     if (wet) want = Math.min(want, t.cruise * WD.slow);   // (easing off on a wet road, 093)
     t.v = approach(t.v, want, (want < t.v ? wet && want > t.v - 4 ? WD.brk : 7 : 2.6 - 0.8 * wet) * dt);
@@ -36301,7 +36318,7 @@ function trafficStep(dt) {
     trafficPose(t);
     // You: a box test in the traffic car's frame. (A hop clears it.)
     const dx = S.x - t.x, dy = S.y - t.y;
-    if (t.hit <= 0 && S.hz < 0.6 && dx * dx + dy * dy < 36) {
+    if (t.hit <= 0 && !coast && S.hz < 0.6 && dx * dx + dy * dy < 36) {
       const c = Math.cos(t.h), sn = Math.sin(t.h), al = dx * c + dy * sn, si = -dx * sn + dy * c;
       if (Math.abs(al) < 4 && Math.abs(si) < 1.9) {
         const tvx = c * t.v, tvy = sn * t.v, rel = Math.hypot(pvx - tvx, pvy - tvy), mp = CFG.mass, mt = 1450, share = mt / (mp + mt);
@@ -36350,7 +36367,7 @@ function nightAi(ai, v, dt) {
       if (g > -3 && g < look) obs.push(g, t.lat + (t.wreck ? 0 : t.latV * 0.35), t.wreck ? 0 : t.dir * t.v);
     }
     for (const o of RX.ais) if (o !== ai) { const g = wrapGap(o.u - ai.u, L); if (g > 0 && g < 26) obs.push(g, o.lat, o.v); }
-    if (RX.done === null) { const g = wrapGap(RX.prog - ai.u, L); if (g > -1 && g < 26) obs.push(g, RX.lat, S.v); }
+    if (RX.done === null && !RX.coast) { const g = wrapGap(RX.prog - ai.u, L); if (g > -1 && g < 26) obs.push(g, RX.lat, S.v); }
     const ttcFor = cand => {
       let best = 9;
       for (let i = 0; i < obs.length; i += 3) {
@@ -40497,7 +40514,7 @@ function draw(dt) {
   const vig = ctx.createRadialGradient(VW / 2, VH * 0.5, VH * 0.3, VW / 2, VH * 0.5, Math.max(VW * 0.7, VH * 0.75));   // (the second on a phone held upright, or it turns into a porthole)
   vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(0,0,0,0.45)');
   ctx.fillStyle = vig; ctx.fillRect(0, 0, VW, VH);
-  if (STUDIO) { if (rpInCar()) drawInterior(); return; }   // (the Studio: no cockpit or HUD in a replay or a photo, but a race replay has its driver's seat)
+  if (STUDIO || cineNow()) { if (STUDIO && rpInCar()) drawInterior(); return; }   // (the Studio: no cockpit or HUD in a replay or a photo, but a race replay has its driver's seat)
   if (VIEW === 'cockpit' && !SHOWCASE) drawInterior();
   if (!WK.on) drawRollGauge();   // three-wheelers: the roll inclinometer, in either camera
   drawNosGauge();    // nitrous: what is left in the bottle
@@ -45879,7 +45896,7 @@ $('settings').addEventListener('input', e => {
   SETTINGS[sk] = Number(e.target.value); saveSettings();
   $('settings').querySelector(`[data-slidev="${sk}"]`).textContent = SETTINGS[sk] + '%';
   if (sk !== 'volume') return;
-  if (AU) AU.master.gain.value = PAUSED ? 0 : 0.8 * SETTINGS.volume / 100;
+  if (AU) AU.master.gain.value = PAUSED ? 0 : 0.8 * SETTINGS.volume / 100 * (coastOn() ? COAST_VOL : 1);
   if (MUS_BUS) MUS_BUS.m.gain.value = 0.22 * SETTINGS.volume / 100 * (MUS_KIND ? MUS_TRACKS[MUS_KIND].gain : 1);
 });
 addEventListener('keydown', e => {
@@ -45912,6 +45929,7 @@ addEventListener('keydown', e => {
   if (e.repeat) return;
   if (PAUSED) return;   // nothing reaches the car
   KEYS[code] = true;
+  if (rollKey(e, code)) return;   // (rolling up to the line: held keys count from GO, 404)
   if (code === 'KeyK' || code === 'KeyJ') {
     const k = code === 'KeyK' ? 'K' : 'J';
     HOLD_WAS[k] = (k === 'K' ? THR_HOLD : CLU_HOLD) !== null;
@@ -46186,7 +46204,7 @@ function tcPick(k) {
   else if (k === 'title' || k === 'wait' || k === 'rumors') pausePick(k);
   else if (k === 'fs') toggleFullscreen();
   else if (k === 'ogre') ogRespawn();
-  else if (k === 'view') VIEW = VIEW === 'cinema' ? CINE_PREV : VIEW === 'chase' ? 'cockpit' : VIEW === 'cockpit' ? 'bumper' : 'chase', camS = null;
+  else if (k === 'view') VIEW = cineNow() ? VIEW : VIEW === 'cinema' ? CINE_PREV : VIEW === 'chase' ? 'cockpit' : VIEW === 'cockpit' ? 'bumper' : 'chase', camS = null;
   else if (k !== 'close') tcTap(k);
 }
 // Settings > Touch controls switched
@@ -46208,6 +46226,7 @@ function tcMode() {
   if (STUDIO) return STUDIO.kind === 'menu' || STUDIO.race ? 'off' : 'studio';   // (a race replay has its own bar)
   if (SHOWCASE || !$('title').hidden || !$('garage').hidden || !$('lessons').hidden) return 'off';
   if (WK.on) return 'walk';
+  if (rollFilm()) return 'off';   // (a tap on the picture skips)
   return S.finished ? 'off' : 'drive';
 }
 // Every frame: the right controls, and what is written on them
@@ -46504,6 +46523,7 @@ function padStep(now, dt) {
   if (mode !== PAD.mode) { padRelease(); padMenuLeave(mode); PAD.mode = mode; }
   if (mode === 'drive') padDrive(v, ax, down, dt);
   else if (mode === 'walk' || mode === 'room') padWalkStep(mode, v, ax, down, dt);
+  else if (mode === 'roll') { if (down.includes(9)) padTap('=Escape'); else if (down.length) rollSkip(); }   // (a rolling start's film: any button but the menu's skips)
   else if (mode === 'intro') { if (down.includes(0)) padTap('=Space'); else if (down.includes(9)) padTap('=Escape'); }
   else if (mode === 'replay') { if (down.includes(1) || down.includes(9)) padTap('=Escape'); else if (down.length && STUDIO.race) rpWake(); }   // (any other button brings a race replay's bar back)
   else if (mode === 'over') { if (down.includes(0) || down.includes(1) || down.includes(9)) padTap('=Backspace'); }
@@ -46519,6 +46539,7 @@ function padMode() {
   if (STUDIO) return STUDIO.kind === 'photo' ? 'photo' : STUDIO.kind === 'replay' ? 'replay' : 'over';
   if (GW.on) return 'room';
   if (WK.on) return 'walk';
+  if (rollFilm()) return 'roll';
   return S.finished ? 'over' : 'drive';
 }
 function padGone() {
@@ -47673,11 +47694,14 @@ function frameBody(now) {
   s3ClockTick(dt);   // the story's clock (408): the time of day moves on
   wxTick(dt);        // and the weather (091)
   if (!PAUSED) SIG.t += dt;   // Downtown's traffic lights (330)
+  cineGuard();   // (a film's camera given back, however the film ended: 404)
   if (GW.on) { gwFrame(dt); updateAudio(); return; }   // (audio too, so a drive's engine winds down behind a room)   // the walk-around garage (407) has the screen
   if (STUDIO) { studioFrame(dt); return; }   // a Studio replay or photo mode (409-studio.js) has the screen
-  vHoldStep(performance.now());
+  if (!cineNow()) vHoldStep(performance.now());
   if (!S.finished && !PAUSED) dirtStep(dt);   // mud, dust, snow and rain on the cars (193), parked ones too
   if (WK.on) { if (!PAUSED) wkStep(dt); }   // on foot (409-walk.js): the parked car waits
+  else if (rollOn()) { if (!PAUSED) rollFrame(dt); }   // rolling up to the line (404-race-roll.js)
+  else if (coastOn()) coastFrame(dt);   // driving on behind the results (404-z-race-coast.js)
   else if (!S.finished && !PAUSED) {
     const n = Math.max(1, Math.ceil(dt / (1 / 120)));
     for (let i = 0; i < n; i++) physics(dt / n);
@@ -59452,12 +59476,13 @@ function startEvent(i) {
   $('overlay').querySelector('.lbl').textContent = ev.series.name;
   if (ev.drift) return dbStart(ev);   // (a drift battle: 403-drift-battles.js)
   renderEventHud();
-  const go = () => { $('overlay').hidden = true; Object.assign(S, {x: RX.grid.x, y: RX.grid.y, h: RX.grid.h, v: 0, vy: 0, r: 0, ww: 0}); RX.armed = true; RX.t = -3.6; };
+  RX.rolls = rollOk(ev);   // a rolling start (404-race-roll.js), or from a standstill
+  const go = () => { $('overlay').hidden = true; Object.assign(S, {x: RX.grid.x, y: RX.grid.y, h: RX.grid.h, v: 0, vy: 0, r: 0, ww: 0}); if (RX.rolls) return rollStart(); RX.armed = true; RX.t = -3.6; };
   if (ev.mp) { $('overlay').hidden = true; RX.armed = true; RX.t = netNow() - MP_RACE.goAt; log(`${mapLabel(ev)}, ${ev.laps} ${ev.laps === 1 ? 'lap' : 'laps'}. Engine running: clutch in, first gear, go on green.`); return; }   // (everyone's lights go out together)
   if (ev.ghostRun) return showOverlay(ev.name, ghostBriefing(ev), 'Line up', go);
   if (ev.ttStreet) return showOverlay(ev.name, `<p>${mapLabel(ev)}, against ${ais.map(a => `${a.name} (${a.r.year} ${a.r.name})`).join(', ')}.</p>
     ${ev.map === 'night' || ev.map === 'nightR' ? '<p><b>The traffic is real and it is not paying attention.</b> It runs both ways, changes lanes when it likes and stops for no reason. Stay out of the oncoming lanes unless they are clear.</p>' : ''}
-    <p class="keys">The engine's running: clutch in, first gear, and go on green. Esc or Backspace pauses.</p>`, 'Line up', go);
+    <p class="keys">${RX.rolls ? ROLL_BRIEF : "The engine's running: clutch in, first gear, and go on green."} Esc or Backspace pauses.</p>`, 'Line up', go);
   if (ev.s3) return showOverlay(ev.name, s3Briefing(ev, ais), 'Line up', go);   // (a story race: who is in it, and what they have to say)
   if (ev.eco) return showOverlay(ev.name, `${fuelWarn(RX.target)}<p>${mapLabel(ev)}, ${(RX.target / 1609.34).toFixed(1)} miles, on your own.</p>
     <p>Finish inside <b>${fmtClock(ecoLimit(ev))}</b> (an average of ${ev.ecoMph} mph) and the medal goes by the fuel you burn: gold at <b>${ev.eco[0]} mpg</b> or better, silver ${ev.eco[1]}, bronze ${ev.eco[2]}. Over the time limit, no medal at all.</p>
@@ -59466,10 +59491,10 @@ function startEvent(i) {
     <p class="keys">Same controls as Test Track. Esc or Backspace pauses.</p>`, 'Line up', go);
   showOverlay(ev.name, `${fuelWarn(RX.target)}${ev.rain && isSnowEv(ev) ? `<p style="color:#9fc3e6"><b>Snow on the road.</b> Road tires keep about a third of their grip, winter tires over half (yours: ${Math.round((CFG.snowGrip || 0.38) * 100)}%). Brake early and keep it smooth.</p>` : ev.rain ? `<p style="color:#9fc3e6"><b>It's pouring.</b> About a quarter less grip and longer stops. Treaded road tires cope; semi-slicks struggle and slicks are treacherous (yours: ${Math.round((CFG.wetGrip || 0.72) * 100)}% of their dry grip${S.tread < 70 ? `, less with ${Math.round(S.tread)}% tread left` : ''}). Brake early and keep it smooth.</p>` : ''}<p>${mapLabel(ev)} against ${ais.length === 1 ? 'one opponent' : ais.length + ' opponents'}${strip ? '' : '. You start at the back of the grid'}.</p>
     <p><b>The field:</b> ${ais.map(a => `${a.name} (${a.r.year} ${a.r.name})`).join(', ')}.</p>
-    <p>The engine's running. ${footOn() ? 'It waits in first: go on green.' : 'Clutch in, first gear, and go on green. Moving before green costs 3 seconds.'}</p>
+    <p>${RX.rolls ? ROLL_BRIEF : `The engine's running. ${footOn() ? 'It waits in first: go on green.' : 'Clutch in, first gear, and go on green. Moving before green costs 3 seconds.'}`}</p>
     <p><b>Prize:</b> ${fmt$(ev.prize)} for the win, ${fmt$(ev.prize * payFor(ev, 2))} for second${strip ? '' : `, ${fmt$(ev.prize * payFor(ev, 3))} for third`}.</p>
     <p class="keys">Same controls as Test Track. Esc or Backspace pauses.</p>`,
-    'Line up', () => { $('overlay').hidden = true; Object.assign(S, {x: RX.grid.x, y: RX.grid.y, h: RX.grid.h, v: 0, vy: 0, r: 0, ww: 0}); RX.armed = true; RX.t = -3.6; });
+    'Line up', () => { $('overlay').hidden = true; Object.assign(S, {x: RX.grid.x, y: RX.grid.y, h: RX.grid.h, v: 0, vy: 0, r: 0, ww: 0}); if (RX.rolls) return rollStart(); RX.armed = true; RX.t = -3.6; });
 }
 function playerPos() {
   const me = RX.done !== null ? RX.done : null;
@@ -59587,7 +59612,7 @@ function eventTick(dt) {
   if (RX.t - RX.uiAt > 0.2) { RX.uiAt = RX.t; renderEventHud(); }
 }
 function aiStep(ai, dt) {
-  if (RX.t < ai.react) return;
+  if (RX.t < ai.react) { if (RX.roll) ai.u += ai.v * dt; return; }   // (from a rolling start they hold their speed until they see the green)
   const v = ai.v, pose = aiPose(ai);
   if (ai.kn) {   // (knocked loose: 401-rival-knock.js)
     ai.u += knStep(ai, dt, pose.x, pose.y, pose.dx, pose.dy); ai.hit = Math.max(0, ai.hit - dt);
@@ -59620,7 +59645,7 @@ function aiStep(ai, dt) {
   if (!isMxMap() && RX.kind !== 'strip') a = knGrass(ai, a);   // (after the brakes: the grass's drag heats nothing)
   ai.v = Math.max(0, v + a * dt);
   const ah = aiAhead(ai);
-  if (ah && RX.done === null) {   // right behind someone in its lane: no faster than they go, easing off as the gap closes
+  if (ah && (RX.done === null || RX.coast)) {   // right behind someone in its lane: no faster than they go, easing off as the gap closes
     const room = ah.gap - 0.6 - ai.v * 0.12;
     if (room < 0) ai.v = Math.min(ai.v, Math.max(0, ah.v + room * 2));
   }
@@ -59653,7 +59678,7 @@ function aiDims(ai) {
 // Everyone in the race as {u, lat, v, L, w}: the racers and you (your progress and your place across the road)
 function raceBodies() {
   const f = wkFoot(CFG.body), out = RX.ais.map(o => { const d = aiDims(o); return {o, u: o.u, lat: o.lat, v: o.v, L: d.L, w: d.w}; });
-  out.push({o: null, u: RX.prog, lat: RX.lat, v: S.v, L: f.u1 - f.u0, w: f.w});
+  out.push({o: RX.coast ? RX.coast.me : null, u: RX.prog, lat: RX.lat, v: S.v, L: f.u1 - f.u0, w: f.w});
   return out;
 }
 // The nearest car ahead overlapping this one's line, and the gap between bumpers
@@ -59661,7 +59686,7 @@ function aiAhead(ai) {
   const d = aiDims(ai); let best = null;
   for (const b of raceBodies()) {
     if (b.o === ai) continue;
-    const du = b.u - ai.u, gap = du - (d.L + b.L) / 2;
+    const du = raceDu(b.u - ai.u), gap = du - (d.L + b.L) / 2;
     if (du <= 0 || gap > 30 || Math.abs(b.lat - ai.lat) > d.w + b.w + 0.25) continue;
     if (!best || gap < best.gap) best = {gap, v: b.v};
   }
@@ -59686,7 +59711,7 @@ function aiLane(ai, dt) {
       let room = 60, shut = 0;   // (shut: a lane with a rock close ahead is worse than waiting behind a car)
       for (const b of bodies) {
         if (b.o === ai) continue;
-        const du = b.u - ai.u, side = d.w + b.w + 0.4;
+        const du = raceDu(b.u - ai.u), side = d.w + b.w + 0.4;
         // anything between here and there (sweeping across): a car alongside shuts every lane past it
         const lo = Math.min(ai.lat, c) - side, hi = Math.max(ai.lat, c) + side;
         if (b.rock && du > -(d.L + b.L) / 2 && du < 14 + ai.v * 1.6 && Math.abs(b.lat - c) < d.w + b.w + 0.2) shut = 40;
@@ -59710,7 +59735,7 @@ function aiLane(ai, dt) {
 function aiHitEachOther() {
   const A = RX.ais;
   for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) {
-    const p = A[i], q = A[j], dp = aiDims(p), dq = aiDims(q), du = q.u - p.u, dl = q.lat - p.lat;
+    const p = A[i], q = A[j], dp = aiDims(p), dq = aiDims(q), du = raceDu(q.u - p.u), dl = q.lat - p.lat;
     const penU = (dp.L + dq.L) / 2 - Math.abs(du), penL = dp.w + dq.w - Math.abs(dl);
     if (penU <= 0 || penL <= 0) continue;
     if (penL < penU * 0.5) {   // side by side: shoved apart, a little speed lost to the scrape
@@ -59725,7 +59750,7 @@ function aiHitEachOther() {
 // hit on a corner turns you. Pushed out of each other every step, with a momentum trade by weight along the line between
 // them (a little bounce); an off-center blow spins you, and the racer too: a light touch is a twitch, a hard one knocks it loose.
 function aiHitPlayer(ai, pose) {
-  if (Math.abs((S.hz || 0) - (ai.hz || 0)) >= 0.6 || RX.done !== null) return;   // (hopping clears it)
+  if (Math.abs((S.hz || 0) - (ai.hz || 0)) >= 0.6 || RX.done !== null || RX.coast) return;   // (hopping clears it)
   const dx = S.x - pose.x, dy = S.y - pose.y;
   if (dx * dx + dy * dy > 100) return;
   const fP = wkFoot(CFG.body), dA = aiDims(ai), cP = Math.cos(S.h), sP = Math.sin(S.h), cA = Math.cos(pose.h), sA = Math.sin(pose.h);
@@ -60602,6 +60627,176 @@ function drawDriftMarks() {
     for (const u of [Z.u0, Z.u1]) { const a = roadside(u, o), b = roadside(u, -Z.side * (W - 4.6)); if (near(a.x, a.y)) lotPaint(a.x, a.y, b.x, b.y, 0.35, col); }
   }
 }
+/* ---------- Rolling starts ---------- */
+// The races a rolling start suits (rollOk) begin with the whole grid driving up to the line in formation: a few camera
+// shots, then the view moves into the camera you drive with, counts 3, 2, 1, and the car is yours at the line.
+//
+// Nothing is simulated until then. Every car runs on rails, in the places the standing grid has, and where each one is
+// depends only on the clock (RX.t, which counts up to 0 at the line). So skipping is a jump of the clock, and tires,
+// brakes, fuel, damage, laps and cuts all start at the line, as they do from a standing start. rollFrame takes the place
+// of physics and eventTick until the clock reaches 0 (300).
+//
+// Standing starts stay for everything else: the drag strip, drift battles, motocross, dirt, rally, trails and the parking
+// lot, hillclimbs, Midnight City (its traffic stands still until green), runs against the clock, online races, and a field
+// with something too slow in it.
+const ROLL_FILM = 7.2, ROLL_COUNT = 3;   // seconds of film, then of counting down
+const ROLL_BRIEF = 'A rolling start: everyone drives up to the line together. The car is already in gear, and it is yours on GO.';
+const ROLL_MAPS = ['circuit', 'circuitR', 'short', 'shortR', 'oval', 'ovalR', 'airfield', 'airfieldR', 'pass', 'passR'];
+const ROLL_NOT = ['hc1', 'hc2', 'hl3'];   // the hillclimbs: always from a standstill
+const rollTop = () => { const g = Object.keys(CFG.ratios || {}).filter(k => +k > 0).length; return CFG.redline * Math.PI / 30 * CFG.r / ((CFG.cvt ? CFG.cvt.hi : CFG.ratios[g] || 1) * CFG.fd); };
+function rollOk(ev) {
+  if (!RX || RX.kind !== 'circuit' || ROUTE_OPEN || !RX.ais.length || ROLL_NOT.includes(ev.id)) return false;
+  if (ev.mp || ev.ghostRun || ev.eco || ev.econ || ev.drift || ev.stage || ev.series.solo) return false;
+  if (!ROLL_MAPS.includes(MAP_KIND) && !isRaceway()) return false;
+  if (CFG.horse || CFG.hover || S.dead || S.fuel <= 0 && !CFG.electric || !(S.engineOn)) return false;
+  return rollPace() >= 12;
+}
+// How fast they drive up: a bit over half what the slowest car there can do, 50 mph at most (65 on the speedway)
+const rollPace = () => Math.min(isOvalMap() ? 29 : 22, 0.55 * Math.min(rollTop(), ...RX.ais.map(a => a.vTop || 99)));
+const rollOn = () => EVT !== null && !!RX && !!RX.roll && RX.armed && RX.t < 0 && !S.finished;
+const rollFilm = () => rollOn() && RX.t < -ROLL_COUNT;
+
+// The way up to the line, worked out once: how far back they all are (d) and how fast they go (v), every 0.05 s before it
+function rollTable() {
+  const us = RX.ais.map(a => a.u).concat([-9 - 7 * RX.ais.length]), top = rollPace(), n = 260, vm = new Float32Array(n), L = RX.L;
+  const kap = u => RX.kappa[Math.floor(((u % L) + L) % L / 2)] || 0;
+  for (let j = 0; j < n; j++) { vm[j] = top; for (const u of us) { const k = kap(u - j * 2); if (k > 1e-4) vm[j] = Math.min(vm[j], Math.max(7, Math.sqrt(3.6 / k))); } }
+  for (let j = n - 2; j >= 0; j--) vm[j] = Math.min(vm[j], Math.sqrt(vm[j + 1] ** 2 + 4 * 1.5));   // (speeding up gently...)
+  for (let j = 1; j < n; j++) vm[j] = Math.min(vm[j], Math.sqrt(vm[j - 1] ** 2 + 4 * 2));           // (...and slowing down gently)
+  const tab = []; let d = 0;
+  for (let t = 0; t <= ROLL_FILM + ROLL_COUNT + 0.1; t += 0.05) { const q = Math.min(n - 1.01, d / 2), i = Math.floor(q), v = vm[i] + (vm[i + 1] - vm[i]) * (q - i); tab.push([d, v]); d += v * 0.05; }
+  return tab;
+}
+function rollAt(t) {
+  const T = RX.roll.tab, q = clamp(-t / 0.05, 0, T.length - 1.01), i = Math.floor(q), f = q - i;
+  return {d: T[i][0] + (T[i + 1][0] - T[i][0]) * f, v: T[i][1] + (T[i + 1][1] - T[i][1]) * f};
+}
+// "Line up" on a race that rolls (from startEvent's go)
+function rollStart() {
+  RX.roll = {u0: -9 - 7 * RX.ais.length, lat: RX.ais.length % 2 ? 2.2 : -2.2, h: null, counted: false, side: 1};
+  RX.roll.tab = rollTable();
+  for (const ai of RX.ais) { ai.u0 = ai.u; ai.go = 9; ai.gear = ai.q.pull[Math.min(ai.q.pull.length - 1, Math.round(rollAt(0).v / RIVAL_DV))].g || 1; ai.vG = rollAt(0).v; }   // (already in gear, with the clutch home)
+  RX.t = -(ROLL_FILM + ROLL_COUNT); RX.armed = true;
+  S.gear = CFG.auto || CFG.electric ? 1 : rollGear(rollAt(0).v); S.clutch = 0; S.grinding = false; S.agear = 1; S.shiftT = 0; S.footT = 0;
+  cineOn();
+  rollPose(0);
+  if (CFG.auto && !CFG.cvt) for (let i = 0; i < 40; i++) autoShift(0.2);
+  if (CFG.cvt) S.cvtR = 0;
+  rollPose(0);
+}
+// The gear for a speed: the lowest one that leaves the engine room to pull
+function rollGear(v) {
+  const n = topGear();
+  for (let g = 1; g < n; g++) if (v / CFG.r * CFG.ratios[g] * CFG.fd * 60 / (2 * Math.PI) < CFG.idle + (CFG.redline - CFG.idle) * 0.62) return g;
+  return n;
+}
+// Everyone where the clock says, and your car's wheels, revs and lean to match
+function rollPose(dt) {
+  const R = RX.roll, q = rollAt(RX.t), L = RX.L;
+  for (const ai of RX.ais) { ai.u = ai.u0 - q.d; ai.v = q.v; }
+  const u = R.u0 - q.d, p = routePose(((u % L) + L) % L, R.lat), h = Math.atan2(p.dy, p.dx);
+  const acc = dt > 0 ? clamp((q.v - S.v) / dt, -4, 4) : 0, r = dt > 0 && R.h !== null ? clamp(wrapA(h - R.h) / dt, -1, 1) : 0; R.h = h;
+  Object.assign(S, {x: p.x, y: p.y, h, v: q.v, ww: q.v, vy: 0, ax: 0, wh: 0, aloft: false, hz: 0, brake: 0, hand: false, handPull: false, nos: false});
+  S.r = dt > 0 ? (S.r || 0) + (r - (S.r || 0)) * Math.min(1, dt * 10) : 0;
+  S.steer = clamp(Math.atan(CFG.wb * S.r / Math.max(q.v, 4)), -0.4, 0.4);
+  S.thr = approach(S.thr || 0, clamp(0.22 + acc * 0.12, 0.05, 0.6), dt * 1.5); S.clutch = 0;
+  if (CFG.cvt) cvtStep(dt || 1); else if (CFG.auto) autoShift(dt);
+  S.rpm = clamp(Math.abs(q.v / CFG.r * gearRatio()) * 60 / (2 * Math.PI), CFG.electric ? 0 : CFG.idle, CFG.redline);
+  if (CARS[CFG.body].shape.bike) S.roll = Math.atan(q.v * S.r / 9.81) * 180 / Math.PI * BIKE_LEAN;   // (a motorcycle leans into it, as trikeStep has it)
+  if (dt > 0) { rideStep(dt); wheelStep(dt); if (S.trailerKg) trailerStep(dt); }
+  if (CARS[CFG.body].shape.bike && S.sb) { S.sb.tilt = S.roll * Math.PI / 180; S.sb.tv = 0; S.sb.dz = 0; }
+  RX.prog = u; RX.lat = R.lat; RX.lastU = ((u % L) + L) % L;
+}
+// Every frame until the line, in place of the physics and the race (300)
+function rollFrame(dt) {
+  const R = RX.roll, film = rollFilm();
+  S.t += dt; RX.t += dt; if (RX.t > -1e-5) RX.t = 0;
+  rollPose(dt);
+  if (!rollFilm()) {
+    if (film || !R.counted) {   // into your own camera
+      R.counted = true; cineOff();
+      const g = CFG.electric || CFG.auto || boxOn() ? '' : ` You are in ${ordinal(S.gear)} gear.`;
+      log(`The car is yours on GO.${g}`, 'ok');
+    }
+    if (RX.t < 0) bigMsg(String(Math.ceil(-RX.t)), '#e2552f');
+  } else bigMsg('');
+  if (Math.abs(RX.t - RX.uiAt) > 0.2) { RX.uiAt = RX.t; renderEventHud(); }
+  if (RX.t >= 0) RX.uiAt = -1;
+}
+// Any of the skip keys, a tap or a button: on to the countdown
+function rollSkip() {
+  if (!rollFilm() || PAUSED) return false;
+  RX.t = -ROLL_COUNT - 1e-4; camS = null; sfx('switch'); return true;
+}
+// A key while they roll up (290). True if it must not reach the car: the gears and the engine are not yours yet, but
+// whatever is held down counts from GO
+function rollKey(e, code) {
+  if (!rollOn()) return false;
+  if (rollFilm() && (e.code === 'Space' || e.code === 'Enter')) { KEYS[code] = false; rollSkip(); return true; }
+  return !(['KeyL', 'KeyZ', 'KeyY', 'KeyB', 'KeyG', 'KeyO', 'Backspace'].includes(code) || code === 'KeyV' && !rollFilm());
+}
+cv.addEventListener('pointerdown', () => { rollSkip(); });
+
+// ---- The film's cameras
+// While a film runs the game draws from the chase view (so your car is in the picture) and CINE.view (made in 100) holds
+// the camera you really use. cineGuard, first thing every frame, gives it back if a film ended any other way (quitting, restarting).
+const cineNow = () => CINE.view !== null;
+function cineOn(kind = 'roll') {
+  if (CINE.view === null) CINE.view = VIEW === 'walk' ? 'chase' : VIEW;
+  CINE.kind = kind; VIEW = 'chase'; VHOLD = null; camS = null;
+  document.body.classList.add('cine'); document.body.classList.toggle('coast', kind === 'coast');
+  let el = $('cine');
+  if (!el) { el = document.createElement('div'); el.id = 'cine'; document.body.appendChild(el); }
+  el.innerHTML = kind === 'roll' ? `<div class="cine-t"><b>${RX.ev.name}</b><span>${mapLabel(RX.ev)}</span></div><div class="cine-k">${PAD.live ? padName(0) + ' to skip' : touchOn() ? 'Tap to skip' : 'Space to skip'}</div>` : '';
+  el.hidden = kind !== 'roll';
+}
+function cineOff() {
+  if (CINE.view === null) return;
+  VIEW = CINE.view; CINE.view = null; CINE.kind = '';
+  if (!CINE.keep) camS = null;
+  CINE.keep = false;
+  document.body.classList.remove('cine', 'coast'); if ($('cine')) $('cine').hidden = true;
+}
+function cineGuard() { if (CINE.view !== null && !STUDIO && !(CINE.kind === 'roll' ? rollFilm() : coastOn())) cineOff(); }
+// A camera at x, y, z looking at a point
+function cineLook(x, y, z, tx, ty, tz, lens) {
+  z = Math.max(z, elev(x, y) + 0.35);
+  CAMX = x; CAMY = y; CAMZ = z; CAMYAW = Math.atan2(ty - y, tx - x); F = VH * 0.9 * lens;
+  HOR = VH * 0.5 + Math.atan((tz - z) / Math.max(2, Math.hypot(tx - x, ty - y))) * F;
+}
+// From setCam (100): true if it set the picture
+function cineCam(dt) {
+  if (CINE.view === null || STUDIO || CINE.inner) return false;
+  return CINE.kind === 'coast' ? coastCam(dt) : rollFilm() && rollCam(dt);
+}
+function rollCam(dt) {
+  const R = RX.roll, L = RX.L, d = rollAt(RX.t).d, s = RX.t + ROLL_FILM + ROLL_COUNT, lead = RX.ais[0], at = (u, lat) => routePose(((u % L) + L) % L, lat);
+  const gz = S.sb ? S.sb.oz : elev(S.x, S.y);
+  if (s < 2.5) {   // ahead of the leader, low, looking back at the whole field as it closes up
+    const a = at(lead.u + 17 - s * 2.6, 3.4 - s * 0.5), b = at(lead.u - 7, 0), z = elev(a.x, a.y);
+    cineLook(a.x, a.y, z + 1.15, b.x, b.y, elev(b.x, b.y) + 0.9, 1.05);
+  } else if (s < 4.8) {   // from beside the road, turning to follow them past
+    if (!R.spot) {
+      const u = lead.u0 - rollAt(-ROLL_FILM - ROLL_COUNT + 3.5).d;
+      for (const [k, off] of [[1, 4], [-1, 4], [1, 2.2], [-1, 2.2], [1, 1], [-1, 1]]) { const q = at(u, k * (CFG.RW + off)); R.spot = {x: q.x, y: q.y}; if (camSpotFree(q.x, q.y, elev(q.x, q.y))) break; }
+    }
+    const k = (s - 2.5) / 2.3, b = at(lead.u + (R.u0 - lead.u0) * k * k, 0);
+    cineLook(R.spot.x, R.spot.y, elev(R.spot.x, R.spot.y) + 1.5, b.x, b.y, elev(b.x, b.y) + 0.8, 1);
+  } else {   // alongside your car (the outside, clear of the others), then into the camera you drive with
+    const w = clamp((s - 4.8) / (ROLL_FILM - 4.8), 0, 1), q = at(R.u0 - d + 6.5 - w * 7, R.lat + Math.sign(R.lat) * 4);
+    cineLook(q.x, q.y, Math.max(elev(q.x, q.y), gz) + 1.1, S.x, S.y, gz + 0.75, 1);
+    const own = CINE.view, e = clamp((w - 0.45) / 0.55, 0, 1), k = e * e * (3 - 2 * e);
+    if (k > 0 && own !== 'cinema') {
+      const c = [CAMX, CAMY, CAMZ, CAMYAW, HOR, F];
+      CINE.inner = true; VIEW = own;
+      try { setCam(dt); } finally { CINE.inner = false; VIEW = 'chase'; }
+      const m = own === 'chase' ? k : k * 0.86;   // (never through the roof: the last of the way is the cut)
+      CAMX = c[0] + (CAMX - c[0]) * m; CAMY = c[1] + (CAMY - c[1]) * m; CAMZ = c[2] + (CAMZ - c[2]) * m; CAMYAW = c[3] + wrapA(CAMYAW - c[3]) * k; HOR = c[4] + (HOR - c[4]) * k; F = c[5] + (F - c[5]) * k;
+      CINE.keep = own === 'chase';   // (the chase camera carries straight on)
+    }
+  }
+  return true;
+}
 /* ---------- tops: the cosmetic "Top" options (soft tops, hardtops, T-tops, targa roofs, topless) ---------- */
 // Cars that really came with a top you could put up, lift off or leave at home get a free "Top" category among the
 // cosmetic mods (405-cosmetics.js, key `top`, a tier number like the other categories: 0 is the car as modeled).
@@ -60793,6 +60988,162 @@ defineTops('lc25', {name: 'Soft top', note: 'The canvas top over its bows, with 
       {u: [0.505, 0.5], z: [1.16, 1.68], w: [0.76, 0.76], bow: 0.01, t: 0.02, mat: 'paint'},
       q => q[7] === 'cloth' && q[5] >= 1.16,
       [['round', -0.36, -0.18, 0.15, 0.62, 0.78, 1.48, 'cabin', {rr: 0.04}]])})]);
+/* ---------- Driving on after the finish ---------- */
+// While the results are up, the race goes on behind them: your car drives itself round at an easy pace, the rivals finish
+// their race and then slow down too, and the cameras take turns. Nothing here runs the physics, so nothing wears, burns
+// fuel, gets hit or counts: your car is on rails like a rival (RX.coast.me has a rival's fields), and the results were
+// settled at the line. It all stops when the page is left (coastOn), and a replay never sees it: that ends at the line.
+// The drag strip and a point-to-point road brake to a stop; a dead engine or a dry tank rolls to the side; a car that
+// finished sideways or on the grass gathers itself up first (knStep, as a rival that has been hit).
+const COAST_VOL = 0.35;   // how loud the game is behind the results
+const coastOn = () => EVT !== null && !!RX && !!RX.armed && !!S && S.finished && !S.tip && !STUDIO && !PAUSED && !SHOWCASE && !GW.on && !WK.on
+  && !$('overlay').hidden && $('career').hidden && $('garage').hidden && $('title').hidden && !(SM3.on && !$('s3pc').hidden);
+const raceDu = d => RX.coast && RX.kind !== 'strip' && !ROUTE_OPEN ? wrapGap(d, RX.L) : d;   // (the gap along the road, whatever lap each car is on)
+function coastStart() {
+  const ev = RX.ev, L = RX.L, K = MAP_KIND, loose = isDirtMap(K), wet = S.snow ? 0.45 : S.rain ? 0.75 : 1, C = RX.coast = {S, t: 0, shotT: 0, shot: -1, side: 1};
+  C.cap = Math.min(rollTop() * 0.6, isMxMap() ? 8 : hasBlocks() ? 5 : K === 'plot' || K === 'plotR' ? 9 : isNightMap() ? 15 : loose ? 14 : isOvalMap() ? 32 : 22);
+  C.g = (loose ? 2.6 : 3.8) * wet; C.brk = (loose ? 3 : 4.5) * wet;
+  C.dead = !!S.dead || !S.engineOn || (!CFG.electric && S.fuel <= 0);
+  C.stop = C.dead ? 1.1 : 0;
+  if (RX.kind === 'strip') C.stop = 4.2;
+  if (RX.db) { C.free = true; return; }   // (a drift battle: both just roll to a stop where they are)
+  let u = S.x, lat = S.y;
+  if (RX.kind !== 'strip') {
+    const a = nearestArc(S.x, S.y), p = routePose(a, 0);
+    u = ROUTE_OPEN ? a : a + Math.round((RX.prog - a) / L) * L; lat = (S.x - p.x) * -p.dy + (S.y - p.y) * p.dx;
+  }
+  if (ROUTE_OPEN) C.stop = Math.max(C.stop, Math.min(45, S.v * S.v / (2 * Math.max(3, L - 9 - u))));   // (the road is closed just past the finish)
+  // (rails run as far as the edge of the grass: from further out it drives back on gently, and from far out it just stops)
+  if (RX.kind !== 'strip') { const e = isOvalMap() || isNightMap() ? 99 : CFG.RW + 2; if (Math.abs(lat) > e + 22) { C.free = true; return; } lat = clamp(lat, -e, e); }
+  const me = C.me = {me: true, body: CFG.body, name: 'You', u, lat, v: Math.max(0, S.v), lane: lat, latT: lat, skill: 0.8, latG: 8, hit: 0, fin: 0, react: 0, outT: 1e9};
+  const P = aiPose(me), yaw = wrapA(S.h - P.h), cs = Math.cos(S.h), sn = Math.sin(S.h);
+  if (RX.kind !== 'strip' && !isMxMap() && !isNightMap() && (Math.abs(yaw) > 0.25 || Math.abs(S.vy) > 2.5)) me.kn = {h: S.h, w: S.r, t: 0, spun: false, turn: null, two: isBike(CFG.body) || isAtc(CFG.body), vx: S.v * cs - S.vy * sn, vy: S.v * sn + S.vy * cs};
+  else C.dh = yaw;
+  const Q = aiPose(me); C.dx = S.x - Q.x; C.dy = S.y - Q.y; C.h = S.h;
+  if (ev.mp) me.edge = CFG.RW - 1.6;   // (online: over to the side, out of the way of the others still racing)
+  if (C.dead) me.edge = CFG.RW - 1.3;
+}
+// One step of an easy drive, for you or a rival that is done: no faster than the cap and the bends ahead allow, in a lane
+// with room, and never into the back of anyone
+function coolStep(c, dt) {
+  const C = RX.coast, p = aiPose(c), strip = RX.kind === 'strip', night = isNightMap();
+  if (c.kn) { c.u += knStep(c, dt, p.x, p.y, p.dx, p.dy); return; }
+  c.slip = null; c.hit = 0;
+  let a = clamp((C.cap - c.v) * 0.8, -3, 1.4);
+  if (strip) a = -4.2;
+  else if (RX.kappa) {
+    let most = 99;
+    for (let d = 0; d <= 120; d += 5) { const k = RX.kappa[Math.floor((((c.u + d) % RX.L) + RX.L) % RX.L / 2)] || 0; if (k > 1e-4) most = Math.min(most, Math.sqrt(C.g / k + 2 * C.brk * d)); }
+    if (hasBlocks()) most = Math.min(most, aiTrail(c));
+    if (c.v > most) a = Math.min(a, -Math.min(9, (c.v - most) * 2 + 0.5)); else if (c.v > most - 0.5) a = Math.min(a, 0);
+  }
+  if (c.me && C.stop) a = -C.stop;
+  if (night) { nightAi(c, c.v, dt); if (c.panic) a = -7; }
+  else if (!strip) { if (c.edge !== undefined) { c.laneT = 1; c.latT = c.edge; } aiLane(c, dt); }
+  c.lat += (c.lv || 0) * dt; c.lv = (c.lv || 0) * Math.exp(-3 * dt); if (!night) c.yaw = (c.yaw || 0) * Math.exp(-3 * dt);
+  if (!strip && !isMxMap() && !(c.me && C.stop)) a = knGrass(c, a);
+  if (c.hz > 0) a = Math.min(a, aiAir(c, p, a, dt)); else if (isMxMap()) c.gzP = undefined;
+  c.v = Math.max(0, c.v + a * dt);
+  const ah = aiAhead(c);
+  if (ah) { const room = ah.gap - 1.5 - c.v * 0.3; if (room < 0) c.v = Math.min(c.v, Math.max(0, ah.v + room * 2)); }
+  c.u += c.v * dt;
+  if (ROUTE_OPEN) c.u = Math.min(c.u, RX.L - 2);
+}
+// Every frame behind the results (300)
+function coastFrame(dt) {
+  if (!RX.coast || RX.coast.S !== S) coastStart();
+  const C = RX.coast, h0 = S.h, v0 = S.v;
+  if (CINE.view === null || CINE.kind !== 'coast') cineOn('coast');
+  C.t += dt; S.t += dt;
+  const ease = Math.exp(-dt * 1.6);
+  if (S.aloft) {   // finished in the air: it comes down first
+    S.vz -= 9.81 * dt; S.zc += S.vz * dt; S.hz = S.zc - elev(S.x, S.y); S.airGu = (S.airGu || 0) * ease;
+    if (S.hz <= 0) { S.aloft = false; S.hz = 0; S.vz = 0; }
+  }
+  if (!RX.ev.mp) RX.t += dt;
+  if (C.free) {
+    const roll = (o, k) => { const c = Math.cos(o.h), s = Math.sin(o.h), sp = Math.hypot(o.v, o.vy), q = sp > 0.01 ? Math.max(0, sp - k * dt) / sp : 0; o.x += (o.v * c - o.vy * s) * dt; o.y += (o.v * s + o.vy * c) * dt; o.h += o.r * dt; o.v *= q; o.vy *= q * ease; o.r *= q * ease; };
+    roll(S, 5.5); if (RX.db && RX.db.ai && RX.db.ai.dc) roll(RX.db.ai.dc, 5);
+  } else {
+    const me = C.me;
+    coolStep(me, dt);
+    RX.prog = me.u; RX.lat = me.lat;
+  }
+  if (!RX.db) {
+    for (const ai of RX.ais) if (ai.fin === null) aiStep(ai, dt); else coolStep(ai, dt);
+    if (isNightMap()) trafficStep(dt);
+    else if (RX.kind !== 'strip') aiHitEachOther();
+  }
+  if (!C.free) {
+    const me = C.me;
+    const p = aiPose(me); C.dh = (C.dh || 0) * ease;
+    const o = Math.hypot(C.dx, C.dy), back = Math.min(o, Math.min(o * 1.6, 0.4 + 0.25 * me.v) * dt), side = C.dx * -p.dy + C.dy * p.dx; if (o > 1e-4) { C.dx -= C.dx / o * back; C.dy -= C.dy / o * back; }
+    S.x = p.x + C.dx; S.y = p.y + C.dy; S.h = me.kn ? me.kn.h : p.h + C.dh - (o > 0.3 && dt > 0 ? Math.atan2(side / o * back / dt, Math.max(me.v, 3)) : 0); S.v = me.kn ? me.kn.vx * Math.cos(S.h) + me.kn.vy * Math.sin(S.h) : me.v; S.vy = 0;
+    S.r += ((dt > 0 ? clamp(wrapA(S.h - h0) / dt, -3, 3) : 0) - S.r) * Math.min(1, dt * 8);
+  }
+  const acc = dt > 0 ? (S.v - v0) / dt : 0;
+  S.ww = S.v; S.ax = 0; S.hand = S.handPull = S.lockF = S.lockR = S.spin = S.cut = S.nos = S.grinding = false;
+  S.steer = approach(S.steer, Math.abs(S.v) > 1 ? clamp(Math.atan(CFG.wb * S.r / Math.max(Math.abs(S.v), 4)), -0.4, 0.4) : 0, dt * 0.9);
+  S.brake = approach(S.brake, acc < -1.2 || Math.abs(S.v) < 0.3 ? 0.3 : 0, dt * 2); S.thr = approach(S.thr, C.dead || acc < -0.6 || Math.abs(S.v) < 0.3 ? 0 : 0.2, dt * 1.5);
+  coastGear(dt, C);
+  if (CARS[CFG.body].shape.bike) S.roll = (S.roll || 0) + (Math.atan(S.v * S.r / 9.81) * 180 / Math.PI * BIKE_LEAN - (S.roll || 0)) * Math.min(1, dt * 7);
+  else if (CFG.trikeTips) { S.rollP = (S.rollP || 0) * ease; S.rollW = 0; S.roll = S.rollP * 180 / Math.PI; }
+  S.wh = Math.max(0, (S.wh || 0) - dt * 0.8); S.pitchV = 0; S.pitch = (S.pitch || 0) * ease;
+  rideStep(dt); wheelStep(dt); if (S.trailerKg) trailerStep(dt);
+  if (CFG.trikeTips && S.sb) { S.sb.tilt = (CARS[CFG.body].shape.bike ? 1 : -1) * S.roll * Math.PI / 180; S.sb.tv = 0; S.sb.dz = 0; }
+}
+// The engine behind it: up and down the box at low revs, or idling once it has stopped
+function coastGear(dt, C) {
+  if (C.dead) { if (S.rpm > 0) S.rpm = Math.max(0, S.rpm - 900 * dt); if (!CFG.electric) S.engineOn = false; return; }
+  const v = Math.abs(S.v), rest = v < 1.5;
+  let want = CFG.electric ? 0 : CFG.idle;
+  if (!CFG.horse) {
+    if (CFG.auto || CFG.electric) { S.gear = 1; if (CFG.cvt) cvtStep(dt); else if (CFG.auto) autoShift(dt); }
+    else {
+      const at = g => v / CFG.r * CFG.ratios[g] * CFG.fd * 60 / (2 * Math.PI), span = CFG.redline - CFG.idle; C.gearT = (C.gearT || 0) - dt;
+      if (S.gear < 1) S.gear = 1;
+      if (C.gearT <= 0) { const g = S.gear; if (g < topGear() && at(g) > CFG.idle + span * 0.42) S.gear++; else if (g > 1 && at(g) < CFG.idle + span * 0.12) S.gear--; if (S.gear !== g) C.gearT = 0.6; }
+    }
+    S.clutch = CFG.auto || CFG.electric ? 0 : rest ? 1 : 0;
+    if (!rest || CFG.electric) want = Math.max(want, Math.min(CFG.redline, Math.abs(v / CFG.r * gearRatio()) * 60 / (2 * Math.PI)));
+  }
+  S.rpm += (want - S.rpm) * Math.min(1, dt * 5);
+}
+// The cameras: from the air, trackside, from behind and alongside, in turn. On a wide screen the car is kept beside the page,
+// on a phone held upright below it
+const COAST_SHOTS = ['air', 'track', 'rear', 'track', 'side'];
+function coastCam(dt) {
+  const C = RX && RX.coast; if (!C) return false;
+  const gz = S.sb ? S.sb.oz : elev(S.x, S.y), still = Math.abs(S.v) < 0.6, ch = Math.cos(S.h), sh = Math.sin(S.h);
+  C.shotT -= dt;
+  const cut = () => { C.shot++; C.side = -C.side; C.shotT = 9; C.orb = S.h + Math.PI + C.side * 0.7; C.cam = C.spot = null; };
+  if (C.shotT <= 0) cut();
+  let shot = still ? 'rear' : C.free || !C.me || C.me.kn ? 'air' : COAST_SHOTS[C.shot % COAST_SHOTS.length], lens = 1;
+  if (shot === 'air' && isFallMap()) shot = 'rear';   // (under the trees there)
+  // (nobody drives through the camera: up in the air for as long as a rival is close behind or beside you)
+  if ((shot === 'rear' || shot === 'side') && !still) { for (const ai of RX.ais) { const p = aiPose(ai); if (Math.hypot(p.x - S.x, p.y - S.y) < 17) C.high = 1.5; } C.high = (C.high || 0) - dt; if (C.high > 0) shot = 'air'; }
+  if (shot === 'track' && RX.kind === 'strip') shot = 'side';
+  if (shot === 'track') {   // at the edge of the road a little way on: the car comes, passes and goes, and then it cuts
+    if (!C.spot) {
+      const u = C.me.u + Math.max(18, S.v * 2.6), w = isNightMap() ? nightHw(u) : CFG.RW;
+      for (const [k, off] of [[1, 2.4], [-1, 2.4], [1, 1], [-1, 1], [1, -0.6], [-1, -0.6]]) { const q = routePose(((u % RX.L) + RX.L) % RX.L, k * C.side * (w + off)); C.spot = {x: q.x, y: q.y, u, by: false}; if (camSpotFree(q.x, q.y, elev(q.x, q.y))) break; }
+      C.shotT = 20;
+    }
+    const q = C.spot, past = C.me.u - q.u, far = Math.hypot(S.x - q.x, S.y - q.y); lens = clamp(far / 26, 0.8, 1.8);
+    if (past > Math.max(30, S.v * 2)) C.shotT = 0;
+    cineLook(q.x, q.y, elev(q.x, q.y) + 1.3, S.x, S.y, gz + 0.7, lens);
+  } else {
+    let w;
+    if (shot === 'air') { C.orb += dt * 0.07; w = {x: S.x + Math.cos(C.orb) * 21, y: S.y + Math.sin(C.orb) * 21, z: gz + 8}; }
+    else if (shot === 'rear') { const a = S.h + Math.PI + C.side * (0.32 + 0.12 * Math.sin(C.t * 0.25)), r = still ? 9 : 11; w = {x: S.x + Math.cos(a) * r, y: S.y + Math.sin(a) * r, z: gz + 2.1}; }
+    else w = {x: S.x + ch * 6 - sh * C.side * 5, y: S.y + sh * 6 + ch * C.side * 5, z: gz + 1.3};
+    const k = !C.cam || dt <= 0 ? 1 : 1 - Math.exp(-dt / 0.25), c = C.cam = C.cam || {x: w.x - S.x, y: w.y - S.y, z: w.z};
+    c.x += (w.x - S.x - c.x) * k; c.y += (w.y - S.y - c.y) * k; c.z += (w.z - c.z) * k;   // (eased round the car, so its speed never leaves the camera behind)
+    cineLook(S.x + c.x, S.y + c.y, c.z, S.x, S.y, gz + 0.7, 1);
+  }
+  if (VW > 700) CAMYAW += C.side * Math.atan(VW * 0.33 / F); else if (VH > VW) HOR += VH * 0.4;
+  return true;
+}
 /* ---------- cosmetic mods: aero, stance, wheels, roof and trim ---------- */
 // Parts that change how a car looks and how it drives, fitted like the tuning parts: in the Test Track from each car
 // card's "Cosmetic mods" panel (kept in MODS[id]), in the career from Bill's Shop (car.parts, bought tiers in
@@ -69735,7 +70086,7 @@ function rpRecord() {
     Q.shown = true; rpButtons(Q);
     return;
   }
-  if (!RX.armed || S.finished || PAUSED || SHOWCASE) return;
+  if (!RX.armed || S.finished || PAUSED || SHOWCASE || rollFilm()) return;   // (a rolling start is recorded from the countdown)
   if (!Q) { if (isNightMap() && !(S.ntr && S.ntr.length && S.ntr[0].x !== undefined)) return; Q = RX.rp = rpNew(); }
   if (Q.over) return;
   const d = RX.t - Q.t; Q.t = RX.t;
@@ -70405,7 +70756,7 @@ function s3Briefing(ev, ais) {
   return `${fuelWarn(RX.target)}<p>${s3VenueName(ev.venue)}, ${s3LapText(ev)}. ${ais.length === 1 ? `Just you and ${ais[0].name}, in ${ais[0].cast ? 'their' : 'a'} ${ais[0].r.year} ${ais[0].r.name}.` : 'You start at the back of the grid.'}${ev.map === 'night' ? ' <b>The traffic is real and it is not paying attention.</b>' : ''}${ev.rain ? ' <b>It is raining, and it will for the whole race: brake early.</b>' : ''}${ev.plowed ? ' <b>The snow has been plowed off and the track salted, so it grips as it always does.</b>' : ''}</p>
     ${talk}${ais.length > 1 ? `<p><b>The field:</b> ${ais.map(a => `${a.name} (${a.r.year} ${a.r.name})`).join(', ')}.</p>` : ''}${cup}
     <p>${s3PrizeText(ev)}.${strip || ais.length < 2 ? '' : ` A clean race, with no contact, adds ${fmt$(s3Bonus(ev, 0.2))}; leading at the end of lap one adds ${fmt$(s3Bonus(ev, 0.1))}.`}</p>
-    <p class="keys">The engine's running: clutch in, first gear, and go on green. Moving early costs 3 seconds. Esc or Backspace pauses.</p>`;
+    <p class="keys">${RX.rolls ? ROLL_BRIEF : "The engine's running: clutch in, first gear, and go on green. Moving early costs 3 seconds."} Esc or Backspace pauses.</p>`;
 }
 const s3Bonus = (e, k) => Math.max(10, Math.round(e.prize * k / 10) * 10);
 
@@ -76307,7 +76658,7 @@ const lineless = k => k === 'lot' || k === 'suburb' || k === 'willow' || k === '
 // In the open world: the line of the track region the car is in (none on the county roads or in the towns)
 const worldLineRegion = () => { const C = WORLD && WORLD.ctx; return C && C !== WORLD.link && C.kind && !lineless(C.kind) ? C : null; };
 const hasRacingLine = () => isWorld() ? !!worldLineRegion() : !(lineless(MAP_KIND) || isFreewayMap());
-const racingLineOn = () => SETTINGS.line !== 'off' && hasRacingLine() && LESSON === null && RACE === null && !STUDIO;   // (not in a Studio replay or photo)
+const racingLineOn = () => SETTINGS.line !== 'off' && hasRacingLine() && LESSON === null && RACE === null && !STUDIO && !cineNow();   // (not in a Studio replay or photo, or a race's films)
 function buildRacingLine() {
   const L = ROUTE_LEN, loop = !ROUTE_OPEN, night = isNightMap();
   const half = u => Math.max(0.3, (night ? nightHw(u) : CFG.RW) - 1.25);   // how far the line may stray from the center

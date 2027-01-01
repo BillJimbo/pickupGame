@@ -41,11 +41,14 @@ function frameBody(now) {
   s3ClockTick(dt);   // the story's clock (408): the time of day moves on
   wxTick(dt);        // and the weather (091)
   if (!PAUSED) SIG.t += dt;   // Downtown's traffic lights (330)
+  cineGuard();   // (a film's camera given back, however the film ended: 404)
   if (GW.on) { gwFrame(dt); updateAudio(); return; }   // (audio too, so a drive's engine winds down behind a room)   // the walk-around garage (407) has the screen
   if (STUDIO) { studioFrame(dt); return; }   // a Studio replay or photo mode (409-studio.js) has the screen
-  vHoldStep(performance.now());
+  if (!cineNow()) vHoldStep(performance.now());
   if (!S.finished && !PAUSED) dirtStep(dt);   // mud, dust, snow and rain on the cars (193), parked ones too
   if (WK.on) { if (!PAUSED) wkStep(dt); }   // on foot (409-walk.js): the parked car waits
+  else if (rollOn()) { if (!PAUSED) rollFrame(dt); }   // rolling up to the line (404-race-roll.js)
+  else if (coastOn()) coastFrame(dt);   // driving on behind the results (404-z-race-coast.js)
   else if (!S.finished && !PAUSED) {
     const n = Math.max(1, Math.ceil(dt / (1 / 120)));
     for (let i = 0; i < n; i++) physics(dt / n);

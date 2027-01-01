@@ -1,0 +1,11 @@
+/* A rolling start's film and the drive behind the results (404-race-roll.js, 404-z-race-coast.js): no gauges over them */
+body.cine :is(#stats,#xstats,#log,#draft,#drift,#check,#dash,#pedals,#raceNote,#bookMsg,#bigMsg){display:none!important}
+body.coast #overlay{background:rgba(18,15,12,.95);box-shadow:0 10px 50px rgba(0,0,0,.55)}
+#cine{position:fixed;inset:0;pointer-events:none;z-index:3;color:var(--ink)}
+#cine[hidden]{display:none}
+#cine::before,#cine::after{content:"";position:absolute;left:0;right:0;height:9vh;background:#000}
+#cine::before{top:0} #cine::after{bottom:0}
+.cine-t{position:absolute;left:max(24px,env(safe-area-inset-left));bottom:calc(9vh + 18px);display:flex;flex-direction:column;gap:2px;text-shadow:0 2px 12px rgba(0,0,0,.8);max-width:70vw}
+.cine-t b{font:700 clamp(26px,4.4vw,46px)/1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.02em}
+.cine-t span{font-size:13px}
+.cine-k{position:absolute;right:max(24px,env(safe-area-inset-right));bottom:0;height:9vh;display:flex;align-items:center;font-size:12px;color:var(--ink);z-index:1}

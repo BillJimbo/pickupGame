@@ -1183,7 +1183,8 @@ function dopplerOf() {
 function updateAudio() {
   if (!AU) return;
   // Paused: the engine and everything else fade out, and come back with the game (the radio plays on quietly, 375)
-  if (AU.hush !== PAUSED) { AU.hush = PAUSED; AU.master.gain.setTargetAtTime(PAUSED ? 0 : 0.8 * SETTINGS.volume / 100, AU.c.currentTime, 0.06); }
+  const hush = PAUSED ? 'off' : coastOn() ? 'low' : 'on';   // (low: driving on behind the results, 404)
+  if (AU.hush !== hush) { const t = hush === 'low' ? 0.9 : 0.06; AU.hush = hush; AU.master.gain.cancelScheduledValues(AU.c.currentTime); AU.master.gain.setTargetAtTime(hush === 'off' ? 0 : 0.8 * SETTINGS.volume / 100 * (hush === 'low' ? COAST_VOL : 1), AU.c.currentTime, t); }
   copSound();   // the sirens (367)
   hornSound();   // horns (376)
   const [DOP, DOPV] = dopplerOf();

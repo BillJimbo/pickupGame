@@ -90,7 +90,7 @@ function rpRecord() {
     Q.shown = true; rpButtons(Q);
     return;
   }
-  if (!RX.armed || S.finished || PAUSED || SHOWCASE) return;
+  if (!RX.armed || S.finished || PAUSED || SHOWCASE || rollFilm()) return;   // (a rolling start is recorded from the countdown)
   if (!Q) { if (isNightMap() && !(S.ntr && S.ntr.length && S.ntr[0].x !== undefined)) return; Q = RX.rp = rpNew(); }
   if (Q.over) return;
   const d = RX.t - Q.t; Q.t = RX.t;

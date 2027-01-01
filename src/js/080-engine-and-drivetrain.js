@@ -55,6 +55,7 @@ function creepLoad() {
 }
 // Switch the engine off on purpose: not a stall, so it isn't counted
 function shutOff() {
+  if (rollOn()) return;   // (not yours until the line: 404-race-roll.js)
   // In gear with the clutch engaged, the turning wheels keep the engine going: it can't be switched off
   if (!CFG.auto && S.gear !== 0 && S.clutch < 0.8 && rpmInGear(S.gear) > 300) { log('The wheels are turning the engine. Clutch in or neutral to switch off.', 'warn'); return; }
   S.engineOn = false; S.rpm = 0; S.cut = false; S.bumpArm = false;
@@ -95,7 +96,7 @@ function coldStep(t0) {
   w.temp = S.temp; w.at = performance.now(); w.min = storyMin();
 }
 function startEngine() {
-  if (S.tip) return;   // (not while it is rolling over or standing back up)
+  if (S.tip || rollOn()) return;   // (not while it is rolling over or standing back up)
   if (S.engineOn || S.cranking > 0 || S.finished) return;
   // An electric car has nothing to crank: the key just switches it to ready
   if (CFG.horse && CFG.horse.biped) { S.engineOn = true; S.started = true; sfx('quill'); log('Boom is ready. D ({k:g1}) and {k:throttle} to run, {k:brake} to slow down, hold {k:h} to curl into a ball.', 'ok'); return; }
@@ -134,7 +135,7 @@ function topGear() { return CFG.auto || CFG.electric ? 1 : Object.keys(CFG.ratio
 // clutch, as with the number keys. After a missed gear it steps from the gear the lever came out of, so pressing the
 // same key again (with the clutch in this time) tries that gear again.
 function shiftStep(d) {
-  if (S.tip || S.finished) return;
+  if (S.tip || S.finished || rollOn()) return;
   const cur = S.gear === 0 && S.grinding ? (S.grindFrom ?? S.grindG - d) : S.gear;
   // (with automatic shifting the forward gears are one D: down from any of them is neutral)
   const g = clamp(boxOn() && cur > 0 ? (d < 0 ? 0 : cur) : cur + d, -1, topGear());
@@ -143,7 +144,7 @@ function shiftStep(d) {
   shift(g);
 }
 function shift(g) {
-  if (S.tip) return;
+  if (S.tip || rollOn()) return;
   if (S.finished || (S.gear === g && !S.grinding)) return;
   if (g === -1 && CFG.noReverse) { log('No reverse on this one. Get off and push.', 'warn'); return; }
   // A sequential box goes one click at a time: asking for a gear further away (or one it hasn't got) takes the next gear
