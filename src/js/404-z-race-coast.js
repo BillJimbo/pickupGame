@@ -27,7 +27,7 @@ function coastStart() {
   if (RX.kind !== 'strip') { const e = isOvalMap() || isNightMap() ? 99 : CFG.RW + 2; if (Math.abs(lat) > e + 22) { C.free = true; return; } lat = clamp(lat, -e, e); }
   const me = C.me = {me: true, body: CFG.body, name: 'You', u, lat, v: Math.max(0, S.v), lane: lat, latT: lat, skill: 0.8, latG: 8, hit: 0, fin: 0, react: 0, outT: 1e9};
   const P = aiPose(me), yaw = wrapA(S.h - P.h), cs = Math.cos(S.h), sn = Math.sin(S.h);
-  if (RX.kind !== 'strip' && !isMxMap() && !isNightMap() && (Math.abs(yaw) > 0.25 || Math.abs(S.vy) > 2.5)) me.kn = {h: S.h, w: S.r, t: 0, spun: false, turn: null, two: isBike(CFG.body) || isAtc(CFG.body), vx: S.v * cs - S.vy * sn, vy: S.v * sn + S.vy * cs};
+  if (RX.kind !== 'strip' && !ROUTE_OPEN && !isMxMap() && !isNightMap() && (Math.abs(yaw) > 0.25 || Math.abs(S.vy) > 2.5)) me.kn = {h: S.h, w: S.r, t: 0, spun: false, turn: null, two: isBike(CFG.body) || isAtc(CFG.body), vx: S.v * cs - S.vy * sn, vy: S.v * sn + S.vy * cs};
   else C.dh = yaw;
   const Q = aiPose(me); C.dx = S.x - Q.x; C.dy = S.y - Q.y; C.h = S.h;
   if (ev.mp) me.edge = CFG.RW - 1.6;   // (online: over to the side, out of the way of the others still racing)
@@ -37,7 +37,7 @@ function coastStart() {
 // with room, and never into the back of anyone
 function coolStep(c, dt) {
   const C = RX.coast, p = aiPose(c), strip = RX.kind === 'strip', night = isNightMap();
-  if (c.kn) { c.u += knStep(c, dt, p.x, p.y, p.dx, p.dy); return; }
+  if (c.kn) { c.u += knStep(c, dt, p.x, p.y, p.dx, p.dy); if (ROUTE_OPEN) c.u = Math.min(c.u, RX.L - 2); return; }   // (never past the end of a road that has one)
   c.slip = null; c.hit = 0;
   let a = clamp((C.cap - c.v) * 0.8, -3, 1.4);
   if (strip) a = -4.2;
