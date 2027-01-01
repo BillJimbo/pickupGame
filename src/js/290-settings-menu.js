@@ -31,7 +31,8 @@ const SET_TABS = [
     ['On screen', [
       {key: 'units', name: 'Speed units', note: 'Miles or kilometers, everywhere in the game.', opts: [['mph', 'mph'], ['kph', 'km/h']]},
       {key: 'line', name: 'Racing line', note: 'Painted on the road ahead: green flat out, yellow lift, red brake. {k:line} switches it during a drive.', opts: ON_OFF},
-      {key: 'tips', name: 'Pop-up tips', note: 'Hints while you drive. Warnings about damage and penalties always show.', opts: ON_OFF}]],
+      {key: 'tips', name: 'Pop-up tips', note: 'Hints while you drive. Warnings about damage and penalties always show.', opts: ON_OFF},
+      {key: 'xstats', name: 'Extended stats', note: 'Mileage, fuel, distance, temperature and power, under the damage diagram.', opts: [['off', 'Closed'], ['on', 'Open']]}]],
     ['Multiplayer', [
       {key: 'onlineSig', name: 'Horns and messages', note: 'What other players send you. One player can be muted in the room\'s list.', opts: ON_OFF}]]]},
   {id: 'sound', name: 'Sound', groups: [
