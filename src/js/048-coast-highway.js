@@ -10,7 +10,7 @@
 const COAST_RW = 3.6, COAST_LEVEL = 2.6, COAST_EXT = 640, COAST_BR = {a: 4180, b: 4410, hw: COAST_RW + 1.35};   // (half the pavement; level ground past it; the land goes on this far past the ends; the bridge)
 // The road as a driver would describe it: [meters straight] or [degrees turned, radius], right over 0. Each bend eases in
 // and out of its radius over up to 60 m.
-const COAST_PLAN = [[250], [24, 430], [170], [-46, 300], [90], [52, 270], [170], [-78, 135], [110], [62, 165], [320], [-22, 520], [200], [34, 400], [130], [-66, 150], [80], [-14, 340], [90],
+const COAST_PLAN = [[250], [24, 430], [170], [-46, 300], [90], [52, 270], [170], [-78, 135], [110], [62, 200], [282], [-22, 520], [200], [34, 400], [130], [-66, 150], [80], [-14, 340], [90],
   [54, 240], [320], [22, 360], [120], [-52, 250], [80], [60, 175], [120], [-76, 112], [50], [48, 100], [170], [-28, 460], [40], [44, 330], [140], [-40, 290], [150], [26, 620], [290]];
 const COAST_ROUTE = (() => {   // a point every 6 m, rounded to 10 cm so it is the same road in every browser
   const P = [[0, 0]]; let x = 0, y = 0, h = Math.PI / 2, run = 0;
@@ -62,7 +62,7 @@ function coastCurve(K, n) {
 }
 // The height u meters along (s: the same as an index, from the start of the land) and o to the side
 function coastShape(C, x, y, s, o) {
-  const i = s | 0, zr = C.z[i], to = C.turn[i], n1 = skyN(x / 23 + 40, y / 23 + 40), n2 = skyN(x / 7.5 + 9, y / 7.5 + 90);
+  const i = s | 0, zr = C.z[i] + ((C.z[i + 1] ?? C.z[i]) - C.z[i]) * (s - i), to = C.turn[i], n1 = skyN(x / 23 + 40, y / 23 + 40), n2 = skyN(x / 7.5 + 9, y / 7.5 + 90);
   let z;
   if (o > 0) {   // the sea side: a shelf, the drop, the beach, then the sea's bed
     const t = o - COAST_RW - COAST_LEVEL - to * COAST_TW;
@@ -80,7 +80,7 @@ function coastShape(C, x, y, s, o) {
   }
   // The river under the bridge: a valley right across, opening to the sea and narrowing inland
   const sb = Math.abs(s - COAST_EXT - (COAST_BR.a + COAST_BR.b) / 2), half = 66 + (n1 - 0.5) * 12 - Math.max(0, -o) * 0.07;
-  if (sb < 150 + Math.abs(o) * 0.2 && half > -60) { const v = sb < half ? -2.6 : -2.6 + (sb - half) * (0.9 + 0.5 * n2) * Math.max(0.45, 1 - Math.abs(o) / 500); if (v < z) z = v; }
+  if (sb < 150 + Math.abs(o) * 0.2 && half > -60) { const up = Math.max(0, -o - 260) * 0.16 + Math.max(0, -o - 380) * 0.3, v = up + (sb < half ? -2.6 : -2.6 + (sb - half) * (0.9 + 0.5 * n2) * Math.max(0.45, 1 - Math.abs(o) / 500)); if (v < z) z = v; }   // (up: its bed climbs into the hills)
   return z;
 }
 // Built once: for a 4 m grid the nearest meter of road (passed from cell to cell, as Old Notch Road's), then the heights,

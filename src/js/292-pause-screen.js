@@ -19,7 +19,7 @@ function pauseHold() {   // the game held still: nothing stays pressed
 }
 const pauseMode = () => EVT !== null ? RX.ev.series.name : RACE !== null || SP ? "Gino's Pizza" : LESSON !== null ? 'Driving School' : SM3.on ? 'Story' : CAREER_CAR ? 'Career'
   : MP ? 'Multiplayer' : TT_MAP === 'world' ? 'Open World' : 'Test Track';
-const pausePlace = () => ({world: 'Open world', lot: 'Training lot', suburb: 'Maple Grove', city: 'Downtown', willow: 'Willow Bend', notch: 'Old Notch Road', strip: 'Drag strip', freeway: 'Freeway'})[MAP_KIND]
+const pausePlace = () => ({world: 'Open world', lot: 'Training lot', suburb: 'Maple Grove', city: 'Downtown', willow: 'Willow Bend', notch: 'Old Notch Road', coast: 'Coast Highway', strip: 'Drag strip', freeway: 'Freeway'})[MAP_KIND]
   || MAP_NAMES[MAP_KIND] || MAP_NAMES[MAP_KIND.replace(/R$/, '')] || '';
 const pauseRun = () => (RACE !== null || EVT !== null) && S.started || streetOn();   // something is lost by leaving
 const pauseAgain = () => !MP && (LESSON !== null || (!CAREER_CAR && !SM3.on && RACE === null && (EVT === null || EVT === -1)));

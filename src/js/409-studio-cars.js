@@ -33,9 +33,9 @@ function stCar(q, D) {
 const stSame = (a, b) => a.own !== undefined ? a.own === b.own : b.own === undefined && a.id === b.id;
 
 // ---- Places ----
-const stMapName = m => MAP_NAMES[m] || {lot: 'Training lot', suburb: 'Maple Grove', city: 'Downtown', willow: 'Willow Bend', notch: 'Old Notch Road', world: 'Open World'}[m] || m;
+const stMapName = m => MAP_NAMES[m] || {lot: 'Training lot', suburb: 'Maple Grove', city: 'Downtown', willow: 'Willow Bend', notch: 'Old Notch Road', coast: 'Coast Highway', world: 'Open World'}[m] || m;
 const ST_OUT = {storage: 'Outside Cedar Self Storage', unit4: 'Outside Unit 22', bay: 'The alley behind Main St', house: 'The drive on Willow Bend', ware: 'Outside the warehouse', bills: "Bill's Garage", used: 'Beltway Auto Sales', new: 'County Motors'};
-const ST_SCENIC = ['willow', 'suburb', 'city', 'notch', 'night', 'pass', 'forest', 'trail', 'lakeside', 'mesa', 'world'];   // (first in the list; every other map comes after)
+const ST_SCENIC = ['willow', 'suburb', 'city', 'notch', 'coast', 'night', 'pass', 'forest', 'trail', 'lakeside', 'mesa', 'world'];   // (first in the list; every other map comes after)
 function stPlaces(D = stStory()) {
   const G = [], mine = D ? ['storage', ...Object.keys(D.garages || {})].filter((id, i, a) => S3_GARAGES[id] && a.indexOf(id) === i) : [], all = [...Object.keys(MAP_NAMES), 'lot', 'suburb', 'city', 'willow', 'notch', 'world'].filter((v, i, a) => a.indexOf(v) === i);
   if (mine.length) G.push(['Your garages', [...(GLT.ok !== false ? mine.map(id => 'gar:' + id) : []), ...mine.map(id => 'out:' + id)]]);

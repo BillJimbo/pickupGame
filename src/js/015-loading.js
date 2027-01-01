@@ -144,7 +144,7 @@ const LOAD_COST = {world: [1500, 380], notch: [280, 80], coast: [700, 120], free
   lakeside: [180, 80], kestrel: [180, 80], mesa: [200, 80], drift: [170, 80]};
 function loadDest(map, o) {
   const base = map.replace(/R$/, ''), c = LOAD_COST[map] || LOAD_COST[base] || [60, 40];
-  const name = {world: 'Open World', lot: 'Training lot', suburb: 'Maple Grove', city: 'Downtown', willow: 'Willow Bend', notch: 'Old Notch Road',
+  const name = {world: 'Open World', lot: 'Training lot', suburb: 'Maple Grove', city: 'Downtown', willow: 'Willow Bend', notch: 'Old Notch Road', coast: 'Coast Highway',
     strip: 'Drag strip', freeway: 'Freeway', night: 'Midnight City'}[base] || MAP_NAMES[map] || MAP_NAMES[base] || '';
   // (the track already laid out and drawn costs next to nothing; a world built once costs only its return)
   const here = MAP_KIND === map && GLT.tiles && GLT.tiles.size > 0, built = map === 'world' && WORLD;

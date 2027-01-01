@@ -2359,7 +2359,7 @@ const LOAD_COST = {world: [1500, 380], notch: [280, 80], coast: [700, 120], free
   lakeside: [180, 80], kestrel: [180, 80], mesa: [200, 80], drift: [170, 80]};
 function loadDest(map, o) {
   const base = map.replace(/R$/, ''), c = LOAD_COST[map] || LOAD_COST[base] || [60, 40];
-  const name = {world: 'Open World', lot: 'Training lot', suburb: 'Maple Grove', city: 'Downtown', willow: 'Willow Bend', notch: 'Old Notch Road',
+  const name = {world: 'Open World', lot: 'Training lot', suburb: 'Maple Grove', city: 'Downtown', willow: 'Willow Bend', notch: 'Old Notch Road', coast: 'Coast Highway',
     strip: 'Drag strip', freeway: 'Freeway', night: 'Midnight City'}[base] || MAP_NAMES[map] || MAP_NAMES[base] || '';
   // (the track already laid out and drawn costs next to nothing; a world built once costs only its return)
   const here = MAP_KIND === map && GLT.tiles && GLT.tiles.size > 0, built = map === 'world' && WORLD;
@@ -25117,7 +25117,7 @@ const rwDepth = (x, y) => { const k = (RACEWAYS[MAP_KIND] || {}).lake; return k 
 const COAST_RW = 3.6, COAST_LEVEL = 2.6, COAST_EXT = 640, COAST_BR = {a: 4180, b: 4410, hw: COAST_RW + 1.35};   // (half the pavement; level ground past it; the land goes on this far past the ends; the bridge)
 // The road as a driver would describe it: [meters straight] or [degrees turned, radius], right over 0. Each bend eases in
 // and out of its radius over up to 60 m.
-const COAST_PLAN = [[250], [24, 430], [170], [-46, 300], [90], [52, 270], [170], [-78, 135], [110], [62, 165], [320], [-22, 520], [200], [34, 400], [130], [-66, 150], [80], [-14, 340], [90],
+const COAST_PLAN = [[250], [24, 430], [170], [-46, 300], [90], [52, 270], [170], [-78, 135], [110], [62, 200], [282], [-22, 520], [200], [34, 400], [130], [-66, 150], [80], [-14, 340], [90],
   [54, 240], [320], [22, 360], [120], [-52, 250], [80], [60, 175], [120], [-76, 112], [50], [48, 100], [170], [-28, 460], [40], [44, 330], [140], [-40, 290], [150], [26, 620], [290]];
 const COAST_ROUTE = (() => {   // a point every 6 m, rounded to 10 cm so it is the same road in every browser
   const P = [[0, 0]]; let x = 0, y = 0, h = Math.PI / 2, run = 0;
@@ -25169,7 +25169,7 @@ function coastCurve(K, n) {
 }
 // The height u meters along (s: the same as an index, from the start of the land) and o to the side
 function coastShape(C, x, y, s, o) {
-  const i = s | 0, zr = C.z[i], to = C.turn[i], n1 = skyN(x / 23 + 40, y / 23 + 40), n2 = skyN(x / 7.5 + 9, y / 7.5 + 90);
+  const i = s | 0, zr = C.z[i] + ((C.z[i + 1] ?? C.z[i]) - C.z[i]) * (s - i), to = C.turn[i], n1 = skyN(x / 23 + 40, y / 23 + 40), n2 = skyN(x / 7.5 + 9, y / 7.5 + 90);
   let z;
   if (o > 0) {   // the sea side: a shelf, the drop, the beach, then the sea's bed
     const t = o - COAST_RW - COAST_LEVEL - to * COAST_TW;
@@ -25187,7 +25187,7 @@ function coastShape(C, x, y, s, o) {
   }
   // The river under the bridge: a valley right across, opening to the sea and narrowing inland
   const sb = Math.abs(s - COAST_EXT - (COAST_BR.a + COAST_BR.b) / 2), half = 66 + (n1 - 0.5) * 12 - Math.max(0, -o) * 0.07;
-  if (sb < 150 + Math.abs(o) * 0.2 && half > -60) { const v = sb < half ? -2.6 : -2.6 + (sb - half) * (0.9 + 0.5 * n2) * Math.max(0.45, 1 - Math.abs(o) / 500); if (v < z) z = v; }
+  if (sb < 150 + Math.abs(o) * 0.2 && half > -60) { const up = Math.max(0, -o - 260) * 0.16 + Math.max(0, -o - 380) * 0.3, v = up + (sb < half ? -2.6 : -2.6 + (sb - half) * (0.9 + 0.5 * n2) * Math.max(0.45, 1 - Math.abs(o) / 500)); if (v < z) z = v; }   // (up: its bed climbs into the hills)
   return z;
 }
 // Built once: for a 4 m grid the nearest meter of road (passed from cell to cell, as Old Notch Road's), then the heights,
@@ -46276,7 +46276,7 @@ function mapIcon(kind) {
 document.querySelectorAll('#mapPick [data-map]:not([data-map=world])').forEach(b => b.insertAdjacentHTML('afterbegin', mapIcon(b.dataset.map)));   // (the open world's is a little map of the county: 399)
 function showIntro() {
   if (SM3.on) return s3IntroLog();   // (the story mode: no overlay)
-  const mapName = TT_MAP === 'world' ? 'the open world (Willow Bend first: follow the country roads out)' : TT_MAP === 'willow' ? 'Willow Bend, a winding subdivision' : TT_MAP === 'mx' ? 'Quarry Hill, the motocross track' : TT_MAP === 'coyote' ? 'Coyote Hills, the dirt bike park' : TT_MAP === 'trail' ? 'Boulder Canyon, a rock trail with river fords' : OFFROAD[TT_MAP] ? OFFROAD[TT_MAP].on : RACEWAYS[TT_MAP] ? RACEWAYS[TT_MAP].on : TT_MAP === 'night' ? 'Midnight City, with traffic' : TT_MAP === 'freeway' ? 'the freeway, with traffic' : TT_MAP === 'lot' ? 'the training lot' : TT_MAP === 'suburb' ? 'Maple Grove' : TT_MAP === 'city' ? 'downtown' : TT_MAP === 'short' ? 'the club circuit' : TT_MAP === 'plot' ? 'the parking lot' : TT_MAP === 'dirt' ? 'the dirt course' : TT_MAP === 'rally' ? 'the rally stage' : TT_MAP === 'forest' ? 'the forest stage' : TT_MAP === 'notch' ? 'Old Notch Road, a New England back road in the fall' : TT_MAP === 'oval' ? 'the speedway' : TT_MAP === 'airfield' ? 'the airfield' : TT_MAP === 'pass' ? 'the mountain pass' : 'the circuit';
+  const mapName = TT_MAP === 'world' ? 'the open world (Willow Bend first: follow the country roads out)' : TT_MAP === 'willow' ? 'Willow Bend, a winding subdivision' : TT_MAP === 'mx' ? 'Quarry Hill, the motocross track' : TT_MAP === 'coyote' ? 'Coyote Hills, the dirt bike park' : TT_MAP === 'trail' ? 'Boulder Canyon, a rock trail with river fords' : OFFROAD[TT_MAP] ? OFFROAD[TT_MAP].on : RACEWAYS[TT_MAP] ? RACEWAYS[TT_MAP].on : TT_MAP === 'night' ? 'Midnight City, with traffic' : TT_MAP === 'freeway' ? 'the freeway, with traffic' : TT_MAP === 'lot' ? 'the training lot' : TT_MAP === 'suburb' ? 'Maple Grove' : TT_MAP === 'city' ? 'downtown' : TT_MAP === 'short' ? 'the club circuit' : TT_MAP === 'plot' ? 'the parking lot' : TT_MAP === 'dirt' ? 'the dirt course' : TT_MAP === 'rally' ? 'the rally stage' : TT_MAP === 'forest' ? 'the forest stage' : TT_MAP === 'notch' ? 'Old Notch Road, a New England back road in the fall' : TT_MAP === 'coast' ? 'the Coast Highway, two lanes along the cliffs above the ocean' : TT_MAP === 'oval' ? 'the speedway' : TT_MAP === 'airfield' ? 'the airfield' : TT_MAP === 'pass' ? 'the mountain pass' : 'the circuit';
   $('overlay').querySelector('.lbl').textContent = MP ? 'Multiplayer' : TT_MAP === 'world' ? 'Open World' : 'Test Track';
   showOverlay(CFG.name + ' on ' + mapName,
     `<p>${TT_MAP === 'drift' ? 'Free drive, with your drifts scored: sideways and fast earns points, holding or linking slides multiplies them, and the yellow zones count double. Spin, hit something or leave the pavement and that drift is lost. Pull {k:ebrake} in the way into a bend to swing the tail out, then steer into the slide and hold it on the throttle.' : 'Free drive: no clock, no laps and no penalties. Take it wherever you like.'}${S.rain ? (snowing() ? ' <b>It is snowing.</b>' : ' <b>It is raining.</b>') : ''}</p>${CFG.modNames.length ? '<p>Mods fitted: ' + CFG.modNames.join(', ') + '.</p>' : ''}
@@ -46991,7 +46991,7 @@ function pauseHold() {   // the game held still: nothing stays pressed
 }
 const pauseMode = () => EVT !== null ? RX.ev.series.name : RACE !== null || SP ? "Gino's Pizza" : LESSON !== null ? 'Driving School' : SM3.on ? 'Story' : CAREER_CAR ? 'Career'
   : MP ? 'Multiplayer' : TT_MAP === 'world' ? 'Open World' : 'Test Track';
-const pausePlace = () => ({world: 'Open world', lot: 'Training lot', suburb: 'Maple Grove', city: 'Downtown', willow: 'Willow Bend', notch: 'Old Notch Road', strip: 'Drag strip', freeway: 'Freeway'})[MAP_KIND]
+const pausePlace = () => ({world: 'Open world', lot: 'Training lot', suburb: 'Maple Grove', city: 'Downtown', willow: 'Willow Bend', notch: 'Old Notch Road', coast: 'Coast Highway', strip: 'Drag strip', freeway: 'Freeway'})[MAP_KIND]
   || MAP_NAMES[MAP_KIND] || MAP_NAMES[MAP_KIND.replace(/R$/, '')] || '';
 const pauseRun = () => (RACE !== null || EVT !== null) && S.started || streetOn();   // something is lost by leaving
 const pauseAgain = () => !MP && (LESSON !== null || (!CAREER_CAR && !SM3.on && RACE === null && (EVT === null || EVT === -1)));
@@ -60320,7 +60320,7 @@ for (const se of SERIES) {
 const EVENTS = SERIES.flatMap(se => se.events.map(ev => Object.assign({series: se}, ev)));
 const mapLabel = ev => (ev.rain ? (isSnowEv(ev) ? 'In the snow: ' : 'In the rain: ') : '') + mapLabelDry(ev);
 const mapLabelDry = ev => ev.map === 'strip' ? (ev.dist === HALF ? 'Drag strip, a half mile' : 'Drag strip, a quarter mile')
-  : `${{circuit: 'Circuit', circuitR: 'Circuit, reversed', short: 'Club circuit', shortR: 'Club circuit, reversed', plot: 'Parking lot autocross', plotR: 'Parking lot autocross, reversed', dirt: 'Dirt scramble course', rally: 'Gravel rally stage', rallyR: 'Gravel rally stage, reversed', forest: 'Autumn forest stage', forestR: 'Autumn forest stage, reversed', notch: 'Old Notch Road, start to finish', notchR: 'Old Notch Road, finish to start', oval: 'Speedway oval', ovalR: 'Speedway oval, reversed', airfield: 'Airfield circuit', pass: 'Mountain pass', passR: 'Mountain pass, reversed', night: 'Midnight City', nightR: 'Midnight City, reversed', trail: 'Boulder Canyon rock trail'}[ev.map] || ((OFFROAD[ev.map] || RACEWAYS[ev.map] || {label: ev.map}).label)}, ${ev.laps} ${ev.laps === 1 ? 'lap' : 'laps'}`;
+  : `${{circuit: 'Circuit', circuitR: 'Circuit, reversed', short: 'Club circuit', shortR: 'Club circuit, reversed', plot: 'Parking lot autocross', plotR: 'Parking lot autocross, reversed', dirt: 'Dirt scramble course', rally: 'Gravel rally stage', rallyR: 'Gravel rally stage, reversed', forest: 'Autumn forest stage', forestR: 'Autumn forest stage, reversed', notch: 'Old Notch Road, start to finish', notchR: 'Old Notch Road, finish to start', coast: 'Coast Highway, north to south', coastR: 'Coast Highway, south to north', oval: 'Speedway oval', ovalR: 'Speedway oval, reversed', airfield: 'Airfield circuit', pass: 'Mountain pass', passR: 'Mountain pass, reversed', night: 'Midnight City', nightR: 'Midnight City, reversed', trail: 'Boulder Canyon rock trail'}[ev.map] || ((OFFROAD[ev.map] || RACEWAYS[ev.map] || {label: ev.map}).label)}, ${ev.laps} ${ev.laps === 1 ? 'lap' : 'laps'}`;
 // Prize shares for 1st, 2nd and 3rd. A drag race is one on one, so second there is just the loser: a small consolation.
 const PAY = [1, 0.5, 0.3];
 const payFor = (ev, place) => (ev.map === 'strip' || ev.drift ? [1, 0.15] : PAY)[place - 1] || 0;
@@ -72523,9 +72523,9 @@ function stCar(q, D) {
 const stSame = (a, b) => a.own !== undefined ? a.own === b.own : b.own === undefined && a.id === b.id;
 
 // ---- Places ----
-const stMapName = m => MAP_NAMES[m] || {lot: 'Training lot', suburb: 'Maple Grove', city: 'Downtown', willow: 'Willow Bend', notch: 'Old Notch Road', world: 'Open World'}[m] || m;
+const stMapName = m => MAP_NAMES[m] || {lot: 'Training lot', suburb: 'Maple Grove', city: 'Downtown', willow: 'Willow Bend', notch: 'Old Notch Road', coast: 'Coast Highway', world: 'Open World'}[m] || m;
 const ST_OUT = {storage: 'Outside Cedar Self Storage', unit4: 'Outside Unit 22', bay: 'The alley behind Main St', house: 'The drive on Willow Bend', ware: 'Outside the warehouse', bills: "Bill's Garage", used: 'Beltway Auto Sales', new: 'County Motors'};
-const ST_SCENIC = ['willow', 'suburb', 'city', 'notch', 'night', 'pass', 'forest', 'trail', 'lakeside', 'mesa', 'world'];   // (first in the list; every other map comes after)
+const ST_SCENIC = ['willow', 'suburb', 'city', 'notch', 'coast', 'night', 'pass', 'forest', 'trail', 'lakeside', 'mesa', 'world'];   // (first in the list; every other map comes after)
 function stPlaces(D = stStory()) {
   const G = [], mine = D ? ['storage', ...Object.keys(D.garages || {})].filter((id, i, a) => S3_GARAGES[id] && a.indexOf(id) === i) : [], all = [...Object.keys(MAP_NAMES), 'lot', 'suburb', 'city', 'willow', 'notch', 'world'].filter((v, i, a) => a.indexOf(v) === i);
   if (mine.length) G.push(['Your garages', [...(GLT.ok !== false ? mine.map(id => 'gar:' + id) : []), ...mine.map(id => 'out:' + id)]]);
@@ -72840,7 +72840,7 @@ function photoPlace() {
   if (MAP_KIND === 'world') return 'Open World';
   const k = MAP_KIND.replace(/R$/, ''); return MAP_NAMES[MAP_KIND] || MAP_NAMES[k] || studioPlaces[k] || MAP_KIND;
 }
-const studioPlaces = {lot: 'Training lot', suburb: 'Maple Grove', city: 'Downtown', willow: 'Willow Bend', notch: 'Old Notch Road', world: 'Open World'};
+const studioPlaces = {lot: 'Training lot', suburb: 'Maple Grove', city: 'Downtown', willow: 'Willow Bend', notch: 'Old Notch Road', coast: 'Coast Highway', world: 'Open World'};
 
 // ---- The photo's cast: more cars, people, wheel smoke ----
 // Other cars stand round yours in a formation (PH_FORMS: car n of N to its place: forward and right of you, turned by

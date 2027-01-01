@@ -197,7 +197,7 @@ function photoPlace() {
   if (MAP_KIND === 'world') return 'Open World';
   const k = MAP_KIND.replace(/R$/, ''); return MAP_NAMES[MAP_KIND] || MAP_NAMES[k] || studioPlaces[k] || MAP_KIND;
 }
-const studioPlaces = {lot: 'Training lot', suburb: 'Maple Grove', city: 'Downtown', willow: 'Willow Bend', notch: 'Old Notch Road', world: 'Open World'};
+const studioPlaces = {lot: 'Training lot', suburb: 'Maple Grove', city: 'Downtown', willow: 'Willow Bend', notch: 'Old Notch Road', coast: 'Coast Highway', world: 'Open World'};
 
 // ---- The photo's cast: more cars, people, wheel smoke ----
 // Other cars stand round yours in a formation (PH_FORMS: car n of N to its place: forward and right of you, turned by
