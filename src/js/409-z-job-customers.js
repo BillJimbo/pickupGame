@@ -10,21 +10,22 @@
    car, pay, until, order (the day its parts come: tomorrow means on their way, and due is the minute), cost (parts you wasted)}. Its car lives only here, never in CAREER.cars:
    no garage space, not yours to sell or race, no car.care (W.kit is false), and nothing for the Collection Book.
    Each job also takes hours off the day (min), so there is only so much of it in a day. */
+// (pay trimmed 2026-12-31, the user: "bills shop pays too much, especially for rebuilds": small jobs by about a quarter, rebuilds by almost half)
 const JC_JOBS = {
-  oil: {name: 'Oil change', skill: 'basics', act: 'svc', kind: 'oil', pay: 180, min: 40, parts: 45, say: ['"It\'s due. It was due in Sprummer, too."', '"The little can on the dash lit up. Is that the oil or a genie?"']},
-  tires: {name: 'New tires', skill: 'basics', act: 'svc', kind: 'tires', pay: 260, min: 60, parts: 320, say: ['"I can see air through one of them."', '"Four new ones, please. My brother-in-law says two. Four."']},
-  brakes: {name: 'Front brakes', skill: 'basics', act: 'part', key: 'brakes:1', pay: 300, min: 90, parts: 140, say: ['"It grinds when I stop. It used to squeal. I miss the squeal."', '"I start braking a street early now."']},
-  battery: {name: 'Battery', skill: 'basics', act: 'svc', kind: 'battery', pay: 200, min: 40, parts: 110, dead: true},
-  starter: {name: 'Starter motor', skill: 'basics', act: 'svc', kind: 'starter', pay: 320, min: 90, parts: 150, dead: true},
-  cooling: {name: 'Radiator and hoses', skill: 'bolt', act: 'part', key: 'cooling:1', pay: 380, min: 90, parts: 210, say: ['"It makes its own fog."', '"I keep a jug of water on the passenger seat. It has its own seat belt."']},
-  exhaust: {name: 'Exhaust', skill: 'bolt', act: 'part', key: 'exhaust:1', pay: 420, min: 100, parts: 240, say: ['"My neighbors have asked me to ask you to fix it."', '"It fell off. I have it in the trunk."']},
-  pump: {name: 'Fuel pump', skill: 'bolt', act: 'svc', kind: 'pump', pay: 400, min: 100, parts: 180, dead: true},
-  shocks: {name: 'Shocks and springs', skill: 'chassis', act: 'part', key: 'suspension:1', pay: 520, min: 150, parts: 380, say: ['"It keeps bouncing after the bump is over."', '"The left side is lower. The dog sits there, but still."']},
-  dents: {name: 'Bodywork', skill: 'body', act: 'svc', kind: 'body', pay: 620, min: 180, parts: 190, say: ['"A shopping cart. A fast one."', '"I\'d like it to look like nobody in my family drives it."']},
-  rust: {name: 'Rust repair', skill: 'body', act: 'svc', kind: 'rust', pay: 580, min: 160, parts: 120, say: ['"I can see the road past my feet. It was fun at first."', '"It came from up north. It brought the salt with it."']},
-  clutch: {name: 'Clutch', skill: 'drive', act: 'part', key: 'flywheel:1', pay: 850, min: 240, parts: 340, big: true, say: ['"It revs, and then it thinks about it, and then it goes."', '"I taught both my kids to drive in it. Both."']},
-  trans: {name: 'Transmission rebuild', skill: 'drive', act: 'svc', kind: 'trans', pay: 1050, min: 300, parts: 540, dead: true, big: true},
-  engine: {name: 'Engine rebuild', skill: 'engine', act: 'svc', kind: 'engine', pay: 1500, min: 420, parts: 900, dead: true, big: true}
+  oil: {name: 'Oil change', skill: 'basics', act: 'svc', kind: 'oil', pay: 140, min: 40, parts: 45, say: ['"It\'s due. It was due in Sprummer, too."', '"The little can on the dash lit up. Is that the oil or a genie?"']},
+  tires: {name: 'New tires', skill: 'basics', act: 'svc', kind: 'tires', pay: 190, min: 60, parts: 320, say: ['"I can see air through one of them."', '"Four new ones, please. My brother-in-law says two. Four."']},
+  brakes: {name: 'Front brakes', skill: 'basics', act: 'part', key: 'brakes:1', pay: 220, min: 90, parts: 140, say: ['"It grinds when I stop. It used to squeal. I miss the squeal."', '"I start braking a street early now."']},
+  battery: {name: 'Battery', skill: 'basics', act: 'svc', kind: 'battery', pay: 150, min: 40, parts: 110, dead: true},
+  starter: {name: 'Starter motor', skill: 'basics', act: 'svc', kind: 'starter', pay: 230, min: 90, parts: 150, dead: true},
+  cooling: {name: 'Radiator and hoses', skill: 'bolt', act: 'part', key: 'cooling:1', pay: 270, min: 90, parts: 210, say: ['"It makes its own fog."', '"I keep a jug of water on the passenger seat. It has its own seat belt."']},
+  exhaust: {name: 'Exhaust', skill: 'bolt', act: 'part', key: 'exhaust:1', pay: 290, min: 100, parts: 240, say: ['"My neighbors have asked me to ask you to fix it."', '"It fell off. I have it in the trunk."']},
+  pump: {name: 'Fuel pump', skill: 'bolt', act: 'svc', kind: 'pump', pay: 280, min: 100, parts: 180, dead: true},
+  shocks: {name: 'Shocks and springs', skill: 'chassis', act: 'part', key: 'suspension:1', pay: 350, min: 150, parts: 380, say: ['"It keeps bouncing after the bump is over."', '"The left side is lower. The dog sits there, but still."']},
+  dents: {name: 'Bodywork', skill: 'body', act: 'svc', kind: 'body', pay: 420, min: 180, parts: 190, say: ['"A shopping cart. A fast one."', '"I\'d like it to look like nobody in my family drives it."']},
+  rust: {name: 'Rust repair', skill: 'body', act: 'svc', kind: 'rust', pay: 400, min: 160, parts: 120, say: ['"I can see the road past my feet. It was fun at first."', '"It came from up north. It brought the salt with it."']},
+  clutch: {name: 'Clutch', skill: 'drive', act: 'part', key: 'flywheel:1', pay: 520, min: 240, parts: 340, big: true, say: ['"It revs, and then it thinks about it, and then it goes."', '"I taught both my kids to drive in it. Both."']},
+  trans: {name: 'Transmission rebuild', skill: 'drive', act: 'svc', kind: 'trans', pay: 620, min: 300, parts: 540, dead: true, big: true},
+  engine: {name: 'Engine rebuild', skill: 'engine', act: 'svc', kind: 'engine', pay: 800, min: 420, parts: 900, dead: true, big: true}
 };
 const JC_THINK = {battery: '"It just needs a battery. I looked it up."', starter: '"It\'s the starter. It\'s always the starter."', pump: '"My cousin says fuel pump, and he had a boat."', trans: '"The transmission is gone. I can feel it."', engine: '"The engine\'s blown. Just tell me how bad."'};
 const JC = {bay: null};   // (bay: 'mine' or 'cust', which car is on the lift, once you have said)
