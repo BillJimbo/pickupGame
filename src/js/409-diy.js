@@ -152,6 +152,7 @@ function s3Gate(car, act, cat, raw) {
   const why = [];
   if (!s3HasSkill(J.skill)) why.push(`Learn ${s3Skill(J.skill).name.toLowerCase()} from Bill`);
   for (const t of J.tools) if (!s3ToolHere(t)) why.push(t === 'lift' ? 'Needs a lift: Bill\'s bay, or a garage with one' : `Needs ${/^[aeiou]/i.test(s3Tool(t).name) ? 'an' : 'a'} ${s3Tool(t).name.toLowerCase()}`);
+  if (act === 'part' && cat === 'wheelie' && Number(raw) && CAREER.hauler && CAREER.hauler.on === car.uid) why.push('Unhitch the trailer first');
   let item = null;
   if (J.item) {
     item = s3FindItem(car, J.item);
@@ -324,7 +325,7 @@ function s3PartsPage() {
     const cats = tab === 'perf' ? partCatsFor(r.body, p.engine).filter(c => c !== 'stability').concat(fiListFor(r.body, p.engine).length > 1 ? ['fi'] : []) : ['engine', 'box'];
     let tireHead = false;
     for (const cat of cats) {
-      const vals = cat === 'engine' ? swapsFor(r.body).slice(1) : cat === 'box' ? boxesFor(r.body).filter(k => k !== factoryBox(r.body)) : cat === 'fi' ? fiListFor(r.body, p.engine).map(o => o[0]).filter(v => v !== 'none') : [1, 2, 3];
+      const vals = cat === 'engine' ? swapsFor(r.body).slice(1) : cat === 'box' ? boxesFor(r.body).filter(k => k !== factoryBox(r.body)) : cat === 'fi' ? fiListFor(r.body, p.engine).map(o => o[0]).filter(v => v !== 'none') : partTiersFor(cat, r.body, p.engine).tiers.map((_, i) => i).slice(1);
       const list = vals.filter(v => !ownedOf(car, cat).includes(v) && !partIsDiy(r.body, cat, v, p.engine));   // (no parts in it: nothing to order)
       if (!list.length) continue;
       const T = cat === 'engine' ? {name: 'Engine swaps'} : cat === 'box' ? {name: 'Transmissions'} : cat === 'fi' ? {name: 'Forced induction'} : partTiersFor(cat, r.body, p.engine);

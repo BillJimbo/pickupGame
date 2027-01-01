@@ -28642,26 +28642,7 @@ function wheelieStep(dt) {
     if (S.tip) { S.tip.w *= 2.5; log('Looped it!', 'bad'); }
   }
 }
-// Cars: only the real recipe lifts a car's front wheels. An older rear-drive car (soft springs, a live axle: built before
-// 1985), modified well past its stock power (or on the bottle), on tires that hold the launch. The acceleration it takes
-// comes from the weight on the front (carLiftA), about 0.64 g at 50/50 (just under what slicks hold in this game, so it takes big power and the tires both), so tail-heavy cars lift first; a modern car stays down
-// however fast it is. A launch only, fading by about 60 mph, never past CAR_LIFT_MAX (15 degrees), so it cannot go over.
-const CAR_LIFT_MAX = 0.26;
-const carLiftA = () => 9.81 * 1.28 * (CFG.b / CFG.wb) * (CFG.rearEngine ? 0.88 : 1);   // (an engine hung out back helps: a bit less again)
-function carLiftStep(dt) {
-  if (CFG.trikeTips || CFG.horse || CFG.electric || CFG.drive !== 'rear' || !S.sb) return;
-  const C = CARS[CFG.body];
-  if (!C || !(C.year < 1985)) return;
-  const made = ((CFG.hpEst || 0) + (S.nos ? CFG.nosHp || 0 : 0)) / Math.max(1, parseFloat(C.hp) || CFG.hpEst || 1);   // (how far past stock)
-  const aim = made < 1.2 || S.aloft || S.v < 0 ? 0 : CAR_LIFT_MAX * clamp((S.ax - carLiftA()) / 1.5, 0, 1) * clamp(1 - (S.v - 10) / 16, 0, 1);
-  if (!aim && !S.wh) return;
-  S.wh = S.wh || 0; S.whV = S.whV || 0;
-  S.whV += (40 * (aim - S.wh) - 9 * S.whV) * dt; S.wh += S.whV * dt;
-  if (S.wh <= 0) { if (S.whV < -0.5) { sfx('clunk'); S.sb.pv = (S.sb.pv || 0) + S.whV * 0.25; } S.wh = 0; S.whV = 0; }
-  if (S.wh > CAR_LIFT_MAX) { S.wh = CAR_LIFT_MAX; S.whV = 0; }
-  if (S.wh > 0.05 && !S.whTold) { S.whTold = true; log('Front wheels up!', 'ok'); }
-  S.sb.wh = S.wh;
-}
+// (cars: carLiftStep, 097-car-wheelies.js)
 // Three-wheelers roll as a rigid body (2026-12-20; it was a spring toward an angle set by the sideways force). The
 // machine can only tip over the line through an outside rear tire's contact and the front tire's (a delta trike tips
 // diagonally), so what pushes it over is the inertial force across that line: cornering, and braking too, since braking
@@ -29013,7 +28994,8 @@ const LONG_MU = 1.1;
 // so a skidpad figure alone (which sets muR) leaves such a car short of traction. Never past a drag slick's grip, so
 // stickier tires from the shop add less of it.
 const LAUNCH_MU = 1.4;
-const launchBite = () => Math.min(CFG.launchGrip || 1, Math.max(1, LAUNCH_MU / CFG.muR));
+// Drag slicks (CFG.dragMu): the same bite, up to what warm drag rubber really pulls in a straight line, whatever the car
+const launchBite = () => CFG.dragMu ? Math.max(1, CFG.dragMu / (CFG.muR * LONG_MU)) : Math.min(CFG.launchGrip || 1, Math.max(1, LAUNCH_MU / CFG.muR));
 // How hard a car brakes on its tires (m/s/s, full pedal, dry): 95% of its tires' grip, so stopping follows the tires,
 // a little harder than the car corners as on real cars (from 60 mph, counting the pedal going down: the old pickup on
 // its skinny tires about 180 ft, an AE86 160, a C8 120)
@@ -29315,9 +29297,12 @@ function physics(dt) {
   // Aero downforce from cosmetic parts (405-cosmetics.js): N per (m/s)^2 on each axle (CFG.dfF, dfR), so it grows with the
   // square of the speed. It loads the tires (drive, braking, cornering) but not the car's mass. None in the air, none stock.
   const q2 = air ? 0 : S.v * S.v, DFf = (CFG.dfF || 0) * q2, DFr = (CFG.dfR || 0) * q2;
+  // With the front wheels off the ground (097) the rears carry the whole car and no more, less what rests on a wheelie bar or
+  // the tail (S.whN). Below that point, and on anything with two or three wheels, this changes nothing.
+  const FzAll = CFG.mass * 9.81 + DFf + DFr - (S.whN || 0), FzTop = CFG.trikeTips || CFG.horse ? Infinity : FzAll, upK = CFG.trikeTips ? 1 : clamp(1 - (S.wh || 0) / 0.02, 0, 1);
   const FzDrive = FWD ? Math.max(0, CFG.mass * (9.81 * CFG.b - Math.max(0, S.ax) * cgH) / CFG.wb + DFf)
                 : AWD ? CFG.mass * 9.81 + DFf + DFr
-                      : CFG.mass * (9.81 * CFG.a + Math.max(0, S.ax) * cgH) / CFG.wb + DFr + (S.trailerKg || 0) * 9.81 * (S.trk ? S.trk.nose : 0.5);   // (half a semi trailer's weight sits on the fifth wheel, over the drive axles)
+                      : Math.min(FzTop, CFG.mass * (9.81 * CFG.a + Math.max(0, S.ax) * cgH) / CFG.wb + DFr) + (S.trailerKg || 0) * 9.81 * (S.trk ? S.trk.nose : 0.5);   // (half a semi trailer's weight sits on the fifth wheel, over the drive axles)
   const tm = CFG.tractionMul || 1;           // drive grip multiplier: 1 is normal, 1000 is infinite
   // Combined slip (2026-12-20, "make drifting better"): a sliding tire's grip points against the way it slides over the
   // road. With the tail out the driven rear tires slide sideways (S.vsR, their sideways slip speed last step) as well as
@@ -29374,7 +29359,7 @@ function physics(dt) {
   const aCar = Number.isFinite(S.ax) ? S.ax : 0;
   S.ww += (aCar + (Fd + Fb - Ftyre - mwE * aCar) / (mwE + engJ)) * dt;
   Fd = Ftyre; Fb = 0;   // from here on, only the tire force reaches the road
-  if (CFG.eAxle) Fd += eAxleForce(dt);
+  if (CFG.eAxle) Fd += eAxleForce(dt) * upK;   // (its front motor has nothing to push on with the front wheels up)
   // Greta's rear motor pushes through the rear tires, so it is kept apart from the front drive in the friction circle
   const Fra = CFG.rearAssist ? rearAssistForce(dt, CFG.mass * (9.81 * CFG.a + Math.max(0, S.ax) * (CFG.cgH ?? 0.8)) / CFG.wb + DFr, SGR) : 0;
   Fd += Fra;
@@ -29440,7 +29425,7 @@ function physics(dt) {
   // The front tires' cornering grip (muF) is trimmed below the rears' on purpose, so cars understeer gently; that trim is
   // for cornering only, so braking is limited by the tire's full grip (capFL, the larger of the two): a friction
   // ellipse, longer along the car than across it
-  const FzrE = CFG.mass * (9.81 * CFG.a + S.ax * (S.ax < 0 ? cgB : cgH)) / CFG.wb + DFr, FzfE = CFG.mass * 9.81 + DFf + DFr - FzrE;
+  const FzrE = Math.min(FzTop, CFG.mass * (9.81 * CFG.a + S.ax * (S.ax < 0 ? cgB : cgH)) / CFG.wb + DFr), FzfE = (FzAll - FzrE) * upK;   // (upK: nothing left on front wheels in the air, to steer or to brake)
   const muLF = Math.max(CFG.muF, CFG.muR) * LONG_MU, capF = CFG.muF * SGF * FzfE, capFL = muLF * SGF * FzfE, capR = CFG.muR * SGR * FzrE;
   const latUse = capF > 0 ? Math.min(1, Math.abs(S.fyF || 0) / capF) : 0;
   const availF = capFL * Math.sqrt(1 - latUse * latUse), demF = Math.abs(Bf), Bplan = Bf + Br;
@@ -29468,12 +29453,12 @@ function physics(dt) {
   // For cornering grip the weight shift lags (the body takes about a quarter of a second to pitch onto its springs), so a
   // stab of the brakes or a lift mid-corner moves grip from the rear to the front over a moment, not in one step
   S.axL = (S.axL ?? S.ax) + (S.ax - (S.axL ?? S.ax)) * Math.min(1, dt / 0.25);
-  const FzrL = CFG.mass * (9.81 * CFG.a + S.axL * (S.axL < 0 ? cgB : cgH)) / CFG.wb + DFr, FzfL = CFG.mass * 9.81 + DFf + DFr - FzrL;
+  const FzrL = Math.min(FzTop, CFG.mass * (9.81 * CFG.a + S.axL * (S.axL < 0 ? cgB : cgH)) / CFG.wb + DFr), FzfL = FzAll - FzrL;
   // ...and a tire grips a little more per kilo when lightly loaded and a little less when heavily loaded (load
   // sensitivity), so the axle the weight leaves loses less than its share: grip goes with load to the power 0.8
   // (downforce counts as load here too, against the static loads below: so it adds grip a little less than in proportion)
   const Fzr0 = CFG.mass * 9.81 * CFG.a / CFG.wb, Fzf0 = CFG.mass * 9.81 - Fzr0;
-  const FzfG = Fzf0 * Math.pow(Math.max(0.05, FzfL / Fzf0), 0.8), FzrG = Fzr0 * Math.pow(Math.max(0.05, FzrL / Fzr0), 0.8);
+  const FzfG = Fzf0 * Math.pow(Math.max(0.05, FzfL / Fzf0), 0.8) * upK, FzrG = Fzr0 * Math.pow(Math.max(0.05, FzrL / Fzr0), 0.8);
   // Friction circle: what sideways grip is left after longitudinal force
   // (a friction ellipse: the tires grip LONG_MU times harder along the car, so a force along it counts that much less)
   // (the whole of the front wheels' pull counts against their grip, as on a real tire: front-drive cars used to count only
@@ -29616,7 +29601,7 @@ function physics(dt) {
   fuelStep(dt);
   const tempWas = S.temp; engineWear(dt, ratio); coldStep(tempWas);
   // Body pitch: the nose lifts under acceleration and dips under braking, on a slightly springy suspension
-  const pitchT = clamp(S.ax * 0.0045, -0.035, 0.035) * (CFG.suspPitch || 1) + (S.trk ? S.trk.sag : 0);   // stiffer suspension: a flatter body (sag: a trailer on the hitch sinks the tail)
+  const pitchT = clamp(S.ax * 0.0045, -0.035, 0.035) * (CFG.suspPitch || 1) * (S.wh > 0 && S.whTop ? Math.max(0, 1 - S.wh / S.whTop) : 1) + (S.trk ? S.trk.sag : 0);   // stiffer suspension: a flatter body (sag: a trailer on the hitch sinks the tail)
   S.pitchV += ((pitchT - S.pitch) * 60 - S.pitchV * 10) * dt;
   S.pitch += S.pitchV * dt;
   if (S.started) S.elapsed += dt;
@@ -30515,6 +30500,7 @@ const TIRE_KINDS = {
   sport: {cold: 5, warm: 40, raw: 0.96, hot: 112, low: 0.88},
   semi: {cold: 10, warm: 60, raw: 0.92, hot: 116, low: 0.87},
   slick: {cold: 10, warm: 68, raw: 0.84, hot: 122, low: 0.86},
+  drag: {cold: 10, warm: 72, raw: 0.74, hot: 135, low: 0.85},   // (drag slicks: a burnout first, or they spin)
   terrain: {cold: 0, warm: 0, raw: 1, hot: 100, low: 0.87},
   mud: {cold: 0, warm: 0, raw: 1, hot: 90, low: 0.85},
   rally: {cold: 0, warm: 0, raw: 1, hot: 100, low: 0.87},
@@ -30529,7 +30515,7 @@ const TIRE_GREASE = 50;
 function tireSpec(id, m = {}) {
   const C = CARS[id]; if (C.horse) return null;
   const dt = tierOf(m.dirt), wt = tierOf(m.winter), ty = tierOf(m.tyres), mu = C.grip ? C.grip[1] : 0.95;
-  const k = isAtc(id) ? 'balloon' : dt ? ['', 'terrain', 'mud', 'rally'][dt] : wt ? 'winter' : ty ? ['', 'sport', 'semi', 'slick'][ty] : C.semi ? 'truck' : 'street';
+  const k = isAtc(id) ? 'balloon' : dt ? ['', 'terrain', 'mud', 'rally'][dt] : wt ? 'winter' : ty ? ['', 'sport', 'semi', 'slick', 'drag'][ty] : C.semi ? 'truck' : 'street';
   return {k: TIRE_KINDS[k], name: k, c: (isBike(id) ? 2000 : 3000) * Math.pow((C.mass || 1300) / 1300, 0.7) * Math.pow(clamp(mu, 0.7, 1.4) / 0.95, 1.5)};
 }
 const tireGripAt = (K, T) => {
@@ -30558,7 +30544,7 @@ function tireHeat(dt, qF, qR) {
   const w = WARMTH[warmKey()]; if (w) w.tr = [S.trF, S.trR];   // (kept for when you get back in: 080)
   const k = Math.min(S.tkF, S.tkR), drift = MAP_KIND === 'drift' || driftHere();
   if (!S.trTold && k < 0.96 && Math.max(S.trF, S.trR) > W.k.hot) { S.trTold = true; if (!drift) log('Your tires are too hot and going greasy. Ease off for a bit and the grip comes back.', 'warn'); }
-  if (!S.trCold && k < 0.95 && Math.max(S.trF, S.trR) < W.k.warm && (S.tireUse || 0) > 0.8 && v > 9 && !loose) { S.trCold = true; log(W.name === 'slick' ? 'Cold slicks: they wake up after a few corners. Easy until then.' : 'These tires grip best warm. Give them a few corners.', 'warn'); }
+  if (!S.trCold && k < 0.95 && Math.max(S.trF, S.trR) < W.k.warm && (S.tireUse || 0) > 0.8 && v > 9 && !loose) { S.trCold = true; log(W.name === 'drag' ? 'Cold drag slicks: spin them up in a burnout before you launch.' : W.name === 'slick' ? 'Cold slicks: they wake up after a few corners. Easy until then.' : 'These tires grip best warm. Give them a few corners.', 'warn'); }
 }
 // How warm they start: as you left them, or as cold as the day, so a burnout before a run is worth doing on soft tires. A race,
 // timed run or online game starts with them ready: nobody is held on a grid on cold slicks
@@ -30579,6 +30565,104 @@ function tireTemp() {
   const W = CFG.tire; if (!W || S.trF === undefined || S.ball) return null;
   const T = tireGripAt(W.k, S.trF) < tireGripAt(W.k, S.trR) ? S.trF : tireGripAt(W.k, S.trF) > tireGripAt(W.k, S.trR) ? S.trR : Math.max(S.trF, S.trR), K = W.k;
   return {t: T, lv: tireGripAt(K, T) < 0.985 ? (T < K.warm ? -1 : 2) : T > K.hot - 12 ? 1 : 0};
+}
+/* ---------- Car wheelies and wheelie bars ---------- */
+// The user (2026-12-31): "make wheelie code look at aero, and make wheelie code more realistic". A rear-drive car's front
+// wheels leave the ground when nothing is left pressing them down, and not before. About the rear tires' contact patch:
+//   lifting    mass x the tires' pull x the height of the weight (S.ax counts only the tires, so a hill or the wind is in it)
+//   holding    mass x gravity x how far the weight sits ahead of the rear axle, and any front downforce x the wheelbase
+// A rear wing hangs behind the axle, so it levers the nose up: cosmTotals (405) already takes that off CFG.dfF. So a C3 has to
+// pull about 2.4 g, which only warm drag slicks and a great deal of power and gearing can do; rear-heavy and tall cars need
+// less. Once up, the same balance swings the car about its rear wheels: the weight rises and moves back, so it takes less to
+// keep the nose there than it took to lift it, and as the pull fades with speed, or you lift, it comes down.
+// Something always stops it going over: the wheelie bar's casters or, with no bar, the tail on the road. Either one then
+// carries part of the weight (S.whN, in N), which comes off the rear tires, so they lose some drive.
+// All-wheel drive stays down: as the front unloads, the front tires stop pulling.
+const LIFT_SQUAT = 0.025;   // m the weight rises on stock springs as the nose comes up, by the time the front is light (less on stiff ones)
+const CAR_TAILS = new Map();
+// The tail: the angle at which the body's lowest rear corner meets the road, how far behind the axle that is, and its height
+function carTail(id, dz = 0) {
+  const key = id + ':' + dz.toFixed(3);
+  let T = CAR_TAILS.get(key);
+  if (!T) {
+    const sh = CARS[id].shape || CARS[id].sideShape, uR = axleSpan(sh)[0];
+    T = {ang: 0.45, L: 1, z: 0.4, u: uR - 1};
+    for (const p of (sh && sh.parts) || []) {
+      const d = uR - p[1], z = p[5] + dz;
+      if (p[0] === 'wc' || d < 0.45 || z < 0.02) continue;   // (wheels, and what hangs right by the axle)
+      const a = Math.atan2(z, d);
+      if (a < T.ang) T = {ang: a, L: d, z, u: p[1]};
+    }
+    T.ang = Math.max(0.1, T.ang);
+    CAR_TAILS.set(key, T);
+  }
+  return T;
+}
+// A bar for a car (PART_TIERS.wheelie, 410): any rear-drive car that can take bolt-on parts. Its casters sit out past the tail,
+// at the height that puts them on the road at the stage's angle. A car whose own tail would touch sooner has every stage set lower
+const barFits = id => !!(CARS[id] && CARS[id].drive === 'rear' && cosmCapable(id));
+const barTier = (id, m) => { const n = tierOf(m && m.wheelie); return n > 0 && n < PART_TIERS.wheelie.tiers.length && barFits(id) ? n : 0; };
+function barGeom(id, n, dz = 0) {
+  const t = PART_TIERS.wheelie.tiers[n], T = carTail(id, dz), G = cosmGeom(id), rb = 0.05, L = G.uR - G.uMin + t.out, ang = t.ang * Math.min(1, T.ang * 0.8 / PART_TIERS.wheelie.tiers[1].ang);
+  return {ang, L, rb, u: G.uR - L, z: (rb + L * Math.sin(ang)) / Math.cos(ang)};
+}
+// The cards, with this car's own angles
+const barTiers = id => (barTiers.M || (barTiers.M = {}))[id] || (barTiers.M[id] = Object.assign({}, PART_TIERS.wheelie, {tiers: PART_TIERS.wheelie.tiers.map((t, n) => n ? Object.assign({}, t, {stat: `Stops wheelies at ${Math.round(barGeom(id, n).ang * 180 / Math.PI)} degrees`}) : t)}));
+// Its boxes, in the car's own frame (the drawing code lifts them by dz with the body): two tubes from the axle, under the
+// tail and out to a cross tube with a caster at each end; the longer bars have a brace up to the body as well
+function barParts(id, n, dz) {
+  const B = barGeom(id, n, dz), G = cosmGeom(id), P = [], zE = B.z - dz, v0 = Math.min(0.34, G.track - G.tw - 0.12), v1 = 0.2;
+  const low = CARS[id].shape.parts.filter(p => p[0] !== 'wc' && p[1] < G.uMin + 0.35).reduce((z, p) => Math.min(z, p[5]), 0.6);
+  const uT = G.uMin + 0.04, zT = Math.max(0.09 - dz, low - 0.03), zA = Math.max(zT, G.r * 0.75);
+  const tube = (ua, za, va, ub, zb, vb, k, e) => {   // (a slanting tube as a run of short boxes)
+    const N = Math.max(3, Math.ceil(Math.max(Math.abs(ua - ub), Math.abs(za - zb)) / 0.07));
+    for (let i = 0; i < N; i++) {
+      const f0 = i / N, f1 = (i + 1) / N, u0 = ua + (ub - ua) * f0, u1 = ua + (ub - ua) * f1, z0 = za + (zb - za) * f0, z1 = za + (zb - za) * f1, v = va + (vb - va) * (f0 + f1) / 2;
+      for (const s of [-1, 1]) P.push([k, Math.min(u0, u1) - 0.006, Math.max(u0, u1) + 0.006, s * v - e, s * v + e, Math.min(z0, z1) - e, Math.max(z0, z1) + e]);
+    }
+  };
+  const vT = v0 + (v1 - v0) * 0.6;
+  tube(G.uR - 0.12, zA, v0, uT, zT, vT, 'c', 0.016);
+  tube(uT, zT, vT, B.u, zE, v1, 'c', 0.016);
+  if (n > 1) {   // the brace, from the tail panel down to the casters, and a tie between the two sides
+    const zB = zT + 0.26, um = (uT + B.u) / 2;
+    tube(G.uMin + 0.03, zB, vT, B.u + 0.05, zE + 0.02, v1, 'c', 0.012);
+    P.push(['c', um - 0.012, um + 0.012, -(vT + v1) / 2, (vT + v1) / 2, (zT + zE) / 2 - 0.012, (zT + zE) / 2 + 0.012]);
+  }
+  P.push(['c', B.u - 0.016, B.u + 0.016, -v1 - 0.02, v1 + 0.02, zE - 0.016, zE + 0.016]);
+  for (const s of [-1, 1]) P.push(['k', B.u - B.rb, B.u + B.rb, s * (v1 + 0.04) - 0.02, s * (v1 + 0.04) + 0.02, zE - B.rb, zE + B.rb]);
+  return P;
+}
+// One step. S.wh: how far the nose is up (radians), S.whV: how fast it is rising, S.whN: the weight on the bar or the tail
+function carLiftStep(dt) {
+  if (CFG.trikeTips || CFG.horse || !S.sb) { S.whTop = 0; return; }
+  if (CFG.drive !== 'rear' || S.trailerKg) { S.whN = 0; return; }   // (a trailer's tongue and its drag are not in the sums, and it holds the tail anyway)
+  const m = CFG.mass, b = CFG.b, h0 = CFG.cgH ?? 0.8, r = CFG.r, W = S.wh || 0, was = S.whN || 0;
+  let rest = 0;
+  if (S.aloft) {   // off a crest: nothing to push against, so it just settles
+    if (W) { S.whV = (S.whV || 0) - (6 * W + 4 * (S.whV || 0)) * dt; S.wh = Math.max(0, W + S.whV * dt); }
+  } else {
+    const h = h0 + LIFT_SQUAT * (CFG.suspPitch || 1) * clamp(S.ax * h0 / (9.81 * b), 0, 1), ca = Math.cos(W), sa = Math.sin(W);
+    const z = r + (h - r) * ca + b * sa, x = b * ca - (h - r) * sa;   // (the weight's height, and how far ahead of the axle it is)
+    const M = m * (S.ax * z - 9.81 * x) - (CFG.dfF || 0) * S.v * S.v * CFG.wb * ca;
+    if (!W && M <= 0) { S.whV = 0; if (was) S.whN = was * Math.max(0, 1 - dt / 0.05); return; }
+    S.whV = (S.whV || 0) + (M / (CFG.Iz + m * (b * b + h * h)) - 0.4 * (S.whV || 0)) * dt;   // (Iz: a car resists pitching about as much as it does turning)
+    S.wh = W + S.whV * dt;
+    const bar = CFG.barAng || 0, T = bar ? null : carTail(CFG.body, CFG.rideDz || 0), stop = bar || T.ang;
+    S.whTop = stop;   // (the squat under power, S.pitch, goes as the nose comes up to this, or the bar would be drawn sunk in the road)
+    if (S.wh >= stop) {
+      if (S.whV > 0.2) { sfx('clunk'); if (!S.whBarTold) { S.whBarTold = true; log(bar ? 'The wheelie bar catches it.' : 'The tail is dragging! A wheelie bar would hold it off the road.', bar ? 'ok' : 'warn'); } }
+      S.wh = stop; if (S.whV > 0) S.whV *= -0.15;
+      rest = Math.max(0, M) / (bar ? CFG.barL : T.L);
+    }
+  }
+  S.whN = was + (rest - was) * Math.min(1, dt / 0.05);   // (eased: the less the tires pull, the less rests on it)
+  if (S.wh <= 0) {
+    if (S.whV < -0.4 && !S.aloft) { sfx('clunk'); S.sb.pv = (S.sb.pv || 0) + S.whV * 0.25; }   // the front wheels come down
+    S.wh = 0; S.whV = 0;
+  }
+  if (S.wh > 0.03 && !S.whTold) { S.whTold = true; log('Front wheels up! They cannot steer or brake until they are down.', 'ok'); }
+  S.sb.wh = S.wh;
 }
 /* ---------- driver's-eye renderer ---------- */
 // Camera sits in the cab at the truck's position and heading. Projection is a plain pinhole model.
@@ -47787,7 +47871,7 @@ function applyCarDefaults(id, eng) {
   // The car with its engine (a swapped one if fitted). Settings only some cars have go back to their defaults first,
   // so nothing carries over from the last car.
   const C = effCar(id, eng);
-  Object.assign(CFG, {bare: 0, dirtTire: 0, studs: 0, iceGrip: 0, snowTop: 0.7, ownLook: null, travel: null, mid: false, rearEngine: false, antiLag: 0, dirtBike: false, noLights: false, manualName: null, named: false, lowRange: null, lowOn: false, partTime: false, bodyRoll: 0, leafHop: false, heavySteer: false, brakeMul: 1, semi: false, Ks: 6000, mw: 60, snowBase: null, wade: null, fuel: null, abs: false, tcs: false, rearAssist: null, horse: null, thrusters: null, tank: 0, eff: null, tireWear: 1, wetGrip: 0.74, snowGrip: 0.38, slideDrop: null, inertia: 3, offBoost: null, cam: null, hybrid: null, eAxle: null, aircooled: false, autoClutch: false, shiftTime: null, sequential: false, noReverse: false, cvt: null, pizzaCare: 1, nosHp: 0, nosSecs: 0, suspCg: 1, suspPitch: 1, suspDirt: 1, offGrip: null, offDrag: null, ix: null, rider: null, overRev: null, trikeTips: false, tipAccel: null, wheelieA: null, rollMul: 1, auto: false, dct: false, box: 'manual', stallRpm: 2300, electric: false, battery: null, dragMul: 1, awdFront: null, frontDriveShare: undefined, grip: null, stiff: null, cgH: 0.8, twinTurbo: false, bovStock: false, rattle: 0, rust: 0, oilBurn: 0, llt: 0.12, dfF: 0, dfR: 0, mRot: 0, rideDz: 0, cosmParts: null, cosmKey: null, topId: null, wheelStyle: null, glass: null}, C);   // (dfF ... glass: the cosmetic parts, 405-cosmetics.js)
+  Object.assign(CFG, {bare: 0, dirtTire: 0, studs: 0, iceGrip: 0, snowTop: 0.7, ownLook: null, travel: null, mid: false, rearEngine: false, antiLag: 0, dirtBike: false, noLights: false, manualName: null, named: false, lowRange: null, lowOn: false, partTime: false, bodyRoll: 0, leafHop: false, heavySteer: false, brakeMul: 1, semi: false, Ks: 6000, mw: 60, snowBase: null, wade: null, fuel: null, abs: false, tcs: false, rearAssist: null, horse: null, thrusters: null, tank: 0, eff: null, tireWear: 1, wetGrip: 0.74, snowGrip: 0.38, slideDrop: null, inertia: 3, offBoost: null, cam: null, hybrid: null, eAxle: null, aircooled: false, autoClutch: false, shiftTime: null, sequential: false, noReverse: false, cvt: null, pizzaCare: 1, nosHp: 0, nosSecs: 0, suspCg: 1, suspPitch: 1, suspDirt: 1, offGrip: null, offDrag: null, ix: null, rider: null, overRev: null, trikeTips: false, tipAccel: null, wheelieA: null, rollMul: 1, auto: false, dct: false, box: 'manual', stallRpm: 2300, electric: false, battery: null, dragMul: 1, awdFront: null, frontDriveShare: undefined, grip: null, stiff: null, cgH: 0.8, twinTurbo: false, bovStock: false, rattle: 0, rust: 0, oilBurn: 0, llt: 0.12, dfF: 0, dfR: 0, mRot: 0, rideDz: 0, cosmParts: null, cosmKey: null, topId: null, wheelStyle: null, glass: null, dragMu: 0, barAng: 0, barL: 0, whMax: 0}, C);   // (dfF ... glass: the cosmetic parts, 405-cosmetics.js)
   // Handling balance from the car's layout (CFG.llt, the share of front cornering grip lost at 1 g as weight moves to the
   // outside tires): a nose-heavy front-drive car pushes wide at the limit, rear-drive cars with the engine in front are
   // in between, mid- and rear-engined cars turn in sharply and can step out on a lift, and tall trucks and SUVs, rolling
@@ -48159,7 +48243,7 @@ const patchesLeft = (car, key = tireSetKey(car.parts)) => PATCH.max - ((key === 
 const patchWhyNot = car => treadOf(car) >= PATCH.upTo - 5 ? 'Nothing to do' : patchesLeft(car) <= 0 ? `Patched ${PATCH.max} times: it needs a new set` : '';
 function tireSetPrice(car) {
   const p = car.parts || {}, d = tierOf(p.dirt), t = tierOf(p.tyres), w = tierOf(p.winter);
-  return (w ? [180, 340, 460, 800][w] : d ? [180, 400, 650, 700][d] : [180, 360, 600, 900][t]) * tierMul(rosterOf(car).tier);
+  return (w ? [180, 340, 460, 800][w] : d ? [180, 400, 650, 700][d] : [180, 360, 600, 900, 1300][t]) * tierMul(rosterOf(car).tier);
 }
 const condColor = v => v > 70 ? '#95c46e' : v > 40 ? '#e3a24a' : '#c8553d';
 function condBars(car) {
@@ -48772,7 +48856,7 @@ function carStats(car) {
       const dt = 0.01, ratio = CFG.ratios[g] * CFG.fd, wheel = v / CFG.r * ratio * 30 / Math.PI;
       const rpm = CFG.electric ? Math.max(wheel, 1) : Math.max(wheel, Math.min(CFG.tqPeak || 3500, CFG.redline * 0.6));   // the clutch slips off the line
       const T = CFG.electric ? CFG.peakTq * (CFG.tqMul || 1) * cond * Math.min(1, (CFG.tqPeak || 7000) / rpm) : CFG.peakTq * torqueCurve(rpm) * tqK;
-      const Fz = (CFG.drive === 'awd' ? m * 9.81 : m * (9.81 * share + (CFG.drive === 'front' ? -1 : 1) * Math.max(0, acc) * cgH / wb)) + dfD * v * v;
+      const Fz = (CFG.drive === 'awd' ? m * 9.81 : m * clamp(9.81 * share + (CFG.drive === 'front' ? -1 : 1) * Math.max(0, acc) * cgH / wb, 0, 9.81)) + dfD * v * v;   // (never more than the whole car: 097)
       const F = pause > 0 ? 0 : Math.min(T * ratio * eff / CFG.r, CFG.muR * Fz * (CFG.tractionMul || 1) * launchBite(), CFG.wheelieA && isBike(CFG.body) ? CFG.mass * CFG.wheelieA * 1.05 : 1e9);   // (a bike: only as hard as keeps the front wheel near the ground)
       acc = F / mEff - (0.15 + 0.00035 * (CFG.dragMul || 1) * v * v);
       v = Math.max(0, v + acc * dt); t += dt; pause -= dt;
@@ -48835,7 +48919,7 @@ function crBill() {
     .concat(partCatsFor(r.body, p.engine).flatMap(c => {
       if (TIRE_CATS.includes(c)) {   // one Tires tile for every kind, showing the set that is on
         const kinds = tireCatsFor(r.body, p.engine), on = tireSetsFor(r.body, p.engine).find(q => q.key === tireSetKey(p));
-        return c === kinds[0] && on ? [{id: 'tires', name: kinds.length > 1 ? 'Tires' : partTiersFor(c, r.body, p.engine).name, icon: on.icon, level: on.n, max: 3, fitted: on.t.name}] : [];
+        return c === kinds[0] && on ? [{id: 'tires', name: kinds.length > 1 ? 'Tires' : partTiersFor(c, r.body, p.engine).name, icon: on.icon, level: on.n, max: partTiersFor(on.cat, r.body, p.engine).tiers.length - 1, fitted: on.t.name}] : [];
       }
       const T = partTiersFor(c, r.body, p.engine); return [{id: c, name: T.name, icon: T.icon, level: tierOf(p[c]), max: 3, fitted: T.tiers[tierOf(p[c])].name}]; }));
   if (!cats.find(c => c.id === CR_PART_CAT)) CR_PART_CAT = 'fi';
@@ -61012,7 +61096,7 @@ const cosmTier = (id, m, cat) => { const n = tierOf(m && m[cat]); return n > 0 &
 // The tiers fitted as a string of digits in COSM_CATS order ('' when stock): the build's key and the online packet
 function cosmSig(id, m) {
   if (!m || !cosmCapable(id)) return '';
-  const s = COSM_CATS.map(c => cosmTier(id, m, c)).join('');
+  const s = COSM_CATS.map(c => cosmTier(id, m, c)).join('') + barTier(id, m);   // (the last digit: a car's wheelie bar, a tuning part drawn and weighed with these, 097)
   return /[1-9]/.test(s) ? s : '';
 }
 const cosmNames = (id, m) => COSM_CATS.filter(c => cosmTier(id, m, c)).map(c => cosmTierOf(id, c, cosmTier(id, m, c)).name);
@@ -61182,6 +61266,8 @@ function cosmBuild(id, m) {
     for (const ua of G.axles) { const uu = ua - R * 1.1; sym(rally ? 'w' : 'k', uu - 0.012, uu, v0, v1, zb, 2 * r0 * (rally ? 0.9 : 0.8)); }
     item(t.flaps, G.mid, r0);
   }
+  const bar = +sig[COSM_CATS.length] || 0;
+  if (bar) { const Q = barGeom(id, bar, rideDz); parts.push(...barParts(id, bar, rideDz)); item(PART_TIERS.wheelie.tiers[bar], G.uR - Q.L * 0.6, 0.25); }
   if (t.tint) item(t.tint, (G.ru0 + G.ru1) / 2, Math.max(G.roofZ, 1) - 0.25);
   // The wheels as drawn: radius, tire half-width (0: the car's own), extra track each side, and the rim's look
   let ws = null;
@@ -61257,7 +61343,7 @@ const cosmPack = (id, m) => cosmSig(id, m);
 function cosmUnpack(id, s) {
   if (typeof s !== 'string' || !/^\d{1,16}$/.test(s) || !CARS[id]) return null;
   const m = {};
-  COSM_CATS.forEach((c, i) => { if (+s[i]) m[c] = +s[i]; });
+  COSM_CATS.forEach((c, i) => { if (+s[i]) m[c] = +s[i]; }); m.wheelie = +s[COSM_CATS.length] || 0;
   return cosmBuild(id, m);
 }
 // A copy of a car for sideSvg with its cosmetic parts on (the body moved by the ride height, the extra parts, the
@@ -61548,7 +61634,7 @@ function dynoSetup(id, m, car) {
   // The tires' drive grip (the physics' traction cap), with weight moving back as it accelerates and any downforce
   const gripK = CFG.muR * LONG_MU * (CFG.tractionMul || 1) * launchBite(), drv = CFG.drive;
   const grip = (v, acc) => gripK * (drv === 'awd' ? M * 9.81 + (dfF + dfR) * v * v
-    : drv === 'front' ? Math.max(0, M * (9.81 * CFG.b - Math.max(0, acc) * cgH) / wb) + dfF * v * v : M * (9.81 * CFG.a + Math.max(0, acc) * cgH) / wb + dfR * v * v);
+    : drv === 'front' ? Math.max(0, M * (9.81 * CFG.b - Math.max(0, acc) * cgH) / wb) + dfF * v * v : M * Math.min(9.81, (9.81 * CFG.a + Math.max(0, acc) * cgH) / wb) + dfR * v * v);
   // A flat-out run from a standstill, as carStats runs one but on the curve above: shifts take their time (a manual's
   // drive gone, an automatic's dipped), each gear changed where the box changes it flat out
   const shiftT = kind === 'manual' ? CFG.shiftTime || 0.3 : kind === 'auto' ? autoShiftTime() : kind === 'dct' ? 0.1 : 0, dip = kind === 'auto' ? AUTO_DIP : kind === 'dct' ? 0.85 : 0;
@@ -64690,6 +64776,7 @@ function s3Gate(car, act, cat, raw) {
   const why = [];
   if (!s3HasSkill(J.skill)) why.push(`Learn ${s3Skill(J.skill).name.toLowerCase()} from Bill`);
   for (const t of J.tools) if (!s3ToolHere(t)) why.push(t === 'lift' ? 'Needs a lift: Bill\'s bay, or a garage with one' : `Needs ${/^[aeiou]/i.test(s3Tool(t).name) ? 'an' : 'a'} ${s3Tool(t).name.toLowerCase()}`);
+  if (act === 'part' && cat === 'wheelie' && Number(raw) && CAREER.hauler && CAREER.hauler.on === car.uid) why.push('Unhitch the trailer first');
   let item = null;
   if (J.item) {
     item = s3FindItem(car, J.item);
@@ -64862,7 +64949,7 @@ function s3PartsPage() {
     const cats = tab === 'perf' ? partCatsFor(r.body, p.engine).filter(c => c !== 'stability').concat(fiListFor(r.body, p.engine).length > 1 ? ['fi'] : []) : ['engine', 'box'];
     let tireHead = false;
     for (const cat of cats) {
-      const vals = cat === 'engine' ? swapsFor(r.body).slice(1) : cat === 'box' ? boxesFor(r.body).filter(k => k !== factoryBox(r.body)) : cat === 'fi' ? fiListFor(r.body, p.engine).map(o => o[0]).filter(v => v !== 'none') : [1, 2, 3];
+      const vals = cat === 'engine' ? swapsFor(r.body).slice(1) : cat === 'box' ? boxesFor(r.body).filter(k => k !== factoryBox(r.body)) : cat === 'fi' ? fiListFor(r.body, p.engine).map(o => o[0]).filter(v => v !== 'none') : partTiersFor(cat, r.body, p.engine).tiers.map((_, i) => i).slice(1);
       const list = vals.filter(v => !ownedOf(car, cat).includes(v) && !partIsDiy(r.body, cat, v, p.engine));   // (no parts in it: nothing to order)
       if (!list.length) continue;
       const T = cat === 'engine' ? {name: 'Engine swaps'} : cat === 'box' ? {name: 'Transmissions'} : cat === 'fi' ? {name: 'Forced induction'} : partTiersFor(cat, r.body, p.engine);
@@ -72686,6 +72773,7 @@ const hlKeep = () => { const T = hlOn(); if (T && S.trk) T.hd = +S.trlH.toFixed(
 
 function hlHitch(p) {
   const T = hlT(), car = hlLoad(), why = hlWeak(CAREER_CAR, car); if (why) { log(why, 'bad'); return; }
+  if (barTier(CFG.body, CAREER_CAR.parts)) { log('The wheelie bar is in the way of the hitch. Take it off first.', 'bad'); return; }   // (097)
   T.on = CAREER_CAR.uid; delete T.x; delete T.y; delete T.h; delete T.at;
   hlApply(); hlSet(p.h); careerSave(); sfx('clunk');
   log(`Hitched up. ${car ? `The ${rosterOf(car).name} is on it: leave plenty of room to stop.` : 'Swing wide in the turns, it cuts the corner.'}`, 'ok');
@@ -76622,7 +76710,9 @@ const PART_TIERS = {
     {name: 'Budget tires', stat: 'Factory grip', note: 'Whatever was cheapest at the time. Hard as rocks.'},
     {name: 'Sport tires', stat: '+10% grip on pavement', note: 'A proper performance road tire.', price: 450, grip: 1.1, loose: 0.97},
     {name: 'Semi-slicks', stat: '+20% grip on pavement', note: 'Barely any tread. A little weak until they are warm, then brilliant. Legal-ish.', price: 900, grip: 1.2, loose: 0.92},
-    {name: 'Racing slicks', stat: '+30% grip on pavement', note: 'No tread at all. They slide about until a few corners have warmed them up. Do not get caught in the rain.', price: 1600, grip: 1.3, loose: 0.85}]},
+    {name: 'Racing slicks', stat: '+30% grip on pavement', note: 'No tread at all. They slide about until a few corners have warmed them up. Do not get caught in the rain.', price: 1600, grip: 1.3, loose: 0.85},
+    // (2026-12-31, for real wheelies: dragMu is the pull in a straight line when warm, in g on the driven tires; 090's launchBite)
+    {name: 'Drag slicks', stat: 'More than twice the grip off the line, only +5% in corners', note: 'Tall, soft and wrinkled, made for one thing: launching straight. Do a burnout first, they are no good cold. They wallow in corners and are hopeless in the rain. With enough power and short enough gears they will pick the front wheels up.', price: 2400, grip: 1.05, loose: 0.78, dragMu: 2.95}]},
   // Dirt tires: how the car copes off the pavement (on grass and dirt). offGrip is the share of its grip it keeps there,
   // offDrag how hard the soft ground holds it back (m/s/s), road the small price paid on pavement. Stock road tread keeps
   // 62% (a street tire on loose gravel) and drags 1.2.
@@ -76677,7 +76767,15 @@ const PART_TIERS = {
     {name: 'Factory hitch', stat: '', note: 'A ball on the bumper and good intentions.', tow: 1, hold: 1, sag: 1, cool: 0},
     {name: 'Heavy-duty hitch', stat: '', note: 'A frame-mounted receiver and a hitch that spreads the weight over both axles. The trailer pushes the truck about less.', price: 300, tow: 1.15, hold: 0.85, sag: 0.85, cool: 0},
     {name: 'Hitch and rear springs', stat: '', note: 'Adds helper springs at the back. The tail stops sagging, and it takes more speed to start a sway.', price: 600, tow: 1.2, hold: 0.7, sag: 0.4, cool: 0},
-    {name: 'Hitch, springs and cooler', stat: '', note: 'Adds a transmission cooler, so long climbs with a load run about 10 °C cooler.', price: 950, tow: 1.25, hold: 0.7, sag: 0.4, cool: 10}]}
+    {name: 'Hitch, springs and cooler', stat: '', note: 'Adds a transmission cooler, so long climbs with a load run about 10 °C cooler.', price: 950, tow: 1.25, hold: 0.7, sag: 0.4, cool: 10}]},
+  // Wheelie bars for rear-drive cars (2026-12-31, the user: "add wheelie bars"; the ATC has its own, ATC_PARTS). ang: how far up the nose
+  // is, in radians, when the casters touch the road; out: how far past the tail they sit, in meters (097). A longer bar takes
+  // less weight off the rear tires to hold the nose down. Older saves have none: a missing part is stage 0
+  wheelie: {name: 'Wheelie bar', icon: 'wbar', tiers: [
+    {name: 'No bar', stat: 'None', note: 'Most cars never need one. If the front wheels come up, only the tail on the road stops them.'},
+    {name: 'Short wheelie bar', stat: 'Stops wheelies at 9 degrees', note: 'Two tubes and a pair of casters just past the bumper. The nose still comes up for the crowd, and the tail stays off the road. Leaning on it takes weight off the rear tires.', price: 280, ang: 0.157, out: 0.25, kg: 9},
+    {name: 'Drag wheelie bar', stat: 'Stops wheelies at 6 degrees', note: 'Longer, braced and set lower. It catches the nose sooner and steals less grip from the rear tires.', price: 620, ang: 0.105, out: 0.65, kg: 14},
+    {name: 'Long drag bar', stat: 'Stops wheelies at 3 degrees', note: 'A yard of chromoly behind the bumper. The front tires only skim up, so the power goes into going forward. Mind it when you park.', price: 1150, ang: 0.052, out: 1.05, kg: 19}]}
 };
 // The gears a car runs with its transmission part: stock, a shorter final drive, closer ratios (each gear pulled toward
 // top gear: ratio' = top x (ratio / top)^close). A hand-set final drive (m.gearTune.fd) counts from stage 1, hand-set
@@ -76693,13 +76791,13 @@ function gearSet(id, m) {
   return {fd, ratios, n};
 }
 const PART_CATS = Object.keys(PART_TIERS);
-// Tires are three kinds in the save (road 'tyres', 'dirt' and 'winter', each stock or stage 1-3) but one menu: ten sets,
+// Tires are three kinds in the save (road 'tyres', 'dirt' and 'winter', each stock or a stage) but one menu: eleven sets,
 // one on the car at a time. Putting one on takes the other kinds off, and each set keeps its own wear (310).
 const TIRE_CATS = ['tyres', 'dirt', 'winter'];
 const TIRE_GROUPS = {tyres: 'Road', dirt: 'Dirt', winter: 'Winter'};
 const fitTires = (parts, cat, n) => { for (const c of TIRE_CATS) parts[c] = c === cat ? n : 0; };   // (n 0: back to stock)
 const tireCatsFor = (id, eng) => partCatsFor(id, eng).filter(c => TIRE_CATS.includes(c));
-// The sets the menu offers this car: stock first, then each kind's three stages (the ATC only has its balloon tires)
+// The sets the menu offers this car: stock first, then each kind's stages (the ATC only has its balloon tires)
 const tireSetsFor = (id, eng) => tireCatsFor(id, eng).flatMap((cat, i) => partTiersFor(cat, id, eng).tiers.map((t, n) => ({cat, n, key: n ? cat + ':' + n : 'stock', t, icon: partTiersFor(cat, id, eng).icon})).slice(i ? 1 : 0));
 // What each set does on this car, for the cards: grip on a dry road, in the rain, on dirt, snow and ice, read from the
 // numbers applyMods sets for driving, so the menu can't disagree with the road. CFG is loaded for a moment, then put back.
@@ -76825,7 +76923,7 @@ for (const t of ATC_PARTS.wheelie.tiers) if (t.ang) t.parts = wheelieBarParts(t.
 // A motorcycle has no carpet to strip and no coilovers off a car's shelf: the same gains under the names and prices of the
 // bike shop, and no "dirt tires" category for a motocrosser, which comes on knobbies.
 const isBike = id => !!(CARS[id] && CARS[id].shape && CARS[id].shape.bike);
-const bikeTiers = (cat, name, rows) => ({name, icon: PART_TIERS[cat].icon, tiers: PART_TIERS[cat].tiers.map((t, i) => Object.assign({}, t, {name: rows[i][0], note: rows[i][1]}, t.price ? {price: rows[i][2]} : {}))});
+const bikeTiers = (cat, name, rows) => ({name, icon: PART_TIERS[cat].icon, tiers: PART_TIERS[cat].tiers.slice(0, rows.length).map((t, i) => Object.assign({}, t, {name: rows[i][0], note: rows[i][1]}, t.price ? {price: rows[i][2]} : {}))});
 const BIKE_PARTS = {
   exhaust: bikeTiers('exhaust', 'Exhaust', [['Stock exhaust', 'Quiet, heavy and approved by somebody.'], ['Slip-on muffler', 'A lighter can on the stock header. Twenty minutes with an Allen key.', 140], ['Full system', 'Header and can, tuned for the top end, and the carbs or the computer set up to match.', 380], ['Open race pipe', 'A header and a megaphone. The neighbors will know when you leave and when you get back.', 620]]),
   weight: bikeTiers('weight', 'Weight reduction', [['Stock weight', 'Every bracket, guard and reflector it left the factory with.'], ['Stripped', 'Passenger pegs, reflectors, tool kit, plate hanger and stands off.', 60], ['Light parts', 'A lithium battery, aluminum bars and sprockets, titanium bolts.', 450], ['Works bike', 'Magnesium covers, a carbon subframe and a very small seat.', 1400]]),
@@ -76852,11 +76950,11 @@ function brakeTiers(id) {
       {stat: `Good for ${few} hard stop${q.n === 1 ? '' : 's'} in a row from ${q.mph} mph${n && ft(n) > 0 ? `, 60-0 ${ft(n)} ft shorter${n > 2 ? ' once warm' : ''}` : ''}`});
   })});
 }
-const partCatsFor = (id, eng) => { const L = partCatsAll(id, eng); return hlTows(id) ? L : L.filter(c => c !== 'tow'); };
+const partCatsFor = (id, eng) => { const L = partCatsAll(id, eng); return L.filter(c => (c !== 'tow' || hlTows(id)) && (c !== 'wheelie' || isAtc(id) || barFits(id))); };
 const partCatsAll = (id, eng) => CARS[id] && CARS[id].horse ? ['ecu'] : isAtc(id) ? Object.keys(ATC_PARTS)
   : isElectric(id, eng) ? PART_CATS.filter(c => c !== 'exhaust' && c !== 'flywheel' && c !== 'cooling' && c !== 'nitrous')
   : CARS[id] && CARS[id].rearAssist ? PART_CATS.filter(c => c !== 'nitrous') : PART_CATS;   // (Greta's X button is her rear motor)
-const partTiersFor = (cat, id, eng) => cat === 'tow' ? towTiers(id) : cat === 'brakes' && CARS[id].r && !CARS[id].horse ? brakeTiers(id) : isAtc(id) && ATC_PARTS[cat] ? ATC_PARTS[cat] : isBike(id) && BIKE_PARTS[cat] ? BIKE_PARTS[cat] : cat === 'ecu' && CARS[id] && CARS[id].horse ? (CARS[id].horse.biped ? BOOM_FUEL : STEROIDS) : cat === 'ecu' && isElectric(id, eng) ? OVERCLOCK
+const partTiersFor = (cat, id, eng) => cat === 'tow' ? towTiers(id) : cat === 'wheelie' && barFits(id) ? barTiers(id) : cat === 'brakes' && CARS[id].r && !CARS[id].horse ? brakeTiers(id) : isAtc(id) && ATC_PARTS[cat] ? ATC_PARTS[cat] : isBike(id) && BIKE_PARTS[cat] ? BIKE_PARTS[cat] : cat === 'ecu' && CARS[id] && CARS[id].horse ? (CARS[id].horse.biped ? BOOM_FUEL : STEROIDS) : cat === 'ecu' && isElectric(id, eng) ? OVERCLOCK
   : cat === 'ecu' && fuelOf(id, eng) ? (fuelOf(id, eng) === 'carb' ? CARB_TUNE : MECH_TUNE) : PART_TIERS[cat];
 // The names of the tuning parts fitted, for the garage cards and the trial sheet
 function tierNames(m, id) { return partCatsFor(id, m.engine).filter(c => tierOf(m[c])).map(c => partTiersFor(c, id, m.engine).tiers[tierOf(m[c])].name); }
@@ -76951,7 +77049,7 @@ const ttCard = (id, cat, n, t, on, bars = '') => { const open = partUnlocked(id,
   return `<button type="button" class="tt-tier t${n}${on ? ' on' : ''}" data-tier="${cat}:${n}"${open ? '' : ' disabled'}>
     <span class="lv">${n ? 'STAGE ' + n : 'STOCK'}${on ? ' · FITTED' : !open ? ' · LOCKED' : ''}</span>
     <b>${t.name}</b><span class="stat">${t.stat || ''}</span>${bars}<small>${kt(t.note || '')}</small></button>`; };
-// The Tires row: stock, then stages 1-3 of each kind, and the cards with every set's grip (worked out only when open)
+// The Tires row: stock, then each kind's stages, and the cards with every set's grip (worked out only when open)
 function ttTireRow(id, m) {
   const cats = tireCatsFor(id, m.engine), sets = tireSetsFor(id, m.engine), onKey = tireSetKey(m), on = sets.find(q => q.key === onKey) || sets[0];
   const shown = TT_INFO.has(id + ':tires'), many = cats.length > 1;
@@ -77034,6 +77132,7 @@ document.addEventListener('click', e => {
   const box = b.closest('[data-modcar]'), [cat, n] = b.dataset.tier.split(':'), m = modsFor(box.dataset.modcar);
   if (TIRE_CATS.includes(cat)) fitTires(m, cat, Number(n)); else m[cat] = Number(n);
   saveMods();
+  if (cat === 'wheelie') cosmRefreshPics(box.dataset.modcar);   // (the one tuning part that shows in the card's picture)
   if (cat === 'transmission' || TIRE_CATS.includes(cat) || b.classList.contains('tt-tier')) { buildModLists(); return; }   // the gearing panel comes and goes; the tire row and cards relabel
   box.querySelectorAll(`.tt-chips [data-tier^="${cat}:"]`).forEach(x => x.classList.toggle('on', x === b));
   const info = b.closest('.tt-part').nextElementSibling;
@@ -77080,7 +77179,7 @@ function applyMods(id, mm) {
   if (fw.rev && !EV) { CFG.revMul = fw.rev; CFG.idleTq *= fw.idle; }
   // A set's pavement figure (a road tire's grip, a dirt tire's road) is for pavement: off it looseMul (090) takes it back out,
   // leaving the dirt figure, or for a road tire its loose share
-  if (ty.grip && !tierOf(m.dirt) && !tierOf(m.winter)) { CFG.muF *= ty.grip; CFG.muR *= ty.grip; CFG.looseMul = (ty.loose || 1) / ty.grip; }   // one set of tires: dirt tires replace road ones
+  if (ty.grip && !tierOf(m.dirt) && !tierOf(m.winter)) { CFG.muF *= ty.grip; CFG.muR *= ty.grip; CFG.looseMul = (ty.loose || 1) / ty.grip; if (ty.dragMu) { CFG.dragMu = ty.dragMu; CFG.Ks *= 2; CFG.mw *= 1.5; } }   // one set of tires: dirt tires replace road ones
   const dt = PART_TIERS.dirt.tiers[tierOf(m.dirt)];
   // A machine built for the dirt (the ATC's balloon tires) starts from its own off-road figures
   CFG.dirtGrip = Math.max(dt.offGrip || 0.62, CFG.offGrip || 0); CFG.dirtDrag = Math.min(dt.offDrag ?? 1.2, CFG.offDrag ?? 9);
@@ -77099,11 +77198,11 @@ function applyMods(id, mm) {
   // How fast the tread wears (softer compounds faster) and how much grip is left in the rain: a slick has no tread to
   // clear the water, so it is treacherous there; dirt tires and a three-wheeler's balloon tires cope best
   const tt = tierOf(m.tyres), dtt = tierOf(m.dirt), trike = !!(CARS[id].shape && CARS[id].shape.trike);
-  CFG.tireWear = dtt ? [1, 1.15, 1.4, 1.8][dtt] : [1, 1.25, 1.7, 2.3][tt] * (trike ? 0.8 : 1);
-  CFG.wetGrip = dtt ? [0.74, 0.76, 0.8, 0.72][dtt] : trike ? 0.8 : [0.74, 0.8, 0.6, 0.4][tt];   // (real wet skidpad tests: a good road tire keeps 75-85% of its dry grip)
+  CFG.tireWear = dtt ? [1, 1.15, 1.4, 1.8][dtt] : [1, 1.25, 1.7, 2.3, 3.2][tt] * (trike ? 0.8 : 1);
+  CFG.wetGrip = dtt ? [0.74, 0.76, 0.8, 0.72][dtt] : trike ? 0.8 : [0.74, 0.8, 0.6, 0.4, 0.34][tt];   // (real wet skidpad tests: a good road tire keeps 75-85% of its dry grip)
   // ...and in snow (the mountain pass), as a share of that tire's own dry grip: chunky off-road tread bites into it best,
   // summer performance rubber goes hard and slides, and a slick is close to hopeless
-  CFG.snowGrip = dtt ? [0.38, 0.5, 0.52, 0.5][dtt] : trike ? 0.45 : CFG.snowBase && !tt ? CFG.snowBase : [0.38, 0.25, 0.18, 0.12][tt];
+  CFG.snowGrip = dtt ? [0.38, 0.5, 0.52, 0.5][dtt] : trike ? 0.45 : CFG.snowBase && !tt ? CFG.snowBase : [0.38, 0.25, 0.18, 0.12, 0.1][tt];
   // (a car's own tires are what it came with: an economy car's all-seasons keep about 40% in snow, a sports car's summer
   // performance tires much less, so on packed snow every stock car ends up near 0.3 g)
   if (!dtt && !tt && !trike && !CFG.snowBase) { const mu0 = CARS[id].grip ? CARS[id].grip[1] : 0.95; CFG.snowGrip = clamp(0.38 - (mu0 - 0.9) * 0.6, 0.22, 0.42); }   // (packed snow: about 0.3 g for an all-season tire, 0.2 for a summer one)
@@ -77111,7 +77210,7 @@ function applyMods(id, mm) {
   if (wnt) { CFG.tireWear = wn.wear; CFG.wetGrip = wn.wet; CFG.snowGrip = clamp(wn.snow * muOwn / CFG.muR, 0.4, 1.1); }
   // How much grip a tire loses once it slides well past its peak: harder, grippier rubber drops off more sharply; chunky
   // dirt tread is more forgiving
-  CFG.slideDrop = dtt || wnt ? 0.06 : trike ? 0.06 : [0.08, 0.08, 0.09, 0.1][tt];
+  CFG.slideDrop = dtt || wnt ? 0.06 : trike ? 0.06 : [0.08, 0.08, 0.09, 0.1, 0.1][tt];
   if (su.stiff) { CFG.Cf *= su.stiff; CFG.Cr *= su.stiff; }
   if (su.grip) { CFG.muF *= su.grip; CFG.muR *= su.grip; }
   if (CFG.brakes) CFG.brakes = brakeSpec(id, partCatsFor(id, m.engine).includes('brakes') ? tierOf(m.brakes) : 0);   // (095)
@@ -77146,6 +77245,7 @@ function applyMods(id, mm) {
   if (box !== factoryBox(id)) CFG.modNames.unshift(boxName(id, box) + ' swap');
   // the ATC's wheelie bar: the angle it stops at, and its boxes drawn after the machine's own (as cosmetic parts are)
   { const wb = isAtc(id) ? ATC_PARTS.wheelie.tiers[tierOf(m.wheelie)] : null; CFG.whMax = wb && wb.ang || 0; if (CFG.whMax) { CFG.cosmParts = wb.parts; CFG.cosmKey = 'whbar' + tierOf(m.wheelie); } }
+  { const n = barTier(id, m), B = n && barGeom(id, n, (cosmBuild(id, m) || {}).rideDz || 0); if (B) { CFG.barAng = B.ang; CFG.barL = B.L; } }   // (a car's wheelie bar, 097)
   applyCosmetics(id, m);   // the cosmetic parts: aero, stance, wheels, roof and trim (405-cosmetics.js)
   CFG.hpEst = hp;   // rough power with the parts fitted
   if (CFG.modNames.length) CFG.power = `about ${Math.round(hp)} hp`;

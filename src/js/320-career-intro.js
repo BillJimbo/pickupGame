@@ -597,7 +597,7 @@ function carStats(car) {
       const dt = 0.01, ratio = CFG.ratios[g] * CFG.fd, wheel = v / CFG.r * ratio * 30 / Math.PI;
       const rpm = CFG.electric ? Math.max(wheel, 1) : Math.max(wheel, Math.min(CFG.tqPeak || 3500, CFG.redline * 0.6));   // the clutch slips off the line
       const T = CFG.electric ? CFG.peakTq * (CFG.tqMul || 1) * cond * Math.min(1, (CFG.tqPeak || 7000) / rpm) : CFG.peakTq * torqueCurve(rpm) * tqK;
-      const Fz = (CFG.drive === 'awd' ? m * 9.81 : m * (9.81 * share + (CFG.drive === 'front' ? -1 : 1) * Math.max(0, acc) * cgH / wb)) + dfD * v * v;
+      const Fz = (CFG.drive === 'awd' ? m * 9.81 : m * clamp(9.81 * share + (CFG.drive === 'front' ? -1 : 1) * Math.max(0, acc) * cgH / wb, 0, 9.81)) + dfD * v * v;   // (never more than the whole car: 097)
       const F = pause > 0 ? 0 : Math.min(T * ratio * eff / CFG.r, CFG.muR * Fz * (CFG.tractionMul || 1) * launchBite(), CFG.wheelieA && isBike(CFG.body) ? CFG.mass * CFG.wheelieA * 1.05 : 1e9);   // (a bike: only as hard as keeps the front wheel near the ground)
       acc = F / mEff - (0.15 + 0.00035 * (CFG.dragMul || 1) * v * v);
       v = Math.max(0, v + acc * dt); t += dt; pause -= dt;
@@ -660,7 +660,7 @@ function crBill() {
     .concat(partCatsFor(r.body, p.engine).flatMap(c => {
       if (TIRE_CATS.includes(c)) {   // one Tires tile for every kind, showing the set that is on
         const kinds = tireCatsFor(r.body, p.engine), on = tireSetsFor(r.body, p.engine).find(q => q.key === tireSetKey(p));
-        return c === kinds[0] && on ? [{id: 'tires', name: kinds.length > 1 ? 'Tires' : partTiersFor(c, r.body, p.engine).name, icon: on.icon, level: on.n, max: 3, fitted: on.t.name}] : [];
+        return c === kinds[0] && on ? [{id: 'tires', name: kinds.length > 1 ? 'Tires' : partTiersFor(c, r.body, p.engine).name, icon: on.icon, level: on.n, max: partTiersFor(on.cat, r.body, p.engine).tiers.length - 1, fitted: on.t.name}] : [];
       }
       const T = partTiersFor(c, r.body, p.engine); return [{id: c, name: T.name, icon: T.icon, level: tierOf(p[c]), max: 3, fitted: T.tiers[tierOf(p[c])].name}]; }));
   if (!cats.find(c => c.id === CR_PART_CAT)) CR_PART_CAT = 'fi';

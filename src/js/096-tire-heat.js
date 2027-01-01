@@ -13,6 +13,7 @@ const TIRE_KINDS = {
   sport: {cold: 5, warm: 40, raw: 0.96, hot: 112, low: 0.88},
   semi: {cold: 10, warm: 60, raw: 0.92, hot: 116, low: 0.87},
   slick: {cold: 10, warm: 68, raw: 0.84, hot: 122, low: 0.86},
+  drag: {cold: 10, warm: 72, raw: 0.74, hot: 135, low: 0.85},   // (drag slicks: a burnout first, or they spin)
   terrain: {cold: 0, warm: 0, raw: 1, hot: 100, low: 0.87},
   mud: {cold: 0, warm: 0, raw: 1, hot: 90, low: 0.85},
   rally: {cold: 0, warm: 0, raw: 1, hot: 100, low: 0.87},
@@ -27,7 +28,7 @@ const TIRE_GREASE = 50;
 function tireSpec(id, m = {}) {
   const C = CARS[id]; if (C.horse) return null;
   const dt = tierOf(m.dirt), wt = tierOf(m.winter), ty = tierOf(m.tyres), mu = C.grip ? C.grip[1] : 0.95;
-  const k = isAtc(id) ? 'balloon' : dt ? ['', 'terrain', 'mud', 'rally'][dt] : wt ? 'winter' : ty ? ['', 'sport', 'semi', 'slick'][ty] : C.semi ? 'truck' : 'street';
+  const k = isAtc(id) ? 'balloon' : dt ? ['', 'terrain', 'mud', 'rally'][dt] : wt ? 'winter' : ty ? ['', 'sport', 'semi', 'slick', 'drag'][ty] : C.semi ? 'truck' : 'street';
   return {k: TIRE_KINDS[k], name: k, c: (isBike(id) ? 2000 : 3000) * Math.pow((C.mass || 1300) / 1300, 0.7) * Math.pow(clamp(mu, 0.7, 1.4) / 0.95, 1.5)};
 }
 const tireGripAt = (K, T) => {
@@ -56,7 +57,7 @@ function tireHeat(dt, qF, qR) {
   const w = WARMTH[warmKey()]; if (w) w.tr = [S.trF, S.trR];   // (kept for when you get back in: 080)
   const k = Math.min(S.tkF, S.tkR), drift = MAP_KIND === 'drift' || driftHere();
   if (!S.trTold && k < 0.96 && Math.max(S.trF, S.trR) > W.k.hot) { S.trTold = true; if (!drift) log('Your tires are too hot and going greasy. Ease off for a bit and the grip comes back.', 'warn'); }
-  if (!S.trCold && k < 0.95 && Math.max(S.trF, S.trR) < W.k.warm && (S.tireUse || 0) > 0.8 && v > 9 && !loose) { S.trCold = true; log(W.name === 'slick' ? 'Cold slicks: they wake up after a few corners. Easy until then.' : 'These tires grip best warm. Give them a few corners.', 'warn'); }
+  if (!S.trCold && k < 0.95 && Math.max(S.trF, S.trR) < W.k.warm && (S.tireUse || 0) > 0.8 && v > 9 && !loose) { S.trCold = true; log(W.name === 'drag' ? 'Cold drag slicks: spin them up in a burnout before you launch.' : W.name === 'slick' ? 'Cold slicks: they wake up after a few corners. Easy until then.' : 'These tires grip best warm. Give them a few corners.', 'warn'); }
 }
 // How warm they start: as you left them, or as cold as the day, so a burnout before a run is worth doing on soft tires. A race,
 // timed run or online game starts with them ready: nobody is held on a grid on cold slicks
