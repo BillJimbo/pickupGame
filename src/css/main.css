@@ -23,6 +23,8 @@ body.snes canvas{image-rendering:crisp-edges;image-rendering:pixelated}
 #dmgFigs span{font-size:10.5px;color:var(--dim)} #dmgFigs b{font:700 19px/1.1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.02em}
 #dmgFigs .f1{color:var(--accent)} #dmgFigs .f2{color:var(--bad)} #dmgFigs .f3{color:#7fd88a} #dmgFigs .f4{color:#7fc4ff}
 #xstats{margin-top:9px;border-top:1px solid var(--line);padding-top:8px}
+#xstats kbd{font:inherit;font-size:10px;color:var(--ink);border:1px solid var(--line);border-radius:3px;padding:0 4px;margin-left:3px}
+body.touch #xstats kbd,body.pad #xstats kbd{display:none}   /* (a tap, or a button of your choice, does it there) */
 #xsRows{margin-top:5px;font-size:11px;line-height:1.5;font-variant-numeric:tabular-nums}
 #xsRows div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;white-space:nowrap}
 #xsRows span{color:var(--dim);font-size:10.5px} #xsRows b{font-weight:600}

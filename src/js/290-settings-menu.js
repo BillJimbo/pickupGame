@@ -32,7 +32,7 @@ const SET_TABS = [
       {key: 'units', name: 'Speed units', note: 'Miles or kilometers, everywhere in the game.', opts: [['mph', 'mph'], ['kph', 'km/h']]},
       {key: 'line', name: 'Racing line', note: 'Painted on the road ahead: green flat out, yellow lift, red brake. {k:line} switches it during a drive.', opts: ON_OFF},
       {key: 'tips', name: 'Pop-up tips', note: 'Hints while you drive. Warnings about damage and penalties always show.', opts: ON_OFF},
-      {key: 'xstats', name: 'Extended stats', note: 'Mileage, fuel, distance, temperature and power, under the damage diagram.', opts: [['off', 'Closed'], ['on', 'Open']]}]],
+      {key: 'xstats', name: 'Extended stats', note: 'Mileage, fuel, distance, temperature and power, under the damage diagram. {k:stats} opens and closes it during a drive.', opts: [['off', 'Closed'], ['on', 'Open']]}]],
     ['Multiplayer', [
       {key: 'onlineSig', name: 'Horns and messages', note: 'What other players send you. One player can be muted in the room\'s list.', opts: ON_OFF}]]]},
   {id: 'sound', name: 'Sound', groups: [
@@ -77,12 +77,12 @@ const ACTIONS = [['throttle', 'Throttle', 'KeyW'], ['brake', 'Brake / rein back'
   ...[1, 2, 3, 4, 5, 6, 7, 8].map(n => ['g' + n, 'Gear ' + n, 'Digit' + n]), ['rev', 'Reverse', 'KeyR'], ['neutral', 'Neutral', 'KeyN'],
   ['up', 'Shift up', 'KeyE'], ['down', 'Shift down', 'KeyQ'],
   ['x', 'Nitrous / thrusters / assist motor', 'KeyX'], ['h', 'Special ability', 'KeyH'], ['holdThr', 'Hold the throttle', 'KeyK'], ['holdClu', 'Hold the clutch', 'KeyJ'],
-  ['lights', 'Headlights on / off (hold: flash)', 'KeyL'], ['view', 'Change camera (hold: trackside)', 'KeyV'], ['line', 'Racing line on / off', 'KeyG'], ['map', 'World map (open world)', 'KeyM'], ['enter', 'Go inside (story)', 'KeyT'], ['fs', 'Full screen', 'KeyF'], ['photo', 'Photo mode', 'KeyP'], ['radio', 'Radio: next station (hold: off)', 'KeyB'],
+  ['lights', 'Headlights on / off (hold: flash)', 'KeyL'], ['view', 'Change camera (hold: trackside)', 'KeyV'], ['line', 'Racing line on / off', 'KeyG'], ['stats', 'Extended stats, open / closed', 'KeyO'], ['map', 'World map (open world)', 'KeyM'], ['enter', 'Go inside (story)', 'KeyT'], ['fs', 'Full screen', 'KeyF'], ['photo', 'Photo mode', 'KeyP'], ['radio', 'Radio: next station (hold: off)', 'KeyB'],
   ['horn', 'Horn', 'KeyZ'], ['flash', 'Flash the headlights', 'KeyY'], ['chat', 'Quick chat (online)', 'KeyU']];
 // The Controls tab lists them in these groups (an action left out of all of them joins the last)
 const BIND_GROUPS = [['Driving', ['throttle', 'brake', 'left', 'right', 'clutch', 'ebrake', 'crank', 'lights', 'horn', 'flash']],
   ['Gears', ['up', 'down', 'neutral', 'rev', 'g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7', 'g8']],
-  ['Extras', ['x', 'h', 'holdThr', 'holdClu', 'radio', 'chat']], ['Camera and screen', ['view', 'photo', 'line', 'map', 'enter', 'fs']]];
+  ['Extras', ['x', 'h', 'holdThr', 'holdClu', 'radio', 'chat']], ['Camera and screen', ['view', 'photo', 'line', 'stats', 'map', 'enter', 'fs']]];
 for (const [id] of ACTIONS) if (!BIND_GROUPS.some(g => g[1].includes(id))) BIND_GROUPS[BIND_GROUPS.length - 1][1].push(id);
 const FIXED_KEYS = ['Escape', 'Backquote', 'Backspace', 'Enter', 'Tab', 'MetaLeft', 'MetaRight'];
 let KEYMAP = null, SET_CAPTURE = null;
@@ -246,6 +246,7 @@ function closeSettings() { $('settings').hidden = true; SET_RESET = false; SET_C
 function refreshKeyTexts(light) {
   document.querySelectorAll('.k-fs').forEach(x => { x.textContent = keyLabel('fs'); });
   document.querySelectorAll('.k-x').forEach(x => { x.textContent = keyLabel('x'); });
+  document.querySelectorAll('.k-stats').forEach(x => { x.textContent = keyLabel('stats'); });
   if (touchOn()) $('fsBtn').textContent = 'Full screen';
   else if (!FS_BLOCKED) $('fsBtn').textContent = document.fullscreenElement ? `Exit full screen (${keyLabel('fs')})` : `Full screen (${keyLabel('fs')})`;
   for (const [id, car] of Object.entries(CARS)) { const ul = $('spec-' + id); if (ul) ul.innerHTML = car.specs.map(s => `<li>${kt(s)}</li>`).join(''); }
@@ -394,6 +395,7 @@ addEventListener('keydown', e => {
     case 'KeyB': if (!e.repeat) radioKeyDown(); break;   // the radio (375): a tap tunes on, a hold switches it off   // headlights on and off (the Celica's pop-ups)
     case 'KeyV': if (S.tip) { S.tipCam = !S.tipCam; break; } VHOLD = {t0: performance.now(), on: false}; break;   // (a tap switches, a hold turns the trackside camera on or off: see vHoldStep)
     case 'KeyG': if (!e.repeat) { SETTINGS.line = SETTINGS.line === 'off' ? 'on' : 'off'; saveSettings(); log(SETTINGS.line === 'off' ? 'Racing line off.' : hasRacingLine() ? 'Racing line on: green flat out, yellow lift, red brake.' : 'Racing line on (not on this map).'); } break;
+    case 'KeyO': SETTINGS.xstats = SETTINGS.xstats === 'on' ? 'off' : 'on'; saveSettings(); sfx('switch'); break;   // the extended stats, top left (253 follows the setting)
     case 'KeyM': if (!e.repeat && MAP_KIND === 'world' && WORLD) { WORLD.big = !WORLD.big; sfx('switch'); } break;   // the open world's map, open or closed
     case 'Backspace': if (S.finished) leaveDrive('races'); else showPause(); break;   // (as Esc: the pause screen, with the way out on it; once a drive is over, straight back)
   }
