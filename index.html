@@ -75136,7 +75136,7 @@ function csPage() {
   if (CART.open === 'curb') return `<div class="cs">${head}${cartPage('curb')}</div>`;
   if (!car) return `<div class="cs">${head}<p class="cs-none">You need a car before you can dress one up. Try the Marketplace.</p></div>`;
   const r = rosterOf(car), body = r.body, cats = csCats(body);
-  const sel = `<div class="cs-car"><label>Show parts on <select id="csCar">${cars.map(c => `<option value="${c.uid}"${c === car ? ' selected' : ''}>${cartCar(c)}</option>`).join('')}</select></label></div>`;
+  const sel = `<div class="cs-car"><label>For your <select id="csCar">${cars.map(c => `<option value="${c.uid}"${c === car ? ' selected' : ''}>${cartCar(c)}</option>`).join('')}</select></label></div>`;
   const foot = `<p class="cs-foot">Parts arrive in about ${PP_MIN} minutes. Fitting them takes no tools or lessons: look at the car and ${touchOn() && !PAD.live ? 'use its Work button' : padRoom('press R')}. Tops to swap are free, at the workbench.<br>Visitor no. ${(48213 + CAREER.day * 37).toLocaleString('en-US')} · Best viewed at 1024 x 768</p>`;
   if (!cats.length) return `<div class="cs">${top(sel)}<p class="cs-none">Sorry, we have nothing that fits the ${r.name}. We do cars, vans, SUVs and pickups: no bikes, three-wheelers, trailers or livestock.</p>${foot}</div>`;
   if (!cats.includes(CS.cat) || !cosmFits(body, CS.cat, CS.n)) csPick(car, CS.cat);
@@ -75265,7 +75265,7 @@ function ccNeeds(J) {
 }
 function ccRow(car, key, name, stat, note, icon, J, n = 1) {
   const q = cartState(car, key), inIt = cartN(car, key), uni = !!S3_UNI[key], k = q.k === 'buy' && inIt ? 'cart' : q.k, have = uni && (q.n || q.way) ? `You have ${q.n || 0}${q.way ? `, and ${q.way} on the way` : ''}.` : '';
-  const tag = k === 'way' ? `On its way: ${s3DueHtml(q.it, true)}` : k === 'buy' && (uni || !car || key.startsWith('tool:')) ? (key.startsWith('tool:') ? 'For sale' : 'Fits any car') : k === 'buy' && q.more ? 'Fits: one more for your other one' : CC_TAG[k];
+  const tag = k === 'way' ? `On its way: ${s3DueHtml(q.it, true)}` : k === 'buy' && (uni || !car || key.startsWith('tool:')) ? (key.startsWith('tool:') ? 'For sale' : 'Fits any car') : k === 'buy' && q.more ? `One ${s3FindItem(car, key) ? 'on your shelf' : 'on its way'}, room for another` : CC_TAG[k];
   const step = uni && k === 'cart' ? `<span class="sc-n"><button type="button" data-cc="n" data-key="${key}" data-d="-1" aria-label="One fewer">−</button><b>${Math.min(inIt, q.room)}</b><button type="button" data-cc="n" data-key="${key}" data-d="1" aria-label="One more"${inIt < q.room ? '' : ' disabled'}>+</button></span>` : '';
   const btn = k === 'buy' || k === 'cart' ? `<button type="button" class="cc-add${k === 'cart' ? ' in' : ''}" ${cartAttr(cartLoose(key) ? null : car, [key], n)} aria-pressed="${k === 'cart'}">${k === 'cart' ? 'Take out' : n > 1 ? `Add ${n} to cart` : 'Add to cart'}</button>` : '';
   return `<div class="cc-row ${k}"><span class="cc-pic">${ccIc(icon || 'wrench')}</span><div class="cc-what"><b>${name}</b>${stat ? `<span class="cc-stat">${stat}</span>` : ''}${note ? `<p>${note}</p>` : ''}${have ? `<p>${have}</p>` : ''}${k === 'fitted' || k === 'owned' ? '' : ccNeeds(J)}</div>
