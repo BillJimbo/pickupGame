@@ -37501,7 +37501,7 @@ function coastWoods(C, s, o, x, y) {
 // is steep, in bands; grass and low brush on the headlands; the forest's dark floor
 function coastGround(x, y, sf, snow) {
   const C = COAST_H || coastData(), z = coastRaw(x, y);
-  const gx = coastRaw(x + 1.2, y) - coastRaw(x - 1.2, y), gy = coastRaw(x, y + 1.2) - coastRaw(x, y - 1.2), steep = Math.hypot(gx, gy) / 2.4, q = coastSpot(C, x, y), s = q.s | 0, o = q.o;
+  const gx = coastRaw(x + 1.6, y) - z, gy = coastRaw(x, y + 1.6) - z, steep = Math.sqrt(gx * gx + gy * gy) / 1.6, q = coastSpot(C, x, y), s = q.s | 0, o = q.o;
   const n1 = skyN(x / 9, y / 9), n2 = skyN(x / 2.1 + 50, y / 2.1), ck = C.cliff[s];
   if (o > 0 && C.turn[s] > 0.02 && o < COAST_RW + 1 + C.turn[s] * COAST_TW) { const k = 112 + n2 * 22; return snow ? [206, 210, 216] : [k, k * 0.95, k * 0.86]; }   // a turnout's gravel
   let c;
@@ -37526,12 +37526,23 @@ function coastGround(x, y, sf, snow) {
 const coastUnder = (x, y) => coastOnBridge(x, y, 1) ? 0 : surfaceAt(x, y);
 // Classic's ground: the sea is just the flat blue floor of it
 const coastTop = (x, y) => Math.max(0, coastElev(x, y));
+const CLASSIC_SEA = [84, 112, 126];
+// (its land, a color for every 2 m worked out the first time it is seen: Classic asks for every pixel of every frame)
+const CLASSIC_LAND = {px: null, snow: null};
+function classicGround(x, y, snow) {
+  const C = coastData(), L = CLASSIC_LAND, i = Math.max(0, Math.min(C.W - 1, Math.round((x - C.ox) / 2))), j = Math.max(0, Math.min(C.H - 1, Math.round((y - C.oy) / 2))), k = (j * C.W + i) * 3;
+  if (!L.px || L.snow !== !!snow) { L.px = new Uint8Array(C.W * C.H * 3); L.snow = !!snow; }
+  if (!L.px[k] && !L.px[k + 1]) { const c = coastGround(C.ox + i * 2, C.oy + j * 2, 0, snow); for (let m = 0; m < 3; m++) L.px[k + m] = clamp(c[m], 1, 255); }
+  return [L.px[k], L.px[k + 1], L.px[k + 2]];
+}
 function coastClassic(x, y, sf, snow) {
   if (sf) return snow ? SNOW_PAL[sf] || SNOW_PAL[0] : TERRAIN_PAL[sf];
-  const d = coastDepth(x, y);
-  if (d <= 0) return coastGround(x, y, 0, snow);
+  const r = Math.hypot(x - CAMX, y - CAMY), zr = coastRaw(x, y);
+  if (zr < 0 && r > 170) return CLASSIC_SEA;
+  const d = zr < 0 ? coastDepth(x, y) : 0;
+  if (d <= 0) return classicGround(x, y, snow);
   const t = performance.now() / 1000, f = (d * 0.62 + t * 0.105 + skyN(x / 40, y / 40)) % 1;
-  const far = smooth01(50, 170, Math.hypot(x - CAMX, y - CAMY));   // (into the plain color past the end of the ground)
+  const far = smooth01(50, 170, r);   // (into the plain color past the end of the ground)
   return d < 3.4 && f < 0.24 && skyN(x / 5, y / 5) > 0.35 ? mix3([214, 222, 224], [84, 112, 126], far * 0.6) : mix3(mix3([96, 128, 122], [62, 94, 112], smooth01(0.2, 5, d)), [84, 112, 126], far);
 }
 
