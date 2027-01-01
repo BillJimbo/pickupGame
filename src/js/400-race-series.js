@@ -300,7 +300,7 @@ function startEvent(i) {
   S.rain = ev.rain || 0;   // a wet race: less grip for everyone (see tireGrip), spray and rain on screen
   camS = null; THR_HOLD = null; CLU_HOLD = null; DUST.length = 0; EXHAUST.length = 0;
   $('log').innerHTML = '';
-  const strip = ev.map === 'strip', L = ROUTE_LEN, ais = ev.series.solo || ev.drift || ev.stage ? [] : makeField(ev, CAREER_CAR || {body: TT_USED.id});
+  const strip = ev.map === 'strip', L = ROUTE_LEN, ais = ev.series.solo || ev.drift || ev.stage || ev.econ ? [] : makeField(ev, CAREER_CAR || {body: TT_USED.id});
   RX = {ev, kind: strip ? 'strip' : 'circuit', L, laps: ev.laps || 1, target: strip ? (ev.dist || QUARTER) : L * ev.laps, t: 0, armed: false, jump: 0,
         ais, kappa: strip ? null : buildKappa(), cps: strip ? null : [0.25, 0.5, 0.75].map(f => L * f), cpNext: 0, lap: -1, lastU: 0, prog: 0, lat: 0, done: null, uiAt: -1};
   // The grid: the AI cars in front, two by two, and you at the back; on the strip, side by side
@@ -323,6 +323,7 @@ function startEvent(i) {
     const k = Math.max(0, MP_RACE.grid.findIndex(g => g.id === MP_RACE.me)), sp = roadside(L - 9 - 7 * k, k % 2 ? 2.2 : -2.2);
     RX.grid = {x: sp.x, y: sp.y, h: Math.atan2(sp.dy, sp.dx)};
   }
+  if (ev.econ) erField(ev);   // (the story's economy rally: the others' mileage, 409-z-economy-rally.js)
   Object.assign(S, {x: RX.grid.x, y: RX.grid.y, h: RX.grid.h});
   RX.lastU = strip ? 0 : nearestArc(S.x, S.y);
   if (ev.ghostRun) { RX.rec = {x: [], y: [], h: [], p: [], z: [], a: [], l: [], t: [], w: []}; RX.lapTimes = []; RX.ghost = ev.daily ? ev.ghost : GHOST_RACE ? GHOST : null; }
@@ -378,6 +379,7 @@ function renderEventHud() {
     return;
   }
   if (RX.stage) { $('checkList').innerHTML = s3StageHud(); return; }
+  if (RX.econ) { $('checkList').innerHTML = erHud(); return; }
   if (RX.ev.eco) {
     const L = RX.fuel0 === undefined ? 0 : S.fuelUsed - RX.fuel0, mi = Math.max(0, RX.prog) / 1609.34, mpg = ecoMpg(mi, L), lim = ecoLimit(RX.ev), left = lim - RX.t;
     $('checkList').innerHTML = [
@@ -459,6 +461,7 @@ function eventTick(dt) {
     RX.rec.z.push(S.aloft ? +S.hz.toFixed(2) : tl ? +(S.sb.oz + S.sb.dz - elev(S.x, S.y)).toFixed(3) : 0); RX.rec.a.push(S.aloft ? +S.airGu.toFixed(3) : 0);   // (its air time: height over the ground and the body's slope)
   }
   if (RX.ev.s3) s3RaceChat(dt);   // the rivals' chatter (409-season.js)
+  if (RX.econ) { erTick(dt); if (RX.done !== null) return; }   // (the economy rally's meter and limit)
   if (RX.done === null && RX.prog >= RX.target) { cutFinish(); return finishEvent(); }
   if (RX.t - RX.uiAt > 0.2) { RX.uiAt = RX.t; renderEventHud(); }
 }
@@ -700,6 +703,7 @@ function finishEvent() {
   if (RX.ev.ghostRun) return finishTimedRun();
   if (RX.ev.eco) return finishEco();
   if (RX.ev.ttStreet) return finishStreetRun();
+  if (RX.econ) return erFinish();
   if (RX.ev.s3) return s3FinishRace();
   S.nos = false;   // the hiss stops at the line
   S.finished = true; RX.done = RX.t + RX.jump + (RX.pen || 0); bigMsg('');

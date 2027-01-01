@@ -322,6 +322,7 @@ function s3Briefing(ev, ais) {
   const talk = ais.filter(a => a.cast).slice(0, 3).map(a => `<p style="margin:4px 0"><b>${a.name}</b>: <i>"${s3Pick(S3_CAST[a.cast].pre)}"</i></p>`).join('');
   const rest = ais.filter(a => !a.cast), strip = ev.map === 'strip';
   if (ev.stage) return s3StageBriefing(ev);
+  if (ev.econ) return erBriefing(ev);
   const cup = ev.cup ? `<p>${s3CupTable()}</p>` : '';
   return `${fuelWarn(RX.target)}<p>${s3VenueName(ev.venue)}, ${s3LapText(ev)}. ${ais.length === 1 ? `Just you and ${ais[0].name}, in ${ais[0].cast ? 'their' : 'a'} ${ais[0].r.year} ${ais[0].r.name}.` : 'You start at the back of the grid.'}${ev.map === 'night' ? ' <b>The traffic is real and it is not paying attention.</b>' : ''}${ev.rain ? ' <b>It is raining, and it will for the whole race: brake early.</b>' : ''}${ev.plowed ? ' <b>The snow has been plowed off and the track salted, so it grips as it always does.</b>' : ''}</p>
     ${talk}${ais.length > 1 ? `<p><b>The field:</b> ${ais.map(a => `${a.name} (${a.r.year} ${a.r.name})`).join(', ')}.</p>` : ''}${cup}

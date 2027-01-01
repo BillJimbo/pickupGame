@@ -566,7 +566,7 @@ function hop() {
   for (const [u, v] of [[1.2, -0.7], [1.2, 0.7], [-1.2, -0.7], [-1.2, 0.7]]) puff(4, [236, 240, 244], 0.45, 0.8, S.v, [u, v, 0.05]);   // the blast under it
 }
 function nosStep(dt) {
-  const want = !!CFG.nosHp && !!KEYS.KeyX && S.engineOn && !S.dead;
+  const want = !!CFG.nosHp && !!KEYS.KeyX && S.engineOn && !S.dead && !(EVT !== null && RX && RX.econ);   // (shut off in the economy rally)
   const ok = want && S.nosLeft > 0 && S.thr > 0.85 && S.rpm > nosArm() && S.gear > 0;
   if (want && !ok && !S.nosTold && S.nosLeft > 0) { S.nosTold = true; log(`Nitrous armed: it sprays at full throttle above ${Math.round(nosArm() / 100) * 100} rpm, in gear.`, 'warn'); }
   S.nos = ok;
