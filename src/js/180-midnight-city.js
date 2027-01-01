@@ -489,6 +489,11 @@ function drawCarLights(b, post) {
     const q = at(L);
     glow(q, (0.22 + 1.05 * face) * (0.45 + 0.55 * dark), 255, 238, 200, (0.35 + 0.65 * face) * (0.4 + 0.6 * dark), face > 0.35 && dark > 0.5 ? face * dark : 0);
   }
+  // (extra lamps on the nose, the roof or a pickup's bar: smaller than a headlamp and a little whiter)
+  const AX = COSM_DRAW && COSM_DRAW.auxBeams; if (AX && cs > -0.15 && front) for (const B of AX) for (const L of B.at) {
+    if (auxDead(L, DENT_ON)) continue;
+    glow(at(L), (0.12 + 0.62 * face) * (0.45 + 0.55 * dark) * B.glow, 255, 246, 224, (0.35 + 0.6 * face) * (0.4 + 0.6 * dark), 0);
+  }
   if (cs < 0.15 && (tails || o.brake)) for (const L of s.rears) {
     if (DENT_ON && DENT_ON.lampR[s.rears.indexOf(L)]) continue;
     const q = at(L), br = o.brake ? 1 : 0;
@@ -542,15 +547,15 @@ function drawLampQueue() {
 // it) it brightens what is there by color dodge, so pale paint lights up more than dark asphalt, the way light really
 // falls on things; on Midnight City a faint warm fill is added. After the night grade (post) a faint warm fill again,
 // since the moonlight's blue would otherwise tint the whole pool.
-function drawBeam(x, y, h, front, hv, power, post) {
-  if (hlgInit()) return hlgBeam(x, y, h, front, hv, power, post);   // (smooth, on the graphics chip: 181-headlights)
-  const c = Math.cos(h), s = Math.sin(h), rx = -s, ry = c, N = LOWG() ? 16 : 30, far = 58;
+function drawBeam(x, y, h, front, hv, power, post, X) {   // (X: an extra lamp's, as in hlgBeam)
+  if (hlgInit()) return hlgBeam(x, y, h, front, hv, power, post, X);   // (smooth, on the graphics chip: 181-headlights)
+  const c = Math.cos(h), s = Math.sin(h), rx = -s, ry = c, N = LOWG() ? 16 : X ? 20 : 30, far = 58, kd = X ? X.d : 1, kw = X ? X.w : 1, dip = X ? 0 : 1; if (X) hv /= kw;
   const pts = [];
   for (let k = 0; k <= N; k++) {
-    const d = 0.6 + far * (k / N) ** 1.5, w = hv + 0.6 + 9.5 * (1 - Math.exp(-d / 13)), wl = w * (1 - 0.3 * smooth01(20, 45, d));
-    const bx = x + c * (front + d), by = y + s * (front + d);
-    const L = proj(bx - rx * wl, by - ry * wl, 0.02), Rr = proj(bx + rx * w, by + ry * w, 0.02);
-    const I = smooth01(0, 4, d) / (1 + (d / 24) ** 2) * (1 - smooth01(38, far, d)), lk = 1 - 0.55 * smooth01(24, 48, d);
+    const d = 0.6 + far * (k / N) ** 1.5, w = hv + 0.6 + 9.5 * (1 - Math.exp(-d / 13)), wl = w * (1 - 0.3 * dip * smooth01(20, 45, d));
+    const bx = x + c * (front + d * kd), by = y + s * (front + d * kd);
+    const L = proj(bx - rx * wl * kw, by - ry * wl * kw, 0.02), Rr = proj(bx + rx * w * kw, by + ry * w * kw, 0.02);
+    const I = smooth01(0, 4, d) / (1 + (d / 24) ** 2) * (1 - smooth01(38, far, d)), lk = 1 - 0.55 * dip * smooth01(24, 48, d);
     pts.push(L && Rr ? {L, R: Rr, I, lk} : null);
   }
   const night = isNightMap();
@@ -579,6 +584,7 @@ function drawHeadBeams(post) {
   // (your own beams: thrown from the lamps still working, half as bright with one side smashed, none with both)
   const D = playerDentState(), out = D ? D.lampF.filter(Boolean).length / D.lampF.length : 0;
   if (ownLightsLit() && out < 1) { const L = lampSpots(CFG.body); drawBeam(S.x, S.y, S.h, L.fr, L.hv, (tun ? 1.35 : rwFloodlit() ? 0.3 : 1) * (1 - 0.6 * out), post); }
+  if (ownLightsLit() && CFG.auxBeams) { const fr = lampSpots(CFG.body).fr; for (const B of CFG.auxBeams) { const on = B.at.filter(L => !auxDead(L, D)).length / B.at.length; if (on) drawBeam(S.x, S.y, S.h, fr, B.hv, B.p * on * (rwFloodlit() ? 0.3 : 1), post, B); } }   // (extra lamps, 405-cosmetics.js)
   const ntr = () => { for (const t of S.ntr || []) if (!t.wreck && t.d < 90 && t.x !== undefined) drawBeam(t.x, t.y, t.h, 2, 0.7, 0.7, post); };
   if (NIGHT_WORLD) { const R = S.ntr && nightRegion(); if (R) withRegion(R, ntr); } else ntr();   // (in the open world they are in the city's own frame)
   slampPools(post);   // (the open world's street lamps, 366)

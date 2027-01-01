@@ -4,7 +4,7 @@
 // garage computer (408). An hour, three hours, until the morning's opening, or until dark. It is the same clock as ever (408's):
 // going past 6 am ends the day just as staying up all night does (new listings, deliveries, rent, auctions). The car stands
 // with its engine off meanwhile, so no gas goes and it cools. Not on offer in a race, a chase or with pizzas aboard.
-const S3_WAIT = {open: 8 * 60, dark: 20 * 60, turn: (24 + 6) * 60};   // shops and races open; night; when a day turns over without you
+const S3_WAIT = {open: 8 * 60, camp: 7 * 60, dark: 20 * 60, turn: (24 + 6) * 60};   // shops and races open; night; when a day turns over without you
 const s3WaitOn = () => SM3.on && !!CAREER && EVT === null && RACE === null && LESSON === null && !MP && MAP_KIND === 'world';
 // Why you can't wait now, or null
 function s3WaitWhy() {
@@ -19,6 +19,8 @@ function s3WaitWhy() {
 function s3WaitList() {
   const m = s3Clock(), L = [[m + 60, 'Wait 1 hour'], [m + 180, 'Wait 3 hours']];
   L.push([m < S3_WAIT.open ? S3_WAIT.open : 1440 + S3_WAIT.open, 'Until the shops open']);
+  // (a roof tent on the car you are in: 405-cosmetics.js)
+  if (!GW.on && !WK.on && CAREER_CAR && cosmTier(rosterOf(CAREER_CAR).body, CAREER_CAR.parts, 'rack') === 4) L.push([m < S3_WAIT.camp ? S3_WAIT.camp : 1440 + S3_WAIT.camp, 'Sleep in the roof tent']);
   const dark = Math.round(seaClockOf(S3_WAIT.dark / 60) * 12) * 5;   // (sooner in winter, later in summer: 092)
   if (m < dark - 5) L.push([dark, 'Until dark']);
   return L.sort((a, b) => a[0] - b[0]);

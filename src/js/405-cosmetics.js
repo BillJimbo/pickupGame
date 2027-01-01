@@ -43,7 +43,7 @@ const COSM_TIERS = {
   skirts: {name: 'Side skirts', icon: 'skirt', tiers: [
     {name: 'Stock sills', stat: 'Factory', note: 'Plain rocker panels.'},
     {name: 'Side skirts', stat: '40 N downforce at 100 mph, a touch less drag', note: 'Skirts that close the gap along the sills: less air under the car, a little downforce and a little less drag.', price: 300, kg: 6, df: 40, cda: -0.005,
-      alt: {truck: {name: 'Running boards', stat: 'Easier to climb in, a little drag', note: 'Steel steps between the wheels, for getting in and out of a tall cab.', kg: 14, df: 0, cda: 0.01}}},
+      alt: {truck: {name: 'Running boards', stat: '14 kg, a little drag', note: 'Steel steps between the wheels, for getting in and out of a tall cab.', kg: 14, df: 0, cda: 0.01}}},
     {name: 'Side pipes', stat: 'Looks only, 12 kg', note: 'Fat chrome pipes along the sills with slotted heat shields. Dress-up pipes: the real exhaust still goes out the back, so it sounds the same.', price: 450, kg: 12, cda: 0.005}]},
   // Fender flares: room for wider tires on spacers. track: added to each side's track (m), tw: tire half-width added (m),
   // tire: kg added to each tire, grip and stiff: the tires' grip and cornering stiffness
@@ -67,58 +67,60 @@ const COSM_TIERS = {
   // true; what changes is the gearing (fewer revs per mph on taller tires).
   rims: {name: 'Wheels', icon: 'rim', tiers: [
     {name: 'Stock wheels', stat: 'Factory', note: 'The wheels it came with.'},
-    {name: 'Steel wheels', stat: 'Tough, 2.5 kg heavier a wheel', note: 'Plain painted steel wheels that bend instead of cracking. More weight to spin up.', price: 200, rim: 2.5, style: 'steel', hub: '#2e3033', n: 8, face: 0.6},
+    {name: 'Steel wheels', stat: 'Cheap, 2.5 kg heavier a wheel', note: 'Plain painted steel wheels, as on a work truck. More weight to spin up.', price: 200, rim: 2.5, style: 'steel', hub: '#2e3033', n: 8, face: 0.6},
     {name: 'Classic 5-spoke (+1 inch)', stat: '+1.5% grip, sharper turn-in', note: 'A five-spoke alloy an inch bigger, on lower-profile tires: crisper turn-in. The diameter grows half a percent; the speedometer is recalibrated.', price: 700, rim: 0.5, tire: -0.3, rr: 1.005, tw: 0.005, track: 0.005, grip: 1.015, stiff: 1.04, style: 'alloy', spokes: 5, hub: '#c9cac5', n: 10, face: 0.66},
     {name: 'Mesh (+2 inches)', stat: '+3% grip, sharp and a little harsh', note: 'A two-piece cross-spoke mesh wheel two inches bigger, on low-profile tires. The diameter grows 1%; the speedometer is recalibrated.', price: 1500, rim: 1, tire: -0.5, rr: 1.01, tw: 0.01, track: 0.01, grip: 1.03, stiff: 1.08, style: 'alloy', spokes: 14, hub: '#cfc196', n: 24, face: 0.7},
     {name: 'Deep-dish', stat: 'Fat tires: +5% grip, wider track', note: 'Wide two-piece wheels with a deep polished lip and fat tires: a wider track and more rubber, but heavy to spin up.', price: 1200, rim: 2.5, tire: 1.5, tw: 0.02, track: 0.03, grip: 1.05, stiff: 1.06, style: 'dish', hub: '#dddcd6', n: 10, face: 0.68},
     {name: 'Beadlock off-road', stat: '8% taller tires: clearance, longer gearing', note: 'Beadlock wheels on big all-terrain tires: it sits higher, claws through dirt and the gearing gets 8% longer. Heavy, vague and squirmy on pavement; the speedometer is recalibrated.', price: 1800, rim: 6, tire: 12, rr: 1.08, tw: 0.025, track: 0.03, road: 0.95, stiff: 0.85, offGrip: 0.8, offDrag: 0.6, cda: 0.02, style: 'truck', hub: '#3c3d3f', n: 16, face: 0.55},
     {name: 'Wire wheels', stat: 'Looks, 1.5 kg heavier a wheel', note: 'Chrome wire spokes and a knock-off spinner in the middle. Made for a slow drive on a nice day: they flex a little when you lean on them.', price: 900, rim: 1.5, stiff: 0.97, style: 'wire', spokes: 18, hub: '#e6e7e4', face: 0.66},
-    {name: 'Turbofans', stat: '+2% grip, a touch less drag', note: 'White fan covers over an endurance racer\'s wheels. The blades pull hot air off the brakes and the flat faces slip through the wind.', price: 1400, rim: 1, rr: 1.005, tw: 0.005, track: 0.005, grip: 1.02, stiff: 1.04, cda: -0.012, style: 'fan', spokes: 9, hub: '#eceae2', face: 0.7},
+    {name: 'Turbofans', stat: 'Brakes cool up to 15% faster, +2% grip, a touch less drag', note: 'White fan covers over an endurance racer\'s wheels. The blades pull hot air off the brakes, more the faster you go, and the flat faces slip through the wind.', price: 1400, rim: 1, rr: 1.005, tw: 0.005, track: 0.005, grip: 1.02, stiff: 1.04, cda: -0.012, fan: 0.15, style: 'fan', spokes: 9, hub: '#eceae2', face: 0.7},
     {name: 'Bronze twin-spoke', stat: 'Light: 2.5 kg less a wheel, +2% grip', note: 'Forged, five pairs of thin spokes, in bronze with a polished lip. The least weight to spin up of any wheel here.', price: 2200, rim: -2.5, rr: 1.005, tw: 0.005, track: 0.01, grip: 1.02, stiff: 1.05, style: 'twin', spokes: 5, hub: '#a8763a', face: 0.7},
-    {name: 'Big chrome (+4 inches)', stat: 'All show: 7 kg heavier a wheel', note: 'As much chrome as fits under the fenders, on tires like rubber bands. Slower to spin up, and every pothole comes right through.', price: 1900, rim: 7, tire: -1.5, rr: 1.015, tw: 0.005, track: 0.01, stiff: 1.06, style: 'big', spokes: 6, hub: '#e9ebec', face: 0.82}]},
+    {name: 'Big chrome (+4 inches)', stat: 'All show: 7 kg heavier a wheel, 1% less grip', note: 'As much chrome as fits under the fenders, on tires like rubber bands. Slower to spin up, and they skip over the bumps.', price: 1900, rim: 7, tire: -1.5, rr: 1.015, tw: 0.005, track: 0.01, grip: 0.99, stiff: 1.06, style: 'big', spokes: 6, hub: '#e9ebec', face: 0.82}]},
   // On the roof (a pickup carries a cargo box or a tent on a rack over its bed instead, where the cab shields it)
   rack: {name: 'Roof', icon: 'rack', tiers: [
     {name: 'Bare roof', stat: 'Factory', note: 'Nothing up top.'},
-    {name: 'Roof rack', stat: '15 kg up high, a little drag', note: 'A steel basket on feet. Holds a spare or a cooler; it whistles at speed.', price: 250, kg: 15, cda: 0.04},
-    {name: 'Rack and light bar', stat: '22 kg up high, more drag', note: 'The rack with a long light bar across its front. Looks the part on a trail.', price: 550, kg: 22, cda: 0.07},
+    {name: 'Roof rack', stat: '15 kg up high, a little drag', note: 'A steel basket on feet, for a spare or a cooler. It costs a little speed.', price: 250, kg: 15, cda: 0.04},
+    {name: 'Rack and light bar', stat: 'A wide flood of light, 22 kg up high, more drag', note: 'The rack with a long light bar across its front. At night it comes on with the headlights and lights up both sides of the trail.', price: 550, kg: 22, cda: 0.07, beam: {d: 0.95, w: 1.9, p: 1, glow: 0.7}},
     {name: 'Cargo box', stat: '30 kg up high, a lot of drag', note: 'A big roof box on crossbars, room for the camping gear. It costs top speed and raises the center of gravity.', price: 650, kg: 30, cda: 0.12,
       alt: {pickup: {note: 'A big cargo box on a rack over the bed, at cab-roof height. The cab shields it from some of the wind.'}}},
-    {name: 'Roof tent', stat: '65 kg up high, a wall of drag', note: 'A folding tent on a rack: camp anywhere. A lot of weight up top, so it leans hard, and the wind slows it a lot.', price: 1800, kg: 65, cda: 0.2,
-      alt: {pickup: {note: 'A folding tent on a rack over the bed. A lot of weight up high, so it leans hard; the cab shields it from some of the wind.'}}},
+    {name: 'Roof tent', stat: '65 kg up high, a wall of drag', note: 'A folding tent on a rack: in the story, stop anywhere, pick Wait and sleep in it until morning. A lot of weight up top, so it leans hard, and the wind slows it a lot.', price: 1800, kg: 65, cda: 0.2,
+      alt: {pickup: {note: 'A folding tent on a rack over the bed: in the story, stop anywhere, pick Wait and sleep in it until morning. A lot of weight up high, so it leans hard; the cab shields it from some of the wind.'}}},
     {name: 'Surf rack', stat: '18 kg up high, some drag', note: 'Two boards strapped to crossbars. The nearest beach is a long way off, but nobody has to know that.', price: 420, kg: 18, cda: 0.06},
-    {name: 'Sport bar and lamps', stat: '28 kg, a little drag', note: 'A chrome roll bar behind the cab with four lamps along the top, the way show trucks wore them in 1985. Pickups only.', price: 700, kg: 28, cda: 0.03}]},
+    {name: 'Sport bar and lamps', stat: 'Four lamps that reach 75 m, 28 kg, a little drag', note: 'A chrome roll bar behind the cab with four lamps along the top, the way show trucks wore them in 1985. They come on with the headlights and throw light well past them. Pickups only.', price: 700, kg: 28, cda: 0.03, beam: {d: 1.45, w: 1.3, p: 1.25, glow: 0.9}}]},
   // Hood: front-engined cars. cool: how much cooler the engine runs (C), as the cooling parts' coolDrop
   hood: {name: 'Hood', icon: 'scoop', tiers: [
     {name: 'Stock hood', stat: 'Factory', note: 'The factory steel hood.'},
     {name: 'Hood scoop', stat: 'Runs 3 °C cooler, a little drag', note: 'A bolt-on scoop that feeds cool air into the engine bay.', price: 300, kg: 3, cda: 0.005, cool: 3},
     {name: 'Cowl-induction hood', stat: 'Runs 5 °C cooler, 6 kg lighter', note: 'A fiberglass hood with a raised cowl that breathes the high-pressure air at the base of the windshield. Lighter than steel.', price: 700, kg: -6, cool: 5},
-    {name: 'Drag scoop', stat: 'Runs 5 °C cooler, a little drag', note: 'A tall black scoop with its mouth wide open, as on a strip car. You look round it, not over it.', price: 480, kg: 5, cda: 0.015, cool: 5}]},
+    {name: 'Drag scoop', stat: 'Runs 5 °C cooler, a little drag', note: 'A tall black scoop with its mouth wide open, as on a strip car.', price: 480, kg: 5, cda: 0.015, cool: 5}]},
   bumper: {name: 'Bumper', icon: 'bullbar', tiers: [
     {name: 'Stock bumper', stat: 'Factory', note: 'The factory bumper.'},
-    {name: 'Bull bar', stat: '25 kg on the nose', note: 'A steel tube bar over the grille that keeps brush off the radiator. Weight right at the front: it turns in a little lazier.', price: 350, kg: 25, cda: 0.02,
-      alt: {car: {name: 'Push bar', stat: '15 kg on the nose', note: 'A steel push bar over the grille, police style. Weight right at the front.', kg: 15, cda: 0.01}}},
-    {name: 'Steel bumper and winch', stat: '70 kg on the nose', note: 'A plate-steel bumper with a 9,500 lb winch and recovery shackles. Heavy, right at the front.', price: 1300, kg: 70, cda: 0.03}]},
+    {name: 'Bull bar', stat: 'Front hits do 25% less damage, 25 kg on the nose', note: 'A steel tube bar over the grille that takes the knock before the radiator does. Weight right at the front: it turns in a little lazier.', price: 350, kg: 25, cda: 0.02, guard: 0.25,
+      alt: {car: {name: 'Push bar', stat: 'Front hits do 20% less damage, 15 kg on the nose', note: 'A steel push bar over the grille, police style. Weight right at the front.', kg: 15, cda: 0.01, guard: 0.2}}},
+    {name: 'Steel bumper and winch', stat: 'Front hits do 40% less damage, 70 kg on the nose', note: 'A plate-steel bumper that shrugs off most of a knock. Heavy, right at the front. The winch and shackles are for looks: nothing here gets that stuck.', price: 1300, kg: 70, cda: 0.03, guard: 0.4}]},
   flaps: {name: 'Mud flaps', icon: 'flap', tiers: [
     {name: 'No mud flaps', stat: 'Factory', note: 'The mud goes wherever it likes.'},
-    {name: 'Mud flaps', stat: '2 kg', note: 'Rubber flaps behind each wheel. They keep the stones off the paint.', price: 80, kg: 2, cda: 0.004},
-    {name: 'Rally flaps', stat: '3 kg', note: 'Long white rally flaps that nearly touch the ground.', price: 150, kg: 3, cda: 0.006}]},
+    {name: 'Mud flaps', stat: '30% less mud and dust on the car, 2 kg', note: 'Rubber flaps behind each wheel. The car gets dirty slower.', price: 80, kg: 2, cda: 0.004, keep: 0.3},
+    {name: 'Rally flaps', stat: 'Half the mud and dust on the car, 3 kg', note: 'Long white rally flaps that nearly touch the ground, and catch most of what the wheels throw.', price: 150, kg: 3, cda: 0.006, keep: 0.5}]},
   // Window tint: glass, the box and smooth models' glass color; svg, the card picture's
   tint: {name: 'Window tint', icon: 'tint', tiers: [
     {name: 'Clear glass', stat: 'Factory', note: 'Plain factory glass.'},
-    {name: 'Light tint', stat: 'Looks only', note: 'A light film: a cooler cabin and less glare.', price: 120, kg: 0.5, glass: '#0c1116', svg: '#1d252e'},
-    {name: 'Dark tint', stat: 'Looks only', note: 'A dark film. Hard to see in.', price: 200, kg: 0.5, glass: '#070a0d', svg: '#141a20'},
-    {name: 'Limo tint', stat: 'Looks only', note: 'Five percent film. Nobody sees in, and at night you can barely see out.', price: 260, kg: 0.5, glass: '#030405', svg: '#0b0d10'},
+    {name: 'Light tint', stat: 'Looks, and a slightly darker view out', note: 'A light film that takes the edge off a bright day.', price: 120, kg: 0.5, glass: '#0c1116', svg: '#1d252e'},
+    {name: 'Dark tint', stat: 'Looks, and a darker view out', note: 'A dark film. Hard to see in, and dimmer from the driver\'s seat.', price: 200, kg: 0.5, glass: '#070a0d', svg: '#141a20'},
+    {name: 'Limo tint', stat: 'Looks, and a very dark view out', note: 'Five percent film. Nobody sees in, and at night you can barely see out.', price: 260, kg: 0.5, glass: '#030405', svg: '#0b0d10'},
     {name: 'Blue mirror film', stat: 'Looks only', note: 'Electric blue from outside, ordinary from inside. Very much of its time.', price: 280, kg: 0.5, glass: '#123f9e', svg: '#1d52b8'},
-    {name: 'Gold mirror film', stat: 'Looks only', note: 'A gold film like a helmet visor. Everybody will see you coming.', price: 320, kg: 0.5, glass: '#8a5c12', svg: '#a8741e'}]},
+    {name: 'Gold mirror film', stat: 'Looks, and a slightly darker view out', note: 'A gold film like a helmet visor, and about as dark to look through.', price: 320, kg: 0.5, glass: '#8a5c12', svg: '#a8741e'}]},
   // The top: only for cars that came with one to put up or take off (COSM_TOPS, 404-tops.js), each with its own list
   // of options, all free and looks only. These entries are placeholders; cosmTierOf gives the car's own.
   top: {name: 'Top', icon: 'top', tiers: [{name: 'As modeled'}, {name: 'Option 1'}, {name: 'Option 2'}, {name: 'Option 3'}]},
-  // Extra lamps on the nose. They light with the headlights, and add no light on the road (so after top: an online packet
-  // and a build's key read the categories by place, and a new one goes at the end)
+  // Extra lamps on the nose. They light with the headlights (after top: an online packet and a build's key read the
+  // categories by place, and a new one goes at the end). beam, here and on the roof's light bar and a pickup's sport bar: the
+  // light they throw on the road (drawBeam, 180; hlgBeam, 181), as a headlight's: d times as far (58 m), w times as wide, p as bright;
+  // glow: how big each lamp looks lit
   lamps: {name: 'Extra lamps', icon: 'lamps', tiers: [
     {name: 'No extra lamps', stat: 'Factory', note: 'Just the headlights it came with.'},
-    {name: 'Driving lamps', stat: 'Looks only, 3 kg', note: 'A pair of round lamps on the bumper. They come on with the headlights; they are for looks, and the road gets no brighter.', price: 160, kg: 3, cda: 0.003},
-    {name: 'Rally light pod', stat: 'Looks only, 9 kg on the nose', note: 'Four big lamps in a row across the nose, night-stage style. They come on with the headlights; they are for looks, and the road gets no brighter.', price: 520, kg: 9, cda: 0.015}]}
+    {name: 'Driving lamps', stat: 'Light to 80 m, 3 kg', note: 'A pair of round lamps on the bumper with a long, narrow beam. They come on with the headlights and reach well past them.', price: 160, kg: 3, cda: 0.003, beam: {d: 1.55, w: 0.85, p: 1.1, glow: 0.8}},
+    {name: 'Rally light pod', stat: 'Bright, wide light to 100 m, 9 kg on the nose', note: 'Four big lamps in a row across the nose, night-stage style. They come on with the headlights and light the road almost twice as far.', price: 520, kg: 9, cda: 0.015, beam: {d: 1.9, w: 1.25, p: 1.7, glow: 1}}]}
 };
 const COSM_CATS = Object.keys(COSM_TIERS);
 const COSM_GEOM = new Map(), COSM_BODY = new Map(), COSM_BUILT = new Map();
@@ -222,7 +224,7 @@ const cosmTier = (id, m, cat) => { const n = tierOf(m && m[cat]); return n > 0 &
 // The tiers fitted as a string of digits in COSM_CATS order ('' when stock): the build's key and the online packet
 function cosmSig(id, m) {
   if (!m || !cosmCapable(id)) return '';
-  const s = COSM_CATS.map(c => cosmTier(id, m, c)).join('');
+  const s = COSM_CATS.map(c => cosmTier(id, m, c)).join('') + barTier(id, m);   // (the last digit: a car's wheelie bar, a tuning part drawn and weighed with these, 097)
   return /[1-9]/.test(s) ? s : '';
 }
 const cosmNames = (id, m) => COSM_CATS.filter(c => cosmTier(id, m, c)).map(c => cosmTierOf(id, c, cosmTier(id, m, c)).name);
@@ -246,6 +248,7 @@ function cosmBuild(id, m) {
   const box = (k, u0, u1, v0, v1, z0, z1) => { if (u1 - u0 > 0.002 && v1 - v0 > 0.002 && z1 - z0 > 0.002) parts.push([k, u0, u1, v0, v1, z0, z1]); };
   const sym = (k, u0, u1, va, vb, z0, z1) => { box(k, u0, u1, va, vb, z0, z1); box(k, u0, u1, -vb, -va, z0, z1); };
   const across = (k, u0, u1, h, z0, z1) => box(k, u0, u1, -h, h, z0, z1);
+  const aux = [], lit = (o, vs, u, z, nose) => { const at = vs.flatMap(v => v ? [-v, v] : [0]).map(v => ({u: u + 0.01, v, z, nose})); aux.push(Object.assign({at, hv: Math.max(0.3, ...vs)}, o.beam)); };   // (lamps that light the road)
   const item = (o, u, z, abs) => items.push({kg: o.kg || 0, df: o.df || 0, dfF: o.dfF || 0, dfR: o.dfR || 0, cda: o.cda || 0, u, z, abs: !!abs});
   if (t.wing) {
     const n = tn.wing, uB = G.uBack, dk = G.deckZ, dh = Math.min(G.deckHW, G.hw) - 0.05;
@@ -318,6 +321,7 @@ function cosmBuild(id, m) {
     const b = G.bed, u1 = b.u1 - 0.06, h = b.hw - 0.05, zt = G.roofZ + 0.07;
     sym('c', u1 - 0.06, u1, h - 0.06, h, b.top - 0.3, zt); across('c', u1 - 0.06, u1, h, zt - 0.06, zt); sym('c', u1 - 0.5, u1 - 0.06, h - 0.05, h - 0.005, b.top + 0.02, b.top + 0.07);
     for (const v of [0.18, 0.52]) { sym('k', u1 - 0.1, u1 - 0.01, v - 0.085, v + 0.085, zt, zt + 0.17); sym('hl', u1 - 0.01, u1 + 0.005, v - 0.07, v + 0.07, zt + 0.015, zt + 0.155); }
+    lit(t.rack, [0.18, 0.52], u1, zt + 0.085);
     item(t.rack, u1 - 0.05, G.roofZ - 0.2);
   } else if (t.rack) {
     const n = tn.rack;
@@ -334,7 +338,7 @@ function cosmBuild(id, m) {
       if (n <= 2) {   // the basket
         sym('k', L0, L1, w - 0.03, w, zr, zr + 0.04); across('k', L0, L0 + 0.03, w, zr, zr + 0.04); across('k', L1 - 0.03, L1, w, zr, zr + 0.04);
         for (const f of [0.33, 0.66]) { const uu = L0 + (L1 - L0) * f; across('k', uu, uu + 0.025, w, zr, zr + 0.02); }
-        if (n === 2) { across('k', L1 - 0.1, L1 - 0.02, w - 0.06, zr + 0.04, zr + 0.11); across('hl', L1 - 0.02, L1 - 0.005, w - 0.08, zr + 0.05, zr + 0.1); }
+        if (n === 2) { across('k', L1 - 0.1, L1 - 0.02, w - 0.06, zr + 0.04, zr + 0.11); across('hl', L1 - 0.02, L1 - 0.005, w - 0.08, zr + 0.05, zr + 0.1); lit(t.rack, [0, w * 0.35, w * 0.7], L1, zr + 0.075); }
       }
     }
     if (n === 3) { const len = Math.min(1.9, L1 - L0), uc = (L0 + L1) / 2, bw = Math.min(0.42, w - 0.05);
@@ -383,8 +387,9 @@ function cosmBuild(id, m) {
   if (t.lamps) {   // on the bumper, out past a bull bar if there is one
     const bar = tn.bumper, um = G.uMax + (bar === 2 ? 0.1 : bar ? 0.08 : 0), lo = G.lowF, zc = clamp(lo + 0.16 + (bar === 2 ? 0.16 : 0), 0.3, Math.max(0.34, G.noseTop - 0.02));
     const lamp = (v, h) => { sym('k', um - 0.05, um + 0.07, v - h, v + h, zc - h, zc + h); sym('c', um + 0.07, um + 0.078, v - h, v + h, zc - h, zc + h); sym('hl', um + 0.076, um + 0.088, v - h * 0.84, v + h * 0.84, zc - h * 0.84, zc + h * 0.84); };
-    if (tn.lamps === 1) lamp(Math.min(0.42, G.hwF - 0.2), 0.075);
-    else { const q = Math.min(0.24, (G.hwF - 0.12) / 3); lamp(q * 0.5 + 0.005, q * 0.46); lamp(q * 1.5 + 0.015, q * 0.46); across('k', um - 0.04, um + 0.03, q * 2, zc - q * 0.46 - 0.03, zc - q * 0.46); }
+    const q1 = Math.min(0.42, G.hwF - 0.2), q2 = Math.min(0.24, (G.hwF - 0.12) / 3); lit(t.lamps, tn.lamps === 1 ? [q1] : [q2 * 0.5 + 0.005, q2 * 1.5 + 0.015], um + 0.085, zc, true);
+    if (tn.lamps === 1) lamp(q1, 0.075);
+    else { const q = q2; lamp(q * 0.5 + 0.005, q * 0.46); lamp(q * 1.5 + 0.015, q * 0.46); across('k', um - 0.04, um + 0.03, q * 2, zc - q * 0.46 - 0.03, zc - q * 0.46); }
     item(t.lamps, um, zc);
   }
   if (t.flaps) {
@@ -392,6 +397,8 @@ function cosmBuild(id, m) {
     for (const ua of G.axles) { const uu = ua - R * 1.1; sym(rally ? 'w' : 'k', uu - 0.012, uu, v0, v1, zb, 2 * r0 * (rally ? 0.9 : 0.8)); }
     item(t.flaps, G.mid, r0);
   }
+  const bar = +sig[COSM_CATS.length] || 0;
+  if (bar) { const Q = barGeom(id, bar, rideDz); parts.push(...barParts(id, bar, rideDz)); item(PART_TIERS.wheelie.tiers[bar], G.uR - Q.L * 0.6, 0.25); }
   if (t.tint) item(t.tint, (G.ru0 + G.ru1) / 2, Math.max(G.roofZ, 1) - 0.25);
   // The wheels as drawn: radius, tire half-width (0: the car's own), extra track each side, and the rim's look
   let ws = null;
@@ -400,7 +407,7 @@ function cosmBuild(id, m) {
     if (rim.style) Object.assign(ws, {style: rim.style, spokes: rim.spokes || 5, hub: rim.hub, n: rim.n || 8, face: rim.face || 0.62});   // (style: smoothWheelMesh, 200, and WHEEL_X there)
   }
   const topId = tn.top && COSM_TOPS[id] && COSM_TOPS[id][tn.top] ? COSM_TOPS[id][tn.top].id : null;   // (the car drawn with its top changed)
-  X = {key, sig, t, tn, G, B, items, r1, rr, dzS, dv, dtw, topId, cosmKey: key, cosmParts: parts.length ? parts : null, rideDz, wheelStyle: ws,
+  X = {key, sig, t, tn, G, B, items, r1, rr, dzS, dv, dtw, topId, cosmKey: key, cosmParts: parts.length ? parts : null, rideDz, wheelStyle: ws, auxBeams: aux.length ? aux : null,
     glass: t.tint ? t.tint.glass : null, glassSvg: t.tint ? t.tint.svg : null};
   if (COSM_BUILT.size > 300) COSM_BUILT.clear();
   COSM_BUILT.set(key, X);
@@ -457,9 +464,11 @@ function applyCosmetics(id, m) {
   // The eye and the wading depth go up and down with the body
   if (X.rideDz) { CFG.eyeH = (CARS[id].eyeH || CAM_H) + X.rideDz; if (CFG.wade) CFG.wade += X.rideDz; }
   if (t.hood && t.hood.cool && !CFG.electric) CFG.coolDrop = (CFG.coolDrop || 0) + t.hood.cool;
-  Object.assign(CFG, {cosmParts: X.cosmParts, cosmKey: X.cosmKey, rideDz: X.rideDz, wheelStyle: X.wheelStyle, glass: X.glass, topId: X.topId});
+  Object.assign(CFG, {cosmParts: X.cosmParts, cosmKey: X.cosmKey, rideDz: X.rideDz, wheelStyle: X.wheelStyle, glass: X.glass, topId: X.topId, auxBeams: X.auxBeams, brakeFan: rim.fan || 0, guard: (t.bumper && t.bumper.guard) || 0, flaps: (t.flaps && t.flaps.keep) || 0});
   CFG.modNames = (CFG.modNames || []).concat(cosmNames(id, m));
 }
+// An extra lamp on the nose that a crash has smashed (D: the car's dents): it goes with the headlamps, and is mended with them
+const auxDead = (L, D) => !!(D && L.nose && dentDepth(D, L.u, L.v, L.z, DENT_LAMPF, true) > 0.05);
 // Another car's look (a ghost's, an online player's): the drawing fields, or null
 const cosmOpt = (id, m) => cosmBuild(id, m);
 // The online packet carries the tiers as a string of digits
@@ -467,7 +476,7 @@ const cosmPack = (id, m) => cosmSig(id, m);
 function cosmUnpack(id, s) {
   if (typeof s !== 'string' || !/^\d{1,16}$/.test(s) || !CARS[id]) return null;
   const m = {};
-  COSM_CATS.forEach((c, i) => { if (+s[i]) m[c] = +s[i]; });
+  COSM_CATS.forEach((c, i) => { if (+s[i]) m[c] = +s[i]; }); m.wheelie = +s[COSM_CATS.length] || 0;
   return cosmBuild(id, m);
 }
 // A copy of a car for sideSvg with its cosmetic parts on (the body moved by the ride height, the extra parts, the
@@ -626,7 +635,7 @@ function cosmShopHtml(car) {
     const q = SM3.on && fits && !have && price ? csState(car, cat, n) : null;   // (the story: parts are ordered from Curb Appeal, 409-z-cosmetic-site.js, and fitted once they are here)
     const action = fitted ? '<span class="bs-fitted">Fitted</span>' : q && s3FindItem(car, csKey(cat, n)) ? `<button class="cr-btn" data-act="cosm" data-key="${cat}:${n}">Install</button>`
       : q && q.k === 'way' ? `<span class="sub">On order: ${s3DueHtml(q.it, true)}</span>`
-      : q ? `<button class="cr-btn" data-act="cosmbuy" data-key="${cat}:${n}"${CAREER.money >= q.price ? '' : ' disabled'}>Order · ${fmt$(q.price)}</button>` : !fits ? `<span class="sub">Does not fit a ${COSM_KIND_NAME[B.kind]}</span>`
+      : q ? cartBtn(car, csKey(cat, n)) : !fits ? `<span class="sub">Does not fit a ${COSM_KIND_NAME[B.kind]}</span>`
       : have ? `<button class="cr-btn ghost" data-act="cosm" data-key="${cat}:${n}">${n ? 'Fit (owned)' : 'Refit stock'}</button>`
       : `<button class="cr-btn" data-act="cosm" data-key="${cat}:${n}"${CAREER.money >= price ? '' : ' disabled'}>${fmt$(price)}</button>`;
     return `<div class="bs-tier t${n}${fitted ? ' fit' : ''}"${fits ? '' : ' style="opacity:0.45"'}>
@@ -634,17 +643,16 @@ function cosmShopHtml(car) {
       ${ic(T.icon, 'big')}<b>${tv.name}</b><span class="stat">${tv.stat || ''}</span><span class="sub">${tv.note || ''}</span>
       <div class="cr-row" style="margin-top:auto">${action}</div></div>`;
   }).join('');
-  return `<h4 class="bs-h">${ic('wing')}Cosmetic mods</h4><p class="sub bs-csum">${cosmSummary(id, p)}${SM3.on ? ` New parts come from Curb Appeal in about ${PP_MIN} minutes. To see one on the car first, look at its site on a garage computer.` : ''}</p>${rig}<div class="bs-tiers">${cards}</div>`;
+  return `<h4 class="bs-h">${ic('wing')}Cosmetic mods</h4><p class="sub bs-csum">${cosmSummary(id, p)}${SM3.on ? ` New parts come from Curb Appeal. Put them in its cart here, and order on a garage computer, where you can also see them on the car first.` : ''}</p>${rig}<div class="bs-tiers">${cards}</div>`;
 }
 // Clicks in the cosmetic rig, caught on the way down: the change is made here and the career's own click handler then
 // saves and redraws (it does that for any data-act it does not know). A purchase that cannot go ahead stops there.
 $('career').addEventListener('click', e => {
-  const b = e.target.closest('[data-act="ccat"], [data-act="cosm"], [data-act="cosmbuy"]');
+  const b = e.target.closest('[data-act="ccat"], [data-act="cosm"]');
   if (!b || b.disabled) return;
   if (b.dataset.act === 'ccat') { CR_COSM_CAT = b.dataset.cat; return; }
   const c = CAREER.cars.find(x => x.uid === CR_BILL_CAR), [cat, raw] = (b.dataset.key || '').split(':'), n = Number(raw), r = c && rosterOf(c);
   if (!c || !COSM_TIERS[cat] || !cosmFits(r.body, cat, n)) { e.stopPropagation(); return; }
-  if (b.dataset.act === 'cosmbuy') { const say = SM3.on && csOrder(c, cat, n); if (!say) { e.stopPropagation(); return; } sfx('ding'); mcSay(say); return; }
   if (SM3.on && SM3.shop && n && !ownedOf(c, cat).includes(n) && csPrice(c, cat, n) && !s3FindItem(c, csKey(cat, n))) { e.stopImmediatePropagation(); return; }
   if (SM3.on && SM3.shop) { e.stopImmediatePropagation(); return s3LightJob(c, 'cosm', {key: b.dataset.key}, cosmTierOf(r.body, cat, n).name); }   // (the story: you fit it yourself, 409-diy.js)
   if (!cosmFit(c, cat, n)) e.stopPropagation();

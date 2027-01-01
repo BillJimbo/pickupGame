@@ -292,9 +292,6 @@ body.pad #s3pc{padding-bottom:44px;box-sizing:border-box}
 #s3pc .cr-btn:hover{filter:brightness(1.07)}
 #s3pc .cr-btn:active{filter:brightness(.92);box-shadow:inset 0 2px 4px rgba(0,0,0,.3)}
 #s3pc .cr-btn:disabled{opacity:1;filter:none;border-color:#b4bfc9;color:#56616d;text-shadow:none;background:#dfe5ea;box-shadow:none}
-/* CrankCase's sections, as tabs */
-#s3pc .cr-btn[data-pc=pp-tab]{border-radius:7px 7px 0 0;border-color:#8fa8ba;border-bottom:0;margin-bottom:-9px;padding-bottom:9px}
-#s3pc .cr-btn[data-pc=pp-tab]:not(.ghost){background:#fff;color:#9c4200;text-shadow:none;border-top:3px solid #e0700f;box-shadow:none}
 #s3pc .pc-body>.cr-row:first-child{border-bottom:1px solid #8fa8ba;padding-bottom:8px;margin-bottom:12px!important}
 #s3pc select{background:#fff!important;color:var(--ink)!important;border:1px solid #7f97a9!important;border-radius:4px}
 #s3pc .pp-row{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;padding:9px 12px;background:#fff;border:1px solid #cbd8e2;border-bottom-width:0}
@@ -348,7 +345,6 @@ body.pad #s3pc{padding-bottom:44px;box-sizing:border-box}
   #s3pc .pp-row>:empty{display:none}
   #s3pc .pc-body>.cr-row:first-child{justify-content:flex-start}
   #s3pc .cr-list{grid-template-columns:minmax(0,1fr)}
-  #s3pc .cr-btn[data-pc=pp-tab]{margin-bottom:0;padding-bottom:7px;border-bottom:1px solid #8fa8ba;border-radius:6px}
 }
 /* Fingers: nothing to press is under 40 px */
 body.touch #s3pc .pc-x,body.touch #s3pc .pc-foot button,body.touch #s3pc .pc-list button,body.touch #s3pc summary,body.touch #s3pc select{min-height:40px}
@@ -429,6 +425,138 @@ body.touch #s3pc .cs-turn button,body.touch #s3pc .cs-tabs button,body.touch #s3
 /* The Test Track card's Cosmetic mods panel: a long row of chips (wheels have ten) goes onto a second line */
 .tt-cosm .tt-part>span{flex:1 0 54px}
 .tt-cosm .tt-chips{flex:0 1 auto;flex-wrap:wrap;justify-content:flex-end;min-width:0}
+/* CrankCase Parts on the garage computer (409-z-crankcase.js): a parts store's site of its time, navy, yellow and red.
+   Then the cart's page (.sc, 409-z-cart.js), which Curb Appeal uses too, in its own colors */
+#s3pc .pc-body:has(.cc){background:#dfe3ea;padding:0}
+#s3pc .cc{--navy:#14295a;color:#1b2434;min-height:100%;box-sizing:border-box;padding-bottom:14px;font-family:Verdana,"DejaVu Sans",Geneva,sans-serif;font-size:13px}
+#s3pc .cc-top{display:flex;align-items:center;gap:16px;padding:12px 16px;background:linear-gradient(#1f3d80,#14295a);border-bottom:5px solid #d3202a}
+#s3pc .cc-logo{display:flex;align-items:center;gap:8px;margin:0;padding:0;border:0;background:none;cursor:pointer;color:#ffd21f}
+#s3pc .cc-logo b{font:900 27px/1 "Arial Black",Impact,sans-serif;letter-spacing:-.03em}
+#s3pc .cc-logo i{padding:4px 7px;font:800 14px/1 Arial,sans-serif;letter-spacing:.04em;color:#fff;background:#d3202a}
+#s3pc .cc-line{color:#d5def2;font-size:12.5px}
+#s3pc .cc-cart{display:flex;align-items:center;gap:8px;margin:0 0 0 auto;padding:9px 15px;border:1px solid #a37c00;border-radius:3px;font-size:14px;font-weight:700;white-space:nowrap;cursor:pointer;color:#14295a;background:linear-gradient(#ffe773,#ffd21f 50%,#f2bd00)}
+#s3pc .cc-cart:hover{filter:brightness(1.06)}
+#s3pc .cc-cart.on{background:#fff}
+#s3pc .cc-car{display:flex;align-items:center;gap:14px;padding:6px 16px;background:#ffd21f;border-bottom:1px solid #b18d00}
+#s3pc .cc-side{flex:none;width:104px;line-height:0}
+#s3pc .cc-side svg{position:static;display:block;width:100%;height:auto;max-height:46px}
+#s3pc .cc-car label{display:flex;align-items:center;gap:9px;flex-wrap:wrap;min-width:0;font-weight:700;color:#14295a}
+#s3pc .cc-car select{max-width:100%;padding:6px 8px;font:inherit}
+#s3pc .cc-cols{display:grid;grid-template-columns:206px minmax(0,1fr);gap:16px;padding:14px 16px 0;align-items:start}
+#s3pc .cc-nav{display:flex;flex-direction:column;background:#fff;border:1px solid #a9b3c6}
+#s3pc .cc-nav h4{margin:0;padding:6px 10px;font-size:12.5px;color:#fff;background:#14295a}
+#s3pc .cc-nav button{display:flex;align-items:center;gap:8px;margin:0;padding:7px 10px;border:0;border-bottom:1px solid #dde2eb;border-radius:0;font-size:12.5px;text-align:left;color:#1d3f8f;background:#fff;cursor:pointer}
+#s3pc .cc-nav button:hover{background:#eef2fa;text-decoration:underline}
+#s3pc .cc-nav button.on{font-weight:700;color:#14295a;background:#ffe98c}
+#s3pc .cc-nav .ic{width:18px;height:18px;flex:none}
+#s3pc .cc-main{min-width:0}
+#s3pc .cc-main h3{margin:0 0 8px;padding-bottom:5px;font:700 18px/1.2 Verdana,Geneva,sans-serif;color:#14295a;border-bottom:3px solid #d3202a}
+#s3pc .cc-main *+h3{margin-top:18px}
+#s3pc .cc-main h4{margin:12px 0 6px;font-size:14px;color:#14295a}
+#s3pc .cc-tip{margin:0 0 10px;line-height:1.5;color:#3a465c}
+#s3pc .cc-tip.good{padding:10px 12px;font-weight:700;color:#175a1c;background:#e2f3df;border:1px solid #8fc48a}
+#s3pc .cc-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+#s3pc .cc-tiles button{display:flex;align-items:center;gap:10px;margin:0;padding:10px;min-height:54px;border:1px solid #a9b3c6;border-radius:0;text-align:left;font-size:13px;color:#14295a;background:linear-gradient(#fff,#eef1f7);cursor:pointer}
+#s3pc .cc-tiles button:hover{border-color:#14295a;background:#fff6cf}
+#s3pc .cc-tiles .ic{width:28px;height:28px;flex:none;color:#d3202a}
+#s3pc .cc-row{display:grid;grid-template-columns:54px minmax(0,1fr) 168px;gap:13px;margin-bottom:8px;padding:11px 12px;background:#fff;border:1px solid #b9c2d2}
+#s3pc .cc-pic{display:flex;align-items:center;justify-content:center;width:54px;height:54px;color:#14295a;background:#eef1f7;border:1px solid #cdd4e0}
+#s3pc .cc-pic .ic{width:32px;height:32px}
+#s3pc .cc-what b{display:block;font-size:14.5px;line-height:1.25;color:#14295a}
+#s3pc .cc-what p{margin:4px 0 0;line-height:1.45;color:#3a465c}
+#s3pc .cc-stat{display:block;margin-top:3px;font-weight:700;color:#a3121b}
+#s3pc .cc-needs{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:6px;font-size:12px;color:#4c586e}
+#s3pc .cc-needs i{font-style:normal}
+#s3pc .cc-needs .ok{color:#1c6a22}
+#s3pc .cc-needs .no{color:#a3121b}
+#s3pc .cc-buy{display:flex;flex-direction:column;align-items:flex-end;gap:7px;text-align:right}
+#s3pc .cc-buy em{font-style:normal;font-size:12px;font-weight:700;color:#1c6a22}
+#s3pc .cc-buy strong{font-size:20px;line-height:1;color:#1b2434}
+#s3pc .cc-buy strong small{font-size:12px;font-weight:400}
+#s3pc .cc-row:is(.fitted,.owned,.free,.shelf,.way){background:#eef5ec;border-color:#a8c8a4}
+#s3pc .cc-row:is(.full,.big,.none) em{color:#5a6478}
+#s3pc .cc-row.cart{background:#fff8d9;border-color:#d1a800}
+#s3pc .cc-add{width:100%;margin:auto 0 0;padding:8px 10px;border:1px solid #8d1017;border-radius:3px;font-size:13px;font-weight:700;color:#fff;cursor:pointer;background:linear-gradient(#e8434c,#d3202a 50%,#b5141d)}
+#s3pc .cc-add:hover{filter:brightness(1.08)}
+#s3pc .cc-add.in{color:#14295a;border-color:#8a97b0;background:linear-gradient(#fff,#e3e8f1)}
+#s3pc .cc-order{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px;padding:9px 12px;background:#fff;border:1px solid #b9c2d2;border-bottom-width:0}
+#s3pc .cc-order:not(:has(+.cc-order)){border-bottom-width:1px;margin-bottom:10px}
+#s3pc .cc-order i{font-style:normal;font-weight:700}
+#s3pc .cc-foot{margin:16px 16px 0;padding-top:10px;text-align:center;font-size:12px;color:#4c586e;border-top:1px solid #a9b3c6}
+
+/* The cart */
+#s3pc .sc{--edge:#b9c2d2;--row:#fff;--soft:#4c586e;--warn:#a3121b;--go:linear-gradient(#e8434c,#d3202a 50%,#b5141d);--goink:#fff;--btn:linear-gradient(#fff,#e3e8f1);--btnink:#14295a}
+#s3pc .cs .sc{--edge:#55428a;--row:#251a42;--soft:#b9aed6;--warn:#ffb35c;--go:linear-gradient(#ecff8e,#c8f032 48%,#a9d012 52%,#c4ec34);--goink:#171126;--btn:#43306f;--btnink:#fff;max-width:900px;margin:0 auto}
+#s3pc .cs .sc h3{margin:4px 0 10px;font:italic 800 23px/1.15 "Trebuchet MS","Arial Black",sans-serif;color:#fff}
+#s3pc .sc-row{display:grid;grid-template-columns:minmax(0,1fr) auto 84px auto;gap:14px;align-items:center;padding:10px 12px;background:var(--row);border:1px solid var(--edge);border-bottom-width:0}
+#s3pc .sc-row:last-child{border-bottom-width:1px}
+#s3pc .sc-row b{font-size:14px}
+#s3pc .sc-row small{display:block;margin-top:2px;font-size:12px;color:var(--soft)}
+#s3pc .sc-row small.sc-why{font-weight:700;color:var(--warn)}
+#s3pc .sc-row.bad>div>b{text-decoration:line-through;opacity:.75}
+#s3pc .sc-price{font-size:16px;font-weight:700;text-align:right}
+#s3pc .sc-n{display:flex;align-items:center;gap:4px}
+#s3pc .sc-n b{min-width:26px;text-align:center}
+#s3pc .sc-n button,#s3pc .sc-out,#s3pc .sc-back{margin:0;border:1px solid var(--edge,#8a97b0);border-radius:3px;cursor:pointer;color:var(--btnink,#14295a);background:var(--btn,linear-gradient(#fff,#e3e8f1))}
+#s3pc .sc-n button{padding:0;width:32px;height:32px;font-size:18px;line-height:1}
+#s3pc .sc-n button:disabled{opacity:.45;cursor:not-allowed}
+#s3pc .sc-out{padding:7px 11px;font-size:12.5px;font-weight:700}
+#s3pc .sc-sum{display:grid;gap:4px;width:min(320px,100%);margin:14px 0 0 auto}
+#s3pc .sc-sum div{display:flex;justify-content:space-between;gap:20px;color:var(--soft)}
+#s3pc .sc-sum div:first-child{font-size:20px;font-weight:700;color:inherit}
+#s3pc .sc-sum .sc-short{font-weight:700;color:var(--warn)}
+#s3pc .sc-tell{margin:10px 0 0;text-align:right;font-weight:700;color:var(--warn)}
+#s3pc .sc-go{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin-top:14px}
+#s3pc .sc-back{padding:10px 16px;font-size:14px;font-weight:700}
+#s3pc .sc-buy{margin:0;padding:10px 22px;border:1px solid rgba(0,0,0,.4);border-radius:3px;font-size:16px;font-weight:800;cursor:pointer;color:var(--goink);background:var(--go)}
+#s3pc .sc-buy:hover{filter:brightness(1.07)}
+#s3pc .sc-buy:disabled{filter:none;cursor:not-allowed;color:#56616d;background:#dfe5ea;border-color:#b4bfc9}
+#s3pc .sc-note{margin:12px 0 0;text-align:right;font-size:12px;color:var(--soft)}
+/* Curb Appeal's button to it */
+#s3pc .cs-cart{display:flex;align-items:center;gap:8px;margin:0;padding:8px 14px;border:1px solid #c8f032;border-radius:5px;font-size:14px;font-weight:700;white-space:nowrap;cursor:pointer;color:#c8f032;background:#171126}
+#s3pc .cs-cart:hover,#s3pc .cs-cart.on{color:#171126;background:#c8f032}
+#s3pc .cs-cart span{margin:0;font-style:normal;color:inherit;display:inline}
+#s3pc .cs-buy.in{color:#fff;border-color:#8f66cf;background:#43306f}
+/* The workbench: a blocked job's reason over its cart buttons */
+body.s3shop #career .cr-row:has([data-cart]){flex-wrap:wrap;gap:6px 10px}
+@media (max-width:760px){
+  #s3pc .cc-top{flex-wrap:wrap;gap:8px 12px;padding:9px 10px}
+  #s3pc .cc-line{display:none}
+  #s3pc .cc-logo b{font-size:21px}
+  #s3pc .cc-cart{padding:8px 11px;font-size:13px}
+  #s3pc .cc-car{padding:5px 10px}
+  #s3pc .cc-side{width:74px}
+  #s3pc .cc-cols{grid-template-columns:minmax(0,1fr);gap:10px;padding:0 10px}
+  #s3pc .cc-nav{position:sticky;top:0;z-index:1;flex-direction:row;overflow-x:auto;margin:0 -10px;border-width:0 0 1px}
+  #s3pc .cc-nav h4{display:none}
+  #s3pc .cc-nav button{flex:none;min-height:44px;border-bottom:0;border-right:1px solid #dde2eb;white-space:nowrap}
+  #s3pc .cc-row{grid-template-columns:40px minmax(0,1fr);gap:10px}
+  #s3pc .cc-pic{width:40px;height:40px}
+  #s3pc .cc-pic .ic{width:24px;height:24px}
+  #s3pc .cc-buy{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;align-items:center}
+  #s3pc .cc-buy em{margin-right:auto;text-align:left}
+  #s3pc .cc-add{width:auto;margin:0;min-height:42px;padding:8px 16px}
+  #s3pc .cc-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #s3pc .cc-order{grid-template-columns:minmax(0,1fr) auto}
+  #s3pc .cc-order span{grid-column:1/-1;grid-row:2}
+  #s3pc .sc-row{display:flex;flex-wrap:wrap;gap:8px 12px}
+  #s3pc .sc-row>span:empty{display:none}
+  #s3pc .sc-row>div{flex:1 0 100%}
+  #s3pc .sc-price{flex:1;text-align:left}
+  #s3pc .sc-go button{flex:1 1 auto}
+  #s3pc .cs-top .cs-cart{width:100%;justify-content:center}
+  #s3pc .cs-top .cs-cart span{display:inline}
+  #s3pc :is(.cs-car,.cc-car) label{width:100%;min-width:0}
+  #s3pc :is(.cs-car,.cc-car) select{width:100%;min-width:0;box-sizing:border-box}
+}
+body.touch #s3pc :is(.cc-logo,.sc-n button,.sc-out,.cc-nav button,.cs-cart,.cc-cart){min-height:42px}
+body.touch #s3pc .sc-n button{width:42px}
+/* The car list gives way to the cart beside it */
+@media (min-width:761px){
+  #s3pc .cs-car{flex:1 1 0;min-width:0;justify-content:flex-end}
+  #s3pc .cs-car label{flex-wrap:nowrap;min-width:0;white-space:nowrap}
+  #s3pc .cs-car select{min-width:0;flex:0 1 auto;text-overflow:ellipsis}
+}
 /* The daily challenge (372-daily.js): its line on the home menu, and its card, which shares the Driving School's screen */
 #title #dailyBtn{grid-area:daily;display:flex;align-items:center;gap:4px 14px;padding:11px 16px;text-align:left;background:#241c10;border:1px solid #5a451f;border-radius:4px}
 #title #dailyBtn:hover,#title #dailyBtn:focus-visible{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
@@ -27716,6 +27844,8 @@ function damageBody(amount, nx, ny, sp, kind, ou) {
   if (amount <= 0 || SHOWCASE) return;
   if (PAD.live) padBump(amount, sp);   // (a controller feels it: 296)
   if (sp > 4) amount *= 1 + (sp - 4) / 9;   // (a hard crash costs much more than a few taps: the energy in it)
+  // (a bull bar or a steel bumper takes part of a hit to the nose: 405-cosmetics.js)
+  if (CFG.guard && nx !== undefined) { const k = CFG.guard * clamp(-(nx * Math.cos(S.h) + ny * Math.sin(S.h)) * 1.4, 0, 1); amount *= 1 - k; sp = Math.min(sp, 1 + Math.max(0, sp - 1) * (1 - k)); }
   jtHurt(amount);   // (a customer's car on the trailer feels it too: 409-z-job-tow)
   const bends = dentable(CFG.body), before = CAREER_CAR ? CAREER_CAR.body : S.shell ?? 100, now = Math.max(0, before - amount);
   if (CAREER_CAR) { CAREER_CAR.body = now; if (bends) CAREER_CAR.dentLoss = (CAREER_CAR.dentLoss || 0) + before - now; } else S.shell = now;
@@ -28655,26 +28785,7 @@ function wheelieStep(dt) {
     if (S.tip) { S.tip.w *= 2.5; log('Looped it!', 'bad'); }
   }
 }
-// Cars: only the real recipe lifts a car's front wheels. An older rear-drive car (soft springs, a live axle: built before
-// 1985), modified well past its stock power (or on the bottle), on tires that hold the launch. The acceleration it takes
-// comes from the weight on the front (carLiftA), about 0.64 g at 50/50 (just under what slicks hold in this game, so it takes big power and the tires both), so tail-heavy cars lift first; a modern car stays down
-// however fast it is. A launch only, fading by about 60 mph, never past CAR_LIFT_MAX (15 degrees), so it cannot go over.
-const CAR_LIFT_MAX = 0.26;
-const carLiftA = () => 9.81 * 1.28 * (CFG.b / CFG.wb) * (CFG.rearEngine ? 0.88 : 1);   // (an engine hung out back helps: a bit less again)
-function carLiftStep(dt) {
-  if (CFG.trikeTips || CFG.horse || CFG.electric || CFG.drive !== 'rear' || !S.sb) return;
-  const C = CARS[CFG.body];
-  if (!C || !(C.year < 1985)) return;
-  const made = ((CFG.hpEst || 0) + (S.nos ? CFG.nosHp || 0 : 0)) / Math.max(1, parseFloat(C.hp) || CFG.hpEst || 1);   // (how far past stock)
-  const aim = made < 1.2 || S.aloft || S.v < 0 ? 0 : CAR_LIFT_MAX * clamp((S.ax - carLiftA()) / 1.5, 0, 1) * clamp(1 - (S.v - 10) / 16, 0, 1);
-  if (!aim && !S.wh) return;
-  S.wh = S.wh || 0; S.whV = S.whV || 0;
-  S.whV += (40 * (aim - S.wh) - 9 * S.whV) * dt; S.wh += S.whV * dt;
-  if (S.wh <= 0) { if (S.whV < -0.5) { sfx('clunk'); S.sb.pv = (S.sb.pv || 0) + S.whV * 0.25; } S.wh = 0; S.whV = 0; }
-  if (S.wh > CAR_LIFT_MAX) { S.wh = CAR_LIFT_MAX; S.whV = 0; }
-  if (S.wh > 0.05 && !S.whTold) { S.whTold = true; log('Front wheels up!', 'ok'); }
-  S.sb.wh = S.wh;
-}
+// (cars: carLiftStep, 097-car-wheelies.js)
 // Three-wheelers roll as a rigid body (2026-12-20; it was a spring toward an angle set by the sideways force). The
 // machine can only tip over the line through an outside rear tire's contact and the front tire's (a delta trike tips
 // diagonally), so what pushes it over is the inertial force across that line: cornering, and braking too, since braking
@@ -29026,7 +29137,8 @@ const LONG_MU = 1.1;
 // so a skidpad figure alone (which sets muR) leaves such a car short of traction. Never past a drag slick's grip, so
 // stickier tires from the shop add less of it.
 const LAUNCH_MU = 1.4;
-const launchBite = () => Math.min(CFG.launchGrip || 1, Math.max(1, LAUNCH_MU / CFG.muR));
+// Drag slicks (CFG.dragMu): the same bite, up to what warm drag rubber really pulls in a straight line, whatever the car
+const launchBite = () => CFG.dragMu ? Math.max(1, CFG.dragMu / (CFG.muR * LONG_MU)) : Math.min(CFG.launchGrip || 1, Math.max(1, LAUNCH_MU / CFG.muR));
 // How hard a car brakes on its tires (m/s/s, full pedal, dry): 95% of its tires' grip, so stopping follows the tires,
 // a little harder than the car corners as on real cars (from 60 mph, counting the pedal going down: the old pickup on
 // its skinny tires about 180 ft, an AE86 160, a C8 120)
@@ -29328,9 +29440,12 @@ function physics(dt) {
   // Aero downforce from cosmetic parts (405-cosmetics.js): N per (m/s)^2 on each axle (CFG.dfF, dfR), so it grows with the
   // square of the speed. It loads the tires (drive, braking, cornering) but not the car's mass. None in the air, none stock.
   const q2 = air ? 0 : S.v * S.v, DFf = (CFG.dfF || 0) * q2, DFr = (CFG.dfR || 0) * q2;
+  // With the front wheels off the ground (097) the rears carry the whole car and no more, less what rests on a wheelie bar or
+  // the tail (S.whN). Below that point, and on anything with two or three wheels, this changes nothing.
+  const FzAll = CFG.mass * 9.81 + DFf + DFr - (S.whN || 0), FzTop = CFG.trikeTips || CFG.horse ? Infinity : FzAll, upK = CFG.trikeTips ? 1 : clamp(1 - (S.wh || 0) / 0.02, 0, 1);
   const FzDrive = FWD ? Math.max(0, CFG.mass * (9.81 * CFG.b - Math.max(0, S.ax) * cgH) / CFG.wb + DFf)
                 : AWD ? CFG.mass * 9.81 + DFf + DFr
-                      : CFG.mass * (9.81 * CFG.a + Math.max(0, S.ax) * cgH) / CFG.wb + DFr + (S.trailerKg || 0) * 9.81 * (S.trk ? S.trk.nose : 0.5);   // (half a semi trailer's weight sits on the fifth wheel, over the drive axles)
+                      : Math.min(FzTop, CFG.mass * (9.81 * CFG.a + Math.max(0, S.ax) * cgH) / CFG.wb + DFr) + (S.trailerKg || 0) * 9.81 * (S.trk ? S.trk.nose : 0.5);   // (half a semi trailer's weight sits on the fifth wheel, over the drive axles)
   const tm = CFG.tractionMul || 1;           // drive grip multiplier: 1 is normal, 1000 is infinite
   // Combined slip (2026-12-20, "make drifting better"): a sliding tire's grip points against the way it slides over the
   // road. With the tail out the driven rear tires slide sideways (S.vsR, their sideways slip speed last step) as well as
@@ -29387,7 +29502,7 @@ function physics(dt) {
   const aCar = Number.isFinite(S.ax) ? S.ax : 0;
   S.ww += (aCar + (Fd + Fb - Ftyre - mwE * aCar) / (mwE + engJ)) * dt;
   Fd = Ftyre; Fb = 0;   // from here on, only the tire force reaches the road
-  if (CFG.eAxle) Fd += eAxleForce(dt);
+  if (CFG.eAxle) Fd += eAxleForce(dt) * upK;   // (its front motor has nothing to push on with the front wheels up)
   // Greta's rear motor pushes through the rear tires, so it is kept apart from the front drive in the friction circle
   const Fra = CFG.rearAssist ? rearAssistForce(dt, CFG.mass * (9.81 * CFG.a + Math.max(0, S.ax) * (CFG.cgH ?? 0.8)) / CFG.wb + DFr, SGR) : 0;
   Fd += Fra;
@@ -29453,7 +29568,7 @@ function physics(dt) {
   // The front tires' cornering grip (muF) is trimmed below the rears' on purpose, so cars understeer gently; that trim is
   // for cornering only, so braking is limited by the tire's full grip (capFL, the larger of the two): a friction
   // ellipse, longer along the car than across it
-  const FzrE = CFG.mass * (9.81 * CFG.a + S.ax * (S.ax < 0 ? cgB : cgH)) / CFG.wb + DFr, FzfE = CFG.mass * 9.81 + DFf + DFr - FzrE;
+  const FzrE = Math.min(FzTop, CFG.mass * (9.81 * CFG.a + S.ax * (S.ax < 0 ? cgB : cgH)) / CFG.wb + DFr), FzfE = (FzAll - FzrE) * upK;   // (upK: nothing left on front wheels in the air, to steer or to brake)
   const muLF = Math.max(CFG.muF, CFG.muR) * LONG_MU, capF = CFG.muF * SGF * FzfE, capFL = muLF * SGF * FzfE, capR = CFG.muR * SGR * FzrE;
   const latUse = capF > 0 ? Math.min(1, Math.abs(S.fyF || 0) / capF) : 0;
   const availF = capFL * Math.sqrt(1 - latUse * latUse), demF = Math.abs(Bf), Bplan = Bf + Br;
@@ -29481,12 +29596,12 @@ function physics(dt) {
   // For cornering grip the weight shift lags (the body takes about a quarter of a second to pitch onto its springs), so a
   // stab of the brakes or a lift mid-corner moves grip from the rear to the front over a moment, not in one step
   S.axL = (S.axL ?? S.ax) + (S.ax - (S.axL ?? S.ax)) * Math.min(1, dt / 0.25);
-  const FzrL = CFG.mass * (9.81 * CFG.a + S.axL * (S.axL < 0 ? cgB : cgH)) / CFG.wb + DFr, FzfL = CFG.mass * 9.81 + DFf + DFr - FzrL;
+  const FzrL = Math.min(FzTop, CFG.mass * (9.81 * CFG.a + S.axL * (S.axL < 0 ? cgB : cgH)) / CFG.wb + DFr), FzfL = FzAll - FzrL;
   // ...and a tire grips a little more per kilo when lightly loaded and a little less when heavily loaded (load
   // sensitivity), so the axle the weight leaves loses less than its share: grip goes with load to the power 0.8
   // (downforce counts as load here too, against the static loads below: so it adds grip a little less than in proportion)
   const Fzr0 = CFG.mass * 9.81 * CFG.a / CFG.wb, Fzf0 = CFG.mass * 9.81 - Fzr0;
-  const FzfG = Fzf0 * Math.pow(Math.max(0.05, FzfL / Fzf0), 0.8), FzrG = Fzr0 * Math.pow(Math.max(0.05, FzrL / Fzr0), 0.8);
+  const FzfG = Fzf0 * Math.pow(Math.max(0.05, FzfL / Fzf0), 0.8) * upK, FzrG = Fzr0 * Math.pow(Math.max(0.05, FzrL / Fzr0), 0.8);
   // Friction circle: what sideways grip is left after longitudinal force
   // (a friction ellipse: the tires grip LONG_MU times harder along the car, so a force along it counts that much less)
   // (the whole of the front wheels' pull counts against their grip, as on a real tire: front-drive cars used to count only
@@ -29629,7 +29744,7 @@ function physics(dt) {
   fuelStep(dt);
   const tempWas = S.temp; engineWear(dt, ratio); coldStep(tempWas);
   // Body pitch: the nose lifts under acceleration and dips under braking, on a slightly springy suspension
-  const pitchT = clamp(S.ax * 0.0045, -0.035, 0.035) * (CFG.suspPitch || 1) + (S.trk ? S.trk.sag : 0);   // stiffer suspension: a flatter body (sag: a trailer on the hitch sinks the tail)
+  const pitchT = clamp(S.ax * 0.0045, -0.035, 0.035) * (CFG.suspPitch || 1) * (S.wh > 0 && S.whTop ? Math.max(0, 1 - S.wh / S.whTop) : 1) + (S.trk ? S.trk.sag : 0);   // stiffer suspension: a flatter body (sag: a trailer on the hitch sinks the tail)
   S.pitchV += ((pitchT - S.pitch) * 60 - S.pitchV * 10) * dt;
   S.pitch += S.pitchV * dt;
   if (S.started) S.elapsed += dt;
@@ -30379,7 +30494,8 @@ function brakeSpec(id, stage = 0) {
 }
 const brakeBiteAt = (A, T) => { if (T <= A.on) return 1; const t = Math.min(1, (T - A.on) / (A.full - A.on)); return 1 - (1 - A.low) * t * t * (3 - 2 * t); };
 // What an axle loses to the air in a second, in C: still air takes little. Glowing discs radiate a good deal besides
-const brakeCool = (A, T, v) => (T - BRAKE_AIR) * A.cool * (0.002 + 0.0012 * Math.pow(v, 0.6)) + (A.drum || T < 250 ? 0 : 1.6e-12 * Math.pow(T + 273, 4));
+// (fan: what turbofan wheels add, the share at 80 mph and up, growing with the speed: 405-cosmetics.js)
+const brakeCool = (A, T, v, fan = 0) => (T - BRAKE_AIR) * A.cool * (0.002 + 0.0012 * Math.pow(v, 0.6)) * (1 + fan * Math.min(1, v / 36)) + (A.drum || T < 250 ? 0 : 1.6e-12 * Math.pow(T + 273, 4));
 
 // Your own, each physics step: how much of the braking is there. Sets S.bkKF, S.bkKR (each axle's share of its bite) and
 // returns the whole car's. The front did S.bkSh of the work last step.
@@ -30407,8 +30523,8 @@ function brakeHeat(dt, Ff, Fr) {
   // (a hybrid's motor takes some of the slowing off the pads)
   if (all > 1 && S.brake > 0.1 && v > 3) { const regen = CFG.rearAssist ? Math.min(1500, CFG.rearAssist.kW * 500 / v) * S.brake : CFG.hybrid && S.soc < 0.8 ? 0.7 * CFG.hybrid.kW * 1000 * S.brake / v : 0; k *= Math.max(0.2, 1 - regen / all); }
   if (S.brake > 0.05 && all > 1) S.bkSh = (S.bkSh ?? 0.7) + (Ff / all - (S.bkSh ?? 0.7)) * Math.min(1, dt * 8);
-  S.bkF = clamp(S.bkF + (Ff * k * v / B.f.c - brakeCool(B.f, S.bkF, v)) * dt, BRAKE_AIR, 1200);
-  S.bkR = clamp(S.bkR + (Fr * k * v / B.r.c - brakeCool(B.r, S.bkR, v)) * dt, BRAKE_AIR, 1200);
+  S.bkF = clamp(S.bkF + (Ff * k * v / B.f.c - brakeCool(B.f, S.bkF, v, CFG.brakeFan)) * dt, BRAKE_AIR, 1200);
+  S.bkR = clamp(S.bkR + (Fr * k * v / B.r.c - brakeCool(B.r, S.bkR, v, CFG.brakeFan)) * dt, BRAKE_AIR, 1200);
   if (SHOWCASE || !S.started) return;
   const w = WARMTH[warmKey()]; if (w) { w.bk = [S.bkF, S.bkR]; }   // (kept for when you get back in: 080)
   // Words for it, once each time they get hot
@@ -30528,6 +30644,7 @@ const TIRE_KINDS = {
   sport: {cold: 5, warm: 40, raw: 0.96, hot: 112, low: 0.88},
   semi: {cold: 10, warm: 60, raw: 0.92, hot: 116, low: 0.87},
   slick: {cold: 10, warm: 68, raw: 0.84, hot: 122, low: 0.86},
+  drag: {cold: 10, warm: 72, raw: 0.74, hot: 135, low: 0.85},   // (drag slicks: a burnout first, or they spin)
   terrain: {cold: 0, warm: 0, raw: 1, hot: 100, low: 0.87},
   mud: {cold: 0, warm: 0, raw: 1, hot: 90, low: 0.85},
   rally: {cold: 0, warm: 0, raw: 1, hot: 100, low: 0.87},
@@ -30536,13 +30653,17 @@ const TIRE_KINDS = {
   truck: {cold: 0, warm: 0, raw: 1, hot: 118, low: 0.9}
 };
 const TIRE_GREASE = 50;
+// Once a tire is up to temperature, sliding heats it more slowly (2026-12-31, the user: "tires get greasy too fast i think": one
+// hard corner held for 9 s did it): the heat soaks into the whole tire. k: the share that still tells; most: the fastest it
+// can climb, C/s, however hard the wheels spin. Below that temperature nothing changed, so a burnout still wakes slicks up
+const TIRE_SOAK = {k: 0.42, most: 9};
 // The set a car is on: {k: its kind, c: the heat an axle's tires hold, J/C}. A heavy car's tires are bigger, but not by as much
 // as it weighs, and a grippy car's are wider, so an old muscle car cooks its tires long before a modern
 // sports car does. A bike's are small for its weight
 function tireSpec(id, m = {}) {
   const C = CARS[id]; if (C.horse) return null;
   const dt = tierOf(m.dirt), wt = tierOf(m.winter), ty = tierOf(m.tyres), mu = C.grip ? C.grip[1] : 0.95;
-  const k = isAtc(id) ? 'balloon' : dt ? ['', 'terrain', 'mud', 'rally'][dt] : wt ? 'winter' : ty ? ['', 'sport', 'semi', 'slick'][ty] : C.semi ? 'truck' : 'street';
+  const k = isAtc(id) ? 'balloon' : dt ? ['', 'terrain', 'mud', 'rally'][dt] : wt ? 'winter' : ty ? ['', 'sport', 'semi', 'slick', 'drag'][ty] : C.semi ? 'truck' : 'street';
   return {k: TIRE_KINDS[k], name: k, c: (isBike(id) ? 2000 : 3000) * Math.pow((C.mass || 1300) / 1300, 0.7) * Math.pow(clamp(mu, 0.7, 1.4) / 0.95, 1.5)};
 }
 const tireGripAt = (K, T) => {
@@ -30565,13 +30686,14 @@ function tireHeat(dt, qF, qR) {
   const W = CFG.tire; if (!W || S.trF === undefined) return;
   const v = Math.abs(S.v), A = tireAir(), loose = onDirt(), share = loose ? 0.15 : 0.5 * (1 - 0.4 * (S.rain || 0));
   const roll = CFG.mass * 9.81 * 0.004 * v, cool = 0.006 + 0.0016 * Math.pow(v, 0.7) * (1 + 1.5 * (S.rain || 0)) + (loose ? 0.004 : 0);
-  const step = (T, q, bk) => { const over = Math.max(0, T - W.k.hot); return clamp(T + ((q * share + roll) / W.c - (T - A) * cool - 0.002 * over * over + Math.max(0, (bk || 0) - 80) * 0.0004) * dt, -30, 260); };
+  const step = (T, q, bk) => { const over = Math.max(0, T - W.k.hot); let h = q * share / W.c; if (T > W.k.warm) { h *= TIRE_SOAK.k; h /= 1 + h / TIRE_SOAK.most; }
+    return clamp(T + (h + roll / W.c - (T - A) * cool - 0.002 * over * over + Math.max(0, (bk || 0) - 80) * 0.0004) * dt, -30, 260); };
   S.trF = step(S.trF, qF, S.bkF); S.trR = step(S.trR, qR, S.bkR);
   if (SHOWCASE || !S.started) return;
   const w = WARMTH[warmKey()]; if (w) w.tr = [S.trF, S.trR];   // (kept for when you get back in: 080)
   const k = Math.min(S.tkF, S.tkR), drift = MAP_KIND === 'drift' || driftHere();
   if (!S.trTold && k < 0.96 && Math.max(S.trF, S.trR) > W.k.hot) { S.trTold = true; if (!drift) log('Your tires are too hot and going greasy. Ease off for a bit and the grip comes back.', 'warn'); }
-  if (!S.trCold && k < 0.95 && Math.max(S.trF, S.trR) < W.k.warm && (S.tireUse || 0) > 0.8 && v > 9 && !loose) { S.trCold = true; log(W.name === 'slick' ? 'Cold slicks: they wake up after a few corners. Easy until then.' : 'These tires grip best warm. Give them a few corners.', 'warn'); }
+  if (!S.trCold && k < 0.95 && Math.max(S.trF, S.trR) < W.k.warm && (S.tireUse || 0) > 0.8 && v > 9 && !loose) { S.trCold = true; log(W.name === 'drag' ? 'Cold drag slicks: spin them up in a burnout before you launch.' : W.name === 'slick' ? 'Cold slicks: they wake up after a few corners. Easy until then.' : 'These tires grip best warm. Give them a few corners.', 'warn'); }
 }
 // How warm they start: as you left them, or as cold as the day, so a burnout before a run is worth doing on soft tires. A race,
 // timed run or online game starts with them ready: nobody is held on a grid on cold slicks
@@ -30592,6 +30714,104 @@ function tireTemp() {
   const W = CFG.tire; if (!W || S.trF === undefined || S.ball) return null;
   const T = tireGripAt(W.k, S.trF) < tireGripAt(W.k, S.trR) ? S.trF : tireGripAt(W.k, S.trF) > tireGripAt(W.k, S.trR) ? S.trR : Math.max(S.trF, S.trR), K = W.k;
   return {t: T, lv: tireGripAt(K, T) < 0.985 ? (T < K.warm ? -1 : 2) : T > K.hot - 12 ? 1 : 0};
+}
+/* ---------- Car wheelies and wheelie bars ---------- */
+// The user (2026-12-31): "make wheelie code look at aero, and make wheelie code more realistic". A rear-drive car's front
+// wheels leave the ground when nothing is left pressing them down, and not before. About the rear tires' contact patch:
+//   lifting    mass x the tires' pull x the height of the weight (S.ax counts only the tires, so a hill or the wind is in it)
+//   holding    mass x gravity x how far the weight sits ahead of the rear axle, and any front downforce x the wheelbase
+// A rear wing hangs behind the axle, so it levers the nose up: cosmTotals (405) already takes that off CFG.dfF. So a C3 has to
+// pull about 2.4 g, which only warm drag slicks and a great deal of power and gearing can do; rear-heavy and tall cars need
+// less. Once up, the same balance swings the car about its rear wheels: the weight rises and moves back, so it takes less to
+// keep the nose there than it took to lift it, and as the pull fades with speed, or you lift, it comes down.
+// Something always stops it going over: the wheelie bar's casters or, with no bar, the tail on the road. Either one then
+// carries part of the weight (S.whN, in N), which comes off the rear tires, so they lose some drive.
+// All-wheel drive stays down: as the front unloads, the front tires stop pulling.
+const LIFT_SQUAT = 0.025;   // m the weight rises on stock springs as the nose comes up, by the time the front is light (less on stiff ones)
+const CAR_TAILS = new Map();
+// The tail: the angle at which the body's lowest rear corner meets the road, how far behind the axle that is, and its height
+function carTail(id, dz = 0) {
+  const key = id + ':' + dz.toFixed(3);
+  let T = CAR_TAILS.get(key);
+  if (!T) {
+    const sh = CARS[id].shape || CARS[id].sideShape, uR = axleSpan(sh)[0];
+    T = {ang: 0.45, L: 1, z: 0.4, u: uR - 1};
+    for (const p of (sh && sh.parts) || []) {
+      const d = uR - p[1], z = p[5] + dz;
+      if (p[0] === 'wc' || d < 0.45 || z < 0.02) continue;   // (wheels, and what hangs right by the axle)
+      const a = Math.atan2(z, d);
+      if (a < T.ang) T = {ang: a, L: d, z, u: p[1]};
+    }
+    T.ang = Math.max(0.1, T.ang);
+    CAR_TAILS.set(key, T);
+  }
+  return T;
+}
+// A bar for a car (PART_TIERS.wheelie, 410): any rear-drive car that can take bolt-on parts. Its casters sit out past the tail,
+// at the height that puts them on the road at the stage's angle. A car whose own tail would touch sooner has every stage set lower
+const barFits = id => !!(CARS[id] && CARS[id].drive === 'rear' && cosmCapable(id));
+const barTier = (id, m) => { const n = tierOf(m && m.wheelie); return n > 0 && n < PART_TIERS.wheelie.tiers.length && barFits(id) ? n : 0; };
+function barGeom(id, n, dz = 0) {
+  const t = PART_TIERS.wheelie.tiers[n], T = carTail(id, dz), G = cosmGeom(id), rb = 0.05, L = G.uR - G.uMin + t.out, ang = t.ang * Math.min(1, T.ang * 0.8 / PART_TIERS.wheelie.tiers[1].ang);
+  return {ang, L, rb, u: G.uR - L, z: (rb + L * Math.sin(ang)) / Math.cos(ang)};
+}
+// The cards, with this car's own angles
+const barTiers = id => (barTiers.M || (barTiers.M = {}))[id] || (barTiers.M[id] = Object.assign({}, PART_TIERS.wheelie, {tiers: PART_TIERS.wheelie.tiers.map((t, n) => n ? Object.assign({}, t, {stat: `Stops wheelies at ${Math.round(barGeom(id, n).ang * 180 / Math.PI)} degrees`}) : t)}));
+// Its boxes, in the car's own frame (the drawing code lifts them by dz with the body): two tubes from the axle, under the
+// tail and out to a cross tube with a caster at each end; the longer bars have a brace up to the body as well
+function barParts(id, n, dz) {
+  const B = barGeom(id, n, dz), G = cosmGeom(id), P = [], zE = B.z - dz, v0 = Math.min(0.34, G.track - G.tw - 0.12), v1 = 0.2;
+  const low = CARS[id].shape.parts.filter(p => p[0] !== 'wc' && p[1] < G.uMin + 0.35).reduce((z, p) => Math.min(z, p[5]), 0.6);
+  const uT = G.uMin + 0.04, zT = Math.max(0.09 - dz, low - 0.03), zA = Math.max(zT, G.r * 0.75);
+  const tube = (ua, za, va, ub, zb, vb, k, e) => {   // (a slanting tube as a run of short boxes)
+    const N = Math.max(3, Math.ceil(Math.max(Math.abs(ua - ub), Math.abs(za - zb)) / 0.07));
+    for (let i = 0; i < N; i++) {
+      const f0 = i / N, f1 = (i + 1) / N, u0 = ua + (ub - ua) * f0, u1 = ua + (ub - ua) * f1, z0 = za + (zb - za) * f0, z1 = za + (zb - za) * f1, v = va + (vb - va) * (f0 + f1) / 2;
+      for (const s of [-1, 1]) P.push([k, Math.min(u0, u1) - 0.006, Math.max(u0, u1) + 0.006, s * v - e, s * v + e, Math.min(z0, z1) - e, Math.max(z0, z1) + e]);
+    }
+  };
+  const vT = v0 + (v1 - v0) * 0.6;
+  tube(G.uR - 0.12, zA, v0, uT, zT, vT, 'c', 0.016);
+  tube(uT, zT, vT, B.u, zE, v1, 'c', 0.016);
+  if (n > 1) {   // the brace, from the tail panel down to the casters, and a tie between the two sides
+    const zB = zT + 0.26, um = (uT + B.u) / 2;
+    tube(G.uMin + 0.03, zB, vT, B.u + 0.05, zE + 0.02, v1, 'c', 0.012);
+    P.push(['c', um - 0.012, um + 0.012, -(vT + v1) / 2, (vT + v1) / 2, (zT + zE) / 2 - 0.012, (zT + zE) / 2 + 0.012]);
+  }
+  P.push(['c', B.u - 0.016, B.u + 0.016, -v1 - 0.02, v1 + 0.02, zE - 0.016, zE + 0.016]);
+  for (const s of [-1, 1]) P.push(['k', B.u - B.rb, B.u + B.rb, s * (v1 + 0.04) - 0.02, s * (v1 + 0.04) + 0.02, zE - B.rb, zE + B.rb]);
+  return P;
+}
+// One step. S.wh: how far the nose is up (radians), S.whV: how fast it is rising, S.whN: the weight on the bar or the tail
+function carLiftStep(dt) {
+  if (CFG.trikeTips || CFG.horse || !S.sb) { S.whTop = 0; return; }
+  if (CFG.drive !== 'rear' || S.trailerKg) { S.whN = 0; return; }   // (a trailer's tongue and its drag are not in the sums, and it holds the tail anyway)
+  const m = CFG.mass, b = CFG.b, h0 = CFG.cgH ?? 0.8, r = CFG.r, W = S.wh || 0, was = S.whN || 0;
+  let rest = 0;
+  if (S.aloft) {   // off a crest: nothing to push against, so it just settles
+    if (W) { S.whV = (S.whV || 0) - (6 * W + 4 * (S.whV || 0)) * dt; S.wh = Math.max(0, W + S.whV * dt); }
+  } else {
+    const h = h0 + LIFT_SQUAT * (CFG.suspPitch || 1) * clamp(S.ax * h0 / (9.81 * b), 0, 1), ca = Math.cos(W), sa = Math.sin(W);
+    const z = r + (h - r) * ca + b * sa, x = b * ca - (h - r) * sa;   // (the weight's height, and how far ahead of the axle it is)
+    const M = m * (S.ax * z - 9.81 * x) - (CFG.dfF || 0) * S.v * S.v * CFG.wb * ca;
+    if (!W && M <= 0) { S.whV = 0; if (was) S.whN = was * Math.max(0, 1 - dt / 0.05); return; }
+    S.whV = (S.whV || 0) + (M / (CFG.Iz + m * (b * b + h * h)) - 0.4 * (S.whV || 0)) * dt;   // (Iz: a car resists pitching about as much as it does turning)
+    S.wh = W + S.whV * dt;
+    const bar = CFG.barAng || 0, T = bar ? null : carTail(CFG.body, CFG.rideDz || 0), stop = bar || T.ang;
+    S.whTop = stop;   // (the squat under power, S.pitch, goes as the nose comes up to this, or the bar would be drawn sunk in the road)
+    if (S.wh >= stop) {
+      if (S.whV > 0.2) { sfx('clunk'); if (!S.whBarTold) { S.whBarTold = true; log(bar ? 'The wheelie bar catches it.' : 'The tail is dragging! A wheelie bar would hold it off the road.', bar ? 'ok' : 'warn'); } }
+      S.wh = stop; if (S.whV > 0) S.whV *= -0.15;
+      rest = Math.max(0, M) / (bar ? CFG.barL : T.L);
+    }
+  }
+  S.whN = was + (rest - was) * Math.min(1, dt / 0.05);   // (eased: the less the tires pull, the less rests on it)
+  if (S.wh <= 0) {
+    if (S.whV < -0.4 && !S.aloft) { sfx('clunk'); S.sb.pv = (S.sb.pv || 0) + S.whV * 0.25; }   // the front wheels come down
+    S.wh = 0; S.whV = 0;
+  }
+  if (S.wh > 0.03 && !S.whTold) { S.whTold = true; log('Front wheels up! They cannot steer or brake until they are down.', 'ok'); }
+  S.sb.wh = S.wh;
 }
 /* ---------- driver's-eye renderer ---------- */
 // Camera sits in the cab at the truck's position and heading. Projection is a plain pinhole model.
@@ -35993,6 +36213,11 @@ function drawCarLights(b, post) {
     const q = at(L);
     glow(q, (0.22 + 1.05 * face) * (0.45 + 0.55 * dark), 255, 238, 200, (0.35 + 0.65 * face) * (0.4 + 0.6 * dark), face > 0.35 && dark > 0.5 ? face * dark : 0);
   }
+  // (extra lamps on the nose, the roof or a pickup's bar: smaller than a headlamp and a little whiter)
+  const AX = COSM_DRAW && COSM_DRAW.auxBeams; if (AX && cs > -0.15 && front) for (const B of AX) for (const L of B.at) {
+    if (auxDead(L, DENT_ON)) continue;
+    glow(at(L), (0.12 + 0.62 * face) * (0.45 + 0.55 * dark) * B.glow, 255, 246, 224, (0.35 + 0.6 * face) * (0.4 + 0.6 * dark), 0);
+  }
   if (cs < 0.15 && (tails || o.brake)) for (const L of s.rears) {
     if (DENT_ON && DENT_ON.lampR[s.rears.indexOf(L)]) continue;
     const q = at(L), br = o.brake ? 1 : 0;
@@ -36046,15 +36271,15 @@ function drawLampQueue() {
 // it) it brightens what is there by color dodge, so pale paint lights up more than dark asphalt, the way light really
 // falls on things; on Midnight City a faint warm fill is added. After the night grade (post) a faint warm fill again,
 // since the moonlight's blue would otherwise tint the whole pool.
-function drawBeam(x, y, h, front, hv, power, post) {
-  if (hlgInit()) return hlgBeam(x, y, h, front, hv, power, post);   // (smooth, on the graphics chip: 181-headlights)
-  const c = Math.cos(h), s = Math.sin(h), rx = -s, ry = c, N = LOWG() ? 16 : 30, far = 58;
+function drawBeam(x, y, h, front, hv, power, post, X) {   // (X: an extra lamp's, as in hlgBeam)
+  if (hlgInit()) return hlgBeam(x, y, h, front, hv, power, post, X);   // (smooth, on the graphics chip: 181-headlights)
+  const c = Math.cos(h), s = Math.sin(h), rx = -s, ry = c, N = LOWG() ? 16 : X ? 20 : 30, far = 58, kd = X ? X.d : 1, kw = X ? X.w : 1, dip = X ? 0 : 1; if (X) hv /= kw;
   const pts = [];
   for (let k = 0; k <= N; k++) {
-    const d = 0.6 + far * (k / N) ** 1.5, w = hv + 0.6 + 9.5 * (1 - Math.exp(-d / 13)), wl = w * (1 - 0.3 * smooth01(20, 45, d));
-    const bx = x + c * (front + d), by = y + s * (front + d);
-    const L = proj(bx - rx * wl, by - ry * wl, 0.02), Rr = proj(bx + rx * w, by + ry * w, 0.02);
-    const I = smooth01(0, 4, d) / (1 + (d / 24) ** 2) * (1 - smooth01(38, far, d)), lk = 1 - 0.55 * smooth01(24, 48, d);
+    const d = 0.6 + far * (k / N) ** 1.5, w = hv + 0.6 + 9.5 * (1 - Math.exp(-d / 13)), wl = w * (1 - 0.3 * dip * smooth01(20, 45, d));
+    const bx = x + c * (front + d * kd), by = y + s * (front + d * kd);
+    const L = proj(bx - rx * wl * kw, by - ry * wl * kw, 0.02), Rr = proj(bx + rx * w * kw, by + ry * w * kw, 0.02);
+    const I = smooth01(0, 4, d) / (1 + (d / 24) ** 2) * (1 - smooth01(38, far, d)), lk = 1 - 0.55 * dip * smooth01(24, 48, d);
     pts.push(L && Rr ? {L, R: Rr, I, lk} : null);
   }
   const night = isNightMap();
@@ -36083,6 +36308,7 @@ function drawHeadBeams(post) {
   // (your own beams: thrown from the lamps still working, half as bright with one side smashed, none with both)
   const D = playerDentState(), out = D ? D.lampF.filter(Boolean).length / D.lampF.length : 0;
   if (ownLightsLit() && out < 1) { const L = lampSpots(CFG.body); drawBeam(S.x, S.y, S.h, L.fr, L.hv, (tun ? 1.35 : rwFloodlit() ? 0.3 : 1) * (1 - 0.6 * out), post); }
+  if (ownLightsLit() && CFG.auxBeams) { const fr = lampSpots(CFG.body).fr; for (const B of CFG.auxBeams) { const on = B.at.filter(L => !auxDead(L, D)).length / B.at.length; if (on) drawBeam(S.x, S.y, S.h, fr, B.hv, B.p * on * (rwFloodlit() ? 0.3 : 1), post, B); } }   // (extra lamps, 405-cosmetics.js)
   const ntr = () => { for (const t of S.ntr || []) if (!t.wreck && t.d < 90 && t.x !== undefined) drawBeam(t.x, t.y, t.h, 2, 0.7, 0.7, post); };
   if (NIGHT_WORLD) { const R = S.ntr && nightRegion(); if (R) withRegion(R, ntr); } else ntr();   // (in the open world they are in the city's own frame)
   slampPools(post);   // (the open world's street lamps, 366)
@@ -36531,12 +36757,12 @@ function hlgInit() {
           k = clamp(k * vB.w * mix(0.55, 0.1, warm) + (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0 * step(r, 1.0), 0.0, 1.0);
           gl_FragColor = vec4(mix(vec3(0.839, 0.745, 0.502), vec3(1.0, 0.839, 0.588), warm) * k, k); return;
         }
-        float d = vB.x, x = vB.y, hv = vB.z, w = hv + 0.6 + 9.5 * (1.0 - exp(-d / 13.0));
-        if (x < 0.0) w *= 1.0 - 0.3 * smoothstep(20.0, 45.0, d);   // (dipped: less of it far out on the oncoming side)
+        float d = vB.x, x = vB.y, aim = step(5.0, vB.z), hv = vB.z - 10.0 * aim, w = hv + 0.6 + 9.5 * (1.0 - exp(-d / 13.0));
+        if (x < 0.0 && aim < 0.5) w *= 1.0 - 0.3 * smoothstep(20.0, 45.0, d);   // (dipped: less of it far out on the oncoming side)
         float I = smoothstep(0.0, 4.5, d) / (1.0 + d * d / 576.0) * (1.0 - smoothstep(34.0, ${HLG_FAR}.0, d));
         float s = 1.0 - smoothstep(0.15, 1.0, abs(x) / w), b = 0.4 + 0.085 * d;
         float two = (g((x - hv * 1.15) / b) + g((x + hv * 1.15) / b)) * exp(-d / 16.0);   // the two lamps, apart close by, one light farther on
-        float lk = x < 0.0 ? 1.0 - 0.5 * smoothstep(24.0, 48.0, d) * smoothstep(0.0, 3.0, -x) : 1.0;
+        float lk = x < 0.0 && aim < 0.5 ? 1.0 - 0.5 * smoothstep(24.0, 48.0, d) * smoothstep(0.0, 3.0, -x) : 1.0;
         float a = I * lk * (s * 0.78 + two * 0.34) * vB.w * uTint.a * (1.0 - smoothstep(vR, vR + 0.6, length(vB.xy)));
         a += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 200.0;   // (a grain finer than one step of color, so the falloff shows no rings)
         a = clamp(a, 0.0, 1.0); gl_FragColor = vec4(uTint.rgb * a, a);
@@ -36596,13 +36822,15 @@ function hlgWalls() {
 }
 // A beam, kept until the frame's last is in (from drawBeam: x, y in the frame of whatever is being drawn). The faint fill
 // after the grade lies on the same ground, so it uses the beams already sent
-function hlgBeam(x, y, h, front, hv, power, post) {
+// X: an extra lamp's beam (405-cosmetics.js), the same light stretched: {d: times as far, w: times as wide}, and not dipped
+function hlgBeam(x, y, h, front, hv, power, post, X) {
   if (post || HLG.q.length >= HLG_MAX) return;
+  const kd = X ? X.d : 1, kw = X ? X.w : 1, far = HLG_FAR * kd; if (X) hv /= kw;
   const c = Math.cos(h), s = Math.sin(h), lx = x + c * front + GOX, ly = y + s * front + GOY, near = [];
   for (const w of HLG.walls || (HLG.walls = hlgWalls())) {
     // (the lamp in the wall's own frame. A car standing inside a garage lights what is in front of it)
     const ex = lx - w[0], ey = ly - w[1], u = ex * w[2] + ey * w[3], v = -ex * w[3] + ey * w[2], du = Math.max(w[4] - u, 0, u - w[5]), dv = Math.max(w[6] - v, 0, v - w[7]);
-    if ((du || dv) && du * du + dv * dv < HLG_FAR * HLG_FAR) near.push([u, v, w]);
+    if ((du || dv) && du * du + dv * dv < far * far) near.push([u, v, w]);
   }
   const reach = (dx, dy) => {
     let best = 99;
@@ -36617,8 +36845,8 @@ function hlgBeam(x, y, h, front, hv, power, post) {
   for (let i = 0; i <= HLG_N; i++) {
     const d = HLG_FAR * (i / HLG_N) ** 1.5, w = hv + 0.6 + 9.5 * (1 - Math.exp(-d / 13));
     for (let j = 0; j < HLG_M; j++) {
-      const l = (j / (HLG_M - 1) * 2 - 1) * w, gx = c * d - s * l, gy = s * d + c * l, px = x + c * front + gx, py = y + s * front + gy, m = Math.hypot(gx, gy) || 1;
-      q[o++] = px + GOX; q[o++] = py + GOY; q[o++] = elev(px, py) + 0.03; q[o++] = d; q[o++] = l; q[o++] = hv; q[o++] = power; q[o++] = near.length ? reach(gx / m, gy / m) : 99;
+      const l = (j / (HLG_M - 1) * 2 - 1) * w, D = d * kd, K = l * kw, gx = c * D - s * K, gy = s * D + c * K, px = x + c * front + gx, py = y + s * front + gy, m = Math.hypot(gx, gy) || 1;
+      q[o++] = px + GOX; q[o++] = py + GOY; q[o++] = elev(px, py) + 0.03; q[o++] = d; q[o++] = l; q[o++] = X ? hv + 10 : hv; q[o++] = power; q[o++] = near.length ? reach(gx / m, gy / m) * (X ? Math.hypot(d, l) / m || 1 : 1) : 199;   // (in the stretched beam's own measure)
     }
   }
   HLG.q.push(q);
@@ -37775,7 +38003,7 @@ const dirtAdd = (v, rate, top) => v < top ? Math.min(top, v + rate * (1.15 - v /
 // One car's numbers a moment on. E: {v speed, spin wheelspin m/s, loose, mud (in a hole or a bog), snowy ground, wet road,
 // fall 0-1, flakes, water depth, hot (0-1, the hood's warmth), roof (something overhead), cold (snow stays)}
 function dirtGrow(D, dt, E) {
-  const v = E.v, go = clamp(v / 9, 0, 1), fling = go + clamp(E.spin / 6, 0, 1) * 0.8;
+  const v = E.v, go = clamp(v / 9, 0, 1), fling = (go + clamp(E.spin / 6, 0, 1) * 0.8) * (1 - (E.flaps || 0));   // (flaps: what mud flaps stop, 405)
   // Thrown up by the wheels
   if (E.mud) { D.m = dirtAdd(D.m, 0.16 * fling * dt, 1); D.mw += (1 - D.mw) * Math.min(1, fling * dt * 1.5); if (E.g) dirtTo(D.mc, E.g.mud, Math.min(1, fling * dt)); }
   else if (E.loose && !E.snowy && !E.water) {
@@ -37818,7 +38046,7 @@ function dirtStep(dt) {
   E.cold = K === 'frost' || wxFlakes(); E.snowy = down && !ice && (K === 'frost' || snowing() || wxUnder() > 0.3);
   E.loose = down && !ice && onDirt(); E.mud = down && !!Q && S.offK === 'mud'; E.wet = wxFlakes() ? 0 : S.rain || 0;
   if (K === 'bayou' && E.loose && !E.mud) E.wet = Math.max(E.wet, 0.34);   // (the swamp's road never quite dries)
-  E.fall = wxFall(); E.flakes = !!wxFlakes(); E.water = down ? S.water || 0 : 0; E.dusty = Q ? clamp(Q.dusty, 0.4, 1.4) : 1; E.g = DIRT.g;
+  E.flaps = CFG.flaps || 0; E.fall = wxFall(); E.flakes = !!wxFlakes(); E.water = down ? S.water || 0 : 0; E.dusty = Q ? clamp(Q.dusty, 0.4, 1.4) : 1; E.g = DIRT.g;
   E.hot = CFG.electric ? 0 : clamp(((S.temp || 20) - 45) / 35, 0, 1) * (S.engineOn ? 1 : 0.5);
   E.roof = bfUnder() || (NIGHT_WORLD ? !!nightTunnelAt(S.x, S.y) : isNightMap() && nightCover(S.x, S.y) === 2);
   dirtGrow(D, dt, E); if (D.wax > 0) washWax(D, m0, d0, E.v, dt);   // (washed by hand: it sticks less for a while, 409-wash)
@@ -37828,7 +38056,7 @@ function dirtStep(dt) {
   if (!F || F.S !== S) { F = DIRT.field = {S, go: dirtNew(), still: dirtNew(), mk}; }
   if (F.mk !== mk) { F.mk = mk; if (MAP_KIND === 'world') { F.go.m *= 0.3; F.go.d *= 0.3; } }   // (other cars, somewhere else)
   const race = !!(RX && RX.ais && RX.ais.length), O = Object.assign(DIRT_F, E);
-  O.roof = false; O.spin = race ? 1 : 0; O.water = 0; O.hot = 1; O.snowy = K === 'frost' || snowing() || wxUnder() > 0.3;
+  O.flaps = 0; O.roof = false; O.spin = race ? 1 : 0; O.water = 0; O.hot = 1; O.snowy = K === 'frost' || snowing() || wxUnder() > 0.3;
   O.v = race ? Math.min(12, Math.max(E.v, 0)) : 11; O.loose = (isDirtMap(K) && !(K === 'coyote')) || (K === 'coyote' && E.loose); O.mud = !!Q && (K === 'cedar' || K === 'bayou') && race && E.mud;
   dirtGrow(F.go, dt, O);
   if (!race && F.go.d > 0.35) F.go.d = 0.35; if (!race && F.go.m > 0.4) F.go.m = 0.4;   // (traffic is never filthy)
@@ -44757,7 +44985,7 @@ function scCabin() {
   if (!g) {
     const gl = GLT.gl;
     try {
-      const tint = CFG.glass ? {'#0c1116': 0.4, '#070a0d': 0.62, '#030405': 0.78}[CFG.glass] || 0.5 : 0;
+      const tint = CFG.glass ? {'#0c1116': 0.4, '#070a0d': 0.62, '#030405': 0.78, '#123f9e': 0.06, '#8a5c12': 0.3}[CFG.glass] || 0.5 : 0;
       const b = scBuild(body, paint, {noClutch: auto || !!CFG.autoClutch, auto, dct: !!CFG.dct, column: isColumnShift(), tint});
       const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, b.mesh.verts, gl.STATIC_DRAW);
       const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, b.mesh.idx, gl.STATIC_DRAW);
@@ -47811,7 +48039,7 @@ function applyCarDefaults(id, eng) {
   // The car with its engine (a swapped one if fitted). Settings only some cars have go back to their defaults first,
   // so nothing carries over from the last car.
   const C = effCar(id, eng);
-  Object.assign(CFG, {bare: 0, dirtTire: 0, studs: 0, iceGrip: 0, snowTop: 0.7, ownLook: null, travel: null, mid: false, rearEngine: false, antiLag: 0, dirtBike: false, noLights: false, manualName: null, named: false, lowRange: null, lowOn: false, partTime: false, bodyRoll: 0, leafHop: false, heavySteer: false, brakeMul: 1, semi: false, Ks: 6000, mw: 60, snowBase: null, wade: null, fuel: null, abs: false, tcs: false, rearAssist: null, horse: null, thrusters: null, tank: 0, eff: null, tireWear: 1, wetGrip: 0.74, snowGrip: 0.38, slideDrop: null, inertia: 3, offBoost: null, cam: null, hybrid: null, eAxle: null, aircooled: false, autoClutch: false, shiftTime: null, sequential: false, noReverse: false, cvt: null, pizzaCare: 1, nosHp: 0, nosSecs: 0, suspCg: 1, suspPitch: 1, suspDirt: 1, offGrip: null, offDrag: null, ix: null, rider: null, overRev: null, trikeTips: false, tipAccel: null, wheelieA: null, rollMul: 1, auto: false, dct: false, box: 'manual', stallRpm: 2300, electric: false, battery: null, dragMul: 1, awdFront: null, frontDriveShare: undefined, grip: null, stiff: null, cgH: 0.8, twinTurbo: false, bovStock: false, rattle: 0, rust: 0, oilBurn: 0, llt: 0.12, dfF: 0, dfR: 0, mRot: 0, rideDz: 0, cosmParts: null, cosmKey: null, topId: null, wheelStyle: null, glass: null}, C);   // (dfF ... glass: the cosmetic parts, 405-cosmetics.js)
+  Object.assign(CFG, {bare: 0, auxBeams: null, brakeFan: 0, guard: 0, flaps: 0, dirtTire: 0, studs: 0, iceGrip: 0, snowTop: 0.7, ownLook: null, travel: null, mid: false, rearEngine: false, antiLag: 0, dirtBike: false, noLights: false, manualName: null, named: false, lowRange: null, lowOn: false, partTime: false, bodyRoll: 0, leafHop: false, heavySteer: false, brakeMul: 1, semi: false, Ks: 6000, mw: 60, snowBase: null, wade: null, fuel: null, abs: false, tcs: false, rearAssist: null, horse: null, thrusters: null, tank: 0, eff: null, tireWear: 1, wetGrip: 0.74, snowGrip: 0.38, slideDrop: null, inertia: 3, offBoost: null, cam: null, hybrid: null, eAxle: null, aircooled: false, autoClutch: false, shiftTime: null, sequential: false, noReverse: false, cvt: null, pizzaCare: 1, nosHp: 0, nosSecs: 0, suspCg: 1, suspPitch: 1, suspDirt: 1, offGrip: null, offDrag: null, ix: null, rider: null, overRev: null, trikeTips: false, tipAccel: null, wheelieA: null, rollMul: 1, auto: false, dct: false, box: 'manual', stallRpm: 2300, electric: false, battery: null, dragMul: 1, awdFront: null, frontDriveShare: undefined, grip: null, stiff: null, cgH: 0.8, twinTurbo: false, bovStock: false, rattle: 0, rust: 0, oilBurn: 0, llt: 0.12, dfF: 0, dfR: 0, mRot: 0, rideDz: 0, cosmParts: null, cosmKey: null, topId: null, wheelStyle: null, glass: null, dragMu: 0, barAng: 0, barL: 0, whMax: 0}, C);   // (dfF ... glass: the cosmetic parts, 405-cosmetics.js)
   // Handling balance from the car's layout (CFG.llt, the share of front cornering grip lost at 1 g as weight moves to the
   // outside tires): a nose-heavy front-drive car pushes wide at the limit, rear-drive cars with the engine in front are
   // in between, mid- and rear-engined cars turn in sharply and can step out on a lift, and tall trucks and SUVs, rolling
@@ -48183,7 +48411,7 @@ const patchesLeft = (car, key = tireSetKey(car.parts)) => PATCH.max - ((key === 
 const patchWhyNot = car => treadOf(car) >= PATCH.upTo - 5 ? 'Nothing to do' : patchesLeft(car) <= 0 ? `Patched ${PATCH.max} times: it needs a new set` : '';
 function tireSetPrice(car) {
   const p = car.parts || {}, d = tierOf(p.dirt), t = tierOf(p.tyres), w = tierOf(p.winter);
-  return (w ? [180, 340, 460, 800][w] : d ? [180, 400, 650, 700][d] : [180, 360, 600, 900][t]) * tierMul(rosterOf(car).tier);
+  return (w ? [180, 340, 460, 800][w] : d ? [180, 400, 650, 700][d] : [180, 360, 600, 900, 1300][t]) * tierMul(rosterOf(car).tier);
 }
 const condColor = v => v > 70 ? '#95c46e' : v > 40 ? '#e3a24a' : '#c8553d';
 function condBars(car) {
@@ -48801,7 +49029,7 @@ function carStats(car) {
       const dt = 0.01, ratio = CFG.ratios[g] * CFG.fd, wheel = v / CFG.r * ratio * 30 / Math.PI;
       const rpm = CFG.electric ? Math.max(wheel, 1) : Math.max(wheel, Math.min(CFG.tqPeak || 3500, CFG.redline * 0.6));   // the clutch slips off the line
       const T = CFG.electric ? CFG.peakTq * (CFG.tqMul || 1) * cond * Math.min(1, (CFG.tqPeak || 7000) / rpm) : CFG.peakTq * torqueCurve(rpm) * tqK;
-      const Fz = (CFG.drive === 'awd' ? m * 9.81 : m * (9.81 * share + (CFG.drive === 'front' ? -1 : 1) * Math.max(0, acc) * cgH / wb)) + dfD * v * v;
+      const Fz = (CFG.drive === 'awd' ? m * 9.81 : m * clamp(9.81 * share + (CFG.drive === 'front' ? -1 : 1) * Math.max(0, acc) * cgH / wb, 0, 9.81)) + dfD * v * v;   // (never more than the whole car: 097)
       const F = pause > 0 ? 0 : Math.min(T * ratio * eff / CFG.r, CFG.muR * Fz * (CFG.tractionMul || 1) * launchBite(), CFG.wheelieA && isBike(CFG.body) ? CFG.mass * CFG.wheelieA * 1.05 : 1e9);   // (a bike: only as hard as keeps the front wheel near the ground)
       acc = F / mEff - (0.15 + 0.00035 * (CFG.dragMul || 1) * v * v);
       v = Math.max(0, v + acc * dt); t += dt; pause -= dt;
@@ -48864,7 +49092,7 @@ function crBill() {
     .concat(partCatsFor(r.body, p.engine).flatMap(c => {
       if (TIRE_CATS.includes(c)) {   // one Tires tile for every kind, showing the set that is on
         const kinds = tireCatsFor(r.body, p.engine), on = tireSetsFor(r.body, p.engine).find(q => q.key === tireSetKey(p));
-        return c === kinds[0] && on ? [{id: 'tires', name: kinds.length > 1 ? 'Tires' : partTiersFor(c, r.body, p.engine).name, icon: on.icon, level: on.n, max: 3, fitted: on.t.name}] : [];
+        return c === kinds[0] && on ? [{id: 'tires', name: kinds.length > 1 ? 'Tires' : partTiersFor(c, r.body, p.engine).name, icon: on.icon, level: on.n, max: partTiersFor(on.cat, r.body, p.engine).tiers.length - 1, fitted: on.t.name}] : [];
       }
       const T = partTiersFor(c, r.body, p.engine); return [{id: c, name: T.name, icon: T.icon, level: tierOf(p[c]), max: 3, fitted: T.tiers[tierOf(p[c])].name}]; }));
   if (!cats.find(c => c.id === CR_PART_CAT)) CR_PART_CAT = 'fi';
@@ -48921,7 +49149,7 @@ function crBill() {
   <div class="cr-row" style="margin-bottom:6px">${SM3.on ? `<span class="sub" style="color:var(--ink)">${s3Place() === 'bills' ? 'On the lift' : 'Working on'}: <b>${carTitle(car)}</b></span><button class="cr-btn" id="s3ShopDone" type="button">Done (Esc)</button>` : `<label class="sub" style="color:var(--ink)">Car on the lift:
     <select id="crBillCar" style="margin-left:6px;font:inherit;background:var(--panel);color:inherit;border:1px solid var(--line);padding:4px">
       ${CAREER.cars.map(c => `<option value="${c.uid}"${c.uid === car.uid ? ' selected' : ''}>${carTitle(c)}</option>`).join('')}</select></label>`}
-    <span class="sub">${partsList(car).length ? 'Fitted: ' + partsList(car).join(', ') : 'Bone stock'}</span></div>`;
+    <span class="sub">${partsList(car).length ? 'Fitted: ' + partsList(car).join(', ') : 'Bone stock'}</span></div>${SM3.on ? cartBenchLine() : ''}`;
   if (SM3.on && dcHides(car)) return head + bwBenchHtml(car) + dcBenchHtml(car);   // (it doesn't run and you don't know why: find that out first, 409-nonrunners.js)
   return head + `
   ${statsStrip(car)}
@@ -48935,7 +49163,7 @@ function crBill() {
     ${svc('rust', 'rust', 'Rust repair', 'Cut out the rot and weld in new metal. Stops the creaks.', car.rust, true, car.rust <= 0)}
     ${svc('body', 'body', 'Bodywork', 'Dents, cracked panels and loose trim. Stops the rattles, and puts right what a crash did to its cooling, cornering and top speed.', car.body, false, car.body >= 100)}
     <div class="bs-tile"><div class="top">${ic('paint')}<div><b>Paint</b><div class="sub">${gp ? (gp.ok ? 'Pick a color to spray it.' : `<span class="s3why">${gp.why}</span>`) : `A full respray, ${fmt$(repairCost(car, 'paint'))}.`} Rust shows through until it is repaired.</div></div></div>
-      <div class="cr-paints">${paints}</div></div>
+      <div class="cr-paints">${paints}</div>${gp ? `<div class="cr-row"><span></span>${cartGateBtns(gp)}</div>` : ''}</div>
   </div>
   ${panelShopHtml(car)}
   <h4 class="bs-h">${ic('turbo')}Tuning parts</h4>
@@ -49236,10 +49464,6 @@ function s3PanelJob(id) {
   const J = PANEL_JOBS[id]; return J ? {skill: J.work, tools: PANEL_TOOLS[J.work], secs: J.secs, name: 'Replace: ' + J.name.toLowerCase(), item: 'panel:' + id} : null;
 }
 const s3PanelPrice = (car, id) => Math.max(Math.round(PANEL_JOBS[id].min * tierMul(rosterOf(car).tier) * 0.3), Math.round(panelCost(car, id) * 0.45));
-function s3PanelRows(car, row) {   // (the parts site's rows for what is bent now)
-  const l = panelList(car); if (!l.length) return '';
-  return '<h4 class="bs-h" style="margin:10px 0 4px">Body panels</h4>' + l.map(q => row('panel:' + q.id, PANEL_JOBS[q.id].name, q.id === 'glass' ? 'Glass and seals.' : q.id.startsWith('lamps') ? 'Lamps, bulbs and trim.' : 'A straight one, painted to match.', s3PanelJob(q.id))).join('');
-}
 // The shop's section: the car from above with its bent panels colored in, the quick job, and a tile for each panel
 const PANEL_MAP = {bumperF: [8, 2, 44, 6], hood: [18, 10, 24, 26], fenderL: [8, 10, 8, 26], fenderR: [44, 10, 8, 26], doorL: [8, 38, 8, 38], doorR: [44, 38, 8, 38],
   trunk: [18, 78, 24, 22], quarterL: [8, 78, 8, 22], quarterR: [44, 78, 8, 22], bumperR: [8, 102, 44, 6], glass: [18, 38, 24, 38], lampsF: [12, 8, 36, 2], lampsR: [12, 100, 36, 2]};
@@ -61189,7 +61413,7 @@ const COSM_TIERS = {
   skirts: {name: 'Side skirts', icon: 'skirt', tiers: [
     {name: 'Stock sills', stat: 'Factory', note: 'Plain rocker panels.'},
     {name: 'Side skirts', stat: '40 N downforce at 100 mph, a touch less drag', note: 'Skirts that close the gap along the sills: less air under the car, a little downforce and a little less drag.', price: 300, kg: 6, df: 40, cda: -0.005,
-      alt: {truck: {name: 'Running boards', stat: 'Easier to climb in, a little drag', note: 'Steel steps between the wheels, for getting in and out of a tall cab.', kg: 14, df: 0, cda: 0.01}}},
+      alt: {truck: {name: 'Running boards', stat: '14 kg, a little drag', note: 'Steel steps between the wheels, for getting in and out of a tall cab.', kg: 14, df: 0, cda: 0.01}}},
     {name: 'Side pipes', stat: 'Looks only, 12 kg', note: 'Fat chrome pipes along the sills with slotted heat shields. Dress-up pipes: the real exhaust still goes out the back, so it sounds the same.', price: 450, kg: 12, cda: 0.005}]},
   // Fender flares: room for wider tires on spacers. track: added to each side's track (m), tw: tire half-width added (m),
   // tire: kg added to each tire, grip and stiff: the tires' grip and cornering stiffness
@@ -61213,58 +61437,60 @@ const COSM_TIERS = {
   // true; what changes is the gearing (fewer revs per mph on taller tires).
   rims: {name: 'Wheels', icon: 'rim', tiers: [
     {name: 'Stock wheels', stat: 'Factory', note: 'The wheels it came with.'},
-    {name: 'Steel wheels', stat: 'Tough, 2.5 kg heavier a wheel', note: 'Plain painted steel wheels that bend instead of cracking. More weight to spin up.', price: 200, rim: 2.5, style: 'steel', hub: '#2e3033', n: 8, face: 0.6},
+    {name: 'Steel wheels', stat: 'Cheap, 2.5 kg heavier a wheel', note: 'Plain painted steel wheels, as on a work truck. More weight to spin up.', price: 200, rim: 2.5, style: 'steel', hub: '#2e3033', n: 8, face: 0.6},
     {name: 'Classic 5-spoke (+1 inch)', stat: '+1.5% grip, sharper turn-in', note: 'A five-spoke alloy an inch bigger, on lower-profile tires: crisper turn-in. The diameter grows half a percent; the speedometer is recalibrated.', price: 700, rim: 0.5, tire: -0.3, rr: 1.005, tw: 0.005, track: 0.005, grip: 1.015, stiff: 1.04, style: 'alloy', spokes: 5, hub: '#c9cac5', n: 10, face: 0.66},
     {name: 'Mesh (+2 inches)', stat: '+3% grip, sharp and a little harsh', note: 'A two-piece cross-spoke mesh wheel two inches bigger, on low-profile tires. The diameter grows 1%; the speedometer is recalibrated.', price: 1500, rim: 1, tire: -0.5, rr: 1.01, tw: 0.01, track: 0.01, grip: 1.03, stiff: 1.08, style: 'alloy', spokes: 14, hub: '#cfc196', n: 24, face: 0.7},
     {name: 'Deep-dish', stat: 'Fat tires: +5% grip, wider track', note: 'Wide two-piece wheels with a deep polished lip and fat tires: a wider track and more rubber, but heavy to spin up.', price: 1200, rim: 2.5, tire: 1.5, tw: 0.02, track: 0.03, grip: 1.05, stiff: 1.06, style: 'dish', hub: '#dddcd6', n: 10, face: 0.68},
     {name: 'Beadlock off-road', stat: '8% taller tires: clearance, longer gearing', note: 'Beadlock wheels on big all-terrain tires: it sits higher, claws through dirt and the gearing gets 8% longer. Heavy, vague and squirmy on pavement; the speedometer is recalibrated.', price: 1800, rim: 6, tire: 12, rr: 1.08, tw: 0.025, track: 0.03, road: 0.95, stiff: 0.85, offGrip: 0.8, offDrag: 0.6, cda: 0.02, style: 'truck', hub: '#3c3d3f', n: 16, face: 0.55},
     {name: 'Wire wheels', stat: 'Looks, 1.5 kg heavier a wheel', note: 'Chrome wire spokes and a knock-off spinner in the middle. Made for a slow drive on a nice day: they flex a little when you lean on them.', price: 900, rim: 1.5, stiff: 0.97, style: 'wire', spokes: 18, hub: '#e6e7e4', face: 0.66},
-    {name: 'Turbofans', stat: '+2% grip, a touch less drag', note: 'White fan covers over an endurance racer\'s wheels. The blades pull hot air off the brakes and the flat faces slip through the wind.', price: 1400, rim: 1, rr: 1.005, tw: 0.005, track: 0.005, grip: 1.02, stiff: 1.04, cda: -0.012, style: 'fan', spokes: 9, hub: '#eceae2', face: 0.7},
+    {name: 'Turbofans', stat: 'Brakes cool up to 15% faster, +2% grip, a touch less drag', note: 'White fan covers over an endurance racer\'s wheels. The blades pull hot air off the brakes, more the faster you go, and the flat faces slip through the wind.', price: 1400, rim: 1, rr: 1.005, tw: 0.005, track: 0.005, grip: 1.02, stiff: 1.04, cda: -0.012, fan: 0.15, style: 'fan', spokes: 9, hub: '#eceae2', face: 0.7},
     {name: 'Bronze twin-spoke', stat: 'Light: 2.5 kg less a wheel, +2% grip', note: 'Forged, five pairs of thin spokes, in bronze with a polished lip. The least weight to spin up of any wheel here.', price: 2200, rim: -2.5, rr: 1.005, tw: 0.005, track: 0.01, grip: 1.02, stiff: 1.05, style: 'twin', spokes: 5, hub: '#a8763a', face: 0.7},
-    {name: 'Big chrome (+4 inches)', stat: 'All show: 7 kg heavier a wheel', note: 'As much chrome as fits under the fenders, on tires like rubber bands. Slower to spin up, and every pothole comes right through.', price: 1900, rim: 7, tire: -1.5, rr: 1.015, tw: 0.005, track: 0.01, stiff: 1.06, style: 'big', spokes: 6, hub: '#e9ebec', face: 0.82}]},
+    {name: 'Big chrome (+4 inches)', stat: 'All show: 7 kg heavier a wheel, 1% less grip', note: 'As much chrome as fits under the fenders, on tires like rubber bands. Slower to spin up, and they skip over the bumps.', price: 1900, rim: 7, tire: -1.5, rr: 1.015, tw: 0.005, track: 0.01, grip: 0.99, stiff: 1.06, style: 'big', spokes: 6, hub: '#e9ebec', face: 0.82}]},
   // On the roof (a pickup carries a cargo box or a tent on a rack over its bed instead, where the cab shields it)
   rack: {name: 'Roof', icon: 'rack', tiers: [
     {name: 'Bare roof', stat: 'Factory', note: 'Nothing up top.'},
-    {name: 'Roof rack', stat: '15 kg up high, a little drag', note: 'A steel basket on feet. Holds a spare or a cooler; it whistles at speed.', price: 250, kg: 15, cda: 0.04},
-    {name: 'Rack and light bar', stat: '22 kg up high, more drag', note: 'The rack with a long light bar across its front. Looks the part on a trail.', price: 550, kg: 22, cda: 0.07},
+    {name: 'Roof rack', stat: '15 kg up high, a little drag', note: 'A steel basket on feet, for a spare or a cooler. It costs a little speed.', price: 250, kg: 15, cda: 0.04},
+    {name: 'Rack and light bar', stat: 'A wide flood of light, 22 kg up high, more drag', note: 'The rack with a long light bar across its front. At night it comes on with the headlights and lights up both sides of the trail.', price: 550, kg: 22, cda: 0.07, beam: {d: 0.95, w: 1.9, p: 1, glow: 0.7}},
     {name: 'Cargo box', stat: '30 kg up high, a lot of drag', note: 'A big roof box on crossbars, room for the camping gear. It costs top speed and raises the center of gravity.', price: 650, kg: 30, cda: 0.12,
       alt: {pickup: {note: 'A big cargo box on a rack over the bed, at cab-roof height. The cab shields it from some of the wind.'}}},
-    {name: 'Roof tent', stat: '65 kg up high, a wall of drag', note: 'A folding tent on a rack: camp anywhere. A lot of weight up top, so it leans hard, and the wind slows it a lot.', price: 1800, kg: 65, cda: 0.2,
-      alt: {pickup: {note: 'A folding tent on a rack over the bed. A lot of weight up high, so it leans hard; the cab shields it from some of the wind.'}}},
+    {name: 'Roof tent', stat: '65 kg up high, a wall of drag', note: 'A folding tent on a rack: in the story, stop anywhere, pick Wait and sleep in it until morning. A lot of weight up top, so it leans hard, and the wind slows it a lot.', price: 1800, kg: 65, cda: 0.2,
+      alt: {pickup: {note: 'A folding tent on a rack over the bed: in the story, stop anywhere, pick Wait and sleep in it until morning. A lot of weight up high, so it leans hard; the cab shields it from some of the wind.'}}},
     {name: 'Surf rack', stat: '18 kg up high, some drag', note: 'Two boards strapped to crossbars. The nearest beach is a long way off, but nobody has to know that.', price: 420, kg: 18, cda: 0.06},
-    {name: 'Sport bar and lamps', stat: '28 kg, a little drag', note: 'A chrome roll bar behind the cab with four lamps along the top, the way show trucks wore them in 1985. Pickups only.', price: 700, kg: 28, cda: 0.03}]},
+    {name: 'Sport bar and lamps', stat: 'Four lamps that reach 75 m, 28 kg, a little drag', note: 'A chrome roll bar behind the cab with four lamps along the top, the way show trucks wore them in 1985. They come on with the headlights and throw light well past them. Pickups only.', price: 700, kg: 28, cda: 0.03, beam: {d: 1.45, w: 1.3, p: 1.25, glow: 0.9}}]},
   // Hood: front-engined cars. cool: how much cooler the engine runs (C), as the cooling parts' coolDrop
   hood: {name: 'Hood', icon: 'scoop', tiers: [
     {name: 'Stock hood', stat: 'Factory', note: 'The factory steel hood.'},
     {name: 'Hood scoop', stat: 'Runs 3 °C cooler, a little drag', note: 'A bolt-on scoop that feeds cool air into the engine bay.', price: 300, kg: 3, cda: 0.005, cool: 3},
     {name: 'Cowl-induction hood', stat: 'Runs 5 °C cooler, 6 kg lighter', note: 'A fiberglass hood with a raised cowl that breathes the high-pressure air at the base of the windshield. Lighter than steel.', price: 700, kg: -6, cool: 5},
-    {name: 'Drag scoop', stat: 'Runs 5 °C cooler, a little drag', note: 'A tall black scoop with its mouth wide open, as on a strip car. You look round it, not over it.', price: 480, kg: 5, cda: 0.015, cool: 5}]},
+    {name: 'Drag scoop', stat: 'Runs 5 °C cooler, a little drag', note: 'A tall black scoop with its mouth wide open, as on a strip car.', price: 480, kg: 5, cda: 0.015, cool: 5}]},
   bumper: {name: 'Bumper', icon: 'bullbar', tiers: [
     {name: 'Stock bumper', stat: 'Factory', note: 'The factory bumper.'},
-    {name: 'Bull bar', stat: '25 kg on the nose', note: 'A steel tube bar over the grille that keeps brush off the radiator. Weight right at the front: it turns in a little lazier.', price: 350, kg: 25, cda: 0.02,
-      alt: {car: {name: 'Push bar', stat: '15 kg on the nose', note: 'A steel push bar over the grille, police style. Weight right at the front.', kg: 15, cda: 0.01}}},
-    {name: 'Steel bumper and winch', stat: '70 kg on the nose', note: 'A plate-steel bumper with a 9,500 lb winch and recovery shackles. Heavy, right at the front.', price: 1300, kg: 70, cda: 0.03}]},
+    {name: 'Bull bar', stat: 'Front hits do 25% less damage, 25 kg on the nose', note: 'A steel tube bar over the grille that takes the knock before the radiator does. Weight right at the front: it turns in a little lazier.', price: 350, kg: 25, cda: 0.02, guard: 0.25,
+      alt: {car: {name: 'Push bar', stat: 'Front hits do 20% less damage, 15 kg on the nose', note: 'A steel push bar over the grille, police style. Weight right at the front.', kg: 15, cda: 0.01, guard: 0.2}}},
+    {name: 'Steel bumper and winch', stat: 'Front hits do 40% less damage, 70 kg on the nose', note: 'A plate-steel bumper that shrugs off most of a knock. Heavy, right at the front. The winch and shackles are for looks: nothing here gets that stuck.', price: 1300, kg: 70, cda: 0.03, guard: 0.4}]},
   flaps: {name: 'Mud flaps', icon: 'flap', tiers: [
     {name: 'No mud flaps', stat: 'Factory', note: 'The mud goes wherever it likes.'},
-    {name: 'Mud flaps', stat: '2 kg', note: 'Rubber flaps behind each wheel. They keep the stones off the paint.', price: 80, kg: 2, cda: 0.004},
-    {name: 'Rally flaps', stat: '3 kg', note: 'Long white rally flaps that nearly touch the ground.', price: 150, kg: 3, cda: 0.006}]},
+    {name: 'Mud flaps', stat: '30% less mud and dust on the car, 2 kg', note: 'Rubber flaps behind each wheel. The car gets dirty slower.', price: 80, kg: 2, cda: 0.004, keep: 0.3},
+    {name: 'Rally flaps', stat: 'Half the mud and dust on the car, 3 kg', note: 'Long white rally flaps that nearly touch the ground, and catch most of what the wheels throw.', price: 150, kg: 3, cda: 0.006, keep: 0.5}]},
   // Window tint: glass, the box and smooth models' glass color; svg, the card picture's
   tint: {name: 'Window tint', icon: 'tint', tiers: [
     {name: 'Clear glass', stat: 'Factory', note: 'Plain factory glass.'},
-    {name: 'Light tint', stat: 'Looks only', note: 'A light film: a cooler cabin and less glare.', price: 120, kg: 0.5, glass: '#0c1116', svg: '#1d252e'},
-    {name: 'Dark tint', stat: 'Looks only', note: 'A dark film. Hard to see in.', price: 200, kg: 0.5, glass: '#070a0d', svg: '#141a20'},
-    {name: 'Limo tint', stat: 'Looks only', note: 'Five percent film. Nobody sees in, and at night you can barely see out.', price: 260, kg: 0.5, glass: '#030405', svg: '#0b0d10'},
+    {name: 'Light tint', stat: 'Looks, and a slightly darker view out', note: 'A light film that takes the edge off a bright day.', price: 120, kg: 0.5, glass: '#0c1116', svg: '#1d252e'},
+    {name: 'Dark tint', stat: 'Looks, and a darker view out', note: 'A dark film. Hard to see in, and dimmer from the driver\'s seat.', price: 200, kg: 0.5, glass: '#070a0d', svg: '#141a20'},
+    {name: 'Limo tint', stat: 'Looks, and a very dark view out', note: 'Five percent film. Nobody sees in, and at night you can barely see out.', price: 260, kg: 0.5, glass: '#030405', svg: '#0b0d10'},
     {name: 'Blue mirror film', stat: 'Looks only', note: 'Electric blue from outside, ordinary from inside. Very much of its time.', price: 280, kg: 0.5, glass: '#123f9e', svg: '#1d52b8'},
-    {name: 'Gold mirror film', stat: 'Looks only', note: 'A gold film like a helmet visor. Everybody will see you coming.', price: 320, kg: 0.5, glass: '#8a5c12', svg: '#a8741e'}]},
+    {name: 'Gold mirror film', stat: 'Looks, and a slightly darker view out', note: 'A gold film like a helmet visor, and about as dark to look through.', price: 320, kg: 0.5, glass: '#8a5c12', svg: '#a8741e'}]},
   // The top: only for cars that came with one to put up or take off (COSM_TOPS, 404-tops.js), each with its own list
   // of options, all free and looks only. These entries are placeholders; cosmTierOf gives the car's own.
   top: {name: 'Top', icon: 'top', tiers: [{name: 'As modeled'}, {name: 'Option 1'}, {name: 'Option 2'}, {name: 'Option 3'}]},
-  // Extra lamps on the nose. They light with the headlights, and add no light on the road (so after top: an online packet
-  // and a build's key read the categories by place, and a new one goes at the end)
+  // Extra lamps on the nose. They light with the headlights (after top: an online packet and a build's key read the
+  // categories by place, and a new one goes at the end). beam, here and on the roof's light bar and a pickup's sport bar: the
+  // light they throw on the road (drawBeam, 180; hlgBeam, 181), as a headlight's: d times as far (58 m), w times as wide, p as bright;
+  // glow: how big each lamp looks lit
   lamps: {name: 'Extra lamps', icon: 'lamps', tiers: [
     {name: 'No extra lamps', stat: 'Factory', note: 'Just the headlights it came with.'},
-    {name: 'Driving lamps', stat: 'Looks only, 3 kg', note: 'A pair of round lamps on the bumper. They come on with the headlights; they are for looks, and the road gets no brighter.', price: 160, kg: 3, cda: 0.003},
-    {name: 'Rally light pod', stat: 'Looks only, 9 kg on the nose', note: 'Four big lamps in a row across the nose, night-stage style. They come on with the headlights; they are for looks, and the road gets no brighter.', price: 520, kg: 9, cda: 0.015}]}
+    {name: 'Driving lamps', stat: 'Light to 80 m, 3 kg', note: 'A pair of round lamps on the bumper with a long, narrow beam. They come on with the headlights and reach well past them.', price: 160, kg: 3, cda: 0.003, beam: {d: 1.55, w: 0.85, p: 1.1, glow: 0.8}},
+    {name: 'Rally light pod', stat: 'Bright, wide light to 100 m, 9 kg on the nose', note: 'Four big lamps in a row across the nose, night-stage style. They come on with the headlights and light the road almost twice as far.', price: 520, kg: 9, cda: 0.015, beam: {d: 1.9, w: 1.25, p: 1.7, glow: 1}}]}
 };
 const COSM_CATS = Object.keys(COSM_TIERS);
 const COSM_GEOM = new Map(), COSM_BODY = new Map(), COSM_BUILT = new Map();
@@ -61368,7 +61594,7 @@ const cosmTier = (id, m, cat) => { const n = tierOf(m && m[cat]); return n > 0 &
 // The tiers fitted as a string of digits in COSM_CATS order ('' when stock): the build's key and the online packet
 function cosmSig(id, m) {
   if (!m || !cosmCapable(id)) return '';
-  const s = COSM_CATS.map(c => cosmTier(id, m, c)).join('');
+  const s = COSM_CATS.map(c => cosmTier(id, m, c)).join('') + barTier(id, m);   // (the last digit: a car's wheelie bar, a tuning part drawn and weighed with these, 097)
   return /[1-9]/.test(s) ? s : '';
 }
 const cosmNames = (id, m) => COSM_CATS.filter(c => cosmTier(id, m, c)).map(c => cosmTierOf(id, c, cosmTier(id, m, c)).name);
@@ -61392,6 +61618,7 @@ function cosmBuild(id, m) {
   const box = (k, u0, u1, v0, v1, z0, z1) => { if (u1 - u0 > 0.002 && v1 - v0 > 0.002 && z1 - z0 > 0.002) parts.push([k, u0, u1, v0, v1, z0, z1]); };
   const sym = (k, u0, u1, va, vb, z0, z1) => { box(k, u0, u1, va, vb, z0, z1); box(k, u0, u1, -vb, -va, z0, z1); };
   const across = (k, u0, u1, h, z0, z1) => box(k, u0, u1, -h, h, z0, z1);
+  const aux = [], lit = (o, vs, u, z, nose) => { const at = vs.flatMap(v => v ? [-v, v] : [0]).map(v => ({u: u + 0.01, v, z, nose})); aux.push(Object.assign({at, hv: Math.max(0.3, ...vs)}, o.beam)); };   // (lamps that light the road)
   const item = (o, u, z, abs) => items.push({kg: o.kg || 0, df: o.df || 0, dfF: o.dfF || 0, dfR: o.dfR || 0, cda: o.cda || 0, u, z, abs: !!abs});
   if (t.wing) {
     const n = tn.wing, uB = G.uBack, dk = G.deckZ, dh = Math.min(G.deckHW, G.hw) - 0.05;
@@ -61464,6 +61691,7 @@ function cosmBuild(id, m) {
     const b = G.bed, u1 = b.u1 - 0.06, h = b.hw - 0.05, zt = G.roofZ + 0.07;
     sym('c', u1 - 0.06, u1, h - 0.06, h, b.top - 0.3, zt); across('c', u1 - 0.06, u1, h, zt - 0.06, zt); sym('c', u1 - 0.5, u1 - 0.06, h - 0.05, h - 0.005, b.top + 0.02, b.top + 0.07);
     for (const v of [0.18, 0.52]) { sym('k', u1 - 0.1, u1 - 0.01, v - 0.085, v + 0.085, zt, zt + 0.17); sym('hl', u1 - 0.01, u1 + 0.005, v - 0.07, v + 0.07, zt + 0.015, zt + 0.155); }
+    lit(t.rack, [0.18, 0.52], u1, zt + 0.085);
     item(t.rack, u1 - 0.05, G.roofZ - 0.2);
   } else if (t.rack) {
     const n = tn.rack;
@@ -61480,7 +61708,7 @@ function cosmBuild(id, m) {
       if (n <= 2) {   // the basket
         sym('k', L0, L1, w - 0.03, w, zr, zr + 0.04); across('k', L0, L0 + 0.03, w, zr, zr + 0.04); across('k', L1 - 0.03, L1, w, zr, zr + 0.04);
         for (const f of [0.33, 0.66]) { const uu = L0 + (L1 - L0) * f; across('k', uu, uu + 0.025, w, zr, zr + 0.02); }
-        if (n === 2) { across('k', L1 - 0.1, L1 - 0.02, w - 0.06, zr + 0.04, zr + 0.11); across('hl', L1 - 0.02, L1 - 0.005, w - 0.08, zr + 0.05, zr + 0.1); }
+        if (n === 2) { across('k', L1 - 0.1, L1 - 0.02, w - 0.06, zr + 0.04, zr + 0.11); across('hl', L1 - 0.02, L1 - 0.005, w - 0.08, zr + 0.05, zr + 0.1); lit(t.rack, [0, w * 0.35, w * 0.7], L1, zr + 0.075); }
       }
     }
     if (n === 3) { const len = Math.min(1.9, L1 - L0), uc = (L0 + L1) / 2, bw = Math.min(0.42, w - 0.05);
@@ -61529,8 +61757,9 @@ function cosmBuild(id, m) {
   if (t.lamps) {   // on the bumper, out past a bull bar if there is one
     const bar = tn.bumper, um = G.uMax + (bar === 2 ? 0.1 : bar ? 0.08 : 0), lo = G.lowF, zc = clamp(lo + 0.16 + (bar === 2 ? 0.16 : 0), 0.3, Math.max(0.34, G.noseTop - 0.02));
     const lamp = (v, h) => { sym('k', um - 0.05, um + 0.07, v - h, v + h, zc - h, zc + h); sym('c', um + 0.07, um + 0.078, v - h, v + h, zc - h, zc + h); sym('hl', um + 0.076, um + 0.088, v - h * 0.84, v + h * 0.84, zc - h * 0.84, zc + h * 0.84); };
-    if (tn.lamps === 1) lamp(Math.min(0.42, G.hwF - 0.2), 0.075);
-    else { const q = Math.min(0.24, (G.hwF - 0.12) / 3); lamp(q * 0.5 + 0.005, q * 0.46); lamp(q * 1.5 + 0.015, q * 0.46); across('k', um - 0.04, um + 0.03, q * 2, zc - q * 0.46 - 0.03, zc - q * 0.46); }
+    const q1 = Math.min(0.42, G.hwF - 0.2), q2 = Math.min(0.24, (G.hwF - 0.12) / 3); lit(t.lamps, tn.lamps === 1 ? [q1] : [q2 * 0.5 + 0.005, q2 * 1.5 + 0.015], um + 0.085, zc, true);
+    if (tn.lamps === 1) lamp(q1, 0.075);
+    else { const q = q2; lamp(q * 0.5 + 0.005, q * 0.46); lamp(q * 1.5 + 0.015, q * 0.46); across('k', um - 0.04, um + 0.03, q * 2, zc - q * 0.46 - 0.03, zc - q * 0.46); }
     item(t.lamps, um, zc);
   }
   if (t.flaps) {
@@ -61538,6 +61767,8 @@ function cosmBuild(id, m) {
     for (const ua of G.axles) { const uu = ua - R * 1.1; sym(rally ? 'w' : 'k', uu - 0.012, uu, v0, v1, zb, 2 * r0 * (rally ? 0.9 : 0.8)); }
     item(t.flaps, G.mid, r0);
   }
+  const bar = +sig[COSM_CATS.length] || 0;
+  if (bar) { const Q = barGeom(id, bar, rideDz); parts.push(...barParts(id, bar, rideDz)); item(PART_TIERS.wheelie.tiers[bar], G.uR - Q.L * 0.6, 0.25); }
   if (t.tint) item(t.tint, (G.ru0 + G.ru1) / 2, Math.max(G.roofZ, 1) - 0.25);
   // The wheels as drawn: radius, tire half-width (0: the car's own), extra track each side, and the rim's look
   let ws = null;
@@ -61546,7 +61777,7 @@ function cosmBuild(id, m) {
     if (rim.style) Object.assign(ws, {style: rim.style, spokes: rim.spokes || 5, hub: rim.hub, n: rim.n || 8, face: rim.face || 0.62});   // (style: smoothWheelMesh, 200, and WHEEL_X there)
   }
   const topId = tn.top && COSM_TOPS[id] && COSM_TOPS[id][tn.top] ? COSM_TOPS[id][tn.top].id : null;   // (the car drawn with its top changed)
-  X = {key, sig, t, tn, G, B, items, r1, rr, dzS, dv, dtw, topId, cosmKey: key, cosmParts: parts.length ? parts : null, rideDz, wheelStyle: ws,
+  X = {key, sig, t, tn, G, B, items, r1, rr, dzS, dv, dtw, topId, cosmKey: key, cosmParts: parts.length ? parts : null, rideDz, wheelStyle: ws, auxBeams: aux.length ? aux : null,
     glass: t.tint ? t.tint.glass : null, glassSvg: t.tint ? t.tint.svg : null};
   if (COSM_BUILT.size > 300) COSM_BUILT.clear();
   COSM_BUILT.set(key, X);
@@ -61603,9 +61834,11 @@ function applyCosmetics(id, m) {
   // The eye and the wading depth go up and down with the body
   if (X.rideDz) { CFG.eyeH = (CARS[id].eyeH || CAM_H) + X.rideDz; if (CFG.wade) CFG.wade += X.rideDz; }
   if (t.hood && t.hood.cool && !CFG.electric) CFG.coolDrop = (CFG.coolDrop || 0) + t.hood.cool;
-  Object.assign(CFG, {cosmParts: X.cosmParts, cosmKey: X.cosmKey, rideDz: X.rideDz, wheelStyle: X.wheelStyle, glass: X.glass, topId: X.topId});
+  Object.assign(CFG, {cosmParts: X.cosmParts, cosmKey: X.cosmKey, rideDz: X.rideDz, wheelStyle: X.wheelStyle, glass: X.glass, topId: X.topId, auxBeams: X.auxBeams, brakeFan: rim.fan || 0, guard: (t.bumper && t.bumper.guard) || 0, flaps: (t.flaps && t.flaps.keep) || 0});
   CFG.modNames = (CFG.modNames || []).concat(cosmNames(id, m));
 }
+// An extra lamp on the nose that a crash has smashed (D: the car's dents): it goes with the headlamps, and is mended with them
+const auxDead = (L, D) => !!(D && L.nose && dentDepth(D, L.u, L.v, L.z, DENT_LAMPF, true) > 0.05);
 // Another car's look (a ghost's, an online player's): the drawing fields, or null
 const cosmOpt = (id, m) => cosmBuild(id, m);
 // The online packet carries the tiers as a string of digits
@@ -61613,7 +61846,7 @@ const cosmPack = (id, m) => cosmSig(id, m);
 function cosmUnpack(id, s) {
   if (typeof s !== 'string' || !/^\d{1,16}$/.test(s) || !CARS[id]) return null;
   const m = {};
-  COSM_CATS.forEach((c, i) => { if (+s[i]) m[c] = +s[i]; });
+  COSM_CATS.forEach((c, i) => { if (+s[i]) m[c] = +s[i]; }); m.wheelie = +s[COSM_CATS.length] || 0;
   return cosmBuild(id, m);
 }
 // A copy of a car for sideSvg with its cosmetic parts on (the body moved by the ride height, the extra parts, the
@@ -61772,7 +62005,7 @@ function cosmShopHtml(car) {
     const q = SM3.on && fits && !have && price ? csState(car, cat, n) : null;   // (the story: parts are ordered from Curb Appeal, 409-z-cosmetic-site.js, and fitted once they are here)
     const action = fitted ? '<span class="bs-fitted">Fitted</span>' : q && s3FindItem(car, csKey(cat, n)) ? `<button class="cr-btn" data-act="cosm" data-key="${cat}:${n}">Install</button>`
       : q && q.k === 'way' ? `<span class="sub">On order: ${s3DueHtml(q.it, true)}</span>`
-      : q ? `<button class="cr-btn" data-act="cosmbuy" data-key="${cat}:${n}"${CAREER.money >= q.price ? '' : ' disabled'}>Order · ${fmt$(q.price)}</button>` : !fits ? `<span class="sub">Does not fit a ${COSM_KIND_NAME[B.kind]}</span>`
+      : q ? cartBtn(car, csKey(cat, n)) : !fits ? `<span class="sub">Does not fit a ${COSM_KIND_NAME[B.kind]}</span>`
       : have ? `<button class="cr-btn ghost" data-act="cosm" data-key="${cat}:${n}">${n ? 'Fit (owned)' : 'Refit stock'}</button>`
       : `<button class="cr-btn" data-act="cosm" data-key="${cat}:${n}"${CAREER.money >= price ? '' : ' disabled'}>${fmt$(price)}</button>`;
     return `<div class="bs-tier t${n}${fitted ? ' fit' : ''}"${fits ? '' : ' style="opacity:0.45"'}>
@@ -61780,17 +62013,16 @@ function cosmShopHtml(car) {
       ${ic(T.icon, 'big')}<b>${tv.name}</b><span class="stat">${tv.stat || ''}</span><span class="sub">${tv.note || ''}</span>
       <div class="cr-row" style="margin-top:auto">${action}</div></div>`;
   }).join('');
-  return `<h4 class="bs-h">${ic('wing')}Cosmetic mods</h4><p class="sub bs-csum">${cosmSummary(id, p)}${SM3.on ? ` New parts come from Curb Appeal in about ${PP_MIN} minutes. To see one on the car first, look at its site on a garage computer.` : ''}</p>${rig}<div class="bs-tiers">${cards}</div>`;
+  return `<h4 class="bs-h">${ic('wing')}Cosmetic mods</h4><p class="sub bs-csum">${cosmSummary(id, p)}${SM3.on ? ` New parts come from Curb Appeal. Put them in its cart here, and order on a garage computer, where you can also see them on the car first.` : ''}</p>${rig}<div class="bs-tiers">${cards}</div>`;
 }
 // Clicks in the cosmetic rig, caught on the way down: the change is made here and the career's own click handler then
 // saves and redraws (it does that for any data-act it does not know). A purchase that cannot go ahead stops there.
 $('career').addEventListener('click', e => {
-  const b = e.target.closest('[data-act="ccat"], [data-act="cosm"], [data-act="cosmbuy"]');
+  const b = e.target.closest('[data-act="ccat"], [data-act="cosm"]');
   if (!b || b.disabled) return;
   if (b.dataset.act === 'ccat') { CR_COSM_CAT = b.dataset.cat; return; }
   const c = CAREER.cars.find(x => x.uid === CR_BILL_CAR), [cat, raw] = (b.dataset.key || '').split(':'), n = Number(raw), r = c && rosterOf(c);
   if (!c || !COSM_TIERS[cat] || !cosmFits(r.body, cat, n)) { e.stopPropagation(); return; }
-  if (b.dataset.act === 'cosmbuy') { const say = SM3.on && csOrder(c, cat, n); if (!say) { e.stopPropagation(); return; } sfx('ding'); mcSay(say); return; }
   if (SM3.on && SM3.shop && n && !ownedOf(c, cat).includes(n) && csPrice(c, cat, n) && !s3FindItem(c, csKey(cat, n))) { e.stopImmediatePropagation(); return; }
   if (SM3.on && SM3.shop) { e.stopImmediatePropagation(); return s3LightJob(c, 'cosm', {key: b.dataset.key}, cosmTierOf(r.body, cat, n).name); }   // (the story: you fit it yourself, 409-diy.js)
   if (!cosmFit(c, cat, n)) e.stopPropagation();
@@ -61904,7 +62136,7 @@ function dynoSetup(id, m, car) {
   // The tires' drive grip (the physics' traction cap), with weight moving back as it accelerates and any downforce
   const gripK = CFG.muR * LONG_MU * (CFG.tractionMul || 1) * launchBite(), drv = CFG.drive;
   const grip = (v, acc) => gripK * (drv === 'awd' ? M * 9.81 + (dfF + dfR) * v * v
-    : drv === 'front' ? Math.max(0, M * (9.81 * CFG.b - Math.max(0, acc) * cgH) / wb) + dfF * v * v : M * (9.81 * CFG.a + Math.max(0, acc) * cgH) / wb + dfR * v * v);
+    : drv === 'front' ? Math.max(0, M * (9.81 * CFG.b - Math.max(0, acc) * cgH) / wb) + dfF * v * v : M * Math.min(9.81, (9.81 * CFG.a + Math.max(0, acc) * cgH) / wb) + dfR * v * v);
   // A flat-out run from a standstill, as carStats runs one but on the curve above: shifts take their time (a manual's
   // drive gone, an automatic's dipped), each gear changed where the box changes it flat out
   const shiftT = kind === 'manual' ? CFG.shiftTime || 0.3 : kind === 'auto' ? autoShiftTime() : kind === 'dct' ? 0.1 : 0, dip = kind === 'auto' ? AUTO_DIP : kind === 'dct' ? 0.85 : 0;
@@ -64365,7 +64597,7 @@ function s3PcOpen(app = 'home') {
   if (app === 'home' && !PC_UP) pcBoot();
   PC_UP = true;
 }
-function s3PcClose() { SM3.pc = null; const el = $('s3pc'); if (el) el.hidden = true; document.body.classList.remove('s3pc'); }
+function s3PcClose() { SM3.pc = null; CART.open = ''; const el = $('s3pc'); if (el) el.hidden = true; document.body.classList.remove('s3pc'); }
 const s3PcLeave = () => { s3PcClose(); if (GW.on && s3StoryDue()) s3EnterUnit(); else mcRoomAgain(); };   // (up from the desk: buying your first car there brings Bill over)
 // Starting up: under a second (computer.css), the first time you sit down after opening the game. Any key or click ends it
 let PC_UP = false;
@@ -64392,6 +64624,7 @@ function s3PcKey(e) {
   if (e.type !== 'keydown') return true;
   const boot = pcBootEnd(), esc = e.code === 'Escape' || e.code === 'Backquote';
   const v = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.code];
+  if (!boot && cartKey(e)) return true;   // (out of a shop's cart: 409-z-cart.js)
   if (!boot && csPadKey(e)) return true;   // (left and right turn the car on Curb Appeal: 409-z-cosmetic-site.js)
   if (!boot && mkKey(e)) return true;   // (the Marketplace has a page within its page, and photos to flip: 409-market-page.js)
   if (esc) {   // (one step back at a time: the start-up, the menu, the window, the desk)
@@ -64420,7 +64653,7 @@ function s3PcRender(note = '') {
   const el = $('s3pc'), home = !PC_APPS[SM3.pc], A = PC_APPS[SM3.pc];
   note = s3HomeSay(note);   // ("your unit", if home is somewhere else now: the words only, never the page around them)
   const say = note ? `<div class="pc-note" role="status">${note}</div>` : '';
-  const page = home ? pcDesk() + say : `<div class="pc-app"><div class="pc-bar">${pcIcon(SM3.pc)}<b>${A.name}</b><button type="button" class="pc-x" data-pc="home">${mkSite() && MKP.open ? 'Close' : 'Close (Esc)'}</button></div>${say}<div class="pc-body">${s3HomeSay(A.page())}</div></div>`;
+  const page = home ? pcDesk() + say : `<div class="pc-app"><div class="pc-bar">${pcIcon(SM3.pc)}<b>${A.name}</b><button type="button" class="pc-x" data-pc="home">${mkSite() && MKP.open || CART.open ? 'Close' : 'Close (Esc)'}</button></div>${say}<div class="pc-body">${s3HomeSay(A.page())}</div></div>`;
   const menu = `<div class="pc-menu" role="dialog" aria-label="Start menu" hidden><div class="pc-who">${pcIcon('key')}<span><b>${PC_OS}</b><small>${S3_GARAGES[s3GarIn()].name}</small></span></div>
     <div class="pc-list">${Object.entries(PC_APPS).map(([k, P]) => `<button type="button" data-pc="${k}">${pcIcon(k)}<span><b>${P.name}</b><small>${s3HomeSay(P.say)}</small></span></button>`).join('')}</div>
     <div class="pc-foot">${home ? '' : `<button type="button" data-pc="home">${pcIcon('desktop')}Desktop</button>`}<button type="button" data-pc="close">${pcIcon('leave')}Leave the desk</button></div></div>`;
@@ -65046,10 +65279,11 @@ function s3Gate(car, act, cat, raw) {
   const why = [];
   if (!s3HasSkill(J.skill)) why.push(`Learn ${s3Skill(J.skill).name.toLowerCase()} from Bill`);
   for (const t of J.tools) if (!s3ToolHere(t)) why.push(t === 'lift' ? 'Needs a lift: Bill\'s bay, or a garage with one' : `Needs ${/^[aeiou]/i.test(s3Tool(t).name) ? 'an' : 'a'} ${s3Tool(t).name.toLowerCase()}`);
+  if (act === 'part' && cat === 'wheelie' && Number(raw) && CAREER.hauler && CAREER.hauler.on === car.uid) why.push('Unhitch the trailer first');
   let item = null;
   if (J.item) {
     item = s3FindItem(car, J.item);
-    if (!item) why.push(s3FindItem(car, J.item, true) ? 'Part on order: ' + s3DueText(s3FindItem(car, J.item, true)).toLowerCase() : `Order it on CrankCase (${fmt$(s3ItemPrice(car, J.item))})`);
+    if (!item) why.push(s3FindItem(car, J.item, true) ? 'Part on order: ' + s3DueText(s3FindItem(car, J.item, true)).toLowerCase() : cartFind(car, J.item) ? `The ${J.item.startsWith('part:') ? 'part' : 'kit'} is in your cart, not ordered yet` : `Needs the ${J.item === 'svc:rust' ? 'patches' : /^(part|panel):/.test(J.item) ? 'part' : 'kit'}, from CrankCase`);
   }
   const fee = at === 'bills' ? s3BayFee() : 0;
   const more = s3KitMore(car, J.item || '', item);   // (worse than when the kit was ordered)
@@ -65057,10 +65291,11 @@ function s3Gate(car, act, cat, raw) {
   else if (!why.length && fee + more > CAREER.money) why.push(`Worse than when you ordered the kit: needs ${fmt$(more)} more in parts`);
   const rn = J.item === 'svc:rust' && item ? Math.min(s3UniCount(J.item), rustPatches(car)) : 0;
   const label = (rn ? `Use ${rn} of ${rustPatches(car)} patch${rustPatches(car) === 1 ? '' : 'es'} needed` : act === 'svc' || act === 'paint' || act === 'panel' ? 'Do it' : J.stock ? 'Refit stock' : J.free ? 'Do it: no parts needed' : item ? 'Install' : 'Fit (owned)') + (fee ? ` · ${fmt$(fee)}` : '');
-  return {ok: !why.length, why: why.join(' · '), label: label + ` · ${workText(workMin(car, act, cat))}` + (more ? ` · ${fmt$(more)} more parts` : ''), J, item, fee, more};
+  return {ok: !why.length, why: why.join(' · '), label: label + ` · ${workText(workMin(car, act, cat))}` + (more ? ` · ${fmt$(more)} more parts` : ''), J, item, fee, more, car};
 }
 function s3GateHtml(g, attrs) {
-  return g.ok ? `<button class="cr-btn" ${attrs}>${g.label}</button>` : `<span class="sub s3why">${g.why}</span>`;
+  const cart = cartGateBtns(g);   // (what it is short of goes in the CrankCase cart from here: 409-z-cart.js)
+  return (g.ok ? `<button class="cr-btn" ${attrs}>${g.label}</button>` : `<span class="sub s3why">${g.why}</span>`) + cart;
 }
 function s3BenchLine(car) {
   s3DiyInit();
@@ -65183,99 +65418,7 @@ function s3DropTick() {
   GW.msg = msg; GW.msgT = 5;
 }
 
-// ---- CrankCase Parts: the parts site on the unit's computer
-function s3PartsPage() {
-  s3DiyInit();
-  if (!SM3.ppTab) SM3.ppTab = 'kits';
-  if (!CAREER.cars.find(c => c.uid === SM3.ppCar)) SM3.ppCar = CAREER.current || (CAREER.cars[0] && CAREER.cars[0].uid);
-  const car = CAREER.cars.find(c => c.uid === SM3.ppCar), tab = SM3.ppTab;
-  const tabs = [['kits', 'Repair kits'], ['perf', 'Performance'], ['swap', 'Engines and transmissions'], ['tools', 'Tools'], ['orders', 'Orders']]
-    .map(([k, n]) => `<button class="cr-btn${tab === k ? '' : ' ghost'}" data-pc="pp-tab" data-t="${k}">${n}</button>`).join(' ');
-  const carSel = car && tab !== 'tools' && tab !== 'orders' ? `<label class="sub">For your <select id="ppCar" style="font:inherit;background:#1f2a36;color:#e8e6e0;border:1px solid #31404f;padding:3px">
-    ${CAREER.cars.map(c => `<option value="${c.uid}"${c === car ? ' selected' : ''}>${carTitle(c)}</option>`).join('')}</select></label>` : '';
-  const needs = J => J ? `Needs ${s3Skill(J.skill).name.toLowerCase()}${J.tools.length ? ' · ' + J.tools.map(t => s3Tool(t).name.toLowerCase()).join(', ') : ''}` : '';
-  const row = (key, name, sub, J) => {
-    const price = s3ItemPrice(car, key), have = s3FindItem(car, key), pend = s3FindItem(car, key, true), short = price > CAREER.money;
-    return `<div class="pp-row"><div><b>${name}</b><div class="sub">${sub}</div><div class="sub" style="color:#8fa3b8">${needs(J)}</div></div>
-      <span class="cr-price">${fmt$(price)}</span>
-      <button class="cr-btn" data-pc="pp-buy" data-key="${key}"${have || pend || short ? ' disabled' : ''}>${have ? 'In your stock' : pend ? s3DueHtml(pend) : short ? 'Not enough cash' : 'Order'}</button></div>`;
-  };
-  let body = '';
-  const uni = tab !== 'kits' ? '' : `<h4 class="bs-h" style="margin:10px 0 4px">Fits any car</h4>` + Object.entries(S3_UNI).map(([key, U]) => {
-    const n = s3UniCount(key), way = s3UniCount(key, true), short = U.price > CAREER.money, full = n + way >= (U.max || S3_UNI_MAX);
-    return `<div class="pp-row"><div><b>${U.name}</b><div class="sub">${U.sub}${key === 'svc:rust' && car && car.rust > 0.5 ? ` This car needs ${rustPatches(car)}.` : ''}</div><div class="sub" style="color:#8fa3b8">${needs(S3_SVC[key.slice(4)])}${n || way ? ` · you have ${n}${way ? `, ${way} on the way` : ''}` : ''}</div></div>
-      <span class="cr-price">${fmt$(U.price)}</span><button class="cr-btn" data-pc="pp-buy" data-key="${key}"${short || full ? ' disabled' : ''}>${full ? 'Shelf full' : short ? 'Not enough cash' : 'Order'}</button></div>`;
-  }).join('') + (car ? `<h4 class="bs-h" style="margin:16px 0 4px">For this car</h4>` : '');
-  if (!car && tab === 'kits') body = uni;
-  else if (!car && tab !== 'tools' && tab !== 'orders') body = '<p class="pc-tip">No car to buy parts for.</p>';
-  else if (tab === 'kits') {
-    const r = rosterOf(car);
-    body = uni + `<p class="pc-tip">Sized for this car as it is now. If it gets much worse before you do the job, you pay for the extra parts then.</p>` +
-      Object.entries(S3_SVC).filter(([kind, J]) => !S3_UNI['svc:' + kind]).filter(([kind, J]) => !J.fx || car.nr && car.nr.known && car.nr.k === kind).sort((a, b) => (b[1].fx ? 1 : 0) - (a[1].fx ? 1 : 0)).map(([kind, J]) => row('svc:' + kind, J.name + ' kit', J.fx ? J.what : kind === 'tires' ? `A full set of ${s3TireSet(car)}, mounted and balanced by you. You get money back for what is left on the old ones: ${fmt$(s3TireBack(car, {price: s3ItemPrice(car, 'svc:tires')}))} as they are now.` : kind === 'engine' ? 'Gaskets, rings, bearings, a timing set.' : 'Filler, sandpaper, clips and trim.', J)).join('')
-      + row('paint', 'Paint kit', 'Primer, base and clear in any color.', {skill: 'body', tools: ['air', 'spray']}) + s3PanelRows(car, row);
-  } else if (tab === 'perf' || tab === 'swap') {
-    const r = rosterOf(car), p = car.parts || {}, out = [];
-    const cats = tab === 'perf' ? partCatsFor(r.body, p.engine).filter(c => c !== 'stability').concat(fiListFor(r.body, p.engine).length > 1 ? ['fi'] : []) : ['engine', 'box'];
-    let tireHead = false;
-    for (const cat of cats) {
-      const vals = cat === 'engine' ? swapsFor(r.body).slice(1) : cat === 'box' ? boxesFor(r.body).filter(k => k !== factoryBox(r.body)) : cat === 'fi' ? fiListFor(r.body, p.engine).map(o => o[0]).filter(v => v !== 'none') : [1, 2, 3];
-      const list = vals.filter(v => !ownedOf(car, cat).includes(v) && !partIsDiy(r.body, cat, v, p.engine));   // (no parts in it: nothing to order)
-      if (!list.length) continue;
-      const T = cat === 'engine' ? {name: 'Engine swaps'} : cat === 'box' ? {name: 'Transmissions'} : cat === 'fi' ? {name: 'Forced induction'} : partTiersFor(cat, r.body, p.engine);
-      // (tires: one heading, with Road, Dirt and Winter under it)
-      const tire = TIRE_CATS.includes(cat), many = tire && tireCatsFor(r.body, p.engine).length > 1;
-      if (!tire || !tireHead) out.push(`<h4 class="bs-h" style="margin:10px 0 4px">${many ? 'Tires' : T.name}</h4>`);
-      if (tire) tireHead = true;
-      if (many) out.push(`<div class="bs-grp">${TIRE_GROUPS[cat]}</div>`);
-      for (const v of list) {
-        const J = s3Job(car, 'part', cat, v), sub = cat === 'engine' ? ENGINES[v].spec : cat === 'box' ? '' : cat === 'fi' ? fiStat(r.body, p.engine, v) : T.tiers[v].stat;
-        out.push(row(`part:${cat}:${v}`, s3PartName(r.body, cat, v, p.engine), sub || '', J));
-      }
-    }
-    body = `<p class="pc-tip">Parts that fit the ${r.name}. Parts you already own aren't listed, and neither are jobs that need no parts: a stripped interior, or changing the mixture, timing or engine map. Those are free at the car if you have the tools.${tab === 'swap' ? ' The big jobs need a lift: Bill\'s bay has one.' : ''}</p>` + (out.join('') || '<p class="sub">Nothing more for this one.</p>');
-  } else if (tab === 'tools') {
-    body = `<p class="pc-tip">Tools come in about ${PP_MIN} minutes and stand in every garage you have. Bill's bay has all of them.</p>` + S3_TOOLS.map(t => {
-      const own = CAREER.tools.includes(t.id), pend = CAREER.inv.find(it => it.key === 'tool:' + t.id), short = t.price > CAREER.money;
-      return `<div class="pp-row"><div><b>${t.name}</b><div class="sub">${t.what}</div></div><span class="cr-price">${fmt$(t.price)}</span>
-        <button class="cr-btn" data-pc="pp-tool" data-id="${t.id}"${own || pend || short || t.big ? ' disabled' : ''}>${own ? 'Owned' : pend ? s3DueHtml(pend) : t.big ? 'No room for it yet' : short ? 'Not enough cash' : 'Order'}</button></div>`;
-    }).join('');
-  } else {
-    const it = CAREER.inv.filter(i => !i.key.startsWith('cosm:')).sort((a, b) => a.arrive - b.arrive);
-    body = `<p class="pc-tip">Orders arrive about ${PP_MIN} minutes after you place them, and the clock runs while you sit here.</p>` + (it.length ? it.map(i => `<div class="pp-row"><div><b>${s3InvName(i)}</b><div class="sub">${i.arrive > CAREER.day ? 'On the truck: ' + s3DueHtml(i, true) : 'In your stock'}</div></div><span class="cr-price">${fmt$(i.price)}</span><span></span></div>`).join('') : '<p class="sub">Nothing on order and nothing in stock.</p>');
-  }
-  return `<div class="cr-row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">${tabs}<span style="flex:1"></span>${carSel}</div>${body}`;
-}
-function s3Order(car, key) {
-  if (S3_UNI[key]) {
-    const U = S3_UNI[key];
-    if (U.price > CAREER.money || s3UniCount(key) + s3UniCount(key, true) >= (U.max || S3_UNI_MAX)) return '';
-    CAREER.money -= U.price; CAREER.inv.push({key, name: U.name, price: U.price, arrive: CAREER.day + 1, due: s3NowMin() + PP_MIN}); careerSave();
-    return `Ordered: ${U.name}, ${fmt$(U.price)}. It's here in about ${PP_MIN} minutes and fits any car.`;
-  }
-  if (!car) return '';
-  const price = s3ItemPrice(car, key), r = rosterOf(car);
-  if (price > CAREER.money || s3FindItem(car, key) || s3FindItem(car, key, true)) return '';
-  const name = key.startsWith('panel:') ? `${PANEL_JOBS[key.slice(6)].name} for your ${carTitle(car)}` : key.startsWith('svc:') ? `${S3_SVC[key.slice(4)].name} kit for your ${carTitle(car)}${key === 'svc:tires' ? ` (${s3TireSet(car)})` : ''}` : key === 'paint' ? `Paint kit for your ${carTitle(car)}`
-    : (() => { const [, cat, raw] = key.split(':'); return `${s3PartName(r.body, cat, s3Val(cat, raw), (car.parts || {}).engine)} for the ${r.name}`; })();
-  CAREER.money -= price;
-  CAREER.inv.push(Object.assign({key, body: r.body, uid: car.uid, name, price, arrive: CAREER.day + 1, due: s3NowMin() + PP_MIN}, key === 'svc:tires' ? {set: tireSetKey(car.parts)} : {}));
-  careerSave();
-  return `Ordered: ${name}, ${fmt$(price)}. It's here in about ${PP_MIN} minutes.`;
-}
-document.addEventListener('click', e => {
-  const b = e.target.closest('#s3pc [data-pc^="pp-"]');
-  if (!b || b.disabled) return;
-  const k = b.dataset.pc, car = CAREER.cars.find(c => c.uid === SM3.ppCar);
-  if (k === 'pp-tab') { SM3.ppTab = b.dataset.t; return s3PcRender(); }
-  if (k === 'pp-buy') return s3PcRender(s3Order(car, b.dataset.key));
-  if (k === 'pp-tool') {
-    const t = s3Tool(b.dataset.id);
-    if (!t || t.big || CAREER.tools.includes(t.id) || t.price > CAREER.money || CAREER.inv.find(it => it.key === 'tool:' + t.id)) return;
-    CAREER.money -= t.price; CAREER.inv.push({key: 'tool:' + t.id, name: t.name, price: t.price, arrive: CAREER.day + 1, due: s3NowMin() + PP_MIN}); careerSave();
-    return s3PcRender(`Ordered: ${t.name}, ${fmt$(t.price)}. It's here in about ${PP_MIN} minutes.`);
-  }
-});
-document.addEventListener('change', e => { if (e.target.id === 'ppCar') { SM3.ppCar = Number(e.target.value); s3PcRender(); } });
+// (CrankCase's pages are in 409-z-crankcase.js, and its cart, where things are bought, in 409-z-cart.js)
 
 // ---- Lessons with Bill: in order, as many as you can pay for (the one-a-day limit was dropped 2026-12-21)
 function s3LessonsOpen(note = '') {
@@ -73042,6 +73185,7 @@ const hlKeep = () => { const T = hlOn(); if (T && S.trk) T.hd = +S.trlH.toFixed(
 
 function hlHitch(p) {
   const T = hlT(), car = hlLoad(), why = hlWeak(CAREER_CAR, car); if (why) { log(why, 'bad'); return; }
+  if (barTier(CFG.body, CAREER_CAR.parts)) { log('The wheelie bar is in the way of the hitch. Take it off first.', 'bad'); return; }   // (097)
   T.on = CAREER_CAR.uid; delete T.x; delete T.y; delete T.h; delete T.at;
   hlApply(); hlSet(p.h); careerSave(); sfx('clunk');
   log(`Hitched up. ${car ? `The ${rosterOf(car).name} is on it: leave plenty of room to stop.` : 'Swing wide in the turns, it cuts the corner.'}`, 'ok');
@@ -73629,7 +73773,7 @@ Object.assign(S3_SCENES, {
 // garage computer (408). An hour, three hours, until the morning's opening, or until dark. It is the same clock as ever (408's):
 // going past 6 am ends the day just as staying up all night does (new listings, deliveries, rent, auctions). The car stands
 // with its engine off meanwhile, so no gas goes and it cools. Not on offer in a race, a chase or with pizzas aboard.
-const S3_WAIT = {open: 8 * 60, dark: 20 * 60, turn: (24 + 6) * 60};   // shops and races open; night; when a day turns over without you
+const S3_WAIT = {open: 8 * 60, camp: 7 * 60, dark: 20 * 60, turn: (24 + 6) * 60};   // shops and races open; night; when a day turns over without you
 const s3WaitOn = () => SM3.on && !!CAREER && EVT === null && RACE === null && LESSON === null && !MP && MAP_KIND === 'world';
 // Why you can't wait now, or null
 function s3WaitWhy() {
@@ -73644,6 +73788,8 @@ function s3WaitWhy() {
 function s3WaitList() {
   const m = s3Clock(), L = [[m + 60, 'Wait 1 hour'], [m + 180, 'Wait 3 hours']];
   L.push([m < S3_WAIT.open ? S3_WAIT.open : 1440 + S3_WAIT.open, 'Until the shops open']);
+  // (a roof tent on the car you are in: 405-cosmetics.js)
+  if (!GW.on && !WK.on && CAREER_CAR && cosmTier(rosterOf(CAREER_CAR).body, CAREER_CAR.parts, 'rack') === 4) L.push([m < S3_WAIT.camp ? S3_WAIT.camp : 1440 + S3_WAIT.camp, 'Sleep in the roof tent']);
   const dark = Math.round(seaClockOf(S3_WAIT.dark / 60) * 12) * 5;   // (sooner in winter, later in summer: 092)
   if (m < dark - 5) L.push([dark, 'Until dark']);
   return L.sort((a, b) => a[0] - b[0]);
@@ -75111,13 +75257,198 @@ Object.assign(S3_SCENES, {bfRay: bfCall('Ray Lomax', '#d8692a'), bfJune: bfCall(
     for (let i = 0; i < 26; i++) { const tx = (i * 0.0397 * 1.7 % 1) * W, h = (70 + (i * 47) % 90) * u; if (Math.abs(tx - x) < 150 * u) continue; ell(tx, gy - h * 0.35, 30 * u, h * 0.62, 0, '#15120f'); R(tx - 3 * u, gy - 10 * u, 6 * u, 34 * u, '#15120f'); }
     K.text('A RUMOR', cx, H * 0.13, 30, '#e8c84a', '"IBM Plex Mono", monospace', 500);
   }});
+/* ---------- The shopping carts of the story's two parts sites: CrankCase Parts and Curb Appeal Customs ---------- */
+// 2026-12-31, the user: "add shopping cart to curb appeal", "shopping cart can be added to from the work menu, same thing for
+// performance parts, but the computer must be used to buy parts". So each site has a cart. Its pages and the workbench's buttons
+// put things in; only the cart's own page, on a garage computer, buys, and buys everything at once (cartBuy).
+//   CAREER.carts   {crank: [...], curb: [...]}, in the story save, each line {key, uid, n}: what (the same keys as CAREER.inv, 409-diy.js),
+//                  the car it is for (null for tools and kits that fit any car), and how many (kits that fit any car only)
+//   cartState      how a thing stands for a car now: k is buy, or why it can't be bought (fitted, owned, shelf, way, free, full, big,
+//                  none, nofit, gone). Nothing about price or fit is saved: a line is looked at again each time it is shown or bought
+//   cartLines      the cart's lines with that and their names and prices; only the lines that stand as buy are charged for
+//   cartToggle     what every "Add to cart" button does (data-cart="store|uid|keys|n"): in, or out again if it is in already
+//   cartPage       the cart's page, in either site (CART.open says whose). Styles: css/crankcase-site.css
+const CART = {open: ''};
+const CART_NAME = {crank: 'CrankCase', curb: 'Curb Appeal'};
+const cartStore = key => key.startsWith('cosm:') ? 'curb' : 'crank';
+const cartLoose = key => !!S3_UNI[key] || key.startsWith('tool:');   // (not for one car)
+function cartOf(store) {
+  if (!CAREER.carts || typeof CAREER.carts !== 'object') CAREER.carts = {};
+  if (!Array.isArray(CAREER.carts[store])) CAREER.carts[store] = [];
+  return CAREER.carts[store];
+}
+const cartFind = (car, key) => cartOf(cartStore(key)).find(e => e.key === key && (cartLoose(key) || (car && e.uid === car.uid)));
+const cartN = (car, key) => { const e = cartFind(car, key); return e ? e.n || 1 : 0; };
+const cartCount = store => cartOf(store).reduce((a, e) => a + (e.n || 1), 0);
+
+// What of a kind of part is on the car, and does this one go on it as it is now (another engine can change that)?
+const partOn = (car, cat) => { const p = car.parts || {}, b = rosterOf(car).body; return cat === 'engine' ? p.engine || b : cat === 'box' ? boxOf(b, p) : cat === 'fi' ? p.fi || 'none' : tierOf(p[cat]); };
+function partGoes(car, cat, v) {
+  const b = rosterOf(car).body, eng = (car.parts || {}).engine;
+  if (cat === 'engine') return swapsFor(b).slice(1).includes(v);
+  if (cat === 'box') return boxesFor(b).includes(v) && v !== factoryBox(b);
+  if (cat === 'fi') return v !== 'none' && fiListFor(b, eng).some(o => o[0] === v);
+  if (!partCatsFor(b, eng).includes(cat)) return false;
+  const T = partTiersFor(cat, b, eng); return !!(v > 0 && T && T.tiers[v]);
+}
+function cartState(car, key) {
+  s3DiyInit();
+  const inv = CAREER.inv;
+  if (key.startsWith('tool:')) {
+    const t = s3Tool(key.slice(5)), it = inv.find(i => i.key === key); if (!t) return {k: 'none', price: 0};
+    return {k: CAREER.tools.includes(t.id) ? 'owned' : it ? 'way' : t.big ? 'big' : 'buy', price: t.price, it, room: 1};
+  }
+  if (S3_UNI[key]) { const U = S3_UNI[key], n = s3UniCount(key), way = s3UniCount(key, true), room = (U.max || S3_UNI_MAX) - n - way; return {k: room > 0 ? 'buy' : 'full', price: U.price, n, way, room}; }
+  if (!car || !CAREER.cars.includes(car)) return {k: 'gone', price: 0};
+  if (key.startsWith('cosm:')) { const [, cat, n] = key.split(':'); return COSM_TIERS[cat] && cat !== 'top' && COSM_TIERS[cat].tiers[n] && cosmCapable(rosterOf(car).body) ? csState(car, cat, Number(n)) : {k: 'nofit', price: 0}; }
+  const it = s3FindItem(car, key), way = s3FindItem(car, key, true);
+  if (!key.startsWith('part:')) {   // (a kit or a panel, made up for this one car)
+    const kind = key.slice(4), gone = key.startsWith('panel:') ? !panelList(car).some(q => q.id === key.slice(6)) : key.startsWith('svc:') && (!S3_SVC[kind] || S3_SVC[kind].fx && !(car.nr && car.nr.k === kind));
+    return gone ? {k: 'none', price: 0} : {k: it ? 'shelf' : way ? 'way' : 'buy', price: s3ItemPrice(car, key), it: it || way};
+  }
+  const [, cat, raw] = key.split(':'), v = s3Val(cat, raw), body = rosterOf(car).body;
+  if (!partGoes(car, cat, v)) return {k: 'nofit', price: 0};
+  const price = s3ItemPrice(car, key);
+  if (partOn(car, cat) === v) return {k: 'fitted', price};
+  if (ownedOf(car, cat).includes(v)) return {k: 'owned', price};
+  if (partIsDiy(body, cat, v, (car.parts || {}).engine)) return {k: 'free', price: 0};
+  // (a part on the shelf fits any car of its model: with two of them that want it, a second can be ordered)
+  const mine = inv.filter(i => i.key === key && i.body === body).length;
+  if (mine >= cartWant(body, cat, v)) return {k: it ? 'shelf' : 'way', price, it: it || way};
+  return {k: 'buy', price, more: mine > 0};
+}
+const cartWant = (body, cat, v) => CAREER.cars.filter(c => rosterOf(c).body === body && !ownedOf(c, cat).includes(v)).length;
+const CART_WHY = {fitted: 'Already on the car', owned: 'You own it already', shelf: 'Already on your shelf', way: 'Already on its way', free: 'This job needs no parts now', full: 'Your shelf is full of these', big: 'There is no room for it', none: 'The car does not need this now', nofit: 'No longer fits the car', gone: 'For a car you no longer have'};
+// Two cars alike are told apart by number, here and in both sites' lists of cars
+const cartCar = c => { const L = CAREER.cars.filter(o => carTitle(o) === carTitle(c)); return carTitle(c) + (L.length > 1 ? ` (no. ${L.indexOf(c) + 1})` : ''); };
+const cartItemName = (car, key) => cartRawName(car, key).replace(/^(.*?)(\w+) \((\w+)\)$/, (all, a, b, c) => b.toLowerCase() === c ? a + b : all);   // (not "Sport exhaust (exhaust)")
+function cartRawName(car, key) {
+  if (key.startsWith('tool:')) return (s3Tool(key.slice(5)) || {name: 'Tool'}).name;
+  if (S3_UNI[key]) return S3_UNI[key].name;
+  if (key === 'paint') return 'Paint kit';
+  const [kind, cat, raw] = key.split(':');
+  if (kind === 'panel') return (PANEL_JOBS[cat] || {name: 'Body panel'}).name;
+  if (kind === 'svc') return `${(S3_SVC[cat] || {name: 'Repair'}).name} kit${key === 'svc:tires' && car ? ` (${s3TireSet(car)})` : ''}`;
+  if (kind === 'cosm') { const T = COSM_TIERS[cat]; return !T || !T.tiers[raw] ? 'Cosmetic part' : `${car && cosmCapable(rosterOf(car).body) ? cosmTierOf(rosterOf(car).body, cat, Number(raw)).name : T.tiers[raw].name} (${T.name.toLowerCase()})`; }
+  return car && partGoes(car, cat, s3Val(cat, raw)) ? s3PartName(rosterOf(car).body, cat, s3Val(cat, raw), (car.parts || {}).engine) : 'Part';
+}
+function cartLines(store) {
+  const seen = {};
+  return cartOf(store).map(e => {
+    const car = cartLoose(e.key) ? null : CAREER.cars.find(c => c.uid === e.uid) || null, q = cartState(car, e.key);
+    let k = q.k, n = e.n || 1;
+    if (k === 'buy' && S3_UNI[e.key]) n = Math.min(n, q.room);
+    if (k === 'buy' && car && /^(part|cosm):/.test(e.key)) {   // (the same part for two cars of one model: each needs its own, no more than that)
+      const [, cat, raw] = e.key.split(':'), body = rosterOf(car).body, id = e.key + '|' + body, v = store === 'curb' ? Number(raw) : s3Val(cat, raw);
+      if (CAREER.inv.filter(i => i.key === e.key && i.body === body).length + (seen[id] || 0) >= cartWant(body, cat, v)) k = 'shelf'; else seen[id] = (seen[id] || 0) + 1;
+    }
+    return {e, car, k, n, ok: k === 'buy', each: q.price, price: k === 'buy' ? q.price * n : 0, room: q.room || 1, name: k === 'gone' || k === 'nofit' ? e.name || cartItemName(car, e.key) : cartItemName(car, e.key)};
+  });
+}
+const cartTotal = store => cartLines(store).reduce((a, l) => a + l.price, 0);
+
+// ---- In and out
+function cartPut(car, key, n = 1) {   // how many are in it then
+  const q = cartState(car, key), e = cartFind(car, key); if (q.k !== 'buy') return 0;
+  n = S3_UNI[key] ? Math.max(0, Math.min(n, q.room)) : 1;
+  if (!n) { cartDrop(car, key); return 0; }
+  if (e) { if (S3_UNI[key]) e.n = n; } else cartOf(cartStore(key)).push(Object.assign({key, uid: cartLoose(key) ? null : car.uid, name: cartItemName(car, key)}, S3_UNI[key] ? {n} : {}));
+  return n;
+}
+function cartDrop(car, key) { const L = cartOf(cartStore(key)), i = L.indexOf(cartFind(car, key)); if (i >= 0) L.splice(i, 1); return i >= 0; }
+function cartToggle(car, keys, n = 1) {   // what to say about it, or '' if there was nothing to do
+  const at = CART_NAME[cartStore(keys[0])], names = keys.map(k => cartItemName(car, k));
+  if (keys.every(k => cartFind(car, k))) { keys.forEach(k => cartDrop(car, k)); careerSave(); return `Out of your ${at} cart: ${names.join(', ')}.`; }
+  const got = keys.map((k, i) => { const m = cartFind(car, k) ? 0 : cartPut(car, k, n); return m ? (m > 1 ? m + ' × ' : '') + names[i] : ''; }).filter(Boolean);
+  if (!got.length) return '';
+  careerSave(); return `In your ${at} cart: ${got.join(', ')}.${SM3.pc ? '' : ' Buy it on a garage computer.'}`;
+}
+const cartAttr = (car, keys, n = 1) => `data-cart="${cartStore(keys[0])}|${car ? car.uid : ''}|${keys.join(',')}|${n}"`;
+// The workbench's button: Add to cart with its price, or what is in it and out again
+function cartBtn(car, keys, n = 1, tool = '') {
+  keys = [].concat(keys); const L = keys.map(k => cartState(car, k)); if (L.some(q => q.k !== 'buy')) return '';
+  const inIt = keys.every(k => cartFind(car, k)), sum = L.reduce((a, q) => a + q.price, 0) * n;
+  return `<button type="button" class="cr-btn${inIt || tool ? ' ghost' : ''}" ${cartAttr(car, keys, n)} aria-pressed="${inIt}">${inIt ? `${tool || (n > 1 ? cartN(car, keys[0]) : '')}${tool || n > 1 ? ' in' : 'In'} your cart · take out` : `${tool || 'Add' + (n > 1 ? ' ' + n : '')} to cart · ${fmt$(sum)}`}</button>`;
+}
+// What a blocked job is short of that CrankCase sells (s3GateHtml, 409-diy.js): its part or patches, and the tools you lack
+function cartGateBtns(g) {
+  const out = [], J = g.J || {}, tools = (J.tools || []).filter(t => !s3ToolHere(t) && cartState(null, 'tool:' + t).k === 'buy');
+  if (J.item) {
+    const want = J.item === 'svc:rust' ? rustPatches(g.car) - s3UniCount(J.item) - s3UniCount(J.item, true) : g.item || s3FindItem(g.car, J.item, true) ? 0 : 1;
+    if (want > 0) out.push(cartBtn(g.car, J.item, want));
+  }
+  if (tools.length) out.push(cartBtn(g.car, tools.map(t => 'tool:' + t), 1, tools.length > 1 ? 'Tools' : 'Tool'));
+  return out.join('');
+}
+function cartBenchLine() {   // (at the head of the workbench)
+  const L = ['crank', 'curb'].filter(s => cartOf(s).length).map(s => `${CART_NAME[s]} ${cartCount(s)} (${fmt$(cartTotal(s))})`);
+  return L.length ? `<p class="sub cart-line">In your carts: ${L.join(', ')}. Nothing is bought until you order on a garage computer.</p>` : '';
+}
+
+// ---- Buying: everything that stands as buy, at once, or nothing if you can't pay for it all
+function cartBuy(store) {
+  s3DiyInit();
+  const L = cartLines(store), good = L.filter(l => l.ok), total = good.reduce((a, l) => a + l.price, 0), bad = L.filter(l => !l.ok);
+  if (!good.length || total > CAREER.money) return '';
+  for (const l of good) {
+    const key = l.e.key, r = l.car && rosterOf(l.car), when = {price: l.each, arrive: CAREER.day + 1, due: s3NowMin() + PP_MIN};
+    if (!l.car) for (let i = 0; i < l.n; i++) CAREER.inv.push(Object.assign({key, name: l.name}, when));
+    else CAREER.inv.push(Object.assign({key, body: r.body, uid: l.car.uid, name: `${l.name} for ${/^(part|cosm):/.test(key) ? 'the ' + r.name : 'your ' + carTitle(l.car)}`}, when, key === 'svc:tires' ? {set: tireSetKey(l.car.parts)} : {}));
+  }
+  CAREER.money -= total; CAREER.carts[store] = []; careerSave();
+  const n = good.reduce((a, l) => a + l.n, 0);
+  return `Ordered: ${n === 1 ? good[0].name : n + ' things'}, ${fmt$(total)}. ${n === 1 ? "It's" : "They're"} here in about ${PP_MIN} minutes.${bad.length ? ` Left out, and not charged for: ${bad.map(l => l.name).join(', ')}.` : ''}`;
+}
+
+// ---- The page
+const cartTab = (store, cls) => { const n = cartCount(store); return `<button type="button" class="${cls}${CART.open === store ? ' on' : ''}" data-sc="open"><svg viewBox="0 0 24 20" width="22" height="18" aria-hidden="true"><path d="M1 2h4l3 11h11l3-8H7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="10" cy="17" r="2" fill="currentColor"/><circle cx="18" cy="17" r="2" fill="currentColor"/></svg><span>Cart${n ? ` (${n}) · ${fmt$(cartTotal(store))}` : ': empty'}</span></button>`; };
+function cartPage(store) {
+  const L = cartLines(store), good = L.filter(l => l.ok), bad = L.length - good.length, total = good.reduce((a, l) => a + l.price, 0), short = total - CAREER.money;
+  const back = `<button type="button" class="sc-back" data-sc="back">${L.length ? 'Keep shopping' : 'Back to the shop'}</button>`;
+  if (!L.length) return `<div class="sc"><h3>Your cart is empty</h3><p>Put parts in it here, or from the work menu at a car. Nothing is paid for until you order.</p>${back}</div>`;
+  const rows = L.map((l, i) => `<div class="sc-row${l.ok ? '' : ' bad'}"><div><b>${l.name}</b><small>${l.car ? 'For your ' + cartCar(l.car) : l.e.key.startsWith('tool:') ? 'For your garages' : S3_UNI[l.e.key] ? 'Fits any car' : ''}</small>${l.ok ? '' : `<small class="sc-why">${CART_WHY[l.k] || 'Not for sale now'}. It won't be ordered.</small>`}</div>
+      ${S3_UNI[l.e.key] && l.ok ? `<span class="sc-n"><button type="button" data-sc="less" data-i="${i}" aria-label="One fewer"${l.n > 1 ? '' : ' disabled'}>−</button><b>${l.n}</b><button type="button" data-sc="more" data-i="${i}" aria-label="One more"${l.n < l.room ? '' : ' disabled'}>+</button></span>` : '<span></span>'}
+      <span class="sc-price">${l.ok ? fmt$(l.price) : '—'}</span><button type="button" class="sc-out" data-sc="out" data-i="${i}" aria-label="Take out: ${l.name}">Take out</button></div>`).join('');
+  return `<div class="sc"><h3>Your cart</h3><div class="sc-list">${rows}</div>
+    <div class="sc-sum"><div><span>Total</span><b>${fmt$(total)}</b></div><div><span>Your cash</span><b>${fmt$(CAREER.money)}</b></div>${short > 0 ? `<div class="sc-short"><span>Short by</span><b>${fmt$(short)}</b></div>` : `<div><span>Cash after</span><b>${fmt$(CAREER.money - total)}</b></div>`}</div>
+    ${short > 0 ? '<p class="sc-tell">Not enough cash for all of it. Take something out, or come back with more: the cart is kept.</p>' : ''}${bad ? `<p class="sc-tell">${bad === 1 ? 'One thing here' : bad + ' things here'} can't be ordered any more. ${good.length ? 'Ordering leaves it out and does not charge for it.' : 'Take it out to clear the cart.'}</p>` : ''}
+    <div class="sc-go">${back}<button type="button" class="sc-buy" data-sc="go"${!good.length || short > 0 ? ' disabled' : ''}>${!good.length ? 'Nothing to order' : short > 0 ? `You need ${fmt$(short)} more` : `Place order · ${fmt$(total)}`}</button></div>
+    <p class="sc-note">All of it comes in about ${PP_MIN} minutes.${store === 'crank' ? ' Repair kits are priced for the car as it is now.' : ''}</p></div>`;
+}
+function cartShow(store, note = '') { if (!CART.open !== !store) mkBody().scrollTop = 0; CART.open = store; mcDraw(note); }
+// Escape goes back from the cart to its shop (s3PcKey, 408)
+function cartKey(e) {
+  if (!CART.open || (e.code !== 'Escape' && e.code !== 'Backquote') || pcMenuUp()) return false;
+  e.preventDefault(); cartShow(''); return true;
+}
+document.addEventListener('click', e => { const p = e.target.closest && e.target.closest('#s3pc [data-pc]'); if (p && p.dataset.pc !== 'start') CART.open = ''; }, true);   // (off to another page: first, before that page is drawn)
+document.addEventListener('click', e => {
+  const c = e.target.closest('[data-cart]');
+  if (c && !c.disabled && SM3.on) {
+    const [, uid, keys, n] = c.dataset.cart.split('|'), car = CAREER.cars.find(q => q.uid === Number(uid)) || null, say = cartToggle(car, keys.split(','), Number(n) || 1);
+    if (say) { sfx(/^In /.test(say) ? 'ding' : 'clunk'); mcSay(say, 4); }
+    return mcDraw();
+  }
+  const b = e.target.closest('#s3pc [data-sc]'); if (!b || b.disabled) return;
+  const store = SM3.pc === 'looks' ? 'curb' : SM3.pc === 'parts' ? 'crank' : ''; if (!store) return;
+  const k = b.dataset.sc, L = cartOf(store), i = Number(b.dataset.i), q = L[i];
+  if (k === 'open') return cartShow(CART.open ? '' : store);
+  if (k === 'back') return cartShow('');
+  if (k === 'go') { const say = cartBuy(store); if (!say) return mcDraw(); sfx('ding'); return cartShow('', say); }
+  if (!q) return;
+  if (k === 'out') L.splice(i, 1);
+  else { const l = cartLines(store)[i]; q.n = Math.max(1, Math.min(l.room, l.n + (k === 'more' ? 1 : -1))); }
+  careerSave(); mcDraw('');
+  if (k === 'out') { const T = $('s3pc').querySelectorAll('[data-sc="out"]'), to = T[Math.min(i, T.length - 1)] || $('s3pc').querySelector('[data-sc="back"]'); if (to) to.focus({preventScroll: true, focusVisible: false}); }   // (the next one down)
+});
 /* ---------- Curb Appeal Customs: the cosmetic parts site on the garage computer ---------- */
 // The cosmetic mods (405-cosmetics.js) as a shop (2026-12-31; the user: "add a website for cosmetic parts", the parts there were
 // and new ones). Pick one of your cars and a category, and any part is shown on that car before you pay: its own paint, dents and
 // the parts already on it, from any side. What you order comes like a CrankCase order, about ten minutes later, and waits on the
 // shelf (CAREER.inv) under the key cosm:<category>:<tier>. Fitting it is the workbench's job as before (s3LightJob, 409-diy.js):
-// cosmFit takes the part off the shelf, and nothing is paid then. The workbench's own price buttons order from here too.
-//   CS: the car (uid), category, tier, angle and close-up on show. csState: how a part stands for a car. csOrder: buys one.
+// cosmFit takes the part off the shelf, and nothing is paid then. Parts go in a cart, here or from the workbench, and are all
+// bought on the cart's page (409-z-cart.js).
+//   CS: the car (uid), category, tier, angle and close-up on show. csState: how a part stands for a car.
 //   csDraw: the picture, by the walk-around garage's renderer as the Marketplace's photos are (409-market-photos.js), so it works
 //   with both kinds of car models; without WebGL it is the side drawing from the cards.
 // Not sold here: tops, which are free at the workbench. Styles: css/cosmetic-site.css
@@ -75144,15 +75475,6 @@ function csState(car, cat, n) {
   if (mine.length >= need) return it ? {k: 'shelf', price, it} : {k: 'way', price, it: way};
   return {k: 'buy', price, more: mine.length > 0};
 }
-function csOrder(car, cat, n) {
-  s3DiyInit();
-  if (!car || !COSM_TIERS[cat] || cat === 'top' || !(n > 0)) return '';
-  const q = csState(car, cat, n), r = rosterOf(car); if (q.k !== 'buy' || q.price > CAREER.money) return '';
-  const name = `${cosmTierOf(r.body, cat, n).name} (${COSM_TIERS[cat].name.toLowerCase()}) for the ${r.name}`;
-  CAREER.money -= q.price;
-  CAREER.inv.push({key: csKey(cat, n), body: r.body, uid: car.uid, name, price: q.price, arrive: CAREER.day + 1, due: s3NowMin() + PP_MIN}); careerSave();
-  return `Ordered: ${name}, ${fmt$(q.price)}. It's here in about ${PP_MIN} minutes.`;
-}
 
 // ---- The page
 function csPick(car, cat, n) {   // (with no tier asked for: the one on the car, or the first that fits)
@@ -75166,21 +75488,21 @@ function csPage() {
   s3DiyInit();
   const cars = CAREER.cars;
   if (!csCar()) { const c = cars.find(c => c.uid === CAREER.current && cosmCapable(rosterOf(c).body)) || cars.find(c => cosmCapable(rosterOf(c).body)) || cars[0]; if (c) csPick(c, CS.cat); }
-  const car = csCar(), top = x => `<div class="cs-top"><b>Curb Appeal <i>Customs</i></b>${x}</div>`, head = top('<span>Wheels, wings and things. If it bolts on, it ships.</span>');
+  const car = csCar(), top = x => `<div class="cs-top"><b>Curb Appeal <i>Customs</i></b>${x}${cartTab('curb', 'cs-cart')}</div>`, head = top('<span>Wheels, wings and things. If it bolts on, it ships.</span>');
+  if (CART.open === 'curb') return `<div class="cs">${head}${cartPage('curb')}</div>`;
   if (!car) return `<div class="cs">${head}<p class="cs-none">You need a car before you can dress one up. Try the Marketplace.</p></div>`;
   const r = rosterOf(car), body = r.body, cats = csCats(body);
-  const same = c => { const L = cars.filter(o => carTitle(o) === carTitle(c)); return L.length > 1 ? ` (no. ${L.indexOf(c) + 1})` : ''; };   // (two alike: told apart by number)
-  const sel = `<div class="cs-car"><label>Show parts on <select id="csCar">${cars.map(c => `<option value="${c.uid}"${c === car ? ' selected' : ''}>${carTitle(c)}${same(c)}</option>`).join('')}</select></label></div>`;
+  const sel = `<div class="cs-car"><label>For your <select id="csCar">${cars.map(c => `<option value="${c.uid}"${c === car ? ' selected' : ''}>${cartCar(c)}</option>`).join('')}</select></label></div>`;
   const foot = `<p class="cs-foot">Parts arrive in about ${PP_MIN} minutes. Fitting them takes no tools or lessons: look at the car and ${touchOn() && !PAD.live ? 'use its Work button' : padRoom('press R')}. Tops to swap are free, at the workbench.<br>Visitor no. ${(48213 + CAREER.day * 37).toLocaleString('en-US')} · Best viewed at 1024 x 768</p>`;
   if (!cats.length) return `<div class="cs">${top(sel)}<p class="cs-none">Sorry, we have nothing that fits the ${r.name}. We do cars, vans, SUVs and pickups: no bikes, three-wheelers, trailers or livestock.</p>${foot}</div>`;
   if (!cats.includes(CS.cat) || !cosmFits(body, CS.cat, CS.n)) csPick(car, CS.cat);
   const cat = CS.cat, n = CS.n, T = COSM_TIERS[cat], tv = cosmTierOf(body, cat, n), q = csState(car, cat, n), kind = COSM_KIND_NAME[cosmBody(body).kind], m = Object.assign({}, car.parts, {[cat]: n});
   const way = (CAREER.inv || []).filter(it => it.key.startsWith('cosm:')).sort((a, b) => b.arrive - a.arrive);
   const tabs = cats.map(c => { const on = cosmTier(body, car.parts, c); return `<button type="button" data-cs="cat" data-c="${c}"${c === cat ? ' class="on" aria-current="true"' : ''}><svg class="ic"><use href="#ic-${COSM_TIERS[c].icon}"/></svg><span>${COSM_TIERS[c].name}${on ? '<small>fitted</small>' : CS_NEW[c] && CS_NEW[c].some(i => cosmFits(body, c, i)) ? '<small class="new">new!</small>' : ''}</span></button>`; }).join('');
-  const tag = (s, i) => s.k === 'nofit' ? '<em class="no">Does not fit</em>' : s.k === 'fitted' ? '<em class="on">On the car</em>' : s.k === 'stock' ? `<em${s.off ? '' : ' class="on"'}>${s.off ? 'Without it' : 'On the car'}</em>` : s.k === 'owned' ? '<em class="on">Yours</em>' : s.k === 'shelf' ? '<em class="on">On your shelf</em>' : s.k === 'way' ? '<em class="on">On its way</em>' : `<em class="pr">${fmt$(s.price)}</em>`;
+  const tag = (s, i) => s.k === 'nofit' ? '<em class="no">Does not fit</em>' : s.k === 'fitted' ? '<em class="on">On the car</em>' : s.k === 'stock' ? `<em${s.off ? '' : ' class="on"'}>${s.off ? 'Without it' : 'On the car'}</em>` : s.k === 'owned' ? '<em class="on">Yours</em>' : s.k === 'shelf' ? '<em class="on">On your shelf</em>' : s.k === 'way' ? '<em class="on">On its way</em>' : cartFind(car, csKey(cat, i)) ? '<em class="on">In your cart</em>' : `<em class="pr">${fmt$(s.price)}</em>`;
   const tiles = T.tiers.map((_, i) => { const s = csState(car, cat, i), v = cosmTierOf(body, cat, i); return `<button type="button" class="cs-tile${i === n ? ' on' : ''}" data-cs="see" data-n="${i}"${i === n ? ' aria-current="true"' : ''}${s.k === 'nofit' ? ` disabled title="Does not fit a ${kind}"` : ''}>${(CS_NEW[cat] || []).includes(i) && s.k !== 'nofit' ? '<i class="cs-new">New</i>' : ''}<b>${v.name}</b>${tag(s, i)}</button>`; }).join('');
-  const short = q.price - CAREER.money;
-  const act = q.k === 'buy' ? `<button type="button" class="cs-buy" data-cs="buy"${short > 0 ? ' disabled' : ''}>${short > 0 ? `You need ${fmt$(short)} more` : q.more ? 'Order another' : 'Order it'}</button>${q.more ? '<p>You have one coming or on the shelf already, and it fits either of these cars.</p>' : ''}`
+  const inCart = !!cartFind(car, csKey(cat, n));
+  const act = q.k === 'buy' ? `<button type="button" class="cs-buy${inCart ? ' in' : ''}" ${cartAttr(car, [csKey(cat, n)])} aria-pressed="${inCart}">${inCart ? 'In your cart · take out' : q.more ? 'Add another to cart' : 'Add to cart'}</button>${q.more ? '<p>You have one coming or on the shelf already, and it fits either of these cars.</p>' : ''}`
     : `<p class="cs-have">${q.k === 'fitted' ? 'This is on the car now.' : q.k === 'owned' ? 'You own this one. Put it back on at the car, for free.' : q.k === 'shelf' ? 'It is on your shelf. Fit it at the car: it is paid for.' : q.k === 'way' ? `On the truck: ${s3DueHtml(q.it, true)}. It is paid for.` : q.off ? 'How the car looks without one. Take yours off at the car, for free.' : 'How the car is now.'}</p>`;
   csSoon();
   return `<div class="cs">${top(sel)}<nav class="cs-tabs" aria-label="Kinds of parts">${tabs}</nav><div class="cs-main"><div class="cs-show"><div class="cs-pic" id="csPic"><canvas width="960" height="520" role="img" aria-label="Your ${carTitle(car)} with: ${tv.name}"></canvas></div>
@@ -75239,7 +75561,7 @@ function csPaint(cv, car, parts) {
 // ---- Getting about. Keys, from s3PcKey (408): left and right turn the car, unless a list has them
 function csPadKey(e) {
   if (e.code === 'Escape' && SM3.pc === 'looks' && !pcMenuUp()) csSceneFree();   // (on the way out: the picture's model goes)
-  if (SM3.pc !== 'looks' || pcMenuUp() || (e.code !== 'ArrowLeft' && e.code !== 'ArrowRight') || (document.activeElement || {}).tagName === 'SELECT') return false;
+  if (SM3.pc !== 'looks' || CART.open || pcMenuUp() || (e.code !== 'ArrowLeft' && e.code !== 'ArrowRight') || (document.activeElement || {}).tagName === 'SELECT') return false;
   e.preventDefault(); csTurn(e.code === 'ArrowLeft' ? -1 : 1); return true;
 }
 function csTurn(d, by = Math.PI / 6) { CS.a = wrapA(CS.a + d * by); csDraw(); }
@@ -75256,13 +75578,125 @@ document.addEventListener('click', e => {
   if (k === 'see') { CS.n = Number(b.dataset.n); return csAgain(); }
   if (k === 'near') { CS.near = !CS.near; return csAgain(); }
   if (k === 'turn') return csTurn(Number(b.dataset.d));
-  if (k === 'buy') { const say = csOrder(car, CS.cat, CS.n); if (say) { sfx('ding'); csAgain(say); } }
 });
 document.addEventListener('change', e => { if (e.target.id !== 'csCar') return; const c = CAREER.cars.find(c => c.uid === Number(e.target.value)); if (c) { csPick(c, CS.cat); csAgain(); } });
 // A mouse or finger across the picture turns the car (up and down still scrolls the page)
 document.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('#s3pc .cs-pic:not(.flat)')) CS.drag = {x: e.clientX, a: CS.a}; });
 document.addEventListener('pointermove', e => { const D = CS.drag; if (!D) return; CS.a = wrapA(D.a - (e.clientX - D.x) * 0.009); if (!D.raf) D.raf = requestAnimationFrame(() => { D.raf = 0; csDraw(); }); });
 for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, () => { CS.drag = null; });
+/* ---------- CrankCase Parts: the auto parts site on the garage computer ---------- */
+// Made over 2026-12-31 (the user: "also remodel the crankcase page"): a parts store's site of its time, navy, yellow and red. Your car
+// at the top, the departments down the side, and every part that goes on that car with how it stands: for sale, in the cart, on
+// its way, on the shelf, owned, or on the car. The lists come from the game's own tables (partCatsFor, partTiersFor, S3_SVC, S3_UNI,
+// S3_TOOLS), so a new part shows up by itself. What is in the cart is bought on its page (409-z-cart.js).
+//   SM3.ppCar   the car shown (uid)      CC.at   the department: home, service, body, tires, a parts category, tools, orders
+//   ccDepts     the departments there are for a car      ccRow   one thing for sale
+// Styles: css/crankcase-site.css
+const CC = {at: 'home'};
+const CC_TAG = {buy: 'Fits', cart: 'In your cart', fitted: 'On the car', owned: 'You own it', shelf: 'On your shelf', free: 'No parts needed', full: 'Shelf full', big: 'No room for it', none: 'Not needed'};
+const ccPartName = (car, cat) => cat === 'engine' ? 'Engine swaps' : cat === 'box' ? 'Transmissions' : cat === 'fi' ? 'Turbos and superchargers' : cat === 'tires' ? 'Tires' : partTiersFor(cat, rosterOf(car).body, (car.parts || {}).engine).name;
+function ccDepts(car) {   // [[heading, [{id, name, icon, cats}]]]
+  const out = [['Repair', [{id: 'service', name: 'Service and engine', icon: 'oil'}, {id: 'body', name: 'Body and paint', icon: 'paint'}]]];
+  if (car) {
+    const b = rosterOf(car).body, eng = (car.parts || {}).engine, L = [];
+    for (const c of partCatsFor(b, eng)) {
+      if (c === 'stability') continue;   // (the ATC's training is Bill's lesson, not a part)
+      if (!TIRE_CATS.includes(c)) { const T = partTiersFor(c, b, eng); L.push({id: c, name: T.name, icon: T.icon, cats: [c]}); }
+      else if (!L.some(d => d.id === 'tires')) L.push({id: 'tires', name: 'Tires', icon: 'tyre', cats: tireCatsFor(b, eng)});
+    }
+    if (fiListFor(b, eng).length > 1) L.push({id: 'fi', name: 'Turbos and superchargers', icon: 'turbo', cats: ['fi']});
+    if (swapsFor(b).length > 1) L.push({id: 'engine', name: 'Engine swaps', icon: 'engine', cats: ['engine']});
+    if (boxesFor(b).length > 1) L.push({id: 'box', name: 'Transmissions', icon: 'gearbox', cats: ['box']});
+    if (L.length) out.push(['Performance', L]);
+  }
+  out.push(['Store', [{id: 'tools', name: 'Tools', icon: 'wrench'}, {id: 'orders', name: 'Your orders', icon: 'can'}]]);
+  return out;
+}
+const ccIc = (n, c = 'ic') => `<svg class="${c}"><use href="#ic-${n}"/></svg>`;
+// What fitting it takes, with what you lack marked
+function ccNeeds(J) {
+  if (!J || !J.skill) return '';
+  const tick = (ok, t) => `<span class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '✗'} ${t}</span>`;
+  return `<div class="cc-needs"><i>To fit it:</i>${tick(s3HasSkill(J.skill), s3Skill(J.skill).name + ' lesson')}${J.tools.map(t => tick(t !== 'lift' && CAREER.tools.includes(t) || s3GarTool(t), s3Tool(t).name.toLowerCase())).join('')}</div>`;
+}
+function ccRow(car, key, name, stat, note, icon, J, n = 1) {
+  const q = cartState(car, key), inIt = cartN(car, key), uni = !!S3_UNI[key], k = q.k === 'buy' && inIt ? 'cart' : q.k, have = uni && (q.n || q.way) ? `You have ${q.n || 0}${q.way ? `, and ${q.way} on the way` : ''}.` : '';
+  const tag = k === 'way' ? `On its way: ${s3DueHtml(q.it, true)}` : k === 'buy' && (uni || !car || key.startsWith('tool:')) ? (key.startsWith('tool:') ? 'For sale' : 'Fits any car') : k === 'buy' && q.more ? `One ${s3FindItem(car, key) ? 'on your shelf' : 'on its way'}, room for another` : CC_TAG[k];
+  const step = uni && k === 'cart' ? `<span class="sc-n"><button type="button" data-cc="n" data-key="${key}" data-d="-1" aria-label="One fewer">−</button><b>${Math.min(inIt, q.room)}</b><button type="button" data-cc="n" data-key="${key}" data-d="1" aria-label="One more"${inIt < q.room ? '' : ' disabled'}>+</button></span>` : '';
+  const btn = k === 'buy' || k === 'cart' ? `<button type="button" class="cc-add${k === 'cart' ? ' in' : ''}" ${cartAttr(cartLoose(key) ? null : car, [key], n)} aria-pressed="${k === 'cart'}">${k === 'cart' ? 'Take out' : n > 1 ? `Add ${n} to cart` : 'Add to cart'}</button>` : '';
+  return `<div class="cc-row ${k}"><span class="cc-pic">${ccIc(icon || 'wrench')}</span><div class="cc-what"><b>${name}</b>${stat ? `<span class="cc-stat">${stat}</span>` : ''}${note ? `<p>${note}</p>` : ''}${have ? `<p>${have}</p>` : ''}${k === 'fitted' || k === 'owned' ? '' : ccNeeds(J)}</div>
+    <div class="cc-buy"><em>${tag}</em>${q.price && k !== 'fitted' && k !== 'owned' ? `<strong>${fmt$(q.price)}${uni ? '<small> each</small>' : ''}</strong>` : ''}${step}${btn}</div></div>`;
+}
+const CC_UNI_IC = {'svc:oil': 'oil', 'svc:patch': 'tyre', 'svc:rust': 'rust', 'svc:battery': 'wrench'};
+function ccUni(car, key) { const U = S3_UNI[key], n = key === 'svc:rust' && car ? Math.max(1, Math.min(U.max || 9, rustPatches(car) - s3UniCount(key) - s3UniCount(key, true))) : 1; return ccRow(car, key, U.name, '', U.sub + (key === 'svc:rust' && car && car.rust > 0.5 ? ` Your ${carTitle(car)} needs ${rustPatches(car)}.` : ''), CC_UNI_IC[key], S3_SVC[key.slice(4)], n); }
+function ccKit(car, kind) {
+  const J = S3_SVC[kind], key = 'svc:' + kind;
+  return ccRow(car, key, J.name + ' kit', '', J.fx ? J.what : kind === 'tires' ? `A full set of ${s3TireSet(car)}. You get money back for what is left on the old ones: ${fmt$(s3TireBack(car, {price: s3ItemPrice(car, key)}))} as they are now.` : kind === 'engine' ? 'Gaskets, rings, bearings and a timing set.' : 'Filler, sandpaper, clips and trim.', {tires: 'tyre', engine: 'engine', body: 'body'}[kind] || 'wrench', J);
+}
+const ccPanel = (car, q) => ccRow(car, 'panel:' + q.id, PANEL_JOBS[q.id].name, '', q.id === 'glass' ? 'Glass and seals.' : q.id.startsWith('lamps') ? 'Lamps, bulbs and trim.' : 'A straight one, painted to match.', 'body', s3PanelJob(q.id));
+const ccPaint = car => ccRow(car, 'paint', 'Paint kit', '', 'Primer, base and clear in any color.', 'paint', {skill: 'body', tools: ['air', 'spray']});
+const ccFault = car => car.nr && car.nr.known && S3_SVC[car.nr.k] && S3_SVC[car.nr.k].fx ? S3_UNI['svc:' + car.nr.k] ? ccUni(car, 'svc:' + car.nr.k) : ccKit(car, car.nr.k) : '';
+function ccPart(car, cat, v) {
+  const b = rosterOf(car).body, eng = (car.parts || {}).engine, T = ['engine', 'box', 'fi'].includes(cat) ? null : partTiersFor(cat, b, eng), t = T && T.tiers[v];
+  const stat = cat === 'engine' ? `${ENGINES[v].hp} hp` : cat === 'fi' ? fiStat(b, eng, v) : t ? t.stat : '', note = cat === 'engine' ? ENGINES[v].spec + '.' : cat === 'fi' ? (fiListFor(b, eng).find(o => o[0] === v) || [])[2] : t ? kt(t.note || '') : '';
+  return ccRow(car, `part:${cat}:${v}`, cat === 'engine' ? ENGINES[v].name : cat === 'box' ? boxName(b, v) : t ? t.name : s3PartName(b, cat, v, eng), stat || '', note || '', t ? T.icon : cat === 'fi' ? FI_ICON[v] : cat === 'box' ? 'gearbox' : 'engine', s3Job(car, 'part', cat, v));
+}
+function ccPartRows(car, cat) {
+  const b = rosterOf(car).body, eng = (car.parts || {}).engine;
+  const vals = cat === 'engine' ? swapsFor(b).slice(1) : cat === 'box' ? boxesFor(b) : cat === 'fi' ? fiListFor(b, eng).map(o => o[0]) : partTiersFor(cat, b, eng).tiers.map((_, i) => i);
+  return vals.filter(v => partGoes(car, cat, v)).map(v => ccPart(car, cat, v)).join('');
+}
+// The front page: what this car could do with, going by its condition
+function ccWants(car) {
+  if (dcHides(car)) return `<p class="cc-tip">Your ${carTitle(car)} doesn't run, and you don't know why yet. Look at the car and find the fault first: then you know what to buy.</p>`;
+  const out = [ccFault(car)], tread = treadOf(car);
+  if (car.oil < 60) out.push(ccUni(car, 'svc:oil'));
+  if (tread < 30 || tread < 60 && patchWhyNot(car)) out.push(ccKit(car, 'tires')); else if (tread < 60) out.push(ccUni(car, 'svc:patch'));
+  if (car.engine < 75) out.push(ccKit(car, 'engine'));
+  if (car.rust > 10) out.push(ccUni(car, 'svc:rust'));
+  const P = panelList(car); if (P.length) out.push(...P.slice(0, 3).map(q => ccPanel(car, q))); else if (car.body < 75) out.push(ccKit(car, 'body'));
+  const rows = out.filter(Boolean).join('');
+  return rows ? `<h3>Your ${carTitle(car)} could use</h3>${rows}` : `<p class="cc-tip good">Your ${carTitle(car)} is in good shape: nothing it needs today.</p>`;
+}
+function ccMain(car, D) {
+  const at = CC.at, title = (t, s = '') => `<h3>${t}</h3>${s ? `<p class="cc-tip">${s}</p>` : ''}`, none = '<p class="cc-tip">You need a car to shop for these. Try the Marketplace.</p>';
+  if (at === 'home') {
+    const tiles = D.map(([h, L]) => `<h3>${h}</h3><div class="cc-tiles">${L.map(d => `<button type="button" data-cc="at" data-at="${d.id}">${ccIc(d.icon)}<b>${d.name}</b></button>`).join('')}</div>`).join('');
+    return (car ? ccWants(car) : none) + tiles;
+  }
+  if (at === 'service') return title('Service and engine', 'Kits for one car are sized for it as it is now. If it gets much worse before you do the job, you pay for the extra parts then.')
+    + (car ? ccFault(car) : '') + ccUni(car, 'svc:oil') + ccUni(car, 'svc:patch') + (car && car.nr && car.nr.known && car.nr.k === 'battery' ? '' : ccUni(car, 'svc:battery')) + (car ? ccKit(car, 'tires') + ccKit(car, 'engine') : none);
+  if (at === 'body') { const P = car ? panelList(car) : []; return title('Body and paint') + ccUni(car, 'svc:rust') + (car ? ccKit(car, 'body') + ccPaint(car) + (P.length ? title('Panels for your crash damage') + P.map(q => ccPanel(car, q)).join('') : '') : none); }
+  if (at === 'tools') return title('Tools', `Tools stand in every garage you have. Bill's bay has all of them.`) + S3_TOOLS.map(t => ccRow(null, 'tool:' + t.id, t.name, '', t.what, {tire: 'tyre', laptop: 'chip', spray: 'paint', hoist: 'engine', weld: 'rust'}[t.id])).join('');
+  if (at === 'orders') {
+    const L = CAREER.inv.filter(i => !i.key.startsWith('cosm:')), way = L.filter(i => i.arrive > CAREER.day), shelf = L.filter(i => i.arrive <= CAREER.day);
+    const list = (A, say) => A.map(i => `<div class="cc-order"><b>${s3InvName(i)}</b><span>${say(i)}</span><i>${fmt$(i.price)}</i></div>`).join('');
+    return title('Your orders', `Orders come about ${PP_MIN} minutes after you place them, and the clock runs while you sit here.`) + `<h4>On the truck</h4>${list(way, i => s3DueHtml(i)) || '<p class="cc-tip">Nothing on its way.</p>'}<h4>On your shelf</h4>${list(shelf, s3MineFits) || '<p class="cc-tip">Nothing in stock.</p>'}<p class="cc-tip">To sell something back, see My Parts.</p>`;
+  }
+  const d = D.flatMap(g => g[1]).find(q => q.id === at), many = d.cats.length > 1, r = rosterOf(car), eng = (car.parts || {}).engine;
+  const on = at === 'tires' ? s3TireSet(car) : at === 'engine' ? ENGINES[partOn(car, at)].name : at === 'box' ? boxName(r.body, partOn(car, at)) : at === 'fi' ? (fiListFor(r.body, eng).find(o => o[0] === partOn(car, at)) || ['', 'none'])[1] : partTiersFor(at, r.body, eng).tiers[partOn(car, at)].name;
+  return title(d.name, `Everything here fits your ${carTitle(car)}. On it now: ${on.toLowerCase() === on ? on : on[0] + on.slice(1)}.${at === 'engine' || at === 'box' ? " This is a big job and needs a lift: Bill's bay has one." : ''}`)
+    + d.cats.map(c => (many ? `<h4>${TIRE_GROUPS[c]}</h4>` : '') + ccPartRows(car, c)).join('');
+}
+function s3PartsPage() {
+  s3DiyInit();
+  if (!CAREER.cars.find(c => c.uid === SM3.ppCar)) SM3.ppCar = CAREER.current || (CAREER.cars[0] && CAREER.cars[0].uid);
+  const car = CAREER.cars.find(c => c.uid === SM3.ppCar) || null, D = ccDepts(car);
+  if (CC.at !== 'home' && !D.some(g => g[1].some(d => d.id === CC.at))) CC.at = 'home';   // (another car may not take that kind of part)
+  const r = car && rosterOf(car), pic = car ? sideSvg(cosmCapable(r.body) ? cosmView(r.body, car.parts || {}, paintOf(car)) : Object.assign({}, CARS[r.body], {paint: paintOf(car)})) : '';
+  const head = `<div class="cc-top"><button type="button" class="cc-logo" data-cc="at" data-at="home" aria-label="CrankCase Parts, front page"><b>CrankCase</b><i>PARTS</i></button><span class="cc-line">Parts, kits and tools, at your door in ${PP_MIN} minutes</span>${cartTab('crank', 'cc-cart')}</div>
+    ${car ? `<div class="cc-car"><span class="cc-side">${pic}</span><label>Shopping for <select id="ppCar">${CAREER.cars.map(c => `<option value="${c.uid}"${c === car ? ' selected' : ''}>${cartCar(c)}</option>`).join('')}</select></label></div>` : ''}`;
+  const item = (id, name, icon) => `<button type="button" data-cc="at" data-at="${id}"${CC.at === id && !CART.open ? ' class="on" aria-current="true"' : ''}>${ccIc(icon)}<span>${name}</span></button>`;
+  const nav = `<nav class="cc-nav" aria-label="Departments">${item('home', 'Front page', 'rack')}${D.map(([h, L]) => `<h4>${h}</h4>${L.map(d => item(d.id, d.name, d.icon)).join('')}`).join('')}</nav>`;
+  return `<div class="cc">${head}<div class="cc-cols">${nav}<div class="cc-main">${CART.open === 'crank' ? cartPage('crank') : ccMain(car, D)}</div></div><p class="cc-foot">CrankCase buys back kits and spare parts at half price: see My Parts. Fit parts at the car, with its work menu.</p></div>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('#s3pc [data-cc]'); if (!b || b.disabled || SM3.pc !== 'parts') return;
+  if (b.dataset.cc === 'at') { CC.at = b.dataset.at; CART.open = ''; mcDraw(''); const nv = $('s3pc').querySelector('.cc-nav'), on = nv && nv.querySelector('.on'); if (on) nv.scrollLeft = on.offsetLeft - nv.offsetLeft - (nv.clientWidth - on.offsetWidth) / 2;   // (a phone's row of departments)
+    const t = $('s3pc').querySelector('.cc-cols'), y = t ? t.offsetTop : 0; if (mkBody().scrollTop > y) mkBody().scrollTop = y; return; }
+  if (b.dataset.cc === 'n') { const key = b.dataset.key, n = cartN(null, key) + Number(b.dataset.d); cartPut(null, key, n); careerSave(); mcDraw(''); }
+});
+document.addEventListener('change', e => { if (e.target.id === 'ppCar') { SM3.ppCar = Number(e.target.value); mcDraw(''); } });
 /* ---------- drift battles in the story: Smokehouse Drift Park and Kit Calloway ---------- */
 // On the side, once the Rookie Cup is won: a tent at the drift park, three battles you can run as often as you like and one
 // for Kit's own car. The battles are 403-drift-battles.js; the rest is the season's own machinery (409-season.js), which
@@ -76215,11 +76649,13 @@ function mcTell(text, secs) { if (mcOpen()) mcSay(text, secs + 1); else if (GW.o
 const mcSig = e => e.tagName + '#' + e.id + JSON.stringify(e.dataset);
 function mcKeep(root, box, draw) {
   const at = document.activeElement, sig = at && root.contains(at) ? mcSig(at) : '', top = box().scrollTop, thumbs = root.querySelector('.mk-thumbs'), left = thumbs ? thumbs.scrollLeft : 0;
+  const strips = [...root.querySelectorAll('.cs-tabs,.cc-nav')].map(n => [n.className, n.scrollLeft, n.scrollTop]);
   const det = new Map([...root.querySelectorAll('details')].map(d => [(d.querySelector('summary') || d).textContent, d.open]));
   draw();
   for (const d of root.querySelectorAll('details')) { const o = det.get((d.querySelector('summary') || d).textContent); if (o !== undefined) d.open = o; }
   box().scrollTop = top;
   const th = root.querySelector('.mk-thumbs'); if (th) th.scrollLeft = left;
+  for (const [c, x, y] of strips) { const n = root.querySelector('.' + c); if (n) { n.scrollLeft = x; n.scrollTop = y; } }
   const to = sig && [...root.querySelectorAll('button,select,input,summary,[tabindex]')].find(e => !e.disabled && mcSig(e) === sig);
   if (to) to.focus({preventScroll: true, focusVisible: false});
 }
@@ -76979,7 +77415,9 @@ const PART_TIERS = {
     {name: 'Budget tires', stat: 'Factory grip', note: 'Whatever was cheapest at the time. Hard as rocks.'},
     {name: 'Sport tires', stat: '+10% grip on pavement', note: 'A proper performance road tire.', price: 450, grip: 1.1, loose: 0.97},
     {name: 'Semi-slicks', stat: '+20% grip on pavement', note: 'Barely any tread. A little weak until they are warm, then brilliant. Legal-ish.', price: 900, grip: 1.2, loose: 0.92},
-    {name: 'Racing slicks', stat: '+30% grip on pavement', note: 'No tread at all. They slide about until a few corners have warmed them up. Do not get caught in the rain.', price: 1600, grip: 1.3, loose: 0.85}]},
+    {name: 'Racing slicks', stat: '+30% grip on pavement', note: 'No tread at all. They slide about until a few corners have warmed them up. Do not get caught in the rain.', price: 1600, grip: 1.3, loose: 0.85},
+    // (2026-12-31, for real wheelies: dragMu is the pull in a straight line when warm, in g on the driven tires; 090's launchBite)
+    {name: 'Drag slicks', stat: 'More than twice the grip off the line, only +5% in corners', note: 'Tall, soft and wrinkled, made for one thing: launching straight. Do a burnout first, they are no good cold. They wallow in corners and are hopeless in the rain. With enough power and short enough gears they will pick the front wheels up.', price: 2400, grip: 1.05, loose: 0.78, dragMu: 2.95}]},
   // Dirt tires: how the car copes off the pavement (on grass and dirt). offGrip is the share of its grip it keeps there,
   // offDrag how hard the soft ground holds it back (m/s/s), road the small price paid on pavement. Stock road tread keeps
   // 62% (a street tire on loose gravel) and drags 1.2.
@@ -77034,7 +77472,15 @@ const PART_TIERS = {
     {name: 'Factory hitch', stat: '', note: 'A ball on the bumper and good intentions.', tow: 1, hold: 1, sag: 1, cool: 0},
     {name: 'Heavy-duty hitch', stat: '', note: 'A frame-mounted receiver and a hitch that spreads the weight over both axles. The trailer pushes the truck about less.', price: 300, tow: 1.15, hold: 0.85, sag: 0.85, cool: 0},
     {name: 'Hitch and rear springs', stat: '', note: 'Adds helper springs at the back. The tail stops sagging, and it takes more speed to start a sway.', price: 600, tow: 1.2, hold: 0.7, sag: 0.4, cool: 0},
-    {name: 'Hitch, springs and cooler', stat: '', note: 'Adds a transmission cooler, so long climbs with a load run about 10 °C cooler.', price: 950, tow: 1.25, hold: 0.7, sag: 0.4, cool: 10}]}
+    {name: 'Hitch, springs and cooler', stat: '', note: 'Adds a transmission cooler, so long climbs with a load run about 10 °C cooler.', price: 950, tow: 1.25, hold: 0.7, sag: 0.4, cool: 10}]},
+  // Wheelie bars for rear-drive cars (2026-12-31, the user: "add wheelie bars"; the ATC has its own, ATC_PARTS). ang: how far up the nose
+  // is, in radians, when the casters touch the road; out: how far past the tail they sit, in meters (097). A longer bar takes
+  // less weight off the rear tires to hold the nose down. Older saves have none: a missing part is stage 0
+  wheelie: {name: 'Wheelie bar', icon: 'wbar', tiers: [
+    {name: 'No bar', stat: 'None', note: 'Most cars never need one. If the front wheels come up, only the tail on the road stops them.'},
+    {name: 'Short wheelie bar', stat: 'Stops wheelies at 9 degrees', note: 'Two tubes and a pair of casters just past the bumper. The nose still comes up for the crowd, and the tail stays off the road. Leaning on it takes weight off the rear tires.', price: 280, ang: 0.157, out: 0.25, kg: 9},
+    {name: 'Drag wheelie bar', stat: 'Stops wheelies at 6 degrees', note: 'Longer, braced and set lower. It catches the nose sooner and steals less grip from the rear tires.', price: 620, ang: 0.105, out: 0.65, kg: 14},
+    {name: 'Long drag bar', stat: 'Stops wheelies at 3 degrees', note: 'A yard of chromoly behind the bumper. The front tires only skim up, so the power goes into going forward. Mind it when you park.', price: 1150, ang: 0.052, out: 1.05, kg: 19}]}
 };
 // The gears a car runs with its transmission part: stock, a shorter final drive, closer ratios (each gear pulled toward
 // top gear: ratio' = top x (ratio / top)^close). A hand-set final drive (m.gearTune.fd) counts from stage 1, hand-set
@@ -77050,13 +77496,13 @@ function gearSet(id, m) {
   return {fd, ratios, n};
 }
 const PART_CATS = Object.keys(PART_TIERS);
-// Tires are three kinds in the save (road 'tyres', 'dirt' and 'winter', each stock or stage 1-3) but one menu: ten sets,
+// Tires are three kinds in the save (road 'tyres', 'dirt' and 'winter', each stock or a stage) but one menu: eleven sets,
 // one on the car at a time. Putting one on takes the other kinds off, and each set keeps its own wear (310).
 const TIRE_CATS = ['tyres', 'dirt', 'winter'];
 const TIRE_GROUPS = {tyres: 'Road', dirt: 'Dirt', winter: 'Winter'};
 const fitTires = (parts, cat, n) => { for (const c of TIRE_CATS) parts[c] = c === cat ? n : 0; };   // (n 0: back to stock)
 const tireCatsFor = (id, eng) => partCatsFor(id, eng).filter(c => TIRE_CATS.includes(c));
-// The sets the menu offers this car: stock first, then each kind's three stages (the ATC only has its balloon tires)
+// The sets the menu offers this car: stock first, then each kind's stages (the ATC only has its balloon tires)
 const tireSetsFor = (id, eng) => tireCatsFor(id, eng).flatMap((cat, i) => partTiersFor(cat, id, eng).tiers.map((t, n) => ({cat, n, key: n ? cat + ':' + n : 'stock', t, icon: partTiersFor(cat, id, eng).icon})).slice(i ? 1 : 0));
 // What each set does on this car, for the cards: grip on a dry road, in the rain, on dirt, snow and ice, read from the
 // numbers applyMods sets for driving, so the menu can't disagree with the road. CFG is loaded for a moment, then put back.
@@ -77182,7 +77628,7 @@ for (const t of ATC_PARTS.wheelie.tiers) if (t.ang) t.parts = wheelieBarParts(t.
 // A motorcycle has no carpet to strip and no coilovers off a car's shelf: the same gains under the names and prices of the
 // bike shop, and no "dirt tires" category for a motocrosser, which comes on knobbies.
 const isBike = id => !!(CARS[id] && CARS[id].shape && CARS[id].shape.bike);
-const bikeTiers = (cat, name, rows) => ({name, icon: PART_TIERS[cat].icon, tiers: PART_TIERS[cat].tiers.map((t, i) => Object.assign({}, t, {name: rows[i][0], note: rows[i][1]}, t.price ? {price: rows[i][2]} : {}))});
+const bikeTiers = (cat, name, rows) => ({name, icon: PART_TIERS[cat].icon, tiers: PART_TIERS[cat].tiers.slice(0, rows.length).map((t, i) => Object.assign({}, t, {name: rows[i][0], note: rows[i][1]}, t.price ? {price: rows[i][2]} : {}))});
 const BIKE_PARTS = {
   exhaust: bikeTiers('exhaust', 'Exhaust', [['Stock exhaust', 'Quiet, heavy and approved by somebody.'], ['Slip-on muffler', 'A lighter can on the stock header. Twenty minutes with an Allen key.', 140], ['Full system', 'Header and can, tuned for the top end, and the carbs or the computer set up to match.', 380], ['Open race pipe', 'A header and a megaphone. The neighbors will know when you leave and when you get back.', 620]]),
   weight: bikeTiers('weight', 'Weight reduction', [['Stock weight', 'Every bracket, guard and reflector it left the factory with.'], ['Stripped', 'Passenger pegs, reflectors, tool kit, plate hanger and stands off.', 60], ['Light parts', 'A lithium battery, aluminum bars and sprockets, titanium bolts.', 450], ['Works bike', 'Magnesium covers, a carbon subframe and a very small seat.', 1400]]),
@@ -77209,11 +77655,11 @@ function brakeTiers(id) {
       {stat: `Good for ${few} hard stop${q.n === 1 ? '' : 's'} in a row from ${q.mph} mph${n && ft(n) > 0 ? `, 60-0 ${ft(n)} ft shorter${n > 2 ? ' once warm' : ''}` : ''}`});
   })});
 }
-const partCatsFor = (id, eng) => { const L = partCatsAll(id, eng); return hlTows(id) ? L : L.filter(c => c !== 'tow'); };
+const partCatsFor = (id, eng) => { const L = partCatsAll(id, eng); return L.filter(c => (c !== 'tow' || hlTows(id)) && (c !== 'wheelie' || isAtc(id) || barFits(id))); };
 const partCatsAll = (id, eng) => CARS[id] && CARS[id].horse ? ['ecu'] : isAtc(id) ? Object.keys(ATC_PARTS)
   : isElectric(id, eng) ? PART_CATS.filter(c => c !== 'exhaust' && c !== 'flywheel' && c !== 'cooling' && c !== 'nitrous')
   : CARS[id] && CARS[id].rearAssist ? PART_CATS.filter(c => c !== 'nitrous') : PART_CATS;   // (Greta's X button is her rear motor)
-const partTiersFor = (cat, id, eng) => cat === 'tow' ? towTiers(id) : cat === 'brakes' && CARS[id].r && !CARS[id].horse ? brakeTiers(id) : isAtc(id) && ATC_PARTS[cat] ? ATC_PARTS[cat] : isBike(id) && BIKE_PARTS[cat] ? BIKE_PARTS[cat] : cat === 'ecu' && CARS[id] && CARS[id].horse ? (CARS[id].horse.biped ? BOOM_FUEL : STEROIDS) : cat === 'ecu' && isElectric(id, eng) ? OVERCLOCK
+const partTiersFor = (cat, id, eng) => cat === 'tow' ? towTiers(id) : cat === 'wheelie' && barFits(id) ? barTiers(id) : cat === 'brakes' && CARS[id].r && !CARS[id].horse ? brakeTiers(id) : isAtc(id) && ATC_PARTS[cat] ? ATC_PARTS[cat] : isBike(id) && BIKE_PARTS[cat] ? BIKE_PARTS[cat] : cat === 'ecu' && CARS[id] && CARS[id].horse ? (CARS[id].horse.biped ? BOOM_FUEL : STEROIDS) : cat === 'ecu' && isElectric(id, eng) ? OVERCLOCK
   : cat === 'ecu' && fuelOf(id, eng) ? (fuelOf(id, eng) === 'carb' ? CARB_TUNE : MECH_TUNE) : PART_TIERS[cat];
 // The names of the tuning parts fitted, for the garage cards and the trial sheet
 function tierNames(m, id) { return partCatsFor(id, m.engine).filter(c => tierOf(m[c])).map(c => partTiersFor(c, id, m.engine).tiers[tierOf(m[c])].name); }
@@ -77308,7 +77754,7 @@ const ttCard = (id, cat, n, t, on, bars = '') => { const open = partUnlocked(id,
   return `<button type="button" class="tt-tier t${n}${on ? ' on' : ''}" data-tier="${cat}:${n}"${open ? '' : ' disabled'}>
     <span class="lv">${n ? 'STAGE ' + n : 'STOCK'}${on ? ' · FITTED' : !open ? ' · LOCKED' : ''}</span>
     <b>${t.name}</b><span class="stat">${t.stat || ''}</span>${bars}<small>${kt(t.note || '')}</small></button>`; };
-// The Tires row: stock, then stages 1-3 of each kind, and the cards with every set's grip (worked out only when open)
+// The Tires row: stock, then each kind's stages, and the cards with every set's grip (worked out only when open)
 function ttTireRow(id, m) {
   const cats = tireCatsFor(id, m.engine), sets = tireSetsFor(id, m.engine), onKey = tireSetKey(m), on = sets.find(q => q.key === onKey) || sets[0];
   const shown = TT_INFO.has(id + ':tires'), many = cats.length > 1;
@@ -77391,6 +77837,7 @@ document.addEventListener('click', e => {
   const box = b.closest('[data-modcar]'), [cat, n] = b.dataset.tier.split(':'), m = modsFor(box.dataset.modcar);
   if (TIRE_CATS.includes(cat)) fitTires(m, cat, Number(n)); else m[cat] = Number(n);
   saveMods();
+  if (cat === 'wheelie') cosmRefreshPics(box.dataset.modcar);   // (the one tuning part that shows in the card's picture)
   if (cat === 'transmission' || TIRE_CATS.includes(cat) || b.classList.contains('tt-tier')) { buildModLists(); return; }   // the gearing panel comes and goes; the tire row and cards relabel
   box.querySelectorAll(`.tt-chips [data-tier^="${cat}:"]`).forEach(x => x.classList.toggle('on', x === b));
   const info = b.closest('.tt-part').nextElementSibling;
@@ -77437,7 +77884,7 @@ function applyMods(id, mm) {
   if (fw.rev && !EV) { CFG.revMul = fw.rev; CFG.idleTq *= fw.idle; }
   // A set's pavement figure (a road tire's grip, a dirt tire's road) is for pavement: off it looseMul (090) takes it back out,
   // leaving the dirt figure, or for a road tire its loose share
-  if (ty.grip && !tierOf(m.dirt) && !tierOf(m.winter)) { CFG.muF *= ty.grip; CFG.muR *= ty.grip; CFG.looseMul = (ty.loose || 1) / ty.grip; }   // one set of tires: dirt tires replace road ones
+  if (ty.grip && !tierOf(m.dirt) && !tierOf(m.winter)) { CFG.muF *= ty.grip; CFG.muR *= ty.grip; CFG.looseMul = (ty.loose || 1) / ty.grip; if (ty.dragMu) { CFG.dragMu = ty.dragMu; CFG.Ks *= 2; CFG.mw *= 1.5; } }   // one set of tires: dirt tires replace road ones
   const dt = PART_TIERS.dirt.tiers[tierOf(m.dirt)];
   // A machine built for the dirt (the ATC's balloon tires) starts from its own off-road figures
   CFG.dirtGrip = Math.max(dt.offGrip || 0.62, CFG.offGrip || 0); CFG.dirtDrag = Math.min(dt.offDrag ?? 1.2, CFG.offDrag ?? 9);
@@ -77456,11 +77903,11 @@ function applyMods(id, mm) {
   // How fast the tread wears (softer compounds faster) and how much grip is left in the rain: a slick has no tread to
   // clear the water, so it is treacherous there; dirt tires and a three-wheeler's balloon tires cope best
   const tt = tierOf(m.tyres), dtt = tierOf(m.dirt), trike = !!(CARS[id].shape && CARS[id].shape.trike);
-  CFG.tireWear = dtt ? [1, 1.15, 1.4, 1.8][dtt] : [1, 1.25, 1.7, 2.3][tt] * (trike ? 0.8 : 1);
-  CFG.wetGrip = dtt ? [0.74, 0.76, 0.8, 0.72][dtt] : trike ? 0.8 : [0.74, 0.8, 0.6, 0.4][tt];   // (real wet skidpad tests: a good road tire keeps 75-85% of its dry grip)
+  CFG.tireWear = dtt ? [1, 1.15, 1.4, 1.8][dtt] : [1, 1.25, 1.7, 2.3, 3.2][tt] * (trike ? 0.8 : 1);
+  CFG.wetGrip = dtt ? [0.74, 0.76, 0.8, 0.72][dtt] : trike ? 0.8 : [0.74, 0.8, 0.6, 0.4, 0.34][tt];   // (real wet skidpad tests: a good road tire keeps 75-85% of its dry grip)
   // ...and in snow (the mountain pass), as a share of that tire's own dry grip: chunky off-road tread bites into it best,
   // summer performance rubber goes hard and slides, and a slick is close to hopeless
-  CFG.snowGrip = dtt ? [0.38, 0.5, 0.52, 0.5][dtt] : trike ? 0.45 : CFG.snowBase && !tt ? CFG.snowBase : [0.38, 0.25, 0.18, 0.12][tt];
+  CFG.snowGrip = dtt ? [0.38, 0.5, 0.52, 0.5][dtt] : trike ? 0.45 : CFG.snowBase && !tt ? CFG.snowBase : [0.38, 0.25, 0.18, 0.12, 0.1][tt];
   // (a car's own tires are what it came with: an economy car's all-seasons keep about 40% in snow, a sports car's summer
   // performance tires much less, so on packed snow every stock car ends up near 0.3 g)
   if (!dtt && !tt && !trike && !CFG.snowBase) { const mu0 = CARS[id].grip ? CARS[id].grip[1] : 0.95; CFG.snowGrip = clamp(0.38 - (mu0 - 0.9) * 0.6, 0.22, 0.42); }   // (packed snow: about 0.3 g for an all-season tire, 0.2 for a summer one)
@@ -77468,7 +77915,7 @@ function applyMods(id, mm) {
   if (wnt) { CFG.tireWear = wn.wear; CFG.wetGrip = wn.wet; CFG.snowGrip = clamp(wn.snow * muOwn / CFG.muR, 0.4, 1.1); }
   // How much grip a tire loses once it slides well past its peak: harder, grippier rubber drops off more sharply; chunky
   // dirt tread is more forgiving
-  CFG.slideDrop = dtt || wnt ? 0.06 : trike ? 0.06 : [0.08, 0.08, 0.09, 0.1][tt];
+  CFG.slideDrop = dtt || wnt ? 0.06 : trike ? 0.06 : [0.08, 0.08, 0.09, 0.1, 0.1][tt];
   if (su.stiff) { CFG.Cf *= su.stiff; CFG.Cr *= su.stiff; }
   if (su.grip) { CFG.muF *= su.grip; CFG.muR *= su.grip; }
   if (CFG.brakes) CFG.brakes = brakeSpec(id, partCatsFor(id, m.engine).includes('brakes') ? tierOf(m.brakes) : 0);   // (095)
@@ -77503,6 +77950,7 @@ function applyMods(id, mm) {
   if (box !== factoryBox(id)) CFG.modNames.unshift(boxName(id, box) + ' swap');
   // the ATC's wheelie bar: the angle it stops at, and its boxes drawn after the machine's own (as cosmetic parts are)
   { const wb = isAtc(id) ? ATC_PARTS.wheelie.tiers[tierOf(m.wheelie)] : null; CFG.whMax = wb && wb.ang || 0; if (CFG.whMax) { CFG.cosmParts = wb.parts; CFG.cosmKey = 'whbar' + tierOf(m.wheelie); } }
+  { const n = barTier(id, m), B = n && barGeom(id, n, (cosmBuild(id, m) || {}).rideDz || 0); if (B) { CFG.barAng = B.ang; CFG.barL = B.L; } }   // (a car's wheelie bar, 097)
   applyCosmetics(id, m);   // the cosmetic parts: aero, stance, wheels, roof and trim (405-cosmetics.js)
   CFG.hpEst = hp;   // rough power with the parts fitted
   if (CFG.modNames.length) CFG.power = `about ${Math.round(hp)} hp`;

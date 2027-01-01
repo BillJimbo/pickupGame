@@ -92,7 +92,7 @@ function dynoSetup(id, m, car) {
   // The tires' drive grip (the physics' traction cap), with weight moving back as it accelerates and any downforce
   const gripK = CFG.muR * LONG_MU * (CFG.tractionMul || 1) * launchBite(), drv = CFG.drive;
   const grip = (v, acc) => gripK * (drv === 'awd' ? M * 9.81 + (dfF + dfR) * v * v
-    : drv === 'front' ? Math.max(0, M * (9.81 * CFG.b - Math.max(0, acc) * cgH) / wb) + dfF * v * v : M * (9.81 * CFG.a + Math.max(0, acc) * cgH) / wb + dfR * v * v);
+    : drv === 'front' ? Math.max(0, M * (9.81 * CFG.b - Math.max(0, acc) * cgH) / wb) + dfF * v * v : M * Math.min(9.81, (9.81 * CFG.a + Math.max(0, acc) * cgH) / wb) + dfR * v * v);
   // A flat-out run from a standstill, as carStats runs one but on the curve above: shifts take their time (a manual's
   // drive gone, an automatic's dipped), each gear changed where the box changes it flat out
   const shiftT = kind === 'manual' ? CFG.shiftTime || 0.3 : kind === 'auto' ? autoShiftTime() : kind === 'dct' ? 0.1 : 0, dip = kind === 'auto' ? AUTO_DIP : kind === 'dct' ? 0.85 : 0;

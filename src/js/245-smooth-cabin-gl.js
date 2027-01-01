@@ -187,7 +187,7 @@ function scCabin() {
   if (!g) {
     const gl = GLT.gl;
     try {
-      const tint = CFG.glass ? {'#0c1116': 0.4, '#070a0d': 0.62, '#030405': 0.78}[CFG.glass] || 0.5 : 0;
+      const tint = CFG.glass ? {'#0c1116': 0.4, '#070a0d': 0.62, '#030405': 0.78, '#123f9e': 0.06, '#8a5c12': 0.3}[CFG.glass] || 0.5 : 0;
       const b = scBuild(body, paint, {noClutch: auto || !!CFG.autoClutch, auto, dct: !!CFG.dct, column: isColumnShift(), tint});
       const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, b.mesh.verts, gl.STATIC_DRAW);
       const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, b.mesh.idx, gl.STATIC_DRAW);

@@ -48,11 +48,13 @@ function mcTell(text, secs) { if (mcOpen()) mcSay(text, secs + 1); else if (GW.o
 const mcSig = e => e.tagName + '#' + e.id + JSON.stringify(e.dataset);
 function mcKeep(root, box, draw) {
   const at = document.activeElement, sig = at && root.contains(at) ? mcSig(at) : '', top = box().scrollTop, thumbs = root.querySelector('.mk-thumbs'), left = thumbs ? thumbs.scrollLeft : 0;
+  const strips = [...root.querySelectorAll('.cs-tabs,.cc-nav')].map(n => [n.className, n.scrollLeft, n.scrollTop]);
   const det = new Map([...root.querySelectorAll('details')].map(d => [(d.querySelector('summary') || d).textContent, d.open]));
   draw();
   for (const d of root.querySelectorAll('details')) { const o = det.get((d.querySelector('summary') || d).textContent); if (o !== undefined) d.open = o; }
   box().scrollTop = top;
   const th = root.querySelector('.mk-thumbs'); if (th) th.scrollLeft = left;
+  for (const [c, x, y] of strips) { const n = root.querySelector('.' + c); if (n) { n.scrollLeft = x; n.scrollTop = y; } }
   const to = sig && [...root.querySelectorAll('button,select,input,summary,[tabindex]')].find(e => !e.disabled && mcSig(e) === sig);
   if (to) to.focus({preventScroll: true, focusVisible: false});
 }

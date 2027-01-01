@@ -92,7 +92,7 @@ const dirtAdd = (v, rate, top) => v < top ? Math.min(top, v + rate * (1.15 - v /
 // One car's numbers a moment on. E: {v speed, spin wheelspin m/s, loose, mud (in a hole or a bog), snowy ground, wet road,
 // fall 0-1, flakes, water depth, hot (0-1, the hood's warmth), roof (something overhead), cold (snow stays)}
 function dirtGrow(D, dt, E) {
-  const v = E.v, go = clamp(v / 9, 0, 1), fling = go + clamp(E.spin / 6, 0, 1) * 0.8;
+  const v = E.v, go = clamp(v / 9, 0, 1), fling = (go + clamp(E.spin / 6, 0, 1) * 0.8) * (1 - (E.flaps || 0));   // (flaps: what mud flaps stop, 405)
   // Thrown up by the wheels
   if (E.mud) { D.m = dirtAdd(D.m, 0.16 * fling * dt, 1); D.mw += (1 - D.mw) * Math.min(1, fling * dt * 1.5); if (E.g) dirtTo(D.mc, E.g.mud, Math.min(1, fling * dt)); }
   else if (E.loose && !E.snowy && !E.water) {
@@ -135,7 +135,7 @@ function dirtStep(dt) {
   E.cold = K === 'frost' || wxFlakes(); E.snowy = down && !ice && (K === 'frost' || snowing() || wxUnder() > 0.3);
   E.loose = down && !ice && onDirt(); E.mud = down && !!Q && S.offK === 'mud'; E.wet = wxFlakes() ? 0 : S.rain || 0;
   if (K === 'bayou' && E.loose && !E.mud) E.wet = Math.max(E.wet, 0.34);   // (the swamp's road never quite dries)
-  E.fall = wxFall(); E.flakes = !!wxFlakes(); E.water = down ? S.water || 0 : 0; E.dusty = Q ? clamp(Q.dusty, 0.4, 1.4) : 1; E.g = DIRT.g;
+  E.flaps = CFG.flaps || 0; E.fall = wxFall(); E.flakes = !!wxFlakes(); E.water = down ? S.water || 0 : 0; E.dusty = Q ? clamp(Q.dusty, 0.4, 1.4) : 1; E.g = DIRT.g;
   E.hot = CFG.electric ? 0 : clamp(((S.temp || 20) - 45) / 35, 0, 1) * (S.engineOn ? 1 : 0.5);
   E.roof = bfUnder() || (NIGHT_WORLD ? !!nightTunnelAt(S.x, S.y) : isNightMap() && nightCover(S.x, S.y) === 2);
   dirtGrow(D, dt, E); if (D.wax > 0) washWax(D, m0, d0, E.v, dt);   // (washed by hand: it sticks less for a while, 409-wash)
@@ -145,7 +145,7 @@ function dirtStep(dt) {
   if (!F || F.S !== S) { F = DIRT.field = {S, go: dirtNew(), still: dirtNew(), mk}; }
   if (F.mk !== mk) { F.mk = mk; if (MAP_KIND === 'world') { F.go.m *= 0.3; F.go.d *= 0.3; } }   // (other cars, somewhere else)
   const race = !!(RX && RX.ais && RX.ais.length), O = Object.assign(DIRT_F, E);
-  O.roof = false; O.spin = race ? 1 : 0; O.water = 0; O.hot = 1; O.snowy = K === 'frost' || snowing() || wxUnder() > 0.3;
+  O.flaps = 0; O.roof = false; O.spin = race ? 1 : 0; O.water = 0; O.hot = 1; O.snowy = K === 'frost' || snowing() || wxUnder() > 0.3;
   O.v = race ? Math.min(12, Math.max(E.v, 0)) : 11; O.loose = (isDirtMap(K) && !(K === 'coyote')) || (K === 'coyote' && E.loose); O.mud = !!Q && (K === 'cedar' || K === 'bayou') && race && E.mud;
   dirtGrow(F.go, dt, O);
   if (!race && F.go.d > 0.35) F.go.d = 0.35; if (!race && F.go.m > 0.4) F.go.m = 0.4;   // (traffic is never filthy)

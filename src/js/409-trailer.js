@@ -105,6 +105,7 @@ const hlKeep = () => { const T = hlOn(); if (T && S.trk) T.hd = +S.trlH.toFixed(
 
 function hlHitch(p) {
   const T = hlT(), car = hlLoad(), why = hlWeak(CAREER_CAR, car); if (why) { log(why, 'bad'); return; }
+  if (barTier(CFG.body, CAREER_CAR.parts)) { log('The wheelie bar is in the way of the hitch. Take it off first.', 'bad'); return; }   // (097)
   T.on = CAREER_CAR.uid; delete T.x; delete T.y; delete T.h; delete T.at;
   hlApply(); hlSet(p.h); careerSave(); sfx('clunk');
   log(`Hitched up. ${car ? `The ${rosterOf(car).name} is on it: leave plenty of room to stop.` : 'Swing wide in the turns, it cuts the corner.'}`, 'ok');

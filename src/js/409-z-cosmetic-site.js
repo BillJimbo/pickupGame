@@ -3,8 +3,9 @@
 // and new ones). Pick one of your cars and a category, and any part is shown on that car before you pay: its own paint, dents and
 // the parts already on it, from any side. What you order comes like a CrankCase order, about ten minutes later, and waits on the
 // shelf (CAREER.inv) under the key cosm:<category>:<tier>. Fitting it is the workbench's job as before (s3LightJob, 409-diy.js):
-// cosmFit takes the part off the shelf, and nothing is paid then. The workbench's own price buttons order from here too.
-//   CS: the car (uid), category, tier, angle and close-up on show. csState: how a part stands for a car. csOrder: buys one.
+// cosmFit takes the part off the shelf, and nothing is paid then. Parts go in a cart, here or from the workbench, and are all
+// bought on the cart's page (409-z-cart.js).
+//   CS: the car (uid), category, tier, angle and close-up on show. csState: how a part stands for a car.
 //   csDraw: the picture, by the walk-around garage's renderer as the Marketplace's photos are (409-market-photos.js), so it works
 //   with both kinds of car models; without WebGL it is the side drawing from the cards.
 // Not sold here: tops, which are free at the workbench. Styles: css/cosmetic-site.css
@@ -31,15 +32,6 @@ function csState(car, cat, n) {
   if (mine.length >= need) return it ? {k: 'shelf', price, it} : {k: 'way', price, it: way};
   return {k: 'buy', price, more: mine.length > 0};
 }
-function csOrder(car, cat, n) {
-  s3DiyInit();
-  if (!car || !COSM_TIERS[cat] || cat === 'top' || !(n > 0)) return '';
-  const q = csState(car, cat, n), r = rosterOf(car); if (q.k !== 'buy' || q.price > CAREER.money) return '';
-  const name = `${cosmTierOf(r.body, cat, n).name} (${COSM_TIERS[cat].name.toLowerCase()}) for the ${r.name}`;
-  CAREER.money -= q.price;
-  CAREER.inv.push({key: csKey(cat, n), body: r.body, uid: car.uid, name, price: q.price, arrive: CAREER.day + 1, due: s3NowMin() + PP_MIN}); careerSave();
-  return `Ordered: ${name}, ${fmt$(q.price)}. It's here in about ${PP_MIN} minutes.`;
-}
 
 // ---- The page
 function csPick(car, cat, n) {   // (with no tier asked for: the one on the car, or the first that fits)
@@ -53,21 +45,21 @@ function csPage() {
   s3DiyInit();
   const cars = CAREER.cars;
   if (!csCar()) { const c = cars.find(c => c.uid === CAREER.current && cosmCapable(rosterOf(c).body)) || cars.find(c => cosmCapable(rosterOf(c).body)) || cars[0]; if (c) csPick(c, CS.cat); }
-  const car = csCar(), top = x => `<div class="cs-top"><b>Curb Appeal <i>Customs</i></b>${x}</div>`, head = top('<span>Wheels, wings and things. If it bolts on, it ships.</span>');
+  const car = csCar(), top = x => `<div class="cs-top"><b>Curb Appeal <i>Customs</i></b>${x}${cartTab('curb', 'cs-cart')}</div>`, head = top('<span>Wheels, wings and things. If it bolts on, it ships.</span>');
+  if (CART.open === 'curb') return `<div class="cs">${head}${cartPage('curb')}</div>`;
   if (!car) return `<div class="cs">${head}<p class="cs-none">You need a car before you can dress one up. Try the Marketplace.</p></div>`;
   const r = rosterOf(car), body = r.body, cats = csCats(body);
-  const same = c => { const L = cars.filter(o => carTitle(o) === carTitle(c)); return L.length > 1 ? ` (no. ${L.indexOf(c) + 1})` : ''; };   // (two alike: told apart by number)
-  const sel = `<div class="cs-car"><label>Show parts on <select id="csCar">${cars.map(c => `<option value="${c.uid}"${c === car ? ' selected' : ''}>${carTitle(c)}${same(c)}</option>`).join('')}</select></label></div>`;
+  const sel = `<div class="cs-car"><label>For your <select id="csCar">${cars.map(c => `<option value="${c.uid}"${c === car ? ' selected' : ''}>${cartCar(c)}</option>`).join('')}</select></label></div>`;
   const foot = `<p class="cs-foot">Parts arrive in about ${PP_MIN} minutes. Fitting them takes no tools or lessons: look at the car and ${touchOn() && !PAD.live ? 'use its Work button' : padRoom('press R')}. Tops to swap are free, at the workbench.<br>Visitor no. ${(48213 + CAREER.day * 37).toLocaleString('en-US')} · Best viewed at 1024 x 768</p>`;
   if (!cats.length) return `<div class="cs">${top(sel)}<p class="cs-none">Sorry, we have nothing that fits the ${r.name}. We do cars, vans, SUVs and pickups: no bikes, three-wheelers, trailers or livestock.</p>${foot}</div>`;
   if (!cats.includes(CS.cat) || !cosmFits(body, CS.cat, CS.n)) csPick(car, CS.cat);
   const cat = CS.cat, n = CS.n, T = COSM_TIERS[cat], tv = cosmTierOf(body, cat, n), q = csState(car, cat, n), kind = COSM_KIND_NAME[cosmBody(body).kind], m = Object.assign({}, car.parts, {[cat]: n});
   const way = (CAREER.inv || []).filter(it => it.key.startsWith('cosm:')).sort((a, b) => b.arrive - a.arrive);
   const tabs = cats.map(c => { const on = cosmTier(body, car.parts, c); return `<button type="button" data-cs="cat" data-c="${c}"${c === cat ? ' class="on" aria-current="true"' : ''}><svg class="ic"><use href="#ic-${COSM_TIERS[c].icon}"/></svg><span>${COSM_TIERS[c].name}${on ? '<small>fitted</small>' : CS_NEW[c] && CS_NEW[c].some(i => cosmFits(body, c, i)) ? '<small class="new">new!</small>' : ''}</span></button>`; }).join('');
-  const tag = (s, i) => s.k === 'nofit' ? '<em class="no">Does not fit</em>' : s.k === 'fitted' ? '<em class="on">On the car</em>' : s.k === 'stock' ? `<em${s.off ? '' : ' class="on"'}>${s.off ? 'Without it' : 'On the car'}</em>` : s.k === 'owned' ? '<em class="on">Yours</em>' : s.k === 'shelf' ? '<em class="on">On your shelf</em>' : s.k === 'way' ? '<em class="on">On its way</em>' : `<em class="pr">${fmt$(s.price)}</em>`;
+  const tag = (s, i) => s.k === 'nofit' ? '<em class="no">Does not fit</em>' : s.k === 'fitted' ? '<em class="on">On the car</em>' : s.k === 'stock' ? `<em${s.off ? '' : ' class="on"'}>${s.off ? 'Without it' : 'On the car'}</em>` : s.k === 'owned' ? '<em class="on">Yours</em>' : s.k === 'shelf' ? '<em class="on">On your shelf</em>' : s.k === 'way' ? '<em class="on">On its way</em>' : cartFind(car, csKey(cat, i)) ? '<em class="on">In your cart</em>' : `<em class="pr">${fmt$(s.price)}</em>`;
   const tiles = T.tiers.map((_, i) => { const s = csState(car, cat, i), v = cosmTierOf(body, cat, i); return `<button type="button" class="cs-tile${i === n ? ' on' : ''}" data-cs="see" data-n="${i}"${i === n ? ' aria-current="true"' : ''}${s.k === 'nofit' ? ` disabled title="Does not fit a ${kind}"` : ''}>${(CS_NEW[cat] || []).includes(i) && s.k !== 'nofit' ? '<i class="cs-new">New</i>' : ''}<b>${v.name}</b>${tag(s, i)}</button>`; }).join('');
-  const short = q.price - CAREER.money;
-  const act = q.k === 'buy' ? `<button type="button" class="cs-buy" data-cs="buy"${short > 0 ? ' disabled' : ''}>${short > 0 ? `You need ${fmt$(short)} more` : q.more ? 'Order another' : 'Order it'}</button>${q.more ? '<p>You have one coming or on the shelf already, and it fits either of these cars.</p>' : ''}`
+  const inCart = !!cartFind(car, csKey(cat, n));
+  const act = q.k === 'buy' ? `<button type="button" class="cs-buy${inCart ? ' in' : ''}" ${cartAttr(car, [csKey(cat, n)])} aria-pressed="${inCart}">${inCart ? 'In your cart · take out' : q.more ? 'Add another to cart' : 'Add to cart'}</button>${q.more ? '<p>You have one coming or on the shelf already, and it fits either of these cars.</p>' : ''}`
     : `<p class="cs-have">${q.k === 'fitted' ? 'This is on the car now.' : q.k === 'owned' ? 'You own this one. Put it back on at the car, for free.' : q.k === 'shelf' ? 'It is on your shelf. Fit it at the car: it is paid for.' : q.k === 'way' ? `On the truck: ${s3DueHtml(q.it, true)}. It is paid for.` : q.off ? 'How the car looks without one. Take yours off at the car, for free.' : 'How the car is now.'}</p>`;
   csSoon();
   return `<div class="cs">${top(sel)}<nav class="cs-tabs" aria-label="Kinds of parts">${tabs}</nav><div class="cs-main"><div class="cs-show"><div class="cs-pic" id="csPic"><canvas width="960" height="520" role="img" aria-label="Your ${carTitle(car)} with: ${tv.name}"></canvas></div>
@@ -126,7 +118,7 @@ function csPaint(cv, car, parts) {
 // ---- Getting about. Keys, from s3PcKey (408): left and right turn the car, unless a list has them
 function csPadKey(e) {
   if (e.code === 'Escape' && SM3.pc === 'looks' && !pcMenuUp()) csSceneFree();   // (on the way out: the picture's model goes)
-  if (SM3.pc !== 'looks' || pcMenuUp() || (e.code !== 'ArrowLeft' && e.code !== 'ArrowRight') || (document.activeElement || {}).tagName === 'SELECT') return false;
+  if (SM3.pc !== 'looks' || CART.open || pcMenuUp() || (e.code !== 'ArrowLeft' && e.code !== 'ArrowRight') || (document.activeElement || {}).tagName === 'SELECT') return false;
   e.preventDefault(); csTurn(e.code === 'ArrowLeft' ? -1 : 1); return true;
 }
 function csTurn(d, by = Math.PI / 6) { CS.a = wrapA(CS.a + d * by); csDraw(); }
@@ -143,7 +135,6 @@ document.addEventListener('click', e => {
   if (k === 'see') { CS.n = Number(b.dataset.n); return csAgain(); }
   if (k === 'near') { CS.near = !CS.near; return csAgain(); }
   if (k === 'turn') return csTurn(Number(b.dataset.d));
-  if (k === 'buy') { const say = csOrder(car, CS.cat, CS.n); if (say) { sfx('ding'); csAgain(say); } }
 });
 document.addEventListener('change', e => { if (e.target.id !== 'csCar') return; const c = CAREER.cars.find(c => c.uid === Number(e.target.value)); if (c) { csPick(c, CS.cat); csAgain(); } });
 // A mouse or finger across the picture turns the car (up and down still scrolls the page)

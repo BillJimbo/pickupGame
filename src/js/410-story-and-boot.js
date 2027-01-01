@@ -661,7 +661,9 @@ const PART_TIERS = {
     {name: 'Budget tires', stat: 'Factory grip', note: 'Whatever was cheapest at the time. Hard as rocks.'},
     {name: 'Sport tires', stat: '+10% grip on pavement', note: 'A proper performance road tire.', price: 450, grip: 1.1, loose: 0.97},
     {name: 'Semi-slicks', stat: '+20% grip on pavement', note: 'Barely any tread. A little weak until they are warm, then brilliant. Legal-ish.', price: 900, grip: 1.2, loose: 0.92},
-    {name: 'Racing slicks', stat: '+30% grip on pavement', note: 'No tread at all. They slide about until a few corners have warmed them up. Do not get caught in the rain.', price: 1600, grip: 1.3, loose: 0.85}]},
+    {name: 'Racing slicks', stat: '+30% grip on pavement', note: 'No tread at all. They slide about until a few corners have warmed them up. Do not get caught in the rain.', price: 1600, grip: 1.3, loose: 0.85},
+    // (2026-12-31, for real wheelies: dragMu is the pull in a straight line when warm, in g on the driven tires; 090's launchBite)
+    {name: 'Drag slicks', stat: 'More than twice the grip off the line, only +5% in corners', note: 'Tall, soft and wrinkled, made for one thing: launching straight. Do a burnout first, they are no good cold. They wallow in corners and are hopeless in the rain. With enough power and short enough gears they will pick the front wheels up.', price: 2400, grip: 1.05, loose: 0.78, dragMu: 2.95}]},
   // Dirt tires: how the car copes off the pavement (on grass and dirt). offGrip is the share of its grip it keeps there,
   // offDrag how hard the soft ground holds it back (m/s/s), road the small price paid on pavement. Stock road tread keeps
   // 62% (a street tire on loose gravel) and drags 1.2.
@@ -716,7 +718,15 @@ const PART_TIERS = {
     {name: 'Factory hitch', stat: '', note: 'A ball on the bumper and good intentions.', tow: 1, hold: 1, sag: 1, cool: 0},
     {name: 'Heavy-duty hitch', stat: '', note: 'A frame-mounted receiver and a hitch that spreads the weight over both axles. The trailer pushes the truck about less.', price: 300, tow: 1.15, hold: 0.85, sag: 0.85, cool: 0},
     {name: 'Hitch and rear springs', stat: '', note: 'Adds helper springs at the back. The tail stops sagging, and it takes more speed to start a sway.', price: 600, tow: 1.2, hold: 0.7, sag: 0.4, cool: 0},
-    {name: 'Hitch, springs and cooler', stat: '', note: 'Adds a transmission cooler, so long climbs with a load run about 10 °C cooler.', price: 950, tow: 1.25, hold: 0.7, sag: 0.4, cool: 10}]}
+    {name: 'Hitch, springs and cooler', stat: '', note: 'Adds a transmission cooler, so long climbs with a load run about 10 °C cooler.', price: 950, tow: 1.25, hold: 0.7, sag: 0.4, cool: 10}]},
+  // Wheelie bars for rear-drive cars (2026-12-31, the user: "add wheelie bars"; the ATC has its own, ATC_PARTS). ang: how far up the nose
+  // is, in radians, when the casters touch the road; out: how far past the tail they sit, in meters (097). A longer bar takes
+  // less weight off the rear tires to hold the nose down. Older saves have none: a missing part is stage 0
+  wheelie: {name: 'Wheelie bar', icon: 'wbar', tiers: [
+    {name: 'No bar', stat: 'None', note: 'Most cars never need one. If the front wheels come up, only the tail on the road stops them.'},
+    {name: 'Short wheelie bar', stat: 'Stops wheelies at 9 degrees', note: 'Two tubes and a pair of casters just past the bumper. The nose still comes up for the crowd, and the tail stays off the road. Leaning on it takes weight off the rear tires.', price: 280, ang: 0.157, out: 0.25, kg: 9},
+    {name: 'Drag wheelie bar', stat: 'Stops wheelies at 6 degrees', note: 'Longer, braced and set lower. It catches the nose sooner and steals less grip from the rear tires.', price: 620, ang: 0.105, out: 0.65, kg: 14},
+    {name: 'Long drag bar', stat: 'Stops wheelies at 3 degrees', note: 'A yard of chromoly behind the bumper. The front tires only skim up, so the power goes into going forward. Mind it when you park.', price: 1150, ang: 0.052, out: 1.05, kg: 19}]}
 };
 // The gears a car runs with its transmission part: stock, a shorter final drive, closer ratios (each gear pulled toward
 // top gear: ratio' = top x (ratio / top)^close). A hand-set final drive (m.gearTune.fd) counts from stage 1, hand-set
@@ -732,13 +742,13 @@ function gearSet(id, m) {
   return {fd, ratios, n};
 }
 const PART_CATS = Object.keys(PART_TIERS);
-// Tires are three kinds in the save (road 'tyres', 'dirt' and 'winter', each stock or stage 1-3) but one menu: ten sets,
+// Tires are three kinds in the save (road 'tyres', 'dirt' and 'winter', each stock or a stage) but one menu: eleven sets,
 // one on the car at a time. Putting one on takes the other kinds off, and each set keeps its own wear (310).
 const TIRE_CATS = ['tyres', 'dirt', 'winter'];
 const TIRE_GROUPS = {tyres: 'Road', dirt: 'Dirt', winter: 'Winter'};
 const fitTires = (parts, cat, n) => { for (const c of TIRE_CATS) parts[c] = c === cat ? n : 0; };   // (n 0: back to stock)
 const tireCatsFor = (id, eng) => partCatsFor(id, eng).filter(c => TIRE_CATS.includes(c));
-// The sets the menu offers this car: stock first, then each kind's three stages (the ATC only has its balloon tires)
+// The sets the menu offers this car: stock first, then each kind's stages (the ATC only has its balloon tires)
 const tireSetsFor = (id, eng) => tireCatsFor(id, eng).flatMap((cat, i) => partTiersFor(cat, id, eng).tiers.map((t, n) => ({cat, n, key: n ? cat + ':' + n : 'stock', t, icon: partTiersFor(cat, id, eng).icon})).slice(i ? 1 : 0));
 // What each set does on this car, for the cards: grip on a dry road, in the rain, on dirt, snow and ice, read from the
 // numbers applyMods sets for driving, so the menu can't disagree with the road. CFG is loaded for a moment, then put back.
@@ -864,7 +874,7 @@ for (const t of ATC_PARTS.wheelie.tiers) if (t.ang) t.parts = wheelieBarParts(t.
 // A motorcycle has no carpet to strip and no coilovers off a car's shelf: the same gains under the names and prices of the
 // bike shop, and no "dirt tires" category for a motocrosser, which comes on knobbies.
 const isBike = id => !!(CARS[id] && CARS[id].shape && CARS[id].shape.bike);
-const bikeTiers = (cat, name, rows) => ({name, icon: PART_TIERS[cat].icon, tiers: PART_TIERS[cat].tiers.map((t, i) => Object.assign({}, t, {name: rows[i][0], note: rows[i][1]}, t.price ? {price: rows[i][2]} : {}))});
+const bikeTiers = (cat, name, rows) => ({name, icon: PART_TIERS[cat].icon, tiers: PART_TIERS[cat].tiers.slice(0, rows.length).map((t, i) => Object.assign({}, t, {name: rows[i][0], note: rows[i][1]}, t.price ? {price: rows[i][2]} : {}))});
 const BIKE_PARTS = {
   exhaust: bikeTiers('exhaust', 'Exhaust', [['Stock exhaust', 'Quiet, heavy and approved by somebody.'], ['Slip-on muffler', 'A lighter can on the stock header. Twenty minutes with an Allen key.', 140], ['Full system', 'Header and can, tuned for the top end, and the carbs or the computer set up to match.', 380], ['Open race pipe', 'A header and a megaphone. The neighbors will know when you leave and when you get back.', 620]]),
   weight: bikeTiers('weight', 'Weight reduction', [['Stock weight', 'Every bracket, guard and reflector it left the factory with.'], ['Stripped', 'Passenger pegs, reflectors, tool kit, plate hanger and stands off.', 60], ['Light parts', 'A lithium battery, aluminum bars and sprockets, titanium bolts.', 450], ['Works bike', 'Magnesium covers, a carbon subframe and a very small seat.', 1400]]),
@@ -891,11 +901,11 @@ function brakeTiers(id) {
       {stat: `Good for ${few} hard stop${q.n === 1 ? '' : 's'} in a row from ${q.mph} mph${n && ft(n) > 0 ? `, 60-0 ${ft(n)} ft shorter${n > 2 ? ' once warm' : ''}` : ''}`});
   })});
 }
-const partCatsFor = (id, eng) => { const L = partCatsAll(id, eng); return hlTows(id) ? L : L.filter(c => c !== 'tow'); };
+const partCatsFor = (id, eng) => { const L = partCatsAll(id, eng); return L.filter(c => (c !== 'tow' || hlTows(id)) && (c !== 'wheelie' || isAtc(id) || barFits(id))); };
 const partCatsAll = (id, eng) => CARS[id] && CARS[id].horse ? ['ecu'] : isAtc(id) ? Object.keys(ATC_PARTS)
   : isElectric(id, eng) ? PART_CATS.filter(c => c !== 'exhaust' && c !== 'flywheel' && c !== 'cooling' && c !== 'nitrous')
   : CARS[id] && CARS[id].rearAssist ? PART_CATS.filter(c => c !== 'nitrous') : PART_CATS;   // (Greta's X button is her rear motor)
-const partTiersFor = (cat, id, eng) => cat === 'tow' ? towTiers(id) : cat === 'brakes' && CARS[id].r && !CARS[id].horse ? brakeTiers(id) : isAtc(id) && ATC_PARTS[cat] ? ATC_PARTS[cat] : isBike(id) && BIKE_PARTS[cat] ? BIKE_PARTS[cat] : cat === 'ecu' && CARS[id] && CARS[id].horse ? (CARS[id].horse.biped ? BOOM_FUEL : STEROIDS) : cat === 'ecu' && isElectric(id, eng) ? OVERCLOCK
+const partTiersFor = (cat, id, eng) => cat === 'tow' ? towTiers(id) : cat === 'wheelie' && barFits(id) ? barTiers(id) : cat === 'brakes' && CARS[id].r && !CARS[id].horse ? brakeTiers(id) : isAtc(id) && ATC_PARTS[cat] ? ATC_PARTS[cat] : isBike(id) && BIKE_PARTS[cat] ? BIKE_PARTS[cat] : cat === 'ecu' && CARS[id] && CARS[id].horse ? (CARS[id].horse.biped ? BOOM_FUEL : STEROIDS) : cat === 'ecu' && isElectric(id, eng) ? OVERCLOCK
   : cat === 'ecu' && fuelOf(id, eng) ? (fuelOf(id, eng) === 'carb' ? CARB_TUNE : MECH_TUNE) : PART_TIERS[cat];
 // The names of the tuning parts fitted, for the garage cards and the trial sheet
 function tierNames(m, id) { return partCatsFor(id, m.engine).filter(c => tierOf(m[c])).map(c => partTiersFor(c, id, m.engine).tiers[tierOf(m[c])].name); }
@@ -990,7 +1000,7 @@ const ttCard = (id, cat, n, t, on, bars = '') => { const open = partUnlocked(id,
   return `<button type="button" class="tt-tier t${n}${on ? ' on' : ''}" data-tier="${cat}:${n}"${open ? '' : ' disabled'}>
     <span class="lv">${n ? 'STAGE ' + n : 'STOCK'}${on ? ' · FITTED' : !open ? ' · LOCKED' : ''}</span>
     <b>${t.name}</b><span class="stat">${t.stat || ''}</span>${bars}<small>${kt(t.note || '')}</small></button>`; };
-// The Tires row: stock, then stages 1-3 of each kind, and the cards with every set's grip (worked out only when open)
+// The Tires row: stock, then each kind's stages, and the cards with every set's grip (worked out only when open)
 function ttTireRow(id, m) {
   const cats = tireCatsFor(id, m.engine), sets = tireSetsFor(id, m.engine), onKey = tireSetKey(m), on = sets.find(q => q.key === onKey) || sets[0];
   const shown = TT_INFO.has(id + ':tires'), many = cats.length > 1;
@@ -1073,6 +1083,7 @@ document.addEventListener('click', e => {
   const box = b.closest('[data-modcar]'), [cat, n] = b.dataset.tier.split(':'), m = modsFor(box.dataset.modcar);
   if (TIRE_CATS.includes(cat)) fitTires(m, cat, Number(n)); else m[cat] = Number(n);
   saveMods();
+  if (cat === 'wheelie') cosmRefreshPics(box.dataset.modcar);   // (the one tuning part that shows in the card's picture)
   if (cat === 'transmission' || TIRE_CATS.includes(cat) || b.classList.contains('tt-tier')) { buildModLists(); return; }   // the gearing panel comes and goes; the tire row and cards relabel
   box.querySelectorAll(`.tt-chips [data-tier^="${cat}:"]`).forEach(x => x.classList.toggle('on', x === b));
   const info = b.closest('.tt-part').nextElementSibling;
@@ -1119,7 +1130,7 @@ function applyMods(id, mm) {
   if (fw.rev && !EV) { CFG.revMul = fw.rev; CFG.idleTq *= fw.idle; }
   // A set's pavement figure (a road tire's grip, a dirt tire's road) is for pavement: off it looseMul (090) takes it back out,
   // leaving the dirt figure, or for a road tire its loose share
-  if (ty.grip && !tierOf(m.dirt) && !tierOf(m.winter)) { CFG.muF *= ty.grip; CFG.muR *= ty.grip; CFG.looseMul = (ty.loose || 1) / ty.grip; }   // one set of tires: dirt tires replace road ones
+  if (ty.grip && !tierOf(m.dirt) && !tierOf(m.winter)) { CFG.muF *= ty.grip; CFG.muR *= ty.grip; CFG.looseMul = (ty.loose || 1) / ty.grip; if (ty.dragMu) { CFG.dragMu = ty.dragMu; CFG.Ks *= 2; CFG.mw *= 1.5; } }   // one set of tires: dirt tires replace road ones
   const dt = PART_TIERS.dirt.tiers[tierOf(m.dirt)];
   // A machine built for the dirt (the ATC's balloon tires) starts from its own off-road figures
   CFG.dirtGrip = Math.max(dt.offGrip || 0.62, CFG.offGrip || 0); CFG.dirtDrag = Math.min(dt.offDrag ?? 1.2, CFG.offDrag ?? 9);
@@ -1138,11 +1149,11 @@ function applyMods(id, mm) {
   // How fast the tread wears (softer compounds faster) and how much grip is left in the rain: a slick has no tread to
   // clear the water, so it is treacherous there; dirt tires and a three-wheeler's balloon tires cope best
   const tt = tierOf(m.tyres), dtt = tierOf(m.dirt), trike = !!(CARS[id].shape && CARS[id].shape.trike);
-  CFG.tireWear = dtt ? [1, 1.15, 1.4, 1.8][dtt] : [1, 1.25, 1.7, 2.3][tt] * (trike ? 0.8 : 1);
-  CFG.wetGrip = dtt ? [0.74, 0.76, 0.8, 0.72][dtt] : trike ? 0.8 : [0.74, 0.8, 0.6, 0.4][tt];   // (real wet skidpad tests: a good road tire keeps 75-85% of its dry grip)
+  CFG.tireWear = dtt ? [1, 1.15, 1.4, 1.8][dtt] : [1, 1.25, 1.7, 2.3, 3.2][tt] * (trike ? 0.8 : 1);
+  CFG.wetGrip = dtt ? [0.74, 0.76, 0.8, 0.72][dtt] : trike ? 0.8 : [0.74, 0.8, 0.6, 0.4, 0.34][tt];   // (real wet skidpad tests: a good road tire keeps 75-85% of its dry grip)
   // ...and in snow (the mountain pass), as a share of that tire's own dry grip: chunky off-road tread bites into it best,
   // summer performance rubber goes hard and slides, and a slick is close to hopeless
-  CFG.snowGrip = dtt ? [0.38, 0.5, 0.52, 0.5][dtt] : trike ? 0.45 : CFG.snowBase && !tt ? CFG.snowBase : [0.38, 0.25, 0.18, 0.12][tt];
+  CFG.snowGrip = dtt ? [0.38, 0.5, 0.52, 0.5][dtt] : trike ? 0.45 : CFG.snowBase && !tt ? CFG.snowBase : [0.38, 0.25, 0.18, 0.12, 0.1][tt];
   // (a car's own tires are what it came with: an economy car's all-seasons keep about 40% in snow, a sports car's summer
   // performance tires much less, so on packed snow every stock car ends up near 0.3 g)
   if (!dtt && !tt && !trike && !CFG.snowBase) { const mu0 = CARS[id].grip ? CARS[id].grip[1] : 0.95; CFG.snowGrip = clamp(0.38 - (mu0 - 0.9) * 0.6, 0.22, 0.42); }   // (packed snow: about 0.3 g for an all-season tire, 0.2 for a summer one)
@@ -1150,7 +1161,7 @@ function applyMods(id, mm) {
   if (wnt) { CFG.tireWear = wn.wear; CFG.wetGrip = wn.wet; CFG.snowGrip = clamp(wn.snow * muOwn / CFG.muR, 0.4, 1.1); }
   // How much grip a tire loses once it slides well past its peak: harder, grippier rubber drops off more sharply; chunky
   // dirt tread is more forgiving
-  CFG.slideDrop = dtt || wnt ? 0.06 : trike ? 0.06 : [0.08, 0.08, 0.09, 0.1][tt];
+  CFG.slideDrop = dtt || wnt ? 0.06 : trike ? 0.06 : [0.08, 0.08, 0.09, 0.1, 0.1][tt];
   if (su.stiff) { CFG.Cf *= su.stiff; CFG.Cr *= su.stiff; }
   if (su.grip) { CFG.muF *= su.grip; CFG.muR *= su.grip; }
   if (CFG.brakes) CFG.brakes = brakeSpec(id, partCatsFor(id, m.engine).includes('brakes') ? tierOf(m.brakes) : 0);   // (095)
@@ -1185,6 +1196,7 @@ function applyMods(id, mm) {
   if (box !== factoryBox(id)) CFG.modNames.unshift(boxName(id, box) + ' swap');
   // the ATC's wheelie bar: the angle it stops at, and its boxes drawn after the machine's own (as cosmetic parts are)
   { const wb = isAtc(id) ? ATC_PARTS.wheelie.tiers[tierOf(m.wheelie)] : null; CFG.whMax = wb && wb.ang || 0; if (CFG.whMax) { CFG.cosmParts = wb.parts; CFG.cosmKey = 'whbar' + tierOf(m.wheelie); } }
+  { const n = barTier(id, m), B = n && barGeom(id, n, (cosmBuild(id, m) || {}).rideDz || 0); if (B) { CFG.barAng = B.ang; CFG.barL = B.L; } }   // (a car's wheelie bar, 097)
   applyCosmetics(id, m);   // the cosmetic parts: aero, stance, wheels, roof and trim (405-cosmetics.js)
   CFG.hpEst = hp;   // rough power with the parts fitted
   if (CFG.modNames.length) CFG.power = `about ${Math.round(hp)} hp`;

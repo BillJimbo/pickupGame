@@ -307,14 +307,14 @@ roll bar in its bed (`shape.bedBar`, pickup4x4) gets the roof racks but not the 
 | Side skirts (`skirts`) | skirts 6 kg 40 N -0.005 (running boards on a truck: 14 kg, +0.01); side pipes 12 kg | pipes: not on an electric, looks only |
 | Fenders (`flares`) | flares 6 kg (+1 kg per tire) +0.01; widebody 22 kg (+2 per tire) +0.03 | track +3 / +6 cm, tires +1 / +2.5 cm wide, grip x1.03 / 1.06 |
 | Ride height (`ride`) | lowered -3.5 cm; slammed -7 cm; lifted +5 cm; big lift +15 cm (trucks only, 60 kg) | CG, roll, load transfer, dirt drag and grip, wading, eye height, under-car lift or downforce (+/-30-80 N per axle) |
-| Wheels (`rims`) | steel; 5-spoke +1 in (radius +0.5%); mesh +2 in (+1%); deep-dish; beadlock off-road (+8% radius, +12 kg per tire; trucks / AWD only); wire wheels; turbofans; bronze twin-spoke (2.5 kg a wheel lighter); big chrome +4 in (+1.5%, 22 kg) | rolling radius = gearing; rotating mass (`CFG.mRot`); grip, tire width and track; beadlocks: road grip x0.95, much better off road |
-| Roof (`rack`) | rack 15 kg +0.04; rack and light bar 22 kg +0.07; cargo box 30 kg +0.12; roof tent 65 kg +0.20 (trucks only; on a pickup the box and tent sit on a bed rack, drag x0.6); surf rack 18 kg; sport bar and lamps 28 kg (pickups with a plain bed) | raises the CG |
+| Wheels (`rims`) | steel; 5-spoke +1 in (radius +0.5%); mesh +2 in (+1%); deep-dish; beadlock off-road (+8% radius, +12 kg per tire; trucks / AWD only); wire wheels; turbofans; bronze twin-spoke (2.5 kg a wheel lighter); big chrome +4 in (+1.5%, 22 kg) | rolling radius = gearing; rotating mass (`CFG.mRot`); grip, tire width and track; beadlocks: road grip x0.95, much better off road; turbofans cool the brakes up to 15% faster (`CFG.brakeFan`) |
+| Roof (`rack`) | rack 15 kg +0.04; rack and light bar 22 kg +0.07; cargo box 30 kg +0.12; roof tent 65 kg +0.20 (trucks only; on a pickup the box and tent sit on a bed rack, drag x0.6); surf rack 18 kg; sport bar and lamps 28 kg (pickups with a plain bed) | raises the CG; the light bar and the sport bar's lamps light the road; the roof tent adds a sleep to Wait |
 | Hood (`hood`) | scoop 3 kg; cowl hood -6 kg (front-engined, hood at least 0.6 m); drag scoop 5 kg | engine runs 3 / 5 C cooler (`coolDrop`) |
-| Bumper (`bumper`) | bull bar 25 kg (push bar 15 kg on a car); steel bumper and winch 70 kg (trucks) | weight on the nose |
-| Mud flaps (`flaps`) | mud flaps 2 kg; rally flaps 3 kg | tiny drag |
+| Bumper (`bumper`) | bull bar 25 kg (push bar 15 kg on a car); steel bumper and winch 70 kg (trucks) | weight on the nose; `CFG.guard` takes 25 / 20 / 40% off front-hit damage |
+| Mud flaps (`flaps`) | mud flaps 2 kg; rally flaps 3 kg | tiny drag; 30 / 50% less mud and dust thrown up (`CFG.flaps`) |
 | Window tint (`tint`) | light / dark / limo / blue mirror / gold mirror | the glass color in every renderer and the card |
 | Top (`top`) | free, looks only, each car its own list (`COSM_TOPS`, `404-tops.js`): soft top up (VW Cabriolet, Cabrio, Greta, Miata, C1), hardtop (Miata, C1 in white), T-tops out (300ZX, Camaro, MR2, BRAT, C3), roof off (C4-C7), top off (first 4Runner), soft top / topless (FJ40), topless (FJ25) | each option is a hidden copy of the car (`<id>_t<n>`, a non-enumerable `CARS` key) with its box parts and smooth profile changed; `cosmBuild` gives its `topId`, `drawModelOf` draws it (standing in as `CFG.body` for the draw), and the cards, photos and shop use it. `noRack` options drop the roof rack. The cockpit stays the car's own |
-| Extra lamps (`lamps`, last in `COSM_CATS`) | driving lamps 3 kg; rally light pod 9 kg | looks only: they come on with the headlights, the road gets no brighter |
+| Extra lamps (`lamps`, last in `COSM_CATS`) | driving lamps 3 kg; rally light pod 9 kg | they light the road with the headlights, to about 80 and 100 m |
 
 New tiers go at the end of a category and new categories at the end of `COSM_CATS`: saves keep tier numbers, and the online
 packet (`cosmSig`) is one digit per category, so **nine tiers is the most a category can have, and the wheels have nine**.
@@ -323,8 +323,8 @@ The four newest wheels are patterns in `WHEEL_X` (200-smooth-bodies.js): one tab
 on gets the true paint order (`classicKeys`, 142), or the lamps and bars on its nose are painted over.
 
 In the story, parts are ordered from **Curb Appeal** (`409-z-cosmetic-site.js`), on a garage computer: it draws the part on
-your own car (`csPaint`, the walk-around garage's renderer), and `csOrder` puts `cosm:<category>:<tier>` into `CAREER.inv`.
-The workbench's price buttons order from there too; fitting (`cosmFit`) takes the part off the shelf and costs nothing. The
+your own car (`csPaint`, the walk-around garage's renderer). Parts go in a cart, from the site or the workbench, and the cart's page
+(`409-z-cart.js`, `cartBuy`) pays and puts `cosm:<category>:<tier>` into `CAREER.inv`; fitting (`cosmFit`) takes the part off the shelf and costs nothing. The
 older menu career still pays at the bench.
 
 Physics (`applyCosmetics`, called at the end of `applyMods`, so the career's `applyCarDefaults` -> `applyMods` ->
@@ -518,7 +518,7 @@ the room with `body.s3shop`; the CSS lets `#career` past `body.gw`'s hide rule o
 presses to `document.body` with `bubbles: true`; dispatched on `window` itself, the game's handlers can run before the
 walker's capture listener and send you to the title.
 Doing the work yourself (`409-diy.js`): skills from Bill (`S3_SKILLS`, lessons), tools and parts from CrankCase on the
-computer (`S3_TOOLS`, `CAREER.inv`, delivered by `s3Deliver` overnight); `crBill` asks `s3Gate` for every job button
+computer (`409-z-crankcase.js`, its cart `409-z-cart.js`; `S3_TOOLS`, `CAREER.inv`, here about ten minutes later); `crBill` asks `s3Gate` for every job button
 while `SM3.on`, and a picked job is done by holding E on the car (`GW.work`, the room spec's `hud` hook), which then runs
 `crApplyJob(..., free)`. Change what a job needs in `S3_SVC` / `S3_PART` / `s3Job`.
 Walking outside (`409-walk.js`, `WK`): T out of the car anywhere; `wkStep` stands in for physics in `frame`, `wkCam` for
